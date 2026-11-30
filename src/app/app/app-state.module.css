@@ -1,0 +1,101 @@
+/* A whole-page message inside the app shell: page not found, something went
+   wrong. v3 tokens only, so it sits in the shell in both themes. */
+
+.state {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 60vh;
+  padding: 32px 24px;
+}
+
+.body {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  width: 100%;
+  max-width: 440px;
+}
+
+.kicker {
+  color: var(--v3-text-3);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.title {
+  margin: 0;
+  color: var(--v3-text);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.text {
+  margin: 0;
+  color: var(--v3-text-2);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.reference {
+  margin: 0;
+  color: var(--v3-text-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.action,
+.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--v3-border);
+  border-radius: var(--v3-radius);
+  background: var(--v3-surface);
+  color: var(--v3-text);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 120ms var(--v3-ease), border-color 120ms var(--v3-ease);
+}
+
+.action:hover {
+  border-color: var(--v3-border-strong);
+  background: color-mix(in srgb, var(--v3-text) 4%, var(--v3-surface));
+}
+
+.primary {
+  border-color: transparent;
+  background: var(--v3-accent);
+  color: var(--v3-on-accent);
+}
+
+.primary:hover {
+  background: var(--v3-accent-hover);
+}
+
+.action:focus-visible,
+.primary:focus-visible {
+  outline: 2px solid var(--v3-accent);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .action,
+  .primary {
+    height: 44px;
+  }
+}

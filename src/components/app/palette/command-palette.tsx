@@ -426,7 +426,7 @@ function Palette({
             opacity: 0,
             transition: { duration: PALETTE_MOTION_INSTANT, ease: PALETTE_EASE_OUT },
           }}
-          className="fixed inset-0 z-[60] flex items-start justify-center bg-ink/15 px-4 pt-[14vh] backdrop-blur-[2px]"
+          className="fixed inset-0 z-[100] flex items-start justify-center bg-ink/15 px-4 pt-[14vh] backdrop-blur-[2px]"
           onClick={(e) => {
             if (e.target === e.currentTarget) onClose();
           }}

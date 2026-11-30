@@ -256,6 +256,18 @@
   color: var(--v3-accent-text);
 }
 
+/* Each day column is a size container, so the tag can step aside when the
+   column is too narrow for it (the tray open at laptop widths). */
+.weekdays[data-mode="week"] .weekday {
+  container-type: inline-size;
+}
+
+@container (max-width: 124px) {
+  .todayTag {
+    display: none;
+  }
+}
+
 .todayTag {
   align-self: center;
   margin-left: auto;

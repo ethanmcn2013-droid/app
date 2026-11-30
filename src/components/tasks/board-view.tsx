@@ -671,6 +671,7 @@ function TaskCard({
       ) : null}
       {hasMeta || people.length ? (
         <div className={styles.cardMeta}>
+          <span className={styles.metaChips}>
           {time.kind !== "none" ? (
             <button
               type="button"
@@ -706,8 +707,10 @@ function TaskCard({
           ) : null}
           <LabelChips labels={labels} />
           <BlockedMark count={task.blockedByIds.length} />
-          {/* Counts and faces sit together at the end of the last line, so a
-              short card stays one line and a busy one never strands a face. */}
+          </span>
+          {/* Counts and faces hold their own column at the end of the last
+              line, so a short card stays one line and a busy one wraps its
+              chips beside the face instead of stranding it on a line alone. */}
           <span className={styles.metaEnd}>
             <SubtaskReceipt done={subtaskDone} total={task.subtasks.length} />
             <CountMeta kind="comments" count={task.comments.length} />

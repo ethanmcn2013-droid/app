@@ -114,6 +114,15 @@
   place-items: center;
 }
 
+/* The row's gridcell rule above sets these to flex with a higher
+   specificity, which left the box hard against the sheet's left edge. */
+.headRow > .checkHead,
+.headRow > .pickHead,
+.row > .menuCell,
+.row > .checkCell {
+  justify-content: center;
+}
+
 .iconButton {
   display: grid;
   place-items: center;

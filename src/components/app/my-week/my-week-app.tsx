@@ -440,7 +440,10 @@ function TaskRow({
     <motion.li
       className={styles.item}
       initial={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
-      animate={reduce ? { opacity: 1 } : { opacity: 1, height: "auto" }}
+      // One resting target for everyone. The server cannot know the reader's
+      // reduced-motion setting, so a target that depends on it hydrates with a
+      // different style attribute and React reports a mismatch.
+      animate={{ opacity: 1, height: "auto" }}
       exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
       transition={{ duration: reduce ? 0 : 0.22, ease: [0.2, 0.8, 0.2, 1] }}
     >
