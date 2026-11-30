@@ -3,12 +3,11 @@
 import { useEffect } from "react";
 import * as Sentry from "@sentry/nextjs";
 import Link from "next/link";
-import styles from "./app-state.module.css";
 
 /**
  * Error boundary for the protected `/app/*` routes. Catches any
  * uncaught error in a server component or client effect and shows a
- * plain fallback inside the shell while logging to Sentry. "Try again"
+ * friendly fallback while logging to Sentry. The "try again" button
  * resets the boundary's error state and re-renders the failed segment.
  */
 export default function AppError({
@@ -23,23 +22,36 @@ export default function AppError({
   }, [error]);
 
   return (
-    <div className={styles.state}>
-      <div className={styles.body} role="alert">
-        <span className={styles.kicker}>Something went wrong</span>
-        <h2 className={styles.title}>This page didn&rsquo;t load.</h2>
-        <p className={styles.text}>
-          Your work is saved. Try again, or go back to Home. We have a record
-          of the problem and will look into it.
+    <div className="flex min-h-[60vh] flex-1 items-center justify-center px-6">
+      <div className="w-full max-w-[460px] rounded-2xl border border-line-soft bg-bg-elevated p-7 text-center shadow-[0_24px_60px_-24px_rgba(20,21,26,0.18)]">
+        <div className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-rose-700">
+          Something snapped
+        </div>
+        <h2 className="mt-2 text-balance text-[20px] font-semibold leading-snug tracking-[-0.01em] text-ink">
+          The workspace took a wrong turn.
+        </h2>
+        <p className="mx-auto mt-2 max-w-[40ch] text-[12.5px] leading-[1.55] text-ink-soft">
+          We logged the failure and our team will see it. Try again, or
+          duck back to the home view while we sort it out.
         </p>
         {error.digest ? (
-          <p className={styles.reference}>Reference {error.digest}</p>
+          <p className="mt-3 font-mono text-[10.5px] tabular-nums text-ink-quiet">
+            ref · {error.digest}
+          </p>
         ) : null}
-        <div className={styles.actions}>
-          <button type="button" onClick={reset} className={styles.primary}>
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={reset}
+            className="inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-[13px] font-medium text-white transition-transform hover:-translate-y-px"
+          >
             Try again
           </button>
-          <Link href="/app/home" className={styles.action}>
-            Go to Home
+          <Link
+            href="/app/tasks"
+            className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-4 py-2 text-[13px] font-medium text-ink-soft transition-colors hover:border-ink-soft/30 hover:text-ink"
+          >
+            Back to board
           </Link>
         </div>
       </div>
