@@ -1,5 +1,9 @@
 # Signal Tasks · the dispatch
 
+## 2026-11-30 · Design council fixes
+
+Desktop pages no longer scroll past the app into an empty band. In the dark theme, Files folder cards now match the rest of the page instead of showing as flat grey blocks. Busy task cards keep the assignee beside the date and labels instead of on a line of its own. List view selection boxes sit inside their column. The calendar's Today tag steps aside when a day column is too narrow for it. My tasks no longer reports a mismatch on load for people who reduce motion.
+
 ## 2026-10-23 · Ping folder result history
 
 Ping keeps a completed folder result visible when an unrelated task changes. It checks current Project membership and folder access before showing that result; removed access still hides it. Waiting plans retain their existing change checks, and checking history does not repeat folder creation.

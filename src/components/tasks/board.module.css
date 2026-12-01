@@ -389,19 +389,28 @@
 }
 
 .cardMeta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  column-gap: 6px;
+  min-height: 22px;
+}
+
+.metaChips {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
+  min-width: 0;
   min-height: 22px;
 }
 
 .metaEnd {
   display: inline-flex;
-  flex: none;
+  grid-column: 2;
   align-items: center;
   gap: 10px;
-  margin-left: auto;
+  min-height: 22px;
 }
 
 .metaEnd:empty {

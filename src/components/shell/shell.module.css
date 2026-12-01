@@ -133,6 +133,10 @@
 }
 
 .scroll {
+  /* Containing block for the visually hidden labels inside rows. Without it
+     an absolutely placed label below the fold escapes this scroller and makes
+     the whole document taller than the window. */
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow-y: auto;

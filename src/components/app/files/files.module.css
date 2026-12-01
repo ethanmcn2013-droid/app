@@ -459,10 +459,29 @@
 .folderBack {
   inset: 10px 10px 9px;
   z-index: 0;
-  border-radius: 20px;
-  background: linear-gradient(155deg, color-mix(in srgb, var(--v3-fill) 82%, var(--v3-surface)), var(--v3-sunken));
+}
+
+/* The back of the folder is a tab and a body, each with its own corners.
+   One clipped rectangle cut the top-right corner square. */
+.folderBack::before,
+.folderBack::after {
+  content: "";
+  position: absolute;
+  background: color-mix(in srgb, var(--v3-fill) 82%, var(--v3-surface));
+}
+
+.folderBack::before {
+  top: 0;
+  left: 0;
+  width: 42%;
+  height: 40px;
+  border-radius: 14px 14px 0 0;
+}
+
+.folderBack::after {
+  inset: 15% 0 0;
+  border-radius: 0 20px 20px 20px;
   box-shadow: 0 10px 22px color-mix(in srgb, var(--v3-text) 9%, transparent);
-  clip-path: polygon(0 0, 36% 0, 46% 15%, 100% 15%, 100% 100%, 0 100%);
 }
 
 .folderSheet {
@@ -513,16 +532,29 @@
   font-variant-numeric: tabular-nums;
 }
 
-:global([data-theme="dark"]) .folderBack {
-  background: linear-gradient(155deg, color-mix(in srgb, var(--v3-canvas) 56%, white), color-mix(in srgb, var(--v3-canvas) 44%, white));
+:global([data-theme="dark"]) .folderBack::before,
+:global([data-theme="dark"]) .folderBack::after {
+  background: color-mix(in srgb, var(--v3-surface) 90%, white);
+}
+
+:global([data-theme="dark"]) .folderBack::after {
+  box-shadow: var(--v3-shadow-1);
 }
 
 :global([data-theme="dark"]) .folderFront {
-  background: linear-gradient(165deg, color-mix(in srgb, var(--v3-canvas) 67%, white), color-mix(in srgb, var(--v3-canvas) 57%, white));
+  border-color: var(--v3-border-strong);
+  background: linear-gradient(165deg, color-mix(in srgb, var(--v3-surface) 88%, white), color-mix(in srgb, var(--v3-surface) 95%, white));
+  box-shadow: 0 1px 0 color-mix(in srgb, white 10%, transparent) inset, var(--v3-shadow-1);
 }
 
 :global([data-theme="dark"]) .folderSheet {
-  background: color-mix(in srgb, var(--v3-canvas) 93%, white);
+  border-color: var(--v3-border-strong);
+  background: color-mix(in srgb, var(--v3-surface) 82%, white);
+  box-shadow: var(--v3-shadow-1);
+}
+
+:global([data-theme="dark"]) .folderCard:hover .folderFront {
+  box-shadow: 0 1px 0 color-mix(in srgb, white 14%, transparent) inset, var(--v3-shadow-1);
 }
 
 .folderName {
