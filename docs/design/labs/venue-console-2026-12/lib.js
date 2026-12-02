@@ -50,6 +50,10 @@
      on this says "at least". */
   const TERM_DAYS = 548;
   const AFTER_WEDDING_DAYS = 90;
+  /* Off, and it stays off until the founder approves ADR-009 section 5. Today
+     the only true rule is 548 days from the day a couple starts: a wedding
+     date changes nothing, so no screen may say or imply that it does. */
+  const WEDDING_SETS_TERM = false;
 
   function wholeMonths(fromIso, toIso) {
     const a = day(fromIso), b = day(toIso);
@@ -60,7 +64,7 @@
   function term(plan) {
     if (plan.state !== "redeemed" || !plan.redeemed) return null;
     const byStart = addDays(plan.redeemed, TERM_DAYS);
-    const byWedding = plan.weddingDate ? addDays(plan.weddingDate, AFTER_WEDDING_DAYS) : null;
+    const byWedding = WEDDING_SETS_TERM && plan.weddingDate ? addDays(plan.weddingDate, AFTER_WEDDING_DAYS) : null;
     const weddingSets = byWedding !== null && byWedding > byStart;
     const end = weddingSets ? byWedding : byStart;
     const daysLeft = daysBetween(todayIso, end);
@@ -203,7 +207,7 @@
 
   window.VC = {
     F, now, today, todayIso, MONTHS, MON, DAYS, DAY, STATES,
-    TERM_DAYS, AFTER_WEDDING_DAYS, MIN_COUPLES, MIN_RATE_BASE,
+    TERM_DAYS, AFTER_WEDDING_DAYS, WEDDING_SETS_TERM, MIN_COUPLES, MIN_RATE_BASE,
     day, dayOf, addDays, daysBetween, wholeMonths,
 
     /** "19 September 2027" */

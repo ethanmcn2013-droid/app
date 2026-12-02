@@ -89,6 +89,43 @@ Recorded in the founder's words, because every round is judged against them.
     is 80. Annually, and 80 annually, and they'll have the ability to
     purchase more at a discounted rate."
 
+## The founder's objection to the first build
+
+On 2 December 2026 the founder saw the first frames of the master built on
+this lock (Home, Plans, Giving a plan, one plan, Insights, and Home on a
+phone). His words:
+
+11. "I think these images that you've shown me of what the console is
+    currently looking like, I think it's very underwhelming. It's not world
+    class in front-end design at all. I need for it to be beautiful,
+    delightful. So let's make sure that's the case."
+12. "And once complete, do a front-end design critical evaluation and review
+    and give it a rating, an objective rating, maybe a blind rating. So that
+    we have something to kind of hill climb from."
+
+What this reopens, and what it does not:
+
+- **It does not reopen the pick.** The hybrid stands: the counter, the
+  register, the allowance on screen, time left on each started plan,
+  insights across all couples, owners sharing access, and the privacy
+  boundary.
+- **It reopens the look.** The mechanical lock below was a delegated
+  decision, and it chose restraint before anything had been explored: greys,
+  one accent, a small white card, no moment of delight. The workspace
+  contract says the opposite order: "Creativity and emotion outrank restraint
+  during exploration. Restraint is the final edit, never the initial brief."
+  The palette, the type ramp, the materials, the motion and the delight
+  moments are all open again. "There is no green" and "three hues, each with
+  one job" are withdrawn as rules; a treatment may keep them only if it
+  earns them.
+- **How the new look is chosen.** Several full treatments of the same hybrid
+  are built over the same invented data, judged blind, and the strongest is
+  built out. The treatments stay in the lab so the founder can overrule the
+  judges.
+- **The rating he asked for** is round one of the blind panel on the rebuilt
+  master: seven seats that share no context, a refuter on every finding, the
+  score taken as the lowest seat. That number is the baseline to climb from.
+
 ## Decisions this lock supersedes
 
 | Standing decision | Status after the lock |
@@ -138,6 +175,11 @@ founder's to overturn:
 
 ## The mechanical lock
 
+**Reopened on 2 December 2026 by the founder's objection above.** What
+follows is the first lock, kept as the record of what was tried. It is
+replaced when the new treatment is chosen, and `elevate.config.json` is
+updated in the same commit.
+
 Enforced by the measured gate from this moment, from `elevate.config.json`:
 
 - **Colour.** The App's v3 light tokens and its dark sidebar values, copied
@@ -177,5 +219,8 @@ Two rooms, as presets of three named decisions the file itself reads:
 
 ## What happens next
 
-The master on the lock, both gates green, the Design Console and the
-Elevation Log live, then the loop toward 9.5 from every seat.
+Bolder treatments of the hybrid, judged blind. The master rebuilt on the
+strongest, with the first build kept as its structural base. A new
+mechanical lock. Both gates green, the Design Console and the Elevation Log
+live, then round one of the blind panel as the baseline, and the loop toward
+9.5 from every seat.

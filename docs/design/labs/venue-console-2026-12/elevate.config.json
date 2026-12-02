@@ -213,6 +213,123 @@
     ],
     "note": "The three explore artboards (direction-a/b/c.html over data.js and kit.js) and their 120 frames. Frozen at the founder pick of 2 December 2026. shoot.mjs, build-compare.mjs and check-compare.mjs read this block."
   },
+  "report": {
+    "title": "Venue console Elevation Log",
+    "kicker": "Signal Studio · Venue console · December 2026",
+    "consoleTitle": "Venue console Design Console",
+    "consoleSub": "Drive the working master: give a plan, open one, withdraw one, change the room.",
+    "consoleLead": "The real prototype with a control panel on it, not a picture of one.",
+    "variantsLead": "Two rooms from three named decisions: what the front door is, how the allowance is drawn, and how close the lines sit. Both keep to the same palette and both are live in the console.",
+    "frames": [
+      [
+        "home",
+        "Home"
+      ],
+      [
+        "give",
+        "Giving a plan"
+      ],
+      [
+        "noemail",
+        "Email not set up"
+      ],
+      [
+        "given",
+        "A plan just made"
+      ],
+      [
+        "plans",
+        "All plans"
+      ],
+      [
+        "plan",
+        "One plan, waiting"
+      ],
+      [
+        "started",
+        "One plan, started"
+      ],
+      [
+        "insights",
+        "Insights"
+      ],
+      [
+        "team",
+        "Team"
+      ],
+      [
+        "account",
+        "Account"
+      ],
+      [
+        "first",
+        "First visit"
+      ],
+      [
+        "loading",
+        "Loading"
+      ],
+      [
+        "due",
+        "Payment due"
+      ],
+      [
+        "cancelled",
+        "Cancelled"
+      ],
+      [
+        "unavailable",
+        "Giving unavailable"
+      ],
+      [
+        "viewer",
+        "A viewer"
+      ],
+      [
+        "390x844",
+        "Phone"
+      ],
+      [
+        "768x1024",
+        "Tablet"
+      ],
+      [
+        "1280x800",
+        "Laptop"
+      ]
+    ],
+    "captions": {
+      "home": "The counter. One field, the card the couple will get beside it, and the year's 80 plans drawn as a shelf.",
+      "give": "How it reaches them: emailed, or handed over as a link and a code. The preview is what the couple receives.",
+      "noemail": "Email is not set up, so the plan can still be made and handed over by link.",
+      "given": "The moment after. The new line heads the register and the shelf has one fewer.",
+      "plans": "The register. Every plan on one ruled sheet, waiting above started, state said in words.",
+      "plan": "One plan beside the register: send again, copy the link, withdraw before it starts.",
+      "started": "A started plan. The day it started and how long it runs, said as at least.",
+      "insights": "All couples together. A day counts only when three or more used their plans.",
+      "team": "Who can give plans. An owner can invite another owner.",
+      "account": "Standing, the allowance year and a way to ask for more plans. No price.",
+      "first": "A venue with nothing given yet.",
+      "loading": "The shape of the page while it loads.",
+      "due": "Payment is due. What still works is said plainly.",
+      "cancelled": "After cancelling. Nothing already given is taken back.",
+      "unavailable": "Giving is switched off. Everything already given still reads.",
+      "viewer": "A viewer sees totals and no couple."
+    },
+    "variants": [
+      [
+        "room-counter",
+        "Counter",
+        "The front door is the act of giving. The allowance is a shelf of 80 cards. Regular lines. This is the room the panel grades."
+      ],
+      [
+        "room-register",
+        "Register",
+        "The front door is the sheet of plans. The allowance is a sentence and a rule. Compact lines."
+      ]
+    ],
+    "footNote": "Invented venue and couples throughout. Branch design/venue-console-directions, draft pull request 336 in the app repository. Nothing here is deployed."
+  },
   "artifacts": {
     "console": "",
     "log": ""

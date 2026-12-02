@@ -1,0 +1,1871 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Venue console · master</title>
+<link rel="stylesheet" href="foundation.css">
+<script src="fixture.js"></script>
+<script src="lib.js"></script>
+<style>
+/* Venue console master · Register and Compliments, together.
+ *
+ * One sentence holds the design: the register is a book of gifts, and each
+ * line is something the venue gave. Giving happens on the counter (sunken
+ * ground, with the couple's card on it as a white object). Keeping happens
+ * on the sheet (white paper, ruled lines). The small card-shaped mark on a
+ * line is the same mark that stands on the shelf of 80, so the allowance is
+ * never a meter beside the plans: it is the plans.
+ *
+ * The file is read by three tools, which is why it is written the way it is:
+ * every selector starts with a class or element, except the three design
+ * decisions, which start with their attribute (the Design Console moves those
+ * onto its own stage); breakpoints are single min-width or max-width queries;
+ * nothing is position: fixed.
+ */
+
+:root {
+  /* Layout constants this master proposes. Additive, named, no new colour. */
+  --x-gut: 32px;             /* the page gutter: 32 at 768, 48 at desk, 16 on a phone */
+  --x-measure: 1160px;       /* the counter is a two-sided object and stops being one if its sides drift apart */
+  --x-row: 60px;             /* one ruled line: two short lines of type, or one line from 1240 */
+  --x-next: 136px;           /* the step at the end of a line, wide enough for "Send again in 18 min" */
+  --x-panel: 440px;          /* the plan, beside the sheet */
+  --x-control: 44px;         /* anything a thumb presses */
+  --x-control-xl: 56px;      /* the one field and the one button that ask who the plan is for */
+  --x-card-ratio: 105 / 148; /* A6 portrait: the card is a real object for a welcome pack */
+  --x-lead-display: 1.1;     /* the 40px question and the names on the card sit tighter than 1.2 */
+  --x-track: 0.08em;         /* uppercase mono labels need air at 11px */
+  --x-hang: 12px;            /* a line's text keeps the page edge; its rule and its tint hang this far into the gutter */
+}
+
+html, body { height: 100%; }
+body { overflow: hidden; } /* the panes scroll; the page never does */
+b, strong, th, h1, h2, h3, h4, legend { font-weight: 600; }
+h1, h2, h3, h4 { font-size: var(--t-body); line-height: var(--x-lead-tight); }
+button, input, select, textarea, option { font-size: var(--t-body); font-weight: 400; line-height: var(--x-lead-ui); }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+legend { padding: 0; }
+.host { height: 100%; }
+.host [hidden] { display: none !important; }
+.mono { font-family: var(--font-mono); }
+.quiet { color: var(--v3-text-3); }
+.nb { white-space: nowrap; }
+
+.skip {
+  position: absolute; left: 16px; top: -72px; z-index: 60;
+  display: flex; align-items: center; height: 44px; padding: 0 16px;
+  background: var(--v3-solid); color: var(--v3-on-solid); border-radius: var(--v3-radius);
+  font-weight: 600; line-height: var(--x-lead-flush);
+}
+.skip:focus { top: 8px; }
+
+/* ── The shell ─────────────────────────────────────────────────────
+   Below 1024 the five places sit in a row under an ink bar: they fit a
+   phone without a menu to open, so nothing is ever one tap further away
+   than it looks. At 1024 the same element is the App's own ink sidebar. */
+.app {
+  position: relative; display: grid;
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh; height: 100dvh; overflow: hidden; background: var(--v3-canvas);
+}
+.spine {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 48px 44px;
+  background: var(--v3-spine); color: var(--v3-spine-text);
+}
+.spine__venue { grid-column: 1; grid-row: 1; display: flex; align-items: center; min-width: 0; padding-left: var(--x-gut); }
+.spine__kicker { display: none; }
+.spine__name { font-size: var(--t-body); font-weight: 600; line-height: var(--x-lead-tight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spine__foot { grid-column: 2; grid-row: 1; display: flex; align-items: center; padding: 0 var(--x-gut) 0 16px; }
+.spine__who, .spine__by { display: none; }
+.avatar {
+  flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px;
+  background: var(--v3-spine-fill); color: var(--v3-spine-text);
+  font-size: var(--t-micro); font-weight: 600; line-height: var(--x-lead-flush); letter-spacing: 0.02em;
+}
+.spine__nav {
+  grid-column: 1 / -1; grid-row: 2; display: flex; padding: 0 calc(var(--x-gut) - 10px);
+  background: var(--v3-surface); border-bottom: 1px solid var(--v3-border);
+}
+.spine__nav a {
+  position: relative; display: flex; align-items: center; height: 44px; padding: 0 10px;
+  font-size: var(--t-meta); line-height: var(--x-lead-flush); color: var(--v3-text-2);
+}
+.spine__nav a[aria-current="page"] { color: var(--v3-text); font-weight: 600; }
+.spine__nav a[aria-current="page"]::before { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 2px; background: var(--v3-text); }
+
+.main { min-width: 0; min-height: 0; overflow-x: hidden; overflow-y: auto; background: var(--v3-canvas); }
+.main:focus { outline: none; }
+.main h1:focus { outline: none; }
+.wrap { padding-inline: var(--x-gut); }
+.pad-end { padding-bottom: 72px; }
+
+/* ── Words ─────────────────────────────────────────────────────── */
+.micro { font-family: var(--font-mono); font-size: var(--t-micro); font-weight: 400; line-height: var(--x-lead-tight); letter-spacing: var(--x-track); text-transform: uppercase; color: var(--v3-text-3); }
+.kicker { font-size: var(--t-meta); line-height: var(--x-lead-ui); color: var(--v3-text-2); }
+.display { font-size: var(--t-display); font-weight: 600; line-height: var(--x-lead-display); letter-spacing: -0.02em; text-wrap: balance; }
+.title { font-size: var(--t-title); font-weight: 600; line-height: var(--x-lead-tight); letter-spacing: -0.01em; text-wrap: balance; }
+.lede { font-size: var(--t-field); line-height: var(--x-lead-read); color: var(--v3-text-2); text-wrap: pretty; }
+.note { font-size: var(--t-meta); line-height: var(--x-lead-read); color: var(--v3-text-2); text-wrap: pretty; }
+.fine { font-size: var(--t-small); line-height: var(--x-lead-read); color: var(--v3-text-3); text-wrap: pretty; }
+.amp { font-weight: 400; color: var(--v3-text-3); }
+.bad { color: var(--v3-danger-text); }
+
+/* A link is ink with a quiet rule under it. Indigo is kept for the one
+   thing to press. The pseudo-element is the hit area, not decoration. */
+.link {
+  position: relative; color: var(--v3-text); cursor: pointer;
+  text-decoration: underline; text-decoration-color: var(--v3-control-border);
+  text-decoration-thickness: 1px; text-underline-offset: 3px;
+  transition: text-decoration-color var(--m-press) var(--m-ease);
+}
+.link::after { content: ""; position: absolute; inset: -14px; }
+.link:hover { text-decoration-color: var(--v3-text); }
+button.link { font-size: inherit; line-height: inherit; }
+
+/* ── Controls ──────────────────────────────────────────────────── */
+.btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: var(--x-control); padding: 0 16px; border: 1px solid var(--v3-border-strong); border-radius: var(--v3-radius);
+  background: var(--v3-surface); color: var(--v3-text);
+  font-size: var(--t-body); font-weight: 600; line-height: var(--x-lead-flush); white-space: nowrap; text-align: center;
+  transition: background-color var(--m-press) var(--m-ease), border-color var(--m-press) var(--m-ease);
+}
+.btn:hover { background: var(--v3-sunken); border-color: var(--v3-control-border); }
+.btn--primary { background: var(--v3-accent); border-color: var(--v3-accent); color: var(--v3-on-accent); }
+.btn--primary:hover { background: var(--v3-accent-hover); border-color: var(--v3-accent-hover); }
+/* Ink, for a commit that is not the one action of the page. */
+.btn--solid { background: var(--v3-solid); border-color: var(--v3-solid); color: var(--v3-on-solid); }
+.btn--solid:hover { background: var(--v3-text-2); border-color: var(--v3-text-2); }
+.btn--danger { background: var(--v3-danger); border-color: var(--v3-danger); color: var(--v3-on-accent); }
+.btn--danger:hover { background: var(--v3-danger-text); border-color: var(--v3-danger-text); }
+.btn--warn { color: var(--v3-danger-text); }
+.btn--xl { min-height: var(--x-control-xl); padding: 0 28px; border-radius: var(--v3-radius-lg); font-size: var(--t-field); }
+.btn:disabled { background: var(--v3-fill); border-color: var(--v3-border); color: var(--v3-text-3); cursor: not-allowed; }
+
+/* The step on a line: words with a rule under them, like the rest of the
+   book. A boxed button on every line would turn the sheet into a toolbar. */
+.act {
+  position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: var(--x-control);
+  font-size: var(--t-meta); line-height: var(--x-lead-flush); color: var(--v3-text); white-space: nowrap;
+  text-decoration: underline; text-decoration-color: var(--v3-control-border); text-decoration-thickness: 1px; text-underline-offset: 3px;
+  transition: text-decoration-color var(--m-press) var(--m-ease);
+}
+.act:hover { text-decoration-color: var(--v3-text); }
+
+.field { display: block; }
+.field + .field { margin-top: 24px; }
+.field__label { display: block; margin-bottom: 8px; font-size: var(--t-body); font-weight: 600; line-height: var(--x-lead-tight); }
+.field__label span { margin-left: 6px; font-weight: 400; color: var(--v3-text-3); }
+.field__hint { margin-top: 8px; }
+.field__error { margin-top: 8px; font-size: var(--t-meta); line-height: var(--x-lead-ui); color: var(--v3-danger-text); }
+.input {
+  display: block; width: 100%; height: var(--x-control); padding: 0 14px;
+  border: 1px solid var(--v3-control-border); border-radius: var(--v3-radius); background: var(--v3-surface); color: var(--v3-text);
+  font-size: var(--t-field); line-height: var(--x-lead-ui);
+  transition: border-color var(--m-press) var(--m-ease);
+}
+.input::placeholder { color: var(--v3-text-3); opacity: 1; }
+.input:hover { border-color: var(--v3-text-2); }
+.input[aria-invalid="true"] { border-color: var(--v3-danger); }
+.input:disabled { background: var(--v3-fill); border-color: var(--v3-border-strong); color: var(--v3-text-3); cursor: not-allowed; }
+.input--xl { height: var(--x-control-xl); padding: 0 18px; border-radius: var(--v3-radius-lg); font-size: var(--t-figure); letter-spacing: -0.01em; }
+textarea.input { height: auto; min-height: 148px; padding: 12px 14px; resize: vertical; line-height: var(--x-lead-read); }
+.select {
+  appearance: none; -webkit-appearance: none; height: var(--x-control); padding: 0 34px 0 12px;
+  border: 1px solid var(--v3-border-strong); border-radius: var(--v3-radius); background-color: var(--v3-surface); color: var(--v3-text);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%23686868' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5l3 3 3-3'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+  font-size: var(--t-meta); line-height: var(--x-lead-ui); cursor: pointer;
+}
+.select:disabled { background-color: var(--v3-fill); color: var(--v3-text-3); cursor: not-allowed; }
+
+/* A choice is its own radio. The input is drawn as the card, so the thing
+   you press, the thing that takes focus and the thing you see are one box. */
+.choices { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.choice { position: relative; display: block; padding: 16px 16px 16px 46px; }
+.choice input {
+  appearance: none; -webkit-appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
+  border: 1px solid var(--v3-border-strong); border-radius: var(--v3-radius-lg); background: var(--v3-surface); cursor: pointer;
+  transition: border-color var(--m-press) var(--m-ease);
+}
+.choice input:hover { border-color: var(--v3-control-border); }
+.choice input:checked { border: 2px solid var(--v3-text); }
+.choice input:disabled { background: var(--v3-fill); border-color: var(--v3-border); cursor: not-allowed; }
+.choice__dot { position: absolute; left: 16px; top: 17px; width: 18px; height: 18px; border: 1px solid var(--v3-control-border); border-radius: 999px; background: var(--v3-surface); pointer-events: none; }
+.choice__dot::after { content: ""; position: absolute; inset: 4px; border-radius: 999px; background: var(--v3-text); opacity: 0; }
+.choice input:checked ~ .choice__dot { border-color: var(--v3-text); }
+.choice input:checked ~ .choice__dot::after { opacity: 1; }
+.choice input:disabled ~ .choice__dot { background: var(--v3-fill); border-color: var(--v3-border-strong); }
+.choice__text { position: relative; display: block; pointer-events: none; }
+.choice__text b { display: block; font-size: var(--t-body); line-height: var(--x-lead-tight); }
+.choice__text span { display: block; margin-top: 4px; font-size: var(--t-meta); line-height: var(--x-lead-ui); color: var(--v3-text-2); }
+.choice input:disabled ~ .choice__text b { color: var(--v3-text-3); }
+
+/* ── The notice slot ───────────────────────────────────────────────
+   One slot, at the top of the page, for the one thing that changes where
+   the venue stands. A sentence, not an alarm. Amber is money standing. */
+.notice { padding: 14px var(--x-gut); border-bottom: 1px solid var(--v3-warning-stroke); background: var(--v3-warning-soft); font-size: var(--t-meta); line-height: var(--x-lead-read); color: var(--v3-warning-text); }
+.notice .link { color: var(--v3-warning-text); text-decoration-color: var(--v3-warning-stroke); }
+.notice p { text-wrap: pretty; }
+
+/* ── The card ──────────────────────────────────────────────────────
+   What the couple receives. A6, with a second sheet behind it, because
+   cards live in a stack on a counter. It never fans or shuffles. */
+.card { --card-w: 340px; position: relative; flex: none; width: var(--card-w); aspect-ratio: var(--x-card-ratio); margin: 0; }
+.card::before { content: ""; position: absolute; inset: 0; border: 1px solid var(--v3-border); border-radius: var(--v3-radius); background: var(--v3-surface); transform: rotate(2.2deg); transform-origin: 50% 70%; }
+.card__sheet {
+  position: relative; display: flex; flex-direction: column; align-items: center; height: 100%; padding: 36px 22px 22px;
+  border: 1px solid var(--v3-border); border-radius: var(--v3-radius); background: var(--v3-surface); text-align: center;
+  box-shadow: 0 8px 28px rgba(20, 20, 20, 0.1);
+}
+.card__with { font-size: var(--t-small); line-height: var(--x-lead-ui); color: var(--v3-text-2); }
+.card__house { margin-top: 6px; font-size: var(--t-meta); font-weight: 600; line-height: var(--x-lead-tight); letter-spacing: 0.12em; text-transform: uppercase; }
+.card__house::after { content: ""; display: block; width: 28px; height: 1px; margin: 16px auto 0; background: var(--v3-text); }
+.card__mid { display: flex; flex-direction: column; align-items: center; width: 100%; margin: auto 0; }
+.card__for { font-size: var(--t-small); line-height: var(--x-lead-ui); color: var(--v3-text-2); }
+.card__names { margin-top: 10px; max-width: 100%; font-size: var(--t-title); font-weight: 600; line-height: var(--x-lead-display); letter-spacing: -0.01em; overflow-wrap: anywhere; text-wrap: balance; }
+.card__names[data-empty="true"] { width: 68%; height: 30px; border-bottom: 1px solid var(--v3-control-border); }
+.card__date { min-height: 18px; margin-top: 10px; font-size: var(--t-meta); line-height: var(--x-lead-ui); color: var(--v3-text-2); }
+.card__foot { display: flex; flex-direction: column; align-items: center; width: 100%; padding-top: 18px; border-top: 1px solid var(--v3-border); }
+.card__how { max-width: 220px; font-size: var(--t-micro); line-height: var(--x-lead-read); color: var(--v3-text-2); text-wrap: balance; }
+.card__link { margin-top: 2px; font-size: var(--t-micro); line-height: var(--x-lead-read); overflow-wrap: anywhere; }
+.card__code { margin-top: 8px; font-family: var(--font-mono); font-size: var(--t-figure); line-height: var(--x-lead-tight); letter-spacing: 0.02em; }
+.card__by { display: flex; align-items: center; gap: 6px; margin-top: 16px; font-size: var(--t-micro); line-height: var(--x-lead-flush); color: var(--v3-text-3); }
+.card__dot { width: 6px; height: 6px; border-radius: 999px; background: var(--v3-accent); }
+.card--mini { --card-w: 164px; }
+.card--mini .card__sheet { padding: 18px 10px 12px; box-shadow: var(--v3-shadow-1); }
+.card--mini .card__with { font-size: var(--t-micro); }
+.card--mini .card__for { font-size: var(--t-micro); }
+.card--mini .card__house { margin-top: 4px; font-size: var(--t-micro); letter-spacing: 0.1em; }
+.card--mini .card__house::after { width: 18px; margin-top: 10px; }
+.card--mini .card__names { margin-top: 6px; font-size: var(--t-field); line-height: var(--x-lead-tight); }
+.card--mini .card__names[data-empty="true"] { height: 20px; }
+.card--mini .card__date { min-height: 0; margin-top: 6px; font-size: var(--t-micro); }
+.card--mini .card__foot { padding-top: 10px; }
+.card--mini .card__code { margin-top: 0; font-size: var(--t-micro); letter-spacing: 0; }
+.card--mini .card__by { margin-top: 8px; }
+@keyframes settle { from { opacity: 0; transform: translateY(-12px) rotate(-1deg); } to { opacity: 1; transform: none; } }
+.card--settle .card__sheet { animation: settle var(--m-settle) var(--m-ease-settle) both; }
+
+/* ── The counter ───────────────────────────────────────────────────
+   Sunken ground. Whatever is being given sits on it as a white object. */
+.band { background: var(--v3-sunken); border-bottom: 1px solid var(--v3-border); }
+.counter { position: relative; overflow: hidden; }
+.counter__in { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 40px; max-width: calc(var(--x-measure) + 2 * var(--x-gut)); padding: 40px var(--x-gut) 0; }
+.counter__in--closed { grid-template-columns: minmax(0, 1fr); padding-bottom: 4px; }
+.counter__ask { align-self: center; padding-bottom: 40px; }
+.counter__ask .display { margin-top: 6px; }
+.counter__ask .lede { max-width: 620px; margin-top: 14px; }
+.ask { display: flex; flex-wrap: wrap; gap: 12px; max-width: 640px; margin-top: 24px; }
+.ask .input { flex: 999 1 240px; width: auto; }
+.ask .btn { flex: 1 0 auto; }
+.counter__ask .note { max-width: 640px; margin-top: 16px; text-wrap: balance; }
+/* The card rises from the counter and is cut by its lower edge, on purpose:
+   what is hidden is the link and the code, which do not exist until a plan
+   is made. The whole card is shown the moment there is one. */
+.counter__stage { position: relative; height: 240px; }
+.counter__stage .card { --card-w: 280px; position: absolute; top: 4px; left: 0; }
+
+/* ── The shelf ─────────────────────────────────────────────────────
+   Eighty plans a year, one small card for each. Solid: a couple started.
+   Outlined: given, waiting. Hairline: still on the shelf. */
+.allow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding-top: 36px; }
+.allow__figure { margin-top: 8px; font-size: var(--t-figure); line-height: var(--x-lead-tight); color: var(--v3-text-2); letter-spacing: -0.01em; text-wrap: balance; }
+.allow__figure b { color: var(--v3-text); font-variant-numeric: tabular-nums; }
+.allow__more { margin-top: 10px; max-width: 520px; }
+.shelf { display: grid; grid-template-columns: repeat(40, 10px); gap: 6px 4px; }
+.slot, .mark { flex: none; width: 10px; height: 14px; border-radius: 2px; border: 1px solid var(--v3-border-strong); background: var(--v3-surface); }
+.slot--started, .mark--started { border-color: var(--v3-text); background: var(--v3-text); }
+.slot--waiting, .mark--sent, .mark--ready { border: 1.5px solid var(--v3-text); }
+.slot--failed, .mark--failed { border: 1.5px solid var(--v3-danger); }
+.mark--withdrawn { border-color: var(--v3-border-strong); background: var(--v3-fill); }
+.allow__key { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 14px; font-size: var(--t-small); line-height: var(--x-lead-ui); color: var(--v3-text-2); }
+.allow__key span { display: inline-flex; align-items: center; gap: 8px; }
+.allow__rule { position: relative; height: 2px; max-width: 556px; margin-top: 14px; background: var(--v3-border); }
+.allow__rule i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--v3-text); }
+[data-allowance="line"] .allow__shelf { display: none; }
+[data-allowance="shelf"] .allow__rule { display: none; }
+.allow--inline { gap: 14px; padding-top: 0; min-width: 0; }
+.allow--inline .allow__figure { margin-top: 0; font-size: var(--t-field); line-height: var(--x-lead-ui); letter-spacing: 0; }
+.allow--inline .allow__rule { width: 280px; max-width: 100%; margin-top: 10px; }
+.allow--inline .allow__more { margin-top: 8px; }
+.allow--inline .allow__key { margin-top: 10px; }
+
+/* ── The sheet ─────────────────────────────────────────────────────
+   One ruled line for every plan. Until 1240 a line is two short lines of
+   type: who and when on the left, where it stands and how long on the right.
+   From 1240 it is one line with a column for each. */
+.sheet { --cols: 10px minmax(0, 1.2fr) minmax(0, 1fr); margin-inline: calc(var(--x-hang) * -1); }
+.sheet__cols { display: none; }
+.group__head { display: flex; align-items: baseline; gap: 10px; padding: 32px var(--x-hang) 12px; border-bottom: 1px solid var(--v3-text); }
+.group__head h2 { font-size: var(--t-body); }
+.group__count { font-family: var(--font-mono); font-size: var(--t-small); line-height: var(--x-lead-tight); color: var(--v3-text-3); }
+.group__note { margin-left: auto; font-size: var(--t-meta); line-height: var(--x-lead-ui); color: var(--v3-text-3); text-align: right; }
+.row {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) var(--x-next); column-gap: 16px; align-items: center;
+  padding: 0 var(--x-hang); border-bottom: 1px solid var(--v3-border);
+  transition: background-color var(--m-press) var(--m-ease);
+}
+.row:hover { background: var(--v3-hover); }
+.row[data-open="true"] { background: var(--v3-sunken); box-shadow: inset 2px 0 0 var(--v3-text); }
+@keyframes written { from { opacity: 0; } to { opacity: 1; } }
+.row[data-new="true"] { background: var(--v3-accent-soft); animation: written var(--m-move) var(--m-ease) both; }
+.line { display: grid; grid-template-columns: var(--cols); column-gap: 16px; align-items: center; min-height: var(--x-row); padding: 8px 0; }
+.line::after { content: ""; position: absolute; inset: 0; }
+.line:focus-visible { outline: none; }
+.line:focus-visible::after { outline: 2px solid var(--v3-accent); outline-offset: -2px; border-radius: var(--v3-radius-sm); }
+.c-couple, .c-standing { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; }
+.line__name { font-size: var(--t-body); font-weight: 600; line-height: var(--x-lead-tight); overflow-wrap: anywhere; }
+.row[data-withdrawn="true"] .line__name { font-weight: 400; color: var(--v3-text-3); text-decoration: line-through; text-decoration-color: var(--v3-control-border); }
+.line__sub { font-size: var(--t-small); line-height: var(--x-lead-ui); color: var(--v3-text-3); }
+.c-wedding, .c-given, .c-runs { display: none; font-size: var(--t-meta); line-height: var(--x-lead-ui); color: var(--v3-text-2); }
+.standing { font-size: var(--t-meta); line-height: var(--x-lead-tight); }
+.standing--bad { font-weight: 600; color: var(--v3-danger-text); }
+.standing--done, .standing--gone { color: var(--v3-text-2); }
+.runs__date { color: var(--v3-text); font-variant-numeric: tabular-nums; }
+.runs__left { margin-left: 8px; color: var(--v3-text-3); }
+.runs__none { color: var(--v3-text-3); }
+.c-next { display: flex; justify-content: flex-end; min-width: 0; }
+.next__wait { font-size: var(--t-meta); line-height: var(--x-lead-ui); color: var(--v3-text-3); text-align: right; }
+.sheet__more { padding: 20px var(--x-hang) 0; font-size: var(--t-meta); line-height: var(--x-lead-ui); }
+.sheet__empty { padding: 40px var(--x-hang); border-bottom: 1px solid var(--v3-border); }
+.sheet__empty .note { margin-top: 6px; }
+.blank { height: var(--x-row); border-bottom: 1px solid var(--v3-border); }
+.blank--2 { border-bottom-color: rgba(20, 20, 20, 0.07); }
+.blank--3 { border-bottom-color: rgba(20, 20, 20, 0.05); }
+.blank--4 { border-bottom-color: rgba(20, 20, 20, 0.03); }
+
+/* The head line of the sheet, for the room where the register leads:
+   giving a plan is writing the next line in the book. */
+.headline { max-width: none; margin-top: 0; padding: 14px var(--x-hang); border-top: 1px solid var(--v3-text); border-bottom: 1px solid var(--v3-text); }
+.headline .input { border-color: var(--v3-sunken); background: var(--v3-sunken); }
+.headline .input:hover { border-color: var(--v3-border-strong); }
+.headline .input:disabled { border-color: var(--v3-fill); background: var(--v3-fill); }
+.headline__note { padding: 12px var(--x-hang) 0; }
+
+/* ── Page heads, tools, record pages ───────────────────────────── */
+.head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 24px; padding-top: 36px; }
+.head__words { min-width: 0; }
+.head__words .note { margin-top: 6px; }
+.head__words .title { margin-top: 4px; }
+.head--home { padding-bottom: 28px; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 24px; }
+.tools .input { flex: 1 1 220px; width: auto; max-width: 320px; font-size: var(--t-body); }
+.seg { display: flex; border: 1px solid var(--v3-border-strong); border-radius: var(--v3-radius); background: var(--v3-surface); }
+.seg button {
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--x-control); padding: 0 12px; border-radius: var(--v3-radius-sm);
+  font-size: var(--t-meta); line-height: var(--x-lead-flush); color: var(--v3-text-2); white-space: nowrap;
+  transition: background-color var(--m-press) var(--m-ease);
+}
+.seg button:hover { background: var(--v3-hover); }
+.seg button[aria-pressed="true"] { background: var(--v3-fill); color: var(--v3-text); font-weight: 600; }
+.seg button:disabled { color: var(--v3-text-3); cursor: not-allowed; }
+.seg button span { font-family: var(--font-mono); font-size: var(--t-small); font-weight: 400; line-height: var(--x-lead-flush); color: var(--v3-text-3); }
+
+/* A record page is label on the left, substance on the right, a rule
+   between entries. The same grammar serves Insights, Team and Account. */
+.facts { margin-top: 28px; border-top: 1px solid var(--v3-text); }
+.fact { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 28px 0 32px; border-bottom: 1px solid var(--v3-border); }
+.fact__label h2 { font-size: var(--t-body); }
+.fact__label .note { margin-top: 4px; max-width: 260px; }
+.fact__body { min-width: 0; }
+.fact__body .note { max-width: 560px; }
+.figure { font-size: var(--t-title); font-weight: 600; line-height: var(--x-lead-tight); letter-spacing: -0.01em; text-wrap: balance; }
+.figure + .note { margin-top: 8px; }
+.fact__body .btn { margin-top: 16px; }
+.fact__body .allow { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-top: 0; }
+.fact__body .allow__figure { margin-top: 0; }
+
+/* ── The week, and the weeks ───────────────────────────────────── */
+.pulse { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; padding-top: 40px; }
+.pulse__words { font-size: var(--t-field); line-height: var(--x-lead-ui); }
+.week { display: flex; gap: 10px; }
+.day { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 16px; }
+.day__mark { width: 12px; height: 12px; border-radius: 999px; border: 1.5px solid var(--v3-control-border); }
+.day--on .day__mark { border-color: var(--v3-text); background: var(--v3-text); }
+.day__letter { font-family: var(--font-mono); font-size: var(--t-micro); line-height: var(--x-lead-flush); color: var(--v3-text-3); }
+.lead { padding-top: 36px; }
+.lead .title { max-width: 620px; margin-top: 4px; }
+.lead .note { max-width: 560px; margin-top: 16px; }
+.week--large { gap: 0; max-width: 420px; margin-top: 28px; justify-content: space-between; }
+.week--large .day { width: 44px; gap: 10px; }
+.week--large .day__mark { width: 20px; height: 20px; }
+.week--large .day__letter { font-size: var(--t-small); }
+.week__ends { display: flex; justify-content: space-between; max-width: 420px; margin-top: 10px; padding: 0 4px; }
+.weeks { display: grid; max-width: 560px; border-top: 1px solid var(--v3-border); }
+.wk { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 16px; min-height: 36px; border-bottom: 1px solid var(--v3-border); }
+.wk__label { font-size: var(--t-meta); line-height: var(--x-lead-ui); color: var(--v3-text-2); }
+.wk__bar { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.wk__bar i { flex: none; height: 10px; border-radius: 2px; background: var(--v3-text); }
+.wk__bar b { font-family: var(--font-mono); font-size: var(--t-meta); font-weight: 400; line-height: var(--x-lead-flush); font-variant-numeric: tabular-nums; }
+/* A figure that is kept back is drawn kept back: an empty measure as long
+   as the threshold, and the reason in words. Never a zero, never a dash. */
+.wk--held .wk__bar i { border: 1px dashed var(--v3-control-border); background: none; }
+.wk--held .wk__bar span { font-size: var(--t-meta); line-height: var(--x-lead-ui); color: var(--v3-text-3); }
+.weeks + .note { margin-top: 14px; }
+.tally { display: flex; flex-wrap: wrap; gap: 6px 4px; max-width: 420px; margin-top: 16px; }
+.tally + .note { margin-top: 14px; }
+.pairs { display: grid; max-width: 560px; margin-top: 20px; border-top: 1px solid var(--v3-border); }
+.pair { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--v3-border); font-size: var(--t-meta); line-height: var(--x-lead-ui); }
+.pair dt { color: var(--v3-text-2); }
+.pair dd b { font-variant-numeric: tabular-nums; }
+.pair dd span { color: var(--v3-text-3); }
+.counted { padding-top: 20px; }
+
+/* ── Giving a plan ─────────────────────────────────────────────── */
+.work__in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); gap: 32px; align-items: start; max-width: calc(var(--x-measure) + 2 * var(--x-gut)); padding: 28px var(--x-gut) 56px; }
+.work__main { min-width: 0; max-width: 580px; }
+.work__main .title { margin-top: 4px; }
+.work__main .lede { margin-top: 10px; }
+.form { margin-top: 28px; }
+.form__go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 32px; }
+.form__go .fine { flex: 1 1 100%; }
+.work__stage { min-width: 0; padding: 12px 20px 24px; border-radius: var(--v3-radius-xl); background: var(--v3-sunken); }
+.stage__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; min-height: 44px; margin-bottom: 12px; }
+.stage__head h2 { font-size: var(--t-body); }
+.stage__cap { margin-top: 22px; text-align: center; }
+.stage__card { display: flex; justify-content: center; padding-top: 6px; }
+.work__stage .card { --card-w: 260px; }
+.mail { border: 1px solid var(--v3-border); border-radius: var(--v3-radius-lg); background: var(--v3-surface); box-shadow: var(--v3-shadow-1); }
+.mail__head { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 6px 12px; padding: 16px 18px; border-bottom: 1px solid var(--v3-border); font-size: var(--t-meta); line-height: var(--x-lead-ui); }
+.mail__head dt { color: var(--v3-text-3); }
+.mail__head dd { min-width: 0; overflow-wrap: anywhere; }
+.mail__body { display: flex; flex-direction: column; align-items: center; padding: 28px 22px 24px; text-align: center; }
+.mail__body .card__house { margin-bottom: 22px; }
+.mail__names { max-width: 100%; font-size: var(--t-figure); font-weight: 600; line-height: var(--x-lead-tight); letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.mail__names [data-empty="true"] { font-weight: 400; color: var(--v3-text-3); }
+.mail__p { margin-top: 12px; font-size: var(--t-body); line-height: var(--x-lead-read); color: var(--v3-text-2); text-wrap: pretty; }
+.mail__btn { display: inline-flex; align-items: center; min-height: 44px; margin-top: 22px; padding: 0 20px; border-radius: var(--v3-radius); background: var(--v3-solid); color: var(--v3-on-solid); font-size: var(--t-body); font-weight: 600; line-height: var(--x-lead-flush); }
+.mail__body .fine { margin-top: 20px; }
+.copyrows { margin-top: 24px; border-top: 1px solid var(--v3-border-strong); }
+.copyrow { padding: 12px 0; border-bottom: 1px solid var(--v3-border-strong); }
+.copyrow dd { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; margin-top: 2px; }
+.copyrow__value { min-width: 0; font-family: var(--font-mono); font-size: var(--t-meta); line-height: var(--x-lead-ui); overflow-wrap: anywhere; }
+.copyrow__value--code { font-size: var(--t-figure); line-height: var(--x-lead-tight); letter-spacing: 0.02em; }
+.acts { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* The given moment: the whole card, at last, and the two things to hand over. */
+.given__in { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 40px; align-items: center; max-width: calc(var(--x-measure) + 2 * var(--x-gut)); padding: 40px var(--x-gut) 44px; }
+.given__in--plain { grid-template-columns: minmax(0, 1fr); }
+.given__in .card { --card-w: 260px; margin: 0 8px; }
+.given__words { min-width: 0; max-width: 560px; }
+.given__words .display { margin-top: 6px; }
+.given__words .lede { margin-top: 12px; }
+.given__words .acts { margin-top: 24px; }
+
+/* ── One plan, beside the sheet ────────────────────────────────── */
+.scrim { position: absolute; inset: 0; z-index: 20; background: var(--v3-scrim); }
+.panel { position: absolute; top: 0; right: 0; bottom: 0; z-index: 30; width: min(480px, 100%); overflow-x: hidden; overflow-y: auto; background: var(--v3-surface); box-shadow: 0 8px 28px rgba(20, 20, 20, 0.12); }
+.panel:focus { outline: none; }
+.panel h2:focus { outline: none; }
+.panel__in { padding: 14px 28px 48px; }
+.panel__bar { display: flex; justify-content: flex-end; min-height: 44px; margin-right: -12px; }
+.close { display: inline-flex; align-items: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 12px; border-radius: var(--v3-radius); font-size: var(--t-meta); line-height: var(--x-lead-flush); color: var(--v3-text-2); transition: background-color var(--m-press) var(--m-ease); }
+.close:hover { background: var(--v3-hover); color: var(--v3-text); }
+.close svg { flex: none; }
+.close__x { display: inline-flex; align-items: center; gap: 6px; }
+.close__back { display: none; }
+.panel .title { margin-top: 4px; overflow-wrap: anywhere; }
+.panel .lede { margin-top: 8px; }
+.panel__sec { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--v3-border); }
+.panel__sec > .micro { margin-bottom: 14px; }
+.panel__sec .copyrows { margin-top: 0; }
+.panel__sec .acts { margin-top: 20px; }
+.panel__last .note + .fine { margin-top: 12px; }
+.slip { display: grid; grid-template-columns: 164px minmax(0, 1fr); gap: 28px; align-items: start; }
+.slip .card { margin: 2px 0 6px; }
+.kv { display: grid; gap: 14px; }
+.kv dt { font-family: var(--font-mono); font-size: var(--t-micro); line-height: var(--x-lead-tight); letter-spacing: var(--x-track); text-transform: uppercase; color: var(--v3-text-3); }
+.kv dd { margin-top: 3px; font-size: var(--t-meta); line-height: var(--x-lead-read); overflow-wrap: anywhere; }
+/* How long is left. The answer first, then the date, then the reason. */
+.term__left { font-size: var(--t-title); font-weight: 600; line-height: var(--x-lead-tight); letter-spacing: -0.01em; }
+.term__until { margin-top: 4px; font-size: var(--t-body); line-height: var(--x-lead-ui); color: var(--v3-text-2); }
+.term__track { position: relative; height: 2px; margin: 36px 0 10px; }
+.term__track::before { content: ""; position: absolute; inset: 0; background: var(--v3-border-strong); }
+.term__track i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--v3-text); }
+.term__track b { position: absolute; top: -5px; width: 2px; height: 12px; margin-left: -1px; background: var(--v3-accent); }
+.term__track span { position: absolute; bottom: 12px; margin-left: -1px; font-family: var(--font-mono); font-size: var(--t-micro); font-weight: 400; line-height: var(--x-lead-flush); letter-spacing: var(--x-track); text-transform: uppercase; color: var(--v3-accent); white-space: nowrap; }
+.term__track span[data-flip="true"] { transform: translateX(-100%); }
+.term__ends { display: flex; justify-content: space-between; gap: 12px; font-size: var(--t-small); line-height: var(--x-lead-ui); color: var(--v3-text-3); font-variant-numeric: tabular-nums; }
+.term .note { margin-top: 16px; }
+.trail li { position: relative; display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 14px; padding-bottom: 14px; font-size: var(--t-meta); line-height: var(--x-lead-ui); }
+.trail li:last-child { padding-bottom: 0; }
+.trail li::before { content: ""; width: 9px; height: 9px; margin-top: 4px; border-radius: 999px; border: 1.5px solid var(--v3-text); background: var(--v3-text); }
+.trail li::after { content: ""; position: absolute; left: 4px; top: 16px; bottom: 0; width: 1px; background: var(--v3-border-strong); }
+.trail li:last-child::after { content: none; }
+.trail li[data-done="false"] { color: var(--v3-text-3); }
+.trail li[data-done="false"]::before { border-color: var(--v3-control-border); background: var(--v3-surface); }
+.trail li[data-done="bad"]::before { border-color: var(--v3-danger); background: var(--v3-surface); }
+.trail span { color: var(--v3-text-3); }
+.confirm { padding: 18px; border: 1px solid var(--v3-danger); border-radius: var(--v3-radius-lg); }
+.confirm h3 { font-size: var(--t-body); }
+.confirm .note { margin-top: 6px; }
+.confirm .acts { margin-top: 16px; }
+.inline { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+.inline .input { flex: 1 1 180px; width: auto; font-size: var(--t-body); }
+.inline .field__error { flex: 1 1 100%; margin-top: 0; }
+
+/* ── Team ──────────────────────────────────────────────────────── */
+.people { border-top: 1px solid var(--v3-border); }
+.person { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px 14px; align-items: center; min-height: 64px; padding: 10px 0; border-bottom: 1px solid var(--v3-border); }
+.person .avatar { width: 32px; height: 32px; background: var(--v3-fill); color: var(--v3-text); }
+.person .avatar--wait { border: 1.5px dashed var(--v3-control-border); background: none; }
+.person__who { min-width: 0; }
+.person__who b { display: block; font-size: var(--t-body); line-height: var(--x-lead-tight); overflow-wrap: anywhere; }
+.person__who b span { margin-left: 6px; font-weight: 400; color: var(--v3-text-3); }
+.person__sub { display: block; margin-top: 2px; font-size: var(--t-small); line-height: var(--x-lead-ui); color: var(--v3-text-3); overflow-wrap: anywhere; }
+.person__ctl { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 18px; font-size: var(--t-meta); line-height: var(--x-lead-ui); }
+.person__role { color: var(--v3-text-2); }
+.person__ctl .link { min-width: 52px; text-align: right; }
+.person__gap { width: 52px; }
+.person__why { grid-column: 2 / -1; }
+.person .confirm { grid-column: 1 / -1; }
+.invite { max-width: 720px; }
+.invite .form__go { margin-top: 24px; }
+.invite .note { margin-top: 14px; }
+.record li { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--v3-border); font-size: var(--t-meta); line-height: var(--x-lead-read); }
+.record time { font-family: var(--font-mono); font-size: var(--t-small); line-height: var(--x-lead-read); color: var(--v3-text-3); }
+.steps { display: grid; max-width: 620px; margin-top: 12px; border-top: 1px solid var(--v3-border); counter-reset: step; }
+.steps li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--v3-border); font-size: var(--t-body); line-height: var(--x-lead-read); }
+.steps li::before { counter-increment: step; content: counter(step); font-family: var(--font-mono); font-size: var(--t-meta); line-height: var(--x-lead-read); color: var(--v3-text-3); }
+.begin { padding-top: 36px; }
+
+/* ── Loading: bars exactly where the words will be. No spinner. ── */
+.sk { display: block; height: 12px; border-radius: 4px; background: var(--v3-fill); }
+.band .sk { background: rgba(20, 20, 20, 0.07); }
+.sk--display { width: 300px; max-width: 80%; height: 40px; margin-top: 10px; border-radius: 6px; }
+.sk--field { flex: 999 1 240px; height: var(--x-control-xl); border-radius: var(--v3-radius-lg); }
+.sk--title { width: 280px; max-width: 80%; height: 24px; margin-top: 8px; border-radius: 6px; }
+.headline .sk--field, .headline .sk--btn { height: var(--x-control); border-radius: var(--v3-radius); }
+.headline .sk--btn { flex-basis: 109px; }
+.sk--btn { flex: 1 0 137px; height: var(--x-control-xl); border-radius: var(--v3-radius-lg); }
+.row.row--sk { min-height: var(--x-row); grid-template-columns: 10px minmax(0, 1.2fr) minmax(0, 1fr); }
+
+/* ── The lab's own state switcher (?nav=1). Never in a frame. ──── */
+.labnav { position: absolute; left: 50%; bottom: 12px; z-index: 50; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; width: max-content; max-width: calc(100% - 24px); padding: 4px; border-radius: 16px; background: var(--v3-solid); transform: translateX(-50%); }
+.labnav a { display: flex; align-items: center; min-height: 28px; padding: 0 10px; border-radius: 999px; font-size: var(--t-small); line-height: var(--x-lead-flush); color: var(--v3-on-solid); }
+.labnav a[aria-current="true"] { background: var(--v3-surface); color: var(--v3-text); }
+
+.printhost { display: none; }
+
+/* ══ Desk: the ink sidebar, and the plan beside the sheet ══ */
+@media (min-width: 1024px) {
+  :root { --x-gut: 48px; --x-control: 40px; }
+  .app { grid-template-columns: var(--v3-sidebar-w) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .app[data-open="true"] { grid-template-columns: var(--v3-sidebar-w) minmax(0, 1fr) var(--x-panel); }
+  .spine { display: flex; flex-direction: column; padding: 22px 12px 14px; overflow-y: auto; }
+  .spine__venue { display: block; padding: 2px 12px 22px; }
+  .spine__kicker { display: block; margin-bottom: 6px; font-family: var(--font-mono); font-size: var(--t-micro); line-height: var(--x-lead-tight); letter-spacing: var(--x-track); text-transform: uppercase; color: var(--v3-spine-text-3); }
+  .spine__name { display: block; font-size: var(--t-field); white-space: normal; }
+  .spine__nav { flex-direction: column; gap: 2px; padding: 0; border: 0; background: none; }
+  .spine__nav a { height: 36px; padding: 0 12px; border-radius: var(--v3-radius); font-size: var(--t-body); color: var(--v3-spine-text-2); transition: background-color var(--m-press) var(--m-ease); }
+  .spine__nav a:hover { background: var(--v3-spine-hover); color: var(--v3-spine-text); }
+  .spine__nav a[aria-current="page"] { background: var(--v3-spine-selected); color: var(--v3-spine-text); }
+  .spine__nav a[aria-current="page"]::before { content: none; }
+  .spine__nav a:focus-visible { outline-color: var(--v3-spine-focus); }
+  .spine__foot { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 4px 12px; align-items: center; margin-top: auto; padding: 16px 12px 4px; border-top: 1px solid var(--v3-spine-border); }
+  .spine__foot .avatar { width: 32px; height: 32px; }
+  .spine__who { display: block; min-width: 0; }
+  .spine__who b { display: block; font-size: var(--t-meta); line-height: var(--x-lead-tight); }
+  .spine__who span { display: block; margin-top: 2px; font-size: var(--t-small); line-height: var(--x-lead-ui); color: var(--v3-spine-text-3); }
+  .spine__by { display: block; grid-column: 1 / -1; margin-top: 14px; font-size: var(--t-small); line-height: var(--x-lead-ui); color: var(--v3-spine-text-3); }
+
+  .link::after { inset: -6px; }
+  .act { min-height: 32px; }
+  .seg { padding: 3px; }
+  .seg button { min-height: 32px; }
+  .choices--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .choices--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  .counter__in { grid-template-columns: minmax(0, 1fr) 340px; gap: 64px; padding-top: 52px; }
+  .counter__in--closed { grid-template-columns: minmax(0, 1fr); padding-bottom: 16px; }
+  .counter__stage { height: 312px; }
+  .counter__stage .card { --card-w: 340px; }
+  .allow { grid-template-columns: minmax(0, 1fr) auto; gap: 48px; align-items: end; padding-top: 40px; }
+  .allow--inline { grid-template-columns: minmax(0, 1fr); gap: 14px; padding-top: 0; }
+
+  .fact { grid-template-columns: 220px minmax(0, 1fr); gap: 48px; }
+  .work__in { grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 72px; padding-top: 36px; padding-bottom: 72px; }
+  .work__stage { position: sticky; top: 36px; padding: 16px 28px 32px; }
+  .work__stage .card { --card-w: 340px; }
+  .given__in { gap: 72px; padding-top: 52px; padding-bottom: 56px; }
+  .given__in .card { --card-w: 340px; margin: 0 12px; }
+
+  .scrim { display: none; pointer-events: none; }
+  .panel { position: static; width: auto; border-left: 1px solid var(--v3-border); box-shadow: none; }
+  .panel__in { padding: 18px 32px 56px; }
+  .close { min-width: 36px; min-height: 36px; }
+}
+
+/* ══ From 1240 a line is one line, with a column for each thing ══ */
+@media (min-width: 1240px) {
+  :root { --x-row: 48px; }
+  .sheet { --cols: 10px minmax(140px, 1.5fr) 96px 124px minmax(128px, 1fr) minmax(176px, 1.3fr); }
+  .sheet__cols { display: grid; grid-template-columns: minmax(0, 1fr) var(--x-next); column-gap: 16px; align-items: end; padding: 28px var(--x-hang) 0; }
+  .sheet__cols span { font-family: var(--font-mono); font-size: var(--t-micro); line-height: var(--x-lead-tight); letter-spacing: var(--x-track); text-transform: uppercase; color: var(--v3-text-3); }
+  .cols { display: grid; grid-template-columns: var(--cols); column-gap: 16px; }
+  .sheet__cols .cols__next { text-align: right; }
+  .sheet__cols + .group .group__head { padding-top: 20px; }
+  .line { padding: 0; }
+  .line__sub { display: none; }
+  .c-wedding, .c-given, .c-runs { display: block; }
+  .group__head { padding-top: 28px; }
+
+  /* With a plan open the sheet is narrow again, so a line goes back to two
+     short lines of type and its step moves into the panel beside it. */
+  .app[data-open="true"] .sheet { --cols: 10px minmax(0, 1.2fr) minmax(0, 1fr); }
+  .app[data-open="true"] .sheet__cols { display: none; }
+  .app[data-open="true"] .row { grid-template-columns: minmax(0, 1fr); }
+  .app[data-open="true"] .line { min-height: 60px; padding: 8px 0; }
+  .app[data-open="true"] .line__sub { display: block; }
+  .app[data-open="true"] .c-wedding { display: none; }
+  .app[data-open="true"] .c-given { display: none; }
+  .app[data-open="true"] .c-runs { display: none; }
+  .app[data-open="true"] .c-next { display: none; pointer-events: none; }
+  .app[data-open="true"] .group__note { display: none; }
+}
+@media (min-width: 1240px) {
+  [data-density="compact"] .line { min-height: 40px; }
+  [data-density="compact"] .app[data-open="true"] .line { min-height: 52px; padding: 6px 0; }
+}
+
+/* ══ Phone: write first, then see it ══ */
+@media (max-width: 520px) {
+  :root { --x-gut: 16px; }
+  .spine__nav { padding: 0 6px; }
+  .spine__nav a { flex: 1 1 auto; justify-content: center; }
+  .spine__nav a:only-child { flex: 0 0 auto; }
+  .spine__nav a[aria-current="page"]::before { left: 6px; right: 6px; }
+  .counter__in { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 28px; }
+  .counter__ask { padding-bottom: 28px; }
+  .counter__stage .card { left: 50%; margin-left: -140px; }
+  .ask .btn { flex: 1 1 100%; }
+  .sk--btn { flex: 1 1 100%; }
+  .shelf { grid-template-columns: repeat(20, 10px); }
+  .sheet { --cols: 10px minmax(0, 1fr) auto; }
+  .row { grid-template-columns: minmax(0, 1fr); }
+  .line { column-gap: 12px; }
+  .c-standing { align-items: flex-end; text-align: right; }
+  .c-next { display: none; pointer-events: none; }
+  .group__note { display: none; }
+  .tools .input { max-width: none; flex-basis: 100%; }
+  .seg { flex: 1 1 100%; }
+  .seg button { flex: 1 1 auto; padding: 0 6px; }
+  .work__in { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-top: 20px; padding-bottom: 40px; }
+  .work__stage { padding: 12px 16px 24px; }
+  .form__go .btn--primary { flex: 1 1 100%; }
+  .given__in { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-top: 28px; padding-bottom: 36px; }
+  .given__in .card { order: 2; margin: 0 auto; }
+  .given__words .acts .btn { flex: 1 1 auto; }
+  .main { grid-column: 1; grid-row: 2; }
+  .panel { position: relative; grid-column: 1; grid-row: 2; width: 100%; box-shadow: none; }
+  .panel__in { padding: 8px 16px 40px; }
+  .panel__bar { justify-content: flex-start; margin-left: -12px; }
+  .close__x { display: none; }
+  .close__back { display: inline-flex; align-items: center; gap: 6px; }
+  .scrim { display: none; pointer-events: none; }
+  .slip { grid-template-columns: minmax(0, 1fr); }
+  .slip .card { margin: 0 auto 4px; }
+  .person { grid-template-columns: 32px minmax(0, 1fr); }
+  .person__ctl { grid-column: 1 / -1; justify-content: flex-start; padding-left: 46px; }
+  .person__gap { display: none; }
+  .person__why { grid-column: 1 / -1; }
+  .record li { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .pair { grid-template-columns: 104px minmax(0, 1fr); }
+  .wk { grid-template-columns: 64px minmax(0, 1fr); gap: 12px; }
+  .week--large .day { width: 36px; }
+  .pulse { padding-top: 32px; }
+  .labnav { border-radius: 12px; }
+}
+
+/* ── The card prints at its true size, and prints alone. ───────── */
+@media print {
+  @page { size: A6 portrait; margin: 0; }
+  body { overflow: visible; }
+  .app { display: none; }
+  .skip { display: none; }
+  .printhost { display: block; }
+  .printhost .card { --card-w: 105mm; }
+  .printhost .card::before { display: none; }
+  .printhost .card__sheet { border: 0; border-radius: 0; box-shadow: none; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<div id="app" class="host"></div>
+<div data-live aria-live="polite" class="sr"></div>
+<script>
+/* The master's renderer. One file, no framework: state is a small object,
+   every screen is a function of it and of the fixture, and every number is
+   asked of lib.js so it cannot disagree with itself.
+
+   A state set from outside (the URL, the lab switcher, the Design Console)
+   starts from the fixture again. Moving around inside the console keeps what
+   was done in this visit, and nothing outlives a reload. */
+(function () {
+  "use strict";
+  const F = VC.F;
+  const esc = VC.esc;
+  const root = document.querySelector(".deck") || document.documentElement;
+  const inDeck = root !== document.documentElement;
+  const scope = inDeck ? root : document;
+  const clone = (v) => JSON.parse(JSON.stringify(v));
+  const BASE = clone({ plans: F.plans, staff: F.staff, invitations: F.invitations, events: F.events });
+  const KEYS = VC.STATES.map((s) => s[0]);
+  const URLP = new URLSearchParams(inDeck ? "" : location.search);
+  const KEEP = ["v", "front", "allowance", "density", "nav"];
+  const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+  const word = (n) => WORDS[n] || String(n);
+
+  const PRESETS = {
+    counter: { front: "counter", allowance: "shelf", density: "regular" },
+    register: { front: "register", allowance: "line", density: "compact" },
+  };
+  const PRESET_COPY = {
+    counter: { name: "Counter", line: "Home asks who the plan is for, with their card beside the question. The register follows." },
+    register: { name: "Register", line: "Home is the sheet, and giving a plan is writing its next line. The card waits in the give flow." },
+  };
+  const CONTROLS = [
+    { key: "front", label: "Home leads with", options: [["counter", "The counter", "The question and the card"], ["register", "The register", "The sheet, the counter as its head line"]] },
+    { key: "allowance", label: "The 80 are drawn as", options: [["shelf", "A shelf", "One small card for each plan"], ["line", "A line", "A sentence and a rule"]] },
+    { key: "density", label: "A line in the register", options: [["regular", "Regular"], ["compact", "Compact"]] },
+  ];
+
+  /* What each named state is: who is looking, where, and what is different. */
+  const SCEN = {
+    home: { who: "me", view: "home" },
+    give: { who: "me", view: "give" },
+    noemail: { who: "me", view: "give", email: false },
+    given: { who: "me", view: "given" },
+    plans: { who: "me", view: "plans" },
+    plan: { who: "me", view: "plans", open: F.openPlanId },
+    started: { who: "me", view: "plans", open: F.startedPlanId },
+    insights: { who: "me", view: "insights" },
+    team: { who: "owner", view: "team" },
+    account: { who: "owner", view: "account" },
+    first: { who: "owner", view: "home", empty: true },
+    loading: { who: "me", view: "home", loading: true },
+    due: { who: "owner", view: "home", standing: "payment_due" },
+    cancelled: { who: "owner", view: "home", standing: "cancelled" },
+    unavailable: { who: "me", view: "home", issuing: false },
+    viewer: { who: "viewerPerson", view: "totals" },
+  };
+
+  let S = null;
+
+  function blankDraft(label, emailOk) {
+    return { label: label || "", wedding: "", how: emailOk ? "email" : "code", email: "", mode: "one", several: "" };
+  }
+  function reset(name) {
+    const sc = SCEN[name] || SCEN.home;
+    F.plans = sc.empty ? [] : clone(BASE.plans);
+    F.staff = clone(BASE.staff);
+    F.invitations = clone(BASE.invitations);
+    F.events = sc.empty ? [] : clone(BASE.events);
+    const person = clone(F[sc.who]);
+    const emailOk = sc.email !== false;
+    const draft = blankDraft("", emailOk);
+    if (sc.view === "give") {
+      draft.label = F.draft.label;
+      draft.wedding = F.draft.weddingDate ? VC.longDate(F.draft.weddingDate) : "";
+      draft.email = emailOk ? F.draft.email : "";
+    }
+    S = {
+      person, role: person.role,
+      standing: sc.standing || "active", emailOk, issuing: sc.issuing !== false,
+      empty: !!sc.empty, loading: !!sc.loading,
+      view: sc.view, open: sc.open || null, confirm: false, edit: null, editValue: "", editError: "",
+      find: "", filter: "all", homeNames: "",
+      draft, tab: draft.how === "email" ? "email" : "card",
+      given: sc.view === "given" ? [F.justGivenId] : [], settle: false,
+      invite: name === "team" ? clone(F.inviteDraft) : { email: "", role: "coordinator" },
+      removing: null, asked: false,
+    };
+  }
+
+  /* ── Small helpers ─────────────────────────────────────────────── */
+  const can = (action) => VC.can(S.role, action);
+  const closed = () => S.standing === "cancelled";
+  const canGive = () => can("plans.issue") && !closed() && S.issuing && VC.counts().left !== 0;
+  const firstName = (name) => String(name).split(" ")[0];
+  const namesHtml = (label) => esc(label).replace(/ &amp; /g, ' <span class="amp">&amp;</span> ');
+  const fold = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const looksLikeEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s).trim());
+  const termMonths = Math.round(VC.TERM_DAYS / 30.4375);
+  const afterMonths = Math.round(VC.AFTER_WEDDING_DAYS / 30);
+  const dayMonth = (isoDay) => { const t = VC.day(isoDay); return `${t.d} ${VC.MONTHS[t.m]}`; };
+
+  function href(state, plan) {
+    const q = new URLSearchParams();
+    q.set("state", state);
+    for (const k of KEEP) if (URLP.has(k)) q.set(k, URLP.get(k));
+    if (plan) q.set("plan", plan);
+    return "?" + q.toString();
+  }
+  function say(text) {
+    const live = scope.querySelector("[data-live]");
+    if (live) live.textContent = text;
+  }
+  function greeting() {
+    if (S.empty && !F.plans.length) return `Welcome, ${esc(firstName(S.person.name))}`;
+    const h = +VC.today.hh;
+    return `Good ${h < 12 ? "morning" : h < 18 ? "afternoon" : "evening"}, ${esc(firstName(S.person.name))}`;
+  }
+  /* Reads "10 June 2028", "10/06/2028" or "2028-06-10". null when empty,
+     false when it cannot be read. */
+  function parseDay(text) {
+    const t = String(text || "").trim().toLowerCase().replace(/,/g, " ").replace(/\s+/g, " ");
+    if (!t) return null;
+    const month = (w) => VC.MONTHS.findIndex((m) => w.length >= 3 && m.toLowerCase().startsWith(w)) + 1;
+    let y, m, d, hit;
+    if ((hit = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) { y = +hit[1]; m = +hit[2]; d = +hit[3]; }
+    else if ((hit = t.match(/^(\d{1,2})[\/.\- ](\d{1,2})[\/.\- ](\d{4})$/))) { d = +hit[1]; m = +hit[2]; y = +hit[3]; }
+    else if ((hit = t.match(/^(?:[a-z]+ )?(\d{1,2})(?:st|nd|rd|th)? ([a-z]+) (\d{4})$/))) { d = +hit[1]; m = month(hit[2]); y = +hit[3]; }
+    else if ((hit = t.match(/^([a-z]+) (\d{1,2})(?:st|nd|rd|th)? (\d{4})$/))) { d = +hit[2]; m = month(hit[1]); y = +hit[3]; }
+    else return false;
+    if (!(m >= 1 && m <= 12) || y < 2000 || y > 2100 || d < 1 || d > new Date(Date.UTC(y, m, 0)).getUTCDate()) return false;
+    return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  }
+  /* An invented code in the real shape. It is never minted and opens nothing. */
+  function makeCode(seed) {
+    const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    let x = (seed * 2654435761) >>> 0;
+    const five = () => { let out = ""; for (let i = 0; i < 5; i += 1) { x = (x * 1664525 + 1013904223) >>> 0; out += alphabet[(x >>> 8) % alphabet.length]; } return out; };
+    return `VENUE-${five()}-${five()}`;
+  }
+  function nextId() {
+    const top = F.plans.reduce((n, p) => Math.max(n, +p.id.slice(2) || 0), BASE.plans.length);
+    return "p-" + String(top + 1).padStart(2, "0");
+  }
+  const inAnHour = () => new Date(VC.now.getTime() + 3600000).toISOString();
+  const linkHtml = (code) => `${VC.redeemLink({ code: "" })}<wbr><span class="nb">${esc(code)}</span>`;
+  const leftWords = () => { const c = VC.counts(); return c.left === null ? "" : ` ${c.left} ${c.left === 1 ? "plan" : "plans"} left this year.`; };
+
+  /* ── The shell ─────────────────────────────────────────────────── */
+  const ICON = {
+    back: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 3 4.5 7l4 4"/></svg>',
+    x: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m3.5 3.5 7 7m0-7-7 7"/></svg>',
+  };
+  function spineHtml() {
+    const places = S.role === "viewer" ? [["totals", "Totals", "viewer"]] : [["home", "Home", "home"], ["plans", "Plans", "plans"], ["insights", "Insights", "insights"], ["team", "Team", "team"], ["account", "Account", "account"]];
+    const here = { give: "home", given: "home" }[S.view] || S.view;
+    const role = VC.ROLE_WORDS[S.role].name;
+    return `<header class="spine">
+      <div class="spine__venue"><span class="spine__kicker">Venue console</span><span class="spine__name">${esc(F.venue.name)}</span></div>
+      <nav class="spine__nav" aria-label="Places">${places.map(([key, label, state]) => `<a data-nav="${key}" href="${href(state)}"${here === key ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</nav>
+      <div class="spine__foot"><span class="avatar" role="img" aria-label="${esc(S.person.name)}, ${role.toLowerCase()}">${esc(S.person.initials)}</span><span class="spine__who" aria-hidden="true"><b>${esc(S.person.name)}</b><span>${role}</span></span><span class="spine__by">Signal Studio</span></div>
+    </header>`;
+  }
+  function labHtml(canon) {
+    return `<nav class="labnav" aria-label="Lab states">${VC.STATES.map(([key, label]) => `<a data-lab="${key}" href="${href(key)}"${key === canon ? ' aria-current="true"' : ""}>${label}</a>`).join("")}</nav>`;
+  }
+
+  /* ── The card ──────────────────────────────────────────────────── */
+  function cardHtml(o) {
+    const has = !!(o.label && o.label.trim());
+    let foot;
+    if (o.mini) foot = o.code ? `<p class="card__code">${esc(o.code)}</p>` : `<p class="card__how">${esc(o.foot || "")}</p>`;
+    else if (o.code) foot = `<p class="card__how">To start, open</p><p class="card__link mono">${linkHtml(o.code)}</p><p class="card__code">${esc(o.code)}</p>`;
+    else foot = '<p class="card__how">Their own link and code are written here when the plan is made.</p>';
+    return `<figure class="card${o.mini ? " card--mini" : ""}${o.settle ? " card--settle" : ""}" aria-label="The card they get">
+      <div class="card__sheet">
+        <p class="card__with">With the compliments of</p>
+        <p class="card__house">${esc(F.venue.name)}</p>
+        <div class="card__mid">
+          <p class="card__for">A private wedding plan for</p>
+          <p class="card__names"${o.live ? " data-names" : ""} data-empty="${!has}">${has ? namesHtml(o.label) : ""}</p>
+          <p class="card__date"${o.live ? " data-date" : ""}>${o.date ? esc(VC.longDate(o.date)) : ""}</p>
+        </div>
+        <div class="card__foot">${foot}<p class="card__by"><i class="card__dot"></i>Signal Studio</p></div>
+      </div>
+    </figure>`;
+  }
+  function planCard(p, o) {
+    const used = p.state === "redeemed", gone = p.state === "withdrawn";
+    return cardHtml(Object.assign({
+      label: p.label, date: p.weddingDate,
+      code: used || gone ? null : p.code,
+      foot: used ? `Started ${dayMonth(p.redeemed)}` : gone ? "Withdrawn" : "",
+    }, o || {}));
+  }
+
+  /* ── The allowance ─────────────────────────────────────────────── */
+  function figureWords(c) {
+    if (c.allowance === null) return `<b>${c.given}</b> given so far.`;
+    if (!c.given) return `<b>${c.allowance}</b> plans, ready to give.`;
+    return `<b>${c.given}</b> of <b>${c.allowance}</b> given this year. <b>${c.left}</b> left.`;
+  }
+  function shelfHtml(c, plain) {
+    if (c.allowance === null) return "";
+    const failed = plain ? 0 : c.failed;
+    const kinds = [];
+    for (let i = 0; i < c.started; i += 1) kinds.push("started");
+    for (let i = 0; i < c.waiting - failed; i += 1) kinds.push("waiting");
+    for (let i = 0; i < failed; i += 1) kinds.push("failed");
+    while (kinds.length < c.allowance) kinds.push("left");
+    kinds.length = c.allowance;
+    const key = c.given
+      ? `<span><i class="mark mark--started"></i>${c.started} started</span><span><i class="mark mark--sent"></i>${c.waiting} given, not started</span><span><i class="mark"></i>${c.left} left</span>`
+      : `<span><i class="mark"></i>${c.left} left</span>`;
+    return `<div class="allow__shelf"><div class="shelf" data-shelf role="img" aria-label="${c.started} started, ${c.waiting} given and not started, ${c.left} left, of ${c.allowance}.">${kinds.map((k) => `<i class="slot slot--${k}" data-slot></i>`).join("")}</div><p class="allow__key" aria-hidden="true">${key}</p></div>`;
+  }
+  /* where: home | account | totals | inline */
+  function allowHtml(where) {
+    const c = VC.counts();
+    const renews = F.venue.allowanceYear ? `Renews ${VC.longDate(F.venue.allowanceYear.renews)}.` : "";
+    const more = S.role === "viewer" || where === "account" || !c.given ? "" : ` Need more? <a class="link" href="${href("account")}" data-go="account">More plans are available at a reduced rate.</a>`;
+    const rule = c.allowance === null ? "" : `<div class="allow__rule" aria-hidden="true"><i style="width:${Math.min(100, (c.given / c.allowance) * 100).toFixed(2)}%"></i></div>`;
+    if (where === "inline") {
+      return `<div class="allow allow--inline"><div><p class="allow__figure" data-allowance-figure>${figureWords(c)}</p>${rule}<p class="fine allow__more">${renews}${more}</p></div>${shelfHtml(c)}</div>`;
+    }
+    return `<section class="${where === "account" ? "" : "wrap "}allow" aria-label="This year's plans">
+      <div>${where === "home" ? '<h2 class="micro">This year\'s plans</h2>' : ""}<p class="allow__figure" data-allowance-figure>${figureWords(c)}</p>${rule}<p class="note allow__more">${renews}${more}</p></div>
+      ${shelfHtml(c, where === "totals")}
+    </section>`;
+  }
+
+  /* ── A line in the register ────────────────────────────────────── */
+  function standingWords(p) {
+    if (p.state === "send_failed") return ["Not delivered", "bad"];
+    if (p.state === "sent") return ["Sent, not started", "open"];
+    if (p.state === "ready") return ["Ready to hand over", "open"];
+    if (p.state === "redeemed") return [`Started ${VC.shortDate(p.redeemed)}`, "done"];
+    return [`Withdrawn ${VC.shortDate(VC.dayOf(p.withdrawn))}`, "gone"];
+  }
+  const givenWords = (p) => `${p.delivery === "email" ? "By email" : "By hand"}, ${VC.when(p.made, { time: false })}`;
+  function actHtml(action, label, p) {
+    return `<button type="button" class="act" data-action="${action}" data-plan="${p.id}" aria-label="${label} for ${esc(p.label)}">${label}</button>`;
+  }
+  function nextHtml(p) {
+    if (closed() || !can("plans.resend")) return "";
+    if (p.state === "send_failed") return actHtml("fix-address", "Fix the address", p);
+    if (p.state === "ready") return actHtml("copy-link", "Copy link", p);
+    if (p.state === "sent" && S.emailOk) {
+      const wait = p.resendAvailableAt ? VC.minutesUntil(p.resendAvailableAt) : 0;
+      return wait > 0 ? `<span class="next__wait">Send again in ${wait} min</span>` : actHtml("resend", "Send again", p);
+    }
+    return "";
+  }
+  function rowHtml(p, fresh) {
+    const [standing, tone] = standingWords(p);
+    const t = VC.term(p);
+    const wedding = p.weddingDate ? VC.shortDate(p.weddingDate, { year: "always" }) : "";
+    const kind = { send_failed: "failed", sent: "sent", ready: "ready", redeemed: "started", withdrawn: "withdrawn" }[p.state];
+    const sub = t ? t.left : p.state === "withdrawn" ? "Back on the shelf" : givenWords(p);
+    const runs = t ? `<span class="runs__date">${VC.shortDate(t.end, { year: "always" })}</span><span class="runs__left">${t.left}</span>`
+      : `<span class="runs__none">${p.state === "withdrawn" ? "Back on the shelf" : `${termMonths} months from their start`}</span>`;
+    return `<li class="row" data-row="${p.id}"${fresh ? ' data-new="true"' : ""}${S.open === p.id ? ' data-open="true"' : ""}${p.state === "withdrawn" ? ' data-withdrawn="true"' : ""}>
+      <a class="line" data-plan-row="${p.id}" href="${href(p.state === "redeemed" ? "started" : "plan", p.id)}">
+        <i class="mark mark--${kind}" aria-hidden="true"></i>
+        <span class="c-couple"><span class="line__name">${esc(p.label)}</span><span class="line__sub">${wedding || "No wedding date yet"}</span></span>
+        <span class="c-wedding">${wedding || '<span class="quiet">Not added</span>'}</span>
+        <span class="c-given">${givenWords(p)}</span>
+        <span class="c-standing"><span class="standing standing--${tone}">${standing}</span><span class="line__sub">${sub}</span></span>
+        <span class="c-runs">${runs}</span>
+      </a>
+      <span class="c-next">${nextHtml(p)}</span>
+    </li>`;
+  }
+  function colsHtml() {
+    return '<div class="sheet__cols" aria-hidden="true"><div class="cols"><span></span><span>Couple</span><span>Wedding</span><span>Given</span><span>Standing</span><span>Runs until</span></div><span class="cols__next">Next step</span></div>';
+  }
+  function groupHtml(key, title, plans, o) {
+    o = o || {};
+    if (!plans.length) return "";
+    return `<section class="group" data-group="${key}">
+      <div class="group__head"><h2>${title}</h2><span class="group__count">${o.count != null ? o.count : plans.length}</span>${o.note ? `<span class="group__note">${o.note}</span>` : ""}</div>
+      <ul data-group-rows="${key}">${plans.map((p) => rowHtml(p, (o.fresh || []).includes(p.id))).join("")}</ul>
+    </section>`;
+  }
+  /* The sheet on Plans: found, filtered, grouped. */
+  function sheetBody() {
+    const q = fold(S.find.trim());
+    const hit = (p) => !q || fold(p.label).includes(q);
+    const show = (k) => S.filter === "all" || S.filter === k;
+    const groups =
+      (show("waiting") ? groupHtml("waiting", "Waiting to start", VC.waiting().filter(hit), { note: "Soonest wedding first" }) : "") +
+      (show("started") ? groupHtml("started", "Started", VC.started().filter(hit), { note: "Latest first" }) : "") +
+      (show("withdrawn") ? groupHtml("withdrawn", "Withdrawn", VC.withdrawn().filter(hit)) : "");
+    if (groups) return colsHtml() + groups;
+    if (!F.plans.length) return '<div class="sheet__empty"><p><b>No plans yet.</b></p><p class="note">Every plan you give gets a line here.</p></div>';
+    if (q) return `<div class="sheet__empty"><p><b>No couple matches “${esc(S.find.trim())}”.</b></p><p class="note">Names are found as you entered them. <button type="button" class="link" data-action="clear-find">Clear the search</button></p></div>`;
+    return `<div class="sheet__empty"><p><b>No plans are ${S.filter === "waiting" ? "waiting to start" : S.filter} right now.</b></p><p class="note"><button type="button" class="link" data-action="show-all">Show all plans</button></p></div>`;
+  }
+
+  /* ── Home ──────────────────────────────────────────────────────── */
+  function askForm(kind) {
+    const off = !canGive();
+    return `<form class="ask${kind === "line" ? " headline" : ""}" data-form="ask" novalidate>
+      <label class="sr" for="names">Their names</label>
+      <input class="input${kind === "xl" ? " input--xl" : ""}" id="names" name="names" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="${kind === "line" ? "Write the next line: their names" : "Their names, like Orla &amp; Conor"}" value="${esc(S.homeNames)}"${off ? " disabled" : ""}>
+      <button class="btn btn--primary${kind === "xl" ? " btn--xl" : ""}" type="submit" data-action="give"${off ? " disabled" : ""}>Give a plan</button>
+    </form>`;
+  }
+  function askNote() {
+    const c = VC.counts();
+    if (!S.issuing) return "Plans cannot be made right now. Everything you have already given still works. Try again in a little while.";
+    if (c.left === 0) return `All ${c.allowance} of this year's plans are given. <a class="link" href="${href("account")}" data-go="account">More plans are available at a reduced rate.</a>`;
+    return `They get a private wedding plan, with the compliments of ${esc(F.venue.name)}. <a class="link" href="${href("give")}" data-action="several">Give several at once</a>`;
+  }
+  function closedWords() {
+    return `${esc(F.venue.name)} is no longer giving plans through Signal Studio, so new plans cannot be made. Couples who have started keep their plans.${S.role === "owner" && S.view !== "account" ? ` <a class="link" href="${href("account")}" data-go="account">See Account</a>` : ""}`;
+  }
+  function noticeHtml() {
+    if (S.standing !== "payment_due" || S.role !== "owner") return "";
+    return `<div class="notice" role="status"><p><b>A payment is due.</b> You can keep giving plans, and nothing changes for your couples. <a class="link" href="${href("account")}" data-go="account">See Account</a></p></div>`;
+  }
+  function counterHtml() {
+    if (closed()) {
+      return `<section class="band counter"><div class="counter__in counter__in--closed"><div class="counter__ask">
+        <p class="kicker">${esc(F.venue.name)}</p><h1 class="display" data-head tabindex="-1">The counter is closed.</h1><p class="lede">${closedWords()}</p>
+      </div></div></section>`;
+    }
+    return `<section class="band counter"><div class="counter__in">
+      <div class="counter__ask"><p class="kicker">${greeting()}</p><h1 class="display" data-head tabindex="-1">Who is it for?</h1>${askForm("xl")}<p class="note">${askNote()}</p></div>
+      <div class="counter__stage">${cardHtml({ label: S.homeNames, live: true })}</div>
+    </div></section>`;
+  }
+  function dayHtml(d) {
+    return `<span class="day${d.planning ? " day--on" : ""}"><i class="day__mark"></i><span class="day__letter">${VC.DAY[VC.day(d.day).wd][0]}</span></span>`;
+  }
+  function weekSentence() {
+    const wk = F.insights.week;
+    return `Your couples were planning on <b>${wk.filter((d) => d.planning).length} of the last ${wk.length} days</b>.`;
+  }
+  function pulseHtml() {
+    return `<section class="pulse" aria-label="This week"><div class="week" aria-hidden="true">${F.insights.week.map(dayHtml).join("")}</div><p class="pulse__words">${weekSentence()} <a class="link" href="${href("insights")}" data-go="insights">See insights</a></p></section>`;
+  }
+  function homeGroups() {
+    const waiting = VC.waiting(), started = VC.started();
+    const latest = Math.min(5, started.length);
+    return (waiting.length ? groupHtml("waiting", "Waiting to start", waiting, { note: "Soonest wedding first" })
+      : '<div class="sheet__empty"><p><b>Nobody is waiting.</b></p><p class="note">Every couple you have given a plan to has started.</p></div>') +
+      groupHtml("started", "Started", started.slice(0, latest), { count: started.length, note: `The latest ${word(latest)}` }) +
+      `<p class="sheet__more"><a class="link" href="${href("plans")}" data-go="plans">All ${VC.counts().made} plans</a></p>`;
+  }
+  function firstHtml() {
+    return `<section class="begin"><h2 class="micro">How it goes</h2><ol class="steps">
+        <li>Type the couple's names. The card shows what they will get.</li>
+        <li>Choose how it reaches them: emailed, or handed over as a link and a code.</li>
+        <li>When they start, their line shows the day, and how long their plan runs.</li>
+      </ol></section>
+      <div class="sheet"><div class="group__head"><h2>Your register</h2><span class="group__count">0</span></div>
+        <div class="sheet__empty"><p class="note">Every plan you give gets a line here: who it was for, where it stands and how long it runs.</p></div>
+        <div class="blank blank--2"></div><div class="blank blank--3"></div><div class="blank blank--4"></div>
+      </div>`;
+  }
+  function loadingHtml() {
+    const bar = (w) => `<span class="sk" style="width:${w}"></span>`;
+    const rows = [["46%", "58%"], ["38%", "44%"], ["52%", "50%"], ["41%", "62%"], ["48%", "40%"], ["36%", "54%"]]
+      .map(([a, b]) => `<div class="row row--sk"><span class="sk" style="width:10px;height:14px;border-radius:2px"></span>${bar(a)}${bar(b)}</div>`).join("");
+    const sheet = `<div class="sheet"><div class="group__head">${bar("120px")}</div>${rows}</div>`;
+    const said = '<p class="sr" role="status">Loading your plans</p>';
+    if (root.dataset.front === "register") {
+      return `<div class="wrap pad-end" aria-hidden="true">
+        <div class="head head--home"><div class="head__words">${bar("120px")}<span class="sk sk--title"></span></div><div style="min-width:0;max-width:100%">${bar("220px")}<span class="sk" style="width:280px;max-width:100%;height:2px;margin-top:12px"></span><span class="sk" style="width:410px;max-width:100%;margin-top:12px"></span></div></div>
+        <div class="sheet"><div class="ask headline"><span class="sk sk--field"></span><span class="sk sk--btn"></span></div></div>${sheet}
+      </div>${said}`;
+    }
+    return `<div aria-hidden="true">
+      <section class="band counter"><div class="counter__in">
+        <div class="counter__ask">${bar("120px")}<span class="sk sk--display"></span><div class="ask"><span class="sk sk--field"></span><span class="sk sk--btn"></span></div></div>
+        <div class="counter__stage"><div class="card"><div class="card__sheet"></div></div></div>
+      </div></section>
+      <div class="wrap allow"><div>${bar("96px")}<span class="sk" style="width:280px;max-width:90%;height:20px;margin-top:12px"></span><span class="sk" style="width:220px;margin-top:14px"></span></div></div>
+      <div class="wrap pad-end">${sheet}</div>
+    </div>${said}`;
+  }
+  function homeHtml() {
+    if (S.loading) return loadingHtml();
+    const empty = !F.plans.length;
+    if (root.dataset.front !== "register") {
+      return noticeHtml() + counterHtml() + (closed() ? "" : allowHtml("home")) +
+        `<div class="wrap pad-end">${empty ? firstHtml() : `<div class="sheet">${colsHtml()}${homeGroups()}</div>${pulseHtml()}`}</div>`;
+    }
+    /* The register room: the sheet leads, and the counter is its head line. */
+    const head = closed()
+      ? `<div class="head head--home"><div class="head__words"><p class="kicker">${esc(F.venue.name)}</p><h1 class="title" data-head tabindex="-1">The counter is closed.</h1><p class="note">${closedWords()}</p></div></div>`
+      : `<div class="head head--home"><div class="head__words"><p class="kicker">${greeting()}</p><h1 class="title" data-head tabindex="-1">Plans from ${esc(F.venue.name)}</h1></div>${allowHtml("inline")}</div>`;
+    const line = closed() ? "" : `${askForm("line")}<p class="note headline__note">${askNote()}</p>`;
+    return noticeHtml() + `<div class="wrap pad-end">${head}<div class="sheet">${line}${empty ? "" : colsHtml() + homeGroups()}</div>${empty ? firstHtml() : pulseHtml()}</div>`;
+  }
+
+  /* ── Giving a plan ─────────────────────────────────────────────── */
+  function choiceHtml(name, value, title, does, checked, disabled) {
+    return `<label class="choice"><input type="radio" name="${name}" value="${value}"${checked ? " checked" : ""}${disabled ? " disabled" : ""}><span class="choice__dot"></span><span class="choice__text"><b>${title}</b><span>${does}</span></span></label>`;
+  }
+  function mailHtml(d) {
+    const has = !!d.label.trim();
+    return `<div class="mail">
+      <dl class="mail__head"><dt>From</dt><dd>Signal Studio for ${esc(F.venue.name)}</dd><dt>To</dt><dd data-email-echo>${esc(d.email.trim() || "their address")}</dd><dt>Subject</dt><dd>Your wedding plan, with the compliments of ${esc(F.venue.name)}</dd></dl>
+      <div class="mail__body">
+        <p class="card__with">With the compliments of</p><p class="card__house">${esc(F.venue.name)}</p>
+        <p class="mail__names"><span data-names data-placeholder="Their names" data-empty="${!has}">${has ? namesHtml(d.label) : "Their names"}</span>,</p>
+        <p class="mail__p">${esc(F.venue.name)} has given you a private wedding plan. It is yours: nobody at ${esc(F.venue.name)} can see what you plan unless you choose to share it.</p>
+        <span class="mail__btn">Start your plan</span>
+        <p class="fine">Sent by Signal Studio for ${esc(F.venue.name)}.</p>
+      </div>
+    </div>`;
+  }
+  function weddingEcho(text) {
+    const day = parseDay(text);
+    if (day === null) return "Optional. It sits beside their names in your list.";
+    if (day === false) return "Write it like 10 June 2028.";
+    return `${VC.fullDate(day)}.`;
+  }
+  function severalLines() { return S.draft.several.split("\n").map((l) => l.trim()).filter(Boolean); }
+  function severalSum() {
+    const n = severalLines().length, c = VC.counts();
+    if (!n) return "One couple on each line, up to 25 at a time.";
+    return `${n} ${n === 1 ? "couple" : "couples"}. This uses ${n} of your ${c.left} plans left.`;
+  }
+  function giveHtml() {
+    const d = S.draft, c = VC.counts();
+    if (d.mode === "several") {
+      return `<div class="work__in"><div class="work__main">
+        <p class="kicker">Giving several plans</p><h1 class="title" data-head tabindex="-1">Who are they for?</h1>
+        <p class="lede">A plan is made for each couple, ready to hand over. Each gets its own link and code.</p>
+        <form class="form" data-form="several" novalidate>
+          <div class="field"><label class="field__label" for="several">Their names, one couple on each line</label>
+            <textarea class="input" id="several" name="several" rows="6" spellcheck="false" aria-describedby="several-sum several-error" placeholder="Orla &amp; Conor&#10;Aoife &amp; Darragh">${esc(d.several)}</textarea>
+            <p class="note field__hint" id="several-sum">${severalSum()}</p><p class="field__error" id="several-error" hidden></p></div>
+          <div class="form__go"><button class="btn btn--primary" type="submit" data-action="send">Make plans</button><button class="btn" type="button" data-action="cancel">Cancel</button>
+            <p class="fine">To email a plan, or to add a wedding date, <button type="button" class="link" data-action="single">give it on its own</button>.</p></div>
+        </form>
+      </div></div>`;
+    }
+    const byHand = d.how === "code";
+    const emailOff = !S.emailOk;
+    return `<div class="work__in">
+      <div class="work__main">
+        <p class="kicker">Giving a plan</p><h1 class="title" data-head tabindex="-1">Who is it for?</h1>
+        <form class="form" data-form="give" novalidate>
+          <div class="field"><label class="field__label" for="names">Their names</label>
+            <input class="input" id="names" name="names" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Orla &amp; Conor" value="${esc(d.label)}" aria-describedby="names-error">
+            <p class="field__error" id="names-error" hidden></p></div>
+          <div class="field"><label class="field__label" for="wedding">Wedding date<span>optional</span></label>
+            <input class="input" id="wedding" name="wedding" type="text" autocomplete="off" placeholder="10 June 2028" value="${esc(d.wedding)}" aria-describedby="wedding-hint wedding-error">
+            <p class="note field__hint" id="wedding-hint" data-wedding-echo>${weddingEcho(d.wedding)}</p><p class="field__error" id="wedding-error" hidden></p></div>
+          <fieldset class="field"><legend class="field__label">How should it reach them?</legend>
+            <div class="choices choices--two">
+              ${choiceHtml("how", "email", "Email it to them", emailOff ? `Email is not set up for ${esc(F.venue.name)} yet.` : "We send it today, with one button to start.", !byHand, emailOff)}
+              ${choiceHtml("how", "code", "Hand it over yourself", "A link and a code to copy, text or print.", byHand, false)}
+            </div>
+            ${emailOff ? '<p class="note field__hint">Until email is set up, every plan is handed over. An owner can ask Signal Studio to set it up.</p>' : ""}
+          </fieldset>
+          <div class="field" data-email-field${byHand ? " hidden" : ""}><label class="field__label" for="email">Their email address</label>
+            <input class="input" id="email" name="email" type="email" autocomplete="off" spellcheck="false" placeholder="orla@example.com" value="${esc(d.email)}" aria-describedby="email-error"${byHand ? " disabled" : ""}>
+            <p class="field__error" id="email-error" hidden></p></div>
+          <div class="form__go"><button class="btn btn--primary" type="submit" data-action="send">${byHand ? "Make plan" : "Send plan"}</button><button class="btn" type="button" data-action="cancel">Cancel</button>
+            ${c.left === null ? "" : `<p class="fine">This uses 1 of your ${c.left} plans left.</p>`}</div>
+        </form>
+      </div>
+      <aside class="work__stage" aria-label="What they receive">
+        <div class="stage__head"><h2>What they receive</h2>
+          <div class="seg" role="group" aria-label="Show"><button type="button" data-preview-tab="email" aria-pressed="${S.tab === "email"}"${byHand ? " disabled" : ""}>Email</button><button type="button" data-preview-tab="card" aria-pressed="${S.tab === "card"}">Card</button></div></div>
+        <div data-preview="email"${S.tab === "email" ? "" : " hidden"}>${mailHtml(d)}</div>
+        <div data-preview="card"${S.tab === "card" ? "" : " hidden"}><div class="stage__card">${cardHtml({ label: d.label, date: parseDay(d.wedding) || null, live: true })}</div>
+          <p class="fine stage__cap">Print it for the welcome pack, or text them the link.</p></div>
+      </aside>
+    </div>`;
+  }
+  /* Choosing how it reaches them changes the field, the button and the
+     preview in place, so the radio that was pressed keeps the focus. */
+  function applyHow(host) {
+    const byHand = S.draft.how === "code";
+    const field = host.querySelector("[data-email-field]");
+    if (field) { field.hidden = byHand; field.querySelector("input").disabled = byHand; }
+    const send = host.querySelector('[data-form="give"] [data-action="send"]');
+    if (send) send.textContent = byHand ? "Make plan" : "Send plan";
+    const tab = host.querySelector('[data-preview-tab="email"]');
+    if (tab) tab.disabled = byHand;
+    S.tab = byHand ? "card" : "email";
+    applyTab(host);
+    if (byHand) setError(host, "email", "");
+  }
+  function applyTab(host) {
+    host.querySelectorAll("[data-preview-tab]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.previewTab === S.tab)));
+    host.querySelectorAll("[data-preview]").forEach((b) => { b.hidden = b.dataset.preview !== S.tab; });
+  }
+  function paintNames(host, label) {
+    const has = !!label.trim();
+    host.querySelectorAll("[data-names]").forEach((n) => {
+      n.dataset.empty = String(!has);
+      n.innerHTML = has ? namesHtml(label) : esc(n.dataset.placeholder || "");
+    });
+  }
+  function setError(host, id, message) {
+    const input = host.querySelector("#" + id), note = host.querySelector(`#${id}-error`);
+    if (input) { if (message) input.setAttribute("aria-invalid", "true"); else input.removeAttribute("aria-invalid"); }
+    if (note) { note.textContent = message; note.hidden = !message; }
+  }
+
+  /* ── The given moment ──────────────────────────────────────────── */
+  function copyRows(p) {
+    return `<dl class="copyrows">
+      <div class="copyrow"><dt class="micro">Their link</dt><dd><span class="copyrow__value">${linkHtml(p.code)}</span><button type="button" class="btn" data-action="copy-link" data-plan="${p.id}">Copy link</button></dd></div>
+      <div class="copyrow"><dt class="micro">Their code</dt><dd><span class="copyrow__value copyrow__value--code">${esc(p.code)}</span><button type="button" class="btn" data-action="copy-code" data-plan="${p.id}">Copy code</button></dd></div>
+    </dl>`;
+  }
+  function givenHtml() {
+    const plans = S.given.map((id) => VC.plan(id)).filter(Boolean);
+    const lines = plans.concat(VC.waiting().filter((p) => !S.given.includes(p.id))).slice(0, Math.max(6, plans.length));
+    const sheet = `<div class="wrap pad-end"><div class="sheet">${colsHtml()}${groupHtml("waiting", "Waiting to start", lines, { count: VC.counts().waiting, fresh: S.given, note: plans.length > 1 ? "New lines first" : "The new line first" })}<p class="sheet__more"><a class="link" href="${href("plans")}" data-go="plans">All ${VC.counts().made} plans</a></p></div></div>`;
+    const done = `<button type="button" class="btn" data-action="give-another">Give another</button><button type="button" class="btn btn--primary" data-action="done">Done</button>`;
+    if (!plans.length) {
+      return `<section class="band"><div class="given__in given__in--plain"><div class="given__words"><h1 class="display" data-head tabindex="-1">Nothing was just given.</h1><div class="acts">${done}</div></div></div></section>`;
+    }
+    if (plans.length > 1) {
+      return `<section class="band"><div class="given__in given__in--plain"><div class="given__words">
+        <p class="kicker">Made just now by ${esc(S.person.name)}</p><h1 class="display" data-head tabindex="-1">${plans.length} plans, ready to hand over</h1>
+        <p class="lede">Each couple has their own link and code. Open a line to copy them or to print the card.</p><div class="acts">${done}</div>
+      </div></div></section>${sheet}`;
+    }
+    const p = plans[0], emailed = p.delivery === "email";
+    return `<section class="band"><div class="given__in">
+      ${planCard(p, { settle: S.settle })}
+      <div class="given__words">
+        <p class="kicker">Made ${VC.when(p.made)} by ${esc(p.by)}</p>
+        <h1 class="display" data-head tabindex="-1">${emailed ? "On its way" : "Ready to hand over"}</h1>
+        <p class="lede">${emailed ? `The email to ${namesHtml(p.label)} has gone to the address you typed. If you would like to hand it over as well, here is their link and their code.` : `Give ${namesHtml(p.label)} the link or the code. Either one opens their plan.`}</p>
+        ${copyRows(p)}
+        <div class="acts"><button type="button" class="btn" data-action="print" data-plan="${p.id}">Print the card</button>${done}</div>
+      </div>
+    </div></section>${sheet}`;
+  }
+
+  /* ── Plans ─────────────────────────────────────────────────────── */
+  function plansHtml() {
+    const c = VC.counts();
+    const filters = [["all", "All", c.made], ["waiting", "Waiting", c.waiting], ["started", "Started", c.started], ["withdrawn", "Withdrawn", c.withdrawn]];
+    return `<div class="wrap pad-end">
+      <div class="head"><div class="head__words"><h1 class="title" data-head tabindex="-1">Plans</h1><p class="note" data-allowance-figure>${figureWords(c)}</p></div>
+        ${can("plans.issue") ? `<button type="button" class="btn btn--primary" data-action="give"${canGive() ? "" : " disabled"}>Give a plan</button>` : ""}</div>
+      <div class="tools"><label class="sr" for="find">Find a couple</label><input class="input" id="find" type="text" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="Find a couple" value="${esc(S.find)}">
+        <div class="seg" role="group" aria-label="Show">${filters.map(([key, label, n]) => `<button type="button" data-filter="${key}" aria-pressed="${S.filter === key}">${label} <span>${n}</span></button>`).join("")}</div></div>
+      <div class="sheet" data-sheet>${sheetBody()}</div>
+    </div>`;
+  }
+
+  /* ── One plan ──────────────────────────────────────────────────── */
+  function termHtml(p, t) {
+    const pct = Math.round(t.elapsed * 100);
+    /* The one true rule today. ADR-009 section 5 (a wedding date setting the
+       term) is not approved, so nothing here mentions the wedding. */
+    const why = `${termMonths} months from the day they started.`;
+    return `<section class="panel__sec term"><h3 class="micro">How long it runs</h3>
+      <p class="term__left">${t.left}</p>
+      <p class="term__until">Runs until at least ${VC.longDate(t.end)}</p>
+      <div class="term__track" role="img" aria-label="Started ${VC.longDate(t.start)}. Runs until at least ${VC.longDate(t.end)}."><i style="width:${pct}%"></i><b style="left:${pct}%"></b><span style="left:${pct}%" data-flip="${pct > 70}">Today</span></div>
+      <div class="term__ends"><span>Started ${VC.shortDate(t.start, { year: "always" })}</span><span>${VC.shortDate(t.end, { year: "always" })}</span></div>
+      <p class="note">${why}</p>
+    </section>`;
+  }
+  function trailHtml(p) {
+    const time = p.state !== "redeemed";
+    const items = [`<li data-done="true"><p>Made ${VC.when(p.made, { time })} <span>by ${esc(p.by)}</span></p></li>`];
+    if (p.delivery === "email") {
+      if (p.state === "send_failed") items.push(`<li data-done="bad"><p><b class="bad">Not delivered</b> ${VC.when(p.failed, { time })} <span>${esc(p.failure || "")}</span></p></li>`);
+      else if (p.sent) items.push(`<li data-done="true"><p>Sent by email ${VC.when(p.sent, { time })}</p></li>`);
+    } else items.push('<li data-done="true"><p>Ready to hand over</p></li>');
+    if (p.state === "withdrawn") items.push(`<li data-done="true"><p>Withdrawn ${VC.when(p.withdrawn, { time })} <span>by ${esc(p.withdrawnBy || "")}</span></p></li>`);
+    else if (p.state === "redeemed") items.push(`<li data-done="true"><p><b>Started ${dayMonth(p.redeemed)}</b></p></li>`);
+    else items.push('<li data-done="false"><p>Not started yet</p></li>');
+    return `<section class="panel__sec"><h3 class="micro">So far</h3><ol class="trail">${items.join("")}</ol></section>`;
+  }
+  /* What can be done with a plan that has not started: hand it over (again),
+     or, further down and on its own, take it back. */
+  function panelHand(p) {
+    if (p.state === "redeemed") {
+      return p.sharedTimeline
+        ? `<section class="panel__sec"><h3 class="micro">Shared with you</h3><p class="note"><b>Their timeline.</b> ${namesHtml(p.label)} chose to share it with ${esc(F.venue.name)} on ${dayMonth(p.sharedTimeline.since)}.</p><div class="acts"><button type="button" class="btn" data-action="open-timeline">Open their timeline</button></div></section>`
+        : `<section class="panel__sec"><h3 class="micro">Shared with you</h3><p class="note">Nothing. Sharing is their choice, and they have not shared their timeline.</p></section>`;
+    }
+    if (p.state === "withdrawn" || closed() || !can("plans.resend")) return "";
+    let resend = "";
+    if (p.delivery === "email" && p.state === "sent") {
+      const wait = p.resendAvailableAt ? VC.minutesUntil(p.resendAvailableAt) : 0;
+      resend = !S.emailOk ? '<button type="button" class="btn" data-action="resend" disabled>Email is not set up</button>'
+        : wait > 0 ? `<button type="button" class="btn" data-action="resend" disabled>Send again in ${wait} min</button>`
+        : '<button type="button" class="btn" data-action="resend">Send again</button>';
+    }
+    let fix = "";
+    if (p.state === "send_failed") {
+      fix = S.edit === "address"
+        ? `<form class="inline" data-form="address" novalidate><label class="sr" for="address">Their email address</label><input class="input" id="address" type="email" autocomplete="off" spellcheck="false" value="${esc(S.editValue)}" aria-describedby="address-error"${S.editError ? ' aria-invalid="true"' : ""}><button class="btn btn--solid" type="submit" data-action="send-address">Send to this address</button><button class="btn" type="button" data-action="cancel-edit">Cancel</button><p class="field__error" id="address-error"${S.editError ? "" : " hidden"}>${esc(S.editError)}</p></form>`
+        : '<div class="acts"><button type="button" class="btn" data-action="fix-address">Fix the address</button></div>';
+      fix = `<section class="panel__sec"><h3 class="micro">Send it again</h3><p class="note">Check the address with them, then send it. Or hand it over with the link and code below.</p>${fix}</section>`;
+    }
+    return fix + `<section class="panel__sec"><h3 class="micro">Hand it over</h3>${copyRows(p)}
+      <div class="acts">${resend}<button type="button" class="btn" data-action="print" data-plan="${p.id}">Print the card</button></div></section>`;
+  }
+  function panelEnd(p) {
+    const fine = '<p class="fine">You see what you entered and where this plan stands. What they plan inside it is theirs, and is never shown here.</p>';
+    const last = (note) => `<section class="panel__sec panel__last">${note ? `<p class="note">${note}</p>` : ""}${fine}</section>`;
+    if (p.state === "redeemed") return last("This plan has started, so it cannot be withdrawn. Their code has been used.");
+    if (p.state === "withdrawn") return last("Their link and code no longer work. This plan is back on your shelf.");
+    if (closed()) return last("Nothing can be sent or withdrawn while the counter is closed.");
+    if (!can("plans.withdraw")) return last("");
+    const ask = S.confirm
+      ? `<div class="confirm" role="group" aria-labelledby="confirm-h"><h3 id="confirm-h">Withdraw this plan?</h3>
+        <p class="note">Their link and code stop working, and this cannot be undone. The plan goes back on your shelf.</p>
+        <div class="acts"><button type="button" class="btn btn--danger" data-action="confirm-withdraw">Withdraw plan</button><button type="button" class="btn" data-action="keep">Keep it</button></div></div>`
+      : `<h3 class="micro">Take it back</h3><p class="note">If this plan should not have been given, withdraw it. Their link and code stop working, and the plan goes back on your shelf.</p>
+        <div class="acts"><button type="button" class="btn btn--warn" data-action="withdraw">Withdraw this plan</button></div>`;
+    return `<section class="panel__sec">${ask}</section>` + last("");
+  }
+  function panelHtml(p) {
+    const t = VC.term(p);
+    const lede = {
+      send_failed: `<b class="bad">The email was not delivered.</b> ${esc(p.failure || "")}`,
+      sent: `Sent by email ${VC.when(p.sent || p.made)}. They have not started yet.`,
+      ready: "Ready to hand over. They start with the link or the code.",
+      redeemed: `Started ${p.redeemed ? dayMonth(p.redeemed) : ""}. The plan is theirs now.`,
+      withdrawn: `Withdrawn ${p.withdrawn ? VC.when(p.withdrawn, { time: false }) : ""}${p.withdrawnBy ? ` by ${esc(p.withdrawnBy)}` : ""}.`,
+    }[p.state];
+    const waiting = ["send_failed", "sent", "ready"].includes(p.state);
+    let wedding = p.weddingDate ? VC.longDate(p.weddingDate) : '<span class="quiet">Not added</span>';
+    if (!p.weddingDate && waiting && can("plans.issue") && !closed()) {
+      wedding = S.edit === "date"
+        ? `<form class="inline" data-form="date" novalidate><label class="sr" for="date">Wedding date</label><input class="input" id="date" type="text" autocomplete="off" placeholder="10 June 2028" value="${esc(S.editValue)}" aria-describedby="date-error"${S.editError ? ' aria-invalid="true"' : ""}><button class="btn" type="submit" data-action="save-date">Save</button><button class="btn" type="button" data-action="cancel-edit">Cancel</button><p class="field__error" id="date-error"${S.editError ? "" : " hidden"}>${esc(S.editError)}</p></form>`
+        : `<span class="quiet">Not added.</span> <button type="button" class="link" data-action="add-date">Add their date</button>`;
+    }
+    const how = p.delivery === "email" ? `By email, to ${esc(p.email || "")}` : "By hand, as a link and a code";
+    return `<aside class="panel" data-panel="plan" aria-labelledby="panel-h" tabindex="-1"><div class="panel__in">
+      <div class="panel__bar"><button type="button" class="close" data-action="close"><span class="close__back">${ICON.back}All plans</span><span class="close__x">Close${ICON.x}</span></button></div>
+      <h2 class="title" id="panel-h" tabindex="-1">${namesHtml(p.label)}</h2>
+      <p class="lede">${lede}</p>
+      ${t ? termHtml(p, t) : ""}
+      <section class="panel__sec"><h3 class="micro">What you entered</h3><div class="slip">${planCard(p, { mini: true })}
+        <dl class="kv"><div><dt>Wedding</dt><dd>${wedding}</dd></div><div><dt>Given by</dt><dd>${esc(p.by)}</dd></div><div><dt>How</dt><dd>${how}</dd></div></dl></div></section>
+      ${panelHand(p)}
+      ${trailHtml(p)}
+      ${panelEnd(p)}
+    </div></aside>`;
+  }
+
+  /* ── Insights, and a viewer's totals ───────────────────────────── */
+  function insightFacts() {
+    const I = F.insights, c = VC.counts(), d = VC.byDelivery();
+    const top = Math.max.apply(null, I.weeks.map((w) => w.couples || 0).concat(1));
+    const weeks = I.weeks.map((w) => {
+      const label = `<span class="wk__label">${VC.shortDate(w.start)}</span>`;
+      const n = w.withheld ? null : VC.showCount(w.couples);
+      if (n === null) return `<li class="wk wk--held">${label}<span class="wk__bar"><i style="width:${((VC.MIN_COUPLES / top) * 70).toFixed(1)}%"></i><span>Fewer than ${VC.MIN_COUPLES} so far</span></span></li>`;
+      return `<li class="wk">${label}<span class="wk__bar"><i style="width:${((n / top) * 70).toFixed(1)}%"></i><b>${n}</b></span></li>`;
+    }).join("");
+    const whole = I.weeks.filter((w) => !w.partial);
+    const everyWeek = whole.every((w) => VC.showCount(w.couples || 0) !== null);
+    const typical = VC.typicalDaysToStart();
+    const rateWords = (r, given) => r ? `<b>${r.numerator} of ${r.denominator}</b> have started` : given ? "<span>Too few to show a rate yet</span>" : "<span>None given yet</span>";
+    const added = VC.showCount(I.addedDate.count);
+    const tally = [];
+    for (let i = 0; i < c.given; i += 1) tally.push(`<i class="mark mark--${i < c.started ? "started" : "sent"}"></i>`);
+    const still = VC.daysBetween(I.completeThrough, VC.todayIso);
+    return `<div class="facts">
+      <section class="fact"><div class="fact__label"><h2>Couples planning each week</h2><p class="note">How many couples used their plan at least once.</p></div>
+        <div class="fact__body"><ol class="weeks">${weeks}</ol><p class="note">${everyWeek ? `Every week since you joined on ${dayMonth(F.venue.since)}.` : `Weeks with fewer than ${word(VC.MIN_COUPLES)} couples are not shown.`}</p></div></section>
+      <section class="fact"><div class="fact__label"><h2>Started</h2><p class="note">A couple starts when they open their plan for the first time.</p></div>
+        <div class="fact__body"><p class="figure">${c.started} of ${c.given} couples have started</p>
+          <div class="tally" aria-hidden="true">${tally.join("")}</div>
+          ${typical === null ? "" : `<p class="note">Most start within ${typical} ${typical === 1 ? "day" : "days"} of getting their plan.</p>`}
+          <dl class="pairs"><div class="pair"><dt>Emailed</dt><dd>${rateWords(d.email.rate, d.email.given)}</dd></div><div class="pair"><dt>Handed over</dt><dd>${rateWords(d.code.rate, d.code.given)}</dd></div>
+            ${added === null ? "" : `<div class="pair"><dt>Their own date</dt><dd><b>${added}</b> couples have added a wedding date themselves</dd></div>`}</dl></div></section>
+      <section class="fact"><div class="fact__label"><h2>What is never shown</h2></div>
+        <div class="fact__body"><p class="note">This page counts your couples together. It never shows what one couple did or when, and never anything inside a plan: tasks, notes, guests, budgets and files stay with the couple. A number smaller than ${word(VC.MIN_COUPLES)} is held back, so nobody can be picked out.</p></div></section>
+    </div>
+    <p class="fine counted">Counted to the end of ${VC.DAYS[VC.day(I.completeThrough).wd]} ${dayMonth(I.completeThrough)}.${I.incomplete && still > 0 ? ` The last ${still === 1 ? "day is" : `${word(still)} days are`} still being counted.` : ""}</p>`;
+  }
+  function weekLead(kicker) {
+    const wk = F.insights.week;
+    const end = (d) => `${VC.DAY[VC.day(d.day).wd]} ${VC.shortDate(d.day)}`;
+    return `<div class="lead"><p class="kicker">${kicker}</p><h1 class="title" data-head tabindex="-1">${weekSentence()}</h1>
+      <div class="week week--large" role="img" aria-label="${wk.map((d) => `${VC.DAYS[VC.day(d.day).wd]}: ${d.planning ? "planning" : "fewer than " + word(F.insights.dayThreshold)}`).join(", ")}.">${wk.map(dayHtml).join("")}</div>
+      <div class="week__ends fine" aria-hidden="true"><span>${end(wk[0])}</span><span>${end(wk[wk.length - 1])}</span></div>
+      <p class="note">A day counts when ${word(F.insights.dayThreshold)} or more couples used their plans. Smaller numbers are never shown.</p></div>`;
+  }
+  function insightsHtml() {
+    if (!F.plans.length) return `<div class="wrap pad-end"><div class="lead"><p class="kicker">Insights</p><h1 class="title" data-head tabindex="-1">Nothing to count yet.</h1><p class="note">Once couples start their plans, this page shows how many are planning, by day and by week.</p></div></div>`;
+    return `<div class="wrap pad-end">${weekLead("Insights")}${insightFacts()}</div>`;
+  }
+  function totalsHtml() {
+    return `<div class="pad-end">
+      <div class="wrap"><div class="head"><div class="head__words"><p class="kicker">Totals</p><h1 class="title" data-head tabindex="-1">${esc(F.venue.name)}, this year</h1><p class="note">Couples and their plans are seen only by owners and coordinators. You see the totals.</p></div></div></div>
+      ${allowHtml("totals")}
+      <div class="wrap"><section class="pulse" aria-label="This week"><div class="week" aria-hidden="true">${F.insights.week.map(dayHtml).join("")}</div><p class="pulse__words">${weekSentence()} <span class="quiet">A day counts when ${word(F.insights.dayThreshold)} or more couples used their plans.</span></p></section>
+      ${insightFacts()}</div>
+    </div>`;
+  }
+
+  /* ── Team ──────────────────────────────────────────────────────── */
+  function personHtml(s, owner, owners) {
+    const self = s.id === S.person.id;
+    const last = s.role === "owner" && owners === 1;
+    const sub = `${esc(s.email)} · since ${VC.shortDate(s.joined)}${s.madeOwnerBy && s.role === "owner" ? ` · made an owner by ${esc(s.madeOwnerBy)}` : ""}`;
+    let ctl = `<span class="person__role">${VC.ROLE_WORDS[s.role].name}</span>`;
+    if (owner) {
+      ctl = `<label class="sr" for="role-${s.id}">What ${esc(s.name)} can do</label><select class="select" id="role-${s.id}" data-role-for="${s.id}"${last ? " disabled" : ""}>${["owner", "coordinator", "viewer"].map((r) => `<option value="${r}"${s.role === r ? " selected" : ""}>${VC.ROLE_WORDS[r].name}</option>`).join("")}</select>` +
+        (self || last ? '<span class="person__gap" aria-hidden="true"></span>' : `<button type="button" class="link" data-action="remove-person" data-id="${s.id}" aria-label="Remove ${esc(s.name)}">Remove</button>`);
+    }
+    const asking = S.removing === s.id
+      ? `<div class="confirm" role="group" aria-label="Remove ${esc(s.name)}"><h3>Remove ${esc(s.name)}?</h3><p class="note">They will no longer be able to open this console. To bring them back you would invite them again.</p><div class="acts"><button type="button" class="btn btn--danger" data-action="confirm-remove" data-id="${s.id}">Remove</button><button type="button" class="btn" data-action="keep-person" data-id="${s.id}">Keep</button></div></div>` : "";
+    return `<li class="person" data-person="${s.id}"><span class="avatar" aria-hidden="true">${esc(s.initials)}</span>
+      <span class="person__who"><b>${esc(s.name)}${self ? "<span>you</span>" : ""}</b><span class="person__sub">${sub}</span></span>
+      <span class="person__ctl">${ctl}</span>
+      ${last && owner ? '<p class="fine person__why">A venue always keeps one owner. Make someone else an owner before changing this.</p>' : ""}${asking}</li>`;
+  }
+  function invitationHtml(v, i, owner) {
+    return `<li class="person" data-invitation><span class="avatar avatar--wait" aria-hidden="true"></span>
+      <span class="person__who"><b>${esc(v.email)}</b><span class="person__sub">Invited as ${v.role === "owner" ? "an owner" : "a " + v.role} ${VC.when(v.sent, { time: false })} by ${esc(v.by)} · not joined yet</span></span>
+      <span class="person__ctl">${owner ? `<button type="button" class="link" data-action="cancel-invitation" data-id="${i}" aria-label="Cancel the invitation to ${esc(v.email)}">Cancel invitation</button>` : '<span class="person__role">Invited</span>'}</span></li>`;
+  }
+  function teamHtml() {
+    const owner = S.role === "owner";
+    const owners = F.staff.filter((s) => s.role === "owner").length;
+    const invite = !owner ? "" : `<section class="fact"><div class="fact__label"><h2>Invite someone</h2><p class="note">They get an email with a link to join ${esc(F.venue.name)}.</p></div>
+      <div class="fact__body"><form class="invite" data-form="invite" novalidate>
+        <div class="field"><label class="field__label" for="invite-email">Their work email</label><input class="input" id="invite-email" type="email" autocomplete="off" spellcheck="false" placeholder="name@glenmara.example" value="${esc(S.invite.email)}" aria-describedby="invite-email-error"><p class="field__error" id="invite-email-error" hidden></p></div>
+        <fieldset class="field"><legend class="field__label">What they can do</legend><div class="choices choices--three">${["owner", "coordinator", "viewer"].map((r) => choiceHtml("role", r, VC.ROLE_WORDS[r].name, VC.ROLE_WORDS[r].does, S.invite.role === r, false)).join("")}</div></fieldset>
+        <p class="note" data-owner-note${S.invite.role === "owner" ? "" : " hidden"}>An owner can do everything you can: invite and remove people, change what they can do, and manage the account.</p>
+        <div class="form__go"><button class="btn btn--primary" type="submit" data-action="invite">Send invitation</button></div>
+      </form></div></section>`;
+    const record = !can("record.view") ? "" : `<section class="fact"><div class="fact__label"><h2>Activity record</h2><p class="note">Who did what, and when. Owners only. A couple starting is recorded by its day.</p></div>
+      <div class="fact__body"><ul class="record">${F.events.map((e) => `<li><time>${VC.when(e.at)}</time><span><b>${esc(e.actor)}</b> ${esc(e.text)}</span></li>`).join("")}</ul></div></section>`;
+    return `<div class="wrap pad-end">
+      <div class="head"><div class="head__words"><h1 class="title" data-head tabindex="-1">Team</h1><p class="note">${owner ? "Owners share the keys: invite people, and choose what each of them can do." : "Only owners can invite people or change what they can do."}</p></div></div>
+      <div class="facts">
+        <section class="fact"><div class="fact__label"><h2>People</h2><p class="note">A venue always keeps one owner.</p></div>
+          <div class="fact__body"><ul class="people">${F.staff.map((s) => personHtml(s, owner, owners)).join("")}${F.invitations.map((v, i) => invitationHtml(v, i, owner)).join("")}</ul></div></section>
+        ${invite}${record}
+      </div></div>`;
+  }
+
+  /* ── Account ───────────────────────────────────────────────────── */
+  function accountHtml() {
+    const owner = S.role === "owner";
+    const standing = { active: `Active since ${VC.longDate(F.venue.since)}`, payment_due: "A payment is due", cancelled: "Closed" }[S.standing];
+    const standingNote = { active: "Plans can be given, and every plan already given works.", payment_due: "You can keep giving plans, and nothing changes for your couples. Signal Studio will be in touch about the payment.", cancelled: closedWords() }[S.standing];
+    const owners = F.staff.filter((s) => s.role === "owner");
+    const more = S.asked ? `<p class="note"><b>Asked.</b> Signal Studio will reply to ${esc(S.person.name)}.</p>`
+      : owner ? '<button type="button" class="btn" data-action="ask-more">Ask about more plans</button>' : '<p class="note">An owner can ask.</p>';
+    return `<div class="wrap pad-end">
+      <div class="head"><div class="head__words"><h1 class="title" data-head tabindex="-1">Account</h1><p class="note">${owner ? `${esc(F.venue.name)} and Signal Studio.` : "Only owners can change the account."}</p></div></div>
+      <div class="facts">
+        <section class="fact"><div class="fact__label"><h2>Standing</h2></div><div class="fact__body"><p class="figure">${standing}</p><p class="note">${standingNote}</p></div></section>
+        <section class="fact"><div class="fact__label"><h2>This year's plans</h2><p class="note">${VC.counts().allowance} plans a year. A plan withdrawn before it starts goes back on the shelf.</p></div><div class="fact__body">${allowHtml("account")}</div></section>
+        <section class="fact"><div class="fact__label"><h2>More plans</h2></div><div class="fact__body"><p class="figure">More plans are available at a reduced rate.</p><p class="note">There is no checkout here. Ask, and Signal Studio will arrange it with you.</p>${more}</div></section>
+        <section class="fact"><div class="fact__label"><h2>Who can manage the account</h2></div><div class="fact__body"><p class="note"><b>${owners.map((s) => esc(s.name)).join(" and ")}</b>, as ${owners.length === 1 ? "the owner" : "owners"}. <a class="link" href="${href("team")}" data-go="team">See Team</a></p></div></section>
+      </div></div>`;
+  }
+
+  /* ── Putting a screen together ─────────────────────────────────── */
+  function canonFor() {
+    if (S.view === "totals") return "viewer";
+    if (S.view === "home") {
+      if (S.loading) return "loading";
+      if (S.empty && !F.plans.length) return "first";
+      if (closed()) return "cancelled";
+      if (S.standing === "payment_due") return "due";
+      return S.issuing ? "home" : "unavailable";
+    }
+    if (S.view === "give") return S.emailOk ? "give" : "noemail";
+    if (S.view === "plans" && S.open) { const p = VC.plan(S.open); return p && p.state === "redeemed" ? "started" : "plan"; }
+    return S.view;
+  }
+  function viewHtml() {
+    return { home: homeHtml, give: giveHtml, given: givenHtml, plans: plansHtml, insights: insightsHtml, team: teamHtml, account: accountHtml, totals: totalsHtml }[S.view]();
+  }
+  function focusKey(host) {
+    const el = document.activeElement;
+    if (!el || !host.contains(el)) return null;
+    if (el.id) return "#" + el.id;
+    const d = el.dataset;
+    if (d.nav) return `a[data-nav="${d.nav}"]`;
+    if (d.filter) return `button[data-filter="${d.filter}"]`;
+    if (d.planRow) return `[data-plan-row="${d.planRow}"]`;
+    if (d.previewTab) return `[data-preview-tab="${d.previewTab}"]`;
+    if (el.type === "radio") return `input[name="${el.name}"][value="${el.value}"]`;
+    if (d.action) return `${el.closest("[data-panel]") ? "[data-panel] " : ""}[data-action="${d.action}"]${d.plan ? `[data-plan="${d.plan}"]` : ""}${d.id ? `[data-id="${d.id}"]` : ""}`;
+    return "[data-head]";
+  }
+  function refocus(host, key, explicit, fallback) {
+    for (const k of [key, fallback, S.open && S.view === "plans" ? "#panel-h" : null, "[data-head]", ".main"]) {
+      if (!k) continue;
+      const el = host.querySelector(k);
+      if (!el || el.disabled || !el.getClientRects().length) continue;
+      el.focus({ preventScroll: !(explicit && k === key) });
+      return;
+    }
+  }
+  function render(o) {
+    o = o || {};
+    const host = scope.querySelector("#app");
+    if (!host || !S) return;
+    bind(host);
+    const key = o.focus || focusKey(host);
+    const main0 = host.querySelector(".main"), panel0 = host.querySelector(".panel");
+    const tops = [main0 ? main0.scrollTop : 0, panel0 ? panel0.scrollTop : 0];
+    const open = S.view === "plans" && S.open ? VC.plan(S.open) : null;
+    if (!open) S.open = null;
+    const canon = canonFor();
+    root.dataset.state = canon;
+    root.dataset.role = S.role;
+    host.innerHTML = `<div class="app" data-open="${!!open}">${spineHtml()}<main class="main" id="main" tabindex="-1"${S.loading ? ' aria-busy="true"' : ""}>${viewHtml()}</main>${open ? `<div class="scrim" data-scrim></div>${panelHtml(open)}` : ""}${URLP.get("nav") ? labHtml(canon) : ""}</div><div class="printhost" data-printhost></div>`;
+    const main = host.querySelector(".main"), panel = host.querySelector(".panel");
+    if (main && o.scroll !== "top") main.scrollTop = tops[0];
+    if (panel && panel0 && o.panel !== "top") panel.scrollTop = tops[1];
+    if (open && main) {
+      const line = main.querySelector(`[data-row="${open.id}"]`);
+      if (line) {
+        const r = line.getBoundingClientRect(), m = main.getBoundingClientRect();
+        if (r.bottom > m.bottom || r.top < m.top) main.scrollTop += r.top - m.top - Math.round(m.height / 3);
+      }
+    }
+    cover(host);
+    if (key) refocus(host, key, !!o.focus, o.fallback);
+    S.settle = false;
+    if (o.url !== false) syncUrl(canon);
+  }
+  function cover(host) {
+    const main = host.querySelector(".main"), panel = host.querySelector(".panel");
+    if (main) main.inert = !!panel && getComputedStyle(panel).position !== "static";
+  }
+  /* Only the name of the state, and a plan's own short id, ever reach the
+     address bar. Never names, an address or a code. */
+  function syncUrl(canon) {
+    if (inDeck) return;
+    const usual = SCEN[canon] && SCEN[canon].open;
+    const next = href(canon, S.open && S.open !== usual ? S.open : null);
+    if (next === location.search) return;
+    try { history.pushState({ canon }, "", next); } catch (err) { /* some browsers refuse on file pages */ }
+  }
+
+  /* ── Doing things ──────────────────────────────────────────────── */
+  function go(place, o) {
+    S.view = place;
+    S.open = null; S.confirm = false; S.edit = null; S.removing = null;
+    if (place !== "plans") { S.find = ""; S.filter = "all"; }
+    render(Object.assign({ scroll: "top" }, o || {}));
+  }
+  function openGive(label, mode) {
+    if (!canGive()) return;
+    S.draft = blankDraft(label, S.emailOk);
+    S.draft.mode = mode || "one";
+    S.tab = S.draft.how === "email" ? "email" : "card";
+    S.view = "give"; S.open = null;
+    render({ scroll: "top", focus: mode === "several" ? "#several" : label && label.trim() ? "#wedding" : "#names" });
+  }
+  function record(kind, text) { F.events.unshift({ at: F.now, actor: S.person.name, kind, text }); }
+  function makePlan(label, how, email, weddingDate, batch) {
+    const id = nextId();
+    const p = { id, label, weddingDate: weddingDate || null, delivery: how, email: how === "email" ? email : null, state: how === "email" ? "sent" : "ready", made: F.now, by: S.person.name, code: makeCode(+id.slice(2)) };
+    if (how === "email") { p.sent = F.now; p.resendAvailableAt = inAnHour(); }
+    if (batch) p.batch = batch;
+    F.plans.unshift(p);
+    return p;
+  }
+  function sendPlan(host) {
+    const d = S.draft;
+    const day = parseDay(d.wedding);
+    const errors = [];
+    if (!d.label.trim()) errors.push(["names", "Add their names first."]);
+    if (day === false) errors.push(["wedding", "That does not read as a date. Write it like 10 June 2028."]);
+    if (d.how === "email" && !d.email.trim()) errors.push(["email", "Add their email address, or hand the plan over yourself."]);
+    else if (d.how === "email" && !looksLikeEmail(d.email)) errors.push(["email", "That does not look like an email address."]);
+    for (const id of ["names", "wedding", "email"]) setError(host, id, (errors.find((e) => e[0] === id) || [])[1] || "");
+    if (errors.length) {
+      host.querySelector("#" + errors[0][0]).focus();
+      say(errors.map((e) => e[1]).join(" "));
+      return;
+    }
+    if (!canGive()) return;
+    const p = makePlan(d.label.trim(), d.how, d.email.trim(), day || null);
+    record(d.how === "email" ? "plan_sent" : "plan_issued", d.how === "email" ? `sent a plan to ${p.label} by email` : `made a plan for ${p.label} to hand over`);
+    S.given = [p.id]; S.settle = true; S.view = "given"; S.homeNames = "";
+    say((d.how === "email" ? `Plan sent to ${p.label}.` : `Plan made for ${p.label}. It is ready to hand over.`) + leftWords());
+    render({ scroll: "top", focus: "[data-head]" });
+  }
+  function sendSeveral(host) {
+    const lines = severalLines(), c = VC.counts();
+    let error = "";
+    if (!lines.length) error = "Add at least one couple, one on each line.";
+    else if (lines.length > 25) error = "That is more than 25. Give them in two goes.";
+    else if (c.left !== null && lines.length > c.left) error = `You have ${c.left} plans left this year, and this is ${lines.length}.`;
+    setError(host, "several", error);
+    if (error) { host.querySelector("#several").focus(); say(error); return; }
+    if (!canGive()) return;
+    const batch = "b-" + nextId().slice(2);
+    const made = lines.map((label) => makePlan(label, "code", null, null, batch));
+    record("plans_batch", `made ${word(made.length)} plans at once to hand over`);
+    S.given = made.map((p) => p.id); S.view = "given"; S.homeNames = "";
+    say(`${made.length} plans made, ready to hand over.` + leftWords());
+    render({ scroll: "top", focus: "[data-head]" });
+  }
+  function openPlan(id, edit) {
+    const p = VC.plan(id);
+    if (!p || !can("plans.view")) return;
+    if (S.view !== "plans") { S.view = "plans"; S.find = ""; S.filter = "all"; }
+    S.open = id; S.confirm = false; S.edit = edit || null; S.editError = "";
+    S.editValue = edit === "address" ? p.email || "" : "";
+    render({ focus: edit === "address" ? "#address" : "#panel-h", panel: "top" });
+  }
+  function closePanel() {
+    const id = S.open;
+    if (!id) return;
+    S.open = null; S.confirm = false; S.edit = null;
+    render({ focus: `[data-plan-row="${id}"]` });
+  }
+  function flash(btn, label) {
+    if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+    btn.textContent = label;
+    clearTimeout(btn._t);
+    btn._t = setTimeout(() => { if (btn.isConnected) btn.textContent = btn.dataset.label; }, 2000);
+  }
+  function copyText(text, btn, said) {
+    const done = (worked) => { flash(btn, worked ? "Copied" : "Could not copy"); say(worked ? said : "Copying did not work here. Select it and copy it by hand."); };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(() => {}, () => done(false)); done(true); }
+      else done(false);
+    } catch (err) { done(false); }
+  }
+  const planOf = (btn) => VC.plan(btn.dataset.plan || S.open);
+
+  const ACTIONS = {
+    give() { openGive(S.homeNames); },
+    several() { openGive("", "several"); },
+    single() { openGive(""); },
+    cancel() { go("home", { focus: "#names", fallback: "[data-head]" }); },
+    done() { go("plans", { focus: "[data-head]" }); },
+    "give-another"() { if (canGive()) openGive(""); else go("home", { focus: "[data-head]" }); },
+    close() { closePanel(); },
+    "clear-find"() { S.find = ""; render({ focus: "#find" }); },
+    "show-all"() { S.filter = "all"; render({ focus: 'button[data-filter="all"]' }); },
+    "copy-link"(btn) { const p = planOf(btn); if (p) copyText("https://" + VC.redeemLink(p), btn, `Link copied for ${p.label}.`); },
+    "copy-code"(btn) { const p = planOf(btn); if (p) copyText(p.code, btn, `Code copied for ${p.label}.`); },
+    print(btn) {
+      const p = planOf(btn), slot = scope.querySelector("[data-printhost]");
+      if (!p || !slot) return;
+      slot.innerHTML = planCard(p);
+      say(`Printing the card for ${p.label}.`);
+      try { window.print(); } catch (err) { say("Printing did not open here."); }
+    },
+    resend(btn) {
+      const p = planOf(btn);
+      if (!p || p.state !== "sent" || (p.resendAvailableAt && VC.minutesUntil(p.resendAvailableAt) > 0)) return;
+      p.sent = F.now; p.resendAvailableAt = inAnHour();
+      record("plan_sent", `sent the plan to ${p.label} again`);
+      say(`Sent again to ${p.label}. You can send it once more in an hour.`);
+      render({ fallback: S.open ? "#panel-h" : `[data-plan-row="${p.id}"]` });
+    },
+    "fix-address"(btn) { const p = planOf(btn); if (p) openPlan(p.id, "address"); },
+    "add-date"() { S.edit = "date"; S.editValue = ""; S.editError = ""; render({ focus: "#date" }); },
+    "cancel-edit"() { S.edit = null; S.editError = ""; render({ focus: "#panel-h" }); },
+    withdraw() { S.confirm = true; render({ focus: '[data-panel] [data-action="keep"]' }); },
+    keep() { S.confirm = false; render({ focus: '[data-panel] [data-action="withdraw"]' }); },
+    "confirm-withdraw"() {
+      const p = VC.plan(S.open);
+      if (!p || p.state === "redeemed" || p.state === "withdrawn") return;
+      p.state = "withdrawn"; p.withdrawn = F.now; p.withdrawnBy = S.person.name; delete p.resendAvailableAt;
+      record("plan_withdrawn", `withdrew the plan for ${p.label}`);
+      S.confirm = false; S.edit = null;
+      say(`The plan for ${p.label} is withdrawn and back on the shelf.` + leftWords());
+      render({ focus: "#panel-h" });
+    },
+    "open-timeline"(btn) { flash(btn, "Not drawn in this master"); say("Their shared timeline opens in their own plan. It is not drawn in this master."); },
+    "cancel-invitation"(btn) {
+      const v = F.invitations[+btn.dataset.id];
+      if (!v) return;
+      F.invitations.splice(+btn.dataset.id, 1);
+      say(`The invitation to ${v.email} is cancelled.`);
+      render({ focus: "#invite-email", fallback: "[data-head]" });
+    },
+    "remove-person"(btn) { S.removing = btn.dataset.id; render({ focus: `[data-action="keep-person"][data-id="${btn.dataset.id}"]` }); },
+    "keep-person"(btn) { S.removing = null; render({ focus: `[data-action="remove-person"][data-id="${btn.dataset.id}"]` }); },
+    "confirm-remove"(btn) {
+      const i = F.staff.findIndex((s) => s.id === btn.dataset.id);
+      if (i < 0) return;
+      const [gone] = F.staff.splice(i, 1);
+      S.removing = null;
+      record("staff_removed", `removed ${gone.name}`);
+      say(`${gone.name} is removed.`);
+      render({ focus: "[data-head]" });
+    },
+    "ask-more"() { S.asked = true; say(`Asked. Signal Studio will reply to ${S.person.name}.`); render({ focus: "[data-head]" }); },
+  };
+  function invite(host) {
+    const email = S.invite.email.trim();
+    let error = "";
+    if (!email) error = "Add their email address.";
+    else if (!looksLikeEmail(email)) error = "That does not look like an email address.";
+    else if (F.staff.some((s) => s.email === email)) error = "They are already here.";
+    else if (F.invitations.some((v) => v.email === email)) error = "They have already been invited.";
+    setError(host, "invite-email", error);
+    if (error) { host.querySelector("#invite-email").focus(); say(error); return; }
+    const role = S.invite.role;
+    F.invitations.unshift({ email, role, sent: VC.todayIso, by: S.person.name });
+    record("staff_invited", `invited a new ${role}`);
+    S.invite = { email: "", role: "coordinator" };
+    say(`Invitation sent to ${email}, as ${role === "owner" ? "an owner" : "a " + role}.`);
+    render();
+  }
+  function setRole(id, role) {
+    const s = F.staff.find((x) => x.id === id);
+    if (!s || s.role === role) return;
+    if (s.role === "owner" && F.staff.filter((x) => x.role === "owner").length === 1) { say("A venue always keeps one owner."); render(); return; }
+    s.role = role;
+    if (role === "owner") s.madeOwnerBy = S.person.name; else delete s.madeOwnerBy;
+    if (id === S.person.id) { S.person.role = role; S.role = role; }
+    record("staff_role", `made ${s.name} ${role === "owner" ? "an owner" : "a " + role}`);
+    say(`${s.name} is now ${role === "owner" ? "an owner" : "a " + role}.`);
+    render({ fallback: "[data-head]" });
+  }
+  function saveEdit() {
+    const p = VC.plan(S.open);
+    if (!p) return;
+    if (S.edit === "address") {
+      const email = S.editValue.trim();
+      S.editError = !email ? "Add their email address." : !looksLikeEmail(email) ? "That does not look like an email address." : "";
+      if (S.editError) { say(S.editError); render({ focus: "#address" }); return; }
+      p.email = email; p.state = "sent"; p.sent = F.now; p.resendAvailableAt = inAnHour(); delete p.failed; delete p.failure;
+      record("plan_sent", `sent the plan to ${p.label} at a corrected address`);
+      S.edit = null;
+      say(`Sent to ${p.label} at the new address.`);
+      render({ focus: "#panel-h" });
+    } else if (S.edit === "date") {
+      const day = parseDay(S.editValue);
+      S.editError = day === null ? "Add their wedding date." : day === false ? "That does not read as a date. Write it like 10 June 2028." : "";
+      if (S.editError) { say(S.editError); render({ focus: "#date" }); return; }
+      p.weddingDate = day; S.edit = null;
+      say(`Wedding date added for ${p.label}.`);
+      render({ focus: "#panel-h" });
+    }
+  }
+
+  /* ── Listening ─────────────────────────────────────────────────── */
+  function bind(host) {
+    if (host._bound) return;
+    host._bound = true;
+    host.addEventListener("click", (e) => {
+      const t = e.target.nodeType === 1 ? e.target : e.target.parentElement;
+      if (!t) return;
+      const plain = !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button);
+      let el;
+      if ((el = t.closest("a[data-lab]"))) { if (plain) { e.preventDefault(); reset(el.dataset.lab); render({ scroll: "top" }); } return; }
+      if ((el = t.closest("a[data-nav]"))) { if (plain) { e.preventDefault(); go(el.dataset.nav); } return; }
+      if ((el = t.closest("a[data-go]"))) { if (plain) { e.preventDefault(); go(el.dataset.go, { focus: "[data-head]" }); } return; }
+      if ((el = t.closest("a[data-plan-row]"))) { if (plain) { e.preventDefault(); openPlan(el.dataset.planRow); } return; }
+      if (t.closest("[data-scrim]")) { closePanel(); return; }
+      if ((el = t.closest("button[data-filter]"))) {
+        S.filter = el.dataset.filter;
+        host.querySelectorAll("button[data-filter]").forEach((b) => b.setAttribute("aria-pressed", String(b === el)));
+        const sheet = host.querySelector("[data-sheet]");
+        if (sheet) sheet.innerHTML = sheetBody();
+        return;
+      }
+      if ((el = t.closest("[data-preview-tab]"))) { if (!el.disabled) { S.tab = el.dataset.previewTab; applyTab(host); } return; }
+      if ((el = t.closest("[data-action]"))) {
+        if (el.tagName === "A") e.preventDefault();
+        if (el.disabled || el.type === "submit") return;
+        const run = ACTIONS[el.dataset.action];
+        if (run) run(el);
+      }
+    });
+    host.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const kind = e.target.dataset.form;
+      if (kind === "ask") openGive(S.homeNames);
+      else if (kind === "give") sendPlan(host);
+      else if (kind === "several") sendSeveral(host);
+      else if (kind === "invite") invite(host);
+      else if (kind === "address" || kind === "date") saveEdit();
+    });
+    host.addEventListener("input", (e) => {
+      const el = e.target, v = el.value;
+      if (el.id === "names") {
+        if (S.view === "give") { S.draft.label = v; setError(host, "names", ""); } else S.homeNames = v;
+        paintNames(host, v);
+      } else if (el.id === "wedding") {
+        S.draft.wedding = v; setError(host, "wedding", "");
+        const day = parseDay(v);
+        const echo = host.querySelector("[data-wedding-echo]"); if (echo) echo.textContent = weddingEcho(v);
+        host.querySelectorAll("[data-date]").forEach((n) => { n.textContent = day ? VC.longDate(day) : ""; });
+      } else if (el.id === "email") {
+        S.draft.email = v; setError(host, "email", "");
+        const echo = host.querySelector("[data-email-echo]"); if (echo) echo.textContent = v.trim() || "their address";
+      } else if (el.id === "several") {
+        S.draft.several = v; setError(host, "several", "");
+        const sum = host.querySelector("#several-sum"); if (sum) sum.textContent = severalSum();
+      } else if (el.id === "find") {
+        S.find = v;
+        const sheet = host.querySelector("[data-sheet]"); if (sheet) sheet.innerHTML = sheetBody();
+      } else if (el.id === "invite-email") { S.invite.email = v; setError(host, "invite-email", ""); }
+      else if (el.id === "address" || el.id === "date") { S.editValue = v; setError(host, el.id, ""); }
+    });
+    host.addEventListener("change", (e) => {
+      const el = e.target;
+      if (el.name === "how") { S.draft.how = el.value; applyHow(host); }
+      else if (el.name === "role") { S.invite.role = el.value; const note = host.querySelector("[data-owner-note]"); if (note) note.hidden = el.value !== "owner"; }
+      else if (el.dataset.roleFor) setRole(el.dataset.roleFor, el.value);
+    });
+  }
+  document.addEventListener("keydown", (e) => {
+    if (!S || !S.open) return;
+    const host = scope.querySelector("#app"), panel = host && host.querySelector(".panel");
+    if (!panel) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      if (S.confirm) ACTIONS.keep(); else if (S.edit) ACTIONS["cancel-edit"](); else closePanel();
+      return;
+    }
+    /* Where the plan covers the page, Tab stays inside it. */
+    if (e.key === "Tab" && getComputedStyle(panel).position !== "static") {
+      const stops = [...panel.querySelectorAll("button, a[href], input, select, textarea")].filter((n) => !n.disabled && n.getClientRects().length);
+      if (!stops.length) return;
+      const first = stops[0], last = stops[stops.length - 1], at = document.activeElement;
+      if (!panel.contains(at) || (e.shiftKey && (at === first || at === panel || at.id === "panel-h"))) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+      else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+  document.addEventListener("click", (e) => {
+    const skip = e.target.closest && e.target.closest(".skip");
+    if (!skip) return;
+    e.preventDefault();
+    const main = scope.querySelector(".main");
+    if (main) main.focus();
+  });
+  window.addEventListener("resize", () => { const host = scope.querySelector("#app"); if (host) cover(host); });
+  if (!inDeck) {
+    window.addEventListener("popstate", () => {
+      const q = new URLSearchParams(location.search), sc = SCEN[q.get("state") || "home"];
+      if (!sc || S.role === "viewer") return;
+      S.view = sc.view === "totals" ? S.view : sc.view;
+      const id = q.get("plan") || sc.open;
+      S.open = S.view === "plans" && id && VC.plan(id) ? id : null;
+      S.confirm = false; S.edit = null;
+      if (S.view === "given" && !S.given.length) S.given = [F.justGivenId];
+      render({ url: false, scroll: "top" });
+    });
+  }
+
+  /* ── The contract the lab's tools read ─────────────────────────── */
+  window.__elevate = {
+    states: VC.STATES, controls: CONTROLS, presets: PRESETS, presetCopy: PRESET_COPY,
+    setState(name) { reset(KEYS.includes(name) ? name : "home"); render({ url: false, scroll: "top" }); },
+    mount() { if (!S) reset("home"); render({ url: false }); },
+  };
+
+  const preset = PRESETS[URLP.get("v")] || PRESETS.counter;
+  for (const c of CONTROLS) {
+    const asked = URLP.get(c.key);
+    if (inDeck) { if (!root.dataset[c.key]) root.dataset[c.key] = preset[c.key]; }
+    else root.dataset[c.key] = c.options.some((o) => o[0] === asked) ? asked : preset[c.key];
+  }
+  reset(KEYS.includes(URLP.get("state")) ? URLP.get("state") : "home");
+  if (S.view === "plans" && URLP.get("plan") && VC.plan(URLP.get("plan"))) S.open = URLP.get("plan");
+  render({ url: false, scroll: "top" });
+})();
+</script>
+</body>
+</html>

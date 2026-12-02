@@ -106,11 +106,79 @@ the lock and both gates are green.
 - Venue membership never grants project membership.
 - The privacy boundary below.
 
+**At the lock, also decided** (`lock.md` has the argument for each):
+
+- The direction is a hybrid of Register and Compliments. Giving a plan is
+  the counter: one question, one field, and beside it the card and the email
+  the couple will receive, filled in as the names are typed. Keeping plans is
+  the register: one ruled sheet, a line for every plan, who has not started
+  above who has, state said in words first.
+- The App's shell: the ink sidebar at 1024px and wider, with Home, Plans,
+  Insights, Team and Account. Below that, an ink top bar and a row of the
+  same five places. No bottom tab bar, no drawer.
+- A plan opens beside the register as a panel carrying the couple's card, and
+  as the whole page on a phone.
+- The allowance is on screen: 80 plans a year, given and left, drawn as a
+  shelf of 80 small cards (or, in the second room, a sentence and a rule).
+  There is a route to more plans and no price anywhere.
+- Each started plan says how long it runs, as "at least", from the day the
+  couple started and the date the venue entered. Nothing finer.
+- Insights describe all the venue's couples together. A day counts when
+  three or more couples used their plans. A count under 3 and a rate out of
+  fewer than 5 are withheld and said to be withheld, in words.
+- An owner can invite a coordinator, a viewer or another owner. A venue
+  always keeps one owner.
+- A viewer has one place, Totals, and sees no couple.
+- Three hues, each with one job: indigo is the one action in a view and the
+  mark for now; red is something that failed or cannot be undone; amber is
+  money standing. There is no green: "started" is words and solid ink.
+- Two rooms from three named decisions: `front` (counter or register),
+  `allowance` (shelf or line), `density` (regular or compact). The panel
+  grades the Counter room. The Register room must hold the same floor.
+
 ## Protected: elevate with a scalpel, never re-imagine
 
 Nothing. This is greenfield.
 
-## Open: the actual exploration
+## Drive
+
+How to operate the master, `master.html`, which is a working prototype on
+invented data. Nothing persists across a reload, and nothing is sent anywhere.
+
+- Open `master.html?state=<name>`. The sixteen states are listed above.
+  `?v=register` opens the second room. `?nav=1` adds a small state switcher
+  for a person reviewing by hand.
+- The five places in the sidebar (or the row under the top bar on small
+  screens) are real links that change state without a reload.
+- **Giving a plan, the primary gesture.** On Home, type two names into the
+  field: the card beside it fills in as you type. Enter, or "Give a plan",
+  opens the form with the names carried. Choose how it reaches them: "Email
+  it to them" asks for an address and shows the email they will get; "Hand it
+  over yourself" shows the card and makes a link and a code. "Send plan" or
+  "Make plan" lands on the given moment, with the new line at the head of the
+  register and one fewer plan left. Bad or missing input makes nothing, marks
+  the field, explains in words and moves focus to it.
+- **The register.** On Plans, "Find a couple" narrows the sheet as you type,
+  and the four filters combine with it. A line opens with a click or with
+  Enter; Escape closes the panel and returns focus to the line.
+- **One plan.** In the panel: Copy link and Copy code answer "Copied". Send
+  again is closed while the hour's cooldown runs and says how long is left.
+  Withdraw asks first, inside the panel, and says it cannot be undone. A plan
+  that has started cannot be withdrawn and says why.
+- **Team.** As the owner: invite someone with a role, change a role, cancel
+  an invitation. With one owner left, that owner's role cannot be changed.
+- Everything is operable by keyboard alone. The first Tab reaches a skip
+  link. One polite live region announces each action in a sentence.
+- Decisions the panel should argue with if it disagrees, but not report as
+  oversights: there is no price anywhere, including for extra plans; there is
+  no green; a couple's start is a day and never an hour; the daily picture
+  shows no numbers; the email's sender line and the "three months after the
+  day" sentence are worded as recommended, not as decided (`lock.md`).
+
+## Open: closed at the lock
+
+These were the questions the three directions answered. The lock answers
+them; they are kept as the record of what was explored.
 
 - What the front door is: the record of plans, the act of giving, or the
   venue's calendar.
