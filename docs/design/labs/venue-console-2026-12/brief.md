@@ -1,7 +1,10 @@
 # Elevation brief · venue-console · 2026-12
 
 Written from Ethan's build brief of 2 December 2026 ("Venue console v1").
-Door: **explore**. This engagement ends at the founder pick.
+Door: **explore**, then **full** from the pick. The founder picked a hybrid of
+A · Register and B · Compliments on 2 December 2026; the lock is `lock.md`,
+and where this brief and the lock differ, the lock is later and wins. The
+passages marked "at the lock" below were added then.
 
 ## Target
 
@@ -31,6 +34,11 @@ App repo is public: no real venue, couple, address or code appears anywhere.
 - Pinned clock: **Wednesday 14 April 2027, 10:40**.
 - Source: `data.js` in this lab. Addresses use `example.com`; codes are
   shaped like real ones and are fixtures, never minted.
+- **At the lock:** the master renders `fixture.js`, the same invented venue
+  six weeks in: twenty-four plans (sixteen started, seven waiting, one
+  withdrawn), a second owner, an allowance of 80 a year, and use across all
+  couples together. `data.js` stays frozen with the explore frames. Every
+  count comes from `lib.js`, so none is typed twice.
 
 ## States
 
@@ -52,6 +60,28 @@ ten at all four sizes.
 
 390px is not a state: every state is shot at 390 × 844.
 
+**At the lock: sixteen states for the master**, the ten above unfolded and
+the founder's additions drawn in full.
+
+| State | What it shows |
+|---|---|
+| `home` | The counter, the allowance, who is waiting, who started lately, one line of insight |
+| `give` | Giving one plan by email, with what the couple receives beside it |
+| `noemail` | The same, where email is not set up: hand over still works |
+| `given` | A plan just made to hand over: link, code, card, and the new line in the register |
+| `plans` | The register: a line for every plan, with search and filters |
+| `plan` | One plan open, not started: send again cooling down, withdraw |
+| `started` | One plan open, started: how long it has left, the shared timeline, the used code |
+| `insights` | Use across all couples together, with small numbers withheld and reporting incomplete |
+| `team` | People, roles, an invitation, inviting another owner, the activity record |
+| `account` | Standing, the 80 a year, more plans, who can manage |
+| `first` | The owner's first visit |
+| `loading` | An honest skeleton of Home |
+| `due` | Payment due |
+| `cancelled` | The subscription has ended |
+| `unavailable` | New plans cannot be made right now |
+| `viewer` | A viewer: totals only, no couple |
+
 ## Register and materials
 
 The App's v3 token layer (`src/ds/v3.css`, 24 September 2026), light theme,
@@ -63,8 +93,8 @@ direction that proposes it. Dark theme is out of scope until the lock.
 
 ## The gate
 
-9.5, unanimous, seven standard seats. Not run in this engagement: `explore`
-stops at the pick. Stated so the number is a choice when the loop opens.
+9.5, unanimous, seven standard seats. The loop opens once the master is on
+the lock and both gates are green.
 
 ## Decided: inherit, do not re-explore
 
@@ -100,7 +130,9 @@ Nothing. This is greenfield.
   guests, budgets, files, chat, collaborators, the redeeming account's
   address, last-active times, per-couple activity or rankings.
 - **Never show a cap the terms do not state.** The allowance appears only
-  when it is a number. The fixture carries none.
+  when it is a number. **At the lock:** the founder stated it, 80 plans a
+  year with more available at a reduced rate, so the master's fixture carries
+  80. A venue whose record carries no number still sees none.
 - **Voice**: `studio/BRAND.md`. Plain, active, sentence case, no exclamation
   marks, no em dashes.
 - **Tokens**: v3 only; additive proposals are named, never silently added.
@@ -112,8 +144,9 @@ Nothing. This is greenfield.
 ## What is out of scope
 
 Native apps, venue self-sign-up, marketing pages, live payments, real email,
-the reporting engine, couple-side redesign, schools UI, dark theme, price and
-VAT copy (a founder question), and the allowance (a founder question).
+the reporting engine, couple-side redesign, schools UI, dark theme, and price
+and VAT copy (a founder question, including the price of extra plans). The
+allowance was a founder question and was answered at the lock.
 
 ## Delivery
 

@@ -17,7 +17,12 @@ invented fixture (`data.js`), in the App's own type and v3 tokens
   file is the summary a pick is made from; the notes hold the token tables,
   the delight verdicts, the plan-state words and every assumption.
 
-**The pick is the founder's. Nothing past this file is built until it is made.**
+**The pick was made on 2 December 2026: a hybrid of A · Register and
+B · Compliments.** C · Season was not chosen. The lock, with the founder's
+words, is `lock.md`. Everything below is the record the pick was made from
+and is not edited after it. So point 5 under "For the founder's eye" (no
+allowance anywhere) describes the three artboards and not the master: the
+founder has since set the allowance at 80 plans a year.
 
 ---
 

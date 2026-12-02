@@ -19,6 +19,9 @@ import { fileURLToPath } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = new Set(process.argv.slice(2));
 const config = JSON.parse(await readFile(path.join(HERE, "elevate.config.json"), "utf8"));
+/* The explore record (three directions, ten states) has its own block, so the
+   lock can retarget the top-level states and variants at the master. */
+const EXPLORE = config.explore ?? config;
 const SHOTS = path.join(HERE, "shots");
 const OUT = path.join(HERE, "compare");
 const FRAMES = path.join(OUT, "frames");
@@ -29,7 +32,7 @@ await mkdir(FRAMES, { recursive: true });
 const packedWidth = (viewport) => (viewport.width <= 400 ? viewport.width * 2 : viewport.width <= 800 ? Math.round(viewport.width * 1.5) : viewport.width);
 
 const expected = [];
-for (const v of config.variants) for (const state of config.states) for (const viewport of config.viewports) {
+for (const v of EXPLORE.variants) for (const state of EXPLORE.states) for (const viewport of config.viewports) {
   expected.push({ name: `${v}-${state}--${viewport.name}`, width: packedWidth(viewport) });
 }
 
@@ -70,8 +73,8 @@ if (!args.has("--no-pack")) {
 
 const template = await readFile(path.join(HERE, "compare.template.html"), "utf8");
 const manifest = {
-  variants: config.variants,
-  states: config.states,
+  variants: EXPLORE.variants,
+  states: EXPLORE.states,
   viewports: config.viewports.map((v) => ({ name: v.name, width: v.width, height: v.height })),
 };
 /* The words for each direction live in compare.notes.json so the argument can

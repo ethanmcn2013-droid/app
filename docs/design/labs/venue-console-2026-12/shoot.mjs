@@ -22,8 +22,11 @@ const args = new Map(process.argv.slice(2).map((raw) => {
   return [k, rest.length ? rest.join("=") : "true"];
 }));
 const config = JSON.parse(await readFile(path.join(HERE, "elevate.config.json"), "utf8"));
-const VARIANTS = (args.get("v") ?? config.variants.join(",")).split(",");
-const STATES = (args.get("states") ?? config.states.join(",")).split(",");
+/* The explore record (three directions, ten states) has its own block, so the
+   lock can retarget the top-level states and variants at the master. */
+const EXPLORE = config.explore ?? config;
+const VARIANTS = (args.get("v") ?? EXPLORE.variants.join(",")).split(",");
+const STATES = (args.get("states") ?? EXPLORE.states.join(",")).split(",");
 const FILTER = args.get("viewports")?.split(",") ?? null;
 const OUT = path.join(HERE, args.get("out") ?? "shots");
 await mkdir(OUT, { recursive: true });

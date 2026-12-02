@@ -19,6 +19,9 @@ const args = new Map(process.argv.slice(2).map((raw) => {
 const SHOTS = args.get("shots") || null;
 if (SHOTS) await mkdir(SHOTS, { recursive: true });
 const config = JSON.parse(await readFile(path.join(HERE, "elevate.config.json"), "utf8"));
+/* The explore record (three directions, ten states) has its own block, so the
+   lock can retarget the top-level states and variants at the master. */
+const EXPLORE = config.explore ?? config;
 const url = pathToFileURL(path.join(HERE, "compare", "index.html")).href;
 const problems = [];
 const browser = await chromium.launch();
@@ -40,7 +43,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) 
   if (size.width > 1000) {
     /* Every frame, reached the way a reader reaches it. */
     let loaded = 0;
-    for (const v of config.variants) for (const state of config.states) for (const viewport of config.viewports) {
+    for (const v of EXPLORE.variants) for (const state of EXPLORE.states) for (const viewport of config.viewports) {
       await page.click(`#segDirection button[data-value="${v}"]`);
       await page.click(`#segState button[data-value="${state}"]`);
       await page.click(`#segViewport button[data-value="${viewport.name}"]`);
@@ -51,7 +54,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) 
       });
       if (ok) loaded += 1; else problems.push(`${tag}: frame ${v}-${state}--${viewport.name} did not load`);
     }
-    console.log(`  ${loaded} of ${config.variants.length * config.states.length * config.viewports.length} frames load in the flip`);
+    console.log(`  ${loaded} of ${EXPLORE.variants.length * EXPLORE.states.length * config.viewports.length} frames load in the flip`);
 
     /* Keys: 2 selects the second direction, the right arrow steps the state. */
     await page.click(`#segDirection button[data-value="a"]`);

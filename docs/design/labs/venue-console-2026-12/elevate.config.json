@@ -1,26 +1,31 @@
 {
   "name": "venue-console",
-  "product": "Venue console: a wedding venue's staff give each booked couple a private plan, then see and manage those plans",
+  "product": "Venue console: a wedding venue gives each couple it books a private plan, then sees every plan, how long each has left, how many of its 80 a year remain, and how much its couples use them",
   "master": "master.html",
   "gate": 9.5,
   "states": [
     "home",
     "give",
+    "noemail",
     "given",
+    "plans",
     "plan",
+    "started",
+    "insights",
+    "team",
+    "account",
     "first",
     "loading",
     "due",
+    "cancelled",
     "unavailable",
-    "viewer",
-    "team"
+    "viewer"
   ],
   "variants": [
-    "a",
-    "b",
-    "c"
+    "counter",
+    "register"
   ],
-  "defaultVariant": "a",
+  "defaultVariant": "counter",
   "viewports": [
     {
       "name": "390x844",
@@ -50,12 +55,88 @@
       "hex": "#141414"
     },
     {
-      "name": "Indigo",
-      "hex": "#4f46e5"
+      "name": "Text 2",
+      "hex": "#474747"
+    },
+    {
+      "name": "Text 3",
+      "hex": "#686868"
+    },
+    {
+      "name": "Control border",
+      "hex": "#878787"
+    },
+    {
+      "name": "Border strong",
+      "hex": "#d6d6d6"
+    },
+    {
+      "name": "Border",
+      "hex": "#e7e7e7"
+    },
+    {
+      "name": "Fill",
+      "hex": "#f1f1f1"
+    },
+    {
+      "name": "Sunken",
+      "hex": "#f7f7f7"
     },
     {
       "name": "White",
       "hex": "#ffffff"
+    },
+    {
+      "name": "Indigo",
+      "hex": "#4f46e5"
+    },
+    {
+      "name": "Indigo hover",
+      "hex": "#4338ca"
+    },
+    {
+      "name": "Danger",
+      "hex": "#cd2b31"
+    },
+    {
+      "name": "Danger text",
+      "hex": "#ac272c"
+    },
+    {
+      "name": "Warning",
+      "hex": "#e5a93b"
+    },
+    {
+      "name": "Warning stroke",
+      "hex": "#b87d14"
+    },
+    {
+      "name": "Warning text",
+      "hex": "#7d5710"
+    },
+    {
+      "name": "Spine border",
+      "hex": "#2c2c2c"
+    },
+    {
+      "name": "Spine text",
+      "hex": "#ececec"
+    },
+    {
+      "name": "Spine text 2",
+      "hex": "#b8b8b8"
+    },
+    {
+      "name": "Spine text 3",
+      "hex": "#8f8f8f"
+    },
+    {
+      "name": "Spine focus",
+      "hex": "#8b87f8"
+    },
+    {
+      "name": "Scrim",
+      "hex": "#0a0a0c"
     }
   ],
   "families": [
@@ -69,24 +150,34 @@
   "ladders": {
     "radii": [
       0,
+      2,
       4,
       6,
       8,
       12,
       16,
-      24,
       999
     ],
     "durations": [
       0,
-      0.08,
-      0.14,
-      0.22
+      0.12,
+      0.2,
+      0.32
     ],
     "easings": [
-      "cubic-bezier(0.23, 1, 0.32, 1)"
+      "cubic-bezier(0.2, 0.8, 0.2, 1)",
+      "cubic-bezier(0.32, 0.72, 0, 1)"
     ],
-    "typeRamp": []
+    "typeRamp": [
+      11,
+      12,
+      13,
+      14,
+      15,
+      20,
+      24,
+      40
+    ]
   },
   "console": {
     "widths": [
@@ -95,8 +186,32 @@
       768,
       390
     ],
-    "inline": [],
+    "inline": [
+      "foundation.css",
+      "fixture.js",
+      "lib.js"
+    ],
     "fonts": []
+  },
+  "explore": {
+    "variants": [
+      "a",
+      "b",
+      "c"
+    ],
+    "states": [
+      "home",
+      "give",
+      "given",
+      "plan",
+      "first",
+      "loading",
+      "due",
+      "unavailable",
+      "viewer",
+      "team"
+    ],
+    "note": "The three explore artboards (direction-a/b/c.html over data.js and kit.js) and their 120 frames. Frozen at the founder pick of 2 December 2026. shoot.mjs, build-compare.mjs and check-compare.mjs read this block."
   },
   "artifacts": {
     "console": "",
