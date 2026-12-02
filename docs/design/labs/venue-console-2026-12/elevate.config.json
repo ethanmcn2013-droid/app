@@ -1,0 +1,105 @@
+{
+  "name": "venue-console",
+  "product": "Venue console: a wedding venue's staff give each booked couple a private plan, then see and manage those plans",
+  "master": "master.html",
+  "gate": 9.5,
+  "states": [
+    "home",
+    "give",
+    "given",
+    "plan",
+    "first",
+    "loading",
+    "due",
+    "unavailable",
+    "viewer",
+    "team"
+  ],
+  "variants": [
+    "a",
+    "b",
+    "c"
+  ],
+  "defaultVariant": "a",
+  "viewports": [
+    {
+      "name": "390x844",
+      "width": 390,
+      "height": 844,
+      "isMobile": true
+    },
+    {
+      "name": "768x1024",
+      "width": 768,
+      "height": 1024
+    },
+    {
+      "name": "1280x800",
+      "width": 1280,
+      "height": 800
+    },
+    {
+      "name": "1440x900",
+      "width": 1440,
+      "height": 900
+    }
+  ],
+  "palette": [
+    {
+      "name": "Ink",
+      "hex": "#141414"
+    },
+    {
+      "name": "Indigo",
+      "hex": "#4f46e5"
+    },
+    {
+      "name": "White",
+      "hex": "#ffffff"
+    }
+  ],
+  "families": [
+    "Geist",
+    "Geist Mono"
+  ],
+  "weights": [
+    400,
+    600
+  ],
+  "ladders": {
+    "radii": [
+      0,
+      4,
+      6,
+      8,
+      12,
+      16,
+      24,
+      999
+    ],
+    "durations": [
+      0,
+      0.08,
+      0.14,
+      0.22
+    ],
+    "easings": [
+      "cubic-bezier(0.23, 1, 0.32, 1)"
+    ],
+    "typeRamp": []
+  },
+  "console": {
+    "widths": [
+      1440,
+      1280,
+      768,
+      390
+    ],
+    "inline": [],
+    "fonts": []
+  },
+  "artifacts": {
+    "console": "",
+    "log": ""
+  }
+}

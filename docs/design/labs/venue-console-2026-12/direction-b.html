@@ -1,0 +1,989 @@
+<!doctype html>
+<html lang="en-IE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Venue console · direction B · Compliments</title>
+<link rel="stylesheet" href="foundation.css">
+<style>
+/* ═══════════════════════════════════════════════════════════════════════
+   Direction B · Compliments
+
+   The plan is a present with the venue's name on it, and the console is the
+   counter where it is handed over. So the front door is the act of giving,
+   and beside it sits the real thing the couple will receive.
+
+   One rule organises every screen:
+     · the COUNTER is the sunken ground. Whatever is being given sits on it
+       as a white object: the field you write in, the card, the email.
+     · the RECORD is white paper: plans already given, the team, the totals.
+   You work on the left; what the couple receives is on the right. On a phone
+   that becomes: you write first, then you see what they get.
+
+   Every colour is a v3 token from foundation.css. The values below are the
+   only additions, each named --x- and each argued where it is declared.
+   ═══════════════════════════════════════════════════════════════════════ */
+:root {
+  /* A6 portrait (105 × 148 mm). The card is a real object that goes in a
+     welcome pack, so its proportion is a paper size and not a taste. */
+  --x-card-ratio: 105 / 148;
+  /* One measure for every page, so the bar, the counter and the record
+     share their left and right edges at any width. */
+  --x-measure: 1160px;
+  --x-gutter: 40px;
+  /* Display leading. The four App leadings stop at 1.2; a 40px question and
+     the couple's names on the card are one or two short lines that want to
+     sit tighter than a heading does. */
+  --x-lead-display: 1.1;
+  /* The phone correction for the one display size. brand.md keeps a mobile
+     correction for the display end of the ramp; this is that, named. */
+  --x-display: 40px;
+  /* The bar is taller than the App's 48px top bar. It is the only chrome
+     there is, it carries the venue's name as the identity of the place, and
+     a coordinator at a front desk reaches it with a finger as often as a
+     mouse. */
+  --x-bar-h: 64px;
+  /* One control is larger than the 44px tap height: the field that asks who
+     the plan is for, and the button beside it. The front door is one
+     question, so the question gets the size. */
+  --x-control-xl: 56px;
+}
+
+#app { min-height: 100vh; display: flex; flex-direction: column; }
+/* Whatever the page holds, it takes the height that is left, so the foot
+   sits at the foot of the window on a short page and never floats. */
+#app > main, #app > [aria-busy] { flex: 1 0 auto; }
+#app > [aria-busy] { display: flex; flex-direction: column; }
+#app > [aria-busy] > main { flex: 1 0 auto; }
+.wrap {
+  width: 100%;
+  max-width: calc(var(--x-measure) + 2 * var(--x-gutter));
+  margin: 0 auto;
+  padding-left: var(--x-gutter);
+  padding-right: var(--x-gutter);
+}
+.dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--v3-accent); }
+.quiet { color: var(--v3-text-2); }
+.faint { color: var(--v3-text-3); }
+.link { text-decoration: underline; text-decoration-color: var(--v3-border-strong); text-underline-offset: 3px; }
+.link:hover { text-decoration-color: var(--v3-text); }
+
+/* ── The bar ────────────────────────────────────────────────────────────
+   No sidebar. A sidebar says "application with places to go"; this is a
+   counter with one thing to do, so the chrome is one light line that names
+   whose counter it is. The venue's name is the identity. Signal Studio is
+   present as its dot and nothing more: the couple's present carries the
+   venue's name, and so does the place it is given from. */
+.bar { background: var(--v3-surface); border-bottom: 1px solid var(--v3-border); }
+.bar__in { display: flex; align-items: center; gap: 36px; height: var(--x-bar-h); }
+.bar__venue {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px;
+  font-size: 15px; font-weight: 600; letter-spacing: -0.01em; line-height: var(--x-lead-flush);
+  white-space: nowrap;
+}
+.bar__nav { display: flex; align-self: stretch; gap: 2px; }
+.bar__nav a {
+  position: relative; display: inline-flex; align-items: center; padding: 0 12px;
+  font-size: 14px; line-height: var(--x-lead-flush); color: var(--v3-text-2); white-space: nowrap;
+}
+.bar__nav a:hover { color: var(--v3-text); }
+/* The page you are on is marked in ink, not indigo. The accent is saved for
+   the one next thing on each screen. */
+.bar__nav a[aria-current="page"] { color: var(--v3-text); font-weight: 600; }
+.bar__nav a[aria-current="page"]::after {
+  content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; background: var(--v3-text);
+}
+.bar__me { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.avatar {
+  flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--v3-fill); font-size: 12px; font-weight: 600; line-height: var(--x-lead-flush);
+}
+.bar__who { display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: var(--x-lead-flush); }
+.bar__who span { font-size: 12px; color: var(--v3-text-3); }
+
+/* ── A notice ───────────────────────────────────────────────────────────
+   One slot, directly under the bar, for the few things that change what the
+   coordinator can do today. It is a sentence, not an alarm. */
+.notice { border-bottom: 1px solid var(--v3-border); }
+.notice__in { display: flex; gap: 12px; align-items: baseline; padding-top: 14px; padding-bottom: 14px; font-size: 14px; line-height: var(--x-lead-read); }
+.notice b { font-weight: 600; }
+.notice--warn { background: var(--v3-warning-soft); color: var(--v3-warning-text); border-bottom-color: transparent; }
+.notice--plain { background: var(--v3-fill); color: var(--v3-text); }
+.pip { flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--v3-text); transform: translateY(-1px); }
+.pip--warn { background: var(--v3-warning-stroke); }
+.pip--off { background: transparent; box-shadow: inset 0 0 0 1.5px var(--v3-control-border); }
+
+/* ── Controls ───────────────────────────────────────────────────────── */
+.field {
+  width: 100%; height: 44px; padding: 0 12px;
+  background: var(--v3-surface); color: var(--v3-text);
+  /* Field edges use the 3:1 control border: someone who has never used
+     project software must be able to see where to write. */
+  border: 1px solid var(--v3-control-border); border-radius: var(--v3-radius);
+  font-size: 15px; line-height: var(--x-lead-ui);
+}
+.field::placeholder { color: var(--v3-text-3); opacity: 1; }
+.field:disabled { background: var(--v3-fill); border-color: var(--v3-border-strong); color: var(--v3-text-3); cursor: not-allowed; }
+.field--xl { height: var(--x-control-xl); padding: 0 18px; border-radius: var(--v3-radius-lg); font-size: 20px; letter-spacing: -0.01em; }
+select.field { padding-right: 8px; }
+.field--s { width: auto; height: 36px; font-size: 13px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 44px; padding: 0 16px; border-radius: var(--v3-radius);
+  border: 1px solid var(--v3-border-strong); background: var(--v3-surface); color: var(--v3-text);
+  font-size: 14px; font-weight: 600; line-height: var(--x-lead-flush); white-space: nowrap;
+  transition: background-color 0.14s var(--v3-ease), border-color 0.14s var(--v3-ease);
+}
+.btn:hover { background: var(--v3-sunken); }
+/* The one indigo object on a screen is the next thing to do. */
+.btn--primary { background: var(--v3-accent); border-color: var(--v3-accent); color: var(--v3-on-accent); }
+.btn--primary:hover { background: var(--v3-accent-hover); border-color: var(--v3-accent-hover); }
+.btn--xl { height: var(--x-control-xl); padding: 0 24px; border-radius: var(--v3-radius-lg); font-size: 15px; }
+.btn--danger { color: var(--v3-danger-text); }
+.btn--bare { border-color: transparent; background: transparent; font-weight: 400; color: var(--v3-text-2); padding: 0 8px; }
+.btn--bare:hover { background: var(--v3-hover); color: var(--v3-text); }
+.btn:disabled, .btn[aria-disabled="true"] {
+  background: var(--v3-fill); border-color: transparent; color: var(--v3-text-3); cursor: not-allowed;
+}
+.btn--s { height: 36px; padding: 0 12px; font-size: 13px; }
+
+/* ── The counter, at rest (home, first) ─────────────────────────────────
+   A full-width sunken band. On it: one question, one field, and the card
+   itself rising out of the counter with a blank line where the names go.
+   The card is cut by the band's lower edge on purpose. A whole card at
+   this size would be a thumbnail with text nobody can read; half a card at
+   a readable size is an object, and it invites the names. */
+.counter { background: var(--v3-sunken); border-bottom: 1px solid var(--v3-border); }
+.counter__in { display: grid; grid-template-columns: minmax(0, 1fr) 400px; column-gap: 64px; padding-top: 48px; }
+.compose { padding-bottom: 48px; }
+.eyebrow { font-size: 13px; line-height: var(--x-lead-tight); color: var(--v3-text-2); }
+.display {
+  margin-top: 8px; font-size: var(--x-display); font-weight: 600; letter-spacing: -0.02em;
+  line-height: var(--x-lead-display); text-wrap: balance;
+}
+.display label { cursor: text; }
+.compose__row { display: flex; gap: 12px; margin-top: 24px; max-width: 640px; }
+.compose__hint { margin-top: 14px; max-width: 560px; font-size: 14px; line-height: var(--x-lead-read); color: var(--v3-text-2); }
+/* A link moves to the next line whole; it is never left with one word behind. */
+.compose__hint .link { display: inline-block; }
+.stage--peek { position: relative; overflow: hidden; min-height: 240px; }
+.stage--peek .card { position: absolute; top: 2px; left: 50%; margin-left: calc(var(--card-w) / -2); --card-w: 340px; }
+/* At rest the card is cut off below, so its middle is not centred on a
+   height nobody sees: the line to write on is pulled up under the
+   letterhead, clear of the band's edge. */
+.stage--peek .card .card__mid { margin: 2.4em 0 auto; }
+
+/* ── The card ───────────────────────────────────────────────────────────
+   The hero object of the direction. Set like a compliments card from the
+   tokens alone: white stock, a hairline, ink, two weights, and the code in
+   Geist Mono. Everything inside is sized in em off one unit (a thirtieth of
+   the card's width), so the card scales as an object: the same file is the
+   preview at 340px and the print at 105mm. A second sheet sits a few
+   degrees off behind it, because cards live in a stack on a counter. */
+.card {
+  --card-w: 400px;
+  position: relative; flex: none; margin: 0;
+  width: var(--card-w); aspect-ratio: var(--x-card-ratio);
+  font-size: calc(var(--card-w) / 30);
+}
+.card::before {
+  content: ""; position: absolute; inset: 0;
+  background: var(--v3-surface); border: 1px solid var(--v3-border); border-radius: var(--v3-radius-sm);
+  transform: rotate(2.2deg); transform-origin: 50% 70%;
+}
+.card__sheet {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: 3.1em 2.5em 1.9em;
+  background: var(--v3-surface); border: 1px solid var(--v3-border); border-radius: var(--v3-radius-sm);
+  box-shadow: var(--v3-shadow-1);
+}
+.card--hero .card__sheet { box-shadow: var(--v3-shadow-pop); border-color: transparent; }
+.card__with { font-size: 0.9em; line-height: var(--x-lead-ui); color: var(--v3-text-2); }
+/* The venue's name, set as a letterhead. Uppercase with the App's eyebrow
+   tracking is a way of setting a name, not a change to sentence case. */
+.card__house { margin-top: 0.45em; font-size: 1.06em; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; line-height: var(--x-lead-tight); }
+/* A short ink rule closes the letterhead, the way a printed compliments
+   slip separates whose it is from what it says. */
+.card__house::after { content: ""; display: block; width: 2.2em; height: 1px; margin: 1.15em auto 0; background: var(--v3-text); }
+.card__mid { margin: auto 0; width: 100%; display: flex; flex-direction: column; align-items: center; }
+.card__for { font-size: 0.93em; line-height: var(--x-lead-ui); color: var(--v3-text-2); }
+.card__names {
+  margin-top: 0.3em; max-width: 100%;
+  font-size: 2.3em; font-weight: 600; letter-spacing: -0.02em; line-height: var(--x-lead-display);
+  text-wrap: balance; overflow-wrap: anywhere;
+}
+/* The ampersand steps back so the two names read as two people. */
+.card__names .amp { font-weight: 400; color: var(--v3-text-3); }
+/* Before any names are typed the card carries a ruled line to write on. */
+.card__names[data-empty="true"] { width: 68%; height: 1.2em; border-bottom: 1px solid var(--v3-control-border); }
+.card__date { margin-top: 0.85em; font-size: 0.93em; line-height: var(--x-lead-ui); color: var(--v3-text-2); }
+.card__foot {
+  width: 100%; display: flex; flex-direction: column; align-items: center; gap: 0.3em;
+  padding-top: 1.5em; border-top: 1px solid var(--v3-border);
+}
+.card__how { font-size: 0.8em; line-height: var(--x-lead-ui); color: var(--v3-text-2); }
+.card__link { font-size: 0.72em; line-height: var(--x-lead-ui); }
+/* Large enough to read across a desk: on the printed card this is about
+   six millimetres tall. */
+.card__code { margin-top: 0.2em; font-size: 1.9em; letter-spacing: 0.04em; line-height: var(--x-lead-tight); }
+.card__code--tbc { color: var(--v3-control-border); }
+.card__by { margin-top: 1.4em; display: flex; align-items: center; gap: 0.6em; font-size: 0.74em; line-height: var(--x-lead-flush); color: var(--v3-text-3); }
+.card__by .dot { width: 0.7em; height: 0.7em; }
+
+/* ── The record (home) ──────────────────────────────────────────────────
+   Three short lists on white paper, in the order a coordinator cares:
+   who am I still waiting on, who has started, and the slip that says how
+   the venue stands. Each plan is a line with a small card beside it; the
+   small card is the state mark, and the words beside it say the same thing
+   so nobody needs a legend. */
+.record { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 300px; column-gap: 48px; row-gap: 40px; align-items: start; align-content: start; padding-top: 36px; padding-bottom: 56px; }
+.group__head { display: flex; align-items: baseline; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--v3-text); }
+.group__head h2 { font-size: 15px; font-weight: 600; line-height: var(--x-lead-tight); }
+.group__n { font-size: 13px; line-height: var(--x-lead-tight); color: var(--v3-text-3); }
+.group__col { margin-left: auto; font-size: 12px; line-height: var(--x-lead-tight); color: var(--v3-text-3); }
+.row {
+  position: relative; display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; column-gap: 14px; align-items: center;
+  min-height: 60px; padding: 10px 6px 10px 4px; border-bottom: 1px solid var(--v3-border);
+}
+.row:hover { background: var(--v3-hover); }
+.row__name { display: block; font-size: 15px; font-weight: 600; line-height: var(--x-lead-ui); }
+/* The whole line opens the plan; the name is the real link. */
+.row__name::after { content: ""; position: absolute; inset: 0; }
+.row__state { display: block; margin-top: 2px; font-size: 13px; line-height: var(--x-lead-ui); color: var(--v3-text-2); }
+.row__state .bad { color: var(--v3-danger-text); font-weight: 600; }
+.row__date { font-size: 13px; line-height: var(--x-lead-ui); color: var(--v3-text-2); text-align: right; white-space: nowrap; }
+.row__date--none { color: var(--v3-text-3); }
+/* The one thing a couple may choose to show the venue gets its own line,
+   in their voice. It is words and not a second link: the timeline is
+   reached from their plan, so a phone row keeps one target. */
+.row__shared { display: block; margin-top: 2px; font-size: 13px; line-height: var(--x-lead-ui); color: var(--v3-text); }
+.row--withdrawn .row__name { font-weight: 400; color: var(--v3-text-2); }
+
+/* The state mark: a card, 12 by 16. Outlined means sent and waiting.
+   Dashed means made and still on the counter. Filled means started.
+   Struck through means withdrawn. Red is spent on the one state that is
+   genuinely a problem. */
+.g { display: block; width: 12px; height: 16px; border: 1.5px solid var(--v3-text); border-radius: 2px; }
+.g--ready { border-style: dashed; }
+.g--send_failed { border-color: var(--v3-danger); }
+.g--redeemed { background: var(--v3-text); }
+.g--withdrawn {
+  border-color: var(--v3-control-border);
+  background: linear-gradient(to top right, transparent calc(50% - 0.75px), var(--v3-control-border) calc(50% - 0.75px), var(--v3-control-border) calc(50% + 0.75px), transparent calc(50% + 0.75px));
+}
+.more { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; font-size: 13px; line-height: var(--x-lead-ui); color: var(--v3-text-2); }
+
+/* The slip: the venue's own numbers, set like the figures on a receipt. */
+.slip__nums { display: flex; gap: 40px; padding: 18px 0 20px; border-bottom: 1px solid var(--v3-border); }
+.num { font-size: 40px; font-weight: 600; letter-spacing: -0.02em; line-height: var(--x-lead-flush); }
+.num__label { display: block; margin-top: 8px; font-size: 13px; line-height: var(--x-lead-ui); color: var(--v3-text-2); }
+.slip__standing { display: flex; align-items: baseline; gap: 10px; padding: 14px 0 0; font-size: 13px; line-height: var(--x-lead-read); color: var(--v3-text-2); }
+.slip__standing.is-warn { color: var(--v3-warning-text); }
+.side { display: flex; flex-direction: column; gap: 36px; }
+.tally { display: none; }
+
+/* ── The counter, open (give, given, plan) ──────────────────────────────
+   When something is being given the counter takes the whole page. Left:
+   what you write or do. Right: the thing itself, held in view. */
+.work { flex: 1; background: var(--v3-sunken); }
+.work__in { display: grid; grid-template-columns: minmax(0, 1fr) 460px; column-gap: 80px; align-items: start; padding-top: 40px; padding-bottom: 64px; }
+.work__stage { position: sticky; top: 24px; display: flex; flex-direction: column; align-items: center; }
+.stage__cap { align-self: stretch; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; font-size: 13px; line-height: var(--x-lead-ui); }
+.stage__cap b { font-weight: 600; }
+.stage__note { margin-top: 16px; max-width: 360px; text-align: center; font-size: 13px; line-height: var(--x-lead-read); color: var(--v3-text-2); }
+.crumb { display: inline-flex; align-items: center; min-height: 24px; font-size: 13px; line-height: var(--x-lead-ui); color: var(--v3-text-2); }
+.title { margin-top: 6px; font-size: 24px; font-weight: 600; letter-spacing: -0.01em; line-height: var(--x-lead-tight); text-wrap: balance; }
+.lede { margin-top: 10px; max-width: 520px; font-size: 15px; line-height: var(--x-lead-read); color: var(--v3-text-2); }
+
+/* The form is four questions in the order you would ask them aloud. */
+.form { display: flex; flex-direction: column; gap: 22px; margin-top: 28px; max-width: 560px; }
+.q > label, .q legend { display: block; margin-bottom: 8px; padding: 0; font-size: 15px; font-weight: 600; line-height: var(--x-lead-ui); }
+.q .opt-tag { font-weight: 400; color: var(--v3-text-3); }
+.q__hint { margin-top: 7px; font-size: 13px; line-height: var(--x-lead-read); color: var(--v3-text-2); }
+fieldset.q { border: 0; margin: 0; padding: 0; min-width: 0; }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.opt {
+  display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; min-height: 76px; cursor: pointer;
+  background: var(--v3-surface); border: 1px solid var(--v3-control-border); border-radius: var(--v3-radius-lg);
+}
+.opt input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--v3-text); }
+/* Chosen is marked in ink. Indigo stays on the button that sends. */
+.opt:has(input:checked) { border-color: var(--v3-text); box-shadow: inset 0 0 0 1px var(--v3-text); }
+.opt:has(input:focus-visible) { outline: 2px solid var(--v3-accent); outline-offset: 2px; }
+.opt b { display: block; font-size: 14px; font-weight: 600; line-height: var(--x-lead-ui); }
+.opt span span { display: block; margin-top: 3px; font-size: 13px; line-height: var(--x-lead-ui); color: var(--v3-text-2); }
+.gets { font-size: 14px; line-height: var(--x-lead-read); color: var(--v3-text-2); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.batch { font-size: 13px; line-height: var(--x-lead-read); color: var(--v3-text-2); }
+
+/* ── The email, as it will arrive ───────────────────────────────────────
+   Not a description of an email: the email. Its own button is ink, so the
+   only indigo on the screen is still the one the coordinator presses. */
+.mail { align-self: stretch; background: var(--v3-surface); border: 1px solid var(--v3-border); border-radius: var(--v3-radius-lg); box-shadow: var(--v3-shadow-1); overflow: hidden; }
+.mail__meta { display: grid; grid-template-columns: 60px minmax(0, 1fr); row-gap: 6px; padding: 14px 20px; border-bottom: 1px solid var(--v3-border); font-size: 13px; line-height: var(--x-lead-ui); }
+.mail__meta dt { color: var(--v3-text-3); }
+.mail__meta dd { overflow-wrap: anywhere; }
+.mail__body { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 30px 36px 26px; }
+.mail__with { font-size: 12px; line-height: var(--x-lead-ui); color: var(--v3-text-2); }
+.mail__house { margin-top: 4px; font-size: 13px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; line-height: var(--x-lead-tight); }
+.mail__hello { margin-top: 24px; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; line-height: var(--x-lead-tight); overflow-wrap: anywhere; }
+.mail__p { margin-top: 10px; max-width: 340px; font-size: 14px; line-height: var(--x-lead-read); color: var(--v3-text-2); }
+.mail__cta { display: inline-flex; align-items: center; height: 44px; margin-top: 22px; padding: 0 20px; border-radius: var(--v3-radius); background: var(--v3-solid); color: var(--v3-on-solid); font-size: 14px; font-weight: 600; line-height: var(--x-lead-flush); }
+.mail__code { margin-top: 18px; font-size: 12px; line-height: var(--x-lead-read); color: var(--v3-text-2); }
+.mail__code .mono { display: block; margin-top: 2px; font-size: 15px; letter-spacing: 0.04em; color: var(--v3-control-border); }
+.mail__term { margin-top: 16px; max-width: 320px; font-size: 12px; line-height: var(--x-lead-read); color: var(--v3-text-3); }
+.mail__foot { padding: 12px 20px; border-top: 1px solid var(--v3-border); text-align: center; font-size: 12px; line-height: var(--x-lead-ui); color: var(--v3-text-3); }
+
+/* ── Given ──────────────────────────────────────────────────────────── */
+.copy { display: flex; flex-direction: column; gap: 14px; margin-top: 28px; max-width: 560px; }
+.copy__label { margin-bottom: 6px; font-size: 13px; font-weight: 600; line-height: var(--x-lead-ui); }
+.copy__line { display: flex; align-items: flex-start; gap: 8px; }
+/* The link and the code are values to read and copy, not places to write,
+   so they are not drawn as fields: a quieter edge, and the text wraps so
+   the whole link is on show on a phone instead of scrolling inside a box. */
+.copy__value {
+  flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; padding: 9px 12px;
+  background: var(--v3-surface); border: 1px solid var(--v3-border-strong); border-radius: var(--v3-radius);
+  font-size: 14px; line-height: var(--x-lead-ui); overflow-wrap: anywhere; user-select: all;
+}
+.copy__line .btn { flex: none; min-width: 104px; }
+.after { margin-top: 24px; max-width: 520px; font-size: 13px; line-height: var(--x-lead-read); color: var(--v3-text-2); }
+
+/* ── One plan ───────────────────────────────────────────────────────── */
+/* The plan's short life, drawn as the three things that can happen to it. */
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 26px; max-width: 560px; }
+.steps li { position: relative; padding-top: 22px; padding-right: 12px; }
+.steps li::before { content: ""; position: absolute; top: 5px; left: 0; right: 0; height: 1px; background: var(--v3-border-strong); }
+.steps li:last-child::before { right: auto; width: 0; }
+.steps li::after { content: ""; position: absolute; top: 0; left: 0; width: 11px; height: 11px; border-radius: 50%; background: var(--v3-sunken); box-shadow: inset 0 0 0 1.5px var(--v3-control-border); }
+.steps li.is-done::after { background: var(--v3-text); box-shadow: none; }
+.steps li.is-done::before { background: var(--v3-text); }
+.steps li.is-done:has(+ li:not(.is-done))::before { background: var(--v3-border-strong); }
+.steps b { display: block; font-size: 14px; font-weight: 600; line-height: var(--x-lead-ui); }
+.steps span { display: block; margin-top: 2px; font-size: 13px; line-height: var(--x-lead-ui); color: var(--v3-text-2); overflow-wrap: anywhere; }
+.wait { font-size: 13px; line-height: var(--x-lead-ui); color: var(--v3-text-2); }
+.panels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 28px; }
+.panel { background: var(--v3-surface); border: 1px solid var(--v3-border); border-radius: var(--v3-radius-lg); padding: 20px; }
+.panel--wide { grid-column: 1 / -1; }
+.panel h2 { font-size: 15px; font-weight: 600; line-height: var(--x-lead-tight); }
+.panel p { margin-top: 8px; font-size: 13px; line-height: var(--x-lead-read); color: var(--v3-text-2); }
+/* The field takes the panel's width so its example is read whole; the
+   button sits beneath it. */
+.panel .inline { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 12px; }
+.panel .btn { margin-top: 14px; }
+.panel .inline .btn { margin-top: 0; flex: none; }
+.sees { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 4px; }
+.sees h3 { margin-top: 10px; font-size: 13px; font-weight: 600; line-height: var(--x-lead-ui); }
+.sees p { margin-top: 4px; }
+.rule { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--v3-border); }
+
+/* ── First run ──────────────────────────────────────────────────────── */
+.how { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 48px; row-gap: 28px; padding-top: 40px; padding-bottom: 28px; }
+.how li { padding-top: 16px; border-top: 1px solid var(--v3-text); }
+.how .mono { display: block; font-size: 13px; line-height: var(--x-lead-flush); color: var(--v3-text-3); }
+.how b { display: block; margin-top: 14px; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; line-height: var(--x-lead-tight); }
+.how p { margin-top: 8px; max-width: 320px; font-size: 14px; line-height: var(--x-lead-read); color: var(--v3-text-2); }
+.nudge { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 56px; padding: 18px 20px; border: 1px solid var(--v3-border); border-radius: var(--v3-radius-lg); font-size: 14px; line-height: var(--x-lead-read); }
+.nudge p { flex: 1 1 320px; color: var(--v3-text-2); }
+.nudge b { color: var(--v3-text); font-weight: 600; }
+
+/* ── Record pages (viewer, team) ────────────────────────────────────── */
+.page { padding-top: 44px; padding-bottom: 64px; }
+.page__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px; }
+.page__head .lede { margin-top: 12px; }
+.counted { display: flex; align-items: baseline; gap: 10px; margin-top: 28px; padding: 12px 16px; background: var(--v3-fill); border-radius: var(--v3-radius); font-size: 13px; line-height: var(--x-lead-read); }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 48px; margin-top: 12px; }
+.tile { padding: 24px 0 26px; border-bottom: 1px solid var(--v3-border); min-height: 168px; }
+.tile .num { font-size: 40px; }
+.tile__label { display: block; margin-top: 12px; font-size: 15px; font-weight: 600; line-height: var(--x-lead-ui); }
+.tile__sub { display: block; margin-top: 4px; max-width: 300px; font-size: 13px; line-height: var(--x-lead-read); color: var(--v3-text-2); }
+/* A number the console holds and will not show is drawn as a closed
+   shutter, at the size of a number, so it reads as kept back on purpose
+   and never as missing or broken. */
+.shut {
+  display: block; width: 68px; height: 40px; border-radius: var(--v3-radius-sm);
+  border: 1px solid var(--v3-border-strong);
+  background: repeating-linear-gradient(135deg, transparent 0 5px, var(--v3-border) 5px 6px);
+}
+
+.team { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); column-gap: 72px; row-gap: 40px; align-items: start; margin-top: 32px; }
+.people li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; column-gap: 14px; align-items: center; min-height: 68px; padding: 12px 0; border-bottom: 1px solid var(--v3-border); }
+.people__name { display: block; font-size: 15px; font-weight: 600; line-height: var(--x-lead-ui); }
+.people__name .faint { font-weight: 400; }
+.people__mail { display: block; margin-top: 2px; font-size: 13px; line-height: var(--x-lead-ui); color: var(--v3-text-2); overflow-wrap: anywhere; }
+.people__role { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: var(--x-lead-ui); }
+/* An invitation not yet accepted is a dashed ring: the same "made, not yet
+   taken up" that the dashed card says in the list of plans. */
+.avatar--wait { background: transparent; border: 1.5px dashed var(--v3-control-border); }
+.sect { margin-top: 36px; }
+.roles li { display: grid; grid-template-columns: 110px minmax(0, 1fr); column-gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--v3-border); font-size: 13px; line-height: var(--x-lead-read); }
+.roles b { font-size: 14px; font-weight: 600; }
+.roles span { color: var(--v3-text-2); }
+.log li { display: grid; grid-template-columns: 104px minmax(0, 1fr); column-gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--v3-border); font-size: 13px; line-height: var(--x-lead-read); }
+.log time { color: var(--v3-text-3); }
+.log b { font-weight: 600; }
+.log span { color: var(--v3-text-2); }
+.log__note { margin-top: 12px; font-size: 12px; line-height: var(--x-lead-read); color: var(--v3-text-3); }
+
+/* ── Loading ────────────────────────────────────────────────────────────
+   The real layout with its words not yet arrived: the bar, the counter,
+   the card's outline and the three lists keep their places, so nothing
+   moves when the plans come in. */
+.sk { display: block; border-radius: var(--v3-radius-sm); background: var(--v3-fill); animation: breathe 1.4s var(--v3-ease) infinite alternate; }
+.counter .sk, .work .sk { background: var(--v3-border); }
+@keyframes breathe { from { opacity: 1; } to { opacity: 0.55; } }
+.card--sk .card__sheet > * { visibility: hidden; }
+
+/* ── Foot ───────────────────────────────────────────────────────────── */
+.foot { border-top: 1px solid var(--v3-border); background: var(--v3-surface); }
+.foot__in { display: flex; align-items: center; gap: 10px; min-height: 52px; font-size: 12px; line-height: var(--x-lead-flush); color: var(--v3-text-3); }
+.foot__in a { margin-left: auto; display: inline-flex; align-items: center; min-height: 44px; }
+
+/* ── 768: the counter keeps its two sides; the record folds to two. ──── */
+@media (max-width: 1000px) {
+  :root { --x-gutter: 32px; }
+  .bar__in { gap: 20px; }
+  .bar__nav a { padding: 0 9px; }
+  .bar__nav a[aria-current="page"]::after { left: 9px; right: 9px; }
+  .bar__who { display: none; }
+  .counter__in { grid-template-columns: minmax(0, 1fr) 280px; column-gap: 32px; }
+  .stage--peek .card { --card-w: 264px; }
+  .compose__row { flex-direction: column; }
+  .record { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 32px; }
+  .side { grid-column: 1 / -1; flex-direction: row; gap: 32px; }
+  .side > * { flex: 1 1 0; min-width: 0; }
+  .work__in { grid-template-columns: minmax(0, 1fr) 320px; column-gap: 32px; }
+  .work__stage .card { --card-w: 300px; }
+  .opts { grid-template-columns: 1fr; }
+  .opt { min-height: 0; }
+  .mail__body { padding: 24px 20px 22px; }
+  .panels, .sees { grid-template-columns: 1fr; }
+  .sees { gap: 0; }
+  .how { column-gap: 32px; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; }
+  .team { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ── 390: you write first, then you see what they get. ───────────────── */
+@media (max-width: 600px) {
+  :root { --x-gutter: 16px; --x-display: 32px; }
+  .bar__in { flex-wrap: wrap; height: auto; gap: 0; }
+  .bar__venue { height: 52px; }
+  .bar__nav { order: 3; flex: 0 0 calc(100% + 2 * var(--x-gutter)); margin: 0 calc(-1 * var(--x-gutter)); padding: 0 4px; height: 44px; border-top: 1px solid var(--v3-border); justify-content: space-between; }
+  .bar__nav a { padding: 0 12px; font-size: 13px; }
+  .bar__nav a[aria-current="page"]::after { left: 12px; right: 12px; bottom: 0; }
+  .notice__in { padding-top: 12px; padding-bottom: 12px; font-size: 13px; }
+
+  .counter__in { grid-template-columns: minmax(0, 1fr); padding-top: 28px; }
+  .compose { padding-bottom: 20px; }
+  .compose__row { margin-top: 20px; }
+  .compose__hint { font-size: 13px; }
+  .stage--peek { min-height: 176px; }
+  .stage--peek .card { --card-w: 300px; }
+  .tally { display: flex; flex-wrap: wrap; gap: 4px 14px; padding-top: 16px; font-size: 13px; line-height: var(--x-lead-ui); color: var(--v3-text-2); }
+  .tally a { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; }
+  .tally .g { transform: scale(0.8); }
+  .record { grid-template-columns: minmax(0, 1fr); row-gap: 28px; padding-top: 8px; padding-bottom: 40px; }
+  .side { flex-direction: column; gap: 28px; }
+  .row { min-height: 64px; }
+
+  .work__in { grid-template-columns: minmax(0, 1fr); row-gap: 32px; padding-top: 24px; padding-bottom: 40px; }
+  .work__stage { position: static; }
+  .work__stage .card { --card-w: min(320px, calc(100vw - 2 * var(--x-gutter) - 20px)); }
+  /* Everything pressed with a thumb is at least 44px tall. */
+  .crumb { min-height: 44px; margin-top: -10px; }
+  .stage__cap { align-items: center; }
+  .stage__cap .btn--s { height: 44px; padding: 0 16px; }
+  .form { gap: 20px; margin-top: 22px; }
+  .actions .btn--xl { flex: 1 1 100%; }
+  /* Given: the card is the news, so on a phone it comes straight after the
+     headline and before the things to press. */
+  .work--given .work__in { row-gap: 0; }
+  .work--given .work__main { display: contents; }
+  .work--given .given__head { order: 1; }
+  .work--given .work__stage { order: 2; margin: 28px 0 8px; }
+  .work--given .given__do { order: 3; }
+  .copy__line .btn { min-width: 92px; }
+  /* Three columns cannot hold an email address at this width, so the
+     plan's life runs down the page instead of across it. */
+  .steps { margin-top: 22px; grid-template-columns: minmax(0, 1fr); }
+  .steps li { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: baseline; padding: 0 0 18px 28px; }
+  .steps li:last-child { padding-bottom: 0; }
+  .steps li::before { top: 6px; bottom: -6px; left: 5px; right: auto; width: 1px; height: auto; }
+  .steps li::after { top: 4px; }
+  .steps span { margin-top: 0; font-size: 14px; }
+  .panels { margin-top: 24px; }
+  .how { grid-template-columns: minmax(0, 1fr); padding-top: 28px; }
+  .page { padding-top: 28px; padding-bottom: 40px; }
+  .tiles { grid-template-columns: minmax(0, 1fr); }
+  .tile { min-height: 0; padding: 20px 0 22px; }
+  .people li { grid-template-columns: 32px minmax(0, 1fr); row-gap: 10px; }
+  .people__role { grid-column: 2; flex-wrap: wrap; }
+  .people__role .btn, .people__role .field { height: 44px; }
+  .roles li { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
+  .log li { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+}
+
+/* ── Print: the card, at its real size, and nothing else. ────────────── */
+@media print {
+  @page { size: A6 portrait; margin: 0; }
+  .bar, .notice, .foot, .work__main, .stage__cap, .stage__note { display: none !important; }
+  .work { background: none; }
+  .work__in { display: block; padding: 0; max-width: none; }
+  .work__stage { position: static; }
+  .card, .work__stage .card { --card-w: 105mm; }
+  .card::before { display: none; }
+  .card__sheet, .card--hero .card__sheet { border: 0; box-shadow: none; border-radius: 0; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="data.js"></script>
+<script src="kit.js"></script>
+<script>
+/* Direction B renders every state from the one fixture. Nothing is fetched
+   and nothing is saved: buttons move between the lab's states or change what
+   is on the page, and that is all. */
+(function () {
+  const F = VC.F, e = VC.esc, S = VC.state;
+  const venue = F.venue.name;
+  const ROLE = { owner: "Owner", coordinator: "Coordinator", viewer: "Viewer" };
+  const person = S === "viewer" ? F.viewerPerson : (S === "first" || S === "team") ? F.owner : F.me;
+  const standing = S === "due" ? "payment_due" : F.venue.standing;
+  const paused = S === "unavailable";
+  const keepNav = new URLSearchParams(location.search).get("nav") === "1" ? "&nav=1" : "";
+  const to = (state, hash = "") => `?state=${state}${keepNav}${hash}`;
+
+  const of = (...states) => F.plans.filter((p) => states.includes(p.state));
+  /* Counted from the plans themselves so a number can never disagree with
+     the list under it. */
+  const waiting = of("ready", "sent", "send_failed");
+  const started = of("redeemed");
+  const withdrawn = of("withdrawn");
+
+  /* "Orla & Conor" with the ampersand stepped back. */
+  const names = (label) => String(label).split(/\s*&\s*/).filter(Boolean).map(e).join(' <span class="amp">&amp;</span> ');
+  const greeting = () => (+VC.today.hh < 12 ? "Good morning" : +VC.today.hh < 18 ? "Good afternoon" : "Good evening");
+
+  /* The words for each state. Chosen so each one says what the coordinator
+     should expect next, with no word that needs explaining. */
+  function stateLine(p) {
+    switch (p.state) {
+      case "ready": return "Ready to hand over";
+      case "sent": return `Sent ${e(VC.when(p.sent))}`;
+      case "send_failed": return `<span class="bad">Not delivered</span> · check the address`;
+      case "redeemed": return `Started ${e(VC.shortDate(p.redeemed))}`;
+      case "withdrawn": return `Withdrawn ${e(VC.when(p.withdrawn, { time: false }))}`;
+    }
+    return "";
+  }
+
+  // ── Pieces ────────────────────────────────────────────────────────────
+  function bar(current) {
+    const items = S === "viewer"
+      ? [["totals", "Totals", to("viewer")]]
+      : [["give", "Give a plan", to("home")], ["plans", "All plans", to("home", "#plans")], ["team", "Team", to("team")], ["account", "Account", to("home")]];
+    return `<header class="bar"><div class="wrap bar__in">
+      <a class="bar__venue" href="${to(S === "viewer" ? "viewer" : "home")}"><span class="dot" aria-hidden="true"></span>${e(venue)}</a>
+      <nav class="bar__nav" aria-label="${e(venue)}">${items.map(([id, label, href]) =>
+        `<a href="${href}"${id === current ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</nav>
+      <div class="bar__me"><span class="bar__who"><b>${e(person.name)}</b><span>${ROLE[person.role]}</span></span><span class="avatar" aria-hidden="true">${e(person.initials)}</span></div>
+    </div></header>`;
+  }
+
+  function notice() {
+    if (S === "due") {
+      return `<div class="notice notice--warn" role="status"><div class="wrap notice__in"><span class="pip pip--warn" aria-hidden="true"></span>
+        <p><b>Payment for ${e(venue)} is due.</b> Plans you have given keep working. ${e(F.owner.name)} can sort this out in Account.</p></div></div>`;
+    }
+    if (S === "unavailable") {
+      return `<div class="notice notice--plain" role="status"><div class="wrap notice__in"><span class="pip pip--off" aria-hidden="true"></span>
+        <p><b>New plans cannot be made right now.</b> The problem is on our side and we are fixing it. Every plan you have given still works, and you can still send one again, copy its link or withdraw it.</p></div></div>`;
+    }
+    return "";
+  }
+
+  function card(o = {}) {
+    return `<figure class="card ${o.cls || ""}" aria-label="${e(o.aria || `The card ${o.label || "the couple"} will receive`)}">
+      <div class="card__sheet">
+        <p class="card__with">With the compliments of</p>
+        <p class="card__house">${e(venue)}</p>
+        <div class="card__mid">
+          <p class="card__for">A private wedding plan for</p>
+          <p class="card__names" data-bind="names" data-empty="${o.label ? "false" : "true"}">${o.label ? names(o.label) : ""}</p>
+          <p class="card__date" data-bind="date"${o.date ? "" : " hidden"}>${o.date ? e(VC.fullDate(o.date)) : ""}</p>
+        </div>
+        <div class="card__foot">${o.code
+          ? `<p class="card__how">To start, open</p>
+             <p class="card__link mono">${e(o.link)}</p>
+             <p class="card__how">or type this code at app.signalstudio.ie/redeem</p>
+             <p class="card__code mono">${e(o.code)}</p>`
+          : `<p class="card__how">Their link and code are printed here</p>
+             <p class="card__code card__code--tbc mono" aria-hidden="true">VENUE-·····-·····</p>`}
+        </div>
+        <p class="card__by"><span class="dot" aria-hidden="true"></span>Signal Studio</p>
+      </div>
+    </figure>`;
+  }
+
+  function row(p) {
+    const date = p.weddingDate
+      ? `<span class="row__date tnum">${e(VC.shortDate(p.weddingDate, { year: "always" }))}</span>`
+      : `<span class="row__date row__date--none">No date yet</span>`;
+    const extra = p.sharedTimeline
+      ? `<span class="row__shared">They share their timeline with you</span>` : "";
+    return `<li class="row row--${p.state}">
+      <span class="g g--${p.state}" aria-hidden="true"></span>
+      <span><a class="row__name" href="${to("plan")}">${e(p.label)}</a><span class="row__state">${stateLine(p)}</span>${extra}</span>
+      ${date}
+    </li>`;
+  }
+  function group(id, title, list) {
+    return `<section class="group" id="${id}" aria-labelledby="${id}-h">
+      <div class="group__head"><h2 id="${id}-h">${title}</h2><span class="group__n tnum">${list.length}</span><span class="group__col">Wedding day</span></div>
+      <ul>${list.map(row).join("")}</ul>
+    </section>`;
+  }
+
+  function slip() {
+    const line = standing === "payment_due"
+      ? `<p class="slip__standing is-warn"><span class="pip pip--warn" aria-hidden="true"></span><span>Payment for ${e(venue)} is due.</span></p>`
+      : `<p class="slip__standing"><span class="pip" aria-hidden="true"></span><span>${e(venue)}'s subscription is active.</span></p>`;
+    return `<section class="slip" aria-labelledby="slip-h">
+      <div class="group__head"><h2 id="slip-h">Plans given</h2></div>
+      <div class="slip__nums">
+        <p><span class="num">${F.usage.thisMonth}</span><span class="num__label">this month</span></p>
+        <p><span class="num">${F.usage.total}</span><span class="num__label">in total</span></p>
+      </div>
+      ${line}
+    </section>`;
+  }
+
+  function record() {
+    return `<main class="wrap record" id="plans">
+      ${group("waiting", "Waiting to start", waiting)}
+      <div>${group("started", "Started", started)}
+        <a class="more link" href="${to("home", "#plans")}">All plans, to search by name or date</a></div>
+      <div class="side">${slip()}${group("withdrawn", "Withdrawn", withdrawn)}</div>
+    </main>`;
+  }
+
+  function counterRest({ eyebrow, question, hint }) {
+    return `<section class="counter" aria-labelledby="q">
+      <div class="wrap counter__in">
+        <form class="compose" data-go="give">
+          <p class="eyebrow">${eyebrow}</p>
+          <h1 class="display" id="q"><label for="who">${question}</label></h1>
+          <div class="compose__row">
+            <input class="field field--xl" id="who" name="who" type="text" autocomplete="off" data-source="names"
+              placeholder="${paused ? "Giving plans is paused for now" : "Their names, as you would write them on a card"}"${paused ? " disabled" : ' data-short="Their names"'}>
+            <button class="btn btn--primary btn--xl" type="submit"${paused ? " disabled" : ""}>Give a plan</button>
+          </div>
+          <p class="compose__hint">${hint}</p>
+          <p class="tally" aria-label="Plans by state">
+            <a href="#waiting"><span class="g g--sent" aria-hidden="true"></span>${waiting.length} waiting to start</a>
+            <a href="#started"><span class="g g--redeemed" aria-hidden="true"></span>${started.length} started</a>
+            <a href="#withdrawn"><span class="g g--withdrawn" aria-hidden="true"></span>${withdrawn.length} withdrawn</a>
+          </p>
+        </form>
+        <div class="stage--peek">${card({ aria: "The card the couple will receive, waiting for their names" })}</div>
+      </div>
+    </section>`;
+  }
+
+  const foot = () => `<footer class="foot"><div class="wrap foot__in"><span class="dot" aria-hidden="true"></span>Signal Studio<a class="link" href="#">Help</a></div></footer>`;
+
+  // ── States ────────────────────────────────────────────────────────────
+  function home() {
+    const hint = paused
+      ? `You will be able to give plans again as soon as this is fixed. Nothing you have already given is affected.`
+      : `A private wedding plan for a couple you have booked. It takes about a minute. <a class="link" href="${to("give")}">Give plans to several couples at once</a>`;
+    return bar("give") + notice() + counterRest({ eyebrow: `${greeting()}, ${e(person.first)}`, question: "Who is it for?", hint }) + record() + foot();
+  }
+
+  function first() {
+    return bar("give") + counterRest({
+      eyebrow: `Welcome, ${e(person.first)}`,
+      question: "Who is your first plan for?",
+      hint: `Write the names of a couple you have booked. You will see exactly what they receive before anything is sent.`,
+    }) + `<main class="wrap">
+      <ol class="how" aria-label="How giving a plan works">
+        <li><span class="mono">1</span><b>Write their names</b><p>Add the wedding date if you know it. That is all we ask for.</p></li>
+        <li><span class="mono">2</span><b>Email it or hand it over</b><p>We can send it from ${e(venue)}, or you can print a card for the welcome pack.</p></li>
+        <li><span class="mono">3</span><b>They start their plan</b><p>You see that they have started. What is inside stays theirs.</p></li>
+      </ol>
+      <div class="nudge"><p><b>Giving plans with someone else?</b> Invite a coordinator so they can give plans too.</p><a class="btn" href="${to("team")}">Invite your team</a></div>
+    </main>` + foot();
+  }
+
+  function give() {
+    const d = F.draft;
+    return bar("give") + `<main class="work"><div class="wrap work__in">
+      <div class="work__main">
+        <a class="crumb link" href="${to("home")}">Back to the counter</a>
+        <h1 class="title">A plan for <span data-bind="names-plain">${e(d.label)}</span></h1>
+        <form class="form" data-go="home">
+          <div class="q"><label for="who">Who is it for?</label>
+            <input class="field field--xl" id="who" name="who" type="text" autocomplete="off" data-source="names" value="${e(d.label)}"></div>
+          <div class="q"><label for="when">When is the wedding? <span class="opt-tag">Optional</span></label>
+            <input class="field" id="when" name="when" type="text" autocomplete="off" value="${e(VC.longDate(d.weddingDate))}" aria-describedby="when-h">
+            <p class="q__hint" id="when-h">It makes sure their plan lasts until three months after the day.</p></div>
+          <fieldset class="q"><legend>How should they get it?</legend>
+            <div class="opts">
+              <label class="opt"><input type="radio" name="how" value="email" checked><span><b>Email it to them</b><span>Signal Studio sends it and says it is from ${e(venue)}.</span></span></label>
+              <label class="opt"><input type="radio" name="how" value="code"><span><b>Hand it over yourself</b><span>A code and link to copy, or a card to print.</span></span></label>
+            </div></fieldset>
+          <div class="q" data-when="email"><label for="mail">Where should it go?</label>
+            <input class="field" id="mail" name="mail" type="email" autocomplete="off" data-source="mail" value="${e(d.email)}"></div>
+          <p class="gets">They get a private plan for their wedding. It is theirs alone: nobody at ${e(venue)} can see inside it.</p>
+          <div class="actions">
+            <button class="btn btn--primary btn--xl" type="submit" data-label-email="Send the plan" data-label-code="Make the plan">Send the plan</button>
+            <a class="btn btn--bare" href="${to("home")}">Cancel</a>
+          </div>
+          <p class="batch">Several couples to do? <a class="link" href="#">Give up to 25 plans at once</a></p>
+        </form>
+      </div>
+      <aside class="work__stage" aria-label="What the couple receives">
+        <p class="stage__cap"><b>What <span data-bind="names-plain">${e(d.label)}</span> will receive</b><span class="faint" data-bind="kind">The email</span></p>
+        <div data-when="email" style="align-self:stretch">${mail(d)}</div>
+        <div data-when="code" hidden>${card({ label: d.label, date: d.weddingDate, cls: "card--hero" })}
+          <p class="stage__note">Their link and code are made when you make the plan.</p></div>
+      </aside>
+    </div></main>` + foot();
+  }
+
+  function mail(d) {
+    return `<div class="mail">
+      <dl class="mail__meta">
+        <dt>From</dt><dd>Signal Studio, for ${e(venue)}</dd>
+        <dt>To</dt><dd data-bind="mail">${e(d.email)}</dd>
+        <dt>Subject</dt><dd>Your wedding plan, with the compliments of ${e(venue)}</dd>
+      </dl>
+      <div class="mail__body">
+        <p class="mail__with">With the compliments of</p>
+        <p class="mail__house">${e(venue)}</p>
+        <p class="mail__hello"><span data-bind="names-plain">${e(d.label)}</span>,</p>
+        <p class="mail__p">${e(venue)} has given you a private plan for your wedding<span data-bind="date-clause">${d.weddingDate ? ` on ${e(VC.fullDate(d.weddingDate))}` : ""}</span>.</p>
+        <p class="mail__p">It is yours alone. Nobody at ${e(venue)} can see inside it.</p>
+        <span class="mail__cta">Start your plan</span>
+        <p class="mail__code">Or go to app.signalstudio.ie/redeem and type your code<span class="mono" aria-hidden="true">VENUE-·····-·····</span></p>
+        <p class="mail__term">Yours for eighteen months, or until three months after your wedding, whichever is later.</p>
+      </div>
+      <p class="mail__foot">Sent by Signal Studio for ${e(venue)}</p>
+    </div>`;
+  }
+
+  function given() {
+    const p = VC.plan(F.justGivenId), link = VC.redeemLink(p);
+    return bar("give") + `<main class="work work--given"><div class="wrap work__in">
+      <div class="work__main">
+        <div class="given__head">
+          <p class="eyebrow">A plan for ${e(p.label)}</p>
+          <h1 class="display">Ready to hand over</h1>
+          <p class="lede">Their plan is made. It starts when ${e(p.label)} open the link or type the code.</p>
+        </div>
+        <div class="given__do">
+          <div class="copy">
+            <div class="copy__row"><p class="copy__label">Their link</p>
+              <div class="copy__line"><p class="copy__value mono" id="g-link">${e(link)}</p><button class="btn" type="button" data-copy="g-link" data-done="Copied">Copy link</button></div></div>
+            <div class="copy__row"><p class="copy__label">Their code</p>
+              <div class="copy__line"><p class="copy__value mono" id="g-code">${e(p.code)}</p><button class="btn" type="button" data-copy="g-code" data-done="Copied">Copy code</button></div></div>
+          </div>
+          <div class="actions" style="margin-top:24px">
+            <button class="btn btn--primary btn--xl" type="button" data-print>Print the card</button>
+            <a class="btn btn--xl" href="${to("home")}">Give another plan</a>
+          </div>
+          <p class="after">You can find the link and code again on <a class="link" href="${to("plan")}">their plan</a>. If you would sooner email it, you can <a class="link" href="${to("give")}">send it to them</a> instead.</p>
+        </div>
+      </div>
+      <aside class="work__stage" aria-label="The card to print">
+        ${card({ label: p.label, date: p.weddingDate, code: p.code, link, cls: "card--hero" })}
+        <p class="stage__note">Prints at card size, ready for the welcome pack.</p>
+      </aside>
+    </div></main>` + foot();
+  }
+
+  function plan() {
+    const p = VC.plan(F.openPlanId), link = VC.redeemLink(p);
+    const mins = VC.minutesUntil(p.resendAvailableAt);
+    return bar("plans") + `<main class="work"><div class="wrap work__in">
+      <div class="work__main">
+        <a class="crumb link" href="${to("home", "#plans")}">All plans</a>
+        <h1 class="display">${e(p.label)}</h1>
+        <p class="lede">Sent today at ${e(VC.clock(p.sent))} by ${e(p.by)}. They have not started yet.</p>
+        <ol class="steps" aria-label="Where this plan is">
+          <li class="is-done"><b>Made</b><span>${e(VC.when(p.made))}</span></li>
+          <li class="is-done"><b>Sent</b><span>to ${e(p.email)}</span></li>
+          <li><b>Started</b><span>Not yet</span></li>
+        </ol>
+        <div class="actions" style="margin-top:26px">
+          <button class="btn" type="button" disabled>Send again</button>
+          <button class="btn" type="button" data-copy-text="${e(link)}" data-done="Copied">Copy link</button>
+          <span class="wait">${mins > 0 ? `You can send it again in ${mins} ${mins === 1 ? "minute" : "minutes"}.` : "You can send it again now."}</span>
+        </div>
+        <div class="panels">
+          <section class="panel" aria-labelledby="pd"><h2 id="pd">Wedding date</h2>
+            <p>No date yet. Adding it makes sure their plan lasts until three months after the day.</p>
+            <div class="inline"><label class="sr" for="p-date">Wedding date</label><input class="field" id="p-date" type="text" placeholder="For example 4 September 2028"><button class="btn" type="button">Add date</button></div>
+          </section>
+          <section class="panel" aria-labelledby="pw"><h2 id="pw">Withdraw this plan</h2>
+            <p>You can withdraw it because ${e(p.label)} have not started. Their link and code stop working.</p>
+            <button class="btn btn--danger" type="button">Withdraw the plan</button>
+            <p class="rule">Once a couple starts, the plan is theirs and can no longer be withdrawn.</p>
+          </section>
+          <section class="panel panel--wide" aria-labelledby="ps"><h2 id="ps">What you can see</h2>
+            <div class="sees">
+              <div><h3>Yours to see</h3><p>What you entered: their names, the date and ${e(p.email)}. Whether they have started, and the day they did.</p></div>
+              <div><h3>Theirs alone</h3><p>Everything inside their plan. Nobody at ${e(venue)} can open it. If ${e(p.label)} choose to share their timeline with you, it appears here, and they can stop sharing whenever they like.</p></div>
+            </div>
+          </section>
+        </div>
+      </div>
+      <aside class="work__stage" aria-label="The card for this plan">
+        <p class="stage__cap"><b>Their card</b><button class="btn btn--s" type="button" data-print>Print</button></p>
+        ${card({ label: p.label, date: p.weddingDate, code: p.code, link, cls: "card--hero" })}
+      </aside>
+    </div></main>` + foot();
+  }
+
+  function viewer() {
+    const T = F.totals;
+    return bar("totals") + `<main class="wrap page">
+      <div class="page__head"><div>
+        <p class="eyebrow">${greeting()}, ${e(person.first)}</p>
+        <h1 class="display">Plans at ${e(venue)}</h1>
+        <p class="lede">You see totals only: no names and no single plan. Giving and managing plans is for coordinators and the owner.</p>
+      </div></div>
+      <p class="counted" role="status"><span class="pip pip--off" aria-hidden="true"></span><span>Counted up to ${e(VC.longDate(T.completeThrough))}. The last two days are still being added.</span></p>
+      <ul class="tiles">
+        <li class="tile"><span class="num">${F.usage.total}</span><span class="tile__label">plans given</span><span class="tile__sub">${F.usage.thisMonth} of them this month.</span></li>
+        <li class="tile"><span class="num">${T.started}</span><span class="tile__label">couples have started their plan</span><span class="tile__sub">${T.rateStarted.numerator} of ${T.rateStarted.denominator}, which is ${T.rateStarted.percent}%. A withdrawn plan is not counted.</span></li>
+        <li class="tile"><span class="num">${T.addedDate.count}</span><span class="tile__label">have added their wedding date</span><span class="tile__sub">Their plan lasts until three months after the day.</span></li>
+        <li class="tile"><span class="num">${T.activeThisMonth.count}</span><span class="tile__label">used their plan this month</span><span class="tile__sub">A count of couples. Never who, or what they did.</span></li>
+        <li class="tile"><span class="shut" role="img" aria-label="Not shown"></span><span class="tile__label">share their timeline with ${e(venue)}</span><span class="tile__sub">Not shown. Fewer than 3 couples are involved, so this number stays private.</span></li>
+        <li class="tile"><span class="num">Active</span><span class="tile__label">${e(venue)}'s subscription</span><span class="tile__sub">The owner looks after payment.</span></li>
+      </ul>
+    </main>` + foot();
+  }
+
+  function team() {
+    const roleControl = (s) => s.role === "owner"
+      ? `<span class="people__role"><b>Owner</b></span>`
+      : `<span class="people__role"><label class="sr" for="r-${s.id}">Role for ${e(s.name)}</label>
+          <select class="field field--s" id="r-${s.id}">${["owner", "coordinator", "viewer"].map((r) => `<option${r === s.role ? " selected" : ""}>${ROLE[r]}</option>`).join("")}</select>
+          <button class="btn btn--bare btn--s" type="button">Remove</button></span>`;
+    return bar("team") + `<main class="wrap page">
+      <div class="page__head"><div>
+        <h1 class="display">Team</h1>
+        <p class="lede">The people who can give and see plans at ${e(venue)}.</p>
+      </div><button class="btn btn--primary" type="button">Invite someone</button></div>
+      <div class="team">
+        <div>
+          <div class="group__head"><h2>People</h2><span class="group__n tnum">${F.staff.length}</span></div>
+          <ul class="people">${F.staff.map((s) => `<li>
+            <span class="avatar" aria-hidden="true">${e(s.initials)}</span>
+            <span><span class="people__name">${e(s.name)}${s.id === person.id ? ' <span class="faint">· you</span>' : ""}</span><span class="people__mail">${e(s.email)} · joined ${e(VC.shortDate(s.joined))}</span></span>
+            ${roleControl(s)}</li>`).join("")}
+            ${F.invitations.map((i) => `<li>
+            <span class="avatar avatar--wait" aria-hidden="true"></span>
+            <span><span class="people__name">${e(i.email)}</span><span class="people__mail">Invited as ${ROLE[i.role].toLowerCase()} on ${e(VC.shortDate(i.sent))} by ${e(i.by)}. Not yet accepted.</span></span>
+            <span class="people__role"><button class="btn btn--s" type="button">Send again</button><button class="btn btn--bare btn--s" type="button">Cancel</button></span></li>`).join("")}
+          </ul>
+          <div class="sect">
+            <div class="group__head"><h2>What each role can do</h2></div>
+            <ul class="roles">
+              <li><b>Owner</b><span>Everything, including the team and payment. A venue always keeps one owner.</span></li>
+              <li><b>Coordinator</b><span>Gives plans, sends them again and withdraws them.</span></li>
+              <li><b>Viewer</b><span>Sees totals only. No names and no single plan.</span></li>
+            </ul>
+          </div>
+        </div>
+        <section aria-labelledby="log-h">
+          <div class="group__head"><h2 id="log-h">Record of activity</h2><span class="group__col">Owners only</span></div>
+          <ol class="log">${F.events.map((ev) => `<li><time class="tnum" datetime="${e(ev.at)}">${e(VC.when(ev.at))}</time><p><b>${e(ev.actor)}</b> <span>${e(ev.text)}</span></p></li>`).join("")}</ol>
+          <p class="log__note">Everything done here is kept with who did it and when. Addresses and codes are never written into this record.</p>
+        </section>
+      </div>
+    </main>` + foot();
+  }
+
+  function loading() {
+    const line = (w, h = 12) => `<span class="sk" style="width:${w};height:${h}px"></span>`;
+    const skRow = (a, b) => `<li class="row"><span class="sk" style="width:12px;height:16px"></span><span>${line(a, 14)}<span style="display:block;height:8px"></span>${line(b, 10)}</span>${line("64px", 10)}</li>`;
+    const skGroup = (w, rows) => `<section class="group"><div class="group__head">${line(w, 14)}</div><ul>${rows.map(([a, b]) => skRow(a, b)).join("")}</ul></section>`;
+    return `<header class="bar"><div class="wrap bar__in">
+        <span class="bar__venue"><span class="dot" aria-hidden="true"></span>${line("120px", 14)}</span>
+        <span class="bar__nav" style="align-items:center;gap:20px;padding-left:12px">${line("68px")}${line("54px")}${line("36px")}${line("52px")}</span>
+        <span class="bar__me"><span class="sk" style="width:32px;height:32px;border-radius:50%"></span></span>
+      </div></header>
+      <div aria-busy="true"><p class="sr" role="status">Loading your plans</p>
+      <section class="counter"><div class="wrap counter__in">
+        <div class="compose">${line("132px")}<span style="display:block;height:14px"></span>${line("300px", 36)}
+          <div class="compose__row"><span class="sk" style="flex:1;height:var(--x-control-xl);border-radius:var(--v3-radius-lg)"></span><span class="sk" style="width:128px;height:var(--x-control-xl);border-radius:var(--v3-radius-lg);flex:none"></span></div>
+          <p class="compose__hint">${line("72%")}</p></div>
+        <div class="stage--peek" aria-hidden="true">${card({ cls: "card--sk" })}</div>
+      </div></section>
+      <main class="wrap record">
+        ${skGroup("128px", [["148px", "110px"], ["132px", "124px"], ["160px", "96px"], ["124px", "88px"], ["140px", "92px"]])}
+        ${skGroup("72px", [["136px", "100px"], ["120px", "96px"], ["104px", "92px"], ["116px", "92px"], ["128px", "92px"]])}
+        <div class="side"><section><div class="group__head">${line("92px", 14)}</div>
+          <div class="slip__nums"><p>${line("28px", 40)}<span style="display:block;height:10px"></span>${line("64px", 10)}</p><p>${line("44px", 40)}<span style="display:block;height:10px"></span>${line("48px", 10)}</p></div>
+          <p class="slip__standing">${line("84%", 10)}</p></section>
+          ${skGroup("86px", [["124px", "104px"]])}</div>
+      </main></div>` + foot();
+  }
+
+  const render = { home, due: home, unavailable: home, first, give, given, plan, viewer, team, loading };
+  const app = document.getElementById("app");
+  app.innerHTML = render[S]();
+
+  // ── The live preview ──────────────────────────────────────────────────
+  /* What is typed appears on the card and in the email as it is typed. This
+     is the whole argument of the direction, so it is real in the lab. */
+  const all = (sel) => [...app.querySelectorAll(sel)];
+  const who = app.querySelector('[data-source="names"]');
+  function paintNames() {
+    const v = who.value.trim();
+    all('[data-bind="names"]').forEach((n) => { n.dataset.empty = v ? "false" : "true"; n.innerHTML = v ? names(v) : ""; });
+    all('[data-bind="names-plain"]').forEach((n) => { n.textContent = v || "this couple"; });
+  }
+  if (who) who.addEventListener("input", paintNames);
+  /* The whole sentence fits the field on a wide counter. On a narrow one it
+     would be cut mid-word, and a clipped placeholder reads as a fault, so
+     the field asks for less and the card beneath it shows the rest. */
+  if (who && who.dataset.short) {
+    const long = who.placeholder, narrow = matchMedia("(max-width: 1000px)");
+    const fit = () => { who.placeholder = narrow.matches ? who.dataset.short : long; };
+    narrow.addEventListener("change", fit); fit();
+  }
+  const mailIn = app.querySelector('[data-source="mail"]');
+  if (mailIn) mailIn.addEventListener("input", () => all('[data-bind="mail"]').forEach((n) => { n.textContent = mailIn.value.trim() || "their address"; }));
+
+  all('input[name="how"]').forEach((r) => r.addEventListener("change", () => {
+    const how = app.querySelector('input[name="how"]:checked').value;
+    all("[data-when]").forEach((n) => { n.hidden = n.dataset.when !== how; });
+    all('[data-bind="kind"]').forEach((n) => { n.textContent = how === "email" ? "The email" : "The card"; });
+    all("[data-label-email]").forEach((b) => { b.textContent = how === "email" ? b.dataset.labelEmail : b.dataset.labelCode; });
+  }));
+
+  all("form[data-go]").forEach((f) => f.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const how = f.querySelector('input[name="how"]:checked');
+    location.href = to(how && how.value === "code" ? "given" : f.dataset.go);
+  }));
+
+  /* Copy says "Copied" for a moment and goes back. No toast, no motion. */
+  all("[data-copy], [data-copy-text]").forEach((b) => b.addEventListener("click", async () => {
+    const text = b.dataset.copyText || document.getElementById(b.dataset.copy).textContent;
+    try { await navigator.clipboard.writeText(text); } catch (err) { /* a lab on file:// may refuse; the label still confirms */ }
+    const was = b.textContent; b.textContent = b.dataset.done;
+    setTimeout(() => { b.textContent = was; }, 1600);
+  }));
+  all("[data-print]").forEach((b) => b.addEventListener("click", () => window.print()));
+})();
+</script>
+</body>
+</html>
