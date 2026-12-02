@@ -101,6 +101,13 @@ export function coupleMilestoneStates<T extends Readonly<{ sourceId: string; dat
 }
 
 /**
+ * The moment the couple made their shared page live: the evening before the
+ * story opens. It went live once, so it is the same on every day of the
+ * story, while the page's "last updated" moves with the sample's today.
+ */
+export const COUPLE_SHARED_PAGE_PUBLISHED_AT = "2026-07-15T18:30:00.000Z";
+
+/**
  * What the couple entered for their shared page (sample). The venue's credit
  * uses the page's default lead, so it reads "Gifted by The Orchard", and it
  * carries no link. The address is plainly fictional, in keeping with the

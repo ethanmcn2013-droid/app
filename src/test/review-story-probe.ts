@@ -13,7 +13,7 @@ import { PINNED_REVIEW_CALENDAR_FRAME } from "@/lib/calendar-frame";
 import { REVIEW_STORY } from "@/lib/review-story";
 import { REVIEW_SUITE_FIXTURE, REVIEW_TIMELINE_MILESTONES } from "@/lib/review-suite-fixture";
 import { guestTotals } from "@/lib/wedding/guests";
-import { REVIEW_AUDIENCE_TIMELINE_DTO } from "@/modules/timeline/lib/review-audience-fixture";
+import { REVIEW_AUDIENCE_PUBLISHED_AT, REVIEW_AUDIENCE_TIMELINE_DTO } from "@/modules/timeline/lib/review-audience-fixture";
 import { demoMessagesSnapshot } from "@/server/demo/messages-demo";
 import { DEMO_PRIMARY_USE_CASE, DEMO_WORKSPACE_NAME, demoTasks } from "@/server/demo/tasks-demo";
 import { reviewPortfolioRows } from "@/server/projects/project-portfolio-review";
@@ -28,6 +28,7 @@ process.stdout.write(
     fixture: REVIEW_SUITE_FIXTURE,
     milestones: REVIEW_TIMELINE_MILESTONES,
     audience: REVIEW_AUDIENCE_TIMELINE_DTO,
+    audiencePublishedAt: REVIEW_AUDIENCE_PUBLISHED_AT,
     workspaceName: DEMO_WORKSPACE_NAME,
     useCase: DEMO_PRIMARY_USE_CASE,
     // `updatedAt` is left out: the default story stamps it from the wall clock.

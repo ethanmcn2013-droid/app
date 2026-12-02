@@ -5,7 +5,7 @@ import {
 } from "@/modules/timeline/lib/audience-timeline";
 import type { Master3Presentation } from "@/modules/timeline/lib/master3-presentation";
 import { MILESTONE_STATE_LABELS } from "@/modules/timeline/lib/vocabulary";
-import { COUPLE_SHARED_PAGE_PRESENTATION } from "@/lib/review-couple-story";
+import { COUPLE_SHARED_PAGE_PRESENTATION, COUPLE_SHARED_PAGE_PUBLISHED_AT } from "@/lib/review-couple-story";
 import { REVIEW_STORY } from "@/lib/review-story";
 import {
   coupleReviewSuiteFixture,
@@ -74,3 +74,12 @@ export const REVIEW_AUDIENCE_TIMELINE_DTO =
   REVIEW_STORY.story === "couple"
     ? coupleReviewAudienceTimelineDto(REVIEW_STORY.today)
     : reviewAudienceTimelineDto({ fixture: REVIEW_SUITE_FIXTURE, milestones: REVIEW_TIMELINE_MILESTONES });
+
+/**
+ * When the review shared page went live, for the owner's "Live since" line.
+ * The default story's page went live when it was last updated. The couple's
+ * went live once, before the story opens, and stays live since then on
+ * whichever day the sample is set to.
+ */
+export const REVIEW_AUDIENCE_PUBLISHED_AT: string =
+  REVIEW_STORY.story === "couple" ? COUPLE_SHARED_PAGE_PUBLISHED_AT : REVIEW_AUDIENCE_TIMELINE_DTO.lastUpdatedAt;

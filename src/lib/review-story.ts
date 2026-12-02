@@ -9,8 +9,9 @@ import { getAccessMode, type AccessMode } from "@/lib/access-mode";
  * Timeline, the guest list and the shared page cannot disagree.
  *
  *   NEXT_PUBLIC_SIGNAL_REVIEW_STORY=couple
- *     Selects the couple's own wedding plan (Mara & Finn). Unset, or any
- *     other value, is the default venue-team story, unchanged.
+ *     Selects the couple's own wedding plan (Mara & Finn). Exactly "couple":
+ *     unset, or any other value ("Couple" and " couple " included), is the
+ *     default venue-team story, unchanged.
  *
  *   NEXT_PUBLIC_SIGNAL_REVIEW_TODAY=YYYY-MM-DD
  *     Moves the couple story's "today". Read only together with the couple
@@ -20,7 +21,10 @@ import { getAccessMode, type AccessMode } from "@/lib/access-mode";
  * Both are NEXT_PUBLIC so the server render and the browser bundle resolve the
  * same story and day during hydration. They are written as literal
  * `process.env.NAME` reads below because that is the only form the bundler
- * inlines.
+ * inlines. The access mode gates both, and the browser only sees it through
+ * NEXT_PUBLIC_SIGNAL_ACCESS_MODE (src/lib/access-mode.ts). Set that one too:
+ * with only the server's SIGNAL_ACCESS_MODE, the server resolves the couple
+ * story while the browser resolves the default one.
  *
  * Fail closed: outside demo and review access mode both variables are ignored
  * entirely, valid or not. Production resolves the default story and never
@@ -66,8 +70,9 @@ export function resolveReviewStory(input: Readonly<{
 }>): ReviewStorySelection {
   // Production and plain development never read either variable.
   if (input.accessMode !== "demo" && input.accessMode !== "review") return DEFAULT_SELECTION;
-  // The day only means something inside the couple story.
-  if ((input.story ?? "").trim().toLowerCase() !== "couple") return DEFAULT_SELECTION;
+  // The day only means something inside the couple story, and only the exact
+  // value selects it: any other value is the default story, unchanged.
+  if (input.story !== "couple") return DEFAULT_SELECTION;
 
   const raw = (input.today ?? "").trim();
   if (raw === "") return Object.freeze({ story: "couple", today: COUPLE_STORY_FIRST_DAY });

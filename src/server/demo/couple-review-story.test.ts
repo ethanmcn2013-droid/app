@@ -17,7 +17,12 @@ import { test } from "node:test";
 import { tasksPulse } from "@/components/tasks/tasks-pulse";
 import { buildHomeBento, launchStatus, weekdayIndexOf } from "@/lib/home/home-bento";
 import { ordinalToIsoDate } from "@/lib/projects/project-console";
-import { COUPLE_PLAN_STARTED, COUPLE_SHARED_PAGE_PRESENTATION, COUPLE_WEDDING_DAY } from "@/lib/review-couple-story";
+import {
+  COUPLE_PLAN_STARTED,
+  COUPLE_SHARED_PAGE_PRESENTATION,
+  COUPLE_SHARED_PAGE_PUBLISHED_AT,
+  COUPLE_WEDDING_DAY,
+} from "@/lib/review-couple-story";
 import { resolveReviewStory, REVIEW_TODAY_ENV } from "@/lib/review-story";
 import { coupleReviewSuiteFixture, coupleTimelineMilestonesAt } from "@/lib/review-suite-fixture";
 import { resolveTemplateDueAt } from "@/lib/template-anchor";
@@ -61,7 +66,8 @@ test("neither variable set resolves the default story in every access mode", () 
 });
 
 test("any other story value is the default story, and the day is not read without the couple story", () => {
-  for (const story of [undefined, "", "venue", "couples", "default", "true"]) {
+  // Only the exact value selects the couple story: a near miss is "any other value".
+  for (const story of [undefined, "", "venue", "couples", "default", "true", "COUPLE", "Couple", " couple ", "couple\n"]) {
     // Not even a bad day throws: the day belongs to the couple story alone.
     for (const today of [undefined, "2026-09-05", "not a date", "2031-01-01"]) {
       assert.deepEqual(resolveReviewStory({ story, today, accessMode: "review" }), DEFAULT);
@@ -80,7 +86,7 @@ test("production and plain development ignore both variables entirely", () => {
 test("the couple story starts 79 days out and can be set to any day up to the wedding day", () => {
   for (const accessMode of ["demo", "review"] as const) {
     assert.deepEqual(resolveReviewStory({ story: "couple", today: undefined, accessMode }), { story: "couple", today: "2026-07-16" });
-    assert.deepEqual(resolveReviewStory({ story: " Couple ", today: "", accessMode }), { story: "couple", today: "2026-07-16" });
+    assert.deepEqual(resolveReviewStory({ story: "couple", today: "", accessMode }), { story: "couple", today: "2026-07-16" });
     for (const [today] of STOP_DAYS) {
       assert.deepEqual(resolveReviewStory({ story: "couple", today, accessMode }), { story: "couple", today });
     }
@@ -110,6 +116,7 @@ type Probe = {
   fixture: { user: { name: string }; workspace: { id: string; name: string }; projects: { name: string }[]; reviewToday: string; lastUpdatedAt: string };
   milestones: { title: string; state: string }[];
   audience: { today: string; lastUpdatedAt: string; presentation?: Record<string, unknown> };
+  audiencePublishedAt: string;
   workspaceName: string;
   useCase: string;
   tasks: { id: string; title: string; lane: string; cents: number | null; completedAt: string | null }[];
@@ -130,6 +137,8 @@ function probe(env: Record<string, string>) {
     "NEXT_PUBLIC_SIGNAL_DEPLOYMENT_ENV",
     "NEXT_PUBLIC_DEMO_MODE",
     "DEMO_MODE",
+    // NODE_ENV=production with no deployment env turns explicit review into production.
+    "NODE_ENV",
     "NODE_TEST_CONTEXT",
   ]) delete clean[name];
   const result = spawnSync(
@@ -167,6 +176,12 @@ test("with both variables unset the default story is what it always was", () => 
   assert.equal(got.portfolio.length, 7, "the review Project and six labelled samples");
   assert.equal(got.portfolio[0]!.start, "2026-01-01");
   assert.equal(got.messages.conversations.length, 7);
+  assert.equal(got.audiencePublishedAt, "2026-07-15T18:30:00.000Z", "the default page went live when it was last updated");
+
+  // A near miss on the story's name is the default story, byte for byte, and its day is never read.
+  const nearMiss = probe({ SIGNAL_ACCESS_MODE: "review", NEXT_PUBLIC_SIGNAL_REVIEW_STORY: "Couple", NEXT_PUBLIC_SIGNAL_REVIEW_TODAY: "2031-01-01" });
+  assert.equal(nearMiss.status, 0, nearMiss.stderr);
+  assert.equal(nearMiss.stdout, run.stdout);
 });
 
 test("a production process resolves the default story whatever the two variables say", () => {
@@ -198,9 +213,18 @@ test("the couple story runs on one clock: frame, fixture, shared page and tasks 
     assert.equal(got.fixture.reviewToday, today);
     assert.equal(got.audience.today, today);
     assert.equal(got.messages.nowMs, Date.parse(got.frame.nowIso));
+    // Timeline's milestones and the guest list are the ones that day derives.
+    assert.deepEqual(got.milestones.map((m) => m.state), coupleTimelineMilestonesAt(today).map((m) => m.state));
+    assert.equal(
+      got.invitationsSent,
+      coupleDemoGuestListAt(today).households.filter((household) => household.invitation === "sent").length,
+    );
     // Nothing is stamped in the future of that clock.
     assert.ok(got.fixture.lastUpdatedAt.slice(0, 10) < today);
     assert.equal(got.audience.lastUpdatedAt, got.fixture.lastUpdatedAt);
+    // The page went live once, before the story opens: "Live since" does not move with the day.
+    assert.equal(got.audiencePublishedAt, COUPLE_SHARED_PAGE_PUBLISHED_AT);
+    assert.ok(got.audiencePublishedAt < "2026-07-16T08:00:00.000Z", "live before the story's first morning");
     for (const task of got.tasks) {
       if (task.completedAt) assert.ok(task.completedAt <= got.frame.nowIso, `${task.title} is finished after now`);
     }
@@ -346,7 +370,7 @@ function homeAt(today: string) {
     openTasks: tasks.length - complete,
     activeProjects: 1,
     finishedProjects: 0,
-    filesThisMonth: 8,
+    filesThisMonth: 0,
     messages: { available: true, unread: 0, conversations: 0 },
   });
   const overdue = tasks.filter((task) => task.lane !== "done" && task.dueAt && task.dueAt.getTime() < Date.parse(`${today}T00:00:00.000Z`));

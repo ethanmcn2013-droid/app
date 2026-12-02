@@ -247,16 +247,11 @@ async function readerZoneAndName(): Promise<{ timeZone: string; firstName: strin
 }
 
 /**
- * Review and demo mode have no database. The review Project and the labelled
- * sample rows come from the portfolio's own review read; their finish
- * history is spread evenly across each Project's days so far, on the pinned
- * review clock, and the year's activity is a fixed, seeded pattern.
- */
-/**
  * Home in the couple review story. Nothing here is seeded at random: the
  * finish history is the story's own finish days, and "due this week" is
  * counted the way the real read counts it, open tasks due from this Monday
- * to Sunday. The files figure is the default sample's.
+ * to Sunday. The couple story hangs no files on its tasks, so Files lists
+ * none and Home counts none.
  */
 function coupleHomeBento(rows: readonly HomeRow[], now: number): HomeBento {
   const todayIso = PINNED_REVIEW_CALENDAR_FRAME.today;
@@ -277,11 +272,17 @@ function coupleHomeBento(rows: readonly HomeRow[], now: number): HomeBento {
     openTasks: rows.reduce((a, row) => a + Math.max(0, row.total - row.complete), 0),
     activeProjects: rows.filter((row) => row.status !== "complete").length,
     finishedProjects: rows.filter((row) => row.status === "complete").length,
-    filesThisMonth: 8,
+    filesThisMonth: 0,
     messages: { available: true, unread: unreadTotal(snapshot.conversations), conversations: snapshot.conversations.filter((c) => unreadTotal([c]) > 0).length },
   });
 }
 
+/**
+ * Review and demo mode have no database. The review Project and the labelled
+ * sample rows come from the portfolio's own review read; their finish
+ * history is spread evenly across each Project's days so far, on the pinned
+ * review clock, and the year's activity is a fixed, seeded pattern.
+ */
 async function demoHomeBento(): Promise<HomeBento | null> {
   const portfolio = await loadProjectPortfolio();
   const now = Date.parse(`${PINNED_REVIEW_CALENDAR_FRAME.today}T09:00:00.000Z`);
