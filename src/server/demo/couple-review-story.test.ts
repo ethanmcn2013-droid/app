@@ -14,6 +14,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 
+import { tasksPulse } from "@/components/tasks/tasks-pulse";
 import { buildHomeBento, launchStatus, weekdayIndexOf } from "@/lib/home/home-bento";
 import { ordinalToIsoDate } from "@/lib/projects/project-console";
 import { COUPLE_PLAN_STARTED, COUPLE_SHARED_PAGE_PRESENTATION, COUPLE_WEDDING_DAY } from "@/lib/review-couple-story";
@@ -392,12 +393,51 @@ test("behind plan: four tasks at 79 days, at most one at 63, and nothing from 56
 
 test("a few tasks are done this week at 79 days, and the day before the wedding only the day's own task is left", () => {
   assert.equal(homeAt("2026-07-16").home.week.thisSum, 3);
-  for (const [today] of STOP_DAYS) assert.ok(homeAt(today).home.week.thisSum >= 1, `${today}: the week is under way`);
+  for (const [today] of STOP_DAYS) {
+    const { week } = homeAt(today).home;
+    assert.ok(week.thisSum >= 1, `${today}: the week is under way`);
+    assert.notEqual(week.tone, "behind", `${today}: the week is level with or ahead of the last one`);
+  }
   assert.deepEqual(
     homeAt("2026-10-02").tasks.filter((task) => task.lane !== "done").map((task) => task.title),
     ["Prepare wedding morning kit list"],
   );
   assert.equal(homeAt("2026-10-03").tasks.filter((task) => task.lane !== "done").length, 0);
+});
+
+test("the Tasks header agrees: three started tasks are stuck at 79 days, and none on any later day shown", () => {
+  // The header's own model, fed the board's own fields.
+  const pulseAt = (today: string) =>
+    tasksPulse(
+      coupleTasksAt(today).map((task) => ({
+        id: task.id,
+        title: task.title,
+        status: task.lane,
+        done: task.lane === "done",
+        completedAt: task.completedAt ? task.completedAt.toISOString() : undefined,
+        dueOn: task.dueAt ? task.dueAt.toISOString().slice(0, 10) : null,
+        updatedAt: task.updatedAt,
+      })),
+      "todo",
+      { today, timeZone: "Europe/Dublin" },
+    );
+  const first = pulseAt("2026-07-16");
+  assert.equal(first.late, 4);
+  assert.equal(first.doneThisWeek, 3);
+  assert.equal(first.open, 16);
+  // Stuck is the started work that has slipped; the fourth late task was never started.
+  assert.deepEqual(first.stuck.map((fact) => fact.title), [
+    "Order the wedding cake",
+    "Confirm flowers with the florist",
+    "Review ceremony order with officiant",
+  ]);
+  for (const [today] of STOP_DAYS.slice(1)) {
+    const pulse = pulseAt(today);
+    assert.deepEqual(pulse.stuck, [], `${today}: nothing in hand has sat still`);
+    assert.equal(pulse.late, 0, today);
+    assert.equal(pulse.undated, 0, today);
+    assert.ok(pulse.doneThisWeek >= 1, today);
+  }
 });
 
 test("the day's own task is open on its day: tasting at 63, final numbers at 28, walk-through at 14", () => {

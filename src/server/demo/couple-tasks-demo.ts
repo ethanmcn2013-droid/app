@@ -6,7 +6,7 @@ import {
   COUPLE_PLAN_STARTED,
   COUPLE_WEDDING_DAY,
 } from "@/lib/review-couple-story";
-import { reviewDayReached, type ReviewDay } from "@/lib/review-story";
+import { reviewDayReached, shiftReviewDay, type ReviewDay } from "@/lib/review-story";
 import { REVIEW_SUITE_FIXTURE } from "@/lib/review-suite-fixture";
 import { resolveTemplateDueAt } from "@/lib/template-anchor";
 import { getTemplate } from "@/lib/templates";
@@ -62,6 +62,10 @@ type CoupleTask = StoryDates & Readonly<{
 const milestoneDates = (sourceId: string) => COUPLE_MILESTONE_DATES[sourceId]!;
 
 /**
+ * Four tasks slip in early July, which is where the story opens: 79 days out
+ * and four behind. The couple catch up over the days that follow, and from
+ * the invitations on nothing is late again.
+ *
  * The story of each template task, by the template's own title. The
  * template's wedding-date offsets are kept as written, with one exception:
  * "Confirm final guest numbers" resolves to three weeks before the day, and
@@ -90,12 +94,12 @@ export const COUPLE_TEMPLATE_STORY: Readonly<Record<string, StoryDates>> = {
   },
   "Book final-week venue walkthrough": { started: "2026-07-13", finished: "2026-07-15" },
   "Review seating chart with venue": { started: "2026-09-07", finished: "2026-09-17", via: "review" },
-  "Review ceremony order with officiant": { due: "2026-07-10", started: "2026-07-06", finished: "2026-07-24", via: "review" },
+  "Review ceremony order with officiant": { due: "2026-07-10", started: "2026-07-06", finished: "2026-07-19", via: "review" },
   "Confirm weather backup plan": { due: "2026-05-29", started: "2026-05-18", finished: "2026-05-27", via: "review" },
   "Build supplier contact sheet": { due: "2026-06-05", started: "2026-05-25", finished: "2026-06-05" },
   "Collect final dietary notes": { due: "2026-09-04", started: "2026-08-10", finished: "2026-09-04" },
   "Confirm family photo list owner": { due: "2026-06-19", finished: "2026-06-17" },
-  "Share draft day-of timeline with suppliers": { due: "2026-07-14", finished: "2026-07-29" },
+  "Share draft day-of timeline with suppliers": { due: "2026-07-14", finished: "2026-07-22" },
   "List final supplier payments": { due: "2026-07-17", finished: "2026-07-13" },
   "Prepare wedding morning kit list": { due: COUPLE_WEDDING_DAY, started: "2026-09-28", finished: COUPLE_WEDDING_DAY },
   "Write one-page update for couple and suppliers": { due: "2026-07-17", finished: "2026-07-14" },
@@ -122,7 +126,7 @@ export const COUPLE_OWN_TASKS: readonly CoupleTask[] = [
     tags: ["cake", "suppliers"],
     due: "2026-07-03",
     started: "2026-06-29",
-    finished: "2026-07-18",
+    finished: "2026-07-17",
     cents: 42_000,
     description: "Three tiers. One has to be gluten free.",
   },
@@ -133,7 +137,7 @@ export const COUPLE_OWN_TASKS: readonly CoupleTask[] = [
     tags: ["flowers", "suppliers"],
     due: "2026-07-07",
     started: "2026-07-01",
-    finished: "2026-07-21",
+    finished: "2026-07-18",
     cents: 95_000,
   },
   {
@@ -233,6 +237,20 @@ function finishInstant(finished: string, index: number, nowMs: number): number {
   return Math.min(nowMs, Date.parse(`${finished}T${String(hour).padStart(2, "0")}:00:00.000Z`));
 }
 
+/**
+ * The day an open task was last changed. The board calls started work
+ * "stuck" once it has gone four days unchanged, so this is part of the story:
+ * work in hand is looked at every one to three days, and work that has
+ * slipped past its date has sat since the day it was picked up. A task not
+ * yet started was last changed when the plan was set up.
+ */
+function lastChangedDay(seed: CoupleTaskSeed, index: number, today: string): string {
+  if (!seed.started || !reviewDayReached(today, seed.started)) return COUPLE_PLAN_STARTED;
+  if (seed.due !== null && today > seed.due) return seed.started;
+  const lookedAt = shiftReviewDay(today, -(1 + (index % 3)));
+  return lookedAt > seed.started ? lookedAt : seed.started;
+}
+
 /** The couple's tasks as the board, the list and every count read them on `today`. */
 export function coupleTasksAt(today: string): Task[] {
   // The same instant the pinned calendar frame carries for this day.
@@ -242,7 +260,7 @@ export function coupleTasksAt(today: string): Task[] {
     const done = lane === "done";
     const touched = done
       ? finishInstant(seed.finished!, index, nowMs)
-      : Date.parse(`${reviewDayReached(today, seed.started) ? seed.started : COUPLE_PLAN_STARTED}T18:00:00.000Z`);
+      : Date.parse(`${lastChangedDay(seed, index, today)}T18:00:00.000Z`);
     return {
       id: seed.id,
       workspaceId: REVIEW_SUITE_FIXTURE.workspace.id,
