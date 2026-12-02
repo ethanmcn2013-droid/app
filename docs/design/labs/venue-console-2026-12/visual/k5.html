@@ -22,9 +22,13 @@
    · Give      the letter and the card on the same table, and the one pane
                this plan will use.
    · Plans     a bud or a leaf at the head of every line, the months left as
-               a ribbon of eighteen, the couple's own card in the panel.
+               a figure and a ribbon of eighteen, the couple's own card in
+               the panel, their link and code set out like a ticket.
    · Insights  the week as an arcade of seven arched panes, the weeks as
-               arches, plans given as a climb up the trellis.
+               arches, plans given as a climb up the trellis, time left as a
+               ruler of months from just started to the end.
+   · Shell     away from Home the glasshouse is carried into the rail, small,
+               so the year's eighty are on every screen.
 
    SYSTEM
    Colour (every value below is this treatment's own, hence --x-)
@@ -241,8 +245,9 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
   -webkit-mask-image: repeating-linear-gradient(90deg, #000 0, #000 7px, transparent 7px, transparent 9px);
   mask-image: repeating-linear-gradient(90deg, #000 0, #000 7px, transparent 7px, transparent 9px);
 }
-.time { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; column-gap: 10px; row-gap: 3px; }
-.time__left { font-size: 15px; font-weight: 600; color: var(--x-leaf-700); letter-spacing: -0.01em; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.time { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; column-gap: 12px; row-gap: 2px; }
+.time__left { font-size: 13.5px; font-weight: 500; color: var(--x-leaf-700); letter-spacing: -0.005em; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.time__left b { font-size: 22px; font-weight: 600; letter-spacing: -0.03em; color: var(--x-leaf-800); margin-right: 1px; }
 .time__until { grid-column: 1 / -1; font-size: 12.5px; color: var(--x-ink-3); line-height: 1.3; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* cooling off: a clock that says how long */
@@ -279,6 +284,23 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
 .shell :focus-visible { outline-color: var(--x-iris-300); }
 .frond { position: absolute; left: -6px; bottom: 64px; z-index: -1; color: #1d392b; pointer-events: none; }
 .frond .sp-stem { stroke-width: 2; }
+/* the glasshouse in the rail: a lighter cut in the same green, never a second dashboard */
+.ra { margin-top: auto; display: grid; row-gap: 2px; padding: 14px 14px 12px; border-radius: 16px; text-decoration: none; color: var(--x-on-rail);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.035)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: background-color var(--m-hover) var(--ease-out), box-shadow var(--m-hover) var(--ease-out), transform var(--m-press) var(--ease-out); }
+.ra:active { transform: scale(0.98); }
+@media (hover: hover) { .ra:hover { background-color: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1px rgba(220, 196, 143, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1); } }
+.ra__h { font-size: 12.5px; font-weight: 500; color: var(--x-on-rail-3); line-height: 1.3; }
+.ra__n { font-size: 15px; font-weight: 400; color: var(--x-on-rail-2); line-height: 1.1; margin-top: 2px; }
+.ra__n b { font-size: 30px; font-weight: 600; letter-spacing: -0.03em; color: #fff; font-variant-numeric: tabular-nums; margin-right: 2px; }
+.ra__s { font-size: 12.5px; color: var(--x-on-rail-2); line-height: 1.35; font-variant-numeric: tabular-nums; }
+.ra .mini { width: 100%; height: auto; margin: 10px 0 8px; }
+.ra .gp { stroke-width: 0.9; }
+.ra .gp--left { fill: rgba(255, 255, 255, 0.04); stroke: rgba(255, 255, 255, 0.46); }
+.ra .gp--started { fill: #4fa476; stroke: #6dbb90; }
+.ra .gp--waiting { fill: #e8ad9f; stroke: #f1c2b6; }
+.ra .gp--failed { fill: #f08a7e; stroke: #ffb3a8; }
+.ra + .me { margin-top: 12px; }
 .me { margin-top: auto; display: flex; align-items: center; gap: 11px; padding: 14px 8px 10px; border-top: 1px solid rgba(255, 255, 255, 0.09); }
 .me__av { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex: none; background: #e9ecdd; color: var(--x-rail); font-size: 12.5px; font-weight: 600; letter-spacing: 0.02em; box-shadow: 0 0 0 2px rgba(220, 196, 143, 0.5); }
 .me__name { display: block; font-size: 14px; font-weight: 600; line-height: 1.25; }
@@ -389,6 +411,7 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
 .legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 10px; font-size: 13.5px; color: var(--x-ink-2); line-height: 1.3; }
 .legend span { display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
 .legend b { font-weight: 600; color: var(--x-ink); }
+.legend--side { display: none; }
 .key { width: 15px; height: 15px; border-radius: 4px; flex: none; }
 .key--started { background: #2f8259; box-shadow: inset 0 0 0 1px #1c5f41; }
 .key--waiting { background: #f1c2b6; box-shadow: inset 0 0 0 1px #b96f62; }
@@ -420,7 +443,7 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
 .h-season { grid-column: 1 / 13; margin-top: 44px; }
 .sec-h { font-size: 19px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.3; }
 .sec-p { font-size: 14.5px; color: var(--x-ink-2); margin-top: 2px; max-width: 70ch; text-wrap: pretty; }
-.season { position: relative; margin-top: 44px; height: 64px; }
+.season { position: relative; margin-top: 44px; height: 74px; }
 .season__ribbon { position: absolute; left: 0; right: 0; top: 0; height: 16px; border-radius: 3px;
   background: linear-gradient(180deg, #e5a799 0%, #f6d3c9 30%, #f9ded6 48%, #f0c2b6 74%, #dd9c8e 100%); box-shadow: 0 3px 6px -2px rgba(110, 50, 40, 0.28); }
 .season__ribbon::before, .season__ribbon::after { content: ""; position: absolute; top: 0; width: 14px; height: 16px; background: var(--x-ground); }
@@ -428,6 +451,7 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
 .season__ribbon::after { right: -1px; clip-path: polygon(100% 0, 0 50%, 100% 100%); }
 .season__m { position: absolute; top: 16px; height: 9px; border-left: 1px solid var(--x-line-2); font-size: 12px; color: var(--x-ink-3); line-height: 1; padding: 13px 0 0 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .season__m span { display: block; transform: translateX(-1px); }
+.season__m .season__yr { margin-top: 4px; font-weight: 600; color: var(--x-ink-2); }
 .season__m--y { border-left-color: var(--x-ink-3); height: 13px; color: var(--x-ink-2); font-weight: 600; }
 .season__w { position: absolute; top: -22px; width: 16px; height: 24px; margin-left: -8px; }
 .season__w svg { display: block; width: 16px; height: 24px; overflow: visible; }
@@ -506,7 +530,7 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
 .letter__names [data-empty="true"] { color: #6f7f74; }
 .letter__p { font-size: 14px; line-height: 1.55; color: var(--x-ink-2); margin-top: 10px; max-width: 40ch; text-wrap: pretty; }
 .letter__btn { display: inline-flex; align-items: center; height: 38px; padding: 0 16px; margin-top: 16px; border-radius: 10px; background: var(--x-leaf-700); color: #fff; font-size: 13.5px; font-weight: 600; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 6px 12px -6px rgba(23, 85, 58, 0.6); }
-.letter__fine { font-size: 12px; color: var(--x-ink-3); margin-top: 14px; }
+.letter__fine { font-size: 12px; color: var(--x-ink-3); margin-top: 14px; max-width: 20ch; line-height: 1.45; }
 .stage__card { position: absolute; left: 196px; top: 318px; width: min(430px, calc(100% - 196px)); transform: rotate(3deg); z-index: 2; transition: transform 420ms var(--ease-soft), left 420ms var(--ease-soft), top 420ms var(--ease-soft), width 420ms var(--ease-soft); }
 .slip { position: absolute; left: 70px; top: 372px; width: min(430px, calc(100% - 70px)); border-radius: 14px; background: var(--x-sheet); box-shadow: var(--x-sh-sheet); padding: 16px 20px 18px; z-index: 1; transform: rotate(1deg);
   transition: opacity 240ms var(--ease-out), transform 360ms var(--ease-soft), visibility 0s; }
@@ -538,8 +562,10 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
 .given__line h2 { font-size: 13.5px; font-weight: 600; color: var(--x-ink-2); padding: 12px 18px 0; }
 .given__line .hrow { padding: 10px 18px 12px; }
 .given__acts { display: flex; gap: 10px; margin-top: 26px; }
-@keyframes written { 0% { opacity: 0; transform: translateY(-8px); background-color: var(--x-iris-100); } 30% { opacity: 1; transform: none; background-color: var(--x-iris-100); } 100% { opacity: 1; transform: none; background-color: var(--x-sheet); } }
-.given[data-fresh="true"] .given__line { animation: written 1600ms var(--ease-out) 420ms both; }
+/* the new line arrives tinted indigo (420ms), holds while it is read, then the tint settles (500ms) */
+@keyframes written { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@keyframes settle { from { background-color: var(--x-iris-100); } to { background-color: var(--x-sheet); } }
+.given[data-fresh="true"] .given__line { animation: written var(--m-arrive) var(--ease-out) 420ms both, settle var(--m-seal) var(--ease-out) 1900ms both; }
 .given[data-fresh="true"] .rise { animation: rise var(--m-arrive) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 60ms); }
 .given[data-fresh="true"] .gp--just { animation: pane 360ms var(--ease-spring) 520ms both; transform-box: fill-box; transform-origin: 50% 50%; }
 .fan { position: relative; height: 420px; margin-top: 30px; }
@@ -551,7 +577,8 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
 .reg { padding: 24px 32px 64px; min-width: 0; max-width: 1180px; }
 .reg__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .title { font-size: 32px; line-height: 1.1; font-weight: 600; letter-spacing: -0.028em; }
-.reg__allow { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-top: 6px; font-size: 14.5px; color: var(--x-ink-2); }
+.reg__sub { margin-top: 6px; font-size: 14.5px; line-height: 1.45; color: var(--x-ink-2); max-width: 60ch; }
+.reg__allow { display: none; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-top: 6px; font-size: 14.5px; color: var(--x-ink-2); }
 .reg__allow b { font-weight: 600; color: var(--x-ink); font-variant-numeric: tabular-nums; }
 .bar80 { width: 239px; height: 10px; border-radius: 2px; flex: none;
   background: linear-gradient(90deg, #2f8259 0, #2f8259 var(--a), #dd9c8e var(--a), #dd9c8e var(--b), #8a9c90 var(--b), #8a9c90 100%);
@@ -604,7 +631,7 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
 .panel__bar { display: flex; justify-content: space-between; align-items: center; min-height: 36px; }
 .panel__bar .back--phone { display: none; }
 .panel__close { margin-left: auto; margin-right: -8px; }
-.panel__names { font-size: 46px; line-height: 1.05; margin-top: 2px; overflow-wrap: anywhere; }
+.panel__names { font-size: 56px; line-height: 1.02; letter-spacing: -0.04em; margin-top: 0; overflow-wrap: anywhere; text-wrap: balance; }
 .panel__names:focus-visible { outline-offset: 6px; border-radius: 6px; }
 .panel__lede { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 10px; font-size: 14.5px; color: var(--x-ink-2); line-height: 1.45; }
 .panel__lede b { color: var(--x-poppy-700); font-weight: 600; }
@@ -613,17 +640,20 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
 .panel__table .card__paper { box-shadow: var(--x-sh-paper-sm); }
 .psec { margin-top: 18px; }
 .psec__h { font-size: 14.5px; font-weight: 600; letter-spacing: -0.008em; color: var(--x-ink); line-height: 1.3; }
-.copyrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--x-line); }
-.copyrow:first-of-type { padding-top: 6px; }
-.copyrow__k { display: block; font-size: 12.5px; color: var(--x-ink-3); line-height: 1.3; }
-.copyrow__v { display: block; font-family: "Geist Mono", ui-monospace, monospace; font-size: 13px; color: var(--x-ink); line-height: 1.4; overflow-wrap: anywhere; user-select: all; }
-.copyrow__v--code { font-size: 16px; font-weight: 500; letter-spacing: 0.02em; }
-.copyrow .btn { min-width: 118px; }
-.again { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0 0; flex-wrap: wrap; }
+/* the link and the code, set out like a ticket the coordinator can read aloud */
+.ticket { position: relative; margin-top: 10px; padding: 2px 16px; border-radius: 14px; background: linear-gradient(180deg, #fffefa, var(--x-sheet-2)); box-shadow: inset 0 0 0 1px var(--x-line-2), 0 1px 2px rgba(96, 66, 30, 0.06); }
+.ticket__line { display: grid; row-gap: 3px; padding: 10px 0 11px; }
+.ticket__line + .ticket__line { border-top: 1px dashed rgba(21, 36, 28, 0.2); }
+.ticket__k { font-size: 12.5px; color: var(--x-ink-3); line-height: 1.3; }
+.ticket__v { font-family: "Geist Mono", ui-monospace, monospace; font-size: 12.5px; color: var(--x-ink); line-height: 1.4; letter-spacing: 0; user-select: all; }
+.ticket__v--code { font-size: 17px; font-weight: 500; letter-spacing: 0.03em; line-height: 1.3; }
+.hand__acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.again { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0 0; flex-wrap: wrap; }
 .again .cool { font-size: 13.5px; color: var(--x-ink); font-weight: 500; }
 .again p { font-size: 13px; color: var(--x-ink-3); font-variant-numeric: tabular-nums; }
 .term { margin-top: 16px; padding: 14px 18px 16px; border-radius: 16px; background: var(--x-leaf-100); box-shadow: inset 0 0 0 1px rgba(31, 106, 72, 0.16); }
-.term__left { font-size: 32px; line-height: 1.1; font-weight: 600; letter-spacing: -0.028em; color: var(--x-leaf-800); font-variant-numeric: tabular-nums; }
+.term__left { font-size: 19px; line-height: 1.1; font-weight: 500; letter-spacing: -0.015em; color: var(--x-leaf-700); font-variant-numeric: tabular-nums; }
+.term__left b { font-size: 44px; font-weight: 600; letter-spacing: -0.04em; color: var(--x-leaf-800); margin-right: 2px; }
 .term__until { font-size: 14.5px; color: var(--x-ink-2); margin-top: 2px; font-variant-numeric: tabular-nums; }
 .term .measure { width: 100%; height: 12px; margin-top: 12px; -webkit-mask-image: none; mask-image: none; border-radius: 6px; }
 .term__ends { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12.5px; color: var(--x-ink-2); font-variant-numeric: tabular-nums; }
@@ -658,7 +688,7 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
 [data-enter] .panel { animation: panelIn var(--m-arrive) var(--ease-soft) both 80ms; }
 
 /* ── Insights ─────────────────────────────────────────────────────── */
-.ins { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 28px; padding: 28px 40px 64px; max-width: 1320px; }
+.ins { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 24px; padding: 24px 40px 64px; max-width: 1320px; }
 .ins__lead { grid-column: 1 / 6; align-self: center; }
 .ins__h { font-size: 44px; line-height: 1.06; font-weight: 500; letter-spacing: -0.032em; text-wrap: balance; }
 .ins__h b { font-weight: 600; }
@@ -666,7 +696,7 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
 .ins__week { grid-column: 6 / 13; position: relative; padding: 4px 0 0; }
 .arcade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; align-items: end; position: relative; z-index: 1; }
 .bay { display: grid; justify-items: center; row-gap: 0; }
-.bay__glass { position: relative; width: 100%; aspect-ratio: 78 / 124; border-radius: 999px 999px 8px 8px / 39% 39% 8px 8px; overflow: hidden; display: grid; place-items: end center; transform-origin: 50% 100%; }
+.bay__glass { position: relative; width: 100%; aspect-ratio: 78 / 100; border-radius: 999px 999px 8px 8px / 39% 39% 8px 8px; overflow: hidden; display: grid; place-items: end center; transform-origin: 50% 100%; }
 [data-enter] .bay__glass { animation: grow 420ms var(--ease-soft) both; animation-delay: calc(120ms + var(--i, 0) * 45ms); }
 .bay--on .bay__glass { background: linear-gradient(180deg, #56a67d 0%, #2f8259 46%, #1f6a48 100%); box-shadow: inset 0 0 0 1.5px #1c5f41, inset 0 10px 22px rgba(255, 255, 255, 0.2), 0 16px 26px -16px rgba(23, 85, 58, 0.75); color: rgba(255, 255, 255, 0.92); }
 .bay--off .bay__glass { background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.45)); box-shadow: inset 0 0 0 1.5px var(--x-edge); color: var(--x-ink-2); }
@@ -686,10 +716,10 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
 .mod--sage { background: linear-gradient(180deg, #e9f1e6, #dfebdd); border-radius: var(--x-r-sheet); box-shadow: inset 0 0 0 1px rgba(31, 106, 72, 0.14); padding: 20px 22px 0; overflow: hidden; display: flex; flex-direction: column; }
 .ins__weeks { grid-column: 1 / 6; }
 .ins__climb { grid-column: 6 / 9; padding-top: 20px; }
-.ins__started { grid-column: 9 / 13; }
+.ins__started { grid-column: 9 / 13; align-self: start; }
 .ins__left { grid-column: 1 / 9; }
 .ins__never { grid-column: 9 / 13; align-self: start; padding-top: 22px; }
-.weeks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; align-items: end; margin-top: auto; padding-top: 16px; height: 204px; }
+.weeks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; align-items: end; margin-top: auto; padding-top: 16px; height: 208px; }
 .wk { display: grid; grid-template-rows: auto auto; justify-items: center; align-content: end; height: 100%; }
 .wk__n { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--x-leaf-800); margin-bottom: 6px; }
 .wk__col { width: 100%; max-width: 62px; border-radius: 999px 999px 0 0 / 31px 31px 0 0; background: linear-gradient(180deg, #4f9f77 0%, #2f8259 50%, #1f6a48 100%); box-shadow: inset 0 0 0 1.5px #1c5f41, inset 0 8px 16px rgba(255, 255, 255, 0.18); transform-origin: 50% 100%; position: relative; }
@@ -722,6 +752,7 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
 .typical { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--x-line); font-size: 14px; color: var(--x-ink-2); line-height: 1.4; }
 .typical b { display: block; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; color: var(--x-ink); font-variant-numeric: tabular-nums; }
 .typical svg { flex: none; }
+.typical p { text-wrap: balance; }
 .how { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--x-line); }
 .how__bar { display: flex; gap: 3px; height: 30px; margin-top: 8px; }
 .how__seg { position: relative; min-width: 44px; border-radius: 8px; overflow: hidden; display: flex; align-items: center; gap: 6px; padding: 0 9px; font-size: 13px; font-weight: 600; color: var(--x-leaf-800); background: var(--x-leaf-200); box-shadow: inset 0 0 0 1px rgba(31, 106, 72, 0.25); font-variant-numeric: tabular-nums; }
@@ -730,19 +761,22 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
 .how__seg--hand { color: var(--x-brass-700); background: repeating-linear-gradient(135deg, rgba(118, 87, 25, 0.16) 0, rgba(118, 87, 25, 0.16) 2px, transparent 2px, transparent 7px), var(--x-brass-100); box-shadow: inset 0 0 0 1px rgba(118, 87, 25, 0.3); }
 .how__rows { margin-top: 8px; display: grid; row-gap: 3px; font-size: 13.5px; color: var(--x-ink-2); line-height: 1.4; }
 .how__rows b { color: var(--x-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-.spread { margin-top: 16px; }
-.spread__cells { display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); gap: 4px; align-items: end; }
-.spread__cell { position: relative; height: 16px; border-radius: 4px; background: var(--x-leaf-200); box-shadow: inset 0 0 0 1px rgba(31, 106, 72, 0.22); }
-.spread__cell[data-k="end"] { background: var(--x-leaf-600); box-shadow: inset 0 0 0 1px #1c5f41; }
-.spread__cell[data-k="after"] { background: rgba(255, 255, 255, 0.6); box-shadow: inset 0 0 0 1.3px var(--x-edge); }
-.spread__top { display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); gap: 4px; align-items: end; min-height: 74px; margin-bottom: 6px; }
-.spread__stack { justify-self: center; display: grid; justify-items: center; white-space: nowrap; width: 0; overflow: visible; }
-.spread__stack b { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--x-leaf-800); }
-.spread__stack span { font-size: 12.5px; color: var(--x-ink-2); line-height: 1.3; }
-.spread__stack i { width: 1.5px; height: 12px; background: var(--x-leaf-600); margin-top: 4px; border-radius: 1px; }
-.spread__ends { display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); gap: 4px; margin-top: 7px; font-size: 12px; color: var(--x-ink-3); line-height: 1.3; font-variant-numeric: tabular-nums; }
-.spread__ends span { white-space: nowrap; }
-.spread__ends span[data-y] { color: var(--x-ink-2); font-weight: 600; }
+/* time left: a ruler of months, from just started (left) to the end (right) */
+.tl { margin-top: 18px; --tl-gap: 6px; }
+.tl__cols { position: relative; display: grid; grid-template-columns: repeat(19, minmax(0, 1fr)); gap: var(--tl-gap); align-items: end; height: 122px;
+  background: repeating-linear-gradient(180deg, transparent 0, transparent 30px, rgba(21, 36, 28, 0.07) 30px, rgba(21, 36, 28, 0.07) 31px); }
+.tl__col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; }
+.tl__col b { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; line-height: 1; color: var(--x-leaf-800); margin-bottom: 7px; font-variant-numeric: tabular-nums; }
+.tl__col i { display: block; width: 100%; max-width: 46px; height: calc(var(--h, 0) * 86px); min-height: 10px; border-radius: 999px 999px 0 0 / 16px 16px 0 0; transform-origin: 50% 100%; }
+.tl__col--on i { background: linear-gradient(180deg, #4f9f77 0%, #2f8259 50%, #1f6a48 100%); box-shadow: inset 0 0 0 1.5px #1c5f41, inset 0 8px 16px rgba(255, 255, 255, 0.18); }
+.tl__col--held i { background: repeating-linear-gradient(135deg, rgba(31, 106, 72, 0.18) 0, rgba(31, 106, 72, 0.18) 2px, transparent 2px, transparent 6px), rgba(255, 255, 255, 0.6); box-shadow: inset 0 0 0 1.3px var(--x-edge); }
+[data-enter] .tl__col i { animation: grow 420ms var(--ease-soft) both; animation-delay: calc(360ms + var(--i, 0) * 24ms); }
+.tl__base { height: 6px; border-radius: 3px; background: var(--x-iron); margin: 0 -4px; box-shadow: 0 5px 9px -5px rgba(20, 38, 30, 0.5); }
+.tl__ticks { display: grid; grid-template-columns: repeat(19, minmax(0, 1fr)); gap: var(--tl-gap); margin-top: 8px; font-size: 12.5px; color: var(--x-ink-3); text-align: center; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.tl__ticks [data-on] { color: var(--x-ink); font-weight: 600; }
+.tl__axis { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12.5px; color: var(--x-ink-2); line-height: 1.3; }
+.tl__axis span:nth-child(2) { font-weight: 600; color: var(--x-ink); }
+.tl__sum { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--x-line); font-size: 14px; line-height: 1.45; color: var(--x-ink-2); font-variant-numeric: tabular-nums; }
 .never { font-size: 13.5px; color: var(--x-ink-2); line-height: 1.55; margin-top: 6px; text-wrap: pretty; }
 .counted { font-size: 12.5px; color: var(--x-ink-3); margin-top: 12px; line-height: 1.45; }
 
@@ -779,7 +813,10 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
   .brand__name { font-size: 16px; }
   .brand__sub { display: none; }
   .me { grid-column: 2; grid-row: 1; margin: 0; border: 0; padding: 8px 16px; }
-  .me__words, .maker, .frond { display: none; }
+  .me__words, .maker, .frond, .ra { display: none; }
+  .ra + .me { margin-top: 0; }
+  .reg__allow { display: flex; }
+  .reg__sub { display: none; }
   .me__av { width: 34px; height: 34px; }
   .nav { grid-column: 1 / -1; grid-row: 2; flex-direction: row; gap: 0; padding: 0 4px; background: var(--x-ground-lit); box-shadow: inset 0 -1px 0 var(--x-line-2); }
   .nav__item { flex: 1 1 0; justify-content: center; height: 48px; padding: 0 2px; border-radius: 10px; color: var(--x-ink-2); font-size: 14px; position: relative; }
@@ -790,30 +827,38 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
   @media (hover: hover) { .nav__item:hover { background: rgba(21, 36, 28, 0.05); color: var(--x-ink); } }
 }
 @media (max-width: 899px) {
-  .home { column-gap: 0; padding: 20px 16px 48px; }
+  .home { column-gap: 0; padding: 16px 16px 48px; }
   .h-ask, .h-card, .h-allow, .h-wait, .h-start, .h-season, .h-pulse { grid-column: 1 / -1; }
-  .h-allow { order: 2; grid-template-columns: minmax(0, 1fr); row-gap: 12px; margin-top: 22px; }
-  .h-wait { order: 3; margin: 22px 0 0; border-radius: var(--x-r-sheet); background: var(--x-sheet); }
+  .h-allow { order: 2; grid-template-columns: minmax(0, 1fr); row-gap: 10px; margin-top: 18px; }
+  .h-wait { order: 3; margin: 16px 0 0; border-radius: var(--x-r-sheet); background: var(--x-sheet); }
   .h-card { order: 4; min-height: 0; padding: 40px 0 6px; }
   .h-start { order: 5; margin: 26px 0 0; border-radius: var(--x-r-sheet); background: var(--x-sheet); }
   .h-season { order: 6; }
   .h-pulse { order: 7; flex-direction: column; align-items: flex-start; gap: 12px; }
   .h-card__set { margin-right: 10px; width: min(100%, 440px); }
   .greet { font-size: 15px; }
-  .question { font-size: 34px; margin: 4px 0 14px; }
-  .ask { flex-direction: column; gap: 10px; padding: 0; background: none; box-shadow: none; border-radius: 0; }
-  .ask:focus-within { box-shadow: none; }
-  .ask__input { flex: none; height: 56px; padding: 0 16px; border-radius: 16px; background: var(--x-sheet); box-shadow: 0 0 0 1px #7d8f83, inset 0 1px 2px rgba(21, 36, 28, 0.07); font-size: 17px; }
-  .ask__input:focus-visible { box-shadow: 0 0 0 2px var(--accent), 0 0 0 6px rgba(79, 70, 229, 0.18); }
-  .ask .btn { width: 100%; }
-  .ask__note { font-size: 14px; margin-top: 12px; }
-  .ask__more { margin-top: 8px; }
+  .question { font-size: 34px; margin: 2px 0 12px; }
+  .ask { padding: 5px; gap: 5px; border-radius: 18px; }
+  .ask__input { height: 50px; padding: 0 10px; font-size: 17px; }
+  .ask .btn { height: 50px; padding: 0 16px; font-size: 15px; border-radius: 13px; }
+  .ask__note { font-size: 14px; margin-top: 10px; }
+  .ask__more { margin-top: 6px; }
+  .allow__label { font-size: 14px; }
   .btn--sm { height: 44px; padding: 0 15px; font-size: 14px; }
   .allow__left { font-size: 52px; }
   .allow__given { font-size: 17px; }
+  /* on a phone the key stands beside the figure, so the eighty and the first line of the register share the first screen */
+  .allow__words { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 22px; align-items: end; }
+  .allow__label, .allow__renew, .allow__given { grid-column: 1 / -1; }
+  .allow__sentence { display: contents; }
+  .allow__left { grid-column: 1; grid-row: 3; }
+  .legend--side { display: grid; grid-column: 2; grid-row: 3; row-gap: 5px; margin: 0 0 7px; font-size: 13px; }
+  .allow__house .legend { display: none; }
+  .allow__renew { margin-top: 8px; }
+  .h-allow { row-gap: 8px; }
   .gh--desk { display: none; }
   .gh--phone { display: block; }
-  .page__head { padding: 13px 16px 11px; }
+  .page__head { padding: 11px 16px 9px; }
   .hrow { padding: 10px 16px; column-gap: 12px; row-gap: 8px; grid-template-columns: 34px minmax(0, 1fr); }
   .hrow__act { grid-column: 2; justify-self: start; }
   .hrow + .hrow::before { left: 62px; right: 16px; }
@@ -821,7 +866,7 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
   .hrow .time { grid-column: 2; }
   .page__more { padding: 10px 16px 6px 62px; }
   .season { overflow: hidden; }
-  .season__m:nth-of-type(even) span { visibility: hidden; }
+  .season__m:not(.season__m--y) span { visibility: hidden; }
   .give { padding: 14px 16px 48px; }
   .display { font-size: 40px; margin-bottom: 20px; }
   .choices { grid-template-columns: 1fr; }
@@ -841,8 +886,9 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
   .panel { padding: 6px 16px 48px; }
   .panel__names { font-size: 36px; }
   .panel__table { padding: 16px 12px 18px; margin-top: 14px; }
-  .copyrow { grid-template-columns: minmax(0, 1fr); row-gap: 8px; padding: 12px 0; }
-  .copyrow .btn { width: 100%; height: 48px; }
+  .ticket { padding: 2px 14px; }
+  .ticket__v { font-size: 12px; }
+  .hand__acts .btn { height: 48px; padding: 0 12px; }
   .takeback { grid-template-columns: minmax(0, 1fr); row-gap: 10px; }
   .back { height: 44px; }
   .ins { column-gap: 0; padding: 20px 16px 48px; row-gap: 26px; }
@@ -852,10 +898,15 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
   .bay__d { font-size: 13px; }
   .bay__n { font-size: 11.5px; }
   .bay__few { font-size: 11px; padding: 0 2px; }
-  .spread__ends span:nth-child(even) { visibility: hidden; }
+  .tl { --tl-gap: 2px; }
+  .tl__col b { font-size: 18px; }
+  .tl__ticks { font-size: 11.5px; }
+  .tl__ticks span:not([data-on]):not(:nth-child(3n+1)) { visibility: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  /* travel goes, the word and the colour stay: the new line keeps a still indigo tint */
+  .given[data-fresh="true"] .given__line { background-color: var(--x-iris-50); box-shadow: var(--x-sh-sheet), inset 0 0 0 1.5px var(--x-iris-300); }
 }
 </style>
 </head>
@@ -870,6 +921,7 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
   const VC = window.VC, F = VC.F, esc = VC.esc;
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const narrow = () => window.matchMedia("(max-width: 899px)").matches;
   const app = document.getElementById("app");
   const liveEl = document.querySelector("[data-live]");
   const toastEl = document.querySelector("[data-toast]");
@@ -1052,7 +1104,9 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
     return { start: p.redeemed, end, daysLeft, months, elapsed, left: VC.leftWords(daysLeft, months) };
   }
   const measure = (t) => `<span class="measure" style="--e:${f(t.elapsed * 100)}%" aria-hidden="true"></span>`;
-  const timeHtml = (t) => `<span class="time"><span class="time__left">${t.left}</span>${measure(t)}<span class="time__until">Runs until at least ${VC.shortDate(t.end, { year: "always" })}</span></span>`;
+  /* "17 months left" becomes a figure and its words; "Ends today" stays words. */
+  const leftHtml = (w) => { const m = /^(\d+)\s(.+)$/.exec(w); return m ? `<b>${m[1]}</b> ${m[2]}` : w; };
+  const timeHtml = (t) => `<span class="time"><span class="time__left">${leftHtml(t.left)}</span>${measure(t)}<span class="time__until">Runs until at least ${VC.shortDate(t.end, { year: "always" })}</span></span>`;
   function standing(p) {
     if (p.state === "send_failed") return ["Not delivered", "bad"];
     if (p.state === "sent") return ["Sent, not started", "wait"];
@@ -1080,6 +1134,18 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
   }
 
   /* ── Shell ───────────────────────────────────────────────────────── */
+  /* Away from Home the glasshouse is carried into the rail, small, so the
+     year's eighty are on every screen. Home has the full one on the page. */
+  function railAllowance() {
+    const c = VC.counts();
+    return `<a class="ra" href="?state=home" data-go="home" aria-label="${c.given} of ${c.allowance} plans given this year. ${c.left} left. Renews ${VC.longDate(F.venue.allowanceYear.renews)}.">
+      <span class="ra__h">This year's plans</span>
+      <span class="ra__n"><b>${c.left}</b> left</span>
+      <span class="ra__s">${c.given} of ${c.allowance} given</span>
+      ${miniHouse(c, -1)}
+      <span class="ra__s">Renews ${VC.shortDate(F.venue.allowanceYear.renews, { year: "always" })}</span>
+    </a>`;
+  }
   function shellHtml() {
     const places = [["home", "Home", "home"], ["plan", "Plans", "plans"], ["insights", "Insights", "insights"]];
     const here = S.state === "give" ? "home" : S.state;
@@ -1092,6 +1158,7 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
         <button type="button" class="nav__item" data-inert="Account">${icon("account")}<span>Account</span></button>
       </nav>
       <span class="frond">${sprig(232, 430, { p0: [26, 430], p1: [34, 236], p2: [168, 36], n: 13, len: 78, wid: 0.27, spread: 54, taper: 0.56, from: 0.1, to: 0.92 })}</span>
+      ${here === "home" ? "" : railAllowance()}
       <div class="me"><span class="me__av" aria-hidden="true">${esc(F.me.initials)}</span><span class="me__words"><span class="me__name">${esc(F.me.name)}</span><span class="me__role">${esc(VC.ROLE_WORDS[F.me.role].name)}</span></span><span class="sr">Signed in as ${esc(F.me.name)}</span></div>
       <p class="maker"><i></i>Signal Studio</p>
     </header>`;
@@ -1135,7 +1202,7 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
     let months = "", y = a.y, m = a.m, n = 0;
     while (y < endM.y || (y === endM.y && m < endM.m)) {
       const isoM = `${y}-${pad(m + 1)}-01`, jan = m === 0 || n === 0;
-      months += `<span class="season__m${jan ? " season__m--y" : ""}" style="left:${pct(isoM)}%"><span>${jan ? `${VC.MON[m]} ${y}` : VC.MON[m]}</span></span>`;
+      months += `<span class="season__m${jan ? " season__m--y" : ""}" style="left:${pct(isoM)}%"><span>${VC.MON[m]}</span>${jan ? `<span class="season__yr">${y}</span>` : ""}</span>`;
       m += 1; n += 1; if (m > 11) { m = 0; y += 1; }
     }
     const marks = dated.map((p) => {
@@ -1170,7 +1237,7 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
         <h1 class="question rise" style="--i:1" data-head tabindex="-1">Who is it for?</h1>
         <form class="ask rise" style="--i:2" data-form="ask" novalidate>
           <label class="sr" for="names">Their names</label>
-          <input class="ask__input" id="names" name="names" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Their names, like Orla &amp; Conor" value="${esc(S.homeNames)}">
+          <input class="ask__input" id="names" name="names" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="${narrow() ? "Their names" : "Their names, like Orla &amp; Conor"}" value="${esc(S.homeNames)}">
           <button class="btn btn--primary btn--xl" type="submit">Give a plan</button>
         </form>
         <p class="ask__note rise" style="--i:3">They get a private wedding plan, with the compliments of ${esc(F.venue.name)}.</p>
@@ -1181,14 +1248,15 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
         <div class="h-card__set" data-tilt><div class="h-card__tilt">${envelope}${cardHtml({ label: S.homeNames, live: true })}</div></div>
       </div>
       <section class="h-allow" aria-labelledby="allow-h">
-        <div class="rise" style="--i:3">
+        <div class="allow__words rise" style="--i:3">
           <h2 class="allow__label" id="allow-h">This year's plans</h2>
           <p class="allow__sentence" data-allowance-figure>${allowWords(c)}</p>
+          ${legendHtml(c).replace('class="legend"', 'class="legend legend--side"')}
           <p class="allow__renew">Renews ${VC.longDate(F.venue.allowanceYear.renews)}. <button type="button" class="link" data-inert="Account">More plans are available at a reduced rate.</button></p>
         </div>
         <div class="allow__house">
           ${glasshouse(c, { pw: 30, ph: 24, gap: 5, bay: 13, roof: 40, cls: "gh--desk" })}
-          ${glasshouse(c, { pw: 13, ph: 15, gap: 3, bay: 5, roof: 24, cls: "gh--phone", small: true })}
+          ${glasshouse(c, { pw: 13, ph: 12, gap: 3, bay: 5, roof: 17, cls: "gh--phone", small: true })}
           ${legendHtml(c)}
         </div>
       </section>
@@ -1396,8 +1464,11 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
         <p class="fine" style="margin-top:8px">Check the address with them, then send it. Or hand it over with the link and code below.</p></section>`;
     }
     const rows = p.code
-      ? `<div class="copyrow"><span><span class="copyrow__k">Their link</span><span class="copyrow__v">${esc(VC.redeemLink(p))}</span></span><button type="button" class="btn btn--primary" data-action="copy-link" data-plan="${p.id}">${icon("link")}<span>Copy link</span></button></div>
-         <div class="copyrow"><span><span class="copyrow__k">Their code</span><span class="copyrow__v copyrow__v--code">${esc(p.code)}</span></span><button type="button" class="btn btn--quiet" data-action="copy-code" data-plan="${p.id}">${icon("copy")}<span>Copy code</span></button></div>`
+      ? `<div class="ticket">
+           <p class="ticket__line"><span class="ticket__k">Their link</span><span class="ticket__v">${esc(VC.redeemLink(p)).replace("/redeem/", "/redeem/<wbr>")}</span></p>
+           <p class="ticket__line"><span class="ticket__k">Their code</span><span class="ticket__v ticket__v--code">${esc(p.code)}</span></p>
+         </div>
+         <div class="hand__acts"><button type="button" class="btn btn--primary" data-action="copy-link" data-plan="${p.id}">${icon("link")}<span>Copy link</span></button><button type="button" class="btn btn--quiet" data-action="copy-code" data-plan="${p.id}">${icon("copy")}<span>Copy code</span></button></div>`
       : '<p class="fine" style="margin-top:6px">Their link and code are being written.</p>';
     let again = "";
     if (p.delivery === "email" && p.state === "sent") {
@@ -1435,7 +1506,7 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
     }
     const how = p.delivery === "email" ? `By email, to ${esc(p.email || "")}` : "By hand, as a link and a code";
     const term = t ? `<section class="term" aria-labelledby="term-h"><h3 class="sr" id="term-h">How long it runs</h3>
-        <p class="term__left">${t.left}</p><p class="term__until">Runs until at least ${VC.longDate(t.end)}</p>
+        <p class="term__left">${leftHtml(t.left)}</p><p class="term__until">Runs until at least ${VC.longDate(t.end)}</p>
         <span class="measure" style="--e:${f(t.elapsed * 100)}%" role="img" aria-label="Started ${VC.longDate(t.start)}. Runs until at least ${VC.longDate(t.end)}."></span>
         <p class="term__ends"><span>Started ${VC.shortDate(t.start, { year: "always" })}</span><span>${VC.shortDate(t.end, { year: "always" })}</span></p>
         <p class="term__why">${TERM_MONTHS} months from the day they started.</p></section>` : "";
@@ -1458,6 +1529,7 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
     return `<div class="plans" data-open="${!!p}">
       <div class="reg">
         <div class="reg__head"><div><h1 class="title" data-head tabindex="-1">Plans</h1>
+          <p class="reg__sub">Every plan you have given. Couples who have not started sit above those who have.</p>
           <p class="reg__allow" data-allowance-figure><span><b>${c.given}</b> of <b>${c.allowance}</b> given this year. <b>${c.left}</b> left.</span><span class="bar80" style="--a:${a}%;--b:${b}%" role="img" aria-label="${c.started} started, ${c.waiting} given and not started, ${c.left} left."></span></p></div>
           <a class="btn btn--primary" href="?state=give" data-go="give">Give a plan</a></div>
         <div class="tools"><div class="find"><label class="sr" for="find">Find a couple</label>${icon("search")}<input class="input" id="find" type="text" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="Find a couple" value="${esc(S.find)}"></div>
@@ -1472,7 +1544,7 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
   function insightsHtml() {
     const I = F.insights, c = VC.counts(), d = VC.byDelivery(), wk = I.week;
     const on = wk.filter((x) => x.planning).length;
-    const few = `Fewer than ${VC.MIN_COUPLES}`;
+    const few = `Fewer than&nbsp;${VC.MIN_COUPLES}`;
     const plant = (i) => sprig(60, 84, { p0: [30, 84], p1: [26 + (i % 3) * 3, 52], p2: [32 - (i % 2) * 4, 10 + (i % 3) * 5], n: 6, len: 20, wid: 0.34, spread: 56, taper: 0.5, from: 0.2, to: 0.88 });
     const bays = wk.map((x, i) => {
       const t = VC.day(x.day);
@@ -1487,9 +1559,9 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
     const best = Math.max.apply(null, whole.map((w) => VC.showCount(w.couples) || 0));
     const cols = last.map((w, i) => {
       const n = VC.showCount(w.couples);
-      return n === null ? `<div class="wk wk--held"><span class="wk__n">${few}</span><span class="wk__col" style="--i:${i};height:34px"></span></div>`
-        : `<div class="wk"><span class="wk__n">${n}</span><span class="wk__col" style="--i:${i};height:${f((n / top) * 132)}px"></span></div>`;
-    }).join("") + (partial ? `<div class="wk wk--held"><span class="wk__n">${few}<br>so far</span><span class="wk__col" style="--i:4;height:${f((VC.MIN_COUPLES / top) * 132)}px"></span></div>` : "");
+      return n === null ? `<div class="wk wk--held"><span class="wk__n">${few}</span><span class="wk__col" style="--i:${i};height:36px"></span></div>`
+        : `<div class="wk"><span class="wk__n">${n}</span><span class="wk__col" style="--i:${i};height:${f((n / top) * 138)}px"></span></div>`;
+    }).join("") + (partial ? `<div class="wk wk--held"><span class="wk__n">${few}<br>so far</span><span class="wk__col" style="--i:4;height:${f((VC.MIN_COUPLES / top) * 138)}px"></span></div>` : "");
     const colLabels = last.map((w) => `<span><b>${VC.shortDate(w.start)}</b>week of</span>`).join("") + (partial ? `<span><b>${VC.shortDate(partial.start)}</b>this week</span>` : "");
     const lastN = VC.showCount(last[last.length - 1].couples);
     const weeksLine = lastN !== null && lastN === best ? `${lastN} couples last week, the most in a week since you joined.` : "How many couples used their plan at least once.";
@@ -1497,7 +1569,7 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
     /* plans given, as a climb up the trellis toward the year's eighty */
     const live = F.plans.filter((p) => !(p.state === "withdrawn" && F.venue.withdrawnUnstartedReturns));
     const cum = I.weeks.map((w) => live.filter((p) => VC.dayOf(p.made) < VC.addDays(w.start, 7)).length);
-    const CW = 280, CH = 206, x0 = 30, x1 = CW - 12, y0 = CH - 26, y1 = 22;
+    const CW = 280, CH = 186, x0 = 30, x1 = CW - 12, y0 = CH - 26, y1 = 22;
     const cx = (i) => x0 + ((x1 - x0) * i) / (cum.length - 1), cy = (n) => y0 - ((y0 - y1) * n) / c.allowance;
     const pts = [[x0 - 14, cy(0)]].concat(cum.map((n, i) => [cx(i), cy(n)]));
     let stem = `M${f(pts[0][0])} ${f(pts[0][1])}`;
@@ -1527,18 +1599,24 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
     const emailN = VC.showCount(d.email.given), handN = VC.showCount(d.code.given);
     const howBar = `<div class="how__bar" aria-hidden="true">${emailN !== null ? `<span class="how__seg" style="flex:${emailN}">${icon("mail")}<span>${emailN}</span></span>` : ""}${handN !== null ? `<span class="how__seg how__seg--hand" style="flex:${handN}">${icon("card")}<span>${handN}</span></span>` : ""}</div>`;
 
-    /* time left, as a spread over the eighteen months a plan runs */
+    /* time left on started plans: how many couples have each whole number of
+       months left, on a ruler that runs from just started to the end. A month
+       with fewer than three couples is drawn hatched and never counted. */
     const bins = {};
     VC.started().forEach((p) => { const t = termOf(p); bins[t.months] = (bins[t.months] || 0) + 1; });
     const keys = Object.keys(bins).map(Number).sort((x, y) => x - y), least = keys[0];
-    let tops = "", cells = "", ends = "";
-    for (let k = 1; k <= TERM_MONTHS; k += 1) {
-      const n = bins[k] ? VC.showCount(bins[k]) : null;
-      tops += `<span class="spread__stack">${bins[k] ? `<b>${n === null ? few : n}</b><span>${n === null ? "couples" : n === 1 ? "couple" : "couples"}, ${k} months left</span><i></i>` : ""}</span>`;
-      cells += `<span class="spread__cell" data-k="${bins[k] ? "end" : k < least ? "run" : "after"}"></span>`;
-      const mi = (VC.today.m + k) % 12, yr = VC.today.y + Math.floor((VC.today.m + k) / 12);
-      ends += `<span${mi === 0 || k === 1 ? " data-y" : ""}>${mi === 0 || k === 1 ? `${VC.MON[mi]} ${yr}` : VC.MON[mi]}</span>`;
+    const peak = Math.max.apply(null, keys.map((k) => VC.showCount(bins[k]) || 0).concat(1));
+    let tlCols = "", tlTicks = "";
+    for (let k = TERM_MONTHS; k >= 0; k -= 1) {
+      const has = !!bins[k], n = has ? VC.showCount(bins[k]) : null;
+      const kind = !has ? "" : n === null ? " tl__col--held" : " tl__col--on";
+      tlCols += `<span class="tl__col${kind}">${has && n !== null ? `<b>${n}</b>` : ""}${has ? `<i style="--h:${n === null ? 0.16 : f(n / peak)};--i:${TERM_MONTHS - k}"></i>` : ""}</span>`;
+      tlTicks += `<span${has ? " data-on" : ""}>${k}</span>`;
     }
+    const tlWords = keys.slice().reverse().map((k) => {
+      const n = VC.showCount(bins[k]);
+      return n === null ? `Fewer than ${VC.MIN_COUPLES} couples have ${k} months left.` : `${n} ${n === 1 ? "couple has" : "couples have"} ${k} ${k === 1 ? "month" : "months"} left.`;
+    }).join(" ");
     const still = VC.daysBetween(I.completeThrough, VC.todayIso);
     const words = ["no", "one", "two", "three", "four", "five", "six", "seven"];
 
@@ -1560,21 +1638,24 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
       <section class="mod ins__climb" aria-labelledby="climb-h">
         <h2 class="mod__h" id="climb-h">Plans given</h2><p class="mod__p">Since you joined on ${VC.shortDate(F.venue.since)}.</p>
         ${climb}
+        ${typical === null ? "" : `<div class="typical"><svg width="74" height="30" viewBox="0 0 74 30" aria-hidden="true" focusable="false"><rect x="1" y="6" width="22" height="16" rx="3" fill="#fbe7e0" stroke="#b96f62" stroke-width="1.300"/><path d="M7 6v16" stroke="#b96f62" stroke-width="1.300"/><path d="M28 14h22" stroke="#6c8073" stroke-width="1.500" stroke-linecap="round" stroke-dasharray="1 5"/><path fill="#2c7d57" d="${leafPath(20, 0.42)}" transform="translate(54 22) rotate(-45)"/></svg><p><b>${typical} ${typical === 1 ? "day" : "days"}</b>Typical time from given to started.</p></div>`}
       </section>
       <section class="mod mod--sheet ins__started" aria-labelledby="started-h">
         <h2 class="mod__h" id="started-h">Started</h2>
         <p class="big">${startedRate ? `${startedRate.numerator} <span>of ${startedRate.denominator}</span>` : "Too few to show yet"}</p>
         <p class="mod__p">${startedRate ? `couples have started. ${c.waiting} are waiting to start.` : "A rate is shown once five plans are given."}</p>
         <svg class="bed" viewBox="0 0 ${BW} 42" aria-hidden="true" focusable="false"><path class="bed__soil" d="M2 39H${BW - 2}"/>${bed}</svg>
-        ${typical === null ? "" : `<div class="typical"><svg width="74" height="30" viewBox="0 0 74 30" aria-hidden="true" focusable="false"><rect x="1" y="6" width="22" height="16" rx="3" fill="#fbe7e0" stroke="#b96f62" stroke-width="1.300"/><path d="M7 6v16" stroke="#b96f62" stroke-width="1.300"/><path d="M28 14h22" stroke="#6c8073" stroke-width="1.500" stroke-linecap="round" stroke-dasharray="1 5"/><path fill="#2c7d57" d="${leafPath(20, 0.42)}" transform="translate(54 22) rotate(-45)"/></svg><p><b>${typical} ${typical === 1 ? "day" : "days"}</b>Most start within ${typical} ${typical === 1 ? "day" : "days"} of getting their plan.</p></div>`}
         <div class="how"><h3 class="mod__h">How they were given</h3>${howBar}
           <p class="how__rows"><span>By email: ${rateWords(d.email.rate, d.email.given)}.</span><span>By hand: ${rateWords(d.code.rate, d.code.given)}.</span></p></div>
       </section>
       <section class="mod mod--sheet ins__left" aria-labelledby="left-h">
         <h2 class="mod__h" id="left-h">Time left on started plans</h2>
-        <p class="mod__p">Every started plan has at least ${least} months left. Each one runs ${TERM_MONTHS} months from the day the couple started.</p>
-        <div class="spread" role="img" aria-label="${keys.map((k) => `${VC.showCount(bins[k]) === null ? few : bins[k]} couples have ${k} months left`).join(". ")}.">
-          <div class="spread__top">${tops}</div><div class="spread__cells">${cells}</div><div class="spread__ends">${ends}</div>
+        <p class="mod__p">${keys.length ? `Every started plan has at least ${least} ${least === 1 ? "month" : "months"} left. ${tlWords}` : "No couple has started yet."} Each plan runs ${TERM_MONTHS} months from the day the couple started.</p>
+        <div class="tl" role="img" aria-label="${esc(tlWords)}">
+          <div class="tl__cols">${tlCols}</div>
+          <div class="tl__base" aria-hidden="true"></div>
+          <div class="tl__ticks" aria-hidden="true">${tlTicks}</div>
+          <p class="tl__axis" aria-hidden="true"><span>Just started</span><span>Months left</span><span>Near the end</span></p>
         </div>
       </section>
       <section class="mod ins__never" aria-labelledby="never-h">
@@ -1607,7 +1688,9 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
     document.documentElement.dataset.state = S.state;
     if (S.first) app.dataset.enter = "true"; else delete app.dataset.enter;
     app.innerHTML = shellHtml() + `<main class="main" id="main">${viewHtml()}</main>`;
-    if (S.first || o.count) countUp(app);
+    /* The figure counts only when it changes (a plan was just given), never
+       on arrival: a number that performs on every visit stops being read. */
+    if (o.count) countUp(app);
     if (S.first) window.setTimeout(() => { delete app.dataset.enter; }, 1500);
     S.first = false;
     bindTilt();

@@ -1,2 +1,6 @@
 # Packed from shots/ by build-compare.mjs. The evidence is shots/, in Git LFS.
 compare/frames/
+# Built from visual/review.json and visual/shots/ by visual/build-review.mjs; published as an artifact.
+visual/review.html
+# Render checks of the review page itself.
+visual/shots/_review-*.png

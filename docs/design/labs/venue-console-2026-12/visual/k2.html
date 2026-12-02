@@ -185,7 +185,8 @@ textarea.input { height: auto; min-height: 168px; padding: 14px 18px; line-heigh
 
 /* ── The card: paper, lit from within. What the couple receives. ── */
 .card { container-type: inline-size; position: relative; width: 100%; margin: 0; will-change: transform; transition: transform var(--t-enter) var(--ease-out); }
-.card__paper { position: relative; display: flex; flex-direction: column; aspect-ratio: 7 / 4; padding: 5.6cqw 6.4cqw 4.6cqw; border-radius: max(10px, 3cqw); overflow: hidden; color: var(--paper-ink);
+/* 7 by 4 is the least the card may be; long names or a narrow phone let it grow rather than clip. */
+.card__paper { position: relative; display: flex; flex-direction: column; min-height: calc(400cqw / 7); padding: 5.6cqw 6.4cqw 4.6cqw; border-radius: max(10px, 3cqw); overflow: hidden; color: var(--paper-ink);
   background: radial-gradient(120% 95% at 28% 18%, #fffefa 0, var(--paper-0) 34%, var(--paper-1) 76%, var(--paper-2) 100%);
   box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(255, 255, 255, 0.55), 0 1px 2px rgba(30, 27, 75, 0.4), 0 20px 44px -16px rgba(4, 4, 28, 0.9), 0 44px 90px -34px rgba(4, 4, 28, 0.75); }
 .card__paper::before { content: ""; position: absolute; inset: 2.2cqw; border: 1px solid rgba(30, 27, 75, 0.13); border-radius: max(6px, 1.8cqw); pointer-events: none; }
@@ -206,7 +207,7 @@ textarea.input { height: auto; min-height: 168px; padding: 14px 18px; line-heigh
 .card__names { margin-top: 0.4cqw; font-size: max(32px, 9cqw); font-weight: 300; line-height: 1.06; letter-spacing: -0.038em; overflow-wrap: anywhere; text-wrap: balance; }
 .card__names .amp { font-weight: 200; color: #a8621a; }
 /* Before there are names the line is drawn, not written: an outline waiting for ink. */
-.card__names[data-empty="true"] { color: #fffdf7; -webkit-text-stroke: 2px rgba(30, 27, 75, 0.44); paint-order: stroke fill; }
+.card__names[data-empty="true"] { color: #fffdf7; -webkit-text-stroke: 2px rgba(30, 27, 75, 0.6); paint-order: stroke fill; }
 .card__date { min-height: 1.4em; margin-top: 1cqw; font-size: max(12.5px, 3.1cqw); line-height: 1.4; color: var(--paper-ink-2); font-variant-numeric: tabular-nums; }
 .card__foot { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 3cqw; padding-top: 2.4cqw; border-top: 1px solid rgba(30, 27, 75, 0.16); font-size: max(11.5px, 2.6cqw); line-height: 1.45; color: var(--paper-ink-2); }
 .card__how { min-width: 0; text-wrap: pretty; }
@@ -292,6 +293,8 @@ textarea.input { height: auto; min-height: 168px; padding: 14px 18px; line-heigh
 .row--failed:hover { background: linear-gradient(90deg, rgba(238, 96, 136, 0.26), rgba(238, 96, 136, 0.08) 72%); }
 .row--off .row__who b { font-weight: 500; color: var(--ink-3); text-decoration: line-through; text-decoration-color: var(--mark); }
 .row[data-open="true"] { background: linear-gradient(90deg, rgba(99, 102, 241, 0.42), rgba(99, 102, 241, 0.2)); box-shadow: inset 3px 0 0 var(--indigo-200), inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 -1px 0 rgba(165, 180, 252, 0.3); }
+/* On the lit line the quiet words step up a tone, so they hold 4.5:1 on indigo. */
+.row[data-open="true"] .row__who span, .row[data-open="true"] .row__stand span, .row[data-open="true"] .cool { color: var(--ink-2); }
 .row[data-new="true"] { background: linear-gradient(90deg, rgba(99, 102, 241, 0.36), rgba(99, 102, 241, 0.12)); box-shadow: inset 3px 0 0 var(--indigo-300); animation: land var(--t-carry) var(--ease-out) 320ms both; }
 @keyframes land { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
 .cool { display: inline-flex; align-items: center; gap: 7px; height: 34px; font-size: 13px; line-height: 1.2; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -406,10 +409,10 @@ textarea.input { height: auto; min-height: 168px; padding: 14px 18px; line-heigh
 .phead { display: flex; align-items: center; gap: 22px; }
 .title { font-size: 44px; font-weight: 600; line-height: 1.05; letter-spacing: -0.042em; }
 .phead__allow { min-width: 0; margin-left: 6px; }
-.phead__allow p { font-size: 14px; line-height: 1.3; color: var(--ink-2); white-space: nowrap; }
+.phead__allow p { font-size: 15px; line-height: 1.3; color: var(--ink-2); white-space: nowrap; }
 .phead__allow b { color: var(--ink-1); font-variant-numeric: tabular-nums; }
-.phead__allow .rail { margin-top: 5px; height: 14px; }
-.phead__allow .pip { width: 2px; height: 10px; gap: 1.5px; }
+.phead__allow .rail { margin-top: 6px; height: 16px; }
+.phead__allow .pip { width: 2px; height: 12px; }
 .phead .btn { margin-left: auto; }
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 14px 0 12px; }
 .search { position: relative; flex: 1 1 220px; max-width: 300px; }
@@ -427,7 +430,9 @@ textarea.input { height: auto; min-height: 168px; padding: 14px 18px; line-heigh
 .sheet__empty p { margin-top: 4px; font-size: 14px; color: var(--ink-2); }
 
 .panel { position: sticky; top: 72px; max-height: calc(100vh - 84px); overflow-x: hidden; overflow-y: auto; border-radius: 24px; background: linear-gradient(180deg, rgba(40, 42, 102, 0.94), rgba(26, 27, 70, 0.94)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 0 0 1px rgba(165, 180, 252, 0.3), 0 36px 72px -32px rgba(4, 4, 28, 1), 0 0 0 1px rgba(8, 8, 40, 0.5); }
-.panel__in { padding: 14px 22px 18px; }
+.panel__in { padding: 14px 22px 30px; }
+/* The panel scrolls on its own: a soft fall-off at its foot says there is more below. */
+.panel::after { content: ""; position: sticky; bottom: 0; display: block; height: 32px; margin-top: -32px; pointer-events: none; background: linear-gradient(180deg, rgba(26, 27, 70, 0), rgba(26, 27, 70, 0.96)); }
 .panel__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; margin-bottom: 8px; }
 .status { display: inline-flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
 .status--bad { color: var(--rose-300); }
@@ -447,6 +452,10 @@ textarea.input { height: auto; min-height: 168px; padding: 14px 18px; line-heigh
 .panel__h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 9px; }
 .panel__h p { font-size: 12.5px; line-height: 1.3; color: var(--ink-3); text-align: right; }
 .entered { margin-top: 10px; font-size: 13.5px; line-height: 1.45; color: var(--ink-2); }
+.facts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 20px; }
+.facts > div:last-child { grid-column: 1 / -1; }
+.facts dt { font-size: 12.5px; line-height: 1.3; color: var(--ink-3); }
+.facts dd { margin-top: 2px; font-size: 14.5px; line-height: 1.4; color: var(--ink-1); overflow-wrap: anywhere; }
 .copy { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 7px 7px 7px 14px; border-radius: 12px; background: rgba(8, 9, 30, 0.5); box-shadow: inset 0 0 0 1px var(--edge), inset 0 2px 5px rgba(0, 0, 0, 0.3); }
 .copy + .copy { margin-top: 8px; }
 .copy__label { display: block; font-size: 12.5px; line-height: 1.3; color: var(--ink-3); }
@@ -541,7 +550,8 @@ textarea.input { height: auto; min-height: 168px; padding: 14px 18px; line-heigh
 .wk__stack i { height: 7px; border-radius: 3.5px; background: linear-gradient(180deg, #ffe7b4, var(--amber-400) 70%, #e39a31); box-shadow: 0 0 8px -1px rgba(248, 184, 78, 0.7); }
 .wk__label { font-size: 12.5px; line-height: 1.3; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .wk--held b { font-size: 12.5px; font-weight: 500; line-height: 1.25; letter-spacing: 0; color: var(--ink-2); text-align: center; text-wrap: balance; }
-.wk--held .wk__stack i { background: none; box-shadow: inset 0 0 0 1px var(--mark); }
+/* Held back is drawn the one way it is drawn everywhere: a veil, never empty slots that could be counted. */
+.wk--held .wk__stack i { height: 27px; border-radius: 4px; background: repeating-linear-gradient(135deg, rgba(133, 137, 199, 0.9) 0 2px, transparent 2px 6px); box-shadow: inset 0 0 0 1px var(--mark); }
 .beam { display: flex; gap: 3px; height: 14px; margin-top: 14px; }
 .beam i { border-radius: 4px; }
 .beam__on { background: linear-gradient(180deg, #ffe7b4, var(--amber-400) 70%, #e39a31); box-shadow: 0 0 12px -1px rgba(248, 184, 78, 0.75); }
@@ -562,10 +572,9 @@ textarea.input { height: auto; min-height: 168px; padding: 14px 18px; line-heigh
 .spread__col b { margin-bottom: 3px; font-size: 12.5px; font-weight: 600; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
 .spread__axis { display: grid; grid-template-columns: repeat(18, 1fr); gap: 2px; margin-top: 4px; }
 .spread__axis i { height: 5px; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--mark); }
-.spread__ends { display: grid; grid-template-columns: repeat(18, 1fr); gap: 2px; margin-top: 5px; font-size: 12.5px; line-height: 1.3; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.spread__ends span { text-align: center; }
-.spread__ends span:first-child { text-align: left; }
-.spread__ends span:last-child { text-align: right; }
+.spread__ends { display: grid; grid-template-columns: repeat(18, 1fr); gap: 2px; margin-top: 6px; font-size: 12.5px; line-height: 1.3; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.spread__ends span { justify-self: center; }
+.spread__ends span:last-child { justify-self: end; }
 .ins__foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 48px; align-items: start; margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--edge); }
 .ins__foot .fine { max-width: 96ch; margin-top: 0; }
 .ins__foot .fine b { color: var(--ink-2); }
@@ -625,22 +634,22 @@ textarea.input { height: auto; min-height: 168px; padding: 14px 18px; line-heigh
   .act { height: 36px; }
   .act::after { inset: -6px -4px; }
 
-  .counter { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 8px 0 12px; }
+  .counter { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 6px 0 8px; }
   .hello { font-size: 14px; }
   .question { font-size: 34px; }
   .give__main .question { font-size: 36px; }
   .ask { margin-top: 10px; }
-  .ask__field { flex-direction: column; align-items: stretch; height: auto; padding: 0; gap: 8px; border-radius: 0; background: none; box-shadow: none; }
-  .ask__field:hover, .ask__field:focus-within { box-shadow: none; }
-  .ask__field input { flex: none; height: 50px; padding: 0 16px; border-radius: 14px; background: rgba(8, 9, 30, 0.55); box-shadow: inset 0 0 0 1px var(--edge-2), inset 0 2px 5px rgba(0, 0, 0, 0.4); font-size: 18px; }
-  .ask__field input:focus-visible { box-shadow: inset 0 0 0 1.5px var(--indigo-300), 0 0 0 4px rgba(129, 140, 248, 0.3); }
-  .ask__field .btn { height: 48px; }
-  .ask__note { margin-top: 10px; font-size: 14px; }
+  /* One object on the phone too: the field and its action share a row, so the
+     action is a lit key in the counter rather than a slab across the screen. */
+  .ask__field { height: 58px; padding: 5px 5px 5px 16px; gap: 6px; border-radius: 16px; }
+  .ask__field input { font-size: 17px; letter-spacing: -0.012em; }
+  .ask__field .btn { height: 48px; padding: 0 16px; border-radius: 12px; font-size: 15.5px; }
+  .ask__note { margin-top: 8px; font-size: 14px; }
   .ask__gets { display: none; }
   .counter__stage { width: min(100%, 300px); margin-inline: auto; }
   .counter__stage .card { transform: rotate(-1.4deg); }
 
-  .allow { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 0 12px; }
+  .allow { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 10px 0 10px; }
   .allow__figure { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 0 16px; }
   .allow__given { grid-column: 2; grid-row: 1; align-self: end; font-size: 15px; text-align: right; }
   .allow__left { grid-column: 1; grid-row: 1 / span 2; margin: 0; gap: 8px; }
@@ -654,17 +663,19 @@ textarea.input { height: auto; min-height: 168px; padding: 14px 18px; line-heigh
   .ledger { gap: 14px; }
   .sheet__head { flex-wrap: wrap; min-height: 44px; padding: 10px 16px 8px; }
   .sheet__note { display: none; }
-  .row__line { grid-template-columns: 22px minmax(0, 1fr); grid-template-areas: "lan who" "lan stand" "time time"; row-gap: 1px; min-height: 58px; padding: 10px 14px 10px 16px; }
+  /* A phone line reads down, not across: who and their wedding beside the next
+     step, then where it stands at full width under it, then time left. */
+  .row__line { grid-template-columns: 22px minmax(0, 1fr); grid-template-areas: "lan who" "lan stand" "time time"; row-gap: 3px; min-height: 58px; padding: 10px 14px 11px 16px; }
   .row__line > .lan { grid-area: lan; align-self: start; margin-top: 2px; }
   .row__who { grid-area: who; }
-  .row__who span { display: none; }
+  .row--next .row__who { min-height: 38px; }
   .row__stand { grid-area: stand; display: flex; flex-wrap: wrap; gap: 0 6px; align-items: baseline; }
   .row__stand b { font-size: 13.5px; }
   .row__stand span::before { content: "· "; }
   .row__time { grid-area: time; padding-top: 7px; }
   .row__time:empty { display: none; }
-  .row__next { top: 9px; right: 12px; transform: none; }
-  .row--next .row__who { padding-right: 128px; }
+  .row__next { top: 11px; right: 12px; transform: none; }
+  .row--next .row__who { padding-right: 132px; }
   .cool { height: 36px; font-size: 12.5px; }
   .ledger__more { justify-content: flex-start; }
 
@@ -769,6 +780,7 @@ textarea.input { height: auto; min-height: 168px; padding: 14px 18px; line-heigh
   const $$ = (sel, root) => Array.from((root || app).querySelectorAll(sel));
   const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const FINE = matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const PHONE = matchMedia("(max-width: 760px)");
   const VIEWS = ["home", "give", "plan", "insights"];
   const TERM_MONTHS = Math.round(VC.TERM_DAYS / 30.4375);
   const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
@@ -896,7 +908,7 @@ textarea.input { height: auto; min-height: 168px; padding: 14px 18px; line-heigh
   const SEAL = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle class="seal__ring" cx="24" cy="24" r="21"/><g class="seal__lan"><rect x="21.4" y="11.6" width="5.2" height="2.8" rx="1"/><rect x="17.4" y="15.4" width="13.2" height="17.6" rx="6.6"/><rect x="21.4" y="34" width="5.2" height="2.2" rx="1"/></g><circle class="seal__flame" cx="24" cy="24.4" r="3"/></svg>';
   function cardFoot(o) {
     if (o.code) return `<p class="card__how">To start, open<span class="card__link"><span class="nb">${VC.redeemLink({ code: "" })}</span><wbr><b class="nb">${esc(o.code)}</b></span></p>`;
-    return `<p class="card__how">${esc(o.foot || "Their own link and code are written here when the plan is made.")}</p>`;
+    return `<p class="card__how">${esc(o.foot || "Their link and code are written here once it is made.")}</p>`;
   }
   function cardHtml(o) {
     const has = !!(o.label && o.label.trim());
@@ -999,7 +1011,7 @@ textarea.input { height: auto; min-height: 168px; padding: 14px 18px; line-heigh
           <h1 class="question" data-head tabindex="-1">Who is it for?</h1>
           <form class="ask" data-form="ask" novalidate>
             <label class="sr" for="names">Their names</label>
-            <div class="ask__field"><input id="names" name="names" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Their names, like Orla &amp; Conor" value="${esc(S.names)}"><button class="btn btn--primary btn--xl" type="submit">Give a plan</button></div>
+            <div class="ask__field"><input id="names" name="names" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="${PHONE.matches ? "Their names" : "Their names, like Orla &amp; Conor"}" value="${esc(S.names)}"><button class="btn btn--primary btn--xl" type="submit">Give a plan</button></div>
           </form>
           <p class="ask__note"><span class="ask__gets">They get a private wedding plan, with the compliments of ${esc(F.venue.name)}. </span><a class="link" href="${href("give")}" data-action="several">Give several at once</a></p>
         </div>
@@ -1014,7 +1026,7 @@ textarea.input { height: auto; min-height: 168px; padding: 14px 18px; line-heigh
         <div class="allow__lights" data-lights>
           <div role="img" aria-label="${allowLabel(c)}">
             ${festoon(kinds, { per: 40, pitch: 21, lw: 15, gap: 15, rowH: 60, sag: 13, top: 5 }, "festoon--desk")}
-            ${festoon(kinds, { per: 20, pitch: 17, lw: 10, gap: 18, rowH: 23, sag: 5, top: 3 }, "festoon--phone")}
+            ${festoon(kinds, { per: 20, pitch: 17, lw: 10, gap: 18, rowH: 21, sag: 4.5, top: 3 }, "festoon--phone")}
           </div>
           <div class="allow__under">
             <ul class="key"><li>${lan("started", 11)}<span><b>${c.started}</b> started</span></li><li>${lan("given", 11)}<span><b>${c.waiting}</b> given, not started</span></li><li>${lan("off", 11)}<span><b>${c.left}</b> left</span></li></ul>
@@ -1024,7 +1036,7 @@ textarea.input { height: auto; min-height: 168px; padding: 14px 18px; line-heigh
       </section>
       <section class="ledger wrap" aria-label="The register">
         <div class="sheet sheet--waiting" data-group="waiting">
-          <div class="sheet__head"><h2>Waiting to start</h2><span class="count">${c.waiting}</span>${c.failed ? `<span class="flag">${icon("alert", 14)}${c.failed} not delivered</span>` : ""}<span class="sheet__note">Soonest wedding first</span></div>
+          <div class="sheet__head"><h2>Waiting to start</h2><span class="count">${c.waiting}</span>${c.failed ? `<span class="flag">${icon("alert", 14)}${c.failed} not delivered</span>` : ""}<span class="sheet__note">${waiting.length > show ? `The first ${word(show)}, soonest wedding first.` : "Soonest wedding first."}</span></div>
           ${waiting.length ? `<ul>${waiting.slice(0, show).map((p) => rowHtml(p)).join("")}</ul>` : '<div class="sheet__empty"><b>Nobody is waiting.</b><p>Every couple you have given a plan to has started.</p></div>'}
         </div>
         <div class="sheet sheet--started" data-group="started">
@@ -1345,9 +1357,9 @@ textarea.input { height: auto; min-height: 168px; padding: 14px 18px; line-heigh
     const partial = I.weeks.find((w) => w.partial);
     const weeks = whole.map((w) => {
       const n = w.withheld ? null : VC.showCount(w.couples);
-      if (n === null) return `<li class="wk wk--held"><b>Fewer than ${VC.MIN_COUPLES}</b><span class="wk__stack">${"<i></i>".repeat(VC.MIN_COUPLES)}</span><span class="wk__label">${VC.shortDate(w.start)}</span></li>`;
+      if (n === null) return `<li class="wk wk--held"><b>Fewer than ${VC.MIN_COUPLES}</b><span class="wk__stack"><i></i></span><span class="wk__label">${VC.shortDate(w.start)}</span></li>`;
       return `<li class="wk"><b>${n}</b><span class="wk__stack">${"<i></i>".repeat(n)}</span><span class="wk__label">${VC.shortDate(w.start)}</span></li>`;
-    }).join("") + (partial ? `<li class="wk wk--held"><b>Fewer than ${VC.MIN_COUPLES} so far</b><span class="wk__stack">${"<i></i>".repeat(VC.MIN_COUPLES)}</span><span class="wk__label">${VC.shortDate(partial.start)}</span></li>` : "");
+    }).join("") + (partial ? `<li class="wk wk--held"><b>Fewer than ${VC.MIN_COUPLES} so far</b><span class="wk__stack"><i></i></span><span class="wk__label">${VC.shortDate(partial.start)}</span></li>` : "");
     const typical = VC.typicalDaysToStart();
     const startedRate = VC.rate(c.started, c.given);
     const way = (ic, name, o) => `<div class="way"><dt>${icon(ic, 16)}${name}<b>${VC.showCount(o.given) === null ? "" : `${o.given} given`}</b></dt>
@@ -1391,14 +1403,14 @@ textarea.input { height: auto; min-height: 168px; padding: 14px 18px; line-heigh
           ${startedRate ? `<p class="cell__fig"><b>${startedRate.numerator} of ${startedRate.denominator}</b> couples have started</p>
           <div class="beam" role="img" aria-label="${c.started} started, ${c.waiting} waiting to start."><i class="beam__on" style="flex:${c.started}"></i><i class="beam__wait" style="flex:${c.waiting}"></i></div>
           <ul class="legend"><li>${lan("started", 10)}<span><b>${c.started}</b> started</span></li><li>${lan("given", 10)}<span><b>${c.waiting}</b> waiting</span></li></ul>` : '<p class="cell__fig">Too few to show yet</p>'}
-          ${typical === null ? "" : `<p class="note">Most start within <b style="color:var(--ink-1)">${typical} ${typical === 1 ? "day" : "days"}</b> of getting their plan.</p>`}</section>
+          ${typical === null ? "" : `<p class="note">Typically <b style="color:var(--ink-1)">${typical} ${typical === 1 ? "day" : "days"}</b> from getting their plan to starting it.</p>`}</section>
         <section class="cell"><h2>How plans reached them</h2>
           <dl class="ways">${way("mail", "Emailed", d.email)}${way("hand", "Handed over", d.code)}</dl></section>
         <section class="cell"><h2>Time left on started plans</h2>
           <p class="cell__fig">${spreadWords}</p>
           <div class="spread" role="img" aria-label="${months.map((mth) => (VC.showCount(bins[mth]) === null ? `fewer than ${n3} couples with ${mth} months left` : `${bins[mth]} couples with ${mth} months left`)).join(", ")}.">${cols}</div>
           <div class="spread__axis" aria-hidden="true">${"<i></i>".repeat(TERM_MONTHS)}</div>
-          <div class="spread__ends" aria-hidden="true"><span>1 month left</span><span>${TERM_MONTHS} months</span></div>
+          <div class="spread__ends" aria-hidden="true">${[1, 6, 12].map((mth) => `<span style="grid-column:${mth}">${mth}</span>`).join("")}<span style="grid-column:${TERM_MONTHS - 5} / span 6">${TERM_MONTHS} months left</span></div>
           <p class="note">${firstEnd ? `The first to end runs until at least ${VC.longDate(firstEnd)}.` : ""}${held ? ` Groups smaller than ${n3} are not drawn.` : ""}</p></section>
       </div>
       <div class="ins__foot">
@@ -1437,7 +1449,7 @@ textarea.input { height: auto; min-height: 168px; padding: 14px 18px; line-heigh
     if (!lights || !num || c.left === null) return;
     lights.dataset.dark = "true";
     requestAnimationFrame(() => requestAnimationFrame(() => { delete lights.dataset.dark; }));
-    const from = c.allowance, to = c.left, ms = 520, t0 = performance.now();
+    const from = c.allowance, to = c.left, ms = 480, t0 = performance.now();
     const tick = (now) => {
       const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
       num.textContent = String(Math.round(from + (to - from) * e));

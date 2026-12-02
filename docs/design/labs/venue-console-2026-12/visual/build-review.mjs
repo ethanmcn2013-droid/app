@@ -71,12 +71,12 @@ const tone = (n) => (typeof n !== "number" ? "none" : n >= 9 ? "top" : n >= 8 ? 
 const ranked = data.candidates.slice().sort((a, b) => (b.mean ?? 0) - (a.mean ?? 0));
 const board = `
 <table class="board">
-  <thead><tr><th scope="col" class="board__who">Look</th>${data.lenses.map((l) => `<th scope="col">${esc(l.title)}</th>`).join("")}<th scope="col" class="board__sum">Average</th><th scope="col" class="board__sum">Lowest</th></tr></thead>
+  <thead><tr><th scope="col" class="board__who">Look</th><th scope="col" class="board__sum">Average</th><th scope="col" class="board__sum">Lowest</th>${data.lenses.map((l) => `<th scope="col">${esc(l.title)}</th>`).join("")}</tr></thead>
   <tbody>
   ${ranked.map((c, i) => `<tr${c.control ? ' class="is-control"' : ""}${c.key === data.decision?.base ? ' data-base="true"' : ""}>
     <th scope="row" class="board__who"><span class="board__rank">${i + 1}</span><a href="#${c.key}">${esc(c.name)}</a>${c.control ? '<span class="tag">the build you saw</span>' : ""}${c.key === data.decision?.base ? '<span class="tag tag--pick">chosen as the base</span>' : ""}</th>
-    ${data.lenses.map((l) => `<td data-tone="${tone(c.scores?.[l.id])}">${fmt(c.scores?.[l.id])}</td>`).join("")}
     <td class="board__sum" data-tone="${tone(c.mean)}">${fmt(c.mean)}</td><td class="board__sum" data-tone="${tone(c.min)}">${fmt(c.min)}</td>
+    ${data.lenses.map((l) => `<td data-tone="${tone(c.scores?.[l.id])}">${fmt(c.scores?.[l.id])}</td>`).join("")}
   </tr>`).join("")}
   </tbody>
 </table>`;
@@ -158,7 +158,10 @@ const html = `<!DOCTYPE html>
   .boardwrap { overflow-x: auto; background: var(--paper); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 1px 0 #fff inset, 0 18px 40px -28px rgba(49,46,129,.35); }
   .board { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; min-width: 760px; }
   .board th, .board td { padding: 15px 14px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
-  .board thead th { font: 500 11px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+  .board thead th, .board thead th.board__who { font: 500 11px/1.35 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); white-space: normal; vertical-align: bottom; max-width: 120px; }
+  .board thead th.board__who { max-width: none; }
+  .board .board__sum + td:not(.board__sum), .board thead .board__sum + th:not(.board__sum) { border-left: 1px solid var(--line); }
+  .board td.board__sum { font: 600 18px/1 var(--mono); }
   .board tbody tr:last-child th, .board tbody tr:last-child td { border-bottom: 0; }
   .board .board__who { text-align: left; padding-left: 22px; font-weight: 600; font-size: 16px; }
   .board__rank { display: inline-block; width: 26px; font: 500 12px/1 var(--mono); color: var(--ink-3); }

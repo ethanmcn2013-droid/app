@@ -29,7 +29,7 @@
    Indigo 700/800 #4338ca / #3730a3  the wall in shade.
    Night          #1e1b4b  the card's band and the colour inside shadows.
    Indigo 100     #e0e7ff  small type on the wall (4.7:1 at the lit corner),
-                           and the plate for "given, not started".
+                           and the plate for "waiting to start".
    Jade / Pine    #0e8f61 / #0b6b49  STARTED. Marks and words on bone.
    Mint           #8cf0c2  started, on the indigo wall. Mint plate #c9f3de.
    Persimmon      #ff5b35  NEEDS YOU. One plate, for what was not delivered.
@@ -149,7 +149,7 @@ b, strong { font-weight: 600; }
 .btn__swap .ico--tick { opacity: 0; stroke-dasharray: 18; stroke-dashoffset: 18; }
 .btn[data-done="true"] { --bg: var(--x-mint); --bd: var(--x-mint); --fg: var(--x-night); }
 .btn[data-done="true"] .ico--copy { opacity: 0; transform: scale(.6); }
-.btn[data-done="true"] .ico--tick { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 280ms var(--x-out) 40ms, opacity 60ms; }
+.btn[data-done="true"] .ico--tick { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 280ms var(--x-out) 40ms, opacity 120ms var(--x-out); }
 
 .input { display: block; width: 100%; min-height: 56px; padding: 0 18px; border: 1.5px solid var(--x-ink); border-radius: var(--x-r-ctl); background: #fff; color: var(--x-ink); font: 500 18px/1.2 "Geist", sans-serif; letter-spacing: -.018em; caret-color: var(--indigo-600); transition: box-shadow var(--x-quick) var(--x-out), border-color var(--x-quick) var(--x-out); }
 .input::placeholder { color: var(--x-ink-3); font-weight: 400; opacity: 1; }
@@ -186,7 +186,7 @@ textarea.input { padding: 14px 18px; min-height: 148px; line-height: 1.5; resize
 .card { position: relative; width: 100%; container-type: inline-size; transform-origin: 0 0; }
 .card--hero { view-transition-name: plan-card; }
 .card__body { --amp: var(--indigo-600); --sub: var(--x-ink-2); position: relative; color: var(--x-ink); display: grid; grid-template-columns: 26% minmax(0, 1fr); aspect-ratio: 3 / 2; overflow: hidden; border-radius: var(--x-r-print); background: var(--x-paper); box-shadow: var(--x-sh-print); transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 460ms var(--x-soft); }
-.card[data-tilting="true"] .card__body { transition: transform 140ms linear; }
+.card[data-tilting="true"] .card__body { transition: transform 140ms var(--x-out); }
 .card__band { position: relative; display: grid; place-items: center; overflow: hidden; background: linear-gradient(168deg, var(--indigo-800) 0%, var(--x-night) 82%); }
 .card__band::after { content: ""; position: absolute; inset: 0; background: var(--x-grain); mix-blend-mode: soft-light; opacity: .6; }
 .card__ini { display: flex; flex-direction: column; align-items: center; color: #fff; font: 600 21cqw/.84 "Geist", sans-serif; letter-spacing: -.05em; }
@@ -221,7 +221,7 @@ textarea.input { padding: 14px 18px; min-height: 148px; line-height: 1.5; resize
 .eighty i { display: block; aspect-ratio: 3 / 2; border-radius: 1.5px; background: #fff; }
 .eighty .is-s { background: var(--x-mint); }
 .eighty .is-w { background: transparent; box-shadow: inset 0 0 0 1.5px var(--x-mint); }
-.eighty .is-new { animation: unit-new 900ms var(--x-out) 260ms backwards; }
+.eighty .is-new { animation: unit-new 480ms var(--x-out) 260ms backwards; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 12px; font: 400 12.5px/1.3 "Geist", sans-serif; color: var(--indigo-100); }
 .legend li { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .legend b { color: #fff; }
@@ -267,7 +267,7 @@ textarea.input { padding: 14px 18px; min-height: 148px; line-height: 1.5; resize
 .row--failed::before { inset: 0; background: rgba(19, 18, 24, .07); }
 .row--gone .row__name { color: var(--x-ink-2); text-decoration: line-through; text-decoration-thickness: 1px; }
 .row[data-new="true"] { animation: land var(--x-arrive) var(--x-soft) 420ms backwards; }
-.row[data-new="true"]::after { content: ""; position: absolute; inset: 0 -10px; z-index: -1; border-radius: 4px; background: var(--indigo-100); animation: tint 2600ms var(--x-out) 600ms forwards; }
+.row[data-new="true"]::after { content: ""; position: absolute; inset: 0 -10px; z-index: -1; border-radius: 4px; background: var(--indigo-100); animation: tint-out 480ms var(--x-out) 2200ms forwards; }
 
 /* Time left: a figure, its unit, and an eighteen month rule with the part
    already used left open. */
@@ -275,8 +275,8 @@ textarea.input { padding: 14px 18px; min-height: 148px; line-height: 1.5; resize
 .term__n { font: 600 32px/1 "Geist", sans-serif; letter-spacing: -.05em; }
 .term__body { display: grid; gap: 4px; min-width: 0; }
 .term__u { font: 600 13px/1 "Geist", sans-serif; letter-spacing: -.01em; color: var(--fill-words, var(--x-pine)); white-space: nowrap; }
-.term__rule { display: block; width: 96px; height: 8px; background: linear-gradient(90deg, var(--track, rgba(19, 18, 24, .28)) 0 var(--e, 0%), var(--fill, var(--x-jade)) var(--e, 0%) 100%); -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 calc(100% / 18 - 2px), transparent calc(100% / 18 - 2px) calc(100% / 18)); mask-image: repeating-linear-gradient(90deg, #000 0 calc(100% / 18 - 2px), transparent calc(100% / 18 - 2px) calc(100% / 18)); }
-.term__until { display: none; font-size: 12.5px; line-height: 1.3; color: var(--sub); white-space: nowrap; }
+.term__rule { display: block; width: 100%; min-width: 96px; height: 8px; background: linear-gradient(90deg, var(--track, rgba(19, 18, 24, .28)) 0 var(--e, 0%), var(--fill, var(--x-jade)) var(--e, 0%) 100%); -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 calc(100% / 18 - 2px), transparent calc(100% / 18 - 2px) calc(100% / 18)); mask-image: repeating-linear-gradient(90deg, #000 0 calc(100% / 18 - 2px), transparent calc(100% / 18 - 2px) calc(100% / 18)); }
+.term__until { display: block; font-size: 12px; line-height: 1.3; color: var(--sub); white-space: nowrap; }
 
 /* ── Home ───────────────────────────────────────────────────────────── */
 .home__ask { padding: 10px var(--x-gut) 10px; }
@@ -445,8 +445,8 @@ textarea.input { padding: 14px 18px; min-height: 148px; line-height: 1.5; resize
 .day[data-on="false"] { background: transparent; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .85); color: #fff; }
 .day[data-on="false"] .day__d small { font-weight: 400; line-height: 1.15; }
 .ins-hero__note { margin-top: 14px; max-width: 52ch; font-size: 13.5px; line-height: 1.45; color: var(--indigo-100); }
-.cols { display: flex; align-items: flex-end; gap: 10px; height: 232px; margin-top: 20px; border-bottom: 2px solid var(--x-ink); }
-.col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; height: 100%; }
+.cols { display: flex; align-items: stretch; gap: 10px; height: 232px; margin-top: 20px; border-bottom: 2px solid var(--x-ink); }
+.col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
 .col__n { font: 600 36px/1 "Geist", sans-serif; letter-spacing: -.05em; margin-bottom: 6px; }
 .col__bar { background: var(--indigo-600); border-radius: 2px 2px 0 0; transform-origin: 50% 100%; }
 .col--held .col__bar { height: 26%; background: repeating-linear-gradient(135deg, rgba(19, 18, 24, .5) 0 1.5px, transparent 1.5px 7px); box-shadow: inset 0 0 0 1.5px var(--x-ink); border-bottom: 0; }
@@ -469,10 +469,20 @@ textarea.input { padding: 14px 18px; min-height: 148px; line-height: 1.5; resize
 .units i.is-held { background: repeating-linear-gradient(135deg, rgba(19, 18, 24, .55) 0 1.5px, transparent 1.5px 6px); box-shadow: inset 0 0 0 1.5px var(--x-ink); }
 .ins-typical { background: var(--x-night); color: #fff; --sub: var(--indigo-100); }
 .ins-typical .ins__sub { color: var(--indigo-100); }
-.span { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; font: 500 13px/1 "Geist", sans-serif; color: var(--indigo-100); }
-.span__line { position: relative; height: 2px; background: rgba(255, 255, 255, .5); }
-.span__line::before, .span__line::after { content: ""; position: absolute; top: -5px; width: 12px; height: 12px; border-radius: 50%; background: #fff; }
-.span__line::before { left: 0; } .span__line::after { right: 0; background: var(--x-mint); }
+.ins-typical__fig span { font-size: 14px; line-height: 1.35; font-weight: 400; letter-spacing: -.01em; color: var(--indigo-100); }
+.ins-typical__fig span b { color: #fff; font-weight: 600; }
+/* Days from given to started, counted in groups of three or more: a short
+   stack of bricks per group, the typical ones in mint. */
+.dist { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; align-items: end; padding-bottom: 3px; border-bottom: 1.5px solid rgba(255, 255, 255, .62); }
+.dist__col { display: flex; flex-direction: column-reverse; gap: 3px; min-width: 0; }
+.dist__col i { display: block; height: 7px; border-radius: 1px; background: var(--x-mint); }
+.dist__col[data-in="false"] i { background: transparent; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .78); }
+.dist__col b { order: 99; margin-bottom: 2px; font: 600 15px/1 "Geist", sans-serif; letter-spacing: -.03em; }
+.dist__col--held { height: 24px; justify-content: flex-end; }
+.dist__col--held i { height: 100%; background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .6) 0 1.5px, transparent 1.5px 6px); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .78); }
+.dist__x { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 7px; font: 500 12px/1.2 "Geist", sans-serif; letter-spacing: -.01em; color: var(--indigo-100); }
+.dist__x span { min-width: 0; white-space: nowrap; }
+.spread__ends { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; font: 500 12.5px/1.3 "Geist", sans-serif; color: var(--indigo-800); }
 .how { display: grid; gap: 18px; margin-top: 20px; }
 .how__row h3 { font: 500 19px/1.2 "Geist", sans-serif; letter-spacing: -.025em; }
 .how__row .units { margin-top: 8px; justify-content: flex-start; }
@@ -480,9 +490,11 @@ textarea.input { padding: 14px 18px; min-height: 148px; line-height: 1.5; resize
 .how__row p { margin-top: 7px; font-size: 14px; color: var(--x-ink-2); }
 .how__row p b { color: var(--x-ink); }
 .ins-spread { background: var(--indigo-100); --sub: var(--indigo-800); }
-.spread { display: grid; grid-template-columns: repeat(19, minmax(0, 1fr)); align-items: end; gap: 3px; min-height: 96px; margin-top: 18px; padding-bottom: 3px; border-bottom: 2px solid var(--x-ink); }
-.spread__col { display: flex; flex-direction: column-reverse; gap: 3px; position: relative; }
-.spread__col i { display: block; aspect-ratio: 2 / 1; border-radius: 1.5px; background: var(--indigo-600); }
+.spread { display: grid; grid-template-columns: repeat(19, minmax(0, 1fr)); align-items: end; gap: 3px; min-height: 96px; padding-bottom: 3px; border-bottom: 2px solid var(--x-ink); }
+.spread__col { display: flex; flex-direction: column-reverse; gap: 2px; position: relative; }
+.spread__col i { display: block; height: 6px; border-radius: 1px; background: var(--indigo-600); }
+/* A ruler tick under every month, so an empty month reads as measured, not missing. */
+.spread__col::after { content: ""; position: absolute; left: 50%; bottom: -10px; width: 1.5px; height: 5px; margin-left: -.75px; background: var(--indigo-800); }
 .spread__col b { order: 99; margin-bottom: 3px; text-align: center; font: 600 15px/1 "Geist", sans-serif; letter-spacing: -.03em; }
 .spread__x { display: grid; grid-template-columns: repeat(19, minmax(0, 1fr)); gap: 3px; margin-top: 7px; font-size: 12.5px; color: var(--indigo-800); text-align: center; }
 .ins-foot { display: grid; gap: 16px; padding: 26px var(--x-gut) 48px; border-top: 2px solid var(--x-ink); }
@@ -490,21 +502,21 @@ textarea.input { padding: 14px 18px; min-height: 148px; line-height: 1.5; resize
 .ins-foot b { color: var(--x-ink); }
 
 /* ── Entrance: once, when the console opens ─────────────────────────── */
-.app[data-enter="true"] .wallfield { animation: hang 520ms var(--x-out) backwards; }
+.app[data-enter="true"] .wallfield { animation: hang 480ms var(--x-out) backwards; }
 .app[data-enter="true"] .card--hero { animation: print 460ms var(--x-soft) 140ms backwards; }
 .app[data-enter="true"] .display, .app[data-enter="true"] .hello { animation: rise 380ms var(--x-out) 40ms backwards; }
-.app[data-enter="true"] .row { animation: rise var(--x-arrive) var(--x-out) backwards; animation-delay: calc(180ms + var(--i, 0) * 34ms); }
+.app[data-enter="true"] .row { animation: rise var(--x-arrive) var(--x-out) backwards; animation-delay: calc(180ms + min(var(--i, 0), 10) * 34ms); }
 .app[data-enter="true"] .col__bar, .app[data-enter="true"] .step { animation: grow 460ms var(--x-out) backwards; animation-delay: calc(200ms + var(--i, 0) * 40ms); }
 @keyframes hang { from { clip-path: inset(0 0 100% -160px); } to { clip-path: inset(0 0 0 -160px); } }
 @keyframes print { from { opacity: 0; transform: translateY(14px) scale(.965); } }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
 @keyframes grow { from { transform: scaleY(0); } }
 @keyframes land { from { opacity: 0; transform: translateY(-10px); } }
-@keyframes tint { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes tint-out { to { opacity: 0; } }
 @keyframes seal { from { opacity: 0; transform: rotate(-22deg) scale(1.3); } }
 @keyframes roll-out { to { transform: translateY(-100%); opacity: 0; } }
 @keyframes roll-in { from { transform: translateY(100%); opacity: 0; } }
-@keyframes unit-new { 0%, 40% { background: #fff; box-shadow: 0 0 0 5px rgba(255, 255, 255, .4); } }
+@keyframes unit-new { from { background: #fff; box-shadow: 0 0 0 5px rgba(255, 255, 255, .4); } }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 200ms; animation-timing-function: cubic-bezier(.23, 1, .32, 1); }
 ::view-transition-group(plan-card) { animation-duration: 440ms; animation-timing-function: cubic-bezier(.32, .72, 0, 1); }
 ::view-transition-old(rail), ::view-transition-new(rail) { animation: none; }
@@ -543,7 +555,7 @@ textarea.input { padding: 14px 18px; min-height: 148px; line-height: 1.5; resize
   :root { --x-gut: 28px; }
   .home__lines .row__who .row__sub, .home__lines .state + .row__sub { display: block; }
   .tools { grid-template-columns: minmax(0, 1fr) auto; }
-  .term__until { display: block; }
+  .term__until { font-size: 12.5px; }
   .term__rule { width: 100%; min-width: 150px; }
   .only-phone { display: none; }
 }
@@ -590,7 +602,7 @@ textarea.input { padding: 14px 18px; min-height: 148px; line-height: 1.5; resize
 
   .main { border-left: 1px solid var(--x-rule); }
   .display { font-size: 92px; line-height: .94; }
-  .row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 150px 140px; column-gap: 20px; }
+  .row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 130px 140px; column-gap: 20px; }
   .row__main, .row:has(.row__next) .row__main { grid-column: 1 / 4; grid-template-columns: subgrid; column-gap: 20px; row-gap: 0; min-height: 60px; padding: 9px 0; }
   .row--started .row__main, .row--gone .row__main { grid-column: 1 / -1; }
   .row__who { grid-column: 1; } .row__state { grid-column: 2; }
@@ -607,6 +619,7 @@ textarea.input { padding: 14px 18px; min-height: 148px; line-height: 1.5; resize
   .term__body { flex: 1; }
   .btn--sm { min-height: 40px; }
   .wait { min-height: 40px; }
+  .wait > span:last-child { width: min-content; }
   .group__head { flex-wrap: nowrap; padding: 11px 0 10px; }
   .group__head h2, .group__count { font-size: 24px; }
   .group__note { flex: 1; text-align: right; }
@@ -650,20 +663,22 @@ textarea.input { padding: 14px 18px; min-height: 148px; line-height: 1.5; resize
   .stage__mode { font-size: 16px; }
   .scene { margin-top: 30px; max-width: 500px; }
   .mail { padding: 22px 26px 26px; }
-  .scene[data-how="email"] .scene__card { width: calc(100% + 16px); margin-left: -54px; }
+  /* The card lifts out of the letter: its band hangs past the sheet's left
+     edge onto the wall, and its right edge keeps the letter's measure. */
+  .scene[data-how="email"] .scene__card { width: calc(100% + 54px); margin-left: -54px; }
   .scene[data-how="code"] { max-width: 540px; }
   .mail__names { font-size: 34px; }
   .seal { width: 96px; height: 96px; top: -26px; right: -22px; font-size: 14px; }
   .given .display { font-size: 72px; }
 
   /* Plans */
-  .plans { display: grid; grid-template-columns: minmax(0, 1fr) 456px; align-items: start; }
+  .plans { display: grid; grid-template-columns: minmax(0, 1fr) 476px; align-items: start; }
   .app[data-open="true"] .register { display: block; }
   .register { padding: 36px 40px 80px 48px; }
   .register .display { font-size: 64px; }
   .tools { margin: 26px 0 26px; }
   .seg button { flex: none; min-height: 40px; }
-  .panel, .panel--rest { display: block; position: sticky; top: 0; height: 100vh; min-height: 0; overflow-y: auto; padding: 16px 32px 32px; }
+  .panel, .panel--rest { display: block; position: sticky; top: 0; height: 100vh; min-height: 0; overflow-y: auto; padding: 16px 28px 32px; }
   .panel__bar { justify-content: flex-end; min-height: 44px; }
   .close { margin: 0 -8px 0 0; padding: 0 8px 0 12px; }
   .close .ico--back, .close .close__back { display: none; }
@@ -682,30 +697,63 @@ textarea.input { padding: 14px 18px; min-height: 148px; line-height: 1.5; resize
   .row[data-open="true"] .term__n { color: #fff; }
   .row[data-open="true"] .btn { --fg: #fff; --bd: rgba(255, 255, 255, .78); --wipe: rgba(255, 255, 255, .16); }
 
-  /* Insights: a wall of unequal plates. */
-  .ins { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); }
-  .ins__block { padding: 36px 40px 38px; }
-  .ins h2 { font-size: 26px; }
-  .ins-hero { grid-column: span 7; padding: 40px 48px 40px; }
-  .ins-weeks { grid-column: span 5; padding-top: 40px; }
-  .ins-given { grid-column: span 4; padding-left: 48px; }
+  /* Insights: a wall of unequal plates, hung so the whole wall is in one
+     view. Three rows: the week and the weeks; given, started and how soon;
+     how plans went out and how long is left. The notes sit below. */
+  .ins { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: minmax(344px, auto) minmax(284px, auto) minmax(272px, auto) auto; }
+  .ins__block { padding: 28px 40px 24px; }
+  .ins h2 { font-size: 24px; }
+  .ins__sub { margin-top: 4px; }
+  .ins-hero { grid-column: span 7; padding: 30px 48px 24px; }
+  .ins-weeks { grid-column: span 5; padding: 30px 40px 24px; }
+  .ins-given { grid-column: span 4; padding-left: 48px; padding-right: 32px; }
   .ins-started { grid-column: span 5; }
-  .ins-typical { grid-column: span 3; }
-  .ins-how { grid-column: span 6; padding-left: 48px; }
-  .ins-spread { grid-column: span 6; }
+  .ins-typical { grid-column: span 3; padding-left: 36px; padding-right: 28px; }
+  .ins-how { grid-column: span 5; padding-left: 48px; }
+  .ins-spread { grid-column: span 7; padding-right: 48px; }
   .ins-foot { grid-column: 1 / -1; grid-template-columns: 1fr 1.6fr; gap: 40px; padding: 30px 48px 56px; }
-  .ins-hero__lead { font-size: 24px; }
-  .bigfig { font-size: 140px; }
-  .ins-hero__rest { padding-bottom: 10px; font-size: 44px; }
-  .week { gap: 10px; margin-top: 30px; }
-  .day { min-height: 88px; padding: 10px 10px 9px; }
-  .day__d { font-size: 30px; }
+  .ins-hero__lead { font-size: 22px; }
+  .bigfig { font-size: 132px; }
+  .ins-hero__rest { padding-bottom: 8px; font-size: 42px; }
+  .week { gap: 10px; margin-top: 18px; }
+  .day { min-height: 74px; padding: 9px 10px 8px; }
+  .day__d { font-size: 28px; }
   .day__d small { font-size: 12px; }
-  .ins-hero__note { margin-top: 18px; font-size: 14px; }
-  .cols { gap: 16px; height: 232px; }
+  .ins-hero__note { margin-top: 12px; max-width: none; font-size: 13.5px; }
+  .ins-weeks .cols { flex: 1 1 auto; height: auto; min-height: 150px; gap: 16px; margin-top: 14px; }
   .cols__x { gap: 16px; }
-  .col__n { font-size: 44px; }
-  .ins-started .bigfig, .ins-given .bigfig, .ins-typical .bigfig { font-size: 112px; }
+  .col__n { font-size: 40px; }
+  .ins-started .bigfig, .ins-given .bigfig, .ins-typical .bigfig { font-size: 88px; }
+  .ins-given__fig, .ins-started__fig, .ins-typical__fig { margin-top: 10px; }
+  .ins__fill { padding-top: 12px; }
+  .steps { height: 56px; margin-top: 0; }
+  .ins-how .how { gap: 14px; margin-top: 18px; }
+  .ins-how .how__row { display: grid; grid-template-columns: 124px minmax(0, 1fr); column-gap: 16px; align-items: start; }
+  .ins-how .how__row h3 { grid-row: 1 / 3; padding-top: 3px; }
+  .ins-how .how__row .units { margin-top: 0; }
+  .ins-how .how__row p { margin-top: 6px; }
+  .spread { margin-top: 0; }
+  .ins-spread .ins__sub, .ins-weeks .ins__sub { max-width: 60ch; }
+}
+
+/* ── A smaller desk, 1100 to 1359: the wall and the panel give way first,
+   so the register keeps its columns and the question keeps one line. ── */
+@media (min-width: 1100px) and (max-width: 1359px) {
+  .home { --card: 380px; --wall: 360px; }
+  .home__ask .display { font-size: clamp(60px, calc(7.5vw - 16px), 92px); }
+  .poster__fig { font-size: 116px; }
+  .row { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 112px 128px; column-gap: 16px; }
+  .row__main, .row:has(.row__next) .row__main { column-gap: 16px; }
+  .plans { grid-template-columns: minmax(0, 1fr) 400px; }
+  .register { padding-right: 32px; }
+  .row[data-open="true"] { margin-right: -32px; padding-right: 32px; }
+  .panel, .panel--rest { padding-left: 24px; padding-right: 24px; }
+  .give { grid-template-columns: minmax(0, 500px) minmax(0, 1fr); }
+  .give__form { padding-right: 36px; }
+  .stage { padding-left: 64px; padding-right: 36px; }
+  .bigfig { font-size: 112px; }
+  .ins-given .bigfig, .ins-started .bigfig, .ins-typical .bigfig { font-size: 76px; }
+  .dist__x span { white-space: normal; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -885,7 +933,7 @@ textarea.input { padding: 14px 18px; min-height: 148px; line-height: 1.5; resize
     while (kinds.length < c.allowance) kinds.push("l");
     kinds.length = c.allowance;
     const lastGiven = c.started + c.waiting - 1;
-    return `<div class="eighty" role="img" aria-label="${c.started} started, ${c.waiting} given and not started, ${c.left} left, of ${c.allowance}.">${kinds.map((k, i) => `<i class="is-${k}${fresh && i > lastGiven - fresh && i <= lastGiven ? " is-new" : ""}"></i>`).join("")}</div>`;
+    return `<div class="eighty" role="img" aria-label="${c.started} started, ${c.waiting} waiting to start, ${c.left} left, of ${c.allowance}.">${kinds.map((k, i) => `<i class="is-${k}${fresh && i > lastGiven - fresh && i <= lastGiven ? " is-new" : ""}"></i>`).join("")}</div>`;
   }
   const leftFigure = (c) => `<span class="poster__n num"><span class="roll"${S.from !== null && S.from !== c.left ? ` data-from="${S.from}"` : ""} data-left><span>${c.left}</span></span></span>`;
   function posterHtml() {
@@ -894,7 +942,7 @@ textarea.input { padding: 14px 18px; min-height: 148px; line-height: 1.5; resize
       <h2 class="poster__say" id="poster-h" data-allowance-figure><span class="num">${c.given}</span> of <span class="num">${c.allowance}</span> given this year.</h2>
       <p class="poster__fig">${leftFigure(c)}<span class="poster__u">left<span class="sr">.</span></span></p>
       ${eightyHtml(c)}
-      <ul class="legend" aria-hidden="true"><li><i class="is-s"></i><b>${c.started}</b> started</li><li><i class="is-w"></i><b>${c.waiting}</b> given, not started</li><li><i></i><b>${c.left}</b> left</li></ul>
+      <ul class="legend" aria-hidden="true"><li><i class="is-s"></i><b>${c.started}</b> started</li><li><i class="is-w"></i><b>${c.waiting}</b> waiting to start</li><li><i></i><b>${c.left}</b> left</li></ul>
       <p class="poster__more">Renews ${VC.longDate(F.venue.allowanceYear.renews)}. <a class="link" href="?state=home" data-inert="Account">More plans <span class="only-desk">are available </span>at a reduced rate.</a></p>
     </section>`;
   }
@@ -903,7 +951,7 @@ textarea.input { padding: 14px 18px; min-height: 148px; line-height: 1.5; resize
     return `<div class="railplate railplate--allow wallfield on-indigo" aria-label="This year's plans">
       <p class="poster__say"><span class="num">${c.given}</span> of <span class="num">${c.allowance}</span> given this year.</p>
       <p class="poster__fig">${leftFigure(c)}<span class="poster__u">left</span></p>
-      <div class="railbar" role="img" aria-label="${c.started} started, ${c.waiting} given and not started, ${c.left} left, of ${c.allowance}."><i class="is-s" style="flex:${c.started} 1 0"></i><i class="is-w" style="flex:${c.waiting} 1 0"></i><i style="flex:${c.left} 1 0"></i></div>
+      <div class="railbar" role="img" aria-label="${c.started} started, ${c.waiting} waiting to start, ${c.left} left, of ${c.allowance}."><i class="is-s" style="flex:${c.started} 1 0"></i><i class="is-w" style="flex:${c.waiting} 1 0"></i><i style="flex:${c.left} 1 0"></i></div>
     </div>`;
   }
   function weekSentence() {
@@ -1156,7 +1204,7 @@ textarea.input { padding: 14px 18px; min-height: 148px; line-height: 1.5; resize
     } else items.push('<li data-done="true">Ready to hand over</li>');
     if (p.state === "withdrawn") items.push(`<li data-done="true">Withdrawn ${VC.when(p.withdrawn, { time })} <span>by ${esc(p.withdrawnBy || "")}</span></li>`);
     else if (p.state === "redeemed") items.push(`<li data-done="true"><b>Started ${dayMonth(p.redeemed)}</b></li>`);
-    else items.push('<li data-done="false">Not started yet</li>');
+    else items.push(`<li data-done="false">Not started yet. <span>It runs ${termMonths} months from the day they start.</span></li>`);
     return `<section class="panel__sec"><h3>So far</h3><ol class="trail">${items.join("")}</ol></section>`;
   }
   function panelHtml(p) {
@@ -1246,12 +1294,21 @@ textarea.input { padding: 14px 18px; min-height: 148px; line-height: 1.5; resize
     const cols = whole.concat(part).map((w, i) => {
       const n = w.withheld || w.partial ? null : VC.showCount(w.couples);
       return n === null ? `<div class="col col--held" style="--i:${i}"><span class="col__n">${few} so far</span><span class="col__bar"></span></div>`
-        : `<div class="col" style="--i:${i}"><b class="col__n num">${n}</b><span class="col__bar" style="height:${pct(n / top * .78)}"></span></div>`;
+        : `<div class="col" style="--i:${i}"><b class="col__n num">${n}</b><span class="col__bar" style="height:${pct(n / top * .7)}"></span></div>`;
     }).join("");
     const colsX = whole.concat(part).map((w) => `<span>${VC.shortDate(w.start)}</span>`).join("");
     const steps = givenSteps(), stepTop = Math.max.apply(null, steps.map((s) => s.total).concat(1));
     const typical = VC.typicalDaysToStart();
-    const units = (n, of, held) => `<div class="units" aria-hidden="true">${Array.from({ length: of }, (_, i) => `<i class="${held ? "is-held" : i < n ? "" : "is-open"}"></i>`).join("")}</div>`;
+    /* Days from given to started, in four groups. A group of fewer than
+       three couples is held back and drawn as hatching, never as a count. */
+    const toStart = VC.started().map((p) => VC.daysBetween(VC.dayOf(p.made), p.redeemed));
+    const DIST = [["Same day", 0, 0], ["1 day", 1, 1], ["2 days", 2, 2], ["3 or more", 3, Infinity]];
+    const dist = DIST.map(([label, lo, hi]) => ({ label, lo, n: VC.showCount(toStart.filter((d) => d >= lo && d <= hi).length) }));
+    const distHtml = `<div class="dist" role="img" aria-label="${dist.map((g) => `${g.label}: ${g.n === null ? few.toLowerCase() : g.n}`).join(". ")}.">${dist.map((g) => g.n === null
+      ? '<div class="dist__col dist__col--held"><i></i></div>'
+      : `<div class="dist__col" data-in="${typical !== null && g.lo <= typical}">${Array.from({ length: g.n }, () => "<i></i>").join("")}<b class="num">${g.n}</b></div>`).join("")}</div>
+      <div class="dist__x" aria-hidden="true">${dist.map((g) => `<span>${g.label}</span>`).join("")}</div>`;
+    const units =(n, of, held) => `<div class="units" aria-hidden="true">${Array.from({ length: of }, (_, i) => `<i class="${held ? "is-held" : i < n ? "" : "is-open"}"></i>`).join("")}</div>`;
     const howRow = (label, h) => `<div class="how__row"><h3>${label}</h3>${units(h.rate ? h.rate.numerator : 0, h.given, !h.rate)}<p>${h.rate ? `<b>${h.rate.numerator} of ${h.rate.denominator}</b> have started.` : h.given ? `<b>${h.given}</b> given this way. Too few to show a rate yet.` : "None given this way yet."}</p></div>`;
     const buckets = {};
     VC.started().forEach((p) => { const t = term(p); buckets[t.monthsLeft] = (buckets[t.monthsLeft] || 0) + 1; });
@@ -1279,7 +1336,7 @@ textarea.input { padding: 14px 18px; min-height: 148px; line-height: 1.5; resize
       <section class="ins__block ins-given" aria-labelledby="ins-given-h">
         <h2 id="ins-given-h">Plans given</h2>
         <p class="ins__sub">Week by week, since you joined on ${dayMonth(F.venue.since)}.</p>
-        <p class="ins-given__fig"><b class="bigfig num">${c.given}</b><span>given so far,<br>of ${c.allowance} this year</span></p>
+        <p class="ins-given__fig"><b class="bigfig num">${c.given}</b><span>of ${c.allowance} given<br>this year</span></p>
         <div class="ins__fill"><div class="steps" role="img" aria-label="${steps.map((s) => `${s.total} by the week of ${VC.shortDate(s.start)}`).join(", ")}.">${steps.map((s, i) => `<span class="step" style="height:${pct(s.total / stepTop * .84)};--i:${i}"><b class="num">${s.total}</b></span>`).join("")}</div>
         <div class="steps__x" aria-hidden="true"><span>Week of ${VC.shortDate(steps[0].start)}</span><span>This week</span></div></div>
       </section>
@@ -1291,10 +1348,9 @@ textarea.input { padding: 14px 18px; min-height: 148px; line-height: 1.5; resize
         <p class="units__key"><span>${c.started} started</span><span>${VC.showCount(c.waiting) === null ? `${few} waiting to start` : `${c.waiting} waiting to start`}</span></p></div>
       </section>
       <section class="ins__block ins-typical" aria-labelledby="ins-typical-h">
-        <h2 id="ins-typical-h">From given to started</h2>
-        ${typical === null ? `<p class="ins__sub">Too few couples have started to show this yet.</p>` : `<p class="ins-typical__fig"><b class="bigfig num">${typical}</b><span>${typical === 1 ? "day" : "days"}</span></p>
-        <p class="ins__sub">Most start within ${typical} ${typical === 1 ? "day" : "days"} of getting their plan.</p>
-        <div class="ins__fill"><div class="span" aria-hidden="true"><span>Given</span><span class="span__line"></span><span>Started</span></div></div>`}
+        <h2 id="ins-typical-h">Given to started</h2>
+        ${typical === null ? `<p class="ins__sub">Too few couples have started to show this yet.</p>` : `<p class="ins-typical__fig"><b class="bigfig num">${typical}</b><span><b>${typical === 1 ? "day" : "days"} is typical.</b> Most start within ${typical} ${typical === 1 ? "day" : "days"} of getting their plan.</span></p>
+        <div class="ins__fill">${distHtml}</div>`}
       </section>
       <section class="ins__block ins-how" aria-labelledby="ins-how-h">
         <h2 id="ins-how-h">How plans were given</h2>
@@ -1302,10 +1358,10 @@ textarea.input { padding: 14px 18px; min-height: 148px; line-height: 1.5; resize
       </section>
       <section class="ins__block ins-spread" aria-labelledby="ins-spread-h">
         <h2 id="ins-spread-h">Time left, across started plans</h2>
-        <p class="ins__sub">${spreadWords}${heldBack ? " Smaller groups are not shown." : ""}</p>
-        <div class="spread" role="img" aria-label="${spreadWords}">${spread}</div>
+        <p class="ins__sub">${spreadWords}${heldBack ? " Smaller groups are not shown." : ""} Every plan runs ${termMonths} months.</p>
+        <div class="ins__fill"><div class="spread" role="img" aria-label="${spreadWords}">${spread}</div>
         <div class="spread__x" aria-hidden="true">${spreadX}</div>
-        <p class="ins__sub">Months left, of the ${termMonths} every plan runs.</p>
+        <p class="spread__ends" aria-hidden="true"><span>Nearer the end</span><span>Just started</span></p></div>
       </section>
       <footer class="ins-foot">
         <p><b>Counted to the end of ${VC.DAYS[VC.day(N.completeThrough).wd]} ${dayMonth(N.completeThrough)}.</b>${N.incomplete && still > 0 ? ` The last ${still === 1 ? "day is" : `${word(still)} days are`} still being counted.` : ""}</p>
