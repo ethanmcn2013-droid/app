@@ -1,4 +1,6 @@
 import type { Guest, GuestListRead, Household, InvitedTo, Meal, Rsvp } from "@/lib/wedding/guests";
+import { REVIEW_STORY } from "@/lib/review-story";
+import { coupleGuestListAt } from "@/server/wedding/couple-guests-demo";
 
 /**
  * The sample guest list for Mara & Finn (review and demo only). It agrees with
@@ -41,7 +43,7 @@ function household(
   };
 }
 
-export const DEMO_GUEST_LIST: GuestListRead = {
+const DEFAULT_DEMO_GUEST_LIST: GuestListRead = {
   households: [
     household(1, "Byrne household", "Mara’s family", [
       ["Siobhán", "Byrne", "attending", "no_preference"],
@@ -121,3 +123,14 @@ export const DEMO_GUEST_LIST: GuestListRead = {
     ], { invitedTo: "evening", email: "fiona.hayes@example.com", sent: false }),
   ],
 };
+
+/**
+ * The couple review story on a given day: the same people, with invitations
+ * and replies derived from that day (couple-guests-demo.ts).
+ */
+export function coupleDemoGuestListAt(today: string): GuestListRead {
+  return coupleGuestListAt(DEFAULT_DEMO_GUEST_LIST, today);
+}
+
+export const DEMO_GUEST_LIST: GuestListRead =
+  REVIEW_STORY.story === "couple" ? coupleDemoGuestListAt(REVIEW_STORY.today) : DEFAULT_DEMO_GUEST_LIST;

@@ -35,6 +35,7 @@ import { isProjectId } from "@/lib/projects/project-ref";
 import { dayOrdinalIn, ordinalToIsoDate } from "@/lib/projects/project-console";
 import type { PortfolioRow } from "@/lib/projects/project-portfolio";
 import { firstNameOf } from "@/lib/home/home-words";
+import { REVIEW_STORY } from "@/lib/review-story";
 import { REVIEW_SUITE_FIXTURE } from "@/lib/review-suite-fixture";
 import {
   ACTIVITY_WEEKS,
@@ -55,6 +56,7 @@ import { loadInboxAttention } from "@/server/conversations/attention-loader";
 import { authenticateConversationActor, getMessageAttentionService } from "@/server/conversations/runtime";
 import { canShowMessagesForTools } from "@/app/app/tools/messages-gate";
 import { unreadTotal } from "@/components/app/messages/demo-messages-model";
+import { coupleCompletionsAt, coupleOpenDueBetween } from "@/server/demo/couple-tasks-demo";
 import { demoMessagesSnapshot } from "@/server/demo/messages-demo";
 
 type Database = typeof db;
@@ -250,10 +252,41 @@ async function readerZoneAndName(): Promise<{ timeZone: string; firstName: strin
  * history is spread evenly across each Project's days so far, on the pinned
  * review clock, and the year's activity is a fixed, seeded pattern.
  */
+/**
+ * Home in the couple review story. Nothing here is seeded at random: the
+ * finish history is the story's own finish days, and "due this week" is
+ * counted the way the real read counts it, open tasks due from this Monday
+ * to Sunday. The files figure is the default sample's.
+ */
+function coupleHomeBento(rows: readonly HomeRow[], now: number): HomeBento {
+  const todayIso = PINNED_REVIEW_CALENDAR_FRAME.today;
+  const completions = coupleCompletionsAt(todayIso, now);
+  const today = Math.floor(now / DAY_MS);
+  const monday = today - weekdayOfOrdinal(today);
+  const dueThisWeek = coupleOpenDueBetween(todayIso, ordinalToIsoDate(monday), ordinalToIsoDate(monday + 6));
+  const snapshot = demoMessagesSnapshot();
+  return buildHomeBento({
+    now,
+    timeZone: "UTC",
+    greetingHour: 9,
+    firstName: firstNameOf(REVIEW_SUITE_FIXTURE.user.name),
+    hasProjects: rows.length > 0,
+    launches: rows.map((row) => launchFact(row, completions, dueThisWeek)).filter((l): l is HomeLaunchFact => l !== null),
+    completions,
+    dueThisWeek,
+    openTasks: rows.reduce((a, row) => a + Math.max(0, row.total - row.complete), 0),
+    activeProjects: rows.filter((row) => row.status !== "complete").length,
+    finishedProjects: rows.filter((row) => row.status === "complete").length,
+    filesThisMonth: 8,
+    messages: { available: true, unread: unreadTotal(snapshot.conversations), conversations: snapshot.conversations.filter((c) => unreadTotal([c]) > 0).length },
+  });
+}
+
 async function demoHomeBento(): Promise<HomeBento | null> {
   const portfolio = await loadProjectPortfolio();
   const now = Date.parse(`${PINNED_REVIEW_CALENDAR_FRAME.today}T09:00:00.000Z`);
   const rows: readonly HomeRow[] = portfolio?.kind === "ready" ? portfolio.rows : reviewPortfolioRows();
+  if (REVIEW_STORY.story === "couple") return coupleHomeBento(rows, now);
   const dayMs = (iso: string) => Date.parse(`${iso}T12:00:00Z`);
   const spread = (row: HomeRow) => {
     if (!row.start) return [];

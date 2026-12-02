@@ -4,6 +4,7 @@ import {
   calendarDateInTimeZone,
   type CalendarDate,
 } from "@/lib/planning/dates";
+import { REVIEW_STORY } from "@/lib/review-story";
 
 export type CalendarFrameSource = "server" | "demo" | "review";
 
@@ -68,10 +69,15 @@ export function createCalendarFrame(input: CalendarFrameInput): CalendarFrame {
 /**
  * Review-only deterministic injection. Production receives a frame from the
  * server request and never imports a frozen "today" constant.
+ *
+ * The day comes from the one review clock (src/lib/review-story.ts): the
+ * default story is pinned to 2026-07-16, and the couple story can be set to
+ * any day from there to the wedding day. The instant is always 08:00 UTC on
+ * that day, so the default frame is unchanged.
  */
 export const PINNED_REVIEW_CALENDAR_FRAME: CalendarFrame = Object.freeze({
-  nowIso: "2026-07-16T08:00:00.000Z",
-  today: "2026-07-16",
+  nowIso: `${REVIEW_STORY.today}T08:00:00.000Z`,
+  today: REVIEW_STORY.today,
   locale: "en-GB",
   timeZone: "Europe/Dublin",
   source: "review",
