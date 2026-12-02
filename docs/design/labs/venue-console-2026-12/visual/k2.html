@@ -1,0 +1,1693 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Venue console · Lantern</title>
+<link rel="icon" href="data:,">
+<script src="../fixture.js"></script>
+<script src="../lib.js"></script>
+<style>
+/* Venue console · treatment k2 · Lantern
+ *
+ * THESIS. Every plan the house gives is a lantern lit for a couple. The
+ * console is Glenmara House at dusk: eighty lanterns on their strings, cool
+ * light where the house has given a plan, warm light where a couple has
+ * started, and one bright paper card on the counter, which is the plan
+ * itself. You never read a meter. You look up and see how many are burning.
+ *
+ * The one object is the lantern. It hangs in the eighty on Home, stands at
+ * the head of every line in the register, counts the days on Insights and
+ * sits as the seal on the card. The one material rule: night is the ground,
+ * smoked glass is where the venue works, and paper is what the couple gets.
+ *
+ * PALETTE, each hue with one job
+ *   Night indigo   #0e0f28 to #191a47   the ground, never black
+ *   Indigo         #4f46e5 anchor       the house's hand: the action, the
+ *                  #a5b4fc #c7d2fe      choice, a plan given, focus
+ *   Candle amber   #f8b84e #ffdc9a      the couple's flame: started, time left
+ *   Soft rose      #ee6088 #ffa3bb      a light that needs you: not delivered,
+ *                                       withdraw
+ *   Paper          #fffaf1 to #efdfc4   the plan card, lit from within
+ *   Ink on night   #f5f4ff #cdcfee #a6a8d4   type; #8589c7 for unlit marks
+ *
+ * TYPE. Geist. Three voices.
+ *   The console   600 for questions and headings, 400 and 500 for the rest
+ *   The couple    300, large and tight: their names, wherever they are set big
+ *   The house     600, capitals, wide: the letterhead on the card
+ *   Ramp 12.5 · 13.5 · 15 · 16 · 18 · 22 · 28 · 40 · 52 · 96
+ *   Geist Mono only for the literal link and code. Figures are tabular.
+ *
+ * RADII 6 chip · 10 control · 14 tile · 20 sheet · 28 stage · 999 lantern
+ * SHADOW every shadow carries night indigo; lit things add their own colour
+ * MOTION 120ms press · 200ms state · 320ms enter · 480ms the carry
+ *        ease-out (.23,1,.32,1) · soft (.32,.72,0,1) · travel (.65,0,.35,1)
+ *        Light, never bounce. Nothing loops.
+ */
+
+@font-face { font-family: "Geist"; src: url("../fonts/Geist.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: block; }
+@font-face { font-family: "Geist Mono"; src: url("../fonts/GeistMono.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: block; }
+
+:root {
+  --night-950: #0a0b1f; --night-900: #0e0f28; --night-800: #121332; --night-700: #181940; --night-600: #1f204f; --night-500: #2a2c66;
+  --glass: rgba(199, 210, 254, 0.055); --glass-2: rgba(199, 210, 254, 0.09); --glass-3: rgba(199, 210, 254, 0.14);
+  --edge: rgba(199, 210, 254, 0.14); --edge-2: rgba(199, 210, 254, 0.28); --edge-top: rgba(255, 255, 255, 0.1);
+  --ink-1: #f5f4ff; --ink-2: #cdcfee; --ink-3: #a6a8d4; --mark: #8589c7;
+  --indigo-600: #4f46e5; --indigo-500: #6366f1; --indigo-400: #818cf8; --indigo-300: #a5b4fc; --indigo-200: #c7d2fe; --indigo-950: #1e1b4b;
+  --amber-100: #fff0d2; --amber-200: #ffdc9a; --amber-400: #f8b84e; --amber-600: #d8872a;
+  --rose-200: #ffc6d4; --rose-300: #ffa3bb; --rose-500: #ee6088;
+  --paper-0: #fffaf1; --paper-1: #f8eedc; --paper-2: #efdfc4; --paper-ink: #1e1b4b; --paper-ink-2: #55517f;
+
+  --r-chip: 6px; --r-ctl: 10px; --r-tile: 14px; --r-sheet: 20px; --r-stage: 28px;
+  --t-press: 120ms; --t-state: 200ms; --t-enter: 320ms; --t-carry: 480ms;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --ease-soft: cubic-bezier(0.32, 0.72, 0, 1); --ease-travel: cubic-bezier(0.65, 0, 0.35, 1);
+  --shadow-sheet: inset 0 1px 0 var(--edge-top), inset 0 0 0 1px var(--edge), 0 28px 56px -32px rgba(4, 4, 28, 0.95);
+  --shadow-action: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(20, 16, 90, 0.5), 0 10px 26px -8px rgba(79, 70, 229, 0.85), 0 2px 4px rgba(8, 8, 40, 0.5);
+  --gut: 60px;
+  --mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { color-scheme: dark; -webkit-text-size-adjust: 100%; scrollbar-width: thin; scrollbar-color: rgba(165, 180, 252, 0.34) transparent; }
+body { margin: 0; background: var(--night-900); color: var(--ink-1); font: 400 15px/1.5 "Geist", ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+h1, h2, h3, p, ul, ol, dl, dd, dt, figure, fieldset, legend { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+fieldset { border: 0; min-width: 0; }
+a { color: inherit; text-decoration: none; }
+button, input, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+b, strong { font-weight: 600; }
+svg { display: block; flex: none; }
+[hidden] { display: none !important; }
+::selection { background: rgba(248, 184, 78, 0.4); color: #fff; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { border-radius: 999px; border: 3px solid transparent; background: rgba(165, 180, 252, 0.34); background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: rgba(165, 180, 252, 0.55); background-clip: content-box; }
+::-webkit-scrollbar-track { background: transparent; }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.mono { font-family: var(--mono); }
+.nb { white-space: nowrap; }
+
+/* One focus ring everywhere: a ring of the house's light, held off the edge. */
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--indigo-200); outline-offset: 3px; border-radius: 8px; }
+[data-head]:focus-visible { outline: none; }
+.skip { position: absolute; left: 16px; top: -72px; z-index: 90; display: flex; align-items: center; height: 44px; padding: 0 16px; border-radius: var(--r-ctl); background: var(--indigo-600); color: #fff; font-weight: 600; }
+.skip:focus { top: 10px; }
+
+/* ── The ground: an indigo dusk, lit from the house ─────────────── */
+.app { position: relative; display: flex; flex-direction: column; min-height: 100vh; overflow-x: clip; background: linear-gradient(180deg, #1a1b49 0, #141537 400px, #0f102b 960px, #0e0f28 100%); }
+.app::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 860px; pointer-events: none; background:
+  radial-gradient(720px 400px at 84% 27%, rgba(248, 184, 78, 0.11), transparent 70%),
+  radial-gradient(1100px 520px at 68% -10%, rgba(99, 102, 241, 0.36), transparent 68%),
+  radial-gradient(820px 460px at 4% -6%, rgba(79, 70, 229, 0.28), transparent 70%); }
+.app::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.08; mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.app > * { position: relative; z-index: 1; }
+.wrap { width: min(1320px, 100% - 2 * var(--gut)); margin-inline: auto; }
+.main { flex: 1 0 auto; }
+
+/* ── The bar: smoked glass, because the page moves under it ─────── */
+.bar { position: sticky; top: 0; z-index: 40; background: rgba(15, 16, 42, 0.68); -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); box-shadow: inset 0 -1px 0 var(--edge); }
+.bar__in { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; height: 64px; }
+.house { justify-self: start; display: inline-flex; align-items: center; gap: 12px; margin-left: -6px; padding: 5px 12px 5px 6px; border-radius: 14px; transition: background-color var(--t-state) var(--ease-out); }
+.house:hover { background: var(--glass); }
+.house__crest { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: linear-gradient(160deg, rgba(248, 184, 78, 0.24), rgba(99, 102, 241, 0.18)); box-shadow: inset 0 0 0 1px rgba(255, 220, 154, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 20px -4px rgba(248, 184, 78, 0.55); }
+.house__words b { display: block; font-size: 16px; line-height: 1.2; letter-spacing: -0.016em; }
+.house__words span { display: block; font-size: 12.5px; line-height: 1.3; color: var(--ink-3); }
+.places { display: flex; gap: 2px; padding: 4px; border-radius: 15px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--edge); }
+.places a { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 11px; font-size: 14px; font-weight: 500; line-height: 1; color: var(--ink-2); transition: background-color var(--t-state) var(--ease-out), color var(--t-state) var(--ease-out), transform var(--t-press) var(--ease-out); }
+.places a svg { color: var(--ink-3); transition: color var(--t-state) var(--ease-out); }
+.places a:hover { background: var(--glass-2); color: var(--ink-1); }
+.places a:active { transform: scale(0.97); }
+.places a[aria-current="page"] { background: linear-gradient(180deg, rgba(199, 210, 254, 0.22), rgba(199, 210, 254, 0.12)); color: var(--ink-1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 6px 16px -8px rgba(4, 4, 28, 0.9); }
+.places a[aria-current="page"] svg { color: var(--amber-200); }
+.me { justify-self: end; display: flex; align-items: center; gap: 12px; text-align: right; }
+.me__words b { display: block; font-size: 14px; font-weight: 500; line-height: 1.25; }
+.me__words span { display: block; font-size: 12.5px; line-height: 1.3; color: var(--ink-3); }
+.avatar { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 999px; background: linear-gradient(160deg, #6366f1, #3730a3); font-size: 12.5px; font-weight: 600; letter-spacing: 0.02em; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 0 1px rgba(199, 210, 254, 0.32); }
+
+.foot { display: flex; justify-content: space-between; gap: 16px; padding: 22px 0 28px; font-size: 12.5px; color: var(--ink-3); }
+.foot__by { display: inline-flex; align-items: center; gap: 8px; }
+.foot__by i { width: 6px; height: 6px; border-radius: 999px; background: var(--indigo-500); }
+
+/* ── Controls ───────────────────────────────────────────────────── */
+.btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: var(--r-ctl); font-size: 14.5px; font-weight: 600; line-height: 1; white-space: nowrap; color: var(--ink-1); background: var(--glass-2); box-shadow: inset 0 0 0 1px var(--edge-2), inset 0 1px 0 var(--edge-top); transition: transform var(--t-press) var(--ease-out), background-color var(--t-state) var(--ease-out), box-shadow var(--t-state) var(--ease-out), filter var(--t-state) var(--ease-out); }
+.btn:hover { background: var(--glass-3); box-shadow: inset 0 0 0 1px rgba(199, 210, 254, 0.42), inset 0 1px 0 var(--edge-top); }
+.btn:active { transform: scale(0.97); }
+.btn--primary { background: linear-gradient(180deg, #5f57ee 0, var(--indigo-600) 58%, #4840d6 100%); color: #fff; box-shadow: var(--shadow-action); }
+.btn--primary:hover { background: linear-gradient(180deg, #5f57ee 0, var(--indigo-600) 58%, #4840d6 100%); filter: brightness(1.12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(20, 16, 90, 0.5), 0 14px 34px -8px rgba(99, 102, 241, 0.95), 0 2px 4px rgba(8, 8, 40, 0.5); }
+.btn--xl { height: 56px; padding: 0 26px; border-radius: 14px; font-size: 17px; letter-spacing: -0.01em; }
+.btn--rose { background: rgba(238, 96, 136, 0.16); color: var(--rose-200); box-shadow: inset 0 0 0 1px rgba(255, 163, 187, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+.btn--rose:hover { background: rgba(238, 96, 136, 0.26); box-shadow: inset 0 0 0 1px var(--rose-300), 0 8px 22px -10px rgba(238, 96, 136, 0.8); }
+.btn--danger { background: linear-gradient(180deg, #f27397, #e3527c); color: #2a0a1c; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 10px 24px -10px rgba(238, 96, 136, 0.9); }
+.btn--danger:hover { background: linear-gradient(180deg, #f27397, #e3527c); filter: brightness(1.08); }
+.btn:disabled, .btn[aria-disabled="true"] { cursor: not-allowed; color: var(--ink-3); background: rgba(199, 210, 254, 0.04); box-shadow: inset 0 0 0 1px var(--edge); filter: none; transform: none; }
+/* The small step at the end of a line. */
+.act { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 9px; font-size: 13.5px; font-weight: 600; line-height: 1; white-space: nowrap; color: var(--ink-1); background: var(--glass-2); box-shadow: inset 0 0 0 1px var(--edge-2); transition: transform var(--t-press) var(--ease-out), background-color var(--t-state) var(--ease-out), box-shadow var(--t-state) var(--ease-out); }
+.act::after { content: ""; position: absolute; inset: -5px -4px; }
+.act:hover { background: var(--glass-3); box-shadow: inset 0 0 0 1px rgba(199, 210, 254, 0.45); }
+.act:active { transform: scale(0.96); }
+.act--rose { background: rgba(238, 96, 136, 0.18); color: var(--rose-200); box-shadow: inset 0 0 0 1px rgba(255, 163, 187, 0.6); }
+.act--rose:hover { background: rgba(238, 96, 136, 0.3); box-shadow: inset 0 0 0 1px var(--rose-300), 0 6px 18px -8px rgba(238, 96, 136, 0.9); }
+/* Two faces for a control that answers: the ask, then the answer. */
+.faces { display: inline-grid; }
+.faces > span { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: opacity var(--t-state) var(--ease-out), transform var(--t-state) var(--ease-out), filter var(--t-state) var(--ease-out); }
+.faces > span + span { opacity: 0; transform: translateY(6px); filter: blur(2px); }
+[data-done="true"] .faces > span:first-child { opacity: 0; transform: translateY(-6px); filter: blur(2px); }
+[data-done="true"] .faces > span + span { opacity: 1; transform: none; filter: none; }
+[data-done="true"] .faces svg path { stroke-dasharray: 16; stroke-dashoffset: 16; animation: draw 260ms var(--ease-out) 60ms forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
+.link { position: relative; color: var(--indigo-200); font-weight: 500; text-decoration: underline; text-decoration-color: rgba(165, 180, 252, 0.5); text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; transition: color var(--t-state) var(--ease-out), text-decoration-color var(--t-state) var(--ease-out); }
+.link::after { content: ""; position: absolute; inset: -12px -4px; }
+.link:hover { color: #fff; text-decoration-color: #fff; }
+.link:active { color: var(--amber-200); }
+button.link { font-size: inherit; line-height: inherit; }
+
+.field { display: block; margin-top: 22px; }
+.field__label { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.field__label span { font-weight: 400; color: var(--ink-3); }
+.field__hint { margin-top: 8px; font-size: 13.5px; line-height: 1.4; color: var(--ink-3); }
+.field__error { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13.5px; line-height: 1.4; color: var(--rose-300); }
+.input { display: block; width: 100%; height: 48px; padding: 0 14px; border: 0; border-radius: var(--r-ctl); background: rgba(8, 9, 30, 0.55); box-shadow: inset 0 0 0 1px var(--edge-2), inset 0 2px 5px rgba(0, 0, 0, 0.4); font-size: 16px; color: var(--ink-1); caret-color: var(--amber-400); transition: box-shadow var(--t-state) var(--ease-out), background-color var(--t-state) var(--ease-out); }
+.input::placeholder { color: var(--ink-3); opacity: 1; }
+.input:hover { box-shadow: inset 0 0 0 1px rgba(199, 210, 254, 0.46), inset 0 2px 5px rgba(0, 0, 0, 0.4); }
+.input:focus-visible { outline: none; background: rgba(8, 9, 30, 0.72); box-shadow: inset 0 0 0 1.5px var(--indigo-300), inset 0 2px 5px rgba(0, 0, 0, 0.4), 0 0 0 4px rgba(129, 140, 248, 0.3), 0 0 32px -8px rgba(129, 140, 248, 0.75); }
+.input[aria-invalid="true"] { box-shadow: inset 0 0 0 1.5px var(--rose-300), inset 0 2px 5px rgba(0, 0, 0, 0.4); }
+.input--xl { height: 56px; padding: 0 18px; border-radius: 14px; font-size: 20px; letter-spacing: -0.015em; }
+textarea.input { height: auto; min-height: 168px; padding: 14px 18px; line-height: 1.6; resize: vertical; }
+
+/* ── The lantern: the one object ────────────────────────────────── */
+.lan { overflow: visible; }
+.lan--started { filter: drop-shadow(0 0 5px rgba(248, 184, 78, 0.8)); }
+.lan--given { filter: drop-shadow(0 0 5px rgba(143, 154, 255, 0.75)); }
+.lan--failed { filter: drop-shadow(0 0 4px rgba(238, 96, 136, 0.6)); }
+
+/* ── The card: paper, lit from within. What the couple receives. ── */
+.card { container-type: inline-size; position: relative; width: 100%; margin: 0; will-change: transform; transition: transform var(--t-enter) var(--ease-out); }
+.card__paper { position: relative; display: flex; flex-direction: column; aspect-ratio: 7 / 4; padding: 5.6cqw 6.4cqw 4.6cqw; border-radius: max(10px, 3cqw); overflow: hidden; color: var(--paper-ink);
+  background: radial-gradient(120% 95% at 28% 18%, #fffefa 0, var(--paper-0) 34%, var(--paper-1) 76%, var(--paper-2) 100%);
+  box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(255, 255, 255, 0.55), 0 1px 2px rgba(30, 27, 75, 0.4), 0 20px 44px -16px rgba(4, 4, 28, 0.9), 0 44px 90px -34px rgba(4, 4, 28, 0.75); }
+.card__paper::before { content: ""; position: absolute; inset: 2.2cqw; border: 1px solid rgba(30, 27, 75, 0.13); border-radius: max(6px, 1.8cqw); pointer-events: none; }
+.card__paper::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.5; mix-blend-mode: multiply; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .36 0 0 0 0 .22 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E"); }
+.card__head { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 4cqw; }
+.card__with { font-size: max(11.5px, 2.8cqw); line-height: 1.35; color: var(--paper-ink-2); }
+.card__house { margin-top: 0.6cqw; font-size: max(11.5px, 3cqw); font-weight: 600; line-height: 1.3; letter-spacing: 0.19em; text-transform: uppercase; }
+.card__seal { flex: none; width: max(40px, 12cqw); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fffdf6, #f1e0c0); box-shadow: inset 0 1px 1px #fff, inset 0 -2px 4px rgba(120, 84, 30, 0.2), 0 1px 0 rgba(255, 255, 255, 0.85), 0 2px 6px rgba(120, 84, 30, 0.18); transition: box-shadow var(--t-enter) var(--ease-out); }
+.card__seal svg { width: 100%; height: 100%; }
+.seal__ring { fill: none; stroke: rgba(30, 27, 75, 0.28); stroke-width: 0.8; }
+.seal__lan rect { fill: rgba(30, 27, 75, 0.04); stroke: var(--paper-ink); stroke-width: 1.3; transition: fill var(--t-enter) var(--ease-out), stroke var(--t-enter) var(--ease-out); }
+.seal__flame { fill: #fff6dc; opacity: 0; transition: opacity var(--t-enter) var(--ease-out); }
+.card[data-lit="true"] .card__seal { box-shadow: inset 0 1px 1px #fff, inset 0 -2px 4px rgba(120, 84, 30, 0.2), 0 1px 0 rgba(255, 255, 255, 0.85), 0 0 22px 2px rgba(248, 184, 78, 0.7); }
+.card[data-lit="true"] .seal__lan rect { fill: #f8b84e; stroke: #b9741c; }
+.card[data-lit="true"] .seal__flame { opacity: 1; }
+.card__mid { position: relative; margin: auto 0; padding: 2cqw 0 1cqw; }
+.card__for { font-size: max(12px, 2.9cqw); line-height: 1.35; color: var(--paper-ink-2); }
+.card__names { margin-top: 0.4cqw; font-size: max(32px, 9cqw); font-weight: 300; line-height: 1.06; letter-spacing: -0.038em; overflow-wrap: anywhere; text-wrap: balance; }
+.card__names .amp { font-weight: 200; color: #a8621a; }
+/* Before there are names the line is drawn, not written: an outline waiting for ink. */
+.card__names[data-empty="true"] { color: #fffdf7; -webkit-text-stroke: 2px rgba(30, 27, 75, 0.44); paint-order: stroke fill; }
+.card__date { min-height: 1.4em; margin-top: 1cqw; font-size: max(12.5px, 3.1cqw); line-height: 1.4; color: var(--paper-ink-2); font-variant-numeric: tabular-nums; }
+.card__foot { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 3cqw; padding-top: 2.4cqw; border-top: 1px solid rgba(30, 27, 75, 0.16); font-size: max(11.5px, 2.6cqw); line-height: 1.45; color: var(--paper-ink-2); }
+.card__how { min-width: 0; text-wrap: pretty; }
+.card__link { display: block; font-family: var(--mono); font-size: 0.96em; color: var(--paper-ink); overflow-wrap: anywhere; }
+.card__link b { font-weight: 600; }
+.card__by { flex: none; display: inline-flex; align-items: center; gap: 1.2cqw; white-space: nowrap; }
+.card__by i { width: 6px; height: 6px; border-radius: 999px; background: var(--indigo-600); }
+.card__sheen { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; mix-blend-mode: soft-light; background: radial-gradient(260px circle at var(--sx, 70%) var(--sy, 0%), rgba(255, 255, 255, 0.9), transparent 62%); transition: opacity var(--t-state) var(--ease-out); }
+.card[data-tilting="true"] { transition: none; }
+.card[data-tilting="true"] .card__sheen { opacity: 1; }
+/* The moment a plan is made: one pass of light across the paper. */
+.card[data-given="true"] .card__sheen { opacity: 1; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.95) 50%, transparent 65%); background-size: 260% 100%; animation: sheen var(--t-carry) var(--ease-travel) both; }
+@keyframes sheen { from { background-position: 120% 0; opacity: 1; } to { background-position: -40% 0; opacity: 0; } }
+.halo { position: absolute; inset: -24% -18%; border-radius: 50%; pointer-events: none; opacity: 0.55; background: radial-gradient(closest-side, rgba(248, 184, 78, 0.36), rgba(248, 184, 78, 0.1) 56%, transparent 74%); transition: opacity var(--t-enter) var(--ease-out); }
+[data-lit="true"] > .halo { opacity: 1; }
+
+/* ── Home: the counter ──────────────────────────────────────────── */
+.counter { display: grid; grid-template-columns: minmax(0, 1fr) 448px; gap: 80px; align-items: center; padding: 30px 0 28px; }
+.hello { font-size: 16px; line-height: 1.4; color: var(--ink-2); }
+.question { margin-top: 2px; font-size: 52px; font-weight: 600; line-height: 1.06; letter-spacing: -0.04em; text-wrap: balance; }
+.ask { max-width: 660px; margin-top: 22px; }
+.ask__field { display: flex; align-items: center; gap: 8px; height: 68px; padding: 6px 6px 6px 22px; border-radius: 20px; background: linear-gradient(180deg, rgba(8, 9, 30, 0.66), rgba(8, 9, 30, 0.44)); box-shadow: inset 0 0 0 1px var(--edge-2), inset 0 2px 6px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.05); transition: box-shadow var(--t-state) var(--ease-out); }
+.ask__field:hover { box-shadow: inset 0 0 0 1px rgba(199, 210, 254, 0.46), inset 0 2px 6px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.05); }
+.ask__field:focus-within { box-shadow: inset 0 0 0 1.5px var(--indigo-300), inset 0 2px 6px rgba(0, 0, 0, 0.45), 0 0 0 4px rgba(129, 140, 248, 0.3), 0 0 44px -8px rgba(129, 140, 248, 0.8); }
+.ask__field input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: none; font-size: 22px; letter-spacing: -0.02em; caret-color: var(--amber-400); }
+.ask__field input::placeholder { color: var(--ink-3); opacity: 1; }
+.ask__note { max-width: 660px; margin-top: 14px; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+.ask__note .link { white-space: nowrap; }
+.counter__stage { position: relative; perspective: 1100px; }
+.counter__stage .card { transform: rotate(-2deg); }
+
+/* ── Home: the eighty ───────────────────────────────────────────── */
+.allow { position: relative; display: grid; grid-template-columns: 372px minmax(0, 1fr); gap: 64px; align-items: center; padding: 22px 0 24px; }
+.allow::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(199, 210, 254, 0.34) 18%, rgba(255, 220, 154, 0.42) 72%, transparent); }
+.allow__given { font-size: 18px; line-height: 1.4; letter-spacing: -0.012em; color: var(--ink-2); }
+.allow__given b { color: var(--ink-1); font-variant-numeric: tabular-nums; }
+.allow__left { display: flex; align-items: baseline; gap: 14px; margin-top: 2px; }
+.allow__num { font-size: 96px; font-weight: 600; line-height: 0.9; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; background: linear-gradient(180deg, #fff 22%, var(--indigo-200) 96%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.allow__unit { font-size: 28px; font-weight: 500; letter-spacing: -0.02em; color: var(--ink-2); }
+.allow__renews { margin-top: 10px; font-size: 13.5px; line-height: 1.4; color: var(--ink-3); }
+.allow__lights { min-width: 0; }
+.festoon { display: block; max-width: 100%; height: auto; overflow: visible; }
+.festoon .wires path { fill: none; stroke: rgba(199, 210, 254, 0.34); stroke-width: 1; }
+.festoon .pins circle { fill: var(--mark); }
+.festoon .lit { transition: opacity 260ms var(--ease-out); transition-delay: var(--d, 0ms); }
+[data-dark="true"] .festoon .lit { opacity: 0; transition: none; }
+.festoon--phone { display: none; }
+.allow__under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 24px; margin-top: 10px; }
+.key { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 13.5px; line-height: 1.4; color: var(--ink-2); }
+.key li { display: inline-flex; align-items: center; gap: 8px; }
+.key b { font-weight: 600; color: var(--ink-1); font-variant-numeric: tabular-nums; }
+.allow__more { font-size: 13.5px; line-height: 1.4; color: var(--ink-3); }
+
+/* ── The register: smoked glass sheets, one line for every plan ─── */
+.ledger { display: grid; grid-template-columns: minmax(0, 0.86fr) minmax(0, 1fr); gap: 0 24px; align-items: start; }
+.sheet { border-radius: var(--r-sheet); background: linear-gradient(180deg, rgba(199, 210, 254, 0.075), rgba(199, 210, 254, 0.035)); box-shadow: var(--shadow-sheet); overflow: clip; }
+.sheet--waiting { --c-stand: 176px; --c-last: 124px; }
+.sheet--started { --c-stand: 116px; --c-last: 304px; }
+.sheet--register { --c-stand: 176px; --c-last: 304px; }
+.sheet__head { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 12px 20px 10px; }
+.sheet__head h2 { font-size: 16px; font-weight: 600; line-height: 1.3; letter-spacing: -0.014em; }
+.count { padding: 2px 8px; border-radius: 999px; background: var(--glass-3); font-size: 12.5px; font-weight: 600; line-height: 1.3; color: var(--ink-1); font-variant-numeric: tabular-nums; }
+.flag { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px 2px 7px; border-radius: 999px; background: rgba(238, 96, 136, 0.18); box-shadow: inset 0 0 0 1px rgba(255, 163, 187, 0.4); font-size: 12.5px; font-weight: 600; line-height: 1.3; color: var(--rose-200); }
+.sheet__note { margin-left: auto; font-size: 12.5px; line-height: 1.3; color: var(--ink-3); text-align: right; }
+.group + .group { border-top: 1px solid var(--edge); }
+.row { position: relative; border-top: 1px solid rgba(199, 210, 254, 0.09); transition: background-color var(--t-state) var(--ease-out); }
+.row:hover { background: rgba(199, 210, 254, 0.055); }
+.row__line { display: grid; grid-template-columns: 22px minmax(0, 1fr) var(--c-stand, 170px) var(--c-last, 300px); column-gap: 14px; align-items: center; min-height: 52px; padding: 6px 16px 6px 20px; }
+.row__line::after { content: ""; position: absolute; inset: 0; }
+.row__line:focus-visible { outline: none; }
+.row__line:focus-visible::after { outline: 2px solid var(--indigo-200); outline-offset: -3px; border-radius: 12px; }
+.row__line:active .row__who b { color: var(--indigo-200); }
+.row__who b { display: block; font-size: 16px; font-weight: 600; line-height: 1.25; letter-spacing: -0.014em; overflow-wrap: anywhere; transition: color var(--t-press) var(--ease-out); }
+.row__who span { display: block; font-size: 13px; line-height: 1.3; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.row__stand b { display: block; font-size: 14px; font-weight: 500; line-height: 1.3; }
+.row__stand span { display: block; font-size: 13px; line-height: 1.3; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.row__stand span em { font-style: normal; color: var(--ink-1); font-weight: 500; }
+.stand--bad { display: inline-flex !important; align-items: center; gap: 5px; color: var(--rose-300); font-weight: 600 !important; }
+.stand--done { color: var(--amber-200); }
+.stand--gone { color: var(--ink-3); }
+.row__next { position: absolute; right: 16px; top: 50%; z-index: 1; display: flex; transform: translateY(-50%); }
+.row--failed { background: linear-gradient(90deg, rgba(238, 96, 136, 0.2), rgba(238, 96, 136, 0.05) 72%); box-shadow: inset 3px 0 0 var(--rose-500); }
+.row--failed:hover { background: linear-gradient(90deg, rgba(238, 96, 136, 0.26), rgba(238, 96, 136, 0.08) 72%); }
+.row--off .row__who b { font-weight: 500; color: var(--ink-3); text-decoration: line-through; text-decoration-color: var(--mark); }
+.row[data-open="true"] { background: linear-gradient(90deg, rgba(99, 102, 241, 0.42), rgba(99, 102, 241, 0.2)); box-shadow: inset 3px 0 0 var(--indigo-200), inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 -1px 0 rgba(165, 180, 252, 0.3); }
+.row[data-new="true"] { background: linear-gradient(90deg, rgba(99, 102, 241, 0.36), rgba(99, 102, 241, 0.12)); box-shadow: inset 3px 0 0 var(--indigo-300); animation: land var(--t-carry) var(--ease-out) 320ms both; }
+@keyframes land { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+.cool { display: inline-flex; align-items: center; gap: 7px; height: 34px; font-size: 13px; line-height: 1.2; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ring__bg { fill: none; stroke: rgba(199, 210, 254, 0.24); stroke-width: 2; }
+.ring__on { fill: none; stroke: var(--indigo-300); stroke-width: 2; stroke-linecap: round; }
+.ledger__more { grid-column: 1 / -1; display: flex; justify-content: flex-end; padding: 14px 4px 0; font-size: 14px; }
+
+/* Time left: a taper marked in months. Lit is what remains. */
+.left { display: grid; gap: 6px; min-width: 0; }
+.left__top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.left__top b { font-size: 15px; font-weight: 600; line-height: 1.2; letter-spacing: -0.012em; color: var(--amber-100); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.left__top span { font-size: 12.5px; line-height: 1.2; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.taper { display: flex; gap: 2px; height: 7px; }
+.taper i { flex: 1 1 0; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--mark); }
+.taper i.on { background: linear-gradient(180deg, #ffe7b4, var(--amber-400) 62%, #e39a31); box-shadow: 0 0 7px -1px rgba(248, 184, 78, 0.75); }
+.taper i.part { background: linear-gradient(90deg, transparent var(--p), var(--amber-400) var(--p)); box-shadow: inset 0 0 0 1px var(--amber-600); }
+.taper--idle i { box-shadow: inset 0 0 0 1px var(--mark); }
+
+.pulse { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; padding: 30px 0 8px; font-size: 15px; color: var(--ink-2); }
+.pulse__days { display: flex; gap: 7px; }
+.pulse b { color: var(--ink-1); }
+
+/* ── Giving a plan ──────────────────────────────────────────────── */
+.ghead { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-top: 22px; }
+.ghead__where { display: flex; align-items: center; gap: 14px; font-size: 14px; color: var(--ink-3); }
+.ghead__where a { display: inline-flex; align-items: center; gap: 4px; }
+.ghead__allow { display: flex; align-items: center; gap: 16px; font-size: 14px; color: var(--ink-2); white-space: nowrap; }
+.ghead__allow b { font-size: 18px; color: var(--ink-1); font-variant-numeric: tabular-nums; }
+.rail { display: flex; align-items: center; gap: 2px; height: 20px; }
+.pip { flex: none; width: 3px; height: 14px; border-radius: 1.5px; background: var(--mark); opacity: 0.62; transition: background-color var(--t-enter) var(--ease-out), box-shadow var(--t-enter) var(--ease-out), opacity var(--t-enter) var(--ease-out), height var(--t-enter) var(--ease-out); }
+.pip--started { opacity: 1; background: linear-gradient(180deg, #ffe7b4, var(--amber-400)); box-shadow: 0 0 6px rgba(248, 184, 78, 0.8); }
+.pip--given { opacity: 1; background: linear-gradient(180deg, #fff, #aab4ff); box-shadow: 0 0 6px rgba(143, 154, 255, 0.85); }
+.pip--failed { opacity: 1; background: var(--rose-500); box-shadow: 0 0 6px rgba(238, 96, 136, 0.7); }
+.pip--next { opacity: 1; height: 20px; background: var(--indigo-200); box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.4); }
+.roll { display: inline-block; }
+
+.give { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 72px; align-items: start; padding: 18px 0 56px; }
+.give__main { min-width: 0; }
+.give__main .question { margin-top: 0; font-size: 60px; letter-spacing: -0.045em; }
+.give__lede { max-width: 54ch; margin-top: 12px; font-size: 16px; line-height: 1.55; color: var(--ink-2); text-wrap: pretty; }
+.kicker { font-size: 14px; line-height: 1.4; color: var(--ink-3); }
+.how__tiles { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.how__light { position: absolute; left: 0; top: 0; bottom: 0; width: calc(50% - 6px); border-radius: var(--r-tile); pointer-events: none; background: linear-gradient(180deg, rgba(99, 102, 241, 0.5), rgba(79, 70, 229, 0.24)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 0 0 1.5px var(--indigo-300), 0 16px 36px -16px rgba(79, 70, 229, 0.95); transition: transform var(--t-enter) var(--ease-soft); }
+.how__tiles[data-how="hand"] .how__light { transform: translateX(calc(100% + 12px)); }
+.tile { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; min-height: 152px; padding: 18px 18px 16px; border-radius: var(--r-tile); box-shadow: inset 0 0 0 1px var(--edge-2); cursor: pointer; transition: transform var(--t-press) var(--ease-out), background-color var(--t-state) var(--ease-out), box-shadow var(--t-state) var(--ease-out); }
+.tile:hover { background: rgba(199, 210, 254, 0.06); }
+.tile:active { transform: scale(0.985); }
+.tile input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.tile:has(input:focus-visible) { outline: 2px solid var(--indigo-200); outline-offset: 3px; }
+.tile:has(input:checked) { box-shadow: none; background: none; }
+.tile b { display: block; font-size: 16px; line-height: 1.3; letter-spacing: -0.012em; }
+.tile__words span { display: block; margin-top: 2px; font-size: 13.5px; line-height: 1.4; color: var(--ink-2); }
+.tile__tick { position: absolute; right: 14px; top: 14px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 999px; background: #fff; color: var(--indigo-600); opacity: 0; transform: scale(0.9); transition: opacity var(--t-state) var(--ease-out), transform var(--t-state) var(--ease-out); }
+.tile:has(input:checked) .tile__tick { opacity: 1; transform: none; }
+.art { width: 84px; height: 63px; overflow: visible; }
+.art .a-card { fill: rgba(199, 210, 254, 0.14); stroke: var(--mark); stroke-width: 1.3; transition: fill var(--t-enter) var(--ease-out), stroke var(--t-enter) var(--ease-out), transform var(--t-enter) var(--ease-soft); }
+.art .a-line { fill: none; stroke: var(--mark); stroke-width: 1.3; stroke-linecap: round; transition: stroke var(--t-enter) var(--ease-out), transform var(--t-enter) var(--ease-soft); }
+.art .a-env { fill: #232459; stroke: var(--indigo-300); stroke-width: 1.3; stroke-linejoin: round; }
+.art .a-fold { fill: none; stroke: var(--indigo-300); stroke-width: 1.3; stroke-linecap: round; opacity: 0.6; }
+.art .a-chip { fill: #232459; stroke: var(--indigo-300); stroke-width: 1.3; transition: fill var(--t-enter) var(--ease-out); }
+.art .a-dots { fill: none; stroke: var(--indigo-200); stroke-width: 2.4; stroke-linecap: round; }
+.tile:has(input:checked) .a-card { fill: var(--paper-0); stroke: #fff; filter: drop-shadow(0 0 8px rgba(248, 184, 78, 0.7)); }
+.tile:has(input:checked) .a-line { stroke: var(--paper-ink-2); }
+.tile--email:has(input:checked) .a-card, .tile--email:has(input:checked) .a-line { transform: translateY(-3px); }
+.tile--hand:has(input:checked) .a-card, .tile--hand:has(input:checked) .a-line { transform: translate(-2px, -2px) rotate(-3deg); transform-origin: 30px 20px; }
+.tile:has(input:checked) .a-chip { fill: var(--indigo-600); }
+.give__go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 28px; }
+.uses { flex: 1 1 100%; display: flex; align-items: center; gap: 8px; margin-top: 2px; font-size: 13.5px; color: var(--ink-2); }
+.uses b { color: var(--ink-1); font-variant-numeric: tabular-nums; }
+
+/* The stage: what they receive, on the counter under one light. */
+.stage { position: sticky; top: 84px; min-width: 0; padding: 20px 28px 26px; border-radius: var(--r-stage); background: radial-gradient(110% 64% at 50% 0, rgba(99, 102, 241, 0.26), transparent 62%), linear-gradient(180deg, rgba(199, 210, 254, 0.075), rgba(199, 210, 254, 0.03)); box-shadow: var(--shadow-sheet); }
+.stage__head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.stage__head h2 { font-size: 16px; font-weight: 600; letter-spacing: -0.014em; }
+.stage__mode { font-size: 13.5px; color: var(--ink-3); }
+.mail { position: relative; max-width: 540px; margin-inline: auto; color: #2b2853; }
+.mail__sheet { position: absolute; inset: 0; border-radius: 16px; background: linear-gradient(180deg, #fbfaff, #f1f0fb); box-shadow: inset 0 1px 0 #fff, 0 34px 64px -34px rgba(4, 4, 28, 0.95); transition: opacity var(--t-enter) var(--ease-out), transform var(--t-enter) var(--ease-soft); }
+.mail__head { position: relative; display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 3px 12px; padding: 15px 22px 13px; border-bottom: 1px solid rgba(30, 27, 75, 0.12); font-size: 13px; line-height: 1.45; transition: opacity var(--t-state) var(--ease-out); }
+.mail__head dt { color: #65628f; }
+.mail__head dd { min-width: 0; overflow-wrap: anywhere; }
+.mail__body { position: relative; padding: 20px 22px 20px; }
+.mail__card { position: relative; transition: transform var(--t-carry) var(--ease-soft); }
+.mail__text { transition: opacity var(--t-state) var(--ease-out); }
+.mail__names { margin-top: 16px; font-size: 26px; font-weight: 300; line-height: 1.2; letter-spacing: -0.03em; color: var(--paper-ink); overflow-wrap: anywhere; }
+.mail__names .amp { font-weight: 200; color: #a8621a; }
+.mail__names [data-empty="true"] { color: #65628f; }
+.mail__p { max-width: 62ch; margin-top: 6px; font-size: 14.5px; line-height: 1.5; color: #3d3a66; text-wrap: pretty; }
+.mail__end { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 14px; }
+.mail__btn { display: inline-flex; align-items: center; height: 38px; padding: 0 16px; border-radius: 10px; background: var(--paper-ink); color: #fff; font-size: 14px; font-weight: 600; line-height: 1; }
+.mail__fine { font-size: 12.5px; line-height: 1.4; color: #65628f; }
+.handover { position: absolute; left: 0; right: 0; bottom: 4px; display: grid; justify-items: center; gap: 12px; padding: 0 12px; text-align: center; opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity var(--t-state) var(--ease-out), transform var(--t-enter) var(--ease-soft); }
+.handover__chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.handover__chips span { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; border-radius: 999px; background: var(--glass-3); box-shadow: inset 0 0 0 1px var(--edge-2); font-size: 13.5px; font-weight: 500; color: var(--ink-1); }
+.handover p { max-width: 44ch; font-size: 13.5px; color: var(--ink-2); }
+.stage[data-how="hand"] .mail__sheet { opacity: 0; transform: translateY(14px) scale(0.97); }
+.stage[data-how="hand"] .mail__head, .stage[data-how="hand"] .mail__text { opacity: 0; }
+.stage[data-how="hand"] .mail__card { transform: translateY(6%) scale(1.03) rotate(-1.6deg); }
+.stage[data-how="hand"] .handover { opacity: 1; transform: none; transition-delay: 120ms; }
+
+/* The given moment, in the same place the form was. */
+.given__links { display: grid; gap: 8px; margin-top: 22px; }
+.given__written { margin-top: 26px; }
+.given__written h2 { margin-bottom: 10px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.given__written .sheet { --c-stand: 150px; --c-last: 0px; }
+.given__written .row { border-top: 0; }
+.spark { position: fixed; left: 0; top: 0; z-index: 90; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, #fff 0, #c7d2fe 42%, rgba(129, 140, 248, 0) 72%); box-shadow: 0 0 20px 7px rgba(165, 180, 252, 0.75); }
+
+/* ── Plans, and one plan beside them ────────────────────────────── */
+.plans { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: start; padding: 16px 0 56px; }
+.plans[data-open="true"] { grid-template-columns: minmax(0, 1fr) 470px; }
+.plans__main { min-width: 0; }
+.phead { display: flex; align-items: center; gap: 22px; }
+.title { font-size: 44px; font-weight: 600; line-height: 1.05; letter-spacing: -0.042em; }
+.phead__allow { min-width: 0; margin-left: 6px; }
+.phead__allow p { font-size: 14px; line-height: 1.3; color: var(--ink-2); white-space: nowrap; }
+.phead__allow b { color: var(--ink-1); font-variant-numeric: tabular-nums; }
+.phead__allow .rail { margin-top: 5px; height: 14px; }
+.phead__allow .pip { width: 2px; height: 10px; gap: 1.5px; }
+.phead .btn { margin-left: auto; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 14px 0 12px; }
+.search { position: relative; flex: 1 1 220px; max-width: 300px; }
+.search svg { position: absolute; left: 13px; top: 50%; margin-top: -9px; color: var(--ink-3); pointer-events: none; }
+.search .input { height: 40px; padding-left: 40px; font-size: 15px; background: rgba(8, 9, 30, 0.4); box-shadow: inset 0 0 0 1px var(--edge), inset 0 2px 5px rgba(0, 0, 0, 0.3); }
+.seg { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--edge); }
+.seg button { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border-radius: 9px; font-size: 13.5px; font-weight: 500; line-height: 1; color: var(--ink-2); white-space: nowrap; transition: background-color var(--t-state) var(--ease-out), color var(--t-state) var(--ease-out), transform var(--t-press) var(--ease-out); }
+.seg button span { font-size: 12.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.seg button:hover { background: var(--glass-2); color: var(--ink-1); }
+.seg button:active { transform: scale(0.96); }
+.seg button[aria-pressed="true"] { background: linear-gradient(180deg, rgba(199, 210, 254, 0.22), rgba(199, 210, 254, 0.12)); color: var(--ink-1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16); }
+.seg button[aria-pressed="true"] span { color: var(--ink-1); }
+.sheet__empty { padding: 36px 20px; }
+.sheet__empty b { display: block; font-size: 16px; }
+.sheet__empty p { margin-top: 4px; font-size: 14px; color: var(--ink-2); }
+
+.panel { position: sticky; top: 72px; max-height: calc(100vh - 84px); overflow-x: hidden; overflow-y: auto; border-radius: 24px; background: linear-gradient(180deg, rgba(40, 42, 102, 0.94), rgba(26, 27, 70, 0.94)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 0 0 1px rgba(165, 180, 252, 0.3), 0 36px 72px -32px rgba(4, 4, 28, 1), 0 0 0 1px rgba(8, 8, 40, 0.5); }
+.panel__in { padding: 14px 22px 18px; }
+.panel__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; margin-bottom: 8px; }
+.status { display: inline-flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.status--bad { color: var(--rose-300); }
+.status--done { color: var(--amber-200); }
+.close { display: inline-flex; align-items: center; gap: 6px; height: 36px; margin-right: -8px; padding: 0 10px; border-radius: 9px; font-size: 13.5px; font-weight: 500; color: var(--ink-2); transition: background-color var(--t-state) var(--ease-out), color var(--t-state) var(--ease-out), transform var(--t-press) var(--ease-out); }
+.close:hover { background: var(--glass-2); color: var(--ink-1); }
+.close:active { transform: scale(0.96); }
+.close__back { display: none; }
+.close__x { display: inline-flex; align-items: center; gap: 6px; }
+.panel__card { position: relative; }
+.panel__lede { margin-top: 12px; font-size: 15px; line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
+.panel__lede b { color: var(--ink-1); }
+.panel__hand { margin-top: 14px; }
+.panel__sec { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--edge); }
+.panel__sec h3 { font-size: 13.5px; font-weight: 600; line-height: 1.3; color: var(--ink-2); }
+.panel__sec > h3 { margin-bottom: 8px; }
+.panel__h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 9px; }
+.panel__h p { font-size: 12.5px; line-height: 1.3; color: var(--ink-3); text-align: right; }
+.entered { margin-top: 10px; font-size: 13.5px; line-height: 1.45; color: var(--ink-2); }
+.copy { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 7px 7px 7px 14px; border-radius: 12px; background: rgba(8, 9, 30, 0.5); box-shadow: inset 0 0 0 1px var(--edge), inset 0 2px 5px rgba(0, 0, 0, 0.3); }
+.copy + .copy { margin-top: 8px; }
+.copy__label { display: block; font-size: 12.5px; line-height: 1.3; color: var(--ink-3); }
+.copy__text { display: block; margin-top: 1px; font-family: var(--mono); font-size: 13px; line-height: 1.35; color: var(--ink-1); overflow-wrap: anywhere; background-image: linear-gradient(100deg, transparent 30%, rgba(248, 184, 78, 0.5) 50%, transparent 70%); background-size: 250% 100%; background-position: 130% 0; background-repeat: no-repeat; }
+.copy__text--code { font-size: 16px; font-weight: 500; letter-spacing: 0.05em; }
+.copy[data-flash="true"] .copy__text { animation: flash var(--t-carry) var(--ease-travel); }
+@keyframes flash { from { background-position: 130% 0; } to { background-position: -30% 0; } }
+.copy .btn { height: 40px; min-width: 116px; }
+.again { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; }
+.again .btn { height: 40px; }
+.again p { flex: 1 1 180px; font-size: 13px; line-height: 1.4; color: var(--ink-3); }
+.inline { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.inline .input { flex: 1 1 180px; width: auto; height: 40px; font-size: 15px; }
+.inline .btn { height: 40px; }
+.inline .field__error { flex: 1 1 100%; margin-top: 0; }
+/* The short history is a string too: one light for each thing that has happened. */
+.trail { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 0 14px; }
+.trail li { position: relative; padding-top: 17px; font-size: 13px; line-height: 1.36; }
+.trail li::before { content: ""; position: absolute; left: 0; top: 1px; width: 9px; height: 9px; border-radius: 999px; background: var(--indigo-200); box-shadow: 0 0 8px rgba(143, 154, 255, 0.85); }
+.trail li::after { content: ""; position: absolute; left: 15px; right: -8px; top: 5px; height: 1px; background: var(--edge-2); }
+.trail li:last-child::after { content: none; }
+.trail b { display: block; font-weight: 500; color: var(--ink-1); font-variant-numeric: tabular-nums; }
+.trail span { display: block; color: var(--ink-3); overflow-wrap: anywhere; }
+.trail li[data-done="false"] b { color: var(--ink-2); }
+.trail li[data-done="false"]::before { background: none; box-shadow: inset 0 0 0 1.5px var(--mark); }
+.trail li[data-done="bad"]::before { background: var(--rose-500); box-shadow: 0 0 8px rgba(238, 96, 136, 0.8); }
+.trail li[data-done="warm"]::before { background: var(--amber-400); box-shadow: 0 0 8px rgba(248, 184, 78, 0.85); }
+.term__left { font-size: 28px; font-weight: 600; line-height: 1.15; letter-spacing: -0.028em; color: var(--amber-100); font-variant-numeric: tabular-nums; }
+.term__until { margin-top: 2px; font-size: 15px; color: var(--ink-2); }
+.term .taper { height: 12px; gap: 3px; margin: 14px 0 8px; }
+.term .taper i { border-radius: 3px; }
+.term__ends { display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.takeback__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.takeback p { font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+.takeback .btn { height: 40px; }
+.confirm { padding: 16px; border-radius: 14px; background: rgba(238, 96, 136, 0.12); box-shadow: inset 0 0 0 1px rgba(255, 163, 187, 0.5); }
+.confirm h3 { font-size: 16px; font-weight: 600; }
+.confirm p { margin-top: 4px; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
+.confirm div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.confirm .btn { height: 40px; }
+.fine { display: flex; gap: 10px; margin-top: 12px; font-size: 12.5px; line-height: 1.5; color: var(--ink-3); }
+.fine svg { margin-top: 1px; }
+
+/* ── Insights ───────────────────────────────────────────────────── */
+.ins { padding: 26px 0 40px; }
+.ins__top { display: grid; grid-template-columns: minmax(0, 500px) minmax(0, 1fr); gap: 64px; align-items: stretch; }
+.week__h { font-weight: 400; }
+.week__lead { display: block; font-size: 22px; line-height: 1.3; letter-spacing: -0.02em; color: var(--ink-2); }
+.week__fig { display: flex; align-items: baseline; gap: 16px; margin-top: 2px; font-size: 28px; font-weight: 500; line-height: 1.1; letter-spacing: -0.025em; color: var(--ink-1); }
+.week__fig b { font-size: 96px; font-weight: 600; line-height: 0.92; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; background: linear-gradient(180deg, #fff6e0 18%, var(--amber-400) 96%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.days { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); align-items: start; margin-top: 20px; }
+.days__wire { position: absolute; left: 0; top: 0; width: 100%; height: 44px; overflow: visible; }
+.days__wire path { fill: none; stroke: rgba(199, 210, 254, 0.4); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.day { position: relative; display: grid; grid-template-rows: 94px; grid-auto-rows: auto; justify-items: center; text-align: center; }
+.day svg { margin-top: var(--drop); }
+.day b { font-size: 14px; font-weight: 600; line-height: 1.3; }
+.day span { font-size: 12.5px; line-height: 1.4; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.day em { margin-top: 3px; padding: 1px 7px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--mark); font-style: normal; font-size: 12.5px; line-height: 1.4; color: var(--ink-2); white-space: nowrap; }
+.day--on .lan { filter: drop-shadow(0 0 10px rgba(248, 184, 78, 0.85)) drop-shadow(0 0 26px rgba(248, 184, 78, 0.4)); }
+.note { font-size: 13.5px; line-height: 1.5; color: var(--ink-3); text-wrap: pretty; }
+.week .note { max-width: 52ch; margin-top: 16px; }
+.year { display: flex; flex-direction: column; min-width: 0; padding: 20px 26px 16px; border-radius: var(--r-stage); background: radial-gradient(90% 70% at 80% 0, rgba(99, 102, 241, 0.2), transparent 64%), linear-gradient(180deg, rgba(199, 210, 254, 0.075), rgba(199, 210, 254, 0.03)); box-shadow: var(--shadow-sheet); }
+.year h2 { font-size: 22px; font-weight: 600; line-height: 1.25; letter-spacing: -0.022em; text-wrap: balance; }
+.year h2 span { color: var(--amber-200); }
+.year .note { margin-top: 4px; }
+.chart { display: block; width: 100%; height: auto; margin-top: 8px; overflow: visible; }
+.chart--phone { display: none; }
+.chart .grid { stroke: rgba(199, 210, 254, 0.13); stroke-width: 1; }
+.chart .axis { fill: var(--ink-3); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.chart .today { stroke: rgba(199, 210, 254, 0.3); stroke-width: 1; stroke-dasharray: 2 4; }
+.chart .a-band { fill: rgba(143, 154, 255, 0.17); }
+.chart .a-under { fill: url(#fill-started); }
+.chart .a-under--cool { fill: url(#fill-given); }
+.chart .l-given { fill: none; stroke: var(--indigo-200); stroke-width: 2.5; stroke-linecap: round; filter: drop-shadow(0 0 7px rgba(143, 154, 255, 0.85)); }
+.chart .l-started { fill: none; stroke: var(--amber-400); stroke-width: 2.5; stroke-linecap: round; filter: drop-shadow(0 0 7px rgba(248, 184, 78, 0.8)); }
+.chart .gap { stroke: var(--mark); stroke-width: 1; fill: none; }
+.chart .end-given { fill: var(--indigo-200); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.chart .end-started { fill: var(--amber-200); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.chart .end-gap { fill: var(--ink-2); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.ins__row { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1.2fr; margin-top: 26px; border-top: 1px solid var(--edge); }
+.cell { min-width: 0; padding: 22px 28px 0; border-left: 1px solid var(--edge); }
+.cell:first-child { padding-left: 0; border-left: 0; }
+.cell:last-child { padding-right: 0; }
+.cell h2 { font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--ink-2); }
+.cell__fig { margin-top: 6px; font-size: 22px; font-weight: 600; line-height: 1.2; letter-spacing: -0.022em; text-wrap: balance; }
+.cell__fig b { font-variant-numeric: tabular-nums; }
+.cell .note { margin-top: 10px; }
+.weeks { display: flex; align-items: flex-end; gap: 14px; margin-top: 12px; }
+.wk { flex: 1 1 0; display: grid; justify-items: center; gap: 6px; min-width: 0; }
+.wk b { font-size: 22px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.wk__stack { display: flex; flex-direction: column-reverse; gap: 3px; width: 100%; max-width: 44px; }
+.wk__stack i { height: 7px; border-radius: 3.5px; background: linear-gradient(180deg, #ffe7b4, var(--amber-400) 70%, #e39a31); box-shadow: 0 0 8px -1px rgba(248, 184, 78, 0.7); }
+.wk__label { font-size: 12.5px; line-height: 1.3; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wk--held b { font-size: 12.5px; font-weight: 500; line-height: 1.25; letter-spacing: 0; color: var(--ink-2); text-align: center; text-wrap: balance; }
+.wk--held .wk__stack i { background: none; box-shadow: inset 0 0 0 1px var(--mark); }
+.beam { display: flex; gap: 3px; height: 14px; margin-top: 14px; }
+.beam i { border-radius: 4px; }
+.beam__on { background: linear-gradient(180deg, #ffe7b4, var(--amber-400) 70%, #e39a31); box-shadow: 0 0 12px -1px rgba(248, 184, 78, 0.75); }
+.beam__wait { background: linear-gradient(180deg, #fff, #aab4ff); box-shadow: 0 0 12px -1px rgba(143, 154, 255, 0.8); }
+.beam__veil { background: repeating-linear-gradient(135deg, rgba(133, 137, 199, 0.9) 0 2px, transparent 2px 6px); box-shadow: inset 0 0 0 1px var(--mark); }
+.beam--thin { height: 8px; margin-top: 8px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; font-size: 13.5px; color: var(--ink-2); }
+.legend li { display: inline-flex; align-items: center; gap: 7px; }
+.legend b { color: var(--ink-1); font-variant-numeric: tabular-nums; }
+.ways { display: grid; gap: 14px; margin-top: 10px; }
+.way dt { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-2); }
+.way dt b { margin-left: auto; font-weight: 500; color: var(--ink-3); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.way dd { margin-top: 4px; font-size: 16px; font-weight: 600; letter-spacing: -0.014em; }
+.way dd.held { font-size: 14px; font-weight: 400; color: var(--ink-2); }
+.spread { display: grid; grid-template-columns: repeat(18, 1fr); gap: 2px; align-items: end; height: 84px; margin-top: 12px; }
+.spread__col { display: flex; flex-direction: column-reverse; align-items: stretch; gap: 2px; height: 100%; }
+.spread__col i { height: 5px; border-radius: 2px; background: linear-gradient(180deg, #ffe7b4, var(--amber-400)); box-shadow: 0 0 6px -1px rgba(248, 184, 78, 0.7); }
+.spread__col b { margin-bottom: 3px; font-size: 12.5px; font-weight: 600; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
+.spread__axis { display: grid; grid-template-columns: repeat(18, 1fr); gap: 2px; margin-top: 4px; }
+.spread__axis i { height: 5px; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--mark); }
+.spread__ends { display: grid; grid-template-columns: repeat(18, 1fr); gap: 2px; margin-top: 5px; font-size: 12.5px; line-height: 1.3; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.spread__ends span { text-align: center; }
+.spread__ends span:first-child { text-align: left; }
+.spread__ends span:last-child { text-align: right; }
+.ins__foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 48px; align-items: start; margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.ins__foot .fine { max-width: 96ch; margin-top: 0; }
+.ins__foot .fine b { color: var(--ink-2); }
+.ins__counted { font-size: 12.5px; line-height: 1.5; color: var(--ink-3); text-align: right; }
+
+/* ── Entrance: once in a visit, short, and only if motion is welcome ── */
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  .app[data-enter="true"] .main > * { animation: rise var(--t-enter) var(--ease-out) both; }
+  .app[data-enter="true"] .main > *:nth-child(2) { animation-delay: 60ms; }
+  .app[data-enter="true"] .main > *:nth-child(3) { animation-delay: 120ms; }
+  .app[data-enter="true"] .main > *:nth-child(n + 4) { animation-delay: 180ms; }
+  .main[data-fade="true"] { animation: fade var(--t-state) var(--ease-out) both; }
+  .swap { animation: rise var(--t-enter) var(--ease-out) both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-delay: 0s !important; transition-duration: 0.001ms !important; transition-delay: 0s !important; }
+}
+@media (hover: none) {
+  .row:hover { background: none; }
+  .row--failed:hover { background: linear-gradient(90deg, rgba(238, 96, 136, 0.2), rgba(238, 96, 136, 0.05) 72%); }
+}
+
+/* ── Narrower desks and tablets ─────────────────────────────────── */
+@media (max-width: 1240px) {
+  :root { --gut: 32px; }
+  .counter { grid-template-columns: minmax(0, 1fr) 400px; gap: 48px; }
+  .allow { grid-template-columns: 300px minmax(0, 1fr); gap: 40px; }
+  .ledger { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .give { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
+  .plans[data-open="true"] { grid-template-columns: minmax(0, 1fr) 440px; gap: 20px; }
+  .plans[data-open="true"] .sheet--register { --c-stand: 150px; --c-last: 0px; }
+  .plans[data-open="true"] .row__time, .plans[data-open="true"] .row__next { display: none; }
+  .ins__top { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .ins__row { grid-template-columns: 1fr 1fr; }
+  .cell:nth-child(odd) { padding-left: 0; border-left: 0; }
+  .cell:nth-child(n + 3) { margin-top: 22px; border-top: 1px solid var(--edge); }
+}
+
+/* ── Phone: its own layout, in the order a thumb needs ──────────── */
+@media (max-width: 760px) {
+  :root { --gut: 16px; }
+  .bar { position: static; -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(13, 14, 38, 0.5); }
+  .bar__in { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 46px 44px; gap: 0; width: 100%; height: auto; }
+  .house { margin-left: 10px; gap: 10px; min-height: 44px; padding-top: 0; padding-bottom: 0; }
+  .house__crest { width: 32px; height: 32px; border-radius: 10px; }
+  .house__words span { display: none; }
+  .me { margin-right: 16px; }
+  .me__words { display: none; }
+  .avatar { width: 32px; height: 32px; }
+  .places { grid-column: 1 / -1; grid-row: 2; gap: 0; padding: 0 6px; border-radius: 0; background: none; box-shadow: inset 0 1px 0 var(--edge); }
+  .places a { flex: 1 1 auto; justify-content: center; height: 44px; padding: 0 4px; border-radius: 0; font-size: 13.5px; }
+  .places a svg { display: none; }
+  .places a[aria-current="page"] { background: none; box-shadow: inset 0 -2px 0 var(--amber-400); font-weight: 600; }
+  .btn { height: 48px; }
+  .act { height: 36px; }
+  .act::after { inset: -6px -4px; }
+
+  .counter { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 8px 0 12px; }
+  .hello { font-size: 14px; }
+  .question { font-size: 34px; }
+  .give__main .question { font-size: 36px; }
+  .ask { margin-top: 10px; }
+  .ask__field { flex-direction: column; align-items: stretch; height: auto; padding: 0; gap: 8px; border-radius: 0; background: none; box-shadow: none; }
+  .ask__field:hover, .ask__field:focus-within { box-shadow: none; }
+  .ask__field input { flex: none; height: 50px; padding: 0 16px; border-radius: 14px; background: rgba(8, 9, 30, 0.55); box-shadow: inset 0 0 0 1px var(--edge-2), inset 0 2px 5px rgba(0, 0, 0, 0.4); font-size: 18px; }
+  .ask__field input:focus-visible { box-shadow: inset 0 0 0 1.5px var(--indigo-300), 0 0 0 4px rgba(129, 140, 248, 0.3); }
+  .ask__field .btn { height: 48px; }
+  .ask__note { margin-top: 10px; font-size: 14px; }
+  .ask__gets { display: none; }
+  .counter__stage { width: min(100%, 300px); margin-inline: auto; }
+  .counter__stage .card { transform: rotate(-1.4deg); }
+
+  .allow { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 0 12px; }
+  .allow__figure { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 0 16px; }
+  .allow__given { grid-column: 2; grid-row: 1; align-self: end; font-size: 15px; text-align: right; }
+  .allow__left { grid-column: 1; grid-row: 1 / span 2; margin: 0; gap: 8px; }
+  .allow__num { font-size: 54px; }
+  .allow__unit { font-size: 20px; }
+  .allow__renews { grid-column: 2; grid-row: 2; margin-top: 0; font-size: 13.5px; text-align: right; }
+  .festoon--desk { display: none; }
+  .festoon--phone { display: block; width: 100%; }
+  .allow__under { gap: 4px 24px; margin-top: 6px; }
+  .key { gap: 4px 14px; font-size: 13.5px; }
+  .ledger { gap: 14px; }
+  .sheet__head { flex-wrap: wrap; min-height: 44px; padding: 10px 16px 8px; }
+  .sheet__note { display: none; }
+  .row__line { grid-template-columns: 22px minmax(0, 1fr); grid-template-areas: "lan who" "lan stand" "time time"; row-gap: 1px; min-height: 58px; padding: 10px 14px 10px 16px; }
+  .row__line > .lan { grid-area: lan; align-self: start; margin-top: 2px; }
+  .row__who { grid-area: who; }
+  .row__who span { display: none; }
+  .row__stand { grid-area: stand; display: flex; flex-wrap: wrap; gap: 0 6px; align-items: baseline; }
+  .row__stand b { font-size: 13.5px; }
+  .row__stand span::before { content: "· "; }
+  .row__time { grid-area: time; padding-top: 7px; }
+  .row__time:empty { display: none; }
+  .row__next { top: 9px; right: 12px; transform: none; }
+  .row--next .row__who { padding-right: 128px; }
+  .cool { height: 36px; font-size: 12.5px; }
+  .ledger__more { justify-content: flex-start; }
+
+  .ghead { flex-direction: column; align-items: flex-start; gap: 10px; padding-top: 14px; }
+  .ghead__allow { width: 100%; }
+  .ghead__allow .rail { flex: 1 1 auto; justify-content: space-between; }
+  .ghead__allow .pip { width: 2px; }
+  .give { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-top: 12px; }
+  .how__tiles { grid-template-columns: minmax(0, 1fr); }
+  .tile { grid-template-columns: 64px minmax(0, 1fr); gap: 14px; align-items: center; align-content: center; min-height: 88px; padding: 14px 16px; }
+  .art { width: 64px; height: 48px; }
+  .how__light { width: 100%; bottom: auto; height: calc(50% - 6px); }
+  .how__tiles[data-how="hand"] .how__light { transform: translateY(calc(100% + 12px)); }
+  .give__go .btn--primary { flex: 1 1 100%; }
+  .stage { position: static; padding: 16px 14px 18px; border-radius: 22px; }
+  .mail__head { padding: 12px 14px; }
+  .mail__body { padding: 14px; }
+
+  .plans { padding: 14px 0 40px; gap: 0; }
+  .plans[data-open="true"] { grid-template-columns: minmax(0, 1fr); }
+  .plans[data-open="true"] .plans__main { display: none; }
+  .title { font-size: 34px; }
+  .phead { flex-wrap: wrap; gap: 10px 16px; }
+  .phead__allow { order: 3; flex: 1 1 100%; margin-left: 0; }
+  .phead__allow .rail { justify-content: space-between; }
+  .tools { margin: 14px 0 12px; }
+  .search { max-width: none; flex-basis: 100%; }
+  .search .input { height: 46px; }
+  .seg { flex: 1 1 100%; }
+  .seg button { flex: 1 1 auto; justify-content: center; height: 44px; padding: 0 6px; }
+  .panel { position: static; max-height: none; overflow: visible; border-radius: 0; background: none; box-shadow: none; }
+  .panel__in { padding: 0 0 8px; }
+  .panel__bar { margin-bottom: 6px; min-height: 44px; }
+  .close { height: 44px; margin: 0 0 0 -10px; order: -1; }
+  .close__x { display: none; }
+  .close__back { display: inline-flex; align-items: center; gap: 4px; }
+  .panel__lede { margin-top: 12px; font-size: 14.5px; }
+  .panel__hand { margin-top: 16px; }
+  .panel__sec { margin-top: 18px; padding-top: 16px; }
+  .panel__h { flex-wrap: wrap; gap: 2px 12px; margin-bottom: 12px; }
+  .panel__h p { text-align: left; }
+  .copy { padding: 6px 6px 6px 12px; }
+  .copy .btn { height: 46px; min-width: 104px; padding: 0 14px; }
+  .copy .faces > span:first-child svg { display: none; }
+  .again .btn, .takeback .btn, .confirm .btn, .inline .btn { height: 46px; }
+  .inline .input { height: 46px; }
+  .trail { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .trail li { padding: 0 0 12px 24px; font-size: 14px; line-height: 1.4; }
+  .trail li:last-child { padding-bottom: 0; }
+  .trail li::before { left: 1px; top: 5px; }
+  .trail li::after { left: 5px; right: auto; top: 18px; bottom: -2px; width: 1px; height: auto; }
+  .trail b, .trail span { display: inline; }
+  .takeback__row { flex-wrap: wrap; }
+
+  .ins { padding-top: 16px; }
+  .week__lead { font-size: 18px; }
+  .week__fig { font-size: 20px; gap: 10px; }
+  .week__fig b { font-size: 68px; }
+  .day { grid-template-rows: 80px; }
+  .day svg { width: 28px; height: 39px; }
+  .year { padding: 16px 14px 12px; border-radius: 22px; }
+  .year h2 { font-size: 18px; }
+  .chart--desk { display: none; }
+  .chart--phone { display: block; }
+  .ins__row { grid-template-columns: minmax(0, 1fr); }
+  .cell { padding: 20px 0 0; border-left: 0; }
+  .cell + .cell { margin-top: 20px; border-top: 1px solid var(--edge); }
+  .ins__foot { grid-template-columns: minmax(0, 1fr); }
+  .ins__counted { text-align: left; }
+  .foot { flex-direction: column; gap: 4px; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="g-started" cx="50%" cy="42%" r="64%"><stop offset="0" stop-color="#fffbea"/><stop offset=".46" stop-color="#ffd27a"/><stop offset="1" stop-color="#e59327"/></radialGradient>
+    <radialGradient id="g-given" cx="50%" cy="42%" r="64%"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#cdd6ff"/><stop offset="1" stop-color="#7f8bf5"/></radialGradient>
+    <radialGradient id="halo-started"><stop offset="0" stop-color="#f8b84e" stop-opacity=".58"/><stop offset="1" stop-color="#f8b84e" stop-opacity="0"/></radialGradient>
+    <radialGradient id="halo-given"><stop offset="0" stop-color="#8f9aff" stop-opacity=".55"/><stop offset="1" stop-color="#8f9aff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="halo-failed"><stop offset="0" stop-color="#ee6088" stop-opacity=".42"/><stop offset="1" stop-color="#ee6088" stop-opacity="0"/></radialGradient>
+    <linearGradient id="fill-started" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8b84e" stop-opacity=".36"/><stop offset="1" stop-color="#f8b84e" stop-opacity="0"/></linearGradient>
+    <linearGradient id="fill-given" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f9aff" stop-opacity=".3"/><stop offset="1" stop-color="#8f9aff" stop-opacity="0"/></linearGradient>
+  </defs>
+  <symbol id="lan-off" viewBox="0 0 20 28"><rect x="7.4" y="1.4" width="5.2" height="3" rx="1" fill="#8589c7"/><rect x="3.7" y="5.7" width="12.6" height="17.6" rx="6.3" fill="#1d1e4c" stroke="#8589c7" stroke-width="1.4"/><rect x="7.4" y="24.6" width="5.2" height="2" rx="1" fill="#8589c7"/></symbol>
+  <symbol id="lan-started" viewBox="0 0 20 28"><rect x="7.4" y="1.4" width="5.2" height="3" rx="1" fill="#e2ab62"/><rect x="3" y="5" width="14" height="19" rx="7" fill="url(#g-started)"/><rect x="7.4" y="24.6" width="5.2" height="2" rx="1" fill="#e2ab62"/></symbol>
+  <symbol id="lan-given" viewBox="0 0 20 28"><rect x="7.4" y="1.4" width="5.2" height="3" rx="1" fill="#a3acf6"/><rect x="3" y="5" width="14" height="19" rx="7" fill="url(#g-given)"/><rect x="7.4" y="24.6" width="5.2" height="2" rx="1" fill="#a3acf6"/></symbol>
+  <symbol id="lan-failed" viewBox="0 0 20 28"><rect x="7.4" y="1.4" width="5.2" height="3" rx="1" fill="#ff8fab"/><rect x="3.7" y="5.7" width="12.6" height="17.6" rx="6.3" fill="#4a1d42" stroke="#ff8fab" stroke-width="1.4"/><path d="M7.4 11.4l5.2 6.2M12.6 11.4l-5.2 6.2" stroke="#ff8fab" stroke-width="1.4" stroke-linecap="round" fill="none"/><rect x="7.4" y="24.6" width="5.2" height="2" rx="1" fill="#ff8fab"/></symbol>
+</svg>
+<a class="skip" href="#main">Skip to the page</a>
+<div id="app" class="app"></div>
+<div class="sr" aria-live="polite" data-live></div>
+<script>
+/* Lantern's renderer. No framework: a small state object, one function for
+   each screen, and every figure asked of lib.js so no number is typed here. */
+(function () {
+  "use strict";
+  const F = VC.F, esc = VC.esc;
+  const app = document.getElementById("app");
+  const live = document.querySelector("[data-live]");
+  const $ = (sel, root) => (root || app).querySelector(sel);
+  const $$ = (sel, root) => Array.from((root || app).querySelectorAll(sel));
+  const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const FINE = matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const VIEWS = ["home", "give", "plan", "insights"];
+  const TERM_MONTHS = Math.round(VC.TERM_DAYS / 30.4375);
+  const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+  const word = (n) => WORDS[n] || String(n);
+  const say = (text) => { live.textContent = ""; live.textContent = text; };
+  const dayMonth = (isoDay) => { const t = VC.day(isoDay); return `${t.d} ${VC.MONTHS[t.m]}`; };
+  const namesHtml = (label) => esc(label).replace(/ &amp; /g, ' <span class="amp">&amp;</span> ');
+  const looksLikeEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s).trim());
+  const fold = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+  /* ── State ─────────────────────────────────────────────────────── */
+  const S = { view: "home", open: null, names: "", draft: null, given: null, filter: "all", find: "", confirm: false, edit: null, editValue: "", editError: "" };
+  function blankDraft(label) { return { label: label || "", wedding: "", how: "email", email: "", mode: "one", several: "" }; }
+  function fixtureDraft() {
+    const d = F.draft;
+    return { label: d.label, wedding: d.weddingDate ? VC.longDate(d.weddingDate) : "", how: d.delivery === "email" ? "email" : "hand", email: d.email || "", mode: "one", several: "" };
+  }
+  function readUrl() {
+    const q = new URLSearchParams(location.search);
+    const view = VIEWS.includes(q.get("state")) ? q.get("state") : "home";
+    S.view = view; S.confirm = false; S.edit = null; S.given = null;
+    S.open = null;
+    if (view === "plan" && q.get("open") !== "0") { const id = q.get("plan"); S.open = id && VC.plan(id) ? id : F.openPlanId; }
+    if (view === "give") S.draft = fixtureDraft();
+  }
+  function href(view, plan) { return `?state=${view}${plan ? `&plan=${plan}` : ""}`; }
+  function pushUrl() {
+    let next = `?state=${S.view}`;
+    if (S.view === "plan") next += S.open ? (S.open !== F.openPlanId ? `&plan=${S.open}` : "") : "&open=0";
+    if (next === location.search) return;
+    try { history.pushState(null, "", next); } catch (err) { /* some browsers refuse on file pages */ }
+  }
+
+  /* ── Time left. A started plan runs 548 days from the day the couple
+     started, and nothing else moves it. ──────────────────────────── */
+  function termOf(p) {
+    if (p.state !== "redeemed" || !p.redeemed) return null;
+    const t = VC.term(p);
+    const end = t && t.basis === "start" ? t.end : VC.addDays(p.redeemed, VC.TERM_DAYS);
+    const daysLeft = VC.daysBetween(VC.todayIso, end);
+    const months = VC.wholeMonths(VC.todayIso, end);
+    return { start: p.redeemed, end, daysLeft, months, left: VC.leftWords(daysLeft, months), frac: Math.max(0, Math.min(1, daysLeft / VC.TERM_DAYS)) };
+  }
+  function taper(frac, idle) {
+    const gone = (1 - frac) * TERM_MONTHS;
+    let out = "";
+    for (let i = 0; i < TERM_MONTHS; i += 1) {
+      if (idle || i + 1 <= gone + 0.02) out += "<i></i>";
+      else if (i >= gone - 0.02) out += '<i class="on"></i>';
+      else out += `<i class="part" style="--p:${Math.round((gone - i) * 100)}%"></i>`;
+    }
+    return `<span class="taper${idle ? " taper--idle" : ""}" aria-hidden="true">${out}</span>`;
+  }
+
+  /* ── Drawn things ──────────────────────────────────────────────── */
+  const ICONS = {
+    home: '<path d="M3 8.3 9 3.6l6 4.7v5.4a1.3 1.3 0 0 1-1.3 1.3H4.3A1.3 1.3 0 0 1 3 13.7V8.3Z"/><path d="M7.4 15v-3.6h3.2V15"/>',
+    plans: '<rect x="5.4" y="4.6" width="7.2" height="9.6" rx="3.6"/><path d="M7.6 2.6h2.8M7.6 16.2h2.8"/>',
+    insights: '<path d="M3.6 14.6v-3.2M7.2 14.6V8M10.8 14.6V10M14.4 14.6V4.4"/>',
+    team: '<circle cx="6.6" cy="6.6" r="2.4"/><path d="M2.6 14.8c.4-2.3 2-3.5 4-3.5s3.6 1.2 4 3.5"/><circle cx="12.7" cy="7.4" r="1.9"/><path d="M12.9 11.6c1.5.1 2.5 1.1 2.8 2.8"/>',
+    account: '<rect x="2.8" y="4.2" width="12.4" height="9.8" rx="2"/><path d="M2.8 7.6h12.4M5.8 10.8h2.6"/>',
+    mail: '<rect x="2.6" y="4.2" width="12.8" height="9.8" rx="2"/><path d="m3.2 5.8 5.8 4.4 5.8-4.4"/>',
+    hand: '<rect x="2.6" y="5.6" width="9" height="6.8" rx="1.6"/><path d="M11.6 9h4M13.8 7l2 2-2 2"/>',
+    copy: '<rect x="6.2" y="6.2" width="8.6" height="8.6" rx="2"/><path d="M11.8 6.2V5A1.6 1.6 0 0 0 10.2 3.4H5A1.6 1.6 0 0 0 3.4 5v5.2A1.6 1.6 0 0 0 5 11.8h1.2"/>',
+    check: '<path d="m4 9.4 3.3 3.3L14 6"/>',
+    x: '<path d="m4.6 4.6 8.8 8.8m0-8.8-8.8 8.8"/>',
+    back: '<path d="M10.8 4.6 6.4 9l4.4 4.4"/>',
+    search: '<circle cx="8" cy="8" r="4.6"/><path d="m11.6 11.6 3.4 3.4"/>',
+    alert: '<path d="M9 3.2 2.9 14h12.2L9 3.2Z"/><path d="M9 7.6v3M9 12.5v.1"/>',
+    several: '<rect x="3" y="6.6" width="9" height="7" rx="1.6"/><path d="M6 6.6V5.6A1.6 1.6 0 0 1 7.6 4h5.8A1.6 1.6 0 0 1 15 5.6v4A1.6 1.6 0 0 1 13.4 11.2H12"/>',
+    veil: '<path d="M2.6 9s2.4-4.4 6.4-4.4S15.4 9 15.4 9 13 13.4 9 13.4 2.6 9 2.6 9Z"/><path d="m3.6 3.6 10.8 10.8"/>',
+    undo: '<path d="M6.4 4.8 3.4 7.8l3 3"/><path d="M3.8 7.8h6.6a3.6 3.6 0 0 1 0 7.2H8.4"/>',
+    link: '<path d="M7.6 10.4a3 3 0 0 0 4.2 0l2.2-2.2a3 3 0 0 0-4.2-4.2l-.8.8"/><path d="M10.4 7.6a3 3 0 0 0-4.2 0L4 9.8A3 3 0 0 0 8.2 14l.8-.8"/>',
+    key: '<circle cx="6.2" cy="11.8" r="2.8"/><path d="m8.2 9.8 6-6M11.8 6.2l1.8 1.8"/>',
+    cal: '<rect x="3" y="4.2" width="12" height="10.8" rx="2"/><path d="M3 7.8h12M6.6 2.8v2.4M11.4 2.8v2.4"/>',
+  };
+  function icon(name, size) {
+    const s = size || 18;
+    return `<svg class="i" width="${s}" height="${s}" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+  }
+  function lan(kind, w) {
+    const width = w || 16;
+    return `<svg class="lan lan--${kind}" width="${width}" height="${(width * 1.4).toFixed(1)}" viewBox="0 0 20 28" aria-hidden="true"><use href="#lan-${kind}"/></svg>`;
+  }
+  function ring(frac) {
+    const C = 2 * Math.PI * 6;
+    return `<svg class="ring" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle class="ring__bg" cx="8" cy="8" r="6"/><circle class="ring__on" cx="8" cy="8" r="6" stroke-dasharray="${(C * frac).toFixed(2)} ${C.toFixed(2)}" transform="rotate(-90 8 8)"/></svg>`;
+  }
+  const kindOf = (p) => ({ send_failed: "failed", sent: "given", ready: "given", redeemed: "started", withdrawn: "off" }[p.state]);
+  function slotKinds(c) {
+    const kinds = [];
+    for (let i = 0; i < c.started; i += 1) kinds.push("started");
+    for (let i = 0; i < c.waiting - c.failed; i += 1) kinds.push("given");
+    for (let i = 0; i < c.failed; i += 1) kinds.push("failed");
+    while (kinds.length < c.allowance) kinds.push("off");
+    kinds.length = c.allowance;
+    return kinds;
+  }
+  const allowLabel = (c) => `${c.started} started, ${c.waiting} given and not started, ${c.left} left, of ${c.allowance}.`;
+  /* The eighty, on their strings. Ten lanterns to a swag, so they count. */
+  function festoon(kinds, g, cls) {
+    const lh = g.lw * 1.4, swags = g.per / 10, SW = 10 * g.pitch;
+    const W = swags * SW + (swags - 1) * g.gap, rows = Math.ceil(kinds.length / g.per), H = rows * g.rowH;
+    let wires = "", pins = "", under = "", lit = "";
+    kinds.forEach((kind, i) => {
+      const r = Math.floor(i / g.per), inRow = i % g.per, s = Math.floor(inRow / 10), j = inRow % 10;
+      const sx = s * (SW + g.gap), y0 = r * g.rowH + g.top;
+      if (j === 0) {
+        wires += `<path d="M${sx} ${y0}Q${sx + SW / 2} ${y0 + 2 * g.sag} ${sx + SW} ${y0}"/>`;
+        pins += `<circle cx="${sx}" cy="${y0}" r="1.7"/><circle cx="${sx + SW}" cy="${y0}" r="1.7"/>`;
+      }
+      const t = (j + 0.5) / 10, cx = sx + SW * t, y = y0 + g.sag * 4 * t * (1 - t) + 1;
+      const box = `x="${(cx - g.lw / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${g.lw}" height="${lh.toFixed(1)}"`;
+      under += `<use href="#lan-off" ${box}/>`;
+      if (kind !== "off") lit += `<g class="lit" style="--d:${i * 14}ms"><circle cx="${cx.toFixed(1)}" cy="${(y + lh * 0.52).toFixed(1)}" r="${(g.lw * 1.15).toFixed(1)}" fill="url(#halo-${kind})"/><use href="#lan-${kind}" ${box}/></g>`;
+    });
+    return `<svg class="festoon ${cls}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><g class="wires">${wires}</g><g class="pins">${pins}</g>${under}${lit}</svg>`;
+  }
+  function rail(c, withNext) {
+    const kinds = slotKinds(c);
+    return `<div class="rail" role="img" aria-label="${allowLabel(c)}">${kinds.map((k, i) => `<i class="pip pip--${k}${withNext && i === c.given ? " pip--next" : ""}"></i>`).join("")}</div>`;
+  }
+
+  /* ── The card ──────────────────────────────────────────────────── */
+  const SEAL = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle class="seal__ring" cx="24" cy="24" r="21"/><g class="seal__lan"><rect x="21.4" y="11.6" width="5.2" height="2.8" rx="1"/><rect x="17.4" y="15.4" width="13.2" height="17.6" rx="6.6"/><rect x="21.4" y="34" width="5.2" height="2.2" rx="1"/></g><circle class="seal__flame" cx="24" cy="24.4" r="3"/></svg>';
+  function cardFoot(o) {
+    if (o.code) return `<p class="card__how">To start, open<span class="card__link"><span class="nb">${VC.redeemLink({ code: "" })}</span><wbr><b class="nb">${esc(o.code)}</b></span></p>`;
+    return `<p class="card__how">${esc(o.foot || "Their own link and code are written here when the plan is made.")}</p>`;
+  }
+  function cardHtml(o) {
+    const has = !!(o.label && o.label.trim());
+    return `<figure class="card" data-card data-lit="${has}" aria-label="The card they get">
+      <div class="card__paper">
+        <div class="card__head"><div><p class="card__with">With the compliments of</p><p class="card__house">${esc(F.venue.name)}</p></div><span class="card__seal">${SEAL}</span></div>
+        <div class="card__mid"><p class="card__for">A private wedding plan for</p>
+          <p class="card__names"${o.live ? ' data-names data-placeholder="Their names"' : ""} data-empty="${!has}">${has ? namesHtml(o.label) : "Their names"}</p>
+          <p class="card__date"${o.live ? " data-date" : ""}>${o.date ? esc(VC.longDate(o.date)) : ""}</p></div>
+        <div class="card__foot"><div data-card-foot>${cardFoot(o)}</div><p class="card__by"><i></i>Signal Studio</p></div>
+        <span class="card__sheen"></span>
+      </div>
+    </figure>`;
+  }
+  function planCard(p) {
+    const used = p.state === "redeemed", gone = p.state === "withdrawn";
+    return cardHtml({ label: p.label, date: p.weddingDate, code: used || gone ? null : p.code, foot: used ? `Started ${dayMonth(p.redeemed)}. The plan is theirs now.` : gone ? "Withdrawn. Their link and code no longer work." : "" });
+  }
+
+  /* ── A line in the register ────────────────────────────────────── */
+  function standing(p) {
+    if (p.state === "send_failed") return ["Not delivered", "bad"];
+    if (p.state === "sent") return ["Sent, not started", "open"];
+    if (p.state === "ready") return ["Ready to hand over", "open"];
+    if (p.state === "redeemed") return [`Started ${VC.shortDate(p.redeemed)}`, "done"];
+    return [`Withdrawn ${VC.shortDate(VC.dayOf(p.withdrawn))}`, "gone"];
+  }
+  function givenWords(p) {
+    const base = `${p.delivery === "email" ? "By email" : "By hand"}, ${VC.when(p.made, { time: false })}`;
+    if (!["sent", "ready", "send_failed"].includes(p.state)) return base;
+    const n = VC.daysBetween(VC.dayOf(p.made), VC.todayIso);
+    return n >= 2 ? `${base} · <em>${n} days</em>` : base;
+  }
+  function act(action, label, p, tone) {
+    return `<button type="button" class="act${tone ? ` act--${tone}` : ""}" data-action="${action}" data-plan="${p.id}" aria-label="${label} for ${esc(p.label)}"><span class="faces"><span>${label}</span><span>${icon("check", 16)}Copied</span></span></button>`;
+  }
+  function nextHtml(p) {
+    if (p.state === "send_failed") return act("fix-address", "Fix the address", p, "rose");
+    if (p.state === "ready") return act("copy-link", "Copy link", p);
+    if (p.state === "sent") {
+      const wait = p.resendAvailableAt ? VC.minutesUntil(p.resendAvailableAt) : 0;
+      return wait > 0 ? `<span class="cool">${ring((60 - Math.min(60, wait)) / 60)}Send again in ${wait} min</span>` : act("resend", "Send again", p);
+    }
+    return "";
+  }
+  function leftHtml(t) {
+    return `<span class="left"><span class="left__top"><b>${t.left}</b><span>Runs until at least ${VC.shortDate(t.end, { year: "always" })}</span></span>${taper(t.frac)}</span>`;
+  }
+  function rowHtml(p, o) {
+    o = o || {};
+    const [stand, tone] = standing(p);
+    const t = termOf(p), kind = kindOf(p), next = o.bare ? "" : nextHtml(p);
+    const wedding = p.weddingDate ? `Wedding ${VC.shortDate(p.weddingDate, { year: "always" })}` : "No wedding date yet";
+    const sub = p.state === "withdrawn" ? "Back on the shelf" : givenWords(p);
+    return `<li class="row row--${kind}${next ? " row--next" : ""}" data-row="${p.id}"${S.open === p.id ? ' data-open="true"' : ""}${o.fresh ? ' data-new="true"' : ""}>
+      <a class="row__line" href="${href("plan", p.id)}" data-open-plan="${p.id}">
+        ${lan(kind)}
+        <span class="row__who"><b>${esc(p.label)}</b><span>${wedding}</span></span>
+        <span class="row__stand"><b class="stand stand--${tone}">${tone === "bad" ? icon("alert", 15) : ""}${stand}</b><span>${sub}</span></span>
+        <span class="row__time">${t ? leftHtml(t) : ""}</span>
+      </a>
+      ${next ? `<span class="row__next">${next}</span>` : ""}
+    </li>`;
+  }
+
+  /* ── The shell ─────────────────────────────────────────────────── */
+  function barHtml() {
+    const places = [["home", "Home", "home"], ["plan", "Plans", "plans"], ["insights", "Insights", "insights"], ["team", "Team", "team"], ["account", "Account", "account"]];
+    const here = S.view === "give" ? "home" : S.view;
+    const role = VC.ROLE_WORDS[F.me.role].name;
+    return `<header class="bar"><div class="wrap bar__in">
+      <a class="house" href="${href("home")}" data-go="home" aria-label="${esc(F.venue.name)}, venue console">
+        <span class="house__crest">${lan("started", 15)}</span>
+        <span class="house__words"><b>${esc(F.venue.name)}</b><span>Venue console</span></span></a>
+      <nav class="places" aria-label="Places">${places.map(([key, label, ic]) => (key === "team" || key === "account"
+        ? `<a href="${href(S.view)}" data-inert="${label}">${icon(ic)}${label}</a>`
+        : `<a href="${href(key)}" data-go="${key}"${here === key ? ' aria-current="page"' : ""}>${icon(ic)}${label}</a>`)).join("")}</nav>
+      <div class="me"><span class="me__words" aria-hidden="true"><b>${esc(F.me.name)}</b><span>${role}</span></span><span class="avatar" role="img" aria-label="${esc(F.me.name)}, ${role.toLowerCase()}">${esc(F.me.initials)}</span></div>
+    </div></header>`;
+  }
+  const footHtml = () => `<footer class="foot wrap"><span class="foot__by"><i></i>Signal Studio</span><span>The venue console for ${esc(F.venue.name)}</span></footer>`;
+
+  /* ── Home ──────────────────────────────────────────────────────── */
+  function greeting() {
+    const h = +VC.today.hh;
+    return `Good ${h < 12 ? "morning" : h < 18 ? "afternoon" : "evening"}, ${esc(F.me.first)}`;
+  }
+  function weekSentence() {
+    const wk = F.insights.week;
+    return `Your couples were planning on <b>${wk.filter((d) => d.planning).length} of the last ${wk.length} days</b>.`;
+  }
+  function homeHtml() {
+    const c = VC.counts(), kinds = slotKinds(c);
+    const waiting = VC.waiting(), started = VC.started();
+    const show = 5, latest = Math.min(show, started.length);
+    const renews = F.venue.allowanceYear ? `Renews ${VC.longDate(F.venue.allowanceYear.renews)}.` : "";
+    return `<section class="counter wrap">
+        <div class="counter__ask">
+          <p class="hello">${greeting()}</p>
+          <h1 class="question" data-head tabindex="-1">Who is it for?</h1>
+          <form class="ask" data-form="ask" novalidate>
+            <label class="sr" for="names">Their names</label>
+            <div class="ask__field"><input id="names" name="names" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Their names, like Orla &amp; Conor" value="${esc(S.names)}"><button class="btn btn--primary btn--xl" type="submit">Give a plan</button></div>
+          </form>
+          <p class="ask__note"><span class="ask__gets">They get a private wedding plan, with the compliments of ${esc(F.venue.name)}. </span><a class="link" href="${href("give")}" data-action="several">Give several at once</a></p>
+        </div>
+        <div class="counter__stage" data-tilt data-lit="${!!S.names.trim()}"><span class="halo"></span>${cardHtml({ label: S.names, live: true })}</div>
+      </section>
+      <section class="allow wrap" aria-label="This year's plans">
+        <div class="allow__figure">
+          <p class="allow__given"><b>${c.given}</b> of <b>${c.allowance}</b> given this year.</p>
+          <p class="allow__left"><span class="allow__num" data-count aria-hidden="true">${c.left}</span><span class="allow__unit" aria-hidden="true">left</span><span class="sr">${c.left} left.</span></p>
+          <p class="allow__renews">${renews}</p>
+        </div>
+        <div class="allow__lights" data-lights>
+          <div role="img" aria-label="${allowLabel(c)}">
+            ${festoon(kinds, { per: 40, pitch: 21, lw: 15, gap: 15, rowH: 60, sag: 13, top: 5 }, "festoon--desk")}
+            ${festoon(kinds, { per: 20, pitch: 17, lw: 10, gap: 18, rowH: 23, sag: 5, top: 3 }, "festoon--phone")}
+          </div>
+          <div class="allow__under">
+            <ul class="key"><li>${lan("started", 11)}<span><b>${c.started}</b> started</span></li><li>${lan("given", 11)}<span><b>${c.waiting}</b> given, not started</span></li><li>${lan("off", 11)}<span><b>${c.left}</b> left</span></li></ul>
+            <p class="allow__more">Need more? <a class="link" href="${href("home")}" data-inert="Account">More plans are available at a reduced rate.</a></p>
+          </div>
+        </div>
+      </section>
+      <section class="ledger wrap" aria-label="The register">
+        <div class="sheet sheet--waiting" data-group="waiting">
+          <div class="sheet__head"><h2>Waiting to start</h2><span class="count">${c.waiting}</span>${c.failed ? `<span class="flag">${icon("alert", 14)}${c.failed} not delivered</span>` : ""}<span class="sheet__note">Soonest wedding first</span></div>
+          ${waiting.length ? `<ul>${waiting.slice(0, show).map((p) => rowHtml(p)).join("")}</ul>` : '<div class="sheet__empty"><b>Nobody is waiting.</b><p>Every couple you have given a plan to has started.</p></div>'}
+        </div>
+        <div class="sheet sheet--started" data-group="started">
+          <div class="sheet__head"><h2>Started</h2><span class="count">${c.started}</span><span class="sheet__note">The latest ${word(latest)}. Each runs ${TERM_MONTHS} months from their start.</span></div>
+          <ul>${started.slice(0, latest).map((p) => rowHtml(p)).join("")}</ul>
+        </div>
+        <p class="ledger__more"><a class="link" href="${href("plan")}" data-go="plan">All ${c.made} plans</a></p>
+      </section>
+      <section class="pulse wrap" aria-label="This week">
+        <div class="pulse__days" aria-hidden="true">${F.insights.week.map((d) => lan(d.planning ? "started" : "off", 12)).join("")}</div>
+        <p>${weekSentence()} <a class="link" href="${href("insights")}" data-go="insights">See insights</a></p>
+      </section>`;
+  }
+
+  /* ── Giving a plan ─────────────────────────────────────────────── */
+  function parseDay(text) {
+    const t = String(text || "").trim().toLowerCase().replace(/,/g, " ").replace(/\s+/g, " ");
+    if (!t) return null;
+    const month = (w) => VC.MONTHS.findIndex((m) => w.length >= 3 && m.toLowerCase().startsWith(w)) + 1;
+    let y, m, d, hit;
+    if ((hit = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) { y = +hit[1]; m = +hit[2]; d = +hit[3]; }
+    else if ((hit = t.match(/^(\d{1,2})[\/.\- ](\d{1,2})[\/.\- ](\d{4})$/))) { d = +hit[1]; m = +hit[2]; y = +hit[3]; }
+    else if ((hit = t.match(/^(?:[a-z]+ )?(\d{1,2})(?:st|nd|rd|th)? ([a-z]+) (\d{4})$/))) { d = +hit[1]; m = month(hit[2]); y = +hit[3]; }
+    else if ((hit = t.match(/^([a-z]+) (\d{1,2})(?:st|nd|rd|th)? (\d{4})$/))) { d = +hit[2]; m = month(hit[1]); y = +hit[3]; }
+    else return false;
+    if (!(m >= 1 && m <= 12) || y < 2000 || y > 2100 || d < 1 || d > new Date(Date.UTC(y, m, 0)).getUTCDate()) return false;
+    return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  }
+  function weddingEcho(text) {
+    const day = parseDay(text);
+    if (day === null) return "Optional. It sits beside their names in your list.";
+    if (day === false) return "Write it like 10 June 2028.";
+    return `${VC.fullDate(day)}.`;
+  }
+  /* An invented code in the real shape. It is never minted and opens nothing. */
+  function makeCode(seed) {
+    const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    let x = (seed * 2654435761) >>> 0;
+    const five = () => { let out = ""; for (let i = 0; i < 5; i += 1) { x = (x * 1664525 + 1013904223) >>> 0; out += alphabet[(x >>> 8) % alphabet.length]; } return out; };
+    return `VENUE-${five()}-${five()}`;
+  }
+  function makePlan(label, how, email, weddingDate) {
+    const top = F.plans.reduce((n, p) => Math.max(n, +p.id.slice(2) || 0), 0);
+    const id = "p-" + String(top + 1).padStart(2, "0");
+    const p = { id, label, weddingDate: weddingDate || null, delivery: how === "email" ? "email" : "code", email: how === "email" ? email : null, state: how === "email" ? "sent" : "ready", made: F.now, by: F.me.name, code: makeCode(top + 1) };
+    if (how === "email") { p.sent = F.now; p.resendAvailableAt = new Date(VC.now.getTime() + 3600000).toISOString(); }
+    F.plans.unshift(p);
+    return p;
+  }
+  const ART = {
+    email: '<svg class="art" width="64" height="48" viewBox="0 0 64 48" aria-hidden="true"><rect class="a-card" x="15" y="5" width="34" height="24" rx="3"/><path class="a-line" d="M20.5 12h13M20.5 17.5h20"/><path class="a-env" d="M7 19.5 32 34l25-14.500V40a4 4 0 0 1-4 4H11a4 4 0 0 1-4-4V19.500Z"/><path class="a-fold" d="M8.500 42.500 24 30.500M55.500 42.500 40 30.500"/></svg>',
+    hand: '<svg class="art" width="64" height="48" viewBox="0 0 64 48" aria-hidden="true"><rect class="a-card" x="8" y="6" width="40" height="26" rx="3"/><path class="a-line" d="M14 13.500h14M14 19h23"/><rect class="a-chip" x="26" y="27" width="32" height="15" rx="7.500"/><path class="a-dots" d="M33.500 34.500h.1M38.500 34.500h.1M43.500 34.500h.1M48.500 34.500h.1"/></svg>',
+  };
+  function tile(value, title, does, checked) {
+    return `<label class="tile tile--${value}"><input type="radio" name="how" value="${value}"${checked ? " checked" : ""}>${ART[value]}<span class="tile__words"><b>${title}</b><span>${does}</span></span><span class="tile__tick" aria-hidden="true">${icon("check", 14)}</span></label>`;
+  }
+  function mailHtml(d) {
+    const has = !!d.label.trim();
+    return `<div class="mail">
+      <span class="mail__sheet"></span>
+      <dl class="mail__head" data-mail-part><dt>From</dt><dd>Signal Studio for ${esc(F.venue.name)}</dd><dt>To</dt><dd data-email-echo>${esc(d.email.trim() || "their address")}</dd><dt>Subject</dt><dd>Your wedding plan, with the compliments of ${esc(F.venue.name)}</dd></dl>
+      <div class="mail__body">
+        <div class="mail__card" data-tilt-quiet><span class="halo"></span>${cardHtml({ label: d.label, date: parseDay(d.wedding) || null, live: true })}</div>
+        <div class="mail__text" data-mail-part>
+          <p class="mail__names"><span data-names data-placeholder="Their names" data-empty="${!has}">${has ? namesHtml(d.label) : "Their names"}</span>,</p>
+          <p class="mail__p">${esc(F.venue.name)} has given you a private wedding plan. It is yours: nobody at ${esc(F.venue.name)} can see what you plan unless you choose to share it.</p>
+          <div class="mail__end"><span class="mail__btn">Start your plan</span><span class="mail__fine">Sent by Signal Studio for ${esc(F.venue.name)}.</span></div>
+        </div>
+      </div>
+      <div class="handover" data-handover>
+        <div class="handover__chips"><span>${icon("link", 16)}A link to text or copy</span><span>${icon("key", 16)}A code to type in</span></div>
+        <p>Print it for the welcome pack, or text them the link.</p>
+      </div>
+    </div>`;
+  }
+  const stageMode = (d) => (d.how === "hand" ? "The card, to hand over" : "The email, with their card in it");
+  function giveFormHtml() {
+    const d = S.draft, c = VC.counts();
+    if (d.mode === "several") {
+      return `<p class="kicker">Giving several plans</p>
+        <h1 class="question" data-head tabindex="-1">Who are they for?</h1>
+        <p class="give__lede">A plan is made for each couple, ready to hand over. Each gets its own link and code.</p>
+        <form data-form="several" novalidate>
+          <div class="field"><label class="field__label" for="several">Their names, one couple on each line</label>
+            <textarea class="input" id="several" name="several" rows="6" spellcheck="false" aria-describedby="several-sum several-error" placeholder="Orla &amp; Conor&#10;Aoife &amp; Darragh">${esc(d.several)}</textarea>
+            <p class="field__hint" id="several-sum">${severalSum()}</p><p class="field__error" id="several-error" hidden></p></div>
+          <div class="give__go"><button class="btn btn--primary btn--xl" type="submit">Make plans</button><button class="btn btn--xl" type="button" data-action="cancel">Cancel</button>
+            <p class="uses">To email a plan, or to add a wedding date, <button type="button" class="link" data-action="single">give it on its own</button>.</p></div>
+        </form>`;
+    }
+    const byHand = d.how === "hand";
+    return `<h1 class="question" data-head tabindex="-1">Who is it for?</h1>
+      <form data-form="give" novalidate>
+        <div class="field"><label class="field__label" for="g-names">Their names</label>
+          <input class="input input--xl" id="g-names" name="names" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Orla &amp; Conor" value="${esc(d.label)}" aria-describedby="g-names-error">
+          <p class="field__error" id="g-names-error" hidden></p></div>
+        <div class="field"><label class="field__label" for="g-wedding">Wedding date<span>optional</span></label>
+          <input class="input" id="g-wedding" name="wedding" type="text" autocomplete="off" placeholder="10 June 2028" value="${esc(d.wedding)}" aria-describedby="g-wedding-hint g-wedding-error">
+          <p class="field__hint" id="g-wedding-hint" data-wedding-echo>${weddingEcho(d.wedding)}</p><p class="field__error" id="g-wedding-error" hidden></p></div>
+        <fieldset class="field"><legend class="field__label">How should it reach them?</legend>
+          <div class="how__tiles" data-how="${d.how}"><span class="how__light" aria-hidden="true"></span>
+            ${tile("email", "Email it to them", "We send it today, with one button to start.", !byHand)}
+            ${tile("hand", "Hand it over yourself", "A link and a code to copy, text or print.", byHand)}
+          </div></fieldset>
+        <div class="field" data-email-field${byHand ? " hidden" : ""}><label class="field__label" for="g-email">Their email address</label>
+          <input class="input" id="g-email" name="email" type="email" autocomplete="off" spellcheck="false" placeholder="orla@example.com" value="${esc(d.email)}" aria-describedby="g-email-error"${byHand ? " disabled" : ""}>
+          <p class="field__error" id="g-email-error" hidden></p></div>
+        <div class="give__go"><button class="btn btn--primary btn--xl" type="submit" data-send>${byHand ? "Make plan" : "Send plan"}</button><button class="btn btn--xl" type="button" data-action="cancel">Cancel</button>
+          ${c.left === null ? "" : `<p class="uses">${lan("given", 10)}<span>This uses 1 of your <b>${c.left}</b> plans left.</span></p>`}</div>
+      </form>`;
+  }
+  function severalLines() { return S.draft.several.split("\n").map((l) => l.trim()).filter(Boolean); }
+  function severalSum() {
+    const n = severalLines().length, c = VC.counts();
+    if (!n) return "One couple on each line, up to 25 at a time.";
+    return `${n} ${n === 1 ? "couple" : "couples"}. This uses ${n} of your ${c.left} plans left.`;
+  }
+  function copyRow(kind, p, primary) {
+    const isLink = kind === "link";
+    const value = isLink ? `${VC.redeemLink({ code: "" })}<wbr>${esc(p.code)}` : esc(p.code);
+    return `<div class="copy" data-copy="${kind}"><div><span class="copy__label">${isLink ? "Their link" : "Their code"}</span><span class="copy__text${isLink ? "" : " copy__text--code"}">${value}</span></div>
+      <button type="button" class="btn${primary ? " btn--primary" : ""}" data-action="copy-${kind}" data-plan="${p.id}"><span class="faces"><span>${icon("copy", 16)}Copy ${kind}</span><span>${icon("check", 16)}Copied</span></span></button></div>`;
+  }
+  function givenHtml() {
+    const plans = S.given.map((id) => VC.plan(id)).filter(Boolean);
+    const done = '<div class="give__go"><button type="button" class="btn btn--primary btn--xl" data-action="give-another">Give another</button><button type="button" class="btn btn--xl" data-action="done">Done</button></div>';
+    const written = `<div class="given__written"><h2>Written into your register</h2><div class="sheet"><ul>${plans.map((p) => rowHtml(p, { fresh: true, bare: true })).join("")}</ul></div></div>`;
+    if (plans.length > 1) {
+      return `<div class="swap"><p class="kicker">Made just now by ${esc(F.me.name)}</p>
+        <h1 class="question" data-head tabindex="-1">${plans.length} plans, ready to hand over</h1>
+        <p class="give__lede">Each couple has their own link and code. Open a line to copy them.</p>${written}${done}</div>`;
+    }
+    const p = plans[0], emailed = p.delivery === "email";
+    return `<div class="swap"><p class="kicker">Made ${VC.when(p.made)} by ${esc(p.by)}</p>
+      <h1 class="question" data-head tabindex="-1">${emailed ? "On its way" : "Ready to hand over"}</h1>
+      <p class="give__lede">${emailed ? `The email to ${esc(p.label)} has gone to the address you typed. If you would like to hand it over as well, here is their link and their code.` : `Give ${esc(p.label)} the link or the code. Either one opens their plan.`}</p>
+      <div class="given__links">${copyRow("link", p, !emailed)}${copyRow("code", p, false)}</div>
+      ${written}${done}</div>`;
+  }
+  function giveHtml() {
+    const d = S.draft, c = VC.counts();
+    return `<div class="ghead wrap">
+        <p class="ghead__where"><a class="link" href="${href("home")}" data-go="home">${icon("back", 16)}Home</a><span>Giving a plan</span></p>
+        <div class="ghead__allow">${rail(c, true)}<p><b class="roll" data-left>${c.left}</b> of ${c.allowance} left this year</p></div>
+      </div>
+      <div class="give wrap">
+        <div class="give__main" data-give-main>${S.given ? givenHtml() : giveFormHtml()}</div>
+        <aside class="stage" data-stage data-how="${d.mode === "several" ? "hand" : d.how}" aria-label="What they receive">
+          <div class="stage__head"><h2>What they receive</h2><p class="stage__mode" data-stage-mode>${d.mode === "several" ? "A card for each couple" : stageMode(d)}</p></div>
+          ${mailHtml(d)}
+        </aside>
+      </div>`;
+  }
+
+  /* ── Plans, and one plan ───────────────────────────────────────── */
+  function groupHtml(key, title, plans, note) {
+    if (!plans.length) return "";
+    return `<section class="group" data-group="${key}"><div class="sheet__head"><h2>${title}</h2><span class="count">${plans.length}</span><span class="sheet__note">${note || ""}</span></div><ul>${plans.map((p) => rowHtml(p)).join("")}</ul></section>`;
+  }
+  function sheetBody() {
+    const q = fold(S.find.trim());
+    const hit = (p) => !q || fold(p.label).includes(q);
+    const show = (k) => S.filter === "all" || S.filter === k;
+    const groups =
+      (show("waiting") ? groupHtml("waiting", "Waiting to start", VC.waiting().filter(hit), `Soonest wedding first. Each runs ${TERM_MONTHS} months from their start.`) : "") +
+      (show("started") ? groupHtml("started", "Started", VC.started().filter(hit), "Latest first") : "") +
+      (show("withdrawn") ? groupHtml("withdrawn", "Withdrawn", VC.withdrawn().filter(hit), "") : "");
+    if (groups) return groups;
+    if (q) return `<div class="sheet__empty"><b>No couple matches “${esc(S.find.trim())}”.</b><p>Names are found as you entered them. <button type="button" class="link" data-action="clear-find">Clear the search</button></p></div>`;
+    return `<div class="sheet__empty"><b>No plans are ${S.filter === "waiting" ? "waiting to start" : S.filter} right now.</b><p><button type="button" class="link" data-action="show-all">Show all plans</button></p></div>`;
+  }
+  function plansHtml() {
+    const c = VC.counts(), open = S.open ? VC.plan(S.open) : null;
+    const filters = [["all", "All", c.made], ["waiting", "Waiting", c.waiting], ["started", "Started", c.started], ["withdrawn", "Withdrawn", c.withdrawn]];
+    return `<div class="plans wrap" data-open="${!!open}">
+      <div class="plans__main">
+        <div class="phead"><h1 class="title" data-head tabindex="-1">Plans</h1>
+          <div class="phead__allow"><p data-allowance-figure><b>${c.given}</b> of <b>${c.allowance}</b> given this year. <b>${c.left}</b> left.</p>${rail(c)}</div>
+          <button type="button" class="btn btn--primary" data-action="give">Give a plan</button></div>
+        <div class="tools"><div class="search"><label class="sr" for="find">Find a couple</label>${icon("search")}<input class="input" id="find" type="text" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="Find a couple" value="${esc(S.find)}"></div>
+          <div class="seg" role="group" aria-label="Show">${filters.map(([key, label, n]) => `<button type="button" data-filter="${key}" aria-pressed="${S.filter === key}">${label}<span>${n}</span></button>`).join("")}</div></div>
+        <div class="sheet sheet--register" data-sheet>${sheetBody()}</div>
+      </div>
+      ${open ? panelHtml(open) : ""}
+    </div>`;
+  }
+  function trailHtml(p) {
+    const time = p.state !== "redeemed";
+    const items = [`<li data-done="true"><p>Made ${VC.when(p.made, { time })} <span>by ${esc(p.by)}</span></p></li>`];
+    if (p.delivery === "email") {
+      if (p.state === "send_failed") items.push(`<li data-done="bad"><p>Not delivered ${VC.when(p.failed, { time })} <span>${esc(p.failure || "")}</span></p></li>`);
+      else if (p.sent) items.push(`<li data-done="true"><p>Sent by email ${VC.when(p.sent, { time })}</p></li>`);
+    } else items.push('<li data-done="true"><p>Ready to hand over</p></li>');
+    if (p.state === "withdrawn") items.push(`<li data-done="false"><p>Withdrawn ${VC.when(p.withdrawn, { time })} <span>by ${esc(p.withdrawnBy || "")}</span></p></li>`);
+    else if (p.state === "redeemed") items.push(`<li data-done="warm"><p>Started ${dayMonth(p.redeemed)}</p></li>`);
+    else items.push('<li data-done="false"><p>Not started yet</p></li>');
+    return `<section class="panel__sec"><h3>So far</h3><ol class="trail">${items.join("")}</ol></section>`;
+  }
+  function panelHtml(p) {
+    const t = termOf(p), kind = kindOf(p);
+    const [stand, tone] = standing(p);
+    const waiting = ["send_failed", "sent", "ready"].includes(p.state);
+    const lede = {
+      send_failed: `<b>The email was not delivered.</b> ${esc(p.failure || "")}`,
+      sent: `Sent by email ${VC.when(p.sent || p.made)}. They have not started yet.`,
+      ready: "Ready to hand over. They start with the link or the code.",
+      redeemed: `Started ${p.redeemed ? dayMonth(p.redeemed) : ""}. The plan is theirs now.`,
+      withdrawn: `Withdrawn ${p.withdrawn ? VC.when(p.withdrawn, { time: false }) : ""}${p.withdrawnBy ? ` by ${esc(p.withdrawnBy)}` : ""}.`,
+    }[p.state];
+    const runs = waiting ? ` Their plan runs ${TERM_MONTHS} months from the day they start.` : "";
+
+    let hand = "";
+    if (waiting) {
+      let again = "";
+      if (p.state === "sent") {
+        const wait = p.resendAvailableAt ? VC.minutesUntil(p.resendAvailableAt) : 0;
+        again = wait > 0
+          ? `<div class="again"><button type="button" class="btn" disabled>${ring((60 - Math.min(60, wait)) / 60)}Send again in ${wait} min</button><p>The last email went at ${VC.clock(p.sent)}. It can go again at ${VC.clock(p.resendAvailableAt)}.</p></div>`
+          : `<div class="again"><button type="button" class="btn" data-action="resend" data-plan="${p.id}">${icon("mail", 16)}Send again</button><p>The last email went ${VC.when(p.sent)}.</p></div>`;
+      }
+      let fix = "";
+      if (p.state === "send_failed") {
+        fix = S.edit === "address"
+          ? `<form class="inline" data-form="address" novalidate><label class="sr" for="address">Their email address</label><input class="input" id="address" type="email" autocomplete="off" spellcheck="false" value="${esc(S.editValue)}" aria-describedby="address-error"${S.editError ? ' aria-invalid="true"' : ""}><button class="btn btn--primary" type="submit">Send to this address</button><button class="btn" type="button" data-action="cancel-edit">Cancel</button><p class="field__error" id="address-error"${S.editError ? "" : " hidden"}>${esc(S.editError)}</p></form>`
+          : `<div class="again"><button type="button" class="btn btn--rose" data-action="fix-address" data-plan="${p.id}">Fix the address</button><p>Check the address with them, then send it. Or hand it over with the link and code.</p></div>`;
+      }
+      hand = `<section class="panel__sec"><h3>${p.state === "send_failed" ? "Send it again, or hand it over" : "Hand it over"}</h3>${copyRow("link", p, p.state !== "send_failed")}${copyRow("code", p, false)}${again}${fix}</section>`;
+    }
+
+    let wedding = p.weddingDate ? VC.longDate(p.weddingDate) : "Not added";
+    if (!p.weddingDate && waiting) {
+      wedding = S.edit === "date"
+        ? `<form class="inline" data-form="date" novalidate><label class="sr" for="date">Wedding date</label><input class="input" id="date" type="text" autocomplete="off" placeholder="10 June 2028" value="${esc(S.editValue)}" aria-describedby="date-error"${S.editError ? ' aria-invalid="true"' : ""}><button class="btn" type="submit">Save</button><button class="btn" type="button" data-action="cancel-edit">Cancel</button><p class="field__error" id="date-error"${S.editError ? "" : " hidden"}>${esc(S.editError)}</p></form>`
+        : `Not added. <button type="button" class="link" data-action="add-date">Add their date</button>`;
+    }
+    const how = p.delivery === "email" ? `By email, to ${esc(p.email || "")}` : "By hand, as a link and a code";
+    const term = t ? `<section class="panel__sec term"><h3>How long is left</h3>
+        <p class="term__left">${t.left}</p><p class="term__until">Runs until at least ${VC.longDate(t.end)}</p>
+        <div role="img" aria-label="Started ${VC.longDate(t.start)}. Runs until at least ${VC.longDate(t.end)}.">${taper(t.frac)}</div>
+        <div class="term__ends"><span>Started ${VC.shortDate(t.start, { year: "always" })}</span><span>${VC.shortDate(t.end, { year: "always" })}</span></div>
+        <p class="note" style="margin-top:10px">${TERM_MONTHS} months from the day they started.</p></section>` : "";
+
+    const fine = `<p class="fine">${icon("veil", 16)}<span>You see what you entered and where this plan stands. What they plan inside it is theirs, and is never shown here.</span></p>`;
+    let end;
+    if (p.state === "redeemed") end = `<section class="panel__sec takeback"><p>This plan has started, so it cannot be withdrawn. Their code has been used.</p>${fine}</section>`;
+    else if (p.state === "withdrawn") end = `<section class="panel__sec takeback"><p>Their link and code no longer work. This plan is back on your shelf.</p>${fine}</section>`;
+    else if (S.confirm) end = `<section class="panel__sec"><div class="confirm" role="group" aria-labelledby="confirm-h"><h3 id="confirm-h" tabindex="-1">Withdraw this plan?</h3><p>Their link and code stop working, and this cannot be undone. The plan goes back on your shelf.</p><div><button type="button" class="btn btn--danger" data-action="confirm-withdraw">Withdraw plan</button><button type="button" class="btn" data-action="keep">Keep it</button></div></div>${fine}</section>`;
+    else end = `<section class="panel__sec takeback"><h3>Take it back</h3><p>If this plan should not have been given, withdraw it. Their link and code stop working, and the plan goes back on your shelf.</p><button type="button" class="btn btn--rose" data-action="withdraw">${icon("undo", 16)}Withdraw this plan</button>${fine}</section>`;
+
+    return `<aside class="panel" data-panel aria-labelledby="panel-h" tabindex="-1"><div class="panel__in">
+      <div class="panel__bar"><p class="status status--${tone}">${lan(kind, 15)}${stand}</p>
+        <button type="button" class="close" data-action="close"><span class="close__back">${icon("back", 16)}All plans</span><span class="close__x">Close${icon("x", 16)}</span></button></div>
+      <h2 class="sr" id="panel-h" tabindex="-1">The plan for ${esc(p.label)}</h2>
+      <div class="panel__card" data-lit="${p.state === "redeemed"}">${planCard(p)}</div>
+      <p class="panel__lede">${lede}${runs}</p>
+      ${term}${hand}
+      <section class="panel__sec"><h3>What you entered</h3><dl class="facts"><div><dt>Wedding</dt><dd>${wedding}</dd></div><div><dt>Given by</dt><dd>${esc(p.by)}</dd></div><div><dt>How</dt><dd>${how}</dd></div></dl></section>
+      ${trailHtml(p)}${end}
+    </div></aside>`;
+  }
+
+  /* ── Insights: all couples together, never one ─────────────────── */
+  function smooth(pts) {
+    const n = pts.length, dx = [], m = [], t = [];
+    for (let i = 0; i < n - 1; i += 1) { dx[i] = pts[i + 1][0] - pts[i][0]; m[i] = (pts[i + 1][1] - pts[i][1]) / dx[i]; }
+    t[0] = m[0]; t[n - 1] = m[n - 2];
+    for (let i = 1; i < n - 1; i += 1) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (2 * m[i - 1] * m[i]) / (m[i - 1] + m[i]);
+    let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+    for (let i = 0; i < n - 1; i += 1) {
+      d += `C${(pts[i][0] + dx[i] / 3).toFixed(1)} ${(pts[i][1] + (t[i] * dx[i]) / 3).toFixed(1)} ${(pts[i + 1][0] - dx[i] / 3).toFixed(1)} ${(pts[i + 1][1] - (t[i + 1] * dx[i]) / 3).toFixed(1)} ${pts[i + 1][0].toFixed(1)} ${pts[i + 1][1].toFixed(1)}`;
+    }
+    return d;
+  }
+  /* Plans given and plans started, counted at the start of each week. */
+  function overTime(W, H, cls) {
+    const start = F.venue.allowanceYear ? F.venue.allowanceYear.start : F.venue.since;
+    const liveP = F.plans.filter((p) => p.state !== "withdrawn");
+    const span = Math.max(1, VC.daysBetween(start, VC.todayIso));
+    const offs = []; for (let o = 0; o < span; o += 7) offs.push(o); offs.push(span);
+    const pts = offs.map((o, i) => {
+      const d = VC.addDays(start, o), last = i === offs.length - 1;
+      const by = (v) => (last ? v <= d : v < d);
+      return { o, d, last, given: liveP.filter((p) => by(VC.dayOf(p.made))).length, started: liveP.filter((p) => p.state === "redeemed" && by(p.redeemed)).length };
+    });
+    const end = pts[pts.length - 1], narrow = W < 500;
+    const L = 30, R = narrow ? 92 : 132, T = 14, B = 30;
+    const yMax = Math.max(5, Math.ceil(end.given / 5) * 5);
+    const x = (o) => L + (o / span) * (W - L - R), y = (v) => T + (1 - v / yMax) * (H - T - B);
+    let grid = "", axis = "";
+    for (let v = 0; v <= yMax; v += 10) { grid += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/>`; axis += `<text class="axis" x="${L - 10}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${v}</text>`; }
+    const step = narrow ? 2 : 1;
+    pts.forEach((p, i) => {
+      if (p.last) axis += `<text class="axis" x="${x(p.o).toFixed(1)}" y="${H - 6}" text-anchor="middle">Today</text>`;
+      else if (span - p.o >= (narrow ? 12 : 6) && i % step === 0) axis += `<text class="axis" x="${x(p.o).toFixed(1)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : "middle"}">${VC.shortDate(p.d)}</text>`;
+    });
+    const gx = x(end.o), gy = y(end.given), sy = y(end.started), waitN = end.given - end.started;
+    const showStarted = VC.showCount(end.started) !== null;
+    const showWait = showStarted && VC.showCount(waitN) !== null && sy - gy > 30;
+    return `<svg class="chart ${cls}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${end.given} plans given since ${dayMonth(start)}${showStarted ? `, ${end.started} started` : ""}.">
+      ${grid}<line class="today" x1="${gx.toFixed(1)}" x2="${gx.toFixed(1)}" y1="${T}" y2="${H - B}"/>${axis}
+      ${showStarted ? `<path class="l-started" d="${smooth(pts.map((p) => [x(p.o), y(p.started)]))}"/>` : ""}
+      <path class="l-given" d="${smooth(pts.map((p) => [x(p.o), y(p.given)]))}"/>
+      ${showWait ? `<path class="gap" d="M${(gx + 20).toFixed(1)} ${(gy + 12).toFixed(1)}V${(sy - 12).toFixed(1)}"/><text class="end-gap" x="${(gx + 30).toFixed(1)}" y="${((gy + sy) / 2 + 4).toFixed(1)}">${waitN} waiting</text>` : ""}
+      ${showStarted ? `<use href="#lan-started" x="${(gx - 7).toFixed(1)}" y="${(sy - 10).toFixed(1)}" width="14" height="19.600"/><text class="end-started" x="${(gx + 16).toFixed(1)}" y="${(sy + 5).toFixed(1)}">${end.started} started</text>` : ""}
+      <use href="#lan-given" x="${(gx - 7).toFixed(1)}" y="${(gy - 10).toFixed(1)}" width="14" height="19.600"/><text class="end-given" x="${(gx + 16).toFixed(1)}" y="${(gy + 5).toFixed(1)}">${end.given} given</text>
+    </svg>`;
+  }
+  function insightsHtml() {
+    const I = F.insights, c = VC.counts(), d = VC.byDelivery();
+    const wk = I.week, on = wk.filter((x) => x.planning).length;
+    const n3 = word(I.dayThreshold);
+    const days = wk.map((x, i) => {
+      const t = VC.day(x.day), u = (i + 0.5) / wk.length;
+      const drop = Math.round(((3 + 60 * u * (1 - u)) / 30) * 44);
+      return `<li class="day${x.planning ? " day--on" : ""}" style="--drop:${drop}px">${lan(x.planning ? "started" : "off", 36)}<b>${VC.DAY[t.wd]}</b><span>${t.d} ${VC.MON[t.m]}</span>${x.planning ? "" : `<em>Fewer than ${I.dayThreshold}</em>`}</li>`;
+    }).join("");
+    const whole = I.weeks.filter((w) => !w.partial).slice(-4);
+    const partial = I.weeks.find((w) => w.partial);
+    const weeks = whole.map((w) => {
+      const n = w.withheld ? null : VC.showCount(w.couples);
+      if (n === null) return `<li class="wk wk--held"><b>Fewer than ${VC.MIN_COUPLES}</b><span class="wk__stack">${"<i></i>".repeat(VC.MIN_COUPLES)}</span><span class="wk__label">${VC.shortDate(w.start)}</span></li>`;
+      return `<li class="wk"><b>${n}</b><span class="wk__stack">${"<i></i>".repeat(n)}</span><span class="wk__label">${VC.shortDate(w.start)}</span></li>`;
+    }).join("") + (partial ? `<li class="wk wk--held"><b>Fewer than ${VC.MIN_COUPLES} so far</b><span class="wk__stack">${"<i></i>".repeat(VC.MIN_COUPLES)}</span><span class="wk__label">${VC.shortDate(partial.start)}</span></li>` : "");
+    const typical = VC.typicalDaysToStart();
+    const startedRate = VC.rate(c.started, c.given);
+    const way = (ic, name, o) => `<div class="way"><dt>${icon(ic, 16)}${name}<b>${VC.showCount(o.given) === null ? "" : `${o.given} given`}</b></dt>
+      ${o.rate ? `<dd><b>${o.rate.numerator} of ${o.rate.denominator}</b> have started</dd><div class="beam beam--thin" aria-hidden="true"><i class="beam__on" style="flex:${o.rate.numerator}"></i><i class="beam__wait" style="flex:${o.rate.denominator - o.rate.numerator}"></i></div>`
+        : `<dd class="held">${o.given ? "Too few to show a rate yet" : "None given yet"}</dd><div class="beam beam--thin" aria-hidden="true"><i class="beam__veil" style="flex:1"></i></div>`}</div>`;
+    /* How long started plans have left, by whole months. */
+    const terms = VC.started().map(termOf);
+    const bins = {};
+    terms.forEach((t) => { bins[t.months] = (bins[t.months] || 0) + 1; });
+    const months = Object.keys(bins).map(Number).sort((a, b) => a - b);
+    const lo = months[0], hi = months[months.length - 1];
+    const firstEnd = terms.map((t) => t.end).sort()[0];
+    let cols = "";
+    for (let mth = 1; mth <= TERM_MONTHS; mth += 1) {
+      const n = bins[mth] || 0, shown = VC.showCount(n);
+      cols += `<span class="spread__col">${shown === null ? "" : `${"<i></i>".repeat(n)}<b>${n}</b>`}</span>`;
+    }
+    const held = months.some((mth) => VC.showCount(bins[mth]) === null);
+    const spreadWords = !terms.length ? "No plan has started yet." : lo === hi ? `All ${terms.length} have ${lo} months left.` : hi - lo === 1 ? `All ${terms.length} have ${lo} or ${hi} months left.` : `Between ${lo} and ${hi} months left.`;
+    const still = VC.daysBetween(I.completeThrough, VC.todayIso);
+    const start = F.venue.allowanceYear ? F.venue.allowanceYear.start : F.venue.since;
+    return `<div class="ins wrap">
+      <div class="ins__top">
+        <section class="week" aria-label="The last seven days">
+          <h1 class="week__h" data-head tabindex="-1"><span class="week__lead">Your couples were planning on</span><span class="week__fig"><b>${on}</b><span>of the last ${wk.length} days.</span></span></h1>
+          <ul class="days" aria-label="${wk.map((x) => `${VC.DAYS[VC.day(x.day).wd]}: ${x.planning ? "planning" : "fewer than " + n3}`).join(", ")}.">
+            <svg class="days__wire" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 3Q50 33 100 3"/></svg>${days}</ul>
+          <p class="note">A day counts when ${n3} or more couples used their plans. Smaller numbers are never shown.</p>
+        </section>
+        <section class="year" aria-label="Plans given over time">
+          <h2>${c.given} plans given since ${dayMonth(start)}. ${startedRate ? `<span>${startedRate.numerator} have started.</span>` : ""}</h2>
+          <p class="note">Counted at the start of each week, and today.</p>
+          ${overTime(760, 232, "chart--desk")}${overTime(340, 210, "chart--phone")}
+        </section>
+      </div>
+      <div class="ins__row">
+        <section class="cell"><h2>Couples planning each week</h2>
+          <ol class="weeks" aria-label="${whole.map((w) => `Week of ${VC.shortDate(w.start)}: ${VC.showCount(w.couples) === null ? "fewer than " + n3 : w.couples + " couples"}`).join(", ")}.">${weeks}</ol>
+          <p class="note">The last four whole weeks, each named by its Monday. A couple counts once a week.</p></section>
+        <section class="cell"><h2>Started, against waiting</h2>
+          ${startedRate ? `<p class="cell__fig"><b>${startedRate.numerator} of ${startedRate.denominator}</b> couples have started</p>
+          <div class="beam" role="img" aria-label="${c.started} started, ${c.waiting} waiting to start."><i class="beam__on" style="flex:${c.started}"></i><i class="beam__wait" style="flex:${c.waiting}"></i></div>
+          <ul class="legend"><li>${lan("started", 10)}<span><b>${c.started}</b> started</span></li><li>${lan("given", 10)}<span><b>${c.waiting}</b> waiting</span></li></ul>` : '<p class="cell__fig">Too few to show yet</p>'}
+          ${typical === null ? "" : `<p class="note">Most start within <b style="color:var(--ink-1)">${typical} ${typical === 1 ? "day" : "days"}</b> of getting their plan.</p>`}</section>
+        <section class="cell"><h2>How plans reached them</h2>
+          <dl class="ways">${way("mail", "Emailed", d.email)}${way("hand", "Handed over", d.code)}</dl></section>
+        <section class="cell"><h2>Time left on started plans</h2>
+          <p class="cell__fig">${spreadWords}</p>
+          <div class="spread" role="img" aria-label="${months.map((mth) => (VC.showCount(bins[mth]) === null ? `fewer than ${n3} couples with ${mth} months left` : `${bins[mth]} couples with ${mth} months left`)).join(", ")}.">${cols}</div>
+          <div class="spread__axis" aria-hidden="true">${"<i></i>".repeat(TERM_MONTHS)}</div>
+          <div class="spread__ends" aria-hidden="true"><span>1 month left</span><span>${TERM_MONTHS} months</span></div>
+          <p class="note">${firstEnd ? `The first to end runs until at least ${VC.longDate(firstEnd)}.` : ""}${held ? ` Groups smaller than ${n3} are not drawn.` : ""}</p></section>
+      </div>
+      <div class="ins__foot">
+        <p class="fine">${icon("veil", 16)}<span><b>What is never shown.</b> This page counts your couples together. It never shows what one couple did or when, and never anything inside a plan: tasks, notes, guests, budgets and files stay with the couple. A number smaller than ${n3} is held back, so nobody can be picked out.</span></p>
+        <p class="ins__counted">Counted to the end of ${VC.DAYS[VC.day(I.completeThrough).wd]} ${dayMonth(I.completeThrough)}.${I.incomplete && still > 0 ? `<br>The last ${still === 1 ? "day is" : `${word(still)} days are`} still being counted.` : ""}</p>
+      </div>
+    </div>`;
+  }
+
+  /* ── Putting a screen together ─────────────────────────────────── */
+  let seen = false;
+  try { seen = sessionStorage.getItem("k2-seen") === "1"; } catch (err) { seen = false; }
+  function render(o) {
+    o = o || {};
+    const panel0 = $(".panel"), panelTop = panel0 ? panel0.scrollTop : 0;
+    if (S.view === "plan" && S.open && !VC.plan(S.open)) S.open = null;
+    app.dataset.view = S.view;
+    const view = { home: homeHtml, give: giveHtml, plan: plansHtml, insights: insightsHtml }[S.view]();
+    app.innerHTML = `${barHtml()}<main class="main" id="main" tabindex="-1"${o.fade && !REDUCED ? ' data-fade="true"' : ""}>${view}</main>${footHtml()}`;
+    const panel = $(".panel");
+    if (panel && o.keepPanel) panel.scrollTop = panelTop;
+    if (o.top) window.scrollTo(0, 0);
+    wireTilt();
+    if (o.focus) { const el = $(o.focus); if (el) el.focus({ preventScroll: !o.reveal }); }
+  }
+  function entrance() {
+    if (REDUCED || seen) return;
+    try { sessionStorage.setItem("k2-seen", "1"); } catch (err) { /* private windows */ }
+    seen = true;
+    app.dataset.enter = "true";
+    setTimeout(() => { delete app.dataset.enter; }, 900);
+    if (S.view !== "home") return;
+    /* The lights come on along the string while the figure counts down to
+       what is left. Once in a visit, under half a second. */
+    const lights = $("[data-lights]"), num = $("[data-count]"), c = VC.counts();
+    if (!lights || !num || c.left === null) return;
+    lights.dataset.dark = "true";
+    requestAnimationFrame(() => requestAnimationFrame(() => { delete lights.dataset.dark; }));
+    const from = c.allowance, to = c.left, ms = 520, t0 = performance.now();
+    const tick = (now) => {
+      const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      num.textContent = String(Math.round(from + (to - from) * e));
+      if (k < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    setTimeout(() => { num.textContent = String(to); }, ms + 120);
+  }
+  function go(view, o) {
+    o = o || {};
+    S.view = view; S.confirm = false; S.edit = null; S.given = null;
+    S.open = view === "plan" ? (o.open || null) : null;
+    if (view === "give") S.draft = o.draft || blankDraft("");
+    if (view !== "plan") { S.find = ""; S.filter = "all"; }
+    if (view === "home" && !o.keepNames) S.names = "";
+    render({ top: true, fade: true, focus: o.focus || "[data-head]" });
+    pushUrl();
+  }
+
+  /* The card answers the pointer: a few degrees, and light moves across it. */
+  function wireTilt() {
+    if (!FINE || REDUCED) return;
+    const stage = $("[data-tilt]");
+    if (!stage) return;
+    const card = $(".card", stage);
+    stage.addEventListener("pointermove", (e) => {
+      const r = stage.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+      card.dataset.tilting = "true";
+      card.style.transform = `rotate(-2deg) rotateX(${((0.5 - py) * 7).toFixed(2)}deg) rotateY(${((px - 0.5) * 9).toFixed(2)}deg)`;
+      card.style.setProperty("--sx", `${(px * 100).toFixed(1)}%`);
+      card.style.setProperty("--sy", `${(py * 100).toFixed(1)}%`);
+    });
+    stage.addEventListener("pointerleave", () => { delete card.dataset.tilting; card.style.transform = ""; });
+  }
+
+  /* ── Small answers ─────────────────────────────────────────────── */
+  function paintNames(label) {
+    const has = !!label.trim();
+    $$("[data-names]").forEach((n) => {
+      n.dataset.empty = String(!has);
+      n.innerHTML = has ? namesHtml(label) : esc(n.dataset.placeholder || "");
+    });
+    $$("[data-card]").forEach((cd) => { cd.dataset.lit = String(has); if (cd.parentElement) cd.parentElement.dataset.lit = String(has); });
+  }
+  function setError(id, message) {
+    const input = $("#" + id), note = $(`#${id}-error`);
+    if (input) { if (message) input.setAttribute("aria-invalid", "true"); else input.removeAttribute("aria-invalid"); }
+    if (note) { note.innerHTML = message ? `${icon("alert", 15)}<span>${esc(message)}</span>` : ""; note.hidden = !message; }
+  }
+  function copy(text, btn, what) {
+    try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(() => {}); } catch (err) { /* no clipboard on this page */ }
+    btn.dataset.done = "true";
+    const row = btn.closest(".copy");
+    if (row) { row.dataset.flash = "true"; setTimeout(() => { delete row.dataset.flash; }, 520); }
+    say(`${what} copied.`);
+    setTimeout(() => { delete btn.dataset.done; }, 1600);
+  }
+  function roll(el, value) {
+    if (!el) return;
+    if (REDUCED || !el.animate) { el.textContent = String(value); return; }
+    el.animate([{ transform: "none", opacity: 1, filter: "none" }, { transform: "translateY(-45%)", opacity: 0, filter: "blur(2px)" }], { duration: 130, easing: "cubic-bezier(.32,.72,0,1)" }).onfinish = () => {
+      el.textContent = String(value);
+      el.animate([{ transform: "translateY(45%)", opacity: 0, filter: "blur(2px)" }, { transform: "none", opacity: 1, filter: "none" }], { duration: 180, easing: "cubic-bezier(.23,1,.32,1)" });
+    };
+  }
+  function fly(fromEl, toEl, done) {
+    const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
+    const s = document.createElement("i");
+    s.className = "spark";
+    document.body.appendChild(s);
+    const x0 = a.left + a.width * 0.5, y0 = a.top + a.height * 0.42, x1 = b.left + b.width / 2, y1 = b.top + b.height / 2;
+    const mx = (x0 + x1) / 2, my = Math.min(y0, y1) - 48;
+    const anim = s.animate([
+      { transform: `translate(${x0}px, ${y0}px) scale(.6)`, opacity: 0 },
+      { transform: `translate(${x0}px, ${y0}px) scale(1.5)`, opacity: 1, offset: 0.16 },
+      { transform: `translate(${mx}px, ${my}px) scale(1)`, opacity: 1, offset: 0.62 },
+      { transform: `translate(${x1}px, ${y1}px) scale(.5)`, opacity: 1 },
+    ], { duration: 480, delay: 120, easing: "cubic-bezier(.65,0,.35,1)", fill: "both" });
+    const end = () => { s.remove(); done(); };
+    anim.onfinish = end; anim.oncancel = end;
+  }
+  /* Giving: the card takes one pass of light and becomes theirs, a light
+     leaves it for the eighty, the count goes down by one, and the new line
+     lands in the register. About 900ms, and nothing waits for it. */
+  function celebrate(plans) {
+    const c = VC.counts(), main = $("[data-give-main]"), stage = $("[data-stage]");
+    const card = stage ? $(".card", stage) : null;
+    const pips = $$(".ghead .pip"), first = c.given - plans.length;
+    const lightPips = () => {
+      pips.forEach((pip, i) => {
+        pip.classList.remove("pip--next");
+        if (i >= first && i < c.given) { pip.classList.remove("pip--off"); pip.classList.add("pip--given"); }
+        if (i === c.given) pip.classList.add("pip--next");
+      });
+      roll($("[data-left]"), c.left);
+    };
+    if (card) {
+      card.dataset.lit = "true"; card.parentElement.dataset.lit = "true";
+      if (plans.length === 1) { const foot = $("[data-card-foot]", card); if (foot) foot.innerHTML = cardFoot({ code: plans[0].code }); }
+      delete card.dataset.given; void card.offsetWidth; card.dataset.given = "true";
+    }
+    const mode = $("[data-stage-mode]");
+    if (mode) mode.textContent = plans.length > 1 ? "A card for each couple" : plans[0].delivery === "email" ? `Sent to ${plans[0].email}` : "Ready to hand over";
+    if (main) main.innerHTML = givenHtml();
+    const head = $("[data-head]");
+    if (head) head.focus({ preventScroll: true });
+    if (!REDUCED && card && pips[first] && typeof card.animate === "function") fly(card, pips[first], lightPips); else lightPips();
+    say(plans.length > 1 ? `${plans.length} plans made. ${c.left} left this year.` : `Plan made for ${plans[0].label}. ${c.left} left this year.`);
+  }
+  function sendPlan() {
+    const d = S.draft, day = parseDay(d.wedding), errors = [];
+    if (!d.label.trim()) errors.push(["g-names", "Add their names first."]);
+    if (day === false) errors.push(["g-wedding", "That does not read as a date. Write it like 10 June 2028."]);
+    if (d.how === "email" && !d.email.trim()) errors.push(["g-email", "Add their email address, or hand the plan over yourself."]);
+    else if (d.how === "email" && !looksLikeEmail(d.email)) errors.push(["g-email", "That does not look like an email address."]);
+    for (const id of ["g-names", "g-wedding", "g-email"]) setError(id, (errors.find((e) => e[0] === id) || [])[1] || "");
+    if (errors.length) { const el = $("#" + errors[0][0]); if (el) el.focus(); say(errors.map((e) => e[1]).join(" ")); return; }
+    if (VC.counts().left === 0) { say("All of this year's plans are given."); return; }
+    const p = makePlan(d.label.trim(), d.how, d.email.trim(), day || null);
+    S.given = [p.id];
+    celebrate([p]);
+  }
+  function sendSeveral() {
+    const lines = severalLines(), c = VC.counts();
+    let message = "";
+    if (!lines.length) message = "Add at least one couple.";
+    else if (lines.length > 25) message = "That is more than 25. Give them in two goes.";
+    else if (c.left !== null && lines.length > c.left) message = `You have ${c.left} plans left this year.`;
+    setError("several", message);
+    if (message) { $("#several").focus(); say(message); return; }
+    const made = lines.map((label) => makePlan(label, "hand", "", null));
+    S.given = made.map((p) => p.id);
+    celebrate(made);
+  }
+
+  /* ── Listening ─────────────────────────────────────────────────── */
+  app.addEventListener("click", (e) => {
+    const inert = e.target.closest("[data-inert]");
+    if (inert) { e.preventDefault(); say(`${inert.dataset.inert} is not drawn in this treatment.`); return; }
+    const nav = e.target.closest("[data-go]");
+    if (nav) { e.preventDefault(); go(nav.dataset.go); return; }
+    const filter = e.target.closest("[data-filter]");
+    if (filter) { S.filter = filter.dataset.filter; render({ keepPanel: true, focus: `[data-filter="${S.filter}"]` }); return; }
+    const actEl = e.target.closest("[data-action]");
+    if (actEl) { e.preventDefault(); doAction(actEl.dataset.action, actEl); return; }
+    const row = e.target.closest("[data-open-plan]");
+    if (row) {
+      e.preventDefault();
+      const id = row.dataset.openPlan;
+      if (S.view !== "plan") { go("plan", { open: id, focus: "#panel-h" }); return; }
+      S.open = id; S.confirm = false; S.edit = null;
+      render({ focus: "#panel-h" }); pushUrl();
+    }
+  });
+  function doAction(action, el) {
+    const p = el.dataset.plan ? VC.plan(el.dataset.plan) : S.open ? VC.plan(S.open) : null;
+    if (action === "several") { const d = blankDraft(""); d.mode = "several"; d.how = "hand"; go("give", { draft: d, focus: "#several" }); return; }
+    if (action === "single") { S.draft = blankDraft(""); render({ focus: "#g-names" }); return; }
+    if (action === "give") { go("give", { focus: "#g-names" }); return; }
+    if (action === "cancel" || action === "done") { go("home"); return; }
+    if (action === "give-another") { go("give", { focus: "#g-names" }); return; }
+    if (action === "copy-link" && p) { copy(VC.redeemLink(p), el, "Link"); return; }
+    if (action === "copy-code" && p) { copy(p.code, el, "Code"); return; }
+    if (action === "close") { const id = S.open; S.open = null; S.confirm = false; S.edit = null; render({ focus: `[data-open-plan="${id}"]` }); pushUrl(); return; }
+    if (action === "resend" && p) { p.sent = F.now; p.resendAvailableAt = new Date(VC.now.getTime() + 3600000).toISOString(); say(`Sent again to ${p.label}.`); render({ keepPanel: true, focus: "#panel-h" }); return; }
+    if (action === "fix-address" && p) {
+      S.edit = "address"; S.editValue = p.email || ""; S.editError = "";
+      if (S.view !== "plan" || S.open !== p.id) { S.view = "plan"; S.open = p.id; render({ top: true, fade: true, focus: "#address" }); pushUrl(); } else render({ keepPanel: true, focus: "#address", reveal: true });
+      return;
+    }
+    if (action === "add-date") { S.edit = "date"; S.editValue = ""; S.editError = ""; render({ keepPanel: true, focus: "#date", reveal: true }); return; }
+    if (action === "cancel-edit") { S.edit = null; S.editError = ""; render({ keepPanel: true, focus: "#panel-h" }); return; }
+    if (action === "withdraw") { S.confirm = true; render({ keepPanel: true, focus: "#confirm-h", reveal: true }); return; }
+    if (action === "keep") { S.confirm = false; render({ keepPanel: true, focus: '[data-action="withdraw"]' }); return; }
+    if (action === "confirm-withdraw" && p) {
+      p.state = "withdrawn"; p.withdrawn = F.now; p.withdrawnBy = F.me.name; S.confirm = false;
+      render({ keepPanel: true, focus: "#panel-h" });
+      say(`Withdrawn. ${VC.counts().left} plans left this year.`);
+      return;
+    }
+    if (action === "clear-find") { S.find = ""; render({ focus: "#find" }); return; }
+    if (action === "show-all") { S.filter = "all"; render({ focus: '[data-filter="all"]' }); }
+  }
+  app.addEventListener("input", (e) => {
+    const t = e.target;
+    if (t.id === "names") { S.names = t.value; paintNames(t.value); return; }
+    if (t.id === "g-names") { S.draft.label = t.value; paintNames(t.value); if (t.value.trim()) setError("g-names", ""); return; }
+    if (t.id === "g-wedding") {
+      S.draft.wedding = t.value;
+      const day = parseDay(t.value), echo = $("[data-wedding-echo]");
+      if (echo) echo.textContent = weddingEcho(t.value);
+      $$("[data-date]").forEach((n) => { n.textContent = day ? VC.longDate(day) : ""; });
+      if (day !== false) setError("g-wedding", "");
+      return;
+    }
+    if (t.id === "g-email") { S.draft.email = t.value; const echo = $("[data-email-echo]"); if (echo) echo.textContent = t.value.trim() || "their address"; return; }
+    if (t.id === "several") { S.draft.several = t.value; const sum = $("#several-sum"); if (sum) sum.textContent = severalSum(); return; }
+    if (t.id === "address" || t.id === "date") { S.editValue = t.value; return; }
+    if (t.id === "find") { S.find = t.value; const sheet = $("[data-sheet]"); if (sheet) sheet.innerHTML = sheetBody(); }
+  });
+  app.addEventListener("change", (e) => {
+    const t = e.target;
+    if (t.name !== "how") return;
+    S.draft.how = t.value;
+    const byHand = t.value === "hand";
+    const tiles = $(".how__tiles"), stage = $("[data-stage]"), field = $("[data-email-field]"), send = $("[data-send]"), mode = $("[data-stage-mode]");
+    if (tiles) tiles.dataset.how = t.value;
+    if (stage) stage.dataset.how = t.value;
+    if (field) { field.hidden = byHand; $("input", field).disabled = byHand; }
+    if (send) send.textContent = byHand ? "Make plan" : "Send plan";
+    if (mode) mode.textContent = stageMode(S.draft);
+    $$("[data-mail-part]").forEach((n) => { if (byHand) n.setAttribute("aria-hidden", "true"); else n.removeAttribute("aria-hidden"); });
+    if (byHand) setError("g-email", "");
+  });
+  app.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const kind = e.target.dataset.form;
+    if (kind === "ask") { const d = blankDraft(S.names.trim()); go("give", { draft: d, focus: d.label ? "#g-wedding" : "#g-names" }); return; }
+    if (kind === "give") { sendPlan(); return; }
+    if (kind === "several") { sendSeveral(); return; }
+    const p = S.open ? VC.plan(S.open) : null;
+    if (!p) return;
+    if (kind === "address") {
+      const v = S.editValue.trim();
+      if (!looksLikeEmail(v)) { S.editError = v ? "That does not look like an email address." : "Add their email address."; render({ keepPanel: true, focus: "#address" }); say(S.editError); return; }
+      p.email = v; p.state = "sent"; p.sent = F.now; p.resendAvailableAt = new Date(VC.now.getTime() + 3600000).toISOString(); delete p.failed; delete p.failure;
+      S.edit = null; S.editError = "";
+      render({ keepPanel: true, focus: "#panel-h" }); say(`Sent to ${v}.`);
+      return;
+    }
+    if (kind === "date") {
+      const day = parseDay(S.editValue);
+      if (!day) { S.editError = "That does not read as a date. Write it like 10 June 2028."; render({ keepPanel: true, focus: "#date" }); say(S.editError); return; }
+      p.weddingDate = day; S.edit = null; S.editError = "";
+      render({ keepPanel: true, focus: "#panel-h" }); say(`Wedding date saved: ${VC.longDate(day)}.`);
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || S.view !== "plan" || !S.open) return;
+    if (S.confirm) { doAction("keep", app); return; }
+    if (S.edit) { doAction("cancel-edit", app); return; }
+    doAction("close", app);
+  });
+  window.addEventListener("popstate", () => { readUrl(); render({ top: true }); });
+
+  readUrl();
+  render();
+  entrance();
+})();
+</script>
+</body>
+</html>

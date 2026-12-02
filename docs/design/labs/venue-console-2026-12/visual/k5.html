@@ -1,0 +1,1798 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glenmara House · Venue console</title>
+<script src="../fixture.js"></script>
+<script src="../lib.js"></script>
+<style>
+/* ════════════════════════════════════════════════════════════════════
+   k5 · CONSERVATORY
+
+   THESIS
+   Everything the house gives is set out in garden-room light. A plan is a
+   sealed card on the table, and the year's eighty are the panes of the
+   house's glasshouse: in bud when a plan is given, in leaf when a couple
+   starts.
+
+   Where it shows
+   · Home      the card on its envelope in window light, and the glasshouse
+               of eighty panes standing on the page.
+   · Give      the letter and the card on the same table, and the one pane
+               this plan will use.
+   · Plans     a bud or a leaf at the head of every line, the months left as
+               a ribbon of eighteen, the couple's own card in the panel.
+   · Insights  the week as an arcade of seven arched panes, the weeks as
+               arches, plans given as a climb up the trellis.
+
+   SYSTEM
+   Colour (every value below is this treatment's own, hence --x-)
+     ground      limewash, lit from the top left          the room
+     sheet       card stock                               the register, the panel
+     ink         ironwork green-black                     type, the glasshouse frame
+     leaf        botanical green                          STARTED. Living plans, time left
+     blush       ribbon pink                              GIVEN, NOT STARTED. Still wrapped
+     brass       the house's own mark                     ampersands, rules, the open line
+     poppy       one loud red                             something failed or cannot be undone
+     indigo      #4f46e5, the anchor                      ACTION ONLY: buttons, links, choice, focus
+   Type      Geist. 300 is the couple's voice (their names, large and
+             light, with a brass ampersand). 600 spaced capitals is the
+             house's voice. 400/500/600 for the interface. Geist Mono only
+             for the literal code and link.
+             Ramp 12 · 13 · 14 · 15 · 16 · 19 · 24 · 32 · 44 · 56 · 76
+             Tracking tightens with size: 0 at 13, -0.01em at 16, -0.02em
+             at 24, -0.03em at 44, -0.04em at 76. Figures are tabular.
+   Radii     8 chips · 12 controls · 16 fields and tiles · 22 sheets ·
+             pill. Paper (the card, the letter) keeps a small 8 to 10.
+   Shadows   never neutral grey. Sheets fall green, paper falls umber,
+             indigo controls fall indigo.
+   Motion    120ms press · 180ms hover and colour · 280ms carry ·
+             420ms arrive · 500ms the seal. Curves: out (0.23,1,0.32,1),
+             soft (0.32,0.72,0,1), spring (0.2,0.9,0.2,1.2) for the seal
+             and the postmark only. Nothing loops.
+   ════════════════════════════════════════════════════════════════════ */
+
+@font-face { font-family: "Geist"; src: url("../fonts/Geist.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+@font-face { font-family: "Geist Mono"; src: url("../fonts/GeistMono.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+
+:root {
+  color-scheme: light;
+  /* the room */
+  --x-ground: #f1ede0;
+  --x-ground-lit: #fbf8ee;
+  --x-ground-shade: #e6e1d0;
+  --x-sheet: #fffdf7;
+  --x-sheet-2: #faf6ea;
+  /* ink */
+  --x-ink: #15241c;
+  --x-ink-2: #43534a;
+  --x-ink-3: #586759;
+  --x-line: rgba(21, 36, 28, 0.1);
+  --x-line-2: rgba(21, 36, 28, 0.17);
+  --x-edge: #6c8073;
+  --x-iron: #1d3a2c;
+  /* leaf: started */
+  --x-leaf-800: #17553a;
+  --x-leaf-700: #1f6a48;
+  --x-leaf-600: #2c7d57;
+  --x-leaf-500: #3f9368;
+  --x-leaf-300: #9cc4a9;
+  --x-leaf-200: #cfe3d3;
+  --x-leaf-100: #e6f0e4;
+  /* blush: given, not started */
+  --x-blush-50: #fdf4ef;
+  --x-blush-100: #fbe7e0;
+  --x-blush-200: #f4cfc5;
+  --x-blush-400: #e3a497;
+  --x-blush-600: #b96f62;
+  --x-blush-800: #8a3c35;
+  /* brass: the house */
+  --x-brass-100: #f6ecd4;
+  --x-brass-300: #dcc48f;
+  --x-brass-500: #b08d4a;
+  --x-brass-700: #765719;
+  /* poppy: failed */
+  --x-poppy-50: #fdebe6;
+  --x-poppy-500: #c8372d;
+  --x-poppy-700: #a3271f;
+  /* the rail */
+  --x-rail: #14261e;
+  --x-rail-2: #1b3327;
+  --x-on-rail: #f0f2e8;
+  --x-on-rail-2: #bccbbf;
+  --x-on-rail-3: #93a798;
+  /* indigo: action */
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --x-iris-50: #f1f1ff;
+  --x-iris-100: #e2e3ff;
+  --x-iris-300: #a5b4fc;
+
+  --x-r-chip: 8px;
+  --x-r-ctl: 12px;
+  --x-r-field: 16px;
+  --x-r-sheet: 22px;
+
+  --x-sh-sheet: 0 0 0 1px rgba(21, 36, 28, 0.06), 0 1px 1px rgba(40, 70, 50, 0.05), 0 14px 34px -18px rgba(40, 70, 50, 0.28);
+  --x-sh-paper: 0 0 0 1px rgba(96, 66, 30, 0.08), 0 1px 2px rgba(96, 66, 30, 0.1), 0 14px 26px -12px rgba(96, 66, 30, 0.26), 0 38px 64px -30px rgba(30, 64, 44, 0.42);
+  --x-sh-paper-sm: 0 0 0 1px rgba(96, 66, 30, 0.08), 0 1px 2px rgba(96, 66, 30, 0.1), 0 10px 22px -12px rgba(96, 66, 30, 0.3);
+  --x-sh-btn: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 2px rgba(49, 46, 129, 0.45), 0 10px 20px -8px rgba(79, 70, 229, 0.6);
+  --x-sh-ctl: 0 0 0 1px var(--x-line-2), 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 1px 2px rgba(40, 70, 50, 0.08);
+
+  --m-press: 120ms;
+  --m-hover: 180ms;
+  --m-carry: 280ms;
+  --m-arrive: 420ms;
+  --m-seal: 500ms;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-soft: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: cubic-bezier(0.2, 0.9, 0.2, 1.2);
+
+  --x-rail-w: 232px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background: var(--x-ground); scrollbar-width: thin; scrollbar-color: #a9bcae transparent; }
+body {
+  margin: 0; min-height: 100vh; color: var(--x-ink);
+  font-family: "Geist", system-ui, sans-serif; font-size: 15px; line-height: 1.5; letter-spacing: -0.005em;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  background: var(--x-ground);
+}
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+a { color: inherit; }
+button, input, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+button { cursor: pointer; }
+::selection { background: #d7daff; color: #1c1b4d; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #b3c4b6; border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: #8fa696; background-clip: padding-box; border: 2px solid transparent; }
+::-webkit-scrollbar-track { background: transparent; }
+input, textarea { caret-color: var(--accent); }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: absolute; left: 12px; top: -60px; z-index: 50; background: var(--x-sheet); color: var(--accent-hover); padding: 10px 14px; border-radius: 10px; font-weight: 600; box-shadow: var(--x-sh-sheet); transition: top var(--m-hover) var(--ease-out); }
+.skip:focus { top: 12px; }
+.num { font-variant-numeric: tabular-nums; }
+.mono { font-family: "Geist Mono", ui-monospace, monospace; letter-spacing: 0; }
+.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.sp-stem { fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; }
+.sp-leaf { fill: currentColor; }
+.sp-leaf--b { opacity: 0.7; }
+
+/* the two voices */
+.names { font-weight: 300; letter-spacing: -0.03em; }
+.amp { color: var(--x-brass-500); font-weight: 300; }
+.house { font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--x-leaf-800); }
+
+/* ── Controls ─────────────────────────────────────────────────────── */
+.btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 44px; padding: 0 18px; border: 0; border-radius: var(--x-r-ctl);
+  font-size: 15px; font-weight: 600; letter-spacing: -0.01em; line-height: 1; white-space: nowrap; text-decoration: none;
+  background: var(--x-sheet); color: var(--x-ink); box-shadow: var(--x-sh-ctl);
+  transition: transform var(--m-press) var(--ease-out), background-color var(--m-hover) var(--ease-out), box-shadow var(--m-hover) var(--ease-out), color var(--m-hover) var(--ease-out);
+  -webkit-tap-highlight-color: transparent; user-select: none;
+}
+.btn .ic { width: 18px; height: 18px; }
+.btn:active { transform: scale(0.97); }
+.btn--primary { color: #fff; background: linear-gradient(180deg, #5b53ee 0%, #4a41de 55%, #4338ca 100%); box-shadow: var(--x-sh-btn); }
+.btn--quiet { color: var(--accent-hover); }
+.btn--ghost { background: transparent; box-shadow: none; color: var(--x-ink-2); }
+.btn--danger { color: var(--x-poppy-700); box-shadow: 0 0 0 1px rgba(163, 39, 31, 0.32), 0 1px 2px rgba(120, 40, 30, 0.08); }
+.btn--solid-danger { color: #fff; background: linear-gradient(180deg, #d14338, #b52d24); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 8px 18px -8px rgba(200, 55, 45, 0.6); }
+.btn--sm { height: 36px; padding: 0 13px; font-size: 13.5px; border-radius: 10px; gap: 6px; }
+.btn--sm .ic { width: 16px; height: 16px; }
+.btn--xl { height: 52px; padding: 0 22px; font-size: 16px; border-radius: 14px; }
+.btn[disabled] { cursor: default; color: var(--x-ink-3); background: rgba(21, 36, 28, 0.05); box-shadow: 0 0 0 1px var(--x-line); }
+.btn[disabled]:active { transform: none; }
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover { background-color: #fff; box-shadow: 0 0 0 1px rgba(21, 36, 28, 0.26), 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 4px 10px -4px rgba(40, 70, 50, 0.22); }
+  .btn--primary:hover { background: linear-gradient(180deg, #5148e6 0%, #4338ca 60%, #3b31b8 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 2px rgba(49, 46, 129, 0.5), 0 14px 24px -8px rgba(79, 70, 229, 0.7); }
+  .btn--ghost:hover { background: rgba(21, 36, 28, 0.06); box-shadow: none; color: var(--x-ink); }
+  .btn--danger:hover { background: var(--x-poppy-50); box-shadow: 0 0 0 1px rgba(163, 39, 31, 0.5); }
+  .btn--solid-danger:hover { background: linear-gradient(180deg, #c33a30, #a3271f); }
+  .btn[disabled]:hover { background: rgba(21, 36, 28, 0.05); box-shadow: 0 0 0 1px var(--x-line); }
+}
+/* A button that has just answered: the icon is swapped for a tick that is drawn. */
+.btn[data-done="true"] { color: var(--x-leaf-700); background: var(--x-leaf-100); box-shadow: 0 0 0 1px rgba(31, 106, 72, 0.35); }
+.btn[data-done="true"] .ic { animation: tick 320ms var(--ease-spring) both; }
+.btn[data-done="bad"] { color: var(--x-poppy-700); background: var(--x-poppy-50); }
+@keyframes tick { from { transform: scale(0.5) rotate(-20deg); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.link { color: var(--accent-hover); font-weight: 500; text-decoration: underline; text-decoration-color: rgba(67, 56, 202, 0.35); text-underline-offset: 3px; text-decoration-thickness: 1.5px; border-radius: 4px; background: none; border: 0; padding: 0; transition: text-decoration-color var(--m-hover) var(--ease-out), color var(--m-hover) var(--ease-out); }
+@media (hover: hover) { .link:hover { text-decoration-color: currentColor; color: #372fa8; } }
+
+.input {
+  width: 100%; height: 48px; padding: 0 14px; border: 0; border-radius: var(--x-r-ctl);
+  background: var(--x-sheet); font-size: 16px; font-weight: 500; letter-spacing: -0.01em;
+  box-shadow: 0 0 0 1px #7d8f83, inset 0 1px 2px rgba(21, 36, 28, 0.07);
+  transition: box-shadow var(--m-hover) var(--ease-out), background-color var(--m-hover) var(--ease-out);
+}
+.input::placeholder { color: var(--x-ink-3); font-weight: 400; opacity: 1; }
+.input:hover { box-shadow: 0 0 0 1px #586759, inset 0 1px 2px rgba(21, 36, 28, 0.07); }
+.input:focus-visible { outline: none; background: #fff; box-shadow: 0 0 0 2px var(--accent), 0 0 0 6px rgba(79, 70, 229, 0.18); }
+.input[aria-invalid="true"] { box-shadow: 0 0 0 2px var(--x-poppy-500), 0 0 0 6px rgba(200, 55, 45, 0.14); }
+textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: vertical; min-height: 148px; }
+
+.chip { display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 11px; border-radius: 999px; font-size: 13px; font-weight: 500; line-height: 1; white-space: nowrap; }
+.chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.chip--wait { background: var(--x-blush-100); color: var(--x-blush-800); }
+.chip--ready { background: var(--x-brass-100); color: var(--x-brass-700); }
+.chip--bad { background: var(--x-poppy-500); color: #fff; font-weight: 600; }
+.chip--live { background: var(--x-leaf-100); color: var(--x-leaf-700); }
+.chip--gone { background: rgba(21, 36, 28, 0.07); color: var(--x-ink-2); }
+
+.count { display: inline-grid; place-items: center; min-width: 26px; height: 22px; padding: 0 7px; border-radius: 999px; background: rgba(21, 36, 28, 0.07); color: var(--x-ink-2); font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
+
+.mark { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.mark .ic { width: 18px; height: 18px; }
+.mark--started { background: var(--x-leaf-100); color: var(--x-leaf-700); box-shadow: inset 0 0 0 1px rgba(31, 106, 72, 0.2); }
+.mark--sent, .mark--ready { background: var(--x-blush-100); color: var(--x-blush-800); box-shadow: inset 0 0 0 1px rgba(138, 60, 53, 0.18); }
+.mark--failed { background: var(--x-poppy-500); color: #fff; box-shadow: 0 4px 10px -4px rgba(200, 55, 45, 0.7); }
+.mark--withdrawn { background: rgba(21, 36, 28, 0.06); color: var(--x-ink-3); }
+
+/* Time left: eighteen months as a ribbon. What has run is pale, what is left is in leaf. */
+.measure { display: block; width: 160px; height: 8px; border-radius: 3px; flex: none;
+  background: linear-gradient(90deg, var(--x-leaf-300) 0, var(--x-leaf-300) var(--e, 0%), var(--x-leaf-600) var(--e, 0%), var(--x-leaf-600) 100%);
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0, #000 7px, transparent 7px, transparent 9px);
+  mask-image: repeating-linear-gradient(90deg, #000 0, #000 7px, transparent 7px, transparent 9px);
+}
+.time { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; column-gap: 10px; row-gap: 3px; }
+.time__left { font-size: 15px; font-weight: 600; color: var(--x-leaf-700); letter-spacing: -0.01em; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.time__until { grid-column: 1 / -1; font-size: 12.5px; color: var(--x-ink-3); line-height: 1.3; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* cooling off: a clock that says how long */
+.cool { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 2px; font-size: 12.5px; font-weight: 500; color: var(--x-ink-2); line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cool svg { width: 18px; height: 18px; flex: none; }
+.cool__track { fill: none; stroke: rgba(21, 36, 28, 0.14); stroke-width: 2.4; }
+.cool__arc { fill: none; stroke: var(--x-brass-500); stroke-width: 2.4; stroke-linecap: round; }
+
+/* ── Shell ────────────────────────────────────────────────────────── */
+.app { min-height: 100vh; display: grid; grid-template-columns: var(--x-rail-w) minmax(0, 1fr);
+  background:
+    linear-gradient(90deg, var(--x-rail) 0, var(--x-rail) var(--x-rail-w), transparent var(--x-rail-w)),
+    radial-gradient(1100px 620px at 46% -8%, var(--x-ground-lit) 0, rgba(251, 248, 238, 0) 70%),
+    var(--x-ground);
+}
+.shell { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 22px 14px 14px; color: var(--x-on-rail); overflow: hidden; isolation: isolate;
+  background: linear-gradient(180deg, #17291f 0%, var(--x-rail) 40%, #101f18 100%); }
+.shell::after { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 1px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.03)); }
+.brand { display: flex; align-items: center; gap: 12px; padding: 2px 8px 24px; text-decoration: none; }
+.crest { width: 40px; height: 48px; flex: none; }
+.crest__arch { fill: rgba(255, 255, 255, 0.04); stroke: var(--x-brass-300); stroke-width: 1.4; }
+.crest__in { fill: none; stroke: var(--x-brass-300); stroke-width: 1; opacity: 0.4; }
+.crest g { color: var(--x-brass-300); }
+.brand__name { display: block; font-size: 17px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.2; }
+.brand__sub { display: block; font-size: 12.5px; color: var(--x-on-rail-3); line-height: 1.35; }
+.nav { display: flex; flex-direction: column; gap: 3px; }
+.nav__item { display: flex; align-items: center; gap: 12px; width: 100%; height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: var(--x-on-rail-2); font-size: 15px; font-weight: 500; letter-spacing: -0.01em; text-decoration: none; text-align: left;
+  transition: background-color var(--m-hover) var(--ease-out), color var(--m-hover) var(--ease-out), transform var(--m-press) var(--ease-out); }
+.nav__item .ic { color: var(--x-on-rail-3); transition: color var(--m-hover) var(--ease-out); }
+.nav__item:active { transform: scale(0.98); }
+@media (hover: hover) { .nav__item:hover { background: rgba(255, 255, 255, 0.06); color: #fff; } }
+.nav__item[aria-current="page"] { background: linear-gradient(180deg, #2c4f3c, #24432f); color: #fff; font-weight: 600; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 16px -10px rgba(0, 0, 0, 0.6); }
+.nav__item[aria-current="page"] .ic { color: var(--x-brass-300); }
+.shell :focus-visible { outline-color: var(--x-iris-300); }
+.frond { position: absolute; left: -6px; bottom: 64px; z-index: -1; color: #1d392b; pointer-events: none; }
+.frond .sp-stem { stroke-width: 2; }
+.me { margin-top: auto; display: flex; align-items: center; gap: 11px; padding: 14px 8px 10px; border-top: 1px solid rgba(255, 255, 255, 0.09); }
+.me__av { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex: none; background: #e9ecdd; color: var(--x-rail); font-size: 12.5px; font-weight: 600; letter-spacing: 0.02em; box-shadow: 0 0 0 2px rgba(220, 196, 143, 0.5); }
+.me__name { display: block; font-size: 14px; font-weight: 600; line-height: 1.25; }
+.me__role { display: block; font-size: 12.5px; color: var(--x-on-rail-3); line-height: 1.3; }
+.maker { display: flex; align-items: center; gap: 7px; padding: 2px 8px 0; font-size: 12px; color: var(--x-on-rail-3); }
+.maker i { width: 6px; height: 6px; border-radius: 50%; background: #818cf8; }
+.main { min-width: 0; position: relative; }
+
+/* ── Entrance, once, on load ──────────────────────────────────────── */
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes setdown { from { opacity: 0; transform: translateY(-16px) rotate(-5.5deg) scale(1.03); } to { opacity: 1; transform: rotate(var(--rot, -2.2deg)); } }
+@keyframes pane { from { opacity: 0; transform: scale(0.55); } to { opacity: 1; transform: none; } }
+@keyframes grow { from { transform: scaleY(0.2); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes draw { from { stroke-dashoffset: var(--len, 600); } to { stroke-dashoffset: 0; } }
+[data-enter] .rise { animation: rise var(--m-arrive) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 50ms); }
+
+/* ── The card ─────────────────────────────────────────────────────── */
+.card { container-type: inline-size; width: 100%; position: relative; }
+.card__paper { position: relative; aspect-ratio: 440 / 286; border-radius: 2.1cqw; overflow: hidden;
+  background: linear-gradient(128deg, #fffefb 0%, #fefaf0 52%, #f9f3e4 100%);
+  box-shadow: var(--x-sh-paper); }
+/* the plate mark a press leaves in heavy stock */
+.card__paper::before { content: ""; position: absolute; inset: 3.4cqw; border-radius: 1.2cqw; box-shadow: inset 1px 1px 0 rgba(118, 87, 25, 0.2), inset -1px -1px 0 rgba(255, 255, 255, 0.95); pointer-events: none; }
+/* light across the stock, moved by the pointer on Home */
+.card__paper::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(60% 80% at var(--gx, 22%) var(--gy, 8%), rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0) 70%); mix-blend-mode: soft-light; }
+.card__ribbon { position: absolute; top: 0; bottom: 0; left: 9.6cqw; width: 6.4cqw;
+  background: linear-gradient(90deg, #dd9c8e 0%, #f2c5b9 16%, #fadfd7 36%, #f3cabf 58%, #e6aa9c 84%, #d9968a 100%);
+  box-shadow: 0.4cqw 0 0.9cqw rgba(110, 50, 40, 0.2), -0.2cqw 0 0.5cqw rgba(110, 50, 40, 0.1); }
+.card__ribbon::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0, rgba(255, 255, 255, 0.16) 1px, transparent 1px, transparent 3px); }
+.card__seal { position: absolute; left: 12.8cqw; top: 62%; width: 14.2cqw; height: 14.2cqw; transform: translate(-50%, -50%); filter: drop-shadow(0 0.5cqw 0.6cqw rgba(20, 60, 40, 0.4)); }
+.card__seal svg { width: 100%; height: 100%; display: block; }
+.seal__t { font-family: "Geist", sans-serif; font-size: 22px; font-weight: 600; fill: rgba(240, 250, 240, 0.92); }
+.seal__t--d { fill: rgba(6, 36, 22, 0.55); }
+.card__body { position: absolute; inset: 0 5cqw 0 22cqw; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 6.6cqw 0 5.4cqw; }
+.card__sprig { color: var(--x-leaf-600); width: 13.5cqw; margin-bottom: 1.4cqw; }
+.card__sprig svg { width: 100%; height: auto; display: block; }
+.card__with { font-size: clamp(10.5px, 2.9cqw, 13.5px); color: var(--x-ink-2); line-height: 1.3; }
+.card__house { font-size: clamp(10px, 2.75cqw, 13px); line-height: 1.5; margin-top: 0.7cqw; }
+.card__rule { width: 7cqw; height: 1px; background: var(--x-brass-500); margin: 3cqw 0 3.4cqw; }
+.card__for { font-size: clamp(10.5px, 2.9cqw, 13.5px); color: var(--x-ink-2); line-height: 1.3; }
+.card__names { font-size: clamp(22px, 7.7cqw, 44px); line-height: 1.12; margin-top: 0.8cqw; color: var(--x-ink); max-width: 100%; overflow-wrap: anywhere; text-wrap: balance; }
+.card__names[data-empty="true"] { color: #6f7f74; }
+.card__date { font-size: clamp(10.5px, 2.9cqw, 13.5px); color: var(--x-ink-2); line-height: 1.3; margin-top: 1.2cqw; min-height: 1.3em; font-variant-numeric: tabular-nums; }
+.card__foot { margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 3cqw; width: 100%; font-size: clamp(9.5px, 2.5cqw, 12px); color: var(--x-ink-3); line-height: 1.2; }
+.card__code { font-family: "Geist Mono", ui-monospace, monospace; color: var(--x-ink-2); letter-spacing: 0.02em; }
+.card__by { display: inline-flex; align-items: center; gap: 1.2cqw; white-space: nowrap; }
+.card__by i { width: 1.4cqw; height: 1.4cqw; min-width: 5px; min-height: 5px; border-radius: 50%; background: var(--accent); }
+
+.envelope { position: absolute; left: 7%; top: -11%; width: 98%; transform: rotate(5deg); filter: drop-shadow(0 16px 22px rgba(30, 64, 44, 0.22)); }
+.envelope svg { display: block; width: 100%; height: auto; }
+
+/* window light on the wall */
+.light { position: absolute; inset: -60px -40px -40px -80px; pointer-events: none; overflow: hidden; z-index: 0;
+  -webkit-mask-image: radial-gradient(70% 70% at 50% 45%, #000 40%, transparent 100%); mask-image: radial-gradient(70% 70% at 50% 45%, #000 40%, transparent 100%); }
+.light__panes { position: absolute; left: 6%; top: -18%; width: 78%; height: 136%; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr); gap: 16px; transform: skewX(-20deg) rotate(-9deg); filter: blur(9px); opacity: 0.9; }
+.light__panes i { background: #fffdf2; border-radius: 12px; }
+
+/* ── Home ─────────────────────────────────────────────────────────── */
+.home { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; padding: 30px 40px 64px; max-width: 1320px; }
+.h-ask { grid-column: 1 / 6; align-self: center; position: relative; z-index: 2; padding-bottom: 6px; }
+.greet { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; font-size: 16px; line-height: 1.4; color: var(--x-ink-2); }
+.greet__hi { font-weight: 500; color: var(--x-ink); }
+.greet__day { font-size: 14px; color: var(--x-ink-3); font-variant-numeric: tabular-nums; }
+.question { font-size: 44px; line-height: 1.04; font-weight: 500; letter-spacing: -0.032em; margin: 8px 0 20px; }
+.ask { display: flex; gap: 6px; padding: 6px; border-radius: 20px; background: var(--x-sheet);
+  box-shadow: 0 0 0 1px rgba(21, 36, 28, 0.22), inset 0 1px 0 #fff, 0 2px 3px rgba(40, 70, 50, 0.06), 0 18px 34px -18px rgba(40, 70, 50, 0.4);
+  transition: box-shadow var(--m-hover) var(--ease-out); }
+.ask:focus-within { box-shadow: 0 0 0 2px var(--accent), 0 0 0 7px rgba(79, 70, 229, 0.16), 0 18px 34px -18px rgba(79, 70, 229, 0.4); }
+.ask__input { flex: 1; min-width: 0; height: 52px; padding: 0 14px; border: 0; background: transparent; font-size: 18px; font-weight: 500; letter-spacing: -0.012em; }
+.ask__input::placeholder { color: var(--x-ink-3); font-weight: 400; opacity: 1; }
+.ask__input:focus-visible { outline: none; }
+.ask__note { margin-top: 14px; font-size: 14.5px; line-height: 1.5; color: var(--x-ink-2); max-width: 44ch; text-wrap: pretty; }
+.ask__more { margin-top: 12px; }
+
+.h-card { grid-column: 6 / 13; position: relative; min-height: 336px; display: grid; place-items: center; padding: 26px 0 8px; }
+.h-card__set { position: relative; width: min(100%, 452px); z-index: 1; perspective: 1200px; margin-right: 18px; }
+.h-card__tilt { position: relative; transform: rotate(-2.2deg); transform-style: preserve-3d; }
+[data-enter] .h-card__tilt { animation: setdown 480ms var(--ease-soft) both 120ms; }
+.h-card__tilt .card { transition: transform 260ms var(--ease-out); transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); will-change: transform; }
+.h-card__cap { position: relative; z-index: 1; margin-top: 22px; font-size: 13px; color: var(--x-ink-3); text-align: center; }
+
+.h-allow { grid-column: 1 / 13; display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); column-gap: 36px; align-items: end; margin-top: 18px; padding-bottom: 4px; }
+.allow__label { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; color: var(--x-ink-2); line-height: 1.3; }
+.allow__sentence { margin-top: 4px; display: flex; flex-direction: column; }
+.allow__given { font-size: 19px; line-height: 1.3; color: var(--x-ink-2); letter-spacing: -0.012em; }
+.allow__given b { font-weight: 600; color: var(--x-ink); font-variant-numeric: tabular-nums; }
+.allow__left { font-size: 76px; line-height: 0.98; letter-spacing: -0.04em; font-weight: 300; color: var(--x-ink-2); margin-top: 2px; white-space: nowrap; }
+.allow__left b { font-weight: 600; color: var(--x-ink); font-variant-numeric: tabular-nums; }
+.allow__renew { margin-top: 10px; font-size: 13.5px; line-height: 1.5; color: var(--x-ink-2); text-wrap: pretty; }
+.allow__house { min-width: 0; }
+.gh { display: block; width: 100%; height: auto; overflow: visible; }
+.gh--phone { display: none; }
+.gh__line { stroke: #3c5a49; stroke-width: 1.1; fill: none; vector-effect: non-scaling-stroke; }
+.gh__roof { fill: rgba(255, 255, 255, 0.42); stroke: #3c5a49; stroke-width: 1.1; vector-effect: non-scaling-stroke; }
+.gh__iron { fill: var(--x-iron); }
+.gh__crest { fill: #3c5a49; }
+.gp { stroke-width: 1.3; vector-effect: non-scaling-stroke; }
+.gp--left { fill: rgba(255, 255, 255, 0.66); stroke: var(--x-edge); }
+.gp--started { fill: #2f8259; stroke: #1c5f41; }
+.gp--waiting { fill: #f1c2b6; stroke: #b96f62; }
+.gp--failed { fill: var(--x-poppy-50); stroke: var(--x-poppy-500); stroke-width: 1.9; }
+.gg { transform-box: fill-box; transform-origin: 50% 50%; }
+[data-enter] .gg { animation: pane 260ms var(--ease-out) both; animation-delay: calc(260ms + var(--i, 0) * 16ms); }
+.gp__glint { stroke: #fff; stroke-width: 1.5; stroke-linecap: round; fill: none; opacity: 0.95; vector-effect: non-scaling-stroke; }
+.gp__leaf { fill: rgba(255, 255, 255, 0.9); }
+.gp__bud { fill: var(--x-blush-800); opacity: 0.8; }
+.gp__bang { stroke: var(--x-poppy-500); stroke-width: 1.8; stroke-linecap: round; fill: none; vector-effect: non-scaling-stroke; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 10px; font-size: 13.5px; color: var(--x-ink-2); line-height: 1.3; }
+.legend span { display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.legend b { font-weight: 600; color: var(--x-ink); }
+.key { width: 15px; height: 15px; border-radius: 4px; flex: none; }
+.key--started { background: #2f8259; box-shadow: inset 0 0 0 1px #1c5f41; }
+.key--waiting { background: #f1c2b6; box-shadow: inset 0 0 0 1px #b96f62; }
+.key--left { background: rgba(255, 255, 255, 0.7); box-shadow: inset 0 0 0 1.3px var(--x-edge); }
+
+/* the register, open like a book: who is waiting on the left page, who has started on the right */
+.page { margin-top: 30px; background: var(--x-sheet); box-shadow: var(--x-sh-sheet); padding: 6px 0 10px; min-width: 0; position: relative; }
+.h-wait { grid-column: 1 / 6; border-radius: var(--x-r-sheet) 0 0 var(--x-r-sheet); margin-right: -12px; background: linear-gradient(90deg, var(--x-sheet) 0, var(--x-sheet) 86%, #f6f1e3 100%); }
+.h-start { grid-column: 6 / 13; border-radius: 0 var(--x-r-sheet) var(--x-r-sheet) 0; margin-left: -12px; background: linear-gradient(90deg, #f3eee0 0, var(--x-sheet) 9%, var(--x-sheet) 100%); }
+.page__head { display: flex; align-items: center; gap: 10px; padding: 14px 22px 12px; border-bottom: 1px solid var(--x-line); }
+.page__head h2 { font-size: 16px; font-weight: 600; letter-spacing: -0.012em; line-height: 1.3; }
+.page__note { margin-left: auto; font-size: 13px; color: var(--x-ink-3); }
+.hrow { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; column-gap: 13px; min-height: 62px; padding: 8px 22px; position: relative; }
+.hrow + .hrow::before { content: ""; position: absolute; left: 69px; right: 22px; top: 0; height: 1px; background: var(--x-line); }
+.hrow__name { display: inline-block; font-size: 16px; font-weight: 600; letter-spacing: -0.012em; line-height: 1.3; text-decoration: none; border-radius: 4px; }
+.hrow__name .amp, .row__name .amp { color: var(--x-ink-3); font-weight: 400; }
+.hrow__name::after { content: ""; position: absolute; inset: 0; }
+.hrow__name:focus-visible { outline: none; }
+.hrow:has(.hrow__name:focus-visible) { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 14px; }
+@media (hover: hover) { .hrow:hover { background: rgba(21, 36, 28, 0.03); } .hrow--bad:hover { background: #fbe3dc; } }
+.hrow__sub { display: block; font-size: 13px; line-height: 1.4; color: var(--x-ink-2); font-variant-numeric: tabular-nums; text-wrap: pretty; }
+.hrow__sub b { font-weight: 600; }
+.hrow__act { position: relative; z-index: 1; }
+.hrow--bad { background: var(--x-poppy-50); margin: 6px 10px 2px; padding: 9px 12px; border-radius: 14px; box-shadow: inset 0 0 0 1px rgba(200, 55, 45, 0.22); }
+.hrow--bad + .hrow::before { display: none; }
+.hrow--bad .hrow__sub b { color: var(--x-poppy-700); }
+.page__more { padding: 10px 22px 4px 69px; font-size: 13.5px; color: var(--x-ink-2); }
+
+.h-season { grid-column: 1 / 13; margin-top: 44px; }
+.sec-h { font-size: 19px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.3; }
+.sec-p { font-size: 14.5px; color: var(--x-ink-2); margin-top: 2px; max-width: 70ch; text-wrap: pretty; }
+.season { position: relative; margin-top: 44px; height: 64px; }
+.season__ribbon { position: absolute; left: 0; right: 0; top: 0; height: 16px; border-radius: 3px;
+  background: linear-gradient(180deg, #e5a799 0%, #f6d3c9 30%, #f9ded6 48%, #f0c2b6 74%, #dd9c8e 100%); box-shadow: 0 3px 6px -2px rgba(110, 50, 40, 0.28); }
+.season__ribbon::before, .season__ribbon::after { content: ""; position: absolute; top: 0; width: 14px; height: 16px; background: var(--x-ground); }
+.season__ribbon::before { left: -1px; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.season__ribbon::after { right: -1px; clip-path: polygon(100% 0, 0 50%, 100% 100%); }
+.season__m { position: absolute; top: 16px; height: 9px; border-left: 1px solid var(--x-line-2); font-size: 12px; color: var(--x-ink-3); line-height: 1; padding: 13px 0 0 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.season__m span { display: block; transform: translateX(-1px); }
+.season__m--y { border-left-color: var(--x-ink-3); height: 13px; color: var(--x-ink-2); font-weight: 600; }
+.season__w { position: absolute; top: -22px; width: 16px; height: 24px; margin-left: -8px; }
+.season__w svg { display: block; width: 16px; height: 24px; overflow: visible; }
+.season__w--started { color: var(--x-leaf-600); }
+.season__w--waiting { color: var(--x-blush-600); }
+
+.h-pulse { grid-column: 1 / 13; margin-top: 40px; display: flex; align-items: center; gap: 22px; padding-top: 26px; border-top: 1px solid var(--x-line); }
+.pulse__words { font-size: 16px; line-height: 1.45; color: var(--x-ink-2); }
+.pulse__words b { font-weight: 600; color: var(--x-ink); }
+.minis { display: flex; gap: 5px; align-items: flex-end; flex: none; }
+.minis i { width: 18px; height: 28px; border-radius: 9px 9px 3px 3px; background: var(--x-leaf-600); box-shadow: inset 0 0 0 1px #1c5f41; }
+.minis i[data-on="false"] { background: rgba(255, 255, 255, 0.7); box-shadow: inset 0 0 0 1.3px var(--x-edge); }
+
+/* ── Give ─────────────────────────────────────────────────────────── */
+.give { display: grid; grid-template-columns: minmax(0, 500px) minmax(0, 1fr); column-gap: 56px; padding: 26px 40px 64px; max-width: 1320px; align-items: start; }
+.back { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 10px 0 4px; margin-left: -6px; border-radius: 10px; font-size: 14px; font-weight: 500; color: var(--x-ink-2); text-decoration: none; border: 0; background: none; transition: background-color var(--m-hover) var(--ease-out), color var(--m-hover) var(--ease-out), transform var(--m-press) var(--ease-out); }
+.back .ic { width: 18px; height: 18px; }
+.back:active { transform: scale(0.97); }
+@media (hover: hover) { .back:hover { background: rgba(21, 36, 28, 0.06); color: var(--x-ink); } }
+.display { font-size: 56px; line-height: 1.02; font-weight: 500; letter-spacing: -0.036em; margin: 6px 0 26px; text-wrap: balance; }
+.form { display: grid; row-gap: 22px; }
+.field { display: grid; row-gap: 7px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.field__label { font-size: 14.5px; font-weight: 600; letter-spacing: -0.008em; line-height: 1.3; padding: 0; }
+.field__label span { font-weight: 400; color: var(--x-ink-3); margin-left: 8px; }
+.field__hint { font-size: 13.5px; color: var(--x-ink-2); line-height: 1.45; }
+.field__error { font-size: 13.5px; font-weight: 500; color: var(--x-poppy-700); line-height: 1.4; }
+.input--names { height: 58px; font-size: 21px; letter-spacing: -0.018em; border-radius: var(--x-r-field); padding: 0 18px; }
+
+.choices { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 3px; }
+.choices__ring { position: absolute; top: 0; left: 0; width: calc(50% - 6px); height: 100%; border-radius: 18px; background: #fff; pointer-events: none;
+  box-shadow: 0 0 0 2px var(--accent), 0 16px 30px -16px rgba(79, 70, 229, 0.55), 0 2px 4px rgba(49, 46, 129, 0.1);
+  transition: transform 320ms var(--ease-soft); }
+.choices[data-how="code"] .choices__ring { transform: translateX(calc(100% + 12px)); }
+.choice { position: relative; display: grid; grid-template-rows: auto 1fr; border-radius: 18px; cursor: pointer; padding: 14px 16px 16px; box-shadow: inset 0 0 0 1px var(--x-line-2); transition: box-shadow var(--m-hover) var(--ease-out), transform var(--m-press) var(--ease-out); -webkit-tap-highlight-color: transparent; }
+.choice:active { transform: scale(0.985); }
+.choice:has(input:checked) { box-shadow: none; }
+.choice:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 4px; }
+@media (hover: hover) { .choice:not(:has(input:checked)):hover { box-shadow: inset 0 0 0 1px rgba(21, 36, 28, 0.36); } }
+.choice input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.choice__art { height: 70px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.choice__art svg.art { height: 62px; width: auto; display: block; transition: transform var(--m-carry) var(--ease-soft); transform-origin: 50% 80%; }
+.choice:has(input:checked) .choice__art svg.art { transform: translateY(-2px) rotate(-3deg) scale(1.04); }
+.choice__dot { align-self: flex-start; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px #7d8f83; background: var(--x-sheet); color: #fff; transition: background-color var(--m-hover) var(--ease-out), box-shadow var(--m-hover) var(--ease-out); }
+.choice__dot .ic { width: 14px; height: 14px; stroke-width: 2.2; opacity: 0; transform: scale(0.5); transition: opacity var(--m-hover) var(--ease-out), transform 260ms var(--ease-spring); }
+.choice:has(input:checked) .choice__dot { background: var(--accent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 3px 8px -2px rgba(79, 70, 229, 0.6); }
+.choice:has(input:checked) .choice__dot .ic { opacity: 1; transform: none; }
+.choice__t { display: block; font-size: 16px; font-weight: 600; letter-spacing: -0.012em; line-height: 1.3; }
+.choice__d { display: block; font-size: 13.5px; color: var(--x-ink-2); line-height: 1.4; margin-top: 2px; text-wrap: pretty; }
+.choice > * { position: relative; }
+
+.fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows var(--m-carry) var(--ease-soft), opacity var(--m-hover) var(--ease-out), margin var(--m-carry) var(--ease-soft); }
+.fold > div { min-height: 0; overflow: hidden; padding: 6px; margin: -6px; }
+.fold[data-shut="true"] { grid-template-rows: 0fr; opacity: 0; margin-top: -22px; }
+.go { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 4px; }
+.uses { display: flex; align-items: center; gap: 12px; margin-left: 6px; font-size: 14px; color: var(--x-ink-2); line-height: 1.35; }
+.uses b { font-weight: 600; color: var(--x-ink); font-variant-numeric: tabular-nums; }
+.mini { display: block; flex: none; }
+.mini .gp { stroke-width: 1; }
+.mini .gp--next { fill: var(--x-iris-100); stroke: var(--accent); stroke-width: 1.6; }
+
+.stage { position: relative; min-width: 0; padding-top: 12px; }
+.stage__head { display: flex; align-items: baseline; gap: 12px; position: relative; z-index: 2; }
+.stage__head h2 { font-size: 16px; font-weight: 600; letter-spacing: -0.012em; }
+.stage__head p { font-size: 13.5px; color: var(--x-ink-3); }
+.table { position: relative; height: 640px; margin-top: 18px; }
+.letter { position: absolute; left: 0; top: 0; width: 404px; border-radius: 10px; background: linear-gradient(180deg, #fffefb, #fdf9ef); box-shadow: var(--x-sh-paper-sm); transform: rotate(-1.2deg); z-index: 1;
+  transition: opacity 240ms var(--ease-out), transform 360ms var(--ease-soft), visibility 0s; }
+.letter__head { padding: 16px 22px 14px; border-bottom: 1px solid var(--x-line); display: grid; row-gap: 5px; font-size: 13px; line-height: 1.4; }
+.letter__head div { display: grid; grid-template-columns: 58px minmax(0, 1fr); }
+.letter__head dt { color: var(--x-ink-3); }
+.letter__head dd { color: var(--x-ink); overflow-wrap: anywhere; }
+.letter__body { padding: 20px 22px 24px; }
+.letter__with { font-size: 12.5px; color: var(--x-ink-2); line-height: 1.3; }
+.letter__house { font-size: 12px; line-height: 1.5; margin-top: 2px; }
+.letter__names { font-size: 30px; line-height: 1.15; margin-top: 16px; overflow-wrap: anywhere; }
+.letter__names [data-empty="true"] { color: #6f7f74; }
+.letter__p { font-size: 14px; line-height: 1.55; color: var(--x-ink-2); margin-top: 10px; max-width: 40ch; text-wrap: pretty; }
+.letter__btn { display: inline-flex; align-items: center; height: 38px; padding: 0 16px; margin-top: 16px; border-radius: 10px; background: var(--x-leaf-700); color: #fff; font-size: 13.5px; font-weight: 600; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 6px 12px -6px rgba(23, 85, 58, 0.6); }
+.letter__fine { font-size: 12px; color: var(--x-ink-3); margin-top: 14px; }
+.stage__card { position: absolute; left: 196px; top: 318px; width: min(430px, calc(100% - 196px)); transform: rotate(3deg); z-index: 2; transition: transform 420ms var(--ease-soft), left 420ms var(--ease-soft), top 420ms var(--ease-soft), width 420ms var(--ease-soft); }
+.slip { position: absolute; left: 70px; top: 372px; width: min(430px, calc(100% - 70px)); border-radius: 14px; background: var(--x-sheet); box-shadow: var(--x-sh-sheet); padding: 16px 20px 18px; z-index: 1; transform: rotate(1deg);
+  transition: opacity 240ms var(--ease-out), transform 360ms var(--ease-soft), visibility 0s; }
+.slip h3 { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.slip p { font-size: 13.5px; color: var(--x-ink-2); line-height: 1.5; margin-top: 4px; text-wrap: pretty; }
+.slip__ways { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.slip__ways span { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px 0 9px; border-radius: 999px; background: var(--x-brass-100); color: var(--x-brass-700); font-size: 13px; font-weight: 500; }
+.slip__ways .ic { width: 15px; height: 15px; }
+.stage[data-how="email"] .slip { opacity: 0; visibility: hidden; transform: translateY(18px) rotate(3deg); transition: opacity 180ms var(--ease-out), transform 300ms var(--ease-soft), visibility 0s 300ms; }
+.stage[data-how="code"] .letter { opacity: 0; visibility: hidden; transform: translate(-26px, 12px) rotate(-5deg); transition: opacity 180ms var(--ease-out), transform 300ms var(--ease-soft), visibility 0s 300ms; }
+.stage[data-how="code"] .stage__card { left: 40px; top: 8px; width: min(500px, calc(100% - 60px)); transform: rotate(-2deg); }
+.postmark { position: absolute; right: 8px; top: 6px; width: 104px; height: 104px; color: var(--x-brass-700); opacity: 0; transform: rotate(-4deg) scale(1.25); pointer-events: none; z-index: 3; }
+.postmark text { font-family: "Geist", sans-serif; font-size: 9.6px; font-weight: 600; letter-spacing: 0.16em; fill: currentColor; }
+.postmark .pm-day { font-size: 13px; letter-spacing: 0.02em; }
+.stage[data-given="true"] .postmark { opacity: 0.9; transform: rotate(-11deg); transition: opacity 200ms var(--ease-out) 300ms, transform 360ms var(--ease-spring) 300ms; }
+@keyframes press { 0% { transform: translate(-50%, -50%) scale(1); } 34% { transform: translate(-50%, -50%) scale(0.8); } 72% { transform: translate(-50%, -50%) scale(1.06); } 100% { transform: translate(-50%, -50%) scale(1); } }
+@keyframes dip { 0%, 100% { translate: 0 0; } 34% { translate: 0 3px; } }
+@keyframes sheen { from { background-position: 0 -120%; } to { background-position: 0 220%; } }
+.stage[data-given="true"] .card__seal { animation: press var(--m-seal) var(--ease-out) both; }
+.stage[data-given="true"] .card { animation: dip var(--m-seal) var(--ease-out) both; }
+.stage[data-given="true"] .card__ribbon::after { background: linear-gradient(180deg, transparent 0, rgba(255, 255, 255, 0.75) 50%, transparent 100%) 0 -120% / 100% 60% no-repeat; animation: sheen 520ms var(--ease-out) 160ms both; }
+
+.given__when { font-size: 14px; color: var(--x-ink-2); font-variant-numeric: tabular-nums; }
+.lede { font-size: 17px; line-height: 1.5; color: var(--x-ink-2); max-width: 46ch; text-wrap: pretty; }
+.given__allow { margin-top: 26px; display: flex; align-items: center; gap: 16px; }
+.given__allow p { font-size: 17px; color: var(--x-ink-2); line-height: 1.35; }
+.given__allow b { color: var(--x-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.given__line { margin-top: 22px; background: var(--x-sheet); border-radius: 16px; box-shadow: var(--x-sh-sheet); overflow: hidden; }
+.given__line h2 { font-size: 13.5px; font-weight: 600; color: var(--x-ink-2); padding: 12px 18px 0; }
+.given__line .hrow { padding: 10px 18px 12px; }
+.given__acts { display: flex; gap: 10px; margin-top: 26px; }
+@keyframes written { 0% { opacity: 0; transform: translateY(-8px); background-color: var(--x-iris-100); } 30% { opacity: 1; transform: none; background-color: var(--x-iris-100); } 100% { opacity: 1; transform: none; background-color: var(--x-sheet); } }
+.given[data-fresh="true"] .given__line { animation: written 1600ms var(--ease-out) 420ms both; }
+.given[data-fresh="true"] .rise { animation: rise var(--m-arrive) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 60ms); }
+.given[data-fresh="true"] .gp--just { animation: pane 360ms var(--ease-spring) 520ms both; transform-box: fill-box; transform-origin: 50% 50%; }
+.fan { position: relative; height: 420px; margin-top: 30px; }
+.fan .stage__card { position: absolute; transition: transform 320ms var(--ease-soft); }
+
+/* ── Plans ────────────────────────────────────────────────────────── */
+.plans { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.plans[data-open="true"] { grid-template-columns: minmax(0, 1fr) 456px; }
+.reg { padding: 24px 32px 64px; min-width: 0; max-width: 1180px; }
+.reg__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.title { font-size: 32px; line-height: 1.1; font-weight: 600; letter-spacing: -0.028em; }
+.reg__allow { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-top: 6px; font-size: 14.5px; color: var(--x-ink-2); }
+.reg__allow b { font-weight: 600; color: var(--x-ink); font-variant-numeric: tabular-nums; }
+.bar80 { width: 239px; height: 10px; border-radius: 2px; flex: none;
+  background: linear-gradient(90deg, #2f8259 0, #2f8259 var(--a), #dd9c8e var(--a), #dd9c8e var(--b), #8a9c90 var(--b), #8a9c90 100%);
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0, #000 2px, transparent 2px, transparent 3px); mask-image: repeating-linear-gradient(90deg, #000 0, #000 2px, transparent 2px, transparent 3px); }
+.tools { display: flex; align-items: center; gap: 12px; margin-top: 18px; flex-wrap: wrap; }
+.find { position: relative; flex: 1 1 200px; max-width: 280px; }
+.find .ic { position: absolute; left: 12px; top: 50%; margin-top: -9px; width: 18px; height: 18px; color: var(--x-ink-3); pointer-events: none; }
+.find .input { height: 40px; padding-left: 38px; font-size: 14.5px; border-radius: 12px; }
+.seg { display: inline-flex; padding: 3px; border-radius: 13px; background: rgba(21, 36, 28, 0.07); box-shadow: inset 0 1px 2px rgba(21, 36, 28, 0.08); }
+.seg button { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; font-size: 13.5px; font-weight: 500; color: var(--x-ink-2); white-space: nowrap; transition: background-color var(--m-hover) var(--ease-out), color var(--m-hover) var(--ease-out), box-shadow var(--m-hover) var(--ease-out), transform var(--m-press) var(--ease-out); }
+.seg button span { font-size: 12.5px; color: var(--x-ink-3); font-variant-numeric: tabular-nums; }
+.seg button:active { transform: scale(0.96); }
+.seg button[aria-pressed="true"] { background: var(--x-sheet); color: var(--x-ink); font-weight: 600; box-shadow: 0 0 0 1px rgba(21, 36, 28, 0.08), 0 2px 5px -1px rgba(40, 70, 50, 0.25); }
+@media (hover: hover) { .seg button:not([aria-pressed="true"]):hover { color: var(--x-ink); background: rgba(255, 255, 255, 0.5); } }
+.sheet { margin-top: 16px; background: var(--x-sheet); border-radius: var(--x-r-sheet); box-shadow: var(--x-sh-sheet); padding: 4px 0 8px; }
+.group + .group { margin-top: 6px; border-top: 1px solid var(--x-line); }
+.group__head { display: flex; align-items: center; gap: 10px; padding: 14px 20px 8px; }
+.group__head h2 { font-size: 16px; font-weight: 600; letter-spacing: -0.012em; }
+.group__note { margin-left: auto; font-size: 13px; color: var(--x-ink-3); text-align: right; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) 154px; align-items: center; column-gap: 12px; margin: 0 8px; padding: 0 12px; min-height: 58px; border-radius: 14px; position: relative; transition: background-color var(--m-hover) var(--ease-out); }
+.row + .row::before { content: ""; position: absolute; left: 60px; right: 12px; top: 0; height: 1px; background: var(--x-line); }
+.row[data-kind="started"], .row[data-kind="withdrawn"] { grid-template-columns: minmax(0, 1fr); }
+.row[data-kind="started"] .row__next, .row[data-kind="withdrawn"] .row__next { display: none; }
+.row__main { display: grid; grid-template-columns: 34px minmax(0, 1fr) 124px 142px; align-items: center; column-gap: 14px; min-height: 58px; padding: 7px 0; text-decoration: none; border-radius: 12px; }
+.row[data-kind="started"] .row__main, .row[data-kind="withdrawn"] .row__main { grid-template-columns: 34px minmax(0, 1fr) 124px 308px; }
+.row__main::after { content: ""; position: absolute; inset: 0; border-radius: 14px; }
+.row__main:focus-visible { outline: none; }
+.row__main:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (hover: hover) { .row:hover { background: rgba(21, 36, 28, 0.035); } }
+.row__name { display: block; font-size: 16px; font-weight: 600; letter-spacing: -0.012em; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row__sub { display: block; font-size: 13px; color: var(--x-ink-3); line-height: 1.35; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row__given { font-size: 13.5px; color: var(--x-ink-2); line-height: 1.35; font-variant-numeric: tabular-nums; min-width: 0; }
+.row__given > span:first-child { display: block; white-space: nowrap; }
+.row__stand { min-width: 0; }
+.row__next { position: relative; z-index: 1; display: flex; justify-content: flex-end; }
+.row[data-kind="failed"] { background: var(--x-poppy-50); box-shadow: inset 0 0 0 1px rgba(200, 55, 45, 0.2); }
+.row[data-kind="failed"] + .row::before { display: none; }
+.row[data-kind="withdrawn"] .row__name { color: var(--x-ink-2); text-decoration: line-through; text-decoration-color: rgba(21, 36, 28, 0.35); }
+/* the open line is held by a brass marker that points at its panel */
+.row[data-open="true"] { background: linear-gradient(90deg, #fbf3dc, #f8eccd); box-shadow: inset 0 0 0 1.5px var(--x-brass-500), 0 8px 18px -12px rgba(118, 87, 25, 0.55); z-index: 1; }
+.row[data-open="true"]::before, .row[data-open="true"] + .row::before { display: none; }
+.row[data-open="true"]::after { content: ""; position: absolute; right: -15px; top: 50%; width: 15px; height: 22px; margin-top: -11px; background: var(--x-brass-500); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.sheet__empty { padding: 34px 24px 30px; text-align: center; color: var(--x-ink-2); }
+.sheet__empty svg { color: var(--x-leaf-300); margin-bottom: 8px; }
+.sheet__empty b { display: block; color: var(--x-ink); font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+
+/* the panel */
+.panel { position: sticky; top: 0; height: 100vh; overflow: auto; overscroll-behavior: contain; padding: 14px 28px 26px; background: linear-gradient(180deg, var(--x-sheet) 0, #fbf7ec 100%); box-shadow: -1px 0 0 var(--x-line), -28px 0 48px -36px rgba(40, 70, 50, 0.5); }
+.panel:focus-visible { outline: none; }
+.panel__bar { display: flex; justify-content: space-between; align-items: center; min-height: 36px; }
+.panel__bar .back--phone { display: none; }
+.panel__close { margin-left: auto; margin-right: -8px; }
+.panel__names { font-size: 46px; line-height: 1.05; margin-top: 2px; overflow-wrap: anywhere; }
+.panel__names:focus-visible { outline-offset: 6px; border-radius: 6px; }
+.panel__lede { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 10px; font-size: 14.5px; color: var(--x-ink-2); line-height: 1.45; }
+.panel__lede b { color: var(--x-poppy-700); font-weight: 600; }
+.panel__table { position: relative; margin-top: 16px; padding: 20px 26px 22px; border-radius: 20px; background: radial-gradient(120% 90% at 20% 0%, var(--x-ground-lit), var(--x-ground) 70%); box-shadow: inset 0 1px 3px rgba(21, 36, 28, 0.1), inset 0 0 0 1px rgba(21, 36, 28, 0.04); overflow: hidden; }
+.panel__table .card { transform: rotate(-1.4deg); }
+.panel__table .card__paper { box-shadow: var(--x-sh-paper-sm); }
+.psec { margin-top: 18px; }
+.psec__h { font-size: 14.5px; font-weight: 600; letter-spacing: -0.008em; color: var(--x-ink); line-height: 1.3; }
+.copyrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--x-line); }
+.copyrow:first-of-type { padding-top: 6px; }
+.copyrow__k { display: block; font-size: 12.5px; color: var(--x-ink-3); line-height: 1.3; }
+.copyrow__v { display: block; font-family: "Geist Mono", ui-monospace, monospace; font-size: 13px; color: var(--x-ink); line-height: 1.4; overflow-wrap: anywhere; user-select: all; }
+.copyrow__v--code { font-size: 16px; font-weight: 500; letter-spacing: 0.02em; }
+.copyrow .btn { min-width: 118px; }
+.again { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0 0; flex-wrap: wrap; }
+.again .cool { font-size: 13.5px; color: var(--x-ink); font-weight: 500; }
+.again p { font-size: 13px; color: var(--x-ink-3); font-variant-numeric: tabular-nums; }
+.term { margin-top: 16px; padding: 14px 18px 16px; border-radius: 16px; background: var(--x-leaf-100); box-shadow: inset 0 0 0 1px rgba(31, 106, 72, 0.16); }
+.term__left { font-size: 32px; line-height: 1.1; font-weight: 600; letter-spacing: -0.028em; color: var(--x-leaf-800); font-variant-numeric: tabular-nums; }
+.term__until { font-size: 14.5px; color: var(--x-ink-2); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.term .measure { width: 100%; height: 12px; margin-top: 12px; -webkit-mask-image: none; mask-image: none; border-radius: 6px; }
+.term__ends { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12.5px; color: var(--x-ink-2); font-variant-numeric: tabular-nums; }
+.term__why { font-size: 13px; color: var(--x-ink-2); margin-top: 8px; }
+.kv { margin-top: 16px; display: grid; row-gap: 5px; font-size: 14px; line-height: 1.45; }
+.kv div { display: grid; grid-template-columns: 82px minmax(0, 1fr); column-gap: 10px; }
+.kv dt { color: var(--x-ink-3); }
+.kv dd { color: var(--x-ink); overflow-wrap: anywhere; }
+.kv .quiet { color: var(--x-ink-2); }
+.inline { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.inline .input { flex: 1 1 180px; height: 40px; font-size: 14.5px; }
+.inline .field__error { flex-basis: 100%; }
+.trail { margin-top: 8px; display: grid; row-gap: 0; }
+.trail li { position: relative; display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 10px; align-items: start; padding-bottom: 9px; font-size: 14px; line-height: 1.45; color: var(--x-ink); font-variant-numeric: tabular-nums; }
+.trail li span.by { color: var(--x-ink-3); }
+.trail li::before { content: ""; position: absolute; left: 9.25px; top: 16px; bottom: -3px; width: 1.5px; background: var(--x-leaf-300); border-radius: 1px; }
+.trail li:last-child::before { display: none; }
+.trail li:last-child { padding-bottom: 0; }
+.trail svg { width: 20px; height: 20px; margin-top: 1px; color: var(--x-leaf-600); }
+.trail li[data-done="false"] { color: var(--x-ink-2); }
+.trail li[data-done="false"] svg { color: var(--x-blush-600); }
+.trail li[data-done="bad"] svg { color: var(--x-poppy-500); }
+.trail li[data-done="bad"] b { color: var(--x-poppy-700); }
+.takeback { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--x-line); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; align-items: center; }
+.takeback p { font-size: 13px; color: var(--x-ink-2); line-height: 1.45; text-wrap: pretty; }
+.takeback[data-confirm="true"] { grid-template-columns: minmax(0, 1fr); row-gap: 10px; padding: 14px 16px; border: 0; border-radius: 16px; background: var(--x-poppy-50); box-shadow: inset 0 0 0 1px rgba(200, 55, 45, 0.25); }
+.takeback h3 { font-size: 15px; font-weight: 600; }
+.takeback__acts { display: flex; gap: 8px; }
+.fine { font-size: 12.5px; color: var(--x-ink-3); line-height: 1.45; margin-top: 14px; text-wrap: pretty; }
+@keyframes panelIn { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+.panel[data-swap="true"] > * { animation: rise 220ms var(--ease-out) both; }
+[data-enter] .panel { animation: panelIn var(--m-arrive) var(--ease-soft) both 80ms; }
+
+/* ── Insights ─────────────────────────────────────────────────────── */
+.ins { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 28px; padding: 28px 40px 64px; max-width: 1320px; }
+.ins__lead { grid-column: 1 / 6; align-self: center; }
+.ins__h { font-size: 44px; line-height: 1.06; font-weight: 500; letter-spacing: -0.032em; text-wrap: balance; }
+.ins__h b { font-weight: 600; }
+.ins__note { margin-top: 14px; font-size: 14.5px; color: var(--x-ink-2); line-height: 1.5; max-width: 42ch; text-wrap: pretty; }
+.ins__week { grid-column: 6 / 13; position: relative; padding: 4px 0 0; }
+.arcade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; align-items: end; position: relative; z-index: 1; }
+.bay { display: grid; justify-items: center; row-gap: 0; }
+.bay__glass { position: relative; width: 100%; aspect-ratio: 78 / 124; border-radius: 999px 999px 8px 8px / 39% 39% 8px 8px; overflow: hidden; display: grid; place-items: end center; transform-origin: 50% 100%; }
+[data-enter] .bay__glass { animation: grow 420ms var(--ease-soft) both; animation-delay: calc(120ms + var(--i, 0) * 45ms); }
+.bay--on .bay__glass { background: linear-gradient(180deg, #56a67d 0%, #2f8259 46%, #1f6a48 100%); box-shadow: inset 0 0 0 1.5px #1c5f41, inset 0 10px 22px rgba(255, 255, 255, 0.2), 0 16px 26px -16px rgba(23, 85, 58, 0.75); color: rgba(255, 255, 255, 0.92); }
+.bay--off .bay__glass { background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.45)); box-shadow: inset 0 0 0 1.5px var(--x-edge); color: var(--x-ink-2); }
+.bay__glass::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1.5px; margin-left: -0.75px; background: currentColor; opacity: 0.2; }
+.bay__glass::after { content: ""; position: absolute; left: 0; right: 0; top: 39%; height: 1.5px; background: currentColor; opacity: 0.2; }
+.bay__glass svg { position: relative; display: block; width: 78%; height: auto; margin-bottom: -1px; }
+.bay__few { position: relative; z-index: 1; align-self: center; padding: 0 6px; font-size: 12.5px; font-weight: 500; line-height: 1.25; text-align: center; color: var(--x-ink-2); background: rgba(255, 253, 247, 0.92); border-radius: 6px; margin-top: 24%; }
+.sill { height: 7px; border-radius: 3px; background: var(--x-iron); margin: 0 -8px; box-shadow: 0 6px 10px -4px rgba(20, 38, 30, 0.45); position: relative; z-index: 1; }
+.bay__d { margin-top: 12px; font-size: 14px; font-weight: 600; line-height: 1.2; }
+.bay__n { font-size: 12.5px; color: var(--x-ink-3); line-height: 1.3; font-variant-numeric: tabular-nums; }
+.arcade--labels { margin-top: 0; }
+
+.mod { min-width: 0; }
+.mod__h { font-size: 16px; font-weight: 600; letter-spacing: -0.012em; line-height: 1.3; }
+.mod__p { font-size: 13.5px; color: var(--x-ink-2); line-height: 1.45; margin-top: 2px; text-wrap: pretty; }
+.mod--sheet { background: var(--x-sheet); border-radius: var(--x-r-sheet); box-shadow: var(--x-sh-sheet); padding: 20px 22px 22px; }
+.mod--sage { background: linear-gradient(180deg, #e9f1e6, #dfebdd); border-radius: var(--x-r-sheet); box-shadow: inset 0 0 0 1px rgba(31, 106, 72, 0.14); padding: 20px 22px 0; overflow: hidden; display: flex; flex-direction: column; }
+.ins__weeks { grid-column: 1 / 6; }
+.ins__climb { grid-column: 6 / 9; padding-top: 20px; }
+.ins__started { grid-column: 9 / 13; }
+.ins__left { grid-column: 1 / 9; }
+.ins__never { grid-column: 9 / 13; align-self: start; padding-top: 22px; }
+.weeks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; align-items: end; margin-top: auto; padding-top: 16px; height: 204px; }
+.wk { display: grid; grid-template-rows: auto auto; justify-items: center; align-content: end; height: 100%; }
+.wk__n { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--x-leaf-800); margin-bottom: 6px; }
+.wk__col { width: 100%; max-width: 62px; border-radius: 999px 999px 0 0 / 31px 31px 0 0; background: linear-gradient(180deg, #4f9f77 0%, #2f8259 50%, #1f6a48 100%); box-shadow: inset 0 0 0 1.5px #1c5f41, inset 0 8px 16px rgba(255, 255, 255, 0.18); transform-origin: 50% 100%; position: relative; }
+[data-enter] .wk__col { animation: grow 460ms var(--ease-soft) both; animation-delay: calc(260ms + var(--i, 0) * 60ms); }
+.wk__col::before { content: ""; position: absolute; left: 50%; top: 6px; bottom: 0; width: 1.5px; margin-left: -0.75px; background: rgba(255, 255, 255, 0.22); }
+.wk--held .wk__col { background: repeating-linear-gradient(135deg, rgba(31, 106, 72, 0.16) 0, rgba(31, 106, 72, 0.16) 2px, transparent 2px, transparent 7px), rgba(255, 255, 255, 0.5); box-shadow: inset 0 0 0 1.5px var(--x-edge); }
+.wk--held .wk__col::before { display: none; }
+.wk--held .wk__n { font-size: 12.5px; font-weight: 500; letter-spacing: 0; color: var(--x-ink-2); text-align: center; line-height: 1.25; }
+.weeks__base { height: 7px; border-radius: 3px; background: var(--x-iron); margin: 0 -22px; }
+.weeks__labels { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 0 -22px; padding: 9px 22px 14px; background: rgba(255, 253, 247, 0.6); font-size: 12.5px; color: var(--x-ink-2); text-align: center; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.weeks__labels b { display: block; font-weight: 600; color: var(--x-ink); font-size: 13px; }
+.climb { display: block; width: 100%; height: auto; margin-top: 10px; overflow: visible; }
+.climb__wire { stroke: rgba(21, 36, 28, 0.16); stroke-width: 1; stroke-dasharray: 2 4; }
+.climb__top { stroke: var(--x-brass-500); stroke-width: 1.5; }
+.climb__stem { fill: none; stroke: var(--x-leaf-600); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+[data-enter] .climb__stem { stroke-dasharray: var(--len); animation: draw 500ms var(--ease-out) both 320ms; }
+.climb__leaf { fill: var(--x-leaf-600); }
+.climb text { font-family: "Geist", sans-serif; font-size: 12px; fill: var(--x-ink-3); font-variant-numeric: tabular-nums; }
+.climb .climb__big { font-size: 26px; font-weight: 600; fill: var(--x-ink); letter-spacing: -0.02em; }
+.climb .climb__lab { fill: var(--x-ink-2); font-size: 12.5px; }
+.climb .climb__brass { fill: var(--x-brass-700); font-weight: 600; }
+.big { font-size: 32px; line-height: 1.1; font-weight: 600; letter-spacing: -0.028em; font-variant-numeric: tabular-nums; margin-top: 6px; }
+.big span { font-weight: 300; color: var(--x-ink-2); }
+.bed { display: block; width: 100%; height: auto; margin-top: 10px; overflow: visible; }
+.bed__soil { stroke: var(--x-iron); stroke-width: 2; stroke-linecap: round; }
+.bed__stem { stroke-width: 1.5; stroke-linecap: round; fill: none; }
+.bed__on { color: var(--x-leaf-600); }
+.bed__off { color: var(--x-blush-600); }
+.bed__bud { fill: var(--x-blush-200); stroke: var(--x-blush-600); stroke-width: 1.3; }
+.typical { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--x-line); font-size: 14px; color: var(--x-ink-2); line-height: 1.4; }
+.typical b { display: block; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; color: var(--x-ink); font-variant-numeric: tabular-nums; }
+.typical svg { flex: none; }
+.how { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--x-line); }
+.how__bar { display: flex; gap: 3px; height: 30px; margin-top: 8px; }
+.how__seg { position: relative; min-width: 44px; border-radius: 8px; overflow: hidden; display: flex; align-items: center; gap: 6px; padding: 0 9px; font-size: 13px; font-weight: 600; color: var(--x-leaf-800); background: var(--x-leaf-200); box-shadow: inset 0 0 0 1px rgba(31, 106, 72, 0.25); font-variant-numeric: tabular-nums; }
+.how__seg .ic { width: 16px; height: 16px; position: relative; }
+.how__seg span { position: relative; }
+.how__seg--hand { color: var(--x-brass-700); background: repeating-linear-gradient(135deg, rgba(118, 87, 25, 0.16) 0, rgba(118, 87, 25, 0.16) 2px, transparent 2px, transparent 7px), var(--x-brass-100); box-shadow: inset 0 0 0 1px rgba(118, 87, 25, 0.3); }
+.how__rows { margin-top: 8px; display: grid; row-gap: 3px; font-size: 13.5px; color: var(--x-ink-2); line-height: 1.4; }
+.how__rows b { color: var(--x-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.spread { margin-top: 16px; }
+.spread__cells { display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); gap: 4px; align-items: end; }
+.spread__cell { position: relative; height: 16px; border-radius: 4px; background: var(--x-leaf-200); box-shadow: inset 0 0 0 1px rgba(31, 106, 72, 0.22); }
+.spread__cell[data-k="end"] { background: var(--x-leaf-600); box-shadow: inset 0 0 0 1px #1c5f41; }
+.spread__cell[data-k="after"] { background: rgba(255, 255, 255, 0.6); box-shadow: inset 0 0 0 1.3px var(--x-edge); }
+.spread__top { display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); gap: 4px; align-items: end; min-height: 74px; margin-bottom: 6px; }
+.spread__stack { justify-self: center; display: grid; justify-items: center; white-space: nowrap; width: 0; overflow: visible; }
+.spread__stack b { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--x-leaf-800); }
+.spread__stack span { font-size: 12.5px; color: var(--x-ink-2); line-height: 1.3; }
+.spread__stack i { width: 1.5px; height: 12px; background: var(--x-leaf-600); margin-top: 4px; border-radius: 1px; }
+.spread__ends { display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); gap: 4px; margin-top: 7px; font-size: 12px; color: var(--x-ink-3); line-height: 1.3; font-variant-numeric: tabular-nums; }
+.spread__ends span { white-space: nowrap; }
+.spread__ends span[data-y] { color: var(--x-ink-2); font-weight: 600; }
+.never { font-size: 13.5px; color: var(--x-ink-2); line-height: 1.55; margin-top: 6px; text-wrap: pretty; }
+.counted { font-size: 12.5px; color: var(--x-ink-3); margin-top: 12px; line-height: 1.45; }
+
+/* ── Notes that answer an inert control ───────────────────────────── */
+.toast { position: fixed; left: 50%; bottom: 22px; z-index: 40; max-width: min(420px, calc(100% - 32px)); padding: 11px 16px; border-radius: 12px; background: var(--x-rail); color: var(--x-on-rail); font-size: 14px; line-height: 1.4; box-shadow: 0 16px 34px -12px rgba(20, 38, 30, 0.6); transform: translate(-50%, 16px); opacity: 0; pointer-events: none; transition: transform var(--m-carry) var(--ease-soft), opacity var(--m-hover) var(--ease-out); }
+.toast[data-on="true"] { transform: translate(-50%, 0); opacity: 1; }
+
+/* ── Below the desk ───────────────────────────────────────────────── */
+@media (max-width: 1239px) {
+  .plans[data-open="true"] { grid-template-columns: minmax(0, 1fr); }
+  .plans[data-open="true"] .reg { display: none; }
+  .panel { position: static; height: auto; overflow: visible; box-shadow: none; background: none; padding: 10px 40px 56px; max-width: 640px; }
+  .panel__bar .back--phone { display: inline-flex; }
+  .panel__close { display: none; }
+  .ins__lead, .ins__week { grid-column: 1 / 13; }
+  .ins__weeks { grid-column: 1 / 8; }
+  .ins__climb { grid-column: 8 / 13; }
+  .ins__started { grid-column: 1 / 7; }
+  .ins__left { grid-column: 1 / 13; }
+  .ins__never { grid-column: 7 / 13; grid-row: 4; }
+  .give { grid-template-columns: minmax(0, 1fr); row-gap: 36px; }
+  .table { height: auto; display: grid; gap: 22px; }
+  .letter, .slip, .stage__card { position: relative; left: auto; top: auto; width: min(100%, 440px); transform: none; }
+  .stage[data-how="code"] .stage__card { left: auto; top: auto; width: min(100%, 440px); transform: none; }
+  .stage[data-how="email"] .slip, .stage[data-how="code"] .letter { display: none; }
+  .stage__card { order: -1; }
+}
+@media (max-width: 1023px) {
+  .app { display: block; background: radial-gradient(700px 420px at 50% 0, var(--x-ground-lit) 0, rgba(251, 248, 238, 0) 75%), var(--x-ground); }
+  .shell { position: static; height: auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 0; overflow: visible; }
+  .shell::after { display: none; }
+  .brand { grid-column: 1; grid-row: 1; padding: 8px 16px; gap: 10px; min-height: 52px; }
+  .crest { width: 27px; height: 32px; }
+  .brand__name { font-size: 16px; }
+  .brand__sub { display: none; }
+  .me { grid-column: 2; grid-row: 1; margin: 0; border: 0; padding: 8px 16px; }
+  .me__words, .maker, .frond { display: none; }
+  .me__av { width: 34px; height: 34px; }
+  .nav { grid-column: 1 / -1; grid-row: 2; flex-direction: row; gap: 0; padding: 0 4px; background: var(--x-ground-lit); box-shadow: inset 0 -1px 0 var(--x-line-2); }
+  .nav__item { flex: 1 1 0; justify-content: center; height: 48px; padding: 0 2px; border-radius: 10px; color: var(--x-ink-2); font-size: 14px; position: relative; }
+  .nav__item .ic { display: none; }
+  .nav__item[aria-current="page"] { background: none; box-shadow: none; color: var(--x-ink); font-weight: 600; }
+  .nav__item[aria-current="page"]::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--x-leaf-600); }
+  .shell .nav :focus-visible { outline-color: var(--accent); outline-offset: -4px; }
+  @media (hover: hover) { .nav__item:hover { background: rgba(21, 36, 28, 0.05); color: var(--x-ink); } }
+}
+@media (max-width: 899px) {
+  .home { column-gap: 0; padding: 20px 16px 48px; }
+  .h-ask, .h-card, .h-allow, .h-wait, .h-start, .h-season, .h-pulse { grid-column: 1 / -1; }
+  .h-allow { order: 2; grid-template-columns: minmax(0, 1fr); row-gap: 12px; margin-top: 22px; }
+  .h-wait { order: 3; margin: 22px 0 0; border-radius: var(--x-r-sheet); background: var(--x-sheet); }
+  .h-card { order: 4; min-height: 0; padding: 40px 0 6px; }
+  .h-start { order: 5; margin: 26px 0 0; border-radius: var(--x-r-sheet); background: var(--x-sheet); }
+  .h-season { order: 6; }
+  .h-pulse { order: 7; flex-direction: column; align-items: flex-start; gap: 12px; }
+  .h-card__set { margin-right: 10px; width: min(100%, 440px); }
+  .greet { font-size: 15px; }
+  .question { font-size: 34px; margin: 4px 0 14px; }
+  .ask { flex-direction: column; gap: 10px; padding: 0; background: none; box-shadow: none; border-radius: 0; }
+  .ask:focus-within { box-shadow: none; }
+  .ask__input { flex: none; height: 56px; padding: 0 16px; border-radius: 16px; background: var(--x-sheet); box-shadow: 0 0 0 1px #7d8f83, inset 0 1px 2px rgba(21, 36, 28, 0.07); font-size: 17px; }
+  .ask__input:focus-visible { box-shadow: 0 0 0 2px var(--accent), 0 0 0 6px rgba(79, 70, 229, 0.18); }
+  .ask .btn { width: 100%; }
+  .ask__note { font-size: 14px; margin-top: 12px; }
+  .ask__more { margin-top: 8px; }
+  .btn--sm { height: 44px; padding: 0 15px; font-size: 14px; }
+  .allow__left { font-size: 52px; }
+  .allow__given { font-size: 17px; }
+  .gh--desk { display: none; }
+  .gh--phone { display: block; }
+  .page__head { padding: 13px 16px 11px; }
+  .hrow { padding: 10px 16px; column-gap: 12px; row-gap: 8px; grid-template-columns: 34px minmax(0, 1fr); }
+  .hrow__act { grid-column: 2; justify-self: start; }
+  .hrow + .hrow::before { left: 62px; right: 16px; }
+  .hrow--bad { margin: 8px 8px 2px; padding: 10px 8px 12px; }
+  .hrow .time { grid-column: 2; }
+  .page__more { padding: 10px 16px 6px 62px; }
+  .season { overflow: hidden; }
+  .season__m:nth-of-type(even) span { visibility: hidden; }
+  .give { padding: 14px 16px 48px; }
+  .display { font-size: 40px; margin-bottom: 20px; }
+  .choices { grid-template-columns: 1fr; }
+  .choices__ring { width: 100%; height: calc(50% - 6px); }
+  .choices[data-how="code"] .choices__ring { transform: translateY(calc(100% + 12px)); }
+  .uses { margin-left: 0; flex-basis: 100%; }
+  .reg { padding: 18px 16px 48px; }
+  .reg__head { flex-wrap: wrap; }
+  .find { max-width: none; flex-basis: 100%; }
+  .seg { width: 100%; overflow-x: auto; }
+  .seg button { height: 40px; flex: 1 0 auto; justify-content: center; }
+  .row { grid-template-columns: minmax(0, 1fr); margin: 0 6px; padding: 8px 10px 10px; }
+  .row__main, .row[data-kind="started"] .row__main, .row[data-kind="withdrawn"] .row__main { grid-template-columns: 34px minmax(0, 1fr); row-gap: 6px; min-height: 0; padding: 4px 0; }
+  .row__given, .row__stand { grid-column: 2; }
+  .row__next { justify-content: flex-start; padding-left: 48px; }
+  .row + .row::before { left: 58px; }
+  .panel { padding: 6px 16px 48px; }
+  .panel__names { font-size: 36px; }
+  .panel__table { padding: 16px 12px 18px; margin-top: 14px; }
+  .copyrow { grid-template-columns: minmax(0, 1fr); row-gap: 8px; padding: 12px 0; }
+  .copyrow .btn { width: 100%; height: 48px; }
+  .takeback { grid-template-columns: minmax(0, 1fr); row-gap: 10px; }
+  .back { height: 44px; }
+  .ins { column-gap: 0; padding: 20px 16px 48px; row-gap: 26px; }
+  .ins > * { grid-column: 1 / -1 !important; grid-row: auto !important; }
+  .ins__h { font-size: 32px; }
+  .arcade { gap: 6px; }
+  .bay__d { font-size: 13px; }
+  .bay__n { font-size: 11.5px; }
+  .bay__few { font-size: 11px; padding: 0 2px; }
+  .spread__ends span:nth-child(even) { visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<div id="app" class="app"></div>
+<p class="sr" data-live aria-live="polite"></p>
+<div class="toast" data-toast role="status"></div>
+<script>
+(function () {
+  "use strict";
+  const VC = window.VC, F = VC.F, esc = VC.esc;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const app = document.getElementById("app");
+  const liveEl = document.querySelector("[data-live]");
+  const toastEl = document.querySelector("[data-toast]");
+  const f = (n) => String(Math.round(n * 100) / 100);
+  const say = (t) => { liveEl.textContent = ""; window.setTimeout(() => { liveEl.textContent = t; }, 30); };
+  let toastTimer = 0;
+  const toast = (t) => { toastEl.textContent = t; toastEl.dataset.on = "true"; window.clearTimeout(toastTimer); toastTimer = window.setTimeout(() => { toastEl.dataset.on = "false"; }, 2600); };
+
+  const STATES = ["home", "give", "plan", "insights"];
+  const query = new URLSearchParams(window.location.search);
+  const TERM_MONTHS = Math.round(VC.TERM_DAYS / 30.4375);
+  const KIND = { send_failed: "failed", sent: "sent", ready: "ready", redeemed: "started", withdrawn: "withdrawn" };
+  const freshDraft = (names) => ({
+    label: names != null ? names : F.draft.label,
+    wedding: names != null ? "" : (F.draft.weddingDate ? VC.longDate(F.draft.weddingDate) : ""),
+    how: names != null ? "email" : (F.draft.delivery === "code" ? "code" : "email"),
+    email: names != null ? "" : (F.draft.email || ""),
+    mode: "one", several: "",
+  });
+  const S = {
+    state: STATES.includes(query.get("state")) ? query.get("state") : "home",
+    open: F.openPlanId, homeNames: "", filter: "all", find: "",
+    draft: freshDraft(), given: null, confirm: false, edit: null, editValue: "", editError: "", first: true,
+  };
+
+  /* ── Drawn things, one hand ──────────────────────────────────────── */
+  const IC = {
+    home: '<path d="M3.5 17.5v-8a6.5 6.5 0 0 1 13 0v8"/><path d="M2 17.5h16M10 3v14.5M3.6 10.5h12.8"/>',
+    plans: '<rect x="2.5" y="4.5" width="15" height="11" rx="2"/><path d="M7 4.5v11"/><circle cx="7" cy="11.2" r="1.7" fill="currentColor" stroke="none"/><path d="M10.5 8.5h4M10.5 11.5h2.5"/>',
+    insights: '<path d="M2.5 17v-4a1.75 1.75 0 0 1 3.5 0v4M8.25 17V9.5a1.75 1.75 0 0 1 3.5 0V17M14 17V6a1.75 1.75 0 0 1 3.5 0v11M1.5 17h17"/>',
+    team: '<circle cx="7.5" cy="7" r="2.6"/><path d="M2.8 16.5c0-2.6 2.1-4.6 4.7-4.6s4.7 2 4.7 4.6"/><circle cx="14" cy="6.2" r="2"/><path d="M14.4 11.4c1.8.4 3.1 1.9 3.1 3.9"/>',
+    account: '<circle cx="7" cy="13" r="3.2"/><path d="M9.3 10.7 16.5 3.5M13.4 6.6l2.2 2.2M11.3 8.7l1.6 1.6"/>',
+    mail: '<rect x="2.5" y="4.5" width="15" height="11" rx="2"/><path d="m3.2 6.2 6.8 5.1 6.8-5.1"/>',
+    card: '<rect x="2.5" y="4.5" width="15" height="11" rx="2"/><path d="M7 4.5v11"/><circle cx="7" cy="11.2" r="1.7" fill="currentColor" stroke="none"/>',
+    alert: '<circle cx="10" cy="10" r="7.2"/><path d="M10 6.2v4.6"/><circle cx="10" cy="13.6" r=".6" fill="currentColor"/>',
+    leaf: '<path d="M4 16c0-7.2 4.2-11.3 12-12 0 7.6-4.200 11.800-11 12Z"/><path d="M4.200 15.800 11 9"/>',
+    bud: '<path d="M10 17.500v-5"/><path d="M10 12.500c-3-.9-4-3.700-2.800-6.300.6-1.300 1.700-2.500 2.800-3.200 1.100.7 2.200 1.900 2.800 3.200 1.200 2.600.2 5.400-2.800 6.300Z"/>',
+    clock: '<circle cx="10" cy="10" r="7.2"/><path d="M10 6v4.200l2.600 1.800"/>',
+    copy: '<rect x="7" y="7" width="9.500" height="9.500" rx="2"/><path d="M13 7V5.500A1.500 1.500 0 0 0 11.500 4h-6A1.500 1.500 0 0 0 4 5.500v6A1.500 1.500 0 0 0 5.500 13H7"/>',
+    link: '<path d="M8.400 11.600a3 3 0 0 0 4.200 0l2.700-2.700a3 3 0 0 0-4.200-4.200l-1 1"/><path d="M11.600 8.400a3 3 0 0 0-4.200 0l-2.700 2.700a3 3 0 0 0 4.200 4.200l1-1"/>',
+    check: '<path d="m4.500 10.500 3.600 3.600 7.400-8.200"/>',
+    x: '<path d="m5 5 10 10M15 5 5 15"/>',
+    back: '<path d="M12 4.500 6.500 10l5.500 5.500"/>',
+    search: '<circle cx="9" cy="9" r="5.200"/><path d="m13 13 4 4"/>',
+    again: '<path d="M16 10a6 6 0 1 1-1.900-4.400"/><path d="M16.400 3.200v3.600h-3.600"/>',
+    undo: '<path d="M6.500 7.500h6a4 4 0 0 1 0 8H7"/><path d="M9.300 4.700 6.500 7.500l2.800 2.800"/>',
+    stack: '<rect x="3.500" y="8" width="13" height="8.500" rx="2"/><path d="M5.500 5.500h9M7.500 3h5"/>',
+    send: '<path d="M17 3 8.800 11.200M17 3l-5.200 14-3-5.800-5.800-3L17 3Z"/>',
+    phone: '<rect x="6" y="2.500" width="8" height="15" rx="2"/><path d="M9 14.800h2"/>',
+    print: '<path d="M6 7V3.500h8V7M6 14H4.500A1.500 1.500 0 0 1 3 12.500v-4A1.500 1.500 0 0 1 4.500 7h11A1.500 1.500 0 0 1 17 8.500v4a1.500 1.500 0 0 1-1.500 1.500H14"/><rect x="6" y="11.500" width="8" height="5" rx="1"/>',
+    pen: '<path d="m4 16 .8-3.600 8.700-8.700a1.700 1.700 0 0 1 2.400 0l.4.400a1.700 1.700 0 0 1 0 2.400L7.600 15.200 4 16Z"/>',
+  };
+  const icon = (name, cls) => `<svg class="ic${cls ? " " + cls : ""}" viewBox="0 0 20 20" aria-hidden="true" focusable="false">${IC[name]}</svg>`;
+  const namesHtml = (label) => esc(label).split(" &amp; ").join(' <span class="amp">&amp;</span> ');
+  const leafPath = (L, wid) => { const W = L * (wid || 0.3); return `M0 0C${f(L * 0.28)} ${f(-W)} ${f(L * 0.72)} ${f(-W * 0.8)} ${f(L)} 0C${f(L * 0.72)} ${f(W * 0.8)} ${f(L * 0.28)} ${f(W)} 0 0Z`; };
+
+  /* A sprig: leaves set alternately along a curved stem, tapering to the tip. */
+  function sprigParts(o) {
+    const { p0, p1, p2, n = 6, len = 12, wid = 0.3, spread = 46, taper = 0.5, from = 0.14, to = 0.9 } = o;
+    const at = (t) => [(1 - t) * (1 - t) * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0], (1 - t) * (1 - t) * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]];
+    const dir = (t) => Math.atan2(2 * (1 - t) * (p1[1] - p0[1]) + 2 * t * (p2[1] - p1[1]), 2 * (1 - t) * (p1[0] - p0[0]) + 2 * t * (p2[0] - p1[0])) * 180 / Math.PI;
+    let out = `<path class="sp-stem" d="M${p0[0]} ${p0[1]}Q${p1[0]} ${p1[1]} ${p2[0]} ${p2[1]}"/>`;
+    for (let i = 0; i < n; i += 1) {
+      const k = n > 1 ? i / (n - 1) : 0, t = from + (to - from) * k, [x, y] = at(t);
+      const side = i % 2 ? 1 : -1, L = len * (1 - taper * k);
+      out += `<path class="sp-leaf${i % 3 === 1 ? " sp-leaf--b" : ""}" d="${leafPath(L, wid)}" transform="translate(${f(x)} ${f(y)}) rotate(${f(dir(t) + side * (spread - 12 * k))})"/>`;
+    }
+    const [tx, ty] = at(1);
+    out += `<path class="sp-leaf" d="${leafPath(len * (1 - taper) * 1.1, wid)}" transform="translate(${f(tx)} ${f(ty)}) rotate(${f(dir(1))})"/>`;
+    return out;
+  }
+  const sprig = (w, h, o, cls) => `<svg class="sprig${cls ? " " + cls : ""}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true" focusable="false">${sprigParts(o)}</svg>`;
+
+  let uid = 0;
+  /* The house's seal: poured wax is never a true circle. */
+  function seal(letter) {
+    const id = "seal" + (uid += 1), R = 28;
+    let d = "";
+    for (let i = 0; i <= 72; i += 1) {
+      const th = (i / 72) * Math.PI * 2;
+      const r = R * (1 + 0.035 * Math.sin(3 * th + 0.6) + 0.026 * Math.sin(5 * th + 2.1) + 0.012 * Math.sin(9 * th + 1));
+      d += (i ? "L" : "M") + f(32 + r * Math.cos(th)) + " " + f(32 + r * Math.sin(th));
+    }
+    return `<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><defs><radialGradient id="${id}" cx="36%" cy="28%" r="78%"><stop offset="0" stop-color="#3f9368"/><stop offset=".55" stop-color="#236b49"/><stop offset="1" stop-color="#144a34"/></radialGradient></defs>
+      <path d="${d}Z" fill="url(#${id})"/>
+      <circle cx="32" cy="32" r="19.500" fill="none" stroke="rgba(6,36,22,.5)" stroke-width="1.200"/><circle cx="32.500" cy="32.700" r="19.500" fill="none" stroke="rgba(255,255,255,.24)" stroke-width="1"/>
+      <text x="32.600" y="33.800" text-anchor="middle" dominant-baseline="central" class="seal__t seal__t--d">${esc(letter)}</text><text x="32" y="33" text-anchor="middle" dominant-baseline="central" class="seal__t">${esc(letter)}</text>
+      <path d="M13.500 24.500a20 20 0 0 1 13-13.500" fill="none" stroke="rgba(255,255,255,.32)" stroke-width="1.700" stroke-linecap="round"/></svg>`;
+  }
+
+  function cardHtml(o) {
+    const has = !!(o.label && o.label.trim());
+    return `<figure class="card${o.cls ? " " + o.cls : ""}" aria-label="${esc(o.aria || "The card they receive")}">
+      <div class="card__paper">
+        <span class="card__ribbon" aria-hidden="true"></span>
+        <span class="card__seal" aria-hidden="true">${seal(F.venue.name.charAt(0))}</span>
+        <div class="card__body">
+          <span class="card__sprig">${sprig(64, 26, { p0: [3, 21], p1: [30, 5], p2: [61, 9], n: 6, len: 12, wid: 0.3, spread: 48, taper: 0.45 })}</span>
+          <p class="card__with">With the compliments of</p>
+          <p class="card__house house">${esc(F.venue.name)}</p>
+          <span class="card__rule" aria-hidden="true"></span>
+          <p class="card__for">A private wedding plan for</p>
+          <p class="card__names names"${o.live ? " data-names" : ""} data-placeholder="Their names" data-empty="${!has}">${has ? namesHtml(o.label) : "Their names"}</p>
+          <p class="card__date"${o.live ? " data-date" : ""}>${o.date ? esc(VC.longDate(o.date)) : ""}</p>
+          <p class="card__foot">${o.code ? `<span class="card__code">${esc(o.code)}</span>` : ""}<span class="card__by"><i></i>Signal Studio</span></p>
+        </div>
+      </div>
+    </figure>`;
+  }
+
+  /* The glasshouse: eighty panes in four runs of five bays. Each plan given
+     takes the next pane, bottom to top, left to right. */
+  function kindsOf(c) {
+    const kinds = [];
+    for (let i = 0; i < c.started; i += 1) kinds.push("started");
+    for (let i = 0; i < c.waiting - c.failed; i += 1) kinds.push("waiting");
+    for (let i = 0; i < c.failed; i += 1) kinds.push("failed");
+    while (kinds.length < c.allowance) kinds.push("left");
+    kinds.length = c.allowance;
+    return kinds;
+  }
+  function glasshouse(c, o) {
+    const cols = Math.ceil(c.allowance / 4), rows = 4, per = 5, { pw, ph, gap, bay, roof, cls } = o;
+    const kinds = kindsOf(c), pad = 12;
+    const colX = (i) => pad + i * (pw + gap) + Math.floor(i / per) * bay;
+    const xL = colX(0) - 5, xR = colX(cols - 1) + pw + 5, W = xR + pad - 5;
+    const top = roof + 7, rowY = (r) => top + r * (ph + gap), baseY = rowY(rows - 1) + ph + 5, H = baseY + 8;
+    const ridge = 11, inset = (roof - ridge) * 1.55;
+    let s = "";
+    /* the roof: glazing bars run from each bay line up to the ridge */
+    s += `<path class="gh__roof" d="M${f(xL)} ${roof}L${f(xL + inset)} ${ridge}H${f(xR - inset)}L${f(xR)} ${roof}Z"/>`;
+    for (let k = 1; k < cols; k += 1) {
+      const bx = xL + ((xR - xL) * k) / cols, tx = xL + inset + ((xR - xL - 2 * inset) * k) / cols;
+      s += `<path class="gh__line" d="M${f(bx)} ${roof}L${f(tx)} ${ridge}"${k % per ? ' opacity=".5"' : ""}/>`;
+    }
+    const crestN = Math.round((xR - xL - 2 * inset) / (pw + gap));
+    for (let k = 0; k <= crestN; k += 1) s += `<circle class="gh__crest" cx="${f(xL + inset + ((xR - xL - 2 * inset) * k) / crestN)}" cy="${ridge - 3.2}" r="${o.small ? 1 : 1.5}"/>`;
+    [xL + inset, xR - inset].forEach((x) => { s += `<path class="gh__line" d="M${f(x)} ${ridge}V${ridge - 8}"/><circle class="gh__crest" cx="${f(x)}" cy="${ridge - 9}" r="${o.small ? 1.6 : 2.2}"/>`; });
+    /* ironwork: eaves, posts between each run of five, the plinth */
+    s += `<rect class="gh__iron" x="${f(xL - 3)}" y="${roof - 1.5}" width="${f(xR - xL + 6)}" height="4" rx="2"/>`;
+    for (let g = 0; g <= cols / per; g += 1) {
+      const x = g === 0 ? xL - 0.5 : g === cols / per ? xR - 2.5 : colX(g * per) - (gap + bay) / 2 - 1.5;
+      s += `<rect class="gh__iron" x="${f(x)}" y="${roof + 2}" width="3" height="${f(baseY - roof - 2)}" rx="1.500"/>`;
+    }
+    s += `<rect class="gh__iron" x="${f(xL - 6)}" y="${f(baseY)}" width="${f(xR - xL + 12)}" height="7" rx="2"/>`;
+    const r = o.small ? 2 : 3.5;
+    for (let i = 0; i < kinds.length; i += 1) {
+      const col = Math.floor(i / rows), row = rows - 1 - (i % rows), x = colX(col), y = rowY(row), k = kinds[i], cx = x + pw / 2, cy = y + ph / 2;
+      s += `<rect class="gp gp--left" x="${f(x)}" y="${f(y)}" width="${pw}" height="${ph}" rx="${r}"/>`;
+      if (k === "left") { s += `<path class="gp__glint" d="M${f(x + pw * 0.18)} ${f(y + ph * 0.62)}L${f(x + pw * 0.46)} ${f(y + ph * 0.2)}"/>`; continue; }
+      let glyph;
+      if (k === "started") glyph = `<path class="gp__leaf" d="${leafPath(Math.min(pw, ph) * 0.62, 0.36)}" transform="translate(${f(cx - Math.min(pw, ph) * 0.2)} ${f(cy + Math.min(pw, ph) * 0.24)}) rotate(-50)"/>`;
+      else if (k === "waiting") glyph = `<path class="gp__bud" d="M0 ${f(-ph * 0.2)}C${f(pw * 0.13)} ${f(-ph * 0.07)} ${f(pw * 0.15)} ${f(ph * 0.06)} 0 ${f(ph * 0.2)}C${f(-pw * 0.15)} ${f(ph * 0.06)} ${f(-pw * 0.13)} ${f(-ph * 0.07)} 0 ${f(-ph * 0.2)}Z" transform="translate(${f(cx)} ${f(cy)})"/>`;
+      else glyph = `<path class="gp__bang" d="M${f(cx)} ${f(cy - ph * 0.22)}V${f(cy + ph * 0.04)}M${f(cx)} ${f(cy + ph * 0.23)}v.010"/>`;
+      s += `<g class="gg${o.justIndex === i ? " gp--just" : ""}" style="--i:${i}"><rect class="gp gp--${k}" x="${f(x)}" y="${f(y)}" width="${pw}" height="${ph}" rx="${r}"/>${glyph}</g>`;
+    }
+    return `<svg class="gh ${cls}" viewBox="0 0 ${f(W)} ${f(H)}" role="img" aria-label="${c.started} started, ${c.waiting} given and not started, ${c.left} left, of ${c.allowance}.">${s}</svg>`;
+  }
+  /* The same eighty, small: used where one pane is about to be taken. */
+  function miniHouse(c, next) {
+    const kinds = kindsOf(c), pw = 6.5, ph = 6.5, gap = 2, bay = 3, rows = 4;
+    const colX = (i) => 1 + i * (pw + gap) + Math.floor(i / 5) * bay;
+    let s = "";
+    for (let i = 0; i < kinds.length; i += 1) {
+      const col = Math.floor(i / rows), row = rows - 1 - (i % rows);
+      s += `<rect class="gp gp--${i === next ? "next" : kinds[i]}${i === next ? " gp--just" : ""}" x="${f(colX(col))}" y="${f(1 + row * (ph + gap))}" width="${pw}" height="${ph}" rx="1.500"/>`;
+    }
+    const W = colX(19) + pw + 1, H = 2 + rows * ph + (rows - 1) * gap;
+    return `<svg class="mini" viewBox="0 0 ${f(W)} ${f(H)}" width="${f(W)}" height="${f(H)}" aria-hidden="true" focusable="false">${s}</svg>`;
+  }
+
+  /* ── The plan's length, said once ────────────────────────────────
+     A started plan runs 548 days from the day the couple started. Nothing
+     else changes it, so nothing else is read. */
+  function termOf(p) {
+    if (p.state !== "redeemed" || !p.redeemed) return null;
+    const end = VC.addDays(p.redeemed, VC.TERM_DAYS);
+    const daysLeft = VC.daysBetween(VC.todayIso, end), months = VC.wholeMonths(VC.todayIso, end);
+    const elapsed = Math.min(1, Math.max(0, VC.daysBetween(p.redeemed, VC.todayIso) / VC.TERM_DAYS));
+    return { start: p.redeemed, end, daysLeft, months, elapsed, left: VC.leftWords(daysLeft, months) };
+  }
+  const measure = (t) => `<span class="measure" style="--e:${f(t.elapsed * 100)}%" aria-hidden="true"></span>`;
+  const timeHtml = (t) => `<span class="time"><span class="time__left">${t.left}</span>${measure(t)}<span class="time__until">Runs until at least ${VC.shortDate(t.end, { year: "always" })}</span></span>`;
+  function standing(p) {
+    if (p.state === "send_failed") return ["Not delivered", "bad"];
+    if (p.state === "sent") return ["Sent, not started", "wait"];
+    if (p.state === "ready") return ["Ready to hand over", "ready"];
+    if (p.state === "redeemed") return [`Started ${VC.shortDate(p.redeemed)}`, "live"];
+    return [`Withdrawn ${VC.shortDate(VC.dayOf(p.withdrawn))}`, "gone"];
+  }
+  const chip = (p) => { const [w, tone] = standing(p); return `<span class="chip chip--${tone}">${w}</span>`; };
+  const givenWords = (p) => `${p.delivery === "email" ? "By email" : "By hand"}, ${VC.when(p.made, { time: false })}`;
+  const markHtml = (p) => `<span class="mark mark--${KIND[p.state]}" aria-hidden="true">${icon({ failed: "alert", sent: "mail", ready: "card", started: "leaf", withdrawn: "undo" }[KIND[p.state]])}</span>`;
+  const weddingWords = (p) => (p.weddingDate ? `Wedding ${VC.shortDate(p.weddingDate, { year: "always" })}` : "No wedding date yet");
+  function coolHtml(wait) {
+    const C = 2 * Math.PI * 7;
+    return `<span class="cool"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle class="cool__track" cx="10" cy="10" r="7"/><circle class="cool__arc" cx="10" cy="10" r="7" stroke-dasharray="${f(C * Math.min(1, wait / 60))} ${f(C)}" transform="rotate(-90 10 10)"/></svg>Send again in ${wait} min</span>`;
+  }
+  function nextHtml(p, o) {
+    const sm = o && o.big ? "" : " btn--sm";
+    if (p.state === "send_failed") return `<button type="button" class="btn btn--primary${sm}" data-action="fix-address" data-plan="${p.id}" aria-label="Fix the address for ${esc(p.label)}">Fix the address</button>`;
+    if (p.state === "ready") return `<button type="button" class="btn btn--quiet${sm}" data-action="copy-link" data-plan="${p.id}" aria-label="Copy link for ${esc(p.label)}">${icon("link")}<span>Copy link</span></button>`;
+    if (p.state === "sent") {
+      const wait = p.resendAvailableAt ? VC.minutesUntil(p.resendAvailableAt) : 0;
+      return wait > 0 ? coolHtml(wait) : `<button type="button" class="btn btn--quiet${sm}" data-action="resend" data-plan="${p.id}" aria-label="Send again to ${esc(p.label)}">${icon("again")}<span>Send again</span></button>`;
+    }
+    return "";
+  }
+
+  /* ── Shell ───────────────────────────────────────────────────────── */
+  function shellHtml() {
+    const places = [["home", "Home", "home"], ["plan", "Plans", "plans"], ["insights", "Insights", "insights"]];
+    const here = S.state === "give" ? "home" : S.state;
+    const crest = `<svg class="crest" viewBox="0 0 40 48" aria-hidden="true" focusable="false"><path class="crest__arch" d="M3 47V20a17 17 0 0 1 34 0v27Z"/><path class="crest__in" d="M7.500 47V20.500a12.500 12.500 0 0 1 25 0V47"/><g>${sprigParts({ p0: [20, 44], p1: [18.500, 30], p2: [21, 12], n: 6, len: 9.500, wid: 0.34, spread: 52, taper: 0.5, from: 0.16, to: 0.86 })}</g></svg>`;
+    return `<header class="shell">
+      <a class="brand" href="?state=home" data-go="home" aria-label="${esc(F.venue.name)}, venue console, home">${crest}<span><span class="brand__name">${esc(F.venue.name)}</span><span class="brand__sub">Venue console</span></span></a>
+      <nav class="nav" aria-label="Places">
+        ${places.map(([st, label, ic]) => `<a class="nav__item" href="?state=${st}" data-go="${st}"${here === st ? ' aria-current="page"' : ""}>${icon(ic)}<span>${label}</span></a>`).join("")}
+        <button type="button" class="nav__item" data-inert="Team">${icon("team")}<span>Team</span></button>
+        <button type="button" class="nav__item" data-inert="Account">${icon("account")}<span>Account</span></button>
+      </nav>
+      <span class="frond">${sprig(232, 430, { p0: [26, 430], p1: [34, 236], p2: [168, 36], n: 13, len: 78, wid: 0.27, spread: 54, taper: 0.56, from: 0.1, to: 0.92 })}</span>
+      <div class="me"><span class="me__av" aria-hidden="true">${esc(F.me.initials)}</span><span class="me__words"><span class="me__name">${esc(F.me.name)}</span><span class="me__role">${esc(VC.ROLE_WORDS[F.me.role].name)}</span></span><span class="sr">Signed in as ${esc(F.me.name)}</span></div>
+      <p class="maker"><i></i>Signal Studio</p>
+    </header>`;
+  }
+
+  /* ── Home ────────────────────────────────────────────────────────── */
+  function greeting() {
+    const h = +VC.today.hh;
+    return `${h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"}, ${esc(F.me.first)}`;
+  }
+  function allowWords(c) {
+    return `<span class="allow__given"><b>${c.given}</b> of <b>${c.allowance}</b> given this year.</span> <span class="allow__left"><b data-count data-from="${c.allowance}" data-to="${c.left}">${c.left}</b> left.</span>`;
+  }
+  function legendHtml(c) {
+    return `<p class="legend" aria-hidden="true"><span><i class="key key--started"></i><b>${c.started}</b> started</span><span><i class="key key--waiting"></i><b>${c.waiting}</b> given, not started</span><span><i class="key key--left"></i><b>${c.left}</b> left</span></p>`;
+  }
+  function homeWaitRow(p) {
+    const days = VC.daysBetween(VC.dayOf(p.made), VC.todayIso);
+    const bad = p.state === "send_failed";
+    const sub = bad ? `<b>Not delivered.</b> ${esc(p.failure || "")}` : `${standing(p)[0]}. Waiting ${days} ${days === 1 ? "day" : "days"}.`;
+    return `<li class="hrow${bad ? " hrow--bad" : ""}">${markHtml(p)}
+      <span><a class="hrow__name" href="?state=plan" data-open-plan="${p.id}">${namesHtml(p.label)}</a><span class="hrow__sub">${sub}</span></span>
+      <span class="hrow__act">${nextHtml(p)}</span></li>`;
+  }
+  function homeStartRow(p) {
+    const t = termOf(p);
+    return `<li class="hrow">${markHtml(p)}
+      <span><a class="hrow__name" href="?state=plan" data-open-plan="${p.id}">${namesHtml(p.label)}</a><span class="hrow__sub">Started ${VC.shortDate(p.redeemed)}. ${weddingWords(p)}</span></span>
+      ${timeHtml(t)}</li>`;
+  }
+  function seasonHtml() {
+    const dated = F.plans.filter((p) => p.state !== "withdrawn" && p.weddingDate && p.weddingDate >= VC.todayIso).sort((a, b) => a.weddingDate.localeCompare(b.weddingDate));
+    if (dated.length < 2) return "";
+    const a = VC.day(dated[0].weddingDate), z = VC.day(dated[dated.length - 1].weddingDate);
+    const pad = (n) => String(n).padStart(2, "0");
+    const start = `${a.y}-${pad(a.m + 1)}-01`;
+    const endM = z.m === 11 ? { y: z.y + 1, m: 0 } : { y: z.y, m: z.m + 1 };
+    const end = `${endM.y}-${pad(endM.m + 1)}-01`;
+    const span = VC.daysBetween(start, end);
+    const pct = (isoDay) => f((VC.daysBetween(start, isoDay) / span) * 100);
+    let months = "", y = a.y, m = a.m, n = 0;
+    while (y < endM.y || (y === endM.y && m < endM.m)) {
+      const isoM = `${y}-${pad(m + 1)}-01`, jan = m === 0 || n === 0;
+      months += `<span class="season__m${jan ? " season__m--y" : ""}" style="left:${pct(isoM)}%"><span>${jan ? `${VC.MON[m]} ${y}` : VC.MON[m]}</span></span>`;
+      m += 1; n += 1; if (m > 11) { m = 0; y += 1; }
+    }
+    const marks = dated.map((p) => {
+      const on = p.state === "redeemed";
+      const glyph = on
+        ? `<path d="M8 24V11" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" fill="none"/><path fill="currentColor" d="${leafPath(11, 0.36)}" transform="translate(8 13) rotate(-135)"/><path fill="currentColor" d="${leafPath(11, 0.36)}" transform="translate(8 13) rotate(-45)"/>`
+        : `<path d="M8 24V14" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" fill="none"/><path d="M8 3.500c2.600 2.200 3 4.800 0 10.500-3-5.700-2.600-8.300 0-10.500Z" fill="#f4cfc5" stroke="currentColor" stroke-width="1.300"/>`;
+      return `<span class="season__w season__w--${on ? "started" : "waiting"}" style="left:${pct(p.weddingDate)}%"><svg viewBox="0 0 16 24" aria-hidden="true" focusable="false">${glyph}</svg></span>`;
+    }).join("");
+    const next = dated[0], nd = VC.day(next.weddingDate);
+    return `<section class="h-season" aria-labelledby="season-h">
+      <h2 class="sec-h" id="season-h">The season ahead</h2>
+      <p class="sec-p">${dated.length} weddings from ${VC.MONTHS[a.m]} ${a.y} to ${VC.MONTHS[z.m]} ${z.y}, from the dates you entered. Next is ${namesHtml(next.label)}, ${VC.DAYS[nd.wd]} ${VC.shortDate(next.weddingDate)}.</p>
+      <div class="season" role="img" aria-label="${dated.length} weddings set along a ribbon of months, a leaf for each couple who has started and a bud for each who has not.">${marks}<div class="season__ribbon"></div>${months}</div>
+    </section>`;
+  }
+  function pulseHtml() {
+    const wk = F.insights.week, on = wk.filter((d) => d.planning).length;
+    return `<section class="h-pulse" aria-label="This week"><span class="minis" aria-hidden="true">${wk.map((d) => `<i data-on="${d.planning}"></i>`).join("")}</span>
+      <p class="pulse__words">Your couples were planning on <b>${on} of the last ${wk.length} days</b>. <a class="link" href="?state=insights" data-go="insights">See insights</a></p></section>`;
+  }
+  function homeHtml() {
+    const c = VC.counts(), waiting = VC.waiting(), started = VC.started();
+    const failed = waiting.filter((p) => p.state === "send_failed");
+    const longest = waiting.filter((p) => p.state !== "send_failed").sort((a, b) => a.made.localeCompare(b.made)).slice(0, Math.max(0, 3 - failed.length));
+    const attention = failed.concat(longest), more = waiting.length - attention.length;
+    const latest = started.slice(0, 4);
+    const envelope = '<div class="envelope" aria-hidden="true"><svg viewBox="0 0 460 300" focusable="false"><rect width="460" height="300" rx="12" fill="#cfdecd"/><path d="M6 6h448L230 172Z" fill="#dce8d9"/><path d="M5 9 230 174 455 9" fill="none" stroke="#a9c3ae" stroke-width="2"/><rect x=".500" y=".500" width="459" height="299" rx="11.500" fill="none" stroke="rgba(31,106,72,.2)"/></svg></div>';
+    return `<div class="home">
+      <section class="h-ask">
+        <p class="greet rise" style="--i:0"><span class="greet__hi">${greeting()}</span><span class="greet__day">${VC.fullDate(VC.todayIso)}</span></p>
+        <h1 class="question rise" style="--i:1" data-head tabindex="-1">Who is it for?</h1>
+        <form class="ask rise" style="--i:2" data-form="ask" novalidate>
+          <label class="sr" for="names">Their names</label>
+          <input class="ask__input" id="names" name="names" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Their names, like Orla &amp; Conor" value="${esc(S.homeNames)}">
+          <button class="btn btn--primary btn--xl" type="submit">Give a plan</button>
+        </form>
+        <p class="ask__note rise" style="--i:3">They get a private wedding plan, with the compliments of ${esc(F.venue.name)}.</p>
+        <p class="ask__more rise" style="--i:4"><a class="btn btn--quiet btn--sm" href="?state=give" data-action="several">${icon("stack")}<span>Give several at once</span></a></p>
+      </section>
+      <div class="h-card">
+        <div class="light" aria-hidden="true"><div class="light__panes">${"<i></i>".repeat(12)}</div></div>
+        <div class="h-card__set" data-tilt><div class="h-card__tilt">${envelope}${cardHtml({ label: S.homeNames, live: true })}</div></div>
+      </div>
+      <section class="h-allow" aria-labelledby="allow-h">
+        <div class="rise" style="--i:3">
+          <h2 class="allow__label" id="allow-h">This year's plans</h2>
+          <p class="allow__sentence" data-allowance-figure>${allowWords(c)}</p>
+          <p class="allow__renew">Renews ${VC.longDate(F.venue.allowanceYear.renews)}. <button type="button" class="link" data-inert="Account">More plans are available at a reduced rate.</button></p>
+        </div>
+        <div class="allow__house">
+          ${glasshouse(c, { pw: 30, ph: 24, gap: 5, bay: 13, roof: 40, cls: "gh--desk" })}
+          ${glasshouse(c, { pw: 13, ph: 15, gap: 3, bay: 5, roof: 24, cls: "gh--phone", small: true })}
+          ${legendHtml(c)}
+        </div>
+      </section>
+      <section class="h-wait page" aria-labelledby="wait-h">
+        <header class="page__head"><h2 id="wait-h">Waiting to start</h2><span class="count">${c.waiting}</span><span class="page__note">Waiting longest first</span></header>
+        ${attention.length ? `<ul>${attention.map(homeWaitRow).join("")}</ul>` : '<p class="page__more">Nobody is waiting. Every couple you have given a plan to has started.</p>'}
+        ${more > 0 ? `<p class="page__more"><a class="link" href="?state=plan" data-go="plan">${more} more waiting to start</a></p>` : ""}
+      </section>
+      <section class="h-start page" aria-labelledby="start-h">
+        <header class="page__head"><h2 id="start-h">Started</h2><span class="count">${c.started}</span><span class="page__note">Latest first. Each runs ${TERM_MONTHS} months from their start.</span></header>
+        <ul>${latest.map(homeStartRow).join("")}</ul>
+        <p class="page__more"><a class="link" href="?state=plan" data-go="plan">All ${c.made} plans</a></p>
+      </section>
+      ${seasonHtml()}
+      ${pulseHtml()}
+    </div>`;
+  }
+
+  /* ── Give ────────────────────────────────────────────────────────── */
+  function parseDay(text) {
+    const s = (text || "").trim();
+    if (!s) return null;
+    const m = s.match(/^(\d{1,2})\s+([A-Za-z]{3,})\s+(\d{4})$/);
+    if (!m) return false;
+    const mi = VC.MONTHS.findIndex((x) => x.toLowerCase().startsWith(m[2].toLowerCase().slice(0, 3)));
+    const d = +m[1], y = +m[3];
+    if (mi < 0) return false;
+    const dt = new Date(Date.UTC(y, mi, d));
+    if (dt.getUTCMonth() !== mi || dt.getUTCDate() !== d) return false;
+    return `${y}-${String(mi + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  }
+  function weddingEcho(text) {
+    const day = parseDay(text);
+    if (day === null) return "It sits beside their names in your register.";
+    if (day === false) return "Write it like 10 June 2028.";
+    return `${VC.fullDate(day)}. It sits beside their names in your register.`;
+  }
+  const ART = {
+    email: '<svg class="art" viewBox="0 0 96 62" aria-hidden="true" focusable="false"><rect x="6" y="12" width="78" height="46" rx="6" fill="#dce8d9" stroke="#1f6a48" stroke-width="1.400"/><path d="M7 15 45 41 83 15" fill="#e9f1e6" stroke="#1f6a48" stroke-width="1.400" stroke-linejoin="round"/><circle cx="45" cy="40" r="6.500" fill="#236b49"/><circle cx="45" cy="40" r="4" fill="none" stroke="rgba(255,255,255,.4)" stroke-width=".800"/><path d="M70 6h18M76 1.500h12" stroke="#b08d4a" stroke-width="1.600" stroke-linecap="round"/></svg>',
+    code: '<svg class="art" viewBox="0 0 96 62" aria-hidden="true" focusable="false"><rect x="8" y="9" width="76" height="48" rx="5" fill="#fffdf7" stroke="#765719" stroke-width="1.400"/><rect x="18" y="9" width="8" height="48" fill="#f1c2b6" stroke="#b96f62" stroke-width="1"/><circle cx="22" cy="40" r="6.500" fill="#236b49"/><path d="M38 22h34M38 30h22" stroke="#b08d4a" stroke-width="1.600" stroke-linecap="round"/><rect x="38" y="40" width="36" height="8" rx="2.500" fill="#f6ecd4" stroke="#b08d4a" stroke-width="1"/></svg>',
+  };
+  function choiceHtml(value, title, does, checked) {
+    return `<label class="choice"><input type="radio" name="how" value="${value}"${checked ? " checked" : ""}>
+      <span class="choice__art">${ART[value]}<span class="choice__dot" aria-hidden="true">${icon("check")}</span></span>
+      <span><span class="choice__t">${title}</span><span class="choice__d">${does}</span></span></label>`;
+  }
+  function postmark() {
+    const t = VC.day(VC.todayIso);
+    return `<svg class="postmark" viewBox="0 0 104 104" aria-hidden="true" focusable="false"><defs><path id="pm-arc" d="M52 52m-37 0a37 37 0 1 1 74 0a37 37 0 1 1-74 0"/></defs>
+      <circle cx="52" cy="52" r="49" fill="none" stroke="currentColor" stroke-width="1.600"/><circle cx="52" cy="52" r="27" fill="none" stroke="currentColor" stroke-width="1.200"/>
+      <text><textPath href="#pm-arc" startOffset="2%">${esc(F.venue.name.toUpperCase())} · WITH COMPLIMENTS ·</textPath></text>
+      <text class="pm-day" x="52" y="50" text-anchor="middle">${t.d} ${VC.MON[t.m]}</text><text x="52" y="63" text-anchor="middle">${t.y}</text>
+      <path d="M-8 44h20M-8 52h24M-8 60h20" stroke="currentColor" stroke-width="1.400" stroke-linecap="round" opacity=".7"/></svg>`;
+  }
+  function letterHtml(d) {
+    const has = !!d.label.trim();
+    return `<div class="letter" data-part="email">
+      <dl class="letter__head"><div><dt>From</dt><dd>Signal Studio for ${esc(F.venue.name)}</dd></div><div><dt>To</dt><dd data-email-echo>${esc(d.email.trim() || "their address")}</dd></div><div><dt>Subject</dt><dd>Your wedding plan, with the compliments of ${esc(F.venue.name)}</dd></div></dl>
+      <div class="letter__body">
+        <p class="letter__with">With the compliments of</p><p class="letter__house house">${esc(F.venue.name)}</p>
+        <p class="letter__names names"><span data-names data-placeholder="Their names" data-empty="${!has}">${has ? namesHtml(d.label) : "Their names"}</span>,</p>
+        <p class="letter__p">${esc(F.venue.name)} has given you a private wedding plan. It is yours: nobody at ${esc(F.venue.name)} can see what you plan unless you choose to share it.</p>
+        <span class="letter__btn">Start your plan</span>
+        <p class="letter__fine">Sent by Signal Studio for ${esc(F.venue.name)}.</p>
+      </div>
+      ${postmark()}
+    </div>`;
+  }
+  function stageHtml(d, given) {
+    const several = d.mode === "several";
+    if (several) {
+      const lines = severalLines().slice(0, 3);
+      const shown = lines.length ? lines : [""];
+      return `<aside class="stage" data-how="code" aria-label="What they receive">
+        <header class="stage__head"><h2>What each couple receives</h2><p>A card of their own, with their own link and code.</p></header>
+        <div class="fan">${shown.map((l, i) => `<div class="stage__card" style="left:${20 + i * 46}px;top:${10 + i * 62}px;width:min(430px, calc(100% - ${40 + i * 46}px));transform:rotate(${[-3, 1.5, -1][i]}deg);z-index:${i + 1}">${cardHtml({ label: l })}</div>`).join("")}</div>
+      </aside>`;
+    }
+    return `<aside class="stage" data-how="${d.how}"${given ? ' data-given="true"' : ""} aria-label="What they receive">
+      <header class="stage__head"><h2>What they receive</h2><p>It follows what you type.</p></header>
+      <div class="table">
+        <div class="light" aria-hidden="true"><div class="light__panes">${"<i></i>".repeat(12)}</div></div>
+        ${letterHtml(d)}
+        <div class="slip" data-part="code"><h3>A link and a code, theirs alone</h3><p>Both are written when the plan is made. Either one opens their plan.</p><p class="slip__ways"><span>${icon("copy")}Copy it</span><span>${icon("phone")}Text it</span><span>${icon("print")}Print the card</span></p></div>
+        <div class="stage__card">${cardHtml({ label: d.label, date: parseDay(d.wedding) || null, live: true })}</div>
+      </div>
+    </aside>`;
+  }
+  const severalLines = () => S.draft.several.split("\n").map((l) => l.trim()).filter(Boolean);
+  function severalSum() {
+    const n = severalLines().length, c = VC.counts();
+    if (!n) return "One couple on each line, up to 25 at a time.";
+    return `${n} ${n === 1 ? "couple" : "couples"}. This uses ${n} of your ${c.left} plans left.`;
+  }
+  function usesHtml(c, n) {
+    return `<p class="uses">${miniHouse(c, c.given)}<span>This uses <b>${n || 1}</b> of your <b>${c.left}</b> plans left.</span></p>`;
+  }
+  function giveHtml() {
+    const d = S.draft, c = VC.counts();
+    if (S.given) return givenHtml();
+    const head = `<p><a class="back" href="?state=home" data-go="home">${icon("back")}Home</a></p>`;
+    if (d.mode === "several") {
+      return `<div class="give"><div>
+        ${head}<h1 class="display" data-head tabindex="-1">Who are they for?</h1>
+        <form class="form" data-form="several" novalidate>
+          <div class="field"><label class="field__label" for="several">Their names, one couple on each line</label>
+            <textarea class="input" id="several" name="several" rows="6" spellcheck="false" aria-describedby="several-sum several-error" placeholder="Orla &amp; Conor&#10;Aoife &amp; Darragh">${esc(d.several)}</textarea>
+            <p class="field__hint" id="several-sum">${severalSum()}</p><p class="field__error" id="several-error" hidden></p></div>
+          <p class="field__hint">A plan is made for each couple, ready to hand over. To email a plan, or to add a wedding date, <button type="button" class="link" data-action="single">give it on its own</button>.</p>
+          <div class="go"><button class="btn btn--primary btn--xl" type="submit">Make plans</button><a class="btn btn--ghost btn--xl" href="?state=home" data-go="home">Cancel</a></div>
+        </form></div>${stageHtml(d)}</div>`;
+    }
+    const byHand = d.how === "code";
+    return `<div class="give"><div>
+      ${head}<h1 class="display rise" style="--i:0" data-head tabindex="-1">Who is it for?</h1>
+      <form class="form" data-form="give" novalidate>
+        <div class="field rise" style="--i:1"><label class="field__label" for="names">Their names</label>
+          <input class="input input--names" id="names" name="names" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Orla &amp; Conor" value="${esc(d.label)}" aria-describedby="names-error">
+          <p class="field__error" id="names-error" hidden></p></div>
+        <div class="field rise" style="--i:2"><label class="field__label" for="wedding">Wedding date<span>optional</span></label>
+          <input class="input" id="wedding" name="wedding" type="text" autocomplete="off" placeholder="10 June 2028" value="${esc(d.wedding)}" aria-describedby="wedding-hint wedding-error">
+          <p class="field__hint" id="wedding-hint" data-wedding-echo>${weddingEcho(d.wedding)}</p><p class="field__error" id="wedding-error" hidden></p></div>
+        <fieldset class="field rise" style="--i:3"><legend class="field__label">How should it reach them?</legend>
+          <div class="choices" data-how="${d.how}"><span class="choices__ring" aria-hidden="true"></span>
+            ${choiceHtml("email", "Email it to them", "We send it today, with one button to start.", !byHand)}
+            ${choiceHtml("code", "Hand it over yourself", "A link and a code to copy, text or print.", byHand)}
+          </div></fieldset>
+        <div class="fold" data-email-field data-shut="${byHand}"><div><div class="field"><label class="field__label" for="email">Their email address</label>
+          <input class="input" id="email" name="email" type="email" autocomplete="off" spellcheck="false" placeholder="orla@example.com" value="${esc(d.email)}" aria-describedby="email-error"${byHand ? " disabled" : ""}>
+          <p class="field__error" id="email-error" hidden></p></div></div></div>
+        <div class="go rise" style="--i:4"><button class="btn btn--primary btn--xl" type="submit" data-send>${icon(byHand ? "card" : "send")}<span>${byHand ? "Make plan" : "Send plan"}</span></button><a class="btn btn--ghost btn--xl" href="?state=home" data-go="home">Cancel</a>${usesHtml(c, 1)}</div>
+      </form></div>${stageHtml(d)}</div>`;
+  }
+  function givenHtml() {
+    const g = S.given, c = VC.counts();
+    const plans = g.ids.map((id) => VC.plan(id)).filter(Boolean), p = plans[0];
+    const many = plans.length > 1, emailed = !many && p.delivery === "email";
+    const title = many ? `${plans.length} plans, ready to hand over.` : emailed ? "On its way." : "Ready to hand over.";
+    const lede = many ? "Each couple has their own link and code. Open a line in the register to copy them."
+      : emailed ? `The email to ${namesHtml(p.label)} has gone to the address you typed.`
+      : `Open their line in the register for the link and the code. Either one opens their plan.`;
+    const rows = plans.slice(0, 3).map((x) => `<li class="hrow">${markHtml(x)}<span><a class="hrow__name" href="?state=plan" data-open-plan="${x.id}">${namesHtml(x.label)}</a><span class="hrow__sub">${standing(x)[0]}. ${givenWords(x)}. Runs ${TERM_MONTHS} months from their start.</span></span></li>`).join("");
+    return `<div class="give"><div class="given" data-fresh="${g.fresh}">
+      <p class="given__when rise" style="--i:0">Made ${VC.when(F.now)} by ${esc(F.me.name)}</p>
+      <h1 class="display rise" style="--i:1" data-head tabindex="-1">${title}</h1>
+      <p class="lede rise" style="--i:2">${lede}</p>
+      <div class="given__allow rise" style="--i:3">${miniHouse(c, c.given - 1)}<p data-allowance-figure><b>${c.given}</b> of <b>${c.allowance}</b> given this year. <b data-count data-from="${c.left + plans.length}" data-to="${c.left}">${c.left}</b> left.</p></div>
+      <div class="given__line"><h2>${many ? "New lines in your register" : "A new line in your register"}</h2><ul>${rows}</ul></div>
+      <div class="given__acts rise" style="--i:5"><button type="button" class="btn btn--xl" data-action="give-another">Give another</button><button type="button" class="btn btn--primary btn--xl" data-action="done">Done</button></div>
+    </div>${stageHtml(g.draft, true)}</div>`;
+  }
+
+  /* ── Plans ───────────────────────────────────────────────────────── */
+  const fold = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  function rowHtml(p) {
+    const t = termOf(p), kind = KIND[p.state], open = S.open === p.id;
+    const stand = t ? timeHtml(t) : p.state === "withdrawn" ? `${chip(p)} <span class="row__sub" style="display:inline;margin-left:8px">Back on the shelf</span>` : chip(p);
+    return `<li class="row" data-row="${p.id}" data-kind="${kind}"${open ? ' data-open="true"' : ""}>
+      <a class="row__main" href="?state=plan" data-open-plan="${p.id}"${open ? ' aria-current="true"' : ""}>
+        ${markHtml(p)}
+        <span><span class="row__name">${namesHtml(p.label)}</span><span class="row__sub">${weddingWords(p)}</span></span>
+        <span class="row__given"><span>${givenWords(p)}</span>${t ? `<span class="row__sub">Started ${VC.shortDate(p.redeemed)}</span>` : ""}</span>
+        <span class="row__stand">${stand}</span>
+      </a>
+      <span class="row__next">${nextHtml(p)}</span>
+    </li>`;
+  }
+  function groupHtml(key, title, plans, note) {
+    if (!plans.length) return "";
+    return `<section class="group" data-group="${key}" aria-labelledby="g-${key}"><div class="group__head"><h2 id="g-${key}">${title}</h2><span class="count">${plans.length}</span><span class="group__note">${note}</span></div><ul>${plans.map(rowHtml).join("")}</ul></section>`;
+  }
+  function sheetBody() {
+    const q = fold(S.find.trim()), hit = (p) => !q || fold(p.label).includes(q), show = (k) => S.filter === "all" || S.filter === k;
+    const groups =
+      (show("waiting") ? groupHtml("waiting", "Waiting to start", VC.waiting().filter(hit), `Soonest wedding first. Each runs ${TERM_MONTHS} months from their start.`) : "") +
+      (show("started") ? groupHtml("started", "Started", VC.started().filter(hit), "Latest first") : "") +
+      (show("withdrawn") ? groupHtml("withdrawn", "Withdrawn", VC.withdrawn().filter(hit), "Their links and codes no longer work") : "");
+    if (groups) return groups;
+    const twig = sprig(64, 26, { p0: [3, 21], p1: [30, 5], p2: [61, 9], n: 6, len: 12, taper: 0.45, spread: 48 });
+    if (q) return `<div class="sheet__empty">${twig}<b>No couple matches “${esc(S.find.trim())}”.</b><p>Names are found as you entered them. <button type="button" class="link" data-action="clear-find">Clear the search</button></p></div>`;
+    return `<div class="sheet__empty">${twig}<b>No plans are ${S.filter === "waiting" ? "waiting to start" : S.filter} right now.</b><p><button type="button" class="link" data-action="show-all">Show all plans</button></p></div>`;
+  }
+  function trailHtml(p) {
+    const time = p.state !== "redeemed";
+    const node = (kind) => `<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">${kind === "leaf" ? `<path fill="currentColor" d="${leafPath(15, 0.4)}" transform="translate(3.500 15.500) rotate(-45)"/>` : kind === "bad" ? '<circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="1.800"/><path d="M10 7v3.500" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/><circle cx="10" cy="13" r=".900" fill="currentColor"/>' : '<path d="M10 3.500c3.200 2.600 3.600 5.600 0 12.500-3.600-6.900-3.200-9.900 0-12.500Z" fill="#fbe7e0" stroke="currentColor" stroke-width="1.500"/>'}</svg>`;
+    const items = [`<li data-done="true">${node("leaf")}<p>Made ${VC.when(p.made, { time })} <span class="by">by ${esc(p.by)}</span></p></li>`];
+    if (p.delivery === "email") {
+      if (p.state === "send_failed") items.push(`<li data-done="bad">${node("bad")}<p><b>Not delivered</b> ${VC.when(p.failed, { time })}. <span class="by">${esc(p.failure || "")}</span></p></li>`);
+      else if (p.sent) items.push(`<li data-done="true">${node("leaf")}<p>Sent by email ${VC.when(p.sent, { time })}</p></li>`);
+    } else items.push(`<li data-done="true">${node("leaf")}<p>Ready to hand over</p></li>`);
+    if (p.state === "withdrawn") items.push(`<li data-done="true">${node("leaf")}<p>Withdrawn ${VC.when(p.withdrawn, { time })} <span class="by">by ${esc(p.withdrawnBy || "")}</span></p></li>`);
+    else if (p.state === "redeemed") items.push(`<li data-done="true">${node("leaf")}<p><b>Started ${VC.shortDate(p.redeemed)}</b></p></li>`);
+    else items.push(`<li data-done="false">${node("bud")}<p>Not started yet</p></li>`);
+    return `<section class="psec" aria-labelledby="trail-h"><h3 class="psec__h" id="trail-h">So far</h3><ol class="trail">${items.join("")}</ol></section>`;
+  }
+  function handHtml(p) {
+    if (p.state === "redeemed" || p.state === "withdrawn") return "";
+    let fix = "";
+    if (p.state === "send_failed") {
+      fix = `<section class="psec" aria-labelledby="fix-h"><h3 class="psec__h" id="fix-h">Send it again</h3>
+        <form class="inline" data-form="address" novalidate><label class="sr" for="address">Their email address</label>
+          <input class="input" id="address" type="email" autocomplete="off" spellcheck="false" value="${esc(S.edit === "address" ? S.editValue : p.email || "")}" aria-describedby="address-error"${S.edit === "address" && S.editError ? ' aria-invalid="true"' : ""}>
+          <button class="btn btn--primary" type="submit">Send to this address</button>
+          <p class="field__error" id="address-error"${S.edit === "address" && S.editError ? "" : " hidden"}>${esc(S.editError)}</p></form>
+        <p class="fine" style="margin-top:8px">Check the address with them, then send it. Or hand it over with the link and code below.</p></section>`;
+    }
+    const rows = p.code
+      ? `<div class="copyrow"><span><span class="copyrow__k">Their link</span><span class="copyrow__v">${esc(VC.redeemLink(p))}</span></span><button type="button" class="btn btn--primary" data-action="copy-link" data-plan="${p.id}">${icon("link")}<span>Copy link</span></button></div>
+         <div class="copyrow"><span><span class="copyrow__k">Their code</span><span class="copyrow__v copyrow__v--code">${esc(p.code)}</span></span><button type="button" class="btn btn--quiet" data-action="copy-code" data-plan="${p.id}">${icon("copy")}<span>Copy code</span></button></div>`
+      : '<p class="fine" style="margin-top:6px">Their link and code are being written.</p>';
+    let again = "";
+    if (p.delivery === "email" && p.state === "sent") {
+      const wait = p.resendAvailableAt ? VC.minutesUntil(p.resendAvailableAt) : 0;
+      again = wait > 0
+        ? `<div class="again">${coolHtml(wait)}<p>A plan can be sent once an hour. Ready at ${VC.clock(p.resendAvailableAt)}.</p></div>`
+        : `<div class="again"><button type="button" class="btn btn--quiet" data-action="resend" data-plan="${p.id}">${icon("again")}<span>Send again</span></button><p>To ${esc(p.email || "")}</p></div>`;
+    }
+    return `${fix}<section class="psec" aria-labelledby="hand-h"><h3 class="psec__h" id="hand-h">Hand it over</h3>${rows}${again}</section>`;
+  }
+  function endHtml(p) {
+    const fine = '<p class="fine">You see what you entered and where this plan stands. What they plan inside it is theirs, and is never shown here.</p>';
+    if (p.state === "redeemed") return `<p class="fine">This plan has started, so it cannot be withdrawn. Their code has been used.</p>${fine}`;
+    if (p.state === "withdrawn") return `<p class="fine">Their link and code no longer work. This plan is back on your shelf.</p>${fine}`;
+    const ask = S.confirm
+      ? `<div class="takeback" data-confirm="true" role="group" aria-labelledby="confirm-h"><h3 id="confirm-h">Withdraw this plan?</h3><p>Their link and code stop working, and this cannot be undone. The plan goes back on your shelf.</p><div class="takeback__acts"><button type="button" class="btn btn--solid-danger" data-action="confirm-withdraw">Withdraw plan</button><button type="button" class="btn" data-action="keep">Keep it</button></div></div>`
+      : `<div class="takeback"><p>If this plan should not have been given, withdraw it. Their link and code stop working, and the plan goes back on your shelf.</p><button type="button" class="btn btn--danger btn--sm" data-action="withdraw">${icon("undo")}<span>Withdraw this plan</span></button></div>`;
+    return ask + fine;
+  }
+  function panelHtml(p) {
+    const t = termOf(p);
+    const lede = {
+      send_failed: `<b>The email was not delivered.</b> ${esc(p.failure || "")}`,
+      sent: `Sent by email ${VC.when(p.sent || p.made)}. They have not started yet.`,
+      ready: "They start with the link or the code.",
+      redeemed: "The plan is theirs now.",
+      withdrawn: `${p.withdrawnBy ? `By ${esc(p.withdrawnBy)}.` : ""}`,
+    }[p.state];
+    const waiting = ["send_failed", "sent", "ready"].includes(p.state);
+    let wedding = p.weddingDate ? VC.longDate(p.weddingDate) : '<span class="quiet">Not added</span>';
+    if (!p.weddingDate && waiting) {
+      wedding = S.edit === "date"
+        ? `<form class="inline" style="margin-top:0" data-form="date" novalidate><label class="sr" for="date">Wedding date</label><input class="input" id="date" type="text" autocomplete="off" placeholder="10 June 2028" value="${esc(S.editValue)}" aria-describedby="date-error"${S.editError ? ' aria-invalid="true"' : ""}><button class="btn" type="submit">Save</button><button class="btn btn--ghost" type="button" data-action="cancel-edit">Cancel</button><p class="field__error" id="date-error"${S.editError ? "" : " hidden"}>${esc(S.editError)}</p></form>`
+        : `<span class="quiet">Not added.</span> <button type="button" class="link" data-action="add-date">Add their date</button>`;
+    }
+    const how = p.delivery === "email" ? `By email, to ${esc(p.email || "")}` : "By hand, as a link and a code";
+    const term = t ? `<section class="term" aria-labelledby="term-h"><h3 class="sr" id="term-h">How long it runs</h3>
+        <p class="term__left">${t.left}</p><p class="term__until">Runs until at least ${VC.longDate(t.end)}</p>
+        <span class="measure" style="--e:${f(t.elapsed * 100)}%" role="img" aria-label="Started ${VC.longDate(t.start)}. Runs until at least ${VC.longDate(t.end)}."></span>
+        <p class="term__ends"><span>Started ${VC.shortDate(t.start, { year: "always" })}</span><span>${VC.shortDate(t.end, { year: "always" })}</span></p>
+        <p class="term__why">${TERM_MONTHS} months from the day they started.</p></section>` : "";
+    return `<aside class="panel" data-panel="plan" aria-labelledby="panel-h" tabindex="-1">
+      <div class="panel__bar"><a class="back back--phone" href="?state=plan" data-action="close">${icon("back")}All plans</a><button type="button" class="btn btn--ghost btn--sm panel__close" data-action="close">Close${icon("x")}</button></div>
+      <h2 class="panel__names names" id="panel-h" tabindex="-1">${namesHtml(p.label)}</h2>
+      <p class="panel__lede">${chip(p)}<span>${lede}</span></p>
+      ${term}
+      <div class="panel__table">${cardHtml({ label: p.label, date: p.weddingDate, code: p.state === "redeemed" || p.state === "withdrawn" ? null : p.code, aria: `The card ${p.label} receive` })}</div>
+      ${handHtml(p)}
+      <dl class="kv"><div><dt>Wedding</dt><dd>${wedding}</dd></div><div><dt>Given by</dt><dd>${esc(p.by)}</dd></div><div><dt>How</dt><dd>${how}</dd></div></dl>
+      ${trailHtml(p)}
+      ${endHtml(p)}
+    </aside>`;
+  }
+  function planHtml() {
+    const c = VC.counts(), p = S.open ? VC.plan(S.open) : null;
+    const filters = [["all", "All", c.made], ["waiting", "Waiting", c.waiting], ["started", "Started", c.started], ["withdrawn", "Withdrawn", c.withdrawn]];
+    const a = f((c.started / c.allowance) * 100), b = f((c.given / c.allowance) * 100);
+    return `<div class="plans" data-open="${!!p}">
+      <div class="reg">
+        <div class="reg__head"><div><h1 class="title" data-head tabindex="-1">Plans</h1>
+          <p class="reg__allow" data-allowance-figure><span><b>${c.given}</b> of <b>${c.allowance}</b> given this year. <b>${c.left}</b> left.</span><span class="bar80" style="--a:${a}%;--b:${b}%" role="img" aria-label="${c.started} started, ${c.waiting} given and not started, ${c.left} left."></span></p></div>
+          <a class="btn btn--primary" href="?state=give" data-go="give">Give a plan</a></div>
+        <div class="tools"><div class="find"><label class="sr" for="find">Find a couple</label>${icon("search")}<input class="input" id="find" type="text" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="Find a couple" value="${esc(S.find)}"></div>
+          <div class="seg" role="group" aria-label="Show">${filters.map(([key, label, n]) => `<button type="button" data-filter="${key}" aria-pressed="${S.filter === key}">${label}<span>${n}</span></button>`).join("")}</div></div>
+        <div class="sheet" data-sheet>${sheetBody()}</div>
+      </div>
+      ${p ? panelHtml(p) : ""}
+    </div>`;
+  }
+
+  /* ── Insights: all couples together, never one ───────────────────── */
+  function insightsHtml() {
+    const I = F.insights, c = VC.counts(), d = VC.byDelivery(), wk = I.week;
+    const on = wk.filter((x) => x.planning).length;
+    const few = `Fewer than ${VC.MIN_COUPLES}`;
+    const plant = (i) => sprig(60, 84, { p0: [30, 84], p1: [26 + (i % 3) * 3, 52], p2: [32 - (i % 2) * 4, 10 + (i % 3) * 5], n: 6, len: 20, wid: 0.34, spread: 56, taper: 0.5, from: 0.2, to: 0.88 });
+    const bays = wk.map((x, i) => {
+      const t = VC.day(x.day);
+      return `<li class="bay bay--${x.planning ? "on" : "off"}"><span class="bay__glass" style="--i:${i}">${x.planning ? plant(i) : `<span class="bay__few">${few}</span>`}</span></li>`;
+    }).join("");
+    const bayLabels = wk.map((x) => { const t = VC.day(x.day); return `<li class="bay"><span class="bay__d">${VC.DAY[t.wd]}</span><span class="bay__n">${VC.shortDate(x.day)}</span></li>`; }).join("");
+    const weekAria = wk.map((x) => `${VC.DAYS[VC.day(x.day).wd]}: ${x.planning ? "planning" : "fewer than " + VC.MIN_COUPLES}`).join(", ");
+
+    /* the last four whole weeks, and the one still being counted */
+    const whole = I.weeks.filter((w) => !w.partial), last = whole.slice(-4), partial = I.weeks.find((w) => w.partial);
+    const top = Math.max.apply(null, last.map((w) => VC.showCount(w.couples) || 0).concat(1));
+    const best = Math.max.apply(null, whole.map((w) => VC.showCount(w.couples) || 0));
+    const cols = last.map((w, i) => {
+      const n = VC.showCount(w.couples);
+      return n === null ? `<div class="wk wk--held"><span class="wk__n">${few}</span><span class="wk__col" style="--i:${i};height:34px"></span></div>`
+        : `<div class="wk"><span class="wk__n">${n}</span><span class="wk__col" style="--i:${i};height:${f((n / top) * 132)}px"></span></div>`;
+    }).join("") + (partial ? `<div class="wk wk--held"><span class="wk__n">${few}<br>so far</span><span class="wk__col" style="--i:4;height:${f((VC.MIN_COUPLES / top) * 132)}px"></span></div>` : "");
+    const colLabels = last.map((w) => `<span><b>${VC.shortDate(w.start)}</b>week of</span>`).join("") + (partial ? `<span><b>${VC.shortDate(partial.start)}</b>this week</span>` : "");
+    const lastN = VC.showCount(last[last.length - 1].couples);
+    const weeksLine = lastN !== null && lastN === best ? `${lastN} couples last week, the most in a week since you joined.` : "How many couples used their plan at least once.";
+
+    /* plans given, as a climb up the trellis toward the year's eighty */
+    const live = F.plans.filter((p) => !(p.state === "withdrawn" && F.venue.withdrawnUnstartedReturns));
+    const cum = I.weeks.map((w) => live.filter((p) => VC.dayOf(p.made) < VC.addDays(w.start, 7)).length);
+    const CW = 280, CH = 206, x0 = 30, x1 = CW - 12, y0 = CH - 26, y1 = 22;
+    const cx = (i) => x0 + ((x1 - x0) * i) / (cum.length - 1), cy = (n) => y0 - ((y0 - y1) * n) / c.allowance;
+    const pts = [[x0 - 14, cy(0)]].concat(cum.map((n, i) => [cx(i), cy(n)]));
+    let stem = `M${f(pts[0][0])} ${f(pts[0][1])}`;
+    for (let i = 1; i < pts.length; i += 1) { const [ax, ay] = pts[i - 1], [bx, by] = pts[i], mx = (ax + bx) / 2; stem += `C${f(mx)} ${f(ay)} ${f(mx)} ${f(by)} ${f(bx)} ${f(by)}`; }
+    const leaves = cum.map((n, i) => `<path class="climb__leaf" d="${leafPath(13, 0.38)}" transform="translate(${f(cx(i))} ${f(cy(n))}) rotate(${i % 2 ? -150 : -35})"/>`).join("");
+    const wires = [20, 40, 60].map((n) => `<path class="climb__wire" d="M${x0 - 14} ${f(cy(n))}H${x1}"/><text x="0" y="${f(cy(n) + 4)}">${n}</text>`).join("");
+    const climb = `<svg class="climb" viewBox="0 0 ${CW} ${CH}" role="img" aria-label="Plans given, week by week: ${cum.join(", ")}. ${c.given} of ${c.allowance} so far.">
+      ${wires}<path class="climb__top" d="M${x0 - 14} ${f(cy(c.allowance))}H${x1}"/><text class="climb__brass" x="${x1}" y="${f(cy(c.allowance) - 7)}" text-anchor="end">${c.allowance} a year</text>
+      <path d="M${x0 - 14} ${f(cy(0))}H${x1}" stroke="#1d3a2c" stroke-width="2" stroke-linecap="round"/>
+      <path class="climb__stem" style="--len:520" d="${stem}"/>${leaves}
+      <text class="climb__big" x="${f(cx(cum.length - 1))}" y="${f(cy(c.given) - 20)}" text-anchor="end">${c.given}</text>
+      <text class="climb__lab" x="${f(cx(cum.length - 1))}" y="${f(cy(c.given) - 50)}" text-anchor="end">given so far</text>
+      <text x="${x0}" y="${CH - 6}">${VC.shortDate(I.weeks[0].start)}</text><text x="${x1}" y="${CH - 6}" text-anchor="end">${VC.shortDate(VC.todayIso)}</text></svg>`;
+
+    /* started against waiting: one small plant for each plan given */
+    const BW = 23 * 14 + 8;
+    let bed = "";
+    for (let i = 0; i < c.given; i += 1) {
+      const x = 11 + i * 14 * (22 / Math.max(1, c.given - 1));
+      bed += i < c.started
+        ? `<g class="bed__on"><path class="bed__stem" stroke="currentColor" d="M${f(x)} 38V22"/><path fill="currentColor" d="${leafPath(10, 0.4)}" transform="translate(${f(x)} 25) rotate(-140)"/><path fill="currentColor" d="${leafPath(10, 0.4)}" transform="translate(${f(x)} 25) rotate(-40)"/><path fill="currentColor" d="${leafPath(9, 0.4)}" transform="translate(${f(x)} 20) rotate(-90)"/></g>`
+        : `<g class="bed__off"><path class="bed__stem" stroke="currentColor" d="M${f(x)} 38V27"/><path class="bed__bud" d="M${f(x)} 17c2.600 2 3 4.400 0 9.800-3-5.400-2.600-7.800 0-9.800Z"/></g>`;
+    }
+    const startedRate = VC.rate(c.started, c.given);
+    const typical = VC.typicalDaysToStart();
+    const rateWords = (r, given) => (r ? `<b>${r.numerator} of ${r.denominator}</b> have started` : given ? "too few to show a rate yet" : "none given yet");
+    const emailN = VC.showCount(d.email.given), handN = VC.showCount(d.code.given);
+    const howBar = `<div class="how__bar" aria-hidden="true">${emailN !== null ? `<span class="how__seg" style="flex:${emailN}">${icon("mail")}<span>${emailN}</span></span>` : ""}${handN !== null ? `<span class="how__seg how__seg--hand" style="flex:${handN}">${icon("card")}<span>${handN}</span></span>` : ""}</div>`;
+
+    /* time left, as a spread over the eighteen months a plan runs */
+    const bins = {};
+    VC.started().forEach((p) => { const t = termOf(p); bins[t.months] = (bins[t.months] || 0) + 1; });
+    const keys = Object.keys(bins).map(Number).sort((x, y) => x - y), least = keys[0];
+    let tops = "", cells = "", ends = "";
+    for (let k = 1; k <= TERM_MONTHS; k += 1) {
+      const n = bins[k] ? VC.showCount(bins[k]) : null;
+      tops += `<span class="spread__stack">${bins[k] ? `<b>${n === null ? few : n}</b><span>${n === null ? "couples" : n === 1 ? "couple" : "couples"}, ${k} months left</span><i></i>` : ""}</span>`;
+      cells += `<span class="spread__cell" data-k="${bins[k] ? "end" : k < least ? "run" : "after"}"></span>`;
+      const mi = (VC.today.m + k) % 12, yr = VC.today.y + Math.floor((VC.today.m + k) / 12);
+      ends += `<span${mi === 0 || k === 1 ? " data-y" : ""}>${mi === 0 || k === 1 ? `${VC.MON[mi]} ${yr}` : VC.MON[mi]}</span>`;
+    }
+    const still = VC.daysBetween(I.completeThrough, VC.todayIso);
+    const words = ["no", "one", "two", "three", "four", "five", "six", "seven"];
+
+    return `<div class="ins">
+      <header class="ins__lead">
+        <h1 class="ins__h rise" style="--i:0" data-head tabindex="-1">Your couples were planning on <b>${on} of the last ${wk.length} days</b>.</h1>
+        <p class="ins__note rise" style="--i:1">A day counts when ${words[I.dayThreshold] || I.dayThreshold} or more couples used their plans. Smaller numbers are never shown.</p>
+      </header>
+      <div class="ins__week">
+        <ol class="arcade" role="img" aria-label="${weekAria}.">${bays}</ol>
+        <div class="sill" aria-hidden="true"></div>
+        <ol class="arcade arcade--labels" aria-hidden="true">${bayLabels}</ol>
+      </div>
+      <section class="mod mod--sage ins__weeks" aria-labelledby="weeks-h">
+        <h2 class="mod__h" id="weeks-h">Couples planning each week</h2><p class="mod__p">${weeksLine}</p>
+        <div class="weeks" role="img" aria-label="${last.map((w) => `Week of ${VC.shortDate(w.start)}: ${VC.showCount(w.couples) === null ? few : w.couples}`).join(". ")}.">${cols}</div>
+        <div class="weeks__base" aria-hidden="true"></div><div class="weeks__labels" aria-hidden="true">${colLabels}</div>
+      </section>
+      <section class="mod ins__climb" aria-labelledby="climb-h">
+        <h2 class="mod__h" id="climb-h">Plans given</h2><p class="mod__p">Since you joined on ${VC.shortDate(F.venue.since)}.</p>
+        ${climb}
+      </section>
+      <section class="mod mod--sheet ins__started" aria-labelledby="started-h">
+        <h2 class="mod__h" id="started-h">Started</h2>
+        <p class="big">${startedRate ? `${startedRate.numerator} <span>of ${startedRate.denominator}</span>` : "Too few to show yet"}</p>
+        <p class="mod__p">${startedRate ? `couples have started. ${c.waiting} are waiting to start.` : "A rate is shown once five plans are given."}</p>
+        <svg class="bed" viewBox="0 0 ${BW} 42" aria-hidden="true" focusable="false"><path class="bed__soil" d="M2 39H${BW - 2}"/>${bed}</svg>
+        ${typical === null ? "" : `<div class="typical"><svg width="74" height="30" viewBox="0 0 74 30" aria-hidden="true" focusable="false"><rect x="1" y="6" width="22" height="16" rx="3" fill="#fbe7e0" stroke="#b96f62" stroke-width="1.300"/><path d="M7 6v16" stroke="#b96f62" stroke-width="1.300"/><path d="M28 14h22" stroke="#6c8073" stroke-width="1.500" stroke-linecap="round" stroke-dasharray="1 5"/><path fill="#2c7d57" d="${leafPath(20, 0.42)}" transform="translate(54 22) rotate(-45)"/></svg><p><b>${typical} ${typical === 1 ? "day" : "days"}</b>Most start within ${typical} ${typical === 1 ? "day" : "days"} of getting their plan.</p></div>`}
+        <div class="how"><h3 class="mod__h">How they were given</h3>${howBar}
+          <p class="how__rows"><span>By email: ${rateWords(d.email.rate, d.email.given)}.</span><span>By hand: ${rateWords(d.code.rate, d.code.given)}.</span></p></div>
+      </section>
+      <section class="mod mod--sheet ins__left" aria-labelledby="left-h">
+        <h2 class="mod__h" id="left-h">Time left on started plans</h2>
+        <p class="mod__p">Every started plan has at least ${least} months left. Each one runs ${TERM_MONTHS} months from the day the couple started.</p>
+        <div class="spread" role="img" aria-label="${keys.map((k) => `${VC.showCount(bins[k]) === null ? few : bins[k]} couples have ${k} months left`).join(". ")}.">
+          <div class="spread__top">${tops}</div><div class="spread__cells">${cells}</div><div class="spread__ends">${ends}</div>
+        </div>
+      </section>
+      <section class="mod ins__never" aria-labelledby="never-h">
+        <h2 class="mod__h" id="never-h">What is never shown</h2>
+        <p class="never">This page counts your couples together. It never shows what one couple did or when, and never anything inside a plan: tasks, notes, guests, budgets and files stay with the couple. A number smaller than ${words[VC.MIN_COUPLES]} is held back, so nobody can be picked out.</p>
+        <p class="counted">Counted to the end of ${VC.DAYS[VC.day(I.completeThrough).wd]} ${VC.shortDate(I.completeThrough)}.${I.incomplete && still > 0 ? ` The last ${still === 1 ? "day is" : `${words[still] || still} days are`} still being counted.` : ""}</p>
+      </section>
+    </div>`;
+  }
+
+  /* ── Render and move ─────────────────────────────────────────────── */
+  const viewHtml = () => ({ home: homeHtml, give: giveHtml, plan: planHtml, insights: insightsHtml }[S.state]());
+  function countUp(root) {
+    if (reduce) return;
+    root.querySelectorAll("[data-count]").forEach((el) => {
+      const from = +el.dataset.from, to = +el.dataset.to;
+      if (!(from > to)) return;
+      const began = performance.now() + 200, dur = 520;
+      el.textContent = from;
+      const step = (now) => {
+        const k = Math.min(1, Math.max(0, (now - began) / dur)), e = 1 - Math.pow(1 - k, 4);
+        el.textContent = Math.round(from + (to - from) * e);
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  }
+  function render(o) {
+    o = o || {};
+    document.documentElement.dataset.state = S.state;
+    if (S.first) app.dataset.enter = "true"; else delete app.dataset.enter;
+    app.innerHTML = shellHtml() + `<main class="main" id="main">${viewHtml()}</main>`;
+    if (S.first || o.count) countUp(app);
+    if (S.first) window.setTimeout(() => { delete app.dataset.enter; }, 1500);
+    S.first = false;
+    bindTilt();
+    if (o.focus) { const el = app.querySelector(o.focus); if (el) el.focus({ preventScroll: true }); }
+  }
+  function go(state, o) {
+    o = o || {};
+    S.state = state; S.confirm = false; S.edit = null; S.editError = "";
+    if (state !== "give") S.given = null;
+    if (state === "plan" && !o.keepOpen && window.matchMedia("(max-width: 1239px)").matches) S.open = null;
+    try { window.history.pushState({ state }, "", `?state=${state}`); } catch (e) { /* a file: page cannot push; the page still moves */ }
+    render({ focus: o.focus || "[data-head]" });
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener("popstate", () => {
+    const st = new URLSearchParams(window.location.search).get("state");
+    S.state = STATES.includes(st) ? st : "home"; S.given = null;
+    render({ focus: "[data-head]" });
+  });
+
+  /* The card answers the pointer: a few degrees, and the light moves with it. */
+  function bindTilt() {
+    const host = app.querySelector("[data-tilt]");
+    if (!host || reduce || !finePointer) return;
+    const card = host.querySelector(".card"), paper = host.querySelector(".card__paper");
+    host.addEventListener("pointermove", (e) => {
+      const r = host.getBoundingClientRect(), px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
+      card.style.setProperty("--ry", `${f(px * 7)}deg`); card.style.setProperty("--rx", `${f(-py * 6)}deg`);
+      paper.style.setProperty("--gx", `${f(50 + px * 70)}%`); paper.style.setProperty("--gy", `${f(40 + py * 70)}%`);
+    });
+    host.addEventListener("pointerleave", () => { ["--rx", "--ry"].forEach((k) => card.style.removeProperty(k)); ["--gx", "--gy"].forEach((k) => paper.style.removeProperty(k)); });
+  }
+
+  function paintNames(label) {
+    const has = !!label.trim();
+    app.querySelectorAll("[data-names]").forEach((n) => { n.dataset.empty = String(!has); n.innerHTML = has ? namesHtml(label) : esc(n.dataset.placeholder || ""); });
+  }
+  function setError(id, message) {
+    const input = app.querySelector("#" + id), note = app.querySelector(`#${id}-error`);
+    if (input) { if (message) input.setAttribute("aria-invalid", "true"); else input.removeAttribute("aria-invalid"); }
+    if (note) { note.textContent = message; note.hidden = !message; }
+  }
+  function answered(btn, label, sayThis) {
+    if (!btn) return;
+    const text = btn.querySelector("span") || btn, was = text.textContent, ic = btn.querySelector(".ic"), wasIc = ic ? ic.innerHTML : "";
+    btn.dataset.done = "true"; text.textContent = label; if (ic) ic.innerHTML = IC.check;
+    say(sayThis);
+    window.setTimeout(() => { if (!btn.isConnected) return; delete btn.dataset.done; text.textContent = was; if (ic) ic.innerHTML = wasIc; }, 1500);
+  }
+  function copy(text, btn, word) {
+    const done = () => answered(btn, "Copied", `${word} copied`);
+    const failed = () => { btn.dataset.done = "bad"; say(`${word} could not be copied. Select it and copy it yourself.`); toast(`${word} could not be copied. Select it and copy it yourself.`); window.setTimeout(() => { delete btn.dataset.done; }, 1500); };
+    try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, failed); else failed(); } catch (e) { failed(); }
+  }
+  function refreshPlans(focusSel) { const y = window.scrollY; render({ focus: focusSel }); window.scrollTo(0, y); }
+
+  function giveNow(labels, how, email, wedding) {
+    const made = labels.map((label, i) => {
+      const p = { id: `p-new-${F.plans.length + i + 1}`, label, weddingDate: wedding || null, delivery: how, email: how === "email" ? email : null, state: how === "email" ? "sent" : "ready", made: F.now, by: F.me.name, code: null };
+      if (how === "email") { p.sent = F.now; p.resendAvailableAt = new Date(VC.now.getTime() + 3600000).toISOString(); }
+      return p;
+    });
+    made.slice().reverse().forEach((p) => F.plans.unshift(p));
+    S.given = { ids: made.map((p) => p.id), draft: Object.assign({}, S.draft, { label: labels[0], mode: "one" }), fresh: true };
+    render({ focus: "[data-head]", count: true });
+    window.scrollTo(0, 0);
+    say(labels.length > 1 ? `${labels.length} plans made.` : how === "email" ? `Plan sent to ${labels[0]}.` : `Plan made for ${labels[0]}.`);
+    S.given.fresh = false;
+  }
+
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-go],[data-inert],[data-open-plan],[data-action],[data-filter]");
+    if (!t || !app.contains(t)) return;
+    if (t.dataset.inert) { toast(`${t.dataset.inert} is not drawn in this treatment.`); return; }
+    if (t.dataset.filter) { S.filter = t.dataset.filter; app.querySelector("[data-sheet]").innerHTML = sheetBody(); app.querySelectorAll("[data-filter]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.filter === S.filter))); return; }
+    const act = t.dataset.action, p = t.dataset.plan ? VC.plan(t.dataset.plan) : S.open ? VC.plan(S.open) : null;
+    if (t.dataset.go && !act) { e.preventDefault(); if (t.dataset.go === "give") { S.draft = freshDraft(); S.given = null; } go(t.dataset.go, { keepOpen: false }); if (t.dataset.go === "plan" && !S.open && !window.matchMedia("(max-width: 1239px)").matches) { S.open = null; } return; }
+    if (t.dataset.openPlan) {
+      e.preventDefault();
+      const was = S.state; S.open = t.dataset.openPlan; S.confirm = false; S.edit = null; S.editError = "";
+      if (was !== "plan") { go("plan", { keepOpen: true, focus: "#panel-h" }); return; }
+      refreshPlans("#panel-h");
+      const panel = app.querySelector(".panel"); if (panel) { panel.dataset.swap = "true"; panel.scrollTop = 0; }
+      return;
+    }
+    if (!act) return;
+    if (t.tagName === "A") e.preventDefault();
+    if (act === "several") { S.draft = freshDraft(""); S.draft.mode = "several"; S.given = null; go("give"); return; }
+    if (act === "single") { S.draft.mode = "one"; render({ focus: "#names" }); return; }
+    if (act === "give-another") { S.draft = freshDraft(""); S.given = null; render({ focus: "#names" }); return; }
+    if (act === "done") { go("home"); return; }
+    if (act === "close") { const id = S.open; S.open = null; refreshPlans(`[data-open-plan="${id}"]`); return; }
+    if (act === "clear-find") { S.find = ""; refreshPlans("#find"); return; }
+    if (act === "show-all") { S.filter = "all"; refreshPlans('[data-filter="all"]'); return; }
+    if (!p) return;
+    if (act === "copy-link") { copy(`https://${VC.redeemLink(p)}`, t, "Link"); return; }
+    if (act === "copy-code") { copy(p.code, t, "Code"); return; }
+    if (act === "resend") { p.sent = F.now; p.resendAvailableAt = new Date(VC.now.getTime() + 3600000).toISOString(); say(`Sent again to ${p.label}.`); toast(`Sent again to ${p.label}.`); refreshPlans(S.state === "plan" ? "#panel-h" : null); return; }
+    if (act === "fix-address") { S.open = p.id; S.edit = "address"; S.editValue = p.email || ""; S.editError = ""; if (S.state !== "plan") go("plan", { keepOpen: true, focus: "#address" }); else refreshPlans("#address"); return; }
+    if (act === "add-date") { S.edit = "date"; S.editValue = ""; S.editError = ""; refreshPlans("#date"); return; }
+    if (act === "cancel-edit") { S.edit = null; S.editError = ""; refreshPlans('[data-action="add-date"]'); return; }
+    if (act === "withdraw") { S.confirm = true; refreshPlans('[data-action="keep"]'); return; }
+    if (act === "keep") { S.confirm = false; refreshPlans('[data-action="withdraw"]'); return; }
+    if (act === "confirm-withdraw") { p.state = "withdrawn"; p.withdrawn = F.now; p.withdrawnBy = F.me.name; S.confirm = false; say(`The plan for ${p.label} is withdrawn and back on your shelf.`); refreshPlans("#panel-h"); return; }
+  });
+
+  document.addEventListener("input", (e) => {
+    const el = e.target;
+    if (el.id === "names" && S.state === "home") { S.homeNames = el.value; paintNames(el.value); return; }
+    if (el.id === "names") { S.draft.label = el.value; paintNames(el.value); setError("names", ""); return; }
+    if (el.id === "wedding") {
+      S.draft.wedding = el.value;
+      const echo = app.querySelector("[data-wedding-echo]"), day = parseDay(el.value), date = app.querySelector("[data-date]");
+      if (echo) echo.textContent = weddingEcho(el.value);
+      if (date) date.textContent = day ? VC.longDate(day) : "";
+      setError("wedding", ""); return;
+    }
+    if (el.id === "email") { S.draft.email = el.value; const echo = app.querySelector("[data-email-echo]"); if (echo) echo.textContent = el.value.trim() || "their address"; setError("email", ""); return; }
+    if (el.id === "several") { S.draft.several = el.value; const sum = app.querySelector("#several-sum"); if (sum) sum.textContent = severalSum(); setError("several", ""); return; }
+    if (el.id === "find") { S.find = el.value; app.querySelector("[data-sheet]").innerHTML = sheetBody(); return; }
+    if (el.id === "address" || el.id === "date") { S.editValue = el.value; }
+  });
+  /* Choosing how it reaches them changes the field, the button and the table
+     in place, so the choice that was pressed keeps the focus. */
+  document.addEventListener("change", (e) => {
+    const el = e.target;
+    if (el.name !== "how") return;
+    S.draft.how = el.value;
+    const byHand = el.value === "code";
+    app.querySelector(".choices").dataset.how = el.value;
+    const stage = app.querySelector(".stage"); if (stage) stage.dataset.how = el.value;
+    const foldEl = app.querySelector("[data-email-field]"); foldEl.dataset.shut = String(byHand); foldEl.querySelector("input").disabled = byHand;
+    const send = app.querySelector("[data-send]"); send.querySelector("span").textContent = byHand ? "Make plan" : "Send plan"; send.querySelector(".ic").innerHTML = IC[byHand ? "card" : "send"];
+    if (byHand) setError("email", "");
+    say(byHand ? "They receive a card with a link and a code." : "They receive an email with one button to start.");
+  });
+  document.addEventListener("submit", (e) => {
+    const form = e.target.closest("[data-form]");
+    if (!form) return;
+    e.preventDefault();
+    const kind = form.dataset.form, c = VC.counts();
+    if (kind === "ask") { S.draft = S.homeNames.trim() ? freshDraft(S.homeNames.trim()) : freshDraft(); S.given = null; go("give", { focus: S.homeNames.trim() ? "#wedding" : "#names" }); return; }
+    if (kind === "give") {
+      const d = S.draft, errors = [];
+      const day = parseDay(d.wedding);
+      if (!d.label.trim()) errors.push(["names", "Write their names, so the card can carry them."]);
+      if (day === false) errors.push(["wedding", "Write the date like 10 June 2028, or leave it empty."]);
+      if (d.how === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email.trim())) errors.push(["email", "Write the address the email should go to, or hand it over yourself."]);
+      ["names", "wedding", "email"].forEach((id) => setError(id, (errors.find((x) => x[0] === id) || [])[1] || ""));
+      if (errors.length) { app.querySelector("#" + errors[0][0]).focus(); say(errors.map((x) => x[1]).join(" ")); return; }
+      if (c.left < 1) { toast(`All ${c.allowance} of this year's plans are given.`); return; }
+      giveNow([d.label.trim()], d.how, d.email.trim(), day || null);
+      return;
+    }
+    if (kind === "several") {
+      const lines = severalLines();
+      const msg = !lines.length ? "Write at least one couple, one on each line." : lines.length > 25 ? "Up to 25 at a time. Give the rest after these." : lines.length > c.left ? `You have ${c.left} plans left this year.` : "";
+      setError("several", msg);
+      if (msg) { app.querySelector("#several").focus(); say(msg); return; }
+      giveNow(lines, "code", "", null);
+      return;
+    }
+    const p = S.open ? VC.plan(S.open) : null;
+    if (!p) return;
+    if (kind === "address") {
+      const v = (app.querySelector("#address").value || "").trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { S.edit = "address"; S.editValue = v; S.editError = "Write the address the email should go to."; say(S.editError); refreshPlans("#address"); return; }
+      p.email = v; p.state = "sent"; p.sent = F.now; p.resendAvailableAt = new Date(VC.now.getTime() + 3600000).toISOString(); S.edit = null; S.editError = "";
+      say(`Sent to ${p.label} at the new address.`); toast(`Sent to ${p.label} at the new address.`); refreshPlans("#panel-h"); return;
+    }
+    if (kind === "date") {
+      const day = parseDay(S.editValue);
+      if (!day) { S.editError = "Write the date like 10 June 2028."; say(S.editError); refreshPlans("#date"); return; }
+      p.weddingDate = day; S.edit = null; S.editError = ""; say(`Wedding date saved for ${p.label}.`); refreshPlans("#panel-h");
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || S.state !== "plan" || !S.open) return;
+    if (S.confirm) { S.confirm = false; refreshPlans('[data-action="withdraw"]'); return; }
+    if (S.edit) { S.edit = null; S.editError = ""; refreshPlans("#panel-h"); return; }
+    const id = S.open; S.open = null; refreshPlans(`[data-open-plan="${id}"]`);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
