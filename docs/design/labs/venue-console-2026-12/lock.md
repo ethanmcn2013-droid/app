@@ -126,6 +126,42 @@ What this reopens, and what it does not:
   master: seven seats that share no context, a refuter on every finding, the
   score taken as the lowest seat. That number is the baseline to climb from.
 
+## The founder's second steer: the language of his decks
+
+Later on 2 December 2026 the founder saw six bold treatments of the hybrid,
+scored blind, and steered again:
+
+13. "Okay. I like the different stuff that's going on here, but I think
+    we've after fallen really far from the Signal Studio design tokens. So
+    what I want you to do is today I worked on 3 different decks. One of
+    them is a market entry deck. One of them is a positioning deck, and
+    another is a what the product is deck. Now, this is currently still
+    being refined in a parallel session. I want you to take inspiration and
+    design, like the world-class design from those 3 decks in terms of
+    motion, in terms of front-end design, delight, and just how things look
+    and feel, and go with that to create a truly world-class venue console
+    for Signal Studio."
+
+What this sets:
+
+- **The tokens are fixed again, and they are Signal Studio's own.** The
+  measured gate now holds every treatment to the decks' lock (ink, indigo,
+  white and indigo on ink; Geist and Geist Mono at 400 and 600; their radii,
+  durations, easing and type ramp) plus the design system's neutrals, accent
+  hovers and three status colours. The drift he saw is measured: the leading
+  treatment of the last round, Gallery, has 328 off-token colour uses across
+  four desk screens, and the first build 355. The new treatments must reach
+  zero at desk and phone size.
+- **Ambition stays.** Objection 11 still stands. What the decks show is that
+  boldness comes from scale, composition, type, data drawn as objects and
+  motion, inside a strict token set, not from new colours.
+- **Inspiration only.** The decks live in a private repository and are still
+  being refined. The console takes their design language; no deck words,
+  figures, names or images come into this public repository.
+- **The pick still stands**, and choosing the new look is still the
+  founder's design lock. The six earlier treatments stay in `visual/` as the
+  record and as references the judges compare against.
+
 ## Decisions this lock supersedes
 
 | Standing decision | Status after the lock |
@@ -165,10 +201,11 @@ founder's to overturn:
 
 1. **"Add the wedding date and their plan runs until three months after the
    day."** True today only when the couple enters the date. Making it true
-   from the venue's side is the paired protocol change in ADR-009 section 5.
-   The master shows it (one fixture couple marries in 2029, and the date sets
-   the length of their plan). If section 5 is refused, that line and that row
-   fall back to eighteen months from the start.
+   from the venue's side is the paired protocol change in ADR-009 section 5,
+   which is not approved. Since 2 December the master does not show it:
+   `lib.js` sets `WEDDING_SETS_TERM = false`, so every started plan runs 548
+   days from its start and the wedding date only sits beside the couple's
+   names. If section 5 is approved, that one switch turns it back on.
 2. **"Sent by Signal Studio for Glenmara House."** Who sends the couple's
    email is open question 5. The master words it this way because that is the
    recommendation, not because it is decided.
@@ -219,8 +256,12 @@ Two rooms, as presets of three named decisions the file itself reads:
 
 ## What happens next
 
-Bolder treatments of the hybrid, judged blind. The master rebuilt on the
-strongest, with the first build kept as its structural base. A new
-mechanical lock. Both gates green, the Design Console and the Elevation Log
+Three treatments in the decks' language (ink-led, paper-led, and ink and
+paper in rhythm), each passing the measured token gate at desk and phone
+size, judged blind on six lenses with Signal Studio fidelity added and with
+Gallery and the first build among them unlabelled. The founder picks and
+locks the look. The master is rebuilt on it, with the first build kept as
+its structural base, and `elevate.config.json` takes the new lock in the
+same commit. Both gates green, the Design Console and the Elevation Log
 live, then round one of the blind panel as the baseline, and the loop toward
 9.5 from every seat.
