@@ -350,7 +350,7 @@ its word.
    months from the day you start it." and so does the printed card, where the brief
    allows it only on the page. Nothing says whether the couple pays. *Recommendation:*
    the founder writes or approves one sentence on cost, the length line stays once on
-   the page, and he rules on whether paper may carry it too.
+   the page, and the founder rules on whether paper may carry it too.
 6. **What the venue sees when a plan starts.** *Recommendation: the square fills and
    the line reads "Started" with the day, as already allowed, on the venue's next
    visit.* Filling it live while the couple stand at the desk shows the moment, not
@@ -388,7 +388,7 @@ not observed on the final state.
 | 1. Truth on a phone, and the defects | Findings 1, 4, 5, 14, 18 to 21, 23, 24, 26, 31, 32 and the minors sweep. No design choices. | Gate green, then I read every scene at 390 by 664, 390 by 844, 1024 and 1440. | Nothing |
 | 2. The opening, explored | Two or three versions of the couple's opening in separate files: press to open, press and hold, and the present arrival re-timed. | Rendered side by side for the founder, each judged blind by the couple and motion seats. | Decisions 1 and 2 |
 | 3. Motion | The rise and fall, the flight, the turn, the start hand-off and the reduced-motion stills. Findings 3, 12, 15, 16, 28. | Frame sequences and real-time samples against the gate's speed and duration limits. | The pick from step 2 |
-| 4. The object | The cover rebuilt, the envelope's construction, the seal's material, the light. Findings 6, 8, 9, 27, 29, 30. | Close-ups at 1x and 3x. The founder sees the cover before it is merged into the baseline, since it is his favourite surface. | Decision 4 if wanted |
+| 4. The object | The cover rebuilt, the envelope's construction, the seal's material, the light. Findings 6, 8, 9, 27, 29, 30. | Close-ups at 1x and 3x. The founder sees the cover before it is merged into the baseline, since it is the founder's favourite surface. | Decision 4 if wanted |
 | 5. The ends of the journey | The text message and its preview, the last frame inside the plan, the venue's square filling, the handover that stays sealed, the correction path and the folded print. Findings 7, 10, 17, 22, 25. | The whole journey read as one take, boundary by boundary. Test prints for the fold. | Decisions 5, 6, 8 |
 | 6. The email | Finding 11 and the email minors. It stays switched off. | The four email forms, at phone size first. | Nothing |
 
@@ -407,9 +407,20 @@ third.
 
 ## 9. The founder's answers, recorded as they arrive
 
-| Decision | Answer, in his words | Recorded |
-|---|---|---|
-| 1. May the couple open the envelope themselves? | "Yes, they open it" | 3 December 2026, `lock.md` quote 19 on `design/venue-console-directions` (`0a0fbc28`) |
+| Decision | Answer, in the founder's words | What it sets | Recorded |
+|---|---|---|---|
+| 1. May the couple open the envelope themselves? | "Yes, they open it" | The couple open it. The arrival no longer plays by itself. | 3 December 2026, `lock.md` quote 19 (`0a0fbc28`) |
+| 2 to 8 | "So we can go with your recommendations on everything." | Each as recommended in section 7. | 3 December 2026, `lock.md` quote 20 (`a7c6f8db`) |
 
-Decisions 2 to 8 and his wider feedback are open. Nothing is planned or
-built until he gives it.
+What the recommendations leave with the founder, because they said so:
+
+- one sentence on cost, which the founder writes or approves. Until then the build shows none;
+- whether the printed card may carry the length line. Until then paper carries none;
+- the sentence a venue pastes into a text. It is built as a proposal and waits for the founder's approval.
+
+Still the founder's by the standing gates, and shown to the founder rendered before lock: the
+pick between versions of the couple's opening, and the rebuilt cover before
+it joins the baseline.
+
+The founder then asked for a technical plan for Opus 5.5 to execute. It is in
+`gift/plan-r2/`.
