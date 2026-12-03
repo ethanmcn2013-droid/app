@@ -1,0 +1,178 @@
+{
+  "critic": {
+    "gaps": [
+      {
+        "gap": "The server structure pins drop out of CI at WP-REGISTER. Until the look lock they come back only with WP-UI-INTEGRATE.",
+        "why": "structure.test.ts is the only proof of I12 and of the custody pins P1-P13 and P15-P20 (DESIGN.md:34, :2170-2189). The interim runner leaves it out (DESIGN.md:2254), and WP-REGISTER deletes that runner and names every file except structure.test.ts (:2255, :2258). It returns only in WP-UI-INTEGRATE (:2259), which waits on the founder's look lock, and that lock has no date (lock.md:112, :215). If the twelve packages being built are the fifteen in BUILD-PLAN.md:9 minus the three that wait on the lock, CI enforces no pin at all after the build ends.",
+        "action": "Split the file. structure-server.test.ts holds P1-P13 and P15-P20 and is registered by WP-REGISTER in test:venue-console. The P14, P21 and P22 halves stay for WP-UI-INTEGRATE. Repair DESIGN 9.6 items 1 and 5.",
+        "blocksBuild": true
+      },
+      {
+        "gap": "The client Sentry init cannot take beforeSendSpan as designed without moving the scrubber into every page's bundle, and WP-PROOFS never measures the bundle.",
+        "why": "In @sentry/core 10.51.0, beforeSendSpan is synchronous (types-hoist/options.d.ts:574, `(span: SpanJSON) => SpanJSON`), and client.js:1052-1053 calls it without awaiting. The client init loads the scrubber lazily so that page load does not carry it (instrumentation-client.ts:33-43). A static import costs about 2.9 KB minified and 1.4 KB gzipped (probe attack-probes/last-reader/scrub-size.out.txt). The ceiling is measured in KB gzipped, and the headroom is 2.5 KB (DESIGN risk 1). The 9.5 case 'every init sets beforeSend, beforeSendTransaction and beforeSendSpan' forces the static import. WP-PROOFS edits a file every route loads, yet its done-when list runs no build and no perf:budgets.",
+        "action": "In the client init, set only beforeSendTransaction: it can be async with a lazy import, and it already sees spans[] and contexts.trace on a transaction event. Set beforeSendSpan on the Node and edge inits only. Change the 9.5 test case to match. Add `corepack pnpm build && corepack pnpm perf:budgets` to WP-PROOFS' done-when.",
+        "blocksBuild": true
+      },
+      {
+        "gap": "The redeem cookie handoff in src/proxy.ts has no seam a test can reach.",
+        "why": "The branch has to sit inside clerkMiddleware (productionProxy, proxy.ts:196-247). That runs only when Clerk is configured and outside demo mode (:270-293). With no Clerk keys, getCurrentUser returns DEV_FALLBACK_USER (auth.ts:66-73), so a local run has no signed-out state for the 'rendered check' either. No existing test imports proxy.ts. redeem-handoff.test.ts cases 1 and 4 (DESIGN.md:2243) therefore have nothing to call. /redeem/continue also passes through this branch (matcher, proxy.ts:309), and nothing says it is not a code.",
+        "action": "Put the handoff in a pure exported helper, (pathname, signedIn) -> {cookie, location} | null, matched on the code shape. Test the helper directly, add a source pin that proxy calls it before isPublicRoute, and add the case 'a signed-out /redeem/continue does not set or overwrite the cookie'.",
+        "blocksBuild": true
+      },
+      {
+        "gap": "Three review addresses render something other than the state they are mapped to: due, the pilot standing, and home and give with email.",
+        "why": "The fixture's payment-due state keeps the coordinator persona (review-fixture.ts:113, :161). D6 shows a coordinator 'active' (standingShownTo, DESIGN.md:650, :1422), so /app/venue?state=payment-due renders as the resting Home. The lab draws due and cancelled as the owner's view (fixture.js:44; notes-master.md:41-42). 'The pilot standing on Account' (DESIGN.md:1882) has no entry in REVIEW_STATES (:1851-1852). The owner's Account under payment_due, cancelled or pilot, which is the F20 wording in risk 16, has no address at all. The resting fixture keeps emailAvailable: true (review-fixture.ts:115), so the home and give addresses show an email choice that decision 39 never serves.",
+        "action": "In WP-RULES: payment-due and cancelled use the owner persona, add a pilot state, and make the resting state's email follow PLAN_EMAIL_ALLOWED, with a separate state for the held email look. review-fixture.test asserts that the due frame's standing is payment_due.",
+        "blocksBuild": true
+      },
+      {
+        "gap": "The 'given' screen is built and checked only in review mode, and the live server cannot serve the lab's batch given moment.",
+        "why": "A live give redirects to /app/venue/plans/<op_id>?done=given for one plan, or to /app/venue/plans?done=given for a batch (DESIGN.md:1777-1779). Review renders VenueGive with reviewGiven at /app/venue/give?state=given (:1714; BUILD-PLAN.md:786), a branch no user reaches, so venue.mjs would prove a screen nobody sees. The lab's batch moment, 'N plans, ready to hand over' with the new lines first (master.html:1220-1224), needs the new ids. Rule 4 lets none reach the list URL (:1824).",
+        "action": "Before WP-RULES and WP-ACTIONS: choose one live given moment. One option is to redirect to a given page keyed by the random request key, which reads the plans by key. The other is to map review 'given' to the two live addresses and drop reviewGiven. Fix the redirect targets and REVIEW_STATES to match.",
+        "blocksBuild": true
+      },
+      {
+        "gap": "A retry after a refusal carries a new request key, so 'a retry never mints a second plan' does not hold on the most likely retry path.",
+        "why": "Every refusal redirects back to Give, and Give renders a fresh newRequestKey (DESIGN.md:1730, :1821). On a hosted libSQL database, a COMMIT whose acknowledgement is lost has an unknown outcome. The action answers 'unavailable', which reads 'That did not go through. Try again.' (:1350), and the retry under a new key mints the plans again and spends the allowance. The concurrency lens left 'how the key survives a refusal' unchecked. The same plain-form default (D41) also drops every typed row of a batch of up to 25 on any refusal. With no pending state, a double press turns a success into a refusal: withdraw shows already_withdrawn, send shows sending.",
+        "action": "In WP-ACTIONS: carry the request key through the give refusal redirect (P14 allows a `key` that matches the request-key shape, which is random and non-identifying), and have the re-rendered form reuse it. Word 'unavailable' for give so it says to check Plans before giving again. Run an experience review of the plain-forms default before WP-SCREENS; no lens covered it.",
+        "blocksBuild": true
+      },
+      {
+        "gap": "Staff invitation email is real email wherever RESEND_API_KEY is set, local development included, and no switch is under the founder's control.",
+        "why": "createVenueMailer is configured whenever emailConfigured is true and RESEND_BCC_DEV is not set (DESIGN.md:848, decision 39). sendEmail sends through Resend whenever the key exists, in any NODE_ENV (email.ts:7-12, :52-60). The console defaults on in development (decision 9), and both models share one env file per repository (I did not read it). The brief puts real email behind the founder. Resend's click tracking on the sending domain, an account setting, would also rewrite /invite and later /redeem links into tracking URLs. The privacy lens did not check it.",
+        "action": "In WP-BASE: createVenueMailer also requires an explicit server switch (for example VENUE_STAFF_EMAIL_ENABLED === \"true\"), unset everywhere, with a mailer.test case. Mark setting it, and checking Resend click tracking, as founder steps beside F18.",
+        "blocksBuild": true
+      },
+      {
+        "gap": "No automated test covers openVenuePage or the sidebar gate, so page-level 'not found' and 'off hides the entry' rest on a manual run.",
+        "why": "No test names open.ts or openVenuePage. WP-ACTIONS says no unit test reaches its files (BUILD-PLAN.md:725). venue.mjs renders components from fixture data, not routes (DESIGN.md:2259), and the sixteen-address check is manual 'by whoever is permitted' (BUILD-PLAN.md:766). Several brief rules are proved for pages only by the P14 text pin: console off, no venue, wrong role for a place, a foreign plan id returning not found, and canShowVenue hiding the row.",
+        "action": "Give openVenuePage injected gate, demo and scope arguments, as runVenueWrite already takes. Add open.test.ts with one case per not-found cause (off, no venue, each role and place, malformed id, foreign id) and the review branch for all sixteen addresses, plus a test that canShowVenue is false when the gate is off.",
+        "blocksBuild": true
+      },
+      {
+        "gap": "A path that logs codes, outside the console, which DESIGN never mentions.",
+        "why": "The daily sweep (api/cron/digest/route.ts:160) mirrors every comp grant with sourceRef `comp:<CODE>` (reconcile-entitlements.ts:74-80). On failure it runs console.warn on the raw error (:89-92). The first query in writeSharedEntitlement filters by sourceRef (entitlements-shared/writes.ts:31-41), and a DrizzleQueryError message carries `params:` (drizzle-orm/errors.js). Every started console plan goes through this sweep. prove-studio-side.md 6.5 found this; DESIGN.md and BUILD-PLAN.md have 0 hits. The same sweep copies the spent code into signal-entitlements and HQ's entitlements screen. Vercel request logs of /redeem/<code>, now hit twice through /redeem/continue, are a residual of the platform.",
+        "action": "WP-PROOFS changes that log line to the error's name only (pinned at critical-fixtures.json:3488, so WP-REGISTER refreshes it). Add a founder question for the spent code in the shared database and on the HQ screen, and name the platform request-log residual in risk 11.",
+        "blocksBuild": false
+      },
+      {
+        "gap": "HQ's side is built by no package, and the release preconditions leave it out.",
+        "why": "signDirectoryRequest is for 'tests and the rehearsal only' (BUILD-PLAN WP-DIR). ADR-009:91 says 'Creating a venue stays in HQ', and prove-studio-side.md:348 says 'The Studio caller is not built.' No package covers the Studio caller and HQ screen, VENUE_DIRECTORY_SECRET and KEY_EPOCH in both deployments (a secret, so the founder's), or proof that both signers produce the same bytes. Until all three exist, no venue can exist outside tests, and askForMorePlans reaches nobody (DESIGN 5.12).",
+        "action": "Name a Studio package: the caller, the HQ screen and a golden-vector test against the App's signer. Add 'Studio caller built, secret provisioned by the founder' to the release preconditions beside F17 and F21.",
+        "blocksBuild": false
+      },
+      {
+        "gap": "A founder account step is not marked: Clerk's sign-up mode.",
+        "why": "src/lib/access-allowlist.ts:4-8 records 'Clerk sign-up mode is Restricted (no public sign-ups)', and no code creates Clerk invitations or allowlist entries (searched, none). An owner HQ invites who has no account follows inviteAuthUrl('sign-up') and may not be able to sign up. prove-critic-followups.md:114 flagged this as unverified; DESIGN.md has 0 hits.",
+        "action": "Add a founder question and release precondition: confirm the Clerk sign-up configuration admits invited venue staff. Dashboard only, no code.",
+        "blocksBuild": false
+      },
+      {
+        "gap": "No signed-in, end-to-end walk is planned, and the seams that exist only in production mode are untested.",
+        "why": "The rehearsal never imports Next, Clerk or session.ts (DESIGN 10). Every test runs outside production mode, where requireAppAccessTasks returns at once (app-access.ts:39). Venue-only staff pass the /app layout gate (layout.tsx:56) only because accept calls getCurrentUser(), which provisions a personal workspace (DESIGN 5.9 step 7). Earlier designs asked for a test of this (design-journeys.md:1846, design-operations.md:1419), and the current design dropped it. The invite sign-up round trip, the proxy handoff and the action redirects are not exercised anywhere.",
+        "action": "Add a structure pin: acceptVenueInvitationAction calls getCurrentUser() before acceptInvitation. Add a founder-gated release step: a signed-in walk on a hosted test environment with invented data, which needs Clerk test keys and a hosted database.",
+        "blocksBuild": false
+      },
+      {
+        "gap": "Two copy rules from the brief have no test: say 'plan', and no GDPR compliance claims.",
+        "why": "The ban lists in result.test, copy.test and the two email tests (DESIGN 9.2; BUILD-PLAN.md:808) have no licence/license term and no GDPR/compliance term. The founder's own words say 'licenses' (lock.md:69-70).",
+        "action": "Add /licen[cs]e/i and /GDPR|complian/i to the shared ban list in those four tests.",
+        "blocksBuild": false
+      },
+      {
+        "gap": "Small repairs to the plan's text.",
+        "why": "(a) BUILD-PLAN.md:127 says payloads of 66, 68, 70 and 71 characters are refused. DESIGN 9.4 (:2222) and attack-probes/amend/checks.out.txt accept 67 and 69 and refuse 70, so a 68-character object test would fail. (b) The already_invited sentence holds <time> (DESIGN.md:1365), but the team page cannot recompute it: neither the address nor retryAt is in the URL (:1770). (c) 'runMigrations on a file-backed client' is not verified (DESIGN 10, 12.2). It is answered: scripts/db/verify-january-rehearsal-worker.mjs:8-10 does exactly that in CI (verify.yml:42-43), and that step will also apply 0048, so the fallback can go. (d) CI wall time is unmeasured against timeout-minutes: 30 (verify.yml:20).",
+        "action": "Repair BUILD-PLAN:127. Drop <time> from already_invited. Delete the database-A fallback. WP-BASE records the verify job's duration on its first draft PR and moves the console stages to their own job if the margin is under five minutes.",
+        "blocksBuild": false
+      },
+      {
+        "gap": "What this read did not check.",
+        "why": "No network: remote refs (the local fetch at 2026-12-02 20:52 shows origin/main ending at 0047, and release/january-2027 is a stale ancestor ending at 0031), hosted environment variables, Clerk, Resend and Vercel settings. Not read: env files, or any real venue list ('Glenmara House', an invented venue, is already on origin/main in many files). Read only in part: design-journeys, design-operations and the judge files. No typecheck, tests, build, server or browser was run. Probes are in attack-probes/last-reader/.",
+        "action": "None for the build. The founder holds the account checks named above.",
+        "blocksBuild": false
+      }
+    ],
+    "readyToBuild": true,
+    "firstPackages": [
+      "WP-RECORDS",
+      "WP-DB",
+      "WP-RULES"
+    ]
+  },
+  "newFounderQuestions": [
+    "F18: On what lawful basis does Signal email a couple at an address a venue typed, and what does that email say about where the address came from? Recommendation: answer before any couple email is sent. Running default: couple email built and held (PLAN_EMAIL_ALLOWED = false, D34); give-by-email and send answer email_unavailable everywhere.",
+    "F19: When a couple starts a plan and erases their account or project before the venue's console next loads, what may the venue see? Recommendation and running default: (b) an ordinary start on the day the console first saw it (D35), rather than (a) a start with no start day, which reveals the erasure.",
+    "F20: What do venues read about their standing (pilot, payment due, cancelled), about asking for more plans, and in the give result? Recommendation and running default: neutral words in VENUE_SCREEN_TEXT that promise no payment process, reply, price, rate or sender; 'You asked on <day>.' for more plans; the listed lab lines are not ported.",
+    "F21: May real venues see, and be limited by, 80 plans a year, given Studio's commercial terms (D-020: every booked couple, unlimited, notify and never block)? Recommendation: only after a founder-owned amending record changes the commercial terms and venue-edition.ts. Running default: the allowance is shown and enforced on isolated test data only, and this is a release precondition alongside F17.",
+    "HQ question 2 (seats): how many staff seats a venue gets. Running default: the built member and invitation caps, on test data only; no seat pricing.",
+    "HQ question 3 (billing, the free month, Founding 25): running default is no billing, no price, no free-month or Founding 25 logic, and no VAT copy in the App; standing is HQ-set only.",
+    "HQ question 8 (shared timeline on 1 March): running default is that the shared timeline stays null and nothing on screen mentions it.",
+    "F17, reframed: applying migration 0048 to production is a founder action. 0048 reaches main first as a migration-only candidate under DEPLOY.md section 4, and no console runtime code follows until a production readback shows it applied."
+  ],
+  "applied": [
+    "privacy-1",
+    "privacy-2",
+    "privacy-3",
+    "privacy-4",
+    "privacy-5",
+    "privacy-6",
+    "privacy-7",
+    "privacy-8",
+    "correctness-1",
+    "correctness-2",
+    "correctness-3",
+    "correctness-4",
+    "correctness-5",
+    "correctness-6",
+    "correctness-7",
+    "correctness-8",
+    "correctness-9",
+    "correctness-10",
+    "release-1",
+    "release-2",
+    "release-3",
+    "release-4",
+    "release-5",
+    "release-6",
+    "release-7",
+    "gates-1",
+    "gates-2",
+    "gates-3",
+    "gates-4",
+    "gates-5",
+    "gates-7",
+    "gates-8",
+    "gates-9",
+    "gates-10",
+    "gates-11",
+    "concurrency-1",
+    "concurrency-2",
+    "concurrency-3",
+    "concurrency-4",
+    "concurrency-5",
+    "concurrency-6",
+    "concurrency-7",
+    "concurrency-8",
+    "concurrency-9",
+    "concurrency-10",
+    "concurrency-11",
+    "buildability-1",
+    "buildability-2",
+    "buildability-3",
+    "buildability-4",
+    "buildability-5",
+    "buildability-6",
+    "buildability-7",
+    "buildability-8",
+    "buildability-9",
+    "buildability-10",
+    "buildability-11",
+    "buildability-12"
+  ],
+  "declined": [
+    {
+      "id": "gates-6",
+      "why": "Refuted by the skeptic and not in the surviving set: a rebuild through client.migrate keeps the child foreign keys (0036 precedent, skeptic probe attack-probes/gates/skeptic-gates-6-rebuild.mjs, not re-run here), the additive-only rule binds 0048 only, and the value-set CHECKs freeze nothing the shipped protocol has not already fixed. Recorded in DESIGN.md 14.1."
+    }
+  ]
+}
