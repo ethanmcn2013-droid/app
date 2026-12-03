@@ -197,6 +197,37 @@ What this locks:
 
 Only the founder reopens the look.
 
+## The founder's steer on the gift, and on delivery
+
+Later on 3 December 2026 the founder answered a question on delivery and
+sent design input for the gift moment.
+
+15. Asked "Until you settle the legal basis, should couples get their plans
+    by link only?", he answered: "Yes, link only for now." Couple email
+    stays designed and switched off; the handover by link and code must
+    stand on its own.
+16. On the gift, in part: "maybe having something like some sort of maybe a
+    Signal Studio invitation card ... or maybe a ticket or something, some
+    sort of an animation, really cool world-class design." And: "I love the
+    whole, your plans this year, 57 or whatever, and where we have to see
+    the boxes on the right. I like that, but the actual kind of graphic
+    asset itself for the with compliments of Glenmara House or whatever it
+    is, I think we can do better." His whole message is in
+    `gift/GIFT-BRIEF.md` on branch `design/venue-console-gift`, with a
+    screenshot of another product he sent as light inspiration, which stays
+    out of this repository.
+
+What this sets:
+
+- **The gift object is reopened** inside the Ink lock: the object, the
+  moment of giving, the handover, the couple's email and the page their
+  link opens. Four directions were built and judged blind on branch
+  `design/venue-console-gift`; choosing one is the founder's pick.
+- **The couple's email and redeem page join the design study.** The
+  original brief left the couple side out of scope; this widens the design,
+  not the behaviour: how a plan starts in the App does not change.
+- **Kept:** "your plans this year", the numeral and the shelf of 80.
+
 ## Decisions this lock supersedes
 
 | Standing decision | Status after the lock |
