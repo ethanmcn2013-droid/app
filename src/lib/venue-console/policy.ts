@@ -246,6 +246,12 @@ export type GivePlanInput = Readonly<{ label: string; weddingDate: string | null
 export const REQUEST_KEY_SHAPE = /^[A-Za-z0-9_-]{16,128}$/;
 /** The code alphabet has no 0, O, 1, I or L. */
 const CODE_IN_TEXT = /VENUE-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{5}-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{5}/;
+/**
+ * The label CHECK of 0048, `upper(label) NOT GLOB '*VENUE-?????-?????*'`. In
+ * GLOB `?` is any one character, a code point, which is what `[\s\S]` is
+ * under the `u` flag (a line break included, though a normalised label has none).
+ */
+const LABEL_CHECK_SHAPE = /VENUE-[\s\S]{5}-[\s\S]{5}/u;
 /** The App's existing address pattern. */
 const ADDRESS_SHAPE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const ADDRESS_MAX = 254;
@@ -260,18 +266,47 @@ function holdsCode(text: string): boolean {
   return CODE_IN_TEXT.test(text.toUpperCase()) || CODE_IN_TEXT.test(text.normalize("NFKC").toUpperCase());
 }
 
+/**
+ * SQLite's built-in `upper()`: the ASCII letters a to z and nothing else.
+ * Not `toUpperCase()`, which turns "ß" or "ﬀ" into two letters and so moves
+ * every position after it.
+ */
+function sqliteUpper(text: string): string {
+  return text.replace(/[a-z]/g, letter => letter.toUpperCase());
+}
+
+/**
+ * True when the label CHECK would refuse the text. The validator refuses
+ * everything the CHECK refuses, so a give is refused as `invalid` at its
+ * first step and the CHECK stays a backstop that is never reached.
+ */
+function labelCheckRefuses(text: string): boolean {
+  return LABEL_CHECK_SHAPE.test(sqliteUpper(text));
+}
+
+/**
+ * True when the text holds "@", as written or in its compatibility form, so
+ * a full-width or small "@" (U+FF20, U+FE6B) counts too. The fold only ever
+ * refuses more. An address spelled out in words ("at", "dot") is not caught.
+ */
+function holdsAt(text: string): boolean {
+  return text.includes("@") || text.normalize("NFKC").includes("@");
+}
+
 function isBlank(value: unknown): boolean {
   return value === undefined || value === null || (typeof value === "string" && value.trim() === "");
 }
 
 /**
- * The shape of a give. A label is refused when it holds "@" or when its upper
- * case, or the upper case of its compatibility form, holds a venue code:
- * this folds lower case, mixed case, ligatures such as "ﬀ" and full-width
- * letters, which SQLite's `upper()` does not, so the table's CHECK is the
- * backstop for ASCII case only. An email plan needs one
- * address, lowercased; a plan handed over keeps none. An empty date is no date.
- * The failing field never travels in an address (DESIGN.md 7.3).
+ * The shape of a give. A label is refused when it holds "@" (plain, or in
+ * its compatibility form), when its upper case or the upper case of its
+ * compatibility form holds a venue code (this folds lower case, mixed case,
+ * ligatures such as "ﬀ" and full-width letters, which SQLite's `upper()` does
+ * not), or when the 0048 label CHECK would refuse it ("VENUE-" and two runs of
+ * any five characters, after ASCII upper case). So the validator refuses
+ * everything the CHECK refuses, and the CHECK is only a backstop. An email
+ * plan needs one address, lowercased; a plan handed over keeps none. An empty
+ * date is no date. The failing field never travels in an address (DESIGN.md 7.3).
  */
 export function validateGiveInput(raw: unknown):
   | { ok: true; requestKey: string; plans: ReadonlyArray<GivePlanInput> }
@@ -290,7 +325,7 @@ export function validateGiveInput(raw: unknown):
     const plan = row as Record<string, unknown>;
 
     const label = normalisePlanLabel(plan.label);
-    if (label === null || label.includes("@") || holdsCode(label)) return { ok: false, field: `${at}.label` };
+    if (label === null || holdsAt(label) || holdsCode(label) || labelCheckRefuses(label)) return { ok: false, field: `${at}.label` };
 
     let weddingDate: string | null = null;
     if (!isBlank(plan.weddingDate)) {

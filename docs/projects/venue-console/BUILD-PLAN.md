@@ -145,7 +145,7 @@ On Linux CI, the two tenant-scope tests run in existing stages (`scripts/app-tes
 **Files owned.**
 - Creates: `policy.ts`, `policy.test.ts`, `result.ts`, `result.test.ts`, `view-model.ts`, `view-model.test.ts`, `invitation-token.ts`, `invitation-token.test.ts`.
 - Edits: `model.ts`, `model.test.ts`, `flags.ts` (the new console default and `resolveVenueIssuanceSwitch`), `flags.test.ts` (scan list and switch cases, 9.2), `review-fixture.ts`, `review-fixture.test.ts` (the rewrite in 7.5: `REVIEW_STATES` with `pilot` and `email-held`; the owner persona for payment due, cancelled and pilot, with the shown standing of each asserted; the resting email following `PLAN_EMAIL_ALLOWED`, and `email-held` the one state where email actions are offered, while every plan line keeps its delivery and state in every state; `given` as lines, `p-10` alone (delivery code, state ready); `REVIEW_GIVEN_KEY`; `reviewPlanHandover(planId)` kept (D62); and `REVIEW_ADDRESSES`, the twenty-seven rows of `DESIGN.md` 7.5, each checked against its place, target and query, with every state in at least one row; D46, D47).
-- `result.ts` holds `give_unavailable` ("That may not have gone through. Check Plans before you give again.") and `give_invalid` ("Something in that could not be accepted, so no plans were made. Enter them again.") in `VENUE_SCREEN_TEXT`, and `rate_limited` and `already_invited` say "Try again later." with no time; no sentence but `cooldown` holds `<time>`, and no sentence promises a mark or a field: `invalid` reads "Something in that could not be accepted. Check what you entered and try again." (D48, D52). It also exports `VENUE_DONE_KINDS`, `resultNotice(place, query)`, the one reader of `done` and `refused` for the console's pages (D57), and `invitationNotice(query)`, the invitation page's reader of `refused` (D61). `result.test.ts` holds the shared ban list of `DESIGN.md` 3.1, `/licen[cs]e/i`, `/GDPR|complian/i` and the case-sensitive `/\bVAT\b/` included, the `/marked|highlighted|below|above/i` case, and the `resultNotice` and `invitationNotice` cases of `DESIGN.md` 9.2.
+- `result.ts` holds `give_unavailable` ("That may not have gone through. Check Plans before you give again.") and `give_invalid` ("Something in that could not be accepted, so no plans were made. Enter them again.") in `VENUE_SCREEN_TEXT`, and `rate_limited` and `already_invited` say "Try again later." with no time; no sentence but `cooldown` holds `<time>`, and no sentence promises a mark or a field: `invalid` reads "Something in that could not be accepted. Check what you entered and try again." (D48, D52). It also exports `VENUE_DONE_KINDS`, `resultNotice(place, query)`, the one reader of `done` and `refused` for the console's pages (D57), `invitationNotice(query)`, the invitation page's reader of `refused` (D61), and `moreAllowanceNotice({ role, askedOn })`, which picks who is told they can ask for more plans (`DESIGN.md` 14.6). `limit_reached` and `allowance_reached` state the count only. `result.test.ts` holds the shared ban list of `DESIGN.md` 3.1, `/licen[cs]e/i`, `/GDPR|complian/i` and the case-sensitive `/\bVAT\b/` included, the `/marked|highlighted|below|above/i` case, and the `resultNotice` and `invitationNotice` cases of `DESIGN.md` 9.2.
 
 **Depends on.** WP-RECORDS.
 
@@ -183,7 +183,9 @@ export const USE_MARKS_SHOWN = false;
 export const USE_WINDOW_DAYS = 35;  export const USE_DAY_COUPLES_MIN = 3;  export const USE_STARTED_PLANS_MIN = 5;  export const TYPICAL_DAYS_MIN_SAMPLE = 5;
 export type GivePlanInput = Readonly<{ label: string; weddingDate: string | null; delivery: "email" | "code"; email: string | null }>;
 export function validateGiveInput(raw: unknown): { ok: true; requestKey: string; plans: ReadonlyArray<GivePlanInput> } | { ok: false; field: string };
-// a label is refused when it holds "@" or when label.toUpperCase() holds a venue code (catches lower case, mixed case and ligatures)
+// a label is refused when it or its NFKC form holds "@"; when its upper case, or its NFKC form's, holds a venue code (catches
+// lower case, mixed case, ligatures and full-width letters); or when the 0048 CHECK would refuse it (ASCII-only upper case, then
+// /VENUE-[\s\S]{5}-[\s\S]{5}/u), so the validator refuses everything the CHECK refuses (DESIGN.md 3.1, 14.6)
 declare const issuePermit: unique symbol;
 export type IssuePermit = Readonly<{ [issuePermit]: true; count: number; environment: "internal_test" | "production" }>;
 export type IssueFacts = Readonly<{
@@ -237,7 +239,10 @@ export function invitationNotice(query: Readonly<Record<string, string | string[
 // already_member, member_cap, preview or unavailable and Object.hasOwn(VENUE_REFUSAL_TEXT, value); anything else gives null.
 // switched_off, not_found and not_allowed are left out on purpose: the component's own states already show those cases.
 // result.test.ts: ?refused=wrong_address gives its sentence; ?refused=last_owner, ?refused=__proto__ and ?done=invited each give null
-// result.test.ts bans, across both tables, the shared ban list: /Signal Studio will|in touch|will reply|arrange/i, /Sent by/i,
+export function moreAllowanceNotice(facts: Readonly<{ role: VenueRole; askedOn: string | null }>): string;
+// the sentence after limit_reached, allowance_reached or the allowance (D3; DESIGN.md 3.1, 14.6): more_plans_owner_only unless
+// the role holds billing.manage; for an owner, more_plans_asked_on with askedOn filled, else more_plans_can_ask
+// result.test.ts bans, across both tables and the record phrases, the shared ban list: /Signal Studio will|in touch|will reply|arrange/i, /Sent by/i,
 // /€|discount|reduced rate/i, the case-sensitive /\bVAT\b/, /licen[cs]e/i, /GDPR|complian/i (D52); also "already given" and
 // "still work", exclamation marks, dashes as punctuation, prices and term promises; <time> in any sentence but cooldown; and
 // /marked|highlighted|below|above/i, because the page cannot show a mark or a field after the redirect (DESIGN.md 5.14)

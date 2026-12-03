@@ -575,7 +575,10 @@ export function shownRecipient(
  * The text of each record entry, from fixed phrases. `{label}` is the venue's
  * own words for a couple; `{role}`, `{from}` and `{to}` are role words;
  * `{subject}` is a staff name. No phrase holds an address, a code, a term or
- * a time. `result.test.ts` holds these to the same bans as the screen text.
+ * a time. `result.test.ts` holds these to the same bans as the screen text:
+ * the shared ban list, "already given" and "still work", the mark ban, and
+ * the exclamation, dash, price, term, three-months, sender and first-contact
+ * bans. Only the `<time>` and unfilled-mark rule is for the two tables alone.
  */
 export const VENUE_RECORD_PHRASES = {
   plan_issued_email: "made a plan for {label} to send by email",

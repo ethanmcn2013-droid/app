@@ -334,12 +334,34 @@ test("give input: a label with an address or a code in it is refused", () => {
     assert.deepEqual(give([{ label, delivery: "code" }]), { ok: false, field: "plans.0.label" }, label);
   }
 
+  // A full-width or small "@" folds to "@" in the compatibility form, so it is refused too.
+  for (const label of ["mara＠example.com", "mara﹫example.com"]) {
+    assert.equal(label.includes("@"), false, "the plain test alone misses it");
+    assert.equal(label.normalize("NFKC"), "mara@example.com");
+    assert.deepEqual(give([{ label, delivery: "code" }]), { ok: false, field: "plans.0.label" }, label);
+  }
+
   const accepted = give([{ label: "Ciara and Dónal, Venue hall", delivery: "code" }]);
   assert.equal(accepted.ok, true);
   if (accepted.ok) assert.equal(accepted.plans[0].label, "Ciara and Dónal, Venue hall");
-  // Letters outside the code alphabet do not make a code.
-  assert.equal(give([{ label: "VENUE-ABCDE-FGHJ1", delivery: "code" }]).ok, true);
   assert.deepEqual(give([{ label: "   ", delivery: "code" }]), { ok: false, field: "plans.0.label" });
+});
+
+test("give input: a label the 0048 CHECK would refuse is refused first", () => {
+  // The CHECK is upper(label) NOT GLOB '*VENUE-?????-?????*': SQLite's upper() folds ASCII only, and each ? is any one
+  // character. So letters outside the code alphabet still match it, and the validator refuses them before the insert.
+  for (const label of ["VENUE-ABCDE-FGHJ1", "venue-hotel-suite", "Venue-north-lawns", "venue-hello-world", "VENUE-ÑÑÑÑÑ-ÑÑÑÑÑ", "Mara venue-12345-67890 Finn"]) {
+    assert.deepEqual(give([{ label, delivery: "code" }]), { ok: false, field: "plans.0.label" }, label);
+  }
+  // SQLite keeps "ß" as one character, so "VENUE-ßABCD-EFGHI" matches the CHECK. JavaScript's upper case would make it
+  // "SS" and move every position after it, which is why the mirror folds ASCII letters only.
+  assert.equal("venue-ßabcd-efghi".toUpperCase(), "VENUE-SSABCD-EFGHI");
+  assert.deepEqual(give([{ label: "venue-ßabcd-efghi", delivery: "code" }]), { ok: false, field: "plans.0.label" });
+
+  // Close to the shape, but not it: these reach the insert, and the CHECK accepts them.
+  for (const label of ["Venue hall", "Venue-Grand-Hall", "VENUE-ABCD-EFGHI", "Ciara and Dónal, Venue hall", "Orla and Sean"]) {
+    assert.equal(give([{ label, delivery: "code" }]).ok, true, label);
+  }
 });
 
 test("give input: twenty-six plans are refused, an email plan needs an address, a date must be a real day", () => {

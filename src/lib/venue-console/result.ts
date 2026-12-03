@@ -6,14 +6,21 @@
  * both of those match `VENUE_FORBIDDEN_KEY_PATTERN`.
  *
  * The words are delegated drafts (founder question F20): plain, sentence
- * case, active, no exclamation marks, no dashes as punctuation, no promise
- * of a term, a sender, a price, a reply or a person acting. `result.test.ts`
- * holds both tables to the shared ban list. `<left>`, `<limit>`, `<time>` and
- * `<day>` are filled by the page on the server from facts it can read again
- * after the redirect; nothing else is filled, and only `cooldown` names a time.
+ * case, no exclamation marks, no dashes as punctuation, no promise of a
+ * term, a sender, a price, a reply or a person acting. The screen sentences
+ * are active: a finished action names the reader as the one who did it, and
+ * a sentence any role may read makes the venue its subject, never "you".
+ * Three keep a passive on purpose: `sent` (the provider accepts, and no
+ * sender is named), `give_invalid` (words fixed by DESIGN.md 5.14) and the
+ * `given` heading. The refusal sentences are the words of DESIGN.md 5.14.
+ * `result.test.ts` holds both tables and the record phrases to the shared
+ * ban list. `<left>`, `<limit>`, `<time>` and `<day>` are filled by the page
+ * on the server from facts it can read again after the redirect; nothing
+ * else is filled, and only `cooldown` names a time.
  *
  * Pure: imports nothing from the server (pin P12 console).
  */
+import { venueRoleCan, type VenueRole } from "./model";
 import type { VenuePlace } from "./view-model";
 
 export type VenueCommonReason = "preview" | "switched_off" | "not_found" | "not_allowed" | "invalid" | "rate_limited" | "unavailable";
@@ -31,7 +38,8 @@ const REFUSALS = {
   rate_limited: "That is a lot in one hour. Try again later.",
   unavailable: "That did not go through. Try again.",
   unconfirmed: "We could not confirm that email. Check the plan before sending again.",
-  limit_reached: "You have <left> of your <limit> plans left this year. You can ask for more.",
+  // The count only: who can ask differs by role, so the screen adds `moreAllowanceNotice`.
+  limit_reached: "You have <left> of your <limit> plans left this year.",
   standing_closed: "This venue is no longer giving plans through Signal Studio, so new plans cannot be made. Couples who have started keep their plans.",
   issuing_unavailable: "New plans cannot be made right now.",
   email_unavailable: "Email is not set up here yet. Give the plan as a link and a code instead.",
@@ -65,14 +73,16 @@ export const VENUE_DONE_KINDS = [
 export type VenueDoneKind = (typeof VENUE_DONE_KINDS)[number];
 
 const SCREEN = {
-  // What a finished action says, by its `done` kind.
+  // What a finished action says, by its `done` kind, to the person who did it.
   sent: "The email was accepted for sending.",
-  address_corrected: "The address is changed.",
-  date_added: "The wedding date is added.",
-  withdrawn: "The plan is withdrawn.",
-  invited: "The invitation was sent.",
-  invitation_cancelled: "The invitation is cancelled.",
-  role_changed: "The role is changed.",
+  address_corrected: "You changed the address.",
+  date_added: "You added the wedding date.",
+  withdrawn: "You withdrew the plan.",
+  // True whether or not the email was accepted: the invitation is kept either
+  // way (DESIGN.md 5.7, step 5), and its line on the team says pending or unsent.
+  invited: "The invitation is on the team list.",
+  invitation_cancelled: "You cancelled the invitation.",
+  role_changed: "You changed the role.",
   removed: "That person is no longer on the team.",
   asked: "You asked about more plans.",
 
@@ -81,32 +91,33 @@ const SCREEN = {
   // The Give page, in place of `unavailable` and `invalid` (D48, D52).
   give_unavailable: "That may not have gone through. Check Plans before you give again.",
   give_invalid: "Something in that could not be accepted, so no plans were made. Enter them again.",
-  // Before a give.
-  give_uses: "Each couple uses one plan. You have <left> plans left this year.",
-  give_by_hand: "Plans are given as a link and a code for now.",
+  // Before a give. The page fills both `<left>` and `<limit>`.
+  give_uses: "Each couple uses one plan. You have <left> of your <limit> plans left this year.",
+  give_by_hand: "You give plans as a link and a code for now.",
 
-  // Standing. Coordinators and viewers are shown active for payment due and pilot.
+  // Standing. Coordinators and viewers are shown active for payment due and
+  // pilot, so the notes they can read make the venue the subject.
   standing_active: "Active",
   standing_pilot: "Pilot",
   standing_payment_due: "Payment due",
   standing_cancelled: "Closed",
-  standing_active_note: "Plans can be given.",
-  standing_pilot_note: "This venue is on a pilot. Plans can be given.",
-  standing_payment_due_note: "A payment is due. Giving plans is not paused.",
+  standing_active_note: "This venue can give plans.",
+  standing_pilot_note: "This venue is on a pilot. It can give plans.",
+  standing_payment_due_note: "A payment is due. This venue can still give plans.",
   standing_cancelled_note: "This venue is no longer giving plans through Signal Studio. Couples who have started keep their plans.",
 
-  // The allowance.
+  // The allowance. Who can ask for more is `moreAllowanceNotice`, never these.
   allowance_left: "You have <left> of your <limit> plans left this year.",
-  allowance_reached: "All <limit> of this year's plans are given. You can ask for more.",
+  allowance_reached: "This venue has given all <limit> of this year's plans.",
   allowance_renews: "The count starts again on <day>.",
 
-  // More plans. No price, no checkout, no promise of a reply.
+  // More plans. No price, no checkout, no promise of a reply. Chosen by `moreAllowanceNotice`.
   more_plans_can_ask: "You can ask for more plans.",
   more_plans_asked_on: "You asked on <day>.",
   more_plans_owner_only: "An owner can ask for more plans.",
 
   // The email preview: To and Subject only, with no sender line (decision 37).
-  email_preview_note: "This is the email the couple is sent.",
+  email_preview_note: "The couple gets this email.",
   // A plan whose last send could not be confirmed (DESIGN.md 5.3, step 6).
   send_unconfirmed: "We could not confirm the last email. Check with the couple before sending again.",
 } as const;
@@ -171,4 +182,18 @@ export function fillVenueText(text: string, fill: VenueTextFill): string {
     const value = fill[name];
     return value === undefined ? mark : String(value);
   });
+}
+
+/**
+ * The sentence a screen puts after `limit_reached`, `allowance_reached` or the
+ * allowance, so the way to ask (D3) is true for the person reading it. Only a
+ * role with `billing.manage` can ask, which is an owner; anyone else is told
+ * who can. An owner who has asked this allowance year is told the day.
+ * `askedOn` is that day as the page writes it (the account's `moreAskedOn`),
+ * or null. `role` is the signed-in person's, from the frame's viewer.
+ */
+export function moreAllowanceNotice(facts: Readonly<{ role: VenueRole; askedOn: string | null }>): string {
+  if (!venueRoleCan(facts.role, "billing.manage")) return SCREEN.more_plans_owner_only;
+  if (facts.askedOn) return fillVenueText(SCREEN.more_plans_asked_on, { day: facts.askedOn });
+  return SCREEN.more_plans_can_ask;
 }

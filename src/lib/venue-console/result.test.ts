@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { venueRoleCan } from "./model";
 import {
-  fillVenueText, INVITATION_NOTICE_REASONS, invitationNotice, resultNotice, VENUE_DONE_KINDS, VENUE_REFUSAL_TEXT,
-  VENUE_SCREEN_TEXT,
+  fillVenueText, INVITATION_NOTICE_REASONS, invitationNotice, moreAllowanceNotice, resultNotice, VENUE_DONE_KINDS,
+  VENUE_REFUSAL_TEXT, VENUE_SCREEN_TEXT,
 } from "./result";
+import { reviewVenueConsole } from "./review-fixture";
 import { VENUE_RECORD_PHRASES } from "./view-model";
 
 const REFUSAL_REASONS = [
@@ -154,8 +156,8 @@ test("no sentence holds <time> except cooldown, and no sentence holds a mark the
   }
 });
 
-test("no sentence in either table promises a mark", () => {
-  for (const [where, text] of sentences()) assert.doesNotMatch(text, /marked|highlighted|below|above/i, where);
+test("no sentence or record phrase promises a mark", () => {
+  for (const [where, text] of sentencesAndPhrases()) assert.doesNotMatch(text, /marked|highlighted|below|above/i, where);
 });
 
 test("no sentence has an exclamation mark, a dash used as punctuation, a price, or a promise about the length of a plan", () => {
@@ -176,9 +178,9 @@ const SHARED_BAN_LIST: readonly RegExp[] = [
   /GDPR|complian/i,
 ];
 
-test("no sentence matches the shared ban list, already given or still work", () => {
+test("no sentence or record phrase matches the shared ban list, already given or still work", () => {
   assert.equal(SHARED_BAN_LIST.length, 6);
-  for (const [where, text] of sentences()) {
+  for (const [where, text] of sentencesAndPhrases()) {
     for (const pattern of SHARED_BAN_LIST) assert.doesNotMatch(text, pattern, `${where} against ${pattern}`);
     assert.doesNotMatch(text, /already given/i, where);
     assert.doesNotMatch(text, /still work/i, where);
@@ -221,8 +223,56 @@ test("no sentence or record phrase uses a word on the first-contact lists", () =
 
 // ── Filling ──────────────────────────────────────────────────────────────
 
+// ── Who is told they can ask, and what a sentence claims ─────────────────
+
+test("limit_reached and allowance_reached state the count only, and offer no ask to a role that cannot", () => {
+  for (const text of [VENUE_REFUSAL_TEXT.limit_reached, VENUE_SCREEN_TEXT.allowance_reached]) assert.doesNotMatch(text, /\bask\b/i, text);
+});
+
+test("moreAllowanceNotice: an owner can ask, an owner who has asked is told the day, anyone else is told an owner can", () => {
+  assert.equal(moreAllowanceNotice({ role: "owner", askedOn: null }), VENUE_SCREEN_TEXT.more_plans_can_ask);
+  assert.equal(moreAllowanceNotice({ role: "owner", askedOn: "15 March" }), "You asked on 15 March.");
+  for (const role of ["coordinator", "viewer"] as const) {
+    assert.equal(moreAllowanceNotice({ role, askedOn: null }), VENUE_SCREEN_TEXT.more_plans_owner_only, role);
+    assert.equal(moreAllowanceNotice({ role, askedOn: "15 March" }), VENUE_SCREEN_TEXT.more_plans_owner_only, `${role}, after an ask`);
+    assert.equal(venueRoleCan(role, "billing.manage"), false, role);
+  }
+
+  // The fixture's limit-reached state is a coordinator at the limit, who cannot ask.
+  const atLimit = reviewVenueConsole("limit-reached");
+  assert.equal(atLimit.frame.viewer.role, "coordinator");
+  assert.equal(atLimit.frame.allowance.left, 0);
+  assert.equal(atLimit.frame.issuing.reason, "limit_reached");
+  assert.equal(atLimit.account?.canAsk, false);
+  assert.equal(moreAllowanceNotice({ role: atLimit.frame.viewer.role, askedOn: atLimit.account?.moreAskedOn ?? null }), "An owner can ask for more plans.");
+  const owner = reviewVenueConsole("owner");
+  assert.equal(owner.account?.canAsk, true);
+  assert.equal(moreAllowanceNotice({ role: owner.frame.viewer.role, askedOn: owner.account?.moreAskedOn ?? null }), "You can ask for more plans.");
+});
+
+test("the invitation's done sentence is true whether or not its email was accepted", () => {
+  assert.doesNotMatch(VENUE_SCREEN_TEXT.invited, /\bsen[dt]|\bemail|\bdeliver/i);
+});
+
+test("a finished action names the reader as the one who did it; a sentence every role reads names the venue", () => {
+  for (const kind of ["address_corrected", "date_added", "withdrawn", "invitation_cancelled", "role_changed", "asked"] as const) {
+    assert.match(VENUE_SCREEN_TEXT[kind], /^You /, kind);
+  }
+  for (const key of ["standing_active_note", "standing_pilot_note", "standing_cancelled_note", "allowance_reached", "email_preview_note"]) {
+    assert.doesNotMatch(VENUE_SCREEN_TEXT[key], /\byou\b|\bwe\b/i, key);
+  }
+});
+
+// ── Filling ──────────────────────────────────────────────────────────────
+
+test("give_uses reads correctly with one plan left", () => {
+  assert.equal(fillVenueText(VENUE_SCREEN_TEXT.give_uses, { left: 1, limit: 80 }), "Each couple uses one plan. You have 1 of your 80 plans left this year.");
+  assert.equal(fillVenueText(VENUE_SCREEN_TEXT.give_uses, { left: 2, limit: 80 }), "Each couple uses one plan. You have 2 of your 80 plans left this year.");
+  assert.match(fillVenueText(VENUE_SCREEN_TEXT.give_uses, { left: 1 }), /<limit>/, "a page that forgets the limit shows the mark, and a test catches it");
+});
+
 test("only the four marks are filled, and a missing value is left as written", () => {
-  assert.equal(fillVenueText(VENUE_REFUSAL_TEXT.limit_reached, { left: 0, limit: 80 }), "You have 0 of your 80 plans left this year. You can ask for more.");
+  assert.equal(fillVenueText(VENUE_REFUSAL_TEXT.limit_reached, { left: 0, limit: 80 }), "You have 0 of your 80 plans left this year.");
   assert.equal(fillVenueText(VENUE_SCREEN_TEXT.allowance_renews, { day: "15 March" }), "The count starts again on 15 March.");
   assert.equal(fillVenueText(VENUE_REFUSAL_TEXT.cooldown, {}), VENUE_REFUSAL_TEXT.cooldown);
   assert.equal(fillVenueText("<name> has <left>", { left: 3 }), "<name> has 3");
