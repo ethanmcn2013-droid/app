@@ -11,24 +11,4 @@ ACCEPTED after rebuild: standing 'trial'
 ACCEPTED after rebuild: allowance NULL
 ACCEPTED after rebuild: eligibility_kind 'founding_25'
 tables now: organisation_events, organisation_invitations, organisation_members, organisation_plans, organisations
-node:fs:1948
-  binding.unlink(getValidatedPath(path));
-          ^
-
-Error: EBUSY: resource busy or locked, unlink '<temp>\gates6-Oq4Cb6\probe.db'
-    at unlinkSync (node:fs:1948:11)
-    at _unlinkSync (node:internal/fs/rimraf:215:14)
-    at rimrafSync (node:internal/fs/rimraf:196:7)
-    at node:internal/fs/rimraf:254:9
-    at Array.forEach (<anonymous>)
-    at _rmdirSync (node:internal/fs/rimraf:251:7)
-    at rimrafSync (node:internal/fs/rimraf:194:7)
-    at rmSync (node:fs:1239:10)
-    at file:///<proof folder>/attack-probes/gates/skeptic-gates-6-rebuild.mjs:73:1 {
-  errno: -4082,
-  code: 'EBUSY',
-  syscall: 'unlink',
-  path: '<temp>\\gates6-Oq4Cb6\\probe.db'
-}
-
-Node.js v22.23.2
+[cut: the probe's final rmSync of its temporary folder then failed with EBUSY on Windows; that cleanup stack trace is not part of the result]

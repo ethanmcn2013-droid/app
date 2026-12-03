@@ -87,7 +87,7 @@
       },
       {
         "gap": "What this read did not check.",
-        "why": "No network: remote refs (the local fetch at 2026-12-02 20:52 shows origin/main ending at 0047, and release/january-2027 is a stale ancestor ending at 0031), hosted environment variables, Clerk, Resend and Vercel settings. Not read: env files, or any real venue list ('Glenmara House', an invented venue, is already on origin/main in many files). Read only in part: design-journeys, design-operations and the judge files. No typecheck, tests, build, server or browser was run. Probes are in attack-probes/last-reader/.",
+        "why": "No network: remote refs (the last local fetch, on 2 December 2026, shows origin/main ending at 0047, and release/january-2027 is a stale ancestor ending at 0031), hosted environment variables, Clerk, Resend and Vercel settings. Not read: env files, or any real venue list ('Glenmara House', an invented venue, is already on origin/main in many files). Read only in part: design-journeys, design-operations and the judge files. No typecheck, tests, build, server or browser was run. Probes are in attack-probes/last-reader/.",
         "action": "None for the build. The founder holds the account checks named above.",
         "blocksBuild": false
       }

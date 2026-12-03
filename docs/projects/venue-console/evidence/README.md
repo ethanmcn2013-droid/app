@@ -13,7 +13,7 @@ All venues, couples, people and addresses in these files are invented (for examp
 | File | What it is | Cleaned |
 |---|---|---|
 | `judge-correctness.md`, `judge-safety.md`, `judge-buildability.md` | The three judges' reviews of the three candidate designs | Local folder paths rewritten as proof-folder or checkout names (`judge-safety.md` needed no change) |
-| `critic-gaps.json` | The completeness critic's findings | One sentence that spoke of a real venue list now reads "any real venue list", with Glenmara House marked as invented |
+| `critic-gaps.json` | The completeness critic's findings | One sentence that spoke of a real venue list now reads "any real venue list", with Glenmara House marked as invented; a local fetch time now reads as the date only |
 | `prove-atomicity.md` | One transaction for the issuance, the plan rows and the event row (spike source in its appendix) | Checkout and scratch paths rewritten; the type-check output shows `<App checkout>` for the checkout's absolute path |
 | `prove-critic-followups.md` | Follow-ups to the critic map | Checkout and scratch paths rewritten |
 | `prove-erasure-scope.md` | What the new tables add to erasure, export and the tenant-scope gate | Checkout, lab and scratch paths rewritten |
@@ -28,7 +28,7 @@ All venues, couples, people and addresses in these files are invented (for examp
 
 ### Scripts and saved output
 
-The scripts were run where their reports say, before they were copied here. They were not run again from this folder. Each copied script carries a header saying what was changed; in every case only a path changed, so that the script finds the App from its place in this folder. Two scripts also carry a lint line, for that file only, because the App's `pnpm lint` covers this folder: `attack-probes/last-reader/scrub-size.cjs` loads modules with `require`, as it did when it ran, so its first line turns off `@typescript-eslint/no-require-imports`; `use-source-scratch/use-query-check.mjs` names a plain query helper `useByPeriod`, which the React hooks rule mistakes for a hook, so its first line turns off `react-hooks/rules-of-hooks`. Neither line changes what the probe does.
+The scripts were run where their reports say, before they were copied here. They were not run again from this folder. Each copied script carries a header saying what was changed; in every case only a path changed, so that the script finds the App from its place in this folder. Two scripts also carry a lint line, for that file only, because the App's `pnpm lint` covers this folder: `attack-probes/last-reader/scrub-size.cjs` loads modules with `require`, as it did when it ran, so its first line turns off `@typescript-eslint/no-require-imports`; `use-source-probes/use-query-check.mjs` names a plain query helper `useByPeriod`, which the React hooks rule mistakes for a hook, so its first line turns off `react-hooks/rules-of-hooks`. Neither line changes what the probe does.
 
 | File | Cited by |
 |---|---|
@@ -39,11 +39,11 @@ The scripts were run where their reports say, before they were copied here. They
 | `_work/judge-ref-probe.ts` | DESIGN.md decision 5. Its import is extensionless so the App's typecheck resolves it |
 | `_work/probe-json-hint.mjs`, `_work/probe-json-use.mjs` | DESIGN.md |
 | `judge-probes/apply-design-sql.mjs`, `judge-probes/json-join.mjs` | DESIGN.md (the first) and `judge-correctness.md` (both) |
-| `use-source-scratch/use-query-check.mjs`, `use-source-scratch/gate-check.mjs` | `prove-use-source.md` |
+| `use-source-probes/use-query-check.mjs`, `use-source-probes/gate-check.mjs` | `prove-use-source.md`. The folder was first called `use-source-scratch/` |
 | `attack-probes/amend/checks.mjs`, `apply-amended-sql.mjs` and their `.out.txt` | DESIGN.md (committed earlier) |
 | `attack-probes/amend/hint-plan.mjs`, `hint-plan.out.txt` | DESIGN.md |
-| `attack-probes/gates/skeptic-gates-6-rebuild.mjs`, `.out.txt` | DESIGN.md. In the saved output, temporary-folder paths read `<temp>` and the scratch path reads `<proof folder>` |
-| `attack-probes/last-reader/notes.txt`, `scrub-size.cjs`, `scrub-size.out.txt` | DESIGN.md |
+| `attack-probes/gates/skeptic-gates-6-rebuild.mjs`, `.out.txt` | DESIGN.md. The saved output ends at the probe's last printed line; the cleanup stack trace that followed (an `EBUSY` from removing its temporary folder on Windows) was cut, and a closing line says so |
+| `attack-probes/last-reader/notes.txt`, `scrub-size.cjs`, `scrub-size.out.txt` | DESIGN.md. In `notes.txt` a local fetch time now reads as the date only |
 
 ## What is not here, and why
 
@@ -51,7 +51,7 @@ Kept privately, not committed, because they were not read in full for the public
 
 Not committed by design:
 
-- test files and type-checked scratch named by the reports: `_work/started-day-proof.test.ts`, `_work/started-day-fk-probe.test.ts`, `studio-side-proof/`, `erasure-scope-probes/`, `_work/screen-contract-*`, `atomicity-spike-src/` (its source is printed in the appendix of `prove-atomicity.md`) and `tsconfig.spike-dryrun.json`. A `.test.ts` or `.ts` file in this folder would be picked up by the App's typecheck and test tooling;
+- test files and type-checked scratch named by the reports: `_work/started-day-proof.test.ts`, `_work/started-day-fk-probe.test.ts`, `studio-side-proof/`, `erasure-scope-probes/`, `_work/screen-contract-*`, `atomicity-spike-src/` (its source is printed in the appendix of `prove-atomicity.md`) and `tsconfig.spike-dryrun.json`. The App's typecheck includes every `.ts` file in this folder and its test tooling finds `.test.ts` files, so these were left out rather than adapted. The one `.ts` probe that is committed, `_work/judge-ref-probe.ts`, had its import rewritten so that it type-checks where it stands (above);
 - `skeptic-c4-reoff.mjs`, which DESIGN.md cites as read by the review and not re-run;
 - `attack-survived.json`, the attack round's raw record, which no document cites;
 - databases, generated folders and earlier drafts of DESIGN.md (D59).

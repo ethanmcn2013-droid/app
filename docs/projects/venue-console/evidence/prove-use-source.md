@@ -1,6 +1,6 @@
 # Venue console: is there a venue-safe source for "couples used their plans"
 
-Read-only investigation for the venue console build (ADR-009 option 1). Nothing in any repository was changed. Scratch scripts are in `use-source-scratch/` beside this file. (Proof-folder copy: the four checkout paths below were rewritten as checkout names; nothing else changed.) All seeded data is invented.
+Read-only investigation for the venue console build (ADR-009 option 1). Nothing in any repository was changed. Probe scripts are in `use-source-probes/` beside this file. (Proof-folder copy: the four checkout paths below were rewritten as checkout names, and the probe folder, first called `use-source-scratch/`, was renamed; nothing else changed.) All seeded data is invented.
 
 Paths used below:
 
@@ -142,7 +142,7 @@ SELECT label, COUNT(*) AS couples FROM used GROUP BY label ORDER BY label
 
 Only `(label, couples)` leaves the database. The server then turns each day into `count >= 3` and discards the count. The production version must also clamp every period to `now - 35 days`.
 
-**Proof it does what it says.** `use-source-scratch/use-query-check.mjs` builds an in-memory database from the App's own migrations through `freshMemoryDb` (APP `src/server/db/memory-test-db.ts:27-67`), adds a scratch `organisation_plans` table, seeds two invented venues and runs the statement. Run from APP with `node --import tsx --import ./src/test/register-server-only.mjs <file>`. Re-run on the final state, all assertions passed:
+**Proof it does what it says.** `use-source-probes/use-query-check.mjs` builds an in-memory database from the App's own migrations through `freshMemoryDb` (APP `src/server/db/memory-test-db.ts:27-67`), adds a scratch `organisation_plans` table, seeds two invented venues and runs the statement. Run from APP with `node --import tsx --import ./src/test/register-server-only.mjs <file>`. Re-run on the final state, all assertions passed:
 
 - Venue A by Irish day: 6 April 3, 7 April 2, 8 April 2, 9 April 2, 10 April 2, 11 April 3, 12 April 3. Marks on 6, 11 and 12 April only.
 - Venue B: 10 April 3. Venue B's couples did not lift venue A's 10 April above 2.
@@ -173,7 +173,7 @@ USE TEMP B-TREE FOR GROUP BY
 
 **Isolation.** This is a cross-tenant read of `entitlements`, a governed table (APP `src/server/tenant-scope-rules.mjs:153-205`). It needs a written `isolation-ok` justification in the form already used at APP `src/server/venue-issuance/canonical.ts:60-62` and APP `src/app/api/internal/partner-stats/route.ts:97-103`.
 
-The static gate will not ask for it. `classifyRead` only recognises a Drizzle chain that starts `.from(<governed table>)` (tenant-scope-rules.mjs:318-320). `use-source-scratch/gate-check.mjs` ran the App's own `classifyRead` over four ways of writing this read:
+The static gate will not ask for it. `classifyRead` only recognises a Drizzle chain that starts `.from(<governed table>)` (tenant-scope-rules.mjs:318-320). `use-source-probes/gate-check.mjs` ran the App's own `classifyRead` over four ways of writing this read:
 
 | Shape | Gate result |
 |---|---|

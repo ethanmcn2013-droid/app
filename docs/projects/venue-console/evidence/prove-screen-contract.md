@@ -31,7 +31,7 @@ Ran, from APP:
 - `node --import tsx --import ./src/test/register-server-only.mjs <proof folder>/_work/screen-contract-app-numbers.ts`: prints the review fixture's figures.
 - `node --import tsx --import ./src/test/register-server-only.mjs <proof folder>/_work/screen-contract-final-keys.ts`: runs every key proposed in section 8 through `VENUE_FORBIDDEN_KEY_PATTERN` and probes the pure rules. Result: no hits.
 
-The three scripts are in `_work/` of the proof folder. They write nothing. They are not committed to it (see its README.md): the `.ts` files would be picked up by the App's typecheck.
+The three scripts are in `_work/` of the proof folder. They write nothing. They are not committed to it (see its README.md): the App's typecheck would pick up the `.ts` files, so they were left out rather than adapted.
 
 ## 3. Rules that shape every screen
 

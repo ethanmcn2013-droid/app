@@ -1,6 +1,7 @@
 /* Proof-folder copy (committed 3 December 2026 by WP-RECORDS). Only the App path was changed: it is now
- * worked out from this file's place in docs/projects/venue-console/evidence/use-source-scratch/. */
-/* Scratch check for prove-use-source.md: what the App's static tenant gate
+ * worked out from this file's place in docs/projects/venue-console/evidence/use-source-probes/. The folder
+ * was renamed from use-source-scratch/ and this comment no longer calls the file scratch. */
+/* Probe for prove-use-source.md: what the App's static tenant gate
  * says about three ways of writing the venue use read. Reads the App's rules
  * file; writes nothing. Run with plain node. */
 import { fileURLToPath, pathToFileURL } from "node:url";

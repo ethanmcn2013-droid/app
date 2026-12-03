@@ -1,8 +1,9 @@
 /* eslint-disable react-hooks/rules-of-hooks -- useByPeriod is a plain query helper here, not a React hook */
 /* Proof-folder copy (committed 3 December 2026 by WP-RECORDS). Only the App path was changed: it is now
- * worked out from this file's place in docs/projects/venue-console/evidence/use-source-scratch/,
- * and the ESLint line above was added. */
-/* Scratch check for prove-use-source.md. INVENTED data only.
+ * worked out from this file's place in docs/projects/venue-console/evidence/use-source-probes/,
+ * and the ESLint line above was added. The folder was renamed from use-source-scratch/ and this comment
+ * no longer calls the file scratch. */
+/* Probe for prove-use-source.md. INVENTED data only.
  *
  * Builds an in-memory database from the App's own migration files (through
  * the App's freshMemoryDb helper), adds a SCRATCH organisation_plans table

@@ -1,8 +1,9 @@
 // Skeptic probe for gates-6: is loosening organisations' CHECKs a rebuild that "spreads to every console table"?
 // Proof-folder copy (committed 3 December 2026 by WP-RECORDS). The absolute path given to createRequire
 // was rewritten as a path to the App root, and the relative path to DESIGN.md now points at the committed
-// design beside this folder. skeptic-gates-6-rebuild.out.txt is its output from the design session, with
-// the temporary and scratch paths in its closing stack trace replaced by <temp> and <proof folder>.
+// design beside this folder. skeptic-gates-6-rebuild.out.txt is its output from the design session, cut
+// after the last line the probe prints: the final rmSync of its temporary folder then failed with EBUSY on
+// Windows (the database file was still held open), a cleanup fault after every result was printed.
 // Applies DESIGN.md 2.1 to a temp file-backed libSQL db, inserts one venue with a member, then runs the App's own
 // precedented rebuild order (0036: create *_new, copy, DROP old, RENAME new -> old name) through client.migrate,
 // the FK-safe envelope the receipt runner uses for ledger entries with migrationEnvelope "libsql-migrate".
