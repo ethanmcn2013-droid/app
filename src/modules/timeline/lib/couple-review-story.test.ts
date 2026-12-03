@@ -8,7 +8,7 @@
  *   3. That every state in the couple story is derived from the sample's
  *      today, and reads the way the story needs on each day it is shown.
  *
- * Run with: node --import tsx --import ./src/test/register-server-only.mjs --test src/server/demo/couple-review-story.test.ts
+ * Run with: node --import tsx --import ./src/test/register-server-only.mjs --test src/modules/timeline/lib/couple-review-story.test.ts
  */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -143,7 +143,7 @@ function probe(env: Record<string, string>) {
   ]) delete clean[name];
   const result = spawnSync(
     process.execPath,
-    ["--import", "tsx", "--import", "./src/test/register-server-only.mjs", "src/test/review-story-probe.ts"],
+    ["--import", "tsx", "--import", "./src/test/register-server-only.mjs", "src/modules/timeline/lib/review-story-probe.ts"],
     { cwd: process.cwd(), env: { ...clean, ...env }, encoding: "utf8" },
   );
   return {

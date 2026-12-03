@@ -3,11 +3,11 @@
  *
  * The story and its day are read once, at module load, so the only honest way
  * to test the environment wiring is a fresh process per environment.
- * src/server/demo/couple-review-story.test.ts runs this file that way and
+ * src/modules/timeline/lib/couple-review-story.test.ts runs this file that way and
  * reads the JSON it prints. A bad day makes it exit non-zero, which is the
  * behaviour under test.
  *
- * Run with: node --import tsx --import ./src/test/register-server-only.mjs src/test/review-story-probe.ts
+ * Run with: node --import tsx --import ./src/test/register-server-only.mjs src/modules/timeline/lib/review-story-probe.ts
  */
 import { PINNED_REVIEW_CALENDAR_FRAME } from "@/lib/calendar-frame";
 import { REVIEW_STORY } from "@/lib/review-story";
