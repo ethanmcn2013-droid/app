@@ -311,6 +311,25 @@ shared heavy queue.
 | Measured gate, phone, register | `audit.mjs --lab=<lab> --viewport=390x844 --v=register` | exit 0. 144 of 144 pass. Totals all 0 |
 | Every state loads | a frame loop: 16 states, both rooms, 1440, 1280, 768 and 390 | exit 0. 128 frames, none with a console error, a request off the file system or sideways scroll |
 
+### Round 1 gates, at the four sizes
+
+Run on 3 December 2026 against `c2e744dc` (master, `lib.js`, `fixture.js`
+and the lab CSS unchanged since), one at a time through the shared heavy
+queue. Each measured run covers all sixteen states. No finding, so no fix and
+no gate correction.
+
+| Check | Command | Result |
+|---|---|---|
+| Measured, 1440 x 900, counter | `audit.mjs --lab=<lab> --json --viewport=1440x900` | exit 0. Totals all 0 |
+| Measured, 1440 x 900, register | the same with `--v=register` | exit 0. Totals all 0 |
+| Measured, 1280 x 800, counter | `--viewport=1280x800` | exit 0. Totals all 0 |
+| Measured, 1280 x 800, register | `--viewport=1280x800 --v=register` | exit 0. Totals all 0 |
+| Measured, 768 x 1024, counter | `--viewport=768x1024` | exit 0. Totals all 0 |
+| Measured, 768 x 1024, register | `--viewport=768x1024 --v=register` | exit 0. Totals all 0 |
+| Measured, 390 x 844, counter | `--viewport=390x844` | exit 0. Totals all 0 |
+| Measured, 390 x 844, register | `--viewport=390x844 --v=register` | exit 0. Totals all 0 |
+| Behaviour gate, full | `node interaction-check.mjs` | exit 0. 448 assertions, 0 failing |
+
 The audit totals are colours, weights, families, contrast, targets, radii,
 motion, ramp and leading. Frames were read back at every size for Home, and
 at the sizes that changed for the other states. They are working files and
