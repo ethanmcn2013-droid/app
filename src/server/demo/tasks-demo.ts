@@ -2,11 +2,13 @@ import "server-only";
 
 import type { DomainId } from "@/lib/domains";
 import type { LaneId, Priority, Task, UserId } from "@/lib/data";
+import { REVIEW_STORY } from "@/lib/review-story";
 import {
   REVIEW_MENU_MILESTONE,
   REVIEW_PRIMARY_PROJECT,
   REVIEW_SUITE_FIXTURE,
 } from "@/lib/review-suite-fixture";
+import { coupleTasksAt } from "@/server/demo/couple-tasks-demo";
 
 /**
  * In-memory demo dataset for Signal Tasks.
@@ -27,7 +29,9 @@ export const DEMO_WORKSPACE_ID = REVIEW_SUITE_FIXTURE.workspace.id;
 export const DEMO_WORKSPACE_SLUG = REVIEW_SUITE_FIXTURE.workspace.slug;
 export const DEMO_WORKSPACE_NAME = REVIEW_SUITE_FIXTURE.workspace.name;
 export const DEMO_SPONSOR_NAME = "The Orchard";
-export const DEMO_PRIMARY_USE_CASE = "venue";
+// A couple who redeems a venue's code is set up as "wedding", never as the
+// venue (src/app/welcome/page.tsx). The default story is the venue team's.
+export const DEMO_PRIMARY_USE_CASE = REVIEW_STORY.story === "couple" ? "wedding" : "venue";
 export const DEMO_DOMAIN: DomainId = "wedding";
 export const DEMO_SHARE_TOKEN = "review-the-orchard";
 export const DEMO_PRIMARY_PROJECT_ID = REVIEW_PRIMARY_PROJECT.id;
@@ -247,5 +251,7 @@ function toTask(s: Seed): Task {
 }
 
 export function demoTasks(): Task[] {
+  // The couple review story has its own tasks, derived from the sample's today.
+  if (REVIEW_STORY.story === "couple") return coupleTasksAt(REVIEW_STORY.today);
   return SEED.map((s, index) => ({ ...toTask(s), seq: index + 1 }));
 }

@@ -405,6 +405,7 @@
     "src/lib/projects/project-console.test.ts",
     "src/lib/home/home-bento.test.ts",
     "src/server/home/home-bento-read.test.ts",
+    "src/modules/timeline/lib/couple-review-story.test.ts",
     "src/lib/projects/project-files-analytics.test.ts",
     "src/lib/projects/sidebar-projects.test.ts",
     "src/lib/projects/combined-timeline.test.ts",

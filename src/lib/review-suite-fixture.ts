@@ -6,7 +6,45 @@
  * can consume the same review truth without creating a second data boundary.
  * Production access still resolves through the normal membership checks.
  */
-export const REVIEW_SUITE_FIXTURE = {
+import {
+  COUPLE_STORY_IDENTITY,
+  COUPLE_WEDDING_DAY,
+  coupleMilestoneStates,
+} from "@/lib/review-couple-story";
+import { REVIEW_STORY, shiftReviewDay } from "@/lib/review-story";
+
+export type ReviewSuiteProject = Readonly<{
+  id: string;
+  slug: string;
+  name: string;
+  oneLiner: string;
+}>;
+
+/** The shape both review stories share. Identifiers are the same in each. */
+export type ReviewSuiteFixture = Readonly<{
+  version: number;
+  user: Readonly<{ id: string; name: string }>;
+  workspace: Readonly<{
+    id: string;
+    slug: string;
+    name: string;
+    ownerName: string;
+    templateId: string;
+    planningPeriodId: string;
+  }>;
+  projects: readonly [ReviewSuiteProject, ...ReviewSuiteProject[]];
+  primaryDate: Readonly<{ label: string; date: string }>;
+  journey: Readonly<{
+    sourceNoteId: string;
+    audiencePublicationId: string;
+    evidenceAssociationId: string;
+  }>;
+  reviewToday: string;
+  lastUpdatedAt: string;
+}>;
+
+/** The default review story: The Orchard's events team. */
+const DEFAULT_REVIEW_SUITE_FIXTURE = {
   version: 3,
   user: {
     id: "demo-user",
@@ -60,6 +98,34 @@ export const REVIEW_SUITE_FIXTURE = {
   lastUpdatedAt: "2026-07-15T18:30:00.000Z",
 } as const;
 
+/**
+ * The couple review story (NEXT_PUBLIC_SIGNAL_REVIEW_STORY=couple): the same
+ * identifiers, but the plan is Mara & Finn's own. One Project, no other
+ * couples, and "today" is the story day from src/lib/review-story.ts. The
+ * plan is touched the evening before whichever day that is.
+ */
+export function coupleReviewSuiteFixture(today: string): ReviewSuiteFixture {
+  return {
+    ...DEFAULT_REVIEW_SUITE_FIXTURE,
+    user: { id: DEFAULT_REVIEW_SUITE_FIXTURE.user.id, name: COUPLE_STORY_IDENTITY.userName },
+    workspace: {
+      ...DEFAULT_REVIEW_SUITE_FIXTURE.workspace,
+      name: COUPLE_STORY_IDENTITY.workspaceName,
+      ownerName: COUPLE_STORY_IDENTITY.ownerName,
+    },
+    // Their own plan, in their own words: "we", where the venue team says "the couple".
+    projects: [{ ...DEFAULT_REVIEW_SUITE_FIXTURE.projects[0], oneLiner: "What is settled, what comes next, and what we can share." }],
+    primaryDate: { label: DEFAULT_REVIEW_SUITE_FIXTURE.primaryDate.label, date: COUPLE_WEDDING_DAY },
+    reviewToday: today,
+    lastUpdatedAt: `${shiftReviewDay(today, -1)}T18:30:00.000Z`,
+  };
+}
+
+export const REVIEW_SUITE_FIXTURE: ReviewSuiteFixture =
+  REVIEW_STORY.story === "couple"
+    ? coupleReviewSuiteFixture(REVIEW_STORY.today)
+    : DEFAULT_REVIEW_SUITE_FIXTURE;
+
 export type ReviewTimelineState =
   | "covered"
   | "now"
@@ -79,7 +145,7 @@ export type ReviewTimelineMilestone = Readonly<{
  * The founder-approved Mara & Finn artifact, expressed once so the owner
  * timeline and frozen public share cannot drift apart in review mode.
  */
-export const REVIEW_TIMELINE_MILESTONES: readonly ReviewTimelineMilestone[] = [
+const DEFAULT_REVIEW_TIMELINE_MILESTONES: readonly ReviewTimelineMilestone[] = [
   {
     sourceId: "demo-milestone-we-said-yes",
     publicId: "demo-audience-item-yes",
@@ -151,6 +217,21 @@ export const REVIEW_TIMELINE_MILESTONES: readonly ReviewTimelineMilestone[] = [
     state: "cancelled",
   },
 ] as const;
+
+/**
+ * The same ten milestones on a given day of the couple story: titles, dates
+ * and ids are untouched, and each state is derived from that day
+ * (`coupleMilestoneStates`). The one not going ahead stays that way.
+ */
+export function coupleTimelineMilestonesAt(today: string): readonly ReviewTimelineMilestone[] {
+  const states = coupleMilestoneStates(DEFAULT_REVIEW_TIMELINE_MILESTONES, today);
+  return DEFAULT_REVIEW_TIMELINE_MILESTONES.map((milestone, index) => ({ ...milestone, state: states[index] }));
+}
+
+export const REVIEW_TIMELINE_MILESTONES: readonly ReviewTimelineMilestone[] =
+  REVIEW_STORY.story === "couple"
+    ? coupleTimelineMilestonesAt(REVIEW_STORY.today)
+    : DEFAULT_REVIEW_TIMELINE_MILESTONES;
 
 export const REVIEW_PRIMARY_PROJECT = REVIEW_SUITE_FIXTURE.projects[0];
 export const REVIEW_MENU_MILESTONE = REVIEW_TIMELINE_MILESTONES[2];

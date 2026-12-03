@@ -29,10 +29,12 @@
 import type { PlanningPeriodContext } from "./planning/context";
 
 /**
- * One review clock, shared with the review suite. This MUST equal
- * PINNED_REVIEW_CALENDAR_FRAME.today (src/lib/calendar-frame.ts) and
- * REVIEW_SUITE_FIXTURE.reviewToday, or this fixture's Projects read as
- * overdue against the pinned today the rest of the suite renders.
+ * One review clock, shared with the review suite. In the default review
+ * story this MUST equal PINNED_REVIEW_CALENDAR_FRAME.today
+ * (src/lib/calendar-frame.ts) and REVIEW_SUITE_FIXTURE.reviewToday, or this
+ * fixture's Projects read as overdue against the pinned today the rest of the
+ * suite renders. The couple review story (src/lib/review-story.ts) can move
+ * that day; this fixture is not part of it.
  * Guarded by a drift test in `src/lib/project-truth-fixture.test.ts`.
  */
 export const PROJECT_TRUTH_TODAY = "2026-07-16";

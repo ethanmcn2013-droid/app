@@ -1,6 +1,7 @@
 import "server-only";
 
 import { PINNED_REVIEW_CALENDAR_FRAME } from "@/lib/calendar-frame";
+import { REVIEW_STORY } from "@/lib/review-story";
 import { REVIEW_SUITE_FIXTURE } from "@/lib/review-suite-fixture";
 import { taskFocusPath } from "@/lib/product-urls";
 import type { ChatPerson } from "@/components/app/messages/chat-view-model";
@@ -58,7 +59,29 @@ function taskRef(taskId: string) {
   return { id: task.id, title: task.title, status, statusLabel: STATUS_LABEL[status], dueLabel, href: taskFocusPath(task.id) };
 }
 
+/**
+ * The couple review story. Mara is the only member of her own plan: the
+ * venue is a sponsor, never a member, and no venue team speaks here. So there
+ * is the one Project conversation, with nothing waiting in it on any day.
+ */
+function coupleMessagesSnapshot(): DemoMessagesSnapshot {
+  return {
+    actorId: DEMO_USER_ID,
+    project: { id: DEMO_WORKSPACE_ID, name: DEMO_WORKSPACE_NAME },
+    clock: { nowMs: Date.parse(PINNED_REVIEW_CALENDAR_FRAME.nowIso), timeZone: PINNED_REVIEW_CALENDAR_FRAME.timeZone, locale: PINNED_REVIEW_CALENDAR_FRAME.locale },
+    people: [{ id: DEMO_USER_ID, name: REVIEW_SUITE_FIXTURE.user.name }],
+    conversations: [
+      {
+        id: ROOM, kind: "project", title: DEMO_WORKSPACE_NAME, memberIds: [DEMO_USER_ID], unread: 0, mentions: 0,
+        about: `Everyone in ${DEMO_WORKSPACE_NAME} can read and reply here. Messages stay inside this Project.`,
+      },
+    ],
+    messages: [],
+  };
+}
+
 export function demoMessagesSnapshot(): DemoMessagesSnapshot {
+  if (REVIEW_STORY.story === "couple") return coupleMessagesSnapshot();
   const everyone = Object.values(PEOPLE).map((person) => person.id);
   const runSheet = taskRef("demo-t-05");
   const seating = taskRef("demo-t-07");

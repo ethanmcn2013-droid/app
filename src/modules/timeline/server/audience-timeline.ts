@@ -51,7 +51,7 @@ import {
   assertAudienceSourceAuthority,
   type AudienceSourceAuthority,
 } from "@/modules/timeline/server/audience-authority";
-import { REVIEW_AUDIENCE_TIMELINE_DTO } from "@/modules/timeline/lib/review-audience-fixture";
+import { REVIEW_AUDIENCE_PUBLISHED_AT, REVIEW_AUDIENCE_TIMELINE_DTO } from "@/modules/timeline/lib/review-audience-fixture";
 import { isDemoMode } from "@/lib/access-mode";
 import {
   REVIEW_PRIMARY_PROJECT,
@@ -122,7 +122,7 @@ const DEMO_OWNER_PUBLICATION: AudienceOwnerPublication = {
   timezone: "Europe/Dublin",
   state: "published",
   lastUpdatedAt: new Date(DEMO_AUDIENCE_DTO.lastUpdatedAt),
-  publishedAt: new Date(DEMO_AUDIENCE_DTO.lastUpdatedAt),
+  publishedAt: new Date(REVIEW_AUDIENCE_PUBLISHED_AT),
   qualifiedViewCount: 0,
   lastQualifiedViewAt: null,
   activeShareCount: 1,

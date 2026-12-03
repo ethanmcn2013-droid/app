@@ -28,6 +28,8 @@ import {
   type PortfolioMilestone,
   type PortfolioRow,
 } from "@/lib/projects/project-portfolio";
+import { COUPLE_PLAN_STARTED } from "@/lib/review-couple-story";
+import { REVIEW_STORY } from "@/lib/review-story";
 import { REVIEW_PRIMARY_PROJECT, REVIEW_SUITE_FIXTURE, REVIEW_TIMELINE_MILESTONES } from "@/lib/review-suite-fixture";
 import { DEMO_WORKSPACE_ID, DEMO_WORKSPACE_NAME, demoTasks } from "@/server/demo/tasks-demo";
 
@@ -198,11 +200,21 @@ function sampleRow(spec: SampleSpec): PortfolioRow {
   } satisfies PortfolioRow);
 }
 
-/** The made-up rows. Empty outside demo and review. */
+/**
+ * The made-up rows. Empty outside demo and review, and empty in the couple
+ * review story: a couple has one Project, their own wedding.
+ */
 export function reviewSampleRows(): readonly PortfolioRow[] {
-  if (!isDemoMode()) return [];
+  if (!isDemoMode() || REVIEW_STORY.story === "couple") return [];
   return SAMPLES.map(sampleRow);
 }
+
+const COUPLE = REVIEW_STORY.story === "couple";
+/** The couple's plan began the day they redeemed The Orchard's code; the venue team's on 1 January. */
+const REVIEW_PROJECT_CREATED = COUPLE ? COUPLE_PLAN_STARTED : "2026-01-01";
+const REVIEW_PROJECT_PURPOSE = COUPLE
+  ? "Our wedding at The Orchard on Saturday 3 October, with every supplier, date and decision in one place."
+  : `Run ${REVIEW_PRIMARY_PROJECT.name}'s wedding from one place, with every supplier, date and decision accounted for.`;
 
 /**
  * The review Project itself, built from the same fixture its board, overview
@@ -232,14 +244,14 @@ function reviewProjectRow(): PortfolioRow {
           {
             status: "on-track",
             targetDate: REVIEW_SUITE_FIXTURE.primaryDate.date,
-            purpose: `Run ${REVIEW_PRIMARY_PROJECT.name}'s wedding from one place, with every supplier, date and decision accounted for.`,
+            purpose: REVIEW_PROJECT_PURPOSE,
             total: tasks.length,
             complete: tasks.length - open.length,
             overdue: open.filter((task) => task.dueAt && task.dueAt.getTime() < todayMs).length,
           },
         ],
       ]),
-      starts: new Map([[DEMO_WORKSPACE_ID, { firstTaskCreated: null, firstTaskDue: null, projectCreated: "2026-01-01" }]]),
+      starts: new Map([[DEMO_WORKSPACE_ID, { firstTaskCreated: null, firstTaskDue: null, projectCreated: REVIEW_PROJECT_CREATED }]]),
       milestones: new Map([
         [
           DEMO_WORKSPACE_ID,
