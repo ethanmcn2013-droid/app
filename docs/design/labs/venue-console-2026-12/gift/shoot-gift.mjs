@@ -140,6 +140,29 @@ try {
         }
       }
     }
+    /* 1b. Mint takes what was typed: another couple, with no wedding date.
+       Every headline, register line and sentence must follow the field. */
+    if (!ONLY || ONLY.has("stills") || ONLY.has("checks")) {
+      const name = `${key}-mint-typed--${DESK.w}x${DESK.h}`;
+      const context = await newContext(browser, DESK);
+      const page = await context.newPage();
+      const note = watch(page, name);
+      await page.goto(`${MASTER}?scene=give`);
+      await ready(page);
+      await page.fill("#names", "Clodagh & Marcus");
+      await page.fill("#wedding", "");
+      await page.locator("#names").press("Enter");
+      await page.waitForTimeout(1800);
+      await page.evaluate(() => window.__gift.settle());
+      await page.waitForTimeout(200);
+      const seen = await page.evaluate(() => ({ text: (document.querySelector("#main") || document.body).innerText, live: (document.querySelector("[aria-live]") || { textContent: "" }).textContent }));
+      if (!seen.text.includes("Clodagh & Marcus")) note("mint does not show the names that were typed");
+      if (/Orla/.test(seen.text + seen.live)) note("mint still names Orla & Conor after other names were typed");
+      if (!/No wedding date yet/.test(seen.text)) note("mint's register line does not say there is no wedding date");
+      await page.screenshot({ path: path.join(OUT, `${name}.png`) });
+      report.stills.push(`gift/shots/${name}.png`);
+      await context.close();
+    }
     /* 2. The three moments, twelve stills each, stepped by hand. */
     if (!ONLY || ONLY.has("seq")) {
       for (const m of MOMENTS) {
