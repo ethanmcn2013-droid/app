@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Master 4 · system sheet</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./m4.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600&amp;family=Geist+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0}
+.sys,.sys *{box-sizing:border-box}
+.sys h2{margin:0;font-size:12px;line-height:16px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#55555E}
+.sys .mono{font-family:'Geist Mono',ui-monospace,monospace;font-size:12px;line-height:16px}
+.m4{--bg:#FFFFFF;--surface:#FFFFFF;--ink:#0E0E12;--ink-2:#55555E;--ink-3:#6B6B75;--line:#E6E6EA;--edge:#8F8F98;--edge-soft:#C6C6CE;--accent:#4B3DF2;--accent-soft:#E4E1FD;--accent-wash:#F3F2FF;--chip:#F1F1F4;--chip-hover:#E7E7EC;--hover:#F4F4F7;--btn:#0E0E12;--btn-fg:#FFFFFF;--btn-hover:#2A2A33;--error:#C0341D;--track:#DCDCE2;--scrim:rgba(14,14,18,.32);--shadow:0 16px 40px rgba(14,14,18,.12),0 2px 6px rgba(14,14,18,.06)}
+.m4.dark{--bg:#0B0B10;--surface:#14141B;--ink:#F2F2F6;--ink-2:#A9A9B4;--ink-3:#8A8A96;--line:#23232C;--edge:#6E6E7A;--edge-soft:#3A3A46;--accent:#8E86FF;--accent-soft:rgba(142,134,255,.22);--accent-wash:#1B1A2D;--chip:#1C1C25;--chip-hover:#262631;--hover:#1F1F29;--btn:#F2F2F6;--btn-fg:#0B0B10;--btn-hover:#D9D9E0;--error:#FF8A78;--track:#2F2F3A;--scrim:rgba(0,0,0,.6);--shadow:0 16px 40px rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.4)}
+.m4,.m4 *{box-sizing:border-box}
+.m4 .btn-outline{background:var(--bg)}
+.m4 .btn-soft{background:var(--chip)}
+.m4 .pulse{animation:m4pulse 2.4s ease-in-out 2}
+@keyframes m4pulse{0%,100%{box-shadow:0 0 0 0 var(--accent-soft)}50%{box-shadow:0 0 0 6px var(--accent-soft)}}
+@media (prefers-reduced-motion:reduce){.m4 .pulse{animation:none}}
+</style>
+</helmet>
+<div class="sys" style="width: 1440px; min-height: 3000px; padding: 64px; background: #FFFFFF; color: #0E0E12; font-family: 'Geist', ui-sans-serif, system-ui, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased">
+
+<header style="display: flex; justify-content: space-between; align-items: flex-end; gap: 48px; padding-bottom: 28px; border-bottom: 1px solid #E6E6EA">
+<div>
+<p style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #55555E">Signal Timeline · shared page</p>
+<h1 style="margin: 10px 0 0; font-size: 40px; line-height: 44px; font-weight: 600; letter-spacing: -0.035em">Master 4 system</h1>
+</div>
+<p style="margin: 0; max-width: 600px; font-size: 15px; line-height: 22px; color: #55555E; text-align: right">The rules every Master 4 board is built from. One component, driven by data and today’s date: change the milestones, the words and the date, and the page lays itself out on a laptop and on a phone.</p>
+</header>
+
+<div style="display: grid; grid-template-columns: 760px minmax(0, 1fr); column-gap: 56px; row-gap: 56px; margin-top: 40px">
+
+<section>
+<h2>Colour</h2>
+<div style="display: grid; grid-template-columns: 112px 140px 140px minmax(0, 1fr); column-gap: 16px; margin-top: 16px; padding-bottom: 8px; border-bottom: 1px solid #E6E6EA; font-size: 12px; line-height: 16px; color: #6B6B75"><span>Token</span><span>Light</span><span>Dark</span><span>Used for · contrast light / dark</span></div>
+<sc-for list="{{colours}}" as="c" hint-placeholder-count="12">
+<div style="display: grid; grid-template-columns: 112px 140px 140px minmax(0, 1fr); column-gap: 16px; align-items: center; min-height: 40px; padding: 6px 0; border-bottom: 1px solid #F1F1F4">
+<span class="mono" style="color: #0E0E12">{{c.name}}</span>
+<span style="display: flex; align-items: center; gap: 10px"><span style="{{c.lightSw}}"></span><span class="mono" style="color: #55555E">{{c.light}}</span></span>
+<span style="display: flex; align-items: center; gap: 10px"><span style="{{c.darkSw}}"></span><span class="mono" style="color: #55555E">{{c.dark}}</span></span>
+<span style="font-size: 13px; line-height: 18px; color: #55555E">{{c.use}}</span>
+</div>
+</sc-for>
+<p style="margin: 14px 0 0; font-size: 13px; line-height: 20px; color: #55555E"><span style="font-weight: 600; color: #0E0E12">Three roles, no others.</span> Indigo means “next”, plus focus rings and the one product mark (the dot in “timeline.”). Ink fill means “press this”: only the one main button (“Add to my calendar”, or “Get directions” on the day). For you is an ink outline: a label, never a button. Done is grey; the final milestone is ink and never greys. The footer’s “signal.” dot is grey, so the footer carries no colour.</p>
+</section>
+
+<section>
+<h2>Laptop · 1440 × 810, scaled to fit</h2>
+<div style="position: relative; width: 576px; height: 324px; margin-top: 16px; border: 1px solid #C6C6CE; border-radius: 6px; background: #FFFFFF; overflow: hidden">
+<sc-for list="{{zones}}" as="z" hint-placeholder-count="8">
+<div style="{{z.style}}"><span style="font-size: 12px; line-height: 14px; font-weight: 600; color: #4B3DF2">{{z.name}}</span><span style="font-size: 12px; line-height: 14px; color: #55555E">{{z.spec}}</span></div>
+</sc-for>
+</div>
+<ul style="margin: 16px 0 0; padding: 0 0 0 18px; font-size: 13px; line-height: 20px; color: #55555E">
+<li>Margins 64px. Left column 64–924, right column 996–1376: the panel, the right band and the footer share one edge.</li>
+<li>Panel, pinned to the top: label and weekday on the eyebrow line (y 104), “3 October 2026” beside the names, time and place under it, progress just above the button, button bottom on the numeral’s baseline (y 354).</li>
+<li>The bottom band changes with the date: Coming up and Follow along, then On the day and Getting there, then the couple’s note.</li>
+<li>Single scrolling column under 1024px wide, when the board would shrink under 85%, or when the page is zoomed, including a zoom the browser remembered from a past visit.</li>
+</ul>
+</section>
+
+<section>
+<h2>Type · Geist 400 and 600</h2>
+<div style="display: grid; grid-template-columns: 330px 90px 90px minmax(0, 1fr); column-gap: 16px; margin-top: 16px; padding-bottom: 8px; border-bottom: 1px solid #E6E6EA; font-size: 12px; line-height: 16px; color: #6B6B75"><span>Sample</span><span>Laptop</span><span>Phone</span><span>Used for</span></div>
+<sc-for list="{{types}}" as="t" hint-placeholder-count="9">
+<div style="display: grid; grid-template-columns: 330px 90px 90px minmax(0, 1fr); column-gap: 16px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid #F1F1F4">
+<span style="{{t.style}}">{{t.sample}}</span>
+<span class="mono" style="color: #0E0E12">{{t.stage}}</span>
+<span class="mono" style="color: #0E0E12">{{t.phone}}</span>
+<span style="font-size: 13px; line-height: 18px; color: #55555E">{{t.use}}</span>
+</div>
+</sc-for>
+<p style="margin: 14px 0 0; font-size: 13px; line-height: 20px; color: #55555E">Nothing smaller than 12px, and 12px is only for uppercase labels, flags and tags. The laptop board never shrinks below 85%, so 12px never renders below about 10px. On phones, body text is 15–16px and inputs are 16px, so iOS does not zoom.</p>
+</section>
+
+<section>
+<h2>Phone · single column, max 680px, 20px gutters</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 16px; margin-top: 16px">
+<sc-for list="{{phoneCols}}" as="pc" hint-placeholder-count="3">
+<div>
+<p style="margin: 0 0 8px; font-size: 13px; line-height: 18px; font-weight: 600">{{pc.name}}</p>
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid #C6C6CE; border-radius: 14px">
+<sc-for list="{{pc.blocks}}" as="pb" hint-placeholder-count="6">
+<div style="{{pb.style}}"><span style="font-size: 12px; line-height: 14px; font-weight: 600; color: #4B3DF2">{{pb.name}}</span><span style="font-size: 12px; line-height: 14px; color: #55555E">{{pb.spec}}</span></div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+<ul style="margin: 16px 0 0; padding: 0 0 0 18px; font-size: 13px; line-height: 20px; color: #55555E">
+<li>The hero always carries the date, time and place (“Saturday 3 October 2026 · 2pm”, then “The Orchard · [Venue town]”), so “when” is on the first screen.</li>
+<li>Two or more done milestones fold into one line with Show. A passed For you deadline stays visible until the last two days.</li>
+<li>More than 10 milestones: the next 5, every For you and the final are listed; the rest fold into “Show 6 more dates”.</li>
+<li>Coming up does not exist on the phone. The For you block lists only what the guest must do, with a reminder link, and disappears when there is nothing.</li>
+<li>Last two days: time, place and directions come first (the lastDays Tweak can keep the timeline first).</li>
+</ul>
+</section>
+
+<section>
+<h2>Timeline marks, in both themes</h2>
+<sc-for list="{{themes}}" as="th" hint-placeholder-count="2">
+<div class="{{th.cls}}" style="margin-top: 16px; padding: 20px 20px 16px; border-radius: 14px; background: var(--bg); color: var(--ink); border: 1px solid var(--line)">
+<p style="margin: 0 0 14px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2)">{{th.name}}</p>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 18px; column-gap: 12px">
+<div style="display: flex; align-items: center; gap: 12px"><span style="display: flex; align-items: center; justify-content: center; width: 28px; height: 28px"><span style="display: flex; align-items: center; justify-content: center; width: 14px; height: 14px; border-radius: 50%; background: var(--ink-3); color: var(--bg)"><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></span><span style="font-size: 13px; line-height: 18px"><span style="font-weight: 600">Done</span><br><span style="color: var(--ink-2)">14px grey, tick</span></span></div>
+<div style="display: flex; align-items: center; gap: 12px"><span style="display: flex; align-items: center; justify-content: center; width: 28px; height: 28px"><span style="width: 12px; height: 12px; border-radius: 50%; background: var(--ink-3)"></span></span><span style="font-size: 13px; line-height: 18px"><span style="font-weight: 600">Deadline passed</span><br><span style="color: var(--ink-2)">Grey, no tick</span></span></div>
+<div style="display: flex; align-items: center; gap: 12px"><span class="pulse" style="display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--accent); background: var(--bg)"><span style="width: 14px; height: 14px; border-radius: 50%; background: var(--accent)"></span></span><span style="font-size: 13px; line-height: 18px"><span style="font-weight: 600">Next</span><br><span style="color: var(--ink-2)">Pulses twice, holds</span></span></div>
+<div style="display: flex; align-items: center; gap: 12px"><span style="display: flex; align-items: center; justify-content: center; width: 28px; height: 28px"><span style="width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--edge); background: var(--bg)"></span></span><span style="font-size: 13px; line-height: 18px"><span style="font-weight: 600">Upcoming</span><br><span style="color: var(--ink-2)">12px ring</span></span></div>
+<div style="display: flex; align-items: center; gap: 12px"><span style="display: flex; align-items: center; justify-content: center; width: 28px; height: 28px"><span style="width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink); background: var(--bg)"></span></span><span style="font-size: 13px; line-height: 18px"><span style="font-weight: 600">For you</span><br><span style="color: var(--ink-2)">Ink ring, flag above</span></span></div>
+<div style="display: flex; align-items: center; gap: 12px"><span style="display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--ink); background: var(--bg); color: var(--ink)"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V3.5"></path><path d="M5 4h13l-3 4.5 3 4.5H5z"></path></svg></span><span style="font-size: 13px; line-height: 18px"><span style="font-weight: 600">Final</span><br><span style="color: var(--ink-2)">Ink ring, flag</span></span></div>
+<div style="display: flex; align-items: center; gap: 12px"><span style="display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--accent); background: var(--bg); color: var(--accent)"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V3.5"></path><path d="M5 4h13l-3 4.5 3 4.5H5z"></path></svg></span><span style="font-size: 13px; line-height: 18px"><span style="font-weight: 600">Final, next</span><br><span style="color: var(--ink-2)">Indigo ring, flag</span></span></div>
+<div style="display: flex; align-items: center; gap: 12px"><span style="display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--ink); background: var(--ink); color: var(--bg)"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V3.5"></path><path d="M5 4h13l-3 4.5 3 4.5H5z"></path></svg></span><span style="font-size: 13px; line-height: 18px"><span style="font-weight: 600">Final, done</span><br><span style="color: var(--ink-2)">Filled ink</span></span></div>
+</div>
+</div>
+</sc-for>
+<p style="margin: 14px 0 0; font-size: 13px; line-height: 20px; color: #55555E">With more than 10 milestones, labels go to Next first, then For you, the final date, key dates the owner flags (mocks, orals, graduation), then the first date, then any that fit. Every unlabelled dot is a button: hover, focus or tap shows its name and date, Escape hides it, and “See all 16 dates” lists the rest.</p>
+</section>
+
+<section>
+<h2>Countdown</h2>
+<div style="margin-top: 12px">
+<sc-for list="{{counts}}" as="k" hint-placeholder-count="7">
+<div style="display: grid; grid-template-columns: 190px minmax(0, 1fr); column-gap: 16px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid #F1F1F4">
+<span style="font-size: 13px; line-height: 18px; color: #55555E">{{k.when}}</span>
+<span style="font-size: 15px; line-height: 22px"><span style="font-weight: 600">{{k.big}}</span> {{k.rest}}</span>
+</div>
+</sc-for>
+</div>
+<p style="margin: 14px 0 0; font-size: 13px; line-height: 20px; color: #55555E">Screen readers hear one sentence: “79 days until the wedding day.” On the day it adds the time: “Today is the wedding day. Ceremony at 2pm.”</p>
+</section>
+
+</div>
+
+<section style="margin-top: 56px">
+<h2>Components, in both themes</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; margin-top: 16px">
+<sc-for list="{{themes}}" as="th" hint-placeholder-count="2">
+<div class="{{th.cls}}" style="padding: 24px; border-radius: 16px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); font-family: 'Geist', ui-sans-serif, system-ui, sans-serif">
+<p style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2)">{{th.name}}</p>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px">
+<span class="btn-solid" style="display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 18px 0 20px; border-radius: 999px; background: var(--btn); color: var(--btn-fg); font-size: 14px; line-height: 20px; font-weight: 600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"></rect><path d="M3.5 10h17"></path><path d="M8 3v4"></path><path d="M16 3v4"></path></svg>Add to my calendar</span>
+<span class="btn-outline" style="display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px 0 16px; border: 1px solid var(--edge); border-radius: 999px; font-size: 14px; line-height: 20px; color: var(--ink)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"></path><path d="M7.5 7.5L12 3l4.5 4.5"></path><path d="M8 11H6a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 18 11h-2"></path></svg>Share this timeline</span>
+<span class="btn-outline" style="display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px 0 16px; border: 1px solid var(--edge); border-radius: 999px; font-size: 14px; line-height: 20px; color: var(--ink)">Directions</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px">
+<span style="display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--accent-wash); color: var(--accent); font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase">Next</span>
+<span style="display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border: 1.5px solid var(--ink); border-radius: 999px; color: var(--ink); font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase">For you</span>
+<span style="display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border: 1.5px solid var(--ink); border-radius: 999px; color: var(--ink); font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase">For guests</span>
+<span style="font-size: 13px; line-height: 18px; color: var(--ink-2)">“For guests” is the couple’s own view of the same tag.</span>
+</div>
+<p style="margin: 20px 0 6px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink)">Email address</p>
+<div style="display: flex; align-items: center; height: 48px; border: 1px solid var(--edge); border-radius: 999px; background: var(--bg)"><span style="flex: 1; padding-left: 18px; font-size: 15px; color: var(--ink-3)">you@example.com</span><span class="btn-soft" style="display: inline-flex; align-items: center; height: 38px; margin-right: 4px; padding: 0 16px; border-radius: 999px; background: var(--chip); font-size: 14px; font-weight: 600; color: var(--ink)">Email me updates</span></div>
+<p style="margin: 8px 0 0; font-size: 13px; line-height: 18px; color: var(--ink-3)">Emails come from Signal for Mara &amp; Finn. Unsubscribe in one click · Privacy</p>
+<div style="display: flex; align-items: center; height: 48px; margin-top: 14px; border: 1px solid var(--accent); border-radius: 999px; background: var(--bg); box-shadow: 0 0 0 1px var(--accent), 0 0 0 5px var(--accent-soft)"><span style="flex: 1; padding-left: 18px; font-size: 15px; color: var(--ink)">aunt.maeve@eircom.net</span><span style="display: inline-flex; align-items: center; height: 38px; margin-right: 4px; padding: 0 16px; border-radius: 999px; background: var(--chip); font-size: 14px; font-weight: 600; color: var(--ink)">Email me updates</span></div>
+<div style="display: flex; align-items: center; height: 48px; margin-top: 14px; border: 1px solid var(--error); border-radius: 999px; background: var(--bg)"><span style="flex: 1; padding-left: 18px; font-size: 15px; color: var(--ink)">maeve@eircom</span><span style="display: inline-flex; align-items: center; height: 38px; margin-right: 4px; padding: 0 16px; border-radius: 999px; background: var(--chip); font-size: 14px; font-weight: 600; color: var(--ink)">Email me updates</span></div>
+<p style="margin: 8px 0 0; font-size: 13px; line-height: 18px; color: var(--ink-3)"><span style="display: block; color: var(--error)">Check for a typo. It should look like name@example.com.</span>Unsubscribe in one click · Privacy</p>
+<div style="display: flex; align-items: center; gap: 12px; height: 48px; margin-top: 14px; padding: 0 5px 0 16px; border-radius: 999px; background: var(--chip); color: var(--ink)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"></rect><path d="M4 7.5l8 5.5 8-5.5"></path></svg><span style="flex: 1; font-size: 14px">Sent to <span style="font-weight: 600">m•••@example.com</span></span><span style="display: inline-flex; align-items: center; height: 38px; padding: 0 14px; font-size: 14px; color: var(--ink-2)">Resend</span></div>
+<div style="display: flex; align-items: center; gap: 12px; height: 48px; margin-top: 10px; padding: 0 5px 0 14px; border-radius: 999px; background: var(--chip); color: var(--ink)"><span style="display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: var(--bg)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span><span style="flex: 1; font-size: 14px">Following as <span style="font-weight: 600">m•••@example.com</span></span><span style="display: inline-flex; align-items: center; height: 38px; padding: 0 14px; font-size: 14px; color: var(--ink-2)">Unfollow</span></div>
+<p style="margin: 8px 0 0; font-size: 13px; line-height: 18px; color: var(--ink-2)">Next email: Sat 29 Aug · RSVP deadline reminder</p>
+</div>
+</sc-for>
+</div>
+<p style="margin: 14px 0 0; font-size: 13px; line-height: 20px; color: #55555E">The three follow states share one 48px row in the same place: the field, then “Sent to …” with Resend, then “Following as …” with Unfollow. On phones the button sits under the field as a full-width outline, so it has a visible edge in dark mode.</p>
+</section>
+
+<section style="margin-top: 56px">
+<h2>States, by date</h2>
+<div style="display: grid; grid-template-columns: 150px repeat(5, minmax(0, 1fr)); column-gap: 16px; margin-top: 16px; padding-bottom: 8px; border-bottom: 1px solid #E6E6EA; font-size: 12px; line-height: 16px; color: #6B6B75"><span>Moment</span><span>Panel</span><span>Bottom left</span><span>Bottom right (guest)</span><span>Couple’s view</span><span>Phone order</span></div>
+<sc-for list="{{states}}" as="st" hint-placeholder-count="5">
+<div style="display: grid; grid-template-columns: 150px repeat(5, minmax(0, 1fr)); column-gap: 16px; padding: 12px 0; border-bottom: 1px solid #F1F1F4; font-size: 13px; line-height: 19px; color: #55555E">
+<span style="font-weight: 600; color: #0E0E12">{{st.when}}</span><span>{{st.panel}}</span><span>{{st.left}}</span><span>{{st.right}}</span><span>{{st.owner}}</span><span>{{st.phone}}</span>
+</div>
+</sc-for>
+</section>
+
+<div style="display: grid; grid-template-columns: 760px minmax(0, 1fr); column-gap: 56px; margin-top: 56px">
+<section>
+<h2>Template rules</h2>
+<div style="margin-top: 12px">
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="10">
+<div style="display: grid; grid-template-columns: 170px minmax(0, 1fr); column-gap: 16px; padding: 12px 0; border-bottom: 1px solid #F1F1F4">
+<span style="font-size: 13px; line-height: 20px; font-weight: 600">{{r.when}}</span>
+<span style="font-size: 13px; line-height: 20px; color: #55555E">{{r.rule}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+<section>
+<h2>Follow along, in order</h2>
+<ol style="margin: 12px 0 0; padding: 0 0 0 18px; font-size: 13px; line-height: 20px; color: #55555E">
+<sc-for list="{{followSteps}}" as="f" hint-placeholder-count="6"><li style="margin-bottom: 8px">{{f.text}}</li></sc-for>
+</ol>
+<h2 style="margin-top: 32px">Accessibility, as built</h2>
+<ul style="margin: 12px 0 0; padding: 0 0 0 18px; font-size: 13px; line-height: 20px; color: #55555E">
+<sc-for list="{{a11y}}" as="a" hint-placeholder-count="8"><li style="margin-bottom: 6px">{{a.text}}</li></sc-for>
+</ul>
+</section>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const sw = (hex) => 'flex: none; width: 22px; height: 22px; border-radius: 6px; border: 1px solid rgba(14,14,18,.12); background: ' + hex;
+    const colours = [
+      ['bg', '#FFFFFF', '#0B0B10', 'Page'],
+      ['ink', '#0E0E12', '#F2F2F6', 'Names, countdown, titles · 19.3 / 17.6'],
+      ['ink-2', '#55555E', '#A9A9B4', 'Labels, place, supporting text · 7.4 / 8.4'],
+      ['ink-3', '#6B6B75', '#8A8A96', 'Dates, meta, done dots · 5.3 / 5.8'],
+      ['line', '#E6E6EA', '#23232C', 'Dividers'],
+      ['edge', '#8F8F98', '#6E6E7A', 'Field, Share and outline button edges, upcoming dots · 3.2 / 3.9'],
+      ['edge-soft', '#C6C6CE', '#3A3A46', 'Timeline line (state is carried by dots and text)'],
+      ['accent', '#4B3DF2', '#8E86FF', 'Next, focus rings, the “timeline.” dot · 6.5 / 6.6'],
+      ['accent-wash', '#F3F2FF', '#1B1A2D', 'Behind the Next tag · tag text 5.8 / 5.7'],
+      ['btn', '#0E0E12', '#F2F2F6', 'The one filled button · its text 19.3 / 17.6'],
+      ['chip', '#F1F1F4', '#1C1C25', 'Email button inside the field, pending and following pills'],
+      ['error', '#C0341D', '#FF8A78', 'Email error · 5.6 / 8.6']
+    ].map((r) => ({ name: r[0], light: r[1], dark: r[2], use: r[3], lightSw: sw(r[1]), darkSw: sw(r[2]) }));
+    const z = (name, spec, x, y, w, h) => ({ name: name, spec: spec, style: 'position: absolute; left: ' + (x * 0.4) + 'px; top: ' + (y * 0.4) + 'px; width: ' + (w * 0.4) + 'px; height: ' + (h * 0.4) + 'px; display: flex; flex-direction: column; gap: 2px; padding: 5px 7px; border: 1px dashed rgba(75,61,242,.45); background: rgba(75,61,242,.05); overflow: hidden' });
+    const zones = [
+      z('Header', 'y 0–64', 64, 0, 1312, 64),
+      z('Hero', '104–362', 64, 104, 880, 258),
+      z('Panel', '104–354', 996, 104, 380, 250),
+      z('Timeline', '380–540', 64, 380, 1312, 160),
+      z('Bottom left', '552–740', 64, 552, 860, 200),
+      z('Bottom right', '552–752', 996, 552, 380, 200),
+      z('Footer', '752–810', 64, 752, 1312, 58)
+    ];
+    const t = (sample, size, weight, lh, ls, stage, phone, use, extra) => ({ sample: sample, stage: stage, phone: phone, use: use, style: 'font-size: ' + size + 'px; line-height: ' + lh + '; font-weight: ' + weight + '; letter-spacing: ' + ls + '; white-space: nowrap; overflow: hidden; ' + (extra || '') });
+    const types = [
+      t('79', 96, 600, '0.82', '-0.06em', '200/600', '112/600', 'Countdown number (168 and 72 for Today, Married, Open)'),
+      t('Mara & Finn', 56, 600, '1', '-0.04em', '64/600', '40 or 30', 'Names, measured to fit; never clipped or cut'),
+      t('3 October 2026', 32, 600, '1.2', '-0.035em', '32/600', 'hero 17/600', 'The date; weekday sits on the label line'),
+      t('days until', 24, 400, '1.25', '-0.02em', '24/400', '18/400', 'Countdown words, day counts, plan times'),
+      t('From Mara & Finn: a note', 20, 400, '1.4', '-0.01em', '20/400', '18/400', 'The couple’s note afterwards'),
+      t('Get reminders before…', 15, 400, '1.45', '0', '15/400', '16/400', 'Body, Coming up titles, place, time'),
+      t('Menu tasting', 14, 400, '1.3', '0', '14/400·600', '16/400·600', 'Timeline titles, buttons, menus'),
+      t('1 Aug · Updated 15 July', 13, 400, '1.4', '0', '13/400', '13–14', 'Dates, notes, meta, help lines, footer'),
+      t('Coming up · Next · For you', 12, 600, '1.35', '0.14em', '12/600 caps', '12/600 caps', 'Section labels, flags and tags only', 'text-transform: uppercase; color: #55555E')
+    ];
+    const pb = (name, spec, h, accent) => ({ name: name, spec: spec, style: 'display: flex; flex-direction: column; gap: 2px; min-height: ' + h + 'px; padding: 6px 8px; border-radius: 8px; border: 1px dashed ' + (accent ? 'rgba(14,14,18,.55)' : 'rgba(75,61,242,.45)') + '; background: ' + (accent ? 'rgba(14,14,18,.04)' : 'rgba(75,61,242,.05)') });
+    const phoneCols = [
+      { name: 'Normal days', blocks: [pb('Header', 'wordmark, Share', 26), pb('Hero', 'names, 79 days, date · 2pm, place', 58), pb('Milestones', 'done folded, Next “In 16 days”', 92), pb('Calendar card', 'progress, Add to my calendar', 40, true), pb('For you', 'RSVP, note, reminder link', 40), pb('Follow along', 'label, field, button', 48), pb('Footer', 'Gifted by The Orchard', 26)] },
+      { name: 'Last two days', blocks: [pb('Header', 'wordmark, Share', 26), pb('Hero', '1 day until · date · 2pm', 58), pb('On the day', 'plan, note, address, buttons', 110, true), pb('Milestones', '8 done · final row', 40), pb('Footer', 'credit', 26)] },
+      { name: 'Afterwards', blocks: [pb('Header', 'wordmark, Share', 26), pb('Hero', 'Married at The Orchard · date', 58), pb('Milestones', 'All 9 are complete · Show', 30), pb('From the couple', 'their note, 18px', 70, true), pb('Email updates', 'only if following', 30), pb('Footer', 'credit · Planning your own day?', 26)] }
+    ];
+    const counts = [
+      { when: '2 days or more', big: '79', rest: 'days until the wedding day' },
+      { when: 'The day before', big: '1', rest: 'day until the wedding day' },
+      { when: 'On the day', big: 'Today', rest: 'is the wedding day' },
+      { when: 'Afterwards (wedding)', big: 'Married', rest: 'at The Orchard' },
+      { when: 'School, counts to next', big: '14', rest: 'days until Midterm break' },
+      { when: 'Shop, after opening', big: 'Open', rest: 'now at [Shop address]' },
+      { when: 'School, after the last date', big: 'Exams', rest: 'began on 9 June 2027 (built from the date)' }
+    ];
+    const themes = [{ cls: 'm4', name: 'Light' }, { cls: 'm4 dark', name: 'Dark' }];
+    const states = [
+      { when: '2 days or more', panel: 'Label · weekday, date, time, place, progress, Add to my calendar', left: 'Coming up: up to 3 rows, never the hero’s own target; meta shows what’s new since the last visit, or a real Updated date', right: 'Follow along: field, then Check your inbox, then Following with the next email date', owner: 'Edit and Share in the header; Guest updates with count, next email and the invitations tip', phone: 'Hero with date, milestones, calendar card, For you, Follow along' },
+      { when: 'Nothing left before the final', panel: 'As above', left: '“All 8 milestones before the wedding day are done.”', right: 'Follow along', owner: 'Guest updates', phone: 'As above, For you hidden' },
+      { when: 'The day before', panel: 'No progress. Add to my calendar plus a Directions outline button', left: 'On the day: the plan in up to 4 times, then the couple’s note', right: 'Getting there: venue, address with Eircode, travel note', owner: 'Plan on the left, Guest updates on the right', phone: 'On the day card first (Tweak: timeline first)' },
+      { when: 'On the day', panel: 'No progress. Get directions is the one filled button', left: 'On the day', right: 'Getting there', owner: 'Guest updates', phone: 'On the day card first, Get directions filled' },
+      { when: 'Afterwards', panel: 'Label · weekday and date only', left: 'From Mara & Finn, their note at 20px; with no note, Thank you for following', right: '“All 9 milestones are complete.” plus the guest’s email status', owner: 'Note status (“emailed to 14 guests on Sat 10 Oct”) and the referral switch', phone: 'Milestones folded, the note, email status; referral in the footer' }
+    ];
+    const rules = [
+      { when: '2 to 10 milestones', rule: 'Even spacing from edge to edge. The first label and flag line up with the 64px margin, the last with the right margin.' },
+      { when: '11 or more', rule: 'Label priority: Next, For you, final, key dates, first, then any that fit. “See all 16 dates” opens a two-column list in date order.' },
+      { when: 'Write from the guest’s side', rule: 'Milestones are named as moments. The couple’s own steps are named as theirs (“Mara & Finn’s menu tasting”), so nobody wonders if they should attend. Next stays in the couple’s order.' },
+      { when: 'Time', rule: 'Optional start and end on the final milestone. With a time, calendar events are timed in Irish time (Europe/Dublin) and the panel reads “Ceremony at 2pm”. Without one, they stay all-day.' },
+      { when: 'The plan', rule: 'Up to 4 times for the last two days (ceremony, reception, dinner, carriages) and one note. Without a plan, the start time stands alone.' },
+      { when: 'Credits', rule: 'Footer credit only when the gifter isn’t the owner, so a shop or school never credits itself. The venue referral appears after the day, in the footer, never in the couple’s note, and the couple can turn it off.' },
+      { when: 'After the final date', rule: 'Wedding: closed, with the couple’s note. Shop: open, with directions, hours and a new, separate opt-in to hear from the shop. School: renew, with a link to next year’s timeline.' },
+      { when: 'Copy that survives data', rule: 'Plurals by count (“1 guest gets”, “0 of 1 milestone done”); no double full stops after names like “Hart & Co.”; “Today” said once per row; “Updated” only from a real edit in the last 60 days.' },
+      { when: 'School calendars', rule: 'Add only the dates still to come (“Add the 13 dates to come”). Google, Apple and Outlook all subscribe to the same feed, so the school’s changes reach every calendar.' },
+      { when: 'Attribution', rule: 'Venue links carry utm_content=footer or after_referral. Signal links carry ref (the venue) and t (the timeline). Shared links use the event title: “Mara & Finn’s wedding · Saturday 3 October 2026”.' }
+    ];
+    const followSteps = [
+      { text: 'The pitch is built from the emails still to come: “Get reminders before the RSVP deadline and the wedding day, and news as it happens.” It never promises a reminder that has passed.' },
+      { text: 'Type an email and press Enter or “Email me updates”. An empty or bad address shows a short error above the trust line, which keeps its Privacy link, and focus stays in the field.' },
+      { text: '“Check your inbox for an email from Mara & Finn via Signal, subject “Confirm updates”.” The row becomes “Sent to m•••@example.com” with Resend; “Use a different email” sits under it. Only the masked address is stored.' },
+      { text: 'A pending sign-up expires after 7 days and the form asks again: “Didn’t get our email? Try again.” Opening the confirmation link (…?confirmed=) turns it into Following.' },
+      { text: '“Following as m•••@example.com” with Unfollow, plus the next email: “Next email: Sat 29 Aug · RSVP deadline reminder”.' },
+      { text: 'Hidden from the day before, when Getting there takes its place. Afterwards, followers see when the couple’s note was emailed and that nothing more will come, with Remove my email.' }
+    ];
+    const a11y = [
+      { text: 'Every text pair passes WCAG 2.2 AA in both themes; the lowest is 4.8:1 (ink-3 on the hover wash).' },
+      { text: 'Zoom always switches to the single column, including a zoom the browser remembered (non-standard pixel ratio, or the window/viewport ratio).' },
+      { text: 'Dates and names wrap rather than clip under user text spacing; the names have a minimum height, not a fixed one.' },
+      { text: 'Menus: Enter, Space or arrows open; arrows, Home and End move; Escape closes and returns focus; Tab closes and moves on from the button.' },
+      { text: 'Unlabelled school dots are buttons with full spoken text; their tips appear on hover, focus or tap, stay while hovered, and Escape hides them.' },
+      { text: 'The All dates dialog is modal: focus starts on Close, Tab moves between Close and the scrollable list, Escape closes it.' },
+      { text: 'One polite live region for copy, calendar, follow and unfollow results. After sign-up, focus moves to the Check your inbox sentence.' },
+      { text: 'The pulse runs twice (4.8s), then holds; reduced motion removes it. Windows contrast themes keep focus rings, button edges, dots and the timeline line.' },
+      { text: 'Phone rows speak the relative day (“Next, in 16 days: …”); targets are 44px or more; inputs are 16px.' }
+    ];
+    return { colours: colours, zones: zones, types: types, phoneCols: phoneCols, counts: counts, themes: themes, states: states, rules: rules, followSteps: followSteps, a11y: a11y };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+# One browser at a time: the lock browser.mjs takes while a browser is open.
+.browser.lock/
+# Packed frames and the built page are generated from shots/ and review/review.json by review/build-review.mjs.
+review/frames/
+review/index.html
+

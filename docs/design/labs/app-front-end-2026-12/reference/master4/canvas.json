@@ -1,0 +1,222 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "M4-After.dc.html": {
+      "expand": "fill",
+      "h": 810,
+      "is_interactive": true,
+      "title": "Afterwards · 20 Oct",
+      "w": 1440,
+      "x": 3040,
+      "y": 1230
+    },
+    "M4-Core.dc.html": {
+      "expand": "fill",
+      "h": 810,
+      "is_interactive": true,
+      "title": "Shared component · every board uses this",
+      "w": 1440,
+      "x": 3040,
+      "y": 6110
+    },
+    "M4-Dark.dc.html": {
+      "expand": "fill",
+      "h": 810,
+      "is_interactive": true,
+      "title": "Guest view, dark · following, back on 25 Aug",
+      "w": 1440,
+      "x": 1520,
+      "y": 0
+    },
+    "M4-DayBefore.dc.html": {
+      "expand": "fill",
+      "h": 810,
+      "is_interactive": true,
+      "title": "The day before · 2 Oct",
+      "w": 1440,
+      "x": 0,
+      "y": 1230
+    },
+    "M4-DayOf.dc.html": {
+      "expand": "fill",
+      "h": 810,
+      "is_interactive": true,
+      "title": "On the day · 3 Oct",
+      "w": 1440,
+      "x": 1520,
+      "y": 1230
+    },
+    "M4-Launch-Open.dc.html": {
+      "expand": "fill",
+      "h": 810,
+      "is_interactive": true,
+      "title": "Business launch · after opening, 20 Sep",
+      "w": 1440,
+      "x": 1520,
+      "y": 2460
+    },
+    "M4-Launch.dc.html": {
+      "expand": "fill",
+      "h": 810,
+      "is_interactive": true,
+      "title": "Business launch · 3 milestones",
+      "w": 1440,
+      "x": 0,
+      "y": 2460
+    },
+    "M4-LongNames.dc.html": {
+      "expand": "fill",
+      "h": 810,
+      "is_interactive": true,
+      "title": "Long names · check-your-inbox state",
+      "w": 1440,
+      "x": 4560,
+      "y": 2460
+    },
+    "M4-Owner.dc.html": {
+      "expand": "fill",
+      "h": 810,
+      "is_interactive": true,
+      "title": "The couple’s view · try Preview as a guest",
+      "w": 1440,
+      "x": 3040,
+      "y": 0
+    },
+    "M4-Phone-Dark.dc.html": {
+      "h": 1900,
+      "is_interactive": true,
+      "title": "Phone, dark · following, 25 Aug",
+      "w": 390,
+      "x": 470,
+      "y": 3690
+    },
+    "M4-Phone-DayOf.dc.html": {
+      "h": 1500,
+      "is_interactive": true,
+      "title": "Phone · on the day, details first",
+      "w": 390,
+      "x": 940,
+      "y": 3690
+    },
+    "M4-Phone-School.dc.html": {
+      "h": 2000,
+      "is_interactive": true,
+      "title": "Phone · school year, 16 dates",
+      "w": 390,
+      "x": 1410,
+      "y": 3690
+    },
+    "M4-Phone.dc.html": {
+      "h": 1900,
+      "is_interactive": true,
+      "title": "Phone, light · 16 Jul",
+      "w": 390,
+      "x": 0,
+      "y": 3690
+    },
+    "M4-Review.dc.html": {
+      "h": 3400,
+      "title": "Round 3 issues → Master 4 fixes, and the scorecard",
+      "w": 1440,
+      "x": 0,
+      "y": 6110
+    },
+    "M4-School.dc.html": {
+      "expand": "fill",
+      "h": 810,
+      "is_interactive": true,
+      "title": "School year · 16 dates (try See all 16 dates)",
+      "w": 1440,
+      "x": 3040,
+      "y": 2460
+    },
+    "M4-System.dc.html": {
+      "h": 3000,
+      "title": "Master 4 system sheet",
+      "w": 1440,
+      "x": 1520,
+      "y": 6110
+    },
+    "Main.dc.html": {
+      "expand": "fill",
+      "h": 810,
+      "is_interactive": true,
+      "title": "Guest view, light · 16 Jul",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-10-12T14:19:14Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {
+    "rowA": {
+      "kind": "title1",
+      "maxW": 4480,
+      "text": "Master 4 — guest views and the couple’s view",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "rowB": {
+      "kind": "title1",
+      "maxW": 4480,
+      "text": "Master 4 — the day before, on the day, afterwards",
+      "w": 240,
+      "x": 0,
+      "y": 930
+    },
+    "rowC": {
+      "kind": "title1",
+      "maxW": 6000,
+      "text": "Master 4 — other timelines: a shop launch, a school year, long names",
+      "w": 240,
+      "x": 0,
+      "y": 2160
+    },
+    "rowD": {
+      "kind": "title1",
+      "maxW": 1800,
+      "text": "Master 4 — phone",
+      "w": 240,
+      "x": 0,
+      "y": 3390
+    },
+    "rowE": {
+      "kind": "title1",
+      "maxW": 4480,
+      "text": "Master 4 — review tracker, system sheet, shared component",
+      "w": 240,
+      "x": 0,
+      "y": 5810
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "M4-Dark.dc.html",
+    "M4-Owner.dc.html",
+    "M4-DayBefore.dc.html",
+    "M4-DayOf.dc.html",
+    "M4-After.dc.html",
+    "M4-Launch.dc.html",
+    "M4-Launch-Open.dc.html",
+    "M4-School.dc.html",
+    "M4-LongNames.dc.html",
+    "M4-Phone.dc.html",
+    "M4-Phone-Dark.dc.html",
+    "M4-Phone-DayOf.dc.html",
+    "M4-Phone-School.dc.html",
+    "M4-Review.dc.html",
+    "M4-System.dc.html",
+    "M4-Core.dc.html"
+  ],
+  "pages": [],
+  "title": "Signal Timeline — Master 4"
+}

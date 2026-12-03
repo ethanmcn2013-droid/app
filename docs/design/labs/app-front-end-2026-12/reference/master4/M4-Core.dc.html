@@ -1,0 +1,1624 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signal Timeline · Master 4 component</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./m4.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="m4 {{themeClass}}" style="{{rootStyle}}" onMouseDown="{{rootDown}}">
+<div class="sr" role="status" aria-live="polite">{{live}}</div>
+
+<sc-if value="{{isStage}}" hint-placeholder-val="{{ true }}">
+<div style="{{stageStyle}}">
+
+<header style="position: absolute; left: 64px; top: 0; width: 1312px; height: 64px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line)">
+<a href="{{markHref}}" target="_blank" rel="noopener" aria-label="timeline. Made with Signal" style="font-size: 20px; line-height: 24px; font-weight: 600; letter-spacing: -0.045em; color: var(--ink)">timeline<span style="color: var(--accent)">.</span></a>
+<div style="display: flex; align-items: center; gap: 10px">
+<sc-if value="{{previewing}}" hint-placeholder-val="{{ false }}">
+<button id="m4-unpreview" type="button" class="btn-ghost" onClick="{{endPreview}}" style="height: 40px; padding: 0 16px; border: 1px solid transparent; border-radius: 999px; font-size: 14px; line-height: 20px; color: var(--ink-2); cursor: pointer">Back to your view</button>
+</sc-if>
+<sc-if value="{{isOwner}}" hint-placeholder-val="{{ false }}">
+<a href="{{editHref}}" class="btn-outline" style="display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 18px 0 16px; border: 1px solid var(--edge); border-radius: 999px; font-size: 14px; line-height: 20px; color: var(--ink)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z"></path><path d="M14 7l3 3"></path></svg>Edit timeline</a>
+</sc-if>
+<div id="m4-share-wrap" style="position: relative" onKeyDown="{{shareKey}}">
+<button id="m4-share" type="button" class="btn-outline" onClick="{{share}}" aria-expanded="{{sharePopStr}}" aria-controls="{{shareControls}}" style="display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 18px 0 16px; border: 1px solid var(--edge); border-radius: 999px; font-size: 14px; line-height: 20px; cursor: pointer">
+<sc-if value="{{notCopied}}" hint-placeholder-val="{{ true }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"></path><path d="M7.5 7.5L12 3l4.5 4.5"></path><path d="M8 11H6a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 18 11h-2"></path></svg></sc-if>
+<sc-if value="{{copied}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+{{shareLabel}}
+</button>
+<sc-if value="{{sharePopOpen}}" hint-placeholder-val="{{ false }}">
+<div id="m4-share-pop" class="pop" style="position: absolute; right: 0; top: 52px; width: 330px; padding: 16px 18px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); z-index: 40">
+<sc-if value="{{copied}}" hint-placeholder-val="{{ true }}"><p style="margin: 0; font-size: 14px; line-height: 20px; font-weight: 600">Link copied</p></sc-if>
+<sc-if value="{{shareManual}}" hint-placeholder-val="{{ false }}">
+<label for="m4-share-url" style="display: block; font-size: 14px; line-height: 20px; font-weight: 600">Copy this link</label>
+<input id="m4-share-url" type="text" readonly="readonly" value="{{shareUrl}}" onChange="{{noop}}" onFocus="{{selectAll}}" style="width: 100%; height: 40px; margin-top: 8px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 10px; background: var(--bg); font-size: 14px">
+</sc-if>
+<p style="margin: 6px 0 0; font-size: 13px; line-height: 18px; color: var(--ink-2)">{{shareNote}}</p>
+</div>
+</sc-if>
+</div>
+<sc-if value="{{isOwner}}" hint-placeholder-val="{{ false }}">
+<span aria-hidden="true" style="width: 1px; height: 16px; margin: 0 8px; background: var(--edge-soft)"></span>
+<div id="m4-acct-wrap" style="position: relative" onKeyDown="{{acctKey}}" onBlur="{{acctBlur}}">
+<button id="m4-acct" type="button" onClick="{{toggleAcct}}" aria-haspopup="menu" aria-expanded="{{acctOpenStr}}" aria-label="{{acctLabel}}" style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 4px; border: 1px solid transparent; border-radius: 999px; background: none; cursor: pointer">
+<span style="display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--chip); font-size: 13px; font-weight: 600">{{initial}}</span>
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+</button>
+<sc-if value="{{acctOpen}}" hint-placeholder-val="{{ false }}">
+<div role="menu" aria-label="Account" class="pop" style="position: absolute; right: 0; top: 52px; width: 230px; padding: 6px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); z-index: 40">
+<button id="m4-acct-1" role="menuitem" tabindex="-1" type="button" class="menu-item" onClick="{{startPreview}}" style="display: flex; align-items: center; width: 100%; height: 44px; padding: 0 12px; border: 1px solid transparent; border-radius: 10px; font-size: 14px; text-align: left; cursor: pointer">Preview as a guest</button>
+<button id="m4-acct-2" role="menuitem" tabindex="-1" type="button" class="menu-item" onClick="{{closeAcct}}" style="display: flex; align-items: center; width: 100%; height: 44px; padding: 0 12px; border: 1px solid transparent; border-radius: 10px; font-size: 14px; text-align: left; color: var(--ink-2); cursor: pointer">Sign out</button>
+</div>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</header>
+
+<main>
+<div style="{{heroStyle}}">
+<p style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2)">{{eyebrow}}</p>
+<h1 style="{{h1Style}}">{{title}}</h1>
+<p style="display: flex; align-items: flex-end; gap: 18px; margin: 16px 0 0">
+<span class="sr">{{countSr}}</span>
+<span aria-hidden="true" style="{{bigStyle}}">{{big}}</span>
+<span aria-hidden="true" style="display: block; padding-bottom: 6px; font-size: 24px; line-height: 30px; letter-spacing: -0.02em; white-space: nowrap; color: var(--ink)"><span style="display: block">{{unit1}}</span><span style="display: block">{{unit2}}</span></span>
+</p>
+</div>
+
+<section aria-labelledby="m4-day-h" style="position: absolute; left: 996px; top: 104px; width: 380px; height: 250px">
+<h2 id="m4-day-h" style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2)">{{panelLabelText}}</h2>
+<p style="margin: 30px 0 0; font-size: 32px; line-height: 38px; font-weight: 600; letter-spacing: -0.035em; overflow-wrap: anywhere; color: var(--ink)">{{panelDate}}</p>
+<sc-if value="{{hasPanelTime}}" hint-placeholder-val="{{ true }}"><p style="margin: 8px 0 0; font-size: 15px; line-height: 22px; font-weight: 600; color: var(--ink)">{{panelTime}}</p></sc-if>
+<sc-if value="{{hasPanelPlace}}" hint-placeholder-val="{{ true }}"><p style="{{placeStyle}}"><a class="link" href="{{mapsHref}}" target="_blank" rel="noopener">{{place}}</a></p></sc-if>
+<sc-if value="{{hasPanelExtra}}" hint-placeholder-val="{{ false }}"><p style="margin: 2px 0 0; font-size: 15px; line-height: 22px; color: var(--ink-2)">{{panelExtra}}</p></sc-if>
+<sc-if value="{{showProgress}}" hint-placeholder-val="{{ true }}">
+<div style="position: absolute; left: 0; right: 0; bottom: 66px">
+<p aria-hidden="true" style="margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-2)">{{progressText}}</p>
+<div role="progressbar" aria-label="{{progressLabel}}" aria-valuemin="0" aria-valuemax="{{total}}" aria-valuenow="{{doneCount}}" aria-valuetext="{{progressText}}" style="position: relative; height: 4px; margin-top: 8px; border-radius: 2px; background: var(--track); overflow: hidden"><span class="bar-fill" style="{{barStyle}}"></span></div>
+</div>
+</sc-if>
+<div style="position: absolute; left: 0; bottom: 0; display: flex; align-items: center; gap: 8px">
+<sc-if value="{{showCal}}" hint-placeholder-val="{{ true }}">
+<div id="m4-cal-wrap" style="position: relative" onKeyDown="{{calKey}}" onBlur="{{calBlur}}">
+<button id="m4-cal" type="button" class="btn-solid" onClick="{{toggleCal}}" aria-haspopup="menu" aria-expanded="{{calOpenStr}}" style="display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 18px 0 20px; border: 1px solid transparent; border-radius: 999px; background: var(--btn); color: var(--btn-fg); font-size: 14px; line-height: 20px; font-weight: 600; white-space: nowrap; cursor: pointer">
+<sc-if value="{{calIdle}}" hint-placeholder-val="{{ true }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"></rect><path d="M3.5 10h17"></path><path d="M8 3v4"></path><path d="M16 3v4"></path></svg></sc-if>
+<sc-if value="{{calFlashG}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"></path><path d="M20 4l-9 9"></path><path d="M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"></path></svg></sc-if>
+<sc-if value="{{calFlashD}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="M7.5 10.5L12 15l4.5-4.5"></path><path d="M5 20h14"></path></svg></sc-if>
+<sc-if value="{{calFlashC}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+{{calLabel}}
+<sc-if value="{{calIdle}}" hint-placeholder-val="{{ true }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left: 2px; opacity: 0.7"><path d="M6 9l6 6 6-6"></path></svg></sc-if>
+</button>
+<sc-if value="{{calOpen}}" hint-placeholder-val="{{ false }}">
+<div class="pop" style="position: absolute; left: 0; top: 52px; width: 330px; padding: 6px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); z-index: 40">
+<sc-if value="{{calMenuOn}}" hint-placeholder-val="{{ true }}">
+<div role="menu" aria-label="{{calMenuLabel}}" aria-describedby="m4-cal-note">
+<sc-for list="{{calItems}}" as="ci" hint-placeholder-count="3">
+<sc-if value="{{ci.isLink}}" hint-placeholder-val="{{ true }}"><a id="{{ci.id}}" role="menuitem" tabindex="-1" class="menu-item" href="{{ci.href}}" target="{{ci.target}}" rel="noopener" download="{{ci.download}}" onClick="{{ci.onPick}}" style="display: flex; flex-direction: column; justify-content: center; min-height: 54px; padding: 6px 12px; border-radius: 10px"><span style="font-size: 14px; line-height: 20px; color: var(--ink)">{{ci.label}}</span><span style="font-size: 13px; line-height: 18px; color: var(--ink-3)">{{ci.sub}}</span></a></sc-if>
+<sc-if value="{{ci.isButton}}" hint-placeholder-val="{{ false }}"><button id="{{ci.id}}" role="menuitem" tabindex="-1" type="button" class="menu-item" onClick="{{ci.onPick}}" style="display: flex; flex-direction: column; justify-content: center; width: 100%; min-height: 54px; padding: 6px 12px; border: 1px solid transparent; border-radius: 10px; text-align: left; cursor: pointer"><span style="font-size: 14px; line-height: 20px; color: var(--ink)">{{ci.label}}</span><span style="font-size: 13px; line-height: 18px; color: var(--ink-3)">{{ci.sub}}</span></button></sc-if>
+</sc-for>
+</div>
+<p id="m4-cal-note" style="margin: 6px 0 0; padding: 10px 12px 6px; border-top: 1px solid var(--line); font-size: 13px; line-height: 18px; color: var(--ink-3)">{{calNote}}</p>
+<sc-if value="{{hasInAppNote}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 0 12px 8px; font-size: 13px; line-height: 18px; color: var(--ink-2)">{{inAppNote}}</p></sc-if>
+</sc-if>
+<sc-if value="{{calManual}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 10px 12px 12px">
+<label for="m4-cal-text" style="display: block; font-size: 14px; line-height: 20px; font-weight: 600">Copy this</label>
+<input id="m4-cal-text" type="text" readonly="readonly" value="{{copyText}}" onChange="{{noop}}" onFocus="{{selectAll}}" style="width: 100%; height: 40px; margin-top: 8px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 10px; background: var(--bg); font-size: 14px">
+</div>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{showDirSolid}}" hint-placeholder-val="{{ false }}">
+<a href="{{mapsHref}}" target="_blank" rel="noopener" class="btn-solid" style="display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 22px 0 20px; border: 1px solid transparent; border-radius: 999px; background: var(--btn); color: var(--btn-fg); font-size: 14px; line-height: 20px; font-weight: 600; white-space: nowrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"></path><circle cx="12" cy="10" r="2.4"></circle></svg>Get directions</a>
+</sc-if>
+<sc-if value="{{showDirOutline}}" hint-placeholder-val="{{ false }}">
+<a href="{{mapsHref}}" target="_blank" rel="noopener" class="btn-outline" style="display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px 0 16px; border: 1px solid var(--edge); border-radius: 999px; font-size: 14px; line-height: 20px; color: var(--ink); white-space: nowrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"></path><circle cx="12" cy="10" r="2.4"></circle></svg>Directions</a>
+</sc-if>
+</div>
+</section>
+
+<section aria-labelledby="m4-tl-h" style="position: absolute; left: 0; top: 380px; width: 1440px; height: 160px">
+<h2 id="m4-tl-h" class="sr">{{listHeading}}</h2>
+<div class="rail" aria-hidden="true" style="{{railStyle}}"></div>
+<sc-if value="{{hasDoneRail}}" hint-placeholder-val="{{ true }}"><div class="rail-done" aria-hidden="true" style="{{doneRailStyle}}"></div></sc-if>
+<ol style="margin: 0; padding: 0; list-style: none">
+<sc-for list="{{nodes}}" as="n" hint-placeholder-count="9">
+<li style="{{n.liStyle}}">
+<sc-if value="{{n.srInLi}}" hint-placeholder-val="{{ true }}"><span class="sr">{{n.sr}}</span></sc-if>
+<sc-if value="{{n.hasFlag}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="{{n.flagStyle}}">{{n.flag}}</span></sc-if>
+<span aria-hidden="true" style="position: absolute; left: 0; top: 30px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center">
+<sc-if value="{{n.isDone}}" hint-placeholder-val="{{ false }}"><span class="dot" style="display: flex; align-items: center; justify-content: center; width: 14px; height: 14px; border-radius: 50%; background: var(--ink-3); color: var(--bg)"><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></sc-if>
+<sc-if value="{{n.isPassed}}" hint-placeholder-val="{{ false }}"><span class="dot" style="width: 12px; height: 12px; border-radius: 50%; background: var(--ink-3)"></span></sc-if>
+<sc-if value="{{n.isNextDot}}" hint-placeholder-val="{{ false }}"><span class="pulse dot" style="display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--accent); background: var(--bg)"><span style="width: 14px; height: 14px; border-radius: 50%; background: var(--accent)"></span></span></sc-if>
+<sc-if value="{{n.isTodo}}" hint-placeholder-val="{{ true }}"><span class="dot" style="{{n.todoStyle}}"></span></sc-if>
+<sc-if value="{{n.isFinal}}" hint-placeholder-val="{{ false }}"><span class="{{n.finalClass}}" style="{{n.finalStyle}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V3.5"></path><path d="M5 4h13l-3 4.5 3 4.5H5z"></path></svg></span></sc-if>
+</span>
+<sc-if value="{{n.hasTip}}" hint-placeholder-val="{{ false }}"><button type="button" class="node-btn" aria-label="{{n.sr}}" onClick="{{n.toggleTip}}" onKeyDown="{{n.tipKey}}" onBlur="{{n.tipBlur}}" onMouseLeave="{{n.tipLeave}}"><span class="{{n.tipClass}}" aria-hidden="true" style="position: absolute; left: 14px; bottom: 36px; width: 0; height: 0; z-index: 5"><span style="{{n.tipInner}}">{{n.tip}}</span></span></button></sc-if>
+<sc-if value="{{n.hasLabel}}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="{{n.labelStyle}}"><span style="{{n.titleStyle}}">{{n.title}}</span><span style="display: block; margin-top: 4px; font-size: 13px; line-height: 17px; color: var(--ink-3)">{{n.dateText}}</span></span></sc-if>
+</li>
+</sc-for>
+</ol>
+<div aria-hidden="true">
+<sc-for list="{{railLines}}" as="l" hint-placeholder-count="4"><span style="{{l.style}}"></span></sc-for>
+<sc-for list="{{railBreaks}}" as="b" hint-placeholder-count="2"><span style="{{b.style}}"><svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" aria-hidden="true"><path d="M2 9L5 1"></path><path d="M5 9L8 1"></path></svg></span></sc-for>
+<sc-for list="{{monthMarks}}" as="m" hint-placeholder-count="5"><span style="{{m.style}}">{{m.text}}</span></sc-for>
+</div>
+</section>
+
+<sc-if value="{{leftRows}}" hint-placeholder-val="{{ true }}">
+<section aria-labelledby="m4-up-h" style="position: absolute; left: 64px; top: 552px; width: 860px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 24px; height: 20px">
+<h2 id="m4-up-h" style="flex: none; margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2)">{{upHeading}}</h2>
+<div style="display: flex; align-items: center; justify-content: flex-end; gap: 16px; min-width: 0">
+<sc-if value="{{hasUpMeta}}" hint-placeholder-val="{{ true }}"><p style="{{upMetaStyle}}">{{upMeta}}</p></sc-if>
+<sc-if value="{{many}}" hint-placeholder-val="{{ false }}"><button id="m4-all" type="button" class="link" onClick="{{openAll}}" aria-haspopup="dialog" style="flex: none; padding: 0; border: 0; background: none; font-size: 13px; line-height: 18px; color: var(--ink); cursor: pointer">See all {{total}} dates</button></sc-if>
+</div>
+</div>
+<ul style="margin: 12px 0 0; padding: 0; list-style: none">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+<li style="position: relative; display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; align-items: center; column-gap: 16px; height: 52px; border-top: 1px solid var(--line)">
+<span class="sr">{{r.sr}}</span>
+<span aria-hidden="true" style="display: flex; align-items: baseline; gap: 6px"><span style="font-size: 24px; line-height: 28px; font-weight: 400; letter-spacing: -0.03em; color: var(--ink)">{{r.num}}</span><span style="font-size: 13px; line-height: 18px; color: var(--ink-3)">{{r.unit}}</span></span>
+<span aria-hidden="true" style="min-width: 0">
+<span style="display: flex; align-items: center; gap: 10px; min-width: 0"><span style="{{r.titleStyle}}">{{r.title}}</span><sc-if value="{{r.isNext}}" hint-placeholder-val="{{ false }}"><span class="tag" style="flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--accent-wash); color: var(--accent); font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase">Next</span></sc-if><sc-if value="{{r.hasFy}}" hint-placeholder-val="{{ false }}"><span class="tag" style="flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border: 1.5px solid var(--ink); border-radius: 999px; color: var(--ink); font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase">{{r.fyTag}}</span></sc-if></span>
+<sc-if value="{{r.hasNote}}" hint-placeholder-val="{{ false }}"><span style="{{r.noteStyle}}">{{r.note}}</span></sc-if>
+</span>
+<span aria-hidden="true" style="font-size: 13px; line-height: 18px; color: var(--ink-3); white-space: nowrap">{{r.date}}</span>
+</li>
+</sc-for>
+</ul>
+</section>
+</sc-if>
+
+<sc-if value="{{leftDoneLine}}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="m4-up-h" style="position: absolute; left: 64px; top: 552px; width: 860px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 24px; height: 20px">
+<h2 id="m4-up-h" style="flex: none; margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2)">{{upHeading}}</h2>
+<sc-if value="{{hasUpMeta}}" hint-placeholder-val="{{ false }}"><p style="{{upMetaStyle}}">{{upMeta}}</p></sc-if>
+</div>
+<p style="margin: 12px 0 0; padding-top: 16px; border-top: 1px solid var(--line); font-size: 15px; line-height: 22px; color: var(--ink)">{{doneLine}}</p>
+</section>
+</sc-if>
+
+<sc-if value="{{leftPlan}}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="m4-plan-h" style="position: absolute; left: 64px; top: 552px; width: 860px">
+<h2 id="m4-plan-h" style="margin: 0; height: 20px; font-size: 12px; line-height: 20px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2)">{{planHeading}}</h2>
+<sc-if value="{{hasPlan}}" hint-placeholder-val="{{ true }}">
+<ul style="{{planGridStyle}}">
+<sc-for list="{{planItems}}" as="p" hint-placeholder-count="4">
+<li><span class="sr">{{p.sr}}</span><span aria-hidden="true" style="display: block; font-size: 24px; line-height: 28px; letter-spacing: -0.03em; color: var(--ink)">{{p.time}}</span><span aria-hidden="true" style="display: block; margin-top: 4px; font-size: 15px; line-height: 20px; color: var(--ink-2)">{{p.what}}</span></li>
+</sc-for>
+</ul>
+</sc-if>
+<sc-if value="{{hasDayNote}}" hint-placeholder-val="{{ true }}"><p style="{{dayNoteStyle}}">{{dayNote}}</p></sc-if>
+</section>
+</sc-if>
+
+<sc-if value="{{leftNote}}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="m4-note-h" style="position: absolute; left: 64px; top: 552px; width: 860px">
+<h2 id="m4-note-h" style="margin: 0; height: 20px; font-size: 12px; line-height: 20px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2)">{{noteHeading}}</h2>
+<p style="margin: 12px 0 0; padding-top: 16px; border-top: 1px solid var(--line); max-width: 780px; font-size: 20px; line-height: 28px; letter-spacing: -0.01em; color: var(--ink)">{{noteText}}</p>
+</section>
+</sc-if>
+
+<sc-if value="{{rFollow}}" hint-placeholder-val="{{ true }}">
+<section id="m4-follow" aria-labelledby="m4-follow-h" style="position: absolute; left: 996px; top: 552px; width: 380px">
+<h2 id="m4-follow-h" style="margin: 0; height: 20px; font-size: 12px; line-height: 20px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2)">{{followHeading}}</h2>
+<sc-if value="{{fIdle}}" hint-placeholder-val="{{ true }}">
+<p style="margin: 8px 0 0; font-size: 15px; line-height: 22px; color: var(--ink)">{{followPitch}}</p>
+<label for="m4-email" style="display: block; margin-top: 10px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink)">Email address</label>
+<div class="field" style="{{fieldStyle}}">
+<input id="m4-email" type="email" autocomplete="email" placeholder="you@example.com" value="{{email}}" onChange="{{onEmail}}" onKeyDown="{{onEmailKey}}" aria-invalid="{{invalidStr}}" aria-describedby="m4-email-help" style="flex: 1 1 auto; min-width: 0; height: 100%; padding: 0 8px 0 18px; border: 0; border-radius: 999px; background: transparent; font-size: 15px">
+<button type="button" class="btn-soft" onClick="{{submit}}" style="flex: none; height: 38px; margin-right: 4px; padding: 0 16px; border: 1px solid transparent; border-radius: 999px; font-size: 14px; line-height: 20px; font-weight: 600; cursor: pointer">{{submitLabel}}</button>
+</div>
+<p id="m4-email-help" style="margin: 8px 0 0; font-size: 13px; line-height: 18px; color: var(--ink-3)"><sc-if value="{{invalid}}" hint-placeholder-val="{{ false }}"><span style="display: block; color: var(--error)">{{errorText}}</span></sc-if><span>{{trustText}}</span> <a class="link" href="https://signalstudio.ie/privacy" target="_blank" rel="noopener">Privacy</a></p>
+</sc-if>
+<sc-if value="{{fConfirm}}" hint-placeholder-val="{{ false }}">
+<p id="m4-confirm" tabindex="-1" style="margin: 8px 0 0; font-size: 15px; line-height: 22px; color: var(--ink)">{{confirmLead}} <span style="font-weight: 600">{{sender}}</span>, subject “{{subject}}”. Open it to start.</p>
+<div style="display: flex; align-items: center; gap: 12px; height: 48px; margin-top: 12px; padding: 0 5px 0 16px; border-radius: 999px; background: var(--chip)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><rect x="3" y="5.5" width="18" height="13" rx="2.5"></rect><path d="M4 7.5l8 5.5 8-5.5"></path></svg>
+<span style="flex: 1 1 auto; min-width: 0; font-size: 14px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink)">Sent to <span style="font-weight: 600">{{followName}}</span></span>
+<button id="m4-resend" type="button" class="btn-ghost" onClick="{{resend}}" style="flex: none; height: 38px; padding: 0 14px; border: 1px solid transparent; border-radius: 999px; font-size: 14px; line-height: 20px; color: var(--ink-2); cursor: pointer">{{resendLabel}}</button>
+</div>
+<p style="margin: 8px 0 0; font-size: 14px; line-height: 20px; color: var(--ink-2)">Wrong address? <button id="m4-change" type="button" class="link" onClick="{{changeEmail}}" style="padding: 0; border: 0; background: none; font-size: 14px; line-height: 20px; color: var(--ink); cursor: pointer">Use a different email</button></p>
+</sc-if>
+<sc-if value="{{fFollowing}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 8px 0 0; font-size: 15px; line-height: 22px; color: var(--ink)">{{followingLine}}</p>
+<div style="display: flex; align-items: center; gap: 12px; height: 48px; margin-top: 12px; padding: 0 5px 0 14px; border-radius: 999px; background: var(--chip)">
+<span style="flex: none; display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: var(--bg)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+<span style="flex: 1 1 auto; min-width: 0; font-size: 14px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink)">Following as <span style="font-weight: 600">{{followName}}</span></span>
+<button id="m4-unfollow" type="button" class="btn-ghost" onClick="{{unfollow}}" style="flex: none; height: 38px; padding: 0 14px; border: 1px solid transparent; border-radius: 999px; font-size: 14px; line-height: 20px; color: var(--ink-2); cursor: pointer">Unfollow</button>
+</div>
+<sc-if value="{{hasNextEmailGuest}}" hint-placeholder-val="{{ true }}"><p style="margin: 8px 0 0; font-size: 13px; line-height: 18px; color: var(--ink-2)">{{nextEmailGuest}}</p></sc-if>
+</sc-if>
+</section>
+</sc-if>
+
+<sc-if value="{{rGettingStage}}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="m4-get-h" style="position: absolute; left: 996px; top: 552px; width: 380px">
+<h2 id="m4-get-h" style="margin: 0; height: 20px; font-size: 12px; line-height: 20px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2)">Getting there</h2>
+<p style="margin: 12px 0 0; padding-top: 16px; border-top: 1px solid var(--line); font-size: 15px; line-height: 22px; font-weight: 600; color: var(--ink)"><a class="link" href="{{mapsHref}}" target="_blank" rel="noopener">{{placeName}}</a></p>
+<p style="margin: 0; font-size: 15px; line-height: 22px; color: var(--ink-2)">{{addressLine}}</p>
+<sc-if value="{{hasTravelNote}}" hint-placeholder-val="{{ true }}"><p style="margin: 10px 0 0; font-size: 13px; line-height: 18px; color: var(--ink-2)">{{travelNote}}</p></sc-if>
+</section>
+</sc-if>
+
+<sc-if value="{{rClosedStage}}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="m4-closed-h" style="position: absolute; left: 996px; top: 552px; width: 380px">
+<h2 id="m4-closed-h" style="margin: 0; height: 20px; font-size: 12px; line-height: 20px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2)">{{closedHeading}}</h2>
+<p style="margin: 12px 0 0; padding-top: 16px; border-top: 1px solid var(--line); font-size: 15px; line-height: 22px; color: var(--ink)">{{closedLine}}</p>
+<sc-if value="{{closedFollowing}}" hint-placeholder-val="{{ false }}"><p style="margin: 10px 0 0; font-size: 13px; line-height: 18px; color: var(--ink-2)">{{closedSub}} <button id="m4-remove" type="button" class="link" onClick="{{removeEmail}}" style="padding: 0; border: 0; background: none; font-size: 13px; line-height: 18px; color: var(--ink); cursor: pointer">Remove my email</button></p></sc-if>
+</section>
+</sc-if>
+
+<sc-if value="{{rOwner}}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="m4-own-h" style="position: absolute; left: 996px; top: 552px; width: 380px">
+<h2 id="m4-own-h" style="margin: 0; height: 20px; font-size: 12px; line-height: 20px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2)">{{ownerHeading}}</h2>
+<p style="display: flex; align-items: baseline; gap: 8px; margin: 12px 0 0; padding-top: 14px; border-top: 1px solid var(--line)"><span style="font-size: 24px; line-height: 28px; letter-spacing: -0.03em; color: var(--ink)">{{followers}}</span><span style="font-size: 15px; line-height: 22px; color: var(--ink-2)">{{followersText}}</span></p>
+<p style="margin: 10px 0 0; font-size: 14px; line-height: 20px; color: var(--ink)">{{ownerLine1}}</p>
+<sc-if value="{{hasOwnerLine2}}" hint-placeholder-val="{{ true }}"><p style="margin: 8px 0 0; font-size: 13px; line-height: 18px; color: var(--ink-2)">{{ownerLine2}}</p></sc-if>
+</section>
+</sc-if>
+
+<sc-if value="{{rRenew}}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="m4-renew-h" style="position: absolute; left: 996px; top: 552px; width: 380px">
+<h2 id="m4-renew-h" style="margin: 0; height: 20px; font-size: 12px; line-height: 20px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2)">Next year</h2>
+<p style="margin: 12px 0 0; padding-top: 16px; border-top: 1px solid var(--line); font-size: 15px; line-height: 22px; font-weight: 600"><a class="link" href="{{renewHref}}" target="_blank" rel="noopener">{{renewTitle}}</a></p>
+<p style="margin: 6px 0 0; font-size: 13px; line-height: 18px; color: var(--ink-2)">{{renewNote}}</p>
+</section>
+</sc-if>
+</main>
+
+<footer style="position: absolute; left: 64px; top: 752px; width: 1312px; height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 24px; border-top: 1px solid var(--line); font-size: 13px; line-height: 18px; color: var(--ink-2)">
+<p style="display: flex; align-items: baseline; gap: 8px; margin: 0">
+<sc-if value="{{hasCredit}}" hint-placeholder-val="{{ true }}"><span>{{giftLead}} <a class="link" href="{{giftHref}}" target="_blank" rel="noopener" style="font-weight: 600; color: var(--ink)">{{giftName}}</a></span></sc-if>
+<sc-if value="{{hasReferral}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true">·</span><a class="link" href="{{referralHref}}" target="_blank" rel="noopener" style="color: var(--ink)">{{referralText}}<span class="sr"> {{referralSr}}</span></a></sc-if>
+</p>
+<p style="display: flex; align-items: baseline; gap: 8px; margin: 0">
+<sc-if value="{{hasFooterUpdated}}" hint-placeholder-val="{{ false }}"><span>{{updatedText}}</span><span aria-hidden="true">·</span></sc-if>
+<a href="{{signalUrl}}" target="_blank" rel="noopener" style="display: inline-flex; align-items: baseline; gap: 5px">Made with <span style="font-size: 14px; font-weight: 600; letter-spacing: -0.04em; color: var(--ink)">signal<span style="color: var(--ink-3)">.</span></span></a>
+</p>
+</footer>
+
+<sc-if value="{{allOpen}}" hint-placeholder-val="{{ false }}">
+<div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 1440px; height: 810px; background: var(--scrim); z-index: 50"></div>
+<div id="m4-all-dialog" role="dialog" aria-modal="true" aria-labelledby="m4-all-h" class="pop" onKeyDown="{{allKey}}" style="position: absolute; left: 200px; top: 72px; width: 1040px; height: 666px; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow); z-index: 51">
+<div style="display: flex; justify-content: space-between; align-items: center; height: 72px; padding: 0 16px 0 32px; border-bottom: 1px solid var(--line)">
+<h2 id="m4-all-h" style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.02em">All {{total}} dates</h2>
+<button id="m4-all-close" type="button" class="btn-ghost" onClick="{{closeAll}}" aria-label="Close" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid transparent; border-radius: 50%; color: var(--ink); cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg></button>
+</div>
+<ol id="m4-all-list" tabindex="0" aria-label="{{allListLabel}}" style="{{allListStyle}}">
+<sc-for list="{{allRows}}" as="a" hint-placeholder-count="16">
+<li style="display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; align-items: center; column-gap: 12px; border-bottom: 1px solid var(--line)">
+<span class="sr">{{a.sr}}</span>
+<span aria-hidden="true" style="font-size: 13px; line-height: 18px; color: var(--ink-3)">{{a.date}}</span>
+<span aria-hidden="true" style="{{a.titleStyle}}">{{a.title}}</span>
+<span aria-hidden="true" style="{{a.statusStyle}}">{{a.status}}</span>
+</li>
+</sc-for>
+</ol>
+</div>
+</sc-if>
+
+</div>
+</sc-if>
+
+<sc-if value="{{isStack}}" hint-placeholder-val="{{ false }}">
+<div style="max-width: 680px; margin: 0 auto; padding: 0 20px">
+
+<div onKeyDown="{{shareKey}}">
+<header style="display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 60px; border-bottom: 1px solid var(--line)">
+<a href="{{markHref}}" target="_blank" rel="noopener" aria-label="timeline. Made with Signal" style="font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: -0.045em; color: var(--ink)">timeline<span style="color: var(--accent)">.</span></a>
+<div style="display: flex; align-items: center; gap: 6px">
+<sc-if value="{{previewing}}" hint-placeholder-val="{{ false }}">
+<button id="m4-unpreview" type="button" class="btn-ghost" onClick="{{endPreview}}" style="height: 44px; padding: 0 12px; border: 1px solid transparent; border-radius: 999px; font-size: 15px; line-height: 20px; color: var(--ink-2); cursor: pointer">Your view</button>
+</sc-if>
+<sc-if value="{{isOwner}}" hint-placeholder-val="{{ false }}">
+<a href="{{editHref}}" class="btn-ghost" style="display: inline-flex; align-items: center; height: 44px; padding: 0 12px; border: 1px solid transparent; border-radius: 999px; font-size: 15px; line-height: 20px; color: var(--ink)">Edit</a>
+</sc-if>
+<div id="m4-share-wrap">
+<button id="m4-share" type="button" class="btn-outline" onClick="{{share}}" aria-expanded="{{sharePopStr}}" aria-controls="{{shareControls}}" style="display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px 0 14px; border: 1px solid var(--edge); border-radius: 999px; font-size: 15px; line-height: 20px; cursor: pointer">
+<sc-if value="{{notCopied}}" hint-placeholder-val="{{ true }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"></path><path d="M7.5 7.5L12 3l4.5 4.5"></path><path d="M8 11H6a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 18 11h-2"></path></svg></sc-if>
+<sc-if value="{{copied}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+{{shareLabelShort}}
+</button>
+</div>
+<sc-if value="{{isOwner}}" hint-placeholder-val="{{ false }}">
+<div id="m4-acct-wrap" style="position: relative" onKeyDown="{{acctKey}}" onBlur="{{acctBlur}}">
+<button id="m4-acct" type="button" onClick="{{toggleAcct}}" aria-haspopup="menu" aria-expanded="{{acctOpenStr}}" aria-label="{{acctLabel}}" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid transparent; border-radius: 50%; background: var(--chip); font-size: 15px; font-weight: 600; cursor: pointer">{{initial}}</button>
+<sc-if value="{{acctOpen}}" hint-placeholder-val="{{ false }}">
+<div role="menu" aria-label="Account" class="pop" style="position: absolute; right: 0; top: 52px; width: 230px; padding: 6px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); z-index: 40">
+<button id="m4-acct-1" role="menuitem" tabindex="-1" type="button" class="menu-item" onClick="{{startPreview}}" style="display: flex; align-items: center; width: 100%; height: 48px; padding: 0 12px; border: 1px solid transparent; border-radius: 10px; font-size: 15px; text-align: left; cursor: pointer">Preview as a guest</button>
+<button id="m4-acct-2" role="menuitem" tabindex="-1" type="button" class="menu-item" onClick="{{closeAcct}}" style="display: flex; align-items: center; width: 100%; height: 48px; padding: 0 12px; border: 1px solid transparent; border-radius: 10px; font-size: 15px; text-align: left; color: var(--ink-2); cursor: pointer">Sign out</button>
+</div>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</header>
+<sc-if value="{{sharePopOpen}}" hint-placeholder-val="{{ false }}">
+<div id="m4-share-pop" class="pop" style="margin-top: 12px; padding: 16px 18px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface)">
+<sc-if value="{{copied}}" hint-placeholder-val="{{ true }}"><p style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600">Link copied</p></sc-if>
+<sc-if value="{{shareManual}}" hint-placeholder-val="{{ false }}">
+<label for="m4-share-url" style="display: block; font-size: 15px; line-height: 22px; font-weight: 600">Copy this link</label>
+<input id="m4-share-url" type="text" readonly="readonly" value="{{shareUrl}}" onChange="{{noop}}" onFocus="{{selectAll}}" style="width: 100%; height: 44px; margin-top: 8px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 10px; background: var(--bg); font-size: 16px">
+</sc-if>
+<p style="margin: 6px 0 0; font-size: 14px; line-height: 20px; color: var(--ink-2)">{{shareNote}}</p>
+</div>
+</sc-if>
+</div>
+
+<main>
+<div style="padding-top: 28px">
+<p style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2)">{{eyebrow}}</p>
+<h1 style="{{h1StackStyle}}">{{title}}</h1>
+<p style="display: flex; flex-wrap: wrap; align-items: flex-end; column-gap: 14px; row-gap: 8px; margin: 20px 0 0">
+<span class="sr">{{countSr}}</span>
+<span aria-hidden="true" style="{{bigStackStyle}}">{{big}}</span>
+<span aria-hidden="true" style="display: block; padding-bottom: 4px; font-size: 18px; line-height: 24px; letter-spacing: -0.01em; color: var(--ink)"><span style="display: block">{{unit1}}</span><span style="display: block">{{unit2}}</span></span>
+</p>
+<p style="margin: 20px 0 0; font-size: 17px; line-height: 24px; font-weight: 600; color: var(--ink)">{{heroDate}}</p>
+<sc-if value="{{heroPlaceOn}}" hint-placeholder-val="{{ true }}"><p style="margin: 2px 0 0; font-size: 16px; line-height: 24px; color: var(--ink-2)"><a class="link" href="{{mapsHref}}" target="_blank" rel="noopener">{{place}}</a></p></sc-if>
+</div>
+
+<sc-if value="{{planFirst}}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="m4-plan-h" style="margin-top: 28px; padding: 20px; border: 1px solid var(--line); border-radius: 20px">
+<h2 id="m4-plan-h" style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2)">{{planHeading}}</h2>
+<sc-if value="{{hasPlan}}" hint-placeholder-val="{{ true }}">
+<ul style="margin: 12px 0 0; padding: 0; list-style: none">
+<sc-for list="{{planItems}}" as="p" hint-placeholder-count="4">
+<li style="position: relative; display: grid; grid-template-columns: 84px minmax(0, 1fr); column-gap: 12px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--line)"><span class="sr">{{p.sr}}</span><span aria-hidden="true" style="font-size: 16px; line-height: 24px; font-weight: 600; color: var(--ink)">{{p.time}}</span><span aria-hidden="true" style="font-size: 16px; line-height: 24px; color: var(--ink)">{{p.what}}</span></li>
+</sc-for>
+</ul>
+</sc-if>
+<sc-if value="{{hasDayNote}}" hint-placeholder-val="{{ true }}"><p style="margin: 12px 0 0; font-size: 15px; line-height: 22px; color: var(--ink-2)">{{dayNote}}</p></sc-if>
+<div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line)">
+<p style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; color: var(--ink)"><a class="link" href="{{mapsHref}}" target="_blank" rel="noopener">{{placeName}}</a></p>
+<p style="margin: 0; font-size: 15px; line-height: 22px; color: var(--ink-2)">{{addressLine}}</p>
+<sc-if value="{{hasTravelNote}}" hint-placeholder-val="{{ true }}"><p style="margin: 8px 0 0; font-size: 14px; line-height: 20px; color: var(--ink-2)">{{travelNote}}</p></sc-if>
+</div>
+<sc-if value="{{showCal}}" hint-placeholder-val="{{ false }}">
+<div id="m4-cal-wrap" style="margin-top: 20px" onKeyDown="{{calKey}}" onBlur="{{calBlur}}">
+<button id="m4-cal" type="button" class="btn-solid" onClick="{{toggleCal}}" aria-haspopup="menu" aria-expanded="{{calOpenStr}}" style="display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 48px; padding: 0 20px; border: 1px solid transparent; border-radius: 999px; background: var(--btn); color: var(--btn-fg); font-size: 16px; line-height: 20px; font-weight: 600; cursor: pointer">
+<sc-if value="{{calIdle}}" hint-placeholder-val="{{ true }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"></rect><path d="M3.5 10h17"></path><path d="M8 3v4"></path><path d="M16 3v4"></path></svg></sc-if>
+<sc-if value="{{calFlashG}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"></path><path d="M20 4l-9 9"></path><path d="M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"></path></svg></sc-if>
+<sc-if value="{{calFlashD}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="M7.5 10.5L12 15l4.5-4.5"></path><path d="M5 20h14"></path></svg></sc-if>
+<sc-if value="{{calFlashC}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+{{calLabel}}
+</button>
+<sc-if value="{{calOpen}}" hint-placeholder-val="{{ false }}">
+<div class="pop" style="margin-top: 8px; padding: 6px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface)">
+<sc-if value="{{calMenuOn}}" hint-placeholder-val="{{ true }}">
+<div role="menu" aria-label="{{calMenuLabel}}" aria-describedby="m4-cal-note">
+<sc-for list="{{calItems}}" as="ci" hint-placeholder-count="3">
+<sc-if value="{{ci.isLink}}" hint-placeholder-val="{{ true }}"><a id="{{ci.id}}" role="menuitem" tabindex="-1" class="menu-item" href="{{ci.href}}" target="{{ci.target}}" rel="noopener" download="{{ci.download}}" onClick="{{ci.onPick}}" style="display: flex; flex-direction: column; justify-content: center; min-height: 56px; padding: 6px 12px; border-radius: 10px"><span style="font-size: 16px; line-height: 22px; color: var(--ink)">{{ci.label}}</span><span style="font-size: 14px; line-height: 20px; color: var(--ink-3)">{{ci.sub}}</span></a></sc-if>
+<sc-if value="{{ci.isButton}}" hint-placeholder-val="{{ false }}"><button id="{{ci.id}}" role="menuitem" tabindex="-1" type="button" class="menu-item" onClick="{{ci.onPick}}" style="display: flex; flex-direction: column; justify-content: center; width: 100%; min-height: 56px; padding: 6px 12px; border: 1px solid transparent; border-radius: 10px; text-align: left; cursor: pointer"><span style="font-size: 16px; line-height: 22px; color: var(--ink)">{{ci.label}}</span><span style="font-size: 14px; line-height: 20px; color: var(--ink-3)">{{ci.sub}}</span></button></sc-if>
+</sc-for>
+</div>
+<p id="m4-cal-note" style="margin: 6px 0 0; padding: 10px 12px 6px; border-top: 1px solid var(--line); font-size: 14px; line-height: 20px; color: var(--ink-3)">{{calNote}}</p>
+<sc-if value="{{hasInAppNote}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 0 12px 8px; font-size: 14px; line-height: 20px; color: var(--ink-2)">{{inAppNote}}</p></sc-if>
+</sc-if>
+<sc-if value="{{calManual}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 10px 12px 12px">
+<label for="m4-cal-text" style="display: block; font-size: 15px; line-height: 22px; font-weight: 600">Copy this</label>
+<input id="m4-cal-text" type="text" readonly="readonly" value="{{copyText}}" onChange="{{noop}}" onFocus="{{selectAll}}" style="width: 100%; height: 44px; margin-top: 8px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 10px; background: var(--bg); font-size: 16px">
+</div>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{showDirSolid}}" hint-placeholder-val="{{ false }}">
+<a href="{{mapsHref}}" target="_blank" rel="noopener" class="btn-solid" style="display: flex; align-items: center; justify-content: center; gap: 10px; height: 48px; margin-top: 20px; border: 1px solid transparent; border-radius: 999px; background: var(--btn); color: var(--btn-fg); font-size: 16px; line-height: 20px; font-weight: 600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"></path><circle cx="12" cy="10" r="2.4"></circle></svg>Get directions</a>
+</sc-if>
+<sc-if value="{{showDirOutline}}" hint-placeholder-val="{{ false }}">
+<a href="{{mapsHref}}" target="_blank" rel="noopener" class="btn-outline" style="display: flex; align-items: center; justify-content: center; gap: 10px; height: 48px; margin-top: 10px; border: 1px solid var(--edge); border-radius: 999px; font-size: 16px; line-height: 20px; font-weight: 600; color: var(--ink)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"></path><circle cx="12" cy="10" r="2.4"></circle></svg>Get directions</a>
+</sc-if>
+</section>
+</sc-if>
+
+<section aria-labelledby="m4-tl-h" style="margin-top: 36px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px">
+<h2 id="m4-tl-h" style="flex: none; margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2)">{{listHeading}}</h2>
+<sc-if value="{{hasListMeta}}" hint-placeholder-val="{{ true }}"><p style="{{listMetaStyle}}">{{listMeta}}</p></sc-if>
+</div>
+<ol id="m4-vlist" style="margin: 12px 0 0; padding: 0; list-style: none">
+<sc-for list="{{vrows}}" as="v" hint-placeholder-count="8">
+<li style="display: grid; grid-template-columns: 52px 28px minmax(0, 1fr); column-gap: 12px">
+<span aria-hidden="true" style="padding-top: 13px; text-align: right; font-size: 13px; line-height: 18px; white-space: nowrap; color: var(--ink-3)">{{v.date}}</span>
+<span aria-hidden="true" style="position: relative">
+<span class="{{v.topClass}}" style="{{v.lineTop}}"></span><span class="{{v.bottomClass}}" style="{{v.lineBottom}}"></span>
+<span style="position: absolute; left: 0; top: 8px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center">
+<sc-if value="{{v.isDoneDot}}" hint-placeholder-val="{{ false }}"><span class="dot" style="display: flex; align-items: center; justify-content: center; width: 14px; height: 14px; border-radius: 50%; background: var(--ink-3); color: var(--bg)"><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></sc-if>
+<sc-if value="{{v.isPassed}}" hint-placeholder-val="{{ false }}"><span class="dot" style="width: 12px; height: 12px; border-radius: 50%; background: var(--ink-3)"></span></sc-if>
+<sc-if value="{{v.isNextDot}}" hint-placeholder-val="{{ false }}"><span class="pulse dot" style="display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--accent); background: var(--bg)"><span style="width: 14px; height: 14px; border-radius: 50%; background: var(--accent)"></span></span></sc-if>
+<sc-if value="{{v.isTodo}}" hint-placeholder-val="{{ true }}"><span class="dot" style="{{v.todoStyle}}"></span></sc-if>
+<sc-if value="{{v.isFinal}}" hint-placeholder-val="{{ false }}"><span class="{{v.finalClass}}" style="{{v.finalStyle}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V3.5"></path><path d="M5 4h13l-3 4.5 3 4.5H5z"></path></svg></span></sc-if>
+</span>
+</span>
+<span style="min-width: 0; padding: 11px 0 18px">
+<sc-if value="{{v.isGroup}}" hint-placeholder-val="{{ false }}">
+<span style="display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px"><span style="font-size: 15px; line-height: 22px; color: var(--ink-2)">{{v.groupText}}</span><button type="button" class="link" aria-expanded="{{v.expStr}}" aria-controls="m4-vlist" onClick="{{v.toggle}}" style="display: inline-flex; align-items: center; min-height: 44px; margin: -11px 0; padding: 0 2px; border: 0; background: none; font-size: 15px; line-height: 22px; color: var(--ink); cursor: pointer">{{v.toggleLabel}}<span class="sr">{{v.toggleSr}}</span></button></span>
+</sc-if>
+<sc-if value="{{v.isRow}}" hint-placeholder-val="{{ true }}">
+<span class="sr">{{v.sr}}</span>
+<span aria-hidden="true" style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px"><span style="{{v.titleStyle}}">{{v.title}}</span><sc-if value="{{v.hasTag}}" hint-placeholder-val="{{ false }}"><span class="tag" style="display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--accent-wash); color: var(--accent); font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase">{{v.tag}}</span></sc-if><sc-if value="{{v.hasFy}}" hint-placeholder-val="{{ false }}"><span class="tag" style="display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border: 1.5px solid var(--ink); border-radius: 999px; color: var(--ink); font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase">{{v.fyTag}}</span></sc-if></span>
+<sc-if value="{{v.hasSub}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="{{v.subStyle}}">{{v.sub}}</span></sc-if>
+</sc-if>
+</span>
+</li>
+</sc-for>
+</ol>
+</section>
+
+<sc-if value="{{planAfter}}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="m4-plan-h" style="margin-top: 28px; padding: 20px; border: 1px solid var(--line); border-radius: 20px">
+<h2 id="m4-plan-h" style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2)">{{planHeading}}</h2>
+<sc-if value="{{hasPlan}}" hint-placeholder-val="{{ true }}">
+<ul style="margin: 12px 0 0; padding: 0; list-style: none">
+<sc-for list="{{planItems}}" as="p" hint-placeholder-count="4">
+<li style="position: relative; display: grid; grid-template-columns: 84px minmax(0, 1fr); column-gap: 12px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--line)"><span class="sr">{{p.sr}}</span><span aria-hidden="true" style="font-size: 16px; line-height: 24px; font-weight: 600; color: var(--ink)">{{p.time}}</span><span aria-hidden="true" style="font-size: 16px; line-height: 24px; color: var(--ink)">{{p.what}}</span></li>
+</sc-for>
+</ul>
+</sc-if>
+<sc-if value="{{hasDayNote}}" hint-placeholder-val="{{ true }}"><p style="margin: 12px 0 0; font-size: 15px; line-height: 22px; color: var(--ink-2)">{{dayNote}}</p></sc-if>
+<div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line)">
+<p style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; color: var(--ink)"><a class="link" href="{{mapsHref}}" target="_blank" rel="noopener">{{placeName}}</a></p>
+<p style="margin: 0; font-size: 15px; line-height: 22px; color: var(--ink-2)">{{addressLine}}</p>
+<sc-if value="{{hasTravelNote}}" hint-placeholder-val="{{ true }}"><p style="margin: 8px 0 0; font-size: 14px; line-height: 20px; color: var(--ink-2)">{{travelNote}}</p></sc-if>
+</div>
+<sc-if value="{{showCal}}" hint-placeholder-val="{{ false }}">
+<div id="m4-cal-wrap" style="margin-top: 20px" onKeyDown="{{calKey}}" onBlur="{{calBlur}}">
+<button id="m4-cal" type="button" class="btn-solid" onClick="{{toggleCal}}" aria-haspopup="menu" aria-expanded="{{calOpenStr}}" style="display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 48px; padding: 0 20px; border: 1px solid transparent; border-radius: 999px; background: var(--btn); color: var(--btn-fg); font-size: 16px; line-height: 20px; font-weight: 600; cursor: pointer">
+<sc-if value="{{calIdle}}" hint-placeholder-val="{{ true }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"></rect><path d="M3.5 10h17"></path><path d="M8 3v4"></path><path d="M16 3v4"></path></svg></sc-if>
+<sc-if value="{{calFlashG}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"></path><path d="M20 4l-9 9"></path><path d="M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"></path></svg></sc-if>
+<sc-if value="{{calFlashD}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="M7.5 10.5L12 15l4.5-4.5"></path><path d="M5 20h14"></path></svg></sc-if>
+<sc-if value="{{calFlashC}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+{{calLabel}}
+</button>
+<sc-if value="{{calOpen}}" hint-placeholder-val="{{ false }}">
+<div class="pop" style="margin-top: 8px; padding: 6px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface)">
+<sc-if value="{{calMenuOn}}" hint-placeholder-val="{{ true }}">
+<div role="menu" aria-label="{{calMenuLabel}}" aria-describedby="m4-cal-note">
+<sc-for list="{{calItems}}" as="ci" hint-placeholder-count="3">
+<sc-if value="{{ci.isLink}}" hint-placeholder-val="{{ true }}"><a id="{{ci.id}}" role="menuitem" tabindex="-1" class="menu-item" href="{{ci.href}}" target="{{ci.target}}" rel="noopener" download="{{ci.download}}" onClick="{{ci.onPick}}" style="display: flex; flex-direction: column; justify-content: center; min-height: 56px; padding: 6px 12px; border-radius: 10px"><span style="font-size: 16px; line-height: 22px; color: var(--ink)">{{ci.label}}</span><span style="font-size: 14px; line-height: 20px; color: var(--ink-3)">{{ci.sub}}</span></a></sc-if>
+<sc-if value="{{ci.isButton}}" hint-placeholder-val="{{ false }}"><button id="{{ci.id}}" role="menuitem" tabindex="-1" type="button" class="menu-item" onClick="{{ci.onPick}}" style="display: flex; flex-direction: column; justify-content: center; width: 100%; min-height: 56px; padding: 6px 12px; border: 1px solid transparent; border-radius: 10px; text-align: left; cursor: pointer"><span style="font-size: 16px; line-height: 22px; color: var(--ink)">{{ci.label}}</span><span style="font-size: 14px; line-height: 20px; color: var(--ink-3)">{{ci.sub}}</span></button></sc-if>
+</sc-for>
+</div>
+<p id="m4-cal-note" style="margin: 6px 0 0; padding: 10px 12px 6px; border-top: 1px solid var(--line); font-size: 14px; line-height: 20px; color: var(--ink-3)">{{calNote}}</p>
+<sc-if value="{{hasInAppNote}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 0 12px 8px; font-size: 14px; line-height: 20px; color: var(--ink-2)">{{inAppNote}}</p></sc-if>
+</sc-if>
+<sc-if value="{{calManual}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 10px 12px 12px">
+<label for="m4-cal-text" style="display: block; font-size: 15px; line-height: 22px; font-weight: 600">Copy this</label>
+<input id="m4-cal-text" type="text" readonly="readonly" value="{{copyText}}" onChange="{{noop}}" onFocus="{{selectAll}}" style="width: 100%; height: 44px; margin-top: 8px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 10px; background: var(--bg); font-size: 16px">
+</div>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{showDirSolid}}" hint-placeholder-val="{{ false }}">
+<a href="{{mapsHref}}" target="_blank" rel="noopener" class="btn-solid" style="display: flex; align-items: center; justify-content: center; gap: 10px; height: 48px; margin-top: 20px; border: 1px solid transparent; border-radius: 999px; background: var(--btn); color: var(--btn-fg); font-size: 16px; line-height: 20px; font-weight: 600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"></path><circle cx="12" cy="10" r="2.4"></circle></svg>Get directions</a>
+</sc-if>
+<sc-if value="{{showDirOutline}}" hint-placeholder-val="{{ false }}">
+<a href="{{mapsHref}}" target="_blank" rel="noopener" class="btn-outline" style="display: flex; align-items: center; justify-content: center; gap: 10px; height: 48px; margin-top: 10px; border: 1px solid var(--edge); border-radius: 999px; font-size: 16px; line-height: 20px; font-weight: 600; color: var(--ink)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"></path><circle cx="12" cy="10" r="2.4"></circle></svg>Get directions</a>
+</sc-if>
+</section>
+</sc-if>
+
+<sc-if value="{{showActionCard}}" hint-placeholder-val="{{ true }}">
+<section aria-label="{{actionLabel}}" style="margin-top: 28px; padding: 20px; border: 1px solid var(--line); border-radius: 20px">
+<sc-if value="{{showProgress}}" hint-placeholder-val="{{ true }}">
+<p aria-hidden="true" style="margin: 0; font-size: 14px; line-height: 20px; color: var(--ink-2)">{{progressText}}</p>
+<div role="progressbar" aria-label="{{progressLabel}}" aria-valuemin="0" aria-valuemax="{{total}}" aria-valuenow="{{doneCount}}" aria-valuetext="{{progressText}}" style="position: relative; height: 4px; margin-top: 8px; border-radius: 2px; background: var(--track); overflow: hidden"><span class="bar-fill" style="{{barStyle}}"></span></div>
+</sc-if>
+<sc-if value="{{showCal}}" hint-placeholder-val="{{ true }}">
+<div id="m4-cal-wrap" style="margin-top: 20px" onKeyDown="{{calKey}}" onBlur="{{calBlur}}">
+<button id="m4-cal" type="button" class="btn-solid" onClick="{{toggleCal}}" aria-haspopup="menu" aria-expanded="{{calOpenStr}}" style="display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 48px; padding: 0 20px; border: 1px solid transparent; border-radius: 999px; background: var(--btn); color: var(--btn-fg); font-size: 16px; line-height: 20px; font-weight: 600; cursor: pointer">
+<sc-if value="{{calIdle}}" hint-placeholder-val="{{ true }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"></rect><path d="M3.5 10h17"></path><path d="M8 3v4"></path><path d="M16 3v4"></path></svg></sc-if>
+<sc-if value="{{calFlashG}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"></path><path d="M20 4l-9 9"></path><path d="M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"></path></svg></sc-if>
+<sc-if value="{{calFlashD}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="M7.5 10.5L12 15l4.5-4.5"></path><path d="M5 20h14"></path></svg></sc-if>
+<sc-if value="{{calFlashC}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+{{calLabel}}
+</button>
+<sc-if value="{{calOpen}}" hint-placeholder-val="{{ false }}">
+<div class="pop" style="margin-top: 8px; padding: 6px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface)">
+<sc-if value="{{calMenuOn}}" hint-placeholder-val="{{ true }}">
+<div role="menu" aria-label="{{calMenuLabel}}" aria-describedby="m4-cal-note">
+<sc-for list="{{calItems}}" as="ci" hint-placeholder-count="3">
+<sc-if value="{{ci.isLink}}" hint-placeholder-val="{{ true }}"><a id="{{ci.id}}" role="menuitem" tabindex="-1" class="menu-item" href="{{ci.href}}" target="{{ci.target}}" rel="noopener" download="{{ci.download}}" onClick="{{ci.onPick}}" style="display: flex; flex-direction: column; justify-content: center; min-height: 56px; padding: 6px 12px; border-radius: 10px"><span style="font-size: 16px; line-height: 22px; color: var(--ink)">{{ci.label}}</span><span style="font-size: 14px; line-height: 20px; color: var(--ink-3)">{{ci.sub}}</span></a></sc-if>
+<sc-if value="{{ci.isButton}}" hint-placeholder-val="{{ false }}"><button id="{{ci.id}}" role="menuitem" tabindex="-1" type="button" class="menu-item" onClick="{{ci.onPick}}" style="display: flex; flex-direction: column; justify-content: center; width: 100%; min-height: 56px; padding: 6px 12px; border: 1px solid transparent; border-radius: 10px; text-align: left; cursor: pointer"><span style="font-size: 16px; line-height: 22px; color: var(--ink)">{{ci.label}}</span><span style="font-size: 14px; line-height: 20px; color: var(--ink-3)">{{ci.sub}}</span></button></sc-if>
+</sc-for>
+</div>
+<p id="m4-cal-note" style="margin: 6px 0 0; padding: 10px 12px 6px; border-top: 1px solid var(--line); font-size: 14px; line-height: 20px; color: var(--ink-3)">{{calNote}}</p>
+<sc-if value="{{hasInAppNote}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 0 12px 8px; font-size: 14px; line-height: 20px; color: var(--ink-2)">{{inAppNote}}</p></sc-if>
+</sc-if>
+<sc-if value="{{calManual}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 10px 12px 12px">
+<label for="m4-cal-text" style="display: block; font-size: 15px; line-height: 22px; font-weight: 600">Copy this</label>
+<input id="m4-cal-text" type="text" readonly="readonly" value="{{copyText}}" onChange="{{noop}}" onFocus="{{selectAll}}" style="width: 100%; height: 44px; margin-top: 8px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 10px; background: var(--bg); font-size: 16px">
+</div>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</sc-if>
+</section>
+</sc-if>
+
+<sc-if value="{{showForYouBlock}}" hint-placeholder-val="{{ true }}">
+<section aria-labelledby="m4-fy-h" style="margin-top: 32px">
+<h2 id="m4-fy-h" style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2)">{{fyHeading}}</h2>
+<ul style="margin: 12px 0 0; padding: 0; list-style: none">
+<sc-for list="{{fyRows}}" as="f" hint-placeholder-count="1">
+<li style="position: relative; display: grid; grid-template-columns: 60px minmax(0, 1fr); column-gap: 14px; padding: 14px 0; border-top: 1px solid var(--line)">
+<span class="sr">{{f.sr}}</span>
+<span aria-hidden="true" style="display: flex; flex-direction: column"><span style="font-size: 24px; line-height: 28px; letter-spacing: -0.03em; color: var(--ink)">{{f.num}}</span><span style="font-size: 13px; line-height: 18px; color: var(--ink-3)">{{f.unit}}</span></span>
+<span style="min-width: 0">
+<span aria-hidden="true" style="display: block; font-size: 16px; line-height: 22px; font-weight: 600; color: var(--ink)">{{f.title}}</span>
+<span aria-hidden="true" style="display: block; margin-top: 2px; font-size: 14px; line-height: 20px; color: var(--ink-3)">{{f.date}}</span>
+<sc-if value="{{f.hasNote}}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="display: block; margin-top: 6px; font-size: 15px; line-height: 22px; color: var(--ink)">{{f.note}}</span></sc-if>
+<sc-if value="{{f.hasRemindText}}" hint-placeholder-val="{{ false }}"><span style="display: block; margin-top: 8px; font-size: 14px; line-height: 20px; color: var(--ink-2)">{{f.remindText}}</span></sc-if>
+<sc-if value="{{f.hasRemindLink}}" hint-placeholder-val="{{ true }}"><button type="button" class="link" onClick="{{f.goFollow}}" style="display: inline-flex; align-items: center; min-height: 44px; margin-top: 2px; padding: 0; border: 0; background: none; font-size: 15px; line-height: 22px; color: var(--ink); cursor: pointer">{{f.remindLink}}</button></sc-if>
+</span>
+</li>
+</sc-for>
+</ul>
+</section>
+</sc-if>
+
+<sc-if value="{{showStackNote}}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="m4-note-h" style="margin-top: 32px">
+<h2 id="m4-note-h" style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2)">{{noteHeading}}</h2>
+<p style="margin: 12px 0 0; padding-top: 16px; border-top: 1px solid var(--line); font-size: 18px; line-height: 27px; color: var(--ink)">{{noteText}}</p>
+</section>
+</sc-if>
+
+<sc-if value="{{rFollow}}" hint-placeholder-val="{{ true }}">
+<section id="m4-follow" aria-labelledby="m4-follow-h" style="margin-top: 32px; padding-top: 28px; border-top: 1px solid var(--line)">
+<h2 id="m4-follow-h" style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2)">{{followHeading}}</h2>
+<sc-if value="{{fIdle}}" hint-placeholder-val="{{ true }}">
+<p style="margin: 10px 0 0; font-size: 16px; line-height: 24px; color: var(--ink)">{{followPitch}}</p>
+<label for="m4-email" style="display: block; margin-top: 16px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink)">Email address</label>
+<input id="m4-email" type="email" autocomplete="email" placeholder="you@example.com" value="{{email}}" onChange="{{onEmail}}" onKeyDown="{{onEmailKey}}" aria-invalid="{{invalidStr}}" aria-describedby="m4-email-help" class="field" style="{{fieldStackStyle}}">
+<p id="m4-email-help" style="margin: 8px 0 0; font-size: 14px; line-height: 20px; color: var(--ink-3)"><sc-if value="{{invalid}}" hint-placeholder-val="{{ false }}"><span style="display: block; color: var(--error)">{{errorText}}</span></sc-if><span>{{trustText}}</span> <a class="link" href="https://signalstudio.ie/privacy" target="_blank" rel="noopener">Privacy</a></p>
+<button type="button" class="btn-outline" onClick="{{submit}}" style="width: 100%; height: 48px; margin-top: 12px; border: 1px solid var(--edge); border-radius: 999px; font-size: 16px; line-height: 20px; font-weight: 600; cursor: pointer">{{submitLabel}}</button>
+</sc-if>
+<sc-if value="{{fConfirm}}" hint-placeholder-val="{{ false }}">
+<p id="m4-confirm" tabindex="-1" style="margin: 10px 0 0; font-size: 16px; line-height: 24px; color: var(--ink)">{{confirmLead}} <span style="font-weight: 600">{{sender}}</span>, subject “{{subject}}”. Open it to start.</p>
+<div style="display: flex; align-items: center; gap: 12px; min-height: 52px; margin-top: 16px; padding: 4px 5px 4px 16px; border-radius: 999px; background: var(--chip)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><rect x="3" y="5.5" width="18" height="13" rx="2.5"></rect><path d="M4 7.5l8 5.5 8-5.5"></path></svg>
+<span style="flex: 1 1 auto; min-width: 0; font-size: 15px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink)">Sent to <span style="font-weight: 600">{{followName}}</span></span>
+<button id="m4-resend" type="button" class="btn-ghost" onClick="{{resend}}" style="flex: none; height: 44px; padding: 0 14px; border: 1px solid transparent; border-radius: 999px; font-size: 15px; line-height: 20px; color: var(--ink-2); cursor: pointer">{{resendLabel}}</button>
+</div>
+<p style="margin: 10px 0 0; font-size: 15px; line-height: 22px; color: var(--ink-2)">Wrong address? <button id="m4-change" type="button" class="link" onClick="{{changeEmail}}" style="display: inline-flex; align-items: center; min-height: 44px; margin: -11px 0; padding: 0; border: 0; background: none; font-size: 15px; line-height: 22px; color: var(--ink); cursor: pointer">Use a different email</button></p>
+</sc-if>
+<sc-if value="{{fFollowing}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 10px 0 0; font-size: 16px; line-height: 24px; color: var(--ink)">{{followingLine}}</p>
+<div style="display: flex; align-items: center; gap: 12px; min-height: 52px; margin-top: 16px; padding: 4px 5px 4px 14px; border-radius: 999px; background: var(--chip)">
+<span style="flex: none; display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: var(--bg)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+<span style="flex: 1 1 auto; min-width: 0; font-size: 15px; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink)">Following as <span style="font-weight: 600">{{followName}}</span></span>
+<button id="m4-unfollow" type="button" class="btn-ghost" onClick="{{unfollow}}" style="flex: none; height: 44px; padding: 0 14px; border: 1px solid transparent; border-radius: 999px; font-size: 15px; line-height: 20px; color: var(--ink-2); cursor: pointer">Unfollow</button>
+</div>
+<sc-if value="{{hasNextEmailGuest}}" hint-placeholder-val="{{ true }}"><p style="margin: 10px 0 0; font-size: 14px; line-height: 20px; color: var(--ink-2)">{{nextEmailGuest}}</p></sc-if>
+</sc-if>
+</section>
+</sc-if>
+
+<sc-if value="{{stackClosed}}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="m4-closed-h" style="margin-top: 32px; padding-top: 28px; border-top: 1px solid var(--line)">
+<h2 id="m4-closed-h" style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2)">Email updates</h2>
+<p style="margin: 10px 0 0; font-size: 16px; line-height: 24px; color: var(--ink)">{{closedSub}}</p>
+<button id="m4-remove" type="button" class="link" onClick="{{removeEmail}}" style="display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; padding: 0; border: 0; background: none; font-size: 15px; line-height: 22px; color: var(--ink); cursor: pointer">Remove my email</button>
+</section>
+</sc-if>
+
+<sc-if value="{{rOwner}}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="m4-own-h" style="margin-top: 32px; padding-top: 28px; border-top: 1px solid var(--line)">
+<h2 id="m4-own-h" style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2)">{{ownerHeading}}</h2>
+<p style="display: flex; align-items: baseline; gap: 8px; margin: 12px 0 0"><span style="font-size: 24px; line-height: 28px; letter-spacing: -0.03em; color: var(--ink)">{{followers}}</span><span style="font-size: 16px; line-height: 24px; color: var(--ink-2)">{{followersText}}</span></p>
+<p style="margin: 8px 0 0; font-size: 15px; line-height: 22px; color: var(--ink)">{{ownerLine1}}</p>
+<sc-if value="{{hasOwnerLine2}}" hint-placeholder-val="{{ true }}"><p style="margin: 6px 0 0; font-size: 14px; line-height: 20px; color: var(--ink-2)">{{ownerLine2}}</p></sc-if>
+</section>
+</sc-if>
+
+<sc-if value="{{rRenew}}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="m4-renew-h" style="margin-top: 32px; padding-top: 28px; border-top: 1px solid var(--line)">
+<h2 id="m4-renew-h" style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2)">Next year</h2>
+<p style="margin: 10px 0 0; font-size: 16px; line-height: 24px; font-weight: 600"><a class="link" href="{{renewHref}}" target="_blank" rel="noopener">{{renewTitle}}</a></p>
+<p style="margin: 6px 0 0; font-size: 14px; line-height: 20px; color: var(--ink-2)">{{renewNote}}</p>
+</section>
+</sc-if>
+</main>
+
+<footer style="display: flex; flex-direction: column; gap: 8px; margin-top: 40px; padding: 20px 0 40px; border-top: 1px solid var(--line); font-size: 14px; line-height: 20px; color: var(--ink-2)">
+<sc-if value="{{hasCreditLine}}" hint-placeholder-val="{{ true }}">
+<p style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 0"><sc-if value="{{hasCredit}}" hint-placeholder-val="{{ true }}"><span>{{giftLead}} <a class="link" href="{{giftHref}}" target="_blank" rel="noopener" style="font-weight: 600; color: var(--ink)">{{giftName}}</a></span></sc-if><sc-if value="{{hasReferral}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true">·</span><a class="link" href="{{referralHref}}" target="_blank" rel="noopener" style="color: var(--ink)">{{referralText}}<span class="sr"> {{referralSr}}</span></a></sc-if></p>
+</sc-if>
+<p style="margin: 0"><a href="{{signalUrl}}" target="_blank" rel="noopener" style="display: inline-flex; align-items: baseline; gap: 5px">Made with <span style="font-size: 15px; font-weight: 600; letter-spacing: -0.04em; color: var(--ink)">signal<span style="color: var(--ink-3)">.</span></span></a></p>
+</footer>
+
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"viewer":{"editor":"enum","options":["guest","owner"],"default":"guest"},"preset":{"editor":"enum","options":["wedding","longnames","launch","school"],"default":"wedding"},"previewDate":{"editor":"text","default":""},"layout":{"editor":"enum","options":["auto","stage","stack"],"default":"auto"},"follow":{"editor":"enum","options":["live","pending","following"],"default":"live"},"lastDays":{"editor":"enum","options":["details-first","timeline-first"],"default":"details-first"},"lastVisit":{"editor":"text","default":""},"$preview":{"width":1440,"height":810}}'>
+class Component extends DCLogic {
+  componentDidMount() {
+    this._timers = {};
+    this._dpr0 = window.devicePixelRatio || 1;
+    this._fit = () => this.setState({ vw: window.innerWidth || 1440, vh: window.innerHeight || 810, zoomed: this.detectZoom() });
+    this._fit();
+    window.addEventListener('resize', this._fit);
+    this._vis = () => { if (!document.hidden) this.forceUpdate(); };
+    try { document.addEventListener('visibilitychange', this._vis); } catch (e) {}
+    this.armMidnight();
+    this.restoreFollow();
+    this.noteVisit();
+    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { this._fontsReady = true; this.forceUpdate(); }); } catch (e) {}
+  }
+  componentDidUpdate(prev) {
+    if (prev.preset !== this.props.preset || prev.follow !== this.props.follow || prev.previewDate !== this.props.previewDate) this.restoreFollow();
+  }
+  componentWillUnmount() {
+    window.removeEventListener('resize', this._fit);
+    try { document.removeEventListener('visibilitychange', this._vis); } catch (e) {}
+    const t = this._timers || {};
+    Object.keys(t).forEach((k) => clearTimeout(t[k]));
+    if (this._icsHref) { try { URL.revokeObjectURL(this._icsHref); } catch (e) {} }
+  }
+  later(key, ms, fn) {
+    this._timers = this._timers || {};
+    clearTimeout(this._timers[key]);
+    if (fn) this._timers[key] = setTimeout(fn, ms);
+  }
+  armMidnight() {
+    const n = new Date();
+    const next = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 5);
+    this.later('midnight', Math.max(1000, next.getTime() - n.getTime()), () => { this.forceUpdate(); this.armMidnight(); });
+  }
+  detectZoom() {
+    const dpr = window.devicePixelRatio || 1;
+    let zoomed = dpr > (this._dpr0 || 1) * 1.04;
+    let top = false;
+    try { top = window.top === window; } catch (e) { top = false; }
+    if (top) {
+      const usual = [1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 3, 3.5, 4];
+      if (!usual.some((u) => Math.abs(u - dpr) < 0.02)) zoomed = true;
+      const ow = window.outerWidth || 0;
+      const iw = window.innerWidth || 0;
+      if (ow && iw && ow / iw > 1.15) zoomed = true;
+    }
+    return zoomed;
+  }
+  focusId(id) {
+    setTimeout(() => { const el = document.getElementById(id); if (el) el.focus(); }, 40);
+  }
+  say(msg) {
+    this._flip = !this._flip;
+    this.setState({ live: msg + (this._flip ? ' ' : '') });
+  }
+  mask(email) {
+    const e = String(email || '');
+    const at = e.indexOf('@');
+    if (at < 1) return e;
+    return e.charAt(0) + '•••' + e.slice(at);
+  }
+  parseDay(str) {
+    const a = String(str).split('-').map(Number);
+    return Date.UTC(a[0], (a[1] || 1) - 1, a[2] || 1);
+  }
+  validDay(str) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(str))) return false;
+    const d = new Date(this.parseDay(str));
+    const pad = (n) => (n < 10 ? '0' : '') + n;
+    return str === d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
+  }
+  todayT() {
+    const pv = String(this.props.previewDate ?? '').trim();
+    if (pv === 'live') { const n = new Date(); return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()); }
+    return this.validDay(pv) ? this.parseDay(pv) : this.parseDay(this.cfg().today);
+  }
+  followKey() {
+    const c = this.cfg();
+    const T = this.todayT();
+    const finT = Math.max.apply(null, c.ms.map((m) => this.parseDay(m.date)));
+    const direct = finT < T && c.afterMode === 'open';
+    return 'm4-follow-' + c.slug + (direct ? '-direct' : '');
+  }
+  restoreFollow() {
+    const demo = this.props.follow ?? 'live';
+    const c = this.cfg();
+    const base = { email: '', invalid: false, errorText: '', resent: false, expired: false };
+    if (demo === 'pending' || demo === 'following') {
+      this.setState(Object.assign(base, { follow: demo === 'pending' ? 'confirm' : 'following', hint: this.mask(c.demoEmail || 'maeve.byrne@example.com') }));
+      return;
+    }
+    const key = this.followKey();
+    let saved = null;
+    try { saved = JSON.parse(window.localStorage.getItem(key) || 'null'); } catch (e) { saved = null; }
+    let confirmed = false;
+    try { confirmed = /[?&]confirmed=/.test(window.location.search || ''); } catch (e) { confirmed = false; }
+    if (confirmed && saved && saved.state === 'pending') {
+      saved = { state: 'following', hint: saved.hint };
+      try { window.localStorage.setItem(key, JSON.stringify(saved)); } catch (e) {}
+    }
+    if (saved && saved.state === 'pending') {
+      if (Date.now() - (saved.at || 0) > 7 * 86400000) {
+        try { window.localStorage.removeItem(key); } catch (e) {}
+        this.setState(Object.assign(base, { follow: 'idle', hint: '', expired: true }));
+      } else this.setState(Object.assign(base, { follow: 'confirm', hint: saved.hint || '' }));
+    } else if (saved && saved.state === 'following') this.setState(Object.assign(base, { follow: 'following', hint: saved.hint || '' }));
+    else this.setState(Object.assign(base, { follow: 'idle', hint: '' }));
+  }
+  saveFollow(data) {
+    if ((this.props.follow ?? 'live') !== 'live') return;
+    try {
+      const k = this.followKey();
+      if (data) window.localStorage.setItem(k, JSON.stringify(data));
+      else window.localStorage.removeItem(k);
+    } catch (e) {}
+  }
+  noteVisit() {
+    if (String(this.props.previewDate ?? '').trim() !== 'live') return;
+    const key = 'm4-visit-' + this.cfg().slug;
+    const n = new Date();
+    const pad = (x) => (x < 10 ? '0' : '') + x;
+    const today = n.getFullYear() + '-' + pad(n.getMonth() + 1) + '-' + pad(n.getDate());
+    let prev = null;
+    try { prev = window.localStorage.getItem(key); } catch (e) { prev = null; }
+    if (prev && this.validDay(prev) && prev < today) this.setState({ savedVisit: prev });
+    try { window.localStorage.setItem(key, today); } catch (e) {}
+  }
+  measure(text, size, weight, ls) {
+    try {
+      if (!this._cv) this._cv = document.createElement('canvas');
+      const ctx = this._cv.getContext('2d');
+      ctx.font = (weight || 600) + ' ' + size + 'px Geist, ui-sans-serif, system-ui, sans-serif';
+      return ctx.measureText(text).width + (ls || 0) * size * Math.max(0, text.length - 1);
+    } catch (e) { return String(text).length * ((weight || 600) >= 600 ? 0.56 : 0.5) * size; }
+  }
+  cfg() {
+    const wedMs = (finalDate) => [
+      { title: 'We said yes', date: '2026-01-02' },
+      { title: 'The Orchard booked', date: '2026-04-18' },
+      { title: '{owner}’s menu tasting', date: '2026-08-01' },
+      { title: 'Invitations go out', date: '2026-08-08', note: 'Keep an eye on your post.', share: true, shareTip: 'Put this page’s link in them' },
+      { title: 'Final dress fitting', date: '2026-08-22' },
+      { title: 'Evening music chosen', date: '2026-08-29' },
+      { title: 'RSVP deadline', date: '2026-09-05', note: 'Reply using the card in your invitation.', ownerNote: 'Guests reply using the card in their invitation.', forYou: true },
+      { title: '{owner}’s venue walk-through', date: '2026-09-19' },
+      { title: 'The wedding day', date: finalDate, time: '14:00', end: '23:30' }
+    ];
+    const wedding = {
+      today: '2026-07-16', updated: '2026-07-15', title: 'Mara & Finn', owner: 'Mara & Finn', initial: 'M', demoEmail: 'maeve.byrne@example.com',
+      eyebrow: 'A shared wedding timeline', panelLabel: 'The wedding day', unitNoun: 'the wedding day', timeNote: 'Ceremony',
+      plan: [['14:00', 'Ceremony'], ['15:30', 'Drinks reception'], ['18:00', 'Dinner'], ['00:30', 'Carriages']], planLabel: 'On the day',
+      dayNote: '[A line from the couple: dress code, children, anything guests should know.]',
+      after: { word: 'Married', l1: 'at The Orchard', l2: '[Venue town]' }, afterMode: 'closed',
+      place: 'The Orchard · [Venue town]', placeName: 'The Orchard', addressLine: '[Venue town] · [Eircode]', address: 'The Orchard, [Venue town]',
+      travelNote: '[Parking, taxis or the shuttle: a note from the couple.]',
+      giftLead: 'Gifted by', giftName: 'The Orchard', giftUrl: 'https://the-orchard.example',
+      ref: 'the-orchard', eventTitle: '{owner}’s wedding', slug: 'mara-and-finn', countTo: 'final',
+      itemNoun: ['milestone', 'milestones'], doneVerb: 'done', listHeading: 'Milestones',
+      newsPhrase: 'news as {owner} tick things off', ownerNewsPhrase: 'news when you tick something off',
+      followers: 14, followerNoun: ['guest', 'guests'], ownerHeading: 'Guest updates', ms: wedMs('2026-10-03'),
+      afterNote: '[A thank-you from Mara & Finn, in their own words. The couple writes this, and it’s optional.]', afterNoteSent: '2026-10-10',
+      afterReferral: 'Planning your own day?'
+    };
+    const presets = {
+      wedding: wedding,
+      longnames: Object.assign({}, wedding, {
+        title: 'Aoife Ní Bhriain & Seán Ó Conchobhair', owner: 'Aoife & Seán', initial: 'A', demoEmail: 'aoife.nibhriain@example.com',
+        slug: 'aoife-and-sean', ms: wedMs('2026-09-30'),
+        afterNote: '[A thank-you from Aoife & Seán, in their own words. The couple writes this, and it’s optional.]'
+      }),
+      launch: {
+        today: '2026-07-16', updated: '2026-07-10', title: 'Hart & Co.', owner: 'Hart & Co.', initial: 'H', demoEmail: 'niamh.walsh@example.com',
+        eyebrow: 'A shared opening timeline', panelLabel: 'Opening day', afterLabel: 'Opened', unitNoun: 'opening day', timeNote: 'Doors open',
+        plan: null, planLabel: 'On the day',
+        dayNote: '[A line from Hart & Co.: an opening offer, or what to expect.]',
+        after: { word: 'Open', l1: 'now at', l2: '[Shop address]' }, afterMode: 'open', hours: '[Opening hours]',
+        place: '[Shop address]', placeName: 'Hart & Co.', addressLine: '[Shop address] · [Eircode]', address: '[Shop address]',
+        travelNote: '[Parking, or the nearest bus stop.]',
+        giftLead: 'Shared by', giftName: 'Hart & Co.', giftUrl: 'https://hart-and-co.example',
+        ref: 'hart-and-co', eventTitle: '{owner} opening day', slug: 'hart-and-co', countTo: 'final',
+        itemNoun: ['milestone', 'milestones'], doneVerb: 'done', listHeading: 'Milestones',
+        newsPhrase: 'news as {owner} gets ready', ownerNewsPhrase: 'news as you get ready',
+        followers: 38, followerNoun: ['person', 'people'], ownerHeading: 'Updates',
+        afterNote: '[A note from Hart & Co. to the people who followed along.]',
+        ms: [
+          { title: 'Lease signed', date: '2026-06-20' },
+          { title: 'Shop fit-out finished', date: '2026-08-14', note: 'The shop stays closed until opening day.' },
+          { title: 'Opening day', date: '2026-09-12', time: '10:00', end: '18:00' }
+        ]
+      },
+      school: {
+        today: '2026-10-12', updated: '2026-10-09', title: 'Sixth Year · Class of 2027', owner: '[School name]', initial: 'S', demoEmail: 'parent@example.com',
+        eyebrow: '[School name] · school year 2026–27', yearLabel: 'The school year', panelLabel: 'The school year', unitNoun: 'the Leaving Cert',
+        plan: null, planLabel: 'On the day', dayNote: '',
+        after: { word: 'Exams', l1: 'began on', l2: '' }, afterMode: 'renew',
+        renewTitle: 'Sixth Year · Class of 2028', renewUrl: 'https://signalstudio.ie/t/sixth-year-2028',
+        place: '[School name]', placeName: '[School name]', addressLine: '[School address] · [Eircode]', address: '[School name]', heroPlace: false,
+        travelNote: '',
+        giftLead: 'Shared by', giftName: '[School name]', giftUrl: 'https://school.example',
+        ref: 'school', eventTitle: 'Sixth Year dates', slug: 'sixth-year-2027', countTo: 'next', calAll: true,
+        itemNoun: ['date', 'dates'], doneVerb: 'passed', listHeading: 'Dates',
+        newsPhrase: 'news when {owner} changes or adds a date', ownerNewsPhrase: 'news when you change or add a date',
+        followers: 112, followerNoun: ['parent', 'parents'], ownerHeading: 'Parent updates',
+        ms: [
+          { title: 'Back to school', date: '2026-08-27' },
+          { title: 'College open day', date: '2026-09-24' },
+          { title: 'Parent–teacher meeting', date: '2026-10-08', key: true },
+          { title: 'Midterm break', date: '2026-10-26' },
+          { title: 'Information evening', date: '2026-11-12' },
+          { title: 'Christmas exams', date: '2026-12-07', key: true },
+          { title: 'Christmas holidays', date: '2026-12-18' },
+          { title: 'Back after Christmas', date: '2027-01-07' },
+          { title: 'CAO closing date', date: '2027-02-01', note: 'Apply on cao.ie by 5pm.', ownerNote: 'Students apply on cao.ie by 5pm.', forYou: true },
+          { title: 'Mock exams begin', date: '2027-02-09', key: true },
+          { title: 'February midterm', date: '2027-02-15' },
+          { title: 'Oral exams', date: '2027-03-15', key: true },
+          { title: 'Easter holidays', date: '2027-03-26' },
+          { title: 'Practical exams', date: '2027-04-29', key: true },
+          { title: 'Graduation', date: '2027-05-28', key: true },
+          { title: 'Leaving Cert begins', date: '2027-06-09' }
+        ]
+      }
+    };
+    return presets[this.props.preset ?? 'wedding'] || wedding;
+  }
+  renderVals() {
+    const s = Object.assign({ vw: 1440, vh: 810, zoomed: false, follow: 'idle', email: '', hint: '', invalid: false, errorText: '', resent: false, expired: false, calOpen: false, calManual: false, calDone: '', acctOpen: false, preview: false, sharePop: '', allOpen: false, live: '', showDone: false, showMore: false, tipOpen: -1, tipOff: -1, savedVisit: '' }, this.state || {});
+    const c = this.cfg();
+    const theme = this.props.theme ?? 'light';
+    const ownerProp = (this.props.viewer ?? 'guest') === 'owner';
+    const isOwner = ownerProp && !s.preview;
+    const guest = !isOwner;
+    const lay = this.props.layout ?? 'auto';
+    const scale = Math.min(s.vw / 1440, s.vh / 810);
+    const isStage = lay === 'stage' ? true : lay === 'stack' ? false : (s.vw >= 1024 && scale >= 0.85 && !s.zoomed);
+    const lastDaysMode = this.props.lastDays ?? 'details-first';
+
+    const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const DY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const DAY = 86400000;
+    const pad = (n) => (n < 10 ? '0' : '') + n;
+    const parse = (str) => this.parseDay(str);
+    const parts = (t) => { const d = new Date(t); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), w: d.getUTCDay() }; };
+    const fLong = (t) => { const p = parts(t); return DAYS[p.w] + ' ' + p.d + ' ' + MONTHS[p.m] + ' ' + p.y; };
+    const fShortY = (t) => { const p = parts(t); return DY[p.w] + ' ' + p.d + ' ' + MON[p.m] + ' ' + p.y; };
+    const fShort = (t) => { const p = parts(t); return DY[p.w] + ' ' + p.d + ' ' + MON[p.m]; };
+    const fDm = (t) => { const p = parts(t); return p.d + ' ' + MON[p.m]; };
+    const fDM = (t) => { const p = parts(t); return p.d + ' ' + MONTHS[p.m]; };
+    const fDMY = (t) => { const p = parts(t); return p.d + ' ' + MONTHS[p.m] + ' ' + p.y; };
+    const ymd = (t) => { const p = parts(t); return String(p.y) + pad(p.m + 1) + pad(p.d); };
+    const fTime = (hhmm) => { const a = String(hhmm).split(':').map(Number); let h = a[0] || 0; const mi = a[1] || 0; const ap = h >= 12 ? 'pm' : 'am'; h = h % 12; if (h === 0) h = 12; return h + (mi ? ':' + pad(mi) : '') + ap; };
+    const hms = (hhmm) => { const a = String(hhmm).split(':').map(Number); return pad(a[0] || 0) + pad(a[1] || 0) + '00'; };
+    const listJoin = (a) => (a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
+    const lowerFirst = (t) => (/^[A-Z]{2,}/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
+    const dot = (x) => String(x).replace(/[.\s]+$/, '') + '.';
+    const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+
+    const T = this.todayT();
+    const ty = parts(T).y;
+    const yr = (t) => (parts(t).y !== ty ? ' ’' + String(parts(t).y).slice(2) : '');
+    const daysTo = (t) => Math.round((t - T) / DAY);
+
+    const ownerFull = c.owner;
+    const ownerBare = String(c.owner).replace(/\.$/, '');
+    const fill = (x) => (x == null ? x : String(x).replace(/\{owner\}/g, ownerFull));
+    const ms = c.ms.map((m) => Object.assign({}, m, { title: fill(m.title), note: fill(m.note), ownerNote: fill(m.ownerNote), t: parse(m.date) })).sort((a, b) => a.t - b.t);
+    ms.forEach((m, i) => { m.i = i; m.done = m.t < T; });
+    const N = ms.length;
+    const last = N - 1;
+    const fin = ms[last];
+    const doneCount = ms.filter((m) => m.done).length;
+    const nextIdx = ms.findIndex((m) => !m.done);
+    let lastDone = -1;
+    ms.forEach((m, i) => { if (m.done) lastDone = i; });
+    const after = fin.t < T;
+    const onDay = fin.t === T;
+    const dayBefore = daysTo(fin.t) === 1;
+    const lastDays = onDay || dayBefore;
+    const many = N > 10;
+    const yearMode = c.countTo === 'next';
+    const afterMode = c.afterMode || 'closed';
+    const openAfter = after && afterMode === 'open';
+    const direct = openAfter;
+    const calAll = !!c.calAll;
+    const one = c.itemNoun[0];
+    const manyN = c.itemNoun[1];
+    const nounN = (n) => (n === 1 ? one : manyN);
+    const completeLine = calAll ? (N === 1 ? 'The ' + one + ' has passed.' : 'All ' + N + ' ' + manyN + ' have passed.') : (N === 1 ? 'The ' + one + ' is complete.' : 'All ' + N + ' ' + manyN + ' are complete.');
+    const eventTitle = fill(c.eventTitle);
+    const timePhrase = (m) => (m.time ? ((m.timeNote || c.timeNote) ? (m.timeNote || c.timeNote) + ' at ' + fTime(m.time) : 'From ' + fTime(m.time)) : '');
+
+    // Countdown
+    const countNext = yearMode && !after && nextIdx > -1 && nextIdx < last;
+    const target = countNext ? ms[nextIdx] : fin;
+    let big; let u1; let u2; let isWord = false;
+    if (after) { isWord = true; big = c.after.word; u1 = c.after.l1; u2 = c.after.l2 || fDMY(fin.t); }
+    else {
+      const n = daysTo(target.t);
+      const noun = countNext ? target.title : c.unitNoun;
+      if (n === 0) { isWord = true; big = 'Today'; u1 = 'is'; u2 = noun; }
+      else { big = String(n); u1 = n === 1 ? 'day until' : 'days until'; u2 = noun; }
+    }
+    const countSr = [big, u1, u2].filter(Boolean).join(' ') + '.' + (onDay && fin.time ? ' ' + timePhrase(fin) + '.' : '');
+
+    // Names: measured, never clipped
+    const w64 = this.measure(c.title, 64, 600, -0.04);
+    let h1 = Math.floor(64 * Math.min(1, (860 * 0.97) / Math.max(1, w64)));
+    const nameWrap = h1 < 40;
+    if (nameWrap) h1 = 40;
+    const heroTop = nameWrap ? 80 : 104;
+
+    // Panel
+    const weekday = DAYS[parts(fin.t).w];
+    const labelBase = after && c.afterLabel ? c.afterLabel : (yearMode ? (c.yearLabel || c.panelLabel) : c.panelLabel);
+    const panelLabelText = yearMode ? labelBase : labelBase + ' · ' + weekday;
+    const fp = parts(ms[0].t);
+    const lp = parts(fin.t);
+    const panelDate = yearMode ? MON[fp.m] + ' ' + fp.y + ' – ' + MON[lp.m] + ' ' + lp.y : fDMY(fin.t);
+    const panelTime = !after && !yearMode ? timePhrase(fin) : '';
+    const panelExtra = openAfter ? (c.hours || '') : '';
+    const hasPanelPlace = !after || openAfter;
+    const placeStyle = 'margin: ' + (panelTime ? '0' : '8px') + ' 0 0; font-size: 15px; line-height: 22px; color: var(--ink-2)';
+    const showProgress = !after && !lastDays;
+    const pct = N ? Math.round((doneCount / N) * 100) : 0;
+    const progressText = doneCount + ' of ' + N + ' ' + nounN(N) + ' ' + c.doneVerb;
+    const showCal = !after && !onDay;
+    const showDirSolid = onDay || openAfter;
+    const showDirOutline = dayBefore && !after;
+
+    // Links
+    const enc = encodeURIComponent;
+    const shareUrl = 'https://signalstudio.ie/t/' + c.slug;
+    const mapsHref = 'https://www.google.com/maps/search/?api=1&query=' + enc(c.address);
+    const sep = c.giftUrl.indexOf('?') === -1 ? '?' : '&';
+    const utm = (content) => c.giftUrl + sep + 'utm_source=signal&utm_medium=timeline&utm_campaign=' + c.slug + '&utm_content=' + content;
+    const signalBase = 'https://signalstudio.ie/timeline?ref=' + c.ref + '&t=' + c.slug;
+    const detailText = (c.giftLead === 'Gifted by' ? 'At ' + c.address + '. ' : '') + 'Dates and updates: ' + shareUrl;
+
+    // Platform
+    let ua = '';
+    let touchMac = false;
+    try { ua = navigator.userAgent || ''; touchMac = /Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1; } catch (e) { ua = ''; }
+    const isIOS = /iPhone|iPad|iPod/.test(ua) || touchMac;
+    const isAppleUA = isIOS || /Macintosh/.test(ua);
+    const isMobile = isIOS || /Android|Mobile/.test(ua);
+    const inApp = /FBAN|FBAV|Instagram|Line\/|LinkedInApp|Snapchat|MicroMessenger|GSA\//.test(ua);
+
+    // Calendar
+    const future = ms.filter((m) => !m.done);
+    const futureCount = future.length;
+    const feed = 'webcal://signalstudio.ie/t/' + c.slug + '.ics';
+    const timed = !!fin.time && !calAll;
+    const endHHMM = fin.end || (fin.time ? pad(Math.min(23, Number(String(fin.time).split(':')[0]) + 2)) + ':' + (String(fin.time).split(':')[1] || '00') : '');
+    const endDayT = fin.time && endHHMM < fin.time ? fin.t + DAY : fin.t;
+    const startStamp = timed ? ymd(fin.t) + 'T' + hms(fin.time) : '';
+    const endStamp = timed ? ymd(endDayT) + 'T' + hms(endHHMM) : '';
+    const gcalHref = calAll
+      ? 'https://calendar.google.com/calendar/render?cid=' + enc(feed)
+      : 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + enc(eventTitle) + '&dates=' + (timed ? startStamp + '/' + endStamp + '&ctz=' + enc('Europe/Dublin') : ymd(fin.t) + '/' + ymd(fin.t + DAY)) + '&location=' + enc(c.address) + '&details=' + enc(detailText);
+    const icsKey = calAll ? '' : c.slug + ymd(fin.t) + (fin.time || '') + endHHMM;
+    if (this._icsKey !== icsKey) {
+      if (this._icsHref) { try { URL.revokeObjectURL(this._icsHref); } catch (e) {} }
+      this._icsHref = '';
+      if (!calAll) {
+        try {
+          const esc = (x) => String(x).replace(/([,;\\])/g, '\\$1');
+          let te = null;
+          try { te = new TextEncoder(); } catch (e) { te = null; }
+          const fold = (line) => {
+            const out = []; let cur = ''; let bytes = 0;
+            for (const ch of line) {
+              const b = te ? te.encode(ch).length : 1;
+              if (bytes + b > 75) { out.push(cur); cur = ' ' + ch; bytes = 1 + b; } else { cur += ch; bytes += b; }
+            }
+            out.push(cur);
+            return out.join('\r\n');
+          };
+          const tzBlock = ['BEGIN:VTIMEZONE', 'TZID:Europe/Dublin', 'BEGIN:STANDARD', 'DTSTART:19701025T020000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU', 'TZOFFSETFROM:+0100', 'TZOFFSETTO:+0000', 'TZNAME:GMT', 'END:STANDARD', 'BEGIN:DAYLIGHT', 'DTSTART:19700329T010000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU', 'TZOFFSETFROM:+0000', 'TZOFFSETTO:+0100', 'TZNAME:IST', 'END:DAYLIGHT', 'END:VTIMEZONE'];
+          const when = timed
+            ? ['DTSTART;TZID=Europe/Dublin:' + startStamp, 'DTEND;TZID=Europe/Dublin:' + endStamp]
+            : ['DTSTART;VALUE=DATE:' + ymd(fin.t), 'DTEND;VALUE=DATE:' + ymd(fin.t + DAY)];
+          const ev = ['BEGIN:VEVENT', 'UID:' + c.slug + '-' + ymd(fin.t) + '@signalstudio.ie', 'DTSTAMP:' + ymd(T) + 'T090000Z'].concat(when, ['SUMMARY:' + esc(eventTitle), 'LOCATION:' + esc(c.address), 'DESCRIPTION:' + esc(detailText), 'URL:' + shareUrl, 'END:VEVENT']);
+          const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Signal Studio//Timeline//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'].concat(timed ? tzBlock : [], ev, ['END:VCALENDAR']);
+          this._icsText = lines.map(fold).join('\r\n') + '\r\n';
+          this._icsHref = URL.createObjectURL(new Blob([this._icsText], { type: 'text/calendar;charset=utf-8' }));
+        } catch (e) { this._icsHref = ''; }
+      }
+      this._icsKey = icsKey;
+    }
+    const copyText = calAll ? future.map((m) => fShortY(m.t) + ': ' + m.title).join('; ') : fLong(fin.t) + (fin.time ? ', ' + fTime(fin.time) : '') + ', ' + c.address;
+    const addLabel = calAll ? (futureCount === N ? 'Add all ' + N + ' dates' : futureCount === 1 ? 'Add the last date' : 'Add the ' + futureCount + ' dates to come') : 'Add to my calendar';
+
+    const closeCal = (refocus) => { this.setState({ calOpen: false, calManual: false }); if (refocus) this.focusId('m4-cal'); };
+    const calFlash = (kind, msg) => {
+      this.setState({ calOpen: false, calManual: false, calDone: kind });
+      this.say(msg);
+      this.focusId('m4-cal');
+      this.later('cal', 4000, () => this.setState({ calDone: '' }));
+    };
+    const calGoogle = () => calFlash('google', calAll ? 'Google Calendar opened in a new tab. Confirm the subscription there.' : 'Google Calendar opened in a new tab. Press Save there to add it.');
+    const calIcs = () => calFlash('ics', isMobile ? 'Opening your calendar. If nothing happens, try Google Calendar or copy the date.' : 'The calendar file is downloading. Open it to add the date.');
+    const calSub = () => calFlash('sub', 'Opening your calendar app to subscribe to the dates.');
+    const calCopy = () => {
+      const ok = () => calFlash('copied', calAll ? 'Dates copied.' : 'Date and place copied.');
+      const fail = () => { this.setState({ calManual: true }); this.say('Couldn’t copy automatically. The text is selected for you to copy.'); this.focusId('m4-cal-text'); };
+      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(copyText).then(ok, fail); else fail(); } catch (e) { fail(); }
+    };
+    const gItem = { id: 'm4-cal-g', isLink: true, isButton: false, href: gcalHref, target: '_blank', download: undefined, label: 'Google Calendar', sub: calAll ? 'Subscribes, so changes reach you' : 'Opens a new tab. Press Save there', onPick: calGoogle };
+    let aItem = null;
+    if (calAll) aItem = { id: 'm4-cal-a', isLink: true, isButton: false, href: feed, target: undefined, download: undefined, label: 'Apple or Outlook', sub: 'Subscribes, so changes reach you', onPick: calSub };
+    else if (this._icsHref) aItem = { id: 'm4-cal-a', isLink: true, isButton: false, href: this._icsHref, target: undefined, download: c.slug + '.ics', label: 'Apple or Outlook', sub: isMobile ? 'Opens in your calendar app' : 'Downloads a calendar file to open', onPick: calIcs };
+    const cItem = { id: 'm4-cal-c', isLink: false, isButton: true, href: undefined, target: undefined, download: undefined, label: calAll ? 'Copy the dates' : 'Copy the date and place', sub: 'To paste anywhere', onPick: calCopy };
+    const calItems = (isAppleUA ? [aItem, gItem, cItem] : [gItem, aItem, cItem]).filter(Boolean);
+    const calIds = calItems.map((x) => x.id);
+    const openCal = (first) => { this.setState({ calOpen: true, calManual: false }); this.focusId(first || calIds[0]); };
+    const calNote = calAll
+      ? 'Subscribes to ' + (futureCount === N ? 'all ' + N + ' dates' : 'the ' + futureCount + ' dates to come') + ', so changes from ' + ownerBare + ' reach your calendar.'
+      : 'Adds ' + eventTitle + ', ' + fLong(fin.t) + (timed ? ', from ' + fTime(fin.time) + ' (Irish time).' : ', as an all-day event.');
+
+    // Menus
+    const menuKeys = (open, ids, openFn, close, triggerId) => (e) => {
+      const active = document.activeElement;
+      if (!open) {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); openFn(e.key === 'ArrowUp' ? ids[ids.length - 1] : ids[0]); }
+        return;
+      }
+      if (e.key === 'Escape') { e.preventDefault(); close(true); return; }
+      if (e.key === 'Tab') { const t = document.getElementById(triggerId); if (t) t.focus(); close(false); return; }
+      if (e.key === ' ' && active && active.tagName === 'A' && ids.indexOf(active.id) > -1) { e.preventDefault(); active.click(); return; }
+      if (['ArrowDown', 'ArrowUp', 'Home', 'End'].indexOf(e.key) === -1) return;
+      e.preventDefault();
+      const cur = ids.indexOf(active ? active.id : '');
+      const k = ids.length;
+      const nx = e.key === 'Home' ? 0 : e.key === 'End' ? k - 1 : e.key === 'ArrowDown' ? (cur + 1) % k : (cur <= 0 ? k - 1 : cur - 1);
+      const el = document.getElementById(ids[nx]);
+      if (el) el.focus();
+    };
+    const blurFrom = (wrapId, close) => (e) => {
+      const to = e.relatedTarget;
+      const wrap = document.getElementById(wrapId);
+      if (to && wrap && !wrap.contains(to)) close(false);
+    };
+    const closeAcct = (refocus) => { this.setState({ acctOpen: false }); if (refocus) this.focusId('m4-acct'); };
+    const openAcct = (first) => { this.setState({ acctOpen: true }); this.focusId(first || 'm4-acct-1'); };
+    const rootDown = (e) => {
+      const inside = (id) => { const el = document.getElementById(id); return !!(el && el.contains(e.target)); };
+      const patch = {};
+      if (s.calOpen && !inside('m4-cal-wrap')) { patch.calOpen = false; patch.calManual = false; }
+      if (s.acctOpen && !inside('m4-acct-wrap')) patch.acctOpen = false;
+      if (s.sharePop && !inside('m4-share-wrap') && !inside('m4-share-pop')) patch.sharePop = '';
+      if (s.allOpen && !inside('m4-all-dialog')) { patch.allOpen = false; this.focusId('m4-all'); }
+      if (s.tipOpen > -1 && !(e.target && e.target.closest && e.target.closest('.node-btn'))) patch.tipOpen = -1;
+      if (Object.keys(patch).length) this.setState(patch);
+    };
+
+    // Share
+    const shareText = eventTitle + ' · ' + fLong(fin.t);
+    const share = () => {
+      if (s.sharePop) { this.setState({ sharePop: '' }); return; }
+      const ok = () => { this.setState({ sharePop: 'copied' }); this.say('Link copied.'); this.later('share', 5000, () => this.setState({ sharePop: '' })); };
+      const manual = () => { this.setState({ sharePop: 'manual' }); this.focusId('m4-share-url'); };
+      const copyFlow = () => {
+        try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(shareUrl).then(ok, manual); else manual(); } catch (e) { manual(); }
+      };
+      if (!isStage && navigator.share) {
+        try { navigator.share({ title: eventTitle, text: shareText, url: shareUrl }).catch((err) => { if (!err || err.name !== 'AbortError') copyFlow(); }); return; } catch (e) {}
+      }
+      copyFlow();
+    };
+
+    // Email rules: news as things are ticked off, a week before anything For you, a month / a week / a day before the final milestone
+    const reminders = [];
+    ms.forEach((m) => { if (m.forYou && !m.done) reminders.push({ t: m.t - 7 * DAY, what: m.title + ' reminder' }); });
+    [[30, 'One month to go'], [7, 'One week to go'], [1, 'One day to go']].forEach((r) => reminders.push({ t: fin.t - r[0] * DAY, what: r[1], fin: true }));
+    const upcomingRem = reminders.filter((r) => r.t >= T).sort((a, b) => a.t - b.t);
+    const nextRem = upcomingRem[0];
+    const fyLeft = ms.filter((m) => m.forYou && m.t - 7 * DAY >= T);
+    const finLeft = reminders.some((r) => r.fin && r.t >= T);
+    const targets = [];
+    if (fyLeft.length === 1) targets.push('the ' + lowerFirst(fyLeft[0].title));
+    else if (fyLeft.length > 1) targets.push('anything you need to do');
+    if (finLeft) targets.push(c.unitNoun);
+    const news = fill(c.newsPhrase || 'news as {owner} tick things off');
+    const remPart = targets.length ? 'reminders before ' + listJoin(targets) : '';
+    const pitchFull = 'Get ' + (remPart ? remPart + ', and ' : '') + 'news as it happens.';
+    const pitchMid = 'Get ' + (finLeft ? 'reminders before ' + c.unitNoun + ', and ' : '') + 'news as it happens.';
+    const pitchShort = 'Get news and reminders by email.';
+    const fits2 = (txt) => this.measure(txt, 15, 400, 0) <= 380 * 2 * 0.92;
+    const pitchNormal = isStage ? ([pitchFull, pitchMid, pitchShort].find(fits2) || pitchShort) : pitchFull;
+    const followPitch = direct ? 'The timeline has ended. Want to hear from ' + ownerFull + ' directly?' : (s.expired ? 'Didn’t get our email? Try again. ' : '') + pitchNormal;
+    const followingLine = direct ? 'You’ll hear from ' + ownerFull + ' about offers and events.' : 'You’ll get ' + [news, remPart].filter(Boolean).join(', and ') + '.';
+    const nextEmailGuest = nextRem && !direct ? 'Next email: ' + (nextRem.t === T ? 'today' : fShort(nextRem.t) + yr(nextRem.t)) + ' · ' + nextRem.what : '';
+
+    const submit = () => {
+      const em = String(s.email || '').trim();
+      if (!em || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) {
+        const msg = em ? 'Check for a typo. It should look like name@example.com.' : 'Enter your email address to get updates.';
+        this.setState({ invalid: true, errorText: msg });
+        const el = document.getElementById('m4-email');
+        if (el && document.activeElement === el) this.say(msg);
+        else this.focusId('m4-email');
+        return;
+      }
+      const hint = this.mask(em);
+      this.setState({ follow: 'confirm', invalid: false, email: '', hint: hint, resent: false, expired: false });
+      this.saveFollow({ state: 'pending', hint: hint, at: Date.now() });
+      this.focusId('m4-confirm');
+    };
+    const goFollow = () => { if (s.follow === 'idle') this.focusId('m4-email'); else this.focusId('m4-follow-h'); };
+
+    // Stage timeline nodes
+    let xs;
+    if (N >= 2) xs = ms.map((m, i) => 78 + (i * 1284) / (N - 1));
+    else xs = [720];
+    const spacing = N > 1 ? xs[1] - xs[0] : 300;
+    const lw = many ? 116 : Math.min(156, Math.floor(spacing - 10));
+    const baseAlign = (i) => (N >= 2 && i === 0 ? 'left' : N >= 2 && i === last ? 'right' : 'center');
+    const extentAt = (i, a) => { const x = xs[i]; return a === 'left' ? [x - 14, x - 14 + lw] : a === 'right' ? [x + 14 - lw, x + 14] : [x - lw / 2, x + lw / 2]; };
+    const labelled = {};
+    if (!many) ms.forEach((m, i) => { labelled[i] = baseAlign(i); });
+    else {
+      // Final first (it sits on the edge), then Next, For you, key dates, the first date, then anything that fits.
+      // Each label may sit centred on its dot or start or end at it, so more of them fit.
+      const acc = [];
+      const tryAdd = (i) => {
+        if (i < 0 || i > last || labelled[i]) return;
+        const options = i === 0 ? ['left'] : i === last ? ['right'] : ['center', 'right', 'left'];
+        for (const a of options) {
+          const iv = extentAt(i, a);
+          if (iv[0] < 64 || iv[1] > 1376) continue;
+          if (acc.every((o) => iv[1] + 10 <= o[0] || iv[0] >= o[1] + 10)) { acc.push(iv); labelled[i] = a; return; }
+        }
+      };
+      const order = [last];
+      if (nextIdx > -1) order.push(nextIdx);
+      ms.filter((m) => m.forYou && !m.done).forEach((m) => order.push(m.i));
+      ms.filter((m) => m.key).forEach((m) => order.push(m.i));
+      order.push(0);
+      order.forEach(tryAdd);
+      ms.forEach((m, i) => tryAdd(i));
+    }
+    const alignOf = (i) => labelled[i] || baseAlign(i);
+    const fyWord = isOwner ? 'For guests' : 'For you';
+    const statusOf = (m) => (m.done ? (m.forYou ? 'Deadline passed' : (calAll ? 'Passed' : 'Done')) : m.i === nextIdx ? (m.t === T ? 'Today' : 'Next') : 'Upcoming');
+    const whenOf = (m) => { const d = daysTo(m.t); return d === 1 ? 'tomorrow' : 'in ' + d + ' days'; };
+    const noteOf = (m) => (isOwner ? (m.ownerNote || m.note) : m.note);
+    const srOf = (m) => dot(statusOf(m) + (m.forYou && !m.done ? ', ' + fyWord.toLowerCase() : '') + (!m.done && daysTo(m.t) > 0 && (m.i === nextIdx || m.forYou) ? ', ' + whenOf(m) : '') + ': ' + m.title + ', ' + fLong(m.t) + (m.i === last && !m.done && m.time ? ', ' + timePhrase(m).toLowerCase() : '') + (m.i === last && N > 1 ? ' (the last ' + one + ')' : '') + (noteOf(m) && !m.done ? '. ' + noteOf(m) : ''));
+    const finalLook = (() => {
+      const base = 'display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; ';
+      if (after) return base + 'border: 1.5px solid var(--ink); background: var(--ink); color: var(--bg)';
+      if (nextIdx === last) return base + 'border: 1.5px solid var(--accent); background: var(--bg); color: var(--accent)';
+      return base + 'border: 1.5px solid var(--ink); background: var(--bg); color: var(--ink)';
+    })();
+    const finalClass = !after && nextIdx === last ? 'dot pulse' : 'dot';
+    const todoLook = (m) => (m.forYou ? 'width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink); background: var(--bg)' : 'width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--edge); background: var(--bg)');
+    const nodes = ms.map((m, i) => {
+      const a = alignOf(i);
+      const off = a === 'left' ? 0 : a === 'right' ? 28 - lw : 14 - lw / 2;
+      const isFinal = i === last;
+      const isNext = i === nextIdx;
+      const passed = m.done && !!m.forYou && !isFinal;
+      const fyFlag = !!m.forYou && !m.done && !isNext;
+      const strong = isNext || isFinal || (m.forYou && !m.done);
+      const flagNamed = !labelled[i] && ((isNext && !after) || fyFlag);
+      const flagBase = isNext ? (m.t === T ? 'Today' : 'Next') : fyWord;
+      const flagText = flagNamed ? flagBase + ' · ' + m.title + ' · ' + fDm(m.t) : flagBase;
+      const fa = flagNamed ? (xs[i] > 1376 - 160 ? 'right' : xs[i] < 64 + 160 ? 'left' : 'center') : a;
+      const flagPos = fa === 'left' ? 'left: 0' : fa === 'right' ? 'right: 0' : 'left: 50%; transform: translateX(-50%)';
+      const tipInner = 'position: absolute; bottom: 0; ' + (a === 'left' ? 'left: -14px' : a === 'right' ? 'right: -14px' : 'left: 0; transform: translateX(-50%)') + '; padding: 6px 10px; border-radius: 8px; background: var(--btn); color: var(--btn-fg); font-size: 13px; line-height: 18px; white-space: nowrap';
+      return {
+        liStyle: 'position: absolute; left: ' + (xs[i] - 14) + 'px; top: 0; width: 28px; height: 160px',
+        sr: srOf(m), srInLi: !!labelled[i],
+        hasFlag: (isNext && !after) || fyFlag,
+        flag: flagText,
+        flagStyle: 'position: absolute; ' + flagPos + '; top: 6px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; color: ' + (isNext ? 'var(--accent)' : 'var(--ink)'),
+        isDone: !isFinal && m.done && !passed, isPassed: passed, isNextDot: !isFinal && isNext, isTodo: !isFinal && !m.done && !isNext,
+        todoStyle: todoLook(m),
+        isFinal: isFinal, finalStyle: finalLook, finalClass: finalClass,
+        hasTip: !labelled[i], tip: m.title + ' · ' + fDm(m.t) + (passed ? ' · deadline passed' : ''), tipInner: tipInner,
+        tipClass: 'tip' + (s.tipOpen === i ? ' open' : '') + (s.tipOff === i ? ' off' : ''),
+        toggleTip: () => this.setState({ tipOpen: s.tipOpen === i ? -1 : i, tipOff: -1 }),
+        tipKey: (e) => { if (e.key === 'Escape') { e.preventDefault(); this.setState({ tipOpen: -1, tipOff: i }); } },
+        tipBlur: () => { if (s.tipOpen === i || s.tipOff === i) this.setState({ tipOpen: -1, tipOff: -1 }); },
+        tipLeave: () => { if (s.tipOff === i) this.setState({ tipOff: -1 }); },
+        hasLabel: !!labelled[i],
+        labelStyle: 'position: absolute; top: 64px; left: ' + off + 'px; width: ' + lw + 'px; text-align: ' + a,
+        title: m.title, dateText: fDm(m.t) + (passed ? ' · Deadline passed' : ''),
+        titleStyle: 'display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; line-height: 18px; font-weight: ' + (strong ? 600 : 400) + '; color: ' + (m.done && !isFinal ? 'var(--ink-2)' : 'var(--ink)')
+      };
+    });
+    const railStyle = 'position: absolute; left: ' + xs[0] + 'px; top: 44px; width: ' + Math.max(0, xs[last] - xs[0]) + 'px; height: 1px; background: var(--edge-soft)';
+    let doneEnd = -1;
+    if (after) doneEnd = xs[last];
+    else if (lastDone >= 0 && nextIdx > lastDone) {
+      const a = ms[lastDone]; const b = ms[nextIdx];
+      const frac = Math.max(0, Math.min(1, (T - a.t) / (b.t - a.t)));
+      doneEnd = Math.min(xs[lastDone] + frac * (xs[nextIdx] - xs[lastDone]), xs[nextIdx] - 16);
+    }
+    const hasDoneRail = doneEnd > xs[0];
+    const doneRailStyle = 'position: absolute; left: ' + xs[0] + 'px; top: 43.5px; width: ' + Math.max(0, doneEnd - xs[0]) + 'px; height: 2px; border-radius: 1px; background: var(--ink-3)';
+
+    // Month line: generated from the dates
+    const marks = [];
+    ms.forEach((m, i) => {
+      const p = parts(m.t);
+      const q = i > 0 ? parts(ms[i - 1].t) : null;
+      if (!q || q.m !== p.m || q.y !== p.y) marks.push({ i: i, m: p.m, y: p.y });
+    });
+    const kept = [];
+    marks.forEach((k, j) => {
+      const prev = kept[kept.length - 1];
+      k.text = MON[k.m] + (j > 0 && marks[j - 1].y !== k.y ? ' ’' + String(k.y).slice(2) : '');
+      k.w = Math.round(k.text.length * 7.6 + 6);
+      k.left = Math.max(64, Math.min(1376 - k.w, xs[k.i] - k.w / 2));
+      if (!prev || k.left >= prev.left + prev.w + 8) kept.push(k);
+    });
+    const railLines = []; const railBreaks = [];
+    const seg = (x1, x2) => { if (x2 - x1 >= 8) railLines.push({ style: 'position: absolute; left: ' + x1 + 'px; top: 141px; width: ' + (x2 - x1) + 'px; height: 1px; background: var(--line)' }); };
+    kept.forEach((k, j) => {
+      const nk = kept[j + 1];
+      const x1 = k.left + k.w + 10;
+      if (!nk) { if (k.i < last) seg(x1, xs[last]); return; }
+      const x2 = nk.left - 10;
+      const gap = (nk.y * 12 + nk.m) - (k.y * 12 + k.m);
+      if (gap > 1 && x2 - x1 > 40) {
+        const mid = (x1 + x2) / 2;
+        seg(x1, mid - 9); seg(mid + 9, x2);
+        railBreaks.push({ style: 'position: absolute; left: ' + (mid - 5) + 'px; top: 136px; width: 10px; height: 10px; display: block; color: var(--ink-3)' });
+      } else seg(x1, x2);
+    });
+    const monthMarks = kept.map((k) => ({ text: k.text, style: 'position: absolute; left: ' + k.left + 'px; top: 132px; width: ' + k.w + 'px; text-align: center; font-size: 13px; line-height: 18px; white-space: nowrap; color: var(--ink-3)' }));
+
+    // Meta: what changed since the last visit, or a real "Updated" date
+    const lvStr = String(this.props.lastVisit ?? '').trim() || s.savedVisit || '';
+    const lv = this.validDay(lvStr) ? parse(lvStr) : null;
+    const newSince = lv != null && lv < T ? ms.filter((m) => m.done && m.t >= lv) : [];
+    const newText = newSince.length ? 'New since your last visit: ' + (newSince.length > 2 ? newSince.slice(0, 2).map((m) => m.title).join(', ') + ' and ' + (newSince.length - 2) + ' more' : listJoin(newSince.map((m) => m.title))) : '';
+    const updT = c.updated && this.validDay(c.updated) ? parse(c.updated) : null;
+    const updatedText = updT != null && updT <= T && T - updT <= 60 * DAY ? 'Updated ' + fDM(updT) : '';
+    const metaText = newText || updatedText;
+    const metaStyle = (align) => 'margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 18px; text-align: ' + align + '; color: ' + (newText ? 'var(--ink)' : 'var(--ink-3)');
+
+    // Coming up (stage): no repeat of the hero's own target
+    let pool = ms.filter((m) => !m.done && m.i !== last);
+    if (countNext) pool = pool.filter((m) => m.i !== target.i);
+    const pick = pool.slice(0, 3);
+    const fy = pool.find((m) => m.forYou);
+    if (fy && pick.length === 3 && pick.indexOf(fy) === -1) pick[2] = fy;
+    const rows = (after || lastDays) ? [] : pick.map((m) => {
+      const d = daysTo(m.t);
+      const isNext = m.i === nextIdx;
+      const strong = isNext || !!m.forYou;
+      const nt = noteOf(m);
+      return {
+        sr: dot((isNext ? (d === 0 ? 'Today' : 'Next') : 'Coming up') + (m.forYou ? ', ' + fyWord.toLowerCase() : '') + (d > 0 ? ', ' + whenOf(m) : '') + ': ' + m.title + ', ' + fLong(m.t) + (nt ? '. ' + nt : '')),
+        num: d === 0 ? 'Today' : String(d), unit: d === 0 ? '' : d === 1 ? 'day' : 'days',
+        title: m.title,
+        titleStyle: 'min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; line-height: 20px; font-weight: ' + (strong ? 600 : 400) + '; color: var(--ink)',
+        isNext: isNext && d !== 0, hasFy: !!m.forYou, fyTag: fyWord,
+        hasNote: !!nt, note: nt || '',
+        noteStyle: 'display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 18px; color: ' + (m.forYou ? 'var(--ink)' : 'var(--ink-2)'),
+        date: fShort(m.t) + yr(m.t)
+      };
+    });
+    const leftNote = isStage && after;
+    const leftPlan = isStage && !after && lastDays;
+    const leftRows = isStage && !after && !lastDays && rows.length > 0;
+    const leftDoneLine = isStage && !after && !lastDays && rows.length === 0;
+    const kBefore = N - 1;
+    const doneLine = calAll
+      ? (kBefore === 1 ? 'The date before ' + c.unitNoun + ' has passed.' : 'All ' + kBefore + ' dates before ' + c.unitNoun + ' have passed.')
+      : (kBefore === 1 ? 'The milestone before ' + c.unitNoun + ' is done.' : 'All ' + kBefore + ' milestones before ' + c.unitNoun + ' are done.');
+
+    // The plan for the last two days
+    const planSrc = c.plan && c.plan.length ? c.plan : (fin.time ? [[fin.time, c.timeNote || c.panelLabel]] : []);
+    const planItems = planSrc.slice(0, 4).map((p) => ({ time: fTime(p[0]), what: fill(p[1]), sr: fTime(p[0]) + ': ' + fill(p[1]) + '.' }));
+    const planGridStyle = 'display: grid; grid-template-columns: repeat(' + Math.max(3, planItems.length) + ', minmax(0, 1fr)); column-gap: 24px; margin: 12px 0 0; padding: 16px 0 0; border-top: 1px solid var(--line); list-style: none';
+    const dayNoteStyle = planItems.length ? 'margin: 20px 0 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 15px; line-height: 22px; color: var(--ink-2)' : 'margin: 12px 0 0; padding-top: 16px; border-top: 1px solid var(--line); font-size: 15px; line-height: 22px; color: var(--ink-2)';
+
+    // After
+    const noteHeading = c.afterNote ? 'From ' + ownerFull : 'Thank you for following';
+    const noteText = c.afterNote ? fill(c.afterNote) : completeLine;
+    const noteSentT = c.afterNoteSent && this.validDay(c.afterNoteSent) ? parse(c.afterNoteSent) : null;
+    const noteSent = !!c.afterNote && noteSentT != null && noteSentT <= T;
+    const following = s.follow === 'following';
+    const closedSub = (noteSent ? ownerFull + '’s note was emailed to you on ' + fShort(noteSentT) + '. ' : '') + 'No more emails will be sent.';
+
+    // All dates dialog
+    const rowsPerCol = Math.ceil(N / 2);
+    const allListStyle = 'flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(' + rowsPerCol + ', 52px); grid-auto-flow: column; column-gap: 48px; margin: 0; padding: 12px 32px 24px; list-style: none';
+    const allRows = ms.map((m) => {
+      const st = m.done ? (m.forYou ? 'Deadline passed' : 'Passed') : m.i === nextIdx ? (m.t === T ? 'Today' : 'Next') : m.forYou ? fyWord : m.key ? 'Key date' : '';
+      return {
+        sr: (st ? st + ': ' : '') + m.title + ', ' + fLong(m.t) + '.',
+        date: fShortY(m.t), title: m.title,
+        titleStyle: 'font-size: 15px; line-height: 20px; font-weight: ' + (m.i === nextIdx || m.i === last || (m.forYou && !m.done) || (m.key && !m.done) ? 600 : 400) + '; color: ' + (m.done ? 'var(--ink-2)' : 'var(--ink)'),
+        status: st,
+        statusStyle: 'font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: ' + (m.done ? 'var(--ink-3)' : m.i === nextIdx ? 'var(--accent)' : 'var(--ink)')
+      };
+    });
+    const closeAll = () => { this.setState({ allOpen: false }); this.focusId('m4-all'); };
+
+    // Phone: For you block
+    const fyList = ms.filter((m) => m.forYou && !m.done);
+    const showForYouBlock = !isStage && !after && !lastDays && fyList.length > 0;
+    const fyRows = fyList.map((m) => {
+      const d = daysTo(m.t);
+      const remT = m.t - 7 * DAY;
+      let remindText = '';
+      let remindLink = '';
+      if (remT >= T) {
+        if (isOwner) remindText = cap(c.followerNoun[1]) + ' who follow get a reminder on ' + fShort(remT) + yr(remT) + '.';
+        else if (s.follow === 'following') remindText = 'We’ll email you a reminder on ' + fShort(remT) + yr(remT) + '.';
+        else if (s.follow === 'confirm') remindText = 'Confirm your email to get a reminder on ' + fShort(remT) + yr(remT) + '.';
+        else remindLink = 'Get a reminder a week before';
+      }
+      const nt = noteOf(m);
+      return {
+        sr: dot(fyWord + (d > 0 ? ', ' + whenOf(m) : ', today') + ': ' + m.title + ', ' + fLong(m.t) + (nt ? '. ' + nt : '')),
+        num: d === 0 ? 'Today' : String(d), unit: d === 0 ? '' : d === 1 ? 'day' : 'days',
+        title: m.title, date: fLong(m.t), hasNote: !!nt, note: nt || '',
+        hasRemindText: !!remindText, remindText: remindText, hasRemindLink: !!remindLink, remindLink: remindLink, goFollow: goFollow
+      };
+    });
+
+    // Phone: vertical list, done steps folded, long lists trimmed
+    const keepPassed = !lastDays && !after;
+    const collapsible = ms.filter((m) => m.done && !(keepPassed && m.forYou));
+    const canGroup = collapsible.length >= 2;
+    const groupDone = canGroup && !s.showDone;
+    const upcomingList = ms.filter((m) => !m.done);
+    const visibleUp = {};
+    if (many && !s.showMore) {
+      upcomingList.slice(0, 5).forEach((m) => { visibleUp[m.i] = true; });
+      upcomingList.forEach((m) => { if (m.forYou || m.i === last) visibleUp[m.i] = true; });
+    } else upcomingList.forEach((m) => { visibleUp[m.i] = true; });
+    const vr = [];
+    if (canGroup) vr.push({ kind: 'done', count: collapsible.length });
+    ms.forEach((m) => {
+      if (m.done) { if (groupDone && collapsible.indexOf(m) > -1) return; vr.push({ kind: 'row', m: m }); return; }
+      if (visibleUp[m.i]) { vr.push({ kind: 'row', m: m }); return; }
+      const lastV = vr[vr.length - 1];
+      if (lastV && lastV.kind === 'more') lastV.count += 1; else vr.push({ kind: 'more', count: 1 });
+    });
+    const rowDone = vr.map((r) => r.kind === 'done' || (r.kind === 'row' && r.m.done));
+    const lineBase = (done) => 'position: absolute; left: ' + (done ? 13 : 13.5) + 'px; width: ' + (done ? 2 : 1) + 'px; background: ' + (done ? 'var(--ink-3)' : 'var(--edge-soft)') + '; ';
+    const vrows = vr.map((r, ri) => {
+      const base = {
+        lineTop: ri === 0 ? 'display: none' : lineBase(rowDone[ri]) + 'top: 0; height: 22px',
+        topClass: rowDone[ri] ? 'vline-done' : 'vline',
+        lineBottom: ri === vr.length - 1 ? 'display: none' : lineBase(rowDone[ri + 1]) + 'top: 22px; bottom: 0',
+        bottomClass: rowDone[ri + 1] ? 'vline-done' : 'vline',
+        isDoneDot: false, isPassed: false, isNextDot: false, isTodo: false, todoStyle: '', isFinal: false, finalClass: 'dot', finalStyle: '',
+        isGroup: false, isRow: false, date: '', groupText: '', toggleLabel: '', toggleSr: '', expStr: 'false', toggle: null,
+        sr: '', title: '', titleStyle: '', hasTag: false, tag: '', hasFy: false, fyTag: fyWord, hasSub: false, sub: '', subStyle: ''
+      };
+      if (r.kind === 'done') {
+        return Object.assign(base, {
+          isGroup: true, isDoneDot: true,
+          groupText: after ? completeLine : r.count + ' ' + nounN(r.count) + ' ' + c.doneVerb,
+          toggleLabel: s.showDone ? 'Hide' : 'Show', toggleSr: s.showDone ? ' the ' + nounN(r.count) + ' already ' + c.doneVerb : ' the ' + r.count + ' ' + nounN(r.count) + ' already ' + c.doneVerb,
+          expStr: String(!!s.showDone), toggle: () => this.setState({ showDone: !s.showDone })
+        });
+      }
+      if (r.kind === 'more') {
+        return Object.assign(base, {
+          isGroup: true, isTodo: true, todoStyle: 'width: 12px; height: 12px; border-radius: 50%; border: 1.5px dashed var(--edge); background: var(--bg)',
+          groupText: '', toggleLabel: 'Show ' + r.count + ' more ' + nounN(r.count), toggleSr: '', expStr: 'false', toggle: () => this.setState({ showMore: true })
+        });
+      }
+      const m = r.m;
+      const i = m.i;
+      const isFinal = i === last;
+      const isNext = i === nextIdx;
+      const d = daysTo(m.t);
+      const passed = m.done && !!m.forYou && !isFinal;
+      const when = !m.done && (isNext || m.forYou) && d > 0 ? (d === 1 ? 'Tomorrow' : 'In ' + d + ' days') : '';
+      const nt = !m.done && !(m.forYou && showForYouBlock) ? noteOf(m) : '';
+      const sub = passed ? 'Deadline passed' : [when, nt].filter(Boolean).join(' · ');
+      return Object.assign(base, {
+        isRow: true, date: fDm(m.t) + (parts(m.t).y !== ty && !m.done ? '' : ''),
+        sr: srOf(m), title: m.title,
+        titleStyle: 'font-size: 16px; line-height: 22px; font-weight: ' + (isNext || isFinal || (m.forYou && !m.done) ? 600 : 400) + '; color: ' + (m.done && !isFinal ? 'var(--ink-2)' : 'var(--ink)'),
+        hasTag: isNext, tag: m.t === T ? 'Today' : 'Next', hasFy: !m.done && !!m.forYou, fyTag: fyWord,
+        hasSub: !!sub, sub: sub,
+        subStyle: 'display: block; margin-top: 2px; font-size: 14px; line-height: 20px; color: ' + (m.forYou && !m.done ? 'var(--ink)' : 'var(--ink-2)'),
+        isDoneDot: !isFinal && m.done && !passed, isPassed: passed, isNextDot: !isFinal && isNext, isTodo: !isFinal && !m.done && !isNext,
+        todoStyle: todoLook(m), isFinal: isFinal, finalClass: finalClass, finalStyle: finalLook
+      });
+    });
+
+    // Right column
+    const rFollow = guest && ((!after && !lastDays) || openAfter);
+    const rGettingStage = isStage && guest && !after && lastDays;
+    const closedStageShown = isStage && guest && after && afterMode === 'closed' && (!!c.afterNote || following);
+    const rClosedStage = closedStageShown;
+    const closedHeading = c.afterNote ? cap(manyN) : 'Email updates';
+    const closedLine = c.afterNote ? completeLine : 'You followed along.';
+    const stackClosed = !isStage && guest && after && afterMode === 'closed' && following;
+    const rOwner = isOwner;
+    const rRenew = guest && after && afterMode === 'renew';
+
+    // Owner column
+    const fN = c.followers;
+    const fn = c.followerNoun;
+    const followersText = after ? (fN === 1 ? fn[0] + ' followed along' : fn[1] + ' followed along') : fN === 1 ? fn[0] + ' gets email updates' : fN === 0 ? fn[1] + ' follow so far' : fn[1] + ' get email updates';
+    const ownerNews = c.ownerNewsPhrase || 'news when you tick something off';
+    const ownerRule = cap(fn[1]) + ' get ' + [ownerNews, remPart].filter(Boolean).join(', and ') + '.';
+    const shareM = ms.find((m) => m.share && !m.done && daysTo(m.t) <= 45);
+    let ownerLine1;
+    let ownerLine2;
+    if (after) {
+      if (openAfter) {
+        ownerLine1 = 'Timeline followers don’t carry over. The page now asks people if they’d like to hear from you directly.';
+        ownerLine2 = '';
+      } else {
+        ownerLine1 = c.afterNote ? (noteSent ? 'Your note was emailed to ' + fN + ' ' + (fN === 1 ? fn[0] : fn[1]) + ' on ' + fShort(noteSentT) + '. No more emails will be sent.' : 'Your note goes to ' + fN + ' ' + (fN === 1 ? fn[0] : fn[1]) + ' once, when you publish it.') : 'Add a thank-you note in Edit. It goes to your ' + fn[1] + ' once.';
+        ownerLine2 = c.afterReferral && afterMode === 'closed' ? 'The footer shows “' + c.afterReferral + '” for ' + c.giftName + '. You can turn it off in Edit.' : '';
+      }
+    } else {
+      ownerLine1 = nextRem ? 'Next email: ' + nextRem.what + ', ' + (nextRem.t === T ? 'today' : fShort(nextRem.t) + yr(nextRem.t)) + '.' : 'No more emails are scheduled.';
+      ownerLine2 = shareM ? shareM.title + ' ' + fShort(shareM.t) + '. ' + (shareM.shareTip || 'Share the link then') + ': signalstudio.ie/t/' + c.slug : ownerRule;
+    }
+
+    // Footer credit
+    const hasCredit = !!c.giftName && String(c.giftName).replace(/\.$/, '') !== ownerBare;
+    const hasReferral = after && afterMode === 'closed' && !!c.afterReferral && hasCredit;
+    const hasFooterUpdated = isStage && !!updatedText && !newText && !(leftRows || leftDoneLine);
+
+    const TOK = theme === 'dark'
+      ? '--bg: #0B0B10; --surface: #14141B; --ink: #F2F2F6; --ink-2: #A9A9B4; --ink-3: #8A8A96; --line: #23232C; --edge: #6E6E7A; --edge-soft: #3A3A46; --accent: #8E86FF; --accent-soft: rgba(142,134,255,.22); --accent-wash: #1B1A2D; --chip: #1C1C25; --chip-hover: #262631; --hover: #1F1F29; --btn: #F2F2F6; --btn-fg: #0B0B10; --btn-hover: #D9D9E0; --error: #FF8A78; --track: #2F2F3A; --scrim: rgba(0,0,0,.6); --shadow: 0 16px 40px rgba(0,0,0,.55), 0 2px 6px rgba(0,0,0,.4); '
+      : '--bg: #FFFFFF; --surface: #FFFFFF; --ink: #0E0E12; --ink-2: #55555E; --ink-3: #6B6B75; --line: #E6E6EA; --edge: #8F8F98; --edge-soft: #C6C6CE; --accent: #4B3DF2; --accent-soft: #E4E1FD; --accent-wash: #F3F2FF; --chip: #F1F1F4; --chip-hover: #E7E7EC; --hover: #F4F4F7; --btn: #0E0E12; --btn-fg: #FFFFFF; --btn-hover: #2A2A33; --error: #C0341D; --track: #DCDCE2; --scrim: rgba(14,14,18,.32); --shadow: 0 16px 40px rgba(14,14,18,.12), 0 2px 6px rgba(14,14,18,.06); ';
+    const FONT = 'font-family: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; ';
+    const fieldBorder = s.invalid ? 'var(--error)' : 'var(--edge)';
+    const followName = s.hint || '';
+    const trustCore = direct ? 'Emails come from ' + ownerFull + ' via Signal.' : 'Emails come from Signal for ' + ownerBare + '.';
+
+    return {
+      themeClass: theme === 'dark' ? 'dark' : 'light',
+      rootStyle: TOK + FONT + 'background: var(--bg); color: var(--ink); ' + (isStage ? 'position: relative; width: 100%; height: 100vh; min-height: 400px; overflow: hidden' : 'position: relative; width: 100%; min-height: 100vh'),
+      stageStyle: 'position: absolute; left: 50%; top: 50%; width: 1440px; height: 810px; transform: translate(-50%, -50%) scale(' + scale + '); transform-origin: center center',
+      isStage: isStage, isStack: !isStage,
+      live: s.live, rootDown: rootDown, noop: () => {},
+      selectAll: (e) => { try { e.target.select(); e.target.setSelectionRange(0, 9999); } catch (err) {} },
+      markHref: signalBase + '&c=header', signalUrl: signalBase + '&c=footer',
+      editHref: 'https://signalstudio.ie/app/t/' + c.slug + '/edit',
+
+      share: share, shareUrl: shareUrl,
+      copied: s.sharePop === 'copied', notCopied: s.sharePop !== 'copied', shareManual: s.sharePop === 'manual', sharePopOpen: !!s.sharePop, sharePopStr: String(!!s.sharePop),
+      shareControls: s.sharePop ? 'm4-share-pop' : undefined,
+      shareLabel: s.sharePop === 'copied' ? 'Link copied' : 'Share this timeline',
+      shareLabelShort: s.sharePop === 'copied' ? 'Copied' : 'Share',
+      shareNote: isOwner ? 'Anyone with the link sees the milestones on this page. Your tasks and notes stay private.' : 'Paste it into a message to share this timeline.',
+      shareKey: (e) => { if (e.key === 'Escape' && s.sharePop) { e.preventDefault(); this.setState({ sharePop: '' }); this.focusId('m4-share'); } },
+
+      isOwner: isOwner, previewing: ownerProp && s.preview, initial: c.initial, acctLabel: 'Account menu for ' + ownerBare,
+      acctOpen: s.acctOpen, acctOpenStr: String(!!s.acctOpen),
+      toggleAcct: () => { if (s.acctOpen) closeAcct(false); else openAcct(); },
+      closeAcct: () => closeAcct(true),
+      startPreview: () => { this.setState({ acctOpen: false, preview: true }); this.say('Previewing the page as a guest sees it.'); this.focusId('m4-unpreview'); },
+      endPreview: () => { this.setState({ preview: false }); this.say('Back to your view.'); this.focusId('m4-acct'); },
+      acctKey: menuKeys(s.acctOpen, ['m4-acct-1', 'm4-acct-2'], openAcct, closeAcct, 'm4-acct'),
+      acctBlur: blurFrom('m4-acct-wrap', closeAcct),
+
+      eyebrow: fill(c.eyebrow), title: c.title,
+      heroStyle: 'position: absolute; left: 64px; top: ' + heroTop + 'px; width: 880px',
+      h1Style: nameWrap
+        ? 'margin: 10px 0 0; font-size: 40px; line-height: 44px; font-weight: 600; letter-spacing: -0.035em; color: var(--ink)'
+        : 'margin: 10px 0 0; min-height: 64px; font-size: ' + h1 + 'px; line-height: 64px; font-weight: 600; letter-spacing: -0.04em; color: var(--ink)',
+      h1StackStyle: 'margin: 8px 0 0; font-size: ' + (c.title.length > 22 ? 30 : 40) + 'px; line-height: 1.12; font-weight: 600; letter-spacing: -0.035em; color: var(--ink)',
+      big: big, unit1: u1, unit2: u2, countSr: countSr,
+      bigStyle: 'display: block; margin-left: ' + (isWord ? -4 : -8) + 'px; height: 152px; font-size: ' + (isWord ? 168 : 200) + 'px; line-height: 152px; font-weight: 600; letter-spacing: -0.06em; white-space: nowrap; color: var(--ink)',
+      bigStackStyle: 'display: block; margin-left: ' + (isWord ? -2 : -4) + 'px; font-size: ' + (isWord ? 72 : 112) + 'px; line-height: 0.82; font-weight: 600; letter-spacing: -0.06em; color: var(--ink)',
+      heroDate: (countNext ? fLong(target.t) : fLong(fin.t)) + (!after && !countNext && fin.time ? ' · ' + fTime(fin.time) : ''),
+      heroPlaceOn: c.heroPlace !== false && !after,
+
+      panelLabelText: panelLabelText, panelDate: panelDate,
+      hasPanelTime: !!panelTime, panelTime: panelTime,
+      hasPanelPlace: hasPanelPlace, placeStyle: placeStyle, place: c.place, mapsHref: mapsHref,
+      hasPanelExtra: !!panelExtra, panelExtra: panelExtra,
+      showProgress: showProgress, progressText: progressText, progressLabel: calAll ? 'Dates passed' : 'Milestones done', total: N, doneCount: doneCount,
+      barStyle: 'position: absolute; left: 0; top: 0; bottom: 0; width: ' + pct + '%; border-radius: 2px; background: var(--ink)',
+
+      showCal: showCal, showDirSolid: showDirSolid, showDirOutline: showDirOutline,
+      calOpen: s.calOpen, calOpenStr: String(!!s.calOpen), calMenuOn: !s.calManual, calManual: s.calManual, copyText: copyText,
+      calIdle: !s.calDone, calFlashG: s.calDone === 'google', calFlashD: s.calDone === 'ics' || s.calDone === 'sub', calFlashC: s.calDone === 'copied',
+      calLabel: s.calDone === 'google' ? 'Opened in a new tab' : s.calDone === 'ics' ? (isMobile ? 'Opening your calendar…' : 'Check your downloads') : s.calDone === 'sub' ? 'Opening your calendar app…' : s.calDone === 'copied' ? (calAll ? 'Dates copied' : 'Date copied') : addLabel,
+      toggleCal: () => { if (s.calOpen) closeCal(false); else openCal(); },
+      calKey: s.calManual
+        ? (e) => { if (e.key === 'Escape') { e.preventDefault(); closeCal(true); } }
+        : menuKeys(s.calOpen, calIds, openCal, closeCal, 'm4-cal'),
+      calBlur: blurFrom('m4-cal-wrap', closeCal),
+      calMenuLabel: calAll ? addLabel + ' to a calendar' : 'Add ' + eventTitle + ' to a calendar',
+      calItems: calItems, calNote: calNote,
+      hasInAppNote: inApp, inAppNote: isIOS ? 'Not working? Open this page in Safari.' : 'Not working? Open this page in your browser.',
+      actionLabel: calAll ? 'Add the dates to your calendar' : 'Add the date to your calendar',
+
+      listHeading: c.listHeading || 'Milestones',
+      nodes: nodes, railStyle: railStyle, hasDoneRail: hasDoneRail, doneRailStyle: doneRailStyle,
+      monthMarks: monthMarks, railLines: railLines, railBreaks: railBreaks,
+
+      leftRows: leftRows, leftDoneLine: leftDoneLine, leftPlan: leftPlan, leftNote: leftNote,
+      rows: rows, upHeading: countNext ? 'After that' : 'Coming up', doneLine: doneLine,
+      hasUpMeta: !!metaText, upMeta: metaText, upMetaStyle: metaStyle('right'),
+      hasListMeta: !!metaText, listMeta: metaText, listMetaStyle: metaStyle('right'),
+      many: many && !after, allOpen: s.allOpen, allRows: allRows, allListStyle: allListStyle, allListLabel: 'All ' + N + ' dates, in order',
+      openAll: () => { this.setState({ allOpen: true }); this.focusId('m4-all-close'); },
+      closeAll: closeAll,
+      allKey: (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); closeAll(); return; }
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          const a = document.getElementById('m4-all-close'); const b = document.getElementById('m4-all-list');
+          const nx = document.activeElement === a ? b : a;
+          if (nx) nx.focus();
+        }
+      },
+
+      planHeading: c.planLabel || 'On the day', hasPlan: planItems.length > 0, planItems: planItems, planGridStyle: planGridStyle,
+      hasDayNote: !!c.dayNote, dayNote: fill(c.dayNote || ''), dayNoteStyle: dayNoteStyle,
+      placeName: c.placeName || c.place, addressLine: c.addressLine || c.address, hasTravelNote: !!c.travelNote, travelNote: fill(c.travelNote || ''),
+      planFirst: !isStage && lastDays && !after && lastDaysMode !== 'timeline-first',
+      planAfter: !isStage && lastDays && !after && lastDaysMode === 'timeline-first',
+      showActionCard: !isStage && !after && !lastDays,
+
+      noteHeading: noteHeading, noteText: noteText, showStackNote: !isStage && after && !!c.afterNote,
+
+      vrows: vrows,
+      showForYouBlock: showForYouBlock, fyHeading: fyWord, fyRows: fyRows,
+
+      rFollow: rFollow, rGettingStage: rGettingStage, rClosedStage: rClosedStage, stackClosed: stackClosed, rOwner: rOwner, rRenew: rRenew,
+      followHeading: direct ? 'Stay in touch' : 'Follow along',
+      fIdle: s.follow === 'idle', fConfirm: s.follow === 'confirm', fFollowing: s.follow === 'following',
+      email: s.email, followName: followName, invalid: s.invalid, invalidStr: String(!!s.invalid), errorText: s.errorText,
+      trustText: s.invalid ? 'Unsubscribe in one click ·' : trustCore + ' Unsubscribe in one click ·',
+      submitLabel: direct ? 'Keep me posted' : 'Email me updates',
+      followPitch: followPitch, followingLine: followingLine,
+      confirmLead: 'Check your inbox for an email from', sender: ownerFull + ' via Signal', subject: direct ? 'Confirm emails' : 'Confirm updates',
+      hasNextEmailGuest: !!nextEmailGuest, nextEmailGuest: nextEmailGuest,
+      onEmail: (e) => this.setState({ email: e.target.value, invalid: false }),
+      onEmailKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } },
+      submit: submit,
+      resendLabel: s.resent ? 'Sent again' : 'Resend',
+      resend: () => { this.setState({ resent: true }); this.say('We sent it again to ' + followName + '.'); this.later('resent', 6000, () => this.setState({ resent: false })); },
+      changeEmail: () => { this.saveFollow(null); this.setState({ follow: 'idle', resent: false, hint: '' }); this.focusId('m4-email'); },
+      unfollow: () => { this.saveFollow(null); this.setState({ follow: 'idle', email: '', hint: '' }); this.say('Unfollowed. You won’t get any more emails.'); this.focusId('m4-email'); },
+      removeEmail: () => { this.saveFollow(null); this.setState({ follow: 'idle', email: '', hint: '' }); this.say('Your email has been removed.'); this.focusId('m4-share'); },
+      fieldStyle: 'position: relative; display: flex; align-items: center; height: 48px; margin-top: 6px; border: 1px solid ' + fieldBorder + '; border-radius: 999px; background: var(--bg)',
+      fieldStackStyle: 'display: block; width: 100%; height: 48px; margin-top: 6px; padding: 0 18px; border: 1px solid ' + fieldBorder + '; border-radius: 999px; background: var(--bg); font-size: 16px; color: var(--ink)',
+      closedHeading: closedHeading, closedLine: closedLine, closedFollowing: following, closedSub: closedSub,
+      ownerHeading: c.ownerHeading || 'Guest updates', followers: String(fN), followersText: followersText,
+      ownerLine1: ownerLine1, hasOwnerLine2: !!ownerLine2, ownerLine2: ownerLine2 || '',
+      renewTitle: c.renewTitle || '', renewHref: c.renewUrl || shareUrl, renewNote: 'Shared by ' + ownerBare + ' when it’s ready. Follow it to get next year’s dates.',
+
+      hasCredit: hasCredit, hasCreditLine: hasCredit || hasReferral, giftLead: c.giftLead, giftName: c.giftName, giftHref: utm('footer'),
+      hasReferral: hasReferral, referralText: c.afterReferral || '', referralSr: 'See ' + c.giftName, referralHref: utm('after_referral'),
+      hasFooterUpdated: hasFooterUpdated, updatedText: updatedText
+    };
+  }
+}
+</script>
+</body>
+</html>
