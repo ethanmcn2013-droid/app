@@ -2,7 +2,7 @@
 
 This folder holds the text evidence that `../DESIGN.md`, `../BUILD-PLAN.md` and `../decisions.md` cite by file name. A bare file name in a citation in those documents is a path inside this folder. WP-RECORDS committed it on 3 December 2026.
 
-The App repository is public. Every file here was read in full before it was committed and checked for real venue names or lists, real codes or fingerprints, real addresses, secrets, prices, private material and machine paths. What was changed to pass that check is listed below. Files that were not read in full are not committed: they are kept privately and listed at the end. Nothing in this folder is a founder approval; the founder's answers live in `../decisions.md`.
+The App repository is public. Every file here was read in full before it was committed and checked for real venue names or lists, real codes or fingerprints, real addresses, secrets, prices, private material and machine paths. What was changed to pass that check is listed below. The three candidate designs were first kept back because they had not been read in full; a second pass the same day read each in full and committed them, so no file is kept privately now for want of a full read. What is left out by design is listed at the end. Nothing in this folder is a founder approval; the founder's answers live in `../decisions.md`.
 
 All venues, couples, people and addresses in these files are invented (for example Glenmara House, Fixture House, `*.example` and `example.invalid` addresses). Codes in the scripts are generated at run time and never printed.
 
@@ -12,6 +12,7 @@ All venues, couples, people and addresses in these files are invented (for examp
 
 | File | What it is | Cleaned |
 |---|---|---|
+| `design-invariants.md`, `design-journeys.md`, `design-operations.md` | The three candidate designs, as the judges read them. `../DESIGN.md` starts from `design-invariants.md` and wins wherever they differ. Founder inputs they quote are recorded in `../decisions.md` | `design-invariants.md`: the founder's name in the planned receipt text (section 2.4) now reads "Founder". `design-journeys.md`: the founder's first name in two rows of the journey table (section 7.1) now reads "An operator" and "The operator". `design-operations.md`: the App worktree path (line 6) and the line that sends proof commands to the worktree now read `<App checkout>`. Nothing else changed in any of the three |
 | `judge-correctness.md`, `judge-safety.md`, `judge-buildability.md` | The three judges' reviews of the three candidate designs | Local folder paths rewritten as proof-folder or checkout names (`judge-safety.md` needed no change) |
 | `critic-gaps.json` | The completeness critic's findings | One sentence that spoke of a real venue list now reads "any real venue list", with Glenmara House marked as invented; a local fetch time now reads as the date only |
 | `prove-atomicity.md` | One transaction for the issuance, the plan rows and the event row (spike source in its appendix) | Checkout and scratch paths rewritten; the type-check output shows `<App checkout>` for the checkout's absolute path |
@@ -28,7 +29,7 @@ All venues, couples, people and addresses in these files are invented (for examp
 
 ### Scripts and saved output
 
-The scripts were run where their reports say, before they were copied here. They were not run again from this folder. Each copied script carries a header saying what was changed; in every case only a path changed, so that the script finds the App from its place in this folder. Two scripts also carry a lint line, for that file only, because the App's `pnpm lint` covers this folder: `attack-probes/last-reader/scrub-size.cjs` loads modules with `require`, as it did when it ran, so its first line turns off `@typescript-eslint/no-require-imports`; `use-source-probes/use-query-check.mjs` names a plain query helper `useByPeriod`, which the React hooks rule mistakes for a hook, so its first line turns off `react-hooks/rules-of-hooks`. Neither line changes what the probe does.
+The scripts were run where their reports say, before they were copied here. They were not run again from this folder. Each copied script carries a header saying what was changed; in every case a path changed, so that the script finds the App from its place in this folder, and in `judge-probes/json-join.mjs` the free-text note of one invented comp code was also reworded to name no one (it is still free text, which is all the probe needs). Two scripts also carry a lint line, for that file only, because the App's `pnpm lint` covers this folder: `attack-probes/last-reader/scrub-size.cjs` loads modules with `require`, as it did when it ran, so its first line turns off `@typescript-eslint/no-require-imports`; `use-source-probes/use-query-check.mjs` names a plain query helper `useByPeriod`, which the React hooks rule mistakes for a hook, so its first line turns off `react-hooks/rules-of-hooks`. Neither line changes what the probe does.
 
 | File | Cited by |
 |---|---|
@@ -47,7 +48,7 @@ The scripts were run where their reports say, before they were copied here. They
 
 ## What is not here, and why
 
-Kept privately, not committed, because they were not read in full for the public-repository check: the three candidate designs, `design-invariants.md`, `design-journeys.md` and `design-operations.md` (about 600 KB together). `../DESIGN.md`, the `judge-*.md` reports and `critic-gaps.json` cite them by name only. They stay in the private working copy of the proof folder until a later pass reads, cleans and commits them; WP-RECORDS stays open for them.
+No file is kept privately now for want of a full read. The three candidate designs, `design-invariants.md`, `design-journeys.md` and `design-operations.md` (about 600 KB together), were first left out because they had not been read in full for the public-repository check. On 3 December 2026 a second pass read each in full, an independent audit read each again, and they were committed with the changes listed above; WP-RECORDS is now complete for them. They still name some files a reader of this repository cannot open: Studio records such as ADR-009 and the HQ decision, and the design lab's files under `LAB/`.
 
 Not committed by design:
 
