@@ -66,6 +66,8 @@ try {
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 const fmt = (n) => (typeof n === "number" ? n.toFixed(1) : "·");
+/* A look can carry its own tag (the control, last round's best); the recommended base carries the decision's tag. */
+const tagsFor = (c, gap) => (c.control || c.tag ? `${gap}<span class="tag">${esc(c.tag ?? "the build you saw")}</span>` : "") + (c.key === data.decision?.base ? `${gap}<span class="tag tag--pick">${esc(data.decision.tag ?? "chosen as the base")}</span>` : "");
 const tone = (n) => (typeof n !== "number" ? "none" : n >= 9 ? "top" : n >= 8 ? "high" : n >= 7 ? "mid" : "low");
 
 const ranked = data.candidates.slice().sort((a, b) => (b.mean ?? 0) - (a.mean ?? 0));
@@ -74,7 +76,7 @@ const board = `
   <thead><tr><th scope="col" class="board__who">Look</th><th scope="col" class="board__sum">Average</th><th scope="col" class="board__sum">Lowest</th>${data.lenses.map((l) => `<th scope="col">${esc(l.title)}</th>`).join("")}</tr></thead>
   <tbody>
   ${ranked.map((c, i) => `<tr${c.control ? ' class="is-control"' : ""}${c.key === data.decision?.base ? ' data-base="true"' : ""}>
-    <th scope="row" class="board__who"><span class="board__rank">${i + 1}</span><a href="#${c.key}">${esc(c.name)}</a>${c.control ? '<span class="tag">the build you saw</span>' : ""}${c.key === data.decision?.base ? '<span class="tag tag--pick">chosen as the base</span>' : ""}</th>
+    <th scope="row" class="board__who"><span class="board__rank">${i + 1}</span><a href="#${c.key}">${esc(c.name)}</a>${tagsFor(c, "")}</th>
     <td class="board__sum" data-tone="${tone(c.mean)}">${fmt(c.mean)}</td><td class="board__sum" data-tone="${tone(c.min)}">${fmt(c.min)}</td>
     ${data.lenses.map((l) => `<td data-tone="${tone(c.scores?.[l.id])}">${fmt(c.scores?.[l.id])}</td>`).join("")}
   </tr>`).join("")}
@@ -86,7 +88,7 @@ const section = (c, i) => `
   <header class="look__head">
     <p class="look__rank">${String(i + 1).padStart(2, "0")}</p>
     <div>
-      <h2 id="${c.key}-h">${esc(c.name)}${c.control ? ' <span class="tag">the build you saw</span>' : ""}${c.key === data.decision?.base ? ' <span class="tag tag--pick">chosen as the base</span>' : ""}</h2>
+      <h2 id="${c.key}-h">${esc(c.name)}${tagsFor(c, " ")}</h2>
       <p class="look__thesis">${esc(c.thesis)}</p>
     </div>
     <dl class="look__score"><div><dt>Average</dt><dd data-tone="${tone(c.mean)}">${fmt(c.mean)}</dd></div><div><dt>Lowest</dt><dd data-tone="${tone(c.min)}">${fmt(c.min)}</dd></div></dl>
@@ -113,7 +115,7 @@ const section = (c, i) => `
 
 const decision = data.decision ? `
 <section class="decision" aria-labelledby="decision-h">
-  <p class="kicker">What gets built next</p>
+  <p class="kicker">${esc(data.decision.kicker ?? "What gets built next")}</p>
   <h2 id="decision-h">${esc(data.decision.headline)}</h2>
   <p class="lead">${esc(data.decision.why)}</p>
   ${data.decision.grafts?.length ? `<h3>Carried over from the others</h3><ul class="grafts">${data.decision.grafts.map((g) => `<li><span>${esc(g.from)}</span>${esc(g.idea)}</li>`).join("")}</ul>` : ""}

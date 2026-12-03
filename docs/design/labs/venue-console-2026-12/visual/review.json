@@ -1,11 +1,15 @@
 {
-  "title": "Venue console: six new looks, scored blind",
-  "kicker": "Signal Studio · Venue console · 2 December 2026",
-  "headline": "Six new looks for the venue console, scored blind",
-  "lead": "Each look is the same hybrid you picked: the counter, the plans list with time left on every started plan, the 80 a year, and insights across all couples. Only the look differs. Each is a working page, photographed in the browser.",
-  "how": "Five judges each scored every look from 0 to 10 on one lens, without knowing who made it or that one of them was the build you rejected. Average is across the five; lowest is the weakest lens. These score four screens and the phone. The rating to climb from comes later, from the seven-seat panel on the full console.",
-  "foot": "Invented venue and couples throughout. Lab: docs/design/labs/venue-console-2026-12/visual on branch design/venue-console-directions, draft pull request 336 in the app repository. Nothing here is deployed.",
+  "title": "Venue console: three looks in the language of your decks",
+  "kicker": "Signal Studio · Venue console · 3 December 2026",
+  "headline": "Three looks in the language of your decks, scored blind",
+  "lead": "You said the last six had drifted from the Signal Studio tokens. These three are built only from your decks' own lock: ink, indigo and white, Geist and Geist Mono, the decks' type sizes, radii and timings, and one easing. A gate measures every colour, size, radius and timing on the page. All three pass it with nothing off-token, on the desk and on a phone. Each is the same hybrid you picked, over the same invented venue and couples. Only the look differs.",
+  "how": "Six judges each scored every look from 0 to 10 on one lens, without knowing who made it. The new lens asks how true each look is to Signal Studio and your decks. Gallery, last round's best, and the build you rejected were mixed in unlabelled as yardsticks: on the desk Gallery has 328 off-token colours and the first build 355. Average is across the six lenses. Lowest is the weakest lens, which is the number the panel gate holds to later. These are four screens and the phone; the rating to climb from comes from the seven-seat panel on the full console.",
+  "foot": "Invented venue and couples throughout. Lab: docs/design/labs/venue-console-2026-12/visual on branch design/venue-console-directions, draft pull request 336 in the app repository. Language: visual/LANGUAGE.md. Build spec: visual/SPEC.md. Nothing here is deployed.",
   "lenses": [
+    {
+      "id": "fidelity",
+      "title": "True to Signal Studio"
+    },
     {
       "id": "craft",
       "title": "Visual craft"
@@ -29,186 +33,198 @@
   ],
   "candidates": [
     {
-      "key": "k1",
-      "name": "Keepsake",
+      "key": "k8",
+      "name": "Ink",
       "control": false,
-      "thesis": "Every plan is a card from the house's box of eighty. Home is the stationer's desk where the next card is written, the box shows how many are left, and the register keeps the stub of every card given. Everything is counted in paper: slips standing in a box, stubs left behind, an eighteen-month strip for time left, stacks of slips for weeks, calendar leaves for days.",
+      "thesis": "The console is the house in the evening. Everything sits on ink, like the decks' rail and title slides. The year's 80 plans are a shelf of white seats that fill as couples start. The only paper on the page is the plan itself: a white card with the couple's monogram and an indigo ampersand. A first-time visitor reads, in order: \"Who is it for?\" with the indigo \"Give a plan\", a 288 px \"57.\" with PLANS LEFT OF 80 THIS YEAR, and the card they are about to give. Token gate: nothing off-token on the desk or on a phone.",
       "scores": {
-        "studio": 7.6,
-        "feeling": 8.2,
-        "craft": 7.6,
-        "utility": 7.4,
-        "motion": 9
+        "studio": 8.2,
+        "fidelity": 8.6,
+        "feeling": 8.6,
+        "craft": 8.5,
+        "utility": 7.5,
+        "motion": 8.2
       },
-      "mean": 8,
-      "min": 7.4,
+      "mean": 8.3,
+      "min": 7.5,
       "strengths": [
-        "Home: the 'Your register' rail puts 'Needs attention' (with a red 'Fix the address') above 'Started lately', and ends with a seven-day strip linking to Insights.",
-        "Home: paper grain on linen, a tilted ivory card with a letterpress-embossed 'Their names', and '57 still in the box'. It feels like handling real venue stationery.",
-        "Giving a plan: custom illustrated delivery choices (envelope, hand-over card) and a dark panel holding the email with a gradient-bordered card; the most crafted Give screen"
+        "Insights: this is the most deck-native analytics of the five. Charts are built from tiles where one square is one plan, with plain frequencies ('70 in 100', '74 in 100') and empty columns kept empty under three couples. Everything holds together in a single dark key.",
+        "Truest to the decks: the whole product sits on the decks' night ground, with Geist Mono eyebrows ('GOOD MORNING, DARA · GLENMARA HOUSE'), a giant white '57.' and indigo held back for one button and one tile (Home)",
+        "Insights: all six charts use one vocabulary, white squares on near-black, and the mono uppercase eyebrows are tracked like the deck's section labels. It is the most coherent data page of the five"
       ],
       "weaknesses": [
-        "Home: the 57 count appears three times (sidebar card, giant numeral, dark tick band), so the hero has no single focal point.",
-        "The noise texture covers every surface, including the sidebar, panels and insights chart. In Insights it makes the page feel grainy and muddy rather than crisp and premium.",
-        "A noise grain over every surface muddies both the indigo sidebar and the cream ground on every desk screen"
+        "The single thing holding it back from 9.5 (Home): the first view rests on a placeholder card with dashed wireframe boxes either side of the '&'. It floats beside an orphaned 'THE NEXT ONE IS PLAN 24' note in dead space, so the most-seen frame looks unfinished.",
+        "One plan / Home (whole page): every waiting row repeats the same '18 months' over a dashed rule, so the column draws no data. The deck never draws a constant.",
+        "A dead black gap sits between the card and the '57.' column, and 'THE NEXT ONE IS PLAN 24' floats there unanchored (Home)"
       ],
-      "bestIdea": "The 'Your register' rail on Home: needs-attention rows first, recently started couples with months-left meters next, and a seven-day planning strip at the foot."
+      "bestIdea": "A renewal ruler under the tile grid, from 1 March to today to renewal. The allowance becomes a year the coordinator can see moving, in the deck's own timeline vocabulary."
     },
     {
-      "key": "k2",
-      "name": "Lantern",
+      "key": "k10",
+      "name": "Ink and paper",
       "control": false,
-      "thesis": "Every plan the house gives is a lantern lit for a couple: Glenmara House at dusk, eighty lanterns on their strings, cool where a plan is given, warm where a couple has started, and one bright paper card on the counter that is the plan itself. Night is the ground, smoked glass is where the venue works, paper is what the couple gets.",
+      "thesis": "The console is the decks' viewer. An ink frame and rail hold the venue's five places the way the decks hold slides, numbered 01 to 05 in mono. Each place opens on its own ground and the ground turns where the job turns. The counter (who it is for, the card, the eighty, plans left) is an ink stage. The register, the give form and the insights detail are paper sheets. The plan itself is always white stationery on either ground. Moving between places is a slide change: the destination ground fades over the work panel and the new place lands under it. Nothing wipes. Token gate: nothing off-token on the desk or on a phone.",
       "scores": {
-        "studio": 8.5,
-        "feeling": 8.1,
-        "craft": 8.2,
-        "utility": 7.1,
-        "motion": 8.7
+        "studio": 8.4,
+        "fidelity": 8.4,
+        "feeling": 8.5,
+        "craft": 8.3,
+        "utility": 7.3,
+        "motion": 8.8
       },
-      "mean": 8.1,
-      "min": 7.1,
+      "mean": 8.3,
+      "min": 7.3,
       "strengths": [
-        "Home: the 80 plans are drawn as strings of festoon lanterns. Lit gold means started, pale blue means given but not started, dark means left, and one crossed red lantern marks the plan that was not delivered. It is data and mood at once.",
-        "Home: the 80 is festoon lanterns on strings, gold and lit for started, pale blue for waiting, unlit for left. It is the most delightful single image of the 80 and pure wedding-venue evening.",
-        "Home: the 80 plans are drawn as lanterns on strings. Lit amber means started, cool blue means given and not started, and unlit outlines are left. It is a warm, wedding-appropriate ledger that also reads as data"
+        "Home (whole page): a dark hero leads into a white register, the same way the deck alternates dark and white slides. The table reads comfortably, and the 'Needs you' rail gives each person one concrete action.",
+        "The home hero works like a deck cover: a giant '57.', 'PLANS LEFT OF 80 THIS YEAR' in mono and the full 80-square grid, which makes the allowance feel generous and finite (Home)",
+        "Giving a plan: the live card on a dark stage, with a large 'O&C' monogram and a violet ampersand, is the most beautiful single object in the set"
       ],
       "weaknesses": [
-        "Home: the hollow outlined 'Their names' on the hero card looks unfinished next to the polished lanterns.",
-        "The ground is a dark navy-to-violet gradient throughout. Outside the lanterns, One plan and Insights read as a generic dark gradient SaaS dashboard (pill nav, glowing rows, a stock two-line chart).",
-        "Home: rows stack a bold name, a bold status and a bold day count, which flattens hierarchy inside each row"
+        "The single thing holding it back from 9.5 (Home (whole page), One plan): for all seven waiting couples, the Time left column repeats a dashed rule and '18 MONTHS ONCE THEY START'. The rows that need action get no useful time signal, such as days waiting.",
+        "Home: three columns of similar weight (input, placeholder card, '57.') compete across the top. The deck gives each slide one hero.",
+        "The blank home card is mostly empty space, an oversized lone '&' and grey 'Their names', so the gift looks unfinished at rest (Home)"
       ],
-      "bestIdea": "The year's 80 plans as festoon lanterns: lit, glowing, dark or broken. The same lantern is reused as the status icon on every row and as the seven days in Insights."
+      "bestIdea": "The plan allowance as the deck's cover numeral: a giant '57.' over one tile per plan. The venue's yearly quota feels like a brand moment, not a usage meter."
     },
     {
-      "key": "k3",
-      "name": "The build you saw",
-      "control": true,
-      "thesis": "The first build of the hybrid: a restrained register on white and grey. It was judged blind among the others, unlabelled, so every score above it is distance travelled.",
+      "key": "k9",
+      "name": "Paper",
+      "control": false,
+      "thesis": "The console is the house's book of gifts, printed on white. Each view gives one idea one object at a scale you cannot miss: the plans left as a 128px numeral and a shelf of eighty squares, the plan card as the one object with depth, the year ahead as a ruler. Every count is drawn as something you can count, indigo appears only where you give and where a couple has started, and everything moves on one curve. Ink is the rail, the top bar and one object per view: the block holding the card on Home, the stage on Give, the inset head of an open plan, the day tiles on Insights. Token gate: nothing off-token on the desk or on a phone.",
       "scores": {
-        "studio": 6.2,
-        "feeling": 5.6,
-        "craft": 5.9,
-        "utility": 6.5,
-        "motion": 5.3
+        "studio": 7.5,
+        "fidelity": 8,
+        "feeling": 8.4,
+        "craft": 7.8,
+        "utility": 7.8,
+        "motion": 7.9
       },
-      "mean": 5.9,
-      "min": 5.3,
+      "mean": 7.9,
+      "min": 7.5,
       "strengths": [
-        "Home: an honest ledger table with clear column headers and a 'Next step' column of text-link actions.",
-        "Home: the plain stacked white card, 'With the compliments of GLENMARA HOUSE' over a short rule, has genuine stationery restraint.",
-        "Home: tidy table alignment with mono uppercase column headers and an even row rhythm"
+        "Home: a two-tone headline, with 'Good morning, Dara.' in grey above 'Who is it for?' in black, sets a calm hierarchy. The violet started tiles make the 80-plan grid the most legible of the five.",
+        "Insights: the large two-line headline over seven heavy day tiles (one hollow for Thursday) and the weekly tile columns read as a deck slide.",
+        "The give headline becomes 'A plan for Orla & Conor.' as you type, and the monogram card is stacked over the email preview: the most personal delight moment in the set (Giving a plan)"
       ],
       "weaknesses": [
-        "There is no delight against a brief that asked for beautiful and delightful. The monochrome Swiss default reads as an admin template (Home, Giving a plan).",
-        "Home: the hero card is nearly empty, with a blank line where names go, and is cropped at the fold. It feels like an unfilled template, not a gift.",
-        "Home and Home on a phone: the hero card is clipped by the section boundary and left blank (an empty line under 'A private wedding plan for')"
+        "The single thing holding it back from 9.5 (One plan, One plan on a phone): the monogram card spills out of the dark drawer header onto white and loses its edge and container. On both desktop and mobile it reads as a layout break.",
+        "Giving a plan: the email preview layered behind the card is clipped mid-word ('Orl', 'Glen'), so the stage looks messy rather than deliberate.",
+        "Every waiting row repeats a grey tick bar with 'Not running yet', which adds noise without meaning (Home (whole page))"
       ],
-      "bestIdea": "A single ledger whose last column is the next step as a plain text link (Fix the address, Send again, Copy link)."
+      "bestIdea": "'Not running yet' with a ghosted tick bar for plans that have not started. It is the most honest answer to 'how long the couple has left' before the clock starts."
     },
     {
       "key": "k4",
       "name": "Gallery",
       "control": false,
-      "thesis": "Gallery: the house's plans are an edition of prints. One indigo wall holds the thing being given on every screen (the card and the 80 on Home, the email on Give, the open plan on Plans, the week on Insights). The screen's one big figure or question stands against that wall, on a warm bone ground where the coordinator works.",
+      "tag": "last round's best, off the tokens",
+      "thesis": "Last round's best, mixed in unlabelled as a yardstick. Last round's best, mixed in unlabelled as a yardstick. Last round's best, mixed in unlabelled as a yardstick. Gallery: the house's plans are an edition of prints. One indigo wall holds the thing being given on every screen (the card and the 80 on Home, the email on Give, the open plan on Plans, the week on Insights). The screen's one big figure or question stands against that wall, on a warm bone ground where the coordinator works.",
       "scores": {
-        "studio": 8.2,
-        "feeling": 8.3,
-        "craft": 8.4,
+        "studio": 7.2,
+        "fidelity": 3.9,
+        "feeling": 7.8,
+        "craft": 7.2,
         "utility": 8.4,
-        "motion": 9.1
+        "motion": 8.5
       },
-      "mean": 8.5,
-      "min": 8.2,
+      "mean": 7.2,
+      "min": 3.9,
       "strengths": [
-        "Giving a plan and One plan: a monogram card with the initials stacked around an ampersand on a navy spine (O & C, E & O). It is real stationery thinking and personal to each couple.",
-        "Home: a huge heavy-Geist 'Who is it for?' and a full-bleed indigo column carrying a giant '57 left' over a grid of 80 squares. It is the most confident and most on-brand use of indigo #4f46e5 on the panel, and the 80 is felt.",
-        "Home: the strongest type hierarchy in the set. A heavy grotesk 'Who is it for?', a giant white '57 left' on a full-height indigo field and large numerals ('43 days waiting') give each zone one clear focal point"
+        "Home: waiting rows show '43 days waiting' and '16 days waiting' as large numerals, the most useful time signal any candidate gives the coordinator for chasing.",
+        "Home: the large '57 left' with an 80-tile grid and the confident 'Who is it for?' display show the deck's taste for one big number.",
+        "This is the most beautiful single gift object: a stationery card with a deep indigo spine and an 'O & C' monogram stacked vertically, laid over the email on a full indigo field (Giving a plan)"
       ],
       "weaknesses": [
-        "The palette of electric blue, mint and safety orange reads as a tech poster, not a wedding (Home, Insights).",
-        "Home and One plan: the 'Not delivered' row is a slab of saturated orange-red. It shouts in a gift context and is the loudest thing on the page.",
-        "Home and One plan: the orange-red 'Not delivered' slab overhangs the column on both sides (about x 249 to 996, against a 265 to 980 text edge). It reads as loud, not placed"
+        "The single thing holding it back from 9.5 (Insights, Home): it invents a new palette of mint, orange-red, cream, navy and lavender that appears nowhere in your decks. The insights page becomes a generic fintech bento, so it reads as another company.",
+        "Home: a cream ground, an orange-red row fill, mint-green tiles and a full saturated violet panel with an indigo gradient are colours the decks never use. The deck is near-black, white, greys and a single violet accent.",
+        "The insights page is a pastel bento of coloured tiles, the most familiar SaaS-dashboard cliche in the set (Insights)"
       ],
-      "bestIdea": "The monogram card: the couple's initials stacked around a large ampersand on a dark spine, so every plan looks like it was made for them."
+      "bestIdea": "Days waiting as a big numeral on each unstarted plan. It turns the register into a chasing list."
     },
     {
-      "key": "k5",
-      "name": "Conservatory",
-      "control": false,
-      "thesis": "Everything the house gives is set out in garden-room light. A plan is a sealed card on the table, and the year's eighty are the panes of the house's glasshouse: in bud when a plan is given, in leaf when a couple starts. Warmth comes from cream ground, botanical greens, blush and brass. Indigo #4f46e5 is the one cool colour, kept for action.",
+      "key": "k3",
+      "name": "The first build",
+      "control": true,
+      "thesis": "The first build of the hybrid, which you rejected: a restrained register on white and grey. It was judged blind among the others, unlabelled, as a yardstick.",
       "scores": {
-        "studio": 8.4,
-        "feeling": 8.4,
-        "craft": 8.1,
-        "utility": 7.6,
-        "motion": 9
+        "studio": 6.3,
+        "fidelity": 5,
+        "feeling": 6.3,
+        "craft": 6.4,
+        "utility": 8.1,
+        "motion": 5.2
       },
-      "mean": 8.3,
-      "min": 7.6,
+      "mean": 6.2,
+      "min": 5,
       "strengths": [
-        "Home: a card with a ribbon and a green wax seal sits in front of an envelope. It is the closest to real wedding stationery in the set.",
-        "Home: the 80 is drawn as the venue's own glasshouse, 80 panes with sprouting leaves in the started ones. It is the most felt version of the 80 on the panel, and it reads as Glenmara's building, not as a chart.",
-        "Home: the richest material in the set. A card with a pink ribbon and a green wax seal sits over an envelope, on a cream ground with a leafy dark-green sidebar"
+        "Home: one dense, scannable register with explicit columns (Wedding, Given, Standing, Runs until, Next step) and right-aligned actions. It is the most conventional table to build out.",
+        "Home: the 80-square strip beside '23 of 80 given this year. 57 left.' borrows the deck's unit-tile idea.",
+        "It shows the actual email the couple receives, 'Orla & Conor,' with 'Start your plan', so the coordinator sees the gift from the couple's side (Giving a plan)"
       ],
       "weaknesses": [
-        "The stock indigo buttons ('Give a plan', 'Send plan', 'Copy link', 'Fix the address') clash with the green and cream botanical system on every screen (Home, Giving a plan, One plan).",
-        "Brand drift: forest green and blush lead every frame, and indigo appears only on buttons. In Giving a plan the indigo 'Send plan' sits beside a green 'Start your plan' in the email preview, so there are two primary colours.",
-        "The indigo primary buttons ('Give a plan', 'Fix the address', 'Send plan') clash with the green, cream and pink palette, and the email preview uses a green 'Start your plan' (Giving a plan), so the accent is inconsistent"
+        "The single thing holding it back from 9.5 (Home, Insights): it ignores the deck language. There is no dark ground, no deck-scale headline or numeral, and quota and insights are rendered as generic grey SaaS. Nothing here could only be Signal Studio.",
+        "Home: a generic SaaS shell with a rounded pill for the selected nav item, a 'VENUE CONSOLE' label instead of the 'signal studio.' wordmark, and no poster numeral. Someone who has seen the decks would not recognise the company.",
+        "A grey admin ground with a black sidebar reads as a stock back office, not your night/poster decks (Home)"
       ],
-      "bestIdea": "'The season ahead': a timeline of every couple's wedding date as sprouts across the months, with the next wedding named in plain words."
-    },
-    {
-      "key": "k6",
-      "name": "Instrument",
-      "control": false,
-      "thesis": "The venue's desk is a fine instrument: everything that can run out is a row of machined ticks where lit means left (80 plans, 18 months, 7 days, 8 weeks waited), and the one thing on the desk that is not a reading is the gift itself, a night-indigo card in the only light on the page.",
-      "scores": {
-        "studio": 8,
-        "feeling": 6.9,
-        "craft": 8,
-        "utility": 8.2,
-        "motion": 8.6
-      },
-      "mean": 7.9,
-      "min": 6.9,
-      "strengths": [
-        "One plan: each row has a waiting meter ('A tick is a week waited') and a months-left meter with exact '17 months, 24 days left'. Time becomes scannable.",
-        "One plan: each waiting row has a strip where 'A tick is a week waited'. It is a felt, glanceable sense of how long a couple has been waiting.",
-        "One plan: per-row 'how long' tick bars (ochre ticks for weeks waited, indigo segments for months left) put standing and time in one glanceable mark, tightly aligned in a column"
-      ],
-      "weaknesses": [
-        "Home: the guilloché indigo card reads as a credit card or banknote, not a wedding gift.",
-        "The guilloche card in Giving a plan reads as a premium bank card or banknote, not wedding stationery a couple would treasure.",
-        "Home: the sidebar repeats the 57-of-80 ledger and the couples-planning strip that the main column already shows"
-      ],
-      "bestIdea": "A tick meter per row where each tick is a week waited (and a month left once started), so time is readable across the list without reading numbers."
-    },
-    {
-      "key": "k7",
-      "name": "Morning card",
-      "control": false,
-      "thesis": "One indigo card in morning light: the plan is the only object in the console, laid whole on the counter to give, kept as a line in the register, and stood on edge eighty deep to count.",
-      "scores": {
-        "studio": 7.8,
-        "feeling": 7.2,
-        "craft": 7.8,
-        "utility": 8,
-        "motion": 8.9
-      },
-      "mean": 7.9,
-      "min": 7.2,
-      "strengths": [
-        "Home: a stacked deck of cards with 'The next one is plan 24 of 80.' makes the allowance physical.",
-        "Home: the card is a stacked deck with 'The next one is plan 24 of 80' under it. It quietly makes the allowance tangible.",
-        "Home: a vivid indigo card in perspective over a stacked deck, captioned 'The next one is plan 24 of 80', makes the allowance tangible"
-      ],
-      "weaknesses": [
-        "The lavender-gradient SaaS shell is generic (Home, Giving a plan).",
-        "The card is an indigo gradient with a diagonal sheen and faint concentric rings (Home). It reads as a fintech credit card, not a wedding gift.",
-        "Home: the given bars (green and ochre) are short while the remaining bars are tall, so unused allowance dominates the ledger visually"
-      ],
-      "bestIdea": "A stacked deck of cards captioned 'The next one is plan 24 of 80', so the remaining allowance feels like a box of cards to hand out."
+      "bestIdea": "The plain register as the home page: every plan in one honestly labelled table with the next step at the row's right edge."
     }
-  ]
+  ],
+  "decision": {
+    "kicker": "The art director's recommendation",
+    "tag": "recommended",
+    "base": "k8",
+    "headline": "Ink as the base, with the best of Ink and paper and of Paper carried over",
+    "why": "Ink and Ink and paper tie on the mean at 8.3. The gate takes the lowest seat, and Ink's lowest seat is higher (utility 7.5 against 7.3). Head to head, Ink leads on four lenses (fidelity 8.6, craft 8.5, feeling 8.6, utility 7.5) and trails on two (motion, studio). Three judges ranked it first, and each gave the reason your steer is about: it never leaves the decks' ground, its insights use only the decks' tile and tick marks, and one material holds on every screen at both sizes. Its register is already the easiest of the three to read: bold names, wedding dates in sentence case, large row figures and one underlined next step. That matters because utility is the lowest lens for every new treatment. Its faults are in composition and code, not identity, and the spec names a fix for each: the wireframe empty card, the dead void with its floating caption, the repeated '18 months' constant, seven insights on one screen, a kinked flight that starts from a re-rendered receipt, a scrub handle you cannot see, and a small card shrunk with transform so its type renders at 7 to 9 px. The runner-up's best work moves onto Ink without its change of ground: the motion engine, the numbered rail, the insights opener, the give stack and the panel order. If you want the console to match the App's light sheets, section 11 of the spec gives the exact overrule to Ink and paper.",
+    "grafts": [
+      {
+        "from": "K10 Ink and paper",
+        "idea": "The motion engine: a live reduced-motion listener, still() on any key or press, and navigation timers kept apart from settling, so a key can never strand a view change halfway"
+      },
+      {
+        "from": "K10 Ink and paper",
+        "idea": "The numbered mono rail, 01 to 05: the decks' slide rail as product chrome. In the collapsed 60px rail it keeps the indices"
+      },
+      {
+        "from": "K10 Ink and paper",
+        "idea": "Insights opens as a slide: a 64 headline stating the finding, seven day tiles across the full width, and a 'still being counted' line"
+      },
+      {
+        "from": "K10 Ink and paper",
+        "idea": "Give stack: the back sheet shows exactly its first line, never clipped fragments, with one caption: 'The card is the plan. The email carries it to them.'"
+      },
+      {
+        "from": "K10 Ink and paper",
+        "idea": "Needs-you lines as one plain sentence followed by exactly one action"
+      },
+      {
+        "from": "K10 Ink and paper",
+        "idea": "The open plan orders its sections by standing (waiting: hand it over first; started: time left first). It adds the disabled 'Send again in 18 min' with its reason, and the exact term sentence ('548 days from ... so until at least ...')"
+      },
+      {
+        "from": "K10 Ink and paper",
+        "idea": "Loading holds the final geometry exactly and, after 400 ms, says 'Getting your plans' in mono. No shimmer"
+      },
+      {
+        "from": "K9 Paper",
+        "idea": "A flight arc built from two wrappers (x and scale on the travel curve; y rising to an apex at 34% on ease, then falling on travel), so the card lands as if placed. The card's face holds to 62%, then empties to the seat's outline"
+      },
+      {
+        "from": "K9 Paper",
+        "idea": "The give headline rewrites itself as names are typed: 'A plan for Orla & Conor.' Instant, no motion"
+      },
+      {
+        "from": "K9 Paper",
+        "idea": "The empty card shows the indigo ampersand alone at 128 over 'Their names' in fg3. It replaces the dashed initial slots"
+      },
+      {
+        "from": "K9 Paper",
+        "idea": "Insights day tiles show the weekday large and the date small in mono, so no tile reads as a count"
+      },
+      {
+        "from": "K9 Paper",
+        "idea": "The 'So far' history as deck dots, with each action at the step it answers (Send again under the send, Fix the address under the failure)"
+      }
+    ],
+    "next": "Choosing the look is your design lock. When you pick, the full console (all sixteen states, both rooms, the phone) is rebuilt on it, the gates run, and the seven-seat panel gives the baseline rating to climb from. Ink makes the venue console dark throughout while the rest of the App is light; if you would rather keep work on paper, Ink and paper is the alternative, and the spec already says how to switch."
+  }
 }

@@ -1,0 +1,3739 @@
+{
+  "lab": "C:\\Users\\ethan\\signal-studio-workspace\\worktrees\\app\\design-venue-console-directions\\docs\\design\\labs\\venue-console-2026-12\\visual\\audit-k4",
+  "variant": "a",
+  "viewport": "1440x960",
+  "states": {
+    "home": {
+      "colors": [
+        {
+          "el": "html",
+          "prop": "backgroundColor",
+          "value": "rgb(243, 241, 236)",
+          "n": 1
+        },
+        {
+          "el": "a.skip",
+          "prop": "backgroundColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "header.rail",
+          "prop": "backgroundColor",
+          "value": "rgb(243, 241, 236)",
+          "n": 1
+        },
+        {
+          "el": "span",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 4
+        },
+        {
+          "el": "p.rail__today",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 1
+        },
+        {
+          "el": "span.avatar.avatar--top",
+          "prop": "backgroundColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "a",
+          "prop": "backgroundColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "rect",
+          "prop": "stroke",
+          "value": "rgb(106, 104, 119)",
+          "n": 1
+        },
+        {
+          "el": "path",
+          "prop": "stroke",
+          "value": "rgb(106, 104, 119)",
+          "n": 5
+        },
+        {
+          "el": "span",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 7
+        },
+        {
+          "el": "circle",
+          "prop": "stroke",
+          "value": "rgb(106, 104, 119)",
+          "n": 1
+        },
+        {
+          "el": "a.railplate.railplate--week",
+          "prop": "backgroundColor",
+          "value": "rgb(201, 243, 222)",
+          "n": 1
+        },
+        {
+          "el": "i",
+          "prop": "backgroundColor",
+          "value": "rgb(11, 107, 73)",
+          "n": 6
+        },
+        {
+          "el": "i",
+          "prop": "boxShadow",
+          "value": "rgb(11, 107, 73)",
+          "n": 1
+        },
+        {
+          "el": "p",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "span.railplate__more",
+          "prop": "color",
+          "value": "rgb(11, 107, 73)",
+          "n": 1
+        },
+        {
+          "el": "path",
+          "prop": "stroke",
+          "value": "rgb(11, 107, 73)",
+          "n": 4
+        },
+        {
+          "el": "span.avatar",
+          "prop": "backgroundColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "b",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "p.by",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 1
+        },
+        {
+          "el": "main.main",
+          "prop": "borderLeftColor",
+          "value": "rgba(19, 18, 24, 0.15)",
+          "n": 1
+        },
+        {
+          "el": "p.hello",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 1
+        },
+        {
+          "el": "h1.display",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "label.sr",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "input.input.input--xl",
+          "prop": "borderTopColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "input.input.input--xl",
+          "prop": "borderRightColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "input.input.input--xl",
+          "prop": "borderBottomColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "input.input.input--xl",
+          "prop": "borderLeftColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "button.btn.btn--ink",
+          "prop": "backgroundColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "button.btn.btn--ink",
+          "prop": "borderTopColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "button.btn.btn--ink",
+          "prop": "borderRightColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "button.btn.btn--ink",
+          "prop": "borderBottomColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "button.btn.btn--ink",
+          "prop": "borderLeftColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "span.ask__gift",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 1
+        },
+        {
+          "el": "a.link",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 2
+        },
+        {
+          "el": "a.link",
+          "prop": "textDecorationColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "a.link",
+          "prop": "backgroundImage",
+          "value": "rgb(224, 231, 255)",
+          "n": 4
+        },
+        {
+          "el": "aside.wall.wallfield",
+          "prop": "backgroundImage",
+          "value": "rgb(85, 76, 234)",
+          "n": 1
+        },
+        {
+          "el": "div.card__body",
+          "prop": "backgroundColor",
+          "value": "rgb(255, 254, 250)",
+          "n": 1
+        },
+        {
+          "el": "div.card__body",
+          "prop": "boxShadow",
+          "value": "rgba(30, 27, 75, 0.05)",
+          "n": 1
+        },
+        {
+          "el": "div.card__body",
+          "prop": "boxShadow",
+          "value": "rgba(30, 27, 75, 0.16)",
+          "n": 1
+        },
+        {
+          "el": "div.card__body",
+          "prop": "boxShadow",
+          "value": "rgba(30, 27, 75, 0.34)",
+          "n": 1
+        },
+        {
+          "el": "div.card__body",
+          "prop": "boxShadow",
+          "value": "rgba(30, 27, 75, 0.55)",
+          "n": 1
+        },
+        {
+          "el": "div.card__band",
+          "prop": "backgroundImage",
+          "value": "rgb(55, 48, 163)",
+          "n": 1
+        },
+        {
+          "el": "div.card__band",
+          "prop": "backgroundImage",
+          "value": "rgb(30, 27, 75)",
+          "n": 1
+        },
+        {
+          "el": "i",
+          "prop": "color",
+          "value": "rgb(165, 180, 252)",
+          "n": 1
+        },
+        {
+          "el": "p.card__with",
+          "prop": "color",
+          "value": "rgb(106, 104, 119)",
+          "n": 1
+        },
+        {
+          "el": "p.card__house",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "p.card__for",
+          "prop": "color",
+          "value": "rgb(106, 104, 119)",
+          "n": 1
+        },
+        {
+          "el": "p.card__names",
+          "prop": "color",
+          "value": "rgb(142, 140, 154)",
+          "n": 1
+        },
+        {
+          "el": "div.card__foot",
+          "prop": "borderTopColor",
+          "value": "rgba(19, 18, 24, 0.15)",
+          "n": 1
+        },
+        {
+          "el": "p.card__how",
+          "prop": "color",
+          "value": "rgb(106, 104, 119)",
+          "n": 1
+        },
+        {
+          "el": "p.card__by",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 1
+        },
+        {
+          "el": "span.poster__u",
+          "prop": "color",
+          "value": "rgb(224, 231, 255)",
+          "n": 1
+        },
+        {
+          "el": "span.sr",
+          "prop": "color",
+          "value": "rgb(224, 231, 255)",
+          "n": 1
+        },
+        {
+          "el": "i.is-s",
+          "prop": "backgroundColor",
+          "value": "rgb(140, 240, 194)",
+          "n": 17
+        },
+        {
+          "el": "i.is-w",
+          "prop": "boxShadow",
+          "value": "rgb(140, 240, 194)",
+          "n": 8
+        },
+        {
+          "el": "li",
+          "prop": "color",
+          "value": "rgb(224, 231, 255)",
+          "n": 3
+        },
+        {
+          "el": "p.poster__more",
+          "prop": "color",
+          "value": "rgb(224, 231, 255)",
+          "n": 1
+        },
+        {
+          "el": "header.group__head",
+          "prop": "borderTopColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 2
+        },
+        {
+          "el": "h2",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 2
+        },
+        {
+          "el": "span.group__count.num",
+          "prop": "color",
+          "value": "rgb(106, 104, 119)",
+          "n": 2
+        },
+        {
+          "el": "p.group__note",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 2
+        },
+        {
+          "el": "li.row.row--failed",
+          "prop": "backgroundColor",
+          "value": "rgb(255, 91, 53)",
+          "n": 1
+        },
+        {
+          "el": "span.row__name",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 6
+        },
+        {
+          "el": "span.amp",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "span.row__sub",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 2
+        },
+        {
+          "el": "span.state.state--failed",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "path",
+          "prop": "stroke",
+          "value": "rgb(19, 18, 24)",
+          "n": 5
+        },
+        {
+          "el": "button.btn.btn--sm",
+          "prop": "backgroundColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "button.btn.btn--sm",
+          "prop": "borderTopColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 3
+        },
+        {
+          "el": "button.btn.btn--sm",
+          "prop": "borderRightColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 3
+        },
+        {
+          "el": "button.btn.btn--sm",
+          "prop": "borderBottomColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 3
+        },
+        {
+          "el": "button.btn.btn--sm",
+          "prop": "borderLeftColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 3
+        },
+        {
+          "el": "span.row__sub",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 10
+        },
+        {
+          "el": "span.state.state--open",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 2
+        },
+        {
+          "el": "rect",
+          "prop": "stroke",
+          "value": "rgb(19, 18, 24)",
+          "n": 2
+        },
+        {
+          "el": "b.num",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 2
+        },
+        {
+          "el": "li.row",
+          "prop": "borderTopColor",
+          "value": "rgba(19, 18, 24, 0.15)",
+          "n": 1
+        },
+        {
+          "el": "li.row.row--started",
+          "prop": "borderTopColor",
+          "value": "rgba(19, 18, 24, 0.15)",
+          "n": 3
+        },
+        {
+          "el": "span.state.state--started",
+          "prop": "color",
+          "value": "rgb(11, 107, 73)",
+          "n": 3
+        },
+        {
+          "el": "circle",
+          "prop": "stroke",
+          "value": "rgb(11, 107, 73)",
+          "n": 3
+        },
+        {
+          "el": "b.term__n.num",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 3
+        },
+        {
+          "el": "span.term__u",
+          "prop": "color",
+          "value": "rgb(11, 107, 73)",
+          "n": 3
+        },
+        {
+          "el": "span.term__rule",
+          "prop": "backgroundImage",
+          "value": "rgba(19, 18, 24, 0.28)",
+          "n": 6
+        },
+        {
+          "el": "span.term__rule",
+          "prop": "backgroundImage",
+          "value": "rgb(14, 143, 97)",
+          "n": 6
+        },
+        {
+          "el": "span.term__until",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 3
+        },
+        {
+          "el": "p.lines__more",
+          "prop": "borderTopColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        }
+      ],
+      "weights": [
+        {
+          "el": "span",
+          "weight": 500,
+          "text": "Home",
+          "n": 7
+        },
+        {
+          "el": "p",
+          "weight": 500,
+          "text": "Your couples were planning on 6 ",
+          "n": 1
+        },
+        {
+          "el": "p.hello",
+          "weight": 500,
+          "text": "Good morning, Dara",
+          "n": 1
+        },
+        {
+          "el": "a.link",
+          "weight": 500,
+          "text": "Give several at once",
+          "n": 1
+        },
+        {
+          "el": "i",
+          "weight": 300,
+          "text": "&",
+          "n": 1
+        },
+        {
+          "el": "p.card__names",
+          "weight": 300,
+          "text": "Their names",
+          "n": 1
+        },
+        {
+          "el": "h2.poster__say",
+          "weight": 500,
+          "text": "23 of 80 given this year.",
+          "n": 1
+        },
+        {
+          "el": "span.num",
+          "weight": 500,
+          "text": "23",
+          "n": 2
+        },
+        {
+          "el": "span.poster__u",
+          "weight": 300,
+          "text": "left.",
+          "n": 1
+        },
+        {
+          "el": "span.sr",
+          "weight": 300,
+          "text": ".",
+          "n": 1
+        },
+        {
+          "el": "span.row__name",
+          "weight": 500,
+          "text": "Clodagh & Marcus",
+          "n": 6
+        },
+        {
+          "el": "span.amp",
+          "weight": 300,
+          "text": "&",
+          "n": 6
+        }
+      ],
+      "families": [],
+      "contrast": [
+        {
+          "el": "i",
+          "text": "&",
+          "size": 101.64,
+          "weight": 300,
+          "ratio": 1.98,
+          "need": 3,
+          "n": 1
+        },
+        {
+          "el": "h2.poster__say",
+          "text": "23 of 80 given this year.",
+          "size": 21,
+          "weight": 500,
+          "ratio": 1,
+          "need": 4.5,
+          "n": 1
+        },
+        {
+          "el": "span.num",
+          "text": "23",
+          "size": 21,
+          "weight": 500,
+          "ratio": 1,
+          "need": 4.5,
+          "n": 2
+        },
+        {
+          "el": "span",
+          "text": "57",
+          "size": 140,
+          "weight": 600,
+          "ratio": 1,
+          "need": 3,
+          "n": 1
+        },
+        {
+          "el": "span.poster__u",
+          "text": "left.",
+          "size": 44.8,
+          "weight": 300,
+          "ratio": 1.23,
+          "need": 3,
+          "n": 1
+        },
+        {
+          "el": "span.sr",
+          "text": ".",
+          "size": 44.8,
+          "weight": 300,
+          "ratio": 1.23,
+          "need": 3,
+          "n": 1
+        },
+        {
+          "el": "li",
+          "text": "16 started",
+          "size": 13,
+          "weight": 400,
+          "ratio": 1.23,
+          "need": 4.5,
+          "n": 3
+        },
+        {
+          "el": "b",
+          "text": "16",
+          "size": 13,
+          "weight": 600,
+          "ratio": 1,
+          "need": 4.5,
+          "n": 3
+        },
+        {
+          "el": "p.poster__more",
+          "text": "Renews 1 March 2028. More plans are ",
+          "size": 14,
+          "weight": 400,
+          "ratio": 1.23,
+          "need": 4.5,
+          "n": 1
+        },
+        {
+          "el": "a.link",
+          "text": "More plans are available at a reduce",
+          "size": 14,
+          "weight": 400,
+          "ratio": 1,
+          "need": 4.5,
+          "n": 1
+        },
+        {
+          "el": "span.only-desk",
+          "text": "are available",
+          "size": 14,
+          "weight": 400,
+          "ratio": 1,
+          "need": 4.5,
+          "n": 1
+        }
+      ],
+      "targets": [
+        {
+          "el": "a.link",
+          "w": 139,
+          "h": 19,
+          "label": "Give several at once",
+          "n": 1
+        }
+      ],
+      "radii": [
+        {
+          "el": "input.input.input--xl",
+          "corner": "borderTopLeftRadius",
+          "px": 14,
+          "n": 4
+        },
+        {
+          "el": "button.btn.btn--ink",
+          "corner": "borderTopLeftRadius",
+          "px": 14,
+          "n": 4
+        },
+        {
+          "el": "div.card__body",
+          "corner": "borderTopLeftRadius",
+          "px": 3,
+          "n": 4
+        }
+      ],
+      "motion": [
+        {
+          "el": "a",
+          "duration": 0.16,
+          "kind": "duration",
+          "n": 15
+        },
+        {
+          "el": "a",
+          "duration": 0.12,
+          "kind": "duration",
+          "n": 9
+        },
+        {
+          "el": "input.input.input--xl",
+          "duration": 0.18,
+          "kind": "duration",
+          "n": 19
+        },
+        {
+          "el": "div.card__body",
+          "duration": 0.46,
+          "kind": "duration",
+          "n": 1
+        },
+        {
+          "el": "div.card__body",
+          "easing": "cubic-bezier(0.32, 0.72, 0, 1)",
+          "kind": "easing",
+          "n": 1
+        },
+        {
+          "el": "span.card__sheen",
+          "duration": 0.32,
+          "kind": "duration",
+          "n": 1
+        }
+      ],
+      "ramp": [
+        {
+          "el": "span",
+          "size": 30,
+          "text": "Glenmara",
+          "n": 2
+        },
+        {
+          "el": "span",
+          "size": 19,
+          "text": "Home",
+          "n": 5
+        },
+        {
+          "el": "p",
+          "size": 14,
+          "text": "Your couples were planning on 6 ",
+          "n": 1
+        },
+        {
+          "el": "span.avatar",
+          "size": 12.5,
+          "text": "DF",
+          "n": 1
+        },
+        {
+          "el": "b",
+          "size": 14,
+          "text": "Dara Flynn",
+          "n": 1
+        },
+        {
+          "el": "span",
+          "size": 12.5,
+          "text": "Coordinator",
+          "n": 1
+        },
+        {
+          "el": "p.by",
+          "size": 12.5,
+          "text": "Signal Studio",
+          "n": 1
+        },
+        {
+          "el": "p.hello",
+          "size": 19,
+          "text": "Good morning, Dara",
+          "n": 1
+        },
+        {
+          "el": "h1.display",
+          "size": 92,
+          "text": "Who is it for?",
+          "n": 1
+        },
+        {
+          "el": "button.btn.btn--ink",
+          "size": 18,
+          "text": "Give a plan",
+          "n": 1
+        },
+        {
+          "el": "i",
+          "size": 101.64,
+          "text": "&",
+          "n": 1
+        },
+        {
+          "el": "p.card__house",
+          "size": 20.68,
+          "text": "Glenmara House",
+          "n": 1
+        },
+        {
+          "el": "p.card__names",
+          "size": 40.48,
+          "text": "Their names",
+          "n": 1
+        },
+        {
+          "el": "p.card__how",
+          "size": 10.56,
+          "text": "Their own link and code are writ",
+          "n": 1
+        },
+        {
+          "el": "p.card__by",
+          "size": 10.56,
+          "text": "Signal Studio",
+          "n": 1
+        },
+        {
+          "el": "h2.poster__say",
+          "size": 21,
+          "text": "23 of 80 given this year.",
+          "n": 1
+        },
+        {
+          "el": "span.num",
+          "size": 21,
+          "text": "23",
+          "n": 2
+        },
+        {
+          "el": "span",
+          "size": 140,
+          "text": "57",
+          "n": 1
+        },
+        {
+          "el": "span.poster__u",
+          "size": 44.8,
+          "text": "left.",
+          "n": 1
+        },
+        {
+          "el": "span.sr",
+          "size": 44.8,
+          "text": ".",
+          "n": 1
+        },
+        {
+          "el": "p.poster__more",
+          "size": 14,
+          "text": "Renews 1 March 2028. More plans ",
+          "n": 1
+        },
+        {
+          "el": "a.link",
+          "size": 14,
+          "text": "More plans are available at a re",
+          "n": 1
+        },
+        {
+          "el": "span.only-desk",
+          "size": 14,
+          "text": "are available",
+          "n": 1
+        },
+        {
+          "el": "h2",
+          "size": 24,
+          "text": "Needs attention",
+          "n": 2
+        },
+        {
+          "el": "span.group__count.num",
+          "size": 24,
+          "text": "3",
+          "n": 2
+        },
+        {
+          "el": "span.row__name",
+          "size": 21,
+          "text": "Clodagh & Marcus",
+          "n": 6
+        },
+        {
+          "el": "span.amp",
+          "size": 21,
+          "text": "&",
+          "n": 6
+        },
+        {
+          "el": "span.state.state--failed",
+          "size": 14,
+          "text": "Not delivered",
+          "n": 1
+        },
+        {
+          "el": "span",
+          "size": 14,
+          "text": "Fix the address",
+          "n": 3
+        },
+        {
+          "el": "span.state.state--open",
+          "size": 14,
+          "text": "Sent, not started",
+          "n": 2
+        },
+        {
+          "el": "b.num",
+          "size": 30,
+          "text": "43",
+          "n": 2
+        },
+        {
+          "el": "span.state.state--started",
+          "size": 14,
+          "text": "Started 9 Apr",
+          "n": 3
+        },
+        {
+          "el": "b.term__n.num",
+          "size": 34,
+          "text": "17",
+          "n": 3
+        },
+        {
+          "el": "span.term__until",
+          "size": 12.5,
+          "text": "Runs until at least 8 Oct 2028",
+          "n": 3
+        }
+      ],
+      "leading": [],
+      "counts": {
+        "elements": 333
+      }
+    },
+    "give": {
+      "colors": [
+        {
+          "el": "html",
+          "prop": "backgroundColor",
+          "value": "rgb(243, 241, 236)",
+          "n": 1
+        },
+        {
+          "el": "a.skip",
+          "prop": "backgroundColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "header.rail",
+          "prop": "backgroundColor",
+          "value": "rgb(243, 241, 236)",
+          "n": 1
+        },
+        {
+          "el": "span",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 3
+        },
+        {
+          "el": "p.rail__today",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 1
+        },
+        {
+          "el": "span.avatar.avatar--top",
+          "prop": "backgroundColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "a",
+          "prop": "backgroundColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "rect",
+          "prop": "stroke",
+          "value": "rgb(106, 104, 119)",
+          "n": 1
+        },
+        {
+          "el": "path",
+          "prop": "stroke",
+          "value": "rgb(106, 104, 119)",
+          "n": 5
+        },
+        {
+          "el": "span",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 6
+        },
+        {
+          "el": "circle",
+          "prop": "stroke",
+          "value": "rgb(106, 104, 119)",
+          "n": 1
+        },
+        {
+          "el": "div.railplate.railplate--allow",
+          "prop": "backgroundImage",
+          "value": "rgb(85, 76, 234)",
+          "n": 1
+        },
+        {
+          "el": "p.poster__say",
+          "prop": "color",
+          "value": "rgb(224, 231, 255)",
+          "n": 1
+        },
+        {
+          "el": "span.num",
+          "prop": "color",
+          "value": "rgb(224, 231, 255)",
+          "n": 2
+        },
+        {
+          "el": "span.poster__u",
+          "prop": "color",
+          "value": "rgb(224, 231, 255)",
+          "n": 1
+        },
+        {
+          "el": "i.is-s",
+          "prop": "backgroundColor",
+          "value": "rgb(140, 240, 194)",
+          "n": 1
+        },
+        {
+          "el": "i.is-w",
+          "prop": "boxShadow",
+          "value": "rgb(140, 240, 194)",
+          "n": 1
+        },
+        {
+          "el": "span.avatar",
+          "prop": "backgroundColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "b",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 3
+        },
+        {
+          "el": "p.by",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 1
+        },
+        {
+          "el": "main.main",
+          "prop": "borderLeftColor",
+          "value": "rgba(19, 18, 24, 0.15)",
+          "n": 1
+        },
+        {
+          "el": "a.back",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 1
+        },
+        {
+          "el": "path",
+          "prop": "stroke",
+          "value": "rgb(75, 73, 87)",
+          "n": 1
+        },
+        {
+          "el": "h1.display",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "label.label",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 3
+        },
+        {
+          "el": "input.input.input--names",
+          "prop": "borderTopColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "input.input.input--names",
+          "prop": "borderRightColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "input.input.input--names",
+          "prop": "borderBottomColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "input.input.input--names",
+          "prop": "borderLeftColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "span",
+          "prop": "color",
+          "value": "rgb(106, 104, 119)",
+          "n": 1
+        },
+        {
+          "el": "input.input",
+          "prop": "borderTopColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 2
+        },
+        {
+          "el": "input.input",
+          "prop": "borderRightColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 2
+        },
+        {
+          "el": "input.input",
+          "prop": "borderBottomColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 2
+        },
+        {
+          "el": "input.input",
+          "prop": "borderLeftColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 2
+        },
+        {
+          "el": "p.hint",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 1
+        },
+        {
+          "el": "legend.label",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "div.choice",
+          "prop": "backgroundColor",
+          "value": "rgb(232, 228, 218)",
+          "n": 1
+        },
+        {
+          "el": "span.choice__thumb",
+          "prop": "boxShadow",
+          "value": "rgba(30, 27, 75, 0.3)",
+          "n": 1
+        },
+        {
+          "el": "span.choice__thumb",
+          "prop": "boxShadow",
+          "value": "rgba(49, 46, 129, 0.55)",
+          "n": 1
+        },
+        {
+          "el": "span.choice__thumb",
+          "prop": "backgroundImage",
+          "value": "rgb(85, 76, 234)",
+          "n": 1
+        },
+        {
+          "el": "span",
+          "prop": "color",
+          "value": "rgb(224, 231, 255)",
+          "n": 1
+        },
+        {
+          "el": "rect",
+          "prop": "fill",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "rect",
+          "prop": "stroke",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "path",
+          "prop": "stroke",
+          "value": "rgb(19, 18, 24)",
+          "n": 2
+        },
+        {
+          "el": "button.btn.btn--ink",
+          "prop": "backgroundColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "button.btn.btn--ink",
+          "prop": "borderTopColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "button.btn.btn--ink",
+          "prop": "borderRightColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "button.btn.btn--ink",
+          "prop": "borderBottomColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "button.btn.btn--ink",
+          "prop": "borderLeftColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "button.btn.btn--xl",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "button.btn.btn--xl",
+          "prop": "borderTopColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "button.btn.btn--xl",
+          "prop": "borderRightColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "button.btn.btn--xl",
+          "prop": "borderBottomColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "button.btn.btn--xl",
+          "prop": "borderLeftColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "p.go__uses",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 1
+        },
+        {
+          "el": "b.num",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "aside.stage.wallfield",
+          "prop": "backgroundImage",
+          "value": "rgb(85, 76, 234)",
+          "n": 1
+        },
+        {
+          "el": "p.stage__mode",
+          "prop": "color",
+          "value": "rgb(224, 231, 255)",
+          "n": 1
+        },
+        {
+          "el": "div.mail",
+          "prop": "backgroundColor",
+          "value": "rgb(255, 254, 250)",
+          "n": 1
+        },
+        {
+          "el": "div.mail",
+          "prop": "boxShadow",
+          "value": "rgba(30, 27, 75, 0.18)",
+          "n": 1
+        },
+        {
+          "el": "div.mail",
+          "prop": "boxShadow",
+          "value": "rgba(30, 27, 75, 0.5)",
+          "n": 1
+        },
+        {
+          "el": "dl.mail__head",
+          "prop": "borderBottomColor",
+          "value": "rgba(19, 18, 24, 0.15)",
+          "n": 1
+        },
+        {
+          "el": "dt",
+          "prop": "color",
+          "value": "rgb(106, 104, 119)",
+          "n": 3
+        },
+        {
+          "el": "dd",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 3
+        },
+        {
+          "el": "div.card__body",
+          "prop": "backgroundColor",
+          "value": "rgb(255, 254, 250)",
+          "n": 1
+        },
+        {
+          "el": "div.card__body",
+          "prop": "boxShadow",
+          "value": "rgba(30, 27, 75, 0.05)",
+          "n": 1
+        },
+        {
+          "el": "div.card__body",
+          "prop": "boxShadow",
+          "value": "rgba(30, 27, 75, 0.16)",
+          "n": 1
+        },
+        {
+          "el": "div.card__body",
+          "prop": "boxShadow",
+          "value": "rgba(30, 27, 75, 0.34)",
+          "n": 1
+        },
+        {
+          "el": "div.card__body",
+          "prop": "boxShadow",
+          "value": "rgba(30, 27, 75, 0.55)",
+          "n": 1
+        },
+        {
+          "el": "div.card__band",
+          "prop": "backgroundImage",
+          "value": "rgb(55, 48, 163)",
+          "n": 1
+        },
+        {
+          "el": "div.card__band",
+          "prop": "backgroundImage",
+          "value": "rgb(30, 27, 75)",
+          "n": 1
+        },
+        {
+          "el": "i",
+          "prop": "color",
+          "value": "rgb(165, 180, 252)",
+          "n": 1
+        },
+        {
+          "el": "p.card__with",
+          "prop": "color",
+          "value": "rgb(106, 104, 119)",
+          "n": 1
+        },
+        {
+          "el": "p.card__house",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "p.card__for",
+          "prop": "color",
+          "value": "rgb(106, 104, 119)",
+          "n": 1
+        },
+        {
+          "el": "p.card__names",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "p.card__date",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 1
+        },
+        {
+          "el": "div.card__foot",
+          "prop": "borderTopColor",
+          "value": "rgba(19, 18, 24, 0.15)",
+          "n": 1
+        },
+        {
+          "el": "p.card__how",
+          "prop": "color",
+          "value": "rgb(106, 104, 119)",
+          "n": 1
+        },
+        {
+          "el": "p.card__by",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 1
+        },
+        {
+          "el": "p.mail__names",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "p.mail__p",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 1
+        },
+        {
+          "el": "p.mail__fine",
+          "prop": "color",
+          "value": "rgb(106, 104, 119)",
+          "n": 1
+        }
+      ],
+      "weights": [
+        {
+          "el": "span",
+          "weight": 500,
+          "text": "Home",
+          "n": 5
+        },
+        {
+          "el": "span.poster__u",
+          "weight": 300,
+          "text": "left",
+          "n": 1
+        },
+        {
+          "el": "a.back",
+          "weight": 500,
+          "text": "Home",
+          "n": 1
+        },
+        {
+          "el": "i",
+          "weight": 300,
+          "text": "&",
+          "n": 1
+        },
+        {
+          "el": "p.card__names",
+          "weight": 300,
+          "text": "Orla & Conor",
+          "n": 1
+        },
+        {
+          "el": "span.amp",
+          "weight": 300,
+          "text": "&",
+          "n": 2
+        },
+        {
+          "el": "p.mail__names",
+          "weight": 300,
+          "text": "Orla & Conor,",
+          "n": 1
+        },
+        {
+          "el": "span",
+          "weight": 300,
+          "text": "Orla & Conor",
+          "n": 1
+        }
+      ],
+      "families": [],
+      "contrast": [
+        {
+          "el": "p.poster__say",
+          "text": "23 of 80 given this year.",
+          "size": 13,
+          "weight": 400,
+          "ratio": 1.09,
+          "need": 4.5,
+          "n": 1
+        },
+        {
+          "el": "span.num",
+          "text": "23",
+          "size": 13,
+          "weight": 400,
+          "ratio": 1.09,
+          "need": 4.5,
+          "n": 2
+        },
+        {
+          "el": "span",
+          "text": "57",
+          "size": 52,
+          "weight": 600,
+          "ratio": 1.13,
+          "need": 3,
+          "n": 1
+        },
+        {
+          "el": "span.poster__u",
+          "text": "left",
+          "size": 16.64,
+          "weight": 300,
+          "ratio": 1.09,
+          "need": 4.5,
+          "n": 1
+        },
+        {
+          "el": "b",
+          "text": "Email it to them",
+          "size": 19,
+          "weight": 600,
+          "ratio": 1.27,
+          "need": 3,
+          "n": 1
+        },
+        {
+          "el": "span",
+          "text": "We send it today, with one button to",
+          "size": 13.5,
+          "weight": 400,
+          "ratio": 1.03,
+          "need": 4.5,
+          "n": 1
+        },
+        {
+          "el": "h2.stage__h",
+          "text": "What they receive",
+          "size": 28,
+          "weight": 600,
+          "ratio": 1,
+          "need": 3,
+          "n": 1
+        },
+        {
+          "el": "p.stage__mode",
+          "text": "An email today, with their card and ",
+          "size": 16,
+          "weight": 400,
+          "ratio": 1.23,
+          "need": 4.5,
+          "n": 1
+        },
+        {
+          "el": "b",
+          "text": "O",
+          "size": 105.42,
+          "weight": 600,
+          "ratio": 1.01,
+          "need": 3,
+          "n": 2
+        },
+        {
+          "el": "i",
+          "text": "&",
+          "size": 63.252,
+          "weight": 300,
+          "ratio": 1.98,
+          "need": 3,
+          "n": 1
+        }
+      ],
+      "targets": [],
+      "radii": [
+        {
+          "el": "div.choice",
+          "corner": "borderTopLeftRadius",
+          "px": 18,
+          "n": 4
+        },
+        {
+          "el": "button.btn.btn--ink",
+          "corner": "borderTopLeftRadius",
+          "px": 14,
+          "n": 4
+        },
+        {
+          "el": "button.btn.btn--xl",
+          "corner": "borderTopLeftRadius",
+          "px": 14,
+          "n": 4
+        },
+        {
+          "el": "div.card__body",
+          "corner": "borderTopLeftRadius",
+          "px": 3,
+          "n": 4
+        }
+      ],
+      "motion": [
+        {
+          "el": "a",
+          "duration": 0.16,
+          "kind": "duration",
+          "n": 15
+        },
+        {
+          "el": "a",
+          "duration": 0.12,
+          "kind": "duration",
+          "n": 9
+        },
+        {
+          "el": "i.is-s",
+          "duration": 0.48,
+          "kind": "duration",
+          "n": 3
+        },
+        {
+          "el": "input.input.input--names",
+          "duration": 0.18,
+          "kind": "duration",
+          "n": 16
+        },
+        {
+          "el": "span.choice__thumb",
+          "duration": 0.38,
+          "kind": "duration",
+          "n": 7
+        },
+        {
+          "el": "span.choice__thumb",
+          "easing": "cubic-bezier(0.32, 0.72, 0, 1)",
+          "kind": "easing",
+          "n": 8
+        },
+        {
+          "el": "div.card__body",
+          "duration": 0.46,
+          "kind": "duration",
+          "n": 1
+        },
+        {
+          "el": "span.card__sheen",
+          "duration": 0.32,
+          "kind": "duration",
+          "n": 1
+        }
+      ],
+      "ramp": [
+        {
+          "el": "span",
+          "size": 30,
+          "text": "Glenmara",
+          "n": 2
+        },
+        {
+          "el": "span",
+          "size": 19,
+          "text": "Home",
+          "n": 5
+        },
+        {
+          "el": "span",
+          "size": 52,
+          "text": "57",
+          "n": 1
+        },
+        {
+          "el": "span.poster__u",
+          "size": 16.64,
+          "text": "left",
+          "n": 1
+        },
+        {
+          "el": "span.avatar",
+          "size": 12.5,
+          "text": "DF",
+          "n": 1
+        },
+        {
+          "el": "b",
+          "size": 14,
+          "text": "Dara Flynn",
+          "n": 1
+        },
+        {
+          "el": "span",
+          "size": 12.5,
+          "text": "Coordinator",
+          "n": 1
+        },
+        {
+          "el": "p.by",
+          "size": 12.5,
+          "text": "Signal Studio",
+          "n": 1
+        },
+        {
+          "el": "a.back",
+          "size": 14,
+          "text": "Home",
+          "n": 1
+        },
+        {
+          "el": "label.label",
+          "size": 14,
+          "text": "Their names",
+          "n": 3
+        },
+        {
+          "el": "span",
+          "size": 14,
+          "text": "optional",
+          "n": 1
+        },
+        {
+          "el": "p.hint",
+          "size": 14,
+          "text": "Saturday 10 June 2028. It sits b",
+          "n": 1
+        },
+        {
+          "el": "legend.label",
+          "size": 14,
+          "text": "How should it reach them?",
+          "n": 1
+        },
+        {
+          "el": "b",
+          "size": 19,
+          "text": "Email it to them",
+          "n": 2
+        },
+        {
+          "el": "span",
+          "size": 13.5,
+          "text": "We send it today, with one butto",
+          "n": 2
+        },
+        {
+          "el": "span",
+          "size": 18,
+          "text": "Send plan",
+          "n": 1
+        },
+        {
+          "el": "button.btn.btn--xl",
+          "size": 18,
+          "text": "Cancel",
+          "n": 1
+        },
+        {
+          "el": "b",
+          "size": 105.42,
+          "text": "O",
+          "n": 2
+        },
+        {
+          "el": "i",
+          "size": 63.252,
+          "text": "&",
+          "n": 1
+        },
+        {
+          "el": "p.card__with",
+          "size": 13.805,
+          "text": "With the compliments of",
+          "n": 1
+        },
+        {
+          "el": "p.card__house",
+          "size": 23.594,
+          "text": "Glenmara House",
+          "n": 1
+        },
+        {
+          "el": "p.card__for",
+          "size": 13.805,
+          "text": "A private wedding plan for",
+          "n": 1
+        },
+        {
+          "el": "p.card__names",
+          "size": 46.184,
+          "text": "Orla & Conor",
+          "n": 1
+        },
+        {
+          "el": "span.amp",
+          "size": 46.184,
+          "text": "&",
+          "n": 1
+        },
+        {
+          "el": "p.card__date",
+          "size": 14.558,
+          "text": "10 June 2028",
+          "n": 1
+        },
+        {
+          "el": "p.mail__names",
+          "size": 34,
+          "text": "Orla & Conor,",
+          "n": 1
+        },
+        {
+          "el": "span",
+          "size": 34,
+          "text": "Orla & Conor",
+          "n": 1
+        },
+        {
+          "el": "span.amp",
+          "size": 34,
+          "text": "&",
+          "n": 1
+        },
+        {
+          "el": "p.mail__fine",
+          "size": 12.5,
+          "text": "Sent by Signal Studio for Glenma",
+          "n": 1
+        }
+      ],
+      "leading": [],
+      "counts": {
+        "elements": 163
+      }
+    },
+    "plan": {
+      "colors": [
+        {
+          "el": "html",
+          "prop": "backgroundColor",
+          "value": "rgb(243, 241, 236)",
+          "n": 1
+        },
+        {
+          "el": "a.skip",
+          "prop": "backgroundColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "header.rail",
+          "prop": "backgroundColor",
+          "value": "rgb(243, 241, 236)",
+          "n": 1
+        },
+        {
+          "el": "span",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 8
+        },
+        {
+          "el": "p.rail__today",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 1
+        },
+        {
+          "el": "span.avatar.avatar--top",
+          "prop": "backgroundColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "path",
+          "prop": "stroke",
+          "value": "rgb(106, 104, 119)",
+          "n": 7
+        },
+        {
+          "el": "span",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 10
+        },
+        {
+          "el": "a",
+          "prop": "backgroundColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "circle",
+          "prop": "stroke",
+          "value": "rgb(106, 104, 119)",
+          "n": 2
+        },
+        {
+          "el": "div.railplate.railplate--allow",
+          "prop": "backgroundImage",
+          "value": "rgb(85, 76, 234)",
+          "n": 1
+        },
+        {
+          "el": "p.poster__say",
+          "prop": "color",
+          "value": "rgb(224, 231, 255)",
+          "n": 1
+        },
+        {
+          "el": "span.num",
+          "prop": "color",
+          "value": "rgb(224, 231, 255)",
+          "n": 2
+        },
+        {
+          "el": "span.poster__u",
+          "prop": "color",
+          "value": "rgb(224, 231, 255)",
+          "n": 1
+        },
+        {
+          "el": "i.is-s",
+          "prop": "backgroundColor",
+          "value": "rgb(140, 240, 194)",
+          "n": 1
+        },
+        {
+          "el": "i.is-w",
+          "prop": "boxShadow",
+          "value": "rgb(140, 240, 194)",
+          "n": 1
+        },
+        {
+          "el": "span.avatar",
+          "prop": "backgroundColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "b",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "p.by",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 1
+        },
+        {
+          "el": "main.main",
+          "prop": "borderLeftColor",
+          "value": "rgba(19, 18, 24, 0.15)",
+          "n": 1
+        },
+        {
+          "el": "h1.display",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "p.register__allow",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 1
+        },
+        {
+          "el": "b.num",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 8
+        },
+        {
+          "el": "a.btn.btn--ink",
+          "prop": "backgroundColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "a.btn.btn--ink",
+          "prop": "borderTopColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "a.btn.btn--ink",
+          "prop": "borderRightColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "a.btn.btn--ink",
+          "prop": "borderBottomColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "a.btn.btn--ink",
+          "prop": "borderLeftColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "span.sr",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "input.input",
+          "prop": "borderTopColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "input.input",
+          "prop": "borderRightColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "input.input",
+          "prop": "borderBottomColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "input.input",
+          "prop": "borderLeftColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "div.seg",
+          "prop": "backgroundColor",
+          "value": "rgb(232, 228, 218)",
+          "n": 1
+        },
+        {
+          "el": "button",
+          "prop": "backgroundColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "span",
+          "prop": "color",
+          "value": "rgb(199, 210, 254)",
+          "n": 1
+        },
+        {
+          "el": "button",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 3
+        },
+        {
+          "el": "span",
+          "prop": "color",
+          "value": "rgb(106, 104, 119)",
+          "n": 3
+        },
+        {
+          "el": "header.group__head",
+          "prop": "borderTopColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 3
+        },
+        {
+          "el": "h2",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 3
+        },
+        {
+          "el": "span.group__count.num",
+          "prop": "color",
+          "value": "rgb(106, 104, 119)",
+          "n": 3
+        },
+        {
+          "el": "p.group__note",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 2
+        },
+        {
+          "el": "li.row.row--failed",
+          "prop": "backgroundColor",
+          "value": "rgb(255, 91, 53)",
+          "n": 1
+        },
+        {
+          "el": "span.row__name",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 22
+        },
+        {
+          "el": "span.amp",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "span.row__sub",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 2
+        },
+        {
+          "el": "span.state.state--failed",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "path",
+          "prop": "stroke",
+          "value": "rgb(19, 18, 24)",
+          "n": 15
+        },
+        {
+          "el": "button.btn.btn--sm",
+          "prop": "backgroundColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "button.btn.btn--sm",
+          "prop": "borderTopColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 6
+        },
+        {
+          "el": "button.btn.btn--sm",
+          "prop": "borderRightColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 6
+        },
+        {
+          "el": "button.btn.btn--sm",
+          "prop": "borderBottomColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 6
+        },
+        {
+          "el": "button.btn.btn--sm",
+          "prop": "borderLeftColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 6
+        },
+        {
+          "el": "span.row__sub",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 44
+        },
+        {
+          "el": "span.state.state--open",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 5
+        },
+        {
+          "el": "rect",
+          "prop": "stroke",
+          "value": "rgb(19, 18, 24)",
+          "n": 8
+        },
+        {
+          "el": "li.row",
+          "prop": "borderTopColor",
+          "value": "rgba(19, 18, 24, 0.15)",
+          "n": 3
+        },
+        {
+          "el": "span.amp",
+          "prop": "color",
+          "value": "rgb(224, 231, 255)",
+          "n": 2
+        },
+        {
+          "el": "span.row__sub",
+          "prop": "color",
+          "value": "rgb(224, 231, 255)",
+          "n": 2
+        },
+        {
+          "el": "span.row__fig.fig",
+          "prop": "color",
+          "value": "rgb(224, 231, 255)",
+          "n": 1
+        },
+        {
+          "el": "circle",
+          "prop": "stroke",
+          "value": "rgb(224, 231, 255)",
+          "n": 1
+        },
+        {
+          "el": "path",
+          "prop": "stroke",
+          "value": "rgb(224, 231, 255)",
+          "n": 1
+        },
+        {
+          "el": "span.nb",
+          "prop": "color",
+          "value": "rgb(224, 231, 255)",
+          "n": 2
+        },
+        {
+          "el": "li.row.row--started",
+          "prop": "borderTopColor",
+          "value": "rgba(19, 18, 24, 0.15)",
+          "n": 16
+        },
+        {
+          "el": "span.state.state--started",
+          "prop": "color",
+          "value": "rgb(11, 107, 73)",
+          "n": 16
+        },
+        {
+          "el": "circle",
+          "prop": "stroke",
+          "value": "rgb(11, 107, 73)",
+          "n": 16
+        },
+        {
+          "el": "path",
+          "prop": "stroke",
+          "value": "rgb(11, 107, 73)",
+          "n": 16
+        },
+        {
+          "el": "b.term__n.num",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 16
+        },
+        {
+          "el": "span.term__u",
+          "prop": "color",
+          "value": "rgb(11, 107, 73)",
+          "n": 16
+        },
+        {
+          "el": "span.term__rule",
+          "prop": "backgroundImage",
+          "value": "rgba(19, 18, 24, 0.28)",
+          "n": 32
+        },
+        {
+          "el": "span.term__rule",
+          "prop": "backgroundImage",
+          "value": "rgb(14, 143, 97)",
+          "n": 32
+        },
+        {
+          "el": "span.term__until",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 16
+        },
+        {
+          "el": "li.row.row--gone",
+          "prop": "borderTopColor",
+          "value": "rgba(19, 18, 24, 0.15)",
+          "n": 1
+        },
+        {
+          "el": "span.row__name",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 1
+        },
+        {
+          "el": "span.row__name",
+          "prop": "textDecorationColor",
+          "value": "rgb(75, 73, 87)",
+          "n": 1
+        },
+        {
+          "el": "span.state.state--gone",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 1
+        },
+        {
+          "el": "path",
+          "prop": "stroke",
+          "value": "rgb(75, 73, 87)",
+          "n": 2
+        },
+        {
+          "el": "aside.panel.wallfield",
+          "prop": "backgroundImage",
+          "value": "rgb(85, 76, 234)",
+          "n": 1
+        },
+        {
+          "el": "p.panel__lede",
+          "prop": "color",
+          "value": "rgb(224, 231, 255)",
+          "n": 1
+        },
+        {
+          "el": "div.card__body",
+          "prop": "backgroundColor",
+          "value": "rgb(255, 254, 250)",
+          "n": 1
+        },
+        {
+          "el": "div.card__body",
+          "prop": "boxShadow",
+          "value": "rgba(30, 27, 75, 0.05)",
+          "n": 1
+        },
+        {
+          "el": "div.card__body",
+          "prop": "boxShadow",
+          "value": "rgba(30, 27, 75, 0.16)",
+          "n": 1
+        },
+        {
+          "el": "div.card__body",
+          "prop": "boxShadow",
+          "value": "rgba(30, 27, 75, 0.34)",
+          "n": 1
+        },
+        {
+          "el": "div.card__body",
+          "prop": "boxShadow",
+          "value": "rgba(30, 27, 75, 0.55)",
+          "n": 1
+        },
+        {
+          "el": "div.card__band",
+          "prop": "backgroundImage",
+          "value": "rgb(55, 48, 163)",
+          "n": 1
+        },
+        {
+          "el": "div.card__band",
+          "prop": "backgroundImage",
+          "value": "rgb(30, 27, 75)",
+          "n": 1
+        },
+        {
+          "el": "i",
+          "prop": "color",
+          "value": "rgb(165, 180, 252)",
+          "n": 1
+        },
+        {
+          "el": "p.card__with",
+          "prop": "color",
+          "value": "rgb(106, 104, 119)",
+          "n": 1
+        },
+        {
+          "el": "p.card__house",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "p.card__for",
+          "prop": "color",
+          "value": "rgb(106, 104, 119)",
+          "n": 1
+        },
+        {
+          "el": "p.card__names",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "div.card__foot",
+          "prop": "borderTopColor",
+          "value": "rgba(19, 18, 24, 0.15)",
+          "n": 1
+        },
+        {
+          "el": "p.card__how",
+          "prop": "color",
+          "value": "rgb(106, 104, 119)",
+          "n": 1
+        },
+        {
+          "el": "p.card__link.mono",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "span.nb",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "p.card__by",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 1
+        },
+        {
+          "el": "dt",
+          "prop": "color",
+          "value": "rgb(224, 231, 255)",
+          "n": 2
+        },
+        {
+          "el": "p.panel__note",
+          "prop": "color",
+          "value": "rgb(224, 231, 255)",
+          "n": 2
+        },
+        {
+          "el": "span",
+          "prop": "color",
+          "value": "rgb(224, 231, 255)",
+          "n": 2
+        },
+        {
+          "el": "p.panel__fine",
+          "prop": "color",
+          "value": "rgb(224, 231, 255)",
+          "n": 1
+        }
+      ],
+      "weights": [
+        {
+          "el": "span",
+          "weight": 500,
+          "text": "Home",
+          "n": 13
+        },
+        {
+          "el": "span.poster__u",
+          "weight": 300,
+          "text": "left",
+          "n": 1
+        },
+        {
+          "el": "button",
+          "weight": 500,
+          "text": "Waiting 7",
+          "n": 3
+        },
+        {
+          "el": "span.row__name",
+          "weight": 500,
+          "text": "Clodagh & Marcus",
+          "n": 24
+        },
+        {
+          "el": "span.amp",
+          "weight": 300,
+          "text": "&",
+          "n": 26
+        },
+        {
+          "el": "span.row__fig.fig",
+          "weight": 500,
+          "text": "Given today",
+          "n": 1
+        },
+        {
+          "el": "span.nb",
+          "weight": 500,
+          "text": "Send again",
+          "n": 2
+        },
+        {
+          "el": "span.only-desk",
+          "weight": 500,
+          "text": "Close",
+          "n": 1
+        },
+        {
+          "el": "h2.panel__names",
+          "weight": 300,
+          "text": "Emma & Oisín",
+          "n": 1
+        },
+        {
+          "el": "i",
+          "weight": 300,
+          "text": "&",
+          "n": 1
+        },
+        {
+          "el": "p.card__names",
+          "weight": 300,
+          "text": "Emma & Oisín",
+          "n": 1
+        },
+        {
+          "el": "span.copyrow__v.copyrow__v--code",
+          "weight": 500,
+          "text": "VENUE-EMMA9-QSHN4",
+          "n": 1
+        }
+      ],
+      "families": [],
+      "contrast": [
+        {
+          "el": "p.poster__say",
+          "text": "23 of 80 given this year.",
+          "size": 13,
+          "weight": 400,
+          "ratio": 1.09,
+          "need": 4.5,
+          "n": 1
+        },
+        {
+          "el": "span.num",
+          "text": "23",
+          "size": 13,
+          "weight": 400,
+          "ratio": 1.09,
+          "need": 4.5,
+          "n": 2
+        },
+        {
+          "el": "span",
+          "text": "57",
+          "size": 52,
+          "weight": 600,
+          "ratio": 1.13,
+          "need": 3,
+          "n": 1
+        },
+        {
+          "el": "span.poster__u",
+          "text": "left",
+          "size": 16.64,
+          "weight": 300,
+          "ratio": 1.09,
+          "need": 4.5,
+          "n": 1
+        },
+        {
+          "el": "span",
+          "text": "7",
+          "size": 14,
+          "weight": 500,
+          "ratio": 4.29,
+          "need": 4.5,
+          "n": 3
+        },
+        {
+          "el": "span.only-desk",
+          "text": "Close",
+          "size": 14.5,
+          "weight": 500,
+          "ratio": 1,
+          "need": 4.5,
+          "n": 1
+        },
+        {
+          "el": "h2.panel__names",
+          "text": "Emma & Oisín",
+          "size": 48,
+          "weight": 300,
+          "ratio": 1,
+          "need": 3,
+          "n": 1
+        },
+        {
+          "el": "span.amp",
+          "text": "&",
+          "size": 48,
+          "weight": 300,
+          "ratio": 1.23,
+          "need": 3,
+          "n": 1
+        },
+        {
+          "el": "p.panel__lede",
+          "text": "Sent by email today, 09:58, to emma@",
+          "size": 16,
+          "weight": 400,
+          "ratio": 1.23,
+          "need": 4.5,
+          "n": 1
+        },
+        {
+          "el": "b",
+          "text": "E",
+          "size": 88.2,
+          "weight": 600,
+          "ratio": 1.01,
+          "need": 3,
+          "n": 2
+        },
+        {
+          "el": "i",
+          "text": "&",
+          "size": 52.92,
+          "weight": 300,
+          "ratio": 1.98,
+          "need": 3,
+          "n": 1
+        },
+        {
+          "el": "h3",
+          "text": "Or hand it over yourself",
+          "size": 15,
+          "weight": 600,
+          "ratio": 1,
+          "need": 4.5,
+          "n": 3
+        },
+        {
+          "el": "dt",
+          "text": "Their link",
+          "size": 13,
+          "weight": 400,
+          "ratio": 1.23,
+          "need": 4.5,
+          "n": 2
+        },
+        {
+          "el": "span.copyrow__v.mono",
+          "text": "app.signalstudio.ie/redeem/VENUE-EMM",
+          "size": 13.5,
+          "weight": 400,
+          "ratio": 1,
+          "need": 4.5,
+          "n": 1
+        },
+        {
+          "el": "span.nb",
+          "text": "VENUE-EMMA9-QSHN4",
+          "size": 13.5,
+          "weight": 400,
+          "ratio": 1,
+          "need": 4.5,
+          "n": 1
+        },
+        {
+          "el": "span.copyrow__v.copyrow__v--code",
+          "text": "VENUE-EMMA9-QSHN4",
+          "size": 17,
+          "weight": 500,
+          "ratio": 1,
+          "need": 4.5,
+          "n": 1
+        },
+        {
+          "el": "span",
+          "text": "Copy code",
+          "size": 14,
+          "weight": 600,
+          "ratio": 1,
+          "need": 4.5,
+          "n": 1
+        },
+        {
+          "el": "button.btn.btn--sm",
+          "text": "Send again in 18 min",
+          "size": 14,
+          "weight": 600,
+          "ratio": 1,
+          "need": 4.5,
+          "n": 2
+        },
+        {
+          "el": "p.panel__note",
+          "text": "An email can go again an hour after ",
+          "size": 14,
+          "weight": 400,
+          "ratio": 1.23,
+          "need": 4.5,
+          "n": 2
+        },
+        {
+          "el": "li",
+          "text": "Made today, 09:58 by Dara Flynn",
+          "size": 14,
+          "weight": 400,
+          "ratio": 1,
+          "need": 4.5,
+          "n": 3
+        },
+        {
+          "el": "span",
+          "text": "by Dara Flynn",
+          "size": 14,
+          "weight": 400,
+          "ratio": 1.23,
+          "need": 4.5,
+          "n": 2
+        },
+        {
+          "el": "p.panel__fine",
+          "text": "You see what you entered and where t",
+          "size": 13,
+          "weight": 400,
+          "ratio": 1.23,
+          "need": 4.5,
+          "n": 1
+        }
+      ],
+      "targets": [],
+      "radii": [
+        {
+          "el": "div.seg",
+          "corner": "borderTopLeftRadius",
+          "px": 14,
+          "n": 4
+        },
+        {
+          "el": "div.card__body",
+          "corner": "borderTopLeftRadius",
+          "px": 3,
+          "n": 4
+        }
+      ],
+      "motion": [
+        {
+          "el": "a",
+          "duration": 0.16,
+          "kind": "duration",
+          "n": 15
+        },
+        {
+          "el": "a",
+          "duration": 0.12,
+          "kind": "duration",
+          "n": 21
+        },
+        {
+          "el": "i.is-s",
+          "duration": 0.48,
+          "kind": "duration",
+          "n": 3
+        },
+        {
+          "el": "a.btn.btn--ink",
+          "duration": 0.18,
+          "kind": "duration",
+          "n": 68
+        },
+        {
+          "el": "div.card__body",
+          "duration": 0.46,
+          "kind": "duration",
+          "n": 1
+        },
+        {
+          "el": "div.card__body",
+          "easing": "cubic-bezier(0.32, 0.72, 0, 1)",
+          "kind": "easing",
+          "n": 1
+        },
+        {
+          "el": "span.card__sheen",
+          "duration": 0.32,
+          "kind": "duration",
+          "n": 1
+        }
+      ],
+      "ramp": [
+        {
+          "el": "span",
+          "size": 30,
+          "text": "Glenmara",
+          "n": 2
+        },
+        {
+          "el": "span",
+          "size": 19,
+          "text": "Home",
+          "n": 5
+        },
+        {
+          "el": "span",
+          "size": 52,
+          "text": "57",
+          "n": 1
+        },
+        {
+          "el": "span.poster__u",
+          "size": 16.64,
+          "text": "left",
+          "n": 1
+        },
+        {
+          "el": "span.avatar",
+          "size": 12.5,
+          "text": "DF",
+          "n": 1
+        },
+        {
+          "el": "b",
+          "size": 14,
+          "text": "Dara Flynn",
+          "n": 1
+        },
+        {
+          "el": "span",
+          "size": 12.5,
+          "text": "Coordinator",
+          "n": 1
+        },
+        {
+          "el": "p.by",
+          "size": 12.5,
+          "text": "Signal Studio",
+          "n": 1
+        },
+        {
+          "el": "button",
+          "size": 14,
+          "text": "All 24",
+          "n": 4
+        },
+        {
+          "el": "span",
+          "size": 14,
+          "text": "24",
+          "n": 14
+        },
+        {
+          "el": "h2",
+          "size": 24,
+          "text": "Waiting to start",
+          "n": 3
+        },
+        {
+          "el": "span.group__count.num",
+          "size": 24,
+          "text": "7",
+          "n": 3
+        },
+        {
+          "el": "span.row__name",
+          "size": 21,
+          "text": "Clodagh & Marcus",
+          "n": 24
+        },
+        {
+          "el": "span.amp",
+          "size": 21,
+          "text": "&",
+          "n": 24
+        },
+        {
+          "el": "span.state.state--failed",
+          "size": 14,
+          "text": "Not delivered",
+          "n": 1
+        },
+        {
+          "el": "span.state.state--open",
+          "size": 14,
+          "text": "Sent, not started",
+          "n": 6
+        },
+        {
+          "el": "b.num",
+          "size": 30,
+          "text": "43",
+          "n": 5
+        },
+        {
+          "el": "span.row__fig.fig",
+          "size": 14,
+          "text": "Given today",
+          "n": 1
+        },
+        {
+          "el": "span.state.state--started",
+          "size": 14,
+          "text": "Started 9 Apr",
+          "n": 16
+        },
+        {
+          "el": "b.term__n.num",
+          "size": 34,
+          "text": "17",
+          "n": 16
+        },
+        {
+          "el": "span.term__until",
+          "size": 12.5,
+          "text": "Runs until at least 8 Oct 2028",
+          "n": 16
+        },
+        {
+          "el": "span.state.state--gone",
+          "size": 14,
+          "text": "Withdrawn 26 Mar",
+          "n": 1
+        },
+        {
+          "el": "span.only-desk",
+          "size": 14.5,
+          "text": "Close",
+          "n": 1
+        },
+        {
+          "el": "h2.panel__names",
+          "size": 48,
+          "text": "Emma & Oisín",
+          "n": 1
+        },
+        {
+          "el": "span.amp",
+          "size": 48,
+          "text": "&",
+          "n": 1
+        },
+        {
+          "el": "b",
+          "size": 88.2,
+          "text": "E",
+          "n": 2
+        },
+        {
+          "el": "i",
+          "size": 52.92,
+          "text": "&",
+          "n": 1
+        },
+        {
+          "el": "p.card__with",
+          "size": 11.55,
+          "text": "With the compliments of",
+          "n": 1
+        },
+        {
+          "el": "p.card__for",
+          "size": 11.55,
+          "text": "A private wedding plan for",
+          "n": 1
+        },
+        {
+          "el": "p.card__names",
+          "size": 38.64,
+          "text": "Emma & Oisín",
+          "n": 1
+        },
+        {
+          "el": "span.amp",
+          "size": 38.64,
+          "text": "&",
+          "n": 1
+        },
+        {
+          "el": "p.card__how",
+          "size": 10.5,
+          "text": "To start, open",
+          "n": 1
+        },
+        {
+          "el": "p.card__link.mono",
+          "size": 10,
+          "text": "app.signalstudio.ie/redeem/VENUE",
+          "n": 1
+        },
+        {
+          "el": "span.nb",
+          "size": 10,
+          "text": "VENUE-EMMA9-QSHN4",
+          "n": 1
+        },
+        {
+          "el": "p.card__by",
+          "size": 10.5,
+          "text": "Signal Studio",
+          "n": 1
+        },
+        {
+          "el": "span.copyrow__v.mono",
+          "size": 13.5,
+          "text": "app.signalstudio.ie/redeem/VENUE",
+          "n": 1
+        },
+        {
+          "el": "span.nb",
+          "size": 13.5,
+          "text": "VENUE-EMMA9-QSHN4",
+          "n": 1
+        },
+        {
+          "el": "button.btn.btn--sm",
+          "size": 14,
+          "text": "Send again in 18 min",
+          "n": 2
+        },
+        {
+          "el": "p.panel__note",
+          "size": 14,
+          "text": "An email can go again an hour af",
+          "n": 2
+        },
+        {
+          "el": "li",
+          "size": 14,
+          "text": "Made today, 09:58 by Dara Flynn",
+          "n": 3
+        }
+      ],
+      "leading": [],
+      "counts": {
+        "elements": 665
+      }
+    },
+    "insights": {
+      "colors": [
+        {
+          "el": "html",
+          "prop": "backgroundColor",
+          "value": "rgb(243, 241, 236)",
+          "n": 1
+        },
+        {
+          "el": "a.skip",
+          "prop": "backgroundColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "header.rail",
+          "prop": "backgroundColor",
+          "value": "rgb(243, 241, 236)",
+          "n": 1
+        },
+        {
+          "el": "span",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 4
+        },
+        {
+          "el": "p.rail__today",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 1
+        },
+        {
+          "el": "span.avatar.avatar--top",
+          "prop": "backgroundColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "path",
+          "prop": "stroke",
+          "value": "rgb(106, 104, 119)",
+          "n": 6
+        },
+        {
+          "el": "span",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 12
+        },
+        {
+          "el": "rect",
+          "prop": "stroke",
+          "value": "rgb(106, 104, 119)",
+          "n": 1
+        },
+        {
+          "el": "a",
+          "prop": "backgroundColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "circle",
+          "prop": "stroke",
+          "value": "rgb(106, 104, 119)",
+          "n": 1
+        },
+        {
+          "el": "div.railplate.railplate--allow",
+          "prop": "backgroundImage",
+          "value": "rgb(85, 76, 234)",
+          "n": 1
+        },
+        {
+          "el": "p.poster__say",
+          "prop": "color",
+          "value": "rgb(224, 231, 255)",
+          "n": 1
+        },
+        {
+          "el": "span.num",
+          "prop": "color",
+          "value": "rgb(224, 231, 255)",
+          "n": 2
+        },
+        {
+          "el": "span.poster__u",
+          "prop": "color",
+          "value": "rgb(224, 231, 255)",
+          "n": 1
+        },
+        {
+          "el": "i.is-s",
+          "prop": "backgroundColor",
+          "value": "rgb(140, 240, 194)",
+          "n": 1
+        },
+        {
+          "el": "i.is-w",
+          "prop": "boxShadow",
+          "value": "rgb(140, 240, 194)",
+          "n": 1
+        },
+        {
+          "el": "span.avatar",
+          "prop": "backgroundColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "b",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 5
+        },
+        {
+          "el": "p.by",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 1
+        },
+        {
+          "el": "main.main",
+          "prop": "borderLeftColor",
+          "value": "rgba(19, 18, 24, 0.15)",
+          "n": 1
+        },
+        {
+          "el": "section.ins__block.ins-hero",
+          "prop": "backgroundImage",
+          "value": "rgb(85, 76, 234)",
+          "n": 1
+        },
+        {
+          "el": "span.ins-hero__lead",
+          "prop": "color",
+          "value": "rgb(224, 231, 255)",
+          "n": 1
+        },
+        {
+          "el": "li.day",
+          "prop": "backgroundColor",
+          "value": "rgb(140, 240, 194)",
+          "n": 6
+        },
+        {
+          "el": "span.day__wd",
+          "prop": "color",
+          "value": "rgb(30, 27, 75)",
+          "n": 6
+        },
+        {
+          "el": "span.day__d.num",
+          "prop": "color",
+          "value": "rgb(30, 27, 75)",
+          "n": 6
+        },
+        {
+          "el": "small",
+          "prop": "color",
+          "value": "rgb(30, 27, 75)",
+          "n": 6
+        },
+        {
+          "el": "p.ins-hero__note",
+          "prop": "color",
+          "value": "rgb(224, 231, 255)",
+          "n": 1
+        },
+        {
+          "el": "h2",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 5
+        },
+        {
+          "el": "p.ins__sub",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 2
+        },
+        {
+          "el": "div.cols",
+          "prop": "borderBottomColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "b.col__n.num",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 4
+        },
+        {
+          "el": "span.col__n",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 1
+        },
+        {
+          "el": "span.col__bar",
+          "prop": "boxShadow",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "span.col__bar",
+          "prop": "backgroundImage",
+          "value": "rgba(19, 18, 24, 0.5)",
+          "n": 2
+        },
+        {
+          "el": "section.ins__block.ins-given",
+          "prop": "backgroundColor",
+          "value": "rgb(232, 228, 218)",
+          "n": 1
+        },
+        {
+          "el": "b.bigfig.num",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 2
+        },
+        {
+          "el": "div.steps",
+          "prop": "borderBottomColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "span.step",
+          "prop": "backgroundColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 7
+        },
+        {
+          "el": "b.num",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 7
+        },
+        {
+          "el": "section.ins__block.ins-started",
+          "prop": "backgroundColor",
+          "value": "rgb(201, 243, 222)",
+          "n": 1
+        },
+        {
+          "el": "p.ins__sub",
+          "prop": "color",
+          "value": "rgb(11, 107, 73)",
+          "n": 1
+        },
+        {
+          "el": "i",
+          "prop": "backgroundColor",
+          "value": "rgb(11, 107, 73)",
+          "n": 30
+        },
+        {
+          "el": "i.is-open",
+          "prop": "boxShadow",
+          "value": "rgb(11, 107, 73)",
+          "n": 12
+        },
+        {
+          "el": "span",
+          "prop": "color",
+          "value": "rgb(11, 107, 73)",
+          "n": 2
+        },
+        {
+          "el": "section.ins__block.ins-typical",
+          "prop": "backgroundColor",
+          "value": "rgb(30, 27, 75)",
+          "n": 1
+        },
+        {
+          "el": "span",
+          "prop": "color",
+          "value": "rgb(224, 231, 255)",
+          "n": 5
+        },
+        {
+          "el": "i",
+          "prop": "backgroundColor",
+          "value": "rgb(140, 240, 194)",
+          "n": 13
+        },
+        {
+          "el": "h3",
+          "prop": "color",
+          "value": "rgb(19, 18, 24)",
+          "n": 2
+        },
+        {
+          "el": "p",
+          "prop": "color",
+          "value": "rgb(75, 73, 87)",
+          "n": 4
+        },
+        {
+          "el": "i.is-held",
+          "prop": "boxShadow",
+          "value": "rgb(19, 18, 24)",
+          "n": 4
+        },
+        {
+          "el": "i.is-held",
+          "prop": "backgroundImage",
+          "value": "rgba(19, 18, 24, 0.55)",
+          "n": 8
+        },
+        {
+          "el": "section.ins__block.ins-spread",
+          "prop": "backgroundColor",
+          "value": "rgb(224, 231, 255)",
+          "n": 1
+        },
+        {
+          "el": "p.ins__sub",
+          "prop": "color",
+          "value": "rgb(55, 48, 163)",
+          "n": 1
+        },
+        {
+          "el": "div.spread",
+          "prop": "borderBottomColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        },
+        {
+          "el": "span",
+          "prop": "color",
+          "value": "rgb(55, 48, 163)",
+          "n": 8
+        },
+        {
+          "el": "footer.ins-foot",
+          "prop": "borderTopColor",
+          "value": "rgb(19, 18, 24)",
+          "n": 1
+        }
+      ],
+      "weights": [
+        {
+          "el": "span",
+          "weight": 500,
+          "text": "Home",
+          "n": 15
+        },
+        {
+          "el": "span.poster__u",
+          "weight": 300,
+          "text": "left",
+          "n": 1
+        },
+        {
+          "el": "small",
+          "weight": 500,
+          "text": "Apr",
+          "n": 6
+        },
+        {
+          "el": "span.col__n",
+          "weight": 500,
+          "text": "Fewer than three so far",
+          "n": 1
+        },
+        {
+          "el": "h3",
+          "weight": 500,
+          "text": "Emailed",
+          "n": 2
+        }
+      ],
+      "families": [],
+      "contrast": [
+        {
+          "el": "p.poster__say",
+          "text": "23 of 80 given this year.",
+          "size": 13,
+          "weight": 400,
+          "ratio": 1.09,
+          "need": 4.5,
+          "n": 1
+        },
+        {
+          "el": "span.num",
+          "text": "23",
+          "size": 13,
+          "weight": 400,
+          "ratio": 1.09,
+          "need": 4.5,
+          "n": 2
+        },
+        {
+          "el": "span",
+          "text": "57",
+          "size": 52,
+          "weight": 600,
+          "ratio": 1.13,
+          "need": 3,
+          "n": 1
+        },
+        {
+          "el": "span.poster__u",
+          "text": "left",
+          "size": 16.64,
+          "weight": 300,
+          "ratio": 1.09,
+          "need": 4.5,
+          "n": 1
+        },
+        {
+          "el": "span.ins-hero__lead",
+          "text": "Your couples were planning on",
+          "size": 22,
+          "weight": 400,
+          "ratio": 1.23,
+          "need": 4.5,
+          "n": 1
+        },
+        {
+          "el": "span.bigfig.num",
+          "text": "6",
+          "size": 132,
+          "weight": 600,
+          "ratio": 1,
+          "need": 3,
+          "n": 1
+        },
+        {
+          "el": "span.ins-hero__rest",
+          "text": "of the last7 days.",
+          "size": 42,
+          "weight": 600,
+          "ratio": 1,
+          "need": 3,
+          "n": 1
+        },
+        {
+          "el": "span.day__wd",
+          "text": "Thu",
+          "size": 13,
+          "weight": 600,
+          "ratio": 1,
+          "need": 4.5,
+          "n": 1
+        },
+        {
+          "el": "span.day__d.num",
+          "text": "8Fewer than three",
+          "size": 28,
+          "weight": 600,
+          "ratio": 1,
+          "need": 3,
+          "n": 1
+        },
+        {
+          "el": "small",
+          "text": "Fewer than three",
+          "size": 12,
+          "weight": 400,
+          "ratio": 1,
+          "need": 4.5,
+          "n": 1
+        },
+        {
+          "el": "p.ins-hero__note",
+          "text": "A day counts when three or more coup",
+          "size": 13.5,
+          "weight": 400,
+          "ratio": 1.23,
+          "need": 4.5,
+          "n": 1
+        },
+        {
+          "el": "b.num",
+          "text": "8",
+          "size": 12.5,
+          "weight": 600,
+          "ratio": 1,
+          "need": 4.5,
+          "n": 5
+        }
+      ],
+      "targets": [],
+      "radii": [
+        {
+          "el": "i",
+          "corner": "borderTopLeftRadius",
+          "px": 1,
+          "n": 128
+        }
+      ],
+      "motion": [
+        {
+          "el": "a",
+          "duration": 0.16,
+          "kind": "duration",
+          "n": 15
+        },
+        {
+          "el": "a",
+          "duration": 0.12,
+          "kind": "duration",
+          "n": 5
+        },
+        {
+          "el": "i.is-s",
+          "duration": 0.48,
+          "kind": "duration",
+          "n": 3
+        }
+      ],
+      "ramp": [
+        {
+          "el": "span",
+          "size": 30,
+          "text": "Glenmara",
+          "n": 2
+        },
+        {
+          "el": "span",
+          "size": 19,
+          "text": "Home",
+          "n": 5
+        },
+        {
+          "el": "span",
+          "size": 52,
+          "text": "57",
+          "n": 1
+        },
+        {
+          "el": "span.poster__u",
+          "size": 16.64,
+          "text": "left",
+          "n": 1
+        },
+        {
+          "el": "span.avatar",
+          "size": 12.5,
+          "text": "DF",
+          "n": 1
+        },
+        {
+          "el": "b",
+          "size": 14,
+          "text": "Dara Flynn",
+          "n": 6
+        },
+        {
+          "el": "span",
+          "size": 12.5,
+          "text": "Coordinator",
+          "n": 9
+        },
+        {
+          "el": "p.by",
+          "size": 12.5,
+          "text": "Signal Studio",
+          "n": 1
+        },
+        {
+          "el": "span.ins-hero__lead",
+          "size": 22,
+          "text": "Your couples were planning on",
+          "n": 1
+        },
+        {
+          "el": "span.bigfig.num",
+          "size": 132,
+          "text": "6",
+          "n": 1
+        },
+        {
+          "el": "span.ins-hero__rest",
+          "size": 42,
+          "text": "of the last7 days.",
+          "n": 1
+        },
+        {
+          "el": "p.ins-hero__note",
+          "size": 13.5,
+          "text": "A day counts when three or more ",
+          "n": 1
+        },
+        {
+          "el": "h2",
+          "size": 24,
+          "text": "Couples planning each week",
+          "n": 6
+        },
+        {
+          "el": "p.ins__sub",
+          "size": 14,
+          "text": "How many couples used their plan",
+          "n": 4
+        },
+        {
+          "el": "b.col__n.num",
+          "size": 40,
+          "text": "9",
+          "n": 4
+        },
+        {
+          "el": "b.bigfig.num",
+          "size": 88,
+          "text": "23",
+          "n": 3
+        },
+        {
+          "el": "b.num",
+          "size": 12.5,
+          "text": "8",
+          "n": 5
+        },
+        {
+          "el": "span",
+          "size": 13.5,
+          "text": "16 started",
+          "n": 2
+        },
+        {
+          "el": "span",
+          "size": 14,
+          "text": "days is typical. Most start with",
+          "n": 1
+        },
+        {
+          "el": "h3",
+          "size": 19,
+          "text": "Emailed",
+          "n": 2
+        },
+        {
+          "el": "p",
+          "size": 14,
+          "text": "14 of 19 have started.",
+          "n": 4
+        }
+      ],
+      "leading": [],
+      "counts": {
+        "elements": 337
+      }
+    }
+  },
+  "totals": {
+    "colors": 328,
+    "weights": 37,
+    "families": 0,
+    "contrast": 55,
+    "targets": 1,
+    "radii": 10,
+    "motion": 24,
+    "ramp": 124,
+    "leading": 0
+  }
+}
