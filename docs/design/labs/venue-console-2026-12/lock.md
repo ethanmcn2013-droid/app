@@ -228,6 +228,38 @@ What this sets:
   not the behaviour: how a plan starts in the App does not change.
 - **Kept:** "your plans this year", the numeral and the shelf of 80.
 
+## The founder's pick of the gift: a hybrid of the card and the envelope
+
+Still on 3 December 2026, after seeing the four gift directions:
+
+17. "I like direction A, and I like direction C. So almost like a hybrid of
+    these two, maybe, is what I'm thinking. ... I do think for A, I like the
+    way that when it turns over, that it's the indigo brand cover for like
+    the turned over card kind of thing. ... And the kind of the seal, I like
+    the way it's kind of sealed, but ... I like the seal from the other
+    direction. ... when it does turn over, the turned over card animated, I
+    want it to be the Signal Studio Indigo. ... focus massively on
+    world-class design, world-class user experience, and motion."
+
+Direction A is the card (`gift/gift-a.html`); direction C is the sealed
+envelope (`gift/gift-c.html`). What this sets:
+
+- **The object is A's card inside C's envelope.** A white keepsake card
+  whose back is the Signal Studio indigo, sealed in C's envelope.
+- **The turn ends on indigo.** When the card turns over, the face the
+  couple sees is the indigo brand cover, animated as a real turn; the code
+  lives there. This is the founder's own requirement, not a delegated
+  choice.
+- **The seal is C's:** the indigo square with the ampersand, made from the
+  year's next square and pressed shut on the flap, then broken by the
+  couple.
+- **Delegated reading, open to the founder:** "sealed" is taken from C as
+  the envelope shut with that seal; A's own corner seal is not kept, so
+  there is one seal, not two. If he meant A's card with C's seal on its
+  face and no envelope, this reading changes.
+- **Not picked:** the ticket (B) and the key (D). `GIFT-SPEC.md` was written
+  for the key and is superseded by the hybrid's own notes.
+
 ## Decisions this lock supersedes
 
 | Standing decision | Status after the lock |
@@ -343,3 +375,8 @@ recorded run of the gift and the first-of-day opening watched, the Design
 Console and the Elevation Log built and published, then round one of the
 blind panel as the baseline the founder asked for, and the loop toward 9.5
 from every seat.
+
+The master's gates went green on Ink on 3 December 2026. The gift hybrid
+(quote 17) is built on branch `design/venue-console-gift` as
+`gift/gift-h.html`, shown to the founder, then merged into this master
+before round one, so the baseline rating includes the gift.
