@@ -339,6 +339,10 @@
   ],
   [
     "pnpm",
+    "test:venue-console"
+  ],
+  [
+    "pnpm",
     "test:sponsored-use"
   ],
   [
