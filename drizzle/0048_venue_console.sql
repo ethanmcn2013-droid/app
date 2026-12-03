@@ -1,6 +1,7 @@
 -- Venue console (ADR-009, option 1): a venue, its staff, staff invitations, the plans it gives, and its record.
 -- Additive only. Nothing here references users, carries a trigger or cascades: account erasure is never blocked,
--- and every delete is an explicit statement. No column can hold a code, a fingerprint, a project or the account that started a plan.
+-- and every delete is an explicit statement. No column is for a code, a fingerprint, a project or the account that started a plan;
+-- the CHECKs refuse a code or an address in its usual written form, a tripwire for whole-value leaks, not for re-encoded data.
 CREATE TABLE organisations (
   id text PRIMARY KEY NOT NULL,
   kind text NOT NULL DEFAULT 'venue',
@@ -18,7 +19,7 @@ CREATE TABLE organisations (
   joined_on text NOT NULL,
   created_at integer NOT NULL,
   updated_at integer NOT NULL,
-  CONSTRAINT organisation_id_shape CHECK(id GLOB 'org_*' AND length(id)=28),
+  CONSTRAINT organisation_id_shape CHECK(id GLOB 'org_*' AND length(id)=28 AND substr(id,5) NOT GLOB '*[^0-9a-f]*'),
   CONSTRAINT organisation_kind CHECK(length(kind) BETWEEN 1 AND 24 AND kind NOT GLOB '*[^a-z_]*'),
   CONSTRAINT organisation_sponsor_id CHECK(length(sponsor_id) BETWEEN 1 AND 96 AND sponsor_id NOT GLOB '*[^A-Za-z0-9_-]*'),
   CONSTRAINT organisation_slug CHECK(length(slug) BETWEEN 1 AND 48 AND slug NOT GLOB '*[^a-z0-9-]*' AND slug NOT GLOB '-*' AND slug NOT GLOB '*-' AND slug NOT GLOB '*--*'),
@@ -44,7 +45,7 @@ CREATE TABLE organisation_members (
   user_id text NOT NULL,
   role text NOT NULL,
   created_at integer NOT NULL,
-  CONSTRAINT organisation_member_id_shape CHECK(id GLOB 'om_*' AND length(id)=27),
+  CONSTRAINT organisation_member_id_shape CHECK(id GLOB 'om_*' AND length(id)=27 AND substr(id,4) NOT GLOB '*[^0-9a-f]*'),
   CONSTRAINT organisation_member_user CHECK(length(user_id) BETWEEN 1 AND 128),
   CONSTRAINT organisation_member_role CHECK(role IN ('owner','coordinator','viewer')),
   CONSTRAINT organisation_member_time CHECK(created_at > 0)
@@ -66,7 +67,7 @@ CREATE TABLE organisation_invitations (
   expires_at integer NOT NULL,
   last_sent_at integer,
   send_claimed_at integer,
-  CONSTRAINT organisation_invitation_id_shape CHECK(id GLOB 'oi_*' AND length(id)=27),
+  CONSTRAINT organisation_invitation_id_shape CHECK(id GLOB 'oi_*' AND length(id)=27 AND substr(id,4) NOT GLOB '*[^0-9a-f]*'),
   CONSTRAINT organisation_invitation_email CHECK(length(email) BETWEEN 3 AND 254 AND email = lower(email) AND email LIKE '%_@_%' AND email NOT GLOB '*[ ]*'),
   CONSTRAINT organisation_invitation_role CHECK(role IN ('owner','coordinator','viewer')),
   CONSTRAINT organisation_invitation_token_hash CHECK(length(token_hash)=64 AND token_hash NOT GLOB '*[^0-9a-f]*'),
@@ -100,7 +101,7 @@ CREATE TABLE organisation_plans (
   withdrawn_at integer,
   start_observed_at integer,
   started_on text,
-  CONSTRAINT organisation_plan_id_shape CHECK(id GLOB 'op_*' AND length(id)=27),
+  CONSTRAINT organisation_plan_id_shape CHECK(id GLOB 'op_*' AND length(id)=27 AND substr(id,4) NOT GLOB '*[^0-9a-f]*'),
   CONSTRAINT organisation_plan_issuance_id CHECK(issuance_id GLOB 'vi-*' AND length(issuance_id)=35),
   CONSTRAINT organisation_plan_licence_code_id CHECK(licence_code_id GLOB 'vlc-*' AND length(licence_code_id)=36),
   CONSTRAINT organisation_plan_request_key CHECK(length(request_key) BETWEEN 16 AND 128 AND request_key NOT GLOB '*[^A-Za-z0-9_-]*'),
@@ -139,13 +140,13 @@ CREATE TABLE organisation_events (
   occurred_on text,
   created_at integer NOT NULL,
   CONSTRAINT organisation_event_plan_scope FOREIGN KEY (organisation_id, plan_id) REFERENCES organisation_plans(organisation_id, id),
-  CONSTRAINT organisation_event_id_shape CHECK(id GLOB 'oe_*' AND length(id)=27),
+  CONSTRAINT organisation_event_id_shape CHECK(id GLOB 'oe_*' AND length(id)=27 AND substr(id,4) NOT GLOB '*[^0-9a-f]*'),
   CONSTRAINT organisation_event_kind CHECK(length(kind) BETWEEN 3 AND 32 AND kind NOT GLOB '*[^a-z_]*'),
   CONSTRAINT organisation_event_actor CHECK(actor_kind IN ('member','hq','system','couple') AND (actor_user_id IS NULL OR actor_kind='member')),
   CONSTRAINT organisation_event_couple CHECK((actor_kind='couple') = (kind='plan_redeemed')),
   CONSTRAINT organisation_event_subject CHECK(subject_user_id IS NULL OR kind IN ('staff_role_changed','staff_removed')),
   CONSTRAINT organisation_event_plan CHECK(kind NOT GLOB 'plan_*' OR plan_id IS NOT NULL),
-  CONSTRAINT organisation_event_payload CHECK(json_valid(payload) AND json_type(payload)='object' AND length(payload) <= 69 AND payload NOT LIKE '%@%' AND upper(payload) NOT GLOB '*VENUE-*'),
+  CONSTRAINT organisation_event_payload CHECK(json_valid(payload) AND json_type(payload)='object' AND length(payload) <= 69 AND payload NOT GLOB '*[^a-zA-Z0-9_{}":,]*'),
   CONSTRAINT organisation_event_day CHECK((occurred_on IS NULL) = (kind <> 'plan_redeemed') AND (occurred_on IS NULL OR occurred_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')),
   CONSTRAINT organisation_event_time CHECK(created_at > 0)
 );

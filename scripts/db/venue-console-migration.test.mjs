@@ -261,6 +261,7 @@ test("0048 rehearses from the prior head with foreign keys on, proves its receip
             /organisation_slug/, `the slug ${slug} was stored`);
         }
         await accepts(client, insertOrganisation, organisationRow(ORG_C, "slug-accepted-test", "the-orchard", "Slug Test Venue"), "the slug the-orchard");
+        await accepts(client, insertOrganisation, organisationRow("org_" + "f".repeat(24), "slug-one-letter-test", "a", "One Letter"), "the one-letter slug a");
       });
 
       await t.test("a window instant or a terms revision stored as a real is refused", async () => {
@@ -271,12 +272,20 @@ test("0048 rehearses from the prior head with foreign keys on, proves its receip
           /organisation_eligibility_window/, "a real window end was stored");
         await refuses(client, insertOrganisation, organisationRow(id, "real-revision", "real-revision", "Real", { termsRevision: 1.5 }),
           /organisation_terms_revision/, "a real terms revision was stored");
+        // Text digits are converted by the column's affinity before the CHECK
+        // runs, so they are stored as an integer and accepted.
+        const textStart = "org_" + "0".repeat(24);
+        await accepts(client, insertOrganisation, organisationRow(textStart, "text-start-test", "text-start", "Text", { startsAt: String(NOW) }),
+          "a window start written as text digits");
+        assert.equal(await scalar(client, "SELECT typeof(eligibility_starts_at) FROM organisations WHERE id=?", [textStart]), "integer");
       });
 
-      await t.test("a window end over 8e15 and a revision over 2,147,483,647 are refused", async () => {
+      await t.test("a window end over 8e15 and a revision of 0 or over 2,147,483,647 are refused", async () => {
         const id = "org_" + "e".repeat(24);
         await refuses(client, insertOrganisation, organisationRow(id, "far-end", "far-end", "Far", { endsAt: 8_000_000_000_000_001 }),
           /organisation_eligibility_window/, "a window end past 8e15 was stored");
+        await refuses(client, insertOrganisation, organisationRow(id, "zero-revision", "zero-revision", "Zero", { termsRevision: 0 }),
+          /organisation_terms_revision/, "a revision of 0 was stored");
         await refuses(client, insertOrganisation, organisationRow(id, "big-revision", "big-revision", "Big", { termsRevision: 2_147_483_648 }),
           /organisation_terms_revision/, "a revision past 2,147,483,647 was stored");
         await accepts(client, insertOrganisation, organisationRow(id, "edge-test", "edge-test", "Edge", { endsAt: 8_000_000_000_000_000, termsRevision: 2_147_483_647 }),
@@ -320,6 +329,28 @@ test("0048 rehearses from the prior head with foreign keys on, proves its receip
         }
       });
 
+      await t.test("every id is its prefix and 24 lowercase hex, so a code cannot ride inside one", async () => {
+        // Plan and event ids travel in URLs (the plan path and the record's
+        // cursor). Every generator emits hex, so the rule refuses nothing real.
+        const holdingCode = (prefix) => prefix + VENUE_CODE + "0".repeat(7);
+        assert.equal(holdingCode("op_").length, 27);
+        await refuses(client, insertPlan, planRow(holdingCode("op_"), ORG_A, "7", { requestKey: "request-key-0007" }),
+          /organisation_plan_id_shape/, "a plan id holding a code was stored");
+        await refuses(client, insertPlan, planRow("op_" + "g".repeat(24), ORG_A, "7", { requestKey: "request-key-0007" }),
+          /organisation_plan_id_shape/, "a plan id with a tail that is not hex was stored");
+        await refuses(client, insertPlan, planRow("op_" + "A".repeat(24), ORG_A, "7", { requestKey: "request-key-0007" }),
+          /organisation_plan_id_shape/, "a plan id with uppercase hex was stored");
+        await refuses(client, insertEvent, [holdingCode("oe_"), ORG_A, "staff_invited", "member", "user-staff-a", null, null, "{}", null, NOW],
+          /organisation_event_id_shape/, "an event id holding a code was stored");
+        await refuses(client, insertOrganisation, organisationRow("org_" + "g".repeat(24), "hex-test", "hex-test", "Hex"),
+          /organisation_id_shape/, "an organisation id with a tail that is not hex was stored");
+        await refuses(client, insertMember, ["om_" + "g".repeat(24), ORG_A, "user-staff-g", "viewer", NOW],
+          /organisation_member_id_shape/, "a member id with a tail that is not hex was stored");
+        await refuses(client, insertInvitation,
+          ["oi_" + "g".repeat(24), ORG_A, "gail@example.com", "viewer", sha256("hex-test-token"), "member", "user-staff-a", NOW, NOW + 7 * DAY_MS],
+          /organisation_invitation_id_shape/, "an invitation id with a tail that is not hex was stored");
+      });
+
       await t.test("an address cannot sit on a handed-over plan", async () => {
         await refuses(client, insertPlan, planRow("op_" + "5".repeat(24), ORG_A, "5", { requestKey: "request-key-0004", delivery: "code", recipient: "x@example.com" }),
           /organisation_plan_recipient/, "an address was stored on a plan handed over as a code");
@@ -349,6 +380,11 @@ test("0048 rehearses from the prior head with foreign keys on, proves its receip
         await accepts(client, "UPDATE organisation_plans SET withdrawn_at=? WHERE id=?", [NOW + 2, P3], "withdrawing an unstarted plan");
       });
 
+      await t.test("a typed address can be removed from a started plan", async () => {
+        await accepts(client, "UPDATE organisation_plans SET recipient_email=NULL WHERE id=?", [P1], "removing the typed address");
+        assert.equal(await scalar(client, "SELECT recipient_email FROM organisation_plans WHERE id=?", [P1]), null);
+      });
+
       await t.test("a redeemed entry with a user id is refused by the table, and a redeemed entry written as a member is refused", async () => {
         await accepts(client, insertEvent, [eventId(), ORG_A, "plan_issued", "member", "user-staff-a", null, P1, '{"delivery":"email","batchSize":1}', null, NOW], "an issued entry");
         await refuses(client, insertEvent, [eventId(), ORG_A, "plan_redeemed", "couple", "user-couple", null, P1, "{}", "2027-04-02", NOW + 1],
@@ -368,7 +404,12 @@ test("0048 rehearses from the prior head with foreign keys on, proves its receip
           /UNIQUE constraint failed: organisation_events\.plan_id/, "a plan was given two withdrawn entries");
       });
 
-      await t.test("an address, a code (any ASCII case) or a 64-character hash cannot be stored in a payload", async () => {
+      await t.test("only a started entry carries a day", async () => {
+        await refuses(client, insertEvent, [eventId(), ORG_A, "plan_sent", "member", "user-staff-a", null, P1, "{}", "2027-04-02", NOW + 3],
+          /organisation_event_day/, "a day was stored on an entry that is not a start");
+      });
+
+      await t.test("a payload holds only the characters the writer makes: no address, code, token or hash, escaped or split", async () => {
         const staffEntry = (payload) => [eventId(), ORG_A, "staff_invited", "member", "user-staff-a", null, null, payload, null, NOW + 4];
         const hash = "a".repeat(64);
         const bare66 = JSON.stringify(hash);
@@ -379,8 +420,35 @@ test("0048 rehearses from the prior head with foreign keys on, proves its receip
         assert.equal(writerWidest.length, 67);
 
         await refuses(client, insertEvent, staffEntry('{"to":"orla@example.com"}'), /organisation_event_payload/, "an address was stored in a payload");
-        for (const code of [VENUE_CODE, "venue-abcde-fghjk", "Venue-AbCdE-FgHjK"]) {
-          await refuses(client, insertEvent, staffEntry(JSON.stringify({ x: code })), /organisation_event_payload/, `the code ${code} was stored in a payload`);
+        for (const code of [VENUE_CODE, "venue-abcde-fghjk", "Venue-AbCdE-FgHjK", "venue-x"]) {
+          await refuses(client, insertEvent, staffEntry(JSON.stringify({ x: code })), /organisation_event_payload/, `${code} was stored in a payload`);
+        }
+
+        // A JSON escape is decoded by every JSON reader. Built from the
+        // character code so no tool rewrites the backslash on the way here.
+        const backslash = String.fromCharCode(92);
+        const escaped = [
+          [`{"x":"VENUE${backslash}u002dABCDE${backslash}u002dFGHJK"}`, "x", VENUE_CODE, "a code with escaped hyphens"],
+          [`{"x":"${backslash}u0056ENUE-ABCDE-FGHJK"}`, "x", VENUE_CODE, "a code with an escaped V"],
+          [`{"to":"orla${backslash}u0040example.com"}`, "to", "orla@example.com", "an address with an escaped @"],
+          [`{"x":"${backslash}u0041"}`, "x", "A", "a backslash escape and nothing else"],
+        ];
+        for (const [payload, key, decoded, what] of escaped) {
+          assert.equal(JSON.parse(payload)[key], decoded, `${what} does not decode to what it claims`);
+          assert.ok(payload.length <= 69, `${what} would be refused for its length, not its characters`);
+          await refuses(client, insertEvent, staffEntry(payload), /organisation_event_payload/, `${what} was stored in a payload`);
+        }
+
+        // Without any escape: the code's body alone, a code split across two
+        // keys, and an invitation token.
+        const token = JSON.stringify({ t: "org-" + "A".repeat(43) });
+        assert.equal(token.length, 55);
+        for (const [payload, what] of [
+          ['{"x":"ABCDE-FGHJK"}', "the code's body without its prefix"],
+          ['{"a":"VENUE","b":"-ABCDE-FGHJK"}', "a code split across two keys"],
+          [token, "an invitation token"],
+        ]) {
+          await refuses(client, insertEvent, staffEntry(payload), /organisation_event_payload/, `${what} was stored in a payload`);
         }
         await refuses(client, insertEvent, staffEntry(JSON.stringify({ a: hash })), /organisation_event_payload/, "a 64-character hash was stored in a payload");
         await refuses(client, insertEvent, staffEntry(bare66), /organisation_event_payload/, "a 66-character bare string was stored");
@@ -389,6 +457,10 @@ test("0048 rehearses from the prior head with foreign keys on, proves its receip
         await refuses(client, insertEvent, staffEntry(object(71)), /organisation_event_payload/, "a 71-character object was stored");
         await accepts(client, insertEvent, [eventId(), ORG_A, "standing_changed", "hq", null, null, null, writerWidest, null, NOW + 4], "the widest payload the writer makes (67)");
         await accepts(client, insertEvent, staffEntry(object(69)), "a 69-character object");
+        await accepts(client, insertEvent, staffEntry("{}"), "an empty payload");
+        await accepts(client, insertEvent, staffEntry('{"role":"coordinator"}'), "a role");
+        await accepts(client, insertEvent, [eventId(), ORG_A, "plan_issued", "member", "user-staff-a", null, P1, '{"delivery":"email","batchSize":25}', null, NOW + 4],
+          "a delivery and the largest batch");
       });
 
       await t.test("an entry cannot point at another venue's plan (foreign keys on)", async () => {

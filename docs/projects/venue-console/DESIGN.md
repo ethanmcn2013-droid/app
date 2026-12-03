@@ -10,7 +10,7 @@ Founder decided (2 December 2026): ADR-009 option 1; venue staff give plans and 
 
 Work package ids used throughout: `WP-RECORDS`, `WP-DB`, `WP-RULES`, `WP-BASE`, `WP-PLANS`, `WP-STAFF`, `WP-DIR`, `WP-READS`, `WP-ERASE`, `WP-ACTIONS`, `WP-PAGES`, `WP-SCREENS`, `WP-PROOFS`, `WP-REGISTER`, `WP-UI-INTEGRATE` in the App, and `WP-HQ` in Studio (section 11). `WP-ROUTES` and `WP-INTEGRATE` in earlier drafts are now `WP-ACTIONS` plus `WP-PAGES`, and `WP-REGISTER` plus `WP-UI-INTEGRATE` (section 14, buildability-2).
 
-Amended after an adversarial review (section 14.1 to 14.3) and, on 3 December 2026, after a completeness critic and two closure reviews (section 14.4, which lists each gap and finding and what changed).
+Amended after an adversarial review (section 14.1 to 14.3) and, on 3 December 2026, after a completeness critic and two closure reviews (section 14.4, which lists each gap and finding and what changed), and after the review of WP-DB (section 14.5).
 
 ---
 
@@ -30,7 +30,7 @@ Each invariant has one enforcement point and one named test. Where a second mech
 | I6 | Erasure is never blocked | Migration 0048: no column references `users`, no trigger exists on the five tables, nothing cascades. Erasure and export read the console tables, so code carrying the section 8 edits runs only where 0048 is applied (release order, section 2.5). An invitation cannot be accepted once erasure has started (section 5.9, step 0). | receipt proofs `no-user-foreign-keys`, `no-triggers`; `erasure.test.ts`: "erasing a sole owner succeeds with foreign keys on"; `invitations.test.ts`: "an acceptance after erasure starts finds nothing" |
 | I7 | The console being off never breaks a plan or a redemption | Import direction: redemption, the term and the issuance store never import console code or read its switch. | `src/lib/venue-console/flags.test.ts:47-66` (list extended); `flag-off.test.ts`: "with the console off a plan given earlier still redeems" |
 | I8 | A retry never mints a second plan | Unique index `organisation_plans_request_unique (organisation_id, request_key, request_ordinal)`. The lookup at the top of the transaction is the fast path; the index is the guarantee, and I4 means a violated index also undoes the codes. | `idempotent-retry.test.ts`: "the same request twice gives one plan, one event and an equal result" |
-| I9 | The record is append-only and holds no address, code or fingerprint | `recordVenueEvent` in `events.ts` is the only inserter; nothing updates or deletes `organisation_events` except the two erasure statements. The table's CHECKs refuse an `@`, a `VENUE-` in any ASCII case, anything but a JSON object, and any payload long enough to hold a 64-character hash (69 characters or fewer). | `events.test.ts`: "the record only grows, and a payload with an address or a code cannot be stored" |
+| I9 | The record is append-only and holds no address, code or fingerprint | `recordVenueEvent` in `events.ts` is the only inserter; nothing updates or deletes `organisation_events` except the two erasure statements. The table's CHECK allows only a JSON object of 69 characters or fewer (too short to hold a 64-character hash), written only in the characters the writer can produce (ASCII letters, digits, `_`, `{`, `}`, `"`, `:` and `,`). So an `@`, a `-`, a `.`, a space or a backslash escape is refused, and a code, a token or an address in its usual written form cannot be stored. It is a tripwire for whole-value leaks, not a defence against deliberately re-encoded data. | `events.test.ts`: "the record only grows, and a payload with an address or a code cannot be stored" |
 | I10 | The redeeming account can never be written to a console table | `organisation_plans` has no user column. `organisation_events` CHECKs: a user id is allowed only when `actor_kind='member'`, and `plan_redeemed` must have `actor_kind='couple'`. | migration test: "a redeemed entry with a user id is refused by the table" |
 | I11 | A started plan cannot be withdrawn | The issuance store (`src/server/venue-issuance/store.ts:44`, `:51`), unchanged. The console only maps `already_claimed` to `already_started`. | `withdraw.test.ts`: "a started plan refuses withdrawal and stays started" |
 | I12 | Venue membership never becomes project membership | No console module imports `workspaceMembers`, `pendingInvites` or `workspaces`. | `structure-server.test.ts` (P7, registered by WP-REGISTER, D43): "console code never touches project membership" |
@@ -100,7 +100,7 @@ One mechanism per problem. "Judge finding rejected" means the finding was checke
 | Reconcile | `json_valid`-guarded hint, canonical confirm, marks HQ withdrawals | unguarded `json_extract` join | canonical readers over a rotation, new column | invariants' hint with operations' bound (decision 32). Journeys' join raises "malformed JSON" for the whole statement once one operator code has free-text notes (`src/server/actions/comp.ts:73`; probes by two judges) and reconcile swallows errors, so every venue would silently stop showing starts. Operations' list could not see an HQ withdrawal |
 | Use by day and week | marks, behind two settings and five starts | numbers, on when captured | off by constant | Marks only, behind a constant that is false plus the two settings and five starts (decision 25) |
 | One venue per person | unique index | non-unique index | check then insert | Unique index (decision 13): one mechanism in the database |
-| Record CHECKs | a JSON object of 69 characters or less, no `@`, no `VENUE-` in any ASCII case, couple tied to `plan_redeemed`, composite plan key (as amended in section 14) | 200, no guard | 512, no guard, single-column plan key | invariants' (section 2.1). A code, a fingerprint or an address cannot be stored even if application code is wrong |
+| Record CHECKs | a JSON object of 69 characters or less, no `@`, no `VENUE-` in any ASCII case, couple tied to `plan_redeemed`, composite plan key (as amended in section 14) | 200, no guard | 512, no guard, single-column plan key | invariants' (section 2.1), with the payload's `@` and `VENUE-` patterns replaced by a character allowlist after the WP-DB review (section 14.5). The table refuses any character the writer never produces, so a code, a token or an address in its usual written form cannot be stored; this is a tripwire for whole-value leaks, not a defence against deliberately re-encoded data |
 | Request hash | address excluded | address included, kept after removal | address included, nulled on removal | Excluded (decision 10). Nothing remains that confirms a guessed address |
 | Invitation preview | venue name and role | returns the address | returns the address | Name and role only (section 5.9). The project invite page shows its address only after a verified match (`src/app/invite/[token]/page.tsx:229-234`) |
 | Invitation when email is off | refused, `email_unavailable` | n/a | returns a copy link | Refused (section 5.7). A link with a secret in a result escapes the key net (`model.ts:218-219` matches keys, not values) |
@@ -129,7 +129,8 @@ Style follows `drizzle/0047_conversation_chat_attachments.sql` (unquoted names, 
 ```sql
 -- Venue console (ADR-009, option 1): a venue, its staff, staff invitations, the plans it gives, and its record.
 -- Additive only. Nothing here references users, carries a trigger or cascades: account erasure is never blocked,
--- and every delete is an explicit statement. No column can hold a code, a fingerprint, a project or the account that started a plan.
+-- and every delete is an explicit statement. No column is for a code, a fingerprint, a project or the account that started a plan;
+-- the CHECKs refuse a code or an address in its usual written form, a tripwire for whole-value leaks, not for re-encoded data.
 CREATE TABLE organisations (
   id text PRIMARY KEY NOT NULL,
   kind text NOT NULL DEFAULT 'venue',
@@ -147,7 +148,7 @@ CREATE TABLE organisations (
   joined_on text NOT NULL,
   created_at integer NOT NULL,
   updated_at integer NOT NULL,
-  CONSTRAINT organisation_id_shape CHECK(id GLOB 'org_*' AND length(id)=28),
+  CONSTRAINT organisation_id_shape CHECK(id GLOB 'org_*' AND length(id)=28 AND substr(id,5) NOT GLOB '*[^0-9a-f]*'),
   CONSTRAINT organisation_kind CHECK(length(kind) BETWEEN 1 AND 24 AND kind NOT GLOB '*[^a-z_]*'),
   CONSTRAINT organisation_sponsor_id CHECK(length(sponsor_id) BETWEEN 1 AND 96 AND sponsor_id NOT GLOB '*[^A-Za-z0-9_-]*'),
   CONSTRAINT organisation_slug CHECK(length(slug) BETWEEN 1 AND 48 AND slug NOT GLOB '*[^a-z0-9-]*' AND slug NOT GLOB '-*' AND slug NOT GLOB '*-' AND slug NOT GLOB '*--*'),
@@ -173,7 +174,7 @@ CREATE TABLE organisation_members (
   user_id text NOT NULL,
   role text NOT NULL,
   created_at integer NOT NULL,
-  CONSTRAINT organisation_member_id_shape CHECK(id GLOB 'om_*' AND length(id)=27),
+  CONSTRAINT organisation_member_id_shape CHECK(id GLOB 'om_*' AND length(id)=27 AND substr(id,4) NOT GLOB '*[^0-9a-f]*'),
   CONSTRAINT organisation_member_user CHECK(length(user_id) BETWEEN 1 AND 128),
   CONSTRAINT organisation_member_role CHECK(role IN ('owner','coordinator','viewer')),
   CONSTRAINT organisation_member_time CHECK(created_at > 0)
@@ -195,7 +196,7 @@ CREATE TABLE organisation_invitations (
   expires_at integer NOT NULL,
   last_sent_at integer,
   send_claimed_at integer,
-  CONSTRAINT organisation_invitation_id_shape CHECK(id GLOB 'oi_*' AND length(id)=27),
+  CONSTRAINT organisation_invitation_id_shape CHECK(id GLOB 'oi_*' AND length(id)=27 AND substr(id,4) NOT GLOB '*[^0-9a-f]*'),
   CONSTRAINT organisation_invitation_email CHECK(length(email) BETWEEN 3 AND 254 AND email = lower(email) AND email LIKE '%_@_%' AND email NOT GLOB '*[ ]*'),
   CONSTRAINT organisation_invitation_role CHECK(role IN ('owner','coordinator','viewer')),
   CONSTRAINT organisation_invitation_token_hash CHECK(length(token_hash)=64 AND token_hash NOT GLOB '*[^0-9a-f]*'),
@@ -229,7 +230,7 @@ CREATE TABLE organisation_plans (
   withdrawn_at integer,
   start_observed_at integer,
   started_on text,
-  CONSTRAINT organisation_plan_id_shape CHECK(id GLOB 'op_*' AND length(id)=27),
+  CONSTRAINT organisation_plan_id_shape CHECK(id GLOB 'op_*' AND length(id)=27 AND substr(id,4) NOT GLOB '*[^0-9a-f]*'),
   CONSTRAINT organisation_plan_issuance_id CHECK(issuance_id GLOB 'vi-*' AND length(issuance_id)=35),
   CONSTRAINT organisation_plan_licence_code_id CHECK(licence_code_id GLOB 'vlc-*' AND length(licence_code_id)=36),
   CONSTRAINT organisation_plan_request_key CHECK(length(request_key) BETWEEN 16 AND 128 AND request_key NOT GLOB '*[^A-Za-z0-9_-]*'),
@@ -268,13 +269,13 @@ CREATE TABLE organisation_events (
   occurred_on text,
   created_at integer NOT NULL,
   CONSTRAINT organisation_event_plan_scope FOREIGN KEY (organisation_id, plan_id) REFERENCES organisation_plans(organisation_id, id),
-  CONSTRAINT organisation_event_id_shape CHECK(id GLOB 'oe_*' AND length(id)=27),
+  CONSTRAINT organisation_event_id_shape CHECK(id GLOB 'oe_*' AND length(id)=27 AND substr(id,4) NOT GLOB '*[^0-9a-f]*'),
   CONSTRAINT organisation_event_kind CHECK(length(kind) BETWEEN 3 AND 32 AND kind NOT GLOB '*[^a-z_]*'),
   CONSTRAINT organisation_event_actor CHECK(actor_kind IN ('member','hq','system','couple') AND (actor_user_id IS NULL OR actor_kind='member')),
   CONSTRAINT organisation_event_couple CHECK((actor_kind='couple') = (kind='plan_redeemed')),
   CONSTRAINT organisation_event_subject CHECK(subject_user_id IS NULL OR kind IN ('staff_role_changed','staff_removed')),
   CONSTRAINT organisation_event_plan CHECK(kind NOT GLOB 'plan_*' OR plan_id IS NOT NULL),
-  CONSTRAINT organisation_event_payload CHECK(json_valid(payload) AND json_type(payload)='object' AND length(payload) <= 69 AND payload NOT LIKE '%@%' AND upper(payload) NOT GLOB '*VENUE-*'),
+  CONSTRAINT organisation_event_payload CHECK(json_valid(payload) AND json_type(payload)='object' AND length(payload) <= 69 AND payload NOT GLOB '*[^a-zA-Z0-9_{}":,]*'),
   CONSTRAINT organisation_event_day CHECK((occurred_on IS NULL) = (kind <> 'plan_redeemed') AND (occurred_on IS NULL OR occurred_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')),
   CONSTRAINT organisation_event_time CHECK(created_at > 0)
 );
@@ -292,7 +293,9 @@ Notes an engineer needs before touching it:
 
 - In GLOB `_` is a literal and `?` is one character, so `'plan_*'` and `'VENUE-?????-?????'` mean what they read as. A trailing `-` inside a bracket is a literal.
 - The payload bound of 69, with `json_type(payload)='object'`, is deliberate. The shortest JSON text that could hold a 64-character hash is a bare string of 66 characters, which the object rule refuses; the shortest object is 70 (the hash as a key, `{"<hash>":0}`); the longest payload the writer can produce (two 24-character values under `from` and `to`) is 67. Probe `attack-probes/amend/checks.mjs` (output beside it): a 66-character bare string, a 70-character object and an array are refused; 67- and 69-character objects are accepted.
-- `upper()` in the label and payload CHECKs folds ASCII only, which is the case the code alphabet uses; a label written with a ligature or another look-alike is refused by `validateGiveInput` instead (section 3.1). The same probe shows `venue-abcde-fghjk` and `Venue-AbCdE-FgHjK` refused and "Ciara and Dónal, Venue hall" accepted.
+- The payload's character class, `payload NOT GLOB '*[^a-zA-Z0-9_{}":,]*'`, replaced `payload NOT LIKE '%@%' AND upper(payload) NOT GLOB '*VENUE-*'` after the WP-DB review (section 14.5). Those two read the raw text, so a JSON `\u` escape stored a code or an address that every JSON reader decodes (`{"x":"VENUE-ABCDE-FGHJK"}` was accepted). The writer, `safeVenueEventPayload` (`src/lib/venue-console/model.ts:302-319`), writes keys of ASCII letters, values matching `/^[a-z_]{1,24}$/` and integers 0 to 25, so `JSON.stringify` never writes a backslash, an `@`, a `-`, a `.` or a space, and the class refuses all five. That rules out a `\u` escape, `VENUE-` in any case, a code's hyphenated body without its prefix, a code split across two keys, an `org-` invitation token and any written address. Checked on the amended file: `{}`, `{"delivery":"email","batchSize":25}`, `{"role":"coordinator"}` and the writer's widest payload (67 characters) are accepted. No CHECK can refuse deliberately re-encoded data (a code's body lowercased is ten letters), so the class is a tripwire for whole-value leaks, and I9's enforcement point stays `recordVenueEvent`.
+- Every id CHECK requires its prefix followed by 24 lowercase hex characters (`substr(id,5)` for `org_`, `substr(id,4)` for `om_`, `oi_`, `op_` and `oe_`), which is what every generator in section 3.2 emits, `derivedEventId` included. Added after the WP-DB review: plan and event ids travel in URLs (the plan's path and the record's `?before=` cursor), and the length rule alone accepted `op_VENUE-ABCDE-FGHJK0000000`. The request key is not given the same rule in the table, because it arrives in `?key=` before any insert, so the table cannot keep a code out of that URL (section 14.5).
+- `upper()` in the label CHECK folds ASCII only, which is the case the code alphabet uses; a label written with a ligature or another look-alike is refused by `validateGiveInput` instead (section 3.1). The same probe shows `venue-abcde-fghjk` and `Venue-AbCdE-FgHjK` refused and "Ciara and Dónal, Venue hall" accepted.
 - `typeof(...)='integer'` matters because a column declared `integer` still stores a real: the probe stores 1.5 without it. A text value of digits is converted to an integer by the column's affinity before the CHECK runs, so `'1'` is accepted as 1.
 - The slug refuses a leading, trailing or doubled hyphen, matching the manifest's slug pattern (`src/lib/venue-issuance/protocol.ts:72`); probe: `-bad--slug`, `a-`, `a--b` and `-a` refused, `the-orchard` accepted.
 - The fixtures replay the whole file with foreign keys off (`src/server/db/memory-test-db.ts:31-39`, `:82-88`). The runner sends every chunk, then the proof guards, then the ledger rows, as one `client.batch(statements, "write")` (`scripts/db/migrate.mjs:287-299`), so a partial apply cannot happen; each proof must start with `SELECT`, contain no semicolon and alias its scalar `AS value`, because the guard wraps it as `SELECT value FROM (<proof>) LIMIT 1` (`:264-285`). The file is valid both ways: each parent table and unique index is created before the table that references it. `judge-correctness.md` applied the first version of this SQL and its proofs both ways with a runner-shaped probe (`judge-probes/apply-design-sql.mjs`): 19 chunks, 19 proofs, all passing. The amended file has 20 chunks (the withdrawn index is the twentieth); `attack-probes/amend/apply-amended-sql.mjs` applies the amended block from this document to an empty in-memory database (output beside it). The amended proofs were not re-run through the runner.
@@ -379,7 +382,7 @@ There is no accepted-by column: acceptance deletes the row (`prove-erasure-scope
 | `actor_user_id` | The staff member who acted. Null for hq, system and couple, and after erasure | The account that started a plan (CHECK) |
 | `subject_user_id` | The staff member a role change or removal was about | Anything for a plan entry (CHECK) |
 | `plan_id` | The plan, when the entry is about one; the composite key ties it to the same venue | |
-| `payload` | Only what `safeVenueEventPayload` (`model.ts:309-319`) lets through | An address, a code, a hash (CHECKs) |
+| `payload` | Only what `safeVenueEventPayload` (`model.ts:309-319`) lets through | An address, a code, a token or a hash (the CHECK's character allowlist and length refuse each in its usual written form; a tripwire, not a defence against re-encoded data) |
 | `occurred_on` | The day, for the one entry that is known only by its day (`plan_redeemed`) | |
 | `created_at` | When the entry was written. For `plan_redeemed` this is the console's clock and is never shown | |
 
@@ -411,7 +414,7 @@ export const organisations = sqliteTable("organisations", {
 }, t => [
   uniqueIndex("organisations_sponsor_unique").on(t.sponsorId),
   uniqueIndex("organisations_slug_unique").on(t.slug),
-  check("organisation_id_shape", sql.raw("id GLOB 'org_*' AND length(id)=28")),
+  check("organisation_id_shape", sql.raw("id GLOB 'org_*' AND length(id)=28 AND substr(id,5) NOT GLOB '*[^0-9a-f]*'")),
   check("organisation_kind", sql.raw("length(kind) BETWEEN 1 AND 24 AND kind NOT GLOB '*[^a-z_]*'")),
   check("organisation_sponsor_id", sql.raw("length(sponsor_id) BETWEEN 1 AND 96 AND sponsor_id NOT GLOB '*[^A-Za-z0-9_-]*'")),
   check("organisation_slug", sql.raw("length(slug) BETWEEN 1 AND 48 AND slug NOT GLOB '*[^a-z0-9-]*' AND slug NOT GLOB '-*' AND slug NOT GLOB '*-' AND slug NOT GLOB '*--*'")),
@@ -436,7 +439,7 @@ export const organisationMembers = sqliteTable("organisation_members", {
 }, t => [
   uniqueIndex("organisation_members_user_unique").on(t.userId),
   index("idx_organisation_members_organisation").on(t.organisationId, t.role),
-  check("organisation_member_id_shape", sql.raw("id GLOB 'om_*' AND length(id)=27")),
+  check("organisation_member_id_shape", sql.raw("id GLOB 'om_*' AND length(id)=27 AND substr(id,4) NOT GLOB '*[^0-9a-f]*'")),
   check("organisation_member_user", sql.raw("length(user_id) BETWEEN 1 AND 128")),
   check("organisation_member_role", sql.raw("role IN ('owner','coordinator','viewer')")),
   check("organisation_member_time", sql.raw("created_at > 0")),
@@ -457,7 +460,7 @@ export const organisationInvitations = sqliteTable("organisation_invitations", {
 }, t => [
   uniqueIndex("organisation_invitations_token_unique").on(t.tokenHash),
   uniqueIndex("organisation_invitations_address_unique").on(t.organisationId, t.email),
-  check("organisation_invitation_id_shape", sql.raw("id GLOB 'oi_*' AND length(id)=27")),
+  check("organisation_invitation_id_shape", sql.raw("id GLOB 'oi_*' AND length(id)=27 AND substr(id,4) NOT GLOB '*[^0-9a-f]*'")),
   check("organisation_invitation_email", sql.raw("length(email) BETWEEN 3 AND 254 AND email = lower(email) AND email LIKE '%_@_%' AND email NOT GLOB '*[ ]*'")),
   check("organisation_invitation_role", sql.raw("role IN ('owner','coordinator','viewer')")),
   check("organisation_invitation_token_hash", sql.raw("length(token_hash)=64 AND token_hash NOT GLOB '*[^0-9a-f]*'")),
@@ -493,7 +496,7 @@ export const organisationPlans = sqliteTable("organisation_plans", {
   uniqueIndex("organisation_plans_issuance_unique").on(t.issuanceId),
   uniqueIndex("organisation_plans_scope_unique").on(t.organisationId, t.id),
   index("idx_organisation_plans_organisation").on(t.organisationId, t.createdAt),
-  check("organisation_plan_id_shape", sql.raw("id GLOB 'op_*' AND length(id)=27")),
+  check("organisation_plan_id_shape", sql.raw("id GLOB 'op_*' AND length(id)=27 AND substr(id,4) NOT GLOB '*[^0-9a-f]*'")),
   check("organisation_plan_issuance_id", sql.raw("issuance_id GLOB 'vi-*' AND length(issuance_id)=35")),
   check("organisation_plan_licence_code_id", sql.raw("licence_code_id GLOB 'vlc-*' AND length(licence_code_id)=36")),
   check("organisation_plan_request_key", sql.raw("length(request_key) BETWEEN 16 AND 128 AND request_key NOT GLOB '*[^A-Za-z0-9_-]*'")),
@@ -527,13 +530,13 @@ export const organisationEvents = sqliteTable("organisation_events", {
   index("idx_organisation_events_plan").on(t.planId),
   uniqueIndex("organisation_events_started_unique").on(t.planId).where(sql.raw("kind='plan_redeemed'")),
   uniqueIndex("organisation_events_withdrawn_unique").on(t.planId).where(sql.raw("kind='plan_withdrawn'")),
-  check("organisation_event_id_shape", sql.raw("id GLOB 'oe_*' AND length(id)=27")),
+  check("organisation_event_id_shape", sql.raw("id GLOB 'oe_*' AND length(id)=27 AND substr(id,4) NOT GLOB '*[^0-9a-f]*'")),
   check("organisation_event_kind", sql.raw("length(kind) BETWEEN 3 AND 32 AND kind NOT GLOB '*[^a-z_]*'")),
   check("organisation_event_actor", sql.raw("actor_kind IN ('member','hq','system','couple') AND (actor_user_id IS NULL OR actor_kind='member')")),
   check("organisation_event_couple", sql.raw("(actor_kind='couple') = (kind='plan_redeemed')")),
   check("organisation_event_subject", sql.raw("subject_user_id IS NULL OR kind IN ('staff_role_changed','staff_removed')")),
   check("organisation_event_plan", sql.raw("kind NOT GLOB 'plan_*' OR plan_id IS NOT NULL")),
-  check("organisation_event_payload", sql.raw("json_valid(payload) AND json_type(payload)='object' AND length(payload) <= 69 AND payload NOT LIKE '%@%' AND upper(payload) NOT GLOB '*VENUE-*'")),
+  check("organisation_event_payload", sql.raw("json_valid(payload) AND json_type(payload)='object' AND length(payload) <= 69 AND payload NOT GLOB '*[^a-zA-Z0-9_{}\":,]*'")),
   check("organisation_event_day", sql.raw(`(occurred_on IS NULL) = (kind <> 'plan_redeemed') AND (occurred_on IS NULL OR occurred_on GLOB ${DAY})`)),
   check("organisation_event_time", sql.raw("created_at > 0")),
 ]);
@@ -550,7 +553,7 @@ File `drizzle/receipts/venue-console-2026-12-02.json`, shape as `drizzle/receipt
 - `reviewedBy`: the candidate author, with "independent exact review required before production".
 - `authorizationSource`: `"2026-12-02 founder build brief for the venue console (workspace docs/planning/venue-console/FABLE-PROMPT.md, commit 21cd08cb, migration line); design: studio docs/architecture/ADR-009-venue-console.md, Decision section 1 (Option 1 approved; production not authorised, Release gate)."`. The HQ decision record is not cited as an authority: it records the decision, and it is the brief and ADR-009 that authorise this migration (gates-10).
 - `migrations[0]`: `id` `"0048_venue_console"`, `sha256` (computed, below), `reviewedAt` (ISO time of review), and:
-  - `risk`: `"Additive: five new tables and fifteen indexes. No existing table is altered and no row is read or written. The tables hold venue staff membership, staff invitation addresses with hashed tokens, the labels and addresses a venue types for its couples, and an append-only record. No column references users and no trigger exists, so account erasure cannot be blocked; erasure of these rows is explicit code in src/server/account-erasure.ts. No code, fingerprint, project or redeeming account can be stored."`
+  - `risk`: `"Additive: five new tables and fifteen indexes. No existing table is altered and no row is read or written. The tables hold venue staff membership, staff invitation addresses with hashed tokens, the labels and addresses a venue types for its couples, and an append-only record. No column references users and no trigger exists, so account erasure cannot be blocked; erasure of these rows is explicit code in src/server/account-erasure.ts. No column is for a code, a fingerprint, a project or the redeeming account: organisation_plans has no user column, and an entry carries a user id only for a member actor. The record's payload CHECK refuses any character the writer never produces and any payload long enough to hold a 64-character hash, so a code, a token, a fingerprint or an address in its usual written form cannot be stored there; the label CHECK refuses a code's written form in any ASCII case, and every id is its prefix and 24 lowercase hex characters. These CHECKs are a tripwire for whole-value leaks, not a defence against deliberately re-encoded data."` (narrowed after the WP-DB review, section 14.5)
   - `rollbackPlan`: section 2.6, first paragraph, verbatim.
   - `postconditions`: the five tables exist with their CHECKs; fifteen named indexes exist; no foreign key references users; nothing cascades; no trigger exists on the five tables; integrity and foreign-key checks pass.
   - `proofs`: each a single `SELECT ... AS value` with no semicolon. Every proof runs when 0048 is applied. Only the ones that must stay true for as long as the tables exist are re-run on each later migrate: the ledger entry carries an explicit `continuousProofIds` (when the key is absent every proof is re-run, `scripts/db/migrate.mjs:167-170`, read in this session; precedent for 0017 and 0024 at `drizzle/MIGRATIONS.md:144-158`). The list is `tables`, `allowance-required`, `request-key-unique`, `one-venue-per-person`, `no-user-foreign-keys`, `no-cascade`, `no-triggers`, `token-hash-check`, `plan-checks`, `event-checks`, `integrity`, `foreign-key-check`. The exact-shape proofs (the five column counts, `indexes` and `foreign-keys`) run at apply time only, so a later reviewed migration that adds a nullable column or an index does not fail every migrate. Reason: with every proof continuous, any later change to these tables, including the removal described in section 2.6, would fail `db:contract` until 0048's entry was edited, which the rollback plan could not honestly call "forward only".
@@ -2068,13 +2071,13 @@ venueStaff: {
 }
 ```
 
-Rules: every read names its columns (the precedent is `eventPurchaseMeta`, `:44-55`); none joins `organisation_plans`; the local variable stays named `userId` (`:222`) so the tenant gate sees a strong token. No identifier of any kind is exported (decision 34): the venue is named, never numbered. Never included: an organisation id, a member id, another member, the invited address, the token hash, a plan id, a label, a typed address, an issuance id, a licence code id. `account-export.test.ts` runs `collectKeys` over the section against `VENUE_FORBIDDEN_KEY_PATTERN` (`model.ts:218-219`) and checks the exact key sets, with sentinel values seeded for everything in the never list. `src/server/account-unified-export.ts` wraps this output and is not edited. A couple's export reads no console table.
+Rules: every read names its columns (the precedent is `eventPurchaseMeta`, `:44-55`); none joins `organisation_plans`. The memberships read is the tenant gate's membership lookup, `eq(organisationMembers.userId, userId)` inside its `.where(`; the invitations and record reads, by `invited_by_user_id` and `actor_user_id`, each carry a written `// isolation-ok:` reason (the account's own export, by its own user id), because the console surface's scope rule accepts no other user id (section 8.3). No identifier of any kind is exported (decision 34): the venue is named, never numbered. Never included: an organisation id, a member id, another member, the invited address, the token hash, a plan id, a label, a typed address, an issuance id, a licence code id. `account-export.test.ts` runs `collectKeys` over the section against `VENUE_FORBIDDEN_KEY_PATTERN` (`model.ts:218-219`) and checks the exact key sets, with sentinel values seeded for everything in the never list. `src/server/account-unified-export.ts` wraps this output and is not edited. A couple's export reads no console table.
 
 ### 8.3 The static tenant gate: `src/server/tenant-scope-rules.mjs`
 
-In WP-DB, which lands before any read of a console table, three edits (`prove-erasure-scope.md` section 6.2, which ran the probes):
+In WP-DB, which lands before any read of a console table, four edits (`prove-erasure-scope.md` section 6.2, which ran the probes; the fourth added after the WP-DB review, section 14.5):
 
-1. `STRONG_SCOPE_TOKENS` (`:89-120`): add `"organisationId"` and `"organisation_id"`.
+1. `STRONG_SCOPE_TOKENS` (`:89-120`): add `"organisationId"` and `"organisation_id"`. They are not evidence on the console surface, whose `scopeRule` replaces the shared lists (edit 4); they stay so a copy of the surface without its rule is still not by id.
 2. `TENANT_SURFACES` (`:143-256`): add a fourth surface after the timeline entry.
 
 ```js
@@ -2086,12 +2089,21 @@ In WP-DB, which lands before any read of a console table, three edits (`prove-er
   tables: ["organisations", "organisationMembers", "organisationInvitations", "organisationPlans", "organisationEvents"],
   globalTables: {},
   weakTokens: [],
+  scopeRule: {
+    call: "inOrganisation",
+    keyColumns: ["organisationId", "organisations.id"],
+    lookups: [
+      { from: "organisationMembers", column: "organisationMembers.userId", why: "..." },
+      { from: "organisations", column: "organisations.sponsorId", why: "..." },
+    ],
+  },
 },
 ```
 
-3. The weak-token loop (`:354`): `for (const token of surface.weakTokens ?? WEAK_SCOPE_TOKENS) {`.
+3. The weak-token loop: `for (const token of surface.weakTokens ?? WEAK_SCOPE_TOKENS) {`.
+4. `classifyRead` hands a surface with a `scopeRule` to `scopeRuleEvidence`, and the shared strong and weak lists do not apply to it. A read of a console table is scoped only by (a) a call `inOrganisation(<governed table>.organisationId | organisations.id, <handle>)`, where the handle is a variable and never a column of a governed table, found in the `.where(` or an inner join's ON clause (left joins are stripped first; `.orderBy(`, `.groupBy(`, `.having(`, `.limit(` and `.offset(` are removed), and not enclosed by `or(` or any `not…(` call; or (b) one of two named lookups, each from one table with `eq(<column>, <variable>)` inside its `.where(`: `organisationMembers.userId` from `organisationMembers` (the session resolver; one venue per person) and `organisations.sponsorId` from `organisations` (HQ's directory). Reason: the record points at a plan through the composite key (organisation_id, plan_id), so the natural events-to-plans join names `organisationId` on both sides, and before this rule `classifyRead` accepted a read of another venue's record by plan id with `evidence: "organisationId"`; moving that column equality into the `.where(`, or joining the members table on a user id, passed the same way. `inOrganisation(column, scope)` is I1's own form, so the gate now checks what I1 says.
 
-With weak tokens off for this surface, a read of a console table by id, token hash, address or slug alone fails the gate. The expected waivers, each a written `// isolation-ok:` comment with its reason: the invitation lookup by token hash in `acceptInvitation` and `previewInvitation` (no venue is known until the row is found); the grant lookup in `code-custody.ts` (it projects one timestamp); the use read; the account export's reads by the subject's own user id if the variable name ever changes. The directory's lookup by sponsor id needs no waiver: `sponsorId` and `sponsor_id` are already strong tokens (`tenant-scope-rules.mjs:89-120`, with the comment that a venue is a second tenant axis). The gate is lexical and sees only `.select(` chains. It is a tripwire; the proof of isolation is `tenant-isolation.test.ts`.
+A read of a console table by id, token hash, address, slug, or by any user id other than the membership lookup, fails the gate. The expected waivers, each a written `// isolation-ok:` comment with its reason: the invitation lookup by token hash in `acceptInvitation` and `previewInvitation` (no venue is known until the row is found); the grant lookup in `code-custody.ts` (it projects one timestamp); the use read; the account export's reads of invitations by `invited_by_user_id` and of the record by `actor_user_id` (the account's own export, by its own user id; section 8.2). The export's memberships read needs no waiver: it is the membership lookup. The directory's lookup by sponsor id needs no waiver: it is the sponsor lookup. The gate is lexical and sees only `.select(` chains. It is a tripwire; the proof of isolation is `tenant-isolation.test.ts`.
 
 ---
 
@@ -2358,18 +2370,21 @@ A test file that is not named in a script that a stage runs never runs (`venue-m
 
 ### 9.4 The migration: `scripts/db/venue-console-migration.test.mjs`
 
-Modelled on `scripts/db/project-drive-subfolders-migration.test.mjs:1-30` (apply the ledger up to the prior head with `runMigrations`, then up to this migration, then again) and on `spike-0048-sql.mjs` in the proof folder, whose refusals and acceptances it copies. One test, "0048 rehearses from the prior head with foreign keys on, proves its receipt, refuses what its checks exist to refuse, and replays as a no-op", with these named assertions inside it:
+Modelled on `scripts/db/project-drive-subfolders-migration.test.mjs:1-30` (apply the ledger up to the prior head with `runMigrations`, then up to this migration, then again) and on `spike-0048-sql.mjs` and `attack-probes/amend/checks.mjs` in the proof folder, whose refusals and acceptances it copies; the case-by-case comparison with both, and the cases it added, are recorded in `decisions.md` ("WP-DB: the migration test against its source probes"). One test, "0048 rehearses from the prior head with foreign keys on, proves its receipt, refuses what its checks exist to refuse, and replays as a no-op", with these named assertions inside it:
 
 - applied is exactly `["0048_venue_console"]`; a second run applies nothing; every receipt proof returns its expected value; integrity is ok and the foreign-key check is empty, on the empty database and again after the rows below.
 - "0048 applies to a populated database": before applying 0048, the test seeds, by plain SQL (the file runs under `node --test` with no TypeScript loader, as `db:contract` runs it), a user, a workspace, an operator comp code with free-text notes, a venue-shaped comp code with JSON notes, a `meta` receipt row and a grant; after applying, a dump of those rows is unchanged and every proof passes (from `design-operations.md`, 9.1).
 - "the same person cannot be in two venues" (I1, decision 13).
 - "a plaintext token cannot be stored" (I16).
 - "a redeemed entry with a user id is refused by the table", "a redeemed entry written as a member is refused" (I10).
+- "only a started entry carries a day": a `plan_sent` entry with `occurred_on` `2027-04-02` is refused by `organisation_event_day` (the spike's "a day on another kind"; the reverse, a started entry with no day, is in the redeemed-entry case above).
 - "a start time cannot be stored in started_on", "a start day needs an observation" (I15).
+- "a typed address can be removed from a started plan" (decision 10; the spike's "address removed later").
 - "a code cannot be a plan id or sit in a label, in upper, lower or mixed case"; "an address cannot sit on a handed-over plan"; "two plans cannot share an issuance".
-- "an address, a code (any ASCII case) or a 64-character hash cannot be stored in a payload" (I9): a 66-character bare string and an array are refused by the object rule; 70- and 71-character objects by the length; a 67-character object (the writer's widest) and a 69-character object are accepted.
-- "a slug with a leading, trailing or doubled hyphen is refused" (`-bad--slug`, `a-`, `a--b`), and `the-orchard` is accepted.
-- "a window instant or a terms revision stored as a real is refused"; "a window end over 8e15 and a revision over 2,147,483,647 are refused".
+- "every id is its prefix and 24 lowercase hex, so a code cannot ride inside one": `op_VENUE-ABCDE-FGHJK0000000` is refused by `organisation_plan_id_shape` and `oe_VENUE-ABCDE-FGHJK0000000` by `organisation_event_id_shape`; a plan id of `op_` and 24 `g`s and one of 24 uppercase `A`s are refused; `org_`, `om_` and `oi_` ids with a tail that is not hex are refused by their own shape CHECKs.
+- "a payload holds only the characters the writer makes: no address, code, token or hash, escaped or split" (I9): an address and `VENUE-ABCDE-FGHJK`, `venue-abcde-fghjk`, `Venue-AbCdE-FgHjK` and `venue-x` are refused; a code with escaped hyphens, a code with an escaped V, an address with an escaped `@` and a lone `A`, each built with `String.fromCharCode(92)`, each first shown to decode to the real value and to be 69 characters or fewer, are refused; the code's body without its prefix, a code split across two keys and an `org-` token of 43 characters are refused; a 64-character hash under a key is refused; a 66-character bare string and an array are refused by the object rule; 70- and 71-character objects by the length; a 67-character object (the writer's widest), a 69-character object, `{}`, `{"role":"coordinator"}` and `{"delivery":"email","batchSize":25}` are accepted.
+- "a slug with a leading, trailing or doubled hyphen is refused" (`-bad--slug`, `a-`, `a--b`, `-a`), and `the-orchard` and the one-letter `a` are accepted.
+- "a window instant or a terms revision stored as a real is refused" (and a window start written as text digits is accepted and stored as an integer); "a window end over 8e15 and a revision of 0 or over 2,147,483,647 are refused".
 - "the proofs that stay continuous are the twelve in continuousProofIds": after 0048, a test-only later migration that adds a nullable column to `organisation_plans` leaves the migration status current; one that drops `organisation_members_user_unique` fails it.
 - The test reads its migration number from the id (`0048_venue_console`), so a renumber (section 2.5) changes one string.
 - "an entry cannot point at another venue's plan" (foreign keys on).
@@ -2391,7 +2406,7 @@ Modelled on `scripts/db/project-drive-subfolders-migration.test.mjs:1-30` (apply
 | `src/app/redeem/continue/redeem-handoff.test.ts` (new, WP-PROOFS) | Calls the two pure helpers, the route handler and the default `proxy()` directly (decision 38, D45). `redeemHandoff`: "a document GET for /redeem/<code> answers a cookie holding the code and a Location of /redeem/continue, which holds no VENUE-"; "an older, shorter code is handed off the same way"; "it answers null for a method other than GET, for a request that is not a document, for /redeem with no segment or with two, for a decoded segment over 128 characters, and for /redeem/continue"; "a request carrying the pass marker is passed once and the marker is cleared"; "the cookie is httpOnly, Secure, SameSite=Lax, Path=/redeem and expires in about thirty minutes, and the marker has the same attributes and about a minute". `redeemContinueAnswer`: "signed out at /redeem/continue it redirects to /sign-up?redirect_url=%2Fredeem%2Fcontinue and does not set or overwrite the cookie"; "signed in, or on any other path, it answers null". The route: "continue's GET clears the code cookie, sets the pass marker and answers 303 to /redeem/<code>" (`GET` called with a `Request` whose `Cookie` header holds it); "continue with no cookie answers 303 to /app". The proxy: "a code visit is handed off before Clerk with a Location that holds no code": the default `proxy()`, imported after invented key-shaped Clerk values are set in `process.env`, given GET /redeem/<code> with `sec-fetch-dest: document`, a `__client_uat` above 0, an expired `__session` and a cross-origin Referer, answers 303 to /redeem/continue with no code in the Location and no handshake. Source: "`redeemHandoff(` runs in `proxy()` before `productionProxy` is called"; "`redeemContinueAnswer(` runs inside `productionProxy` after `await auth()` and before `isPublicRoute(`"; "the redeem page's signed-out branch builds a `redirect_url` that holds no code" |
 | `src/server/venue-console/mailer.test.ts` (new, WP-BASE) | "a development send id is not accepted"; "a BCC copy address set in the environment makes both mailers unconfigured"; "a send that never answers resolves as timed out after MAILER_TIMEOUT_MS"; "the plan mailer is unconfigured while PLAN_EMAIL_ALLOWED is false"; "the staff mailer is unconfigured unless VENUE_STAFF_EMAIL_ENABLED is exactly true: unset, `1`, `yes` and `TRUE` all leave it unconfigured, and the plan mailer's answer does not change with it" (D49); "an unconfigured mailer never calls send", for both factories, each given a spy `send`, `configured` true, and an env with no `VENUE_STAFF_EMAIL_ENABLED` or with `RESEND_BCC_DEV` set: the answer is `{ accepted: false, timedOut: false }` and the spy is never called (D49) |
 | `src/server/db/reconcile-entitlements.ts` (pinned, `experience/critical-fixtures.json:3488`; its one console call is counted at `src/server/operational-log-contract.test.mjs:97`) | No new test file: `operational-log-contract.test.mjs` keeps its count of one console call, and `log-custody.test.ts` gains the source case "the entitlement sweep's failure line passes the error's name and never the error itself" (D51). The line becomes `console.warn(\`[reconcile-entitlements] row id=${row.id} failed: ${err instanceof Error ? err.name : "unknown"}\`)`; `row.id` is the entitlement row's id, not a code |
-| `src/server/tenant-scope-rules.test.mjs` (`scripts/app-test-stages.json:74`, from the proof) | "a read by organisationId is scoped"; "with weak tokens off, a read by id, by token hash, or scoped only inside a left join is not"; "a surface with no weakTokens key behaves as before"; "drift catches an ungoverned table with organisation_id and a governed name missing from the schema" |
+| `src/server/tenant-scope-rules.test.mjs` (`scripts/app-test-stages.json:74`, from the proof) | "the venue surface governs the five console tables with its own scope rule and weak tokens off"; "a read through inOrganisation is scoped, and so are the two named lookups"; "a column-to-column join on the tenant key is not scope: in an inner join, in the where, or through the members table"; "a scope call that restricts nothing is not scope" (inside `or(` or `notInArray(`, only in a left join or an `orderBy`, with a column as the handle, on a column that is not the tenant key, a membership lookup compared with a column, a sponsor lookup from another table, a user id other than the membership lookup); "with weak tokens off, a read by id, by token hash, or scoped only inside a left join is not"; "a surface with no scopeRule or weakTokens key behaves as before"; "drift catches an ungoverned table with organisation_id and a governed name missing from the schema" (the third and fourth added after the WP-DB review, section 14.5) |
 | `src/server/tenant-scope.test.mjs` | No new body: its loops pick up the new surface. It must stay green |
 | `src/components/shell/shell-nav.test.ts` (`test:suite-url-and-switcher`, `package.json:64`) | "the venue destination owns /app/venue, gives it a breadcrumb, and is in none of the pinned lists" |
 | `src/lib/auth/invite-intent.test.ts` (`test:invite-arrival`, `package.json:74`) | "an organisation token's invite path survives the sign-in round trip" |
@@ -3074,3 +3089,14 @@ What this pass did not check: the Clerk sources the closure review cited for the
 The amendment notes at the head of this design and of `BUILD-PLAN.md` now name both closure reviews.
 
 What this pass did not check: the `@sentry/nextjs`, `@sentry/core` and `@sentry-internal/browser-utils` sources the gates finding cites (how `ignoreSpans` is merged and applied to standalone spans, and that the interaction span is the one standalone browser span under the App's options; cited, not re-read); whether anyone reads interaction timing in Sentry; the App's `review-fixture.ts` lines for `p-10`, `p-11` and `reviewPlanHandover`, and the lab's `master.html` (cited by the findings, not re-read). The invitation page's copy scan (`src/server/venue-never-a-collaborator.test.ts:264-291`) was read. No typecheck, test suite, build, server or browser was run, by rule.
+
+### 14.5 Changes after the WP-DB review (3 December 2026)
+
+A review of WP-DB at `889c3b68` confirmed four findings, each re-checked against the code before its change. Every change is a delegated decision, never a founder approval.
+
+- **WP-DB-tenancy-F1** (the payload CHECK read the raw text). Taken. A JSON `\u` escape stored a code or an address that every JSON reader decodes, and an `org-` token passed. The payload CHECK is now a character allowlist, `payload NOT GLOB '*[^a-zA-Z0-9_{}":,]*'`, which is everything the writer can produce. The claims are narrowed to what a CHECK can guarantee: a code, a token or an address in its usual written form cannot be stored; the CHECK is a tripwire for whole-value leaks, not a defence against deliberately re-encoded data (a code's body lowercased is ten letters). I9; the 1.3 row; 2.1 and its notes; 2.2; 2.3; 2.4 `risk` and the receipt; 9.4.
+- **WP-DB-tenancy-F2** (the id CHECKs tested only prefix and length). Taken as hardening. Every id CHECK now requires its prefix and 24 lowercase hex characters, which every generator in 3.2 emits. The request key is not given a table rule: it arrives in `?key=` before any insert, so the table cannot keep a code out of that URL. Refusing a code-shaped key in the app-layer key check (`validateGiveInput`, the `?key=` check and `giveRedirect`) was offered by the review as optional and is not taken here; it would belong to WP-RULES and WP-ACTIONS. 2.1 notes; 2.3; 9.4.
+- **WP-DB-tenancy-F3** (the tenant gate counted `organisationId` in an inner join's column-to-column ON clause). Taken, as the review's alternative: the console surface has its own `scopeRule`, and the shared strong and weak lists do not apply to it. Added beyond the review: a scope call or lookup enclosed by `or(` or any `not…(` call does not count, and `inOrganisation(organisations.id, scope)` is accepted for the venue's own row. The account export's invitations and record reads now carry written waivers. The tasks, notes and timeline surfaces are unchanged. 8.2; 8.3; 9.5.
+- **WP-DB-evidence-WPDB-EV-1** (WP-DB started before WP-RECORDS was done, and its test was copied from evidence only in a temporary folder). Partly taken. The migration test was compared case by case with `spike-0048-sql.mjs` and `attack-probes/amend/checks.mjs`, and the comparison is recorded in `decisions.md`; it found two dropped cases ("a day on another kind" and "address removed later") and four small ones from the probe (the one-letter slug, a revision of 0, a window start as text digits, `venue-x` in a payload), all now in the test. The two source probes and the amended-SQL probe are committed in `evidence/` after the public-repository content check, with their local absolute paths rewritten. The rest of the proof folder is still WP-RECORDS' to commit, and WP-RECORDS is not done until it is. 9.4.
+
+What this pass did not check: Linux CI at the new head (WP-DB still closes on WP-BASE's first green interim run, D58); the `experience/critical-fixtures.json` pins of `schema.ts`, `tenant-scope-rules.mjs` and its test, which WP-REGISTER refreshes (they were already stale on this branch by design).

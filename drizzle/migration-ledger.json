@@ -621,10 +621,10 @@
       "id": "0048_venue_console",
       "file": "drizzle/0048_venue_console.sql",
       "when": 1796169600000,
-      "sha256": "73e22dfd93a2489bee2b86a2160e88c6dfa0e573660763b410fa0e36ac438877",
+      "sha256": "d8a2ec7b3007318f5200ecf765cc3b3814d5450755b78ac702b75500de9dbd29",
       "policy": "forward",
       "receipt": "drizzle/receipts/venue-console-2026-12-02.json",
-      "receiptSha256": "ca6346aa751ee1f929d1ecfba2ee2a464a2d8fb010e1df41281fe41f4fade8e3",
+      "receiptSha256": "57a89b9124180cc447dea96ec852c949e142b817e56739f3623d1fd9aed9602e",
       "continuousProofIds": [
         "tables",
         "allowance-required",

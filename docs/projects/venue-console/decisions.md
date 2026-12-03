@@ -126,10 +126,23 @@ None of these is answered by building. A later answer lands in the place named i
 
 ## Record status
 
-- The proof folder `evidence/` that `DESIGN.md` cites is not yet committed. WP-RECORDS is done only when it is, after the public-repository content check on every file (`BUILD-PLAN.md`, WP-RECORDS).
+- The proof folder `evidence/` that `DESIGN.md` cites is only partly committed: `spike-0048-sql.mjs` and, under `attack-probes/amend/`, `checks.mjs`, `apply-amended-sql.mjs` and their two outputs, committed with the WP-DB review fix (below). WP-RECORDS is done only when the rest is, after the public-repository content check on every file (`BUILD-PLAN.md`, WP-RECORDS).
+- WP-DB started before WP-RECORDS was done, against `BUILD-PLAN.md` rule 2. The WP-DB review found it on 3 December 2026 (`DESIGN.md` 14.5). Its consequence, a migration test copied from evidence that sat only in a temporary folder, is closed by the comparison below; the order breach itself is recorded here, not undone.
 - Part (a) of the experience review of the plain-form default, the paper review (`DESIGN.md` 7.3, D48): not run. WP-SCREENS waits for it, recorded here or in a draft WP-SCREENS pull request.
 - Studio records: WP-RECORDS asks for the ADR-009 and HQ decision updates as drafts on Studio branch `docs/venue-console-records` (Studio PR 301), marked delegated and still open. Their readback is checked in WP-UI-INTEGRATE.
 - The Studio line ranges cited under "Open founder questions" (ADR-009 `:147-155`, the HQ decision `:105-119`) were re-read on 3 December 2026 at Studio `docs/venue-console-records` `7031fa3f`, and match.
+
+## WP-DB: the migration test against its source probes
+
+Compared case by case on 3 December 2026, after the WP-DB review (`DESIGN.md` 14.5), between `scripts/db/venue-console-migration.test.mjs` and the three probes it was modelled on, now committed in `evidence/`. The content check on those five files before the commit: addresses at `example.com` only; invented venues, couples and codes only; no key, token or secret (the one token-shaped value is `org-` followed by 43 `A`s); the three local absolute paths rewritten (two imports and one `createRequire`), and the probe's relative path to `DESIGN.md` pointed at the committed design. `checks.mjs` and `apply-amended-sql.mjs` were re-run from their committed place on in-memory databases and printed their recorded outputs exactly. `spike-0048-sql.mjs` was not re-run: it writes a temporary database beside itself.
+
+| Source | Cases | In the test |
+|---|---|---|
+| `spike-0048-sql.mjs` | 40 writes, then every proof and three proofs again with rows | 38 matched, among them every refusal of the organisation, member, invitation and plan tables, every record refusal but one, the role change, the writer's widest payload and both erasure statements (the test's payload refusals use `staff_invited`, the spike's `plan_sent`: the same CHECK). **Dropped, now added:** "a day on another kind", as "only a started entry carries a day", refused by `organisation_event_day`; and "address removed later", as "a typed address can be removed from a started plan". The proofs: all nineteen on the empty database and again with rows in every table |
+| `attack-probes/amend/checks.mjs` | 27 rows: slug 6, label 5 and one not run, payload 8, window 7 | Slug: the four refusals and `the-orchard` matched; the one-letter `a` **added**. Label: the three code forms and "Ciara and Dónal, Venue hall" matched ("Aoife and Liam" as "Orla and Sean"); the ligature row ran nothing and belongs to `validateGiveInput` (WP-RULES). Payload: the 66-character bare string, the 67- and 69-character objects, the 70-character object, the hash under a key, the writer's widest and the array matched; `{"a":"venue-x"}` **added**. Window: a plain row, the real start, the end past 8e15, the revision past 2,147,483,647 and the real revision matched; a revision of 0 and a start written as text digits **added** |
+| `attack-probes/amend/apply-amended-sql.mjs` | 20 chunks, 15 indexes, the column counts, a second withdrawn entry | Matched through the receipt proofs (`tables`, the five column counts, `indexes`) and "one plan has at most one withdrawn entry". The chunk count is not asserted: the runner sends every chunk in one batch, and the proofs count what they made |
+
+Nothing was dropped on purpose. The review fix added more cases than the sources held: the escaped, split and token payloads and the extra accepted payloads (F1), and the hex id refusals (F2), listed in `DESIGN.md` 9.4.
 
 ## Approval record
 

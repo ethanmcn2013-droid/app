@@ -376,12 +376,15 @@ test("the schema parser finds tables at all", () => {
 // ── The venue console's surface (ADR-009, migration 0048) ──────────────
 //
 // The venue is resolved on the server from the session and never taken
-// from the caller, so by-authorized-id is not this surface's model. Weak
-// tokens are off: a console read must name `organisationId`, or carry a
-// written `isolation-ok:` reason (the invitation lookup by token hash is
-// the expected one, because no venue is known until that row is found).
+// from the caller, so by-authorized-id is not this surface's model. The
+// surface has its own scope rule: a console read is scoped by
+// `inOrganisation(<table>.organisationId | organisations.id, <handle>)`, or by
+// one of two named lookups, or it carries a written `isolation-ok:` reason
+// (the invitation lookup by token hash is the expected one, because no venue
+// is known until that row is found). Naming `organisationId` is not enough:
+// a column-to-column join on it restricts nothing.
 
-test("the venue surface governs the five console tables with weak tokens off", () => {
+test("the venue surface governs the five console tables with its own scope rule and weak tokens off", () => {
   assert.ok(venueSurface, "the organisations surface is missing from TENANT_SURFACES");
   assert.deepEqual(venueSurface.tenantColumns, ["organisation_id"]);
   assert.deepEqual(venueSurface.roots, ["src/server", "src/app"]);
@@ -400,9 +403,19 @@ test("the venue surface governs the five console tables with weak tokens off", (
   );
   assert.ok(STRONG_SCOPE_TOKENS.includes("organisationId"));
   assert.ok(STRONG_SCOPE_TOKENS.includes("organisation_id"));
+  assert.equal(venueSurface.scopeRule?.call, "inOrganisation");
+  assert.deepEqual(venueSurface.scopeRule.keyColumns, ["organisationId", "organisations.id"]);
+  assert.deepEqual(
+    venueSurface.scopeRule.lookups.map((lookup) => [lookup.from, lookup.column]),
+    [
+      ["organisationMembers", "organisationMembers.userId"],
+      ["organisations", "organisations.sponsorId"],
+    ],
+    "the only reads scoped without inOrganisation are the membership lookup and HQ's sponsor lookup",
+  );
 });
 
-test("a read by organisationId is scoped", () => {
+test("a read through inOrganisation is scoped, and so are the two named lookups", () => {
   const read = classify(`
     const rows = await db
       .select({ ref: organisationPlans.id, label: organisationPlans.label })
@@ -412,7 +425,37 @@ test("a read by organisationId is scoped", () => {
   assert.ok(read, "the venue surface did not recognise a read of organisationPlans");
   assert.equal(read.table, "organisationPlans");
   assert.equal(read.scoped, true);
-  assert.equal(read.evidence, "organisationId");
+  assert.equal(read.evidence, "inOrganisation(organisationPlans.organisationId)");
+
+  // Extra predicates passed to the call are AND-ed with the scope.
+  const withExtra = classify(`
+    const [row] = await db
+      .select({ ref: organisationPlans.id })
+      .from(organisationPlans)
+      .where(inOrganisation(organisationPlans.organisationId, scope, eq(organisationPlans.id, planRef)));
+  `, venueSurface);
+  assert.equal(withExtra?.scoped, true);
+
+  // The venue's own row is keyed by its id.
+  const venueRow = classify(`
+    const [row] = await db
+      .select({ name: organisations.name })
+      .from(organisations)
+      .where(inOrganisation(organisations.id, scope));
+  `, venueSurface);
+  assert.equal(venueRow?.scoped, true);
+  assert.equal(venueRow.evidence, "inOrganisation(organisations.id)");
+
+  // A scope call in an inner join's ON clause restricts the read to rows
+  // that match a row of the venue.
+  const innerScoped = classify(`
+    const rows = await db
+      .select({ kind: organisationEvents.kind })
+      .from(organisationEvents)
+      .innerJoin(organisationPlans, inOrganisation(organisationPlans.organisationId, scope, eq(organisationPlans.id, organisationEvents.planId)))
+      .where(eq(organisationEvents.kind, "plan_issued"));
+  `, venueSurface);
+  assert.equal(innerScoped?.scoped, true);
 
   // The membership lookup that resolves the venue from the session.
   const member = classify(`
@@ -423,7 +466,122 @@ test("a read by organisationId is scoped", () => {
   `, venueSurface);
   assert.ok(member);
   assert.equal(member.scoped, true);
-  assert.equal(member.evidence, "userId");
+  assert.equal(member.evidence, "organisationMembers.userId (in .where)");
+
+  // HQ's directory finds a venue by its sponsor id.
+  const sponsor = classify(`
+    const [row] = await db
+      .select({ ref: organisations.id })
+      .from(organisations)
+      .where(eq(organisations.sponsorId, sponsorId));
+  `, venueSurface);
+  assert.equal(sponsor?.scoped, true);
+  assert.equal(sponsor.evidence, "organisations.sponsorId (in .where)");
+});
+
+test("a column-to-column join on the tenant key is not scope: in an inner join, in the where, or through the members table", () => {
+  // The review's read (2026-12-03): another venue's record by plan id. The
+  // composite key makes the join name organisationId on both sides.
+  const innerJoin = classify(`
+    const rows = await db
+      .select({ kind: organisationEvents.kind })
+      .from(organisationEvents)
+      .innerJoin(organisationPlans, and(eq(organisationPlans.organisationId, organisationEvents.organisationId), eq(organisationPlans.id, organisationEvents.planId)))
+      .where(eq(organisationPlans.id, planId));
+  `, venueSurface);
+  assert.ok(innerJoin);
+  assert.equal(
+    innerJoin.scoped,
+    false,
+    "organisationId on both sides of an inner join restricts nothing and was accepted as venue scope",
+  );
+
+  const inWhere = classify(`
+    const rows = await db
+      .select({ kind: organisationEvents.kind })
+      .from(organisationEvents)
+      .innerJoin(organisationPlans, eq(organisationPlans.id, organisationEvents.planId))
+      .where(and(eq(organisationPlans.organisationId, organisationEvents.organisationId), eq(organisationPlans.id, planId)));
+  `, venueSurface);
+  assert.ok(inWhere);
+  assert.equal(inWhere.scoped, false, "a column-to-column organisationId equality in the where was accepted");
+
+  const throughMembers = classify(`
+    const rows = await db
+      .select({ kind: organisationEvents.kind })
+      .from(organisationEvents)
+      .innerJoin(organisationMembers, eq(organisationMembers.userId, organisationEvents.actorUserId))
+      .where(eq(organisationEvents.planId, planId));
+  `, venueSurface);
+  assert.ok(throughMembers);
+  assert.equal(throughMembers.scoped, false, "an inner join to the members table on a user id was accepted");
+});
+
+test("a scope call that restricts nothing is not scope", () => {
+  const cases = {
+    "inside or(": `
+      const [row] = await db
+        .select({ label: organisationPlans.label })
+        .from(organisationPlans)
+        .where(or(inOrganisation(organisationPlans.organisationId, scope), eq(organisationPlans.id, planRef)));
+    `,
+    "inside notInArray(": `
+      const rows = await db
+        .select({ kind: organisationEvents.kind })
+        .from(organisationEvents)
+        .where(notInArray(organisationEvents.planId, db.select({ id: organisationPlans.id }).from(organisationPlans).where(inOrganisation(organisationPlans.organisationId, scope))));
+    `,
+    "only in a left join": `
+      const rows = await db
+        .select({ kind: organisationEvents.kind })
+        .from(organisationEvents)
+        .leftJoin(organisationPlans, inOrganisation(organisationPlans.organisationId, scope))
+        .where(eq(organisationEvents.planId, planId));
+    `,
+    "only in orderBy": `
+      const rows = await db
+        .select({ label: organisationPlans.label })
+        .from(organisationPlans)
+        .orderBy(inOrganisation(organisationPlans.organisationId, scope));
+    `,
+    "with a column as the handle": `
+      const rows = await db
+        .select({ kind: organisationEvents.kind })
+        .from(organisationEvents)
+        .where(inOrganisation(organisationEvents.organisationId, organisationPlans.organisationId));
+    `,
+    "on a column that is not the tenant key": `
+      const [row] = await db
+        .select({ label: organisationPlans.label })
+        .from(organisationPlans)
+        .where(inOrganisation(organisationPlans.id, scope));
+    `,
+    "membership lookup compared with a column": `
+      const rows = await db
+        .select({ ref: organisationMembers.id })
+        .from(organisationMembers)
+        .innerJoin(organisationEvents, eq(organisationEvents.actorUserId, organisationMembers.userId))
+        .where(eq(organisationMembers.userId, organisationEvents.subjectUserId));
+    `,
+    "sponsor lookup from another table": `
+      const rows = await db
+        .select({ label: organisationPlans.label })
+        .from(organisationPlans)
+        .innerJoin(organisations, eq(organisations.id, organisationPlans.organisationId))
+        .where(eq(organisations.sponsorId, sponsorId));
+    `,
+    "a user id other than the membership lookup": `
+      const rows = await db
+        .select({ kind: organisationEvents.kind })
+        .from(organisationEvents)
+        .where(eq(organisationEvents.actorUserId, userId));
+    `,
+  };
+  for (const [name, src] of Object.entries(cases)) {
+    const read = classify(src, venueSurface);
+    assert.ok(read, `${name}: the venue surface did not recognise the read`);
+    assert.equal(read.scoped, false, `${name}: accepted as venue scope (evidence ${read.evidence})`);
+  }
 });
 
 test("with weak tokens off, a read by id, by token hash, or scoped only inside a left join is not", () => {
@@ -497,30 +655,42 @@ test("with weak tokens off, a read by id, by token hash, or scoped only inside a
   assert.equal(waived.waived, true);
 });
 
-test("a surface with no weakTokens key behaves as before", () => {
-  // The same read by id, on a copy of the venue surface with the key
-  // removed, falls back to the shared weak list and is accepted. So the
-  // refusal above comes from the override, not from anything else.
-  const withoutKey = { ...venueSurface };
-  delete withoutKey.weakTokens;
-  assert.equal(Object.hasOwn(withoutKey, "weakTokens"), false);
-  const read = classify(`
+test("a surface with no scopeRule or weakTokens key behaves as before", () => {
+  const byId = `
     const [row] = await db
       .select({ label: organisationPlans.label })
       .from(organisationPlans)
       .where(eq(organisationPlans.id, planRef));
-  `, withoutKey);
+  `;
+  // Without the scope rule, weakTokens: [] is the second lock: a read by id
+  // is still not scoped.
+  const withoutRule = { ...venueSurface };
+  delete withoutRule.scopeRule;
+  assert.equal(classify(byId, withoutRule)?.scoped, false);
+
+  // The same read by id, on a copy of the venue surface with both keys
+  // removed, falls back to the shared weak list and is accepted. So the
+  // refusal above comes from the surface's own keys, not from anything else.
+  const withoutKey = { ...withoutRule };
+  delete withoutKey.weakTokens;
+  assert.equal(Object.hasOwn(withoutKey, "weakTokens"), false);
+  const read = classify(byId, withoutKey);
   assert.ok(read);
   assert.equal(read.scoped, true);
   assert.equal(read.evidence, ".id (in .where)");
 
-  // The three existing surfaces carry no override, so they keep the
+  // The three existing surfaces carry neither key, so they keep the
   // by-authorized-id model they had.
   for (const surface of TENANT_SURFACES.filter((s) => s.id !== "organisations")) {
     assert.equal(
       Object.hasOwn(surface, "weakTokens"),
       false,
       `the ${surface.id} surface gained a weakTokens override`,
+    );
+    assert.equal(
+      Object.hasOwn(surface, "scopeRule"),
+      false,
+      `the ${surface.id} surface gained a scopeRule`,
     );
   }
   const tasksById = classify(`

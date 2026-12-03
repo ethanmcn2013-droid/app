@@ -53,7 +53,7 @@ Every choice here is a delegated decision under the programme's delegation, not 
 |---|---|---|
 | App `docs/projects/venue-console/DESIGN.md`, `BUILD-PLAN.md`, `decisions.md` and the proof folder `docs/projects/venue-console/evidence/` | WP-RECORDS | The design, the plan, the register of delegated decisions and open founder questions, and the text evidence they cite (D59), committed before any package starts. `decisions.md` changes in the same commit as any change to a pinned policy constant |
 | `src/server/db/schema.ts` | WP-DB | All five tables declared exactly as `DESIGN.md` section 2.3 |
-| `src/server/tenant-scope-rules.mjs` and its test | WP-DB | The fourth surface and strong tokens (section 8.3) before any package writes a read of a console table |
+| `src/server/tenant-scope-rules.mjs` and its test | WP-DB | The fourth surface, its scope rule and the strong tokens (section 8.3) before any package writes a read of a console table |
 | `drizzle/migration-ledger.json`, `drizzle/meta/_journal.json` | WP-DB | Nothing |
 | `src/lib/venue-console/*` (model, flags, policy, view-model, result, invitation-token, review-fixture, and tests) | WP-RULES | Every exported name in sections 3.1 and 6.2 |
 | `src/server/venue-console/test-support.ts`, `scripts/venue-console/run-package-tests.mjs` | WP-BASE | The fixture API below; the interim package runner. A package that needs another helper writes it inside its own test file |
@@ -120,7 +120,7 @@ Twenty-eight pinned files in all: twenty server files, refreshed by WP-REGISTER,
 
 **Before writing the files.** Read the ledger tail on `main` and on `release/january-2027`. If another entry already holds 48, that entry stays and the console takes the next free ordinal; `DESIGN.md` 2.5, "If 0048 is taken", lists every string a renumber touches. Do it again at the candidate step.
 
-**Exports.** From `src/server/db/schema.ts`, declared exactly as section 2.3: `organisations`, `organisationMembers`, `organisationInvitations`, `organisationPlans`, `organisationEvents`. From `tenant-scope-rules.mjs`: the fourth governed surface keyed on `organisation_id`, with strong tokens and the weak-token override (section 8.3). The migration is applied by the receipt runner as one `client.batch` (section 2.1).
+**Exports.** From `src/server/db/schema.ts`, declared exactly as section 2.3: `organisations`, `organisationMembers`, `organisationInvitations`, `organisationPlans`, `organisationEvents`. From `tenant-scope-rules.mjs`: the fourth governed surface keyed on `organisation_id`, with strong tokens, the weak-token override and its own scope rule, under which a console read is scoped only by `inOrganisation(` on the tenant key or by the membership or sponsor lookup (section 8.3, amended after the WP-DB review, `DESIGN.md` 14.5). The migration is applied by the receipt runner as one `client.batch` (section 2.1).
 
 **Consumes.** Nothing new. The ledger hash form is `canonicalFileSha256` (`scripts/db/migration-ledger.mjs:62-72`).
 
@@ -132,7 +132,7 @@ node --test src/server/tenant-scope-rules.test.mjs src/server/tenant-scope.test.
 corepack pnpm typecheck
 corepack pnpm lint
 ```
-On Linux CI, the two tenant-scope tests run in existing stages (`scripts/app-test-stages.json:74`, `:113`) at this package's head; the migration test first runs in WP-BASE's interim stage, and this package closes on that stage's first green run (rule 3, D58). The four data files (SQL, receipt, ledger, journal) go in one commit of their own (2.5). The migration test seeds a populated database at 0047 by plain SQL before applying 0048, reads its migration number from the id `0048_venue_console`, and covers the cases of `DESIGN.md` 9.4 (a 66-character bare string and an array refused by the object rule, 70- and 71-character objects refused by the length, 67- and 69-character objects accepted, codes in any ASCII case refused in labels and payloads, bad slugs refused, real and over-bound windows and revisions refused, the withdrawn unique index, and the later-migration status cases for `continuousProofIds`).
+On Linux CI, the two tenant-scope tests run in existing stages (`scripts/app-test-stages.json:74`, `:113`) at this package's head; the migration test first runs in WP-BASE's interim stage, and this package closes on that stage's first green run (rule 3, D58). The four data files (SQL, receipt, ledger, journal) go in one commit of their own (2.5). The migration test seeds a populated database at 0047 by plain SQL before applying 0048, reads its migration number from the id `0048_venue_console`, and covers the cases of `DESIGN.md` 9.4 (a 66-character bare string and an array refused by the object rule, 70- and 71-character objects refused by the length, 67- and 69-character objects accepted, codes in any ASCII case refused in labels and payloads, escaped, split and token payloads refused, ids that are not their prefix and 24 lowercase hex refused, a day on any entry but a start refused, bad slugs refused, real and over-bound windows and revisions refused, the withdrawn unique index, and the later-migration status cases for `continuousProofIds`).
 
 **Release order.** The data commit built here is for local and CI use only. To release, the four data files are rebuilt byte for byte as a migration-only candidate whose sole parent is the current `main` revision recorded as its base, leaving out `schema.ts`, the migration test and `package.json`, and `DEPLOY.md` section 4 is followed exactly (`DESIGN.md` 2.5). Applying it to production is a founder action (F17). After `main` receives 0048, `main` is merged into the console branch and main's received data files are taken byte for byte; the SQL, the receipt and their hashes are never regenerated, and if the branch's own data commit differs it is dropped rather than resolved by hand.
 
@@ -689,7 +689,7 @@ export async function removeTypedAddresses(database: VenueDb, input: { cutoffMs:
 export async function removeStaleInvitations(database: VenueDb, input: { cutoffMs: number }): Promise<{ removed: number }>;
 ```
 
-`account-erasure.ts` gains four statements over the console tables (section 8.1); `account-export.ts` gains the `venueStaff` section of `{ venueName, role, joinedAt }`-style entries with no organisation id, member id, address, label, code id or token hash (section 8.2).
+`account-erasure.ts` gains four statements over the console tables (section 8.1); `account-export.ts` gains the `venueStaff` section of `{ venueName, role, joinedAt }`-style entries with no organisation id, member id, address, label, code id or token hash (section 8.2); its invitations and record reads, by the account's own user id, carry the `// isolation-ok:` waivers of `DESIGN.md` 8.3, and its memberships read is the gate's membership lookup.
 
 **Consumes.** WP-DB's tables; WP-BASE's fixture (`seedPlanRow`, `claimAsCouple`, `snapshotTables`); existing `executeVenueIssuance` (`src/server/venue-issuance/store.ts:13`), `eraseAccountData` (`src/server/account-erasure.ts:164`).
 
