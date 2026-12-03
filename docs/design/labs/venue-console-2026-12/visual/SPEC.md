@@ -808,7 +808,7 @@ Once per day (keyed by date in `localStorage`; `?opening=1` forces it). Later ar
 | 120 | the unit |
 | 140 | all 80 seats appear together over 140; started fills land 220 each (opacity, scale .6 to 1) from 140 + 16ms per seat |
 | 160 | the ask form, the sentence and the allowance sentence |
-| 200 | the card rises 24px over 560, its opacity over 140 |
+| 200 | the card rises 24px over 560, its opacity over 140; its caption travels with it |
 | 240 | the legend |
 | 360 + 16 per seat | given outlines fade in over 220, the red ring with them |
 | 320 | Needs you |
@@ -826,7 +826,7 @@ Once per day (keyed by date in `localStorage`; `?opening=1` forces it). Later ar
 | 80 | the form's fields fade over 140; the left zone holds its height; the card does not move |
 | 140 | the given words cross-fade in over 220; the tabs and caption under the card fade out over 140; the compact allowance fades in over 220 with the numeral still at 57 and seat 24 ringed |
 | 160 | a copy of the card lifts from the card's own place to 1.04 and up 8px over 140 (`--ease`) |
-| 300 | the copy flies 560 to seat 24 on two wrappers: x and scale on `--travel`; y rising to an apex (30% of the distance, 120 to 640px) at 34% on `--ease`, then falling on `--travel`. Its face (type and paper) holds to 62% of the flight, then fades out by 88%; under it an outline layer drawn as `inset 0 0 0 (1.5 / final scale)px` fg stays, so it lands as the seat's given outline |
+| 300 | the copy flies 560 to seat 24 on two wrappers: x and scale on `--travel`; y rising to an apex (30% of the distance, 120 to 640px, and never past 16px inside the top of the shell) at 34% on `--ease`, then falling on `--travel`. Its face (type and paper) holds to 62% of the flight, then fades out by 88%; under it an outline layer drawn as `inset 0 0 0 (1.5 / final scale)px` fg stays, so it lands as the seat's given outline |
 | 860 | the copy is removed; seat 24 takes its given outline (140); one ripple in `#6f68ee`, scale 1 to 3.2 over 500; seat 25's indigo ring closes from 1.4 over 360; the numeral's changed digit rolls (old out to -0.25em, new in from 0.25em, opacity with them, 220); the rail's Plans counter updates without motion |
 | 980 | the new line is written under the receipt, in from -12px over 360 |
 | 1340 | still. The receipt card stays; focus is on the headline; the live region says "Plan sent to Orla & Conor. 56 plans left this year." |

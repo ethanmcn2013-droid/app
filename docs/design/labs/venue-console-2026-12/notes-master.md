@@ -441,3 +441,69 @@ Pass 2, on the final file:
 
 Frames were read back for every change at the sizes it touches. They are
 working files and are not committed.
+
+## Round 3: the recorded runs
+
+SPEC 13 item 3 asks for a recorded run of the gift and the first-of-day
+opening at 1440, watched before round one. Both were recorded with
+Playwright's `recordVideo` at 1440 x 900, motion on, in a fresh context so
+the opening plays as the first Home of the day without `?opening=1`. The
+gift types "Orla & Conor" into Home's field, gives by hand and lands on the
+given moment. Stills were cut from each video at 20 to 50ms steps and read
+back. The videos are working files and are not committed.
+
+### What the first recording showed, and what changed
+
+- **The card dipped under the cross-fade (SPEC 9.3, "the card does not
+  move").** The copy of the give view laid over the page for the cross-fade
+  still carried the give view's arrival class, so it replayed its 140ms fade
+  in from nothing over an opaque ground. For about 140ms the whole page,
+  card included, went dark grey before the given moment showed. The copy now
+  drops the arrival class; the card stays solid white from the press to the
+  given moment, and only the form and the words change.
+- **The flight left the screen (SPEC 9.3, the arc).** From the card's place
+  at 1440 the apex (30% of the distance) took the top of the flying copy
+  above the shell, where the flight layer clipped it. The arc is now held so
+  the copy's top edge turns at least 16px inside the shell. At 1440 that is
+  an apex of 180px, inside the spec's 120 to 640. SPEC 9.3 says so.
+- **The card's caption arrived alone (SPEC 9.2).** "The next one is plan 24
+  of 80." sat outside the card's arriving wrapper, so it showed at full
+  strength on an empty page before anything else, then the card rose over
+  it. It now travels with the card. SPEC 9.2 says so.
+
+### What the second recording shows
+
+The opening: kickers, then the headline and the 57, the ask, the card and
+its caption rising, the started squares filling in order, the given
+outlines and Needs you, then the indigo ring closing on plan 24 and one
+ripple leaving it; still before 1.4 seconds. The gift: the press, the form
+fading while the card holds, the given words, the copy lifting and arcing
+inside the shell to square 24, the square taking it, the next ring closing,
+57 rolling to 56, then Orla & Conor written into the register. The live
+region says "Plan made for Orla & Conor. It is ready to hand over. 56 plans
+left this year." and focus is on the headline. No console error, no request
+off the file system.
+
+### Round 3 gates, at the four sizes
+
+Run on 3 December 2026 on the final file, one at a time through the shared
+heavy queue, each measured run covering all sixteen states. No gate, config
+or assertion was changed.
+
+| Check | Command | Result |
+|---|---|---|
+| Measured, 1440 x 900, counter | `audit.mjs --lab=<lab> --viewport=1440x900` | exit 0. Totals all 0 |
+| Measured, 1440 x 900, register | the same with `--v=register` | exit 0. Totals all 0 |
+| Measured, 1280 x 800, counter | `--viewport=1280x800` | exit 0. Totals all 0 |
+| Measured, 1280 x 800, register | `--viewport=1280x800 --v=register` | exit 0. Totals all 0 |
+| Measured, 768 x 1024, counter | `--viewport=768x1024` | exit 0. Totals all 0 |
+| Measured, 768 x 1024, register | `--viewport=768x1024 --v=register` | exit 0. Totals all 0 |
+| Measured, 390 x 844, counter | `--viewport=390x844` | exit 0. Totals all 0 |
+| Measured, 390 x 844, register | `--viewport=390x844 --v=register` | exit 0. Totals all 0 |
+| Behaviour gate, full | `node interaction-check.mjs` | exit 0. 448 assertions, 0 failing |
+
+The frames in `shots/` were shot again after these changes (`shots.mjs`, 64
+frames: sixteen states at four sizes in the counter room). The Design
+Console and the Elevation Log were built from this file and checked
+(`verify-console.mjs`, `verify-artifact.mjs` in light, dark and phone); they
+are build output, published by the lead, and not committed.

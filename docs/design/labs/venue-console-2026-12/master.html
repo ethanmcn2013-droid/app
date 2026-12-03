@@ -2039,7 +2039,8 @@ html.anim .ok-mark { transition: opacity 220ms var(--ease); }
       <h1 class="h64" data-head tabindex="-1" data-in style="--d:80ms">${first ? "Who gets the first one?" : "Who is it for?"}</h1>${askForm({ d: "160ms" })}${askNote({ d: "160ms" })}
       <div class="home-phone-obj ph-only"><div data-in="card" style="--d:200ms">${cardHtml({ label: S.homeNames, mini: true, live: true })}</div>
         <div class="hpo-r">${numeralHtml(c.left)}<p class="unit">Plans left of ${c.allowance}</p><p class="s13 cc-cap">The next one is plan ${c.given + 1}.</p></div></div></div>`;
-    const card = `<div class="hs-card nophone"><div data-in="card" style="--d:200ms">${cardHtml({ label: S.homeNames, live: true })}</div>${cap}</div>`;
+    /* The caption travels with the card, so the opening never shows it alone. */
+    const card = `<div class="hs-card nophone"><div data-in="card" style="--d:200ms">${cardHtml({ label: S.homeNames, live: true })}${cap}</div></div>`;
     const year = `<div class="hs-year"><p class="k allow-k nophone" data-in>Your plans this year</p><div class="nophone">${numeralHtml(c.left, { d: "80ms" })}<p class="unit" data-in style="--d:120ms">Plans left of ${c.allowance} this year</p></div>${allowLine(c, { d: "160ms" })}</div>`;
     const shelf = `<div class="hs-shelf"><div class="is-shelf" data-in style="--d:240ms">${shelfHtml(c)}${legendHtml(c)}</div><div data-in style="--d:240ms">${tickLine(c, { key: true })}</div></div>`;
     const top = `<section class="stage hs" aria-label="${first ? "Give your first plan, and this year's plans" : "Give a plan, and this year's plans"}">
@@ -2807,7 +2808,9 @@ html.anim .ok-mark { transition: opacity 220ms var(--ease); }
     const ax = a.left - R.left, ay = a.top - R.top, dx = b.left - a.left, dy = b.top - a.top;
     const sx = b.width / a.width, sy = b.height / a.height, s = Math.max(sx, sy);
     const dist = Math.hypot(dx, dy), apex = Math.min(640, Math.max(120, dist * 0.3));
-    const peak = Math.min(0, dy) - apex;
+    /* The arc never takes the copy past the top of the console: its top
+       edge turns at least 16px inside the shell. */
+    const peak = Math.max(Math.min(0, dy) - apex, 16 - ay);
     layer.insertAdjacentHTML("beforeend", `<div class="flight g-paper" style="left:${ax}px;top:${ay}px"><div class="fl-x"><div class="fl-y"><div class="fl-s">${card.outerHTML.replace(" data-receipt", "")}<span class="fl-ring" style="box-shadow:inset 0 0 0 ${(1.5 / s).toFixed(2)}px #ffffff"></span></div></div></div></div>`);
     const fl = layer.lastElementChild, fx = $(".fl-x", fl), fy = $(".fl-y", fl), fs = $(".fl-s", fl), face = $(".card", fl), ring = $(".fl-ring", fl);
     fy.animate([{ transform: "translateY(0)" }, { transform: "translateY(-8px)" }], { duration: 140, easing: EASE, fill: "forwards" });
@@ -2840,6 +2843,9 @@ html.anim .ok-mark { transition: opacity 220ms var(--ease); }
     ghost.className = "fl-view";
     ghost.style.cssText = `left:${m.left - R.left}px;top:${m.top - R.top}px;width:${m.width}px;height:${m.height}px`;
     const inner = main.firstElementChild.cloneNode(true);
+    /* The give view may still carry its arrival; the copy must not replay
+       it, or the card dips to the ground under the cross-fade. */
+    inner.classList.remove("is-arriving");
     inner.style.transform = `translateY(${-main.scrollTop}px)`;
     $$("[id]", inner).forEach((n) => n.removeAttribute("id"));
     ghost.appendChild(inner);
