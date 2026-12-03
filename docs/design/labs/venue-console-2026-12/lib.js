@@ -155,6 +155,40 @@
     return Math.ceil(days.length % 2 ? days[Math.floor(mid)] : (days[mid - 1] + days[mid]) / 2);
   }
 
+  /** Started, by the way each plan reached its couple, with complementary
+   *  suppression: when one route's rate is withheld and the totals are on
+   *  the same page, the other route's rate would give it away, so both are
+   *  withheld. A route with nothing given leaves nothing to work out. */
+  function startedSplit(dv) {
+    const d = dv || byDelivery();
+    const both = d.email.given > 0 && d.code.given > 0;
+    const withheld = both ? !(d.email.rate && d.code.rate) : !(d.email.rate || d.code.rate);
+    return { withheld, email: withheld ? null : d.email.rate, code: withheld ? null : d.code.rate };
+  }
+  /** Whole days since the venue gave a plan: 0 on the day it was given. */
+  const daysWaiting = (plan) => Math.max(0, daysBetween(dayOf(plan.made), todayIso));
+  /** "Given today", "1 day waiting", "43 days waiting". */
+  function waitWords(plan) {
+    const n = daysWaiting(plan);
+    return n === 0 ? "Given today" : n === 1 ? "1 day waiting" : `${n} days waiting`;
+  }
+  /** Plans given in each week of the allowance year so far, Monday first.
+   *  What the venue did, so never withheld. Withdrawn plans are not counted. */
+  function weeklyGifts() {
+    const year = F.venue.allowanceYear;
+    if (!year) return [];
+    const out = [];
+    for (let start = year.start; start <= todayIso; start = addDays(start, 7)) {
+      const end = addDays(start, 7);
+      out.push({
+        start,
+        partial: end > addDays(todayIso, 1),
+        n: F.plans.filter((p) => p.state !== "withdrawn" && dayOf(p.made) >= start && dayOf(p.made) < end).length,
+      });
+    }
+    return out;
+  }
+
   /* ── Order ────────────────────────────────────────────────────────
      Who has not started sits above who has. Among those waiting: what could
      not be delivered first, then the soonest wedding, then no date. */
@@ -239,6 +273,7 @@
     plan(id) { return F.plans.find((p) => p.id === id); },
     redeemLink(plan) { return `app.signalstudio.ie/redeem/${plan.code}`; },
     term, leftWords, counts, shownAllowance, showCount, rate, byDelivery, typicalDaysToStart,
+    startedSplit, daysWaiting, waitWords, weeklyGifts,
     waiting, started, withdrawn, waitingOrder,
     can, ROLE_WORDS,
     /** Escape fixture text before it goes into innerHTML. */
