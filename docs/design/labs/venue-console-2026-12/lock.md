@@ -299,6 +299,38 @@ What this sets:
 - **Not yet answered:** the review's other seven decisions and his wider
   feedback. Nothing is planned or built until he gives it.
 
+20. After reading the review, on its other seven decisions: "Okay, this is
+    great work. I'm actually kind of shocked at the score because I actually
+    really liked how it looked. But if you're saying we're talking about a
+    6.5 lowest seat, then we need to do a lot better." and "So we can go
+    with your recommendations on everything." He then asked for a technical
+    plan for Opus 5.5 to execute, with Fable 5.2 writing it: "give Opus 5.5
+    everything it needs in this plan and report the plan back to me."
+
+What this sets, decision by decision, as the review recommended:
+
+- **2. The seal lifts off whole and is never torn.** Its shape, size and
+  place stay. It is the venue's square. The ampersand stays on the card.
+- **3. No change to the time budgets or the ladders.** Venue moments stay at
+  1400 ms or under. The couple's opening is counted from their press.
+- **4. No line written by the venue on the card in this round.** The cover
+  is rebuilt without it.
+- **5. Cost and length words.** The length line stays once on the couple's
+  page. Still his: one sentence on cost, which he writes or approves, and
+  whether the printed card may carry the length line. Until he rules, the
+  build shows no cost sentence and paper carries no length.
+- **6. The venue sees "Started" with the day, on its next visit.** Not live
+  at the desk.
+- **7. The couple's page may know a plan is gone before sign-in, state
+  only.** Recorded for the console's server work. Not built in the gift.
+- **8. A message for the venue to paste into a text.** Built with a
+  proposed sentence. Still his: approving that sentence before it is
+  treated as final.
+
+Still his by the standing gates, and shown to him rendered before they are
+locked: the pick between versions of the couple's opening, and the rebuilt
+cover before it joins the baseline.
+
 ## Decisions this lock supersedes
 
 | Standing decision | Status after the lock |
