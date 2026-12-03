@@ -1,0 +1,84 @@
+{
+  "seat": "UI composition",
+  "candidates": [
+    {
+      "key": "d1",
+      "score": 7.2,
+      "surfaces": { "shell": 7.5, "home": 6.8, "tasks": 7.5, "projects": 7.6, "timeline": 7.0, "plan": 6.8, "phone": 7.0 },
+      "strengths": [
+        "The tightest grid of the four: one 292px left edge and one 1384px right edge hold from Home through Projects, Timeline and Plan, and every section is a bordered panel with an identical 20px header inset, so the app reads as one tool.",
+        "Projects is the best working composition in the set: name, standing, tasks and a shared Gantt in one table with the today rule running unbroken through the rows and through the inline peek, which pushes siblings down in flow instead of covering them.",
+        "Driven: moving a card to Done updates the bar (5 to 6, 38% to 46%), the side tiles and the sidebar Tasks count (24 to 23) together; the edit panel's connector drops from the selected mark at x=588 straight to the panel."
+      ],
+      "findings": [
+        { "id": "d1-plan-rail-label-collisions", "element": "d1-plan--1440x900 and d1-edit: milestone labels above the rail", "problem": "Above-rail labels are centred on their marks with no leaders and stack in two tiers: on the y=471 baseline '18 Apr', 'NEXT' and 'Send the invitations' run together with gaps of about 15px, and 'Choose the evening music 29 Aug' floats alone on a third tier at y=445. The eye cannot tell which mark owns which label.", "fix": "Use one row of two-line labels below the rail (nine marks at about 117px each fit in the 1052px plot, as d2 and the guest page already show) and keep only the NEXT and FOR GUESTS tags above the rail.", "cost": 0.4 },
+        { "id": "d1-home-no-dominant", "element": "d1-home--1440x900: next-big-day tile vs KPI strip and Coming up", "problem": "The countdown numeral is about 56px in a 312px tile beside four 40px KPI numerals in tiles of the same height, with a 350px Gantt beneath. Nothing earns the first fixation: Home reads as a dashboard of equals, and '79', the product's spine, weighs the same as 'Open 24'.", "fix": "Give the next big day a full-width band above the KPI strip, with a numeral of at least 96px and the rail at real width, or span it across two KPI columns. Keep the four KPIs as one row beneath.", "cost": 0.4 },
+        { "id": "d1-countdown-column-ragged", "element": "d1-timeline--1440x900: .tl-cd-num and b.tl-name", "problem": "Measured: the numerals' right edges sit at 399, 390, 395, 399 and 383, and the project names start at 431, 422, 427, 431 and 415. The numeral and text group is centred per row, so the column the eye scans has a 16px ragged left edge.", "fix": "Give the numeral cell a fixed 96px width, right-aligned with tabular figures, so every name starts at one x (416).", "cost": 0.2 },
+        { "id": "d1-gantt-name-truncation", "element": "d1-home Coming up and d1-home--1440x1600: project column", "problem": "Standing text shares the 240px name line, which truncates 'Ashgrove Tiles te…' and 'Saltbox supper cl…'. Milestone labels in the plot sit about 16px above their rails and cross the month gridlines.", "fix": "Put the standing on a second line (or a dot plus tooltip) and widen the column to 280px. Give the milestone labels a solid ground chip so the gridlines stop behind them.", "cost": 0.2 },
+        { "id": "d1-phone-grid-slips", "element": "d1-peek--390x844 sheet plot; d1-plan--390x844 stats grid", "problem": "In the peek sheet the mini Gantt runs edge to edge: the 'Today · 16 Jul' chip is at x=3 and the Jul column starts at x=0, while every other block is inset 16px, and a 70px empty band follows the rail (y 460 to 530). In the plan's stats grid the second-row labels are vertically centred: 'Following' sits at y=434 and 'Next email' and 'Team' at y=442.", "fix": "Inset the plot to the sheet's 16px margin and clamp its height to the rail. Top-align the stat cells.", "cost": 0.2 }
+      ],
+      "memorable": "The today rule: one vertical line that runs through the Coming up table and on through the expanded peek, so every project and the open timeline share one 'now'."
+    },
+    {
+      "key": "d2",
+      "score": 7.0,
+      "surfaces": { "shell": 6.9, "home": 7.0, "tasks": 6.9, "projects": 6.5, "timeline": 6.8, "plan": 8.0, "phone": 7.5 },
+      "strengths": [
+        "Disciplined outer geometry at rest: the content column holds exactly 64px inside the sheet on both sides (352 to 1364), and the floating sidebar card mirrors the sheet's radius and inset, which makes the floor and sheet feel deliberate.",
+        "The plan is the best single composition in the set: the numeral, a quiet right column (date, standing, tasks, guest link) and one row of two-line rail labels with the month axis beneath, nothing stacked and nothing colliding.",
+        "The Tasks segmented bar is ordered in the board's column order (to do through done) with a count in each segment, so the bar reads as a map of the columns below it."
+      ],
+      "findings": [
+        { "id": "d2-peek-covers-and-scrolls", "element": "d2-peek--1440x900; driven hover on Projects", "problem": "Driven: resting on Mara & Finn scrolls the sheet by 233px (measured scrollTop) and opens a 590px card that lies over the Ashgrove, Maureen's 60th, Saltbox and Nora & Cian rows (elementFromPoint on Ashgrove's and Saltbox's names returns the peek). The next visible row is Aisling & Tom (429), so the list's order collapses under the pointer.", "fix": "Grow the peek in flow and push the siblings down (as d1 does), or open it in place without any scroll driven by hover. Never cover sibling rows.", "cost": 0.5 },
+        { "id": "d2-header-budget", "element": "d2-timeline, d2-tasks, d2-projects at 1440x900", "problem": "On working views the mono eyebrow, a 64px display title and a multi-line summary take 300 to 350px: Timeline's first rail sits at y=425 with 2.5 of 6 projects above the fold, the Tasks board starts at y=443 and the first Projects row at y=392. The summary paragraph on Timeline wraps to three lines and orphans 'is today.'", "fix": "On working views use a 40px title and a one-line summary and drop the eyebrow, so content starts by y of about 240 and four countdown rows fit on the first screen.", "cost": 0.5 },
+        { "id": "d2-home-empty-quadrant", "element": "d2-home--1440x900: rail at y=136 and 79 at y=290", "problem": "The rail that belongs to the countdown sits at the top of the page, separated from its numeral by the greeting and the title. Beside the numeral, a 480 by 370px area (x 880 to 1364, y 190 to 560) is empty.", "fix": "Put the rail under the numeral and date line, as Master 4 does, and use the right column for the date, place, next milestone and the two actions, as d2's own plan view already does.", "cost": 0.4 },
+        { "id": "d2-collapsed-margins", "element": "d2-collapsed--1440x900: content column", "problem": "Measured: with the rail collapsed, 'This week' starts at x=152 and its meta ends at x=1272 in a sheet that runs from 88 to 1428, so the left margin is 64px and the right is 156px. The column keeps its width but anchors left.", "fix": "Let the column grow to the sheet minus 64px on each side, or centre the max-width column.", "cost": 0.3 },
+        { "id": "d2-coming-up-right-edge", "element": "d2-plan--1440x1600: .tl-cu-date vs .d2-section-meta", "problem": "Measured: the row dates end at x=924 while the section meta and the dividers end at x=952, so the right edge is ragged by 28px, from a gutter held back for an unseen chevron.", "fix": "Show the chevron on hover inside the 28px, or end the dates at 952.", "cost": 0.1 }
+      ],
+      "memorable": "Home's monumental 79: a numeral nearly 280px tall that answers 'what is next' before anything else on the page is read."
+    },
+    {
+      "key": "d3",
+      "score": 4.9,
+      "surfaces": { "shell": 4.2, "home": 5.5, "tasks": 6.0, "projects": 4.3, "timeline": 5.0, "plan": 5.5, "phone": 5.0 },
+      "strengths": [
+        "Tasks has a sound board rhythm: equal columns, a one-line descriptor under each heading and a vertical Done rail that saves width.",
+        "The plan pairs the editing list with a live phone preview of what guests see, which shows the cause and effect in one frame."
+      ],
+      "findings": [
+        { "id": "d3-projects-empty", "element": "d3-projects--1440x900", "problem": "Four KPI tiles (y 225 to 402) outweigh a list of one project at y 486 to 545, leaving 345px of empty sheet. The first fixation lands on '0 projects at risk', not on a project.", "fix": "Make the project list the object of the page and either drop the tiles or reduce them to one line of figures.", "cost": 0.6 },
+        { "id": "d3-sidebar-crowding", "element": "d3 sidebar, every desk frame", "problem": "About 30 rows at 900px tall overflow the rail. Labels truncate ('Teacher h…', 'Student …', 'Share a pl…') and, collapsed, the rail shows clipped 'Coming s' text.", "fix": "Apply the decided information architecture; with about 15 rows it fits without scrolling.", "cost": 0.6 },
+        { "id": "d3-timeline-legend-load", "element": "d3-timeline--1440x900", "problem": "A nine-key legend on two rows and a five-chip status row sit above the plot, which starts at y=351. Four bar fills compete, and month labels clip at the right ('No').", "fix": "Use countdown rails in a single mark language with no legend.", "cost": 0.5 },
+        { "id": "d3-fab-collision", "element": "Floating chat button at x 1364 to 1416, y 824 to 876", "problem": "The button lies over content: on d3-edit it covers the right end of the 'Where guests see it' select (whose right edge is at 1380), and on d3-home it covers the '6 new mentions' card.", "fix": "Remove the floating button; Chat lives in the sidebar.", "cost": 0.3 },
+        { "id": "d3-home-dead-band", "element": "d3-home--1440x900: Done this week card", "problem": "A band of about 190px is empty between the sentence (y=307) and the bars (about y=500), and the card's weight sits at its bottom edge.", "fix": "Anchor the chart under the sentence and let the card's height follow its content.", "cost": 0.3 }
+      ],
+      "memorable": "None."
+    },
+    {
+      "key": "d4",
+      "score": 7.6,
+      "surfaces": { "shell": 7.8, "home": 8.1, "tasks": 7.5, "projects": 6.9, "timeline": 7.8, "plan": 8.0, "phone": 7.3 },
+      "strengths": [
+        "Home has the clearest hierarchy in the set: the darker stage carries the name, the 79, a right column of date, progress, next milestone and actions, then the full rail with labels and the 'After that' pair. The eye goes 79, then Mara & Finn, then 3 October, then the rail, which is the right order.",
+        "The countdowns spine on Timeline turns the list into a timeline: dates sit on a vertical rule with flags, 'Today 16 Jul' and the wrapped project sit above it, and the gaps between big days are labelled '6 days later' and '15 days later'. The composition itself encodes the time.",
+        "Editing in place is precisely anchored: the panel's caret sits at x=710, directly under the selected 'Send the invitations' mark at x=710, and the add affordance sits between two marks on the rail. Driven: Mark done lands the card in Done, empties To check to a dashed placeholder and offers Undo in a toast."
+      ],
+      "findings": [
+        { "id": "d4-stage-edge-offset", "element": "d4-home and d4-plan at 1440x900 and 1440x1600: .hstage and .pstage vs .t-section", "problem": "Measured: stage content starts at x=306 (the greeting, 'Next big day', 'After that', the plan h1), while the sections below start at x=296 ('This week', 'Needs a look', 'Coming up'). Every Home and plan has a 10px stepped left edge. The stage itself is inset 10px from the sheet (258 against 248) and so runs 38px outside the content column on each side.", "fix": "Pick one edge: set the stage's horizontal padding to 38px so inner content lands on 296 (the stage may still break out), or move the sections to 306.", "cost": 0.3 },
+        { "id": "d4-peek-void", "element": "d4-peek--1440x900 expanded card", "problem": "The expanded card has a dead zone of about 290 by 260px (x 740 to 1030, y 290 to 560). 'Open timeline' and 'Open tasks' (y=600) float 160px below the details they act on (the last row is at y=434), and 'Menu tasting at The Orch…' truncates in a 330px column with room to spare.", "fix": "Put the actions directly under Next three dates, pull the rail up to about y=480 and drop the card's height by about 120px. Let the right column hold the full milestone name.", "cost": 0.4 },
+        { "id": "d4-projects-bento-holes", "element": "d4-projects--1440x900: Mara & Finn hero card and Ashgrove card", "problem": "The hero rail stacks labels in three tiers: 'Send the invitations 8 Aug' above the rail (y 490 to 526) presses into the 'TODAY 16 JUL NEXT' tag at y=524, and two tiers below with leader lines reach y=692. The Ashgrove card beside it has an empty band of about 140px between 'days until the team day' (about y=460) and its rail (about y=607).", "fix": "In the hero use one row of two-line labels, as on the plan. In secondary cards put the rail under the numeral and let the height follow the content, or give the grid equal-height rows that the content fills.", "cost": 0.4 },
+        { "id": "d4-kpi-label-misalign", "element": "d4-home This week strip: fourth card", "problem": "The labels 'Open', 'Due this week' and 'Late' sit at y=827 but 'Done this week' at y=819: its subline wraps to three lines ('4 fewer than this time last week') and the block is vertically centred. The top-right sparkbars also crowd the label.", "fix": "Top-align the label block and use the same short form as the others: '4 fewer than last week'.", "cost": 0.1 },
+        { "id": "d4-bar-order-vs-columns", "element": "d4-tasks--1440x900 progress bar and legend", "problem": "The bar and its legend run Done, To check, Waiting, In progress, To do: the reverse of the board's columns (To do through Done) directly beneath. The eye reading down from the bar to the columns has to flip.", "fix": "Order the segments in column order, so Done grows from the right, above its own column.", "cost": 0.1 }
+      ],
+      "memorable": "The countdowns spine: big days hung on a vertical time rule with 'Today' and '6 days later' between them, so the gap between deadlines becomes part of the layout."
+    }
+  ],
+  "ship": "d4",
+  "graft": [
+    "From d1: the Projects table (name, standing, tasks, shared Gantt) with the today rule running unbroken through the rows, and its in-flow peek that pushes siblings down. Use it in place of d4's bento, which leaves holes.",
+    "From d2: the plan's single row of two-line rail labels with the month axis under it, applied everywhere d4 stacks labels in tiers (the Projects hero, the peek).",
+    "From d2: the Tasks bar ordered in column order with a count in each segment.",
+    "From d1: the edit panel's vertical connector from the selected mark, as a second cue beside d4's caret when the panel is far below the rail."
+  ],
+  "distance": "d4 is about 1.9 points from 9.5 under this lens. About 0.8 is polish over one or two rounds: one left edge (the 10px stage offset), one gutter width (48 against 73px today), column heads that share a top, top-aligned KPI blocks, and no voids in the peek or the secondary cards. About 0.7 is a rebuild of Projects and the peek: replace the uneven bento with d1's table-plus-Gantt, which pushes rows in flow, and draw the peek as a short card whose actions sit with their content. The last 0.4 is a density decision the founder should make knowingly: working views (Timeline, Tasks) spend 200 to 250px on display headers, so only two countdown cards fit per screen. A coordinator who opens this several times a day needs four to six. Plan for two polish rounds and one medium build, not a different direction."
+}

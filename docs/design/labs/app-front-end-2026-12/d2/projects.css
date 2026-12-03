@@ -1,0 +1,232 @@
+/* d2 Projects and the peek. Built from d2/system.css parts; colours are roles or a role at an alpha. */
+
+.pj-title { margin-top: var(--s-3); }
+.pj-lede { margin-top: var(--s-4); max-width: none; font-variant-numeric: tabular-nums; text-wrap: balance; }
+.pj-head + .pj-sec { margin-top: var(--s-7); }
+.pj-sec .d2-section-head { align-items: center; margin-bottom: var(--s-2); }
+.pj-filter button .mono { font-size: 11px; line-height: 16px; color: var(--ink-3); }
+.pj-filter button[aria-checked="true"] .mono { color: var(--ink-2); }
+.pj-none { padding: var(--s-6) 0; font-size: var(--t-body); line-height: var(--t-body-lh); color: var(--ink-3); }
+
+/* ── The index: one line per project ──────────────────────────────── */
+.pj-rows { display: flex; flex-direction: column; }
+.pj-item { position: relative; }
+.pj-item + .pj-item { border-top: 1px solid var(--line); }
+.pj-item[hidden] { display: none; }
+.pj-item[hidden] + .pj-item, .pj-rows > .pj-item:not([hidden]) ~ .pj-item:not([hidden]) { border-top: 1px solid var(--line); }
+
+.pj-row {
+  position: relative; display: grid; grid-template-columns: minmax(0, 272px) minmax(0, 1fr) 128px 156px; align-items: center; column-gap: 40px;
+  min-height: 120px; padding: 20px 20px; margin: 0 -20px; border-radius: var(--r-lg);
+  color: var(--ink); text-decoration: none;
+  transition: background-color var(--dur-1) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
+}
+.pj-row:hover { background: var(--d2-wash-1); }
+.pj-row:focus-visible { outline-offset: -2px; }
+
+.pj-ident { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pj-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pj-name .d2-swatch { width: 10px; height: 10px; }
+.pj-name { align-items: flex-start; }
+.pj-name .d2-swatch { margin-top: 9px; }
+.pj-name-t { font-size: 22px; line-height: 28px; letter-spacing: -0.02em; font-weight: 600; color: var(--ink); text-wrap: balance; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pj-meta { padding-left: 20px; font-size: var(--t-small); line-height: var(--t-small-lh); color: var(--ink-3); }
+.pj-standing { display: flex; align-items: center; gap: 8px; padding-left: 20px; font-size: var(--t-small); line-height: var(--t-small-lh); color: var(--ink-2); }
+.pj-tone { width: 7px; height: 7px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1.5px var(--ink-3); margin-left: -15px; margin-right: 0; }
+.pj-standing--warn { color: var(--warn-text); }
+.pj-standing--warn .pj-tone { background: var(--warn); box-shadow: none; }
+.pj-standing--done { color: var(--ink-3); }
+.pj-standing--done .pj-tone { background: var(--ink-3); box-shadow: none; }
+.pj-why { color: var(--ink-3); }
+.pj-why::before { content: "·"; margin-right: 8px; color: var(--ink-3); }
+
+.pj-time { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pj-rail { display: block; margin: -6px -14px -4px -14px; }
+.pj-rail .rl { --rl-ground: var(--sheet); }
+.pj-row:hover .pj-rail .rl, .pj-item.is-peeking .pj-rail .rl { --rl-ground: var(--sheet); }
+.pj-next { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: var(--t-small); line-height: var(--t-small-lh); color: var(--ink-3); white-space: nowrap; }
+.pj-next-w { color: var(--ink-2); font-weight: 600; }
+.pj-next-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
+.pj-next-d { font-size: var(--t-micro); line-height: var(--t-small-lh); color: var(--ink-3); }
+
+.pj-prog { display: flex; flex-direction: column; gap: 10px; }
+.pj-mb { display: flex; height: 6px; margin: 0 -1px; }
+.pj-mb-seg { position: relative; flex: 0 1 0px; min-width: 0; transition: flex-grow var(--dur-4) var(--ease-out); }
+.pj-mb-seg > span { position: absolute; inset: 0 1px; border-radius: 1px; }
+.pj-prog-t { font-size: var(--t-small); line-height: var(--t-small-lh); color: var(--ink-3); }
+.pj-prog-t .mono { color: var(--ink); }
+
+.pj-count { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
+.pj-num-row { display: flex; align-items: baseline; gap: 6px; }
+.pj-num { font-size: 56px; line-height: 56px; letter-spacing: -0.045em; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.pj-num--word { font-size: 22px; line-height: 28px; letter-spacing: -0.02em; color: var(--ink-3); }
+.pj-unit { font-size: var(--t-small); line-height: var(--t-small-lh); color: var(--ink-3); }
+.pj-date { font-size: var(--t-micro); line-height: var(--t-micro-lh); color: var(--ink-3); }
+
+.pj-item.is-wrapped .pj-name-t, .pj-item.is-wrapped .pj-prog-t .mono { color: var(--ink-2); }
+
+/* ── The peek: the line lifts into a card and its own timeline grows out of it ──
+   One rail and one numeral per project at all times: while the peek is open the
+   line keeps only its name, kind and standing; its rail and numeral have moved
+   into the card (d2/projects.js, the morph). */
+.pj-item.is-peeking { z-index: 8; }
+.pj-item.is-peeking .pj-row {
+  background: var(--surface); border-radius: var(--r-lg) var(--r-lg) 0 0;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+.pj-item.is-peeking.is-above .pj-row { border-radius: 0 0 var(--r-lg) var(--r-lg); }
+.pj-item.is-peeking .pj-row:hover { background: var(--surface); }
+.pj-item.is-peeking .pj-rail .rl { --rl-ground: var(--surface); }
+/* The parts that moved into the card leave the line at once; the rest step back. */
+.pj-item.is-peeking .pj-rail, .pj-item.is-peeking .pj-num { visibility: hidden; }
+.pj-item.is-peeking .pj-next, .pj-item.is-peeking .pj-prog, .pj-item.is-peeking .pj-unit, .pj-item.is-peeking .pj-date {
+  opacity: 0; transition: opacity var(--dur-2) var(--ease-out);
+}
+.pj-item.is-closing .pj-next, .pj-item.is-closing .pj-prog, .pj-item.is-closing .pj-unit, .pj-item.is-closing .pj-date {
+  opacity: 1; transition: opacity var(--dur-3) var(--ease-out) 60ms;
+}
+
+.pj-peek {
+  position: absolute; left: -20px; right: -20px; top: 100%; z-index: 9;
+}
+/* The card's ground grows from the line's edge; its content is not clipped, so the
+   rail and the numeral can travel in from the line above. */
+.pj-peek::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  border-radius: 0 0 var(--r-xl) var(--r-xl); background: var(--surface);
+  box-shadow: var(--shadow-float);
+  clip-path: inset(-1px -40px -40px -40px);
+  animation: pj-grow var(--dur-4) var(--ease-out) both;
+}
+.pj-item.is-above .pj-peek { top: auto; bottom: 100%; }
+.pj-item.is-above .pj-peek::before { border-radius: var(--r-xl) var(--r-xl) 0 0; clip-path: inset(-40px -40px -1px -40px); animation-name: pj-grow-up; }
+.pj-item.is-still .pj-peek::before { animation: none; }
+@keyframes pj-grow { from { clip-path: inset(-1px -40px 100% -40px); } to { clip-path: inset(-1px -40px -40px -40px); } }
+@keyframes pj-grow-up { from { clip-path: inset(100% -40px -1px -40px); } to { clip-path: inset(-40px -40px -1px -40px); } }
+.pj-item.is-closing .pj-peek::before { animation: pj-shrink var(--dur-3) var(--ease-out) both; }
+.pj-item.is-closing.is-above .pj-peek::before { animation-name: pj-shrink-up; }
+@keyframes pj-shrink { from { clip-path: inset(-1px -40px -40px -40px); } to { clip-path: inset(-1px -40px 100% -40px); } }
+@keyframes pj-shrink-up { from { clip-path: inset(-40px -40px -1px -40px); } to { clip-path: inset(100% -40px -1px -40px); } }
+
+.pj-pk-in { position: relative; padding: 8px 40px 32px 40px; box-shadow: inset 1px 0 0 var(--line-2), inset -1px 0 0 var(--line-2), inset 0 -1px 0 var(--line-2); border-radius: 0 0 var(--r-xl) var(--r-xl); }
+.pj-item.is-above .pj-pk-in { box-shadow: inset 1px 0 0 var(--line-2), inset -1px 0 0 var(--line-2), inset 0 1px 0 var(--line-2); padding: 32px 40px 8px 40px; border-radius: var(--r-xl) var(--r-xl) 0 0; }
+
+/* What travels: the numeral and the rail. What arrives: everything else, 120ms on. */
+.pj-peek.is-morphing .pj-pk-unit, .pj-peek.is-morphing .pj-pk-when, .pj-peek.is-morphing .pj-pk-actions, .pj-peek.is-morphing .pj-pk-foot,
+.pj-peek.is-morphing .rl-label, .pj-peek.is-morphing .rl-flag, .pj-peek.is-morphing .rl-months, .pj-peek.is-morphing .rl-today, .pj-peek.is-morphing .rl-today-label {
+  opacity: 0;
+}
+.pj-peek.is-arriving .pj-pk-unit, .pj-peek.is-arriving .pj-pk-when, .pj-peek.is-arriving .pj-pk-foot,
+.pj-peek.is-arriving .rl-label, .pj-peek.is-arriving .rl-flag, .pj-peek.is-arriving .rl-months, .pj-peek.is-arriving .rl-today, .pj-peek.is-arriving .rl-today-label {
+  animation: pj-in var(--dur-4) var(--ease-out) 120ms both;
+}
+.pj-peek.is-arriving .pj-pk-actions { animation: pj-in-plain var(--dur-3) var(--ease-out) 160ms both; }
+.pj-peek.is-arriving .pj-pk-foot { animation-delay: 180ms; }
+@keyframes pj-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes pj-in-plain { from { opacity: 0; } to { opacity: 1; } }
+.pj-item.is-closing .pj-pk-unit, .pj-item.is-closing .pj-pk-when, .pj-item.is-closing .pj-pk-actions, .pj-item.is-closing .pj-pk-foot,
+.pj-item.is-closing .rl-label, .pj-item.is-closing .rl-flag, .pj-item.is-closing .rl-months, .pj-item.is-closing .rl-today, .pj-item.is-closing .rl-today-label {
+  opacity: 0; transition: opacity var(--dur-2) var(--ease-out);
+}
+/* Reduced motion: a plain cross-fade, nothing travels. */
+.pj-item.is-fading .pj-peek { animation: pj-in-plain 180ms linear both; }
+.pj-item.is-fading .pj-peek::before { animation: none; }
+.pj-item.is-closing.is-fading .pj-peek { animation: pj-out-plain 180ms linear both; }
+@keyframes pj-out-plain { to { opacity: 0; } }
+
+.pj-pk-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; padding-top: 28px; border-top: 1px solid var(--line); }
+.pj-item.is-above .pj-pk-top { border-top: 0; padding-top: 0; }
+/* On the desk the actions sit up in the line, where its numeral was. */
+.pj-peek .pj-pk-actions { position: absolute; right: 40px; top: -60px; transform: translateY(-50%); align-items: center; }
+.pj-item.is-above .pj-peek .pj-pk-actions { top: auto; bottom: -60px; transform: translateY(50%); }
+.pj-pk-tasks { margin-right: 8px; font-size: var(--t-small); line-height: var(--t-small-lh); color: var(--ink-3); white-space: nowrap; }
+.pj-pk-tasks .mono { color: var(--ink); }
+.pj-pk-big { display: flex; align-items: flex-end; gap: 16px; }
+.pj-pk-num { display: inline-block; font-size: 120px; line-height: 0.82; letter-spacing: -0.06em; font-weight: 600; color: var(--ink); margin-left: -0.04em; font-variant-numeric: tabular-nums; will-change: transform; }
+.pj-pk-num--word { font-size: 56px; line-height: 60px; letter-spacing: -0.04em; color: var(--ink-2); }
+.pj-pk-unit { display: flex; flex-direction: column; padding-bottom: 2px; font-size: var(--t-lede); line-height: 26px; letter-spacing: -0.01em; color: var(--ink-2); }
+.pj-pk-when { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: var(--s-4); font-size: var(--t-small); line-height: var(--t-small-lh); color: var(--ink-2); }
+.pj-pk-dot { width: 3px; height: 3px; border-radius: 50%; background: var(--ink-3); flex: none; }
+.pj-pk-actions { display: flex; align-items: center; gap: 8px; flex: none; padding-bottom: 2px; }
+.pj-pk-open .d2-i { transition: transform var(--dur-2) var(--ease-out); }
+.pj-pk-open:hover .d2-i { transform: translateX(2px); }
+
+.pj-pk-rail { margin: var(--s-5) -14px 0 -14px; }
+.pj-pk-rail .rl { --rl-ground: var(--surface); --rl-month-line: var(--line-2); }
+
+.pj-pk-foot { padding-top: var(--s-4); border-top: 1px solid var(--line); }
+.pj-pk-label { font-size: var(--t-small); line-height: var(--t-small-lh); color: var(--ink-3); }
+.pj-pk-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: var(--s-3); }
+.pj-pk-three li { display: flex; align-items: flex-start; gap: 14px; min-width: 0; }
+.pj-pk-d { display: flex; align-items: baseline; gap: 4px; flex: none; min-width: 60px; }
+.pj-pk-d .n { font-size: 28px; line-height: 32px; letter-spacing: -0.03em; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.pj-pk-d .u { font-size: var(--t-micro); line-height: var(--t-micro-lh); color: var(--ink-3); }
+.pj-pk-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-top: 2px; }
+.pj-pk-t .t { font-size: var(--t-body); line-height: var(--t-body-lh); color: var(--ink); }
+.pj-pk-t .s { display: flex; align-items: center; gap: 8px; font-size: var(--t-micro); line-height: var(--t-micro-lh); color: var(--ink-3); white-space: nowrap; }
+.pj-pk-three li.is-first .s > span:first-child { color: var(--ink-2); font-weight: 600; }
+
+/* ── Phone: the index stacks; the peek is a bottom sheet ──────────── */
+.pj-scrim { position: fixed; inset: 0; z-index: 64; background: var(--scrim); animation: d2-fade var(--dur-3) var(--ease-out) both; }
+.pj-scrim.is-closing { animation: pj-fade-out var(--dur-3) var(--ease-out) both; }
+@keyframes pj-fade-out { to { opacity: 0; } }
+.pj-sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 65; max-height: calc(100% - 48px); overflow: hidden auto; overscroll-behavior: contain;
+  border-radius: var(--r-xl) var(--r-xl) 0 0; background: var(--surface); box-shadow: var(--shadow-float);
+  padding: 0 20px 28px 20px; scrollbar-width: none;
+  animation: pj-rise var(--dur-4) var(--ease-out) both;
+  transition: transform var(--dur-3) var(--ease-out);
+}
+.pj-sheet:focus { outline: none; }
+.pj-sheet.is-closing { animation: pj-sink var(--dur-3) var(--ease-out) both; }
+@keyframes pj-rise { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes pj-sink { to { transform: translateY(100%); } }
+.pj-sheet-grab { display: flex; justify-content: center; align-items: center; height: 28px; margin: 0 -20px; cursor: grab; touch-action: none; }
+.pj-sheet-grab span { width: 36px; height: 4px; border-radius: var(--r-pill); background: var(--line-2); }
+.pj-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pj-sheet-title { display: flex; align-items: center; gap: 10px; font-size: var(--t-title); line-height: var(--t-title-lh); letter-spacing: var(--t-title-tr); font-weight: 600; color: var(--ink); }
+.pj-sheet-title .d2-swatch { width: 10px; height: 10px; }
+.pj-sheet-close { width: 40px; height: 40px; margin-right: -8px; }
+.pj-sheet-body .pj-pk-top { flex-direction: column; align-items: stretch; gap: 0; padding-top: 20px; margin-top: 14px; }
+.pj-sheet-body .pj-pk-num { font-size: 96px; }
+.pj-sheet-body .pj-pk-unit { font-size: 17px; line-height: 23px; }
+.pj-sheet-body .pj-pk-when { flex-direction: column; align-items: flex-start; gap: 2px; }
+.pj-sheet-body .pj-pk-when .pj-pk-dot { display: none; }
+.pj-sheet-body .pj-pk-actions { order: 3; margin-top: 0; padding: 0; }
+.pj-sheet-body .pj-pk-rail { margin: var(--s-4) -6px 0 -6px; }
+.pj-sheet-body .pj-pk-rail .rl { --rl-ground: var(--surface); }
+.pj-sheet-body .pj-pk-three { grid-template-columns: 1fr; gap: 0; margin-top: var(--s-2); }
+.pj-sheet-body .pj-pk-three li { padding: 10px 0; }
+.pj-sheet-body .pj-pk-three li + li { border-top: 1px solid var(--line); }
+.pj-sheet-body { display: flex; flex-direction: column; }
+.pj-sheet .pj-pk-actions { position: static; transform: none; }
+.pj-sheet > .pj-pk-actions {
+  position: sticky; bottom: 0; z-index: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  margin: var(--s-4) -20px -28px -20px; padding: 12px 20px 28px 20px; background: var(--surface); box-shadow: 0 -1px 0 var(--line);
+}
+.pj-sheet > .pj-pk-actions .d2-btn { height: 44px; font-size: var(--t-body); line-height: var(--t-body-lh); }
+
+@media (max-width: 767px) {
+  .pj-head + .pj-sec { margin-top: var(--s-7); }
+  .pj-sec .d2-section-head { flex-wrap: wrap; row-gap: 8px; }
+  .pj-row {
+    grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "ident count" "time time" "prog prog";
+    row-gap: 14px; column-gap: 16px; min-height: 0; padding: 20px 12px; margin: 0 -12px;
+  }
+  .pj-ident { grid-area: ident; }
+  .pj-count { grid-area: count; align-self: start; }
+  .pj-time { grid-area: time; }
+  .pj-prog { grid-area: prog; flex-direction: row; align-items: center; gap: 12px; }
+  .pj-mb { flex: 1; }
+  .pj-name-t { font-size: 20px; line-height: 26px; }
+  .pj-num { font-size: 40px; line-height: 44px; }
+  .pj-rail { margin: -6px -10px -6px -10px; }
+  .pj-next { font-size: var(--t-micro); line-height: var(--t-micro-lh); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Reduced motion: the peek and the sheet fade; nothing grows, rises or draws. */
+  .pj-sheet { animation: pj-fade 180ms linear both; animation-duration: 180ms !important; }
+  .pj-peek::before { animation: none !important; clip-path: none; }
+}
+@keyframes pj-fade { from { opacity: 0; } to { opacity: 1; } }

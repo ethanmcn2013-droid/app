@@ -1,0 +1,480 @@
+{
+  "d3-home--1440x900": {
+    "frame": "d3-home--1440x900",
+    "route": "/app/home",
+    "interaction": [],
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "finalUrl": "/app/home",
+    "theme": "dark",
+    "title": "Home · Signal Studio",
+    "sidewaysScroll": 0,
+    "h1": [
+      "Good morning, Orla"
+    ],
+    "saved": [
+      "reference/today/today-home--1440x900.png",
+      "shots/d3-home--1440x900.png"
+    ]
+  },
+  "d3-tasks--1440x900": {
+    "frame": "d3-tasks--1440x900",
+    "route": "/app/tasks",
+    "interaction": [],
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "finalUrl": "/app/tasks",
+    "theme": "dark",
+    "title": "Board · Tasks · Signal Studio",
+    "sidewaysScroll": 0,
+    "h1": [
+      "Tasks"
+    ],
+    "saved": [
+      "reference/today/today-tasks--1440x900.png",
+      "shots/d3-tasks--1440x900.png"
+    ]
+  },
+  "d3-projects--1440x900": {
+    "frame": "d3-projects--1440x900",
+    "route": "/app/project",
+    "interaction": [],
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "finalUrl": "/app/project",
+    "theme": "dark",
+    "title": "Signal Studio",
+    "sidewaysScroll": 0,
+    "h1": [
+      "Projects"
+    ],
+    "saved": [
+      "reference/today/today-projects--1440x900.png",
+      "shots/d3-projects--1440x900.png"
+    ]
+  },
+  "d3-peek--1440x900": {
+    "frame": "d3-peek--1440x900",
+    "route": "/app/project",
+    "interaction": [
+      "clicked [data-console-row][aria-haspopup=\"dialog\"] (The Orchard, events. On track. Show a summary. Open now)",
+      "dialog open: 1"
+    ],
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "finalUrl": "/app/project",
+    "theme": "dark",
+    "title": "Signal Studio",
+    "sidewaysScroll": 0,
+    "h1": [
+      "Projects"
+    ],
+    "saved": [
+      "reference/today/today-peek--1440x900.png",
+      "shots/d3-peek--1440x900.png"
+    ]
+  },
+  "d3-timeline--1440x900": {
+    "frame": "d3-timeline--1440x900",
+    "route": "/app/timeline",
+    "interaction": [],
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "finalUrl": "/app/timeline",
+    "theme": "dark",
+    "title": "Timeline · Signal Studio",
+    "sidewaysScroll": 0,
+    "h1": [
+      "Timeline"
+    ],
+    "saved": [
+      "reference/today/today-timeline--1440x900.png",
+      "shots/d3-timeline--1440x900.png"
+    ]
+  },
+  "d3-calendar--1440x900": {
+    "frame": "d3-calendar--1440x900",
+    "route": "/app/timeline",
+    "interaction": [],
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "finalUrl": "/app/timeline",
+    "theme": "dark",
+    "title": "Timeline · Signal Studio",
+    "sidewaysScroll": 0,
+    "h1": [
+      "Timeline"
+    ],
+    "saved": [
+      "reference/today/today-calendar--1440x900.png",
+      "shots/d3-calendar--1440x900.png"
+    ]
+  },
+  "d3-plan--1440x900": {
+    "frame": "d3-plan--1440x900",
+    "route": "/app/timeline/mara-finn",
+    "interaction": [],
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "finalUrl": "/app/timeline/mara-finn",
+    "theme": "dark",
+    "title": "mara-finn · Timeline · Signal Studio",
+    "sidewaysScroll": 0,
+    "h1": [
+      "Mara & Finn",
+      "Mara & Finn"
+    ],
+    "saved": [
+      "reference/today/today-plan--1440x900.png",
+      "shots/d3-plan--1440x900.png"
+    ]
+  },
+  "d3-edit--1440x900": {
+    "frame": "d3-edit--1440x900",
+    "route": "/app/timeline/mara-finn",
+    "interaction": [
+      "unsettled milestone rows: 7",
+      "clicked milestone row (Menu tasting at The Orchard, 1 Aug, in 16 days)"
+    ],
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "finalUrl": "/app/timeline/mara-finn",
+    "theme": "dark",
+    "title": "mara-finn · Timeline · Signal Studio",
+    "sidewaysScroll": 0,
+    "h1": [
+      "Mara & Finn",
+      "Mara & Finn"
+    ],
+    "saved": [
+      "reference/today/today-edit--1440x900.png",
+      "shots/d3-edit--1440x900.png"
+    ]
+  },
+  "d3-guest--1440x900": {
+    "frame": "d3-guest--1440x900",
+    "route": "/app/timeline/mara-finn",
+    "interaction": [
+      "clicked a[aria-label=\"Preview\"] (Preview)"
+    ],
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "finalUrl": "/app/timeline/mara-finn/preview",
+    "theme": "dark",
+    "title": "Preview · Timeline · Signal Studio",
+    "sidewaysScroll": 0,
+    "h1": [
+      "Mara & Finn"
+    ],
+    "saved": [
+      "reference/today/today-guest--1440x900.png",
+      "shots/d3-guest--1440x900.png"
+    ]
+  },
+  "d3-collapsed--1440x900": {
+    "frame": "d3-collapsed--1440x900",
+    "route": "/app/home",
+    "interaction": [
+      "clicked button[aria-label=\"Collapse sidebar\"] (Collapse sidebar)"
+    ],
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "finalUrl": "/app/home",
+    "theme": "dark",
+    "title": "Home · Signal Studio",
+    "sidewaysScroll": 0,
+    "h1": [
+      "Good morning, Orla"
+    ],
+    "saved": [
+      "reference/today/today-collapsed--1440x900.png",
+      "shots/d3-collapsed--1440x900.png"
+    ]
+  },
+  "d3-switcher--1440x900": {
+    "frame": "d3-switcher--1440x900",
+    "route": "/app/home",
+    "interaction": [],
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "finalUrl": "/app/home",
+    "theme": "dark",
+    "title": "Home · Signal Studio",
+    "sidewaysScroll": 0,
+    "h1": [
+      "Good morning, Orla"
+    ],
+    "saved": [
+      "reference/today/today-switcher--1440x900.png",
+      "shots/d3-switcher--1440x900.png"
+    ]
+  },
+  "d3-account--1440x900": {
+    "frame": "d3-account--1440x900",
+    "route": "/app/home",
+    "interaction": [
+      "clicked button[aria-label^=\"Account:\"] (Account: Demo operator)"
+    ],
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "finalUrl": "/app/home",
+    "theme": "dark",
+    "title": "Home · Signal Studio",
+    "sidewaysScroll": 0,
+    "h1": [
+      "Good morning, Orla"
+    ],
+    "saved": [
+      "reference/today/today-account--1440x900.png",
+      "shots/d3-account--1440x900.png"
+    ]
+  },
+  "d3-home--390x844": {
+    "frame": "d3-home--390x844",
+    "route": "/app/home",
+    "interaction": [],
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "finalUrl": "/app/home",
+    "theme": "dark",
+    "title": "Home · Signal Studio",
+    "sidewaysScroll": 0,
+    "h1": [
+      "Good morning, Orla"
+    ],
+    "saved": [
+      "reference/today/today-home--390x844.png",
+      "shots/d3-home--390x844.png"
+    ]
+  },
+  "d3-tasks--390x844": {
+    "frame": "d3-tasks--390x844",
+    "route": "/app/tasks",
+    "interaction": [],
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "finalUrl": "/app/tasks",
+    "theme": "dark",
+    "title": "Board · Tasks · Signal Studio",
+    "sidewaysScroll": 0,
+    "h1": [
+      "Tasks"
+    ],
+    "saved": [
+      "reference/today/today-tasks--390x844.png",
+      "shots/d3-tasks--390x844.png"
+    ]
+  },
+  "d3-projects--390x844": {
+    "frame": "d3-projects--390x844",
+    "route": "/app/project",
+    "interaction": [],
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "finalUrl": "/app/project",
+    "theme": "dark",
+    "title": "Signal Studio",
+    "sidewaysScroll": 0,
+    "h1": [
+      "Projects"
+    ],
+    "saved": [
+      "reference/today/today-projects--390x844.png",
+      "shots/d3-projects--390x844.png"
+    ]
+  },
+  "d3-peek--390x844": {
+    "frame": "d3-peek--390x844",
+    "route": "/app/project",
+    "interaction": [
+      "clicked [data-console-row][aria-haspopup=\"dialog\"] (The Orchard, events. On track. Show a summary. Open now)",
+      "dialog open: 1"
+    ],
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "finalUrl": "/app/project",
+    "theme": "dark",
+    "title": "Signal Studio",
+    "sidewaysScroll": 0,
+    "h1": [
+      "Projects"
+    ],
+    "saved": [
+      "reference/today/today-peek--390x844.png",
+      "shots/d3-peek--390x844.png"
+    ]
+  },
+  "d3-timeline--390x844": {
+    "frame": "d3-timeline--390x844",
+    "route": "/app/timeline",
+    "interaction": [],
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "finalUrl": "/app/timeline",
+    "theme": "dark",
+    "title": "Timeline · Signal Studio",
+    "sidewaysScroll": 0,
+    "h1": [
+      "Timeline"
+    ],
+    "saved": [
+      "reference/today/today-timeline--390x844.png",
+      "shots/d3-timeline--390x844.png"
+    ]
+  },
+  "d3-plan--390x844": {
+    "frame": "d3-plan--390x844",
+    "route": "/app/timeline/mara-finn",
+    "interaction": [],
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "finalUrl": "/app/timeline/mara-finn",
+    "theme": "dark",
+    "title": "mara-finn · Timeline · Signal Studio",
+    "sidewaysScroll": 0,
+    "h1": [
+      "Mara & Finn",
+      "Mara & Finn"
+    ],
+    "saved": [
+      "reference/today/today-plan--390x844.png",
+      "shots/d3-plan--390x844.png"
+    ]
+  },
+  "d3-drawer--390x844": {
+    "frame": "d3-drawer--390x844",
+    "route": "/app/home",
+    "interaction": [
+      "clicked button[aria-label=\"Open navigation\"] (Open navigation)"
+    ],
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "finalUrl": "/app/home",
+    "theme": "dark",
+    "title": "Home · Signal Studio",
+    "sidewaysScroll": 0,
+    "h1": [
+      "Good morning, Orla"
+    ],
+    "saved": [
+      "reference/today/today-drawer--390x844.png",
+      "shots/d3-drawer--390x844.png"
+    ]
+  },
+  "d3-home--1440x900-light": {
+    "frame": "d3-home--1440x900-light",
+    "route": "/app/home",
+    "interaction": [],
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "finalUrl": "/app/home",
+    "theme": "light",
+    "title": "Home · Signal Studio",
+    "sidewaysScroll": 0,
+    "h1": [
+      "Good morning, Orla"
+    ],
+    "saved": [
+      "reference/today/today-home--1440x900-light.png",
+      "shots/d3-home--1440x900-light.png"
+    ]
+  },
+  "d3-projects--1440x900-light": {
+    "frame": "d3-projects--1440x900-light",
+    "route": "/app/project",
+    "interaction": [],
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "finalUrl": "/app/project",
+    "theme": "light",
+    "title": "Signal Studio",
+    "sidewaysScroll": 0,
+    "h1": [
+      "Projects"
+    ],
+    "saved": [
+      "reference/today/today-projects--1440x900-light.png",
+      "shots/d3-projects--1440x900-light.png"
+    ]
+  },
+  "d3-plan--1440x900-light": {
+    "frame": "d3-plan--1440x900-light",
+    "route": "/app/timeline/mara-finn",
+    "interaction": [],
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "finalUrl": "/app/timeline/mara-finn",
+    "theme": "light",
+    "title": "mara-finn · Timeline · Signal Studio",
+    "sidewaysScroll": 0,
+    "h1": [
+      "Mara & Finn",
+      "Mara & Finn"
+    ],
+    "saved": [
+      "reference/today/today-plan--1440x900-light.png",
+      "shots/d3-plan--1440x900-light.png"
+    ]
+  },
+  "d3-home--1440x1600": {
+    "frame": "d3-home--1440x1600",
+    "route": "/app/home",
+    "interaction": [],
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "finalUrl": "/app/home",
+    "theme": "dark",
+    "title": "Home · Signal Studio",
+    "sidewaysScroll": 0,
+    "h1": [
+      "Good morning, Orla"
+    ],
+    "saved": [
+      "reference/today/today-home--1440x1600.png",
+      "shots/d3-home--1440x1600.png"
+    ]
+  },
+  "d3-plan--1440x1600": {
+    "frame": "d3-plan--1440x1600",
+    "route": "/app/timeline/mara-finn",
+    "interaction": [],
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "finalUrl": "/app/timeline/mara-finn",
+    "theme": "dark",
+    "title": "mara-finn · Timeline · Signal Studio",
+    "sidewaysScroll": 0,
+    "h1": [
+      "Mara & Finn",
+      "Mara & Finn"
+    ],
+    "saved": [
+      "reference/today/today-plan--1440x1600.png",
+      "shots/d3-plan--1440x1600.png"
+    ]
+  }
+}

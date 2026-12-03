@@ -1,0 +1,226 @@
+/*
+ * Lab.rail: Master 4's marks and rail (reference/master4/M4-Core.dc.html, m4.css).
+ *
+ * Sizes, strokes and type are Master 4's. Colours are the lab's token roles, read
+ * through private --rl-* properties so a direction can seat the rail on another
+ * ground without touching the marks:
+ *
+ *   .my-card .rl { --rl-ground: var(--surface); }
+ *
+ * The meaning never changes: indigo is Next (and focus), ink is "for you" and the
+ * final, grey is done. Nothing else carries colour.
+ */
+.rl {
+  --rl-ground: var(--sheet);        /* fills hollow marks so the track never shows through */
+  --rl-track: var(--line-2);        /* M4 edge-soft: the line between marks */
+  --rl-done: var(--ink-3);          /* M4 ink-3: done marks and the done stretch */
+  --rl-todo: var(--ink-3);          /* M4 edge: the upcoming ring (3:1 non-text contrast) */
+  --rl-ink: var(--ink);
+  --rl-ink-2: var(--ink-2);
+  --rl-ink-3: var(--ink-3);
+  --rl-accent: var(--accent);
+  --rl-accent-soft: var(--accent-soft);
+  --rl-tag-wash: var(--accent-soft);
+  --rl-tag-text: var(--accent-text);
+  --rl-month-line: var(--line);
+  --rl-tip-bg: var(--btn);
+  --rl-tip-fg: var(--on-btn);
+  --rl-focus: var(--focus, var(--accent));
+  --rl-ease: var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  position: relative;
+  display: block;
+  font-family: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--rl-ink);
+}
+.rl *, .rl *::before, .rl *::after { box-sizing: border-box; }
+.rl .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.rl ol { margin: 0; padding: 0; list-style: none; }
+
+/* ── the marks (Master 4 sizes) ──────────────────────────────────── */
+.rl-mark { display: flex; align-items: center; justify-content: center; flex: none; border-radius: 50%; }
+.rl-mark svg { display: block; }
+/* Done: 14px grey with a tick */
+.rl-mark--done { width: 14px; height: 14px; background: var(--rl-done); color: var(--rl-ground); }
+.rl-mark--done svg { width: 8px; height: 8px; }
+/* Deadline passed: grey, no tick */
+.rl-mark--passed { width: 12px; height: 12px; background: var(--rl-done); }
+/* Next: indigo ring and dot */
+.rl-mark--next { width: 28px; height: 28px; border: 1.5px solid var(--rl-accent); background: var(--rl-ground); }
+.rl-mark--next .rl-core { width: 14px; height: 14px; border-radius: 50%; background: var(--rl-accent); }
+/* Upcoming: 12px ring */
+.rl-mark--upcoming { width: 12px; height: 12px; border: 1.5px solid var(--rl-todo); background: var(--rl-ground); }
+.rl-mark--more { border-style: dashed; }
+/* For you: ink ring (its flag sits above) */
+.rl-mark--foryou { width: 14px; height: 14px; border: 2px solid var(--rl-ink); background: var(--rl-ground); }
+/* Final: ink ring with a flag; final and next: indigo; final and done: filled ink */
+.rl-mark--final { width: 28px; height: 28px; border: 1.5px solid var(--rl-ink); background: var(--rl-ground); color: var(--rl-ink); }
+.rl-mark--final svg { width: 12px; height: 12px; }
+.rl-mark--final-next { border-color: var(--rl-accent); color: var(--rl-accent); }
+.rl-mark--final-done { background: var(--rl-ink); color: var(--rl-ground); }
+
+/* Next pulses twice, then holds (Master 4: 2.4s, ease-in-out, two cycles). */
+.rl-pulse { animation: rl-pulse 2.4s ease-in-out 2; animation-delay: calc(0ms - var(--rl-elapsed, 0ms)); }
+@keyframes rl-pulse { 0%, 100% { box-shadow: 0 0 0 0 var(--rl-accent-soft); } 50% { box-shadow: 0 0 0 6px var(--rl-accent-soft); } }
+
+/* ── horizontal ──────────────────────────────────────────────────── */
+.rl--h { width: 100%; }
+.rl-track { position: absolute; height: 1px; background: var(--rl-track); }
+.rl-done { position: absolute; height: 2px; border-radius: 1px; background: var(--rl-done); }
+.rl-item { position: absolute; top: 0; width: 28px; height: 100%; }
+.rl--mini .rl-item { width: 14px; }
+.rl-box, .rl-hit { position: absolute; left: 0; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; }
+.rl--full .rl-box, .rl--full .rl-hit { top: 30px; }
+.rl--compact .rl-box, .rl--compact .rl-hit { top: 18px; }
+.rl--mini .rl-box, .rl--mini .rl-hit { top: 1px; width: 14px; height: 14px; }
+.rl-hit { padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; font: inherit; cursor: default; }
+.rl--interactive .rl-hit { cursor: pointer; }
+/* A 44px target around every mark button, without moving the mark. */
+.rl-hit::after { content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); border-radius: 50%; }
+.rl-hit:focus-visible { outline: 2px solid var(--rl-focus); outline-offset: 3px; }
+.rl--interactive .rl-hit .rl-mark { transition: transform var(--dur-2, 140ms) var(--rl-ease); }
+.rl--interactive .rl-hit:hover .rl-mark { transform: scale(1.12); }
+.rl-item--selected .rl-hit .rl-mark, .rl-item--selected .rl-box .rl-mark { box-shadow: 0 0 0 3px var(--rl-ground), 0 0 0 4.5px var(--rl-ink-2); }
+
+/* Flags: Next in indigo, For you in ink. 12px caps (Master 4's only 12px use). */
+.rl-flag, .rl-today-label {
+  position: absolute; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.1em;
+  text-transform: uppercase; white-space: nowrap; color: var(--rl-ink);
+}
+.rl-flag--next { color: var(--rl-accent); }
+.rl-today-label { transform: translateX(-50%); color: var(--rl-ink-2); }
+.rl-today { position: absolute; width: 1px; height: 18px; background: var(--rl-ink-2); }
+
+/* Labels: Master 4 type (14/18 title, two lines at most; 13/17 date). */
+.rl-label { position: absolute; display: block; }
+.rl-title {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: 14px; line-height: 18px; font-weight: 400; color: var(--rl-ink);
+}
+.rl-label--strong .rl-title { font-weight: 600; }
+.rl-label--done .rl-title { color: var(--rl-ink-2); }
+.rl-date { display: block; margin-top: 4px; font-size: 13px; line-height: 17px; color: var(--rl-ink-3); }
+.rl--compact .rl-title { -webkit-line-clamp: 1; display: block; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; line-height: 16px; }
+.rl--compact .rl-date { margin-top: 2px; font-size: 12px; line-height: 16px; }
+.rl--interactive .rl-label { cursor: pointer; }
+
+/* Tips: an unlabelled mark shows its name and date on hover, focus or tap. */
+.rl-tip { position: absolute; left: 14px; bottom: 36px; width: 0; height: 0; z-index: 5; pointer-events: none; opacity: 0; visibility: hidden; transform: translateY(4px); transition: opacity 0.15s, transform 0.15s, visibility 0.15s; }
+.rl--mini .rl-tip { left: 7px; bottom: 20px; }
+.rl-tip-inner { position: absolute; bottom: 0; padding: 6px 10px; border-radius: 8px; background: var(--rl-tip-bg); color: var(--rl-tip-fg); font-size: 13px; line-height: 18px; white-space: nowrap; }
+.rl-hit:hover .rl-tip, .rl-hit:focus-visible .rl-tip, .rl-tip.rl-tip--open { opacity: 1; visibility: visible; transform: none; }
+.rl-tip.rl-tip--off { opacity: 0 !important; visibility: hidden !important; }
+
+/* Month line under the labels (full size only). */
+.rl-months { position: absolute; inset: 0; pointer-events: none; }
+.rl-month { position: absolute; text-align: center; font-size: 13px; line-height: 18px; white-space: nowrap; color: var(--rl-ink-3); }
+.rl-month-line { position: absolute; height: 1px; background: var(--rl-month-line); }
+.rl-month-break { position: absolute; width: 10px; height: 10px; display: block; color: var(--rl-ink-3); }
+
+/* Add between marks: a quiet "+" that appears on hover and focus. */
+.rl-insert, .rl-vinsert {
+  position: absolute; height: 28px; padding: 0; border: 0; background: transparent; color: var(--rl-ink-2);
+  display: flex; align-items: center; justify-content: center; cursor: pointer; font: inherit;
+}
+.rl-plus {
+  display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%;
+  border: 1px solid var(--rl-track); background: var(--rl-ground); color: var(--rl-ink-2);
+  opacity: 0; transform: scale(0.6);
+  transition: opacity var(--dur-2, 140ms) var(--rl-ease), transform var(--dur-2, 140ms) var(--rl-ease), color var(--dur-1, 80ms), border-color var(--dur-1, 80ms);
+}
+.rl-plus svg { width: 12px; height: 12px; }
+.rl-insert:hover .rl-plus, .rl-insert:focus-visible .rl-plus, .rl-insert--shown .rl-plus,
+.rl-vinsert:hover .rl-plus, .rl-vinsert:focus-visible .rl-plus { opacity: 1; transform: none; }
+.rl-insert:hover .rl-plus, .rl-vinsert:hover .rl-plus { color: var(--rl-ink); border-color: var(--rl-ink-3); }
+.rl-insert:focus-visible, .rl-vinsert:focus-visible { outline: none; }
+.rl-insert:focus-visible .rl-plus, .rl-vinsert:focus-visible .rl-plus { outline: 2px solid var(--rl-focus); outline-offset: 2px; }
+
+/* ── mini: marks only, for cards and the sidebar ─────────────────── */
+.rl--mini .rl-mark--done { width: 8px; height: 8px; }
+.rl--mini .rl-mark--done svg { width: 6px; height: 6px; }
+.rl--mini .rl-mark--passed { width: 7px; height: 7px; }
+.rl--mini .rl-mark--next { width: 14px; height: 14px; border-width: 1.25px; }
+.rl--mini .rl-mark--next .rl-core { width: 6px; height: 6px; }
+.rl--mini .rl-mark--upcoming { width: 7px; height: 7px; border-width: 1.25px; }
+.rl--mini .rl-mark--foryou { width: 8px; height: 8px; border-width: 1.5px; }
+.rl--mini .rl-mark--final { width: 14px; height: 14px; border-width: 1.25px; }
+.rl--mini .rl-mark--final svg { width: 7px; height: 7px; }
+.rl--mini .rl-done { height: 1.5px; }
+.rl--mini .rl-hit::after { width: 24px; height: 24px; }
+
+/* ── vertical: Master 4's phone list ─────────────────────────────── */
+.rl-vlist { margin: 0; padding: 0; }
+.rl-vrow { position: relative; display: grid; grid-template-columns: 52px 28px minmax(0, 1fr); column-gap: 12px; }
+.rl-vdate { padding-top: 13px; text-align: right; font-size: 13px; line-height: 18px; white-space: nowrap; color: var(--rl-ink-3); }
+.rl-vmarkcol { position: relative; }
+.rl-vline { position: absolute; left: 13.5px; width: 1px; background: var(--rl-track); }
+.rl-vline--done { left: 13px; width: 2px; background: var(--rl-done); }
+.rl-vline--top { top: 0; height: 22px; }
+.rl-vline--bottom { top: 22px; bottom: 0; }
+.rl-vbox { position: absolute; left: 0; top: 8px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; }
+.rl-vbody { display: block; min-width: 0; padding: 11px 0 18px; text-align: left; }
+.rl-vbody--btn { width: 100%; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; border-radius: 8px; }
+/* The row body shares .rl-hit for roving focus; undo the horizontal mark box. */
+.rl .rl-vrow .rl-vbody--btn { position: static; top: auto; left: auto; width: 100%; height: auto; display: block; border-radius: 8px; }
+.rl .rl-vrow .rl-vbody--btn::after { content: none; }
+.rl-vbody--btn:hover .rl-vtitle { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: var(--rl-ink-3); }
+.rl-vbody--btn:focus-visible { outline: 2px solid var(--rl-focus); outline-offset: 2px; }
+.rl-vhead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.rl-vtitle { font-size: 16px; line-height: 22px; font-weight: 400; color: var(--rl-ink); }
+.rl-vtitle--strong { font-weight: 600; }
+.rl-vtitle--done { color: var(--rl-ink-2); }
+.rl-vsub { display: block; margin-top: 2px; font-size: 14px; line-height: 20px; color: var(--rl-ink-2); }
+.rl-vsub--fy { color: var(--rl-ink); }
+.rl-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.rl-tag--next { background: var(--rl-tag-wash); color: var(--rl-tag-text); }
+.rl-tag--fy { padding: 0 7px; border: 1.5px solid var(--rl-ink); color: var(--rl-ink); }
+.rl-vgroup { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
+.rl-vgroup-text { font-size: 15px; line-height: 22px; color: var(--rl-ink-2); }
+.rl-link {
+  display: inline-flex; align-items: center; min-height: 44px; margin: -11px 0; padding: 0 2px; border: 0; background: none;
+  font: inherit; font-size: 15px; line-height: 22px; color: var(--rl-ink); cursor: pointer;
+  text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--rl-ink-3); text-underline-offset: 3px;
+}
+.rl-link:hover { text-decoration-color: currentColor; }
+.rl-link:focus-visible { outline: 2px solid var(--rl-focus); outline-offset: 3px; }
+.rl-vrow--today .rl-vbody { padding: 4px 0 10px; }
+.rl-vtoday { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--rl-ink-2); }
+.rl-vrow--today .rl-vmarkcol { min-height: 30px; }
+.rl-vtoday-tick { position: absolute; left: 7px; top: 11px; width: 14px; height: 1px; background: var(--rl-ink-2); }
+.rl-vinsert { left: 64px; bottom: -14px; width: 28px; z-index: 2; }
+.rl--compact .rl-vtitle { font-size: 14px; line-height: 20px; }
+.rl--compact .rl-vsub { font-size: 13px; line-height: 18px; }
+.rl--compact .rl-vbody { padding: 12px 0 12px; }
+
+/* ── draw: the line draws left to right, marks land in sequence ──── */
+.rl--anim .rl-track, .rl--anim .rl-done, .rl--anim .rl-month-line { transform-origin: left center; animation: rl-draw 600ms var(--rl-ease) both; animation-delay: calc(0ms - var(--rl-elapsed, 0ms)); }
+.rl--anim .rl-done { animation-duration: 520ms; }
+.rl--anim .rl-item .rl-mark, .rl--anim .rl-flag, .rl--anim .rl-label, .rl--anim .rl-month, .rl--anim .rl-today, .rl--anim .rl-today-label {
+  animation: rl-land 320ms var(--rl-ease) both; animation-delay: calc(80ms + var(--rl-delay, 0ms) - var(--rl-elapsed, 0ms));
+}
+.rl--anim .rl-item .rl-mark.rl-pulse {
+  animation: rl-land 320ms var(--rl-ease) both, rl-pulse 2.4s ease-in-out 2;
+  animation-delay: calc(80ms + var(--rl-delay, 0ms) - var(--rl-elapsed, 0ms)), calc(400ms + var(--rl-delay, 0ms) - var(--rl-elapsed, 0ms));
+}
+.rl--anim.rl--v .rl-vrow { animation: rl-land 320ms var(--rl-ease) both; animation-delay: calc(var(--rl-delay, 0ms) - var(--rl-elapsed, 0ms)); }
+@keyframes rl-draw { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes rl-land { from { opacity: 0; transform: translateY(4px) scale(0.6); } to { opacity: 1; transform: none; } }
+.rl--anim .rl-flag, .rl--anim .rl-label { animation-name: rl-fade; }
+.rl--anim .rl-today-label { animation-name: rl-fade-c; }
+@keyframes rl-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rl-fade-c { from { opacity: 0; } to { opacity: 1; } }
+
+/* Reduced motion: no draw, no landing, no pulse. Everything is simply there. */
+@media (prefers-reduced-motion: reduce) {
+  .rl *, .rl *::before, .rl *::after { animation: none !important; transition: none !important; }
+}
+
+/* Forced colours: Master 4's own fallbacks. */
+@media (forced-colors: active) {
+  .rl-track { background: none !important; border-top: 1px solid CanvasText; }
+  .rl-done { background: none !important; border-top: 2px solid Highlight; }
+  .rl-vline { background: none !important; border-left: 1px solid CanvasText; }
+  .rl-vline--done { border-left: 2px solid Highlight; }
+  .rl-mark { border: 1.5px solid CanvasText !important; }
+  .rl-tag { border: 1px solid CanvasText !important; }
+}

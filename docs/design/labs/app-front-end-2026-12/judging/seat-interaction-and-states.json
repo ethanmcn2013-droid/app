@@ -1,0 +1,86 @@
+{
+  "seat": "Interaction and states",
+  "method": "Read all four candidates' desk, phone and light frames; drove d1, d2 and d4 through drive.mjs (Tab order from load, switcher and profile menus by keyboard and outside click, collapse by [, Projects hover intent, slow sweep and Space peek with Tab-through, Tasks move menu, pointer drag and tick, plan mark edit, Esc focus return, insert between marks, Enter to save, rail arrow keys, calendar hover, guest page, phone drawer trap and Esc, phone tap on a project); drove d3 at localhost:3243 (Tab order, loading frame at 350ms). No console errors in any driven run.",
+  "candidates": [
+    {
+      "key": "d4",
+      "score": 7.7,
+      "surfaces": { "shell": 7.8, "home": 7.4, "tasks": 8.2, "projects": 7.0, "timeline": 7.5, "plan": 8.3, "phone": 7.3 },
+      "strengths": [
+        "The only peek that moves nothing: hovering a card grows an overlay out of it while siblings dim; measured row-2 shift 0px and no scroll, against 331px push in d1 and a 233px page scroll in d2.",
+        "The primary gesture is complete: a tick circle on every card at rest, pointer drag, a move menu, and the only visible Undo toast ('Moved to Done · Undo'); the progress bar went 5 to 6 of 13 by all three routes.",
+        "Editing in place teaches itself: the edit frame carries a key legend (select a mark, hover between marks to add one, arrows move, Enter, Esc), a day stepper on the date, Mark done in the header, and Esc returns focus to the exact rail mark."
+      ],
+      "findings": [
+        { "id": "peek-tab-order-skips-cards", "element": "d4.html?state=projects, .pcard__link then Space", "problem": "After Space on Mara & Finn, Tab runs Open timeline, Open tasks, rail mark, then 'Close the peek' (visually at the top, y=228, reached last), then jumps to Summer open day (y=766) and back to the sidebar. Ashgrove, Maureen's 60th, Saltbox, Nora & Cian and Aisling & Tom never take focus on that pass.", "fix": "Put Close first in the peek's DOM. When focus leaves the peek or Esc closes it, return focus to the source card so the next Tab reaches the next card. Either insert the peek's DOM directly after its source card or move focus back explicitly.", "cost": 0.4 },
+        { "id": "no-loading-state", "element": "every view (no skeleton in d4/*.js)", "problem": "No loading frame is designed. In production, Home's 79, the KPI figures and the rails all arrive from the server. Today's app shows one 8px dot in an empty sheet at 350ms. Nothing here says what the first paint should promise.", "fix": "Add a skeleton for Home, Projects and the plan. Reserve the countdown numeral's box and draw the rail with grey placeholder marks at their final x, so real values fade in with no layout shift.", "cost": 0.2 },
+        { "id": "move-hidden-at-rest", "element": "d4.html?state=tasks, .tcard__move", "problem": "The move chevron is at opacity 0 at rest (1 on hover or focus). On desktop, moving a card to To check or Waiting therefore needs a control nobody can see, or a native HTML5 drag that shows no drop-column highlight in the mid-drag frame and does nothing on touch.", "fix": "Show the chevron at about 40% at rest. Replace native drag with a pointer drag that lifts a ghost and highlights the target column, as d1 does.", "cost": 0.15 },
+        { "id": "phone-peek-behind-glyph", "element": "d4.html?state=projects at 390x844, .pcard button 'Peek at Mara & Finn's timeline' 44x44", "problem": "On a phone, tapping a card goes straight to the plan. The bottom sheet opens only from an unlabelled timeline glyph in the card's corner, so the brief's phone peek is undiscoverable.", "fix": "Make a tap on the card open the sheet, with Open timeline inside it, or give the glyph a visible 'Peek' label.", "cost": 0.15 },
+        { "id": "keyboard-cost-and-skip", "element": "d4.html?state=tasks, Tab order; shell", "problem": "There is no skip link, although today's app has one. Reaching the first Done card takes 44 Tab presses, because every card is three stops (tick, card, move). d2 takes 12.", "fix": "Add 'Skip to content'. Give each column one tab stop and use roving tabindex with arrow keys between cards.", "cost": 0.15 }
+      ],
+      "memorable": "Hovering a project card makes it grow sideways into a full peek over its neighbours, which dim. Nothing on the page reflows, and Esc puts focus back on the card."
+    },
+    {
+      "key": "d1",
+      "score": 7.5,
+      "surfaces": { "shell": 8.0, "home": 7.5, "tasks": 7.5, "projects": 6.6, "timeline": 7.9, "plan": 8.0, "phone": 7.6 },
+      "strengths": [
+        "Reveal-on-hover controls are taught at rest, in plain copy: 'Rest on a project, or focus it and press Space', 'point between two to add one. Arrow keys move along the line', 'Tap one to edit it', and a labelled 'Move' on every phone card.",
+        "The calendar's week scrubber delivers what it promises. Pointing at a week labels every milestone in it, across projects, and writes '17 to 23 Aug · 2 dates · Mara & Finn, Maureen's 60th' into the section header.",
+        "The menus have the tightest keyboard model of the four: the switcher opens with focus on the current workspace, theme radios answer the arrow keys, Esc returns focus to the opener, and the move menu opens focused on the next sensible column (In progress)."
+      ],
+      "findings": [
+        { "id": "peek-reflow-on-hover", "element": "d1.html?state=projects, a.d1-st-row hover", "problem": "The peek is an inline expansion. Resting on row 1 or row 2 pushes every row below it down by 331px. The row the pointer was heading for moves away, and the mid-animation frame at 420ms shows peek labels overlapping ('Menu tasting at The Orchard 3 Oct · in 79 days').", "fix": "Render the peek as an overlay anchored to the row, above the rows that follow, so nothing below moves. Stagger the labels in only after the rail has finished growing.", "cost": 0.4 },
+        { "id": "focus-inside-aria-hidden", "element": "d1.html?state=projects, .pj-peek-stack[aria-hidden=true] > a.d1-st-row (605x160 at 780,387)", "problem": "The third Tab after Space lands on a link inside an aria-hidden container. A sighted user sees a ring around the rail; a screen reader announces nothing.", "fix": "Remove aria-hidden from the stack and give the link a name ('Open Mara & Finn's timeline'), or set tabindex=-1 on it.", "cost": 0.2 },
+        { "id": "dense-labels-run-together", "element": "d1-timeline--1440x900.png, Mara & Finn rail", "problem": "'NEXT' ends at about x=756 and 'FOR GUESTS Final guest numbers 5 Sep' starts at about x=766. Together they read as one label saying the next milestone is Final guest numbers; the next milestone is Menu tasting, labelled below the rail.", "fix": "When two kicker labels fall within 48px of each other, move the second to the lower label lane or drop its kicker. Add a collision test to the gate for 10 or more milestones inside a 200px rail.", "cost": 0.2 },
+        { "id": "no-undo-after-move", "element": "d1.html?state=tasks, move menu and drag to Done", "problem": "Moving a card to Done, by menu or by drag, is announced only in a live region. There is no visible Undo, so a mis-drop on the one action the progress bar celebrates has no way back.", "fix": "Show a toast after the move: 'Moved to Done · Undo' with Ctrl Z, kept for about 6 seconds.", "cost": 0.2 },
+        { "id": "skip-link-and-twin-pins", "element": "d1 shell; d1-collapsed--1440x900.png", "problem": "There is no skip link: the first Tab lands on the switcher. On the collapsed rail, Mara & Finn and Maureen's 60th are identical white 'M' rings, and only a tooltip tells them apart.", "fix": "Add 'Skip to content'. Use two-letter initials (MF, M6) or the project tile on the rail.", "cost": 0.15 }
+      ],
+      "memorable": "Pointing along the calendar's date scrubber lights up every milestone in that week across all six projects, and the header rewrites itself to say which ones."
+    },
+    {
+      "key": "d2",
+      "score": 7.0,
+      "surfaces": { "shell": 8.0, "home": 7.0, "tasks": 7.3, "projects": 6.3, "timeline": 6.9, "plan": 7.8, "phone": 7.0 },
+      "strengths": [
+        "It has the most correct accessibility skeleton of the four: a skip link first, and a Space peek that keeps focus on the row while Tab walks Open tasks, Open timeline, one roving rail stop, then the next row.",
+        "Its board has the lowest keyboard cost: 12 Tab presses to the first Done card. The move menu, pointer drag (the card lifts as a ghost) and live-region announcement all work, and the bar went from 5 to 6 of 13.",
+        "The edit panel is anchored to its mark by a caret, with Esc and Enter keycaps on Cancel and Save. Esc returns focus to the mark."
+      ],
+      "findings": [
+        { "id": "hover-scrolls-the-page", "element": "d2.html?state=projects, .pj-row hover (row 2)", "problem": "Resting the pointer on a row scrolls .d2-sheet from 0 to 233px and expands the row in place, pushing the rows below off screen. A hover moves the page under the cursor.", "fix": "Never scroll on hover. Only scrollIntoView on Space or click, and render the hover peek as an overlay over the following rows.", "cost": 0.5 },
+        { "id": "calendar-promise-unkept", "element": "d2.html?state=calendar, .tl-cm hover", "problem": "The copy says 'Point at a mark to see what else falls that week'. Hovering Final dress fitting (Sat 22 Aug) shows one tooltip and a vertical line; Maureen's 60th's mark in the same week is neither highlighted nor listed.", "fix": "On hover, highlight every mark in the week band and list them in the tooltip ('17 to 23 Aug · 2 dates'), as d1 does, or change the copy to match what happens.", "cost": 0.2 },
+        { "id": "move-glyph-unlabelled", "element": "d2.html?state=tasks, .tk-move 28x28 on desktop and phone", "problem": "The only visible move control is a bare swap glyph, with no word on a phone. After a move there is no Undo.", "fix": "Label it 'Move' on the phone, add a tooltip on desktop, and add an Undo toast.", "cost": 0.2 },
+        { "id": "phone-fab-and-desk-hints", "element": "d2-tasks--390x844.png header '+', d2-drawer--390x844.png 'Ctrl K'", "problem": "The phone's header '+' is an unlabelled button whose result changes with the view (task, milestone, project). The drawer shows 'Ctrl K' on a touch device.", "fix": "Use a pill that names the action ('New task'). Hide keycap hints under (pointer: coarse).", "cost": 0.15 },
+        { "id": "collapsed-pins-indistinct", "element": "d2-collapsed--1440x900.png, pinned projects", "problem": "On the collapsed rail, pinned projects are bare progress rings with no initials. Mara & Finn and Ashgrove are both purple rings and cannot be told apart at rest.", "fix": "Put an initial inside each ring, as the expanded row's tile does.", "cost": 0.1 }
+      ],
+      "memorable": "None in interaction terms. It is competent and correct throughout; the edit panel anchored to its mark by a caret comes closest."
+    },
+    {
+      "key": "d3",
+      "score": 4.3,
+      "surfaces": { "shell": 4.5, "home": 4.5, "tasks": 5.5, "projects": 5.0, "timeline": 4.0, "plan": 5.0, "phone": 4.0 },
+      "strengths": [
+        "It has a skip link, and every Tab stop shows a visible ring.",
+        "Tasks teaches its gesture at rest ('Drag a card to the right as work moves along. Press ? for shortcuts'), and the empty Waiting column explains what belongs there.",
+        "The project drawer has up and down arrows to step through projects without closing it."
+      ],
+      "findings": [
+        { "id": "loading-promises-nothing", "element": "localhost:3243/app/tasks at 350ms", "problem": "The loading frame is an empty sheet with a single dot in the centre, and the sidebar reads 'Loading projects…'. Nothing reserves the board's shape, so the content arrives as a full-page swap.", "fix": "Design a column-and-card skeleton at final geometry.", "cost": 0.4 },
+        { "id": "dead-rows-at-rest", "element": "d3-home--1440x900.png sidebar", "problem": "Coming soon rows (Seating, Budget, Teacher hub, Whiteboard and more) look exactly like live rows at rest, so a first-time user's clicks go to dead ends.", "fix": "Remove them, as the approved IA already decides.", "cost": 0.5 },
+        { "id": "peek-is-a-drawer", "element": "d3-peek--1440x900.png", "problem": "The 'peek' is a modal side drawer of property rows with no timeline. It dims and blocks the list instead of growing out of the project.", "fix": "Replace it with a Master 4 peek that grows out of the hovered project.", "cost": 0.6 },
+        { "id": "done-is-a-sliver", "element": "d3-tasks--1440x900.png, Done column", "problem": "The column the progress story depends on is collapsed to a 50px vertical strip ('5 Done'), so a dragged card has a tiny target and lands out of sight.", "fix": "Show Done as a full column whose progress grows as cards land in it.", "cost": 0.3 }
+      ],
+      "memorable": "None."
+    }
+  ],
+  "ship": "d4",
+  "graft": [
+    "From d1: the calendar's week scrubber, which highlights every milestone in the pointed week and rewrites the header summary.",
+    "From d1: hint copy at rest for every reveal-on-hover control ('Rest on a project, or focus it and press Space'), and a labelled 'Move' on phone cards.",
+    "From d1: the move menu opens focused on the next sensible column, not on the current one.",
+    "From d2: the skip link, and the peek focus model in which Space keeps focus on the row and Tab walks into the peek and on to the next row (this also fixes d4's skipped cards).",
+    "From d2: roving tabindex so the board costs about 12 Tab presses, not 44."
+  ],
+  "distance": "Founder terms: d4 is about 1.8 points from 9.5 on this seat. (1) Polish, about 2 days: return peek focus to the source card and close the Tab gap, add a skip link, show the move control at rest, and open the phone sheet on tap. Worth about +0.8. (2) Build, about 1 week: loading skeletons at final geometry for Home, Projects, Timeline and the plan; Undo on every destructive or progress action, not only the Tasks move; and a dense-world stress set (15 projects, 20 milestones in one rail, 60-character names, an empty workspace, a project with no milestones) run through the gate with a label-collision check. Worth about +0.6. (3) Build, about 1 to 2 weeks: a Linear-depth keyboard model with j/k across cards and rows, single-key verbs on the focused item (d for done, m for move, e for edit), and the command palette offering the same verbs. Worth about +0.4. No change of direction is needed: the interaction foundations are sound and the gap is depth and edge states, not concept."
+}

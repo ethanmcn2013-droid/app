@@ -4,3 +4,5 @@
 review/frames/
 review/index.html
 
+# Screenshots review/check-review.mjs writes while checking the page; run output, not evidence.
+review/_check-*.png

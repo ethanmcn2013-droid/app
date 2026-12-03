@@ -102,14 +102,19 @@ app blind, to inform the founder's pick. The pick is the founder's.
 
 ## Decided — inherit, do not re-explore
 
-- The sidebar's information architecture, approved 3 December 2026, top to bottom: the workspace switcher ("The
-  Orchard" with up and down chevrons, opening a switcher) and a collapse control; Search with its shortcut (the only
-  search in the app); Home, Inbox (with a count), My tasks (with a count); a Work group of Projects, Tasks, Timeline,
-  Files, Notes and Analytics; Your projects (pinned, each with its colour and progress) with All projects and the
+- **Change, 3 December 2026 (founder, verbatim): "inbox" "my tasks" and "notes" are not needed in the sidebar or the
+  app builds at all for this front end, these will be retired in prod eventually.** So Inbox, My tasks and Notes are
+  gone everywhere in every direction: no sidebar row, no view, no count, no link, no command-palette entry, no
+  mention in copy (Home's actions and sentences included). This overrides every earlier line of this brief that
+  names them.
+- The sidebar's information architecture, approved 3 December 2026 and amended as above, top to bottom: the
+  workspace switcher ("The Orchard" with up and down chevrons, opening a switcher) and a collapse control; Search with
+  its shortcut (the only search in the app); Home; a Work group of Projects, Tasks, Timeline, Files and Analytics;
+  Your projects (pinned, each with its colour and progress) with All projects and the
   Wedding hub as one row; Chat (with a count, and who is online); the free-trial card with Upgrade; the profile
   (portrait, green presence dot, name, role, a menu holding Profile, Settings, Theme, Shortcuts, Help and Sign out).
 - Removed from the sidebar: More, Development, Automations, the Teacher hub, the Student hub, every "Coming soon"
-  row, and the footer icon row. Removed from the top bar: its search, its avatar and its bell (Inbox is the row).
+  row, and the footer icon row. Removed from the top bar: its search, its avatar and its bell.
   Automations stays reachable from search and Apps. Teachers and students are not a target until August 2027.
 - The founder's four calls on 3 December 2026: three whole-app directions scored blind against today's app; the
   trial card's wording as sample text; Automations leaves the sidebar; the switcher shows The Orchard plus two
@@ -157,8 +162,8 @@ tokens. Be ambitious in composition, scale, motion and craft, inside the tokens.
 
 ## What is out of scope
 
-The server and every data model (plans, trials, multiple workspaces, notifications), the Notes, Files, Analytics,
-Inbox, Chat and Wedding hub pages themselves (they are sidebar rows here), the marketing site, the venue console, and
+The server and every data model (plans, trials, multiple workspaces, notifications), the Files, Analytics,
+Chat and Wedding hub pages themselves (they are sidebar rows here), the marketing site, the venue console, and
 production. Seats do not spend findings on them.
 
 ## Delivery

@@ -1,0 +1,251 @@
+/* d4 Tasks: a working view. Crisp first: the title, one progress object on a stage band, the board.
+   Colours are roles, or a role at an alpha. */
+
+/* ── head ──────────────────────────────────────────────────────────── */
+.tk__head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--sp-5); margin-bottom: var(--sp-5); }
+.tk__titles { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+.tk__proj {
+  display: inline-flex; align-items: center; gap: 8px; height: 28px; margin-left: -4px; padding: 0 6px 0 4px; border: 0; border-radius: var(--r-md);
+  background: transparent; color: var(--ink-2); font-size: 13px; line-height: 18px; font-weight: 600;
+  transition: background-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out);
+}
+.tk__proj:hover, .tk__proj[aria-expanded="true"] { background: var(--wash); color: var(--ink); }
+.tk__proj .tile { width: 20px; height: 20px; border-radius: var(--r-xs); font-size: 11px; line-height: 12px; }
+.tk__chev { width: 14px; height: 14px; color: var(--ink-3); }
+
+/* ── the progress object ───────────────────────────────────────────── */
+.tk__prog {
+  display: grid; grid-template-columns: minmax(260px, 380px) minmax(0, 1fr); column-gap: var(--sp-7); align-items: center;
+  padding: 22px 28px 20px; border-radius: var(--r-lg); box-shadow: inset 0 0 0 1px var(--line);
+}
+.tk__count { display: flex; align-items: baseline; gap: 12px; }
+.tk__num .numeral { margin-left: -0.04em; }
+.tk__num .numeral__d { overflow: visible; }
+.tk__of { font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.015em; color: var(--ink); white-space: nowrap; }
+.tk__left { margin-top: 8px; font-size: 13px; line-height: 18px; color: var(--ink-2); }
+/* what the board is working towards, under the count */
+.tk__next { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 12px; font-size: 14px; line-height: 20px; }
+.tk__nextname { min-width: 0; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tk__nextdate { flex: none; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+.tag--dot::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.tk__prog.is-complete .tk__left { color: var(--ink); }
+
+.tk__track { min-width: 0; padding-top: 2px; }
+.tk__bar { position: relative; display: flex; height: 20px; margin: 0 -2px; border-radius: var(--r-xs); }
+.tk__seg {
+  position: relative; display: block; flex-basis: 0; min-width: 0; padding: 0 2px; cursor: pointer;
+  transition: flex-grow var(--dur-4) var(--ease-out), padding var(--dur-4) var(--ease-out), opacity var(--dur-2) var(--ease-out);
+}
+.tk__seg.is-empty { padding: 0; cursor: default; }
+.tk__seg i { display: block; height: 100%; border-radius: var(--r-xs); transition: opacity var(--dur-2) var(--ease-out); }
+.tk__seg.is-dim i { opacity: 0.45; }
+.tk__prog.is-complete .tk__seg { padding: 0; }
+.tk__prog.is-complete .tk__seg i { border-radius: var(--r-xs); }
+
+/* The five statuses, nearest to done the strongest. Done is the ink line that grows. */
+.tk__seg--done i, .tk__sw--done { background: var(--ink); }
+.tk__seg--check i, .tk__sw--check { background: color-mix(in srgb, var(--ink) 46%, transparent); }
+.tk__seg--waiting i, .tk__sw--waiting {
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 40%, transparent) 0 2px, color-mix(in srgb, var(--ink) 12%, transparent) 2px 5px);
+}
+.tk__seg--doing i, .tk__sw--doing { background: color-mix(in srgb, var(--ink) 26%, transparent); }
+.tk__seg--todo i, .tk__sw--todo { background: var(--wash); box-shadow: inset 0 0 0 1px var(--line-2); }
+
+.tk__tip {
+  position: absolute; bottom: calc(100% + 8px); transform: translateX(-50%); z-index: 2; padding: 5px 9px; border-radius: var(--r-md);
+  background: var(--btn); color: var(--on-btn); font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; pointer-events: none;
+}
+.tk__keys { position: relative; display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 10px -8px 0; }
+.tk__key {
+  display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; border: 0; border-radius: var(--r-md);
+  background: transparent; color: var(--ink-2); font-size: 13px; line-height: 18px; white-space: nowrap;
+  transition: background-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out);
+}
+.tk__key:hover { background: var(--wash); color: var(--ink); }
+.tk__key .t-mono { font-size: 12px; line-height: 16px; color: var(--ink-3); }
+.tk__sw { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: var(--r-xs); }
+
+/* 13 of 13: the gaps close into one line and the bar rings out once. */
+.tk__bar.is-ringing { animation: tk-ring 900ms var(--ease-out) 380ms both; }
+@keyframes tk-ring {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ink) 40%, transparent); }
+  to { box-shadow: 0 0 0 12px transparent; }
+}
+
+/* ── the board ─────────────────────────────────────────────────────── */
+.tk__board { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; align-items: start; margin-top: var(--sp-5); }
+.tcol {
+  position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 220px; padding: 4px 6px 8px; border-radius: var(--r-lg);
+  background: var(--sunken); box-shadow: inset 0 0 0 1px var(--line);
+  transition: box-shadow var(--dur-2) var(--ease-out), background-color var(--dur-2) var(--ease-out);
+}
+.tcol.is-over { background: var(--wash-2); box-shadow: inset 0 0 0 1.5px var(--ink-3); }
+.tcol.is-called { animation: tk-call 1000ms var(--ease-out) both; }
+@keyframes tk-call {
+  from { box-shadow: inset 0 0 0 2px var(--ink-2); }
+  to { box-shadow: inset 0 0 0 1px var(--line); }
+}
+.tcol__head { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 8px; }
+.tcol__name { font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink); border-radius: var(--r-xs); }
+.tcol__name:focus { outline: none; }
+.tcol__name:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.tcol__count { font-size: 12px; line-height: 16px; color: var(--ink-3); }
+.tcol__cards { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.tcol__empty {
+  padding: 18px 12px; border-radius: var(--r-md); box-shadow: inset 0 0 0 1px var(--line-2);
+  font-size: 13px; line-height: 18px; color: var(--ink-3); text-align: center;
+}
+.tk__board.is-dragging .tcol__empty { box-shadow: inset 0 0 0 1px var(--ink-3); }
+
+.tcol__add { margin: 0 0 6px; }
+.tcol__addbtn {
+  display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 8px; border: 0; border-radius: var(--r-md);
+  background: transparent; color: var(--ink-3); font-size: 13px; line-height: 18px; text-align: left;
+  transition: background-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out);
+}
+.tcol__addbtn:hover { background: var(--wash); color: var(--ink); }
+.tcol__addbtn svg { width: 16px; height: 16px; }
+.tcol__form { padding: 8px; border-radius: var(--r-md); background: var(--surface); box-shadow: inset 0 0 0 1px var(--ink-3); }
+.tcol__form input {
+  width: 100%; height: 32px; padding: 0 4px; border: 0; background: transparent; outline: none;
+  font-size: 14px; line-height: 20px; color: var(--ink);
+}
+.tcol__form input::placeholder { color: var(--ink-3); }
+.tcol__formrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; padding-left: 4px; }
+
+/* A card: the Master 4 check on the left, the title, who and when, the milestone it serves. */
+.tcard {
+  position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr) 28px; column-gap: 4px; align-items: start;
+  padding: 10px 6px 12px 4px; border-radius: var(--r-md); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line);
+  cursor: grab; transition: box-shadow var(--dur-2) var(--ease-out), opacity var(--dur-2) var(--ease-out);
+}
+.tcard:hover { box-shadow: inset 0 0 0 1px var(--line-2); }
+.tcard:active { cursor: grabbing; }
+.tcard.is-dragging { opacity: 0.4; }
+.tcard.is-landed { animation: tk-land var(--dur-4) var(--ease-out) both; }
+@keyframes tk-land {
+  from { transform: translateY(-6px) scale(0.98); box-shadow: inset 0 0 0 1.5px var(--ink-3); }
+  to { transform: none; box-shadow: inset 0 0 0 1px var(--line); }
+}
+.tcard .rl { --rl-ground: var(--surface); }
+
+.tcard__check {
+  position: relative; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-top: -4px; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; cursor: pointer;
+}
+.tcard__ring {
+  display: flex; align-items: center; justify-content: center; width: 14px; height: 14px; border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--ink-3); color: var(--ink);
+  transition: box-shadow var(--dur-2) var(--ease-out), background-color var(--dur-2) var(--ease-out);
+}
+.tcard__tick { width: 10px; height: 10px; opacity: 0; transition: opacity var(--dur-2) var(--ease-out); }
+.tcard__check:hover .tcard__ring { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.tcard__check:hover .tcard__tick { opacity: 1; }
+.tcard__check .rl { display: flex; align-items: center; justify-content: center; }
+.tcard__check.is-done:hover .rl-mark--done { background: var(--ink-2); }
+
+.tcard__body { min-width: 0; }
+.tcard__title { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.tcard.is-done .tcard__title { font-weight: 400; color: var(--ink-2); }
+.tcard__wait { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+.tcard__wait svg { width: 14px; height: 14px; flex: none; }
+.tcard__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 8px; font-size: 12px; line-height: 16px; color: var(--ink-2); }
+.tcard__who { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.tk-face {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--wash-2); color: var(--ink); font-size: 10px; line-height: 12px; font-weight: 600; letter-spacing: 0.02em;
+}
+.tcard__due { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; color: var(--ink-3); white-space: nowrap; }
+.tcard__due.is-late { color: var(--warn-text); }
+.tcard__due.is-late .dot { width: 6px; height: 6px; }
+.tcard__due.is-today { color: var(--ink); font-weight: 600; }
+/* Desk: a compact card. The check sits in the title's first line, who and when share one row
+   (the date right-aligned), the milestone line is one row. Padding 12, gap 6. */
+@media (min-width: 768px) {
+  .tcard { display: block; padding: 10px 12px 10px; }
+  .tcard .tcard__check { position: absolute; left: 6px; top: 6px; margin: 0; }
+  .tcard__body { padding-left: 22px; }
+  .tcard__meta { flex-wrap: nowrap; justify-content: space-between; gap: 10px; margin-top: 6px; }
+  .tcard__who { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .tcard__due { flex: none; margin-left: auto; }
+  .tcard__wait { margin-top: 2px; }
+  .tcard__ms { align-items: center; margin-top: 8px; padding-top: 7px; white-space: nowrap; }
+  .tcard__ms .tcard__msmark { margin-top: 0; }
+  .tcard__msname { overflow: hidden; text-overflow: ellipsis; }
+  .tcard .tcard__move { position: absolute; right: 6px; top: 6px; margin: 0; background: var(--surface); box-shadow: -8px 0 8px -2px var(--surface); }
+  .tcard .tcard__move:hover, .tcard .tcard__move[aria-expanded="true"] { background: var(--surface); color: var(--ink); box-shadow: -8px 0 8px -2px var(--surface), inset 0 0 0 1px var(--line-2); }
+}
+.tcard__ms {
+  display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 10px; padding-top: 8px; box-shadow: inset 0 1px 0 var(--line);
+  font-size: 12px; line-height: 16px; color: var(--ink-2);
+}
+.tcard__msmark { display: flex; align-items: center; justify-content: center; flex: none; width: 14px; height: 14px; }
+.tcard__msmark .rl-mark--next { width: 14px; height: 14px; border-width: 1.25px; }
+.tcard__msmark .rl-mark--next .rl-core { width: 6px; height: 6px; }
+.tcard__msmark .rl-mark--final { width: 14px; height: 14px; }
+.tcard__msmark .rl-mark--final svg { width: 7px; height: 7px; }
+.tcard__ms { align-items: flex-start; }
+.tcard__ms .tcard__msmark { margin-top: 1px; }
+.tcard__msname { min-width: 0; }
+.tcard__msdate { flex: none; color: var(--ink-3); white-space: nowrap; }
+
+.tcard__move {
+  display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-top: -4px; padding: 0; border: 0; border-radius: var(--r-md);
+  background: transparent; color: var(--ink-3); cursor: pointer;
+  transition: opacity var(--dur-2) var(--ease-out), background-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out);
+}
+.tcard__move svg { width: 16px; height: 16px; }
+.tcard__move:hover, .tcard__move[aria-expanded="true"] { background: var(--wash-2); color: var(--ink); }
+@media (hover: hover) and (min-width: 768px) {
+  .tcard__move { opacity: 0; }
+  .tcard:hover .tcard__move, .tcard:focus-within .tcard__move, .tcard__move[aria-expanded="true"] { opacity: 1; }
+}
+.tk__menucount { font-size: 12px; line-height: 16px; color: var(--ink-3); }
+.menu .tk__sw { width: 10px; height: 10px; }
+
+/* ── the undo toast ────────────────────────────────────────────────── */
+.tk-toast {
+  position: sticky; bottom: 16px; z-index: 5; display: flex; align-items: center; gap: 12px; width: max-content; max-width: 100%; margin: var(--sp-5) auto 0;
+  padding: 4px 4px 4px 16px; border-radius: var(--r-pill); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-float);
+  font-size: 13px; line-height: 18px;
+}
+.tk-toast.is-in { animation: tk-toast var(--dur-3) var(--ease-out) both; }
+@keyframes tk-toast { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* ── narrower desks ────────────────────────────────────────────────── */
+@media (max-width: 1180px) and (min-width: 768px) {
+  .tk__prog { grid-template-columns: minmax(0, 1fr); row-gap: 16px; }
+  .tk__board { grid-template-columns: repeat(5, minmax(200px, 1fr)); overflow-x: auto; padding-bottom: 8px; }
+}
+
+/* ── phone: the bar on top, the columns swipe ──────────────────────── */
+@media (max-width: 767px) {
+  .tk__head { flex-direction: column; align-items: flex-start; gap: 4px; margin-bottom: 14px; }
+  .tk__h1 { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+  .tk__proj { height: 36px; }
+  .tk__prog { grid-template-columns: minmax(0, 1fr); row-gap: 14px; padding: 16px 16px 12px; }
+  .tk__next { flex-wrap: wrap; row-gap: 4px; }
+  .tk__nextname { white-space: normal; }
+  .tk__bar { height: 16px; }
+  .tk__keys { flex-wrap: nowrap; gap: 6px; margin: 12px -16px 0; padding: 0 16px 2px; overflow-x: auto; scrollbar-width: none; }
+  .tk__keys::-webkit-scrollbar { display: none; }
+  /* the row of column tabs runs past the band's edge: it fades there, so it reads as a row you can swipe */
+  .tk__keys { padding-right: 64px; -webkit-mask-image: linear-gradient(90deg, var(--ink) 84%, transparent); mask-image: linear-gradient(90deg, var(--ink) 84%, transparent); }
+  .tk__key { height: 36px; padding: 0 12px; background: var(--wash); border-radius: var(--r-pill); }
+  .tk__key[aria-current="true"] { background: var(--btn); color: var(--on-btn); }
+  .tk__key[data-jump="todo"] { order: 1; } .tk__key[data-jump="doing"] { order: 2; } .tk__key[data-jump="check"] { order: 3; }
+  .tk__key[data-jump="waiting"] { order: 4; } .tk__key[data-jump="done"] { order: 5; }
+  .tk__key[aria-current="true"] .t-mono { color: var(--on-btn); }
+  .tk__board {
+    display: flex; gap: 10px; margin: 16px calc(var(--page-x) * -1) 0; padding: 0 var(--page-x) 4px; overflow-x: auto;
+    scroll-snap-type: x mandatory; scroll-padding: 0 var(--page-x); scrollbar-width: none; overscroll-behavior-x: contain;
+  }
+  .tk__board::-webkit-scrollbar { display: none; }
+  .tcol { flex: 0 0 86%; scroll-snap-align: start; min-height: 320px; }
+  .tcard { grid-template-columns: 36px minmax(0, 1fr) 36px; padding: 10px 6px 12px 2px; }
+  .tcard__check, .tcard__move { width: 36px; height: 36px; margin-top: -8px; }
+  .tcol__addbtn { height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tcard.is-landed, .tcol.is-called, .tk__bar.is-ringing, .tk-toast.is-in { animation: none !important; }
+}

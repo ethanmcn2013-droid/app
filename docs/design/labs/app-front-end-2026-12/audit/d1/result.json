@@ -1,0 +1,1108 @@
+{
+  "key": "d1",
+  "loose": false,
+  "when": "2026-12-03T16:05:00.106Z",
+  "audit": "C:/Users/ethan/.claude/skills/elevate/scripts/audit.mjs",
+  "config": "audit/d1/elevate.config.json",
+  "proposals": [],
+  "static": [],
+  "runs": {
+    "desk": {
+      "viewport": "1440x900",
+      "theme": "dark",
+      "ran": true,
+      "exit": 1,
+      "seconds": 6.8,
+      "states": {
+        "home": {
+          "elements": 1426,
+          "failures": 0,
+          "categories": {
+            "colors": {
+              "count": 0,
+              "first": []
+            },
+            "weights": {
+              "count": 0,
+              "first": []
+            },
+            "families": {
+              "count": 0,
+              "first": []
+            },
+            "contrast": {
+              "count": 0,
+              "first": []
+            },
+            "targets": {
+              "count": 0,
+              "first": []
+            },
+            "radii": {
+              "count": 0,
+              "first": []
+            },
+            "motion": {
+              "count": 0,
+              "first": []
+            },
+            "ramp": {
+              "count": 0,
+              "first": []
+            },
+            "leading": {
+              "count": 0,
+              "first": []
+            }
+          }
+        },
+        "tasks": {
+          "elements": 613,
+          "failures": 0,
+          "categories": {
+            "colors": {
+              "count": 0,
+              "first": []
+            },
+            "weights": {
+              "count": 0,
+              "first": []
+            },
+            "families": {
+              "count": 0,
+              "first": []
+            },
+            "contrast": {
+              "count": 0,
+              "first": []
+            },
+            "targets": {
+              "count": 0,
+              "first": []
+            },
+            "radii": {
+              "count": 0,
+              "first": []
+            },
+            "motion": {
+              "count": 0,
+              "first": []
+            },
+            "ramp": {
+              "count": 0,
+              "first": []
+            },
+            "leading": {
+              "count": 0,
+              "first": []
+            }
+          }
+        },
+        "projects": {
+          "elements": 725,
+          "failures": 0,
+          "categories": {
+            "colors": {
+              "count": 0,
+              "first": []
+            },
+            "weights": {
+              "count": 0,
+              "first": []
+            },
+            "families": {
+              "count": 0,
+              "first": []
+            },
+            "contrast": {
+              "count": 0,
+              "first": []
+            },
+            "targets": {
+              "count": 0,
+              "first": []
+            },
+            "radii": {
+              "count": 0,
+              "first": []
+            },
+            "motion": {
+              "count": 0,
+              "first": []
+            },
+            "ramp": {
+              "count": 0,
+              "first": []
+            },
+            "leading": {
+              "count": 0,
+              "first": []
+            }
+          }
+        },
+        "peek": {
+          "elements": 859,
+          "failures": 0,
+          "categories": {
+            "colors": {
+              "count": 0,
+              "first": []
+            },
+            "weights": {
+              "count": 0,
+              "first": []
+            },
+            "families": {
+              "count": 0,
+              "first": []
+            },
+            "contrast": {
+              "count": 0,
+              "first": []
+            },
+            "targets": {
+              "count": 0,
+              "first": []
+            },
+            "radii": {
+              "count": 0,
+              "first": []
+            },
+            "motion": {
+              "count": 0,
+              "first": []
+            },
+            "ramp": {
+              "count": 0,
+              "first": []
+            },
+            "leading": {
+              "count": 0,
+              "first": []
+            }
+          }
+        },
+        "timeline": {
+          "elements": 855,
+          "failures": 0,
+          "categories": {
+            "colors": {
+              "count": 0,
+              "first": []
+            },
+            "weights": {
+              "count": 0,
+              "first": []
+            },
+            "families": {
+              "count": 0,
+              "first": []
+            },
+            "contrast": {
+              "count": 0,
+              "first": []
+            },
+            "targets": {
+              "count": 0,
+              "first": []
+            },
+            "radii": {
+              "count": 0,
+              "first": []
+            },
+            "motion": {
+              "count": 0,
+              "first": []
+            },
+            "ramp": {
+              "count": 0,
+              "first": []
+            },
+            "leading": {
+              "count": 0,
+              "first": []
+            }
+          }
+        },
+        "calendar": {
+          "elements": 842,
+          "failures": 0,
+          "categories": {
+            "colors": {
+              "count": 0,
+              "first": []
+            },
+            "weights": {
+              "count": 0,
+              "first": []
+            },
+            "families": {
+              "count": 0,
+              "first": []
+            },
+            "contrast": {
+              "count": 0,
+              "first": []
+            },
+            "targets": {
+              "count": 0,
+              "first": []
+            },
+            "radii": {
+              "count": 0,
+              "first": []
+            },
+            "motion": {
+              "count": 0,
+              "first": []
+            },
+            "ramp": {
+              "count": 0,
+              "first": []
+            },
+            "leading": {
+              "count": 0,
+              "first": []
+            }
+          }
+        },
+        "plan": {
+          "elements": 678,
+          "failures": 0,
+          "categories": {
+            "colors": {
+              "count": 0,
+              "first": []
+            },
+            "weights": {
+              "count": 0,
+              "first": []
+            },
+            "families": {
+              "count": 0,
+              "first": []
+            },
+            "contrast": {
+              "count": 0,
+              "first": []
+            },
+            "targets": {
+              "count": 0,
+              "first": []
+            },
+            "radii": {
+              "count": 0,
+              "first": []
+            },
+            "motion": {
+              "count": 0,
+              "first": []
+            },
+            "ramp": {
+              "count": 0,
+              "first": []
+            },
+            "leading": {
+              "count": 0,
+              "first": []
+            }
+          }
+        },
+        "edit": {
+          "elements": 746,
+          "failures": 0,
+          "categories": {
+            "colors": {
+              "count": 0,
+              "first": []
+            },
+            "weights": {
+              "count": 0,
+              "first": []
+            },
+            "families": {
+              "count": 0,
+              "first": []
+            },
+            "contrast": {
+              "count": 0,
+              "first": []
+            },
+            "targets": {
+              "count": 0,
+              "first": []
+            },
+            "radii": {
+              "count": 0,
+              "first": []
+            },
+            "motion": {
+              "count": 0,
+              "first": []
+            },
+            "ramp": {
+              "count": 0,
+              "first": []
+            },
+            "leading": {
+              "count": 0,
+              "first": []
+            }
+          }
+        },
+        "collapsed": {
+          "elements": 1426,
+          "failures": 0,
+          "categories": {
+            "colors": {
+              "count": 0,
+              "first": []
+            },
+            "weights": {
+              "count": 0,
+              "first": []
+            },
+            "families": {
+              "count": 0,
+              "first": []
+            },
+            "contrast": {
+              "count": 0,
+              "first": []
+            },
+            "targets": {
+              "count": 0,
+              "first": []
+            },
+            "radii": {
+              "count": 0,
+              "first": []
+            },
+            "motion": {
+              "count": 0,
+              "first": []
+            },
+            "ramp": {
+              "count": 0,
+              "first": []
+            },
+            "leading": {
+              "count": 0,
+              "first": []
+            }
+          }
+        },
+        "switcher": {
+          "elements": 1456,
+          "failures": 0,
+          "categories": {
+            "colors": {
+              "count": 0,
+              "first": []
+            },
+            "weights": {
+              "count": 0,
+              "first": []
+            },
+            "families": {
+              "count": 0,
+              "first": []
+            },
+            "contrast": {
+              "count": 0,
+              "first": []
+            },
+            "targets": {
+              "count": 0,
+              "first": []
+            },
+            "radii": {
+              "count": 0,
+              "first": []
+            },
+            "motion": {
+              "count": 0,
+              "first": []
+            },
+            "ramp": {
+              "count": 0,
+              "first": []
+            },
+            "leading": {
+              "count": 0,
+              "first": []
+            }
+          }
+        },
+        "account": {
+          "elements": 1470,
+          "failures": 0,
+          "categories": {
+            "colors": {
+              "count": 0,
+              "first": []
+            },
+            "weights": {
+              "count": 0,
+              "first": []
+            },
+            "families": {
+              "count": 0,
+              "first": []
+            },
+            "contrast": {
+              "count": 0,
+              "first": []
+            },
+            "targets": {
+              "count": 0,
+              "first": []
+            },
+            "radii": {
+              "count": 0,
+              "first": []
+            },
+            "motion": {
+              "count": 0,
+              "first": []
+            },
+            "ramp": {
+              "count": 0,
+              "first": []
+            },
+            "leading": {
+              "count": 0,
+              "first": []
+            }
+          }
+        }
+      }
+    },
+    "guest": {
+      "viewport": "1440x900",
+      "theme": "dark",
+      "ran": true,
+      "exit": 1,
+      "seconds": 1.3,
+      "states": {
+        "guest": {
+          "elements": 469,
+          "failures": 0,
+          "categories": {
+            "colors": {
+              "count": 0,
+              "first": []
+            },
+            "weights": {
+              "count": 0,
+              "first": []
+            },
+            "families": {
+              "count": 0,
+              "first": []
+            },
+            "contrast": {
+              "count": 0,
+              "first": []
+            },
+            "targets": {
+              "count": 0,
+              "first": []
+            },
+            "radii": {
+              "count": 0,
+              "first": []
+            },
+            "motion": {
+              "count": 0,
+              "first": []
+            },
+            "ramp": {
+              "count": 0,
+              "first": []
+            },
+            "leading": {
+              "count": 0,
+              "first": []
+            }
+          }
+        }
+      }
+    },
+    "phone": {
+      "viewport": "390x844",
+      "theme": "dark",
+      "ran": true,
+      "exit": 1,
+      "seconds": 4.5,
+      "states": {
+        "home": {
+          "elements": 1131,
+          "failures": 0,
+          "categories": {
+            "colors": {
+              "count": 0,
+              "first": []
+            },
+            "weights": {
+              "count": 0,
+              "first": []
+            },
+            "families": {
+              "count": 0,
+              "first": []
+            },
+            "contrast": {
+              "count": 0,
+              "first": []
+            },
+            "targets": {
+              "count": 0,
+              "first": []
+            },
+            "radii": {
+              "count": 0,
+              "first": []
+            },
+            "motion": {
+              "count": 0,
+              "first": []
+            },
+            "ramp": {
+              "count": 0,
+              "first": []
+            },
+            "leading": {
+              "count": 0,
+              "first": []
+            }
+          }
+        },
+        "tasks": {
+          "elements": 648,
+          "failures": 0,
+          "categories": {
+            "colors": {
+              "count": 0,
+              "first": []
+            },
+            "weights": {
+              "count": 0,
+              "first": []
+            },
+            "families": {
+              "count": 0,
+              "first": []
+            },
+            "contrast": {
+              "count": 0,
+              "first": []
+            },
+            "targets": {
+              "count": 0,
+              "first": []
+            },
+            "radii": {
+              "count": 0,
+              "first": []
+            },
+            "motion": {
+              "count": 0,
+              "first": []
+            },
+            "ramp": {
+              "count": 0,
+              "first": []
+            },
+            "leading": {
+              "count": 0,
+              "first": []
+            }
+          }
+        },
+        "projects": {
+          "elements": 717,
+          "failures": 0,
+          "categories": {
+            "colors": {
+              "count": 0,
+              "first": []
+            },
+            "weights": {
+              "count": 0,
+              "first": []
+            },
+            "families": {
+              "count": 0,
+              "first": []
+            },
+            "contrast": {
+              "count": 0,
+              "first": []
+            },
+            "targets": {
+              "count": 0,
+              "first": []
+            },
+            "radii": {
+              "count": 0,
+              "first": []
+            },
+            "motion": {
+              "count": 0,
+              "first": []
+            },
+            "ramp": {
+              "count": 0,
+              "first": []
+            },
+            "leading": {
+              "count": 0,
+              "first": []
+            }
+          }
+        },
+        "peek": {
+          "elements": 835,
+          "failures": 0,
+          "categories": {
+            "colors": {
+              "count": 0,
+              "first": []
+            },
+            "weights": {
+              "count": 0,
+              "first": []
+            },
+            "families": {
+              "count": 0,
+              "first": []
+            },
+            "contrast": {
+              "count": 0,
+              "first": []
+            },
+            "targets": {
+              "count": 0,
+              "first": []
+            },
+            "radii": {
+              "count": 0,
+              "first": []
+            },
+            "motion": {
+              "count": 0,
+              "first": []
+            },
+            "ramp": {
+              "count": 0,
+              "first": []
+            },
+            "leading": {
+              "count": 0,
+              "first": []
+            }
+          }
+        },
+        "timeline": {
+          "elements": 852,
+          "failures": 0,
+          "categories": {
+            "colors": {
+              "count": 0,
+              "first": []
+            },
+            "weights": {
+              "count": 0,
+              "first": []
+            },
+            "families": {
+              "count": 0,
+              "first": []
+            },
+            "contrast": {
+              "count": 0,
+              "first": []
+            },
+            "targets": {
+              "count": 0,
+              "first": []
+            },
+            "radii": {
+              "count": 0,
+              "first": []
+            },
+            "motion": {
+              "count": 0,
+              "first": []
+            },
+            "ramp": {
+              "count": 0,
+              "first": []
+            },
+            "leading": {
+              "count": 0,
+              "first": []
+            }
+          }
+        },
+        "plan": {
+          "elements": 517,
+          "failures": 0,
+          "categories": {
+            "colors": {
+              "count": 0,
+              "first": []
+            },
+            "weights": {
+              "count": 0,
+              "first": []
+            },
+            "families": {
+              "count": 0,
+              "first": []
+            },
+            "contrast": {
+              "count": 0,
+              "first": []
+            },
+            "targets": {
+              "count": 0,
+              "first": []
+            },
+            "radii": {
+              "count": 0,
+              "first": []
+            },
+            "motion": {
+              "count": 0,
+              "first": []
+            },
+            "ramp": {
+              "count": 0,
+              "first": []
+            },
+            "leading": {
+              "count": 0,
+              "first": []
+            }
+          }
+        },
+        "drawer": {
+          "elements": 1132,
+          "failures": 0,
+          "categories": {
+            "colors": {
+              "count": 0,
+              "first": []
+            },
+            "weights": {
+              "count": 0,
+              "first": []
+            },
+            "families": {
+              "count": 0,
+              "first": []
+            },
+            "contrast": {
+              "count": 0,
+              "first": []
+            },
+            "targets": {
+              "count": 0,
+              "first": []
+            },
+            "radii": {
+              "count": 0,
+              "first": []
+            },
+            "motion": {
+              "count": 0,
+              "first": []
+            },
+            "ramp": {
+              "count": 0,
+              "first": []
+            },
+            "leading": {
+              "count": 0,
+              "first": []
+            }
+          }
+        }
+      }
+    },
+    "light": {
+      "viewport": "1440x900",
+      "theme": "light",
+      "ran": true,
+      "exit": 0,
+      "seconds": 2.4,
+      "states": {
+        "home": {
+          "elements": 1426,
+          "failures": 0,
+          "categories": {
+            "colors": {
+              "count": 0,
+              "first": []
+            },
+            "weights": {
+              "count": 0,
+              "first": []
+            },
+            "families": {
+              "count": 0,
+              "first": []
+            },
+            "contrast": {
+              "count": 0,
+              "first": []
+            },
+            "targets": {
+              "count": 0,
+              "first": []
+            },
+            "radii": {
+              "count": 0,
+              "first": []
+            },
+            "motion": {
+              "count": 0,
+              "first": []
+            },
+            "ramp": {
+              "count": 0,
+              "first": []
+            },
+            "leading": {
+              "count": 0,
+              "first": []
+            }
+          }
+        },
+        "projects": {
+          "elements": 725,
+          "failures": 0,
+          "categories": {
+            "colors": {
+              "count": 0,
+              "first": []
+            },
+            "weights": {
+              "count": 0,
+              "first": []
+            },
+            "families": {
+              "count": 0,
+              "first": []
+            },
+            "contrast": {
+              "count": 0,
+              "first": []
+            },
+            "targets": {
+              "count": 0,
+              "first": []
+            },
+            "radii": {
+              "count": 0,
+              "first": []
+            },
+            "motion": {
+              "count": 0,
+              "first": []
+            },
+            "ramp": {
+              "count": 0,
+              "first": []
+            },
+            "leading": {
+              "count": 0,
+              "first": []
+            }
+          }
+        },
+        "plan": {
+          "elements": 678,
+          "failures": 0,
+          "categories": {
+            "colors": {
+              "count": 0,
+              "first": []
+            },
+            "weights": {
+              "count": 0,
+              "first": []
+            },
+            "families": {
+              "count": 0,
+              "first": []
+            },
+            "contrast": {
+              "count": 0,
+              "first": []
+            },
+            "targets": {
+              "count": 0,
+              "first": []
+            },
+            "radii": {
+              "count": 0,
+              "first": []
+            },
+            "motion": {
+              "count": 0,
+              "first": []
+            },
+            "ramp": {
+              "count": 0,
+              "first": []
+            },
+            "leading": {
+              "count": 0,
+              "first": []
+            }
+          }
+        }
+      }
+    }
+  },
+  "totals": {
+    "colors": 0,
+    "weights": 0,
+    "families": 0,
+    "contrast": 0,
+    "targets": 0,
+    "radii": 0,
+    "motion": 0,
+    "ramp": 0,
+    "leading": 0,
+    "static": 0
+  },
+  "ignored": [
+    {
+      "run": "desk",
+      "state": "tasks",
+      "category": "targets",
+      "el": "h2.tk-col-name",
+      "w": 33,
+      "h": 18,
+      "label": "To do",
+      "n": 1,
+      "why": "a heading is a focus target, not a hit target"
+    },
+    {
+      "run": "desk",
+      "state": "tasks",
+      "category": "targets",
+      "el": "h2.tk-col-name",
+      "w": 70,
+      "h": 18,
+      "label": "In progress",
+      "n": 1,
+      "why": "a heading is a focus target, not a hit target"
+    },
+    {
+      "run": "desk",
+      "state": "tasks",
+      "category": "targets",
+      "el": "h2.tk-col-name",
+      "w": 56,
+      "h": 18,
+      "label": "To check",
+      "n": 1,
+      "why": "a heading is a focus target, not a hit target"
+    },
+    {
+      "run": "desk",
+      "state": "tasks",
+      "category": "targets",
+      "el": "h2.tk-col-name",
+      "w": 47,
+      "h": 18,
+      "label": "Waiting",
+      "n": 1,
+      "why": "a heading is a focus target, not a hit target"
+    },
+    {
+      "run": "desk",
+      "state": "tasks",
+      "category": "targets",
+      "el": "h2.tk-col-name",
+      "w": 32,
+      "h": 18,
+      "label": "Done",
+      "n": 1,
+      "why": "a heading is a focus target, not a hit target"
+    },
+    {
+      "run": "guest",
+      "state": "guest",
+      "category": "targets",
+      "el": "h2.m4-label",
+      "w": 380,
+      "h": 20,
+      "label": "Follow along",
+      "n": 1,
+      "why": "a heading is a focus target, not a hit target"
+    },
+    {
+      "run": "phone",
+      "state": "tasks",
+      "category": "targets",
+      "el": "h2.tk-col-name",
+      "w": 33,
+      "h": 18,
+      "label": "To do",
+      "n": 1,
+      "why": "a heading is a focus target, not a hit target"
+    },
+    {
+      "run": "phone",
+      "state": "tasks",
+      "category": "targets",
+      "el": "h2.tk-col-name",
+      "w": 70,
+      "h": 18,
+      "label": "In progress",
+      "n": 1,
+      "why": "a heading is a focus target, not a hit target"
+    },
+    {
+      "run": "phone",
+      "state": "tasks",
+      "category": "targets",
+      "el": "h2.tk-col-name",
+      "w": 56,
+      "h": 18,
+      "label": "To check",
+      "n": 1,
+      "why": "a heading is a focus target, not a hit target"
+    },
+    {
+      "run": "phone",
+      "state": "tasks",
+      "category": "targets",
+      "el": "h2.tk-col-name",
+      "w": 47,
+      "h": 18,
+      "label": "Waiting",
+      "n": 1,
+      "why": "a heading is a focus target, not a hit target"
+    },
+    {
+      "run": "phone",
+      "state": "tasks",
+      "category": "targets",
+      "el": "h2.tk-col-name",
+      "w": 32,
+      "h": 18,
+      "label": "Done",
+      "n": 1,
+      "why": "a heading is a focus target, not a hit target"
+    }
+  ],
+  "errors": [],
+  "pass": true
+}

@@ -1,0 +1,84 @@
+{
+  "seat": "Typography",
+  "method": "Read all 96 frames; drove d1, d2, d4 artboards and the d3 build through drive.mjs: computed-style census of every visible text node across home, tasks, projects, peek, timeline, calendar, plan, edit and guest (family, size, weight, line-height, tracking, case, numeric features, truncation, mono runs), moved a task to Done on each board, collapsed the sidebar, and cropped the d1 countdowns and trial card.",
+  "candidates": [
+    {
+      "key": "d1",
+      "score": 7.3,
+      "surfaces": { "shell": 7.7, "home": 7.1, "tasks": 7.5, "projects": 7.4, "timeline": 7.0, "plan": 7.2, "phone": 7.2 },
+      "strengths": [
+        "The tightest, most systematic scale of the four: 14 sans steps (10 to 40 plus one display) and a tracking curve that tightens steadily with size (15px -0.01em, 22px -0.02em, 30px -0.025em, 40px -0.03em, 64px -0.04em, 176px -0.07em) with no kinks.",
+        "Fractions are set like a working tool: 2/9 and 5/13 with a grey denominator, tabular counts right-aligned in the sidebar (79d, 100d, 85d) and the KPI row. This is the most Linear-like density in the set.",
+        "Every style declares an explicit line-height on a 2px grid (16/18/20/24/28/44)."
+      ],
+      "findings": [
+        { "id": "mono-runs-words", "element": "d1-home--1440x900.png trial card, This week header, Coming up rows; d1-tasks card meta", "problem": "Geist Mono sets whole phrases, not just figures: '6 of 14 days left', 'Mon 13 Jul to Sun 19 Jul', 'in 16 days', 'Due Fri 24 Jul', 'Due tomorrow', '2 of 9 milestones done', '7 to go', '79 days away', '6 projects'. The census found mono runs containing words on every desk state. The 0.6em mono word space opens visible gaps ('6  of  14') next to the sans text, and the brief limits mono to figures, dates, counts and keys.", "fix": "Split the runs: words in Geist 400 at the same size, figures and dates in a mono span ('6 of 14 days left' becomes sans with '6' and '14' in mono; 'Due' and 'in … days' become sans). Add a lint that fails on a mono node whose own text holds a word outside the date or keyboard vocabulary.", "cost": 4 },
+        { "id": "two-countdown-voices", "element": "d1-plan--1440x900.png hero 79 vs d1-guest--1440x900.png hero 79", "problem": "The coordinator's plan sets the countdown in Geist Mono 400 at 176px (-0.07em), but the guest page (Master 4) sets the same number in Geist 600. The countdown hero is protected, and the same fact now speaks in two typefaces and two weights one click apart. In mono the 40px Home and Timeline countdowns also read like a terminal.", "fix": "Use Master 4's Geist 600 numeral for every countdown (plan hero, Home, Timeline rows, peek), and keep mono for the small tabular figures only.", "cost": 4 },
+        { "id": "label-tracking-drift", "element": "NEXT / FOR GUESTS labels: d1-timeline (11px/0.10em), d1-calendar (11px/0.08em), d1-plan (12px/0.10em and 11px/0.06em), d1-peek (11px sentence-case 'Next')", "problem": "One Master 4 label ships at 4 tracking values, 2 sizes and 2 cases. At the 6-month scale on Timeline, 'NEXT  FOR GUESTS  Final guest numbers 5 Sep' also runs together on one baseline in the Mara & Finn row.", "fix": "Use one token: 12px/16px 600 uppercase +0.1em, the Master 4 value, everywhere. When two flags fall within 120px, stack the second label or keep only the higher-priority one (next beats for-guests).", "cost": 3 },
+        { "id": "truncation-at-1440", "element": "d1-home--1440x900.png Coming up project column", "problem": "Project names truncate at full desktop width: 'Ashgrove Tiles te…' and 'Saltbox supper cl…'. Measured truncation: Nora & Cian at w75 and Ashgrove at w123, and Needs a look rows also clip ('Send Ashgrove the headcount form' w226). The standing text beside each name takes the width the name needs.", "fix": "Move the standing word under the name (12px secondary), or widen the column to 220px. Names never truncate at 1440.", "cost": 2 },
+        { "id": "rail-label-three-tiers", "element": "d1-plan--1440x900.png Milestones rail", "problem": "Milestone labels sit in three rows (an upper tier at 14px 400, a lower tier at 14px 600, and 'Choose the evening music 29 Aug' floated higher still). Reading order zig-zags, and weight changes with the label's position, not its meaning.", "fix": "Use Master 4's single under-rail label row, with wrapping at 2 lines (balance), and let only the next and final carry 600.", "cost": 2 }
+      ],
+      "memorable": "The Home KPI strip: four mono figures on one baseline with sparkline and delta, dense and calm, like a Linear insight panel. It is useful but not a moment of type."
+    },
+    {
+      "key": "d2",
+      "score": 7.6,
+      "surfaces": { "shell": 7.6, "home": 7.8, "tasks": 7.2, "projects": 7.6, "timeline": 7.5, "plan": 8.0, "phone": 8.0 },
+      "strengths": [
+        "The most confident display setting: Geist 600 countdown at 216 to 272px, -0.065em, line-height 0.8, with the 28px 400 'days until / the wedding day' hung off its baseline. It is the same voice as the Master 4 guest page, so plan and guest feel like one document.",
+        "Mono is held back the most of the four: outside keyboard hints it appears only in the dated eyebrow and 'n days away' (11 to 13px).",
+        "The editorial headline 'Six big days ahead' (64px, -0.045em) with a 20px standfirst gives Timeline a real typographic opening, closer to Vercel's marketing-grade product pages than to a dashboard."
+      ],
+      "findings": [
+        { "id": "scale-fragmentation", "element": "census across all d2 states", "problem": "22 distinct sans sizes: 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 26, 28, 32, 44, 56, 64, 120, 200, 216 and 272. Neighbouring steps 13/14/15/16 and 24/26/28 are too close to tell apart. The tracking curve also kinks (24px -0.03em is tighter than 28px -0.025em).", "fix": "Collapse to 9 text steps (12, 13, 14, 16, 20, 28, 40, 64, display) and 2 countdown sizes (row and hero), with tracking interpolated by size: 0 at 14px or below, -0.01em at 20px, -0.025em at 28px, -0.045em at 64px, -0.065em at display.", "cost": 3 },
+        { "id": "name-split-and-widow", "element": "d2-timeline--1440x900.png and d2-calendar--1440x900.png standfirst", "problem": "The couple's name breaks across lines ('…the furthest out is Aisling / & Tom's wedding'), and the countdowns standfirst ends on the widow 'is today.' The phone Home summary has the same problem.", "fix": "Put a non-breaking space inside each project name ('Aisling\\u00a0&\\u00a0Tom'), set text-wrap: pretty on every standfirst and summary sentence, and cap the measure at 60ch.", "cost": 2 },
+        { "id": "bar-labels-unreadable", "element": "d2-tasks--1440x900.png progress bar segments", "problem": "Counts are set at 12px mono inside 10px-tall segments. On the hatched Waiting segment the '1' sits on the hatch and cannot be read, and the To do and To check segments are too short for the numeral's padding. After a move (driven), '1' stays on the hatch.", "fix": "Move the counts out of the bar into a legend line under it (status word plus mono count, as d4 does), or put a solid 18px numeral chip above each segment's start.", "cost": 2 },
+        { "id": "mono-greeting", "element": "d2-home--1440x900.png eyebrow", "problem": "'Good morning, Orla · Thursday 16 July 2026 · 09:10' is set entirely in Geist Mono 13px, so the warmest sentence in the product is in the code face. On the Tasks cards, 'Due Fri 24 Jul' is sans while 'Sat 1 Aug' under Next milestone is mono, in the same card.", "fix": "Set the greeting in Geist 400 and only '16 July 2026 · 09:10' in mono. Pick one family for card dates (mono, tabular) and use it on every card.", "cost": 2 },
+        { "id": "week-strip-wraps", "element": "d2-home--1440x1600.png This week day columns", "problem": "Day columns are about 120px wide, so task titles wrap to 3 lines ('Approve the / final seating / plan', 'Call the first- / choice chef'), with one-word last lines and hyphen breaks.", "fix": "Give today and the next two days the width (a 2:1:1 grid), clamp titles to 2 lines with balance, or list the week's due items under the strip.", "cost": 1 }
+      ],
+      "memorable": "Home's 272px '79' with 'days until the wedding day' hung beside it: one number, one sentence, nothing else competing. It is the guest page's emotion brought into the working app."
+    },
+    {
+      "key": "d3",
+      "score": 5.2,
+      "surfaces": { "shell": 5.0, "home": 5.5, "tasks": 5.8, "projects": 5.3, "timeline": 5.0, "plan": 5.2, "phone": 5.0 },
+      "strengths": [
+        "Geist is used throughout, with tabular figures in the Tasks header.",
+        "The guest page keeps the Master 4 hero (Mara & Finn, 79, Saturday 3 October 2026)."
+      ],
+      "findings": [
+        { "id": "fractional-scale", "element": "census across d3 routes", "problem": "25 sizes, including fractional ones (7.92, 9.36, 10.5, 11.5, 12.5, 13.5 and 14.5px), and 60 distinct text styles on the plan alone. There is no scale, only accretion.", "fix": "Rebuild on a 9-step token scale. Fractional sizes are banned.", "cost": 8 },
+        { "id": "uppercase-section-labels", "element": "d3-home sidebar 'PROJECTS 1' (10.5px/+0.085em), Home 'NEXT BIG DAY'", "problem": "Section labels are tracked uppercase, against the sentence-case rule, and at 10.5px they are also below a comfortable reading size.", "fix": "Use sentence-case 12px 600 section labels.", "cost": 3 },
+        { "id": "mono-sentences", "element": "d3-projects summary '1 active · 8 open tasks · 1 late', row 'On track · target 3 Oct'", "problem": "Status sentences are set in mono, and the row status truncates ('On track · Past target · 88% · 1 late · …').", "fix": "Set status in sans and only the figures in mono. Wrap instead of truncating.", "cost": 2 },
+        { "id": "micro-preview-text", "element": "d3-plan--1440x900.png What guests see phone mock", "problem": "A scaled phone mock renders milestone text at about 8px, which cannot be read and is not a real preview of the type.", "fix": "Link to the real guest page, or render the mock at 1:1 in a scroll container.", "cost": 1 }
+      ],
+      "memorable": "None typographically. The indigo Next big day card is a colour moment, not a type one."
+    },
+    {
+      "key": "d4",
+      "score": 7.8,
+      "surfaces": { "shell": 7.8, "home": 8.1, "tasks": 7.9, "projects": 7.3, "timeline": 8.1, "plan": 7.6, "phone": 7.8 },
+      "strengths": [
+        "The strictest family discipline: Geist Mono appears at exactly one size (12px), only for dates, times, counts and keys. Every other piece of hierarchy is size and weight in Geist.",
+        "Weight carries state on the board: open task titles are 15px 600 and done titles fall to 400 grey, so the column reads as finished before the tick does.",
+        "The Timeline countdowns page is the best typographic composition in the set: a date gutter ('Sunday / 12 Jul', 'Today / 16 Jul', '6 days later' in mono) against 96px countdowns and 28px names reads like an editorial schedule, and Home pairs a 64px name with a 288px numeral exactly as Master 4 does."
+      ],
+      "findings": [
+        { "id": "today-next-collision", "element": "d4-plan--1440x900.png, d4-edit, d4-peek, d4-projects-light rail heads", "problem": "'TODAY 16 JUL' and 'NEXT' are two uppercase 12px/+0.1em labels on one baseline with about 8px between them, so they read as one label: 'TODAY 16 JUL NEXT'. The collision repeats on 4 surfaces.", "fix": "Draw today as the short tick only, with the date in the column under it (as on Home), or stack 'Today 16 Jul' one line above in sentence-case 12px secondary. Never set two uppercase labels within 24px.", "cost": 3 },
+        { "id": "hero-size-competition", "element": "d4-plan--1440x900.png and d4-home hero", "problem": "One hero holds four display sizes: name 64px, numeral 192 to 288px, the right column's '3 October 2026' at 38px 600, and on Home the After that numerals at 56px. The 38px date is 60% of the name's size and fights it for second place. KPI figures also use two neighbouring sizes (52 and 56px), and 28px ships with two trackings (-0.02em and -0.03em).", "fix": "Drop the right-column date to 28px 600 (it is supporting fact). Use one KPI numeral size (52px) and one tracking per size from a curve.", "cost": 2 },
+        { "id": "staggered-rail-labels", "element": "d4-projects--1440x900-light.png Mara & Finn card", "problem": "In the card-width rail, labels alternate above and below the line ('Send the invitations' above, 'The Orchard reserved' and 'Choose the evening music' below), so reading order zig-zags and the Master 4 under-rail row is lost.", "fix": "At card width, keep one under-rail row and fold distant past milestones behind '2 done', as the phone rules do.", "cost": 2 },
+        { "id": "widows-and-unit-breaks", "element": "d4-home--1440x900.png Done this week card; d4-home--390x844.png summary", "problem": "The Done this week card ends on the widow 'week' ('4 fewer than this time last / week'). The phone summary breaks '79' from 'days away'. The peek's Next three dates truncates 'Menu tasting at The Orch…' with 400px of empty card below it.", "fix": "Set text-wrap: pretty on KPI deltas and summaries, put a non-breaking space between each number and its unit, and wrap list titles to 2 lines instead of truncating.", "cost": 2 },
+        { "id": "hover-control-over-title", "element": "Tasks board, driven: Done card after Mark done, hover", "problem": "The move chevron is drawn over the card title, which clips to 'Confirm marquee si'.", "fix": "Reserve 24px of right padding on the title line, or put the control in the meta row.", "cost": 1 }
+      ],
+      "memorable": "The Timeline countdowns page: a left gutter of dates and 'n days later' in mono feeding 96px countdowns, so the type itself draws the passage of time."
+    }
+  ],
+  "ship": "d4",
+  "graft": [
+    "From d1: the monotonic tracking curve (one letter-spacing per size, tightening steadily) and the grey-denominator fraction (2/9, 5/13) for progress counts.",
+    "From d1: right-aligned tabular mono counts in the sidebar rows, held to figures only.",
+    "From d2: a smaller countdown size ladder (one row size and one hero size) and Home's single-number restraint: the hero shows the numeral, its sentence and nothing at 38px beside it.",
+    "From d2: the editorial standfirst under the Timeline headline, with nbsp inside names and text-wrap: pretty."
+  ],
+  "distance": "About 1.7 points, almost all of it polish, with one small decision. Polish (2 to 3 focused days): replace about 20 sizes with a 9-step token scale plus 2 countdown sizes and one tracking curve; one rail-label token, ending the TODAY/NEXT collision; nbsp between numbers and units and inside couple names; text-wrap: pretty or balance on every sentence; no truncation at 1440; one KPI numeral size. That takes d4 to about 9.0. The decision: whether the plan's right column states the date at all, or the hero becomes name, numeral and one date line as on the guest page. That one call takes Home and the plan from 'strong' to 'inevitable'. Getting to 9.5 also needs a designed numeral moment, the countdown digits ticking to their value with a verdict on motion, checked in both themes and on the phone. No rebuild is needed."
+}

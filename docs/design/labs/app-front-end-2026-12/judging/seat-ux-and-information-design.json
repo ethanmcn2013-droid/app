@@ -1,0 +1,199 @@
+{
+  "seat": "UX and information design",
+  "candidates": [
+    {
+      "key": "d1",
+      "score": 7.8,
+      "surfaces": { "shell": 8.2, "home": 8.0, "tasks": 7.9, "projects": 7.6, "timeline": 7.4, "plan": 8.0, "phone": 7.6 },
+      "strengths": [
+        "Home answers the coordinator's question across all six projects above the fold: one sentence, four KPI cards, and every project's next milestone on one dated line with today marked. Needs a look starts at y=788 in the 900px frame, the earliest of the four.",
+        "Every count comes from one model and updates together. Moving 'Approve the final seating plan' to Done changed the board to 6 of 13, Done this week 2 to 3, Due this week 2 to 1, the To check column to 'Nothing here' and the sidebar's Tasks count 24 to 23, and the live region announced it.",
+        "Editing in place is the most complete of the four: name, date, optional time, linked task, a 'Guests need to do this' (for you) toggle, a guest-page toggle with 'Seen by 14 guests', and Mark done, all under the rail. The calendar's 'Every project, milestones each week' strip shows clashes across projects at a glance."
+      ],
+      "findings": [
+        {
+          "id": "d1-same-chart-three-surfaces",
+          "element": "d1-home / d1-projects / d1-timeline--1440x900: the 'Coming up', 'Every project' and 'Countdowns' sections",
+          "problem": "The same six rows (project, next milestone, 'in N days', big-day count) on the same shared 6-month axis with a Today line appear on Home, Projects and Timeline. The labels are identical: 'Menu tasting at The Orchard in 16 days', 'Headcount confirmed in 15 days' and so on. A first-time user cannot tell why Projects and Timeline are separate places, and 79 days appears four times on Home (sentence, hero card, row, sidebar).",
+          "fix": "Give each surface one job. Home: Needs a look first, then the next three big days as countdowns (no multi-project chart). Projects: standing, owner, tasks and the next milestone as text, with the rail only in the peek. Timeline keeps the full rails.",
+          "cost": 0.4
+        },
+        {
+          "id": "d1-rail-label-collisions",
+          "element": "d1-timeline--1440x900 Mara & Finn row; d1-plan--1440x900 milestone rail",
+          "problem": "Labels above the rail share one baseline with neighbouring labels. On Timeline, 'NEXT' (x≈724–756) and 'FOR GUESTS Final guest numbers 5 Sep' (from x≈766) sit on the same line at y=425 and read as 'NEXT FOR GUESTS Final guest numbers', but the next milestone is Menu tasting. On the plan, 'The Orchard reserved 18 Apr', 'NEXT' and 'Send the invitations 8 Aug' run together on one line at y=471 with gaps of about 15px.",
+          "fix": "Keep role tags (NEXT, FOR GUESTS) directly above their own mark and move every milestone label below the rail, wrapping to two lines as d2 and d4 do at 9 milestones. On the countdown rows, label only the next mark.",
+          "cost": 0.25
+        },
+        {
+          "id": "d1-twice-named-counts",
+          "element": "d1-plan--1440x1600 stat grid and Sharing card; d1-home This week card; d1-projects subtitle",
+          "problem": "On the plan, 'Following 14' and 'Next email 29 Aug' each appear twice (stat grid and Sharing card), and 'See it as a guest' appears twice. Home's This week card reads '3 late', but its Late row sums to 2 (Tue 1, Wed 1) with no hint that the third is from last week. Projects and Timeline say '2 off course' beside badges that say 'Off track' and 'At risk', which makes three words for one idea.",
+          "fix": "Drop Following and Next email from the plan's stat grid and keep one 'See it as a guest'. Label the grid row 'Late this week' or add an 'Earlier' column holding the Fri 10 Jul item. Replace 'off course' with '2 off track or at risk'.",
+          "cost": 0.2
+        },
+        {
+          "id": "d1-peek-reflows-list",
+          "element": "d1 projects, hover on the Ashgrove Tiles team day row (driven)",
+          "problem": "The hover-triggered peek expands inline and pushes the rows below down by 331px: Maureen's 60th moves from y=421 to y=752 and Aisling & Tom moves off screen. Moving the pointer down to the next project means crossing a 330px panel while the list jumps.",
+          "fix": "Open the peek as an overlay anchored to the row, so nothing reflows, after a 250–300ms hover intent or on click/Space. Keep the inline variant only for keyboard focus.",
+          "cost": 0.2
+        },
+        {
+          "id": "d1-tasks-bar-order-and-undo",
+          "element": "d1-tasks--1440x900 Board progress; move to Done (driven)",
+          "problem": "The progress bar runs Done to To do, left to right, while the columns run To do to Done. The legend uses a third order ('done · to check · in progress · waiting · to do'). After moving a card there is no visible confirmation or Undo, only a screen-reader announcement. On collapse, Mara & Finn and Maureen's 60th become identical 'M' rings.",
+          "fix": "Order the segments and legend in column order (d2's alignment). Show a 'Moved to Done · Undo' toast (d4). Use the project's colour fill in the collapsed rail tiles.",
+          "cost": 0.15
+        }
+      ],
+      "memorable": "Moving one card to Done changes everything that depends on it at once: the board bar, Done this week, Due this week, the empty To check column and the sidebar count. It is the only candidate where you can watch the system agree with itself."
+    },
+    {
+      "key": "d2",
+      "score": 7.1,
+      "surfaces": { "shell": 7.4, "home": 6.3, "tasks": 7.7, "projects": 6.8, "timeline": 6.9, "plan": 8.2, "phone": 7.3 },
+      "strengths": [
+        "The Tasks progress bar is laid out in column order (To do, In progress, To check, Waiting, Done), each segment carries its count, and it reflows correctly when a card lands in Done (driven: 5 to 6, and To check drops to 0 with 'Nothing to check').",
+        "The plan is the cleanest of the four. Each fact is stated once (one 'See it as a guest', standing and tasks as two quiet rows), and saving an edit confirms in words: 'Saved. Final dress fitting with Mara, Sat 22 Aug.'",
+        "The Projects list gives each project the same weight: name, type, owner, standing, a Next line and the big-day count. The 'Off track or at risk 2' filter is a real, plainly named control."
+      ],
+      "findings": [
+        {
+          "id": "d2-home-one-project-crowds-six",
+          "element": "d2-home--1440x900 and --1440x1600",
+          "problem": "For a coordinator running six projects, Home spends the first viewport on one: a Mara & Finn rail, a numeral about 200px tall and the venue line. The 3 late items appear only as a sentence. The KPI cards are cut off at the fold, and 'Needs a look' starts at y=1262, 1.4 screens down. Above the fold, 'Mara & Finn' is named three times and 'Menu tasting at The Orchard' twice.",
+          "fix": "Remove the top rail, which repeats the hero. Shrink the numeral to about 96px and place Needs a look (top three rows) and the four KPI cards above the fold.",
+          "cost": 0.6
+        },
+        {
+          "id": "d2-peek-scrolls-and-covers",
+          "element": "d2 projects, hover on Ashgrove Tiles team day (driven)",
+          "problem": "Hovering scrolls the sheet by 233px (scrollTop 0 to 233). The title moves from y=499 to y=266, so the pointer ends up on the numeral '85'. The overlay then covers Maureen's 60th, Saltbox supper club and Nora & Cian. The peek's 'The next 3 dates' repeats three labels already on the rail directly above it.",
+          "fix": "Never scroll on hover. Anchor the peek to the row, as an overlay or an inline expand, open it on hover intent, focus or Space, and replace 'The next 3 dates' with what the rail cannot show (late tasks, owners).",
+          "cost": 0.4
+        },
+        {
+          "id": "d2-calendar-unlabelled-marks",
+          "element": "d2-calendar--1440x900",
+          "problem": "The calendar draws 6 rows of marks, but only the final dates carry text ('3 Oct', '9 Oct'…). No next milestone is named, so you can only tell what the ringed dot on each row is by hovering. The view also keeps the countdowns heading, 'Six big days ahead', with the same three-line paragraph.",
+          "fix": "Label each row's next mark (name and date) as d4's calendar does, and give the view its own heading and one-line instruction.",
+          "cost": 0.25
+        },
+        {
+          "id": "d2-timeline-low-density",
+          "element": "d2-timeline--1440x900; d2-projects--1440x900",
+          "problem": "Countdowns fit 2.5 projects per 900px screen (rows about 200px), and Projects fits 4 of 6 under a 64px title. The opening paragraph runs three lines and explains the today tick in prose ('The short line on each rail is today'). The coordinator has to scroll to see the sixth project on every overview.",
+          "fix": "Cut the countdown row to about 120px, the lede to one line and the page title to the d1 size, so all six projects fit at 1440x900.",
+          "cost": 0.2
+        },
+        {
+          "id": "d2-sidebar-projects-unidentifiable",
+          "element": "d2-collapsed--1440x900 rail; pinned rows in every frame",
+          "problem": "When collapsed, the pinned projects are three bare coloured rings with no letter, and the indigo and purple rings for Mara & Finn and Ashgrove are near-identical at 14px. Expanded pinned rows show no day count or progress, unlike d1 and d4. On phone Tasks, the chips 'To do 3, In progress 3…' repeat the column header 'To do 3' 50px below.",
+          "fix": "Add the initial and the days-to-go to pinned rows. On phone, use the chips as the column switcher and drop the duplicate column header.",
+          "cost": 0.15
+        }
+      ],
+      "memorable": "The 79 on Home: a numeral about 200px tall that you cannot miss. It is a striking moment for a guest page and the wrong one for a six-project front door."
+    },
+    {
+      "key": "d3",
+      "score": 4.2,
+      "surfaces": { "shell": 3.5, "home": 4.8, "tasks": 5.8, "projects": 3.6, "timeline": 4.5, "plan": 5.6, "phone": 4.4 },
+      "strengths": [
+        "The Tasks board names each column's meaning ('Agreed and ready to start', 'Held by a reply or a delivery') and has a useful empty-column sentence.",
+        "The plan's 'What guests see' phone preview sits beside the milestone list, so the coordinator sees the guest consequence of an edit while working."
+      ],
+      "findings": [
+        {
+          "id": "d3-counts-disagree",
+          "element": "d3-home, d3-projects, d3-timeline, d3 sidebar (driven at localhost:3243)",
+          "problem": "The same facts disagree across screens. Home: '42 open across 6 projects', '6 active, 1 finished', 'Done this week 10'. Projects: '1 active · 8 open tasks'. Timeline: '7 projects'. Sidebar: 'PROJECTS 1'. Tasks: '0 done this week'. Home's 'Needs a look' cites a 'Kavanagh wedding' that is not in the Projects list.",
+          "fix": "Read every count through one accessor (as the other three candidates do).",
+          "cost": 1.0
+        },
+        {
+          "id": "d3-retired-navigation",
+          "element": "d3 sidebar and top bar, every desk frame",
+          "problem": "The sidebar carries Automations, the Teacher hub and Student hub, and about 14 'Coming soon' rows. The top bar has a second search, a bell and a 'DO' avatar (the accessibility name is 'Account: Demo operator'). There is no workspace switcher or profile with presence. Two searches and dead rows dilute the navigation.",
+          "fix": "Adopt the decided sidebar.",
+          "cost": 0.8
+        },
+        {
+          "id": "d3-timeline-needs-a-legend",
+          "element": "d3-timeline--1440x900 (identical to d3-calendar)",
+          "problem": "Timeline opens on a Gantt with 11 legend entries, a 'How to read this' button and '6 sample rows · review only'. There are no countdowns, and the calendar frame is the same image. A non-technical coordinator needs the legend to read her own plan.",
+          "fix": "Open on countdowns, with the calendar drawn in the same marks so it needs no legend.",
+          "cost": 0.6
+        },
+        {
+          "id": "d3-workspace-as-project",
+          "element": "d3-home--1440x900 Next big day card; d3-projects",
+          "problem": "The only project is named 'The Orchard, events', which is the workspace name, so the coordinator cannot tell her business from Mara & Finn's wedding. The hero says '4 tasks behind plan' while Tasks says '1 late'.",
+          "fix": "Name projects by their client or occasion, and derive 'behind' from the same lateness rule everywhere.",
+          "cost": 0.3
+        }
+      ],
+      "memorable": "None."
+    },
+    {
+      "key": "d4",
+      "score": 7.6,
+      "surfaces": { "shell": 8.4, "home": 7.2, "tasks": 8.3, "projects": 6.9, "timeline": 8.0, "plan": 8.0, "phone": 7.3 },
+      "strengths": [
+        "Timeline countdowns hang on a vertical date spine. The wrapped Summer open day sits above a 'Today 16 Jul' tick, and the gaps read '6 days later', '15 days later', so the order and spacing of six big days need no reading.",
+        "The Tasks header is the clearest progress card: '5 of 13 done', '8 to go · 79 days until the wedding day', the next milestone, a labelled legend with counts, and cards that name the person (Ciarán, Niamh, Orla). A move to Done shows 'Moved to Done · Undo' (driven).",
+        "The shell carries the most useful information: pinned projects show milestone dots and days to go, collapsed tiles keep each project's colour, the top bar states today ('Thu 16 Jul · 09:10'), and the calendar names each row's next date ('1 Aug', '31 Jul') and retitles itself 'Every date, side by side'."
+      ],
+      "findings": [
+        {
+          "id": "d4-hero-crowds-the-other-five",
+          "element": "d4-home--1440x900 hero; d4-projects--1440x900 Mara & Finn card",
+          "problem": "Home's stage takes y=70 to 720 (650 of 836px) for one project. 'Needs a look' starts at y=1169, and the three late tasks are visible only as a count. On Projects, the Mara & Finn card is 580px tall and only 2 of 6 projects are visible at 1440x900. The Projects page is supposed to give an overview of every project.",
+          "fix": "Home: cap the hero at about 360px and keep 'After that', then pull Needs a look (top three) above the fold. Projects: give every project an equal-height card with the compact rail, and let the peek grow the full Master 4 rail.",
+          "cost": 0.5
+        },
+        {
+          "id": "d4-peek-adds-little",
+          "element": "d4-peek--1440x900; d4 Ashgrove peek (driven)",
+          "problem": "Mara & Finn's card already shows the full rail with labels at rest, so the peek adds almost nothing, and the date appears twice in one card ('Sat 3 Oct' left, '3 October 2026' right). The Ashgrove peek flips the layout (date left, numeral right), leaves an empty band about 200px tall (y≈450–650), covers half the Mara & Finn card, and says '3 tasks are late' without listing them.",
+          "fix": "Keep at-rest cards compact and make the peek add what is missing: the late tasks by name, the owner and the next three dates. Keep one layout direction and state the date once.",
+          "cost": 0.3
+        },
+        {
+          "id": "d4-plan-duplicates",
+          "element": "d4-plan--1440x1600",
+          "problem": "'See it as a guest' appears twice (header and Sharing), 'Open the board' twice (header and On the board), and '2 of 9 milestones done' twice (header and the Coming up subhead). On Home, 'Mara & Finn' is named in the sentence, the hero and the sidebar, and '79' in the sentence, the numeral and the sidebar.",
+          "fix": "Keep one entry per action, in the header, and give Coming up a count of what is ahead ('7 to go').",
+          "cost": 0.15
+        },
+        {
+          "id": "d4-board-vs-tasks-naming",
+          "element": "d4-home 'Open the board'; d4-plan 'Open the board'; sidebar 'Tasks'",
+          "problem": "The sidebar and page title say Tasks while the buttons say 'Open the board'. Likewise, the breadcrumb says Timeline while the buttons say 'Open the plan'. A first-time user has to map two names onto one place.",
+          "fix": "Use the sidebar's words in every button: 'Open tasks', 'Open timeline'.",
+          "cost": 0.1
+        },
+        {
+          "id": "d4-progress-order-and-phone-repeats",
+          "element": "d4-tasks--1440x900 bar; d4-tasks--390x844; d4-drawer--390x844",
+          "problem": "The bar and legend run Done to To do while the columns below run To do to Done. On phone, the status chips ('To do 3') repeat the column header 'To do 3' directly below. The phone drawer shows the 'Ctrl K' keyboard hint, and each project card on phone Projects is about 430px tall, so six projects take about three screens.",
+          "fix": "Use column order for the bar. On phone, use the chips as the only column switcher, hide keyboard hints on touch, and use compact project cards.",
+          "cost": 0.15
+        }
+      ],
+      "memorable": "The Timeline date spine. The wrapped project sits above a Today tick, and '6 days later' and '15 days later' between the big days make six deadlines readable as one calm sequence."
+    }
+  ],
+  "ship": "d1",
+  "graft": [
+    "d4 Timeline countdowns: the vertical date spine with the wrapped project above Today and the 'N days later' gaps, replacing d1's shared-axis countdown chart.",
+    "d4 Tasks progress card (headline count, next milestone, labelled legend, person names on cards) and the 'Moved to Done · Undo' toast, with segments in d2's column order.",
+    "d2 plan discipline: each fact once, one 'See it as a guest', and the 'Saved. <name>, <date>.' confirmation after an edit.",
+    "d4 sidebar pinned projects (milestone dots, days to go, coloured collapsed tiles) and the date in the top bar.",
+    "d4 calendar row labels (next date under each row's next mark) combined with d1's 'Every project, milestones each week' clash strip.",
+    "d2 and d4 rail labelling: all milestone names below the marks, with role tags only above them."
+  ],
+  "distance": "d1 is about 1.7 points from 9.5. Most of the gap is one design decision plus a build round, not polish. (1) Decision, about 0.6: give Home, Projects and Timeline distinct jobs. Today all three show the same six-row chart. Home leads with Needs a look and the next three countdowns, Projects becomes a standings list whose peek grows the rail, and Timeline owns the rails, using d4's date spine. (2) Polish, about 0.6: fix the label collisions on the rails, the duplicate counts on the plan, '3 late' against a grid that sums to 2, the 'off course' wording, the progress-bar order and the missing Undo. That is a few days. (3) Build, about 0.3: graft d4's Tasks card and sidebar and d2's plan restraint. (4) Craft, about 0.2: d1's type scale is flat (32px page titles, 36px numerals in cards) and has no single moment of scale or motion that reaches Linear or Stripe. One focused round of one to two weeks covers 1 to 3. Item 4 needs the next panel to judge it."
+}

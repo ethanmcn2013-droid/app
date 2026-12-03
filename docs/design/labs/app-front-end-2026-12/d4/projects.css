@@ -1,0 +1,190 @@
+/* d4 Projects: a wall of countdowns, and the peek that grows out of a card. Roles only. */
+
+.pj__head { align-items: flex-end; }
+.pj__sum { margin-top: 8px; }
+.pj__order { display: flex; align-items: center; gap: 10px; padding-bottom: 4px; white-space: nowrap; }
+.pj__order .link { font-size: 13px; line-height: 18px; }
+
+/* ── the wall ──────────────────────────────────────────────────────── */
+/* The soonest big day leads across two columns; the rest follow in date order; days more than
+   180 days off stack quietly in one cell. */
+.pj__wall { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.pj__far { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.pj__far > .pcard { flex: 1; }
+.pcard {
+  position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 372px; padding: 24px 24px 20px;
+  transition: box-shadow var(--dur-2) var(--ease-out), opacity var(--dur-3) var(--ease-out);
+}
+.pcard--lead { grid-column: span 2; }
+.pcard--far { min-height: 0; padding: 20px 24px 18px; }
+.pcard:hover { box-shadow: inset 0 0 0 1px var(--line-2); }
+.pj__wall.is-peeking .pcard:not(.is-peeked) { opacity: 0.4; animation: none; }
+.pcard__link { position: absolute; inset: 0; z-index: 1; border-radius: var(--r-lg); }
+.pcard__link:focus { outline: none; }
+.pcard__link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.pcard__head { position: relative; display: flex; align-items: flex-start; gap: 12px; min-height: 40px; }
+.pcard__head .tile { flex: none; width: 32px; height: 32px; margin-top: 2px; border-radius: var(--r-sm); font-size: 14px; line-height: 16px; }
+.pcard__id { flex: 1; min-width: 0; }
+.pcard__nameline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.pcard__name { min-width: 0; font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); text-wrap: balance; }
+.pcard__kind { margin-top: 1px; font-size: 13px; line-height: 18px; color: var(--ink-3); }
+.pcard__kind.is-warn { color: var(--warn-text); }
+
+.pcard__count { display: flex; flex-direction: column; margin-top: 20px; }
+.pcard__count .numeral { margin-left: -0.045em; }
+.pcard__unit { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 15px; line-height: 20px; color: var(--ink); }
+.pcard__unit .pcard__date { flex: none; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+/* the lead: the plan's figure, and its whole rail */
+.pcard__count--lead { flex-direction: row; align-items: flex-end; gap: 28px; margin-top: 18px; }
+.pcard__leadfacts { padding-bottom: 10px; }
+.pcard__unit--lead { display: block; margin: 0; font-size: 24px; line-height: 30px; letter-spacing: -0.015em; }
+.pcard__leadfacts .pcard__date { margin-top: 10px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--ink); }
+.pcard__place { font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.pcard--lead .pcard__rail { margin-top: 22px; }
+/* far off: quieter, the figure in the second ink with its rail beside it */
+.pcard__count--m { flex-direction: row; align-items: flex-end; gap: 16px; margin-top: auto; padding-top: 12px; }
+.pcard__count--m .numeral { flex: none; color: var(--ink-2); }
+.pcard__unitwrap { flex: 1; min-width: 0; }
+.pcard__count--m .pcard__unit { flex-direction: column; align-items: flex-start; gap: 2px; margin: 0; font-size: 14px; line-height: 18px; color: var(--ink-2); }
+.pcard .pcard__rail--far { margin: 10px 0 6px; padding: 0; }
+.pcard--far .pcard__head { min-height: 0; }
+.pcard__three { display: flex; flex-direction: column; gap: 4px; }
+.pcard__three .peek__next li { min-height: 26px; }
+
+.pcard__rail { margin-top: 18px; }
+.pcard__foot { display: flex; flex-direction: column; gap: 10px; margin-top: auto; padding-top: 14px; box-shadow: inset 0 1px 0 var(--line); }
+.pcard__rail + .pcard__foot { margin-top: 18px; }
+.pcard--near .pcard__rail { margin-top: auto; padding-top: 18px; }
+.pcard--near .pcard__rail + .pcard__foot, .pcard--lead .pcard__rail + .pcard__foot { margin-top: 0; }
+.pcard__rail { margin-bottom: 18px; }
+.pcard__next { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: 14px; line-height: 20px; }
+.pcard__lbl { flex: none; font-size: 13px; line-height: 18px; font-weight: 400; color: var(--ink-3); }
+.pcard__nn { min-width: 0; flex: 0 1 auto; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pcard__rel { flex: none; margin-left: auto; font-size: 12px; line-height: 16px; color: var(--ink-2); }
+.pcard__tasks { display: flex; align-items: center; gap: 12px; font-size: 12px; line-height: 16px; color: var(--ink-3); white-space: nowrap; }
+.pcard__tasks .t-mono { color: var(--ink-2); }
+
+/* a board's progress, small: the Tasks header's grammar */
+.pbar { display: flex; flex: 1; min-width: 40px; height: 6px; margin: 0 -1px; }
+.pbar i { display: block; flex-basis: 0; min-width: 0; padding: 0 1px; }
+.pbar b { display: block; height: 100%; border-radius: 1px; }
+.pbar .tk__seg--done b { background: var(--ink); }
+.pbar .tk__seg--check b { background: color-mix(in srgb, var(--ink) 46%, transparent); }
+.pbar .tk__seg--waiting b { background: color-mix(in srgb, var(--ink) 32%, transparent); }
+.pbar .tk__seg--doing b { background: color-mix(in srgb, var(--ink) 26%, transparent); }
+.pbar .tk__seg--todo b { background: var(--wash-2); }
+
+.pcard__peekbtn { display: none; }
+
+/* ── New project ───────────────────────────────────────────────────── */
+.pnew {
+  display: grid; grid-template-columns: minmax(0, 1.4fr) auto minmax(0, 1fr) auto; align-items: end; gap: 16px 20px; margin-bottom: 16px;
+  padding: 20px 24px; border-radius: var(--r-lg); background: var(--surface); box-shadow: inset 0 0 0 1px var(--ink-3);
+  animation: d4-rise var(--dur-3) var(--ease-out) both;
+}
+.pnew__h { grid-column: 1 / -1; font-size: 17px; line-height: 22px; font-weight: 600; color: var(--ink); }
+.pnew__field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pnew__field span, .pnew__kinds legend { font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink-2); }
+.pnew__field input {
+  height: 36px; padding: 0 12px; border: 0; border-radius: var(--r-md); background: var(--sunken); box-shadow: inset 0 0 0 1px var(--line-2);
+  color: var(--ink); font-size: 14px; line-height: 20px; color-scheme: dark;
+}
+:root[data-theme="light"] .pnew__field input { color-scheme: light; }
+.pnew__field input::placeholder { color: var(--ink-3); }
+.pnew__field input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.pnew__kinds { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; border: 0; }
+.pnew__kinds legend { float: left; width: 100%; margin-bottom: 6px; padding: 0; }
+.pnew__kind { position: relative; display: inline-flex; }
+.pnew__kind input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.pnew__kind span {
+  display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: var(--r-pill); box-shadow: inset 0 0 0 1px var(--line-2);
+  font-size: 13px; line-height: 18px; color: var(--ink-2); cursor: pointer; white-space: nowrap;
+  transition: background-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out);
+}
+.pnew__kind input:checked + span { background: var(--btn); color: var(--on-btn); box-shadow: none; }
+.pnew__kind input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
+.pnew__err { grid-column: 1 / -1; color: var(--danger-text); }
+.pnew__acts { display: flex; gap: 8px; }
+
+/* first arrival: the cards rise 30ms apart, settled by 400ms */
+.pj.is-arriving .a-rise { animation: d4-rise var(--dur-3) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 30ms); }
+
+/* ── wrapped ───────────────────────────────────────────────────────── */
+.pj__done { margin-top: var(--sp-7); }
+.pj__wrapped .tile { width: 28px; height: 28px; border-radius: var(--r-sm); font-size: 13px; line-height: 16px; }
+.pj__wrapdays { display: flex; align-items: center; justify-content: center; width: 14px; height: 14px; --rl-ground: var(--sheet); }
+
+/* ── the peek: the card, grown sideways by one column ─────────────── */
+.peek {
+  position: absolute; z-index: 20; display: flex; flex-direction: column; padding: 24px 24px 0; border-radius: var(--r-lg); overflow: hidden;
+  box-shadow: var(--shadow-float), inset 0 0 0 1px var(--line-2);
+}
+.peek__grid { flex: 1; min-height: 0; display: grid; grid-template-columns: calc(var(--cw) - 48px) minmax(0, 1fr); column-gap: 48px; }
+.peek.is-mirrored .peek__grid { grid-template-columns: minmax(0, 1fr) calc(var(--cw) - 48px); }
+.peek.is-mirrored .peek__card { order: 2; }
+.peek__card { min-width: 0; }
+.peek__card > .pcard__head { padding-right: 8px; }
+.peek:not(.is-mirrored) .peek__more { padding-right: 36px; }
+.peek.is-mirrored .peek__card > .pcard__head { padding-right: 40px; }
+.peek__more { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 2px 0 12px; }
+.peek__close { position: absolute; top: 18px; right: 14px; z-index: 2; }
+.peek__daylabel { font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink-3); }
+.peek__date { margin-top: 2px; font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -0.02em; color: var(--ink); }
+.peek__place { margin-top: 2px; font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.peek__band { flex: none; height: 96px; margin: 0 -24px; padding: 4px 24px 0; box-shadow: inset 0 1px 0 var(--line); }
+.peek__band .lrl { max-width: 240px; }
+.peek__band--lead { height: auto; padding: 22px 24px 24px; box-shadow: none; }
+.peek__band--lead .lrl { max-width: var(--lrl-max, 156px); }
+.peek__mp { margin-top: 2px; font-size: 13px; line-height: 18px; color: var(--ink-3); }
+.peek__low .peek__h3 { margin-bottom: 2px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink-2); }
+.peek__next { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.peek__next li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; min-height: 28px; }
+.peek__mark { display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; }
+.peek__nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink); }
+.peek__st { margin-left: 8px; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--ink-3); }
+.peek__when { font-size: 12px; line-height: 16px; color: var(--ink-2); white-space: nowrap; }
+.peek__rel { display: none; }
+.peek__acts { display: flex; gap: 8px; margin-top: auto; }
+.peek__tc { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--ink-3); }
+
+/* ── narrower desks ────────────────────────────────────────────────── */
+@media (max-width: 1180px) and (min-width: 768px) {
+  .pj__wall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pcard--lead { grid-column: 1 / -1; }
+  .pnew { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
+/* ── phone: one column, the peek is a bottom sheet ─────────────────── */
+@media (max-width: 767px) {
+  .pj__head { flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: var(--sp-5); }
+  .pj__sum { font-size: 15px; line-height: 22px; }
+  .pj__wall { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .pcard--lead { grid-column: auto; }
+  .pcard { min-height: 0; }
+  .pj__far { gap: 12px; }
+  .pcard__count--lead { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .pcard__unit--lead { font-size: 18px; line-height: 24px; }
+  .pnew { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  .pnew__acts .btn { flex: 1; }
+  .pcard { padding: 18px 16px 14px; }
+  .pcard > .pcard__head { padding-right: 48px; }
+  .pcard__peekbtn {
+    position: absolute; top: 12px; right: 8px; z-index: 2; display: inline-flex; width: 44px; height: 44px; color: var(--ink-2);
+  }
+  .pcard__count { margin-top: 14px; }
+  .pcard__rail { margin-top: 18px; }
+  .pcard__foot { flex-wrap: wrap; }
+
+  .peek--sheet { position: relative; padding: 18px 16px 12px; box-shadow: inset 0 0 0 1px var(--line); }
+  .peek__sheetkind { font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink-2); }
+  .peek--sheet .pcard__count { margin-top: 6px; }
+  .peek--sheet .peek__facts { margin-top: 16px; padding: 0; box-shadow: none; }
+  .peek--sheet .peek__date { font-size: 22px; line-height: 28px; }
+  .peek--sheet .peek__rail { margin-top: 18px; }
+  .peek__h3 { margin: 20px 0 4px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink-2); }
+  .peek__next li { grid-template-columns: 20px minmax(0, 1fr) auto; min-height: 44px; }
+  .peek__nm { white-space: normal; }
+  .peek__st { display: block; margin-left: 0; }
+  .bsheet .peek__acts { display: grid; grid-template-columns: 1fr 1fr; margin-top: 16px; }
+}

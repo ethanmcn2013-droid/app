@@ -1,0 +1,208 @@
+/*
+ * Lab token roles: the only colours, radii, durations and easings an artboard uses.
+ *
+ * Every value is copied from a real token, named in the comment beside it:
+ *   v3   = src/ds/v3.css (App repository)
+ *   ds   = node_modules/signal-ds/tokens/tokens.css (signal-ds 2.1.0)
+ *
+ * How src/ds/v3.css is built, and why the light column reads from two blocks:
+ *   1. `html:root { ... }`                   the base layer. It is the light theme's
+ *                                            starting point (and the fallback when no
+ *                                            theme is set).
+ *   2. `html:root[data-theme="dark"] { ... }` the App's default theme: a complete
+ *                                            dark mapping of every v3 token.
+ *   3. `html:root[data-theme="light"] { ... }` "light inside the app" (founder, 12 Oct
+ *                                            2026): overrides on top of block 1 for
+ *                                            /app documents only. Only white, ink and
+ *                                            indigo; it changes sunken, the borders,
+ *                                            text-3, fill and the shadows.
+ *   So light = block 1 with block 3 on top; dark = block 2. Where block 3 overrides a
+ *   token, the light value below is block 3's and the comment says "(light block)".
+ *
+ * Floor and sheet (protected): the page sits on an inset sheet over a darker floor.
+ * The floor is --v3-chrome in both themes (ink #141414: in light, the ink chrome
+ * frames a white sheet; in dark, #141414 frames a #1c1c1c sheet).
+ *
+ * Nothing here is redefined per direction. A direction that needs a new value
+ * proposes it in dN/tokens-add.json with its hex and its reason (see README).
+ */
+
+/* Dark is the App's default theme, so it also answers when no theme is set. */
+:root[data-theme="dark"],
+:root:not([data-theme]) {
+  color-scheme: dark;
+
+  /* Grounds */
+  --floor: #141414;          /* v3 --v3-chrome (dark) */
+  --sheet: #1c1c1c;          /* v3 --v3-canvas (dark) */
+  --surface: #232323;        /* v3 --v3-surface (dark) */
+  --sunken: #181818;         /* v3 --v3-sunken (dark) */
+
+  /* Text */
+  --ink: #ececec;            /* v3 --v3-text (dark) */
+  --ink-2: #b8b8b8;          /* v3 --v3-text-2 (dark) */
+  --ink-3: #8f8f8f;          /* v3 --v3-text-3 (dark): 5.3:1 on --sheet, 4.9:1 on --surface, 5.7:1 on --floor */
+
+  /* Lines */
+  --line: #2c2c2c;           /* v3 --v3-border (dark) */
+  --line-2: #3b3b3b;         /* v3 --v3-border-strong (dark) */
+
+  /* Accent: next, focus and the wordmark's full stop */
+  --accent: #8b87f8;                      /* v3 --v3-accent (dark) */
+  --accent-hover: #a3a0fa;                /* v3 --v3-accent-hover (dark) */
+  --accent-soft: rgba(139, 135, 248, 0.16); /* v3 --v3-accent-soft (dark) */
+  --accent-text: #aaa7f8;                 /* v3 --v3-accent-text (dark): 5.5:1 on the accent tint */
+  --on-accent: #0e0e12;                   /* v3 --v3-on-accent (dark) */
+
+  /* The one main button on a view: an ink fill */
+  --btn: #ededef;            /* v3 --v3-solid (dark) */
+  --btn-hover: #cdcdcd;      /* v3 --ink-soft (dark legacy block): v3 has no solid-hover token; this is its nearest ink step */
+  --on-btn: #141414;         /* v3 --v3-on-solid (dark) */
+
+  /* One job each: danger = it failed and needs you; warn = late or at risk */
+  --danger: #f0646a;         /* v3 --v3-danger (dark) */
+  --danger-text: #f48f93;    /* v3 --v3-danger-text (dark): 5.4:1 on its own tint over a card */
+  --warn: #e8b64c;           /* v3 --v3-warning (dark) */
+  --warn-text: #e8b64c;      /* v3 --v3-warning-text (dark) */
+
+  /* The one standing green: the presence dot, nothing else */
+  --presence: #4cc38a;       /* v3 --v3-success (dark) */
+
+  --focus: #8b87f8;          /* v3 --x-accent-focus = var(--v3-accent) (dark) */
+  --scrim: rgba(0, 0, 0, 0.56);           /* v3 --v3-scrim (dark) */
+  --shadow-float: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px #3b3b3b; /* v3 --v3-shadow-pop (dark), ring = --v3-border-strong */
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /* Grounds */
+  --floor: #141414;          /* v3 --v3-chrome (base block): the ink chrome around the sheet */
+  --sheet: #ffffff;          /* v3 --v3-canvas (light block) */
+  --surface: #ffffff;        /* v3 --v3-surface (light block) */
+  --sunken: #f5f5f5;         /* v3 --v3-sunken (light block) */
+
+  /* Text */
+  --ink: #141414;            /* v3 --v3-text (base block) */
+  --ink-2: #474747;          /* v3 --v3-text-2 (base block) */
+  --ink-3: #636363;          /* v3 --v3-text-3 (light block): 6.0:1 on --sheet, 5.5:1 on --sunken (3.1:1 on --floor: use data-ground="floor") */
+
+  /* Lines */
+  --line: #e3e3e3;           /* v3 --v3-border (light block) */
+  --line-2: #cccccc;         /* v3 --v3-border-strong (light block) */
+
+  /* Accent */
+  --accent: #4f46e5;                      /* v3 --v3-accent (base block) = ds --indigo-600 */
+  --accent-hover: #4338ca;                /* v3 --v3-accent-hover (base block) = ds --indigo-700 */
+  --accent-soft: rgba(79, 70, 229, 0.1);  /* v3 --v3-accent-soft (base block) */
+  --accent-text: #4f46e5;                 /* v3 --v3-accent-text = var(--v3-accent) (base block) */
+  --on-accent: #ffffff;                   /* v3 --v3-on-accent (base block) */
+
+  /* The one main button */
+  --btn: #141414;            /* v3 --v3-solid (base block) */
+  --btn-hover: #3c3c3c;      /* v3 --ink-soft (base legacy block): v3 has no solid-hover token; this is its nearest ink step */
+  --on-btn: #ffffff;         /* v3 --v3-on-solid (base block) */
+
+  --danger: #cd2b31;         /* v3 --v3-danger (base block) */
+  --danger-text: #ac272c;    /* v3 --v3-danger-text (base block) */
+  --warn: #e5a93b;           /* v3 --v3-warning (base block): a fill and a mark, never text on white */
+  --warn-text: #7d5710;      /* v3 --v3-warning-text (base block) */
+
+  --presence: #2f9e6a;       /* v3 --v3-success (base block) */
+
+  --focus: #4f46e5;          /* v3 --x-accent-focus = var(--v3-accent) (base block) */
+  --scrim: rgba(10, 10, 12, 0.36);        /* v3 --v3-scrim (base block) */
+  --shadow-float: 0 10px 32px rgba(20, 20, 20, 0.16), 0 0 0 1px #cccccc; /* v3 --v3-shadow-pop (light block), ring = --v3-border-strong */
+}
+
+/*
+ * Anything that sits on the floor (the sidebar, a drawer on the floor, the
+ * collapsed icon rail): mark its container data-ground="floor".
+ *
+ * The floor is ink (#141414) in BOTH themes, so in light the light roles would
+ * put #141414 text on a #141414 ground (1.0:1). The App solves this the same
+ * way: src/components/shell/shell.module.css scopes the dark token set on
+ * .sidebar in both themes ("the sidebar is ink in both themes"). This block
+ * re-points every role inside the container to the dark values above (v3's
+ * dark block), so --ink, --ink-3, --line, --accent and the rest stay AA on
+ * the floor whatever the page theme is. In dark it changes nothing.
+ * Contrast on the floor: --ink-3 5.7:1, --ink-2 9.3:1, --accent 6.1:1.
+ */
+[data-ground="floor"] {
+  color-scheme: dark;
+  color: var(--ink);
+
+  --sheet: #1c1c1c;          /* v3 --v3-canvas (dark) */
+  --surface: #232323;        /* v3 --v3-surface (dark) */
+  --sunken: #181818;         /* v3 --v3-sunken (dark) */
+  --ink: #ececec;            /* v3 --v3-text (dark) */
+  --ink-2: #b8b8b8;          /* v3 --v3-text-2 (dark) */
+  --ink-3: #8f8f8f;          /* v3 --v3-text-3 (dark) */
+  --line: #2c2c2c;           /* v3 --v3-border (dark) */
+  --line-2: #3b3b3b;         /* v3 --v3-border-strong (dark) */
+  --accent: #8b87f8;                      /* v3 --v3-accent (dark) */
+  --accent-hover: #a3a0fa;                /* v3 --v3-accent-hover (dark) */
+  --accent-soft: rgba(139, 135, 248, 0.16); /* v3 --v3-accent-soft (dark) */
+  --accent-text: #aaa7f8;                 /* v3 --v3-accent-text (dark) */
+  --on-accent: #0e0e12;                   /* v3 --v3-on-accent (dark) */
+  --btn: #ededef;            /* v3 --v3-solid (dark) */
+  --btn-hover: #cdcdcd;      /* v3 --ink-soft (dark) */
+  --on-btn: #141414;         /* v3 --v3-on-solid (dark) */
+  --danger: #f0646a;         /* v3 --v3-danger (dark) */
+  --danger-text: #f48f93;    /* v3 --v3-danger-text (dark) */
+  --warn: #e8b64c;           /* v3 --v3-warning (dark) */
+  --warn-text: #e8b64c;      /* v3 --v3-warning-text (dark) */
+  --presence: #4cc38a;       /* v3 --v3-success (dark) */
+  --focus: #8b87f8;          /* v3 --x-accent-focus (dark) */
+  --scrim: rgba(0, 0, 0, 0.56);           /* v3 --v3-scrim (dark) */
+  --shadow-float: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px #3b3b3b; /* v3 --v3-shadow-pop (dark) */
+}
+
+:root {
+  /*
+   * Project identity: six colours, the same in both themes (v3 defines them once,
+   * in the base block, and the dark block keeps them; white initials pass AA on
+   * every one, --v3-project-ink).
+   *
+   * The App assigns a project's colour from five hues, --v3-project-1, 2, 3, 4 and 9
+   * (PROJECT_HUES in src/components/shell/app-sidebar.tsx). Those five are kept here,
+   * in the App's order. The sixth is --v3-project-8 (pink): of the four hues the App
+   * leaves to hand-picking (5 amber, 6 orange, 7 red, 8 pink), it is the only one
+   * outside the warn and danger families, so no project tile reads as "late" or
+   * "failed". Two cautions for directions, both from the brief's colour roles:
+   *   - --project-1 is the light theme's accent indigo (#4f46e5). Next and focus are
+   *     indigo, so never draw a "next" mark in a project's colour.
+   *   - --project-4 is green. Identity, not a standing state, but keep it away from
+   *     the presence dot.
+   * On the dark sheet these are 2.7 to 3.4:1 (--project-1 2.7, --project-6 2.8):
+   * fine as fills behind white initials (5.0 to 6.3:1), too faint as a thin line
+   * or a small dot standing alone on #1c1c1c; give such a mark a fill or a size.
+   */
+  --project-1: #4f46e5;      /* v3 --v3-project-1 (indigo) */
+  --project-2: #2563eb;      /* v3 --v3-project-2 (blue) */
+  --project-3: #0f766e;      /* v3 --v3-project-3 (teal) */
+  --project-4: #15803d;      /* v3 --v3-project-4 (green) */
+  --project-5: #9333ea;      /* v3 --v3-project-9 (purple) */
+  --project-6: #be185d;      /* v3 --v3-project-8 (pink) */
+  --on-project: #ffffff;     /* v3 --v3-project-ink */
+
+  /* Radii: one ladder (gate: 0, 4, 6, 8, 12, 16, 999) */
+  --r-xs: 4px;               /* ds --radius-sm: chips, tags, small controls */
+  --r-sm: 6px;               /* v3 --v3-radius-sm = ds --radius-md: buttons, inputs */
+  --r-md: 8px;               /* v3 --v3-radius */
+  --r-lg: 12px;              /* v3 --v3-radius-lg */
+  --r-xl: 16px;              /* v3 --v3-radius-xl */
+  --r-pill: 999px;           /* ds --radius-pill */
+
+  /* Motion: one easing dialect, four durations */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);       /* ds --ease-out: fast arrival, long settle */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);   /* ds --ease-in-out */
+  --dur-1: 80ms;             /* ds --motion-instant: hovers, toggles */
+  --dur-2: 140ms;            /* ds --motion-fast: micro state changes */
+  --dur-3: 220ms;            /* ds --motion-base: enters, exits, reveals */
+  --dur-4: 400ms;            /* ds --motion-slow: panels, page-level transitions */
+
+  /* Type families (ds --font-sans / --font-mono, without the next/font variable) */
+  --font-sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}

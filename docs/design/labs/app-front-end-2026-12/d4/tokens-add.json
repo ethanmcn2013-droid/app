@@ -1,0 +1,7 @@
+[
+  {
+    "name": "--stage-ground (dark only)",
+    "hex": "#0e0e12",
+    "why": "The ground a countdown stage sits on in the dark theme. The floor (#141414) is only 3% under the dark sheet (#1c1c1c), so the stage disappeared into it. This is an existing Signal value (v3 --v3-on-accent, dark; already on the lab palette), used as a ground. Light keeps --floor. --ink-3 on it is 6.0:1."
+  }
+]

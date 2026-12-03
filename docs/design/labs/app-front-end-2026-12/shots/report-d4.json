@@ -1,0 +1,30 @@
+{
+  "key": "d4",
+  "frames": [
+    "shots/d4-home--1440x900.png",
+    "shots/d4-tasks--1440x900.png",
+    "shots/d4-projects--1440x900.png",
+    "shots/d4-peek--1440x900.png",
+    "shots/d4-timeline--1440x900.png",
+    "shots/d4-calendar--1440x900.png",
+    "shots/d4-plan--1440x900.png",
+    "shots/d4-edit--1440x900.png",
+    "shots/d4-guest--1440x900.png",
+    "shots/d4-collapsed--1440x900.png",
+    "shots/d4-switcher--1440x900.png",
+    "shots/d4-account--1440x900.png",
+    "shots/d4-home--390x844.png",
+    "shots/d4-tasks--390x844.png",
+    "shots/d4-projects--390x844.png",
+    "shots/d4-peek--390x844.png",
+    "shots/d4-timeline--390x844.png",
+    "shots/d4-plan--390x844.png",
+    "shots/d4-drawer--390x844.png",
+    "shots/d4-home--1440x900-light.png",
+    "shots/d4-projects--1440x900-light.png",
+    "shots/d4-plan--1440x900-light.png",
+    "shots/d4-home--1440x1600.png",
+    "shots/d4-plan--1440x1600.png"
+  ],
+  "problems": []
+}

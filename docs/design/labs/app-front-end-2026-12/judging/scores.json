@@ -1,0 +1,118 @@
+[
+ {
+  "key": "d1",
+  "bySeat": {
+   "UI composition": 7.2,
+   "Typography": 7.3,
+   "Interaction and states": 7.5,
+   "UX and information design": 7.8,
+   "Brand and copy": 7.1,
+   "Product taste and emotional resonance": 6.7,
+   "Measured evidence": 6.9,
+   "Fidelity": 5.9
+  },
+  "mean": 7.2,
+  "floor": 6.7,
+  "lowestSeat": "Product taste and emotional resonance",
+  "fidelity": 5.9,
+  "surfaces": {
+   "shell": 7.6,
+   "home": 7.2,
+   "tasks": 7.5,
+   "projects": 7,
+   "timeline": 6.9,
+   "plan": 7.2,
+   "phone": 7
+  },
+  "ships": 1,
+  "confirmed": 32,
+  "refuted": 8
+ },
+ {
+  "key": "d2",
+  "bySeat": {
+   "UI composition": 7,
+   "Typography": 7.6,
+   "Interaction and states": 7,
+   "UX and information design": 7.1,
+   "Brand and copy": 7.1,
+   "Product taste and emotional resonance": 7.4,
+   "Measured evidence": 7.1,
+   "Fidelity": 7.5
+  },
+  "mean": 7.2,
+  "floor": 7,
+  "lowestSeat": "UI composition",
+  "fidelity": 7.5,
+  "surfaces": {
+   "shell": 7.4,
+   "home": 7,
+   "tasks": 7.4,
+   "projects": 6.9,
+   "timeline": 7.3,
+   "plan": 7.6,
+   "phone": 7.4
+  },
+  "ships": 1,
+  "confirmed": 24,
+  "refuted": 16
+ },
+ {
+  "key": "d3",
+  "bySeat": {
+   "UI composition": 4.9,
+   "Typography": 5.2,
+   "Interaction and states": 4.3,
+   "UX and information design": 4.2,
+   "Brand and copy": 3.1,
+   "Product taste and emotional resonance": 4.6,
+   "Measured evidence": 3.9,
+   "Fidelity": 3
+  },
+  "mean": 4.3,
+  "floor": 3.1,
+  "lowestSeat": "Brand and copy",
+  "fidelity": 3,
+  "surfaces": {
+   "shell": 3.8,
+   "home": 4.7,
+   "tasks": 5.4,
+   "projects": 4.1,
+   "timeline": 4.1,
+   "plan": 5.1,
+   "phone": 4.2
+  },
+  "ships": 0,
+  "confirmed": 0,
+  "refuted": 0
+ },
+ {
+  "key": "d4",
+  "bySeat": {
+   "UI composition": 7.6,
+   "Typography": 7.8,
+   "Interaction and states": 7.7,
+   "UX and information design": 7.6,
+   "Brand and copy": 7.6,
+   "Product taste and emotional resonance": 7.8,
+   "Measured evidence": 7.6,
+   "Fidelity": 7.3
+  },
+  "mean": 7.7,
+  "floor": 7.6,
+  "lowestSeat": "UI composition",
+  "fidelity": 7.3,
+  "surfaces": {
+   "shell": 7.9,
+   "home": 7.8,
+   "tasks": 7.7,
+   "projects": 7.2,
+   "timeline": 8,
+   "plan": 7.9,
+   "phone": 7.4
+  },
+  "ships": 6,
+  "confirmed": 28,
+  "refuted": 12
+ }
+]

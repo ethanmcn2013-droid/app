@@ -1,0 +1,465 @@
+{
+ "title": "App front end · Round 1",
+ "date": "3 December 2026",
+ "lede": "Three whole-app directions and today's App, scored blind by seven craft seats and a fidelity lens. Countdown leads with a floor of 7.6, today's App sits at 3.1, and nothing is yet near the 9.5 gate.",
+ "candidates": [
+  {
+   "key": "d1",
+   "name": "Instrument",
+   "thesis": "Everything at once on one shared time axis, so six projects read as one picture with today as a single line through every rail.",
+   "sacrifices": "Air and emotion: the countdown is a readout among figures, Master 4 is placed by date in working views, and Home, Projects and Timeline end up showing the same chart.",
+   "mean": 7.2,
+   "floor": 6.7,
+   "lowestSeat": "Product taste and emotional resonance",
+   "fidelity": 5.9,
+   "surfaces": {
+    "shell": 7.6,
+    "home": 7.2,
+    "tasks": 7.5,
+    "projects": 7,
+    "timeline": 6.9,
+    "plan": 7.2,
+    "phone": 7
+   },
+   "ships": 1,
+   "memorable": "A Projects row opens in place into that project's full Master 4 timeline, on the same today line as every other row, without leaving the table.",
+   "strengths": [
+    "Every count comes from one model and updates together: moving a card to Done changed the board to 6 of 13, Done this week, Due this week, the empty To check column and the sidebar's Tasks count 24 to 23.",
+    "The calendar's week scrubber lights every milestone in the pointed week across all projects and rewrites the header to name them.",
+    "Editing in place is the most complete of the set: name, date, optional time, linked task, \"Guests need to do this\" and \"Show on the guest page\", under the mark it edits."
+   ],
+   "confirmed": [
+    {
+     "seat": "Measured evidence",
+     "problem": "The brief opens Timeline on countdowns: one Master 4 rail per project, with the time-scaled chart as the secondary calendar. d1's Countdowns is a date-scaled table with the same axis, today line, row grammar and label engine as Calendar, Home's Coming up and the Projects table. One chart appears four times, and the two Timeline views differ mainly by a weekly density row."
+    },
+    {
+     "seat": "Fidelity",
+     "problem": "M4's signature numeral is Geist 600 (200px on the guest page, -0.06em). d1 sets every countdown in Geist Mono 400: plan 176px/400, home 64px/400, peek 64px/400, timeline rows 40px/400 (computed). The hero loses its weight and its family, so the coordinator's M4 and the guest's M4 are two different typefaces."
+    },
+    {
+     "seat": "UX and information design",
+     "problem": "The same six rows (project, next milestone, 'in N days', big-day count) on the same shared 6-month axis with a Today line appear on Home, Projects and Timeline. The labels are identical: 'Menu tasting at The Orchard in 16 days', 'Headcount confirmed in 15 days' and so on. A first-time user cannot tell why Projects and Timeline are separate places, and 79 days appears four times on Home (sentence, hero card, row, sidebar)."
+    },
+    {
+     "seat": "UI composition",
+     "problem": "Above-rail labels are centred on their marks with no leaders and stack in two tiers: on the y=471 baseline '18 Apr', 'NEXT' and 'Send the invitations' run together with gaps of about 15px, and 'Choose the evening music 29 Aug' floats alone on a third tier at y=445. The eye cannot tell which mark owns which label."
+    },
+    {
+     "seat": "Typography",
+     "problem": "Geist Mono sets whole phrases, not just figures: '6 of 14 days left', 'Mon 13 Jul to Sun 19 Jul', 'in 16 days', 'Due Fri 24 Jul', 'Due tomorrow', '2 of 9 milestones done', '7 to go', '79 days away', '6 projects'. The census found mono runs containing words on every desk state. The 0.6em mono word space opens visible gaps ('6  of  14') next to the sans text, and the brief limits mono to figures, dates, counts and keys."
+    },
+    {
+     "seat": "Brand and copy",
+     "problem": "'Off course' is a third standing term next to the two derived labels, Off track and At risk. Worse, 'passed' means done in the peek and missed one row below. The same word carries opposite meanings on one page."
+    }
+   ],
+   "control": false,
+   "live": null
+  },
+  {
+   "key": "d2",
+   "name": "Sheet",
+   "thesis": "The app as a calm, well-set editorial page: one headline, one sentence, real air, hairlines and one indigo moment per view, with full Master 4 rails only where time is the subject.",
+   "sacrifices": "Density and data on Home: one project's 272px numeral fills the first screen, countdowns fit 2.5 projects per screen, and the sidebar shows rings without figures.",
+   "mean": 7.2,
+   "floor": 7,
+   "lowestSeat": "UI composition",
+   "fidelity": 7.5,
+   "surfaces": {
+    "shell": 7.4,
+    "home": 7,
+    "tasks": 7.4,
+    "projects": 6.9,
+    "timeline": 7.3,
+    "plan": 7.6,
+    "phone": 7.4
+   },
+   "ships": 1,
+   "memorable": "Home's monumental 79: one numeral nearly 280px tall with \"days until the wedding day\" hung beside it, answering what is next before anything else is read.",
+   "strengths": [
+    "The plan is the closest to Master 4 for a coordinator: two-column hero, one row of two-line labels under the marks, the month axis beneath, each fact stated once.",
+    "Moving a task to Done is the round's most felt interaction: the card flies into Done while the count rolls from 5 to 6 and the bar reflows.",
+    "The most correct accessibility skeleton: a skip link, a Space peek that keeps focus on the row, and a board that costs 12 Tab presses to cross."
+   ],
+   "confirmed": [
+    {
+     "seat": "UI composition",
+     "problem": "Driven: resting on Mara & Finn scrolls the sheet by 233px (measured scrollTop) and opens a 590px card that lies over the Ashgrove, Maureen's 60th, Saltbox and Nora & Cian rows (elementFromPoint on Ashgrove's and Saltbox's names returns the peek). The next visible row is Aisling & Tom (429), so the list's order collapses under the pointer."
+    },
+    {
+     "seat": "UI composition",
+     "problem": "The rail that belongs to the countdown sits at the top of the page, separated from its numeral by the greeting and the title. Beside the numeral, a 480 by 370px area (x 880 to 1364, y 190 to 560) is empty."
+    },
+    {
+     "seat": "UX and information design",
+     "problem": "For a coordinator running six projects, Home spends the first viewport on one: a Mara & Finn rail, a numeral about 200px tall and the venue line. The 3 late items appear only as a sentence. The KPI cards are cut off at the fold, and 'Needs a look' starts at y=1262, 1.4 screens down. Above the fold, 'Mara & Finn' is named three times and 'Menu tasting at The Orchard' twice."
+    },
+    {
+     "seat": "UX and information design",
+     "problem": "Countdowns fit 2.5 projects per 900px screen (rows about 200px), and Projects fits 4 of 6 under a 64px title. The opening paragraph runs three lines and explains the today tick in prose ('The short line on each rail is today'). The coordinator has to scroll to see the sixth project on every overview."
+    },
+    {
+     "seat": "Brand and copy",
+     "problem": "The view's one main button shows a toast: 'New task opens the task form. It is outside this design round.' This is a design-lab note used as product copy, and the most prominent control on Home does nothing."
+    },
+    {
+     "seat": "Measured evidence",
+     "problem": "Nothing adapts between 768 and 1440. At 1024x768 the plan's 'days until' overlaps 'Standing' (50x7px) and 'the wedding day' overlaps 'Tasks' (34x9px). Rail labels are hard-clipped ('The Orcharc reserved', 'Weddin…', 'Final guest numbe'). The edit form's Name and Linked task fields clip at 1280 ('Menu tasting at The Orch', 'Menu tasting …'). The protected Master 4 rule (single column below 1024 or under 85% scale) is missing."
+    }
+   ],
+   "control": false,
+   "live": null
+  },
+  {
+   "key": "d3",
+   "name": "Today’s app (the hidden control)",
+   "thesis": "Today's App at 9b14aa34 in review mode, photographed at the same 24 frames: separate views around a bento Home, with no countdowns view, no workspace switcher and sample data that disagrees with itself.",
+   "sacrifices": "Not a direction: three of its frames are stand-ins and eight are partial, and it still carries the rows, labels and top-bar search the brief removes.",
+   "mean": 4.3,
+   "floor": 3.1,
+   "lowestSeat": "Brand and copy",
+   "fidelity": 3,
+   "surfaces": {
+    "shell": 3.8,
+    "home": 4.7,
+    "tasks": 5.4,
+    "projects": 4.1,
+    "timeline": 4.1,
+    "plan": 5.1,
+    "phone": 4.2
+   },
+   "ships": 0,
+   "memorable": "The live \"What guests see\" phone preview beside the plan, the one moment the panel would keep.",
+   "strengths": [
+    "The plan pairs the milestone list with a live phone preview of the guest page, so the coordinator sees the consequence of an edit.",
+    "The Tasks board names each column's meaning and explains its empty Waiting column in plain words.",
+    "Zero console errors and no sideways scroll on every route and width driven, with a skip link and a visible ring on every Tab stop."
+   ],
+   "confirmed": [],
+   "control": true,
+   "live": null
+  },
+  {
+   "key": "d4",
+   "name": "Countdown",
+   "thesis": "Time is the interface: Master 4 grows from a page guests read once into the working tool, so the same countdown grammar repeats from the sidebar to Home, Projects, Timeline and the plan.",
+   "sacrifices": "Density: one project's stage takes most of Home's first screen, working views spend 200 to 250px on display headers, and the ink stage stays dark in the light theme.",
+   "mean": 7.7,
+   "floor": 7.6,
+   "lowestSeat": "UI composition",
+   "fidelity": 7.3,
+   "surfaces": {
+    "shell": 7.9,
+    "home": 7.8,
+    "tasks": 7.7,
+    "projects": 7.2,
+    "timeline": 8,
+    "plan": 7.9,
+    "phone": 7.4
+   },
+   "ships": 6,
+   "memorable": "The Timeline's vertical date spine: each big day hangs off one line, the wrapped project above a Today tick, with \"6 days later\" and \"15 days later\" written between them.",
+   "strengths": [
+    "Home has the clearest hierarchy in the set: the stage carries the names, the 79, the date column and a labelled rail, then \"After that\", and the KPI row still ends whole above the fold.",
+    "Master 4 reaches into the shell: each pinned project in the sidebar carries a miniature rail of milestone dots and its days to go.",
+    "The primary gesture is complete: a tick on every card, drag, a move menu and the only visible Undo (\"Moved to Done · Undo\"), with the bar going 5 to 6 of 13 by all three routes."
+   ],
+   "confirmed": [
+    {
+     "seat": "Typography",
+     "problem": "'TODAY 16 JUL' and 'NEXT' are two uppercase 12px/+0.1em labels on one baseline with about 8px between them, so they read as one label: 'TODAY 16 JUL NEXT'. The collision repeats on 4 surfaces."
+    },
+    {
+     "seat": "UI composition",
+     "problem": "The expanded card has a dead zone of about 290 by 260px (x 740 to 1030, y 290 to 560). 'Open timeline' and 'Open tasks' (y=600) float 160px below the details they act on (the last row is at y=434), and 'Menu tasting at The Orch…' truncates in a 330px column with room to spare."
+    },
+    {
+     "seat": "UI composition",
+     "problem": "The hero rail stacks labels in three tiers: 'Send the invitations 8 Aug' above the rail (y 490 to 526) presses into the 'TODAY 16 JUL NEXT' tag at y=524, and two tiers below with leader lines reach y=692. The Ashgrove card beside it has an empty band of about 140px between 'days until the team day' (about y=460) and its rail (about y=607)."
+    },
+    {
+     "seat": "UI composition",
+     "problem": "Measured: stage content starts at x=306 (the greeting, 'Next big day', 'After that', the plan h1), while the sections below start at x=296 ('This week', 'Needs a look', 'Coming up'). Every Home and plan has a 10px stepped left edge. The stage itself is inset 10px from the sheet (258 against 248) and so runs 38px outside the content column on each side."
+    },
+    {
+     "seat": "UX and information design",
+     "problem": "Home's stage takes y=70 to 720 (650 of 836px) for one project. 'Needs a look' starts at y=1169, and the three late tasks are visible only as a count. On Projects, the Mara & Finn card is 580px tall and only 2 of 6 projects are visible at 1440x900. The Projects page is supposed to give an overview of every project."
+    },
+    {
+     "seat": "Brand and copy",
+     "problem": "Two places each have two names. The sidebar row and Home's own 'Tasks →' link say Tasks, while three buttons call the same place 'the board'. One project's page is 'the plan' on Home and Timeline but 'timeline' in the peek. Each pair names the same destination and appears within one or two views of the other."
+    }
+   ],
+   "control": false,
+   "live": null
+  }
+ ],
+ "seats": [
+  "UI composition",
+  "Typography",
+  "Interaction and states",
+  "UX and information design",
+  "Brand and copy",
+  "Product taste and emotional resonance",
+  "Measured evidence",
+  "Fidelity"
+ ],
+ "bySeat": {
+  "d1": {
+   "UI composition": 7.2,
+   "Typography": 7.3,
+   "Interaction and states": 7.5,
+   "UX and information design": 7.8,
+   "Brand and copy": 7.1,
+   "Product taste and emotional resonance": 6.7,
+   "Measured evidence": 6.9,
+   "Fidelity": 5.9
+  },
+  "d2": {
+   "UI composition": 7,
+   "Typography": 7.6,
+   "Interaction and states": 7,
+   "UX and information design": 7.1,
+   "Brand and copy": 7.1,
+   "Product taste and emotional resonance": 7.4,
+   "Measured evidence": 7.1,
+   "Fidelity": 7.5
+  },
+  "d3": {
+   "UI composition": 4.9,
+   "Typography": 5.2,
+   "Interaction and states": 4.3,
+   "UX and information design": 4.2,
+   "Brand and copy": 3.1,
+   "Product taste and emotional resonance": 4.6,
+   "Measured evidence": 3.9,
+   "Fidelity": 3
+  },
+  "d4": {
+   "UI composition": 7.6,
+   "Typography": 7.8,
+   "Interaction and states": 7.7,
+   "UX and information design": 7.6,
+   "Brand and copy": 7.6,
+   "Product taste and emotional resonance": 7.8,
+   "Measured evidence": 7.6,
+   "Fidelity": 7.3
+  }
+ },
+ "recommendation": {
+  "base": "d4",
+  "why": "Countdown has the highest floor (7.6), the highest mean (7.7) and is the pick of six of the eight seats, leading on six of seven surfaces. It is the only direction where Master 4 becomes the spine of the whole tool rather than one page, and its weakest seat fails on fixable geometry, not on concept. The two dissents (UX prefers Instrument's density, the fidelity lens prefers Sheet's Master 4 dose) are answered by grafts, not a different base.",
+  "grafts": [
+   {
+    "from": "d1",
+    "zone": 1,
+    "what": "Live counts on the Work rows (Tasks 24 to 23 when a card lands in Done), as right-aligned tabular figures."
+   },
+   {
+    "from": "d2",
+    "zone": 1,
+    "what": "A skip link as the first Tab stop."
+   },
+   {
+    "from": "d1",
+    "zone": 2,
+    "what": "An inline Done on each late item in Needs a look."
+   },
+   {
+    "from": "d2",
+    "zone": 2,
+    "what": "Single-number restraint: the hero numeral is the only display figure on Home, with one KPI numeral size."
+   },
+   {
+    "from": "d2",
+    "zone": 3,
+    "what": "A count in every segment of the progress bar, the header as a sentence, and visible Due and Done verbs on cards. Done stays first, filling from the left."
+   },
+   {
+    "from": "d2",
+    "zone": 3,
+    "what": "Roving tabindex on the board, so crossing it costs about 12 Tab presses, not 44."
+   },
+   {
+    "from": "d1",
+    "zone": 3,
+    "what": "The move menu opens on the next sensible column; phone cards carry a labelled Move."
+   },
+   {
+    "from": "d1",
+    "zone": 4,
+    "what": "Below the lead, the table of name, standing, tasks and a shared Gantt with one unbroken today rule, in place of the bento."
+   },
+   {
+    "from": "d2",
+    "zone": 4,
+    "what": "The countdown column as large right-aligned tabular numerals (79, 85, 100, 112)."
+   },
+   {
+    "from": "d1",
+    "zone": 5,
+    "what": "The calendar's week scrubber and the \"Every project, milestones each week\" clash strip."
+   },
+   {
+    "from": "d2",
+    "zone": 5,
+    "what": "The lede naming the first and the furthest big day, with names held together and pretty wrapping."
+   },
+   {
+    "from": "d2",
+    "zone": 6,
+    "what": "One row of two-line rail labels under the marks with the month axis beneath, applied to the plan, the Projects lead and the peek."
+   },
+   {
+    "from": "d2",
+    "zone": 6,
+    "what": "Each fact once on the plan, and a visible \"Saved.\" confirmation naming the milestone and date."
+   },
+   {
+    "from": "d1",
+    "zone": 6,
+    "what": "The fuller edit fields (optional time, Guests need to do this, Show on the guest page) and the connector from the selected mark."
+   },
+   {
+    "from": "d3",
+    "zone": 6,
+    "what": "The live \"What guests see\" phone preview beside the plan."
+   },
+   {
+    "from": "d1",
+    "zone": 7,
+    "what": "One tracking curve, grey-denominator fractions (2/9, 5/13) and the 12-hour clock to match event times."
+   },
+   {
+    "from": "d2",
+    "zone": 8,
+    "what": "The card's flight into Done with the count rolling, under 300ms, a crossfade under reduced motion."
+   }
+  ],
+  "distance": "The seats agree Countdown is 1.7 to 1.9 points from 9.5 and that no change of direction is needed. About two to three days of polish (the Today and Next label collision, the 10px stage edge, one name per place, the clock, the type scale) is worth 0.6 to 0.8. One build week (Projects and a peek that grows from its row, one label discipline, numeral tiering, the motion pass) is worth about 0.6 to 0.7. The last part is states and widths, one to two weeks: empty, loading, error and very long content, a 1024 to 1280 layout system and a deeper keyboard model. The artboards show only the happy sample world, so the panel cannot score past about 8.5 until those states exist and the work is judged in the real App."
+ },
+ "zones": [
+  {
+   "n": 1,
+   "name": "Shell and sidebar",
+   "what": "Floor and sheet, workspace switcher, Search, Home, Work, pinned projects, Chat, trial card, profile and menus, collapsed rail, phone drawer, top bar."
+  },
+  {
+   "n": 2,
+   "name": "Home",
+   "what": "The next big day, the one sentence and two actions, four KPI cards, the week, Needs a look, Coming up and the year of activity."
+  },
+  {
+   "n": 3,
+   "name": "Tasks progress",
+   "what": "The board header, the progress bar split by status, and moving a card to Done."
+  },
+  {
+   "n": 4,
+   "name": "Projects and peek",
+   "what": "The overview of every project and the timeline peek, on the desk and as a phone sheet."
+  },
+  {
+   "n": 5,
+   "name": "Timeline countdowns and calendar",
+   "what": "All projects as countdowns, and the secondary calendar view."
+  },
+  {
+   "n": 6,
+   "name": "The plan and editing",
+   "what": "The coordinator's Master 4, editing and adding a milestone in place, and the exact page guests see."
+  },
+  {
+   "n": 7,
+   "name": "Type and colour",
+   "what": "Scale, tracking, where Geist Mono appears, the colour budget and the light theme."
+  },
+  {
+   "n": 8,
+   "name": "Motion",
+   "what": "Arrival, finishing work, the peek, editing, the day changing, and reduced motion."
+  }
+ ],
+ "surfaces": [
+  {
+   "id": "shell",
+   "label": "Sidebar and shell",
+   "frames": [
+    "home",
+    "collapsed",
+    "switcher",
+    "account"
+   ],
+   "phone": [
+    "drawer"
+   ]
+  },
+  {
+   "id": "home",
+   "label": "Home",
+   "frames": [
+    "home"
+   ],
+   "phone": [
+    "home"
+   ]
+  },
+  {
+   "id": "tasks",
+   "label": "Tasks progress",
+   "frames": [
+    "tasks"
+   ],
+   "phone": [
+    "tasks"
+   ]
+  },
+  {
+   "id": "projects",
+   "label": "Projects and peek",
+   "frames": [
+    "projects",
+    "peek"
+   ],
+   "phone": [
+    "projects",
+    "peek"
+   ]
+  },
+  {
+   "id": "timeline",
+   "label": "Timeline countdowns and calendar",
+   "frames": [
+    "timeline",
+    "calendar"
+   ],
+   "phone": [
+    "timeline"
+   ]
+  },
+  {
+   "id": "plan",
+   "label": "The plan, editing and the guest page",
+   "frames": [
+    "plan",
+    "edit",
+    "guest"
+   ],
+   "phone": [
+    "plan"
+   ]
+  },
+  {
+   "id": "light",
+   "label": "Light theme",
+   "frames": [
+    "home",
+    "projects",
+    "plan"
+   ],
+   "phone": []
+  }
+ ],
+ "next": "The founder picks a direction and says it in their own words; lock.md records the choice, anything called out as not yet good enough, and the answers on the stage ground token, the light-theme stage, density on working views and guest-facing milestone names. The palette, families, weights and type ramp then move into elevate.config.json for the measured gate. The grafts and the confirmed findings run as polish rounds in the lab against the panel, and the build waves start on design/app-front-end-pass: shell and sidebar with the Tasks progress bar, then Timeline, then Projects, then Home, each through the measured and behaviour gates and the panel to 9.5."
+}

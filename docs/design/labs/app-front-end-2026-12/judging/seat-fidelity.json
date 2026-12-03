@@ -1,0 +1,85 @@
+{
+  "seat": "Fidelity (Master 4 and the Signal tokens)",
+  "method": "Read all 96 frames; compared every rail, mark and countdown against reference/master4/M4-Core.dc.html (mark sizes, title styles, numeral 200px Geist 600 -0.06em, labels 14/18, next title ink 600) and shared/tokens.css; drove d1, d2 and d4 through drive.mjs (computed styles of every numeral and mark, mono text audit, accent element counts per state, ring-fill pixel samples, moving a task to Done, opening a milestone, collapsing the sidebar); drove d3 at localhost:3243.",
+  "candidates": [
+    {
+      "key": "d1",
+      "score": 5.9,
+      "surfaces": { "shell": 6.8, "home": 6.0, "tasks": 6.8, "projects": 5.8, "timeline": 5.0, "plan": 6.4, "phone": 6.0 },
+      "strengths": [
+        "The rail marks themselves are exact on the plan: done 14px #8f8f8f with tick, upcoming 12px 1px ring, next 28px ring with 14px accent dot, for-guests 14px 2px ink ring, final 28px ink ring with flag (computed sizes match M4-Core).",
+        "The most complete edit-in-place panel: name, date, optional time, linked task, a 'Guests need to do this' toggle and 'Show on the guest page', opened under the mark it edits; focus lands in the name field.",
+        "Folding done milestones to '2 earlier' on the peek and phone carries M4's phone folding rule into the working view."
+      ],
+      "findings": [
+        { "id": "d1-numeral-retyped", "element": "Every countdown numeral (d1-plan, d1-home, d1-timeline, d1-peek)", "problem": "M4's signature numeral is Geist 600 (200px on the guest page, -0.06em). d1 sets every countdown in Geist Mono 400: plan 176px/400, home 64px/400, peek 64px/400, timeline rows 40px/400 (computed). The hero loses its weight and its family, so the coordinator's M4 and the guest's M4 are two different typefaces.", "fix": "Use the M4 numeral style everywhere a countdown appears: font-family var(--font-sans), weight 600, letter-spacing -0.06em, tabular figures; keep Mono only for dates.", "cost": 0.4 },
+        { "id": "d1-countdowns-are-a-gantt", "element": "d1-timeline--1440x900 vs d1-calendar--1440x900", "problem": "The default Countdowns view is a time-axis table with the same month axis, rows and marks as the Calendar view; the two views are near-identical. The brief's countdowns are one Master 4 rail per project, ordered by the next big day; d1 squeezes six rails into 600px of a shared date axis, where marks collide (Mara & Finn's 'NEXT FOR GUESTS Final guest numbers 5 Sep' run together over three marks 20px apart).", "fix": "Make Countdowns an ordinal M4 rail per project (as on the plan) with the numeral leading each row; keep the shared date axis for Calendar only.", "cost": 0.4 },
+        { "id": "d1-staggered-labels", "element": "d1-plan rail and d1-peek rail", "problem": "Plan labels alternate above and below the line (The Orchard reserved, Send the invitations, Choose the evening music, Venue walk-through sit above); the peek hangs labels in a four-level staircase on a true time scale. M4 sets every name below the mark (14/18, two-line clamp) with only the Next and For you tags above.", "fix": "Put every name below with M4's two-line clamp (as d2 and d4 do at the same width); on the peek use the ordinal M4 rail, not a time scale.", "cost": 0.35 },
+        { "id": "d1-plan-hero-dashboard", "element": "d1-plan--1440x900 right column", "problem": "M4's right column (the day, time and place, '2 of 9 milestones done' with its bar, one action) is replaced by a six-cell stat grid (Milestones, Tasks, Late, Following, Next email, Team); the progress bar of the countdown hero is gone and the rail is boxed in a bordered card.", "fix": "Restore the M4 right column (date, time and place, the milestones bar, See it as a guest) and move the stat cells below the fold or into Sharing.", "cost": 0.2 },
+        { "id": "d1-accent-spread", "element": "Workspace tile, timeline, calendar", "problem": "Indigo is spent on identity and labels: the workspace tile is #4f46e5 on every screen, 'Next big day' and 'Next milestone' labels are accent, and the progress column uses accent squares. Measured accent elements on screen: timeline 29, calendar 30, home 19 (d2: 10, 13, 3). Squares are not an M4 mark.", "fix": "Ink or neutral workspace tile; accent only on each project's next mark and its tag; replace the square pips with a plain 'n of m' and a thin bar.", "cost": 0.2 }
+      ],
+      "memorable": "The edit panel that opens under the mark with a connector line to it; otherwise no single moment, because the countdown is never given the stage."
+    },
+    {
+      "key": "d2",
+      "score": 7.5,
+      "surfaces": { "shell": 7.4, "home": 7.2, "tasks": 6.8, "projects": 7.8, "timeline": 8.0, "plan": 8.2, "phone": 7.4 },
+      "strengths": [
+        "The plan is the most faithful coordinator Master 4: two-column hero (name 64px, numeral Geist 600 216px, day, time, place, the 2 of 9 bar, one guest action), the full rail with every name below, the month axis with breaks, and Coming up in M4's '16 days' rows.",
+        "Countdowns are literally one M4 rail per project under its numeral (56px Geist 600), naming only Next, For guests and the final day; the dose is right for a working view.",
+        "The leanest colour budget: 3 accent elements on Home, Plan and Tasks (measured), an ink workspace tile, so indigo keeps M4's single meaning of 'next'."
+      ],
+      "findings": [
+        { "id": "d2-progress-fills-backwards", "element": "d2-tasks--1440x900 board progress bar", "problem": "Segments follow the column order, so Done (5) is the right-most segment (x 977 to 1364) and grows leftwards when a card lands in Done (driven: 5 to 6 of 13). M4's own progress bar fills from the left, as d1 and d4 do.", "fix": "Order the bar Done first (filled ink), then To check, Waiting, In progress, To do; keep the counts under it rather than inside 9 to 12px boxes.", "cost": 0.2 },
+        { "id": "d2-home-louder-than-m4", "element": "d2-home--1440x1600 hero", "problem": "Home's numeral is 272px, 36% larger than the guest page's 200px and larger than the plan's 216px, and the rail sits detached above the greeting (y 136) while the numeral sits 150px lower; M4 orders name, numeral, then the rail beneath. The for-guests ring on that top rail has no label.", "fix": "Cap Home's numeral at the plan's size or below, and put the rail directly under the countdown as on the plan, with the Next and For guests tags.", "cost": 0.25 },
+        { "id": "d2-mono-words", "element": "Greeting and page eyebrows (home, tasks, projects, timeline, plan)", "problem": "'Good morning, Orla · Thursday 16 July 2026 · 09:10' and 'Today · Thursday 16 July 2026' are set in Geist Mono; '79 days away' rows on the calendar too. The brief limits Mono to figures, dates, counts and key hints.", "fix": "Set the greeting and the words in Geist; keep Mono for '16 July 2026', '09:10' and the counts only.", "cost": 0.15 },
+        { "id": "d2-ground-mismatch", "element": "d2-plan vs d2-guest", "problem": "The coordinator's M4 is drawn on the app sheet (#1c1c1c) while the guest's M4 sits on #0b0b10, so 'See it as a guest' changes the ground under the same marks; the guest page is also shown inside the app's rounded sheet, shifting the stage 11px (name at x 75, not 64).", "fix": "Give the plan hero and peek a stage ground close to M4 dark (d4's proposed #0e0e12) and show the guest page full-bleed at M4's 64px margins.", "cost": 0.2 },
+        { "id": "d2-calendar-unnamed-next", "element": "d2-calendar--1440x900", "problem": "Calendar rows name only the final date; each project's next mark is unnamed until hovered, where M4 always names next.", "fix": "Label each row's next mark with its name and date in the M4 tag style, as on the countdowns.", "cost": 0.1 }
+      ],
+      "memorable": "Six big days ahead: the Timeline stacked as six Master 4 countdowns, each numeral leading its own rail."
+    },
+    {
+      "key": "d3",
+      "score": 3.0,
+      "surfaces": { "shell": 2.5, "home": 3.0, "tasks": 3.5, "projects": 3.5, "timeline": 2.5, "plan": 3.5, "phone": 3.0 },
+      "strengths": [
+        "The guest page's hero type is recognisably M4 (name about 64px, numeral about 200px, the day and the milestones bar).",
+        "The plan shows a live phone-sized guest preview beside the milestones, a useful idea for a coordinator."
+      ],
+      "findings": [
+        { "id": "d3-sidebar-ia", "element": "Every desk frame, sidebar and top bar", "problem": "Every removed item is present: More, Development, Automations (Preview), Teacher hub and Student hub with 'Coming soon' rows, the footer icon row, and a top bar with search, bell and a 'DO' avatar (the brief bans 'DO').", "fix": "Rebuild the sidebar to the approved information architecture.", "cost": 1.0 },
+        { "id": "d3-no-m4-marks", "element": "d3-plan, d3-timeline, d3-home", "problem": "Milestones are diamonds on a Gantt with a nine-item legend; Home's hero is a burn-up chart on an indigo card. None of M4's marks, roles or rail appear outside the guest page.", "fix": "Adopt the M4 marks and rail in every working view; calendar without a legend.", "cost": 1.0 },
+        { "id": "d3-green-standing", "element": "Status chips, bars, 'Shared page live', 'Ahead of last week'", "problem": "Green is used for on-track chips, progress bars and pills; the brief allows green only for presence.", "fix": "Neutral standing, ink progress, amber and red kept to their one job.", "cost": 0.5 },
+        { "id": "d3-no-countdowns", "element": "/app/timeline and the calendar state", "problem": "Timeline opens on the Gantt; the countdowns and calendar states render the same screen.", "fix": "Countdowns first, one M4 rail per project; Gantt as a secondary calendar view.", "cost": 0.8 },
+        { "id": "d3-guest-not-m4", "element": "d3-guest--1440x900", "problem": "No For you mark (the RSVP date is 'Final guest numbers' and unlabelled), no Follow along, no Share, no month axis, 'days until Wedding day' capitalised mid-sentence.", "fix": "Render shared Master 4 as is.", "cost": 0.5 }
+      ],
+      "memorable": "None."
+    },
+    {
+      "key": "d4",
+      "score": 7.3,
+      "surfaces": { "shell": 7.4, "home": 6.9, "tasks": 7.8, "projects": 6.9, "timeline": 7.8, "plan": 7.6, "phone": 7.4 },
+      "strengths": [
+        "The countdown sits on a stage ground (#0e0e12, an existing v3 value) close to M4's own dark ground, so the coordinator's plan and the guest page read as the same object; the hero geometry matches M4 (name 64px, numeral Geist 600, right column at x 994 for M4's 996).",
+        "It carries M4 into the tool with real ideas: the Timeline's vertical date spine with flags and '6 days later' gaps, pinned projects shown as tiny M4 dot strips in the sidebar, and a Tasks bar that fills Done first from the left with a rolling numeral (driven: 5 to 6 of 13).",
+        "Edit in place keeps the plan on screen with a date stepper ('Sat 8 Aug in 23 days') and Mark done in the same strip."
+      ],
+      "findings": [
+        { "id": "d4-rings-filled-sheet", "element": "Hollow marks on the stage (d4-plan, d4-home, d4-timeline, d4-peek)", "problem": "Upcoming, for-guests and final rings are filled with the sheet colour #1c1c1c while the stage ground is #0e0e12 (pixel samples: ring centre 28,28,28 vs ground 14,14,18), so every 'hollow' ring reads as a grey disc. M4 fills a todo mark with its own ground.", "fix": "Inside the stage scope, set the mark fill to var(--stage-ground) (light: the stage's own ground).", "cost": 0.2 },
+        { "id": "d4-numeral-everywhere", "element": "Home, Projects, Timeline, Tasks", "problem": "The hero numeral is on every surface: Home 288px (44% larger than the guest page's 200px), Projects 192px plus 96px per card, Timeline 96px per card, Tasks 64px. The signature becomes wallpaper and Home outshouts the page it represents.", "fix": "Reserve the 190 to 200px numeral for the plan and the peek; Home at or under 200px; list and card numerals at 56px.", "cost": 0.3 },
+        { "id": "d4-light-stage-ink", "element": "d4-plan--1440x900-light and d4-home light", "problem": "In the light theme the M4 stage stays ink (#141414), so a light-theme coordinator sees a black slab while M4's light palette is white.", "fix": "In light, draw the stage on --sheet with a --line edge (M4 light), keeping the dark stage for dark only.", "cost": 0.2 },
+        { "id": "d4-today-next-collide", "element": "Rail tags on d4-plan, d4-peek, d4-edit", "problem": "'TODAY 16 JUL' and 'NEXT' sit side by side above the rail and read as one phrase; M4 has no today tag above the line.", "fix": "State today in the header (already in the top bar) and keep only the today tick on the line, or move the today label below the axis.", "cost": 0.15 },
+        { "id": "d4-selection-accent", "element": "d4-edit--1440x900, the selected milestone", "problem": "The selected (not next) milestone turns its label accent and doubles its ring, so two indigo marks compete; M4 keeps labels ink and indigo for next only. The workspace tile is also #4f46e5 on every screen.", "fix": "Show selection with an ink ring and the focus outline, label stays ink; ink or neutral workspace tile.", "cost": 0.15 }
+      ],
+      "memorable": "The Timeline's vertical spine: flags on a date line with 'Today', '6 days later', '15 days later', each stop opening into its project's countdown and rail."
+    }
+  ],
+  "ship": "d2",
+  "graft": [
+    "From d4: the stage ground (#0e0e12, dark only) under the plan hero and the peek, with ring fills set to that ground, so the coordinator's Master 4 and the guest's are the same object.",
+    "From d4: the Tasks bar ordered Done first, filling from the left, with the rolling numeral when a card lands in Done.",
+    "From d4: the Timeline's vertical date spine with flags and day gaps beside d2's countdown stack, and the sidebar's M4 dot strips for pinned projects.",
+    "From d1: the fuller edit panel fields (optional time, 'Guests need to do this', 'Show on the guest page') and the '2 earlier' fold on the peek."
+  ],
+  "distance": "d2 is about 2.0 points from 9.5, and almost all of it is polish plus one token decision, not a new direction. (1) Decision: approve a stage ground (d4's #0e0e12, an existing v3 value) so the plan, peek and guest page share M4's ground. (2) One build round on the Master 4 dose: Home's numeral no larger than the plan's, the rail directly under each countdown, the Tasks bar Done first, the calendar naming next, Geist (not Mono) for words, the guest page full-bleed. (3) One decision on M4's own rule: every working plan squeezes the rail to about 1000px (76% of M4's 1312px), below the 85% point where M4 switches to a single column; decide whether the working plan is exempt or goes full-bleed. (4) A motion and state pass: the next mark's two pulses, the peek's growth from the row, edit and add on the rail, all under reduced motion. Roughly two build rounds."
+}

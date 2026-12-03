@@ -1,0 +1,245 @@
+/* d2 Tasks. Built from d2/system.css parts; colours are roles or a role at an alpha. */
+
+.tk-page { padding-bottom: var(--s-8); }
+
+/* ── Headline ─────────────────────────────────────────────────────── */
+.tk-title { margin-top: var(--s-3); }
+.tk-switch {
+  display: inline-flex; align-items: center; gap: 14px; max-width: 100%; padding: 0 10px 0 0; margin: 0;
+  border: 0; border-radius: var(--r-lg); background: transparent; color: inherit; cursor: pointer;
+  font: inherit; letter-spacing: inherit; line-height: inherit; text-align: left;
+}
+.tk-switch-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tk-switch-i {
+  display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex: none; margin-top: 6px;
+  border-radius: var(--r-md); color: var(--ink-3); box-shadow: inset 0 0 0 1px var(--line);
+  transition: color var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out);
+}
+.tk-switch-i .d2-i { width: 16px; height: 16px; }
+.tk-switch:hover .tk-switch-i, .tk-switch[aria-expanded="true"] .tk-switch-i { color: var(--ink); background: var(--d2-wash-1); box-shadow: inset 0 0 0 1px var(--line-2); }
+.tk-lede { margin-top: var(--s-4); max-width: 60ch; }
+
+.tk-menu .d2-item-meta { margin-left: auto; }
+.tk-board-item .d2-item-meta { font-family: var(--font-mono); }
+.tk-check-gap { width: 16px; flex: none; }
+.tk-menu .tk-key-swatch { margin: 0 2px; }
+
+/* ── The progress bar: the board folded into one line ─────────────── */
+.tk-progress { position: relative; margin-top: var(--s-6); }
+.tk-sticky { background: var(--sheet); }
+
+.tk-figure { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 14px; }
+.tk-num {
+  position: relative; display: inline-block; overflow: hidden; height: 64px; min-width: 0.62em;
+  font-size: 64px; line-height: 64px; letter-spacing: -0.05em; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums;
+}
+.tk-num-in { display: block; }
+.tk-num-in.is-out { position: absolute; left: 0; top: 0; }
+.tk-num-in.is-out.is-up { animation: tk-num-out-up var(--dur-3) var(--ease-out) both; }
+.tk-num-in.is-out.is-down { animation: tk-num-out-down var(--dur-3) var(--ease-out) both; }
+.tk-num-in.is-in.is-up { animation: tk-num-in-up var(--dur-3) var(--ease-out) both; }
+.tk-num-in.is-in.is-down { animation: tk-num-in-down var(--dur-3) var(--ease-out) both; }
+@keyframes tk-num-out-up { to { transform: translateY(-70%); opacity: 0; } }
+@keyframes tk-num-in-up { from { transform: translateY(70%); opacity: 0; } }
+@keyframes tk-num-out-down { to { transform: translateY(70%); opacity: 0; } }
+@keyframes tk-num-in-down { from { transform: translateY(-70%); opacity: 0; } }
+
+.tk-figure-words { display: inline-flex; align-items: baseline; gap: 12px; font-size: var(--t-lede); line-height: var(--t-lede-lh); letter-spacing: var(--t-lede-tr); color: var(--ink-2); }
+.tk-left { color: var(--ink); }
+.tk-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--ink-3); align-self: center; }
+
+.tk-bar {
+  position: relative; display: flex; height: 36px; margin: var(--s-4) -2px 0 -2px; padding: 8px 0;
+  cursor: pointer; overflow: hidden;
+}
+.tk-seg {
+  position: relative; flex: 0 1 0px; min-width: 0; height: 20px; container-type: inline-size;
+  transition: flex-grow var(--dur-4) var(--ease-out), opacity var(--dur-2) var(--ease-out);
+}
+.tk-seg-fill { position: absolute; top: 0; bottom: 0; left: 2px; right: 2px; display: flex; align-items: center; padding: 0 8px; border-radius: var(--r-xs); transition: left var(--dur-4) var(--ease-out), right var(--dur-4) var(--ease-out), border-radius var(--dur-4) var(--ease-out); }
+.tk-seg.is-empty .tk-seg-fill { left: 0; right: 0; padding: 0; }
+/* The count sits inside any segment wide enough to hold it. */
+.tk-seg-n { display: none; font-family: var(--font-mono); font-size: 12px; line-height: 16px; color: var(--sheet); }
+@container (min-width: 40px) { .tk-seg-n { display: block; } }
+
+/* The five columns, each its own treatment, all from the ink roles: To do is hollow,
+   In progress and To check step up in ink, Waiting is hatched, Done is full ink. */
+.tk-s--todo { background: transparent; box-shadow: inset 0 0 0 1px var(--line-2); }
+.tk-s--doing { background: var(--ink-3); }
+.tk-s--check { background: var(--ink-2); }
+.tk-s--waiting {
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 46%, transparent) 0 2px, transparent 2px 5px);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent);
+}
+.tk-s--done { background: var(--ink); }
+.tk-seg.tk-s--todo, .tk-seg.tk-s--doing, .tk-seg.tk-s--check, .tk-seg.tk-s--waiting, .tk-seg.tk-s--done { background: none; box-shadow: none; }
+.tk-seg.tk-s--todo .tk-seg-fill { background: transparent; box-shadow: inset 0 0 0 1px var(--line-2); }
+.tk-seg.tk-s--todo .tk-seg-n { color: var(--ink-2); }
+.tk-seg.tk-s--doing .tk-seg-fill { background: var(--ink-3); }
+.tk-seg.tk-s--check .tk-seg-fill { background: var(--ink-2); }
+.tk-seg.tk-s--waiting .tk-seg-fill {
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 46%, transparent) 0 2px, transparent 2px 5px);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent);
+}
+.tk-seg.tk-s--waiting .tk-seg-n { padding: 0 4px; margin-left: -4px; border-radius: var(--r-xs); background: var(--sheet); color: var(--ink); }
+.tk-seg.tk-s--done .tk-seg-fill { background: var(--ink); }
+
+/* Hover a segment or a key: the others step back. */
+.tk-progress[data-focus="todo"] .tk-seg:not([data-status="todo"]),
+.tk-progress[data-focus="doing"] .tk-seg:not([data-status="doing"]),
+.tk-progress[data-focus="check"] .tk-seg:not([data-status="check"]),
+.tk-progress[data-focus="waiting"] .tk-seg:not([data-status="waiting"]),
+.tk-progress[data-focus="done"] .tk-seg:not([data-status="done"]) { opacity: 0.32; }
+
+.tk-tip {
+  position: absolute; z-index: 4; left: 0; top: 0; display: flex; align-items: center; gap: 10px; padding: 5px 10px; border-radius: var(--r-md);
+  background: var(--btn); color: var(--on-btn); font-size: var(--t-small); line-height: var(--t-small-lh); white-space: nowrap; pointer-events: none;
+  opacity: 0; transform: translateY(-4px); transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out);
+}
+.tk-tip.is-on { opacity: 1; transform: none; }
+
+/* The legend: on the desk the column heads are the key and the bar's tip names each
+   segment, so it is not drawn. On the phone it is the row of column tabs. */
+.tk-legend { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: var(--s-2) -8px 0 -8px; }
+/* On the desk the column heads are the key; the legend lives on only as the phone's column tabs. */
+@media (min-width: 768px) { .tk-legend { display: none; } }
+.tk-key {
+  display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; border: 0; border-radius: var(--r-md);
+  background: transparent; color: var(--ink-2); cursor: pointer; font-size: var(--t-small); line-height: var(--t-small-lh); white-space: nowrap;
+  transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
+}
+.tk-key:hover { background: var(--d2-wash-1); color: var(--ink); }
+.tk-key-swatch { display: inline-block; width: 10px; height: 10px; flex: none; border-radius: 0; }
+.tk-key-count { font-size: var(--t-micro); line-height: var(--t-micro-lh); color: var(--ink-3); }
+.tk-key[aria-current="true"] { background: var(--d2-wash-2); color: var(--ink); }
+.tk-key[aria-current="true"] .tk-key-count { color: var(--ink-2); }
+
+/* 13 of 13: the gaps close into one ink line and a light passes along it, once. */
+.tk-progress.is-complete .tk-seg-fill { left: 0; right: 0; border-radius: 0; }
+.tk-progress.is-complete .tk-bar { border-radius: var(--r-xs); }
+.tk-progress.is-complete .tk-seg.tk-s--done .tk-seg-fill { border-radius: var(--r-xs); }
+.tk-progress.is-complete .tk-left { color: var(--ink); }
+.tk-sheen {
+  position: absolute; top: 8px; bottom: 8px; left: 0; width: 22%; pointer-events: none; opacity: 0;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--sheet) 70%, transparent), transparent);
+}
+.tk-progress.is-earned .tk-sheen { animation: tk-sheen 1100ms var(--ease-in-out) 380ms both; }
+@keyframes tk-sheen { 0% { opacity: 1; transform: translateX(-110%); } 100% { opacity: 1; transform: translateX(520%); } }
+.tk-progress.is-earned .tk-num { animation: tk-earn 600ms var(--ease-out) 300ms both; }
+@keyframes tk-earn { 0% { transform: none; } 40% { transform: translateY(-4px); } 100% { transform: none; } }
+
+/* ── The board ────────────────────────────────────────────────────── */
+.tk-board {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-top: var(--s-6); align-items: start;
+}
+.tk-col {
+  position: relative; min-width: 0; min-height: 240px; padding: 0 6px 10px 6px; margin: 0 -6px; border-radius: var(--r-lg);
+  transition: background-color var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
+}
+.tk-col:focus { outline: none; }
+.tk-col:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.tk-col.is-over { background: var(--d2-wash-1); box-shadow: inset 0 0 0 1px var(--line-2); }
+.tk-col.is-flash .tk-col-head { animation: tk-flash 1200ms var(--ease-out) both; }
+@keyframes tk-flash { 0%, 30% { background: var(--d2-wash-2); } 100% { background: transparent; } }
+
+.tk-col-head {
+  display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 8px; margin: 0 -8px 10px -8px;
+  border-radius: var(--r-md); box-shadow: 0 1px 0 var(--line);
+}
+.tk-col-head h2 { flex: 1; min-width: 0; font-size: var(--t-small); line-height: var(--t-small-lh); font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tk-col-count { font-size: var(--t-micro); line-height: var(--t-micro-lh); color: var(--ink-3); }
+
+.tk-cards { display: flex; flex-direction: column; gap: 8px; }
+.tk-empty {
+  display: flex; align-items: center; justify-content: center; min-height: 88px; padding: 12px; border-radius: var(--r-lg);
+  box-shadow: inset 0 0 0 1px var(--line); font-size: var(--t-small); line-height: var(--t-small-lh); color: var(--ink-3); text-align: center;
+}
+
+.tk-card {
+  position: relative; display: flex; flex-direction: column; gap: 10px; padding: 14px 14px 10px 14px; border-radius: var(--r-lg);
+  background: var(--sheet); box-shadow: inset 0 0 0 1px var(--line); cursor: grab; user-select: none;
+  transition: box-shadow var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out), opacity var(--dur-2) var(--ease-out);
+}
+.tk-card:hover { box-shadow: inset 0 0 0 1px var(--line-2); }
+.tk-card-title { display: flex; gap: 8px; font-size: var(--t-body); line-height: var(--t-body-lh); color: var(--ink); text-wrap: pretty; }
+.tk-card.is-done .tk-card-title { color: var(--ink-2); }
+.tk-done-mark { display: inline-flex; align-items: center; height: 20px; flex: none; }
+.tk-done-mark .rl-mark--done { background: var(--ink-3); color: var(--sheet); }
+
+/* The milestone the card serves, with Master 4's own mark for it. */
+.tk-card-ms { display: flex; align-items: flex-start; gap: 8px; font-size: var(--t-micro); line-height: var(--t-micro-lh); color: var(--ink-3); }
+.tk-ms-mark { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 16px; flex: none; }
+.tk-ms-mark .rl-mark { --rl-ground: var(--sheet); --rl-done: var(--ink-3); --rl-todo: var(--ink-3); --rl-ink: var(--ink); --rl-accent: var(--accent); }
+.tk-ms-mark--next .rl-mark, .tk-ms-mark--final .rl-mark, .tk-ms-mark--finalNext .rl-mark, .tk-ms-mark--finalDone .rl-mark { position: absolute; left: 50%; top: 50%; margin: -14px 0 0 -14px; transform: scale(0.5); }
+.tk-ms-mark--next .rl-mark { border-width: 3px; }
+.tk-ms-mark--upcoming .rl-mark, .tk-ms-mark--passed .rl-mark { width: 10px; height: 10px; }
+.tk-ms-mark--forYou .rl-mark, .tk-ms-mark--done .rl-mark { width: 12px; height: 12px; }
+.tk-ms-name { min-width: 0; }
+/* Relation and date on one line: "Next milestone  Sat 1 Aug". */
+.tk-ms-word, .tk-ms-name.mono { flex: none; white-space: nowrap; }
+.tk-card-ms:has(.tk-ms-name.mono) { flex-wrap: wrap; column-gap: 8px; row-gap: 0; }
+.tk-card-ms.is-next .tk-ms-word { color: var(--accent-text); font-weight: 600; }
+.tk-card-ms.is-next .tk-ms-name { color: var(--ink-2); }
+.tk-card-wait { font-size: var(--t-micro); line-height: var(--t-micro-lh); color: var(--ink-3); }
+
+.tk-card-foot { display: flex; align-items: center; gap: 8px; min-height: 28px; margin-right: -6px; }
+.tk-av {
+  display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; flex: none; border-radius: 50%;
+  background: var(--surface); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line-2);
+  font-size: 9px; line-height: 12px; font-weight: 600; letter-spacing: 0.02em;
+}
+.tk-due { display: inline-flex; align-items: center; gap: 6px; flex: 1; min-width: 0; font-size: var(--t-micro); line-height: var(--t-micro-lh); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.tk-due.is-soon { color: var(--ink); }
+.tk-due.is-late { color: var(--warn-text); }
+.tk-late-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--warn); flex: none; }
+.tk-move {
+  display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex: none; border: 0; border-radius: var(--r-md);
+  background: transparent; color: var(--ink-3); cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
+}
+.tk-move:hover, .tk-move[aria-expanded="true"] { color: var(--ink); background: var(--d2-wash-2); }
+.tk-card.is-done .tk-move { opacity: 0.8; }
+
+/* Lifting, dragging, landing */
+.tk-card.is-lifted { opacity: 0.35; box-shadow: inset 0 0 0 1px var(--line-2); }
+.tk-ghost {
+  position: fixed; z-index: 80; margin: 0; list-style: none; pointer-events: none; cursor: grabbing;
+  background: var(--surface); box-shadow: var(--shadow-float); transform: rotate(-1.5deg) scale(1.02);
+  animation: tk-lift var(--dur-2) var(--ease-out) both;
+}
+@keyframes tk-lift { from { transform: none; } to { transform: rotate(-1.5deg) scale(1.02); } }
+html.tk-dragging, html.tk-dragging * { cursor: grabbing; }
+.tk-card.is-landed { animation: tk-land 1200ms var(--ease-out) both; }
+@keyframes tk-land { 0%, 25% { background: var(--d2-wash-2); box-shadow: inset 0 0 0 1px var(--ink-3); } 100% { background: var(--sheet); box-shadow: inset 0 0 0 1px var(--line); } }
+
+/* ── Phone: the bar stays on top, the columns swipe ───────────────── */
+@media (max-width: 767px) {
+  .tk-page { padding-bottom: var(--s-7); }
+  .tk-switch { gap: 10px; }
+  .tk-switch-i { width: 28px; height: 28px; margin-top: 4px; }
+  .tk-progress { margin-top: var(--s-6); }
+  .tk-sticky { position: sticky; top: 0; z-index: 6; margin: 0 calc(var(--d2-pad) * -1); padding: 12px var(--d2-pad) 0 var(--d2-pad); }
+  .tk-sticky::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--line); }
+  .tk-num { height: 44px; font-size: 44px; line-height: 44px; }
+  .tk-figure { gap: 0 10px; }
+  .tk-figure-words { font-size: 16px; line-height: 24px; gap: 8px; }
+  .tk-bar { margin-top: var(--s-2); }
+  .tk-legend { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: var(--s-3) calc(var(--d2-pad) * -1) 0 calc(var(--d2-pad) * -1); padding: 0 var(--d2-pad); gap: 6px; }
+  .tk-legend::-webkit-scrollbar { display: none; }
+  .tk-key { height: 36px; padding: 0 12px; border-radius: var(--r-pill); box-shadow: inset 0 0 0 1px var(--line); }
+  .tk-key[aria-current="true"] { box-shadow: inset 0 0 0 1px var(--line-2); }
+  .tk-board {
+    display: flex; gap: 12px; margin: var(--s-5) calc(var(--d2-pad) * -1) 0 calc(var(--d2-pad) * -1); padding: 0 var(--d2-pad) 4px var(--d2-pad);
+    overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 var(--d2-pad); scrollbar-width: none; overscroll-behavior-x: contain;
+  }
+  .tk-board::-webkit-scrollbar { display: none; }
+  .tk-col { flex: 0 0 calc(100% - 28px); margin: 0; padding: 0 0 8px 0; scroll-snap-align: start; min-height: 320px; }
+  .tk-col-head { margin: 0 0 10px 0; }
+  .tk-card { padding: 16px 16px 12px 16px; }
+  .tk-card-title { font-size: 15px; line-height: 22px; }
+  .tk-move { width: 36px; height: 36px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tk-progress.is-earned .tk-sheen, .tk-progress.is-earned .tk-num, .tk-card.is-landed, .tk-col.is-flash .tk-col-head, .tk-ghost { animation: none; }
+}

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home · Signal Studio</title>
+<link rel="stylesheet" href="shared/tokens.css">
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="shared/rail.css">
+<link rel="stylesheet" href="shared/m4-guest.css">
+<link rel="stylesheet" href="d4/system.css">
+<link rel="stylesheet" href="d4/home.css">
+<link rel="stylesheet" href="d4/tasks.css">
+<link rel="stylesheet" href="d4/projects.css">
+<link rel="stylesheet" href="d4/timeline.css">
+<script src="shared/world.js"></script>
+<script src="shared/derive.js"></script>
+<script src="shared/kit.js"></script>
+<script src="shared/rail.js"></script>
+<script src="shared/m4-guest.js"></script>
+<script src="d4/shell.js"></script>
+<script src="d4/rail-labels.js"></script>
+<script src="d4/home.js"></script>
+<script src="d4/tasks.js"></script>
+<script src="d4/projects.js"></script>
+<script src="d4/timeline.js"></script>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="side" id="side" data-ground="floor" aria-label="Sidebar"></aside>
+  <header class="phonebar" id="phonebar" data-ground="floor"></header>
+  <main class="sheet" id="sheet">
+    <header class="topbar" id="topbar"></header>
+    <div class="sheet__scroll" id="view" tabindex="-1"></div>
+  </main>
+</div>
+<div class="layers" id="layers"></div>
+<script>
+  document.addEventListener("DOMContentLoaded", function () { Lab.d4.boot(); });
+</script>
+</body>
+</html>

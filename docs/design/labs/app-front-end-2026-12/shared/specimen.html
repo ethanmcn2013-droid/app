@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Master 4 specimen · the rail and the guest page</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="rail.css">
+<link rel="stylesheet" href="m4-guest.css">
+<script src="world.js"></script>
+<script src="kit.js"></script>
+<script src="derive.js"></script>
+<script src="rail.js"></script>
+<script src="m4-guest.js"></script>
+<style>
+  /* Specimen only: a sheet on the floor, and plain captions. */
+  body { padding: 16px; }
+  .sp-sheet { max-width: 1320px; margin: 0 auto; padding: 40px 48px 64px; border-radius: var(--r-lg); background: var(--sheet); }
+  .sp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+  .sp-head h1 { font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.02em; }
+  .sp-head p, .sp-note { font-size: 13px; line-height: 18px; color: var(--ink-3); }
+  .sp-nav { display: flex; gap: 8px; }
+  .sp-nav a { font-size: 13px; line-height: 18px; color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+  .sp-section { padding: 32px 0; border-bottom: 1px solid var(--line); }
+  .sp-section h2 { font-size: 15px; line-height: 22px; font-weight: 600; color: var(--ink); }
+  .sp-section > p { margin-top: 4px; font-size: 13px; line-height: 18px; color: var(--ink-3); }
+  .sp-frame { margin-top: 20px; }
+  .sp-marks { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
+  .sp-mark { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 8px; border: 1px solid var(--line); border-radius: var(--r-md); }
+  .sp-mark .rl { display: flex; align-items: center; justify-content: center; width: 40px; height: 32px; }
+  .sp-mark .sp-mini { height: 16px; }
+  .sp-mark b { font-size: 13px; line-height: 18px; font-weight: 600; text-align: center; }
+  .sp-mark span.sp-cap { font-size: 12px; line-height: 16px; color: var(--ink-3); text-align: center; }
+  .sp-grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; margin-top: 20px; }
+  .sp-card { padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+  .sp-card .rl { --rl-ground: var(--surface); }
+  .sp-card-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 12px; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .sp-card-head span { font-weight: 400; color: var(--ink-3); }
+  .sp-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
+  .sp-side { width: 232px; padding: 8px; border-radius: var(--r-md); background: var(--sunken); }
+  .sp-side-row { display: grid; grid-template-columns: 8px minmax(0, 1fr); align-items: center; column-gap: 10px; padding: 8px 8px 6px; border-radius: var(--r-sm); }
+  .sp-side-row .rl { --rl-ground: var(--sunken); grid-column: 2; margin-top: 6px; }
+  .sp-side-dot { width: 8px; height: 8px; border-radius: 2px; }
+  .sp-side-name { font-size: 13px; line-height: 18px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sp-widths { display: grid; justify-content: start; gap: 28px; margin-top: 20px; overflow-x: auto; padding-bottom: 4px; }
+  .sp-widths .sp-w { max-width: none; }
+  .sp-w { border: 1px dashed var(--line-2); border-radius: var(--r-sm); padding: 0 12px; }
+  .sp-w > .sp-cap { display: block; padding: 8px 0 0; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+  .sp-log { margin-top: 12px; font-family: var(--font-mono); font-size: 12px; line-height: 16px; color: var(--ink-2); min-height: 16px; }
+  .sp-btn { margin-top: 12px; height: 32px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font-size: 13px; line-height: 18px; }
+  .sp-v { max-width: 520px; }
+  @media (max-width: 1100px) {
+    .sp-marks { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .sp-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 720px) {
+    body { padding: 8px; }
+    .sp-sheet { padding: 24px 16px 40px; }
+    .sp-head { flex-direction: column; gap: 8px; }
+    .sp-marks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sp-grid2, .sp-cards { grid-template-columns: minmax(0, 1fr); }
+  }
+  /* view=guest: the page fills the window, as a guest sees it. */
+  html[data-view="guest"] body { padding: 0; background: var(--floor); }
+  /* No fixed height: renderGuest sizes the stage to the window and lets the phone column grow. */
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function () {
+  "use strict";
+  var kit = Lab.kit; var D = Lab.derive; var rail = Lab.rail;
+  var view = kit.param("view", "rail") === "guest" ? "guest" : "rail";
+  var theme = kit.theme();
+  document.documentElement.setAttribute("data-view", view);
+  var app = document.getElementById("app");
+  var hero = D.project(kit.param("project", "mara-finn")) || D.project("mara-finn");
+
+  if (view === "guest") {
+    app.innerHTML = '<div id="guest"></div>';
+    Lab.m4.renderGuest(document.getElementById("guest"), hero, {
+      theme: theme,
+      layout: kit.param("layout", "auto"),
+      follow: kit.param("follow", "idle"),
+      lastVisit: kit.param("lastVisit", ""),
+      animate: kit.param("animate", "none"),
+      onExit: kit.param("preview", "") === "1" ? function () { kit.announce("Back to the coordinator’s view."); } : null
+    });
+    return;
+  }
+
+  var esc = rail.esc;
+  var other = theme === "dark" ? "light" : "dark";
+  var STATE_NOTES = {
+    done: ["Done", "14px grey, tick"], passed: ["Deadline passed", "Grey, no tick"], next: ["Next", "Pulses twice, holds"],
+    upcoming: ["Upcoming", "12px ring"], forYou: ["For you", "Ink ring, flag above"], final: ["Final", "Ink ring, flag"],
+    finalNext: ["Final, next", "Indigo ring, flag"], finalDone: ["Final, done", "Filled ink"]
+  };
+  /* More than ten milestones, for the folding rules: every dated milestone in the
+     workspace's active projects, in date order (invented, from Lab.world). */
+  var dense = {
+    id: "specimen-dense", name: "Every milestone in the workspace", kind: "corporate",
+    milestones: D.activeProjects().reduce(function (all, p) {
+      return all.concat(D.milestones(p).filter(function (m) { return !m.final && m.date && m.date < "2026-11-05"; }).map(function (m) {
+        return Object.assign({}, m, { id: p.id + ":" + m.id, name: m.name });
+      }));
+    }, []).concat([{ id: "specimen-dense:final", name: "Saltbox opening day", date: "2026-11-05", final: true }])
+  };
+
+  var h = [];
+  h.push('<main class="sp-sheet"><header class="sp-head"><div><h1>Master 4 specimen</h1><p>The shared rail (Lab.rail) and the guest page (Lab.m4). Today is ' + esc(kit.fmtLong(kit.today())) + ".</p></div>" +
+    '<nav class="sp-nav" aria-label="Specimen views"><a href="?view=rail&theme=' + other + '">Rail, ' + other + '</a><a href="?view=guest&theme=' + theme + '">Guest page, ' + theme + "</a></nav></header>");
+  h.push('<section class="sp-section"><h2>Every mark, in Master 4’s sizes</h2><p>Full and compact use the 28px box; mini is marks only, for cards and the sidebar.</p><div class="sp-marks">' +
+    rail.STATES.map(function (s) {
+      return '<div class="sp-mark"><div class="rl rl--full">' + rail.markHTML(s, false) + '</div><div class="rl rl--mini sp-mini">' + rail.markHTML(s, false) + "</div><b>" + STATE_NOTES[s][0] + '</b><span class="sp-cap">' + STATE_NOTES[s][1] + "</span></div>";
+    }).join("") + "</div></section>");
+  h.push('<section class="sp-section"><h2>Full, every label, today marked</h2><p>Mara &amp; Finn, coordinator’s words (For guests). The done stretch runs to today and stops short of Next.</p><div class="sp-frame" id="r-full"></div></section>');
+  h.push('<section class="sp-section"><h2>Full, key labels only</h2><p>Next, for guests and the final. Unlabelled marks show their name on hover, focus or tap.</p><div class="sp-frame" id="r-key"></div></section>');
+  h.push('<section class="sp-section"><h2>Full, no labels</h2><div class="sp-frame" id="r-none"></div></section>');
+  h.push('<section class="sp-section"><h2>Labels never collide</h2><p>The same rail at four widths. When a label would not fit, Master 4’s priority takes over: final, Next, for guests, then any that fit.</p><div class="sp-widths">' +
+    [1100, 760, 520, 340].map(function (w) { return '<div class="sp-w" style="width:' + w + 'px"><span class="sp-cap">' + w + 'px</span><div id="r-w' + w + '"></div></div>'; }).join("") +
+    '<div class="sp-w" style="width:1100px"><span class="sp-cap">More than ten milestones, 1100px</span><div id="r-dense"></div></div></div></section>');
+  h.push('<section class="sp-section"><h2>Compact</h2><p>For a peek or a countdown row: one-line labels, no month line.</p><div class="sp-grid2"><div class="sp-card"><div class="sp-card-head">All labels <span>560px</span></div><div id="r-compact"></div></div><div class="sp-card"><div class="sp-card-head">Key labels <span>560px</span></div><div id="r-compact-key"></div></div></div></section>');
+  h.push('<section class="sp-section"><h2>Mini</h2><p>Marks only. On a card, and in the sidebar beside each pinned project.</p><div class="sp-cards" id="r-cards"></div><div class="sp-frame"><div class="sp-side" id="r-side"></div></div></section>');
+  h.push('<section class="sp-section"><h2>Interactive, with the add affordance</h2><p>Every mark is a button named with its name, date and state. Arrow keys move between them. Hover or focus between two marks to add one; here the add after the fitting is held open.</p><div class="sp-frame" id="r-int"></div><p class="sp-log" id="r-log" aria-live="polite"></p></section>');
+  h.push('<section class="sp-section"><h2>Draw</h2><p>The line draws left to right and the marks land in sequence (under 700ms, ease-out). Next pulses twice. Nothing moves under reduced motion.</p><div class="sp-frame" id="r-draw"></div><button type="button" class="sp-btn" id="r-replay">Replay the draw</button></section>');
+  h.push('<section class="sp-section"><h2>Vertical: Master 4’s phone list</h2><p>Two or more done fold behind Show; more than ten fold to the next five, every for-you date and the final.</p><div class="sp-grid2"><div class="sp-v" id="r-v"></div><div class="sp-v" id="r-v-dense"></div></div><div class="sp-grid2"><div class="sp-card sp-v"><div class="sp-card-head">Compact, interactive, add between <span>today marked</span></div><div id="r-v-int"></div></div></div></section>');
+  h.push("</main>");
+  app.innerHTML = h.join("");
+
+  var log = document.getElementById("r-log");
+  var R = function (id, p, o) { return rail.render(document.getElementById(id), p, o); };
+  R("r-full", hero, { size: "full", labels: "all", showToday: true });
+  R("r-key", hero, { size: "full", labels: "key" });
+  R("r-none", hero, { size: "full", labels: "none", months: false });
+  [1100, 760, 520, 340].forEach(function (w) { R("r-w" + w, hero, { size: "full", labels: "all" }); });
+  R("r-dense", dense, { size: "full", labels: "all" });
+  R("r-compact", hero, { size: "compact", labels: "all" });
+  R("r-compact-key", hero, { size: "compact", labels: "key" });
+  var cards = document.getElementById("r-cards");
+  D.projects().forEach(function (p) {
+    var c = document.createElement("div");
+    c.className = "sp-card";
+    var cd = D.countdown(p);
+    c.innerHTML = '<div class="sp-card-head">' + esc(p.name) + "<span>" + esc(cd.past ? "Wrapped" : cd.label) + '</span></div><div class="sp-mini-rail"></div>';
+    cards.appendChild(c);
+    rail.render(c.querySelector(".sp-mini-rail"), p, { size: "mini" });
+  });
+  var side = document.getElementById("r-side");
+  D.pinned().forEach(function (p) {
+    var row = document.createElement("div");
+    row.className = "sp-side-row";
+    row.innerHTML = '<span class="sp-side-dot" style="background:var(--project-' + p.colour + ')"></span><span class="sp-side-name">' + esc(p.name) + '</span><div class="sp-side-rail"></div>';
+    side.appendChild(row);
+    rail.render(row.querySelector(".sp-side-rail"), p, { size: "mini" });
+  });
+  R("r-int", hero, {
+    size: "full", labels: "all", interactive: true, insert: true, insertShown: "demo-milestone-fitting", selected: "demo-task-menu-tasting",
+    onSelect: function (m) { log.textContent = "Selected: " + m.name + " (" + m.date + ")"; },
+    onInsert: function (a, b) { log.textContent = "Add between " + a.name + " and " + (b ? b.name : "the end"); }
+  });
+  var drawn = R("r-draw", hero, { size: "full", labels: "all", animate: "draw" });
+  document.getElementById("r-replay").addEventListener("click", function () { drawn.replay(); });
+  R("r-v", hero, { orientation: "vertical", size: "full" });
+  R("r-v-dense", dense, { orientation: "vertical", size: "full" });
+  R("r-v-int", hero, {
+    orientation: "vertical", size: "compact", interactive: true, insert: true, showToday: true, fold: false,
+    onSelect: function (m) { log.textContent = "Selected: " + m.name + " (" + m.date + ")"; },
+    onInsert: function (a) { log.textContent = "Add after " + a.name; }
+  });
+})();
+</script>
+</body>
+</html>

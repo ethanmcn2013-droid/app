@@ -1,0 +1,30 @@
+{
+  "key": "d2",
+  "frames": [
+    "shots/d2-home--1440x900.png",
+    "shots/d2-tasks--1440x900.png",
+    "shots/d2-projects--1440x900.png",
+    "shots/d2-peek--1440x900.png",
+    "shots/d2-timeline--1440x900.png",
+    "shots/d2-calendar--1440x900.png",
+    "shots/d2-plan--1440x900.png",
+    "shots/d2-edit--1440x900.png",
+    "shots/d2-guest--1440x900.png",
+    "shots/d2-collapsed--1440x900.png",
+    "shots/d2-switcher--1440x900.png",
+    "shots/d2-account--1440x900.png",
+    "shots/d2-home--390x844.png",
+    "shots/d2-tasks--390x844.png",
+    "shots/d2-projects--390x844.png",
+    "shots/d2-peek--390x844.png",
+    "shots/d2-timeline--390x844.png",
+    "shots/d2-plan--390x844.png",
+    "shots/d2-drawer--390x844.png",
+    "shots/d2-home--1440x900-light.png",
+    "shots/d2-projects--1440x900-light.png",
+    "shots/d2-plan--1440x900-light.png",
+    "shots/d2-home--1440x1600.png",
+    "shots/d2-plan--1440x1600.png"
+  ],
+  "problems": []
+}

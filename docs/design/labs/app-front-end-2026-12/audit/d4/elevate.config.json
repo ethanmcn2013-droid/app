@@ -1,0 +1,287 @@
+{
+  "name": "app-front-end d4",
+  "product": "Signal Studio app: project management for non-technical teams",
+  "generatedBy": "gate.mjs from shared/palette.json; do not edit by hand",
+  "master": "../../d4.html",
+  "gate": 9.5,
+  "states": [
+    "home",
+    "tasks",
+    "projects",
+    "peek",
+    "timeline",
+    "calendar",
+    "plan",
+    "edit",
+    "guest",
+    "collapsed",
+    "switcher",
+    "account"
+  ],
+  "variants": [
+    "dark",
+    "light"
+  ],
+  "defaultVariant": "dark",
+  "viewports": [
+    {
+      "name": "1440x900",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "390x844",
+      "width": 390,
+      "height": 844,
+      "isMobile": true
+    }
+  ],
+  "palette": [
+    {
+      "name": "Floor (both themes) · light ink · on-btn dark",
+      "hex": "#141414",
+      "origin": "role"
+    },
+    {
+      "name": "Sheet (dark)",
+      "hex": "#1c1c1c",
+      "origin": "role"
+    },
+    {
+      "name": "Surface (dark)",
+      "hex": "#232323",
+      "origin": "role"
+    },
+    {
+      "name": "Sunken (dark)",
+      "hex": "#181818",
+      "origin": "role"
+    },
+    {
+      "name": "Ink (dark)",
+      "hex": "#ececec",
+      "origin": "role"
+    },
+    {
+      "name": "Ink 2 (dark)",
+      "hex": "#b8b8b8",
+      "origin": "role"
+    },
+    {
+      "name": "Ink 3 (dark)",
+      "hex": "#8f8f8f",
+      "origin": "role"
+    },
+    {
+      "name": "Line (dark)",
+      "hex": "#2c2c2c",
+      "origin": "role"
+    },
+    {
+      "name": "Line 2 (dark) · shadow ring (dark)",
+      "hex": "#3b3b3b",
+      "origin": "role"
+    },
+    {
+      "name": "Accent (dark) · focus (dark)",
+      "hex": "#8b87f8",
+      "origin": "role"
+    },
+    {
+      "name": "Accent hover (dark)",
+      "hex": "#a3a0fa",
+      "origin": "role"
+    },
+    {
+      "name": "Accent text (dark)",
+      "hex": "#aaa7f8",
+      "origin": "role"
+    },
+    {
+      "name": "On accent (dark)",
+      "hex": "#0e0e12",
+      "origin": "role"
+    },
+    {
+      "name": "Button (dark)",
+      "hex": "#ededef",
+      "origin": "role"
+    },
+    {
+      "name": "Button hover (dark)",
+      "hex": "#cdcdcd",
+      "origin": "role"
+    },
+    {
+      "name": "Danger (dark)",
+      "hex": "#f0646a",
+      "origin": "role"
+    },
+    {
+      "name": "Danger text (dark)",
+      "hex": "#f48f93",
+      "origin": "role"
+    },
+    {
+      "name": "Warn and warn text (dark)",
+      "hex": "#e8b64c",
+      "origin": "role"
+    },
+    {
+      "name": "Presence (dark)",
+      "hex": "#4cc38a",
+      "origin": "role"
+    },
+    {
+      "name": "Scrim and shadow (dark)",
+      "hex": "#000000",
+      "origin": "role"
+    },
+    {
+      "name": "White: sheet, surface (light) · on-accent, on-btn (light) · on-project",
+      "hex": "#ffffff",
+      "origin": "role"
+    },
+    {
+      "name": "Sunken (light)",
+      "hex": "#f5f5f5",
+      "origin": "role"
+    },
+    {
+      "name": "Ink 2 (light)",
+      "hex": "#474747",
+      "origin": "role"
+    },
+    {
+      "name": "Ink 3 (light)",
+      "hex": "#636363",
+      "origin": "role"
+    },
+    {
+      "name": "Line (light)",
+      "hex": "#e3e3e3",
+      "origin": "role"
+    },
+    {
+      "name": "Line 2 (light) · shadow ring (light)",
+      "hex": "#cccccc",
+      "origin": "role"
+    },
+    {
+      "name": "Accent (light) · focus (light) · project 1",
+      "hex": "#4f46e5",
+      "origin": "role"
+    },
+    {
+      "name": "Accent hover (light)",
+      "hex": "#4338ca",
+      "origin": "role"
+    },
+    {
+      "name": "Button hover (light)",
+      "hex": "#3c3c3c",
+      "origin": "role"
+    },
+    {
+      "name": "Danger (light)",
+      "hex": "#cd2b31",
+      "origin": "role"
+    },
+    {
+      "name": "Danger text (light)",
+      "hex": "#ac272c",
+      "origin": "role"
+    },
+    {
+      "name": "Warn (light)",
+      "hex": "#e5a93b",
+      "origin": "role"
+    },
+    {
+      "name": "Warn text (light)",
+      "hex": "#7d5710",
+      "origin": "role"
+    },
+    {
+      "name": "Presence (light)",
+      "hex": "#2f9e6a",
+      "origin": "role"
+    },
+    {
+      "name": "Scrim (light)",
+      "hex": "#0a0a0c",
+      "origin": "role"
+    },
+    {
+      "name": "Project 2 (blue)",
+      "hex": "#2563eb",
+      "origin": "role"
+    },
+    {
+      "name": "Project 3 (teal)",
+      "hex": "#0f766e",
+      "origin": "role"
+    },
+    {
+      "name": "Project 4 (green)",
+      "hex": "#15803d",
+      "origin": "role"
+    },
+    {
+      "name": "Project 5 (purple)",
+      "hex": "#9333ea",
+      "origin": "role"
+    },
+    {
+      "name": "Project 6 (pink)",
+      "hex": "#be185d",
+      "origin": "role"
+    },
+    {
+      "name": "--stage-ground (dark only)",
+      "hex": "#0e0e12",
+      "origin": "proposal",
+      "why": "The ground a countdown stage sits on in the dark theme. The floor (#141414) is only 3% under the dark sheet (#1c1c1c), so the stage disappeared into it. This is an existing Signal value (v3 --v3-on-accent, dark; already on the lab palette), used as a ground. Light keeps --floor. --ink-3 on it is 6.0:1."
+    }
+  ],
+  "families": [
+    "Geist",
+    "Geist Mono"
+  ],
+  "weights": [
+    400,
+    600
+  ],
+  "ladders": {
+    "radii": [
+      0,
+      1,
+      4,
+      6,
+      8,
+      12,
+      16,
+      999
+    ],
+    "durations": [
+      0.08,
+      0.14,
+      0.15,
+      0.22,
+      0.4
+    ],
+    "easings": [
+      "cubic-bezier(0.23, 1, 0.32, 1)",
+      "cubic-bezier(0.77, 0, 0.175, 1)"
+    ],
+    "typeRamp": []
+  },
+  "proposals": [
+    {
+      "name": "--stage-ground (dark only)",
+      "hex": "#0e0e12",
+      "origin": "proposal",
+      "why": "The ground a countdown stage sits on in the dark theme. The floor (#141414) is only 3% under the dark sheet (#1c1c1c), so the stage disappeared into it. This is an existing Signal value (v3 --v3-on-accent, dark; already on the lab palette), used as a ground. Light keeps --floor. --ink-3 on it is 6.0:1."
+    }
+  ]
+}
