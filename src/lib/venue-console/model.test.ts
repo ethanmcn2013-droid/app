@@ -4,8 +4,8 @@ import { MAX_VENUE_CODES } from "../venue-issuance/protocol";
 import {
   behaviourTotal, canWithdrawPlan, collectKeys, deriveVenuePlanState, MAX_PLANS_PER_REQUEST, normalisePlanLabel,
   RESEND_COOLDOWN_MS, resendAvailableAtMs, safeVenueEventPayload, shownAllowance, toVenuePlanView, VENUE_ACTIONS,
-  VENUE_FORBIDDEN_KEY_PATTERN, VENUE_PLAN_VIEW_KEYS, venueRate, venueRoleCan, wouldLeaveNoOwner,
-  type VenuePlanView,
+  VENUE_EVENT_KINDS, VENUE_FORBIDDEN_KEY_PATTERN, VENUE_PLAN_VIEW_KEYS, venueEventPayloadKeys, venueRate, venueRoleCan,
+  wouldLeaveNoOwner, type VenuePlanView,
 } from "./model";
 
 test("an owner can do everything, a coordinator runs plans, a viewer sees totals only", () => {
@@ -132,6 +132,44 @@ test("a rate over fewer than five couples is withheld", () => {
   assert.deepEqual(venueRate(5, 10), { withheld: false, numerator: 5, denominator: 10, percent: 50 });
   assert.deepEqual(venueRate(6, 5), { withheld: true }, "an impossible rate is not shown");
   assert.deepEqual(venueRate(0, 0), { withheld: true });
+});
+
+test("a rate that describes fewer than three couples is withheld", () => {
+  assert.deepEqual(venueRate(2, 10), { withheld: true });
+  assert.deepEqual(venueRate(0, 10), { withheld: true });
+  assert.deepEqual(venueRate(-1, 10), { withheld: true }, "a negative numerator is under three");
+  assert.deepEqual(venueRate(3, 10), { withheld: false, numerator: 3, denominator: 10, percent: 30 });
+});
+
+test("the six new entry kinds have payload lists, and none allows an address", () => {
+  const added = [
+    "plan_handover_read", "plan_address_corrected", "plan_date_added", "staff_invitation_cancelled", "more_plans_asked", "terms_changed",
+  ] as const;
+  for (const kind of added) assert.ok(VENUE_EVENT_KINDS.includes(kind), kind);
+  assert.deepEqual(venueEventPayloadKeys("staff_invitation_cancelled"), ["role"]);
+  for (const kind of added.filter(kind => kind !== "staff_invitation_cancelled")) assert.deepEqual(venueEventPayloadKeys(kind), [], kind);
+  for (const kind of VENUE_EVENT_KINDS) {
+    for (const key of venueEventPayloadKeys(kind)) {
+      assert.doesNotMatch(key, /mail|address|label|name|code|token|fingerprint|allowance|limit/i, `${kind}: ${key}`);
+      assert.doesNotMatch(key, VENUE_FORBIDDEN_KEY_PATTERN, `${kind}: ${key}`);
+    }
+    // Whatever is offered under an allowed key, an address or a code is dropped.
+    const offered = Object.fromEntries(venueEventPayloadKeys(kind).map(key => [key, "mara@example.com"]));
+    assert.deepEqual(safeVenueEventPayload(kind, { ...offered, email: "mara@example.com", code: "VENUE-AAAAA-BBBBB" }), {}, kind);
+  }
+  // No allowance number can ride in a payload: the value filter keeps integers 0 to 25 only.
+  assert.deepEqual(safeVenueEventPayload("plan_issued", { batchSize: 80 }), {});
+});
+
+test("the shared timeline is null on every plan view", () => {
+  for (const sharedTimeline of [true, false, null, "yes", 1]) {
+    const view = toVenuePlanView({
+      id: "p-1", label: "Mara & Finn", weddingDate: null, delivery: "code", recipientEmail: null, state: "ready",
+      madeAt: "2027-03-03T10:12:00Z", sentAt: null, startedOn: null, withdrawnAt: null, resendAvailableAt: null,
+      sharedTimeline,
+    } as unknown as VenuePlanView);
+    assert.equal(view.sharedTimeline, null, String(sharedTimeline));
+  }
 });
 
 test("an event payload keeps only its allowed keys and only short plain values", () => {

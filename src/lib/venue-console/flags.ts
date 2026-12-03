@@ -1,9 +1,11 @@
 /**
  * The venue console switch.
  *
- * Server-controlled, in the same shape as `src/lib/planning/flags.ts`: off in
- * production unless `VENUE_CONSOLE_ENABLED` says otherwise, on in test and
- * development so the surface can be built and rehearsed.
+ * Server-controlled, in the same shape as `src/lib/planning/flags.ts`. An
+ * explicit `VENUE_CONSOLE_ENABLED` always wins. Unset, it is on only in a local
+ * build that is not production, has no `TASKS_AUTH_TOKEN` and uses a file
+ * database or none, so the surface can be built and rehearsed there and
+ * nowhere else by accident (decision 9, D39).
  *
  * What "off" means, exactly:
  *   - the entry to the console is hidden, and
@@ -20,9 +22,15 @@
  */
 export const VENUE_CONSOLE_ENV_KEY = "VENUE_CONSOLE_ENABLED";
 
+type Env = Readonly<Record<string, string | undefined>>;
+
+function isBlank(value: string | undefined): boolean {
+  return value === undefined || value.trim() === "";
+}
+
 function envBoolean(value: string | undefined, fallback: boolean): boolean {
-  if (value === undefined || value.trim() === "") return fallback;
-  return ["1", "true", "yes", "on"].includes(value.trim().toLowerCase());
+  if (isBlank(value)) return fallback;
+  return ["1", "true", "yes", "on"].includes((value as string).trim().toLowerCase());
 }
 
 export type VenueConsoleGate = Readonly<{
@@ -32,10 +40,24 @@ export type VenueConsoleGate = Readonly<{
   writesAllowed: boolean;
 }>;
 
-export function isVenueConsoleEnabled(
-  env: Readonly<Record<string, string | undefined>> = process.env,
-): boolean {
-  return envBoolean(env[VENUE_CONSOLE_ENV_KEY], env.NODE_ENV !== "production");
+/**
+ * The default when nobody has set the switch (decision 9, D39): on only in a
+ * build that is not production, with no `TASKS_AUTH_TOKEN`, and with a local
+ * file database or none. A preview or hosted test deployment built in
+ * development mode against a remote database therefore does not open the
+ * console by accident. Only whether a setting is present is read, and the
+ * database address only for its `file:` prefix; no secret's value is used.
+ */
+function defaultOn(env: Env): boolean {
+  if (env.NODE_ENV === "production") return false;
+  if (!isBlank(env.TASKS_AUTH_TOKEN)) return false;
+  const databaseUrl = env.TASKS_DATABASE_URL;
+  return isBlank(databaseUrl) || (databaseUrl as string).trim().startsWith("file:");
+}
+
+/** An explicit `VENUE_CONSOLE_ENABLED` always wins, either way. */
+export function isVenueConsoleEnabled(env: Env = process.env): boolean {
+  return envBoolean(env[VENUE_CONSOLE_ENV_KEY], defaultOn(env));
 }
 
 /**
@@ -43,11 +65,25 @@ export function isVenueConsoleEnabled(
  * read-only wind-down (console visible, writes closed) is a change here and
  * not a hunt through every action.
  */
-export function resolveVenueConsoleGate(
-  env: Readonly<Record<string, string | undefined>> = process.env,
-): VenueConsoleGate {
+export function resolveVenueConsoleGate(env: Env = process.env): VenueConsoleGate {
   const enabled = isVenueConsoleEnabled(env);
   return { entryVisible: enabled, writesAllowed: enabled };
+}
+
+export type VenueIssuanceSwitch = { on: false } | { on: true; environment: "internal_test" | "production" };
+
+/**
+ * The issuance switch, read exactly as the signed issuance route reads it
+ * (`src/app/api/internal/venue-issuance/route.ts`): on only when
+ * `VENUE_ISSUANCE_ENABLED` is exactly "true" and `VENUE_ISSUANCE_ENVIRONMENT`
+ * names a known environment. It never reads a secret or a key epoch.
+ */
+export function resolveVenueIssuanceSwitch(env: Env = process.env): VenueIssuanceSwitch {
+  const environment = env.VENUE_ISSUANCE_ENVIRONMENT;
+  if (env.VENUE_ISSUANCE_ENABLED === "true" && (environment === "internal_test" || environment === "production")) {
+    return { on: true, environment };
+  }
+  return { on: false };
 }
 
 /**
@@ -55,13 +91,6 @@ export function resolveVenueConsoleGate(
  * issuance has its own switch and its own environment, and when either is
  * missing the console says so plainly instead of failing on submit.
  */
-export function canVenueConsoleIssue(
-  env: Readonly<Record<string, string | undefined>> = process.env,
-): boolean {
-  const environment = env.VENUE_ISSUANCE_ENVIRONMENT;
-  return (
-    resolveVenueConsoleGate(env).writesAllowed &&
-    env.VENUE_ISSUANCE_ENABLED === "true" &&
-    (environment === "internal_test" || environment === "production")
-  );
+export function canVenueConsoleIssue(env: Env = process.env): boolean {
+  return resolveVenueConsoleGate(env).writesAllowed && resolveVenueIssuanceSwitch(env).on;
 }

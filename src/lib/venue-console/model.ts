@@ -73,9 +73,10 @@ export const VENUE_STANDINGS = ["pilot", "active", "payment_due", "cancelled"] a
 export type VenueStanding = (typeof VENUE_STANDINGS)[number];
 
 /**
- * The allowance appears only when it is a number. The commercial terms state
- * none today, so there is nothing to show, and a cap the terms do not state is
- * never invented here.
+ * The allowance appears only when it is a positive whole number. The console
+ * itself always has one (`organisations.allowance` is NOT NULL and the policy
+ * module counts against it); this guard stays for any older caller that may
+ * hold no number, so a cap is never invented from a missing value.
  */
 export function shownAllowance(allowance: number | null | undefined): number | null {
   return typeof allowance === "number" && Number.isInteger(allowance) && allowance > 0 ? allowance : null;
@@ -187,8 +188,11 @@ export type VenuePlanView = Readonly<{
   startedOn: string | null;
   withdrawnAt: string | null;
   resendAvailableAt: string | null;
-  /** True only while the couple chooses to share their timeline with the venue. */
-  sharedTimeline: boolean;
+  /**
+   * Always null. No consent model exists for a couple to share their timeline
+   * with a venue, so the field can never be true (DESIGN.md section 3.1).
+   */
+  sharedTimeline: null;
 }>;
 
 export function toVenuePlanView(input: VenuePlanView): VenuePlanView {
@@ -206,7 +210,7 @@ export function toVenuePlanView(input: VenuePlanView): VenuePlanView {
     startedOn: input.startedOn,
     withdrawnAt: input.withdrawnAt,
     resendAvailableAt: input.resendAvailableAt,
-    sharedTimeline: input.sharedTimeline === true,
+    sharedTimeline: null,
   };
 }
 
@@ -255,10 +259,14 @@ export function behaviourTotal(count: number): VenueTotal {
   return { withheld: false, count };
 }
 
-/** A rate is withheld when fewer than five couples are in it. */
+/**
+ * A rate is withheld when fewer than five couples are in it, or when it
+ * describes fewer than three of them. The second condition also covers a
+ * negative numerator.
+ */
 export function venueRate(numerator: number, denominator: number): VenueRate {
   if (!Number.isInteger(numerator) || !Number.isInteger(denominator) ||
-      denominator < WITHHOLD_RATE_UNDER || numerator < 0 || numerator > denominator) return { withheld: true };
+      denominator < WITHHOLD_RATE_UNDER || numerator < WITHHOLD_BEHAVIOUR_UNDER || numerator > denominator) return { withheld: true };
   return { withheld: false, numerator, denominator, percent: Math.round((numerator / denominator) * 100) };
 }
 
@@ -277,6 +285,12 @@ export const VENUE_EVENT_KINDS = [
   "staff_removed",
   "standing_changed",
   "hq_view",
+  "plan_handover_read",
+  "plan_address_corrected",
+  "plan_date_added",
+  "staff_invitation_cancelled",
+  "more_plans_asked",
+  "terms_changed",
 ] as const;
 export type VenueEventKind = (typeof VENUE_EVENT_KINDS)[number];
 
@@ -297,7 +311,18 @@ const EVENT_PAYLOAD_KEYS: Readonly<Record<VenueEventKind, readonly string[]>> = 
   staff_removed: ["role"],
   standing_changed: ["from", "to"],
   hq_view: [],
+  plan_handover_read: [],
+  plan_address_corrected: [],
+  plan_date_added: [],
+  staff_invitation_cancelled: ["role"],
+  more_plans_asked: [],
+  terms_changed: [],
 };
+
+/** The payload keys an entry kind may carry, for tests and the record reader. */
+export function venueEventPayloadKeys(kind: VenueEventKind): readonly string[] {
+  return EVENT_PAYLOAD_KEYS[kind];
+}
 
 const SAFE_PAYLOAD_VALUE = /^[a-z_]{1,24}$/;
 
