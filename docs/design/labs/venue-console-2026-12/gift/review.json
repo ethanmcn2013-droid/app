@@ -1,0 +1,115 @@
+{
+  "title": "Giving a plan: four directions",
+  "kicker": "Venue console · Giving a plan · 3 December 2026",
+  "headline": "Four ways to give a plan.",
+  "quote": "really visually impressive and delightful",
+  "lead": "You asked for the moment a venue gives a plan to feel like handing over something precious: made at the desk, turned over to show its code, and carried on into the email the couple opens.",
+  "how": "Four directions were built in the Ink look on invented data, each as a working study of the venue's give, the handover, the email and the couple's first screen. Each was judged blind on six lenses, scored out of 10. None reached 9 on any lens, so the choice is about which base the others' best ideas can carry furthest.",
+  "email": "Email stays switched off for now, as you confirmed, so every direction hands the plan over by link and code. The email is designed for the day it is switched on.",
+  "lenses": [
+    { "id": "delight", "title": "Delight and motion" },
+    { "id": "craft", "title": "Visual craft" },
+    { "id": "signal", "title": "True to Signal Studio" },
+    { "id": "couple", "title": "The couple, first time, on a phone" },
+    { "id": "venue", "title": "The venue coordinator" },
+    { "id": "medium", "title": "Medium truth and the rules" }
+  ],
+  "directions": [
+    {
+      "key": "a",
+      "letter": "A",
+      "name": "The card",
+      "mean": 7.1,
+      "min": 6.5,
+      "scores": { "delight": 6.8, "craft": 6.5, "signal": 7.1, "couple": 7.6, "venue": 7.0, "medium": 7.7 },
+      "thesis": "A duplexed keepsake card: heavy white stock on the face, the plan's indigo on the back, its edges painted like fine stationery. It is made at the desk out of one of the year's 80 squares, which lands on the card as its seal, and it turns over with real weight to show the way in."
+    },
+    {
+      "key": "b",
+      "letter": "B",
+      "name": "The ticket",
+      "mean": 7.4,
+      "min": 6.4,
+      "scores": { "delight": 6.4, "craft": 7.5, "signal": 8.0, "couple": 7.3, "venue": 8.0, "medium": 7.1 },
+      "thesis": "A plan is an admission for two: Glenmara House presents, the couple's names are the bill, and a stub keeps the code sealed. The venue makes the ticket at the desk, and the couple turn it over to find their code and the 18 months set as a figure."
+    },
+    {
+      "key": "c",
+      "letter": "C",
+      "name": "The invitation: a sealed ink envelope",
+      "mean": 6.8,
+      "min": 5.5,
+      "scores": { "delight": 7.1, "craft": 5.5, "signal": 6.3, "couple": 8.1, "venue": 7.0, "medium": 6.9 },
+      "thesis": "A wedding plan arrives the way a wedding does, in an envelope the venue seals with the year's next square. The couple break the seal, the card slides out, and turning it over gives them the code."
+    },
+    {
+      "key": "d",
+      "letter": "D",
+      "name": "The key",
+      "mean": 7.4,
+      "min": 6.6,
+      "pick": true,
+      "scores": { "delight": 7.6, "craft": 7.0, "signal": 7.4, "couple": 6.6, "venue": 7.5, "medium": 8.1 },
+      "thesis": "A country house hands its guests a key at the desk, so Glenmara House hands each couple a white tag on a split ring, engraved with the venue's name and carrying their monogram. Its eyelet is one square from the venue's shelf of 80, so the year the venue gives from and the thing the couple keeps are made of the same square."
+    }
+  ],
+  "frames": [
+    { "id": "give", "file": "give--1440x900", "label": "The venue gives", "note": "The give form at the desk, with the object beside it.", "kind": "desk" },
+    { "id": "mint", "file": "mint--1440x900", "label": "The moment of giving", "note": "The plan made, the object in hand, the year's count updated.", "kind": "desk" },
+    { "id": "handover", "file": "handover--1440x900", "label": "Handing it over", "note": "After the press: the code, the link and the ways to pass them on.", "kind": "desk" },
+    { "id": "email", "file": "email--600x1100", "label": "The email", "note": "Designed for when email is switched on.", "kind": "mail" },
+    { "id": "redeem", "file": "redeem--390x844", "label": "The couple's first screen", "note": "On a phone, from the link.", "kind": "phone" },
+    { "id": "flipped", "file": "flipped--390x844", "label": "Turned over", "note": "The back, with their code.", "kind": "phone" }
+  ],
+  "moments": [
+    { "id": "mint", "label": "Made at the desk", "note": "The venue presses Make their plan.", "kind": "desk" },
+    { "id": "redeem", "label": "It arrives", "note": "The couple open their link on a phone.", "kind": "phone" },
+    { "id": "turn", "label": "Turned over", "note": "The couple turn it to see their code.", "kind": "phone" }
+  ],
+  "recommendation": {
+    "base": "D · The key (built as \"the tag\"): a white 2.2:1 tag on a split ring and thread, with an indigo back, made at the venue's desk from one of the year's 80 squares.",
+    "why": [
+      "B and D tie on the mean (7.4), and D has the higher lowest lens (6.6 against B's 6.4). What decides it is what each lowest lens is, and whether a graft can fix it.",
+      "B's weakest lens is motion and delight, which is the thing you asked for most. Its ticket stands still at the moment of giving, its turn goes white to white, and the only motion in its email is a 1.5 degree lean. Adding a swing to a rectangle would be decoration, not motion that belongs to the object.",
+      "D's weakest lens is the couple's first screen, and every fault there is copy or layout. The couple's page has no headline, the length appears only on the back, the subject cuts off before the venue's name, and the black eyelet reads as a padlock. Each fault has a ready fix from another direction: C's headline and subject, A's kind dead end, and a punched hole in place of the eyelet.",
+      "D's motion is the object's own: it swings when it takes weight, turns on its ring, turns a quarter like a key to start, and its failure state is an empty ring. Two judges named this the best idea in the study, and it is the hardest quality to borrow. D also turns \"with compliments of\" into an engraving on something the couple keeps.",
+      "Its unfinished parts are fixed in the build spec: the chrome ring, the saturated glow, the cramped back, the 1 px seam, the busy layout at the moment of giving whose flight crossed the numeral, the oversized desk scale, swings whose half-periods shrank, and a print that could not be cut out."
+    ],
+    "grafts": [
+      { "from": "A · card", "idea": "The tag has two sides: a white paper face and a flat indigo back, with its edges painted a deeper indigo. The turn's colour change is the reveal." },
+      { "from": "A · card", "idea": "The back stays sealed until the venue presses Show the link and code. That press turns the tag over to show the code, so keeping the code safe and the moment of delight are one gesture." },
+      { "from": "A · card", "idea": "On arrival the tag teases its back by turning 28 degrees on its ring and returning." },
+      { "from": "A · card", "idea": "On the phone, the screen after giving puts the actions first, and Print is available there." },
+      { "from": "A · card", "idea": "The kind dead end: \"If that's a surprise, ask them about it. They can give you a new one.\"" },
+      { "from": "B · ticket", "idea": "The back works like a deck slide: \"18.\" at display size with a square full stop, over MONTHS and \"From the day you start it.\"" },
+      { "from": "B · ticket", "idea": "The layout at the moment of giving: the headline, the actions, the numeral beside the shelf and the new register line in one column, with the object beside it. This also routes the square's flight clear of the numeral." },
+      { "from": "B · ticket", "idea": "Print as a cut-and-fold piece: two faces joined along a long edge, with cut, fold and crop marks, and the QR on the back." },
+      { "from": "B · ticket", "idea": "Every register line reads \"By hand\" while email is off. The email image's alt text is the whole message in one sentence." },
+      { "from": "C · envelope", "idea": "The couple's first screen leads with the headline \"Glenmara House has given you a wedding plan.\", then the length line, then Start your plan." },
+      { "from": "C · envelope", "idea": "The email subject leads with the venue: \"Glenmara House has given you a wedding plan\"." },
+      { "from": "C · envelope", "idea": "The view the venue turns to the couple pairs a personal line, the QR and the code typed out as a fallback." },
+      { "from": "C · envelope", "idea": "The venue's act and the couple's act are one object, done and undone. The die-cut mark on the tag becomes the punched hole at the moment of giving, and the tag hangs from that hole." }
+    ]
+  },
+  "questions": [
+    { "question": "Which object do you want: the tag (D with grafts), the ticket (B), the card (A) or the envelope (C)? This is your design lock.", "recommendation": "The tag. B is the closest second and the most finished, but its weakest lens is motion, which you asked for most. The spec gives a two-line overrule path for each of the other three." },
+    { "question": "Does a key tag suit every venue, including barns and marquees, which do not hand out keys?", "recommendation": "Keep the tag for every venue. No word on screen says \"key\", and a tag on a ring reads as \"yours, kept safe\" anywhere." },
+    { "question": "Who should the couple's email come from? The design study recommended the body line \"Sent by Signal Studio for Glenmara House\", but the App's build design forbids any sender line in the body, and its test rejects one.", "recommendation": "From \"Signal Studio\", with the venue leading the subject and the first sentence, and no sender line in the body. If you want both names in the inbox, put them in the From name (\"Signal Studio for Glenmara House\"), never in the body." },
+    { "question": "Should the couple see a page before their plan starts, with a press to start? That changes when a plan starts.", "recommendation": "Yes. That page is where the turn and the code live, and a press to start is safer because link scanners open links before people do. Until it is built, the tag arrives on the existing page that confirms the plan has started, so nothing about when a plan starts changes." },
+    { "question": "Should the couple's gift pages be dark, like the console, when the rest of the App is light?", "recommendation": "Dark for the arrival and the turned-over tag: one lit object in a dark room, the same evening as the email. Light from sign-up on: start, the dead end and the plan itself." },
+    { "question": "When email is switched on, should it state the length, show the code as text, and carry an image made for each couple?", "recommendation": "No length in the email. The code once as text, below the button. An animated image and a still made for each couple, sent inside the email rather than linked, with a generic image carrying no names as the fallback. Link only until you settle the legal basis for emailing couples." },
+    { "question": "Should the email be tested on real mail clients, given that a paid render service is a purchase?", "recommendation": "Free route first: test inboxes on Gmail, Outlook.com, iCloud and Yahoo, sent from an isolated test environment once you switch email on there." },
+    { "question": "Should couples get a phone wallet pass? Apple's requires a paid developer account.", "recommendation": "Not now. Revisit after the 21 January 2027 launch." }
+  ],
+  "consoleLead": "Your reference was a dark dashboard. Nothing was copied from it. These are the few ideas worth carrying into the console, each translated into the Ink lock.",
+  "consoleGrafts": [
+    { "title": "Status as a mark beside a word", "idea": "A 10 px square in the shelf's style before each status word: solid for started, an outline for given, the outline with a red ring for undelivered, a faint square for withdrawn. It appears in the register, Home's waiting lines, Needs you and the season ruler. No pill fills and no green." },
+    { "title": "Filters you can see and remove", "idea": "A removable chip for each active filter above the Plans list, with a 44 px target. When one closes, a screen reader hears what now shows." },
+    { "title": "One place for who and when", "idea": "The foot of the rail stays the one place for who is looking and as of when: initials, name, role and the time. No balance card and no trend line." },
+    { "title": "The open row is the brightest thing", "idea": "The open line in Plans and Team steps up to full white with a bar at its edge. Quiet rows never drop below readable contrast." },
+    { "title": "A bright figure, a quieter unit", "idea": "This confirms the existing \"56.\" over PLANS LEFT OF 80. Nothing to add." },
+    { "title": "Dense can still feel premium", "idea": "One hairline, one left edge, 60 px rows (44 when compact) and a slightly lifted work panel, so the headline, the shelf and the tag carry the scale." },
+    { "title": "One lit object in a dark room", "idea": "A soft indigo light behind the tag only, on screen only. Nothing else glows." }
+  ],
+  "foot": "A design study on invented data. Nothing here is live, sent or merged. Glenmara House, its couples and its code are made up."
+}

@@ -1,0 +1,1495 @@
+<!doctype html>
+<html lang="en-IE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Give a plan · Glenmara House</title>
+<style>
+/* ==========================================================================
+   GIFT · DIRECTION C · THE SEAL
+
+   Thesis. A plan arrives the way a wedding arrives: in an envelope. The venue
+   seals it, and the seal is the square the plan was made from: the next
+   square on the year's shelf lifts, flies and presses the ink envelope shut
+   as an indigo square bearing the couple's ampersand. The couple breaks the
+   seal, the flap swings up on its indigo liner, the card rises, the envelope
+   falls away, and the card turns over to give them the code.
+
+   One object, three parts, one proportion (the square root of two, 1.41):
+     envelope  #1d1d20 on ink, a hairline V flap, the venue printed on the flap
+     seal      #4f46e5 square, white "&", the shelf's square at plan size
+     card      paper, the couple's monogram with the indigo "&"
+   Swiss and typographic: no wax, no ribbon, no script, no stamp, no texture.
+
+   Lock. Colours only from the Ink list, at any alpha. Geist and Geist Mono,
+   400 and 600, the ramp 11 12 13 15 16 17 20 28 38 64 96 128 288, a line
+   height on every style. Radii 0 2 4 6 8 10 12 16 24 999. Durations 0 80 140
+   220 360 400 500 560 900 1200 1400 on --ease or --travel. Motion lives under
+   html.anim and only moves opacity and transform (3D for the flap and turn).
+   ========================================================================== */
+
+@font-face { font-family: "Geist"; src: url("../fonts/Geist.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: block; }
+@font-face { font-family: "Geist Mono"; src: url("../fonts/GeistMono.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: block; }
+
+:root {
+  --sans: "Geist", "Segoe UI", Arial, sans-serif;
+  --mono: "Geist Mono", ui-monospace, monospace;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --travel: cubic-bezier(0.77, 0, 0.175, 1);
+  --rail: 248px; --bar: 48px; --inset: 8px;
+  --m: 48px; --m-stage: 72px;
+  --tile: 26px; --tgap: 6px; --cols: 16;
+}
+.g-ink {
+  --bg: #111111; --fg: #ffffff; --fg2: rgba(255, 255, 255, 0.72); --fg3: rgba(255, 255, 255, 0.6);
+  --rule: rgba(255, 255, 255, 0.16); --rule2: rgba(255, 255, 255, 0.36); --wash: rgba(255, 255, 255, 0.06); --fill: rgba(255, 255, 255, 0.08);
+  --acc: #6f68ee; --none: rgba(255, 255, 255, 0);
+  color: var(--fg);
+}
+.g-paper {
+  --bg: #ffffff; --fg: #111111; --fg2: rgba(17, 17, 17, 0.72); --fg3: rgba(17, 17, 17, 0.62);
+  --rule: rgba(17, 17, 17, 0.12); --rule2: rgba(17, 17, 17, 0.34); --wash: rgba(17, 17, 17, 0.04); --fill: rgba(17, 17, 17, 0.06);
+  --acc: #4f46e5; --none: rgba(17, 17, 17, 0);
+  color: var(--fg);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { background-color: #0f0f10; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background-color: #0f0f10; color: #ffffff; font-family: var(--sans); font-weight: 400; font-size: 17px; line-height: 24px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+h1, h2, h3, p, figure, dl, dd, dt { margin: 0; font-size: inherit; font-weight: inherit; }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+b, strong { font-weight: 600; }
+i, em { font-style: normal; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: inherit; -webkit-tap-highlight-color: transparent; }
+button:disabled { cursor: default; }
+input { font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; margin: 0; padding: 0; border-radius: 0; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend { padding: 0; }
+svg { display: block; }
+::selection { background: rgba(111, 104, 238, 0.48); color: #ffffff; }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--fg, #ffffff); outline-offset: 3px; }
+[data-head]:focus-visible, [tabindex="-1"]:focus-visible { outline: none; }
+#root { position: relative; min-height: 100vh; }
+[hidden] { display: none !important; }
+
+/* ---- type ------------------------------------------------------------- */
+.k { font-family: var(--mono); font-weight: 400; font-size: 15px; line-height: 20px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg3); }
+.lab { font-family: var(--mono); font-weight: 400; font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg3); }
+.lab b, .k b { font-weight: 400; color: var(--fg); }
+.h64 { font-weight: 600; font-size: 64px; line-height: 64px; letter-spacing: -0.04em; color: var(--fg); text-wrap: balance; }
+.h38 { font-weight: 600; font-size: 38px; line-height: 40px; letter-spacing: -0.03em; color: var(--fg); text-wrap: balance; }
+.h28 { font-weight: 600; font-size: 28px; line-height: 36px; letter-spacing: -0.02em; color: var(--fg); text-wrap: balance; }
+.p20 { font-size: 20px; line-height: 30px; color: var(--fg2); max-width: 560px; text-wrap: pretty; }
+.p17 { font-size: 17px; line-height: 24px; color: var(--fg2); max-width: 560px; text-wrap: pretty; }
+.p15 { font-size: 15px; line-height: 20px; color: var(--fg2); text-wrap: pretty; }
+.s13 { font-size: 13px; line-height: 18px; color: var(--fg2); text-wrap: pretty; }
+.s13.q { color: var(--fg3); }
+.fg { color: var(--fg); }
+.nw { white-space: nowrap; }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; font-size: 13px; line-height: 18px; color: #ffffff; background-color: #111111; }
+.wordmark { font-weight: 600; font-size: 17px; line-height: 24px; letter-spacing: -0.03em; color: var(--fg); white-space: nowrap; }
+.wordmark::after { content: "."; color: var(--acc); }
+
+/* ---- controls --------------------------------------------------------- */
+.btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 8px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--fg); background-color: var(--none); box-shadow: inset 0 0 0 1px var(--rule2); white-space: nowrap; }
+.btn.is-48 { min-height: 48px; padding: 0 18px; }
+.btn.is-solid { background-color: var(--fg); color: var(--bg); box-shadow: none; }
+.btn-give { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px; border-radius: 8px; font-size: 15px; line-height: 20px; font-weight: 600; color: #ffffff; background-color: #4f46e5; white-space: nowrap; box-shadow: 0 0 0 1px rgba(99, 102, 241, 0); }
+.btn-give.is-xl { min-height: 56px; padding: 0 24px; font-size: 17px; line-height: 24px; }
+.tl { position: relative; display: inline; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--fg); text-decoration: underline; text-decoration-color: var(--rule2); text-decoration-thickness: 1px; text-underline-offset: 4px; white-space: nowrap; }
+.tl::after { content: ""; position: absolute; inset: -13px -8px; }
+.field { display: block; width: 100%; height: 52px; padding: 0 16px; border-radius: 8px; background-color: var(--fill); box-shadow: inset 0 0 0 1px var(--rule2); font-size: 17px; line-height: 24px; color: var(--fg); caret-color: var(--fg); }
+.field::placeholder { color: var(--fg3); opacity: 1; }
+.field:focus { box-shadow: inset 0 0 0 1px var(--fg); }
+.field.is-xl { height: 56px; font-size: 20px; line-height: 30px; padding: 0 18px; }
+.field[aria-invalid="true"], .field[aria-invalid="true"]:focus { box-shadow: inset 0 0 0 1px var(--fg), 0 0 0 2px #ef4444; }
+.f-label { display: block; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--fg); margin-bottom: 8px; }
+.f-label .q { font-weight: 400; color: var(--fg3); }
+.f-hint { margin-top: 8px; }
+.f-err { display: flex; align-items: baseline; gap: 8px; margin-top: 8px; font-size: 13px; line-height: 18px; color: var(--fg); }
+.dot-bad { flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 999px; background-color: #ef4444; }
+@media (hover: hover) and (pointer: fine) {
+  .btn:not(:disabled):hover { background-color: var(--wash); }
+  .btn.is-solid:not(:disabled):hover { background-color: var(--fg); box-shadow: 0 0 0 1px var(--rule2); }
+  .btn-give:not(:disabled):hover { box-shadow: 0 0 0 1px #6366f1; }
+  .tl:hover { text-decoration-color: var(--fg); }
+  .place:hover .pl-l, .mplace:hover { color: var(--fg); }
+}
+html.anim .btn, html.anim .btn-give { transition: transform 80ms var(--ease), background-color 140ms var(--ease), box-shadow 140ms var(--ease); }
+html.anim .tl { transition: text-decoration-color 140ms var(--ease); }
+html.anim .field { transition: box-shadow 140ms var(--ease); }
+.btn:not(:disabled):active, .btn-give:not(:disabled):active { transform: scale(0.98); }
+
+/* the copy control: the label becomes "Copied" at its kept width */
+.cp { min-width: 116px; }
+.cp .cp-l, .cp .cp-d { display: inline-flex; align-items: center; gap: 8px; }
+.cp .cp-d { position: absolute; inset: 0; justify-content: center; opacity: 0; }
+.cp.is-done .cp-l { opacity: 0; }
+.cp.is-done .cp-d { opacity: 1; }
+html.anim .cp .cp-l, html.anim .cp .cp-d { transition: opacity 140ms var(--ease); }
+.ck { position: relative; width: 12px; height: 12px; flex: none; }
+.ck svg path { fill: none; stroke: #10b981; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.ck-c { position: absolute; inset: -1px; background-color: var(--bg); transform-origin: 100% 50%; transform: scaleX(0); }
+
+/* ---- the shell (the App's, from the master) ---------------------------- */
+.skip { position: absolute; left: 16px; top: -72px; z-index: 60; display: inline-flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 8px; background-color: #ffffff; color: #111111; font-size: 15px; line-height: 20px; font-weight: 600; }
+.skip:focus-visible { top: 8px; outline-color: #ffffff; }
+.shell { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); min-height: 100vh; background-color: #0f0f10; }
+.rail { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 14px 12px 16px; background-color: #0f0f10; }
+.rail-head { display: flex; align-items: center; height: 32px; padding: 0 8px; }
+.rail-head .wordmark { position: relative; display: inline-flex; align-items: center; min-height: 32px; }
+.rail-head .wordmark::before { content: ""; position: absolute; inset: -6px -8px; }
+.rail-venue { margin: 22px 8px 18px; }
+.rail-venue .v-name { margin-top: 4px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--fg); }
+.places { position: relative; display: flex; flex-direction: column; gap: 2px; }
+.place { position: relative; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px 0 16px; border-radius: 6px; }
+.pl-l { flex: 1; font-size: 15px; line-height: 20px; color: var(--fg3); }
+.place[aria-current="page"] .pl-l { color: var(--fg); font-weight: 600; }
+.pl-n { position: relative; display: inline-grid; font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; color: var(--fg3); font-variant-numeric: tabular-nums; }
+.pl-n > span { grid-area: 1 / 1; text-align: right; }
+.pl-dot { width: 8px; height: 8px; border-radius: 999px; background-color: #ef4444; }
+.place:focus-visible { outline-offset: -2px; }
+.place::after { content: ""; position: absolute; inset: -2px 0; }
+.rail-bar { position: absolute; left: -12px; top: 0; width: 2px; height: 40px; background-color: var(--fg); border-radius: 0 2px 2px 0; }
+.rail-foot { margin-top: auto; padding: 16px 8px 0; box-shadow: inset 0 1px 0 var(--rule); }
+.me { display: flex; align-items: center; gap: 10px; }
+.av { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--rule2); font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.04em; color: var(--fg); }
+.me-n { display: block; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--fg); }
+.me-r { display: block; font-size: 13px; line-height: 18px; color: var(--fg3); }
+.asof { margin-top: 14px; }
+.work { min-width: 0; display: flex; flex-direction: column; }
+.topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; height: var(--bar); padding: 0 20px 0 12px; background-color: #0f0f10; }
+.crumb { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 18px; color: var(--fg3); }
+.crumb b { font-weight: 400; color: var(--fg2); }
+.mtop, .mplaces { display: none; }
+.work > #main { position: relative; flex: 1; margin: 0 var(--inset) var(--inset); border-radius: 12px; background-color: #111111; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); min-height: calc(100vh - var(--bar) - var(--inset)); overflow: clip; }
+#view { position: relative; }
+.stage { padding: 40px var(--m-stage) 48px; }
+.g12 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; align-items: start; }
+.sp7 { grid-column: span 7; min-width: 0; }
+.sp5 { grid-column: span 5; min-width: 0; }
+.sp6 { grid-column: span 6; min-width: 0; }
+.kick { margin-bottom: 8px; }
+
+/* ---- the shelf of eighty ---------------------------------------------- */
+.shelf { display: grid; grid-template-columns: repeat(var(--cols), var(--tile)); gap: var(--tgap); width: max-content; }
+.seat { position: relative; display: block; width: var(--tile); height: var(--tile); border-radius: 4px; box-shadow: inset 0 0 0 1px var(--rule); }
+.seat > b { position: absolute; inset: 0; border-radius: 4px; }
+.seat.is-started > b { background-color: var(--fg); }
+.seat.is-given > b { box-shadow: inset 0 0 0 1.5px var(--fg); }
+.seat.is-failed > b { box-shadow: inset 0 0 0 1.5px var(--fg), 0 0 0 2px var(--bg), 0 0 0 4px #ef4444; }
+.seat > .ring { position: absolute; inset: 0; border-radius: 4px; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--acc); }
+.seat > .ring.is-gone { opacity: 0; }
+.unit { margin-top: 10px; font-family: var(--mono); font-size: 15px; line-height: 20px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg); }
+.unit .q { color: var(--fg3); }
+.numeral { display: flex; font-weight: 600; font-size: 128px; line-height: 112px; letter-spacing: -0.055em; color: var(--fg); margin-left: -0.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.numeral .dg { display: inline-grid; overflow: hidden; }
+.numeral .dg > span { grid-area: 1 / 1; }
+.numeral .stop { display: inline-block; width: 0.16em; height: 0.16em; margin: 0 0 0.09em 0.06em; align-self: flex-end; background-color: var(--acc); border-radius: 2px; }
+.d-old { opacity: 0; }
+.shelf-key { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.shelf-key span { display: inline-flex; align-items: center; gap: 8px; }
+.shelf-key i { width: 11px; height: 11px; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--rule2); }
+.shelf-key i.is-s { background-color: var(--fg); box-shadow: none; }
+.shelf-key i.is-g { box-shadow: inset 0 0 0 1.5px var(--fg); }
+.shelf-key i.is-n { box-shadow: 0 0 0 1px var(--bg), 0 0 0 3px var(--acc); }
+
+/* ---- register lines ---------------------------------------------------- */
+.reg { width: 100%; }
+.reg-h { display: flex; align-items: baseline; gap: 12px; padding-bottom: 10px; box-shadow: inset 0 -1px 0 var(--rule2); }
+.reg-h h2 { font-size: 17px; line-height: 24px; font-weight: 600; color: var(--fg); }
+.reg-h .s13 { margin-left: auto; color: var(--fg3); }
+.rrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: center; min-height: 64px; padding: 10px 0; box-shadow: inset 0 -1px 0 var(--rule); }
+.rrow .nm { display: flex; align-items: center; gap: 10px; font-size: 17px; line-height: 24px; font-weight: 600; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rrow .sub { font-size: 15px; line-height: 20px; color: var(--fg2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rrow .rt { text-align: right; }
+.rrow .st { font-size: 15px; line-height: 20px; color: var(--fg); white-space: nowrap; }
+.rrow .when { font-size: 13px; line-height: 18px; color: var(--fg3); white-space: nowrap; }
+.new { display: inline-flex; align-items: center; gap: 6px; }
+.new i { width: 6px; height: 6px; border-radius: 2px; background-color: var(--acc); }
+.new .lab { color: var(--fg); }
+
+/* ==========================================================================
+   THE OBJECT: envelope, seal, card
+   ========================================================================== */
+.obj { position: relative; flex: none; width: var(--ew); isolation: isolate; }
+/* what follows the object paints over its shadow, never under it */
+.cap, .reg, .allow, .acts, .facts, .ph-count, .ph-reg, .kit, .pre-press, .hand-note, .c-text, .show-text, .mint-l > .p17 { position: relative; }
+.obj.is-xl { --ew: 384px; --eh: 542px; --cw: 352px; --ch: 497px; --fd: 222px; --sl: 64px; --slr: 12px; --sli: 6px; --slr2: 6px; --cp: 28px; --er: 6px; --nb: 34px; --hp: 28px; }
+.obj.is-l  { --ew: 320px; --eh: 452px; --cw: 296px; --ch: 418px; --fd: 186px; --sl: 56px; --slr: 12px; --sli: 6px; --slr2: 6px; --cp: 24px; --er: 6px; --nb: 28px; --hp: 24px; }
+.obj.is-m  { --ew: 288px; --eh: 407px; --cw: 264px; --ch: 373px; --fd: 167px; --sl: 52px; --slr: 10px; --sli: 6px; --slr2: 4px; --cp: 22px; --er: 6px; --nb: 26px; --hp: 22px; }
+.obj.is-s  { --ew: 200px; --eh: 283px; --cw: 184px; --ch: 260px; --fd: 116px; --sl: 36px; --slr: 8px; --sli: 4px; --slr2: 4px; --cp: 16px; --er: 4px; --nb: 16px; --hp: 14px; }
+.o-light { position: absolute; z-index: 0; left: 50%; top: 50%; width: calc(var(--ew) * 2.4); height: calc(var(--ew) * 2.4); margin: calc(var(--ew) * -1.2) 0 0 calc(var(--ew) * -1.2); border-radius: 999px; background-image: radial-gradient(closest-side, rgba(79, 70, 229, 0.2), rgba(79, 70, 229, 0.07) 52%, rgba(79, 70, 229, 0)); pointer-events: none; }
+.o-arr { position: relative; z-index: 1; }
+.o-cam { position: relative; transform-origin: 50% 50%; }
+.obj.is-clip .o-cam { clip-path: inset(-640px -640px 0 -640px); }
+.o-stage { position: relative; width: var(--ew); height: var(--eh); }
+
+/* the envelope's body, the pocket the card sits in */
+.o-body { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; padding: calc(var(--fd) + var(--sl) / 2 + var(--nb)) var(--cp) var(--cp); border-radius: var(--er); background-color: #1d1d20; background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 62%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 32px 64px rgba(15, 15, 16, 0.7), 0 2px 6px rgba(15, 15, 16, 0.6); text-align: center; }
+.ob-names { font-weight: 600; color: #ffffff; text-wrap: balance; overflow-wrap: anywhere; }
+.is-xl .ob-names { font-size: 38px; line-height: 40px; letter-spacing: -0.03em; }
+.is-l .ob-names, .is-m .ob-names { font-size: 28px; line-height: 36px; letter-spacing: -0.02em; }
+.is-s .ob-names { font-size: 17px; line-height: 24px; letter-spacing: -0.01em; }
+.ob-what { margin-top: 12px; font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.6); }
+.is-s .ob-what { display: none; }
+.ob-wm { margin-top: auto; font-size: 13px; line-height: 18px; color: #ffffff; }
+.ob-wm::after { color: #6f68ee; }
+
+/* the flap, hinged at the top edge; the seal rides on it */
+.o-flap { position: absolute; z-index: 4; left: 0; top: 0; width: var(--ew); height: var(--fd); transform-origin: 50% 0; transform: perspective(1100px) rotateX(0deg); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.of-shape, .of-sh, .of-sh2 { position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.of-sh2 { background-color: rgba(15, 15, 16, 0.3); transform: translateY(16px); }
+.of-sh { background-color: rgba(15, 15, 16, 0.6); transform: translateY(5px); }
+.of-shape { background-color: #1d1d20; background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.035)); }
+.of-edge { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.of-edge polyline { fill: none; stroke: rgba(255, 255, 255, 0.24); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.of-print { position: absolute; left: 0; right: 0; top: var(--hp); text-align: center; font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.72); white-space: nowrap; }
+.o-seal { position: absolute; left: 50%; top: 100%; display: flex; align-items: center; justify-content: center; width: var(--sl); height: var(--sl); margin: calc(var(--sl) / -2) 0 0 calc(var(--sl) / -2); border-radius: var(--slr); background-color: #4f46e5; background-image: linear-gradient(145deg, #6f68ee, #4f46e5 55%, #4338ca); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 -1px 0 rgba(17, 17, 17, 0.2), 0 12px 28px rgba(79, 70, 229, 0.42), 0 2px 4px rgba(15, 15, 16, 0.6); }
+.o-seal::before { content: ""; position: absolute; inset: var(--sli); border-radius: var(--slr2); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); }
+.o-seal .amp { position: relative; font-weight: 400; color: #ffffff; letter-spacing: 0; }
+.is-xl .o-seal .amp { font-size: 38px; line-height: 40px; }
+.is-l .o-seal .amp, .is-m .o-seal .amp { font-size: 28px; line-height: 36px; }
+.is-s .o-seal .amp { font-size: 20px; line-height: 24px; }
+.o-ping { position: absolute; left: 50%; top: 100%; width: var(--sl); height: var(--sl); margin: calc(var(--sl) / -2) 0 0 calc(var(--sl) / -2); border-radius: var(--slr); box-shadow: 0 0 0 2px #6f68ee; opacity: 0; pointer-events: none; }
+.obj.no-seal .o-seal, .obj.no-seal .o-ping { display: none; }
+
+/* the liner: the flap's inside, indigo, patterned with the shelf's squares */
+.o-liner { position: absolute; z-index: 1; left: 0; top: calc(var(--fd) * -1); width: var(--ew); height: var(--fd); transform-origin: 50% 100%; transform: perspective(1100px) rotateX(-180deg); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.ol-shape { position: absolute; inset: 0; clip-path: polygon(0 100%, 100% 100%, 50% 0); background-color: #4f46e5; background-image: linear-gradient(0deg, #4338ca, #6f68ee); }
+.ol-shape svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.obj.is-plain .ol-shape { background-color: #1d1d20; background-image: linear-gradient(0deg, #161618, #1d1d20); }
+.obj.is-plain .o-light { display: none; }
+.obj.is-plain .o-body { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 16px 32px rgba(15, 15, 16, 0.45); }
+
+/* the card, with two faces */
+.o-card { position: absolute; z-index: 2; left: calc((var(--ew) - var(--cw)) / 2); top: calc((var(--eh) - var(--ch)) / 2); width: var(--cw); height: var(--ch); perspective: 1600px; }
+.o-flip { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transform-origin: 50% 50%; }
+.f-face { position: absolute; inset: 0; display: flex; flex-direction: column; padding: var(--cp); border-radius: 4px; overflow: hidden; background-color: #ffffff; background-image: linear-gradient(180deg, #ffffff 46%, #fafafa); color: #111111; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 0 0 1px rgba(17, 17, 17, 0.06), 0 2px 4px rgba(15, 15, 16, 0.3), 0 32px 72px rgba(15, 15, 16, 0.55); }
+.ff-in { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.f-back { transform: rotateY(180deg); }
+.obj.is-turned .o-flip { transform: rotateY(180deg); }
+.obj.no-card .o-card { display: none; }
+.obj.is-out .o-body, .obj.is-out .o-flap, .obj.is-out .o-liner { opacity: 0; pointer-events: none; }
+.obj.is-open .o-flap { transform: perspective(1100px) rotateX(180deg); }
+.obj.is-open .o-liner { transform: perspective(1100px) rotateX(0deg); }
+.obj.is-flat .o-light { display: none; }
+.obj.is-flat .o-body { background-image: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
+.obj.is-flat .of-shape { background-image: none; background-color: #161618; }
+.obj.is-flat .of-sh2, .obj.is-flat .of-sh { display: none; }
+.obj.is-flat .o-seal { background-image: none; box-shadow: none; }
+.obj.is-flat .f-face { background-image: none; box-shadow: none; }
+
+/* the card's front: who gave it, to whom, and what it is */
+.cf-host { font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: #111111; }
+.cf-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.cf-given { margin-top: 4px; color: rgba(17, 17, 17, 0.72); }
+.cf-mid { margin-top: auto; }
+.cf-gram { display: flex; align-items: baseline; white-space: nowrap; margin-left: -0.045em; letter-spacing: -0.05em; }
+.cf-gram b { font-weight: 600; color: #111111; }
+.cf-gram i { font-weight: 400; color: #4f46e5; padding: 0 0.03em; }
+.cf-names { margin-top: 12px; font-weight: 600; color: #111111; overflow-wrap: anywhere; text-wrap: balance; }
+.cf-names.is-empty { font-weight: 400; color: rgba(17, 17, 17, 0.62); }
+.cf-what { margin-top: 2px; color: rgba(17, 17, 17, 0.72); }
+.cf-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 24px; padding-top: 12px; box-shadow: inset 0 1px 0 rgba(17, 17, 17, 0.14); }
+.cf-date { font-size: 13px; line-height: 18px; color: rgba(17, 17, 17, 0.72); white-space: nowrap; }
+.cf-date.is-empty { color: rgba(17, 17, 17, 0.62); }
+.f-face .wordmark { font-size: 13px; line-height: 18px; color: #111111; }
+.f-face .wordmark::after { color: #4f46e5; }
+.is-xl .cf-given { font-size: 15px; line-height: 20px; }
+.is-xl .cf-gram { font-size: 128px; line-height: 128px; }
+.is-xl .cf-names { font-size: 28px; line-height: 36px; letter-spacing: -0.02em; }
+.is-xl .cf-what { font-size: 17px; line-height: 24px; }
+.is-l .cf-given, .is-m .cf-given { font-size: 13px; line-height: 18px; }
+.is-l .cf-gram, .is-m .cf-gram { font-size: 96px; line-height: 96px; }
+.is-l .cf-names, .is-m .cf-names { font-size: 20px; line-height: 30px; letter-spacing: -0.015em; }
+.is-l .cf-what, .is-m .cf-what { font-size: 15px; line-height: 20px; }
+.is-m .cf-date, .is-m .f-face .wordmark { font-size: 12px; line-height: 16px; }
+.is-s .cf-given { font-size: 11px; line-height: 16px; }
+.is-s .cf-gram { font-size: 64px; line-height: 64px; }
+.is-s .cf-names { margin-top: 8px; font-size: 15px; line-height: 20px; letter-spacing: -0.01em; }
+.is-s .cf-what { font-size: 12px; line-height: 16px; }
+.is-s .cf-foot { margin-top: 14px; padding-top: 8px; }
+.is-s .cf-date { display: none; }
+.is-s .f-face .wordmark { font-size: 11px; line-height: 16px; margin-left: auto; }
+
+/* the card's back: the code and the way in */
+.cb-mark { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; background-color: #4f46e5; color: #ffffff; font-size: 17px; line-height: 24px; font-weight: 400; }
+.cb-mid { margin-top: auto; }
+.cb-code { margin-top: 6px; font-family: var(--mono); font-weight: 400; color: #111111; white-space: nowrap; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.is-xl .cb-code { font-size: 28px; line-height: 36px; }
+.is-l .cb-code { font-size: 20px; line-height: 28px; }
+.is-m .cb-code { font-size: 17px; line-height: 24px; }
+.cb-copy { margin-top: 16px; }
+.cb-note { margin-top: 16px; color: rgba(17, 17, 17, 0.72); }
+.is-xl .cb-note { font-size: 15px; line-height: 20px; }
+.is-l .cb-note, .is-m .cb-note { font-size: 13px; line-height: 18px; }
+.cf-foot.is-end { justify-content: flex-end; }
+
+/* reduced motion: the faces exchange in place */
+html:not(.anim) .f-back, html:not(.anim) .obj.is-turned .o-flip { transform: none; }
+html:not(.anim) .f-back { opacity: 0; transition: opacity 220ms var(--ease); }
+html:not(.anim) .f-front { transition: opacity 220ms var(--ease); }
+html:not(.anim) .obj.is-turned .f-back { opacity: 1; }
+html:not(.anim) .obj.is-turned .f-front { opacity: 0; }
+
+/* the square that flies from the shelf to become the seal */
+.flyer { position: absolute; z-index: 40; left: 0; top: 0; pointer-events: none; opacity: 0; }
+.flyer .fy, .flyer .fs { width: 100%; height: 100%; }
+.flyer .fs > i { display: block; width: 100%; height: 100%; border-radius: 12px; background-color: #4f46e5; background-image: linear-gradient(145deg, #6f68ee, #4f46e5 55%, #4338ca); box-shadow: 0 12px 28px rgba(79, 70, 229, 0.42); }
+
+/* ==========================================================================
+   VENUE SCENES
+   ========================================================================== */
+.give-form { margin-top: 28px; display: flex; flex-direction: column; gap: 20px; max-width: 504px; }
+.pair { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px; }
+.how { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 2px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--rule2); }
+.how-b { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; border-radius: 8px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--fg2); }
+.how-b[aria-pressed="true"] { background-color: #ffffff; color: #111111; }
+.how-b:disabled { color: var(--fg3); font-weight: 400; }
+.how-b .lab { color: var(--fg3); }
+.go-row { display: flex; align-items: center; gap: 20px; margin-top: 4px; }
+.go-row .s13 { color: var(--fg2); }
+.give-alt { margin-top: 2px; }
+.rcol { display: flex; flex-direction: column; align-items: flex-start; }
+.rcol .obj { margin-top: 18px; }
+.cap { margin-top: 20px; max-width: 320px; }
+.mint-l .p20 { margin-top: 20px; }
+.acts { display: flex; align-items: center; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+.allow { margin-top: 40px; }
+.allow .shelf { margin-top: 22px; }
+.rcol .reg { margin-top: 36px; max-width: 448px; }
+.hand-note { margin-top: 18px; }
+.kit { margin-top: 30px; display: flex; flex-direction: column; gap: 26px; max-width: 600px; }
+.kit-b .lab { margin-bottom: 8px; }
+.kit-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.link-t { flex: 0 1 auto; min-width: 0; font-family: var(--mono); font-size: 13px; line-height: 18px; letter-spacing: 0; color: var(--fg); overflow-wrap: normal; }
+.link-t span { white-space: nowrap; }
+.code-t { font-family: var(--mono); font-weight: 400; font-size: 38px; line-height: 40px; letter-spacing: 0; color: var(--fg); white-space: nowrap; }
+.kit-acts { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.facts { margin-top: 24px; display: grid; grid-template-columns: 76px minmax(0, 1fr); row-gap: 10px; column-gap: 12px; max-width: 320px; }
+.facts dt { padding-top: 2px; }
+.facts dd { font-size: 15px; line-height: 20px; color: var(--fg); }
+.pre-press { margin-top: 30px; max-width: 520px; }
+.pre-press .btn-give { margin-top: 20px; }
+
+/* the view Dara turns towards the couple */
+.show { position: absolute; z-index: 50; left: 0; top: 0; width: 100%; min-height: 100vh; background-color: #111111; display: flex; flex-direction: column; }
+.show-top { display: flex; align-items: center; justify-content: space-between; height: 72px; padding: 0 40px; }
+.show-main { flex: 1; display: flex; align-items: center; justify-content: center; gap: 96px; padding: 0 40px 56px; }
+.show-text { width: 420px; }
+.show-text .h38 { margin-top: 8px; }
+.show-text .p17 { margin-top: 16px; }
+.qr { margin-top: 20px; border-radius: 8px; overflow: hidden; width: max-content; }
+.qr svg { display: block; }
+.qr svg rect { fill: #ffffff; }
+.qr svg path { fill: #111111; }
+.show-code { margin-top: 20px; }
+.show-code .s13 { margin-bottom: 6px; }
+.show-code .code-t { font-size: 28px; line-height: 36px; }
+
+/* print */
+.pr { position: relative; min-height: 100vh; display: grid; grid-template-columns: 420px minmax(0, 1fr); background-color: #0f0f10; overflow: clip; }
+.pr-side { padding: 48px 40px 48px 56px; }
+.pr-side .k { margin-top: 32px; }
+.pr-side .h38 { margin-top: 8px; }
+.pr-side .p17 { margin-top: 16px; }
+.pr-side .btn-give { margin-top: 28px; }
+.pr-side .s13 { margin-top: 14px; }
+.pr-bed { display: flex; justify-content: center; padding-top: 37px; }
+.sheet { position: relative; width: 584px; height: 826px; flex: none; background-color: #ffffff; color: #111111; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 40px 80px rgba(15, 15, 16, 0.8); }
+.fold { position: absolute; left: 28px; top: 48px; width: 528px; height: 373px; display: flex; box-shadow: 0 0 0 1px rgba(17, 17, 17, 0.08); }
+.panel { position: relative; width: 264px; height: 373px; flex: none; }
+.panel .f-face { position: absolute; inset: 0; box-shadow: none; background-image: none; border-radius: 0; }
+.pb-qr { margin-top: 14px; }
+.pb-qr svg rect { fill: #ffffff; }
+.pb-qr svg path { fill: #111111; }
+.pb-line { margin-top: 12px; font-size: 12px; line-height: 16px; color: #111111; }
+.pb-code { margin-top: 8px; font-family: var(--mono); font-size: 17px; line-height: 24px; letter-spacing: 0; color: #111111; white-space: nowrap; }
+.crop { position: absolute; background-color: #111111; }
+.crop.h { width: 14px; height: 1px; }
+.crop.v { width: 1px; height: 14px; }
+.foldm { position: absolute; left: 263px; width: 1px; height: 14px; background-image: linear-gradient(180deg, #111111 50%, rgba(17, 17, 17, 0) 50%); background-size: 1px 4px; }
+.sheet-note { position: absolute; left: 28px; top: 452px; font-size: 13px; line-height: 18px; color: rgba(17, 17, 17, 0.72); }
+.sheet-foot { position: absolute; left: 28px; right: 28px; bottom: 28px; display: flex; justify-content: space-between; font-size: 11px; line-height: 16px; color: rgba(17, 17, 17, 0.62); }
+.sheet .wordmark { color: #111111; }
+.sheet .wordmark::after { color: #4f46e5; }
+
+/* ==========================================================================
+   THE EMAIL
+   ========================================================================== */
+.mailpage { min-height: 100vh; background-color: #f4f4f5; color: #111111; }
+.mailpage.is-dark { background-color: #0f0f10; color: #ffffff; }
+.inbox { display: flex; gap: 12px; padding: 18px 24px; background-color: #ffffff; box-shadow: inset 0 -1px 0 #d4d4d8; }
+.is-dark .inbox { background-color: #161618; box-shadow: inset 0 -1px 0 #3f3f46; }
+.ib-av { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 999px; background-color: #111111; color: #ffffff; font-size: 15px; line-height: 20px; font-weight: 600; }
+.ib-av::after { content: "."; color: #6f68ee; }
+.ib-b { min-width: 0; flex: 1; }
+.ib-r { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.ib-from { font-size: 15px; line-height: 20px; font-weight: 600; color: #111111; }
+.ib-from span { font-weight: 400; color: #71717a; }
+.ib-t { font-size: 13px; line-height: 18px; color: #71717a; white-space: nowrap; }
+.ib-to { font-size: 13px; line-height: 18px; color: #71717a; }
+.ib-sub { margin-top: 6px; font-size: 17px; line-height: 24px; font-weight: 600; color: #111111; }
+.ib-pre { font-size: 15px; line-height: 20px; color: #3f3f46; }
+.is-dark .ib-from, .is-dark .ib-sub { color: #ffffff; }
+.is-dark .ib-from span, .is-dark .ib-t, .is-dark .ib-to { color: #a1a1aa; }
+.is-dark .ib-pre { color: #d4d4d8; }
+.lab-note { padding: 10px 24px; font-size: 13px; line-height: 18px; color: #3f3f46; background-color: #f4f4f5; }
+.is-dark .lab-note { color: #d4d4d8; background-color: #0f0f10; }
+
+[data-email-body] { font-family: Geist, "Segoe UI", Arial, sans-serif; }
+[data-email-body] table { border-collapse: collapse; border-spacing: 0; }
+:where([data-email-body]) td { padding: 0; }
+.em-canvas { padding: 24px 0 40px; background-color: #f4f4f5; }
+.em-card { width: 100%; max-width: 600px; background-color: #ffffff; }
+.em-top { padding: 28px 40px 22px; background-color: #ffffff; }
+.em-wm { font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.03em; color: #111111; }
+.em-dot { color: #4f46e5; }
+.em-hero { background-color: #111111; text-align: left; }
+.em-body { padding: 32px 40px 8px; background-color: #ffffff; }
+.em-hi { font-size: 17px; line-height: 24px; font-weight: 600; color: #111111; }
+.em-h1 { margin-top: 6px; font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: -0.02em; color: #111111; }
+.em-p { margin-top: 14px; font-size: 17px; line-height: 24px; color: #3f3f46; }
+.em-btnt { margin-top: 26px; }
+.em-btntd { border-radius: 8px; background-color: #4f46e5; }
+.em-btn { display: inline-block; padding: 14px 28px; border-radius: 8px; font-size: 17px; line-height: 24px; font-weight: 600; color: #ffffff; background-color: #4f46e5; }
+.em-where { margin-top: 10px; font-size: 16px; line-height: 24px; color: #71717a; }
+.em-or { margin-top: 26px; padding-top: 22px; border-top: 1px solid #d4d4d8; font-size: 16px; line-height: 24px; color: #3f3f46; }
+.em-code { margin-top: 6px; font-family: "Geist Mono", Consolas, monospace; font-size: 20px; line-height: 28px; letter-spacing: 0; color: #111111; }
+.em-priv { margin-top: 22px; font-size: 16px; line-height: 24px; color: #3f3f46; }
+.em-foot { padding: 26px 40px 32px; background-color: #ffffff; }
+.em-foot p { font-size: 16px; line-height: 24px; color: #71717a; }
+.is-dark .em-canvas { background-color: #0f0f10; }
+.is-dark .em-card, .is-dark .em-top, .is-dark .em-body, .is-dark .em-foot { background-color: #111111; }
+.is-dark .em-wm, .is-dark .em-hi, .is-dark .em-h1, .is-dark .em-code { color: #ffffff; }
+.is-dark .em-dot { color: #6f68ee; }
+.is-dark .em-p, .is-dark .em-or, .is-dark .em-priv { color: #d4d4d8; }
+.is-dark .em-where, .is-dark .em-foot p { color: #a1a1aa; }
+.is-dark .em-or { border-top-color: #3f3f46; }
+/* the image: inside it, anything goes, because it ships as a picture */
+[data-email-image] { position: relative; overflow: hidden; width: 100%; height: 480px; background-color: #111111; }
+.em-img { position: absolute; left: 0; top: 0; width: 600px; height: 480px; transform-origin: 0 0; overflow: hidden; background-color: #111111; }
+.em-img .disc { position: absolute; left: 80px; top: 20px; width: 440px; height: 440px; border-radius: 999px; background-color: #161618; }
+.em-img .obj { position: absolute; left: 156px; top: 36px; }
+.em-alt { display: flex; align-items: center; justify-content: center; height: 100%; padding: 0 48px; text-align: center; font-size: 16px; line-height: 24px; color: #ffffff; background-color: #111111; }
+.em-text { margin: 0 auto; max-width: 600px; padding: 28px 32px 40px; white-space: pre-wrap; font-size: 16px; line-height: 24px; color: #111111; background-color: #ffffff; }
+.is-dark .em-text { color: #ffffff; background-color: #111111; }
+
+/* ==========================================================================
+   COUPLE SCENES
+   ========================================================================== */
+.couple { position: relative; min-height: 100vh; display: flex; flex-direction: column; background-color: #111111; overflow: clip; }
+.c-top { display: flex; align-items: center; justify-content: space-between; height: 72px; padding: 0 48px; flex: none; }
+.c-main { flex: 1; display: flex; align-items: center; justify-content: center; gap: 104px; padding: 0 48px 72px; }
+.c-text { width: 440px; flex: none; }
+.c-text .h38 { margin-top: 10px; }
+.c-text .p20 { margin-top: 18px; }
+.c-acts { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; margin-top: 32px; }
+.turn-row { display: flex; align-items: center; gap: 14px; }
+.turn-row svg path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.turn-row .s13 { color: var(--fg3); }
+.c-help { margin-top: 28px; }
+.c-help .tl { font-size: 13px; line-height: 18px; font-weight: 400; color: var(--fg2); }
+.c-help .tl::after { inset: -14px -8px; }
+.mc-cover { position: absolute; z-index: 30; left: 0; top: 0; background-color: #ffffff; transform-origin: 0 0; opacity: 0; pointer-events: none; }
+.standin { position: absolute; z-index: 31; inset: 0; min-height: 100vh; display: flex; flex-direction: column; background-color: #ffffff; }
+.si-top { display: flex; align-items: center; height: 72px; padding: 0 48px; flex: none; }
+.si-main { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 64px 24px 72px; text-align: center; }
+.si-mark { display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 12px; background-color: #4f46e5; color: #ffffff; font-size: 28px; line-height: 36px; box-shadow: inset 0 0 0 6px #4f46e5, inset 0 0 0 7px rgba(255, 255, 255, 0.28); }
+.si-main .h38 { margin-top: 28px; max-width: 520px; }
+.si-main .p17 { margin-top: 14px; max-width: 440px; }
+.si-box { margin-top: 36px; width: 400px; max-width: 100%; height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border-radius: 12px; border: 1.5px dashed rgba(17, 17, 17, 0.34); padding: 24px; }
+.si-box .s13 { max-width: 260px; }
+
+/* the lab's own bar, only with ?nav=1 */
+.labbar { position: relative; z-index: 70; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; padding: 8px 16px; background-color: #161618; box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.16); }
+.labbar a, .labbar button { position: relative; display: inline-flex; align-items: center; height: 32px; padding: 0 10px; border-radius: 6px; font-size: 13px; line-height: 18px; color: rgba(255, 255, 255, 0.72); }
+.labbar a[aria-current="page"] { color: #111111; background-color: #ffffff; font-weight: 600; }
+.labbar button { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.36); color: #ffffff; font-weight: 600; margin-left: 8px; }
+.labbar p { margin-left: auto; font-size: 13px; line-height: 18px; color: rgba(255, 255, 255, 0.6); }
+
+/* ==== widths ============================================================ */
+@media (max-width: 1439px) { :root { --m-stage: 48px; --tile: 22px; --tgap: 5px; } }
+@media (max-width: 1023px) {
+  :root { --m: 24px; --m-stage: 24px; }
+  .shell { display: block; }
+  .rail, .topbar { display: none; }
+  .mtop { display: flex; align-items: center; justify-content: space-between; height: 52px; padding: 0 16px; background-color: #0f0f10; }
+  .mtop .wordmark { display: inline-flex; align-items: center; min-height: 44px; }
+  .mtop .v { font-size: 13px; line-height: 18px; color: var(--fg2); }
+  .mplaces { position: sticky; top: 0; z-index: 20; display: block; background-color: #0f0f10; box-shadow: inset 0 -1px 0 var(--rule); }
+  .mplaces ul { position: relative; display: flex; justify-content: space-between; padding: 0 8px; }
+  .mplace { position: relative; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 8px; font-size: 16px; line-height: 24px; color: var(--fg3); }
+  .mplace[aria-current="page"] { color: var(--fg); font-weight: 600; }
+  .mplace[aria-current="page"]::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 0; height: 2px; background-color: var(--fg); }
+  .mplace .pl-dot { width: 6px; height: 6px; }
+  .mplace:focus-visible { outline-offset: -2px; }
+  .work > #main { margin: 0; border-radius: 0; box-shadow: none; min-height: calc(100vh - 96px); }
+  .g12 { grid-template-columns: minmax(0, 1fr); row-gap: 40px; }
+  .sp7, .sp5, .sp6 { grid-column: 1 / -1; }
+}
+@media (max-width: 767px) {
+  :root { --m: 16px; --m-stage: 16px; --tile: 18px; --tgap: 4px; --cols: 16; }
+  body { font-size: 16px; line-height: 24px; }
+  .k { font-size: 11px; line-height: 16px; }
+  .h64, .h38 { font-size: 38px; line-height: 40px; letter-spacing: -0.03em; }
+  .h28 { font-size: 28px; line-height: 36px; }
+  .p20, .p17 { font-size: 16px; line-height: 24px; }
+  .btn { min-height: 44px; font-size: 16px; line-height: 24px; }
+  .btn-give { min-height: 48px; font-size: 16px; line-height: 24px; }
+  .btn-give.is-xl { min-height: 56px; padding: 0 18px; font-size: 16px; line-height: 24px; }
+  .field, .field.is-xl { font-size: 16px; line-height: 24px; height: 52px; padding: 0 14px; }
+  .stage { padding: 18px var(--m) 40px; }
+  .numeral { font-size: 64px; line-height: 64px; letter-spacing: -0.05em; }
+  .unit { margin-top: 6px; font-size: 11px; line-height: 16px; }
+  .give-form { margin-top: 18px; gap: 16px; }
+  .pair .f-label .q { display: none; }
+  .ph-obj { display: flex; justify-content: center; margin-top: 18px; }
+  .go-row { flex-direction: column; align-items: stretch; gap: 10px; }
+  .go-row .btn-give { width: 100%; }
+  .mint-ph { display: flex; gap: 18px; margin-top: 18px; align-items: flex-start; }
+  .mint-ph .ph-count { padding-top: 4px; }
+  .mint-ph .ph-count .lab { max-width: 130px; }
+  .mint-ph .numeral { margin-top: 10px; }
+  .allow { margin-top: 20px; }
+  .allow .shelf { margin-top: 0; }
+  .acts { margin-top: 20px; gap: 8px; }
+  .acts > * { flex: 1; }
+  .rcol .reg, .ph-reg { margin-top: 24px; max-width: none; }
+  .rrow .nm { font-size: 16px; line-height: 24px; }
+  .kit { margin-top: 22px; gap: 22px; }
+  .link-t { font-size: 13px; line-height: 18px; }
+  .code-t { font-size: 28px; line-height: 36px; }
+  .kit-acts { flex-direction: column; align-items: stretch; }
+  .hand-obj { display: flex; gap: 16px; margin-top: 32px; align-items: flex-start; }
+  .hand-obj .facts { margin-top: 0; grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
+  .hand-obj .facts dd { margin-bottom: 8px; }
+  .show-top { height: 60px; padding: 0 16px; }
+  .show-main { flex-direction: column; align-items: stretch; gap: 28px; padding: 4px 16px 40px; }
+  .show-text { width: auto; }
+  .show-text .h38 { font-size: 28px; line-height: 36px; }
+  .show-obj { display: flex; justify-content: center; }
+  .c-top { height: 52px; padding: 0 16px; }
+  .c-main { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 20px; padding: 4px 16px 32px; }
+  .c-obj { display: flex; justify-content: center; }
+  .c-text { width: auto; }
+  .c-text .h38 { margin-top: 0; font-size: 28px; line-height: 36px; letter-spacing: -0.02em; }
+  .c-text .p20 { margin-top: 10px; }
+  .c-acts { margin-top: 20px; align-items: stretch; gap: 10px; }
+  .c-acts .btn-give { width: 100%; }
+  .turn-row .btn { flex: none; }
+  .si-top { height: 52px; padding: 0 16px; }
+  .si-main { padding: 48px 16px 48px; }
+  .si-main .h38 { font-size: 28px; line-height: 36px; }
+  .em-top { padding: 22px 24px 18px; }
+  .em-body { padding: 26px 24px 8px; }
+  .em-foot { padding: 22px 24px 28px; }
+  .em-h1 { font-size: 20px; line-height: 30px; letter-spacing: -0.015em; }
+  .em-p { font-size: 16px; line-height: 24px; }
+  .inbox { padding: 14px 16px; }
+  .ib-sub { font-size: 16px; line-height: 24px; }
+  .lab-note { padding: 10px 16px; }
+  .pr { grid-template-columns: minmax(0, 1fr); }
+  .pr-side { padding: 24px 16px; }
+  .pr-bed { padding: 0 16px 40px; justify-content: flex-start; }
+}
+@media (min-width: 768px) { .ph-only { display: none !important; } }
+@media (max-width: 767px) { .desk-only { display: none !important; } }
+
+/* ==== print: the card and nothing else ================================= */
+@media print {
+  @page { size: A4; margin: 0; }
+  html, body, #root { background-color: #ffffff !important; min-height: 0; }
+  .pr { display: block; min-height: 0; background-color: #ffffff; }
+  .pr-side, .labbar, .sr { display: none !important; }
+  .pr-bed { display: block; padding: 0; }
+  .sheet { zoom: 1.3596; box-shadow: none; transform: none !important; opacity: 1 !important; }
+  .fold { box-shadow: none; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body class="g-ink">
+<div id="root"></div>
+<p id="live" class="sr" aria-live="polite"></p>
+<script>
+(function () {
+  "use strict";
+
+  /* ── parameters ─────────────────────────────────────────────────────── */
+  var Q = new URLSearchParams(location.search);
+  var SCENES = ["give", "mint", "handover", "print", "email", "redeem", "flipped", "start", "gone"];
+  var ALIAS = {
+    "email-dark": { scene: "email", mode: "dark" }, "email-first": { scene: "email", frame: "first" },
+    "email-images-off": { scene: "email", images: "off" }, "email-text": { scene: "email", text: "1" },
+    "handover-show": { scene: "handover", show: "1" }, "gone-started": { scene: "gone", why: "started" },
+    "redeem-nonames": { scene: "redeem", names: "0" }, "flipped-nonames": { scene: "flipped", names: "0" }
+  };
+  var st = Q.get("state");
+  var al = ALIAS[st] || (SCENES.indexOf(st) >= 0 ? { scene: st } : {});
+  function P(k) { return al[k] != null ? al[k] : Q.get(k); }
+  var O = {
+    scene: SCENES.indexOf(P("scene")) >= 0 ? P("scene") : "give",
+    nav: Q.get("nav") === "1",
+    dark: P("mode") === "dark",
+    first: P("frame") === "first",
+    imagesOff: P("images") === "off",
+    text: P("text") === "1",
+    show: P("show") === "1",
+    names: P("names") !== "0",
+    why: P("why") === "started" ? "started" : "withdrawn",
+    motionOff: Q.get("motion") === "off",
+    at: Q.get("at") != null && Q.get("at") !== "" ? Number(Q.get("at")) : null
+  };
+
+  /* ── invented data (GIFT-BRIEF section 8) ───────────────────────────── */
+  var VENUE = "Glenmara House";
+  var ME = { name: "Dara Flynn", first: "Dara", initials: "DF", role: "Coordinator" };
+  var CODE = ["VENUE", "RCNW6", "GFTH8"].join("-");
+  var LINK = "https://app.signalstudio.ie/redeem/" + CODE;
+  var G = { names: "Orla & Conor", date: "10 June 2028", error: "" };
+  var YEAR = { allowance: 80, started: 16, failed: 1, givenBefore: 23 };
+  var SUBJECT = "Glenmara House has given you a wedding plan";
+  var PRE = "A private plan for your wedding, from Glenmara House. Start it whenever you are ready.";
+
+  var EASE = "cubic-bezier(0.23, 1, 0.32, 1)", TRAVEL = "cubic-bezier(0.77, 0, 0.175, 1)";
+  var mqReduce = matchMedia("(prefers-reduced-motion: reduce)");
+  var mqPhone = matchMedia("(max-width: 767px)");
+  var ANIM = !O.motionOff && !mqReduce.matches;
+  function setAnim() { ANIM = !O.motionOff && !mqReduce.matches; document.documentElement.classList.toggle("anim", ANIM); }
+  setAnim();
+  if (mqReduce.addEventListener) mqReduce.addEventListener("change", setAnim);
+  function phone() { return mqPhone.matches; }
+
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function say(t) { var l = $("#live"); l.textContent = ""; setTimeout(function () { l.textContent = t; }, 40); }
+
+  /* ── names, initials and the wedding date ───────────────────────────── */
+  function parts(names) { return String(names || "").split(/\s*(?:&|\+|\band\b)\s*/i).map(function (s) { return s.trim(); }).filter(Boolean); }
+  function firstLetter(s) { var m = String(s).match(/\p{L}\p{M}*/u); return m ? m[0].toLocaleUpperCase("en-IE") : ""; }
+  function initials(names) { var p = parts(names); return [p[0] ? firstLetter(p[0]) : "", p[1] ? firstLetter(p[1]) : ""]; }
+  var MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  function parseDate(s) {
+    s = String(s || "").trim(); if (!s) return null;
+    var m = s.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/); if (!m) return false;
+    var mi = -1, w = m[2].toLowerCase();
+    MONTHS.forEach(function (n, i) { if (w.length >= 3 && n.indexOf(w) === 0) mi = i; });
+    var d = +m[1], y = +m[3]; if (mi < 0 || d < 1 || d > 31) return false;
+    var dt = new Date(Date.UTC(y, mi, d)); if (dt.getUTCMonth() !== mi) return false;
+    return { d: d, m: mi, y: y, wd: dt.getUTCDay() };
+  }
+  function longDate(p) { return p.d + " " + MONTHS[p.m].charAt(0).toUpperCase() + MONTHS[p.m].slice(1) + " " + p.y; }
+  function shortDate(p) { return p.d + " " + MON[p.m] + " " + p.y; }
+
+  /* ── the moment registry ────────────────────────────────────────────── */
+  var M = { anims: [], timers: [], after: [] };
+  function A(el, kf, dur, delay, ease, fill) {
+    if (!el) return null;
+    var a = el.animate(kf, { duration: dur, delay: delay || 0, easing: ease || EASE, fill: fill || "both" });
+    M.anims.push(a); return a;
+  }
+  function later(fn, ms) { M.timers.push(setTimeout(fn, ms)); }
+  function clearMoment() {
+    M.timers.forEach(clearTimeout); M.timers = [];
+    M.anims.forEach(function (a) { try { a.cancel(); } catch (e) {} }); M.anims = [];
+    M.after = []; M.finishNow = null;
+  }
+  /* settle: land every moment in its settled frame, which the DOM already is */
+  function settle() {
+    var timers = M.timers.slice(); M.timers = [];
+    timers.forEach(clearTimeout);
+    if (M.finishNow) { var f = M.finishNow; M.finishNow = null; f(); }
+    M.anims.forEach(function (a) { try { a.finish(); } catch (e) {} });
+    M.anims.forEach(function (a) { try { a.cancel(); } catch (e) {} });
+    M.anims = [];
+    M.after.forEach(function (fn) { fn(); }); M.after = [];
+  }
+  function at(ms) { document.getAnimations().forEach(function (a) { a.pause(); a.currentTime = ms; }); }
+
+  /* ── the QR: byte mode, error correction M, versions 1 to 6 ─────────── */
+  function qrMatrix(text) {
+    var data = Array.prototype.slice.call(new TextEncoder().encode(text));
+    var ECC = [-1, 10, 16, 26, 18, 24, 16], BLK = [-1, 1, 1, 1, 2, 2, 4];
+    function raw(v) { var r = (16 * v + 128) * v + 64; if (v >= 2) { var n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; } return r; }
+    function dataCw(v) { return Math.floor(raw(v) / 8) - ECC[v] * BLK[v]; }
+    var ver = 1; while (ver <= 6 && 4 + 8 + 8 * data.length > dataCw(ver) * 8) ver++;
+    if (ver > 6) throw new Error("too long for the study's QR");
+    var bb = [];
+    function app(val, len) { for (var i = len - 1; i >= 0; i--) bb.push((val >>> i) & 1); }
+    app(4, 4); app(data.length, 8); data.forEach(function (b) { app(b, 8); });
+    var cap = dataCw(ver) * 8;
+    app(0, Math.min(4, cap - bb.length)); app(0, (8 - bb.length % 8) % 8);
+    for (var pad = 0xEC; bb.length < cap; pad ^= 0xEC ^ 0x11) app(pad, 8);
+    var cws = []; for (var i = 0; i < bb.length; i += 8) { var v8 = 0; for (var j = 0; j < 8; j++) v8 = (v8 << 1) | bb[i + j]; cws.push(v8); }
+    function mul(x, y) { var z = 0; for (var i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z & 0xFF; }
+    function divisor(deg) { var r = []; for (var i = 0; i < deg - 1; i++) r.push(0); r.push(1); var root = 1; for (i = 0; i < deg; i++) { for (var j = 0; j < r.length; j++) { r[j] = mul(r[j], root); if (j + 1 < r.length) r[j] ^= r[j + 1]; } root = mul(root, 2); } return r; }
+    function remainder(d, div) { var r = div.map(function () { return 0; }); d.forEach(function (b) { var f = b ^ r.shift(); r.push(0); div.forEach(function (c, i) { r[i] ^= mul(c, f); }); }); return r; }
+    var nb = BLK[ver], el = ECC[ver], rawCw = Math.floor(raw(ver) / 8), nShort = nb - rawCw % nb, shortLen = Math.floor(rawCw / nb);
+    var blocks = [], rs = divisor(el);
+    for (var b = 0, k = 0; b < nb; b++) { var dat = cws.slice(k, k + shortLen - el + (b < nShort ? 0 : 1)); k += dat.length; var ec = remainder(dat, rs); if (b < nShort) dat.push(0); blocks.push(dat.concat(ec)); }
+    var all = [];
+    for (i = 0; i < blocks[0].length; i++) blocks.forEach(function (blk, bj) { if (i !== shortLen - el || bj >= nShort) all.push(blk[i]); });
+    var size = ver * 4 + 17, mod = [], fn = [];
+    for (i = 0; i < size; i++) { mod.push(new Array(size).fill(false)); fn.push(new Array(size).fill(false)); }
+    function setF(x, y, d) { mod[y][x] = d; fn[y][x] = true; }
+    for (i = 0; i < size; i++) { setF(6, i, i % 2 === 0); setF(i, 6, i % 2 === 0); }
+    function finder(x, y) { for (var dy = -4; dy <= 4; dy++) for (var dx = -4; dx <= 4; dx++) { var d = Math.max(Math.abs(dx), Math.abs(dy)), xx = x + dx, yy = y + dy; if (xx >= 0 && xx < size && yy >= 0 && yy < size) setF(xx, yy, d !== 2 && d !== 4); } }
+    finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+    var pos = [];
+    if (ver > 1) { var na = Math.floor(ver / 7) + 2, step = Math.ceil((ver * 4 + 4) / (na * 2 - 2)) * 2; pos = [6]; for (var p = size - 7; pos.length < na; p -= step) pos.splice(1, 0, p); }
+    for (i = 0; i < pos.length; i++) for (j = 0; j < pos.length; j++) {
+      if ((i === 0 && j === 0) || (i === 0 && j === pos.length - 1) || (i === pos.length - 1 && j === 0)) continue;
+      for (var ay = -2; ay <= 2; ay++) for (var ax = -2; ax <= 2; ax++) setF(pos[i] + ax, pos[j] + ay, Math.max(Math.abs(ax), Math.abs(ay)) !== 1);
+    }
+    function bit(x, i) { return ((x >>> i) & 1) !== 0; }
+    function format(mask) {
+      var d = (0 << 3) | mask, r = d; for (var i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+      var bits = ((d << 10) | r) ^ 0x5412;
+      for (i = 0; i <= 5; i++) setF(8, i, bit(bits, i));
+      setF(8, 7, bit(bits, 6)); setF(8, 8, bit(bits, 7)); setF(7, 8, bit(bits, 8));
+      for (i = 9; i < 15; i++) setF(14 - i, 8, bit(bits, i));
+      for (i = 0; i < 8; i++) setF(size - 1 - i, 8, bit(bits, i));
+      for (i = 8; i < 15; i++) setF(8, size - 15 + i, bit(bits, i));
+      setF(8, size - 8, true);
+    }
+    format(0);
+    var bi = 0;
+    for (var right = size - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (var vert = 0; vert < size; vert++) for (j = 0; j < 2; j++) {
+        var x = right - j, up = ((right + 1) & 2) === 0, y = up ? size - 1 - vert : vert;
+        if (!fn[y][x] && bi < all.length * 8) { mod[y][x] = bit(all[bi >>> 3], 7 - (bi & 7)); bi++; }
+      }
+    }
+    function maskAt(m, x, y) {
+      switch (m) {
+        case 0: return (x + y) % 2 === 0; case 1: return y % 2 === 0; case 2: return x % 3 === 0; case 3: return (x + y) % 3 === 0;
+        case 4: return (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0; case 5: return (x * y) % 2 + (x * y) % 3 === 0;
+        case 6: return ((x * y) % 2 + (x * y) % 3) % 2 === 0; default: return ((x + y) % 2 + (x * y) % 3) % 2 === 0;
+      }
+    }
+    function apply(m) { for (var y = 0; y < size; y++) for (var x = 0; x < size; x++) if (!fn[y][x] && maskAt(m, x, y)) mod[y][x] = !mod[y][x]; }
+    function penalty() {
+      var s = 0, x, y, run, dark = 0;
+      function lines(get) {
+        for (var a = 0; a < size; a++) {
+          run = 1;
+          for (var b = 1; b <= size; b++) {
+            if (b < size && get(a, b) === get(a, b - 1)) run++;
+            else { if (run >= 5) s += 3 + (run - 5); run = 1; }
+          }
+          var row = [0, 0, 0, 0]; for (b = 0; b < size; b++) row.push(get(a, b) ? 1 : 0); row.push(0, 0, 0, 0);
+          var str = row.join("");
+          var re = /(?=10111010000|00001011101)/g; while (re.exec(str)) { s += 40; re.lastIndex++; }
+        }
+      }
+      lines(function (a, b) { return mod[a][b]; });
+      lines(function (a, b) { return mod[b][a]; });
+      for (y = 0; y < size - 1; y++) for (x = 0; x < size - 1; x++) { var c = mod[y][x]; if (c === mod[y][x + 1] && c === mod[y + 1][x] && c === mod[y + 1][x + 1]) s += 3; }
+      for (y = 0; y < size; y++) for (x = 0; x < size; x++) if (mod[y][x]) dark++;
+      var total = size * size, kk = Math.ceil(Math.abs(dark * 20 - total * 10) / total) - 1;
+      return s + kk * 10;
+    }
+    var best = 0, bestP = Infinity;
+    for (var mk = 0; mk < 8; mk++) { apply(mk); format(mk); var pp = penalty(); if (pp < bestP) { bestP = pp; best = mk; } apply(mk); }
+    apply(best); format(best);
+    return mod;
+  }
+  var QR = null;
+  function qrSvg(px, label) {
+    QR = QR || qrMatrix(LINK);
+    var n = QR.length, q = 4, full = n + q * 2, d = "";
+    for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (QR[y][x]) d += "M" + (x + q) + " " + (y + q) + "h1v1h-1z";
+    return '<svg viewBox="0 0 ' + full + " " + full + '" width="' + full * px + '" height="' + full * px + '" shape-rendering="crispEdges" role="img" aria-label="' + esc(label) + '"><rect width="' + full + '" height="' + full + '"/><path d="' + d + '"/></svg>';
+  }
+
+  /* ── the object ─────────────────────────────────────────────────────── */
+  var LINER_SQ = '<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><pattern id="PID" width="14" height="14" patternUnits="userSpaceOnUse"><rect x="4" y="4" width="8" height="8" rx="2" fill="rgba(255, 255, 255, 0.1)"/></pattern></defs><rect width="400" height="240" fill="url(#PID)"/></svg>';
+  var pid = 0;
+  function frontInner(o) {
+    var ini = initials(o.names), has = !!(ini[0] || ini[1]);
+    var gram = o.nonames || !has
+      ? '<i>&amp;</i>'
+      : (ini[0] ? '<b class="gi" data-ini="0">' + esc(ini[0]) + "</b>" : "") + "<i>&amp;</i>" + (ini[1] ? '<b class="gi" data-ini="1">' + esc(ini[1]) + "</b>" : "");
+    var names = o.nonames ? "" : '<p class="cf-names' + (o.names && o.names.trim() ? "" : " is-empty") + '" data-names>' + (o.names && o.names.trim() ? esc(o.names.trim()) : "Their names") + "</p>";
+    var p = parseDate(o.date);
+    var date = o.nonames ? "" : '<span class="cf-date' + (p ? "" : " is-empty") + '" data-date>' + (p ? "Wedding " + esc(longDate(p)) : (o.empty ? "Their wedding day" : "")) + "</span>";
+    return '<div class="ff-in"><div class="cf-top"><div><p class="cf-host">' + esc(VENUE) + '</p><p class="cf-given">' + (o.nonames ? "has given you" : "has given") + "</p></div></div>" +
+      '<div class="cf-mid"><p class="cf-gram" aria-hidden="true" data-gram>' + gram + "</p>" + names +
+      '<p class="cf-what">a private wedding plan.</p></div>' +
+      '<div class="cf-foot">' + date + '<span class="wordmark">signal studio</span></div></div>';
+  }
+  function backInner(o) {
+    var who = o && !o.nonames && o.names && o.names.trim() ? '<p class="cf-given">For ' + esc(o.names.trim()) + "</p>" : "";
+    return '<div class="cf-top"><div><p class="cf-host">' + esc(VENUE) + "</p>" + who + '</div><span class="cb-mark" aria-hidden="true">&amp;</span></div>' +
+      '<div class="cb-mid"><p class="lab" style="color:rgba(17,17,17,0.62)">Your code</p><p class="cb-code">' + CODE + "</p>" +
+      copyBtn("code", "Copy code", "cb-copy") +
+      '<p class="cb-note">Keep it to type in later, in Settings under Access code. It starts one plan, and the other of you joins from inside it.</p></div>' +
+      '<div class="cf-foot is-end"><span class="wordmark">signal studio</span></div>';
+  }
+  function objHTML(o) {
+    var id = "lp" + (++pid);
+    var cls = "obj is-" + o.size + (o.state ? " is-" + o.state : "") + (o.flat ? " is-flat" : "") + (o.noSeal ? " no-seal" : "") + (o.noCard ? " no-card" : "") + (o.plain ? " is-plain" : "") + (o.turned ? " is-turned" : "") + (o.cls ? " " + o.cls : "");
+    var names = o.nonames || !o.names || !o.names.trim() ? "" : '<p class="ob-names">' + esc(o.names.trim()) + "</p>";
+    var faces = '<div class="f-face f-front g-paper"' + (o.back && o.turned ? ' aria-hidden="true" inert' : "") + ">" + frontInner(o) + "</div>" +
+      (o.back ? '<div class="f-face f-back g-paper"' + (o.turned ? "" : ' aria-hidden="true" inert') + ">" + backInner(o) + "</div>" : "");
+    return '<div class="' + cls + '"' + (o.label ? ' role="img" aria-label="' + esc(o.label) + '"' : "") + ">" +
+      '<div class="o-light" aria-hidden="true"></div><div class="o-arr"><div class="o-cam"><div class="o-stage" data-object>' +
+      '<div class="o-liner" aria-hidden="true"><div class="ol-shape">' + LINER_SQ.replace(/PID/g, id) + "</div></div>" +
+      '<div class="o-card"' + (o.cardClick ? " data-cardturn" : "") + '><div class="o-flip">' + faces + "</div></div>" +
+      '<div class="o-body" aria-hidden="' + (o.bodyHidden ? "true" : "false") + '">' + names + (o.plain ? "" : '<p class="ob-what">A private wedding plan</p>') + '<p class="ob-wm wordmark">signal studio</p></div>' +
+      '<div class="o-flap" aria-hidden="true"><i class="of-sh2"></i><i class="of-sh"></i><i class="of-shape"></i>' +
+      '<svg class="of-edge" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="0,0 50,100 100,0"/></svg>' +
+      (o.plain ? "" : '<p class="of-print">' + esc(VENUE) + "</p>") +
+      '<span class="o-seal"><span class="amp">&amp;</span></span><i class="o-ping"></i></div>' +
+      "</div></div></div></div>";
+  }
+
+  function copyBtn(what, label, cls) {
+    return '<button type="button" class="btn cp ' + (cls || "") + '" data-copy="' + what + '"><span class="cp-l">' + label + '</span><span class="cp-d" aria-hidden="true"><span class="ck"><svg viewBox="0 0 12 12" width="12" height="12"><path d="M2.2 6.4 4.8 9 9.8 3.2"/></svg><i class="ck-c"></i></span>Copied</span></button>';
+  }
+
+  /* ── the shell ──────────────────────────────────────────────────────── */
+  function shellHTML(crumb, content, o) {
+    o = o || {};
+    var given = o.given || YEAR.givenBefore;
+    var plansN = o.roll
+      ? '<span class="pl-n" aria-hidden="true"><span class="d-old" data-roll-old>' + (given - 1) + '</span><span data-roll-new>' + given + "</span></span>"
+      : '<span class="pl-n" aria-hidden="true"><span>' + given + "</span></span>";
+    var places = [["Home", true], ["Plans", false], ["Insights", false], ["Team", false], ["Account", false]];
+    var rail = '<nav class="rail g-ink" aria-label="Places"><div class="rail-head"><a class="wordmark" href="?scene=give" data-go="give" aria-label="Signal Studio, Home">signal studio</a></div>' +
+      '<div class="rail-venue"><p class="lab">Venue</p><p class="v-name">' + esc(VENUE) + "</p></div>" +
+      '<ul class="places">' + places.map(function (p) {
+        var extra = p[0] === "Plans" ? '<i class="pl-dot" aria-hidden="true"></i><span class="sr">, one not delivered</span>' + plansN : "";
+        return '<li><a class="place" href="?scene=give" data-go="give"' + (p[1] ? ' aria-current="page"' : "") + '><span class="pl-l">' + p[0] + "</span>" + extra + "</a></li>";
+      }).join("") + '<i class="rail-bar" aria-hidden="true"></i></ul>' +
+      '<div class="rail-foot"><div class="me"><span class="av" aria-hidden="true">' + ME.initials + '</span><span><span class="me-n">' + ME.name + '</span><span class="me-r">' + ME.role + '</span></span></div><p class="lab asof">As of 14 Apr 2027 · 10:40</p></div></nav>';
+    var mplaces = '<nav class="mplaces" aria-label="Places"><ul>' + places.map(function (p) {
+      return '<li><a class="mplace" href="?scene=give" data-go="give"' + (p[1] ? ' aria-current="page"' : "") + ">" + p[0] + (p[0] === "Plans" ? '<i class="pl-dot" aria-hidden="true"></i><span class="sr">, one not delivered</span>' : "") + "</a></li>";
+    }).join("") + "</ul></nav>";
+    return '<a class="skip" href="#main">Skip to the work</a><div class="shell" id="shell">' + rail +
+      '<div class="work"><header class="topbar"><p class="crumb"><span>' + esc(VENUE) + "</span><span>/</span><b>" + crumb + '</b></p><p class="lab">Wednesday 14 April 2027</p></header>' +
+      '<header class="mtop"><a class="wordmark" href="?scene=give" data-go="give" aria-label="Signal Studio, Home">signal studio</a><span class="v">' + esc(VENUE) + "</span></header>" + mplaces +
+      '<main id="main" class="g-ink" tabindex="-1"><div id="view">' + content + "</div></main></div></div>";
+  }
+
+  function shelfHTML(after, roll) {
+    var s = "", n;
+    var given = after ? YEAR.givenBefore + 1 : YEAR.givenBefore;
+    for (n = 1; n <= YEAR.allowance; n++) {
+      var cls = "seat", inner = "";
+      if (n <= YEAR.started) { cls += " is-started"; inner = "<b></b>"; }
+      else if (n === YEAR.started + 1) { cls += " is-failed"; inner = "<b></b>"; }
+      else if (n <= given) { cls += " is-given"; inner = "<b" + (roll && n === given ? " data-seat-b" : "") + "></b>"; }
+      if (n === given + 1) inner += '<i class="ring"' + (roll ? " data-ring-new" : "") + "></i>";
+      if (roll && n === given) inner += '<i class="ring is-gone" data-ring-old></i>';
+      s += '<i class="' + cls + '" data-n="' + n + '">' + inner + "</i>";
+    }
+    var left = YEAR.allowance - given;
+    return '<div class="shelf" role="img" aria-label="' + YEAR.allowance + " squares, one for each plan this year: " + YEAR.started + " started, " + (given - YEAR.started) + " given and not started, " + left + ' left">' + s + "</div>";
+  }
+  function numeralHTML(left, roll) {
+    var str = String(left), prev = String(left + 1), out = "";
+    for (var i = 0; i < str.length; i++) {
+      if (roll && str[i] !== prev[i]) out += '<span class="dg"><span class="d-old" data-dg-old>' + prev[i] + '</span><span data-dg-new>' + str[i] + "</span></span>";
+      else out += '<span class="dg"><span>' + str[i] + "</span></span>";
+    }
+    return '<p class="numeral" aria-hidden="true">' + out + '<i class="stop"></i></p>';
+  }
+  function regHTML(names, date, roll) {
+    var p = parseDate(date);
+    return '<section class="reg" aria-labelledby="reg-h"><div class="reg-h"><h2 id="reg-h">Your register</h2><span class="lab">' + (YEAR.givenBefore + 1) + ' plans</span><span class="s13">Newest first</span></div><ul>' +
+      '<li class="rrow" data-row-new><div><p class="nm">' + esc(names) + '<span class="new"><i></i><span class="lab">New</span></span></p><p class="sub">' + (p ? "Wedding " + esc(shortDate(p)) + " · " : "") + 'By hand</p></div><div class="rt"><p class="st">Not started</p><p class="when">Today</p></div></li>' +
+      '<li class="rrow"><div><p class="nm">Niamh &amp; Ruairí</p><p class="sub">Wedding 21 May 2028 · By hand</p></div><div class="rt"><p class="st">Not started</p><p class="when">Yesterday</p></div></li></ul></section>';
+  }
+
+  /* ── GIVE ───────────────────────────────────────────────────────────── */
+  function dateHint(s) {
+    var p = parseDate(s);
+    if (p === null) return "It goes on their card if you add it.";
+    if (p === false) return "Write it like 10 June 2028.";
+    return DAYS[p.wd] + " " + longDate(p) + ". It goes on their card.";
+  }
+  function headline() { return G.names.trim() ? "A plan for " + G.names.trim() + "." : "Who is it for?"; }
+  function giveHTML() {
+    var ph = phone(), empty = !G.names.trim();
+    var obj = objHTML({ size: ph ? "s" : "l", state: "out", names: G.names, date: G.date, empty: true, label: "The card they receive" });
+    var form = '<form class="give-form" data-form novalidate>' +
+      '<div class="pair"><div><label class="f-label" for="g-names">Their names</label><input class="field' + (ph ? "" : " is-xl") + '" id="g-names" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Like Orla &amp; Conor" value="' + esc(G.names) + '"' + (G.error ? ' aria-invalid="true" aria-describedby="g-err"' : "") + ">" + (G.error ? '<p class="f-err" id="g-err"><i class="dot-bad" aria-hidden="true"></i>' + esc(G.error) + "</p>" : "") + "</div>" +
+      '<div><label class="f-label" for="g-date">Wedding date <span class="q">if you know it</span></label><input class="field' + (ph ? "" : " is-xl") + '" id="g-date" type="text" autocomplete="off" spellcheck="false" placeholder="Like 10 June 2028" value="' + esc(G.date) + '" aria-describedby="g-date-hint"></div></div>' +
+      '<p class="s13 q" id="g-date-hint" data-date-hint style="margin-top:-12px">' + esc(dateHint(G.date)) + "</p>" +
+      '<fieldset><legend class="f-label">How it reaches them</legend><div class="how" role="group" aria-label="How it reaches them">' +
+      '<button type="button" class="how-b" aria-pressed="true">Hand it over</button><button type="button" class="how-b" disabled aria-describedby="how-hint">Email</button></div>' +
+      '<p class="s13 q f-hint" id="how-hint">You get a link, a code and a card to print. Emailing couples is not switched on yet.</p></fieldset>' +
+      '<div class="go-row"><button class="btn-give is-xl" type="submit">Seal their plan</button><p class="s13">This is plan ' + (YEAR.givenBefore + 1) + " of " + YEAR.allowance + ".<br>" + (YEAR.allowance - YEAR.givenBefore - 1) + " will be left.</p></div>" +
+      '<p class="give-alt"><a class="tl" href="?scene=give" data-go="give">Cancel</a></p></form>';
+    var head = '<p class="k kick">Give a plan</p><h1 class="' + (ph ? "h28" : "h64") + '" data-head tabindex="-1">' + esc(headline()) + "</h1>";
+    var content = ph
+      ? '<section class="stage" aria-label="Give a plan">' + head + '<div class="ph-obj">' + obj + "</div>" + form + "</section>"
+      : '<section class="stage g12" aria-label="Give a plan"><div class="sp7">' + head + form + "</div>" +
+        '<div class="sp5 rcol"><p class="k">What they receive</p>' + obj + '<p class="s13 q cap">Their names go on the card as you type. You seal it when you give the plan, and they open it from the link, the code or the printed card.</p></div></section>';
+    return shellHTML("Give a plan", content);
+  }
+  function updateGive(changedInitial) {
+    var n = $("[data-names]"), g = $("[data-gram]"), h = $("[data-head]"), d = $("[data-date]"), hint = $("[data-date-hint]");
+    var t = G.names.trim();
+    if (n) { n.textContent = t || "Their names"; n.classList.toggle("is-empty", !t); }
+    if (g) {
+      var ini = initials(G.names);
+      var prev = [($('.gi[data-ini="0"]', g) || {}).textContent || "", ($('.gi[data-ini="1"]', g) || {}).textContent || ""];
+      g.innerHTML = (ini[0] ? '<b class="gi" data-ini="0">' + esc(ini[0]) + "</b>" : "") + "<i>&amp;</i>" + (ini[1] ? '<b class="gi" data-ini="1">' + esc(ini[1]) + "</b>" : "");
+      if (ANIM) [0, 1].forEach(function (i) { if (ini[i] && ini[i] !== prev[i]) { var el = $('.gi[data-ini="' + i + '"]', g); if (el) el.animate([{ opacity: 0, transform: "translateY(0.06em)" }, { opacity: 1, transform: "none" }], { duration: 140, easing: EASE }); } });
+    }
+    if (h) h.textContent = headline();
+    var p = parseDate(G.date);
+    if (d) { d.textContent = p ? "Wedding " + longDate(p) : "Their wedding day"; d.classList.toggle("is-empty", !p); }
+    if (hint) hint.textContent = dateHint(G.date);
+    document.title = (t ? "Give a plan for " + t : "Give a plan") + " · " + VENUE;
+  }
+  function typeOut() {
+    G.names = ""; G.date = ""; G.error = "";
+    render("give");
+    var nf = $("#g-names"), df = $("#g-date"), a = "Orla & Conor", b = "10 June 2028", t = 500;
+    for (var i = 1; i <= a.length; i++) (function (s) { later(function () { nf.value = s; G.names = s; updateGive(); }, t); t += 90; })(a.slice(0, i));
+    t += 300;
+    for (i = 1; i <= b.length; i++) (function (s) { later(function () { df.value = s; G.date = s; updateGive(); }, t); t += 70; })(b.slice(0, i));
+    M.finishNow = function () { G.names = a; G.date = b; nf.value = a; df.value = b; updateGive(); };
+  }
+
+  /* ── MINT: the plan is given and sealed ─────────────────────────────── */
+  function mintHTML() {
+    var ph = phone(), left = YEAR.allowance - YEAR.givenBefore - 1;
+    var obj = objHTML({ size: ph ? "s" : "l", state: "sealed", names: G.names, date: G.date, label: "Their plan, sealed: an envelope for " + G.names.trim() + " from " + VENUE });
+    var head = '<p class="k kick">Plan ' + (YEAR.givenBefore + 1) + " of " + YEAR.allowance + " · sealed 10:40 by " + ME.first + "</p>" +
+      '<h1 class="' + (ph ? "h38" : "h64") + '" data-head tabindex="-1">Sealed for ' + esc(G.names.trim()) + ".</h1>";
+    var acts = '<div class="acts"><button type="button" class="btn is-solid is-48" data-go="handover" data-press-go>Show the link and code</button><button type="button" class="btn-give" data-go="give" data-another>Give another</button></div>';
+    var counter = '<span class="sr">' + left + " plans left of " + YEAR.allowance + " this year.</span>";
+    var content;
+    if (ph) {
+      content = '<section class="stage" aria-label="Plan given">' + head +
+        '<div class="mint-ph">' + obj + '<div class="ph-count"><p class="lab">Your plans this year</p>' + numeralHTML(left, true) + counter + '<p class="unit">Left of ' + YEAR.allowance + "</p></div></div>" +
+        '<div class="allow">' + shelfHTML(true, true) + "</div>" + acts +
+        '<div class="ph-reg">' + regHTML(G.names, G.date) + "</div>" +
+        '<p class="p17" style="margin-top:20px">Hand them the link, the code or the printed card. Their plan runs 18 months from the day they start it.</p></section>';
+    } else {
+      content = '<section class="stage g12" aria-label="Plan given"><div class="sp7 mint-l">' + head +
+        '<p class="p20">Hand them the link, the code or the printed card. Their plan runs 18 months from the day they start it.</p>' + acts +
+        '<div class="allow"><p class="k">Your plans this year</p>' + numeralHTML(left, true) + counter +
+        '<p class="unit">Left of ' + YEAR.allowance + ' <span class="q">· they renew 1 March 2028</span></p>' + shelfHTML(true, true) +
+        '<p class="shelf-key s13"><span><i class="is-s"></i>' + YEAR.started + ' started</span><span><i class="is-g"></i>' + (YEAR.givenBefore + 1 - YEAR.started) + ' given, not started</span><span><i class="is-n"></i>The next one</span></p></div></div>' +
+        '<div class="sp5 rcol"><p class="k">What they receive</p>' + obj + regHTML(G.names, G.date) + "</div></section>";
+    }
+    return shellHTML("Plan given", content, { given: YEAR.givenBefore + 1, roll: true });
+  }
+  function playMint() {
+    var ph = phone(), obj = $(".obj"), seal = $(".o-seal", obj), ping = $(".o-ping", obj);
+    var body = $(".o-body", obj), flap = $(".o-flap", obj), liner = $(".o-liner", obj), light = $(".o-light", obj);
+    var b24 = $("[data-seat-b]"), r24 = $("[data-ring-old]"), r25 = $("[data-ring-new]");
+    var dOld = $$("[data-dg-old]"), dNew = $$("[data-dg-new]"), rOld = $$("[data-roll-old]"), rNew = $$("[data-roll-new]");
+    var row = $("[data-row-new]");
+    say("Plan made for " + G.names.trim() + ". " + (YEAR.allowance - YEAR.givenBefore - 1) + " plans left this year.");
+    var head = $("[data-head]"); if (head) head.focus({ preventScroll: true });
+    if (!ANIM) {
+      [seal, b24, r25, row].forEach(function (el) { A(el, [{ opacity: 0 }, { opacity: 1 }], 220, 0, EASE); });
+      dNew.forEach(function (el) { A(el, [{ opacity: 0 }, { opacity: 1 }], 220, 0, EASE); });
+      rNew.forEach(function (el) { A(el, [{ opacity: 0 }, { opacity: 1 }], 220, 0, EASE); });
+      return;
+    }
+    var eh = $(".o-stage", obj).offsetHeight;
+    var T = ph ? { rise: 360, flapAt: 140, flapDur: 360, mark: 500, ping: 360 } : { rise: 560, flapAt: 360, flapDur: 560, mark: 980, ping: 400 };
+    /* measure the flight before anything moves */
+    var fly = null;
+    if (!ph) {
+      var seat = $('.seat[data-n="' + (YEAR.givenBefore + 1) + '"]'), view = $("#view");
+      var sr = seat.getBoundingClientRect(), tr = seal.getBoundingClientRect(), vr = view.getBoundingClientRect();
+      fly = document.createElement("div");
+      fly.className = "flyer"; fly.setAttribute("aria-hidden", "true");
+      fly.style.left = (tr.left - vr.left) + "px"; fly.style.top = (tr.top - vr.top) + "px";
+      fly.style.width = tr.width + "px"; fly.style.height = tr.height + "px";
+      fly.innerHTML = '<div class="fy"><div class="fs"><i></i></div></div>';
+      view.appendChild(fly);
+      var dx = (sr.left + sr.width / 2) - (tr.left + tr.width / 2), dy = (sr.top + sr.height / 2) - (tr.top + tr.height / 2), s0 = sr.width / tr.width;
+      var fy = $(".fy", fly), fs = $(".fs", fly), fi = $("i", fs);
+      A(fly, [{ opacity: 0 }, { opacity: 1 }], 140, 140, EASE);
+      A(fi, [{ opacity: 1 }, { opacity: 0 }], 0, T.mark);
+      A(fs, [{ transform: "none" }, { transform: "translateY(-8px) scale(1.12)" }], 140, 280, EASE);
+      A(fs, [{ scale: String(s0) }, { scale: "1" }], 560, 420, TRAVEL);
+      A(fly, [{ translate: dx + "px 0" }, { translate: "0 0" }], 560, 420, TRAVEL);
+      A(fy, [{ translate: "0 " + dy + "px" }, { translate: "0 0" }], 560, 420, EASE);
+      M.after.push(function () { if (fly.parentNode) fly.parentNode.removeChild(fly); });
+    }
+    obj.classList.add("is-clip");
+    M.after.push(function () { obj.classList.remove("is-clip"); });
+    [body, flap, liner].forEach(function (el) { A(el, [{ translate: "0 " + eh + "px" }, { translate: "0 0" }], T.rise, 0, TRAVEL); });
+    /* the liner stands nearly edge-on at the clip line; it shows once its hinge is behind the card */
+    A(liner, [{ opacity: 0 }, { opacity: 1 }], 0, ph ? 80 : 140);
+    A(flap, [{ transform: "perspective(1100px) rotateX(100deg)" }, { transform: "perspective(1100px) rotateX(0deg)" }], T.flapDur, T.flapAt, TRAVEL);
+    A(liner, [{ transform: "perspective(1100px) rotateX(-80deg)" }, { transform: "perspective(1100px) rotateX(-180deg)" }], T.flapDur, T.flapAt, TRAVEL);
+    A(seal, [{ opacity: 0 }, { opacity: 1 }], 0, T.mark);
+    A(seal, [{ transform: "translateY(-8px) scale(1.12)" }, { transform: "none" }], 220, T.mark, EASE);
+    A(ping, [{ opacity: 0.9, transform: "scale(1)" }, { opacity: 0, transform: "scale(2.4)" }], T.ping, T.mark, EASE, "forwards");
+    A(light, [{ opacity: 0.55 }, { opacity: 1 }], T.ping, T.mark, EASE);
+    /* the year: the square leaves "left", the ring moves on, one digit rolls */
+    A(r24, [{ opacity: 1 }, { opacity: 0 }], 140, ph ? T.mark : 280, EASE);
+    A(b24, [{ opacity: 0 }, { opacity: 1 }], 220, ph ? T.mark : 420, EASE);
+    A(r25, [{ opacity: 0, transform: "scale(1.4)" }, { opacity: 1, transform: "none" }], 360, T.mark, EASE);
+    dOld.forEach(function (el) { A(el, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-0.25em)" }], 220, T.mark, EASE); });
+    dNew.forEach(function (el) { A(el, [{ opacity: 0, transform: "translateY(0.25em)" }, { opacity: 1, transform: "none" }], 220, T.mark, EASE); });
+    rOld.forEach(function (el) { A(el, [{ opacity: 1 }, { opacity: 0 }], 0, T.mark); });
+    rNew.forEach(function (el) { A(el, [{ opacity: 0 }, { opacity: 1 }], 0, T.mark); });
+    A(row, [{ opacity: 0, transform: "translateY(-12px)" }, { opacity: 1, transform: "none" }], 360, T.mark + 20, EASE);
+    var last = M.anims[M.anims.length - 1];
+    last.finished.then(function () { if (M.anims.indexOf(last) >= 0) settle(); }).catch(function () {});
+  }
+
+  /* ── HANDOVER ───────────────────────────────────────────────────────── */
+  function linkText() {
+    return '<p class="link-t"><span>https://app.signalstudio.ie/</span><wbr><span>redeem/</span><wbr><span>' + CODE + "</span></p>";
+  }
+  function kitHTML() {
+    var ph = phone();
+    return '<div class="kit" data-kit>' +
+      '<div class="kit-b" data-k><p class="lab">The link · to text or send</p><div class="kit-row is-link">' + linkText() + copyBtn("link", "Copy link") + "</div></div>" +
+      '<div class="kit-b" data-k><p class="lab">The code · to read aloud or type</p><div class="kit-row"><p class="code-t">' + CODE + "</p>" + copyBtn("code", "Copy code") + "</div></div>" +
+      '<div class="kit-acts" data-k><button type="button" class="btn is-solid is-48" data-show>Show to the couple</button><button type="button" class="btn is-48" data-go="print">Print the card</button></div>' +
+      '<p class="s13" data-k>Emailing couples is not switched on yet.</p></div>';
+  }
+  function handHTML(pressed) {
+    var ph = phone();
+    var obj = objHTML({ size: "s", state: "sealed", names: G.names, date: G.date, label: "Their plan, sealed: an envelope for " + G.names.trim() + " from " + VENUE });
+    var p = parseDate(G.date);
+    var facts = '<dl class="facts"><dt class="lab">For</dt><dd><b>' + esc(G.names.trim()) + "</b></dd>" + (p ? '<dt class="lab">Wedding</dt><dd>' + esc(DAYS[p.wd] + " " + longDate(p)) + "</dd>" : "") +
+      '<dt class="lab">Started</dt><dd>Not yet</dd><dt class="lab">Sealed</dt><dd>Today, 10:40, by ' + ME.first + "</dd></dl>";
+    var lead = '<p class="k kick">Plan ' + (YEAR.givenBefore + 1) + " of " + YEAR.allowance + " · " + esc(G.names.trim()) + "</p>" +
+      '<h1 class="' + (ph ? "h38" : "h64") + '" data-head tabindex="-1">Hand over their plan.</h1>';
+    var body = pressed
+      ? '<p class="lab hand-note">Shown 10:41 by ' + ME.first + " · kept in the plan's history</p>" + kitHTML()
+      : '<div class="pre-press"><p class="p17">Their link and code show when you press. Each showing is kept in the plan\'s history.</p><button type="button" class="btn-give" data-press>Show the link and code</button></div>';
+    var content = ph
+      ? '<section class="stage" aria-label="Hand over their plan">' + lead + body + '<div class="hand-obj">' + obj + facts + "</div></section>"
+      : '<section class="stage g12" aria-label="Hand over their plan"><div class="sp7">' + lead + body + '</div><div class="sp5 rcol"><p class="k">Their plan</p>' + obj + facts + "</div></section>";
+    return shellHTML("Hand over", content, { given: YEAR.givenBefore + 1 });
+  }
+  function showHTML() {
+    var ph = phone();
+    var obj = objHTML({ size: ph ? "s" : "l", state: "sealed", names: G.names, date: G.date, label: "An envelope for " + G.names.trim() + " from " + VENUE });
+    return '<div class="show g-ink" role="dialog" aria-modal="true" aria-labelledby="show-h" data-showview>' +
+      '<div class="show-top"><span class="wordmark">signal studio</span><button type="button" class="btn" data-close>Close</button></div>' +
+      '<div class="show-main">' + (ph ? "" : '<div class="show-obj">' + obj + "</div>") +
+      '<div class="show-text"><p class="lab">From ' + esc(VENUE) + '</p><h2 class="h38" id="show-h" tabindex="-1">' + esc(G.names.trim()) + ", this plan is yours.</h2>" +
+      '<p class="p17">Point your phone\'s camera at the square.</p>' +
+      '<div class="qr">' + qrSvg(ph ? 6 : 7, "A QR code that opens their plan. The code to type is below it.") + "</div>" +
+      '<div class="show-code"><p class="s13">Or type this code at app.signalstudio.ie, in Settings under Access code.</p><p class="code-t">' + CODE + "</p></div></div>" +
+      (ph ? '<div class="show-obj">' + obj + "</div>" : "") + "</div></div>";
+  }
+  function openShow(play) {
+    var shell = $("#shell"), root = $("#root");
+    root.insertAdjacentHTML("beforeend", showHTML());
+    var v = $("[data-showview]");
+    window.scrollTo(0, 0);
+    var done = function () { if (shell) shell.hidden = true; };
+    if (play) {
+      if (ANIM) A(v, [{ opacity: 0, transform: "translateY(24px)" }, { opacity: 1, transform: "none" }], 400, 0, EASE);
+      else A(v, [{ opacity: 0 }, { opacity: 1 }], 220, 0, EASE);
+      var last = M.anims[M.anims.length - 1];
+      M.after.push(done);
+      last.finished.then(function () { if (M.anims.indexOf(last) >= 0) settle(); }).catch(function () {});
+    } else done();
+    var h = $("#show-h"); if (h) h.focus({ preventScroll: true });
+    document.title = "Shown to " + G.names.trim() + " · " + VENUE;
+  }
+  function closeShow() {
+    var v = $("[data-showview]"); if (!v) return;
+    settle();
+    var shell = $("#shell"); if (shell) shell.hidden = false;
+    var a = v.animate(ANIM ? [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(12px)" }] : [{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: EASE, fill: "forwards" });
+    a.finished.then(function () { if (v.parentNode) v.parentNode.removeChild(v); });
+    O.show = false;
+    var b = $("[data-show]"); if (b) b.focus();
+    document.title = "Hand over · " + G.names.trim() + " · " + VENUE;
+  }
+  function playHand() {
+    render("handover", { pressed: false });
+    later(function () {
+      var b = $("[data-press]"); if (b && ANIM) b.animate([{ transform: "scale(0.98)" }, { transform: "none" }], { duration: 80, easing: EASE });
+    }, 420);
+    later(function () { pressReveal(); }, 520);
+    M.finishNow = function () { if ($("[data-press]")) pressReveal(true); };
+  }
+  function pressReveal(quiet) {
+    render("handover", { pressed: true });
+    if (quiet) return;
+    $$("[data-k]").forEach(function (el, i) {
+      if (ANIM) A(el, [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], 360, 0, EASE);
+      else A(el, [{ opacity: 0 }, { opacity: 1 }], 220, 0, EASE);
+    });
+    say("The link and code are showing.");
+  }
+
+  /* ── PRINT ──────────────────────────────────────────────────────────── */
+  function printHTML() {
+    var crops = "";
+    var X0 = 28, Y0 = 48, W = 528, H = 373;
+    [[X0, Y0], [X0 + W, Y0], [X0, Y0 + H], [X0 + W, Y0 + H]].forEach(function (c, i) {
+      var left = i % 2 === 0, top = i < 2;
+      crops += '<i class="crop h" style="left:' + (left ? c[0] - 20 : c[0] + 6) + "px;top:" + c[1] + 'px"></i>';
+      crops += '<i class="crop v" style="left:' + c[0] + "px;top:" + (top ? c[1] - 20 : c[1] + 6) + 'px"></i>';
+    });
+    crops += '<i class="foldm" style="left:' + (X0 + 264) + "px;top:" + (Y0 - 20) + 'px"></i><i class="foldm" style="left:' + (X0 + 264) + "px;top:" + (Y0 + H + 6) + 'px"></i>';
+    var back = '<div class="f-face g-paper" style="padding:22px"><div class="cf-top"><p class="cf-host">' + esc(VENUE) + '</p><span class="cb-mark" aria-hidden="true">&amp;</span></div>' +
+      '<div class="pb-qr">' + qrSvg(3, "A QR code that opens their plan.") + "</div>" +
+      '<p class="pb-line">Scan it with your phone, or type the code at app.signalstudio.ie, in Settings under Access code.</p><p class="pb-code">' + CODE + "</p>" +
+      '<div class="cf-foot is-end" style="margin-top:auto"><span class="wordmark">signal studio</span></div></div>';
+    var front = '<div class="obj is-m is-flat" style="--ew:264px;height:373px"><div class="f-face g-paper" data-object>' + frontInner({ names: G.names, date: G.date }) + "</div></div>";
+    return '<div class="pr g-ink"><div class="pr-side"><a class="tl" href="?scene=handover" data-go="handover">Back to the plan</a><p class="k">Print the card</p>' +
+      '<h1 class="h38" data-head tabindex="-1">Their card, ready to print.</h1><p class="p17">One side of A4, in black and white. Cut on the marks, then fold it down the middle so their names face out.</p>' +
+      '<button type="button" class="btn-give" data-print>Print</button><p class="s13 q">Only the card prints. The QR and the code print in plain black.</p></div>' +
+      '<div class="pr-bed"><div class="sheet g-paper" data-sheet><div class="fold"><div class="panel">' + back + '</div><div class="panel">' + front + "</div></div>" + crops +
+      '<p class="sheet-note">Cut on the marks. Fold it down the middle, names out.</p><p class="sheet-foot"><span>For ' + esc(G.names.trim()) + " · from " + esc(VENUE) + '</span><span class="wordmark" style="font-size:11px;line-height:16px">signal studio</span></p></div></div></div>';
+  }
+  function playPrint() {
+    var s = $("[data-sheet]");
+    if (ANIM) { A(s, [{ opacity: 0 }, { opacity: 1 }], 140, 0, EASE); A(s, [{ transform: "translateY(64px)" }, { transform: "none" }], 900, 0, TRAVEL); }
+    else A(s, [{ opacity: 0 }, { opacity: 1 }], 220, 0, EASE);
+  }
+
+  /* ── EMAIL ──────────────────────────────────────────────────────────── */
+  var ALT = "A sealed envelope for Orla & Conor, from Glenmara House.";
+  function plainText() {
+    return "Orla & Conor,\n\nGlenmara House has given you a private wedding plan in Signal Studio, a place to plan your wedding together. Start it whenever you are ready.\n\n" +
+      "Start your plan:\n" + LINK + "\n\nOr make an account at app.signalstudio.ie and type this code in Settings, under Access code:\n" + CODE + "\n\n" +
+      "Glenmara House sees your names, your wedding date and the day you start, and nothing you plan inside it.\n\nSignal Studio\napp.signalstudio.ie\nQuestions? Write to hello@signalstudio.ie.";
+  }
+  function emailHTML() {
+    var img = O.imagesOff
+      ? '<div class="em-alt" data-object>' + esc(ALT) + "</div>"
+      : '<div class="em-img" data-em-img><i class="disc"></i>' + objHTML({ size: "m", state: "sealed", flat: true, names: "Orla & Conor", date: "10 June 2028" }) + "</div>";
+    var body = '<div data-email-body lang="en-IE"' + (O.text ? " hidden" : "") + '><table role="presentation" width="100%"><tr><td class="em-canvas" align="center">' +
+      '<table role="presentation" class="em-card" width="600"><tr><td class="em-top"><span class="em-wm">signal studio<span class="em-dot">.</span></span></td></tr>' +
+      '<tr><td class="em-hero"><div data-email-image role="img" aria-label="' + esc(ALT) + '" data-em-frame>' + img + "</div></td></tr>" +
+      '<tr><td class="em-body"><p class="em-hi">Orla &amp; Conor,</p><h1 class="em-h1">Glenmara House has given you a private wedding plan.</h1>' +
+      '<p class="em-p">A place in Signal Studio to plan your wedding together. Start it whenever you are ready.</p>' +
+      '<table role="presentation" class="em-btnt"><tr><td class="em-btntd"><a class="em-btn" href="' + LINK + '">Start your plan</a></td></tr></table>' +
+      '<p class="em-where">It opens app.signalstudio.ie.</p>' +
+      '<p class="em-or">Or make an account at app.signalstudio.ie and type this code in Settings, under Access code.</p><p class="em-code">' + CODE + "</p>" +
+      '<p class="em-priv">Glenmara House sees your names, your wedding date and the day you start, and nothing you plan inside it.</p></td></tr>' +
+      '<tr><td class="em-foot"><p>Signal Studio · app.signalstudio.ie</p><p>Questions? Write to hello@signalstudio.ie.</p></td></tr></table></td></tr></table></div>';
+    var text = '<div data-email-text class="em-text"' + (O.text ? "" : " hidden") + ">" + esc(plainText()) + "</div>";
+    return '<div class="mailpage' + (O.dark ? " is-dark" : "") + '"><div class="inbox"><span class="ib-av" aria-hidden="true">s</span><div class="ib-b"><p class="ib-r"><span class="ib-from">Signal Studio <span>hello@signalstudio.ie</span></span><span class="ib-t">10:41</span></p>' +
+      '<p class="ib-to">To orla@example.com</p><h2 class="ib-sub">' + SUBJECT + '</h2><p class="ib-pre">' + PRE + "</p></div></div>" +
+      (O.text ? '<p class="lab-note">The plain-text part of the same email.</p>' : "") + body + text + "</div>";
+  }
+  function fitEmailImage() {
+    var f = $("[data-em-frame]"), img = $("[data-em-img]");
+    if (!f) return;
+    var w = Math.min(600, f.clientWidth || 600), s = w / 600;
+    if (img) img.style.transform = s < 1 ? "scale(" + s + ")" : "";
+    f.style.height = Math.round(480 * s) + "px";
+  }
+  function playEmail() {
+    if (O.first || O.imagesOff || O.text || !ANIM) return;
+    var seal = $("[data-em-img] .o-seal"), ping = $("[data-em-img] .o-ping");
+    A(seal, [{ translate: "0 0", scale: "1" }, { translate: "0 -6px", scale: "1.06" }], 220, 140, EASE);
+    A(seal, [{ transform: "none" }, { transform: "translateY(5.66px) scale(0.9434)" }], 220, 580, EASE);
+    A(ping, [{ opacity: 0.9, transform: "scale(1)" }, { opacity: 0, transform: "scale(2.2)" }], 400, 800, EASE, "forwards");
+  }
+
+  /* ── THE COUPLE: redeem, flipped, start, gone ───────────────────────── */
+  var TURN = { back: false, anim: null };
+  function coupleHTML(kind) {
+    var ph = phone(), nn = !O.names, turned = kind === "flipped";
+    TURN.back = turned;
+    var obj = objHTML({ size: ph ? "m" : "xl", state: "out", names: nn ? "" : G.names, date: nn ? "" : G.date, nonames: nn, back: kind !== "start", turned: turned, cardClick: kind !== "start", bodyHidden: true });
+    var text = '<div class="c-text"><p class="k desk-only">A private wedding plan</p>' +
+      '<h1 class="h38" data-head tabindex="-1">' + esc(VENUE) + " has given you a wedding plan.</h1>" +
+      '<p class="p20">Plan your wedding in it, together. It runs 18 months from the day you start it.</p>' +
+      '<div class="c-acts"><a class="btn-give is-xl" href="?scene=start" data-start>Start your plan</a>' +
+      (kind === "start" ? "" : '<div class="turn-row"><button type="button" class="btn" data-turn aria-pressed="' + turned + '"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 0 1 9.6-3.7M13.5 8a5.5 5.5 0 0 1-9.6 3.7"/><path d="M12.6 1.8v2.8H9.8M3.4 14.2v-2.8h2.8"/></svg>Turn it over</button><p class="s13" data-turn-hint>' + (turned ? "Turn it again for the front." : "Your code is on the back.") + "</p></div>") +
+      "</div></div>";
+    return '<div class="couple g-ink" data-couple><header class="c-top"><span class="wordmark">signal studio</span></header>' +
+      '<main class="c-main" id="main" tabindex="-1"><div class="c-obj">' + obj + "</div>" + text + "</main></div>";
+  }
+  function arrivalCam(obj) {
+    var stage = $(".o-stage", obj), card = $(".o-card", obj);
+    var eh = stage.offsetHeight, ch = card.offsetHeight, k = 0.72, D2 = Math.round(ch * 0.42);
+    var comp = ((eh - ch) / 2 - D2 + eh) / 2, s = Math.round((eh / 2 - comp) * k);
+    return { eh: eh, D2: D2, k: k, s: s };
+  }
+  function playRedeem() {
+    var obj = $(".obj"), arr = $(".o-arr", obj), cam = $(".o-cam", obj), card = $(".o-card", obj);
+    var body = $(".o-body", obj), flap = $(".o-flap", obj), liner = $(".o-liner", obj), seal = $(".o-seal", obj), light = $(".o-light", obj);
+    if (!ANIM) { A(light, [{ opacity: 0 }, { opacity: 1 }], 220, 0, EASE); return; }
+    var c = arrivalCam(obj);
+    A(arr, [{ opacity: 0 }, { opacity: 1 }], 140, 0, EASE);
+    A(arr, [{ translate: "0 24px" }, { translate: "0 0" }], 560, 0, EASE);
+    A(cam, [{ transform: "translateY(" + c.s + "px) scale(" + c.k + ")" }, { transform: "none" }], 560, 1740, TRAVEL);
+    [body, flap, liner].forEach(function (el) {
+      A(el, [{ translate: "0 0" }, { translate: "0 " + Math.round(c.eh * 0.5) + "px" }], 360, 1740, TRAVEL);
+      A(el, [{ opacity: 1 }, { opacity: 0 }], 220, 1740, EASE);
+    });
+    A(seal, [{ transform: "none" }, { transform: "translateY(-6px) scale(1.06)" }], 220, 640, EASE);
+    A(flap, [{ transform: "perspective(1100px) rotateX(0deg)" }, { transform: "perspective(1100px) rotateX(180deg)" }], 560, 860, TRAVEL);
+    A(liner, [{ transform: "perspective(1100px) rotateX(-180deg)" }, { transform: "perspective(1100px) rotateX(0deg)" }], 560, 860, TRAVEL);
+    A(card, [{ translate: "0 0" }, { translate: "0 " + (-c.D2) + "px" }], 560, 1180, TRAVEL);
+    A(card, [{ transform: "none" }, { transform: "translateY(" + c.D2 + "px)" }], 560, 1740, TRAVEL);
+    A(light, [{ opacity: 0 }, { opacity: 1 }], 560, 1740, EASE);
+    var last = M.anims[M.anims.length - 1];
+    last.finished.then(function () { if (M.anims.indexOf(last) >= 0) settle(); }).catch(function () {});
+  }
+  function turnUI() {
+    var obj = $(".obj"), btn = $("[data-turn]"), hint = $("[data-turn-hint]");
+    var front = $(".f-front", obj), back = $(".f-back", obj);
+    if (!obj || !back) return;
+    obj.classList.toggle("is-turned", TURN.back);
+    if (btn) btn.setAttribute("aria-pressed", String(TURN.back));
+    if (hint) hint.textContent = TURN.back ? "Turn it again for the front." : "Your code is on the back.";
+    [[front, !TURN.back], [back, TURN.back]].forEach(function (f) {
+      if (f[1]) { f[0].removeAttribute("inert"); f[0].removeAttribute("aria-hidden"); }
+      else { f[0].setAttribute("inert", ""); f[0].setAttribute("aria-hidden", "true"); }
+    });
+  }
+  function turn() {
+    var obj = $(".obj"), flip = obj && $(".o-flip", obj);
+    if (!flip || !$(".f-back", obj)) return;
+    if (TURN.anim && TURN.anim.playState === "running") {
+      TURN.anim.reverse(); TURN.back = !TURN.back; turnUI();
+      say(TURN.back ? "The back of the card is showing. Your code is on it." : "The front of the card is showing.");
+      return;
+    }
+    if (TURN.anim) { try { TURN.anim.cancel(); } catch (e) {} TURN.anim = null; }
+    var from = TURN.back ? 180 : 0, to = TURN.back ? 0 : 180;
+    TURN.back = !TURN.back;
+    if (ANIM) {
+      TURN.anim = flip.animate([
+        { transform: "rotateY(" + from + "deg) scale(1)" },
+        { transform: "rotateY(" + (from + to) / 2 + "deg) scale(1.04)", offset: 0.5 },
+        { transform: "rotateY(" + to + "deg) scale(1)" }
+      ], { duration: 900, easing: TRAVEL, fill: "both" });
+    }
+    turnUI();
+    say(TURN.back ? "The back of the card is showing. Your code is on it." : "The front of the card is showing.");
+  }
+
+  function startHTML(withPage) {
+    var si = '<div class="standin g-paper" data-standin><header class="si-top"><span class="wordmark">signal studio</span></header>' +
+      '<main class="si-main" id="' + (withPage ? "si-main" : "main") + '" tabindex="-1"><span class="si-mark" data-object aria-hidden="true">&amp;</span>' +
+      '<h1 class="h38" data-head tabindex="-1">Make your account, and your plan starts.</h1>' +
+      '<p class="p17">It opens as soon as your account is made.</p>' +
+      '<div class="si-box"><p class="lab">Stand-in · the App\'s sign-up page</p><p class="s13">Signal Studio\'s own sign-up opens here. This study draws no fields.</p></div></main></div>';
+    if (!withPage) return '<div style="position:relative;min-height:100vh">' + si + "</div>";
+    return '<div style="position:relative;min-height:100vh">' + coupleHTML("start") + '<i class="mc-cover" data-cover></i>' + si + "</div>";
+  }
+  function playStart() {
+    render("start", { withPage: true });
+    var root = $("#root"), card = $(".o-card .f-front"), btn = $("[data-start]"), cover = $("[data-cover]"), si = $("[data-standin]"), inner = $(".o-card .ff-in");
+    var rr = root.getBoundingClientRect(), r = card.getBoundingClientRect();
+    cover.style.left = (r.left - rr.left) + "px"; cover.style.top = (r.top - rr.top) + "px";
+    cover.style.width = r.width + "px"; cover.style.height = r.height + "px";
+    if (!ANIM) {
+      A(si, [{ opacity: 0 }, { opacity: 1 }], 140, 0, EASE);
+    } else {
+      var cl = r.left - rr.left, ct = r.top - rr.top;
+      var sx = innerWidth / r.width, sy = innerHeight / r.height, tx = -rr.left - cl, ty = -rr.top - ct;
+      A(btn, [{ transform: "scale(0.98)" }, { transform: "none" }], 80, 0, EASE);
+      A(inner, [{ opacity: 1 }, { opacity: 0 }], 140, 80, EASE);
+      A(cover, [{ opacity: 0 }, { opacity: 1 }], 0, 140);
+      A(cover, [{ transform: "none" }, { transform: "translate(" + tx + "px, " + ty + "px) scale(" + sx + ", " + sy + ")" }], 560, 140, TRAVEL);
+      A(si, [{ opacity: 0 }, { opacity: 1 }], 140, 700, EASE);
+    }
+    M.after.push(function () { render("start", { withPage: false }); });
+    var last = M.anims[M.anims.length - 1];
+    last.finished.then(function () { if (M.anims.indexOf(last) >= 0) settle(); }).catch(function () {});
+  }
+
+  function goneHTML() {
+    var ph = phone(), started = O.why === "started";
+    var obj = objHTML({ size: ph ? "s" : "m", state: "open", plain: true, noSeal: true, noCard: true, names: "", label: "An open envelope with nothing inside" });
+    var h = started ? "This plan has already been started." : "This plan was taken back.";
+    var p = started ? "It was started on another account. If that was your partner, ask them to add you from inside the plan." : "It was taken back before anyone started it. Ask whoever gave it to you.";
+    return '<div class="couple g-ink"><header class="c-top"><span class="wordmark">signal studio</span></header>' +
+      '<main class="c-main" id="main" tabindex="-1"><div class="c-obj" style="padding-top:var(--gfd)">' + obj + '</div><div class="c-text" data-gone-text>' +
+      '<h1 class="h38" data-head tabindex="-1">' + h + '</h1><p class="p20">' + p + "</p>" +
+      '<p class="c-help s13">Questions about Signal Studio? <a class="tl" href="mailto:hello@signalstudio.ie">Write to hello@signalstudio.ie</a></p></div></main></div>';
+  }
+  function playGone() {
+    var arr = $(".o-arr"), t = $("[data-gone-text]");
+    if (ANIM) {
+      A(arr, [{ opacity: 0 }, { opacity: 1 }], 140, 0, EASE);
+      A(arr, [{ transform: "translateY(16px)" }, { transform: "none" }], 560, 0, EASE);
+      A(t, [{ opacity: 0 }, { opacity: 1 }], 360, 80, EASE);
+    } else { A(arr, [{ opacity: 0 }, { opacity: 1 }], 220, 0, EASE); A(t, [{ opacity: 0 }, { opacity: 1 }], 220, 0, EASE); }
+  }
+
+  /* ── render and navigate ────────────────────────────────────────────── */
+  var TITLES = {
+    give: function () { return "Give a plan · " + VENUE; },
+    mint: function () { return "Plan sealed for " + G.names.trim() + " · " + VENUE; },
+    handover: function () { return (O.show ? "Shown to " : "Hand over · ") + G.names.trim() + " · " + VENUE; },
+    print: function () { return "Print the card · " + G.names.trim(); },
+    email: function () { return SUBJECT; },
+    redeem: function () { return "Your wedding plan · Signal Studio"; },
+    flipped: function () { return "Your wedding plan · Signal Studio"; },
+    start: function () { return "Make your account · Signal Studio"; },
+    gone: function () { return "This plan is not available · Signal Studio"; }
+  };
+  var NAV = [["give", "Give"], ["mint", "Sealed"], ["handover", "Hand over"], ["print", "Print"], ["email", "Email"], ["redeem", "Arrives"], ["flipped", "Turned"], ["start", "Start"], ["gone", "Gone"]];
+  function labbar() {
+    if (!O.nav) return "";
+    return '<nav class="labbar" aria-label="Study scenes">' + NAV.map(function (n) { return '<a href="?scene=' + n[0] + '&amp;nav=1"' + (n[0] === O.scene ? ' aria-current="page"' : "") + ">" + n[1] + "</a>"; }).join("") +
+      '<button type="button" data-replay>Replay</button><p>Designed for when email is switched on. Plans go by link only today.</p></nav>';
+  }
+  function render(scene, opt) {
+    opt = opt || {};
+    clearMoment();
+    if (TURN.anim) { try { TURN.anim.cancel(); } catch (e) {} TURN.anim = null; }
+    O.scene = scene;
+    var html;
+    switch (scene) {
+      case "give": html = giveHTML(); break;
+      case "mint": html = mintHTML(); break;
+      case "handover": html = handHTML(opt.pressed !== false); break;
+      case "print": html = printHTML(); break;
+      case "email": html = emailHTML(); break;
+      case "redeem": html = coupleHTML("redeem"); break;
+      case "flipped": html = coupleHTML("flipped"); break;
+      case "start": html = startHTML(!!opt.withPage); break;
+      default: html = goneHTML();
+    }
+    var root = $("#root");
+    root.innerHTML = labbar() + html;
+    document.body.className = scene === "email" ? (O.dark ? "g-ink" : "g-paper") : "g-ink";
+    document.documentElement.style.backgroundColor = scene === "email" ? (O.dark ? "#0f0f10" : "#f4f4f5") : "#0f0f10";
+    document.body.style.backgroundColor = document.documentElement.style.backgroundColor;
+    if (scene === "gone") { var o = $(".obj"); if (o) o.parentNode.style.setProperty("--gfd", getComputedStyle(o).getPropertyValue("--fd")); }
+    if (scene === "email") fitEmailImage();
+    if (scene === "handover" && O.show && opt.pressed !== false) openShow(false);
+    document.title = TITLES[scene]();
+    if (window.__gift) window.__gift.scene = scene;
+  }
+  function go(scene, play) {
+    var url = "?scene=" + scene + (O.nav ? "&nav=1" : "");
+    history.replaceState(null, "", url);
+    if (scene !== "handover") O.show = false;
+    if (scene === "handover" && play) { O.show = false; playHand(); return; }
+    render(scene);
+    if (play || scene === "mint" || scene === "redeem") playScene(scene);
+    var h = $("[data-head]"); if (h && scene !== "mint") h.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+  function playScene(scene) {
+    switch (scene) {
+      case "give": return typeOut();
+      case "mint": return playMint();
+      case "handover": if (O.show) { render("handover"); var v = $("[data-showview]"); if (v) v.parentNode.removeChild(v); var sh = $("#shell"); if (sh) sh.hidden = false; openShow(true); return; } return playHand();
+      case "print": return playPrint();
+      case "email": return playEmail();
+      case "redeem": return playRedeem();
+      case "flipped": render("flipped"); TURN.back = false; turnUI(); return turn();
+      case "start": return playStart();
+      case "gone": return playGone();
+    }
+  }
+  function replay() {
+    var s = O.scene;
+    if (s === "give") return typeOut();
+    if (s === "handover") return playScene("handover");
+    if (s === "flipped") return playScene("flipped");
+    if (s === "start") return playStart();
+    render(s); playScene(s);
+  }
+
+  /* ── copy ───────────────────────────────────────────────────────────── */
+  function writeClip(str) {
+    var handler = function (e) { e.clipboardData.setData("text/plain", str); e.preventDefault(); };
+    try { document.addEventListener("copy", handler); document.execCommand("copy"); } catch (e) {} finally { document.removeEventListener("copy", handler); }
+    try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(str).catch(function () {}); } catch (e) {}
+  }
+  function copy(btn) {
+    var what = btn.getAttribute("data-copy");
+    writeClip(what === "link" ? LINK : CODE);
+    btn.style.width = btn.offsetWidth + "px";
+    btn.classList.add("is-done");
+    var c = $(".ck-c", btn);
+    if (c && ANIM) c.animate([{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }], { duration: 220, easing: EASE, fill: "both" });
+    say(what === "link" ? "Link copied." : "Code copied.");
+    clearTimeout(btn._t);
+    btn._t = setTimeout(function () { btn.classList.remove("is-done"); setTimeout(function () { btn.style.width = ""; }, 140); }, 1400);
+  }
+
+  /* ── events ─────────────────────────────────────────────────────────── */
+  function still(e) {
+    if (e && e.type === "keydown" && e.key === "Tab") return;
+    if (M.anims.length || M.timers.length) settle();
+  }
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && $("[data-showview]")) { e.preventDefault(); closeShow(); return; }
+    still(e);
+  }, true);
+  document.addEventListener("pointerdown", still, true);
+  document.addEventListener("wheel", still, { capture: true, passive: true });
+  document.addEventListener("input", function (e) {
+    if (e.target.id === "g-names") { G.names = e.target.value; if (G.error && G.names.trim()) { G.error = ""; e.target.removeAttribute("aria-invalid"); var er = $("#g-err"); if (er) er.parentNode.removeChild(er); } updateGive(); }
+    if (e.target.id === "g-date") { G.date = e.target.value; updateGive(); }
+  });
+  document.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (!G.names.trim()) {
+      G.error = "Write their names first, like Orla & Conor.";
+      render("give"); var f = $("#g-names"); if (f) f.focus();
+      say(G.error); return;
+    }
+    go("mint");
+  });
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("a, button, [data-cardturn]");
+    if (!t) return;
+    if (t.matches("[data-email-body] a")) { e.preventDefault(); go("redeem"); return; }
+    if (t.matches("[data-copy]")) { copy(t); return; }
+    if (t.matches("[data-turn]")) { turn(); return; }
+    if (t.matches("[data-cardturn]")) { if (!e.target.closest("button")) turn(); return; }
+    if (t.matches("[data-start]")) { e.preventDefault(); history.replaceState(null, "", "?scene=start" + (O.nav ? "&nav=1" : "")); O.scene = "start"; playStart(); return; }
+    if (t.matches("[data-press]")) { pressReveal(); var c = $("[data-copy]"); if (c) c.focus(); return; }
+    if (t.matches("[data-show]")) { O.show = true; openShow(true); return; }
+    if (t.matches("[data-close]")) { closeShow(); return; }
+    if (t.matches("[data-print]")) { window.print(); return; }
+    if (t.matches("[data-replay]")) { replay(); return; }
+    if (t.matches("[data-another]")) { e.preventDefault(); G.names = ""; G.date = ""; G.error = ""; go("give"); var n = $("#g-names"); if (n) n.focus(); return; }
+    if (t.matches("[data-press-go]")) { e.preventDefault(); go("handover", true); return; }
+    var g = t.getAttribute("data-go");
+    if (g) { e.preventDefault(); go(g); }
+  });
+  mqPhone.addEventListener("change", function () { if (O.scene) { settle(); render(O.scene); } });
+  addEventListener("resize", function () { if (O.scene === "email") fitEmailImage(); });
+
+  /* ── boot ───────────────────────────────────────────────────────────── */
+  var fontsIn = Promise.all([
+    document.fonts.load('400 16px "Geist"'), document.fonts.load('600 16px "Geist"'), document.fonts.load('400 16px "Geist Mono"')
+  ]).catch(function () {});
+  var timeout = new Promise(function (r) { setTimeout(r, 1500); });
+  var resolveReady; var ready = new Promise(function (r) { resolveReady = r; });
+  Promise.race([fontsIn, timeout]).then(function () {
+    render(O.scene);
+    if (O.scene === "mint" || O.scene === "redeem") playScene(O.scene);
+    if (O.at != null && isFinite(O.at)) at(O.at);
+    window.__gift = {
+      scenes: SCENES.slice(),
+      scene: O.scene,
+      replay: replay,
+      settle: settle,
+      at: at,
+      turn: turn,
+      ready: ready
+    };
+    resolveReady(true);
+  });
+})();
+</script>
+</body>
+</html>

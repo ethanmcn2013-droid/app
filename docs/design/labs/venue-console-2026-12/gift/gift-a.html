@@ -1,0 +1,1644 @@
+<!doctype html>
+<html lang="en-IE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Give a plan · Glenmara House</title>
+<style>
+/* ==========================================================================
+   GIFT · DIRECTION A · THE CARD
+
+   Thesis. The plan is a duplexed keepsake card: heavy white stock on the
+   face, the plan's indigo on the back, its edges painted indigo like fine
+   stationery. It is made at the venue's desk out of one of the year's
+   eighty squares, which flies off the shelf and becomes the card's seal,
+   and it turns over, with real weight, to show the way in.
+
+   Look: Ink, locked (../elevate.config.json). Every colour below is a lock
+   colour at some alpha; gradients run only between lock colours; light is
+   white or indigo at an alpha. Geist and Geist Mono, 400 and 600, on the
+   ramp 11 12 13 15 16 17 20 28 38 64 96 128 288. Radii from the ladder.
+   Durations 0 80 140 220 360 400 500 560 900 1200 1400 and two curves:
+     --ease   cubic-bezier(0.23, 1, 0.32, 1)   arrives, answers, settles
+     --travel cubic-bezier(0.77, 0, 0.175, 1) travels and stays, turns
+   The card: portrait, 1.41 (the A series), never 1.50 to 1.70; no chip, no number
+   layout, no sheen that moves. Motion lives under html.anim.
+   ========================================================================== */
+
+@font-face { font-family: "Geist"; src: url("../fonts/Geist.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: block; }
+@font-face { font-family: "Geist Mono"; src: url("../fonts/GeistMono.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: block; }
+
+:root {
+  --sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --mono: "Geist Mono", ui-monospace, monospace;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --travel: cubic-bezier(0.77, 0, 0.175, 1);
+}
+.g-ink {
+  --bg: #111111; --fg: #ffffff; --fg2: rgba(255, 255, 255, 0.72); --fg3: rgba(255, 255, 255, 0.6);
+  --rule: rgba(255, 255, 255, 0.16); --rule2: rgba(255, 255, 255, 0.36); --wash: rgba(255, 255, 255, 0.06); --fill: rgba(255, 255, 255, 0.08);
+  --acc: #6f68ee; --none: rgba(255, 255, 255, 0);
+  color: var(--fg);
+}
+.g-paper {
+  --bg: #ffffff; --fg: #111111; --fg2: rgba(17, 17, 17, 0.72); --fg3: rgba(17, 17, 17, 0.62);
+  --rule: rgba(17, 17, 17, 0.12); --rule2: rgba(17, 17, 17, 0.34); --wash: rgba(17, 17, 17, 0.04); --fill: rgba(17, 17, 17, 0.06);
+  --acc: #4f46e5; --none: rgba(17, 17, 17, 0);
+  color: var(--fg);
+}
+.g-plan {
+  --bg: #4f46e5; --fg: #ffffff; --fg2: rgba(255, 255, 255, 0.86); --fg3: rgba(255, 255, 255, 0.86);
+  --rule: rgba(255, 255, 255, 0.22); --rule2: rgba(255, 255, 255, 0.5); --none: rgba(255, 255, 255, 0);
+  color: var(--fg);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { background-color: #0f0f10; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background-color: #0f0f10; color: #ffffff; font-family: var(--sans); font-weight: 400; font-size: 17px; line-height: 24px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+body.is-couple { background-color: #111111; }
+body.is-mail { background-color: #f4f4f5; }
+body.is-mail.is-dark { background-color: #0f0f10; }
+h1, h2, h3, p, figure, dl, dd, dt { margin: 0; font-size: inherit; font-weight: inherit; }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+b, strong { font-weight: 600; }
+i, em, s { font-style: normal; text-decoration: none; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: inherit; -webkit-tap-highlight-color: transparent; }
+button:disabled { cursor: default; }
+input { font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; margin: 0; padding: 0; border-radius: 0; -webkit-tap-highlight-color: transparent; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend { padding: 0; }
+svg { display: block; }
+::selection { background: rgba(111, 104, 238, 0.48); color: #ffffff; }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--fg, #ffffff); outline-offset: 3px; }
+[tabindex="-1"]:focus-visible { outline: none; }
+#app { position: relative; min-height: 100vh; overflow-x: clip; }
+
+/* ---- type ------------------------------------------------------------- */
+.k { font-family: var(--mono); font-weight: 400; font-size: 15px; line-height: 20px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg3); }
+.lab { font-family: var(--mono); font-weight: 400; font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg3); }
+.h64 { font-weight: 600; font-size: 64px; line-height: 64px; letter-spacing: -0.04em; color: var(--fg); text-wrap: balance; }
+.h38 { font-weight: 600; font-size: 38px; line-height: 40px; letter-spacing: -0.03em; color: var(--fg); text-wrap: balance; }
+.h28 { font-weight: 600; font-size: 28px; line-height: 36px; letter-spacing: -0.02em; color: var(--fg); text-wrap: balance; }
+.p20 { font-size: 20px; line-height: 30px; color: var(--fg2); text-wrap: pretty; }
+.p17 { font-size: 17px; line-height: 24px; color: var(--fg2); text-wrap: pretty; }
+.p15 { font-size: 15px; line-height: 20px; color: var(--fg2); text-wrap: pretty; }
+.s13 { font-size: 13px; line-height: 18px; color: var(--fg2); text-wrap: pretty; }
+.q { color: var(--fg3); }
+.fg { color: var(--fg); }
+.nw { white-space: nowrap; }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; font-size: 13px; line-height: 18px; }
+.wm { font-weight: 600; font-size: 17px; line-height: 24px; letter-spacing: -0.03em; color: var(--fg); white-space: nowrap; }
+.wm::after { content: ""; display: inline-block; width: 0.2em; height: 0.2em; margin-left: 0.07em; border-radius: 0; background-color: var(--acc, #6f68ee); }
+.wm.is-13 { font-size: 13px; line-height: 18px; }
+a.wm { position: relative; }
+a.wm::before { content: ""; position: absolute; inset: -10px -8px; }
+
+/* ---- controls --------------------------------------------------------- */
+.btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 8px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--fg); background-color: var(--none); box-shadow: inset 0 0 0 1px var(--rule2); white-space: nowrap; }
+.btn.is-solid { background-color: var(--fg); color: var(--bg); box-shadow: none; }
+.btn.is-48 { min-height: 48px; }
+.btn.is-56 { min-height: 56px; padding: 0 24px; font-size: 17px; line-height: 24px; }
+.btn-give { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 8px; font-size: 15px; line-height: 20px; font-weight: 600; color: #ffffff; background-color: #4f46e5; white-space: nowrap; box-shadow: 0 0 0 1px rgba(99, 102, 241, 0); }
+.btn-give.is-56 { min-height: 56px; padding: 0 26px; font-size: 17px; line-height: 24px; }
+.btn.is-wide, .btn-give.is-wide { width: 100%; }
+.tl { position: relative; display: inline; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--fg); text-decoration: underline; text-decoration-color: var(--rule2); text-decoration-thickness: 1px; text-underline-offset: 4px; white-space: nowrap; }
+.tl::after { content: ""; position: absolute; inset: -12px -8px; }
+@media (hover: hover) and (pointer: fine) {
+  .btn:not(:disabled):hover { background-color: var(--wash, rgba(255, 255, 255, 0.06)); }
+  .btn.is-solid:not(:disabled):hover { background-color: var(--fg); box-shadow: 0 0 0 1px var(--rule2); }
+  .btn-give:not(:disabled):hover { box-shadow: 0 0 0 1px #6366f1; }
+  .tl:hover { text-decoration-color: var(--fg); }
+}
+html.anim .btn, html.anim .btn-give { transition: transform 80ms var(--ease), background-color 140ms var(--ease), box-shadow 140ms var(--ease); }
+html.anim .tl { transition: text-decoration-color 140ms var(--ease); }
+.btn:not(:disabled):active, .btn-give:not(:disabled):active { transform: scale(0.98); }
+.btn.is-wide:active, .btn-give.is-wide:active, .btn-give.is-56:active { transform: scale(0.99); }
+
+/* copy: the label becomes Copied at the button's kept width, a 12px green check draws */
+.cp { display: inline-grid; }
+.cp > span { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.cp .cp-done { opacity: 0; }
+.cp.is-done .cp-idle { opacity: 0; }
+.cp.is-done .cp-done { opacity: 1; }
+.chk { width: 12px; height: 12px; flex: none; }
+.chk path { fill: none; stroke: #10b981; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+
+/* fields */
+.field { display: block; width: 100%; height: 52px; padding: 0 16px; border-radius: 8px; background-color: var(--fill); box-shadow: inset 0 0 0 1px var(--rule2); font-size: 17px; line-height: 24px; color: var(--fg); caret-color: var(--fg); }
+.field::placeholder { color: var(--fg3); opacity: 1; }
+.field:focus { box-shadow: inset 0 0 0 1px var(--fg); }
+html.anim .field { transition: box-shadow 140ms var(--ease); }
+.field.is-56 { height: 56px; font-size: 20px; line-height: 30px; padding: 0 18px; }
+.field[aria-invalid="true"], .field[aria-invalid="true"]:focus { box-shadow: inset 0 0 0 1px var(--fg), 0 0 0 2px #ef4444; }
+.f-label { display: block; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--fg); margin-bottom: 8px; }
+.f-label .q { font-weight: 400; }
+.f-err { display: flex; align-items: baseline; gap: 8px; margin-top: 8px; font-size: 13px; line-height: 18px; color: var(--fg); }
+.dot-bad { flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 999px; background-color: #ef4444; }
+
+/* ==========================================================================
+   THE CARD. One object at three sizes, built natively at each.
+   .obj   the place it rests: its light on the desk, the indigo bounce
+   .arrive  arrival transforms       .lift  lifts and presses
+   .turn  turns in 3D (preserve-3d)  .face  front (paper) and back (plan)
+   .edge  the painted edges, seen only while it turns
+   ========================================================================== */
+.obj { --cw: 352px; --ch: 496px; --th: 4px; --pi: 12px; --pp: 20px; --seal: 26px;
+  position: relative; flex: none; width: var(--cw); height: calc(var(--ch) + var(--th)); perspective: 1600px; text-align: left; }
+.fk-s { display: none; }
+.obj.is-s .fk-l { display: none; }
+.obj.is-s .fk-s { display: inline; }
+.obj.is-m { --cw: 296px; --ch: 418px; --th: 3px; --pi: 10px; --pp: 16px; --seal: 22px; }
+.obj.is-s { --cw: 200px; --ch: 282px; --th: 2px; --pi: 7px; --pp: 11px; --seal: 16px; }
+.obj-light { position: absolute; left: -48%; right: -48%; top: -26%; bottom: -30%; pointer-events: none; background-image: radial-gradient(closest-side, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0)); }
+.obj-glow { position: absolute; left: 6%; right: 6%; bottom: -44px; height: 96px; pointer-events: none; background-image: radial-gradient(closest-side, rgba(79, 70, 229, 0.42), rgba(79, 70, 229, 0)); }
+.obj.is-s .obj-glow { bottom: -30px; height: 64px; }
+.arrive, .lift { position: absolute; left: 0; top: 0; width: var(--cw); height: var(--ch); }
+.lift { perspective: 1600px; }
+.rest-edge { position: absolute; left: 0; right: 0; top: var(--th); height: var(--ch); border-radius: 8px; background-color: #4338ca; }
+.turn { position: absolute; inset: 0; transform-style: preserve-3d; }
+.obj[data-face="back"] .turn { transform: rotateY(180deg); }
+.face { position: absolute; inset: 0; border-radius: 8px; overflow: hidden; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.obj.is-s .face, .obj.is-s .rest-edge { border-radius: 6px; }
+.face-front { transform: translateZ(calc(var(--th) / 2)); background-color: #ffffff; background-image: linear-gradient(158deg, #ffffff 0%, #ffffff 46%, #fafafa 72%, #f4f4f5 100%); box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.05); }
+.face-back { transform: rotateY(180deg) translateZ(calc(var(--th) / 2)); background-color: #4f46e5; background-image: linear-gradient(158deg, #4f46e5 0%, #4f46e5 38%, #4338ca 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24); }
+.edge { position: absolute; background-color: #4f46e5; background-image: linear-gradient(180deg, #6366f1, #4f46e5 40%, #4338ca); }
+.e-l, .e-r { top: 8px; bottom: 8px; width: var(--th); left: calc(50% - var(--th) / 2); }
+.e-l { transform: rotateY(-90deg) translateZ(calc(var(--cw) / 2)); }
+.e-r { transform: rotateY(90deg) translateZ(calc(var(--cw) / 2)); }
+.e-t, .e-b { left: 8px; right: 8px; height: var(--th); top: calc(50% - var(--th) / 2); }
+.e-t { transform: rotateX(90deg) translateZ(calc(var(--ch) / 2)); }
+.e-b { transform: rotateX(-90deg) translateZ(calc(var(--ch) / 2)); }
+/* reduced motion: no 3D at all; the faces exchange in place by a 220 cross-fade */
+html:not(.anim) .obj .turn, html:not(.anim) .obj .face { transform: none; -webkit-backface-visibility: visible; backface-visibility: visible; }
+html:not(.anim) .obj .edge { display: none; }
+html:not(.anim) .obj .face { transition: opacity 220ms var(--ease); }
+html:not(.anim) .obj[data-face="front"] .face-back, html:not(.anim) .obj[data-face="back"] .face-front { opacity: 0; }
+.obj.is-flat .face-front { background-image: none; box-shadow: none; }
+.obj.is-flat .face-back { background-image: none; box-shadow: none; }
+.obj.is-turnable .turn { cursor: pointer; }
+
+/* the plate: a blind impression inset from the edge, as fine stationery has */
+.plate { position: absolute; inset: var(--pi); border-radius: 4px; display: flex; flex-direction: column; padding: var(--pp); box-shadow: inset 0 1px 0 rgba(17, 17, 17, 0.08), inset 1px 0 0 rgba(17, 17, 17, 0.05), inset 0 -1px 0 #ffffff, inset -1px 0 0 #ffffff; }
+.obj.is-flat .face-front .plate { box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.08); }
+.face-back .plate { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); }
+.obj.is-s .plate { border-radius: 2px; }
+
+/* front */
+.f-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.f-k { display: block; font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(17, 17, 17, 0.62); }
+.f-v { display: block; margin-top: 2px; font-weight: 600; font-size: 17px; line-height: 24px; letter-spacing: -0.015em; color: #111111; }
+.obj.is-m .f-v { font-size: 15px; line-height: 20px; }
+.obj.is-s .f-v { font-size: 13px; line-height: 18px; margin-top: 0; }
+.seal { position: relative; flex: none; width: var(--seal); height: var(--seal); margin-top: 2px; }
+.seal > i { position: absolute; inset: 0; border-radius: 4px; }
+.obj.is-s .seal > i { border-radius: 2px; }
+.seal-ring { box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.16), 0 0 0 2px #ffffff, 0 0 0 4px #4f46e5; }
+.seal-fill { background-color: #4f46e5; background-image: linear-gradient(158deg, #6366f1, #4f46e5 55%, #4338ca); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28); }
+.obj.is-flat .seal-fill { background-image: none; box-shadow: none; }
+.seal-ping { box-shadow: 0 0 0 2px #4f46e5; opacity: 0; }
+.seal:not(.is-set) .seal-fill { opacity: 0; }
+.seal.is-set .seal-ring { opacity: 0; }
+.f-mid { margin-top: auto; }
+.gram { display: flex; align-items: baseline; height: 112px; margin-left: -0.05em; white-space: nowrap; }
+.gram .ini { display: inline-block; font-weight: 600; font-size: 128px; line-height: 112px; letter-spacing: -0.05em; color: #111111; }
+.gram .amp { display: inline-block; font-weight: 400; font-size: 96px; line-height: 112px; letter-spacing: -0.02em; color: #4f46e5; margin: 0 0.04em 0 0.02em; }
+.gram.is-96 { height: 96px; }
+.gram.is-96 .ini { font-size: 96px; line-height: 96px; }
+.gram.is-96 .amp { font-size: 64px; line-height: 96px; }
+.gram.is-empty { height: 128px; }
+.gram.is-empty .amp { font-size: 128px; line-height: 128px; margin: 0; }
+.obj.is-m .gram { height: 96px; }
+.obj.is-m .gram .ini { font-size: 96px; line-height: 96px; }
+.obj.is-m .gram .amp { font-size: 64px; line-height: 96px; }
+.obj.is-m .gram.is-64 { height: 64px; }
+.obj.is-m .gram.is-64 .ini { font-size: 64px; line-height: 64px; }
+.obj.is-m .gram.is-64 .amp { font-size: 38px; line-height: 64px; }
+.obj.is-m .gram.is-empty { height: 96px; }
+.obj.is-m .gram.is-empty .amp { font-size: 96px; line-height: 96px; }
+.obj.is-s .gram { height: 64px; }
+.obj.is-s .gram .ini { font-size: 64px; line-height: 64px; }
+.obj.is-s .gram .amp { font-size: 38px; line-height: 64px; }
+.obj.is-s .gram.is-38 { height: 40px; }
+.obj.is-s .gram.is-38 .ini { font-size: 38px; line-height: 40px; }
+.obj.is-s .gram.is-38 .amp { font-size: 28px; line-height: 40px; }
+.obj.is-s .gram.is-empty { height: 64px; }
+.obj.is-s .gram.is-empty .amp { font-size: 64px; line-height: 64px; }
+.f-names { margin-top: 12px; font-weight: 600; font-size: 20px; line-height: 30px; letter-spacing: -0.015em; color: #111111; overflow-wrap: anywhere; text-wrap: balance; }
+.f-names.is-empty { font-weight: 400; color: rgba(17, 17, 17, 0.62); }
+.obj.is-m .f-names { margin-top: 10px; font-size: 17px; line-height: 24px; }
+.obj.is-s .f-names { margin-top: 6px; font-size: 13px; line-height: 18px; }
+.f-date { margin-top: 4px; font-family: var(--mono); font-size: 13px; line-height: 18px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(17, 17, 17, 0.72); }
+.f-date.is-empty { color: rgba(17, 17, 17, 0.62); }
+.obj.is-m .f-date, .obj.is-s .f-date { font-size: 11px; line-height: 16px; }
+.obj.is-s .f-date { margin-top: 2px; }
+.f-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 22px; padding-top: 12px; box-shadow: inset 0 1px 0 rgba(17, 17, 17, 0.12); }
+.f-foot .s13 { color: rgba(17, 17, 17, 0.72); }
+.obj.is-m .f-foot { margin-top: 18px; padding-top: 10px; }
+.obj.is-s .f-foot { margin-top: 10px; padding-top: 7px; }
+.obj.is-s .f-foot .s13 { display: none; }
+.obj.is-s .f-foot { justify-content: flex-end; }
+.face .wm.is-13 { font-size: 13px; line-height: 18px; }
+.obj.is-s .face .wm.is-13 { font-size: 11px; line-height: 16px; }
+.face-front .wm { color: #111111; --acc: #4f46e5; }
+.face-back .wm { color: #ffffff; --acc: #ffffff; }
+
+/* back */
+.b-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.b-k { display: block; font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.86); }
+.b-v { display: block; margin-top: 2px; font-weight: 600; font-size: 17px; line-height: 24px; letter-spacing: -0.015em; color: #ffffff; }
+.obj.is-m .b-v { font-size: 15px; line-height: 20px; }
+.obj.is-s .b-v { font-size: 13px; line-height: 18px; margin-top: 0; }
+.b-mark { flex: none; width: var(--seal); height: var(--seal); margin-top: 2px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.86); }
+.b-mid { margin-top: auto; }
+.b-lab { font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.86); }
+.b-code { margin-top: 6px; font-family: var(--mono); font-weight: 400; font-size: 28px; line-height: 36px; letter-spacing: 0; color: #ffffff; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.b-code.is-20, .obj.is-m .b-code { font-size: 20px; line-height: 30px; }
+.obj.is-s .b-code { font-size: 13px; line-height: 18px; }
+.b-sealed { margin-top: 8px; display: flex; align-items: center; gap: 12px; }
+.b-sealed .slot { flex: none; display: flex; gap: 4px; }
+.b-sealed .slot i { width: 6px; height: 6px; border-radius: 999px; background-color: rgba(255, 255, 255, 0.5); }
+.b-note { margin-top: 10px; font-size: 13px; line-height: 18px; color: rgba(255, 255, 255, 0.86); text-wrap: pretty; }
+.b-qr { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.b-qr .qr-tile { flex: none; padding: 8px; border-radius: 8px; background-color: #ffffff; }
+.b-qr .s13 { color: rgba(255, 255, 255, 0.86); max-width: 140px; }
+.b-act { margin-top: 14px; }
+.b-act .btn { background-color: #ffffff; color: #111111; box-shadow: none; }
+@media (hover: hover) and (pointer: fine) { .b-act .btn:hover { background-color: #ffffff; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5); } }
+.b-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 20px; padding-top: 12px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22); }
+.b-foot .s13 { color: rgba(255, 255, 255, 0.86); }
+.obj.is-m .b-foot { margin-top: 16px; padding-top: 10px; }
+.obj.is-s .b-foot { margin-top: 8px; padding-top: 6px; }
+.obj.is-s .b-foot .s13 { display: none; }
+
+/* the caption that sits under an object */
+.obj-cap { margin-top: 28px; display: flex; gap: 12px; align-items: flex-start; }
+.obj-cap .sq { flex: none; width: 13px; height: 13px; margin-top: 2px; border-radius: 2px; background-color: #4f46e5; }
+.obj-cap .sq.is-ring { background-color: rgba(79, 70, 229, 0); box-shadow: inset 0 0 0 1px var(--rule), 0 0 0 2px #111111, 0 0 0 3.5px #6f68ee; }
+
+/* the flight: one square from the year to the card */
+.fly { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 40; }
+.fly-x, .fly-y, .fly-sq { position: absolute; left: 0; top: 0; }
+.fly-sq { border-radius: 4px; background-color: #4f46e5; background-image: linear-gradient(158deg, #6366f1, #4f46e5 55%, #4338ca); box-shadow: 0 10px 24px rgba(79, 70, 229, 0.42); }
+
+/* ==========================================================================
+   THE VENUE'S SHELL (the App's own: ink rail at the desk, a top bar and a
+   row of places on a phone)
+   ========================================================================== */
+.shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; background-color: #0f0f10; }
+.rail { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 14px 12px 16px; background-color: #0f0f10; }
+.rail-head { display: flex; align-items: center; height: 32px; padding: 0 8px; }
+.rail-venue { margin: 22px 8px 18px; }
+.rail-venue .v-name { margin-top: 4px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--fg); }
+.places { position: relative; display: flex; flex-direction: column; gap: 0; }
+.place { position: relative; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px 0 16px; border-radius: 6px; }
+.pl-l { flex: 1; font-size: 15px; line-height: 20px; color: var(--fg3); }
+.place[aria-current="page"] .pl-l { color: var(--fg); font-weight: 600; }
+.place[aria-current="page"]::before { content: ""; position: absolute; left: -12px; top: 8px; width: 2px; height: 28px; background-color: var(--fg); border-radius: 0 2px 2px 0; }
+.pl-n { display: inline-grid; font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; color: var(--fg3); font-variant-numeric: tabular-nums; }
+.pl-n > span { grid-area: 1 / 1; }
+.pl-dot { width: 8px; height: 8px; border-radius: 999px; background-color: #ef4444; }
+.place:focus-visible { outline-offset: -2px; }
+.rail-foot { margin-top: auto; padding: 16px 8px 0; box-shadow: inset 0 1px 0 var(--rule); }
+.me { display: flex; align-items: center; gap: 10px; }
+.av { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--rule2); font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.04em; color: var(--fg); }
+.me-n { display: block; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--fg); }
+.me-r { display: block; font-size: 13px; line-height: 18px; color: var(--fg3); }
+.asof { margin-top: 14px; }
+.work { min-width: 0; display: flex; flex-direction: column; }
+.topbar { display: flex; align-items: center; justify-content: space-between; height: 48px; padding: 0 20px 0 12px; background-color: #0f0f10; }
+.crumb { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 18px; color: var(--fg3); }
+.crumb b { font-weight: 400; color: var(--fg2); }
+.mtop, .mplaces { display: none; }
+.main { position: relative; flex: 1; margin: 0 8px 8px; border-radius: 12px; background-color: #111111; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); min-height: calc(100vh - 56px); overflow: clip; }
+
+/* ---- the counter: what is given, the card, the year --------------------- */
+.counter { display: grid; grid-template-columns: 352px 352px 280px; column-gap: 48px; padding: 40px 48px 56px; align-items: start; }
+.cw { min-width: 0; }
+.cw .kick { margin-bottom: 8px; }
+.give-form { margin-top: 28px; display: flex; flex-direction: column; gap: 22px; }
+.give-form .hint { margin-top: 8px; }
+.how { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: 48px; padding: 2px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--rule2); }
+.how-b { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; border-radius: 8px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--fg3); }
+.how-b input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.how-b input:disabled { cursor: not-allowed; }
+.how-b.is-on { background-color: var(--fg); color: var(--bg); }
+.how-b .lab { color: inherit; }
+.how-b:has(input:focus-visible) { outline: 2px solid var(--fg); outline-offset: 3px; }
+.how-off { display: inline-flex; align-items: center; gap: 6px; }
+.go { display: flex; align-items: center; gap: 18px; margin-top: 4px; }
+.go .s13 { max-width: 150px; }
+.co { padding-top: 36px; display: flex; flex-direction: column; align-items: center; }
+.co .obj-cap { width: 352px; }
+.year .kick { margin-bottom: 8px; }
+.numeral { display: flex; font-weight: 600; font-size: 128px; line-height: 112px; letter-spacing: -0.055em; color: var(--fg); margin-left: -0.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.numeral .dg { display: inline-grid; }
+.numeral .dg > span { grid-area: 1 / 1; }
+.numeral .d-old { opacity: 0; }
+.unit { margin-top: 12px; font-family: var(--mono); font-size: 15px; line-height: 20px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg); }
+.year .s13 { margin-top: 10px; }
+.shelf { --tile: 24px; --tgap: 4px; display: grid; grid-template-columns: repeat(10, var(--tile)); gap: var(--tgap); width: max-content; margin-top: 24px; }
+.seat { position: relative; display: block; width: var(--tile); height: var(--tile); border-radius: 4px; box-shadow: inset 0 0 0 1px var(--rule); }
+.seat > b, .seat > s { position: absolute; inset: 0; border-radius: 4px; }
+.seat.is-started > b { background-color: var(--fg); }
+.seat.is-given > b { box-shadow: inset 0 0 0 1.5px var(--fg); }
+.seat.is-failed > b { box-shadow: inset 0 0 0 1.5px var(--fg), 0 0 0 2px var(--bg), 0 0 0 4px #ef4444; }
+.seat.is-next::after { content: ""; position: absolute; inset: 0; border-radius: 4px; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--acc); }
+.seat > s.was-next { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--acc); opacity: 0; }
+.lgd { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 18px; }
+.lg { display: inline-flex; align-items: center; gap: 8px; }
+.lg .sw { flex: none; width: 13px; height: 13px; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--rule); }
+.lg .sw.is-started { background-color: var(--fg); box-shadow: none; }
+.lg .sw.is-given { box-shadow: inset 0 0 0 1.5px var(--fg); }
+.lg .lab b { display: inline-grid; margin-left: 6px; font-weight: 400; color: var(--fg); }
+.lg .lab b > span { grid-area: 1 / 1; }
+.lg .lab b .d-old { opacity: 0; }
+.lgd-note { margin-top: 12px; }
+
+/* mint: the words that replace the form */
+.made .p17 { margin-top: 16px; }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 28px; }
+.reg { margin-top: 48px; box-shadow: inset 0 1px 0 var(--rule2); }
+.reg-h { display: flex; align-items: baseline; justify-content: space-between; padding: 14px 0 6px; }
+.rl { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 12px 0; box-shadow: inset 0 -1px 0 var(--rule); }
+.rl .nm { font-size: 17px; line-height: 24px; font-weight: 600; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rl .sub { font-size: 15px; line-height: 20px; color: var(--fg2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rl .st { text-align: right; }
+.rl .st .p15 { color: var(--fg); white-space: nowrap; }
+.rl .st .lab { display: block; margin-top: 2px; }
+.rl.is-new { box-shadow: inset 0 -1px 0 var(--rule), inset 2px 0 0 #6f68ee; padding-left: 14px; }
+.new-tag { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; margin-left: 8px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--rule2); font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; color: var(--fg); vertical-align: 2px; }
+
+/* handover */
+.hand { display: grid; grid-template-columns: minmax(0, 1fr) 400px; column-gap: 72px; padding: 40px 72px 56px; align-items: start; }
+.hand .p17 { margin-top: 16px; max-width: 520px; }
+.kit { margin-top: 36px; display: grid; gap: 0; max-width: 560px; }
+.kit-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 20px; align-items: end; padding: 18px 0 20px; box-shadow: inset 0 1px 0 var(--rule2); }
+.kit-row + .kit-row { box-shadow: inset 0 1px 0 var(--rule); }
+.code-big { margin-top: 6px; font-family: var(--mono); font-size: 38px; line-height: 40px; letter-spacing: 0; color: var(--fg); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.link-txt { margin-top: 6px; font-family: var(--mono); font-size: 13px; line-height: 18px; color: var(--fg2); overflow-wrap: normal; word-break: normal; }
+.link-txt wbr { display: inline; }
+.kit-more { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.kit-note { margin-top: 24px; display: grid; gap: 8px; max-width: 520px; }
+.kit-note p { display: flex; gap: 10px; align-items: baseline; }
+.kit-note .mk { flex: none; width: 8px; height: 8px; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--rule2); transform: translateY(-1px); }
+.hand-obj { padding-top: 28px; display: flex; flex-direction: column; align-items: center; }
+.hand-obj .obj-cap { width: 352px; }
+.pre-kit .btn { margin-top: 28px; }
+
+/* the view turned to the couple */
+.show { position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 32px; background-color: #111111; }
+.show-in { display: grid; grid-template-columns: auto auto; column-gap: 72px; align-items: center; }
+.show-k { position: absolute; left: 32px; top: 28px; }
+.show-x { position: absolute; right: 24px; top: 20px; }
+.show-qr .qr-tile { display: inline-block; padding: 16px; border-radius: 12px; background-color: #ffffff; }
+.show-qr .h38 { margin-top: 28px; }
+.show-qr .p17 { margin-top: 10px; }
+
+/* ==========================================================================
+   THE COUPLE'S PAGES (ink: the evening, one lit object)
+   ========================================================================== */
+.cp-page { min-height: 100vh; display: flex; flex-direction: column; background-color: #111111; }
+.cp-top { display: flex; align-items: center; justify-content: space-between; height: 64px; padding: 0 40px; }
+.cp-top .wm { --acc: #6f68ee; }
+.cp-hero { flex: 1; display: grid; grid-template-columns: minmax(0, 520px) 440px; column-gap: 96px; justify-content: center; align-items: center; padding: 8px 40px 48px; }
+.cp-words .kick { margin-bottom: 12px; }
+.cp-words .p20 { margin-top: 20px; max-width: 500px; }
+.cp-words .s13 { margin-top: 12px; }
+.cp-acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.cp-hint { margin-top: 18px; display: flex; gap: 10px; align-items: center; }
+.cp-priv { margin-top: 24px; max-width: 440px; }
+.cp-hint .mk { flex: none; width: 10px; height: 10px; border-radius: 2px; background-color: #4f46e5; }
+.cp-obj { display: flex; flex-direction: column; align-items: center; }
+.cp-obj .cp-hint { width: 352px; }
+.cp-help { margin-top: 32px; }
+.cp-help a { position: relative; text-decoration: underline; text-decoration-color: var(--rule2); text-underline-offset: 4px; color: var(--fg); }
+.cp-help a::after { content: ""; position: absolute; inset: -14px -6px; }
+
+/* gone */
+.gone-hero { flex: 1; display: grid; grid-template-columns: 296px minmax(0, 460px); column-gap: 80px; justify-content: center; align-items: center; padding: 24px 40px 64px; }
+.ghost { position: relative; width: 296px; height: 418px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24); display: flex; align-items: center; justify-content: center; }
+.ghost .amp { font-weight: 400; font-size: 96px; line-height: 96px; color: rgba(255, 255, 255, 0.4); }
+.ghost.is-started { background-color: #ffffff; box-shadow: none; }
+.g-seal { position: absolute; right: 24px; top: 24px; width: 22px; height: 22px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.36); }
+.ghost.is-started .g-seal { background-color: #4f46e5; box-shadow: none; }
+.ghost.is-started .amp { color: #4f46e5; }
+.ghost.is-started::after { content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 8px; border-radius: 0 0 8px 8px; background-color: #4338ca; z-index: -1; }
+.gone-words .p17 { margin-top: 16px; }
+.gone-words .s13 { margin-top: 28px; }
+
+/* start: the hand-off to the App's sign-up, which is light */
+.su { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; background-color: #ffffff; }
+.su-band { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 44px; padding: 0 24px; background-color: #f4f4f5; }
+.su-band .lab { color: rgba(17, 17, 17, 0.72); white-space: nowrap; }
+.su-in { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 24px 64px; text-align: center; }
+.su-in .wm { --acc: #4f46e5; }
+.su-msg { margin-top: 40px; display: flex; flex-direction: column; align-items: center; }
+.su-msg .h28 { margin-top: 24px; max-width: 420px; }
+.su-msg .p15 { margin-top: 10px; max-width: 380px; }
+.su-form { margin-top: 32px; width: 360px; max-width: 100%; height: 188px; border-radius: 12px; box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.12); display: flex; align-items: center; justify-content: center; padding: 24px; }
+.su-form .s13 { color: rgba(17, 17, 17, 0.72); max-width: 240px; }
+.mini-card { position: relative; width: 64px; height: 90px; border-radius: 4px; background-color: #ffffff; box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.16), 0 3px 0 #4338ca; display: flex; align-items: center; justify-content: center; }
+.mini-card .amp { font-weight: 400; font-size: 38px; line-height: 40px; color: #4f46e5; }
+.mini-card i { position: absolute; right: 6px; top: 6px; width: 9px; height: 9px; border-radius: 2px; background-color: #4f46e5; }
+.leave { position: absolute; inset: 0; z-index: 10; }
+
+/* ==========================================================================
+   PRINT: the sheet as it leaves the printer, and the page itself
+   ========================================================================== */
+.pr { min-height: 100vh; display: grid; grid-template-columns: 400px minmax(0, 1fr); column-gap: 56px; padding: 0 56px; background-color: #111111; }
+.pr-words { padding-top: 88px; }
+.pr-words .p17 { margin-top: 16px; }
+.pr-words .acts { margin-top: 28px; }
+.pr-steps { margin-top: 36px; display: grid; gap: 0; }
+.pr-steps li { display: grid; grid-template-columns: 28px minmax(0, 1fr); padding: 12px 0; box-shadow: inset 0 1px 0 var(--rule); }
+.pr-steps .lab { padding-top: 2px; }
+.pr-desk { position: relative; padding-top: 40px; }
+.slot { position: relative; height: 16px; border-radius: 8px; background-color: #0f0f10; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), inset 0 -2px 0 rgba(255, 255, 255, 0.1); z-index: 2; }
+.sheet-clip { position: relative; margin: -8px 28px 0; overflow: hidden; height: calc(100vh - 64px); }
+.sheet-box { position: relative; margin: 0 auto; }
+.sheet { position: absolute; left: 0; top: 0; width: 794px; height: 1123px; transform-origin: 0 0; background-color: #ffffff; color: #111111; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.sheet .spread { position: absolute; left: 45px; top: 72px; width: 704px; height: 496px; display: grid; grid-template-columns: 352px 352px; }
+.pc { position: relative; width: 352px; height: 496px; background-color: #ffffff; }
+.pc .plate { inset: 12px; padding: 20px; box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.14); }
+.pc.is-back .plate { box-shadow: inset 0 0 0 2px #4f46e5; }
+.pc-qr { margin-top: auto; display: flex; gap: 16px; align-items: flex-end; }
+.pc-qr .s13 { color: rgba(17, 17, 17, 0.72); }
+.pc-code { margin-top: 18px; padding-top: 14px; box-shadow: inset 0 1px 0 rgba(17, 17, 17, 0.14); }
+.pc-code .f-k { margin-bottom: 4px; }
+.pc-code .mono { font-family: var(--mono); font-size: 20px; line-height: 30px; color: #111111; white-space: nowrap; }
+.pc .s13 { color: rgba(17, 17, 17, 0.72); }
+.crop { position: absolute; background-color: #111111; }
+.crop.h { height: 1px; width: 20px; }
+.crop.v { width: 1px; height: 20px; }
+.fold { position: absolute; width: 1px; height: 14px; background-image: linear-gradient(180deg, #111111 50%, rgba(17, 17, 17, 0) 50%); background-size: 1px 4px; }
+.sheet-note { position: absolute; left: 45px; right: 45px; top: 612px; display: flex; justify-content: space-between; align-items: baseline; gap: 24px; }
+.sheet-note .s13 { color: rgba(17, 17, 17, 0.72); max-width: 420px; }
+.sheet-foot { position: absolute; left: 45px; right: 45px; bottom: 48px; display: flex; justify-content: space-between; align-items: baseline; }
+.sheet-foot .lab { color: rgba(17, 17, 17, 0.62); }
+.sheet .wm { color: #111111; --acc: #4f46e5; }
+
+@page { size: A4 portrait; margin: 0; }
+@media print {
+  /* only the sheet prints, at its true size, from the top-left of the paper */
+  html, body, body.is-couple { background-color: #ffffff !important; margin: 0; }
+  #app { min-height: 0; overflow: visible; }
+  .navbar, .pr-words, .slot, #live { display: none !important; }
+  .pr, .pr-desk, .sheet-clip, .sheet-box { display: block; position: static; margin: 0 !important; padding: 0 !important; width: auto !important; height: auto !important; min-height: 0; overflow: visible; transform: none !important; background-color: #ffffff; }
+  [data-print-sheet] { position: relative; left: 0; top: 0; width: 210mm; height: 296mm; overflow: hidden; transform: none !important; box-shadow: none; break-inside: avoid; }
+  * { animation: none !important; transition: none !important; }
+}
+
+/* ==========================================================================
+   EMAIL: the inbox as it arrives, then the message itself
+   ========================================================================== */
+.mail { max-width: 600px; margin: 0 auto; }
+.inbox { padding: 18px 20px 16px; background-color: #ffffff; color: #111111; box-shadow: inset 0 -1px 0 rgba(17, 17, 17, 0.12); }
+.inbox .lab { color: rgba(17, 17, 17, 0.62); }
+.inbox .subj { font-weight: 600; font-size: 20px; line-height: 30px; letter-spacing: -0.015em; color: #111111; }
+.inbox .from { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.inbox .from b { font-size: 15px; line-height: 20px; color: #111111; }
+.inbox .from span, .inbox .to { font-size: 13px; line-height: 18px; color: rgba(17, 17, 17, 0.62); }
+.inbox .pre { margin-top: 8px; font-size: 13px; line-height: 18px; color: rgba(17, 17, 17, 0.72); }
+.is-dark .inbox { background-color: #1d1d20; color: #ffffff; box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.12); }
+.is-dark .inbox .lab, .is-dark .inbox .from span, .is-dark .inbox .to { color: rgba(255, 255, 255, 0.6); }
+.is-dark .inbox .subj, .is-dark .inbox .from b { color: #ffffff; }
+.is-dark .inbox .pre { color: rgba(255, 255, 255, 0.72); }
+[data-email-image] { position: relative; width: 100%; max-width: 400px; height: 500px; margin: 0 auto; display: flex; align-items: center; justify-content: center; background-color: #111111; }
+[data-email-image] .alt { padding: 24px; text-align: center; font-size: 13px; line-height: 18px; color: #a1a1aa; }
+.mail-text { margin: 0; padding: 24px 20px 40px; white-space: pre-wrap; font-family: var(--sans); font-size: 15px; line-height: 20px; color: #111111; background-color: #ffffff; overflow-wrap: anywhere; }
+.is-dark .mail-text { background-color: #1d1d20; color: #ffffff; }
+
+/* the lab bar (?nav=1) */
+.navbar { position: relative; z-index: 60; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 8px 12px; background-color: #1d1d20; box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.12); color: #ffffff; }
+.navbar a, .navbar button { position: relative; display: inline-flex; align-items: center; height: 32px; padding: 0 10px; border-radius: 6px; font-size: 13px; line-height: 18px; color: rgba(255, 255, 255, 0.72); }
+.navbar a::after, .navbar button::after { content: ""; position: absolute; inset: -6px 0; }
+.navbar a[aria-current="page"] { color: #ffffff; font-weight: 600; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.36); }
+.navbar .nb-t6 { margin-left: auto; font-size: 13px; line-height: 18px; color: rgba(255, 255, 255, 0.72); }
+
+.is-still, .is-still *, .is-still *::before, .is-still *::after { transition: none !important; }
+
+/* ==== between the desk and a phone ======================================= */
+@media (max-width: 1379px) and (min-width: 1024px) {
+  .counter { grid-template-columns: minmax(0, 1fr) 352px; row-gap: 48px; padding: 40px 32px 56px; }
+  .year { grid-column: 1 / -1; }
+  .hand { grid-template-columns: minmax(0, 1fr) 360px; column-gap: 40px; padding: 40px 32px 56px; }
+  .cp-hero { grid-template-columns: minmax(0, 1fr) 400px; column-gap: 48px; }
+}
+@media (max-width: 1023px) {
+  .shell { display: block; }
+  .rail, .topbar { display: none; }
+  .mtop { display: flex; align-items: center; justify-content: space-between; height: 48px; padding: 0 16px; background-color: #0f0f10; }
+  .mtop .v { font-size: 13px; line-height: 18px; color: var(--fg2); }
+  .mplaces { display: block; background-color: #0f0f10; box-shadow: inset 0 -1px 0 var(--rule); }
+  .mplaces ul { position: relative; display: flex; justify-content: space-between; padding: 0 8px; }
+  .mplace { position: relative; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 8px; font-size: 16px; line-height: 24px; color: var(--fg3); }
+  .mplace[aria-current="page"] { color: var(--fg); font-weight: 600; }
+  .mplace[aria-current="page"]::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 0; height: 2px; background-color: var(--fg); }
+  .mplace .pl-dot { width: 6px; height: 6px; }
+  .mplace:focus-visible { outline-offset: -2px; }
+  .main { margin: 0; border-radius: 0; box-shadow: none; min-height: calc(100vh - 92px); }
+  .counter, .hand { display: block; padding: 20px 16px 40px; }
+  .cp-hero, .gone-hero { display: block; padding: 8px 16px 32px; }
+  .pr { display: block; padding: 0 16px 40px; }
+}
+/* ==== phone ============================================================= */
+@media (max-width: 767px) {
+  body { font-size: 16px; line-height: 24px; }
+  .k { font-size: 11px; line-height: 16px; }
+  .h64, .h38 { font-size: 38px; line-height: 40px; letter-spacing: -0.03em; }
+  .p20, .p17 { font-size: 16px; line-height: 24px; }
+  .btn { font-size: 16px; line-height: 24px; }
+  .btn-give, .btn-give.is-56, .btn.is-56 { font-size: 16px; line-height: 24px; }
+  .field { font-size: 16px; line-height: 24px; height: 52px; }
+  .field.is-56 { font-size: 17px; line-height: 24px; }
+  .numeral { font-size: 96px; line-height: 96px; letter-spacing: -0.05em; }
+  .unit { font-size: 11px; line-height: 16px; }
+  .shelf { --tile: 28px; --tgap: 6px; }
+  .give-form { margin-top: 20px; gap: 20px; }
+  .ph-card { margin: 8px auto 0; display: flex; flex-direction: column; align-items: center; }
+  .ph-card .obj-cap { width: 200px; margin-top: 22px; }
+  .sticky-go { position: sticky; bottom: 0; z-index: 10; margin: 28px -16px -40px; padding: 12px 16px 16px; background-color: #111111; box-shadow: 0 -1px 0 var(--rule); }
+  .sticky-go .s13 { margin-top: 8px; text-align: center; }
+  .ph-row { display: flex; gap: 18px; align-items: flex-start; margin-top: 24px; }
+  .ph-year { min-width: 0; padding-top: 4px; }
+  .ph-year .unit { margin-top: 8px; }
+  .ph-year .s13 { margin-top: 10px; }
+  .acts { margin-top: 24px; gap: 10px; }
+  .acts .btn, .acts .btn-give { flex: 1 1 auto; }
+  .ph-shelf { margin-top: 36px; }
+  .ph-shelf .shelf { margin-top: 12px; }
+  .reg { margin-top: 36px; }
+  .rl .st .lab { display: none; }
+  .hand .h64 { font-size: 38px; line-height: 40px; }
+  .kit { margin-top: 24px; }
+  .kit-row { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
+  .kit-row .btn { width: 100%; }
+  .code-big { font-size: 28px; line-height: 36px; }
+  .kit-more .btn { flex: 1 1 100%; }
+  .hand-obj { margin-top: 40px; }
+  .show { align-items: flex-start; padding: 64px 16px 24px; }
+  .show-in { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .show-qr { margin-top: 28px; }
+  .show-qr .h38 { font-size: 28px; line-height: 36px; letter-spacing: -0.02em; margin-top: 20px; }
+  .show-k { left: 16px; top: 22px; }
+  .show-x { right: 12px; top: 12px; }
+  .cp-top { height: 56px; padding: 0 20px; }
+  .cp-obj { margin-top: 8px; }
+  .cp-words { margin-top: 32px; }
+  .cp-words .p20 { font-size: 20px; line-height: 30px; margin-top: 0; font-weight: 600; color: var(--fg); }
+  .cp-words .s13 { margin-top: 8px; }
+  .cp-acts { flex-direction: column; margin-top: 24px; gap: 10px; }
+  .cp-acts .btn, .cp-acts .btn-give { width: 100%; }
+  .cp-obj .cp-hint { width: 296px; }
+  .ghost { width: 200px; height: 282px; margin: 24px auto 0; }
+  .ghost .amp { font-size: 64px; line-height: 64px; }
+  .gone-words { margin-top: 40px; }
+  .gone-words .h38 { font-size: 28px; line-height: 36px; letter-spacing: -0.02em; }
+  .su-form { height: 160px; }
+  .su-host { display: none; }
+  .pr-words { padding-top: 32px; }
+  .pr-desk { margin-top: 32px; padding-top: 0; }
+  .sheet-clip { margin: -8px 8px 0; height: 560px; }
+  .inbox { padding: 16px 16px 14px; }
+  .inbox .subj { font-size: 17px; line-height: 24px; }
+  .navbar .nb-t6 { margin-left: 0; }
+}
+</style>
+</head>
+<body class="g-ink">
+<div id="app"></div>
+<p class="sr" id="live" aria-live="polite"></p>
+<script>
+(function () {
+  "use strict";
+
+  /* ── the study's invented data (fixture.js, and section 8 of the brief) ─ */
+  var VENUE = "Glenmara House";
+  var DRAFT = { names: "Orla & Conor", wedding: "10 June 2028" };
+  var CODE = "VENUE-RCNW6-GFTH8";            /* typed by hand for this study; unlocks nothing */
+  var LINK = "https://app.signalstudio.ie/redeem/" + CODE;
+  var ME = { name: "Dara Flynn", role: "Coordinator", initials: "DF" };
+  var YEAR = { allowance: 80, started: 16, failed: 1, waiting: 7, renews: "1 March 2028" };
+  var REG = [
+    { nm: "Emma & Oisín", sub: "No wedding date yet", st: "Sent, not started", how: "By email, today" },
+    { nm: "Niamh & Ruairí", sub: "Wedding 21 May 2028", st: "Ready to hand over", how: "By hand, yesterday" },
+  ];
+
+  /* ── the address ──────────────────────────────────────────────────── */
+  var Q = new URLSearchParams(location.search);
+  var SCENES = ["give", "mint", "handover", "print", "email", "redeem", "flipped", "start", "gone"];
+  var ALIAS = {
+    "email-dark": { scene: "email", mode: "dark" }, "email-first": { scene: "email", frame: "first" },
+    "email-images-off": { scene: "email", images: "off" }, "email-text": { scene: "email", text: "1" },
+    "handover-show": { scene: "handover", show: "1" }, "gone-started": { scene: "gone", why: "started" },
+    "redeem-nonames": { scene: "redeem", names: "0" }, "flipped-nonames": { scene: "flipped", names: "0" },
+  };
+  var al = ALIAS[Q.get("state")] || (SCENES.indexOf(Q.get("state")) >= 0 ? { scene: Q.get("state") } : {});
+  function opt(k) { return Q.has(k) ? Q.get(k) : al[k]; }
+  var O = {
+    scene: SCENES.indexOf(Q.get("scene")) >= 0 ? Q.get("scene") : (al.scene || "give"),
+    nav: Q.get("nav") === "1", dark: opt("mode") === "dark", first: opt("frame") === "first",
+    imagesOff: opt("images") === "off", text: opt("text") === "1", show: opt("show") === "1",
+    names: opt("names") !== "0", why: opt("why") === "started" ? "started" : "withdrawn",
+    motionOff: Q.get("motion") === "off", at: Q.has("at") ? Math.max(0, +Q.get("at") || 0) : null,
+  };
+
+  /* ── motion: the ladder, two curves, and the switch ───────────────── */
+  var EASE = "cubic-bezier(0.23, 1, 0.32, 1)", TRAVEL = "cubic-bezier(0.77, 0, 0.175, 1)";
+  var LADDER = [0, 80, 140, 220, 360, 400, 500, 560, 900, 1200, 1400];
+  var html = document.documentElement;
+  var mqReduce = matchMedia("(prefers-reduced-motion: reduce)");
+  var anim = !mqReduce.matches && !O.motionOff;
+  html.classList.toggle("anim", anim);
+  mqReduce.addEventListener("change", function () {
+    anim = !mqReduce.matches && !O.motionOff;
+    settleAll();
+    html.classList.toggle("anim", anim);
+  });
+  var MOMENT = [];
+  /* Every animation in the file goes through here, so every duration is on
+     the ladder and every curve is one of the two. Full motion only. */
+  function A(el, kf, o) {
+    if (!el || !anim) return null;
+    if (LADDER.indexOf(o.d) < 0) throw new Error("A duration off the ladder: " + o.d);
+    var spec = { duration: o.d, delay: o.delay || 0, easing: o.e === "travel" ? TRAVEL : EASE, fill: o.fill || "backwards" };
+    if (o.pseudo) spec.pseudoElement = o.pseudo;
+    var a = el.animate(kf, spec);
+    if (!o.free) MOMENT.push(a);
+    return a;
+  }
+  /* The reduced form: an opacity cross-fade of at most 220, and nothing else. */
+  function fade(el, o) {
+    if (!el || anim || O.motionOff && false) return null;
+    o = o || {};
+    var a = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: o.d || 220, delay: o.delay || 0, easing: EASE, fill: "backwards" });
+    MOMENT.push(a);
+    return a;
+  }
+  function settleMoment() {
+    MOMENT.forEach(function (a) { try { if (a.playState !== "finished") a.finish(); } catch (e) { /* already gone */ } });
+    MOMENT = [];
+    var f = document.querySelector("[data-fly]"); if (f) f.remove();
+  }
+  function settleAll() {
+    settleMoment();
+    document.getAnimations().forEach(function (a) { try { a.finish(); } catch (e) { /* an infinite one would throw; there are none */ } });
+    var f = document.querySelector("[data-fly]"); if (f) f.remove();
+  }
+  function pauseAt(ms) {
+    document.getAnimations().forEach(function (a) { a.pause(); a.currentTime = ms; });
+  }
+  /* Any key except Tab, any press and any wheel lands the moment at once.
+     The turn is not a moment: a second press reverses it from where it is. */
+  function still(e) {
+    if (e && e.type === "keydown" && (e.key === "Tab" || e.key === "Shift")) return;
+    if (O.at !== null) return;
+    if (!MOMENT.length) return;
+    settleMoment();
+    html.classList.add("is-still");
+    requestAnimationFrame(function () { html.classList.remove("is-still"); });
+  }
+  ["keydown", "pointerdown", "wheel"].forEach(function (t) { document.addEventListener(t, still, { capture: true, passive: true }); });
+
+  /* ── small helpers ───────────────────────────────────────────────── */
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  var liveT;
+  function say(text) { var l = $("#live"); l.textContent = ""; clearTimeout(liveT); liveT = setTimeout(function () { l.textContent = text; }, 40); }
+  var phone = function () { return innerWidth < 768; };
+  var desk = function () { return innerWidth >= 1024; };
+  var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  function parts(label) {
+    var t = String(label || "").trim();
+    if (!t) return [];
+    return t.split(/\s*&\s*|\s+and\s+/i).map(function (s) { return s.trim(); }).filter(Boolean);
+  }
+  function initial(s) { var ch = Array.from(String(s).trim())[0] || ""; return ch.toLocaleUpperCase("en-IE"); }
+  /* "10 June 2028", "10/06/2028" or "2028-06-10". null when empty, false when unreadable. */
+  function parseDay(text) {
+    var t = String(text || "").trim().toLowerCase().replace(/,/g, " ").replace(/\s+/g, " ");
+    if (!t) return null;
+    var m, y, mo, d;
+    if ((m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) { y = +m[1]; mo = +m[2] - 1; d = +m[3]; }
+    else if ((m = t.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})$/))) { d = +m[1]; mo = +m[2] - 1; y = +m[3]; }
+    else if ((m = t.match(/^(?:[a-z]+ )?(\d{1,2})(?:st|nd|rd|th)? ([a-z]+) (\d{4})$/))) {
+      d = +m[1]; y = +m[3];
+      mo = MONTHS.findIndex(function (n) { return n.toLowerCase().indexOf(m[2].slice(0, 3)) === 0; });
+    } else return false;
+    if (mo < 0 || mo > 11 || d < 1 || d > 31) return false;
+    var dt = new Date(Date.UTC(y, mo, d));
+    if (dt.getUTCMonth() !== mo) return false;
+    return { y: y, m: mo, d: d, wd: dt.getUTCDay() };
+  }
+  function longDay(p) { return p.d + " " + MONTHS[p.m] + " " + p.y; }
+  function shortDay(p) { return p.d + " " + MONTHS[p.m].slice(0, 3) + " " + p.y; }
+
+  /* ── the QR code: a true encoding, drawn here, never fetched ───────────
+     Byte mode, error correction M, versions 1 to 10, the mask chosen by the
+     standard's penalty, a four-module quiet zone. It carries the link only. */
+  var QR = (function () {
+    function mul(x, y) { var z = 0; for (var i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11d); z ^= ((y >>> i) & 1) * x; } return z & 0xff; }
+    function divisor(deg) {
+      var r = []; for (var i = 0; i < deg - 1; i++) r.push(0); r.push(1);
+      var root = 1;
+      for (i = 0; i < deg; i++) {
+        for (var j = 0; j < r.length; j++) { r[j] = mul(r[j], root); if (j + 1 < r.length) r[j] ^= r[j + 1]; }
+        root = mul(root, 0x02);
+      }
+      return r;
+    }
+    function remainder(data, div) {
+      var r = div.map(function () { return 0; });
+      data.forEach(function (b) { var f = b ^ r.shift(); r.push(0); div.forEach(function (c, i) { r[i] ^= mul(c, f); }); });
+      return r;
+    }
+    var ECC = [-1, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26];
+    var BLK = [-1, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5];
+    function rawModules(v) { var r = (16 * v + 128) * v + 64; if (v >= 2) { var n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; } return r; }
+    function dataWords(v) { return Math.floor(rawModules(v) / 8) - ECC[v] * BLK[v]; }
+    function alignPos(v) {
+      if (v === 1) return [];
+      var n = Math.floor(v / 7) + 2, step = Math.ceil((v * 4 + 4) / (n * 2 - 2)) * 2, res = [6];
+      for (var pos = v * 4 + 10; res.length < n; pos -= step) res.splice(1, 0, pos);
+      return res;
+    }
+    function encode(text) {
+      var bytes = Array.from(new TextEncoder().encode(text));
+      var v;
+      for (v = 1; v <= 10; v++) if (4 + (v < 10 ? 8 : 16) + bytes.length * 8 <= dataWords(v) * 8) break;
+      if (v > 10) throw new Error("too long for this encoder");
+      var bits = [];
+      var put = function (val, len) { for (var i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+      put(4, 4); put(bytes.length, v < 10 ? 8 : 16); bytes.forEach(function (b) { put(b, 8); });
+      var cap = dataWords(v) * 8;
+      put(0, Math.min(4, cap - bits.length));
+      put(0, (8 - bits.length % 8) % 8);
+      for (var pad = 0xec; bits.length < cap; pad ^= 0xec ^ 0x11) put(pad, 8);
+      var data = [];
+      for (var i = 0; i < bits.length; i += 8) { var b = 0; for (var j = 0; j < 8; j++) b = (b << 1) | bits[i + j]; data.push(b); }
+      var nb = BLK[v], ecl = ECC[v], raw = Math.floor(rawModules(v) / 8), nShort = nb - raw % nb, shortLen = Math.floor(raw / nb);
+      var blocks = [], div = divisor(ecl);
+      for (i = 0, j = 0; i < nb; i++) {
+        var dat = data.slice(j, j + shortLen - ecl + (i < nShort ? 0 : 1)); j += dat.length;
+        var ecc = remainder(dat, div);
+        if (i < nShort) dat.push(0);
+        blocks.push(dat.concat(ecc));
+      }
+      var cw = [];
+      for (i = 0; i < blocks[0].length; i++) blocks.forEach(function (blk, k) { if (i !== shortLen - ecl || k >= nShort) cw.push(blk[i]); });
+      var size = v * 4 + 17, M = [], F = [];
+      for (var y = 0; y < size; y++) { M.push(new Array(size).fill(false)); F.push(new Array(size).fill(false)); }
+      var setF = function (x, yy, d) { M[yy][x] = d; F[yy][x] = true; };
+      for (i = 0; i < size; i++) { setF(6, i, i % 2 === 0); setF(i, 6, i % 2 === 0); }
+      var finder = function (cx, cy) {
+        for (var dy = -4; dy <= 4; dy++) for (var dx = -4; dx <= 4; dx++) {
+          var dist = Math.max(Math.abs(dx), Math.abs(dy)), xx = cx + dx, yy = cy + dy;
+          if (xx >= 0 && xx < size && yy >= 0 && yy < size) setF(xx, yy, dist !== 2 && dist !== 4);
+        }
+      };
+      finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+      var ap = alignPos(v), na = ap.length;
+      for (i = 0; i < na; i++) for (j = 0; j < na; j++) {
+        if ((i === 0 && j === 0) || (i === 0 && j === na - 1) || (i === na - 1 && j === 0)) continue;
+        for (var ddy = -2; ddy <= 2; ddy++) for (var ddx = -2; ddx <= 2; ddx++) setF(ap[i] + ddx, ap[j] + ddy, Math.max(Math.abs(ddx), Math.abs(ddy)) !== 1);
+      }
+      var drawFormat = function (mask) {
+        var d = (0 << 3) | mask, rem = d;
+        for (var t = 0; t < 10; t++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+        var fb = ((d << 10) | rem) ^ 0x5412;
+        var bit = function (n) { return ((fb >>> n) & 1) !== 0; };
+        for (var n = 0; n <= 5; n++) setF(8, n, bit(n));
+        setF(8, 7, bit(6)); setF(8, 8, bit(7)); setF(7, 8, bit(8));
+        for (n = 9; n < 15; n++) setF(14 - n, 8, bit(n));
+        for (n = 0; n < 8; n++) setF(size - 1 - n, 8, bit(n));
+        for (n = 8; n < 15; n++) setF(8, size - 15 + n, bit(n));
+        setF(8, size - 8, true);
+      };
+      drawFormat(0);
+      if (v >= 7) {
+        var vr = v; for (i = 0; i < 12; i++) vr = (vr << 1) ^ ((vr >>> 11) * 0x1f25);
+        var vb = v << 12 | vr;
+        for (i = 0; i < 18; i++) { var bt = ((vb >>> i) & 1) !== 0, aa = size - 11 + i % 3, bb = Math.floor(i / 3); setF(aa, bb, bt); setF(bb, aa, bt); }
+      }
+      var idx = 0;
+      for (var right = size - 1; right >= 1; right -= 2) {
+        if (right === 6) right = 5;
+        for (var vert = 0; vert < size; vert++) for (j = 0; j < 2; j++) {
+          var x = right - j, up = ((right + 1) & 2) === 0, yy2 = up ? size - 1 - vert : vert;
+          if (!F[yy2][x] && idx < cw.length * 8) { M[yy2][x] = ((cw[idx >>> 3] >>> (7 - (idx & 7))) & 1) !== 0; idx++; }
+        }
+      }
+      var applyMask = function (m) {
+        for (var yy = 0; yy < size; yy++) for (var xx = 0; xx < size; xx++) {
+          if (F[yy][xx]) continue;
+          var inv;
+          switch (m) {
+            case 0: inv = (xx + yy) % 2 === 0; break;
+            case 1: inv = yy % 2 === 0; break;
+            case 2: inv = xx % 3 === 0; break;
+            case 3: inv = (xx + yy) % 3 === 0; break;
+            case 4: inv = (Math.floor(xx / 3) + Math.floor(yy / 2)) % 2 === 0; break;
+            case 5: inv = xx * yy % 2 + xx * yy % 3 === 0; break;
+            case 6: inv = (xx * yy % 2 + xx * yy % 3) % 2 === 0; break;
+            default: inv = ((xx + yy) % 2 + xx * yy % 3) % 2 === 0;
+          }
+          if (inv) M[yy][xx] = !M[yy][xx];
+        }
+      };
+      var penalty = function () {
+        var p = 0, yy, xx, run;
+        for (yy = 0; yy < size; yy++) { run = 1; for (xx = 1; xx < size; xx++) { if (M[yy][xx] === M[yy][xx - 1]) { run++; if (run === 5) p += 3; else if (run > 5) p++; } else run = 1; } }
+        for (xx = 0; xx < size; xx++) { run = 1; for (yy = 1; yy < size; yy++) { if (M[yy][xx] === M[yy - 1][xx]) { run++; if (run === 5) p += 3; else if (run > 5) p++; } else run = 1; } }
+        for (yy = 0; yy < size - 1; yy++) for (xx = 0; xx < size - 1; xx++) { var c = M[yy][xx]; if (c === M[yy][xx + 1] && c === M[yy + 1][xx] && c === M[yy + 1][xx + 1]) p += 3; }
+        var p1 = [1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0], p2 = [0, 0, 0, 0, 1, 0, 1, 1, 1, 0, 1];
+        var scan = function (get) {
+          for (var s = 0; s + 11 <= size; s++) {
+            var a = true, b = true;
+            for (var k = 0; k < 11; k++) { var val = get(s + k) ? 1 : 0; if (val !== p1[k]) a = false; if (val !== p2[k]) b = false; }
+            if (a) p += 40; if (b) p += 40;
+          }
+        };
+        for (yy = 0; yy < size; yy++) scan(function (s) { return M[yy][s]; });
+        for (xx = 0; xx < size; xx++) scan(function (s) { return M[s][xx]; });
+        var dark = 0; M.forEach(function (r) { r.forEach(function (c) { if (c) dark++; }); });
+        var total = size * size;
+        p += Math.max(0, Math.ceil(Math.abs(dark * 20 - total * 10) / total) - 1) * 10;
+        return p;
+      };
+      var best = 0, bestP = Infinity;
+      for (var m = 0; m < 8; m++) { applyMask(m); drawFormat(m); var pp = penalty(); if (pp < bestP) { bestP = pp; best = m; } applyMask(m); }
+      applyMask(best); drawFormat(best);
+      return { size: size, dark: function (x, yy) { return M[yy][x]; } };
+    }
+    function svg(text, px, label) {
+      var q = encode(text), n = q.size + 8, d = "";
+      for (var y = 0; y < q.size; y++) for (var x = 0; x < q.size; x++) if (q.dark(x, y)) d += "M" + (x + 4) + " " + (y + 4) + "h1v1h-1z";
+      return '<svg class="qr" width="' + px + '" height="' + px + '" viewBox="0 0 ' + n + " " + n + '" role="img" aria-label="' + esc(label) + '" shape-rendering="crispEdges"><rect width="' + n + '" height="' + n + '" fill="#ffffff"/><path d="' + d + '" fill="#111111"/></svg>';
+    }
+    return { svg: svg };
+  })();
+  var QR_LABEL = "A QR code that opens their plan's link";
+
+  /* ── THE CARD ─────────────────────────────────────────────────────── */
+  function gramHTML(names, size, off) {
+    var ps = parts(names);
+    if (off || !ps.length) return '<p class="gram is-empty" aria-hidden="true"><span class="amp">&amp;</span></p>';
+    var a = '<span class="ini" data-ini="0">' + esc(initial(ps[0])) + "</span>";
+    if (ps.length === 1) return '<p class="gram" aria-hidden="true">' + a + '<span class="amp">&amp;</span></p>';
+    return '<p class="gram" aria-hidden="true">' + a + '<span class="amp">&amp;</span><span class="ini" data-ini="1">' + esc(initial(ps[ps.length - 1])) + "</span></p>";
+  }
+  function frontHTML(o) {
+    var names = String(o.names || "").trim();
+    var namesLine = o.namesOff ? "For the two of you" : (names ? esc(names) : "Their names");
+    var date = o.namesOff ? "" : (o.date ? '<p class="f-date" data-f="date">' + esc(o.date) + "</p>" : (o.blankDate ? '<p class="f-date is-empty" data-f="date">Their wedding date</p>' : ""));
+    return '<div class="plate">' +
+      '<div class="f-top"><p class="f-from"><span class="f-k"><span class="fk-l">With warm wishes from</span><span class="fk-s">From</span></span><span class="f-v">' + esc(VENUE) + "</span></p>" +
+      '<span class="seal' + (o.seal === "set" ? " is-set" : "") + '" aria-hidden="true"><i class="seal-ring"></i><i class="seal-fill"></i><i class="seal-ping"></i></span></div>' +
+      '<div class="f-mid">' + gramHTML(names, o.size, o.namesOff) +
+      '<p class="f-names' + (names || o.namesOff ? "" : " is-empty") + '" data-f="names">' + namesLine + "</p>" + date + "</div>" +
+      '<div class="f-foot"><p class="s13">A private wedding plan</p><span class="wm is-13">signal studio</span></div></div>';
+  }
+  function backHTML(o) {
+    var who = o.namesOff ? "For the two of you" : "For " + String(o.names || "them").trim();
+    var top = '<div class="b-top"><p><span class="b-k">' + esc(who) + '</span><span class="b-v">From ' + esc(VENUE) + '</span></p><span class="b-mark" aria-hidden="true"></span></div>';
+    var mid = "";
+    if (o.back === "sealed") {
+      mid = '<p class="b-lab">The code</p><div class="b-sealed"><span class="slot" aria-hidden="true"><i></i><i></i><i></i></span><p class="b-note" style="margin-top:0">Sealed. It shows when you hand it over.</p></div>';
+    } else if (o.back === "venue") {
+      mid = '<div class="b-qr"><span class="qr-tile">' + QR.svg(LINK, o.size === "l" ? 104 : 88, QR_LABEL) + '</span><p class="s13">Scan with a phone camera to start the plan.</p></div>' +
+        '<p class="b-lab">Code</p><p class="b-code" data-fit-code>' + esc(CODE) + "</p>";
+    } else if (o.back === "couple") {
+      mid = '<p class="b-lab">Your code</p><p class="b-code" data-fit-code>' + esc(CODE) + "</p>" +
+        '<div class="b-act">' + copyBtn("code", "Copy code", { solid: true }) + "</div>" +
+        '<p class="b-note">Keep it to type in later, in Settings under Access code. It starts one plan, and the other of you joins from inside it.</p>';
+    } else {
+      mid = '<p class="b-lab">The way in</p><p class="b-note">Start at app.signalstudio.ie</p>';
+    }
+    return '<div class="plate"><div>' + top + '</div><div class="b-mid">' + mid + "</div>" +
+      '<div class="b-foot"><p class="s13">app.signalstudio.ie</p><span class="wm is-13">signal studio</span></div></div>';
+  }
+  /* o: size l|m|s, names, date, seal next|set, back sealed|venue|couple|none, face front|back, flat, namesOff, label */
+  function objHTML(o) {
+    var face = o.face || "front", hasBack = o.back && o.back !== "none";
+    return '<div class="obj is-' + (o.size || "l") + (o.flat ? " is-flat" : "") + (o.cls ? " " + o.cls : "") + '" data-object data-face="' + face + '"' + (o.id ? ' id="' + o.id + '"' : "") + ' role="group" aria-roledescription="card" aria-label="' + esc(o.label || "The card") + '">' +
+      (o.flat ? "" : '<i class="obj-light" aria-hidden="true"></i><i class="obj-glow" aria-hidden="true"></i>') +
+      '<div class="arrive"><div class="lift"><i class="rest-edge" aria-hidden="true"></i><div class="turn">' +
+      '<div class="face face-front g-paper"' + (face === "back" ? ' inert aria-hidden="true"' : "") + ">" + frontHTML(o) + "</div>" +
+      (hasBack ? '<div class="face face-back g-plan"' + (face === "front" ? ' inert aria-hidden="true"' : "") + ">" + backHTML(o) + "</div>" : "") +
+      '<i class="edge e-l" aria-hidden="true"></i><i class="edge e-r" aria-hidden="true"></i><i class="edge e-t" aria-hidden="true"></i><i class="edge e-b" aria-hidden="true"></i>' +
+      "</div></div></div></div>";
+  }
+  /* The monogram steps down the ramp, never off it, when two wide initials will not fit. */
+  function fitObjects(root) {
+    $$(".obj", root).forEach(function (ob) {
+      var g = $(".gram", ob); if (!g || g.classList.contains("is-empty")) return;
+      var plate = $(".face-front .plate", ob), room = plate.clientWidth - parseFloat(getComputedStyle(plate).paddingLeft) * 2;
+      var down = ob.classList.contains("is-s") ? "is-38" : ob.classList.contains("is-m") ? "is-64" : "is-96";
+      g.classList.remove(down);
+      if (g.scrollWidth > room + 1) g.classList.add(down);
+    });
+    $$("[data-fit-code]", root).forEach(function (c) {
+      c.classList.remove("is-20");
+      var room = c.parentElement.clientWidth;
+      if (c.scrollWidth > room + 1) c.classList.add("is-20");
+    });
+  }
+
+  /* ── copy, with its check ────────────────────────────────────────── */
+  var CHECK = '<svg class="chk" viewBox="0 0 12 12" aria-hidden="true"><path pathLength="1" d="M2 6.4 4.8 9 10 3"/></svg>';
+  function copyBtn(what, label, o) {
+    o = o || {};
+    return '<button type="button" class="btn' + (o.solid ? " is-solid" : "") + (o.wide ? " is-wide" : "") + (o.cls ? " " + o.cls : "") + '" data-copy="' + what + '"><span class="cp"><span class="cp-idle">' + label + '</span><span class="cp-done" aria-hidden="true">' + CHECK + "Copied</span></span></button>";
+  }
+  function copyText(text) {
+    var ok = false;
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly", ""); ta.setAttribute("aria-hidden", "true");
+      ta.style.position = "absolute"; ta.style.left = "-9999px"; ta.style.top = "0";
+      document.body.appendChild(ta); ta.select();
+      ok = document.execCommand("copy"); ta.remove();
+    } catch (e) { ok = false; }
+    if (!ok && navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(function () { /* the button still answers */ });
+  }
+  var copyT = {};
+  function doCopy(btn) {
+    var what = btn.getAttribute("data-copy");
+    copyText(what === "link" ? LINK : CODE);
+    var cp = $(".cp", btn);
+    cp.classList.add("is-done");
+    A($(".chk path", btn), [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { d: 220, free: true });
+    A($(".cp-done", btn), [{ opacity: 0 }, { opacity: 1 }], { d: 140, free: true });
+    say(what === "link" ? "The link is copied." : "The code is copied.");
+    clearTimeout(copyT[what]);
+    copyT[what] = setTimeout(function () {
+      cp.classList.remove("is-done");
+      A($(".cp-idle", btn), [{ opacity: 0 }, { opacity: 1 }], { d: 140, free: true });
+    }, 1400);
+  }
+
+  /* ── the venue's shell ───────────────────────────────────────────── */
+  function shellHTML(inner, given, here) {
+    var places = ["Home", "Plans", "Insights", "Team", "Account"].map(function (p) { return [p, p === (here || "Home")]; });
+    var plans = given === "anim" ? '<span class="pl-n" aria-hidden="true"><span class="d-old" data-old-n style="opacity:0">23</span><span data-new-n>24</span></span>' : '<span class="pl-n" aria-hidden="true"><span>' + (given ? 24 : 23) + "</span></span>";
+    var rail = '<nav class="rail g-ink" aria-label="Places"><div class="rail-head"><a class="wm" href="?scene=give">signal studio</a></div>' +
+      '<div class="rail-venue"><p class="lab">Venue</p><p class="v-name">' + esc(VENUE) + "</p></div>" +
+      '<ul class="places">' + places.map(function (p) {
+        return '<li><a class="place" href="?scene=give"' + (p[1] ? ' aria-current="page"' : "") + '><span class="pl-l">' + p[0] + "</span>" +
+          (p[0] === "Plans" ? '<i class="pl-dot" aria-hidden="true"></i><span class="sr">, one not delivered</span>' + plans : "") + "</a></li>";
+      }).join("") + "</ul>" +
+      '<div class="rail-foot"><div class="me"><span class="av" aria-hidden="true">' + ME.initials + '</span><span><span class="me-n">' + ME.name + '</span><span class="me-r">' + ME.role + '</span></span></div><p class="lab asof">As of 14 Apr 2027 · 10:40</p></div></nav>';
+    var crumbs = { give: "Give a plan", mint: "Plan given", handover: "Plans / Orla &amp; Conor" }[O.scene] || "Home";
+    var top = '<header class="topbar"><p class="crumb"><span>' + esc(VENUE) + "</span><i>/</i><b>" + crumbs + '</b></p><p class="lab">Wednesday 14 April 2027</p></header>' +
+      '<header class="mtop"><a class="wm" href="?scene=give">signal studio</a><span class="v">' + esc(VENUE) + "</span></header>" +
+      '<nav class="mplaces" aria-label="Places"><ul>' + places.map(function (p) {
+        return '<li><a class="mplace" href="?scene=give"' + (p[1] ? ' aria-current="page"' : "") + ">" + p[0] + (p[0] === "Plans" ? '<i class="pl-dot" aria-hidden="true"></i><span class="sr">, one not delivered</span>' : "") + "</a></li>";
+      }).join("") + "</ul></nav>";
+    return '<div class="shell">' + rail + '<div class="work">' + top + '<main class="main g-ink" id="main" tabindex="-1">' + inner + "</main></div></div>";
+  }
+
+  /* ── the year: numeral, shelf, legend ────────────────────────────── */
+  function seatKinds(after) {
+    var k = [], i;
+    for (i = 0; i < YEAR.started; i++) k.push("started");
+    k.push("failed");
+    for (i = 0; i < YEAR.waiting - YEAR.failed; i++) k.push("given");
+    if (after) k.push("new");
+    while (k.length < YEAR.allowance) k.push("left");
+    var next = k.indexOf("left"); k[next] = "next";
+    return k;
+  }
+  function shelfHTML(after) {
+    var cols = 10;
+    return '<div class="shelf" role="img" aria-label="' + (after ? "24 of 80 given this year. 56 left. 16 started, 8 given and not started." : "23 of 80 given this year. 57 left. 16 started, 7 given and not started.") + '">' +
+      seatKinds(after).map(function (kind, i) {
+        if (kind === "new") return '<i class="seat is-given" data-seat="' + i + '" data-new-seat><b></b><s class="was-next"></s></i>';
+        var cls = kind === "next" ? "is-left is-next" : "is-" + kind;
+        return '<i class="seat ' + cls + '" data-seat="' + i + '" style="--c:' + (i % cols) + '"' + (kind === "next" ? " data-next-seat" : "") + "><b></b></i>";
+      }).join("") + "</div>";
+  }
+  function figSwap(a, b, after) {
+    return after ? '<b><span class="d-old" data-old>' + a + "</span><span data-new>" + b + "</span></b>" : "<b><span>" + a + "</span></b>";
+  }
+  function legendHTML(after) {
+    return '<div class="lgd" aria-hidden="true">' +
+      '<span class="lg"><i class="sw is-started"></i><span class="lab">Started' + figSwap(16, 16, false) + "</span></span>" +
+      '<span class="lg"><i class="sw is-given"></i><span class="lab">Not started' + figSwap(7, 8, after) + "</span></span>" +
+      '<span class="lg"><i class="sw"></i><span class="lab">Left' + figSwap(57, 56, after) + "</span></span></div>";
+  }
+  function numeralHTML(after) {
+    var digits = after ? '<span class="dg"><span>5</span></span><span class="dg" data-roll><span class="d-old" data-old>7</span><span data-new>6</span></span>' : '<span class="dg"><span>5</span></span><span class="dg"><span>7</span></span>';
+    return '<p class="numeral"><span aria-hidden="true" style="display:contents">' + digits + '<span class="dg"><span>.</span></span></span><span class="sr">' + (after ? 56 : 57) + " plans left</span></p>";
+  }
+  function yearHTML(after) {
+    return '<section class="year" aria-labelledby="y-k"><p class="k kick" id="y-k">Your plans this year</p>' + numeralHTML(after) +
+      '<p class="unit">Left of 80</p><p class="s13">' + (after ? "24" : "23") + " of 80 given. They renew on " + YEAR.renews + ".</p>" +
+      shelfHTML(after) + legendHTML(after) + '<p class="s13 q lgd-note">One square is one plan.</p></section>';
+  }
+
+  /* ── GIVE: the counter ──────────────────────────────────────────── */
+  var G = { names: DRAFT.names, wedding: DRAFT.wedding, error: "" };
+  function giveHead() { var n = String(G.names).trim(); return n ? "A plan for " + esc(n) + "." : "Who is it for?"; }
+  function dateEcho() {
+    var p = parseDay(G.wedding);
+    if (p === null) return "It sits beside their names. It doesn't change how long their plan runs.";
+    if (p === false) return "Write it like 10 June 2028.";
+    return DAYS[p.wd] + " " + longDay(p) + ". It sits beside their names and doesn't change how long their plan runs.";
+  }
+  function cardDate() { var p = parseDay(G.wedding); return p ? longDay(p) : ""; }
+  function giveFormHTML() {
+    var err = G.error ? '<p class="f-err" id="names-error"><i class="dot-bad" aria-hidden="true"></i>' + esc(G.error) + "</p>" : "";
+    var go = '<div class="go' + (phone() ? "" : "") + '"><button type="submit" class="btn-give is-56' + (phone() ? " is-wide" : "") + '">Make their plan</button>' + (phone() ? "" : '<p class="s13">This is plan 24 of 80. 56 will be left.</p>') + "</div>";
+    return '<form class="give-form" data-form="give" novalidate>' +
+      '<div><label class="f-label" for="names">Their names</label><input class="field is-56" id="names" name="names" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Like Orla &amp; Conor" value="' + esc(G.names) + '"' + (G.error ? ' aria-invalid="true" aria-describedby="names-error"' : "") + ">" + err + "</div>" +
+      (phone() ? '<div class="ph-card">' + objHTML({ size: "s", names: G.names, date: cardDate(), blankDate: true, seal: "next", back: "sealed", id: "card", label: "The card they receive" }) + "</div>" : "") +
+      '<div><label class="f-label" for="wedding">Wedding date <span class="q">if you know it</span></label><input class="field" id="wedding" name="wedding" type="text" autocomplete="off" placeholder="Like 10 June 2028" value="' + esc(G.wedding) + '" aria-describedby="wedding-echo"><p class="s13 hint" id="wedding-echo">' + esc(dateEcho()) + "</p></div>" +
+      '<fieldset><legend class="f-label">How it reaches them</legend><div class="how">' +
+      '<label class="how-b is-on"><input type="radio" name="how" value="hand" checked>Hand it over</label>' +
+      '<label class="how-b"><input type="radio" name="how" value="email" disabled aria-describedby="how-note"><span class="how-off">Email it</span></label></div>' +
+      '<p class="s13 hint" id="how-note">You get a link and a code to copy, text, show or print. Email isn\'t switched on for ' + esc(VENUE) + ".</p></fieldset>" +
+      (phone() ? '<div class="sticky-go">' + go + '<p class="s13">This is plan 24 of 80. 56 will be left.</p></div>' : go) +
+      "</form>";
+  }
+  function giveHTML() {
+    var words = '<div class="cw"><p class="k kick">Give a plan · Plan 24 of 80</p><h1 class="h38" id="head" tabindex="-1" data-head>' + giveHead() + "</h1>" + giveFormHTML() + "</div>";
+    if (phone()) return shellHTML('<div class="counter">' + words + "</div>");
+    var card = '<div class="co">' + objHTML({ size: "l", names: G.names, date: cardDate(), blankDate: true, seal: "next", back: "sealed", id: "card", label: "The card they receive" }) +
+      '<div class="obj-cap"><i class="sq is-ring" aria-hidden="true"></i><p class="s13">The square is one of your 80. It seals the card when you make their plan.</p></div></div>';
+    return shellHTML('<div class="counter">' + words + card + yearHTML(false) + "</div>");
+  }
+  function liveCard(prevNames) {
+    var ob = $("#card"); if (!ob) return;
+    var front = $(".face-front", ob);
+    var size = ob.classList.contains("is-s") ? "s" : ob.classList.contains("is-m") ? "m" : "l";
+    var before = parts(prevNames).map(initial).join("|");
+    $(".gram", front).outerHTML = gramHTML(G.names, size, false);
+    var n = String(G.names).trim(), nm = $('[data-f="names"]', front);
+    nm.textContent = n || "Their names"; nm.classList.toggle("is-empty", !n);
+    var d = cardDate(), dt = $('[data-f="date"]', front);
+    if (dt) { dt.textContent = d || "Their wedding date"; dt.classList.toggle("is-empty", !d); }
+    var bk = $(".face-back .b-k", ob); if (bk) bk.textContent = "For " + (n || "them");
+    fitObjects(ob.parentElement);
+    /* a changed initial settles over 140; everything else is instant */
+    var after = parts(G.names).map(initial);
+    $$(".ini", front).forEach(function (el, i) {
+      var was = before.split("|")[i];
+      if (was !== after[i === 0 ? 0 : after.length - 1]) A(el, [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { d: 140, free: true });
+    });
+    var h = $("#head"); if (h) h.innerHTML = giveHead();
+  }
+
+  /* ── MINT: the plan is given ────────────────────────────────────── */
+  function regHTML() {
+    return '<section class="reg" aria-labelledby="reg-k"><div class="reg-h"><p class="lab" id="reg-k">In your register</p><p class="lab">24 plans</p></div><ul>' +
+      '<li class="rl is-new" data-new-row><div><p class="nm">Orla &amp; Conor<span class="new-tag">New</span></p><p class="sub">Wedding 10 Jun 2028</p></div><div class="st"><p class="p15">Not started</p><p class="lab">By hand · Today</p></div></li>' +
+      REG.map(function (r) { return '<li class="rl"><div><p class="nm">' + esc(r.nm) + '</p><p class="sub">' + esc(r.sub) + '</p></div><div class="st"><p class="p15">' + esc(r.st) + '</p><p class="lab">' + esc(r.how) + "</p></div></li>"; }).join("") +
+      "</ul></section>";
+  }
+  function mintWords() {
+    return '<div class="cw made" data-made><p class="k kick">Plan made · Today, 10:40</p><h1 class="h38" id="head" tabindex="-1" data-head>Made for Orla &amp; Conor.</h1>' +
+      '<p class="p17">It\'s sealed and in your register. The code shows only when you hand it over.</p>' +
+      '<div class="acts"><a class="btn is-solid is-48 is-wide" href="?scene=handover" data-go="handover">Show the link and code</a><a class="btn is-48" href="?scene=give" data-go="give-another">Give another</a><a class="tl" href="?scene=print" data-go="print">Print the card</a></div>';
+  }
+  function mintHTML() {
+    var card = objHTML({ size: phone() ? "s" : "l", names: DRAFT.names, date: "10 June 2028", seal: "set", back: "sealed", id: "card", label: "The card made for Orla & Conor" });
+    if (phone()) {
+      return shellHTML('<div class="counter">' + mintWords() + "</div>" +
+        '<div class="ph-row"><div>' + card + '</div><div class="ph-year">' + numeralHTML(true) + '<p class="unit">Left of 80</p><p class="s13">24 of 80 given. They renew on ' + YEAR.renews + ".</p></div></div>" +
+        '<section class="ph-shelf" aria-labelledby="y-k"><p class="lab" id="y-k">Your plans this year</p>' + shelfHTML(true) + legendHTML(true) + "</section>" + regHTML() + "</div>", "anim");
+    }
+    var co = '<div class="co">' + card + '<div class="obj-cap"><i class="sq" aria-hidden="true"></i><p class="s13">Sealed with one of your 80. Its code is on the back.</p></div></div>';
+    return shellHTML('<div class="counter">' + mintWords() + regHTML() + "</div>" + co + yearHTML(true) + "</div>", "anim");
+  }
+  /* The gift. Desk: 0 the words arrive; 140 square 24 lifts out of the
+     shelf as the plan's indigo; 280 it flies 560 on the travel curve to the
+     card's seal, rising first and sliding after, so it arcs; 280 the seat
+     it left takes the given outline; 360 the ring closes on square 25 and
+     the 7 rolls to 6; 840 the square lands as the seal, the card presses
+     under it, one ripple runs 500; 900 the register's line is written.
+     Still at 1340. Phone: the same story in 860. */
+  function playMint() {
+    var ph = phone();
+    var T = ph ? { lift: 0, fly: 40, flyD: 360, land: 400, seat: 80, ring: 140, roll: 140, row: 400 } : { lift: 140, fly: 280, flyD: 560, land: 840, seat: 280, ring: 360, roll: 360, row: 900 };
+    var words = $("[data-made]");
+    var head = $("#head"); if (head) head.focus({ preventScroll: true });
+    say("Plan made for Orla & Conor. 56 plans left this year.");
+    if (!anim) {
+      fade(words); fade($("[data-new-row]"));
+      fade($("[data-new-seat] > b")); fade($("[data-next-seat]")); fade($("[data-roll] [data-new]"));
+      return;
+    }
+    if (words) A(words, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { d: 220 });
+    var card = $("#card"), seal = card && $(".seal", card), seat = $("[data-new-seat]"), app = $("#app");
+    if (card && seal && seat) {
+      var ar = app.getBoundingClientRect(), sr = seal.getBoundingClientRect(), tr = seat.getBoundingClientRect();
+      var tx = sr.left - ar.left, ty = sr.top - ar.top, w = sr.width;
+      var dx = tr.left - ar.left - tx + (tr.width - w) / 2, dy = tr.top - ar.top - ty + (tr.height - w) / 2, ss = tr.width / w;
+      var fly = document.createElement("div");
+      fly.className = "fly"; fly.setAttribute("data-fly", ""); fly.setAttribute("aria-hidden", "true");
+      fly.style.left = tx + "px"; fly.style.top = ty + "px";
+      fly.innerHTML = '<div class="fly-x"><div class="fly-y"><div class="fly-sq" style="width:' + w + "px;height:" + w + 'px"></div></div></div>';
+      app.appendChild(fly);
+      var fx = $(".fly-x", fly), fy = $(".fly-y", fly), sq = $(".fly-sq", fly);
+      /* lift out of the seat */
+      A(sq, [{ opacity: 0, transform: "scale(" + (ss * 0.6) + ")" }, { opacity: 1, transform: "translateY(-6px) scale(" + (ss * 1.12) + ")" }], { d: 140, delay: T.lift });
+      /* the flight: it leaves the shelf sideways on the settle curve and is
+         carried up to the seal on the travel curve, so it arcs across the
+         card's face and never crosses the numeral */
+      A(fx, [{ transform: "translateX(" + dx + "px)" }, { transform: "translateX(0)" }], { d: T.flyD, delay: T.fly });
+      A(fy, [{ transform: "translateY(" + dy + "px)" }, { transform: "translateY(0)" }], { d: T.flyD, delay: T.fly, e: "travel" });
+      A(sq, [{ transform: "translateY(-6px) scale(" + (ss * 1.12) + ")" }, { transform: "scale(1)" }], { d: T.flyD, delay: T.fly, e: "travel" });
+      /* it lands as the seal; the card takes the press; one ripple */
+      A($(".seal-fill", seal), [{ opacity: 0 }, { opacity: 1 }], { d: 80, delay: T.land });
+      A($(".seal-ring", seal), [{ opacity: 1 }, { opacity: 0 }], { d: 140, delay: T.land });
+      A($(".seal-ping", seal), [{ opacity: 0.8, transform: "scale(1)" }, { opacity: 0, transform: "scale(3.2)" }], { d: 500, delay: T.land, fill: "none" });
+      A($(".lift", card), [{ transform: "scale(1)" }, { transform: "scale(0.985)", offset: 0.3 }, { transform: "scale(1)" }], { d: 360, delay: T.land });
+      A($(".obj-glow", card), [{ opacity: 1 }, { opacity: 0.55, offset: 0.3 }, { opacity: 1 }], { d: 360, delay: T.land });
+    }
+    /* the seat it left: the ring lets go, the given outline draws */
+    if (seat) {
+      A($(".was-next", seat), [{ opacity: 1 }, { opacity: 0 }], { d: 140, delay: T.seat });
+      A($("b", seat), [{ opacity: 0 }, { opacity: 1 }], { d: 140, delay: T.seat });
+    }
+    /* the ring moves on to square 25 */
+    var nx = $("[data-next-seat]");
+    if (nx) A(nx, [{ opacity: 0, transform: "scale(1.4)" }, { opacity: 1, transform: "scale(1)" }], { d: 360, delay: T.ring, pseudo: "::after" });
+    /* only the changed digit rolls */
+    $$("[data-roll], .lg .lab b").forEach(function (cell) {
+      var o = $("[data-old]", cell), n = $("[data-new]", cell);
+      if (!o || !n) return;
+      A(o, [{ opacity: 1, transform: "translateY(0)" }, { opacity: 0, transform: "translateY(-0.2em)", offset: 0.55 }, { opacity: 0, transform: "translateY(-0.3em)" }], { d: 220, delay: T.roll });
+      A(n, [{ opacity: 0, transform: "translateY(0.3em)" }, { opacity: 0, transform: "translateY(0.2em)", offset: 0.45 }, { opacity: 1, transform: "translateY(0)" }], { d: 220, delay: T.roll });
+    });
+    /* the rail's counter changes without motion */
+    A($("[data-old-n]"), [{ opacity: 1 }, { opacity: 1 }], { d: 0, delay: T.roll });
+    A($("[data-new-n]"), [{ opacity: 0 }, { opacity: 0 }], { d: 0, delay: T.roll });
+    /* the register's new line is written */
+    A($("[data-new-row]"), [{ opacity: 0, transform: "translateY(-12px)" }, { opacity: 1, transform: "none" }], { d: 360, delay: T.row });
+    A($(".obj-cap", $(".co") || document.body), [{ opacity: 0 }, { opacity: 1 }], { d: 220, delay: T.land });
+    cleanupLater(1500);
+  }
+  var cleanT;
+  function cleanupLater(ms) {
+    clearTimeout(cleanT);
+    cleanT = setTimeout(function () {
+      if (document.getAnimations().some(function (a) { return a.playState === "paused"; })) return;
+      var f = $("[data-fly]"); if (f) f.remove();
+      MOMENT = [];
+    }, ms);
+  }
+
+  /* ── HANDOVER ───────────────────────────────────────────────────── */
+  function linkHTML() {
+    var cut = LINK.lastIndexOf("/") + 1;
+    return esc(LINK.slice(0, cut)).replace(/\//g, "/<wbr>") + '<span class="nw">' + esc(LINK.slice(cut)) + "</span>";
+  }
+  function handHTML(pressed) {
+    var face = pressed ? "back" : "front";
+    var card = objHTML({ size: phone() ? "s" : "l", names: DRAFT.names, date: "10 June 2028", seal: "set", back: pressed ? "venue" : "sealed", face: face, id: "card", label: "The card made for Orla & Conor" });
+    var head = '<p class="k kick">Hand it over · Orla &amp; Conor</p><h1 class="h64" id="head" tabindex="-1" data-head>Hand it over.</h1>';
+    var words;
+    if (!pressed) {
+      words = head + '<p class="p17">The link and code show when you press below, and the plan\'s record notes the time. Have them ready to text, read out, or scan.</p>' +
+        '<div class="pre-kit"><button type="button" class="btn is-solid is-56" data-press>Show the link and code</button></div>';
+    } else {
+      words = head + '<p class="p17">Text them the link, read the code out on the phone, or turn the screen and let them scan it.</p>' +
+        '<div class="kit" data-kit>' +
+        '<div class="kit-row" data-k="code"><div><p class="lab">Code</p><p class="code-big">' + esc(CODE) + "</p></div>" + copyBtn("code", "Copy code", {}) + "</div>" +
+        '<div class="kit-row" data-k="link"><div><p class="lab">Link</p><p class="link-txt">' + linkHTML() + "</p></div>" + copyBtn("link", "Copy link", {}) + "</div>" +
+        '</div><div class="kit-more" data-k="more"><button type="button" class="btn is-solid is-48" data-act="show">Show to the couple</button><a class="btn is-48" href="?scene=print" data-go="print">Print the card</a></div>' +
+        '<div class="kit-note" data-k="note"><p class="s13"><i class="mk" aria-hidden="true"></i><span>Email isn\'t switched on for ' + esc(VENUE) + ", so this plan goes by link and code.</span></p>" +
+        '<p class="s13 q"><i class="mk" aria-hidden="true"></i><span>Shown by Dara Flynn at 10:41. The plan\'s record notes each time.</span></p></div>';
+    }
+    var obj = '<div class="hand-obj">' + card + '<div class="obj-cap"><i class="sq" aria-hidden="true"></i><p class="s13">' + (pressed ? "The back of their card. Its code starts their plan, once." : "Sealed. The code is on the back.") + "</p></div></div>";
+    var show = O.show && pressed ? showHTML() : "";
+    return shellHTML('<div class="hand"><div class="cw">' + words + "</div>" + obj + "</div>" + show, true, "Plans");
+  }
+  function showHTML() {
+    var card = objHTML({ size: phone() ? "s" : "m", names: DRAFT.names, date: "10 June 2028", seal: "set", back: "none", id: "show-card", label: "Their card" });
+    return '<div class="show g-ink" data-show role="dialog" aria-modal="true" aria-labelledby="show-h">' +
+      '<p class="lab show-k">Turned to Orla &amp; Conor</p>' +
+      '<button type="button" class="btn show-x" data-act="close">Done</button>' +
+      '<div class="show-in">' + card +
+      '<div class="show-qr"><span class="qr-tile">' + QR.svg(LINK, phone() ? 196 : 240, QR_LABEL) + "</span>" +
+      '<h2 class="h38" id="show-h" tabindex="-1">Scan to start your plan.</h2><p class="p17">It opens app.signalstudio.ie on your phone.</p></div></div></div>';
+  }
+  /* The press: the record entry is written first; 0 the card turns over on
+     the travel curve, 900; 80 the link and code land, 360, Copy live at once. */
+  function playPress() {
+    O.show = false;
+    paint(handHTML(true));
+    var card = $("#card");
+    say("The link and code are showing. The plan's record notes the time.");
+    if (!anim) {
+      fade($("[data-kit]")); fade($('[data-k="more"]')); fade($('[data-k="note"]'));
+      return;
+    }
+    turnAnim(card, "front", "back", true);
+    $$('.kit-row, [data-k="more"], [data-k="note"]').forEach(function (el, i) {
+      A(el, [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { d: 360, delay: 80 + i * 40 });
+    });
+  }
+  var showFrom = null;
+  function openShow(from) {
+    showFrom = from || null;
+    O.show = true;
+    var main = $("#main");
+    main.insertAdjacentHTML("beforeend", showHTML());
+    fitObjects(main);
+    var sv = $("[data-show]");
+    A(sv, [{ opacity: 0, transform: "scale(0.98)" }, { opacity: 1, transform: "none" }], { d: 400, e: "travel", free: true });
+    if (!anim) fade(sv, { d: 220 });
+    $("#show-h").focus({ preventScroll: true });
+    say("Showing their card and the QR code. Press Escape to close.");
+  }
+  function closeShow() {
+    var sv = $("[data-show]"); if (!sv) return;
+    O.show = false;
+    var done = function () { sv.remove(); var b = showFrom || $('[data-act="show"]'); if (b) b.focus(); };
+    var a = A(sv, [{ opacity: 1 }, { opacity: 0 }], { d: 220, free: true, fill: "forwards" });
+    if (a) a.onfinish = done; else done();
+  }
+
+  /* ── PRINT ──────────────────────────────────────────────────────── */
+  function printCardHTML() {
+    var back = '<div class="pc is-back g-paper" aria-label="The back of the card"><div class="plate">' +
+      '<div class="b-top"><p><span class="f-k">For Orla &amp; Conor</span><span class="f-v">From ' + esc(VENUE) + '</span></p></div>' +
+      '<div class="pc-qr">' + QR.svg(LINK, 132, QR_LABEL) + '<p class="s13">Scan with your phone\'s camera to start your plan.</p></div>' +
+      '<div class="pc-code"><p class="s13">Or sign in at app.signalstudio.ie and enter this in Settings, under Access code.</p><p class="mono">' + esc(CODE) + "</p></div>" +
+      '<div class="f-foot"><p class="s13">It runs 18 months from the day you start it.</p><span class="wm is-13">signal studio</span></div></div></div>';
+    var front = '<div class="pc" aria-label="The front of the card">' +
+      '<div class="obj is-l is-flat" data-object style="height:496px"><div class="arrive"><div class="lift"><div class="turn"><div class="face face-front g-paper" style="border-radius:0">' + frontHTML({ size: "l", names: DRAFT.names, date: "10 June 2028", seal: "set" }) + "</div></div></div></div></div></div>";
+    return back + front;
+  }
+  function sheetHTML() {
+    var L = 45, T = 72, W = 704, H = 496, marks = "";
+    [[L, T], [L + W, T], [L, T + H], [L + W, T + H]].forEach(function (p, i) {
+      var left = i % 2 === 0, top = i < 2;
+      marks += '<i class="crop h" style="left:' + (left ? p[0] - 26 : p[0] + 6) + "px;top:" + p[1] + 'px"></i>';
+      marks += '<i class="crop v" style="left:' + p[0] + "px;top:" + (top ? p[1] - 26 : p[1] + 6) + 'px"></i>';
+    });
+    marks += '<i class="fold" style="left:' + (L + W / 2) + "px;top:" + (T - 22) + 'px"></i><i class="fold" style="left:' + (L + W / 2) + "px;top:" + (T + H + 8) + 'px"></i>';
+    return '<div class="sheet g-paper" data-print-sheet aria-label="The printed sheet">' +
+      '<div class="spread">' + printCardHTML() + "</div>" + marks +
+      '<div class="sheet-note"><p class="s13">Cut on the corner marks, then fold on the centre line so their names face out.</p><span class="wm is-13">signal studio</span></div>' +
+      '<div class="sheet-foot"><p class="lab">About 9 by 13 cm · ' + esc(VENUE) + '</p><p class="lab">Prints in black and white too</p></div></div>';
+  }
+  function printHTML() {
+    return '<div class="pr g-ink"><div class="pr-words"><p class="k kick">Print the card · Orla &amp; Conor</p><h1 class="h64" id="head" tabindex="-1" data-head>Ready to print.</h1>' +
+      '<p class="p17">One sheet of A4 makes their card, about 9 by 13 centimetres, with their names on the front and the way in on the back.</p>' +
+      '<div class="acts"><button type="button" class="btn is-solid is-48" data-act="print">Print</button><a class="btn is-48" href="?scene=handover" data-go="handover">Back to the plan</a></div>' +
+      '<ol class="pr-steps"><li><span class="lab">01</span><span class="s13">Print on plain A4, at actual size.</span></li><li><span class="lab">02</span><span class="s13">Cut on the four corner marks.</span></li><li><span class="lab">03</span><span class="s13">Fold on the centre line, names out.</span></li></ol></div>' +
+      '<div class="pr-desk"><div class="slot" aria-hidden="true"></div><div class="sheet-clip"><div class="sheet-box" data-sheet-box>' + sheetHTML() + "</div></div></div></div>";
+  }
+  function fitSheet() {
+    var box = $("[data-sheet-box]"), sh = $("[data-print-sheet]"); if (!box || !sh) return;
+    var room = box.parentElement.clientWidth;
+    var s = Math.min(desk() ? 0.74 : 1, room / 794);
+    sh.style.transform = "scale(" + s.toFixed(4) + ")";
+    box.style.width = Math.floor(794 * s) + "px"; box.style.height = Math.floor(1123 * s) + "px";
+  }
+  /* The sheet leaves the printer: it slides down out of the slot, 900 on the travel curve. */
+  function playPrint() {
+    var box = $("[data-sheet-box]"); if (!box) return;
+    if (!anim) { fade(box); return; }
+    A(box, [{ transform: "translateY(-100%)" }, { transform: "translateY(0)" }], { d: 900, e: "travel" });
+  }
+
+  /* ── EMAIL ──────────────────────────────────────────────────────── */
+  var SUBJECT = "A wedding plan for you, from " + VENUE;
+  var PREHEADER = "Orla & Conor, it starts when you do. What you plan inside it stays yours.";
+  var ALT = "A wedding plan card for Orla & Conor, with warm wishes from " + VENUE + ".";
+  var F_SANS = "Geist, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+  var F_MONO = "'Geist Mono', ui-monospace, Menlo, Consolas, monospace";
+  function emailBodyHTML() {
+    var image = O.imagesOff
+      ? '<p class="alt">' + esc(ALT) + "</p>"
+      : objHTML({ size: "m", names: DRAFT.names, date: "10 June 2028", seal: "set", back: "none", flat: true, id: "mail-card", label: ALT });
+    var t = function (style) { return 'style="' + style + '"'; };
+    var p = "margin:0;font-family:" + F_SANS + ";font-size:17px;line-height:26px;color:#d4d4d8;";
+    return '<div data-email-body lang="en-IE">' +
+      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" ' + t("background-color:#111111;") + "><tr><td align=\"center\" " + t("padding:28px 16px 40px;background-color:#111111;") + ">" +
+      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" ' + t("max-width:520px;") + ">" +
+      "<tr><td " + t("padding:0 4px 20px;font-family:" + F_SANS + ";font-size:20px;line-height:30px;font-weight:600;letter-spacing:-0.03em;color:#ffffff;") + '>signal studio<span style="color:#6f68ee;">.</span></td></tr>' +
+      "<tr><td align=\"center\" " + t("background-color:#111111;") + '><div data-email-image data-src="cid:plan-card" role="img" aria-label="' + esc(ALT) + '">' + image + "</div></td></tr>" +
+      "<tr><td " + t("padding:28px 4px 0;") + "><h1 " + t("margin:0;font-family:" + F_SANS + ";font-size:28px;line-height:36px;font-weight:600;letter-spacing:-0.02em;color:#ffffff;") + ">Orla &amp; Conor,</h1></td></tr>" +
+      "<tr><td " + t("padding:12px 4px 0;") + "><p " + t(p) + ">" + esc(VENUE) + " has given you a private wedding plan in Signal Studio: one place for the two of you to plan the whole day, together. It starts when you do.</p></td></tr>" +
+      "<tr><td " + t("padding:28px 4px 0;") + '><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td ' + t("background-color:#4f46e5;border-radius:8px;") + '><a href="' + esc(LINK) + '" data-email-button ' + t("display:inline-block;padding:14px 28px;font-family:" + F_SANS + ";font-size:17px;line-height:24px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px;") + ">Start your plan</a></td></tr></table></td></tr>" +
+      "<tr><td " + t("padding:12px 4px 0;font-family:" + F_SANS + ";font-size:16px;line-height:24px;color:#a1a1aa;") + ">It opens app.signalstudio.ie.</td></tr>" +
+      "<tr><td " + t("padding:32px 4px 0;") + '><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td ' + t("border-top:1px solid #3f3f46;padding-top:20px;font-family:" + F_SANS + ";font-size:16px;line-height:24px;color:#d4d4d8;") + ">If the button won't open, sign in at app.signalstudio.ie and enter this in Settings, under Access code:</td></tr>" +
+      "<tr><td " + t("padding-top:8px;font-family:" + F_MONO + ";font-size:20px;line-height:30px;color:#ffffff;") + ">" + esc(CODE) + "</td></tr></table></td></tr>" +
+      "<tr><td " + t("padding:24px 4px 0;font-family:" + F_SANS + ";font-size:16px;line-height:24px;color:#d4d4d8;") + ">" + esc(VENUE) + " sees your names, the wedding date it typed, and the day you start. Nothing you plan inside it is ever shown to them.</td></tr>" +
+      "<tr><td " + t("padding:36px 4px 0;") + '><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td ' + t("border-top:1px solid #3f3f46;padding-top:20px;font-family:" + F_SANS + ";font-size:16px;line-height:24px;color:#a1a1aa;") + ">This came to orla@example.com because " + esc(VENUE) + " gave you a plan and typed this address. Questions go to hello@signalstudio.ie.</td></tr></table></td></tr>" +
+      "</table></td></tr></table></div>";
+  }
+  function emailText() {
+    return "Orla & Conor,\n\n" + VENUE + " has given you a private wedding plan in Signal Studio: one place for the two of you to plan the whole day, together. It starts when you do.\n\n" +
+      "Start your plan:\n" + LINK + "\n\n" +
+      "If the link won't open, sign in at app.signalstudio.ie and enter\nthis in Settings, under Access code: " + CODE + "\n\n" +
+      VENUE + " sees your names, the wedding date it typed, and the day\nyou start. Nothing you plan inside it is ever shown to them.\n\n" +
+      "This came to orla@example.com because " + VENUE + " gave you a\nplan and typed this address. Questions go to hello@signalstudio.ie.\n";
+  }
+  function emailHTML() {
+    var head = '<div class="inbox"><p class="subj">' + esc(SUBJECT) + "</p>" +
+      '<p class="from"><b>Signal Studio</b><span>Today, 10:42</span></p><p class="to">To orla@example.com</p>' +
+      '<p class="pre"><span class="lab">Preview</span> ' + esc(PREHEADER) + "</p></div>";
+    var body = O.text ? '<pre class="mail-text" data-email-text>' + esc(emailText()) + "</pre>" : emailBodyHTML();
+    return '<div class="mail' + (O.dark ? " is-dark" : "") + '">' + head + body + "</div>";
+  }
+  /* The image's flourish, standing in for the GIF: frame one is the whole
+     card, sealed. It lifts 6px, the seal presses and rings once, and it
+     settles on a last frame identical to the first. 1400, played once. */
+  function playEmail() {
+    var ob = $("#mail-card"); if (!ob || O.first) return;
+    if (!anim) return;
+    A($(".lift", ob), [{ transform: "none" }, { transform: "translateY(-6px)", offset: 0.4 }, { transform: "translateY(0)", offset: 0.75 }, { transform: "none" }], { d: 1400 });
+    A($(".seal-fill", ob), [{ transform: "none" }, { transform: "scale(1.35)", offset: 0.35 }, { transform: "scale(1)", offset: 0.6 }, { transform: "none" }], { d: 1400 });
+    A($(".seal-ping", ob), [{ opacity: 0, transform: "scale(1)" }, { opacity: 0, transform: "scale(1)", offset: 0.58 }, { opacity: 0.8, transform: "scale(1)", offset: 0.6 }, { opacity: 0, transform: "scale(3.2)" }], { d: 1400, fill: "none" });
+  }
+
+  /* ── THE COUPLE'S PAGES ─────────────────────────────────────────── */
+  var face = "front";
+  function coupleHTML(turned) {
+    var big = !phone();
+    var nm = O.names ? DRAFT.names : "";
+    var card = objHTML({ size: big ? "l" : "m", names: nm, namesOff: !O.names, date: O.names ? "10 June 2028" : "", seal: "set", back: "couple", face: turned ? "back" : "front", id: "card", cls: "is-turnable", label: O.names ? "Your card, from " + VENUE : "Your card" });
+    var turnBtn = '<button type="button" class="btn is-56' + (phone() ? " is-wide" : "") + '" data-turn aria-pressed="' + (turned ? "true" : "false") + '" aria-controls="card"><span data-turn-l>' + (turned ? "Turn it back" : "Turn it over") + "</span></button>";
+    var start = '<a class="btn-give is-56' + (phone() ? " is-wide" : "") + '" href="?scene=start" data-start>Start your plan</a>';
+    var hint = '<p class="cp-hint" data-hint><i class="mk" aria-hidden="true"></i><span class="s13">' + (turned ? "Start from this page and the code comes with you." : "Your code is on the back. Tap the card to turn it over.") + "</span></p>";
+    var words;
+    if (big) {
+      words = '<div class="cp-words"><h1 class="h64" id="head" tabindex="-1" data-head data-w>' + esc(VENUE) + " has given you a wedding plan.</h1>" +
+        '<p class="p20" data-w>One private place for the two of you to plan the whole day: what needs doing, who\'s doing it, and when.</p>' +
+        '<p class="s13 q" data-w>It runs 18 months from the day you start it.</p>' +
+        '<div class="cp-acts">' + start + turnBtn + "</div>" + privHTML() + "</div>";
+      return '<div class="cp-page g-ink"><header class="cp-top"><span class="wm">signal studio</span></header><div class="cp-hero">' + words + '<div class="cp-obj">' + card + hint + "</div></div></div>";
+    }
+    words = '<div class="cp-words"><h1 class="p20" id="head" tabindex="-1" data-head data-w>' + esc(VENUE) + ' has given you a private wedding plan.</h1><p class="s13" data-w>It runs 18 months from the day you start it.</p>' +
+      '<div class="cp-acts">' + start + turnBtn + "</div>" + privHTML() + "</div>";
+    return '<div class="cp-page g-ink"><header class="cp-top"><span class="wm">signal studio</span></header><div class="cp-hero"><div class="cp-obj">' + card + hint + "</div>" + words + "</div></div>";
+  }
+  function privHTML() {
+    return '<p class="s13 q cp-priv" data-w>' + esc(VENUE) + " sees the names and date it typed, and the day you start. Never what you plan inside it.</p>";
+  }
+  /* The arrival, 2400 at most, once. The card is set down: it rises 64px out
+     of a 28 degree lean over 900, so the venue and their names are legible by
+     900; 760 the seal presses and rings; 1400 the card lifts at one edge and
+     settles, 900 on the travel curve, so its indigo edge shows it has a back.
+     Start your plan is live from the first frame. */
+  function playRedeem() {
+    var card = $("#card"); if (!card) return;
+    if (!anim) { fade($(".obj-light", card)); fade($(".obj-glow", card)); return; }
+    A($(".obj-light", card), [{ opacity: 0 }, { opacity: 1 }], { d: 900 });
+    A($(".obj-glow", card), [{ opacity: 0 }, { opacity: 1 }], { d: 900, delay: 360 });
+    A($(".arrive", card), [{ opacity: 0 }, { opacity: 1 }], { d: 360 });
+    A($(".arrive", card), [{ transform: "translateY(64px) rotateX(28deg) scale(0.92)" }, { transform: "none" }], { d: 900 });
+    A($(".seal-fill", card), [{ opacity: 0, transform: "scale(1.6)" }, { opacity: 1, transform: "none" }], { d: 360, delay: 760 });
+    A($(".seal-ping", card), [{ opacity: 0.8, transform: "scale(1)" }, { opacity: 0, transform: "scale(3.2)" }], { d: 500, delay: 1000, fill: "none" });
+    A($(".lift", card), [{ transform: "scale(1)" }, { transform: "scale(0.985)", offset: 0.3 }, { transform: "scale(1)" }], { d: 360, delay: 1000 });
+    A($(".turn", card), [{ transform: "rotateY(0deg)" }, { transform: "rotateY(-18deg)", offset: 0.45 }, { transform: "rotateY(0deg)" }], { d: 900, delay: 1400, e: "travel" });
+    A($(".rest-edge", card), [{ opacity: 1 }, { opacity: 0, offset: 0.2 }, { opacity: 0, offset: 0.8 }, { opacity: 1 }], { d: 900, delay: 1400, e: "travel" });
+    $$("[data-w]").forEach(function (el, i) { A(el, [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { d: 360, delay: 120 + i * 80 }); });
+    A($("[data-hint]"), [{ opacity: 0 }, { opacity: 1 }], { d: 220, delay: 1400 });
+    cleanupLater(2600);
+  }
+  /* The turn. 900 on the travel curve; the card rises 12px and grows 3% at
+     the half; its light narrows as it goes edge-on and the painted edges
+     show. A second press reverses from wherever it is. Reduced motion: the
+     faces exchange in place by a 220 cross-fade. */
+  var TURN = null;
+  function turnAnim(card, from, to, inMoment) {
+    var o = { d: 900, e: "travel", free: !inMoment, fill: "none" };
+    var a = [
+      A($(".turn", card), [{ transform: from === "back" ? "rotateY(180deg)" : "rotateY(0deg)" }, { transform: to === "back" ? "rotateY(180deg)" : "rotateY(0deg)" }], o),
+      A($(".lift", card), [{ transform: "none" }, { transform: "translateY(-12px) scale(1.03)", offset: 0.5 }, { transform: "none" }], o),
+      A($(".rest-edge", card), [{ opacity: 1 }, { opacity: 0, offset: 0.12 }, { opacity: 0, offset: 0.88 }, { opacity: 1 }], o),
+    ];
+    var lt = $(".obj-light", card); if (lt) a.push(A(lt, [{ transform: "none", opacity: 1 }, { transform: "scaleX(0.55)", opacity: 0.6, offset: 0.5 }, { transform: "none", opacity: 1 }], o));
+    var gl = $(".obj-glow", card); if (gl) a.push(A(gl, [{ transform: "none" }, { transform: "scaleX(0.4)", offset: 0.5 }, { transform: "none" }], o));
+    return a.filter(Boolean);
+  }
+  function turn(to) {
+    var card = $("#card"); if (!card) return;
+    var from = card.getAttribute("data-face");
+    to = to || (from === "front" ? "back" : "front");
+    if (TURN && TURN.some(function (a) { return a.playState === "running"; })) {
+      TURN.forEach(function (a) { a.reverse(); });
+    } else if (from !== to) {
+      TURN = anim ? turnAnim(card, from, to, false) : null;
+    } else return;
+    card.setAttribute("data-face", to);
+    var fr = $(".face-front", card), bk = $(".face-back", card);
+    [[fr, to === "front"], [bk, to === "back"]].forEach(function (p) {
+      if (!p[0]) return;
+      if (p[1]) { p[0].removeAttribute("inert"); p[0].removeAttribute("aria-hidden"); }
+      else { p[0].setAttribute("inert", ""); p[0].setAttribute("aria-hidden", "true"); }
+    });
+    var b = $("[data-turn]");
+    if (b) { b.setAttribute("aria-pressed", to === "back" ? "true" : "false"); $("[data-turn-l]", b).textContent = to === "back" ? "Turn it back" : "Turn it over"; }
+    var h = $("[data-hint] .s13"); if (h) h.textContent = to === "back" ? "Start from this page and the code comes with you." : "Your code is on the back. Tap the card to turn it over.";
+    say(to === "back" ? "The back of the card is showing. It holds your code." : "The front of the card is showing, with your names.");
+  }
+
+  /* START: navigation begins within 140; the card is set aside, the light
+     comes up, and the App's sign-up page is there by 900. */
+  function startHTML(withLeave) {
+    var su = '<div class="su g-paper" data-su><div class="su-band"><p class="lab">Stand-in · the App\'s sign-up page</p><p class="lab su-host">app.signalstudio.ie</p></div>' +
+      '<div class="su-in"><span class="wm">signal studio</span><div class="su-msg" data-su-msg><span class="mini-card" data-object aria-hidden="true"><span class="amp">&amp;</span><i></i></span>' +
+      '<h1 class="h28" id="head" tabindex="-1" data-head>Make your account, and your plan starts.</h1>' +
+      '<p class="p15">Your plan is held while you do. It starts the moment you\'re in, and it\'s yours from then.</p></div>' +
+      '<div class="su-form"><p class="s13">The App\'s own sign-up form goes here. This study draws no fields.</p></div></div></div>';
+    if (!withLeave) return '<div class="cp-page g-ink" style="position:relative">' + su + "</div>";
+    return '<div class="cp-page g-ink" style="position:relative"><div class="leave" data-leave>' + coupleHTML(false) + "</div>" + su + "</div>";
+  }
+  function playStart() {
+    paint(startHTML(true), "start");
+    var leave = $("[data-leave]"), card = $("#card"), su = $("[data-su]");
+    if (!anim) {
+      if (leave) leave.remove();
+      fade(su, { d: 140 });
+      return;
+    }
+    A($(".arrive", card), [{ transform: "none", opacity: 1 }, { transform: "translateY(-40px) rotateX(-14deg) scale(0.86)", opacity: 0 }], { d: 560, e: "travel", fill: "forwards" });
+    $$("[data-w], .cp-acts, [data-hint]", leave).forEach(function (el) { A(el, [{ opacity: 1 }, { opacity: 0 }], { d: 140, fill: "forwards" }); });
+    A($(".obj-light", card), [{ opacity: 1 }, { opacity: 0 }], { d: 360, fill: "forwards" });
+    A(su, [{ opacity: 0 }, { opacity: 1 }], { d: 400, delay: 140, e: "travel" });
+    A($("[data-su-msg]"), [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { d: 360, delay: 400 });
+    setTimeout(function () { var l = $("[data-leave]"); if (l) l.remove(); }, 900);
+  }
+
+  /* GONE: a kind, clear dead end. Arrives in 560 at most. */
+  function goneHTML() {
+    var started = O.why === "started";
+    var head = started ? "This plan has already been started." : "This plan can no longer be started.";
+    var body = started
+      ? "It was started on another account. If that was your partner, ask them to add you from inside the plan, and you'll be in it together."
+      : "Whoever gave it to you has taken it back, so it can't be started from this link. If that's a surprise, ask them about it. They can give you a new one.";
+    return '<div class="cp-page g-ink"><header class="cp-top"><span class="wm">signal studio</span></header><div class="gone-hero">' +
+      '<div class="ghost' + (started ? " is-started" : "") + '" data-ghost data-object aria-hidden="true"><i class="g-seal"></i><span class="amp">&amp;</span></div>' +
+      '<div class="gone-words"><h1 class="h38" id="head" tabindex="-1" data-head data-w>' + head + '</h1><p class="p17" data-w>' + body + "</p>" +
+      '<p class="s13 cp-help" data-w>Anything else, write to <a href="mailto:hello@signalstudio.ie">hello@signalstudio.ie</a>.</p></div></div></div>';
+  }
+  function playGone() {
+    if (!anim) { fade($("[data-ghost]")); return; }
+    A($("[data-ghost]"), [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { d: 360 });
+    $$("[data-w]").forEach(function (el, i) { A(el, [{ opacity: 0 }, { opacity: 1 }], { d: 140, delay: 80 + i * 80 }); });
+  }
+
+  /* ── painting a scene ───────────────────────────────────────────── */
+  var TITLES = {
+    give: "Give a plan · Glenmara House", mint: "Plan made · Glenmara House", handover: "Hand it over · Glenmara House",
+    print: "Print the card · Glenmara House", email: SUBJECT, redeem: "Your wedding plan · Signal Studio",
+    flipped: "Your wedding plan · Signal Studio", start: "Make your account · Signal Studio", gone: "This plan · Signal Studio",
+  };
+  var NAV = [["give", "Give"], ["mint", "Made"], ["handover", "Hand over"], ["print", "Print"], ["email", "Email"], ["redeem", "Opened"], ["flipped", "Turned"], ["start", "Start"], ["gone", "Gone"]];
+  function navHTML() {
+    if (!O.nav) return "";
+    return '<nav class="navbar" aria-label="Study scenes">' + NAV.map(function (n) { return '<a href="?scene=' + n[0] + '&amp;nav=1"' + (n[0] === O.scene ? ' aria-current="page"' : "") + ">" + n[1] + "</a>"; }).join("") +
+      '<button type="button" data-act="replay">Replay</button><p class="nb-t6">Designed for when email is switched on. Plans go by link only today.</p></nav>';
+  }
+  function paint(markup, scene) {
+    if (scene) O.scene = scene;
+    var couple = ["redeem", "flipped", "start", "gone"].indexOf(O.scene) >= 0;
+    document.body.className = "g-ink" + (couple || O.scene === "print" ? " is-couple" : "") + (O.scene === "email" ? " is-mail" + (O.dark ? " is-dark" : "") : "");
+    html.style.backgroundColor = O.scene === "email" ? (O.dark ? "#0f0f10" : "#f4f4f5") : couple || O.scene === "print" ? "#111111" : "#0f0f10";
+    document.title = TITLES[O.scene];
+    $("#app").innerHTML = navHTML() + markup;
+    fitObjects($("#app"));
+    if (O.scene === "print") fitSheet();
+  }
+  function sceneHTML(s) {
+    switch (s) {
+      case "give": return giveHTML();
+      case "mint": return mintHTML();
+      case "handover": return handHTML(true);
+      case "print": return printHTML();
+      case "email": return emailHTML();
+      case "redeem": return coupleHTML(false);
+      case "flipped": return coupleHTML(true);
+      case "start": return startHTML(false);
+      case "gone": return goneHTML();
+    }
+    return giveHTML();
+  }
+  function go(s, autoplay) {
+    MOMENT = [];
+    paint(sceneHTML(s), s);
+    if (autoplay) play(s);
+  }
+  function play(s) {
+    switch (s) {
+      case "mint": playMint(); break;
+      case "redeem": playRedeem(); break;
+      case "print": playPrint(); break;
+      case "email": playEmail(); break;
+      case "gone": playGone(); break;
+    }
+    if (O.at !== null) pauseAt(O.at);
+  }
+  var typing;
+  function replay() {
+    settleAll();
+    clearInterval(typing);
+    var s = O.scene;
+    if (s === "give") {
+      G.names = ""; G.error = ""; go("give");
+      var target = DRAFT.names, i = 0, input = $("#names");
+      typing = setInterval(function () {
+        i++; var prev = G.names; G.names = target.slice(0, i);
+        if (input) input.value = G.names;
+        liveCard(prev);
+        if (i >= target.length) clearInterval(typing);
+      }, 140);
+      return;
+    }
+    if (s === "handover") { O.show = false; paint(handHTML(false), "handover"); setTimeout(function () { var b = $("[data-press]"); if (b) b.click(); }, 400); return; }
+    if (s === "flipped") { paint(coupleHTML(false), "flipped"); requestAnimationFrame(function () { turn("back"); }); return; }
+    if (s === "start") { playStart(); return; }
+    go(s, true);
+  }
+
+  /* ── events ─────────────────────────────────────────────────────── */
+  document.addEventListener("input", function (e) {
+    var t = e.target;
+    if (t.id === "names") {
+      var prev = G.names; G.names = t.value;
+      if (G.error && t.value.trim()) { G.error = ""; t.removeAttribute("aria-invalid"); t.removeAttribute("aria-describedby"); var er = $("#names-error"); if (er) er.remove(); }
+      liveCard(prev);
+    } else if (t.id === "wedding") {
+      G.wedding = t.value;
+      var echo = $("#wedding-echo"); if (echo) echo.textContent = dateEcho();
+      liveCard(G.names);
+    }
+  });
+  document.addEventListener("submit", function (e) {
+    var f = e.target; if (!f.matches('[data-form="give"]')) return;
+    e.preventDefault();
+    if (!String(G.names).trim()) {
+      G.error = "Type their names first, like Orla & Conor. Nothing is made until you do.";
+      var inp = $("#names");
+      inp.setAttribute("aria-invalid", "true"); inp.setAttribute("aria-describedby", "names-error");
+      if (!$("#names-error")) inp.insertAdjacentHTML("afterend", '<p class="f-err" id="names-error"><i class="dot-bad" aria-hidden="true"></i>' + esc(G.error) + "</p>");
+      inp.focus(); say(G.error);
+      return;
+    }
+    DRAFT.names = String(G.names).trim();
+    history.replaceState(null, "", "?scene=mint" + (O.nav ? "&nav=1" : ""));
+    go("mint", true);
+  });
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("a, button, .obj.is-turnable");
+    if (!t) return;
+    if (t.matches("[data-email-body] a")) { e.preventDefault(); history.replaceState(null, "", "?scene=redeem"); go("redeem", true); return; }
+    if (t.matches("[data-copy]")) { doCopy(t); return; }
+    if (t.matches("[data-turn]")) { turn(); return; }
+    if (t.matches(".obj.is-turnable")) { if (!e.target.closest("button, a")) turn(); return; }
+    if (t.matches("[data-press]")) { history.replaceState(null, "", "?scene=handover" + (O.nav ? "&nav=1" : "")); playPress(); return; }
+    if (t.matches('[data-act="show"]')) { openShow(t); return; }
+    if (t.matches('[data-act="close"]')) { closeShow(); return; }
+    if (t.matches('[data-act="print"]')) { window.print(); return; }
+    if (t.matches('[data-act="replay"]')) { replay(); return; }
+    if (t.matches("[data-start]")) { e.preventDefault(); history.replaceState(null, "", "?scene=start" + (O.nav ? "&nav=1" : "")); playStart(); return; }
+    if (t.matches('[data-go="give-another"]')) { e.preventDefault(); G.names = ""; G.wedding = ""; G.error = ""; history.replaceState(null, "", "?scene=give" + (O.nav ? "&nav=1" : "")); go("give"); var n = $("#names"); if (n) n.focus(); return; }
+    if (t.matches('[data-go="handover"]')) { e.preventDefault(); history.replaceState(null, "", "?scene=handover" + (O.nav ? "&nav=1" : "")); O.show = false; paint(handHTML(false), "handover"); requestAnimationFrame(function () { var b = $("[data-press]"); if (b) b.focus(); }); return; }
+    if (t.matches('[data-go="print"]')) { e.preventDefault(); history.replaceState(null, "", "?scene=print" + (O.nav ? "&nav=1" : "")); go("print", true); return; }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && $("[data-show]")) { e.preventDefault(); closeShow(); }
+  });
+  var wasPhone = phone(), wasDesk = desk();
+  addEventListener("resize", function () {
+    if (phone() !== wasPhone || desk() !== wasDesk) { wasPhone = phone(); wasDesk = desk(); settleAll(); paint(O.scene === "handover" ? handHTML(true) : sceneHTML(O.scene)); }
+    else if (O.scene === "print") fitSheet();
+  });
+
+  /* ── the API the shooting and checking scripts use ──────────────── */
+  window.__gift = {
+    scenes: SCENES.slice(),
+    get scene() { return O.scene; },
+    replay: replay,
+    settle: settleAll,
+    at: function (ms) { pauseAt(ms); },
+    turn: function () { turn(); },
+  };
+
+  /* ── boot: mint and redeem play on load; every other scene opens settled ─ */
+  var auto = O.scene === "mint" || O.scene === "redeem";
+  go(O.scene, false);
+  if (auto) {
+    if (anim && O.at === null) {
+      /* hold the first frame until the type is in, so the flight measures true positions */
+      $("#app").style.visibility = "hidden";
+      document.fonts.ready.then(function () { go(O.scene, false); $("#app").style.visibility = ""; play(O.scene); });
+    } else play(O.scene);
+  } else if (O.at !== null) play(O.scene);
+  if (O.scene === "email" && !O.first && !auto && O.at === null) { /* the image plays once when the message opens */ document.fonts.ready.then(function () { playEmail(); }); }
+})();
+</script>
+</body>
+</html>

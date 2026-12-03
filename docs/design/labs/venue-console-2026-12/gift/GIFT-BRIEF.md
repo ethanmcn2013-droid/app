@@ -1,0 +1,630 @@
+# Gift · the shared brief
+
+Written 3 December 2026 on `design/venue-console-gift`, a task worktree cut from `design/venue-console-directions`
+at `c44f4918` (the founder's Ink lock). Four designers each build one direction from this file. It is a design
+study on invented data: no merge, no deploy, no real venue or couple, nothing sent.
+
+Read before building, in this order: `../lock.md` (the pick, the founder's words 1 to 14, the Ink lock);
+`../visual/SPEC.md` (2 lock and roles, 3 type, 5.3 the plan card, 5.4 the shelf of 80, 5.10 the give form, 9
+motion, 12 the truths); `../visual/LANGUAGE.md` (the technique learned from the founder's decks);
+`../visual/k8.html` (the Ink treatment he picked, with the card and the gift moment this study replaces);
+`../fixture.js`; and `REFERENCE-NOTES.md` in this folder (what an email can carry, and the reference screenshot).
+Where any of them differs from this brief on the gift, this brief wins. Section 3 names every such difference.
+
+---
+
+## 1. The founder's words
+
+3 December 2026, verbatim. He sent a screenshot of a dark payments dashboard with it (section 11).
+
+> "I've sent a screenshot here as well, something like that we can, just like a little bit of quick inspiration for
+> this console and how things could look or whatever. Obviously, no need to take stuff if we don't want it or need
+> it. You don't have to do direct copies or anything, just a tiny little bit of inspiration. Additionally,
+> something that I was thinking that we could do is for the gifting a plan or something to someone, maybe having
+> something like some sort of maybe a Signal Studio invitation card. Maybe it looks like a kind of a credit card is
+> generated or whatever, and is redeemed by the user. Or I'm just thinking that we could do a pretty cool animation
+> with something like that, or maybe a ticket or something, some sort of an animation, really cool world-class
+> design. So we're going to generate a code, or here's your invite, and it's like a Signal Studio kind of credit
+> card looking thing, and they're able to click redeem or whatever, and it flips around the card, maybe copies the
+> code, or they're able to just click and open it from the email, things like that. I don't know, I'm just looking
+> to make the user experience for this really visually impressive and delightful. I love the whole, your plans this
+> year, 57 or whatever, and where we have to see the boxes on the right. I like that, but the actual kind of
+> graphic asset itself for the with compliments of Glenmara House or whatever it is, I think we can do better.
+> Let's delight with some animation and user experience. Think about the user experience overall, when the venue
+> actually create or give a plan or gift a plan or generate whatever. How does it look and feel for the venue to do
+> it? Is it cool, visually impressive, whatever? And then that it feeds into an email that's sent from Signal
+> Studio to them, and inside in the email they get their card animation being you've been invited, or compliments
+> of whatever hotel, blah blah blah, you have been gifted Signal Studio membership for the next 18 months, whatever.
+> Maybe an animated card in the email that they can click and redeem, or maybe click a link to begin signing up or
+> whatever, something like that. Yeah. I just think it's a good opportunity right now to delight and impress on the
+> venue side and user experience side and world-class design side. Remember, the kind of aesthetic that we're going
+> for. I've given you the 3 decks. I like the ink version that you've done. Well, I just think that we can get this
+> up to truly world-class in terms of motion, animation, design, user experience, delight."
+
+Earlier the same day, asked about emailing couples: "Yes, link only for now."
+
+---
+
+## 2. What he is asking for
+
+- **An object worth receiving.** The plan card is reopened. He wants a Signal Studio object the couple receives: made
+  in front of the venue, carried by link, print and later email, opened by the couple, turned over to show its code,
+  and started. A card, a ticket or another object. It may borrow a card's feel. It must never read as a payment
+  card, because a couple who thinks they are being charged or phished will not open it (T3).
+- **The venue's moment.** Giving a plan should feel like making something, at a busy desk, without waiting.
+  "Your plans this year", the numeral and the shelf of 80 stay; the square that leaves the shelf becomes part of the
+  gift.
+- **The couple's moment.** The email, the page the link opens, the turn, the start. The original brief kept the
+  couple's side out of scope; his message brings the couple's email and redeem page into this study. The App's
+  redemption behaviour does not change, only how it looks and feels (section 5).
+- **The bar.** World class in motion, design and experience, inside the Ink look he picked and the decks' grammar:
+  one idea, one object at a scale you cannot miss, counts drawn as things you can count, one curve, and every moment
+  lands.
+
+**What stays settled:** the pick (`lock.md`), the Ink lock, the counter and the register, the shelf of 80 and the
+numeral, the privacy boundary, the App's behaviour, and every truth in section 7.
+
+**The winning object replaces the plan card everywhere the master draws it**: the counter, the given moment, the
+plan panel (about 200 wide), and print. It must hold at those sizes too (T9).
+
+Objects worth trying, not binding: stationery (A6, square or landscape); a ticket whose stub holds the code; an
+envelope that opens to the card; a folded card that opens; a tag or a seal. Choose one object and carry it through
+every scene.
+
+---
+
+## 3. Conflicts, named and settled for this study
+
+| # | The sources say | This study does | Can change it |
+|---|---|---|---|
+| C1 | SPEC 5.3, LANGUAGE 5.6 and 8: the card is portrait white stationery; never landscape, a tilt, a dark or indigo ground, a gradient, sheen, or a code on its face; "credit-card plans" are on the list of what not to do | The founder reopens the object. Any form, orientation, ground and finish on the lock; a code may sit on its back. What stays is T3 (not a payment card), plus one rule from REFERENCE-NOTES 1.2: no moving sheen or glint across the face, because the stock gift-card sweep reads as a payment card and as phishing | Founder |
+| C2 | SPEC 2.2: no gradient, glow, blur or drop shadow on screen. SPEC 2.3: indigo is never a large area | For the object and the light around it only: gradients between lock colours, light drawn as lock colours at an alpha (gradients and box shadows), and indigo as the object's ground or light, since the object is the plan being given (indigo's one meaning). The console chrome around it keeps SPEC 2 to 5 exactly | Founder |
+| C3 | `lock.md` and the lab draw "Sent by Signal Studio for Glenmara House"; REFERENCE-NOTES 1.5 recommends it. The App's build design forbids a sender line: decision 37 in `docs/projects/venue-console/DESIGN.md` "governs over any lab or lock text", and the planned email test refuses `/Sent by/i` | No "Sent by" line in the email. The inbox above it shows From **Signal Studio** (the build design's recommendation for question F11), and the venue is named in the subject and in the first line | Founder (Q1) |
+| C4 | The founder: "membership for the next 18 months". REFERENCE-NOTES 1.7 lets the email say "18 months from the day they start it". The App's planned email test: "names no sender and promises no term" (DESIGN.md 5.3, 9.1) | The email states no length. The redeem and flipped scenes may say, once, "It runs 18 months from the day you start it." Never "for the next 18 months", a countdown or an end date before a start | Founder (Q5) |
+| C5 | REFERENCE-NOTES rules 5 and 1.7: the code never appears as text in the email. The task's custody list allows the email only inside the link. The scene list asks for "the code in text as a fallback". The App's email puts "the link and the code" after the first 120 characters of its text (DESIGN.md 5.3, step 4) | The code appears once as text, below the button, with how to use it (in Settings, under Access code). Never in the subject, the preheader, the image, or the first 120 characters of the plain-text part. A delegated reading; removing it leaves the code only inside the link | Founder or build owner (Q6) |
+| C6 | DESIGN.md decision 39 hides the email option while `PLAN_EMAIL_ALLOWED` is false; SPEC's `noemail` draws it disabled | Shown, disabled, and said plainly to be unavailable (the scene list asks for it) | Build owner (P6) |
+| C7 | DESIGN.md decisions 15 and 33: the given page never shows a code on arrival. Showing it is a press that writes a record entry first, and the press lives on the one-plan page | `mint` never shows a character of the code: the code is set sealed. `handover` is the moment after the press. A direction may also put the press on the given screen | Build owner (P4) |
+| C8 | The scene list draws `redeem`, `flipped` and `start` as a page the couple meets before starting, with their names. The App has no such page (section 4), and the redeem page may never read the console's tables, where the names live (DESIGN.md invariant I7) | Drawn as asked, as a proposal (P1, P3). Every couple scene also renders `?names=0`, the reading the App could build, and must hold there | Founder and build owner (Q7) |
+| C9 | `lock.md`: the venue console is dark; the rest of the App stays light | The couple's pages may take either Ink ground. A dark couple page departs from "the rest of the App stays light"; the direction argues it in its notes | Founder (Q8) |
+| C10 | LANGUAGE 6 and SPEC 9: the given moment is done by 1400 | Venue moments keep 1400. The couple's arrival may run to 2400, once per arrival. The email's image keeps 1400 (REFERENCE-NOTES 1.2). Section 9 | Founder |
+
+---
+
+## 4. The real journey today
+
+From the App worktree `feat/venue-console` at `babb9aef`, read 3 December 2026. **Built** means in the App's source
+at that commit. **Designed** means specified in `docs/projects/venue-console/DESIGN.md` and not built yet. The
+console's screens are not built (they wait on the look); its server design is complete.
+
+### 4.1 The venue
+
+| Step | Where | What happens | State |
+|---|---|---|---|
+| 1 Home | `/app/venue` | The counter ("Who is it for?", the field, Give a plan), the shelf and the register | designed (SPEC 6) |
+| 2 Give | `/app/venue/give?key=<request key>` | Names, wedding date, how it reaches them. The server makes the key; a retry with the same key makes nothing new (I8). While `PLAN_EMAIL_ALLOWED` is false the email option is hidden (decision 39). Review mode shows the held email look at `?state=email-held` | designed |
+| 3 The give | `givePlansAction` | One transaction makes the plan, takes one of the 80 and writes the record (I4). No result carries a code | designed |
+| 4 Given | `/app/venue/given/<request key>` | The lines of that give, in order. No code or link on this page; each line links to its plan (D47, decision 33) | designed |
+| 5 Hand it over | `/app/venue/plans/<plan id>` | A press runs `revealHandoverAction`: it writes `plan_handover_read` first, allows 120 an hour, and refuses a plan that has started or been withdrawn, or a cancelled venue. The link is shown as text and never as something to open, because opening it while signed in would start the plan (5.4). Copy link, Copy code. Held in the page's memory only | designed |
+| 6 Print and QR | none | "Print the card" exists only in the lab (`master.html`, A6). No QR anywhere | lab only, and new |
+| 7 The email | `buildPlanEmail`, `send.ts` | Built and held: `PLAN_EMAIL_ALLOWED = false` everywhere until question F18 is answered. Sent from the App's one sender (`RESEND_FROM`, default "Signal Tasks"). Its test: the link and code after the first 120 characters of the text, no sender named, no length, nothing on the shared ban list (T2) | designed, held |
+
+### 4.2 The couple
+
+| Step | Where | What happens | State |
+|---|---|---|---|
+| 1 The link | `https://app.signalstudio.ie/redeem/<code>` | Carried by a text message, a QR, print or email | designed (`redeemLink`) |
+| 2 Hand-off | the proxy | Before sign-in runs, the code goes into a cookie (httpOnly, Secure, path `/redeem`, about 30 minutes) and the answer is 303 to `/redeem/continue` with no referrer, so no later address holds the code (decision 38) | designed. At `babb9aef` the page sends a signed-out visitor to `/sign-up?redirect_url=/redeem/<code>`, with the code inside the address |
+| 3 Sign up | `/sign-up?redirect_url=%2Fredeem%2Fcontinue` | Clerk's sign-up, or sign-in. It cannot see the code | built page, designed address |
+| 4 Continue | `/redeem/continue` | Signed in: reads and clears the cookie, then 303 back to `/redeem/<code>` once | designed |
+| 5 Redeem | `/redeem/<code>` | A signed-in visit starts the plan at once (`redeemCompCodeAction`), 548 days from that moment. The result card: "Redeemed", "You're on Wedding suite until <date>.", the code in mono, "Open the workspace". Page title "Redeem, Tasks" | built |
+| 6 Their plan | `/app/tasks?welcome=venue&v=<venue slug>` | The wedding template applied; a welcome card names the venue | built |
+| 7 Dead ends | `/redeem/<code>`, after signing in | Withdrawn by the venue: "This access is no longer available." Started on another account: "All redemptions on this code are used up." Mistyped: "We don't recognize that code." The same account again: success | built |
+| 8 Typing the code | Settings, under Access code | "Redeem an access code you received from Signal Studio or your venue." | built |
+| 9 Analytics | `/redeem`, `/invite` | To be outside analytics with no referrer (decision 38). At `babb9aef` `/redeem` still loads the analytics tag (REFERENCE-NOTES 1.9) | designed |
+
+A venue code starts one plan for one account (its quantity is one). The second person joins through the plan's own
+project invitation, never through the code. Studio's site also has `signalstudio.ie/redeem/<code>`, a page that
+looks a code up before sign-in (seen on Studio's main checkout); the console's link does not use it.
+
+### 4.3 The scenes against the real journey
+
+| Scene | Real counterpart | What this study changes |
+|---|---|---|
+| `give` | 4.1 steps 1 and 2 | look and feel |
+| `mint` | 4.1 step 3 into step 4 | look and feel; still no code on arrival |
+| `handover` | 4.1 step 5 | look and feel; showing the code stays a press (P4 puts it on Given too) |
+| `print` | 4.1 step 6 | new (P5) |
+| `email` | 4.1 step 7 | look and feel; still held |
+| `redeem` | none: the couple meets sign-up first (4.2 steps 2, 3) | proposal (P1, P3) |
+| `flipped` | none | proposal (P1) |
+| `start` | the hand-off into sign-up (4.2 steps 2 to 4) | look and feel of the hand-off (P1) |
+| `gone` | 4.2 step 7 | look, feel and words |
+
+---
+
+## 5. What this study may change, and may not
+
+**May change:** the look, the motion, the words (within T2), the object, the composition of give, given and
+handover, the email's design (subject, preheader, body, image, plain text), the printed card, the result and
+dead-end cards, and the moment between a press and the next page.
+
+**May not change:** when and how a plan is made (one request key, one transaction); showing the code as a press
+with its record entry and its limit; that a started plan shows no code and cannot be withdrawn; what any page reads;
+the link's shape; the hand-off and its cookie; when a plan starts (a signed-in visit to `/redeem/<code>`); the
+length (548 days from the start); the attempt limits; analytics off on `/redeem` and `/invite`; the routes; the
+sender; the email switch; the shelf's arithmetic.
+
+**Proposals** a direction may draw. Each is named in its notes as needing a build decision:
+
+- **P1 · A page the couple meets before starting** (`redeem`, `flipped`, `start`). It needs a route that shows
+  something before a plan starts and a press to start, in place of starting on a signed-in visit. In its favour:
+  link scanners open links before people do, so a press to start is safer (REFERENCE-NOTES 1.8). Where it lives,
+  and what it may read before sign-in, are build decisions. The App deliberately offers no lookup before the attempt
+  limits run (`src/server/actions/comp.ts`, lines 225 to 228).
+- **P2 · The venue's name on the couple's pages.** Each venue code's own record carries the venue's name
+  (`sponsor_name` in the code's notes), so redemption can read it without console code. The page needs one more
+  field.
+- **P3 · The couple's names on the couple's pages.** They live only in the console's own table, which redemption may
+  never read (I7). Not buildable as the App stands, hence `?names=0`.
+- **P4 · Showing the code from the given screen** as well as from the plan page. Still a press, never on arrival.
+- **P5 · Print and QR in the App**: a print view and a QR encoder in the bundle. Never a QR service.
+- **P6 · The email option shown disabled** rather than hidden while email is off.
+
+---
+
+## 6. The scenes
+
+Exactly these nine. One object travels through all of them. Dara Flynn is at Glenmara House's front desk on
+Wednesday 14 April 2027 at 10:40, and the couple are Orla & Conor (section 8).
+
+### `give` · the counter
+
+- **For the venue:** Dara types two names and, in the same instant, sees the thing they will receive take shape. She
+  chooses how it reaches them and makes it, in under a minute, unaided.
+- **For the couple:** if they are at the desk, they watch their names become the object.
+- **Must show:** the counter inside the App's shell (the rail at 1440; the top bar and the row of places at 390, SPEC
+  4.1). "Who is it for?" (it may rewrite itself to name them, SPEC 5.10). The names field holding "Orla & Conor",
+  and the wedding date "10 June 2028" in its optional field. The object taking the names as typed, on every input
+  event, in the same frame; initials keep their accents; the object with nothing typed is designed, never blank. How
+  it reaches them: **hand it over** chosen (a link and a code to copy, show, text or print), and email visible but
+  unavailable, with one plain sentence that promises no date and blames nobody. The one indigo give action, in plan
+  words, with its consequence in the venue's numbers ("This is plan 24 of 80. 56 will be left."). Bad input makes
+  nothing: pressing with no names marks the field and says why (SPEC 5.13).
+- **Motion:** typing is instant. A changed initial may settle over at most 140. The switch thumb travels 220.
+  Nothing else moves.
+- **Sizes:** 1440 x 900, 390 x 844.
+
+### `mint` · the moment the plan is given
+
+- **For the venue:** proof at a glance that a real plan was made, that it took one of this year's 80, and that it is
+  in the register, with the next step already in hand. This is where "Is it cool, visually impressive?" is
+  answered, and Dara must never wait on it.
+- **For the couple:** the object made here is exactly the one they will receive.
+- **Auto-plays on load.** Settled, it must show:
+  - The object made: finished, named, from Glenmara House.
+  - The code set but sealed: its place on the object made and closed, with no character of the code anywhere in the
+    page (C7).
+  - "Your plans this year": square 24 leaves "left" and is drawn as given and not started; the indigo ring moves to
+    square 25; the numeral rolls 57 to 56, only the changed digit; the shelf still shows 80 squares. The square's
+    journey is part of the moment: the square may travel into the object (the plan is made from the year), or the
+    object may send a copy into the square (SPEC 9.3). Either way it ends as above.
+  - The register's new line, marked as new: Orla & Conor · Wedding 10 Jun 2028 · By hand · Not started · Today.
+  - The next step, live from the first frame: the press that shows the link and code, and "Give another".
+  - The live region says once: "Plan made for Orla & Conor. 56 plans left this year." Focus moves to the headline.
+- **Motion:** at most 1400 to still at 1440, at most 900 at 390. Any key, press or wheel settles everything at once.
+  Nothing is disabled while it plays.
+- **Sizes:** 1440 x 900, 390 x 844.
+
+### `handover` · at a busy desk, or on the phone
+
+- **For the venue:** get the plan to the couple in one move, whichever way suits them: across the desk, by text
+  message, read aloud on a call, or on paper.
+- **Shows the moment after the press** that reveals the link and code. The replay shows the press itself.
+- **Must show:**
+  - The link as text (mono, breaking only after `/`), never as something to open, with Copy link.
+  - The code, large enough to read across a desk and aloud on a call, exactly as it is (`VENUE-RCNW6-GFTH8`, its own
+    dashes, never regrouped), with Copy code.
+  - **Show to the couple:** a view Dara can turn towards them, holding the QR (the link only) large, the object and
+    their names, and nothing about any other couple. It opens with `?show=1`; Escape closes it and returns focus.
+  - Print the card.
+  - Email unavailable, in one plain sentence, with no promise of when.
+  - Copy: the label becomes "Copied" at the button's kept width, a 12 px `#10b981` check draws over 220, and it
+    reverts at 1400. The live region says what was copied. The clipboard holds exactly the link
+    (`https://app.signalstudio.ie/redeem/VENUE-RCNW6-GFTH8`) or exactly the code.
+- **Sizes:** 1440 x 900 and 390 x 844, each also with `?show=1`.
+
+### `print` · the printable card
+
+- **For the venue:** a card Dara prints on the desk's A4 office printer and hands across the desk, that looks as if
+  it came from Glenmara House and Signal Studio, not from an office printer.
+- **For the couple:** they can start from the card alone, months later.
+- **Must show:** the object, their names, the venue, the QR (the link only), the code, and one line on how to start
+  (scan it, or type the link). On screen at 1440 x 900, the sheet as it leaves the printer.
+- **Print rules:** `@media print` shows only the card and sets `@page`. It fits one side of an A4 sheet (the card at
+  A6 with crop marks, or a fold), at least 5 mm clear of every edge. It reads in greyscale, since most office
+  printers are mono lasers: the QR and the code are pure ink on white, and no solid ink or indigo area covers more
+  than a quarter of the card's face. No motion in print. The object here is in flat lock fills (T9).
+- **Sizes:** 1440 x 900, plus the printed page.
+
+### `email` · as it would arrive
+
+- **For the couple:** they recognise the venue at once, see the object, and know what to do. Nothing looks like a
+  charge or a scam.
+- **Must show:**
+  - Above the email, the inbox as it arrives: From **Signal Studio** (C3), the subject, the preheader.
+  - The object as the email's image. Its first frame carries the whole message: the venue, what it is, and the
+    names if the image carries them.
+  - One button, "Start your plan": live text, indigo fill, white label, at least 44 tall, its `href` exactly the
+    redeem link. Under it, in words, where it goes ("It opens app.signalstudio.ie.").
+  - The code once as text, below the button, with how to use it (C5).
+  - At most one sentence on what the venue can and cannot see (T5). No sender line (C3). No length (C4).
+  - The plain-text part, shown with `?text=1`.
+- **Dark:** `?mode=dark` is the direction's own dark render. The notes say what a full-inversion client (Gmail on
+  iPhone, Outlook on Windows) does to it and why it still reads (REFERENCE-NOTES 1.3).
+- **Sizes:** 600 x 1100 and 390 x 844, each also `?mode=dark`; 600 x 1100 also `?frame=first` and `?images=off`.
+
+### `redeem` · the link opens on a phone
+
+- **For the couple:** the moment it becomes theirs. The object arrives (auto-plays) with the venue and their names,
+  one line on what this is, and one primary action, "Start your plan". How to turn it over is obvious.
+- **Must show:** the object, Glenmara House, Orla & Conor, the one line, the action, and the way to turn it over.
+  It may say once "It runs 18 months from the day you start it." (C4). It never shows the venue's numbers.
+  `?names=0` holds without the names (P3).
+- **Motion:** at most 2400 to still. The action is present and live from the first frame; the venue, the names and
+  the line are legible by 900.
+- **Sizes:** 390 x 844, 1440 x 900; 390 x 844 also `?names=0`.
+
+### `flipped` · the object turned over
+
+- **For the couple:** the back holds the code and the way in.
+- **Must show:** the code exactly, in mono, with Copy code; Start your plan; one line on the code (keep it to type in
+  later, in Settings under Access code; it starts one plan, and the other person joins from inside it); a way to
+  turn back. Turned by tap, click or keyboard, and announced (T8).
+- **Motion:** the turn takes 560 to 900 on the travel curve. A second press reverses from wherever it is.
+- **Sizes:** 390 x 844, 1440 x 900; 390 x 844 also `?names=0`.
+
+### `start` · after Start your plan
+
+- **For the couple:** a clear, calm hand-over to making their account, with the object kept in view or in mind.
+- **Must show:** the object settling (the direction's gesture), then one sentence ("Make your account, and your
+  plan starts.", or better). It ends on a neutral stand-in for the App's sign-up page, labelled as such, with no
+  input fields and no Clerk marks. That page shows no code and no names, because it cannot know them: the code sits
+  in a cookie that only the `/redeem` paths read.
+- **Motion:** navigation begins within 140 of the press. The moment takes at most 900 and covers the load; it never
+  holds the next page.
+- **Sizes:** 390 x 844, 1440 x 900.
+
+### `gone` · a link that no longer works
+
+- **For the couple:** a kind, clear dead end that leaves them knowing what to do. They meet it after making an
+  account (4.2 step 7), so it must not feel like a trap.
+- **Must show:** `?why=withdrawn` (the default; the venue took the plan back) and `?why=started` (it was started on
+  another account). What happened, in one sentence. One next step: for withdrawn, ask whoever gave it to you; for
+  started, if it was your partner, ask them to add you from inside the plan. Signal Studio's help address
+  (hello@signalstudio.ie, as the App shows today). No code, no names, no venue (P2 would allow the venue).
+- **Motion:** arrival at most 560. No celebration and no drama.
+- **Sizes:** 390 x 844 and 1440 x 900, each for both readings.
+
+---
+
+## 7. The truths, as testable rules
+
+**T1 · Look: Ink, locked.**
+- Colour: only these, at any alpha, in CSS and SVG (fill, stroke, `stop-color`): `#111111` `#4f46e5` `#ffffff`
+  `#6f68ee` `#4338ca` `#6366f1` `#fafafa` `#f4f4f5` `#3f3f46` `#71717a` `#d4d4d8` `#a1a1aa` `#0f0f10` `#161618`
+  `#1d1d20` `#10b981` `#f59e0b` `#ef4444`. Gradients only between them. No `filter`, `backdrop-filter`,
+  `mix-blend-mode` or `color-mix()`, and no `opacity` used to dim text (the gate cannot see it).
+- Type: Geist and Geist Mono from `../fonts/Geist.woff2` and `../fonts/GeistMono.woff2`, weights 400 and 600, sizes
+  11, 12, 13, 15, 16, 17, 20, 28, 38, 64, 96, 128 and 288 only, an explicit line height on every text element. Mono
+  never carries a sentence.
+- Radii 0, 2, 4, 6, 8, 10, 12, 16, 24 or 999; a radius never animates (scale with transform).
+- Durations and curves from section 9 only, in CSS transitions, keyframes and the Web Animations API alike.
+- WCAG AA contrast for every text node on its real backdrop.
+- CSS, inline SVG and the Web Animations API only: no libraries, no remote requests, no images from the web, no
+  `position: fixed`.
+- Boldness comes from scale, composition, type, the object, light drawn in lock colours at an alpha, and motion.
+  Never from a new colour. The console chrome keeps SPEC 2 to 5; the object takes C1 and C2.
+- *Test:* the elevate audit at every scene and size reports nothing; a scan of the file finds no colour literal off
+  the list; `document.getAnimations()` during each replay lists only ladder durations and the two curves; no request
+  leaves the file.
+
+**T2 · Words.**
+- "Plan" for what a couple receives. Never on screen, in the title or in the email: membership, member, licence,
+  license, subscription, voucher, coupon, gift card, card number, credit, balance, seat, invitation or invite (the
+  App's words for joining someone else's project), redeem, redemption, claim, unlock, activate, generate, mint,
+  issue, expires, expiry, valid.
+- Length only as C4 allows. Never "for the next 18 months", "three months after", a countdown or an end date before
+  a couple starts.
+- No price: no €, no sum of money, and no "free", "paid", "cost", "charge" or "reduced rate".
+- In the email and the venue's sentences, nothing on the App's shared ban list: `/Signal Studio will|in touch|will
+  reply|arrange/i`, `/Sent by/i`, `/€|discount|reduced rate/i`, `/\bVAT\b/`, `/licen[cs]e/i`, `/GDPR|complian/i`.
+- Plain, active, sentence case. No exclamation marks, no em or en dashes as punctuation, nothing from the banned
+  lists in `studio/BRAND.md` section 3.
+- The venue is named in the first line a couple reads. "With the compliments of Glenmara House" may be bettered.
+- A couple never sees the venue's numbers (plan 24 of 80, the allowance, plans left).
+- Names appear exactly as typed, with their accents.
+- *Test:* a word scan of each scene's visible text, its page title, and the email's subject, preheader, HTML and
+  plain text.
+
+**T3 · Not a payment card.**
+- None of: a chip or its contacts, a contactless mark, a card-network mark or lookalike, a hologram, a 16-digit or
+  4-4-4-4 number layout, "valid thru", any month and year date (MM/YY), a cardholder line in capitals at the foot,
+  a magnetic stripe, a signature panel, a three-digit block.
+- The object's proportion is not between 1.50 and 1.70 in either orientation (a bank card is 1.586).
+- No moving sheen or glint across the object's face (C1).
+- The code is shown exactly as it is, never regrouped.
+- Nothing in the journey asks for money, a card or bank details. No urgency.
+- *Test:* the object's box measured in every scene; a scan for the word list, for `\d{2}/\d{2}` and for groups of
+  four digits; at the panel, every seat answers from the `email` and `redeem` frames at 390: "would a couple think
+  this charges them?"
+
+**T4 · Code custody.**
+- The code (`VENUE-RCNW6-GFTH8`) and the link appear as text only in `handover` (after the press), `print`, `email`
+  (once, below the button, C5), `redeem` (on the back face) and `flipped`. Never in `give`, `mint`, `start` or `gone`.
+- Never in the page title; in any element attribute (`aria-*`, `title`, `data-*`, `value`, `alt`, `id`, `class`)
+  except the `href` of the email's button and its text link; in an image source; in the study's own address; in
+  console output; or in storage.
+- A QR carries exactly the link. It is drawn as inline SVG by an encoder in the file: a true encoding (byte mode,
+  error correction M or higher, a four-module quiet zone), ink on white, at least 168 px across in the show view and
+  25 mm in print, with nothing laid over it. A decorative pattern fails.
+- The email's subject, preheader, image, and the first 120 characters of its plain text hold no code.
+- Analytics are off: none anywhere in the study, and any proposal for the couple's pages keeps `/redeem` outside
+  analytics.
+- *Test:* per scene, search `document.title`, every attribute, every image source and `location.href` for the code
+  and each of its parts (`RCNW6`, `GFTH8`); search the visible text per scene; read the clipboard after each Copy;
+  decode the QR from the `handover` and `print` frames before the founder sees them.
+
+**T5 · Privacy.**
+- The venue's scenes show only what the venue entered (the names, the wedding date) and the plan's state and day. A
+  hand-over needs no couple's address, so none is shown on the venue side.
+- Nothing inside a couple's plan appears anywhere.
+- The show view and every couple scene hold no other couple's name, date or code, in text or in attributes.
+- A privacy sentence to the couple says only what is true: the venue sees the names and date it typed, that they
+  started, and on which day, and nothing they plan inside it. It never mentions sharing with the venue (not built)
+  and makes no compliance claim.
+- *Test:* a scan for every other fixture label in `handover?show=1` and in each couple scene; the privacy sentence
+  read against this rule.
+
+**T6 · Email designed, switched off.**
+- Give and handover work completely with no email: handing over is the default and the whole of the venue's flow.
+- On the venue side, email appears only as unavailable, in one plain sentence, with no promise of when and no blame.
+- The `email` scene is designed for the day it is switched on (Q1, Q2). The `?nav=1` bar says "Designed for when
+  email is switched on. Plans go by link only today."
+- *Test:* `give` settles with hand-over chosen and email not choosable; `handover` has no email action that can be
+  pressed.
+
+**T7 · Email medium.** REFERENCE-NOTES Part 1 is the research; these are the rules.
+- No script in the email. Nothing means anything only through CSS animation, `:hover` or `:checked`.
+- The image: the object in flat lock fills (a GIF holds 256 colours, and gradients band). The first and the last
+  frames each carry the whole message. It plays once, in at most 1400, with no flashing and no full-frame zoom or
+  spin. It carries its own mat (no transparent edge), sets width and height, and its alt text carries the message.
+- `?frame=first` shows the still: what Outlook on Windows shows, and what readers who asked for less motion get
+  where the client allows it.
+- `?images=off`: the subject, the preheader, the greeting with the names, the sentence naming the venue and the
+  plan, the button, where it goes, the code and the footer still read, and the image's cell keeps its ground.
+- No image address carries a name, an initial, a code or a plan id. A per-couple image goes as an inline attachment
+  (`cid:`); otherwise one generic image with the names in live text. The notes say which.
+- Open and click tracking off. The button's `href` is the bare link, with no redirect and no query.
+- Live text still looks right in Arial and Segoe UI; anything that needs Geist sits in the image.
+- Body text 16 or more, one heading, `lang` set, layout tables with `role="presentation"`.
+- Outside the image, the message uses only what email renders: block and table layout, no flex, grid or
+  positioning. Every alpha colour has a solid lock fallback (on ink, `#d4d4d8` for sentences, `#a1a1aa` for labels,
+  `#3f3f46` for rules).
+- The email's own markup stays under 60 KB, with no base64 images.
+- Subject and preheader name the venue and say "plan", hold no "redeem", "claim", "gift card", "voucher" or "code",
+  and no urgency. The subject stays under about 60 characters.
+- *Test:* computed `display` and `position` inside `[data-email-body]` outside `[data-email-image]`; the
+  `?images=off` and `?frame=first` frames read complete; the byte length of `[data-email-body]`; the first 120
+  characters of `[data-email-text]` hold no code and no link; the word scans of T2.
+
+**T8 · Accessibility.**
+- Turning over: a real button (or the object made a button) with an accessible name and `aria-pressed` or
+  `aria-expanded`. Enter and Space turn it. The hidden face is `inert` and `aria-hidden`. A polite live region says
+  which face now shows, in a sentence. Focus stays on the control.
+- Focus is visible on both grounds (a 2 px ring, ink on paper, white on ink), never animated, never removed.
+- Every control's hit area is at least 44 px at every size, grown with an absolutely placed `::after` where the drawn
+  box is smaller.
+- Every scene can be completed by keyboard alone. Escape closes the show view.
+- The QR has a text alternative, and the link is there as text too.
+- Reduced motion as section 10.
+- *Test:* a keyboard script per scene; the audit's target and contrast checks; the live region's sentences read back.
+
+**T9 · One object.**
+- One object, one proportion and one identity across `give`, `mint`, `handover`, `print`, `email`, `redeem`,
+  `flipped` and `start`.
+- It works at three sizes: the hero (the counter and the couple's scenes), about 200 wide (the master's plan panel;
+  shown once in `mint` or `handover`), and print.
+- It holds in flat lock fills (email and print) as well as with light on screen, so its identity never rests on
+  its finish.
+- It holds "Clodagh & Marcus" and the stress label "Siobhán-Áine & Maximilian" without overflow, ellipsis or a size
+  off the ramp, and it holds with nothing typed.
+- It carries no plan number and no venue count.
+- *Test:* measure the object in each scene; type each stress label into `give`.
+
+**T10 · The shelf.**
+- Always 80 squares, in order: started, given and not started (undelivered first), left. A gift fills the first empty
+  square and nothing else moves.
+- Before `mint`: 16 started, 7 given and not started (Clodagh & Marcus undelivered, drawn with the red ring), 57
+  left, square 24 ringed in indigo. After: 8 given and not started, 56 left, square 25 ringed.
+- On screen a square is "a square" or "a plan", never "a seat".
+- *Test:* count the squares and their states before and after `mint`; read the numeral.
+
+---
+
+## 8. Invented names and numbers
+
+From `fixture.js`, except where marked. The App repository is public: nothing real, ever.
+
+- **Venue:** Glenmara House. Joined 1 March 2027; 80 plans a year, renewing 1 March 2028.
+- **At the desk:** Dara Flynn, coordinator. The owner is Róisín Kehoe.
+- **Clock:** Wednesday 14 April 2027, 10:40, Europe/Dublin.
+- **The couple:** Orla & Conor (the fixture's `draft`), initials O and C, wedding Saturday 10 June 2028,
+  `orla@example.com` (shown only in the `email` scene's To line).
+- **Their plan, invented for this study** (the fixture has none for the draft; typed by hand, never minted, unlocks
+  nothing, in the code alphabet that leaves out 0, O, 1, I and L): code `VENUE-RCNW6-GFTH8`, link
+  `https://app.signalstudio.ie/redeem/VENUE-RCNW6-GFTH8`. Plan id `p-25` if one is needed; never on screen.
+- **The year:** given 23 of 80, becoming 24. Started 16. Given and not started 7, becoming 8. Left 57, becoming 56.
+  The ringed square is 24, then 25. The register holds 24 plans, including Kate & Daniel, withdrawn and back on the
+  shelf.
+- **The new register line:** Orla & Conor · Wedding 10 Jun 2028 · By hand · Not started · Today.
+- **Dead ends:** withdrawn, the plan for Kate & Daniel (withdrawn 26 March 2027 by Róisín Kehoe); started on another
+  account, the plan for Áine & Stephen (started 9 April 2027). Neither name appears in `gone`.
+- **Stress labels:** "Clodagh & Marcus" (the longest in the fixture), "Áine & Stephen" (an accented initial),
+  "Siobhán-Áine & Maximilian" (invented here, for length and accents).
+- **Help address:** hello@signalstudio.ie, as the App's redeem card shows today. **Domain:** app.signalstudio.ie.
+
+---
+
+## 9. Motion budget
+
+**Two curves, each with one job.**
+- `--ease: cubic-bezier(0.23, 1, 0.32, 1)`, the decks' settle: anything that arrives, answers or changes state.
+- `--travel: cubic-bezier(0.77, 0, 0.175, 1)`: anything that travels and stays: the square's journey, the object's
+  flight, the turn, a switch thumb, a view sliding in.
+
+**The ladder, in milliseconds:** 0; 80 a press; 140 hover, exits, cross-fades; 220 a choice, a value swap, a digit
+roll, a check drawing; 360 a landing; 400 a view over the page; 500 a ping; 560 one object moving; 900 a turn or a
+large object travelling; 1200 and 1400 only as the total of a whole moment. Delays are not durations; staggers step
+in 16, 40 and 80. A GIF counts frame delays in hundredths of a second; its beats follow the same ladder.
+
+**Rules,** from SPEC 9.1, binding:
+- The settled frame is designed first and says everything. Motion lives under `html.anim`.
+- Opacity and transform only; a 3D transform is allowed for the turn, with the back faces hidden. Never transition a
+  colour between two hexes: change one hex's alpha, or cross-fade two layers.
+- Any key except Tab, any press and any wheel settles everything at once (`still()`). A moment interrupted by input
+  lands in its settled frame.
+- Nothing loops. Nothing waits: every control is live from the first frame, and no navigation is held for motion.
+- A venue at a busy desk never waits on an animation. The venue's moments can be skipped, and carry on while Dara
+  works.
+
+| Moment | Scene | Total to still | Ready when |
+|---|---|---|---|
+| The object writes itself | `give` | the same frame as the key; a changed initial may settle in 140 | always |
+| How it reaches them | `give` | the thumb travels 220 | always |
+| The gift: made, sealed, the square, the line, the numeral | `mint` | 1400 at 1440; 900 at 390 | headline, next step and Give another live from the first frame |
+| The link and code land after the press | `handover` | 360 | Copy is live at once |
+| Copy | `handover`, `flipped` | check 220; reverts at 1400 with a 140 fade | always |
+| Show to the couple | `handover` | opens in 400; closes in 220 | Escape works at once |
+| The card leaves the printer | `print` | on screen 900; none in print | always |
+| The email's image | `email` | 1400, played once | the first frame is complete |
+| The arrival | `redeem` | 2400, once per arrival | the action is live from the first frame; venue, names and the line legible by 900 |
+| The turn | `flipped` | 560 to 900 on `--travel`; a second press reverses from where it is | the new face's controls are live as it faces front |
+| The hand-off | `start` | 900; navigation begins within 140 of the press | never holds the next page |
+| The dead end | `gone` | 560 | always |
+
+Each direction's notes give every moment a verdict, animate or restrained, with the reason and its reduced form, as
+the App's contract requires for delightful moments.
+
+---
+
+## 10. Reduced motion
+
+- Under `prefers-reduced-motion: reduce`, followed live by a media listener, or with `?motion=off`, there is no
+  `html.anim`. Nothing travels, scales, turns in 3D, ripples or rolls.
+- The delight that remains is the settled frame itself (composition, type, the object and its light) and opacity
+  cross-fades of at most 220 on `--ease`.
+- `give`: the same, since typing is instant. `mint`: the settled frame (square 24 drawn as given, the ring on 25,
+  "56.", the new line marked new), its new parts fading in over 220. The turn: the two faces exchange in place by a
+  220 cross-fade, still a button and still announced. `redeem`: the object present at once, its light fading in over
+  220. `start`: a 140 fade, then the next page. `email`: the still image where the client honours the query, and a
+  GIF that already suits reduced motion where it does not (at most 1400, played once).
+- *Test:* with reduced motion emulated, `html` has no `anim` class, and every entry in `document.getAnimations()`
+  changes only opacity and lasts at most 220.
+
+---
+
+## 11. The reference screenshot
+
+A dark payments dashboard from another product. It stays out of this repository, and nothing in it is copied: no
+layout, colours, icons, names, figures or words. REFERENCE-NOTES Part 2 maps what it can teach the working views.
+For the gift, take three things only:
+
+- **Its finish.** Every line sits on one hairline and one left edge, and the dense sheet still feels expensive. The
+  chrome around the gift should feel that finished.
+- **A bright figure with a quiet tail.** One figure in full white with its tail dimmer. Ink already does this
+  ("56." over its unit).
+- **One lit object at rest in a dark room.** That is the gift's composition on ink.
+
+Leave its subject. It is a payments product, and the founder's credit-card idea also points at money. A couple who
+thinks they are being charged will not open the plan (T3). Take the finish, never the subject: no balances,
+currency, payouts, transaction rows, tinted status pills behind words, or photos.
+
+---
+
+## 12. What each direction delivers
+
+**`gift/gift-<key>.html`**, one self-contained file. Fonts by `@font-face` from `../fonts/`. The invented data it
+needs is inlined from `fixture.js`, plus section 8.
+
+| Parameter | Values | What it does |
+|---|---|---|
+| `scene` | `give` `mint` `handover` `print` `email` `redeem` `flipped` `start` `gone` | the scene; default `give` |
+| `state` | the same nine, plus `email-dark`, `email-first`, `email-images-off`, `email-text`, `handover-show`, `gone-started`, `redeem-nonames`, `flipped-nonames` | an alias for the measured gate, which only sets `?state=` |
+| `nav` | `1` | a small lab bar: the scene switcher, Replay, and the T6 line. Without it, no replay control is in the page |
+| `mode` | `dark` | `email` in a dark-mode client |
+| `frame` | `first` | `email`: the image's first frame, still |
+| `images` | `off` | `email` with images blocked |
+| `text` | `1` | `email`: the plain-text part, in `[data-email-text]` |
+| `show` | `1` | `handover`: the view turned to the couple |
+| `names` | `0` | couple scenes without the couple's names (P3) |
+| `why` | `withdrawn` `started` | `gone` |
+| `motion` | `off` | reduced motion |
+| `at` | milliseconds | every animation paused at that time, for storyboard frames |
+
+- `window.__gift = { scenes, scene, replay(), settle(), at(ms) }` for the shooting and checking scripts. `replay()`
+  plays the scene's moment from its start, including the typing in `give` and the press in `handover`.
+- `mint` and `redeem` auto-play on load; every other scene opens settled.
+- The email lives in `[data-email-body]`, its image in `[data-email-image]`, its plain text in `[data-email-text]`.
+- The object carries `data-object` in every scene, so T3 and T9 can measure it.
+
+**`gift/gift-<key>.notes.md`**, beside it, like `../visual/k8.notes.md`: the object and why; the verdict for each
+moment (section 9); how the email's image ships (GIF and still, inline attachment or generic) and what a
+full-inversion client does to the email; which proposals (P1 to P6) the direction relies on; and any departure from
+this brief, argued.
+
+**Frames**, from the final file: `gift/shots/gift-<key>-<scene>[-<variant>]--<W>x<H>.png` at 1x, every size in
+section 6. Recordings of `mint`, the email's image, `redeem`'s arrival and the turn, watched before scoring.
+
+---
+
+## 13. How a direction is checked, and how to work
+
+**Checks.**
+- **The measured gate.** Per direction, `gift/audit-<key>/elevate.config.json`, copied from
+  `../visual/audit-k8/elevate.config.json` with `"master": "../gift-<key>.html"`, the scenes and the `state`
+  aliases as its states, and each scene's sizes. Run `audit.mjs --lab=<that folder> --viewport=<W>x<H>
+  --states=<the states at that size>`. Zero findings at every scene and size.
+- **The rules.** Every *Test* line in section 7.
+- **The rendered check.** Every frame shot from the final file, with no console error, no failed or remote request,
+  and no sideways scroll.
+- Then the blind panel, scored against the founder's words and this brief.
+
+**Working rules.**
+- Every browser run (Playwright, the audit, any screenshot script) goes through the shared queue, one at a time:
+  `powershell -NoProfile -ExecutionPolicy Bypass -File
+  <session scratchpad>/heavy.ps1
+  -Cwd <absolute dir> -Cmd "<command>"`. The machine has 16 GB shared with other agents.
+- Scripts import `@playwright/test` bare, as `../visual/shoot-visual.mjs` does; it resolves from
+  the user profile's `node_modules`.
+- Never start a development server. Open files by `file://`. Use absolute paths.
+- Write only your own `gift-<key>.*` files, your shots and your audit folder. Do not commit: one committer does that
+  at the end, and adds `gift/shots/*.png` to Git LFS in `.gitattributes`, as the lab's other shots are.
+- The App repository is public. Invented names only. The founder's screenshot stays out of it, and no deck words,
+  figures, names or images come into it.
+
+---
+
+## 14. Open questions this study does not decide
+
+| # | Question | Running default |
+|---|---|---|
+| Q1 | Who the couple's email comes from (F11; HQ question 5). The build design recommends Signal Studio, from a Signal-owned address, with the venue in the subject and the first line. The lab's "Sent by Signal Studio for Glenmara House" is refused by the App's email test (C3) | From "Signal Studio"; no sender line |
+| Q2 | The legal basis for emailing a couple at an address the venue typed (F18) | Link only. `PLAN_EMAIL_ALLOWED` stays false |
+| Q3 | Any price, including for more plans, and any statement of what a plan is worth | None anywhere, and no "free" |
+| Q4 | A phone wallet pass (Apple Wallet or Google Wallet). Apple's needs a paid developer account to sign passes: a purchase, so the founder's call | Not drawn. No add-to-wallet control in any scene |
+| Q5 | Whether the email may say how long a plan runs (C4) | No length in the email |
+| Q6 | Whether the code appears as text in the email (C5) | Once, below the button |
+| Q7 | A page the couple meets before starting (P1), and whether it may show the venue's name (P2) and their names (P3) | Drawn as a proposal; `?names=0` holds |
+| Q8 | Whether the couple's pages go dark with the console (C9) | Each direction argues its ground |
+| Q9 | Smaller build decisions: showing the code from the given screen (P4), print and QR in the App (P5), the email option shown or hidden while off (P6) | Drawn as proposals |
+| Q10 | Rendering the email on real clients needs a paid render service (a purchase) or email switched on in a test environment (REFERENCE-NOTES 1.10). Both are the founder's call | Designed to the rules in T7, unrendered on real clients |
