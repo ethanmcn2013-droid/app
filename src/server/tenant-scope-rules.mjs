@@ -117,6 +117,14 @@ export const STRONG_SCOPE_TOKENS = [
    */
   "sponsorId",
   "sponsor_id",
+  /**
+   * The venue console's own tenant key (ADR-009). A venue is resolved on the
+   * server from the session, never from client input, and every console read
+   * names it. See the "organisations" surface below, which turns weak tokens
+   * off so a read by id, token hash, address or slug alone is not scoped.
+   */
+  "organisationId",
+  "organisation_id",
 ];
 
 /**
@@ -253,6 +261,29 @@ export const TENANT_SURFACES = [
     ],
     globalTables: {},
   },
+  {
+    /**
+     * The venue console (ADR-009). The tenant is the venue, keyed on
+     * `organisation_id`. Weak tokens are off: by-authorized-id is not this
+     * surface's model, because the venue is the session's and never the
+     * caller's, so a read by id, token hash, address or slug alone fails and
+     * needs a written `isolation-ok:` reason. `sponsorId` stays strong: HQ's
+     * directory looks a venue up by it.
+     */
+    id: "organisations",
+    schema: "src/server/db/schema.ts",
+    roots: ["src/server", "src/app"],
+    tenantColumns: ["organisation_id"],
+    tables: [
+      "organisations",
+      "organisationMembers",
+      "organisationInvitations",
+      "organisationPlans",
+      "organisationEvents",
+    ],
+    globalTables: {},
+    weakTokens: [],
+  },
 ];
 
 /**
@@ -351,7 +382,9 @@ export function classifyRead(stmt, surface) {
     }
   }
   if (!evidence) {
-    for (const token of WEAK_SCOPE_TOKENS) {
+    // A surface may narrow or switch off the weak tokens; one that says
+    // nothing keeps the shared list, so the first three behave as before.
+    for (const token of surface.weakTokens ?? WEAK_SCOPE_TOKENS) {
       if (whereClause.includes(token)) {
         evidence = `${token} (in .where)`;
         break;
