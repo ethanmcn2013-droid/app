@@ -404,3 +404,12 @@ each verified step, never before I have checked the render.
 
 **Endings.** Either a unanimous 9.5, or the distance itemised again. There is no
 third.
+
+## 9. The founder's answers, recorded as they arrive
+
+| Decision | Answer, in his words | Recorded |
+|---|---|---|
+| 1. May the couple open the envelope themselves? | "Yes, they open it" | 3 December 2026, `lock.md` quote 19 on `design/venue-console-directions` (`0a0fbc28`) |
+
+Decisions 2 to 8 and his wider feedback are open. Nothing is planned or
+built until he gives it.
