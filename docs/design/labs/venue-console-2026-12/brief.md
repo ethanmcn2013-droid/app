@@ -84,12 +84,17 @@ the founder's additions drawn in full.
 
 ## Register and materials
 
-The App's v3 token layer (`src/ds/v3.css`, 24 September 2026), light theme,
-values copied unedited into `foundation.css`. Geist 400 and 600, Geist Mono
-400. One accent, indigo `#4f46e5`. Status by ink density and fill before hue;
-the v3 danger, warning and success tones are available for the states that
-are genuinely those things. Any new token is additive and declared in the
-direction that proposes it. Dark theme is out of scope until the lock.
+**Ink, locked by the founder on 3 December 2026** (`lock.md`, quote 14). The
+decks' lock (ink, indigo, white and indigo on ink) with the design system's
+neutrals and three status colours; Geist and Geist Mono at 400 and 600; the
+radii, durations, curves and type sizes in `elevate.config.json`. The roles
+and the argument are in `visual/SPEC.md` section 2. The venue console is dark
+throughout; the rest of the App stays light.
+
+Before the lock this section read: the App's v3 token layer (`src/ds/v3.css`,
+24 September 2026), light theme, copied into `foundation.css`, with dark
+theme out of scope until the lock. That is the register of the first build,
+kept as its record.
 
 ## The gate
 
@@ -119,7 +124,7 @@ the lock and both gates are green.
 - A plan opens beside the register as a panel carrying the couple's card, and
   as the whole page on a phone.
 - The allowance is on screen: 80 plans a year, given and left, drawn as a
-  shelf of 80 small cards (or, in the second room, a sentence and a rule).
+  shelf of 80 small squares (or, in the second room, a sentence and a rule).
   There is a route to more plans and no price anywhere.
 - Each started plan says how long it runs, as "at least", from the day the
   couple started and the date the venue entered. Nothing finer.
@@ -129,9 +134,9 @@ the lock and both gates are green.
 - An owner can invite a coordinator, a viewer or another owner. A venue
   always keeps one owner.
 - A viewer has one place, Totals, and sees no couple.
-- Three hues, each with one job: indigo is the one action in a view and the
-  mark for now; red is something that failed or cannot be undone; amber is
-  money standing. There is no green: "started" is words and solid ink.
+- Hue roles: withdrawn as rules on 2 December 2026 and set again by Ink on
+  3 December 2026. Indigo has one meaning, the plan being given, and each
+  status colour has one job, always beside words (`visual/SPEC.md` 2.3, 2.4).
 - Two rooms from three named decisions: `front` (counter or register),
   `allowance` (shelf or line), `density` (regular or compact). The panel
   grades the Counter room. The Register room must hold the same floor.
@@ -170,8 +175,8 @@ invented data. Nothing persists across a reload, and nothing is sent anywhere.
 - Everything is operable by keyboard alone. The first Tab reaches a skip
   link. One polite live region announces each action in a sentence.
 - Decisions the panel should argue with if it disagrees, but not report as
-  oversights: there is no price anywhere, including for extra plans; there is
-  no green; a couple's start is a day and never an hour; the daily picture
+  oversights: there is no price anywhere, including for extra plans; a
+  couple's start is a day and never an hour; the daily picture
   shows no numbers; the email's sender line and the "three months after the
   day" sentence are worded as recommended, not as decided (`lock.md`).
 
@@ -203,7 +208,8 @@ them; they are kept as the record of what was explored.
   80. A venue whose record carries no number still sees none.
 - **Voice**: `studio/BRAND.md`. Plain, active, sentence case, no exclamation
   marks, no em dashes.
-- **Tokens**: v3 only; additive proposals are named, never silently added.
+- **Tokens**: Ink's lock in `elevate.config.json` only; additive proposals
+  are named, never silently added.
 - **URL and naming contract**: `docs/SUITE_URL_AND_NAMING_CONTRACT.md`. No
   retired route names in copy.
 - **First contact**: a surface that needs explaining is not done.
@@ -212,7 +218,8 @@ them; they are kept as the record of what was explored.
 ## What is out of scope
 
 Native apps, venue self-sign-up, marketing pages, live payments, real email,
-the reporting engine, couple-side redesign, schools UI, dark theme, and price
+the reporting engine, couple-side redesign, schools UI, a dark theme for the
+rest of the App, and price
 and VAT copy (a founder question, including the price of extra plans). The
 allowance was a founder question and was answered at the lock.
 

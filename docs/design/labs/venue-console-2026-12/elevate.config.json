@@ -52,91 +52,75 @@
   "palette": [
     {
       "name": "Ink",
-      "hex": "#141414"
-    },
-    {
-      "name": "Text 2",
-      "hex": "#474747"
-    },
-    {
-      "name": "Text 3",
-      "hex": "#686868"
-    },
-    {
-      "name": "Control border",
-      "hex": "#878787"
-    },
-    {
-      "name": "Border strong",
-      "hex": "#d6d6d6"
-    },
-    {
-      "name": "Border",
-      "hex": "#e7e7e7"
-    },
-    {
-      "name": "Fill",
-      "hex": "#f1f1f1"
-    },
-    {
-      "name": "Sunken",
-      "hex": "#f7f7f7"
-    },
-    {
-      "name": "White",
-      "hex": "#ffffff"
+      "hex": "#111111"
     },
     {
       "name": "Indigo",
       "hex": "#4f46e5"
     },
     {
-      "name": "Indigo hover",
+      "name": "White",
+      "hex": "#ffffff"
+    },
+    {
+      "name": "Indigo on ink",
+      "hex": "#6f68ee"
+    },
+    {
+      "name": "Indigo hover on paper",
       "hex": "#4338ca"
     },
     {
-      "name": "Danger",
-      "hex": "#cd2b31"
+      "name": "Indigo hover on ink",
+      "hex": "#6366f1"
     },
     {
-      "name": "Danger text",
-      "hex": "#ac272c"
+      "name": "Paper soft",
+      "hex": "#fafafa"
     },
     {
-      "name": "Warning",
-      "hex": "#e5a93b"
+      "name": "Paper deep",
+      "hex": "#f4f4f5"
     },
     {
-      "name": "Warning stroke",
-      "hex": "#b87d14"
+      "name": "Ink soft",
+      "hex": "#3f3f46"
     },
     {
-      "name": "Warning text",
-      "hex": "#7d5710"
+      "name": "Ink faint",
+      "hex": "#71717a"
     },
     {
-      "name": "Spine border",
-      "hex": "#2c2c2c"
+      "name": "Ink ghost",
+      "hex": "#d4d4d8"
     },
     {
-      "name": "Spine text",
-      "hex": "#ececec"
+      "name": "Faint on ink",
+      "hex": "#a1a1aa"
     },
     {
-      "name": "Spine text 2",
-      "hex": "#b8b8b8"
+      "name": "Canvas",
+      "hex": "#0f0f10"
     },
     {
-      "name": "Spine text 3",
-      "hex": "#8f8f8f"
+      "name": "Raised",
+      "hex": "#161618"
     },
     {
-      "name": "Spine focus",
-      "hex": "#8b87f8"
+      "name": "Raised deep",
+      "hex": "#1d1d20"
     },
     {
-      "name": "Scrim",
-      "hex": "#0a0a0c"
+      "name": "Done",
+      "hex": "#10b981"
+    },
+    {
+      "name": "In flight",
+      "hex": "#f59e0b"
+    },
+    {
+      "name": "Blocked",
+      "hex": "#ef4444"
     }
   ],
   "families": [
@@ -154,29 +138,43 @@
       4,
       6,
       8,
+      10,
       12,
       16,
+      24,
       999
     ],
     "durations": [
       0,
-      0.12,
-      0.2,
-      0.32
+      0.08,
+      0.14,
+      0.22,
+      0.36,
+      0.4,
+      0.5,
+      0.56,
+      0.9,
+      1.2,
+      1.4
     ],
     "easings": [
-      "cubic-bezier(0.2, 0.8, 0.2, 1)",
-      "cubic-bezier(0.32, 0.72, 0, 1)"
+      "cubic-bezier(0.23, 1, 0.32, 1)",
+      "cubic-bezier(0.77, 0, 0.175, 1)"
     ],
     "typeRamp": [
       11,
       12,
       13,
-      14,
       15,
+      16,
+      17,
       20,
-      24,
-      40
+      28,
+      38,
+      64,
+      96,
+      128,
+      288
     ]
   },
   "console": {
@@ -219,7 +217,7 @@
     "consoleTitle": "Venue console Design Console",
     "consoleSub": "Drive the working master: give a plan, open one, withdraw one, change the room.",
     "consoleLead": "The real prototype with a control panel on it, not a picture of one.",
-    "variantsLead": "Two rooms from three named decisions: what the front door is, how the allowance is drawn, and how close the lines sit. Both keep to the same palette and both are live in the console.",
+    "variantsLead": "Two rooms from three named decisions: what the front door is, how the allowance is drawn, and how close the lines sit. Both keep to Ink and both are live in the console.",
     "frames": [
       [
         "home",
@@ -320,7 +318,7 @@
       [
         "room-counter",
         "Counter",
-        "The front door is the act of giving. The allowance is a shelf of 80 cards. Regular lines. This is the room the panel grades."
+        "The front door is the act of giving. The allowance is a shelf of 80 squares. Regular lines. This is the room the panel grades."
       ],
       [
         "room-register",

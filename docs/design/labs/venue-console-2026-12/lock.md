@@ -1,6 +1,7 @@
 # Venue console · direction locked · Register and Compliments, together
 
-**Picked by the founder, 2 December 2026.** Branch
+**Picked by the founder, 2 December 2026. Look locked to Ink by the founder,
+3 December 2026.** Branch
 `design/venue-console-directions`. Still exploration: a design master on
 invented data. No merge, no deploy, no real venue.
 
@@ -162,12 +163,46 @@ What this sets:
   founder's design lock. The six earlier treatments stay in `visual/` as the
   record and as references the judges compare against.
 
+## The founder's pick of the look: Ink
+
+On 3 December 2026 the founder saw the three treatments in his decks'
+language (Ink, Ink and paper, and Paper), scored blind with Gallery and the
+first build among them, and the art director's recommendation of Ink with
+grafts from the other two. His words:
+
+14. "Also, we are going to go with ink, the recommendation. So let's make
+    sure that's locked in, and any more kind of work gets done to that one.
+    That's my chosen one."
+
+What this locks:
+
+- **The look is Ink**, built as `visual/SPEC.md` describes: Ink as the base,
+  with the grafts and cuts listed in its section 0.3. The treatment itself is
+  `visual/k8.html`; the master is built to the spec, not copied from the
+  treatment.
+- **The venue console is dark throughout.** The recommendation he took said
+  so in its own words: Ink makes the venue console dark while the rest of the
+  App is light. The brief's "dark theme is out of scope" is superseded for the
+  venue console only. The rest of the App is unchanged.
+- **The measured gate is Ink's lock**, below, from `elevate.config.json`,
+  changed in the same commit as this section.
+- **Every further piece of work is on Ink.** Ink and paper and Paper stay in
+  `visual/` as the record and as references. The spec's section 11, on
+  switching to Ink and paper, is closed.
+- **Not settled by the pick**, and still the founder's: days waiting on plans
+  not yet started (running default: shown, counted only from the day the venue
+  gave the plan), whether Needs you lists only what failed or what only the
+  venue can do (running default: yes), and the questions in section 14.5 of
+  the spec.
+
+Only the founder reopens the look.
+
 ## Decisions this lock supersedes
 
 | Standing decision | Status after the lock |
 |---|---|
 | No price, allowance or cap appears anywhere (`DIRECTIONS.md`, point 5) | **Superseded in part by the founder.** The allowance is shown: 80 plans a year. Price still appears nowhere, including for extra plans, until the founder names one. |
-| Unlimited couples per venue (HQ decision D-020) | **Superseded by the founder, 2 December 2026:** 80 a year, more available to buy at a reduced rate. This agrees with "up to 80 couples included" on the decks and the live site. The HQ record is updated in Studio PR 301. |
+| Unlimited couples per venue (HQ decision D-020) | **Superseded by the founder, 2 December 2026:** 80 a year, more available to buy at a reduced rate. This agrees with "up to 80 couples included" on the decks and the live site. The HQ record is updated in Studio PR 301. On 3 December 2026, asked whether his 80 a year replaces Studio's commercial terms ("every booked couple, unlimited"), he answered: "Yes, 80 replaces it." The amending record of the terms is drafted in Studio for his review. |
 | The v3 app shell: ink sidebar, 48px top bar | **Stands.** B's three breaks are not carried over. |
 | Full-width page column (12 October 2026) | **Stands**, with one narrow exception argued in the master: the counter is a two-sided object on a measure, inside a full-width page. |
 | What a venue may see (the build brief's privacy boundary) | **Stands, unchanged.** Two things are added inside it, not beyond it: a "runs until" date computed from the day the couple started and the date the venue itself entered; and use across all couples together under the existing suppression rules. No per-couple activity, no last-used time, no ranking. |
@@ -212,12 +247,26 @@ founder's to overturn:
 
 ## The mechanical lock
 
-**Reopened on 2 December 2026 by the founder's objection above.** What
-follows is the first lock, kept as the record of what was tried. It is
-replaced when the new treatment is chosen, and `elevate.config.json` is
-updated in the same commit.
+**Locked to Ink on 3 December 2026** (quote 14). Enforced by the measured
+gate from this commit, from `elevate.config.json`. The argument for each
+value is in `visual/SPEC.md` section 2, and the technique in
+`visual/LANGUAGE.md`:
 
-Enforced by the measured gate from this moment, from `elevate.config.json`:
+- **Colour.** Eighteen values: the decks' ink, indigo, white and indigo on
+  ink; the two indigo hovers; the design system's neutrals on paper and on
+  ink (canvas, raised and raised deep); and three status colours for done, in
+  flight and blocked. Indigo has one meaning: the plan being given.
+- **Type.** Geist and Geist Mono, 400 and 600, on thirteen sizes from 11 to
+  288. Mono never carries a sentence.
+- **Corners.** 0, 2, 4, 6, 8, 10, 12, 16, 24 and the pill.
+- **Motion.** Eleven durations from 0 to 1.4 seconds, and two curves:
+  `cubic-bezier(0.23, 1, 0.32, 1)`, the decks' settle, and
+  `cubic-bezier(0.77, 0, 0.175, 1)`.
+
+### The first lock, replaced
+
+Reopened on 2 December 2026 by the founder's objection above, and replaced
+by Ink on 3 December 2026. Kept as the record of what was tried:
 
 - **Colour.** The App's v3 light tokens and its dark sidebar values, copied
   unedited: 22 values, of which three are hues. Indigo is the one action in a
@@ -256,12 +305,10 @@ Two rooms, as presets of three named decisions the file itself reads:
 
 ## What happens next
 
-Three treatments in the decks' language (ink-led, paper-led, and ink and
-paper in rhythm), each passing the measured token gate at desk and phone
-size, judged blind on six lenses with Signal Studio fidelity added and with
-Gallery and the first build among them unlabelled. The founder picks and
-locks the look. The master is rebuilt on it, with the first build kept as
-its structural base, and `elevate.config.json` takes the new lock in the
-same commit. Both gates green, the Design Console and the Elevation Log
-live, then round one of the blind panel as the baseline, and the loop toward
-9.5 from every seat.
+The founder picked Ink on 3 December 2026. The master is rebuilt on it to
+`visual/SPEC.md`, with the first build kept as its structural base: sixteen
+states, both rooms, four sizes. Then both gates green at every size, a
+recorded run of the gift and the first-of-day opening watched, the Design
+Console and the Elevation Log built and published, then round one of the
+blind panel as the baseline the founder asked for, and the loop toward 9.5
+from every seat.
