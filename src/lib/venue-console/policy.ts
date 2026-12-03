@@ -250,15 +250,26 @@ const CODE_IN_TEXT = /VENUE-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{5}-[ABCDEFGHJKMNPQ
 const ADDRESS_SHAPE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const ADDRESS_MAX = 254;
 
+/**
+ * True when a code can be read in the text, in any case, written with a
+ * ligature, or in compatibility forms such as full-width letters. Both the
+ * plain upper case and the upper case of the NFKC form are checked, so the
+ * fold only ever refuses more.
+ */
+function holdsCode(text: string): boolean {
+  return CODE_IN_TEXT.test(text.toUpperCase()) || CODE_IN_TEXT.test(text.normalize("NFKC").toUpperCase());
+}
+
 function isBlank(value: unknown): boolean {
   return value === undefined || value === null || (typeof value === "string" && value.trim() === "");
 }
 
 /**
  * The shape of a give. A label is refused when it holds "@" or when its upper
- * case holds a venue code: JavaScript's upper case folds lower case, mixed
- * case and ligatures such as "ﬀ", which SQLite's `upper()` does not, so the
- * table's CHECK is the backstop for ASCII case only. An email plan needs one
+ * case, or the upper case of its compatibility form, holds a venue code:
+ * this folds lower case, mixed case, ligatures such as "ﬀ" and full-width
+ * letters, which SQLite's `upper()` does not, so the table's CHECK is the
+ * backstop for ASCII case only. An email plan needs one
  * address, lowercased; a plan handed over keeps none. An empty date is no date.
  * The failing field never travels in an address (DESIGN.md 7.3).
  */
@@ -279,7 +290,7 @@ export function validateGiveInput(raw: unknown):
     const plan = row as Record<string, unknown>;
 
     const label = normalisePlanLabel(plan.label);
-    if (label === null || label.includes("@") || CODE_IN_TEXT.test(label.toUpperCase())) return { ok: false, field: `${at}.label` };
+    if (label === null || label.includes("@") || holdsCode(label)) return { ok: false, field: `${at}.label` };
 
     let weddingDate: string | null = null;
     if (!isBlank(plan.weddingDate)) {

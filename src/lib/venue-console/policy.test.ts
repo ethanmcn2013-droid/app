@@ -327,6 +327,13 @@ test("give input: a label with an address or a code in it is refused", () => {
   // The ligature folds to FF only under JavaScript's upper case.
   assert.equal("venue-abcde-ﬀghj".toUpperCase(), "VENUE-ABCDE-FFGHJ");
 
+  // Full-width letters are not folded by upper case alone; the compatibility form catches them.
+  const fullWidth = (text: string) => [...text].map(char => String.fromCharCode(char.charCodeAt(0) + 0xfee0)).join("");
+  for (const label of [fullWidth("VENUE-ABCDE-FGHJK"), fullWidth("venue-abcde-fghjk"), `Mara ${fullWidth("VENUE")}-ABCDE-FGHJK`]) {
+    assert.doesNotMatch(label.toUpperCase(), /VENUE-/, "upper case alone leaves full-width letters as they are");
+    assert.deepEqual(give([{ label, delivery: "code" }]), { ok: false, field: "plans.0.label" }, label);
+  }
+
   const accepted = give([{ label: "Ciara and Dónal, Venue hall", delivery: "code" }]);
   assert.equal(accepted.ok, true);
   if (accepted.ok) assert.equal(accepted.plans[0].label, "Ciara and Dónal, Venue hall");
