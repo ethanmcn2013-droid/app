@@ -282,8 +282,9 @@ square in `#6f68ee`; beside it the collapse toggle (16px icon, 44 hit). Then `VE
 - a mono index 11/16 fg3 (`01` to `05`; a viewer sees only `01 Totals`);
 - the label 15/20 fg3, the current one fg 600 (colour by alpha of one hex, never opacity);
 - a mono counter 11/16 fg3 right-aligned (Plans `23`);
-- an 8px `#ef4444` dot before the Plans counter while a plan is undelivered; an 8px `#f59e0b` dot beside Account
-  while a payment is due;
+- an 8px `#ef4444` dot straight after the Plans label (apart from the counter, so it reads with the word, not the
+  number) while a plan is undelivered; an 8px `#f59e0b` dot beside Account while a payment is due. While loading,
+  the counter is a 14 x 12 fill and no dot is drawn;
 - a 2px white bar on the left edge of the current place, gliding 220 on the travel curve.
 
 Foot: a rule, the person (32px initials in a `--rule2` ring, radius 999, mono 11/16; name 15/20 600; role 13/18
@@ -369,7 +370,8 @@ left. It is the only place on Home that says the renewal day.
 
 **The line** (register room, `allowance="line"`): the allowance sentence, then 80 ticks at pitch 6 (480 wide), 1px
 wide: started 1 x 12 fg, given 1 x 12 `--rule2`, undelivered 2 x 12 `#ef4444`, left 1 x 6 `--rule`, next 2 x 12
-`#6f68ee`. The same order as the shelf.
+`#6f68ee`. The same order as the shelf. Under it a still key, 10px below, in the legend's type: a tick swatch drawn
+in its grammar, then `STARTED 16`, `NOT STARTED 7`, `LEFT`, so nobody has to guess what a tall or short tick is.
 
 ### 5.5 Plans left
 
@@ -458,7 +460,7 @@ Sections, each under a `--rule2` top with a mono kicker, ordered by standing:
 |---|---|
 | Undelivered | FIX THE ADDRESS (red dot, the failure sentence, `form[data-form="address"]` with "Send to this address", solid fg) · HAND IT OVER · HOW LONG IT RUNS · SO FAR · TAKE IT BACK |
 | Sent or ready, not started | HAND IT OVER · HOW LONG IT RUNS · SO FAR · TAKE IT BACK |
-| Started | TIME LEFT · SO FAR · a sentence: "A plan that has started stays with its couple, so it cannot be taken back." |
+| Started | TIME LEFT · SHARED WITH YOU · SO FAR · a sentence: "A plan that has started stays with its couple, so it cannot be taken back." |
 | Withdrawn | SO FAR only |
 
 - **Hand it over:** the link in mono 13/18 fg2, the code in mono 17/24 fg, "Copy link" and "Copy code" side by side
@@ -471,6 +473,9 @@ Sections, each under a `--rule2` top with a mono kicker, ordered by standing:
   mono month labels every third month); the object figure `17` 38/40 with `months left` 17/24 fg2; then 17/24, in
   this form (a plan started 9 April 2027): "It runs 548 days from the day they started, 9 April 2027, so until at
   least 8 October 2028." No code and no link on a started plan.
+- **Shared with you** (started): only what the couple chose to share. When they shared their timeline, 15/20:
+  "**Their timeline.** Mara & Finn chose to share it with Glenmara House on 20 March." and a quiet "Open their
+  timeline" button. Otherwise: "Nothing. Sharing is their choice, and they have not shared their timeline."
 - **So far:** deck dots down a 1px `--rule2` spine: done is a 14px fg dot with a 9px check in `--bg`; to come is a
   1.5px `--rule2` ring; a failure is the red dot. Each step 15/20 ("Made today, 09:58 by Dara Flynn", "Sent by email
   to emma@example.com, today, 09:58", "Started 9 Apr", never an hour for a start). The action sits at the step it
@@ -662,8 +667,8 @@ place-keeping, roles (`VC.can`), privacy and numbers (`VC.counts`, `VC.term`) ex
 
 **`plans`.** Kicker `PLANS · 23 GIVEN THIS YEAR`; headline 38 "16 of 23 couples have started." with "Give a plan"
 right-aligned; find and filters; the season ahead; the register in three groups (Waiting 7, Started 16, Withdrawn 1)
-full width; the foot total under the double rule ("24 plans given since 1 March 2027. 1 withdrawn and back on the
-shelf."); footer.
+full width; the foot total under the double rule ("24 plans in your register since 1 March 2027: 23 given, 1 withdrawn and
+back on the shelf."; with nothing withdrawn, "23 plans given since 1 March 2027."); footer.
 
 **`plan` and `started`.** Plans with the panel open (5.9). The register keeps 8 columns beside it at 1440, with the
 time column narrowed to the figure only; the open line carries the inset bar. `plan` is the waiting plan in its
@@ -719,7 +724,9 @@ normal.
 
 **`viewer`.** Pauline. The rail has one place, `01 Totals`. Kicker `TOTALS · GLENMARA HOUSE`; left zone headline 64
 "16 of 23 couples have started." with one sentence; right zone the numeral, unit, sentence, shelf (undelivered drawn
-as given, no next seat, legend counts not pressable) and year ruler; then the Insights bands. No register, no Needs
+as given, no next seat, legend counts not pressable) and year ruler. Under the left zone's sentence, after a rule, THIS WEEK: the 28 line
+"Your couples planned on 6 of the last 7 days.", the seven day tiles at a smaller size, the legend and the threshold
+sentence, so the left zone is not empty beside the shelf. Then the Insights bands from the weeks band on. No register, no Needs
 you, no card, no give action, no season ruler. `#app` holds no couple's name, address or code in text or
 attributes.
 
@@ -748,7 +755,7 @@ checkpoint strip, then the register full width, then the footer. No 288 numeral,
 
 | Width | Shell | Home | Plans and the plan | Give | Insights |
 |---|---|---|---|---|---|
-| Under 768 | top bar and places row | single column (below) | lines are two rows of 64 or more; the plan is a page | single column; the preview follows the send button | bands stacked; day tiles in one row of seven at 44 each with weekday initials 15/20 |
+| Under 768 | top bar and places row | single column (below) | lines are two rows of 64 or more; the plan is a page | single column; the preview follows the send button | bands stacked; day tiles in one row of seven, each square, with the three-letter weekday 15/20 and no date |
 | 768 to 1023 | top bar and places row | the two bands | panel over the page with scrim | form above, preview below centred | one band per row |
 | 1024 to 1279 | rail | the two bands | panel beside an 8-column register | two zones | one band per row |
 
@@ -948,7 +955,7 @@ Geist sentence case and waiting lines keep days waiting.
   couple starts.
 - **The privacy boundary.** A venue sees what it entered (names, the wedding date, the address it typed), each plan's
   state and the day its couple started (never the hour), and totals under the suppression rules. Never: anything
-  inside a couple's plan, the redeeming account's address, last-active times, per-couple activity or rankings.
+  inside a couple's plan (except a timeline the couple has chosen to share, and only once they have), the redeeming account's address, last-active times, per-couple activity or rankings.
   Addresses appear only in the give form and the plan's panel. A started plan shows no code and cannot be withdrawn.
   A viewer's page holds no couple at all. Days waiting is computed only from the day the venue gave the plan.
 - **Small numbers withheld.** A count of couples under 3 and a rate out of fewer than 5 are replaced by words; a day

@@ -173,7 +173,7 @@ window.VC_FIXTURE = {
       { day: "2027-04-12", planning: true },
     ],
     /* Couples who used their plan at least once in each week, Monday first.
-       The current week has one counted day and too few couples to show. */
+       The current week is still being counted, so it is not shown yet. */
     weeks: [
       { start: "2027-03-01", couples: 6 },
       { start: "2027-03-08", couples: 9 },

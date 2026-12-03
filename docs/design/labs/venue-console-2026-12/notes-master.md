@@ -208,8 +208,10 @@ Actions: every button that does something carries `data-action`, some with
   `aria-disabled`, so a keyboard meets them and hears why. Enter opens
   nothing and says the note again. Everything already given still works.
 - **Cancelled.** No field, no give action, no card, no numeral, no shelf.
-  What stays is said and drawn ("16 of 23"), the register keeps its lines
-  without next steps.
+  The right zone says how many have started and draws only the started
+  seats, with no legend, so nothing reads as plans still to come. The
+  register keeps its lines without next steps; the waiting group is titled
+  "Not started", with no note, and each line says the day it was given.
 - **Loading.** A still trace of the page's objects (field, button, card,
   numeral box, seats, rows), no text blocks and no loop. `#main` is
   `aria-busy`, "Loading your plans" is said once, "Getting your plans" shows
@@ -258,10 +260,12 @@ and the unavailable, cancelled, due, loading, first and team states.
 
 ## Unfinished, or known to be wrong
 
-1. **The plan under 768 is partly to SPEC 8.** Hand it over now comes before
-   the card and facts, but the standing's action is not yet repeated as a
-   full-width button under the standing sentence, and the copy buttons sit
-   beside the link and code rather than full width.
+1. **The plan under 768 is to SPEC 8, with one gap.** The standing's action
+   sits full width under the standing sentence, then Hand it over with each
+   copy button full width under its well, then the card and facts. A ready
+   plan does not repeat "Copy link" as a standing button, because two
+   controls with the same action on one screen would say the same thing
+   twice; its Copy link is the first full-width button on the page.
 2. **Print has no print styles.** "Print the card" lays the card into
    `[data-printhost]` and calls `window.print()`; the printed page was not
    looked at.
@@ -276,6 +280,11 @@ and the unavailable, cancelled, due, loading, first and team states.
 6. **Not looked at in a frame:** `?allowance=shelf` in the register front,
    `?density=compact` in the counter front, and the long pages below their
    first screen at 1280.
+7. **The tablet counter band** (768) keeps its round-1 layout; the craft
+   note on it was judged a nit and left.
+8. **The register's compact "where it stands" column** can end in an
+   ellipsis at 1440 for "By hand, yesterday"; the full words are in the
+   line's open plan.
 
 ## Assumptions made
 
@@ -334,3 +343,101 @@ The audit totals are colours, weights, families, contrast, targets, radii,
 motion, ramp and leading. Frames were read back at every size for Home, and
 at the sizes that changed for the other states. They are working files and
 are not committed.
+
+## Round 2: the Ink master
+
+The founder chose Ink, the recommendation. This round applies the confirmed
+critique findings to it (fidelity F1 to F14, craft F1 to F12, utility U1 to
+U4, truth T1 to T5, access A1) and brings both gates to green again.
+
+### What changed
+
+- **Frames are settled.** The elevate `shots.mjs` now asks for reduced motion
+  and waits at least 600ms (or `shots.settle`) after fonts, so no state frame
+  catches the opening half way or loading before it speaks (F1, craft F1,
+  U1). That file lives in the shared skills, outside this repository, and is not
+  part of this commit.
+- **The season ahead** is redrawn: a 110 tall ruler inset by half the thumb,
+  the four-week band visible at rest, marks stacked in up to three rows
+  where they would touch, month labels dropped where they would meet TODAY
+  or RENEWS, and a 26 square thumb. On the phone it scrolls sideways in its
+  own row at 720 wide (F5, F7, craft F2, U2). It is fitted again once fonts
+  load.
+- **The register beside the panel** keeps a four-column line from a 560
+  container (1440 with the panel open), and the open line is scrolled into
+  view after fonts load. From 1240 with no panel the lines are compact, with
+  a short "Email, 12 Apr" under the standing (craft F3, T2).
+- **The rail** puts the red dot straight after "Plans", apart from the
+  counter; while loading, the counter and the as-of are still fills and the
+  dot is not drawn (U4, T5).
+- **The year ruler's so-far bar** sits on the baseline (F13, craft F10).
+- **Copy rows.** The link breaks only after a slash; the copy buttons are a
+  fixed 124 at desk and full width on the phone (F11, craft F7, F6).
+- **The plan on the phone** follows SPEC 8: the standing's action full width
+  under the standing sentence, then Hand it over, then the card and facts
+  (F6).
+- **How long it runs / Time left** follow SPEC 5.9: the dashed line then the
+  17/24 sentence; "16 months left" as the 38 figure with its words inline
+  (F11, craft F11).
+- **The wedding date fact** says it sits beside their names and does not
+  change how long their plan runs (F9).
+- **Given** says "Given · by hand" or "Given · by email", the spec's body for
+  each, "Given today", and text actions (F4, T4, craft F9).
+- **The plans foot** counts the register honestly: "24 plans in your register
+  since 1 March 2027: 23 given, 1 withdrawn and back on the shelf." (T1).
+- **Cancelled** draws only started seats and titles the waiting group "Not
+  started", each line with its given date (F2, T3).
+- **Insights.** The partial week says "Still being counted. Shown when the
+  week ends."; day tiles are square across the band with the date at the
+  head; the phone shows the three-letter weekday only; started against
+  waiting is two rows of squares (F3, F10, craft F6, craft F8).
+- **The viewer's left zone** carries this week's seven tiles under its
+  sentence, so it is not empty beside the shelf (craft F5).
+- **Legends** put a hidden comma between label and count for screen readers
+  (A1). **The line** of 80 ticks has a still key under it (U3).
+- **Give and Given right zone** centre the stack and its captions from 1024;
+  the email's From line spans the head and is never broken (F14, craft F4).
+
+### Recorded deviation (F8)
+
+The started panel shows SHARED WITH YOU, with Mara & Finn's shared timeline,
+because the brief's fixture has one couple who chose to share. SPEC 5.9 and
+12 did not list it; both are amended in this round to say a venue sees a
+timeline only when its couple has chosen to share it.
+
+### SPEC amended in this round
+
+5.1 (the dot after the Plans label; loading fills), 5.4 (the line's key),
+5.9 (SHARED WITH YOU), 6 `plans` (the foot sentence) and `viewer` (this
+week in the left zone), 8 (three-letter weekdays on phone tiles, square
+tiles) and 12 (the shared timeline exception).
+
+### Round 2 gates, at the four sizes
+
+Run on 3 December 2026, one at a time through the shared heavy queue, each
+measured run covering all sixteen states. No gate, config or assertion was
+changed.
+
+Pass 1 found two failures in the behaviour gate, both from this round's
+edits: the time-left figure and its words were flex items, so the panel's
+text read "16" and "months left" apart; and the phone plan put the card
+before Hand it over, pushing both copy buttons below 844. The figure is now
+inline, and Hand it over is ordered before the card as SPEC 8 says. Pass 1's
+eight measured runs were all green.
+
+Pass 2, on the final file:
+
+| Check | Command | Result |
+|---|---|---|
+| Measured, 1440 x 900, counter | `audit.mjs --lab=<lab> --json --viewport=1440x900` | exit 0. Totals all 0 |
+| Measured, 1440 x 900, register | the same with `--v=register` | exit 0. Totals all 0 |
+| Measured, 1280 x 800, counter | `--viewport=1280x800` | exit 0. Totals all 0 |
+| Measured, 1280 x 800, register | `--viewport=1280x800 --v=register` | exit 0. Totals all 0 |
+| Measured, 768 x 1024, counter | `--viewport=768x1024` | exit 0. Totals all 0 |
+| Measured, 768 x 1024, register | `--viewport=768x1024 --v=register` | exit 0. Totals all 0 |
+| Measured, 390 x 844, counter | `--viewport=390x844` | exit 0. Totals all 0 |
+| Measured, 390 x 844, register | `--viewport=390x844 --v=register` | exit 0. Totals all 0 |
+| Behaviour gate, full | `node interaction-check.mjs` | exit 0. 448 assertions, 0 failing |
+
+Frames were read back for every change at the sizes it touches. They are
+working files and are not committed.
