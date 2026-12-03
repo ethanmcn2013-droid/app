@@ -1,0 +1,13 @@
+{
+  "key": "k9",
+  "frames": [
+    "visual/shots/k9-home--1440x900.png",
+    "visual/shots/k9-give--1440x900.png",
+    "visual/shots/k9-plan--1440x900.png",
+    "visual/shots/k9-insights--1440x900.png",
+    "visual/shots/k9-home--390x844.png",
+    "visual/shots/k9-plan--390x844.png",
+    "visual/shots/k9-home--1440xfull.png"
+  ],
+  "problems": []
+}

@@ -1,0 +1,335 @@
+{
+  "name": "venue-console",
+  "product": "Venue console: a wedding venue gives each couple it books a private plan, then sees every plan, how long each has left, how many of its 80 a year remain, and how much its couples use them",
+  "master": "master.html",
+  "gate": 9.5,
+  "states": [
+    "home",
+    "give",
+    "noemail",
+    "given",
+    "plans",
+    "plan",
+    "started",
+    "insights",
+    "team",
+    "account",
+    "first",
+    "loading",
+    "due",
+    "cancelled",
+    "unavailable",
+    "viewer"
+  ],
+  "variants": [
+    "counter",
+    "register"
+  ],
+  "defaultVariant": "counter",
+  "viewports": [
+    {
+      "name": "390x844",
+      "width": 390,
+      "height": 844,
+      "isMobile": true
+    },
+    {
+      "name": "768x1024",
+      "width": 768,
+      "height": 1024
+    },
+    {
+      "name": "1280x800",
+      "width": 1280,
+      "height": 800
+    },
+    {
+      "name": "1440x900",
+      "width": 1440,
+      "height": 900
+    }
+  ],
+  "palette": [
+    {
+      "name": "Ink",
+      "hex": "#111111"
+    },
+    {
+      "name": "Indigo",
+      "hex": "#4f46e5"
+    },
+    {
+      "name": "White",
+      "hex": "#ffffff"
+    },
+    {
+      "name": "Indigo on ink",
+      "hex": "#6f68ee"
+    },
+    {
+      "name": "Indigo hover on paper",
+      "hex": "#4338ca"
+    },
+    {
+      "name": "Indigo hover on ink",
+      "hex": "#6366f1"
+    },
+    {
+      "name": "Paper soft",
+      "hex": "#fafafa"
+    },
+    {
+      "name": "Paper deep",
+      "hex": "#f4f4f5"
+    },
+    {
+      "name": "Ink soft",
+      "hex": "#3f3f46"
+    },
+    {
+      "name": "Ink faint",
+      "hex": "#71717a"
+    },
+    {
+      "name": "Ink ghost",
+      "hex": "#d4d4d8"
+    },
+    {
+      "name": "Faint on ink",
+      "hex": "#a1a1aa"
+    },
+    {
+      "name": "Canvas",
+      "hex": "#0f0f10"
+    },
+    {
+      "name": "Raised",
+      "hex": "#161618"
+    },
+    {
+      "name": "Raised deep",
+      "hex": "#1d1d20"
+    },
+    {
+      "name": "Done",
+      "hex": "#10b981"
+    },
+    {
+      "name": "In flight",
+      "hex": "#f59e0b"
+    },
+    {
+      "name": "Blocked",
+      "hex": "#ef4444"
+    }
+  ],
+  "families": [
+    "Geist",
+    "Geist Mono"
+  ],
+  "weights": [
+    400,
+    600
+  ],
+  "ladders": {
+    "radii": [
+      0,
+      2,
+      4,
+      6,
+      8,
+      10,
+      12,
+      16,
+      24,
+      999
+    ],
+    "durations": [
+      0,
+      0.08,
+      0.14,
+      0.22,
+      0.36,
+      0.4,
+      0.5,
+      0.56,
+      0.9,
+      1.2,
+      1.4
+    ],
+    "easings": [
+      "cubic-bezier(0.23, 1, 0.32, 1)",
+      "cubic-bezier(0.77, 0, 0.175, 1)"
+    ],
+    "typeRamp": [
+      11,
+      12,
+      13,
+      15,
+      16,
+      17,
+      20,
+      28,
+      38,
+      64,
+      96,
+      128,
+      288
+    ]
+  },
+  "console": {
+    "widths": [
+      1440,
+      1280,
+      768,
+      390
+    ],
+    "inline": [
+      "foundation.css",
+      "fixture.js",
+      "lib.js"
+    ],
+    "fonts": []
+  },
+  "explore": {
+    "variants": [
+      "a",
+      "b",
+      "c"
+    ],
+    "states": [
+      "home",
+      "give",
+      "given",
+      "plan",
+      "first",
+      "loading",
+      "due",
+      "unavailable",
+      "viewer",
+      "team"
+    ],
+    "note": "The three explore artboards (direction-a/b/c.html over data.js and kit.js) and their 120 frames. Frozen at the founder pick of 2 December 2026. shoot.mjs, build-compare.mjs and check-compare.mjs read this block."
+  },
+  "report": {
+    "title": "Venue console Elevation Log",
+    "kicker": "Signal Studio · Venue console · December 2026",
+    "consoleTitle": "Venue console Design Console",
+    "consoleSub": "Drive the working master: give a plan, open one, withdraw one, change the room.",
+    "consoleLead": "The real prototype with a control panel on it, not a picture of one.",
+    "variantsLead": "Two rooms from three named decisions: what the front door is, how the allowance is drawn, and how close the lines sit. Both keep to Ink and both are live in the console.",
+    "frames": [
+      [
+        "home",
+        "Home"
+      ],
+      [
+        "give",
+        "Giving a plan"
+      ],
+      [
+        "noemail",
+        "Email not set up"
+      ],
+      [
+        "given",
+        "A plan just made"
+      ],
+      [
+        "plans",
+        "All plans"
+      ],
+      [
+        "plan",
+        "One plan, waiting"
+      ],
+      [
+        "started",
+        "One plan, started"
+      ],
+      [
+        "insights",
+        "Insights"
+      ],
+      [
+        "team",
+        "Team"
+      ],
+      [
+        "account",
+        "Account"
+      ],
+      [
+        "first",
+        "First visit"
+      ],
+      [
+        "loading",
+        "Loading"
+      ],
+      [
+        "due",
+        "Payment due"
+      ],
+      [
+        "cancelled",
+        "Cancelled"
+      ],
+      [
+        "unavailable",
+        "Giving unavailable"
+      ],
+      [
+        "viewer",
+        "A viewer"
+      ],
+      [
+        "390x844",
+        "Phone"
+      ],
+      [
+        "768x1024",
+        "Tablet"
+      ],
+      [
+        "1280x800",
+        "Laptop"
+      ]
+    ],
+    "captions": {
+      "home": "The counter. One field, the card the couple will get beside it, and the year's 80 plans drawn as a shelf.",
+      "give": "How it reaches them: emailed, or handed over as a link and a code. The preview is what the couple receives.",
+      "noemail": "Email is not set up, so the plan can still be made and handed over by link.",
+      "given": "The moment after. The new line heads the register and the shelf has one fewer.",
+      "plans": "The register. Every plan on one ruled sheet, waiting above started, state said in words.",
+      "plan": "One plan beside the register: send again, copy the link, withdraw before it starts.",
+      "started": "A started plan. The day it started and how long it runs, said as at least.",
+      "insights": "All couples together. A day counts only when three or more used their plans.",
+      "team": "Who can give plans. An owner can invite another owner.",
+      "account": "Standing, the allowance year and a way to ask for more plans. No price.",
+      "first": "A venue with nothing given yet.",
+      "loading": "The shape of the page while it loads.",
+      "due": "Payment is due. What still works is said plainly.",
+      "cancelled": "After cancelling. Nothing already given is taken back.",
+      "unavailable": "Giving is switched off. Everything already given still reads.",
+      "viewer": "A viewer sees totals and no couple."
+    },
+    "variants": [
+      [
+        "room-counter",
+        "Counter",
+        "The front door is the act of giving. The allowance is a shelf of 80 squares. Regular lines. This is the room the panel grades."
+      ],
+      [
+        "room-register",
+        "Register",
+        "The front door is the sheet of plans. The allowance is a sentence and a rule. Compact lines."
+      ]
+    ],
+    "footNote": "Invented venue and couples throughout. Branch design/venue-console-directions, draft pull request 336 in the app repository. Nothing here is deployed."
+  },
+  "artifacts": {
+    "console": "",
+    "log": ""
+  }
+}

@@ -1,0 +1,1009 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Venue console · direction C · Season</title>
+<link rel="stylesheet" href="foundation.css">
+<style>
+/* ═════════════════════════════════════════════════════════════════════
+   Direction C · Season
+
+   A venue thinks in dates, so the console is its diary: the months ahead
+   in order, each wedding on its day, each one carrying its plan. Three
+   rules hold the whole file together.
+
+   1. Time is the layout. The ribbon under the bar and the planner below
+      it are the same months seen from two distances. Nothing else is
+      imagery; the weddings are the decoration.
+   2. Weight means "still open". A couple who has not started is drawn in
+      full ink and 600. A couple who has started recedes to a quiet stripe
+      and 400. So a settled month looks settled and an open one stands
+      out, with no legend and no colour doing the work.
+   3. Indigo means "now". It marks today on the ribbon and the one next
+      action on the page. It is never a status.
+   ═════════════════════════════════════════════════════════════════════ */
+:root {
+  /* Additive and layout only. This direction adds no colour. */
+  --x-gutter: 32px;       /* one side edge shared by bar, ribbon and page */
+  --x-ribbon-h: 64px;     /* a label row plus 24px for the tallest tick */
+  --x-phone-input: 16px;  /* iOS zooms any input under 16px; phones only */
+}
+
+body { min-height: 100vh; }
+.skip { position: absolute; left: 8px; top: -48px; z-index: 20; padding: 10px 14px; border-radius: var(--v3-radius); background: var(--v3-solid); color: var(--v3-on-solid); font-size: 13px; line-height: var(--x-lead-flush); }
+.skip:focus { top: 8px; }
+
+/* ── Bar ────────────────────────────────────────────────────────────
+   The venue's name is the identity here, not a product's. The page you
+   are on is underlined in ink so indigo stays free to mean "now". */
+.bar { height: var(--v3-topbar-h); display: flex; align-items: center; gap: 24px; padding: 0 var(--x-gutter); border-bottom: 1px solid var(--v3-border); background: var(--v3-surface); }
+.bar__id { display: flex; align-items: baseline; gap: 8px; font-size: 14px; line-height: var(--x-lead-flush); white-space: nowrap; min-width: 0; }
+.bar__suite { color: var(--v3-text-3); font-size: 13px; }
+.bar__slash { color: var(--v3-border-strong); }
+.bar__venue { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.bar__nav { display: flex; align-self: stretch; gap: 4px; }
+.bar__nav a { position: relative; display: flex; align-items: center; padding: 0 12px; font-size: 14px; line-height: var(--x-lead-flush); color: var(--v3-text-2); }
+.bar__nav a:hover { color: var(--v3-text); }
+.bar__nav a[aria-current="page"] { color: var(--v3-text); font-weight: 600; }
+.bar__nav a[aria-current="page"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; background: var(--v3-text); }
+.bar__me { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 13px; line-height: var(--x-lead-flush); white-space: nowrap; }
+.bar__role { color: var(--v3-text-3); }
+.avatar { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 999px; background: var(--v3-solid); color: var(--v3-on-solid); font-size: 11px; font-weight: 600; line-height: var(--x-lead-flush); letter-spacing: 0.02em; }
+.avatar--open { background: var(--v3-surface); color: var(--v3-text); box-shadow: inset 0 0 0 1px var(--v3-border-strong); }
+.avatar--waiting { background: var(--v3-surface); color: var(--v3-text-3); box-shadow: none; border: 1px dashed var(--v3-control-border); }
+
+/* ── The year ribbon ────────────────────────────────────────────────
+   One strip, the months ahead, every wedding a tick on its day. It is a
+   picture of the diary, so it is not interactive: at 390 a tick is two
+   pixels wide and nobody should be asked to tap that. The planner below
+   is where things are opened. Tick height carries the same rule as the
+   page: tall and ink is still open, short and grey has started. */
+.ribbon { height: var(--x-ribbon-h); padding: 0 var(--x-gutter); border-bottom: 1px solid var(--v3-border); background: var(--v3-surface); }
+.ribbon__months { display: flex; height: 100%; }
+.rm { position: relative; flex: 1 1 0; min-width: 0; }
+.rm::before { content: ""; position: absolute; left: 0; bottom: 0; width: 1px; height: 8px; background: var(--v3-border-strong); }
+.rm--year::before { height: calc(100% - 8px); background: var(--v3-border); } /* a new year is the one tall rule */
+.rm__label { position: absolute; left: 6px; top: 12px; font: 400 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--v3-text-2); white-space: nowrap; }
+.rm__label .yr { color: var(--v3-text-3); }
+.rm__label .one { display: none; }
+.tick { position: absolute; bottom: 0; left: calc(var(--at) * 100%); width: 2px; height: 12px; margin-left: -1px; background: var(--v3-text-3); }
+.tick--waiting { width: 4px; height: 24px; margin-left: -2px; background: var(--v3-text); }
+.tick--problem { width: 4px; height: 24px; margin-left: -2px; background: var(--v3-danger); }
+.tick--withdrawn { height: 5px; background: var(--v3-border-strong); }
+.tick--new { width: 4px; height: 24px; margin-left: -2px; background: var(--v3-accent); }
+.tick--ghost { width: 6px; height: 24px; margin-left: -3px; background: var(--v3-surface); border: 1.5px solid var(--v3-accent); border-bottom: 0; }
+.tick--count { background: var(--v3-text-3); }
+.today { position: absolute; left: calc(var(--at) * 100%); top: 30px; bottom: 0; width: 1px; background: var(--v3-accent); }
+.today::before { content: ""; position: absolute; left: -3px; top: -3px; width: 7px; height: 7px; border-radius: 999px; background: var(--v3-accent); }
+
+/* ── Notice ─────────────────────────────────────────────────────────
+   One band, directly under the ribbon, for the two things that can be
+   wrong with the venue as a whole. It says what is true, what still
+   works and who can act. It never blocks reading the season. */
+.notice { display: flex; gap: 12px; align-items: flex-start; padding: 12px var(--x-gutter); border-bottom: 1px solid var(--v3-border); font-size: 14px; line-height: var(--x-lead-ui); }
+.notice svg { flex: none; margin-top: 2px; }
+.notice strong { font-weight: 600; }
+.notice p { max-width: 72ch; }
+.notice--due { background: var(--v3-warning-soft); }
+.notice--due svg { color: var(--v3-warning-text); }
+.notice--paused { background: var(--v3-sunken); }
+.notice--paused svg { color: var(--v3-text-2); }
+
+/* ── Page ─────────────────────────────────────────────────────────── */
+.page { padding: 20px var(--x-gutter) 32px; }
+.eyebrow { display: flex; align-items: center; gap: 8px; font: 400 11px/1.2 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--v3-text-3); }
+.now-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--v3-accent); } /* the same dot as the ribbon's today */
+h1 { font-size: 24px; font-weight: 600; line-height: var(--x-lead-tight); letter-spacing: -0.02em; }
+h2 { font-size: 15px; font-weight: 600; line-height: var(--x-lead-tight); letter-spacing: -0.01em; }
+.lede { font-size: 15px; line-height: var(--x-lead-read); color: var(--v3-text-2); max-width: 60ch; }
+.hint { font-size: 13px; line-height: var(--x-lead-ui); color: var(--v3-text-3); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 14px; border-radius: var(--v3-radius); border: 1px solid var(--v3-border-strong); background: var(--v3-surface); font-size: 14px; font-weight: 600; line-height: var(--x-lead-flush); white-space: nowrap; transition: background 0.14s var(--v3-ease), border-color 0.14s var(--v3-ease); }
+.btn:hover { background: var(--v3-sunken); }
+.btn--primary { background: var(--v3-accent); border-color: var(--v3-accent); color: var(--v3-on-accent); }
+.btn--primary:hover { background: var(--v3-accent-hover); border-color: var(--v3-accent-hover); }
+.btn--quiet { border-color: transparent; background: none; font-weight: 400; color: var(--v3-text-2); padding: 0 10px; }
+.btn--quiet:hover { background: var(--v3-hover); color: var(--v3-text); }
+.btn--danger { border-color: transparent; background: none; color: var(--v3-danger-text); padding: 0 10px; }
+.btn--danger:hover { background: var(--v3-danger-soft); }
+.btn[aria-disabled="true"] { background: var(--v3-fill); border-color: var(--v3-fill); color: var(--v3-text-3); cursor: not-allowed; }
+
+/* ── Home head: where you are in time, how much has been given, and
+   the one next action. Figures are small on purpose: the season is the
+   hero, not a dashboard. ─────────────────────────────────────────── */
+.head { display: flex; align-items: flex-end; gap: 40px; }
+.head__title { display: grid; gap: 6px; margin-right: auto; }
+.figs { display: flex; gap: 28px; }
+.fig { display: grid; gap: 4px; }
+.fig dd { font-size: 20px; font-weight: 600; line-height: var(--x-lead-flush); letter-spacing: -0.02em; }
+.fig dt { order: 2; font-size: 12px; line-height: var(--x-lead-flush); color: var(--v3-text-3); white-space: nowrap; }
+.fig--due dd { color: var(--v3-warning-text); }
+.head__act { display: grid; justify-items: end; gap: 6px; }
+.head__why { font-size: 12px; line-height: var(--x-lead-flush); color: var(--v3-text-3); }
+
+/* ── Waiting on ─────────────────────────────────────────────────────
+   The direction's answer to "what needs me today". A calendar is poor at
+   that question, so one ruled line above the season lists every couple
+   who has not started, worst first, each with their wedding date so the
+   line still speaks in time. Five across at a desk, a short list on a
+   phone. It is a summary of the season, not a second view of it. */
+.waiting { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: stretch; margin-top: 18px; border-top: 1px solid var(--v3-border); border-bottom: 1px solid var(--v3-border); }
+.waiting__h { display: flex; align-items: center; gap: 8px; padding-right: 20px; font-size: 13px; font-weight: 600; line-height: var(--x-lead-flush); white-space: nowrap; }
+.waiting__n { font-family: var(--font-mono); font-weight: 400; color: var(--v3-text-3); }
+.waiting__list { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.wo a { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; align-items: baseline; height: 100%; padding: 10px 16px 10px 16px; }
+.wo a:hover { background: var(--v3-hover); }
+.wo a::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--v3-text); }
+.wo--problem a::before { background: var(--v3-danger); }
+/* A skeleton has no state yet, so its stripe is the same grey as its bars. */
+.wo--sk a::before { background: var(--v3-fill); }
+.wo__name { font-size: 14px; font-weight: 600; line-height: var(--x-lead-tight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wo__date { font: 400 11px/1.2 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--v3-text-3); white-space: nowrap; }
+.wo__state { grid-column: 1 / -1; font-size: 12px; line-height: var(--x-lead-tight); color: var(--v3-text-2); white-space: nowrap; }
+.wo--problem .wo__state { color: var(--v3-danger-text); font-weight: 600; }
+
+/* ── The planner ────────────────────────────────────────────────────
+   A wall planner, ruled with hairlines rather than built from cards.
+   Empty months stay on the sheet: a November with nothing in it is
+   information, and it is what makes this a calendar and not a list. */
+.months { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin-top: 16px; border: 1px solid var(--v3-border); border-radius: var(--v3-radius-lg); background: var(--v3-border); overflow: hidden; }
+.month { position: relative; display: flex; flex-direction: column; gap: 4px; min-height: 124px; padding: 12px 16px; background: var(--v3-surface); }
+.month__head { display: flex; align-items: center; gap: 6px; min-height: 20px; }
+.month__name { font-size: 14px; font-weight: 600; line-height: var(--x-lead-tight); }
+.month__year { font-size: 12px; font-weight: 400; color: var(--v3-text-3); }
+.month--empty .month__name { font-weight: 400; color: var(--v3-text-2); }
+.month__sum { margin-left: auto; display: inline-flex; align-items: center; font-size: 12px; line-height: var(--x-lead-flush); white-space: nowrap; }
+.month__sum--open { font-weight: 600; }
+.month__sum--problem { font-weight: 600; color: var(--v3-danger-text); }
+.month__sum--settled { color: var(--v3-text-3); }
+.month__add { display: grid; place-items: center; width: 28px; height: 28px; margin: -4px -8px -4px 2px; border-radius: var(--v3-radius-sm); color: var(--v3-text-3); }
+.month__sum + .month__add { margin-left: 2px; }
+.month__head > .month__add:nth-child(2) { margin-left: auto; }
+.month__add:hover { background: var(--v3-hover); color: var(--v3-text); }
+/* One "Add a wedding" is always on the page. The per-month one is a
+   shortcut for a pointer or a keyboard, so it waits until it is wanted
+   rather than printing fifteen plus signs across the sheet. */
+.month__add { opacity: 0; transition: opacity 0.14s var(--v3-ease); }
+.month:hover .month__add, .month__add:focus-visible { opacity: 1; }
+@media (hover: none) { .month__add { display: none; } }
+
+.wed a { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: start; margin: 0 -8px; padding: 6px 8px 6px 14px; border-radius: var(--v3-radius-sm); }
+.wed a:hover { background: var(--v3-hover); }
+/* The stripe is the calendar's oldest mark for "an event". Here it also
+   carries state: quiet grey once started, full ink while still open. */
+.wed a::before { content: ""; position: absolute; left: 3px; top: 7px; bottom: 7px; width: 3px; border-radius: 2px; background: var(--v3-border-strong); }
+.wed__day { display: grid; gap: 3px; }
+.wed__num { font-size: 20px; font-weight: 400; line-height: var(--x-lead-flush); letter-spacing: -0.02em; color: var(--v3-text-2); }
+.wed__wd { font: 400 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--v3-text-3); }
+.wed__body { display: grid; gap: 2px; min-width: 0; }
+.wed__name { font-size: 14px; font-weight: 400; line-height: var(--x-lead-tight); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wed__state { display: flex; align-items: flex-start; gap: 4px; font-size: 12px; line-height: var(--x-lead-ui); color: var(--v3-text-3); }
+/* The tick belongs to the first line, so a state that wraps keeps it there. */
+.wed__state svg { flex: none; margin-top: 1px; }
+.wed--waiting a::before { background: var(--v3-text); }
+.wed--waiting .wed__num, .wed--problem .wed__num, .wed--new .wed__num { font-weight: 600; color: var(--v3-text); }
+.wed--waiting .wed__name, .wed--problem .wed__name, .wed--new .wed__name { font-weight: 600; }
+.wed--waiting .wed__state { color: var(--v3-text-2); }
+.wed--problem a::before { background: var(--v3-danger); }
+.wed--problem .wed__state { color: var(--v3-danger-text); font-weight: 600; }
+/* Withdrawn keeps its place on the day it was for, struck through. The
+   line through a name needs no legend in any language. */
+.wed--withdrawn a::before { background: none; }
+.wed--withdrawn .wed__num { color: var(--v3-text-3); }
+.wed--withdrawn .wed__name { color: var(--v3-text-3); text-decoration: line-through; }
+.wed--new a::before { background: var(--v3-accent); }
+.wed--ghost a { cursor: default; }
+.wed--ghost a::before { background: none; border-left: 2px dashed var(--v3-accent); border-radius: 0; }
+.wed--ghost .wed__state { color: var(--v3-text-2); }
+
+/* "No date yet" is the last cell: time running out into what is not yet
+   known. Sunken, so it reads as a tray beside the calendar, not a month. */
+.month--undated { background: var(--v3-sunken); }
+.wed__slot { display: grid; place-items: center; width: 30px; height: 30px; border: 1px dashed var(--v3-control-border); border-radius: var(--v3-radius-sm); color: var(--v3-text-2); }
+.month__tip { margin-top: auto; padding-top: 4px; font-size: 12px; line-height: var(--x-lead-ui); color: var(--v3-text-2); }
+.month__count { font-size: 20px; font-weight: 600; line-height: var(--x-lead-flush); letter-spacing: -0.02em; }
+.month__unit { font-size: 12px; line-height: var(--x-lead-flush); color: var(--v3-text-3); }
+.months--counts .month { min-height: 84px; gap: 10px; }
+.months--counts .month__line { display: flex; align-items: baseline; gap: 6px; }
+.months--bare .month { min-height: 112px; }
+
+/* ── Sheets: the pages that open from the season ──────────────────── */
+.back { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; margin-left: -8px; padding: 0 8px; border-radius: var(--v3-radius-sm); font-size: 13px; line-height: var(--x-lead-flush); color: var(--v3-text-2); }
+.back:hover { background: var(--v3-hover); color: var(--v3-text); }
+.sheet { display: grid; grid-template-columns: minmax(0, 600px) minmax(0, 400px); gap: 88px; align-items: start; margin-top: 12px; }
+.stack { display: grid; gap: 18px; }
+.aside { display: grid; gap: 12px; padding-top: 4px; }
+.aside__h { font: 400 11px/1.2 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--v3-text-3); }
+.aside .months { margin-top: 0; grid-template-columns: minmax(0, 1fr); }
+.aside .month { min-height: 0; padding-bottom: 14px; }
+
+/* Add a wedding */
+.seg { display: inline-flex; padding: 3px; border-radius: var(--v3-radius); background: var(--v3-fill); }
+.seg a { display: inline-flex; align-items: center; min-height: 30px; padding: 0 12px; border-radius: var(--v3-radius-sm); font-size: 13px; line-height: var(--x-lead-flush); color: var(--v3-text-2); white-space: nowrap; }
+.seg a[aria-current="true"] { background: var(--v3-surface); color: var(--v3-text); font-weight: 600; box-shadow: var(--v3-shadow-1); }
+.formhead { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.field { display: grid; gap: 6px; }
+.field label, .legend { font-size: 14px; font-weight: 600; line-height: var(--x-lead-ui); }
+.opt { font-weight: 400; color: var(--v3-text-3); }
+.input { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--v3-control-border); border-radius: var(--v3-radius); background: var(--v3-surface); font-size: 14px; line-height: var(--x-lead-flush); }
+.input:focus-visible { outline-offset: 1px; border-color: var(--v3-accent); }
+.daterow { display: grid; grid-template-columns: minmax(0, 220px) auto; align-items: center; gap: 12px; }
+.daterow__day { font-size: 13px; line-height: var(--x-lead-flush); color: var(--v3-text-2); }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend { padding: 0; }
+.ways { display: grid; gap: 8px; margin-top: 8px; }
+/* Two rows, not two cards: the choice is small and should look small. */
+.way { padding: 12px 14px; border: 1px solid var(--v3-border-strong); border-radius: var(--v3-radius); }
+.way:has(input[type="radio"]:checked) { border-color: var(--v3-text); box-shadow: inset 0 0 0 1px var(--v3-text); }
+.way__pick { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 2px 12px; cursor: pointer; }
+.way__pick input { grid-row: 1 / span 2; width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--v3-accent); }
+.way__t { font-size: 14px; font-weight: 600; line-height: var(--x-lead-ui); }
+.way__d { grid-column: 2; font-size: 13px; line-height: var(--x-lead-ui); color: var(--v3-text-2); }
+.way__more { display: grid; gap: 6px; margin: 12px 0 2px 32px; }
+.way__more label { font-size: 13px; font-weight: 400; line-height: var(--x-lead-ui); color: var(--v3-text-2); }
+.gets { padding-top: 16px; border-top: 1px solid var(--v3-border); font-size: 14px; line-height: var(--x-lead-read); color: var(--v3-text-2); max-width: 56ch; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* Ready to hand over: the card is the thing the coordinator prints and
+   puts in the welcome pack, so the date leads it the way it leads the
+   whole direction. */
+.card { border: 1px solid var(--v3-border-strong); border-radius: var(--v3-radius-lg); background: var(--v3-surface); box-shadow: var(--v3-shadow-1); }
+.card__top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: center; padding: 20px 24px; }
+.card__date { display: grid; justify-items: center; gap: 4px; min-width: 76px; padding-right: 20px; border-right: 1px solid var(--v3-border); }
+.card__d { font-size: 40px; font-weight: 600; line-height: var(--x-lead-flush); letter-spacing: -0.02em; }
+.card__m { font: 400 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--v3-text-2); white-space: nowrap; }
+.card__from { font-size: 13px; line-height: var(--x-lead-ui); color: var(--v3-text-2); }
+.card__who { font-size: 24px; font-weight: 600; line-height: var(--x-lead-tight); letter-spacing: -0.02em; }
+.card__rows { border-top: 1px solid var(--v3-border); }
+.card__row { display: grid; gap: 4px; padding: 14px 24px; }
+.card__row + .card__row { border-top: 1px solid var(--v3-border); }
+.card__k { font-size: 12px; line-height: var(--x-lead-ui); color: var(--v3-text-3); }
+.card__link { font: 400 14px/1.35 var(--font-mono); overflow-wrap: anywhere; }
+.card__code { font: 400 20px/1.2 var(--font-mono); letter-spacing: 0.04em; overflow-wrap: anywhere; }
+.steps { display: grid; gap: 10px; counter-reset: s; }
+.steps li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; font-size: 13px; line-height: var(--x-lead-read); color: var(--v3-text-2); counter-increment: s; }
+.steps li::before { content: counter(s); font: 400 12px/1.7 var(--font-mono); color: var(--v3-text-3); }
+
+/* One plan */
+.planhead { display: grid; gap: 8px; margin-top: 8px; }
+.stateline { display: flex; align-items: center; gap: 10px; font-size: 14px; line-height: var(--x-lead-ui); color: var(--v3-text-2); }
+.stateline::before { content: ""; flex: none; width: 3px; height: 16px; border-radius: 2px; background: var(--v3-text); }
+.stateline strong { color: var(--v3-text); font-weight: 600; }
+/* The empty date is the largest thing on the page because, in this
+   direction, a plan without a date has nowhere to sit. */
+.dateslot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: center; padding: 16px 20px; border: 1px dashed var(--v3-control-border); border-radius: var(--v3-radius-lg); background: var(--v3-sunken); }
+.dateslot__mark { display: grid; place-items: center; width: 56px; height: 56px; border: 1px dashed var(--v3-control-border); border-radius: var(--v3-radius); background: var(--v3-surface); font-size: 24px; font-weight: 600; line-height: var(--x-lead-flush); color: var(--v3-text-3); }
+.dateslot__body { display: grid; gap: 8px; }
+.dateslot__row { display: flex; flex-wrap: wrap; gap: 8px; }
+.dateslot__row .input { width: 200px; background: var(--v3-surface); }
+/* Made, sent, started. What is still open is the heavy one, the same
+   rule as everywhere else, so no dots and no second grammar. */
+.track { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--v3-border); border-bottom: 1px solid var(--v3-border); }
+.track > div { display: grid; gap: 4px; padding: 12px 16px; }
+.track > div + div { border-left: 1px solid var(--v3-border); }
+.track > div:first-child { padding-left: 0; }
+.track dt { font-size: 12px; line-height: var(--x-lead-flush); color: var(--v3-text-3); }
+.track dd { font-size: 14px; line-height: var(--x-lead-ui); color: var(--v3-text-2); }
+.track .is-open dd { color: var(--v3-text); font-weight: 600; }
+.facts { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px 16px; font-size: 14px; line-height: var(--x-lead-ui); }
+.facts dt { color: var(--v3-text-3); }
+.facts dd span { color: var(--v3-text-3); }
+.rule__act { justify-self: start; margin: 6px 0 0 -10px; }
+.cool { font-size: 13px; line-height: var(--x-lead-ui); color: var(--v3-text-2); }
+.rule { display: grid; gap: 6px; padding-top: 16px; border-top: 1px solid var(--v3-border); font-size: 13px; line-height: var(--x-lead-read); color: var(--v3-text-2); max-width: 58ch; }
+.sees { display: grid; gap: 14px; padding: 18px 20px; border: 1px solid var(--v3-border); border-radius: var(--v3-radius-lg); }
+.sees ul { display: grid; gap: 8px; }
+.sees li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; font-size: 13px; line-height: var(--x-lead-ui); color: var(--v3-text-2); }
+.sees li svg { margin-top: 2px; color: var(--v3-text); }
+.sees__theirs { padding-top: 14px; border-top: 1px solid var(--v3-border); font-size: 13px; line-height: var(--x-lead-read); color: var(--v3-text-2); }
+.sees__theirs strong { display: block; margin-bottom: 4px; font-size: 14px; font-weight: 600; color: var(--v3-text); }
+
+/* First arrival: an empty diary has to earn its keep with type and
+   space, so the welcome is set large and the planner beneath is real. */
+.first { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 72px; align-items: end; padding: 28px 0 8px; }
+.first h1 { font-size: 40px; letter-spacing: -0.02em; line-height: 1.1; margin: 10px 0 14px; }
+.first .actions { margin-top: 22px; }
+.first__steps { display: grid; gap: 12px; padding-bottom: 4px; counter-reset: f; }
+.first__steps li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; counter-increment: f; font-size: 14px; line-height: var(--x-lead-read); color: var(--v3-text-2); }
+.first__steps li::before { content: counter(f); font: 400 12px/1.8 var(--font-mono); color: var(--v3-text-3); }
+.first__steps strong { color: var(--v3-text); font-weight: 600; }
+
+/* A viewer sees the same season with the names taken out. */
+.vhead { display: grid; gap: 8px; max-width: 64ch; }
+.counted { display: flex; gap: 8px; align-items: center; margin-top: 14px; font-size: 13px; line-height: var(--x-lead-ui); color: var(--v3-text-2); }
+.counted svg { flex: none; color: var(--v3-text-3); }
+.totals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 18px; border-top: 1px solid var(--v3-border); border-bottom: 1px solid var(--v3-border); }
+.total { display: grid; align-content: start; gap: 8px; padding: 18px 20px 20px; }
+.total + .total { border-left: 1px solid var(--v3-border); }
+.total:first-child { padding-left: 0; }
+.total__n { font-size: 40px; font-weight: 600; line-height: var(--x-lead-flush); letter-spacing: -0.02em; }
+.total__t { font-size: 14px; font-weight: 600; line-height: var(--x-lead-ui); }
+.total__d { font-size: 13px; line-height: var(--x-lead-ui); color: var(--v3-text-3); }
+.total--withheld .total__n { font-size: 20px; line-height: 2; color: var(--v3-text-3); letter-spacing: -0.01em; }
+.subhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-top: 24px; }
+.subhead p { font-size: 13px; line-height: var(--x-lead-ui); color: var(--v3-text-3); }
+.subhead + .months { margin-top: 10px; }
+
+/* Team: people on the left, the record on the right, laid out by day
+   because this direction keeps everything in time, the record included. */
+.teamhead { display: flex; align-items: flex-end; gap: 24px; }
+.teamhead > div { display: grid; gap: 6px; margin-right: auto; }
+.team { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 64px; align-items: start; margin-top: 20px; }
+.people { border-top: 1px solid var(--v3-border); }
+.person { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--v3-border); }
+.person__name { font-size: 14px; font-weight: 600; line-height: var(--x-lead-ui); }
+.person__name span { margin-left: 6px; font-weight: 400; color: var(--v3-text-3); }
+.person__sub { font-size: 13px; line-height: var(--x-lead-ui); color: var(--v3-text-3); overflow-wrap: anywhere; }
+.person__act { display: flex; align-items: center; gap: 4px; }
+.rolepill { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 1px solid var(--v3-border-strong); border-radius: var(--v3-radius); font-size: 13px; line-height: var(--x-lead-flush); white-space: nowrap; }
+.rolepill--fixed { border-color: transparent; padding-right: 0; color: var(--v3-text-2); }
+.roles { display: grid; gap: 8px; margin-top: 24px; }
+.roles__list { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 6px 16px; font-size: 13px; line-height: var(--x-lead-read); }
+.roles__list dt { font-weight: 600; }
+.roles__list dd { color: var(--v3-text-2); }
+.record__h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--v3-border); }
+.record__h p { font-size: 12px; line-height: var(--x-lead-ui); color: var(--v3-text-3); }
+.recday { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 0 16px; padding: 12px 0; border-bottom: 1px solid var(--v3-border); }
+.recday__d { font-size: 13px; line-height: 1.55; color: var(--v3-text-2); }
+.recday__d strong { display: block; color: var(--v3-text); font-weight: 600; }
+.recday ol { display: grid; gap: 8px; }
+.recday li { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 8px; font-size: 13px; line-height: 1.55; color: var(--v3-text-2); }
+.recday li time, .recday li .notime { font: 400 12px/1.7 var(--font-mono); color: var(--v3-text-3); }
+.recday li strong { color: var(--v3-text); font-weight: 600; }
+
+/* Loading: months are known before any data arrives, so they are real.
+   Only what the server has not answered is drawn as a grey bar. */
+.sk { display: block; border-radius: 4px; background: var(--v3-fill); }
+
+.tabs { display: none; }
+
+/* ── 1280 and below: the same sheet, a little tighter ─────────────── */
+@media (max-width: 1320px) {
+  .head { gap: 28px; }
+  .figs { gap: 22px; }
+  .sheet { gap: 56px; grid-template-columns: minmax(0, 580px) minmax(0, 380px); }
+  .team { gap: 40px; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); }
+  .month { min-height: 116px; }
+}
+
+/* ── Tablet ───────────────────────────────────────────────────────── */
+@media (max-width: 1099px) {
+  :root { --x-gutter: 24px; }
+  .rm__label .yr { display: none; }
+  .bar__suite, .bar__slash, .bar__name { display: none; }
+  .head { flex-wrap: wrap; gap: 16px 28px; }
+  .head__title { flex: 1 1 100%; }
+  .head__act { margin-left: auto; }
+  .waiting { grid-template-columns: minmax(0, 1fr); }
+  .waiting__h { padding: 12px 0 4px; }
+  .months { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sheet { grid-template-columns: minmax(0, 1fr); gap: 28px; max-width: 600px; }
+  .first { grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: start; }
+  .totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .total:nth-child(3) { border-left: 0; padding-left: 0; }
+  .total:nth-child(n + 3) { border-top: 1px solid var(--v3-border); }
+  .team { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+}
+
+/* ── Phone: one column read top to bottom. The ribbon compresses to
+   single letters rather than scrolling, the destinations move to the
+   thumb, and months with nothing in them fold to a single line so the
+   season stays short enough to read. ────────────────────────────── */
+@media (max-width: 699px) {
+  :root { --x-gutter: 16px; --x-ribbon-h: 52px; }
+  .bar { gap: 12px; }
+  .bar__nav, .bar__role { display: none; }
+  .rm__label { left: 3px; top: 9px; letter-spacing: 0; }
+  .rm__label .full { display: none; }
+  .rm__label .one { display: inline; }
+  .today { top: 24px; }
+  .tick--waiting, .tick--problem, .tick--new { height: 20px; width: 3px; margin-left: -1.5px; }
+  .tick--ghost { height: 20px; }
+  .tick { height: 10px; }
+  .tick--withdrawn { height: 4px; }
+  .page { padding: 18px var(--x-gutter) 96px; }
+  .btn { min-height: 44px; }
+  .back { min-height: 44px; }
+  .head { gap: 14px; }
+  .figs { flex: 1 1 100%; gap: 24px; }
+  .head__act { flex: 1 1 100%; justify-items: stretch; }
+  .head__act .btn { width: 100%; }
+  .head__why { text-align: center; }
+  .waiting__list { grid-template-columns: minmax(0, 1fr); }
+  .wo + .wo { border-top: 1px solid var(--v3-border); }
+  .wo a { min-height: 52px; align-content: center; padding: 8px 4px 8px 14px; }
+  .months { grid-template-columns: minmax(0, 1fr); }
+  .month, .months--bare .month { min-height: 0; padding: 12px 14px; }
+  .month--empty { flex-direction: row; padding: 10px 14px; }
+  .month__add { display: none; }
+  .wed a { min-height: 52px; align-items: center; }
+  .months--counts .month { flex-direction: row; align-items: center; justify-content: space-between; min-height: 0; gap: 12px; padding: 10px 14px; }
+  .input { height: 44px; font-size: var(--x-phone-input); }
+  .daterow { grid-template-columns: minmax(0, 1fr) auto; }
+  .seg { display: flex; }
+  .seg a { flex: 1; justify-content: center; min-height: 40px; }
+  .way { padding: 14px; }
+  .actions .btn--primary { flex: 1 1 100%; }
+  .card__top { padding: 16px; gap: 14px; }
+  .card__date { min-width: 64px; padding-right: 14px; }
+  .card__who { font-size: 20px; }
+  .card__row { padding: 12px 16px; }
+  .card__code { font-size: 15px; letter-spacing: 0.02em; }
+  .card__link { font-size: 13px; }
+  .dateslot { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px; }
+  .dateslot__mark { display: none; }
+  .dateslot__row .input { flex: 1 1 160px; width: auto; }
+  .track > div { padding: 10px 10px; }
+  .facts { grid-template-columns: 84px minmax(0, 1fr); }
+  .first { padding-top: 8px; }
+  .first h1 { font-size: 24px; margin: 8px 0 10px; }
+  .first .actions .btn { flex: 1 1 100%; }
+  .totals { grid-template-columns: minmax(0, 1fr); }
+  .total, .total:first-child { grid-template-columns: 72px minmax(0, 1fr); column-gap: 12px; padding: 14px 0; border-left: 0; }
+  .total + .total { border-left: 0; border-top: 1px solid var(--v3-border); }
+  .total__n { grid-row: 1 / span 2; font-size: 24px; line-height: 1.2; }
+  .total--withheld .total__n { font-size: 13px; line-height: 1.35; }
+  .teamhead { flex-wrap: wrap; gap: 14px; }
+  .teamhead .btn { flex: 1 1 100%; }
+  .person { grid-template-columns: 28px minmax(0, 1fr); }
+  .person__act { grid-column: 2; flex-wrap: wrap; }
+  .rolepill { min-height: 44px; }
+  /* A role that cannot change is a word, not a control: no tap height, and it
+     lines up with the name above it. A quiet button keeps its 44px target but
+     gives back its side padding so its label starts on the same line. */
+  .rolepill--fixed { min-height: 0; padding: 0; }
+  .person__act > .btn--quiet:first-child { margin-left: -10px; }
+  .roles__list { grid-template-columns: 96px minmax(0, 1fr); }
+  .recday { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .recday__d strong { display: inline; margin-right: 6px; }
+  .record__h { flex-wrap: wrap; }
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--v3-border); background: var(--v3-surface); }
+  .tabs a { position: relative; flex: 1; display: grid; place-items: center; min-height: 56px; font-size: 13px; line-height: var(--x-lead-flush); color: var(--v3-text-2); }
+  .tabs a[aria-current="page"] { color: var(--v3-text); font-weight: 600; }
+  .tabs a[aria-current="page"]::before { content: ""; position: absolute; top: -1px; left: 28%; right: 28%; height: 2px; background: var(--v3-text); }
+}
+
+/* Only the hand-over card goes to paper. */
+@media print {
+  .bar, .ribbon, .notice, .tabs, .back, .aside, .actions, .skip, .handover__say { display: none !important; }
+  .page { padding: 0; }
+  .card { box-shadow: none; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="data.js"></script><script src="kit.js"></script>
+<script>
+(function () {
+  const { F, esc } = VC;
+  const S = VC.state;
+  const nav1 = new URLSearchParams(location.search).get("nav") === "1" ? "&nav=1" : "";
+  const to = (s) => `?state=${s}${nav1}`;
+
+  /* Who is looking decides what exists on the page, not just what is
+     greyed out: a viewer's season is built without a single name in it. */
+  const who = S === "viewer" ? F.viewerPerson : S === "first" || S === "team" ? F.owner : F.me;
+  const ROLE = { owner: "Owner", coordinator: "Coordinator", viewer: "Viewer" };
+  const plans = S === "first" ? [] : F.plans;
+  const ownerName = F.staff.find((p) => p.role === "owner").name;
+  const todayIso = F.now.slice(0, 10);
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+
+  const I = {
+    check: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    plus: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    back: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M9.5 3.5L5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    alert: '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2.5l6 10.5H2L8 2.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 6.6v3M8 11.3v.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    pause: '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6.5 5.8v4.4M9.5 5.8v4.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    clock: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 4.8V8l2.2 1.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  };
+
+  /* ── Time ───────────────────────────────────────────────────────── */
+  const idx = (y, m) => y * 12 + m;
+  function monthsAhead() {
+    const first = idx(VC.today.y, VC.today.m);
+    let last = first + 11; // a year ahead at the least
+    const stretch = (iso) => { const d = VC.day(iso); last = Math.max(last, idx(d.y, d.m)); };
+    if (S !== "first") {
+      plans.forEach((p) => p.weddingDate && stretch(p.weddingDate));
+      /* The draft's month is always on the sheet, so adding the couple
+         never makes the calendar jump. */
+      stretch(F.draft.weddingDate);
+    }
+    const out = [];
+    for (let i = first; i <= last; i++) {
+      const y = Math.floor(i / 12), m = i % 12;
+      out.push({ y, m, key: `${y}-${m}`, days: new Date(Date.UTC(y, m + 1, 0)).getUTCDate() });
+    }
+    return out;
+  }
+  const MONTHS = monthsAhead();
+  const keyOf = (iso) => { const d = VC.day(iso); return `${d.y}-${d.m}`; };
+  const inMonth = (mo) => plans.filter((p) => p.weddingDate && keyOf(p.weddingDate) === mo.key)
+    .sort((a, b) => VC.day(a.weddingDate).d - VC.day(b.weddingDate).d);
+  const at = (iso, mo) => ((VC.day(iso).d - 0.5) / mo.days).toFixed(3);
+
+  /* ── The words for a plan's state ───────────────────────────────────
+     "Started", not "redeemed": it is what the couple did, in the word a
+     coordinator would use. A plan nobody has opened is "not started yet"
+     however it was delivered. */
+  function status(p) {
+    switch (p.state) {
+      case "redeemed": return { tone: "started", words: `Started ${VC.shortDate(p.redeemed)}` };
+      case "sent": return { tone: "waiting", words: `Sent ${VC.when(p.sent, { time: false })}`, tail: "not started yet" };
+      case "ready": return { tone: "waiting", words: "Ready to hand over" };
+      case "send_failed": return { tone: "problem", words: "Not delivered" };
+      default: return { tone: "withdrawn", words: `Withdrawn ${VC.when(p.withdrawn, { time: false })}` };
+    }
+  }
+  function stateLine(p) {
+    const st = status(p);
+    if (st.tone === "started") return `${I.check}<span>${st.words}${p.sharedTimeline ? " · shares their timeline" : ""}</span>`;
+    return `<span>${st.words}${st.tail ? " · " + st.tail : ""}</span>`;
+  }
+
+  /* ── Chrome ─────────────────────────────────────────────────────── */
+  function destinations() {
+    /* Assumption, stated in the notes: a coordinator can see who is on
+       the team, the owner alone sees the account, a viewer sees neither. */
+    if (who.role === "owner") return [["Season", to("home")], ["Team", to("team")], ["Account", "#account"]];
+    if (who.role === "coordinator") return [["Season", to("home")], ["Team", to("team")]];
+    return [["Season", to("viewer")]];
+  }
+  function bar(current) {
+    const links = destinations().map(([name, href]) => `<a href="${href}"${name === current ? ' aria-current="page"' : ""}>${name}</a>`).join("");
+    return `<a class="skip" href="#main">Skip to the page</a>
+    <header class="bar">
+      <div class="bar__id"><span class="bar__suite">Signal Studio</span><span class="bar__slash" aria-hidden="true">/</span><span class="bar__venue">${esc(F.venue.name)}</span></div>
+      <nav class="bar__nav" aria-label="Venue">${links}</nav>
+      <div class="bar__me"><span class="bar__name">${esc(who.name)}</span><span class="bar__role">${ROLE[who.role]}</span><span class="avatar" aria-hidden="true">${esc(who.initials)}</span></div>
+    </header>`;
+  }
+  function tabs(current) {
+    const d = destinations();
+    if (d.length < 2) return "";
+    return `<nav class="tabs" aria-label="Venue">${d.map(([name, href]) => `<a href="${href}"${name === current ? ' aria-current="page"' : ""}>${name}</a>`).join("")}</nav>`;
+  }
+
+  function ribbon({ mode = "named", ghost = null, fresh = null, bare = false } = {}) {
+    const dated = plans.filter((p) => p.weddingDate && p.state !== "withdrawn");
+    const open = plans.filter((p) => ["sent", "ready", "send_failed"].includes(p.state)).length;
+    const span = `${VC.MONTHS[MONTHS[0].m]} ${MONTHS[0].y} to ${VC.MONTHS[MONTHS[MONTHS.length - 1].m]} ${MONTHS[MONTHS.length - 1].y}`;
+    const label = bare ? `The months ahead, ${span}.`
+      : mode === "count" ? `The months ahead, ${span}. ${dated.length} weddings with a date.`
+      : `The months ahead, ${span}. ${dated.length} weddings with a date, ${open} couples not started yet.`;
+    const cells = MONTHS.map((mo, i) => {
+      const name = VC.MON[mo.m];
+      const showYear = i === 0 || mo.m === 0;
+      const lab = `<span class="rm__label"><span class="full">${name}${showYear ? `<span class="yr"> ${mo.y}</span>` : ""}</span><span class="one">${name[0]}</span></span>`;
+      let ticks = "";
+      if (!bare) {
+        const here = inMonth(mo);
+        if (mode === "count") {
+          /* A viewer sees how many, never which day: ticks are spaced
+             evenly, not placed on their dates. */
+          const n = here.filter((p) => p.state !== "withdrawn").length;
+          ticks = Array.from({ length: n }, (_, k) => `<i class="tick tick--count" style="--at:${((k + 1) / (n + 1)).toFixed(3)}"></i>`).join("");
+        } else {
+          ticks = here.map((p) => `<i class="tick tick--${fresh === p.id ? "new" : status(p).tone}" style="--at:${at(p.weddingDate, mo)}"></i>`).join("");
+          if (ghost && keyOf(ghost) === mo.key) ticks += `<i class="tick tick--ghost" style="--at:${at(ghost, mo)}"></i>`;
+        }
+      }
+      const today = i === 0 ? `<i class="today" style="--at:${at(todayIso, mo)}"></i>` : "";
+      return `<li class="rm${mo.m === 0 && i > 0 ? " rm--year" : ""}">${lab}${ticks}${today}</li>`;
+    }).join("");
+    return `<div class="ribbon" role="img" aria-label="${esc(label)}"><ol class="ribbon__months" aria-hidden="true">${cells}</ol></div>`;
+  }
+
+  function shell(inner, { current = "Season", notice = "", rib = {} } = {}) {
+    return `${bar(current)}${ribbon(rib)}${notice}<main class="page" id="main">${inner}</main>${tabs(current)}`;
+  }
+
+  /* ── Planner pieces ─────────────────────────────────────────────── */
+  function wed(p, { fresh = false } = {}) {
+    const d = VC.day(p.weddingDate);
+    const tone = fresh ? "new" : status(p).tone;
+    return `<li class="wed wed--${tone}"><a href="${to("plan")}">
+      <span class="wed__day"><span class="wed__num tnum">${d.d}</span><span class="wed__wd">${VC.DAYS[d.wd].slice(0, 3)}</span></span>
+      <span class="wed__body"><span class="wed__name">${esc(p.label)}</span><span class="wed__state">${stateLine(p)}</span></span>
+    </a></li>`;
+  }
+  function monthHead(mo, extra = "") {
+    return `<div class="month__head"><h3 class="month__name">${VC.MONTHS[mo.m]} <span class="month__year">${mo.y}</span></h3>${extra}</div>`;
+  }
+  function monthCell(mo, { adding = true, fresh = null } = {}) {
+    const here = inMonth(mo);
+    const live = here.filter((p) => p.state !== "withdrawn");
+    const bad = live.filter((p) => status(p).tone === "problem").length;
+    const open = live.filter((p) => status(p).tone === "waiting").length;
+    let sum = "";
+    if (bad || open) {
+      const bits = [];
+      if (bad) bits.push(`${bad} not delivered`);
+      if (open) bits.push(`${open} not started`);
+      sum = `<span class="month__sum month__sum--${bad ? "problem" : "open"}">${bits.join(" · ")}</span>`;
+    } else if (live.length) {
+      sum = `<span class="month__sum month__sum--settled">${I.check}<span class="sr">Everyone has started</span></span>`;
+    }
+    const add = adding ? `<a class="month__add" href="${to("give")}" aria-label="Add a wedding in ${VC.MONTHS[mo.m]} ${mo.y}">${I.plus}</a>` : "";
+    return `<li class="month${here.length ? "" : " month--empty"}">${monthHead(mo, sum + add)}${here.length ? `<ul>${here.map((p) => wed(p, { fresh: fresh === p.id })).join("")}</ul>` : ""}</li>`;
+  }
+  function undatedCell() {
+    const none = plans.filter((p) => !p.weddingDate && p.state !== "withdrawn");
+    const rows = none.map((p) => `<li class="wed wed--${status(p).tone}"><a href="${to("plan")}">
+      <span class="wed__slot" aria-hidden="true">${I.plus}</span>
+      <span class="wed__body"><span class="wed__name">${esc(p.label)}</span><span class="wed__state">${stateLine(p)}</span></span>
+    </a></li>`).join("");
+    return `<li class="month month--undated">
+      <div class="month__head"><h3 class="month__name">No date yet</h3>${none.length ? `<span class="month__sum month__sum--open">${none.length} to add</span>` : ""}</div>
+      ${none.length ? `<ul>${rows}</ul>` : ""}
+      <p class="month__tip">Add the date and their plan lasts until three months after the day.</p>
+    </li>`;
+  }
+  function planner(opts = {}) {
+    return `<section aria-label="Weddings by month"><ol class="months">${MONTHS.map((mo) => monthCell(mo, opts)).join("")}${undatedCell()}</ol></section>`;
+  }
+
+  function waitingOn() {
+    const rank = { send_failed: 0, ready: 1, sent: 2 };
+    const list = plans.filter((p) => p.state in rank).sort((a, b) => rank[a.state] - rank[b.state] || new Date(a.made) - new Date(b.made));
+    if (!list.length) return "";
+    const items = list.map((p) => {
+      const st = status(p);
+      return `<li class="wo wo--${st.tone}"><a href="${to("plan")}">
+        <span class="wo__name">${esc(p.label)}</span>
+        <span class="wo__date">${p.weddingDate ? VC.shortDate(p.weddingDate) : "No date"}</span>
+        <span class="wo__state">${st.words}${st.tail ? " · " + st.tail : ""}</span>
+      </a></li>`;
+    }).join("");
+    return `<section class="waiting" aria-labelledby="wo-h">
+      <h2 class="waiting__h" id="wo-h">Waiting on <span class="waiting__n">${list.length}</span></h2>
+      <ul class="waiting__list">${items}</ul>
+    </section>`;
+  }
+
+  /* ── home, due, unavailable ─────────────────────────────────────── */
+  function homeHead({ standing, paused }) {
+    const act = paused
+      ? `<button class="btn btn--primary" type="button" aria-disabled="true" aria-describedby="why">${I.plus}Add a wedding</button><p class="head__why" id="why">Paused for now</p>`
+      : `<a class="btn btn--primary" href="${to("give")}">${I.plus}Add a wedding</a>`;
+    return `<header class="head">
+      <div class="head__title">
+        <p class="eyebrow"><span class="now-dot" aria-hidden="true"></span>Today · ${VC.fullDate(todayIso)}</p>
+        <h1>The season ahead</h1>
+      </div>
+      <dl class="figs">
+        <div class="fig"><dt>Plans this month</dt><dd class="tnum">${F.usage.thisMonth}</dd></div>
+        <div class="fig"><dt>Plans in total</dt><dd class="tnum">${F.usage.total}</dd></div>
+        <div class="fig${standing === "payment_due" ? " fig--due" : ""}"><dt>Account</dt><dd>${standing === "payment_due" ? "Payment due" : "Active"}</dd></div>
+      </dl>
+      <div class="head__act">${act}</div>
+    </header>`;
+  }
+  function home() {
+    const standing = S === "due" ? "payment_due" : F.venue.standing;
+    const paused = S === "unavailable";
+    let notice = "";
+    if (S === "due") {
+      notice = `<div class="notice notice--due" role="status">${I.alert}<p><strong>Payment for ${esc(F.venue.name)} is due.</strong> Every plan you have given keeps working. ${esc(ownerName)} is the owner and can sort it out in Account.</p></div>`;
+    }
+    if (paused) {
+      notice = `<div class="notice notice--paused" role="status">${I.pause}<p><strong>New plans can't be made right now.</strong> Nothing is wrong at your end. Every plan below still works, and you can still send one again, copy its link or withdraw it.</p></div>`;
+    }
+    return shell(`${homeHead({ standing, paused })}${waitingOn()}${planner({ adding: !paused })}`, { notice });
+  }
+
+  /* ── give ───────────────────────────────────────────────────────── */
+  function give() {
+    const d = F.draft;
+    const mo = MONTHS.find((m) => m.key === keyOf(d.weddingDate));
+    const day = VC.day(d.weddingDate);
+    const here = inMonth(mo).map((p) => wed(p)).join("");
+    const ghost = `<li class="wed wed--ghost wed--new"><a>
+      <span class="wed__day"><span class="wed__num tnum">${day.d}</span><span class="wed__wd">${VC.DAYS[day.wd].slice(0, 3)}</span></span>
+      <span class="wed__body"><span class="wed__name">${esc(d.label)}</span><span class="wed__state"><span>Sent when you press send</span></span></span>
+    </a></li>`;
+    return shell(`
+      <a class="back" href="${to("home")}">${I.back}Back to the season</a>
+      <div class="sheet">
+        <form class="stack" onsubmit="return false" aria-labelledby="give-h">
+          <div class="formhead">
+            <h1 id="give-h">Add a wedding</h1>
+            <div class="seg" role="group" aria-label="How many couples">
+              <a href="${to("give")}" aria-current="true">One couple</a>
+              <a href="#several">Several at once, up to 25</a>
+            </div>
+          </div>
+          <div class="field">
+            <label for="who">Who is getting married?</label>
+            <input class="input" id="who" type="text" value="${esc(d.label)}" autocomplete="off">
+            <p class="hint">The names you know them by.</p>
+          </div>
+          <div class="field">
+            <label for="date">Wedding date <span class="opt">optional</span></label>
+            <div class="daterow">
+              <input class="input" id="date" type="text" value="${VC.longDate(d.weddingDate)}" autocomplete="off" aria-describedby="date-h">
+              <span class="daterow__day">${VC.DAYS[day.wd]}</span>
+            </div>
+            <p class="hint" id="date-h">With a date, their plan lasts until three months after the day.</p>
+          </div>
+          <fieldset>
+            <legend class="legend">How should they get it?</legend>
+            <div class="ways">
+              <div class="way">
+                <label class="way__pick">
+                  <input type="radio" name="way" value="email" checked>
+                  <span class="way__t">Email it to them</span>
+                  <span class="way__d">Signal Studio sends the email and names ${esc(F.venue.name)}.</span>
+                </label>
+                <div class="way__more">
+                  <label for="email">Their email address</label>
+                  <input class="input" id="email" type="email" value="${esc(d.email)}" autocomplete="off">
+                </div>
+              </div>
+              <div class="way">
+                <label class="way__pick">
+                  <input type="radio" name="way" value="code">
+                  <span class="way__t">Hand it over yourself</span>
+                  <span class="way__d">You get a code and link to copy or print.</span>
+                </label>
+              </div>
+            </div>
+          </fieldset>
+          <p class="gets">${esc(d.label)} get a private plan for their wedding, ready to make their own. You will see when they start it, never what is inside.</p>
+          <div class="actions">
+            <button class="btn btn--primary" type="submit">Send the plan</button>
+            <a class="btn btn--quiet" href="${to("home")}">Cancel</a>
+          </div>
+        </form>
+        <aside class="aside" aria-label="Where they will appear">
+          <p class="aside__h">Where they will appear</p>
+          <ol class="months"><li class="month">${monthHead(mo)}<ul>${here}${ghost}</ul></li></ol>
+          <p class="hint">${VC.fullDate(d.weddingDate)}. Nobody else is booked with a plan in ${VC.MONTHS[mo.m]} yet.</p>
+        </aside>
+      </div>`, { rib: { ghost: d.weddingDate } });
+  }
+
+  /* ── given ──────────────────────────────────────────────────────── */
+  function given() {
+    const p = VC.plan(F.justGivenId);
+    const mo = MONTHS.find((m) => m.key === keyOf(p.weddingDate));
+    const d = VC.day(p.weddingDate);
+    const link = VC.redeemLink(p).replace("/redeem/", "/redeem/<wbr>");
+    return shell(`
+      <a class="back" href="${to("home")}">${I.back}Back to the season</a>
+      <div class="sheet">
+        <section class="stack" aria-labelledby="given-h">
+          <div class="planhead handover__say">
+            <p class="eyebrow">Ready to hand over</p>
+            <h1 id="given-h">A plan for ${esc(p.label)} is ready.</h1>
+            <p class="lede">Nothing has been emailed. Give them the link or the code yourself, on paper or in a message.</p>
+          </div>
+          <div class="card">
+            <div class="card__top">
+              <div class="card__date"><span class="card__d tnum">${d.d}</span><span class="card__m">${VC.MON[d.m]} ${d.y}</span></div>
+              <div>
+                <p class="card__from">A wedding plan from ${esc(F.venue.name)}, for</p>
+                <p class="card__who">${esc(p.label)}</p>
+              </div>
+            </div>
+            <div class="card__rows">
+              <div class="card__row"><span class="card__k">Open this link</span><span class="card__link">${link}</span></div>
+              <div class="card__row"><span class="card__k">Their code</span><span class="card__code">${esc(p.code)}</span></div>
+            </div>
+          </div>
+          <div class="actions">
+            <button class="btn btn--primary" type="button">Copy link</button>
+            <button class="btn" type="button">Copy code</button>
+            <button class="btn" type="button">Print the card</button>
+            <a class="btn btn--quiet" href="${to("home")}">Done</a>
+          </div>
+        </section>
+        <aside class="aside" aria-label="Where they appear and what happens next">
+          <p class="aside__h">Where they appear</p>
+          <ol class="months"><li class="month">${monthHead(mo)}<ul>${inMonth(mo).map((x) => wed(x, { fresh: x.id === p.id })).join("")}</ul></li></ol>
+          <p class="aside__h" style="margin-top:12px">What happens next</p>
+          <ol class="steps">
+            <li>They open the link, or type the code.</li>
+            <li>They make their own account and their plan opens.</li>
+            <li>They show as started in ${VC.MONTHS[mo.m]} ${mo.y}. You can copy the link again any time until then.</li>
+          </ol>
+        </aside>
+      </div>`, { rib: { fresh: p.id } });
+  }
+
+  /* ── plan ───────────────────────────────────────────────────────── */
+  function plan() {
+    const p = VC.plan(F.openPlanId);
+    const mins = VC.minutesUntil(p.resendAvailableAt);
+    const first = p.by.split(" ")[0];
+    return shell(`
+      <a class="back" href="${to("home")}">${I.back}Back to the season</a>
+      <header class="planhead">
+        <h1>${esc(p.label)}</h1>
+        <p class="stateline"><span><strong>Sent ${VC.when(p.sent)}</strong> by ${esc(p.by)}. Not started yet.</span></p>
+      </header>
+      <div class="sheet" style="margin-top:20px">
+        <section class="stack" aria-label="This plan">
+          <div class="dateslot">
+            <div class="dateslot__mark" aria-hidden="true">?</div>
+            <div class="dateslot__body">
+              <label class="legend" for="add-date">No wedding date yet</label>
+              <div class="dateslot__row">
+                <input class="input" id="add-date" type="text" placeholder="10 June 2028" autocomplete="off" aria-describedby="add-date-h">
+                <button class="btn" type="button">Add the date</button>
+              </div>
+              <p class="hint" id="add-date-h">With a date, their plan lasts until three months after the day, and they take their place in the season.</p>
+            </div>
+          </div>
+          <dl class="track">
+            <div><dt>Made</dt><dd>${cap(VC.when(p.made))}</dd></div>
+            <div><dt>Sent</dt><dd>${cap(VC.when(p.sent))}</dd></div>
+            <div class="is-open"><dt>Started</dt><dd>Not yet</dd></div>
+          </dl>
+          <dl class="facts">
+            <dt>Sent to</dt><dd>${esc(p.email)} <span>the address ${esc(first)} typed</span></dd>
+            <dt>Given by</dt><dd>${esc(p.by)}</dd>
+          </dl>
+          <div class="stack" style="gap:8px">
+            <div class="actions">
+              <button class="btn" type="button" aria-disabled="true" aria-describedby="cool">Send again</button>
+              <button class="btn" type="button">Copy link</button>
+            </div>
+            <p class="cool" id="cool">You can send it again in ${mins} minutes.</p>
+          </div>
+          <div class="rule">
+            <p>${esc(p.label)} have not started, so you can still withdraw this plan. Their link and code stop working.</p>
+            <p>Once a couple starts, the plan is theirs and cannot be withdrawn.</p>
+            <!-- The one action that cannot be taken back sits under the rule that
+                 governs it, apart from the two everyday ones, so it is read
+                 before it is pressed and never hit by a thumb aiming at Copy link. -->
+            <button class="btn btn--danger rule__act" type="button">Withdraw the plan</button>
+          </div>
+        </section>
+        <aside class="sees" aria-labelledby="sees-h">
+          <h2 id="sees-h">What you can see</h2>
+          <ul>
+            <li>${I.check}<span>The names, date and address you entered.</span></li>
+            <li>${I.check}<span>Whether they have started, and the day they did.</span></li>
+          </ul>
+          <p class="sees__theirs"><strong>Everything inside their plan stays theirs.</strong>Nobody at ${esc(F.venue.name)} can open it. A couple can choose to share their timeline with you, and can stop whenever they like. ${esc(p.label)} have not.</p>
+        </aside>
+      </div>`);
+  }
+
+  /* ── first ──────────────────────────────────────────────────────── */
+  function first() {
+    return shell(`
+      <section class="first" aria-labelledby="first-h">
+        <div>
+          <p class="eyebrow"><span class="now-dot" aria-hidden="true"></span>Today · ${VC.fullDate(todayIso)}</p>
+          <h1 id="first-h">Welcome, ${esc(who.first)}. This is ${esc(F.venue.name)}'s season.</h1>
+          <p class="lede">Every couple you book gets a private plan for their wedding. Add a wedding and it appears here on its date, so you can always see that each couple has theirs.</p>
+          <div class="actions">
+            <a class="btn btn--primary" href="${to("give")}">${I.plus}Add your first wedding</a>
+            <a class="btn" href="${to("team")}">Invite your team</a>
+          </div>
+        </div>
+        <ol class="first__steps">
+          <li><span><strong>Add a wedding.</strong> Their names, and the date if you have it.</span></li>
+          <li><span><strong>They get their plan.</strong> By email from us in your name, or as a code and link you hand over.</span></li>
+          <li><span><strong>You see when they start.</strong> Never what is inside.</span></li>
+        </ol>
+      </section>
+      <section aria-label="Weddings by month"><ol class="months months--bare">${MONTHS.map((mo) => monthCell(mo)).join("")}</ol></section>`, { rib: { bare: true } });
+  }
+
+  /* ── loading ────────────────────────────────────────────────────── */
+  function loading() {
+    const sk = (w, h = 12, extra = "") => `<span class="sk" style="width:${w};height:${h}px;${extra}"></span>`;
+    const head = `<header class="head">
+      <div class="head__title"><p class="eyebrow"><span class="now-dot" aria-hidden="true"></span>Today · ${VC.fullDate(todayIso)}</p><h1>The season ahead</h1></div>
+      <div class="figs" aria-hidden="true">${[40, 40, 64].map((w) => `<div class="fig">${sk(w + "px", 20)}${sk("84px", 10)}</div>`).join("")}</div>
+      <div class="head__act">${sk("148px", 36, "border-radius:8px")}</div>
+    </header>`;
+    const wait = `<div class="waiting" aria-hidden="true"><div class="waiting__h">${sk("84px", 12)}</div><div class="waiting__list">${[0, 1, 2].map(() => `<div class="wo wo--sk"><a>${sk("60%", 13)}${sk("42%", 10)}</a></div>`).join("")}</div></div>`;
+    const cells = MONTHS.map((mo) => `<li class="month">${monthHead(mo)}<div style="display:grid;gap:8px;padding-top:8px">${sk("58%", 13)}${sk("38%", 10)}</div></li>`).join("")
+      + `<li class="month month--undated"><div class="month__head"><h3 class="month__name">No date yet</h3></div><div style="display:grid;gap:8px;padding-top:8px">${sk("58%", 13)}${sk("38%", 10)}</div></li>`;
+    return `${bar("Season")}${ribbon({ bare: true })}<main class="page" id="main" aria-busy="true"><p class="sr" role="status">Loading the season</p>${head}${wait}<div aria-hidden="true"><ol class="months">${cells}</ol></div></main>${tabs("Season")}`;
+  }
+
+  /* ── viewer ─────────────────────────────────────────────────────── */
+  function viewer() {
+    const T = F.totals;
+    const coordinators = F.staff.filter((s) => s.role !== "viewer").map((s) => s.name);
+    const counts = MONTHS.map((mo) => {
+      const n = inMonth(mo).filter((p) => p.state !== "withdrawn").length;
+      return `<li class="month${n ? "" : " month--empty"}">${monthHead(mo)}${n ? `<p class="month__line"><span class="month__count tnum">${n}</span><span class="month__unit">${n === 1 ? "wedding" : "weddings"}</span></p>` : ""}</li>`;
+    }).join("");
+    const noDate = plans.filter((p) => !p.weddingDate && p.state !== "withdrawn").length;
+    const undated = `<li class="month month--undated"><div class="month__head"><h3 class="month__name">No date yet</h3></div><p class="month__line"><span class="month__count tnum">${noDate}</span><span class="month__unit">${noDate === 1 ? "wedding" : "weddings"}</span></p></li>`;
+    return shell(`
+      <header class="vhead">
+        <p class="eyebrow"><span class="now-dot" aria-hidden="true"></span>Today · ${VC.fullDate(todayIso)}</p>
+        <h1>The season in numbers</h1>
+        <p class="lede">You are a viewer, so you see totals and never couples. ${esc(coordinators.join(" and "))} add weddings and look after the plans.</p>
+      </header>
+      <p class="counted">${I.clock}<span>Counted up to ${VC.shortDate(T.completeThrough)}. The last two days are still being added.</span></p>
+      <dl class="totals">
+        <div class="total"><dd class="total__n tnum">${T.started}</dd><dt class="total__t">couples have started</dt><dd class="total__d">${T.rateStarted.numerator} of ${T.rateStarted.denominator} plans given, ${T.rateStarted.percent}%</dd></div>
+        <div class="total"><dd class="total__n tnum">${T.addedDate.count}</dd><dt class="total__t">added their wedding date</dt><dd class="total__d">Of the couples who have started</dd></div>
+        <div class="total"><dd class="total__n tnum">${T.activeThisMonth.count}</dd><dt class="total__t">used their plan this month</dt><dd class="total__d">Since 1 ${VC.MONTHS[VC.today.m]}</dd></div>
+        <div class="total total--withheld"><dd class="total__n">Not shown</dd><dt class="total__t">share their timeline</dt><dd class="total__d">Fewer than 3 couples, so this stays private.</dd></div>
+      </dl>
+      <div class="subhead"><h2>Weddings by month</h2><p>${F.usage.total} plans given in total, ${F.usage.thisMonth} this month. Account active.</p></div>
+      <section aria-label="Weddings by month, counts only"><ol class="months months--counts">${counts}${undated}</ol></section>`, { rib: { mode: "count" } });
+  }
+
+  /* ── team ───────────────────────────────────────────────────────── */
+  function team() {
+    const people = F.staff.map((s) => {
+      const me = s.id === who.id;
+      const act = s.role === "owner"
+        ? `<span class="rolepill rolepill--fixed">Owner</span>`
+        : `<button class="rolepill" type="button" aria-label="Change role for ${esc(s.name)}, now ${ROLE[s.role]}">${ROLE[s.role]}<span aria-hidden="true">▾</span></button><button class="btn btn--quiet" type="button">Remove</button>`;
+      return `<li class="person">
+        <span class="avatar${me ? "" : " avatar--open"}" aria-hidden="true">${esc(s.initials)}</span>
+        <div><p class="person__name">${esc(s.name)}${me ? "<span>you</span>" : ""}</p><p class="person__sub">${esc(s.email)}${s.role === "owner" ? " · the only owner, so this role stays" : ""}</p></div>
+        <div class="person__act">${act}</div>
+      </li>`;
+    }).join("");
+    const invites = F.invitations.map((v) => `<li class="person">
+        <span class="avatar avatar--waiting" aria-hidden="true">${I.clock}</span>
+        <div><p class="person__name">${esc(v.email)}</p><p class="person__sub">Invited as ${v.role} on ${VC.shortDate(v.sent)} by ${esc(v.by)}. Not joined yet.</p></div>
+        <div class="person__act"><button class="btn btn--quiet" type="button">Send again</button><button class="btn btn--quiet" type="button">Cancel</button></div>
+      </li>`).join("");
+
+    /* The record is a diary too: grouped by day, newest first. A couple
+       starting their plan is shown by day only, never by the minute. */
+    const fmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Dublin", weekday: "long", day: "numeric", month: "long" });
+    const groups = [];
+    F.events.forEach((e) => {
+      const key = fmt.format(new Date(e.at)).replace(",", "");
+      let g = groups[groups.length - 1];
+      if (!g || g.key !== key) { g = { key, rel: VC.when(e.at, { time: false }), items: [] }; groups.push(g); }
+      g.items.push(e);
+    });
+    const record = groups.map((g) => {
+      const [weekday, ...rest] = g.key.split(" ");
+      const tag = g.rel === "today" ? "Today" : g.rel === "yesterday" ? "Yesterday" : weekday;
+      return `<li class="recday"><p class="recday__d"><strong>${tag}</strong>${rest.join(" ")}</p><ol>${g.items.map((e) =>
+        `<li>${e.kind === "plan_redeemed" ? '<span class="notime" aria-hidden="true"></span>' : `<time>${VC.clock(e.at)}</time>`}<span><strong>${esc(e.actor)}</strong> ${esc(e.text)}</span></li>`).join("")}</ol></li>`;
+    }).join("");
+
+    return shell(`
+      <header class="teamhead">
+        <div><h1>Team</h1><p class="lede">The people at ${esc(F.venue.name)} who can use this console. A venue always keeps one owner.</p></div>
+        <button class="btn btn--primary" type="button">${I.plus}Invite someone</button>
+      </header>
+      <div class="team">
+        <section aria-label="People">
+          <ul class="people">${people}${invites}</ul>
+          <div class="roles">
+            <h2>What each role can do</h2>
+            <dl class="roles__list">
+              <dt>Owner</dt><dd>Everything, including the team and the account.</dd>
+              <dt>Coordinator</dt><dd>Adds weddings, sends plans again and withdraws them.</dd>
+              <dt>Viewer</dt><dd>Sees totals only. No couples and no plans.</dd>
+            </dl>
+          </div>
+        </section>
+        <section aria-labelledby="rec-h">
+          <div class="record__h"><h2 id="rec-h">Activity record</h2><p>Who did what, and when. It cannot be changed.</p></div>
+          <ol>${record}</ol>
+        </section>
+      </div>`, { current: "Team" });
+  }
+
+  const views = { home, due: home, unavailable: home, give, given, plan, first, loading, viewer, team };
+  document.getElementById("app").innerHTML = views[S]();
+
+  /* The give state is "mid-entry": the address field holds the caret, which
+     also puts the focus ring in the frame where a reviewer can judge it. */
+  if (S === "give") document.getElementById("email")?.focus({ preventScroll: true });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "key": "k1",
+  "frames": [
+    "visual/shots/k1-home--1440x900.png",
+    "visual/shots/k1-give--1440x900.png",
+    "visual/shots/k1-plan--1440x900.png",
+    "visual/shots/k1-insights--1440x900.png",
+    "visual/shots/k1-home--390x844.png",
+    "visual/shots/k1-plan--390x844.png",
+    "visual/shots/k1-home--1440xfull.png"
+  ],
+  "problems": []
+}
