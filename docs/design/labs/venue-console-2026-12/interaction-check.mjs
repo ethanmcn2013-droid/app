@@ -161,6 +161,10 @@ if (runs("floor")) {
           }
           for (const el of document.querySelectorAll("#app *")) {
             if (!el.childNodes.length) continue;
+            /* Gate correction (notes-master.md item 2, SPEC 13.2): text
+               hidden on purpose for screen readers (.sr) and the skip link
+               at rest are clipped by design, never by accident. */
+            if (el.closest(".sr, .skip")) continue;
             const cs = getComputedStyle(el);
             if (cs.overflow !== "hidden" && cs.overflowX !== "hidden") continue;
             /* Text hidden on purpose for screen readers (a 1px clipped box)
@@ -325,7 +329,11 @@ if (runs("numbers")) {
     const text = await visibleText(page);
     ok("insights say 6 of the last 7 days", /6 of the last 7 days/.test(text));
     ok("insights say 16 of 23 have started", /16 of 23/.test(text));
-    ok("insights say 14 of 19 emailed plans have started", /14 of 19/.test(text));
+    /* Gate correction (SPEC 5.11 item 5): the started share by route is
+       withheld whenever either side is withheld, because the other side and
+       the total would give it away. By hand is 4, so "14 of 19" by email is
+       withheld too, and said to be withheld in words. */
+    ok("insights withhold the started share by route, in words", /started by route is not shown/i.test(text) && !/\b14 of 19\b/.test(text));
     await page.done();
   }
 }
@@ -347,11 +355,13 @@ if (runs("flows")) {
     ok("the names never reach the address bar", !/Saoirse|Liam/i.test(decodeURIComponent(page.url())));
 
     await page.check('input[name="how"][value="code"]');
-    ok('handing over makes the button say "Make plan"', /Make plan/.test(await page.innerText('[data-action="send"]')));
+    /* Gate correction (SPEC 5.10): the give action reads "Make their plan"
+       and "Send their plan". */
+    ok('handing over makes the button say "Make their plan"', /Make their plan/.test(await page.innerText('[data-action="send"]')));
     ok("handing over shows the card", await page.isVisible('[data-preview="card"]'));
     ok("handing over asks for no address", !(await page.isVisible("#email")));
     await page.check('input[name="how"][value="email"]');
-    ok('emailing makes the button say "Send plan"', /Send plan/.test(await page.innerText('[data-action="send"]')));
+    ok('emailing makes the button say "Send their plan"', /Send their plan/.test(await page.innerText('[data-action="send"]')));
     ok("emailing shows the email the couple will get", await page.isVisible('[data-preview="email"]'));
 
     await page.fill("#email", "not an address");
@@ -402,9 +412,13 @@ if (runs("flows")) {
   }
   for (const state of ["unavailable", "cancelled"]) {
     const page = await open({ state });
+    /* Gate correction (SPEC 6 unavailable): the field and Give a plan stay
+       in place marked aria-disabled, so a keyboard still meets them and
+       hears why; cancelled has no field and no give action at all. */
     ok(`giving is closed · ${state}`, await page.evaluate(() => {
       const field = document.getElementById("names"), button = document.querySelector('[data-action="give"]');
-      return (!field || field.disabled) && (!button || button.disabled || button.getAttribute("aria-disabled") === "true");
+      const off = (el) => !el || el.disabled || el.getAttribute("aria-disabled") === "true";
+      return off(field) && off(button);
     }));
     ok(`the register still reads · ${state}`, await page.evaluate(() => document.querySelectorAll("[data-plan-row]").length > 0));
     await page.done();
@@ -557,6 +571,239 @@ if (runs("flows")) {
     await page.done();
   }
   ok("zero console errors through every flow", pageErrors.length === 0, pageErrors.slice(0, 3).join(" | "));
+}
+
+/* ══ 5 · the Ink spec (SPEC 13.2) ═════════════════════════════════ */
+if (runs("spec")) {
+  section("spec");
+  const errorsBefore = pageErrors.length;
+
+  /* The shelf filter: one press filters the register and fades the seats;
+     a second press shows every plan. Focus stays on the count. */
+  {
+    const page = await open({ state: "home" });
+    await page.click('button[data-shelf-filter="started"]');
+    await page.waitForTimeout(120);
+    const on = await page.evaluate(() => ({
+      pressed: document.querySelector('button[data-shelf-filter="started"]').getAttribute("aria-pressed"),
+      focused: document.activeElement?.dataset?.shelfFilter,
+      only: document.querySelector("[data-shelf]")?.dataset.only,
+      waiting: !!document.querySelector('[data-reg] [data-group="waiting"]'),
+      started: document.querySelectorAll('[data-reg] [data-group="started"] [data-plan-row]').length,
+    }));
+    ok("the shelf filter presses, keeps focus and fades the other seats", on.pressed === "true" && on.focused === "started" && on.only === "started", JSON.stringify(on));
+    ok("the shelf filter narrows the register to started plans", !on.waiting && on.started === 16, JSON.stringify(on));
+    ok("the shelf filter says what shows", /started plans/i.test(await liveText(page)));
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(120);
+    ok("a second press shows every plan again", await page.evaluate(() => document.querySelector('button[data-shelf-filter="started"]').getAttribute("aria-pressed") === "false" && !document.querySelector("[data-shelf]").dataset.only && !!document.querySelector('[data-reg] [data-group="waiting"]')));
+    await page.done();
+  }
+
+  /* The season scrub, by keyboard: an arrow steps a week and the register
+     follows; Escape shows every plan again and keeps focus on the scrub. */
+  {
+    const page = await open({ state: "plans" });
+    const rows = () => page.evaluate(() => [...document.querySelectorAll("[data-plan-row]")].filter((r) => r.getBoundingClientRect().height > 0).length);
+    const all = await rows();
+    await page.focus("#season");
+    await page.keyboard.press("ArrowRight");
+    await page.waitForTimeout(150);
+    const cap = await page.evaluate(() => document.querySelector("[data-sn-cap]")?.textContent ?? "");
+    const windowed = await rows();
+    ok("an arrow on the season scrub picks four weeks and the register follows", /4 weeks from/i.test(cap) && windowed < all, `${all} -> ${windowed} · ${cap}`);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(200);
+    ok("Escape on the scrub shows every plan again", (await rows()) === all && !/4 weeks from/i.test(await page.evaluate(() => document.querySelector("[data-sn-cap]")?.textContent ?? "")));
+    ok("Escape keeps focus on the scrub", await page.evaluate(() => document.activeElement?.id === "season"));
+    await page.done();
+  }
+
+  /* The delivery switch: arrow keys move between the two ways, and the
+     field, the tab, the button and the sentence follow. */
+  {
+    const page = await open({ state: "give" });
+    await page.focus('input[name="how"][value="email"]');
+    await page.keyboard.press("ArrowRight");
+    await page.waitForTimeout(150);
+    const hand = await page.evaluate(() => ({
+      on: document.querySelector(".sw")?.dataset.on,
+      focus: document.activeElement?.value,
+      email: !document.querySelector("[data-email-field]")?.hidden,
+      tab: !document.getElementById("tab-email")?.hidden,
+      send: document.querySelector('[data-form="give"] [data-action="send"]')?.textContent.trim(),
+      hint: document.querySelector("[data-how-hint]")?.textContent ?? "",
+    }));
+    ok("the delivery switch moves by arrow key and keeps focus", hand.on === "code" && hand.focus === "code", JSON.stringify(hand));
+    ok("handing over hides the address and the email, and says what you get", !hand.email && !hand.tab && hand.send === "Make their plan" && /link and a code/.test(hand.hint), JSON.stringify(hand));
+    await page.keyboard.press("ArrowLeft");
+    await page.waitForTimeout(150);
+    ok("back to email brings the address and the email face back", await page.evaluate(() => document.querySelector(".sw").dataset.on === "email" && !document.querySelector("[data-email-field]").hidden && !document.getElementById("tab-email").hidden));
+    await page.done();
+  }
+
+  /* The stack: arrow keys step the tabs and bring the other face to the
+     front; the face behind is hidden from assistive tech. */
+  {
+    const page = await open({ state: "give" });
+    await page.focus('[data-preview-tab="card"]');
+    await page.keyboard.press("ArrowRight");
+    await page.waitForTimeout(150);
+    const s = await page.evaluate(() => ({
+      tab: document.activeElement?.dataset?.previewTab,
+      selected: document.getElementById("tab-email")?.getAttribute("aria-selected"),
+      front: document.getElementById("face-email")?.classList.contains("is-front"),
+      backHidden: document.getElementById("face-card")?.getAttribute("aria-hidden"),
+    }));
+    ok("the stack's arrow keys bring the email to the front", s.tab === "email" && s.selected === "true" && s.front && s.backHidden === "true", JSON.stringify(s));
+    await page.keyboard.press("ArrowLeft");
+    await page.waitForTimeout(150);
+    ok("and back to the card", await page.evaluate(() => document.activeElement?.dataset?.previewTab === "card" && document.getElementById("face-card").classList.contains("is-front")));
+    await page.done();
+  }
+
+  /* The first-screen table (SPEC 4.5): each listed thing wholly inside the
+     first screen, settled, with nothing scrolled. */
+  const FIRST = [
+    { view: "Home", state: "home", vp: { width: 1440, height: 900 }, need: {
+      question: "[data-head]", field: "#names", button: '[data-form="ask"] [data-action="give"]', card: ".hs-card .card", caption: ".hs-card .cc-cap",
+      numeral: ".hs-year .numeral", shelf: "[data-shelf]", legend: ".hs-shelf .legend", ruler: "[data-year-ruler]", "needs head": "#needs-h", "needs first line": "[data-needs] .attn-i" } },
+    { view: "Home", state: "home", vp: { width: 1280, height: 800 }, need: {
+      question: "[data-head]", field: "#names", button: '[data-form="ask"] [data-action="give"]', card: ".hs-card .card",
+      numeral: ".hs-year .numeral", shelf: "[data-shelf]", "needs kicker": "#needs-h", "needs first names": "[data-needs] .attn-i .nm" } },
+    { view: "Home", state: "home", vp: { width: 390, height: 844 }, need: {
+      kicker: ".hs-ask .kick", headline: "[data-head]", field: "#names", button: '[data-form="ask"] [data-action="give"]',
+      card: ".home-phone-obj .card", numeral: ".home-phone-obj .numeral", unit: ".home-phone-obj .unit" } },
+    { view: "Give", state: "give", vp: { width: 1440, height: 900 }, need: {
+      names: "#names", wedding: "#wedding", email: "#email", "delivery choice": ".sw", send: '[data-form="give"] [data-action="send"]', consequence: ".go-row .s13", card: '[data-preview="card"] .card' } },
+    { view: "Given", state: "given", vp: { width: 1440, height: 900 }, need: {
+      headline: "[data-head]", card: "[data-receipt]", kit: ".kit", numeral: ".given-allow .numeral", shelf: ".given-allow [data-shelf]" } },
+    { view: "Plans", state: "plans", vp: { width: 1440, height: 900 }, need: {
+      headline: "[data-head]", find: "#find", filters: ".seg", season: "[data-sn]", "waiting head": '[data-group="waiting"] .grp-h', "fifth line": '[data-group="waiting"] li:nth-child(5)' } },
+    { view: "Plan panel", state: "plan", vp: { width: 1440, height: 900 }, need: {
+      names: "#panel-h", standing: ".pp-say", card: ".pp-obj .card", facts: ".pp-obj .facts", "first section": '[data-panel="plan"] .pp-sec' } },
+    { view: "Plan", state: "plan", vp: { width: 390, height: 844 }, need: {
+      names: "#panel-h", standing: ".pp-say", "copy link": '[data-panel="plan"] [data-action="copy-link"]', "copy code": '[data-panel="plan"] [data-action="copy-code"]' } },
+    { view: "Insights", state: "insights", vp: { width: 1440, height: 900 }, need: {
+      headline: "#ins-h", days: ".days7", legend: ".ins-open .dlg", threshold: ".ins-open .p20", "next kicker": ".band .band-h .lab" } },
+  ];
+  for (const row of FIRST) {
+    const page = await open({ state: row.state, viewport: row.vp, params: { motion: "off" } });
+    const out = await page.evaluate((need) => {
+      const H = window.innerHeight, W = window.innerWidth, miss = [];
+      for (const [label, sel] of Object.entries(need)) {
+        const el = [...document.querySelectorAll(sel)].find((n) => n.getClientRects().length);
+        if (!el) { miss.push(`${label}: missing`); continue; }
+        const r = el.getBoundingClientRect();
+        if (r.top < -1 || r.left < -1 || r.bottom > H + 1 || r.right > W + 1) miss.push(`${label}: ${Math.round(r.top)}-${Math.round(r.bottom)}`);
+      }
+      return miss;
+    }, row.need);
+    ok(`first screen holds what SPEC 4.5 lists · ${row.view} @ ${row.vp.width}x${row.vp.height}`, out.length === 0, out.join(", "));
+    await page.done();
+  }
+
+  /* At rest: no text under a transform scale (the stack's back sheet at
+     .96 is the one drawing SPEC 5.10 asks for, and it is aria-hidden), and
+     no position: fixed anywhere (SPEC 4.1). Every state, both rooms. */
+  for (const variant of config.variants) {
+    for (const vp of [DESK, PHONE]) {
+      const scaled = [], fixed = [];
+      for (const state of config.states) {
+        const page = await open({ state, variant, viewport: vp, params: { motion: "off" } });
+        const r = await page.evaluate(() => {
+          const scaleOf = (el) => {
+            let s = 1;
+            for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
+              const t = getComputedStyle(n).transform;
+              if (!t || t === "none") continue;
+              const m = t.match(/matrix(3d)?\(([^)]+)\)/);
+              if (!m) continue;
+              const v = m[2].split(",").map(parseFloat);
+              s *= m[1] ? Math.hypot(v[0], v[1], v[2]) : Math.hypot(v[0], v[1]);
+            }
+            return s;
+          };
+          const bad = [], pos = [];
+          for (const el of document.querySelectorAll("body *")) {
+            if (getComputedStyle(el).position === "fixed") pos.push(el.tagName.toLowerCase() + "." + String(el.className).split(" ")[0]);
+            if (!el.closest("#app") || el.closest(".face.is-back, .sr")) continue;
+            if (!Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+            if (!el.getClientRects().length) continue;
+            const s = scaleOf(el);
+            if (Math.abs(s - 1) > 0.01) bad.push(`${el.tagName.toLowerCase()}.${String(el.className).split(" ")[0]} x${s.toFixed(3)}`);
+          }
+          return { bad: bad.slice(0, 3), pos: pos.slice(0, 3) };
+        });
+        if (r.bad.length) scaled.push(`${state}: ${r.bad.join(" ")}`);
+        if (r.pos.length) fixed.push(`${state}: ${r.pos.join(" ")}`);
+        await page.done();
+      }
+      ok(`no text under a transform scale at rest · ${variant} @ ${vp.width}`, scaled.length === 0, scaled.slice(0, 3).join(" | "));
+      ok(`no position: fixed · ${variant} @ ${vp.width}`, fixed.length === 0, fixed.slice(0, 3).join(" | "));
+    }
+  }
+
+  /* The viewer's #app holds no couple: in either room, at desk and phone. */
+  for (const variant of config.variants) {
+    for (const vp of [DESK, PHONE]) {
+      const page = await open({ state: "viewer", variant, viewport: vp });
+      const html = await page.evaluate(() => document.getElementById("app").outerHTML);
+      const hit = fixture.labels.find((l) => html.includes(l) || html.includes(l.replace("&", "&amp;"))) || (CODE.test(html) && "a code") || (COUPLE_ADDRESS.test(html) && "an address");
+      ok(`the viewer's #app holds no couple name, code or address · ${variant} @ ${vp.width}`, !hit, hit || "");
+      await page.done();
+    }
+  }
+
+  /* The remaining states keep their promises. */
+  {
+    const page = await open({ state: "unavailable" });
+    await page.focus("#names");
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(150);
+    ok("giving closed for now: Enter opens nothing and says why", (await rootState(page)) === "unavailable" && /cannot be made right now/i.test(await liveText(page)));
+    ok("giving closed for now: no next seat is ringed", await page.evaluate(() => !document.querySelector(".seat.is-next")));
+    await page.done();
+  }
+  {
+    const page = await open({ state: "cancelled" });
+    ok("cancelled: no field, no give action, no card, no numeral, no shelf", await page.evaluate(() => !document.getElementById("names") && !document.querySelector('[data-action="give"]') && !document.querySelector(".card") && !document.querySelector(".numeral") && !document.querySelector("[data-shelf]")));
+    ok("cancelled: the headline says giving has ended", /Giving has ended/.test(await page.innerText("[data-head]")));
+    await page.done();
+  }
+  {
+    const page = await open({ state: "due" });
+    ok("payment due: Needs you leads with the payment, beside words", await page.evaluate(() => {
+      const first = document.querySelector("[data-needs] .attn-i");
+      return !!first && !!first.querySelector(".dot-due") && /payment is due/i.test(first.textContent);
+    }));
+    ok("payment due: giving carries on", await page.evaluate(() => !document.getElementById("names").hasAttribute("aria-disabled") && !!document.querySelector(".seat.is-next")));
+    await page.done();
+  }
+  {
+    const page = await open({ state: "loading" });
+    ok("loading: the page is busy and says so once", await page.evaluate(() => document.getElementById("main").getAttribute("aria-busy") === "true" && /loading your plans/i.test(document.querySelector('#app [role="status"]')?.textContent ?? "")));
+    await page.waitForTimeout(450);
+    ok("loading: after 400ms it says what it is doing", await page.evaluate(() => { const g = document.querySelector("[data-getting]"); return !!g && !g.hidden && g.getClientRects().length > 0; }));
+    ok("loading: still, with no loop", await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length === 0));
+    await page.done();
+  }
+  {
+    const page = await open({ state: "first" });
+    const text = await visibleText(page);
+    ok("first visit: who gets the first one, three steps, and where couples will appear", /Who gets the first one/.test(text) && (await page.evaluate(() => document.querySelectorAll(".steps3 li").length)) === 3 && /its couple appears here/.test(text));
+    await page.done();
+  }
+  {
+    const page = await open({ state: "team" });
+    await page.click('[data-action="invite"]');
+    await page.waitForTimeout(200);
+    ok("an invitation answers with a confirmation in the page", await page.evaluate(() => /Invitation sent to/.test(document.querySelector(".cp-note.is-ok")?.textContent ?? "")));
+    await page.waitForTimeout(1500);
+    ok("the confirmation's check is gone by 1400ms, its sentence stays", await page.evaluate(() => !!document.querySelector(".cp-note.is-ok .ok-mark.is-gone") && /Invitation sent to/.test(document.querySelector(".cp-note.is-ok").textContent)));
+    await page.done();
+  }
+  ok("zero console errors through the spec checks", pageErrors.length === errorsBefore, pageErrors.slice(errorsBefore, errorsBefore + 3).join(" | "));
 }
 
 await browser.close();

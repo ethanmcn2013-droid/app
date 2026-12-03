@@ -233,7 +233,6 @@ html.anim #view.is-arriving { animation: arrive 140ms var(--ease) both; }
 .c-ini { font-weight: 600; font-size: 96px; line-height: 96px; letter-spacing: -0.05em; color: #111111; }
 .c-amp { font-weight: 400; font-size: 64px; line-height: 64px; letter-spacing: -0.02em; color: #4f46e5; }
 .c-gram.is-empty { align-items: flex-end; gap: 8px; }
-.c-slot { display: block; width: 56px; height: 68px; margin-bottom: 14px; border-radius: 4px; border: 1.5px dashed var(--rule2); }
 .c-gram.is-empty .c-amp { margin-bottom: 2px; }
 .c-names { margin-top: 14px; font-size: 20px; line-height: 30px; font-weight: 600; letter-spacing: -0.015em; color: #111111; overflow-wrap: anywhere; min-height: 30px; }
 .c-names.is-empty { font-weight: 400; color: var(--fg3); }
@@ -242,8 +241,6 @@ html.anim #view.is-arriving { animation: arrive 140ms var(--ease) both; }
 .c-foot { margin-top: 26px; padding-top: 14px; box-shadow: inset 0 1px 0 var(--rule2); display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .c-foot .s13 { color: var(--fg2); }
 .c-foot .wordmark { font-size: 13px; line-height: 18px; }
-.mini { position: relative; width: 200px; height: 282px; flex: none; }
-.mini > .card { position: absolute; left: 0; top: 0; transform: scale(0.6757); transform-origin: 0 0; }
 
 /* ---- the shelf of eighty ---------------------------------------------- */
 .shelf { display: grid; grid-template-columns: repeat(var(--cols), var(--tile)); gap: var(--tgap); width: max-content; }
@@ -810,11 +807,6 @@ html.anim .view.is-arriving { animation: arrive 140ms var(--ease) both; }
 .rhead { padding: 40px var(--m-stage) 0; align-items: end; row-gap: 32px; }
 .rhead .ask { margin-top: 24px; }
 .rhead .numeral { font-size: 96px; line-height: 96px; letter-spacing: -0.05em; }
-.tickline { display: flex; align-items: flex-end; justify-content: space-between; height: 16px; margin-top: 16px; }
-.tickline i { flex: none; width: 1px; height: 16px; background-color: var(--fg); }
-.tickline i.is-given { height: 16px; background-color: var(--t3); }
-.tickline i.is-left { height: 8px; background-color: var(--rule2); }
-.tickline i.is-next { width: 2px; background-color: var(--acc); }
 .rhead .shelf { --tile: 14px; --tgap: 4px; margin-top: 16px; }
 .rneeds { margin: 32px var(--m-stage) 0; }
 .rneeds .needs { margin-top: 0; }
@@ -1003,17 +995,6 @@ html.anim .pp.is-in { animation: panel-in 400ms var(--ease) both; }
 .record li { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 16px; padding: 10px 0; box-shadow: inset 0 -1px 0 var(--rule); font-size: 15px; line-height: 20px; color: var(--fg2); }
 .record time { font-family: var(--mono); font-size: 11px; line-height: 20px; letter-spacing: 0.08em; color: var(--fg3); }
 .record b { color: var(--fg); }
-.notice { display: flex; align-items: baseline; gap: 10px; margin: 24px var(--m-stage) 0; padding: 14px 16px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--rule2); }
-.notice .p15 { color: var(--fg); }
-.notice .dot-due { transform: translateY(-1px); }
-.steps { counter-reset: s; margin-top: 16px; }
-.steps li { display: grid; grid-template-columns: 32px minmax(0, 1fr); padding: 12px 0; box-shadow: inset 0 -1px 0 var(--rule); font-size: 17px; line-height: 24px; color: var(--fg); }
-.steps li::before { counter-increment: s; content: "0" counter(s); font-family: var(--mono); font-size: 11px; line-height: 24px; letter-spacing: 0.08em; color: var(--fg3); }
-.sk { display: block; height: 14px; border-radius: 4px; background-color: var(--fill); }
-.sk.is-h { height: 64px; width: 60%; margin-top: 14px; }
-.sk.is-field { height: 56px; margin-top: 28px; }
-.sk.is-card { width: 296px; height: 418px; margin-top: 32px; border-radius: 6px; }
-.sk.is-num { width: 70%; height: 240px; margin-top: 8px; }
 
 /* ==== below 1440 ========================================================== */
 @media (max-width: 1439px) {
@@ -1104,13 +1085,317 @@ html.anim .pp.is-in { animation: panel-in 400ms var(--ease) both; }
   .rhead { padding-top: 20px; }
   .rneeds { margin: 24px var(--m) 0; }
   .rbody { padding: 24px var(--m) 0; }
-  .notice { margin: 16px var(--m) 0; }
   .labnav { left: 8px; right: 8px; bottom: 8px; max-width: none; }
   .written { max-width: none; }
   .fact { grid-template-columns: minmax(0, 1fr); row-gap: 8px; }
   .person { grid-template-columns: 32px minmax(0, 1fr); row-gap: 10px; padding: 12px 0; }
   .person-ctl { grid-column: 2; }
   .record li { grid-template-columns: minmax(0, 1fr); }
+}
+/* ==========================================================================
+   PART 2 · the remaining states, the register room, and every size
+
+   The same lock and the same grammar as above. What this adds: the card
+   built natively at its small size (never scaled), the line of eighty, the
+   Home stage as two zones from 1280 and two bands below it, Needs you and
+   the checkpoint notices, giving closed for now, the first visit, the
+   loading tracing, the cancelled record, the register room's head band,
+   Totals for a viewer, Team, Account and the page foot.
+   ========================================================================== */
+
+/* ---- the card at its two sizes (SPEC 5.3) ------------------------------- */
+.c-gram.is-empty { height: 128px; align-items: flex-end; gap: 0; }
+.c-gram.is-empty .c-amp { margin-bottom: 0; }
+.c-amp.is-solo { font-size: 128px; line-height: 128px; letter-spacing: -0.02em; }
+.card.is-sm { width: 200px; height: 282px; padding: 16px; flex: none; }
+.card.is-sm .c-from { letter-spacing: 0.04em; }
+.card.is-sm .c-gram { height: 64px; gap: 4px; }
+.card.is-sm .c-gram.is-empty { height: 64px; }
+.card.is-sm .c-ini { font-size: 64px; line-height: 64px; }
+.card.is-sm .c-amp { font-size: 38px; line-height: 40px; }
+.card.is-sm .c-amp.is-solo { font-size: 64px; line-height: 64px; }
+.card.is-sm .c-names { margin-top: 8px; font-size: 15px; line-height: 20px; letter-spacing: 0; min-height: 20px; }
+.card.is-sm .c-date { font-size: 11px; line-height: 16px; min-height: 16px; }
+.card.is-sm .c-foot { margin-top: 14px; padding-top: 10px; justify-content: flex-end; }
+
+/* a hidden tab is gone (noemail, hand over: no email tab) */
+.tab[hidden], .face[hidden] { display: none; }
+/* given: the shelf or the line under the numeral, across the zone */
+.given-allow { grid-template-columns: auto minmax(0, 1fr); }
+.given-allow .is-shelf, .given-allow .tickline { grid-column: 1 / -1; }
+.given-allow .is-shelf .shelf { margin-top: 24px; }
+
+/* ---- the line (SPEC 5.4): eighty ticks in the shelf's order ------------- */
+.tickline { display: flex; align-items: flex-end; justify-content: space-between; width: 480px; max-width: 100%; height: 12px; margin-top: 16px; }
+.tickline > i { flex: none; width: 1px; height: 12px; background-color: var(--fg); transform-origin: 50% 100%; }
+.tickline > .t-given { background-color: var(--rule2); }
+.tickline > .t-failed { width: 2px; background-color: #ef4444; }
+.tickline > .t-left { height: 6px; background-color: var(--rule); }
+.tickline > .t-next { width: 2px; background-color: var(--acc); }
+html.anim .tickline > .is-ping { animation: tick-ping 500ms var(--ease) both; }
+@keyframes tick-ping { from { transform: scaleY(1.67); } to { transform: scaleY(1); } }
+
+/* ---- Home: the stage (SPEC 6 home) --------------------------------------- */
+.hs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; align-items: start; }
+.hs-l, .hs-r, .hs-ask, .hs-year, .hs-shelf { min-width: 0; }
+.hs-card { margin-top: 32px; }
+.cc-cap { padding: 0; }
+.hs-card .cc-cap, .rh-card .cc-cap { margin-top: 12px; max-width: 296px; color: var(--fg2); }
+.hs-r .needs { margin-top: 8px; }
+.hs-ruler { min-width: 0; }
+@media (min-width: 1440px) { .hs { grid-template-columns: minmax(0, 1fr) minmax(506px, 1fr); column-gap: 22px; } }
+
+/* the ask: one field and the give action; giving closed for now keeps both
+   in place, marked aria-disabled (fg3, a --rule ring), with the reason */
+/* a text action inside a sentence wraps with it */
+.allow-s .tl, .cp-note .tl, .ask-note .tl, .fl-b .tl { white-space: normal; }
+.ask.is-48 { align-items: center; }
+.ask.is-48 .field { height: 48px; }
+.field[aria-disabled="true"], .field[aria-disabled="true"]:focus { background-color: var(--none); box-shadow: inset 0 0 0 1px var(--rule); color: var(--fg3); cursor: not-allowed; }
+.btn-give[aria-disabled="true"], .btn-give[aria-disabled="true"]:hover { background-color: var(--none); color: var(--fg3); box-shadow: inset 0 0 0 1px var(--rule); cursor: not-allowed; }
+.btn-give.is-xl[aria-disabled="true"]:active, .btn-give[aria-disabled="true"]:active { transform: none; }
+
+/* ---- checkpoints (SPEC 5.14, 5.8): a 2px fg rule, one sentence -------- */
+.cp-note { margin-top: 16px; padding-top: 14px; box-shadow: inset 0 2px 0 var(--fg); max-width: 580px; }
+.cp-note .p17, .cp-note .p15 { color: var(--fg); }
+.cp-note.is-ok { margin-top: 24px; }
+.cp-note.is-ok .p15 { display: flex; align-items: baseline; gap: 10px; }
+.ok-mark { flex: none; display: inline-flex; width: 12px; height: 12px; }
+.ok-mark svg { width: 12px; height: 12px; }
+.ok-mark svg path { fill: none; stroke: #10b981; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+html.anim .ok-mark svg path { animation: draw 220ms var(--ease) both; }
+.ok-mark.is-gone { opacity: 0; }
+html.anim .ok-mark { transition: opacity 220ms var(--ease); }
+
+.needs { margin-top: 8px; padding-top: 14px; box-shadow: inset 0 2px 0 var(--fg); }
+.attn-list { margin-top: 4px; }
+.attn-i { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; column-gap: 12px; align-items: baseline; padding: 12px 0 14px; box-shadow: inset 0 -1px 0 var(--rule); }
+.attn-i > i { grid-column: 1; grid-row: 1; align-self: center; margin: 0; }
+.attn-i .nm { grid-column: 2; grid-row: 1; white-space: normal; }
+.attn-act { grid-column: 3; grid-row: 1; justify-self: end; }
+.attn-i .attn-act .tl { display: inline; margin-top: 0; }
+.attn-i .p15 { grid-column: 2 / -1; grid-row: 2; margin-top: 2px; }
+.attn-ok { padding: 12px 0 14px; font-size: 17px; line-height: 24px; color: var(--fg); }
+/* the register room's one-line strip */
+.needs.is-strip { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 24px; padding-top: 0; }
+.needs.is-strip > h2 { flex: none; padding-top: 14px; }
+.needs.is-strip .attn-list, .needs.is-strip .attn-ok { flex: 1; min-width: 0; margin: 0; }
+.is-strip .attn-i { grid-template-columns: 8px auto minmax(0, 1fr) auto; }
+.is-strip .attn-i .p15 { grid-column: 3; grid-row: 1; margin-top: 0; }
+.is-strip .attn-i .attn-act { grid-column: 4; }
+
+/* ---- the first visit: three numbered steps in place of the register ----- */
+.first-below { padding: 64px var(--m-stage) 64px; }
+.first-below > h2.lab { color: var(--fg); }
+.steps3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 24px; margin-top: 14px; }
+.steps3 li { padding-top: 16px; box-shadow: inset 0 1px 0 var(--rule2); min-width: 0; }
+.steps3 .lab { display: block; color: var(--fg); }
+.h20 { font-weight: 600; font-size: 20px; line-height: 30px; letter-spacing: -0.015em; color: var(--fg); text-wrap: balance; }
+.steps3 .h20 { margin-top: 12px; }
+.steps3 .p15 { margin-top: 6px; max-width: 340px; }
+.first-end { margin-top: 40px; color: var(--fg); }
+
+/* ---- cancelled: a record, not a question ----------------------------- */
+.hs.is-closed .cp-note { margin-top: 28px; }
+.hs.is-closed .fig64 { margin-top: 0; }
+.hs.is-closed .p17 { max-width: 506px; }
+.tiles.stays { display: flex; flex-wrap: wrap; gap: var(--tgap); margin-top: 28px; max-width: calc(16 * var(--tile) + 15 * var(--tgap)); }
+.tiles.stays i { width: var(--tile); height: var(--tile); border-radius: 4px; }
+.tiles.stays i.w { box-shadow: inset 0 0 0 1.5px var(--fg); }
+
+/* ---- loading: a still tracing of Home, geometry exact ------------------ */
+/* only the objects are drawn: the field and button and the numeral's box as
+   --fill blocks, the card as a white sheet, the seats as rings, the lines in
+   --wash. Words keep their place and are not drawn. */
+.trace .sk { display: block; border-radius: 4px; background-color: var(--none); }
+.trace .ask .sk { border-radius: 8px; background-color: var(--fill); }
+.trace .sk-num, .trace .sk-num96 { background-color: var(--fill); }
+.trace .sk-ruler { position: relative; }
+.trace .sk-ruler::after { content: ""; position: absolute; left: 0; right: 0; top: 30px; height: 1px; background-color: var(--rule2); }
+.trace .sk-k { width: 300px; max-width: 100%; height: 20px; margin-bottom: 8px; }
+.sk-hw { position: relative; display: block; }
+.trace .sk-h { width: 440px; max-width: 100%; height: 64px; }
+.trace .sk-h38 { width: 380px; max-width: 100%; height: 40px; }
+.getting { position: absolute; left: 0; top: calc(100% + 6px); white-space: nowrap; }
+.getting[hidden] { display: none; }
+.trace .sk-f { flex: 1; min-width: 0; height: 56px; }
+.trace .sk-b { flex: none; width: 138px; height: 56px; }
+.trace .ask.is-48 .sk-f { height: 48px; }
+.trace .ask.is-48 .sk-b { width: 116px; height: 44px; }
+.trace .sk-p { width: 460px; max-width: 100%; height: 48px; margin-top: 16px; }
+.trace .sk-s { width: 360px; max-width: 100%; height: 18px; margin-top: 12px; }
+.trace .sk-cap { width: 200px; height: 18px; margin-top: 12px; }
+.sheet { display: block; width: 296px; height: 418px; border-radius: 6px; background-color: #ffffff; }
+.sheet.is-sm { width: 200px; height: 282px; flex: none; }
+.trace .sk-num { width: 360px; max-width: 100%; height: 240px; }
+.trace .sk-num96 { width: 125px; height: 96px; }
+.trace .sk-unit { width: 270px; max-width: 100%; height: 20px; margin-top: 8px; }
+.trace .sk-leg { width: 330px; max-width: 100%; height: 36px; margin-top: 12px; }
+.trace .sk-ruler { height: 64px; margin-top: 12px; }
+.trace .sk-strip { height: 48px; border-radius: 0; background-color: var(--none); box-shadow: inset 0 2px 0 var(--rule2); }
+.trace .shelf { margin-top: 24px; }
+.sk-row { display: block; height: 60px; background-color: var(--wash); }
+.sk-row + .sk-row { margin-top: 2px; }
+.trace .hs-card .sheet { margin-top: 0; }
+
+/* ---- the register room's head band (SPEC 7) --------------------------- */
+.rhead2 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; align-items: start; padding: 40px var(--m-stage) 0; }
+.rh-ask { grid-column: 1 / span 5; min-width: 0; }
+.rh-card { grid-column: 6 / span 3; min-width: 0; }
+.rh-allow { grid-column: 9 / span 4; min-width: 0; }
+.rh-ask .ask { margin-top: 24px; }
+.rh-num .numeral { font-size: 96px; line-height: 96px; letter-spacing: -0.05em; }
+.rh-num .unit { margin-top: 12px; }
+.rh-line { min-width: 0; }
+.rh-line .allow-s { margin-top: 16px; }
+.rh-line .shelf { --tile: 14px; --tgap: 4px; margin-top: 16px; }
+.rneeds { margin: 40px var(--m-stage) 0; }
+.rbody { padding: 24px var(--m-stage) 64px; }
+.rneeds + .first-below { padding-top: 48px; }
+
+/* ---- Totals, for a viewer ------------------------------------------------ */
+.hs.is-totals .hs-l .p20 { max-width: 520px; }
+.ins.is-viewer { padding-top: 8px; }
+.ins-open.band { margin-top: 56px; }
+.ins-open.band .h38 { margin-top: 0; max-width: 760px; }
+.held-list .band { margin-top: 32px; }
+
+/* ---- Team (SPEC 6 team) ---------------------------------------------------- */
+.page .people { margin-top: 32px; max-width: none; box-shadow: inset 0 1px 0 var(--rule2); }
+.person { grid-template-columns: 32px minmax(0, 1fr) 224px 236px; column-gap: 16px; align-items: center; min-height: 68px; padding: 10px 0; }
+.p-who { display: flex; flex-direction: column; min-width: 0; }
+.p-who .nm { white-space: nowrap; }
+.you { font-weight: 400; color: var(--fg3); margin-left: 6px; }
+.p-since { white-space: nowrap; }
+.person-ctl { justify-content: flex-start; min-width: 0; }
+.person-ctl .select { width: 152px; }
+.record li { grid-template-columns: 136px minmax(0, 1fr); }
+.record time { text-transform: uppercase; }
+.p-row2 { grid-column: 2 / -1; padding: 4px 0 6px; }
+.person.is-invite .av.is-wait { box-shadow: none; border: 1.5px dashed var(--rule2); }
+.team-below { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; margin-top: 56px; align-items: start; }
+.team-invite { grid-column: 1 / span 5; min-width: 0; padding-top: 14px; box-shadow: inset 0 2px 0 var(--fg); }
+.team-record { grid-column: 7 / -1; min-width: 0; padding-top: 14px; box-shadow: inset 0 1px 0 var(--rule2); }
+.team-record:first-child { grid-column: 1 / -1; }
+.team-invite .give-form { margin-top: 20px; max-width: none; }
+.team-record .record { margin-top: 12px; }
+
+/* ---- Account (SPEC 6 account): fact lines ----------------------------- */
+.fls { margin-top: 32px; box-shadow: inset 0 1px 0 var(--rule2); }
+.fl { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; padding: 20px 0 24px; box-shadow: inset 0 -1px 0 var(--rule); }
+.fl > h2 { grid-column: 1 / span 3; padding-top: 4px; color: var(--fg); }
+.fl-b { grid-column: 4 / span 7; min-width: 0; }
+.fl-b .p15 { margin-top: 12px; }
+.fl-b .yr, .fl-b .legend { max-width: 506px; }
+.fl-b .yr { margin-top: 16px; }
+.fl .dot-due { margin-right: 10px; transform: translateY(-2px); }
+.fl .acts { margin-top: 16px; }
+
+/* ---- the page foot (SPEC 5.2) -------------------------------------------- */
+.foot { margin: 0 var(--m-stage); padding: 16px 0 40px; box-shadow: inset 0 1px 0 var(--rule); align-items: baseline; }
+.foot .s13 { color: var(--fg3); }
+.foot .s13 + .s13 { text-align: right; max-width: 440px; }
+
+/* ==== 1280 to 1439 ======================================================== */
+@media (max-width: 1439px) {
+  .trace .sk-num { height: 224px; }
+  .legend .lg { padding: 0 10px; }
+  span.lg { padding-left: 4px; }
+}
+/* the year zone is held at 480 so the legend stays on one line and Needs
+   you's first line is in the first screen at 1280 x 800 (SPEC 4.5) */
+@media (min-width: 1280px) and (max-width: 1439px) {
+  .hs { grid-template-columns: minmax(0, 1fr) 480px; }
+  .hs-ruler, .hs-r .needs { max-width: calc(16 * var(--tile) + 15 * var(--tgap)); }
+  .hs-shelf .legend .s13 { margin-right: 4px; }
+  .hs-shelf .legend .lg { padding: 0 8px; }
+  .hs-shelf .legend span.lg { padding-left: 4px; }
+}
+
+/* ==== below 1280: two bands ============================================== */
+@media (max-width: 1279px) {
+  .hs { display: block; }
+  .b1 { display: grid; grid-template-columns: minmax(0, 1fr) 296px; column-gap: 32px; align-items: start; }
+  .hs-card { margin-top: 0; }
+  .hs-r { margin-top: 48px; padding-top: 16px; box-shadow: inset 0 1px 0 var(--rule2); }
+  .b2 { display: grid; grid-template-columns: minmax(0, 1fr) calc(16 * var(--tile) + 15 * var(--tgap)); column-gap: 32px; align-items: end; }
+  .hs-shelf .shelf { margin-top: 0; }
+  .hs-shelf .tickline { margin-top: 0; }
+  .hs-ruler .yr { margin-top: 24px; }
+  .hs-r .needs { margin-top: 24px; }
+  /* the sentence on its own line, the three marks under it */
+  .b2 .legend .s13 { flex-basis: 100%; margin-right: 0; }
+  .hs.is-closed .hs-r { margin-top: 48px; }
+  .trace .sk-num { width: 170px; height: 112px; }
+  .rhead2 { grid-template-columns: 200px minmax(0, 1fr); column-gap: 32px; row-gap: 32px; }
+  .rh-ask { grid-column: 1 / -1; grid-row: 1; }
+  .rh-card { grid-column: 1; grid-row: 2; }
+  .rh-allow { grid-column: 2; grid-row: 2; }
+  .person { grid-template-columns: 32px minmax(0, 1fr) 236px; }
+  .p-since { grid-column: 2; grid-row: 2; margin-top: 4px; }
+  .person-ctl { grid-column: 3; grid-row: 1 / span 2; }
+  .fl-b { grid-column: 4 / -1; }
+}
+
+/* ==== below 1024 ========================================================= */
+@media (max-width: 1023px) {
+  .steps3 { grid-template-columns: minmax(0, 1fr); row-gap: 24px; }
+  .needs.is-strip { display: block; padding-top: 14px; }
+  .needs.is-strip > h2 { padding-top: 0; }
+  .is-strip .attn-i { grid-template-columns: 8px minmax(0, 1fr) auto; }
+  .is-strip .attn-i .p15 { grid-column: 2 / -1; grid-row: 2; margin-top: 2px; }
+  .is-strip .attn-i .attn-act { grid-column: 3; }
+  .team-below { display: block; }
+  .team-record { margin-top: 48px; }
+}
+
+/* ==== phone =============================================================== */
+@media (max-width: 767px) {
+  .nophone { display: none !important; }
+  /* the plan under 768 (SPEC 8): hand it over before the card and facts */
+  .pp { display: flex; flex-direction: column; }
+  .pp > * { flex: none; order: 2; }
+  .pp > .pp-top, .pp > .pp-names, .pp > .pp-say { order: 0; }
+  .pp > .is-hand { order: 1; }
+  .b1, .b2 { display: block; }
+  .hs-r { margin-top: 28px; padding-top: 0; box-shadow: none; }
+  .home-phone-obj { display: flex; gap: 16px; margin-top: 24px; align-items: flex-start; }
+  .hpo-r { min-width: 0; }
+  .hpo-r .unit { margin-top: 8px; }
+  .hpo-r .cc-cap { margin-top: 16px; color: var(--fg2); }
+  .hs-r .allow-s { margin-top: 0; }
+  .hs-shelf .shelf { margin-top: 20px; }
+  .hs-shelf .tickline { margin-top: 16px; }
+  .ask .field.is-xl { height: 48px; }
+  .ask .btn-give.is-xl { min-height: 48px; padding: 0 16px; font-size: 16px; line-height: 24px; }
+  .yr .yr-now { display: none; }
+  .hs.is-closed .hs-r { margin-top: 40px; }
+  .tiles.stays { margin-top: 20px; }
+  .first-below { padding: 48px var(--m) 40px; }
+  .steps3 .h20 { font-size: 20px; line-height: 30px; }
+  .trace .sk-h { height: 40px; width: 260px; }
+  .trace .sk-k { height: 16px; }
+  .trace .sk-f, .trace .sk-b { height: 48px; }
+  .trace .sk-b { width: 120px; }
+  .trace .sk-num { width: 125px; height: 96px; }
+  .rhead2 { padding: 20px var(--m) 0; column-gap: 16px; row-gap: 24px; }
+  .rh-allow { display: contents; }
+  .rh-num { grid-column: 2; grid-row: 2; min-width: 0; }
+  .rh-line { grid-column: 1 / -1; grid-row: 3; }
+  .rh-line .allow-s { margin-top: 0; }
+  .rh-num .unit { font-size: 11px; line-height: 16px; }
+  .rneeds { margin: 32px var(--m) 0; }
+  .rbody { padding: 16px var(--m) 48px; }
+  .person { grid-template-columns: 32px minmax(0, 1fr); row-gap: 8px; padding: 12px 0; }
+  .person > .av { align-self: start; margin-top: -4px; }
+  .record li { grid-template-columns: minmax(0, 1fr); }
+  .p-since { grid-column: 2; grid-row: auto; margin-top: 0; }
+  .person-ctl { grid-column: 2; grid-row: auto; justify-content: flex-start; }
+  .p-row2 { grid-column: 2; }
+  .fl { display: block; }
+  .fl-b { margin-top: 12px; }
+  .foot { margin: 0 var(--m); padding: 16px 0 32px; }
+  .foot .s13 + .s13 { text-align: left; }
 }
 </style>
 </head>
@@ -1227,7 +1512,7 @@ html.anim .pp.is-in { animation: panel-in 400ms var(--ease) both; }
   const desk = () => getComputedStyle(root).getPropertyValue("--desk").trim() !== "0";
   /* The long placeholder is used only where it fits (notes-b): 1000 and below reads "Their names",
      and the register room's narrower head reads it below 1280. */
-  const narrow = () => (inDeck ? root.getBoundingClientRect().width : window.innerWidth) <= (root.dataset.front === "register" ? 1279 : 1000);
+  const narrow = () => (inDeck ? root.getBoundingClientRect().width : window.innerWidth) <= 1439;
   const $ = (sel, el) => (el || scope).querySelector(sel);
   const $$ = (sel, el) => Array.from((el || scope).querySelectorAll(sel));
 
@@ -1309,10 +1594,13 @@ html.anim .pp.is-in { animation: panel-in 400ms var(--ease) both; }
     return t.split(/\s*&\s*|\s+and\s+/i).map((s) => s.trim()).filter(Boolean);
   }
   const initial = (s) => (Array.from(String(s).trim())[0] || "").toLocaleUpperCase("en-IE");
+  /* Nothing typed: the indigo ampersand alone over "Their names" (SPEC 5.3).
+     One name: its initial. Two: the monogram. The same markup at both
+     sizes; the small card sets its own type, never a transform. */
   function gramHtml(label) {
     const ps = parts(label);
-    if (!ps.length) return '<p class="c-gram is-empty" aria-hidden="true"><i class="c-slot"></i><span class="c-amp">&amp;</span><i class="c-slot"></i></p>';
-    if (ps.length === 1) return `<p class="c-gram" aria-hidden="true"><span class="c-ini">${esc(initial(ps[0]))}</span></p>`;
+    if (!ps.length) return '<p class="c-gram is-empty" aria-hidden="true"><span class="c-amp is-solo">&amp;</span></p>';
+    if (ps.length === 1) return `<p class="c-gram" aria-hidden="true"><span class="c-ini">${esc(initial(ps[0]))}</span><span class="c-amp">&amp;</span></p>`;
     return `<p class="c-gram" aria-hidden="true"><span class="c-ini">${esc(initial(ps[0]))}</span><span class="c-amp">&amp;</span><span class="c-ini">${esc(initial(ps[ps.length - 1]))}</span></p>`;
   }
   function cardInner(o) {
@@ -1321,15 +1609,17 @@ html.anim .pp.is-in { animation: panel-in 400ms var(--ease) both; }
     return `<p class="c-from">With the compliments of<br><b>${esc(F.venue.name)}</b></p>` +
       `<div class="c-mid"${o.live ? " data-gram" : ""}>${gramHtml(o.label)}` +
       `<p class="c-names${has ? "" : " is-empty"}"${o.live ? " data-names" : ""}>${has ? esc(String(o.label).trim()) : "Their names"}</p>` +
-      `<p class="c-date${date ? "" : " is-empty"}"${o.live ? " data-date" : ""}>${date ? esc(date) : o.blankDate ? "&nbsp;" : "Their wedding date"}</p></div>` +
-      '<div class="c-foot"><p class="s13">A private wedding plan</p><span class="wordmark">signal studio</span></div>';
+      `<p class="c-date"${o.live ? " data-date" : ""}>${date ? esc(date) : ""}</p></div>` +
+      (o.mini ? '<div class="c-foot"><span class="wordmark">signal studio</span></div>'
+        : '<div class="c-foot"><p class="s13">A private wedding plan.</p><span class="wordmark">signal studio</span></div>');
   }
+  /* The counter card is 296 by 418; the small card (o.mini) is 200 by 282,
+     built at its own size with its own type on the ramp. */
   function cardHtml(o) {
     o = o || {};
     const lab = String(o.label || "").trim();
     const aria = lab ? `The card ${lab} receive` : "The card the couple receives";
-    const card = `<figure class="card g-paper"${o.receipt ? " data-receipt" : ""}${o.live ? " data-live-card" : ""} aria-label="${esc(aria)}">${cardInner(o)}</figure>`;
-    return o.mini ? `<div class="mini">${card}</div>` : card;
+    return `<figure class="card${o.mini ? " is-sm" : ""} g-paper"${o.receipt ? " data-receipt" : ""}${o.live ? " data-live-card" : ""} aria-label="${esc(aria)}">${cardInner(o)}</figure>`;
   }
 
   /* ── The allowance: the numeral, the shelf, the year ─────────────── */
@@ -1351,11 +1641,14 @@ html.anim .pp.is-in { animation: panel-in 400ms var(--ease) both; }
     if (!c.given) return `${c.allowance} plans, ready to give.`;
     return `${c.given} of ${c.allowance} given this year. ${c.left} left.`;
   }
+  /* The allowance said as a sentence. Where the year ruler is drawn it
+     carries the renewal day, so the sentence says it only where the ruler is
+     not (o.renews). */
   function allowLine(c, o) {
     o = o || {};
-    const renews = F.venue.allowanceYear ? ` They renew on ${VC.longDate(F.venue.allowanceYear.renews)}.` : "";
-    const more = o.more === false || S.role === "viewer" ? "" : ` <a class="tl is-17" href="${href("account")}" data-go="account">More plans are available at a reduced rate.</a>`;
-    return `<p class="p17" data-allowance-figure${o.d ? ` data-in style="--d:${o.d}"` : ""}><b class="fg">${esc(allowSentence(c))}</b>${esc(renews)}${more}</p>`;
+    const renews = o.renews && F.venue.allowanceYear ? ` They renew on ${VC.longDate(F.venue.allowanceYear.renews)}.` : "";
+    const more = o.more === false || S.role === "viewer" || !c.given ? "" : ` <a class="tl is-17" href="${href("account")}" data-go="account">More plans are available at a reduced rate.</a>`;
+    return `<p class="p17 allow-s" data-allowance-figure${o.d ? ` data-in style="--d:${o.d}"` : ""}><b class="fg">${esc(allowSentence(c))}</b>${esc(renews)}${more}</p>`;
   }
   function shelfHtml(c, o) {
     o = o || {};
@@ -1372,19 +1665,31 @@ html.anim .pp.is-in { animation: panel-in 400ms var(--ease) both; }
     const label = `${allowSentence(c)} ${c.started} started, ${c.waiting} given and not started.`;
     return `<div class="shelf" data-shelf${S.only ? ` data-only="${S.only}"` : ""} role="img" aria-label="${esc(label)}">${tiles}</div>`;
   }
-  function legendHtml(c) {
-    const b = (key, sw, label, n) => `<button type="button" class="lg" data-shelf-filter="${key}" aria-pressed="${S.only === key}"><i class="sw is-${sw}" aria-hidden="true"></i><span class="lab">${label}<b>${n}</b></span></button>`;
-    return `<div class="legend"><p class="s13">One square is one plan.</p>${b("started", "started", "Started", c.started)}${b("waiting", "given", "Not started", c.waiting)}<span class="lg"><i class="sw" aria-hidden="true"></i><span class="lab">Left</span></span></div>`;
+  /* The legend's counts are filters for someone who can see the register
+     (o.still draws them as words for a viewer, and for Account). Nothing
+     given: one sentence that teaches the ringed seat. */
+  function legendHtml(c, o) {
+    o = o || {};
+    if (!c.given) return `<div class="legend"><p class="s13">One square is one plan.${canGive() ? " The ringed one is the next you give." : ""}</p></div>`;
+    const b = (key, sw, label, n) => o.still
+      ? `<span class="lg"><i class="sw is-${sw}" aria-hidden="true"></i><span class="lab">${label}<b>${n}</b></span></span>`
+      : `<button type="button" class="lg" data-shelf-filter="${key}" aria-pressed="${S.only === key}"><i class="sw is-${sw}" aria-hidden="true"></i><span class="lab">${label}<b>${n}</b></span></button>`;
+    return `<div class="legend${o.still ? " is-still-legend" : ""}"><p class="s13">One square is one plan.</p>${b("started", "started", "Started", c.started)}${b("waiting", "given", "Not started", c.waiting)}<span class="lg"><i class="sw" aria-hidden="true"></i><span class="lab">Left</span></span></div>`;
   }
   function numeralHtml(n, o) {
     o = o || {};
     const ds = String(n).split("").map((d) => `<span class="dg" data-digit><span>${d}</span></span>`).join("");
     return `<p class="numeral${o.size === 128 ? " is-128" : ""}" data-numeral="${n}"${o.d ? ` data-in style="--d:${o.d}"` : ""}><span aria-hidden="true" style="display:contents">${ds}<span class="dg stop"><i></i></span></span><span class="sr">${n} plans left</span></p>`;
   }
-  function tickLine(c) {
+  /* The line (SPEC 5.4, allowance="line"): eighty ticks in the shelf's
+     order. Started 1 x 12 fg, given 1 x 12 rule2, undelivered 2 x 12 red,
+     left 1 x 6 rule, next 2 x 12 indigo. A viewer's line draws the
+     undelivered plan as given and has no next tick. */
+  function tickLine(c, o) {
+    o = o || {};
     if (c.allowance === null) return "";
-    const kinds = seatKinds(c, { plain: true });
-    return `<div class="tickline is-line" aria-hidden="true">${kinds.map((k) => `<i class="${k === "started" ? "" : k === "given" ? "is-given" : k === "next" ? "is-next" : "is-left"}"></i>`).join("")}</div>`;
+    const kinds = seatKinds(c, { plain: o.plain || S.role === "viewer", noNext: o.noNext, pending: o.pending });
+    return `<div class="tickline is-line" data-line aria-hidden="true">${kinds.map((k, i) => `<i class="t-${k}" data-tick="${i}"></i>`).join("")}</div>`;
   }
   function yearHtml() {
     const Y = F.venue.allowanceYear;
@@ -1403,7 +1708,7 @@ html.anim .pp.is-in { animation: panel-in 400ms var(--ease) both; }
       `<span class="lab yr-now" style="left:${x(today)};transform:translateX(${nowLeft > 0.5 ? "-100%" : "0"})">Today · ${esc(VC.shortDate(VC.todayIso))}</span>` +
       `<span class="yr-line"></span>${ticks}` +
       `<i class="yr-t is-today" style="left:${x(today)}"></i><i class="yr-t is-end" style="left:calc(100% - 2px)"></i>` +
-      `<span class="lab yr-l0">${esc(VC.shortDate(Y.start, { year: "always" }))}</span><span class="lab yr-l1 is-full">Renew · ${esc(VC.longDate(Y.renews))}</span></div>`;
+      `<span class="lab yr-l0">${esc(VC.shortDate(Y.start, { year: "always" }))}</span><span class="lab yr-l1 is-full">Renews ${esc(VC.shortDate(Y.renews, { year: "always" }))}</span></div>`;
   }
 
   /* ── A line in the register ────────────────────────────────────── */
@@ -1462,7 +1767,7 @@ html.anim .pp.is-in { animation: panel-in 400ms var(--ease) both; }
   }
   function colsHtml(key) {
     const third = key === "started" ? "Time left" : key === "withdrawn" ? "Plan" : "Waiting";
-    const fourth = key === "started" ? "Runs until at least" : key === "withdrawn" ? "" : "Next step";
+    const fourth = key === "started" ? "Runs until at least" : key === "withdrawn" || closed() ? "" : "Next step";
     return `<div class="cols" aria-hidden="true"><span class="lab">Couple</span><span class="lab">Where it stands</span><span class="lab">${third}</span><span class="lab">${fourth}</span></div>`;
   }
   const WAIT_NOTE = `Each plan runs ${termMonths} months from the day its couple starts. Nothing counts down until then.`;
@@ -1539,41 +1844,69 @@ html.anim .pp.is-in { animation: panel-in 400ms var(--ease) both; }
     nav.style.setProperty("--bx", (r.left - n.left) + "px");
     nav.style.setProperty("--bs", (r.width / 100).toFixed(3));
   }
-  function footHtml() {
-    return `<footer class="foot"><p class="s13">${esc(F.venue.name)} · ${F.plans.length} plans in your register.</p><p class="lab">What a couple plans inside their plan is theirs, and never shown here</p></footer>`;
+  /* The page's foot (SPEC 5.2): a --rule top, where and as of when on the
+     left, the privacy line on the right, both 13/18 fg3. Counted pages
+     (Insights, Totals) are as of the day, never the minute. */
+  function footHtml(o) {
+    o = o || {};
+    const day = VC.fullDate(VC.todayIso), at = o.counted ? day : `${day}, ${VC.clock(F.now)}`;
+    const what = o.totals ? "totals for all your couples together" : `${F.plans.length} plans in your register`;
+    return `<footer class="foot"><p class="s13">${esc(F.venue.name)} · ${what} · as of ${esc(at)}.</p><p class="s13">What a couple plans inside their plan stays theirs. It is never shown here.</p></footer>`;
   }
 
 
   /* ── Home ──────────────────────────────────────────────────────── */
+  /* The one field on Home. Where giving is closed for now (unavailable, or
+     no plans left) the field and the button stay where they are, marked
+     aria-disabled with the reason linked, so the page keeps its shape and a
+     person on a keyboard still meets them and hears why (SPEC 6). */
   function askForm(o) {
     o = o || {};
-    const off = !canGive();
-    return `<form class="ask" data-form="ask" novalidate${o.d ? ` data-in style="--d:${o.d}"` : ""}>
+    const off = !canGive(), small = root.dataset.front === "register";
+    const ph = small || narrow() ? "Their names" : "Their names, like Orla &amp; Conor";
+    const why = off ? ' aria-disabled="true" aria-describedby="ask-closed"' : "";
+    return `<form class="ask${small ? " is-48" : ""}" data-form="ask" novalidate${o.d ? ` data-in style="--d:${o.d}"` : ""}>
       <label class="sr" for="names">Their names</label>
-      <input class="field is-xl" id="names" name="names" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="${narrow() ? "Their names" : "Their names, like Orla &amp; Conor"}" value="${esc(S.homeNames)}"${off ? " disabled" : ""}>
-      <button class="btn-give is-xl" type="submit" data-action="give"${off ? " disabled" : ""}>Give a plan</button>
+      <input class="field${small ? "" : " is-xl"}" id="names" name="names" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="${ph}" value="${esc(S.homeNames)}"${off ? " readonly" : ""}${why}>
+      <button class="btn-give${small ? "" : " is-xl"}" type="submit" data-action="give"${why}>Give a plan</button>
     </form>`;
   }
-  function askNote() {
-    const c = VC.counts();
-    if (!S.issuing) return "Plans cannot be made right now. Everything you have already given still works. Try again in a little while.";
-    if (c.left === 0) return `All ${c.allowance} of this year's plans are given. <a class="tl" href="${href("account")}" data-go="account">More plans are available at a reduced rate.</a>`;
-    return `They get a private wedding plan, with the compliments of ${esc(F.venue.name)}. <a class="tl" href="${href("give")}" data-action="several">Give several at once</a>`;
+  /* Under the field: the sentence, or, while giving is closed for now, the
+     reason as a checkpoint (a 2px rule, one sentence, no fill). */
+  function askNote(o) {
+    o = o || {};
+    const c = VC.counts(), d = o.d ? ` data-in style="--d:${o.d}"` : "";
+    if (!S.issuing) return `<div class="cp-note" id="ask-closed" role="status"${d}><p class="p17">Plans cannot be made right now. Everything you have already given still works. Try again in a little while.</p></div>`;
+    if (c.left === 0) return `<div class="cp-note" id="ask-closed"${d}><p class="p17">All ${c.allowance} of this year's plans are given. <a class="tl is-17" href="${href("account")}" data-go="account">More plans are available at a reduced rate.</a></p></div>`;
+    const cls = root.dataset.front === "register" ? "s13 mt12" : "p17";
+    return `<p class="ask-note ${cls}"${d}>They get a private wedding plan, with the compliments of ${esc(F.venue.name)}. <a class="tl" href="${href("give")}" data-action="several">Give several at once</a></p>`;
   }
   function closedWords() {
-    return `${esc(F.venue.name)} is no longer giving plans through Signal Studio, so new plans cannot be made. Couples who have started keep their plans.${S.role === "owner" && S.view !== "account" ? ` <a class="tl" href="${href("account")}" data-go="account">See Account</a>` : ""}`;
+    return `${esc(F.venue.name)} is no longer giving plans through Signal Studio, so new plans cannot be made. Couples who have started keep their plans.${S.role === "owner" && S.view !== "account" ? ` <a class="tl is-17" href="${href("account")}" data-go="account">See Account</a>` : ""}`;
   }
-  function noticeHtml() {
-    if (S.standing !== "payment_due" || S.role !== "owner") return "";
-    return `<div class="notice" role="status"><i class="dot-due" aria-hidden="true"></i><p class="p15"><b>A payment is due.</b> You can keep giving plans, and nothing changes for your couples. <a class="tl" href="${href("account")}" data-go="account">See Account</a></p></div>`;
+  /* Needs you (SPEC 5.8): only what failed, or what only this person can
+     do. For an owner a payment due comes first. Couples waiting to start are
+     chased from the register, which is already in that order. */
+  function needsItems() {
+    const out = [];
+    if (S.standing === "payment_due") {
+      out.push(S.role === "owner"
+        ? { dot: "due", head: "A payment is due.", say: "You can keep giving plans, and nothing changes for your couples.", act: `<a class="tl" href="${href("account")}" data-go="account">See Account</a>` }
+        : { dot: "due", head: "An owner has an account matter to look at.", say: "Giving carries on.", act: "" });
+    }
+    VC.waiting().filter((p) => p.state === "send_failed").forEach((p) => out.push({
+      dot: "bad", head: esc(p.label), say: `${esc(p.failure || "The email was not delivered.")} Not delivered ${esc(VC.when(p.failed || p.made, { time: false }))}.`,
+      act: closed() ? "" : `<button type="button" class="tl" data-action="fix-address" data-plan="${p.id}" aria-label="Fix the address for ${esc(p.label)}">Fix the address</button>`,
+    }));
+    return out.slice(0, 3);
   }
   function needsHtml(c, o) {
     o = o || {};
-    const failed = VC.waiting().filter((p) => p.state === "send_failed").slice(0, 3);
-    const list = failed.length
-      ? `<ul class="attn-list">${failed.map((p) => `<li class="attn-i"><i class="dot-bad" aria-hidden="true"></i><div><p class="nm">${esc(p.label)}</p><p class="p15">${esc(p.failure || "The email was not delivered.")} Not delivered ${esc(VC.when(p.failed || p.made, { time: false }))}.</p>${closed() ? "" : `<button type="button" class="tl" data-action="fix-address" data-plan="${p.id}" aria-label="Fix the address for ${esc(p.label)}">Fix the address</button>`}</div></li>`).join("")}</ul>`
-      : '<p class="attn-ok">Nothing needs you. Every plan reached its couple.</p>';
-    return `<aside class="needs" data-needs aria-labelledby="needs-h"${o.d ? ` data-in style="--d:${o.d}"` : ""}><h2 class="lab" id="needs-h">Needs you · ${failed.length}</h2>${list}</aside>`;
+    const items = needsItems();
+    const list = items.length
+      ? `<ul class="attn-list">${items.map((it) => `<li class="attn-i"><i class="dot-${it.dot}" aria-hidden="true"></i><p class="nm">${it.head}</p>${it.act ? `<span class="attn-act">${it.act}</span>` : ""}<p class="p15">${it.say}</p></li>`).join("")}</ul>`
+      : '<p class="attn-ok">Nothing needs you today.</p>';
+    return `<aside class="needs${o.strip ? " is-strip" : ""}" data-needs aria-labelledby="needs-h"${o.d ? ` data-in style="--d:${o.d}"` : ""}><h2 class="lab" id="needs-h">Needs you · ${items.length}</h2>${list}</aside>`;
   }
   function weekStrip() {
     const wk = F.insights.week, on = wk.filter((d) => d.planning).length;
@@ -1592,53 +1925,94 @@ html.anim .pp.is-in { animation: panel-in 400ms var(--ease) both; }
     const s = S.only === "waiting" ? "" : groupHtml("started", "Started", all ? started : started.slice(0, 3), { count: started.length, note: all ? "Latest first" : "The latest three" });
     return `<div class="reg reg-top" data-reg>${w}${s}<p class="reg-more"><a class="tl" data-go="plans" href="${href("plans")}">All ${F.plans.length} plans</a><span class="lab">${S.only ? `Showing ${S.only === "started" ? "started plans" : "plans not started"}` : ""}</span></p></div>`;
   }
+  /* Nothing given yet: in place of the register, the three steps in the
+     deck's numbered row, then the one line that says where couples go. */
+  function firstBelow() {
+    const steps = [
+      ["Give a plan", "Type their names. They get a private wedding plan with your compliments."],
+      ["They start when they are ready", "By the email, or with the link or code you hand them."],
+      [`It runs ${termMonths} months from their start`, "Each started plan shows here with how long it has left, at least."],
+    ];
+    return `<section class="first-below" aria-labelledby="how-h"><h2 class="lab" id="how-h">How it goes</h2>
+      <ol class="steps3">${steps.map(([h, s], i) => `<li data-in style="--d:${400 + i * 40}ms"><span class="lab">${String(i + 1).padStart(2, "0")}</span><p class="h20">${esc(h)}</p><p class="p15">${esc(s)}</p></li>`).join("")}</ol>
+      <p class="p17 first-end" data-in style="--d:520ms">When you give a plan, its couple appears here.</p></section>`;
+  }
+  /* The counter room's stage (SPEC 6 home). From 1280, two zones: the
+     counter left, the year right. Below 1280, two bands (the field beside
+     the card, the numeral beside the shelf), then the year ruler and Needs
+     you across the width. On a phone the small card stands beside the
+     numeral. With nothing given (first) it is the same stage, asking who
+     gets the first one, with the steps in place of the register. */
   function counterHome() {
-    const c = VC.counts();
-    const head = `<p class="k kick" data-in>${greeting()} · ${esc(F.venue.name)}</p>
-      <h1 class="h64" data-head tabindex="-1" data-in style="--d:80ms">Who is it for?</h1>${askForm({ d: "160ms" })}
-      <p class="ask-note p17" data-in style="--d:160ms">${askNote()}</p>`;
-    const cap = (cls) => `<div class="cc-cap ${cls || ""}"><p class="lab">The next one is plan ${c.given + 1} of ${c.allowance}.</p></div>`;
-    const phone = `<div class="home-phone-obj ph-only" aria-hidden="true"><div data-in="card" style="--d:200ms">${cardHtml({ label: S.homeNames, mini: true, live: true })}</div>
-      <div>${numeralHtml(c.left)}<p class="unit">Plans left of ${c.allowance}</p>${cap()}</div></div>`;
-    const top = `<section class="stage g12 home-stage" aria-label="Give a plan, and this year's plans">
-      <div class="sp6 counter">${head}${phone}<div class="counter-card desk-only"><div data-in="card" style="--d:200ms">${cardHtml({ label: S.homeNames, live: true })}</div>${cap()}</div></div>
-      <div class="sp6 allow"><p class="k allow-k desk-only" data-in>Your plans this year</p><div class="desk-only">${numeralHtml(c.left, { d: "80ms" })}<p class="unit" data-in style="--d:120ms">Plans left of ${c.allowance} this year</p></div>
-        ${allowLine(c, { d: "160ms" })}
-        <div class="is-shelf" data-in style="--d:240ms">${shelfHtml(c)}${legendHtml(c)}</div>${tickLine(c)}
-        <div data-in style="--d:240ms">${yearHtml()}</div>${needsHtml(c, { d: "320ms" })}</div></section>`;
-    const below = `<section class="g12 home-below" aria-label="Your plans"><div class="sp8" data-in style="--d:360ms">${homeRegister({ stagger: true })}</div><div class="sp4" data-in style="--d:400ms">${weekStrip()}</div></section>`;
+    const c = VC.counts(), first = !c.given;
+    const cap = `<p class="s13 cc-cap">The next one is plan ${c.given + 1} of ${c.allowance}.</p>`;
+    const ask = `<div class="hs-ask"><p class="k kick" data-in>${greeting()} · ${esc(F.venue.name)}</p>
+      <h1 class="h64" data-head tabindex="-1" data-in style="--d:80ms">${first ? "Who gets the first one?" : "Who is it for?"}</h1>${askForm({ d: "160ms" })}${askNote({ d: "160ms" })}
+      <div class="home-phone-obj ph-only"><div data-in="card" style="--d:200ms">${cardHtml({ label: S.homeNames, mini: true, live: true })}</div>
+        <div class="hpo-r">${numeralHtml(c.left)}<p class="unit">Plans left of ${c.allowance}</p><p class="s13 cc-cap">The next one is plan ${c.given + 1}.</p></div></div></div>`;
+    const card = `<div class="hs-card nophone"><div data-in="card" style="--d:200ms">${cardHtml({ label: S.homeNames, live: true })}</div>${cap}</div>`;
+    const year = `<div class="hs-year"><p class="k allow-k nophone" data-in>Your plans this year</p><div class="nophone">${numeralHtml(c.left, { d: "80ms" })}<p class="unit" data-in style="--d:120ms">Plans left of ${c.allowance} this year</p></div>${allowLine(c, { d: "160ms" })}</div>`;
+    const shelf = `<div class="hs-shelf"><div class="is-shelf" data-in style="--d:240ms">${shelfHtml(c)}${legendHtml(c)}</div><div data-in style="--d:240ms">${tickLine(c)}</div></div>`;
+    const top = `<section class="stage hs" aria-label="${first ? "Give your first plan, and this year's plans" : "Give a plan, and this year's plans"}">
+      <div class="hs-l"><div class="b1">${ask}${card}</div></div>
+      <div class="hs-r allow"><div class="b2">${year}${shelf}</div><div class="hs-ruler" data-in style="--d:240ms">${yearHtml()}</div>${needsHtml(c, { d: "320ms" })}</div></section>`;
+    const below = first ? firstBelow()
+      : `<section class="g12 home-below" aria-label="Your plans"><div class="sp8" data-in style="--d:360ms">${homeRegister({ stagger: true })}</div><div class="sp4" data-in style="--d:400ms">${weekStrip()}</div></section>`;
     return top + below + footHtml();
   }
+  /* The register room (SPEC 7): one head band on the same ink. The ask and
+     its sentence on the left, the small card writing itself in the centre,
+     the numeral at 96 with the allowance line on the right; then Needs you
+     as a strip, then the register. No 288 numeral and no year ruler, so the
+     sentence says when the plans renew. */
   function registerHome() {
-    const c = VC.counts();
-    const head = `<section class="g12 rhead" aria-label="Give a plan">
-      <div class="sp7"><p class="k kick">${greeting()} · ${esc(F.venue.name)}</p><h1 class="h38" data-head tabindex="-1">Every plan you have given.</h1>${askForm()}<p class="ask-note s13 mt12">${askNote()}</p></div>
-      <div class="sp5 allow">${numeralHtml(c.left)}<p class="unit">Plans left of ${c.allowance} this year</p>${allowLine(c)}${tickLine(c)}<div class="is-shelf">${shelfHtml(c)}</div></div></section>`;
-    return head + `<div class="rneeds">${needsHtml(c)}</div><div class="rbody">${homeRegister()}</div>` + footHtml();
+    const c = VC.counts(), first = !c.given;
+    const head = `<section class="rhead2" aria-label="${first ? "Give your first plan" : "Give a plan"}">
+      <div class="rh-ask"><p class="k kick">${greeting()} · ${esc(F.venue.name)}</p><h1 class="h38" data-head tabindex="-1">${first ? "Who gets the first one?" : "Every plan you have given."}</h1>${askForm()}${askNote()}</div>
+      <div class="rh-card">${cardHtml({ label: S.homeNames, mini: true, live: true })}<p class="s13 cc-cap">The next one is plan ${c.given + 1} of ${c.allowance}.</p></div>
+      <div class="rh-allow allow"><div class="rh-num">${numeralHtml(c.left)}<p class="unit">Plans left of ${c.allowance} this year</p></div>
+        <div class="rh-line">${allowLine(c, { renews: true })}${tickLine(c)}<div class="is-shelf">${shelfHtml(c)}</div></div></div></section>`;
+    return head + `<div class="rneeds">${needsHtml(c, { strip: true })}</div>` + (first ? firstBelow() : `<div class="rbody">${homeRegister()}</div>`) + footHtml();
   }
+  /* Cancelled (SPEC 6): the stage turns from a question to a record. No
+     field, no give action, no card, no numeral, no shelf (Account still
+     shows the year). What stays is drawn: a square for each couple given a
+     plan this year, solid where they have started. The words promise
+     nothing about plans not yet started. */
   function closedHome() {
-    const c = VC.counts();
-    return `<section class="stage g12 home-stage"><div class="sp6 counter"><p class="k kick">${esc(F.venue.name)}</p><h1 class="h64" data-head tabindex="-1">The counter is closed.</h1><p class="p20 mt16">${closedWords()}</p></div>
-      <div class="sp6 allow"><p class="k allow-k">This year</p>${allowLine(c, { more: false })}</div></section>
-      <section class="g12 home-below"><div class="sp8">${homeRegister()}</div></section>` + footHtml();
+    const c = VC.counts(), reg = root.dataset.front === "register";
+    return `<section class="stage hs is-closed" aria-label="Giving has ended">
+      <div class="hs-l"><p class="k kick">${esc(F.venue.name)}</p><h1 class="${reg ? "h38" : "h64"}" data-head tabindex="-1">Giving has ended.</h1><div class="cp-note"><p class="p17">${closedWords()}</p></div></div>
+      <div class="hs-r"><p class="k allow-k">What stays</p><p class="fig38">${c.started} of ${c.given}</p><p class="p17 mt8">couples have started their plans. Each runs at least ${termMonths} months from the day its couple started.</p>
+        <span class="tiles stays" role="img" aria-label="${esc(`${c.started} started, ${c.waiting} not started`)}">${tiles(c.started)}${tiles(c.waiting, "w")}</span>
+        <p class="dlg" aria-hidden="true"><span><i class="sw is-started"></i><span class="lab">Started</span></span><span><i class="sw is-given"></i><span class="lab">Not started</span></span></p></div></section>
+      <section class="g12 home-below" aria-label="Your plans"><div class="sp8">${homeRegister()}</div><div class="sp4">${weekStrip()}</div></section>` + footHtml();
   }
-  function firstHome() {
-    const c = VC.counts();
-    return `<section class="stage g12 home-stage" aria-label="Give your first plan">
-      <div class="sp6 counter"><p class="k kick">${greeting()} · ${esc(F.venue.name)}</p><h1 class="h64" data-head tabindex="-1">Who is your first plan for?</h1>${askForm()}<p class="ask-note p17">${askNote()}</p>
-        <div class="counter-card desk-only">${cardHtml({ label: S.homeNames, live: true })}<div class="cc-cap"><p class="lab">This will be plan 1 of ${c.allowance}.</p></div></div></div>
-      <div class="sp6 allow"><p class="k allow-k desk-only">Your plans this year</p><div class="desk-only">${numeralHtml(c.left)}<p class="unit">Plans left of ${c.allowance} this year</p></div>${allowLine(c, { more: false })}<div class="is-shelf">${shelfHtml(c)}</div>${tickLine(c)}${yearHtml()}
-        <section class="needs"><h2 class="lab">How it goes</h2><ol class="steps"><li>Type the couple's names. The card shows what they will get.</li><li>Choose how it reaches them: emailed, or handed over as a link and a code.</li><li>When they start, their line shows the day, and how long their plan runs.</li></ol></section></div></section>` + footHtml();
-  }
+  /* Loading (SPEC 6): a still tracing of Home's settled layout in the
+     room's own geometry, so nothing moves when the plans arrive: the field
+     and button as wells, the card as a white sheet with no type, the
+     numeral's box, eighty empty seats, three lines. No shimmer, no loop.
+     After 400ms one mono line says what is happening. */
   function loadingHome() {
-    return `<div aria-hidden="true"><section class="stage g12 home-stage"><div class="sp6"><span class="sk" style="width:220px"></span><span class="sk is-h"></span><span class="sk is-field"></span><span class="sk is-card desk-only"></span></div>
-      <div class="sp6"><span class="sk" style="width:180px"></span><span class="sk is-num"></span><span class="sk" style="width:60%;margin-top:20px"></span><span class="sk" style="width:80%;height:130px;margin-top:24px"></span></div></section></div><p class="sr" role="status">Loading your plans</p>`;
+    const seats = '<i class="seat"></i>'.repeat(80), rows = (h) => `<span class="sk-row" style="height:${h}px"></span>`.repeat(3);
+    const getting = '<p class="lab getting" data-getting hidden>Getting your plans</p>';
+    const body = root.dataset.front === "register"
+      ? `<section class="rhead2"><div class="rh-ask"><span class="sk sk-k"></span><span class="sk-hw"><span class="sk sk-h38"></span>${getting}</span><div class="ask is-48"><span class="sk sk-f"></span><span class="sk sk-b"></span></div><span class="sk sk-s"></span></div>
+          <div class="rh-card"><span class="sheet is-sm"></span><span class="sk sk-cap"></span></div>
+          <div class="rh-allow"><div class="rh-num"><span class="sk sk-num96"></span><span class="sk sk-unit"></span></div><div class="rh-line"><span class="sk sk-p"></span><div class="tickline">${'<i class="t-left"></i>'.repeat(80)}</div></div></div></section>
+        <div class="rneeds"><span class="sk sk-strip"></span></div><div class="rbody">${rows(44)}</div>`
+      : `<section class="stage hs"><div class="hs-l"><div class="b1"><div class="hs-ask"><span class="sk sk-k"></span><span class="sk-hw"><span class="sk sk-h"></span>${getting}</span><div class="ask"><span class="sk sk-f"></span><span class="sk sk-b"></span></div><span class="sk sk-p"></span>
+            <div class="home-phone-obj ph-only"><span class="sheet is-sm"></span><div class="hpo-r"><span class="sk sk-num"></span><span class="sk sk-unit"></span></div></div></div>
+            <div class="hs-card nophone"><span class="sheet"></span><span class="sk sk-cap"></span></div></div></div>
+          <div class="hs-r"><div class="b2"><div class="hs-year"><span class="sk sk-k nophone"></span><div class="nophone"><span class="sk sk-num"></span><span class="sk sk-unit"></span></div><span class="sk sk-p"></span></div>
+            <div class="hs-shelf"><div class="shelf">${seats}</div><span class="sk sk-leg"></span></div></div><span class="sk sk-ruler"></span></div></section>
+        <section class="g12 home-below"><div class="sp8">${rows(60)}</div></section>`;
+    return `<div class="trace" aria-hidden="true">${body}</div><p class="sr" role="status">Loading your plans</p>`;
   }
   function homeHtml() {
     if (S.loading) return loadingHome();
-    if (closed()) return noticeHtml() + closedHome();
-    if (!F.plans.length) return firstHome();
-    return noticeHtml() + (root.dataset.front === "register" ? registerHome() : counterHome());
+    if (closed()) return closedHome();
+    return root.dataset.front === "register" ? registerHome() : counterHome();
   }
 
   /* ── Giving a plan ─────────────────────────────────────────────── */
@@ -1649,7 +2023,12 @@ html.anim .pp.is-in { animation: panel-in 400ms var(--ease) both; }
       <p class="p15">${esc(F.venue.name)} has given you a private wedding plan. It is yours: nobody at ${esc(F.venue.name)} sees what you plan unless you choose to share it.</p><span class="m-start">Start your plan</span>
       <p class="s13">Sent by Signal Studio for ${esc(F.venue.name)}.</p></div>`;
   }
-  function capWords(how) { return how === "email" ? "The email carries the card. Choose either one to bring it to the front." : "You hand over a link and a code. The card shows them what it is."; }
+  function capWords(how) { return how === "email" ? "The card is the plan. The email carries it to them." : "Hand them the link or the code. The card prints too."; }
+  /* The one consequence under the delivery switch (SPEC 5.10). */
+  function howWords(how) {
+    if (!S.emailOk) return `Email is not set up for ${F.venue.name} yet, so this plan is handed over as a link and a code.`;
+    return how === "code" ? "You get a link and a code to copy, text or print." : `Signal Studio sends it for ${F.venue.name}. You can send it again later.`;
+  }
   function stackHtml(d) {
     const date = parseDay(d.wedding);
     const front = S.tab;
@@ -1692,14 +2071,14 @@ html.anim .pp.is-in { animation: panel-in 400ms var(--ease) both; }
     const named = parts(d.label).length > 0;
     const opt = (value, label, off) => `<label class="sw-b${off ? " is-off" : ""}"><input type="radio" name="how" value="${value}"${d.how === value ? " checked" : ""}${off ? " disabled" : ""}><span>${label}</span></label>`;
     return `<section class="stage g12" aria-label="Give a plan">
-      <div class="sp6 give-col"><p class="k kick">Give a plan · ${esc(F.venue.name)}</p>
+      <div class="sp6 give-col"><p class="k kick">Give a plan${c.allowance === null ? ` · ${esc(F.venue.name)}` : ` · plan ${c.given + 1} of ${c.allowance}`}</p>
         <h1 class="h64" data-head tabindex="-1" data-give-head>${named ? `A plan for ${esc(d.label.trim())}.` : "Who is it for?"}</h1>
         <form class="give-form" data-form="give" novalidate>
           <div><label class="f-label" for="names">Their names</label><input class="field" id="names" name="names" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Like Orla &amp; Conor" value="${esc(d.label)}" aria-describedby="names-error">${errSlot("names")}</div>
           <div><label class="f-label" for="wedding">Wedding date <span class="q">if you know it</span></label><input class="field" id="wedding" name="wedding" type="text" autocomplete="off" spellcheck="false" placeholder="Like 10 June 2028" value="${esc(d.wedding)}" aria-describedby="wedding-hint wedding-error"><p class="s13 q f-hint" id="wedding-hint" data-wedding-echo>${esc(weddingEcho(d.wedding))}</p>${errSlot("wedding")}</div>
           <fieldset><legend class="f-label">How it reaches them</legend>
             <div class="sw" data-on="${d.how}">${opt("email", "Email it to them", emailOff)}${opt("code", "Hand it over yourself", false)}<span class="sw-thumb" aria-hidden="true"><span class="sw-in"><span>Email it to them</span><span>Hand it over yourself</span></span></span></div>
-            <p class="s13 q f-hint" data-how-hint>${emailOff ? `Email is not set up for ${esc(F.venue.name)} yet, so this plan is handed over. An owner can ask Signal Studio to set it up.` : byHand ? "You get a link and a code to copy, text or print." : `Signal Studio sends it for ${esc(F.venue.name)}, to the address below.`}</p></fieldset>
+            <p class="s13 f-hint" data-how-hint>${esc(howWords(d.how))}</p></fieldset>
           <div data-email-field${byHand ? " hidden" : ""}><label class="f-label" for="email">Their email address</label><input class="field" id="email" name="email" type="email" autocomplete="off" spellcheck="false" placeholder="Like orla@example.com" value="${esc(d.email)}" aria-describedby="email-error"${byHand ? " disabled" : ""}>${errSlot("email")}</div>
           <div class="go-row"><button class="btn-give is-xl" type="submit" data-action="send">${byHand ? "Make their plan" : "Send their plan"}</button>${c.left === null ? "" : `<p class="s13">This is plan <b>${c.given + 1}</b> of ${c.allowance}.<br>${c.left - 1} will be left.</p>`}</div>
           <p class="give-alt"><a class="tl" data-action="cancel" href="${href("home")}">Cancel</a><a class="tl" href="${href("give")}" data-action="several">Give several at once</a></p>
@@ -1720,7 +2099,7 @@ html.anim .pp.is-in { animation: panel-in 400ms var(--ease) both; }
     const send = $('[data-form="give"] [data-action="send"]', host);
     if (send) send.textContent = byHand ? "Make their plan" : "Send their plan";
     const hint = $("[data-how-hint]", host);
-    if (hint && S.emailOk) hint.textContent = byHand ? "You get a link and a code to copy, text or print." : `Signal Studio sends it for ${F.venue.name}, to the address below.`;
+    if (hint) hint.textContent = howWords(d.how);
     const tm = $("#tab-email", host); if (tm) tm.hidden = byHand;
     const fm = $("#face-email", host); if (fm) fm.hidden = byHand;
     const cap = $("[data-prev-cap]", host); if (cap) cap.textContent = capWords(d.how);
@@ -1788,7 +2167,7 @@ html.anim .pp.is-in { animation: panel-in 400ms var(--ease) both; }
     return `<section class="stage g12 given-stage" aria-label="Plan given">
       <div class="sp6 given-left"><p class="k given-k">Given ${esc(VC.when(p.made))} · by ${esc(firstName(p.by))}</p>
         <h1 class="h64" data-head tabindex="-1">${esc(headline)}</h1><p class="p20">${esc(body)}</p>${kit}
-        <div class="given-allow">${numeralHtml(shownLeft, { size: 128 })}<p class="unit">Plans left of ${c.allowance} this year</p>${shelfHtml(c, { pending: L ? L.seat : null })}</div>
+        <div class="given-allow">${numeralHtml(shownLeft, { size: 128 })}<p class="unit">Plans left of ${c.allowance} this year</p><div class="is-shelf">${shelfHtml(c, { pending: L ? L.seat : null })}</div>${tickLine(c, { pending: L ? L.seat : null })}</div>
         <div class="given-acts">${canGive() ? '<button type="button" class="btn-give" data-action="give-another">Give another</button>' : ""}${one ? `<button type="button" class="btn" data-action="open-given" data-plan="${p.id}">Open their plan</button>` : ""}<button type="button" class="btn" data-action="done">Done</button></div></div>
       <div class="sp6 prev-col"><div class="tabs" aria-hidden="true"></div><div class="stack"><div class="face is-front">${cardHtml({ label: p.label, date: p.weddingDate, receipt: true })}</div></div>
         <p class="s13 q receipt-cap">${one ? `Their card, as they receive it. Plan ${c.given - (plans.length - 1)} of ${c.allowance}.` : `The first of the ${plans.length} cards.`}</p>
@@ -1828,7 +2207,7 @@ html.anim .pp.is-in { animation: panel-in 400ms var(--ease) both; }
       : `<b>${dated.length} weddings</b> before renewal${later_ ? ` · +${later_} later` : ""}${none ? ` · ${none} with no date` : ""}`;
     return `<section class="season" aria-labelledby="sn-h"><div class="season-h"><h2 class="lab" id="sn-h">The season ahead</h2><p class="lab" data-sn-cap>${cap}</p></div>
       <div class="sn${S.win ? " has-win" : ""}" data-sn><span class="sn-band" style="left:${x(val * 7)};width:${x(28)}"></span>${marks}<span class="sn-line"></span>${ticks}${labels}
-        <i class="sn-t is-today" style="left:0"></i><span class="sn-ml" style="left:0;color:var(--fg)">TODAY</span><i class="sn-t is-end" style="left:calc(100% - 2px)"></i><span class="sn-ml" style="right:0;color:var(--fg)">RENEW</span>
+        <i class="sn-t is-today" style="left:0"></i><span class="sn-ml" style="left:0;color:var(--fg)">TODAY</span><i class="sn-t is-end" style="left:calc(100% - 2px)"></i><span class="sn-ml" style="right:0;color:var(--fg)">RENEWS ${esc(VC.shortDate(Y.renews, { year: "always" }).toUpperCase())}</span>
         <label class="sr" for="season">Choose four weeks of weddings to show</label><input class="sn-range" id="season" type="range" min="0" max="${weeks}" step="1" value="${val}" aria-valuetext="${esc(S.win ? "4 weeks from " + VC.longDate(S.win.from) : "Every wedding")}"></div>
       <p class="s13 q sn-cap">Drag across the year to show four weeks of weddings. Escape shows them all again.</p></section>`;
   }
@@ -1889,7 +2268,7 @@ html.anim .pp.is-in { animation: panel-in 400ms var(--ease) both; }
       const form = S.edit === "address"
         ? `<form class="inline-f" data-form="address" novalidate><label class="sr" for="address">Their email address</label><input class="field" id="address" type="email" autocomplete="off" spellcheck="false" value="${esc(S.editValue)}" aria-describedby="address-error"${S.editError ? ' aria-invalid="true"' : ""}><button class="btn is-solid" type="submit" data-action="send-address">Send</button><button class="btn" type="button" data-action="cancel-edit">Cancel</button></form><p class="f-err" id="address-error"${S.editError ? "" : " hidden"}><i class="dot-bad" aria-hidden="true"></i><span>${esc(S.editError)}</span></p>`
         : `<div class="acts mt12"><button type="button" class="btn" data-action="fix-address" data-plan="${p.id}">Fix the address</button></div>`;
-      out += `<div class="pp-sec"><span class="lab">Fix the address</span><p class="s13">Check the address with them, then send it. Or hand it over with the link and code below.</p>${form}</div>`;
+      out += `<div class="pp-sec is-hand"><span class="lab">Fix the address</span><p class="s13">Check the address with them, then send it. Or hand it over with the link and code below.</p>${form}</div>`;
     }
     let again = "";
     if (p.delivery === "email" && p.state === "sent") {
@@ -1898,7 +2277,7 @@ html.anim .pp.is-in { animation: panel-in 400ms var(--ease) both; }
         : wait > 0 ? `<div class="cool again"><button type="button" class="btn" data-action="resend" disabled>Send again in ${wait} min</button><p class="s13">A plan can be sent once an hour, so it does not land twice. It can go again at ${esc(VC.clock(p.resendAvailableAt))}.</p></div>`
         : `<div class="cool again"><button type="button" class="btn" data-action="resend" data-plan="${p.id}">Send again</button><p class="s13">To ${esc(p.email || "the address you typed")}.</p></div>`;
     }
-    return out + `<div class="pp-sec"><span class="lab">Hand it over</span>${copyRows(p)}<div class="acts mt12"><button type="button" class="tl" data-action="print" data-plan="${p.id}">Print the card</button></div>${again}</div>`;
+    return out + `<div class="pp-sec is-hand"><span class="lab">Hand it over</span>${copyRows(p)}<div class="acts mt12"><button type="button" class="tl" data-action="print" data-plan="${p.id}">Print the card</button></div>${again}</div>`;
   }
   function panelBack(p) {
     const fine = '<p class="s13 q pp-foot">You see what you entered and where this plan stands. What they plan inside it is theirs, and never shown here.</p>';
@@ -1937,7 +2316,7 @@ html.anim .pp.is-in { animation: panel-in 400ms var(--ease) both; }
       <h2 class="lead pp-names" id="panel-h" tabindex="-1">${esc(p.label)}</h2>
       <p class="p15 pp-say">${lede}</p>
       <div class="pp-obj">${cardHtml({ label: p.label, date: p.weddingDate, mini: true, blankDate: true })}${facts}</div>
-      ${p.state === "withdrawn" ? "" : termBig(p)}${panelHand(p)}${trailHtml(p)}${panelBack(p)}</aside>`;
+      ${waiting ? panelHand(p) + termBig(p) : (p.state === "withdrawn" ? "" : termBig(p)) + panelHand(p)}${trailHtml(p)}${panelBack(p)}</aside>`;
   }
 
 
@@ -1955,10 +2334,12 @@ html.anim .pp.is-in { animation: panel-in 400ms var(--ease) both; }
       return `<div class="dt${d.planning ? " on" : ""}"><span class="dt-w">${VC.DAY[t.wd]}</span>${d.planning ? "" : `<span class="dt-few">Fewer than ${few}</span>`}<span class="dt-d">${t.d}<span class="dt-m"> ${VC.MON[t.m].toUpperCase()}</span></span></div>`;
     }).join("");
     const dayLabel = wk.map((d) => { const t = VC.day(d.day); return `${VC.DAYS[t.wd]} ${t.d} ${VC.MONTHS[t.m]}: ${d.planning ? `${few} or more couples planned` : `fewer than ${few} couples, so not counted`}`; }).join(". ");
-    const opener = `<section class="ins-open" aria-labelledby="ins-h">
+    /* For a viewer the page's headline is the totals, so the opener is a
+       band with a working headline, not the page's h1. */
+    const opener = `<section class="ins-open${o.viewer ? " band" : ""}" aria-labelledby="ins-h">
       <p class="k kick">${esc(o.kicker || "Insights · all your couples together")}</p>
-      <h1 class="h64" id="ins-h" data-head tabindex="-1">Your couples planned on ${on} of the last ${wk.length} days.</h1>
-      <p class="p20">A day counts when ${few} or more couples used their plans that day. Smaller numbers are never shown, and nothing here is about one couple.</p>
+      ${o.viewer ? `<h2 class="h38" id="ins-h">Your couples planned on ${on} of the last ${wk.length} days.</h2>` : `<h1 class="h64" id="ins-h" data-head tabindex="-1">Your couples planned on ${on} of the last ${wk.length} days.</h1>`}
+      <p class="${o.viewer ? "p17" : "p20"}">A day counts when ${few} or more couples used their plans that day. Smaller numbers are never shown, and nothing here is about one couple.</p>
       <div class="days7" role="img" aria-label="${esc(dayLabel)}">${days}</div>
       <p class="dlg" aria-hidden="true"><span><i class="sw is-started"></i><span class="lab">${few} or more couples planned</span></span><span><i class="sw"></i><span class="lab">Fewer than ${few} couples</span></span></p>
       <p class="ins-counted"><span class="lab">Counted to ${esc(VC.DAY[ct.wd] + " " + ct.d + " " + VC.MON[ct.m])}</span><span class="s13">${stillWords}</span></p></section>`;
@@ -2005,16 +2386,18 @@ html.anim .pp.is-in { animation: panel-in 400ms var(--ease) both; }
     });
     let tl18 = ""; for (let m = 0; m <= 18; m += 1) tl18 += `<i class="tl18-t${m % 6 === 0 ? " is-6" : ""}" style="left:${(m / 18 * 100).toFixed(3)}%"></i>`;
     const spreadLabel = Object.keys(buckets).map((m) => VC.showCount(buckets[m]) === null ? `fewer than ${few} with ${m} months left` : `${buckets[m]} with ${m} months left`).join(", ");
-    return opener +
-      `<section class="band band-2" aria-label="Couples planning, and who has started">
-        <div><div class="band-h"><h2 class="lab">Couples planning, week by week</h2></div>
+    const weeksBand = `<div><div class="band-h"><h2 class="lab">Couples planning, week by week</h2></div>
           <div class="wk5" role="img" aria-label="${esc(wkLabel + ". This week is still being counted.")}">${wks}</div>
-          <p class="s13 q mt12">Couples who used their plan at least once that week, Monday to Sunday. A week with fewer than ${few} is not shown.</p></div>
+          <p class="s13 q mt12">Couples who used their plan at least once that week, Monday to Sunday. A week with fewer than ${few} is not shown.</p></div>`;
+    return opener + (o.viewer
+      ? `<section class="band" aria-label="Couples planning, week by week">${weeksBand}</section>`
+      : `<section class="band band-2" aria-label="Couples planning, and who has started">
+        ${weeksBand}
         <div><div class="band-h"><h2 class="lab">Started against waiting</h2></div>
           <p class="h38">${c.started} of ${c.given} have started.${sv ? ` <span class="fg2">${sv.percent} in 100.</span>` : ""}</p>
           <span class="tiles big" role="img" aria-label="${esc(`${c.started} started, ${c.waiting} waiting to start`)}">${tiles(c.started)}${tiles(c.given - c.started, "w")}</span>
-          <p class="dlg" aria-hidden="true"><span><i class="sw is-started"></i><span class="lab">Started</span></span><span><i class="sw is-given"></i><span class="lab">Waiting to start</span></span></p></div></section>
-      <section class="band" aria-labelledby="gw-h"><div class="band-h"><h2 class="lab" id="gw-h">Plans given, week by week</h2><p class="run-total"><span class="lab">Running total</span><span class="fig38">${gw.reduce((a, w) => a + w.n, 0)}</span></p></div>
+          <p class="dlg" aria-hidden="true"><span><i class="sw is-started"></i><span class="lab">Started</span></span><span><i class="sw is-given"></i><span class="lab">Waiting to start</span></span></p></div></section>`) +
+      `<section class="band" aria-labelledby="gw-h"><div class="band-h"><h2 class="lab" id="gw-h">Plans given, week by week</h2><p class="run-total"><span class="lab">Running total</span><span class="fig38">${gw.reduce((a, w) => a + w.n, 0)}</span></p></div>
         <div class="cols7" role="img" aria-label="${esc(gLabel)}">${gcols}</div><p class="s13 q mt12">What ${esc(F.venue.name)} gave, counted by the week it was given. Withdrawn plans are not counted.</p></section>
       <section class="band band-2" aria-label="How plans reached them, and how long they took to start">
         <div><div class="band-h"><h2 class="lab">How plans reached them</h2></div>${route("By email", dv.email, split.withheld ? null : split.email)}${route("By hand", dv.code, split.withheld ? null : split.code)}
@@ -2028,65 +2411,100 @@ html.anim .pp.is-in { animation: panel-in 400ms var(--ease) both; }
       <p class="s13 q ins-foot">Counted to the end of ${esc(VC.DAYS[ct.wd] + " " + dayMonth(I.completeThrough))}. ${stillWords} This page counts your couples together and never shows what one couple did or when.</p>`;
   }
   function insightsHtml() {
-    if (!F.plans.length) return `<div class="ins"><p class="k kick">Insights</p><h1 class="h64" data-head tabindex="-1">Nothing to count yet.</h1><p class="p20 mt16">Once couples start their plans, this page shows how many are planning, by day and by week.</p></div>`;
-    return `<div class="ins">${insightBands()}</div>` + footHtml();
+    if (!F.plans.length) {
+      const held = [["Couples planning, by day", "Shown when three or more couples use their plans on a day."], ["Couples planning, week by week", "Shown when a week has three or more."], ["Started against waiting", "Shown once you have given plans."], ["Time left on started plans", "Shown once three or more couples have started."]];
+      return `<div class="ins"><p class="k kick">Insights · all your couples together</p><h1 class="h64" data-head tabindex="-1">Nothing to count yet.</h1><p class="p20 mt16">Once couples start their plans, this page shows how many are planning, by day and by week. Small numbers are never shown.</p>
+        <ul class="held-list">${held.map(([k, s]) => `<li class="band"><h2 class="lab">${k}</h2><p class="held-note"><i aria-hidden="true"></i><span class="s13">${s}</span></p></li>`).join("")}</ul></div>` + footHtml({ counted: true });
+    }
+    return `<div class="ins">${insightBands()}</div>` + footHtml({ counted: true });
   }
+  /* A viewer's one place (SPEC 6 viewer): the totals as a stage, then the
+     bands. No couple's name, address or code anywhere in #app. */
   function totalsHtml() {
     const c = VC.counts();
-    return `<div class="ins"><div class="g12"><div class="sp6"><p class="k kick">Totals · ${esc(F.venue.name)}</p><p class="p17">Couples and their plans are seen only by owners and coordinators. You see the totals.</p></div>
-      <div class="sp6 allow">${numeralHtml(c.left)}<p class="unit">Plans left of ${c.allowance} this year</p>${allowLine(c, { more: false })}<div class="is-shelf">${shelfHtml(c, { plain: true, noNext: true })}</div>${tickLine(c)}</div></div>
-      <div class="band">${insightBands({ kicker: "This week · all your couples together" })}</div></div>`;
+    const stage = `<section class="stage hs is-totals" aria-label="Totals">
+      <div class="hs-l"><p class="k kick">Totals · ${esc(F.venue.name)}</p><h1 class="h64" data-head tabindex="-1">${c.started} of ${c.given} couples have started.</h1>
+        <p class="p20 mt16">These are all your couples counted together. Owners and coordinators see the couples and their plans.</p></div>
+      <div class="hs-r allow"><div class="b2"><div class="hs-year"><p class="k allow-k">This year's plans</p>${numeralHtml(c.left)}<p class="unit">Plans left of ${c.allowance} this year</p>${allowLine(c, { more: false })}</div>
+        <div class="hs-shelf"><div class="is-shelf">${shelfHtml(c, { plain: true, noNext: true })}${legendHtml(c, { still: true })}</div>${tickLine(c, { plain: true, noNext: true })}</div></div>
+        <div class="hs-ruler">${yearHtml()}</div></div></section>`;
+    return stage + `<div class="ins is-viewer">${insightBands({ viewer: true, kicker: "This week · all your couples together" })}</div>` + footHtml({ totals: true, counted: true });
   }
 
   /* ── Team ──────────────────────────────────────────────────────── */
+  /* A confirmation (SPEC 5.14): the checkpoint rule, a green check that is
+     gone by 1400ms, one sentence. The live region has already said it. */
+  function flashHtml() {
+    if (!S.flash) return "";
+    return `<div class="cp-note is-ok" data-flash><p class="p15"><span class="ok-mark">${ICON_OK}</span><span>${esc(S.flash)}</span></p></div>`;
+  }
   function choiceHtml(name, value, title, does, checked) {
     return `<label class="choice${checked ? " is-on" : ""}"><input type="radio" name="${name}" value="${value}"${checked ? " checked" : ""}><i class="dotc" aria-hidden="true"></i><span><b>${title}</b><span class="s13">${does}</span></span></label>`;
   }
+  /* A person is a 68px line: initials, the name (and "You"), what their
+     role lets them do, the day they joined, and for an owner the role as a
+     select with Remove. */
   function personHtml(s, owner, owners) {
     const self = s.id === S.person.id, last = s.role === "owner" && owners === 1;
-    const sub = `${esc(s.email)} · since ${VC.shortDate(s.joined)}${s.madeOwnerBy && s.role === "owner" ? ` · made an owner by ${esc(s.madeOwnerBy)}` : ""}`;
-    let ctl = `<span class="lab">${VC.ROLE_WORDS[s.role].name}</span>`;
+    let ctl = `<span class="lab fg">${VC.ROLE_WORDS[s.role].name}</span>`;
     if (owner) {
-      ctl = `<label class="sr" for="role-${s.id}">What ${esc(s.name)} can do</label><select class="select" id="role-${s.id}" data-role-for="${s.id}"${last ? " disabled" : ""}>${["owner", "coordinator", "viewer"].map((r) => `<option value="${r}"${s.role === r ? " selected" : ""}>${VC.ROLE_WORDS[r].name}</option>`).join("")}</select>` +
+      ctl = `<label class="sr" for="role-${s.id}">What ${esc(s.name)} can do</label><select class="select" id="role-${s.id}" data-role-for="${s.id}"${last ? ' disabled aria-describedby="one-owner"' : ""}>${["owner", "coordinator", "viewer"].map((r) => `<option value="${r}"${s.role === r ? " selected" : ""}>${VC.ROLE_WORDS[r].name}</option>`).join("")}</select>` +
         (self || last ? "" : `<button type="button" class="tl" data-action="remove-person" data-id="${s.id}" aria-label="Remove ${esc(s.name)}">Remove</button>`);
     }
     const asking = S.removing === s.id
-      ? `<div class="confirm" role="group" aria-label="Remove ${esc(s.name)}" style="grid-column:2 / -1;padding:12px 0"><h3>Remove ${esc(s.name)}?</h3><p class="s13">They will no longer be able to open this console. To bring them back you would invite them again.</p><div class="back-acts mt12"><button type="button" class="btn is-solid" data-action="confirm-remove" data-id="${s.id}">Remove</button><button type="button" class="btn" data-action="keep-person" data-id="${s.id}">Keep</button></div></div>` : "";
-    return `<li class="person" data-person="${s.id}"><span class="av" aria-hidden="true">${esc(s.initials)}</span><span><span class="nm" style="display:block">${esc(s.name)}${self ? ' <span class="lab">You</span>' : ""}</span><span class="sub">${sub}</span></span>
-      <span class="person-ctl">${ctl}</span>${last && owner ? '<p class="s13 q" style="grid-column:2 / -1;padding-bottom:12px">A venue always keeps one owner. Make someone else an owner before changing this.</p>' : ""}${asking}</li>`;
+      ? `<div class="confirm p-row2" role="group" aria-label="Remove ${esc(s.name)}"><h3>Remove ${esc(s.name)}?</h3><p class="s13">They will no longer be able to open this console. To bring them back you would invite them again.</p><div class="back-acts mt12"><button type="button" class="btn is-solid" data-action="confirm-remove" data-id="${s.id}">Remove</button><button type="button" class="btn" data-action="keep-person" data-id="${s.id}">Keep</button></div></div>` : "";
+    return `<li class="person" data-person="${s.id}"><span class="av" aria-hidden="true">${esc(s.initials)}</span>
+      <span class="p-who"><span class="nm">${esc(s.name)}${self ? ' <span class="you">You</span>' : ""}</span><span class="sub">${esc(VC.ROLE_WORDS[s.role].does)}</span></span>
+      <span class="lab p-since">Since ${esc(VC.shortDate(s.joined))}</span>
+      <span class="person-ctl">${ctl}</span>${last && owner ? '<p class="s13 p-row2" id="one-owner">A venue always keeps one owner. Make someone else an owner before changing this.</p>' : ""}${asking}</li>`;
   }
   function invitationHtml(v, i, owner) {
-    return `<li class="person" data-invitation><span class="av is-wait" aria-hidden="true"></span><span><span class="nm" style="display:block">${esc(v.email)}</span><span class="sub">Invited as ${v.role === "owner" ? "an owner" : "a " + v.role} ${VC.when(v.sent, { time: false })} by ${esc(v.by)} · not joined yet</span></span>
-      <span class="person-ctl">${owner ? `<button type="button" class="tl" data-action="cancel-invitation" data-id="${i}" aria-label="Cancel the invitation to ${esc(v.email)}">Cancel invitation</button>` : '<span class="lab">Invited</span>'}</span></li>`;
+    const as = v.role === "owner" ? "an owner" : "a " + v.role;
+    return `<li class="person is-invite" data-invitation><span class="av is-wait" aria-hidden="true"></span>
+      <span class="p-who"><span class="nm">${esc(v.email)}</span><span class="sub">Invited as ${as} by ${esc(firstName(v.by))}.</span></span>
+      <span class="lab p-since">Not joined yet · sent ${esc(VC.shortDate(VC.dayOf(v.sent)))}</span>
+      <span class="person-ctl">${owner ? `<button type="button" class="tl" data-action="cancel-invitation" data-id="${i}" aria-label="Cancel the invitation to ${esc(v.email)}">Cancel invitation</button>` : ""}</span></li>`;
   }
+  /* Team (SPEC 6 team): the people as lines, then, for an owner, the
+     invite form beside the activity record. */
   function teamHtml() {
     const owner = S.role === "owner", owners = F.staff.filter((s) => s.role === "owner").length;
-    const invite = !owner ? "" : `<section class="fact"><div><h2>Invite someone</h2><p class="s13">They get an email with a link to join ${esc(F.venue.name)}.</p></div>
-      <div><form class="give-form" data-form="invite" novalidate style="margin-top:0">
+    const n = F.staff.length, inv = F.invitations.length;
+    const invite = !owner ? "" : `<section class="team-invite" aria-labelledby="inv-h"><h2 class="lab fg" id="inv-h">Invite someone</h2><p class="p15 mt8">They get an email with a link to join ${esc(F.venue.name)}.</p>
+      <form class="give-form" data-form="invite" novalidate>
         <div><label class="f-label" for="invite-email">Their work email</label><input class="field" id="invite-email" type="email" autocomplete="off" spellcheck="false" placeholder="name@glenmara.example" value="${esc(S.invite.email)}" aria-describedby="invite-email-error">${errSlot("invite-email")}</div>
         <fieldset><legend class="f-label">What they can do</legend><div class="choices">${["owner", "coordinator", "viewer"].map((r) => choiceHtml("role", r, VC.ROLE_WORDS[r].name, VC.ROLE_WORDS[r].does, S.invite.role === r)).join("")}</div></fieldset>
-        <p class="s13" data-owner-note${S.invite.role === "owner" ? "" : " hidden"}>An owner can do everything you can: invite and remove people, change what they can do, and manage the account.</p>
-        <div class="go-row"><button class="btn is-solid" type="submit" data-action="invite">Send invitation</button></div></form></div></section>`;
-    const record = !can("record.view") ? "" : `<section class="fact"><div><h2>Activity record</h2><p class="s13">Who did what, and when. Owners only. A couple starting is recorded by its day.</p></div>
-      <div><ul class="record">${F.events.map((e) => `<li><time>${VC.when(e.at, { time: !e.dayOnly })}</time><span><b>${esc(e.actor)}</b> ${esc(e.text)}</span></li>`).join("")}</ul></div></section>`;
-    return `<div class="page"><p class="k kick">Team · ${esc(F.venue.name)}</p><h1 class="h38" data-head tabindex="-1">Who can give plans.</h1><p class="p17 mt8">${owner ? "Owners share the keys: invite people, and choose what each of them can do." : "Only owners can invite people or change what they can do."}</p>
-      <div class="facts-page"><section class="fact"><div><h2>People</h2><p class="s13">A venue always keeps one owner.</p></div><div><ul class="people" style="margin-top:0;box-shadow:none">${F.staff.map((s) => personHtml(s, owner, owners)).join("")}${F.invitations.map((v, i) => invitationHtml(v, i, owner)).join("")}</ul></div></section>${invite}${record}</div></div>` + footHtml();
+        <p class="s13" data-owner-note${S.invite.role === "owner" ? "" : " hidden"}>An owner can invite people, change roles and manage the account. A venue always keeps at least one owner.</p>
+        <div class="go-row"><button class="btn is-solid" type="submit" data-action="invite">Send invitation</button></div></form></section>`;
+    const record = !can("record.view") ? "" : `<section class="team-record" aria-labelledby="rec-h"><h2 class="lab fg" id="rec-h">Activity record</h2><p class="p15 mt8">Who did what, and when. Owners only. A couple starting is recorded by its day.</p>
+      <ul class="record">${F.events.map((e) => `<li><time>${VC.when(e.at, { time: !e.dayOnly })}</time><span><b>${esc(e.actor)}</b> ${esc(e.text)}</span></li>`).join("")}</ul></section>`;
+    const below = invite || record ? `<div class="team-below">${invite}${record}</div>` : "";
+    return `<div class="page team"><p class="k kick">Team · ${n} ${n === 1 ? "person" : "people"}${inv ? ` · ${inv} invited` : ""}</p><h1 class="h38" data-head tabindex="-1">Owners share the keys.</h1>
+      <p class="p17 mt8">${owner ? "Owners invite people and choose what each can do. Coordinators give plans and look after them, and viewers see totals only." : "Only an owner can invite people or change what they can do."}</p>
+      ${flashHtml()}<ul class="people">${F.staff.map((s) => personHtml(s, owner, owners)).join("")}${F.invitations.map((v, i) => invitationHtml(v, i, owner)).join("")}</ul>${below}</div>` + footHtml();
   }
 
   /* ── Account ───────────────────────────────────────────────────── */
+  /* Fact lines (SPEC 6 account): a mono label on the left, words right. No
+     price, no checkout, no amount anywhere. */
   function accountHtml() {
     const owner = S.role === "owner", c = VC.counts();
-    const standing_ = { active: `Active since ${VC.longDate(F.venue.since)}`, payment_due: "A payment is due", cancelled: "Closed" }[S.standing];
-    const note = { active: "Plans can be given, and every plan already given works.", payment_due: "You can keep giving plans, and nothing changes for your couples. Signal Studio will be in touch about the payment.", cancelled: closedWords() }[S.standing];
+    const head = { active: `Active since ${VC.longDate(F.venue.since)}.`, payment_due: "A payment is due.", cancelled: "Giving has ended." }[S.standing];
+    const standing_ = {
+      active: "<p class=\"p17 fg\">Plans can be given, and every plan already given works.</p>",
+      payment_due: `<p class="p17 fg"><i class="dot-due" aria-hidden="true"></i>A payment is due. You can keep giving plans, and nothing changes for your couples.</p><p class="p15 mt8">Signal Studio will be in touch about the payment. Active since ${esc(VC.longDate(F.venue.since))}.</p>`,
+      cancelled: `<p class="p17 fg">${closedWords()}</p>`,
+    }[S.standing];
     const owners = F.staff.filter((s) => s.role === "owner");
-    const more = S.asked ? `<p class="p15 mt12"><b class="fg">Asked.</b> Signal Studio will reply to ${esc(S.person.name)}.</p>`
-      : owner ? '<div class="acts mt12"><button type="button" class="btn" data-action="ask-more">Ask about more plans</button></div>' : '<p class="s13 mt8">An owner can ask.</p>';
-    return `<div class="page"><p class="k kick">Account · ${esc(F.venue.name)}</p><h1 class="h38" data-head tabindex="-1">${owner ? `${esc(F.venue.name)} and Signal Studio.` : "Only owners can change the account."}</h1>
-      <div class="facts-page">
-        <section class="fact"><div><h2>Standing</h2></div><div><p class="p17">${S.standing === "payment_due" ? '<i class="dot-due" aria-hidden="true" style="margin-right:8px"></i>' : ""}${standing_}</p><p class="s13">${note}</p></div></section>
-        <section class="fact"><div><h2>This year's plans</h2><p class="s13">${c.allowance} plans a year. A plan withdrawn before it starts goes back on the shelf.</p></div><div>${allowLine(c, { more: false })}<div class="is-shelf mt16">${shelfHtml(c, { noNext: true })}</div>${tickLine(c)}</div></section>
-        <section class="fact"><div><h2>More plans</h2></div><div><p class="p17">More plans are available at a reduced rate.</p><p class="s13">There is no checkout here. Ask, and Signal Studio will arrange it with you.</p>${more}</div></section>
-        <section class="fact"><div><h2>Who can manage the account</h2></div><div><p class="p15"><b class="fg">${owners.map((s) => esc(s.name)).join(" and ")}</b>, as ${owners.length === 1 ? "the owner" : "owners"}. <a class="tl" href="${href("team")}" data-go="team">See Team</a></p></div></section>
+    const more = S.asked ? `<div class="cp-note is-ok"><p class="p15"><span class="ok-mark">${ICON_OK}</span><span>Asked. Signal Studio will reply to ${esc(S.person.name)}.</span></p></div>`
+      : owner ? '<div class="acts mt16"><button type="button" class="btn" data-action="ask-more">Ask about more plans</button></div>' : '<p class="p15 mt8">An owner can ask, and Signal Studio will arrange it with them.</p>';
+    const line = (label, body) => `<section class="fl"><h2 class="lab">${label}</h2><div class="fl-b">${body}</div></section>`;
+    return `<div class="page account"><p class="k kick">Account · ${esc(F.venue.name)}</p><h1 class="h38" data-head tabindex="-1">${head}</h1>${owner ? "" : '<p class="p17 mt8">Only owners can change the account.</p>'}
+      <div class="fls">
+        ${line("Standing", standing_)}
+        ${line("This year's plans", `${allowLine(c, { more: false })}<div class="is-shelf mt16">${shelfHtml(c, { noNext: true })}${legendHtml(c, { still: true })}</div>${tickLine(c, { noNext: true })}${yearHtml()}<p class="p15">A plan withdrawn before it starts goes back on the shelf.</p>`)}
+        ${line("More plans", `<p class="p17 fg">More plans are available at a reduced rate. There is no checkout here.</p>${more}`)}
+        ${line("Who manages it", `<p class="p17"><b class="fg">${owners.map((s) => esc(s.name)).join(" and ")}</b>, as ${owners.length === 1 ? "the owner" : "owners"}. <a class="tl is-17" href="${href("team")}" data-go="team">See Team</a></p>`)}
       </div></div>` + footHtml();
   }
 
@@ -2163,7 +2581,11 @@ html.anim .pp.is-in { animation: panel-in 400ms var(--ease) both; }
     if (key) refocus(host, key, !!o.focus, o.fallback);
     if (o.arrive && anim) { const v = $(".view", host); if (v) v.classList.add("is-arriving"); }
     if (o.url !== false) syncUrl(canon);
-    if (S.view === "home" && !S.loading && F.plans.length && !closed()) opening(host);
+    if (S.view === "home" && !S.loading && !closed()) opening(host);
+    /* A confirmation keeps its sentence; its green check is gone by 1400ms. */
+    if (host.querySelector(".cp-note.is-ok")) setTimeout(() => { host.querySelectorAll(".cp-note.is-ok .ok-mark").forEach((m) => m.classList.add("is-gone")); }, 1400);
+    /* Loading says what it is doing only if it takes longer than 400ms. */
+    if (S.view === "home" && S.loading) setTimeout(() => { const g = host.querySelector("[data-getting]"); if (g) g.hidden = false; }, 400);
   }
   function cover(host) {
     const main = host.querySelector("#main"), panel = host.querySelector(".pp");
@@ -2229,6 +2651,11 @@ html.anim .pp.is-in { animation: panel-in 400ms var(--ease) both; }
       next.className = "seat is-left is-next";
       if (anim) { try { next.animate([{ opacity: 0, transform: "scale(1.4)" }, { opacity: 1, transform: "scale(1)" }], { duration: 360, easing: EASE, pseudoElement: "::after" }); } catch (err) { /* the ring simply appears */ } }
     }
+    /* The line (register room) takes the same gift: the tick turns given,
+       the next tick turns indigo. */
+    const tick = $(`[data-tick="${L.seat}"]`), nextTick = $(`[data-tick="${L.seat + 1}"]`);
+    if (tick) tick.className = "t-given" + (anim ? " is-ping" : "");
+    if (nextTick && canGive() && c.left > 0) nextTick.className = "t-next";
     rollTo($(".given-allow .numeral"), L.left, c.left);
     $$("[data-rail-count]").forEach((n) => { n.textContent = c.given; });
     const write = () => { $$(".row.is-pending").forEach((r) => { r.classList.remove("is-pending"); if (anim) r.classList.add("is-new"); }); };
@@ -2282,7 +2709,10 @@ html.anim .pp.is-in { animation: panel-in 400ms var(--ease) both; }
     later(() => ghost.remove(), 240);
     const left = $(".given-left", host);
     if (left) left.animate([{ opacity: 0 }, { opacity: 0, offset: 0.39 }, { opacity: 1 }], { duration: 360, easing: EASE });
-    const card = $("[data-receipt]", host), seat = $(`[data-seat="${S.landing.seat}"]`, host);
+    /* The copy lands in the seat, or in its tick where the line stands in
+       for the shelf. */
+    const card = $("[data-receipt]", host);
+    const seat = [$(`[data-seat="${S.landing.seat}"]`, host), $(`[data-tick="${S.landing.seat}"]`, host)].find((n) => n && n.getClientRects().length);
     if (!card || !seat) { settle(); return; }
     later(() => flyCard(card, seat, layer2), 160);
     later(() => { layer2.querySelectorAll(".flight").forEach((n) => n.remove()); settle(); }, 860);
@@ -2292,7 +2722,7 @@ html.anim .pp.is-in { animation: panel-in 400ms var(--ease) both; }
   /* ── Doing things ──────────────────────────────────────────────── */
   function go(place, o) {
     S.view = place;
-    S.open = null; S.confirm = false; S.edit = null; S.removing = null;
+    S.open = null; S.confirm = false; S.edit = null; S.removing = null; S.flash = null;
     if (place !== "plans") { S.find = ""; S.filter = "all"; S.win = null; }
     render(Object.assign({ scroll: "top", arrive: true }, o || {}));
   }
@@ -2436,6 +2866,7 @@ html.anim .pp.is-in { animation: panel-in 400ms var(--ease) both; }
       if (!v) return;
       F.invitations.splice(+btn.dataset.id, 1);
       say(`The invitation to ${v.email} is cancelled.`);
+      S.flash = `The invitation to ${v.email} is cancelled.`;
       render({ focus: "#invite-email", fallback: "[data-head]" });
     },
     "remove-person"(btn) { S.removing = btn.dataset.id; render({ focus: `[data-action="keep-person"][data-id="${btn.dataset.id}"]` }); },
@@ -2465,6 +2896,7 @@ html.anim .pp.is-in { animation: panel-in 400ms var(--ease) both; }
     record("staff_invited", `invited a new ${role}`);
     S.invite = { email: "", role: "coordinator" };
     say(`Invitation sent to ${email}, as ${role === "owner" ? "an owner" : "a " + role}.`);
+    S.flash = `Invitation sent to ${email}.`;
     render();
   }
   function setRole(id, role) {
@@ -2551,6 +2983,9 @@ html.anim .pp.is-in { animation: panel-in 400ms var(--ease) both; }
     host.addEventListener("submit", (e) => {
       e.preventDefault();
       const kind = e.target.dataset.form;
+      /* Giving closed for now: the field and button stay reachable and say
+         why, and nothing opens. */
+      if (kind === "ask" && !canGive()) { const why = host.querySelector("#ask-closed"); say(why ? why.textContent.trim() : "Plans cannot be given right now."); return; }
       if (kind === "ask") openGive(S.homeNames);
       else if (kind === "give") sendPlan(host);
       else if (kind === "several") sendSeveral(host);
@@ -2566,7 +3001,7 @@ html.anim .pp.is-in { animation: panel-in 400ms var(--ease) both; }
         S.draft.wedding = v; setError(host, "wedding", "");
         const day = parseDay(v);
         const echo = $("[data-wedding-echo]", host); if (echo) echo.textContent = weddingEcho(v);
-        $$("[data-date]", host).forEach((n) => { n.textContent = day ? VC.longDate(day) : "Their wedding date"; n.classList.toggle("is-empty", !day); });
+        $$("[data-date]", host).forEach((n) => { n.textContent = day ? VC.longDate(day) : ""; });
       } else if (el.id === "email") {
         S.draft.email = v; setError(host, "email", "");
         const echo = $("[data-email-echo]", host); if (echo) echo.textContent = v.trim() || "Their email address";

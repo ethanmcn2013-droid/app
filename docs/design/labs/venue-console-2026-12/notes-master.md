@@ -1,23 +1,23 @@
 # Venue console master · builder's notes
 
-`master.html`, written 2 December 2026 on the lock in `lock.md`. Invented venue
-and couples only. Nothing here is committed, pushed or published.
+`master.html`, rebuilt on Ink in two parts on 3 December 2026: part 1 (the
+shell, Home, give, given, plans, plan, started, insights and the motion
+system) and part 2 (the other seven states, the register room in every state,
+tablet, laptop and phone for every state, and the SPEC 13.2 checks). Invented
+venue and couples only.
 
-**Status.** The founder has seen the frames and judged the look "very
-underwhelming" and "not world class". The visual register is reopened in a
-separate effort. Read this file as the description of a structural and
-behavioural base: the states, the data flow, the hooks, the rules it obeys and
-the checks it passes. The look described below is not approved and is not
-defended here.
+**Status.** Ink is the founder's pick and is locked (`lock.md`,
+`elevate.config.json`). Every colour, weight, family, radius, duration, curve
+and font size in this file is on that lock. The drawing follows
+`visual/SPEC.md`. Further work happens on this file and on Ink only.
 
 ## What exists
 
-One file, `master.html` (1,871 lines), over `foundation.css`, `fixture.js` and
+One file, `master.html` (3,110 lines), over `foundation.css`, `fixture.js` and
 `lib.js`. One `<style>`, one inline `<script>` (a single IIFE renderer). The
-body is `#app`, a skip link and a polite live region (`[data-live]`).
-`lib.js`, `fixture.js`, `foundation.css`, `elevate.config.json`, `lock.md` and
-`interaction-check.mjs` were not edited by the builder. **No helper was added
-to `lib.js`.**
+body is `#app`, a skip link and a polite live region (`[data-live]`). Fonts
+are the local Geist and Geist Mono at 400 and 600; nothing is fetched from
+the network. Part 2 did not edit `lib.js`, `fixture.js` or `foundation.css`.
 
 ### Sixteen states
 
@@ -26,22 +26,22 @@ what differs. `reset(name)` clones the fixture, so every state starts clean.
 
 | State | Who | View | What differs |
 |---|---|---|---|
-| `home` | Dara, coordinator | home | the counter (or the sheet) and the register's first lines |
-| `give` | Dara | give | the form with the fixture's draft, email chosen |
-| `noemail` | Dara | give | email is not set up, so every plan is handed over |
-| `given` | Dara | given | the moment after a plan is made, by hand |
-| `plans` | Dara | plans | the whole register, filters, find |
-| `plan` | Dara | plans | a waiting plan open in the panel (`F.openPlanId`) |
-| `started` | Dara | plans | a started plan open in the panel (`F.startedPlanId`) |
-| `insights` | Dara | insights | use across all couples, with small numbers withheld |
-| `team` | Róisín, owner | team | people, roles, one open invitation, the invite form |
-| `account` | Róisín | account | standing, the allowance, more plans, who manages |
-| `first` | Róisín | home | nothing given yet: 80 ready, how it goes, an empty register |
-| `loading` | Dara | home | skeleton, `aria-busy`, "Loading your plans" said once |
-| `due` | Róisín | home | payment due: amber notice, giving continues |
-| `cancelled` | Róisín | home | giving closed, started plans kept, no next steps |
-| `unavailable` | Dara | home | plans cannot be made right now: the ask is disabled |
-| `viewer` | Pauline, viewer | totals | one place, totals and insights, no couple |
+| `home` | Dara, coordinator | home | the question, the card beside it, the year's 80, Needs you, the register's first lines |
+| `give` | Dara | give | the form with the fixture's draft, email chosen, the card and email stacked |
+| `noemail` | Dara | give | email is not set up, so the plan is handed over as a link and a code |
+| `given` | Dara | given | the moment after a plan is made by hand: the card lands, the count rolls |
+| `plans` | Dara | plans | the whole register, filters, find, the season ahead |
+| `plan` | Dara | plans | a waiting plan open in the panel: hand it over first |
+| `started` | Dara | plans | a started plan open in the panel: time left first |
+| `insights` | Dara | insights | the week across all couples, small numbers withheld and said to be |
+| `team` | Róisín, owner | team | people as lines, roles, the last owner kept, one invitation, invite beside the record |
+| `account` | Róisín | account | fact lines: standing, this year's plans, more plans, who manages it |
+| `first` | Róisín | home | nothing given yet: "Who gets the first one?", 80 ready, three steps |
+| `loading` | Dara | home | a still trace of the page's objects, `aria-busy`, said once |
+| `due` | Róisín | home | a payment is due: it leads Needs you, giving carries on |
+| `cancelled` | Róisín | home | "Giving has ended.": what stays, the register, no way to give |
+| `unavailable` | Dara | home | plans cannot be made right now: the ask stays, marked off, and says why |
+| `viewer` | Pauline, viewer | totals | one place: totals and the week, no couple anywhere in `#app` |
 
 ### Two rooms
 
@@ -54,21 +54,26 @@ Three decisions sit on the root as `data-front`, `data-allowance` and
 | `register` | `register` | `line` | `compact` |
 
 - `front` changes what Home leads with and is read in script (`homeHtml`,
-  `loadingHtml`), because the two fronts are different markup.
-- `allowance` is CSS only: selectors start with `[data-allowance="…"]` and show
-  the shelf of 80 marks or the rule.
-- `density` is CSS only and changes a line's height from 1240px up, where a
-  line is one row of columns. Below that every line is two stacked rows and
-  density has no effect.
+  `loadingHome`), because the two fronts are different markup. The counter
+  is the question beside the year (SPEC 6 home). The register is a 5/3/4 head
+  band, the question, the small card and the count with its line, then Needs
+  you as a strip and the sheet (SPEC 7).
+- `allowance` is CSS only: `:root[data-allowance="line"] .is-shelf` and
+  `:root[data-allowance="shelf"] .is-line` are hidden, so every place that
+  draws the 80 carries both the shelf and the line of 80 ticks.
+- `density` is CSS only and changes a line's height in the register.
 
 ### Address bar
 
 `?state=` (one of the sixteen), `?v=counter|register`, optional `?front=`,
-`?allowance=`, `?density=`, `?nav=1` (a strip of lab links to every state).
-Moving about pushes only `state`, the kept decisions and, when a plan other
-than the state's usual one is open, `plan=<id>` such as `plan=p-22`. Names,
-addresses and codes never enter the address bar. Inside the Design Console
-(`.deck`) nothing is pushed and the decisions are read from the deck.
+`?allowance=`, `?density=`, `?nav=1` (a strip of lab links to every state),
+`?motion=off` (no motion at all, for checks and frames) and `?opening=1`
+(play the first-Home-of-the-day opening again; without it the opening plays
+once a day). Moving about pushes only `state`, the kept parameters and, when
+a plan other than the state's usual one is open, `plan=<id>` such as
+`plan=p-22`. Names, addresses and codes never enter the address bar. Inside
+the Design Console (`.deck`) nothing is pushed and the decisions are read from
+the deck.
 
 ### The contract the tools read
 
@@ -86,8 +91,7 @@ window.__elevate = {
 `const root = document.querySelector(".deck") || document.documentElement;`
 carries `data-state`, `data-role`, `data-front`, `data-allowance`,
 `data-density`. Decision selectors start with the attribute. No
-`position: fixed`. The page never scrolls: `.main` and `.panel` scroll inside
-the shell.
+`position: fixed`. The page never scrolls sideways at 390, 768, 1280 or 1440.
 
 ### Hooks
 
@@ -95,42 +99,55 @@ Places and movement
 
 | Hook | On | Meaning |
 |---|---|---|
-| `[data-nav="home|plans|insights|team|account|totals"]` | sidebar and phone tabs | a place; `aria-current="page"` marks the current one |
+| `[data-nav="home|plans|insights|team|account|totals"]` | rail and phone tabs | a place; `aria-current="page"` marks the current one |
+| `a[data-nav-home]` | the wordmark | Home, or Totals for a viewer |
 | `[data-go="<place>"]` | links in the page | move to a place without a reload |
 | `[data-head]` | the heading of every view (`tabindex="-1"`) | where focus lands after a move |
 | `[data-lab="<state>"]` | the `?nav=1` strip | lab links, not product |
 | `#main` | `<main class="main">` | the skip link's target; `aria-busy` while loading; `inert` while a plan covers the page |
 | `[data-live]` | body | everything said aloud (`say()`) |
+| `[data-rail-count]` | the rail's Plans line | the number given, updated when a plan is made |
 
-The register
-
-| Hook | On | Meaning |
-|---|---|---|
-| `[data-sheet]` | the register body | repainted alone by find and filters |
-| `[data-group="waiting|started|withdrawn"]` | group `<section>` | who has not started sits first |
-| `[data-group-rows]` | the group's `<ul>` | |
-| `li.row[data-row="<id>"]` | a line | also `data-new="true"` (just written), `data-open="true"`, `data-withdrawn` |
-| `a.line[data-plan-row="<id>"]` | the anchor inside the line | opens the plan; the next step is its sibling, not its child |
-| `button[data-filter="all|waiting|started|withdrawn"]` | filters | `aria-pressed` |
-| `#find` | find a couple | filters by name as typed, keeps focus |
-| `[data-empty]` on the sheet's message | nothing matches | with `clear-find` |
-
-The allowance
+Home
 
 | Hook | Meaning |
 |---|---|
+| `form[data-form="ask"]`, `#names` | the one field and Give a plan |
+| `#ask-closed` | the checkpoint note when giving is unavailable; the field and button point to it with `aria-describedby` and carry `aria-disabled="true"` |
+| `[data-numeral]` with `.dg[data-digit]` cells | the count of plans left; each digit rolls on its own when a plan is made |
+| `[data-shelf]` with 80 `.seat[data-slot][data-seat="<n>"]` | the shelf, one seat for each plan (`is-started`, `is-given`, `is-failed`, `is-left`, `is-next`); `data-only` while filtered |
+| `button[data-shelf-filter="started|waiting"]` | the legend's counts; one press filters the register and fades the other seats, `aria-pressed`, focus kept |
+| `[data-line]` with 80 `[data-tick="<n>"]` | the line of 80 ticks (`t-started`, `t-given`, `t-failed`, `t-left`, `t-next`) |
+| `[data-year-ruler]` | the plan year, today and the day the 80 renew (`role="img"` with the sentence) |
 | `[data-allowance-figure]` | the sentence: "23 of 80 given this year. 57 left." |
-| `[data-shelf]` with 80 `[data-slot]` | one mark for each plan (`slot--started`, `--waiting`, `--failed`, `--left`) |
+| `[data-needs]`, `#needs-h` | Needs you: the payment first when due, then failed plans, at most three |
+| `[data-reg]` | the register's first lines on Home, repainted alone by the shelf filter |
+| `[data-getting]` | "Getting your plans", shown 400ms into loading |
+| `[data-in]` | parts that arrive in the opening, each with its own `--d` delay |
+
+The register
+
+| Hook | Meaning |
+|---|---|
+| `[data-sheet]` | the register body, repainted alone by find, filters and the season |
+| `[data-group="waiting|started|withdrawn"]`, `[data-group-rows]` | groups, who has not started first |
+| `li.row[data-row="<id>"]` | a line; `data-open="true"` when its plan is open; `is-pending` then `is-new` when just written |
+| `a.line[data-plan-row="<id>"]` | the anchor inside the line; the next step is its sibling |
+| `button[data-filter="all|waiting|started|withdrawn"]` | filters, `aria-pressed` |
+| `#find` | find a couple, filters as typed, keeps focus; `clear-find` when nothing matches |
+| `#season`, `[data-sn-cap]` | the season ahead: a range of four-week windows, its caption; Escape shows every plan again |
 
 Giving
 
 | Hook | Meaning |
 |---|---|
-| `form[data-form="ask"]` | the one field on Home, `#names` |
-| `form[data-form="give"]` | `#names`, `#wedding`, radios `name="how"` (`email`, `hand`), `#email` inside `[data-email-field]` |
-| `form[data-form="several"]` | `#several` (one couple a line, up to 25, by hand only), `#several-sum` |
-| `[data-preview="email|card"]`, `[data-preview-tab]` | what they receive, switched in place |
-| `[data-names]`, `[data-date]`, `[data-wedding-echo]`, `[data-email-echo]` | text that follows the fields as they are typed |
+| `form[data-form="give"]` | `#names`, `#wedding`, radios `name="how"` (`email`, `code`), `#email` inside `[data-email-field]` |
+| `form[data-form="several"]` | `#several` (one couple a line, by hand only), `#several-sum` |
+| `[data-stack]`, `[data-preview="email|card"]`, `[data-preview-tab]` | the card and the email, stacked; arrows bring either to the front |
+| `[data-live-card]`, `[data-gram]`, `[data-mail-names]`, `[data-names]`, `[data-date]`, `[data-wedding-echo]`, `[data-email-echo]` | what follows the fields as they are typed |
+| `[data-give-head]`, `[data-how-hint]`, `[data-prev-cap]` | the heading, the delivery sentence and the preview caption, rewritten in place |
+| `[data-receipt]` | the card on the given moment |
+| `[data-fly-layer]` | the layer the card flies across when a plan is made |
 | `#<field>-error` | the sentence for a bad field, linked by `aria-describedby`; the field gets `aria-invalid="true"` |
 
 The plan's panel
@@ -139,6 +156,7 @@ The plan's panel
 |---|---|
 | `[data-panel="plan"]`, `#panel-h` | the panel and its heading |
 | `[data-scrim]` | the cover behind it where the panel overlays the page |
+| `.pp-sec.is-hand` | Fix the address and Hand it over; first for a waiting plan, and first under 768 |
 | `form[data-form="address"]` (`#address`), `form[data-form="date"]` (`#date`) | fix the address, add their date |
 | `#confirm-h` | heading of the withdraw confirmation |
 | `[data-printhost]` | the card laid out for `window.print()` |
@@ -147,169 +165,153 @@ Team
 
 | Hook | Meaning |
 |---|---|
-| `[data-person="<id>"]`, `select[data-role-for="<id>"]` | a person and their role |
+| `[data-person="<id>"]`, `select[data-role-for="<id>"]` | a person and their role; the last owner's select is disabled and points to `#one-owner` |
 | `[data-invitation]` | an invitation not yet accepted |
 | `form[data-form="invite"]` | `#invite-email`, radios `name="role"`, `[data-owner-note]` |
+| `[data-flash]` | the confirmation after inviting or cancelling an invitation: a checkpoint rule, a green check gone by 1400ms, one sentence that stays |
 
 Actions: every button that does something carries `data-action`, some with
-`data-plan` or `data-id`.
-`give`, `several`, `single`, `send`, `cancel`, `done`, `give-another`,
-`copy-link`, `copy-code`, `print`, `resend`, `fix-address`, `send-address`,
-`add-date`, `save-date`, `cancel-edit`, `withdraw`, `confirm-withdraw`, `keep`,
-`close`, `open-timeline`, `show-all`, `clear-find`, `ask-more`, `invite`,
-`cancel-invitation`, `remove-person`, `confirm-remove`, `keep-person`.
-A button that has just answered carries `data-done="true|false|bad"` for a
-moment ("Copied").
+`data-plan` or `data-id`: `give`, `several`, `single`, `send`, `cancel`,
+`done`, `give-another`, `copy-link`, `copy-code`, `print`, `resend`,
+`fix-address`, `send-address`, `add-date`, `save-date`, `cancel-edit`,
+`withdraw`, `confirm-withdraw`, `keep`, `close`, `open-timeline`, `show-all`,
+`clear-find`, `ask-more`, `invite`, `cancel-invitation`, `remove-person`,
+`confirm-remove`, `keep-person`. A copy button that has just answered reads
+"Copied" for a moment (`is-done`).
 
 ### Behaviour that is in
 
 - **Validation.** Give, several, invite, address and date: the bad field gets
   `aria-invalid`, its sentence is linked, focus moves to the first bad field,
-  the sentences are said in the live region, nothing is made and the state
-  does not change.
+  the sentences are said in the live region, nothing is made.
 - **Place-keeping.** Focus is never left on `<body>`. After a move it is on
   the view's heading; after sending, on the given moment's heading; after
   withdraw it stays in the panel; after Escape or Close it returns to the row
-  that opened the panel. Filters and find keep focus. Both panes keep their
-  scroll through a re-render, and a plan opened from a deep link is scrolled
-  into view.
-- **The panel.** Beside the register from 1024px, over the page (with a scrim,
-  `inert` behind it and Tab kept inside) at 768, the whole page with "All
-  plans" on a phone. Escape steps back: confirmation, then edit, then close.
+  that opened the panel. Filters, find, the shelf filter and the season keep
+  focus.
+- **The panel.** Beside the register from 1024px, over the page at 768 (a
+  scrim, `inert` behind it, Tab kept inside), the whole page with "All plans"
+  on a phone. Sections follow SPEC 6's order by standing. Under 768, Hand it
+  over comes before the card and its facts (SPEC 8), so the link and the code
+  are in the first screen.
 - **Roles.** `VC.can(role, action)` decides what is drawn. A viewer's `#app`
   holds no couple's name, address or code, in text or attributes.
 - **Privacy.** Addresses appear only in the give form and inside a plan's
   panel. A started plan shows no code and cannot be withdrawn. Starts are
-  days, never hours. Insights name no couple; rates under 5 and counts under 3
-  are replaced by words.
+  days, never hours. Insights name no couple; counts under 3 and rates under
+  5 are withheld and said to be, and a split is withheld when either side is.
+  The foot of every page says what a couple plans stays theirs.
 - **Numbers.** Every count comes from `VC.counts()` and `VC.term()`. Giving
   takes one from the allowance; withdrawing an unstarted plan gives it back.
-- **Motion.** Two keyframes only: `settle` (the card landing on the given
-  moment) and `written` (a new line appearing with an indigo tint). Both use
-  the `--m-*` tokens, and `foundation.css` turns them off for reduced motion.
+  The term is `VC.TERM_DAYS` (548) days from the day a couple starts.
+- **Unavailable.** The field and Give a plan stay in place with
+  `aria-disabled`, so a keyboard meets them and hears why. Enter opens
+  nothing and says the note again. Everything already given still works.
+- **Cancelled.** No field, no give action, no card, no numeral, no shelf.
+  What stays is said and drawn ("16 of 23"), the register keeps its lines
+  without next steps.
+- **Loading.** A still trace of the page's objects (field, button, card,
+  numeral box, seats, rows), no text blocks and no loop. `#main` is
+  `aria-busy`, "Loading your plans" is said once, "Getting your plans" shows
+  after 400ms.
 
-### Layout constants added (`--x-`)
+### Motion (SPEC 9)
 
-| Constant | Value | Used for |
-|---|---|---|
-| `--x-gut` | 32px | page gutter at desk sizes |
-| `--x-measure` | 1160px | the counter's measure (the one narrow exception) |
-| `--x-row` | 60px | a regular line in the register |
-| `--x-next` | 136px | the next-step column |
-| `--x-panel` | 440px | the plan's panel |
-| `--x-control` | 44px | fields and buttons |
-| `--x-control-xl` | 56px | the counter's field and button |
-| `--x-card-ratio` | 105 / 148 | the card (A6) |
-| `--x-lead-display` | 1.1 | leading of the 40px display line |
-| `--x-track` | 0.08em | tracking of small capitals |
-| `--x-hang` | 12px | the hanging mark at the start of a line |
-
-### The words for where a plan stands
-
-"Not delivered", "Sent, not started", "Ready to hand over", "Started 4 Mar",
-"Withdrawn 26 Mar". Given: "By email, 6 Apr", "By hand, 13 Apr". Runs until:
-"2 Sep 2028 · 16 months left" once started, "18 months from their start"
-before, "Back on the shelf" when withdrawn.
-
-### What came from each direction
-
-- **From A, Register:** the continuous ruled sheet, its columns, grouping with
-  who has not started first, state said in words before fill or hue.
-- **From B, Compliments:** the question "Who is it for?", the card, the email
-  preview that follows the fields, the email-or-hand choice, and the 1160px
-  measure inside the counter only.
-- **From C, Season:** only the order among waiting plans (failed delivery
-  first, then soonest wedding).
-
-### Moments, and whether they move
+Motion lives under `html.anim`, added only when reduced motion is off and
+`?motion=off` is absent. Any key but Tab, a pointer press or a wheel lands
+whatever is moving, and navigation never waits on motion.
 
 | Moment | Verdict |
 |---|---|
-| Names appear on the card and in the email as they are typed | restrained: instant, no animation |
-| The card lands on the given moment | animate: `settle`, 0.32s, the soft curve |
-| The new line is written into the register | animate: `written`, a fade and an indigo tint |
-| The shelf of 80 | restrained: static |
-| "Copied" on a copy button | restrained: a word swap, no motion |
+| The opening: the first Home of the day | animate: `[data-in]` parts rise in order, 360ms, the soft curve; once a day |
+| Names appear on the card and in the email as typed | restrained: instant |
+| The card flies to the given moment and lands | animate: `[data-fly-layer]`, the travel curve |
+| The count rolls, digit by digit | animate: 220ms, only the digits that change |
+| The seat or tick fills | animate: the tick pings (`scaleY`), 500ms |
+| A new line is written into the register | animate: `written`, 360ms |
+| The confirmation's check | animate: shown, then gone by 1400ms; the sentence stays |
+| The shelf at rest, the year ruler, loading | still |
+
+## Gate corrections in `interaction-check.mjs`
+
+Each sits beside the assertion it changes, with a comment.
+
+1. **Clipped text (this file's former item 2).** The "no silently clipped
+   text" loop now skips `.sr` and `.skip`. Text hidden on purpose for screen
+   readers is clipped by design. The check already exempted `.sr` from its
+   "invisible" test.
+2. **The started share by route.** "14 of 19 emailed plans have started" is
+   replaced by "insights withhold the started share by route, in words". By
+   hand is 4, so the email side would give it away (SPEC 5.11).
+3. **The give action's words.** "Make plan" and "Send plan" become "Make
+   their plan" and "Send their plan" (SPEC 5.10).
+4. **Giving closed.** The field and button pass when `disabled` or
+   `aria-disabled="true"` (SPEC 6 unavailable).
+
+A fifth section, `spec`, holds the SPEC 13.2 assertions: the shelf filter,
+the season scrub by keyboard, the delivery switch and the stack by arrow key,
+the SPEC 4.5 first-screen table (Home at 1440, 1280 and 390; Give, Given,
+Plans, the plan panel and Insights at 1440; the plan at 390), no text under a
+transform scale and no `position: fixed` in any state in either room at 1440
+and 390, the viewer's `#app` holding no couple in either room at either size,
+and the unavailable, cancelled, due, loading, first and team states.
 
 ## Unfinished, or known to be wrong
 
-1. **The look is not approved.** See Status. Nothing visual should be treated
-   as locked beyond `lock.md`'s mechanical lock.
-2. **`interaction-check.mjs` fails "no silently clipped text"** wherever the
-   page has a visually hidden label (`label.sr`, and `p.sr` in `loading`). The
-   check exempts `.sr` in its "invisible" test but not in this one. The
-   builder judged the assertion wrong about the design and left the design
-   alone. One line fixes the gate, inside that loop:
-   `if (el.closest(".sr, .skip")) continue;`
-3. **`@media print`** exists for "Print the card". The file contract allowed
-   only single `min-width` or `max-width` queries. The measured gate does not
-   object. Decide whether print stays.
-4. **"Open their timeline" is a stub.** The button answers "Not drawn in this
-   master" and says so in the live region.
-5. **The loading skeleton uses inline `style` widths**, and its control widths
-   (137px, 109px, 410px) are hand-matched to the real controls.
-6. **On a phone a line has no next-step link.** "Fix the address", "Send
-   again" and "Copy link" are reached by opening the line. Deliberate, not
-   tested with anyone.
-7. **Compact density does nothing below 1240px.**
-8. **Frames are slightly stale for `loading`.** `shots/` was last written
-   before three small skeleton edits (button widths, the wider line, the phone
-   overflow fix). Every other frame matches the final file. Frames were not
-   re-shot, on instruction.
-9. **Not looked at in a frame:** the register room's `account`, `viewer`,
-   `noemail` and `team` (same pages as the counter room, which were looked
-   at); `?allowance=shelf` in the register front; `?density=compact` in the
-   counter front; full-height phone views of the long pages after the last
-   fixes. Eighteen behaviours were driven at 1440 and 390 and checked by
-   state, focus, live message and address bar; their screenshots were not
-   reviewed.
-10. **Print was not exercised** beyond the call to `window.print()`.
+1. **The plan under 768 is partly to SPEC 8.** Hand it over now comes before
+   the card and facts, but the standing's action is not yet repeated as a
+   full-width button under the standing sentence, and the copy buttons sit
+   beside the link and code rather than full width.
+2. **Print has no print styles.** "Print the card" lays the card into
+   `[data-printhost]` and calls `window.print()`; the printed page was not
+   looked at.
+3. **"Open their timeline" is a stub.** It answers that the timeline opens in
+   the couple's own plan and is not drawn here.
+4. **The phone ask is 48 tall.** SPEC 8 asks for a 44 button beside the
+   field; the field and button are both 48 so they line up.
+5. **The laptop year zone is held at 480** (1280 to 1439) so the legend stays
+   on one line and Needs you's first line is in the first screen at 1280 x
+   800. The line of 80 ticks keeps 480 and narrows with its container below
+   that.
+6. **Not looked at in a frame:** `?allowance=shelf` in the register front,
+   `?density=compact` in the counter front, and the long pages below their
+   first screen at 1280.
 
 ## Assumptions made
 
 - The allowance year runs from the day the venue joined; a plan withdrawn
   before it starts goes back on the shelf (both delegated in `lock.md`).
-- The shelf draws sent and ready plans alike as "given, not started". For a
-  viewer the failed delivery is drawn as waiting, so the shelf tells a viewer
-  nothing about one couple.
-- "Give several at once" is by hand only, up to 25, one couple a line.
-- Opening a line from Home or from the given moment moves to Plans with the
-  panel open.
-- Withdraw sits in its own "Take it back" section under the record of what
-  happened, and asks once. Started plans have no withdraw control; a sentence
-  says why.
-- "Send to this address" is ink (`.btn--solid`), so indigo stays the one
-  action of the page.
-- Cancelling an invitation acts at once. Removing a person asks once, inline.
-- Cancelled hides the allowance on Home (Account still shows it) and removes
-  next steps from waiting lines. The wording promises nothing about plans not
-  yet started.
+- For a viewer the shelf draws failed delivery as waiting, so it tells a
+  viewer nothing about one couple.
+- "Give several at once" is by hand only, one couple a line.
+- Cancelling an invitation acts at once and confirms in the page. Removing a
+  person asks once, inline. The last owner cannot be changed or removed.
+- Cancelled says what stays and promises nothing about plans not yet
+  started.
 - A first visit does not say "Need more?".
-- Clicking "Give a plan" on Home with no names opens the form with focus in
-  the names field, without an error.
 
-## Two sentences that are not true yet
+## Sentences that are not settled
 
-Carried from `lock.md`, both still on screen: "their plan runs until three
-months after the day" (ADR-009 section 5), and "Sent by Signal Studio for
-Glenmara House" (open question 5).
+"Sent by Signal Studio for Glenmara House" in the email and "Signal Studio
+sends it for Glenmara House" in the give form both answer open question 5
+(who sends). Nothing on screen promises "three months after the day"; the
+term is said as 18 months, or 548 days, from the day a couple starts.
 
 ## Checks, as actually run on the final file
 
-All run on 2 December 2026 after the last edit to `master.html`.
+All run on 3 December 2026 after the last edit to `master.html`, through the
+shared heavy queue.
 
 | Check | Command | Result |
 |---|---|---|
-| Every state loads | a load loop: 16 states, both rooms, 390, 768, 1280 and 1440 | 128 loads, 0 with a console error, a page error or sideways scroll (document, `.main`, `.panel`) |
-| Measured gate, desk | `audit.mjs --lab=<lab>` | exit 0. 16 states, 9 checks each, 144 of 144 pass. Totals: colours 0, weights 0, families 0, contrast 0, targets 0, radii 0, motion 0, ramp 0, leading 0 |
-| Measured gate, phone | `audit.mjs --lab=<lab> --viewport=390x844` | exit 0. 144 of 144 pass, same totals |
-| Behaviour gate, full | `node interaction-check.mjs` | **exit 1. 402 assertions, 384 pass, 18 fail** |
+| Behaviour gate, full | `node interaction-check.mjs` | exit 0. 448 assertions, 0 failing (floor, privacy, numbers, flows, spec) |
+| Measured gate, desk, counter | `audit.mjs --lab=<lab>` | exit 0. 16 states, 144 of 144 pass. Totals all 0 |
+| Measured gate, desk, register | `audit.mjs --lab=<lab> --v=register` | exit 0. 144 of 144 pass. Totals all 0 |
+| Measured gate, phone, counter | `audit.mjs --lab=<lab> --viewport=390x844` | exit 0. 144 of 144 pass. Totals all 0 |
+| Measured gate, phone, register | `audit.mjs --lab=<lab> --viewport=390x844 --v=register` | exit 0. 144 of 144 pass. Totals all 0 |
+| Every state loads | a frame loop: 16 states, both rooms, 1440, 1280, 768 and 390 | exit 0. 128 frames, none with a console error, a request off the file system or sideways scroll |
 
-The 18 failures are one assertion, "no silently clipped text", at 390x844 and
-1440x900 in nine states: `home`, `plans`, `plan`, `started`, `first`, `due`,
-`unavailable` (one `label.sr` each), `team` (four `label.sr`) and `loading`
-(`p.sr`). Cause and the one-line gate fix are item 2 above. Every other
-assertion in floor, privacy, numbers and flows passes.
-
-The shooter last ran before the final three skeleton edits: 64 frames for the
-counter room and 64 for the register room, exit 0 each.
+The audit totals are colours, weights, families, contrast, targets, radii,
+motion, ramp and leading. Frames were read back at every size for Home, and
+at the sizes that changed for the other states. They are working files and
+are not committed.
