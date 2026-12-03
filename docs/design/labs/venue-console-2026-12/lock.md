@@ -280,6 +280,25 @@ What this sets:
   Opus 5.5 executes. The brief is `gift/REVIEW-BRIEF-R1.md` on branch
   `design/venue-console-gift`.
 
+19. After the round one review of the gift (`gift/review-r1/REVIEW.md` at
+    `8b340a85` on branch `design/venue-console-gift`), asked "May the couple
+    open the envelope themselves, in place of the opening that plays by
+    itself?": "Yes, they open it".
+
+What this sets:
+
+- **The couple open the envelope themselves.** The arrival on the couple's
+  page no longer plays by itself. This replaces, for that one moment, the
+  gift brief's rule that the couple's arrival plays once by itself within
+  2400 ms. Every time stays on the ladder.
+- **Delegated reading, not his words:** the seal is the control; a plain
+  "Open it" control and the Enter key do the same; the envelope opens by
+  itself after a few idle seconds and under reduced motion; "Start your
+  plan" stays live from the first frame. Whether the gesture is a press or
+  a press and hold is explored and shown to him before it is locked.
+- **Not yet answered:** the review's other seven decisions and his wider
+  feedback. Nothing is planned or built until he gives it.
+
 ## Decisions this lock supersedes
 
 | Standing decision | Status after the lock |
@@ -402,3 +421,8 @@ The master's gates went green on Ink on 3 December 2026. The gift hybrid
 gift's baseline and kept it front end only in its own artifact until it is
 entirely complete; only then is it merged into this master, and round one
 waits for that.
+
+The round one review of the gift is recorded at `gift/review-r1/REVIEW.md`
+on branch `design/venue-console-gift` (lowest seat 6.5). The founder has
+answered its first decision (quote 19); the plan waits for the rest of his
+feedback.
