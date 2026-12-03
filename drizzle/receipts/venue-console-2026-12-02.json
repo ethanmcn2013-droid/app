@@ -1,0 +1,121 @@
+{
+  "schemaVersion": "tasks-migration-receipt/1",
+  "id": "venue-console-2026-12-02",
+  "authorizedBy": "Founder build brief of 2 Dec 2026: additive migrations only, next App number 0048, through the receipt runner, local isolated databases only. ADR-009 Option 1, approved the same day, fixes the five tables this migration creates. Local and CI application only. Production is not authorised: it needs its own authority, a backup and a tasks-migration-execution/1 receipt.",
+  "reviewedBy": "Claude Code (venue console WP-DB build session), candidate author; independent exact review required before production.",
+  "authorizationSource": "2026-12-02 founder build brief for the venue console (workspace docs/planning/venue-console/FABLE-PROMPT.md, commit 21cd08cb, migration line); design: studio docs/architecture/ADR-009-venue-console.md, Decision section 1 (Option 1 approved; production not authorised, Release gate).",
+  "migrations": [
+    {
+      "id": "0048_venue_console",
+      "sha256": "73e22dfd93a2489bee2b86a2160e88c6dfa0e573660763b410fa0e36ac438877",
+      "reviewedAt": "2026-12-03T03:45:52.000Z",
+      "risk": "Additive: five new tables and fifteen indexes. No existing table is altered and no row is read or written. The tables hold venue staff membership, staff invitation addresses with hashed tokens, the labels and addresses a venue types for its couples, and an append-only record. No column references users and no trigger exists, so account erasure cannot be blocked; erasure of these rows is explicit code in src/server/account-erasure.ts. No code, fingerprint, project or redeeming account can be stored.",
+      "rollbackPlan": "Forward only. To roll back the console, switch VENUE_CONSOLE_ENABLED off (and VENUE_ISSUANCE_ENABLED off) and keep the tables: every plan already given stays valid and redeemable, because codes and receipts live in comp_codes and meta, which this migration never touches, and HQ can still read and withdraw them through the signed issuance route. Removing the tables is a separate reviewed change in three steps: (1) release code without the organisation_* reads and writes in account erasure and export; (2) export the rows; (3) add a later forward migration that drops organisation_events, organisation_plans, organisation_invitations, organisation_members and organisations in that order, with its own receipt, and in the same change set 0048's continuousProofIds to [] or to integrity and foreign-key-check, as was done for 0017 and 0024, refreshing the ledger hashes. What step 3 loses is the venue's labels and typed addresses, its staff and its record. Never edit or delete 0048 after it has been applied anywhere.",
+      "postconditions": [
+        "organisations, organisation_members, organisation_invitations, organisation_plans and organisation_events exist with their CHECK constraints",
+        "The fifteen named indexes exist, among them the unique request key, one venue per person and the started and withdrawn partial unique indexes",
+        "No foreign key references users",
+        "Nothing cascades: every foreign key is NO ACTION",
+        "No trigger exists on the five tables",
+        "Integrity and foreign-key checks pass"
+      ],
+      "proofs": [
+        {
+          "id": "tables",
+          "sql": "SELECT COUNT(*) AS value FROM sqlite_master WHERE type='table' AND name IN ('organisations','organisation_members','organisation_invitations','organisation_plans','organisation_events')",
+          "expected": 5
+        },
+        {
+          "id": "organisation-columns",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_table_info('organisations')",
+          "expected": 16
+        },
+        {
+          "id": "member-columns",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_table_info('organisation_members')",
+          "expected": 5
+        },
+        {
+          "id": "invitation-columns",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_table_info('organisation_invitations')",
+          "expected": 11
+        },
+        {
+          "id": "plan-columns",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_table_info('organisation_plans')",
+          "expected": 20
+        },
+        {
+          "id": "event-columns",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_table_info('organisation_events')",
+          "expected": 10
+        },
+        {
+          "id": "allowance-required",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_table_info('organisations') WHERE name='allowance' AND \"notnull\"=1",
+          "expected": 1
+        },
+        {
+          "id": "indexes",
+          "sql": "SELECT COUNT(*) AS value FROM sqlite_master WHERE type='index' AND name IN ('organisations_sponsor_unique','organisations_slug_unique','organisation_members_user_unique','idx_organisation_members_organisation','organisation_invitations_token_unique','organisation_invitations_address_unique','organisation_plans_request_unique','organisation_plans_licence_code_unique','organisation_plans_issuance_unique','organisation_plans_scope_unique','idx_organisation_plans_organisation','idx_organisation_events_organisation','idx_organisation_events_plan','organisation_events_started_unique','organisation_events_withdrawn_unique')",
+          "expected": 15
+        },
+        {
+          "id": "request-key-unique",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_index_list('organisation_plans') WHERE name='organisation_plans_request_unique' AND \"unique\"=1",
+          "expected": 1
+        },
+        {
+          "id": "one-venue-per-person",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_index_list('organisation_members') WHERE name='organisation_members_user_unique' AND \"unique\"=1",
+          "expected": 1
+        },
+        {
+          "id": "foreign-keys",
+          "sql": "SELECT (SELECT COUNT(*) FROM pragma_foreign_key_list('organisation_members')) + (SELECT COUNT(*) FROM pragma_foreign_key_list('organisation_invitations')) + (SELECT COUNT(*) FROM pragma_foreign_key_list('organisation_plans')) + (SELECT COUNT(*) FROM pragma_foreign_key_list('organisation_events')) AS value",
+          "expected": 6
+        },
+        {
+          "id": "no-user-foreign-keys",
+          "sql": "SELECT (SELECT COUNT(*) FROM pragma_foreign_key_list('organisations') WHERE \"table\"='users') + (SELECT COUNT(*) FROM pragma_foreign_key_list('organisation_members') WHERE \"table\"='users') + (SELECT COUNT(*) FROM pragma_foreign_key_list('organisation_invitations') WHERE \"table\"='users') + (SELECT COUNT(*) FROM pragma_foreign_key_list('organisation_plans') WHERE \"table\"='users') + (SELECT COUNT(*) FROM pragma_foreign_key_list('organisation_events') WHERE \"table\"='users') AS value",
+          "expected": 0
+        },
+        {
+          "id": "no-cascade",
+          "sql": "SELECT (SELECT COUNT(*) FROM pragma_foreign_key_list('organisation_members') WHERE on_delete<>'NO ACTION') + (SELECT COUNT(*) FROM pragma_foreign_key_list('organisation_invitations') WHERE on_delete<>'NO ACTION') + (SELECT COUNT(*) FROM pragma_foreign_key_list('organisation_plans') WHERE on_delete<>'NO ACTION') + (SELECT COUNT(*) FROM pragma_foreign_key_list('organisation_events') WHERE on_delete<>'NO ACTION') AS value",
+          "expected": 0
+        },
+        {
+          "id": "no-triggers",
+          "sql": "SELECT COUNT(*) AS value FROM sqlite_master WHERE type='trigger' AND tbl_name IN ('organisations','organisation_members','organisation_invitations','organisation_plans','organisation_events')",
+          "expected": 0
+        },
+        {
+          "id": "token-hash-check",
+          "sql": "SELECT COUNT(*) AS value FROM sqlite_master WHERE type='table' AND name='organisation_invitations' AND sql LIKE '%organisation_invitation_token_hash%'",
+          "expected": 1
+        },
+        {
+          "id": "plan-checks",
+          "sql": "SELECT COUNT(*) AS value FROM sqlite_master WHERE type='table' AND name='organisation_plans' AND sql LIKE '%organisation_plan_one_end%' AND sql LIKE '%organisation_plan_started%' AND sql LIKE '%organisation_plan_recipient%' AND sql LIKE '%organisation_plan_id_shape%'",
+          "expected": 1
+        },
+        {
+          "id": "event-checks",
+          "sql": "SELECT COUNT(*) AS value FROM sqlite_master WHERE type='table' AND name='organisation_events' AND sql LIKE '%organisation_event_actor%' AND sql LIKE '%organisation_event_couple%' AND sql LIKE '%organisation_event_payload%' AND sql LIKE '%json_type(payload)%' AND sql LIKE '%organisation_event_day%'",
+          "expected": 1
+        },
+        {
+          "id": "integrity",
+          "sql": "SELECT integrity_check AS value FROM pragma_integrity_check",
+          "expected": "ok"
+        },
+        {
+          "id": "foreign-key-check",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_foreign_key_check",
+          "expected": 0
+        }
+      ]
+    }
+  ]
+}
