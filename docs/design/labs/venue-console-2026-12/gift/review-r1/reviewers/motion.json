@@ -1,0 +1,181 @@
+{
+  "lens": "motion",
+  "score": 6.8,
+  "summary": "Well-engineered and well-sequenced, but not yet felt. I stepped every moment at 20 to 40 ms (mint, redeem, turn, start, press, show, print, email, gone), measured positions and angles per step, and ran real-time interruption and reduced-motion passes.\n\nThe structure is right. Contact at 1000 ms drives the whole mint, the turn is a true 3D turn with correct near-edge thickness, every duration is on the ladder, and nothing breaks under triple presses or a live reduced-motion switch.\n\nWhat holds it at 6.8:\n- **The travel curve at these distances turns large moves into snaps.** The envelope rises at 4,600 px/s, the square flies at 2,797 px/s and the envelope falls at 4,880 px/s. Each \"560\" or \"360\" is really about 100 ms of visible movement between two near-stills.\n- **The signature gesture is the shortest thing on screen.** The seal break is visible for 72 ms and the flap is past 96 degrees 80 ms after the break. The edge tease afterwards gets 580 ms.\n- **The turn has two velocity kinks.** It drops from 777 to 246 deg/s at 380 to 400 ms and jumps from 208 to 675 deg/s at 480 to 500 ms. It also rotates only 2.2 degrees in its first 100 ms.\n- **The phone mint has no flight.** The seal appears in one frame at 460 ms and the shelf changes below the fold.\n- **The object crosses the purpose line on the phone redeem** for roughly 900 to 1800 ms, against the notes' claim.\n- **Start is a flat white rectangle** with a blank white screen at 600 to 700 ms.\n- **Any touch or scroll hard-cuts the couple's once-only arrival** to the bare card.\n- **Reduced motion removes the envelope and seal entirely** on the couple's page.\n\nNothing is functionally broken; the two blockers are blockers for my signature at 9.5, not defects in behaviour. I did not run a copy-feedback or pointer-press timing pass, so the 80 ms press is judged from code only.",
+  "distance": "About 2.7 points, in four parts.\n\n1. **Speed and weight, about 1.0.** The three large moves (envelope rise, flight, envelope fall) and the print sheet need to stop reading as wipes. That means 900 on the ladder for large objects, shorter travel distances, or both. The flight has to be trackable at 60 Hz.\n2. **The couple's hero beat, about 0.8.** The seal break and flap release must be seen: re-budget the 2400 so the break gets 300 to 400 ms and the tease gets less. Clear the purpose-line collision and the stray liner triangle.\n3. **Craft on the turn and the hand-off, about 0.5.** Remove the velocity kinks and the dead first 150 ms, soften the reversal, and make Start a sheet of paper, not a white div with a blank frame.\n4. **Parity and resilience, about 0.4.** A real phone mint, a graceful fast-forward in place of a hard cut on the couple's page, and a reduced form that still tells the envelope story.\n\nItems 1, 2 and 4 partly touch rules only the founder can change: the 1400 venue budget (C10), the \"any press settles at once\" rule as applied to the couple, and section 10's reduced form for redeem. Inside the current rules I think 8.5 to 8.8 is reachable; 9.5 probably needs one of those rules to move, or idea 1.",
+  "findings": [
+    {
+      "id": "MO-01",
+      "scene": "redeem",
+      "severity": "blocker",
+      "problem": "The seal break and the flap release, the gesture the hybrid was picked for, are over before the eye can register them. The time is spent elsewhere: the thumb-lift (400 to 760 ms) is a 5 degree, 6 percent lift on a seal about 45 px wide, close to invisible on a phone, and the edge tease afterwards runs 1800 to 2380 ms (580 ms).",
+      "evidence": "redP.json (my 20 ms stepping at 390x844): flap 0 deg at 760, 27.3 at 780, 52.9 at 800, 96.5 at 840, 139.6 at 900. The seal's top half is cut to opacity 0 at 832 (BREAK + 72, gift-h.html playRedeem, the line 'A(t, ... delay: BREAK + 72'). In h-redeem.webm at 25 fps the break occupies 2 frames. Sheets: <scratch>/motion/sheet-redP-1.png and sheet-redP-2.png (frames 760 to 880).",
+      "fix": "Re-budget inside the same 2400. Make the lift readable (about -10 deg, 1.12, shadow widening) and shorten its hold. Let the two halves part along the zigzag over 220 before the flap moves, with the top half riding the flap visibly through at least 45 degrees and leaving by rotation, not an opacity cut. Give the flap an anticipation so it is under 20 deg for the first 80 to 100 ms. Pay for it by cutting the tease to about 360 total.",
+      "effort": "M"
+    },
+    {
+      "id": "MO-02",
+      "scene": "mint, redeem, print",
+      "severity": "blocker",
+      "problem": "The travel curve at 360 to 560 ms over 300 to 540 px compresses each large move into about 100 ms of visible motion between two near-stills. The envelope's rise, its fall on the couple's page and the print sheet read as wipes or jump cuts, not as paper with weight. This is systemic: it is why the mint feels like three snaps.",
+      "evidence": "mintD.json: envelope top 434.9 px at 260 ms and 343.0 at 280 ms, 92 px in 20 ms (4,600 px/s, about 77 px per 60 Hz frame); only 110 of 542 px travelled in the first 220 ms. mintP.json: 713.5 to 668.7 to 591.2 at 140, 160, 180 ms (3,875 px/s on a 305 px object). redP.json: envelope top 377.7 at 1600 ms and 669.9 at 1660 (4,880 px/s). Print: sheet-print.png, nothing until 180 ms, most of the travel between 300 and 600. Sheets: sheet-mintD-1.png, sheet-redP-3.png in the same scratch folder.",
+      "fix": "Treat the envelope as 'a large object travelling' and give it 900 on the ladder, overlapped with the flap and flight. Or halve the distance: the pocket rises about half its height from behind a clip while the card settles down into it. For the fall, drop it half its height and close the flap as it goes. Feed the print sheet at a steadier rate (900 with the first half of the sheet already out at 0).",
+      "effort": "M"
+    },
+    {
+      "id": "MO-03",
+      "scene": "mint (1440)",
+      "severity": "major",
+      "problem": "The square's flight is not trackable. It barely moves for 160 ms, crosses the desk in about 80 ms, then creeps. At peak the displacement per frame is as large as the square itself, so at 60 Hz it strobes as three or four separate stamps. It also hands over to the seal while still drifting, with a small positional snap.",
+      "evidence": "mintD.json: flight runs 420 to 980. Centre x moves 1196 to 1176 between 420 and 580 ms (20 px), then 1140 at 640 and 946 at 740 (194 px in 100 ms). Peak 2,797 px/s at 700 ms, about 47 px per frame for a square 47 to 54 px wide. 675 px/s at 800 falling to 130 px/s at 920, when the flying copy (centre 870,344) is swapped for the seal (868,346). It passes over the sentence '23 of 80 given' at 680 to 700. h-mint.webm shows the crossing in 3 frames. Sheet: sheet-mintD-2.png.",
+      "fix": "Take off earlier and fly longer inside the same contact time: lift at about 0 to 80, fly 900 from about 100, so the square is in the air above the envelope while it forms and lands at 1000. On the same curve that brings the peak to roughly 1,700 px/s (about 29 px per frame, overlapping frames). Add two or three trailing ghost stamps (opacity only) through the fastest third. Hand over at zero velocity and the exact seal centre. Route the arc clear of the sentence.",
+      "effort": "M"
+    },
+    {
+      "id": "MO-04",
+      "scene": "flipped (the turn)",
+      "severity": "major",
+      "problem": "The turn's angular velocity has two hard kinks either side of edge-on, which read as a hitch, not a designed hold. The turn also starts dead and ends in an imperceptible creep, so the perceived turn is about 500 ms inside a 900 ms slot. Keyboard users get no press acknowledgment at all.",
+      "evidence": "turn-fb.json (10 ms steps): 777 deg/s at 380 ms, 414 at 390, 246 at 400; then 208 deg/s at 480 and 575 at 490, 675 at 500. Rotation is 2.2 deg at 100 ms and 5.4 at 150; 164.5 deg by 650 ms, leaving 15.5 deg for the last 250 ms. Cause: piecewise-linear keyframes at offsets 0.28 and 0.72 under one easing (turnAnim, 'rotateY(76deg), offset: 0.28'). The 0.985 press is on pointerdown only (gift-h.html line 2084). Sheets: sheet-turn-fb-1.png, sheet-turn-fb-2.png, sheet-edge.png.",
+      "fix": "Keep the single travel curve but sample a smooth, C1-continuous angle remap into 16 or more keyframes, as the flight already samples its parabola, so no step changes velocity by more than about 15 percent. Remap the start so about 8 deg is reached by 100 ms. Give Enter and Space the same 80 ms give. Then let a person judge at real speed whether the edge-on dwell wants 80 or 120 ms.",
+      "effort": "S"
+    },
+    {
+      "id": "MO-05",
+      "scene": "mint (390)",
+      "severity": "major",
+      "problem": "On a phone the mint loses its idea. The seat is below the fold, so there is no flight: the seal appears from nothing in one frame and presses, and the shelf and ring change off screen. What remains is a card swapped for an envelope in about 100 ms, a 120 ms dead beat, a pop and a numeral roll.",
+      "evidence": "mintP.json: seat rect top 905 on an 844 viewport; flight() returns when 'sr.bottom > innerHeight - 8'. Seal opacity 0 at 440 ms and 1 at 460 ms at scale 1.08. Flap 92.6 deg at 220 and 27.2 at 280. Nothing moves from about 340 to 460. Sheets: sheet-mintP-1.png (frames 440 and 480), sheet-mintP-2.png.",
+      "fix": "Give the phone a source that is on screen. The indigo full stop beside the numeral (about 245,367) can lift, fly the short distance into the seal and be replaced as 57 rolls to 56. Failing that, drop the seal in from above the envelope with scale and shadow over 220, and close the dead beat by bringing contact forward.",
+      "effort": "M"
+    },
+    {
+      "id": "MO-06",
+      "scene": "redeem (390), flipped (390)",
+      "severity": "major",
+      "problem": "The object collides with the purpose line during the arrival and again during the turn. The brief wants the line legible by 900; it is, and then it is covered from about 920. The notes say the 0.8 camera keeps both the liner and the card off the words. Measured, it does not.",
+      "evidence": "redP.json: purpose line box y 132 to 180. The open liner's apex sits over the word 'of' from about 920 to 1560 (sheet-redP-2.png and sheet-redP-3.png). Card face top is 174.1 at 1280, 162.9 at 1460 and 173.7 at 1800, covering 'day, together.'. The settled card top is 180.7, which is 0.7 px under the line box. In the tease the tilted card's box rises to 167.5 at 1900, and in the turn the 12 px lift and 1.03 scale cross it again (shots/h-turn-seq-05 to 07).",
+      "fix": "On the phone, hold the camera further back (about 0.72) or reserve 28 px between the line and the object. Reduce the turn's lift and scale at this size so the card never enters the text box. A measured check, card and liner top against the words' bottom at every 20 ms, would stop it returning.",
+      "effort": "S"
+    },
+    {
+      "id": "MO-07",
+      "scene": "redeem, start, mint",
+      "severity": "major",
+      "problem": "Interruption is a hard cut everywhere. That is right for Dara at a busy desk. For the couple it means a thumb resting on the screen or the start of a scroll at any point in the 2400 erases their one-time opening: the envelope, mid-break, is replaced by the bare card in a single frame. Pressing Start mid-turn also jumps the card from edge-on to flat before it clears.",
+      "evidence": "gift-h.html line 933 registers still() on document for keydown, pointerdown and wheel, in capture. My real-time run: f/int-red-before.png (about 820 ms, seal mid-break) to f/int-red-turn-040.png (40 ms after pressing Turn it over: bare settled card, envelope gone). live.json redTurn40 shows body opacity 0. f/int-start-midturn-020.png shows the settled front 20 ms after Start was pressed at about 430 ms into a turn. Sheet: sheet-live.png.",
+      "fix": "Keep the cut on the venue's side. On the couple's side, fast-forward: finish the remaining beats in 220 to 360 (flap open, card up, envelope away as one compressed move or a cross-fade), and settle only for presses on a control, not for scroll or a touch on empty page. For Start mid-turn, let the paper grow from the card at its current angle or finish the turn in 140 first. The settle rule is binding in the brief (section 9), so changing it for the couple is the founder's or brief owner's call.",
+      "effort": "M"
+    },
+    {
+      "id": "MO-08",
+      "scene": "start",
+      "severity": "major",
+      "problem": "The hand-off's idea, the card's paper becomes the page, is executed as a flat white rectangle. The card loses its radius, edge and shadow at once. The sheet stretches non-uniformly over buttons that stay solid, the whole screen is blank white for about 100 ms on a dark page, and from the back the indigo cover the couple just turned to is washed to lilac and erased.",
+      "evidence": "sheet-startP-1.png: the face is blank by 160 ms; the sheet cuts 'Start your plan' in half at 400; frames 640 and 680 are pure white; content arrives 720 to 840. sheet-startD-1.png: the portrait sheet becomes a landscape slab at 400 to 440 over 'Turn it over'. sheet-startB.png: cover fades to lilac at 160 and white by 240. rest.json startBack: paper transform 560 travel from 140, sign-up opacity 140 at 700.",
+      "fix": "Keep it a sheet of paper until it passes the viewport edge: a shadow under it, corners that stay card-like (scale an inner element so no radius animates), and the controls fading with the words. Bring the stand-in's content in on the sheet from about 480 so no frame is empty white. From the back, grow in indigo and resolve to paper as it lands, or turn the card home in 140 first.",
+      "effort": "M"
+    },
+    {
+      "id": "MO-09",
+      "scene": "redeem and flipped, reduced motion",
+      "severity": "major",
+      "problem": "The reduced form is compliant but tells none of the story. With reduced motion the couple never see an envelope or a seal: the bare card is simply there. The reduced turn is a 220 ms double exposure with the monogram ghosting through the cover.",
+      "evidence": "live.json rmRedeem and offRedeem: three animations only, opacity 220 on obj-light, obj-glow and the hint; html has no 'anim' class. f/rm-redeem-020.png shows the bare card 20 ms after replay. f/rm-turn-040.png shows O&C through the indigo cover. Every reduced animation I listed (mint, press, turn, start) is opacity at 140 or 220, so the rule itself passes.",
+      "fix": "Tell it in stills: sealed envelope held about 400, cross-fade (220) to the opened envelope with the card showing, cross-fade (220) to the card. For the turn, fade the outgoing face out before the incoming one comes in (two 110 halves) so the faces never overlay. Section 10 says 'redeem: the object present at once', so the sequence needs that wording changed, which is the founder's or brief owner's call.",
+      "effort": "M"
+    },
+    {
+      "id": "MO-10",
+      "scene": "flipped (reversal)",
+      "severity": "minor",
+      "problem": "A second press mid-turn mirrors the playback, so the card's velocity flips sign in one frame with no deceleration. It is correct and responsive, but it reads as a bounce off glass, not a hand changing its mind.",
+      "evidence": "live.json revSamples: 44.5 deg at 378 ms, 63.2 at 411, 63.2 at 446, 44.6 at 478 (about +560 deg/s to -560 deg/s across one sample). State stays consistent after a triple press (tripleEnd: face back, aria-pressed true, hint back), which is to its credit.",
+      "fix": "On reversal, start a new 360 animation on the settle curve from the current angle instead of calling reverse(), keeping the hint and aria logic as it is.",
+      "effort": "S"
+    },
+    {
+      "id": "MO-11",
+      "scene": "redeem",
+      "severity": "minor",
+      "problem": "As the envelope falls away its open flap lingers as a detached indigo pyramid between the card and the Start button, then the body is cut to opacity 0.",
+      "evidence": "sheet-redP-3.png frames 1640, 1680, 1720 and 1760; sheet-redD-2.png frame 1680. redP.json: body opacity 1 at 1800 and 0 at 1820.",
+      "fix": "Flatten or close the flap in the first 140 of the fall, or fade the liner over 140 at 1460, so only the pocket is seen leaving.",
+      "effort": "S"
+    },
+    {
+      "id": "MO-12",
+      "scene": "email",
+      "severity": "minor",
+      "problem": "The image's motion does not earn its place. A 6 px, 6 percent seal lift is not perceptible at the phone's 0.65 scale; only the single ring reads. The founder asked for the card animation inside the email; this is closer to a still.",
+      "evidence": "sheet-email.png (40 ms steps, 0 to 1240): frames 0 and 320 are near-identical; the ring shows 840 to 1000. rest.json email: seal transform 220 at 140 and 220 at 580, ring 400 at 800.",
+      "fix": "Either make the one press legible in flat fills (lift about 12 px with a stepped shadow, a harder contact, two ring bands), or ship the still and say so. A GIF that plays once on open is often off screen when it plays, so the first frame matters more than the motion.",
+      "effort": "S"
+    },
+    {
+      "id": "MO-13",
+      "scene": "handover",
+      "severity": "minor",
+      "problem": "On the press, the caption 'The back of their card' and the code kit land while the front face is still showing. The couple's page times its hint to the edge-on crossing; the venue's page does not. The show view also opens on about 120 ms of empty ink because its contents fade on the travel curve.",
+      "evidence": "sheet-press.png: caption present at frame 0, kit at 120 to 440, front face visible to about 420. sheet-show.png: frames 0 and 40 are blank apart from 'Done'. rest.json press and show.",
+      "fix": "Swap the caption on the animation clock at 450 as the couple's hint does. Fade the show view's contents on the settle curve, or start them at 0.3 opacity, so something is visible in the first frame.",
+      "effort": "S"
+    },
+    {
+      "id": "MO-14",
+      "scene": "give, mint",
+      "severity": "minor",
+      "problem": "Some motion is outside the brief's 'opacity and transform only' rule. Box-shadow and background-colour are transitioned on buttons and the field, and the seal's press animates box-shadow. The cost is small, but it is a rule the notes claim to keep. I did not confirm whether the field's shadow is its focus ring; if it is, it also breaks T8 (focus never animated).",
+      "evidence": "gift-h.html line 124: 'transition: transform 80ms var(--ease), background-color 140ms var(--ease), box-shadow 140ms var(--ease)'; line 141: '.field { transition: box-shadow 140ms }'. rest.json giveType lists a boxShadow animation on the field. playMint animates boxShadow from SH.lifted to SH.contact.",
+      "fix": "Cross-fade two shadow layers by opacity for the seal and the buttons, and make the field's ring appear without a transition.",
+      "effort": "S"
+    }
+  ],
+  "best": [
+    "Contact is the cause of everything in the mint. At 1000 ms the seal bottoms out at 0.94, the envelope gives to 0.985, one ripple leaves, the ring closes on square 25, 57 rolls to 56 and the register line drops in. One cause, many effects, all inside 400 ms. Keep this structure whatever else is re-timed.",
+    "The turn is a real 3D turn with honest geometry. The near edge shows the painted thickness, the faces exchange at the thinnest pose (about 430 to 440 ms), the light narrows and the card lifts 12 px. The hint swaps on the animation clock at the edge-on crossing, so words and face never disagree.",
+    "The engineering discipline. Every animation goes through A() or fade() with a ladder guard, the DOM is always the settled frame, and at(ms) is deterministic. State survived everything I threw at it: reversal mid-turn, a triple press, Start mid-turn, a wheel mid-mint and a live switch to reduced motion at 500 ms.",
+    "The overlap in the mint's first half: rise, flap and lift start within 220 ms of each other, the flap soft-closes instead of slapping, and the liner shows as one thin indigo line at edge-on (about 440 ms).",
+    "Controls are live from the first frame in every scene, and the venue is never held. The 80 ms give on pointerdown is the right instinct for a heavy turn.",
+    "Gone is correctly quiet: 560, one rise, no drama.",
+    "The edge tease as an affordance: showing the painted edge teaches that the card has a back without a word. Keep the idea, shorten it."
+  ],
+  "ideas": [
+    {
+      "title": "Let the couple break the seal",
+      "what": "Make the seal the control. The page arrives on the sealed envelope and stops. A press or a short drag on the seal lifts it under the thumb, the crack runs along the zigzag in step with the gesture, the flap follows and releases, and the card rises. The opening can be scrubbed and abandoned. A plain 'Open it' button and Enter do the same for keyboard and assistive users. Start your plan stays live throughout. A light vibration on the crack where the device allows it.",
+      "why": "Today the page breaks the seal for them at 760 ms whether they are looking or not, and any touch deletes it. A gesture hands them the one moment that is supposed to be theirs, guarantees it is seen, and removes the interruption problem, because the user is the clock. It is also the cheapest way to make the break last 300 ms or more without touching a time budget.",
+      "risk": "It changes the brief: redeem 'auto-plays' and has a 2400 ceiling, so this is the founder's decision. Some couples will not find the gesture, so the envelope needs a quiet prompt and perhaps a self-open after a few seconds. Gesture-driven progress must be mapped through the locked curves with care, and reduced motion needs a still equivalent.",
+      "needsFounder": true
+    },
+    {
+      "title": "A real throw and one shock wave",
+      "what": "Rebuild the mint around impact. The square leaves the shelf on a visible arc with a half tumble that shows the ampersand face mid-air, trailed by two or three ghost stamps. It lands with a hard contact, and the shock travels outward by distance: the envelope gives, the nearest shelf squares nudge in sequence, the ring snaps to square 25, the numeral rolls, the register line drops. Each effect is delayed by its distance from the seal. On a phone the numeral's indigo full stop is the thing thrown.",
+      "why": "The mint already has the right cause and effect; it lacks the time and the weight to be felt. A wave ordered by distance is a signature piece of choreography, it makes the venue's side the 'cool, visually impressive' answer the founder asked for, and it gives the phone the same story as the desk.",
+      "risk": "It needs about 1800 to 2000 ms on the desk, never blocking and still cut by any input. The 1400 budget is in the brief (C10), so that is the founder's decision. A tumble adds a second 3D element to a scene that currently has one, and more moving parts on a working screen can tip from delight into noise on the twentieth plan of the day. It should probably calm itself after the first few gives in a session.",
+      "needsFounder": true
+    },
+    {
+      "title": "One unbroken take from email to plan",
+      "what": "Carry one object through every surface with no cut. The email image's last frame is the redeem page's first frame, same envelope at the same scale and position. Start grows the card into the sign-up page as a real cross-page view transition, not a simulated sheet. Inside the plan the broken half of the seal lands as the mark on the welcome card. The gone page's empty envelope is the same envelope, arrived at the same way.",
+      "why": "The concept is a single square that leaves the venue's year, becomes a seal and ends in the couple's plan. The motion currently proves that inside each scene and drops it at every boundary: mint to handover, email to page and page to sign-up are all cuts or a white flash. Continuity across boundaries is what separates a set of good animations from one piece of work.",
+      "risk": "Cross-document view transitions are not in every browser, so it needs a clean fallback, and the sign-up page is Clerk's, which limits what can be matched there. It reaches into the App's welcome card and routes, which are build decisions outside this study. The email half depends on an email client that will never be pixel-true.",
+      "needsFounder": true
+    }
+  ],
+  "rendered": [
+    "Existing stills and sequences read: gift/shots/h-mint-seq-01..12, h-redeem-seq-01..12, h-turn-seq-01..12, tiled to <scratch>/motion/exist-mint-sheet.png, exist-redeem-sheet.png, exist-turn-sheet.png",
+    "Real-time videos, every frame tiled: <scratch>/motion/v/mint-video.png (h-mint.webm, 65 frames at 25 fps) and v/redeem-video.png (h-redeem.webm, 90 frames)",
+    "Mint at 1440x900, stepped with __gift.at every 20 ms (measured) and shot every 40 ms: <scratch>/motion/sheet-mintD-1.png, sheet-mintD-2.png, sheet-mintD-3.png; data mintD.json",
+    "Mint at 390x844, same stepping: <scratch>/motion/sheet-mintP-1.png, sheet-mintP-2.png; data mintP.json",
+    "Redeem at 390x844, measured every 20 ms and shot every 40 ms to 2480: <scratch>/motion/sheet-redP-1.png to sheet-redP-4.png; data redP.json",
+    "Redeem at 1440x900, shot every 80 ms: <scratch>/motion/sheet-redD-1.png, sheet-redD-2.png; data redD.json",
+    "The turn at 390x844 at 2x, both directions, measured every 10 ms and shot every 30 ms: <scratch>/motion/sheet-turn-fb-1.png, sheet-turn-fb-2.png, sheet-turn-bf-1.png, sheet-turn-bf-2.png; edge-on close-ups 380 to 520 ms in sheet-edge.png; data turn-fb.json, turn-bf.json",
+    "Start from the front at 390 and 1440 and from the back at 390, every 40 ms: <scratch>/motion/sheet-startP-1.png, sheet-startD-1.png, sheet-startB.png",
+    "Handover press, show view, print, email image and gone, stepped: <scratch>/motion/sheet-press.png, sheet-show.png, sheet-print.png, sheet-email.png, sheet-gone.png; animation lists in rest.json",
+    "Real-time interruption and reduced-motion runs (wheel mid-mint, press mid-flight, Turn and Start mid-arrival, reversal, triple press, Start mid-turn, prefers-reduced-motion, ?motion=off, live switch at 500 ms): <scratch>/motion/sheet-live.png, sheet-live-mint.png; data live.json",
+    "Individual frames for all of the above: <scratch>/motion/f/ ; scripts lib.mjs, s1-mint.mjs, s2-redeem.mjs, s3-turn.mjs, s4-rest.mjs, s5-live.mjs in the same folder",
+    "Five browser sessions of 5 to 30 seconds each, taken under gift/.shoot.lock and released each time. Nothing was written inside the repository and nothing was committed."
+  ],
+  "key": "motion"
+}

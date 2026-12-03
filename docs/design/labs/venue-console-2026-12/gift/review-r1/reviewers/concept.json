@@ -1,0 +1,155 @@
+{
+  "lens": "concept",
+  "score": 7,
+  "summary": "The idea is real and ownable: a white card, sealed in an envelope by one square taken from the venue's year, opened onto an indigo Signal Studio cover. On the venue's desk it lands. The square flying off the shelf to press the envelope shut while 57 rolls to 56 is the one beat a coordinator would describe to a colleague. The couple's side is where the story thins. The couple never open anything: the seal breaks itself 760 ms after load, and the natural impulse to tap the envelope skips the opening and flips the card to its back. The seal carries the couple's ampersand and the page tears it in half, then prints a cracked ampersand as the emblem on the cover. The turn, the founder's favourite gesture, reveals a fallback code the link already carries. The best idea (your seal is one square of this venue's year) is never told to the couple. The venue un-seals its own gift one press after sealing it. The real first frame today, a bare link in a text message, is undesigned while the switched-off email got the envelope. And the story has no ending: it stops at a sign-up stand-in, the keepsake is never seen again, and the venue never sees the square fill. Unmistakably Signal Studio, and about a wedding without a single cliche (the O&C monogram is the best wedding mark here). A strong first act and a watched, short, purposeless second act. 7.0.",
+  "distance": "About 2.5 points, and almost none of it is polish. (1) Agency, about 0.8: the couple must break the seal themselves, and a tap must never skip the moment made for them. (2) Meaning, about 0.6: the seal should be the venue's square, whole, not the couple's ampersand torn in two, and the couple should be told in words, without numbers, that it is one of the venue's plans kept for them. (3) Payoff, about 0.4: turning the card over has to reveal something worth turning for, not an access code they do not need. (4) One object, about 0.3: the venue should not un-seal its own gift at handover, print should carry the seal, and the seal should not be whole again on the sign-up page after it broke. (5) Beginning and end, about 0.4: design the text-message arrival that actually happens today, and draw the two closing frames (the card inside their plan, the venue's square filling). Items 1, 3 and 5 touch the brief (auto-play arrival, the nine scenes, the email button label) and are the founder's call.",
+  "findings": [
+    {
+      "id": "CN-01",
+      "scene": "redeem",
+      "severity": "major",
+      "problem": "The couple never open their own envelope. The notes say 'the couple break that seal', but the seal lifts and breaks on a timer and the couple watch for about 1.5 seconds. Worse, the natural impulse (tap the sealed envelope) is treated as 'settle': it skips the break entirely and turns the card over, so the couple who try to open it are the ones who never see it open. The one moment built for them is the one they cannot cause.",
+      "evidence": "gift-h.html line 1784 (var BREAK = 760, RISE = 900 ...) and lines 1807 to 1812: the break is scheduled, not pressed. My render: <scratch>/concept/redeem-390-tap-during.png (tap at 500 ms, before the seal lifts: card already out and starting to turn) and redeem-390-tap-after.png (indigo cover showing). Sequence: shots/h-redeem-seq-03.png to -07.png.",
+      "fix": "Let the envelope arrive and rest, sealed. Make the seal the control (a real button, 'Open it'), and start the break, the flap and the slide on that press. Start your plan stays live from the first frame for anyone in a hurry. A tap on the envelope opens it; only a second input settles. Reduced motion: the press cross-fades to the card. The brief says the arrival auto-plays, so holding the opening for a press is the founder's call.",
+      "effort": "M"
+    },
+    {
+      "id": "CN-02",
+      "scene": "redeem, flipped, gone",
+      "severity": "major",
+      "problem": "The seal carries the couple's ampersand, and the page tears it in half. At a wedding the ampersand is the couple (the notes say so), and the first thing that happens to it is a zigzag break; the bottom half that stays on the pocket reads as a small indigo blob with a 'Q' in it. The cover then keeps a cracked ampersand as its central emblem for good, and the 'started' dead end shows half of one. Separately, the seal's rounded corners, inner frame and gradient read as an app icon or keycap rather than as the wordmark's square full stop or a shelf square, which weakens the one rhyme the idea depends on.",
+      "evidence": "shots/h-redeem-seq-05.png; my redeem-390-at-860.png (half seal as a blob); shots/h-flipped--390x844.png and h-flipped--1440x900.png (emblem with the break line through the ampersand); shots/h-gone-started--390x844.png. Notes: 'the seal's blind impression ... with the seal's break line carried across it'.",
+      "fix": "Make the seal the venue's square: a plain shelf square at seal size, the same shape as the wordmark's full stop, with no glyph. The ampersand stays whole on the card, where it already is the monogram's indigo. Let the seal lift off whole (it is kept, see idea 1) or part cleanly on the flap edge; the cover's emblem becomes the whole square's impression, with no crack.",
+      "effort": "M"
+    },
+    {
+      "id": "CN-03",
+      "scene": "redeem, flipped, email",
+      "severity": "major",
+      "problem": "The best idea in the piece is told only to the venue. Dara reads 'Sealed with square 24 of your 80'. The couple get a liner of 80 squares with one lit, visible for roughly 600 ms and never explained, and no sentence anywhere says that this venue set one of its plans aside for them. So the couple's version of the story is 'a venue sent me software', not 'they kept one of theirs for us'. The numbers must stay hidden (T2), but the meaning does not have to.",
+      "evidence": "gift-h.html lines 1124 to 1131 (linerSVG, square i === 23 lit); shots/h-redeem-seq-05.png; the couple-page text dump from my render contains no line about the square or the year (only 'Glenmara House has given you a wedding plan' and 'One place for the two of you to plan the whole day, together').",
+      "fix": "Say it once, without a number, where the seal is: for example 'Glenmara House keeps a few plans each year. This one is yours.' Keep the square on the object after opening (the cover's emblem as the whole square) so the meaning has somewhere to live. Let the liner hold long enough to be seen, about a second, once the opening is the couple's press.",
+      "effort": "S"
+    },
+    {
+      "id": "CN-04",
+      "scene": "flipped",
+      "severity": "major",
+      "problem": "The turn has no reason in the happy path. The hint says 'Your code is on the back', but a couple who arrived by link never need the code: Start your plan carries it. The founder's signature gesture, and the only bold colour change in the journey, pays off in a fallback string and a Settings instruction. The turn is delightful to do and empty to have done.",
+      "evidence": "shots/h-flipped--390x844.png and h-flipped--1440x900.png: the cover holds the wordmark, For and From, the emblem, the code and 'Keep it to type in later, in Settings under Access code...'. shots/h-redeem--390x844.png: the hint competes with Start your plan for the same attention.",
+      "fix": "Give the cover something worth turning for and move the code to its foot as the quiet line it is. Candidates within the look: what is waiting inside (three plain lines of the wedding template), the venue's own line to them (idea 3), or the square and the sentence from CN-03. Change the hint from the code to the payoff ('There is more on the back.').",
+      "effort": "M"
+    },
+    {
+      "id": "CN-05",
+      "scene": "mint, handover",
+      "severity": "major",
+      "problem": "The venue un-seals its own gift. The headline says 'Sealed for Orla & Conor.' and one press later the envelope and seal are gone by a hard cut and a bare card turns over to show the code. On the venue side the object runs card, envelope, card back, so the seal Dara just watched land means nothing 2 seconds later, and the handover page (the one she uses most) never shows the envelope.",
+      "evidence": "My render mint-press-150.png (150 ms after the press: no envelope, bare card front already turning) and mint-press-1400.png; shots/h-handover--1440x900.png; gift-h.notes.md departure 5 ('Handover keeps the bare card').",
+      "fix": "Keep the sealed envelope as the handover hero. The code and link already sit in the kit as text, so the card back adds nothing there. If the card back must be seen, lift the card half out of the open pocket rather than replacing the envelope, and put it back when she leaves the page.",
+      "effort": "M"
+    },
+    {
+      "id": "CN-06",
+      "scene": "handover (and a missing scene)",
+      "severity": "major",
+      "problem": "The real first frame today is undesigned. Plans go by link only, so most couples will first meet this as a bare address pasted into a text message, with the word 'redeem' and a code in it and no words from the venue. That is the least trustworthy possible opening for a story about a sealed envelope, and the envelope's grand entrance is reserved for an email that is switched off.",
+      "evidence": "Handover text dump from my render: only 'Copy code' and 'Copy link'; the link is https://app.signalstudio.ie/redeem/VENUE-RCNW6-GFTH8. grep of gift-h.html for og:, 'Copy message' finds nothing. Brief T6: 'Plans go by link only today.'",
+      "fix": "Add 'Copy a message': one warm, plain sentence naming the venue plus the link, ready to paste ('Orla and Conor, Glenmara House has a wedding plan for you. Open it here: ...'). Design the link preview a messaging app shows (a generic sealed envelope, no names, no lookup) and treat the text message as a tenth scene. The preview needs page metadata before sign-in, which is a build decision.",
+      "effort": "M"
+    },
+    {
+      "id": "CN-07",
+      "scene": "start (and two missing scenes)",
+      "severity": "major",
+      "problem": "The story has no ending. It stops on a sign-up stand-in. The 'keepsake card' is never seen again, so nothing is kept; a week later the couple have a memory of 2.4 seconds they cannot return to. The seal reappears whole on the sign-up page after they watched it break. And the venue's half never closes: nothing shows Dara the square filling when the couple start, which is the moment a coordinator would actually enjoy.",
+      "evidence": "shots/h-start--390x844.png and h-start--1440x900.png (whole seal on a sliver of paper); brief 4.2 step 6 (the App's welcome card names the venue, not drawn here); T10 (a started square is drawn white) with no scene that shows the change.",
+      "fix": "Draw two closing frames as proposals: the couple's first screen inside the plan with the card set down in it, and the venue's register line turning to 'Started today' as its square fills. On the sign-up page show the seal in the state the couple left it. Scenes beyond the nine change the brief, so this is the founder's call.",
+      "effort": "L"
+    },
+    {
+      "id": "CN-08",
+      "scene": "redeem",
+      "severity": "major",
+      "problem": "The words outrank the object at the couple's moment. At 390 the envelope arrives with its foot hidden behind the Start button and the rising card slides over the sub-heading; at 1440 a 64 px headline owns the frame and the envelope plays at about a fifth of the width, off to the right. The deck grammar the brief asks for (one object at a scale you cannot miss) holds on the venue's desk and not here, where it matters most.",
+      "evidence": "shots/h-redeem-seq-03.png (envelope clipped by the button at y 641), h-redeem-seq-07.png and -09.png (card over 'One place for the two of you'); my redeem-1440-at-700.png (envelope about 307 px wide in a 1440 frame, camera at 0.8).",
+      "fix": "Give the opening the whole viewport: the envelope centred and large, with only 'From Glenmara House' and the action beneath it. The headline and the purpose line arrive after the card is out. On the desk, centre the object and let the words follow it rather than lead it.",
+      "effort": "M"
+    },
+    {
+      "id": "CN-09",
+      "scene": "print",
+      "severity": "major",
+      "problem": "The paper version drops the idea. The printed piece is a folded card with a QR, a white back with a thin indigo frame, no envelope and no seal. Paper is the only version a couple can actually keep, and the only one a coordinator physically hands over, and it is the plainest telling of the story.",
+      "evidence": "shots/h-print--1440x900.png; notes: 'The back prints white, with an indigo 2 px frame' and 'The indigo cover is never printed solid'.",
+      "fix": "Let the sheet fold into its own envelope: a letter fold whose flap closes over a printed outline square where the seal goes, so the couple open something. It stays inside the ink limits (an outline square, no solid area) and reads in black and white. Costs Dara about 20 seconds of folding, so keep the simple card as the fast option.",
+      "effort": "M"
+    },
+    {
+      "id": "CN-10",
+      "scene": "email, redeem, flipped",
+      "severity": "minor",
+      "problem": "The telling repeats one sentence instead of advancing. 'Glenmara House has given you a wedding plan' is the email subject, the email heading and the page headline, and 'Start your plan' is pressed in the email, again on the page, and then the sign-up page says the plan starts when the account is made. Three beats promise the same thing and none of them moves. The giver is also an institution throughout: the person the couple met at the desk is absent, and 'With warm wishes from' is set in mono capitals, which reads cooler than the words.",
+      "evidence": "Text dumps from my render (redeem, start) and gift-h.html SUBJECT, em-h1 and the redeem h1; shots/h-email--390x844.png; shots/h-redeem--390x844.png (WITH WARM WISHES FROM in Geist Mono).",
+      "fix": "One line per beat: the email brings the news, the page says whose it is ('Orla & Conor, this is yours.', which the show view already does well), the cover says what it is. The email's button would read better as 'Open your plan' above a sealed envelope; the brief fixes its label as 'Start your plan', so that is the founder's call. Set the venue's greeting in Geist, not mono.",
+      "effort": "S"
+    },
+    {
+      "id": "CN-11",
+      "scene": "redeem",
+      "severity": "minor",
+      "problem": "As the envelope leaves, the tip of its open flap stays in view under the card as a small indigo waffle triangle, so the story's exit beat reads as a glitch rather than as an envelope being set down.",
+      "evidence": "My render redeem-1440-at-1700.png (triangle under the card at about x 1028, y 700); shots/h-redeem-seq-09.png at 390.",
+      "fix": "Close the flap or drop the envelope fully below the stage before the card settles, or keep the envelope deliberately as a resting object beneath the card.",
+      "effort": "S"
+    }
+  ],
+  "best": [
+    "The square that leaves the shelf and seals the envelope, with 57 rolling to 56 at contact and the line 'Sealed with square 24 of your 80.' The plan is visibly made from the venue's year. This is the idea; everything else should serve it.",
+    "The O&C monogram with the indigo ampersand, and its no-names form (a lone ampersand over 'For the two of you'). It says wedding with no floral, script or heart, and it survives every size.",
+    "The colour story: white outside, indigo inside. A white envelope and card on ink, with indigo only at the seal, the liner, the painted edge and then the whole cover. The turn onto the cover with the large wordmark is the brand reveal.",
+    "The liner as the year: 80 squares with one lit. Untold today, but the right raw material for telling the couple what they were given.",
+    "The card writing itself as Dara types, including the designed empty state ('Their names' under a lone ampersand).",
+    "Show to the couple: the sealed envelope beside the QR under 'Orla & Conor, this plan is yours.' The warmest sentence in the journey and the right desk moment.",
+    "The dead ends: an empty envelope, kind words, one next step, no drama.",
+    "The email line 'from the first list to the last song', and the paper of the card becoming the App's page at start."
+  ],
+  "ideas": [
+    {
+      "title": "One square, all the way",
+      "what": "Make the square the hero from the first frame to the last. It leaves the venue's shelf, seals the envelope, and when the couple open it the seal lifts off whole and stays with them: it sits on the card's cover, and after sign-up it lands as the first lit square in their own year on Home. At that moment the venue's square fills white and the register line turns to 'Started today', a small quiet beat for Dara. One shape (the wordmark's full stop) carries the whole story across two accounts.",
+      "why": "It turns a provisioning step into a gift with a visible origin and a visible destination, it is unmistakably Signal Studio, and it gives both sides an ending: the couple keep something, the venue sees it arrive. It is the sentence both would repeat: 'one of their squares became our first one.'",
+      "risk": "It needs scenes beyond the nine (the couple's first screen in the App and the venue's register after a start), so the brief changes. Redemption may not read the console's tables, so the hand-off of the square must work from what the code's own record holds. Home's year of activity must be able to take a first square honestly.",
+      "needsFounder": true
+    },
+    {
+      "title": "They break the seal",
+      "what": "The envelope arrives and waits, sealed. The seal is the button. A press (or a short hold, with the seal giving under the thumb) breaks it, the flap releases, the liner holds for a beat, and the card rises. The whole viewport belongs to the envelope until then; the words come after. Start your plan stays present for anyone who just wants in.",
+      "why": "Opening a sealed envelope is the one gesture everyone at a wedding already knows, and doing it yourself is the difference between watching an animation and receiving something. It also fixes the current trap where tapping the envelope skips its own opening.",
+      "risk": "The brief says the arrival auto-plays within 2400 ms; an opening that waits for a press and lets the liner hold is a change to that rule and to the time budget, which is the founder's decision. Some couples will not realise the seal is pressable, so it needs a plain cue and a keyboard and reduced-motion form.",
+      "needsFounder": true
+    },
+    {
+      "title": "A line from the desk",
+      "what": "At the counter, Dara can add one short line that goes on the card (or pick one of three house lines, or leave it off). It is what the couple find when they turn the card over: 'See you both in June. Dara, Glenmara House.' The code moves to the foot. The printed card carries the same line.",
+      "why": "It makes the gift the venue's and not the software's, gives the turn a reason, and puts a person where there is now an institution. It is the feature a coordinator would show a colleague, and it costs her five seconds.",
+      "risk": "It is new product scope and a new stored field, and it puts venue-written words in front of a couple, so it needs a length limit, a view on moderation and a privacy read (what the redeem page may show before sign-in). It slows the give if it is not clearly optional. All of that is the founder's and the build owner's decision.",
+      "needsFounder": true
+    }
+  ],
+  "rendered": [
+    "Read as images, existing stills in <App checkout>/docs/design/labs/venue-console-2026-12/gift/shots/: h-give--1440x900, h-mint--1440x900, h-mint--390x844, h-handover--1440x900, h-handover-show--1440x900, h-handover-show--390x844, h-print--1440x900, h-email--390x844, h-email--600x1100, h-redeem--390x844, h-redeem--1440x900, h-redeem-nonames--390x844, h-flipped--390x844, h-flipped--1440x900, h-start--390x844, h-start--1440x900, h-gone--390x844, h-gone-started--390x844",
+    "Read as images, existing sequences: h-redeem-seq-01, -03, -05, -07, -09, -11; h-mint-seq-03, -06, -08; h-turn-seq-06",
+    "Rendered myself with Playwright against file:// gift-h.html, one browser pass of 18.7 s under the lab lock (lock removed after). Script: <scratch>/concept/shoot.mjs",
+    "Redeem at 1440 sampled with __gift.at: <scratch>/concept/redeem-1440-at-300.png, -700, -900, -1150, -1400, -1700, -2000",
+    "Redeem at 390 sampled around the break: <scratch>/concept/redeem-390-at-450.png, -700, -800, -860, -1000, -1250, -1600",
+    "A real tap on the envelope 500 ms into the arrival: <scratch>/concept/redeem-390-tap-during.png and redeem-390-tap-after.png",
+    "The press on mint in real time (envelope to bare card): <scratch>/concept/mint-press-150.png, -450, -800, -1400",
+    "Give with nothing typed and with the stress label: <scratch>/concept/give-empty-1440.png, give-stress-1440.png",
+    "Start hand-off sampled at 390: <scratch>/concept/start-390-at-100.png, -300, -500, -720",
+    "Also: <scratch>/concept/handover-prepress-1440.png, gone-1440.png, email-dark-390-full.png; plus a visible-text dump of every scene from the same pass",
+    "Not watched: the four webm recordings (no way to play video here); real-time feel was judged from the sampled frames and the motion scripts, so pacing claims are from frames, not playback",
+    "Read: GIFT-BRIEF.md, gift-h.notes.md, gift-a.notes.md, gift-c.notes.md, and the relevant parts of gift-h.html (handover, print, email, couple pages, liner). Not opened: hybrid.html, build-hybrid.mjs, REVIEW-BRIEF-R1.md, review.html, review.json, GIFT-SPEC.md"
+  ],
+  "key": "concept"
+}

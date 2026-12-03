@@ -1,0 +1,207 @@
+{
+  "lens": "rules",
+  "score": 7.8,
+  "summary": "Rules and accessibility seat, blind. I rendered and measured gift-h.html myself in six short Playwright sessions (29 scene and size configurations, plus motion recording, keyboard walks, print to PDF, zoom, forced colours and text spacing).\n\nThe compliance foundation is the strongest part of this build. A static scan of the file finds zero colour literals off the 18, zero type sizes off the ramp, only 400 and 600, zero radii off the ladder, and only 80 and 140 ms in CSS. A hook on Element.animate recorded every Web Animations call in every moment: every duration is on the ladder and every curve is one of the two. No remote request, no failed request and no console message in any run. Reduced motion is exemplary: every moment collapses to opacity fades of at most 220 ms, and switching the preference mid-arrival settles the page at once. The turn has the full contract (aria-pressed, aria-controls=\"card\" resolving, faces swapping inert and aria-hidden, a sentence in the polite live region, focus held, reversal mid-turn). Venue-side code custody is clean: the code is absent from the DOM, attributes, title, URL and storage until the press. The QR is a true encoding (it matches an independent encoder module for module: version 4, level M, byte mode, mask 2, four-module quiet zone). Print is one A4 page with a 34.9 mm QR and no solid ink.\n\nIt does not pass this seat today, for three measured reasons. (1) On the phone mint scene an invisible envelope layer (.o-liner, 216 x 126 px) sits over the buttons: a real tap on the centre of \"Give another\" does nothing, and the bottom strip of \"Show the link and code\" is dead. (2) With WCAG 1.4.12 text spacing applied, the indigo cover clips its last sentence on a phone and the emblem collides with the names and the code row. (3) At a real phone browser viewport (390 x 664) the couple's \"Start your plan\" starts at y 642, so only 22 px of it is above the fold. Around those sit a dozen small measured misses: the phone mint runs 940 ms against a 900 budget, an 11 px cover label measures 4.41:1, Copy code has a 37 px tall hit area at 1440, box-shadow is animated in the seal press, and a stale \"23\" is exposed to screen readers.\n\nNot verified, and I make no claim on them: real screen readers (NVDA, VoiceOver, TalkBack), real email clients, a real printer, and a real iOS Safari viewport (I emulated the height only).",
+  "distance": "From 7.8 to 9.5 is mostly removal of measured failures, not redesign. First, the one functional defect: the dead tap zone on phone mint (one line of CSS). Second, two accessibility majors that need real layout work: the cover must survive text spacing without clipping, and the couple's primary action must sit inside a real phone browser viewport rather than a full 844 px frame. Third, about a dozen small rule misses that each take minutes (the 940 ms phone mint, the 4.41:1 label, the 37 px Copy code target, box-shadow in a keyframe, the stale digit, the leaving page not inert, landmarks, the email focus ring). Fourth, the gate itself has to widen: the current tests cannot see hit-testing, text spacing, forced colours, 320 px reflow or a real viewport, which is exactly where every finding here lives. Last, 9.5 needs evidence I could not produce: a recorded pass with real screen readers on the couple's journey, the print on a mono laser, and the email on real clients (the last is a purchase or a test-environment decision for the founder).",
+  "findings": [
+    {
+      "id": "R01",
+      "scene": "mint at 390 x 844 (also 360 x 640)",
+      "severity": "blocker",
+      "problem": "An invisible layer of the sealed envelope (#card .o-liner, the flap's inside, folded away) keeps pointer events and sits over the two actions. Most of \"Give another\" and the bottom strip of \"Show the link and code\" do not respond to taps. Keyboard still works, so the measured gate and a keyboard script cannot see it.",
+      "evidence": "Measured after natural play and after settle(): .o-liner rect 16,342 216x126 (opacity 1, pointer-events auto, z-index 1); \"Give another\" rect 16,362 358x48. elementFromPoint across the button at mid height returns the liner for the left 60 percent (grid xxxxxxBBBB). Real page.touchscreen.tap at the centre of Give another: URL stays ?scene=mint. Tap at 85 percent across: goes to ?scene=give. Tap 3 px above the bottom edge of Show the link and code at 30 percent across: nothing. Not present at 768, 1280 or 1440. Scripts: <scratch>/rules/print.mjs and last.mjs; results print.json (mintTap:*), last.json.",
+      "fix": "Give every folded-away envelope layer pointer-events: none (liner, flap hinge, shadows), or clip the object's hit area to its drawn box. Then add a hit-map test to the gate: for every control, at every size, a grid of elementFromPoint probes must resolve to the control.",
+      "effort": "S"
+    },
+    {
+      "id": "R02",
+      "scene": "flipped and handover, the indigo cover (390 and 1440)",
+      "severity": "major",
+      "problem": "The cover is a fixed-size face with overflow hidden. With WCAG 1.4.12 text spacing applied (line height 1.5, letter spacing 0.12em, word spacing 0.16em, paragraph spacing 2em) the last sentence of the cover is cut off on a phone and the emblem overlaps \"From Glenmara House\" and the Your code row. Content is lost on the face that holds the code.",
+      "evidence": "flipped at 390: .face-back scrollHeight 459 against clientHeight 418; the note ends at \"whoever starts\" and \"it adds their partner from inside.\" is clipped (shot k-spacing-flipped-390.png). handover at 390: face-back 339 against 282. At 1440 the face is 525 against 496 and the emblem sits over the From line (k-spacing-flipped-1440.png). The page around the card reflows correctly. Files in <scratch>/rules/.",
+      "fix": "Let the cover's text block own the space: make the emblem the flexible element (shrink or drop it when the text needs the room), set the note with min-height not fixed position, and allow the card to grow in height on the 1.41 proportion when its text does. Add the text-spacing injection to the gate.",
+      "effort": "M"
+    },
+    {
+      "id": "R03",
+      "scene": "redeem and flipped at 390, real browser viewport",
+      "severity": "major",
+      "problem": "The couple's page is composed to exactly 844 px, the full device height. A phone browser on that device shows about 664 px with its bars, so the one primary action starts at the fold and \"Turn it over\" is below it. The brief's rule that the action is present from the first frame holds in the 844 frame but not in a real browser. This is outside the brief's stated frame size, so I rate it major, not blocker.",
+      "evidence": "At 390 x 844: Start your plan at y 642 to 690, Turn it over at 696 to 744, document height 844. At 390 x 664 the document is still 844 tall (hit:redeem@390x664 sh 844, ih 664): 22 px of Start your plan is visible. At 360 x 640 the page is 898 tall. Shot p-small-redeem-390x664.png. Emulated viewport height only, not a real device.",
+      "fix": "Compose the couple's page to the small viewport (100svh): scale the card from the available height, or pin the two actions to the bottom of the visible viewport with the card behind them. Add 390 x 664 and 360 x 640 to the measured sizes.",
+      "effort": "M"
+    },
+    {
+      "id": "R04",
+      "scene": "mint at 390",
+      "severity": "minor",
+      "problem": "The phone moment overruns its budget. The brief allows at most 900 ms to still at 390; the authored timeline ends at 940.",
+      "evidence": "Recorded Element.animate calls (motion.json, mint@390): envelope give-back .o-arr delay 580 + 360 = 940; register line li.rl.is-new 556 + 360 = 916; four others end at exactly 900. Observed last running frame 961 ms. Desk mint ends at exactly 1400 (1040 + 360), so it has no headroom either. The notes say still by 900.",
+      "fix": "Start the envelope give-back at contact (540) with the 360 landing, and drop the 16 ms stagger on the register line on phone, so everything ends by 900. On the desk, pull contact 40 ms earlier to leave headroom.",
+      "effort": "S"
+    },
+    {
+      "id": "R05",
+      "scene": "flipped and handover, the cover",
+      "severity": "minor",
+      "problem": "The 11 px label on the cover (\"For\", or \"From\" with names off) is below AA on its real backdrop. T1 asks for AA on every text node, so this is a measured gate miss, though a small one.",
+      "evidence": "span.b-k: white at 0.86 alpha on the lit top-left of the gradient, sampled backdrop #5d55e7, ratio 4.41:1 against 4.5 (handover and flipped at 1440 and 390, flipped names off). Neighbours are close to the line: \"From Glenmara House\" 4.67:1 at 13 px. Method: computed colour composited over pixels sampled from a text-hidden screenshot (sweep.mjs, an2.txt).",
+      "fix": "Set the cover's label and From line in full white, or stop the top-left light at a value that keeps #4f46e5 or darker under the text.",
+      "effort": "S"
+    },
+    {
+      "id": "R06",
+      "scene": "flipped at 1440",
+      "severity": "minor",
+      "problem": "Copy code on the cover has a hit area under 44 px tall on the desk. The ::after that grows it is 44 px, but the code line below it sits on top and takes the lower part.",
+      "evidence": "Button box 66 x 18; ::after inset -13px -10px (44 tall). Column probe through its centre: the button answers from -22 to +14 px, then span (p.b-code) takes over: 37 px effective. At 390 and 768 it is 43 to 45 px. keys.json probeCopy@1440.",
+      "fix": "Raise the control above the code line (z-index on the row) or give the row its own 44 px height so the two never overlap.",
+      "effort": "S"
+    },
+    {
+      "id": "R07",
+      "scene": "mint (seal press), copy, start",
+      "severity": "minor",
+      "problem": "Section 9 says opacity and transform only. Three animations use other properties. The seal's press animates box-shadow, which also repaints every frame on the hero object.",
+      "evidence": "motion.json mint@1440: span.seal.is-w keyframes animate transform + boxShadow (80 ms travel, then 140 ms settle), three shadow layers changing size and alpha. Copy animates strokeDashoffset on the check path (220). Start animates visibility on div.leave (0 ms). Under reduced motion all three are gone and only opacity remains.",
+      "fix": "Draw the seal's two shadows as two layers and cross-fade them with opacity while the seal scales. The check draw is asked for by the brief, so either record it as an allowed exception or draw it with a scaleX mask. Swap the visibility keyframe for the DOM removal that already follows.",
+      "effort": "S"
+    },
+    {
+      "id": "R08",
+      "scene": "mint (settled)",
+      "severity": "minor",
+      "problem": "The old digits of one rolled figure stay exposed to assistive technology, so a screen reader hears both values.",
+      "evidence": "Accessibility tree of mint at 390 (aria.json): paragraph \"23 24 of 80 given. They renew on 1 March 2028.\" Source line 1311 builds b.fig with span.d-old and no aria-hidden; the rail count and the numeral do hide theirs.",
+      "fix": "Add aria-hidden to that d-old span, or remove old digits from the DOM when the moment lands.",
+      "effort": "S"
+    },
+    {
+      "id": "R09",
+      "scene": "start (the 900 ms hand-off)",
+      "severity": "minor",
+      "problem": "During the hand-off the leaving page stays live. It is not inert, its controls take focus while fading out, two h1 elements are exposed, and the id \"head\" exists twice.",
+      "evidence": "200 ms after pressing Start your plan (aria.json startMid): [data-leave] inert false, aria-hidden null, focusable \"Start your plan\" and \"Turn it over\"; duplicate id head x2; both h1 exposed; pressing Tab lands on the fading \"Start your plan\". Focus reaches the new h1 only at the end.",
+      "fix": "Set inert and aria-hidden on the leaving page at the press, move focus to the new heading at once, and give the two headings different ids.",
+      "effort": "S"
+    },
+    {
+      "id": "R10",
+      "scene": "redeem, flipped, gone, start, print, handover",
+      "severity": "minor",
+      "problem": "Page structure gaps. The couple's pages and the print page have no main landmark. After the press on mint the address becomes handover but the title still says \"Plan made\". Going from handover to print drops focus to the body, while every other transition moves it to the heading.",
+      "evidence": "sweep.json landmarks: redeem, flipped and gone list only header.cp-top; start and print list none. motion.json press@1440: href ?scene=handover, title \"Plan made · Glenmara House\" (a direct load gives \"Hand it over\"). last.json toPrint: active BODY.",
+      "fix": "Wrap each page's content in main, set document.title in the press path, and focus the h1 on every in-page scene change.",
+      "effort": "S"
+    },
+    {
+      "id": "R11",
+      "scene": "flipped at 390",
+      "severity": "minor",
+      "problem": "On a phone the turn control comes after the card in reading order, so after pressing \"Turn it over\" a keyboard, switch or screen-reader user must go backwards past \"Start your plan\" to reach \"Copy code\". The live sentence also describes the layout wrongly: Copy code sits above the code, not under it. The touch hint tells everyone to tap the card, which is not a control for assistive technology.",
+      "evidence": "Tab order at 390 (keys.json): Copy code, Start your plan, Turn it over. At 1440: Start, Turn, Copy code. Live text: \"The back of the card is showing. It holds your code, with Copy code under it.\" Shot s-flipped--390x844.png shows Copy code on the label row above the code. The card (.o-card) has no role or tabindex.",
+      "fix": "Keep the brief's focus rule but say where to go: \"Your code and Copy code are on the card, before this button.\" Better, put the turn control directly before or on the card in the phone order. Make the hint name the button when a screen reader could be reading it (\"Turn the card over\").",
+      "effort": "S"
+    },
+    {
+      "id": "R12",
+      "scene": "all scenes, forced colours (Windows contrast themes)",
+      "severity": "minor",
+      "problem": "Borders and the object are drawn with box-shadow and backgrounds only, so in forced colours the card and envelope vanish and the outline buttons lose their edges. Text and the QR survive, so nothing is unusable, but the gift stops being an object.",
+      "evidence": "Shots k-forced-flipped-390.png (no card edge, \"Turn it over\" reads as plain text, pressed state not shown) and l-forced-dark-show.png (the envelope is gone, only its words float; \"Done\" has no boundary).",
+      "fix": "Add a forced-colors block: a 1 px CanvasText border on the card, envelope, buttons and fields, a visible pressed state on the turn button, and forced-color-adjust: none on the QR tile only.",
+      "effort": "S"
+    },
+    {
+      "id": "R13",
+      "scene": "give, mint, handover at 320 px wide (reflow, or 400 percent zoom on a 1280 desk)",
+      "severity": "minor",
+      "problem": "The venue side does not reflow at 320 CSS px. Content is clipped with no scroll, because #app clips overflow. The shelf shows nine of its ten columns, which also breaks the always-80 rule at that width. The couple's pages reflow correctly at 320, and everything reflows at 200 percent of 1440 and 1280.",
+      "evidence": "print.json zoom:reflow-320: \"Account\" link right edge 343 against a 320 viewport; numeral digits right edge 323; shot z-reflow-320-mint.png shows \"56.\" cut to \"5(\" and 72 squares visible. 200 percent runs (720 x 450, 640 x 400): no overflow, smallest text 11 px.",
+      "fix": "Below 360, let the row of places scroll or wrap, size the shelf tile from the container, and stack the numeral under the envelope.",
+      "effort": "M"
+    },
+    {
+      "id": "R14",
+      "scene": "email (the study's render)",
+      "severity": "minor",
+      "problem": "The focus ring on the email's button is white on a white message, so it is invisible. T8 asks for ink on paper. A real client draws its own ring, so this affects the study page and any web view of the email, not the sent message.",
+      "evidence": "keys.json walk:email@600: a.em-btn outline 2px solid rgb(255,255,255), offset 3px, on #ffffff. Crop k-email-600-0.png shows no ring.",
+      "fix": "Set --fg to ink inside the light mail page so the shared :focus-visible rule draws an ink ring.",
+      "effort": "S"
+    },
+    {
+      "id": "R15",
+      "scene": "print",
+      "severity": "minor",
+      "problem": "Three small print points. Small text is set in tinted ink (62 and 72 percent), which a mono laser renders as a halftone at 8 to 10 pt. The outer crop marks sit a hair inside the 5 mm clear zone. And only the print scene has print styles: printing the couple's own page gives a full-ink sheet, or white text on white when the browser drops backgrounds.",
+      "evidence": "Print media measurements (print.json): sheet 210 x 296 mm, one page in the PDF (MediaBox 595 x 842), QR 34.9 mm, cards 93.1 x 131.2 mm at 11.9 mm from the edge, no solid areas. Text colours: 11 px at rgba(17,17,17,0.62), 13 px at 0.72. Crop marks 18.7 px from the left edge, which is 4.9 mm. p-print-from-flipped.pdf is a full ink page.",
+      "fix": "In print, set all text under 17 px in solid #111111, move the crop marks to 6 mm, and give the couple's pages a print block that prints the card's two faces on white.",
+      "effort": "S"
+    },
+    {
+      "id": "R16",
+      "scene": "redeem (before the turn)",
+      "severity": "minor",
+      "problem": "On the couple's page the code is already in the DOM before any press, inside the inert, hidden back face. T4 allows this, and it is not visible or announced. It is still readable by page translation, reader modes, extensions and anything that scrapes text, which weakens the idea that the turn reveals it.",
+      "evidence": "sweep.json redeem at both sizes: div.cover > p.b-code > span holds the code, flagged inert and aria-hidden; first-frame scan codeInApp true. Venue side is strict: mint has no code in the DOM until the press (pre.code false).",
+      "fix": "Write the code into the back face on the first turn, as the venue side does on its press. Keep the element and its size so the layout does not move.",
+      "effort": "S"
+    },
+    {
+      "id": "R17",
+      "scene": "email at 390",
+      "severity": "minor",
+      "problem": "The email image is scaled to 0.65 on a phone, which takes its small text well under the ramp's floor. The names label and the flap's venue print are about 7 px. The alt text and the live text below carry the message, so nothing is lost, but the image's own words are not readable at that size.",
+      "evidence": "sweep.json email--390x844: effective sizes 7.2 px (11 x 0.65) for p.ob-for, p.of-print, the date and the From label; 8.5 px for 13 px lines; the 17 px venue line holds at 11 px.",
+      "fix": "Draw a phone version of the image at native size with fewer, larger words (venue, names, seal), instead of scaling the desk image down.",
+      "effort": "M"
+    }
+  ],
+  "best": [
+    "Ladder discipline is real, not claimed. Static scan of gift-h.html: zero colour literals off the 18, font sizes only from the ramp, weights 400 and 600 only, radii only from the ladder, CSS times only 80 and 140 ms, no filter, blend, color-mix or position fixed. Every animation goes through A() or fade(), which throw on an off-ladder duration; 300+ recorded animate calls across all moments were all on the ladder and on the two curves.",
+    "Zero remote requests, zero failed requests and zero console messages across every run. Only the page and the two local font files load.",
+    "Reduced motion is the best I have measured in a study: with the preference set, every moment (mint, arrival, turn, press, show view, start, gone, print, copy) is opacity only at 140 or 220 ms, html.anim is absent, and switching the preference in the middle of the arrival settles all 33 running animations within 80 ms and the next turn uses the reduced form.",
+    "The turn's contract is complete and verified by keyboard: a real button with a constant name, aria-pressed toggling, aria-controls=\"card\" resolving, the two faces swapping inert and aria-hidden at the press, a full sentence in the polite live region, focus staying on the control, Enter and Space both working, and a second press reversing mid-turn (reversed at 300 ms, still by about 700).",
+    "Venue-side code custody: no character of the code in the DOM, attributes, title, URL, cookies or storage on give or mint, at the first frame or before the press. After the press the clipboard holds exactly the link or exactly the code, and the live region says which. Names never enter the address, even with the stress label typed.",
+    "The QR is a true code. Its module matrix matches an independent encoder (qrcode 1.5.4) exactly for the link: version 4, level M, byte mode, mask 2, with a four-module quiet zone, pure #111111 on #ffffff, 216 px in the show view and 34.9 mm in print.",
+    "Interruption works as written: a key, a wheel or a press during mint lands all 35 running animations within 60 ms, and Tab does not. The actions are live and hittable from the first frame on redeem.",
+    "The show view is a proper dialog: role dialog, aria-modal, labelled by its heading, everything else inert and hidden, no other couple and no venue numbers inside, Escape closes and returns focus to the button that opened it.",
+    "Print passes its hard rules: one A4 page in the PDF, nothing but the card spread, no solid ink area, QR and code in pure ink, no animation in print media.",
+    "The give form's error path is correct: empty names set aria-invalid and aria-describedby, the message is said in the live region, focus returns to the field, nothing is made, and typing clears the error. The email medium rules all pass (no flex or grid outside the image, presentation tables, one heading, bare href, 52 px button, code once and not in the first 120 characters of the text part)."
+  ],
+  "ideas": [
+    {
+      "title": "Make opening the envelope an act for everyone",
+      "what": "Replace the auto-playing arrival with one real control on the sealed envelope: \"Open your envelope\". The seal is the button. Pressing it breaks the seal and slides the card out; for a screen reader the same press produces a short sequence of sentences (sealed, from Glenmara House, opened, your card is out, your code is on the back). Reduced motion gets the same act with a cross-fade. The code is written into the page only when the card is turned.",
+      "why": "Today the delight is something sighted, full-motion users watch. Everyone else gets a settled frame. An act that every user performs gives the same moment to a keyboard user, a screen-reader user and a reduced-motion user, mirrors the venue's own press, removes the last autoplay from the couple's side, and is safer against link scanners because nothing happens until a person presses.",
+      "risk": "One more press before the card is seen, and some couples may not realise the seal is pressable, so it needs a clear label and a fallback button. It changes the brief's rule that redeem auto-plays on load and its 2400 ms arrival budget, which is the founder's decision.",
+      "needsFounder": true
+    },
+    {
+      "title": "Turn the brief's rules into a gate that sees what users touch",
+      "what": "Commit one check script beside the study that runs in a single short browser pass and fails the build on any miss: a hit-map of every control at every size (grid of elementFromPoint probes), contrast measured from pixels under each text node, the text-spacing injection, forced colours, 320 px reflow, a real phone viewport (390 x 664), recorded animation calls against the ladder and each moment's budget, the accessibility tree per scene, PDF page count, and the QR compared with an independent encoder.",
+      "why": "Every finding in this review sits in a place the present gate cannot see. The measured gate reads computed styles; the dead tap zone, the clipped cover and the fold are about what is on top of what and what fits. A gate that tests touch, fit and the tree would have caught the blocker in seconds and would keep Opus 5.5's rounds honest without a reviewer re-deriving all of this each time.",
+      "risk": "It costs a day to build well and must stay inside the one-browser, 16 GB limit. A wide gate can also make people design to the test; the panel still has to judge what the gate cannot.",
+      "needsFounder": false
+    },
+    {
+      "title": "An engraved finish, designed as carefully as the indigo",
+      "what": "Give the object a second, deliberate finish made only of line and type: the envelope, flap, seal and card drawn as outlines. Use it wherever colour and light are taken away: forced colours, greyscale print, the email with images off, Outlook's still, and the couple's own printout of their card. Pair it with an elastic card whose height grows on the 1.41 proportion when the reader's text settings need more room.",
+      "why": "T9 says the object's identity must never rest on its finish, and today it does: in forced colours the object disappears, and under text spacing it clips. A line finish makes the worst-case renders look intended, proves the object is one thing in every medium, and gives low-vision users the same gift rather than its words floating on a ground.",
+      "risk": "A second finish is more surface to keep in step and could dilute the single lit object if it leaks into normal views. An elastic card means its size is no longer fixed per breakpoint, which touches the object sizes in the notes. A couple-side print view also needs proposal P5 accepted.",
+      "needsFounder": false
+    }
+  ],
+  "rendered": [
+    "Sweep of 29 scene and size configurations (computed-style ladder, custody, contrast from pixels, hit areas, overflow, word scan, object proportion): script <scratch>/rules/sweep.mjs, data sweep.json, summaries an1.txt and an2.txt, full-page stills s-<scene>--<size>.png in the same folder (for example s-flipped--1440x900.png, s-mint--390x844.png)",
+    "Motion recording with a hook on Element.animate for mint, redeem, turn, reversal, copy, start, press, show view, gone, print, email and give, at full and reduced motion, plus interruption and a live reduced-motion switch: <scratch>/rules/motion.mjs, motion.json, an4.txt; stills m-show-390.png, m-show-1440.png, m-copied-390.png, m-start-after-390.png",
+    "Keyboard walks with focus-ring crops, hit probes, the give error and stress-label flow, forced colours, text spacing, email rules and QR extraction: <scratch>/rules/keys.mjs, keys.json; shots k-spacing-flipped-390.png, k-spacing-flipped-1440.png, k-forced-flipped-390.png, k-email-600-0.png, k-give-error-1440.png, k-give-stress-1440.png, k-give-1440-8.png",
+    "Real tap verification on phone mint, print to PDF under print media, print from other scenes, and zoom and reflow at 720 x 450, 640 x 400, 320 x 640: <scratch>/rules/print.mjs, print.json; p-print.pdf (one A4 page), p-print-from-flipped.pdf, p-print-media.png, p-mint-390-natural.png, p-small-redeem-390x664.png, z-reflow-320-mint.png, z-200pct-of-1440-flipped.png",
+    "Accessibility trees for twelve scenes, duplicate-id and broken-reference checks, and the start hand-off mid-transition: <scratch>/rules/aria.mjs, aria.json, a-flipped-390-focus-copy.png",
+    "Clipboard exactness for Copy link and Copy code, repeat taps on phone mint, forced colours in a dark theme: <scratch>/rules/last.mjs, last.json, l-forced-dark-show.png, l-forced-dark-handover.png",
+    "QR matrix compared with an independent encoder (exact match, version 4, level M, byte mode, mask 2): <scratch>/rules/qr.mjs and qr2.mjs",
+    "Read: GIFT-BRIEF.md, gift-h.notes.md, elevate.config.json and the source of gift-h.html. Not opened: hybrid.html, build-hybrid.mjs, REVIEW-BRIEF-R1.md, review.html, review.json, GIFT-SPEC.md, or the audit text files in the scratchpad. Nothing was written inside the repository and the lock directory was removed after every session."
+  ],
+  "key": "rules"
+}

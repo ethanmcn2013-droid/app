@@ -1,0 +1,200 @@
+{
+  "lens": "venue",
+  "score": 7.1,
+  "summary": "The happy path at the desk is fast and well made. Two names and Enter make a plan in about 18 ms, every control is live from the first frame, and a press 300 ms into the seal's flight was answered in 60 ms with the code showing and focus on Copy code. Copy puts exactly the code or exactly the link on the clipboard, the button keeps its width (112.09 px before and after), and the 57 to 56 roll at the seal's contact is the best proof in the flow. It holds on one screen at 1366 x 768.\n\nIt is not world class for a coordinator yet because the realistic paths are thin. A typo cannot be fixed or taken back where it shows. A date typed as 10/6/28 is silently dropped. A couple already in the register can be given a second plan without a word. Nothing records that a plan was actually handed over. The second give of the day shows the first give's numbers. Texting copies a bare address, and the call and typed ways in never state the address. Printing needs scissors and leaves out the envelope and seal. On an iPad and a phone the square never flies. The moment itself measured about 1.44 s to still by polling, at the 1400 budget.",
+  "distance": "About 2.4 points. Roughly 1.0 is the mistake path: fixing or taking back a typo, a date that is never silently dropped, a duplicate check, and a single-name card that does not read \"A&\". About 0.6 is closure and repetition: a handed-over state in the register, a way out of the handover page, and a second give that shows true numbers. About 0.5 is the handover's other three ways: a written message for texting, the address for a call and for typing, and a print with no scissors that still carries the envelope and seal. About 0.3 is keeping the square-to-seal story and the numeral on screen at tablet and phone sizes, plus the small copy and legend repairs. None of it needs the look or the time budget to change.",
+  "findings": [
+    {
+      "id": "V1",
+      "scene": "mint, handover",
+      "severity": "major",
+      "problem": "A mistake cannot be fixed or taken back at the moment it becomes visible. Enter in the names field makes the plan at once with no confirmation, and the typo then appears at 38 px in the headline, on the envelope and in the register. Neither mint nor handover offers a way to correct the names or take the plan back.",
+      "evidence": "Typed \"Aoife & Tadgh\" and pressed Enter in #names: mint painted in 18 ms with \"Sealed for Aoife & Tadgh.\" (scratchpad review-r1/venue/08-mint-settled-typed.png). Controls in main on mint: only \"Show the link and code\" and \"Give another\" (gift-h.html line 1400). On handover: only Copy code, Copy link, Show to the couple, Print the card (lines 1553 to 1555).",
+      "fix": "On mint and handover, before the plan starts, add two quiet text controls under the actions: \"Fix their names or date\" (they are the venue's own labels, so the code is untouched) and \"Take it back\" (the square returns to the shelf). Alternatively hold an \"Undo\" on mint for the first few seconds. Whether names can be edited after the give is a build decision.",
+      "effort": "M"
+    },
+    {
+      "id": "V2",
+      "scene": "give",
+      "severity": "major",
+      "problem": "A date the parser cannot read is silently dropped. The only signal is a hint in the same grey as every other hint, the field is not marked, and submit goes ahead. Common desk formats fail. A past year is accepted without remark.",
+      "evidence": "Echo \"Write it like 10 June 2028.\" for \"10/6/28\", \"June 10 2028\", \"June 10, 2028\", \"10 June\", \"10-06-2028\", \"10th of June 2028\" and \"10 6 2028\" (run1.json). The echo's colour is rgba(255,255,255,0.72), the same as the normal hint, and aria-invalid is null. Submitting with \"10/6/28\" produced the register line \"No wedding date yet\" (08-mint-settled-typed.png). \"10 June 2020\" echoed \"Wednesday 10 June 2020\" with no warning. The submit handler at lines 2047 to 2061 checks names only.",
+      "fix": "Accept two-digit years, month-first order, dashes and \"of\". When the text still cannot be read, mark the field and stop once: \"We couldn't read that date. Fix it, or clear it to carry on without one.\" For a past date, add one calm line: \"That date has passed. Is the year right?\"",
+      "effort": "S"
+    },
+    {
+      "id": "V3",
+      "scene": "give",
+      "severity": "major",
+      "problem": "The give form does not notice a couple who already have a plan. A second plan for the same names takes another of the 80 with no warning. The lab's own typed test uses the one couple the fixture marks as not delivered.",
+      "evidence": "After Give another, typed \"Clodagh & Marcus\" (already in the fixture as the red-ringed, undelivered plan) and pressed Enter: a second plan was made with square 24 and \"Hand it to Clodagh & Marcus.\" (10-give-duplicate-typed.png, 12-handover-settled-dup.png). Nothing in the form checks the register (lines 2035 to 2061).",
+      "fix": "Match the typed label against the venue's own register on input. Under the field say: \"Clodagh & Marcus already have a plan, given 2 April and not started. Open it, or make another.\" Open it is the default.",
+      "effort": "M"
+    },
+    {
+      "id": "V4",
+      "scene": "mint, handover",
+      "severity": "major",
+      "problem": "Nothing records that a plan was handed over, and the handover page has no way out. The register reads \"By hand · Today\" from the first frame, before anything has reached the couple. A plan made on a call to text later looks the same as one scanned at the desk. After handing over, the only route back to the counter is the rail.",
+      "evidence": "Mint register line: \"Not started · BY HAND · TODAY\" at arrival (h-mint--1440x900.png). Handover controls list has no Give another, Done or Home (run1.json handoverTexts.controls). The only marker is a 13 px note: \"Shown by Dara Flynn just now.\"",
+      "fix": "Use the record the press already writes. The register line reads \"Not shown yet\" until the press, then \"Shown today, 10:41\". End the handover page with \"Give another\" and \"Back to home\". The rail's not-delivered dot can then mean something in a link-only world: made but never shown.",
+      "effort": "M"
+    },
+    {
+      "id": "V5",
+      "scene": "give, mint",
+      "severity": "major",
+      "problem": "The second give of the day is not designed, so the twentieth cannot be judged. After Give another the study shows the first give's numbers again, and the moment replays identically with the same square.",
+      "evidence": "After a completed give, Give another returned kicker \"GIVE A PLAN · PLAN 24 OF 80\", numeral \"57 plans left\", rail 23, and \"This is plan 24 of 80. 56 will be left.\" (run1.json give2, 09-give-second.png). The second mint again read \"Sealed with square 24 of your 80\" (strings fixed at lines 1344, 1357, 1411).",
+      "fix": "Carry the year's state through the study so give two reads plan 25, 55 left, with the ring on 26. Then design the repeat on purpose: decide whether the fifth give in a sitting keeps the full flight or a shorter one, and show a tens roll (60 to 59) and the last squares of the year.",
+      "effort": "M"
+    },
+    {
+      "id": "V6",
+      "scene": "handover",
+      "severity": "major",
+      "problem": "\"Text them the link\" gives Dara only a bare address to copy. On a desk computer that puts a link on the PC, not in a text. On a phone there is no share sheet. A lone app.signalstudio.ie/redeem/VENUE-... address from an unknown number looks like the scam the brief worries about.",
+      "evidence": "The clipboard after Copy link is exactly \"https://app.signalstudio.ie/redeem/VENUE-RCNW6-GFTH8\" (run1.json copy.clip2). That is correct to the brief, but it is the only texting aid. The handover at 390 offers the same two copy buttons (h-handover--390x844.png).",
+      "fix": "Add \"Copy a message\": one venue-voiced sentence plus the link, for example \"Orla & Conor, your wedding plan from Glenmara House is ready. Start it here: <link>\". At 390, offer the phone's share sheet as the first action. Keep Copy link exact, as the rule requires.",
+      "effort": "S"
+    },
+    {
+      "id": "V7",
+      "scene": "handover, show",
+      "severity": "major",
+      "problem": "The call and typed ways in never tell anyone the address. The page says \"read the code out\" but gives Dara no sentence to say and no readable address. The view turned to the couple offers the code \"in Signal Studio, in Settings under Access code\" with no link and no domain, so a couple whose camera will not scan is stuck. The QR is also less than half the envelope's size.",
+      "evidence": "Show view text contains no \"app.signalstudio.ie\" (run1.json show.hasLink false; h-handover-show--1440x900.png). On handover the domain exists only inside the 13 px mono link. The QR is 216 px beside a 384 x 542 envelope. The printed card does carry \"Or go to app.signalstudio.ie and type this code\".",
+      "fix": "On handover, add an \"On a call\" line Dara can read out: \"Go to app.signalstudio.ie, make your account, then Settings, Access code.\" In the show view, put the short link as text under the QR, breaking after the slash, and grow the QR to about 280. Drop or quieten the \"Turned to Orla & Conor\" label, which is a stage direction the couple reads.",
+      "effort": "S"
+    },
+    {
+      "id": "V8",
+      "scene": "print",
+      "severity": "major",
+      "problem": "The printed card needs scissors, and it leaves out the envelope and the seal, which are the hybrid's defining gesture. It uses under half the sheet, makes two thin layers of office paper, and depends on Dara choosing \"actual size\" in the print dialog.",
+      "evidence": "Steps on screen: \"01 Print on plain A4, at actual size. 02 Cut on the four corner marks. 03 Fold on the centre line, names out.\" (line 1657). The PDF rendered under print media shows the spread in the top 45% of the page with the rest blank, and no envelope or seal anywhere (scratchpad review-r1/venue/print.pdf; h-print--1440x900.png).",
+      "fix": "Use a no-cut fold: A4 folded twice to A6, four layers, with fold marks only. The outer panel is the envelope face with the seal square printed at the closing edge; inside are the card and the way in. Keep the QR and code as pure ink on white.",
+      "effort": "M"
+    },
+    {
+      "id": "V9",
+      "scene": "mint",
+      "severity": "major",
+      "problem": "Below desktop width the square-to-seal story and the proof drop out. On an iPad in landscape the year falls below the fold on give and mint, the numeral is cut by the fold, and the square never flies. On a phone there is also no caption explaining the seal.",
+      "evidence": "At 1024 x 768 the mint seat sits at y 950 and the shelf on give at y 930 to 1118 against a 768 viewport (run2.json; 32-mint-1024x768.png shows \"56\" cut at the fold while the caption says \"Sealed with square 24 of your 80\"). At 768 x 1024 the seat is at y 1014. At 390 the seat is at y 905 with no flight and no caption (run1.json phoneMint; 21-phone-mint-full.png). The flight is skipped when the seat is off screen (line 1506).",
+      "fix": "Below 1380 wide, keep a compact shelf beside the envelope (the current row of ten, or the 80 at a small tile) so the square always has a seat on screen and the numeral stays above the fold. Add the caption at 390.",
+      "effort": "M"
+    },
+    {
+      "id": "V10",
+      "scene": "give",
+      "severity": "major",
+      "problem": "A single name gives the couple a card with a dangling ampersand. Coordinators often know only the person who booked.",
+      "evidence": "Typed \"Aoife\": the monogram reads \"A&\" at 128 px (03-give-names-1.png; run1.json names.Aoife.gram \"A&\"). The brief's own stress label \"Siobhán-Áine & Maximilian\" produces \"S&M\", and \"Mr & Mrs O'Brien\" gives \"M&M\".",
+      "fix": "With one name, draw the initial alone, or the ampersand alone as the empty state does, never a letter and a trailing ampersand. Unfortunate pairs cannot be solved in general; let the venue see the card before making it (it already can) and consider dropping the monogram when the first part is a title such as Mr.",
+      "effort": "S"
+    },
+    {
+      "id": "V11",
+      "scene": "print, handover",
+      "severity": "minor",
+      "problem": "Coming back from print hides the link and code again, so Dara must press Show a second time and the plan's history gains a second entry for one handover.",
+      "evidence": "\"Back to the plan\" paints the unpressed handover: \"Their link and code are on the back of their card... Show the link and code\" (18-back-from-print.png; line 2076 calls handHTML(false)).",
+      "fix": "Within the same visit, return to the shown state without a new press, and label the button \"Back to their link and code\".",
+      "effort": "S"
+    },
+    {
+      "id": "V12",
+      "scene": "mint, handover, print",
+      "severity": "minor",
+      "problem": "The flow tells Dara four times that she is being recorded, and the first mention is ambiguous. It reads as a warning, not a reassurance.",
+      "evidence": "Mint: \"Showing them is noted in the plan's history.\" (\"them\" could be the couple). Handover before the press: \"Showing them is noted in the plan's history.\" After: \"Shown by Dara Flynn just now. The plan's history notes each time.\" Print: the same line again.",
+      "fix": "Say it once, before the press, without the pronoun: \"Showing the link and code is noted in the plan's history.\" After the press, state the fact only: \"Shown today, 10:41, by Dara.\"",
+      "effort": "S"
+    },
+    {
+      "id": "V13",
+      "scene": "give, mint",
+      "severity": "minor",
+      "problem": "The caption says \"the ringed square\" while two squares are ringed, and the legend explains neither ring. The red ring has no meaning on a screen where every plan goes by hand. The give screen also carries seven different counts.",
+      "evidence": "h-give--1440x900.png: a red ring on square 17 and an indigo ring on square 24; the legend lists only Started 16, Not started 7, Left 57 (lines 1313 to 1318). Counts on screen: 23, 24, 56, 57, 80, 16, 7, with \"plan 24 of 80\" stated twice.",
+      "fix": "Name the rings in the legend (\"Next\" for indigo, and the red one in plain words), or say \"the next square\" in the caption. Drop the kicker's \"Plan 24 of 80\", since the sentence beside the button already says it.",
+      "effort": "S"
+    },
+    {
+      "id": "V14",
+      "scene": "give, handover",
+      "severity": "minor",
+      "problem": "Long names move the action and split the couple. The give headline wraps to four lines and pushes Make their plan 60 px down, so the button is not where it was on the last give. The handover headline breaks between the two names.",
+      "evidence": "With \"Méabh Ní Shúilleabháin & Tadhg Ó Súilleabháin\" the button moves from y 623 to y 683 (03-give-names-3.png against h-give--1440x900.png). \"Hand it to Clodagh / & Marcus.\" (12-handover-settled-dup.png).",
+      "fix": "Reserve the headline's height, or cap it at two lines with a smaller ramp step for long names, so the form never moves. Keep the names together on their own line in the handover headline.",
+      "effort": "S"
+    },
+    {
+      "id": "V15",
+      "scene": "give, handover",
+      "severity": "minor",
+      "problem": "A choice with one live option costs a form row on every give, and the missing feature is announced twice per plan. The brief asks for it (C6, P6), so this is a decision to revisit, not a defect in the build.",
+      "evidence": "\"Email it OFF\" takes half the control on give, with \"Email isn't switched on for Glenmara House.\" Handover repeats: \"Email isn't switched on for Glenmara House, so this plan goes by link and code.\" (h-give--1440x900.png, h-handover--1440x900.png).",
+      "fix": "Hide the option until email exists, as the App's decision 39 already says, and keep one sentence on the handover page only. Founder or build owner to decide.",
+      "effort": "S"
+    },
+    {
+      "id": "V16",
+      "scene": "mint",
+      "severity": "minor",
+      "problem": "The register's count does not move while every other figure rolls, and it disagrees with the brief's arithmetic.",
+      "evidence": "\"IN YOUR REGISTER · 24 PLANS\" before contact with the rail at 23 (h-mint-seq-03.png) and still \"24 PLANS\" after, with the rail at 24 (h-mint--1440x900.png; line 1392). The brief says the register held 24 before this gift, including one withdrawn.",
+      "fix": "Roll it to 25 at contact with the other figures, or label what it counts.",
+      "effort": "S"
+    }
+  ],
+  "best": [
+    "Nothing makes Dara wait. Every control is live from the first frame; a press 300 ms into the flight removed the flying square and showed the code in 60 ms, with focus already on Copy code.",
+    "The card writes itself on every keystroke and the headline rewrites to \"A plan for Orla & Conor.\" Tab order is four stops: names, date, how, Make their plan.",
+    "The weekday echo under the date (\"Saturday 10 June 2028.\") is a real check for a coordinator, since most weddings fall on a Friday or Saturday.",
+    "The consequence sits beside the action in the venue's own numbers: \"This is plan 24 of 80. 56 will be left.\"",
+    "The numeral rolls only its changed digit at the seal's contact, the ring closes on the next square and the register writes its line in the same beat. This is the proof, and it is the part the founder said he loves.",
+    "Copy is exact and calm: the clipboard held exactly the code, then exactly the link; the button kept its width; \"Copied\" with the green check.",
+    "\"The link is theirs to open. Opened here, it would start the plan on your own account.\" It names a real trap in plain words, and the link is text, never something to open.",
+    "The view turned to the couple hides the rail, the counts and every other couple, and Escape returns focus to the button that opened it.",
+    "Give another clears both fields and puts the cursor in the names field.",
+    "The error line: \"Type their names first, like Orla & Conor. Nothing is made until you do.\"",
+    "The whole venue flow holds on one screen at 1366 x 768, the common office laptop."
+  ],
+  "ideas": [
+    {
+      "title": "The square fills while they are still at the desk",
+      "what": "While the view is turned to the couple, the desk screen listens for one fact the venue is already allowed to see: that the plan has started. When the couple scan and start, their square on the shelf fills white in front of both of them, the envelope's seal breaks on Dara's screen, and the line reads \"Started just now.\"",
+      "why": "It joins the two halves of the gift at one desk and pays off the shelf the founder loves. The venue sees its year change because of a couple standing in front of it, and nothing has to be explained.",
+      "risk": "It needs a live or polled status on the plan page, which is a build decision. Many couples will not finish making an account at the desk, so the waiting state must stay calm and never look stalled. The privacy line must hold exactly: started and the day, nothing else.",
+      "needsFounder": false
+    },
+    {
+      "title": "The paper is the envelope",
+      "what": "Print becomes a no-scissors fold: one A4 sheet folded twice into an A6 self-envelope, with the indigo seal square printed across the closing edge. The couple open the fold to find the card and the way in, so they break the seal on paper as they do on screen. Dara's steps drop to print and fold.",
+      "why": "The one physical thing a venue hands over would carry the hybrid's whole idea, where today it is a cut-out card with a QR. It removes the scissors from a busy desk and gives four layers of paper in place of two.",
+      "risk": "Office printers have unprintable margins and drift, so fold alignment needs test prints on real mono lasers. The seal must stay inside the greyscale and quarter-ink rules. Print in the App is still a proposal (P5), and real test prints are needed before anyone can sign it.",
+      "needsFounder": false
+    },
+    {
+      "title": "Give a run",
+      "what": "After an open day or a showround, Dara types or pastes several couples at once. The envelopes stack as a fanned pile, the squares leave the shelf as one run with an 80 ms stagger, and the numeral rolls by the whole count inside the same 1400. The pile then hands over one envelope at a time. Single gives become session-aware too: \"Third plan today.\"",
+      "why": "It answers the twentieth give of the day directly, and it is the boldest use of the shelf: a row of squares leaving at once is a picture of a good day at the venue. The App's give action already takes several lines in one request.",
+      "risk": "More names at once means more typos and duplicates, so it depends on the mistake path being fixed first. It widens the study beyond the nine scenes and adds a new counter state, which is a scope call. The run must still land inside 1400 for any count.",
+      "needsFounder": true
+    }
+  ],
+  "rendered": [
+    "Viewed lab stills: gift/shots/h-give--1440x900.png, h-give--390x844.png, h-mint--1440x900.png, h-mint--390x844.png, h-mint-typed--1440x900.png, h-handover--1440x900.png, h-handover--390x844.png, h-handover-show--1440x900.png, h-handover-show--390x844.png, h-print--1440x900.png",
+    "Viewed mint sequence frames: gift/shots/h-mint-seq-03.png, h-mint-seq-06.png, h-mint-seq-08.png, h-mint-seq-10.png",
+    "Not viewed: the real-time videos (webm cannot be opened by the image reader); the mint was judged from sequence frames and my own timed run",
+    "Rendered myself with Playwright, typed walkthrough at 1440 x 900 (give empty and error, 14 date formats, 6 name sets, Enter to mint, Give another, duplicate couple, press mid-flight, copy, show, print, back): <scratch>/venue/01-give-empty.png through 18-back-from-print.png, with measurements in <scratch>/venue/run1.json",
+    "Key frames from that run: <scratch>/venue/03-give-names-1.png (single name), 03-give-names-3.png (long names), 04-give-typed-invalid-date.png, 08-mint-settled-typed.png, 11-handover-early.png, 13-copied.png, 18-back-from-print.png",
+    "Print under print media as a PDF: <scratch>/venue/print.pdf",
+    "Phone pass at 390 x 844 (mint paused at 200, 450 and 620 ms, mint full page, give with long names, handover and show full page): <scratch>/venue/20-phone-mint-at450.png, 21-phone-mint-full.png, 23-phone-give-full.png, 25-phone-show-full.png",
+    "Office laptop and tablet pass at 1366 x 768, 1024 x 768 and 768 x 1024 (give, mint, handover, show): <scratch>/venue/30-give-1024x768.png, 32-mint-1024x768.png, 32-mint-1366x768.png, with measurements in <scratch>/venue/run2.json",
+    "Scripts: <scratch>/venue/run1.mjs and run2.mjs. Two browser sessions, 12.7 s and 13.5 s, each under the lab lock; lock released; nothing written in the repository"
+  ],
+  "key": "venue"
+}

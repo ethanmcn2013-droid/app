@@ -1,0 +1,184 @@
+{
+  "lens": "craft",
+  "score": 7.2,
+  "summary": "Visual craft, judged from my own renders at 1440, 1280, 768 and 390 (44 full-page frames at 1x, 29 frames at 3x, with ink bounds read from the pixels). The white card face is the best surface in the set and is close to signable: a 128 px monogram, a blind plate, a text column that holds to 0.67 px and a painted indigo edge. The indigo cover, the surface the founder asked to be the most beautiful in the system, is not there yet. Its middle is a 144 px blind emblem at 1.16:1 and 1.10:1 contrast that reads as an image placeholder or a muted app icon. Its hierarchy puts the wordmark at 38 px, the code at 28 px and the couple's names at 17 px, which is the layout grammar of a gift-card back. It does not read as a payment card (proportion 1.409, no chip, no number groups, no moving sheen), so T3 holds. The envelope is a clean diagram rather than paper: no seams when sealed, notched top corners, and an open silhouette that reads as a house. Across every card scene the settled card is still rendered through its 3D transform, so at 1x its small type is measurably soft (edge energy down 29 to 33 percent against the flat render). On the phone the hero card has 5 px of air above it and 10 px below. The light around the object is too timid to register. Nothing here is broken; the gap is the difference between tidy and beautiful.",
+  "distance": "About 2.3 points. Four things carry most of it. First, the cover needs a real idea in its middle and the couple, not the wordmark, as its title; today it is a tidy indigo panel, not the most beautiful surface in the system. Second, the envelope and seal need material truth (seams, a throat, an edge, a seal that looks pressed rather than an app icon) and one construction that holds sealed, open and flat. Third, the settled card must be pixel-crisp at 1x, and the phone composition must give the object room. Fourth, the light has to be bold enough to read as a lit object in a dark room. The remaining optical misses (monogram hang and kerning, the 768 hint marker, the mint caption, the code's right edge) are small and cheap, but a 9.5 has none of them.",
+  "findings": [
+    {
+      "id": "CR-01",
+      "scene": "flipped, handover (every size)",
+      "severity": "major",
+      "problem": "The cover's middle does not hold. The blind emblem is a 144 px rounded square (11.9% of the face) whose only definition is 1 px bevel hairlines. With the zigzag break line crossing it, it reads as a generic image placeholder or a disabled app icon, not as the mark a seal left. It is also not geometrically the seal: it is 2.25 times the seal at XL, 1.86 times at M and 1.4 times at S, its corner ratio differs (16.7% against 18.75%), and it sits 245 px down the card where the seal pressed at 199 px.",
+      "evidence": "Sampled from p2-flipped--1440x900@3.png: ground beside emblem #5048e2, emblem fill #483ed4 (contrast 1.155:1), ampersand #4338ca on fill (1.097:1). Sizes from gift-h.html lines 263 to 275 (--imp 144/104/56) against the seal 64/56/40 (line 157 to 159). Close-up: <scratch>/craft/c-emblem-xl.png and c-cover-xl.png.",
+      "fix": "Retire the emblem as the middle. Either give the middle to the couple (names as the cover's title, see CR-02) over a blind field that has real tonal range, or keep an impression only as a true 1:1 mark at seal size where the seal actually pressed, with a value step of at least 1.3:1 so it survives a phone outdoors. Drop the break line from the card: it belongs to the seal.",
+      "effort": "M"
+    },
+    {
+      "id": "CR-02",
+      "scene": "flipped, handover",
+      "severity": "major",
+      "problem": "The cover's hierarchy is inverted and its grammar is a gift-card back. Largest is the wordmark at 38 px, then the code at 28 px mono across 94% of the measure, then small print. The couple's names are 17 px and the venue is 13 px. Logo top left, long mono code bottom left, three lines of small print under it: a couple will not think it charges them, but it reads as a store card, not as the cover of their plan.",
+      "evidence": "Measured at 1440: wordmark 38/40 ink 223.7 px wide; names 17/24 ink 99 px wide; From line 13/18; code 28/36 ink 283.7 px of a 304.6 px measure; note 13/18 over three lines (pass2.json, flipped--1440x900@3). At 390 the names drop to 15 px and the code to 20 px. Close-ups: c-cover-xl.png, c-cover-390.png. Proportion 496/352 = 1.409, so T3's box rule holds.",
+      "fix": "Set it as a cover. The names become the title (38/40 at XL, 28/36 at M), From Glenmara House directly under at 17. The wordmark becomes the imprint at 13 to 17 at the head or foot. The code moves into one compact block at the foot (label, code at 20, Copy code), and the Settings sentence shortens to one line or moves under the card. How large the Signal Studio wordmark sits on the cover is the founder's call, since the indigo cover was his explicit wish.",
+      "effort": "M"
+    },
+    {
+      "id": "CR-03",
+      "scene": "redeem, flipped, give, handover (settled, 1x displays)",
+      "severity": "major",
+      "problem": "The settled card is still drawn through its 3D transform, so its type is resampled and soft at 1x, which is what most desk monitors at a venue are. The faces sit at translateZ(3px) under perspective(1600px), a scale of 1.0019 with a sub-pixel origin, so no glyph lands on the pixel grid. The page text beside it is crisp, which makes the hero object the softest thing on the screen.",
+      "evidence": "Measured face box 352.66 x 496.93 at 851.67,185.53 against the card's 352 x 496 at 852,186 (pass1.json, flipped--1440x900). Edge energy of the same text, 3D settled against ?motion=off: cover note 13 px 24.80 against 34.98 (down 29%); front foot 13 px 23.44 against 34.98 (down 33%); partial to full ink pixels 8.42 against 2.82. Page subhead control 19.47 against 19.47. Visual pair, 4x nearest-neighbour: c-soft-3d.png and c-soft-off.png. Source: gift-h.html lines 176 to 179 (.lift perspective, .face-front and .face-back translateZ).",
+      "fix": "Flatten at rest. When a turn or arrival lands, swap the card to the 2D state the reduced-motion path already has (no perspective, no translateZ, no preserve-3d), and restore 3D on the next press within the same frame. Or counter-scale the resting faces by 1/1.0019 and snap the origin to whole pixels. Verify with the same edge-energy comparison.",
+      "effort": "S"
+    },
+    {
+      "id": "CR-04",
+      "scene": "mint, handover show, email, redeem arrival, gone",
+      "severity": "major",
+      "problem": "The envelope is a diagram of an envelope, not paper. Sealed, it has no seams, no edge thickness and no sign of the card inside. The flap is a clipped triangle with square corners laid over a body with 6 px radii, so both top corners show a sharp point and a dark notch while the bottom corners are round. Opened, four seams appear that the sealed state never had, and the silhouette is a rectangle with a triangle on top: it reads as a house or an up arrow, most clearly with the grey flap in the withdrawn dead end and with the squared liner in the arrival.",
+      "evidence": "Corner close-ups at 8x: c-env-tl.png (point and notch) against c-env-bl.png (6 px radius). Source: .of-shape clip-path polygon(0 0, 100% 0, 50% 100%) at line 349 over .o-body border-radius 6px at line 322; .ob-seams display none unless env-open or env-broken (lines 326 to 329). Silhouette: shots/h-redeem-seq-05.png, p1-gone--768x1024.png, c-gone-390.png.",
+      "fix": "One construction for every state. Make the four corners agree (all square, or the flap's top corners rounded to match). Draw the side and bottom flap seams in the sealed state as a hairline plus one value step. Give the pocket a V throat so the open state shows the inside back panel and the card rises out of the throat, which also breaks the house silhouette. Add a 1 to 2 px paper edge on the flap and soften its tip.",
+      "effort": "M"
+    },
+    {
+      "id": "CR-05",
+      "scene": "redeem, flipped at 390",
+      "severity": "major",
+      "problem": "On the phone the hero object has no air. The whole page is squeezed to fit 844 px, so the card sits 5 px under the subhead's ink, the hint sits 10 px under the card and the button 19 px under the hint. At 1440 the same card has 45 px to its hint. During the arrival and the turn the card overlaps the subhead.",
+      "evidence": "Measured from p2-flipped--390x844@3.png: subhead ink bottom 175.67, card top 180.67 (line boxes 180 and 181, a 1 px block gap); card bottom with edge 602; hint text top 612; button top 642. Desktop: card bottom 686, hint 731. Overlap in motion: shots/h-redeem-seq-07.png, h-redeem-seq-09.png, h-turn-seq-05.png.",
+      "fix": "Compose the phone around the object. Keep only the headline above it, move the purpose line under the card or into the privacy block, and hold at least 24 px above and 16 px below the card. If that needs a scroll for the privacy line, take the scroll: the two actions stay in the first screen.",
+      "effort": "M"
+    },
+    {
+      "id": "CR-06",
+      "scene": "mint, show, email, start (the seal)",
+      "severity": "major",
+      "problem": "The seal is drawn with the recipe of an app icon: a rounded square, a 158 degree gloss, an inner hairline and a centred white glyph. Up close it reads as a key or an icon stuck on the paper, held there by a 1 px contact shadow. In the flat email version it loses the gradient and is plainly an icon. The founder picked direction C for its seal, so this is the element that most needs material.",
+      "evidence": "c-seal-xl.png (6x close-up) and c-email-img.png. Source: .seal lines 362 to 366 (linear-gradient 158deg, inset 0 0 0 2px, ::before inner hairline, 0 1px 1px contact shadow). Geometry is exact and should stay: seal 64 x 64 centred at 868,346 on the flap apex at y 346; ampersand ink centre 868.34,345.50; radii concentric (12 outer, 6 inset, 6 inner).",
+      "fix": "Keep the square and its exact registration; change what it is made of. Press the ampersand into the seal (blind, lit from the top left) instead of printing it white, drop the inner hairline, give the rim a pressed lip, and mark the paper around it with a faint pressure ring so it sits in the stock. Design the flat email version separately so it does not fall back to an icon.",
+      "effort": "M"
+    },
+    {
+      "id": "CR-07",
+      "scene": "redeem, give, mint (card front)",
+      "severity": "minor",
+      "problem": "The monogram misses the optical alignment the rest of the face holds. The O hangs 4.3 px inside the text column when a round glyph at this size should sit on it or 1 to 2 px outside. The ampersand is closer to the O than to the C by almost half.",
+      "evidence": "Ink bounds from p2-redeem--1440x900@3.png: kicker, venue, names, date and foot all start between 884.0 and 884.67; the O starts at 888.67. O right 975.0, ampersand 980.0 to 1033.67, C left 1043.33: gaps of 5.0 px and 9.67 px. Source: .gram margin-left -0.05em and .amp margin 0 0.04em 0 0.02em (lines 205 to 207). Close-up: c-front-xl.png.",
+      "fix": "Hang the first initial by glyph class (about -0.085em for round letters, -0.05em for straight stems) so its ink meets the column, and kern the ampersand per side so the two gaps match optically (tighter on the C side, where the ampersand is open).",
+      "effort": "S"
+    },
+    {
+      "id": "CR-08",
+      "scene": "all object scenes (light and shadow)",
+      "severity": "minor",
+      "problem": "The light is too timid to read as one lit object in a dark room. The white pool lifts the ground by ten levels at most, the envelope's large drop shadow falls on ink and cannot be seen, and only the indigo glow registers. The object reads as a cut-out on black. The cover's bottom edge is lit from below while every other bevel is lit from the top left.",
+      "evidence": "Sampled at 3x: ground #111111, pool peak beside the card #1b1b1b (p2-redeem, y 430); beside the envelope #171717, dropping to #141415 in the last 4 px (p2-mint, p2-gone); glow peak #2d2a68 14 px under the card. Source: .obj-light rgba(255,255,255,0.1) line 162; .o-body shadow 0 24px 56px rgba(15,15,16,0.55) line 324; rest-edge gradient 0deg #6366f1 to #4f46e5 line 184. Close-up: c-cover-edge.png.",
+      "fix": "Give the room a floor: a visible contact shadow and a short, soft pool directly under the object, a stronger key (pool peak near #262628, inside C2), and one light direction for every bevel and edge. Keep the indigo bounce only where indigo is showing.",
+      "effort": "M"
+    },
+    {
+      "id": "CR-09",
+      "scene": "flipped at 768",
+      "severity": "minor",
+      "problem": "The hint's indigo marker sits 8.5 px below its sentence. The two hint sentences share one grid cell; at 768 the hidden front sentence wraps to two lines, and the marker centres on that taller box.",
+      "evidence": "p1-flipped--768x1024.png: marker centre y 769.0, text centre y 760.5. At 1440 and 1280 they agree (736.0 and 736.5; 686.0 and 686.5). Source: .cp-hint align-items center, .hint-t inline-grid (lines 534 to 537).",
+      "fix": "Align the marker to the first line (align-items flex-start with a fixed top offset), or keep both sentences to one line at every width.",
+      "effort": "S"
+    },
+    {
+      "id": "CR-10",
+      "scene": "mint at 1440 and 1280",
+      "severity": "minor",
+      "problem": "The caption under the sealed envelope is aligned to the hidden card's left edge, not the envelope's, so it sits 16 px inside the object it captions. In give it is flush with the card.",
+      "evidence": "pass1.json, mint--1440x900: envelope rect starts at x 676; .obj-cap starts at x 692. give--1440x900: card at 692, caption at 692.",
+      "fix": "Align the caption to the visible object's left edge in each state, or centre both on the object's axis.",
+      "effort": "S"
+    },
+    {
+      "id": "CR-11",
+      "scene": "email at 390, and the flat envelope",
+      "severity": "minor",
+      "problem": "The email image is one 600 px drawing scaled to 0.65 on a phone, so four of its six lines fall under 9 px. The flat flap's shadow becomes a solid grey strip that reads as a doubled edge and overhangs the top corners. The four stepped rings behind it read as a target.",
+      "evidence": "shots/h-email--390x844.png and c-email-img.png. Scale 390/600 = 0.65: flap print and For 11 px become 7.2 px; A private wedding plan and the wordmark 13 px become 8.5 px. Source: .obj.is-flat .of-band height 6px, background rgba(17,17,17,0.06) line 345; .em-img .ring lines 677 to 681.",
+      "fix": "Draw a phone-native image: names, From Glenmara House and the seal only, nothing under 11 px after scaling. Give the flat flap a single edge. Replace the rings with one stepped pool or none.",
+      "effort": "M"
+    },
+    {
+      "id": "CR-12",
+      "scene": "start",
+      "severity": "minor",
+      "problem": "The stand-in's object is a 176 px slab of paper with a whole seal on it. It reads as a toggle or a tray, not as the card they were holding, and it shows a whole seal on the card when the only seal was on the envelope and has just been broken.",
+      "evidence": "shots/h-start--1440x900.png and c-start-390.png.",
+      "fix": "Carry something they will recognise: the card's foot with its rule and wordmark over the painted edge, or the S card itself at rest. If the seal appears, show it as they left it.",
+      "effort": "S"
+    },
+    {
+      "id": "CR-13",
+      "scene": "gone, started",
+      "severity": "minor",
+      "problem": "The broken half of the seal is a 56 by 27 px fragment in a large white field, and the cut ampersand inside it reads as a stray Q or a.",
+      "evidence": "c-gone-390.png and shots/h-gone-started--390x844.png.",
+      "fix": "Choose the break so no legible glyph remnant is left, or show both halves a little apart so the eye completes the seal.",
+      "effort": "S"
+    },
+    {
+      "id": "CR-14",
+      "scene": "flipped (cover details)",
+      "severity": "minor",
+      "problem": "Two near misses on the cover's edges. The code stops 19.7 px short of the right margin that Copy code sits on, so it is neither flush nor clearly ragged. The wordmark's x-height sits 36 px from the top edge against 25.7 px from the left, so it looks low in its corner.",
+      "evidence": "p2-flipped--1440x900@3.png: code ink right 1160.33; Copy code ink right 1179.67 and its underline 1180.33; padding edge 1180.29. Wordmark ink left 877.33, x-height top 221.67, ascender top 215.33; card edge 851.67, 185.67.",
+      "fix": "Track the code by about 0.044em so it spans the measure exactly (even spacing, never regrouped), or shorten the measure to the code. Raise the wordmark about 6 px so its optical top and left margins agree.",
+      "effort": "S"
+    },
+    {
+      "id": "CR-15",
+      "scene": "give (stress label)",
+      "severity": "minor",
+      "problem": "The monogram is set from whatever initials arrive, at 128 px. The brief's own stress label, Siobhán-Áine & Maximilian, sets S&M as the largest thing on a wedding keepsake.",
+      "evidence": "c-give-stress.png (typed into #names at 1440; the names line holds on one line at 20 px, which is good).",
+      "fix": "Add a short guard list of pairs that fall back to the lone indigo ampersand, which the empty state already draws well.",
+      "effort": "S"
+    }
+  ],
+  "best": [
+    "The card front. A 128 px O&C with the indigo ampersand, a blind plate inset 12 px, five lines whose ink starts within 0.67 px of each other (884.0 to 884.67), and a foot rule that ends exactly on the wordmark's dot (both at 1172.33). This is the standard the cover and envelope should be brought up to.",
+    "The painted indigo edge: a 4 px sliver under white stock at rest, deepening to 6 px in the turn. It promises the cover before the card is turned and is the single best material detail in the set.",
+    "Registration between scenes. The card sits at the same coordinates in give and inside the envelope in mint (692,147), and the envelope's top lines up with the headline and the numeral at y 124, so the object never jumps.",
+    "The seal's geometry: exactly centred on the flap's apex (868,346), ampersand ink centred to within 0.5 px, concentric radii. Change its material, not its placement.",
+    "The liner as the venue's year: 80 squares tone on tone with one square lit. It is the most original idea in the object and deserves more than a glimpse.",
+    "Colour discipline. White stock on ink with indigo as the only colour, saved for the ampersand, the edge, the seal and then the whole cover.",
+    "The code set exactly, in mono, on one line at every size, and the portrait A-series proportion (1.409) that keeps the object clear of a bank card.",
+    "The phone mint layout, with the S envelope standing beside the numeral."
+  ],
+  "ideas": [
+    {
+      "title": "The cover is the cover of their plan",
+      "what": "Rebuild the indigo back as a true cover. Their names are the title in white at 38 to 64 px. The ground is the liner's idea at full scale: the year's squares blind-pressed across the whole back, bleeding off the edges so they cannot be counted, with their one square in white. The wordmark is the imprint at the foot and the code lives in a small bookplate. Turning the card over then answers a question: this square is yours.",
+      "why": "It gives the founder's favourite surface an idea instead of an ornament, puts the couple at the top of the hierarchy, removes the gift-card grammar in one move, and pays off the liner, which is the most original thing in the object.",
+      "risk": "T2 says a couple never sees the venue's numbers. A field of squares, even uncounted and cropped, sits near that line, so it needs the founder's ruling. A full-face pattern can also get busy behind white text, so it needs real contrast testing at 390. It changes the wordmark from title to imprint, which is the founder's decision.",
+      "needsFounder": true
+    },
+    {
+      "title": "The press goes through",
+      "what": "Make the set physically true. The seal pressed on the flap leaves a 1:1 blind impression on the card's white face, exactly beneath where it sat, seen as the card slides out. The envelope gains seams, a throat and an edge; the seal becomes a pressed thing rather than a printed icon; and every bevel takes one light from the top left. One construction grid, built on the shelf's square, sets the seal, the margins and the monogram on all three surfaces.",
+      "why": "World-class object work is believed because it obeys its own physics. A mark that registers through the envelope onto the card is the kind of detail people notice on the second look and remember, and it frees the cover's middle for the names.",
+      "risk": "It puts a centred element on a left-aligned face, in the empty upper half that currently gives the front its calm, and it reverses the earlier decision to drop the seal from the card face. It needs care at S size, where a 40 px blind mark may vanish.",
+      "needsFounder": false
+    },
+    {
+      "title": "A room with a floor, and light that answers the turn",
+      "what": "Give the object a place to stand: a faint horizon, a real contact shadow, a short reflection of the card's foot, and a rim of light on the painted edge. During the turn only, let the cover catch one broad highlight whose position is tied to the card's angle, arriving as the indigo faces the viewer and gone when it rests.",
+      "why": "The brief asks for one lit object at rest in a dark room, and today the room cannot be seen. A floor and a key light would lift every scene at once, and a highlight driven by the turn makes the indigo arrive as a material rather than a fill.",
+      "risk": "Rule C1 bans any moving sheen or glint across the face because it reads as a payment card. A highlight tied to the turn breaks that rule as written, so it is the founder's decision; the floor, shadow and rim light do not need it. A reflection also costs paint time on older phones.",
+      "needsFounder": true
+    }
+  ],
+  "rendered": [
+    "Looked at the lab's stills in <App checkout>/docs/design/labs/venue-console-2026-12/gift/shots/: h-give, h-mint, h-handover, h-handover-show, h-redeem, h-flipped, h-start, h-gone at 1440x900; h-redeem, h-flipped, h-gone-started, h-email at 390x844; h-email--600x1100; h-print--1440x900; h-redeem-seq-01, 05, 07, 09; h-turn-seq-05, 07. The .webm videos were not viewed (no player in this session); motion was judged only from the sequences.",
+    "Pass 1, my own render of gift-h.html: 11 scenes at 1440x900, 1280x800, 768x1024 and 390x844, full page at 1x, with layout rects for every object part and text run. <scratch>/craft/p1-<scene>--<W>x<H>.png (44 files) and <scratch>/craft/pass1.json. No console errors, no sideways scroll at any width.",
+    "Pass 2, 3x device scale with ink bounds read from pixels: 14 scenes at 1440x900 (including give typed with the stress label and with nothing typed), 9 at 390x844, email and email dark at 600x1100, plus 1x pairs of redeem and flipped with and without ?motion=off. <scratch>/craft/p2-<scene>--<W>x<H>@<dsf>.png (29 files) and <scratch>/craft/pass2.json.",
+    "Close-up crops used as evidence, all in <scratch>/craft/: c-cover-xl.png, c-front-xl.png, c-emblem-xl.png, c-env-xl.png, c-seal-xl.png, c-env-tl.png, c-env-bl.png, c-cover-edge.png, c-front-edge.png, c-cover-390.png, c-front-390.png, c-gone-390.png, c-start-390.png, c-email-img.png, c-email-dark.png, c-print.png, c-give-stress.png, c-give-empty.png, c-soft-3d.png, c-soft-off.png.",
+    "Scripts, same folder: lock.mjs, pass1.mjs, pass2.mjs (Playwright, one browser at a time under gift/.shoot.lock, 19 s and 25 s), png.mjs, an1.mjs, an2.mjs, m1.mjs to m4.mjs (pixel measurement in Node, no browser), crop.ps1. Nothing was written inside the repository and the lock was removed after each pass."
+  ],
+  "key": "craft"
+}

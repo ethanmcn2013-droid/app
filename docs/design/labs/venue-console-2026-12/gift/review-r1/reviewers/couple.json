@@ -1,0 +1,171 @@
+{
+  "lens": "couple",
+  "score": 6.5,
+  "summary": "A first-time couple would understand this unaided and would not think it charges them: the venue is named first everywhere, there is one indigo action, and the copy is plain and honest. At desk size the arrival and the turn are close to signable. On a phone, where most couples will meet it, it is not. The page is laid out to a full 844 px screen, so in a real browser's visible area (390 x 664) Start your plan is cut by the fold and the dead end shows an empty envelope with no words. The opening runs over the page's own sub line for about 800 ms. The couple never opens anything: the seal breaks itself, and a tap on the seal skips the opening and lands the card on its code side. The back rewards the turn with admin (a code nobody asks for and a Settings instruction). The email's envelope is not tappable and its motion is about 4 px at phone scale. The journey ends on a sign-up placeholder after a white wipe. Scores by stretch: desk page about 8, the turn about 8.5, email about 7, phone arrival about 6, dead ends on a phone about 5.5.",
+  "distance": "Three things stand between 6.5 and 9.5. First, the phone has to be true: fit the visible viewport, keep the opening clear of the words, and put the dead end's sentence on the first screen (C-01, C-02, C-03); that alone is worth about a point. Second, the couple has to do the opening and the turn has to pay off: today they watch a 2.4 s clip that any touch cancels, then turn the card to find a code they do not need (C-04, C-05); fixing agency and the back's meaning is worth another point and needs the founder to let the arrival be the couple's gesture. Third, the arc has to end somewhere worth arriving: an email envelope that responds to a tap, one Start instead of three, the plan's state known before sign-up, and a last frame inside the plan (C-06, C-07, C-08, C-09). The remaining half point is finish: names in the lead, reduced motion keeping the envelope, one turn control on a phone.",
+  "findings": [
+    {
+      "id": "C-01",
+      "scene": "redeem, flipped (phone)",
+      "severity": "blocker",
+      "problem": "The couple's page is laid out to exactly 100vh of a 390 x 844 screen with a fixed 296 x 418 card. In a real phone browser the visible area is shorter (iPhone Safari at load is about 390 x 664), so the primary action is cut by the fold and Turn it over is below it. On smaller phones the action is entirely below the fold and on an iPhone SE the card itself is cut. The brief's 'action present and live from the first frame' is not what a couple sees.",
+      "evidence": "gift-h.html:524 `.cp-page { min-height: 100vh }`, no svh/dvh anywhere. Measured: at 390x664 Start top 642, bottom 690 against innerHeight 664; Turn 696. At 360x640 Start top 696. At 375x553 card bottom 599, hint 608, Start 642. Shots: <scratch>/couple/sheet-safari.png and sheet-small.png. The lab's stills only test 390x844.",
+      "fix": "Lay the phone page out to the small viewport (100svh), size the card from the height left over (step M to S, or scale, so card plus words plus one action always fit), and keep Start your plan in a bottom band inside the safe area. Add 390x664, 375x553 and 360x640 to the shot list and the gate.",
+      "effort": "M"
+    },
+    {
+      "id": "C-02",
+      "scene": "gone (phone)",
+      "severity": "major",
+      "problem": "At a real visible viewport the dead end shows only a 540 px tall empty envelope. The headline starts at the fold and the next step and help address are below it, even at the full 844. A couple who has just made an account sees an empty envelope and no explanation.",
+      "evidence": "Measured at 390 wide: object 64 to 628, headline 660 to 732, body 748 to 820, help line 852 to 870, scrollHeight 902. At 390x664 the first screen has no sentence: <scratch>/couple/shots/gone-safari-390x664.png; full page in sheet-gone.png.",
+      "fix": "On a phone put the words first and the envelope second at the S size (about 200 wide), or set them side by side, so what happened and the one next step are on the first screen at 390x664.",
+      "effort": "S"
+    },
+    {
+      "id": "C-03",
+      "scene": "redeem arrival (phone)",
+      "severity": "major",
+      "problem": "The opening collides with the page's own words. The open liner sits over the sub line for about 800 ms, the rising card covers its second line, the envelope's foot is clipped behind Start your plan for the whole arrival, and a stray liner triangle shows above the button as the envelope falls. The notes say the camera keeps the liner and card clear of the words; on the phone it does not.",
+      "evidence": "Measured at 390x844: sub line 132 to 180; liner top 134 from 760 ms to about 1560 ms; card top 169 at 1320 and 160 at 1560; envelope body bottom 645 to 669 against the button top at 642. Lab shots h-redeem-seq-05 to 09; my frames in <scratch>/couple/sheet-arr-a.png and sheet-arr-b.png (triangle at 1640 to 1720). At 1280x720 the liner's apex is also cut by the top of the window (sheet-laptop.png).",
+      "fix": "Give the object its own clear band on the phone: hold the sub line back until the card has settled (headline only during the opening), or shrink the arrival camera further, and clip the falling envelope at the stage's foot so nothing shows between card and button.",
+      "effort": "M"
+    },
+    {
+      "id": "C-04",
+      "scene": "redeem arrival",
+      "severity": "major",
+      "problem": "The couple never opens the envelope: the seal breaks itself at 760 ms while they watch. Worse, touch destroys it. Any touch settles the arrival at once, and a tap on the seal (the natural gesture on a sealed envelope) is also taken as a tap on the card, so the envelope vanishes and the card lands on its code side with no opening and no front. On a real phone, where the page needs a scroll (C-01), the first scroll touch also cancels the opening.",
+      "evidence": "gift-h.html:933 (pointerdown, keydown and wheel call still()) and :2063 (click on `.obj.is-turnable .o-card` turns). Test: tapped the seal at 450 ms; 120 ms later the envelope is gone and the card is mid-turn; at rest data-face is 'back'. <scratch>/couple/sheet-eager.png.",
+      "fix": "Make the seal the couple's control: the page rests on the sealed envelope, a tap or press breaks it, with an automatic opening after an idle beat and Start your plan live throughout. At the least, a touch during the arrival should fast-forward the opening (card rising, 360) and never also turn the card. A user-driven arrival changes the brief's 'auto-plays, 2400 once' rule, which is the founder's call.",
+      "effort": "M"
+    },
+    {
+      "id": "C-05",
+      "scene": "redeem hint, flipped",
+      "severity": "major",
+      "problem": "The turn's payoff is admin and its purpose is unclear. 'Your code is on the back' sends a first-time couple to fetch a code they do not need. The back then says 'Keep it to type in later, in Settings under Access code', which reads as a chore and names a screen they have never seen. Copy code works, but nothing in the journey ever asks for the code, so the couple copies it, presses Start and is left wondering whether they missed a step.",
+      "evidence": "Hint text and back text read from the DOM at 390x844; clipboard after Copy held exactly VENUE-RCNW6-GFTH8 and the label showed Copied; Start then went to the sign-up stand-in with no field for a code (shots redeem-390-copied.png and sheet-start.png under <scratch>/couple/). Lab shot h-flipped--390x844.png.",
+      "fix": "Say what the code is for and that it is optional: front hint 'There is more on the back.'; back 'You will not need this if you start here. It is your spare key: if the link ever fails, type it in Settings, under Access code.' Then give the back something worth turning for beyond the code (idea 2).",
+      "effort": "S"
+    },
+    {
+      "id": "C-06",
+      "scene": "email",
+      "severity": "major",
+      "problem": "The envelope in the email is the most tappable thing in it and it is not a link. Its motion, the founder's 'animated card in the email', is imperceptible on a phone, and the envelope's small type is below reading size there.",
+      "evidence": "gift-h.html:1692: [data-email-image] is a div with no anchor; measured imageInsideLink false and one link in [data-email-body]. At 390 the image scales to 0.65: the seal is about 36 px and lifts about 4 px with one faint ring (frames email-390-at-0, 300, 700, 900, 1100 in <scratch>/couple/sheet-emailanim.png are near identical). Flap 'GLENMARA HOUSE' and 'For' render at about 7 px, 'A private wedding plan' and the wordmark at about 8.5 px. In a real mail app's visible area the button (top 770) is also below the first screen.",
+      "fix": "Wrap the image in the same bare link as the button. Draw a phone-first image: the envelope at the cell's full width, the seal at least 56 px, the flap microtype removed, and a beat a thumb-sized screen can see (the seal presses in and the flap's edge lifts a hair), or ship an honest still. Bring the button up by trimming the image cell on phones.",
+      "effort": "M"
+    },
+    {
+      "id": "C-07",
+      "scene": "email, redeem, start",
+      "severity": "major",
+      "problem": "The arc peaks 1.8 s into the page and then runs downhill to a form. The couple presses 'Start your plan' in the email, meets a page whose button is 'Start your plan', then reads 'Make your account, and your plan starts.' The hand-off is a white rectangle that grows to a blank white page for about 200 ms before a form placeholder, with the object reduced to a 56 px seal on a strip. Nothing in the journey ever shows what they are getting, and the last drawn frame is a sign-up form.",
+      "evidence": "Email button label (gift-h.html:1695) and page action (:1741) are the same words. Real-time frames of the hand-off at 320 and 520 ms show the white slab and a blank page: <scratch>/couple/sheet-start.png and sheet-desk-start.png. Lab shots h-start--390x844.png, h-start--1440x900.png.",
+      "fix": "One start, not three: the email's button opens the envelope ('Open it', a brief change) and the page's button starts the plan. Show what is inside before asking for an account (one short true line or a small preview under the card). Carry the card, not only the seal, into the sign-up header, and draw the first screen after sign-up as a tenth scene so the journey ends in the plan.",
+      "effort": "L"
+    },
+    {
+      "id": "C-08",
+      "scene": "redeem, gone",
+      "severity": "major",
+      "problem": "The ceremony plays for a plan that may be gone, and the dead end strands the couple. The page shows the venue's name before sign-in, which needs the code's record, yet the dead end is met only after making an account. A couple whose plan was withdrawn watches the envelope open under 'Glenmara House has given you a wedding plan', makes an account, and only then learns it cannot be started: the trap the brief warns about. The gone page then offers no control but a mailto and says nothing about the account they now hold. 'Took it back' is also colder than it needs to be.",
+      "evidence": "GIFT-BRIEF.md 4.2 step 7 and section 5 P1 and P2; gone controls measured: one link, mailto:hello@signalstudio.ie; text read from the DOM. Lab shots h-gone--390x844.png, h-gone-started--390x844.png.",
+      "fix": "Decide it once: if the page may read the venue's name before sign-in it can read the plan's state too, so show the dead end in place of the envelope before any account is made. If it may not, the page should not name the venue or promise in the headline. Either way give gone one button and one line about the account, and soften withdrawn to 'This plan was withdrawn before it was started. Whoever gave it to you can give you a new one.'",
+      "effort": "M"
+    },
+    {
+      "id": "C-09",
+      "scene": "email, redeem",
+      "severity": "major",
+      "problem": "Three first-time questions go unanswered, and the silence costs trust next to a sender the couple has never heard of. What Signal Studio is (it is never called an app and nothing says what is inside). Whether it costs them anything (the word rules ban 'free' and every price word, so the page says nothing). What happens after 18 months, a length that on the phone is the last clause of a 13 px footnote under two buttons.",
+      "evidence": "Email and page text read from the DOM; GIFT-BRIEF.md T2 and Q3; phone privacy line at 13/18 px, y 758 to 812 (<scratch>/couple/shots/redeem-390-settled.png).",
+      "fix": "Add one plain line in the email and on the page that answers the money question without a price word, for example 'Glenmara House has looked after it. You will not be asked for anything.' This touches Q3, so it is the founder's wording. Call the product what it is once ('an app for planning your wedding together') and move the 18 months line up beside the action.",
+      "effort": "S"
+    },
+    {
+      "id": "C-10",
+      "scene": "email, redeem",
+      "severity": "minor",
+      "problem": "The lead repeats the venue and never says the couple's names. On the phone page 'Glenmara House' appears three times on the first screen; in the email's first screen five times (subject, preheader, flap, envelope, heading). The page's headline is the email's headline again, so the first words after the tap are a repeat.",
+      "evidence": "Lab shots h-email--390x844.png and h-redeem--390x844.png; headline strings at gift-h.html:1693 and :1747 to 1754.",
+      "fix": "Let the page's headline be theirs: 'Orla & Conor, this is yours.' with 'From Glenmara House' under it, and 'This one is yours.' for names=0. Keep the venue once on the envelope in the email image.",
+      "effort": "S"
+    },
+    {
+      "id": "C-11",
+      "scene": "redeem (reduced motion)",
+      "severity": "minor",
+      "problem": "With reduced motion there is no envelope at all: the card is simply present. The object the couple saw in the email, a sealed envelope, is not the object on the page, so the continuity the hybrid was picked for is lost for these readers.",
+      "evidence": "<scratch>/couple/shots/redeem-390-motionoff-120.png (card at 120 ms); gift-h.html:1783.",
+      "fix": "Start the reduced form on the sealed envelope as a still, then cross-fade to the card (220) on the first press or after a short beat.",
+      "effort": "S"
+    },
+    {
+      "id": "C-12",
+      "scene": "redeem (phone)",
+      "severity": "minor",
+      "problem": "Three turn affordances stack up on a screen that does not fit: the hint line, a full-width 'Turn it over' button the same size as the primary action, and the card itself. The second button competes with Start and costs 54 px of height. The hint's middle words are tinted by the glow behind them.",
+      "evidence": "Measured at 390: Start 642 to 690, Turn 696 to 744, both 358 wide; lab shot h-redeem--390x844.png (hint words 'on the back. Tap' tinted).",
+      "fix": "On a phone keep the card and one small labelled control at its corner as the turn, and drop the full-width button. Move the hint clear of the glow or set it in solid #d4d4d8.",
+      "effort": "S"
+    },
+    {
+      "id": "C-13",
+      "scene": "email (plain text)",
+      "severity": "minor",
+      "problem": "In the plain-text part the privacy paragraph sits above the link, so the action is the fourth block a reader reaches.",
+      "evidence": "gift-h.html:1680 to 1686; <scratch>/couple/shots/email-390-text.png.",
+      "fix": "Put 'Start your plan:' and the link second, straight after the first paragraph (it is still past the first 120 characters), and the privacy sentence after the code.",
+      "effort": "S"
+    }
+  ],
+  "best": [
+    "The desk-size page: one lit white card in a dark room, the headline at 64, the O&C monogram at a scale you cannot miss, and an arrival that never touches the words (lab shot h-redeem--1440x900.png).",
+    "The turn. It has weight, the painted indigo edge shows edge-on, a second press reverses it, the hint changes at the crossing, and it lands on a cover that is unmistakably Signal Studio. Copy code is exact on the clipboard and its check, Copied label and wash are satisfying.",
+    "The plain, honest words: the privacy sentence, 'Use any email address you like', 'whoever starts it adds their partner from inside', and the started dead end's 'you'll be in it together'. Nothing reads as a charge, a voucher or a scam.",
+    "names=0. 'For the two of you' under a lone indigo ampersand holds without the names and is arguably the more poetic card.",
+    "The email's bones: the venue in the subject and first line, one indigo button, 'It opens app.signalstudio.ie.', and images-off, dark and plain-text forms that all read complete.",
+    "The seal as one idea carried through: the year's square with an ampersand, whole on the envelope, broken on the pocket, resting on the sign-up page, and a broken half left on the started dead end.",
+    "Start your plan live from the first frame, at every size where it is on screen."
+  ],
+  "ideas": [
+    {
+      "title": "One gesture from inbox to open: the couple breaks the seal",
+      "what": "The email's button becomes 'Open it' and the whole envelope image is the link. The page's first frame is the email's last frame at the same scale and place: the sealed envelope, addressed to them, at rest and waiting. The couple taps or presses the seal; it cracks under the thumb (a short vibration where the phone allows), the flap springs, the card rises. Start your plan stays live from the first frame for anyone in a hurry, and the envelope opens by itself after an idle beat or under reduced motion.",
+      "why": "It turns a clip they watch into a thing they did, which is the difference between impressive and theirs. It removes the double 'Start your plan', makes the eager tap the right tap, and makes email and page one continuous object.",
+      "risk": "Some couples will not realise they should tap, so the idle fallback has to be well judged. It changes the brief: the arrival is no longer 'auto-plays, 2400 once' and the email's button is no longer 'Start your plan'. Both are the founder's decision.",
+      "needsFounder": true
+    },
+    {
+      "title": "A back worth turning for: a line from the venue, the code as a spare key",
+      "what": "The indigo cover carries one short line from the person who gave it, typed at the desk as an optional field with a good default ('We can't wait to have you here. Dara, Glenmara House'), set large in the cover's own type. The code moves to a quiet stub at the foot labelled as a spare key, with 'You will not need this if you start here.'",
+      "why": "The turn is the founder's favourite gesture and today it reveals admin. A human sentence from the venue is what a couple would screenshot and send to each other, and it is the venue's moment as much as theirs.",
+      "risk": "Free text from a venue shown to a couple can carry mistakes or anything else, adds a field at a busy desk, and needs the code's record to carry the note the way it carries the venue's name, a build decision like P2. It also widens what the venue side stores, so the privacy sentence must stay true.",
+      "needsFounder": true
+    },
+    {
+      "title": "End in the plan, not at a form",
+      "what": "Add the scene the journey is missing: the first screen after sign-up. The card travels through the hand-off and lands in their plan as its first object, 'From Glenmara House' with their date, the seal becomes the plan's mark, and the first thing to do is 'Add Conor'. On the way, the redeem page shows three true lines of what is inside, so the account is the price of something they have already seen.",
+      "why": "Today the emotional high point is 1.8 s into the page and the last thing they see is a sign-up form. The best studios design the last frame first. Arriving somewhere that already knows the venue and is ready for the second person is what makes the gift feel real.",
+      "risk": "It takes the study into the App's first-run screen (light ground, built welcome card), so the dark gift has to hand over to a light App gracefully, and it is new scope for the build owner. It must not promise features the plan does not have.",
+      "needsFounder": true
+    }
+  ],
+  "rendered": [
+    "Read the lab stills: h-email--390x844, h-email--600x1100, h-email-dark (390 and 600), h-email-first, h-email-imagesoff, h-email-text, h-redeem (390 and 1440), h-redeem-nonames, h-flipped (390 and 1440), h-flipped-nonames, h-start (390 and 1440), h-gone and h-gone-started (390), h-gone--1440x900, and all twelve frames of h-redeem-seq and h-turn-seq, under <App checkout>/docs/design/labs/venue-console-2026-12/gift/shots/",
+    "Rendered gift-h.html myself with Playwright in two short sessions under the lab lock (25 s and 12 s, no console errors). Scripts: <scratch>/couple/phone.mjs and <scratch>/couple/desk.mjs; measurements: <scratch>/couple/phone.json and <scratch>/couple/desk.json",
+    "Phone arrival stepped at 19 times from 0 to 2400 ms at 390x844: <scratch>/couple/sheet-arr-a.png and <scratch>/couple/sheet-arr-b.png",
+    "Tap on the seal during the arrival: <scratch>/couple/sheet-eager.png",
+    "Real visible viewports (390x664, 360x640, 375x553, 844x390) for redeem, gone and email: <scratch>/couple/sheet-safari.png and <scratch>/couple/sheet-small.png",
+    "Email at 390 full page in light, dark, images off and plain text, and its animation stepped: <scratch>/couple/sheet-email.png and <scratch>/couple/sheet-emailanim.png",
+    "Tap to turn, Copy code with the clipboard read back, Start from the back in real time, reduced motion, names=0 arrival: <scratch>/couple/sheet-start.png and <scratch>/couple/sheet-misc.png",
+    "Gone, both readings, full page at 390: <scratch>/couple/sheet-gone.png",
+    "Desk: arrival stepped at 1440x900, hover and click on the card, keyboard order, the hand-off in real time, and 1280x720, 1366x768, 768x1024, 1024x768: <scratch>/couple/sheet-desk-arr.png, <scratch>/couple/sheet-desk-start.png, <scratch>/couple/sheet-laptop.png, <scratch>/couple/sheet-tablet.png",
+    "Individual frames behind every sheet: <scratch>/couple/shots/",
+    "Not done: the real-time .webm videos were not watched (no way to view video here; I stepped the same animations instead), and nothing was rendered in a real mail client. Nothing was written inside the repository and the lock was released."
+  ],
+  "key": "couple"
+}
