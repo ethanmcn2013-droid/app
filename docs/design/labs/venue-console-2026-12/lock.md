@@ -260,6 +260,26 @@ envelope (`gift/gift-c.html`). What this sets:
 - **Not picked:** the ticket (B) and the key (D). `GIFT-SPEC.md` was written
   for the key and is superseded by the hybrid's own notes.
 
+18. After seeing the built hybrid (`gift/gift-h.html` at `89742348`,
+    published as the private artifact "Venue console gift: the hybrid"):
+    "This is brilliant. I'm very impressed. I would like for us to use this
+    as our baseline. Now, to keep this front end only and in this artifact
+    until it's entirely complete. So we can be working on this for a while."
+
+What this sets:
+
+- **The hybrid at `89742348` is the gift's baseline.** Later rounds are
+  measured against it.
+- **Front end only, in its own artifact, until it is entirely complete.**
+  The gift is not merged into the console master, not wired into the App
+  and not panelled with the console until he says it is complete. The
+  console master's round one waits for it. Server work on the console is
+  not part of this decision and carries on.
+- **Next:** a critical review by Fable 5.2 with six reviewers, then his
+  feedback, then a plan in which Fable 5.2 orchestrates and reviews and
+  Opus 5.5 executes. The brief is `gift/REVIEW-BRIEF-R1.md` on branch
+  `design/venue-console-gift`.
+
 ## Decisions this lock supersedes
 
 | Standing decision | Status after the lock |
@@ -378,5 +398,7 @@ from every seat.
 
 The master's gates went green on Ink on 3 December 2026. The gift hybrid
 (quote 17) is built on branch `design/venue-console-gift` as
-`gift/gift-h.html`, shown to the founder, then merged into this master
-before round one, so the baseline rating includes the gift.
+`gift/gift-h.html` and shown to the founder (quote 18). He made it the
+gift's baseline and kept it front end only in its own artifact until it is
+entirely complete; only then is it merged into this master, and round one
+waits for that.
