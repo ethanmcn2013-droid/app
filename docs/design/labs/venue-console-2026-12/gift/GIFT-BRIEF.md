@@ -933,4 +933,33 @@ What this sets. It wins over every earlier section and over `plan-r2/` where the
   body of the email below the header is liked and stays. The header is drawn as a generic mail client and
   carries no mail provider's name or logo. The founder's phone screenshot is private and is never copied.
 
+**Later the same evening, after seeing notes N1 to N7 built.** The founder, verbatim, with a screenshot of the
+cover:
+
+> "This is really good. I like this a lot, except for when we get to just after the cover, when we get to the
+> start place, make your account and your plan starts. Let's add some SSO options there, like to sign in with
+> Google or Apple or whatever."
+
+> "I like the card at the minute, that purple card that's in the cover ... I like the Orla Connor from
+> [Glenmara] House and the [ampersand] or whatever. But the place where it says your code, I don't like that. It
+> doesn't look good. I think we need to fix that."
+
+> "And additionally, all of the Signal Studio word marks are incorrect. They're the old word mark. We've changed
+> over now to just Signal Studio with our [favicon] kind of mark. So make sure that's present throughout. Do this
+> before you run the blind panel."
+
+What this sets:
+
+- **N8 · The start page offers sign-in with other accounts.** Above or beside the email and password form, the
+  page offers Continue with Google and Continue with Apple, as the App's own sign-up does. They are inert here,
+  like the rest of the form.
+- **N9 · The code on the cover is redesigned.** The cover itself is liked: the names, the From line and the seal
+  pressed into it stay as they are. The block that holds "Your code", the code, Copy code and the spare key
+  note "doesn't look good" and is remade. What it says and does is unchanged: the code is still the couple's
+  spare key and can still be copied.
+- **N10 · Every Signal Studio wordmark is the current one.** The lowercase "signal studio" with a dot after it
+  is the old wordmark and goes everywhere it appears: the venue's rail, the couple's page, the envelope, the
+  card, the cover, the print, the screen shown to the couple, the start page and the dead end. The current
+  lockup is the ring-and-dot mark (the App's tab icon) followed by "Signal Studio", as the App's own sidebar
+  and the founder's email footer carry it.
 The blind panel runs after these are built, on the result.
