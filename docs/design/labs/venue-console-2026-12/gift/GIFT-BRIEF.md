@@ -866,3 +866,56 @@ What this means for the study, and it wins over every earlier section where they
 - Where a parked rule and a desktop rule share a sentence, the desktop half stands.
 
 The order of work is in `plan-r2/LEAN.md`, which replaces the plan's sections 5, 10, 11 and 12.
+
+---
+
+## 17. The founder's review of the desktop build (7 December 2026, evening)
+
+The founder reviewed the build by eye before the blind panel and gave these notes. Verbatim:
+
+> "I really don't like the email. With the rest of the email doesn't look great. I think we can do better. I'm
+> going to send you a screenshot of like what my actual Signal Studio emails look like. Like I have a footer
+> built and signature or whatever."
+
+> "Obviously, this email is in light mode, and let's just optimize that email in general."
+
+> "Additionally, the seal, I think it looked better when we had the and in there."
+
+> "And then once it's opened and you click the button, the way that there's a bunch of squares coming out of it,
+> I don't like that at all. It takes away from it."
+
+> "And additionally, the start page where it says start, make your account and start your plans, it's very
+> basic. I don't like it."
+
+> "But other than that, I like the venue kind of experience a lot. Just the seal that's at the end logo in
+> there."
+
+> "And also, I want for this to kind of play as a fully animated kind of interaction motion graphic from start
+> to finish. So like I click a button and it just plays through the whole sequence. For both the venue and the
+> couple. So like the venue experience and the couple experience. Like it's a full playthrough. Animated from
+> start to finish."
+
+What this sets. It wins over every earlier section and over `plan-r2/` where they differ:
+
+- **N1 · The seal carries the ampersand again, everywhere.** On the venue's envelope, the couple's envelope, the
+  email's envelope, the print, and where the seal rests on the card. This reverses FD2 and the plain seal of
+  `plan-r2/DELEGATED.md` row 4. FD1 stands: the seal lifts whole and is never torn.
+- **N2 · The cover loses its field of squares.** The back of the card is a calm indigo cover again, as the
+  baseline's was. This is the orchestrator's reading of "a bunch of squares coming out of it" after "you click
+  the button": the button is Turn it over and the squares are the pressed field pass C added. The names as the
+  title and the code as a spare key stay.
+- **N3 · The start page is designed, not a placeholder.** The page after Start your plan is rebuilt as a
+  considered page.
+- **N4 · The email is redesigned in light mode** and ends with the footer the founder's own Signal Studio emails
+  carry. The footer, described from the founder's screenshot (the screenshot itself is never copied or
+  committed, and the personal signature above it is not used: this email is not from a person):
+  - a row with the Signal Studio mark (an indigo ring around a dot) and "Signal Studio" in 600, then a hairline
+    rule running to four small grey marks for LinkedIn, TikTok, Instagram and X;
+  - a row with "Project management in plain English." on the left and "signalstudio.ie →" in indigo on the right;
+  - two small grey lines: "Signal Studio Limited · Limerick" and "Registered in Ireland No. 823488".
+  The four marks carry no invented addresses: the founder supplies them.
+- **N5 · A playthrough.** One press plays the venue's side from start to finish, and one press plays the
+  couple's side, as a continuous animated sequence on the real file.
+- **N6 · The venue's experience is liked** and is not redesigned. Only its seal changes (N1).
+
+The blind panel runs after these are built, on the result.
