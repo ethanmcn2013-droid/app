@@ -21,3 +21,17 @@ How that is read here. This is the orchestrator's reading, not the founder's wor
 
 | # | Item | Decided | Chosen over | Evidence | Date |
 |---|---|---|---|---|---|
+| 1 | How the work is run after the scope cut | Four build passes and one panel, in `LEAN.md`. The gate is trimmed to desktop and used as an instrument and a ratchet | The first plan's 24 passes, nine sizes, four packs and two panels | The founder's words of 7 December (brief section 16) | 7 December 2026 |
+| 2 | The opening (pack 1 item 1.1) | The present page, started by a press: a press anywhere on the envelope opens it, no hold. At desktop the three versions differ only in what is pressed and whether it is held | A (press the seal only) and B (press and hold, which costs 560 of the timeline and two more paths) | W2 section 4.2: at 768 wide and up only the target and the hold differ. The founder asked to improve what is locked, and this is the least change from it | 7 December 2026 |
+| 3 | Where the seal rests (1.2) | Whole, on the card's front, in its blind square | No seat | The plan's recommended form; FD1 (the seal lifts whole) | 7 December 2026 |
+| 4 | The seal's face (1.3) | Plain | A mark | FD2 rules out the ampersand; no other mark was asked for | 7 December 2026 |
+| 5 | The heading (1.4) | The baseline's words stay | The two-line form naming the venue first | No founder approval of new words; the new form can be shown later as a proposal | 7 December 2026 |
+| 6 | Opening by itself after four seconds (1.5) | Yes | Never | The accepted recommendation of the review, section 7 | 7 December 2026 |
+| 7 | The cover (pack 3 item 3.1) | Names at 38 with the three-row bookplate, built on the baseline directly. Its new sentences are marked as proposals | Names at 64 with the note moved; an exploration file first | The spec's recommended form | 7 December 2026 |
+| 8 | Whose square fills at Start (3.6) | The next square in the venue's year, as T10 has it | The couple's own square | Unchanged from the brief; the other changes a locked shelf | 7 December 2026 |
+| 9 | The venue's greeting typeface (3.5) | Unchanged | Geist in place of mono capitals | It is a line on a face the founder asked to keep | 7 December 2026 |
+| 10 | The register stand-in (pack 2 item 2.1) | Built, labelled as a stand-in, showing "Started" and the day (FD6) | Leaving it out | FD6 needs somewhere to show | 7 December 2026 |
+| 11 | New rows in the time table (2.2, 4.4) | None. The register and the plan's first screen open settled | A register arrival; a home arrival | FD3: no budget changes without the founder | 7 December 2026 |
+| 12 | The disabled email choice on the give form (2.4) | Kept as the brief has it | Hiding it | Unchanged from the brief | 7 December 2026 |
+| 13 | The message to copy (pack 4 item 4.1) | Candidate 1, marked as a proposal | Candidates 2 and 3 | FD8: the sentence is the founder's to approve | 7 December 2026 |
+| 14 | Sizes | 1440 by 900, 1280 by 800 and 1280 by 720 are the only sizes built, measured and judged | Nine sizes | The founder's words of 7 December | 7 December 2026 |

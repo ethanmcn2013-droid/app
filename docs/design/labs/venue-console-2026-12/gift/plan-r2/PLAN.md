@@ -9,6 +9,9 @@ Builder: Opus 5.5. Orchestrator and reviewer: Fable 5.2. Picks and locks: the fo
 > section 8 before this was reported. The glossary is `gift/plan-r2/GLOSSARY.md` and the audit
 > record is `gift/plan-r2/joins-audit.json`.
 
+> **Superseded in part, 7 December 2026.** The founder cut round two to desktop only, with no explorations and no packs.
+> `LEAN.md` replaces sections 5, 10, 11 and 12 and wins wherever it differs from this page. The specs stay as the design source.
+
 ## Contents
 
 1. The short version

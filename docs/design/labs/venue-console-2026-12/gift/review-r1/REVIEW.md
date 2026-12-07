@@ -412,6 +412,7 @@ third.
 | 1. May the couple open the envelope themselves? | "Yes, they open it" | The couple open it. The arrival no longer plays by itself. | 3 December 2026, `lock.md` quote 19 (`0a0fbc28`) |
 | 2 to 8 | "So we can go with your recommendations on everything." | Each as recommended in section 7. | 3 December 2026, `lock.md` quote 20 (`a7c6f8db`) |
 | The go-ahead to build round two | "Now I want you to proceed and execute this at a world-class level from start to finish and report back only when you need me or once it's complete. Ideally, you shouldn't need me. You can act on your best recommendations." | Round two is built to `gift/plan-r2/PLAN.md` without stopping at the packs. Each pack item is settled on the orchestrator's recommendation and recorded as a delegated decision in `gift/plan-r2/DELEGATED.md`. The final lock stays the founder's. | 7 December 2026 |
+| The scope cut to desktop | "Let's cut the phone stuff out of this. We don't need to do any of this at phone size. This is purely going to be desktop view." and "We don't need the 3 opening explorations side by side. Like we've locked in on what we want with the hybrid. We just need to optimize what we've locked in." | Round two is cut to four build passes and one panel at desktop sizes, in `gift/plan-r2/LEAN.md`. Phone and tablet work, the explorations and the packs are parked. The choices the packs held are delegated decisions in `gift/plan-r2/DELEGATED.md`. 7 December 2026 |
 
 What the recommendations leave with the founder, because they said so:
 
