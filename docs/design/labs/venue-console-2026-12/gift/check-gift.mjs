@@ -476,6 +476,9 @@ def({ id: "S-01", section: "S", owner: "KEEP", closes: ["keep 10"], sizes: ["fil
     for (const m of text.matchAll(/#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/g)) {
       const before = text.slice(Math.max(0, m.index - 1), m.index); if (/[\w&]/.test(before)) continue;
       let h = m[1].toLowerCase(); if (h.length <= 4) h = h.slice(0, 3).split("").map((c) => c + c).join(""); else h = h.slice(0, 6);
+      /* the one recorded exception (DELEGATED row 28): a provider-mark colour, as the fill of a path inside an svg of the provider-mark class */
+      const pm = SEL["provider-mark"], tag = text.slice(text.lastIndexOf("<", m.index), text.indexOf(">", m.index) + 1), svgOpen = text.lastIndexOf("<svg", m.index), svgTag = text.slice(svgOpen, text.indexOf(">", svgOpen) + 1);
+      if (pm && pm.colours.includes("#" + h) && /^<path\b/.test(tag) && /\bfill="#/.test(tag) && text.indexOf("</svg>", svgOpen) > m.index && /\bclass="su-gm"/.test(svgTag)) continue;
       if (!LOCKV.colours.includes("#" + h)) off.push("#" + m[1]);
     }
     for (const m of text.matchAll(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/g)) { const h = hexOf(m[0]); if (!LOCKV.colours.includes(h)) off.push(m[0] + ")"); }

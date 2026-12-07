@@ -1,8 +1,8 @@
 {
  "gate": 1,
  "file": "gift-h.html",
- "sha256": "633f4b379aa79e911b6c6182406e991b392be078bca4d999d657dd9aa23da542",
- "rev": "5404df7b",
+ "sha256": "6feb9d2ac29e6db56c683ee1d034a351e679fbf0001ffbdd26e9d8f84d34de89",
+ "rev": "1619d2a7",
  "dirty": true,
  "stage": "all",
  "counts": {
@@ -301,7 +301,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "stops": 3,
+    "stops": 5,
     "bad": []
    },
    "limit": "",
@@ -5376,7 +5376,7 @@
     "href": "the link",
     "smallest": 16,
     "smallestFine": 13,
-    "bytes": 12928,
+    "bytes": 13456,
     "subject": 37,
     "moment": 1140,
     "anims": 4
@@ -5399,7 +5399,7 @@
     "href": "the link",
     "smallest": 16,
     "smallestFine": 13,
-    "bytes": 12928,
+    "bytes": 13456,
     "subject": 37,
     "moment": 1140,
     "anims": 4
@@ -7377,7 +7377,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 337,
+    "chars": 383,
     "h1": 1
    },
    "limit": "",
@@ -7497,7 +7497,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "calls": 26,
+    "calls": 28,
     "late": []
    },
    "limit": "",
@@ -7833,7 +7833,7 @@
    "value": {
     "missing": [],
     "unknown": [],
-    "declared": 8
+    "declared": 9
    },
    "limit": "",
    "owner": "KEEP",
@@ -8151,7 +8151,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "leaves": 13,
+    "leaves": 18,
     "off": []
    },
    "limit": "",
@@ -8272,7 +8272,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "rounded": 184,
+    "rounded": 185,
     "off": []
    },
    "limit": "",
@@ -8317,7 +8317,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "rounded": 26,
+    "rounded": 27,
     "off": []
    },
    "limit": "",
@@ -8332,7 +8332,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "rounded": 24,
+    "rounded": 25,
     "off": []
    },
    "limit": "",
@@ -8347,7 +8347,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "rounded": 186,
+    "rounded": 187,
     "off": []
    },
    "limit": "",
@@ -8422,7 +8422,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "rounded": 175,
+    "rounded": 176,
     "off": []
    },
    "limit": "",
@@ -8437,7 +8437,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "rounded": 175,
+    "rounded": 176,
     "off": []
    },
    "limit": "",
@@ -8452,7 +8452,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "rounded": 6,
+    "rounded": 8,
     "off": []
    },
    "limit": "",
@@ -9041,7 +9041,7 @@
    "value": {
     "controls": 9,
     "passing": [
-     ".wm",
+     ".lk",
      ".place",
      ".place#2",
      ".place#3",
@@ -9067,7 +9067,7 @@
    "value": {
     "controls": 9,
     "passing": [
-     ".wm",
+     ".lk",
      ".place",
      ".place#2",
      ".place#3",
@@ -9201,7 +9201,7 @@
    "value": {
     "controls": 15,
     "passing": [
-     ".wm",
+     ".lk",
      ".place",
      ".place#2",
      ".place#3",
@@ -9233,7 +9233,7 @@
    "value": {
     "controls": 15,
     "passing": [
-     ".wm",
+     ".lk",
      ".place",
      ".place#2",
      ".place#3",
@@ -9265,7 +9265,7 @@
    "value": {
     "controls": 10,
     "passing": [
-     ".wm",
+     ".lk",
      ".place",
      ".place#2",
      ".place#3",
@@ -9292,7 +9292,7 @@
    "value": {
     "controls": 10,
     "passing": [
-     ".wm",
+     ".lk",
      ".place",
      ".place#2",
      ".place#3",
@@ -9471,7 +9471,7 @@
    "value": {
     "controls": 7,
     "passing": [
-     ".wm",
+     ".lk",
      ".place",
      ".place#2",
      ".place#3",
@@ -9495,7 +9495,7 @@
    "value": {
     "controls": 7,
     "passing": [
-     ".wm",
+     ".lk",
      ".place",
      ".place#2",
      ".place#3",
@@ -9519,7 +9519,7 @@
    "value": {
     "controls": 7,
     "passing": [
-     ".wm",
+     ".lk",
      ".place",
      ".place#2",
      ".place#3",
@@ -9543,7 +9543,7 @@
    "value": {
     "controls": 7,
     "passing": [
-     ".wm",
+     ".lk",
      ".place",
      ".place#2",
      ".place#3",
@@ -9565,8 +9565,10 @@
    "size": "1280x800",
    "status": "pass",
    "value": {
-    "controls": 3,
+    "controls": 5,
     "passing": [
+     ".su-alt",
+     ".su-alt#2",
      ".field",
      ".field#2",
      ".btn"
@@ -9585,8 +9587,10 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "controls": 3,
+    "controls": 5,
     "passing": [
+     ".su-alt",
+     ".su-alt#2",
      ".field",
      ".field#2",
      ".btn"
@@ -9879,7 +9883,7 @@
    "value": {
     "controls": 9,
     "passing": [
-     ".wm",
+     ".lk",
      ".place",
      ".place#2",
      ".place#3",
@@ -9905,7 +9909,7 @@
    "value": {
     "controls": 9,
     "passing": [
-     ".wm",
+     ".lk",
      ".place",
      ".place#2",
      ".place#3",
@@ -10031,7 +10035,7 @@
    "value": {
     "controls": 15,
     "passing": [
-     ".wm",
+     ".lk",
      ".place",
      ".place#2",
      ".place#3",
@@ -10063,7 +10067,7 @@
    "value": {
     "controls": 15,
     "passing": [
-     ".wm",
+     ".lk",
      ".place",
      ".place#2",
      ".place#3",
@@ -10095,7 +10099,7 @@
    "value": {
     "controls": 10,
     "passing": [
-     ".wm",
+     ".lk",
      ".place",
      ".place#2",
      ".place#3",
@@ -10122,7 +10126,7 @@
    "value": {
     "controls": 10,
     "passing": [
-     ".wm",
+     ".lk",
      ".place",
      ".place#2",
      ".place#3",
@@ -10301,7 +10305,7 @@
    "value": {
     "controls": 7,
     "passing": [
-     ".wm",
+     ".lk",
      ".place",
      ".place#2",
      ".place#3",
@@ -10325,7 +10329,7 @@
    "value": {
     "controls": 7,
     "passing": [
-     ".wm",
+     ".lk",
      ".place",
      ".place#2",
      ".place#3",
@@ -10349,7 +10353,7 @@
    "value": {
     "controls": 7,
     "passing": [
-     ".wm",
+     ".lk",
      ".place",
      ".place#2",
      ".place#3",
@@ -10373,7 +10377,7 @@
    "value": {
     "controls": 7,
     "passing": [
-     ".wm",
+     ".lk",
      ".place",
      ".place#2",
      ".place#3",
@@ -10395,8 +10399,10 @@
    "size": "1280x800",
    "status": "pass",
    "value": {
-    "controls": 3,
+    "controls": 5,
     "passing": [
+     ".su-alt",
+     ".su-alt#2",
      ".field",
      ".field#2",
      ".btn"
@@ -10415,8 +10421,10 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "controls": 3,
+    "controls": 5,
     "passing": [
+     ".su-alt",
+     ".su-alt#2",
      ".field",
      ".field#2",
      ".btn"
@@ -10513,8 +10521,8 @@
      "ground": "#4f46e5"
     },
     "reverse": {
-     "a1": 59,
-     "a2": 56,
+     "a1": 54.8,
+     "a2": 48.7,
      "face": "front",
      "pressed": "false"
     }
@@ -10535,7 +10543,7 @@
     "front": null,
     "back": null,
     "liner": null,
-    "classes": 9,
+    "classes": 11,
     "off": [],
     "listed": true
    },
@@ -10555,7 +10563,7 @@
     "front": null,
     "back": null,
     "liner": null,
-    "classes": 10,
+    "classes": 12,
     "off": [],
     "listed": true
    },
@@ -10615,7 +10623,7 @@
     "front": null,
     "back": null,
     "liner": null,
-    "classes": 10,
+    "classes": 12,
     "off": [],
     "listed": true
    },
@@ -10635,7 +10643,7 @@
     "front": "#ffffff+img",
     "back": "#4f46e5+img",
     "liner": "#4f46e5",
-    "classes": 6,
+    "classes": 7,
     "off": [],
     "listed": true
    },
@@ -10655,7 +10663,7 @@
     "front": "#ffffff+img",
     "back": "#4f46e5+img",
     "liner": "#4f46e5",
-    "classes": 6,
+    "classes": 7,
     "off": [],
     "listed": true
    },
@@ -10675,7 +10683,7 @@
     "front": "#ffffff+img",
     "back": "#4f46e5+img",
     "liner": null,
-    "classes": 6,
+    "classes": 8,
     "off": [],
     "listed": true
    },
@@ -10695,7 +10703,7 @@
     "front": null,
     "back": null,
     "liner": null,
-    "classes": 4,
+    "classes": 6,
     "off": [],
     "listed": true
    },
@@ -10715,7 +10723,7 @@
     "front": null,
     "back": null,
     "liner": null,
-    "classes": 1,
+    "classes": 3,
     "off": [],
     "listed": true
    },
@@ -10735,7 +10743,7 @@
     "front": "#ffffff+img",
     "back": "#4f46e5+img",
     "liner": "#4f46e5",
-    "classes": 5,
+    "classes": 7,
     "off": [],
     "listed": true
    },
@@ -10755,7 +10763,7 @@
     "front": "#ffffff+img",
     "back": "#4f46e5+img",
     "liner": "#4f46e5",
-    "classes": 5,
+    "classes": 7,
     "off": [],
     "listed": true
    },
@@ -10775,7 +10783,7 @@
     "front": "#ffffff+img",
     "back": "#4f46e5+img",
     "liner": "#4f46e5",
-    "classes": 7,
+    "classes": 9,
     "off": [],
     "listed": true
    },
@@ -10795,7 +10803,7 @@
     "front": null,
     "back": null,
     "liner": null,
-    "classes": 3,
+    "classes": 5,
     "off": [],
     "listed": true
    },
@@ -10815,7 +10823,7 @@
     "front": "#ffffff+img",
     "back": "#4f46e5+img",
     "liner": "#4f46e5",
-    "classes": 6,
+    "classes": 8,
     "off": [],
     "listed": true
    },
@@ -10835,7 +10843,7 @@
     "front": "#ffffff+img",
     "back": null,
     "liner": "#4f46e5",
-    "classes": 6,
+    "classes": 8,
     "off": [],
     "listed": true
    },
@@ -10855,7 +10863,7 @@
     "front": "#ffffff+img",
     "back": "#4f46e5+img",
     "liner": "#4f46e5",
-    "classes": 6,
+    "classes": 8,
     "off": [],
     "listed": true
    },
@@ -10875,7 +10883,7 @@
     "front": null,
     "back": null,
     "liner": null,
-    "classes": 3,
+    "classes": 5,
     "off": [],
     "listed": true
    },
@@ -10895,7 +10903,7 @@
     "front": null,
     "back": null,
     "liner": null,
-    "classes": 3,
+    "classes": 5,
     "off": [],
     "listed": true
    },
@@ -10915,7 +10923,7 @@
     "front": null,
     "back": null,
     "liner": null,
-    "classes": 1,
+    "classes": 3,
     "off": [],
     "listed": true
    },
@@ -10990,9 +10998,9 @@
    "value": {
     "press": 30,
     "another": 30,
-    "at": 0.1,
+    "at": 0.2,
     "disabled": 0,
-    "reachedMs": 11,
+    "reachedMs": 13,
     "running": {
      "key": 0,
      "wheel": 0,
@@ -11139,7 +11147,7 @@
     "limit": 3200,
     "worstShare": 0.9,
     "witness": {
-     "real": 2880.9993968290437,
+     "real": 2905.254364013672,
      "within": true,
      "late": 0
     }
@@ -11660,7 +11668,7 @@
     "deg100": 12.6,
     "deg80": 10,
     "minScale": 1,
-    "clickAfterInputMs": 94
+    "clickAfterInputMs": 90
    },
    "limit": "",
    "role": "pointer",
@@ -11691,12 +11699,12 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "peak": 263.5,
-    "step": 95.2,
+    "peak": 253.7,
+    "step": 94.7,
     "first": [
-     240,
-     247,
-     264
+     254,
+     249,
+     248
     ]
    },
    "limit": "",
@@ -11753,7 +11761,7 @@
    "status": "pass",
    "value": {
     "total": 900,
-    "addressAt": -19
+    "addressAt": -17
    },
    "limit": "",
    "owner": "KEEP",
@@ -12631,7 +12639,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "calls": 26,
+    "calls": 28,
     "bad": []
    },
    "limit": "",
@@ -12704,7 +12712,7 @@
    "value": {
     "total": 220,
     "effective": 220,
-    "revertAt": 1411.4,
+    "revertAt": 1413.6,
     "revert": [
      140
     ]
@@ -13133,7 +13141,7 @@
    "status": "pass",
    "value": {
     "names": 38,
-    "wm": 17,
+    "wm": 15,
     "code": 17,
     "largest": 38
    },
@@ -13152,7 +13160,7 @@
    "status": "pass",
    "value": {
     "names": 38,
-    "wm": 17,
+    "wm": 15,
     "code": 17,
     "largest": 38
    },
@@ -13171,7 +13179,7 @@
    "status": "pass",
    "value": {
     "names": 38,
-    "wm": 17,
+    "wm": 15,
     "code": 17,
     "largest": 38
    },
@@ -13712,7 +13720,7 @@
     "emblem": 3.8,
     "tile": 1.2,
     "glyphPx": 7320,
-    "tilePx": 108603,
+    "tilePx": 108604,
     "reads": "glyph"
    },
    "limit": ">= 3",
@@ -14814,7 +14822,7 @@
     "flap20to160Ms": 290,
     "flap5to96Ms": 260,
     "flap5to96MsReal": 267,
-    "firstMoveMsReal": 259
+    "firstMoveMsReal": 275
    },
    "limit": ">= 250",
    "owner": "W2",
@@ -14882,7 +14890,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "startAt": 3
+    "startAt": 4
    },
    "limit": "<= 140",
    "role": "start",
@@ -15151,16 +15159,16 @@
     "off": null,
     "on": 4000,
     "cold": {
-     "startedAt": 1113,
+     "startedAt": 1140,
      "calls": 38,
-     "spread": 6,
+     "spread": 8,
      "after": "open"
     },
     "at800": "sealed",
     "email": {
-     "startedAt": 1191,
+     "startedAt": 1202,
      "calls": 38,
-     "spread": 4,
+     "spread": 5,
      "after": "open"
     },
     "emailScene": "redeem"
@@ -16922,6 +16930,10 @@
     "sentence": "One of the plans Glenmara House gives each year, kept for you."
    },
    {
+    "state": "give",
+    "sentence": "Signal Studio"
+   },
+   {
     "state": "mint",
     "sentence": "Change their names or date"
    },
@@ -16952,6 +16964,10 @@
    {
     "state": "mint",
     "sentence": "Showing the link and code is noted in the plan's history."
+   },
+   {
+    "state": "mint",
+    "sentence": "Signal Studio"
    },
    {
     "state": "mint",
@@ -16996,6 +17012,10 @@
    {
     "state": "handover",
     "sentence": "Shown today at 10:40 by Dara Flynn."
+   },
+   {
+    "state": "handover",
+    "sentence": "Signal Studio"
    },
    {
     "state": "handover",
@@ -17059,6 +17079,10 @@
    },
    {
     "state": "handover-show",
+    "sentence": "Signal Studio"
+   },
+   {
+    "state": "handover-show",
     "sentence": "Still sealed."
    },
    {
@@ -17084,6 +17108,10 @@
    {
     "state": "print",
     "sentence": "One sheet of A4 makes their card, with their names on the front and the way in on the back."
+   },
+   {
+    "state": "print",
+    "sentence": "Signal Studio"
    },
    {
     "state": "email",
@@ -17339,6 +17367,10 @@
    },
    {
     "state": "redeem",
+    "sentence": "Signal Studio"
+   },
+   {
+    "state": "redeem",
     "sentence": "Turn it over for the cover of your plan."
    },
    {
@@ -17352,6 +17384,10 @@
    {
     "state": "redeem-nonames",
     "sentence": "One of the plans Glenmara House gives each year, kept for you."
+   },
+   {
+    "state": "redeem-nonames",
+    "sentence": "Signal Studio"
    },
    {
     "state": "redeem-nonames",
@@ -17370,6 +17406,10 @@
     "sentence": "Open it"
    },
    {
+    "state": "redeem-sealed",
+    "sentence": "Signal Studio"
+   },
+   {
     "state": "flipped",
     "sentence": "A spare key."
    },
@@ -17380,6 +17420,10 @@
    {
     "state": "flipped",
     "sentence": "One of the plans Glenmara House gives each year, kept for you."
+   },
+   {
+    "state": "flipped",
+    "sentence": "Signal Studio"
    },
    {
     "state": "flipped",
@@ -17396,6 +17440,10 @@
    {
     "state": "flipped-nonames",
     "sentence": "One of the plans Glenmara House gives each year, kept for you."
+   },
+   {
+    "state": "flipped-nonames",
+    "sentence": "Signal Studio"
    },
    {
     "state": "flipped-nonames",
@@ -17415,6 +17463,14 @@
    },
    {
     "state": "start",
+    "sentence": "Continue with Apple"
+   },
+   {
+    "state": "start",
+    "sentence": "Continue with Google"
+   },
+   {
+    "state": "start",
     "sentence": "Email address"
    },
    {
@@ -17428,6 +17484,22 @@
    {
     "state": "start",
     "sentence": "STAND-IN · THE APP'S SIGN-UP PAGE · APP.SIGNALSTUDIO.IE"
+   },
+   {
+    "state": "start",
+    "sentence": "Signal Studio"
+   },
+   {
+    "state": "start",
+    "sentence": "or"
+   },
+   {
+    "state": "gone",
+    "sentence": "Signal Studio"
+   },
+   {
+    "state": "gone-started",
+    "sentence": "Signal Studio"
    },
    {
     "state": "register",
@@ -17464,6 +17536,10 @@
    {
     "state": "register",
     "sentence": "STAND-IN · YOUR REGISTER, AT REST"
+   },
+   {
+    "state": "register",
+    "sentence": "Signal Studio"
    },
    {
     "state": "register",
@@ -17531,6 +17607,10 @@
    },
    {
     "state": "register-started",
+    "sentence": "Signal Studio"
+   },
+   {
+    "state": "register-started",
     "sentence": "Started"
    },
    {
@@ -17545,6 +17625,7 @@
   "gone": [
    "FROM",
    "The ringed square of your 80 seals it.",
+   "signal studio",
    "BY HAND · 9 APR",
    "BY HAND · TODAY",
    "BY HAND · YESTERDAY",
@@ -17582,18 +17663,7 @@
   ]
  },
  "exceptions": [],
- "limitsChanged": [
-  {
-   "key": "EM-07.minFinePx",
-   "was": null,
-   "now": 13
-  },
-  {
-   "key": "EM-07.why",
-   "was": null,
-   "now": "the footer fine print, .em-fine, is excepted from the 16 floor (founder: two small grey lines) but holds its own floor at 13"
-  }
- ],
+ "limitsChanged": [],
  "retired": [],
  "fixedFrames": "not asked (--frames)",
  "legacy": {
@@ -17602,143 +17672,143 @@
  "witness": {
   "OPEN-06.1440x900": {
    "real": 267,
-   "firstMove": 259,
+   "firstMove": 275,
    "late": 0
   },
   "MOT-01": {
-   "real": 2881,
+   "real": 2905,
    "stepped": 2950.1,
    "late": 0
   }
  },
  "timing": {
-  "S": 51,
-  "sweep": 9171,
-  "VEN": 5245,
-  "OPEN": 36095,
-  "MOT": 23241,
-  "OBJ": 9726,
-  "END": 4893,
-  "A11Y": 21670,
-  "RM": 19926,
-  "FORCED": 685,
-  "PRINT": 2146,
-  "KEEP": 4458,
-  "total": 137486
+  "S": 74,
+  "sweep": 10107,
+  "VEN": 6214,
+  "OPEN": 37072,
+  "MOT": 23474,
+  "OBJ": 10916,
+  "END": 4906,
+  "A11Y": 22003,
+  "RM": 20410,
+  "FORCED": 756,
+  "PRINT": 2917,
+  "KEEP": 5300,
+  "total": 144354
  },
  "timingById": {
-  "VEN-01": 601,
-  "VEN-02": 140,
-  "VEN-03": 165,
-  "VEN-04": 109,
-  "VEN-05": 96,
-  "VEN-06": 69,
-  "VEN-07": 242,
-  "VEN-08": 317,
-  "VEN-09": 178,
-  "VEN-10": 286,
-  "VEN-11": 608,
-  "VEN-12": 163,
-  "VEN-13": 186,
-  "VEN-14": 315,
-  "VEN-15": 286,
-  "VEN-16": 257,
-  "CUST-03": 1227,
-  "OPEN-01": 3158,
-  "OPEN-02": 511,
-  "OPEN-03": 735,
-  "OPEN-04": 10497,
-  "OPEN-05": 526,
-  "OPEN-06": 1585,
-  "OPEN-07": 2083,
-  "OPEN-08": 84,
-  "OPEN-09": 6104,
-  "OPEN-10": 2885,
-  "OPEN-11": 166,
-  "OPEN-12": 75,
-  "OPEN-13": 167,
-  "OPEN-15": 3485,
-  "OPEN-16": 4033,
-  "G0-06": 9240,
-  "MOT-15": 4401,
+  "VEN-01": 742,
+  "VEN-02": 160,
+  "VEN-03": 217,
+  "VEN-04": 174,
+  "VEN-05": 164,
+  "VEN-06": 120,
+  "VEN-07": 337,
+  "VEN-08": 376,
+  "VEN-09": 224,
+  "VEN-10": 335,
+  "VEN-11": 659,
+  "VEN-12": 257,
+  "VEN-13": 216,
+  "VEN-14": 368,
+  "VEN-15": 325,
+  "VEN-16": 287,
+  "CUST-03": 1253,
+  "OPEN-01": 3171,
+  "OPEN-02": 540,
+  "OPEN-03": 730,
+  "OPEN-04": 11433,
+  "OPEN-05": 514,
+  "OPEN-06": 1583,
+  "OPEN-07": 2084,
+  "OPEN-08": 83,
+  "OPEN-09": 6079,
+  "OPEN-10": 2847,
+  "OPEN-11": 161,
+  "OPEN-12": 79,
+  "OPEN-13": 133,
+  "OPEN-15": 3594,
+  "OPEN-16": 4041,
+  "G0-06": 9241,
+  "MOT-15": 4450,
   "MOT-16": 1,
-  "MOT-17": 1,
-  "MOT-18": 0,
+  "MOT-17": 0,
+  "MOT-18": 1,
   "MOT-12": 0,
-  "MOT-05": 1,
-  "MOT-01": 1365,
+  "MOT-05": 0,
+  "MOT-01": 1368,
   "MOT-02": 1,
   "MOT-03": 0,
-  "MOT-04": 0,
+  "MOT-04": 1,
   "MOT-20": 0,
-  "MOT-07": 81,
-  "MOT-19": 1,
-  "MOT-10": 2540,
-  "MOT-08": 760,
-  "MOT-09": 582,
-  "MOT-11": 320,
-  "MOT-13": 230,
-  "MOT-14": 122,
-  "MOT-06": 3595,
-  "OBJ-01": 545,
-  "OBJ-02": 1597,
-  "OBJ-03": 658,
-  "OBJ-04": 793,
-  "OBJ-05": 245,
-  "OBJ-06": 388,
-  "OBJ-07": 100,
-  "OBJ-08": 473,
-  "OBJ-09": 1327,
-  "OBJ-10": 148,
-  "OBJ-11": 406,
-  "OBJ-12": 103,
-  "OBJ-13": 1548,
-  "OBJ-14": 1193,
-  "OBJ-15": 70,
-  "OBJ-16": 131,
-  "END-01": 360,
-  "END-02": 91,
+  "MOT-07": 84,
+  "MOT-19": 2,
+  "MOT-10": 2529,
+  "MOT-08": 762,
+  "MOT-09": 585,
+  "MOT-11": 318,
+  "MOT-13": 231,
+  "MOT-14": 125,
+  "MOT-06": 3775,
+  "OBJ-01": 518,
+  "OBJ-02": 1778,
+  "OBJ-03": 753,
+  "OBJ-04": 998,
+  "OBJ-05": 252,
+  "OBJ-06": 361,
+  "OBJ-07": 119,
+  "OBJ-08": 485,
+  "OBJ-09": 1408,
+  "OBJ-10": 178,
+  "OBJ-11": 518,
+  "OBJ-12": 119,
+  "OBJ-13": 1869,
+  "OBJ-14": 1355,
+  "OBJ-15": 68,
+  "OBJ-16": 137,
+  "END-01": 389,
+  "END-02": 89,
   "END-03": 0,
-  "END-04": 77,
-  "END-05": 134,
-  "END-06": 80,
-  "END-07": 186,
-  "EM-01": 150,
-  "EM-02": 91,
-  "EM-03": 59,
-  "EM-04": 1665,
-  "EM-05": 67,
-  "EM-06": 213,
-  "EM-07": 1720,
-  "A11Y-01": 6017,
-  "A11Y-02": 6241,
-  "A11Y-04": 7319,
+  "END-04": 80,
+  "END-05": 138,
+  "END-06": 70,
+  "END-07": 190,
+  "EM-01": 167,
+  "EM-02": 94,
+  "EM-03": 74,
+  "EM-04": 1664,
+  "EM-05": 85,
+  "EM-06": 221,
+  "EM-07": 1645,
+  "A11Y-01": 5390,
+  "A11Y-02": 6836,
+  "A11Y-04": 7668,
   "A11Y-05": 0,
-  "A11Y-07": 179,
-  "A11Y-10": 386,
-  "A11Y-11": 1050,
-  "A11Y-12": 478,
-  "RM-01": 17299,
-  "RM-02": 1268,
-  "RM-03": 1359,
-  "A11Y-08": 685,
-  "PRINT-01": 433,
-  "PRINT-02": 93,
-  "PRINT-03": 106,
-  "PRINT-04": 101,
-  "PRINT-05": 200,
-  "PRINT-06": 448,
-  "PRINT-07": 95,
-  "QR-01": 664,
-  "QR-02": 5,
-  "QR-03": 1,
+  "A11Y-07": 212,
+  "A11Y-10": 423,
+  "A11Y-11": 1092,
+  "A11Y-12": 382,
+  "RM-01": 17690,
+  "RM-02": 1367,
+  "RM-03": 1353,
+  "A11Y-08": 756,
+  "PRINT-01": 542,
+  "PRINT-02": 119,
+  "PRINT-03": 127,
+  "PRINT-04": 129,
+  "PRINT-05": 251,
+  "PRINT-06": 598,
+  "PRINT-07": 130,
+  "QR-01": 1010,
+  "QR-02": 11,
+  "QR-03": 0,
   "KEEP-01": 1,
-  "KEEP-04": 1829,
-  "KEEP-07": 1963,
-  "KEEP-02": 153,
-  "KEEP-03": 103,
-  "KEEP-09": 111,
-  "KEEP-11": 298
+  "KEEP-04": 1930,
+  "KEEP-07": 2224,
+  "KEEP-02": 254,
+  "KEEP-03": 156,
+  "KEEP-09": 202,
+  "KEEP-11": 533
  },
- "ranAt": "2026-12-07T21:18:53.319Z"
+ "ranAt": "2026-12-07T22:53:07.187Z"
 }

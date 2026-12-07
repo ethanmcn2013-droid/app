@@ -101,11 +101,23 @@ svg { display: block; }
 .q { color: var(--fg3); }
 .nw { white-space: nowrap; }
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; font-size: 13px; line-height: 18px; color: #ffffff; background-color: #111111; }
-.wm { font-weight: 600; font-size: 17px; line-height: 24px; letter-spacing: -0.03em; color: var(--fg); white-space: nowrap; }
-.wm::after { content: ""; display: inline-block; width: 0.2em; height: 0.2em; margin-left: 0.07em; border-radius: 0; background-color: var(--acc, #6f68ee); }
-.wm.is-13 { font-size: 13px; line-height: 18px; }
-a.wm { position: relative; display: inline-flex; align-items: baseline; }
-a.wm::before { content: ""; position: absolute; inset: -12px -8px; }
+/* the lockup, as the App's sidebar carries it: the ring-and-dot mark, then "Signal Studio" in 600 at -0.01em. The mark
+   is about 1.7 times the name's size and the gap about 0.64 of it, both on one line. In Geist the capitals' centre
+   falls on the line box's centre (ascent 1.0, descent 0.27, cap height 0.71 of the size), so the mark is centred on
+   the line box and so on the capitals. It overhangs the line box by equal negative margins: the lockup takes only its
+   name's line, and nothing moves where the old wordmark stood. The mark takes its ground's --acc. */
+.lk { --lkm: 28px; --lkg: 11px; --lkl: 24px; display: inline-flex; align-items: center; gap: var(--lkg); height: var(--lkl); font-weight: 600; font-size: 17px; line-height: var(--lkl); letter-spacing: -0.01em; color: var(--fg); white-space: nowrap; vertical-align: top; }
+.lk-m { flex: none; display: block; width: var(--lkm); height: var(--lkm); margin: calc((var(--lkl) - var(--lkm)) / 2) 0; overflow: visible; }
+.lk-r { fill: none; stroke: var(--acc, #6f68ee); }
+.lk-d { fill: var(--acc, #6f68ee); }
+.lk-n { display: block; }
+.lk.is-11 { --lkm: 18px; --lkg: 7px; --lkl: 16px; font-size: 11px; }
+.lk.is-12 { --lkm: 20px; --lkg: 8px; --lkl: 16px; font-size: 12px; }
+.lk.is-13 { --lkm: 22px; --lkg: 8px; --lkl: 18px; font-size: 13px; }
+.lk.is-15 { --lkm: 26px; --lkg: 10px; --lkl: 20px; font-size: 15px; }
+.lk.is-28 { --lkm: 48px; --lkg: 18px; --lkl: 36px; font-size: 28px; }
+a.lk { position: relative; border-radius: 4px; }
+a.lk::before { content: ""; position: absolute; inset: -12px -8px; }
 
 /* ---- controls --------------------------------------------------------- */
 .btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 8px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--fg); background-color: var(--none); box-shadow: inset 0 0 0 1px var(--rule2); white-space: nowrap; }
@@ -282,21 +294,14 @@ html:not(.anim) .obj[data-face="front"] .face-back, html:not(.anim) .obj[data-fa
 .f-date.is-empty { color: rgba(17, 17, 17, 0.62); }
 .obj.is-m .f-date, .obj.is-s .f-date { font-size: 11px; line-height: 16px; }
 .obj.is-s .f-date { margin-top: 2px; }
-.f-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 22px; padding-top: 12px; box-shadow: inset 0 1px 0 rgba(17, 17, 17, 0.12); }
+.f-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; padding-top: 12px; box-shadow: inset 0 1px 0 rgba(17, 17, 17, 0.12); }
 .f-foot .s13 { color: rgba(17, 17, 17, 0.72); }
 .obj.is-m .f-foot { margin-top: 18px; padding-top: 10px; }
 .obj.is-s .f-foot { margin-top: 10px; padding-top: 7px; justify-content: flex-end; }
 .obj.is-s .f-foot .s13 { display: none; }
-.face .wm.is-13 { font-size: 13px; line-height: 18px; }
-.obj.is-s .face .wm.is-13 { font-size: 11px; line-height: 16px; }
-.face-front .wm { color: #111111; --acc: #4f46e5; }
-/* on the object the wordmark's square stop sits outside its letters' box, so the line's box is only its letters;
-   a right margin the stop's width and gap in whole pixels keeps the lockup flush with the rule and centred on the envelope */
-.obj .wm { position: relative; display: inline-block; --wmp: 4px; margin-right: var(--wmp); }
-/* the stop sits on the baseline, where the inline stop sat: the line's foot less the baseline, in whole pixels */
-.obj .wm::after { position: absolute; left: 100%; bottom: var(--wmb, 5px); margin-left: 0.07em; }
-.obj.is-s .face .wm.is-13 { --wmb: 4px; --wmp: 3px; }
-.obj.is-s .ob-wm { --wmp: 3px; }
+.face-front .lk { color: #111111; --acc: #4f46e5; }
+/* on the small object the 13 lockup steps to 11, its mark with it */
+.obj.is-s .face .lk.is-13, .obj.is-s .ob-wm { --lkm: 18px; --lkg: 7px; --lkl: 16px; font-size: 11px; }
 
 /* the back: the cover of their plan. Their names as its title, the whole
    seal pressed into the indigo at its centre with its ampersand, and the code
@@ -335,52 +340,60 @@ html:not(.anim) .obj[data-face="front"] .face-back, html:not(.anim) .obj[data-fa
 .cv-told { margin-bottom: 14px; font-size: 13px; line-height: 18px; color: #ffffff; text-wrap: pretty; }
 .obj.is-m .cv-told { margin-bottom: 10px; }
 .obj.is-s .cv-told { margin-bottom: 6px; font-size: 11px; line-height: 16px; }
-.cv-print { margin-top: 14px; margin-bottom: -5px; }
-.obj.is-m .cv-print { margin-top: 12px; margin-bottom: -4px; }
-.obj.is-s .cv-print { margin-top: 8px; margin-bottom: -3px; }
-/* the imprint: its square stop sits outside the text's own box, so the line's box is only its letters */
-.cv-wm { position: relative; display: inline-block; font-weight: 600; font-size: 17px; line-height: 24px; letter-spacing: -0.03em; color: #ffffff; white-space: nowrap; }
-.cv-wm::after { content: ""; position: absolute; left: 100%; bottom: 6px; width: 0.2em; height: 0.2em; margin-left: 0.06em; background-color: #ffffff; }
-.obj.is-m .cv-wm { font-size: 15px; line-height: 20px; }
-.obj.is-m .cv-wm::after { bottom: 5px; }
-.obj.is-s .cv-wm { font-size: 12px; line-height: 16px; }
-.obj.is-s .cv-wm::after { bottom: 4px; }
-/* the bookplate: a small label pasted at the foot */
-.cv-key { flex: none; border-radius: 6px; padding: 10px 12px 12px; background-color: #4338ca; box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.14), 1px 1px 0 rgba(17, 17, 17, 0.24); }
-.obj.is-m .cv-key { padding: 8px 10px 10px; }
-.obj.is-s .cv-key { border-radius: 4px; padding: 6px 8px; }
-.obj.is-flat .cv-key { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.36); }
-.b-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 24px; }
-.obj.is-s .b-row { min-height: 16px; }
+.cv-print { margin-top: 20px; margin-bottom: -5px; }
+.obj.is-m .cv-print { margin-top: 18px; margin-bottom: -4px; }
+.obj.is-s .cv-print { margin-top: 10px; margin-bottom: -3px; }
+/* the imprint: the lockup in white, mark and name; an indigo mark would vanish on the indigo cover */
+.cv-wm { color: #ffffff; --acc: #ffffff; }
+.obj.is-m .cv-wm { --lkm: 22px; --lkg: 8px; --lkl: 18px; font-size: 13px; }
+.obj.is-s .cv-wm { --lkm: 20px; --lkg: 8px; --lkl: 16px; font-size: 12px; }
+/* the spare key: the code, set as part of the cover and not pasted on it */
+.cv-key { flex: none; position: relative; }
 .b-lab { font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: #ffffff; }
-.b-code { position: relative; display: block; margin-top: 4px; min-width: 17ch; min-height: 24px; font-family: var(--mono); font-weight: 400; font-size: 17px; line-height: 24px; letter-spacing: 0; color: #ffffff; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.b-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 12px; row-gap: 6px; }
+.b-code { position: relative; display: block; flex: 0 1 auto; min-width: 0; min-height: 24px; font-family: var(--mono); font-weight: 400; font-size: 17px; line-height: 24px; letter-spacing: 0; color: #ffffff; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .b-code > span { position: relative; }
 .b-code.is-dn { font-size: 15px; line-height: 20px; min-height: 20px; }
 .b-code.is-dn2 { font-size: 13px; line-height: 18px; min-height: 18px; }
-.obj.is-m .b-code { margin-top: 2px; font-size: 15px; line-height: 20px; min-height: 20px; }
+.obj.is-m .b-code { font-size: 15px; line-height: 20px; min-height: 20px; }
 .obj.is-m .b-code.is-dn { font-size: 13px; line-height: 18px; min-height: 18px; }
 .obj.is-m .b-code.is-dn2 { font-size: 12px; line-height: 16px; min-height: 16px; }
-.obj.is-s .b-code { margin-top: 2px; font-size: 13px; line-height: 18px; min-height: 18px; }
+.obj.is-s .b-row { margin-top: 2px; }
+.obj.is-s .b-code { font-size: 13px; line-height: 18px; min-height: 18px; }
 .obj.is-s .b-code.is-dn { font-size: 12px; line-height: 16px; min-height: 16px; }
 .obj.is-s .b-code.is-dn2 { font-size: 11px; line-height: 16px; min-height: 16px; }
-.b-sel { position: absolute; left: -4px; top: 0; bottom: 0; width: calc(17ch + 8px); border-radius: 4px; background-color: rgba(255, 255, 255, 0.2); transform-origin: 0 50%; opacity: 0; }
+/* the wash reaches 4 px past the code on each side by two offset copies of itself, which a scroll width does not count */
+.b-sel { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: 4px; background-color: rgba(255, 255, 255, 0.2); box-shadow: -4px 0 0 0 rgba(255, 255, 255, 0.2), 4px 0 0 0 rgba(255, 255, 255, 0.2); transform-origin: 0 50%; opacity: 0; }
 .b-code.is-sel .b-sel { opacity: 1; }
 .b-note { margin-top: 6px; font-size: 13px; line-height: 18px; color: #ffffff; text-wrap: pretty; }
 .obj.is-m .b-note { font-size: 12px; line-height: 16px; }
-.obj.is-s .b-note { margin-top: 0; font-size: 11px; line-height: 16px; }
+.obj.is-s .b-note { margin-top: 2px; font-size: 11px; line-height: 16px; }
 .obj.is-tight .cv-told, .obj.is-tight .b-note { font-size: 12px; line-height: 16px; }
-.b-sealed { margin-top: 6px; display: flex; align-items: center; gap: 12px; }
-.b-sealed .slot { flex: none; display: flex; gap: 4px; }
-.b-sealed .slot i { width: 6px; height: 6px; border-radius: 999px; background-color: #ffffff; }
+/* the dots sit on the note's first line: a box one line high, dots centred in it, so a two-line note keeps them by its first line */
+.b-sealed { margin-top: 6px; display: flex; align-items: flex-start; gap: 12px; }
+.b-sealed .b-dots { flex: none; display: flex; align-items: center; gap: 4px; height: 18px; }
+.obj.is-m .b-sealed .b-dots, .obj.is-s .b-sealed .b-dots, .obj.is-tight .b-sealed .b-dots { height: 16px; }
+.b-sealed .b-dots i { width: 6px; height: 6px; border-radius: 999px; background-color: #ffffff; }
 .b-sealed .b-note { margin-top: 0; }
-.cv-key .btn.is-text { position: relative; z-index: 2; }
 .cv-key .cp:not(.is-done) > .cp-done { display: none; }
-.btn.is-text { min-height: 0; padding: 0; border-radius: 0; box-shadow: none; background-color: rgba(255, 255, 255, 0); font-size: 13px; line-height: 18px; color: #ffffff; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.5); text-decoration-thickness: 1px; text-underline-offset: 6px; }
-.btn.is-text .cp > span { gap: 6px; }
-.btn.is-text::after { content: ""; position: absolute; inset: -13px -10px; }
-.obj.is-s .btn.is-text { font-size: 11px; line-height: 16px; }
-.obj.is-s .btn.is-text::after { inset: -14px -10px; }
-@media (hover: hover) and (pointer: fine) { .btn.is-text:not(:disabled):hover { background-color: rgba(255, 255, 255, 0); box-shadow: none; text-decoration-color: #ffffff; } }
+/* the copy control: a small key filled with the cover's own white, no outline and no underline, 28 high */
+.btn.is-key { flex: none; z-index: 2; min-height: 28px; padding: 0 10px; border-radius: 6px; box-shadow: none; background-color: rgba(255, 255, 255, 0.16); font-size: 13px; line-height: 18px; color: #ffffff; }
+.btn.is-key::before { background-color: rgba(255, 255, 255, 0.14); }
+.btn.is-key .cp > span { gap: 6px; }
+/* its target reaches 44 high past the key's own 28, as the old text link's did */
+.btn.is-key::after { content: ""; position: absolute; inset: -8px -6px; }
+.obj.is-s .btn.is-key { min-height: 24px; padding: 0 8px; border-radius: 4px; font-size: 11px; line-height: 16px; }
+
+/* the label on the rule: the label opens a hairline that runs to the cover's edge, as a section mark on a printed
+   page. Drawn against a plain hairline over the label, a plate pressed in the seal's blind language and a perforated
+   stub across the cover; this is the one that reads as part of the cover, with the least furniture */
+.b-lab { display: flex; align-items: center; gap: 10px; }
+.b-lab::after { content: ""; flex: 1 1 auto; height: 1px; background-color: rgba(255, 255, 255, 0.32); }
+.obj.is-s .b-lab { gap: 6px; }
+.b-row { margin-top: 6px; } /* the code section holds together at 6; the imprint stands clear of it */
+.cover .cv-told { margin-bottom: 16px; }
+.obj.is-m .cover .cv-told { margin-bottom: 10px; }
+.obj.is-s .cover .cv-told { margin-bottom: 4px; }
 
 /* ---- the envelope: one construction. A side-seam envelope folded from one
    sheet, with a pointed flap, a lined flap and a lined throat. 2 px corners. */
@@ -428,7 +441,6 @@ html:not(.anim) .obj[data-face="front"] .face-back, html:not(.anim) .obj[data-fa
 .obj.is-m .ob-what { margin-top: 10px; font-size: 13px; line-height: 18px; }
 .obj.is-s .ob-what { margin-top: 4px; font-size: 11px; line-height: 16px; }
 .ob-wm { margin-top: auto; color: #111111; --acc: #4f46e5; }
-.obj.is-s .ob-wm { font-size: 11px; line-height: 16px; }
 .o-flap { position: absolute; z-index: 4; left: 0; top: 0; width: var(--ew); height: var(--fd); }
 .of-hinge { position: absolute; inset: 0; transform-origin: 50% 0; transform: none; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .of-print { position: absolute; left: 0; right: 0; top: var(--cp); text-align: center; font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(17, 17, 17, 0.62); white-space: nowrap; }
@@ -688,7 +700,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
    ========================================================================== */
 .cp-page { position: relative; min-height: 100vh; display: flex; flex-direction: column; background-color: #111111; overflow: clip; }
 .cp-top { display: flex; align-items: center; justify-content: space-between; height: 64px; padding: 0 40px; flex: none; }
-.cp-top .wm { --acc: #6f68ee; }
+.cp-top .lk { --acc: #6f68ee; }
 .cp-hero { flex: 1; display: grid; grid-template-columns: minmax(0, 520px) 384px; column-gap: 96px; justify-content: center; align-items: center; padding: 0 40px 56px; }
 .cp-words .kick { margin-bottom: 14px; }
 .cp-words .p20 { margin-top: 24px; max-width: 480px; }
@@ -743,13 +755,45 @@ html.anim .env-sealed .o-card { visibility: visible; }
 .su-form { width: 400px; }
 .su-form .h28 { max-width: 380px; }
 .su-form .p15 { margin-top: 10px; max-width: 380px; }
-.su-fields { margin-top: 28px; display: grid; gap: 16px; }
+/* other accounts first, as the App's own sign-up places them (clerk-appearance: block buttons, at the top, then its
+   divider): white on the sheet with the fields' hairline, the fields' height and radius, the provider's mark in a
+   fixed slot at the left and the label centred. Inert, as Continue is: real buttons that go nowhere */
+.su-alts { margin-top: 28px; display: grid; gap: 10px; }
+.su-alt { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center; width: 100%; height: 48px; padding: 0 48px; border-radius: 8px; background-color: #ffffff; box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.16); font-size: 15px; line-height: 20px; font-weight: 600; color: #111111; white-space: nowrap; }
+.su-alt::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background-color: rgba(17, 17, 17, 0.04); opacity: 0; pointer-events: none; }
+.su-alt svg { position: absolute; left: 16px; top: 50%; width: 18px; height: 18px; margin-top: -9px; }
+.su-alt .su-ap { margin-top: -10px; }
+@media (hover: hover) and (pointer: fine) { .su-alt:hover::before { opacity: 1; } }
+html.anim .su-alt { transition: transform 80ms var(--ease); }
+html.anim .su-alt::before { transition: opacity 140ms var(--ease); }
+html.anim .su-alt:active { transform: scale(0.98); }
+.su-or { display: flex; align-items: center; gap: 12px; margin: 18px 0; font-size: 13px; line-height: 18px; color: rgba(17, 17, 17, 0.62); }
+.su-or::before, .su-or::after { content: ""; flex: 1 1 auto; height: 1px; background-color: rgba(17, 17, 17, 0.12); }
+.su-fields { display: grid; gap: 16px; }
 .su-field { height: 48px; padding: 0 14px; font-size: 16px; line-height: 24px; background-color: rgba(17, 17, 17, 0); box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.16); }
 .su-field:focus { box-shadow: inset 0 0 0 1px #111111, 0 0 0 3px rgba(17, 17, 17, 0.08); }
-.su-go { margin-top: 8px; }
-.su-foot { position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: 24px; padding: 14px 0 20px; box-shadow: inset 0 1px 0 rgba(17, 17, 17, 0.12); }
+.su-go { margin-top: 8px; min-height: 48px; }
+/* a shorter window: the controls at 44, the spacing drawn in, so the column rests beside the names without a scroll */
+@media (max-height: 860px) {
+  .su-alts { margin-top: 22px; gap: 8px; }
+  .su-alt, .su-field { height: 44px; }
+  .su-go { min-height: 44px; margin-top: 4px; }
+  .su-or { margin: 14px 0; }
+  .su-fields { gap: 14px; }
+}
+/* shorter still: the two other accounts side by side, each named by its mark and its provider; "Continue with" stays in
+   each button's name */
+@media (max-height: 760px) {
+  .su-alts { grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+  .su-alt { padding: 0 12px 0 40px; }
+  .su-alt .su-alt-w { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .su-or { margin: 12px 0; }
+  .su-fields { gap: 12px; }
+  .su-form .f-label { margin-bottom: 6px; }
+}
+.su-foot { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 14px 0 20px; box-shadow: inset 0 1px 0 rgba(17, 17, 17, 0.12); }
 .su-foot .s13 { color: rgba(17, 17, 17, 0.72); }
-.su-foot .wm { --acc: #4f46e5; }
+.su-foot .lk { color: #111111; --acc: #4f46e5; }
 /* the stand-in, said once and out of the picture: one quiet line under the sheet */
 .su-note { flex: none; display: flex; align-items: center; height: 40px; padding: 0 24px; }
 .su-note.lab { color: rgba(17, 17, 17, 0.62); }
@@ -781,8 +825,9 @@ html.anim .env-sealed .o-card { visibility: visible; }
 .pc { position: relative; width: 352px; height: 496px; background-color: #ffffff; }
 .pc .plate { inset: 12px; padding: 20px; box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.14); }
 .pc.is-back .plate { box-shadow: inset 0 0 0 2px #4f46e5; padding: 22px; }
-.pc-wm { font-weight: 600; font-size: 28px; line-height: 36px; letter-spacing: -0.03em; color: #111111; white-space: nowrap; }
-.pc-wm::after { content: ""; display: inline-block; width: 0.2em; height: 0.2em; margin-left: 0.06em; background-color: #4f46e5; }
+/* on the print the mark keeps the print's rule for indigo, ink on an edge: its ring is an edge, its dot one small solid,
+   as the outlined seal keeps its ampersand */
+.pc-wm { color: #111111; --acc: #4f46e5; margin: 6px 0; } /* the 48 mark overhangs its name line by 6: the ring takes the plate inset on top as on the left */
 .pc-who { margin-top: 12px; }
 .pc-who .s13 { display: block; margin-top: 2px; }
 .pc-qr { margin-top: auto; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
@@ -800,7 +845,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
 .sheet-note .s13 { color: rgba(17, 17, 17, 0.72); max-width: 420px; }
 .sheet-foot { position: absolute; left: 45px; right: 45px; bottom: 48px; display: flex; justify-content: space-between; align-items: baseline; }
 .sheet-foot .lab { color: rgba(17, 17, 17, 0.62); }
-.sheet .wm { color: #111111; --acc: #4f46e5; }
+.sheet .lk { color: #111111; --acc: #4f46e5; }
 /* on paper every small word is printed in full-strength ink */
 .sheet, .sheet .g-paper { --fg: #111111; --fg2: #111111; --fg3: #111111; }
 .sheet .s13, .sheet .lab, .sheet .f-k, .pc .s13, .pc-qr .s13, .sheet [data-f] { color: #111111; }
@@ -1531,6 +1576,24 @@ html.anim .env-sealed .o-card { visibility: visible; }
     if (GRAM_GUARD.indexOf(bare(a + "&" + c)) >= 0) return empty;
     return '<div class="gram" aria-hidden="true"><span class="ini" data-ini="0">' + esc(a) + '</span><span class="amp">&amp;</span><span class="ini" data-ini="1">' + esc(c) + "</span></div>";
   }
+  /* the lockup, everywhere the name is shown: the App's ring-and-dot mark (src/lib/brand/suite-mark.tsx,
+     suiteMarkMetrics on a transparent canvas: outer = canvas - 1, ring stroke 8.5% of it and never under 1.25, dot
+     41% of it), then "Signal Studio". n is the name's size on the ramp; the mark's canvas is about 1.7 of it. A
+     context that steps the size down (the small object, the cover) sets --lkm and the drawing scales with it. A link
+     keeps its href and is named "Signal Studio"; the mark is never read. */
+  var LK_MARK = { 11: 18, 12: 20, 13: 22, 15: 26, 17: 28, 28: 48 };
+  function markSVG(c) {
+    var outer = c - 1, sw = Math.max(outer * 0.085, 1.25), h = c / 2, f = function (x) { return +x.toFixed(3); };
+    return '<svg class="lk-m" viewBox="0 0 ' + c + " " + c + '" width="' + c + '" height="' + c + '" aria-hidden="true" focusable="false">' +
+      '<circle class="lk-r" cx="' + h + '" cy="' + h + '" r="' + f((outer - sw) / 2) + '" stroke-width="' + f(sw) + '"/>' +
+      '<circle class="lk-d" cx="' + h + '" cy="' + h + '" r="' + f(outer * 0.41 / 2) + '"/></svg>';
+  }
+  function lockup(n, o) {
+    o = o || {};
+    var cls = "lk" + (n === 17 ? "" : " is-" + n) + (o.cls ? " " + o.cls : "");
+    var inner = markSVG(LK_MARK[n] || 28) + '<span class="lk-n">Signal Studio</span>';
+    return o.href ? '<a class="' + cls + '" href="' + o.href + '" aria-label="Signal Studio">' + inner + "</a>" : '<span class="' + cls + '">' + inner + "</span>";
+  }
   function frontHTML(o) {
     var names = String(o.names || "").trim();
     var namesLine = o.namesOff ? "For the two of you" : (names ? esc(names) : "Their names");
@@ -1540,7 +1603,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
       '<div class="f-from"><span class="f-k"><span class="fk-l">With warm wishes from</span><span class="fk-s">From</span></span><span class="f-v">' + esc(VENUE) + "</span></div>" +
       '<div class="f-mid">' + gramHTML(names, o.namesOff) +
       '<div class="f-names' + (names || o.namesOff ? "" : " is-empty") + '" data-f="names">' + namesLine + "</div>" + date + "</div>" +
-      '<div class="f-foot"><div class="s13">A private wedding plan</div><span class="wm is-13">signal studio</span></div></div>';
+      '<div class="f-foot"><div class="s13">A private wedding plan</div>' + lockup(13) + "</div></div>";
   }
   /* the cover of their plan: back sealed (the venue, before the press), venue (after it), couple (theirs,
      with Copy code). The code is written into [data-code] at the first turn to the back, never at paint. */
@@ -1550,13 +1613,13 @@ html.anim .env-sealed .o-card { visibility: visible; }
       : '<div class="cv-title' + (empty ? " is-empty" : "") + '" data-b="names">' + esc(nm || "Their names") + "</div>";
     var key;
     if (o.back === "sealed") {
-      key = '<div class="b-row"><div class="b-lab">Their code</div></div><div class="b-sealed"><span class="slot" aria-hidden="true"><i></i><i></i><i></i></span><p class="b-note">Sealed. It shows when you hand it over.</p></div>';
+      key = '<div class="b-lab"><span>Their code</span></div><div class="b-sealed"><span class="b-dots" aria-hidden="true"><i></i><i></i><i></i></span><p class="b-note">Sealed. It shows when you hand it over.</p></div>';
     } else if (o.back === "venue") {
-      key = '<div class="b-row"><div class="b-lab">Their code</div></div><div class="b-code" data-fit-code><span data-code>' + esc(CODE) + "</span></div>" +
+      key = '<div class="b-lab"><span>Their code</span></div><div class="b-row"><div class="b-code" data-fit-code><span data-code>' + esc(CODE) + "</span></div></div>" +
         '<p class="b-note">Type it in Signal Studio, in Settings under Access code. It starts one plan.</p>';
     } else {
-      key = '<div class="b-row"><div class="b-lab">Your code</div>' + copyBtn("code", "Copy code", { cls: "is-text" }) + "</div>" +
-        '<div class="b-code" data-fit-code><i class="b-sel" aria-hidden="true"></i><span data-code>' + (o.code ? esc(CODE) : "") + "</span></div>" +
+      key = '<div class="b-lab"><span>Your code</span></div><div class="b-row"><div class="b-code" data-fit-code><i class="b-sel" aria-hidden="true"></i><span data-code>' + (o.code ? esc(CODE) : "") + "</span></div>" +
+        copyBtn("code", "Copy code", { cls: "is-key" }) + "</div>" +
         '<p class="b-note" data-proposal="w4-note">A spare key. If the link ever fails, type it in Settings, under Access code.</p>';
     }
     return '<div class="cover">' + title +
@@ -1564,7 +1627,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
       '<div class="cv-well" aria-hidden="true"><i class="cv-imp"></i></div>' +
       '<p class="cv-told" data-told data-proposal="w4-told">One of the plans ' + esc(VENUE) + " gives each year, kept for you.</p>" +
       '<div class="cv-key" data-key>' + key + "</div>" +
-      '<div class="cv-print"><span class="cv-wm">signal studio</span></div></div>';
+      '<div class="cv-print">' + lockup(15, { cls: "cv-wm" }) + "</div></div>";
   }
   /* the code arrives on the couple's cover at the first turn to the back */
   function writeCode(card) {
@@ -1593,7 +1656,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
         (used || !names || o.namesOff ? "" : '<div class="ob-for">For</div><div class="ob-names">' + esc(names) + "</div>") +
         (o.from && (o.env === "sealed" || o.env === "out") ? '<div class="ob-from">From ' + esc(VENUE) + "</div>" : "") +
         (used ? "" : '<div class="ob-what">A private wedding plan</div>') +
-        '<div class="ob-wm wm is-13">signal studio</div></div>';
+        lockup(13, { cls: "ob-wm" }) + "</div>";
     }
     return '<div class="o-flap" aria-hidden="true"><div class="of-bands"><i class="of-band is-l"></i><i class="of-band is-r"></i></div><div class="of-hinge"><div class="of-shape"><i class="seal-bed is-flap sq-blind"></i>' +
       (used ? "" : '<div class="of-print">' + esc(VENUE) + "</div>") + "</div>" +
@@ -1771,7 +1834,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
   var roSkip = false, objRO = typeof ResizeObserver === "function" ? new ResizeObserver(function () { if (roSkip) { roSkip = false; return; } refit(); }) : null, roSet = [];
   function observeObjects() {
     if (!objRO) return;
-    var list = $$(".obj .plate > *, .obj .cover > :not(svg), .obj .cv-key > *, .obj .o-body > div");
+    var list = $$(".obj .plate > *, .obj .cover > :not(svg), .obj .cv-key > *, .obj .o-body > div, .obj .o-body > .lk");
     if (list.length === roSet.length && list.every(function (el, i) { return el === roSet[i]; })) return;
     objRO.disconnect(); roSet = list; roSkip = list.length > 0;
     list.forEach(function (el) { objRO.observe(el); });
@@ -1823,7 +1886,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
   function shellHTML(inner, given, here, crumb) {
     var places = ["Home", "Plans", "Insights", "Team", "Account"].map(function (p) { return [p, p === (here || "Home")]; });
     var plans = given === "anim" ? '<span class="pl-n" aria-hidden="true"><span class="d-old" data-old-n>' + cnt(SN - 1).given + "</span><span data-new-n>" + cnt(SN).given + "</span></span>" : '<span class="pl-n" aria-hidden="true"><span>' + cnt(SN).given + "</span></span>";
-    var rail = '<nav class="rail g-ink" aria-label="Places"><div class="rail-head"><a class="wm" href="?scene=give">signal studio</a></div>' +
+    var rail = '<nav class="rail g-ink" aria-label="Places"><div class="rail-head">' + lockup(17, { href: "?scene=give" }) + "</div>" +
       '<div class="rail-venue"><p class="lab">Venue</p><p class="v-name">' + esc(VENUE) + "</p></div>" +
       '<ul class="places">' + places.map(function (p) {
         return '<li><a class="place" href="?scene=give"' + (p[1] ? ' aria-current="page"' : "") + '><span class="pl-l">' + p[0] + "</span>" +
@@ -1832,7 +1895,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
       '<div class="rail-foot"><div class="me"><span class="av" aria-hidden="true">' + ME.initials + '</span><span><span class="me-n">' + ME.name + '</span><span class="me-r">' + ME.role + '</span></span></div><p class="lab asof">' + DAY.asof + '</p></div></nav>';
     var crumbs = crumb || "Home";
     var top = '<header class="topbar"><p class="crumb"><span>' + esc(VENUE) + "</span><i>/</i><b>" + crumbs + '</b></p><p class="lab">' + DAY.top + '</p></header>' +
-      '<header class="mtop"><a class="wm" href="?scene=give">signal studio</a><span class="v">' + esc(VENUE) + "</span></header>" +
+      '<header class="mtop">' + lockup(17, { href: "?scene=give" }) + '<span class="v">' + esc(VENUE) + "</span></header>" +
       '<nav class="mplaces" aria-label="Places"><ul>' + places.map(function (p) {
         return '<li><a class="mplace" href="?scene=give"' + (p[1] ? ' aria-current="page"' : "") + ">" + p[0] + (p[0] === "Plans" ? '<i class="pl-dot" aria-hidden="true"></i><span class="sr">, one not delivered</span>' : "") + "</a></li>";
       }).join("") + "</ul></nav>";
@@ -2235,7 +2298,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
       '<span class="qr-tile">' + QR.svg(LINK, phone() ? 196 : innerHeight >= 860 ? 264 : 240, QR_LABEL) + '</span><p class="show-url">app.signalstudio.ie</p>' +
       '<div class="show-code"><p class="s13" data-proposal="show-code">Or go to app.signalstudio.ie, make your account, and type this code in Settings, under Access code:</p><p class="code-big">' + esc(CODE) + "</p></div></div>";
     return '<div class="show g-ink" data-show role="dialog" aria-modal="true" aria-labelledby="show-h"><div class="show-frame">' +
-      '<div class="show-top"><span class="wm">signal studio</span><button type="button" class="btn" data-act="close">Close</button></div>' +
+      '<div class="show-top">' + lockup(17) + '<button type="button" class="btn" data-act="close">Close</button></div>' +
       '<main class="show-main" data-show-in>' + (phone() ? text + '<div class="show-obj">' + env + "</div>" : '<div class="show-obj">' + env + "</div>" + text) + "</main></div></div>";
   }
   /* While the view is turned to the couple, everything else in the App is
@@ -2297,7 +2360,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
   /* ── PRINT ──────────────────────────────────────────────────────── */
   function printCardHTML() {
     var back = '<div class="pc is-back g-paper" aria-label="The back of the card"><div class="plate">' +
-      '<div class="pc-wm">signal studio</div><div class="pc-who"><span class="f-k">For</span><span class="f-v">' + esc(NM()) + '</span><span class="s13">From ' + esc(VENUE) + "</span></div>" +
+      lockup(28, { cls: "pc-wm" }) + '<div class="pc-who"><span class="f-k">For</span><span class="f-v">' + esc(NM()) + '</span><span class="s13">From ' + esc(VENUE) + "</span></div>" +
       '<div class="pc-qr">' + QR.svg(LINK, 132, QR_LABEL) + '<p class="s13">Scan with your phone\'s camera to start your plan.</p></div>' +
       '<div class="pc-code"><p class="s13">Or go to app.signalstudio.ie and type this code in Settings, under Access code:</p><div class="mono">' + esc(CODE) + "</div></div>" +
       "</div></div>";
@@ -2476,11 +2539,11 @@ html.anim .env-sealed .o-card { visibility: visible; }
         '<p class="p20" data-w>One place for the two of you to plan the whole day, together.</p>' +
         '<p class="s13" data-w>It runs 18 months from the day you start it.<span data-cost hidden></span></p>' +
         '<div class="cp-acts">' + start + turnBtn + "</div>" + privHTML(false) + "</div>";
-      return '<div class="cp-page g-ink" data-cp-open="' + (sealed ? "sealed" : "settled") + '"><header class="cp-top"><span class="wm">signal studio</span></header><div class="cp-hero">' + words + obj + "</div></div>";
+      return '<div class="cp-page g-ink" data-cp-open="' + (sealed ? "sealed" : "settled") + '"><header class="cp-top">' + lockup(17) + '</header><div class="cp-hero">' + words + obj + "</div></div>";
     }
     words = '<div class="cp-words"><h1 class="h28" id="head" tabindex="-1" data-head data-w>' + esc(VENUE) + ' has given you a wedding plan.</h1><p class="p20" data-w>One place for the two of you to plan the whole day, together.</p></div>';
     var acts = '<div class="cp-acts">' + start + turnBtn + "</div>" + privHTML(true);
-    return '<div class="cp-page g-ink" data-cp-open="' + (sealed ? "sealed" : "settled") + '"><header class="cp-top"><span class="wm">signal studio</span></header><div class="cp-hero">' + words + obj + acts + "</div></div>";
+    return '<div class="cp-page g-ink" data-cp-open="' + (sealed ? "sealed" : "settled") + '"><header class="cp-top">' + lockup(17) + '</header><div class="cp-hero">' + words + obj + acts + "</div></div>";
   }
   /* THE OPENING. The envelope arrives sealed and waits; a press anywhere on it
      opens it, or the idle timer does. 2400 from the press, every animation
@@ -2934,6 +2997,16 @@ html.anim .env-sealed .o-card { visibility: visible; }
     var m = coupleHTML(turned, sealed ? "sealed" : "settled");
     return held ? m.replace('data-cp-open="settled"', 'data-cp-open="settled" data-held') : m;
   }
+  /* the two other accounts' marks, drawn inline from their well-known shapes: Google's G in Google's own four colours
+     (the one recorded exception to the colour lock, for these four paths only: DELEGATED row 28) and Apple's in ink */
+  var ALT_G = '<button type="button" class="su-alt" data-su-alt="google"><svg class="su-gm" viewBox="0 0 48 48" aria-hidden="true" focusable="false">' +
+    '<path class="su-gm-r" fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>' +
+    '<path class="su-gm-b" fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>' +
+    '<path class="su-gm-y" fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>' +
+    '<path class="su-gm-g" fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>' +
+    '<span><span class="su-alt-w">Continue with </span>Google</span></button>';
+  var ALT_A = '<button type="button" class="su-alt" data-su-alt="apple"><svg class="su-ap" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#111111" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>' +
+    '<span><span class="su-alt-w">Continue with </span>Apple</span></button>';
   function startHTML(withLeave, st, turned) {
     var ps = O.names ? parts(DRAFT.names) : [];
     var names = !ps.length ? '<p class="su-names is-one" data-su-names data-su-in data-proposal="w4-title-off"><span class="w">Your</span> <span class="w">wedding</span> <span class="w">plan</span></p>'
@@ -2942,15 +3015,16 @@ html.anim .env-sealed .o-card { visibility: visible; }
     var form = '<div class="su-form">' +
       '<h1 class="h28" id="head" tabindex="-1" data-head data-su-in>Make your account, and your plan starts.</h1>' +
       '<p class="p15" data-su-in>Use any email address you like. Your plan is there when you are in. Add your partner from inside it.</p>' +
+      '<div class="su-alts" data-su-in>' + ALT_G + ALT_A + '</div><p class="su-or" data-su-in>or</p>' +
       '<div class="su-fields" data-su-in><div><label class="f-label" for="su-email">Email address</label><input class="field su-field" id="su-email" type="email" autocomplete="off" autocapitalize="off" spellcheck="false"></div>' +
       '<div><label class="f-label" for="su-password">Password</label><input class="field su-field" id="su-password" type="password" autocomplete="off"></div>' +
-      '<button type="button" class="btn is-solid is-48 is-wide su-go">Continue</button></div>' + "</div>";
+      '<button type="button" class="btn is-solid is-wide su-go">Continue</button></div>' + "</div>";
     var su = '<div class="su g-paper" data-su><i class="su-bg" data-su-bg aria-hidden="true"></i>' +
       '<div class="su-sheet"><i class="su-plate" data-su-late aria-hidden="true"></i>' +
       '<div class="su-top"><div class="su-from" data-su-in><span class="f-k">With warm wishes from</span><span class="f-v">' + esc(VENUE) + "</span></div>" +
       '<span class="su-obj" data-object aria-hidden="true"><i class="su-seat sq-blind" data-su-late></i><span class="su-seal" data-su-seal></span></span></div>' +
       '<div class="su-main"><div class="su-them">' + names + (ps.length ? '<p class="su-date" data-su-in>10 June 2028</p>' : "") + "</div>" + form + "</div>" +
-      '<div class="su-foot" data-su-in><p class="s13">A private wedding plan</p><span class="wm is-13">signal studio</span></div></div>' +
+      '<div class="su-foot" data-su-in><p class="s13">A private wedding plan</p>' + lockup(13) + "</div></div>" +
       '<p class="lab su-note" data-su-late>Stand-in · the App\'s sign-up page · app.signalstudio.ie</p></div>';
     if (!withLeave) return '<div class="cp-page g-ink">' + su + "</div>";
     return '<div class="cp-page g-ink"><div class="leave" data-leave>' + leavingHTML(st || "settled", turned) + '</div>' +
@@ -3114,8 +3188,15 @@ html.anim .env-sealed .o-card { visibility: visible; }
       A($(".o-card", card), [{ opacity: 1 }, { opacity: 0 }], { d: 140, delay: 220 });
     }
     /* the stand-in */
+    /* the first slot waits for the flying seal to clear the form column (560), then one item every 16 so each keeps its own beat; the last ends at 900 */
     items.sort(function (a, b) { return a.at - b.at || a.i - b.i; })
-      .forEach(function (x, k) { A(x.el, [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { d: 220, delay: Math.min(680, Math.max(x.at, 480 + 40 * k)) }); });
+      .forEach(function (x, k) { x.dl = Math.min(680, Math.max(x.at, 560 + 16 * k)); });
+    /* a line never arrives before the line above it in its own column (the date waits for the names) */
+    items.sort(function (a, b) { return a.i - b.i; }).forEach(function (x, k) {
+      var p = k ? items[k - 1] : null;
+      if (p && x.el.previousElementSibling === p.el) x.dl = Math.max(x.dl, p.dl);
+      A(x.el, [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { d: 220, delay: x.dl });
+    });
     $$("[data-su-bg], [data-su-late]", su).forEach(function (el) { A(el, [{ opacity: 0 }, { opacity: 1 }], { d: 140, delay: 760 }); });
     /* the seal: from where the eye saw it (or the showing face's own square) to the stand-in's */
     if (sb && tb) {
@@ -3159,7 +3240,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
       ? "It was started on another account. If that was your partner, ask them to add you from inside the plan, and you'll be in it together."
       : "Whoever gave it to you took it back before it was started. If that's a surprise, ask them about it. They can give you a new one.";
     var env = objHTML({ size: "m", env: started ? "used" : "open", noCard: true, flat: false, role: "img", id: "gone-env", label: started ? "An opened envelope with nothing inside" : "An open envelope with nothing inside" });
-    return '<div class="cp-page g-ink"><header class="cp-top"><span class="wm">signal studio</span></header><div class="gone-hero">' +
+    return '<div class="cp-page g-ink"><header class="cp-top">' + lockup(17) + '</header><div class="gone-hero">' +
       '<div class="gone-obj" data-ghost style="--gfd:112px">' + env + "</div>" +
       '<div class="gone-words"><h1 class="h38" id="head" tabindex="-1" data-head data-w>' + head + '</h1><p class="p17" data-w>' + body + "</p>" +
       '<p class="s13 cp-help" data-w>Anything else, write to <a href="mailto:hello@signalstudio.ie" rel="noreferrer">hello@signalstudio.ie</a>.</p></div></div></div>';
