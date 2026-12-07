@@ -834,66 +834,116 @@ html.anim .env-sealed .o-card { visibility: visible; }
    EMAIL: the inbox as it arrives, then the message itself (a paper letter
    with an ink photograph of the sealed envelope)
    ========================================================================== */
-.mailpage { min-height: 100vh; background-color: #f4f4f5; color: #111111; --fg: #111111; }
-.mailpage.is-dark { background-color: #0f0f10; color: #ffffff; --fg: #ffffff; }
+.mailpage { min-height: 100vh; background-color: #ffffff; color: #111111; --fg: #111111; }
+.mailpage.is-dark { background-color: #161618; color: #ffffff; --fg: #ffffff; }
 .em-imgl { display: block; }
-.mail { max-width: 600px; margin: 0 auto; }
-.inbox { display: flex; gap: 12px; padding: 18px 24px; background-color: #ffffff; box-shadow: inset 0 -1px 0 #d4d4d8; }
-.is-dark .inbox { background-color: #161618; box-shadow: inset 0 -1px 0 #3f3f46; }
-.ib-av { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 999px; background-color: #111111; color: #ffffff; font-size: 15px; line-height: 20px; font-weight: 600; }
-.ib-av::after { content: ""; width: 4px; height: 4px; margin: 8px 0 0 1px; background-color: #6f68ee; }
-.ib-b { min-width: 0; flex: 1; }
-.ib-r { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.ib-from { font-size: 15px; line-height: 20px; font-weight: 600; color: #111111; }
-.ib-from span { font-weight: 400; color: #71717a; }
-.ib-t { font-size: 13px; line-height: 18px; color: #71717a; white-space: nowrap; }
-.ib-to { font-size: 13px; line-height: 18px; color: #71717a; }
-.ib-sub { margin-top: 6px; font-size: 17px; line-height: 24px; font-weight: 600; color: #111111; }
-.ib-pre { font-size: 15px; line-height: 20px; color: #3f3f46; }
-.is-dark .ib-from, .is-dark .ib-sub { color: #ffffff; }
-.is-dark .ib-from span, .is-dark .ib-t, .is-dark .ib-to { color: #a1a1aa; }
-.is-dark .ib-pre { color: #d4d4d8; }
+.mail { max-width: 960px; margin: 0 auto; }
+/* THE MAIL HEADER: a picture of an opened message in a desk mail client, drawn in the lock. Above it, the
+   message's row as the inbox lists it, which is where the preheader shows; then the opened message: the
+   subject as its title, the sender row, then the email. The icons are furniture: aria-hidden, never focusable. */
+.mx-peek { padding: 20px 32px 0; }
+.mx-pl { font-size: 12px; line-height: 16px; color: #71717a; }
+.mx-row { margin-top: 8px; padding: 10px 16px; border-radius: 8px; background-color: #fafafa; box-shadow: inset 0 0 0 1px rgba(212, 212, 216, 0.6); font-size: 13px; line-height: 20px; }
+.mx-ra { display: flex; align-items: baseline; gap: 16px; }
+.mx-rf { flex: none; font-weight: 600; color: #111111; white-space: nowrap; }
+.mx-rsub { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; color: #111111; }
+.mx-rt { flex: none; font-weight: 600; color: #111111; }
+.mx-rs { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #71717a; }
+.mx-open { padding: 32px 32px 0; }
+.mx-subrow { display: flex; align-items: flex-start; gap: 24px; }
+.mx-subw { flex: 1; min-width: 0; padding-left: 56px; }
+.ib-sub { display: inline; font-size: 28px; line-height: 36px; font-weight: 400; letter-spacing: -0.015em; color: #111111; }
+.mx-chip { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; vertical-align: 5px; font-size: 12px; line-height: 20px; color: #3f3f46; background-color: #f4f4f5; white-space: nowrap; }
+.mx-acts, .mx-meta { flex: none; display: flex; align-items: center; }
+.mx-acts { margin-top: 2px; }
+.mx-ic { display: block; width: 20px; height: 20px; margin: 6px; color: #71717a; }
+.mx-msg { display: flex; gap: 16px; margin-top: 24px; }
+.mx-av { flex: none; display: block; width: 40px; height: 40px; border-radius: 999px; background-color: #ffffff; box-shadow: inset 0 0 0 1px #d4d4d8; }
+.mx-av svg { display: block; width: 40px; height: 40px; }
+.mx-mb { flex: 1; min-width: 0; }
+.mx-r1 { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: -6px; }
+.mx-from { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 15px; line-height: 20px; color: #111111; }
+.mx-name { font-weight: 600; }
+.mx-addr { margin-left: 2px; font-size: 13px; color: #71717a; }
+.mx-t { margin-right: 6px; font-size: 13px; line-height: 20px; color: #71717a; white-space: nowrap; }
+.mx-to { display: flex; align-items: center; margin-top: -6px; font-size: 13px; line-height: 20px; color: #71717a; }
+.mx-to svg { display: block; width: 16px; height: 16px; margin-left: 2px; }
+.is-dark .mx-row { background-color: #1d1d20; box-shadow: none; }
+.is-dark .mx-rf, .is-dark .mx-rsub, .is-dark .mx-rt, .is-dark .ib-sub, .is-dark .mx-from { color: #ffffff; }
+.is-dark .mx-pl, .is-dark .mx-rs, .is-dark .mx-addr, .is-dark .mx-t, .is-dark .mx-to, .is-dark .mx-ic { color: #a1a1aa; }
+.is-dark .mx-chip { color: #d4d4d8; background-color: rgba(255, 255, 255, 0.1); }
+.is-dark .mx-av { box-shadow: none; }
 .lab-note { padding: 10px 24px; font-size: 13px; line-height: 18px; color: #3f3f46; background-color: #f4f4f5; }
 .is-dark .lab-note { color: #d4d4d8; background-color: #0f0f10; }
+.mail .lab-note { margin: 28px 32px 16px; padding: 10px 16px; border-radius: 8px; }
 [data-email-body] { font-family: Geist, "Segoe UI", Arial, sans-serif; }
 [data-email-body] table { border-collapse: collapse; border-spacing: 0; }
 :where([data-email-body]) td { padding: 0; }
-.em-canvas { padding: 24px 0 40px; background-color: #f4f4f5; }
-.em-card { width: 100%; max-width: 600px; background-color: #ffffff; }
-.em-top { padding: 28px 40px 22px; background-color: #ffffff; }
-.em-wm { font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.03em; color: #111111; }
-.em-dot { color: #4f46e5; }
-.em-hero { background-color: #111111; }
-.em-body { padding: 32px 40px 8px; background-color: #ffffff; }
-.em-hi { font-size: 17px; line-height: 24px; font-weight: 600; color: #111111; }
-.em-h1 { margin-top: 6px; font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: -0.02em; color: #111111; }
-.em-p { margin-top: 14px; font-size: 17px; line-height: 26px; color: #3f3f46; }
-.em-btnt { margin-top: 26px; }
-.em-btntd { border-radius: 8px; background-color: #4f46e5; }
-.em-btn { display: inline-block; padding: 14px 28px; border-radius: 8px; font-size: 17px; line-height: 24px; font-weight: 600; color: #ffffff; background-color: #4f46e5; }
-.em-where { margin-top: 10px; font-size: 16px; line-height: 24px; color: #71717a; }
-.em-or { margin-top: 26px; padding-top: 22px; border-top: 1px solid #d4d4d8; font-size: 16px; line-height: 24px; color: #3f3f46; }
-.em-code { margin-top: 6px; font-family: "Geist Mono", Consolas, monospace; font-size: 20px; line-height: 28px; letter-spacing: 0; color: #111111; }
-.em-priv { margin-top: 22px; font-size: 16px; line-height: 24px; color: #3f3f46; }
-.em-foot { padding: 26px 40px 32px; background-color: #ffffff; }
-.em-foot p { font-size: 16px; line-height: 24px; color: #71717a; }
-.is-dark .em-canvas { background-color: #0f0f10; }
-.is-dark .em-card, .is-dark .em-top, .is-dark .em-body, .is-dark .em-foot { background-color: #111111; }
-.is-dark .em-wm, .is-dark .em-hi, .is-dark .em-h1, .is-dark .em-code { color: #ffffff; }
-.is-dark .em-dot { color: #6f68ee; }
-.is-dark .em-p, .is-dark .em-or, .is-dark .em-priv { color: #d4d4d8; }
-.is-dark .em-where, .is-dark .em-foot p { color: #a1a1aa; }
-.is-dark .em-or { border-top-color: #3f3f46; }
-/* the image: inside it, anything goes, because it ships as a picture */
-[data-email-image] { position: relative; overflow: hidden; width: 100%; height: 520px; background-color: #111111; }
-.em-img { position: absolute; left: 0; top: 0; width: 600px; height: 520px; transform-origin: 0 0; overflow: hidden; background-color: #111111; }
-.em-img .ring { position: absolute; left: 50%; top: 50%; border-radius: 999px; background-color: rgba(255, 255, 255, 0.03); }
-.em-img .r1 { width: 456px; height: 456px; margin: -228px 0 0 -228px; }
-.em-img .r2 { width: 376px; height: 376px; margin: -188px 0 0 -188px; }
-.em-img .r3 { width: 296px; height: 296px; margin: -148px 0 0 -148px; }
-.em-img .r4 { width: 216px; height: 216px; margin: -108px 0 0 -108px; }
-.em-img .obj { position: absolute; left: 140px; top: 34px; }
-.em-alt { display: flex; align-items: center; justify-content: center; height: 100%; padding: 0 48px; text-align: center; font-size: 16px; line-height: 24px; color: #ffffff; background-color: #111111; }
+.em-canvas { padding: 32px 0 56px; background-color: #ffffff; }
+.em-card { width: 100%; max-width: 600px; border-radius: 16px; background-color: #ffffff; }
+.em-hero { border-radius: 16px; background-color: #f4f4f5; }
+.em-body { padding: 48px 0 0; background-color: #ffffff; }
+.em-hi { font-size: 17px; line-height: 24px; color: #71717a; }
+.em-h1 { margin-top: 12px; padding-right: 80px; font-size: 38px; line-height: 44px; font-weight: 600; letter-spacing: -0.025em; color: #111111; }
+.em-p { margin-top: 20px; font-size: 17px; line-height: 28px; color: #3f3f46; }
+.em-act { margin-top: 32px; }
+.em-btntd { border-radius: 10px; background-color: #4f46e5; }
+.em-btn { display: inline-block; padding: 16px 32px; border-radius: 10px; font-size: 17px; line-height: 24px; font-weight: 600; color: #ffffff; background-color: #4f46e5; }
+.em-wheretd { padding-left: 20px; vertical-align: middle; }
+.em-where { font-size: 16px; line-height: 24px; color: #71717a; }
+.em-fall { margin-top: 40px; width: 100%; }
+.em-falltd { padding: 20px 24px 22px; border-radius: 12px; background-color: #fafafa; box-shadow: inset 0 0 0 1px #f4f4f5; }
+.em-or { font-size: 16px; line-height: 24px; color: #3f3f46; }
+.em-code { margin-top: 10px; font-family: "Geist Mono", Consolas, monospace; font-size: 20px; line-height: 28px; letter-spacing: 0.02em; color: #111111; }
+.em-priv { margin-top: 24px; font-size: 16px; line-height: 24px; color: #71717a; }
+/* the company footer, after the founder's own Signal Studio emails (brief 17, N4) */
+.em-foot { padding: 48px 0 44px; background-color: #ffffff; }
+.em-frule { height: 1px; font-size: 0; line-height: 0; background-color: #f4f4f5; }
+.em-fb { width: 100%; margin-top: 40px; }
+.em-fb td { vertical-align: middle; }
+.em-mk { display: block; width: 20px; height: 20px; }
+.em-mktd { width: 20px; padding-right: 10px; }
+.em-name { font-size: 16px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em; color: #111111; white-space: nowrap; }
+.em-ruletd { width: 100%; padding: 0 16px; }
+.em-ruletd.is-end { padding: 0 0 0 16px; }
+.em-rule { height: 1px; font-size: 0; line-height: 0; background-color: #d4d4d8; }
+.em-socs { white-space: nowrap; font-size: 0; line-height: 0; }
+.em-soc { display: inline-block; width: 16px; height: 16px; margin-left: 14px; vertical-align: middle; }
+.em-soc:first-child { margin-left: 0; }
+.em-ft { width: 100%; margin-top: 6px; }
+.em-ft td { vertical-align: middle; }
+.em-tag { font-size: 16px; line-height: 24px; color: #71717a; }
+.em-site { display: inline-block; padding: 10px 0; font-size: 16px; line-height: 24px; font-weight: 600; color: #4f46e5; white-space: nowrap; }
+.em-fine { margin-top: 20px; }
+.em-fine p { font-size: 13px; line-height: 20px; color: #71717a; }
+.em-legal { margin-top: 16px; }
+.is-dark .em-canvas { background-color: #161618; }
+.is-dark .em-card, .is-dark .em-body, .is-dark .em-foot { background-color: #161618; }
+.is-dark .em-h1, .is-dark .em-code, .is-dark .em-name { color: #ffffff; }
+.is-dark .em-p, .is-dark .em-or { color: #d4d4d8; }
+.is-dark .em-hi, .is-dark .em-where, .is-dark .em-priv, .is-dark .em-tag, .is-dark .em-fine p { color: #a1a1aa; }
+.is-dark .em-falltd { background-color: #1d1d20; box-shadow: inset 0 0 0 1px #1d1d20; }
+.is-dark .em-frule { background-color: #1d1d20; }
+.is-dark .em-rule { background-color: #3f3f46; }
+.is-dark .em-site { color: #ffffff; }
+.is-dark .em-mk-r { stroke: #6f68ee; }
+.is-dark .em-mk-d { fill: #6f68ee; }
+.is-dark.is-imgoff .em-hero, .is-dark.is-imgoff [data-email-image], .is-dark.is-imgoff .em-alt { background-color: #1d1d20; }
+.is-dark.is-imgoff .em-alt { color: #d4d4d8; }
+/* the image: inside it, anything goes, because it ships as a picture. It is a
+   picture of the object on paper, so a client's dark mode leaves it light. */
+[data-email-image] { position: relative; overflow: hidden; width: 100%; height: 560px; border-radius: 16px; background-color: #f4f4f5; }
+.em-img { position: absolute; left: 0; top: 0; width: 600px; height: 560px; transform-origin: 0 0; overflow: hidden; background-color: #f4f4f5; }
+/* the shadow the envelope casts under the gift's light, from above: a contact edge and a long soft fall.
+   The contact shadow sits 2px inside the envelope with 2px of spread, so it looks the same at rest and
+   the envelope, pressed to 0.992, still covers its edge. */
+.em-img .em-sh { position: absolute; left: 156px; top: 76px; width: 288px; height: 420px; border-radius: 2px; box-shadow: 0 40px 64px rgba(17, 17, 17, 0.12), 0 16px 24px rgba(17, 17, 17, 0.06); }
+.em-img .em-cast { position: absolute; left: 142px; top: 54px; width: 316px; height: 448px; border-radius: 2px; box-shadow: 0 1px 2px 2px rgba(17, 17, 17, 0.1), 0 4px 10px 2px rgba(17, 17, 17, 0.06); }
+.em-img .obj { position: absolute; left: 140px; top: 52px; }
+/* the sealed email envelope never opens, so its liner never shows: take it out of the picture,
+   at rest and while the envelope takes the press */
+.em-img .o-liner { visibility: hidden; }
+.em-alt { display: flex; align-items: center; justify-content: center; height: 100%; padding: 0 64px; text-align: center; font-size: 17px; line-height: 28px; color: #3f3f46; background-color: #f4f4f5; }
 .em-text { margin: 0 auto; max-width: 600px; padding: 28px 32px 40px; white-space: pre-wrap; font-size: 16px; line-height: 24px; color: #111111; background-color: #ffffff; }
 .is-dark .em-text { color: #ffffff; background-color: #111111; }
 
@@ -1042,8 +1092,10 @@ html.anim .env-sealed .o-card { visibility: visible; }
   .pr-words { padding-top: 32px; }
   .pr-desk { margin-top: 32px; padding-top: 0; }
   .sheet-clip { margin: -8px 8px 0; height: 560px; }
-  .inbox { padding: 14px 16px; }
-  .ib-sub { font-size: 16px; line-height: 24px; }
+  .mx-peek { padding: 16px 16px 0; }
+  .mx-open { padding: 24px 16px 0; }
+  .mx-subw { padding-left: 0; }
+  .ib-sub { font-size: 20px; line-height: 28px; }
   .lab-note { padding: 10px 16px; }
   .em-top { padding: 22px 24px 18px; }
   .em-body { padding: 26px 24px 8px; }
@@ -2303,32 +2355,74 @@ html.anim .env-sealed .o-card { visibility: visible; }
 
   /* ── EMAIL ──────────────────────────────────────────────────────── */
   var SUBJECT = "Your wedding plan from " + VENUE;
-  var PREHEADER = "A private plan for your wedding, from " + VENUE + ". Open it whenever you are ready.";
+  var PREHEAD_LEAD = "A private plan for your wedding, from " + VENUE + ".";
+  var PREHEADER = PREHEAD_LEAD + " Open it whenever you are ready.";
   var ALT = "A sealed envelope for Orla & Conor, from " + VENUE + ": a private wedding plan.";
   function emailText() {
     return "Orla & Conor,\n\n" + VENUE + " has given you a private wedding plan in Signal Studio,\na place to plan your wedding together. Open it whenever you are ready.\n\n" +
       "Open your plan:\n" + LINK + "\n\n" +
       "If the link does not work, make an account at app.signalstudio.ie\nand type this code in Settings, under Access code:\n" + CODE + "\n\n" +
       VENUE + " sees your names, your wedding date and the day you\nstart, and nothing you plan inside it.\n\n" +
-      "You received this because " + VENUE + " gave you a plan in\nSignal Studio. Questions go to hello@signalstudio.ie.\n";
+      "You received this because " + VENUE + " gave you a plan in\nSignal Studio. Questions go to hello@signalstudio.ie.\n\n" +
+      "Signal Studio\nProject management in plain English.\nsignalstudio.ie\n\nSignal Studio Limited · Limerick\nRegistered in Ireland No. 823488\n";
+  }
+  /* The footer's marks: the Signal Studio mark, an indigo ring around a dot, and four small grey marks. In a
+     sent email they are images, so with images off they are left out and the words stand alone. The four
+     marks are not links yet: their addresses come from the founder. */
+  var EM_MARK = '<svg class="em-mk" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><circle class="em-mk-r" cx="10" cy="10" r="8.69" fill="none" stroke="#4f46e5" stroke-width="1.62"/><circle class="em-mk-d" cx="10" cy="10" r="3.9" fill="#4f46e5"/></svg>';
+  var EM_SOCS = [
+    /* LinkedIn */ '<rect width="16" height="16" rx="3" fill="#71717a"/><rect x="3.6" y="6.4" width="2" height="6" fill="#ffffff"/><circle cx="4.6" cy="4.3" r="1.2" fill="#ffffff"/><path d="M7.4 6.4h1.9v.85c.35-.6 1.05-1 1.95-1 1.5 0 2.25.95 2.25 2.65v3.5h-2V9.3c0-.75-.3-1.15-.9-1.15-.65 0-1.2.45-1.2 1.25v3h-2z" fill="#ffffff"/>',
+    /* TikTok */ '<path d="M9.3 1.5h2.1c.15 1.55 1.05 2.5 2.6 2.65v2.1c-.95 0-1.85-.3-2.6-.85v4.85a3.75 3.75 0 1 1-3.75-3.75c.2 0 .4 0 .6.05v2.15a1.65 1.65 0 1 0 1.05 1.55z" fill="#71717a"/>',
+    /* Instagram */ '<rect x="1.75" y="1.75" width="12.5" height="12.5" rx="3.75" fill="none" stroke="#71717a" stroke-width="1.5"/><circle cx="8" cy="8" r="2.9" fill="none" stroke="#71717a" stroke-width="1.5"/><circle cx="11.85" cy="4.15" r="0.95" fill="#71717a"/>',
+    /* X */ '<path d="M1.6 1.75h4l2.85 3.95 3.4-3.95h1.75L9.3 6.5l5.1 7.75h-4L7.35 9.95 3.65 14.25H1.9l4.7-5.45z" fill="#71717a"/>'
+  ];
+  function emailFootHTML() {
+    var marks = O.imagesOff ? "" : EM_SOCS.map(function (p) { return '<svg class="em-soc" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">' + p + "</svg>"; }).join("");
+    return '<tr><td class="em-foot"><div class="em-frule"></div>' +
+      '<table role="presentation" class="em-fb"><tr>' + (O.imagesOff ? "" : '<td class="em-mktd">' + EM_MARK + "</td>") + '<td><p class="em-name">Signal Studio</p></td>' +
+      '<td class="em-ruletd' + (O.imagesOff ? " is-end" : "") + '"><div class="em-rule"></div></td>' + (marks ? '<td class="em-socs">' + marks + "</td>" : "") + "</tr></table>" +
+      '<table role="presentation" class="em-ft"><tr><td><p class="em-tag">Project management in plain English.</p></td>' +
+      '<td align="right"><a class="em-site" href="https://signalstudio.ie" target="_blank" rel="noopener" data-em-out>signalstudio.ie →</a></td></tr></table>' +
+      '<div class="em-fine"><p>You received this because ' + esc(VENUE) + " gave you a plan in Signal Studio. Questions go to hello@signalstudio.ie.</p>" +
+      '<p class="em-legal">Signal Studio Limited · Limerick</p><p>Registered in Ireland No. 823488</p></div></td></tr>';
+  }
+  /* The mail header. The avatar is the Signal Studio mark: the suite mark's ring and dot at a 40 px tile
+     (src/lib/brand/suite-mark.tsx, on a tile: outer 56%, stroke 8.5% of it, dot 41% of it), indigo on white
+     in both modes, as a sender's picture is the same image in light and dark. */
+  var MX_AV = '<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true" focusable="false"><circle class="mx-av-r" cx="20" cy="20" r="10.25" fill="none" stroke="#4f46e5" stroke-width="1.9"/><circle class="mx-av-d" cx="20" cy="20" r="4.59" fill="#4f46e5"/></svg>';
+  var MX_IC = {
+    print: '<path d="M7 9V4h10v5"/><path d="M7 17H4.5V9h15v8H17"/><path d="M7 13.5h10V20H7z"/>',
+    pop: '<path d="M14 4.5h5.5V10"/><path d="M19.5 4.5L12 12"/><path d="M18 14v5.5H4.5V6H10"/>',
+    star: '<path d="M12 3.75l2.55 5.2 5.7.85-4.12 4 .98 5.68L12 16.8l-5.1 2.68.98-5.68-4.13-4 5.7-.85z"/>',
+    react: '<circle cx="12" cy="12" r="8.25"/><path d="M8.75 14.25a4 4 0 0 0 6.5 0"/><path d="M9.25 9.75v.5M14.75 9.75v.5"/>',
+    reply: '<path d="M9.5 7l-5 5 5 5"/><path d="M5 12h9a5.5 5.5 0 0 1 5.5 5.5V19"/>',
+    more: '<path d="M12 5.25v.5M12 11.75v.5M12 18.25v.5" stroke-width="2.5"/>'
+  };
+  function mxIcon(k) { return '<svg class="mx-ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + MX_IC[k] + "</svg>"; }
+  function mailHeadHTML() {
+    var sub = O.text ? '<h1 class="ib-sub" data-proposal="email-subject">' + esc(SUBJECT) + "</h1>" : '<h2 class="ib-sub" data-proposal="email-subject">' + esc(SUBJECT) + "</h2>";
+    return '<div class="mx-peek"><p class="mx-pl">In the inbox · orla@example.com</p><div class="mx-row"><div class="mx-ra"><span class="mx-rf">Signal Studio</span><span class="mx-rsub">' + esc(SUBJECT) + '</span><span class="mx-rt">10:42</span></div><p class="mx-rs">' + esc(PREHEAD_LEAD) + ' <span data-proposal="email-ready">Open it whenever you are ready.</span></p></div></div>' +
+      '<div class="mx-open"><div class="mx-subrow"><div class="mx-subw">' + sub + ' <span class="mx-chip">Inbox</span></div><div class="mx-acts">' + mxIcon("print") + mxIcon("pop") + "</div></div>" +
+      '<div class="mx-msg"><span class="mx-av">' + MX_AV + '</span><div class="mx-mb"><div class="mx-r1"><p class="mx-from"><span class="mx-name">Signal Studio</span> <span class="mx-addr">&lt;hello@signalstudio.ie&gt;</span></p>' +
+      '<div class="mx-meta"><span class="mx-t">10:42</span>' + mxIcon("star") + mxIcon("react") + mxIcon("reply") + mxIcon("more") + "</div></div>" +
+      '<p class="mx-to">to me<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 10l4 4 4-4"/></svg></p></div></div></div>';
   }
   function emailHTML() {
     var img = O.imagesOff
       ? '<div class="em-alt">' + esc(ALT) + "</div>"
-      : '<div class="em-img" data-em-img><i class="ring r1"></i><i class="ring r2"></i><i class="ring r3"></i><i class="ring r4"></i>' + objHTML({ size: "m", env: "sealed", flat: true, from: true, names: DRAFT.names, date: "10 June 2028", back: "none", id: "mail-env", role: "img", label: ALT }) + "</div>";
+      : '<div class="em-img" data-em-img><i class="em-sh"></i><i class="em-cast"></i>' + objHTML({ size: "m", env: "sealed", flat: true, from: true, names: DRAFT.names, date: "10 June 2028", back: "none", id: "mail-env", role: "img", label: ALT }) + "</div>";
     var body = '<div data-email-body lang="en-IE"' + (O.text ? " hidden" : "") + '><table role="presentation" width="100%"><tr><td class="em-canvas" align="center">' +
       '<table role="presentation" class="em-card" width="600">' +
       '<tr><td class="em-hero"><a href="' + esc(LINK) + '" class="em-imgl" data-email-image-link><div data-email-image data-src="cid:plan-envelope" role="img" aria-label="' + esc(ALT) + '" data-em-frame>' + img + "</div></a></td></tr>" +
       '<tr><td class="em-body"><p class="em-hi">Orla &amp; Conor,</p><h1 class="em-h1">' + esc(VENUE) + " has given you a private wedding plan.</h1>" +
       '<p class="em-p">A place in Signal Studio to plan your wedding together, from the first list to the last song. <span data-proposal="email-ready">Open it whenever you are ready.</span></p>' +
-      '<table role="presentation" class="em-btnt"><tr><td class="em-btntd"><a class="em-btn" href="' + esc(LINK) + '" data-email-button data-proposal="email-open">Open your plan</a></td></tr></table>' +
-      '<p class="em-where">It opens app.signalstudio.ie.</p>' +
-      '<p class="em-or">If the button does not work, make an account at app.signalstudio.ie and type this code in Settings, under Access code:</p><p class="em-code">' + esc(CODE) + "</p>" +
+      '<table role="presentation" class="em-act"><tr><td class="em-btntd"><a class="em-btn" href="' + esc(LINK) + '" data-email-button data-proposal="email-open">Open your plan</a></td>' +
+      '<td class="em-wheretd"><p class="em-where">It opens app.signalstudio.ie.</p></td></tr></table>' +
+      '<table role="presentation" class="em-fall"><tr><td class="em-falltd"><p class="em-or">If the button does not work, make an account at app.signalstudio.ie and type this code in Settings, under Access code:</p><p class="em-code">' + esc(CODE) + "</p></td></tr></table>" +
       '<p class="em-priv">' + esc(VENUE) + " sees your names, your wedding date and the day you start, and nothing you plan inside it.</p></td></tr>" +
-      '<tr><td class="em-foot"><p>You received this because ' + esc(VENUE) + " gave you a plan in Signal Studio.</p><p>Questions go to hello@signalstudio.ie.</p></td></tr></table></td></tr></table></div>";
+      emailFootHTML() + "</table></td></tr></table></div>";
     var text = '<div data-email-text class="em-text"' + (O.text ? "" : " hidden") + ">" + esc(emailText()) + "</div>";
-    return '<div class="mailpage' + (O.dark ? " is-dark" : "") + '"><div class="mail"><div class="inbox"><span class="ib-av" aria-hidden="true">s</span><div class="ib-b"><p class="ib-r"><span class="ib-from">Signal Studio <span>hello@signalstudio.ie</span></span><span class="ib-t">10:42</span></p>' +
-      '<p class="ib-to">To orla@example.com</p>' + (O.text ? '<h1 class="ib-sub" data-proposal="email-subject">' + esc(SUBJECT) + "</h1>" : '<h2 class="ib-sub" data-proposal="email-subject">' + esc(SUBJECT) + "</h2>") + '<p class="ib-pre" data-proposal="email-ready">' + esc(PREHEADER) + "</p></div></div>" +
+    return '<div class="mailpage' + (O.dark ? " is-dark" : "") + (O.imagesOff ? " is-imgoff" : "") + '"><div class="mail">' + mailHeadHTML() +
       (O.text ? '<p class="lab-note">The plain-text part of the same email.</p>' : "") + body + text + "</div></div>";
   }
   function fitEmailImage() {
@@ -2336,7 +2430,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
     if (!f) return;
     var w = Math.min(600, f.clientWidth || 600), s = w / 600;
     if (img) img.style.transform = s < 1 ? "scale(" + s.toFixed(4) + ")" : "";
-    f.style.height = Math.round(520 * s) + "px";
+    f.style.height = Math.round(560 * s) + "px";
   }
   /* The image, standing in for the GIF: frame one is the whole message, the
      envelope sealed. The seal lifts (140, 220) and presses back down
@@ -3221,7 +3315,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
   document.addEventListener("click", function (e) {
     var t = e.target.closest("a, button, .obj.is-turnable .o-card");
     if (!t) return;
-    if (t.matches("[data-email-body] a")) { e.preventDefault(); history.replaceState(null, "", "?scene=redeem"); go("redeem", true); var eh = $("#head"); if (eh) eh.focus({ preventScroll: true }); return; }
+    if (t.matches("[data-email-body] a:not([data-em-out])")) { e.preventDefault(); history.replaceState(null, "", "?scene=redeem"); go("redeem", true); var eh = $("#head"); if (eh) eh.focus({ preventScroll: true }); return; }
     if (t.matches("[data-copy]")) { doCopy(t); return; }
     if (t.matches("[data-open]")) { var by = e.detail === 0 && !fromCaption ? "key" : fromCaption ? "caption" : "press"; fromCaption = false; openEnvelope(by); return; }
     if (t.matches("[data-turn]")) {

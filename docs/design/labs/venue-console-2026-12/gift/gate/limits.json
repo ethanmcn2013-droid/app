@@ -16,6 +16,7 @@
   "opening":  { "sealedForMs": 3000, "idleMinMs": 4000, "liftMinMs": 300, "liftMaxMs": 400, "flapMinMs": 250,
                 "totalMaxMs": 2400, "sealedArrivalMaxMs": 560, "wordsByMs": 2400, "wordsByReducedMs": 1560,
                 "tailMaxMs": 360, "clearancePx": 4, "readMinPx": 13, "linerHoldMs": 300, "linerHoldMsHeld": 280 },
+  "EM-07":    { "minFinePx": 13, "why": "the footer fine print, .em-fine, is excepted from the 16 floor (founder: two small grey lines) but holds its own floor at 13" },
   "budget":   { "venueMaxMs": 1400, "mintBelow768Ms": 900, "pressMaxMs": 360, "kitLandMs": 360, "showOpenMs": 400,
                 "showCloseMs": 220, "copyCheckMs": 220, "copyRevertAtMs": 1400, "copyRevertFadeMs": 140,
                 "initialMs": 140, "printMs": 900, "turnMinMs": 560, "turnMaxMs": 900, "startMaxMs": 900,

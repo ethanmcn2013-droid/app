@@ -1,8 +1,8 @@
 {
  "gate": 1,
  "file": "gift-h.html",
- "sha256": "46799a5b19792db8623557229206516efb2c3f7998b2402b9cb899a94396aa20",
- "rev": "9dc980c1",
+ "sha256": "633f4b379aa79e911b6c6182406e991b392be078bca4d999d657dd9aa23da542",
+ "rev": "5404df7b",
  "dirty": true,
  "stage": "all",
  "counts": {
@@ -166,7 +166,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "stops": 2,
+    "stops": 3,
     "bad": []
    },
    "limit": "",
@@ -4795,7 +4795,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "addresses": 3,
+    "addresses": 4,
     "bad": 0
    },
    "limit": "",
@@ -4810,7 +4810,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "addresses": 3,
+    "addresses": 4,
     "bad": 0
    },
    "limit": "",
@@ -4825,7 +4825,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "addresses": 3,
+    "addresses": 4,
     "bad": 0
    },
    "limit": "",
@@ -4840,7 +4840,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "addresses": 3,
+    "addresses": 4,
     "bad": 0
    },
    "limit": "",
@@ -4855,7 +4855,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "addresses": 3,
+    "addresses": 4,
     "bad": 0
    },
    "limit": "",
@@ -5321,8 +5321,8 @@
    "value": {
     "travel": 15,
     "ys": [
-     345.8,
-     360.5
+     463.8,
+     478.5
     ],
     "anims": 4
    },
@@ -5354,9 +5354,9 @@
    "size": "600x1100",
    "status": "pass",
    "value": {
-    "changed": 1026,
+    "changed": 1070,
     "median": 18.9,
-    "need": 694
+    "need": 730
    },
    "limit": "",
    "owner": "W5b",
@@ -5375,7 +5375,8 @@
     "headings": 1,
     "href": "the link",
     "smallest": 16,
-    "bytes": 10588,
+    "smallestFine": 13,
+    "bytes": 12928,
     "subject": 37,
     "moment": 1140,
     "anims": 4
@@ -5397,7 +5398,8 @@
     "headings": 1,
     "href": "the link",
     "smallest": 16,
-    "bytes": 10588,
+    "smallestFine": 13,
+    "bytes": 12928,
     "subject": 37,
     "moment": 1140,
     "anims": 4
@@ -7090,7 +7092,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 996,
+    "chars": 1228,
     "h1": 1
    },
    "limit": "",
@@ -7105,7 +7107,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 996,
+    "chars": 1228,
     "h1": 1
    },
    "limit": "",
@@ -7120,7 +7122,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 882,
+    "chars": 1110,
     "h1": 1
    },
    "limit": "",
@@ -7135,7 +7137,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 815,
+    "chars": 1034,
     "h1": 1
    },
    "limit": "",
@@ -7150,7 +7152,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 996,
+    "chars": 1228,
     "h1": 1
    },
    "limit": "",
@@ -7845,7 +7847,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "leaves": 33,
+    "leaves": 42,
     "off": []
    },
    "limit": "",
@@ -7861,7 +7863,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "leaves": 33,
+    "leaves": 42,
     "off": []
    },
    "limit": "",
@@ -7877,7 +7879,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "leaves": 19,
+    "leaves": 28,
     "off": []
    },
    "limit": "",
@@ -7893,7 +7895,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "leaves": 9,
+    "leaves": 14,
     "off": []
    },
    "limit": "",
@@ -7909,7 +7911,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "leaves": 33,
+    "leaves": 42,
     "off": []
    },
    "limit": "",
@@ -8165,7 +8167,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "rounded": 15,
+    "rounded": 19,
     "off": []
    },
    "limit": "",
@@ -8180,7 +8182,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "rounded": 15,
+    "rounded": 19,
     "off": []
    },
    "limit": "",
@@ -8195,7 +8197,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "rounded": 3,
+    "rounded": 9,
     "off": []
    },
    "limit": "",
@@ -8210,7 +8212,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "rounded": 1,
+    "rounded": 4,
     "off": []
    },
    "limit": "",
@@ -8225,7 +8227,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "rounded": 15,
+    "rounded": 19,
     "off": []
    },
    "limit": "",
@@ -8765,10 +8767,11 @@
    "size": "1280x800",
    "status": "pass",
    "value": {
-    "controls": 2,
+    "controls": 3,
     "passing": [
      ".em-imgl",
-     "email-button"
+     "email-button",
+     ".em-site"
     ]
    },
    "limit": "30 of 30",
@@ -8784,10 +8787,11 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "controls": 2,
+    "controls": 3,
     "passing": [
      ".em-imgl",
-     "email-button"
+     "email-button",
+     ".em-site"
     ]
    },
    "limit": "30 of 30",
@@ -8803,10 +8807,11 @@
    "size": "1280x800",
    "status": "pass",
    "value": {
-    "controls": 2,
+    "controls": 3,
     "passing": [
      ".em-imgl",
-     "email-button"
+     "email-button",
+     ".em-site"
     ]
    },
    "limit": "30 of 30",
@@ -8822,10 +8827,11 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "controls": 2,
+    "controls": 3,
     "passing": [
      ".em-imgl",
-     "email-button"
+     "email-button",
+     ".em-site"
     ]
    },
    "limit": "30 of 30",
@@ -8841,10 +8847,11 @@
    "size": "1280x800",
    "status": "pass",
    "value": {
-    "controls": 2,
+    "controls": 3,
     "passing": [
      ".em-imgl",
-     "email-button"
+     "email-button",
+     ".em-site"
     ]
    },
    "limit": "30 of 30",
@@ -8860,10 +8867,11 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "controls": 2,
+    "controls": 3,
     "passing": [
      ".em-imgl",
-     "email-button"
+     "email-button",
+     ".em-site"
     ]
    },
    "limit": "30 of 30",
@@ -8911,10 +8919,11 @@
    "size": "1280x800",
    "status": "pass",
    "value": {
-    "controls": 2,
+    "controls": 3,
     "passing": [
      ".em-imgl",
-     "email-button"
+     "email-button",
+     ".em-site"
     ]
    },
    "limit": "30 of 30",
@@ -8930,10 +8939,11 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "controls": 2,
+    "controls": 3,
     "passing": [
      ".em-imgl",
-     "email-button"
+     "email-button",
+     ".em-site"
     ]
    },
    "limit": "30 of 30",
@@ -9595,10 +9605,11 @@
    "size": "1280x800",
    "status": "pass",
    "value": {
-    "controls": 2,
+    "controls": 3,
     "passing": [
      ".em-imgl",
-     "email-button"
+     "email-button",
+     ".em-site"
     ]
    },
    "limit": ">= 44",
@@ -9614,10 +9625,11 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "controls": 2,
+    "controls": 3,
     "passing": [
      ".em-imgl",
-     "email-button"
+     "email-button",
+     ".em-site"
     ]
    },
    "limit": ">= 44",
@@ -9633,10 +9645,11 @@
    "size": "1280x800",
    "status": "pass",
    "value": {
-    "controls": 2,
+    "controls": 3,
     "passing": [
      ".em-imgl",
-     "email-button"
+     "email-button",
+     ".em-site"
     ]
    },
    "limit": ">= 44",
@@ -9652,10 +9665,11 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "controls": 2,
+    "controls": 3,
     "passing": [
      ".em-imgl",
-     "email-button"
+     "email-button",
+     ".em-site"
     ]
    },
    "limit": ">= 44",
@@ -9671,10 +9685,11 @@
    "size": "1280x800",
    "status": "pass",
    "value": {
-    "controls": 2,
+    "controls": 3,
     "passing": [
      ".em-imgl",
-     "email-button"
+     "email-button",
+     ".em-site"
     ]
    },
    "limit": ">= 44",
@@ -9690,10 +9705,11 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "controls": 2,
+    "controls": 3,
     "passing": [
      ".em-imgl",
-     "email-button"
+     "email-button",
+     ".em-site"
     ]
    },
    "limit": ">= 44",
@@ -9741,10 +9757,11 @@
    "size": "1280x800",
    "status": "pass",
    "value": {
-    "controls": 2,
+    "controls": 3,
     "passing": [
      ".em-imgl",
-     "email-button"
+     "email-button",
+     ".em-site"
     ]
    },
    "limit": ">= 44",
@@ -9760,10 +9777,11 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "controls": 2,
+    "controls": 3,
     "passing": [
      ".em-imgl",
-     "email-button"
+     "email-button",
+     ".em-site"
     ]
    },
    "limit": ">= 44",
@@ -10496,7 +10514,7 @@
     },
     "reverse": {
      "a1": 59,
-     "a2": 52.8,
+     "a2": 56,
      "face": "front",
      "pressed": "false"
     }
@@ -10517,7 +10535,7 @@
     "front": null,
     "back": null,
     "liner": null,
-    "classes": 6,
+    "classes": 9,
     "off": [],
     "listed": true
    },
@@ -10537,7 +10555,7 @@
     "front": null,
     "back": null,
     "liner": null,
-    "classes": 6,
+    "classes": 10,
     "off": [],
     "listed": true
    },
@@ -10557,7 +10575,7 @@
     "front": null,
     "back": null,
     "liner": null,
-    "classes": 2,
+    "classes": 5,
     "off": [],
     "listed": true
    },
@@ -10577,7 +10595,7 @@
     "front": null,
     "back": null,
     "liner": null,
-    "classes": 0,
+    "classes": 2,
     "off": [],
     "listed": true
    },
@@ -10597,7 +10615,7 @@
     "front": null,
     "back": null,
     "liner": null,
-    "classes": 6,
+    "classes": 10,
     "off": [],
     "listed": true
    },
@@ -10972,9 +10990,9 @@
    "value": {
     "press": 30,
     "another": 30,
-    "at": 0,
+    "at": 0.1,
     "disabled": 0,
-    "reachedMs": 10,
+    "reachedMs": 11,
     "running": {
      "key": 0,
      "wheel": 0,
@@ -11121,7 +11139,7 @@
     "limit": 3200,
     "worstShare": 0.9,
     "witness": {
-     "real": 2888.8473510742188,
+     "real": 2880.9993968290437,
      "within": true,
      "late": 0
     }
@@ -11642,7 +11660,7 @@
     "deg100": 12.6,
     "deg80": 10,
     "minScale": 1,
-    "clickAfterInputMs": 95
+    "clickAfterInputMs": 94
    },
    "limit": "",
    "role": "pointer",
@@ -11673,12 +11691,12 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "peak": 261.2,
-    "step": 94.2,
+    "peak": 263.5,
+    "step": 95.2,
     "first": [
      240,
-     261,
-     250
+     247,
+     264
     ]
    },
    "limit": "",
@@ -11735,7 +11753,7 @@
    "status": "pass",
    "value": {
     "total": 900,
-    "addressAt": -17
+    "addressAt": -19
    },
    "limit": "",
    "owner": "KEEP",
@@ -12686,7 +12704,7 @@
    "value": {
     "total": 220,
     "effective": 220,
-    "revertAt": 1405.3,
+    "revertAt": 1411.4,
     "revert": [
      140
     ]
@@ -14864,7 +14882,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "startAt": 4
+    "startAt": 3
    },
    "limit": "<= 140",
    "role": "start",
@@ -15133,16 +15151,16 @@
     "off": null,
     "on": 4000,
     "cold": {
-     "startedAt": 1148,
+     "startedAt": 1113,
      "calls": 38,
      "spread": 6,
      "after": "open"
     },
     "at800": "sealed",
     "email": {
-     "startedAt": 1202,
+     "startedAt": 1191,
      "calls": 38,
-     "spread": 5,
+     "spread": 4,
      "after": "open"
     },
     "emailScene": "redeem"
@@ -17069,6 +17087,10 @@
    },
    {
     "state": "email",
+    "sentence": "In the inbox · orla@example.com"
+   },
+   {
+    "state": "email",
     "sentence": "Open it whenever you are ready."
    },
    {
@@ -17077,7 +17099,43 @@
    },
    {
     "state": "email",
+    "sentence": "Project management in plain English."
+   },
+   {
+    "state": "email",
+    "sentence": "Registered in Ireland No. 823488"
+   },
+   {
+    "state": "email",
+    "sentence": "Signal Studio"
+   },
+   {
+    "state": "email",
+    "sentence": "Signal Studio <hello@signalstudio.ie>"
+   },
+   {
+    "state": "email",
+    "sentence": "Signal Studio Limited · Limerick"
+   },
+   {
+    "state": "email",
     "sentence": "Your wedding plan from Glenmara House"
+   },
+   {
+    "state": "email",
+    "sentence": "Your wedding plan from Glenmara House Inbox"
+   },
+   {
+    "state": "email",
+    "sentence": "signalstudio.ie →"
+   },
+   {
+    "state": "email",
+    "sentence": "to me"
+   },
+   {
+    "state": "email-dark",
+    "sentence": "In the inbox · orla@example.com"
    },
    {
     "state": "email-dark",
@@ -17089,7 +17147,43 @@
    },
    {
     "state": "email-dark",
+    "sentence": "Project management in plain English."
+   },
+   {
+    "state": "email-dark",
+    "sentence": "Registered in Ireland No. 823488"
+   },
+   {
+    "state": "email-dark",
+    "sentence": "Signal Studio"
+   },
+   {
+    "state": "email-dark",
+    "sentence": "Signal Studio <hello@signalstudio.ie>"
+   },
+   {
+    "state": "email-dark",
+    "sentence": "Signal Studio Limited · Limerick"
+   },
+   {
+    "state": "email-dark",
     "sentence": "Your wedding plan from Glenmara House"
+   },
+   {
+    "state": "email-dark",
+    "sentence": "Your wedding plan from Glenmara House Inbox"
+   },
+   {
+    "state": "email-dark",
+    "sentence": "signalstudio.ie →"
+   },
+   {
+    "state": "email-dark",
+    "sentence": "to me"
+   },
+   {
+    "state": "email-first",
+    "sentence": "In the inbox · orla@example.com"
    },
    {
     "state": "email-first",
@@ -17101,7 +17195,43 @@
    },
    {
     "state": "email-first",
+    "sentence": "Project management in plain English."
+   },
+   {
+    "state": "email-first",
+    "sentence": "Registered in Ireland No. 823488"
+   },
+   {
+    "state": "email-first",
+    "sentence": "Signal Studio"
+   },
+   {
+    "state": "email-first",
+    "sentence": "Signal Studio <hello@signalstudio.ie>"
+   },
+   {
+    "state": "email-first",
+    "sentence": "Signal Studio Limited · Limerick"
+   },
+   {
+    "state": "email-first",
     "sentence": "Your wedding plan from Glenmara House"
+   },
+   {
+    "state": "email-first",
+    "sentence": "Your wedding plan from Glenmara House Inbox"
+   },
+   {
+    "state": "email-first",
+    "sentence": "signalstudio.ie →"
+   },
+   {
+    "state": "email-first",
+    "sentence": "to me"
+   },
+   {
+    "state": "email-images-off",
+    "sentence": "In the inbox · orla@example.com"
    },
    {
     "state": "email-images-off",
@@ -17113,7 +17243,43 @@
    },
    {
     "state": "email-images-off",
+    "sentence": "Project management in plain English."
+   },
+   {
+    "state": "email-images-off",
+    "sentence": "Registered in Ireland No. 823488"
+   },
+   {
+    "state": "email-images-off",
+    "sentence": "Signal Studio"
+   },
+   {
+    "state": "email-images-off",
+    "sentence": "Signal Studio <hello@signalstudio.ie>"
+   },
+   {
+    "state": "email-images-off",
+    "sentence": "Signal Studio Limited · Limerick"
+   },
+   {
+    "state": "email-images-off",
     "sentence": "Your wedding plan from Glenmara House"
+   },
+   {
+    "state": "email-images-off",
+    "sentence": "Your wedding plan from Glenmara House Inbox"
+   },
+   {
+    "state": "email-images-off",
+    "sentence": "signalstudio.ie →"
+   },
+   {
+    "state": "email-images-off",
+    "sentence": "to me"
+   },
+   {
+    "state": "email-text",
+    "sentence": "In the inbox · orla@example.com"
    },
    {
     "state": "email-text",
@@ -17125,7 +17291,39 @@
    },
    {
     "state": "email-text",
+    "sentence": "Project management in plain English."
+   },
+   {
+    "state": "email-text",
+    "sentence": "Registered in Ireland No. 823488"
+   },
+   {
+    "state": "email-text",
+    "sentence": "Signal Studio"
+   },
+   {
+    "state": "email-text",
+    "sentence": "Signal Studio <hello@signalstudio.ie>"
+   },
+   {
+    "state": "email-text",
+    "sentence": "Signal Studio Limited · Limerick"
+   },
+   {
+    "state": "email-text",
     "sentence": "Your wedding plan from Glenmara House"
+   },
+   {
+    "state": "email-text",
+    "sentence": "Your wedding plan from Glenmara House Inbox"
+   },
+   {
+    "state": "email-text",
+    "sentence": "signalstudio.ie"
+   },
+   {
+    "state": "email-text",
+    "sentence": "to me"
    },
    {
     "state": "redeem",
@@ -17368,7 +17566,9 @@
    "One sheet of A4 makes their card, about 9 by 13 centimetres, with their names on the front and the way in on the back.",
    "PRINTS IN BLACK AND WHITE TOO",
    "Glenmara House has given you a wedding plan",
+   "Signal Studio hello@signalstudio.ie",
    "Start it whenever you are ready.",
+   "To orla@example.com",
    "Start your plan:",
    "It starts one plan; whoever starts it adds their partner from inside.",
    "Keep it to type in later, in Settings under Access code.",
@@ -17382,7 +17582,18 @@
   ]
  },
  "exceptions": [],
- "limitsChanged": [],
+ "limitsChanged": [
+  {
+   "key": "EM-07.minFinePx",
+   "was": null,
+   "now": 13
+  },
+  {
+   "key": "EM-07.why",
+   "was": null,
+   "now": "the footer fine print, .em-fine, is excepted from the 16 floor (founder: two small grey lines) but holds its own floor at 13"
+  }
+ ],
  "retired": [],
  "fixedFrames": "not asked (--frames)",
  "legacy": {
@@ -17395,139 +17606,139 @@
    "late": 0
   },
   "MOT-01": {
-   "real": 2889,
+   "real": 2881,
    "stepped": 2950.1,
    "late": 0
   }
  },
  "timing": {
-  "S": 54,
-  "sweep": 9859,
-  "VEN": 5367,
-  "OPEN": 39858,
-  "MOT": 23916,
-  "OBJ": 9628,
-  "END": 4677,
-  "A11Y": 20546,
-  "RM": 20015,
-  "FORCED": 658,
-  "PRINT": 2228,
-  "KEEP": 4392,
-  "total": 141389
+  "S": 51,
+  "sweep": 9171,
+  "VEN": 5245,
+  "OPEN": 36095,
+  "MOT": 23241,
+  "OBJ": 9726,
+  "END": 4893,
+  "A11Y": 21670,
+  "RM": 19926,
+  "FORCED": 685,
+  "PRINT": 2146,
+  "KEEP": 4458,
+  "total": 137486
  },
  "timingById": {
-  "VEN-01": 514,
-  "VEN-02": 137,
-  "VEN-03": 181,
-  "VEN-04": 113,
-  "VEN-05": 110,
-  "VEN-06": 70,
-  "VEN-07": 274,
-  "VEN-08": 371,
-  "VEN-09": 189,
-  "VEN-10": 289,
-  "VEN-11": 576,
-  "VEN-12": 162,
-  "VEN-13": 177,
-  "VEN-14": 350,
-  "VEN-15": 327,
-  "VEN-16": 290,
-  "CUST-03": 1237,
-  "OPEN-01": 3150,
-  "OPEN-02": 576,
-  "OPEN-03": 718,
-  "OPEN-04": 13229,
-  "OPEN-05": 480,
+  "VEN-01": 601,
+  "VEN-02": 140,
+  "VEN-03": 165,
+  "VEN-04": 109,
+  "VEN-05": 96,
+  "VEN-06": 69,
+  "VEN-07": 242,
+  "VEN-08": 317,
+  "VEN-09": 178,
+  "VEN-10": 286,
+  "VEN-11": 608,
+  "VEN-12": 163,
+  "VEN-13": 186,
+  "VEN-14": 315,
+  "VEN-15": 286,
+  "VEN-16": 257,
+  "CUST-03": 1227,
+  "OPEN-01": 3158,
+  "OPEN-02": 511,
+  "OPEN-03": 735,
+  "OPEN-04": 10497,
+  "OPEN-05": 526,
   "OPEN-06": 1585,
-  "OPEN-07": 2179,
-  "OPEN-08": 147,
-  "OPEN-09": 6619,
-  "OPEN-10": 2827,
-  "OPEN-11": 230,
-  "OPEN-12": 97,
-  "OPEN-13": 181,
-  "OPEN-15": 3819,
-  "OPEN-16": 4021,
-  "G0-06": 9333,
-  "MOT-15": 4400,
+  "OPEN-07": 2083,
+  "OPEN-08": 84,
+  "OPEN-09": 6104,
+  "OPEN-10": 2885,
+  "OPEN-11": 166,
+  "OPEN-12": 75,
+  "OPEN-13": 167,
+  "OPEN-15": 3485,
+  "OPEN-16": 4033,
+  "G0-06": 9240,
+  "MOT-15": 4401,
   "MOT-16": 1,
-  "MOT-17": 0,
-  "MOT-18": 1,
+  "MOT-17": 1,
+  "MOT-18": 0,
   "MOT-12": 0,
-  "MOT-05": 0,
-  "MOT-01": 1586,
+  "MOT-05": 1,
+  "MOT-01": 1365,
   "MOT-02": 1,
   "MOT-03": 0,
   "MOT-04": 0,
-  "MOT-20": 1,
-  "MOT-07": 84,
-  "MOT-19": 2,
-  "MOT-10": 2757,
-  "MOT-08": 768,
+  "MOT-20": 0,
+  "MOT-07": 81,
+  "MOT-19": 1,
+  "MOT-10": 2540,
+  "MOT-08": 760,
   "MOT-09": 582,
-  "MOT-11": 296,
-  "MOT-13": 241,
-  "MOT-14": 162,
-  "MOT-06": 3701,
-  "OBJ-01": 446,
-  "OBJ-02": 1582,
-  "OBJ-03": 662,
-  "OBJ-04": 805,
-  "OBJ-05": 207,
-  "OBJ-06": 340,
-  "OBJ-07": 103,
-  "OBJ-08": 420,
-  "OBJ-09": 1280,
-  "OBJ-10": 167,
-  "OBJ-11": 524,
-  "OBJ-12": 141,
-  "OBJ-13": 1577,
-  "OBJ-14": 1173,
-  "OBJ-15": 67,
-  "OBJ-16": 134,
-  "END-01": 345,
-  "END-02": 103,
+  "MOT-11": 320,
+  "MOT-13": 230,
+  "MOT-14": 122,
+  "MOT-06": 3595,
+  "OBJ-01": 545,
+  "OBJ-02": 1597,
+  "OBJ-03": 658,
+  "OBJ-04": 793,
+  "OBJ-05": 245,
+  "OBJ-06": 388,
+  "OBJ-07": 100,
+  "OBJ-08": 473,
+  "OBJ-09": 1327,
+  "OBJ-10": 148,
+  "OBJ-11": 406,
+  "OBJ-12": 103,
+  "OBJ-13": 1548,
+  "OBJ-14": 1193,
+  "OBJ-15": 70,
+  "OBJ-16": 131,
+  "END-01": 360,
+  "END-02": 91,
   "END-03": 0,
-  "END-04": 80,
+  "END-04": 77,
   "END-05": 134,
-  "END-06": 76,
-  "END-07": 180,
-  "EM-01": 159,
-  "EM-02": 73,
-  "EM-03": 60,
-  "EM-04": 1648,
-  "EM-05": 68,
-  "EM-06": 196,
-  "EM-07": 1555,
-  "A11Y-01": 5076,
-  "A11Y-02": 6114,
-  "A11Y-04": 7386,
-  "A11Y-05": 1,
-  "A11Y-07": 201,
-  "A11Y-10": 371,
-  "A11Y-11": 1067,
-  "A11Y-12": 330,
-  "RM-01": 17378,
-  "RM-02": 1271,
-  "RM-03": 1366,
-  "A11Y-08": 658,
-  "PRINT-01": 458,
-  "PRINT-02": 120,
-  "PRINT-03": 105,
-  "PRINT-04": 100,
-  "PRINT-05": 199,
-  "PRINT-06": 462,
-  "PRINT-07": 116,
-  "QR-01": 663,
+  "END-06": 80,
+  "END-07": 186,
+  "EM-01": 150,
+  "EM-02": 91,
+  "EM-03": 59,
+  "EM-04": 1665,
+  "EM-05": 67,
+  "EM-06": 213,
+  "EM-07": 1720,
+  "A11Y-01": 6017,
+  "A11Y-02": 6241,
+  "A11Y-04": 7319,
+  "A11Y-05": 0,
+  "A11Y-07": 179,
+  "A11Y-10": 386,
+  "A11Y-11": 1050,
+  "A11Y-12": 478,
+  "RM-01": 17299,
+  "RM-02": 1268,
+  "RM-03": 1359,
+  "A11Y-08": 685,
+  "PRINT-01": 433,
+  "PRINT-02": 93,
+  "PRINT-03": 106,
+  "PRINT-04": 101,
+  "PRINT-05": 200,
+  "PRINT-06": 448,
+  "PRINT-07": 95,
+  "QR-01": 664,
   "QR-02": 5,
-  "QR-03": 0,
+  "QR-03": 1,
   "KEEP-01": 1,
-  "KEEP-04": 1811,
-  "KEEP-07": 1918,
-  "KEEP-02": 152,
-  "KEEP-03": 101,
-  "KEEP-09": 112,
-  "KEEP-11": 297
+  "KEEP-04": 1829,
+  "KEEP-07": 1963,
+  "KEEP-02": 153,
+  "KEEP-03": 103,
+  "KEEP-09": 111,
+  "KEEP-11": 298
  },
- "ranAt": "2026-12-07T20:44:15.866Z"
+ "ranAt": "2026-12-07T21:18:53.319Z"
 }
