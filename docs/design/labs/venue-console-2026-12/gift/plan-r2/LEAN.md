@@ -33,6 +33,8 @@ agent, and one fix round (a second only if a must-fix is still open). An accepte
 | C · the object | The envelope drawn as one construction, the light, the card flat on whole pixels at rest, the cover of their plan | W4 passes 1 and 2 | W4-2 |
 | D · the venue's flow and the ends | The give form catches a second give, a typed duplicate and a misread date. Corrections while a plan is not started. The handover keeps the envelope sealed and offers a message to copy. "Started" with the day on the next visit. In the email and the print, only the faults the review found at desktop | W5a, and the desktop findings of W5b | W5b |
 
+**The founder reviews before the panel.** On 7 December the founder asked to see the finished build first: "Show me before you run the blind panel. Just pause once it's up to that stage." So after the four passes the artifact is rebuilt and shown, and the panel waits for the go-ahead.
+
 After the four passes: one blind panel of six seats on the real file at desktop, each finding met by a refuter,
 confirmed findings fixed, then the honest ending (gate met, or the distance itemised). The final lock is the
 founder's.
