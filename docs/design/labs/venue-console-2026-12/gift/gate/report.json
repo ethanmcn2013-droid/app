@@ -1,8 +1,8 @@
 {
  "gate": 1,
  "file": "gift-h.html",
- "sha256": "9355895d4b6ea2158703d1e2fbb57a972a25b77e5b78c1e64573fad318c4b631",
- "rev": "9dc980c1",
+ "sha256": "3613eddecedc5ab50ca16c1a671a8044df4efe664009b87a1b0781b751fc4e2a",
+ "rev": "5b2a90f5",
  "dirty": true,
  "stage": "all",
  "counts": {
@@ -5321,8 +5321,8 @@
    "value": {
     "travel": 15,
     "ys": [
-     371.8,
-     386.5
+     463.8,
+     478.5
     ],
     "anims": 4
    },
@@ -5375,6 +5375,7 @@
     "headings": 1,
     "href": "the link",
     "smallest": 16,
+    "smallestFine": 13,
     "bytes": 12928,
     "subject": 37,
     "moment": 1140,
@@ -5397,6 +5398,7 @@
     "headings": 1,
     "href": "the link",
     "smallest": 16,
+    "smallestFine": 13,
     "bytes": 12928,
     "subject": 37,
     "moment": 1140,
@@ -7090,7 +7092,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 1144,
+    "chars": 1228,
     "h1": 1
    },
    "limit": "",
@@ -7105,7 +7107,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 1144,
+    "chars": 1228,
     "h1": 1
    },
    "limit": "",
@@ -7120,7 +7122,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 1026,
+    "chars": 1110,
     "h1": 1
    },
    "limit": "",
@@ -7135,7 +7137,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 950,
+    "chars": 1034,
     "h1": 1
    },
    "limit": "",
@@ -7150,7 +7152,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 1144,
+    "chars": 1228,
     "h1": 1
    },
    "limit": "",
@@ -7845,7 +7847,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "leaves": 37,
+    "leaves": 42,
     "off": []
    },
    "limit": "",
@@ -7861,7 +7863,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "leaves": 37,
+    "leaves": 42,
     "off": []
    },
    "limit": "",
@@ -7877,7 +7879,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "leaves": 23,
+    "leaves": 28,
     "off": []
    },
    "limit": "",
@@ -7893,7 +7895,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "leaves": 9,
+    "leaves": 14,
     "off": []
    },
    "limit": "",
@@ -7909,7 +7911,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "leaves": 37,
+    "leaves": 42,
     "off": []
    },
    "limit": "",
@@ -8165,7 +8167,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "rounded": 17,
+    "rounded": 19,
     "off": []
    },
    "limit": "",
@@ -8180,7 +8182,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "rounded": 17,
+    "rounded": 19,
     "off": []
    },
    "limit": "",
@@ -8195,7 +8197,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "rounded": 7,
+    "rounded": 9,
     "off": []
    },
    "limit": "",
@@ -8210,7 +8212,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "rounded": 1,
+    "rounded": 4,
     "off": []
    },
    "limit": "",
@@ -8225,7 +8227,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "rounded": 17,
+    "rounded": 19,
     "off": []
    },
    "limit": "",
@@ -10495,8 +10497,8 @@
      "ground": "#4f46e5"
     },
     "reverse": {
-     "a1": 54.8,
-     "a2": 45.5,
+     "a1": 59,
+     "a2": 56.1,
      "face": "front",
      "pressed": "false"
     }
@@ -10517,7 +10519,7 @@
     "front": null,
     "back": null,
     "liner": null,
-    "classes": 8,
+    "classes": 9,
     "off": [],
     "listed": true
    },
@@ -10537,7 +10539,7 @@
     "front": null,
     "back": null,
     "liner": null,
-    "classes": 8,
+    "classes": 10,
     "off": [],
     "listed": true
    },
@@ -10557,7 +10559,7 @@
     "front": null,
     "back": null,
     "liner": null,
-    "classes": 3,
+    "classes": 5,
     "off": [],
     "listed": true
    },
@@ -10577,7 +10579,7 @@
     "front": null,
     "back": null,
     "liner": null,
-    "classes": 0,
+    "classes": 2,
     "off": [],
     "listed": true
    },
@@ -10597,7 +10599,7 @@
     "front": null,
     "back": null,
     "liner": null,
-    "classes": 8,
+    "classes": 10,
     "off": [],
     "listed": true
    },
@@ -10974,7 +10976,7 @@
     "another": 30,
     "at": 0.2,
     "disabled": 0,
-    "reachedMs": 15,
+    "reachedMs": 10,
     "running": {
      "key": 0,
      "wheel": 0,
@@ -11121,7 +11123,7 @@
     "limit": 3200,
     "worstShare": 0.9,
     "witness": {
-     "real": 2881.0281192555144,
+     "real": 2905.5137634277344,
      "within": true,
      "late": 0
     }
@@ -11642,7 +11644,7 @@
     "deg100": 12.6,
     "deg80": 10,
     "minScale": 1,
-    "clickAfterInputMs": 85
+    "clickAfterInputMs": 94
    },
    "limit": "",
    "role": "pointer",
@@ -11673,12 +11675,12 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "peak": 265.2,
-    "step": 95.2,
+    "peak": 262.7,
+    "step": 93,
     "first": [
-     246,
-     265,
-     201
+     239,
+     263,
+     248
     ]
    },
    "limit": "",
@@ -11735,7 +11737,7 @@
    "status": "pass",
    "value": {
     "total": 900,
-    "addressAt": -11
+    "addressAt": -12
    },
    "limit": "",
    "owner": "KEEP",
@@ -12686,7 +12688,7 @@
    "value": {
     "total": 220,
     "effective": 220,
-    "revertAt": 1404.3,
+    "revertAt": 1407.3,
     "revert": [
      140
     ]
@@ -14827,7 +14829,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "startAt": 4
+    "startAt": 3
    },
    "limit": "<= 140",
    "role": "start",
@@ -15096,16 +15098,16 @@
     "off": null,
     "on": 4000,
     "cold": {
-     "startedAt": 1136,
+     "startedAt": 1137,
      "calls": 38,
-     "spread": 7,
+     "spread": 10,
      "after": "open"
     },
     "at800": "sealed",
     "email": {
-     "startedAt": 1183,
+     "startedAt": 1201,
      "calls": 38,
-     "spread": 6,
+     "spread": 4,
      "after": "open"
     },
     "emailScene": "redeem"
@@ -17029,6 +17031,10 @@
    },
    {
     "state": "email",
+    "sentence": "In the inbox · orla@example.com"
+   },
+   {
+    "state": "email",
     "sentence": "Open it whenever you are ready."
    },
    {
@@ -17049,6 +17055,10 @@
    },
    {
     "state": "email",
+    "sentence": "Signal Studio <hello@signalstudio.ie>"
+   },
+   {
+    "state": "email",
     "sentence": "Signal Studio Limited · Limerick"
    },
    {
@@ -17057,7 +17067,19 @@
    },
    {
     "state": "email",
+    "sentence": "Your wedding plan from Glenmara House Inbox"
+   },
+   {
+    "state": "email",
     "sentence": "signalstudio.ie →"
+   },
+   {
+    "state": "email",
+    "sentence": "to me"
+   },
+   {
+    "state": "email-dark",
+    "sentence": "In the inbox · orla@example.com"
    },
    {
     "state": "email-dark",
@@ -17081,6 +17103,10 @@
    },
    {
     "state": "email-dark",
+    "sentence": "Signal Studio <hello@signalstudio.ie>"
+   },
+   {
+    "state": "email-dark",
     "sentence": "Signal Studio Limited · Limerick"
    },
    {
@@ -17089,7 +17115,19 @@
    },
    {
     "state": "email-dark",
+    "sentence": "Your wedding plan from Glenmara House Inbox"
+   },
+   {
+    "state": "email-dark",
     "sentence": "signalstudio.ie →"
+   },
+   {
+    "state": "email-dark",
+    "sentence": "to me"
+   },
+   {
+    "state": "email-first",
+    "sentence": "In the inbox · orla@example.com"
    },
    {
     "state": "email-first",
@@ -17113,6 +17151,10 @@
    },
    {
     "state": "email-first",
+    "sentence": "Signal Studio <hello@signalstudio.ie>"
+   },
+   {
+    "state": "email-first",
     "sentence": "Signal Studio Limited · Limerick"
    },
    {
@@ -17121,7 +17163,19 @@
    },
    {
     "state": "email-first",
+    "sentence": "Your wedding plan from Glenmara House Inbox"
+   },
+   {
+    "state": "email-first",
     "sentence": "signalstudio.ie →"
+   },
+   {
+    "state": "email-first",
+    "sentence": "to me"
+   },
+   {
+    "state": "email-images-off",
+    "sentence": "In the inbox · orla@example.com"
    },
    {
     "state": "email-images-off",
@@ -17145,6 +17199,10 @@
    },
    {
     "state": "email-images-off",
+    "sentence": "Signal Studio <hello@signalstudio.ie>"
+   },
+   {
+    "state": "email-images-off",
     "sentence": "Signal Studio Limited · Limerick"
    },
    {
@@ -17153,7 +17211,19 @@
    },
    {
     "state": "email-images-off",
+    "sentence": "Your wedding plan from Glenmara House Inbox"
+   },
+   {
+    "state": "email-images-off",
     "sentence": "signalstudio.ie →"
+   },
+   {
+    "state": "email-images-off",
+    "sentence": "to me"
+   },
+   {
+    "state": "email-text",
+    "sentence": "In the inbox · orla@example.com"
    },
    {
     "state": "email-text",
@@ -17177,6 +17247,10 @@
    },
    {
     "state": "email-text",
+    "sentence": "Signal Studio <hello@signalstudio.ie>"
+   },
+   {
+    "state": "email-text",
     "sentence": "Signal Studio Limited · Limerick"
    },
    {
@@ -17185,7 +17259,15 @@
    },
    {
     "state": "email-text",
+    "sentence": "Your wedding plan from Glenmara House Inbox"
+   },
+   {
+    "state": "email-text",
     "sentence": "signalstudio.ie"
+   },
+   {
+    "state": "email-text",
+    "sentence": "to me"
    },
    {
     "state": "redeem",
@@ -17420,7 +17502,9 @@
    "One sheet of A4 makes their card, about 9 by 13 centimetres, with their names on the front and the way in on the back.",
    "PRINTS IN BLACK AND WHITE TOO",
    "Glenmara House has given you a wedding plan",
+   "Signal Studio hello@signalstudio.ie",
    "Start it whenever you are ready.",
+   "To orla@example.com",
    "Start your plan:",
    "It starts one plan; whoever starts it adds their partner from inside.",
    "Keep it to type in later, in Settings under Access code.",
@@ -17430,7 +17514,18 @@
   ]
  },
  "exceptions": [],
- "limitsChanged": [],
+ "limitsChanged": [
+  {
+   "key": "EM-07.minFinePx",
+   "was": null,
+   "now": 13
+  },
+  {
+   "key": "EM-07.why",
+   "was": null,
+   "now": "the footer fine print, .em-fine, is excepted from the 16 floor (founder: two small grey lines) but holds its own floor at 13"
+  }
+ ],
  "retired": [],
  "fixedFrames": "not asked (--frames)",
  "legacy": {
@@ -17443,139 +17538,139 @@
    "late": 0
   },
   "MOT-01": {
-   "real": 2881,
+   "real": 2906,
    "stepped": 2950.1,
    "late": 0
   }
  },
  "timing": {
-  "S": 50,
-  "sweep": 8899,
-  "VEN": 4823,
-  "OPEN": 34320,
-  "MOT": 22759,
-  "OBJ": 8930,
-  "END": 4641,
-  "A11Y": 20310,
-  "RM": 19734,
-  "FORCED": 606,
-  "PRINT": 2179,
-  "KEEP": 4412,
-  "total": 131830
+  "S": 49,
+  "sweep": 9149,
+  "VEN": 4993,
+  "OPEN": 36024,
+  "MOT": 22708,
+  "OBJ": 9514,
+  "END": 4744,
+  "A11Y": 19938,
+  "RM": 19798,
+  "FORCED": 617,
+  "PRINT": 2280,
+  "KEEP": 4458,
+  "total": 134449
  },
  "timingById": {
-  "VEN-01": 494,
-  "VEN-02": 113,
-  "VEN-03": 153,
-  "VEN-04": 93,
-  "VEN-05": 95,
-  "VEN-06": 74,
-  "VEN-07": 235,
-  "VEN-08": 301,
-  "VEN-09": 158,
-  "VEN-10": 274,
+  "VEN-01": 516,
+  "VEN-02": 135,
+  "VEN-03": 165,
+  "VEN-04": 110,
+  "VEN-05": 99,
+  "VEN-06": 65,
+  "VEN-07": 258,
+  "VEN-08": 303,
+  "VEN-09": 175,
+  "VEN-10": 270,
   "VEN-11": 543,
-  "VEN-12": 154,
-  "VEN-13": 169,
-  "VEN-14": 274,
-  "VEN-15": 270,
-  "VEN-16": 253,
-  "CUST-03": 1170,
-  "OPEN-01": 3137,
-  "OPEN-02": 492,
-  "OPEN-03": 702,
-  "OPEN-04": 10417,
-  "OPEN-05": 439,
-  "OPEN-06": 1551,
-  "OPEN-07": 2058,
-  "OPEN-08": 74,
-  "OPEN-09": 5175,
-  "OPEN-10": 2821,
-  "OPEN-11": 158,
-  "OPEN-12": 81,
-  "OPEN-13": 131,
-  "OPEN-15": 3127,
-  "OPEN-16": 3956,
-  "G0-06": 9128,
-  "MOT-15": 4382,
-  "MOT-16": 2,
-  "MOT-17": 0,
-  "MOT-18": 1,
+  "VEN-12": 158,
+  "VEN-13": 165,
+  "VEN-14": 307,
+  "VEN-15": 254,
+  "VEN-16": 252,
+  "CUST-03": 1218,
+  "OPEN-01": 3156,
+  "OPEN-02": 534,
+  "OPEN-03": 731,
+  "OPEN-04": 11103,
+  "OPEN-05": 484,
+  "OPEN-06": 1567,
+  "OPEN-07": 2116,
+  "OPEN-08": 82,
+  "OPEN-09": 5473,
+  "OPEN-10": 2828,
+  "OPEN-11": 222,
+  "OPEN-12": 96,
+  "OPEN-13": 200,
+  "OPEN-15": 3444,
+  "OPEN-16": 3988,
+  "G0-06": 9143,
+  "MOT-15": 4401,
+  "MOT-16": 1,
+  "MOT-17": 1,
+  "MOT-18": 0,
   "MOT-12": 0,
   "MOT-05": 0,
-  "MOT-01": 1267,
+  "MOT-01": 1283,
   "MOT-02": 1,
   "MOT-03": 0,
   "MOT-04": 1,
-  "MOT-20": 0,
-  "MOT-07": 78,
-  "MOT-19": 2,
-  "MOT-10": 2244,
-  "MOT-08": 771,
-  "MOT-09": 600,
-  "MOT-11": 320,
-  "MOT-13": 213,
-  "MOT-14": 123,
-  "MOT-06": 3626,
-  "OBJ-01": 414,
-  "OBJ-02": 1515,
-  "OBJ-03": 465,
-  "OBJ-04": 751,
-  "OBJ-05": 217,
-  "OBJ-06": 348,
-  "OBJ-07": 102,
-  "OBJ-08": 395,
-  "OBJ-09": 1199,
-  "OBJ-10": 139,
-  "OBJ-11": 404,
-  "OBJ-12": 100,
-  "OBJ-13": 1536,
-  "OBJ-14": 1146,
-  "OBJ-15": 64,
-  "OBJ-16": 134,
-  "END-01": 340,
-  "END-02": 88,
+  "MOT-20": 1,
+  "MOT-07": 79,
+  "MOT-19": 1,
+  "MOT-10": 2262,
+  "MOT-08": 769,
+  "MOT-09": 585,
+  "MOT-11": 332,
+  "MOT-13": 215,
+  "MOT-14": 119,
+  "MOT-06": 3514,
+  "OBJ-01": 481,
+  "OBJ-02": 1849,
+  "OBJ-03": 450,
+  "OBJ-04": 769,
+  "OBJ-05": 269,
+  "OBJ-06": 357,
+  "OBJ-07": 105,
+  "OBJ-08": 414,
+  "OBJ-09": 1217,
+  "OBJ-10": 137,
+  "OBJ-11": 437,
+  "OBJ-12": 105,
+  "OBJ-13": 1548,
+  "OBJ-14": 1190,
+  "OBJ-15": 68,
+  "OBJ-16": 118,
+  "END-01": 377,
+  "END-02": 102,
   "END-03": 0,
-  "END-04": 80,
-  "END-05": 133,
-  "END-06": 76,
-  "END-07": 161,
-  "EM-01": 146,
-  "EM-02": 74,
+  "END-04": 83,
+  "END-05": 132,
+  "END-06": 75,
+  "END-07": 143,
+  "EM-01": 148,
+  "EM-02": 73,
   "EM-03": 60,
-  "EM-04": 1649,
-  "EM-05": 67,
-  "EM-06": 194,
-  "EM-07": 1573,
-  "A11Y-01": 4955,
-  "A11Y-02": 6105,
-  "A11Y-04": 7315,
-  "A11Y-05": 1,
-  "A11Y-07": 188,
-  "A11Y-10": 379,
-  "A11Y-11": 1054,
+  "EM-04": 1665,
+  "EM-05": 85,
+  "EM-06": 218,
+  "EM-07": 1583,
+  "A11Y-01": 4981,
+  "A11Y-02": 5792,
+  "A11Y-04": 7220,
+  "A11Y-05": 0,
+  "A11Y-07": 195,
+  "A11Y-10": 382,
+  "A11Y-11": 1055,
   "A11Y-12": 313,
-  "RM-01": 17196,
-  "RM-02": 1250,
-  "RM-03": 1288,
-  "A11Y-08": 606,
-  "PRINT-01": 420,
-  "PRINT-02": 93,
-  "PRINT-03": 105,
-  "PRINT-04": 116,
-  "PRINT-05": 201,
+  "RM-01": 17213,
+  "RM-02": 1288,
+  "RM-03": 1297,
+  "A11Y-08": 617,
+  "PRINT-01": 458,
+  "PRINT-02": 121,
+  "PRINT-03": 122,
+  "PRINT-04": 117,
+  "PRINT-05": 220,
   "PRINT-06": 468,
-  "PRINT-07": 110,
-  "QR-01": 661,
+  "PRINT-07": 105,
+  "QR-01": 663,
   "QR-02": 5,
-  "QR-03": 0,
+  "QR-03": 1,
   "KEEP-01": 1,
-  "KEEP-04": 1780,
-  "KEEP-07": 1992,
-  "KEEP-02": 147,
-  "KEEP-03": 100,
-  "KEEP-09": 109,
-  "KEEP-11": 283
+  "KEEP-04": 1789,
+  "KEEP-07": 1955,
+  "KEEP-02": 151,
+  "KEEP-03": 103,
+  "KEEP-09": 135,
+  "KEEP-11": 324
  },
- "ranAt": "2026-12-07T20:28:39.488Z"
+ "ranAt": "2026-12-07T21:10:52.071Z"
 }

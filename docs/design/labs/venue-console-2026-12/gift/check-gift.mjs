@@ -1730,14 +1730,14 @@ async function ring(g, role) {
 def({ id: "EM-06", section: "END", owner: "W5b", closes: ["R14"], sizes: ["600x1100"], scenes: ["email"], limit: "a focus ring shows on the email's button",
   run: async (g) => { await g.load("desk", "600x1100", ST.email.q); const v = await ring(g, "email-button");
     return [R("EM-06", "email", "600x1100", ok(v.changed >= v.need && v.median >= PL("M14.ringContrast")), v)]; } });
-def({ id: "EM-07", section: "END", owner: "KEEP", closes: ["keep"], sizes: EM_SIZES, scenes: ["email"], limit: "brief T7: no flex, grid or positioning outside the image; presentation tables; one heading; the bare link; body 16 and up; under 60 KB; subject under 60; the image's moment once within budget.emailMs",
+def({ id: "EM-07", section: "END", owner: "KEEP", closes: ["keep"], sizes: EM_SIZES, scenes: ["email"], limit: "brief T7: no flex, grid or positioning outside the image; presentation tables; one heading; the bare link; body 16 and up (the footer fine print, .em-fine, is excepted from 16: the founder asked for two small grey lines; it holds its own floor, EM-07.minFinePx); under 60 KB; subject under 60; the image's moment once within budget.emailMs",
   run: async (g) => { const out = [];
     for (const size of EM_SIZES) { await g.load("desk", size, ST.email.q);
       const v = await g.ev(() => { const G = window.__gate, b = G.q("email-body"), im = G.q("email-image"); const outside = [...b.querySelectorAll("*")].filter((e) => e !== im && !im.contains(e));
         const layout = outside.filter((e) => /flex|grid/.test(G.cs(e).display) || G.cs(e).position !== "static").length; const tables = [...b.querySelectorAll("table")].filter((t) => t.getAttribute("role") !== "presentation").length;
-        const s = document.querySelector(".ib-sub"); return { layout, tables, headings: b.querySelectorAll("h1, h2, h3, h4, h5, h6").length, href: G.q("email-button").getAttribute("href"), smallest: Math.min(...G.leaves(b).filter((l) => !im.contains(l.el)).map((l) => l.size)), bytes: new Blob([b.outerHTML]).size, subject: s ? s.textContent.length : null }; });
+        const s = document.querySelector(".ib-sub"); return { layout, tables, headings: b.querySelectorAll("h1, h2, h3, h4, h5, h6").length, href: G.q("email-button").getAttribute("href"), smallest: Math.min(...G.leaves(b).filter((l) => !im.contains(l.el) && !l.el.closest(".em-fine")).map((l) => l.size)), smallestFine: Math.min(...G.leaves(b).filter((l) => !!l.el.closest(".em-fine")).map((l) => l.size)), bytes: new Blob([b.outerHTML]).size, subject: s ? s.textContent.length : null }; });
       const w = await witness(g, size, "email", "desk"); const imgAnims = w.anims.length;
-      const pass = !v.layout && !v.tables && v.headings === 1 && v.href === LINK && v.smallest >= PL("EM-07.minBodyPx") && v.bytes < PL("EM-07.maxBytes") && v.subject != null && v.subject < PL("EM-07.subjectMax") && w.total <= L("budget.emailMs") && w.anims.every((a) => a.iterations === 1);
+      const pass = !v.layout && !v.tables && v.headings === 1 && v.href === LINK && v.smallest >= PL("EM-07.minBodyPx") && v.smallestFine >= L("EM-07.minFinePx") && v.bytes < PL("EM-07.maxBytes") && v.subject != null && v.subject < PL("EM-07.subjectMax") && w.total <= L("budget.emailMs") && w.anims.every((a) => a.iterations === 1);
       out.push(R("EM-07", "email", size, ok(pass), { ...v, href: v.href === LINK ? "the link" : "other", moment: w.total, anims: imgAnims })); }
     return out; } });
 
