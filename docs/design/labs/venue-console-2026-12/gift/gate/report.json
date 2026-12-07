@@ -1,14 +1,14 @@
 {
  "gate": 1,
  "file": "gift-h.html",
- "sha256": "d4ffe62ebaacb7201c73b1caa8c1cfa1bd9e041d13df77dd448f71b0ac0c7dac",
- "rev": "66897ce4",
+ "sha256": "da991010ffc2b2b84545ece0dd236437c335465c70972a1d18dce1257b7a8a61",
+ "rev": "9d475dab",
  "dirty": true,
  "stage": "all",
  "counts": {
-  "pass": 753,
-  "fail": 126,
-  "absent": 20,
+  "pass": 871,
+  "fail": 71,
+  "absent": 15,
   "error": 5,
   "notRun": 5,
   "later": 0,
@@ -67,14 +67,12 @@
    "id": "A11Y-01",
    "scene": "handover",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "stops": 10,
+    "stops": 15,
     "missed": [],
     "unpainted": [],
-    "failed": [
-     "print"
-    ],
+    "failed": [],
     "jobs": {
      "copy-code": {
       "done": true,
@@ -93,8 +91,8 @@
       "focus": "show"
      },
      "print": {
-      "done": false,
-      "focus": "body"
+      "done": true,
+      "focus": "head"
      }
     }
    },
@@ -111,14 +109,14 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "stops": 8,
+    "stops": 10,
     "missed": [],
     "unpainted": [],
     "failed": [],
     "jobs": {
      "press": {
       "done": true,
-      "focus": "copy-code"
+      "focus": "copy-message"
      }
     }
    },
@@ -166,18 +164,10 @@
    "id": "A11Y-02",
    "scene": "email",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "stops": 1,
-    "bad": [
-     {
-      "stop": "#1 email-button \"Start your plan\"",
-      "changed": 980,
-      "need": 688,
-      "median": 1,
-      "how": "outline band"
-     }
-    ]
+    "stops": 2,
+    "bad": []
    },
    "limit": "",
    "owner": "KEEP",
@@ -251,7 +241,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "stops": 10,
+    "stops": 15,
     "bad": []
    },
    "limit": "",
@@ -266,7 +256,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "stops": 8,
+    "stops": 10,
     "bad": []
    },
    "limit": "",
@@ -324,10 +314,10 @@
    "id": "A11Y-03",
    "scene": "email-dark",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "mains": 0,
-    "holds": false
+    "mains": 1,
+    "holds": true
    },
    "limit": "",
    "owner": "W1",
@@ -339,10 +329,10 @@
    "id": "A11Y-03",
    "scene": "email-first",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "mains": 0,
-    "holds": false
+    "mains": 1,
+    "holds": true
    },
    "limit": "",
    "owner": "W1",
@@ -354,10 +344,10 @@
    "id": "A11Y-03",
    "scene": "email-images-off",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "mains": 0,
-    "holds": false
+    "mains": 1,
+    "holds": true
    },
    "limit": "",
    "owner": "W1",
@@ -369,10 +359,10 @@
    "id": "A11Y-03",
    "scene": "email-text",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "mains": 0,
-    "holds": false
+    "mains": 1,
+    "holds": true
    },
    "limit": "",
    "owner": "W1",
@@ -384,10 +374,10 @@
    "id": "A11Y-03",
    "scene": "email",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "mains": 0,
-    "holds": false
+    "mains": 1,
+    "holds": true
    },
    "limit": "",
    "owner": "W1",
@@ -399,10 +389,10 @@
    "id": "A11Y-03",
    "scene": "flipped-nonames",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "mains": 0,
-    "holds": false
+    "mains": 1,
+    "holds": true
    },
    "limit": "",
    "owner": "W1",
@@ -414,10 +404,10 @@
    "id": "A11Y-03",
    "scene": "flipped",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "mains": 0,
-    "holds": false
+    "mains": 1,
+    "holds": true
    },
    "limit": "",
    "owner": "W1",
@@ -444,10 +434,10 @@
    "id": "A11Y-03",
    "scene": "gone-started",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "mains": 0,
-    "holds": false
+    "mains": 1,
+    "holds": true
    },
    "limit": "",
    "owner": "W1",
@@ -459,10 +449,10 @@
    "id": "A11Y-03",
    "scene": "gone",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "mains": 0,
-    "holds": false
+    "mains": 1,
+    "holds": true
    },
    "limit": "",
    "owner": "W1",
@@ -474,10 +464,10 @@
    "id": "A11Y-03",
    "scene": "handover-show",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "mains": 0,
-    "holds": false
+    "mains": 1,
+    "holds": true
    },
    "limit": "",
    "owner": "W1",
@@ -519,10 +509,10 @@
    "id": "A11Y-03",
    "scene": "print",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "mains": 0,
-    "holds": false
+    "mains": 1,
+    "holds": true
    },
    "limit": "",
    "owner": "W1",
@@ -534,10 +524,10 @@
    "id": "A11Y-03",
    "scene": "redeem-nonames",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "mains": 0,
-    "holds": false
+    "mains": 1,
+    "holds": true
    },
    "limit": "",
    "owner": "W1",
@@ -549,10 +539,10 @@
    "id": "A11Y-03",
    "scene": "redeem-sealed",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "mains": 0,
-    "holds": false
+    "mains": 1,
+    "holds": true
    },
    "limit": "",
    "owner": "W1",
@@ -564,10 +554,40 @@
    "id": "A11Y-03",
    "scene": "redeem",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "mains": 0,
-    "holds": false
+    "mains": 1,
+    "holds": true
+   },
+   "limit": "",
+   "owner": "W1",
+   "closes": [
+    "R10"
+   ]
+  },
+  {
+   "id": "A11Y-03",
+   "scene": "register-started",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "mains": 1,
+    "holds": true
+   },
+   "limit": "",
+   "owner": "W1",
+   "closes": [
+    "R10"
+   ]
+  },
+  {
+   "id": "A11Y-03",
+   "scene": "register",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "mains": 1,
+    "holds": true
    },
    "limit": "",
    "owner": "W1",
@@ -579,10 +599,10 @@
    "id": "A11Y-03",
    "scene": "start",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "mains": 0,
-    "holds": false
+    "mains": 1,
+    "holds": true
    },
    "limit": "",
    "owner": "W1",
@@ -645,10 +665,10 @@
    "id": "A11Y-04",
    "scene": "handover",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
     "from": "mint",
-    "title": "Plan made · Glenmara House",
+    "title": "Hand it over · Glenmara House",
     "direct": "Hand it over · Glenmara House"
    },
    "limit": "",
@@ -814,7 +834,7 @@
    "status": "pass",
    "value": {
     "from": "print",
-    "focus": "control"
+    "focus": "heading"
    },
    "limit": "",
    "role": "print>handover",
@@ -843,10 +863,10 @@
    "id": "A11Y-05",
    "scene": "print",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
     "from": "handover",
-    "focus": "body"
+    "focus": "heading"
    },
    "limit": "",
    "role": "handover>print",
@@ -859,10 +879,10 @@
    "id": "A11Y-05",
    "scene": "redeem",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
     "from": "email",
-    "focus": "body"
+    "focus": "heading"
    },
    "limit": "",
    "role": "email>redeem",
@@ -1059,11 +1079,9 @@
    "id": "A11Y-06",
    "scene": "mint",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "faint": [
-     ".d-old: 23"
-    ]
+    "faint": []
    },
    "limit": "",
    "owner": "W1",
@@ -1129,6 +1147,34 @@
   },
   {
    "id": "A11Y-06",
+   "scene": "register-started",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "faint": []
+   },
+   "limit": "",
+   "owner": "W1",
+   "closes": [
+    "R08"
+   ]
+  },
+  {
+   "id": "A11Y-06",
+   "scene": "register",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "faint": []
+   },
+   "limit": "",
+   "owner": "W1",
+   "closes": [
+    "R08"
+   ]
+  },
+  {
+   "id": "A11Y-06",
    "scene": "start",
    "size": "1440x900",
    "status": "pass",
@@ -1145,16 +1191,16 @@
    "id": "A11Y-07",
    "scene": "flipped",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
     "order": [
      "start",
      "turn-btn",
      "copy-code"
     ],
-    "says": true,
+    "says": false,
     "under": false,
-    "live": "The back of the card is showing. It holds your code, with Copy code under it."
+    "live": "The back of the card is showing. It holds your code, and a button to copy it."
    },
    "limit": "",
    "owner": "W1",
@@ -1167,16 +1213,11 @@
    "id": "A11Y-08",
    "scene": "flipped",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
     "checked": 4,
-    "bare": [
-     "card",
-     "start",
-     "turn-btn",
-     "copy-code"
-    ],
-    "pressed": false,
+    "bare": [],
+    "pressed": true,
     "qr": null
    },
    "limit": "",
@@ -1189,14 +1230,10 @@
    "id": "A11Y-08",
    "scene": "give",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
     "checked": 4,
-    "bare": [
-     "card",
-     ".field",
-     ".btn-give"
-    ],
+    "bare": [],
     "pressed": null,
     "qr": null
    },
@@ -1210,21 +1247,13 @@
    "id": "A11Y-08",
    "scene": "handover-show",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "checked": 7,
-    "bare": [
-     "card",
-     "env-any",
-     "copy-code",
-     "copy-link",
-     "show",
-     ".btn",
-     "close"
-    ],
+    "checked": 9,
+    "bare": [],
     "pressed": null,
     "qr": {
-     "adjust": "preserve-parent-color",
+     "adjust": "none",
      "fills": [
       "rgb(255, 255, 255)",
       "rgb(17, 17, 17)"
@@ -1241,16 +1270,10 @@
    "id": "A11Y-08",
    "scene": "handover",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "checked": 5,
-    "bare": [
-     "card",
-     "copy-code",
-     "copy-link",
-     "show",
-     ".btn"
-    ],
+    "checked": 9,
+    "bare": [],
     "pressed": null,
     "qr": null
    },
@@ -1264,15 +1287,11 @@
    "id": "A11Y-08",
    "scene": "redeem",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
     "checked": 3,
-    "bare": [
-     "card",
-     "start",
-     "turn-btn"
-    ],
-    "pressed": false,
+    "bare": [],
+    "pressed": true,
     "qr": null
    },
    "limit": "",
@@ -1303,7 +1322,7 @@
      "pressed": "true",
      "controls": true,
      "hiddenFace": true,
-     "live": "The back of the card is showing. It holds your code, with Co",
+     "live": "The back of the card is showing. It holds your code, and a b",
      "focus": true,
      "face": "back"
     }
@@ -1337,7 +1356,7 @@
      "pressed": "true",
      "controls": true,
      "hiddenFace": true,
-     "live": "The back of the card is showing. It holds your code, with Co",
+     "live": "The back of the card is showing. It holds your code, and a b",
      "focus": true,
      "face": "back"
     }
@@ -1584,17 +1603,13 @@
    "id": "A11Y-13",
    "scene": "mint",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "clipped": [
-     "Wedding 10 Jun 2028",
-     "Wedding 21 May 2028"
-    ],
+    "clipped": [],
     "over": [],
     "overlaps": 0
    },
    "limit": "",
-   "frame": null,
    "owner": "KEEP",
    "closes": [
     "R02"
@@ -1669,6 +1684,38 @@
   },
   {
    "id": "A11Y-13",
+   "scene": "register-started",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "clipped": [],
+    "over": [],
+    "overlaps": 0
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "R02"
+   ]
+  },
+  {
+   "id": "A11Y-13",
+   "scene": "register",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "clipped": [],
+    "over": [],
+    "overlaps": 0
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "R02"
+   ]
+  },
+  {
+   "id": "A11Y-13",
    "scene": "start",
    "size": "1440x900",
    "status": "pass",
@@ -1940,6 +1987,36 @@
   },
   {
    "id": "COPY-01",
+   "scene": "register-started",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "hits": []
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "words",
+    "T2"
+   ]
+  },
+  {
+   "id": "COPY-01",
+   "scene": "register",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "hits": []
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "words",
+    "T2"
+   ]
+  },
+  {
+   "id": "COPY-01",
    "scene": "start",
    "size": "1440x900",
    "status": "pass",
@@ -2193,6 +2270,34 @@
   },
   {
    "id": "COPY-02",
+   "scene": "register-started",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "hits": []
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "words"
+   ]
+  },
+  {
+   "id": "COPY-02",
+   "scene": "register",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "hits": []
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "words"
+   ]
+  },
+  {
+   "id": "COPY-02",
    "scene": "start",
    "size": "1440x900",
    "status": "pass",
@@ -2479,6 +2584,38 @@
   },
   {
    "id": "COPY-03",
+   "scene": "register-started",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "hits": [],
+    "patterns": []
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "words",
+    "decision 5"
+   ]
+  },
+  {
+   "id": "COPY-03",
+   "scene": "register",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "hits": [],
+    "patterns": []
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "words",
+    "decision 5"
+   ]
+  },
+  {
+   "id": "COPY-03",
    "scene": "start",
    "size": "1440x900",
    "status": "pass",
@@ -2527,9 +2664,9 @@
    "id": "COPY-04",
    "scene": "print",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "count": 1
+    "count": 0
    },
    "limit": "",
    "owner": "W5b",
@@ -2998,6 +3135,36 @@
   {
    "id": "COPY-06",
    "scene": "redeem",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "off": []
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "invented data",
+    "sentence case"
+   ]
+  },
+  {
+   "id": "COPY-06",
+   "scene": "register-started",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "off": []
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "invented data",
+    "sentence case"
+   ]
+  },
+  {
+   "id": "COPY-06",
+   "scene": "register",
    "size": "1440x900",
    "status": "pass",
    "value": {
@@ -3136,7 +3303,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "mono": 17,
+    "mono": 19,
     "off": []
    },
    "limit": "",
@@ -3181,7 +3348,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "mono": 21,
+    "mono": 19,
     "off": []
    },
    "limit": "",
@@ -3196,7 +3363,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "mono": 14,
+    "mono": 16,
     "off": []
    },
    "limit": "",
@@ -3211,7 +3378,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "mono": 24,
+    "mono": 26,
     "off": []
    },
    "limit": "",
@@ -3226,7 +3393,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "mono": 10,
+    "mono": 8,
     "off": []
    },
    "limit": "",
@@ -3282,6 +3449,36 @@
   },
   {
    "id": "COPY-07",
+   "scene": "register-started",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "mono": 23,
+    "off": []
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "mono rule"
+   ]
+  },
+  {
+   "id": "COPY-07",
+   "scene": "register",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "mono": 23,
+    "off": []
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "mono rule"
+   ]
+  },
+  {
+   "id": "COPY-07",
    "scene": "start",
    "size": "1440x900",
    "status": "pass",
@@ -3535,6 +3732,34 @@
   },
   {
    "id": "COPY-08",
+   "scene": "register-started",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "bad": []
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "T3"
+   ]
+  },
+  {
+   "id": "COPY-08",
+   "scene": "register",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "bad": []
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "T3"
+   ]
+  },
+  {
+   "id": "COPY-08",
    "scene": "start",
    "size": "1440x900",
    "status": "pass",
@@ -3643,7 +3868,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "elements": 0,
+    "elements": 4,
     "orphan": [],
     "unfound": []
    },
@@ -3659,7 +3884,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "elements": 0,
+    "elements": 4,
     "orphan": [],
     "unfound": []
    },
@@ -3675,7 +3900,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "elements": 0,
+    "elements": 4,
     "orphan": [],
     "unfound": []
    },
@@ -3691,7 +3916,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "elements": 0,
+    "elements": 4,
     "orphan": [],
     "unfound": []
    },
@@ -3707,7 +3932,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "elements": 0,
+    "elements": 4,
     "orphan": [],
     "unfound": []
    },
@@ -3803,7 +4028,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "elements": 0,
+    "elements": 6,
     "orphan": [],
     "unfound": []
    },
@@ -3819,7 +4044,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "elements": 0,
+    "elements": 5,
     "orphan": [],
     "unfound": []
    },
@@ -3835,7 +4060,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "elements": 0,
+    "elements": 1,
     "orphan": [],
     "unfound": []
    },
@@ -3851,7 +4076,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "elements": 0,
+    "elements": 1,
     "orphan": [],
     "unfound": []
    },
@@ -3900,6 +4125,38 @@
    "status": "pass",
    "value": {
     "elements": 0,
+    "orphan": [],
+    "unfound": []
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "decision 8"
+   ]
+  },
+  {
+   "id": "COPY-10",
+   "scene": "register-started",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "elements": 3,
+    "orphan": [],
+    "unfound": []
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "decision 8"
+   ]
+  },
+  {
+   "id": "COPY-10",
+   "scene": "register",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "elements": 3,
     "orphan": [],
     "unfound": []
    },
@@ -4202,7 +4459,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "painted": 4,
+    "painted": 3,
     "exposed": 1,
     "title": false,
     "live": false,
@@ -4220,8 +4477,8 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "painted": 3,
-    "exposed": 3,
+    "painted": 2,
+    "exposed": 2,
     "title": false,
     "live": false,
     "allowed": true
@@ -4307,6 +4564,42 @@
   {
    "id": "CUST-02",
    "scene": "redeem",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "painted": 0,
+    "exposed": 0,
+    "title": false,
+    "live": false,
+    "allowed": false
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "keep 10"
+   ]
+  },
+  {
+   "id": "CUST-02",
+   "scene": "register-started",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "painted": 0,
+    "exposed": 0,
+    "title": false,
+    "live": false,
+    "allowed": false
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "keep 10"
+   ]
+  },
+  {
+   "id": "CUST-02",
+   "scene": "register",
    "size": "1440x900",
    "status": "pass",
    "value": {
@@ -4431,7 +4724,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "addresses": 2,
+    "addresses": 3,
     "bad": 0
    },
    "limit": "",
@@ -4446,7 +4739,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "addresses": 2,
+    "addresses": 3,
     "bad": 0
    },
    "limit": "",
@@ -4461,7 +4754,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "addresses": 2,
+    "addresses": 3,
     "bad": 0
    },
    "limit": "",
@@ -4476,7 +4769,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "addresses": 2,
+    "addresses": 3,
     "bad": 0
    },
    "limit": "",
@@ -4491,7 +4784,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "addresses": 2,
+    "addresses": 3,
     "bad": 0
    },
    "limit": "",
@@ -4581,7 +4874,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "addresses": 14,
+    "addresses": 15,
     "bad": 0
    },
    "limit": "",
@@ -4596,7 +4889,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "addresses": 14,
+    "addresses": 15,
     "bad": 0
    },
    "limit": "",
@@ -4672,6 +4965,36 @@
    "status": "pass",
    "value": {
     "addresses": 2,
+    "bad": 0
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "keep 10"
+   ]
+  },
+  {
+   "id": "CUST-04",
+   "scene": "register-started",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "addresses": 14,
+    "bad": 0
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "keep 10"
+   ]
+  },
+  {
+   "id": "CUST-04",
+   "scene": "register",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "addresses": 14,
     "bad": 0
    },
    "limit": "",
@@ -4861,9 +5184,9 @@
    "id": "EM-01",
    "scene": "email",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "linked": false
+    "linked": true
    },
    "limit": "",
    "owner": "W5b",
@@ -4876,9 +5199,9 @@
    "id": "EM-01",
    "scene": "email",
    "size": "600x1100",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "linked": false
+    "linked": true
    },
    "limit": "",
    "owner": "W5b",
@@ -4923,12 +5246,12 @@
    "id": "EM-04",
    "scene": "email",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "travel": 9.8,
+    "travel": 15,
     "ys": [
-     352.3,
-     361.8
+     345.8,
+     360.5
     ],
     "anims": 4
    },
@@ -4943,10 +5266,10 @@
    "id": "EM-05",
    "scene": "email-text",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "linkAt": 281,
-    "privacyAt": 173
+    "linkAt": 173,
+    "privacyAt": 378
    },
    "limit": "",
    "owner": "W5b",
@@ -4958,11 +5281,11 @@
    "id": "EM-06",
    "scene": "email",
    "size": "600x1100",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "changed": 0,
-    "median": 0,
-    "need": 688
+    "changed": 1026,
+    "median": 18.9,
+    "need": 694
    },
    "limit": "",
    "owner": "W5b",
@@ -4981,9 +5304,9 @@
     "headings": 1,
     "href": "the link",
     "smallest": 16,
-    "bytes": 9925,
-    "subject": 43,
-    "moment": 1200,
+    "bytes": 10099,
+    "subject": 37,
+    "moment": 1140,
     "anims": 4
    },
    "limit": "",
@@ -5003,9 +5326,9 @@
     "headings": 1,
     "href": "the link",
     "smallest": 16,
-    "bytes": 9925,
-    "subject": 43,
-    "moment": 1200,
+    "bytes": 10099,
+    "subject": 37,
+    "moment": 1140,
     "anims": 4
    },
    "limit": "",
@@ -5018,9 +5341,9 @@
    "id": "END-01",
    "scene": "email",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "button": "Start your plan",
+    "button": "Open your plan",
     "start": "Start your plan"
    },
    "limit": "",
@@ -5035,8 +5358,10 @@
    "id": "END-02.a",
    "scene": "handover",
    "size": "1440x900",
-   "status": "absent",
-   "value": "no role copy-message",
+   "status": "pass",
+   "value": {
+    "copied": "Orla & Conor, Glenmara House has given you a wedding plan in Signal Studio, and this link opens it: https://app.signalstudio.ie/redeem/VENUE"
+   },
    "limit": "",
    "owner": "W5a",
    "closes": [
@@ -5078,8 +5403,13 @@
    "id": "END-04.a",
    "scene": "register",
    "size": "1440x900",
-   "status": "absent",
-   "value": "no register scene",
+   "status": "pass",
+   "value": {
+    "mains": 1,
+    "h1": 1,
+    "standIn": true,
+    "code": false
+   },
    "limit": "",
    "owner": "W5a",
    "closes": [
@@ -5106,11 +5436,11 @@
    "id": "END-05",
    "scene": "redeem",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
     "page": "Glenmara House has given you a wedding plan.",
     "emailH1": "Glenmara House has given you a private wedding plan.",
-    "subject": "Glenmara House has given you a wedding plan"
+    "subject": "Your wedding plan from Glenmara House"
    },
    "limit": "",
    "owner": "W5b",
@@ -5490,6 +5820,42 @@
   },
   {
    "id": "G0-01",
+   "scene": "register-started",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "fonts": [
+     true,
+     true
+    ],
+    "failed": []
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "keep 10"
+   ]
+  },
+  {
+   "id": "G0-01",
+   "scene": "register",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "fonts": [
+     true,
+     true
+    ],
+    "failed": []
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "keep 10"
+   ]
+  },
+  {
+   "id": "G0-01",
    "scene": "start",
    "size": "1440x900",
    "status": "pass",
@@ -5746,6 +6112,34 @@
   },
   {
    "id": "G0-02",
+   "scene": "register-started",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "errors": []
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "keep 10"
+   ]
+  },
+  {
+   "id": "G0-02",
+   "scene": "register",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "errors": []
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "keep 10"
+   ]
+  },
+  {
+   "id": "G0-02",
    "scene": "start",
    "size": "1440x900",
    "status": "pass",
@@ -6015,6 +6409,36 @@
   },
   {
    "id": "G0-03",
+   "scene": "register-started",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "remote": 0,
+    "other": []
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "keep 10"
+   ]
+  },
+  {
+   "id": "G0-03",
+   "scene": "register",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "remote": 0,
+    "other": []
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "keep 10"
+   ]
+  },
+  {
+   "id": "G0-03",
    "scene": "start",
    "size": "1440x900",
    "status": "pass",
@@ -6506,6 +6930,62 @@
   },
   {
    "id": "G0-04",
+   "scene": "register-started",
+   "size": "1280x800",
+   "status": "pass",
+   "value": {
+    "over": 0
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "floor"
+   ]
+  },
+  {
+   "id": "G0-04",
+   "scene": "register-started",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "over": 0
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "floor"
+   ]
+  },
+  {
+   "id": "G0-04",
+   "scene": "register",
+   "size": "1280x800",
+   "status": "pass",
+   "value": {
+    "over": 0
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "floor"
+   ]
+  },
+  {
+   "id": "G0-04",
+   "scene": "register",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "over": 0
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "floor"
+   ]
+  },
+  {
+   "id": "G0-04",
    "scene": "start",
    "size": "1280x800",
    "status": "pass",
@@ -6538,7 +7018,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 1017,
+    "chars": 1008,
     "h1": 1
    },
    "limit": "",
@@ -6553,7 +7033,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 1017,
+    "chars": 1008,
     "h1": 1
    },
    "limit": "",
@@ -6568,7 +7048,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 891,
+    "chars": 882,
     "h1": 1
    },
    "limit": "",
@@ -6581,10 +7061,10 @@
    "id": "G0-05",
    "scene": "email-text",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "chars": 824,
-    "h1": 0
+    "chars": 815,
+    "h1": 1
    },
    "limit": "",
    "owner": "KEEP",
@@ -6598,7 +7078,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 1017,
+    "chars": 1008,
     "h1": 1
    },
    "limit": "",
@@ -6643,7 +7123,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 1085,
+    "chars": 1104,
     "h1": 1
    },
    "limit": "",
@@ -6686,10 +7166,10 @@
    "id": "G0-05",
    "scene": "handover-show",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "chars": 1473,
-    "h1": 0
+    "chars": 1626,
+    "h1": 1
    },
    "limit": "",
    "owner": "KEEP",
@@ -6703,7 +7183,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 1065,
+    "chars": 1522,
     "h1": 1
    },
    "limit": "",
@@ -6718,7 +7198,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 1241,
+    "chars": 1294,
     "h1": 1
    },
    "limit": "",
@@ -6733,7 +7213,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 891,
+    "chars": 680,
     "h1": 1
    },
    "limit": "",
@@ -6779,6 +7259,36 @@
    "status": "pass",
    "value": {
     "chars": 855,
+    "h1": 1
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "floor"
+   ]
+  },
+  {
+   "id": "G0-05",
+   "scene": "register-started",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "chars": 806,
+    "h1": 1
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "floor"
+   ]
+  },
+  {
+   "id": "G0-05",
+   "scene": "register",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "chars": 832,
     "h1": 1
    },
    "limit": "",
@@ -6868,7 +7378,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "calls": 9,
+    "calls": 5,
     "late": []
    },
    "limit": "",
@@ -7105,7 +7615,7 @@
    "value": {
     "missing": [],
     "unknown": [],
-    "declared": 29
+    "declared": 31
    },
    "limit": "",
    "owner": "KEEP",
@@ -7121,7 +7631,7 @@
    "value": {
     "missing": [],
     "unknown": [],
-    "declared": 22
+    "declared": 29
    },
    "limit": "",
    "owner": "KEEP",
@@ -7137,7 +7647,7 @@
    "value": {
     "missing": [],
     "unknown": [],
-    "declared": 36
+    "declared": 38
    },
    "limit": "",
    "owner": "KEEP",
@@ -7153,7 +7663,7 @@
    "value": {
     "missing": [],
     "unknown": [],
-    "declared": 7
+    "declared": 8
    },
    "limit": "",
    "owner": "KEEP",
@@ -7211,6 +7721,38 @@
   },
   {
    "id": "G0-07",
+   "scene": "register-started",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "missing": [],
+    "unknown": [],
+    "declared": 4
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "protects the gate"
+   ]
+  },
+  {
+   "id": "G0-07",
+   "scene": "register",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "missing": [],
+    "unknown": [],
+    "declared": 4
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "protects the gate"
+   ]
+  },
+  {
+   "id": "G0-07",
    "scene": "start",
    "size": "1440x900",
    "status": "pass",
@@ -7231,7 +7773,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "leaves": 32,
+    "leaves": 33,
     "off": []
    },
    "limit": "",
@@ -7247,7 +7789,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "leaves": 32,
+    "leaves": 33,
     "off": []
    },
    "limit": "",
@@ -7263,7 +7805,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "leaves": 18,
+    "leaves": 19,
     "off": []
    },
    "limit": "",
@@ -7295,7 +7837,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "leaves": 32,
+    "leaves": 33,
     "off": []
    },
    "limit": "",
@@ -7343,7 +7885,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "leaves": 53,
+    "leaves": 56,
     "off": []
    },
    "limit": "",
@@ -7391,7 +7933,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "leaves": 61,
+    "leaves": 65,
     "off": []
    },
    "limit": "",
@@ -7407,7 +7949,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "leaves": 40,
+    "leaves": 57,
     "off": []
    },
    "limit": "",
@@ -7423,7 +7965,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "leaves": 66,
+    "leaves": 71,
     "off": []
    },
    "limit": "",
@@ -7439,7 +7981,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "leaves": 33,
+    "leaves": 28,
     "off": []
    },
    "limit": "",
@@ -7488,6 +8030,38 @@
    "status": "pass",
    "value": {
     "leaves": 18,
+    "off": []
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "lock T1",
+    "rules-23"
+   ]
+  },
+  {
+   "id": "G0-08",
+   "scene": "register-started",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "leaves": 55,
+    "off": []
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "lock T1",
+    "rules-23"
+   ]
+  },
+  {
+   "id": "G0-08",
+   "scene": "register",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "leaves": 55,
     "off": []
    },
    "limit": "",
@@ -7624,7 +8198,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "rounded": 182,
+    "rounded": 184,
     "off": []
    },
    "limit": "",
@@ -7684,7 +8258,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "rounded": 15,
+    "rounded": 22,
     "off": []
    },
    "limit": "",
@@ -7699,7 +8273,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "rounded": 182,
+    "rounded": 184,
     "off": []
    },
    "limit": "",
@@ -7770,6 +8344,36 @@
   },
   {
    "id": "G0-09",
+   "scene": "register-started",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "rounded": 175,
+    "off": []
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "lock T1"
+   ]
+  },
+  {
+   "id": "G0-09",
+   "scene": "register",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "rounded": 175,
+    "off": []
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "lock T1"
+   ]
+  },
+  {
+   "id": "G0-09",
    "scene": "start",
    "size": "1440x900",
    "status": "pass",
@@ -8040,6 +8644,36 @@
   },
   {
    "id": "G0-10",
+   "scene": "register-started",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "dimmed": []
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "lock T1",
+    "R08"
+   ]
+  },
+  {
+   "id": "G0-10",
+   "scene": "register",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "dimmed": []
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "lock T1",
+    "R08"
+   ]
+  },
+  {
+   "id": "G0-10",
    "scene": "start",
    "size": "1440x900",
    "status": "pass",
@@ -8059,8 +8693,9 @@
    "size": "1280x800",
    "status": "pass",
    "value": {
-    "controls": 1,
+    "controls": 2,
     "passing": [
+     ".em-imgl",
      "email-button"
     ]
    },
@@ -8077,8 +8712,9 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "controls": 1,
+    "controls": 2,
     "passing": [
+     ".em-imgl",
      "email-button"
     ]
    },
@@ -8095,8 +8731,9 @@
    "size": "1280x800",
    "status": "pass",
    "value": {
-    "controls": 1,
+    "controls": 2,
     "passing": [
+     ".em-imgl",
      "email-button"
     ]
    },
@@ -8113,8 +8750,9 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "controls": 1,
+    "controls": 2,
     "passing": [
+     ".em-imgl",
      "email-button"
     ]
    },
@@ -8131,8 +8769,9 @@
    "size": "1280x800",
    "status": "pass",
    "value": {
-    "controls": 1,
+    "controls": 2,
     "passing": [
+     ".em-imgl",
      "email-button"
     ]
    },
@@ -8149,8 +8788,9 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "controls": 1,
+    "controls": 2,
     "passing": [
+     ".em-imgl",
      "email-button"
     ]
    },
@@ -8199,8 +8839,9 @@
    "size": "1280x800",
    "status": "pass",
    "value": {
-    "controls": 1,
+    "controls": 2,
     "passing": [
+     ".em-imgl",
      "email-button"
     ]
    },
@@ -8217,8 +8858,9 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "controls": 1,
+    "controls": 2,
     "passing": [
+     ".em-imgl",
      "email-button"
     ]
    },
@@ -8475,7 +9117,7 @@
    "size": "1280x800",
    "status": "pass",
    "value": {
-    "controls": 10,
+    "controls": 15,
     "passing": [
      ".wm",
      ".place",
@@ -8483,10 +9125,15 @@
      ".place#3",
      ".place#4",
      ".place#5",
-     "copy-code",
+     "copy-message",
      "copy-link",
+     "copy-code",
      "show",
-     ".btn"
+     "print-btn",
+     "done",
+     "give-another",
+     "fix-names",
+     "take-back"
     ]
    },
    "limit": "30 of 30",
@@ -8502,6 +9149,38 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
+    "controls": 15,
+    "passing": [
+     ".wm",
+     ".place",
+     ".place#2",
+     ".place#3",
+     ".place#4",
+     ".place#5",
+     "copy-message",
+     "copy-link",
+     "copy-code",
+     "show",
+     "print-btn",
+     "done",
+     "give-another",
+     "fix-names",
+     "take-back"
+    ]
+   },
+   "limit": "30 of 30",
+   "owner": "W1",
+   "closes": [
+    "14",
+    "R01"
+   ]
+  },
+  {
+   "id": "HIT-01",
+   "scene": "mint",
+   "size": "1280x800",
+   "status": "pass",
+   "value": {
     "controls": 10,
     "passing": [
      ".wm",
@@ -8510,35 +9189,10 @@
      ".place#3",
      ".place#4",
      ".place#5",
-     "copy-code",
-     "copy-link",
-     "show",
-     ".btn"
-    ]
-   },
-   "limit": "30 of 30",
-   "owner": "W1",
-   "closes": [
-    "14",
-    "R01"
-   ]
-  },
-  {
-   "id": "HIT-01",
-   "scene": "mint",
-   "size": "1280x800",
-   "status": "pass",
-   "value": {
-    "controls": 8,
-    "passing": [
-     ".wm",
-     ".place",
-     ".place#2",
-     ".place#3",
-     ".place#4",
-     ".place#5",
      "press",
-     "give-another"
+     "give-another",
+     "fix-names",
+     "take-back"
     ]
    },
    "limit": "30 of 30",
@@ -8554,7 +9208,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "controls": 8,
+    "controls": 10,
     "passing": [
      ".wm",
      ".place",
@@ -8563,7 +9217,9 @@
      ".place#4",
      ".place#5",
      "press",
-     "give-another"
+     "give-another",
+     "fix-names",
+     "take-back"
     ]
    },
    "limit": "30 of 30",
@@ -8582,7 +9238,7 @@
     "controls": 2,
     "passing": [
      "print-btn",
-     ".btn"
+     "back-to-plan"
     ]
    },
    "limit": "30 of 30",
@@ -8601,7 +9257,7 @@
     "controls": 2,
     "passing": [
      "print-btn",
-     ".btn"
+     "back-to-plan"
     ]
    },
    "limit": "30 of 30",
@@ -8727,6 +9383,102 @@
   },
   {
    "id": "HIT-01",
+   "scene": "register-started",
+   "size": "1280x800",
+   "status": "pass",
+   "value": {
+    "controls": 7,
+    "passing": [
+     ".wm",
+     ".place",
+     ".place#2",
+     ".place#3",
+     ".place#4",
+     ".place#5",
+     "give-another"
+    ]
+   },
+   "limit": "30 of 30",
+   "owner": "W1",
+   "closes": [
+    "14",
+    "R01"
+   ]
+  },
+  {
+   "id": "HIT-01",
+   "scene": "register-started",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "controls": 7,
+    "passing": [
+     ".wm",
+     ".place",
+     ".place#2",
+     ".place#3",
+     ".place#4",
+     ".place#5",
+     "give-another"
+    ]
+   },
+   "limit": "30 of 30",
+   "owner": "W1",
+   "closes": [
+    "14",
+    "R01"
+   ]
+  },
+  {
+   "id": "HIT-01",
+   "scene": "register",
+   "size": "1280x800",
+   "status": "pass",
+   "value": {
+    "controls": 7,
+    "passing": [
+     ".wm",
+     ".place",
+     ".place#2",
+     ".place#3",
+     ".place#4",
+     ".place#5",
+     "give-another"
+    ]
+   },
+   "limit": "30 of 30",
+   "owner": "W1",
+   "closes": [
+    "14",
+    "R01"
+   ]
+  },
+  {
+   "id": "HIT-01",
+   "scene": "register",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "controls": 7,
+    "passing": [
+     ".wm",
+     ".place",
+     ".place#2",
+     ".place#3",
+     ".place#4",
+     ".place#5",
+     "give-another"
+    ]
+   },
+   "limit": "30 of 30",
+   "owner": "W1",
+   "closes": [
+    "14",
+    "R01"
+   ]
+  },
+  {
+   "id": "HIT-01",
    "scene": "start",
    "size": "1280x800",
    "status": "pass",
@@ -8763,8 +9515,9 @@
    "size": "1280x800",
    "status": "pass",
    "value": {
-    "controls": 1,
+    "controls": 2,
     "passing": [
+     ".em-imgl",
      "email-button"
     ]
    },
@@ -8781,8 +9534,9 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "controls": 1,
+    "controls": 2,
     "passing": [
+     ".em-imgl",
      "email-button"
     ]
    },
@@ -8799,8 +9553,9 @@
    "size": "1280x800",
    "status": "pass",
    "value": {
-    "controls": 1,
+    "controls": 2,
     "passing": [
+     ".em-imgl",
      "email-button"
     ]
    },
@@ -8817,8 +9572,9 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "controls": 1,
+    "controls": 2,
     "passing": [
+     ".em-imgl",
      "email-button"
     ]
    },
@@ -8835,8 +9591,9 @@
    "size": "1280x800",
    "status": "pass",
    "value": {
-    "controls": 1,
+    "controls": 2,
     "passing": [
+     ".em-imgl",
      "email-button"
     ]
    },
@@ -8853,8 +9610,9 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "controls": 1,
+    "controls": 2,
     "passing": [
+     ".em-imgl",
      "email-button"
     ]
    },
@@ -8903,8 +9661,9 @@
    "size": "1280x800",
    "status": "pass",
    "value": {
-    "controls": 1,
+    "controls": 2,
     "passing": [
+     ".em-imgl",
      "email-button"
     ]
    },
@@ -8921,8 +9680,9 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "controls": 1,
+    "controls": 2,
     "passing": [
+     ".em-imgl",
      "email-button"
     ]
    },
@@ -9239,7 +9999,7 @@
    "size": "1280x800",
    "status": "pass",
    "value": {
-    "controls": 10,
+    "controls": 15,
     "passing": [
      ".wm",
      ".place",
@@ -9247,10 +10007,15 @@
      ".place#3",
      ".place#4",
      ".place#5",
-     "copy-code",
+     "copy-message",
      "copy-link",
+     "copy-code",
      "show",
-     ".btn"
+     "print-btn",
+     "done",
+     "give-another",
+     "fix-names",
+     "take-back"
     ]
    },
    "limit": ">= 44",
@@ -9266,6 +10031,38 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
+    "controls": 15,
+    "passing": [
+     ".wm",
+     ".place",
+     ".place#2",
+     ".place#3",
+     ".place#4",
+     ".place#5",
+     "copy-message",
+     "copy-link",
+     "copy-code",
+     "show",
+     "print-btn",
+     "done",
+     "give-another",
+     "fix-names",
+     "take-back"
+    ]
+   },
+   "limit": ">= 44",
+   "owner": "W1",
+   "closes": [
+    "R06",
+    "keep 10"
+   ]
+  },
+  {
+   "id": "HIT-02",
+   "scene": "mint",
+   "size": "1280x800",
+   "status": "pass",
+   "value": {
     "controls": 10,
     "passing": [
      ".wm",
@@ -9274,35 +10071,10 @@
      ".place#3",
      ".place#4",
      ".place#5",
-     "copy-code",
-     "copy-link",
-     "show",
-     ".btn"
-    ]
-   },
-   "limit": ">= 44",
-   "owner": "W1",
-   "closes": [
-    "R06",
-    "keep 10"
-   ]
-  },
-  {
-   "id": "HIT-02",
-   "scene": "mint",
-   "size": "1280x800",
-   "status": "pass",
-   "value": {
-    "controls": 8,
-    "passing": [
-     ".wm",
-     ".place",
-     ".place#2",
-     ".place#3",
-     ".place#4",
-     ".place#5",
      "press",
-     "give-another"
+     "give-another",
+     "fix-names",
+     "take-back"
     ]
    },
    "limit": ">= 44",
@@ -9318,7 +10090,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "controls": 8,
+    "controls": 10,
     "passing": [
      ".wm",
      ".place",
@@ -9327,7 +10099,9 @@
      ".place#4",
      ".place#5",
      "press",
-     "give-another"
+     "give-another",
+     "fix-names",
+     "take-back"
     ]
    },
    "limit": ">= 44",
@@ -9346,7 +10120,7 @@
     "controls": 2,
     "passing": [
      "print-btn",
-     ".btn"
+     "back-to-plan"
     ]
    },
    "limit": ">= 44",
@@ -9365,7 +10139,7 @@
     "controls": 2,
     "passing": [
      "print-btn",
-     ".btn"
+     "back-to-plan"
     ]
    },
    "limit": ">= 44",
@@ -9480,6 +10254,102 @@
     "passing": [
      "start",
      "turn-btn"
+    ]
+   },
+   "limit": ">= 44",
+   "owner": "W1",
+   "closes": [
+    "R06",
+    "keep 10"
+   ]
+  },
+  {
+   "id": "HIT-02",
+   "scene": "register-started",
+   "size": "1280x800",
+   "status": "pass",
+   "value": {
+    "controls": 7,
+    "passing": [
+     ".wm",
+     ".place",
+     ".place#2",
+     ".place#3",
+     ".place#4",
+     ".place#5",
+     "give-another"
+    ]
+   },
+   "limit": ">= 44",
+   "owner": "W1",
+   "closes": [
+    "R06",
+    "keep 10"
+   ]
+  },
+  {
+   "id": "HIT-02",
+   "scene": "register-started",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "controls": 7,
+    "passing": [
+     ".wm",
+     ".place",
+     ".place#2",
+     ".place#3",
+     ".place#4",
+     ".place#5",
+     "give-another"
+    ]
+   },
+   "limit": ">= 44",
+   "owner": "W1",
+   "closes": [
+    "R06",
+    "keep 10"
+   ]
+  },
+  {
+   "id": "HIT-02",
+   "scene": "register",
+   "size": "1280x800",
+   "status": "pass",
+   "value": {
+    "controls": 7,
+    "passing": [
+     ".wm",
+     ".place",
+     ".place#2",
+     ".place#3",
+     ".place#4",
+     ".place#5",
+     "give-another"
+    ]
+   },
+   "limit": ">= 44",
+   "owner": "W1",
+   "closes": [
+    "R06",
+    "keep 10"
+   ]
+  },
+  {
+   "id": "HIT-02",
+   "scene": "register",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "controls": 7,
+    "passing": [
+     ".wm",
+     ".place",
+     ".place#2",
+     ".place#3",
+     ".place#4",
+     ".place#5",
+     "give-another"
     ]
    },
    "limit": ">= 44",
@@ -9823,11 +10693,11 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "body": null,
+    "body": "#fafafa+img",
     "front": "#ffffff+img",
     "back": "#4f46e5+img",
-    "liner": null,
-    "classes": 8,
+    "liner": "#4f46e5",
+    "classes": 6,
     "off": [],
     "listed": true
    },
@@ -9843,10 +10713,10 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "body": null,
+    "body": "#fafafa+img",
     "front": "#ffffff+img",
     "back": "#4f46e5+img",
-    "liner": null,
+    "liner": "#4f46e5",
     "classes": 6,
     "off": [],
     "listed": true
@@ -9959,6 +10829,46 @@
   },
   {
    "id": "KEEP-05",
+   "scene": "register-started",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "body": null,
+    "front": null,
+    "back": null,
+    "liner": null,
+    "classes": 3,
+    "off": [],
+    "listed": true
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "keep 5"
+   ]
+  },
+  {
+   "id": "KEEP-05",
+   "scene": "register",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "body": null,
+    "front": null,
+    "back": null,
+    "liner": null,
+    "classes": 3,
+    "off": [],
+    "listed": true
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "keep 5"
+   ]
+  },
+  {
+   "id": "KEEP-05",
    "scene": "start",
    "size": "1440x900",
    "status": "pass",
@@ -10042,7 +10952,7 @@
    "value": {
     "press": 30,
     "another": 30,
-    "at": 0.1,
+    "at": 1.5,
     "disabled": 0,
     "reachedMs": 8,
     "running": {
@@ -10103,7 +11013,7 @@
    "status": "not-run",
    "value": {
     "rows": 21,
-    "results": 196,
+    "results": 208,
     "failing": [],
     "why": "not run: QR-02, QR-03"
    },
@@ -10191,7 +11101,7 @@
     "limit": 3200,
     "worstShare": 1.5,
     "witness": {
-     "real": 4278.140797334559,
+     "real": 4619.729995727539,
      "within": true,
      "late": 0
     }
@@ -10523,7 +11433,8 @@
    "value": {
     "declared": [
      "background-color",
-     "box-shadow"
+     "box-shadow",
+     "text-decoration-color"
     ],
     "ran": [
      "background-color"
@@ -10544,11 +11455,13 @@
    "value": {
     "declared": [
      "background-color",
-     "box-shadow"
+     "box-shadow",
+     "text-decoration-color"
     ],
     "ran": [
      "background-color",
-     "box-shadow"
+     "box-shadow",
+     "text-decoration-color"
     ]
    },
    "limit": "",
@@ -10566,11 +11479,13 @@
    "value": {
     "declared": [
      "background-color",
-     "box-shadow"
+     "box-shadow",
+     "text-decoration-color"
     ],
     "ran": [
      "box-shadow",
-     "background-color"
+     "background-color",
+     "text-decoration-color"
     ]
    },
    "limit": "",
@@ -10658,6 +11573,48 @@
     "ran": [
      "box-shadow",
      "background-color"
+    ]
+   },
+   "limit": "",
+   "owner": "W1",
+   "closes": [
+    "R07",
+    "MO-14"
+   ]
+  },
+  {
+   "id": "MOT-06",
+   "scene": "register-started",
+   "size": "1440x900",
+   "status": "fail",
+   "value": {
+    "declared": [
+     "background-color",
+     "box-shadow"
+    ],
+    "ran": [
+     "box-shadow"
+    ]
+   },
+   "limit": "",
+   "owner": "W1",
+   "closes": [
+    "R07",
+    "MO-14"
+   ]
+  },
+  {
+   "id": "MOT-06",
+   "scene": "register",
+   "size": "1440x900",
+   "status": "fail",
+   "value": {
+    "declared": [
+     "background-color",
+     "box-shadow"
+    ],
+    "ran": [
+     "box-shadow"
     ]
    },
    "limit": "",
@@ -10764,12 +11721,12 @@
    "size": "1440x900",
    "status": "fail",
    "value": {
-    "peak": 363.4,
-    "step": 709.3,
+    "peak": 363,
+    "step": 708.4,
     "first": [
-     216,
-     264,
-     290
+     227,
+     250,
+     292
     ]
    },
    "limit": "",
@@ -10833,7 +11790,7 @@
    "status": "pass",
    "value": {
     "total": 900,
-    "addressAt": -6
+    "addressAt": -7
    },
    "limit": "",
    "owner": "KEEP",
@@ -10906,10 +11863,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "many": [
-     "email-seal:3",
-     "email-env:3"
-    ]
+    "many": []
    },
    "limit": "",
    "owner": "KEEP",
@@ -10989,13 +11943,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "many": [
-     "turner:4",
-     "lift:3",
-     "edge:4",
-     "light:3",
-     "light:3"
-    ]
+    "many": []
    },
    "limit": "",
    "owner": "KEEP",
@@ -11125,11 +12073,9 @@
    "id": "MOT-15.legacy",
    "scene": "email",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "legacy": [
-     "email-seal"
-    ]
+    "legacy": []
    },
    "limit": "",
    "owner": "W5b",
@@ -11204,12 +12150,9 @@
    "id": "MOT-15.legacy",
    "scene": "press",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "legacy": [
-     "turner",
-     "edge"
-    ]
+    "legacy": []
    },
    "limit": "",
    "owner": "W3",
@@ -11653,7 +12596,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "calls": 9,
+    "calls": 5,
     "bad": []
    },
    "limit": "",
@@ -11747,15 +12690,15 @@
    "id": "MOT-16.press",
    "scene": "press",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "total": 900,
-    "effective": 900,
+    "total": 340,
+    "effective": 340,
     "kit": [
-     360,
-     360,
-     360,
-     360
+     220,
+     220,
+     220,
+     220
     ]
    },
    "limit": "<= 360",
@@ -11790,7 +12733,7 @@
    "value": {
     "total": 220,
     "effective": 220,
-    "revertAt": 1413.4,
+    "revertAt": 1405,
     "revert": [
      140
     ]
@@ -11809,8 +12752,8 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "total": 1200,
-    "effective": 1200
+    "total": 1140,
+    "effective": 1140
    },
    "limit": "<= 1400, once",
    "role": "email",
@@ -12724,6 +13667,40 @@
   },
   {
    "id": "OBJ-02",
+   "scene": "register-started",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "found": []
+   },
+   "limit": "",
+   "owner": "W4-0",
+   "closes": [
+    "8",
+    "CN-02",
+    "CR-01",
+    "decision 2"
+   ]
+  },
+  {
+   "id": "OBJ-02",
+   "scene": "register",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "found": []
+   },
+   "limit": "",
+   "owner": "W4-0",
+   "closes": [
+    "8",
+    "CN-02",
+    "CR-01",
+    "decision 2"
+   ]
+  },
+  {
+   "id": "OBJ-02",
    "scene": "start",
    "size": "1440x900",
    "status": "pass",
@@ -12863,14 +13840,13 @@
    "value": {
     "rect": [
      923.8,
-     111.7,
+     128.7,
      296.5,
      418.7
     ],
     "offWhole": 0.5,
     "m3": [
-     "face face-back g-plan matrix3d(-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, ",
-     "turn matrix3d(-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, "
+     "face face-front g-paper matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1"
     ]
    },
    "limit": "",
@@ -12888,14 +13864,13 @@
    "value": {
     "rect": [
      983.7,
-     115.5,
+     138.5,
      352.7,
      496.9
     ],
     "offWhole": 0.5,
     "m3": [
-     "face face-back g-plan matrix3d(-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, ",
-     "turn matrix3d(-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, "
+     "face face-front g-paper matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1"
     ]
    },
    "limit": "",
@@ -13149,31 +14124,23 @@
    "size": "1440x900",
    "status": "fail",
    "value": {
-    "leaves": 7,
+    "leaves": 14,
     "worst": [
      {
       "t": "signal studio",
-      "role": "cover-wm",
-      "px": 38,
-      "worst": 1,
-      "on": "#ffffff",
-      "large": true
-     },
-     {
-      "t": "For",
-      "role": ".b-k",
-      "px": 11,
-      "worst": 4.4,
-      "on": "#5e56e7",
+      "role": ".ob-wm",
+      "px": 13,
+      "worst": 3,
+      "on": "#4f46e5",
       "large": false
      }
     ],
     "label": {
-     "t": "For",
-     "role": ".b-k",
-     "px": 11,
-     "worst": 4.4,
-     "on": "#5e56e7",
+     "t": "signal studio",
+     "role": ".ob-wm",
+     "px": 13,
+     "worst": 3,
+     "on": "#4f46e5",
      "large": false
     }
    },
@@ -13506,7 +14473,7 @@
    "status": "pass",
    "value": {
     "card": 1.4,
-    "env": null
+    "env": 1.4
    },
    "limit": "",
    "owner": "KEEP",
@@ -13522,7 +14489,7 @@
    "status": "pass",
    "value": {
     "card": 1.4,
-    "env": null
+    "env": 1.4
    },
    "limit": "",
    "owner": "KEEP",
@@ -13538,7 +14505,7 @@
    "status": "pass",
    "value": {
     "card": 1.4,
-    "env": null
+    "env": 1.4
    },
    "limit": "",
    "owner": "KEEP",
@@ -13554,7 +14521,7 @@
    "status": "pass",
    "value": {
     "card": 1.4,
-    "env": null
+    "env": 1.4
    },
    "limit": "",
    "owner": "KEEP",
@@ -13895,7 +14862,7 @@
    "value": {
     "flap20to160Ms": 290,
     "flap5to96Ms": 260,
-    "flap5to96MsReal": 267,
+    "flap5to96MsReal": 266,
     "firstMoveMsReal": 260
    },
    "limit": ">= 250",
@@ -14244,10 +15211,10 @@
    "id": "PRINT-03",
    "scene": "print",
    "size": "print",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "mm": 4.9,
-    "px": 18.7,
+    "mm": 5.5,
+    "px": 20.7,
     "who": ".crop"
    },
    "limit": ">= 5 mm",
@@ -14261,40 +15228,9 @@
    "id": "PRINT-04",
    "scene": "print",
    "size": "print",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "off": [
-     {
-      "t": "For",
-      "c": "rgba(17, 17, 17, 0.62)",
-      "op": 1
-     },
-     {
-      "t": "From Glenmara House",
-      "c": "rgba(17, 17, 17, 0.72)",
-      "op": 1
-     },
-     {
-      "t": "Scan with your phone",
-      "c": "rgba(17, 17, 17, 0.72)",
-      "op": 1
-     },
-     {
-      "t": "Or go to app.signals",
-      "c": "rgba(17, 17, 17, 0.72)",
-      "op": 1
-     },
-     {
-      "t": "It runs 18 months fr",
-      "c": "rgba(17, 17, 17, 0.72)",
-      "op": 1
-     },
-     {
-      "t": "With warm wishes fro",
-      "c": "rgba(17, 17, 17, 0.62)",
-      "op": 1
-     }
-    ]
+    "off": []
    },
    "limit": "",
    "owner": "W5b",
@@ -14308,7 +15244,7 @@
    "size": "print",
    "status": "pass",
    "value": {
-    "share": 0.1,
+    "share": 0,
     "page": [
      1440,
      1119
@@ -14325,24 +15261,11 @@
    "id": "PRINT-06",
    "scene": "flipped",
    "size": "print",
-   "status": "fail",
+   "status": "pass",
    "value": {
     "ground": "rgb(255, 255, 255)",
-    "low": 17,
-    "worst": [
-     {
-      "t": "signal studio",
-      "c": 1
-     },
-     {
-      "t": "A private weddin",
-      "c": 1
-     },
-     {
-      "t": "Glenmara House h",
-      "c": 1
-     }
-    ],
+    "low": 0,
+    "worst": [],
     "pages": 1
    },
    "limit": "",
@@ -14355,24 +15278,11 @@
    "id": "PRINT-06",
    "scene": "redeem",
    "size": "print",
-   "status": "fail",
+   "status": "pass",
    "value": {
     "ground": "rgb(255, 255, 255)",
-    "low": 9,
-    "worst": [
-     {
-      "t": "signal studio",
-      "c": 1
-     },
-     {
-      "t": "A private weddin",
-      "c": 1
-     },
-     {
-      "t": "Glenmara House h",
-      "c": 1
-     }
-    ],
+    "low": 0,
+    "worst": [],
     "pages": 1
    },
    "limit": "",
@@ -14413,7 +15323,7 @@
      "#111111"
     ],
     "hit": 30,
-    "width": 216
+    "width": 264
    },
    "limit": "",
    "owner": "KEEP",
@@ -14728,7 +15638,7 @@
    "status": "pass",
    "value": {
     "anim": false,
-    "anims": 6,
+    "anims": 4,
     "bad": [],
     "transitions": []
    },
@@ -14746,7 +15656,7 @@
    "status": "pass",
    "value": {
     "anim": false,
-    "anims": 6,
+    "anims": 4,
     "bad": [],
     "transitions": []
    },
@@ -15080,8 +15990,34 @@
    "id": "VEN-01",
    "scene": "mint",
    "size": "1440x900",
-   "status": "absent",
-   "value": "no fix-names or take-back",
+   "status": "pass",
+   "value": {
+    "hit": [
+     {
+      "role": "fix-names",
+      "tag": "BUTTON",
+      "hits": 30
+     },
+     {
+      "role": "take-back",
+      "tag": "BUTTON",
+      "hits": 30
+     }
+    ],
+    "inWalk": true,
+    "year": {
+     "before": 56,
+     "afterFix": 56,
+     "afterBack": 57
+    },
+    "fixed": {
+     "scene": "mint",
+     "head": "Sealed for Orla & Conor Byrne."
+    },
+    "back": {
+     "scene": "register"
+    }
+   },
    "limit": "",
    "owner": "W5a",
    "closes": [
@@ -15093,19 +16029,19 @@
    "id": "VEN-02",
    "scene": "give",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": [
     {
-     "dup": null,
-     "notes": 0
+     "dup": "Clodagh & Marcus already have a plan from you, given 12 April, not delivered and not started. Making another takes a second square.",
+     "notes": 1
     },
     {
-     "dup": null,
-     "notes": 0
+     "dup": "Clodagh & Marcus already have a plan from you, given 12 April, not delivered and not started. Making another takes a second square.",
+     "notes": 1
     },
     {
-     "dup": null,
-     "notes": 0
+     "dup": "Niamh & Ruairí already have a plan from you, given today and not started. Making another takes a second square.",
+     "notes": 1
     },
     {
      "dup": null,
@@ -15123,56 +16059,56 @@
    "id": "VEN-03",
    "scene": "give",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
     "dates": [
      {
       "typed": "10/6/28",
-      "note": "Write it like 10 June 2028.",
-      "card": "Their wedding date"
+      "note": "Saturday 10 June 2028. It goes on their card and doesn't cha",
+      "card": "10 June 2028"
      },
      {
       "typed": "10-06-2028",
-      "note": "Write it like 10 June 2028.",
-      "card": "Their wedding date"
+      "note": "Saturday 10 June 2028. It goes on their card and doesn't cha",
+      "card": "10 June 2028"
      },
      {
       "typed": "June 10 2028",
-      "note": "Write it like 10 June 2028.",
-      "card": "Their wedding date"
+      "note": "Saturday 10 June 2028. It goes on their card and doesn't cha",
+      "card": "10 June 2028"
      },
      {
       "typed": "10th of June 2028",
-      "note": "Write it like 10 June 2028.",
-      "card": "Their wedding date"
+      "note": "Saturday 10 June 2028. It goes on their card and doesn't cha",
+      "card": "10 June 2028"
      },
      {
       "typed": "10 6 2028",
-      "note": "Write it like 10 June 2028.",
-      "card": "Their wedding date"
+      "note": "Saturday 10 June 2028. It goes on their card and doesn't cha",
+      "card": "10 June 2028"
      },
      {
       "typed": "6/10/28",
-      "note": "Write it like 10 June 2028.",
-      "card": "Their wedding date"
+      "note": "Friday 6 October 2028. It goes on their card and doesn't cha",
+      "card": "6 October 2028"
      }
     ],
     "wrong": [
      {
       "typed": "next summer",
-      "note": "Write it like 10 June 2028.",
-      "invalid": null,
-      "differs": false,
-      "scene": "mint",
-      "focus": "head"
+      "note": "That doesn't read as a date. Write it like 10 June 2028, or ",
+      "invalid": "true",
+      "differs": true,
+      "scene": "give",
+      "focus": "wedding"
      },
      {
       "typed": "10 June 2019",
-      "note": "Monday 10 June 2019. It goes on their card and doesn't chang",
-      "invalid": null,
-      "differs": false,
-      "scene": "mint",
-      "focus": "head"
+      "note": "Monday 10 June 2019. That day has passed. Check the year.",
+      "invalid": "true",
+      "differs": true,
+      "scene": "give",
+      "focus": "wedding"
      }
     ]
    },
@@ -15206,8 +16142,15 @@
    "id": "VEN-05",
    "scene": "handover",
    "size": "1440x900",
-   "status": "absent",
-   "value": "no role done",
+   "status": "pass",
+   "value": {
+    "done": "BUTTON",
+    "another": "A",
+    "painted": true,
+    "scene": "register",
+    "focus": true,
+    "row": "Orla & Conor Wedding 10 Jun 2028 Not started MARKED HANDED OVER · TODAY"
+   },
    "limit": "",
    "owner": "W5a",
    "closes": [
@@ -15219,11 +16162,11 @@
    "id": "VEN-06",
    "scene": "handover",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "env": false,
-    "seal": false,
-    "flap": null,
+    "env": true,
+    "seal": true,
+    "flap": 0,
     "code": true
    },
    "limit": "",
@@ -15237,23 +16180,23 @@
    "id": "VEN-07",
    "scene": "give",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
     "second": {
-     "kicker": "GIVE A PLAN · PLAN 24 OF 80",
-     "sentence": "This is plan 24 of 80. 56 will be left.",
-     "numeral": "5757 plans left",
-     "given": "23 of 80 given. They renew on 1 March 2028.",
-     "next": 24,
+     "kicker": "GIVE A PLAN · PLAN 25 OF 80",
+     "sentence": "This is plan 25 of 80. 55 will be left.",
+     "numeral": "5656 plans left",
+     "given": "24 of 80 given. They renew on 1 March 2028.",
+     "next": 25,
      "cap": null
     },
     "after": {
      "kicker": "PLAN MADE · TODAY, 10:40",
      "sentence": null,
-     "numeral": "57656 plans left",
-     "given": "23 24 of 80 given. They renew on 1 March 2028.",
-     "next": 25,
-     "cap": "Sealed with square 24 of your 80. Their code is on the card inside."
+     "numeral": "5555 plans left",
+     "given": "25 of 80 given. They renew on 1 March 2028.",
+     "next": 26,
+     "cap": "Sealed with square 25 of your 80. Their code is on the card inside."
     }
    },
    "limit": "",
@@ -15278,7 +16221,9 @@
      "legend": [
       16,
       7,
-      57
+      57,
+      null,
+      null
      ],
      "reg": null,
      "givenLine": 23
@@ -15292,24 +16237,28 @@
      "legend": [
       16,
       8,
-      56
+      56,
+      null,
+      null
      ],
      "reg": 24,
-     "givenLine": 2324
+     "givenLine": 24
     },
     "again": {
      "seats": 80,
      "started": 16,
-     "given": 8,
-     "left": 56,
-     "numeral": 56,
+     "given": 9,
+     "left": 55,
+     "numeral": 55,
      "legend": [
       16,
-      8,
-      56
+      9,
+      55,
+      null,
+      null
      ],
-     "reg": 24,
-     "givenLine": 2324
+     "reg": 25,
+     "givenLine": 25
     }
    },
    "limit": "",
@@ -15325,10 +16274,10 @@
    "id": "VEN-08",
    "scene": "mint",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
     "first": 24,
-    "second": 24
+    "second": 25
    },
    "limit": "",
    "role": "reg-count",
@@ -15343,9 +16292,9 @@
    "id": "VEN-09",
    "scene": "handover-show",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "address": false
+    "address": true
    },
    "limit": "",
    "owner": "W5a",
@@ -15358,8 +16307,11 @@
    "id": "VEN-09",
    "scene": "handover",
    "size": "1440x900",
-   "status": "fail",
-   "value": "no call-line",
+   "status": "pass",
+   "value": {
+    "painted": true,
+    "has": true
+   },
    "limit": "",
    "role": "call-line",
    "owner": "W5a",
@@ -15501,10 +16453,10 @@
    "id": "VEN-12",
    "scene": "handover",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "code": false,
-    "press": true
+    "code": true,
+    "press": false
    },
    "limit": "",
    "owner": "W5a",
@@ -15516,7 +16468,7 @@
    "id": "VEN-13",
    "scene": "give",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
     "kinds": [
      "started",
@@ -15525,10 +16477,7 @@
      "next",
      "left"
     ],
-    "unnamed": [
-     "failed",
-     "next"
-    ],
+    "unnamed": [],
     "ringedCap": true,
     "ringed": 1
    },
@@ -15542,7 +16491,7 @@
    "id": "VEN-13",
    "scene": "mint",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
     "kinds": [
      "started",
@@ -15551,10 +16500,7 @@
      "next",
      "left"
     ],
-    "unnamed": [
-     "failed",
-     "next"
-    ],
+    "unnamed": [],
     "ringedCap": false,
     "ringed": 1
    },
@@ -15584,9 +16530,9 @@
    "id": "VEN-14",
    "scene": "handover",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "lines": 2
+    "lines": 1
    },
    "limit": "",
    "role": "names",
@@ -15599,10 +16545,10 @@
    "id": "VEN-15",
    "scene": "mint",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "showing": 1,
-    "history": 3
+    "showing": 0,
+    "history": 1
    },
    "limit": "",
    "owner": "W5a",
@@ -15632,7 +16578,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "row": "Orla & Conor New Wedding 10 Jun 2028 Not started BY HAND · TODAY",
+    "row": "Orla & Conor Wedding 10 Jun 2028 New Not started NOT HANDED OVER YET",
     "started": []
    },
    "limit": "",
@@ -15646,8 +16592,13 @@
    "id": "VEN-16",
    "scene": "register-started",
    "size": "1440x900",
-   "status": "absent",
-   "value": "the next-visit state is not built",
+   "status": "pass",
+   "value": {
+    "started": [
+     "Started 15 APR"
+    ],
+    "top": "Friday 16 April 2027"
+   },
    "limit": "",
    "owner": "W5a",
    "closes": [
@@ -15665,16 +16616,6 @@
   "moving": "measured"
  },
  "notBuilt": [
-  {
-   "id": "VEN-01",
-   "owner": "W5a",
-   "why": "W5a: the probe (both controls as buttons, 30 of 30, in the Tab walk; the year after a fix and after taking back) is written when fix-names and take-back land"
-  },
-  {
-   "id": "VEN-05",
-   "owner": "W5a",
-   "why": "W5a: the probe (done and give-another as controls; after done the scene, the focus and the register line) is written when done lands"
-  },
   {
    "id": "VEN-16",
    "owner": "KEEP",
@@ -15747,9 +16688,437 @@
   }
  ],
  "pendingLimits": 104,
- "proposals": [],
+ "proposals": [
+  {
+   "id": "message-1",
+   "scene": "handover",
+   "text": "Orla & Conor, Glenmara House has given you a wedding plan in Signal Studio, and this link opens it:",
+   "status": "proposed",
+   "found": true
+  },
+  {
+   "id": "call-1",
+   "scene": "handover",
+   "text": "Go to app.signalstudio.ie and make your account. Then open Settings, choose Access code, and type the code I read out.",
+   "status": "proposed",
+   "found": true
+  },
+  {
+   "id": "done-note",
+   "scene": "handover",
+   "text": "Done marks it as handed over in your register. Nothing goes to the couple.",
+   "status": "proposed",
+   "found": true
+  },
+  {
+   "id": "shown-fact",
+   "scene": "handover",
+   "text": "Shown today at 10:40 by Dara Flynn.",
+   "status": "proposed",
+   "found": true
+  },
+  {
+   "id": "hand-cap-shown",
+   "scene": "handover",
+   "text": "Still sealed. Its link and code are beside it, for you to pass on.",
+   "status": "proposed",
+   "found": true
+  },
+  {
+   "id": "hand-sealed",
+   "scene": "handover-sealed",
+   "text": "Their plan is sealed. Show the link and code when you are ready to hand it over.",
+   "status": "proposed",
+   "found": false
+  },
+  {
+   "id": "hand-cap-sealed",
+   "scene": "handover-sealed",
+   "text": "Sealed. It is theirs to open.",
+   "status": "proposed",
+   "found": false
+  },
+  {
+   "id": "history-note",
+   "scene": "mint",
+   "text": "Showing the link and code is noted in the plan's history.",
+   "status": "proposed",
+   "found": true
+  },
+  {
+   "id": "show-code",
+   "scene": "handover-show",
+   "text": "Or go to app.signalstudio.ie, make your account, and type this code in Settings, under Access code:",
+   "status": "proposed",
+   "found": true
+  },
+  {
+   "id": "take-back-ask",
+   "scene": "mint-confirm",
+   "text": "Take back the plan for Orla & Conor?",
+   "status": "proposed",
+   "found": false
+  },
+  {
+   "id": "take-back-says",
+   "scene": "mint-confirm",
+   "text": "Their link and code stop working at once. The square goes back on your shelf, and 57 will be left.",
+   "status": "proposed",
+   "found": false
+  },
+  {
+   "id": "edit-note",
+   "scene": "give-edit",
+   "text": "No new plan is made. Their link and code stay the same.",
+   "status": "proposed",
+   "found": false
+  },
+  {
+   "id": "edit-empty",
+   "scene": "give-edit",
+   "text": "Type their names first, like Orla & Conor. Nothing changes until you do.",
+   "status": "proposed",
+   "found": false
+  },
+  {
+   "id": "dup-note",
+   "scene": "give-dup",
+   "text": "Clodagh & Marcus already have a plan from you, given 12 April, not delivered and not started. Making another takes a second square.",
+   "status": "proposed",
+   "found": false
+  },
+  {
+   "id": "date-past",
+   "scene": "give-date",
+   "text": "Monday 10 June 2019. That day has passed. Check the year.",
+   "status": "proposed",
+   "found": false
+  },
+  {
+   "id": "date-year",
+   "scene": "give-date",
+   "text": "Add the year, like 10 June 2028.",
+   "status": "proposed",
+   "found": false
+  },
+  {
+   "id": "date-unread",
+   "scene": "give-date",
+   "text": "That doesn't read as a date. Write it like 10 June 2028, or clear the field.",
+   "status": "proposed",
+   "found": false
+  },
+  {
+   "id": "date-unread-held",
+   "scene": "give-date",
+   "text": "That doesn't read as a date. Fix it or clear it, or press again to make their plan without a date.",
+   "status": "proposed",
+   "found": false
+  },
+  {
+   "id": "register-standin",
+   "scene": "register",
+   "text": "Stand-in · your register, at rest",
+   "status": "proposed",
+   "found": true
+  },
+  {
+   "id": "register-head-handed",
+   "scene": "register",
+   "text": "Marked as handed over.",
+   "status": "proposed",
+   "found": true
+  },
+  {
+   "id": "register-say-handed",
+   "scene": "register",
+   "text": "The plan for Orla & Conor stays as not started until they start it.",
+   "status": "proposed",
+   "found": true
+  },
+  {
+   "id": "register-head-started",
+   "scene": "register-started",
+   "text": "One plan started since you were last here.",
+   "status": "proposed",
+   "found": true
+  },
+  {
+   "id": "register-say-started",
+   "scene": "register-started",
+   "text": "Orla & Conor started theirs yesterday, 15 April.",
+   "status": "proposed",
+   "found": true
+  },
+  {
+   "id": "register-head-back",
+   "scene": "register-back",
+   "text": "Taken back.",
+   "status": "proposed",
+   "found": false
+  },
+  {
+   "id": "register-say-back",
+   "scene": "register-back",
+   "text": "The link and code for Orla & Conor no longer work. The square is back on your shelf.",
+   "status": "proposed",
+   "found": false
+  },
+  {
+   "id": "print-lead",
+   "scene": "print",
+   "text": "One sheet of A4 makes their card, with their names on the front and the way in on the back.",
+   "status": "proposed",
+   "found": true
+  },
+  {
+   "id": "email-open",
+   "scene": "email",
+   "text": "Open your plan",
+   "status": "proposed",
+   "found": true
+  },
+  {
+   "id": "email-ready",
+   "scene": "email",
+   "text": "Open it whenever you are ready.",
+   "status": "proposed",
+   "found": true
+  },
+  {
+   "id": "email-subject",
+   "scene": "email",
+   "text": "Your wedding plan from Glenmara House",
+   "status": "proposed",
+   "found": true
+  }
+ ],
  "copy": {
   "new": [
+   {
+    "state": "give",
+    "sentence": "NEXT"
+   },
+   {
+    "state": "give",
+    "sentence": "NOT DELIVERED"
+   },
+   {
+    "state": "mint",
+    "sentence": "Change their names or date"
+   },
+   {
+    "state": "mint",
+    "sentence": "GIVEN 13 APR"
+   },
+   {
+    "state": "mint",
+    "sentence": "GIVEN 9 APR"
+   },
+   {
+    "state": "mint",
+    "sentence": "NEXT"
+   },
+   {
+    "state": "mint",
+    "sentence": "NOT DELIVERED"
+   },
+   {
+    "state": "mint",
+    "sentence": "NOT HANDED OVER YET"
+   },
+   {
+    "state": "mint",
+    "sentence": "Showing the link and code is noted in the plan's history."
+   },
+   {
+    "state": "mint",
+    "sentence": "Take it back"
+   },
+   {
+    "state": "handover",
+    "sentence": "Change their names or date"
+   },
+   {
+    "state": "handover",
+    "sentence": "Copy a message"
+   },
+   {
+    "state": "handover",
+    "sentence": "Done marks it as handed over in your register."
+   },
+   {
+    "state": "handover",
+    "sentence": "Go to app.signalstudio.ie and make your account."
+   },
+   {
+    "state": "handover",
+    "sentence": "Its link and code are beside it, for you to pass on."
+   },
+   {
+    "state": "handover",
+    "sentence": "MESSAGE"
+   },
+   {
+    "state": "handover",
+    "sentence": "Nothing goes to the couple."
+   },
+   {
+    "state": "handover",
+    "sentence": "Orla & Conor, Glenmara House has given you a wedding plan in Signal Studio, and this link opens it:"
+   },
+   {
+    "state": "handover",
+    "sentence": "Shown today at 10:40 by Dara Flynn."
+   },
+   {
+    "state": "handover",
+    "sentence": "Still sealed."
+   },
+   {
+    "state": "handover",
+    "sentence": "TO READ OUT ON A CALL"
+   },
+   {
+    "state": "handover",
+    "sentence": "Take it back"
+   },
+   {
+    "state": "handover",
+    "sentence": "Then open Settings, choose Access code, and type the code I read out."
+   },
+   {
+    "state": "handover-show",
+    "sentence": "Change their names or date"
+   },
+   {
+    "state": "handover-show",
+    "sentence": "Close"
+   },
+   {
+    "state": "handover-show",
+    "sentence": "Copy a message"
+   },
+   {
+    "state": "handover-show",
+    "sentence": "Done marks it as handed over in your register."
+   },
+   {
+    "state": "handover-show",
+    "sentence": "Go to app.signalstudio.ie and make your account."
+   },
+   {
+    "state": "handover-show",
+    "sentence": "Its link and code are beside it, for you to pass on."
+   },
+   {
+    "state": "handover-show",
+    "sentence": "MESSAGE"
+   },
+   {
+    "state": "handover-show",
+    "sentence": "Nothing goes to the couple."
+   },
+   {
+    "state": "handover-show",
+    "sentence": "Or go to app.signalstudio.ie, make your account, and type this code in Settings, under Access code:"
+   },
+   {
+    "state": "handover-show",
+    "sentence": "Orla & Conor, Glenmara House has given you a wedding plan in Signal Studio, and this link opens it:"
+   },
+   {
+    "state": "handover-show",
+    "sentence": "Shown today at 10:40 by Dara Flynn."
+   },
+   {
+    "state": "handover-show",
+    "sentence": "Still sealed."
+   },
+   {
+    "state": "handover-show",
+    "sentence": "TO READ OUT ON A CALL"
+   },
+   {
+    "state": "handover-show",
+    "sentence": "Take it back"
+   },
+   {
+    "state": "handover-show",
+    "sentence": "Then open Settings, choose Access code, and type the code I read out."
+   },
+   {
+    "state": "handover-show",
+    "sentence": "app.signalstudio.ie"
+   },
+   {
+    "state": "print",
+    "sentence": "Back to their link and code"
+   },
+   {
+    "state": "print",
+    "sentence": "One sheet of A4 makes their card, with their names on the front and the way in on the back."
+   },
+   {
+    "state": "email",
+    "sentence": "Open it whenever you are ready."
+   },
+   {
+    "state": "email",
+    "sentence": "Open your plan"
+   },
+   {
+    "state": "email",
+    "sentence": "Your wedding plan from Glenmara House"
+   },
+   {
+    "state": "email-dark",
+    "sentence": "Open it whenever you are ready."
+   },
+   {
+    "state": "email-dark",
+    "sentence": "Open your plan"
+   },
+   {
+    "state": "email-dark",
+    "sentence": "Your wedding plan from Glenmara House"
+   },
+   {
+    "state": "email-first",
+    "sentence": "Open it whenever you are ready."
+   },
+   {
+    "state": "email-first",
+    "sentence": "Open your plan"
+   },
+   {
+    "state": "email-first",
+    "sentence": "Your wedding plan from Glenmara House"
+   },
+   {
+    "state": "email-images-off",
+    "sentence": "Open it whenever you are ready."
+   },
+   {
+    "state": "email-images-off",
+    "sentence": "Open your plan"
+   },
+   {
+    "state": "email-images-off",
+    "sentence": "Your wedding plan from Glenmara House"
+   },
+   {
+    "state": "email-text",
+    "sentence": "Open it whenever you are ready."
+   },
+   {
+    "state": "email-text",
+    "sentence": "Open your plan:"
+   },
+   {
+    "state": "email-text",
+    "sentence": "Your wedding plan from Glenmara House"
+   },
    {
     "state": "redeem-sealed",
     "sentence": "A sealed envelope from Glenmara House, for Orla & Conor."
@@ -15757,89 +17126,150 @@
    {
     "state": "redeem-sealed",
     "sentence": "Open it"
+   },
+   {
+    "state": "register",
+    "sentence": "Clodagh & Marcus"
+   },
+   {
+    "state": "register",
+    "sentence": "GIVEN 13 APR"
+   },
+   {
+    "state": "register",
+    "sentence": "GIVEN 9 APR"
+   },
+   {
+    "state": "register",
+    "sentence": "MARKED HANDED OVER · TODAY"
+   },
+   {
+    "state": "register",
+    "sentence": "Marked as handed over."
+   },
+   {
+    "state": "register",
+    "sentence": "NEXT"
+   },
+   {
+    "state": "register",
+    "sentence": "NOT DELIVERED"
+   },
+   {
+    "state": "register",
+    "sentence": "NOT DELIVERED · 12 APR"
+   },
+   {
+    "state": "register",
+    "sentence": "STAND-IN · YOUR REGISTER, AT REST"
+   },
+   {
+    "state": "register",
+    "sentence": "The plan for Orla & Conor stays as not started until they start it."
+   },
+   {
+    "state": "register",
+    "sentence": "Wedding 16 Oct 2027"
+   },
+   {
+    "state": "register",
+    "sentence": "YOUR REGISTER"
+   },
+   {
+    "state": "register-started",
+    "sentence": "15 APR"
+   },
+   {
+    "state": "register-started",
+    "sentence": "17"
+   },
+   {
+    "state": "register-started",
+    "sentence": "AS OF 16 APR 2027 · 09:15"
+   },
+   {
+    "state": "register-started",
+    "sentence": "Clodagh & Marcus"
+   },
+   {
+    "state": "register-started",
+    "sentence": "FRIDAY 16 APRIL 2027"
+   },
+   {
+    "state": "register-started",
+    "sentence": "GIVEN 13 APR"
+   },
+   {
+    "state": "register-started",
+    "sentence": "GIVEN 9 APR"
+   },
+   {
+    "state": "register-started",
+    "sentence": "NEXT"
+   },
+   {
+    "state": "register-started",
+    "sentence": "NOT DELIVERED"
+   },
+   {
+    "state": "register-started",
+    "sentence": "NOT DELIVERED · 12 APR"
+   },
+   {
+    "state": "register-started",
+    "sentence": "One plan started since you were last here."
+   },
+   {
+    "state": "register-started",
+    "sentence": "Orla & Conor started theirs yesterday, 15 April."
+   },
+   {
+    "state": "register-started",
+    "sentence": "STAND-IN · YOUR REGISTER, AT REST"
+   },
+   {
+    "state": "register-started",
+    "sentence": "Started"
+   },
+   {
+    "state": "register-started",
+    "sentence": "Wedding 16 Oct 2027"
+   },
+   {
+    "state": "register-started",
+    "sentence": "YOUR REGISTER"
    }
   ],
   "gone": [
    "The ringed square of your 80 seals it.",
+   "BY HAND · 9 APR",
+   "BY HAND · TODAY",
+   "BY HAND · YESTERDAY",
+   "Showing them is noted in the plan's history.",
    "GIVEN",
+   "Its code starts their plan, once.",
+   "LINK",
    "STANDING",
    "Saturday 10 June 2028",
+   "Shown by Dara Flynn just now.",
+   "The back of their card.",
+   "The plan's history notes each time.",
    "Today, 10:40, by Dara",
    "WEDDING",
+   "Or type this code in Signal Studio, in Settings under Access code:",
+   "TURNED TO ORLA & CONOR",
+   "ABOUT 9 BY 13 CM · GLENMARA HOUSE",
+   "Back to the plan",
+   "One sheet of A4 makes their card, about 9 by 13 centimetres, with their names on the front and the way in on the back.",
+   "PRINTS IN BLACK AND WHITE TOO",
+   "Glenmara House has given you a wedding plan",
+   "Start it whenever you are ready.",
+   "Start your plan:",
    "Tap the card to turn it over."
   ]
  },
  "exceptions": [],
- "limitsChanged": [
-  {
-   "key": "story.strikeMaxMs",
-   "was": null,
-   "now": 80
-  },
-  {
-   "key": "story.strikeNearShare",
-   "was": null,
-   "now": 0.1
-  },
-  {
-   "key": "flight.minVisibleMs",
-   "was": null,
-   "now": 400
-  },
-  {
-   "key": "flight.minVisibleMsBelow768",
-   "was": null,
-   "now": 300
-  },
-  {
-   "key": "flight.maxHoldMs",
-   "was": null,
-   "now": 140
-  },
-  {
-   "key": "turn.minDegAt17",
-   "was": null,
-   "now": 1
-  },
-  {
-   "key": "turn.clearPx",
-   "was": null,
-   "now": 4
-  },
-  {
-   "key": "turn.reverseMaxCarryDeg",
-   "was": null,
-   "now": 8
-  },
-  {
-   "key": "opening.sealedArrivalMaxMs",
-   "was": "900",
-   "now": 560
-  },
-  {
-   "key": "opening.linerHoldMs",
-   "was": null,
-   "now": 300
-  },
-  {
-   "key": "opening.linerHoldMsHeld",
-   "was": null,
-   "now": 280
-  },
-  {
-   "key": "paths.allowed",
-   "was": null,
-   "now": [
-    "turn",
-    "turn-back",
-    "flight",
-    "seal-home",
-    "seal-start",
-    "seal-in",
-    "card-home"
-   ]
-  }
- ],
+ "limitsChanged": [],
  "retired": [],
  "fixedFrames": "not asked (--frames)",
  "legacy": {
@@ -15847,144 +17277,144 @@
  },
  "witness": {
   "OPEN-06.1440x900": {
-   "real": 267,
+   "real": 266,
    "firstMove": 260,
    "late": 0
   },
   "MOT-01": {
-   "real": 4278,
+   "real": 4620,
    "stepped": 4728.7,
    "late": 0
   }
  },
  "timing": {
-  "S": 45,
-  "sweep": 6999,
-  "VEN": 4649,
-  "OPEN": 25953,
-  "MOT": 21808,
-  "OBJ": 7692,
-  "END": 4510,
-  "A11Y": 19511,
-  "RM": 19167,
-  "FORCED": 563,
-  "PRINT": 2155,
-  "KEEP": 4227,
-  "total": 117465
+  "S": 47,
+  "sweep": 8761,
+  "VEN": 5181,
+  "OPEN": 27697,
+  "MOT": 22395,
+  "OBJ": 8162,
+  "END": 4476,
+  "A11Y": 19744,
+  "RM": 19396,
+  "FORCED": 579,
+  "PRINT": 2209,
+  "KEEP": 4328,
+  "total": 123155
  },
  "timingById": {
-  "VEN-01": 373,
-  "VEN-02": 127,
-  "VEN-03": 321,
-  "VEN-04": 103,
-  "VEN-05": 88,
-  "VEN-06": 61,
-  "VEN-07": 237,
-  "VEN-08": 298,
-  "VEN-09": 148,
-  "VEN-10": 256,
-  "VEN-11": 528,
-  "VEN-12": 158,
-  "VEN-13": 151,
-  "VEN-14": 285,
-  "VEN-15": 221,
-  "VEN-16": 151,
-  "CUST-03": 1142,
-  "OPEN-01": 3134,
+  "VEN-01": 556,
+  "VEN-02": 126,
+  "VEN-03": 182,
+  "VEN-04": 119,
+  "VEN-05": 104,
+  "VEN-06": 65,
+  "VEN-07": 239,
+  "VEN-08": 335,
+  "VEN-09": 159,
+  "VEN-10": 292,
+  "VEN-11": 593,
+  "VEN-12": 216,
+  "VEN-13": 188,
+  "VEN-14": 318,
+  "VEN-15": 259,
+  "VEN-16": 251,
+  "CUST-03": 1177,
+  "OPEN-01": 3180,
   "OPEN-02": 69,
-  "OPEN-03": 695,
-  "OPEN-04": 8289,
-  "OPEN-05": 399,
-  "OPEN-06": 1551,
-  "OPEN-07": 2000,
-  "OPEN-08": 66,
-  "OPEN-09": 4222,
-  "OPEN-10": 2805,
-  "OPEN-11": 72,
+  "OPEN-03": 726,
+  "OPEN-04": 9181,
+  "OPEN-05": 458,
+  "OPEN-06": 1568,
+  "OPEN-07": 2032,
+  "OPEN-08": 84,
+  "OPEN-09": 4677,
+  "OPEN-10": 2836,
+  "OPEN-11": 70,
   "OPEN-12": 67,
   "OPEN-13": 66,
-  "OPEN-15": 2249,
-  "OPEN-16": 269,
-  "G0-06": 9625,
-  "MOT-15": 4333,
+  "OPEN-15": 2409,
+  "OPEN-16": 274,
+  "G0-06": 9128,
+  "MOT-15": 4382,
   "MOT-16": 1,
   "MOT-17": 1,
   "MOT-18": 0,
   "MOT-12": 0,
   "MOT-05": 0,
-  "MOT-01": 1218,
+  "MOT-01": 1251,
   "MOT-02": 1,
-  "MOT-03": 0,
+  "MOT-03": 1,
   "MOT-04": 0,
-  "MOT-20": 1,
-  "MOT-07": 74,
+  "MOT-20": 0,
+  "MOT-07": 85,
   "MOT-19": 2,
-  "MOT-10": 1834,
-  "MOT-08": 786,
+  "MOT-10": 2038,
+  "MOT-08": 771,
   "MOT-09": 584,
-  "MOT-11": 275,
-  "MOT-13": 190,
-  "MOT-14": 103,
-  "MOT-06": 2780,
-  "OBJ-01": 410,
-  "OBJ-02": 1348,
-  "OBJ-03": 830,
-  "OBJ-04": 800,
-  "OBJ-05": 207,
-  "OBJ-06": 305,
-  "OBJ-07": 91,
-  "OBJ-08": 415,
-  "OBJ-09": 1236,
-  "OBJ-10": 130,
+  "MOT-11": 293,
+  "MOT-13": 223,
+  "MOT-14": 112,
+  "MOT-06": 3522,
+  "OBJ-01": 465,
+  "OBJ-02": 1481,
+  "OBJ-03": 823,
+  "OBJ-04": 909,
+  "OBJ-05": 268,
+  "OBJ-06": 382,
+  "OBJ-07": 122,
+  "OBJ-08": 416,
+  "OBJ-09": 1214,
+  "OBJ-10": 133,
   "OBJ-11": 0,
-  "OBJ-12": 84,
-  "OBJ-13": 666,
-  "OBJ-14": 1100,
+  "OBJ-12": 92,
+  "OBJ-13": 640,
+  "OBJ-14": 1147,
   "OBJ-15": 69,
   "OBJ-16": 0,
-  "END-01": 348,
-  "END-02": 79,
+  "END-01": 328,
+  "END-02": 85,
   "END-03": 0,
-  "END-04": 0,
-  "END-05": 117,
-  "END-06": 58,
-  "END-07": 58,
-  "EM-01": 150,
-  "EM-02": 73,
-  "EM-03": 77,
+  "END-04": 81,
+  "END-05": 122,
+  "END-06": 71,
+  "END-07": 61,
+  "EM-01": 128,
+  "EM-02": 74,
+  "EM-03": 61,
   "EM-04": 1648,
-  "EM-05": 68,
-  "EM-06": 194,
-  "EM-07": 1640,
-  "A11Y-01": 4915,
-  "A11Y-02": 4874,
-  "A11Y-04": 7738,
+  "EM-05": 67,
+  "EM-06": 196,
+  "EM-07": 1554,
+  "A11Y-01": 4867,
+  "A11Y-02": 5672,
+  "A11Y-04": 7255,
   "A11Y-05": 0,
-  "A11Y-07": 209,
-  "A11Y-10": 401,
-  "A11Y-11": 1048,
-  "A11Y-12": 326,
-  "RM-01": 16650,
-  "RM-02": 1250,
-  "RM-03": 1267,
-  "A11Y-08": 563,
-  "PRINT-01": 452,
-  "PRINT-02": 119,
-  "PRINT-03": 106,
-  "PRINT-04": 99,
-  "PRINT-05": 221,
-  "PRINT-06": 467,
+  "A11Y-07": 199,
+  "A11Y-10": 379,
+  "A11Y-11": 1055,
+  "A11Y-12": 317,
+  "RM-01": 16874,
+  "RM-02": 1247,
+  "RM-03": 1275,
+  "A11Y-08": 579,
+  "PRINT-01": 461,
+  "PRINT-02": 99,
+  "PRINT-03": 105,
+  "PRINT-04": 116,
+  "PRINT-05": 222,
+  "PRINT-06": 482,
   "PRINT-07": 107,
-  "QR-01": 578,
+  "QR-01": 612,
   "QR-02": 5,
-  "QR-03": 1,
-  "KEEP-01": 1,
-  "KEEP-04": 1749,
-  "KEEP-07": 1849,
-  "KEEP-02": 152,
-  "KEEP-03": 99,
-  "KEEP-09": 94,
-  "KEEP-11": 283
+  "QR-03": 0,
+  "KEEP-01": 0,
+  "KEEP-04": 1745,
+  "KEEP-07": 1873,
+  "KEEP-02": 148,
+  "KEEP-03": 103,
+  "KEEP-09": 113,
+  "KEEP-11": 346
  },
- "ranAt": "2026-12-07T15:35:01.164Z"
+ "ranAt": "2026-12-07T17:14:17.875Z"
 }

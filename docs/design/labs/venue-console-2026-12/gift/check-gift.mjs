@@ -62,6 +62,8 @@ const STATES = [
   ["redeem", "scene=redeem&opened=1"], ["redeem-nonames", "scene=redeem&names=0&opened=1"], ["redeem-sealed", "scene=redeem&idle=off"],
   ["flipped", "scene=flipped"], ["flipped-nonames", "scene=flipped&names=0"],
   ["start", "scene=start"], ["gone", "scene=gone"], ["gone-started", "scene=gone&why=started"],
+  /* W5a (4.10, "Asked of W0"): the register stand-in after Done, and on the venue's next visit */
+  ["register", "scene=register&arrive=done"], ["register-started", "scene=register&started=1"],
 ].map(([name, q]) => ({ name, q, scene: q.match(/scene=(\w+)/)[1] }));
 const ST = Object.fromEntries(STATES.map((s) => [s.name, s]));
 const KNOWN_SCENES = [...new Set(STATES.map((s) => s.scene))];
@@ -765,10 +767,21 @@ async function giveFlow(g, size, names, wedding) {
   await page.evaluate(async () => { await new Promise((r) => requestAnimationFrame(r)); window.__gift.settle(); await new Promise((r) => requestAnimationFrame(r)); });
   return page;
 }
-def({ id: "VEN-01", notBuilt: "W5a: the probe (both controls as buttons, 30 of 30, in the Tab walk; the year after a fix and after taking back) is written when fix-names and take-back land", section: "VEN", owner: "W5a", closes: ["17", "V1"], sizes: D1ONLY, scenes: ["mint"], limit: "fix-names and take-back are buttons, whole on the hit-map, in the Tab walk",
-  run: async (g) => { const out = []; for (const size of D1ONLY) { await giveFlow(g, size, "Orla & Conor");
-    const v = await g.ev(() => ({ fix: !!window.__gate.q("fix-names"), take: !!window.__gate.q("take-back") }));
-    out.push(R("VEN-01", "mint", size, v.fix && v.take ? "error" : "absent", v.fix && v.take ? "probe not built until the roles land" : "no fix-names or take-back")); } return out; } });
+def({ id: "VEN-01", section: "VEN", owner: "W5a", closes: ["17", "V1"], sizes: D1ONLY, scenes: ["mint"], limit: "fix-names and take-back are buttons, whole on the hit-map, in the Tab walk; a fix keeps the year, taking back gives the square back",
+  run: async (g) => { const out = []; for (const size of D1ONLY) { const page = await giveFlow(g, size, "Orla & Conor");
+    /* the hit-map: 30 points across each control, every one answered by the control itself */
+    const hit = () => g.ev(() => { const G = window.__gate; return ["fix-names", "take-back"].map((r) => { const e = G.q(r); if (!e) return { role: r, tag: null, hits: 0 }; e.scrollIntoView({ block: "center" }); const b = e.getBoundingClientRect(); let n = 0;
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 5; j++) { const x = b.left + (b.width * (i + 0.5)) / 6, y = b.top + (b.height * (j + 0.5)) / 5, h = document.elementFromPoint(x, y); if (h && (h === e || e.contains(h))) n++; } return { role: r, tag: e.tagName, hits: n }; }); });
+    const h = await hit(); const stops = (await tabWalk(g)).filter((s) => !s.body).map((s) => s.role);
+    const left = () => g.ev(() => { const e = document.querySelector(".numeral .sr"); return e ? parseInt(e.textContent, 10) : null; });
+    const before = await left();
+    await page.evaluate(() => window.__gate.q("fix-names").click()); await page.fill("#names", "Orla & Conor Byrne"); await page.press("#names", "Enter"); await page.evaluate(() => window.__gift.settle());
+    const fixed = await g.ev(() => ({ scene: window.__gift.scene, head: (document.querySelector("h1") || {}).textContent || "" })); const afterFix = await left();
+    await page.evaluate(() => window.__gate.q("take-back").click()); await page.evaluate(() => document.querySelector('[data-act="take-back-yes"]').click()); await page.evaluate(() => window.__gift.settle());
+    const back = await g.ev(() => ({ scene: window.__gift.scene })); const afterBack = await left();
+    const num = (x) => x;
+    const pass = h.every((x) => x.tag === "BUTTON" && x.hits === 30) && stops.includes("fix-names") && stops.includes("take-back") && fixed.scene === "mint" && /Byrne/.test(fixed.head) && num(afterFix) === num(before) && back.scene === "register" && num(afterBack) === num(before) + 1;
+    out.push(R("VEN-01", "mint", size, ok(pass), { hit: h, inWalk: stops.includes("fix-names") && stops.includes("take-back"), year: { before, afterFix, afterBack }, fixed, back })); } return out; } });
 def({ id: "VEN-02", section: "VEN", owner: "W5a", closes: ["18", "V3"], sizes: D1ONLY, scenes: ["give"], limit: "a painted dup-note describes #names for a name already in the register",
   run: async (g) => { const out = [];
     for (const size of D1ONLY) { const page = await g.load("desk", size, "scene=give"); const rows = [];
@@ -803,9 +816,13 @@ def({ id: "VEN-04", section: "VEN", owner: "W4-1", closes: ["20", "V10", "CR-15"
       for (const n of ["Aoife", "Siobh\u00e1n-\u00c1ine & Maximilian"]) { await page.fill("#names", n); grams.push(await page.evaluate(() => { const e = window.__gate.q("gram"); return e ? e.textContent.replace(/\s+/g, "") : null; })); }
       out.push(R("VEN-04", "give", size, ok(grams.every((x) => x && !/^\p{L}&$/u.test(x) && x !== "S&M")), { grams })); }
     return out; } });
-def({ id: "VEN-05", notBuilt: "W5a: the probe (done and give-another as controls; after done the scene, the focus and the register line) is written when done lands", section: "VEN", owner: "W5a", closes: ["21", "V4"], sizes: D1ONLY, scenes: ["handover"], limit: "done and a way to give another, after the press; done lands on the register or give with focus on the heading",
+def({ id: "VEN-05", section: "VEN", owner: "W5a", closes: ["21", "V4"], sizes: D1ONLY, scenes: ["handover"], limit: "done and a way to give another, after the press; done lands on the register or give with focus on the heading",
   run: async (g) => { const out = []; for (const size of D1ONLY) { await g.load("desk", size, ST.handover.q);
-    const v = await g.ev(() => !!window.__gate.q("done")); out.push(R("VEN-05", "handover", size, v ? "error" : "absent", v ? "probe not built until the role lands" : "no role done")); } return out; } });
+    const a = await g.ev(() => { const G = window.__gate, d = G.q("done"), o = G.q("give-another"); return { done: d ? d.tagName : null, another: o ? o.tagName : null, painted: !!(d && G.painted(d) && o && G.painted(o)) }; });
+    if (!a.done) { out.push(R("VEN-05", "handover", size, "fail", "no role done")); continue; }
+    await pressAt(g, { role: "done" }); await g.ev(() => window.__gift.settle());
+    const b = await g.ev(() => { const r = document.querySelector(".reg .rl"); return { scene: window.__gift.scene, focus: document.activeElement && document.activeElement.id === "head", row: r ? r.innerText.replace(/\s+/g, " ").trim() : null }; });
+    out.push(R("VEN-05", "handover", size, ok(/^(BUTTON|A)$/.test(a.done) && /^(BUTTON|A)$/.test(a.another) && a.painted && (b.scene === "register" || b.scene === "give") && b.focus && (b.scene !== "register" || /handed over/i.test(b.row || ""))), { ...a, ...b })); } return out; } });
 def({ id: "VEN-06", section: "VEN", owner: "W5a", closes: ["22", "CN-05"], sizes: D1ONLY, scenes: ["handover"], limit: "after the press the envelope and its seal are painted, the flap shut, the code in the kit",
   run: async (g) => { const out = [];
     for (const size of D1ONLY) { await g.load("desk", size, ST.handover.q);
@@ -825,7 +842,7 @@ def({ id: "VEN-07", section: "VEN", owner: "W5a", closes: ["23", "V5"], sizes: D
       const a = await yearRead(g);
       await page.fill("#names", "Clodagh & Marcus"); await page.click(".btn-give"); await page.evaluate(() => window.__gift.settle());
       const b = await yearRead(g);
-      const pass = /Plan 25 of 80/.test(a.kicker || "") && /55 will be left/.test(a.sentence || "") && /^56/.test(a.numeral || "") && /^24 of 80/.test(a.given || "") && a.next === 25 &&
+      const pass = /Plan 25 of 80/i.test(a.kicker || "") && /55 will be left/.test(a.sentence || "") && /^56/.test(a.numeral || "") && /^24 of 80/.test(a.given || "") && a.next === 25 &&
         /^55/.test(b.numeral || "") && /25/.test(b.cap || "") && b.next === 26;
       out.push(R("VEN-07", "give", size, ok(pass), { second: a, after: b })); }
     return out; } });
@@ -885,7 +902,7 @@ def({ id: "VEN-13", section: "VEN", owner: "W5a", closes: ["V13"], sizes: D1ONLY
       const v = await g.ev(() => { const G = window.__gate, s = G.qa("seats").filter((e) => G.painted(e)), kinds = new Set();
         s.forEach((e) => ["is-started", "is-given", "is-failed", "is-next", "is-left"].forEach((k) => e.classList.contains(k) && kinds.add(k.slice(3))));
         const lg = [...document.querySelectorAll(".lgd .lg")].map((e) => e.innerText.toLowerCase());
-        const named = { started: lg.some((t) => /^started/.test(t)), given: lg.some((t) => /not started/.test(t)), left: lg.some((t) => /^left/.test(t)), failed: lg.some((t) => /fail|could not|didn/.test(t)), next: lg.some((t) => /next|ring/.test(t)) };
+        const named = { started: lg.some((t) => /^started/.test(t)), given: lg.some((t) => /not started/.test(t)), left: lg.some((t) => /^left/.test(t)), failed: lg.some((t) => /fail|could not|didn|not delivered/.test(t)), next: lg.some((t) => /next|ring/.test(t)) };
         const ringedCap = /ringed square/i.test(G.visible(document.body)); const ringed = document.querySelectorAll("[data-next-seat], .seat.is-ringed").length;
         return { kinds: [...kinds], unnamed: [...kinds].filter((k) => !named[k]), ringedCap, ringed }; });
       if (!v.kinds.length) continue;
@@ -907,7 +924,10 @@ def({ id: "VEN-16", notBuilt: "W5a for the next-visit state only: written when i
       const v = await g.ev(() => { const G = window.__gate, r = G.q("row-new"), lines = G.visible(document.body).split(/\n/).filter((l) => /^Started\b/.test(l.trim())); return { row: r ? G.visible(r).replace(/\s+/g, " ") : null, started: lines }; });
       const pass = (v.row == null || /Not started/.test(v.row)) && v.started.every((l) => !/\b\d{1,2}:\d{2}\b/.test(l) && /\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun|today|yesterday|\d{1,2} \w{3})/i.test(l));
       out.push(R("VEN-16", sc, size, ok(pass), v)); }
-    out.push(R("VEN-16", "register-started", SZ.D1, "absent", "the next-visit state is not built"));
+    if (!ST["register-started"]) out.push(R("VEN-16", "register-started", SZ.D1, "absent", "the next-visit state is not built"));
+    else { await g.load("desk", SZ.D1, ST["register-started"].q);
+      const v = await g.ev(() => { const st = [...document.querySelectorAll(".reg .rl .st")].map((e) => e.innerText.replace(/\s+/g, " ").trim()).filter((t) => /^Started\b/.test(t)); return { started: st, top: (document.querySelector(".topbar .lab") || {}).textContent || "" }; });
+      out.push(R("VEN-16", "register-started", SZ.D1, ok(v.started.length > 0 && v.started.every((l) => !/\b\d{1,2}:\d{2}\b/.test(l) && /\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun|today|yesterday|\d{1,2} \w{3})/i.test(l))), v)); }
     return out; } });
 
 /* ── moments: the log is the clock (M8), real time is the witness (M7), M6 steps ── */
@@ -1537,12 +1557,20 @@ def({ id: "END-01", section: "END", owner: "W5b", closes: ["7", "C-07", "CN-10"]
     return [R("END-01", "email", size, ok(bare(a) !== bare(b)), { button: a, start: b })]; } });
 def({ id: "END-02", notBuilt: "W5a (.a) and W5b (.b): the payload probe is written when copy-message and the message scene land", section: "END", owner: "W5a", ownerFor: [{ match: { clause: "b" }, owner: "W5b" }], closes: ["10", "V6", "CN-06", "decision 8"], sizes: D1ONLY, scenes: ["handover", "message"], limit: "copy-message: one sentence, a space, the link",
   run: async (g) => { const out = []; for (const size of D1ONLY) { await g.load("desk", size, ST.handover.q); const has = await g.ev(() => !!document.querySelector('[data-copy="message"]'));
-    out.push(R("END-02.a", "handover", size, has ? "error" : "absent", has ? "probe not built until the control lands" : "no role copy-message"));
+    if (!has) out.push(R("END-02.a", "handover", size, "absent", "no role copy-message"));
+    else { await g.ev(() => document.querySelector('[data-copy="message"]').click()); const t = await g.ev(() => { const c = window.__gate.copies; return c.length ? c[c.length - 1].text : null; });
+      const at = t ? t.lastIndexOf(" ") : -1, sent = at > 0 ? t.slice(0, at) : "", rest = at > 0 ? t.slice(at + 1) : "";
+      out.push(R("END-02.a", "handover", size, ok(!!t && rest === LINK && /:$/.test(sent) && !/[.?!]/.test(sent.slice(0, -1).replace(/app\.signalstudio\.ie/g, "")) && !/\d/.test(sent) && !/\n/.test(t)), { copied: t ? t.slice(0, 140) : null })); }
     out.push(R("END-02.b", "message", size, "absent", "no message scene")); } return out; } });
 def({ id: "END-03", notBuilt: "W5b: written when the message scene lands", section: "END", owner: "W5b", closes: ["10", "idea F"], sizes: D1ONLY, scenes: ["message"], limit: "the link preview frame holds no name, no code outside the link, no venue number",
   run: async () => [R("END-03", "message", SZ.D1, "absent", "no message scene")] });
 def({ id: "END-04", notBuilt: "W5a (.a) and W5b (.b): written when the register and home scenes land", section: "END", owner: "W5a", ownerFor: [{ match: { clause: "b" }, owner: "W5b" }], closes: ["7", "CN-07", "idea B"], sizes: D1ONLY, scenes: ["register", "home"], limit: "register and home: one main, one h1, a stand-in label, no code",
-  run: async () => D1ONLY.flatMap((size) => [R("END-04.a", "register", size, "absent", "no register scene"), R("END-04.b", "home", size, "absent", "no home scene")]) });
+  run: async (g) => { const out = []; for (const size of D1ONLY) {
+    if (!ST.register) out.push(R("END-04.a", "register", size, "absent", "no register scene"));
+    else { await g.load("desk", size, ST.register.q); const v = await g.ev((code) => { const G = window.__gate, m = [...document.querySelectorAll("main")].filter((e) => !G.hidden(e)), s = G.q("stand-in");
+      return { mains: m.length, h1: G.h1s(), standIn: !!(s && G.painted(s) && s.textContent.trim()), code: document.body.innerHTML.includes(code) }; }, CODE);
+      out.push(R("END-04.a", "register", size, ok(v.mains === 1 && v.h1 === 1 && v.standIn && !v.code), v)); }
+    out.push(R("END-04.b", "home", size, "absent", "no home scene")); } return out; } });
 def({ id: "END-05", section: "END", owner: "W5b", closes: ["C-10", "CN-10"], sizes: D1ONLY, scenes: ["redeem", "email"], limit: "the page's h1 differs from the email's subject and its h1",
   run: async (g) => { const size = SZ.D1; await g.load("desk", size, ST.redeem.q); const page = await g.ev(() => (document.querySelector("h1") || {}).textContent || "");
     await g.load("desk", size, ST.email.q); const e = await g.ev(() => { const b = window.__gate.q("email-body"), h = b && b.querySelector("h1"), s = document.querySelector(".ib-sub"); return { h1: h ? h.textContent : "", subject: s ? s.textContent : "" }; });
