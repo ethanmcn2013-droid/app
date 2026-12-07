@@ -1,8 +1,8 @@
 {
  "gate": 1,
  "file": "gift-h.html",
- "sha256": "c16be47c600ca75bbfea4304c592e8af37b78b408fdaed0ff7a09903e18b9808",
- "rev": "ee9d1a91",
+ "sha256": "46799a5b19792db8623557229206516efb2c3f7998b2402b9cb899a94396aa20",
+ "rev": "9dc980c1",
  "dirty": true,
  "stage": "all",
  "counts": {
@@ -301,7 +301,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "stops": 0,
+    "stops": 3,
     "bad": []
    },
    "limit": "",
@@ -1200,7 +1200,7 @@
     ],
     "says": false,
     "under": false,
-    "live": "The back of the card is showing. It has your names, your square and your code. C"
+    "live": "The back of the card is showing. It has your names and your code. Copy code is t"
    },
    "limit": "",
    "owner": "W1",
@@ -1322,7 +1322,7 @@
      "pressed": "true",
      "controls": true,
      "hiddenFace": true,
-     "live": "The back of the card is showing. It has your names, your squ",
+     "live": "The back of the card is showing. It has your names and your ",
      "focus": true,
      "face": "back"
     }
@@ -1356,7 +1356,7 @@
      "pressed": "true",
      "controls": true,
      "hiddenFace": true,
-     "live": "The back of the card is showing. It has your names, your squ",
+     "live": "The back of the card is showing. It has your names and your ",
      "focus": true,
      "face": "back"
     }
@@ -3554,7 +3554,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "mono": 2,
+    "mono": 3,
     "off": []
    },
    "limit": "",
@@ -5574,8 +5574,8 @@
     "counts": [
      1
     ],
-    "speed": 877.2,
-    "perFrame": 0.2
+    "speed": 542,
+    "perFrame": 0.1
    },
    "limit": "",
    "owner": "W3",
@@ -7165,7 +7165,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 812,
+    "chars": 806,
     "h1": 1
    },
    "limit": "",
@@ -7180,7 +7180,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 835,
+    "chars": 829,
     "h1": 1
    },
    "limit": "",
@@ -7300,7 +7300,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 794,
+    "chars": 788,
     "h1": 1
    },
    "limit": "",
@@ -7330,7 +7330,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 817,
+    "chars": 811,
     "h1": 1
    },
    "limit": "",
@@ -7375,7 +7375,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 279,
+    "chars": 337,
     "h1": 1
    },
    "limit": "",
@@ -7495,7 +7495,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "calls": 22,
+    "calls": 26,
     "late": []
    },
    "limit": "",
@@ -7607,7 +7607,7 @@
    "value": {
     "missing": [],
     "unknown": [],
-    "declared": 49
+    "declared": 47
    },
    "limit": "",
    "owner": "KEEP",
@@ -7623,7 +7623,7 @@
    "value": {
     "missing": [],
     "unknown": [],
-    "declared": 50
+    "declared": 48
    },
    "limit": "",
    "owner": "KEEP",
@@ -7639,7 +7639,7 @@
    "value": {
     "missing": [],
     "unknown": [],
-    "declared": 25
+    "declared": 23
    },
    "limit": "",
    "owner": "KEEP",
@@ -7687,7 +7687,7 @@
    "value": {
     "missing": [],
     "unknown": [],
-    "declared": 39
+    "declared": 37
    },
    "limit": "",
    "owner": "KEEP",
@@ -7703,7 +7703,7 @@
    "value": {
     "missing": [],
     "unknown": [],
-    "declared": 37
+    "declared": 35
    },
    "limit": "",
    "owner": "KEEP",
@@ -7719,7 +7719,7 @@
    "value": {
     "missing": [],
     "unknown": [],
-    "declared": 52
+    "declared": 50
    },
    "limit": "",
    "owner": "KEEP",
@@ -7735,7 +7735,7 @@
    "value": {
     "missing": [],
     "unknown": [],
-    "declared": 8
+    "declared": 9
    },
    "limit": "",
    "owner": "KEEP",
@@ -7751,7 +7751,7 @@
    "value": {
     "missing": [],
     "unknown": [],
-    "declared": 49
+    "declared": 47
    },
    "limit": "",
    "owner": "KEEP",
@@ -7783,7 +7783,7 @@
    "value": {
     "missing": [],
     "unknown": [],
-    "declared": 50
+    "declared": 48
    },
    "limit": "",
    "owner": "KEEP",
@@ -8149,7 +8149,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "leaves": 6,
+    "leaves": 13,
     "off": []
    },
    "limit": "",
@@ -8240,7 +8240,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "rounded": 6,
+    "rounded": 7,
     "off": []
    },
    "limit": "",
@@ -8255,7 +8255,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "rounded": 6,
+    "rounded": 7,
     "off": []
    },
    "limit": "",
@@ -8360,7 +8360,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "rounded": 6,
+    "rounded": 7,
     "off": []
    },
    "limit": "",
@@ -8450,7 +8450,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "rounded": 3,
+    "rounded": 6,
     "off": []
    },
    "limit": "",
@@ -9555,8 +9555,12 @@
    "size": "1280x800",
    "status": "pass",
    "value": {
-    "controls": 0,
-    "passing": []
+    "controls": 3,
+    "passing": [
+     ".field",
+     ".field#2",
+     ".btn"
+    ]
    },
    "limit": "30 of 30",
    "owner": "W1",
@@ -9571,8 +9575,12 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "controls": 0,
-    "passing": []
+    "controls": 3,
+    "passing": [
+     ".field",
+     ".field#2",
+     ".btn"
+    ]
    },
    "limit": "30 of 30",
    "owner": "W1",
@@ -10369,8 +10377,12 @@
    "size": "1280x800",
    "status": "pass",
    "value": {
-    "controls": 0,
-    "passing": []
+    "controls": 3,
+    "passing": [
+     ".field",
+     ".field#2",
+     ".btn"
+    ]
    },
    "limit": ">= 44",
    "owner": "W1",
@@ -10385,8 +10397,12 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "controls": 0,
-    "passing": []
+    "controls": 3,
+    "passing": [
+     ".field",
+     ".field#2",
+     ".btn"
+    ]
    },
    "limit": ">= 44",
    "owner": "W1",
@@ -10601,7 +10617,7 @@
     "front": "#ffffff+img",
     "back": "#4f46e5+img",
     "liner": "#4f46e5",
-    "classes": 5,
+    "classes": 6,
     "off": [],
     "listed": true
    },
@@ -10621,7 +10637,7 @@
     "front": "#ffffff+img",
     "back": "#4f46e5+img",
     "liner": "#4f46e5",
-    "classes": 5,
+    "classes": 6,
     "off": [],
     "listed": true
    },
@@ -10761,7 +10777,7 @@
     "front": null,
     "back": null,
     "liner": null,
-    "classes": 2,
+    "classes": 3,
     "off": [],
     "listed": true
    },
@@ -10881,7 +10897,7 @@
     "front": null,
     "back": null,
     "liner": null,
-    "classes": 2,
+    "classes": 1,
     "off": [],
     "listed": true
    },
@@ -10956,7 +10972,7 @@
    "value": {
     "press": 30,
     "another": 30,
-    "at": 0.1,
+    "at": 0,
     "disabled": 0,
     "reachedMs": 10,
     "running": {
@@ -11105,7 +11121,7 @@
     "limit": 3200,
     "worstShare": 0.9,
     "witness": {
-     "real": 2881.0191434972426,
+     "real": 2888.8473510742188,
      "within": true,
      "late": 0
     }
@@ -11626,7 +11642,7 @@
     "deg100": 12.6,
     "deg80": 10,
     "minScale": 1,
-    "clickAfterInputMs": 88
+    "clickAfterInputMs": 95
    },
    "limit": "",
    "role": "pointer",
@@ -11657,12 +11673,12 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "peak": 263.6,
-    "step": 94.4,
+    "peak": 261.2,
+    "step": 94.2,
     "first": [
      240,
-     247,
-     264
+     261,
+     250
     ]
    },
    "limit": "",
@@ -11719,7 +11735,7 @@
    "status": "pass",
    "value": {
     "total": 900,
-    "addressAt": -11
+    "addressAt": -17
    },
    "limit": "",
    "owner": "KEEP",
@@ -12597,7 +12613,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "calls": 22,
+    "calls": 26,
     "bad": []
    },
    "limit": "",
@@ -12670,7 +12686,7 @@
    "value": {
     "total": 220,
     "effective": 220,
-    "revertAt": 1403.5,
+    "revertAt": 1405.3,
     "revert": [
      140
     ]
@@ -13155,7 +13171,8 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "found": []
+    "found": [],
+    "sealsWithout": 0
    },
    "limit": "",
    "owner": "W4-0",
@@ -13172,7 +13189,8 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "found": []
+    "found": [],
+    "sealsWithout": 0
    },
    "limit": "",
    "owner": "W4-0",
@@ -13189,7 +13207,8 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "found": []
+    "found": [],
+    "sealsWithout": 0
    },
    "limit": "",
    "owner": "W4-0",
@@ -13206,7 +13225,8 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "found": []
+    "found": [],
+    "sealsWithout": 0
    },
    "limit": "",
    "owner": "W4-0",
@@ -13223,7 +13243,8 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "found": []
+    "found": [],
+    "sealsWithout": 0
    },
    "limit": "",
    "owner": "W4-0",
@@ -13240,7 +13261,8 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "found": []
+    "found": [],
+    "sealsWithout": 0
    },
    "limit": "",
    "owner": "W4-0",
@@ -13257,7 +13279,9 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "found": []
+    "found": [
+     ".cv-imp::after"
+    ]
    },
    "limit": "",
    "role": "mark",
@@ -13275,7 +13299,8 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "found": []
+    "found": [],
+    "sealsWithout": 0
    },
    "limit": "",
    "owner": "W4-0",
@@ -13292,7 +13317,9 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "found": []
+    "found": [
+     ".cv-imp::after"
+    ]
    },
    "limit": "",
    "role": "mark",
@@ -13310,7 +13337,8 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "found": []
+    "found": [],
+    "sealsWithout": 0
    },
    "limit": "",
    "owner": "W4-0",
@@ -13327,7 +13355,9 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "found": []
+    "found": [
+     ".cv-imp::after"
+    ]
    },
    "limit": "",
    "role": "mark",
@@ -13345,7 +13375,8 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "found": []
+    "found": [],
+    "sealsWithout": 0
    },
    "limit": "",
    "owner": "W4-0",
@@ -13362,7 +13393,8 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "found": []
+    "found": [],
+    "sealsWithout": 0
    },
    "limit": "",
    "owner": "W4-0",
@@ -13379,7 +13411,8 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "found": []
+    "found": [],
+    "sealsWithout": 0
    },
    "limit": "",
    "owner": "W4-0",
@@ -13396,7 +13429,9 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "found": []
+    "found": [
+     ".cv-imp::after"
+    ]
    },
    "limit": "",
    "role": "mark",
@@ -13414,7 +13449,8 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "found": []
+    "found": [],
+    "sealsWithout": 0
    },
    "limit": "",
    "owner": "W4-0",
@@ -13431,7 +13467,9 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "found": []
+    "found": [
+     ".cv-imp::after"
+    ]
    },
    "limit": "",
    "role": "mark",
@@ -13449,7 +13487,8 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "found": []
+    "found": [],
+    "sealsWithout": 0
    },
    "limit": "",
    "owner": "W4-0",
@@ -13466,7 +13505,9 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "found": []
+    "found": [
+     ".cv-imp::after"
+    ]
    },
    "limit": "",
    "role": "mark",
@@ -13484,7 +13525,8 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "found": []
+    "found": [],
+    "sealsWithout": 0
    },
    "limit": "",
    "owner": "W4-0",
@@ -13501,7 +13543,8 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "found": []
+    "found": [],
+    "sealsWithout": 0
    },
    "limit": "",
    "owner": "W4-0",
@@ -13518,7 +13561,9 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "found": []
+    "found": [
+     ".cv-imp::after"
+    ]
    },
    "limit": "",
    "role": "mark",
@@ -13536,7 +13581,8 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "found": []
+    "found": [],
+    "sealsWithout": 0
    },
    "limit": "",
    "owner": "W4-0",
@@ -13553,7 +13599,8 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "found": []
+    "found": [],
+    "sealsWithout": 0
    },
    "limit": "",
    "owner": "W4-0",
@@ -13570,7 +13617,9 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "found": []
+    "found": [
+     ".cv-imp::after"
+    ]
    },
    "limit": "",
    "role": "mark",
@@ -13588,7 +13637,8 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "found": []
+    "found": [],
+    "sealsWithout": 0
    },
    "limit": "",
    "owner": "W4-0",
@@ -13605,7 +13655,8 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "found": []
+    "found": [],
+    "sealsWithout": 0
    },
    "limit": "",
    "owner": "W4-0",
@@ -13622,7 +13673,8 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "found": []
+    "found": [],
+    "sealsWithout": 0
    },
    "limit": "",
    "owner": "W4-0",
@@ -13639,10 +13691,11 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "emblem": null,
-    "tile": 9.5,
-    "glyphPx": 0,
-    "tilePx": 35826
+    "emblem": 3.8,
+    "tile": 1.2,
+    "glyphPx": 7320,
+    "tilePx": 108603,
+    "reads": "glyph"
    },
    "limit": ">= 3",
    "owner": "W4-2",
@@ -13841,13 +13894,13 @@
      "aspect": 1.4
     },
     "after": {
-     "scroll": 516,
-     "client": 516,
+     "scroll": 535,
+     "client": 535,
      "overlap": 0,
      "outside": 0,
      "aspect": 1.4
     },
-    "cover": "516 in 516"
+    "cover": "535 in 535"
    },
    "limit": "",
    "owner": "W4-1",
@@ -14471,7 +14524,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "hint": "One square on the back is yours. Turn it over.\nTurn it over ",
+    "hint": "Turn it over for the cover of your plan.\nTurn it over again ",
     "name": "Turn it over"
    },
    "limit": "",
@@ -14743,7 +14796,7 @@
     "flap20to160Ms": 290,
     "flap5to96Ms": 260,
     "flap5to96MsReal": 267,
-    "firstMoveMsReal": 258
+    "firstMoveMsReal": 259
    },
    "limit": ">= 250",
    "owner": "W2",
@@ -14811,7 +14864,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "startAt": 3
+    "startAt": 4
    },
    "limit": "<= 140",
    "role": "start",
@@ -15080,14 +15133,14 @@
     "off": null,
     "on": 4000,
     "cold": {
-     "startedAt": 1151,
+     "startedAt": 1148,
      "calls": 38,
      "spread": 6,
      "after": "open"
     },
     "at800": "sealed",
     "email": {
-     "startedAt": 1192,
+     "startedAt": 1202,
      "calls": 38,
      "spread": 5,
      "after": "open"
@@ -16262,7 +16315,10 @@
      "corner marks"
     ],
     "crops": 8,
-    "seal": null
+    "seal": {
+     "w": 64,
+     "h": 64
+    }
    },
    "limit": "",
    "owner": "W5b",
@@ -16810,24 +16866,24 @@
    "found": true
   },
   {
-   "id": "w4-hint-wide",
+   "id": "e-hint",
    "scene": "redeem",
-   "text": "One square on the back is yours. Turn it over.",
+   "text": "Turn it over for the cover of your plan.",
    "status": "proposed",
    "found": true
   },
   {
-   "id": "w4-live",
+   "id": "e-live",
    "scene": "flipped-turned",
-   "text": "The back of the card is showing. It has your names, your square and your code. Copy code is the next button.",
+   "text": "The back of the card is showing. It has your names and your code. Copy code is the next button.",
    "status": "proposed",
    "spoken": true,
    "found": false
   },
   {
-   "id": "w4-live-off",
+   "id": "e-live-off",
    "scene": "flipped-nonames-turned",
-   "text": "The back of the card is showing. It has your square and your code. Copy code is the next button.",
+   "text": "The back of the card is showing. It has your code. Copy code is the next button.",
    "status": "proposed",
    "spoken": true,
    "found": false
@@ -17085,11 +17141,7 @@
    },
    {
     "state": "redeem",
-    "sentence": "One square on the back is yours."
-   },
-   {
-    "state": "redeem",
-    "sentence": "Turn it over."
+    "sentence": "Turn it over for the cover of your plan."
    },
    {
     "state": "redeem-nonames",
@@ -17105,11 +17157,7 @@
    },
    {
     "state": "redeem-nonames",
-    "sentence": "One square on the back is yours."
-   },
-   {
-    "state": "redeem-nonames",
-    "sentence": "Turn it over."
+    "sentence": "Turn it over for the cover of your plan."
    },
    {
     "state": "redeem-nonames",
@@ -17137,11 +17185,7 @@
    },
    {
     "state": "flipped",
-    "sentence": "One square on the back is yours."
-   },
-   {
-    "state": "flipped",
-    "sentence": "Turn it over."
+    "sentence": "Turn it over for the cover of your plan."
    },
    {
     "state": "flipped-nonames",
@@ -17157,15 +17201,35 @@
    },
    {
     "state": "flipped-nonames",
-    "sentence": "One square on the back is yours."
-   },
-   {
-    "state": "flipped-nonames",
-    "sentence": "Turn it over."
+    "sentence": "Turn it over for the cover of your plan."
    },
    {
     "state": "flipped-nonames",
     "sentence": "Your wedding plan"
+   },
+   {
+    "state": "start",
+    "sentence": "& Conor"
+   },
+   {
+    "state": "start",
+    "sentence": "Continue"
+   },
+   {
+    "state": "start",
+    "sentence": "Email address"
+   },
+   {
+    "state": "start",
+    "sentence": "Orla"
+   },
+   {
+    "state": "start",
+    "sentence": "Password"
+   },
+   {
+    "state": "start",
+    "sentence": "STAND-IN · THE APP'S SIGN-UP PAGE · APP.SIGNALSTUDIO.IE"
    },
    {
     "state": "register",
@@ -17310,24 +17374,15 @@
    "Keep it to type in later, in Settings under Access code.",
    "Tap the card to turn it over.",
    "Turn the card over to see it.",
-   "Your code is on the back."
+   "Your code is on the back.",
+   "APP.SIGNALSTUDIO.IE",
+   "STAND-IN · THE APP'S SIGN-UP PAGE",
+   "The App's own sign-up form goes here.",
+   "This study draws no fields."
   ]
  },
  "exceptions": [],
- "limitsChanged": [
-  {
-   "key": "paths.allowed",
-   "was": "[\"turn\",\"turn-back\",\"flight\",\"seal-home\",\"seal-start\",\"seal-in\",\"card-home\"]",
-   "now": [
-    "turn",
-    "turn-back",
-    "flight",
-    "seal-home",
-    "seal-start",
-    "seal-in"
-   ]
-  }
- ],
+ "limitsChanged": [],
  "retired": [],
  "fixedFrames": "not asked (--frames)",
  "legacy": {
@@ -17336,143 +17391,143 @@
  "witness": {
   "OPEN-06.1440x900": {
    "real": 267,
-   "firstMove": 258,
+   "firstMove": 259,
    "late": 0
   },
   "MOT-01": {
-   "real": 2881,
+   "real": 2889,
    "stepped": 2950.1,
    "late": 0
   }
  },
  "timing": {
-  "S": 51,
-  "sweep": 9744,
-  "VEN": 5162,
-  "OPEN": 35818,
-  "MOT": 22692,
-  "OBJ": 9418,
-  "END": 4810,
-  "A11Y": 20229,
-  "RM": 19733,
-  "FORCED": 608,
-  "PRINT": 2245,
-  "KEEP": 4510,
-  "total": 135217
+  "S": 54,
+  "sweep": 9859,
+  "VEN": 5367,
+  "OPEN": 39858,
+  "MOT": 23916,
+  "OBJ": 9628,
+  "END": 4677,
+  "A11Y": 20546,
+  "RM": 20015,
+  "FORCED": 658,
+  "PRINT": 2228,
+  "KEEP": 4392,
+  "total": 141389
  },
  "timingById": {
   "VEN-01": 514,
-  "VEN-02": 134,
-  "VEN-03": 157,
-  "VEN-04": 104,
-  "VEN-05": 113,
-  "VEN-06": 68,
-  "VEN-07": 240,
-  "VEN-08": 319,
-  "VEN-09": 178,
-  "VEN-10": 286,
-  "VEN-11": 593,
-  "VEN-12": 164,
-  "VEN-13": 174,
-  "VEN-14": 310,
-  "VEN-15": 268,
-  "VEN-16": 252,
-  "CUST-03": 1288,
-  "OPEN-01": 3199,
-  "OPEN-02": 482,
-  "OPEN-03": 726,
-  "OPEN-04": 10824,
-  "OPEN-05": 554,
-  "OPEN-06": 1583,
-  "OPEN-07": 2041,
-  "OPEN-08": 77,
-  "OPEN-09": 5601,
-  "OPEN-10": 2822,
-  "OPEN-11": 166,
-  "OPEN-12": 75,
-  "OPEN-13": 150,
-  "OPEN-15": 3563,
-  "OPEN-16": 3955,
-  "G0-06": 9158,
-  "MOT-15": 4366,
+  "VEN-02": 137,
+  "VEN-03": 181,
+  "VEN-04": 113,
+  "VEN-05": 110,
+  "VEN-06": 70,
+  "VEN-07": 274,
+  "VEN-08": 371,
+  "VEN-09": 189,
+  "VEN-10": 289,
+  "VEN-11": 576,
+  "VEN-12": 162,
+  "VEN-13": 177,
+  "VEN-14": 350,
+  "VEN-15": 327,
+  "VEN-16": 290,
+  "CUST-03": 1237,
+  "OPEN-01": 3150,
+  "OPEN-02": 576,
+  "OPEN-03": 718,
+  "OPEN-04": 13229,
+  "OPEN-05": 480,
+  "OPEN-06": 1585,
+  "OPEN-07": 2179,
+  "OPEN-08": 147,
+  "OPEN-09": 6619,
+  "OPEN-10": 2827,
+  "OPEN-11": 230,
+  "OPEN-12": 97,
+  "OPEN-13": 181,
+  "OPEN-15": 3819,
+  "OPEN-16": 4021,
+  "G0-06": 9333,
+  "MOT-15": 4400,
   "MOT-16": 1,
   "MOT-17": 0,
   "MOT-18": 1,
   "MOT-12": 0,
   "MOT-05": 0,
-  "MOT-01": 1317,
+  "MOT-01": 1586,
   "MOT-02": 1,
   "MOT-03": 0,
   "MOT-04": 0,
-  "MOT-20": 0,
-  "MOT-07": 82,
-  "MOT-19": 1,
-  "MOT-10": 2240,
-  "MOT-08": 774,
-  "MOT-09": 583,
-  "MOT-11": 285,
-  "MOT-13": 232,
-  "MOT-14": 122,
-  "MOT-06": 3529,
-  "OBJ-01": 497,
-  "OBJ-02": 1615,
-  "OBJ-03": 495,
-  "OBJ-04": 771,
-  "OBJ-05": 253,
+  "MOT-20": 1,
+  "MOT-07": 84,
+  "MOT-19": 2,
+  "MOT-10": 2757,
+  "MOT-08": 768,
+  "MOT-09": 582,
+  "MOT-11": 296,
+  "MOT-13": 241,
+  "MOT-14": 162,
+  "MOT-06": 3701,
+  "OBJ-01": 446,
+  "OBJ-02": 1582,
+  "OBJ-03": 662,
+  "OBJ-04": 805,
+  "OBJ-05": 207,
   "OBJ-06": 340,
-  "OBJ-07": 92,
-  "OBJ-08": 418,
-  "OBJ-09": 1192,
-  "OBJ-10": 141,
-  "OBJ-11": 418,
-  "OBJ-12": 101,
-  "OBJ-13": 1652,
-  "OBJ-14": 1225,
-  "OBJ-15": 68,
-  "OBJ-16": 139,
-  "END-01": 411,
+  "OBJ-07": 103,
+  "OBJ-08": 420,
+  "OBJ-09": 1280,
+  "OBJ-10": 167,
+  "OBJ-11": 524,
+  "OBJ-12": 141,
+  "OBJ-13": 1577,
+  "OBJ-14": 1173,
+  "OBJ-15": 67,
+  "OBJ-16": 134,
+  "END-01": 345,
   "END-02": 103,
   "END-03": 0,
-  "END-04": 81,
-  "END-05": 132,
-  "END-06": 79,
-  "END-07": 177,
-  "EM-01": 161,
-  "EM-02": 91,
-  "EM-03": 75,
-  "EM-04": 1665,
+  "END-04": 80,
+  "END-05": 134,
+  "END-06": 76,
+  "END-07": 180,
+  "EM-01": 159,
+  "EM-02": 73,
+  "EM-03": 60,
+  "EM-04": 1648,
   "EM-05": 68,
-  "EM-06": 195,
-  "EM-07": 1572,
-  "A11Y-01": 5138,
-  "A11Y-02": 5717,
-  "A11Y-04": 7422,
-  "A11Y-05": 0,
-  "A11Y-07": 197,
-  "A11Y-10": 381,
-  "A11Y-11": 1050,
-  "A11Y-12": 324,
-  "RM-01": 17132,
-  "RM-02": 1265,
-  "RM-03": 1336,
-  "A11Y-08": 608,
-  "PRINT-01": 454,
-  "PRINT-02": 108,
-  "PRINT-03": 103,
-  "PRINT-04": 101,
-  "PRINT-05": 200,
-  "PRINT-06": 478,
-  "PRINT-07": 118,
-  "QR-01": 677,
-  "QR-02": 6,
+  "EM-06": 196,
+  "EM-07": 1555,
+  "A11Y-01": 5076,
+  "A11Y-02": 6114,
+  "A11Y-04": 7386,
+  "A11Y-05": 1,
+  "A11Y-07": 201,
+  "A11Y-10": 371,
+  "A11Y-11": 1067,
+  "A11Y-12": 330,
+  "RM-01": 17378,
+  "RM-02": 1271,
+  "RM-03": 1366,
+  "A11Y-08": 658,
+  "PRINT-01": 458,
+  "PRINT-02": 120,
+  "PRINT-03": 105,
+  "PRINT-04": 100,
+  "PRINT-05": 199,
+  "PRINT-06": 462,
+  "PRINT-07": 116,
+  "QR-01": 663,
+  "QR-02": 5,
   "QR-03": 0,
-  "KEEP-01": 0,
-  "KEEP-04": 1853,
-  "KEEP-07": 1979,
-  "KEEP-02": 150,
-  "KEEP-03": 104,
-  "KEEP-09": 127,
+  "KEEP-01": 1,
+  "KEEP-04": 1811,
+  "KEEP-07": 1918,
+  "KEEP-02": 152,
+  "KEEP-03": 101,
+  "KEEP-09": 112,
   "KEEP-11": 297
  },
- "ranAt": "2026-12-07T19:16:42.123Z"
+ "ranAt": "2026-12-07T20:44:15.866Z"
 }

@@ -31,7 +31,7 @@
   {"id": "w4-told", "scene": "flipped", "text": "One of the plans Glenmara House gives each year, kept for you.", "status": "proposed"},
   {"id": "w4-note", "scene": "flipped", "text": "A spare key. If the link ever fails, type it in Settings, under Access code.", "status": "proposed"},
   {"id": "w4-title-off", "scene": "flipped-nonames", "text": "Your wedding plan", "status": "proposed"},
-  {"id": "w4-hint-wide", "scene": "redeem", "text": "One square on the back is yours. Turn it over.", "status": "proposed"},
-  {"id": "w4-live", "scene": "flipped-turned", "text": "The back of the card is showing. It has your names, your square and your code. Copy code is the next button.", "status": "proposed", "spoken": true},
-  {"id": "w4-live-off", "scene": "flipped-nonames-turned", "text": "The back of the card is showing. It has your square and your code. Copy code is the next button.", "status": "proposed", "spoken": true}
+  {"id": "e-hint", "scene": "redeem", "text": "Turn it over for the cover of your plan.", "status": "proposed"},
+  {"id": "e-live", "scene": "flipped-turned", "text": "The back of the card is showing. It has your names and your code. Copy code is the next button.", "status": "proposed", "spoken": true},
+  {"id": "e-live-off", "scene": "flipped-nonames-turned", "text": "The back of the card is showing. It has your code. Copy code is the next button.", "status": "proposed", "spoken": true}
 ]

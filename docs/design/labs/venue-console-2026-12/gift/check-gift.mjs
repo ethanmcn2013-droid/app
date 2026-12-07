@@ -1468,21 +1468,26 @@ def({ id: "OBJ-01", section: "OBJ", owner: "W4-2", closes: ["27", "CR-02", "6"],
         const all = G.leaves(G.q("back")).map((l) => l.size); return { names: sz("cover-names"), wm: sz("cover-wm"), code: sz("cover-code"), largest: all.length ? Math.max(...all) : null }; });
       out.push(R("OBJ-01", st, size, ok(v.names != null && v.names >= v.largest && v.names > (v.wm || 0) && v.names > (v.code || 0)), v)); }
     return out; } });
-def({ id: "OBJ-02", section: "OBJ", owner: "W4-0", ownerFor: [{ match: { role: "mark" }, owner: "W4-1" }], closes: ["8", "CN-02", "CR-01", "decision 2"], sizes: D1ONLY, scenes: STATES.map((s) => s.name), limit: "an ampersand only inside gram or inside a names string",
+def({ id: "OBJ-02", section: "OBJ", owner: "W4-0", ownerFor: [{ match: { role: "mark" }, owner: "W4-1" }], closes: ["8", "CN-02", "CR-01", "decision 2"], sizes: D1ONLY, scenes: STATES.map((s) => s.name), limit: "an ampersand only inside gram, inside a names string, or as the seal's own glyph: every seal carries it, and the cover's mark carries it once (brief 17, N1)",
+  /* Corrected to the founder's note N1 (brief section 17, DELEGATED rows 19 and 20): the seal carries the ampersand
+     again everywhere, and the cover carries the seal's impression with it. The row still finds every other ampersand;
+     a seal without its glyph now fails, and the mark must carry exactly the seal's glyph. */
   run: async (g) => { const out = [], nameWords = [...WORDS.coupleNames, ...WORDS.otherCouples.flatMap((c) => c.split(/\s*&\s*/))];
     for (const size of D1ONLY) for (const st of STATES) { await g.load("desk", size, st.q);
       const v = await g.ev((nw) => { const G = window.__gate, roots = [G.q("object"), ...G.qa("seal-any")].filter(Boolean), gram = G.q("gram"), found = [], seen = new Set();
         const isNames = (t) => { const m = t.trim().match(/^(.+?)\s*&\s*(.+)$/); return !!m && nw.includes(m[1].trim()) && nw.includes(m[2].trim()); };
         const tag = (el) => (el.className && typeof el.className === "string" ? "." + el.className.trim().split(/\s+/).join(".") : el.tagName.toLowerCase());
+        const inSeal = (el) => !!el.closest(".seal, .su-seal"), inMark = (el) => G.qa("mark").some((m) => m.contains(el));
         for (const root of roots) [root, ...root.querySelectorAll("*")].forEach((el) => { if (seen.has(el)) return; seen.add(el);
-          [...el.childNodes].forEach((n) => { if (n.nodeType === 3 && n.textContent.includes("&") && !(gram && gram.contains(el)) && !isNames(n.textContent)) found.push({ where: tag(el), mark: G.qa("mark").some((m) => m.contains(el)) }); });
-          ["::before", "::after"].forEach((p) => { const c = G.cs(el, p).content; if (c && c.includes("&") && !(gram && gram.contains(el))) found.push({ where: tag(el) + p, mark: G.qa("mark").some((m) => m.contains(el)) }); }); });
-        return found; }, nameWords);
-      const mark = v.filter((x) => x.mark), rest = v.filter((x) => !x.mark), uniq = (l) => [...new Set(l.map((x) => x.where))];
-      out.push(R("OBJ-02", st.name, size, ok(!rest.length), { found: uniq(rest) }));
-      if (mark.length || await g.ev(() => !!window.__gate.q("mark"))) out.push(R("OBJ-02", st.name, size, ok(!mark.length), { found: uniq(mark) }, "", { role: "mark" })); }
+          [...el.childNodes].forEach((n) => { if (n.nodeType === 3 && n.textContent.includes("&") && !(gram && gram.contains(el)) && !isNames(n.textContent)) found.push({ where: tag(el), mark: inMark(el), seal: inSeal(el), glyph: false }); });
+          ["::before", "::after"].forEach((p) => { const c = G.cs(el, p).content; if (c && c.includes("&") && !(gram && gram.contains(el))) found.push({ where: tag(el) + p, mark: inMark(el), seal: inSeal(el), glyph: p === "::after" && c === '"&"' }); }); });
+        const bare = G.qa("seal-any").filter((s) => ![s, ...s.querySelectorAll("*")].some((e) => G.cs(e, "::after").content === '"&"')).length;
+        return { found, bare }; }, nameWords);
+      const mark = v.found.filter((x) => x.mark), rest = v.found.filter((x) => !x.mark && !(x.seal && x.glyph)), uniq = (l) => [...new Set(l.map((x) => x.where))];
+      out.push(R("OBJ-02", st.name, size, ok(!rest.length && !v.bare), { found: uniq(rest), sealsWithout: v.bare }));
+      if (mark.length || await g.ev(() => !!window.__gate.q("mark"))) out.push(R("OBJ-02", st.name, size, ok(mark.length === 1 && mark[0].glyph), { found: uniq(mark) }, "", { role: "mark" })); }
     return out; } });
-def({ id: "OBJ-03", section: "OBJ", owner: "W4-2", closes: ["8", "CR-01"], sizes: [SZ.D1], scenes: ["flipped"], limit: "the mark at least contrast.mark against its tile and the tile against its ground",
+def({ id: "OBJ-03", section: "OBJ", owner: "W4-2", closes: ["8", "CR-01"], sizes: [SZ.D1], scenes: ["flipped"], limit: "the mark's glyph at least contrast.mark against its tile; a mark with no glyph, its tile against its ground (brief 17, N2)",
   run: async (g) => { const size = SZ.D1; await g.load("close", size, ST.flipped.q);
     const r = await g.ev(() => { const e = window.__gate.q("mark"), p = e && window.__gate.painted(e); return p && { x: p.left, y: p.top, width: p.width, height: p.height }; });
     if (!r) return [R("OBJ-03", "flipped", size, "fail", "no painted mark")];
@@ -1492,9 +1497,13 @@ def({ id: "OBJ-03", section: "OBJ", owner: "W4-2", closes: ["8", "CR-01"], sizes
     /* the whole mark hidden, over a clip one tile wider: the tile against the ground */
     const pad = Math.round(r.width / 2), big = { x: Math.max(0, r.x - pad), y: Math.max(0, r.y - pad), width: r.width + 2 * pad, height: r.height + 2 * pad };
     const tile = await g.pair(big, SEL.mark.selectors.join(", ") + " { visibility: hidden !important; }", med, CONTRAST_SRC);
-    /* a mark that carries no glyph (the cover's white square, W4 4.1) has nothing to differ when its glyph is made transparent: its tile is the mark */
-    const lim = L("contrast.mark"), glyphOk = glyph.n === 0 ? true : glyph.median >= lim;
-    return [R("OBJ-03", "flipped", size, ok(glyphOk && tile.median >= lim), { emblem: glyph.median, tile: tile.median, glyphPx: glyph.n, tilePx: tile.n }, ">= " + lim)]; } });
+    /* a mark that carries no glyph has nothing to differ when its glyph is made transparent: its tile is the mark, and the
+       tile is held to the limit against the ground. A mark that carries a glyph is read by its glyph, held to the same limit
+       against its tile. Corrected to the founder's note N2 (brief section 17, DELEGATED row 20): the white square is gone and
+       the cover's mark is a blind impression of the seal, whose tile is pressed into the indigo by design; its ampersand,
+       the finding CR-01 named, must still read. */
+    const lim = L("contrast.mark"), pass = glyph.n === 0 ? tile.median >= lim : glyph.median >= lim;
+    return [R("OBJ-03", "flipped", size, ok(pass), { emblem: glyph.median, tile: tile.median, glyphPx: glyph.n, tilePx: tile.n, reads: glyph.n === 0 ? "tile" : "glyph" }, ">= " + lim)]; } });
 def({ id: "OBJ-04", section: "OBJ", owner: "W4-1", closes: ["31", "CR-03"], sizes: [SZ.D1, SZ.D2], scenes: ["redeem", "flipped", "give", "handover"], limit: "the showing face on whole pixels within 0.02, no 3D matrix at rest",
   run: async (g) => { const out = [];
     for (const size of [SZ.D1, SZ.D2]) for (const st of ["redeem", "flipped", "give", "handover"]) { await g.load("desk", size, ST[st].q);

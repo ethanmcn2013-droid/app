@@ -14,17 +14,18 @@
    square from the venue's year. The venue makes it at the desk: the card
    writes itself as Dara types, the envelope rises around it, the flap
    swings shut and the year's next square flies off the shelf and presses
-   it shut as an indigo seal. The couple break that seal, the card slides
+   it shut as an indigo seal. The couple lift that seal, the card slides
    out, and when they turn it over its back is the Signal Studio indigo
-   cover, where their code lives.
+   cover: their names, the seal's impression, and their code.
 
    One object, three parts, one proportion (1.41, the A series):
      card      white stock, its edges painted indigo; its back the cover
      envelope  white stock, a V flap printed with the venue, an indigo
                liner of the shelf's squares, seen only when it opens
-     seal      the venue's square at seal size: indigo, an inner hairline,
-               pressed by the venue. It lifts whole and is never torn; the
-               ampersand stays on the card.
+     seal      the venue's square at seal size: indigo, a pressed inner
+               square and a white ampersand, pressed by the venue. It lifts
+               whole and is never torn, and rests whole on the card's front.
+               The cover carries its impression.
 
    Lock: Ink (../elevate.config.json). Lock colours only, at any alpha;
    gradients only between them. Geist and Geist Mono, 400 and 600, the ramp
@@ -297,35 +298,43 @@ html:not(.anim) .obj[data-face="front"] .face-back, html:not(.anim) .obj[data-fa
 .obj.is-s .face .wm.is-13 { --wmb: 4px; --wmp: 3px; }
 .obj.is-s .ob-wm { --wmp: 3px; }
 
-/* the back: the cover of their plan. Their names as its title, a field of
-   the year's squares pressed blind into the indigo with one white square that
-   is theirs (the seat's place, seen from the other side), and the code set
-   small on a bookplate at the foot, as a spare key. */
+/* the back: the cover of their plan. Their names as its title, the whole
+   seal pressed into the indigo at its centre with its ampersand, and the code
+   set small on a bookplate at the foot, as a spare key. One light, high on the
+   left: the impression's upper and left walls are in shade, its lower and
+   right walls catch the light. Never cracked. */
 .cover { position: absolute; inset: 0; display: flex; flex-direction: column; padding: var(--ci); color: #ffffff; }
-.cv-field { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
-.obj.is-flat .cvf-floor { fill: #4338ca; }
-.obj.is-flat .cvf-wall, .obj.is-flat .cvf-drop { display: none; }
-.cv-own { display: block; flex: none; height: var(--sl); }
 .cv-title, .cv-from, .cv-told, .cv-key, .cv-print { position: relative; }
-.cv-title { margin-top: 24px; font-weight: 600; font-size: 38px; line-height: 40px; letter-spacing: -0.03em; color: #ffffff; text-wrap: balance; overflow-wrap: anywhere; }
+/* the impression: the seal's tile, its pressed inner square and its ampersand, at cover size */
+.cv-well { display: flex; flex: 1 0 auto; align-items: center; justify-content: center; min-height: calc(var(--ci-t) + 24px); }
+.cv-imp { position: relative; display: block; flex: none; width: var(--ci-t); height: var(--ci-t); border-radius: var(--ci-r); background-color: rgba(17, 17, 17, 0.06);
+  box-shadow: inset 1px 1px 0 rgba(17, 17, 17, 0.3), inset 2px 2px 4px rgba(17, 17, 17, 0.16), inset -1px -1px 0 rgba(255, 255, 255, 0.26); }
+.cv-imp::before { content: ""; position: absolute; inset: var(--ci-i); border-radius: var(--ci-ir); background-color: rgba(17, 17, 17, 0.06);
+  box-shadow: inset 1px 1px 0 rgba(17, 17, 17, 0.26), inset 2px 2px 3px rgba(17, 17, 17, 0.12), inset -1px -1px 0 rgba(255, 255, 255, 0.2); }
+/* the ampersand is pressed in a pale tint, so it reads (W4 CR-01) while the tile stays blind */
+.cv-imp::after { content: "&"; position: absolute; left: 36px; top: 25px; font-family: var(--sans); font-weight: 400; font-size: 64px; line-height: 64px; letter-spacing: 0; color: rgba(255, 255, 255, 0.62); }
+.obj { --ci-t: 112px; --ci-r: 24px; --ci-i: 12px; --ci-ir: 12px; }
+.obj.is-m { --ci-t: 64px; --ci-r: 12px; --ci-i: 6px; --ci-ir: 6px; }
+.obj.is-m .cv-imp::after { left: 20px; top: 13px; font-size: 38px; line-height: 38px; }
+.obj.is-s { --ci-t: 40px; --ci-r: 8px; --ci-i: 4px; --ci-ir: 4px; }
+.obj.is-s .cv-imp::after { left: 14px; top: 10px; font-size: 20px; line-height: 20px; }
+.obj.is-flat .cv-imp, .obj.is-flat .cv-imp::before { background-color: rgba(17, 17, 17, 0.1); box-shadow: none; }
+.cv-title { margin-top: 0; font-weight: 600; font-size: 38px; line-height: 40px; letter-spacing: -0.03em; color: #ffffff; text-wrap: balance; overflow-wrap: anywhere; }
 .cv-title.is-empty { font-weight: 400; }
 .cv-title.is-t1 { font-size: 28px; line-height: 36px; letter-spacing: -0.02em; }
 .cv-title.is-t2 { font-size: 20px; line-height: 24px; letter-spacing: -0.015em; }
-.obj.is-m .cv-title { margin-top: 16px; font-size: 28px; line-height: 36px; letter-spacing: -0.02em; }
+.obj.is-m .cv-title { margin-top: 0; font-size: 28px; line-height: 36px; letter-spacing: -0.02em; }
 .obj.is-m .cv-title.is-t1 { font-size: 20px; line-height: 24px; letter-spacing: -0.015em; }
 .obj.is-m .cv-title.is-t2 { font-size: 17px; line-height: 24px; letter-spacing: -0.015em; }
-.obj.is-s .cv-title { margin-top: 10px; font-size: 17px; line-height: 24px; letter-spacing: -0.015em; }
+.obj.is-s .cv-title { margin-top: 0; font-size: 17px; line-height: 24px; letter-spacing: -0.015em; }
 .obj.is-s .cv-title.is-t1 { font-size: 15px; line-height: 20px; }
 .obj.is-s .cv-title.is-t2 { font-size: 13px; line-height: 18px; }
 .cv-from { margin-top: 8px; font-size: 17px; line-height: 24px; color: #ffffff; }
 .obj.is-m .cv-from { margin-top: 6px; font-size: 15px; line-height: 20px; }
 .obj.is-s .cv-from { margin-top: 2px; font-size: 12px; line-height: 16px; }
-.cv-told { margin-top: 16px; font-size: 13px; line-height: 18px; color: #ffffff; text-wrap: pretty; }
-.obj.is-m .cv-told { margin-top: 12px; }
-.obj.is-s .cv-told { margin-top: 8px; font-size: 11px; line-height: 16px; }
-.cv-gap { display: block; flex: 1 0 auto; min-height: 12px; }
-.obj.is-m .cv-gap { min-height: 10px; }
-.obj.is-s .cv-gap { min-height: 6px; }
+.cv-told { margin-bottom: 14px; font-size: 13px; line-height: 18px; color: #ffffff; text-wrap: pretty; }
+.obj.is-m .cv-told { margin-bottom: 10px; }
+.obj.is-s .cv-told { margin-bottom: 6px; font-size: 11px; line-height: 16px; }
 .cv-print { margin-top: 14px; margin-bottom: -5px; }
 .obj.is-m .cv-print { margin-top: 12px; margin-bottom: -4px; }
 .obj.is-s .cv-print { margin-top: 8px; margin-bottom: -3px; }
@@ -440,6 +449,12 @@ html:not(.anim) .obj[data-face="front"] .face-back, html:not(.anim) .obj[data-fa
 .seal { position: absolute; left: 50%; top: 100%; width: var(--sl); height: var(--sl); margin: calc(var(--sl) / -2) 0 0 calc(var(--sl) / -2); }
 .seal-face { position: absolute; inset: 0; border-radius: var(--slr); background-color: #4f46e5; background-image: linear-gradient(135deg, #6366f1 0%, #4f46e5 42%, #4338ca 100%); box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.34), inset -1px -1px 0 rgba(17, 17, 17, 0.3); }
 .seal-face::before { content: ""; position: absolute; inset: var(--sli); border-radius: var(--sir); background-color: rgba(67, 56, 202, 0.7); background-image: linear-gradient(135deg, rgba(17, 17, 17, 0.16), rgba(17, 17, 17, 0) 60%); box-shadow: inset 1px 1px 0 rgba(17, 17, 17, 0.34), inset 2px 2px 3px rgba(17, 17, 17, 0.18), inset -1px -1px 0 rgba(255, 255, 255, 0.22); }
+/* its ampersand: Geist 400 in white, the monogram's own glyph at seal size. With the line box as tall as the
+   type, the glyph's ink is centred at half the type size; the origin is set on whole pixels so the ink sits
+   centred in the pressed inner square, the same gap on all four sides to within a pixel */
+.seal-face::after { content: "&"; position: absolute; left: 20px; top: 13px; font-family: var(--sans); font-weight: 400; font-size: 38px; line-height: 38px; letter-spacing: 0; color: #ffffff; }
+.obj.is-m .seal-face::after { left: 19px; top: 14px; font-size: 28px; line-height: 28px; }
+.obj.is-s .seal-face::after { left: 14px; top: 10px; font-size: 20px; line-height: 20px; }
 .seal-sh { position: absolute; inset: 0; border-radius: var(--slr); pointer-events: none; }
 .seal-sh.is-rest { box-shadow: 0 0 0 1px rgba(17, 17, 17, 0.07), 1px 2px 2px rgba(17, 17, 17, 0.22), 2px 4px 8px rgba(17, 17, 17, 0.1); }
 .seal-sh.is-up { box-shadow: 4px 8px 12px rgba(17, 17, 17, 0.12), 8px 16px 28px rgba(17, 17, 17, 0.14); opacity: 0; }
@@ -462,10 +477,8 @@ html:not(.anim) .obj[data-face="front"] .face-back, html:not(.anim) .obj[data-fa
 .seal.is-line .seal-sh { display: none; }
 .seal.is-line .seal-face { background-color: rgba(79, 70, 229, 0); background-image: none; box-shadow: inset 0 0 0 2px #4f46e5; }
 .seal.is-line .seal-face::before { background-color: rgba(79, 70, 229, 0); background-image: none; box-shadow: inset 0 0 0 1px #4f46e5; }
+.seal.is-line .seal-face::after { color: #4f46e5; }
 .obj.is-line .face-back { background-color: rgba(79, 70, 229, 0); background-image: none; box-shadow: inset 0 0 0 1px #4f46e5; }
-.obj.is-line .cvf-floor { fill: rgba(79, 70, 229, 0); stroke: rgba(79, 70, 229, 0.5); }
-.obj.is-line .cvf-wall, .obj.is-line .cvf-drop { display: none; }
-.obj.is-line [data-own-square] { fill: rgba(255, 255, 255, 0); stroke: #4f46e5; stroke-width: 2; }
 .obj.is-line .cover, .obj.is-line .cover * { color: #111111; }
 /* the couple's seal is the button: the press, the lift and the flight are its wrappers */
 .os-x { position: absolute; inset: 0; }
@@ -688,7 +701,6 @@ html.anim .env-sealed .o-card { visibility: visible; }
 .hint-t > span { grid-area: 1 / 1; display: flex; gap: 10px; align-items: flex-start; }
 .hint-t[data-face="back"] [data-h="front"], .hint-t[data-face="front"] [data-h="back"] { opacity: 0; }
 .cp-hint .mk { flex: none; width: 10px; height: 10px; margin-top: 4px; border-radius: 2px; background-color: #4f46e5; }
-.cp-hint [data-h="back"] .mk { background-color: #ffffff; }
 .cp-help { margin-top: 32px; }
 .cp-help a { position: relative; text-decoration: underline; text-decoration-color: var(--rule2); text-underline-offset: 4px; color: var(--fg); }
 .cp-help a::after { content: ""; position: absolute; inset: -14px -6px; }
@@ -698,27 +710,49 @@ html.anim .env-sealed .o-card { visibility: visible; }
 .gone-obj { padding-top: var(--gfd, 186px); display: flex; justify-content: center; }
 .gone-words .p17 { margin-top: 16px; }
 
-/* start: the card's paper becomes the App's sign-up page, which is light */
-.su { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; }
-.su-bg { position: absolute; inset: 0; z-index: -1; background-color: #ffffff; }
-.su-band { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 44px; padding: 0 24px; background-color: #f4f4f5; }
-.su-band .lab { color: rgba(17, 17, 17, 0.72); white-space: nowrap; }
-.su-in { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 24px 64px; text-align: center; }
-.su-in .wm { --acc: #4f46e5; }
-.su-msg { margin-top: 40px; display: flex; flex-direction: column; align-items: center; }
-.su-msg .h28 { margin-top: 24px; max-width: 420px; }
-.su-msg .p15 { margin-top: 10px; max-width: 380px; }
-.su-form { margin-top: 32px; width: 360px; max-width: 100%; height: 188px; border-radius: 12px; box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.12); display: flex; align-items: center; justify-content: center; padding: 24px; }
-.su-form .s13 { color: rgba(17, 17, 17, 0.72); max-width: 240px; }
-.su-obj { display: flex; flex-direction: column; align-items: center; }
-/* the seal at rest, as .seal-face and .seal-sh.is-rest draw it, so the flying seal lands on its own likeness */
-.su-seal { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 12px; background-color: #4f46e5; background-image: linear-gradient(135deg, #6366f1 0%, #4f46e5 42%, #4338ca 100%);
+/* start: the card's paper becomes the App's sign-up page, which is light. The page is set as the card's front at
+   the size of the window: the venue at the top left and the seal on its seat at the top right, their names large
+   at the foot over the card's rule and wordmark, and the App's own sign-up form beside their names. The seal is
+   the page's one piece of colour. */
+.su { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; }
+/* the page grows rather than letting its parts meet: under wider text spacing the foot moves down and the page scrolls */
+.su-bg { position: absolute; inset: 0; z-index: -1; background-color: #ffffff; background-image: linear-gradient(158deg, #ffffff 0%, #ffffff 46%, #fafafa 72%, #f4f4f5 100%); }
+.su-sheet { position: relative; flex: 1 0 auto; display: flex; flex-direction: column; margin: 24px 24px 0; padding: 36px 40px 0; }
+/* the plate, inset from the edge as on the card */
+.su-plate { position: absolute; inset: 0; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.08); pointer-events: none; }
+.su-top { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+.su-from .f-k { font-size: 13px; line-height: 18px; }
+.su-from .f-v { margin-top: 4px; font-size: 20px; line-height: 30px; letter-spacing: -0.015em; }
+/* the seal's seat, and the seal at rest on it: the card's xl seal, so the flying seal lands on its own likeness */
+.su-obj { position: relative; flex: none; display: block; width: 64px; height: 64px; }
+.su-seat { position: absolute; inset: 0; border-radius: 12px; }
+.su-seal { position: absolute; z-index: 1; inset: 0; display: block; border-radius: 12px; background-color: #4f46e5; background-image: linear-gradient(135deg, #6366f1 0%, #4f46e5 42%, #4338ca 100%);
   box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.34), inset -1px -1px 0 rgba(17, 17, 17, 0.3), 0 0 0 1px rgba(17, 17, 17, 0.07), 1px 2px 2px rgba(17, 17, 17, 0.22), 2px 4px 8px rgba(17, 17, 17, 0.1); }
 .su-seal::before { content: ""; position: absolute; inset: 6px; border-radius: 6px; background-color: rgba(67, 56, 202, 0.7); background-image: linear-gradient(135deg, rgba(17, 17, 17, 0.16), rgba(17, 17, 17, 0) 60%); box-shadow: inset 1px 1px 0 rgba(17, 17, 17, 0.34), inset 2px 2px 3px rgba(17, 17, 17, 0.18), inset -1px -1px 0 rgba(255, 255, 255, 0.22); }
-/* the card seen edge on: white stock over its painted indigo edge */
-.su-edge { width: 176px; height: 44px; margin-top: -28px; border-radius: 0 0 8px 8px; background-color: #ffffff; background-image: linear-gradient(180deg, #ffffff, #fafafa);
-  box-shadow: inset 1px 0 0 rgba(17, 17, 17, 0.1), inset -1px 0 0 rgba(17, 17, 17, 0.1), inset 0 -1px 0 rgba(17, 17, 17, 0.12), 0 3px 0 #4f46e5; }
-.su-msg .su-obj + .h28 { margin-top: 40px; }
+.su-seal::after { content: "&"; position: absolute; left: 20px; top: 13px; font-family: var(--sans); font-weight: 400; font-size: 38px; line-height: 38px; letter-spacing: 0; color: #ffffff; }
+.su-main { position: relative; flex: 1 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 400px; column-gap: 96px; align-items: end; padding: 24px 0 36px; }
+/* their names, as the card sets them: the first on its own line, the second after the ampersand */
+/* set solid, one em, so a descender can never meet the line under it; hung by the side bearing so the ink holds the column's edge */
+.su-names { margin-left: -0.039em; font-weight: 600; font-size: 128px; line-height: 128px; letter-spacing: -0.04em; color: #111111; }
+.su-names.is-96 { font-size: 96px; line-height: 96px; }
+.su-names > span { display: block; }
+.su-names > span.w { display: inline; }
+.su-names.is-64 { font-size: 64px; line-height: 64px; overflow-wrap: anywhere; }
+.su-names.is-one { white-space: normal; }
+.su-date { margin-top: 20px; font-family: var(--mono); font-size: 13px; line-height: 18px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(17, 17, 17, 0.72); }
+.su-form { width: 400px; }
+.su-form .h28 { max-width: 380px; }
+.su-form .p15 { margin-top: 10px; max-width: 380px; }
+.su-fields { margin-top: 28px; display: grid; gap: 16px; }
+.su-field { height: 48px; padding: 0 14px; font-size: 16px; line-height: 24px; background-color: rgba(17, 17, 17, 0); box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.16); }
+.su-field:focus { box-shadow: inset 0 0 0 1px #111111, 0 0 0 3px rgba(17, 17, 17, 0.08); }
+.su-go { margin-top: 8px; }
+.su-foot { position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: 24px; padding: 14px 0 20px; box-shadow: inset 0 1px 0 rgba(17, 17, 17, 0.12); }
+.su-foot .s13 { color: rgba(17, 17, 17, 0.72); }
+.su-foot .wm { --acc: #4f46e5; }
+/* the stand-in, said once and out of the picture: one quiet line under the sheet */
+.su-note { flex: none; display: flex; align-items: center; height: 40px; padding: 0 24px; }
+.su-note.lab { color: rgba(17, 17, 17, 0.62); }
 .leave { position: absolute; inset: 0; z-index: 10; }
 /* the hand-off's sheet: the card's own stock, scaled whole; its radius is copied from the source and never animated */
 .paper { position: absolute; z-index: 15; left: 0; top: 0; transform-origin: 50% 50%; pointer-events: none; }
@@ -771,14 +805,14 @@ html.anim .env-sealed .o-card { visibility: visible; }
 .sheet, .sheet .g-paper { --fg: #111111; --fg2: #111111; --fg3: #111111; }
 .sheet .s13, .sheet .lab, .sheet .f-k, .pc .s13, .pc-qr .s13, .sheet [data-f] { color: #111111; }
 .sheet-seal { position: absolute; left: 45px; right: 45px; top: 612px; display: flex; align-items: center; justify-content: space-between; }
-/* the plan's square, in outline: ink is spent only on its edge */
-.print-seal { display: block; width: 24px; height: 24px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px #111111; }
+/* the seal on the printed card is drawn in outline (.seal.is-line): ink is spent only on its edge and its ampersand */
 
 @media (forced-colors: active) {
   .o-card, .o-body, .btn, .btn-give, .field, .em-btn { outline: 1px solid CanvasText; outline-offset: -1px; }
   .btn[aria-pressed="true"] { outline-width: 3px; outline-color: Highlight; }
   svg.qr, .qr-tile { forced-color-adjust: none; }
   .seal-face { border: 2px solid CanvasText; }
+  .seal-face::after, .su-seal::after, .cv-imp::after { color: CanvasText; }
 }
 
 @page { size: A4 portrait; margin: 0; }
@@ -1449,30 +1483,17 @@ html.anim .env-sealed .o-card { visibility: visible; }
     var names = String(o.names || "").trim();
     var namesLine = o.namesOff ? "For the two of you" : (names ? esc(names) : "Their names");
     var date = o.namesOff ? "" : (o.date ? '<div class="f-date" data-f="date">' + esc(o.date) + "</div>" : (o.blankDate ? '<div class="f-date is-empty" data-f="date">Their wedding date</div>' : ""));
-    var kept = o.sealKept === true || o.sealKept === false ? sealHTML("k") : "";
+    var kept = o.sealKept === true || o.sealKept === false ? sealHTML(o.sealLine ? "k is-line" : "k") : "";
     return '<div class="plate"><i class="seat-sq sq-blind" data-seal-seat aria-hidden="true">' + kept + "</i>" +
       '<div class="f-from"><span class="f-k"><span class="fk-l">With warm wishes from</span><span class="fk-s">From</span></span><span class="f-v">' + esc(VENUE) + "</span></div>" +
       '<div class="f-mid">' + gramHTML(names, o.namesOff) +
       '<div class="f-names' + (names || o.namesOff ? "" : " is-empty") + '" data-f="names">' + namesLine + "</div>" + date + "</div>" +
       '<div class="f-foot"><div class="s13">A private wedding plan</div><span class="wm is-13">signal studio</span></div></div>';
   }
-  /* the field: the year's squares pressed blind into the cover, one pattern, and the one white square
-     that is theirs at the seat's own place seen from the back. Drawn one unit to the pixel. */
-  function fieldSVG(sz) {
-    var b = OBJ[sz], id = "cvf" + (uid++), sl = b.sl, r = b.slr, ci = b.ci, fp = b.fp, h = r - 0.5;
-    return '<svg class="cv-field" data-cover-field aria-hidden="true" focusable="false" width="100%" height="100%"><defs><pattern id="' + id + '" patternUnits="userSpaceOnUse" x="' + ci + '" y="' + ci + '" width="' + fp + '" height="' + fp + '">' +
-      '<rect class="cvf-floor" width="' + sl + '" height="' + sl + '" rx="' + r + '" fill="rgba(17, 17, 17, 0.16)"/>' +
-      '<path class="cvf-wall" d="M0.5 ' + (sl - r) + " V" + r + " A" + h + " " + h + " 0 0 1 " + r + " 0.5 H" + (sl - r) + '" fill="none" stroke="rgba(17, 17, 17, 0.26)"/>' +
-      '<path class="cvf-wall" d="M' + (sl - 0.5) + " " + r + " V" + (sl - r) + " A" + h + " " + h + " 0 0 1 " + (sl - r) + " " + (sl - 0.5) + " H" + r + '" fill="none" stroke="rgba(255, 255, 255, 0.14)"/>' +
-      "</pattern></defs>" +
-      '<rect width="100%" height="100%" fill="url(#' + id + ')"/>' +
-      '<rect class="cvf-drop" x="' + (ci + 1) + '" y="' + (ci + 1) + '" width="' + sl + '" height="' + sl + '" rx="' + r + '" fill="rgba(17, 17, 17, 0.28)"/>' +
-      '<rect data-own-square x="' + ci + '" y="' + ci + '" width="' + sl + '" height="' + sl + '" rx="' + r + '" fill="#ffffff"/></svg>';
-  }
   /* the cover of their plan: back sealed (the venue, before the press), venue (after it), couple (theirs,
      with Copy code). The code is written into [data-code] at the first turn to the back, never at paint. */
   function backHTML(o) {
-    var sz = o.size || "xl", nm = String(o.names || "").trim(), empty = !o.namesOff && !nm;
+    var nm = String(o.names || "").trim(), empty = !o.namesOff && !nm;
     var title = o.namesOff ? '<div class="cv-title" data-b="names" data-proposal="w4-title-off">Your wedding plan</div>'
       : '<div class="cv-title' + (empty ? " is-empty" : "") + '" data-b="names">' + esc(nm || "Their names") + "</div>";
     var key;
@@ -1486,10 +1507,11 @@ html.anim .env-sealed .o-card { visibility: visible; }
         '<div class="b-code" data-fit-code><i class="b-sel" aria-hidden="true"></i><span data-code>' + (o.code ? esc(CODE) : "") + "</span></div>" +
         '<p class="b-note" data-proposal="w4-note">A spare key. If the link ever fails, type it in Settings, under Access code.</p>';
     }
-    return '<div class="cover">' + fieldSVG(sz) + '<i class="cv-own" aria-hidden="true"></i>' + title +
+    return '<div class="cover">' + title +
       '<div class="cv-from">From ' + esc(VENUE) + "</div>" +
+      '<div class="cv-well" aria-hidden="true"><i class="cv-imp"></i></div>' +
       '<p class="cv-told" data-told data-proposal="w4-told">One of the plans ' + esc(VENUE) + " gives each year, kept for you.</p>" +
-      '<i class="cv-gap" aria-hidden="true"></i><div class="cv-key" data-key>' + key + "</div>" +
+      '<div class="cv-key" data-key>' + key + "</div>" +
       '<div class="cv-print"><span class="cv-wm">signal studio</span></div></div>';
   }
   /* the code arrives on the couple's cover at the first turn to the back */
@@ -1628,9 +1650,14 @@ html.anim .env-sealed .o-card { visibility: visible; }
       if (fe) putAttr(fe, "d", flapEdge(ew, fd, 2, b.tip, false));
       if (le) putAttr(le, "d", flapEdge(ew, fd, 2, b.tip, true));
     }
-    var cw = parseFloat(getComputedStyle(ob).getPropertyValue("--cw")) || b.cw, ch = parseFloat(getComputedStyle(ob).getPropertyValue("--ch")) || b.ch;
-    $$("[data-cover-field] pattern", ob).forEach(function (p) {
-      putAttr(p, "width", b.fp + Math.floor((cw - b.cw) / 3)); putAttr(p, "height", b.fp + Math.floor((ch - b.ch) / 5));
+  }
+  /* the impression is centred in the space the cover leaves it; half a pixel of that centring is taken back, so its
+     edges and its ampersand sit on whole pixels at rest */
+  function snapImp(ob) {
+    $$(".cv-imp", ob).forEach(function (m) {
+      var w = m.parentNode; if (!w) return;
+      /* layout sizes, not painted ones, so a card mid-turn measures the same as one at rest */
+      put(m, "top", (w.offsetHeight - m.offsetHeight) % 2 ? "-0.5px" : "");
     });
   }
   function fitObject(ob) {
@@ -1649,6 +1676,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
     } else if (ob.classList.contains("is-flat") && faceOver(ob)) putCls(ob, "is-tight", true);
     if (k === 1) { if (ob.hasAttribute("data-k")) ob.removeAttribute("data-k"); } else putAttr(ob, "data-k", k);
     shapes(ob, k);
+    snapImp(ob);
     return k !== was;
   }
   /* whole device pixels: each object's box is moved onto the grid, at rest only */
@@ -2222,7 +2250,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
       '<div class="pc-code"><p class="s13">Or go to app.signalstudio.ie and type this code in Settings, under Access code:</p><div class="mono">' + esc(CODE) + "</div></div>" +
       "</div></div>";
     var w = wed();
-    var front = '<div class="pc" aria-label="The front of the card"><div class="obj is-xl is-flat" data-object style="height:496px"><div class="o-card"><div class="arrive"><div class="lift"><div class="turn"><div class="face face-front g-paper" style="border-radius:0">' + frontHTML({ names: NM(), date: w ? w.long : "" }) + "</div></div></div></div></div></div></div>";
+    var front = '<div class="pc" aria-label="The front of the card"><div class="obj is-xl is-flat has-seal" data-object style="height:496px"><div class="o-card"><div class="arrive"><div class="lift"><div class="turn"><div class="face face-front g-paper" style="border-radius:0">' + frontHTML({ names: NM(), date: w ? w.long : "", sealKept: true, sealLine: true }) + "</div></div></div></div></div></div></div>";
     return back + front;
   }
   function sheetHTML() {
@@ -2331,7 +2359,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
   }
   var fine = matchMedia("(pointer: fine)");
   function hintText(face) {
-    return face === "back" ? "Turn it over again for the front." : "One square on the back is yours. Turn it over.";
+    return face === "back" ? "Turn it over again for the front." : "Turn it over for the cover of your plan.";
   }
   /* state: "sealed" (the envelope waits to be opened) or "settled" (the card is out, as ?opened=1 paints it) */
   function coupleHTML(turned, state) {
@@ -2346,7 +2374,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
     var start = '<a class="btn-give is-56' + (big ? "" : " is-wide") + '" href="?scene=start" data-start>Start your plan</a>';
     var hf = turned ? "back" : "front";
     var hint = '<p class="cp-hint" data-hint' + hid + '><span class="s13 hint-t" data-hint-t data-face="' + hf + '">' +
-      ["front", "back"].map(function (f) { return '<span data-h="' + f + '"' + (f === hf ? "" : ' aria-hidden="true"') + (f === "front" ? ' data-proposal="w4-hint-wide"' : "") + '><i class="mk" aria-hidden="true"></i><span class="ht">' + hintText(f) + "</span></span>"; }).join("") + "</span></p>";
+      ["front", "back"].map(function (f) { return '<span data-h="' + f + '"' + (f === hf ? "" : ' aria-hidden="true"') + (f === "front" ? ' data-proposal="e-hint"' : "") + '><i class="mk" aria-hidden="true"></i><span class="ht">' + hintText(f) + "</span></span>"; }).join("") + "</span></p>";
     var obj = '<div class="cp-obj">' + card + hint + "</div>";
     var words;
     if (big) {
@@ -2789,7 +2817,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
     var b = $("[data-turn]");
     if (b) b.setAttribute("aria-pressed", to === "back" ? "true" : "false");
     setHint(to, at);
-    say(to === "back" ? (O.names ? "The back of the card is showing. It has your names, your square and your code. Copy code is the next button." : "The back of the card is showing. It has your square and your code. Copy code is the next button.") : "The front of the card is showing.");
+    say(to === "back" ? (O.names ? "The back of the card is showing. It has your names and your code. Copy code is the next button." : "The back of the card is showing. It has your code. Copy code is the next button.") : "The front of the card is showing.");
   }
 
   /* START (spec W3 4.8): a sheet that stays a sheet. 900 from the press.
@@ -2813,14 +2841,60 @@ html.anim .env-sealed .o-card { visibility: visible; }
     return held ? m.replace('data-cp-open="settled"', 'data-cp-open="settled" data-held') : m;
   }
   function startHTML(withLeave, st, turned) {
-    var su = '<div class="su g-paper" data-su><i class="su-bg" data-su-bg aria-hidden="true"></i><div class="su-band" data-su-late><p class="lab">Stand-in · the App\'s sign-up page</p><p class="lab su-host">app.signalstudio.ie</p></div>' +
-      '<div class="su-in"><span class="wm" data-su-in>signal studio</span><div class="su-msg" data-su-msg><span class="su-obj" data-object aria-hidden="true"><span class="su-seal" data-su-seal></span><i class="su-edge" data-su-in></i></span>' +
+    var ps = O.names ? parts(DRAFT.names) : [];
+    var names = !ps.length ? '<p class="su-names is-one" data-su-names data-su-in data-proposal="w4-title-off"><span class="w">Your</span> <span class="w">wedding</span> <span class="w">plan</span></p>'
+      : '<p class="su-names" data-su-names data-su-in><span>' + esc(ps[0]) + "</span>" + (ps.length > 1 ? "<span>&amp; " + esc(ps.slice(1).join(" & ")) + "</span>" : "") + "</p>";
+    /* the App's sign-up form, drawn: the fields and words of its own page (src/app/sign-up), inert. It submits nothing and keeps nothing */
+    var form = '<div class="su-form">' +
       '<h1 class="h28" id="head" tabindex="-1" data-head data-su-in>Make your account, and your plan starts.</h1>' +
-      '<p class="p15" data-su-in>Use any email address you like. Your plan is there when you are in. Add your partner from inside it.</p></div>' +
-      '<div class="su-form" data-su-in><p class="s13">The App\'s own sign-up form goes here. This study draws no fields.</p></div></div></div>';
+      '<p class="p15" data-su-in>Use any email address you like. Your plan is there when you are in. Add your partner from inside it.</p>' +
+      '<div class="su-fields" data-su-in><div><label class="f-label" for="su-email">Email address</label><input class="field su-field" id="su-email" type="email" autocomplete="off" autocapitalize="off" spellcheck="false"></div>' +
+      '<div><label class="f-label" for="su-password">Password</label><input class="field su-field" id="su-password" type="password" autocomplete="off"></div>' +
+      '<button type="button" class="btn is-solid is-48 is-wide su-go">Continue</button></div>' + "</div>";
+    var su = '<div class="su g-paper" data-su><i class="su-bg" data-su-bg aria-hidden="true"></i>' +
+      '<div class="su-sheet"><i class="su-plate" data-su-late aria-hidden="true"></i>' +
+      '<div class="su-top"><div class="su-from" data-su-in><span class="f-k">With warm wishes from</span><span class="f-v">' + esc(VENUE) + "</span></div>" +
+      '<span class="su-obj" data-object aria-hidden="true"><i class="su-seat sq-blind" data-su-late></i><span class="su-seal" data-su-seal></span></span></div>' +
+      '<div class="su-main"><div class="su-them">' + names + (ps.length ? '<p class="su-date" data-su-in>10 June 2028</p>' : "") + "</div>" + form + "</div>" +
+      '<div class="su-foot" data-su-in><p class="s13">A private wedding plan</p><span class="wm is-13">signal studio</span></div></div>' +
+      '<p class="lab su-note" data-su-late>Stand-in · the App\'s sign-up page · app.signalstudio.ie</p></div>';
     if (!withLeave) return '<div class="cp-page g-ink">' + su + "</div>";
     return '<div class="cp-page g-ink"><div class="leave" data-leave>' + leavingHTML(st || "settled", turned) + '</div>' +
       '<div class="paper" data-paper aria-hidden="true"><div class="paper-in" data-paper-in><i class="paper-ink" data-paper-ink></i></div></div>' + su + "</div>";
+  }
+  /* their names step down the ramp, 128 to 96 to 64, when a name would wrap or the page would not rest in the window;
+     a name wraps only at 64. "Your wedding plan" may wrap at any step and steps down only to rest in the window */
+  function fitStart() {
+    var n = $("[data-su-names]"), su = $("[data-su]"); if (!n) return;
+    var one = n.classList.contains("is-one"), steps = [null, "is-96", "is-64"];
+    function wraps() {
+      if (one) return false;
+      return $$("span", n).some(function (sp) { sp.style.whiteSpace = "nowrap"; var o = sp.scrollWidth > sp.clientWidth + 1; sp.style.whiteSpace = ""; return o; });
+    }
+    function tall() { return su && su.scrollHeight > su.clientHeight + 1; }
+    var rows = $$("span", n);
+    rows.forEach(function (sp) { sp.style.marginLeft = ""; });
+    for (var i = 0; i < steps.length; i++) {
+      putCls(n, "is-96", steps[i] === "is-96"); putCls(n, "is-64", steps[i] === "is-64");
+      if (i === steps.length - 1 || (!wraps() && !tall())) break;
+    }
+    /* each row hung by its own first letter's side bearing, so the ink of every row holds the column's edge;
+       the em hang in the style sheet is the start, measured from the O */
+    var cs = getComputedStyle(n), fs = parseFloat(cs.fontSize), cx = document.createElement("canvas").getContext("2d"), top = -1e9;
+    if (!cx) return;
+    cx.font = cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
+    /* the face not in yet: measured again once it is, unless the hand-off is playing */
+    if (document.fonts && !n.hasAttribute("data-su-wait") && !document.fonts.check(cx.font, n.textContent)) {
+      n.setAttribute("data-su-wait", "");
+      document.fonts.load(cx.font, n.textContent).then(function () { if (n.isConnected && !$("[data-leave]")) fitStart(); });
+    }
+    rows.forEach(function (sp) {
+      var t = sp.getClientRects()[0]; if (!t) return;
+      if (one && t.top < top + 1) return;
+      top = t.top;
+      var bear = -cx.measureText(sp.textContent.charAt(0)).actualBoundingBoxLeft;
+      sp.style.marginLeft = (0.039 * fs - bear).toFixed(2) + "px";
+    });
   }
   /* the one seal painted in the couple's page, and its box as the eye sees it: centre, unscaled side, scale and turn */
   function shownSeal(root) {
@@ -2848,6 +2922,14 @@ html.anim .env-sealed .o-card { visibility: visible; }
     var pl = seat.parentNode, x = seat.offsetLeft + pl.offsetLeft, y = seat.offsetTop + pl.offsetTop, w = seat.offsetWidth, r = oc.getBoundingClientRect();
     var cx = face === "back" ? r.left + oc.offsetWidth - x - w / 2 : r.left + x + w / 2;
     return { cx: cx, cy: r.top + y + w / 2, w: w, rot: 0 };
+  }
+  /* the cover's impression at rest, from layout: the cover faces the eye when the card is turned, so it is not mirrored */
+  function impBox(card) {
+    var imp = $(".cv-imp", card), oc = $(".o-card", card); if (!imp || !oc) return null;
+    var x = 0, y = 0;
+    for (var e = imp; e && e !== oc; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; if (!e.offsetParent) return null; }
+    var r = oc.getBoundingClientRect(), w = imp.offsetWidth;
+    return { cx: r.left + x + w / 2, cy: r.top + y + w / 2, w: w, rot: 0 };
   }
   function playStart() {
     var card0 = $("#card"), face = card0 ? card0.getAttribute("data-face") : "front";
@@ -2928,7 +3010,9 @@ html.anim .env-sealed .o-card { visibility: visible; }
     /* the paper comes up over the source at 80 in every case (4.8) */
     A(pin, [{ opacity: 0 }, { opacity: 1 }], { d: 140, delay: 80 });
     if (cover) A(ink, [{ opacity: 1 }, { opacity: 0 }], { d: 360, delay: 300 });
-    var fromSeat = !sb;
+    var fromSeat = !sb, fromImp = false;
+    /* from the cover the seal rises out of its own impression, at the impression's size; from the front, off its seat */
+    if (!sb && face === "back") { sb = impBox(card); fromImp = !!sb; }
     if (!sb) sb = seatBox(card, face);
     /* a turn in progress carries on to its nearer face and settles; the card goes under the sheet once the sheet is whole */
     if (mid) {
@@ -2945,16 +3029,20 @@ html.anim .env-sealed .o-card { visibility: visible; }
       var fly = document.createElement("div"), ob = card.classList.contains("is-s") ? "s" : card.classList.contains("is-m") ? "m" : "xl";
       fly.className = "fly obj is-" + ob; fly.setAttribute("data-fly-su", ""); fly.setAttribute("aria-hidden", "true");
       var app = $("#app"), ar = app.getBoundingClientRect();
-      fly.style.left = (sb.cx - sb.w / 2 - ar.left) + "px"; fly.style.top = (sb.cy - sb.w / 2 - ar.top) + "px";
-      fly.style.width = sb.w + "px"; fly.style.height = sb.w + "px";
+      /* out of the impression the flying seal is drawn at its landing size and scaled up to the pressed tile, so its face is the one it lands as */
+      var fw = fromImp ? tb.width : sb.w, k0 = sb.w / fw;
+      if (fromImp) ob = "xl";
+      fly.className = "fly obj is-" + ob;
+      fly.style.left = (sb.cx - fw / 2 - ar.left) + "px"; fly.style.top = (sb.cy - fw / 2 - ar.top) + "px";
+      fly.style.width = fw + "px"; fly.style.height = fw + "px";
       fly.innerHTML = '<div class="fly-x"><div class="fly-s">' + sealHTML("f") + "</div></div>";
       app.appendChild(fly);
       var ddx = (tb.left + tb.width / 2) - sb.cx, ddy = (tb.top + tb.height / 2) - sb.cy;
-      var dist = Math.hypot(ddx, ddy), go = Math.min(dist, 576), g1 = dist ? 1 - go / dist : 0, k1 = tb.width / sb.w, r0 = sb.rot;
+      var dist = Math.hypot(ddx, ddy), go = Math.min(dist, 576), g1 = dist ? 1 - go / dist : 0, k1 = tb.width / fw, r0 = sb.rot;
       sampled("seal-start", $(".fly-x", fly), 900, 0, function (t) { var u = g1 + (1 - g1) * sm5(t);
         return { transform: "translate(" + (ddx * u).toFixed(1) + "px, " + (ddy * u).toFixed(1) + "px)" }; });
       sampled("seal-start", $(".fly-s", fly), 900, 0, function (t) { var u = sm5(t);
-        return { transform: "scale(" + (1 + (k1 - 1) * u).toFixed(4) + ")" + (r0 ? " rotate(" + (r0 * (1 - u)).toFixed(2) + "deg)" : "") }; });
+        return { transform: "scale(" + (k0 + (k1 - k0) * u).toFixed(4) + ")" + (r0 ? " rotate(" + (r0 * (1 - u)).toFixed(2) + "deg)" : "") }; });
       /* it is lifted as it goes, and set down at the end */
       var rest = $(".seal-sh.is-rest", fly), up = $(".seal-sh.is-up", fly);
       A(rest, [{ opacity: 1 }, { opacity: 0 }], { d: 220 });
@@ -3016,6 +3104,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
     if (O.scene === "email") fitEmailImage();
     if (O.scene === "give") fitHead();
     if (O.scene === "handover") fitHand();
+    if (O.scene === "start") fitStart();
     if ($("[data-show]")) showInert(true);
     poseSealed();
   }
@@ -3203,18 +3292,14 @@ html.anim .env-sealed .o-card { visibility: visible; }
     else if (O.scene === "print") fitSheet();
     else if (O.scene === "email") fitEmailImage();
     else fitObjects($("#app"));
+    if (O.scene === "start") fitStart();
   });
 
   function objRecord(ob) {
     var cs = getComputedStyle(ob), px = function (n) { return parseFloat(cs.getPropertyValue(n)) || null; };
-    var t = $(".cv-title", ob), c = $("[data-fit-code]", ob), p = $("[data-cover-field] pattern", ob), cover = $(".cover", ob), squares = null;
-    if (p && cover) {
-      var b = OBJ[sizeOf(ob)], x = +p.getAttribute("x"), y = +p.getAttribute("y"), pw = +p.getAttribute("width"), ph = +p.getAttribute("height");
-      var W = cover.offsetWidth, H = cover.offsetHeight, n = function (o, pitch, len) { var k = 0; for (var q = o; q + b.sl <= len; q += pitch) if (q >= 0) k++; return k; };
-      squares = n(x, pw, W) * n(y, ph, H);
-    }
+    var t = $(".cv-title", ob), c = $("[data-fit-code]", ob), imp = $(".cv-imp", ob);
     return { size: sizeOf(ob), k: +(ob.getAttribute("data-k") || 1), cw: px("--cw"), ch: px("--ch"), ew: px("--ew"), eh: px("--eh"), grown: ob.classList.contains("is-grown"), tight: ob.classList.contains("is-tight"),
-      title: t ? parseFloat(getComputedStyle(t).fontSize) : null, code: c ? parseFloat(getComputedStyle(c).fontSize) : null, squares: squares };
+      title: t ? parseFloat(getComputedStyle(t).fontSize) : null, code: c ? parseFloat(getComputedStyle(c).fontSize) : null, imp: imp ? imp.offsetWidth : null };
   }
   /* ── the API the shooting and checking scripts use ──────────────── */
   window.__gift = {
@@ -3293,7 +3378,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
   var auto = O.scene === "mint" || O.scene === "redeem";
   var fontsIn = Promise.race([document.fonts.ready, new Promise(function (r) { setTimeout(r, 1500); })]);
   /* the type is in: the monogram's margins are measured again on the real face, and the object fits again */
-  var READY = fontsIn.then(function () { MET = {}; refit(); });
+  var READY = fontsIn.then(function () { MET = {}; refit(); if (O.scene === "start" && !$("[data-leave]")) fitStart(); });
   go(O.scene, false);
   if (O.show && O.scene === "handover") { var hs = $("#show-h"); if (hs) hs.focus({ preventScroll: true }); }
   if (auto) {

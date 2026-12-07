@@ -46,7 +46,7 @@
   "cover-names": {"selectors": ["#card [data-b=\"names\"]"], "in": ["give", "mint", "handover", "handover-show", "redeem", "flipped"]},
   "cover-wm": {"selectors": ["#card .cv-wm"], "in": ["give", "mint", "handover", "handover-show", "redeem", "redeem-nonames", "flipped", "flipped-nonames"]},
   "cover-code": {"selectors": ["#card .b-code"], "in": ["handover", "handover-show", "redeem", "redeem-nonames", "flipped", "flipped-nonames"]},
-  "mark": {"selectors": ["#card [data-own-square]", "#card .cv-imp"], "in": ["give", "mint", "handover", "handover-show", "redeem", "redeem-nonames", "flipped", "flipped-nonames"]},
+  "mark": {"selectors": ["#card .cv-imp"], "in": ["give", "mint", "handover", "handover-show", "redeem", "redeem-nonames", "flipped", "flipped-nonames"]},
   "leaving": {"selectors": ["[data-leave]"], "in": []},
   "paper": {"selectors": ["[data-paper]"], "in": []},
   "signup": {"selectors": ["[data-su]"], "in": ["start"]},
@@ -99,10 +99,9 @@
   "contact": {"selectors": [".obj-contact"], "all": true, "in": ["give", "mint", "handover", "handover-show", "redeem", "redeem-nonames", "redeem-sealed", "flipped", "flipped-nonames", "gone", "gone-started"]},
   "throat": {"selectors": ["#card .ol-back"], "in": ["mint", "redeem", "redeem-nonames", "redeem-sealed", "flipped", "flipped-nonames"]},
   "seal-bed": {"selectors": ["#card .seal-bed"], "in": ["mint", "redeem", "redeem-nonames", "redeem-sealed", "flipped", "flipped-nonames"]},
-  "their-square": {"selectors": ["#card [data-own-square]"], "in": ["give", "mint", "handover", "handover-show", "redeem", "redeem-nonames", "flipped", "flipped-nonames"]},
   "one-of-yours": {"selectors": ["[data-told]"], "in": ["give", "mint", "handover", "handover-show", "redeem", "redeem-nonames", "flipped", "flipped-nonames"]},
   "bookplate": {"selectors": ["[data-key]"], "in": ["give", "mint", "handover", "handover-show", "redeem", "redeem-nonames", "flipped", "flipped-nonames"]},
-  "cover-field": {"selectors": ["#card [data-cover-field]"], "in": ["give", "mint", "handover", "handover-show", "redeem", "redeem-nonames", "flipped", "flipped-nonames"]},
   "cost-slot": {"selectors": ["[data-cost]"], "in": ["redeem", "redeem-nonames", "redeem-sealed", "flipped", "flipped-nonames"]},
-  "caption": {"selectors": ["[data-cap]"], "in": ["give", "mint"]}
+  "caption": {"selectors": ["[data-cap]"], "in": ["give", "mint"]},
+  "print-seal": {"selectors": [".sheet .seal"], "in": ["print"]}
 }
