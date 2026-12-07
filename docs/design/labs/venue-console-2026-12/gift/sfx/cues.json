@@ -1,75 +1,118 @@
 {
   "note": "Made by the lab from the source pack; see README.md here.",
+  "pack": "Botanica v3.1",
   "cues": {
-    "key": {
-      "file": "key.mp3",
+    "key1": {
+      "file": "key1.mp3",
+      "use": "one typed character (four takes, played in turn)",
+      "gain": 0.22,
+      "seconds": 0.045,
+      "source": "Type & Keyboard/Type/3/4 type & delete Audio Extracted.wav"
+    },
+    "key2": {
+      "file": "key2.mp3",
       "use": "one typed character",
-      "gain": 0.3,
-      "seconds": 0.06,
-      "source": "V4/Magnetic, Button (10).wav"
+      "gain": 0.22,
+      "seconds": 0.045,
+      "source": "Type & Keyboard/Type/3/4 type & delete Audio Extracted.wav"
+    },
+    "key3": {
+      "file": "key3.mp3",
+      "use": "one typed character",
+      "gain": 0.22,
+      "seconds": 0.045,
+      "source": "Type & Keyboard/Type/3/4 type & delete Audio Extracted.wav"
+    },
+    "key4": {
+      "file": "key4.mp3",
+      "use": "one typed character",
+      "gain": 0.22,
+      "seconds": 0.045,
+      "source": "Type & Keyboard/Type/3/4 type & delete Audio Extracted.wav"
     },
     "press": {
       "file": "press.mp3",
       "use": "a button pressed",
-      "gain": 0.45,
-      "seconds": 0.25,
-      "source": "V4/Button, Cursor, Select (5).wav"
-    },
-    "confirm": {
-      "file": "confirm.mp3",
-      "use": "the main action taken: a plan made, marked done",
-      "gain": 0.45,
-      "seconds": 0.7,
-      "source": "V4/Button, Cursor, Select (4).wav"
+      "gain": 0.32,
+      "seconds": 0.12,
+      "source": "Button/Granular, Button, Select (26).wav"
     },
     "copy": {
       "file": "copy.mp3",
-      "use": "something copied; a square landing on the shelf",
-      "gain": 0.5,
-      "seconds": 0.28,
-      "source": "V5/Select, Gratonal, Gleam_3.wav"
+      "use": "something copied",
+      "gain": 0.3,
+      "seconds": 0.1,
+      "source": "Button/Granular, Button, Select (14).wav"
+    },
+    "confirm": {
+      "file": "confirm.mp3",
+      "use": "the main action taken: a plan made, marked done, shown",
+      "gain": 0.38,
+      "seconds": 0.167,
+      "source": "Button/Granular, Button, Select (23).wav"
+    },
+    "land": {
+      "file": "land.mp3",
+      "use": "a square landing on the shelf",
+      "gain": 0.3,
+      "seconds": 0.14,
+      "source": "Button/Granular, Button, Select (16).wav"
     },
     "seal": {
       "file": "seal.mp3",
-      "use": "the seal pressed on, or coming to rest",
-      "gain": 0.6,
-      "seconds": 0.62,
-      "source": "V5/Deep, Mini, Whoosh 14.wav"
+      "use": "the seal pressed on",
+      "gain": 0.42,
+      "seconds": 0.26,
+      "source": "Impact & Hit/Mini Impact (ball).wav"
     },
     "fly": {
       "file": "fly.mp3",
       "use": "the square flying to the shelf",
-      "gain": 0.55,
-      "seconds": 0.6,
-      "source": "V4/Deep, Mini, Whoosh (7).wav"
+      "gain": 0.32,
+      "seconds": 0.484,
+      "source": "Transition/Whoosh/Deep Whoosh (5).wav"
+    },
+    "lift": {
+      "file": "lift.mp3",
+      "use": "the seal lifting off the envelope",
+      "gain": 0.24,
+      "seconds": 0.384,
+      "source": "Transition/Whoosh/Deep Whoosh (4).wav"
     },
     "open": {
       "file": "open.mp3",
       "use": "the envelope flap turning back",
-      "gain": 0.4,
-      "seconds": 0.7,
-      "source": "V5/Slice, Cutt, Whoosh_2.wav"
+      "gain": 0.34,
+      "seconds": 0.55,
+      "source": "Transform/Flip.wav"
     },
     "rise": {
       "file": "rise.mp3",
       "use": "the card rising out of the envelope",
-      "gain": 0.6,
-      "seconds": 1.05,
-      "source": "V4/Deep, Mini, Whoosh (8).wav"
+      "gain": 0.36,
+      "seconds": 1.2,
+      "source": "Transition/Botanical/Botanical Whoosh (5).wav"
+    },
+    "rest": {
+      "file": "rest.mp3",
+      "use": "the card or seal coming to rest",
+      "gain": 0.28,
+      "seconds": 0.231,
+      "source": "Button/Granular, Button, Select (24).wav"
     },
     "turn": {
       "file": "turn.mp3",
       "use": "the card turned over",
-      "gain": 0.6,
-      "seconds": 0.9,
-      "source": "V4/Deep, Mini, Whoosh (11).wav"
+      "gain": 0.36,
+      "seconds": 0.316,
+      "source": "Transition/Whoosh/Deep Whoosh (9).wav"
     },
     "start": {
       "file": "start.mp3",
       "use": "the card becoming the start page",
-      "gain": 0.5,
-      "seconds": 2,
-      "source": "V4/Granular Shine (45).wav"
+      "gain": 0.32,
+      "seconds": 2.3,
+      "source": "Transition/Botanical/Botanical Whoosh (4).wav"
     }
   }
 }

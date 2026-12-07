@@ -963,3 +963,21 @@ What this sets:
   lockup is the ring-and-dot mark (the App's tab icon) followed by "Signal Studio", as the App's own sidebar
   and the founder's email footer carry it.
 The blind panel runs after these are built, on the result.
+
+### The founder's note on sound, 7 December 2026
+
+> "Also use these sound effects from this folder."
+
+> "No, this is a free license. Open source. Don't worry about it. You can use it."
+
+> "There is a full comprehensive SFX pack on my desktop new called SFX. Hundreds in there, use it for typing,
+> motion clicks etc. Take your best pick for each, we want Apple style sound design. Don't stop until complete." (Written in capitals; set in sentence case here.)
+
+What this sets:
+
+- **N11 · The gift has sound, in an Apple manner.** The founder's full pack (Botanica v3.1) is the source, and the
+  founder states it may be used here. The builder picks one sound per moment: typing, button presses and the
+  object moments of the motion (the seal, the square, the envelope, the card, the turn, the start). Apple style
+  is read as sparse, short, soft and tonal, synced to the moment of contact, one family throughout, never
+  louder than the picture. The sounds the playthrough makes for hands (typing, presses) belong to the film; a
+  real visitor hears only the object moments. Sound can always be turned off.
