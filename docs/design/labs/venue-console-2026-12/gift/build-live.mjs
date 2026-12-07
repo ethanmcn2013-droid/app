@@ -119,6 +119,7 @@ const html = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The venue’s gift · live at desktop</title>
+<meta name="claude:search" content="A design review page for a wedding venue gift flow. It runs the working prototype in one desktop frame: pick a scene, such as the sealed envelope, the card or its cover, and play it. Dark page with a scene picker, a size switch and a replay button, plus notes on what changed and what is not done.">
 <style>
 @font-face { font-family: "Geist"; src: url("${geist}") format("woff2"); font-weight: 100 900; font-display: block; }
 @font-face { font-family: "Geist Mono"; src: url("${geistMono}") format("woff2"); font-weight: 100 900; font-display: block; }
