@@ -150,6 +150,12 @@ html.anim .btn:not(:disabled):active, html.anim .btn-give:not(:disabled):active 
 .f-label .q { font-weight: 400; }
 .f-err { display: flex; align-items: baseline; gap: 8px; margin-top: 8px; font-size: 13px; line-height: 18px; color: var(--fg); }
 .dot-bad { flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 999px; background-color: #ef4444; }
+/* information, not an error: a couple already in the register (4.3) */
+.f-note { display: flex; align-items: baseline; gap: 8px; margin-top: 8px; font-size: 13px; line-height: 18px; color: var(--fg); }
+.dot-warn { flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 999px; background-color: #f59e0b; }
+/* the date's hint once marked: the words take full strength, with the red dot before them (4.4) */
+.give-form .hint.is-bad { display: flex; align-items: baseline; gap: 8px; color: var(--fg); }
+.give-form .hint.is-bad::before { content: ""; flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 999px; background-color: #ef4444; }
 
 /* ==========================================================================
    THE OBJECT. One component, three sizes, built natively at each.
@@ -501,6 +507,10 @@ html.anim .env-sealed .o-card { visibility: visible; }
 .lg .sw { flex: none; width: 13px; height: 13px; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--rule); }
 .lg .sw.is-started { background-color: var(--fg); box-shadow: none; }
 .lg .sw.is-given { box-shadow: inset 0 0 0 1.5px var(--fg); }
+.lg .sw.is-failed { box-shadow: inset 0 0 0 1.5px var(--fg), 0 0 0 1px var(--bg), 0 0 0 3px #ef4444; }
+/* the legend's Next is a seat of its own, ringed as the shelf's next square is */
+.lg .lg-seat { --tile: 13px; flex: none; border-radius: 2px; }
+.lg .lg-seat::after { border-radius: 2px; box-shadow: 0 0 0 1px var(--bg), 0 0 0 3px var(--acc); }
 .lg .lab b { display: inline-grid; overflow: hidden; margin-left: 6px; font-weight: 400; color: var(--fg); }
 .fig { display: inline-grid; overflow: hidden; vertical-align: bottom; font-weight: inherit; }
 .fig > span { grid-area: 1 / 1; }
@@ -514,13 +524,33 @@ html.anim .env-sealed .o-card { visibility: visible; }
 .reg { margin-top: 44px; box-shadow: inset 0 1px 0 var(--rule2); }
 .reg-h { display: flex; align-items: baseline; justify-content: space-between; padding: 14px 0 6px; }
 .rl { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 12px 0; box-shadow: inset 0 -1px 0 var(--rule); }
-.rl .nm { display: flex; align-items: center; font-size: 17px; line-height: 24px; font-weight: 600; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rl .sub { font-size: 15px; line-height: 20px; color: var(--fg2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rl .nm { display: flex; flex-wrap: wrap; align-items: center; font-size: 17px; line-height: 24px; font-weight: 600; color: var(--fg); }
+.rl .sub { font-size: 15px; line-height: 20px; color: var(--fg2); }
 .rl .st { text-align: right; }
 .rl .st .p15 { color: var(--fg); white-space: nowrap; }
 .rl .st .lab { display: block; margin-top: 2px; }
+.rl .st .st-new { display: flex; justify-content: flex-end; align-items: center; }
+.rl .st .new-tag { margin-left: 0; margin-right: 8px; }
 .rl.is-new { box-shadow: inset 0 -1px 0 var(--rule), inset 2px 0 0 #6f68ee; padding-left: 14px; }
 .new-tag { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; margin-left: 8px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--rule2); font-family: var(--mono); font-weight: 400; font-size: 11px; line-height: 16px; letter-spacing: 0.08em; color: var(--fg); }
+
+/* long names stay one unit; the give headline never grows past 80 (4.5) */
+.nm-keep { display: inline-block; max-width: 100%; }
+.give-head { min-height: 80px; }
+.give-head.is-28 { font-size: 28px; line-height: 36px; letter-spacing: -0.02em; }
+.give-head.is-20 { font-size: 20px; line-height: 30px; letter-spacing: -0.015em; }
+.give-head.is-17 { font-size: 17px; line-height: 24px; letter-spacing: 0; }
+/* the correction path (4.6) */
+.fix { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 24px; }
+.confirm { margin-top: 24px; padding-top: 16px; box-shadow: inset 0 1px 0 var(--rule2); max-width: 540px; scroll-margin-bottom: 32px; }
+.confirm .btn { scroll-margin-bottom: 32px; }
+.confirm .s13 { margin-top: 6px; }
+.confirm .acts { margin-top: 16px; }
+/* the register at rest: a stand-in (4.10) */
+.counter.is-rest { grid-template-columns: minmax(0, 1fr) auto; column-gap: 72px; }
+.counter.is-rest .cw { max-width: 640px; }
+.counter.is-rest .p17 { margin-top: 16px; }
+.reg-standin { margin-bottom: 20px; padding-bottom: 12px; box-shadow: inset 0 -1px 0 var(--rule2); }
 
 /* handover */
 .hand { display: grid; grid-template-columns: minmax(0, 1fr) 400px; column-gap: 72px; padding: 40px 72px 56px; align-items: start; }
@@ -531,6 +561,12 @@ html.anim .env-sealed .o-card { visibility: visible; }
 .code-big { margin-top: 6px; font-family: var(--mono); font-size: 38px; line-height: 40px; letter-spacing: 0; color: var(--fg); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .link-txt { margin-top: 6px; font-family: var(--mono); font-size: 13px; line-height: 18px; color: var(--fg2); overflow-wrap: normal; word-break: normal; }
 .kit-more { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.msg-txt { margin-top: 6px; font-size: 15px; line-height: 20px; color: var(--fg); max-width: 440px; }
+.kit-btns { display: grid; gap: 8px; align-content: end; }
+.call-k { margin-top: 12px; }
+.call { margin-top: 4px; max-width: 440px; }
+.kit-end { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 24px; padding-top: 20px; box-shadow: inset 0 1px 0 var(--rule2); }
+.kit-end .s13 { flex-basis: 100%; }
 .kit-note { margin-top: 24px; display: grid; gap: 12px; max-width: 540px; }
 .hand-obj { padding-top: 28px; display: flex; flex-direction: column; align-items: center; }
 .hand-obj .obj-cap { width: var(--capw, 352px); }
@@ -539,6 +575,8 @@ html.anim .env-sealed .o-card { visibility: visible; }
 
 /* the view turned to the couple */
 .show { position: absolute; inset: 0; z-index: 70; background-color: #111111; }
+/* behind the view the venue's envelope is not drawn: one seal on screen */
+.is-showing #card, .is-showing #card .o-card { visibility: hidden; }
 .show-frame { position: sticky; top: 0; min-height: 100vh; display: flex; flex-direction: column; }
 .show-top { display: flex; align-items: center; justify-content: space-between; height: 72px; padding: 0 32px; flex: none; }
 .show-main { flex: 1; display: flex; align-items: center; justify-content: center; gap: 96px; padding: 0 40px 48px; }
@@ -548,6 +586,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
 .qr-tile { display: inline-block; padding: 12px; border-radius: 12px; background-color: #ffffff; }
 .show-text .qr-tile { margin-top: 24px; }
 .show-code { margin-top: 22px; }
+.show-url { margin-top: 10px; font-family: var(--mono); font-size: 15px; line-height: 20px; color: var(--fg); }
 .show-code .s13 { max-width: 340px; }
 .show-code .code-big { font-size: 28px; line-height: 36px; }
 
@@ -647,6 +686,19 @@ html.anim .env-sealed .o-card { visibility: visible; }
 .sheet-foot { position: absolute; left: 45px; right: 45px; bottom: 48px; display: flex; justify-content: space-between; align-items: baseline; }
 .sheet-foot .lab { color: rgba(17, 17, 17, 0.62); }
 .sheet .wm { color: #111111; --acc: #4f46e5; }
+/* on paper every small word is printed in full-strength ink */
+.sheet, .sheet .g-paper { --fg: #111111; --fg2: #111111; --fg3: #111111; }
+.sheet .s13, .sheet .lab, .sheet .f-k, .pc .s13, .pc-qr .s13, .sheet [data-f] { color: #111111; }
+.sheet-seal { position: absolute; left: 45px; right: 45px; top: 612px; display: flex; align-items: center; justify-content: space-between; }
+/* the plan's square, in outline: ink is spent only on its edge */
+.print-seal { display: block; width: 24px; height: 24px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px #111111; }
+
+@media (forced-colors: active) {
+  .o-card, .o-body, .btn, .btn-give, .field, .em-btn { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .btn[aria-pressed="true"] { outline-width: 3px; outline-color: Highlight; }
+  svg.qr, .qr-tile { forced-color-adjust: none; }
+  .seal-face { border: 2px solid CanvasText; }
+}
 
 @page { size: A4 portrait; margin: 0; }
 @media print {
@@ -656,14 +708,20 @@ html.anim .env-sealed .o-card { visibility: visible; }
   .pr, .pr-desk, .sheet-clip, .sheet-box { display: block; position: static; margin: 0 !important; padding: 0 !important; width: auto !important; height: auto !important; min-height: 0; overflow: visible; transform: none !important; background-color: #ffffff; }
   [data-print-sheet] { position: relative; left: 0; top: 0; width: 210mm; height: 296mm; overflow: hidden; transform: none !important; box-shadow: none; break-inside: avoid; }
   * { animation: none !important; transition: none !important; }
+  /* the couple's pages print as ink on white */
+  .cp-page, .cp-page * { color: #111111 !important; }
+  .cp-page { background-color: #ffffff !important; }
+  /* its buttons print as outlined ink, with no fill */
+  .cp-page .btn, .cp-page .btn.is-solid, .cp-page .btn-give { background: none !important; box-shadow: inset 0 0 0 1.5px #111111 !important; color: #111111 !important; }
 }
 
 /* ==========================================================================
    EMAIL: the inbox as it arrives, then the message itself (a paper letter
    with an ink photograph of the sealed envelope)
    ========================================================================== */
-.mailpage { min-height: 100vh; background-color: #f4f4f5; color: #111111; }
-.mailpage.is-dark { background-color: #0f0f10; color: #ffffff; }
+.mailpage { min-height: 100vh; background-color: #f4f4f5; color: #111111; --fg: #111111; }
+.mailpage.is-dark { background-color: #0f0f10; color: #ffffff; --fg: #ffffff; }
+.em-imgl { display: block; }
 .mail { max-width: 600px; margin: 0 auto; }
 .inbox { display: flex; gap: 12px; padding: 18px 24px; background-color: #ffffff; box-shadow: inset 0 -1px 0 #d4d4d8; }
 .is-dark .inbox { background-color: #161618; box-shadow: inset 0 -1px 0 #3f3f46; }
@@ -877,19 +935,28 @@ html.anim .env-sealed .o-card { visibility: visible; }
   var ME = { name: "Dara Flynn", first: "Dara", role: "Coordinator", initials: "DF" };
   var YEAR = { allowance: 80, started: 16, failed: 1, waiting: 7, renews: "1 March 2028" };
   var REG = [
-    { nm: "Niamh & Ruairí", sub: "Wedding 21 May 2028", st: "Not started", how: "By hand · Yesterday" },
-    { nm: "Emma & Oisín", sub: "No wedding date yet", st: "Not started", how: "By hand · 9 Apr" },
+    { nm: "Niamh & Ruairí", sub: "Wedding 21 May 2028", st: "Not started", how: "Given 13 Apr" },
+    { nm: "Emma & Oisín", sub: "No wedding date yet", st: "Not started", how: "Given 9 Apr" },
+    { nm: "Clodagh & Marcus", sub: "Wedding 16 Oct 2027", st: "Not started", how: "Not delivered · 12 Apr", given: "12 April", undelivered: true },
   ];
+  /* the clock the study stands at, and the session: the plans made since the
+     page opened. A scene after the give, loaded directly, stands for one made. */
+  var CLOCK = new Date(Date.UTC(2027, 3, 14));
+  var SN = 0, SS = 0, MADE = [];
+  function cnt(k) { return { started: YEAR.started + SS, waiting: YEAR.waiting + k - SS, given: YEAR.started + YEAR.waiting + k, left: YEAR.allowance - YEAR.started - YEAR.waiting - k }; }
+  /* the day the shell shows: the study's today, or the venue's next visit */
+  var DAY = { top: "Wednesday 14 April 2027", asof: "As of 14 Apr 2027 · 10:40" };
 
   /* ── the address ──────────────────────────────────────────────────── */
   var Q = new URLSearchParams(location.search);
-  var SCENES = ["give", "mint", "handover", "print", "email", "redeem", "flipped", "start", "gone"];
+  var SCENES = ["give", "mint", "handover", "print", "email", "redeem", "flipped", "start", "gone", "register"];
   var ALIAS = {
     "email-dark": { scene: "email", mode: "dark" }, "email-first": { scene: "email", frame: "first" },
     "email-images-off": { scene: "email", images: "off" }, "email-text": { scene: "email", text: "1" },
     "handover-show": { scene: "handover", show: "1" }, "gone-started": { scene: "gone", why: "started" },
     "redeem-nonames": { scene: "redeem", names: "0" }, "flipped-nonames": { scene: "flipped", names: "0" },
     "redeem-opened": { scene: "redeem", opened: "1" }, "redeem-opened-nonames": { scene: "redeem", opened: "1", names: "0" },
+    "register-started": { scene: "register", started: "1" },
   };
   var al = ALIAS[Q.get("state")] || (SCENES.indexOf(Q.get("state")) >= 0 ? { scene: Q.get("state") } : {});
   function opt(k) { return Q.has(k) ? Q.get(k) : al[k]; }
@@ -900,6 +967,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
     names: opt("names") !== "0", why: opt("why") === "started" ? "started" : "withdrawn",
     motionOff: Q.get("motion") === "off", at: Q.has("at") ? Math.max(0, +Q.get("at") || 0) : null,
     opened: opt("opened") === "1",
+    arrive: Q.get("arrive"), started: Q.get("started") === "1", press0: Q.get("press") === "0", edit: Q.get("edit") === "1",
   };
   /* the couple's side: no input lands a moment here (still() returns) */
   var COUPLE = ["redeem", "flipped", "start", "gone"];
@@ -1056,17 +1124,20 @@ html.anim .env-sealed .o-card { visibility: visible; }
   function parseDay(text) {
     var t = String(text || "").trim().toLowerCase().replace(/,/g, " ").replace(/\s+/g, " ");
     if (!t) return null;
+    t = t.replace(/^(mon|tue|wed|thu|fri|sat|sun)[a-z]* /, "").replace(/\bof\b/g, " ").replace(/(\d)(st|nd|rd|th)\b/g, "$1").replace(/\s+/g, " ").trim();
     var m, y, mo, d;
+    var month = function (w) { return w.length >= 3 ? MONTHS.findIndex(function (n) { return n.toLowerCase().indexOf(w) === 0; }) : -1; };
     if ((m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) { y = +m[1]; mo = +m[2] - 1; d = +m[3]; }
-    else if ((m = t.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})$/))) { d = +m[1]; mo = +m[2] - 1; y = +m[3]; }
-    else if ((m = t.match(/^(?:[a-z]+ )?(\d{1,2})(?:st|nd|rd|th)? ([a-z]+) (\d{4})$/))) {
-      d = +m[1]; y = +m[3];
-      mo = MONTHS.findIndex(function (n) { return m[2].length >= 3 && n.toLowerCase().indexOf(m[2]) === 0; });
-    } else return false;
+    else if ((m = t.match(/^(\d{1,2})[\/.\- ](\d{1,2})[\/.\- ](\d{4}|\d{2})$/))) { d = +m[1]; mo = +m[2] - 1; y = +m[3]; }
+    else if ((m = t.match(/^(\d{1,2}) ([a-z]+)(?: (\d{4}|\d{2}))?$/))) { d = +m[1]; mo = month(m[2]); y = m[3] ? +m[3] : null; }
+    else if ((m = t.match(/^([a-z]+) (\d{1,2})(?: (\d{4}|\d{2}))?$/))) { d = +m[2]; mo = month(m[1]); y = m[3] ? +m[3] : null; }
+    else return false;
     if (mo < 0 || mo > 11 || d < 1 || d > 31) return false;
+    if (y === null) return "year";
+    if (y < 100) y += 2000;
     var dt = new Date(Date.UTC(y, mo, d));
     if (dt.getUTCMonth() !== mo) return false;
-    return { y: y, m: mo, d: d, wd: dt.getUTCDay() };
+    return { y: y, m: mo, d: d, wd: dt.getUTCDay(), past: dt < CLOCK };
   }
   function longDay(p) { return p.d + " " + MONTHS[p.m] + " " + p.y; }
 
@@ -1352,7 +1423,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
      revert at 1400 with a 140 fade. */
   function doCopy(btn) {
     var what = btn.getAttribute("data-copy");
-    copyText(what === "link" ? LINK : CODE);
+    copyText(what === "link" ? LINK : what === "message" ? msgSentence() + " " + LINK : CODE);
     var cp = $(".cp", btn);
     cp.classList.add("is-done");
     /* the check is wiped on from the left: its mask slides in one way, the mark the other */
@@ -1366,7 +1437,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
       if (!anim) $(".b-sel", code).animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: EASE });
     }
     if (!anim) $(".cp-done", btn).animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: EASE });
-    say(what === "link" ? "Link copied." : "Code copied.");
+    say(what === "link" ? "Link copied." : what === "message" ? "Message copied, with their link." : "Code copied.");
     clearTimeout(copyT.get(btn));
     copyT.set(btn, setTimeout(function () {
       cp.classList.remove("is-done");
@@ -1378,16 +1449,16 @@ html.anim .env-sealed .o-card { visibility: visible; }
   /* ── the venue's shell ───────────────────────────────────────────── */
   function shellHTML(inner, given, here, crumb) {
     var places = ["Home", "Plans", "Insights", "Team", "Account"].map(function (p) { return [p, p === (here || "Home")]; });
-    var plans = given === "anim" ? '<span class="pl-n" aria-hidden="true"><span class="d-old" data-old-n>23</span><span data-new-n>24</span></span>' : '<span class="pl-n" aria-hidden="true"><span>' + (given ? 24 : 23) + "</span></span>";
+    var plans = given === "anim" ? '<span class="pl-n" aria-hidden="true"><span class="d-old" data-old-n>' + cnt(SN - 1).given + "</span><span data-new-n>" + cnt(SN).given + "</span></span>" : '<span class="pl-n" aria-hidden="true"><span>' + cnt(SN).given + "</span></span>";
     var rail = '<nav class="rail g-ink" aria-label="Places"><div class="rail-head"><a class="wm" href="?scene=give">signal studio</a></div>' +
       '<div class="rail-venue"><p class="lab">Venue</p><p class="v-name">' + esc(VENUE) + "</p></div>" +
       '<ul class="places">' + places.map(function (p) {
         return '<li><a class="place" href="?scene=give"' + (p[1] ? ' aria-current="page"' : "") + '><span class="pl-l">' + p[0] + "</span>" +
           (p[0] === "Plans" ? '<i class="pl-dot" aria-hidden="true"></i><span class="sr">, one not delivered</span>' + plans : "") + "</a></li>";
       }).join("") + "</ul>" +
-      '<div class="rail-foot"><div class="me"><span class="av" aria-hidden="true">' + ME.initials + '</span><span><span class="me-n">' + ME.name + '</span><span class="me-r">' + ME.role + '</span></span></div><p class="lab asof">As of 14 Apr 2027 · 10:40</p></div></nav>';
+      '<div class="rail-foot"><div class="me"><span class="av" aria-hidden="true">' + ME.initials + '</span><span><span class="me-n">' + ME.name + '</span><span class="me-r">' + ME.role + '</span></span></div><p class="lab asof">' + DAY.asof + '</p></div></nav>';
     var crumbs = crumb || "Home";
-    var top = '<header class="topbar"><p class="crumb"><span>' + esc(VENUE) + "</span><i>/</i><b>" + crumbs + '</b></p><p class="lab">Wednesday 14 April 2027</p></header>' +
+    var top = '<header class="topbar"><p class="crumb"><span>' + esc(VENUE) + "</span><i>/</i><b>" + crumbs + '</b></p><p class="lab">' + DAY.top + '</p></header>' +
       '<header class="mtop"><a class="wm" href="?scene=give">signal studio</a><span class="v">' + esc(VENUE) + "</span></header>" +
       '<nav class="mplaces" aria-label="Places"><ul>' + places.map(function (p) {
         return '<li><a class="mplace" href="?scene=give"' + (p[1] ? ' aria-current="page"' : "") + ">" + p[0] + (p[0] === "Plans" ? '<i class="pl-dot" aria-hidden="true"></i><span class="sr">, one not delivered</span>' : "") + "</a></li>";
@@ -1398,9 +1469,9 @@ html.anim .env-sealed .o-card { visibility: visible; }
   /* ── the year: numeral, shelf, legend ────────────────────────────── */
   function seatKinds(after) {
     var k = [], i;
-    for (i = 0; i < YEAR.started; i++) k.push("started");
+    for (i = 0; i < YEAR.started + SS; i++) k.push("started");
     k.push("failed");
-    for (i = 0; i < YEAR.waiting - YEAR.failed; i++) k.push("given");
+    for (i = 0; i < YEAR.waiting - YEAR.failed + SN - SS - (after ? 1 : 0); i++) k.push("given");
     if (after) k.push("new");
     while (k.length < YEAR.allowance) k.push("left");
     var next = k.indexOf("left"); k[next] = "next";
@@ -1410,7 +1481,8 @@ html.anim .env-sealed .o-card { visibility: visible; }
     var kinds = seatKinds(after), ni = kinds.indexOf("new");
     /* the wave's nearest squares: the one before the seat that emptied (not across a row's start), and the ones above and below */
     var near = ni < 0 ? [] : [ni % 10 ? ni - 1 : -1, ni - 10, ni + 10].filter(function (j) { return j >= 0 && j < kinds.length; });
-    return '<div class="shelf" role="img" aria-label="' + (after ? "80 squares, one for each plan this year: 16 started, 8 given and not started, 56 left." : "80 squares, one for each plan this year: 16 started, 7 given and not started, 57 left.") + '">' +
+    var c = cnt(SN);
+    return '<div class="shelf" role="img" aria-label="80 squares, one for each plan this year: ' + c.started + " started, " + c.waiting + " given and not started, " + c.left + ' left.">' +
       kinds.map(function (kind, i) {
         if (kind === "new") return '<i class="seat is-given" data-seat="' + i + '" data-new-seat><b></b><s class="was-next"></s></i>';
         var cls = kind === "next" ? "is-left is-next" : "is-" + kind;
@@ -1422,54 +1494,132 @@ html.anim .env-sealed .o-card { visibility: visible; }
     return after && a !== b ? "<b" + c + '><span class="d-old" data-old>' + a + "</span><span data-new>" + b + "</span></b>" : "<b" + c + "><span>" + b + "</span></b>";
   }
   function legendHTML(after) {
+    var n = cnt(SN), w = after ? cnt(SN - 1) : n;
     return '<div class="lgd" aria-hidden="true">' +
-      '<span class="lg"><i class="sw is-started"></i><span class="lab">Started' + figSwap(16, 16, after) + "</span></span>" +
-      '<span class="lg"><i class="sw is-given"></i><span class="lab">Not started' + figSwap(7, after ? 8 : 7, after) + "</span></span>" +
-      '<span class="lg"><i class="sw"></i><span class="lab">Left' + figSwap(57, after ? 56 : 57, after) + "</span></span></div>";
+      '<span class="lg"><i class="sw is-started"></i><span class="lab">Started' + figSwap(w.started, n.started, after) + "</span></span>" +
+      '<span class="lg"><i class="sw is-given"></i><span class="lab">Not started' + figSwap(w.waiting, n.waiting, after) + "</span></span>" +
+      '<span class="lg"><i class="sw"></i><span class="lab">Left' + figSwap(w.left, n.left, after) + "</span></span>" +
+      '<span class="lg"><i class="sw is-failed"></i><span class="lab">Not delivered</span></span>' +
+      '<span class="lg"><i class="seat is-left is-next lg-seat"></i><span class="lab">Next</span></span></div>';
   }
   function numeralHTML(after) {
-    var digits = after ? '<span class="dg"><span>5</span></span><span class="dg" data-roll><span class="d-old" data-old>7</span><span data-new>6</span></span>' : '<span class="dg"><span>5</span></span><span class="dg"><span>7</span></span>';
-    return '<p class="numeral"><span aria-hidden="true" style="display:contents">' + digits + '<i class="stop"></i></span><span class="sr">' + (after ? 56 : 57) + " plans left</span></p>";
+    var nw = String(cnt(SN).left), od = String(after ? cnt(SN - 1).left : nw);
+    var digits = nw.split("").map(function (c, i) {
+      var o = od.charAt(od.length - nw.length + i);
+      return after && o !== c ? '<span class="dg" data-roll><span class="d-old" data-old>' + o + "</span><span data-new>" + c + "</span></span>" : '<span class="dg"><span>' + c + "</span></span>";
+    }).join("");
+    return '<p class="numeral"><span aria-hidden="true" style="display:contents">' + digits + '<i class="stop"></i></span><span class="sr">' + nw + " plans left</span></p>";
   }
+  /* once the moment has landed, the figures it rolled away leave the page */
+  function dropOld() { $$("[data-old], [data-old-n]").forEach(function (e) { e.remove(); }); }
   function yearHTML(after) {
+    var n = cnt(SN), w = after ? cnt(SN - 1) : n;
     return '<section class="year" aria-labelledby="y-k"><p class="k kick" id="y-k">Your plans this year</p>' + numeralHTML(after) +
-      '<p class="unit">Left of 80</p><p class="s13">' + figSwap(23, after ? 24 : 23, after, "fig") + " of 80 given. They renew on " + YEAR.renews + ".</p>" +
+      '<p class="unit">Left of 80</p><p class="s13">' + figSwap(w.given, n.given, after, "fig") + " of 80 given. They renew on " + YEAR.renews + ".</p>" +
       shelfHTML(after) + legendHTML(after) + '<p class="s13 q lgd-note">One square is one plan.</p></section>';
   }
 
   /* ── GIVE: the counter. The card writes itself as Dara types ──────── */
   var G = { names: DRAFT.names, wedding: DRAFT.wedding, error: "" };
-  function giveHead() { var n = String(G.names).trim(); return n ? "A plan for " + esc(n) + "." : "Who is it for?"; }
-  function dateEcho() {
+  function giveHead() { var n = String(G.names).trim(); return n ? 'A plan for <span class="nm-keep">' + esc(n) + ".</span>" : "Who is it for?"; }
+  /* the date's hint: plain while it is typed, marked once typing pauses (4.4) */
+  function dateKind() {
     var p = parseDay(G.wedding);
-    if (p === null) return "It goes on their card. It doesn't change how long their plan runs.";
-    if (p === false) return "Write it like 10 June 2028.";
-    return DAYS[p.wd] + " " + longDay(p) + ". It goes on their card and doesn't change how long their plan runs.";
+    if (p === null) return "empty";
+    if (p === false) return "unread";
+    if (p === "year") return "year";
+    return p.past ? "past" : "read";
   }
-  function cardDate() { var p = parseDay(G.wedding); return p ? longDay(p) : ""; }
+  function dateEcho(marked) {
+    var p = parseDay(G.wedding), k = dateKind();
+    if (k === "empty") return "It goes on their card. It doesn't change how long their plan runs.";
+    if (k === "read") return DAYS[p.wd] + " " + longDay(p) + ". It goes on their card and doesn't change how long their plan runs.";
+    if (!marked) return "Write it like 10 June 2028.";
+    if (k === "past") return DAYS[p.wd] + " " + longDay(p) + ". That day has passed. Check the year.";
+    if (k === "year") return "Add the year, like 10 June 2028.";
+    return G.held === G.wedding ? "That doesn't read as a date. Fix it or clear it, or press again to make their plan without a date." : "That doesn't read as a date. Write it like 10 June 2028, or clear the field.";
+  }
+  var DATE_PROP = { past: "date-past", year: "date-year", unread: "date-unread" };
+  function markDate(on) {
+    var i = $("#wedding"), h = $("#wedding-echo"); if (!i || !h) return;
+    var k = dateKind(), bad = on && (k === "past" || k === "year" || k === "unread");
+    G.marked = !!on;
+    h.textContent = dateEcho(on);
+    h.classList.toggle("is-bad", bad);
+    if (bad) { i.setAttribute("aria-invalid", "true"); h.setAttribute("data-proposal", G.held === G.wedding && k === "unread" ? "date-unread-held" : DATE_PROP[k]); }
+    else { i.removeAttribute("aria-invalid"); h.removeAttribute("data-proposal"); }
+  }
+  function cardDate() { var p = parseDay(G.wedding); return p && p.y ? longDay(p) : ""; }
+  /* the register as the duplicate check reads it: a name's letters, without accents or case */
+  function nkey(label) { return parts(label).map(function (x) { return x.normalize("NFD").replace(/\p{M}+/gu, "").toLocaleLowerCase("en-IE").replace(/[^\p{L}\p{N}]+/gu, " ").trim(); }).filter(Boolean).sort().join("|"); }
+  function sameCouple(label) {
+    var k = nkey(label); if (!k) return null;
+    var mine = MADE.filter(function (m) { return m.st !== "back" && G.mode !== "edit"; }).map(function (m) { return { nm: m.nm, given: "today", st: m.st === "started" ? "Started" : "Not started" }; });
+    return mine.concat(REG).find(function (r) { return nkey(r.nm) === k; }) || null;
+  }
+  function dupText(r) {
+    var one = parts(r.nm).length < 2, have = one ? " already has" : " already have";
+    if (/^Started/.test(r.st)) return r.nm + have + " a plan from you. " + (one ? "It was started" : "They started it") + " on " + (r.started || "9 April") + ". Making another takes a second square.";
+    return r.nm + have + " a plan from you, given " + (r.given || "today") + (r.undelivered ? ", not delivered and not started." : " and not started.") + " Making another takes a second square.";
+  }
+  function dupHTML() {
+    var r = sameCouple(G.names); if (!r) return "";
+    return '<p class="f-note" id="names-dup" data-dup data-proposal="dup-note"><i class="dot-warn" aria-hidden="true"></i><span>' + esc(dupText(r)) + "</span></p>";
+  }
+  function namesDescribed() { return [G.error ? "names-error" : "", sameCouple(G.names) ? "names-dup" : ""].filter(Boolean).join(" "); }
+  var dupWas = false, dupT;
+  function liveDup() {
+    var inp = $("#names"); if (!inp) return;
+    var old = $("#names-dup"); if (old) old.remove();
+    var html = dupHTML(), at = $("#names-error") || inp;
+    if (html) at.insertAdjacentHTML("afterend", html);
+    var d = namesDescribed(); if (d) inp.setAttribute("aria-describedby", d); else inp.removeAttribute("aria-describedby");
+    var r = sameCouple(G.names), now = !!r;
+    clearTimeout(dupT);
+    if (now && !dupWas) dupT = setTimeout(function () { say(r.nm + (parts(r.nm).length < 2 ? " already has" : " already have") + " a plan from you."); }, 500);
+    dupWas = now;
+  }
   function giveCard() {
     return objHTML({ size: vSize(), names: G.names, date: cardDate(), blankDate: true, back: "sealed", id: "card", label: "The card they receive" });
   }
   function giveFormHTML() {
+    var edit = G.mode === "edit", n = cnt(SN);
     var err = G.error ? '<p class="f-err" id="names-error"><i class="dot-bad" aria-hidden="true"></i>' + esc(G.error) + "</p>" : "";
-    var go = '<div class="go"><button type="submit" class="btn-give is-56' + (phone() ? " is-wide" : "") + '">Make their plan</button>' + (phone() ? "" : '<p class="s13">This is plan 24 of 80. 56 will be left.</p>') + "</div>";
+    var said = edit ? '<p class="s13" data-proposal="edit-note">No new plan is made. Their link and code stay the same.</p>' : "<p class=\"s13\">This is plan " + (n.given + 1) + " of 80. " + (n.left - 1) + " will be left.</p>";
+    var btn = edit ? '<button type="submit" class="btn is-solid is-56">Save the change</button>' : '<button type="submit" class="btn-give is-56' + (phone() ? " is-wide" : "") + '">Make their plan</button>';
+    var go = '<div class="go">' + btn + (phone() ? "" : said) + "</div>" + (edit ? '<div><button type="button" class="tl" data-act="keep-names">Keep it as it was</button></div>' : "");
+    var desc = namesDescribed();
     return '<form class="give-form" data-form="give" novalidate>' +
-      '<div><label class="f-label" for="names">Their names</label><input class="field is-56" id="names" name="names" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Like Orla &amp; Conor" value="' + esc(G.names) + '"' + (G.error ? ' aria-invalid="true" aria-describedby="names-error"' : "") + ">" + err + "</div>" +
+      '<div><label class="f-label" for="names">Their names</label><input class="field is-56" id="names" name="names" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Like Orla &amp; Conor" value="' + esc(G.names) + '"' + (G.error ? ' aria-invalid="true"' : "") + (desc ? ' aria-describedby="' + desc + '"' : "") + ">" + err + dupHTML() + "</div>" +
       (phone() ? '<div class="ph-card">' + giveCard() + '<div class="obj-cap"><i class="sq" aria-hidden="true"></i><p class="s13">As they receive it. The ringed square of your 80 seals it.</p></div></div>' : "") +
-      '<div><label class="f-label" for="wedding">Wedding date <span class="q">if you know it</span></label><input class="field" id="wedding" name="wedding" type="text" autocomplete="off" placeholder="Like 10 June 2028" value="' + esc(G.wedding) + '" aria-describedby="wedding-echo"><p class="s13 hint" id="wedding-echo">' + esc(dateEcho()) + "</p></div>" +
-      '<fieldset><legend class="f-label">How it reaches them</legend><div class="how">' +
+      '<div><label class="f-label" for="wedding">Wedding date <span class="q">if you know it</span></label><input class="field" id="wedding" name="wedding" type="text" autocomplete="off" placeholder="Like 10 June 2028" value="' + esc(G.wedding) + '" aria-describedby="wedding-echo"><p class="s13 hint" id="wedding-echo">' + esc(dateEcho(false)) + "</p></div>" +
+      (edit ? "" : '<fieldset><legend class="f-label">How it reaches them</legend><div class="how">' +
       '<label class="how-b is-on"><input type="radio" name="how" value="hand" checked>Hand it over</label>' +
       '<label class="how-b"><input type="radio" name="how" value="email" disabled aria-describedby="how-note">Email it<span class="how-off">OFF</span></label></div>' +
-      '<p class="s13 hint" id="how-note">You get a link and a code to copy, text, show or print. Email isn\'t switched on for ' + esc(VENUE) + ".</p></fieldset>" +
-      (phone() ? '<div class="sticky-go">' + go + '<p class="s13">This is plan 24 of 80. 56 will be left.</p></div>' : go) +
+      '<p class="s13 hint" id="how-note">You get a link and a code to copy, text, show or print. Email isn\'t switched on for ' + esc(VENUE) + ".</p></fieldset>") +
+      (phone() ? '<div class="sticky-go">' + go + said + "</div>" : go) +
       "</form>";
   }
   function giveHTML() {
-    var words = '<div class="cw"><p class="k kick">Give a plan · Plan 24 of 80</p><h1 class="h38" id="head" tabindex="-1" data-head>' + giveHead() + "</h1>" + giveFormHTML() + "</div>";
+    var edit = G.mode === "edit", n = cnt(SN);
+    var words = '<div class="cw"><p class="k kick">' + (edit ? "Their plan · Not started" : "Give a plan · Plan " + (n.given + 1) + " of 80") + '</p><h1 class="h38 give-head" id="head" tabindex="-1" data-head>' + (edit ? "Change their names or date." : giveHead()) + "</h1>" + giveFormHTML() + "</div>";
     if (phone()) return shellHTML('<div class="counter">' + words + "</div>", false, "Home", "Give a plan");
     var card = '<div class="co is-give">' + giveCard() +
-      '<div class="obj-cap"><i class="sq" aria-hidden="true"></i><p class="s13">As they receive it. When you make their plan, it goes into its envelope and the ringed square of your 80 seals it.</p></div></div>';
-    return shellHTML('<div class="counter">' + words + card + yearHTML(false) + "</div>", false, "Home", "Give a plan");
+      '<div class="obj-cap"><i class="sq" aria-hidden="true"></i><p class="s13">' + (edit ? "As they receive it. The square that sealed it stays the same." : "As they receive it. When you make their plan, it goes into its envelope and the ringed square of your 80 seals it.") + "</p></div></div>";
+    return shellHTML('<div class="counter">' + words + card + yearHTML(false) + "</div>", false, "Home", edit ? "Change a plan" : "Give a plan");
+  }
+  /* the headline never grows past two lines of 40, so the form under it never moves (4.5) */
+  function fitHead() {
+    var h = $(".give-head"); if (!h || G.mode === "edit") return;
+    h.classList.remove("is-28", "is-20", "is-17");
+    ["is-28", "is-20", "is-17"].some(function (c, i, a) { if (h.scrollHeight <= 81) return true; if (i) h.classList.remove(a[i - 1]); h.classList.add(c); return false; });
+  }
+  /* the handover's headline: 64 when the names hold one line there, else 38 (4.5) */
+  function fitHand() {
+    var h = $(".hand-head"); if (!h) return;
+    var u = $(".nm-keep", h), lh = function () { return parseFloat(getComputedStyle(h).lineHeight); };
+    h.classList.remove("h38"); h.classList.add("h64");
+    if (!(wide() && innerHeight >= 860) || (u && u.getBoundingClientRect().height > lh() * 1.5)) { h.classList.remove("h64"); h.classList.add("h38"); }
   }
   function liveCard(prevNames) {
     var ob = $("#card"); if (!ob) return;
@@ -1488,28 +1638,42 @@ html.anim .env-sealed .o-card { visibility: visible; }
       var k = i === 0 ? 0 : now.length - 1, b = i === 0 ? before[0] : before[before.length - 1];
       if (before.length < (i === 0 ? 1 : 2) || b !== now[k]) A(el, [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { d: 140, free: true, fill: "none" });
     });
-    var h = $("#head"); if (h) h.innerHTML = giveHead();
+    var h = $("#head"); if (h && G.mode !== "edit") { h.innerHTML = giveHead(); fitHead(); }
   }
 
   /* ── MINT: the plan is made, sealed, and taken from the year ──────── */
   /* the wedding date Dara typed, if any, in the forms each place needs */
   function wed() {
     var p = parseDay(G.wedding);
-    return p ? { long: longDay(p), short: p.d + " " + MONTHS[p.m].slice(0, 3) + " " + p.y, day: DAYS[p.wd] + " " + longDay(p) } : null;
+    return p && p.y ? { long: longDay(p), short: p.d + " " + MONTHS[p.m].slice(0, 3) + " " + p.y, day: DAYS[p.wd] + " " + longDay(p) } : null;
   }
   function NM() { return String(DRAFT.names || "").trim() || "Orla & Conor"; }
-  function regHTML() {
-    var w = wed();
-    return '<section class="reg" aria-labelledby="reg-k"><div class="reg-h"><p class="lab" id="reg-k">In your register</p><p class="lab">24 plans</p></div><ul>' +
-      '<li class="rl is-new" data-new-row><div><p class="nm">' + esc(NM()) + '<span class="new-tag">New</span></p><p class="sub">' + (w ? "Wedding " + esc(w.short) : "No wedding date yet") + '</p></div><div class="st"><p class="p15">Not started</p><p class="lab">By hand · Today</p></div></li>' +
-      REG.map(function (r) { return '<li class="rl"><div><p class="nm">' + esc(r.nm) + '</p><p class="sub">' + esc(r.sub) + '</p></div><div class="st"><p class="p15">' + esc(r.st) + '</p><p class="lab">' + esc(r.how) + "</p></div></li>"; }).join("") +
-      "</ul></section>";
+  /* a made plan's row: its state and the day, never a time of day */
+  function madeRow(m, isNew, tag) {
+    var p = parseDay(m.wedding), w = p && p.y ? "Wedding " + p.d + " " + MONTHS[p.m].slice(0, 3) + " " + p.y : "No wedding date yet";
+    var st = { made: ["Not started", "Not handed over yet"], handed: ["Not started", "Marked handed over · Today"], back: ["Taken back", "Today"], started: ["Started", "15 Apr"] }[m.st] || ["Not started", "Not handed over yet"];
+    return '<li class="rl' + (isNew ? " is-new" : "") + '"' + (isNew && tag ? " data-new-row" : "") + '><div><p class="nm">' + esc(m.nm) + '</p><p class="sub">' + esc(w) + '</p></div><div class="st"><p class="p15' + (isNew && tag ? ' st-new"><span class="new-tag">New</span>' : '">') + st[0] + '</p><p class="lab">' + st[1] + "</p></div></li>";
+  }
+  function regHTML(o) {
+    o = o || {};
+    var made = MADE.slice().reverse(), rows = made.map(function (m, i) { return madeRow(m, i === 0, !o.rest); });
+    REG.forEach(function (r) { rows.push('<li class="rl"><div><p class="nm">' + esc(r.nm) + '</p><p class="sub">' + esc(r.sub) + '</p></div><div class="st"><p class="p15">' + esc(r.st) + '</p><p class="lab">' + esc(o.rest ? r.how.replace("Yesterday", "13 Apr") : r.how) + "</p></div></li>"); });
+    if (o.max) rows = rows.slice(0, o.max);
+    return '<section class="reg" aria-labelledby="reg-k"><div class="reg-h"><p class="lab" id="reg-k">In your register</p><p class="lab">' + cnt(SN).given + " plans</p></div><ul>" + rows.join("") + "</ul></section>";
+  }
+  function fixHTML() {
+    return '<div class="fix" data-fix><button type="button" class="tl" data-act="change">Change their names or date</button><button type="button" class="tl" data-act="take-back">Take it back</button></div>';
+  }
+  function confirmHTML() {
+    return '<div class="confirm" data-confirm role="group" aria-labelledby="cf-h" aria-describedby="cf-p"><p class="p17" id="cf-h" data-proposal="take-back-ask"><b>Take back the plan for <span class="nm-keep">' + esc(NM()) + "?</span></b></p>" +
+      '<p class="s13" id="cf-p" data-proposal="take-back-says">Their link and code stop working at once. The square goes back on your shelf, and ' + cnt(SN - 1).left + " will be left.</p>" +
+      '<div class="acts"><button type="button" class="btn is-48" data-act="keep">Keep it</button><button type="button" class="btn is-solid is-48" data-act="take-back-yes">Take it back</button></div></div>';
   }
   function mintWords(reg) {
-    return '<div class="cw made" data-made><p class="k kick">Plan made · Today, 10:40</p><h1 class="h38" id="head" tabindex="-1" data-head>Sealed for ' + esc(NM()) + ".</h1>" +
+    return '<div class="cw made" data-made><p class="k kick">Plan made · Today, 10:40</p><h1 class="h38" id="head" tabindex="-1" data-head>Sealed for <span class="nm-keep">' + esc(NM()) + ".</span></h1>" +
       '<p class="p17">Their plan is made and in your register. Show the link and code when you hand it over.</p>' +
       '<div class="acts"><button type="button" class="btn is-solid is-48" data-press>Show the link and code</button><a class="btn is-48" href="?scene=give" data-go="give-another">Give another</a></div>' +
-      '<p class="s13 q acts-note">Showing them is noted in the plan\'s history.</p>' + (reg || "") + "</div>";
+      '<p class="s13 q acts-note" data-proposal="history-note">Showing the link and code is noted in the plan\'s history.</p>' + (reg || "") + "</div>";
   }
   function mintEnv() {
     var w = wed();
@@ -1518,11 +1682,11 @@ html.anim .env-sealed .o-card { visibility: visible; }
   function mintHTML() {
     if (phone()) {
       return shellHTML('<div class="counter">' + mintWords() +
-        '<div class="ph-row"><div>' + mintEnv() + '</div><div class="ph-year">' + numeralHTML(true) + '<p class="unit">Left of 80</p><p class="s13">' + figSwap(23, 24, true, "fig") + " of 80 given. They renew on " + YEAR.renews + ".</p></div></div>" +
+        '<div class="ph-row"><div>' + mintEnv() + '</div><div class="ph-year">' + numeralHTML(true) + '<p class="unit">Left of 80</p><p class="s13">' + figSwap(cnt(SN - 1).given, cnt(SN).given, true, "fig") + " of 80 given. They renew on " + YEAR.renews + ".</p></div></div>" + fixHTML() +
         '<section class="ph-shelf" aria-labelledby="y-k"><p class="lab" id="y-k">Your plans this year</p>' + shelfHTML(true) + legendHTML(true) + "</section>" + regHTML() + "</div>", "anim", "Home", "Plan made");
     }
-    var co = '<div class="co">' + mintEnv() + '<div class="obj-cap" data-cap><i class="sq" aria-hidden="true"></i><p class="s13">Sealed with square 24 of your 80. Their code is on the card inside.</p></div></div>';
-    return shellHTML('<div class="counter">' + mintWords(regHTML()) + co + yearHTML(true) + "</div>", "anim", "Home", "Plan made");
+    var co = '<div class="co">' + mintEnv() + '<div class="obj-cap" data-cap><i class="sq" aria-hidden="true"></i><p class="s13">Sealed with square ' + cnt(SN).given + " of your 80. Their code is on the card inside.</p></div>" + fixHTML() + "</div>";
+    return shellHTML('<div class="counter">' + mintWords(regHTML({ max: 3 })) + co + yearHTML(true) + "</div>", "anim", "Home", "Plan made");
   }
   /* The gift. Desk and tablet, 1400, contact at 1000 (spec W3 4.3):
        0    the words arrive (220); the envelope rises behind the card, 900
@@ -1657,49 +1821,57 @@ html.anim .env-sealed .o-card { visibility: visible; }
   }
   function handCard(pressed) {
     var w = wed();
-    return objHTML({ size: vSize() === "xl" ? "xl" : phone() ? "s" : "m", names: NM(), date: w ? w.long : "", back: pressed ? "venue" : "sealed", face: pressed ? "back" : "front", id: "card", label: "The card made for " + NM() });
+    return objHTML({ size: vSize() === "xl" ? "xl" : phone() ? "s" : "m", env: "sealed", names: NM(), date: w ? w.long : "", back: pressed ? "venue" : "sealed", id: "card", role: "img", label: "Their plan, sealed in its envelope for " + NM() + ", from " + VENUE });
   }
+  /* the message the venue sends: one sentence, a space, the link (decision 8; candidate 1) */
+  function msgSentence() { return NM() + ", " + VENUE + " has given you a wedding plan in Signal Studio, and this link opens it:"; }
   function handHTML(pressed) {
     var nm = esc(NM()), w = wed();
-    var head = '<p class="k kick">Their plan · Not started</p><h1 class="h64" id="head" tabindex="-1" data-head>Hand it to ' + nm + ".</h1>";
+    var head = '<p class="k kick">Their plan · Not started</p><h1 class="h64 hand-head" id="head" tabindex="-1" data-head>Hand it to <span class="nm-keep">' + nm + ".</span></h1>";
     var words;
     if (!pressed) {
-      words = head + '<p class="p17">Their link and code are on the back of their card. Showing them is noted in the plan\'s history.</p>' +
-        '<div class="pre-kit"><button type="button" class="btn is-solid is-56" data-press>Show the link and code</button></div>';
+      words = head + '<p class="p17" data-proposal="hand-sealed">Their plan is sealed. Show the link and code when you are ready to hand it over.</p>' +
+        '<div class="pre-kit"><button type="button" class="btn is-solid is-56" data-press>Show the link and code</button></div>' +
+        '<p class="s13 q acts-note" data-proposal="history-note">Showing the link and code is noted in the plan\'s history.</p>';
     } else {
       words = head + '<p class="p17">Text them the link, read the code out, or turn the screen so they can scan it.</p>' +
         '<div class="kit" data-kit>' +
-        '<div class="kit-row" data-k><div><p class="lab">Code</p><p class="code-big">' + esc(CODE) + "</p></div>" + copyBtn("code", "Copy code", {}) + "</div>" +
-        '<div class="kit-row" data-k><div><p class="lab">Link</p><p class="link-txt">' + linkHTML() + "</p></div>" + copyBtn("link", "Copy link", {}) + "</div>" +
+        '<div class="kit-row is-msg" data-k><div><p class="lab">Message</p><p class="msg-txt" data-proposal="message-1">' + esc(msgSentence()) + '</p><p class="link-txt">' + linkHTML() + "</p></div>" +
+        '<div class="kit-btns">' + copyBtn("message", "Copy a message", {}) + copyBtn("link", "Copy link", {}) + "</div></div>" +
+        '<div class="kit-row is-code" data-k><div><p class="lab">Code</p><p class="code-big">' + esc(CODE) + '</p><p class="lab call-k">To read out on a call</p>' +
+        '<p class="s13 call" data-call data-proposal="call-1">Go to app.signalstudio.ie and make your account. Then open Settings, choose Access code, and type the code I read out.</p></div>' + copyBtn("code", "Copy code", {}) + "</div>" +
         '</div><div class="kit-more" data-k><button type="button" class="btn is-solid is-48" data-act="show">Show to the couple</button><a class="btn is-48" href="?scene=print" data-go="print">Print the card</a></div>' +
-        '<div class="kit-note" data-k><p class="s13">The link is theirs to open. Opened here, it would start the plan on your own account.</p>' +
+        '<div class="kit-tail" data-k><div class="kit-end"><button type="button" class="btn is-48" data-act="done">Done</button><a class="btn is-48" href="?scene=give" data-go="give-another">Give another</a>' +
+        '<p class="s13 q" data-proposal="done-note">Done marks it as handed over in your register. Nothing goes to the couple.</p></div>' +
+        '<div class="kit-note"><p class="s13">The link is theirs to open. Opened here, it would start the plan on your own account.</p>' +
         '<p class="s13">Email isn\'t switched on for ' + esc(VENUE) + ", so this plan goes by link and code.</p>" +
-        '<p class="s13 q">Shown by Dara Flynn just now. The plan\'s history notes each time.</p></div>';
+        '<p class="s13 q" data-proposal="shown-fact">Shown today at 10:40 by Dara Flynn.</p></div></div>';
     }
     var facts = '<dl class="facts"><dt class="lab">For</dt><dd>' + nm + '</dd><dt class="lab">Wedding</dt><dd>' + (w ? esc(w.day) : "No date yet") + '</dd><dt class="lab">Given</dt><dd>Today, 10:40, by Dara</dd><dt class="lab">Standing</dt><dd>Not started</dd></dl>';
     var capw = vSize() === "xl" ? 352 : 296;
-    var obj = '<div class="hand-obj" style="--capw:' + capw + 'px">' + handCard(pressed) + facts + '<div class="obj-cap"><i class="sq" aria-hidden="true"></i><p class="s13">' + (pressed ? "The back of their card. Its code starts their plan, once." : "Their card. The code is on the back.") + "</p></div></div>";
+    var cap = pressed ? '<p class="s13" data-proposal="hand-cap-shown">Still sealed. Its link and code are beside it, for you to pass on.</p>' : '<p class="s13" data-proposal="hand-cap-sealed">Sealed. It is theirs to open.</p>';
+    var obj = '<div class="hand-obj" style="--capw:' + capw + 'px">' + handCard(pressed) + facts + '<div class="obj-cap"><i class="sq" aria-hidden="true"></i>' + cap + "</div>" + fixHTML() + "</div>";
     var show = O.show && pressed ? showHTML() : "";
     return shellHTML('<div class="hand"><div class="cw">' + words + "</div>" + obj + "</div>", true, "Plans", "Plans / " + nm) + show;
   }
   function showHTML() {
     var w = wed();
     var env = objHTML({ size: phone() ? "s" : desk() && innerHeight >= 860 ? "xl" : "m", env: "sealed", names: NM(), date: w ? w.long : "", back: "none", role: "img", label: "Their plan, sealed in its envelope for " + NM() + ", from " + VENUE });
-    var text = '<div class="show-text"><p class="lab">From ' + esc(VENUE) + '</p><h2 class="h38" id="show-h" tabindex="-1">' + esc(NM()) + ", this plan is yours.</h2>" +
+    var text = '<div class="show-text"><p class="lab">From ' + esc(VENUE) + '</p><h1 class="h38" id="show-h" tabindex="-1">' + esc(NM()) + ", this plan is yours.</h1>" +
       '<p class="p17">Scan this with your phone\'s camera to start it.</p>' +
-      '<span class="qr-tile">' + QR.svg(LINK, phone() ? 196 : 216, QR_LABEL) + "</span>" +
-      '<div class="show-code"><p class="s13">Or type this code in Signal Studio, in Settings under Access code:</p><p class="code-big">' + esc(CODE) + "</p></div></div>";
+      '<span class="qr-tile">' + QR.svg(LINK, phone() ? 196 : innerHeight >= 860 ? 264 : 240, QR_LABEL) + '</span><p class="show-url">app.signalstudio.ie</p>' +
+      '<div class="show-code"><p class="s13" data-proposal="show-code">Or go to app.signalstudio.ie, make your account, and type this code in Settings, under Access code:</p><p class="code-big">' + esc(CODE) + "</p></div></div>";
     return '<div class="show g-ink" data-show role="dialog" aria-modal="true" aria-labelledby="show-h"><div class="show-frame">' +
-      '<div class="show-top"><p class="lab">Turned to ' + esc(NM()) + '</p><button type="button" class="btn" data-act="close">Done</button></div>' +
-      '<div class="show-main" data-show-in>' + (phone() ? text + '<div class="show-obj">' + env + "</div>" : '<div class="show-obj">' + env + "</div>" + text) + "</div></div></div>";
+      '<div class="show-top"><span class="wm">signal studio</span><button type="button" class="btn" data-act="close">Close</button></div>' +
+      '<main class="show-main" data-show-in>' + (phone() ? text + '<div class="show-obj">' + env + "</div>" : '<div class="show-obj">' + env + "</div>" + text) + "</main></div></div>";
   }
   /* While the view is turned to the couple, everything else in the App is
      inert and hidden from assistive technology, so focus cannot leave it. */
   function showInert(on) {
     $$("#app > *").forEach(function (el) {
       if (el.matches("[data-show]")) return;
-      if (on) { el.setAttribute("inert", ""); el.setAttribute("aria-hidden", "true"); }
-      else { el.removeAttribute("inert"); el.removeAttribute("aria-hidden"); }
+      if (on) { el.setAttribute("inert", ""); el.setAttribute("aria-hidden", "true"); el.classList.add("is-showing"); }
+      else { el.removeAttribute("inert"); el.removeAttribute("aria-hidden"); el.classList.remove("is-showing"); }
     });
   }
   /* The press: the record entry is written first; 0 the card turns over onto
@@ -1707,18 +1879,18 @@ html.anim .env-sealed .o-card { visibility: visible; }
      staggered 40, Copy live at once. */
   function playPress() {
     O.show = false;
-    paint(handHTML(true));
-    var card = $("#card");
-    say("Their link and code are showing. The plan's history notes the time.");
-    if (!anim) {
-      $$("[data-k]").forEach(function (el) { fade(el); });
-      reducedTurn(card, "back");
-      landWhenDone();
-      return;
-    }
-    turnPath(card, anglePath(0, 180, TURN_V, 3, 900), 900, "turn").anims.forEach(function (a) { MOMENT.push(a); });
+    var before = $("#card") ? $("#card").getBoundingClientRect() : null;
+    paint(handHTML(true), "handover"); fitHand();
+    var card = $("#card"), now = card ? card.getBoundingClientRect() : null;
+    var same = before && now && ["left", "top", "right", "bottom"].every(function (k) { return Math.abs(before[k] - now[k]) <= 1; });
+    say("Their link and code are showing. The time is noted.");
+    if (!anim) { $$("[data-k]").forEach(function (el) { fade(el); }); landWhenDone(); return; }
+    if (same) {
+      A($(".o-arr", card), [{ transform: "none" }, { transform: "scale(0.985)" }], { d: 80, e: "travel", fill: "none" });
+      A($(".o-arr", card), [{ transform: "scale(0.985)" }, { transform: "none" }], { d: 220, delay: 80, fill: "forwards" });
+    } else A(card, [{ opacity: 0 }, { opacity: 1 }], { d: 140 });
     $$("[data-k]").forEach(function (el, i) {
-      A(el, [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { d: 360, delay: 80 + i * 40 });
+      A(el, [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { d: 220, delay: i * 40 });
     });
     landWhenDone();
   }
@@ -1742,6 +1914,8 @@ html.anim .env-sealed .o-card { visibility: visible; }
   function closeShow() {
     var sv = $("[data-show]"); if (!sv) return;
     O.show = false;
+    /* the venue's sealed envelope is whole again before the view starts to fade */
+    $$("#app > .is-showing").forEach(function (el) { el.classList.remove("is-showing"); });
     var done = function () { sv.remove(); showInert(false); var b = showFrom || $('[data-act="show"]'); if (b) b.focus(); };
     var a = sv.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: EASE, fill: "forwards" });
     a.onfinish = done;
@@ -1753,7 +1927,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
       '<p class="pc-wm">signal studio</p><p class="pc-who"><span class="f-k">For</span><span class="f-v">' + esc(NM()) + '</span><span class="s13">From ' + esc(VENUE) + "</span></p>" +
       '<div class="pc-qr">' + QR.svg(LINK, 132, QR_LABEL) + '<p class="s13">Scan with your phone\'s camera to start your plan.</p></div>' +
       '<div class="pc-code"><p class="s13">Or go to app.signalstudio.ie and type this code in Settings, under Access code:</p><p class="mono">' + esc(CODE) + "</p></div>" +
-      '<div class="f-foot"><p class="s13">It runs 18 months from the day you start it.</p></div></div></div>';
+      "</div></div>";
     var w = wed();
     var front = '<div class="pc" aria-label="The front of the card"><div class="obj is-xl is-flat" data-object style="height:496px"><div class="o-card"><div class="arrive"><div class="lift"><div class="turn"><div class="face face-front g-paper" style="border-radius:0">' + frontHTML({ names: NM(), date: w ? w.long : "" }) + "</div></div></div></div></div></div></div>";
     return back + front;
@@ -1762,20 +1936,18 @@ html.anim .env-sealed .o-card { visibility: visible; }
     var L = 45, T = 72, W = 704, H = 496, marks = "";
     [[L, T], [L + W, T], [L, T + H], [L + W, T + H]].forEach(function (p, i) {
       var left = i % 2 === 0, top = i < 2;
-      marks += '<i class="crop h" style="left:' + (left ? p[0] - 26 : p[0] + 6) + "px;top:" + p[1] + 'px"></i>';
+      marks += '<i class="crop h" style="left:' + (left ? p[0] - 24 : p[0] + 4) + "px;top:" + p[1] + 'px"></i>';
       marks += '<i class="crop v" style="left:' + p[0] + "px;top:" + (top ? p[1] - 26 : p[1] + 6) + 'px"></i>';
     });
     marks += '<i class="fold" style="left:' + (L + W / 2) + "px;top:" + (T - 22) + 'px"></i><i class="fold" style="left:' + (L + W / 2) + "px;top:" + (T + H + 8) + 'px"></i>';
     return '<div class="sheet g-paper" data-print-sheet aria-label="The printed sheet">' +
       '<div class="spread">' + printCardHTML() + "</div>" + marks +
-      '<div class="sheet-note"><p class="s13">Cut on the corner marks, then fold on the centre line so their names face out.</p><span class="wm is-13">signal studio</span></div>' +
-      '<div class="sheet-foot"><p class="lab">About 9 by 13 cm · ' + esc(VENUE) + '</p><p class="lab">Prints in black and white too</p></div></div>';
+      '<div class="sheet-note"><p class="s13">Cut on the corner marks, then fold on the centre line so their names face out.</p></div></div>';
   }
   function printHTML() {
     return '<div class="pr g-ink"><div class="pr-words"><p class="k kick">Print the card · ' + esc(NM()) + '</p><h1 class="h64" id="head" tabindex="-1" data-head>Ready to print.</h1>' +
-      '<p class="p17">One sheet of A4 makes their card, about 9 by 13 centimetres, with their names on the front and the way in on the back.</p>' +
-      '<div class="acts"><button type="button" class="btn is-solid is-48" data-act="print">Print</button><a class="btn is-48" href="?scene=handover" data-go="handover">Back to the plan</a></div>' +
-      '<p class="s13 q pr-shown">Shown by Dara Flynn just now. The plan\'s history notes each time.</p>' +
+      '<p class="p17" data-proposal="print-lead">One sheet of A4 makes their card, with their names on the front and the way in on the back.</p>' +
+      '<div class="acts"><button type="button" class="btn is-solid is-48" data-act="print">Print</button><a class="btn is-48" href="?scene=handover" data-go="handover">Back to their link and code</a></div>' +
       '<ol class="pr-steps"><li><span class="lab">01</span><span class="s13">Print on plain A4, at actual size.</span></li><li><span class="lab">02</span><span class="s13">Cut on the four corner marks.</span></li><li><span class="lab">03</span><span class="s13">Fold on the centre line, names out.</span></li></ol></div>' +
       '<div class="pr-desk"><div class="slot" aria-hidden="true"></div><div class="sheet-clip"><div class="sheet-box" data-sheet-box>' + sheetHTML() + "</div></div></div></div>";
   }
@@ -1794,15 +1966,29 @@ html.anim .env-sealed .o-card { visibility: visible; }
     landWhenDone();
   }
 
+  /* ── REGISTER: a stand-in for the venue's register at rest (4.10) ── */
+  function registerHTML() {
+    var m = MADE[MADE.length - 1], nm = m ? esc(m.nm) : "", st = m ? m.st : "";
+    var head = "Your plans.", say1 = "";
+    if (st === "handed") { head = "Marked as handed over."; say1 = "The plan for " + nm + " stays as not started until they start it."; }
+    else if (st === "back") { head = "Taken back."; say1 = "The link and code for " + nm + " no longer work. The square is back on your shelf."; }
+    else if (st === "started") { head = "One plan started since you were last here."; say1 = nm + " started theirs yesterday, 15 April."; }
+    var words = '<div class="cw"><p class="lab reg-standin" data-stand-in data-proposal="register-standin">Stand-in · your register, at rest</p>' +
+      '<p class="k kick">Your register</p><h1 class="h38" id="head" tabindex="-1" data-head' + (st && st !== "made" ? ' data-proposal="register-head-' + st + '"' : "") + ">" + head + "</h1>" +
+      (say1 ? '<p class="p17" data-proposal="register-say-' + st + '">' + say1 + "</p>" : "") +
+      '<div class="acts"><a class="btn-give is-48" href="?scene=give" data-go="give-another">Give a plan</a></div>' + regHTML({ rest: true, max: 5 }) + "</div>";
+    return shellHTML('<div class="counter is-rest">' + words + yearHTML(false) + "</div>", false, "Home", "Home");
+  }
+
   /* ── EMAIL ──────────────────────────────────────────────────────── */
-  var SUBJECT = VENUE + " has given you a wedding plan";
-  var PREHEADER = "A private plan for your wedding, from " + VENUE + ". Start it whenever you are ready.";
+  var SUBJECT = "Your wedding plan from " + VENUE;
+  var PREHEADER = "A private plan for your wedding, from " + VENUE + ". Open it whenever you are ready.";
   var ALT = "A sealed envelope for Orla & Conor, from " + VENUE + ": a private wedding plan.";
   function emailText() {
-    return "Orla & Conor,\n\n" + VENUE + " has given you a private wedding plan in Signal Studio,\na place to plan your wedding together. Start it whenever you are ready.\n\n" +
-      VENUE + " sees your names, your wedding date and the day you\nstart, and nothing you plan inside it.\n\n" +
-      "Start your plan:\n" + LINK + "\n\n" +
+    return "Orla & Conor,\n\n" + VENUE + " has given you a private wedding plan in Signal Studio,\na place to plan your wedding together. Open it whenever you are ready.\n\n" +
+      "Open your plan:\n" + LINK + "\n\n" +
       "If the link does not work, make an account at app.signalstudio.ie\nand type this code in Settings, under Access code:\n" + CODE + "\n\n" +
+      VENUE + " sees your names, your wedding date and the day you\nstart, and nothing you plan inside it.\n\n" +
       "You received this because " + VENUE + " gave you a plan in\nSignal Studio. Questions go to hello@signalstudio.ie.\n";
   }
   function emailHTML() {
@@ -1811,17 +1997,17 @@ html.anim .env-sealed .o-card { visibility: visible; }
       : '<div class="em-img" data-em-img><i class="ring r1"></i><i class="ring r2"></i><i class="ring r3"></i><i class="ring r4"></i>' + objHTML({ size: "m", env: "sealed", flat: true, from: true, names: DRAFT.names, date: "10 June 2028", back: "none", id: "mail-env", role: "img", label: ALT }) + "</div>";
     var body = '<div data-email-body lang="en-IE"' + (O.text ? " hidden" : "") + '><table role="presentation" width="100%"><tr><td class="em-canvas" align="center">' +
       '<table role="presentation" class="em-card" width="600">' +
-      '<tr><td class="em-hero"><div data-email-image data-src="cid:plan-envelope" role="img" aria-label="' + esc(ALT) + '" data-em-frame>' + img + "</div></td></tr>" +
+      '<tr><td class="em-hero"><a href="' + esc(LINK) + '" class="em-imgl" data-email-image-link><div data-email-image data-src="cid:plan-envelope" role="img" aria-label="' + esc(ALT) + '" data-em-frame>' + img + "</div></a></td></tr>" +
       '<tr><td class="em-body"><p class="em-hi">Orla &amp; Conor,</p><h1 class="em-h1">' + esc(VENUE) + " has given you a private wedding plan.</h1>" +
-      '<p class="em-p">A place in Signal Studio to plan your wedding together, from the first list to the last song. Start it whenever you are ready.</p>' +
-      '<table role="presentation" class="em-btnt"><tr><td class="em-btntd"><a class="em-btn" href="' + esc(LINK) + '" data-email-button>Start your plan</a></td></tr></table>' +
+      '<p class="em-p">A place in Signal Studio to plan your wedding together, from the first list to the last song. <span data-proposal="email-ready">Open it whenever you are ready.</span></p>' +
+      '<table role="presentation" class="em-btnt"><tr><td class="em-btntd"><a class="em-btn" href="' + esc(LINK) + '" data-email-button data-proposal="email-open">Open your plan</a></td></tr></table>' +
       '<p class="em-where">It opens app.signalstudio.ie.</p>' +
       '<p class="em-or">If the button does not work, make an account at app.signalstudio.ie and type this code in Settings, under Access code:</p><p class="em-code">' + esc(CODE) + "</p>" +
       '<p class="em-priv">' + esc(VENUE) + " sees your names, your wedding date and the day you start, and nothing you plan inside it.</p></td></tr>" +
       '<tr><td class="em-foot"><p>You received this because ' + esc(VENUE) + " gave you a plan in Signal Studio.</p><p>Questions go to hello@signalstudio.ie.</p></td></tr></table></td></tr></table></div>";
     var text = '<div data-email-text class="em-text"' + (O.text ? "" : " hidden") + ">" + esc(emailText()) + "</div>";
     return '<div class="mailpage' + (O.dark ? " is-dark" : "") + '"><div class="mail"><div class="inbox"><span class="ib-av" aria-hidden="true">s</span><div class="ib-b"><p class="ib-r"><span class="ib-from">Signal Studio <span>hello@signalstudio.ie</span></span><span class="ib-t">10:42</span></p>' +
-      '<p class="ib-to">To orla@example.com</p><h2 class="ib-sub">' + esc(SUBJECT) + '</h2><p class="ib-pre">' + esc(PREHEADER) + "</p></div></div>" +
+      '<p class="ib-to">To orla@example.com</p>' + (O.text ? '<h1 class="ib-sub" data-proposal="email-subject">' + esc(SUBJECT) + "</h1>" : '<h2 class="ib-sub" data-proposal="email-subject">' + esc(SUBJECT) + "</h2>") + '<p class="ib-pre" data-proposal="email-ready">' + esc(PREHEADER) + "</p></div></div>" +
       (O.text ? '<p class="lab-note">The plain-text part of the same email.</p>' : "") + body + text + "</div></div>";
   }
   function fitEmailImage() {
@@ -1832,17 +2018,17 @@ html.anim .env-sealed .o-card { visibility: visible; }
     f.style.height = Math.round(520 * s) + "px";
   }
   /* The image, standing in for the GIF: frame one is the whole message, the
-     envelope sealed. The seal lifts a touch (140, 220), presses back down
-     (580, 220), and one ring leaves it (800, 400). The last frame is the
-     first. 1200, played once. */
+     envelope sealed. The seal lifts (140, 220) and presses back down
+     (580, 220); the envelope takes the press (700, 80; back 780, 360).
+     The last frame is the first. 1140, played once. */
   function playEmail() {
     var ob = $("#mail-env"); if (!ob || O.first || O.imagesOff || O.text) return;
     if (!anim) return;
-    var w = $(".seal.is-w", ob), ping = $(".ping", ob);
-    A(w, [{ transform: "none" }, { transform: "translateY(-6px) scale(1.06)" }], { d: 220, delay: 140 });
-    A(w, [{ transform: "translateY(-6px) scale(1.06)" }, { transform: "translateY(1px) scale(0.97)", offset: 0.6 }, { transform: "none" }], { d: 220, delay: 580, fill: "forwards" });
-    A($(".o-arr", ob), [{ transform: "none" }, { transform: "scale(0.992)", offset: 0.4 }, { transform: "none" }], { d: 360, delay: 640 });
-    A(ping, [{ opacity: 0.9, transform: "scale(1)" }, { opacity: 0, transform: "scale(2.2)" }], { d: 400, delay: 800, fill: "none" });
+    var w = $(".seal.is-w", ob);
+    A(w, [{ transform: "none" }, { transform: "translateY(-12px) scale(1.08)" }], { d: 220, delay: 140 });
+    A(w, [{ transform: "translateY(-12px) scale(1.08)" }, { transform: "none" }], { d: 220, delay: 580, fill: "forwards" });
+    A($(".o-arr", ob), [{ transform: "none" }, { transform: "scale(0.992)" }], { d: 80, delay: 700, e: "travel", fill: "forwards" });
+    A($(".o-arr", ob), [{ transform: "scale(0.992)" }, { transform: "none" }], { d: 360, delay: 780, fill: "forwards" });
     landWhenDone();
   }
 
@@ -2300,7 +2486,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
     var b = $("[data-turn]");
     if (b) b.setAttribute("aria-pressed", to === "back" ? "true" : "false");
     setHint(to, at);
-    say(to === "back" ? "The back of the card is showing. It holds your code, with Copy code under it." : "The front of the card is showing.");
+    say(to === "back" ? "The back of the card is showing. It holds your code, and a button to copy it." : "The front of the card is showing.");
   }
 
   /* START (spec W3 4.8): a sheet that stays a sheet. 900 from the press.
@@ -2506,8 +2692,9 @@ html.anim .env-sealed .o-card { visibility: visible; }
     give: "Give a plan · Glenmara House", mint: "Plan made · Glenmara House", handover: "Hand it over · Glenmara House",
     print: "Print · Glenmara House", email: "The plan email · Signal Studio", redeem: "Your wedding plan · Signal Studio",
     flipped: "Your wedding plan · Signal Studio", start: "Make your account · Signal Studio", gone: "This plan · Signal Studio",
+    register: "Your register · Glenmara House",
   };
-  var NAV = [["give", "Give"], ["mint", "Sealed"], ["handover", "Hand over"], ["print", "Print"], ["email", "Email"], ["redeem", "Opened"], ["flipped", "Turned"], ["start", "Start"], ["gone", "Gone"]];
+  var NAV = [["give", "Give"], ["mint", "Sealed"], ["handover", "Hand over"], ["print", "Print"], ["email", "Email"], ["redeem", "Opened"], ["flipped", "Turned"], ["start", "Start"], ["gone", "Gone"], ["register", "Register"]];
   function navHTML() {
     if (!O.nav) return "";
     return '<nav class="navbar" aria-label="Study scenes">' + NAV.map(function (n) { return '<a href="?scene=' + n[0] + '&amp;nav=1"' + (n[0] === O.scene ? ' aria-current="page"' : "") + ">" + n[1] + "</a>"; }).join("") +
@@ -2519,10 +2706,13 @@ html.anim .env-sealed .o-card { visibility: visible; }
     document.body.className = "g-ink" + (couple || O.scene === "print" ? " is-couple" : "") + (O.scene === "email" ? " is-mail" + (O.dark ? " is-dark" : "") : "");
     html.style.backgroundColor = O.scene === "email" ? (O.dark ? "#0f0f10" : "#f4f4f5") : couple || O.scene === "print" ? "#111111" : "#0f0f10";
     document.title = TITLES[O.scene];
-    $("#app").innerHTML = navHTML() + markup;
+    /* one main on every scene, holding the h1: the venue's shell brings its own */
+    $("#app").innerHTML = navHTML() + (/<main[\s>]/.test(markup) ? markup : '<main class="main-w">' + markup + "</main>");
     fitObjects($("#app"));
     if (O.scene === "print") fitSheet();
     if (O.scene === "email") fitEmailImage();
+    if (O.scene === "give") fitHead();
+    if (O.scene === "handover") fitHand();
     if ($("[data-show]")) showInert(true);
     poseSealed();
   }
@@ -2530,13 +2720,14 @@ html.anim .env-sealed .o-card { visibility: visible; }
     switch (s) {
       case "give": return giveHTML();
       case "mint": return mintHTML();
-      case "handover": return handHTML(true);
+      case "handover": return handHTML(!O.press0);
       case "print": return printHTML();
       case "email": return emailHTML();
       case "redeem": return coupleHTML(false, OPENED || O.opened ? "settled" : "sealed");
       case "flipped": return coupleHTML(true, "settled");
       case "start": return startHTML(false);
       case "gone": return goneHTML();
+      case "register": return registerHTML();
     }
     return giveHTML();
   }
@@ -2549,7 +2740,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
   }
   function play(s) {
     switch (s) {
-      case "mint": playMint(); break;
+      case "mint": playMint(); say("Plan made for " + NM() + ". " + cnt(SN).left + " plans left this year."); if (MOMENT.length) after(dropOld); else dropOld(); break;
       case "redeem": arriveSealed(); armIdleAfterArrival(); break;
       case "print": playPrint(); break;
       case "email": playEmail(); break;
@@ -2571,7 +2762,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
       }, 140);
       return;
     }
-    if (s === "handover") { O.show = false; settleMoment(); paint(handHTML(false), "handover"); setTimeout(function () { var b = $("[data-press]"); if (b) b.click(); }, 400); return; }
+    if (s === "handover") { O.show = false; O.press0 = false; settleMoment(); paint(handHTML(false), "handover"); setTimeout(function () { var b = $("[data-press]"); if (b) b.click(); }, 400); return; }
     if (s === "flipped") { go("flipped"); setFace($("#card"), "front"); var b = $("[data-turn]"); if (b) b.setAttribute("aria-pressed", "false"); requestAnimationFrame(function () { turn("back"); }); return; }
     if (s === "start") { go("redeem"); OPENED = true; paint(coupleHTML(false, "settled"), "redeem"); playStart(); return; }
     go(s, true);
@@ -2582,33 +2773,63 @@ html.anim .env-sealed .o-card { visibility: visible; }
     var t = e.target;
     if (t.id === "names") {
       var prev = G.names; G.names = t.value;
-      if (G.error && t.value.trim()) { G.error = ""; t.removeAttribute("aria-invalid"); t.removeAttribute("aria-describedby"); var er = $("#names-error"); if (er) er.remove(); }
+      if (G.error && t.value.trim()) { G.error = ""; t.removeAttribute("aria-invalid"); var er = $("#names-error"); if (er) er.remove(); }
+      liveDup();
       liveCard(prev);
     } else if (t.id === "wedding") {
-      G.wedding = t.value;
-      var echo = $("#wedding-echo"); if (echo) echo.textContent = dateEcho();
+      var was = G.wedding; G.wedding = t.value; G.held = null;
+      /* one key at a time waits for a pause; a paste or a fill reads at once */
+      var typed = Math.abs(t.value.length - was.length) === 1 && (t.value.indexOf(was) === 0 || was.indexOf(t.value) === 0);
+      clearTimeout(dateT);
+      if (typed) { markDate(false); dateT = setTimeout(function () { markDate(true); }, 500); } else markDate(true);
       liveCard(G.names);
     }
   });
+  var dateT;
+  document.addEventListener("focusout", function (e) { if (e.target.id === "wedding") { clearTimeout(dateT); markDate(true); } });
+  /* back to where a change of names came from: mint settled, or the handover as it was */
+  function backFromEdit() {
+    var from = G.from || "mint"; G.mode = ""; G.error = "";
+    history.replaceState(null, "", "?scene=" + from + (from === "handover" && !G.shown ? "&press=0" : "") + (O.nav ? "&nav=1" : ""));
+    if (from === "handover") { O.press0 = !G.shown; settleMoment(); paint(handHTML(!!G.shown), "handover"); } else { go("mint", false); dropOld(); }
+    var h = $("#head"); if (h) h.focus({ preventScroll: true });
+  }
   document.addEventListener("submit", function (e) {
     var f = e.target; if (!f.matches('[data-form="give"]')) return;
     e.preventDefault();
+    var edit = G.mode === "edit";
     if (!String(G.names).trim()) {
-      G.error = "Type their names first, like Orla & Conor. Nothing is made until you do.";
+      G.error = edit ? "Type their names first, like Orla & Conor. Nothing changes until you do." : "Type their names first, like Orla & Conor. Nothing is made until you do.";
       var inp = $("#names");
-      inp.setAttribute("aria-invalid", "true"); inp.setAttribute("aria-describedby", "names-error");
-      if (!$("#names-error")) inp.insertAdjacentHTML("afterend", '<p class="f-err" id="names-error"><i class="dot-bad" aria-hidden="true"></i>' + esc(G.error) + "</p>");
+      if (!$("#names-error")) inp.insertAdjacentHTML("afterend", '<p class="f-err" id="names-error"' + (edit ? ' data-proposal="edit-empty"' : "") + '><i class="dot-bad" aria-hidden="true"></i>' + esc(G.error) + "</p>");
+      inp.setAttribute("aria-invalid", "true"); inp.setAttribute("aria-describedby", namesDescribed());
       inp.focus(); say(G.error);
       return;
     }
-    DRAFT.names = String(G.names).trim();
+    /* a date that cannot be read, or has passed, stops the first press only */
+    clearTimeout(dateT);
+    var k = dateKind();
+    if ((k === "unread" || k === "year" || k === "past") && G.held !== G.wedding) {
+      G.held = G.wedding; markDate(true);
+      $("#wedding").focus();
+      say(k === "past" ? "That day has passed. Check the year, or press again to make their plan with it." : "That date can't be read. Fix it, or press again to make their plan without a date.");
+      return;
+    }
+    if (k === "unread" || k === "year") G.wedding = "";
+    DRAFT.names = String(G.names).trim(); DRAFT.wedding = G.wedding;
+    if (edit) {
+      var m = MADE[MADE.length - 1]; if (m) { m.nm = DRAFT.names; m.wedding = DRAFT.wedding; }
+      backFromEdit(); say("Changed to " + NM() + ". Their link and code are the same.");
+      return;
+    }
+    SN++; MADE.push({ nm: DRAFT.names, wedding: DRAFT.wedding, st: "made" });
     history.replaceState(null, "", "?scene=mint" + (O.nav ? "&nav=1" : ""));
     go("mint", true);
   });
   document.addEventListener("click", function (e) {
     var t = e.target.closest("a, button, .obj.is-turnable .o-card");
     if (!t) return;
-    if (t.matches("[data-email-body] a")) { e.preventDefault(); history.replaceState(null, "", "?scene=redeem"); go("redeem", true); return; }
+    if (t.matches("[data-email-body] a")) { e.preventDefault(); history.replaceState(null, "", "?scene=redeem"); go("redeem", true); var eh = $("#head"); if (eh) eh.focus({ preventScroll: true }); return; }
     if (t.matches("[data-copy]")) { doCopy(t); return; }
     if (t.matches("[data-open]")) { var by = e.detail === 0 && !fromCaption ? "key" : fromCaption ? "caption" : "press"; fromCaption = false; openEnvelope(by); return; }
     if (t.matches("[data-turn]")) {
@@ -2620,16 +2841,30 @@ html.anim .env-sealed .o-card { visibility: visible; }
     if (t.matches("[data-press]")) { settleMoment(); history.replaceState(null, "", "?scene=handover" + (O.nav ? "&nav=1" : "")); playPress(); var c = $("[data-copy]"); if (c) c.focus({ preventScroll: true }); return; }
     if (t.matches('[data-act="show"]')) { openShow(t); return; }
     if (t.matches('[data-act="close"]')) { closeShow(); return; }
+    if (t.matches('[data-act="change"]')) { var mm = MADE[MADE.length - 1]; G.mode = "edit"; G.from = O.scene; G.shown = O.scene === "handover" && !$("[data-press]"); G.keep = { names: DRAFT.names, wedding: DRAFT.wedding }; G.names = mm ? mm.nm : DRAFT.names; G.wedding = mm ? mm.wedding || "" : DRAFT.wedding; G.error = ""; G.held = null;
+      history.replaceState(null, "", "?scene=give&edit=1" + (O.nav ? "&nav=1" : "")); go("give"); var ni = $("#names"); if (ni) ni.focus(); return; }
+    if (t.matches('[data-act="keep-names"]')) { DRAFT.names = G.keep ? G.keep.names : DRAFT.names; G.wedding = G.keep ? G.keep.wedding : DRAFT.wedding; G.names = DRAFT.names; backFromEdit(); return; }
+    if (t.matches('[data-act="take-back"]')) { var fx = $("[data-fix]"); fx.outerHTML = confirmHTML(); var cf = $("[data-confirm]"); if (!anim) cf.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: EASE }); else A(cf, [{ opacity: 0 }, { opacity: 1 }], { d: 140, free: true, fill: "none" });
+      $('[data-act="keep"]').focus({ preventScroll: true }); cf.scrollIntoView({ block: "nearest", behavior: anim ? "smooth" : "auto" }); say("Take back the plan for " + NM() + "? Their link and code stop working at once."); return; }
+    if (t.matches('[data-act="keep"]')) { keepIt(); return; }
+    if (t.matches('[data-act="take-back-yes"]')) { var mb = MADE[MADE.length - 1]; if (mb) mb.st = "back"; SN = Math.max(0, SN - 1);
+      history.replaceState(null, "", "?scene=register&arrive=back" + (O.nav ? "&nav=1" : "")); go("register"); $("#head").focus({ preventScroll: true });
+      say("Taken back. The link and code for " + NM() + " no longer work. " + cnt(SN).left + " plans left this year."); return; }
+    if (t.matches('[data-act="done"]')) { var md = MADE[MADE.length - 1]; if (md) md.st = "handed";
+      history.replaceState(null, "", "?scene=register&arrive=done" + (O.nav ? "&nav=1" : "")); go("register"); $("#head").focus({ preventScroll: true });
+      say("You marked the plan for " + NM() + " as handed over. It is in your register."); return; }
     if (t.matches('[data-act="print"]')) { window.print(); return; }
     if (t.matches('[data-act="replay"]')) { replay(); return; }
     if (t.matches("[data-start]")) { e.preventDefault(); history.replaceState(null, "", "?scene=start" + (O.nav ? "&nav=1" : "")); playStart(); return; }
-    if (t.matches('[data-go="give-another"]')) { e.preventDefault(); G.names = ""; G.wedding = ""; G.error = ""; history.replaceState(null, "", "?scene=give" + (O.nav ? "&nav=1" : "")); go("give"); var n = $("#names"); if (n) n.focus(); return; }
-    if (t.matches('[data-go="handover"]')) { e.preventDefault(); history.replaceState(null, "", "?scene=handover" + (O.nav ? "&nav=1" : "")); O.show = false; settleMoment(); paint(handHTML(false), "handover"); requestAnimationFrame(function () { var b = $("[data-press]"); if (b) b.focus(); }); return; }
-    if (t.matches('[data-go="print"]')) { e.preventDefault(); history.replaceState(null, "", "?scene=print" + (O.nav ? "&nav=1" : "")); go("print", true); return; }
+    if (t.matches('[data-go="give-another"]')) { e.preventDefault(); G.names = ""; G.wedding = ""; G.error = ""; G.mode = ""; G.held = null; dupWas = false; history.replaceState(null, "", "?scene=give" + (O.nav ? "&nav=1" : "")); go("give"); var n = $("#names"); if (n) n.focus(); return; }
+    if (t.matches('[data-go="handover"]')) { e.preventDefault(); history.replaceState(null, "", "?scene=handover" + (O.nav ? "&nav=1" : "")); O.show = false; O.press0 = false; settleMoment(); paint(handHTML(true), "handover"); var hh = $("#head"); if (hh) hh.focus({ preventScroll: true }); return; }
+    if (t.matches('[data-go="print"]')) { e.preventDefault(); history.replaceState(null, "", "?scene=print" + (O.nav ? "&nav=1" : "")); go("print", true); var ph = $("#head"); if (ph) ph.focus({ preventScroll: true }); return; }
   });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && $("[data-show]")) { e.preventDefault(); closeShow(); }
+    else if (e.key === "Escape" && $("[data-confirm]")) { e.preventDefault(); keepIt(); }
   });
+  function keepIt() { var cf = $("[data-confirm]"); if (!cf) return; cf.outerHTML = fixHTML(); $('[data-act="take-back"]').focus(); }
   /* A press on the card answers at once (80), so the turn's slow start reads as weight, not lag. */
   var pressA = null;
   document.addEventListener("pointerdown", function (e) {
@@ -2661,7 +2896,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
   function bucket() { return (phone() ? "p" : desk() ? (wide() ? "w" : "d") : "t") + (innerHeight >= 860 ? "h" : "l"); }
   var was = bucket();
   addEventListener("resize", function () {
-    if (bucket() !== was) { was = bucket(); settleAll(); if (openStateNow() === "pressing") $("[data-cp-open]").setAttribute("data-cp-open", "sealed"); paint(O.scene === "handover" ? handHTML(true) + "" : sceneHTML(O.scene)); if (O.scene === "handover" && O.show) { /* the view is part of the scene */ } }
+    if (bucket() !== was) { was = bucket(); settleAll(); if (openStateNow() === "pressing") $("[data-cp-open]").setAttribute("data-cp-open", "sealed"); paint(sceneHTML(O.scene)); if (O.scene === "mint") dropOld(); if (O.scene === "handover" && O.show) { /* the view is part of the scene */ } }
     else if (O.scene === "print") fitSheet();
     else if (O.scene === "email") fitEmailImage();
   });
@@ -2708,6 +2943,9 @@ html.anim .env-sealed .o-card { visibility: visible; }
       out.cap = null; out.form = anim && p.ok ? "motion" : "stills"; return out;
     },
     sealSeat: sealSeat,
+    get session() { return { made: SN, started: SS, plans: MADE.map(function (m) { return { names: m.nm, wedding: m.wedding, state: m.st }; }), counts: cnt(SN) }; },
+    readDay: function (t) { return parseDay(t); },
+    sameCouple: function (t) { var r = sameCouple(t); return r ? r.nm : null; },
     motion: Object.freeze({
       mint: { desk: { land: 920, hit: 1000, total: 1400 }, phone: { land: 420, hit: 500, total: 900 }, wave: { near: 16, ring: 32, roll: 72, row: 112 } },
       turn: { d: 900, edge: crossing(anglePath(0, 180, TURN_V, 3, 900), 900) },
@@ -2717,6 +2955,14 @@ html.anim .env-sealed .o-card { visibility: visible; }
     }),
   };
 
+  /* ── boot: the session a direct load stands for ─ */
+  if (O.scene !== "give" || O.edit) { SN = 1; MADE = [{ nm: DRAFT.names, wedding: DRAFT.wedding, st: "made" }]; }
+  if (O.scene === "give" && O.edit) { G.mode = "edit"; G.from = "mint"; G.keep = { names: DRAFT.names, wedding: DRAFT.wedding }; }
+  if (O.scene === "register") {
+    if (O.arrive === "back") { MADE[0].st = "back"; SN = 0; }
+    else if (O.started) { MADE[0].st = "started"; SS = 1; DAY = { top: "Friday 16 April 2027", asof: "As of 16 Apr 2027 · 09:15" }; }
+    else if (O.arrive === "done") MADE[0].st = "handed";
+  }
   /* ── boot: mint and redeem play on load; every other scene opens settled ─ */
   var auto = O.scene === "mint" || O.scene === "redeem";
   var fontsIn = Promise.race([document.fonts.ready, new Promise(function (r) { setTimeout(r, 1500); })]);
