@@ -1,0 +1,18 @@
+{
+  "banned": ["membership", "member", "licence", "license", "subscription", "voucher", "coupon", "gift card", "card number",
+             "credit", "balance", "seat", "invitation", "invite", "redeem", "redemption", "claim", "unlock", "activate",
+             "generate", "mint", "issue", "expires", "expiry", "valid"],
+  "money": ["free", "for free", "free of charge", "paid", "pay", "pays", "paying", "payment", "nothing to pay", "no charge",
+            "cost", "costs", "charge", "charged", "price", "priced", "reduced rate", "discount", "on the house",
+            "complimentary", "VAT", "GDPR", "compliant", "compliance"],
+  "moneyPatterns": ["[\\u20ac$\\u00a3\\u00a5]", "\\d[\\d,.]*\\s*(euro|euros|eur|dollars?|pounds?|cent|cents)\\b"],
+  "sourceSkip": ["free"],
+  "allowedAddress": "app.signalstudio.ie/redeem/",
+  "coupleNames": ["Orla", "Conor"],
+  "otherCouples": ["Niamh & Ruairí", "Emma & Oisín"],
+  "names": ["Glenmara", "House", "Dara", "Flynn", "Orla", "Conor", "Niamh", "Ruairí", "Emma", "Oisín", "Clodagh", "Marcus",
+            "Signal", "Studio", "App's", "Settings", "Access",
+            "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December",
+            "Jan", "Feb", "Mar", "Apr", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+            "orla@example.com", "hello@signalstudio.ie", "app.signalstudio.ie"]
+}

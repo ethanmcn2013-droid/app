@@ -1,0 +1,475 @@
+{
+ "why": "Numbers that PLAN section 7 (W0 spec section 7) writes into a row itself, or that a probe needs to run (a sampling window, a wait), and that W0 section 4.8 gives no key in limits.json. 4.8 forbids a number in an assertion and forbids a builder inventing a key in limits.json, so they are held here, by row, until the plan rules: either each moves to a key 4.8 names, or this file is admitted as it is. Every value is copied from the row named in 'from'; none was tuned. The gate reads this file by key and fails with an error if a key is missing.",
+ "status": "awaiting the plan's ruling (W0 pass 1, fix pass 1)",
+ "values": {
+  "G0-04.overflowPx": {
+   "v": 1,
+   "from": "section 7 G0-04: at most 1; PH-02: scrollHeight <= innerHeight + 1"
+  },
+  "G0-05.minChars": {
+   "v": 40,
+   "from": "section 7 G0-05: over 40 characters"
+  },
+  "G0-06.withinMs": {
+   "v": 20,
+   "from": "section 7 G0-06: within 20 ms of its first"
+  },
+  "G0-06.pastMs": {
+   "v": 200,
+   "from": "section 7 G0-06: run to 200 ms past the moment's total"
+  },
+  "M2.opacityFloor": {
+   "v": 0.05,
+   "from": "section 7 A11Y-06: effective opacity under 0.05; 4.4 M2 painted"
+  },
+  "M2.edgePx": {
+   "v": 0.5,
+   "from": "rounding allowance for an edge read from a rect (A11Y-09, OBJ-05, A11Y-13 overlap); section 7 OBJ-11's 0.5"
+  },
+  "OPEN-05.squareShare": {
+   "v": 0.1,
+   "from": "section 7 OPEN-05: within 10 per cent of square"
+  },
+  "OBJ-07.sealPx": {
+   "v": [
+    64,
+    56,
+    40
+   ],
+   "from": "section 7 OBJ-07: 64, 56 or 40 px square by size"
+  },
+  "OBJ-07.apexPx": {
+   "v": 1,
+   "from": "section 7 OBJ-07: within 1 px of the flap's apex"
+  },
+  "OBJ-07.squarePx": {
+   "v": 0.5,
+   "from": "section 7 OBJ-07: square to the half pixel"
+  },
+  "OBJ-04.wholePx": {
+   "v": 0.02,
+   "from": "section 7 OBJ-04: within 0.02 of a whole number"
+  },
+  "OBJ-08.hangPx": {
+   "v": 1.5,
+   "from": "section 7 OBJ-08: within 1.5 px"
+  },
+  "OBJ-09.largePx": {
+   "v": 24,
+   "from": "section 7 OBJ-09: 24 px and up is large"
+  },
+  "OBJ-09.largeBoldPx": {
+   "v": 18.66,
+   "from": "section 7 OBJ-09: 18.66 px and up at 600 is large"
+  },
+  "OBJ-09.boldWeight": {
+   "v": 600,
+   "from": "section 7 OBJ-09: at 600"
+  },
+  "OBJ-10.markerPx": {
+   "v": 1,
+   "from": "section 7 OBJ-10: within 1 px"
+  },
+  "OBJ-11.captionPx": {
+   "v": 0.5,
+   "from": "section 7 OBJ-11: within 0.5 px"
+  },
+  "OBJ-14.forbidden": {
+   "v": [
+    1.5,
+    1.7
+   ],
+   "from": "section 7 OBJ-14: never between 1.50 and 1.70"
+  },
+  "KEEP-02.lefts": {
+   "v": 1,
+   "from": "section 7 KEEP-02: the five lefts within 1 px"
+  },
+  "KEEP-03.edgePx": {
+   "v": {
+    "l": 4,
+    "m": 3,
+    "s": 2
+   },
+   "from": "section 7 KEEP-03: 4, 3 or 2 px by size"
+  },
+  "KEEP-04.midDeg": {
+   "v": [
+    60,
+    120
+   ],
+   "from": "section 7 KEEP-04: between 60 and 120 degrees at the midpoint"
+  },
+  "KEEP-04.readMs": {
+   "v": [
+    120,
+    1000
+   ],
+   "from": "section 7 KEEP-04: read the angle just after the second press, and the face once it has ended"
+  },
+  "KEEP-06.before": {
+   "v": [
+    16,
+    7,
+    57,
+    24
+   ],
+   "from": "section 7 KEEP-06: 16, 7 and 57 before, the ring on 24"
+  },
+  "KEEP-06.after": {
+   "v": [
+    16,
+    8,
+    56,
+    25
+   ],
+   "from": "section 7 KEEP-06: 16, 8 and 56 after, the ring on 25"
+  },
+  "KEEP-06.seats": {
+   "v": 80,
+   "from": "section 7 KEEP-06: 80 seats; 80 squares, one lit"
+  },
+  "KEEP-06.lit": {
+   "v": 24,
+   "from": "section 7 KEEP-06: the one for this plan"
+  },
+  "KEEP-07.hitWithinMs": {
+   "v": 50,
+   "from": "section 7 KEEP-07: within 50 ms"
+  },
+  "KEEP-07.clickAtMs": {
+   "v": 100,
+   "from": "section 7 KEEP-07: a real click at 100 ms"
+  },
+  "KEEP-07.handoverWithinMs": {
+   "v": 100,
+   "from": "section 7 KEEP-07: reaches handover within 100 ms"
+  },
+  "KEEP-07.inputAtMs": {
+   "v": 300,
+   "from": "section 7 KEEP-07: a key at 300 ms"
+  },
+  "KEEP-11.rectPx": {
+   "v": 1,
+   "from": "section 7 KEEP-11: within 1 px of the baseline's"
+  },
+  "OPEN-11.rectPx": {
+   "v": 0.5,
+   "from": "section 7 OPEN-11 and OPEN-13: within 0.5 px"
+  },
+  "VEN-14.movePx": {
+   "v": 1,
+   "from": "section 7 VEN-14: at most 1 px"
+  },
+  "MOT-01.witnessShare": {
+   "v": 0.25,
+   "from": "section 7 MOT-01: witness within 25 per cent of stepped"
+  },
+  "MOT-01.witnessMs": {
+   "v": 700,
+   "from": "the real-time window that holds the D1 rise (it ends by about 600 ms)"
+  },
+  "MOT-02.firstPx": {
+   "v": 2,
+   "from": "section 7 MOT-02: first sample within 2 px of seat-new's centre"
+  },
+  "MOT-08.atMs": {
+   "v": [
+    80,
+    100
+   ],
+   "from": "section 7 MOT-08: M7 at 80 and 100 ms"
+  },
+  "MOT-08.windowMs": {
+   "v": 300,
+   "from": "a real-time window holding both reads of MOT-08"
+  },
+  "MOT-09.secondMs": {
+   "v": 300,
+   "from": "section 7 MOT-09 and KEEP-04: turn() again at 300 ms"
+  },
+  "MOT-09.windowMs": {
+   "v": 200,
+   "from": "section 7 MOT-09: velocity per frame for 200 ms"
+  },
+  "MOT-09.leadMs": {
+   "v": 50,
+   "from": "frames read from just before the second press, so the step across it is measured"
+  },
+  "MOT-10.grid": {
+   "v": [
+    12,
+    20
+   ],
+   "from": "section 7 MOT-10: a 12 by 20 grid"
+  },
+  "MOT-10.everyMs": {
+   "v": 40,
+   "from": "section 7 MOT-10: at each 40 ms"
+  },
+  "MOT-11.atMs": {
+   "v": 200,
+   "from": "section 7 MOT-11: 200 ms after pressing start"
+  },
+  "MOT-13.atMs": {
+   "v": 80,
+   "from": "section 7 MOT-13: at 80 ms"
+  },
+  "MOT-13.minOpacity": {
+   "v": 0.3,
+   "from": "section 7 MOT-13: at least 0.3"
+  },
+  "MOT-13.windowMs": {
+   "v": 120,
+   "from": "a real-time window holding the 80 ms read"
+  },
+  "MOT-15.wholeMoment": {
+   "v": [
+    1200,
+    1400
+   ],
+   "from": "section 7 MOT-15 and brief section 9: 1200 and 1400 only as a d with delay 0 spanning a whole moment"
+  },
+  "M7.lateShare": {
+   "v": 0.2,
+   "from": "4.4 not-run: the machine too busy for a real-time witness, read as more than this share of frames late"
+  },
+  "M7.lateFrameMs": {
+   "v": 34,
+   "from": "4.4 tolerances: real time 34 ms; a frame later than this is late"
+  },
+  "M14.maxTabs": {
+   "v": 60,
+   "from": "M14: Tab until focus comes back round, bounded"
+  },
+  "M14.ringPerimeter": {
+   "v": 1.5,
+   "from": "M14: ring pixels at least this many times the control's perimeter"
+  },
+  "M14.ringContrast": {
+   "v": 3,
+   "from": "M14: the ring against its ground (non-text contrast)"
+  },
+  "M14.ringColourTol": {
+   "v": 24,
+   "from": "M14: a pixel within this sum of channel differences of the ring's computed colour is the ring"
+  },
+  "PRINT-01.mediaBox": {
+   "v": [
+    595,
+    842
+   ],
+   "from": "section 7 PRINT-01: MediaBox 595 by 842"
+  },
+  "PRINT-01.mediaTol": {
+   "v": 1,
+   "from": "section 7 PRINT-01: give or take 1"
+  },
+  "PRINT-02.dpi": {
+   "v": 96,
+   "from": "section 7 PRINT-02: in mm at 96 to the inch"
+  },
+  "PRINT-04.underPx": {
+   "v": 17,
+   "from": "section 7 PRINT-04: every text leaf under 17 px"
+  },
+  "COPY-07.maxWords": {
+   "v": 7,
+   "from": "section 7 COPY-07: no segment longer than seven words"
+  },
+  "A11Y-02.grounds": {
+   "v": 2,
+   "from": "section 7 A11Y-02: on both grounds"
+  },
+  "EM-07.maxBytes": {
+   "v": 61440,
+   "from": "section 7 EM-07: under 60 KB"
+  },
+  "EM-07.subjectMax": {
+   "v": 60,
+   "from": "section 7 EM-07: under 60 characters"
+  },
+  "EM-07.minBodyPx": {
+   "v": 16,
+   "from": "section 7 EM-07: body 16 and up"
+  },
+  "EM-04.windowMs": {
+   "v": 1600,
+   "from": "a real-time window holding the email image's moment (1400 by budget.emailMs)"
+  },
+  "EM-05.headChars": {
+   "v": 120,
+   "from": "section 7 EM-05: the first 120 characters"
+  },
+  "RM-01.maxMs": {
+   "v": 220,
+   "from": "section 7 RM-01: d <= 220"
+  },
+  "RM-02.atMs": {
+   "v": [
+    40,
+    1000
+   ],
+   "from": "section 7 RM-02: at 40 ms and 1000 ms"
+  },
+  "RM-03.atMs": {
+   "v": 300,
+   "from": "section 7 RM-03: mid-mint"
+  },
+  "OPEN-01.phaseOpen": {
+   "v": 0.999,
+   "from": "section 7 OPEN-15: head at opacity 1 (read as 0.999 and over, for float error)"
+  },
+  "OPEN-03.tapAtMs": {
+   "v": 450,
+   "from": "section 7 OPEN-03 last column: the critic tapped 450 ms into the arrival"
+  },
+  "OPEN-03.readMs": {
+   "v": 150,
+   "from": "section 7 OPEN-03: read 150 ms later"
+  },
+  "OPEN-04.critic": {
+   "v": {
+    "linerAtMs": 1500,
+    "cardAtMs": 1720
+   },
+   "from": "section 7 OPEN-04 last column: the liner's top until 1560, the card's top at 1720 (reported for reproduce only)"
+  },
+  "OPEN-06.windowMs": {
+   "v": 1400,
+   "from": "a real-time window holding the legacy flap (it ends by about 1300 ms)"
+  },
+  "OPEN-07.atMs": {
+   "v": 300,
+   "from": "section 7 OPEN-07: 300 ms into the opening"
+  },
+  "OPEN-07.readMs": {
+   "v": 100,
+   "from": "section 7 OPEN-07: read 100 ms later"
+  },
+  "OPEN-09.edgePx": {
+   "v": 0.5,
+   "from": "rounding allowance for a part's edge against the clip box"
+  },
+  "OPEN-16.idleMs": {
+   "v": 600,
+   "from": "section 7 OPEN-16: idle=600"
+  },
+  "wait.frameMs": {
+   "v": 50,
+   "from": "a wait for a focus or input to paint"
+  },
+  "wait.readMs": {
+   "v": 100,
+   "from": "a wait before reading after a key"
+  },
+  "wait.openMs": {
+   "v": 450,
+   "from": "a wait for the show view's 400 to open"
+  },
+  "wait.closeMs": {
+   "v": 300,
+   "from": "a wait for the show view's 220 to close"
+  },
+  "wait.leaveMs": {
+   "v": 1000,
+   "from": "a wait for a scene change and its moment to end"
+  },
+  "wait.changeMs": {
+   "v": 1500,
+   "from": "a wait for an in-page change and its moment to end (A11Y-04, A11Y-05)"
+  },
+  "wait.reducedFirstMs": {
+   "v": 3000,
+   "from": "the bound on waiting for a reduced moment's first animate call"
+  },
+  "wait.settleMs": {
+   "v": 200,
+   "from": "past a reduced moment's total"
+  },
+  "frames.perAssertion": {
+   "v": 6,
+   "from": "the cap on failure frames per assertion (4.10); not a threshold"
+  },
+  "M14.diffSum": {
+   "v": 6,
+   "from": "M14's diff method: a pixel counts as changed when the channel sum differs by more than this (was an inline literal)"
+  },
+  "OBJ-06.paperSum": {
+   "v": 24,
+   "from": "OBJ-06: a corner pixel is the page, not the paper, when its channel sum differs from the paper by more than this (was an inline literal)"
+  },
+  "OBJ-08.inkSum": {
+   "v": 60,
+   "from": "OBJ-08: a pixel is ink when its channel sum differs from the ground by more than this (was an inline literal)"
+  },
+  "KEEP-02.lines": {
+   "v": 5,
+   "from": "KEEP-02: the five names' lines (keep 2; was an inline literal)"
+  },
+  "KEEP-03.colourSum": {
+   "v": 12,
+   "from": "KEEP-03: an edge pixel is the indigo when within this channel sum of #4338ca (was an inline literal)"
+  },
+  "KEEP-03.edgeTolPx": {
+   "v": 1,
+   "from": "KEEP-03: the painted edge count may differ from the size's edge by this (was an inline literal)"
+  },
+  "PRINT-05.inkBelow": {
+   "v": 250,
+   "from": "PRINT-05: a channel under this reads as ink on the white sheet (was an inline literal)"
+  },
+  "PRINT-06.contrast": {
+   "v": 4.5,
+   "from": "PRINT-06: text contrast against white, WCAG AA body (was an inline literal)"
+  },
+  "VEN-15.historyMax": {
+   "v": 2,
+   "from": "VEN-15: the history may grow by at most this many entries (was an inline literal)"
+  },
+  "END-06.count": {
+   "v": [
+    1,
+    2
+   ],
+   "from": "END-06: the count range (was an inline literal)"
+  },
+  "A11Y-11.tabs": {
+   "v": 12,
+   "from": "A11Y-11: Tab presses inside the dialog to prove the hold (was an inline literal)"
+  },
+  "RM-03.pressReadMs": {
+   "v": 600,
+   "from": "RM-03: read after the press under reduced motion (was an inline literal)"
+  },
+  "wait.dialogMs": {
+   "v": 500,
+   "from": "wait after opening the show dialog by key (was an inline literal)"
+  },
+  "wait.escapeMs": {
+   "v": 400,
+   "from": "wait after Escape closes the dialog (was an inline literal)"
+  },
+  "wait.fieldMs": {
+   "v": 150,
+   "from": "wait after a field submit or change (was an inline literal)"
+  },
+  "wait.printMs": {
+   "v": 250,
+   "from": "wait after the print media switch (was an inline literal)"
+  },
+  "frames.openingStills": {
+   "v": 12,
+   "from": "section 7 frames item 2: twelve stills"
+  },
+  "frames.turnMs": {
+   "v": [
+    100,
+    300,
+    450,
+    600
+   ],
+   "from": "section 7 frames item 8"
+  }
+ }
+}

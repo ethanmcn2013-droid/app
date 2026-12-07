@@ -4,3 +4,5 @@ compare/frames/
 visual/review.html
 # Render checks of the review page itself.
 visual/shots/_review-*.png
+gift/.gate-rev-*.html
+gift/.shoot.lock/

@@ -1,0 +1,11 @@
+[
+  { "id": "hand-note", "scene": "handover", "text": "The link is theirs to open. Opened here, it would start the plan on your own account." },
+  { "id": "privacy", "scene": "redeem", "text": "Glenmara House sees your names, your wedding date and the day you start, and nothing you plan inside it." },
+  { "id": "privacy-email", "scene": "email", "text": "Glenmara House sees your names, your wedding date and the day you start, and nothing you plan inside it." },
+  { "id": "gone-head", "scene": "gone", "text": "This plan can no longer be started." },
+  { "id": "gone-body", "scene": "gone", "text": "Whoever gave it to you took it back before it was started. If that's a surprise, ask them about it. They can give you a new one." },
+  { "id": "gone-started-head", "scene": "gone-started", "text": "This plan has already been started." },
+  { "id": "gone-started-body", "scene": "gone-started", "text": "It was started on another account. If that was your partner, ask them to add you from inside the plan, and you'll be in it together." },
+  { "id": "show-control", "scene": "handover", "text": "Show to the couple" },
+  { "id": "show-head", "scene": "handover-show", "text": "Orla & Conor, this plan is yours." }
+]
