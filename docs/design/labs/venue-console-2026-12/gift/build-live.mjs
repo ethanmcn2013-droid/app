@@ -37,10 +37,340 @@ swap('url("../fonts/Geist.woff2")', `url("${geist}")`);
 swap('url("../fonts/GeistMono.woff2")', `url("${geistMono}")`);
 swap("new URLSearchParams(location.search)", 'new URLSearchParams(typeof window.__GIFT_Q__ === "string" ? window.__GIFT_Q__ : location.search)');
 
-const BRIDGE = `<script>
-/* Review-page bridge, added by build-live.mjs. Not part of the design. */
-(function () {
-  window.__GIFT_Q__ = /*__GIFT_Q__*/"";
+/* ══ THE PLAYTHROUGH'S DRIVER ═══════════════════════════════════════
+   One driver, written once and run in one of two places:
+   · in the review page, reaching into the frame (the full autopilot, with the
+     pointer drawn over the frame in page space), whenever the frame's document
+     can be reached;
+   · inside the frame itself, on commands the review page sends by
+     postMessage, when it cannot (a host that sandboxes the review page without
+     allow-same-origin makes the frame cross-origin). The pointer is then drawn
+     inside the frame, counter-scaled to the same size on screen.
+   The review page keeps the captions, the beat count, the frame's loads and
+   cross-fades, and Stop, either way. This function is never run by node: its
+   source is embedded in both scripts.
+
+   E, the place it runs:
+     win      the window whose motion preference it follows
+     doc()    the frame's document, or null; gift() its window.__gift
+     live(R)  R is still the live run
+     fv()     frame px to view px (the pointer's space); pv() page px per view px
+     vw() vh() the view's size; place(PT) draws the pointer at PT (view px)
+     ap svg ring  the pointer's elements; mine(el) el is part of the pointer
+     dip(R) rise(R)  a cut: the frame dips through its ground and comes back
+     CANCEL   the value a cancelled wait rejects with */
+function giftDriver(E) {
+  var HOOKS = E.hooks, CANCEL = E.CANCEL;
+  function Miss(msg) { this.miss = msg; }
+  var ARRIVE = [0.23, 1, 0.32, 1], TRAVEL = [0.77, 0, 0.175, 1];
+  var EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
+  var mqR = E.win.matchMedia("(prefers-reduced-motion: reduce)");
+  function reduced() { return mqR.matches; }
+  function bez(p) {
+    var cx = 3 * p[0], bx = 3 * (p[2] - p[0]) - cx, ax = 1 - cx - bx, cy = 3 * p[1], by = 3 * (p[3] - p[1]) - cy, ay = 1 - cy - by;
+    function x(t) { return ((ax * t + bx) * t + cx) * t; }
+    function y(t) { return ((ay * t + by) * t + cy) * t; }
+    return function (u) {
+      if (u <= 0) return 0; if (u >= 1) return 1;
+      var lo = 0, hi = 1, t = u;
+      for (var i = 0; i < 24; i++) { var v = x(t); if (Math.abs(v - u) < 1e-5) break; if (v < u) lo = t; else hi = t; t = (lo + hi) / 2; }
+      return y(t);
+    };
+  }
+  var travel = bez(TRAVEL), arrive = bez(ARRIVE);
+  function alive(R) { if (!E.live(R)) throw CANCEL; }
+  function sleep(R, ms) { return new Promise(function (res) { setTimeout(res, ms); }).then(function () { alive(R); }); }
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+
+  /* ── the pointer ── */
+  var ap = E.ap, apSvg = E.svg, ring = E.ring;
+  var PT = { x: 0, y: 0, on: false };
+  function place() { E.place(PT); }
+  function fadeEl(el, to, d) {
+    var from = parseFloat(el.ownerDocument.defaultView.getComputedStyle(el).opacity);
+    el.style.opacity = String(to);
+    if (!d || from === to) return Promise.resolve();
+    var a = el.animate([{ opacity: from }, { opacity: to }], { duration: d, easing: EASE });
+    return a.finished.catch(function () {});
+  }
+  function hidePointer(d) { PT.on = false; return fadeEl(ap, 0, d == null ? 140 : d); }
+
+  /* ── the frame's document ── */
+  function fdoc() { return E.doc(); }
+  function gift() { return E.gift(); }
+  function shown(el) {
+    if (!el || !el.isConnected || el.closest("[inert]")) return false;
+    var r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false;
+    var w = el.ownerDocument.defaultView, op = 1;
+    if (w.getComputedStyle(el).visibility === "hidden") return false;
+    for (var e = el; e && e.nodeType === 1; e = e.parentElement) { op *= parseFloat(w.getComputedStyle(e).opacity); if (op < 0.6) return false; }
+    return true;
+  }
+  function seek(h) {
+    var d = fdoc(); if (!d) return null;
+    for (var i = 0; i < h.sels.length; i++) {
+      var all = d.querySelectorAll(h.sels[i]);
+      for (var j = 0; j < all.length; j++) if (shown(all[j])) return all[j];
+    }
+    if (h.text) {
+      var els = d.querySelectorAll("button, a, [role=button]");
+      for (var k = 0; k < els.length; k++) if (els[k].textContent.replace(/\s+/g, " ").trim() === h.text && shown(els[k])) return els[k];
+    }
+    return null;
+  }
+  /* where the pointer aims on an element, in the frame's own coordinates */
+  function aim(el, how) {
+    var r = el.getBoundingClientRect();
+    if (how === "field") return { x: r.left + r.width * 0.8, y: r.top + r.height * 0.55 };
+    if (how === "text") return { x: r.left + Math.min(r.width * 0.62, 420), y: r.bottom - Math.min(10, r.height * 0.3) };
+    return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.55 };
+  }
+  function toView(p) { var f = E.fv(); return { x: p.x * f, y: p.y * f }; }
+  function stillFrames(d) {
+    var list = d.getAnimations ? d.getAnimations() : [];
+    return list.every(function (a) {
+      if (a.playState !== "running") return true;
+      try { if (a.effect && a.effect.target && E.mine(a.effect.target)) return true; } catch (e) {}
+      try { var end = a.effect.getComputedTiming().endTime; return !isFinite(end); } catch (e) { return true; }
+    });
+  }
+  /* wait for pred to be true twice running, polled every 80 ms, up to max; a miss message makes a timeout fatal */
+  function until(R, pred, max, miss) {
+    var t0 = performance.now(), ok = 0;
+    return new Promise(function (res, rej) {
+      (function poll() {
+        if (!E.live(R)) { rej(CANCEL); return; }
+        var v = false; try { v = !!pred(); } catch (e) { v = false; }
+        ok = v ? ok + 1 : 0;
+        if (ok >= 2) { res(true); return; }
+        if (performance.now() - t0 > max) { if (miss) rej(new Miss(miss)); else res(false); return; }
+        setTimeout(poll, 80);
+      })();
+    });
+  }
+  function find(R, h) {
+    var el = null;
+    return until(R, function () { el = seek(h); return el; }, 8000, "it could not find " + h.name + ".").then(function () { return seek(h) || el; });
+  }
+
+  /* ── pointer events into the frame, as a mouse would send them ── */
+  function fire(el, type, p, extra) {
+    var w = el.ownerDocument.defaultView, isP = type.indexOf("pointer") === 0;
+    var C = isP ? w.PointerEvent : w.MouseEvent, down = /down$/.test(type);
+    var o = { bubbles: true, cancelable: true, composed: true, view: w, clientX: p.x, clientY: p.y, screenX: p.x, screenY: p.y, button: 0, buttons: down ? 1 : 0, detail: /^(click|mousedown|mouseup)$/.test(type) ? 1 : 0 };
+    if (isP) { o.pointerId = 1; o.pointerType = "mouse"; o.isPrimary = true; o.width = 1; o.height = 1; o.pressure = down ? 0.5 : 0; }
+    for (var k in extra || {}) o[k] = extra[k];
+    try { el.dispatchEvent(new C(type, o)); } catch (e) { /* the frame changed under us */ }
+  }
+  function hover(p) {
+    var d = fdoc(); if (!d) return;
+    var el = d.elementFromPoint(p.x, p.y); if (!el) return;
+    fire(el, "pointermove", p); fire(el, "mousemove", p);
+  }
+
+  /* ── the glide: an eased path that follows its target while it moves or scrolls ── */
+  function glide(R, target) {
+    var t1 = target(); if (!t1) return Promise.resolve();
+    var p1 = toView(t1), f = E.fv(), pv = E.pv();
+    if (!PT.on) {
+      /* the pointer arrives: it fades in at rest, low and to the right of where it is going */
+      PT.x = Math.min(p1.x + 180 * f, E.vw() * 0.78); PT.y = Math.min(p1.y + 140 * f, E.vh() * 0.82);
+      if (PT.y < p1.y + 40 * f) PT.y = Math.max(p1.y - 120 * f, E.vh() * 0.12);
+      if (reduced()) { PT.x = p1.x; PT.y = p1.y; }
+      place(); PT.on = true;
+      return fadeEl(ap, 1, 220).then(function () { alive(R); return reduced() ? null : glide(R, target); });
+    }
+    var dist = Math.hypot(p1.x - PT.x, p1.y - PT.y), distPage = dist * pv;
+    if (dist < 2) return Promise.resolve();
+    if (reduced()) {
+      /* reduced motion: out where it is, in where it is going (opacity only) */
+      return fadeEl(ap, 0, 140).then(function () { alive(R); var t = target(); if (t) { var p = toView(t); PT.x = p.x; PT.y = p.y; place(); hover(t); } return fadeEl(ap, 1, 140); }).then(function () { alive(R); });
+    }
+    var d = distPage < 140 ? 420 : distPage < 360 ? 600 : 900;
+    /* the start is always inside the view: a pointer is never drawn in from beyond the frame */
+    PT.x = Math.max(4, Math.min(E.vw() - 4, PT.x)); PT.y = Math.max(4, Math.min(E.vh() - 4, PT.y));
+    var x0 = PT.x, y0 = PT.y, last = p1, t0 = performance.now(), lastHover = 0;
+    /* the arc: a slight bow to one side, as a hand moves */
+    var bow = Math.min(36 / pv, dist * 0.1) * (p1.x >= x0 ? -1 : 1);
+    return new Promise(function (res, rej) {
+      function step(now) {
+        if (!E.live(R)) { rej(CANCEL); return; }
+        try {
+          var u = Math.min(1, (now - t0) / d), e = travel(u);
+          var t = target(); if (t) last = toView(t);
+          var dx = last.x - x0, dy = last.y - y0, len = Math.hypot(dx, dy) || 1;
+          var arc = Math.sin(Math.PI * e) * bow;
+          PT.x = x0 + dx * e + (-dy / len) * arc; PT.y = y0 + dy * e + (dx / len) * arc;
+          place();
+          if (now - lastHover > 50) { lastHover = now; hover({ x: PT.x / f, y: PT.y / f }); }
+          if (u < 1) requestAnimationFrame(step); else { PT.x = last.x; PT.y = last.y; place(); res(); }
+        } catch (err) { rej(err); }
+      }
+      requestAnimationFrame(step);
+    });
+  }
+
+  /* ── bring an element into the frame's view: an eased scroll of its scroller.
+     The pointer rides with the page it is resting on, so it never hangs over a
+     place that has moved away. ── */
+  function scroller(el) {
+    var w = el.ownerDocument.defaultView;
+    for (var e = el.parentElement; e && e !== el.ownerDocument.body; e = e.parentElement) {
+      var oy = w.getComputedStyle(e).overflowY;
+      if ((oy === "auto" || oy === "scroll") && e.scrollHeight > e.clientHeight + 1) return e;
+    }
+    return el.ownerDocument.scrollingElement;
+  }
+  function scrollTo(R, sc, to, ms) {
+    var from = sc.scrollTop;
+    if (Math.abs(to - from) < 2) return Promise.resolve(0);
+    function set(y) { try { sc.scrollTo({ top: y, behavior: "instant" }); } catch (e) { sc.scrollTop = y; } }
+    if (reduced()) { set(to); return sleep(R, 140).then(function () { return to - from; }); }
+    var d = ms || (Math.abs(to - from) < 240 ? 640 : 1000), f = E.fv();
+    /* the pointer rides with the page, unless the ride would carry it out of the view:
+       then it lifts away first, and the next glide brings it back */
+    var off = PT.on ? PT.y - (to - from) * f : 0, m = 12 * f;
+    var lift = PT.on && (off < m || off > E.vh() - m) ? hidePointer(180) : null;
+    return Promise.resolve(lift).then(function () { alive(R); return new Promise(function (res, rej) {
+      var t0 = performance.now(), y0 = PT.y;
+      function step(now) {
+        if (!E.live(R)) { rej(CANCEL); return; }
+        var u = Math.min(1, (now - t0) / d), e = travel(u);
+        set(from + (to - from) * e);
+        if (PT.on) { PT.y = y0 - (sc.scrollTop - from) * f; place(); }
+        if (u < 1) requestAnimationFrame(step); else res(to - from);
+      }
+      requestAnimationFrame(step);
+    }); });
+  }
+  function inView(R, el, pad) {
+    var w = el.ownerDocument.defaultView, sc = scroller(el), r = el.getBoundingClientRect();
+    var isDoc = sc === el.ownerDocument.scrollingElement;
+    var top = isDoc ? 0 : sc.getBoundingClientRect().top, bottom = isDoc ? w.innerHeight : sc.getBoundingClientRect().bottom;
+    var p = pad == null ? 72 : pad, delta = 0;
+    if (r.bottom > bottom - p) delta = r.bottom - (bottom - p) + 24;
+    else if (r.top < top + p) delta = r.top - (top + p) - 24;
+    var max = sc.scrollHeight - sc.clientHeight, to = Math.max(0, Math.min(max, sc.scrollTop + delta));
+    return scrollTo(R, sc, to).then(function (moved) { return moved ? sleep(R, 160) : null; });
+  }
+
+  /* ── the press: the pointer gives, a soft ring, then the real events ── */
+  function pressVisual(down) {
+    if (reduced()) {
+      if (down) { ring.style.transform = "none"; return fadeEl(ring, 0.9, 80).then(function () { return fadeEl(ring, 0, 220); }); }
+      return Promise.resolve();
+    }
+    if (down) {
+      apSvg.animate([{ transform: "none" }, { transform: "scale(0.86)" }], { duration: 80, easing: EASE, fill: "forwards" });
+      ring.animate([{ opacity: 0.9, transform: "scale(0.4)" }, { opacity: 0, transform: "scale(1.15)" }], { duration: 500, easing: EASE });
+      return Promise.resolve();
+    }
+    var a = apSvg.animate([{ transform: "scale(0.86)" }, { transform: "none" }], { duration: 140, easing: EASE, fill: "forwards" });
+    return a.finished.catch(function () {});
+  }
+  function press(R, h, how, cut, leave) {
+    var el;
+    return find(R, h).then(function (e) { el = e; return inView(R, el); })
+      .then(function () { return glide(R, function () { var e = seek(h) || el; return e && e.isConnected ? aim(e, how) : null; }); })
+      .then(function () { return sleep(R, 90); })
+      .then(function () {
+        el = seek(h) || el; if (!el || !el.isConnected) throw new Miss("it could not find " + h.name + ".");
+        var p = aim(el, how), d = el.ownerDocument, hit = d.elementFromPoint(p.x, p.y);
+        var t = hit && el.contains(hit) ? hit : el;
+        pressVisual(true);
+        fire(t, "pointerdown", p); fire(t, "mousedown", p);
+        /* a mouse press moves focus without a focus ring; the prototype's own focus moves then follow suit */
+        if (/^(INPUT|TEXTAREA)$/.test(el.tagName)) el.focus({ preventScroll: true });
+        else if (el.matches("button, a[href]")) { try { el.focus({ preventScroll: true, focusVisible: false }); } catch (x) {} }
+        /* a cut to another page dips the frame through its ground while the press is held, so it is never a hard jump */
+        if (cut && PT.on) hidePointer(220);
+        return (cut ? E.dip(R) : sleep(R, 150)).then(function () {
+          alive(R);
+          if (!t.isConnected) t = el;
+          fire(t, "pointerup", p); fire(t, "mouseup", p); fire(t, "click", p);
+          /* a press that hands over to the page's own motion: the hand lifts away as it plays */
+          if (!cut && leave) sleep(R, 120).then(function () { if (PT.on) hidePointer(360); }, function () {});
+          return Promise.all([pressVisual(false), cut ? E.rise(R) : null]);
+        });
+      });
+  }
+
+  /* ── typing: select what is there, clear it, then a key at a time ── */
+  function setVal(el, v, type, data) {
+    var w = el.ownerDocument.defaultView;
+    Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype, "value").set.call(el, v);
+    try { el.dispatchEvent(new w.InputEvent("input", { bubbles: true, inputType: type, data: data == null ? null : data })); }
+    catch (e) { el.dispatchEvent(new w.Event("input", { bubbles: true })); }
+  }
+  function type(R, h, text) {
+    var el;
+    return press(R, h, "field").then(function () { return find(R, h); }).then(function (e) {
+      el = e; el.focus({ preventScroll: true });
+      if (!el.value) return null;
+      try { el.setSelectionRange(0, el.value.length); } catch (x) {}
+      return sleep(R, reduced() ? 220 : 400).then(function () { setVal(el, "", "deleteContentBackward"); return sleep(R, 360); });
+    }).then(function () {
+      if (reduced()) { setVal(el, text, "insertFromPaste", text); return sleep(R, 140); }
+      var chars = Array.from(text), i = 0;
+      return (function next() {
+        if (i >= chars.length) return Promise.resolve();
+        var c = chars[i++]; el = seek(h) || el;
+        setVal(el, chars.slice(0, i).join(""), "insertText", c);
+        try { el.setSelectionRange(i, i); } catch (x) {}
+        /* natural, slightly uneven: a touch longer after a space or a separator */
+        return sleep(R, rnd(45, 90) + (/[\s&\/]/.test(c) ? 60 : 0)).then(next);
+      })();
+    });
+  }
+  /* ── a look: the page eases to show an element, the pointer out of the way ── */
+  function look(R, h, pad) {
+    return find(R, h).then(function (el) { return inView(R, el, pad); });
+  }
+
+  /* ── what a beat waits for ── */
+  function waitFor(R, b) {
+    var max = b.max || 4000, u = b.until;
+    if (!u) return Promise.resolve();
+    if (u === "settled") return sleep(R, 140).then(function () { return until(R, function () { var d = fdoc(); return d && stillFrames(d); }, max); });
+    if (u.indexOf("scene:") === 0) {
+      var s = u.slice(6);
+      /* reached is enough: the next beat's caption leads the page's own motion, and waits for it to settle */
+      return until(R, function () { var g = gift(); return g && g.scene === s; }, max, "it did not reach the " + s + " scene.");
+    }
+    if (u === "sealed") return until(R, function () { var g = gift(), d = fdoc(); return g && g.openState === "sealed" && d && stillFrames(d); }, max);
+    if (u === "open") return until(R, function () { var g = gift(); return g && g.openState === "open"; }, max, "the envelope did not open.");
+    if (u.indexOf("gone:") === 0) { var sel = u.slice(5); return until(R, function () { var d = fdoc(); return d && !d.querySelector(sel) && stillFrames(d); }, max); }
+    return Promise.resolve();
+  }
+  /* ── a blank form: the fields a load starts empty, cleared while the frame is dipped ── */
+  function blank(R, b) {
+    var d = fdoc(); if (!d) return Promise.resolve();
+    (b.blank || []).forEach(function (k) {
+      var h = HOOKS[k]; if (!h) return;
+      for (var i = 0; i < h.sels.length; i++) { var el = d.querySelector(h.sels[i]); if (el) { if (el.value) setVal(el, "", "deleteContentBackward"); return; } }
+    });
+    return sleep(R, 60);
+  }
+  /* ── a beat's act, other than a load (the review page does those) ── */
+  function act(R, b) {
+    var h = b.target ? HOOKS[b.target] : null;
+    if (b.act === "type") return type(R, h, b.text);
+    if (b.act === "press") return press(R, h, null, b.cut, b.leave);
+    if (b.act === "rest") return find(R, h).then(function (el) { return inView(R, el).then(function () { return glide(R, function () { var e = seek(h) || el; return e && e.isConnected ? aim(e, "text") : null; }); }); });
+    if (b.act === "look") return (b.away && PT.on ? hidePointer(220) : Promise.resolve()).then(function () { return look(R, h, b.pad); });
+    if (b.act === "away") return PT.on ? hidePointer(b.d == null ? 260 : b.d) : Promise.resolve();
+    if (b.act === "top") { var d = fdoc(); return d ? scrollTo(R, d.scrollingElement, 0) : Promise.resolve(); }
+    return Promise.resolve();
+  }
+  return { PT: PT, place: place, hidePointer: hidePointer, act: act, waitFor: waitFor, blank: blank, Miss: Miss, fadeEl: fadeEl, reduced: reduced, sleep: sleep, until: until, alive: alive, EASE: EASE };
+}
+
+/* The bridge, run inside the frame. Not part of the design. It reports scene
+   changes, keeps links inside the frame, lets Replay call the page's own API,
+   keeps the viewer's clipboard untouched during the playthrough, tells the
+   review page when a person takes over, and, when the review page cannot
+   reach in, runs the driver here on its commands. */
+function giftBridge(giftDriver, HOOKS) {
   function post(m) { m.gift = 1; try { parent.postMessage(m, "*"); } catch (e) {} }
   addEventListener("error", function (e) { post({ type: "error", message: String(e.message || e) }); });
   function sceneOf(u) { var m = /[?&]scene=([a-z-]+)/.exec(String(u || "")); return m ? m[1] : null; }
@@ -61,21 +391,121 @@ const BRIDGE = `<script>
     }
   }
   /* While the playthrough runs, Copy shows its answer without touching the
-     viewer's clipboard. A person's own press copies as usual. */
+     viewer's clipboard: neither route the page copies by reaches it. A
+     person's own press copies as usual. The review page bakes the film's
+     state into each load and sends it when it changes. */
+  var FILM = !!window.__GIFT_FILM__;
+  function film() { if (FILM) return true; try { return !!parent.__giftFilm; } catch (e) { return false; } }
   try {
     var cb = navigator.clipboard, wt = cb && cb.writeText && cb.writeText.bind(cb);
-    if (wt) cb.writeText = function (t) { var film = false; try { film = !!parent.__giftFilm; } catch (e) {} return film ? Promise.resolve() : wt(t); };
+    if (wt) cb.writeText = function (t) { return film() ? Promise.resolve() : wt(t); };
+  } catch (e) {}
+  try {
+    var ex = document.execCommand;
+    document.execCommand = function (c) { if (film() && String(c).toLowerCase() === "copy") return false; return ex.apply(document, arguments); };
   } catch (e) {}
   document.addEventListener("click", keep, true);
   document.addEventListener("auxclick", keep, true);
+  /* While the playthrough runs, its presses are synthetic, so the browser draws
+     keyboard focus rings on the controls the page focuses after them. A mouse
+     user never sees those: the film hides them on buttons and links. Fields
+     keep theirs. */
+  try {
+    var fst = document.createElement("style");
+    fst.textContent = "html[data-gift-film] :focus-visible:not(input):not(textarea):not(select) { outline: none !important; }";
+    (document.head || document.documentElement).appendChild(fst);
+  } catch (e) {}
+  function ring(on) { try { document.documentElement.toggleAttribute("data-gift-film", !!on); } catch (e) {} }
+  ring(FILM);
+  /* a person's own press or key ends the playthrough; a lone modifier or a held key does not */
+  function realKey(e) { return e.type !== "keydown" || (!e.repeat && !/^(Shift|Control|Alt|Meta|OS|AltGraph|CapsLock|Fn)$/.test(e.key)); }
+  function mine(e) { if (e.isTrusted && film() && realKey(e)) post({ type: "mine", esc: e.key === "Escape" }); }
+  document.addEventListener("pointerdown", mine, true);
+  document.addEventListener("keydown", mine, true);
+
+  /* ── the driver, here, when the review page cannot reach in ── */
+  var CANCEL = { cancel: true }, CUR = null, K = 1, D = null, AP = null;
+  function pointer() {
+    if (AP && AP.ap.isConnected) return AP;
+    var ap = document.createElement("div");
+    ap.setAttribute("aria-hidden", "true");
+    ap.style.cssText = "position:fixed;left:0;top:0;width:20px;height:26px;opacity:0;pointer-events:none;z-index:2147483647;transform-origin:0 0;will-change:transform,opacity;";
+    ap.innerHTML = '<span style="position:absolute;left:-16px;top:-16px;width:36px;height:36px;box-sizing:border-box;border-radius:999px;border:2px solid rgba(111,104,238,0.9);box-shadow:0 0 0 1px rgba(255,255,255,0.5);opacity:0"></span>' +
+      '<svg viewBox="0 0 20 26" style="display:block;width:20px;height:26px;overflow:visible;transform-origin:2px 2px;filter:drop-shadow(0 2px 4px rgba(17,17,17,0.45))"><path d="M2 2v19.2l4.9-4.6 3.3 7.3 3.4-1.5-3.3-7.2h6.8z" fill="#111111" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+    document.documentElement.appendChild(ap);
+    AP = { ap: ap, ring: ap.firstChild, svg: ap.lastChild };
+    return AP;
+  }
+  function driver() {
+    if (D) return D;
+    var p = pointer();
+    D = giftDriver({
+      hooks: HOOKS, CANCEL: CANCEL, win: window,
+      doc: function () { return document.body ? document : null; },
+      gift: function () { return window.__gift || null; },
+      live: function (R) { return R === CUR; },
+      fv: function () { return 1; }, pv: function () { return K; },
+      vw: function () { return innerWidth; }, vh: function () { return innerHeight; },
+      place: function (PT) { var s = 1 / K; p.ap.style.transform = "translate3d(" + (PT.x - 2 * s).toFixed(2) + "px," + (PT.y - 2 * s).toFixed(2) + "px,0) scale(" + s.toFixed(4) + ")"; },
+      ap: p.ap, svg: p.svg, ring: p.ring,
+      mine: function (el) { return p.ap.contains(el); },
+      dip: function (R) { post({ type: "dip" }); return D.sleep(R, 250); },
+      rise: function () { post({ type: "rise" }); return Promise.resolve(); },
+    });
+    return D;
+  }
+  function halt(d) { CUR = null; if (D) D.hidePointer(d == null ? 140 : d); }
   addEventListener("message", function (e) {
     var d = e.data;
-    if (e.source !== parent || !d || d.gift !== 1 || !window.__gift) return;
-    if (d.type === "replay") window.__gift.replay();
+    if (e.source !== parent || !d || d.gift !== 1) return;
+    if (d.type === "replay") { if (window.__gift) window.__gift.replay(); }
+    else if (d.type === "film") { FILM = !!d.on; ring(FILM); if (!d.on) halt(); }
+    else if (d.type === "halt") halt(d.d);
+    else if (d.type === "cmd") {
+      FILM = true; ring(true); K = d.k || 1;
+      if (!CUR || CUR.id !== d.run) CUR = { id: d.run };
+      var R = CUR, dr = driver();
+      (d.op === "wait" ? dr.waitFor(R, d.b) : d.op === "blank" ? dr.blank(R, d.b) : dr.act(R, d.b)).then(function () { post({ type: "reply", id: d.id }); }, function (err) {
+        if (err === CANCEL) return;
+        post({ type: "reply", id: d.id, miss: err && err.miss ? err.miss : "something on the page changed." });
+      });
+    }
   });
-  addEventListener("DOMContentLoaded", function () { if (window.__gift) post({ type: "moved", scene: window.__gift.scene }); });
+  addEventListener("DOMContentLoaded", function () {
+    var g = window.__gift; if (!g) return;
+    post({ type: "moved", scene: g.scene });
+    Promise.race([Promise.resolve(g.ready), new Promise(function (r) { setTimeout(r, 2000); })]).then(function () { post({ type: "ready", scene: g.scene }); });
+  });
+}
+
+/* the stable handles in gift-h.html: data attributes and ids first, then a
+   button's text as a fallback. No positions, no classes. */
+const HOOKS = {
+  names:   { name: "the names field", sels: ["#names", 'input[name="names"]'] },
+  date:    { name: "the wedding date field", sels: ["#wedding", 'input[name="wedding"]'] },
+  make:    { name: "the Make their plan button", sels: ['[data-form="give"] button[type="submit"]', 'form button[type="submit"]'], text: "Make their plan" },
+  press:   { name: "the Show the link and code button", sels: ["[data-press]"], text: "Show the link and code" },
+  message: { name: "the message to copy", sels: ['[data-proposal="message-1"]', '[data-copy="message"]'] },
+  copy:    { name: "the Copy a message button", sels: ['[data-copy="message"]'], text: "Copy a message" },
+  show:    { name: "the Show to the couple button", sels: ['[data-act="show"]'], text: "Show to the couple" },
+  close:   { name: "the Close button", sels: ['[data-show] [data-act="close"]', '[data-act="close"]'], text: "Close" },
+  done:    { name: "the Done button", sels: ['[data-act="done"]'], text: "Done" },
+  mail:    { name: "the email’s Open your plan button", sels: ["[data-email-button]", "[data-email-body] a"], text: "Open your plan" },
+  seal:    { name: "the sealed envelope", sels: ["#open-seal", "[data-open]"] },
+  turn:    { name: "the Turn it over button", sels: ["[data-turn]"], text: "Turn it over" },
+  start:   { name: "the Start your plan button", sels: ["[data-start]"], text: "Start your plan" },
+};
+
+const BRIDGE = `<script>
+/* Review-page bridge, added by build-live.mjs. Not part of the design. */
+(function () {
+  window.__GIFT_Q__ = /*__GIFT_Q__*/"";
+  window.__GIFT_FILM__ = /*__GIFT_FILM__*/false;
+  ${giftDriver.toString()}
+  ;(${giftBridge.toString()})(giftDriver, ${JSON.stringify(HOOKS)});
 })();
 </script>`;
+if (/<\/script/i.test(BRIDGE.slice(8, -9))) { console.error("build-live: the bridge must not close its own script"); process.exit(1); }
 swap('<meta charset="utf-8">', '<meta charset="utf-8">\n' + BRIDGE);
 
 /* ── the journey, in order ──────────────────────────────────────────── */
@@ -138,8 +568,9 @@ const PAGE_JS = `(function () {
   var bar = document.querySelector(".bar"), ctl = document.querySelector(".ctl"), cap = fig.querySelector(".dev__cap");
   var W = 1440, H = 900, q = "", K = 1;
   function load(next) {
-    q = next; now.textContent = ""; now.classList.remove("err");
-    frame.srcdoc = SRC.replace('/*__GIFT_Q__*/""', JSON.stringify(q));
+    q = next; now.textContent = ""; now.classList.remove("err"); READY = false;
+    /* the film's state goes into the load, so the clipboard guard holds from its first frame */
+    frame.srcdoc = SRC.replace('/*__GIFT_Q__*/""', function () { return JSON.stringify(q); }).replace("/*__GIFT_FILM__*/false", RUN ? "true" : "false");
   }
   /* the frame fits the width, and the height left under the sticky bar and the caption row */
   function fit() {
@@ -186,6 +617,11 @@ const PAGE_JS = `(function () {
       now.classList.remove("err"); now.textContent = "Scene: " + d.scene;
       if (RUN && MOVED[d.scene]) { var c = mark(MOVED[d.scene]); if (c) q = c.dataset.q; }
     }
+    else if (d.type === "ready") READY = true;
+    else if (d.type === "reply") { var p = PEND[d.id]; if (p) { delete PEND[d.id]; if (d.miss) p.rej(new D.Miss(d.miss)); else p.res(); } }
+    else if (d.type === "dip") { if (RUN) fadeFrame(0); }
+    else if (d.type === "rise") { if (RUN) setTimeout(function () { if (RUN) fadeFrame(1); }, 80); }
+    else if (d.type === "mine") { if (RUN) stop(null, !d.esc); }
     else if (d.type === "go") load(d.q);
     else if (d.type === "error") { now.classList.add("err"); now.textContent = "Page error: " + d.message; }
   });
@@ -197,13 +633,18 @@ const PAGE_JS = `(function () {
      a character at a time (native setter plus an input event), and the
      prototype's own animations play in between. Nothing is pre-rendered.
 
-     HOOKS are the stable handles in gift-h.html: data attributes and ids
-     first, then a button's text as a fallback. No positions, no classes.
+     The driver (giftDriver, below) runs here when the frame's document can
+     be reached. When it cannot (a host that sandboxes this page without
+     allow-same-origin), the same driver runs inside the frame on commands
+     sent by postMessage, and draws its pointer there. The captions, the
+     beat count, the loads and Stop stay here either way.
+
      SIDES are the two sequences, one beat per line. A beat is:
        cap    the caption, one plain sentence
        act    load (cross-fade the frame to q) · type (text into target)
               press (glide and press target) · rest (glide, no press)
-              watch (no pointer move)
+              look (ease the page to show target; away: the pointer leaves first)
+              away (the pointer leaves) · watch (nothing moves but the page)
        until  what to wait for after the act:
               "settled"   the frame's animations have finished
               "scene:x"   the prototype has moved to scene x (fatal on timeout)
@@ -213,303 +654,82 @@ const PAGE_JS = `(function () {
        max    the ceiling for that wait, in ms (default 4000)
        hold   ms to hold once the wait is met, so the beat can be read
        cut    true when the press changes the page: the frame dips 220 out and in
+       leave  true when the press hands over to the page's own motion: the pointer lifts away
+       blank  for a load: fields cleared while the frame is dipped, so the form starts empty
        lead   ms the caption shows before the pointer moves (default 220)
      Retune a beat by changing its numbers or its words. */
-  var HOOKS = {
-    names:   { name: "the names field", sels: ["#names", 'input[name="names"]'] },
-    date:    { name: "the wedding date field", sels: ["#wedding", 'input[name="wedding"]'] },
-    make:    { name: "the Make their plan button", sels: ['[data-form="give"] button[type="submit"]', 'form button[type="submit"]'], text: "Make their plan" },
-    press:   { name: "the Show the link and code button", sels: ["[data-press]"], text: "Show the link and code" },
-    message: { name: "the message to copy", sels: ['[data-proposal="message-1"]', '[data-copy="message"]'] },
-    copy:    { name: "the Copy a message button", sels: ['[data-copy="message"]'], text: "Copy a message" },
-    show:    { name: "the Show to the couple button", sels: ['[data-act="show"]'], text: "Show to the couple" },
-    close:   { name: "the Close button", sels: ['[data-show] [data-act="close"]', '[data-act="close"]'], text: "Close" },
-    done:    { name: "the Done button", sels: ['[data-act="done"]'], text: "Done" },
-    mail:    { name: "the email’s Open your plan button", sels: ["[data-email-button]", "[data-email-body] a"], text: "Open your plan" },
-    seal:    { name: "the sealed envelope", sels: ["#open-seal", "[data-open]"] },
-    turn:    { name: "the Turn it over button", sels: ["[data-turn]"], text: "Turn it over" },
-    start:   { name: "the Start your plan button", sels: ["[data-start]"], text: "Start your plan" },
-  };
   var SIDES = {
     venue: [
-      { cap: "At the venue’s desk, the coordinator gives a plan.", act: "load", q: "?scene=give", hold: 900 },
-      { cap: "The coordinator types the couple’s names.", act: "type", target: "names", text: "Orla & Conor", hold: 700 },
+      { cap: "At the venue’s desk, the coordinator gives a plan.", act: "load", q: "?scene=give", blank: ["names", "date"], hold: 1000 },
+      { cap: "The coordinator types the couple’s names.", act: "type", target: "names", text: "Orla & Conor", hold: 600 },
       { cap: "Then their wedding date, day first.", act: "type", target: "date", text: "10/6/28", hold: 900 },
-      { cap: "The coordinator makes their plan.", act: "press", target: "make", until: "scene:mint", hold: 0 },
-      { cap: "The plan is sealed, and its square goes to this year’s shelf.", act: "watch", until: "settled", max: 5000, hold: 1100 },
-      { cap: "The coordinator shows the link and code.", act: "press", target: "press", until: "settled", hold: 300 },
+      { cap: "The coordinator makes their plan.", act: "press", target: "make", leave: true, until: "scene:mint", hold: 0 },
+      { cap: "The plan is sealed, and its square goes to this year’s shelf.", act: "away", until: "settled", max: 5000, hold: 1300 },
+      { cap: "The coordinator shows the link and code.", act: "press", target: "press", until: "settled", hold: 400 },
       { cap: "A message to send them, with their link, and a code to read out.", act: "rest", target: "message", hold: 2200 },
       { cap: "The coordinator copies the message.", act: "press", target: "copy", hold: 1300 },
-      { cap: "Or turns the screen to the couple, to scan.", act: "press", target: "show", until: "settled", hold: 2600 },
+      { cap: "Or turns the screen to the couple, to scan.", act: "press", target: "show", leave: true, until: "settled", hold: 2600 },
       { cap: "Then closes it, back to the desk.", act: "press", target: "close", until: "gone:[data-show]", hold: 500 },
-      { cap: "Done marks the plan as handed over.", act: "press", target: "done", until: "scene:register", hold: 0 },
-      { cap: "The register shows it, handed over.", act: "watch", until: "settled", hold: 2600 },
+      { cap: "Done marks the plan as handed over.", act: "press", target: "done", leave: true, until: "scene:register", hold: 0 },
+      { cap: "The register shows it, handed over.", act: "away", until: "settled", hold: 2800 },
     ],
     couple: [
-      { cap: "The couple’s email arrives.", act: "load", q: "?scene=email", until: "settled", hold: 1800 },
+      { cap: "The couple’s email arrives.", act: "load", q: "?scene=email", until: "settled", hold: 2400 },
       { cap: "They open their plan from the email.", act: "press", target: "mail", cut: true, until: "scene:redeem", hold: 0 },
       { cap: "It arrives sealed, and waits for them.", act: "watch", until: "sealed", max: 3000, hold: 1300 },
-      { cap: "The couple open it.", act: "press", target: "seal", until: "open", max: 6000, hold: 0 },
-      { cap: "Their card, with the seal resting on it.", act: "watch", until: "settled", hold: 1900 },
-      { cap: "They turn it over to the cover of their plan.", act: "press", target: "turn", until: "settled", hold: 2600 },
+      { cap: "The couple open it.", act: "press", target: "seal", leave: true, until: "open", max: 6000, hold: 0 },
+      { cap: "Their card, with the seal resting on it.", act: "away", until: "settled", hold: 1900 },
+      { cap: "They turn it over to the cover of their plan.", act: "press", target: "turn", until: "settled", hold: 3200 },
       { cap: "And back to the front.", act: "press", target: "turn", until: "settled", hold: 700 },
-      { cap: "They start their plan.", act: "press", target: "start", until: "scene:start", hold: 0 },
-      { cap: "The card’s paper becomes their start page.", act: "watch", until: "settled", max: 5000, hold: 2600 },
+      { cap: "They start their plan.", act: "press", target: "start", leave: true, until: "scene:start", hold: 0 },
+      { cap: "The card’s paper becomes their start page.", act: "away", until: "settled", max: 5000, hold: 3600 },
     ],
   };
   SIDES.both = SIDES.venue.concat(SIDES.couple);
 
-  /* ── timing and curves: the page's motion ladder ── */
-  var ARRIVE = [0.23, 1, 0.32, 1], TRAVEL = [0.77, 0, 0.175, 1];
-  var EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
-  var mqR = matchMedia("(prefers-reduced-motion: reduce)");
-  function reduced() { return mqR.matches; }
-  function bez(p) {
-    var cx = 3 * p[0], bx = 3 * (p[2] - p[0]) - cx, ax = 1 - cx - bx, cy = 3 * p[1], by = 3 * (p[3] - p[1]) - cy, ay = 1 - cy - by;
-    function x(t) { return ((ax * t + bx) * t + cx) * t; }
-    function y(t) { return ((ay * t + by) * t + cy) * t; }
-    return function (u) {
-      if (u <= 0) return 0; if (u >= 1) return 1;
-      var lo = 0, hi = 1, t = u;
-      for (var i = 0; i < 24; i++) { var v = x(t); if (Math.abs(v - u) < 1e-5) break; if (v < u) lo = t; else hi = t; t = (lo + hi) / 2; }
-      return y(t);
-    };
-  }
-  var travel = bez(TRAVEL), arrive = bez(ARRIVE);
+  ${giftDriver.toString()}
 
-  /* ── the pointer: page space, inside the figure, over the frame ── */
-  var ap = fig.querySelector("[data-ap]"), apSvg = ap.querySelector("svg"), ring = ap.querySelector("[data-ring]");
-  var PT = { x: 0, y: 0, on: false };
-  function place() { ap.style.transform = "translate3d(" + (PT.x - 2).toFixed(2) + "px," + (PT.y - 2).toFixed(2) + "px,0)"; }
-  function fadeEl(el, to, d) {
-    var from = parseFloat(getComputedStyle(el).opacity);
-    el.style.opacity = String(to);
-    if (!d || from === to) return Promise.resolve();
-    var a = el.animate([{ opacity: from }, { opacity: to }], { duration: d, easing: EASE });
-    return a.finished.catch(function () {});
-  }
-  function hidePointer(d) { PT.on = false; return fadeEl(ap, 0, d == null ? 140 : d); }
+  /* ── the driver, here: the pointer in page space, over the frame ── */
+  var CANCEL = { cancel: true }, RUN = null, RUNS = 0, REMOTE = false, READY = false;
+  var ap = fig.querySelector("[data-ap]");
+  var D = giftDriver({
+    hooks: ${JSON.stringify(HOOKS)}, CANCEL: CANCEL, win: window,
+    doc: fdoc, gift: gift,
+    live: function (R) { return RUN === R; },
+    fv: function () { return K; }, pv: function () { return 1; },
+    vw: function () { return W * K; }, vh: function () { return H * K; },
+    place: function (P) { ap.style.transform = "translate3d(" + (P.x - 2).toFixed(2) + "px," + (P.y - 2).toFixed(2) + "px,0)"; },
+    ap: ap, svg: ap.querySelector("svg"), ring: ap.querySelector("[data-ring]"),
+    mine: function () { return false; },
+    dip: function () { return fadeFrame(0); },
+    rise: function (R) { return D.sleep(R, 80).then(function () { return fadeFrame(1); }); },
+  });
+  var PT = D.PT, sleep = D.sleep, until = D.until, alive = D.alive, reduced = D.reduced, EASE = D.EASE;
+  function place() { D.place(); }
+  function hidePointer(d) { return D.hidePointer(d); }
+  function fadeEl(el, to, d) { return D.fadeEl(el, to, d); }
 
-  /* ── the frame: its window, its document, and a point in it mapped to the page ── */
+  /* ── the frame: its window, its document ── */
   function fwin() { try { return frame.contentWindow; } catch (e) { return null; } }
   function fdoc() { try { var d = frame.contentDocument; return d && d.body ? d : null; } catch (e) { return null; } }
-  function gift() { var w = fwin(); return w && w.__gift ? w.__gift : null; }
-  function shown(el) {
-    if (!el || !el.isConnected || el.closest("[inert]")) return false;
-    var r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false;
-    var w = el.ownerDocument.defaultView, op = 1;
-    if (w.getComputedStyle(el).visibility === "hidden") return false;
-    for (var e = el; e && e.nodeType === 1; e = e.parentElement) { op *= parseFloat(w.getComputedStyle(e).opacity); if (op < 0.6) return false; }
-    return true;
-  }
-  function seek(h) {
-    var d = fdoc(); if (!d) return null;
-    for (var i = 0; i < h.sels.length; i++) {
-      var all = d.querySelectorAll(h.sels[i]);
-      for (var j = 0; j < all.length; j++) if (shown(all[j])) return all[j];
-    }
-    if (h.text) {
-      var els = d.querySelectorAll("button, a, [role=button]");
-      for (var k = 0; k < els.length; k++) if (els[k].textContent.replace(/\\s+/g, " ").trim() === h.text && shown(els[k])) return els[k];
-    }
-    return null;
-  }
-  /* where the pointer aims on an element, in the frame's own coordinates */
-  function aim(el, how) {
-    var r = el.getBoundingClientRect();
-    if (how === "field") return { x: r.left + r.width * 0.8, y: r.top + r.height * 0.55 };
-    if (how === "text") return { x: r.left + Math.min(r.width * 0.62, 420), y: r.bottom - Math.min(10, r.height * 0.3) };
-    return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.55 };
-  }
-  function toPage(p) { return { x: p.x * K, y: p.y * K }; }
+  function gift() { try { var w = fwin(); return w && w.__gift ? w.__gift : null; } catch (e) { return null; } }
 
-  /* ── one run at a time; every wait checks it is still the live run ── */
-  var RUN = null, CANCEL = { cancel: true };
-  function Miss(msg) { this.miss = msg; }
-  function alive(R) { if (RUN !== R) throw CANCEL; }
-  function sleep(R, ms) { return new Promise(function (res) { setTimeout(res, ms); }).then(function () { alive(R); }); }
-  function rnd(a, b) { return a + Math.random() * (b - a); }
-  function stillFrames(d) {
-    var list = d.getAnimations ? d.getAnimations() : [];
-    return list.every(function (a) {
-      if (a.playState !== "running") return true;
-      try { var end = a.effect.getComputedTiming().endTime; return !isFinite(end); } catch (e) { return true; }
-    });
-  }
-  /* wait for pred to be true twice running, polled every 80 ms, up to max; a miss message makes a timeout fatal */
-  function until(R, pred, max, miss) {
-    var t0 = performance.now(), ok = 0;
+  /* ── the driver, there: commands by postMessage, one answer each ── */
+  var RID = 0, PEND = {};
+  function tell(m) { m.gift = 1; try { frame.contentWindow.postMessage(m, "*"); } catch (e) {} }
+  function rpc(R, op, b) {
     return new Promise(function (res, rej) {
-      (function poll() {
-        if (RUN !== R) { rej(CANCEL); return; }
-        var v = false; try { v = !!pred(); } catch (e) { v = false; }
-        ok = v ? ok + 1 : 0;
-        if (ok >= 2) { res(true); return; }
-        if (performance.now() - t0 > max) { if (miss) rej(new Miss(miss)); else res(false); return; }
-        setTimeout(poll, 80);
-      })();
-    });
+      var id = ++RID, t = setTimeout(function () { if (PEND[id]) { delete PEND[id]; rej(new D.Miss("the page stopped answering.")); } }, (b.max || 8000) + 20000);
+      PEND[id] = { res: function () { clearTimeout(t); res(); }, rej: function (x) { clearTimeout(t); rej(x); } };
+      tell({ type: "cmd", op: op, b: b, k: K, run: R.id, id: id });
+    }).then(function () { alive(R); });
   }
-  function find(R, h) {
-    var el = null;
-    return until(R, function () { el = seek(h); return el; }, 8000, "it could not find " + h.name + ".").then(function () { return seek(h) || el; });
-  }
-
-  /* ── pointer events into the frame, as a mouse would send them ── */
-  function fire(el, type, p, extra) {
-    var w = el.ownerDocument.defaultView, isP = type.indexOf("pointer") === 0;
-    var C = isP ? w.PointerEvent : w.MouseEvent, down = /down$/.test(type);
-    var o = { bubbles: true, cancelable: true, composed: true, view: w, clientX: p.x, clientY: p.y, screenX: p.x, screenY: p.y, button: 0, buttons: down ? 1 : 0, detail: /^(click|mousedown|mouseup)$/.test(type) ? 1 : 0 };
-    if (isP) { o.pointerId = 1; o.pointerType = "mouse"; o.isPrimary = true; o.width = 1; o.height = 1; o.pressure = down ? 0.5 : 0; }
-    for (var k in extra || {}) o[k] = extra[k];
-    try { el.dispatchEvent(new C(type, o)); } catch (e) { /* the frame changed under us */ }
-  }
-  function hover(p) {
-    var d = fdoc(); if (!d) return;
-    var el = d.elementFromPoint(p.x, p.y); if (!el) return;
-    fire(el, "pointermove", p); fire(el, "mousemove", p);
-  }
-
-  /* ── the glide: an eased path that follows its target while it moves or scrolls ── */
-  function glide(R, target) {
-    var t1 = target(); if (!t1) return Promise.resolve();
-    var p1 = toPage(t1);
-    if (!PT.on) {
-      /* the pointer arrives: it fades in at rest, low and to the right of the frame's centre */
-      PT.x = Math.min(p1.x + 180 * K, W * K * 0.78); PT.y = Math.min(p1.y + 140 * K, H * K * 0.82);
-      if (reduced()) { PT.x = p1.x; PT.y = p1.y; }
-      place(); PT.on = true;
-      return fadeEl(ap, 1, 220).then(function () { alive(R); return reduced() ? null : glide(R, target); });
-    }
-    var dist = Math.hypot(p1.x - PT.x, p1.y - PT.y);
-    if (dist < 2) return Promise.resolve();
-    if (reduced()) {
-      /* reduced motion: out where it is, in where it is going (opacity only) */
-      return fadeEl(ap, 0, 140).then(function () { alive(R); var t = target(); if (t) { var p = toPage(t); PT.x = p.x; PT.y = p.y; place(); hover(t); } return fadeEl(ap, 1, 140); }).then(function () { alive(R); });
-    }
-    var d = dist < 140 ? 400 : dist < 360 ? 560 : 900;
-    var x0 = PT.x, y0 = PT.y, last = p1, t0 = performance.now(), lastHover = 0;
-    /* the arc: a slight bow to one side, as a hand moves */
-    var bow = Math.min(36, dist * 0.1) * (p1.x >= x0 ? -1 : 1);
-    return new Promise(function (res, rej) {
-      function step(now) {
-        if (RUN !== R) { rej(CANCEL); return; }
-        try {
-          var u = Math.min(1, (now - t0) / d), e = travel(u);
-          var t = target(); if (t) last = toPage(t);
-          var dx = last.x - x0, dy = last.y - y0, len = Math.hypot(dx, dy) || 1;
-          var arc = Math.sin(Math.PI * e) * bow;
-          PT.x = x0 + dx * e + (-dy / len) * arc; PT.y = y0 + dy * e + (dx / len) * arc;
-          place();
-          if (now - lastHover > 50) { lastHover = now; hover({ x: PT.x / K, y: PT.y / K }); }
-          if (u < 1) requestAnimationFrame(step); else { PT.x = last.x; PT.y = last.y; place(); res(); }
-        } catch (err) { rej(err); }
-      }
-      requestAnimationFrame(step);
-    });
-  }
-
-  /* ── bring an element into the frame's view: a smooth scroll of its scroller, pointer still ── */
-  function scroller(el) {
-    var w = el.ownerDocument.defaultView;
-    for (var e = el.parentElement; e && e !== el.ownerDocument.body; e = e.parentElement) {
-      var oy = w.getComputedStyle(e).overflowY;
-      if ((oy === "auto" || oy === "scroll") && e.scrollHeight > e.clientHeight + 1) return e;
-    }
-    return el.ownerDocument.scrollingElement;
-  }
-  function inView(R, el) {
-    var w = el.ownerDocument.defaultView, sc = scroller(el), r = el.getBoundingClientRect();
-    var isDoc = sc === el.ownerDocument.scrollingElement;
-    var top = isDoc ? 0 : sc.getBoundingClientRect().top, bottom = isDoc ? w.innerHeight : sc.getBoundingClientRect().bottom;
-    var pad = 72, delta = 0;
-    if (r.bottom > bottom - pad) delta = r.bottom - (bottom - pad) + 24;
-    else if (r.top < top + pad) delta = r.top - (top + pad) - 24;
-    var max = sc.scrollHeight - sc.clientHeight, from = sc.scrollTop, to = Math.max(0, Math.min(max, from + delta));
-    if (Math.abs(to - from) < 2) return Promise.resolve();
-    if (reduced()) { sc.scrollTo({ top: to, behavior: "instant" }); return sleep(R, 140); }
-    var d = Math.abs(to - from) < 240 ? 560 : 900, t0 = performance.now();
-    return new Promise(function (res, rej) {
-      function step(now) {
-        if (RUN !== R) { rej(CANCEL); return; }
-        var u = Math.min(1, (now - t0) / d);
-        try { sc.scrollTo({ top: from + (to - from) * travel(u), behavior: "instant" }); } catch (e) { sc.scrollTop = from + (to - from) * travel(u); }
-        if (u < 1) requestAnimationFrame(step); else res();
-      }
-      requestAnimationFrame(step);
-    }).then(function () { return sleep(R, 140); });
-  }
-
-  /* ── the press: the pointer gives, a soft ring, then the real events ── */
-  function pressVisual(down) {
-    if (reduced()) {
-      if (down) { ring.style.transform = "none"; return fadeEl(ring, 0.9, 80).then(function () { return fadeEl(ring, 0, 220); }); }
-      return Promise.resolve();
-    }
-    if (down) {
-      apSvg.animate([{ transform: "none" }, { transform: "scale(0.86)" }], { duration: 80, easing: EASE, fill: "forwards" });
-      ring.animate([{ opacity: 0.9, transform: "scale(0.4)" }, { opacity: 0, transform: "scale(1.15)" }], { duration: 500, easing: EASE });
-      return Promise.resolve();
-    }
-    var a = apSvg.animate([{ transform: "scale(0.86)" }, { transform: "none" }], { duration: 140, easing: EASE, fill: "forwards" });
-    return a.finished.catch(function () {});
-  }
-  function press(R, h, how, cut) {
-    var el;
-    return find(R, h).then(function (e) { el = e; return inView(R, el); })
-      .then(function () { return glide(R, function () { var e = seek(h) || el; return e && e.isConnected ? aim(e, how) : null; }); })
-      .then(function () { return sleep(R, 90); })
-      .then(function () {
-        el = seek(h) || el; if (!el || !el.isConnected) throw new Miss("it could not find " + h.name + ".");
-        var p = aim(el, how), d = el.ownerDocument, hit = d.elementFromPoint(p.x, p.y);
-        var t = hit && el.contains(hit) ? hit : el;
-        pressVisual(true);
-        fire(t, "pointerdown", p); fire(t, "mousedown", p);
-        /* a mouse press moves focus without a focus ring; the prototype's own focus moves then follow suit */
-        if (/^(INPUT|TEXTAREA)$/.test(el.tagName)) el.focus({ preventScroll: true });
-        else if (el.matches("button, a[href]")) { try { el.focus({ preventScroll: true, focusVisible: false }); } catch (x) {} }
-        /* a cut to another page dips the frame through its ground while the press is held, so it is never a hard jump */
-        return (cut ? fadeFrame(0) : sleep(R, 150)).then(function () {
-          alive(R);
-          if (!t.isConnected) t = el;
-          fire(t, "pointerup", p); fire(t, "mouseup", p); fire(t, "click", p);
-          return Promise.all([pressVisual(false), cut ? sleep(R, 80).then(function () { return fadeFrame(1); }) : null]);
-        });
-      });
-  }
-
-  /* ── typing: select what is there, clear it, then a key at a time ── */
-  function setVal(el, v, type, data) {
-    var w = el.ownerDocument.defaultView;
-    Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype, "value").set.call(el, v);
-    try { el.dispatchEvent(new w.InputEvent("input", { bubbles: true, inputType: type, data: data == null ? null : data })); }
-    catch (e) { el.dispatchEvent(new w.Event("input", { bubbles: true })); }
-  }
-  function type(R, h, text) {
-    var el;
-    return press(R, h, "field").then(function () { return find(R, h); }).then(function (e) {
-      el = e; el.focus({ preventScroll: true });
-      if (!el.value) return null;
-      try { el.setSelectionRange(0, el.value.length); } catch (x) {}
-      return sleep(R, reduced() ? 220 : 400).then(function () { setVal(el, "", "deleteContentBackward"); return sleep(R, 360); });
-    }).then(function () {
-      if (reduced()) { setVal(el, text, "insertFromPaste", text); return sleep(R, 140); }
-      var chars = Array.from(text), i = 0;
-      return (function next() {
-        if (i >= chars.length) return Promise.resolve();
-        var c = chars[i++]; el = seek(h) || el;
-        setVal(el, chars.slice(0, i).join(""), "insertText", c);
-        try { el.setSelectionRange(i, i); } catch (x) {}
-        /* natural, slightly uneven: a touch longer after a space or a separator */
-        return sleep(R, rnd(45, 90) + (/[\\s&\\/]/.test(c) ? 60 : 0)).then(next);
-      })();
-    });
-  }
+  function dropPending() { Object.keys(PEND).forEach(function (id) { var p = PEND[id]; delete PEND[id]; p.rej(CANCEL); }); }
 
   /* ── the frame's load, cross-faded ── */
   var expectLoad = false;
   function fadeFrame(to) { return fadeEl(frame, to, 220); }
-  function loadScene(R, sq) {
+  function loadScene(R, sq, b) {
     /* the pointer leaves with the old page and comes back for the next press */
     if (PT.on) hidePointer(220);
     return fadeFrame(0).then(function () {
@@ -525,27 +745,18 @@ const PAGE_JS = `(function () {
       });
     }).then(function () {
       expectLoad = false; alive(R);
-      return until(R, function () { return gift(); }, 5000, "the page did not load.");
+      /* reached: the page's own API; not reached: the bridge says it is ready */
+      return until(R, function () { return fdoc() ? gift() : READY; }, 6000, "the page did not load.");
     }).then(function () {
+      REMOTE = !fdoc();
+      if (REMOTE) return null;
       var g = gift(), ready = g && g.ready;
       return Promise.race([Promise.resolve(ready), new Promise(function (r) { setTimeout(r, 2000); })]);
+    }).then(function () {
+      alive(R);
+      if (!b || !b.blank) return null;
+      return REMOTE ? rpc(R, "blank", b) : D.blank(R, b);
     }).then(function () { alive(R); return sleep(R, 80); }).then(function () { return fadeFrame(1); });
-  }
-
-  /* ── what a beat waits for ── */
-  function waitFor(R, b) {
-    var max = b.max || 4000, u = b.until;
-    if (!u) return Promise.resolve();
-    if (u === "settled") return sleep(R, 140).then(function () { return until(R, function () { var d = fdoc(); return d && stillFrames(d); }, max); });
-    if (u.indexOf("scene:") === 0) {
-      var s = u.slice(6);
-      return until(R, function () { var g = gift(); return g && g.scene === s; }, max, "it did not reach the " + s + " scene.")
-        .then(function () { return sleep(R, 140); }).then(function () { return until(R, function () { var d = fdoc(); return d && stillFrames(d); }, max); });
-    }
-    if (u === "sealed") return until(R, function () { var g = gift(), d = fdoc(); return g && g.openState === "sealed" && d && stillFrames(d); }, max);
-    if (u === "open") return until(R, function () { var g = gift(); return g && g.openState === "open"; }, max, "the envelope did not open.");
-    if (u.indexOf("gone:") === 0) { var sel = u.slice(5); return until(R, function () { var d = fdoc(); return d && !d.querySelector(sel) && stillFrames(d); }, max); }
-    return Promise.resolve();
   }
 
   /* ── the caption and the beats ── */
@@ -565,14 +776,9 @@ const PAGE_JS = `(function () {
     countEl.textContent = (i + 1) + " of " + n;
   }
   function beat(R, b) {
-    var h = b.target ? HOOKS[b.target] : null;
-    var act;
-    if (b.act === "load") act = function () { return loadScene(R, b.q); };
-    else if (b.act === "type") act = function () { return type(R, h, b.text); };
-    else if (b.act === "press") act = function () { return press(R, h, null, b.cut); };
-    else if (b.act === "rest") act = function () { return find(R, h).then(function (el) { return inView(R, el).then(function () { return glide(R, function () { var e = seek(h) || el; return e && e.isConnected ? aim(e, "text") : null; }); }); }); };
-    else act = function () { return Promise.resolve(); };
-    return sleep(R, b.lead == null ? 220 : b.lead).then(act).then(function () { return waitFor(R, b); }).then(function () { return sleep(R, b.hold || 0); });
+    function run(op) { return REMOTE ? rpc(R, op, b) : op === "wait" ? D.waitFor(R, b) : D.act(R, b); }
+    var act = b.act === "load" ? function () { return loadScene(R, b.q, b); } : b.act === "watch" ? null : function () { return run("act"); };
+    return sleep(R, b.lead == null ? 220 : b.lead).then(act).then(function () { return b.until ? run("wait") : null; }).then(function () { return sleep(R, b.hold || 0); });
   }
 
   /* ── the three controls ── */
@@ -586,8 +792,15 @@ const PAGE_JS = `(function () {
       b.setAttribute("aria-pressed", String(!!on));
     });
   }
-  function settleUI(note) {
+  var ORIGIN = null;
+  function settleUI(note, theirs) {
     window.__giftFilm = false;
+    /* focus goes back to the control that started the film, unless a person has moved it */
+    var o = ORIGIN; ORIGIN = null;
+    var a = document.activeElement;
+    if (!theirs && o && o.isConnected && (!a || a === document.body || a === frame || a === o)) { try { o.focus({ preventScroll: true }); } catch (e) {} }
+    dropPending();
+    tell({ type: "film", on: false });
     controls(null);
     prog.hidden = true;
     frame.getAnimations().forEach(function (a) { a.cancel(); }); frame.style.opacity = "";
@@ -595,14 +808,15 @@ const PAGE_JS = `(function () {
     if (note) say(note, true);
     else { cue.hidden = true; cue.textContent = ""; hint.hidden = false; var c = chips.find(function (x) { return x.getAttribute("aria-pressed") === "true"; }); if (c) hint.textContent = HINTS[c.dataset.scene] || ""; }
   }
-  function stop(note) {
-    if (!RUN) { if (!note && !cue.hidden) settleUI(); return; }
+  function stop(note, theirs) {
+    if (!RUN) { if (!note && !cue.hidden) settleUI(null, theirs); return; }
     RUN = null; expectLoad = false;
-    settleUI(note);
+    settleUI(note, theirs);
   }
   function play(side) {
     var beats = SIDES[side]; if (!beats) return;
-    var R = { side: side }; RUN = R; window.__giftFilm = true;
+    var R = { side: side, id: ++RUNS }; RUN = R; window.__giftFilm = true;
+    var a = document.activeElement; ORIGIN = a && a !== document.body && a !== frame ? a : null;
     controls(side);
     /* the frame comes into view under the bar, with its caption */
     var y = ctl.getBoundingClientRect().top + scrollY - bar.offsetHeight;
@@ -624,13 +838,19 @@ const PAGE_JS = `(function () {
     play(b.dataset.play);
   }); });
   addEventListener("keydown", function (e) { if (e.key === "Escape" && RUN) { e.preventDefault(); stop(); } });
-  /* a person's own press or key inside the frame takes over from the playthrough */
+  /* a person's own press or key inside the frame takes over from the playthrough
+     (when the frame cannot be reached, the bridge sends "mine" instead) */
   frame.addEventListener("load", function () {
+    if (RUN && !expectLoad) { stop(); return; }
     var d = fdoc(); if (!d) return;
-    function mine(e) { if (e.isTrusted && RUN) stop(); }
+    function mine(e) {
+      if (!e.isTrusted || !RUN) return;
+      if (e.type === "keydown" && (e.repeat || /^(Shift|Control|Alt|Meta|OS|AltGraph|CapsLock|Fn)$/.test(e.key))) return;
+      /* Escape is the page's own stop, so focus goes back; any other key or press is theirs */
+      stop(null, e.key !== "Escape");
+    }
     d.addEventListener("pointerdown", mine, true);
     d.addEventListener("keydown", mine, true);
-    if (RUN && !expectLoad) stop();
   });
 
   new ResizeObserver(fit).observe(stage);
