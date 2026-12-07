@@ -103,5 +103,6 @@
   "bookplate": {"selectors": ["[data-key]"], "in": ["give", "mint", "handover", "handover-show", "redeem", "redeem-nonames", "flipped", "flipped-nonames"]},
   "cost-slot": {"selectors": ["[data-cost]"], "in": ["redeem", "redeem-nonames", "redeem-sealed", "flipped", "flipped-nonames"]},
   "caption": {"selectors": ["[data-cap]"], "in": ["give", "mint"]},
-  "print-seal": {"selectors": [".sheet .seal"], "in": ["print"]}
+  "print-seal": {"selectors": [".sheet .seal"], "in": ["print"]},
+  "provider-mark": {"selectors": [".su-gm path"], "in": ["start"], "colours": ["#4285f4", "#34a853", "#fbbc05", "#ea4335"], "why": "DELEGATED row 28: Google's G in Google's own four colours is the one recorded exception to the colour lock, for the paths of .su-gm only"}
 }
