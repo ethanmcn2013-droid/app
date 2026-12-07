@@ -53,7 +53,7 @@ let body = out.join("\n");
 const firstSec = body.indexOf("</section>");
 const intro = body.slice(0, firstSec); body = body.slice(firstSec + 10) + "</section>";
 
-const facts = [["6.5", "the lowest seat after round one, against a gate of a unanimous 9.5"], ["7", "workstreams, each with one owner for every finding"], ["22", "build passes for Opus 5.5, one at a time, each reviewed before it lands"], ["4", "rendered packs for the founder, and two blind panels"]];
+const facts = [["6.5", "the lowest seat after round one, against a gate of a unanimous 9.5"], ["7", "workstreams, each with one owner for every finding"], ["24", "build passes for Opus 5.5, one at a time, each reviewed before it lands"], ["4", "rendered packs for the founder, and two blind panels"]];
 const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -65,7 +65,7 @@ const html = `<!DOCTYPE html>
 @font-face { font-family: "Geist Mono"; src: url(${font("GeistMono.woff2")}) format("woff2"); font-weight: 100 900; font-display: swap; }
 :root { --ink: #111111; --ink-2: #0f0f10; --paper: #ffffff; --soft: #d4d4d8; --faint: #a1a1aa; --ghost: #71717a; --line: rgba(255,255,255,0.12); --line-2: rgba(255,255,255,0.06); --indigo: #4f46e5; --indigo-on: #6f68ee; }
 * { box-sizing: border-box; }
-html { background: var(--ink); color: var(--paper); font-family: "Geist", system-ui, sans-serif; font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
+html { background: var(--ink); color: var(--paper); font-family: "Geist", system-ui, sans-serif; font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 body { margin: 0; }
 .wrap { max-width: 1120px; margin: 0 auto; padding: 0 32px; }

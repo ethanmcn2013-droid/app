@@ -1,0 +1,1402 @@
+[
+ {
+  "canon": [
+   {
+    "name": "window.__gift at the baseline (89742348)",
+    "value": "{ scenes, scene (getter), replay(), settle(), at(ms), turn() }. gift-h.html lines 2105 to 2112. No data-g and no data-proposal exist in the baseline.",
+    "owner": "Baseline; W0 section 6 (names never renamed)"
+   },
+   {
+    "name": "Names that are never renamed",
+    "value": "__gift.at, __gift.settle, __gift.replay, __gift.turn, __gift.scenes, ?scene=, ?state=, ?names=0, ?motion=off",
+    "owner": "W0 section 6"
+   },
+   {
+    "name": "window.__gate",
+    "value": "Reserved for the gate's measuring library (M1 to M17). Injected by gift/check-gift.mjs, never written into gift-h.html.",
+    "owner": "W0 section 4"
+   },
+   {
+    "name": "__gift members added by W1",
+    "value": "fit() returns { scene, vh, room, size, form, sub, head, why, level, scroll, all, lift, need, cap } or null; view() returns { w, h, small }; names(label). No new scene, no new URL parameter.",
+    "owner": "W1 section 6"
+   },
+   {
+    "name": "__gift members added by W2",
+    "value": "open(by) with by one of press, key, caption, idle, api; openState (getter: \"sealed\", \"opening\", \"open\"); idleOpenMs (number or null); plan() returns { size, o0, d1, r, rest, dx, dy, fly, apex, roof, ok, cap, form }; hold(ms) only if version B is picked. at(ms) on redeem counts from the press. replay() on redeem means the sealed arrival.",
+    "owner": "W2 section 6"
+   },
+   {
+    "name": "__gift members added by W3",
+    "value": "turn(to), press(), start(from) with from one of \"front\", \"back\", \"sealed\"; reverseAt(ms); motion (frozen object).",
+    "owner": "W3 section 6"
+   },
+   {
+    "name": "__gift.motion",
+    "value": "One frozen object. W3 owns the shape: { mint: { desk: { land: 920, hit: 1000, total: 1400 }, phone: { land: 420, hit: 500, total: 900 }, wave: { near: 16, ring: 32, roll: 72, row: 112 } }, turn: { d: 900, edge: 431 }, start: { total: 900 }, sampled: [...] }. W2 owns the key open: { flap: 160, rise: 1120, land: 2020, hit: 2100, total: 2400, reduced: 1560 }. W3 keeps W2's key when it freezes the object.",
+    "owner": "W3 section 6 (shape), W2 section 6 (open)"
+   },
+   {
+    "name": "__gift members added by W4",
+    "value": "ready (promise); objFit() returns per object { size, k, cw, ch, ew, eh, grown, tight, title, code, squares }; sealSeat() returns { x, y, width, height, inCard: { x, y } } or null.",
+    "owner": "W4 section 6; sealSeat() lands in W4 pass 0"
+   },
+   {
+    "name": "__gift members added by W5",
+    "value": "session(), reset(), readDay(text), sameCouple(a, b).",
+    "owner": "W5 section 6 (W5a)"
+   },
+   {
+    "name": "Scene names (__gift.scenes)",
+    "value": "Baseline nine: give, mint, handover, print, email, redeem, flipped, start, gone. Ten after W5a (adds register). Twelve after W5b (adds message, home). No other workstream adds a scene.",
+    "owner": "Baseline; W5 section 6"
+   },
+   {
+    "name": "URL parameters, baseline",
+    "value": "scene, state (alias), names=0, motion=off, at=<ms>, why=started (on gone), flat=1",
+    "owner": "Baseline; W0 section 6"
+   },
+   {
+    "name": "URL parameters added by W2",
+    "value": "opened=1; scene=redeem&at=<ms> (from the press); idle=off, idle=never, idle=<ms>. Aliases redeem-opened, redeem-opened-nonames.",
+    "owner": "W2 section 6"
+   },
+   {
+    "name": "URL parameters added by W3",
+    "value": "scene=flipped&at=<ms>, scene=handover&at=<ms>, scene=start&at=<ms>, from=back|sealed (on start).",
+    "owner": "W3 section 6"
+   },
+   {
+    "name": "URL parameters added by W4",
+    "value": "Only in gift/explore/w4-cover.html: cover=a|b, seat=0, greet=sans, cost=1|2, mint=0|1. None joins the baseline.",
+    "owner": "W4 section 6"
+   },
+   {
+    "name": "URL parameters added by W5",
+    "value": "gives=1, press=0, edit=1, confirm=back, arrive=done|back, started=1 (W5a); msg=2|3, preview=generic, view=folded, btn=start, names=0 on home and print (W5b).",
+    "owner": "W5 section 6"
+   },
+   {
+    "name": "Aliases for ?state= added by W5",
+    "value": "handover-sealed, handover-confirm, give-second, give-edit, register, register-done, register-back, register-started (W5a); message, message-generic, home, home-nonames, print-folded, email-start (W5b).",
+    "owner": "W5 section 6"
+   },
+   {
+    "name": "The opening's state in the DOM",
+    "value": "[data-cp-open] on .cp-page with values sealed, pressing, opening, out, settled. [data-cp-open-by] with values press, key, caption, idle, api. data-open-state on #card (sealed, opened, out) and [data-open-still] are build state the gate does not judge by.",
+    "owner": "W2 section 4.1"
+   },
+   {
+    "name": "How the gate folds the opening's state",
+    "value": "sealed and pressing fold to waiting (openState \"sealed\"); opening and out fold to under-way (\"opening\"); settled folds to done (\"open\"). On the baseline the gate drives __gift.replay() and records legacy: { opening: \"replay\" }.",
+    "owner": "W0 section 4.9; W2 section 4.1"
+   },
+   {
+    "name": "The open control",
+    "value": "button.seal-btn#open-seal[data-open], role open-btn. The caption is [data-open-cap], role open-cap. [data-open] is the button and nothing else.",
+    "owner": "W2 section 4.1"
+   },
+   {
+    "name": "The seal's layer on the envelope",
+    "value": ".o-sealb > .os-x > button#open-seal[data-open] > span.os-s > span.seal.is-w. Role seal-layer is #card .o-sealb. There is no .o-seal.",
+    "owner": "W2 section 4.1 and 4.6"
+   },
+   {
+    "name": "The one seal structure",
+    "value": ".seal > .seal-sh.is-rest + .seal-sh.is-up + .seal-face, drawn by sealHTML(\"w\" | \"k\" | \"f\"). Roles seal-sh-rest (#card .seal .seal-sh.is-rest) and seal-sh-up (#card .seal .seal-sh.is-up).",
+    "owner": "W4 section 4.3 and 6 (the drawing); W3 section 7.1 (the two roles)"
+   },
+   {
+    "name": "The seat",
+    "value": "[data-seal-seat] on the card's front, role seal-seat (one role, defined once, by W4 pass 0). The kept seal is .seal.is-k, role seal-kept. objHTML({ sealKept }) and .has-seal mark a card that holds its seal.",
+    "owner": "W4 section 6, pass 0"
+   },
+   {
+    "name": "W1's layout hooks",
+    "value": "data-cp-first (with data-level), data-lead, data-cp-words, data-cp-sub, data-cp-stage, data-cp-acts, data-cp-after, data-foot, data-cap, data-turn, #turn-why (data-hint-t, data-face), data-hint, data-year, data-ph-row, #svh, #main; env: \"used\".",
+    "owner": "W1 section 6"
+   },
+   {
+    "name": "W3's DOM names",
+    "value": ".obj.is-turning, [data-near], [data-paper], [data-paper-in], [data-paper-ink], [data-su-in], [data-su-late], [data-su-bg], [data-su-seal], [data-fly-su]. [data-fly] keeps its name. [data-ghost] stays the baseline's hook on the gone scene (gift-h.html line 1948) and is not reused.",
+    "owner": "W3 section 6"
+   },
+   {
+    "name": "W5's hooks",
+    "value": "data-copy=\"message\"; data-act=\"done\"|\"change\"|\"take-back\"|\"keep\"|\"take-back-yes\"|\"keep-names\"; data-press, data-k, data-confirm; data-kind=\"unread\"|\"past\" on #wedding-echo; data-handed=\"true\"; data-stand-in; data-go=\"open-link\"; data-su-sq; data-hm*; data-panel; data-tick; data-print-seal; data-email-image-link.",
+    "owner": "W5 section 6"
+   },
+   {
+    "name": "data-proposal",
+    "value": "Set in the build on every sentence that waits on the founder, with a gate/proposals.json entry of the same id { id, scene, role, text, decision, status: \"proposed\" }. Ids so far: w2-head, w2-hold (W2); message-1, message-2, message-3, email-open, preview-title (W5). W4's candidates carry it only in gift/explore/w4-cover.html. An approved sentence loses the attribute and moves to copy-lock.json.",
+    "owner": "PLAN sections 4, 6 and 15; COPY-10 in W0 section 7"
+   },
+   {
+    "name": "data-g",
+    "value": "Withdrawn. No spec puts data-g on anything. The role map in gate/selectors.json is the only link between the gate and the build.",
+    "owner": "W0 section 6"
+   },
+   {
+    "name": "Roles added, by owner",
+    "value": "W1: cp-first, cp-words, cp-sub, cp-stage, cp-acts, cp-after, turn-why, main, svh, env-liner-box, env-flap-box, copy-check, year, shelf, ph-row, mint-acts, give-submit, place-current, gone-env, gone-words, help-link, signup-band, signup-form. W2: open-btn, open-cap, open-more, cp-open, kicker, seal-layer, open-still. W3: lift, arrive, faces, seat-near, seal-sh-rest, seal-sh-up, sheet-box, show-in, hint-t, paper-in, paper-ink, su-in, su-late, su-bg, su-seal, fly-su. W4: their-square, one-of-yours, seal-seat, seal-kept, bookplate, cover-field, cost-slot, floor, contact, throat, seal-bed. W5: fix-names, take-back, done, call-line, dup-note, date-note, copy-message, print-seal, back-to-plan, confirm, confirm-keep, confirm-yes, kit-groups, message-text, stand-in-label, show-url, preview, still-square, home-square, panels, ticks, email-image-link.",
+    "owner": "W0 section 4.6 (the file); each spec's section 7.1 (its rows)"
+   },
+   {
+    "name": "Statuses",
+    "value": "pass, fail, absent, error, not-run, later. absent is a kind of fail. error always counts. later is a fail or absent whose owner comes after --stage. not-run never shows as a pass.",
+    "owner": "W0 section 4.4"
+   },
+   {
+    "name": "Exit codes",
+    "value": "0 pass; 1 a due fail, a regression, an error or an unmet expectation; 2 usage; 3 lock; 4 memory.",
+    "owner": "W0 section 4.2"
+   },
+   {
+    "name": "Command line",
+    "value": "node gift/check-gift.mjs [--file=<path under gift/>] [--rev=<commit>] [--stage=<a name in stages.json>|all] [--expect=] [--only=] [--frames] [--label=] [--list] [--json]. Environment GIFT_RUNS, GIFT_QR_MODULE. The prefix MO is refused with \"did you mean MOT\".",
+    "owner": "W0 section 4.2"
+   },
+   {
+    "name": "gate/stages.json, the order",
+    "value": "{ \"order\": [\"W0\", \"W1\", \"W5a\", \"W4-0\", \"W2\", \"W3\", \"W4\", \"W5b\"] }. KEEP is always due. --stage=W0 makes only KEEP due and exits 0 on 89742348.",
+    "owner": "PLAN section 5 (the order); W0 section 4.1 (the file)"
+   },
+   {
+    "name": "Which --stage each plan step runs",
+    "value": "W0 passes: W0. W1: W1. W3 pass 0: W1 (it owns no row). W5a passes 1 and 2: W5a. W4 pass 0: W4-0. W2 B1 and B2: W2. W3 passes A, B and repair: W3. W4 passes 1 and 2: W4. W5b passes 3 to 5: W5b, then all.",
+    "owner": "PLAN sections 5 and 6"
+   },
+   {
+    "name": "Ratchet",
+    "value": "Any result that is pass in the committed gate/report.json must stay pass at every stage, unless the assertion is retired in the same commit and its named successor passes. Ids are never reused.",
+    "owner": "W0 sections 4.4 and 4.11"
+   },
+   {
+    "name": "Proof mode",
+    "value": "--rev=89742348 --expect=gate/expect-baseline.json must exit 0 at every review. Seven numbers to reproduce: PH-01 690 in 664; HIT-01 6 of 10; OPEN-06 flap5to96Ms 84; MOT-01 peak20 4,595; MOT-02 2,767; OBJ-05 459 in 418; OBJ-03 1.01:1.",
+    "owner": "W0 sections 4.4 and 9"
+   },
+   {
+    "name": "Red-first proof",
+    "value": "For every assertion a pass turns green: --rev=<the commit before the fix> --only=<id> must exit 1, and the same command on the fix must exit 0.",
+    "owner": "W0 section 4.11; PLAN section 6"
+   },
+   {
+    "name": "Sizes",
+    "value": "D1 1440x900, D2 1280x800, T1 1024x768, T2 768x1024, P1 390x844, P2 390x664, P3 360x640, P4 375x553, R 320x640. Logged: 393x660, 375x629, 430x740 (gated from W1's pass for PH-01 and PH-06.fit only). W5 adds 1366x768 for the Done fold clause.",
+    "owner": "W0 section 4.5; W1 section 7; W5 section 7"
+   },
+   {
+    "name": "Gate ids and review ids",
+    "value": "MOT-nn is a gate assertion about motion. MO-nn is always a finding of the motion reviewer. A spec that cites MO-01 to MO-15 as a gate assertion means MOT-01 to MOT-15. No spec issues a gate id that starts MO-.",
+    "owner": "W0 intro"
+   },
+   {
+    "name": "Ids issued by W0",
+    "value": "158: G0 10, S 6, PH 6, HIT 2, OPEN 16, RM 3, MOT 20, OBJ 16, VEN 16, END 7, EM 7, A11Y 13, CUST 5, COPY 10, PRINT 7, QR 3, KEEP 11.",
+    "owner": "W0 section 7"
+   },
+   {
+    "name": "New ids, W1",
+    "value": "PH-07 (F04), PH-08 (F07), PH-09 (F09), PH-10 (F10), PH-11 (F11), PH-12 (F12), PH-13 (F13), PH-14 (F15), PH-15 (F16), PH-16 (G02), PH-17 (G03), A11Y-14 (F05), A11Y-15 (M14), HIT-03 (T02), HIT-04 (T04), VEN-17 to VEN-21 (S02, S03 centres, S04, S05, S07), CUST-06 (S08). W1-F02 is a clause of PH-06 (PH-06.fit). W1-M07 folds into MOT-06 and MOT-17. W1-X01 is OBJ-40, owner W4.",
+    "owner": "W1 section 7.1 as ruled here"
+   },
+   {
+    "name": "New ids, W2",
+    "value": "OPEN-17 (W2-12), OPEN-18 (W2-16, second half), OPEN-19 (W2-17, the tail), OPEN-21 (W2-20), OPEN-22 (W2-22), OPEN-23 (W2-23), OPEN-24 (W2-25, B only), OPEN-25 (W2-10, the liner hold), RM-04 (W2-19). OPEN-20 is not issued. W2-03 folds into OPEN-14, W2-08 into OPEN-13 and OPEN-05, W2-11's headline clause into OPEN-15, W2-18 into OPEN-16.",
+    "owner": "W2 section 7.1 as ruled here"
+   },
+   {
+    "name": "New ids, W3",
+    "value": "MOT-21 to MOT-33 in row order for W3-02, 06, 08, 16, 22, 23, 26, 33, 34, 35, 36, 37, 39. RM-05 to RM-07 for W3-51 to W3-53. W3-13 folds into MOT-20, W3-17 into MOT-15, W3-38 into OPEN-19.",
+    "owner": "W3 section 7 as ruled here"
+   },
+   {
+    "name": "New ids, W4",
+    "value": "OBJ-17 to OBJ-39 as W4 numbers them, reserved before W1 lands. OBJ-26 folds into OBJ-05, OBJ-36 into COPY-05's cost-slot clause, OBJ-37 into OPEN-13. OBJ-03 is kept and re-pointed through role mark.",
+    "owner": "W4 section 7.1 as ruled here"
+   },
+   {
+    "name": "New ids, W5",
+    "value": "VEN-22 (W5-17), END-08 (W5-19), END-09 (W5-22), END-10 (W5-23). W5-38's press clause folds into MOT-16's press line; its register clause is a new MOT-16 line only if the founder approves the 440 row. W5-36 is MOT-14 through a re-pointed role.",
+    "owner": "W5 section 7 as ruled here"
+   },
+   {
+    "name": "gate/limits.json, who names what",
+    "value": "W0 owns the file's key names (section 4.8). W3 owns the values of speed, hinge, story, flight, turn and sheet. No pass renames or removes a key that an assertion reads. A new threshold is a new key, added through W0 4.11.",
+    "owner": "W0 section 4.8; W3 section 4.1"
+   },
+   {
+    "name": "sampled()",
+    "value": "function sampled(name, el, d, delay, fn, o). It throws on a name outside SAMPLED = [\"turn\", \"turn-back\", \"flight\", \"seal-home\", \"seal-start\", \"seal-in\"] and sets id = \"path:\" + name. W2 calls it for seal-home only, W5 for seal-in only.",
+    "owner": "W3 section 5 step 1 and section 6; PLAN section 6"
+   },
+   {
+    "name": "The ladder and the keyframe rule (MOT-15)",
+    "value": "LADDER = [0, 80, 140, 220, 360, 400, 500, 560, 900, 1200, 1400]. Every duration is on it; delays are not held to it. 1200 and 1400 only as a moment's total. Two curves. More than three keyframes only on an animation whose id is path:<name> with the name in limits.paths.allowed. No playback-rate change after W3 pass B.",
+    "owner": "W0 MOT-15; W3 section 4.2; brief section 9"
+   },
+   {
+    "name": "Start pressed while the envelope opens",
+    "value": "W2's tail: readPose(), then tailOpen(pose) at rate 1, every tail animation at most opening.tailMaxMs (360), all inside the hand-off's 900. No cut, no playback rate, no frozen copy. Gate row OPEN-19, with OPEN-07's fourth clause pointing at it.",
+    "owner": "W2 section 4.12"
+   },
+   {
+    "name": "Who edits the presentation scripts",
+    "value": "Fable 5.2 only: gift/shoot-gift.mjs and gift/build-hybrid.mjs, in the review step of the pass that changes what they shoot. An Opus builder edits neither. The builder does add ALIAS entries in gift-h.html and states in gift/audit-h/elevate.config.json, and the pass brief names that file.",
+    "owner": "PLAN section 13 and appendix A"
+   },
+   {
+    "name": "Script changes owed after W2's build (plan step 10)",
+    "value": "shoot-gift.mjs: STILLS redeem rows gain opened=1, plus sealed rows with idle=off; MOMENTS redeem loads scene=redeem&idle=off, calls __gift.open(), then steps at(); MOMENTS turn uses scene=redeem&opened=1. build-hybrid.mjs: the replay message calls __gift.open() on redeem; turnable also requires __gift.openState === \"open\"; captions at lines 228 and 234 are rewritten; NAMES gains register (step 7), message and home (step 15).",
+    "owner": "PLAN section 13 (Fable 5.2)"
+   }
+  ],
+  "residuals": [
+   {
+    "title": "Stage names and order in stages.json do not match the plan's order of passes",
+    "locations": "W0 4.1: \"`gift/gate/stages.json` | The order the builds land in: `{ \"order\": [\"W0\", \"W1\", \"W2\", \"W3\", \"W4\", \"W5\"] }`\". W0 4.4: \"With `--stage=W2`, results owned by a name at or before W2 in `stages.json` are due and the rest are `later`.\" PLAN section 5 rows 5, 7, 9, 15: \"W3 pass 0\", \"W5a passes 1, 2\", \"W4 pass 0\", \"W5b passes 3, 4, 5\", with W2's build and W3's passes A and B between them. PLAN section 6: \"`node gift/check-gift.mjs --stage=<this stage>` must exit 0.\" W3, W4 and W5 name no --stage value at all.",
+    "ruling": "The plan's order wins. With W0's list, W5a (plan step 7) has no stage name, and --stage=W5 would make every W2, W3 and W4 row due while they are still red. W0 4.4 already allows the split as one edit of stages.json and the owner fields.",
+    "replacement": "W0 4.1: `{ \"order\": [\"W0\", \"W1\", \"W5a\", \"W4-0\", \"W2\", \"W3\", \"W4\", \"W5b\"] }`. W0 section 7 owner fields: every VEN row, MOT-16's press line and the CUST and COPY rows about the venue's screens that say W5 become W5a; every END, EM, PRINT and QR row, VEN-10 and COPY-04 that say W5 become W5b; the rows that only need the seat and sealSeat() to exist on the venue's side become W4-0; OPEN-13 becomes owner W2 (due once W2 lands the seal on the seat W4 pass 0 defined); every other W4 row stays W4. W3 pass 0 owns no row and is reviewed at --stage=W1. W0 section 11 \"The build order is W0, W1, W2, W3, W4, W5\" is replaced by a pointer to PLAN section 5. Exploration files keep W0 4.9's command; results whose owner is W5a or W4-0 are read as not yet built and are not held against an exploration.",
+    "severity": "blocker"
+   },
+   {
+    "title": "W3 pass 0 renames and removes limits.json keys the gate reads",
+    "locations": "W3 section 5 step 2 rewrites the blocks to `\"speed\": { \"sampleMs\": 10, \"large\": { ..., \"maxPxPerS\": 3200 }, \"small\": { \"maxPxPerS\": 1200, ... }, \"hingeDegPerS\": 1050 }`, `\"story\": { ..., \"maxStepOfPeak\": 0.2, ... }`, `\"sheet\": { \"ratioTol\": 0.005, ... }`, `\"flight\": { \"minVisibleMs\": 400, \"minVisibleMsBelow768\": 300, \"maxHoldMs\": 140, ... }`, `\"turn\": { ..., \"reverse\": { \"maxDegPerS\": 320, \"maxStepDegPerS\": 110, \"maxCarryDeg\": 8 } }` and says keys `speed.largeAt1024Up`, `speed.largeBelow1024`, `speed.smallPerFrameOfWidth`, `turn.maxStepDv` \"are removed\". W0 4.8 holds `\"sampleMs\": 10` at the top level, `\"speed\": { \"large\": { ..., \"capPxPerS\": 3200 }, \"small\": { \"capPxPerS\": 1200, ... } }`, `\"hinge\": { \"maxDegPerS\": 1050 }`, `\"story\": { ..., \"maxStepShareOfPeak\": 0.2, \"signFlipFloorShare\": 0.05 }`, `\"flight\": { \"min10to90Ms\": 400, \"min10to90MsBelow768\": 180, \"movedPx\": 4, \"movedByMs\": 150, ... }`, `\"turn\": { ..., \"reverseMaxDegPerS\": 320, \"reverseMaxStepDegPerS\": 110, ..., \"pressScale\": 0.99, \"pressWithinMs\": 80 }`, `\"sheet\": { \"aspectTolerance\": 0.005, ... }`. W3-13: \"At most `speed.hingeDegPerS`\" against W0 MOT-20: \"Peak at most `hinge.maxDegPerS`\".",
+    "ruling": "W0 owns the gate's key names; W3 owns the values. None of the four keys W3 says it removes exists in W0's file, and W3's block drops keys that MOT-07 to MOT-10, MOT-19 and MOT-20 read. A probe handed an undefined limit is an error, which fails every stage.",
+    "replacement": "W3 section 5 step 2: \"Confirm the values of W0 4.8's speed, hinge, story, flight, turn and sheet blocks against 4.1 and change a value only where 4.1 differs. Rename nothing and remove nothing. Add only these new keys through W0 4.11: flight.minVisibleMs 400, flight.minVisibleMsBelow768 300, flight.maxHoldMs 140, turn.minDegAt17 1, turn.clearPx 4, turn.reverseMaxCarryDeg 8, story.strikeMaxMs 80, story.strikeNearShare 0.1, paths.allowed (the six names).\" W3 section 7: every `speed.hingeDegPerS` reads `hinge.maxDegPerS`, `maxPxPerS` reads `capPxPerS`, `story.maxStepOfPeak` reads `story.maxStepShareOfPeak`, `sheet.ratioTol` reads `sheet.aspectTolerance`, `turn.reverse.*` reads `turn.reverseMaxDegPerS` and `turn.reverseMaxStepDegPerS`. W3-13 is \"MOT-20, unchanged\", not \"new\". PLAN section 5 row 5 reads \"`gate/limits.json` values confirmed against L1 to L6\".",
+    "severity": "blocker"
+   },
+   {
+    "title": "sampled() is called with two signatures and for paths that are not on the closed list",
+    "locations": "W3 section 5 step 1: \"function sampled(name, el, d, delay, fn, o)\" with \"throw new Error(\\\"A path off the list: \\\" + name)\", and section 6: \"`sampled()` is called for the six paths of 4.2 and for nothing else: W2 calls it for `seal-home`, W5 may call it for `seal-in`\". W2 4.1: \"`sampled(el, d, delay, fn, o)` | W3\", and 4.7: \"sampled(osx, 900, RISE, function (t) {\", \"sampled(oss, 900, RISE, function (t) {\", \"sampled(fh, 900, 220, function (tau) {\", \"sampled(lh, 900, 220, function (tau) {\". W5 section 5: \"sampled(sq, 560, 140, function (tau) {\".",
+    "ruling": "W3 owns the helper and the list (PLAN section 6 names SAMPLED). W2's four calls and W5's call throw as written. W2's version B flap and liner are sampled rotations that are on no list.",
+    "replacement": "W2 4.1 row: \"`sampled(name, el, d, delay, fn, o)` | W3\". W2 4.7: `sampled(\"seal-home\", osx, 900, RISE, ...)` and `sampled(\"seal-home\", oss, 900, RISE, ...)`. W2's B flap and liner (fh, lh) are written as two-keyframe `A()` calls on a ladder duration with the travel curve; if B is picked and the flap needs a sampled angle, a seventh name `flap-open` is added to W3 4.2, SAMPLED, paths.allowed and W3 section 10, and is shown to the founder with W3's checkpoint 1 before it is built. W5 section 5: `sampled(\"seal-in\", sq, 560, 140, ...)`, and its sentence \"Check `sampled()`'s signature in the file and follow it\" is replaced by the signature itself.",
+    "severity": "blocker"
+   },
+   {
+    "title": "MOT-15 holds delays to the ladder, which the baseline does not meet",
+    "locations": "W0 section 7 MOT-15: \"Every `d` and `delay` is on it; 1200 and 1400 appear only as a `d` with `delay` 0 that spans a whole moment.\" with owner KEEP and baseline pass. gift-h.html playMint: delays T.land 920, 960, T.hit 1000, T.hit + 16, 420 and 280 through `A()`, which throws only on an off-ladder duration (line 881). GIFT-BRIEF.md line 487: \"Delays are not durations; staggers step in 16, 40 and 80.\" W3 4.3 keeps 920 and 1000 as delays.",
+    "ruling": "The brief and the baseline are right. As written the row fails on 89742348, so proof mode cannot exit 0 and W0 stops under its own no-tuning rule.",
+    "replacement": "W0 MOT-15 threshold: \"Every `d` is on it. A `delay` is not held to the ladder (brief section 9: delays are not durations). 1200 and 1400 appear only as a `d` with `delay` 0 that spans a whole moment.\"",
+    "severity": "blocker"
+   },
+   {
+    "title": "W2 issues OPEN-13 to OPEN-16 and OPEN-20 for rows that W0 already numbers differently",
+    "locations": "W2 7.1: \"W2-03 | new OPEN-13\", \"W2-08 | new OPEN-14\", \"W2-10 | new OPEN-15\", \"W2-11 | OPEN-04, and new OPEN-16\", \"W2-18 | new OPEN-20\". W0 section 7: \"OPEN-13 ... The seal rests on `seal-seat` within 0.5 px\", \"OPEN-14 ... The venue's name and the couple's names are painted ... at least `opening.readMinPx`\", \"OPEN-15 ... `head` is at opacity 1 no later than `opening.wordsByMs`\", \"OPEN-16 ... `__gift.idleOpenMs` with the timer left on and with `idle=off`\".",
+    "ruling": "W0 owns assertion ids, and an id is never reused. W2's five numbers each land on a different measurement, so two rows would merge silently or one would overwrite the other.",
+    "replacement": "W2 7.1: \"W2-03 | OPEN-14, extended with the pocket's From line\"; \"W2-08 | OPEN-13 and OPEN-05, extended\"; \"W2-10 | new OPEN-25\"; \"W2-11 | OPEN-04 and OPEN-15\"; \"W2-18 | OPEN-16\". OPEN-17, OPEN-18, OPEN-19, OPEN-21, OPEN-22, OPEN-23, OPEN-24 and RM-04 stand as W2 numbers them. OPEN-20 is not issued. W0 7.1's fold rows that cite \"W2-03 -> OPEN-01 ... W2-26 -> OPEN-13\" and \"W4-01 ... W4-28\" are deleted and replaced by a pointer to each spec's own 7.1 map.",
+    "severity": "blocker"
+   },
+   {
+    "title": "Three different designs for Start pressed during the opening",
+    "locations": "W0 OPEN-07: \"the only rate change logged is the `rate` entry named `hurry`; the opening has ended within `opening.hurryMaxMs` of the press\"; W0 4.8: \"W2 adds `hurry`, with the review's section 5 item 2 as its authority\"; W0 section 10 amendment 2: \"the one change of playback rate it makes is the named `hurry`\". W2 section 9: \"only \\\"Start your plan\\\" ends it early, by a tail at rate 1 inside the hand-off's 900, never by a cut or a playback rate\". W3 section 9: \"Freeze and cross-fade; never set a `playbackRate`\"; W3-38: \"new; retires any W2 row that asserts a hurried opening ... `ghost` and the settled object cross-fade over at most 220\". W5 section 3 lists \"`hurry()`\" among W2's names.",
+    "ruling": "W2 owns couple-side interruption: the tail at rate 1 wins. W3 judges it against L1 and L2 and does not build a second mechanism. The role ghost on [data-ghost] would also collide with the baseline's [data-ghost] on the gone scene (gift-h.html line 1948).",
+    "replacement": "W0 4.8: rename `opening.hurryMaxMs` to `opening.tailMaxMs` (360); delete the sentence \"W2 adds `hurry` ...\"; `rate` holds only `turn-reverse` until W3 pass B removes it. W0 OPEN-07 fourth clause: \"no rate change is logged; every animation created by the press ends within `opening.tailMaxMs`; everything has ended within `budget.startMaxMs` (OPEN-19)\". W0 section 10 amendment 2: \"On the couple's side only a press on a control changes the course of the opening, and it is ended by a tail of at most 360 ms at rate 1.\" W3 4.8 and section 9: the opening is ended by W2's `tailOpen(pose)`; `freeze()` and `[data-ghost]` are not built for the opening. W3-38: \"OPEN-19, tightened: no element exceeds L1 or L2 during the tail\". W5 section 3: `hurry()` reads `tailOpen()`.",
+    "severity": "major"
+   },
+   {
+    "title": "The closed list of sampled paths is written two ways, with two keyframe thresholds",
+    "locations": "W0 MOT-15: \"More than two keyframes only on a role in `sampled`. Every rate change is an entry in `rate`\", with `\"sampled\": [ \"turner\", \"lift\", \"edge\", \"light\", \"fly-path\", \"email-seal\", \"email-env\" ]` and a `rate` entry `turn-reverse`. W3-17: \"More than three keyframes only with an `id` of `path:` plus a name in `paths.allowed`\"; W3 4.2: \"`A()` throws on more than three keyframes unless `sampled()` called it\". W3's turn() starts a new `turn-back` path and no longer calls `reverse()`.",
+    "ruling": "W3 owns the motion limits, W0 owns the row. One rule, in MOT-15; W3-17 folds into it and takes no new id.",
+    "replacement": "W0 MOT-15: \"More than three keyframes only on an animation whose `id` is `path:<name>` with the name in `limits.paths.allowed`. On a revision with no `sampled()` in the source (the baseline) the role list `limits.sampled` is used instead. Every rate change is an entry in `rate`.\" W3 pass B removes the `turn-reverse` entry from `rate` in the commit that stops calling `reverse()`, and W3's pass 0 leaves `limits.sampled` in place for the baseline proof. W3-17: \"MOT-15, tightened\".",
+    "severity": "major"
+   },
+   {
+    "title": "W1 calls gate rows by MO numbers and gives three of them to W3",
+    "locations": "W1 7.1: \"W1-M07 | new MO-16, owner W1. Gate MO-06 stays W3's and is left with the seal's press as its only cause\"; \"W1-S03 | gate MO-03 turns green (its owner stays W3)\"; \"W1-M03 | gate MO-11 turns green (its owner stays W3, which keeps it through its rewrite)\"; W1 section 11: \"**MO-03 and MO-11** keep W3 as owner\". W0 section 7: MOT-03 owner W1; MOT-06 owner W1 (\"Only `opacity` and `transform` are ever transitioned. There is no list of exceptions\"); MOT-11 owner W1; MOT-16 is the budget table; MOT-17 owner W1; MOT-18 owner W3 (\"`boxShadow` in the seal's press\").",
+    "ruling": "W0's catalogue wins. MOT-16 is taken, and the split W1 wants already exists as MOT-06 and MOT-17 (W1) against MOT-18 (W3).",
+    "replacement": "W1 7.1: \"W1-M07 | MOT-06 and MOT-17, owner W1. The seal's press is MOT-18, owner W3\"; \"W1-S03 | MOT-03, owner W1; new VEN-18 for the centres\"; \"W1-M03 | MOT-11, owner W1; W3 keeps it green through its rewrite of `playStart`\". W1 section 11 bullet: \"MOT-03 and MOT-11 are W1's and are due at --stage=W1.\" Every gate citation written MO-nn in W1, W3 and W5 reads MOT-nn.",
+    "severity": "major"
+   },
+   {
+    "title": "PH-06 means two things",
+    "locations": "W0 section 7: \"PH-06 | phones, R; `redeem` opened, `flipped` | Painted width of `card` (M2) | At least `fit.cardMinWidth` for the size ... | KEEP | pass (d)\". W1 7.1: \"W1-F02 | new PH-06 | absent: no `__gift.fit`\". W2 7.1: \"W2-02 | PH-06, re-proved sealed and opened at the eight | absent\".",
+    "ruling": "W0's PH-06 keeps its id, its owner KEEP and its baseline pass. W1's size floor is a second clause of the same row.",
+    "replacement": "W1 7.1: \"W1-F02 | PH-06, new clause PH-06.fit: `__gift.fit().size` at least `fit.sizeFloor` for the size; absent on the baseline; owner W1 through `ownerFor`\". W2 7.1: \"W2-02 | PH-06.fit, re-proved sealed and opened at the eight\". W0 PH-06 gains the clause and the `ownerFor` entry.",
+    "severity": "major"
+   },
+   {
+    "title": "data-proposal: the plan requires it in the build, W0 says the gate no longer asks for it",
+    "locations": "PLAN section 4: \"Wording that waits on the founder is marked `data-proposal` in the build\". W0 section 6: \"What the gate no longer asks for, so no spec needs to add it: `data-g`; `[data-open]` as the button; `data-open-state`; `data-kind` on the date note; `data-handed` on the register line; `data-proposal`.\" W2 section 7.1: \"**Attributes W0 asks for.** `data-proposal=\\\"w2-head\\\"` on the kicker and the headline\". W5-28: \"carries `data-proposal=\\\"email-open\\\"`\". W4 section 7.1: a string \"joins the baseline only after the\" founder approves, with data-proposal only in the exploration file.",
+    "ruling": "The plan wins: both the attribute in the build and the entry in gate/proposals.json, with one id.",
+    "replacement": "W0 section 6: strike `data-proposal` from the list and add: \"Every sentence that waits on the founder carries `data-proposal=\\\"<id>\\\"` and has a `gate/proposals.json` entry with the same id and status `proposed`. COPY-10 fails if an element has no entry or an entry has no element. An approved sentence loses the attribute and moves to `copy-lock.json` in the same commit.\" W4 stays as written for the baseline (its candidates live only in the exploration file).",
+    "severity": "major"
+   },
+   {
+    "title": "W4 still puts data-g on the build",
+    "locations": "W4 4.2 markup: \"<rect data-own-square data-g=\\\"mark\\\" ...\"; W4 4.4: \"<i class=\\\"ol-back\\\" data-g=\\\"throat\\\"></i>\"; W4 section 6: \"`[data-own-square]` | Hook | The white square on the cover. It also carries `data-g=\\\"mark\\\"`\"; W4 7.1: \"The floor and contact layers and the two rooms carry `data-g=\\\"light\\\"`\". W0 4.6: \"Nothing is added to the build. An earlier draft offered a `data-g` attribute; it is withdrawn.\" W1: \"W1 puts no `data-g` on anything.\" W2: \"W2 puts no `data-g` on anything.\"",
+    "ruling": "W0 owns the role map: no data-g anywhere.",
+    "replacement": "W4: remove every `data-g` attribute from 4.2, 4.4, section 6 and 7.1. W4 7.1 instead edits gate/selectors.json: role `mark` becomes `#card [data-own-square], #card .cv-imp`; role `throat` is `#card .ol-back`; role `light` gains W4's floor, contact and room selectors by class.",
+    "severity": "major"
+   },
+   {
+    "title": "W3 and W4 name W2's state and seal layer by names W2 does not use",
+    "locations": "W3 4.8: \"(`data-open`: `sealed`, `pressing`, `opening`, `out`, `settled`)\"; W3 section 6: \"W2's `data-open` on `.cp-page`, `.o-seal`, `[data-open-cap]` and `?opened=1`\"; W3 section 5: \"$$(\\\".o-body, .o-flap, .o-liner, .o-sealb, .o-seal\\\", ob)\"; W3 section 11: \"`data-open` on `.cp-page` with its five values\". W4 section 6: \"`.o-seal`, with W2's wrappers `.os-x`, `.os-s` | W2\"; W4 4.4: \"<div class=\\\"o-sealb\\\" aria-hidden=\\\"true\\\"><i class=\\\"ping\\\"></i></div>\" and \"The whole seal lives in W2's `.o-seal`, above the flap\". W2 4.1: `[data-cp-open]` on `.cp-page` is the state, `[data-open]` on `#open-seal` is the button, and the layer is `.o-sealb > .os-x > button.seal-btn#open-seal[data-open] > span.os-s > span.seal.is-w`. W0 4.6: role `open-btn` is `[data-open-btn]`.",
+    "ruling": "W2 owns the opening's names, and W4's own table gives the layer to W2. `data-open` as a state would collide with `[data-open]` the button, and a button inside an aria-hidden layer is unreachable.",
+    "replacement": "W3: every `data-open` on `.cp-page` reads `data-cp-open`; every `.o-seal` reads `.o-sealb`; the rise list is `$$(\".o-body, .o-flap, .o-liner, .o-sealb\", ob)`. W4: every `.o-seal` reads `.o-sealb`; 4.4 markup is `<div class=\"o-sealb\"><i class=\"ping\" aria-hidden=\"true\"></i>[W2's .os-x wrapper]</div>`, with no aria-hidden on the layer where it holds the button. W0 4.6: role `open-btn` is `#open-seal` (which carries `[data-open]`).",
+    "severity": "major"
+   },
+   {
+    "title": "The raised seal shadow has two class names",
+    "locations": "W2 4.1: \"`.seal > .seal-sh.is-rest + .seal-sh.is-lift + .seal-face` | W4 (built first by W2)\"; W2 section 11 asks W3 to cite \"`.seal-sh.is-lift` and `.seal-sh.is-rest`\". W4 section 6: \"`.seal > .seal-sh.is-rest + .seal-sh.is-up + .seal-face` | W4 (4.3)\" and its never-built list includes \"`.seal-sh.is-lift`\". W3 4.10: \"the plan's shared glossary settles the one name, and this spec uses that name wherever it writes `.is-up`\".",
+    "ruling": "W4 owns the seal's drawing: `.seal-sh.is-up`. W4 pass 0 lands before W2's build, so W2 builds on it. (Shared with the seal's auditor.)",
+    "replacement": "W2: replace `.is-lift` with `.is-up` in 4.1, the 4.6 markup, 4.7 rows 3 and 14, 4.10, step 4 and section 11; the 4.1 row's owner reads \"W4 (pass 0)\", not \"built first by W2\". W3 keeps `.is-up`.",
+    "severity": "major"
+   },
+   {
+    "title": "Four specs tell the Opus builder to edit shoot-gift.mjs; the plan forbids it; no spec covers build-hybrid.mjs",
+    "locations": "W0 section 6: \"`ALIAS` entries, audit `states`, `STILLS` in `shoot-gift.mjs` | whoever adds a state\", \"`shoot-gift.mjs`: sizes 390x664, 360x640 and 375x553 in the couple's stills | W1\", \"`shoot-gift.mjs`: the `redeem` moment starts with `__gift.open()`, and a still of the sealed state | W2\"; W0 4.11 step 5: \"to `STILLS` in `gift/shoot-gift.mjs`\"; W0 decision 11: \"The elevate audit and `shoot-gift.mjs` are left as they are.\" W1 step 9: \"to the couple's stills in `gift/shoot-gift.mjs`\" and W1 section 10: \"`gift/audit-h/elevate.config.json` and `gift/shoot-gift.mjs` follow in W0\". W2 step 13: \"In `gift/shoot-gift.mjs` add still rows for the sealed state\". W5 section 5: \"add the new states to `STILLS` in `gift/shoot-gift.mjs`\". PLAN section 13: \"Owner: Fable 5.2. No Opus pass. Files: `gift/build-hybrid.mjs`, `gift/shoot-gift.mjs`\"; appendix A forbids the builder changing the presentation scripts.",
+    "ruling": "The plan wins. Fable 5.2 changes both scripts in the review step; the builder does not open them.",
+    "replacement": "W0 section 6 rows and 4.11 step 5, W1 step 9, W2 step 13, W5 section 5: strike the `shoot-gift.mjs` clause and write: \"The builder adds the `ALIAS` entries and the `states` in `gift/audit-h/elevate.config.json`, and lists the stills and moments the presentation needs in its report. Fable 5.2 changes `gift/shoot-gift.mjs` and `gift/build-hybrid.mjs` when it accepts the pass (PLAN section 13).\" W1 section 10: \"follow in W0\" reads \"follow at W1's review\". PLAN section 13's table gains, at step 10: MOMENTS redeem starts with `__gift.open()` on `scene=redeem&idle=off`; MOMENTS turn and the STILLS redeem rows use `opened=1`; `build-hybrid.mjs` `turnable` requires `__gift.openState === \"open\"`, its replay message calls `open()` on redeem, and captions at lines 228 and 234 are rewritten.",
+    "severity": "major"
+   },
+   {
+    "title": "END-05 and END-06 have no builder",
+    "locations": "W0 section 7: \"END-05 ... Different from both | C-10, CN-10 | W5\" and \"END-06 ... One or two | C-10, T2 | W5\". W5 section 7, asked of W0: \"END-05 and END-06 name W2 as owner | The page's headline is W2's; W5 owns the email's side only (END-01)\". W2 7.1 lists neither row. PLAN pack 1.4 keeps the baseline's heading until the founder picks.",
+    "ruling": "Split by what each owns. END-06 counts the venue's name on the couple's first screen: W2 (its kicker and headline). END-05 compares the page's h1 with the email's subject and h1: W5b, which lands last and owns the email, so it can make them differ whichever heading stands.",
+    "replacement": "W0: END-06 owner W2; END-05 owner W5b. W2 7.1 gains \"W2-28 | END-06 | fail: three (reviewer) | for good; if the founder keeps the baseline heading, W2 still brings the count to two or fewer\". W5's ask reads \"END-06 names W2 as owner; END-05 stays W5b's and is met on the email's side\".",
+    "severity": "major"
+   },
+   {
+    "title": "Duplicate limit keys for the opening",
+    "locations": "W0 4.8: `\"opening\": { ..., \"idleMinMs\": 4000, ..., \"sealedArrivalMaxMs\": 900, \"wordsByMs\": 2400, \"wordsByReducedMs\": 1560, \"hurryMaxMs\": 360, ..., \"readMinPx\": 13 }`. W2 7.1: `\"opening\": { \"sealedArrivalMaxMs\": 560, \"linerHoldMs\": 300, \"linerHoldMsHeld\": 280, \"wordsByMs\": 2400, \"wordsByMsReduced\": 1560, \"idleMs\": 4000, \"tailMaxMs\": 360, \"reducedTotalMs\": 1560, \"envelopeTextMinPx\": 13 }`.",
+    "ruling": "W0's names stand where the key already exists; W2's values stand. Two names for one number would leave one of them unread.",
+    "replacement": "W2 7.1 limits: use `wordsByReducedMs` (not `wordsByMsReduced`), `readMinPx` (not `envelopeTextMinPx`), `idleMinMs` (not `idleMs`); set `sealedArrivalMaxMs` to 560 at W2's pass; add only `linerHoldMs`, `linerHoldMsHeld`, `tailMaxMs` and `reducedTotalMs`.",
+    "severity": "minor"
+   },
+   {
+    "title": "PH-01 lists the home scene, which has no start button",
+    "locations": "W0 PH-01: \"phones, R; `redeem` sealed and opened, both also with `names=0`, `flipped`, `home`\". W5 section 7: \"PH-01 drops `home` | PH-01 measures the start button, and `home` has none. W5-21's fold rule replaces it there\".",
+    "ruling": "W5 owns the scene.",
+    "replacement": "W0 PH-01 scenes: \"`redeem` sealed and opened, both also with `names=0`, `flipped`\".",
+    "severity": "minor"
+   },
+   {
+    "title": "MOT-14 is \"reworded\" by W5, which the gate has no step for",
+    "locations": "W0 MOT-14: \"`copy-code` is 30 of 30 on M4 and holds focus in the same frame | keep 7 | KEEP | pass\". W5 section 7: \"MO-14 is reworded (below) | The first copy control is now Copy a message\" and \"W5-36 | MO-14 (reworded) ... `copy-message` is 30 of 30\".",
+    "ruling": "A KEEP row is neither reworded nor retired; the role it reads is re-pointed.",
+    "replacement": "W0 MOT-14: reads a role `kit-first`, which at W0 is `[data-copy=\"code\"]`. W5 section 7: \"MOT-14 is unchanged; W5a re-points role `kit-first` to `[data-copy=\"message\"]` in `gate/selectors.json`\". W5-36 cites MOT-14.",
+    "severity": "minor"
+   },
+   {
+    "title": "W4's ids overlap W0 rows and W1 would take OBJ-17 first",
+    "locations": "W4 7.1: new ids OBJ-17 to OBJ-39, \"if the merged catalogue has used any of them, the next free ids are taken\". W1 7.1: W1-X01 is a \"new OBJ row, owner W4\", written at W1's pass, which lands first. W4 OBJ-26 holds the card at 1.41 within 0.02 everywhere; W0 4.8 holds `\"aspectSpacedMaxBelow768\": 1.48` and OBJ-05 reads it. W4 OBJ-36 (the cost slot) overlaps COPY-05's `cost-slot` clause; OBJ-37 overlaps OPEN-13.",
+    "ruling": "Numbers are fixed before the first pass so no builder picks the next free id.",
+    "replacement": "W1 7.1: \"W1-X01 | OBJ-40, owner W4\". W4 7.1: \"OBJ-17 to OBJ-39 are reserved as numbered; OBJ-26 folds into OBJ-05, OBJ-36 into COPY-05, OBJ-37 into OPEN-13\" and the sentence about the next free ids is struck. W0 4.8: remove `fit.aspectSpacedMaxBelow768`; OBJ-05 reads `fit.aspect` within `fit.aspectTolerance` at every size.",
+    "severity": "minor"
+   },
+   {
+    "title": "W1-G03 and OBJ-03 are listed as retired in W0 and as kept in W1 and W4",
+    "locations": "W0 7.1 retirements: \"W1's label on the started dead end (W1-G03) | W4\" and OBJ-03 retired by W4 if the emblem is designed away. W1 7.1: \"W1-G03 | new PH-17 ... for good\". W4 section 8: W1-G03 \"keeps passing\"; W4 7.1: \"OBJ-03 keeps its id, method and limit and reads the\" white square.",
+    "ruling": "W1 and W4 are right: neither row is retired.",
+    "replacement": "W0 7.1: delete both retirement rows and write \"PH-17 is held for good. OBJ-03 is kept; W4 re-points role `mark` to the white square.\"",
+    "severity": "minor"
+   },
+   {
+    "title": "Attributes the gate says it does not read, which W2 and W5 rows read",
+    "locations": "W0 section 6: \"What the gate no longer asks for ... `data-open-state`; `data-kind` on the date note; `data-handed` on the register line\" and \"VEN-03, VEN-05 and RM-02 are written to measure what is painted and said instead\". W2-19 (RM-02 and RM-04) reads `data-open-state`. W5 section 6: \"`data-kind=\\\"unread\\\"|\\\"past\\\"` on `#wedding-echo`\", \"`data-handed=\\\"true\\\"`\"; W5-05 and W5-10 read them. W0 section 6's openState row lists five values; W2's getter returns three.",
+    "ruling": "W0 owns what an assertion reads; W2 and W5 own their build state. The attributes may exist; no folded row may pass or fail on an attribute alone.",
+    "replacement": "W2-19, W5-05 and W5-10: the threshold is stated on what is painted and exposed (the role's text and visibility); the attribute is a second, non-deciding clause. W0 section 6 openState row: \"`__gift.openState` returns \\\"sealed\\\", \\\"opening\\\" or \\\"open\\\"; the five values live on `[data-cp-open]`\".",
+    "severity": "minor"
+   },
+   {
+    "title": "Email seal travel has three figures",
+    "locations": "W0 4.8: `\"email\": { ..., \"sealMinTravelPx\": 10 }` and EM-04: \"At least `email.sealMinTravelPx`\". W5-26: the seal \"rises 8 px or more (13 as built)\". PLAN header lists \"the email seal travel (W5b's 20 px)\".",
+    "ruling": "W5 owns the email and the figure; W0 owns the key. One figure, stated once. (Shared with the motion auditor.)",
+    "replacement": "W5-26: \"the seal travels at least `email.sealMinTravelPx` (10), 20 as built\". W0 keeps 10. If the 20 px travel does not pass W3's L2 on the email image, W5b states the built figure and the key stays 10.",
+    "severity": "minor"
+   },
+   {
+    "title": "One role defined in two or three specs",
+    "locations": "W0 4.6: `seal-seat` `[data-seal-seat]` and `seal-kept` `.seal.is-k`, owner W4. W2 7.1 adds `seal-kept` `#card .seal.is-k` and `seal-place` `#card [data-seal-seat]`. W4 7.1 adds `seal-seat` and `seal-kept` again. W3 adds role `ghost` on `[data-ghost]`, which the baseline already uses on the gone scene.",
+    "ruling": "A role is written once, by the workstream that lands it first. W4 pass 0 lands the seat before W2's build.",
+    "replacement": "W2 7.1: strike `seal-kept` and `seal-place`; its rows read `seal-seat` and `seal-kept` as W4 pass 0 wrote them. W3 7.1: strike role `ghost`.",
+    "severity": "minor"
+   },
+   {
+    "title": "W1's extra phone sizes are gated in W1 and only logged in W0",
+    "locations": "W1 section 7: \"X (extra phones, gated for W1-F01 and W1-F02 only)\". W0 4.5: logged sizes' results \"carry `\\\"logged\\\": true`, are printed, and never count\".",
+    "ruling": "W1 owns the fit. From W1's pass the three sizes count for PH-01 and PH-06.fit and for nothing else.",
+    "replacement": "W0 4.5: \"and never count, except for PH-01 and PH-06.fit from W1's pass on\".",
+    "severity": "minor"
+   }
+  ],
+  "founderItems": [
+   "The idle opening (pack 1.5): W2 builds the envelope to open by itself after 4,000 ms with no input, and the founder's decision says the couple open the envelope themselves. Options: keep the idle opening (idleOpenMs 4000), or never open by itself (idleOpenMs null, ?idle=never as the default). OPEN-16 takes no side and passes either way.",
+   "Start pressed during the opening: the review's recommendation the founder accepted (\"go with your recommendations on everything\", review section 5 item 2) was a named change of playback rate, hurry. W2 now ends the opening with a tail of at most 360 ms at rate 1, and brief amendment 2 is reworded to match. Options: accept the tail (recommended, it is the only form that passes the speed limits), or keep the hurry and add a speed allowance in the founder's name.",
+   "The closed list of sampled paths: turn, turn-back, flight, seal-home, seal-start, seal-in (W3 checkpoint 1). Options: accept all six; or allow only turn and turn-back, in which case the flight and the seal's way home fall back to two-keyframe moves and need a higher speed limit recorded in the founder's name. If version B of the opening is picked, a seventh name for the flap is a further founder item.",
+   "Two new rows in the time table (pack 2.2): the register's arrivals still by 440 ms and the home scene's arrival still by 1,060 ms. Neither is on the ladder as a total. Options: approve both rows; or both scenes open settled, the keys ven.registerStillMs and end.homeStillMs are not written, and W5-22 and W5-38's register clause are dropped.",
+   "The register scene (pack 2.1): a tenth scene name, eight aliases and the Started line all depend on it. Options: keep register as a stand-in scene labelled as such; or fold its states back into give, which removes the scene name, the aliases and VEN-22.",
+   "The seal's seat on the card's front (pack 1.2), which the founder sees before lock. If the founder declines it, W2 and W4 fall back differently: W2 presses the seal back onto the pocket and it leaves with the envelope (sealSeat() unused); W4 rests the seal as the hint's marker (sealSeat() returns the marker's box). Options: accept the seat; decline with W2's fallback; decline with W4's fallback. OPEN-13 is rewritten for whichever is chosen.",
+   "The couple's heading (pack 1.4): kicker \"From Glenmara House\" and headline \"Orla & Conor, this plan is yours.\", both data-proposal=\"w2-head\". It changes a heading the founder has seen. Options: approve; or keep the baseline heading, in which case END-06 (the venue named at most twice in the first screen) still has to be met another way and END-05 is met on the email's side.",
+   "Every sentence marked data-proposal waits on the founder: message-1, message-2, message-3 (the pasted message, pack 4.1; pick one), email-open (the email button \"Open your plan\" against the page's \"Start your plan\", pack 4.2; ?btn=start shows the alternative), preview-title (\"A wedding plan from Glenmara House\" against a generic title, preview=generic), w2-hold (B only), and W4's cover and cost candidates in gift/explore/w4-cover.html. None moves to copy-lock.json without the founder's yes.",
+   "The opening pick and the rebuilt cover are shown before lock (packs 1 and 3). The names in this audit hold for every version; only hold(ms), OPEN-24 and w2-hold exist if version B is picked.",
+   "The cost sentence and the length line on paper stay out until the founder rules: the cost-slot role and COPY-05's clause stay as an empty slot, and ?cost=1|2 lives only in the exploration file."
+  ],
+  "risks": [
+   "The gate's own data is rewritten or cannot prove the baseline. Three places: W3 pass 0 renames and removes limits.json keys the gate reads; MOT-15 holds delays to the ladder, which the baseline's mint (920, 1000, 1016, 420, 280) fails; the keyframe rule is written against roles in W0 and against path ids in W3. Guard: fix the key names and the MOT-15 wording in PLAN section 7 before W0 pass 1; make proof mode (--rev=89742348 --expect=gate/expect-baseline.json, exit 0, the seven numbers) a line in every review, not only W0's; diff gift/gate/ on every pass and reject any renamed or removed key, any edit to expect-baseline.json, and any threshold change the pass's spec does not name.",
+   "Ids and stages collide, so a row is due at the wrong pass or two measurements merge under one id. W2's OPEN-13 to OPEN-16 and OPEN-20, W1's \"MO-16\" and PH-06, W4's OBJ-17 against W1-X01, W3's and W5's unnumbered \"new\" rows, and a stages.json that has no W5a, W4-0 or W5b. Guard: the orchestrator writes the merged id table and stages.json into PLAN section 7 before any pass; each pass brief lists the exact ids it adds and the ids it must turn green, and its --stage name; the review runs --list and checks that every id in the brief exists once, that the red-first command (--rev=<commit before> --only=<id>, exit 1) was run for each, and that --stage=all shows red only on rows owned by later stages.",
+   "The opening's names drift between the build and everything that reads it, and the presentation goes stale without failing. A builder following W3 or W4 to the letter writes data-open on .cp-page (which is W2's button hook), a second layer .o-seal, .is-lift beside .is-up, or sampled() without a name, and the scripts keep shooting redeem and the turn through replay() on a sealed envelope after W2 lands. Guard: put the glossary rows of this audit in PLAN section 7 and paste the relevant rows into each pass brief; grep each pass diff for the losing names (data-open= on .cp-page, .o-seal without the b, is-lift, hurry, data-g, [data-ghost] outside gone, sampled( with an element as the first argument); and at the step 10 review Fable 5.2 updates shoot-gift.mjs and build-hybrid.mjs in the same sitting, reruns the stills and the redeem and turn sequences, and looks at the frames to confirm the envelope opens and the card turns."
+  ],
+  "key": "api"
+ },
+ {
+  "canon": [
+   {
+    "name": "Seal markup and kinds",
+    "value": "One function, sealHTML(kind). Kinds: w (on the envelope), k (kept on the card), f (flying copy). Markup, in this order: <span class=\"seal is-{kind}\" aria-hidden=\"true\"><i class=\"seal-sh is-rest\"></i><i class=\"seal-sh is-up\"></i><i class=\"seal-face\"></i></span>. Kinds t and b (the halves) are accepted only until W2 B1 step 3 deletes them, with BRK, .brk and every .amp inside a seal. No glyph, no text content, in any seal in any scene (the ampersand stays on the card).",
+    "owner": "W4 (4.3); W2 removes the halves and the ampersand"
+   },
+   {
+    "name": "Seal drawing",
+    "value": ".seal-face: linear-gradient(135deg, #6366f1 0%, #4f46e5 42%, #4338ca 100%), box-shadow inset 1px 1px 0 rgba(255,255,255,0.34), inset -1px -1px 0 rgba(17,17,17,0.3), border-radius var(--slr). Die: .seal-face::before, inset var(--sli), radius var(--sir), rgba(67,56,202,0.7). Flat form (print panel B, email, .obj.is-flat): face #4f46e5, die #4338ca, .seal-sh display none. Outline form: .seal.is-line (2 px #4f46e5 ring, 1 px die ring).",
+    "owner": "W4 (4.3)"
+   },
+   {
+    "name": "Seal shadow layers",
+    "value": "Two layers, cross-faded by opacity only, never by animating box-shadow. .seal-sh { position:absolute; inset:0; border-radius: var(--slr); pointer-events:none }. Resting layer .seal-sh.is-rest: 0 0 0 1px rgba(17,17,17,0.07), 1px 2px 2px rgba(17,17,17,0.22), 2px 4px 8px rgba(17,17,17,0.1). Raised layer .seal-sh.is-up: 4px 8px 12px rgba(17,17,17,0.12), 8px 16px 28px rgba(17,17,17,0.14), opacity 0 at rest. Inside .fly the raised layer is at 1 and the resting layer at 0. The raised layer's one name is .is-up; .is-lift is never built.",
+    "owner": "W4 (4.3); W3 agrees (4.10)"
+   },
+   {
+    "name": "Seal sizes",
+    "value": "--sl 64 / 56 / 40 at XL / M / S; --slr 12 / 12 / 8; --sli 6 / 6 / 4; --sir 6 / 6 / 4. Mail row of OBJ: sl 88, slr 16, sli 8, sir 8 (57.2 painted at 390 wide; gate floor email.sealMinPx 56). Solo square on the sign-up still and on home: 40 (the S row). Print panel A outline: 17 by 17 mm. The seal, the seat and the white square never grow with the object's text-spacing growth.",
+    "owner": "W4 (4.0, 4.6); W5 for mail, solo and print (4.9, 4.11, 4.13)"
+   },
+   {
+    "name": "Object tokens",
+    "value": "Card --cw by --ch 352x496 / 296x418 / 200x282. Envelope --ew by --eh 384x542 / 320x452 / 216x306 (306 is W1's figure and lands with W1). --fd 222 / 186 / 126. --pi, --pp 12, 20 / 10, 16 / 7, 11. --ci 32 / 26 / 18 (= pi + pp; replaces --bp). --fp 88 / 75 / 50. --er 2. --thr 40 / 34 / 22. --sm 14 / 12 / 8. --li 6 / 5 / 3. Tip 13 / 13 / 10. Same figures in the JS table OBJ.",
+    "owner": "W4 (4.0); W1 for --eh at S"
+   },
+   {
+    "name": "Seal layer on the envelope",
+    "value": ".o-sealb (baseline layer, z-index 5, above .o-flap at 4, .o-body at 3, .o-card at 2, .o-liner at 1) holds the one whole seal, sealHTML(\"w\"), and .ping, in every envelope in every scene. On the couple's sealed page the seal is wrapped: .o-sealb > .os-x > button.seal-btn#open-seal[data-open] > .os-s > .seal.is-w. There is no .o-seal element. Gate role seal-layer = #card .o-sealb.",
+    "owner": "W2 (4.5, delegated decision); W4 draws what sits in it"
+   },
+   {
+    "name": "Where the seal sits sealed",
+    "value": "Centred on the flap's point: left 50 per cent, top var(--fd) of the envelope, centre within 1 px of the flap apex (OBJ-07). Under it, two blind beds (.seal-bed.is-body in .o-body, .seal-bed.is-flap in .of-shape, both .sq-blind) that show only once the seal has left.",
+    "owner": "W4 (4.3, 4.4)"
+   },
+   {
+    "name": "The lift",
+    "value": "The couple press the seal. .os-s goes to translateY(-10px) rotate(-6deg) scale(1.14) over 560 on ease; .seal-sh.is-rest 1 to 0 and .seal-sh.is-up 0 to 1 over 220. The seal is never split, torn or clipped.",
+    "owner": "W2 (4.7 rows 2 and 3)"
+   },
+   {
+    "name": "The flight home",
+    "value": "Path name seal-home on W3's SAMPLED list. .os-x travels translate(dx, dy) over 900 from RISE 1120, quadratic with its control point at (0.1 dx, 0.7 dy), progress sm5; .os-s eases to scale(1.08). Ends centred on __gift.sealSeat(). Limits: W3 L1 and L2 (under 1,200 px/s, at most 576 px of control polygon in 900). At LAND 2020 the flying seal is swapped for the kept seal: .seal.is-k scale 1.08 to 0.94 (80, travel) with .is-up 1 to 0, then to none (140, ease, from HIT 2100) with .is-rest 0 to 1. The card gives 0.985 on .arrive. Constants: FLAP 160, GLOW 500, RISE 1120, LEAVE 1280, LAYBACK 1300, WORDS 1900, LAND 2020, HIT 2100, TURNCTL 2180, END 2400.",
+    "owner": "W2 (4.7, 4.10) inside W3's limits (4.1)"
+   },
+   {
+    "name": "The seat",
+    "value": "<i class=\"seat-sq sq-blind\" data-seal-seat aria-hidden=\"true\"></i>, first child of the plate on every card front in every scene. position absolute; top var(--pp); right var(--pp); width and height var(--sl). .f-from carries padding-right calc(var(--sl) + 12px). Front x 256 to 320 / 214 to 270 / 142 to 182; y 32 to 96 / 26 to 82 / 18 to 58. Gate role seal-seat = [data-seal-seat] (one role; no seal-place).",
+    "owner": "W4 (4.3); role in W0 (4.6)"
+   },
+   {
+    "name": "Seat and their one square",
+    "value": "The seat on the front and the white square on the cover are the same square seen from each side: the cover's <rect data-own-square fill=\"#ffffff\"> in svg.cv-field[data-cover-field] sits at x 32 to 96 / 26 to 82 / 18 to 58 and the same y as the seat, so the seat's box mirrored across the card's vertical centre line equals the white square's box within 1 px (OBJ-19). Gate role mark is re-pointed to that square; OBJ-03 stays live.",
+    "owner": "W4 (4.1, 4.3)"
+   },
+   {
+    "name": "The kept seal",
+    "value": "objHTML({ sealKept }): not given = no seal in the seat (every venue object); false = sealHTML(\"k\") in the seat at opacity 0 (.obj:not(.has-seal) .seat-sq .seal); true = the same plus .has-seal on .obj. .seat-sq .seal { left:0; top:0; margin:0; width:100%; height:100% }. __gift.sealSeat() returns { x, y, width, height, inCard: { x, y } } or null when there is no couple's card. Gate role seal-kept = .seal.is-k. After the opening settles exactly one seal is painted and it is seal-kept.",
+    "owner": "W4 (4.3, section 6)"
+   },
+   {
+    "name": "The card's faces and the turn",
+    "value": ".obj[data-face] with .face-front and .face-back; the hidden face stays inert and aria-hidden (baseline swap kept, set at the press). The kept seal is part of .face-front: it turns with the front and is hidden with it while the cover shows. W3 owns .obj.is-turning (on for the length of the turn, sampled angle path turn / turn-back, 300 deg/s limit, companions .turn, .lift, .rest-edge, .obj-light, .obj-glow). W4 owns rest: five .obj:not(.is-turning) rules (perspective none; .turn transform none and flat; face transform none; edges display none; hidden face opacity 0 and pointer-events none), so text is crisp at rest. Reduced motion: the faces cross-fade over 220, nothing rotates.",
+    "owner": "W3 for the turn (4.6); W4 for rest (4.5)"
+   },
+   {
+    "name": "Envelope parts and state classes",
+    "value": "Parts kept by name: .o-liner, .ol-hinge, .ol-shape, .o-body, .ob-seams, .o-flap, .of-hinge, .of-shape, .of-bands, .o-sealb. New inner parts: .ol-paper, .ol-edge, .ol-back (the throat), .ob-thr.is-l and .is-r, .of-edge, .seal-bed.is-body and .is-flap; .ob-seams becomes a real <i> with two 1 px lines at --sm. States: env-sealed, env-out (card out, envelope gone or leaving), env-open (taken back: no seal painted, beds display none, grey liner), env-used (started: no seal painted, beds showing, indigo liner). env-broken is retired. .env-open .o-sealb and .env-used .o-sealb are at opacity 0.",
+    "owner": "W4 (4.4); W1 for the env-used name and the dead-end page (4.7); W2 for .o-sealb's rules"
+   },
+   {
+    "name": "Mint contact (venue's first sight of the seal)",
+    "value": "Desk: land 920, hit 1000. Phone: land 420, hit 500. .seal.is-w opacity 0 to 1 at land; scale 1.08 to 0.94 (80, travel, at land); .seal-sh.is-up 1 to 0 (80, travel, at land); scale 0.94 to 1 (140, ease, at hit, forwards); .seal-sh.is-rest 0 to 1 (140, ease, at hit, default both fill, so both layers are at 0 during the 80 of contact). The SH strings are deleted.",
+    "owner": "W3 (4.3 rows 14 to 18); W4 supplies the two layers"
+   },
+   {
+    "name": "Start and the hand-off sheet",
+    "value": "At Start, read the box of the one painted seal before repaint, set every seal in the leaving page to opacity 0, and fly one clone in a .fly wrapper [data-fly-su] on a straight line with sm5 over 900, path name seal-start, scale 1 to target width over source width, landing on the stand-in's seal [data-su-seal], which goes 0 to 1 at 900. If no seal is showing (cover up), the clone starts from [data-own-square] and fades in over 140 from 80. One seal painted throughout (W3-39, END-07).",
+    "owner": "W3 (4.8)"
+   },
+   {
+    "name": "Sign-up still and home",
+    "value": "Still: a .seal-solo wrapper (--sl 40px; --slr 8px; --sli 4px; --sir 4px) holding sealHTML(\"w\"), carrying data-su-seal, outside every [data-su-in]; .su-seal and .su-edge are deleted. Home: the kept card is objHTML size s, front, sealKept false (seat empty); one solo square [data-hm-sq] beside \"From Glenmara House\". Arrival: the square travels from the still's box over 560 from 140 on path seal-in, lands at 700 (1.08 to 0.94, 80, travel), settles from 780 (140, ease); over 340 px or with no origin it appears 24 px above and drops over 360 from 340; still by 1060.",
+    "owner": "W5 (4.9), on W3's hook name and path list"
+   },
+   {
+    "name": "Dead ends",
+    "value": "Started (env-used): the envelope is whole, no seal painted, both beds showing, indigo liner, label \"An opened envelope with nothing inside\". Taken back (env-open): no seal, no beds, grey liner. OPEN-05 holds with zero seals on these scenes; W1-G03 stays green.",
+    "owner": "W1 (4.7) for the page; W4 (4.4) for the drawing"
+   },
+   {
+    "name": "The venue's handover",
+    "value": "The envelope stays sealed and whole (mintEnv() with id=\"card\"); nothing lifts, turns or travels, and the venue never sees the card's cover here. On a press: .o-arr 1 to 0.985 (80, travel) and back (220, ease) when the box is unchanged, else the new envelope fades in over 140. Kit groups 220 at 0 / 40 / 80 / 120; still by 340.",
+    "owner": "W5 (4.7)"
+   },
+   {
+    "name": "Print, message and email",
+    "value": "Print panel A: an outline seal at the flap's tip, 17 by 17 mm, 2 px #4f46e5, no fill, die as a 1 px square, hook data-print-seal (role print-seal). Panel B: the front flat (.obj.is-flat), the seat a hairline, no seal on it. No cost sentence and no length line. Message preview: objHTML size s, env sealed, bare, seal at the image's centre. Email: objHTML({ size: \"mail\", env: \"sealed\", bare: true }) in .obj.is-flat.is-mail, seal 88; one lift beat, once, last frame equal to the first, at least 10 px of travel (email.sealMinTravelPx), ended inside 1200.",
+    "owner": "W5 (4.11, 4.12, 4.13); W4 supplies the flat and outline forms"
+   },
+   {
+    "name": "Reduced motion",
+    "value": "Opening: three stills (sealed; opened with the seal kept in the seat; the card), cross-faded at 220, total 1560, no travel. Mint: the settled envelope fades in, the seal at rest with .is-rest at 1. Turn: 220 cross-fade. Start: no flying seal; the stand-in and its seal fade in over 140. Home: fades, no travel. Email: nothing plays. In every still exactly one seal is painted (RM-02, OPEN-05).",
+    "owner": "W2 (4.13), W3 (4.6, 4.8), W5 (4.9, 4.13)"
+   },
+   {
+    "name": "The fit of the object",
+    "value": "W1's fitCouple(force) picks a native size (XL, M or S) through setSize and never scales the object at rest. W4's fitObject(ob) runs as the last statement of setSize and grows the object by k in steps from 1.04 to at most 1.28 only when text spacing overflows, holding the card at 1.41 within 0.02 at every size (OBJ-26); at default spacing k = 1 (OBJ-27). __gift.objFit() reports k. After growth W4 calls fitCouple(true).",
+    "owner": "W1 for the page fit (4.x D2); W4 for the growth (4.6)"
+   }
+  ],
+  "residuals": [
+   {
+    "title": "Start pressed during the opening: two specs move the seal and the envelope differently",
+    "locations": "gift/plan-r2/specs/W2-the-opening.md 4.12 (readPose, tailOpen: envelope parts fade 220; \".o-sealb\" 1 to 0 and \".seal.is-k\" 0 to 1 over 220 before LAND; .o-card home over 360 sampled; W2-17). Same folder, W3-motion.md 4.8 (mid-opening: freeze() ghost cross-fade 220, \"nothing travels\"; \"every seal in the leaving page\" at opacity 0; one clone flies), gate row W3-38 (\"ghost and the settled object cross-fade over at most 220\") and W3-39. W3 also cites \"W2 4.11\" and \"W2's data-open on .cp-page\".",
+    "ruling": "Interruption of the opening is W2's; the seal's hand-off at Start is W3's. So W2's tail governs the envelope parts and the card, and W3's flight governs the seal. As written, a builder would run a 220 cross-fade of two seals (W2) under a hidden-everything rule and a flying clone (W3), and W3-38 would demand a ghost that W2's tail never makes. For 220 ms two or zero seals are painted and W3-39 and END-07 fail.",
+    "replacement": "W2 4.12, replace the two seal rows of tailOpen with: \"The seal is not this tail's. When the tail is called by Start, W3 4.8 has already read the painted seal's box and set every seal in the page to opacity 0; the tail leaves .o-sealb and .seal.is-k alone. When the tail is called for any other reason (resize, visibility), .o-sealb goes to opacity 0 and .seal.is-k to opacity 1 in the same frame, no fade.\" W3 4.8, replace the mid-opening bullet with: \"If Start is pressed while data-cp-open is pressing or opening, call W2's tail (W2 4.12) for the envelope and the card; do not freeze(). Read the box of whichever seal is painted (the flying .os-x seal before LAND 2020, the kept seal after), hide every seal in the leaving page in the same frame, and fly the clone from that box.\" W3-38, replace the ghost clause with: \"during a Start pressed at 300, 1300 and 2100 of an opening, the envelope's parts end by 220 and the card by 360 (W2-17), and exactly one seal is painted in every frame.\" In W3 change \"W2 4.11\" to \"W2 4.12\" and \"data-open on .cp-page\" to \"data-cp-open on .cp-page\".",
+    "severity": "blocker"
+   },
+   {
+    "title": "The raised shadow layer has two names",
+    "locations": "W2-the-opening.md 4.1, 4.5 markup, 4.7 rows 3 and 14, 4.10, build step 3 (mint lines) and section 11 (\"cited as .seal-sh.is-lift\") say \".seal-sh.is-lift\". W4-the-object.md 4.3 says \".seal-sh.is-up\" and lists \".seal-sh.is-lift\" under never built. W3-motion.md 4.3 rows 16 and 18 and 4.10 say \".seal-sh.is-up\". PLAN.md lists this as a known join.",
+    "ruling": "W4 owns the seal's drawing and W3 already follows it. .is-up is the name. W2's explorations land at step 6, before W4 pass 0 at step 9, so if W2 is not corrected the file is seeded with .is-lift and W3's mint rows and W4's contract CSS address a layer that does not exist: the raised shadow never shows and the resting one never clears.",
+    "replacement": "In W2-the-opening.md replace every \".seal-sh.is-lift\" and every \".is-lift\" with \".seal-sh.is-up\" and \".is-up\" (4.1, 4.5, 4.7 rows 3 and 14, 4.10, step 3, section 11). Section 11's line becomes: \"W4's raised layer is .seal-sh.is-up; this spec uses that name.\"",
+    "severity": "major"
+   },
+   {
+    "title": "Which element holds the whole seal on the envelope: .o-sealb or .o-seal",
+    "locations": "W4-the-object.md 4.0 table, 4.3 last paragraph (\"W2's .o-seal\"; \".o-sealb keeps only .ping\"), 4.4 markup (\"<div class=\\\"o-sealb\\\">...ping...</div><div class=\\\"o-seal\\\">\"), trap 21, section 11. W3-motion.md 4.3 mint row 2, build step 5 selector \"$$(\\\".o-body, .o-flap, .o-liner, .o-sealb, .o-seal\\\", ob)\", one trap row, sections 6 and 11. W2-the-opening.md source map, 4.5 markup, delegated decision (\"The whole seal lives in .o-sealb in every envelope\"), role seal-layer = \"#card .o-sealb\", section 11. gift-h.html baseline has .o-sealb (z-index 5) and no .o-seal.",
+    "ruling": "W4 and W3 both defer to W2 for this layer by name, and W2 named .o-sealb; the baseline agrees. .o-seal does not exist. A builder following W4 4.4 would add a second layer, W2's .env-open .o-sealb and .env-used .o-sealb rules would then hide only the ping, and a seal would be painted on both dead ends (OPEN-05, W1-G03 red).",
+    "replacement": "W4 4.4 markup, replace the two layers with one: \"<div class=\\\"o-sealb\\\">[on the couple's sealed page, W2 4.5's wrappers: .os-x > button.seal-btn#open-seal[data-open] > .os-s] + sealHTML(\\\"w\\\") + <i class=\\\"ping\\\"></i></div>\". W4 4.0 and 4.3: \"The whole seal lives in .o-sealb, W2's layer, beside .ping.\" Delete \".o-seal\" from W4 trap 21 and section 11. W3 step 5 selector becomes \"$$(\\\".o-body, .o-flap, .o-liner, .o-sealb\\\", ob)\"; delete \".o-seal\" from W3 4.3 row 2, the trap row and sections 6 and 11.",
+    "severity": "major"
+   },
+   {
+    "title": "sampled() is called without the path name W3 requires",
+    "locations": "W3-motion.md 4.1: \"sampled(name, el, d, delay, fn, o)\", closed list SAMPLED = [\"turn\", \"turn-back\", \"flight\", \"seal-home\", \"seal-start\", \"seal-in\"], throws on any other name. W2-the-opening.md 4.1 lists \"sampled(el, d, delay, fn, o)\" and 4.7 row 10 calls \"sampled(osx, 900, RISE, fn)\"; 4.12 samples the card home over 360 with no name. W5-journey-ends-and-venue-flow.md 4.9: \"sampled(sq, 560, 140, fn)\" with a note to follow the file's signature.",
+    "ruling": "W3 owns the helper and lands first (step 5). W2's and W5's calls must pass the name. W2's tail path for the card (360, sm5) has no name on the closed list, so it would throw at the first interrupted opening.",
+    "replacement": "W2 4.1: \"sampled(name, el, d, delay, fn, o), W3's (W3 4.1)\". W2 4.7 row 10: \"sampled(\\\"seal-home\\\", osx, 900, RISE, fn)\". W5 4.9: \"sampled(\\\"seal-in\\\", sq, 560, 140, fn)\". W3 4.1: add \"card-home\" to SAMPLED (\"the card's return in W2's tail, at most 230 px in 360\"), and W2 4.12 calls \"sampled(\\\"card-home\\\", card, 360, 0, fn)\". Any other sampled path W2 draws in its explorations uses one of these names or asks W3 for a row.",
+    "severity": "major"
+   },
+   {
+    "title": "What the seal looks like in W2's explorations (Pack 1)",
+    "locations": "W2-the-opening.md 4.10: \"Until W4 gives the seal its material, .seal-face carries the baseline's fill and inner ring\" and layers with \"border-radius: inherit\". W4-the-object.md 4.3: W2's exploration files draw this seal from the contract CSS. PLAN.md section 11 Pack 1.3: the plain pressed face shown to the founder.",
+    "ruling": "W4 owns the drawing and the plan puts the plain pressed face in Pack 1. If W2's explorations carry the baseline's flat fill and ring, the founder is shown a seal that is neither the old one nor the proposed one, and Pack 1.3 cannot be answered.",
+    "replacement": "W2 4.10, replace the interim paragraph with: \"The exploration files copy W4 4.3's contract CSS for .seal, .seal-sh, .seal-sh.is-rest, .seal-sh.is-up, .seal-face and .seal-face::before verbatim, with border-radius: var(--slr) on the layers, and W4 4.3's seat (.seat-sq.sq-blind with data-seal-seat). Nothing about the seal's look is decided in this spec.\"",
+    "severity": "major"
+   },
+   {
+    "title": "W4 edits W2's timeline by the wrong row numbers and figures",
+    "locations": "W4-the-object.md 4.4 (\"the throat must never show the ground\") and trap 5: W2 \"row 12\" as the hold on .o-liner, \"row 13\" as the leave, body on screen \"until 2400\", \"540 ms\". W2-the-opening.md 4.7: row 11 is the lay-back (.ol-hinge to 90 deg, 560 from LAYBACK 1300, .o-liner opacity held, ends 1860); row 12 is the envelope leaving (900 from LEAVE 1280, ends 2180); row 13 is the words.",
+    "ruling": "W2 owns the timeline; W4's references are to an earlier draft. A builder told to lengthen \"row 12's hold\" would change the envelope's leave, and one told the body stays until 2400 would look for 540 ms that are 320.",
+    "replacement": "W4 4.4 and trap 5: \"W2 4.7 row 11 holds .o-liner opaque until 1860; row 12 carries .o-liner, .o-body and .o-flap off from 1280 to 2180. Between 1860 and 2180 (320 ms) the liner is free while the pocket is still on screen: .ol-back (the throat) stays opaque for that span, so the ground never shows through. W4 changes no time in W2's table; it adds one opacity hold on .ol-back ending 2180.\"",
+    "severity": "major"
+   },
+   {
+    "title": "The stand-in seal's hook on the sign-up still",
+    "locations": "W3-motion.md 4.8: \"[data-su-seal]\", \"not inside any [data-su-in]\"; role su-seal = \"[data-su-seal], .su-seal\"; W3-39. W5-journey-ends-and-venue-flow.md 4.9: \"<span class=\\\"su-obj\\\" data-object data-su-in aria-hidden=\\\"true\\\"><span class=\\\"seal-solo\\\" data-su-sq>\"; role still-square = \"[data-su-sq]\"; section 6; section 11 asks W3 to land on \"[data-su-sq]\".",
+    "ruling": "W3 owns the hand-off and lands at step 11, before W5b at step 15. W3's name stands. Left as written, W5b renames the target and wraps it in a [data-su-in] group, so W3's flight finds nothing, falls to its fade, and the seal fades in twice (once with the group, once at 900).",
+    "replacement": "W5 4.9 markup: \"<span class=\\\"su-obj\\\" data-object aria-hidden=\\\"true\\\"><span class=\\\"seal-solo\\\" data-su-seal>\" + sealHTML(\\\"w\\\") + \"</span></span>\", with: \"The square is not part of any [data-su-in] group; W3 4.8 brings it in.\" Replace data-su-sq with data-su-seal throughout W5 (4.9, section 6, the arrival's origin read on home). W0 keeps one role, su-seal = \"[data-su-seal]\"; still-square is not added. W5 section 11's ask of W3 is withdrawn.",
+    "severity": "major"
+   },
+   {
+    "title": "If the founder declines the seat: two different forms, and Pack 1.2's alternatives are not drawn",
+    "locations": "W4-the-object.md 4.3 fallback (no seat; the kept seal rests as the hint's marker at 20 px, \"--sl: 20px; --slr: 4px; --sli: 2px; --sir: 2px\"; sealSeat() returns the marker's box; \"?seat=0\" in explore/w4-cover.html) and section 9 item 1 (\"W2's smaller square, and no seat at all\"). W2-the-opening.md 4.10 declined form (OPENV.keep = false: the seal squares up, presses back onto the pocket and leaves with it; no kept seal). PLAN.md section 11 Pack 1.2 (\"beside a smaller square and no seat at all\") at step 6; W4's ?seat=0 file is step 8.",
+    "ruling": "Where the seal rests is W4's, how it gets there is W2's, and the two fallbacks contradict: W4 keeps a 20 px seal by the turn control, W2 keeps none. W4's form also does not fit W2's times (on phones the hint sits in .cp-turn, which arrives at TURNCTL 2180, after LAND 2020, so the seal would land on nothing). No spec draws \"a smaller square\". Pack 1 as ordered cannot show its second question.",
+    "replacement": "W2 4.10 and W4 4.3 carry the same sentence: \"If the founder declines the seat there is one form: W2's (the seal presses back onto the pocket and leaves with the envelope; no kept seal; sealSeat() returns null; W3's Start flight begins from [data-own-square]). W4's 20 px marker form is withdrawn.\" W4 section 9 item 1: \"Shown beside two alternatives drawn in W2's exploration file: the seat at 40 px at XL and M (--sl of the S row) with the seal landing at scale 40 over --sl, and no seat (W2's declined form).\" W2 X1 gains a ?seat=small and ?seat=0 switch for Pack 1.2; W4's explore/w4-cover.html drops ?seat=0.",
+    "severity": "major"
+   },
+   {
+    "title": "The email's lift beat has no owner text",
+    "locations": "W5-journey-ends-and-venue-flow.md 4.13: \"The beat is W3's (its 4.10: once, the last frame equal to the first, ended by 1140)\" and \"translateY(-20px) scale(1.12) where W3 wrote translateY(-12px) scale(1.12)\"; W5-26 \"rises 8 px or more (13 as built)\"; section 11 asks W3 to accept -20. W3-motion.md: \"MO-12, the email's image: W5 owns all of it (W5 4.13)... Nothing in this spec touches playEmail.\" W0-gate.md EM-04: email.sealMinTravelPx 10. Baseline playEmail: lift translateY(-6px) scale(1.06), 220 at 140; back 220 at 580; .o-arr 0.992, 360 at 640; ping 400 at 800; total 1200.",
+    "ruling": "W3 handed the email to W5 and no longer contains the beat W5 points at, so a builder has one distance and no times. W5 owns it and must state it in full. The gate's floor is 10, not 8.",
+    "replacement": "W5 4.13, replace the paragraph with: \"The beat is this spec's. Once per view: .seal lifts to translateY(-20px) scale(1.12) over 220 on ease from 140, .seal-sh.is-rest and .is-up are not animated (flat form); it returns to none over 220 on ease from 580, forwards; .o-arr gives 0.992 and back over 360 from 640; .ping runs 400 from 800. Total 1200, last frame equal to the first. Reduced motion: nothing plays.\" W5-26: \"the seal's top edge rises 10 px or more at 390 wide (13 as built); nothing runs after 1200.\" Delete the ask of W3 in section 11.",
+    "severity": "major"
+   },
+   {
+    "title": "OPEN-13 measures the wrong seal",
+    "locations": "W0-gate.md OPEN-13: \"Rect of seal after open() and settle; rect of seal-seat ... The seal rests on seal-seat within 0.5 px ... exactly one seal is painted, and it is seal-kept\". Role map 4.6: seal = \"#card .seal.is-w\"; seal-kept = \".seal.is-k\".",
+    "ruling": "After the opening settles, .seal.is-w is the hidden seal in .o-sealb (gone with the envelope); the seal on the seat is .seal.is-k. As written the row reads a zero or stale rect and fails a correct build, or passes a wrong one.",
+    "replacement": "OPEN-13 first clause: \"Rect of seal-kept after open() and settle; rect of seal-seat.\" Rest unchanged.",
+    "severity": "major"
+   },
+   {
+    "title": "W1-X01 can never go green: the S cover's code sentence",
+    "locations": "W1-phone-truth-and-sweep.md W1-X01 (owner W4): on flipped at P3 and P4, \"One sentence that says what the code is for is painted; the Copy target is 44 by 44; the cover does not overflow\". W4-the-object.md 4.1 bookplate row 3: p.b-note \"not rendered\" at S. W4 never names W1-X01.",
+    "ruling": "W1 handed the row to W4 and W4's cover removes the sentence at S, so the row stays red through W6 with no owner acting. Under the borders W4 owns the cover and must either meet the row or retire it in the open.",
+    "replacement": "W4 4.1 bookplate row 3 at S: \"p.b-note is rendered at S as one line, 11 px over 16, 'Type this at signalstudio.ie/start' (or the baseline's sentence if it fits one line at 164 px); the plate grows by 16 px and the field gives the 16 px back. W1-X01 is this spec's and goes green in pass 2.\" If measurement shows k leaves 1 at default spacing (OBJ-27), W4 instead retires W1-X01 in gate/retired.json with the reason and puts the S cover to the founder in Pack 3.",
+    "severity": "major"
+   },
+   {
+    "title": "Who removes the ampersand from the stand-in's seal, and when",
+    "locations": "gift-h.html line 1900: \".su-seal\" with \"<span class=\\\"amp\\\">&amp;</span>\". W2-the-opening.md step 3 (deletes \".seal .amp\"; does not name .su-seal) and W2-07 (no seal-any, in any scene, has text content). W4-the-object.md pass 1 interim change to the stand-in (step 13). W5 4.9 deletes .su-seal (step 15).",
+    "ruling": "W2-07 is W2's row and reads role seal-any, which includes .su-seal, so it is red at step 10 unless W2 removes the glyph. W2 removes it; W4 and W5 find it done. Otherwise W3's flight at step 11 lands a plain seal on a seal with an ampersand and panel one sees a glyph appear.",
+    "replacement": "W2 step 3, add: \"Delete the .amp span from the stand-in's seal in startHTML (baseline line 1900) and the .su-seal .amp rule; the stand-in's seal is drawn with W4 4.3's face CSS until W5b replaces it with .seal-solo.\" W4 pass 1: \"The stand-in's ampersand is already gone (W2 B1 step 3).\"",
+    "severity": "major"
+   },
+   {
+    "title": "Mint contact: fill on the resting layer",
+    "locations": "W4-the-object.md 4.3 item 5: \"A($(\\\".seal-sh.is-rest\\\", w), [{opacity:0},{opacity:1}], { d: 140, delay: hit, fill: \\\"forwards\\\" })\". W3-motion.md 4.3 row 18 (default fill) and 4.10: \"At the 80 ms of contact both layers are at 0.\"",
+    "ruling": "W3 owns the mint's motion. With forwards only, the resting shadow shows at full from 0 to 1000, under a seal that is at opacity 0 until 920 and pressed from 920 to 1000; W3's statement about contact is then false.",
+    "replacement": "W4 4.3 item 5, second line: \"A($(\\\".seal-sh.is-rest\\\", w), [{opacity:0},{opacity:1}], { d: 140, delay: hit })\" (A's default both fill), with: \"These two lines are W3 4.3 rows 16 and 18; W3's table is the authority.\"",
+    "severity": "minor"
+   },
+   {
+    "title": "Handover press: W3 still carries its own numbers",
+    "locations": "W3-motion.md 4.9 first bullet: \"the mint's give (80 on --travel, then 360 on --ease). The kit's groups ... 360 on --ease, the first from 80 and 40 between them, so four groups are still by 560\". W5-journey-ends-and-venue-flow.md 4.7: back 220 on ease; kit 220 at 0 / 40 / 80 / 120; still by 340; else a 140 fade-in. PLAN.md known join: W3 leaves playPress to W5a.",
+    "ruling": "W5 owns the venue's flow and W5a lands at step 7, before W3 pass A at step 11. W3's bullet says it yields if W5's handover has landed, but the figures remain and a builder reading W3 alone would retime the kit.",
+    "replacement": "W3 4.9 first bullet: \"The handover's press is W5's (W5 4.7: 0.985 over 80 on --travel, back over 220 on --ease; kit groups 220 at 0, 40, 80, 120; still by 340). This spec changes nothing in playPress.\"",
+    "severity": "minor"
+   },
+   {
+    "title": "One gate role for the seat, and two roles W0 does not list",
+    "locations": "W2-the-opening.md section 7: role seal-place = \"#card [data-seal-seat]\" and seal-layer = \"#card .o-sealb\". W4-the-object.md section 7: roles seal-seat, seal-kept, seal-bed, throat, and markup attributes data-g=\"mark\", data-g=\"light\", data-g=\"throat\". W0-gate.md 4.6: seal-seat = \"[data-seal-seat]\"; no seal-layer, no seal-bed; data-g withdrawn (\"the build carries no attribute that exists for the gate alone\").",
+    "ruling": "W0 owns roles. One role per thing; no data-g in the build.",
+    "replacement": "W2: delete seal-place; OPEN rows read seal-seat. W0 selectors.json gains seal-layer = \"#card .o-sealb\", seal-bed = \"#card .seal-bed\", throat = \"#card .ol-back\", their-square = \"#card [data-own-square]\", and mark is re-pointed to \"#card [data-own-square]\". W4: remove every data-g attribute from 4.1, 4.3 and 4.4; the roles select by class or by data-own-square, data-seal-seat, data-cover-field.",
+    "severity": "minor"
+   },
+   {
+    "title": "Proportion allowed under text spacing",
+    "locations": "W0-gate.md OBJ-05 and its decided-differences row: fit.aspectSpacedMaxBelow768, 1.48 under 768, called \"W4's figure\". W4-the-object.md 4.6 and OBJ-26: 1.41 within 0.02 at every size, k at most 1.28. PLAN.md known join: W4 keeps the card at 1.41.",
+    "ruling": "W4 owns the object and the plan records 1.41. The 1.48 allowance would pass a card W4's own row fails.",
+    "replacement": "W0 OBJ-05: \"Card height over width is 1.41 within 0.02 at every size and under text spacing (W4 4.6); fit.aspectSpacedMaxBelow768 is removed from limits.json.\" Delete the decided-differences row that names 1.48.",
+    "severity": "minor"
+   },
+   {
+    "title": "W0 notes about W4 that W4 did not do",
+    "locations": "W0-gate.md OBJ-03: \"If W4 designs the emblem away, W4 retires this row\"; retirement table: W4 retires W1-G03 because \"W4 redraws that seal\". W4-the-object.md: keeps OBJ-03 and re-points mark to the white square; keeps W1-G03 green (no seal on either dead end).",
+    "ruling": "W4 decided; W0's notes are stale and would lead the gate's builder to pre-wire two retirements that never come.",
+    "replacement": "W0 OBJ-03 note: \"W4 keeps this row; mark is the cover's white square.\" Retirement table: delete the W1-G03 row.",
+    "severity": "minor"
+   },
+   {
+    "title": "Pack names differ from the plan",
+    "locations": "PLAN.md section 11: Packs 1 to 4. W4-the-object.md section 9: \"Pack A\" (seat, plain face; gates pass 0) and \"Pack B\" (cover; gates pass 2). W2-the-opening.md: \"pack A\". W5-journey-ends-and-venue-flow.md section 9: Packs A, B (B1 whose square fills), C (C4 kept card on home, C6 seal on paper).",
+    "ruling": "The plan is right. A builder gating pass 0 on \"Pack A\" has three different packs to choose from.",
+    "replacement": "W4: Pack A becomes \"Pack 1, items 1.2 and 1.3\"; Pack B becomes \"Pack 3\". W2: \"pack A\" becomes \"Pack 1\". W5: Pack A becomes \"Pack 2\"; B1 becomes \"Pack 3, item 3.6\"; C4 becomes \"Pack 4, item 4.4\"; C6 becomes \"Pack 4, item 4.5\".",
+    "severity": "minor"
+   },
+   {
+    "title": "No spec says what the seal's shadow does on its last move, or which outline print uses",
+    "locations": "W5-journey-ends-and-venue-flow.md 4.9 (home arrival: travel 560, land 700, settle 780; no word on .seal-sh layers; the square is sealHTML(\"w\") with .is-rest showing) and 4.11 (\"<i data-print-seal>\" outline built by hand). W4-the-object.md 4.3 offers \".seal.is-line\".",
+    "ruling": "A gap, not a clash. Without a rule the square on home slides flat while every other travelling seal is raised, and two outline drawings of the same seal exist.",
+    "replacement": "W5 4.9, add: \"While it travels the square is raised: .seal-sh.is-up at 1 and .is-rest at 0 from 140; at 700 .is-up goes 1 to 0 over 80 on travel; from 780 .is-rest goes 0 to 1 over 140 on ease (the same pair as W2 4.7 row 14).\" W5 4.11: \"Panel A's seal is sealHTML(\\\"w\\\") with class is-line added (W4 4.3's outline form) inside <i data-print-seal>, sized 17 mm; no second drawing.\"",
+    "severity": "minor"
+   }
+  ],
+  "founderItems": [
+   "Pack 1.3: the seal loses its ampersand and becomes a plain pressed indigo square with a die line. This follows the founder's decision that the ampersand stays on the card, but it changes a face the founder has seen; show it at 3x beside the baseline's seal.",
+   "Pack 1.2: a blind seat is added to the card front the founder asked to keep, top right of the plate, and the seal rests there after the opening. The two alternatives (a 40 px seat, and no seat with the seal leaving on the envelope) must be drawn in W2's exploration file before the pack is shown; today no spec draws the smaller one.",
+   "If the founder declines the seat, the seal leaves with the envelope and nothing of the venue's square stays on the card. Confirm that this is acceptable against idea B (one square all the way), since Start would then fly a square from the cover's white square instead.",
+   "Pack 3.6: the cover says the white square is the couple's, and the seat on the front is the venue's seal. Ask the founder whose square fills, since the two register through the card.",
+   "Pack 4.4: on home the kept card's seat is empty and the square stands beside the venue's name. The other option is the seal staying in the seat on the kept card. This is a delegated decision (W5 D17) the founder can overturn.",
+   "Pack 4.5: on paper the seal is an outline only at the flap's tip, with no fill. Confirm with the fold shown.",
+   "Pack 2.2: the proposed time-table rows include the home arrival (travel 560 from 140, still by 1060), which carries the seal's last move. No ladder value changes; the founder approves the rows.",
+   "The S cover on short phones: W4's bookplate drops the sentence that says what the code is for. Either the sentence returns at 11 px or the founder accepts the cover without it; W1 recorded this as an open gap.",
+   "The envelope's rebuilt construction (throat, seams, beds under the seal, no indigo glow under a sealed envelope) is a delegated decision shown with the cover in Pack 3; the founder can overturn any part before lock."
+  ],
+  "risks": [
+   "The seal contract lands in two dialects. W2's explorations and build (steps 6 and 10) come before or beside W4 pass 0 (step 9), and W2 still says .is-lift, an interim look, seal-place, while W4 and W3 say .is-up and .o-seal. Guard: write the seal rows of PLAN sections 7 and 8 from this canon before step 6 (markup, .is-rest and .is-up, .o-sealb, seal-seat, sealSeat()), make W2's exploration brief copy W4 4.3's CSS verbatim, and add a W0 assertion that no element matches .is-lift, .o-seal or a seal with text content from step 6 on.",
+   "More or fewer than one seal painted at Start, worst in the middle of an opening and at the swap onto the sign-up still. Three specs touch it (W2's tail, W3's flight, W5's still), the hook name differs (data-su-seal against data-su-sq), and the stand-in keeps its ampersand between steps 10 and 15 unless W2 removes it. Guard: the blocker ruling above goes into section 8 word for word; W3-39 and END-07 run with Start pressed at 300, 1300 and 2100 of an opening and with the cover showing; the frames at each swap are captured and read by eye before panel one.",
+   "W4 pass 1 (step 13) rebuilds the envelope and the rest state on top of W2's and W3's finished motion with stale references: wrong W2 row numbers, a second seal layer, a forwards fill on the mint's shadow, and flat-at-rest rules that depend on .is-turning being set and cleared by every caller. The likely failures are the ground showing through the throat between 1860 and 2180, a seal painted on a dead end, and a blurred or mirrored face after a reversed turn. Guard: the corrected row references and the single .o-sealb go into W4 before step 9; OBJ-25, OBJ-38, OPEN-05 on gone, and W3-24 run after W4 pass 1 with the opening and the turn re-recorded; a second reader checks W4 pass 1's diff against W2 4.7 and W3 4.6 line by line."
+  ],
+  "key": "seal"
+ },
+ {
+  "canon": [
+   {
+    "name": "Rule: the ladder",
+    "value": "Durations 0, 80, 140, 220, 360, 400, 500, 560, 900. 1200 and 1400 only as a duration with delay 0 that spans a whole moment. The build's A() throws on an off-ladder duration only. No spec adds or removes a step. Unchanged this round.",
+    "owner": "GIFT-BRIEF T1 and section 9; PLAN section 6; enforced by W0 MOT-15 and the build's A()"
+   },
+   {
+    "name": "Rule: delays",
+    "value": "A delay is a start time, not a duration, and is never checked against the ladder (the brief says delays are not durations; the baseline already uses 420, 580, 640, 700, 800, 840, 920, 960, 1000, 1016, 1040). The named staggers 16, 40, 80 are the steps between members of one wave. Start times such as W2's 160, 1120, 1280, 1300, 1900, 2020, 2060, 2100, 2140, 2180 and W3's 340, 920, 1000, 1040 are legal.",
+    "owner": "GIFT-BRIEF section 9; W0 MOT-15 once repaired (residual 1)"
+   },
+   {
+    "name": "Rule: curves",
+    "value": "Two only: --ease cubic-bezier(0.23,1,0.32,1) and --travel cubic-bezier(0.77,0,0.175,1). A sampled path is not a third curve: it is one animation that reports --travel and a ladder duration, with a keyframe every 10 ms placed at offset TRAVEL_AT(tau). No keyframe carries an easing of its own. No animation on the build reports linear. iterations is 1 everywhere.",
+    "owner": "W3 (helpers, Pass 0); PLAN section 6"
+   },
+   {
+    "name": "Rule: sampled paths, the closed list",
+    "value": "SAMPLED = [\"turn\",\"turn-back\",\"flight\",\"seal-home\",\"seal-start\",\"seal-in\"]. One signature for every caller: sampled(name, el, d, delay, fn, o). It throws on a name off the list and sets id \"path:\" + name. limits.json paths.allowed holds the same six names. PLAN section 6 says a sampled path is allowed only for names in the build's SAMPLED list, so no spec may add an unnamed path. Who uses which: turn and turn-back W3; flight W3 (mint); seal-home W2 (the seal's way to its seat, both the kept and the keep=false form); seal-start W3 (the hand-off); seal-in W5b (home).",
+    "owner": "W3"
+   },
+   {
+    "name": "Rule: keyframe counts",
+    "value": "Two keyframes is the norm. Exactly three only for a give that returns to where it began (first and last keyframe equal), for example [data-near] and the keyboard press on .arrive. More than three only with an id path:<name> whose name is in paths.allowed. A() throws otherwise (W3 Pass B step 15).",
+    "owner": "W3; read by W0 MOT-15"
+   },
+   {
+    "name": "Rule: speed and smoothness limits L1 to L6",
+    "value": "Sampled every 10 ms. L1 large thing (short side 160 or more): at most min(6 of its own lengths, 3200) px/s. L2 small thing: at most 1200 px/s and at most 0.6 of its width per 16.7 ms. L3 hinge: flap at most 1050 deg/s; turn at most 300 deg/s; reversal at most 320 deg/s. L4 sheet: aspect ratio within 0.5 per cent, growth at most 15 per cent per 16.7 ms. L5 story move: 10 to 90 per cent takes 160 ms or more (a strike of 80 or under is exempt). L6 speed step at most 20 per cent of peak between samples; turn 20 deg/s; reversal 110 deg/s. Not story moves: a press, a give, and any lift, arrival or nudge on --ease of 24 px or less.",
+    "owner": "W3 section 4.1; numbers held in W0 limits.json under W0's key names"
+   },
+   {
+    "name": "Rule: what fits in each duration on --travel",
+    "value": "360: small 87 px, large 0.44 of its length, hinge 76 degrees, and it fails L5 and L6 as a story move. 560: small 136 px, large 0.68 of its length, hinge 119 degrees. 900: small 218 px, large 1.09 of its length, hinge 191 degrees. A sampled path peaks at 1.875 x path length / duration, so the path length caps are 230 px in 360, 256 in 400, 358 in 560, 576 in 900. These caps are path lengths, not chords.",
+    "owner": "W3 section 4.1"
+   },
+   {
+    "name": "Rule: limits.json key names for motion",
+    "value": "W0's names, W3's numbers. sampleMs 10; speed.large {minShortSide 160, lengthsPerS 6, capPxPerS 3200}; speed.small {capPxPerS 1200, perFrameOfWidth 0.6}; hinge.maxDegPerS 1050; story {min10to90Ms 160, maxStepShareOfPeak 0.2, signFlipFloorShare 0.05}; flight {min10to90Ms 400, min10to90MsBelow768 180, movedPx 4, movedByMs 150, handoverPx 0.5}; turn {maxDegPerS 300, maxStepDegPerS 20, reverseMaxDegPerS 320, reverseMaxStepDegPerS 110, minDegAt100 8, pressScale 0.99, pressWithinMs 80}; sheet {aspectTolerance 0.005, maxGrowthPerFrame 0.15}; budget {venueMaxMs 1400, mintBelow768Ms 900, pressMaxMs 360, kitLandMs 360, showOpenMs 400, showCloseMs 220, copyCheckMs 220, copyRevertAtMs 1400, copyRevertFadeMs 140, initialMs 140, printMs 900, turnMinMs 560, turnMaxMs 900, startMaxMs 900, goneMs 560, emailMs 1400, interruptMs 80, navigateMs 140}; contact {windowMs 400, leadMs 40}; wave.lastWithinMs 400. W3 adds, without removing any: turn.minDegAt17 1, turn.clearPx 4, turn.reverseMaxCarryDeg 8, story.strikeMaxMs 80, story.strikeNearShare 0.1, flight.minVisibleMs 400, flight.minVisibleMsBelow768 300, flight.maxHoldMs 140, paths.allowed (the six names). opening block after the rulings below: sealedForMs 3000, idleMinMs 4000, liftMinMs 300, liftMaxMs 400, flapMinMs 250, totalMaxMs 2400, sealedArrivalMaxMs 560, wordsByMs 2400, wordsByReducedMs 1560, tailMaxMs 220, clearancePx 4, readMinPx 13, linerHoldMs 300, linerHoldMsHeld 280.",
+    "owner": "W0 (file and names); W3 (motion values); W2 (opening values)"
+   },
+   {
+    "name": "Rule: how a moment's total is measured",
+    "value": "max(delay + d) over the animations the moment logged in one call (W0 M8), never a stopwatch. A moment is created in one call so at(ms) is true to it. No playback rate is set anywhere on the build once W3 Pass B lands, so no total is ever divided by a rate.",
+    "owner": "W0 (MOT-05, MOT-16, OPEN-10)"
+   },
+   {
+    "name": "Rule: interruption",
+    "value": "Venue side (give, mint, handover, print, email): any key except Tab, any pointer press and any wheel lands the running moment at its end through still(); nothing is running within budget.interruptMs 80. Couple side: still() returns at once on COUPLE = [\"redeem\",\"flipped\",\"start\",\"gone\",\"home\"] (W5b adds home; message has no moment so the question does not arise). No input lands or hurries the opening, the turn or the hand-off. What does land a couple moment: __gift.settle(), a change of width class, and a change to reduced motion. A resize inside one width class settles nothing (W1).",
+    "owner": "W2 section 4.12 for the couple rule; baseline still() and W0 KEEP-07 for the venue; W1 for resize"
+   },
+   {
+    "name": "Rule: nothing waits",
+    "value": "Venue: every control is live from the first frame of every moment; Copy holds focus in the same frame as the press. Couple: Start is live from the first frame of the sealed arrival, through the opening, the turn and the reversal. The seal button is the control that was pressed and is aria-disabled from that press. The turn control is not on the page until 2180 and becomes live at 2400 when it has finished arriving; it is out of the tab order and the accessibility tree until then. This last point needs a line in the brief (amendment 18).",
+    "owner": "GIFT-BRIEF section 9; W2 for the couple side; W5 for the kit"
+   },
+   {
+    "name": "Moment: give",
+    "value": "Same frame. First paint 140. Thumb 220. A second give for the same couple shows W5's line with no motion (a 500 ms pause timer, no animation). Inside the brief's row.",
+    "owner": "W5 (flow); baseline motion kept"
+   },
+   {
+    "name": "Moment: mint, 768 and wider",
+    "value": "Total 1400, contact at 1000. T = { rise: 900, flapAt: 340, flapD: 560, flapFrom: 115, fly: 20, flyD: 900, land: 920, seat: 200, given: 280, ping: 400 }; wave W = { near: 16, ring: 32, roll: 72, row: 112 }. Ends: give-back 1040 + 360 and ping 1000 + 400, both 1400. Flight is the sampled path flight, 900. Peaks: rise 2,981 px/s (L1), flight 729 px/s (L2), flap 1,016 deg/s (L3 limit 1050). Seal shadow layers .seal-sh.is-up 80 on travel at land and .is-rest 140 at the hit (W4 names). Inside the 1400 row with no slack.",
+    "owner": "W3 section 4.3"
+   },
+   {
+    "name": "Moment: mint, under 768",
+    "value": "Total 900, contact at 500 (the baseline's 540 moves). T = { rise: 0, flapAt: 0, flapD: 560, flapFrom: 90, fly: 20, flyD: 400, land: 420, seat: 100, given: 180, ping: 360 }. .o-cam opacity 140 and translateY 24 px over 360 on ease. Flight peak about 830 px/s at 390 wide; flap 796 deg/s. The flight always runs (W1 deletes the early return). The time form switches at 768; W1's layout switch at 1200 changes no time. Inside the 900 row with no slack.",
+    "owner": "W3 section 4.4; W1 for the layout"
+   },
+   {
+    "name": "Moment: handover press",
+    "value": "Still by 340 inside the brief's 360. Envelope give on .o-arr 1 to 0.985 over 80 on travel at 0, back over 220 on ease at 80 (or, coming from mint, the new envelope fades in over 140 on ease, never a translate). Four [data-k] groups 220 on ease at 0, 40, 80, 120. Focus goes to the kit's first copy control in the same frame. No card turn, no travel of the envelope. playPress is W5a's; W3's press() only calls it. Inside.",
+    "owner": "W5 section 4.7"
+   },
+   {
+    "name": "Moment: Copy",
+    "value": "Check 220; reverts at 1400 over a 140 fade. The revert is started by a timer by design and is the one entry in lateStarts. Inside.",
+    "owner": "W1 (the two 220 animations); W5 (Copy a message)"
+   },
+   {
+    "name": "Moment: show view",
+    "value": "Opens in 400: opacity 140 on ease and translateY 16 px over 400 on ease. Closes in 220. Inside. The curve differs from the brief's wording (amendment 19).",
+    "owner": "W3 section 4.9"
+   },
+   {
+    "name": "Moment: print",
+    "value": "900 on travel, translateY(-50%) to 0, peak 2,285 px/s at 1440 wide (L1). playPrint is W3's and W5 does not change it. Inside.",
+    "owner": "W3 section 4.10"
+   },
+   {
+    "name": "Moment: email",
+    "value": "Once, at most 1400 (budget.emailMs); as designed it ends by 1140 and the last frame equals the first. The seal lifts translateY(-20px) scale(1.12) in the 600 px drawing (13 px as painted at 390), over the gate floor email.sealMinTravelPx 10. Two-keyframe animations on ladder durations, L2. The baseline's is 1200. Inside. The beat's rows are not written in any spec yet (residual 8).",
+    "owner": "W5 section 4.13 (W5b)"
+   },
+   {
+    "name": "Moment: sealed arrival",
+    "value": "Still by 560: .o-arr opacity 140 and translateY 24 px over 560 on ease; .obj-light 560. Then nothing runs and the envelope waits. Venue, names and line are legible on the sealed envelope from the first frame. Not a row in the brief's table today: it is a new time (founder item 3).",
+    "owner": "W2 section 4.15"
+   },
+   {
+    "name": "Moment: the opening, version A",
+    "value": "2400 from the couple's press, exactly. Constants FLAP 160, GLOW 500, RISE 1120, LEAVE 1280, LAYBACK 1300, WORDS 1900, LAND 2020, HIT 2100, TURNCTL 2180, END 2400. Rows: caption 140 at 0; seal lift .os-s 560 on ease at 0 to translateY(-10px) rotate(-6deg) scale(1.14); shadows 220; flap 900 on travel at 160 (ends 1060); bands 140 at 440; dip 900 on travel at 160, at most 210 px; glow 560 at 500; card rise 560 on travel at 1120, at most 0.68 of its length; seal flight 900 as sampled path seal-home at 1120 (ends 2020), path at most 450 px; lay-back 560 on travel at 1300; envelope leaves 900 on travel at 1280 (ends 2180), at most 1.09 of its length; words 360 on ease from 1900, 40 apart (done 2340); landing 80 on travel at 2020 and settle 140 at 2100; card give 80 at 2060 and back 220 at 2140; turn control 220 at 2180 (ends 2400). Inside the arrival's 2400 as counted from the press (D1, D3).",
+    "owner": "W2 section 4.7"
+   },
+   {
+    "name": "Moment: the opening, version B",
+    "value": "2400 from pointer down, including a hold of 560. H1 80; H2 560 at 80; H3 220 at 80; H4 flap 900 at 220 as a sampled path (0 to 24 degrees during the hold, then to 180); H5 140 at 420; H6 dip 560 at 560 as a sampled path; H7 560 at 720; letting go early returns over 220 on ease. Optional vibration. Its two extra sampled paths are not on the closed list (residual 4). Exploration only until the founder picks.",
+    "owner": "W2 section 4.8"
+   },
+   {
+    "name": "Moment: the opening, version C",
+    "value": "Words first, the press target is the envelope, the same timeline and the same 2400 as A with one row fewer. Exploration only until the founder picks.",
+    "owner": "W2 section 4.9"
+   },
+   {
+    "name": "Moment: idle self-open",
+    "value": "A timer of 4000 (__gift.idleOpenMs), then the same opening and the same 2400 as a press. ?idle=off, never or a number of ms. Built as yes; the founder's yes or no is pack 1 item 1.5. The gate loads redeem with idle=off everywhere except OPEN-16.",
+    "owner": "W2 section 4.11"
+   },
+   {
+    "name": "Moment: the turn",
+    "value": "900, sampled path turn, a(tau) = a1 + (a0 - a1)(1 - sm3) + v(d/1000) tau (1 - tau)^n with v 91.42 and n 3; edge-on at 431; peak 277 deg/s (limit 300). On a phone perspective 2400, lift 4 px, no scale. Inside the row's 560 to 900.",
+    "owner": "W3 section 4.6"
+   },
+   {
+    "name": "Moment: the reversal",
+    "value": "A new sampled path turn-back that starts from the angle and speed in hand: 360 if 60 degrees or less remain, 560 if 100 or less, else 900. Carry at most 5.3 degrees (limit 8). No reverse() and no playback rate. The brief's row says only that a second press reverses, so nothing in the row is changed; the 360 case sits under the row's 560 and is recorded (amendment 10).",
+    "owner": "W3 section 4.7"
+   },
+   {
+    "name": "Moment: start hand-off",
+    "value": "900 from the press; the address is set at the press (inside navigateMs 140). Sheet [data-paper] 900 on travel, uniform scale; seal as sampled path seal-start 900 (path at most 576 px); [data-paper-in] 140 at 80; [data-su-in] 220 from 480 plus 40 each, none later than 680; [data-su-bg] 140 at 760. Inside.",
+    "owner": "W3 section 4.8"
+   },
+   {
+    "name": "Moment: Start pressed mid-turn",
+    "value": "900 from the press. The leaving card runs turn-back and .o-card fades over 140 from 220. Inside the hand-off's 900.",
+    "owner": "W3 section 4.8"
+   },
+   {
+    "name": "Moment: Start pressed mid-opening",
+    "value": "900 from the press, at once. freeze() takes a copy of the object as painted; the copy fades 1 to 0 over 220 on ease while the settled object fades 0 to 1 over 220; nothing travels; no playback rate; no sampled path. opening.tailMaxMs 220. The rule (Start is live, at once, 900 from the press, leavingHTML(st), paperSource()) is W2's; the motion is W3's. One assertion: W3-38, which OPEN-07's fourth page cites.",
+    "owner": "W2 section 4.12 (rule); W3 section 4.8 (motion)"
+   },
+   {
+    "name": "Moment: dead end",
+    "value": "560 per the brief; the baseline's playGone measures 520 and no spec changes it. W1 changes layout and order only. Inside.",
+    "owner": "baseline; W1 for layout"
+   },
+   {
+    "name": "Moment: message",
+    "value": "No moment. Opens settled.",
+    "owner": "W5 section 4.12 (W5b)"
+   },
+   {
+    "name": "Moment: home",
+    "value": "Until the founder answers pack 2 item 2.2: opens settled, no moment. On a yes: still by 1060. Card opacity 140 and translateY 16 px over 560 on ease; four lines 360 on ease at 80, 120, 160, 200; the square as sampled path seal-in 560 at 140, lands 80 on travel at 700, settles 140 at 780; Add your partner 360 at 700. A new row in the brief's table that waits on the founder.",
+    "owner": "W5 section 4.9 (W5b)"
+   },
+   {
+    "name": "Moment: register arrival",
+    "value": "Until the founder answers pack 2 item 2.2: opens settled, no moment. On a yes: still by 440. Words 220 at 0; top row 360 at 80; outline 140, ring 360, roll 220 on travel at 80 (take-back only). A new row in the brief's table that waits on the founder.",
+    "owner": "W5 section 4.10 (W5a)"
+   },
+   {
+    "name": "Moment: register, Started",
+    "value": "Never animated. The venue finds Started with the day on the next visit; no venue page changes while it is open (D6).",
+    "owner": "W5 section 4.10"
+   },
+   {
+    "name": "Reduced-motion forms",
+    "value": "Opacity only, each fade at most 220, on ease. Mint: fades of 220 at 0, 40, 80, 120, over by 340. Handover press: the groups fade, the envelope is still. Show 220 each way. Print 220. Email: nothing moves. Sealed arrival: one fade of 220. The opening: three stills, fades of 220 at 0 and 1120, turn control at 1340, 1560 in all. Turn: the incoming face fades in 220 over the opaque outgoing face, hint at 110. Start: the stand-in fades in 140 over the leaving page, and whatever still is showing stays under the fade. Gone: fades only. Register and home: everything fades together, nothing rolls or flies. Copy confirmation 140.",
+    "owner": "W3 section 4.11; W2 section 4.13; W5 section 4.15; W0 RM-01"
+   },
+   {
+    "name": "Shared motion object",
+    "value": "window.__gift.motion, frozen: { mint: { desk: { land: 920, hit: 1000, total: 1400 }, phone: { land: 420, hit: 500, total: 900 }, wave: { near: 16, ring: 32, roll: 72, row: 112 } }, turn: { d: 900, edge: 431 }, start: { total: 900 }, open: { flap: 160, rise: 1120, land: 2020, hit: 2100, total: 2400, reduced: 1560 }, sampled: [the six names] }. W2 adds open; W3 must keep it when it freezes the object.",
+    "owner": "W3 (object); W2 (open key)"
+   },
+   {
+    "name": "Amendments 1 to 5 (the opening)",
+    "value": "1. Section 6 redeem, C10 and the section 9 arrival row: the envelope arrives sealed and waits; the couple open it; 2400 runs from the couple's press; sealed arrival at most 560; opens by itself after 4000. Authority D1, D3, review section 7. Owner W2 (W0 item 1 points to it). FLAG: touches a founder-settled budget row: adds 560 before the press, replaces legible by 900 with first frame on the envelope and headline by 2400 on a phone, and adds the 4000. 2. Section 9, any key settles: venue side only; on the couple's side no input lands a moment; Start pressed mid-opening hands off at once with a cross-fade of 220 and no rate change. Authority review section 5 item 2. Owner W2. FLAG: W0's wording (hurry) and W2's wording (tail of at most 360) are both replaced, see residual 3. 3. Section 10 redeem: three stills, 1560 in all. Authority finding 12. Owner W2. FLAG: a new total, though each fade keeps the 220 rule. 4. Section 6 redeem: the turn control is shown once the card is out and is live at 2400. Authority D1. Owner W2. 5. T8: the opening is a real button. Authority D1. Owner W2.",
+    "owner": "W2"
+   },
+   {
+    "name": "Amendments 6 to 11 (motion rules and recorded rows)",
+    "value": "6. Section 9, two curves: a sampled path is allowed for the six names of SAMPLED and for nothing else. Authority finding 28 (turn), findings 3 and 15 (the seal's flight), and the founder's checkpoint 1 for the square's journeys. Owner W3. FLAG: changes how the curve rule reads, not the ladder; part of its authority is a checkpoint the founder has not answered, yet PLAN section 6 already relies on it. W2's request to widen the sentence to an open class is refused. 7. Section 9: speed and smoothness limits L1 to L6. Authority findings 15, 16, 28. Owner W3. FLAG: no spec carries this row (W0 item 11 points at W3; W3 section 10 has none). Adds limits, changes no budget. 8. T10, nothing else moves: three neighbours may give 2 px within 220. Authority idea E. Owner W3. 9. Section 10 mint: each fade at most 220, in the order of the wave, the last starting at 120. Authority finding 12. Owner W3. 10. Section 9 turn row, recorded: the reversal is a new path of 360, 560 or 900. No rule change claimed. Owner W3. FLAG: 360 is under the row's 560; no authority is cited. 11. Section 9 mint row, recorded: contact on a phone at 500, the 1400 form from 768. Authority R04. Owner W3. FLAG: total unchanged, an inner beat moves.",
+    "owner": "W3"
+   },
+   {
+    "name": "Amendments 12 to 19 (budget table and gaps)",
+    "value": "12. Section 9 handover row: no change, 360, Copy live at once. Authority D3. Owner W5 (W0 item 10). 13. Section 9 table: adds register arrivals still by 440 and home arrival still by 1060. Authority findings 7, 21. Owner W5. FLAG: two new budget rows that wait on the founder (PLAN pack 2 item 2.2; W5 calls it pack A, A2). Not in the step 3 commit. 14. Section 9, any press settles: a resize is not an input. Authority section 9 itself. Owner W1. 15. Opacity and transform only also covers CSS transitions, hover and focus. Authority R07, MO-14. FLAG: W0 item 6 names W1 as owner and W1 says no change; PLAN section 6 already states it; W0 carries the row. 16. Section 13: check-gift.mjs and the nine sizes (three more gated phone sizes and 320 for reflow). Authority idea G, finding 1. Owner W0 with W1, one row. 17. MISSING, no spec asks: the brief's line that mint and redeem auto-play on load and every other scene opens settled must read: mint plays on load; redeem plays its sealed arrival on load and the opening only on the couple's press or after the idle time; every other scene opens settled (home and register only if the founder says yes to 2.2). Authority D1. Owner W2. 18. MISSING, no spec asks: nothing waits, on the couple's side, as in the canon row above. Authority D1. Owner W2, folded into row 4. 19. MISSING, no spec asks: W3 builds the show view's rise on --ease while the brief lists a view sliding in under --travel. No authority cited. Owner W3: either add the row citing L5 and L6 (16 px in 400 on travel fails L6 only if treated as a story move; under 24 px on ease it is exempt) or build it on travel as the brief says.",
+    "owner": "W5, W1, W0, W2, W3 as named"
+   },
+   {
+    "name": "Amendments 20 to 34 (layout and object, no time changed)",
+    "value": "W1: 20. Phone heading may step to 20/30 (finding 1, D5). 21. One compact turn control on a phone; the coarse-pointer hint string retired (C-12, R11). 22. gone: words first, S under 768, no seal fragment for a started plan (finding 5, CR-13, D2). 23. mint below 1200: phone order, compact tiles, the flight always runs (finding 26). 24. System colour keywords inside forced-colors only (R12; same as W0 item 9). 25. S envelope 216 by 306 (finding 31; W4 lists the same row, written once). W4: 26. T4: the code enters the DOM at the first turn to the back (R16; same as W0 item 4). 27. flipped must-show reworded (after the founder's answer to the cover pack). 28. T2 and T9: a decorative field of squares allowed on the cover (after the cover pack). 29. T8: 3D only while a turn runs or is held (finding 31). 30. The hint names what is on the back without naming the code (after the cover pack). 31. Notes size table: radius 2 and the new tokens (findings 29, 31). 32. One seal: on the envelope until opened, then in the blind seat on the card front, never broken (the founder's answer on the seat, PLAN pack 1 item 1.2; D2). W2's row 8 (header comment and notes say lifted off whole) is the same change. 33. gone started: an opened lined envelope with the seal's bed and no seal (D2). 34. C2: one light from the top left, a still floor and contact shadow, no highlight moves with the turn (review ruling, CR-08). Also W0 item 7: C4 and T2 length line, no change (D5). None of 20 to 34 changes a time, a ladder step or a curve.",
+    "owner": "W1, W4"
+   },
+   {
+    "name": "Amendments 35 to 53 (venue flow and journey's ends, no existing budget changed)",
+    "value": "W5: 35. Section 6 adds scenes message and home (findings 7, 10, idea B, D8; W5b). 36. Section 6 adds register (finding 21, D6; after the founder answers PLAN pack 2). 37. Register line vocabulary: Not started, Not handed over yet (finding 21, V4). 38. handover shows the sealed state before the press, press=0 (finding 22). 39. handover must-show adds Copy a message, a line to read out, Done, Give another, Change their names or date, Take it back (findings 10, 17, 21, 24). 40. Copy: the clipboard may hold exactly the message (D8). 41. The approved sentence word for word (D8; only after the founder approves it, PLAN pack 4). 42. Print: a fold only, clear margins, solid ink under 17 px, no length line on paper (finding 25, idea D, R15, D5). 43. Email image is also a link (finding 11). 44. Email button label Open your plan (finding 11, CN-10; after PLAN pack 4). 45. start: the square alone, whole, no ampersand, no names (finding 7, CR-12, D2). 46. T4: the link as text also in message, in the bubble only (finding 10). 47. T4: the href around the email's image (finding 11). 48. T5: Started shows a day and never a time; no venue page changes while open (D6). 49. T10 counts for the second give, a take-back and Started (findings 17, 23, D6). 50. Section 8 clock: 10:42, Thursday 15 April 2027, Friday 16 April 2027 at 09:15 (D6, finding 18). 51. Section 12 state aliases (this spec; no finding cited). 52. Proposals P7 to P9 (findings 17, 18, 21). 53. Proposals P10 and P11 (findings 7, 10). Row 13 above is W5's only time row. FLAG: row 35 lands home now while its 1060 moment waits on the founder, so home must open settled until then.",
+    "owner": "W5"
+   },
+   {
+    "name": "Amendments: which go in the step 3 commit",
+    "value": "PLAN step 3 is one commit to GIFT-BRIEF.md with every unconditional amendment. Unconditional: 1 (with the 560 and the 4000 written as delegated decisions and named in pack 1), 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 20 to 26, 29, 31, 33, 34, 35, 37 to 40, 42, 43, 45 to 53. Conditional, written only after the founder answers: 13 (pack 2 item 2.2), 36 (pack 2), 27, 28, 30 (pack 3), 32 (pack 1 item 1.2), 41 and 44 (pack 4), 19 (if kept on ease). W4 and W5 say each row is made in the commit of its own pass; the plan's one commit governs for the unconditional rows.",
+    "owner": "PLAN section 5 step 3 and section 9"
+   },
+   {
+    "name": "Order that timing code lands in",
+    "value": "PLAN section 5: step 1 and 2 W0; 3 amendments commit; 4 W1; 5 W3 Pass 0 (helpers, sampled(), A() guard, limits keys); 6 W2 X1 to X3 and pack 1; 7 W5a (playPress, register) and pack 2; 8 W4 pass X and pack 3; 9 W4 pass 0; 10 W2 B1, B2 (the opening in the build); 11 W3 Pass A, Pass B, repair (mint, turn, start, freeze in use); 12 panel one; 13 and 14 W4; 15 W5b (home, message, email, print) and pack 4; 16 W6; 17 panel two.",
+    "owner": "PLAN section 5"
+   }
+  ],
+  "residuals": [
+   {
+    "title": "1. The gate's ladder row checks delays, which fails the baseline and every designed start time",
+    "locations": "gift/plan-r2/specs/W0-gate.md section 7, row MOT-15 (KEEP, expected to pass on 89742348). Against GIFT-BRIEF.md section 9 (delays are not durations), the baseline's A() in gift-h.html (checks d only; delays 420, 920, 960, 1000, 1016, 1040 exist), and the timelines in W2-the-opening.md 4.7 and W3-motion.md 4.3.",
+    "ruling": "The brief and the build win. A delay is not a duration. As written the KEEP row is red on the baseline and on every later pass, which invites a weakened assertion.",
+    "replacement": "MOT-15 pass condition: \"Every `d` is on LADDER. A `delay` is a start time, not a duration, and is not checked against the ladder. 1200 and 1400 appear only as a `d` with `delay` 0 that spans a whole moment. Every easing is one of the two curves; on the baseline only, `linear` is also allowed on a role in `sampled`. No keyframe carries an easing of its own. `iterations` 1.\" The keyframe and rate clauses follow residuals 6 and 11.",
+    "severity": "blocker"
+   },
+   {
+    "title": "2. sampled() is called three different ways",
+    "locations": "gift/plan-r2/specs/W3-motion.md Pass 0 (sampled(name, el, d, delay, fn, o), throws on a name off the list). gift/plan-r2/specs/W2-the-opening.md 4.1, 4.7, 4.8, 4.10, 4.12 (sampled(osx, 900, RISE, fn), no name). gift/plan-r2/specs/W5-journey-ends-and-venue-flow.md 4.9 (sampled(sq, 560, 140, fn), marked check signature).",
+    "ruling": "W3 owns the helper. Every call passes the name first. Built to the letter, W2's and W5's calls throw on the first frame.",
+    "replacement": "W2: `sampled(\"seal-home\", osx, 900, RISE, fn, o)` in 4.7 and for the keep=false form in 4.10 `sampled(\"seal-home\", oss, 560, delay, fn, o)`. W5 4.9: `sampled(\"seal-in\", sq, 560, 140, fn, o)`. Delete the words check signature.",
+    "severity": "blocker"
+   },
+   {
+    "title": "3. Start pressed mid-opening is specified three ways",
+    "locations": "gift/plan-r2/specs/W2-the-opening.md 4.12 and 7.1 (readPose(), tailOpen(pose), the card home over 360 as an unnamed sampled path, tailMaxMs 360) and 4.13 (reduced: paints the leaving copy settled). gift/plan-r2/specs/W3-motion.md 4.8, 4.11, step 12, W3-38 (freeze() and a 220 cross-fade; reduced: whatever still is showing stays under the fade). gift/plan-r2/specs/W0-gate.md line 1079 OPEN-07, line 622 opening.hurryMaxMs 360, 4.8 (W2 adds hurry to rate; W2 adds its idle nudge to lateStarts), section 10 item 2 (the named hurry). gift/plan-r2/specs/W5-journey-ends-and-venue-flow.md shared names (W2's hurry()).",
+    "ruling": "W2 owns the rule, W3 owns the motion. One design: freeze and a cross-fade of 220, nothing travels, no playback rate, no sampled path. hurry() does not exist. W2 B1 lands at step 10 before W3 Pass B at step 11, so freeze() must exist by then.",
+    "replacement": "W3: move freeze() from step 12 into Pass 0 so it lands at step 5. W2 4.12: \"Start pressed while the opening is under way: the address is set at the press; leavingHTML(st) and paperSource() are W2's; the motion is W3 4.8's: freeze() copies the object as painted, the copy fades 1 to 0 over 220 on --ease while the settled object fades 0 to 1 over 220, nothing travels, no playback rate is set, and the hand-off's 900 runs from the same press.\" Delete readPose() and tailOpen(). W2 4.13: \"Start during the stills: the still that is showing stays under the stand-in's 140 fade; nothing is repainted first.\" W2 7.1 and W0 line 622: `tailMaxMs: 220` replaces `hurryMaxMs`. OPEN-07 fourth page: \"the address shows scene=start within budget.navigateMs; no playback-rate change is logged; no animation of the opening is running opening.tailMaxMs after the press\". W0 4.8: drop the sentences adding hurry to rate and the idle nudge to lateStarts (the idle timer is covered by idle=off and OPEN-16). W0 section 10 item 2 and W5: delete hurry.",
+    "severity": "blocker"
+   },
+   {
+    "title": "4. W2 uses sampled paths that are not on the closed list and asks for an open class",
+    "locations": "gift/plan-r2/specs/W2-the-opening.md 4.8 rows H4 and H6 (version B's flap and dip), 4.12 (the card's way home), section 10 row 7 (asks W3 to widen its sentence to any move that must start or end at rest inside a longer beat). Against gift/plan-r2/specs/W3-motion.md Pass 0 and section 10 row 1 (six names), W3 4.1 (says version B's flap parts to 62 degrees or more during the hold), and gift/plan-r2/PLAN.md line 253.",
+    "ruling": "The plan and W3 win: six names, closed. The card's way home goes with residual 3. Version B cannot be built on plain curves inside its own numbers (156 degrees in 560 on travel peaks near 1,379 deg/s; 900 breaks the liner hold of 280), so its two paths are B's cost and the founder sees that cost in pack 1.",
+    "replacement": "W2 section 10 row 7: \"W2 adds no row. seal-home is on W3's list.\" W2 4.8: \"H4 and H6 are sampled paths named hold-flap and hold-dip. They exist only in the exploration file open-b.html, whose own SAMPLED list carries them. Pack 1 states them as B's cost. If the founder picks B, W3 adds the two names to SAMPLED and paths.allowed before W2 B1, and the two-curves amendment names eight.\" W3 4.1: replace the sentence on B's flap with \"Version B's flap and dip are W2 4.8's and are sampled in the exploration only.\"",
+    "severity": "major"
+   },
+   {
+    "title": "5. limits.json motion keys: two different shapes for the same numbers",
+    "locations": "gift/plan-r2/specs/W0-gate.md 4.8, line 622 region (speed.large.lengthsPerS, capPxPerS, hinge.maxDegPerS, story.maxStepShareOfPeak, sheet.aspectTolerance). gift/plan-r2/specs/W3-motion.md step 2 (speed.sampleMs, speed.large.maxPxPerS, speed.hingeDegPerS, story.maxStepOfPeak, sheet.ratioTol, turn.reverse{...}; says keys speed.largeAt1024Up and others are removed; why texts cite 3,000 and 1,800).",
+    "ruling": "W0 owns the file and the names; W3 owns the numbers. W3's JSON would replace keys every W0 assertion reads.",
+    "replacement": "W3 step 2: \"Confirm the values of W0's motion keys as written in W0 4.8 (no key renamed, none removed). Add: turn.minDegAt17 1, turn.clearPx 4, turn.reverseMaxCarryDeg 8, story.strikeMaxMs 80, story.strikeNearShare 0.1, flight.minVisibleMs 400, flight.minVisibleMsBelow768 300, flight.maxHoldMs 140, paths.allowed [turn, turn-back, flight, seal-home, seal-start, seal-in].\" Delete W3's JSON block and its why texts that cite 3,000 and 1,800; the limits are L1 (min(6 lengths, 3200)) and L2 (1200).",
+    "severity": "major"
+   },
+   {
+    "title": "6. Keyframe rule: the gate says more than two only on a role; the build says more than three only on a named path",
+    "locations": "gift/plan-r2/specs/W0-gate.md MOT-15 and the role list sampled [turner, lift, edge, light, fly-path, email-seal, email-env]. gift/plan-r2/specs/W3-motion.md Pass B step 15 and W3-17 (three keyframes for a give that returns; more than three only with o.path).",
+    "ruling": "Both stand, by stage. The role list is the baseline's proof. On the build the name list governs, per PLAN section 6.",
+    "replacement": "MOT-15, added clause: \"On the baseline: more than two keyframes only on a role in `sampled`. On the build from W3 Pass 0: more than three keyframes only on an animation whose id is path:<name> with <name> in paths.allowed; exactly three only where the first and last keyframes are equal.\" W5 4.13 keeps the email's animations at two keyframes each so the email needs no entry.",
+    "severity": "major"
+   },
+   {
+    "title": "7. Handover press: W3 still describes a different, longer press",
+    "locations": "gift/plan-r2/specs/W3-motion.md 4.9 first bullet (venue moment 1400 or under; give 80 then 360; kit 360 from 80 with 40 between, still by 560; envelope travel 560 or 900), step 11, and the fallback line turnAnim(card, anglePath(0,180,91.42,3,900),900) if W5's handover has not landed. Against gift/plan-r2/specs/W5-journey-ends-and-venue-flow.md 4.7 (still by 340) and limit ven.pressStillMs 360, GIFT-BRIEF.md section 9 (360), W0 budget.pressMaxMs 360 and MOT-16.",
+    "ruling": "W5 owns the press and the brief's 360 is not changed (D3). W5a lands at step 7, before W3 Pass B at step 11, so the fallback can never be needed.",
+    "replacement": "W3 4.9 first bullet becomes: \"The handover press is W5a's and keeps the brief's 360. W3 leaves playPress as W5a built it; press() calls it.\" Delete W3 step 11's press work and the turnAnim fallback. W5: drop ven.pressStillMs and cite budget.pressMaxMs in W5-38.",
+    "severity": "major"
+   },
+   {
+    "title": "8. The email beat has no owner text",
+    "locations": "gift/plan-r2/specs/W5-journey-ends-and-venue-flow.md 4.13 (the beat is W3's, its 4.10; W5b changes one distance to translateY(-20px) scale(1.12)) and W5-26 (rises 8 px or more). gift/plan-r2/specs/W3-motion.md (W5 owns all of it; nothing here touches playEmail). gift/plan-r2/specs/W0-gate.md EM-04 (email.sealMinTravelPx 10), EM-07.",
+    "ruling": "W5 owns it (journey's ends, email). W3 has no email beat for W5 to point at. The gate's 10 px floor governs.",
+    "replacement": "W5 4.13 states the beat in full: \"playEmail is W5b's. Once, total at most 1400, ended by 1140, last frame equal to the first. Every animation has two keyframes and a ladder duration. Seal lift to translateY(-20px) scale(1.12): 220 on --ease at 140; return 220 on --ease at 580; envelope give 80 on --travel at 700 and back 360 on --ease at 780.\" (Row values are this auditor's proposal that fits the stated 1140; W5 confirms them.) W5-26: \"the seal rises email.sealMinTravelPx or more (13 as built at 390)\". Delete the pointer to W3 4.10.",
+    "severity": "major"
+   },
+   {
+    "title": "9. END-07 contradicts the speed limit it is meant to guard",
+    "locations": "gift/plan-r2/specs/W0-gate.md END-07 (M7 every 100 ms; the box never moves more than its own width between samples). Against gift/plan-r2/specs/W3-motion.md L2 and W3-39 (seal-start peaks near 910 px/s, about 91 px in 100 ms; a seal is narrower than that).",
+    "ruling": "L2 is the limit. A 100 ms step fails a legal path.",
+    "replacement": "END-07: \"sampled every limits.sampleMs across the change: the square obeys L2 (speed.small.capPxPerS and perFrameOfWidth), is whole and painted in every sample, and W3-39 holds\".",
+    "severity": "major"
+   },
+   {
+    "title": "10. W5 builds the register and home arrivals before the founder has answered",
+    "locations": "gift/plan-r2/specs/W5-journey-ends-and-venue-flow.md 4.9, 4.10, checkpoint A2 (built so the founder can see), limits ven.registerStillMs 440, end.homeStillMs 1060, and line 1546 region row Section 9, the table. Against gift/plan-r2/PLAN.md section 11 pack 2 item 2.2 (until then both open settled, with no moment).",
+    "ruling": "The plan wins. Two new budget rows wait on the founder; the founder ruled no change to time budgets.",
+    "replacement": "W5 4.9 and 4.10, first sentence: \"Until the founder answers pack 2 item 2.2, this scene opens settled with no moment: every element at its end state in the first frame, focus and the live sentence set at once. The arrival below is built only in the pack's exploration copy. On a yes it lands in the build with its limit key and the brief's table gains its row; on a no nothing is added.\" The keys ven.registerStillMs and end.homeStillMs enter limits.json only on a yes.",
+    "severity": "major"
+   },
+   {
+    "title": "11. The reversal: the gate still expects reverse() and a 560 floor",
+    "locations": "gift/plan-r2/specs/W0-gate.md line 1112 MOT-09 (the only rate change is the rate entry turn-reverse), trap 11, line 1119 MOT-16 (the turn between turnMinMs and turnMaxMs). gift/plan-r2/specs/W3-motion.md 4.7 (turn-back, 360, 560 or 900, no reverse()). gift/plan-r2/specs/W1-phone-truth-and-sweep.md sweep row MO-10 (a reversal starts a new 360 animation).",
+    "ruling": "W3 owns the reversal. After W3 Pass B there is no rate change at all, and the reversal is not the turn row's forward turn.",
+    "replacement": "MOT-09: \"...; on the baseline the only rate change is the rate entry turn-reverse; on the build from W3 Pass B no rate change is logged and the reversal's id is path:turn-back\". MOT-16: \"The forward turn between turnMinMs and turnMaxMs, on --travel. The reversal is MOT-09's and W3's rows, at 360, 560 or 900 by the distance left.\" W1 sweep row: \"MO-10 | W3 | A reversal starts a new path, turn-back, of 360, 560 or 900\".",
+    "severity": "major"
+   },
+   {
+    "title": "12. W5 states a build order that is not the plan's",
+    "locations": "gift/plan-r2/specs/W5-journey-ends-and-venue-flow.md section 11 (Order: W0, W1, W5a, W2, W3, W4's first pass, the cover pick, W4's second pass, W5b). Against gift/plan-r2/PLAN.md section 5.",
+    "ruling": "The plan wins. W5a is step 7, after W3 Pass 0 (step 5) and W2's X passes (step 6); W5b is step 15.",
+    "replacement": "W5 section 11: \"Order: PLAN section 5. W5a is step 7, after W1, W3 Pass 0 and W2's X passes, and before W2 B1 and W3 Pass B, so W3 never polishes a card turn on handover. W5b is step 15.\"",
+    "severity": "major"
+   },
+   {
+    "title": "13. Four sentences the brief needs that no spec asks for",
+    "locations": "GIFT-BRIEF.md line 576 (mint and redeem auto-play on load; every other scene opens settled) and section 9 (nothing waits: every control is live from the first frame; a view sliding in is on travel). gift/plan-r2/specs/W2-the-opening.md section 10; gift/plan-r2/specs/W3-motion.md section 10 and 4.9; gift/plan-r2/specs/W0-gate.md section 10 item 11.",
+    "ruling": "Each built behaviour that departs from the brief's words needs its row, or the brief and the build disagree on the day they land.",
+    "replacement": "W2 section 10 adds: \"Line 576: mint plays on load; redeem plays its sealed arrival on load and the opening only on the couple's press or after the idle time; every other scene opens settled. (D1)\" and, in its turn-control row: \"The turn control is live from 2400, when it has finished arriving; Start is live from the first frame throughout. (D1)\". W3 section 10 adds row 6: \"Section 9: speed and smoothness limits L1 to L6 as in 4.1. Adds limits; changes no budget and no ladder. Findings 15, 16, 28.\" W3 either adds row 7 for the show view on --ease or builds the 16 px rise on --travel.",
+    "severity": "major"
+   },
+   {
+    "title": "14. opening block: one key with two values and three keys with two names",
+    "locations": "gift/plan-r2/specs/W0-gate.md line 622 (sealedArrivalMaxMs 900, wordsByReducedMs, idleMinMs, readMinPx, flapMinMs 250). gift/plan-r2/specs/W2-the-opening.md lines 1114 to 1118 (sealedArrivalMaxMs 560, wordsByMsReduced, idleMs, reducedTotalMs, envelopeTextMinPx) and 4.7 (cites flapMinMs 200).",
+    "ruling": "W0's names, W2's values for the opening. One key per number.",
+    "replacement": "W0 line 622: sealedArrivalMaxMs 560. W2 7.1 adds only: linerHoldMs 300, linerHoldMsHeld 280, and uses W0's wordsByReducedMs 1560, idleMinMs 4000, readMinPx 13; delete wordsByMsReduced, reducedTotalMs, idleMs, envelopeTextMinPx. W2 4.7: flapMinMs is 250, measured from 20 to 160 degrees (A gives about 295).",
+    "severity": "minor"
+   },
+   {
+    "title": "15. The seal's lift is tested as a story move by W2 and exempt by W3",
+    "locations": "gift/plan-r2/specs/W2-the-opening.md W2-14 (L5 and L6 for the lift) and line 531. gift/plan-r2/specs/W3-motion.md 4.1 (a lift on --ease of 24 px or less is not a story move; says W2's lift is 10 px in 360).",
+    "ruling": "W3 owns the limits: the lift is exempt. Any move on --ease fails L6 at its first sample, so W2-14 as written is red by design. W2 keeps 560 for liftMinMs and by its own choice.",
+    "replacement": "W2-14: \"L5 and L6 for the flap, the rise, the flight, the lay-back and the leave. The lift is on --ease over 10 px and is not a story move; OPEN-06 reads it.\" W3 4.1: \"10 px in 560\".",
+    "severity": "minor"
+   },
+   {
+    "title": "16. Phone contact moves from 540 to 500 and three rows still say it does not",
+    "locations": "gift/plan-r2/specs/W2-the-opening.md W2-24 (contact lands on the baseline's frames at P1). gift/plan-r2/specs/W5-journey-ends-and-venue-flow.md W5-35 and its dependency line (no change to playMint's contact time). gift/plan-r2/specs/W3-motion.md W3-10 folded into W0 KEEP-01.",
+    "ruling": "W3 owns the mint. A KEEP row must pass on the baseline, so the 500 cannot live in KEEP-01.",
+    "replacement": "W2-24 and W5-35: \"contact stays inside KEEP-01's window (contact.windowMs 400, leadMs 40); this workstream changes no mint time\". W5 dependency: \"W5 makes no change to playMint; the phone's contact time is W3's\". W3-10 becomes its own W3-owned row (hit 500 under 768, 1000 from 768), expected to fail on the baseline, not a clause of KEEP-01.",
+    "severity": "minor"
+   },
+   {
+    "title": "17. W4 cites W2 timeline rows that no longer exist",
+    "locations": "gift/plan-r2/specs/W4-the-object.md 4.4 (W2's row 12 lets .o-liner fall at 1860 while the body is on screen until 2400, row 13).",
+    "ruling": "W2 owns the timeline. The body leaves by 2180, not 2400.",
+    "replacement": "W4 4.4: \"W2's row 11 holds the liner through the lay-back (560 from LAYBACK 1300, to 1860); row 12, the leave, is 900 from LEAVE 1280 and ends at 2180\". W4's rooms keep envRoom 140 and cardRoom 560 at RISE and add nothing after 2400.",
+    "severity": "minor"
+   },
+   {
+    "title": "18. Chord caps stand in for path caps",
+    "locations": "gift/plan-r2/specs/W1-phone-truth-and-sweep.md shelf.centresMax { below768: 250, from768: 576 }. gift/plan-r2/specs/W5-journey-ends-and-venue-flow.md end.homeChordMaxPx 340 and the home fallback (comes down in 360 on travel from 340). Against gift/plan-r2/specs/W3-motion.md 4.1 (path caps 256 in 400, 358 in 560, 576 in 900; a curved path is about 1.07 of its chord; a 24 px arrival belongs on --ease).",
+    "ruling": "W3's caps are path lengths. A chord at the cap gives a path over it and breaks L2.",
+    "replacement": "W1: centresMax { below768: 239, from768: 538 }, or assert the measured path length against 256 and 576. W5: end.homeChordMaxPx 334, or assert the measured path at most 358; the fallback reads \"appears 24 px above and comes down over 360 on --ease from 340\". W3: seal-in is always sampled; drop the words only if its distance is over 87 px.",
+    "severity": "minor"
+   },
+   {
+    "title": "19. __gift.motion loses W2's key when W3 freezes it",
+    "locations": "gift/plan-r2/specs/W3-motion.md section 6 (the frozen object has no open key). gift/plan-r2/specs/W2-the-opening.md (__gift.motion.open).",
+    "ruling": "Both keys live in one object; W2 lands first at step 10, W3 Pass B must keep it.",
+    "replacement": "W3 section 6: add `open: { flap: 160, rise: 1120, land: 2020, hit: 2100, total: 2400, reduced: 1560 }` (W2's, kept as found) to the frozen object.",
+    "severity": "minor"
+   },
+   {
+    "title": "20. Stale cross-references between W2 and W3",
+    "locations": "gift/plan-r2/specs/W3-motion.md (data-open on .cp-page; W2 4.11 points here; nothing inside the source is faded). gift/plan-r2/specs/W2-the-opening.md 4.12 (the printing that fades at 80 is .plate, .cover; step 2 TRAVEL_AT(0.479) within 0.002 where W3 says 0.005; seal layers named .is-lift where W3 and W4 say .is-up).",
+    "ruling": "Owner's name wins: W2's state attribute is data-cp-open and its interruption section is 4.12; W3's hand-off fades nothing inside the source once Pass B lands; W3 owns the helper's tolerance; the shadow class is .seal-sh.is-up (PLAN known join).",
+    "replacement": "W3: data-cp-open; \"W2 4.12 points here\". W2 4.12: \"Until W3 Pass B, .plate and .cover fade at 80 as in the baseline; from Pass B nothing inside the source fades.\" W2 step 2: within 0.005. W2: .is-up for the lifted shadow layer.",
+    "severity": "minor"
+   },
+   {
+    "title": "21. MOT-14 is a KEEP row that W5 rewords onto a control the baseline lacks",
+    "locations": "gift/plan-r2/specs/W0-gate.md MOT-14 (copy-code holds focus in the same frame). gift/plan-r2/specs/W5-journey-ends-and-venue-flow.md W5-36 (focus on [data-copy=\"message\"]).",
+    "ruling": "W0 owns the row; a KEEP row must resolve on the baseline.",
+    "replacement": "MOT-14 reads a role, kit-first-copy, mapped in selectors.json to copy-code on the baseline and to copy-message from W5a. W5-36 cites the role.",
+    "severity": "minor"
+   },
+   {
+    "title": "22. W0's amendment list misstates two rows",
+    "locations": "gift/plan-r2/specs/W0-gate.md section 10 (line 1472 on) item 8 (the seal described as broken by the couple, sections 6 and 9) and item 11 (W3's limits L1 to L6 are its amendment). GIFT-BRIEF.md has no such words about a broken seal (searched); W1 and W4 also paraphrase a broken seal in the gone scene.",
+    "ruling": "W2 is right that the broken wording lives in the build's header comment and the notes, not the brief. Item 11 points at a row W3 does not have (residual 13).",
+    "replacement": "W0 item 8: \"Not the brief: the build's header comment and gift-h.notes.md say broken by the couple; they become lifted off whole (D2; W2).\" W0 item 11: \"W3 section 10 row 6\". Whoever writes the step 3 commit quotes the brief's actual sentences for the gone rows of W1 and W4.",
+    "severity": "minor"
+   },
+   {
+    "title": "23. The hand-off's seal target has two hook names",
+    "locations": "gift/plan-r2/specs/W5-journey-ends-and-venue-flow.md (data-su-sq, data-hm-sq). gift/plan-r2/specs/W3-motion.md 4.8 (data-su-seal).",
+    "ruling": "W3 owns the hand-off's motion and lands first; W5b draws the stand-in. One name, or seal-start has no target and the 900 ends nowhere.",
+    "replacement": "Both specs use data-su-seal for the square on the sign-up stand-in; W5 keeps data-hm-sq for home.",
+    "severity": "minor"
+   },
+   {
+    "title": "24. Pack names collide",
+    "locations": "gift/plan-r2/specs/W5-journey-ends-and-venue-flow.md (pack A, A1, A2; pack C, C1, C2). gift/plan-r2/specs/W4-the-object.md section 10 (pack A item 1; pack B items 5, 6). Against PLAN.md section 11 (packs 1 to 4).",
+    "ruling": "The plan's numbers govern. W4's pack A and W5's pack A are different packs, so a trigger read to the letter can fire on the wrong answer.",
+    "replacement": "By content: W5 pack A becomes pack 2 (A2 is item 2.2); W5 pack C becomes pack 4; W4 pack A item 1 becomes pack 1 item 1.2; W4 pack B becomes pack 3. Each spec's trigger column is rewritten with the plan's item numbers.",
+    "severity": "minor"
+   }
+  ],
+  "founderItems": [
+   "Pack 2 item 2.2: two new rows for the brief's time table wait on the founder: register arrivals still by 440, home arrival still by 1060. Until the founder says yes, both scenes open settled with no moment. The founder ruled no change to time budgets, so these are additions the founder must allow.",
+   "Pack 1: the sealed arrival of 560 is a new time before the couple's press. The arrival's 2400 is unchanged but is now counted from the press (D1, D3), so the page takes 560, then the wait, then 2400. The founder-settled row C10 also changes its ready-when: venue, names and line legible on the sealed envelope from the first frame, and on a phone the page's headline by 2400 from the press, in place of legible by 900. The founder should see and confirm this reading.",
+   "Pack 1 item 1.5: the envelope opens by itself after 4000 if nobody presses. Built as yes; a yes or no from the founder. 4000 is a new number.",
+   "The reduced-motion opening is three stills, 1560 in all, each fade at most 220. A new total for the founder to see in pack 1.",
+   "W3 checkpoint 1: sampled paths for the square's journeys (flight, seal-home, seal-start, seal-in) are the founder's to allow. If refused: the list is cut to turn and turn-back, the desk flight becomes a plain 900 at about 1,925 px/s and the small-thing limit would have to rise to 2,000 with the founder's name on it, and the phone flight is an open question. PLAN section 6 already relies on a yes.",
+   "Version B's cost, to state in pack 1: a 560 hold inside the 2400, two more sampled paths (flap and dip) that are not on the closed list, and an optional vibration (pack 1 item 1.6).",
+   "Pack 1 item 1.2, the seal's seat on the card front, decides where seal-home ends and so the length of the seal's flight (path at most 450 px in 900).",
+   "To tell the founder, not to ask (delegated decisions recorded in the brief): on a phone the mint's contact moves from 540 to 500 with the 900 total unchanged; a short way back on the turn takes 360, under the turn row's 560, with the row's words unchanged; three neighbours give 2 px within 220 at the mint (T10); speed and smoothness limits L1 to L6 enter section 9 as new limits that change no budget and no ladder step.",
+   "W3 checkpoint 2: the cover leaving through a lilac tone at the hand-off. If shown, it must be made of opacity layers only; PLAN section 6 forbids colour mixing.",
+   "The opening pick (A, B or C) and the rebuilt cover are shown to the founder before lock; no time in this cluster depends on the cover, but B and C change the opening's table as listed."
+  ],
+  "risks": [
+   "The gate and the build disagree on what a legal animation is, so a true pass reads red and someone weakens the assertion. Today MOT-15 checks delays against the ladder (red on the baseline), counts keyframes by role where the build counts by path name, and limits.json has two key shapes for the same limits. Guard: land the MOT-15 text of residuals 1, 6 and 11 and the single key table of residual 5 in PLAN section 7 before step 1; prove MOT-15 green on 89742348 in step 2; in step 5 W3 Pass 0 confirms W0's keys and adds only its listed keys; PLAN section 6 already forbids editing expect-baseline.json or an assertion to get a pass.",
+   "Start pressed mid-opening gets built two or three times (W2's tail at step 10, W3's freeze at step 11, the gate's hurry in OPEN-07), leaving an unnamed sampled path or a playback rate in the build and a row nobody can pass. Guard: one ruling in PLAN section 8 (residual 3); freeze() lands in W3 Pass 0; W3-38 is the single assertion and OPEN-07 cites it; tailMaxMs 220 is the only key; the build's A() and sampled() throw on an off-list path, and MOT-09 and OPEN-07 fail on any logged rate change.",
+   "Every budget sits at its exact ceiling with no slack: the opening ends 2180 + 220 = 2400, the desk mint 1040 + 360 = 1400, the phone mint 900, the press 340 of 360, the seal's flight path 450 px in 900. Later passes (W4's rooms and contact layers inside W2's timeline, W5b's seal travel, a picked version B) can push one row over, or a builder retunes a delay to fit and breaks contact, the liner hold or a speed limit. Guard: OPEN-10, MOT-05 and MOT-16 run at every pass on max(delay + d); KEEP-01 holds the contact window; the path helpers measure length with byLength() and the specs cap path length, not chord (residual 18); any pass that cannot fit stops and reports instead of changing a time.",
+   "Unapproved time lands in the build ahead of the founder: the register's 440 and home's 1060 (W5 builds them so the founder can see), the sealed arrival's 560, the idle 4000 and the reduced 1560. Guard: residual 10's settled default until pack 2 item 2.2 is answered; the step 3 brief commit carries only unconditional rows; packs 1 and 2 name each new number in plain words for the founder.",
+   "W2 and W5 call a helper and name hooks that W3 defines differently (sampled() without a name, data-su-sq against data-su-seal, .is-lift against .is-up), so the first frame of the opening or of home throws or the hand-off's seal has no target. Guard: residuals 2, 20 and 23 fixed in the specs before step 6; W3 Pass 0's sampled() throws loudly on a bad name, and G0 rows fail on any console error."
+  ],
+  "key": "time"
+ },
+ {
+  "canon": [
+   {
+    "name": "Build order (authority: PLAN.md section 5)",
+    "value": "1 W0 pass 1. 2 W0 pass 2. 3 Amendments: one GIFT-BRIEF.md commit by Fable 5.2 holding every unconditional amendment. 4 W1 (its nine steps, one pass). 5 W3 Pass 0 (helpers and limits values). 6 W2 X1, X2, X3 (gift/explore/open-a.html, open-b.html, open-c.html, open-compare.html), then the hand check, then Pack 1. 7 W5a passes 1 and 2, then Pack 2. 8 W4 pass X (gift/explore/w4-cover.html), then Pack 3. 9 W4 pass 0 (needs Pack 1 answered). 10 W2 B1, B2, then the hand check again. 11 W3 Pass A, Pass B, repair, then the two shown-as-work items. 12 Panel one. 13 W4 pass 1. 14 W4 pass 2 (needs Pack 3 answered). 15 W5b passes 3, 4, 5, then Pack 4, the pasted message and the test prints. 16 W6 presentation. 17 Panel two. No cycle exists in the stated dependencies; this order satisfies all of them.",
+    "owner": "PLAN.md section 5 (orchestrator)"
+   },
+   {
+    "name": "What each pass needs",
+    "value": "W0 pass 1 and 2: baseline 89742348 only. W1: W0. W3 Pass 0: W1 landed. W2 X1 to X3: W0, W1, W3 Pass 0 helpers (sampled, sm5, TRAVEL_AT). W5a: W0 and W1 only. W4 pass X: W0 only, touches no shared file. W4 pass 0: Pack 1 items 1.2 and 1.3 answered. W2 B1, B2: Pack 1 item 1.1 answered, the hand check, W4 pass 0 landed. W3 Pass A, B: W2 B2 landed. W4 pass 1: W3 landed and Panel one read. W4 pass 2: Pack 3 answered. W5b: W2, W3, W4 pass 2 landed. W6: everything. Passes with no plan step yet: W0's short third pass (retire the legacy replay opening after W2's pick), W4 Fix, W5b's short pass after the test prints; each runs as a repair inside the step of the pass it repairs.",
+    "owner": "PLAN.md section 5"
+   },
+   {
+    "name": "gate/stages.json order",
+    "value": "{ \"order\": [\"W0\", \"W1\", \"W3-0\", \"W2-X\", \"W5a\", \"W4-0\", \"W2\", \"W3\", \"W4-1\", \"W4-2\", \"W5b\"] } with each assertion's owner field split to match (W3 rows to W3-0 or W3, W4 rows to W4-0, W4-1 or W4-2, W5 rows to W5a or W5b by the Part column of W5 section 7, W2-X holding no baseline rows). W0 makes this one edit in pass 2.",
+    "owner": "W0"
+   },
+   {
+    "name": "Who commits, and who edits the brief",
+    "value": "A builder edits gift-h.html and its own gate rows (or only its exploration file), and commits nothing. The reviewer of the pass commits the pass as one commit, with gate/report.json. Red-first proof is run with --rev=<the commit the pass started from>. GIFT-BRIEF.md is edited only by Fable 5.2: every unconditional amendment in the step 3 commit, every conditional amendment in one commit after the pack that answers it. No builder edits the brief, the plan, another spec's gate rows, gate/expect-baseline.json or the presentation scripts.",
+    "owner": "PLAN.md section 6; Fable 5.2 for the brief"
+   },
+   {
+    "name": "Pack 1 (after step 6 and the hand check)",
+    "value": "The founder sees gift/explore/open-compare.html with openings A, B and C, on desk and phone, plus W4's seat and seal renders. Decides: 1.1 which opening; 1.2 the seal resting on the card (seat at seal size, or no seat); 1.3 the plain pressed seal face at 3x; 1.4 the headline in two forms; 1.5 opening by itself after four seconds (built as yes); 1.6 vibration, only if B. Also shown here, not asked: W1's five items on the W1 baseline. Blocks: W4 pass 0 and W2 B1, B2, and through them steps 11 to 15. Not blocked: W5a, W4 pass X. Default if slow: nothing lands; W5a and W4 pass X proceed; the baseline keeps its heading, kicker and opening. Spec names merged here: W2 pack A items 1 to 5, W4 Pack A items 1 and 2.",
+    "owner": "PLAN.md section 11; W2 and W4 supply the renders"
+   },
+   {
+    "name": "Pack 2 (after step 7)",
+    "value": "The founder sees the venue flow from give to register on desk and phone. Decides: 2.1 the register stand-in; 2.2 the register arrival of 440 as a new time-table row; 2.3 the three console proposals; 2.4 the disabled email choice (V15, recorded as not built). Blocks: nothing in the build order; the conditional brief amendment for the 440 row waits. Default if slow: register opens settled with no moment, proposals stay marked, V15 stays not built. Spec name merged: W5 Pack A, A1 to A4, less the home row.",
+    "owner": "PLAN.md section 11; W5a supplies the renders"
+   },
+   {
+    "name": "Pack 3 (after step 8)",
+    "value": "The founder sees gift/explore/w4-cover.html. Decides: 3.1 cover A (names 38) or B (names 64); 3.2 the told sentence; 3.3 other new words; 3.4 the field of fifteen squares against T2 and T9; 3.5 the greeting in Geist; 3.6 whose square fills (asked once, here; W5 B1 and W4 item 9 are the same question); 3.7 the cost candidates, to read only. Blocks: W4 pass 2, and through it W5b. Default if slow: the cover stays as W4 pass 1 leaves it; no cost sentence and no length line go on paper. Spec names merged: W4 Pack B items 3 to 9, W5 Pack B.",
+    "owner": "PLAN.md section 11; W4 supplies the renders"
+   },
+   {
+    "name": "Pack 4 (after step 15)",
+    "value": "The founder sees the message, email, home and print scenes, pastes the message into a real thread and makes the test prints. Decides: 4.1 the message sentence; 4.2 the email button Open your plan; 4.3 the link preview; 4.4 the home stand-in with the kept card, and the home arrival of 1060 as a new time-table row; 4.5 the print fold and seal outline. Blocks: W6, Panel two and the done condition (nothing marked as a proposal may remain). Default if slow: the proposals stay marked and the work is not done. Spec name merged: W5 Pack C, C1 to C6.",
+    "owner": "PLAN.md section 11; W5b supplies the renders"
+   },
+   {
+    "name": "Shown as work, not asked",
+    "value": "With Pack 1: W1's five items (phone first screens, compact turn control, phone mint order and compact shelf, dead end words first, the recorded gap of the S cover without the code's line until W4). After step 11: W3's sampled motion paths beside the plain curve (gift/explore/w3-plain.html), and how the cover leaves at Start. W3's founder checkpoints 1 and 2 are these two items and are not packs.",
+    "owner": "PLAN.md section 11; W1 and W3 supply the renders"
+   },
+   {
+    "name": "The founder's own acts",
+    "value": "The hand check on two phones: one sitting covering W1 7.8 and W2 7.4, before Pack 1, repeated after step 10. Pasting the message and the test prints: with Pack 4.",
+    "owner": "The founder; PLAN.md section 11"
+   },
+   {
+    "name": "Files outside gift-h.html and their owners",
+    "value": "gift/check-gift.mjs and gift/gate/* (limits.json keys, selectors.json roles, stages.json, expect-baseline.json, proposals.json, copy-lock.json, words.json, README.md): W0, with each workstream adding only its own rows by W0 4.11. gift/explore/open-a.html, open-b.html, open-c.html, open-compare.html: W2. gift/explore/w4-cover.html: W4 pass X. gift/explore/w3-plain.html: W3 Pass B step 16. gift/GIFT-BRIEF.md: Fable 5.2. gift/shoot-gift.mjs, gift/build-hybrid.mjs, gift/hybrid.html, gift/shots/, the pack pages: W6 (Fable 5.2), by the table in PLAN.md section 13. Proposed, because no plan line owns them: gift/audit-h/elevate.config.json to W6 with shoot-gift.mjs (its states mirror STILLS); gift/gift-h.notes.md to each builder for its own section only; the lab .gitignore lines (.gate-rev-*.html, .shoot.lock/) to W0 pass 1.",
+    "owner": "As listed; three files need a line in PLAN.md section 6 or 13"
+   },
+   {
+    "name": "Finding owners (32)",
+    "value": "W1: 1, 5, 14, 26. W2: 2, 3, 4, 8 (behaviour), 12 (arrival). W3: 15, 16, 28, 7 (the motion from redeem to start, END-07), 12 (other moments). W4: 6, 8 (craft), 9, 13 (the slot only), 20, 27, 29, 30, 31, 32. W5: 7 (what Start lands on), 10, 11, 17, 18, 19, 21, 22, 23, 24, 25. Finding 13's sentences are not built until the founder rules (decision 5). Every finding has one builder per part and a gate id in W0 section 7 or an eye check.",
+    "owner": "As listed"
+   },
+   {
+    "name": "Minor owners where a spec disagreed (rest as W1 2.2)",
+    "value": "V13, V14, V16, the legend's Next and Not delivered entries, the shelf label's last two sentences, the two give captions and the register head count: W5a (not W1). V11, V12: W5a. V15: not built, by the founder's standing rule in brief C6 and P6, recorded in W1 section 9, W5 A4 and plan 2.4; it is the only dropped id and it is dropped with a reason. C-10: page half W2 (conditional on pack 1.4), email half W5b. C-12 and R11: structure and hint colour W1, words W4. CR-13: drawing W4, env-used W1. MO-14: W1 for lines 124, 125, 141, W3 for the seal's press, W5a re-words the check to copy-message. R06: W1 two-rule stopgap, then W4. R07: W1 and W3. CN-10: page W2, email W5b, mono greeting W4.",
+    "owner": "As listed"
+   },
+   {
+    "name": "Ideas and decisions",
+    "value": "Ideas: A W2. B W2 (lift), W4 (seat and seal), W3 (travel), W5b (arrival in home). C first half W4; second half not built (decision 4). D W5b. E W3. F W2 (first frame), W5 (boundaries). G W0. Decisions: 1 W2. 2 W4 (drawing and seat), W2 (lift). 3 W3, held by every spec. 4 not built. 5 W4 (slot), W5 (paper), gate COPY-04, COPY-05, S-06. 6 W5a. 7 not built. 8 W5a (sentence on the kit), W5b (message scene).",
+    "owner": "As listed"
+   },
+   {
+    "name": "Phone turn control and hint",
+    "value": "W1 builds the structure (.cp-turn, [data-turn], #turn-why, .cp-why, is-why) and the hint colour. W4 writes its words. W2 only shows and hides it with the opening state. W3 only moves it. W5 adds none and removes none (W5-29). Gate: A11Y-10 (KEEP), PH rows W1.",
+    "owner": "W1 structure; W4 words"
+   },
+   {
+    "name": "Copy code target",
+    "value": "Couple's card: W1's two-rule stopgap first, then W4's bookplate target replaces it and deletes the stopgap rules in the same pass; gate HIT-02, owner W1 until W4 lands, then W4 by ownerFor on the flipped state. Venue kit: W5a keeps Copy code and Copy link exact (W5-02) and moves focus on press to copy-message (W5-36).",
+    "owner": "W1 then W4 (card); W5a (kit)"
+   },
+   {
+    "name": "Couple page words and order",
+    "value": "W1 owns layout, fit and order. W2 owns the headline and kicker (proposal, pack 1.4) and END-05, END-06. W4 owns every word on the card, the greeting and the cover. W5 writes nothing on the couple page; its email button label is END-01.",
+    "owner": "W1, W2, W4 as split"
+   },
+   {
+    "name": "Sign-up stand-in",
+    "value": "One remover of the ampersand: W4 pass 0 deletes .su-seal .amp and the span in startHTML (line 1900) with .seal .amp. W3 Pass B changes only motion and hooks on the baseline markup. W5b alone rebuilds the still's markup (.seal-solo from sealHTML(\"w\"), deletes .su-seal and .su-edge). One hook name for the square's box: data-su-sq.",
+    "owner": "W4 pass 0 (ampersand), W3 (motion), W5b (markup)"
+   },
+   {
+    "name": "Register",
+    "value": "W5a owns the register scene, its four states, Started with the day on the next visit (VEN-16), the head count roll and the arrival. W1 owns only its phone fit and reflow (VEN-11, A11Y-09). W0 keeps VEN-16 as KEEP with the next-visit clause to W5. W3 sets the limits the arrival obeys and builds none of it.",
+    "owner": "W5a"
+   },
+   {
+    "name": "Handover press limits",
+    "value": "Still by 340, inside the brief's 360 and W0's budget.pressMaxMs; the envelope never travels and never goes under scale 0.985; gate W5-38 with ven.pressStillMs 360.",
+    "owner": "W5a (act and limits); W3 supplies only curves and ladder"
+   },
+   {
+    "name": "How a proposal is marked",
+    "value": "A sentence the founder has not seen carries data-proposal in the markup and one entry in gate/proposals.json; the gate reads both. On approval the attribute and the entry are removed in the pass that follows the pack. Done means neither remains.",
+    "owner": "W0 (the check); each spec for its own strings"
+   },
+   {
+    "name": "Gate id numbering",
+    "value": "W0's ids stand: motion rows are MOT-nn (the review's are MO-nn), OPEN-01 to OPEN-16, OBJ-01 to OBJ-16. New rows continue after W0's last id: W2 from OPEN-17, W4 from OBJ-17, W1's new motion row is not MO-16. Spec handles (W1-Mnn, W2-nn, W5-nn) are local names mapped once in W0 7.1.",
+    "owner": "W0"
+   }
+  ],
+  "residuals": [
+   {
+    "title": "Builders are told to commit and to edit the brief; the plan forbids both",
+    "locations": "W1 section 5: \"Work in this order. Each step is one commit.\" and section 2: \"wires them into W0's gate in the same commits\". W2 section 5 step 14: \"in the same commit as the work each row covers\"; W2 section 10: file header comment and notes change \"in W2's baseline commit\". W3 section 10: amendments \"Carried by W3 Pass 0\", \"Pass A\", \"Pass B\". W4 section 10: \"made in the commit named, by the builder of that pass\". W5 section 10: \"Now\" amendments in the commit of the part named. W0 4.13: \"In the repository, in the pass's commit\" and section 10 item 5 (W0 writes a brief line, hedged). Against PLAN.md section 6 (the builder does not commit, push or publish, and may not change the brief) and step 3 (one brief commit by Fable 5.2).",
+    "ruling": "The plan is right. The reviewer commits each pass; Fable 5.2 alone edits GIFT-BRIEF.md. W1 and W2 already say \"the plan's brief commit\"; W3, W4, W5 and W0 must follow.",
+    "replacement": "In every spec's section 5: \"Each step is one reviewable change. The builder commits nothing; the reviewer commits the pass as one commit once the gate is green. Red-first proof uses --rev=<the commit the pass started from>.\" In sections 10 of W0, W3, W4 and W5, replace the carrier column with: \"Unconditional rows: the plan's brief commit (step 3), by Fable 5.2. Conditional rows: one commit by Fable 5.2 after the pack that answers them. No builder edits GIFT-BRIEF.md.\" W0 4.13: \"in the commit the reviewer makes for the pass\".",
+    "severity": "blocker"
+   },
+   {
+    "title": "V13, V14 and V16 have no builder: W5 waits for W1, W1 says it builds none of them",
+    "locations": "W5 section 2: \"V13, V14 and V16 are shared with W1. W1 lands first and builds them\". W5 4.2: \"(V16; W1 writes it with 24 and 25)\", \"the last two sentences are W1's\", \"W1's two uncounted entries, `Next` ... and `Not delivered`\", \"W1's strings, unchanged by W5\". W5 4.5: \"`fitHead()` (W1)\", \"W1's rules stand\". W5 step 3: \"Check W1's .nm-keep, .give-head and fitHead()\". W5 rows W5-13 \"W1-M02 ... fail, or pass once W1 lands\" and W5-15 \"W1-M13\". Against W1 2.2: \"W1 changes no caption and adds no legend entry\", \"W1 adds no wrapper to a headline\", \"W1 leaves line 1392 alone\", and 7.1: W1-M02, W1-M12, W1-M13 \"no longer exist\". W0 section 7 owner of VEN-08, VEN-13, VEN-14: W5.",
+    "ruling": "W5a builds all of it: these are the venue's flow, W0 already names W5 the owner, and W1 lands first without them.",
+    "replacement": "W5 section 2: \"V13, V14 and V16 are W5a's alone. W1 builds no part of them.\" W5 4.2: replace \"W1 writes it with 24 and 25\" with \"W5a writes it\"; replace \"the last two sentences are W1's\" with \"all of it W5a's\"; replace \"then W1's two uncounted entries\" with \"then two uncounted entries W5a adds\"; replace \"W1's strings, unchanged by W5\" with \"W5a writes these strings\". W5 4.5: \"W5a adds these rules and fitHead()\". W5 step 3: \"Build .nm-keep, .give-head and fitHead()\". W5-13 and W5-15: Extends \"VEN-08\" and \"VEN-13\", baseline \"fail\". W5 section 11: delete the W1 row that asks for these, and the citations of W1-M02, W1-M13 and \"W1's row for the give heading\".",
+    "severity": "blocker"
+   },
+   {
+    "title": "Pack 1 cannot show what the plan says it shows",
+    "locations": "PLAN.md section 11 items 1.2 (the seat \"beside a smaller square and no seat\") and 1.3 (the plain pressed face at 3x), shown after step 6. W4 section 9 item 1: \"Shown beside two alternatives: W2's smaller square, and no seat at all (`?seat=0`...)\". W2 4.10: the `?seat=0` form is \"built only if the founder asks for it\"; W2 nowhere draws a smaller square. W4 5.2: the seat, `?seat=0` and the pressed seal are drawn only in gift/explore/w4-cover.html, which the plan builds at step 8, after Pack 1.",
+    "ruling": "The plan's pack is right; the order of one exploration and one phrase must give way. W4 pass X needs only W0 and touches no shared file, so its seat and seal frames can exist before Pack 1. No spec owns a smaller square, so it is not an alternative.",
+    "replacement": "PLAN.md step 6: \"W2 X1 to X3 and, beside them, the seat and seal frames of W4 pass X (default, ?seat=0, the pressed face at 3x). Pack 1 shows both.\" Step 8 keeps the rest of pass X (cover, words, cost) for Pack 3. PLAN.md 1.2 and W4 section 9 item 1: \"Shown beside one alternative: no seat at all (?seat=0: the seal comes to rest as the hint's marker).\" W2 4.10: \"The ?seat=0 form is shown from W4's exploration file in Pack 1; W2 builds it into the baseline only if the founder picks it.\"",
+    "severity": "blocker"
+   },
+   {
+    "title": "The sign-up stand-in's ampersand has three removers and W2's row fails on it at B1",
+    "locations": "W4 section 6: \"Removed by this workstream: ... `.seal .amp`, `.su-seal .amp`\" (placed in pass 1's interim). W2 section 9: \"The seal loses its ampersand in this workstream, everywhere it is drawn\", while W2 step 3 deletes `.seal .amp` but not `.su-seal .amp`, and W2-07 asserts no seal with text in every scene (W0: `seal-any` = `.seal, .su-seal`). W5 4.9: \"Delete `.su-seal`, its `::before` and `.amp`, `.su-edge`\". W4 section 3: \"W5 redraws the stand-in from `sealHTML`\". W0 OBJ-02 owner W4, failing on `.su-seal .amp`.",
+    "ruling": "W4 owns the seal's drawing and OBJ-02, and W4 pass 0 lands directly before W2 B1. W4 pass 0 removes every ampersand from every seal. W5b owns the still's markup and removes the element itself later.",
+    "replacement": "W4 5.1 pass 0: add \"Delete .seal .amp, .su-seal .amp (CSS 563) and the span in startHTML (1900). OBJ-02 turns green for the seal here.\" and remove `.su-seal .amp` from pass 1's interim list. W2 section 9: \"The seal has already lost its ampersand in W4 pass 0; W2 deletes none.\" W2 step 3: drop `.seal .amp` from the deletions. W5 4.9: \"Delete .su-seal, its ::before, and .su-edge (the ampersand went in W4 pass 0).\"",
+    "severity": "blocker"
+   },
+   {
+    "title": "gate/stages.json and three specs state an order the plan does not use",
+    "locations": "W0 4.1: `{ \"order\": [\"W0\", \"W1\", \"W2\", \"W3\", \"W4\", \"W5\"] }` and section 11: \"The build order is W0, W1, W2, W3, W4, W5\". W5 section 11: \"W0, W1, W5a, W2, W3, W4's first pass, the founder's cover pick, W4's second pass, W5b\". W4 section 11: W0, W1, W2 exploration, pack A, pass 0, W2 baseline, W3, pass 1, pack B, pass 2, review, fix, \"then W5\"; W4 5.1: \"The same writer may build it as step 1 of W2's pass\". Against PLAN.md section 5 steps 1 to 17.",
+    "ruling": "The plan is right. With the old order, --stage runs expect W3 rows to be absent when W3 Pass 0 has landed, and W5a rows to be absent after step 7, so red-first proofs and the ratchet read wrong.",
+    "replacement": "W0 4.1: `{ \"order\": [\"W0\", \"W1\", \"W3-0\", \"W2-X\", \"W5a\", \"W4-0\", \"W2\", \"W3\", \"W4-1\", \"W4-2\", \"W5b\"] }` and owner fields split to match. W0 section 11, W4 section 11 and W5 section 11: \"The build order is the plan's section 5: W0; W1; W3 Pass 0; W2 explorations and Pack 1; W5a and Pack 2; W4 pass X and Pack 3; W4 pass 0; W2 baseline; W3 Passes A and B; Panel one; W4 pass 1; W4 pass 2; W5b and Pack 4; W6; Panel two.\" W4 5.1: \"Pass 0 is its own pass (plan step 9), directly before W2's baseline pass.\"",
+    "severity": "major"
+   },
+   {
+    "title": "Four specs tell builders to edit shoot-gift.mjs and the audit config, which the plan gives to W6 or to no one",
+    "locations": "W0 4.11 step 5: add the new scene to \"`gift/audit-h/elevate.config.json` states, `STILLS` in `gift/shoot-gift.mjs`\". W1 step 9: \"Add 390x664, 360x640 and 375x553 to the couple's stills in gift/shoot-gift.mjs\"; W1 section 10 row 1: audit config and shoot-gift \"follow in W0\". W2 step 13 edits both files. W5 sections 3 and 6: `STILLS` in shoot-gift.mjs and `states` in audit-h/elevate.config.json. Against PLAN.md section 6 (a builder may not change the presentation scripts) and section 13 (shoot-gift.mjs is W6's, with a table of what changes after steps 4, 6, 7, 10, 11, 14, 15).",
+    "ruling": "The plan is right. Builders name what the scripts need; Fable 5.2 makes the change as W6, after the step named in section 13. The audit config has no owner in the plan and should travel with shoot-gift.mjs.",
+    "replacement": "In W0 4.11 step 5, W1 step 9, W2 step 13 and W5 section 6: \"List the new scenes, states and sizes in the pass's handoff note. Do not edit gift/shoot-gift.mjs or gift/audit-h/elevate.config.json; W6 (Fable 5.2) applies the list after this step, as PLAN.md section 13 tables it.\" W1 section 10 row 1: \"follow in W6\". PLAN.md section 13: add gift/audit-h/elevate.config.json to W6's files.",
+    "severity": "major"
+   },
+   {
+    "title": "W3 and W5 give different limits for the handover press",
+    "locations": "W3 4.9: \"so four groups are still by 560\", and the envelope may travel 560 or 900 or cross-fade 220. W5 section 8: \"The press is still by 340, inside the brief's 360. No row of the brief's table changes. W5-38\"; W5-38: \"from `mint` no animation carries a translate on the envelope\". W0 4.8: `budget.pressMaxMs` 360.",
+    "ruling": "W5 owns the venue's flow and its limits here sit inside the brief's budget, which the founder has said does not change. W3's 560 breaks that budget.",
+    "replacement": "W3 4.9, whole passage: \"The handover press is W5a's act. Its limits are W5's: every animation finished by 340 (ven.pressStillMs 360), the envelope never translated, its scale never under 0.985, opacity and transform only, durations on the ladder, the two curves. W3 builds none of it; playPress keeps its one line only if the card still turns, and it does not.\"",
+    "severity": "major"
+   },
+   {
+    "title": "END-05 and END-06 owner, and what closes C-10 if the headline is declined",
+    "locations": "W0 section 7: END-01 to END-07 owner W5. W5 gate wiring, asked of W0: END-05 and END-06 name W2 as owner. W1 2.2: C-10 \"W2 page / W5 email\". W2 4.16: headline and kicker carry `data-proposal=\"w2-head\"`; \"If the founder declines it, the baseline's heading and kicker stay\".",
+    "ruling": "The couple's opening is W2's, so the page half of C-10 and END-05, END-06 are W2's. If the founder declines the headline at 1.4, the finding is not fixed by silence.",
+    "replacement": "W0 section 7: END-05 and END-06 owner \"W2\". W2 4.16, add: \"If the founder declines at pack 1.4, END-05 and END-06 stay red and C-10's page half is recorded as not built with the founder's reason, as PLAN.md section 15 allows.\"",
+    "severity": "major"
+   },
+   {
+    "title": "Brief amendments that wait on Pack 1 are marked unconditional",
+    "locations": "W2 section 10: \"It opens by itself after 4000\" and the rewritten C10 row (\"the sealed arrival 560\"; the headline shown by 2400 from the press, in place of the brief's \"venue, names and the line legible by 900\") are in \"the plan's brief commit\", which is step 3, before Pack 1. PLAN.md 1.5: opening by itself is asked in Pack 1, \"built as yes\". W0 4.8: `opening.sealedArrivalMaxMs: 900`.",
+    "ruling": "Built as yes is about the exploration, not the brief. A brief line that states an answer the founder has not given is a decision made for the founder. The 560 row and the changed legibility clause touch the time table, which the founder has ruled does not change without the founder.",
+    "replacement": "W2 section 10, for the idle-open row, the headline row and the C10 row: carrier \"Conditional on Pack 1 (items 1.5, 1.4, 1.1). One commit by Fable 5.2 after the pack.\" W0 4.8: \"opening.sealedArrivalMaxMs: 900 until Pack 1 is answered; W2 lowers it to 560 in B1 with the amendment.\" PLAN.md Pack 1 item 1.1: add \"each opening is shown with its time line: the sealed arrival (560) and when the headline is readable after the press (by 2400), which replace the brief's legible by 900\".",
+    "severity": "major"
+   },
+   {
+    "title": "W3 calls the sampled paths a founder checkpoint, W2 calls them unconditional, the plan shows them as work",
+    "locations": "W3 section 9 checkpoint 1: the square's journeys are \"the founder's to refuse\"; refusal cuts SAMPLED to turn and turn-back. W3 section 10: the two-curves amendment rests partly on \"founder checkpoint 1\". W2 section 10: W3's sampled-path row is unconditional. PLAN.md section 11: shown as work after step 11, not a pack. W2's explorations and B1 already use `seal-home`.",
+    "ruling": "On packs the plan is right: it is not a pack question. It is a delegated reading of the two-curves rule, shown after step 11, and it must be recorded as that, with the cost of a refusal stated, since W2 has built on it by then.",
+    "replacement": "W3 section 9, both checkpoints, retitle: \"Shown as work after step 11 (PLAN.md section 11), not a pack.\" Checkpoint 1: \"Delegated decision: a sampled path is the same two curves placed along a line, and no duration or curve is added. If the founder objects on seeing it, SAMPLED is cut to turn and turn-back in one repair pass, and W2's seal-home falls back to a straight move on --ease.\" W3 section 10: the two-curves row is unconditional, in the plan's brief commit.",
+    "severity": "major"
+   },
+   {
+    "title": "The register arrival is built and played before the founder answers 2.2, and the home row is asked before home exists",
+    "locations": "W5 4.10: arrivals play after Done or a take-back, still by 440. W5-38: \"After `Done` and after a take-back: every animation has finished by `ven.registerStillMs`\". W5 section 9 A2: both new time rows (register 440, home 1060) shown in pack A. PLAN.md 2.2: \"Both open settled, with no moment\" until answered. `home` is W5b, built at step 15.",
+    "ruling": "The plan is right that neither moment is the baseline's until the founder answers. The register arrival may exist so it can be shown; the home arrival cannot be shown rendered until Pack 4.",
+    "replacement": "W5 4.10: \"Until the founder answers pack 2 item 2.2, Done and a take-back paint register settled, with no animation. The 440 arrival is built and plays only on window.__gift.replay(), so the pack can show it. On yes, W5a's next pass makes it play after Done and a take-back.\" W5-38 second sentence and W5-34's register clause: baseline \"later\" until 2.2 is answered. W5 section 9 A2: \"The register arrival, 440, shown by replay. The home arrival, 1060, is asked in pack C with the home scene.\" PLAN.md 2.2: register only; add the home row to 4.4.",
+    "severity": "major"
+   },
+   {
+    "title": "W0 says the gate no longer reads data-proposal; the plan and three specs mark proposals with it",
+    "locations": "W0 section 6: \"What the gate no longer asks for: data-g; [data-open] as the button; data-open-state; data-kind; data-handed; data-proposal\" (gate/proposals.json instead). PLAN.md sections 4, 6 and 15: unseen sentences are marked `data-proposal`; done when none remains. W2 4.16 `data-proposal=\"w2-head\"`; W5-01, W5-18, W5-28 assert `data-proposal`; W5 section 6 also uses `data-kind` and `data-handed`. W4 7.1: proposals carry the attribute in the exploration only and \"join without the attribute\".",
+    "ruling": "The plan is right: the attribute is how a pack and a reviewer see a proposal on the page. W0 owns the check and should read both the attribute and proposals.json. W4's strings wait for Pack 3 before joining, so joining without the attribute is correct only after approval.",
+    "replacement": "W0 section 6: remove `data-proposal`, `data-kind` and `data-handed` from the list; add: \"data-proposal is read: every element carrying it must have an entry in gate/proposals.json and the reverse; the done run fails if either remains.\" W4 7.1: \"Proposals carry data-proposal wherever they are drawn. A string joins the baseline only after Pack 3 approves it, and then without the attribute.\"",
+    "severity": "major"
+   },
+   {
+    "title": "W3 Pass 0 renames limits.json keys that W0 already defines",
+    "locations": "W0 4.8: `speed.large.capPxPerS`, `speed.small.capPxPerS`, `hinge.maxDegPerS`, `story.maxStepShareOfPeak`, `sheet.aspectTolerance`, `turn.reverseMaxDegPerS`. W3 Pass 0 step 2: `speed.large.maxPxPerS`, `speed.hingeDegPerS`, `story.maxStepOfPeak`, `sheet.ratioTol`, `turn.reverse.*`, `paths.allowed`, and \"point the gate's readers at the new keys in the same commit\". W0 4.8 also says of `rate` \"W2 adds hurry\" and of `lateStarts` \"W2 adds its idle nudge\", where W2 has no playback rate and no nudge.",
+    "ruling": "W0 owns the gate's files and key names; W3 owns the values. W3 writes values under W0's names and adds only keys that do not exist, and does not edit check-gift.mjs readers.",
+    "replacement": "W3 Pass 0 step 2: \"Set W3's values under W0's key names in gate/limits.json: speed.large.capPxPerS, speed.small.capPxPerS, hinge.maxDegPerS, story.maxStepShareOfPeak, sheet.aspectTolerance, turn.reverseMaxDegPerS. Add only paths.allowed, which is new. Rename nothing and do not edit the gate's readers.\" W0 4.8: delete \"W2 adds hurry\" and \"W2 adds its idle nudge\".",
+    "severity": "major"
+   },
+   {
+    "title": "Seal layer and helper names differ between W2 and W4, and W4 now lands first",
+    "locations": "W4 4.3: `<i class=\"seal-sh is-rest\"></i><i class=\"seal-sh is-up\"></i><i class=\"seal-face\"></i>`, the whole seal moved into `.o-seal`. W2 4.1 and 4.10: `.seal-sh.is-lift`, `.o-sealb`, \"built first by W2\", W4's subset added verbatim if missing; W2 section 11 asks W3 to cite `.seal-sh.is-lift`. W3 4.10: `.is-rest` and `.is-up`, `.o-seal`. `sampled(el, d, delay, fn, o)` in W2 against `sampled(name, el, d, delay, fn, o)` in W3. PLAN.md lists the shadow class as a known join.",
+    "ruling": "W4 owns the seal's construction and, under the plan, W4 pass 0 lands before W2 B1 and W3 Pass 0 before W2's explorations. W4's and W3's names stand. (The names cluster has the last word on spelling.)",
+    "replacement": "W2 4.1, 4.10 and section 11: replace `.seal-sh.is-lift` with `.seal-sh.is-up`, `.o-sealb` with `.o-seal`, and \"built first by W2\" with \"built by W4 in pass 0; W2 adds nothing to the seal's markup\". W2 everywhere: `sampled(name, el, d, delay, fn, o)`, W3's helper, used and not redefined.",
+    "severity": "major"
+   },
+   {
+    "title": "Two hook names for the square on the sign-up still, and two rebuilds of startHTML",
+    "locations": "W3 4.8 and section 6: the stand-in's seal is `[data-su-seal]`; \"W5 keeps these four\" (`data-su-in`, `data-su-late`, `data-su-bg`, `data-su-seal`); gate role `su-seal` (`[data-su-seal], .su-seal`). W5 4.9: \"The hook `data-su-sq` marks the square's box\"; \"W3 puts `data-su-sq` on the baseline's `.su-seal` and W5b moves it\"; gate role `still-square` (`[data-su-sq]`). W3 Pass B rewrites startHTML and playStart; W5b rewrites the still's markup again.",
+    "ruling": "The still is a journey's end and its markup is W5's, so the hook is W5's name. W3 moves things on the markup it finds and does not redraw it.",
+    "replacement": "W3 4.8, section 6 and rows: replace `data-su-seal` with `data-su-sq` throughout; \"W3 puts data-su-sq on the baseline's .su-seal in Pass B; W5b moves it to its own square. W5 keeps data-su-in, data-su-late, data-su-bg and data-su-sq.\" W3 gate role: `still-square` (`[data-su-sq]`), one role shared with W5. W3 Pass B: \"Change only timing and hooks in startHTML; its markup is W5b's.\"",
+    "severity": "major"
+   },
+   {
+    "title": "Panel one is placed after the object workstream in W0",
+    "locations": "W0 4.13: \"the two blind panels of six seats the review calls for (after the object workstream and at the end)\". PLAN.md steps 12 and 17: Panel one after W3 and before W4 pass 1; Panel two last.",
+    "ruling": "The plan is right.",
+    "replacement": "W0 4.13: \"the two blind panels of six seats (Panel one after W3's passes, plan step 12, before W4 pass 1; Panel two at the end, plan step 17)\".",
+    "severity": "minor"
+   },
+   {
+    "title": "New gate ids collide with W0's, and several cross-references are stale",
+    "locations": "W2 7.1: new ids \"OPEN-13 to OPEN-24\" where W0 holds OPEN-13 to OPEN-16 (OPEN-13 owner W4). W1: \"new MO-16\" and \"Gate MO-nn\" where W0's ids are MOT-nn and MOT-16 exists. W4 7.1: `data-g=\"mark\"` and `data-g=\"light\"`, withdrawn by W0 section 6. W0 7.1 fold table: W5 handles \"A01..A29\". W2 section 11: W5 check \"A18\". W4 section 9 item 9: W5's \"item F4\" (it is B1). W5: \"W3-40\", not in W3's table. W5 section 11 asks W4 for a turn-control line that W4 no longer has.",
+    "ruling": "W0 owns assertion ids and selector roles. The stale handles point at nothing and a builder following them will wire rows to the wrong check.",
+    "replacement": "W2 7.1: new ids \"OPEN-17 to OPEN-28\". W1: \"MOT-nn\" for gate motion ids, and its new row takes the next free MOT id from W0. W4 7.1: name the two roles in selectors.json (`mark`, `light`) instead of `data-g`. W0 7.1: W5 handles \"W5-01 to W5-38\". W2 section 11: \"W5-23\". W4 item 9: \"W5's item B1\". W5: cite \"W3-39\". W5 section 11: delete the turn-control ask of W4.",
+    "severity": "minor"
+   },
+   {
+    "title": "Showings the specs add that are in no plan pack",
+    "locations": "W2 4.17: blind judging of the compare page by two reviewer seats (couple and motion) before the founder sees it. W2 section 9 item 6: the offer of a fourth file, a centred desk opening. W1 section 9: five items \"shown to the founder, rendered, with the next baseline\", including the recorded gap (the S cover without the code's line until W4; \"the alternative is hold S phone sizes out of showings\") and \"If the founder wants [the hint] seen everywhere, the price is a smaller card at 390x664, and that is a pick\". PLAN.md step 6 and section 11 name none of these.",
+    "ruling": "The plan decides the packs. W1's items ride with Pack 1 as shown work. The two-seat read is the reviewer's work on pass X3, not a panel. The fourth file is not offered unless the founder asks.",
+    "replacement": "W1 section 9: \"shown as work at the top of Pack 1, not asked\". W2 4.17: \"The reviewer of pass X3 reads the compare page on the couple's and the motion seat's criteria and notes the result on the page; the blind panels are the plan's steps 12 and 17.\" W2 section 9: delete item 6, or fold into item 1 as \"a centred desk opening can be built if the founder asks\". PLAN.md section 11, Pack 1: add the line \"Shown as work: W1's five items\".",
+    "severity": "minor"
+   },
+   {
+    "title": "Files and passes no plan line owns",
+    "locations": "gift/gift-h.notes.md is edited by W1 step 9, W2 section 10, W3 step 17, W4 and W5. The lab .gitignore is edited in W0 section 5 step 7. gift/explore/open-compare.html is W2 4.17's; the plan says a pack is its own page built by build-hybrid.mjs. W0 section 11: \"A third short pass is likely after W2's pick\". W5: \"a short last pass for whatever the test prints show\". W4 5.1: a Fix pass. PLAN.md section 6 lets a builder touch only gift-h.html and its own gate rows.",
+    "ruling": "None is a conflict between specs; each is a gap in the plan's contract that would make a compliant builder skip the work or break the contract to do it.",
+    "replacement": "PLAN.md section 6, the list of what a builder may touch: add \"its own section of gift/gift-h.notes.md\"; for W0 pass 1 add \"the lab .gitignore\". PLAN.md section 5: under step 10 add \"then W0's short pass retiring the legacy replay opening from everyday runs\"; under step 14 \"W4 Fix as a repair\"; under step 15 \"then one short W5b pass for what the test prints show\". PLAN.md section 13: \"Pack 1 links to gift/explore/open-compare.html, which W2 builds; build-hybrid.mjs builds the pack page around it.\"",
+    "severity": "minor"
+   }
+  ],
+  "founderItems": [
+   "Before Pack 1, the founder's own act: the hand check on two phones (W1 7.8 and W2 7.4 in one sitting). Repeated after step 10 on the built opening.",
+   "Pack 1 item 1.1, pick: opening A, B or C. Each is shown with its time line, because W2 changes two brief figures with it: a sealed arrival of 560, and the headline readable by 2400 after the press in place of the brief's legible by 900. These touch the time table the founder has said does not change without the founder; W2 marks them unconditional and should not. Blocks W2 B1 and B2.",
+   "Pack 1 item 1.2, decide: the seal resting on the card front in a blind seat at seal size, or no seat. Asked once; W2 pack A item 2 and W4 Pack A item 1 are the same question. The smaller square the plan and W4 mention is drawn by no spec; drop it or name a builder. Blocks W4 pass 0.",
+   "Pack 1 item 1.3, confirm: the plain pressed seal face at 3x. The ampersand leaving every seal follows the founder's ruling that it stays on the card, so it is shown, not asked.",
+   "Pack 1 item 1.4, decide: the headline and kicker (Orla & Conor, this plan is yours. / From Glenmara House) in two forms. If declined, the baseline's heading stays and C-10's page half and END-05, END-06 stay open, recorded as not built.",
+   "Pack 1 item 1.5, decide: opening by itself after four seconds. Built as yes in the explorations. W2 writes it into the brief before the answer; that line must wait for the answer.",
+   "Pack 1 item 1.6, decide only if B is picked: vibration.",
+   "Pack 1, shown as work and not asked: W1's five items (phone first screens, compact turn control, phone mint order and compact shelf, dead end words first). Two of W1's notes are the founder's, not W1's: the S cover is shown without the code's line until W4 lands (the alternative is to hold S phone sizes out of showings), and showing the hint everywhere costs a smaller card at 390 by 664, which W1 itself calls a pick.",
+   "Pack 2 item 2.1, decide: the register stand-in, with Started and the day shown on the next visit as the founder ruled.",
+   "Pack 2 item 2.2, decide: a new time-table row, the register arrival of 440. W5 builds and plays it before the answer; until yes it should play only on replay. The home row of 1060 cannot be shown here because home is built at step 15; ask it once, in Pack 4.",
+   "Pack 2 item 2.3, decide: the three console proposals (P7 to P9), including the new sentences Marked as handed over. and Taken back.",
+   "Pack 2 item 2.4, confirm: the disabled email choice is not built this round (V15). The only id dropped, and all three specs give the same reason.",
+   "Pack 2, shown twice unless fixed: the message sentence is built in W5a on the handover kit and so appears in Pack 2's frames, but it is asked in Pack 4 (4.1). Label it in Pack 2 as read now, decided in Pack 4 after the founder has pasted it.",
+   "After step 11, shown as work and not a pack: W3's sampled motion paths beside the plain curve, and the cover leaving in indigo at Start (fallback: a paper sheet). W3 calls the square's journeys the founder's to refuse; the plan treats them as delegated. If the founder does object, W2's built opening needs one repair pass. W3's reading of T10 (three neighbours nudge 2 px) and its reduced-motion figures in section 10 ride with this showing.",
+   "Pack 3 item 3.1, pick: cover A (names at 38) or cover B (names at 64). Shown before lock, as the founder asked. Note that W4 pass 1 removes the cover's bracket and ampersand imprint as an interim before this pick. Blocks W4 pass 2.",
+   "Pack 3 items 3.2 and 3.3, decide: the told sentence and the other new words on the card.",
+   "Pack 3 item 3.4, decide: the field of fifteen squares against brief T2 and T9.",
+   "Pack 3 item 3.5, decide: the greeting in Geist.",
+   "Pack 3 item 3.6, decide: whose square fills. Asked once; W4 item 9 and W5 Pack B item B1 are the same question.",
+   "Pack 3 item 3.7, read only: the cost candidates. No cost sentence and no length line go on paper until the founder rules.",
+   "Pack 4 item 4.1, approve: the message sentence, after the founder has pasted it into a real thread. It is a proposal until then.",
+   "Pack 4 item 4.2, decide: the email button reads Open your plan, not Start your plan.",
+   "Pack 4 item 4.3, decide: the link preview, with a title that names the venue and no names or code.",
+   "Pack 4 item 4.4, decide: the home stand-in with the kept card and one square, and the home arrival of 1060 as a new time-table row.",
+   "Pack 4 item 4.5, decide: the print fold and the seal outline, with the founder's test prints in hand. A short W5b pass follows for what the prints show.",
+   "Decided by a spec but the founder's to hold: W2's brief lines for the idle open and the changed arrival figures (marked unconditional); W3's sampled paths and the cover's exit colour (called checkpoints in W3, work in the plan); W5's register arrival played before 2.2 is answered. Each is covered by a residual with replacement text."
+  ],
+  "risks": [
+   "Work falls between two specs and nobody builds it. V13, V14, V16, the legend entries, the give captions and the register head count are assigned by W5 to W1 and disowned by W1; the stand-in's ampersand has three removers in three passes and W2's own row fails on it at B1. Guard: apply the two blocker replacements before W5a and W4 pass 0 are briefed, and have W0 pass 2 print, for every finding and minor id, the single owner stage from stages.json so an id with no owner or two owners fails G0 before any build pass runs.",
+   "The founder is asked late or not at all on things already built. Pack 1 as specified lacks the no-seat form and the pressed face (they are drawn at step 8), W2 writes the idle open and new arrival figures into the brief at step 3, and W3's paths, which W3 says the founder may refuse, are shown only after W2 has built on them. Guard: bring W4 pass X's seat and seal frames forward to step 6, mark W2's three amendment rows conditional on Pack 1, show each opening with its time line in 1.1, and record the sampled paths as a delegated decision with its one-pass fallback named.",
+   "Builders follow their spec against the plan's contract: committing per step, editing GIFT-BRIEF.md, gift/shoot-gift.mjs and gift/audit-h/elevate.config.json, renaming W0's limits.json keys, and running --stage against an order of W0 to W5 that no longer matches the passes. Any of these breaks the reviewer's red-first proof or leaves W6's stills out of step with the file. Guard: put the section 6 contract at the top of every pass brief, rewrite stages.json to the plan's eleven stages in W0 pass 2, and have the reviewer reject a pass whose diff touches a file outside gift-h.html, its own gate rows, its own notes section or its exploration file."
+  ],
+  "key": "order"
+ }
+]
