@@ -918,4 +918,19 @@ What this sets. It wins over every earlier section and over `plan-r2/` where the
   couple's side, as a continuous animated sequence on the real file.
 - **N6 · The venue's experience is liked** and is not redesigned. Only its seal changes (N1).
 
+- **N7 · The mail header is rebuilt to look like a real opened message, in a light and a dark version.** Said
+  later the same evening, after the first light rebuild of the email:
+
+  > "The email rebuild is looking much better. But the top part ... looks awful. Like that's not the Signal
+  > Studio mark, and like it isn't realistic to what like it would look like on Gmail when I open up an email
+  > from someone ... and we need to have a light version and a dark version. I'm only talking about the header
+  > kind of part of it. I like the rest of the email that I've got going there, but like the header part, where
+  > it's like Signal Studio, your wedding planning, like the subject line, the kind of profile avatar thing,
+  > whatever, that all needs to be optimized."
+
+  What it sets: the header reads as an opened message in a mail client (subject first, then the sender row
+  with the true ring-and-dot mark as the avatar, the recipient line and the time), in light and in dark. The
+  body of the email below the header is liked and stays. The header is drawn as a generic mail client and
+  carries no mail provider's name or logo. The founder's phone screenshot is private and is never copied.
+
 The blind panel runs after these are built, on the result.
