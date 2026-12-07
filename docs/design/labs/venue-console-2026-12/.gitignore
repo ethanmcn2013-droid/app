@@ -6,3 +6,5 @@ visual/review.html
 visual/shots/_review-*.png
 gift/.gate-rev-*.html
 gift/.shoot.lock/
+# Built from gift-h.html, live-notes.json and gate/report.json by gift/build-live.mjs; published as an artifact.
+gift/live.html
