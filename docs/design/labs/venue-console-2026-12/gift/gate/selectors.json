@@ -71,5 +71,18 @@
   "cp-open": {"selectors": ["[data-cp-open]"], "in": ["redeem", "redeem-nonames", "redeem-sealed", "flipped", "flipped-nonames"]},
   "kicker": {"selectors": [".cp-kick, .cp-words .kick"], "in": ["redeem", "redeem-nonames", "redeem-sealed", "flipped", "flipped-nonames"]},
   "seal-seat": {"selectors": ["[data-seal-seat]"], "in": ["give", "mint", "handover", "handover-show", "redeem", "redeem-nonames", "redeem-sealed", "flipped", "flipped-nonames"]},
-  "seal-kept": {"selectors": [".seal.is-k"], "in": ["redeem", "redeem-nonames", "redeem-sealed", "flipped", "flipped-nonames"]}
+  "seal-kept": {"selectors": [".seal.is-k"], "in": ["redeem", "redeem-nonames", "redeem-sealed", "flipped", "flipped-nonames"]},
+  "arrive": {"selectors":["#card .arrive"], "in":["give","mint","handover","handover-show","redeem","redeem-nonames","redeem-sealed","flipped","flipped-nonames"]},
+  "faces": {"selectors":["#card .face"], "in":["give","mint","handover","handover-show","redeem","redeem-nonames","redeem-sealed","flipped","flipped-nonames"]},
+  "seat-near": {"selectors":["[data-near]"], "in":["mint"]},
+  "seal-sh-rest": {"selectors":["#card .seal .seal-sh.is-rest"], "in":["mint","redeem","redeem-nonames","redeem-sealed","flipped","flipped-nonames"]},
+  "seal-sh-up": {"selectors":["#card .seal .seal-sh.is-up"], "in":["mint","redeem","redeem-nonames","redeem-sealed","flipped","flipped-nonames"]},
+  "hint-t": {"selectors":["[data-hint-t]"], "in":["redeem","redeem-nonames","redeem-sealed","flipped","flipped-nonames"]},
+  "paper-in": {"selectors":["[data-paper-in]"], "in":[]},
+  "paper-ink": {"selectors":["[data-paper-ink]"], "in":[]},
+  "su-in": {"selectors":["[data-su-in]"], "in":["start"]},
+  "su-late": {"selectors":["[data-su-late]"], "in":["start"]},
+  "su-bg": {"selectors":["[data-su-bg]"], "in":["start"]},
+  "su-seal": {"selectors":["[data-su-seal]"], "in":["start"]},
+  "fly-su": {"selectors":["[data-fly-su] .fly-s"], "in":[]}
 }

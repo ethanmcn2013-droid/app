@@ -110,19 +110,24 @@ a.wm::before { content: ""; position: absolute; inset: -12px -8px; }
 .btn.is-solid { background-color: var(--fg); color: var(--bg); box-shadow: none; }
 .btn.is-48 { min-height: 48px; }
 .btn.is-56 { min-height: 56px; padding: 0 24px; font-size: 17px; line-height: 24px; }
-.btn-give { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 8px; font-size: 15px; line-height: 20px; font-weight: 600; color: #ffffff; background-color: #4f46e5; white-space: nowrap; box-shadow: 0 0 0 1px rgba(99, 102, 241, 0); }
+.btn-give { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 8px; font-size: 15px; line-height: 20px; font-weight: 600; color: #ffffff; background-color: #4f46e5; white-space: nowrap; }
 .btn-give.is-56 { min-height: 56px; padding: 0 26px; font-size: 17px; line-height: 24px; }
 .btn.is-wide, .btn-give.is-wide { width: 100%; }
 .tl { position: relative; display: inline-flex; align-items: center; min-height: 20px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--fg); text-decoration: underline; text-decoration-color: var(--rule2); text-decoration-thickness: 1px; text-underline-offset: 4px; white-space: nowrap; }
 .tl::after { content: ""; position: absolute; inset: -12px -8px; }
+/* the hover answer is a layer whose opacity changes: only opacity and transform ever animate */
+.btn, .btn-give { isolation: isolate; }
+.btn::before, .btn-give::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; opacity: 0; pointer-events: none; }
+.btn::before { background-color: var(--wash, rgba(255, 255, 255, 0.06)); }
+.btn.is-solid::before { background-color: rgba(255, 255, 255, 0); box-shadow: 0 0 0 1px var(--rule2); }
+.btn-give::before { box-shadow: 0 0 0 1px #6366f1; }
+.btn.is-text::before { content: none; }
 @media (hover: hover) and (pointer: fine) {
-  .btn:not(:disabled):hover { background-color: var(--wash, rgba(255, 255, 255, 0.06)); }
-  .btn.is-solid:not(:disabled):hover { background-color: var(--fg); box-shadow: 0 0 0 1px var(--rule2); }
-  .btn-give:not(:disabled):hover { box-shadow: 0 0 0 1px #6366f1; }
+  .btn:not(:disabled):hover::before, .btn-give:not(:disabled):hover::before { opacity: 1; }
   .tl:hover { text-decoration-color: var(--fg); }
 }
-html.anim .btn, html.anim .btn-give { transition: transform 80ms var(--ease), background-color 140ms var(--ease), box-shadow 140ms var(--ease); }
-html.anim .tl { transition: text-decoration-color 140ms var(--ease); }
+html.anim .btn, html.anim .btn-give { transition: transform 80ms var(--ease); }
+html.anim .btn::before, html.anim .btn-give::before { transition: opacity 140ms var(--ease); }
 html.anim .btn:not(:disabled):active, html.anim .btn-give:not(:disabled):active { transform: scale(0.98); }
 
 /* copy: the label becomes Copied at the button's kept width, a 12px green check draws */
@@ -131,14 +136,14 @@ html.anim .btn:not(:disabled):active, html.anim .btn-give:not(:disabled):active 
 .cp .cp-done { opacity: 0; }
 .cp.is-done .cp-idle { opacity: 0; }
 .cp.is-done .cp-done { opacity: 1; }
-.chk { width: 12px; height: 12px; flex: none; }
-.chk path { fill: none; stroke: #10b981; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.chk-w { display: block; width: 12px; height: 12px; flex: none; overflow: hidden; }
+.chk { display: block; width: 12px; height: 12px; }
+.chk path { fill: none; stroke: #10b981; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* fields */
 .field { display: block; width: 100%; height: 52px; padding: 0 16px; border-radius: 8px; background-color: var(--fill); box-shadow: inset 0 0 0 1px var(--rule2); font-size: 17px; line-height: 24px; color: var(--fg); caret-color: var(--fg); }
 .field::placeholder { color: var(--fg3); opacity: 1; }
 .field:focus { box-shadow: inset 0 0 0 1px var(--fg); }
-html.anim .field { transition: box-shadow 140ms var(--ease); }
 .field.is-56 { height: 56px; font-size: 20px; line-height: 30px; padding: 0 18px; }
 .field[aria-invalid="true"], .field[aria-invalid="true"]:focus { box-shadow: inset 0 0 0 1px var(--fg), 0 0 0 2px #ef4444; }
 .f-label { display: block; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--fg); margin-bottom: 8px; }
@@ -574,7 +579,8 @@ html.anim .env-sealed .o-card { visibility: visible; }
 .gone-words .p17 { margin-top: 16px; }
 
 /* start: the card's paper becomes the App's sign-up page, which is light */
-.su { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; background-color: #ffffff; }
+.su { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; }
+.su-bg { position: absolute; inset: 0; z-index: -1; background-color: #ffffff; }
 .su-band { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 44px; padding: 0 24px; background-color: #f4f4f5; }
 .su-band .lab { color: rgba(17, 17, 17, 0.72); white-space: nowrap; }
 .su-in { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 24px 64px; text-align: center; }
@@ -585,15 +591,22 @@ html.anim .env-sealed .o-card { visibility: visible; }
 .su-form { margin-top: 32px; width: 360px; max-width: 100%; height: 188px; border-radius: 12px; box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.12); display: flex; align-items: center; justify-content: center; padding: 24px; }
 .su-form .s13 { color: rgba(17, 17, 17, 0.72); max-width: 240px; }
 .su-obj { display: flex; flex-direction: column; align-items: center; }
-.su-seal { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 12px; background-color: #4f46e5; background-image: linear-gradient(158deg, #6366f1 0%, #4f46e5 48%, #4338ca 100%);
-  box-shadow: inset 0 0 0 2px rgba(67, 56, 202, 0.6), 0 1px 1px rgba(17, 17, 17, 0.25), 0 3px 6px rgba(17, 17, 17, 0.12); }
-.su-seal::before { content: ""; position: absolute; inset: 6px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.34); }
+/* the seal at rest, as .seal-face and .seal-sh.is-rest draw it, so the flying seal lands on its own likeness */
+.su-seal { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 12px; background-color: #4f46e5; background-image: linear-gradient(135deg, #6366f1 0%, #4f46e5 42%, #4338ca 100%);
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.34), inset -1px -1px 0 rgba(17, 17, 17, 0.3), 0 0 0 1px rgba(17, 17, 17, 0.07), 1px 2px 2px rgba(17, 17, 17, 0.22), 2px 4px 8px rgba(17, 17, 17, 0.1); }
+.su-seal::before { content: ""; position: absolute; inset: 6px; border-radius: 6px; background-color: rgba(67, 56, 202, 0.7); background-image: linear-gradient(135deg, rgba(17, 17, 17, 0.16), rgba(17, 17, 17, 0) 60%); box-shadow: inset 1px 1px 0 rgba(17, 17, 17, 0.34), inset 2px 2px 3px rgba(17, 17, 17, 0.18), inset -1px -1px 0 rgba(255, 255, 255, 0.22); }
 /* the card seen edge on: white stock over its painted indigo edge */
 .su-edge { width: 176px; height: 44px; margin-top: -28px; border-radius: 0 0 8px 8px; background-color: #ffffff; background-image: linear-gradient(180deg, #ffffff, #fafafa);
   box-shadow: inset 1px 0 0 rgba(17, 17, 17, 0.1), inset -1px 0 0 rgba(17, 17, 17, 0.1), inset 0 -1px 0 rgba(17, 17, 17, 0.12), 0 3px 0 #4f46e5; }
 .su-msg .su-obj + .h28 { margin-top: 40px; }
 .leave { position: absolute; inset: 0; z-index: 10; }
-.paper { position: absolute; z-index: 15; left: 0; top: 0; background-color: #ffffff; transform-origin: 0 0; pointer-events: none; opacity: 0; }
+/* the hand-off's sheet: the card's own stock, scaled whole; its radius is copied from the source and never animated */
+.paper { position: absolute; z-index: 15; left: 0; top: 0; transform-origin: 50% 50%; pointer-events: none; }
+.paper-in { position: absolute; inset: 0; overflow: hidden; background-color: #ffffff; background-image: linear-gradient(158deg, #ffffff 0%, #ffffff 46%, #fafafa 72%, #f4f4f5 100%);
+  box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.05), 0 24px 56px rgba(15, 15, 16, 0.55), 0 2px 6px rgba(15, 15, 16, 0.5); opacity: 0; }
+.paper-ink { position: absolute; inset: 0; opacity: 0; }
+/* reduced motion: the incoming face fades in above the outgoing one */
+.face.is-in { z-index: 1; }
 
 /* ==========================================================================
    PRINT: the sheet as it leaves the printer, and the page itself
@@ -919,6 +932,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
   function A(el, kf, o) {
     if (!el || !anim) return null;
     if (LADDER.indexOf(o.d) < 0) throw new Error("A duration off the ladder: " + o.d);
+    if (kf.length > 3 && !o.path) throw new Error("A path off the list");
     var spec = { duration: o.d, delay: o.delay || 0, easing: o.e === "travel" ? TRAVEL : EASE, fill: o.fill || "both" };
     if (o.path) spec.id = "path:" + o.path;
     if (o.pseudo) spec.pseudoElement = o.pseudo;
@@ -1320,7 +1334,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
   }
 
   /* ── copy, with its check ────────────────────────────────────────── */
-  var CHECK = '<svg class="chk" viewBox="0 0 12 12" aria-hidden="true"><path pathLength="1" d="M2 6.4 4.8 9 10 3"/></svg>';
+  var CHECK = '<span class="chk-w" aria-hidden="true"><svg class="chk" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.4 4.8 9 10 3"/></svg></span>';
   function copyBtn(what, label, o) {
     o = o || {};
     return '<button type="button" class="btn' + (o.solid ? " is-solid" : "") + (o.wide ? " is-wide" : "") + (o.cls ? " " + o.cls : "") + '" data-copy="' + what + '"><span class="cp"><span class="cp-idle">' + label + '</span><span class="cp-done" aria-hidden="true">' + CHECK + "Copied</span></span></button>";
@@ -1341,7 +1355,9 @@ html.anim .env-sealed .o-card { visibility: visible; }
     copyText(what === "link" ? LINK : CODE);
     var cp = $(".cp", btn);
     cp.classList.add("is-done");
-    A($(".chk path", btn), [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { d: 220, free: true, fill: "none" });
+    /* the check is wiped on from the left: its mask slides in one way, the mark the other */
+    A($(".chk-w", btn), [{ transform: "translateX(-100%)" }, { transform: "none" }], { d: 220, free: true, fill: "none" });
+    A($(".chk", btn), [{ transform: "translateX(100%)" }, { transform: "none" }], { d: 220, free: true, fill: "none" });
     A($(".cp-done", btn), [{ opacity: 0 }, { opacity: 1 }], { d: 140, free: true, fill: "none" });
     var code = btn.closest(".face-back") ? $(".b-code", btn.closest(".face-back")) : null;
     if (code) {
@@ -1391,11 +1407,14 @@ html.anim .env-sealed .o-card { visibility: visible; }
     return k;
   }
   function shelfHTML(after) {
+    var kinds = seatKinds(after), ni = kinds.indexOf("new");
+    /* the wave's nearest squares: the one before the seat that emptied (not across a row's start), and the ones above and below */
+    var near = ni < 0 ? [] : [ni % 10 ? ni - 1 : -1, ni - 10, ni + 10].filter(function (j) { return j >= 0 && j < kinds.length; });
     return '<div class="shelf" role="img" aria-label="' + (after ? "80 squares, one for each plan this year: 16 started, 8 given and not started, 56 left." : "80 squares, one for each plan this year: 16 started, 7 given and not started, 57 left.") + '">' +
-      seatKinds(after).map(function (kind, i) {
+      kinds.map(function (kind, i) {
         if (kind === "new") return '<i class="seat is-given" data-seat="' + i + '" data-new-seat><b></b><s class="was-next"></s></i>';
         var cls = kind === "next" ? "is-left is-next" : "is-" + kind;
-        return '<i class="seat ' + cls + '" data-seat="' + i + '"' + (kind === "next" ? " data-next-seat" : "") + "><b></b></i>";
+        return '<i class="seat ' + cls + '" data-seat="' + i + '"' + (kind === "next" ? " data-next-seat" : "") + (near.indexOf(i) >= 0 ? " data-near" : "") + "><b></b></i>";
       }).join("") + "</div>";
   }
   function figSwap(a, b, after, cls) {
@@ -1505,53 +1524,58 @@ html.anim .env-sealed .o-card { visibility: visible; }
     var co = '<div class="co">' + mintEnv() + '<div class="obj-cap" data-cap><i class="sq" aria-hidden="true"></i><p class="s13">Sealed with square 24 of your 80. Their code is on the card inside.</p></div></div>';
     return shellHTML('<div class="counter">' + mintWords(regHTML()) + co + yearHTML(true) + "</div>", "anim", "Home", "Plan made");
   }
-  /* The gift. Desk, still at 1380:
-       0    the words arrive (220); the envelope rises behind the card, 560
+  /* The gift. Desk and tablet, 1400, contact at 1000 (spec W3 4.3):
+       0    the words arrive (220); the envelope rises behind the card, 900
             travel, clipped at the object's foot, so the pocket closes over
-            the card from the bottom up
-       140  square 24 leaves the shelf: a copy lifts (140), the seat lets go
-            of its ring (280) and takes the given outline (420)
-       360  the flap swings shut, 560 travel
-       420  the square flies 560: across on the travel curve, up and over in
-            an arc on the settle curve, growing to seal size, its ampersand
-            coming up as it goes
-       980  it lands on the flap's tip as the seal and presses (220); the
-            envelope takes the press (360); one ripple (400); the ring
-            closes on square 25 (360); 57 rolls to 56 (220); the register
-            writes its line (360)
-     Phone, still at 860: the same story compressed; the square flies only
-     if its seat is on screen. */
+            the card from the bottom up; the square in the ringed seat lifts
+       20   the square flies 900 on the sampled path "flight": along its own
+            row, then over in one low arc, landing on the flap's point at
+            1.08 as the envelope finishes under it
+       200  the seat lets go of its ring (140); 280 it takes the given outline (220)
+       340  the flap swings shut, 560 travel
+       920  the seal takes over from the square and presses (80)
+       1000 contact: the seal meets the paper and settles (140); one ring (400);
+            then the wave: the nearest squares give (+16), the ring closes on
+            square 25 (+32), 57 rolls to 56 (+72), the register writes its
+            line (+112)
+     Phone, 900, contact at 500 (4.4): no rise; the envelope arrives on its camera. */
   function playMint() {
     var ph = phone();
-    /* land: the flight hands over to the seal, still above the paper at 1.08;
-       hit: 80 later, on the travel curve, it meets the paper at 0.94 */
-    var T = ph ? { rise: 360, flapAt: 80, flapD: 360, lift: 80, fly: 140, flyD: 360, land: 460, seat: 80, given: 140, ping: 360 }
-               : { rise: 560, flapAt: 220, flapD: 560, lift: 140, fly: 420, flyD: 560, land: 920, seat: 280, given: 420, ping: 400 };
-    var hit = T.land + 80;
+    var T = ph ? { rise: 0, flapAt: 0, flapD: 560, flapFrom: 90, fly: 20, flyD: 400, land: 420, seat: 100, given: 180, ping: 360 }
+               : { rise: 900, flapAt: 340, flapD: 560, flapFrom: 115, fly: 20, flyD: 900, land: 920, seat: 200, given: 280, ping: 400 };
+    var hit = T.land + 80, W = { near: 16, ring: 32, roll: 72, row: 112 };
     var head = $("#head"); if (head) head.focus({ preventScroll: true });
     say("Plan made for " + NM() + ". 56 plans left this year.");
     var ob = $("#card"), words = $("[data-made]");
     var w = ob && $(".seal.is-w", ob), ping = ob && $(".ping", ob);
-    var parts3 = ob ? [$(".o-body", ob), $(".o-flap", ob), $(".o-liner", ob), $(".o-sealb", ob)] : [];
     var seat = $("[data-new-seat]"), nx = $("[data-next-seat]"), row = $("[data-new-row]");
     if (!anim) {
-      fade(words); fade(row); fade(w); fade($("b", seat)); fade(nx); fade($("[data-roll] [data-new]")); fade($("[data-cap]"));
+      /* the settled frame at once; its new parts fade in the wave's order, over by 340 */
+      fade(words); fade(w);
+      fade($("b", seat), { delay: 40 }); fade(nx, { delay: 40 });
+      fade($("[data-roll] [data-new]"), { delay: 80 });
+      fade(row, { delay: 120 }); fade($("[data-cap]"), { delay: 120 });
       landWhenDone();
       return;
     }
     if (words) A(words, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { d: 220 });
+    /* both boxes are read before anything that moves them exists */
     var flyFrom = ob && w && seat ? { w: w.getBoundingClientRect(), s: seat.getBoundingClientRect(), a: $("#app").getBoundingClientRect() } : null;
     if (ob) {
-      var eh = $(".o-stage", ob).offsetHeight;
-      ob.classList.add("is-clip");
-      after(function () { ob.classList.remove("is-clip"); });
-      parts3.forEach(function (el) { A(el, [{ transform: "translateY(" + eh + "px)" }, { transform: "none" }], { d: T.rise, e: "travel" }); });
-      A($(".o-liner", ob), [{ opacity: 0 }, { opacity: 1 }], { d: 140, delay: ph ? 0 : 80 });
-      /* the flap rises open at 115 degrees and shuts while the envelope is still
-         low, so its liner's apex never reaches the panel's top edge */
-      A($(".of-hinge", ob), [{ transform: "perspective(1100px) rotateX(115deg)" }, { transform: "perspective(1100px) rotateX(0deg)" }], { d: T.flapD, delay: T.flapAt, e: "travel" });
-      A($(".ol-hinge", ob), [{ transform: "perspective(1100px) rotateX(-65deg)" }, { transform: "perspective(1100px) rotateX(-180deg)" }], { d: T.flapD, delay: T.flapAt, e: "travel" });
-      /* the flap's shadow falls on the pocket once it is down */
+      if (!ph) {
+        var eh = $(".o-stage", ob).offsetHeight;
+        ob.classList.add("is-clip");
+        after(function () { ob.classList.remove("is-clip"); });
+        $$(".o-body, .o-flap, .o-liner, .o-sealb", ob).forEach(function (el) { A(el, [{ transform: "translateY(" + eh + "px)" }, { transform: "none" }], { d: T.rise, e: "travel" }); });
+        A($(".o-liner", ob), [{ opacity: 0 }, { opacity: 1 }], { d: 140, delay: 80 });
+      } else {
+        var cam = $(".o-cam", ob);
+        A(cam, [{ opacity: 0 }, { opacity: 1 }], { d: 140 });
+        A(cam, [{ transform: "translateY(24px)" }, { transform: "none" }], { d: 360 });
+      }
+      /* the flap swings shut from open while the envelope is still low, so its point never stands above the resting top */
+      A($(".of-hinge", ob), [{ transform: "perspective(1100px) rotateX(" + T.flapFrom + "deg)" }, { transform: "perspective(1100px) rotateX(0deg)" }], { d: T.flapD, delay: T.flapAt, e: "travel" });
+      A($(".ol-hinge", ob), [{ transform: "perspective(1100px) rotateX(" + (T.flapFrom - 180) + "deg)" }, { transform: "perspective(1100px) rotateX(-180deg)" }], { d: T.flapD, delay: T.flapAt, e: "travel" });
       A($(".of-bands", ob), [{ opacity: 0 }, { opacity: 1 }], { d: 140, delay: T.flapAt + T.flapD - 140 });
       /* the seal is the square: it takes over above the paper, then presses */
       A(w, [{ opacity: 0 }, { opacity: 1 }], { d: 0, delay: T.land });
@@ -1570,29 +1594,35 @@ html.anim .env-sealed .o-card { visibility: visible; }
       A($(".was-next", seat), [{ opacity: 1 }, { opacity: 0 }], { d: 140, delay: T.seat });
       A($("b", seat), [{ opacity: 0 }, { opacity: 1 }], { d: 220, delay: T.given });
     }
-    if (nx) A(nx, [{ opacity: 0, transform: "scale(1.4)" }, { opacity: 1, transform: "scale(1)" }], { d: 360, delay: hit, pseudo: "::after" });
+    /* the wave (4.5): the nearest squares give by 2 px and come back; nothing changes place or state */
+    $$("[data-near]").forEach(function (el) {
+      var g = Math.max(0.75, Math.min(0.92, 1 - 2 / (el.offsetWidth || 24)));
+      A(el, [{ transform: "none" }, { transform: "scale(" + g.toFixed(3) + ")", offset: 0.3 }, { transform: "none" }], { d: 220, delay: hit + W.near, fill: "none" });
+    });
+    if (nx) A(nx, [{ opacity: 0, transform: "scale(1.4)" }, { opacity: 1, transform: "scale(1)" }], { d: 360, delay: hit + W.ring, pseudo: "::after" });
     /* only the changed digit rolls, a full line under its mask, at full strength */
     $$("[data-roll], .lg .lab b, .fig").forEach(function (cell) {
       var o = $("[data-old]", cell), n = $("[data-new]", cell);
       if (!o || !n) return;
-      A(o, [{ opacity: 1, transform: "translateY(0)" }, { opacity: 1, transform: "translateY(-100%)" }], { d: 220, delay: hit, e: "travel", fill: "backwards" });
-      A(n, [{ transform: "translateY(100%)" }, { transform: "translateY(0)" }], { d: 220, delay: hit, e: "travel" });
+      A(o, [{ opacity: 1, transform: "translateY(0)" }, { opacity: 1, transform: "translateY(-100%)" }], { d: 220, delay: hit + W.roll, e: "travel", fill: "backwards" });
+      A(n, [{ transform: "translateY(100%)" }, { transform: "translateY(0)" }], { d: 220, delay: hit + W.roll, e: "travel" });
     });
-    A($("[data-old-n]"), [{ opacity: 1 }, { opacity: 1 }], { d: 0, delay: hit, fill: "backwards" });
-    A($("[data-new-n]"), [{ opacity: 0 }, { opacity: 0 }], { d: 0, delay: hit, fill: "backwards" });
-    A(row, [{ opacity: 0, transform: "translateY(-12px)" }, { opacity: 1, transform: "none" }], { d: 360, delay: hit + 16 });
+    A($("[data-old-n]"), [{ opacity: 1 }, { opacity: 1 }], { d: 0, delay: hit + W.roll, fill: "backwards" });
+    A($("[data-new-n]"), [{ opacity: 0 }, { opacity: 0 }], { d: 0, delay: hit + W.roll, fill: "backwards" });
+    A(row, [{ opacity: 0, transform: "translateY(-12px)" }, { opacity: 1, transform: "none" }], { d: 220, delay: hit + W.row });
     A($("[data-cap]"), [{ opacity: 0 }, { opacity: 1 }], { d: 220, delay: hit });
     landWhenDone();
   }
-  /* The flight: one square from the year to the flap. A lift off the shelf
-     (its own wrapper, so nothing masks it), then one arc, a quadratic path
-     sampled into keyframes and timed by the one travel curve, so it rises,
-     carries across and comes down in a single parabola. It ends above the
-     paper, at 1.08, its shadow wide, and the seal takes over there. */
+  /* The flight: one square from the year to the flap, on the sampled path
+     "flight" (4.3). A cubic that leaves along the shelf's row and lands from
+     above, measured by length, so progress along it is sm5 in time: no speed
+     at either end and one peak in the middle. A lift off the shelf in the
+     first fifth, and a size that grows from the seat's to 1.08 of the seal's,
+     never narrower than twice what it moves in a frame. It ends at land, at
+     rest on the seal's centre, and the seal takes over there. */
   function flight(ob, m, T) {
     if (!m) return;
     var app = $("#app"), ar = m.a, wr = m.w, sr = m.s;
-    if (sr.bottom > innerHeight - 8 || sr.top < 0) return;   /* the seat is off screen: the seal simply presses */
     var fly = document.createElement("div");
     fly.className = "fly obj is-" + (ob.classList.contains("is-s") ? "s" : ob.classList.contains("is-m") ? "m" : "xl");
     fly.setAttribute("data-fly", ""); fly.setAttribute("aria-hidden", "true");
@@ -1602,21 +1632,22 @@ html.anim .env-sealed .o-card { visibility: visible; }
     app.appendChild(fly);
     after(function () { fly.remove(); });
     var dx = (sr.left + sr.width / 2) - (wr.left + wr.width / 2), dy = (sr.top + sr.height / 2) - (wr.top + wr.height / 2), s0 = sr.width / wr.width;
-    var cx = dx * 0.6, cy = Math.min(dy, 0) - (phone() ? 80 : 144);
-    var path = [];
-    for (var i = 0; i <= 8; i++) {
-      var p = i / 8, q = 1 - p;
-      var x = q * q * dx + 2 * p * q * cx, y = q * q * dy + 2 * p * q * cy;
-      path.push({ transform: "translate(" + x.toFixed(1) + "px, " + y.toFixed(1) + "px)", offset: p });
-    }
-    var fx = $(".fly-x", fly), fl = $(".fly-l", fly), fs = $(".fly-s", fly), amp = $(".amp", fly);
-    A(fly, [{ opacity: 0 }, { opacity: 1 }], { d: 140, delay: Math.max(0, T.lift - 140), fill: "backwards" });
+    var rise = Math.max(24, Math.min(96, 0.3 * Math.abs(dx)));
+    var P1 = { x: 0.6 * dx, y: dy }, P2 = { x: 0.25 * dx, y: Math.min(dy, 0) - rise };
+    var path = byLength(function (u) { var q = 1 - u;
+      return { x: q * q * q * dx + 3 * q * q * u * P1.x + 3 * q * u * u * P2.x, y: q * q * q * dy + 3 * q * q * u * P1.y + 3 * q * u * u * P2.y }; });
+    var cap = 1200 * T.flyD / 1875, len = Math.min(path.len, cap), s1 = 1 - len / path.len;
+    var lift = function (t) { return t < 0.2 ? sm3(t / 0.2) : 1 - sm3((t - 0.2) / 0.8); };
+    var step = function (t) { return len * 30 * t * t * (1 - t) * (1 - t) * 16.7 / T.flyD; };
+    var size = function (t) { return Math.max(s0 + (1.08 - s0) * sm5(t), Math.min(1.08, 2 * step(t) / wr.width)); };
+    var fx = $(".fly-x", fly), fl = $(".fly-l", fly), fs = $(".fly-s", fly);
+    A(fly, [{ opacity: 0 }, { opacity: 1 }], { d: 140, delay: 0, fill: "backwards" });
     A(fly, [{ opacity: 0 }, { opacity: 0 }], { d: 0, delay: T.land, fill: "forwards" });
-    A(fl, [{ transform: "none" }, { transform: "translateY(-6px) scale(1.15)" }], { d: 140, delay: T.lift });
-    A(fl, [{ transform: "translateY(-6px) scale(1.15)" }, { transform: "none" }], { d: T.flyD, delay: T.fly, e: "travel", fill: "forwards" });
-    A(fs, [{ transform: "scale(" + s0 + ")" }, { transform: "scale(1.08)" }], { d: T.flyD, delay: T.fly, e: "travel" });
-    A(fx, path, { d: T.flyD, delay: T.fly, e: "travel" });
-    A(amp, [{ opacity: 0 }, { opacity: 1 }], { d: 360, delay: T.fly + (phone() ? 0 : 140) });
+    sampled("flight", fx, T.flyD, T.fly, function (t) { var p = path.at(s1 + (1 - s1) * sm5(t));
+      return { transform: "translate(" + p.x.toFixed(1) + "px, " + p.y.toFixed(1) + "px)" }; });
+    sampled("flight", fl, T.flyD, T.fly, function (t) { var k = lift(t);
+      return { transform: "translateY(" + (-6 * k).toFixed(2) + "px) scale(" + (1 + 0.15 * k).toFixed(4) + ")" }; });
+    sampled("flight", fs, T.flyD, T.fly, function (t) { return { transform: "scale(" + size(t).toFixed(4) + ")" }; });
   }
 
   /* ── HANDOVER ───────────────────────────────────────────────────── */
@@ -1685,7 +1716,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
       landWhenDone();
       return;
     }
-    turnAnim(card, "front", "back").forEach(function (a) { MOMENT.push(a); });
+    turnPath(card, anglePath(0, 180, TURN_V, 3, 900), 900, "turn").anims.forEach(function (a) { MOMENT.push(a); });
     $$("[data-k]").forEach(function (el, i) {
       A(el, [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { d: 360, delay: 80 + i * 40 });
     });
@@ -1702,7 +1733,8 @@ html.anim .env-sealed .o-card { visibility: visible; }
     showInert(true);
     scrollTo(0, 0);
     /* the view is opaque from its first frame, so nothing behind it shows; its contents arrive */
-    A($("[data-show-in]", sv), [{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "none" }], { d: 400, e: "travel", free: true, fill: "none" });
+    A($("[data-show-in]", sv), [{ opacity: 0 }, { opacity: 1 }], { d: 140, free: true, fill: "none" });
+    A($("[data-show-in]", sv), [{ transform: "translateY(16px)" }, { transform: "none" }], { d: 400, e: "travel", free: true, fill: "none" });
     if (!anim) $("[data-show-in]", sv).animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: EASE });
     $("#show-h").focus({ preventScroll: true });
     say("Showing their envelope and the QR code. Press Escape to close.");
@@ -1754,11 +1786,11 @@ html.anim .env-sealed .o-card { visibility: visible; }
     sh.style.transform = "scale(" + s.toFixed(4) + ")";
     box.style.width = Math.floor(794 * s) + "px"; box.style.height = Math.floor(1123 * s) + "px";
   }
-  /* The sheet leaves the printer: it slides down out of the slot, 900 on the travel curve. */
+  /* The sheet leaves the printer: it slides down from half out of the slot, 900 on the travel curve (L1). */
   function playPrint() {
     var box = $("[data-sheet-box]"); if (!box) return;
     if (!anim) { fade(box); landWhenDone(); return; }
-    A(box, [{ transform: "translateY(-100%)" }, { transform: "translateY(0)" }], { d: 900, e: "travel" });
+    A(box, [{ transform: "translateY(-50%)" }, { transform: "translateY(0)" }], { d: 900, e: "travel" });
     landWhenDone();
   }
 
@@ -2020,7 +2052,9 @@ html.anim .env-sealed .o-card { visibility: visible; }
     A($(".ol-hinge", ob), [{ transform: "perspective(1600px) rotateX(0deg)" }, { transform: "perspective(1600px) rotateX(90deg)" }], { d: 560, delay: LAYBACK, e: "travel", fill: "forwards" });
     A(liner, [{ opacity: 1 }, { opacity: 1 }], { d: 560, delay: LAYBACK, fill: "backwards" });
     /* 12: the envelope leaves below the floor, opaque until it has left */
-    [liner, body, flap].forEach(function (el) { A(el, [{ transform: at(p.o0 + p.d1) }, { transform: at(p.o0 + p.d1 + p.rest) }], { d: 900, delay: LEAVE, e: "travel", fill: "forwards" }); });
+    /* it overshoots the floor, so the pocket's top has passed under it by about 1940, before the seal lands; never past L1's envLeave */
+    var ehx = ob.getBoundingClientRect().height, lv = Math.max(p.rest, Math.min(Math.floor(LIM.envLeave * ehx), Math.ceil(p.rest / TRAVEL_AT((1940 - LEAVE) / 900))));
+    [liner, body, flap].forEach(function (el) { A(el, [{ transform: at(p.o0 + p.d1) }, { transform: at(p.o0 + p.d1 + lv) }], { d: 900, delay: LEAVE, e: "travel", fill: "forwards" }); });
     [body, flap].forEach(function (el) { A(el, [{ opacity: 1 }, { opacity: 1 }], { d: 900, delay: LEAVE, fill: "backwards" }); });
     /* 14: the card's own seal takes over at 1.08, presses and settles */
     A(k, [{ opacity: 0 }, { opacity: 0 }], { d: 900, delay: RISE, fill: "backwards" });
@@ -2107,38 +2141,115 @@ html.anim .env-sealed .o-card { visibility: visible; }
     var leave = $("[data-leave]"), ob = leave && $("#card", leave); if (!ob) return;
     ob.classList.add("is-clip");
     after(function () { ob.classList.remove("is-clip"); });
+    /* the pocket's printing goes in the frame of the repaint, so only blank paper dissolves over the card */
+    $$(".o-body > p, .of-print", ob).forEach(function (el) { el.style.opacity = "0"; });
     [[".o-liner", pose.liner], [".o-body", pose.body], [".o-flap", pose.flap]].forEach(function (x) {
       var el = $(x[0], ob), v = x[1]; if (!el || !v || !(v.o > 0)) return;
       A(el, [{ opacity: 1, transform: v.t }, { opacity: 0, transform: v.t }], { d: 220 });
     });
     [[".of-hinge", pose.fh], [".ol-hinge", pose.lh]].forEach(function (x) { var el = $(x[0], ob); if (el && x[1]) A(el, [{ transform: x[1].t }, { transform: x[1].t }], { d: 220 }); });
     var y0 = pose.card && pose.card.t && pose.card.t !== "none" ? new DOMMatrix(pose.card.t).m42 : 0;
-    if (y0) sampled("card-home", $(".o-card", ob), 360, 0, function (t) { return { transform: "translateY(" + (y0 * (1 - sm5(t))).toFixed(2) + "px)" }; });
+    /* the card stays where it was read, under the sheet that starts over it (playStart) */
+    if (y0) { var hold = "translateY(" + y0.toFixed(2) + "px)"; A($(".o-card", ob), [{ transform: hold }, { transform: hold }], { d: 220 }); }
     var tc = $$("[data-turn], [data-hint]", leave);
     tc.forEach(function (e, i) { if (pose.turn[i] == null || pose.turn[i] < 1) e.style.visibility = "hidden"; });
   }
-  /* The turn: 900 on the travel curve. The card rises 12px and grows 3% at
-     the half; its light narrows as it goes edge-on and the painted indigo
-     edges catch. A second press reverses from wherever it is. Reduced
-     motion: the faces exchange in place by a 220 cross-fade. */
-  var TURN = null;
-  function turnAnim(card, from, to) {
-    var o = { d: 900, e: "travel", free: true, fill: "none" };
-    var a = [
-      A($(".turn", card), to === "back"
-        ? [{ transform: "rotateY(0deg)" }, { transform: "rotateY(76deg)", offset: 0.28 }, { transform: "rotateY(104deg)", offset: 0.72 }, { transform: "rotateY(180deg)" }]
-        : [{ transform: "rotateY(180deg)" }, { transform: "rotateY(104deg)", offset: 0.28 }, { transform: "rotateY(76deg)", offset: 0.72 }, { transform: "rotateY(0deg)" }], o),
-      A($(".lift", card), [{ transform: "none" }, { transform: "translateY(-12px) scale(1.03)", offset: 0.5 }, { transform: "none" }], o),
-      A($(".rest-edge", card), [{ opacity: 1 }, { opacity: 0, offset: 0.12 }, { opacity: 0, offset: 0.88 }, { opacity: 1 }], o),
-    ];
-    var lt = $(".obj-light", card); if (lt) a.push(A(lt, [{ transform: "none", opacity: 1 }, { transform: "scaleX(0.55)", opacity: 0.6, offset: 0.5 }, { transform: "none", opacity: 1 }], o));
-    var gl = $(".obj-glow", card); if (gl) a.push(A(gl, [{ transform: "none" }, { transform: "scaleX(0.4)", offset: 0.5 }, { transform: "none" }], o));
-    return a.filter(Boolean);
+  /* The turn (spec W3 4.6): one angle path, sampled every 10 ms under the
+     name "turn", with no plateau. Its speed rises without a break to one
+     peak at the middle and falls without a break to rest; edge-on falls at
+     431, where the faces exchange. The card lifts 12 px with the angle and
+     carries no scale; its light narrows and its painted edge shows as it
+     goes edge-on. A second press does not reverse() it: it reads the angle
+     and the speed where the card is and starts a new path, "turn-back",
+     from there to the other face (4.7). Reduced motion: the incoming face
+     fades in over 220 above the outgoing one, which stays whole. */
+  var TURN = null, TURN_V = 91.42;
+  function anglePath(a0, a1, v, n, d) {
+    return function (t) { return a1 + (a0 - a1) * (1 - sm3(t)) + v * (d / 1000) * t * Math.pow(1 - t, n); };
   }
+  function crossing(f, d) {            /* the ms at which the path passes edge-on, or 0 */
+    for (var i = 1, n = d / 10; i <= n; i++) {
+      var p = f((i - 1) / n) - 90, q = f(i / n) - 90;
+      if (p !== q && p * q <= 0) return Math.round(10 * (i - 1 + p / (p - q)));
+    }
+    return 0;
+  }
+  function turnAnim(card, f, d, name) {
+    name = name || "turn";
+    var up = phone() ? 4 : 12, rad = Math.PI / 180;
+    var K = function (t) { return Math.max(0, Math.min(1, Math.sin(f(t) * rad))); };
+    var o = function () { return { free: true, fill: "none" }; };
+    return [
+      sampled(name, $(".turn", card), d, 0, function (t) { return { transform: "rotateY(" + f(t).toFixed(2) + "deg)" }; }, o()),
+      sampled(name, $(".lift", card), d, 0, function (t) { return { transform: "translateY(" + (-up * K(t)).toFixed(2) + "px)" }; }, o()),
+      sampled(name, $(".rest-edge", card), d, 0, function (t) { var a = f(t);
+        return { opacity: Math.max(0, Math.min(1, 1 - Math.min(a, 180 - a) / 24)).toFixed(3) }; }, o()),
+      sampled(name, $(".obj-light", card), d, 0, function (t) { var k = K(t);
+        return { transform: "scaleX(" + (1 - 0.45 * k).toFixed(4) + ")", opacity: (1 - 0.4 * k).toFixed(3) }; }, o()),
+      sampled(name, $(".obj-glow", card), d, 0, function (t) { return { transform: "scaleX(" + (1 - 0.6 * K(t)).toFixed(4) + ")" }; }, o())
+    ].filter(Boolean);
+  }
+  /* A path placed on the card, begun in the frame it was asked for, so a
+     path that replaces another carries on from exactly where it left. While
+     it runs the object carries is-turning; only the path that set it clears it. */
+  function turnPath(card, f, d, name) {
+    var p = { anims: turnAnim(card, f, d, name), f: f, d: d, card: card };
+    var now = document.timeline.currentTime;
+    if (now != null) p.anims.forEach(function (a) { a.startTime = now; });
+    card.classList.add("is-turning");
+    if (p.anims[0]) p.anims[0].finished.then(function () { if (!TURN || TURN === p || TURN.card !== card) card.classList.remove("is-turning"); }, function () { /* replaced */ });
+    return p;
+  }
+  /* the running path's angle and speed (deg/s, signed) where it is now */
+  function turnNow(P) {
+    var t = Math.min(1, (P.anims[0].currentTime || 0) / P.d), h = 5 / P.d, lo = Math.max(0, t - h), hi = Math.min(1, t + h);
+    return { a0: P.f(t), v: (P.f(hi) - P.f(lo)) / ((hi - lo) * P.d / 1000) };
+  }
+  /* 4.7: from that angle and speed to the face asked for. A card already heading there, or
+     moving away at under 100 deg/s, takes anglePath as the turn does. A card moving away faster carries
+     on and slows at one steady rate to a stop in 50 ms (at most about 7 degrees on), is under its press angle
+     again by 110 ms, and is then taken home by anglePath (n = 2) from the angle and speed it has
+     there, joined where its peak speed is least. The duration is the shortest of 360, 560 and 900
+     whose speed stays at or under 250 deg/s, so a real frame keeps room under L6's 320 and steps
+     well under its 110. (W3 4.7's carry term, n = d / 60 - 1, steps about 130 deg/s between real
+     frames at a press near 300 ms; its gentler forms reach 290 deg/s or come back after 120 ms.) */
+  var TB_STOP = 50, TB_BACK = 110;
+  function backPath(a0, a1, v, d) {
+    var dir = a1 >= a0 ? 1 : -1, u = -v * dir;
+    if (u < 100) return anglePath(a0, a1, v, 3, d);
+    var A = u / (TB_STOP / 1000), best = null, fall = null;
+    function lead(tau) {
+      var s = tau / 1000, aT = a0 - dir * (u * s - A * s * s / 2), w = A * s - u;
+      var g = anglePath(aT, a1, (a1 >= aT ? 1 : -1) * w, 2, d - tau);
+      return function (t) { var ms = t * d; if (ms <= tau) { var q = ms / 1000; return a0 - dir * (u * q - A * q * q / 2); } return g((ms - tau) / (d - tau)); };
+    }
+    for (var tau = TB_STOP; tau <= Math.min(TB_STOP * 4, d - 200); tau += 3) {
+      var f = lead(tau), pk = 0;
+      for (var m = 0; m < d; m += 10) pk = Math.max(pk, Math.abs(f((m + 10) / d) - f(m / d)) * 100);
+      var back = dir * (f(TB_BACK / d) - a0);
+      if (back >= Math.min(1.5, u / 60) && (!best || pk < best.pk)) best = { f: f, pk: pk };
+      if (!fall || back > fall.back) fall = { f: f, back: back };
+    }
+    return (best || fall).f;
+  }
+  function turnBackPath(card, a0, v, to) {
+    var a1 = to === "back" ? 180 : 0, d, f;
+    for (var i = 0, L = [360, 560, 900]; i < L.length; i++) {
+      d = L[i]; f = backPath(a0, a1, v, d);
+      for (var pk = 0, s = 0; s < d; s += 5) pk = Math.max(pk, Math.abs(f((s + 5) / d) - f(s / d)) * 200);
+      if (pk <= 250) break;
+    }
+    return turnPath(card, f, d, "turn-back");
+  }
+  function liveAnim(a) { return !!a && (a.playState === "running" || a.playState === "paused"); }
   function reducedTurn(card, to) {
     var fr = $(".face-front", card), bk = $(".face-back", card); if (!fr || !bk) return [];
     var inn = to === "back" ? bk : fr, out = to === "back" ? fr : bk;
-    return [inn.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: EASE }), out.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: EASE })];
+    inn.classList.add("is-in");
+    var a = inn.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: EASE });
+    var b = out.animate([{ opacity: 1 }, { opacity: 1 }], { duration: 220, easing: EASE });
+    a.finished.then(function () { inn.classList.remove("is-in"); }, function () { inn.classList.remove("is-in"); });
+    return [a, b];
   }
   function setFace(card, to) {
     card.setAttribute("data-face", to);
@@ -2163,21 +2274,28 @@ html.anim .env-sealed .o-card { visibility: visible; }
     if (!at) return;
     hintA.push(od.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, delay: Math.max(0, at - 140), easing: EASE, fill: "backwards" }));
     hintA.push(nw.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, delay: at, easing: EASE, fill: "backwards" }));
+    var now = document.timeline.currentTime; if (now != null) hintA.forEach(function (x) { x.startTime = now; });   /* on the turn's own clock */
   }
   function turn(to) {
     var card = $("#card"); if (!card || !$(".face-back", card)) return;
     if (openStateNow() && openStateNow() !== "settled") return;
-    var from = card.getAttribute("data-face");
-    var half = anim ? 450 : 110, at = half;
-    to = to || (from === "front" ? "back" : "front");
-    if (TURN && TURN.some(function (a) { return a.playState === "running"; })) {
-      var e = TURN[0].currentTime || 0;
-      TURN.forEach(function (a) { a.reverse(); });
+    var from = card.getAttribute("data-face"), at;
+    var running = TURN && TURN.card === card && TURN.anims.length && liveAnim(TURN.anims[0]);
+    /* reduced: a press during the fade finishes it, then starts the next */
+    if (running && !anim) { TURN.anims.forEach(function (a) { try { a.finish(); } catch (e) { /* gone */ } }); running = false; }
+    if (running) {
+      if (to && to === from) return;                 /* it is already on its way there */
       to = from === "front" ? "back" : "front";
-      at = Math.max(0, e - half);
-    } else if (from !== to) {
-      TURN = anim ? turnAnim(card, from, to) : reducedTurn(card, to);
-    } else return;
+      var now = turnNow(TURN);
+      TURN.anims.forEach(function (a) { a.cancel(); });
+      TURN = turnBackPath(card, now.a0, now.v, to);
+      at = crossing(TURN.f, TURN.d);
+    } else {
+      to = to || (from === "front" ? "back" : "front");
+      if (to === from) return;
+      if (anim) { TURN = turnPath(card, to === "back" ? anglePath(0, 180, TURN_V, 3, 900) : anglePath(180, 0, -TURN_V, 3, 900), 900, "turn"); at = crossing(TURN.f, 900); }
+      else { TURN = { anims: reducedTurn(card, to), f: null, d: 220, card: card }; at = 110; }
+    }
     setFace(card, to);
     var b = $("[data-turn]");
     if (b) b.setAttribute("aria-pressed", to === "back" ? "true" : "false");
@@ -2185,60 +2303,177 @@ html.anim .env-sealed .o-card { visibility: visible; }
     say(to === "back" ? "The back of the card is showing. It holds your code, with Copy code under it." : "The front of the card is showing.");
   }
 
-  /* START: the card's paper becomes the page. Navigation begins at the
-     press; the card's words fade (80, 140); a sheet of its paper grows from
-     the card to the whole page (140, 560 travel); the App's sign-up page is
-     there at 700 (140). Still by 840, and it never holds the next page. */
+  /* START (spec W3 4.8): a sheet that stays a sheet. 900 from the press.
+       0    the address changes; Start gives (80); every part of the leaving
+            page that does not hold the object fades (140); the light goes (360)
+       0    a sheet of the card's own stock starts exactly over what the couple
+            were looking at and comes towards them, scaled whole, to cover the
+            page (900 travel); the one seal that showed flies on its own, on
+            the sampled path "seal-start", to the stand-in's seal (900)
+       80   the sheet's paper comes up over the source (140); from the cover
+            its indigo holds, then goes (300, 360)
+       480  the stand-in's words arrive, each once the sheet is under it (220)
+       760  the stand-in's ground and its band (140); 900 its seal, and the
+            leaving page, the sheet and the flying seal are gone
+     A turn in progress settles on its nearer face under the sheet; an
+     opening in progress is ended by W2's tail. Reduced motion: the stand-in
+     fades in over 140 above the leaving page. */
   function leavingHTML(st, turned) {
     var held = st === "opening" || st === "out", sealed = st === "sealed" || st === "pressing";
     var m = coupleHTML(turned, sealed ? "sealed" : "settled");
     return held ? m.replace('data-cp-open="settled"', 'data-cp-open="settled" data-held') : m;
   }
   function startHTML(withLeave, st, turned) {
-    var su = '<div class="su g-paper" data-su><div class="su-band"><p class="lab">Stand-in · the App\'s sign-up page</p><p class="lab su-host">app.signalstudio.ie</p></div>' +
-      '<div class="su-in"><span class="wm">signal studio</span><div class="su-msg" data-su-msg><span class="su-obj" data-object aria-hidden="true"><span class="su-seal"></span><i class="su-edge"></i></span>' +
-      '<h1 class="h28" id="head" tabindex="-1" data-head>Make your account, and your plan starts.</h1>' +
-      '<p class="p15">Use any email address you like. Your plan is there when you are in. Add your partner from inside it.</p></div>' +
-      '<div class="su-form"><p class="s13">The App\'s own sign-up form goes here. This study draws no fields.</p></div></div></div>';
+    var su = '<div class="su g-paper" data-su><i class="su-bg" data-su-bg aria-hidden="true"></i><div class="su-band" data-su-late><p class="lab">Stand-in · the App\'s sign-up page</p><p class="lab su-host">app.signalstudio.ie</p></div>' +
+      '<div class="su-in"><span class="wm" data-su-in>signal studio</span><div class="su-msg" data-su-msg><span class="su-obj" data-object aria-hidden="true"><span class="su-seal" data-su-seal></span><i class="su-edge" data-su-in></i></span>' +
+      '<h1 class="h28" id="head" tabindex="-1" data-head data-su-in>Make your account, and your plan starts.</h1>' +
+      '<p class="p15" data-su-in>Use any email address you like. Your plan is there when you are in. Add your partner from inside it.</p></div>' +
+      '<div class="su-form" data-su-in><p class="s13">The App\'s own sign-up form goes here. This study draws no fields.</p></div></div></div>';
     if (!withLeave) return '<div class="cp-page g-ink">' + su + "</div>";
-    return '<div class="cp-page g-ink"><div class="leave" data-leave>' + leavingHTML(st || "settled", turned) + '</div><i class="paper" data-paper aria-hidden="true"></i>' + su + "</div>";
+    return '<div class="cp-page g-ink"><div class="leave" data-leave>' + leavingHTML(st || "settled", turned) + '</div>' +
+      '<div class="paper" data-paper aria-hidden="true"><div class="paper-in" data-paper-in><i class="paper-ink" data-paper-ink></i></div></div>' + su + "</div>";
+  }
+  /* the one seal painted in the couple's page, and its box as the eye sees it: centre, unscaled side, scale and turn */
+  function shownSeal(root) {
+    var best = null;
+    $$(".seal", root).forEach(function (s) {
+      if (best) return;
+      var o = 1, k = 1, rot = 0, hid = false;
+      for (var e = s; e && e.nodeType === 1; e = e.parentElement) {
+        var cs = getComputedStyle(e);
+        o *= +cs.opacity;
+        if (cs.visibility === "hidden" || cs.display === "none") hid = true;
+        if (e.classList.contains("face") && e.hasAttribute("aria-hidden")) hid = true;
+        if (cs.transform && cs.transform !== "none") { var m = new DOMMatrix(cs.transform); k *= Math.hypot(m.a, m.b); rot += Math.atan2(m.b, m.a) * 180 / Math.PI; }
+      }
+      var r = s.getBoundingClientRect();
+      if (hid || o <= 0.05 || !r.width) return;
+      best = { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: s.offsetWidth * k, rot: rot };
+    });
+    return best;
+  }
+  /* the showing face's own square at rest, from layout and not from the screen (a turned card projects it):
+     the front's seat, or that seat mirrored across the card's centre line for the cover */
+  function seatBox(card, face) {
+    var seat = $("[data-seal-seat]", card), oc = $(".o-card", card); if (!seat || !oc) return null;
+    var pl = seat.parentNode, x = seat.offsetLeft + pl.offsetLeft, y = seat.offsetTop + pl.offsetTop, w = seat.offsetWidth, r = oc.getBoundingClientRect();
+    var cx = face === "back" ? r.left + oc.offsetWidth - x - w / 2 : r.left + x + w / 2;
+    return { cx: cx, cy: r.top + y + w / 2, w: w, rot: 0 };
   }
   function playStart() {
-    var face = ($("#card") || { getAttribute: function () { return "front"; } }).getAttribute("data-face");
+    var card0 = $("#card"), face = card0 ? card0.getAttribute("data-face") : "front";
     var st = openStateNow(), pose = anim && (st === "opening" || st === "out") ? readPose() : null;
+    /* a turn in progress: its angle and speed, and the face it is nearer */
+    var mid = anim && TURN && TURN.f && card0 && TURN.card === card0 && TURN.anims.length && liveAnim(TURN.anims[0]) ? turnNow(TURN) : null;
+    if (mid) face = mid.a0 < 90 ? "front" : "back";
+    /* the seal the eye sees, read before the repaint */
+    var sb = anim && card0 && !mid ? shownSeal(card0) : null;
     idleStop();
     /* the opening ends by the repaint: its animations go with the page they were on, and its tail takes over */
     var old = MOMENT; MOMENT = []; AFTER = []; old.forEach(function (a) { try { a.cancel(); } catch (e) { /* gone */ } });
+    if (TURN) { TURN.anims.forEach(function (a) { try { a.cancel(); } catch (e) { /* gone */ } }); TURN = null; }
     ARRIVE = []; OPENED = true;
     paint(startHTML(true, st, face === "back"), "start");
-    var leave = $("[data-leave]"), card = $("#card"), su = $("[data-su]"), paper = $("[data-paper]");
+    var leave = $("[data-leave]"), card = $("#card", leave), su = $("[data-su]"), paper = $("[data-paper]");
+    /* W1 4.11: the leaving page cannot be reached and holds no second id; focus is on the stand-in's head at the press */
+    leave.setAttribute("inert", ""); leave.setAttribute("aria-hidden", "true");
+    $$("[id]", leave).forEach(function (el) { if (el.id !== "card") el.removeAttribute("id"); });
+    var h = $("#head", su); if (h) h.focus({ preventScroll: true });
     if (card && (st === "sealed" || st === "pressing") && PLAN) { card.style.setProperty("--o0", PLAN.o0 + "px"); card.style.setProperty("--d1", PLAN.d1 + "px"); }
     if (face === "back" && card) setFace(card, "back");
-    after(function () { var l = $("[data-leave]"); if (l) l.remove(); var p = $("[data-paper]"); if (p) p.remove(); var h = $("#head"); if (h) h.focus({ preventScroll: true }); });
+    after(function () { $$("[data-leave], [data-paper], [data-fly-su]").forEach(function (x) { x.remove(); }); });
     if (!anim) {
-      if (leave) leave.remove();
-      su.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: EASE });
+      /* the stand-in, whole, fades in above the leaving page, which goes only after */
+      fade(su, { d: 140 });
       landWhenDone();
       return;
     }
-    var f = paperSource(card);
-    var pr = $("#app").getBoundingClientRect(), r = f.getBoundingClientRect();
-    paper.style.left = (r.left - pr.left) + "px"; paper.style.top = (r.top - pr.top) + "px";
+    /* every seal of the leaving page is hidden in the frame of the repaint; one flies instead. A card
+       still turning keeps its own seal until the flying one is whole (220), under the paper by then */
+    $$(".seal", leave).forEach(function (s) {
+      if (mid && card && card.contains(s)) A(s, [{ opacity: 1 }, { opacity: 0 }], { d: 0, delay: 220, fill: "forwards" });
+      else s.style.opacity = "0";
+    });
+    var src = paperSource(card), r = src.getBoundingClientRect(), host = paper.offsetParent || $("#app"), hr = host.getBoundingClientRect();
+    /* a card still rising is read where it is on screen, cut at the floor; it holds there under the sheet (tailOpen) */
+    var yr = pose && pose.card && pose.card.t && pose.card.t !== "none" ? new DOMMatrix(pose.card.t).m42 : 0, camEl = yr ? $(".o-cam", card) : null;
+    if (yr && camEl) {
+      var floor = camEl.getBoundingClientRect().bottom;
+      r = { left: r.left, top: r.top + yr, width: r.width, height: Math.min(r.height, floor - (r.top + yr)) };
+    }
+    paper.style.left = (r.left - hr.left) + "px"; paper.style.top = (r.top - hr.top) + "px";
     paper.style.width = r.width + "px"; paper.style.height = r.height + "px";
-    var sx = innerWidth / r.width, sy = innerHeight / r.height, tx = pr.left - r.left, ty = pr.top - r.top + scrollY;
-    /* mid-opening the card is still travelling home: the paper rides with it, under its growth, so no band or lip shows */
-    var y0 = pose && pose.card && pose.card.t && pose.card.t !== "none" ? new DOMMatrix(pose.card.t).m42 : 0;
-    if (y0) sampled("card-home", paper, 360, 0, function (t) { return { transform: "translateY(" + (y0 * (1 - sm5(t))).toFixed(2) + "px)" }; });
+    var pin = $("[data-paper-in]", paper), ink = $("[data-paper-ink]", paper), scs = getComputedStyle(src);
+    pin.style.borderRadius = scs.borderRadius;
+    var cover = src.classList.contains("face-back");
+    if (cover) { ink.style.backgroundColor = scs.backgroundColor; ink.style.backgroundImage = scs.backgroundImage; }
+    /* the view: the visible viewport, in viewport coordinates */
+    var probe = document.getElementById("svh");
+    var v = { w: document.documentElement.clientWidth, h: (probe && probe.offsetHeight) || innerHeight };
+    var S = 1.04 * Math.max(v.w / r.width, v.h / r.height);
+    var tx = v.w / 2 - (r.left + r.width / 2), ty = v.h / 2 - (r.top + r.height / 2);
+    /* the stand-in is painted in its final layout from the first frame: its boxes are true now */
+    function inkBox(el) {
+      var c = el.children.length ? Array.prototype.slice.call(el.children) : [el], b = { l: 1e9, t: 1e9, r: -1e9, b: -1e9 };
+      c.forEach(function (x) { var q = x.getBoundingClientRect(); b.l = Math.min(b.l, q.left); b.t = Math.min(b.t, q.top); b.r = Math.max(b.r, q.right); b.b = Math.max(b.b, q.bottom); });
+      return b;
+    }
+    function ready(item) {           /* the first step at which the sheet is under an item */
+      var b = inkBox(item);
+      for (var t = 480; t < 680; t += 40) {
+        var p = TRAVEL_AT(t / 900), s = 1 + (S - 1) * p, cxp = r.left + r.width / 2 + tx * p, cyp = r.top + r.height / 2 + ty * p;
+        if (b.l >= cxp - r.width * s / 2 + 2 && b.r <= cxp + r.width * s / 2 - 2 && b.t >= cyp - r.height * s / 2 + 2 && b.b <= cyp + r.height * s / 2 - 2) return t;
+      }
+      return 680;
+    }
+    var items = $$("[data-su-in]", su).map(function (el, i) { return { el: el, i: i, at: ready(el) }; });
+    var suSeal = $("[data-su-seal]", su), tb = suSeal ? suSeal.getBoundingClientRect() : null;
+    /* the leaving page */
+    var keep = [];
+    (function walk(el) { Array.prototype.forEach.call(el.children, function (c) { if (c.contains(card)) { if (c !== card) walk(c); } else keep.push(c); }); })($(".cp-page", leave));
     A($("[data-start]", leave), [{ transform: "scale(0.98)" }, { transform: "none" }], { d: 80 });
-    $$("[data-w], [data-hint], [data-open-cap]", leave).forEach(function (el) { A(el, [{ opacity: 1 }, { opacity: 0 }], { d: 140 }); });
-    $$(f.classList.contains("o-body") ? ".o-body > p" : ".plate, .cover", f.classList.contains("o-body") ? card : f).forEach(function (x) { A(x, [{ opacity: 1 }, { opacity: 0 }], { d: 140, delay: 80 }); });
-    A(paper, [{ opacity: 0 }, { opacity: 1 }], { d: 140, delay: 140 });
-    A(paper, [{ transform: "none" }, { transform: "translate(" + tx + "px, " + ty + "px) scale(" + sx.toFixed(4) + ", " + sy.toFixed(4) + ")" }], { d: 560, delay: 140, e: "travel", composite: y0 ? "add" : undefined });
-    A($(".obj-light", card), [{ opacity: 1 }, { opacity: 0 }], { d: 360 });
-    A(su, [{ opacity: 0 }, { opacity: 1 }], { d: 140, delay: 700 });
-    A($("[data-su-msg]"), [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { d: 140, delay: 700 });
-    A(leave, [{ opacity: 1 }, { opacity: 1 }], { d: 900, fill: "backwards" });
-    A(leave, [{ visibility: "visible" }, { visibility: "hidden" }], { d: 0, delay: 840 });
+    keep.concat($$("[data-open-cap]", leave)).forEach(function (el) { A(el, [{ opacity: 1 }, { opacity: 0 }], { d: 140 }); });
+    [$(".obj-light", card), $(".obj-glow", card)].forEach(function (el) { A(el, [{ opacity: 1 }, { opacity: 0 }], { d: 360 }); });
+    /* the sheet */
+    A(paper, [{ transform: "translate(0px, 0px) scale(1)" }, { transform: "translate(" + tx.toFixed(1) + "px, " + ty.toFixed(1) + "px) scale(" + S.toFixed(4) + ")" }], { d: 900, e: "travel" });
+    /* the paper comes up over the source at 80 in every case (4.8) */
+    A(pin, [{ opacity: 0 }, { opacity: 1 }], { d: 140, delay: 80 });
+    if (cover) A(ink, [{ opacity: 1 }, { opacity: 0 }], { d: 360, delay: 300 });
+    var fromSeat = !sb;
+    if (!sb) sb = seatBox(card, face);
+    /* a turn in progress carries on to its nearer face and settles; the card goes under the sheet once the sheet is whole */
+    if (mid) {
+      TURN = turnBackPath(card, mid.a0, mid.v, face);
+      A($(".o-card", card), [{ opacity: 1 }, { opacity: 0 }], { d: 140, delay: 220 });
+    }
+    /* the stand-in */
+    items.sort(function (a, b) { return a.at - b.at || a.i - b.i; })
+      .forEach(function (x, k) { A(x.el, [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { d: 220, delay: Math.min(680, Math.max(x.at, 480 + 40 * k)) }); });
+    $$("[data-su-bg], [data-su-late]", su).forEach(function (el) { A(el, [{ opacity: 0 }, { opacity: 1 }], { d: 140, delay: 760 }); });
+    /* the seal: from where the eye saw it (or the showing face's own square) to the stand-in's */
+    if (sb && tb) {
+      A(suSeal, [{ opacity: 0 }, { opacity: 1 }], { d: 0, delay: 900 });
+      var fly = document.createElement("div"), ob = card.classList.contains("is-s") ? "s" : card.classList.contains("is-m") ? "m" : "xl";
+      fly.className = "fly obj is-" + ob; fly.setAttribute("data-fly-su", ""); fly.setAttribute("aria-hidden", "true");
+      var app = $("#app"), ar = app.getBoundingClientRect();
+      fly.style.left = (sb.cx - sb.w / 2 - ar.left) + "px"; fly.style.top = (sb.cy - sb.w / 2 - ar.top) + "px";
+      fly.style.width = sb.w + "px"; fly.style.height = sb.w + "px";
+      fly.innerHTML = '<div class="fly-x"><div class="fly-s">' + sealHTML("f") + "</div></div>";
+      app.appendChild(fly);
+      var ddx = (tb.left + tb.width / 2) - sb.cx, ddy = (tb.top + tb.height / 2) - sb.cy;
+      var dist = Math.hypot(ddx, ddy), go = Math.min(dist, 576), g1 = dist ? 1 - go / dist : 0, k1 = tb.width / sb.w, r0 = sb.rot;
+      sampled("seal-start", $(".fly-x", fly), 900, 0, function (t) { var u = g1 + (1 - g1) * sm5(t);
+        return { transform: "translate(" + (ddx * u).toFixed(1) + "px, " + (ddy * u).toFixed(1) + "px)" }; });
+      sampled("seal-start", $(".fly-s", fly), 900, 0, function (t) { var u = sm5(t);
+        return { transform: "scale(" + (1 + (k1 - 1) * u).toFixed(4) + ")" + (r0 ? " rotate(" + (r0 * (1 - u)).toFixed(2) + "deg)" : "") }; });
+      /* it is lifted as it goes, and set down at the end */
+      var rest = $(".seal-sh.is-rest", fly), up = $(".seal-sh.is-up", fly);
+      A(rest, [{ opacity: 1 }, { opacity: 0 }], { d: 220 });
+      A(up, [{ opacity: 0 }, { opacity: 1 }], { d: 220 });
+      A(up, [{ opacity: 1 }, { opacity: 0 }], { d: 220, delay: 680, fill: "forwards" });
+      A(rest, [{ opacity: 0 }, { opacity: 1 }], { d: 220, delay: 680, fill: "forwards" });
+      if (fromSeat || g1 > 0) A(fly, [{ opacity: 0 }, { opacity: 1 }], { d: 140, delay: 80 });
+    } else if (suSeal) A(suSeal, [{ opacity: 0 }, { opacity: 1 }], { d: 140, delay: 760 });
     if (pose) tailOpen(pose);
     landWhenDone();
   }
@@ -2376,7 +2611,11 @@ html.anim .env-sealed .o-card { visibility: visible; }
     if (t.matches("[data-email-body] a")) { e.preventDefault(); history.replaceState(null, "", "?scene=redeem"); go("redeem", true); return; }
     if (t.matches("[data-copy]")) { doCopy(t); return; }
     if (t.matches("[data-open]")) { var by = e.detail === 0 && !fromCaption ? "key" : fromCaption ? "caption" : "press"; fromCaption = false; openEnvelope(by); return; }
-    if (t.matches("[data-turn]")) { turn(); return; }
+    if (t.matches("[data-turn]")) {
+      /* a press from the keyboard has no pointer to answer it: the card gives and comes back as one 220 */
+      if (e.detail === 0 && anim) A($("#card .arrive"), [{ transform: "none" }, { transform: "scale(0.985)", offset: 0.36 }, { transform: "none" }], { d: 220, free: true, fill: "none" });
+      turn(); return;
+    }
     if (t.matches(".o-card")) { turn(); return; }
     if (t.matches("[data-press]")) { settleMoment(); history.replaceState(null, "", "?scene=handover" + (O.nav ? "&nav=1" : "")); playPress(); var c = $("[data-copy]"); if (c) c.focus({ preventScroll: true }); return; }
     if (t.matches('[data-act="show"]')) { openShow(t); return; }
@@ -2438,7 +2677,24 @@ html.anim .env-sealed .o-card { visibility: visible; }
       var page = $("[data-cp-open]"), ob = $("#card"), st = openStateNow();
       if (page && ob && (st === "opening" || st === "out")) { var o = ms >= (anim ? LAND : 1120); page.setAttribute("data-cp-open", o ? "out" : "opening"); ob.setAttribute("data-open-state", o ? "out" : "opened"); }
     },
-    turn: function () { turn(); },
+    turn: function (to) { turn(to === "front" || to === "back" ? to : undefined); },
+    /* the handover's press, with no timer: the state before it, then the press as W5a built it */
+    press: function () { O.show = false; settleAll(); history.replaceState(null, "", "?scene=handover" + (O.nav ? "&nav=1" : "")); paint(handHTML(false), "handover"); playPress(); },
+    /* the couple's page, then the hand-off at once: from the front (W2's ?opened=1), the back, or the sealed envelope */
+    start: function (from) {
+      settleAll(); idleStop(); ARRIVE = []; TURN = null;
+      OPENED = from !== "sealed";
+      paint(from === "sealed" ? coupleHTML(false, "sealed") : coupleHTML(from === "back", "settled"), "redeem");
+      history.replaceState(null, "", "?scene=start" + (O.nav ? "&nav=1" : ""));
+      playStart();
+    },
+    /* a fresh turn set to ms, then the second press: the return path is at its time 0 */
+    reverseAt: function (ms) {
+      var c = $("#card"); if (!c) return;
+      turn(c.getAttribute("data-face") === "back" ? "front" : "back");
+      if (TURN) TURN.anims.forEach(function (a) { a.currentTime = ms; });
+      turn();
+    },
     open: function (by) { openEnvelope(by || "api"); },
     get openState() {
       if (O.scene !== "redeem" && O.scene !== "flipped") return null;
@@ -2452,7 +2708,13 @@ html.anim .env-sealed .o-card { visibility: visible; }
       out.cap = null; out.form = anim && p.ok ? "motion" : "stills"; return out;
     },
     sealSeat: sealSeat,
-    motion: { open: { flap: FLAP, rise: RISE, land: LAND, hit: HIT, total: 2400, reduced: 1560 } },
+    motion: Object.freeze({
+      mint: { desk: { land: 920, hit: 1000, total: 1400 }, phone: { land: 420, hit: 500, total: 900 }, wave: { near: 16, ring: 32, roll: 72, row: 112 } },
+      turn: { d: 900, edge: crossing(anglePath(0, 180, TURN_V, 3, 900), 900) },
+      start: { total: 900 },
+      open: { flap: FLAP, rise: RISE, land: LAND, hit: HIT, total: 2400, reduced: 1560 },
+      sampled: SAMPLED.slice(),
+    }),
   };
 
   /* ── boot: mint and redeem play on load; every other scene opens settled ─ */
@@ -2471,7 +2733,13 @@ html.anim .env-sealed .o-card { visibility: visible; }
     } else if (O.scene === "redeem" && openStateNow() === "sealed") {
       play(O.scene);   /* play() arms the idle timer once the arrival has ended */
     } else if (O.scene !== "redeem") play(O.scene);
-  } else if (O.at !== null) play(O.scene);
+  } else if (O.at !== null && O.scene === "flipped") {
+    /* the front, then the turn to the back, paused at ms */
+    var fc = $("#card"); setFace(fc, "front"); setHint("front"); var tbn = $("[data-turn]"); if (tbn) tbn.setAttribute("aria-pressed", "false");
+    turn("back"); __gift.at(O.at);
+  } else if (O.at !== null && O.scene === "handover") { __gift.press(); __gift.at(O.at); }
+  else if (O.at !== null && O.scene === "start") { var sf = Q.get("from"); __gift.start(sf === "back" || sf === "sealed" ? sf : "front"); __gift.at(O.at); }
+  else if (O.at !== null) play(O.scene);
   else if (O.scene === "email" && !O.first) fontsIn.then(function () { playEmail(); });
 })();
 </script>

@@ -949,7 +949,8 @@ async function witness(g, size, name, ctx) {
 }
 /* the stepped series of a moment (M6), one per size, kept for every row that reads it */
 async function series(g, size, name, probe, ctx) {
-  g.ser = g.ser || {}; const key = (ctx || "desk") + size + name; if (g.ser[key]) return g.ser[key];
+  /* the key holds the probe: two probes of one moment are two series (END-07.start reads the seals, P.start the paper) */
+  g.ser = g.ser || {}; const key = (ctx || "desk") + size + name + "|" + probe.toString(); if (g.ser[key]) return g.ser[key];
   const m = MOMENTS[name], page = await g.load(ctx || "desk", size, m.q, m.wait ? { wait: "commit" } : {});
   const v = await stepMoment(page, { trigger: m.trigger, wait: m.wait, probe, step: L("sampleMs") });
   g.ser[key] = v; return v;
@@ -1067,7 +1068,8 @@ def({ id: "MOT-05", section: "MOT", owner: "W3", closes: ["R04", "decision 3"], 
     out.push(R("MOT-05", "mint", size, ok(w.total <= lim), { total: w.total }, "<= " + lim)); } return out; } });
 def({ id: "MOT-01", section: "MOT", owner: "W3", closes: ["15", "MO-02"], sizes: DESK, scenes: ["mint", "print", "start"], limit: "peak10 of each large part at most its L1 limit (speed.large)",
   run: async (g) => { const out = [];
-    const jobs = [...DESK.map((s) => [s, "mint", P.mint, (v) => v.b, "env-body"]), ...D1ONLY.map((s) => [s, "print", P.print, (v) => v.p, "sheet-box"]), ...D1ONLY.map((s) => [s, "start", P.start, (v) => v.p, "paper"])];
+    /* the hand-off's sheet is judged by its centre (W3 section 7: a growing sheet is judged by L4, MOT-10); the box keeps its size for the limit */
+    const jobs = [...DESK.map((s) => [s, "mint", P.mint, (v) => v.b, "env-body"]), ...D1ONLY.map((s) => [s, "print", P.print, (v) => v.p, "sheet-box"]), ...D1ONLY.map((s) => [s, "start", P.start, (v) => v.p && [v.p[0] + v.p[2] / 2, v.p[1] + v.p[3] / 2, v.p[2], v.p[3]], "paper"])];
     for (const [size, name, probe, pick, role] of jobs) { const sr = await series(g, size, name, probe); const ge = guard("MOT-01", name, size, sr.rows, pick, { role }); if (ge) { out.push(ge); continue; }
       const v = l1(sr.rows, pick); const zp = zeroPeak("MOT-01", name, size, v.peak10, role, { role }); if (zp) { out.push(zp); continue; }
       out.push(R("MOT-01", name, size, ok(v.worstShare <= 1), v, "<= " + Math.round(v.limit), { role, at: v.at, moment: name })); }
@@ -1137,11 +1139,13 @@ def({ id: "MOT-10", section: "MOT", owner: "W3", closes: ["7", "MO-08"], sizes: 
     return out; } });
 /* real input, with a live sampler started before it in the page; times are counted from the input event itself */
 async function liveAround(page, probe, ms, act) {
-  await page.evaluate(({ probe, ms }) => { const G = window.__gate; G.inT = null; const on = () => { if (G.inT == null) G.inT = performance.now(); };
+  await page.evaluate(({ probe, ms }) => { const G = window.__gate; G.inT = null; G.clT = null; const on = () => { if (G.inT == null) G.inT = performance.now(); };
     ["pointerdown", "keydown"].forEach((t) => addEventListener(t, on, { capture: true, once: true }));
+    /* the click that a pointer's release makes: the turn begins there, not at the pointer's press */
+    addEventListener("click", () => { if (G.clT == null) G.clT = performance.now(); }, { capture: true, once: true });
     const pr = eval("(" + probe + ")"); G.t00 = performance.now(); window.__live = G.live((t) => pr(G, t), ms); }, { probe: probe.toString(), ms });
   await act();
-  return page.evaluate(async () => { const r = await window.__live; const G = window.__gate; return { ...r, inT: G.inT == null ? null : G.inT - G.t00 }; });
+  return page.evaluate(async () => { const r = await window.__live; const G = window.__gate; return { ...r, inT: G.inT == null ? null : G.inT - G.t00, clT: G.clT == null ? null : G.clT - G.t00 }; });
 }
 const at = (rows, t, f) => { let best = null; for (const r of rows) if (r[0] <= t) best = r; return best ? f(best[1]) : null; };
 def({ id: "MOT-08", section: "MOT", owner: "W3", closes: ["28", "MO-04"], sizes: D1ONLY, scenes: ["redeem"], limit: "at least turn.minDegAt100 at 100 ms; a press answer of turn.pressScale within turn.pressWithinMs, by pointer and by Enter",
@@ -1153,8 +1157,10 @@ def({ id: "MOT-08", section: "MOT", owner: "W3", closes: ["28", "MO-04"], sizes:
       if (lv.inT == null || lv.late / lv.rows.length > PL("M7.lateShare")) { out.push(R("MOT-08", "redeem", size, "not-run", { why: lv.inT == null ? "no input seen" : "machine busy" }, "", { role: how })); continue; }
       const rows = lv.rows.map((r) => [r[0] - lv.inT, r[1]]).filter((r) => r[0] >= 0);
       const ge = guard("MOT-08", "redeem", size, rows, (v) => v[0], { role: how }); if (ge) { out.push(ge); continue; }
-      const deg100 = at(rows, PL("MOT-08.atMs")[1], (v) => v[0]), minScale = Math.min(...rows.filter((r) => r[0] <= L("turn.pressWithinMs")).map((r) => r[1][1]));
-      out.push(R("MOT-08", "redeem", size, ok(deg100 >= L("turn.minDegAt100") && minScale <= L("turn.pressScale")), { deg100, deg80: at(rows, PL("MOT-08.atMs")[0], (v) => v[0]), minScale }, "", { role: how })); }
+      /* the press answer is timed from the input; the angle from the click that starts the turn (for a pointer, its release after the hold) */
+      const t0 = lv.clT != null ? lv.clT : lv.inT, turnRows = lv.rows.map((r) => [r[0] - t0, r[1]]).filter((r) => r[0] >= 0);
+      const deg100 = at(turnRows, PL("MOT-08.atMs")[1], (v) => v[0]), minScale = Math.min(...rows.filter((r) => r[0] <= L("turn.pressWithinMs")).map((r) => r[1][1]));
+      out.push(R("MOT-08", "redeem", size, ok(deg100 >= L("turn.minDegAt100") && minScale <= L("turn.pressScale")), { deg100, deg80: at(turnRows, PL("MOT-08.atMs")[0], (v) => v[0]), minScale, clickAfterInputMs: lv.clT != null ? Math.round(lv.clT - lv.inT) : null }, "", { role: how })); }
     return out; } });
 def({ id: "MOT-09", section: "MOT", owner: "W3", closes: ["MO-10"], sizes: D1ONLY, scenes: ["redeem"], limit: "a reversal at most turn.reverseMaxDegPerS, neighbouring frames within turn.reverseMaxStepDegPerS; .rate: only the rates of limits.rate",
   run: async (g) => { const page = await g.load("desk", SZ.D1, ST.redeem.q);
@@ -1167,7 +1173,8 @@ def({ id: "MOT-09", section: "MOT", owner: "W3", closes: ["MO-10"], sizes: D1ONL
     const peak = Math.max(...sp.map((x) => Math.abs(x[1]))); let step = 0; for (let i = 1; i < sp.length; i++) step = Math.max(step, Math.abs(sp[i][1] - sp[i - 1][1]));
     const off = v.rates.filter((r) => !L("rate").some((e) => e.how === r.how && e.roles.includes(r.role)));
     return [ge ? ge : busy ? R("MOT-09", "redeem", SZ.D1, "not-run", { why: "machine busy" }) : R("MOT-09", "redeem", SZ.D1, ok(peak <= L("turn.reverseMaxDegPerS") && step <= L("turn.reverseMaxStepDegPerS")), { peak, step, first: sp.slice(0, 3).map((x) => Math.round(x[1])) }),
-      R("MOT-09.rate", "redeem", SZ.D1, ok(v.rates.length > 0 && !off.length), { rates: v.rates.map((r) => r.how + ":" + r.role), off: off.length })];
+      /* J22: the second press no longer calls reverse(), so no rate change is logged; any that is must be one limits.rate allows */
+      R("MOT-09.rate", "redeem", SZ.D1, ok(!off.length), { rates: v.rates.map((r) => r.how + ":" + r.role), off: off.length })];
   } });
 def({ id: "MOT-11", section: "MOT", owner: "W1", closes: ["7", "R09"], sizes: D1ONLY, scenes: ["start"], limit: "200 ms after start: leaving inert and hidden, no duplicate id, one h1, focus not inside leaving",
   run: async (g) => { const page = await g.load("desk", SZ.D1, ST.redeem.q); await clickRole(g, "start"); await page.waitForTimeout(PL("MOT-11.atMs"));
@@ -1249,9 +1256,23 @@ def({ id: "OPEN-01", section: "OPEN", owner: "W2", closes: ["2", "decision 1"], 
       if (!v) { out.push(R("OPEN-01", "redeem", size, "absent", "no flap or seal")); continue; }
       out.push(R("OPEN-01", "redeem", size, ok(v.flapMovesAtMs == null && v.sealGoneAtMs == null && PHASE[v.phase] === "waiting" && v.runningAfter === 0), v, "sealed to " + L("opening.sealedForMs") + " ms; nothing running after the arrival")); }
     return out; } });
-def({ id: "OPEN-02", notBuilt: "W2: the probe of open-btn (tag, name, M4, M5, Enter and Space to phase done) is written when the role lands", section: "OPEN", owner: "W2", closes: ["2", "CN-01"], sizes: D1ONLY, scenes: ["redeem"], limit: "open-btn: a named button, whole on the hit-map, a target, Enter and Space open it",
-  run: async (g) => { const out = []; for (const size of D1ONLY) { await g.load("desk", size, SEALED.q); const v = await g.ev(() => !!window.__gate.q("open-btn"));
-    out.push(R("OPEN-02", "redeem", size, v ? "error" : "absent", v ? "probe not built until the role lands" : "no role open-btn")); } return out; } });
+def({ id: "OPEN-02", section: "OPEN", owner: "W2", closes: ["2", "CN-01"], sizes: D1ONLY, scenes: ["redeem"], limit: "open-btn: a named button, whole on the hit-map, a target, Enter and Space open it",
+  run: async (g) => { const out = [];
+    for (const size of D1ONLY) { await g.load("desk", size, SEALED.q);
+      const v = await g.ev(() => { const G = window.__gate, e = G.q("open-btn"); if (!e) return null;
+        const lab = e.getAttribute("aria-label") || (e.getAttribute("aria-labelledby") || "").split(/\s+/).map((id) => { const t = id && document.getElementById(id); return t ? t.textContent.trim() : ""; }).join(" ").trim() || [...(e.labels || [])].map((l) => l.textContent.trim()).join(" ").trim() || e.textContent.trim();
+        const hit = G.hit(e, true), tg = G.target(e, true); scrollTo(0, 0); return { tag: e.tagName, type: e.getAttribute("type"), name: lab, hit: hit.ok, of: hit.of, target: tg }; });
+      if (!v) { out.push(R("OPEN-02", "redeem", size, "absent", "no role open-btn")); continue; }
+      const keys = {};
+      for (const key of ["Enter", "Space"]) { await g.load("desk", size, SEALED.q);
+        keys[key] = await g.ev(async (key) => { const G = window.__gate; G.q("open-btn").focus(); return key; }, key);
+        await g.cur.page.keyboard.press(key === "Space" ? " " : "Enter");
+        await g.cur.page.waitForTimeout(PL("wait.readMs"));
+        keys[key] = await g.ev(() => { const moving = window.__gift.openState; window.__gift.settle(); return { during: moving, after: window.__gift.openState }; }); }
+      const all = L("hit.cols") * L("hit.rows"), min = L("hit.minTarget");
+      const pass = v.tag === "BUTTON" && !!v.name && v.hit === all && v.target.w >= min && v.target.h >= min && ["Enter", "Space"].every((k) => PHASE[keys[k].after] === "done" && PHASE[keys[k].during] !== "waiting");
+      out.push(R("OPEN-02", "redeem", size, ok(pass), { tag: v.tag, name: v.name, hit: v.hit + " of " + all, target: v.target, enter: keys.Enter, space: keys.Space }, "a named button; " + all + " of " + all + "; at least " + min + " by " + min + "; Enter and Space reach done")); }
+    return out; } });
 def({ id: "OPEN-03", section: "OPEN", owner: "W2", closes: ["2", "C-04"], sizes: D1ONLY, scenes: ["redeem"], limit: "a tap or click on the seal while waiting never turns the card or cuts the envelope away",
   run: async (g) => { const out = [];
     for (const size of D1ONLY) { const page = await g.load("desk", size, SEALED.q, { settle: false });
@@ -1327,8 +1348,18 @@ def({ id: "OPEN-10", section: "OPEN", owner: "W2", closes: ["decision 3"], sizes
     if (!arrival.open) { out.push(R("OPEN-10", "redeem", size, "absent", { why: "no __gift.open", legacyArrivalMs: arrival.total })); continue; }
     const w = await witness(g, size, "opening"); const ge = w.anims.length ? null : R("OPEN-10", "redeem", size, "error", "nothing to measure: open() logged no animation"); if (ge) { out.push(ge); continue; }
     out.push(R("OPEN-10", "redeem", size, ok(w.total <= L("opening.totalMaxMs") && arrival.total <= L("opening.sealedArrivalMaxMs")), { total: w.total, sealedArrival: arrival.total }, "opening <= " + L("opening.totalMaxMs") + "; sealed arrival <= " + L("opening.sealedArrivalMaxMs"))); } return out; } });
-def({ id: "OPEN-11", notBuilt: "W2: the ?opened=1 against open()+settle rect comparison is written when open() and ?opened=1 land", section: "OPEN", owner: "W2", closes: ["protects the settled runs"], sizes: D1ONLY, scenes: ["redeem"], limit: "?opened=1 paints what open() and settle paint, within OPEN-11.rectPx",
-  run: async (g) => { const out = []; for (const size of D1ONLY) { await g.load("desk", size, SEALED.q); out.push(R("OPEN-11", "redeem", size, (await hasOpen(g)) ? "error" : "absent", (await hasOpen(g)) ? "probe not built until ?opened=1 lands" : "no __gift.open or ?opened=1")); } return out; } });
+/* the settled card, its controls and words: rects to the tenth */
+const settledRects = () => { const G = window.__gate, r = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; };
+  return { card: r(G.q("card")), start: r(G.q("start")), turn: r(G.q("turn-btn")), hint: r(G.q("hint")), words: G.qa("words").flatMap((w) => G.leaves(w).filter((l) => l.r).map((l) => r(l.el))), phase: window.__gift.openState }; };
+def({ id: "OPEN-11", section: "OPEN", owner: "W2", closes: ["protects the settled runs"], sizes: D1ONLY, scenes: ["redeem"], limit: "?opened=1 paints what open() and settle paint, within OPEN-11.rectPx",
+  run: async (g) => { const out = [];
+    for (const size of D1ONLY) { await g.load("desk", size, SEALED.q); if (!(await hasOpen(g))) { out.push(R("OPEN-11", "redeem", size, "absent", "no __gift.open or ?opened=1")); continue; }
+      const a = await g.ev(() => { window.__gift.open(); window.__gift.settle(); return null; }).then(() => g.ev(settledRects));
+      await g.load("desk", size, ST.redeem.q); const b = await g.ev(settledRects), logged = await g.ev(() => window.__gate.anims.length);
+      const flat = (x) => [x.card, x.start, x.turn, x.hint, ...x.words]; const fa = flat(a), fb = flat(b);
+      let worst = 0, missing = fa.length !== fb.length; fa.forEach((q, i) => { const p = fb[i]; if (!q || !p) { if (q !== p) missing = true; return; } for (let k = 0; k < 4; k++) worst = Math.max(worst, Math.abs(q[k] - p[k])); });
+      out.push(R("OPEN-11", "redeem", size, ok(!missing && worst <= PL("OPEN-11.rectPx") && logged === 0 && PHASE[a.phase] === "done" && PHASE[b.phase] === "done"), { worstPx: worst, rects: fa.length + " against " + fb.length, openedLogged: logged, phase: [a.phase, b.phase] }, "within " + PL("OPEN-11.rectPx"))); }
+    return out; } });
 def({ id: "OPEN-12", section: "OPEN", owner: "W2", closes: ["15", "MO-02"], sizes: D1ONLY, scenes: ["redeem"], limit: "envelope and card under L1, the seal under L2, the flap under hinge.maxDegPerS",
   run: async (g) => { const out = [];
     for (const size of D1ONLY) { const s = await opening(g, size); const ge = guard("OPEN-12", "redeem", size, s.rows, openPick); if (ge) { out.push(ge); continue; } const body = l1(s.rows, (v) => v.body), card = l1(s.rows, (v) => v.card);
@@ -1339,9 +1370,22 @@ def({ id: "OPEN-12", section: "OPEN", owner: "W2", closes: ["15", "MO-02"], size
       const pass = body.worstShare <= 1 && card.worstShare <= 1 && seal <= L("speed.small.capPxPerS") && sealFrame <= L("speed.small.perFrameOfWidth") && flap <= L("hinge.maxDegPerS");
       out.push(R("OPEN-12", "redeem", size, ok(pass), { body: body.peak10, bodyLimit: body.limit, card: card.peak10, seal, sealPerFrame: sealFrame, flap })); }
     return out; } });
-def({ id: "OPEN-13", notBuilt: "W2 (main clause) and W4-0 (.seat): the seat and kept-seal rects are written when seal-seat, seal-kept and sealSeat() land", section: "OPEN", owner: "W2", ownerFor: [{ match: { clause: "seat" }, owner: "W4-0" }], closes: ["8", "idea B", "decision 2"], sizes: D1ONLY, scenes: ["redeem"], limit: "the kept seal rests on seal-seat within OPEN-11.rectPx; sealSeat() returns it; one seal painted",
-  run: async (g) => { const out = []; for (const size of D1ONLY) { await g.load("desk", size, SEALED.q); const v = await g.ev(() => ({ seat: !!window.__gate.q("seal-seat"), fn: !!(window.__gift && window.__gift.sealSeat), kept: !!window.__gate.q("seal-kept"), open: !!(window.__gift && typeof window.__gift.open === "function") }));
-    out.push(R("OPEN-13", "redeem", size, v.kept && v.open ? "error" : "absent", v.kept && v.open ? "probe not built until the seat lands" : "no seal-kept or open()")); out.push(R("OPEN-13.seat", "redeem", size, v.seat && v.fn ? "error" : "absent", v.seat && v.fn ? "probe not built until the seat lands" : "no seal-seat or sealSeat()")); } return out; } });
+/* the kept seal against its seat, sealSeat(), and the painted seals */
+const keptOnSeat = () => { const G = window.__gate, k = G.q("seal-kept"), s = G.q("seal-seat"), r = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; };
+  const fn = window.__gift && window.__gift.sealSeat ? window.__gift.sealSeat() : undefined, painted = G.qa("seal-any").filter((e) => G.painted(e));
+  return { kept: r(k), seat: r(s), fn: fn ? [fn.x, fn.y, fn.width, fn.height] : fn === null ? null : "none", n: painted.length, isKept: painted.length === 1 && painted[0] === k, phase: window.__gift.openState }; };
+const off4 = (a, b) => (a && b && Array.isArray(a) && Array.isArray(b) ? Math.max(...a.map((x, i) => Math.abs(x - b[i]))) : Infinity);
+def({ id: "OPEN-13", section: "OPEN", owner: "W2", ownerFor: [{ match: { clause: "seat" }, owner: "W4-0" }], closes: ["8", "idea B", "decision 2"], sizes: D1ONLY, scenes: ["redeem"], limit: "the kept seal rests on seal-seat within OPEN-11.rectPx; sealSeat() returns it; one seal painted",
+  run: async (g) => { const out = [];
+    for (const size of D1ONLY) { await g.load("desk", size, SEALED.q);
+      const has = await g.ev(() => ({ seat: !!window.__gate.q("seal-seat"), fn: !!(window.__gift && window.__gift.sealSeat), kept: !!window.__gate.q("seal-kept"), open: !!(window.__gift && typeof window.__gift.open === "function") }));
+      if (!has.kept || !has.open) { out.push(R("OPEN-13", "redeem", size, "absent", "no seal-kept or open()")); out.push(R("OPEN-13.seat", "redeem", size, has.seat && has.fn ? "error" : "absent", "no seal-kept or open()")); continue; }
+      await g.ev(() => { window.__gift.open(); window.__gift.settle(); }); const a = await g.ev(keptOnSeat);
+      await g.load("desk", size, ST.redeem.q); const b = await g.ev(keptOnSeat), px = PL("OPEN-11.rectPx");
+      const rest = (x) => off4(x.kept, x.seat) <= px && off4(x.fn, x.seat) <= px && x.n === 1 && x.isKept && PHASE[x.phase] === "done";
+      out.push(R("OPEN-13", "redeem", size, ok(rest(a) && rest(b)), { opened: { keptOff: off4(a.kept, a.seat), fnOff: off4(a.fn, a.seat), painted: a.n, isKept: a.isKept }, openedAtLoad: { keptOff: off4(b.kept, b.seat), fnOff: off4(b.fn, b.seat), painted: b.n, isKept: b.isKept } }, "within " + px + "; one seal, the kept one"));
+      out.push(R("OPEN-13.seat", "redeem", size, ok(!!b.seat && off4(b.fn, b.seat) <= px), { seat: b.seat, sealSeat: b.fn }, "seal-seat resolves; sealSeat() returns its rect")); }
+    return out; } });
 def({ id: "OPEN-15", section: "OPEN", owner: "W2", closes: ["4", "whole-22"], sizes: D1ONLY, scenes: ["redeem"], limit: "head at opacity 1 by opening.wordsByMs from the press (reduced: opening.wordsByReducedMs) and stays",
   run: async (g) => { const out = [];
     const full = PL("OPEN-01.phaseOpen"), by = (rows) => { const i = rows.findIndex((r) => r[1].head >= full); return i >= 0 && rows.slice(i).every((r) => r[1].head >= full) ? rows[i][0] : null; };
@@ -1350,10 +1394,36 @@ def({ id: "OPEN-15", section: "OPEN", owner: "W2", closes: ["4", "whole-22"], si
     for (const size of D1ONLY) { const s = await opening(g, size, "reduced"); const ge = guard("OPEN-15", "redeem", size, s.rows, (v) => (v.head == null ? null : [v.head, v.u]), { role: "reduced" }, true); if (ge) { out.push(ge); continue; }
       const t = by(s.rows); out.push(R("OPEN-15", "redeem", size, ok(t != null && t <= L("opening.wordsByReducedMs")), { fullAtMs: t }, "<= " + L("opening.wordsByReducedMs"), { role: "reduced" })); }
     return out; } });
-def({ id: "OPEN-16", notBuilt: "W2: the idle-timer probe is written when __gift.idleOpenMs lands", section: "OPEN", owner: "W2", closes: ["2", "idea A", "decision 1"], sizes: D1ONLY, scenes: ["redeem"], limit: "idleOpenMs null, or at least opening.idleMinMs with an idle opening made in one call that a pointer move restarts",
-  run: async (g) => { await g.load("desk", SZ.D1, "scene=redeem"); const v = await g.ev(() => window.__gift && "idleOpenMs" in window.__gift);
-    return [R("OPEN-16", "redeem", SZ.D1, v ? "error" : "absent", v ? "probe not built until W2 lands" : "no __gift.idleOpenMs")]; } });
-
+def({ id: "OPEN-16", section: "OPEN", owner: "W2", closes: ["2", "idea A", "decision 1"], sizes: D1ONLY, scenes: ["redeem"], limit: "idleOpenMs null, or at least opening.idleMinMs with an idle opening made in one call that a pointer move restarts; the same through the email's link",
+  run: async (g) => { const size = SZ.D1, idle = PL("OPEN-16.idleMs"), within = PL("G0-06.withinMs");
+    await g.load("desk", size, "scene=redeem&idle=off"); const off = await g.ev(() => (window.__gift && "idleOpenMs" in window.__gift ? window.__gift.idleOpenMs : "absent"));
+    if (off === "absent") return [R("OPEN-16", "redeem", size, "absent", "no __gift.idleOpenMs")];
+    await g.load("desk", size, "scene=redeem"); const on = await g.ev(() => window.__gift.idleOpenMs);
+    /* waits for the idle opening from now, up to a bound; the opening's own animate calls and the phase after it */
+    const watch = (bound) => g.ev(async ({ bound, within }) => { const G = window.__gate, i0 = G.anims.length, t0 = performance.now();
+      while (window.__gift.openState === "sealed" && performance.now() - t0 < bound) await new Promise((r) => setTimeout(r, 20));
+      const startedAt = window.__gift.openState === "sealed" ? null : Math.round(performance.now() - t0);
+      if (startedAt == null) return { startedAt };
+      await new Promise((r) => setTimeout(r, 2 * within)); const list = G.since(i0), ts = list.map((a) => a.t), spread = ts.length ? Math.round(Math.max(...ts) - Math.min(...ts)) : null;
+      window.__gift.settle(); await new Promise((r) => requestAnimationFrame(r)); return { startedAt, calls: list.length, spread, after: window.__gift.openState }; }, { bound, within });
+    const opens = (w) => w.startedAt != null && w.calls > 0 && w.spread <= within && PHASE[w.after] === "done";
+    const v = { off, on }; let pass;
+    if (on === null) {
+      const page = await g.load("desk", size, "scene=redeem&idle=" + idle, { settle: false }); await page.waitForTimeout(1000);
+      v.at1000 = await g.ev(() => window.__gift.openState); pass = off === null && PHASE[v.at1000] === "waiting";
+    } else {
+      /* a cold load, no input */
+      await g.load("desk", size, "scene=redeem&idle=" + idle); v.cold = await watch(L("opening.sealedForMs"));
+      /* a pointer move at 400 ms restarts the wait: at 800 the phase is still waiting */
+      const page = await g.load("desk", size, "scene=redeem&idle=" + idle, { settle: false }); await page.waitForTimeout(400); await page.mouse.move(40, 40); await page.mouse.move(60, 60);
+      await page.waitForTimeout(400); v.at800 = await g.ev(() => window.__gift.openState);
+      /* the email's link: the couple arrive from the message, and the envelope opens by itself the same way */
+      await g.load("desk", size, "scene=email&idle=" + idle); await clickRole(g, "email-button"); v.email = await watch(L("opening.sealedForMs"));
+      v.emailScene = await g.ev(() => window.__gift.scene);
+      pass = off === null && on >= L("opening.idleMinMs") && opens(v.cold) && PHASE[v.at800] === "waiting" && v.emailScene === "redeem" && opens(v.email);
+    }
+    return [R("OPEN-16", "redeem", size, ok(pass), v, "idle=off null; the timer null, or at least " + L("opening.idleMinMs") + " with an opening made within " + within + " ms that reaches done, restarted by a pointer move, also through the email's link")];
+  } });
 /* ── OBJ: the object ── */
 const CONTRAST_SRC = `(a, b) => { const l = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); }; const x = l(a), y = l(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }`;
 const OBJ_STATES = ["give", "mint", "handover", "handover-show", "redeem", "redeem-nonames", "flipped", "flipped-nonames"];
@@ -1555,7 +1625,8 @@ def({ id: "END-07", notBuilt: "W5b for the message and home boundaries: written 
   run: async (g) => { const out = [];
     for (const size of D1ONLY) { out.push(R("END-07.message", "message", size, "absent", "no message scene")); out.push(R("END-07.home", "home", size, "absent", "no home scene"));
       await g.load("desk", size, ST.redeem.q); const before = await g.ev(() => window.__gate.qa("seal-any").filter((e) => window.__gate.painted(e)).length);
-      const s = await series(g, size, "start", (G) => { const ss = G.qa("seal-any").map((e) => [e, G.painted(e)]).filter((x) => x[1]); return { n: ss.length, whole: ss.every(([e]) => e.classList.contains("is-w") || e.classList.contains("su-seal")), box: ss.length === 1 ? [ss[0][1].left, ss[0][1].top, ss[0][1].width] : null }; });
+      /* whole: a seal element, never a torn half (the halves are gone, J37); the kept seal is .is-k and the flying one .is-f */
+      const s = await series(g, size, "start", (G) => { const ss = G.qa("seal-any").map((e) => [e, G.painted(e)]).filter((x) => x[1]); return { n: ss.length, whole: ss.every(([e]) => (e.classList.contains("seal") || e.classList.contains("su-seal")) && !/\bis-(t|b|half)\b/.test(e.className)), box: ss.length === 1 ? [ss[0][1].left, ss[0][1].top, ss[0][1].width] : null }; });
       let sp = 0, pf = 0; for (let i = 1; i < s.rows.length; i++) { const a = s.rows[i - 1][1].box, b = s.rows[i][1].box, dt = s.rows[i][0] - s.rows[i - 1][0]; if (a && b) { const d = Math.hypot(b[0] - a[0], b[1] - a[1]); sp = Math.max(sp, d / (dt / 1000)); pf = Math.max(pf, ((d / dt) * 16.7) / b[2]); } }
       const notOne = s.rows.filter((r) => r[1].n !== 1 || !r[1].whole); const after = s.rows.length ? s.rows[s.rows.length - 1][1].n : null;
       out.push(R("END-07.start", "redeem", size, ok(before === 1 && after === 1 && !notOne.length && sp <= L("speed.small.capPxPerS") && pf <= L("speed.small.perFrameOfWidth")),
