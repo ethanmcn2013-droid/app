@@ -1,0 +1,75 @@
+{
+  "note": "Made by the lab from the source pack; see README.md here.",
+  "cues": {
+    "key": {
+      "file": "key.mp3",
+      "use": "one typed character",
+      "gain": 0.3,
+      "seconds": 0.06,
+      "source": "V4/Magnetic, Button (10).wav"
+    },
+    "press": {
+      "file": "press.mp3",
+      "use": "a button pressed",
+      "gain": 0.45,
+      "seconds": 0.25,
+      "source": "V4/Button, Cursor, Select (5).wav"
+    },
+    "confirm": {
+      "file": "confirm.mp3",
+      "use": "the main action taken: a plan made, marked done",
+      "gain": 0.45,
+      "seconds": 0.7,
+      "source": "V4/Button, Cursor, Select (4).wav"
+    },
+    "copy": {
+      "file": "copy.mp3",
+      "use": "something copied; a square landing on the shelf",
+      "gain": 0.5,
+      "seconds": 0.28,
+      "source": "V5/Select, Gratonal, Gleam_3.wav"
+    },
+    "seal": {
+      "file": "seal.mp3",
+      "use": "the seal pressed on, or coming to rest",
+      "gain": 0.6,
+      "seconds": 0.62,
+      "source": "V5/Deep, Mini, Whoosh 14.wav"
+    },
+    "fly": {
+      "file": "fly.mp3",
+      "use": "the square flying to the shelf",
+      "gain": 0.55,
+      "seconds": 0.6,
+      "source": "V4/Deep, Mini, Whoosh (7).wav"
+    },
+    "open": {
+      "file": "open.mp3",
+      "use": "the envelope flap turning back",
+      "gain": 0.4,
+      "seconds": 0.7,
+      "source": "V5/Slice, Cutt, Whoosh_2.wav"
+    },
+    "rise": {
+      "file": "rise.mp3",
+      "use": "the card rising out of the envelope",
+      "gain": 0.6,
+      "seconds": 1.05,
+      "source": "V4/Deep, Mini, Whoosh (8).wav"
+    },
+    "turn": {
+      "file": "turn.mp3",
+      "use": "the card turned over",
+      "gain": 0.6,
+      "seconds": 0.9,
+      "source": "V4/Deep, Mini, Whoosh (11).wav"
+    },
+    "start": {
+      "file": "start.mp3",
+      "use": "the card becoming the start page",
+      "gain": 0.5,
+      "seconds": 2,
+      "source": "V4/Granular Shine (45).wav"
+    }
+  }
+}
