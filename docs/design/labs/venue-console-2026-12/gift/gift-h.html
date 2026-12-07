@@ -153,10 +153,10 @@ html.anim .field { transition: box-shadow 140ms var(--ease); }
    .o-arr      the arrival     .o-cam  the camera     .o-stage  the parts
    .o-liner .o-card .o-body .o-flap .o-sealb   back to front
    ========================================================================== */
-.obj { --cw: 352px; --ch: 496px; --th: 4px; --te: 6px; --ew: 384px; --eh: 542px; --fd: 222px; --sl: 64px; --slr: 12px; --sli: 6px; --sir: 6px; --pi: 12px; --pp: 20px; --bp: 24px; --nb: 30px; --cp: 28px;
+.obj { --cw: 352px; --ch: 496px; --th: 4px; --te: 6px; --ew: 384px; --eh: 542px; --fd: 222px; --sl: 64px; --slr: 12px; --sli: 6px; --sir: 6px; --pi: 12px; --pp: 20px; --ci: 32px; --bp: 24px; --nb: 30px; --cp: 28px;
   position: relative; flex: none; width: var(--cw); height: calc(var(--ch) + var(--th)); text-align: left; }
-.obj.is-m { --cw: 296px; --ch: 418px; --th: 3px; --te: 5px; --ew: 320px; --eh: 452px; --fd: 186px; --sl: 56px; --slr: 12px; --sli: 6px; --sir: 6px; --pi: 10px; --pp: 16px; --bp: 20px; --nb: 24px; --cp: 24px; }
-.obj.is-s { --cw: 200px; --ch: 282px; --th: 2px; --te: 3px; --ew: 216px; --eh: 305px; --fd: 126px; --sl: 40px; --slr: 8px; --sli: 4px; --sir: 4px; --pi: 7px; --pp: 11px; --bp: 14px; --nb: 14px; --cp: 16px; }
+.obj.is-m { --cw: 296px; --ch: 418px; --th: 3px; --te: 5px; --ew: 320px; --eh: 452px; --fd: 186px; --sl: 56px; --slr: 12px; --sli: 6px; --sir: 6px; --pi: 10px; --pp: 16px; --ci: 26px; --bp: 20px; --nb: 24px; --cp: 24px; }
+.obj.is-s { --cw: 200px; --ch: 282px; --th: 2px; --te: 3px; --ew: 216px; --eh: 305px; --fd: 126px; --sl: 40px; --slr: 8px; --sli: 4px; --sir: 4px; --pi: 7px; --pp: 11px; --ci: 18px; --bp: 14px; --nb: 14px; --cp: 16px; }
 .obj.has-env { width: var(--ew); height: var(--eh); }
 .obj-light { position: absolute; left: -48%; right: -48%; top: -26%; bottom: -30%; pointer-events: none; background-image: radial-gradient(closest-side, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.035) 55%, rgba(255, 255, 255, 0)); }
 .obj-glow { position: absolute; left: 6%; right: 6%; bottom: -44px; height: 96px; pointer-events: none; background-image: radial-gradient(closest-side, rgba(79, 70, 229, 0.4), rgba(79, 70, 229, 0)); }
@@ -199,6 +199,12 @@ html:not(.anim) .obj[data-face="front"] .face-back, html:not(.anim) .obj[data-fa
 .plate { position: absolute; inset: var(--pi); border-radius: 4px; display: flex; flex-direction: column; padding: var(--pp); box-shadow: inset 0 1px 0 rgba(17, 17, 17, 0.06), inset 1px 0 0 rgba(17, 17, 17, 0.04), inset 0 -1px 0 #ffffff, inset -1px 0 0 #ffffff; }
 .obj.is-flat .face-front .plate { box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.08); }
 .obj.is-s .plate { border-radius: 2px; }
+/* the seat: a blind square at the plate's top right, kept for the seal */
+.seat-sq { position: absolute; top: var(--pp); right: var(--pp); width: var(--sl); height: var(--sl); }
+.sq-blind { border-radius: var(--slr); background-color: rgba(17, 17, 17, 0.02); box-shadow: inset 0 1px 0 rgba(17, 17, 17, 0.08), inset 1px 0 0 rgba(17, 17, 17, 0.06), inset 0 -1px 0 #ffffff, inset -1px 0 0 #ffffff; }
+.seat-sq .seal { left: 0; top: 0; margin: 0; width: 100%; height: 100%; }
+.obj:not(.has-seal) .seat-sq .seal { opacity: 0; }
+.f-from { padding-right: calc(var(--sl) + 12px); }
 .f-k { display: block; font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(17, 17, 17, 0.62); }
 .f-v { display: block; margin-top: 2px; font-weight: 600; font-size: 17px; line-height: 24px; letter-spacing: -0.015em; color: #111111; }
 .obj.is-m .f-v { font-size: 15px; line-height: 20px; }
@@ -355,39 +361,61 @@ html:not(.anim) .obj[data-face="front"] .face-back, html:not(.anim) .obj[data-fa
 .of-edge polyline { fill: none; stroke: rgba(17, 17, 17, 0.14); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .of-print { position: absolute; left: 0; right: 0; top: var(--cp); text-align: center; font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(17, 17, 17, 0.62); white-space: nowrap; }
 .obj.is-s .of-print { top: 12px; letter-spacing: 0.08em; }
-/* the seal: the shelf's square at seal size. Whole when pressed; two halves
-   along a break line when the couple open it. */
+/* the seal: the shelf's square at seal size, whole. Two shadow layers under
+   its face, so it lifts and presses by opacity alone. */
 .o-sealb { position: absolute; z-index: 5; left: 0; top: 0; width: var(--ew); height: var(--fd); pointer-events: none; }
-.seal { position: absolute; left: 50%; top: 100%; display: flex; align-items: center; justify-content: center; width: var(--sl); height: var(--sl); margin: calc(var(--sl) / -2) 0 0 calc(var(--sl) / -2); border-radius: var(--slr);
-  background-color: #4f46e5; background-image: linear-gradient(158deg, #6366f1 0%, #4f46e5 48%, #4338ca 100%);
-  box-shadow: inset 0 0 0 2px rgba(67, 56, 202, 0.6), 0 1px 1px rgba(17, 17, 17, 0.25), 0 3px 6px rgba(17, 17, 17, 0.12); }
-.seal::before { content: ""; position: absolute; inset: var(--sli); border-radius: var(--sir); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.34); }
-.seal .amp { position: relative; font-weight: 400; font-size: 38px; line-height: 40px; color: #ffffff; letter-spacing: 0; }
-.obj.is-m .seal .amp { font-size: 28px; line-height: 36px; }
-.obj.is-s .seal .amp { font-size: 20px; line-height: 24px; }
-.fly .seal { box-shadow: inset 0 0 0 2px rgba(67, 56, 202, 0.6), 0 6px 10px rgba(17, 17, 17, 0.12), 0 14px 24px rgba(17, 17, 17, 0.14); }
-/* the break line, drawn on both halves so the split reads at phone size */
-.brk { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.brk polyline { fill: none; stroke: rgba(17, 17, 17, 0.24); stroke-width: 2; vector-effect: non-scaling-stroke; }
-.seal.is-t { clip-path: polygon(0 0, 100% 0, 100% 52%, 82% 45%, 64% 55%, 46% 46%, 27% 56%, 10% 47%, 0 52%); }
-.seal.is-b { clip-path: polygon(0 52%, 10% 47%, 27% 56%, 46% 46%, 64% 55%, 82% 45%, 100% 52%, 100% 100%, 0 100%); }
-.seal.is-t, .seal.is-b { opacity: 0; }
-/* the top half rides the flap; past 90 degrees it is on the paper's far side and must not show */
-.seal.is-t { -webkit-backface-visibility: hidden; backface-visibility: hidden; transform-style: flat; }
+.seal { position: absolute; left: 50%; top: 100%; width: var(--sl); height: var(--sl); margin: calc(var(--sl) / -2) 0 0 calc(var(--sl) / -2); }
+.seal-face { position: absolute; inset: 0; border-radius: var(--slr); background-color: #4f46e5; background-image: linear-gradient(135deg, #6366f1 0%, #4f46e5 42%, #4338ca 100%); box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.34), inset -1px -1px 0 rgba(17, 17, 17, 0.3); }
+.seal-face::before { content: ""; position: absolute; inset: var(--sli); border-radius: var(--sir); background-color: rgba(67, 56, 202, 0.7); background-image: linear-gradient(135deg, rgba(17, 17, 17, 0.16), rgba(17, 17, 17, 0) 60%); box-shadow: inset 1px 1px 0 rgba(17, 17, 17, 0.34), inset 2px 2px 3px rgba(17, 17, 17, 0.18), inset -1px -1px 0 rgba(255, 255, 255, 0.22); }
+.seal-sh { position: absolute; inset: 0; border-radius: var(--slr); pointer-events: none; }
+.seal-sh.is-rest { box-shadow: 0 0 0 1px rgba(17, 17, 17, 0.07), 1px 2px 2px rgba(17, 17, 17, 0.22), 2px 4px 8px rgba(17, 17, 17, 0.1); }
+.seal-sh.is-up { box-shadow: 4px 8px 12px rgba(17, 17, 17, 0.12), 8px 16px 28px rgba(17, 17, 17, 0.14); opacity: 0; }
+.fly .seal .seal-sh.is-up { opacity: 1; }
+.fly .seal .seal-sh.is-rest { opacity: 0; }
 .ping { position: absolute; left: 50%; top: 100%; width: var(--sl); height: var(--sl); margin: calc(var(--sl) / -2) 0 0 calc(var(--sl) / -2); border-radius: var(--slr); box-shadow: 0 0 0 2px #6f68ee; opacity: 0; }
-.obj.is-flat .seal { background-image: none; box-shadow: none; }
+.obj.is-flat .seal-face, .obj.is-flat .seal-face::before { background-image: none; box-shadow: none; }
+.obj.is-flat .seal-sh { box-shadow: none; }
 .obj.is-flat .o-body { background-image: none; box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.06); }
 .obj.is-flat .of-shape { background-image: none; }
+/* the couple's seal is the button: the press, the lift and the flight are its wrappers */
+.os-x { position: absolute; inset: 0; }
+.seal-btn { position: absolute; left: 50%; top: 100%; width: var(--sl); height: var(--sl); margin: calc(var(--sl) / -2) 0 0 calc(var(--sl) / -2); padding: 0; border: 0; background: none; -webkit-appearance: none; appearance: none;
+  border-radius: var(--slr); pointer-events: auto; cursor: pointer; touch-action: manipulation; -webkit-touch-callout: none; user-select: none; }
+/* the target is the whole envelope: a press anywhere on it opens it */
+.seal-btn::after { content: ""; position: absolute; inset: calc(var(--sl) / 2 - var(--fd)) calc(var(--sl) / 2 - var(--ew) / 2) calc(var(--fd) + var(--sl) / 2 - var(--eh)); }
+.seal-btn:focus-visible { outline: 2px solid #111111; outline-offset: 3px; }
+.os-s { position: absolute; inset: 0; transform-origin: 50% 50%; }
+.os-s .seal { left: 0; top: 0; margin: 0; width: 100%; height: 100%; }
+html.anim .os-s { transition: transform 140ms var(--ease); }
+@media (hover: hover) and (pointer: fine) { html.anim .seal-btn:not([aria-disabled="true"]):hover .os-s { transform: translateY(-2px); } }
+.open-cap { position: absolute; z-index: 6; left: 50%; top: 100%; transform: translate(-50%, var(--o0, 0px)); margin-top: 12px; display: inline-flex; align-items: center; gap: 10px;
+  font-size: 15px; line-height: 20px; font-weight: 600; color: #ffffff; white-space: nowrap; cursor: pointer; pointer-events: auto; }
+.open-cap::after { content: ""; position: absolute; inset: -12px -16px; }
+.open-cap .mk { flex: none; width: 10px; height: 10px; border-radius: 2px; background-color: #4f46e5; }
+@media (min-width: 768px) { .open-cap { margin-top: 22px; } }
 /* envelope states */
 .env-sealed .o-card { visibility: hidden; }
 .env-out .o-body, .env-out .o-flap, .env-out .o-liner, .env-out .o-sealb { opacity: 0; pointer-events: none; }
 .env-out .of-hinge, .env-open .of-hinge, .env-broken .of-hinge { transform: perspective(1100px) rotateX(180deg); }
 .env-out .ol-hinge { transform: perspective(1100px) rotateX(0deg); }
 .env-open .ol-hinge, .env-broken .ol-hinge { transform: perspective(700px) rotateX(56deg); }
-.env-out .seal.is-w, .env-broken .seal.is-w, .env-open .seal { opacity: 0; }
-.env-out .seal.is-t, .env-out .seal.is-b, .env-broken .seal.is-b { opacity: 1; }
-.env-broken .seal.is-b { transform: translateY(2px) rotate(4deg); }
+.env-open .o-sealb, .env-used .o-sealb, .env-broken .o-sealb { opacity: 0; }
 html.anim .env-sealed .o-card { visibility: visible; }
+/* the couple's sealed page: the envelope is posed over the settled layout, nothing animating */
+[data-cp-open]:is([data-cp-open="sealed"], [data-cp-open="pressing"]) .obj :is(.o-liner, .o-body, .o-flap, .o-sealb, .o-card) { transform: translateY(var(--o0, 0px)); }
+[data-cp-open]:is([data-cp-open="sealed"], [data-cp-open="pressing"]) .obj-glow { opacity: 0; }
+[data-cp-open]:is([data-cp-open="sealed"], [data-cp-open="pressing"]) :is(.cp-turn, [data-turn], .cp-hint) { visibility: hidden; }
+/* reduced motion: the opening as three stills, built, never cloned */
+.open-stills { position: absolute; pointer-events: none; }
+.open-still { position: absolute; left: 0; top: 0; }
+.open-still.is-pose-sealed :is(.o-liner, .o-body, .o-flap, .o-sealb, .o-card) { transform: translateY(var(--o0, 0px)); }
+.open-still.is-pose-sealed .obj-glow { opacity: 0; }
+.open-still.is-pose-opened :is(.o-liner, .o-body, .o-flap) { transform: translateY(calc(var(--o0, 0px) + var(--d1, 0px))); }
+.open-still.is-pose-opened .of-hinge { transform: perspective(1100px) rotateX(180deg); }
+.open-still.is-pose-opened .ol-hinge { transform: perspective(1100px) rotateX(0deg); }
+.open-still.is-pose-opened .o-card { visibility: visible; }
+.open-still.is-pose-opened :is(.o-sealb, .of-bands) { opacity: 0; }
+.open-still.is-pose-opened .o-cam { clip-path: inset(-640px -640px 0 -640px); }
 
 /* the flight: one square from the year to the flap */
 .fly { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 40; }
@@ -530,7 +558,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
 .cp-words .s13 { margin-top: 12px; }
 .cp-acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
 .cp-priv { margin-top: 28px; max-width: 440px; }
-.cp-obj { display: flex; flex-direction: column; align-items: center; }
+.cp-obj { position: relative; display: flex; flex-direction: column; align-items: center; }
 .cp-hint { margin-top: 22px; display: flex; gap: 10px; align-items: center; justify-content: center; width: 100%; }
 .hint-t { display: inline-grid; }
 .hint-t > span { grid-area: 1 / 1; }
@@ -560,7 +588,6 @@ html.anim .env-sealed .o-card { visibility: visible; }
 .su-seal { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 12px; background-color: #4f46e5; background-image: linear-gradient(158deg, #6366f1 0%, #4f46e5 48%, #4338ca 100%);
   box-shadow: inset 0 0 0 2px rgba(67, 56, 202, 0.6), 0 1px 1px rgba(17, 17, 17, 0.25), 0 3px 6px rgba(17, 17, 17, 0.12); }
 .su-seal::before { content: ""; position: absolute; inset: 6px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.34); }
-.su-seal .amp { position: relative; font-weight: 400; font-size: 28px; line-height: 36px; color: #ffffff; }
 /* the card seen edge on: white stock over its painted indigo edge */
 .su-edge { width: 176px; height: 44px; margin-top: -28px; border-radius: 0 0 8px 8px; background-color: #ffffff; background-image: linear-gradient(180deg, #ffffff, #fafafa);
   box-shadow: inset 1px 0 0 rgba(17, 17, 17, 0.1), inset -1px 0 0 rgba(17, 17, 17, 0.1), inset 0 -1px 0 rgba(17, 17, 17, 0.12), 0 3px 0 #4f46e5; }
@@ -849,6 +876,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
     "email-images-off": { scene: "email", images: "off" }, "email-text": { scene: "email", text: "1" },
     "handover-show": { scene: "handover", show: "1" }, "gone-started": { scene: "gone", why: "started" },
     "redeem-nonames": { scene: "redeem", names: "0" }, "flipped-nonames": { scene: "flipped", names: "0" },
+    "redeem-opened": { scene: "redeem", opened: "1" }, "redeem-opened-nonames": { scene: "redeem", opened: "1", names: "0" },
   };
   var al = ALIAS[Q.get("state")] || (SCENES.indexOf(Q.get("state")) >= 0 ? { scene: Q.get("state") } : {});
   function opt(k) { return Q.has(k) ? Q.get(k) : al[k]; }
@@ -858,7 +886,17 @@ html.anim .env-sealed .o-card { visibility: visible; }
     imagesOff: opt("images") === "off", text: opt("text") === "1", show: opt("show") === "1",
     names: opt("names") !== "0", why: opt("why") === "started" ? "started" : "withdrawn",
     motionOff: Q.get("motion") === "off", at: Q.has("at") ? Math.max(0, +Q.get("at") || 0) : null,
+    opened: opt("opened") === "1",
   };
+  /* the couple's side: no input lands a moment here (still() returns) */
+  var COUPLE = ["redeem", "flipped", "start", "gone"];
+  /* the idle opening: 4000 unless the address turns it off or sets it; off with ?at= and ?opened=1 */
+  var IDLE_MS = (function () {
+    var v = Q.get("idle");
+    if (v === "off" || v === "never" || O.at !== null || O.opened) return null;
+    if (v !== null && /^\d+$/.test(v)) return +v;
+    return 4000;
+  })();
 
   /* ── motion: the ladder, two curves, and the switch ───────────────── */
   var EASE = "cubic-bezier(0.23, 1, 0.32, 1)", TRAVEL = "cubic-bezier(0.77, 0, 0.175, 1)";
@@ -882,7 +920,9 @@ html.anim .env-sealed .o-card { visibility: visible; }
     if (!el || !anim) return null;
     if (LADDER.indexOf(o.d) < 0) throw new Error("A duration off the ladder: " + o.d);
     var spec = { duration: o.d, delay: o.delay || 0, easing: o.e === "travel" ? TRAVEL : EASE, fill: o.fill || "both" };
+    if (o.path) spec.id = "path:" + o.path;
     if (o.pseudo) spec.pseudoElement = o.pseudo;
+    if (o.composite) spec.composite = o.composite;
     var a = el.animate(kf, spec);
     if (!o.free) MOMENT.push(a);
     return a;
@@ -891,9 +931,54 @@ html.anim .env-sealed .o-card { visibility: visible; }
   function fade(el, o) {
     if (!el || anim) return null;
     o = o || {};
-    var a = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: Math.min(o.d || 220, 220), delay: o.delay || 0, easing: EASE, fill: "both" });
-    MOMENT.push(a);
+    var d = o.d === 0 ? 0 : Math.min(o.d || 220, 220);
+    var a = el.animate([{ opacity: o.from == null ? 0 : o.from }, { opacity: o.to == null ? 1 : o.to }], { duration: d, delay: o.delay || 0, easing: EASE, fill: o.fill || "both" });
+    if (!o.free) MOMENT.push(a);
     return a;
+  }
+  /* a CSS cubic-bezier evaluated: y at x, both 0 to 1 */
+  function bezier(x1, y1, x2, y2) {
+    var B = function (a, b, s) { var r = 1 - s; return 3 * r * r * s * a + 3 * r * s * s * b + s * s * s; };
+    return function (x) {
+      if (x <= 0) return 0; if (x >= 1) return 1;
+      var lo = 0, hi = 1, m;
+      for (var i = 0; i < 40; i++) { m = (lo + hi) / 2; if (B(x1, x2, m) < x) lo = m; else hi = m; }
+      return B(y1, y2, (lo + hi) / 2);
+    };
+  }
+  var TRAVEL_AT = bezier(0.77, 0, 0.175, 1);
+  var sm3 = function (x) { return x * x * (3 - 2 * x); };
+  var sm5 = function (x) { return x * x * x * (x * (6 * x - 15) + 10); };
+  /* The only paths that may be placed in time (spec W3 4.2). */
+  var SAMPLED = ["turn", "turn-back", "flight", "seal-home", "seal-start", "seal-in", "card-home"];
+  /* fn(tau) is the keyframe wanted at tau of d. One every 10 ms, each at the
+     offset the travel curve reaches at that time. */
+  function sampled(name, el, d, delay, fn, o) {
+    if (SAMPLED.indexOf(name) < 0) throw new Error("A path off the list: " + name);
+    if (!el || !anim) return null;
+    var n = d / 10, kf = [], last = -1;
+    for (var i = 0; i <= n; i++) {
+      var off = i === n ? 1 : +TRAVEL_AT(i / n).toFixed(6);
+      if (off <= last) continue;
+      last = off;
+      var k = fn(i / n); k.offset = off; k.easing = "linear"; kf.push(k);   /* linear between samples (J21) */
+    }
+    o = o || {}; o.d = d; o.delay = delay || 0; o.e = "travel"; o.path = name;
+    var a = A(el, kf, o);
+    if (a) a.id = "path:" + name;
+    return a;
+  }
+  /* A curve B(u) -> {x, y} measured so a point can be taken at any share of its length. */
+  function byLength(B) {
+    var N = 200, L = [0], p = B(0), q, i;
+    for (i = 1; i <= N; i++) { q = B(i / N); L.push(L[i - 1] + Math.hypot(q.x - p.x, q.y - p.y)); p = q; }
+    var len = L[N];
+    return { len: len, at: function (s) {
+      var want = Math.max(0, Math.min(1, s)) * len, lo = 0, hi = N, m;
+      while (hi - lo > 1) { m = (lo + hi) >> 1; if (L[m] < want) lo = m; else hi = m; }
+      var f = L[hi] === L[lo] ? 0 : (want - L[lo]) / (L[hi] - L[lo]);
+      return B((lo + f) / N);
+    } };
   }
   function after(fn) { AFTER.push(fn); }
   function landWhenDone() {
@@ -925,6 +1010,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
   function still(e) {
     if (e && e.type === "keydown" && (e.key === "Tab" || e.key === "Shift")) return;
     if (O.at !== null) return;
+    if (COUPLE.indexOf(O.scene) >= 0) return;
     if (!MOMENT.length) return;
     settleMoment();
     html.classList.add("is-still");
@@ -1140,7 +1226,8 @@ html.anim .env-sealed .o-card { visibility: visible; }
     var names = String(o.names || "").trim();
     var namesLine = o.namesOff ? "For the two of you" : (names ? esc(names) : "Their names");
     var date = o.namesOff ? "" : (o.date ? '<p class="f-date" data-f="date">' + esc(o.date) + "</p>" : (o.blankDate ? '<p class="f-date is-empty" data-f="date">Their wedding date</p>' : ""));
-    return '<div class="plate">' +
+    var kept = o.sealKept === true || o.sealKept === false ? sealHTML("k") : "";
+    return '<div class="plate"><i class="seat-sq sq-blind" data-seal-seat aria-hidden="true">' + kept + "</i>" +
       '<p class="f-from"><span class="f-k"><span class="fk-l">With warm wishes from</span><span class="fk-s">From</span></span><span class="f-v">' + esc(VENUE) + "</span></p>" +
       '<div class="f-mid">' + gramHTML(names, o.namesOff) +
       '<p class="f-names' + (names || o.namesOff ? "" : " is-empty") + '" data-f="names">' + namesLine + "</p>" + date + "</div>" +
@@ -1171,44 +1258,49 @@ html.anim .env-sealed .o-card { visibility: visible; }
   }
   function cardHTML(o) {
     var face = o.face || "front", hasBack = o.back && o.back !== "none";
-    return '<div class="o-card"><div class="arrive"><div class="lift"><i class="rest-edge" aria-hidden="true"></i><div class="turn">' +
+    return '<div class="o-card"' + (o.cardInert ? ' inert aria-hidden="true"' : "") + '><div class="arrive"><div class="lift"><i class="rest-edge" aria-hidden="true"></i><div class="turn">' +
       '<div class="face face-front g-paper"' + (face === "back" ? ' inert aria-hidden="true"' : "") + ">" + frontHTML(o) + "</div>" +
       (hasBack ? '<div class="face face-back g-plan"' + (face === "front" ? ' inert aria-hidden="true"' : "") + ">" + backHTML(o) + "</div>" : "") +
       '<i class="edge e-l" aria-hidden="true"></i><i class="edge e-r" aria-hidden="true"></i><i class="edge e-t" aria-hidden="true"></i><i class="edge e-b" aria-hidden="true"></i>' +
       "</div></div></div></div>";
   }
-  var BRK = '<svg class="brk" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="0,52 10,47 27,56 46,46 64,55 82,45 100,52"/></svg>';
-  function sealHTML(kind) { return '<span class="seal is-' + kind + '" aria-hidden="true"><span class="amp">&amp;</span>' + (kind === "t" || kind === "b" ? BRK : "") + "</span>"; }
+  /* the seal: w on the envelope, k kept on the card, f the flying copy */
+  function sealHTML(kind) { return '<span class="seal is-' + kind + '" aria-hidden="true"><i class="seal-sh is-rest"></i><i class="seal-sh is-up"></i><i class="seal-face"></i></span>'; }
   function envHTML(o, part) {
     var names = String(o.names || "").trim();
     if (part === "liner") return '<div class="o-liner" aria-hidden="true"><div class="ol-hinge"><div class="ol-shape">' + linerSVG() + "</div></div></div>";
     if (part === "body") {
       return '<div class="o-body" aria-hidden="true"><svg class="ob-seams" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="0,100 50,41 100,100"/><polyline class="is-side" points="0,0 50,41 100,0"/></svg>' +
         (o.env === "open" || o.env === "broken" || !names || o.namesOff ? "" : '<p class="ob-for">For</p><p class="ob-names">' + esc(names) + "</p>") +
-        (o.from && o.env === "sealed" ? '<p class="ob-from">From ' + esc(VENUE) + "</p>" : "") +
+        (o.from && (o.env === "sealed" || o.env === "out") ? '<p class="ob-from">From ' + esc(VENUE) + "</p>" : "") +
         (o.env === "open" || o.env === "broken" ? "" : '<p class="ob-what">A private wedding plan</p>') +
         '<p class="ob-wm wm is-13">signal studio</p></div>';
     }
     return '<div class="o-flap" aria-hidden="true"><div class="of-bands"><i class="of-band is-l"></i><i class="of-band is-r"></i></div><div class="of-hinge"><div class="of-shape">' +
       (o.env === "open" || o.env === "broken" ? "" : '<p class="of-print">' + esc(VENUE) + "</p>") + "</div>" +
       '<svg class="of-edge" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="0,0 50,100 100,0"/></svg>' +
-      sealHTML("w") + sealHTML("t") + "</div></div>" +
-      '<div class="o-sealb" aria-hidden="true">' + sealHTML("b") + '<i class="ping"></i></div>';
+      "</div></div>" +
+      (o.openable
+        ? '<div class="o-sealb"><div class="os-x"><button type="button" class="seal-btn" id="open-seal" data-open aria-describedby="open-desc"><span class="os-s">' + sealHTML("w") + '</span></button></div><i class="ping" aria-hidden="true"></i></div>'
+        : '<div class="o-sealb" aria-hidden="true">' + sealHTML("w") + '<i class="ping"></i></div>');
   }
   /* o: size xl|m|s; env none|sealed|out|open|broken; names, date, blankDate,
      namesOff; back sealed|venue|couple|none; face front|back; flat; noCard */
   function objHTML(o) {
     var size = o.size || "xl", env = o.env || "none", hasEnv = env !== "none";
     var role = o.role || "group";
-    var attrs = ' data-object data-face="' + (o.face || "front") + '"' + (o.id ? ' id="' + o.id + '"' : "") +
-      (role === "img" ? ' role="img"' : ' role="group" aria-roledescription="card"') + ' aria-label="' + esc(o.label || "Their card") + '"';
-    return '<div class="obj is-' + size + (hasEnv ? " has-env env-" + env : "") + (o.flat ? " is-flat" : "") + (o.cls ? " " + o.cls : "") + '"' + attrs + ">" +
+    var attrs = ' data-object data-face="' + (o.face || "front") + '"' + (o.id ? ' id="' + o.id + '"' : "") + (o.openState ? ' data-open-state="' + o.openState + '"' : "") +
+      (role === "img" ? ' role="img"' : ' role="group" aria-roledescription="' + (o.roledesc || "card") + '"') + ' aria-label="' + esc(o.label || "Their card") + '"';
+    /* the openable envelope: the seal is the button, the caption its label */
+    var open = o.openable ? '<label class="open-cap" for="open-seal" data-open-cap><i class="mk" aria-hidden="true"></i>Open it</label>' +
+      '<p class="sr" id="open-desc">A sealed envelope from ' + esc(VENUE) + (o.namesOff ? "" : ", for <span>" + esc(o.names) + "</span>") + ".</p>" : "";
+    return '<div class="obj is-' + size + (hasEnv ? " has-env env-" + env : "") + (o.sealKept === true ? " has-seal" : "") + (o.flat ? " is-flat" : "") + (o.cls ? " " + o.cls : "") + '"' + attrs + ">" +
       (o.flat ? "" : '<i class="obj-light" aria-hidden="true"></i><i class="obj-glow" aria-hidden="true"></i>') +
       '<div class="o-arr"><div class="o-cam"><div class="o-stage">' +
       (hasEnv ? envHTML(o, "liner") : "") +
       (o.noCard ? "" : cardHTML(o)) +
       (hasEnv ? envHTML(o, "body") + envHTML(o, "flap") : "") +
-      "</div></div></div></div>";
+      "</div></div></div>" + open + "</div>";
   }
   /* The monogram and the code step down the ramp, never off it, when they will not fit. */
   function fitObjects(root) {
@@ -1429,11 +1521,6 @@ html.anim .env-sealed .o-card { visibility: visible; }
             writes its line (360)
      Phone, still at 860: the same story compressed; the square flies only
      if its seat is on screen. */
-  var SH = {
-    lifted: "inset 0 0 0 2px rgba(67, 56, 202, 0.6), 0 6px 10px rgba(17, 17, 17, 0.12), 0 14px 24px rgba(17, 17, 17, 0.14)",
-    contact: "inset 0 0 0 2px rgba(67, 56, 202, 0.6), 0 1px 1px rgba(17, 17, 17, 0.3), 0 1px 2px rgba(17, 17, 17, 0.1)",
-    rest: "inset 0 0 0 2px rgba(67, 56, 202, 0.6), 0 1px 1px rgba(17, 17, 17, 0.25), 0 3px 6px rgba(17, 17, 17, 0.12)",
-  };
   function playMint() {
     var ph = phone();
     /* land: the flight hands over to the seal, still above the paper at 1.08;
@@ -1468,8 +1555,10 @@ html.anim .env-sealed .o-card { visibility: visible; }
       A($(".of-bands", ob), [{ opacity: 0 }, { opacity: 1 }], { d: 140, delay: T.flapAt + T.flapD - 140 });
       /* the seal is the square: it takes over above the paper, then presses */
       A(w, [{ opacity: 0 }, { opacity: 1 }], { d: 0, delay: T.land });
-      A(w, [{ transform: "scale(1.08)", boxShadow: SH.lifted }, { transform: "scale(0.94)", boxShadow: SH.contact }], { d: 80, delay: T.land, e: "travel" });
-      A(w, [{ transform: "scale(0.94)", boxShadow: SH.contact }, { transform: "none", boxShadow: SH.rest }], { d: 140, delay: hit, fill: "forwards" });
+      A(w, [{ transform: "scale(1.08)" }, { transform: "scale(0.94)" }], { d: 80, delay: T.land, e: "travel" });
+      A(w, [{ transform: "scale(0.94)" }, { transform: "none" }], { d: 140, delay: hit, fill: "forwards" });
+      A($(".seal-sh.is-up", w), [{ opacity: 1 }, { opacity: 0 }], { d: 80, delay: T.land, e: "travel" });
+      A($(".seal-sh.is-rest", w), [{ opacity: 0 }, { opacity: 1 }], { d: 140, delay: hit });
       A(ping, [{ opacity: 0.9, transform: "scale(1)" }, { opacity: 0, transform: "scale(2.4)" }], { d: T.ping, delay: hit, fill: "none" });
       A($(".o-arr", ob), [{ transform: "none" }, { transform: "scale(0.985)" }], { d: 80, delay: hit - 40, e: "travel" });
       A($(".o-arr", ob), [{ transform: "scale(0.985)" }, { transform: "none" }], { d: 360, delay: hit + 40, fill: "forwards" });
@@ -1733,14 +1822,19 @@ html.anim .env-sealed .o-card { visibility: visible; }
   function hintText(face) {
     return face === "back" ? "Turn it over again for the front." : fine.matches ? "Your code is on the back. Turn the card over to see it." : "Your code is on the back. Tap the card to turn it over.";
   }
-  function coupleHTML(turned) {
-    var big = !phone();
-    var card = objHTML({ size: cSize(), env: "out", names: O.names ? DRAFT.names : "", namesOff: !O.names, date: O.names ? "10 June 2028" : "", back: "couple", face: turned ? "back" : "front", id: "card", cls: "is-turnable",
-      label: O.names ? "Your card, from " + VENUE + ", for Orla & Conor" : "Your card, from " + VENUE });
-    var turnBtn = '<button type="button" class="btn is-56' + (big ? "" : " is-wide") + '" data-turn aria-pressed="' + (turned ? "true" : "false") + '" aria-controls="card">Turn it over</button>';
+  /* state: "sealed" (the envelope waits to be opened) or "settled" (the card is out, as ?opened=1 paints it) */
+  function coupleHTML(turned, state) {
+    var big = !phone(), sealed = state === "sealed";
+    var card = sealed
+      ? objHTML({ size: cSize(), env: "sealed", openable: true, from: true, names: O.names ? DRAFT.names : "", namesOff: !O.names, date: O.names ? "10 June 2028" : "", back: "none", face: "front", id: "card", sealKept: false, cardInert: true, openState: "sealed",
+          roledesc: "envelope", label: O.names ? "Your envelope, from " + VENUE + ", for Orla & Conor" : "Your envelope, from " + VENUE })
+      : objHTML({ size: cSize(), env: "out", names: O.names ? DRAFT.names : "", namesOff: !O.names, date: O.names ? "10 June 2028" : "", back: "couple", face: turned ? "back" : "front", id: "card", cls: "is-turnable", sealKept: true, openState: "out", from: true,
+          label: cardLabel() });
+    var hid = sealed ? " inert aria-hidden=\"true\"" : "";
+    var turnBtn = '<button type="button" class="btn is-56' + (big ? "" : " is-wide") + '" data-turn aria-pressed="' + (turned ? "true" : "false") + '" aria-controls="card"' + hid + '>Turn it over</button>';
     var start = '<a class="btn-give is-56' + (big ? "" : " is-wide") + '" href="?scene=start" data-start>Start your plan</a>';
     var hf = turned ? "back" : "front";
-    var hint = '<p class="cp-hint" data-hint><i class="mk" aria-hidden="true"></i><span class="s13 hint-t" data-hint-t data-face="' + hf + '">' +
+    var hint = '<p class="cp-hint" data-hint' + hid + '><i class="mk" aria-hidden="true"></i><span class="s13 hint-t" data-hint-t data-face="' + hf + '">' +
       ["front", "back"].map(function (f) { return '<span data-h="' + f + '"' + (f === hf ? "" : ' aria-hidden="true"') + ">" + hintText(f) + "</span>"; }).join("") + "</span></p>";
     var obj = '<div class="cp-obj">' + card + hint + "</div>";
     var words;
@@ -1749,80 +1843,279 @@ html.anim .env-sealed .o-card { visibility: visible; }
         '<p class="p20" data-w>One place for the two of you to plan the whole day, together.</p>' +
         '<p class="s13" data-w>It runs 18 months from the day you start it.</p>' +
         '<div class="cp-acts">' + start + turnBtn + "</div>" + privHTML(false) + "</div>";
-      return '<div class="cp-page g-ink"><header class="cp-top"><span class="wm">signal studio</span></header><div class="cp-hero">' + words + obj + "</div></div>";
+      return '<div class="cp-page g-ink" data-cp-open="' + (sealed ? "sealed" : "settled") + '"><header class="cp-top"><span class="wm">signal studio</span></header><div class="cp-hero">' + words + obj + "</div></div>";
     }
     words = '<div class="cp-words"><h1 class="h28" id="head" tabindex="-1" data-head data-w>' + esc(VENUE) + ' has given you a wedding plan.</h1><p class="p20" data-w>One place for the two of you to plan the whole day, together.</p></div>';
     var acts = '<div class="cp-acts">' + start + turnBtn + "</div>" + privHTML(true);
-    return '<div class="cp-page g-ink"><header class="cp-top"><span class="wm">signal studio</span></header><div class="cp-hero">' + words + obj + acts + "</div></div>";
+    return '<div class="cp-page g-ink" data-cp-open="' + (sealed ? "sealed" : "settled") + '"><header class="cp-top"><span class="wm">signal studio</span></header><div class="cp-hero">' + words + obj + acts + "</div></div>";
   }
-  /* The arrival, 2400, once. Start your plan is there and live from the
-     first frame; the words arrive over it.
-       0    the envelope settles (140 in, 560 up), the camera held back at
-            0.8 so the open liner and the risen card fit; the words land by 400
-       400  the seal lifts, as if a thumb is under it (220), and holds a beat
-       760  it breaks along its line. The flap springs open on the settle
-            curve (560), so the break visibly releases it; the top half rides
-            it and is gone as it passes upright. The bottom half drops back
-            onto the pocket (220)
-       900  the card slides up out of the pocket (560 travel)
-       1320 the envelope's words clear (140) while the card is held up
-       1460 the envelope falls away, opaque, below the stage's foot (360
-            travel): it leaves by geometry, never by a ghost. The camera
-            comes in to 1 as the card returns to the centre (560 travel)
-       1800 the card's edge lifts to -32 degrees (220 settle) and eases back
-            (360 travel), showing its painted indigo edge; the hint arrives */
-  /* The camera frames everything the arrival will draw: the open liner above
-     the envelope, the card risen out of it, the envelope itself. */
-  function arrivalCam(ob) {
-    var eh = $(".o-stage", ob).offsetHeight, ch = $(".o-card", ob).offsetHeight, fd = $(".o-flap", ob).offsetHeight, k = 0.8, D2 = Math.round(ch * 0.4);
-    var top = -Math.max(fd, D2 - (eh - ch) / 2), comp = (top + eh) / 2, s = Math.round((eh / 2 - comp) * k);
-    return { eh: eh, fd: fd, D2: D2, k: k, s: s };
+  /* THE OPENING. The envelope arrives sealed and waits; a press anywhere on it
+     opens it, or the idle timer does. 2400 from the press, every animation
+     made in the one call that handles it:
+       0    the caption goes (140); the seal lifts, whole (560), its shadow widens (220)
+       160  the flap lets go and turns back (900 travel); the envelope and the card dip (900 travel)
+       500  the indigo bounce comes up (560)
+       1120 the card rises into its place (560 travel); the seal leaves the envelope
+            for the card on the sampled path seal-home (900)
+       1280 the envelope leaves below the floor, opaque (900 travel)
+       1300 the flap's inside lies back, edge-on by 1860 (560 travel)
+       2020 the card's own seal takes over and presses (80), settles (140); the card gives
+       2180 the turn control arrives (220)
+     The DOM is flipped to the settled frame at the press; every animation runs
+     from the sealed pose to it. */
+  var FLAP = 160, GLOW = 500, RISE = 1120, LEAVE = 1280, LAYBACK = 1300, LAND = 2020, HIT = 2100, TURNCTL = 2180;
+  /* W3 4.1: a small object on --travel in 900 (218 px, L2); a card's length in 560 and an envelope's in 900 (L1);
+     a small object on the seal's sampled path in 900 (L2). */
+  var LIM = { sealDip: 210, cardRise: 0.68, envLeave: 1.09, path900: 450 };
+  var PLAN = null, OPENED = false, ARRIVE = [], OPEN_T0 = 0, pressS = null, fromCaption = false;
+  function openStateNow() { var p = $("[data-cp-open]"); return p ? p.getAttribute("data-cp-open") : null; }
+  function sealSeat() {
+    if (O.scene !== "redeem" && O.scene !== "flipped") return null;
+    var ob = $("#card"), s = ob && $("[data-seal-seat]", ob); if (!s) return null;
+    var r = s.getBoundingClientRect(), pl = s.parentNode;
+    return { x: r.left, y: r.top, width: r.width, height: r.height, inCard: { x: s.offsetLeft + pl.offsetLeft, y: s.offsetTop + pl.offsetTop } };
   }
-  function playRedeem() {
-    var ob = $("#card"); if (!ob) return;
-    if (!anim) { fade($(".obj-light", ob)); fade($(".obj-glow", ob)); fade($("[data-hint]")); landWhenDone(); return; }
-    var BREAK = 760, RISE = 900, CLEAR = 1320, FALL = 1460, TEASE = 1800;
-    var c = arrivalCam(ob), cardEl = $(".o-card", ob);
-    var w = $(".seal.is-w", ob), t = $(".seal.is-t", ob), b = $(".seal.is-b", ob);
-    var body = $(".o-body", ob), flap = $(".o-flap", ob), liner = $(".o-liner", ob), sealb = $(".o-sealb", ob), fh = $(".of-hinge", ob), lh = $(".ol-hinge", ob);
+  function planOpen(ob) {
+    var page = ob.closest("[data-cp-open]");
+    var posed = /sealed|pressing/.test(page.getAttribute("data-cp-open"));
+    var cur = posed ? parseFloat(ob.style.getPropertyValue("--o0")) || 0 : 0;
+    var box = ob.getBoundingClientRect();
+    var eh = box.height, fd = $(".o-flap", ob).offsetHeight, ch = $(".o-card", ob).offsetHeight;
+    var top = $(".cp-top", page), zt = top ? top.getBoundingClientRect().bottom : 0;
+    var o0 = 0, roof = zt + 8;
+    var dip = function (o) {
+      var d = Math.max(0, Math.ceil(roof + fd - (box.top + o)));
+      return d + Math.ceil(d * d / (19.74 * fd));                                     /* and the margin for its swing */
+    };
+    var d1 = Math.min(dip(o0), LIM.sealDip);
+    var rmin = Math.ceil(ch * 0.22);
+    if (o0 + d1 < rmin) d1 = rmin - o0;                                               /* the card always rises a fifth of itself */
+    /* the floor never rests inside a line of the pocket's printing: each line is wholly above it,
+       with linePx clear, or wholly below it, for the whole hold */
+    var lines = $$(".o-body > p", ob).map(function (p) { var y = 0, e = p; while (e && e !== ob) { y += e.offsetTop; e = e.offsetParent; } return [y, p.offsetHeight]; });
+    var linePx = 6, maxR = Math.floor(LIM.cardRise * ch);
+    var fits = function (d) {
+      if (d > LIM.sealDip || o0 + d < rmin || o0 + d > maxR || box.top + o0 + d - fd < 4) return false;
+      return lines.every(function (l) { var t = l[0] + o0 + d; return t + l[1] <= eh - linePx || t >= eh; });
+    };
+    if (!fits(d1)) {
+      var cand = [];
+      lines.forEach(function (l) { cand.push(Math.floor(eh - linePx - l[1] - l[0] - o0), Math.ceil(eh - l[0] - o0)); });
+      cand = cand.filter(fits);
+      var up = cand.filter(function (d) { return d > d1; }).sort(function (a, b) { return a - b; });
+      var dn = cand.filter(function (d) { return d < d1; }).sort(function (a, b) { return b - a; });
+      if (up.length) d1 = up[0]; else if (dn.length) d1 = dn[0];
+    }
+    var r = o0 + d1, rest = Math.round(eh - r);
+    var s = sealSeat(), dx = 0, dy = 0, fly = 0;
+    if (s) {
+      dx = Math.round(s.x + s.width / 2 - (box.left + box.width / 2));
+      dy = Math.round(s.y + s.height / 2 - cur - (box.top + fd + o0 + d1));
+      fly = Math.ceil(Math.hypot(0.1 * dx, 0.7 * dy) + Math.hypot(0.9 * dx, 0.3 * dy));
+    }
+    var apex = box.top + o0 + d1 - fd;
+    var ok = r >= rmin && r <= Math.floor(LIM.cardRise * ch) && rest <= Math.floor(LIM.envLeave * eh) && fly <= LIM.path900 && apex >= 4;
+    return { size: cSize(), o0: o0, d1: d1, r: r, rest: rest, dx: dx, dy: dy, fly: fly, apex: Math.round(apex), roof: Math.round(roof), ok: ok };
+  }
+  function poseSealed() {
+    var page = $("[data-cp-open]"), ob = $("#card");
+    PLAN = null;
+    if (!page || !ob || !/sealed|pressing/.test(page.getAttribute("data-cp-open"))) return;
+    PLAN = planOpen(ob);
+    ob.style.setProperty("--o0", PLAN.o0 + "px"); ob.style.setProperty("--d1", PLAN.d1 + "px");
+  }
+  function cardLabel() { return O.names ? "Your card, from " + VENUE + ", for Orla & Conor" : "Your card, from " + VENUE; }
+  function focusHead() { var h = $("#head"); if (h) h.focus({ preventScroll: true }); }
+  /* The sealed arrival at load: free animations, so the page holds none once it has landed. */
+  function arriveSealed() {
+    var ob = $("#card"); if (!ob || openStateNow() !== "sealed") return;
+    var arr = $(".o-arr", ob);
+    if (anim) {
+      ARRIVE = [
+        A(arr, [{ opacity: 0 }, { opacity: 1 }], { d: 140, free: true, fill: "backwards" }),
+        A(arr, [{ transform: "translateY(24px)" }, { transform: "none" }], { d: 560, free: true, fill: "backwards" }),
+        A($(".obj-light", ob), [{ opacity: 0 }, { opacity: 1 }], { d: 560, free: true, fill: "backwards" }),
+      ].filter(Boolean);
+    } else ARRIVE = [fade(arr, { free: true, fill: "backwards" })].filter(Boolean);
+  }
+  /* idle: a timer, not a duration. Armed once the sealed arrival has ended and the type is in. */
+  var IDLE = { on: false, t: null, gen: 0 };
+  function idleArm() {
+    clearTimeout(IDLE.t); IDLE.t = null;
+    if (!IDLE.on || IDLE_MS === null || document.hidden) return;
+    IDLE.t = setTimeout(idleFire, IDLE_MS);
+  }
+  function idleFire() {
+    IDLE.t = null;
+    if (!IDLE.on || openStateNow() !== "sealed") return;
+    var b = $("#open-seal"), r = b && b.getBoundingClientRect();
+    if (!r || r.top < 0 || r.left < 0 || r.bottom > innerHeight || r.right > innerWidth) { idleArm(); return; }
+    openEnvelope("idle");
+  }
+  function idleStop() { IDLE.on = false; IDLE.gen++; clearTimeout(IDLE.t); IDLE.t = null; }
+  /* the idle timer starts once the sealed arrival has ended and the type is in; leaving the scene first cancels it */
+  function armIdleAfterArrival() {
+    if (IDLE_MS === null || O.at !== null || O.scene !== "redeem" || openStateNow() !== "sealed") return;
+    var gen = IDLE.gen;
+    Promise.all([fontsIn, new Promise(function (r) { setTimeout(r, 560); })]).then(function () { if (gen === IDLE.gen && O.scene === "redeem") idleStart(); });
+  }
+  function idleStart() { if (IDLE_MS === null || O.scene !== "redeem" || openStateNow() !== "sealed") return; IDLE.on = true; idleArm(); }
+  ["pointerdown", "touchstart", "keydown", "wheel", "scroll", "focusin"].forEach(function (t) { document.addEventListener(t, function () { if (IDLE.on) idleArm(); }, { capture: true, passive: true }); });
+  document.addEventListener("pointermove", function (e) { if (IDLE.on && e.pointerType !== "touch") idleArm(); }, { capture: true, passive: true });
+  document.addEventListener("visibilitychange", function () { if (!IDLE.on) return; if (document.hidden) { clearTimeout(IDLE.t); IDLE.t = null; } else idleArm(); });
+
+  function openEnvelope(by) {
+    var page = $("[data-cp-open]"), ob = $("#card");
+    if (!page || !ob || !/^(sealed|pressing)$/.test(page.getAttribute("data-cp-open"))) return;
+    idleStop();
+    ARRIVE.forEach(function (a) { try { a.finish(); } catch (e) { /* gone */ } try { a.cancel(); } catch (e) { /* gone */ } });
+    ARRIVE = [];
+    var oss = $(".os-s", ob), from = oss && anim ? getComputedStyle(oss).transform : "none";
+    if (pressS) { pressS.cancel(); pressS = null; }
+    PLAN = planOpen(ob);
+    page.setAttribute("data-cp-open-by", by || "api");
+    var btn = $("#open-seal"), had = btn && document.activeElement === btn;
+    if (btn) { btn.setAttribute("aria-disabled", "true"); btn.setAttribute("tabindex", "-1"); }
+    if (had) focusHead();
+    say(by === "idle" ? "Your envelope is opening." : "Opening your envelope.");
+    OPENED = true; OPEN_T0 = performance.now();
+    if (anim && PLAN.ok) playOpen(page, ob, from === "none" || !from ? "none" : from); else playOpenReduced(page, ob);
+    landWhenDone();
+  }
+  /* the DOM becomes the end frame at the press */
+  function setSettledDOM(page, ob) {
+    ob.classList.remove("env-sealed"); ob.classList.add("env-out", "has-seal");
+    $$("[data-turn], [data-hint]", page).forEach(function (el) { el.setAttribute("inert", ""); el.setAttribute("aria-hidden", "true"); });
+  }
+  function playOpen(page, ob, from) {
+    var p = PLAN, at = function (y) { return "translateY(" + y + "px)"; };
+    setSettledDOM(page, ob);
+    page.setAttribute("data-cp-open", "opening"); ob.setAttribute("data-open-state", "opened");
+    ob.classList.add("is-clip");
+    var card = $(".o-card", ob), liner = $(".o-liner", ob), body = $(".o-body", ob), flap = $(".o-flap", ob), sealb = $(".o-sealb", ob);
+    var osx = $(".os-x", ob), oss = $(".os-s", ob), w = $(".seal.is-w", ob), k = $(".seal.is-k", ob);
+    var lifted = "translateY(-10px) rotate(-6deg) scale(1.14)";
+    /* 1 to 3: the caption goes; the seal lifts, whole, and its shadow widens */
+    A($("[data-open-cap]", ob), [{ opacity: 1 }, { opacity: 0 }], { d: 140 });
+    A(oss, [{ transform: from }, { transform: lifted }], { d: 560 });
+    A($(".seal-sh.is-rest", w), [{ opacity: 1 }, { opacity: 0 }], { d: 220 });
+    A($(".seal-sh.is-up", w), [{ opacity: 0 }, { opacity: 1 }], { d: 220 });
+    /* 4, 5: the flap lets go and turns back; its inside comes up; its shadow strips go */
+    A($(".of-hinge", ob), [{ transform: "perspective(1600px) rotateX(0deg)" }, { transform: "perspective(1600px) rotateX(180deg)" }], { d: 900, delay: FLAP, e: "travel" });
+    A($(".ol-hinge", ob), [{ transform: "perspective(1600px) rotateX(-180deg)" }, { transform: "perspective(1600px) rotateX(0deg)" }], { d: 900, delay: FLAP, e: "travel" });
+    A($(".of-bands", ob), [{ opacity: 1 }, { opacity: 0 }], { d: 140, delay: 440 });
+    /* 6: the envelope and the card dip to make room for the liner */
+    [liner, body, flap, sealb, card].forEach(function (el) { A(el, [{ transform: at(p.o0) }, { transform: at(p.o0 + p.d1) }], { d: 900, delay: FLAP, e: "travel" }); });
+    /* 7: the indigo bounce */
+    A($(".obj-glow", ob), [{ opacity: 0 }, { opacity: 1 }], { d: 560, delay: GLOW });
+    /* 9: the card rises into its place */
+    A(card, [{ transform: at(p.o0 + p.d1) }, { transform: "none" }], { d: 560, delay: RISE, e: "travel", fill: "forwards" });
+    /* 10: the seal leaves the envelope for the card, and squares up as it goes */
+    sampled("seal-home", osx, 900, RISE, function (t) { var u = sm5(t), q = 1 - u;
+      return { transform: "translate(" + (2 * q * u * 0.1 * p.dx + u * u * p.dx).toFixed(2) + "px, " + (2 * q * u * 0.7 * p.dy + u * u * p.dy).toFixed(2) + "px)" }; });
+    sampled("seal-home", oss, 900, RISE, function (t) { var u = sm5(t);
+      return { transform: "translateY(" + (-10 * (1 - u)).toFixed(2) + "px) rotate(" + (-6 * (1 - u)).toFixed(2) + "deg) scale(" + (1.14 - 0.06 * u).toFixed(4) + ")" }; }, { fill: "forwards" });
+    A(sealb, [{ opacity: 1 }, { opacity: 1 }], { d: 900, delay: RISE, fill: "backwards" });
+    /* 11: the flap's inside lies back, and is gone edge-on */
+    A($(".ol-hinge", ob), [{ transform: "perspective(1600px) rotateX(0deg)" }, { transform: "perspective(1600px) rotateX(90deg)" }], { d: 560, delay: LAYBACK, e: "travel", fill: "forwards" });
+    A(liner, [{ opacity: 1 }, { opacity: 1 }], { d: 560, delay: LAYBACK, fill: "backwards" });
+    /* 12: the envelope leaves below the floor, opaque until it has left */
+    [liner, body, flap].forEach(function (el) { A(el, [{ transform: at(p.o0 + p.d1) }, { transform: at(p.o0 + p.d1 + p.rest) }], { d: 900, delay: LEAVE, e: "travel", fill: "forwards" }); });
+    [body, flap].forEach(function (el) { A(el, [{ opacity: 1 }, { opacity: 1 }], { d: 900, delay: LEAVE, fill: "backwards" }); });
+    /* 14: the card's own seal takes over at 1.08, presses and settles */
+    A(k, [{ opacity: 0 }, { opacity: 0 }], { d: 900, delay: RISE, fill: "backwards" });
+    A(k, [{ transform: "scale(1.08)" }, { transform: "scale(0.94)" }], { d: 80, delay: LAND, e: "travel" });
+    A($(".seal-sh.is-up", k), [{ opacity: 1 }, { opacity: 0 }], { d: 80, delay: LAND, e: "travel" });
+    A(k, [{ transform: "scale(0.94)" }, { transform: "none" }], { d: 140, delay: HIT, fill: "forwards" });
+    A($(".seal-sh.is-rest", k), [{ opacity: 0 }, { opacity: 1 }], { d: 140, delay: HIT });
+    /* 15: the card gives under it */
+    var arr = $(".arrive", ob);
+    A(arr, [{ transform: "none" }, { transform: "scale(0.985)" }], { d: 80, delay: HIT - 40, e: "travel" });
+    A(arr, [{ transform: "scale(0.985)" }, { transform: "none" }], { d: 220, delay: HIT + 40, fill: "forwards" });
+    /* 16: the turn control arrives */
+    $$("[data-turn], [data-hint]", page).forEach(function (el) { A(el, [{ opacity: 0 }, { opacity: 1 }], { d: 220, delay: TURNCTL }); });
+    /* 17: the marker */
+    var mk = A(page, [{ opacity: 1 }, { opacity: 1 }], { d: 0, delay: LAND });
+    if (mk) mk.addEventListener("finish", function () { if (page.getAttribute("data-cp-open") === "opening") { page.setAttribute("data-cp-open", "out"); ob.setAttribute("data-open-state", "out"); } });
+    after(function () { finishOpen(page, ob); });
+  }
+  /* reduced motion: three stills, each exchange a 220 cross-fade */
+  function stillHTML(kind) {
+    var w = objHTML({ size: cSize(), env: "sealed", from: true, names: O.names ? DRAFT.names : "", namesOff: !O.names, date: O.names ? "10 June 2028" : "", back: "none", face: "front", sealKept: kind === "opened" ? true : undefined, cls: "open-still is-pose-" + kind });
+    return w.replace("<div ", '<div data-open-still="' + kind + '" inert aria-hidden="true" ');
+  }
+  function playOpenReduced(page, ob) {
+    var host = ob.parentElement, wrap = document.createElement("div");
+    wrap.className = "open-stills"; wrap.setAttribute("aria-hidden", "true");
+    wrap.style.left = ob.offsetLeft + "px"; wrap.style.top = ob.offsetTop + "px"; wrap.style.width = ob.offsetWidth + "px"; wrap.style.height = ob.offsetHeight + "px";
+    wrap.innerHTML = stillHTML("sealed") + stillHTML("opened");
+    $$("[data-open-still]", wrap).forEach(function (s) {
+      ["data-object", "role", "aria-label", "aria-roledescription"].forEach(function (a) { s.removeAttribute(a); });
+      $$("[data-seal-seat]", s).forEach(function (x) { x.removeAttribute("data-seal-seat"); });
+      s.style.setProperty("--o0", PLAN.o0 + "px"); s.style.setProperty("--d1", PLAN.d1 + "px");
+    });
+    host.appendChild(wrap);
+    fitObjects(wrap);
+    var sealed = $('[data-open-still="sealed"]', wrap), opened = $('[data-open-still="opened"]', wrap);
+    var mine = [$(".o-arr", ob), $(".obj-light", ob), $(".obj-glow", ob)];
+    setSettledDOM(page, ob);
+    page.setAttribute("data-cp-open", "opening"); ob.setAttribute("data-open-state", "opened");
+    fade(sealed, { from: 1, to: 0, d: 220 });
+    fade(opened, { from: 0, to: 1, d: 220 });
+    fade(opened, { from: 1, to: 0, d: 220, delay: 1120, fill: "forwards" });
+    mine.forEach(function (el) { fade(el, { from: 0, to: 1, d: 220, delay: 1120 }); });
+    $$("[data-open-cap]", ob).forEach(function (el) { fade(el, { from: 0, to: 0, d: 0 }); });
+    var mk = fade(page, { from: 1, to: 1, d: 0, delay: 1120 });
+    if (mk) mk.addEventListener("finish", function () { if (page.getAttribute("data-cp-open") === "opening") { page.setAttribute("data-cp-open", "out"); ob.setAttribute("data-open-state", "out"); } });
+    $$("[data-turn], [data-hint]", page).forEach(function (el) { fade(el, { from: 0, to: 1, d: 220, delay: 1340 }); });
+    after(function () { finishOpen(page, ob); });
+  }
+  function finishOpen(page, ob) {
+    if (!page.isConnected || page.getAttribute("data-cp-open") === "settled") return;
+    ob.classList.remove("is-clip");
+    var tz = $(".turn", ob), el = $(".edge.e-l", tz);
+    if (tz && !$(".face-back", tz)) {
+      el.insertAdjacentHTML("beforebegin", '<div class="face face-back g-plan" inert aria-hidden="true">' + backHTML({ names: O.names ? DRAFT.names : "", namesOff: !O.names, back: "couple" }) + "</div>");
+    }
+    var sb = $(".o-sealb", ob); sb.innerHTML = sealHTML("w") + '<i class="ping"></i>'; sb.setAttribute("aria-hidden", "true");
+    $$("[data-open-cap], #open-desc", ob).forEach(function (x) { x.remove(); });
+    var st = $(".open-stills", page); if (st) st.remove();
+    var c = $(".o-card", ob); c.removeAttribute("inert"); c.removeAttribute("aria-hidden");
+    $$("[data-turn], [data-hint]", page).forEach(function (x) { x.removeAttribute("inert"); x.removeAttribute("aria-hidden"); });
+    ob.style.removeProperty("--o0"); ob.style.removeProperty("--d1"); if (!ob.getAttribute("style")) ob.removeAttribute("style");
+    ob.setAttribute("aria-roledescription", "card"); ob.setAttribute("aria-label", cardLabel());
+    ob.classList.add("is-turnable");
+    page.removeAttribute("data-cp-open-by");
+    page.setAttribute("data-cp-open", "settled"); ob.setAttribute("data-open-state", "out");
+    fitObjects(ob.parentElement);
+    say(O.names ? "Your card is out, from " + VENUE + ", for Orla & Conor. Turn it over to see the back." : "Your card is out, from " + VENUE + ". Turn it over to see the back.");
+  }
+  /* Start pressed while the opening plays: what the leaving copy is painted as, and the tail that ends it */
+  function readPose() {
+    var ob = $("#card"); if (!ob) return null;
+    var r = function (s, root) { var e = $(s, root || ob); if (!e) return null; var cs = getComputedStyle(e); return { t: cs.transform, o: parseFloat(cs.opacity) }; };
+    var page = $("[data-cp-open]");
+    return { card: r(".o-card"), liner: r(".o-liner"), body: r(".o-body"), flap: r(".o-flap"), fh: r(".of-hinge"), lh: r(".ol-hinge"),
+      turn: $$("[data-turn], [data-hint]", page).map(function (e) { return parseFloat(getComputedStyle(e).opacity); }), ms: performance.now() - OPEN_T0 };
+  }
+  function paperSource(card) {
+    var page = card.closest("[data-cp-open]");
+    if (page && /sealed|pressing/.test(page.getAttribute("data-cp-open"))) return $(".o-body", card);
+    return $(card.getAttribute("data-face") === "back" ? ".face-back" : ".face-front", card);
+  }
+  function tailOpen(pose) {
+    var leave = $("[data-leave]"), ob = leave && $("#card", leave); if (!ob) return;
     ob.classList.add("is-clip");
     after(function () { ob.classList.remove("is-clip"); });
-    $$("[data-w]").forEach(function (el, i) { A(el, [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { d: 360, delay: i * 40 }); });
-    A($(".o-arr", ob), [{ opacity: 0 }, { opacity: 1 }], { d: 140 });
-    A($(".o-arr", ob), [{ transform: "translateY(24px)" }, { transform: "none" }], { d: 560 });
-    A($(".o-cam", ob), [{ transform: "translateY(" + c.s + "px) scale(" + c.k + ")" }, { transform: "none" }], { d: 560, delay: FALL, e: "travel" });
-    /* the envelope is whole until it falls away; its words clear first */
-    [body, flap, liner, sealb].forEach(function (el) {
-      A(el, [{ opacity: 1 }, { opacity: 1 }], { d: 360, delay: FALL, fill: "backwards" });
-      /* the open liner rides above the pocket, so the whole envelope travels its height plus the flap's */
-      A(el, [{ transform: "translateY(0)" }, { transform: "translateY(" + (c.eh + c.fd) + "px)" }], { d: 360, delay: FALL, e: "travel" });
+    [[".o-liner", pose.liner], [".o-body", pose.body], [".o-flap", pose.flap]].forEach(function (x) {
+      var el = $(x[0], ob), v = x[1]; if (!el || !v || !(v.o > 0)) return;
+      A(el, [{ opacity: 1, transform: v.t }, { opacity: 0, transform: v.t }], { d: 220 });
     });
-    $$(".ob-for, .ob-names, .ob-what, .ob-wm", ob).forEach(function (el) { A(el, [{ opacity: 1 }, { opacity: 0 }], { d: 140, delay: CLEAR }); });
-    A($(".of-bands", ob), [{ opacity: 1 }, { opacity: 0 }], { d: 140, delay: BREAK });
-    /* the thumb, a held beat, the break */
-    var lifted = "translateY(-4px) rotate(-5deg) scale(1.06)";
-    A(w, [{ opacity: 1 }, { opacity: 1 }], { d: 560, delay: BREAK - 560, fill: "backwards" });
-    A(w, [{ transform: "none" }, { transform: lifted }], { d: 220, delay: 400 });
-    [t, b].forEach(function (h) { A(h, [{ opacity: 0 }, { opacity: 0 }], { d: 560, delay: BREAK - 560, fill: "backwards" }); });
-    A(t, [{ transform: lifted }, { transform: "translateY(-6px) rotate(-8deg) scale(1.06)" }], { d: 220, delay: BREAK });
-    /* past upright the top half is on the far side of the paper: gone */
-    A(t, [{ opacity: 0 }, { opacity: 0 }], { d: 0, delay: BREAK + 72, fill: "forwards" });
-    A(b, [{ transform: lifted }, { transform: "translateY(2px) rotate(4deg)" }], { d: 220, delay: BREAK });
-    A(fh, [{ transform: "perspective(1100px) rotateX(0deg)" }, { transform: "perspective(1100px) rotateX(180deg)" }], { d: 560, delay: BREAK });
-    A(lh, [{ transform: "perspective(1100px) rotateX(-180deg)" }, { transform: "perspective(1100px) rotateX(0deg)" }], { d: 560, delay: BREAK });
-    /* the card rises out of the pocket, then comes back to the centre as the camera comes in */
-    A(cardEl, [{ transform: "translateY(0)" }, { transform: "translateY(" + (-c.D2) + "px)" }], { d: 560, delay: RISE, e: "travel" });
-    A($(".arrive", ob), [{ transform: "translateY(0)" }, { transform: "translateY(" + c.D2 + "px)" }], { d: 560, delay: FALL, e: "travel" });
-    A($(".obj-light", ob), [{ opacity: 0 }, { opacity: 1 }], { d: 560, delay: FALL });
-    A($(".obj-glow", ob), [{ opacity: 0 }, { opacity: 1 }], { d: 560, delay: FALL });
-    /* it has a back: the edge lifts into a hold, then eases home */
-    var tz = $(".turn", ob), re = $(".rest-edge", ob), up = "rotateY(-32deg) translateZ(12px)";
-    A(tz, [{ transform: "rotateY(0deg)" }, { transform: up }], { d: 220, delay: TEASE });
-    A(tz, [{ transform: up }, { transform: "rotateY(0deg)" }], { d: 360, delay: TEASE + 220, e: "travel", fill: "forwards" });
-    A(re, [{ opacity: 1 }, { opacity: 0 }], { d: 140, delay: TEASE });
-    A(re, [{ opacity: 0 }, { opacity: 1 }], { d: 140, delay: TEASE + 440, fill: "forwards" });
-    A($("[data-hint]"), [{ opacity: 0 }, { opacity: 1 }], { d: 220, delay: TEASE });
-    landWhenDone();
+    [[".of-hinge", pose.fh], [".ol-hinge", pose.lh]].forEach(function (x) { var el = $(x[0], ob); if (el && x[1]) A(el, [{ transform: x[1].t }, { transform: x[1].t }], { d: 220 }); });
+    var y0 = pose.card && pose.card.t && pose.card.t !== "none" ? new DOMMatrix(pose.card.t).m42 : 0;
+    if (y0) sampled("card-home", $(".o-card", ob), 360, 0, function (t) { return { transform: "translateY(" + (y0 * (1 - sm5(t))).toFixed(2) + "px)" }; });
+    var tc = $$("[data-turn], [data-hint]", leave);
+    tc.forEach(function (e, i) { if (pose.turn[i] == null || pose.turn[i] < 1) e.style.visibility = "hidden"; });
   }
   /* The turn: 900 on the travel curve. The card rises 12px and grows 3% at
      the half; its light narrows as it goes edge-on and the painted indigo
@@ -1873,6 +2166,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
   }
   function turn(to) {
     var card = $("#card"); if (!card || !$(".face-back", card)) return;
+    if (openStateNow() && openStateNow() !== "settled") return;
     var from = card.getAttribute("data-face");
     var half = anim ? 450 : 110, at = half;
     to = to || (from === "front" ? "back" : "front");
@@ -1895,19 +2189,30 @@ html.anim .env-sealed .o-card { visibility: visible; }
      press; the card's words fade (80, 140); a sheet of its paper grows from
      the card to the whole page (140, 560 travel); the App's sign-up page is
      there at 700 (140). Still by 840, and it never holds the next page. */
-  function startHTML(withLeave) {
+  function leavingHTML(st, turned) {
+    var held = st === "opening" || st === "out", sealed = st === "sealed" || st === "pressing";
+    var m = coupleHTML(turned, sealed ? "sealed" : "settled");
+    return held ? m.replace('data-cp-open="settled"', 'data-cp-open="settled" data-held') : m;
+  }
+  function startHTML(withLeave, st, turned) {
     var su = '<div class="su g-paper" data-su><div class="su-band"><p class="lab">Stand-in · the App\'s sign-up page</p><p class="lab su-host">app.signalstudio.ie</p></div>' +
-      '<div class="su-in"><span class="wm">signal studio</span><div class="su-msg" data-su-msg><span class="su-obj" data-object aria-hidden="true"><span class="su-seal"><span class="amp">&amp;</span></span><i class="su-edge"></i></span>' +
+      '<div class="su-in"><span class="wm">signal studio</span><div class="su-msg" data-su-msg><span class="su-obj" data-object aria-hidden="true"><span class="su-seal"></span><i class="su-edge"></i></span>' +
       '<h1 class="h28" id="head" tabindex="-1" data-head>Make your account, and your plan starts.</h1>' +
       '<p class="p15">Use any email address you like. Your plan is there when you are in. Add your partner from inside it.</p></div>' +
       '<div class="su-form"><p class="s13">The App\'s own sign-up form goes here. This study draws no fields.</p></div></div></div>';
     if (!withLeave) return '<div class="cp-page g-ink">' + su + "</div>";
-    return '<div class="cp-page g-ink"><div class="leave" data-leave>' + coupleHTML(false) + '</div><i class="paper" data-paper aria-hidden="true"></i>' + su + "</div>";
+    return '<div class="cp-page g-ink"><div class="leave" data-leave>' + leavingHTML(st || "settled", turned) + '</div><i class="paper" data-paper aria-hidden="true"></i>' + su + "</div>";
   }
   function playStart() {
     var face = ($("#card") || { getAttribute: function () { return "front"; } }).getAttribute("data-face");
-    paint(startHTML(true), "start");
+    var st = openStateNow(), pose = anim && (st === "opening" || st === "out") ? readPose() : null;
+    idleStop();
+    /* the opening ends by the repaint: its animations go with the page they were on, and its tail takes over */
+    var old = MOMENT; MOMENT = []; AFTER = []; old.forEach(function (a) { try { a.cancel(); } catch (e) { /* gone */ } });
+    ARRIVE = []; OPENED = true;
+    paint(startHTML(true, st, face === "back"), "start");
     var leave = $("[data-leave]"), card = $("#card"), su = $("[data-su]"), paper = $("[data-paper]");
+    if (card && (st === "sealed" || st === "pressing") && PLAN) { card.style.setProperty("--o0", PLAN.o0 + "px"); card.style.setProperty("--d1", PLAN.d1 + "px"); }
     if (face === "back" && card) setFace(card, "back");
     after(function () { var l = $("[data-leave]"); if (l) l.remove(); var p = $("[data-paper]"); if (p) p.remove(); var h = $("#head"); if (h) h.focus({ preventScroll: true }); });
     if (!anim) {
@@ -1916,21 +2221,25 @@ html.anim .env-sealed .o-card { visibility: visible; }
       landWhenDone();
       return;
     }
-    var f = $(card.getAttribute("data-face") === "back" ? ".face-back" : ".face-front", card);
+    var f = paperSource(card);
     var pr = $("#app").getBoundingClientRect(), r = f.getBoundingClientRect();
     paper.style.left = (r.left - pr.left) + "px"; paper.style.top = (r.top - pr.top) + "px";
     paper.style.width = r.width + "px"; paper.style.height = r.height + "px";
     var sx = innerWidth / r.width, sy = innerHeight / r.height, tx = pr.left - r.left, ty = pr.top - r.top + scrollY;
+    /* mid-opening the card is still travelling home: the paper rides with it, under its growth, so no band or lip shows */
+    var y0 = pose && pose.card && pose.card.t && pose.card.t !== "none" ? new DOMMatrix(pose.card.t).m42 : 0;
+    if (y0) sampled("card-home", paper, 360, 0, function (t) { return { transform: "translateY(" + (y0 * (1 - sm5(t))).toFixed(2) + "px)" }; });
     A($("[data-start]", leave), [{ transform: "scale(0.98)" }, { transform: "none" }], { d: 80 });
-    $$("[data-w], [data-hint]", leave).forEach(function (el) { A(el, [{ opacity: 1 }, { opacity: 0 }], { d: 140 }); });
-    A($(".plate, .cover", f), [{ opacity: 1 }, { opacity: 0 }], { d: 140, delay: 80 });
+    $$("[data-w], [data-hint], [data-open-cap]", leave).forEach(function (el) { A(el, [{ opacity: 1 }, { opacity: 0 }], { d: 140 }); });
+    $$(f.classList.contains("o-body") ? ".o-body > p" : ".plate, .cover", f.classList.contains("o-body") ? card : f).forEach(function (x) { A(x, [{ opacity: 1 }, { opacity: 0 }], { d: 140, delay: 80 }); });
     A(paper, [{ opacity: 0 }, { opacity: 1 }], { d: 140, delay: 140 });
-    A(paper, [{ transform: "none" }, { transform: "translate(" + tx + "px, " + ty + "px) scale(" + sx.toFixed(4) + ", " + sy.toFixed(4) + ")" }], { d: 560, delay: 140, e: "travel" });
+    A(paper, [{ transform: "none" }, { transform: "translate(" + tx + "px, " + ty + "px) scale(" + sx.toFixed(4) + ", " + sy.toFixed(4) + ")" }], { d: 560, delay: 140, e: "travel", composite: y0 ? "add" : undefined });
     A($(".obj-light", card), [{ opacity: 1 }, { opacity: 0 }], { d: 360 });
     A(su, [{ opacity: 0 }, { opacity: 1 }], { d: 140, delay: 700 });
     A($("[data-su-msg]"), [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { d: 140, delay: 700 });
     A(leave, [{ opacity: 1 }, { opacity: 1 }], { d: 900, fill: "backwards" });
     A(leave, [{ visibility: "visible" }, { visibility: "hidden" }], { d: 0, delay: 840 });
+    if (pose) tailOpen(pose);
     landWhenDone();
   }
 
@@ -1971,7 +2280,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
   }
   function paint(markup, scene) {
     if (scene) O.scene = scene;
-    var couple = ["redeem", "flipped", "start", "gone"].indexOf(O.scene) >= 0;
+    var couple = COUPLE.indexOf(O.scene) >= 0;
     document.body.className = "g-ink" + (couple || O.scene === "print" ? " is-couple" : "") + (O.scene === "email" ? " is-mail" + (O.dark ? " is-dark" : "") : "");
     html.style.backgroundColor = O.scene === "email" ? (O.dark ? "#0f0f10" : "#f4f4f5") : couple || O.scene === "print" ? "#111111" : "#0f0f10";
     document.title = TITLES[O.scene];
@@ -1980,6 +2289,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
     if (O.scene === "print") fitSheet();
     if (O.scene === "email") fitEmailImage();
     if ($("[data-show]")) showInert(true);
+    poseSealed();
   }
   function sceneHTML(s) {
     switch (s) {
@@ -1988,8 +2298,8 @@ html.anim .env-sealed .o-card { visibility: visible; }
       case "handover": return handHTML(true);
       case "print": return printHTML();
       case "email": return emailHTML();
-      case "redeem": return coupleHTML(false);
-      case "flipped": return coupleHTML(true);
+      case "redeem": return coupleHTML(false, OPENED || O.opened ? "settled" : "sealed");
+      case "flipped": return coupleHTML(true, "settled");
       case "start": return startHTML(false);
       case "gone": return goneHTML();
     }
@@ -1997,6 +2307,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
   }
   function go(s, autoplay) {
     settleMoment();
+    idleStop(); ARRIVE = []; OPENED = false;
     TURN = null;
     paint(sceneHTML(s), s);
     if (autoplay) play(s);
@@ -2004,7 +2315,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
   function play(s) {
     switch (s) {
       case "mint": playMint(); break;
-      case "redeem": playRedeem(); break;
+      case "redeem": arriveSealed(); armIdleAfterArrival(); break;
       case "print": playPrint(); break;
       case "email": playEmail(); break;
       case "gone": playGone(); break;
@@ -2027,7 +2338,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
     }
     if (s === "handover") { O.show = false; settleMoment(); paint(handHTML(false), "handover"); setTimeout(function () { var b = $("[data-press]"); if (b) b.click(); }, 400); return; }
     if (s === "flipped") { go("flipped"); setFace($("#card"), "front"); var b = $("[data-turn]"); if (b) b.setAttribute("aria-pressed", "false"); requestAnimationFrame(function () { turn("back"); }); return; }
-    if (s === "start") { go("redeem"); playStart(); return; }
+    if (s === "start") { go("redeem"); OPENED = true; paint(coupleHTML(false, "settled"), "redeem"); playStart(); return; }
     go(s, true);
   }
 
@@ -2064,6 +2375,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
     if (!t) return;
     if (t.matches("[data-email-body] a")) { e.preventDefault(); history.replaceState(null, "", "?scene=redeem"); go("redeem", true); return; }
     if (t.matches("[data-copy]")) { doCopy(t); return; }
+    if (t.matches("[data-open]")) { var by = e.detail === 0 && !fromCaption ? "key" : fromCaption ? "caption" : "press"; fromCaption = false; openEnvelope(by); return; }
     if (t.matches("[data-turn]")) { turn(); return; }
     if (t.matches(".o-card")) { turn(); return; }
     if (t.matches("[data-press]")) { settleMoment(); history.replaceState(null, "", "?scene=handover" + (O.nav ? "&nav=1" : "")); playPress(); var c = $("[data-copy]"); if (c) c.focus({ preventScroll: true }); return; }
@@ -2082,6 +2394,20 @@ html.anim .env-sealed .o-card { visibility: visible; }
   /* A press on the card answers at once (80), so the turn's slow start reads as weight, not lag. */
   var pressA = null;
   document.addEventListener("pointerdown", function (e) {
+    if (e.target.closest("[data-open-cap]")) { fromCaption = true; return; }
+    if (!e.target.closest("#open-seal") || openStateNow() !== "sealed") return;
+    var page = $("[data-cp-open]"), oss = $("#card .os-s");
+    page.setAttribute("data-cp-open", "pressing");
+    if (anim && oss) { if (pressS) pressS.cancel(); pressS = A(oss, [{ transform: getComputedStyle(oss).transform }, { transform: "scale(0.94)" }], { d: 80, free: true, fill: "forwards" }); }
+  });
+  function unpress(e) {
+    if (openStateNow() !== "pressing") return;
+    if (e.type === "pointerup" && e.target.closest && e.target.closest("#open-seal")) return;   /* the click that follows opens it */
+    $("[data-cp-open]").setAttribute("data-cp-open", "sealed");
+    if (pressS) { pressS.cancel(); pressS = null; }
+  }
+  ["pointerup", "pointercancel"].forEach(function (t) { document.addEventListener(t, unpress); });
+  document.addEventListener("pointerdown", function (e) {
     if (!anim || !e.target.closest("[data-turn], .obj.is-turnable .o-card")) return;
     var ar = $("#card .arrive"); if (!ar) return;
     if (pressA) pressA.cancel();
@@ -2096,7 +2422,7 @@ html.anim .env-sealed .o-card { visibility: visible; }
   function bucket() { return (phone() ? "p" : desk() ? (wide() ? "w" : "d") : "t") + (innerHeight >= 860 ? "h" : "l"); }
   var was = bucket();
   addEventListener("resize", function () {
-    if (bucket() !== was) { was = bucket(); settleAll(); paint(O.scene === "handover" ? handHTML(true) + "" : sceneHTML(O.scene)); if (O.scene === "handover" && O.show) { /* the view is part of the scene */ } }
+    if (bucket() !== was) { was = bucket(); settleAll(); if (openStateNow() === "pressing") $("[data-cp-open]").setAttribute("data-cp-open", "sealed"); paint(O.scene === "handover" ? handHTML(true) + "" : sceneHTML(O.scene)); if (O.scene === "handover" && O.show) { /* the view is part of the scene */ } }
     else if (O.scene === "print") fitSheet();
     else if (O.scene === "email") fitEmailImage();
   });
@@ -2107,8 +2433,26 @@ html.anim .env-sealed .o-card { visibility: visible; }
     get scene() { return O.scene; },
     replay: replay,
     settle: settleAll,
-    at: function (ms) { O.at = ms; pauseAt(ms); },
+    at: function (ms) {
+      O.at = ms; idleStop(); pauseAt(ms);
+      var page = $("[data-cp-open]"), ob = $("#card"), st = openStateNow();
+      if (page && ob && (st === "opening" || st === "out")) { var o = ms >= (anim ? LAND : 1120); page.setAttribute("data-cp-open", o ? "out" : "opening"); ob.setAttribute("data-open-state", o ? "out" : "opened"); }
+    },
     turn: function () { turn(); },
+    open: function (by) { openEnvelope(by || "api"); },
+    get openState() {
+      if (O.scene !== "redeem" && O.scene !== "flipped") return null;
+      var s = openStateNow(); if (!s) return null;
+      return s === "sealed" || s === "pressing" ? "sealed" : s === "settled" ? "open" : "opening";
+    },
+    get idleOpenMs() { return O.scene === "redeem" ? IDLE_MS : null; },
+    plan: function () {
+      var ob = $("#card"); if (!ob || !ob.closest("[data-cp-open]")) return null;
+      var p = PLAN || planOpen(ob), out = {}; for (var k in p) out[k] = p[k];
+      out.cap = null; out.form = anim && p.ok ? "motion" : "stills"; return out;
+    },
+    sealSeat: sealSeat,
+    motion: { open: { flap: FLAP, rise: RISE, land: LAND, hit: HIT, total: 2400, reduced: 1560 } },
   };
 
   /* ── boot: mint and redeem play on load; every other scene opens settled ─ */
@@ -2121,7 +2465,12 @@ html.anim .env-sealed .o-card { visibility: visible; }
       /* the desk only: hold the first frame until the type is in, so the flight measures true positions */
       $("#app").style.visibility = "hidden";
       fontsIn.then(function () { go(O.scene, false); $("#app").style.visibility = ""; play(O.scene); });
-    } else play(O.scene);
+    } else if (O.scene === "redeem" && openStateNow() === "sealed" && O.at !== null) {
+      /* ?at= on the sealed page: opened at load as if pressed, paused at ms from the press */
+      openEnvelope("api"); __gift.at(O.at);
+    } else if (O.scene === "redeem" && openStateNow() === "sealed") {
+      play(O.scene);   /* play() arms the idle timer once the arrival has ended */
+    } else if (O.scene !== "redeem") play(O.scene);
   } else if (O.at !== null) play(O.scene);
   else if (O.scene === "email" && !O.first) fontsIn.then(function () { playEmail(); });
 })();
