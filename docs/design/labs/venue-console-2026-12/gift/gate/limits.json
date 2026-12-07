@@ -26,7 +26,7 @@
   "email":    { "minTextPx": 11, "sealMinPx": 56, "sealMinTravelPx": 10 },
   "print":    { "clearMm": 5, "qrMinMm": 25, "qrMinShowPx": 168, "inkMaxShare": 0.1 },
   "sampled":  [ "turner", "lift", "edge", "light", "fly-path", "email-seal", "email-env" ],
-  "paths":    { "allowed": [ "turn", "turn-back", "flight", "seal-home", "seal-start", "seal-in", "card-home" ] },
+  "paths":    { "allowed": [ "turn", "turn-back", "flight", "seal-home", "seal-start", "seal-in" ] },
   "lateStarts": [ { "name": "copy-revert", "after": "copy", "atMs": 1400, "why": "brief section 9: Copy reverts at 1400 with a 140 fade" } ],
   "rate":     [ { "name": "turn-reverse", "how": "reverse", "roles": ["turner", "lift", "edge", "light"], "why": "brief section 9: a second press reverses the turn from where it is" } ]
 }

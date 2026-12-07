@@ -1,14 +1,14 @@
 {
  "gate": 1,
  "file": "gift-h.html",
- "sha256": "4ea569ab4420836ba8889b6bd088873fa5f03b7100920feeb82aaf92df7d253c",
- "rev": "5b0af446",
+ "sha256": "c16be47c600ca75bbfea4304c592e8af37b78b408fdaed0ff7a09903e18b9808",
+ "rev": "ee9d1a91",
  "dirty": true,
  "stage": "all",
  "counts": {
-  "pass": 907,
-  "fail": 40,
-  "absent": 15,
+  "pass": 955,
+  "fail": 2,
+  "absent": 5,
   "error": 0,
   "notRun": 5,
   "later": 0,
@@ -1200,7 +1200,7 @@
     ],
     "says": false,
     "under": false,
-    "live": "The back of the card is showing. It holds your code, and a button to copy it."
+    "live": "The back of the card is showing. It has your names, your square and your code. C"
    },
    "limit": "",
    "owner": "W1",
@@ -1322,7 +1322,7 @@
      "pressed": "true",
      "controls": true,
      "hiddenFace": true,
-     "live": "The back of the card is showing. It holds your code, and a b",
+     "live": "The back of the card is showing. It has your names, your squ",
      "focus": true,
      "face": "back"
     }
@@ -1356,7 +1356,7 @@
      "pressed": "true",
      "controls": true,
      "hiddenFace": true,
-     "live": "The back of the card is showing. It holds your code, and a b",
+     "live": "The back of the card is showing. It has your names, your squ",
      "focus": true,
      "face": "back"
     }
@@ -1619,16 +1619,13 @@
    "id": "A11Y-13",
    "scene": "print",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
     "clipped": [],
-    "over": [
-     "<code> / Cut on the corner ma"
-    ],
-    "overlaps": 1
+    "over": [],
+    "overlaps": 0
    },
    "limit": "",
-   "frame": null,
    "owner": "KEEP",
    "closes": [
     "R02"
@@ -2692,10 +2689,77 @@
   },
   {
    "id": "COPY-05.cost-slot",
+   "scene": "flipped-nonames",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "slots": [
+     {
+      "text": "",
+      "display": "none"
+     }
+    ]
+   },
+   "limit": "",
+   "owner": "W4-2",
+   "closes": [
+    "13",
+    "decision 5"
+   ]
+  },
+  {
+   "id": "COPY-05.cost-slot",
    "scene": "flipped",
    "size": "1440x900",
-   "status": "absent",
-   "value": "no role cost-slot",
+   "status": "pass",
+   "value": {
+    "slots": [
+     {
+      "text": "",
+      "display": "none"
+     }
+    ]
+   },
+   "limit": "",
+   "owner": "W4-2",
+   "closes": [
+    "13",
+    "decision 5"
+   ]
+  },
+  {
+   "id": "COPY-05.cost-slot",
+   "scene": "redeem-nonames",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "slots": [
+     {
+      "text": "",
+      "display": "none"
+     }
+    ]
+   },
+   "limit": "",
+   "owner": "W4-2",
+   "closes": [
+    "13",
+    "decision 5"
+   ]
+  },
+  {
+   "id": "COPY-05.cost-slot",
+   "scene": "redeem-sealed",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "slots": [
+     {
+      "text": "",
+      "display": "none"
+     }
+    ]
+   },
    "limit": "",
    "owner": "W4-2",
    "closes": [
@@ -2707,8 +2771,15 @@
    "id": "COPY-05.cost-slot",
    "scene": "redeem",
    "size": "1440x900",
-   "status": "absent",
-   "value": "no role cost-slot",
+   "status": "pass",
+   "value": {
+    "slots": [
+     {
+      "text": "",
+      "display": "none"
+     }
+    ]
+   },
    "limit": "",
    "owner": "W4-2",
    "closes": [
@@ -3273,7 +3344,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "mono": 4,
+    "mono": 3,
     "off": []
    },
    "limit": "",
@@ -3288,7 +3359,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "mono": 4,
+    "mono": 3,
     "off": []
    },
    "limit": "",
@@ -3948,7 +4019,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "elements": 0,
+    "elements": 4,
     "orphan": [],
     "unfound": []
    },
@@ -3964,7 +4035,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "elements": 0,
+    "elements": 3,
     "orphan": [],
     "unfound": []
    },
@@ -3980,7 +4051,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "elements": 0,
+    "elements": 1,
     "orphan": [],
     "unfound": []
    },
@@ -4028,7 +4099,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "elements": 6,
+    "elements": 7,
     "orphan": [],
     "unfound": []
    },
@@ -4044,7 +4115,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "elements": 5,
+    "elements": 6,
     "orphan": [],
     "unfound": []
    },
@@ -4060,7 +4131,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "elements": 1,
+    "elements": 2,
     "orphan": [],
     "unfound": []
    },
@@ -4092,7 +4163,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "elements": 0,
+    "elements": 4,
     "orphan": [],
     "unfound": []
    },
@@ -4108,7 +4179,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "elements": 0,
+    "elements": 1,
     "orphan": [],
     "unfound": []
    },
@@ -4124,7 +4195,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "elements": 0,
+    "elements": 3,
     "orphan": [],
     "unfound": []
    },
@@ -5304,7 +5375,7 @@
     "headings": 1,
     "href": "the link",
     "smallest": 16,
-    "bytes": 10099,
+    "bytes": 10588,
     "subject": 37,
     "moment": 1140,
     "anims": 4
@@ -5326,7 +5397,7 @@
     "headings": 1,
     "href": "the link",
     "smallest": 16,
-    "bytes": 10099,
+    "bytes": 10588,
     "subject": 37,
     "moment": 1140,
     "anims": 4
@@ -7019,7 +7090,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 1008,
+    "chars": 996,
     "h1": 1
    },
    "limit": "",
@@ -7034,7 +7105,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 1008,
+    "chars": 996,
     "h1": 1
    },
    "limit": "",
@@ -7079,7 +7150,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 1008,
+    "chars": 996,
     "h1": 1
    },
    "limit": "",
@@ -7094,7 +7165,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 807,
+    "chars": 812,
     "h1": 1
    },
    "limit": "",
@@ -7109,7 +7180,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 855,
+    "chars": 835,
     "h1": 1
    },
    "limit": "",
@@ -7124,7 +7195,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 1104,
+    "chars": 1158,
     "h1": 1
    },
    "limit": "",
@@ -7139,7 +7210,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 247,
+    "chars": 245,
     "h1": 1
    },
    "limit": "",
@@ -7154,7 +7225,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 243,
+    "chars": 241,
     "h1": 1
    },
    "limit": "",
@@ -7169,7 +7240,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 1626,
+    "chars": 1615,
     "h1": 1
    },
    "limit": "",
@@ -7184,7 +7255,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 1522,
+    "chars": 1570,
     "h1": 1
    },
    "limit": "",
@@ -7199,7 +7270,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 1294,
+    "chars": 1343,
     "h1": 1
    },
    "limit": "",
@@ -7214,7 +7285,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 680,
+    "chars": 672,
     "h1": 1
    },
    "limit": "",
@@ -7229,7 +7300,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 807,
+    "chars": 794,
     "h1": 1
    },
    "limit": "",
@@ -7244,7 +7315,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 589,
+    "chars": 577,
     "h1": 1
    },
    "limit": "",
@@ -7259,7 +7330,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "chars": 855,
+    "chars": 817,
     "h1": 1
    },
    "limit": "",
@@ -7364,7 +7435,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "calls": 34,
+    "calls": 38,
     "late": []
    },
    "limit": "",
@@ -7439,7 +7510,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "calls": 7,
+    "calls": 8,
     "late": []
    },
    "limit": "",
@@ -7536,7 +7607,7 @@
    "value": {
     "missing": [],
     "unknown": [],
-    "declared": 40
+    "declared": 49
    },
    "limit": "",
    "owner": "KEEP",
@@ -7552,7 +7623,7 @@
    "value": {
     "missing": [],
     "unknown": [],
-    "declared": 41
+    "declared": 50
    },
    "limit": "",
    "owner": "KEEP",
@@ -7568,7 +7639,7 @@
    "value": {
     "missing": [],
     "unknown": [],
-    "declared": 18
+    "declared": 25
    },
    "limit": "",
    "owner": "KEEP",
@@ -7584,7 +7655,7 @@
    "value": {
     "missing": [],
     "unknown": [],
-    "declared": 8
+    "declared": 10
    },
    "limit": "",
    "owner": "KEEP",
@@ -7600,7 +7671,7 @@
    "value": {
     "missing": [],
     "unknown": [],
-    "declared": 8
+    "declared": 10
    },
    "limit": "",
    "owner": "KEEP",
@@ -7616,7 +7687,7 @@
    "value": {
     "missing": [],
     "unknown": [],
-    "declared": 33
+    "declared": 39
    },
    "limit": "",
    "owner": "KEEP",
@@ -7632,7 +7703,7 @@
    "value": {
     "missing": [],
     "unknown": [],
-    "declared": 31
+    "declared": 37
    },
    "limit": "",
    "owner": "KEEP",
@@ -7648,7 +7719,7 @@
    "value": {
     "missing": [],
     "unknown": [],
-    "declared": 43
+    "declared": 52
    },
    "limit": "",
    "owner": "KEEP",
@@ -7680,7 +7751,7 @@
    "value": {
     "missing": [],
     "unknown": [],
-    "declared": 40
+    "declared": 49
    },
    "limit": "",
    "owner": "KEEP",
@@ -7696,7 +7767,7 @@
    "value": {
     "missing": [],
     "unknown": [],
-    "declared": 36
+    "declared": 41
    },
    "limit": "",
    "owner": "KEEP",
@@ -7712,7 +7783,7 @@
    "value": {
     "missing": [],
     "unknown": [],
-    "declared": 41
+    "declared": 50
    },
    "limit": "",
    "owner": "KEEP",
@@ -7854,7 +7925,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "leaves": 16,
+    "leaves": 17,
     "off": []
    },
    "limit": "",
@@ -8094,7 +8165,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "rounded": 14,
+    "rounded": 15,
     "off": []
    },
    "limit": "",
@@ -8109,7 +8180,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "rounded": 14,
+    "rounded": 15,
     "off": []
    },
    "limit": "",
@@ -8154,7 +8225,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "rounded": 14,
+    "rounded": 15,
     "off": []
    },
    "limit": "",
@@ -8214,7 +8285,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "rounded": 1,
+    "rounded": 2,
     "off": []
    },
    "limit": "",
@@ -8241,6 +8312,21 @@
   {
    "id": "G0-09",
    "scene": "handover-show",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "rounded": 26,
+    "off": []
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "lock T1"
+   ]
+  },
+  {
+   "id": "G0-09",
+   "scene": "handover",
    "size": "1440x900",
    "status": "pass",
    "value": {
@@ -8255,26 +8341,11 @@
   },
   {
    "id": "G0-09",
-   "scene": "handover",
-   "size": "1440x900",
-   "status": "pass",
-   "value": {
-    "rounded": 22,
-    "off": []
-   },
-   "limit": "",
-   "owner": "KEEP",
-   "closes": [
-    "lock T1"
-   ]
-  },
-  {
-   "id": "G0-09",
    "scene": "mint",
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "rounded": 184,
+    "rounded": 186,
     "off": []
    },
    "limit": "",
@@ -8319,7 +8390,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "rounded": 10,
+    "rounded": 12,
     "off": []
    },
    "limit": "",
@@ -9703,28 +9774,11 @@
     "controls": 3,
     "passing": [
      "start",
-     "turn-btn"
+     "turn-btn",
+     "copy-code"
     ]
    },
    "limit": ">= 44",
-   "owner": "W1",
-   "closes": [
-    "R06",
-    "keep 10"
-   ]
-  },
-  {
-   "id": "HIT-02",
-   "scene": "flipped-nonames",
-   "size": "1280x800",
-   "status": "fail",
-   "value": {
-    "w": 88,
-    "h": 38,
-    "name": "Copy codeCopied"
-   },
-   "limit": ">= 44",
-   "role": "copy-code",
    "owner": "W1",
    "closes": [
     "R06",
@@ -9740,28 +9794,11 @@
     "controls": 3,
     "passing": [
      "start",
-     "turn-btn"
+     "turn-btn",
+     "copy-code"
     ]
    },
    "limit": ">= 44",
-   "owner": "W1",
-   "closes": [
-    "R06",
-    "keep 10"
-   ]
-  },
-  {
-   "id": "HIT-02",
-   "scene": "flipped-nonames",
-   "size": "1440x900",
-   "status": "fail",
-   "value": {
-    "w": 88,
-    "h": 38,
-    "name": "Copy codeCopied"
-   },
-   "limit": ">= 44",
-   "role": "copy-code",
    "owner": "W1",
    "closes": [
     "R06",
@@ -9777,29 +9814,12 @@
     "controls": 3,
     "passing": [
      "start",
-     "turn-btn"
+     "turn-btn",
+     "copy-code"
     ]
    },
    "limit": ">= 44",
    "owner": "W1",
-   "closes": [
-    "R06",
-    "keep 10"
-   ]
-  },
-  {
-   "id": "HIT-02",
-   "scene": "flipped",
-   "size": "1280x800",
-   "status": "fail",
-   "value": {
-    "w": 88,
-    "h": 38,
-    "name": "Copy codeCopied"
-   },
-   "limit": ">= 44",
-   "role": "copy-code",
-   "owner": "W4-2",
    "closes": [
     "R06",
     "keep 10"
@@ -9814,29 +9834,12 @@
     "controls": 3,
     "passing": [
      "start",
-     "turn-btn"
+     "turn-btn",
+     "copy-code"
     ]
    },
    "limit": ">= 44",
    "owner": "W1",
-   "closes": [
-    "R06",
-    "keep 10"
-   ]
-  },
-  {
-   "id": "HIT-02",
-   "scene": "flipped",
-   "size": "1440x900",
-   "status": "fail",
-   "value": {
-    "w": 88,
-    "h": 38,
-    "name": "Copy codeCopied"
-   },
-   "limit": ">= 44",
-   "role": "copy-code",
-   "owner": "W4-2",
    "closes": [
     "R06",
     "keep 10"
@@ -10455,8 +10458,8 @@
     "painted": true,
     "colour": "rgb(67, 56, 202)",
     "shows": 4,
-    "screen": 3.5,
-    "edgePx": 3
+    "screen": 4,
+    "edgePx": 4
    },
    "limit": "4 px",
    "owner": "KEEP",
@@ -10477,7 +10480,7 @@
     },
     "reverse": {
      "a1": 59,
-     "a2": 52.7,
+     "a2": 52.8,
      "face": "front",
      "pressed": "false"
     }
@@ -10598,7 +10601,7 @@
     "front": "#ffffff+img",
     "back": "#4f46e5+img",
     "liner": "#4f46e5",
-    "classes": 7,
+    "classes": 5,
     "off": [],
     "listed": true
    },
@@ -10618,7 +10621,7 @@
     "front": "#ffffff+img",
     "back": "#4f46e5+img",
     "liner": "#4f46e5",
-    "classes": 7,
+    "classes": 5,
     "off": [],
     "listed": true
    },
@@ -10638,7 +10641,7 @@
     "front": "#ffffff+img",
     "back": "#4f46e5+img",
     "liner": null,
-    "classes": 7,
+    "classes": 6,
     "off": [],
     "listed": true
    },
@@ -10658,7 +10661,7 @@
     "front": null,
     "back": null,
     "liner": null,
-    "classes": 3,
+    "classes": 4,
     "off": [],
     "listed": true
    },
@@ -10698,7 +10701,7 @@
     "front": "#ffffff+img",
     "back": "#4f46e5+img",
     "liner": "#4f46e5",
-    "classes": 6,
+    "classes": 5,
     "off": [],
     "listed": true
    },
@@ -10718,7 +10721,7 @@
     "front": "#ffffff+img",
     "back": "#4f46e5+img",
     "liner": "#4f46e5",
-    "classes": 6,
+    "classes": 5,
     "off": [],
     "listed": true
    },
@@ -10738,7 +10741,7 @@
     "front": "#ffffff+img",
     "back": "#4f46e5+img",
     "liner": "#4f46e5",
-    "classes": 8,
+    "classes": 7,
     "off": [],
     "listed": true
    },
@@ -10778,7 +10781,7 @@
     "front": "#ffffff+img",
     "back": "#4f46e5+img",
     "liner": "#4f46e5",
-    "classes": 7,
+    "classes": 6,
     "off": [],
     "listed": true
    },
@@ -10818,7 +10821,7 @@
     "front": "#ffffff+img",
     "back": "#4f46e5+img",
     "liner": "#4f46e5",
-    "classes": 7,
+    "classes": 6,
     "off": [],
     "listed": true
    },
@@ -10955,7 +10958,7 @@
     "another": 30,
     "at": 0.1,
     "disabled": 0,
-    "reachedMs": 9,
+    "reachedMs": 10,
     "running": {
      "key": 0,
      "wheel": 0,
@@ -11102,7 +11105,7 @@
     "limit": 3200,
     "worstShare": 0.9,
     "witness": {
-     "real": 3042.509078979492,
+     "real": 2881.0191434972426,
      "within": true,
      "late": 0
     }
@@ -11226,8 +11229,16 @@
    "id": "MOT-04",
    "scene": "mint",
    "size": "1440x900",
-   "status": "absent",
-   "value": "no square but the ringed one moves",
+   "status": "pass",
+   "value": {
+    "envelope": 960,
+    "near": 1016,
+    "ring": 1032,
+    "numeral": 1072,
+    "line": 1112,
+    "contact": 1000,
+    "last": 1112
+   },
    "limit": "",
    "owner": "W3",
    "closes": [
@@ -11646,12 +11657,12 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "peak": 265.3,
-    "step": 94.5,
+    "peak": 263.6,
+    "step": 94.4,
     "first": [
-     239,
+     240,
      247,
-     265
+     264
     ]
    },
    "limit": "",
@@ -11670,8 +11681,8 @@
     "growthPerFrame": 0.1,
     "blankMs": [],
     "scaleEnd": [
-     4.2,
-     4.2
+     4.3,
+     4.3
     ]
    },
    "limit": "",
@@ -11708,7 +11719,7 @@
    "status": "pass",
    "value": {
     "total": 900,
-    "addressAt": -14
+    "addressAt": -11
    },
    "limit": "",
    "owner": "KEEP",
@@ -11902,11 +11913,13 @@
      "edge:91",
      "light:91",
      "light:91",
+     "contact:91",
      "turner:57",
      "lift:57",
      "edge:57",
      "light:57",
-     "light:57"
+     "light:57",
+     "contact:57"
     ]
    },
    "limit": "",
@@ -11960,7 +11973,8 @@
      "lift:91",
      "edge:91",
      "light:91",
-     "light:91"
+     "light:91",
+     "contact:91"
     ]
    },
    "limit": "",
@@ -12503,7 +12517,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "calls": 34,
+    "calls": 38,
     "bad": []
    },
    "limit": "",
@@ -12551,7 +12565,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "calls": 12,
+    "calls": 14,
     "bad": []
    },
    "limit": "",
@@ -12599,7 +12613,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "calls": 7,
+    "calls": 8,
     "bad": []
    },
    "limit": "",
@@ -12656,7 +12670,7 @@
    "value": {
     "total": 220,
     "effective": 220,
-    "revertAt": 1411.4,
+    "revertAt": 1403.5,
     "revert": [
      140
     ]
@@ -13082,11 +13096,11 @@
    "id": "OBJ-01",
    "scene": "flipped-nonames",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "names": null,
-    "wm": 38,
-    "code": 28,
+    "names": 38,
+    "wm": 17,
+    "code": 17,
     "largest": 38
    },
    "limit": "",
@@ -13101,11 +13115,11 @@
    "id": "OBJ-01",
    "scene": "flipped",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "names": 17,
-    "wm": 38,
-    "code": 28,
+    "names": 38,
+    "wm": 17,
+    "code": 17,
     "largest": 38
    },
    "limit": "",
@@ -13120,11 +13134,11 @@
    "id": "OBJ-01",
    "scene": "handover",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "names": 17,
-    "wm": 38,
-    "code": 28,
+    "names": 38,
+    "wm": 17,
+    "code": 17,
     "largest": 38
    },
    "limit": "",
@@ -13241,11 +13255,9 @@
    "id": "OBJ-02",
    "scene": "flipped-nonames",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "found": [
-     ".cv-imp::after"
-    ]
+    "found": []
    },
    "limit": "",
    "role": "mark",
@@ -13278,11 +13290,9 @@
    "id": "OBJ-02",
    "scene": "flipped",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "found": [
-     ".cv-imp::after"
-    ]
+    "found": []
    },
    "limit": "",
    "role": "mark",
@@ -13315,11 +13325,9 @@
    "id": "OBJ-02",
    "scene": "give",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "found": [
-     ".cv-imp::after"
-    ]
+    "found": []
    },
    "limit": "",
    "role": "mark",
@@ -13386,11 +13394,9 @@
    "id": "OBJ-02",
    "scene": "handover-show",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "found": [
-     ".cv-imp::after"
-    ]
+    "found": []
    },
    "limit": "",
    "role": "mark",
@@ -13423,11 +13429,9 @@
    "id": "OBJ-02",
    "scene": "handover",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "found": [
-     ".cv-imp::after"
-    ]
+    "found": []
    },
    "limit": "",
    "role": "mark",
@@ -13460,11 +13464,9 @@
    "id": "OBJ-02",
    "scene": "mint",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "found": [
-     ".cv-imp::after"
-    ]
+    "found": []
    },
    "limit": "",
    "role": "mark",
@@ -13514,11 +13516,9 @@
    "id": "OBJ-02",
    "scene": "redeem-nonames",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "found": [
-     ".cv-imp::after"
-    ]
+    "found": []
    },
    "limit": "",
    "role": "mark",
@@ -13568,11 +13568,9 @@
    "id": "OBJ-02",
    "scene": "redeem",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "found": [
-     ".cv-imp::after"
-    ]
+    "found": []
    },
    "limit": "",
    "role": "mark",
@@ -13639,12 +13637,12 @@
    "id": "OBJ-03",
    "scene": "flipped",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "emblem": 1.1,
-    "tile": 1.1,
-    "glyphPx": 18109,
-    "tilePx": 185054
+    "emblem": null,
+    "tile": 9.5,
+    "glyphPx": 0,
+    "tilePx": 35826
    },
    "limit": ">= 3",
    "owner": "W4-2",
@@ -13657,19 +13655,16 @@
    "id": "OBJ-04",
    "scene": "flipped",
    "size": "1280x800",
-   "status": "fail",
+   "status": "pass",
    "value": {
     "rect": [
-     871.7,
-     135.5,
-     352.7,
-     496.9
+     872,
+     136,
+     352,
+     496
     ],
-    "offWhole": 0.5,
-    "m3": [
-     "face face-back g-plan matrix3d(-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, ",
-     "turn matrix3d(-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, "
-    ]
+    "offWhole": 0,
+    "m3": []
    },
    "limit": "",
    "owner": "W4-1",
@@ -13682,19 +13677,16 @@
    "id": "OBJ-04",
    "scene": "flipped",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
     "rect": [
-     851.7,
-     185.5,
-     352.7,
-     496.9
+     852,
+     186,
+     352,
+     496
     ],
-    "offWhole": 0.5,
-    "m3": [
-     "face face-back g-plan matrix3d(-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, ",
-     "turn matrix3d(-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, "
-    ]
+    "offWhole": 0,
+    "m3": []
    },
    "limit": "",
    "owner": "W4-1",
@@ -13707,18 +13699,16 @@
    "id": "OBJ-04",
    "scene": "give",
    "size": "1280x800",
-   "status": "fail",
+   "status": "pass",
    "value": {
     "rect": [
-     667.8,
-     136.7,
-     296.5,
-     418.7
+     668,
+     125,
+     296,
+     418
     ],
-    "offWhole": 0.5,
-    "m3": [
-     "face face-front g-paper matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1"
-    ]
+    "offWhole": 0,
+    "m3": []
    },
    "limit": "",
    "owner": "W4-1",
@@ -13731,18 +13721,16 @@
    "id": "OBJ-04",
    "scene": "give",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
     "rect": [
-     691.7,
-     146.5,
-     352.7,
-     496.9
+     692,
+     147,
+     352,
+     496
     ],
-    "offWhole": 0.5,
-    "m3": [
-     "face face-front g-paper matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1"
-    ]
+    "offWhole": 0,
+    "m3": []
    },
    "limit": "",
    "owner": "W4-1",
@@ -13755,18 +13743,16 @@
    "id": "OBJ-04",
    "scene": "handover",
    "size": "1280x800",
-   "status": "fail",
+   "status": "pass",
    "value": {
     "rect": [
-     923.8,
-     128.7,
-     296.5,
-     418.7
+     924,
+     129,
+     296,
+     418
     ],
-    "offWhole": 0.5,
-    "m3": [
-     "face face-front g-paper matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1"
-    ]
+    "offWhole": 0,
+    "m3": []
    },
    "limit": "",
    "owner": "W4-1",
@@ -13779,18 +13765,16 @@
    "id": "OBJ-04",
    "scene": "handover",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
     "rect": [
-     983.7,
-     138.5,
-     352.7,
-     496.9
+     984,
+     139,
+     352,
+     496
     ],
-    "offWhole": 0.5,
-    "m3": [
-     "face face-front g-paper matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1"
-    ]
+    "offWhole": 0,
+    "m3": []
    },
    "limit": "",
    "owner": "W4-1",
@@ -13803,18 +13787,16 @@
    "id": "OBJ-04",
    "scene": "redeem",
    "size": "1280x800",
-   "status": "fail",
+   "status": "pass",
    "value": {
     "rect": [
-     871.7,
-     135.5,
-     352.7,
-     496.9
+     872,
+     136,
+     352,
+     496
     ],
-    "offWhole": 0.5,
-    "m3": [
-     "face face-front g-paper matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1"
-    ]
+    "offWhole": 0,
+    "m3": []
    },
    "limit": "",
    "owner": "W4-1",
@@ -13827,18 +13809,16 @@
    "id": "OBJ-04",
    "scene": "redeem",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
     "rect": [
-     851.7,
-     185.5,
-     352.7,
-     496.9
+     852,
+     186,
+     352,
+     496
     ],
-    "offWhole": 0.5,
-    "m3": [
-     "face face-front g-paper matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1"
-    ]
+    "offWhole": 0,
+    "m3": []
    },
    "limit": "",
    "owner": "W4-1",
@@ -13851,23 +13831,23 @@
    "id": "OBJ-05",
    "scene": "flipped",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
     "before": {
      "scroll": 496,
      "client": 496,
-     "overlap": 1,
+     "overlap": 0,
      "outside": 0,
      "aspect": 1.4
     },
     "after": {
-     "scroll": 525,
-     "client": 496,
-     "overlap": 1,
-     "outside": 2,
+     "scroll": 516,
+     "client": 516,
+     "overlap": 0,
+     "outside": 0,
      "aspect": 1.4
     },
-    "cover": "525 in 496"
+    "cover": "516 in 516"
    },
    "limit": "",
    "owner": "W4-1",
@@ -13880,7 +13860,7 @@
    "id": "OBJ-05",
    "scene": "handover",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
     "before": {
      "scroll": 496,
@@ -13890,13 +13870,13 @@
      "aspect": 1.4
     },
     "after": {
-     "scroll": 496,
-     "client": 496,
+     "scroll": 516,
+     "client": 516,
      "overlap": 0,
-     "outside": 1,
+     "outside": 0,
      "aspect": 1.4
     },
-    "cover": "496 in 496"
+    "cover": "516 in 516"
    },
    "limit": "",
    "owner": "W4-1",
@@ -13909,13 +13889,13 @@
    "id": "OBJ-06",
    "scene": "handover-show",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "tl": "ground",
-    "tr": "ground",
-    "bl": "ground",
-    "br": "ground",
-    "seams": false
+    "tl": "paper",
+    "tr": "paper",
+    "bl": "paper",
+    "br": "paper",
+    "seams": true
    },
    "limit": "",
    "owner": "W4-1",
@@ -13928,13 +13908,13 @@
    "id": "OBJ-06",
    "scene": "mint",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "tl": "ground",
-    "tr": "ground",
-    "bl": "ground",
-    "br": "ground",
-    "seams": false
+    "tl": "paper",
+    "tr": "paper",
+    "bl": "paper",
+    "br": "paper",
+    "seams": true
    },
    "limit": "",
    "owner": "W4-1",
@@ -13972,15 +13952,15 @@
    "id": "OBJ-08",
    "scene": "redeem",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "hang": 4.3,
+    "hang": -0.7,
     "gapLeft": 5.7,
-    "gapRight": 9,
-    "deviceHang": 13,
+    "gapRight": 6.7,
+    "deviceHang": -2,
     "deviceGaps": [
      17,
-     27
+     20
     ]
    },
    "limit": "",
@@ -13993,43 +13973,11 @@
    "id": "OBJ-09",
    "scene": "flipped",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
     "leaves": 8,
-    "worst": [
-     {
-      "t": "signal studio",
-      "role": "cover-wm",
-      "px": 38,
-      "worst": 1,
-      "on": "#ffffff",
-      "large": true
-     },
-     {
-      "t": "Copy code",
-      "role": ".cp-idle",
-      "px": 13,
-      "worst": 4.3,
-      "on": "#736cde",
-      "large": false
-     },
-     {
-      "t": "For",
-      "role": ".b-k",
-      "px": 11,
-      "worst": 4.4,
-      "on": "#5e56e7",
-      "large": false
-     }
-    ],
-    "label": {
-     "t": "For",
-     "role": ".b-k",
-     "px": 11,
-     "worst": 4.4,
-     "on": "#5e56e7",
-     "large": false
-    }
+    "worst": [],
+    "label": null
    },
    "limit": "",
    "owner": "W4-2",
@@ -14041,27 +13989,11 @@
    "id": "OBJ-09",
    "scene": "handover",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "leaves": 14,
-    "worst": [
-     {
-      "t": "signal studio",
-      "role": ".ob-wm",
-      "px": 13,
-      "worst": 3,
-      "on": "#4f46e5",
-      "large": false
-     }
-    ],
-    "label": {
-     "t": "signal studio",
-     "role": ".ob-wm",
-     "px": 13,
-     "worst": 3,
-     "on": "#4f46e5",
-     "large": false
-    }
+    "leaves": 5,
+    "worst": [],
+    "label": null
    },
    "limit": "",
    "owner": "W4-2",
@@ -14073,27 +14005,11 @@
    "id": "OBJ-09",
    "scene": "mint",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "leaves": 14,
-    "worst": [
-     {
-      "t": "signal studio",
-      "role": ".ob-wm",
-      "px": 13,
-      "worst": 3,
-      "on": "#4f46e5",
-      "large": false
-     }
-    ],
-    "label": {
-     "t": "signal studio",
-     "role": ".ob-wm",
-     "px": 13,
-     "worst": 3,
-     "on": "#4f46e5",
-     "large": false
-    }
+    "leaves": 5,
+    "worst": [],
+    "label": null
    },
    "limit": "",
    "owner": "W4-2",
@@ -14105,27 +14021,11 @@
    "id": "OBJ-09",
    "scene": "redeem",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
     "leaves": 9,
-    "worst": [
-     {
-      "t": "signal studio",
-      "role": ".wm",
-      "px": 13,
-      "worst": 3,
-      "on": "#4f46e5",
-      "large": false
-     }
-    ],
-    "label": {
-     "t": "signal studio",
-     "role": ".wm",
-     "px": 13,
-     "worst": 3,
-     "on": "#4f46e5",
-     "large": false
-    }
+    "worst": [],
+    "label": null
    },
    "limit": "",
    "owner": "W4-2",
@@ -14169,8 +14069,12 @@
    "id": "OBJ-11",
    "scene": "give",
    "size": "1280x800",
-   "status": "absent",
-   "value": "no role for the caption in the 4.6 map",
+   "status": "pass",
+   "value": {
+    "off": 0,
+    "caption": 668,
+    "object": 668
+   },
    "limit": "",
    "owner": "W4-1",
    "closes": [
@@ -14181,8 +14085,12 @@
    "id": "OBJ-11",
    "scene": "give",
    "size": "1440x900",
-   "status": "absent",
-   "value": "no role for the caption in the 4.6 map",
+   "status": "pass",
+   "value": {
+    "off": 0,
+    "caption": 692,
+    "object": 692
+   },
    "limit": "",
    "owner": "W4-1",
    "closes": [
@@ -14193,8 +14101,12 @@
    "id": "OBJ-11",
    "scene": "mint",
    "size": "1280x800",
-   "status": "absent",
-   "value": "no role for the caption in the 4.6 map",
+   "status": "pass",
+   "value": {
+    "off": 0.2,
+    "caption": 656,
+    "object": 655.8
+   },
    "limit": "",
    "owner": "W4-1",
    "closes": [
@@ -14205,8 +14117,12 @@
    "id": "OBJ-11",
    "scene": "mint",
    "size": "1440x900",
-   "status": "absent",
-   "value": "no role for the caption in the 4.6 map",
+   "status": "pass",
+   "value": {
+    "off": 0.2,
+    "caption": 676,
+    "object": 675.8
+   },
    "limit": "",
    "owner": "W4-1",
    "closes": [
@@ -14234,9 +14150,9 @@
    "id": "OBJ-12",
    "scene": "redeem",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "hits": 3
+    "hits": 0
    },
    "limit": "",
    "role": "before",
@@ -14249,8 +14165,10 @@
    "id": "OBJ-13",
    "scene": "flipped",
    "size": "1440x900",
-   "status": "absent",
-   "value": "no __gift.names",
+   "status": "pass",
+   "value": {
+    "bad": {}
+   },
    "limit": "",
    "role": "couple",
    "owner": "W1",
@@ -14279,8 +14197,10 @@
    "id": "OBJ-13",
    "scene": "redeem",
    "size": "1440x900",
-   "status": "absent",
-   "value": "no __gift.names",
+   "status": "pass",
+   "value": {
+    "bad": {}
+   },
    "limit": "",
    "role": "couple",
    "owner": "W1",
@@ -14549,9 +14469,9 @@
    "id": "OBJ-15",
    "scene": "redeem",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
-    "hint": "Your code is on the back. Turn the card over to see it.\nTurn",
+    "hint": "One square on the back is yours. Turn it over.\nTurn it over ",
     "name": "Turn it over"
    },
    "limit": "",
@@ -14564,10 +14484,35 @@
   },
   {
    "id": "OBJ-16",
+   "scene": "flipped",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "n": 1,
+    "onBack": 1,
+    "onFront": 0,
+    "painted": 1,
+    "text": "One of the plans Glenmara House gives each year, kept for you."
+   },
+   "limit": "",
+   "owner": "W4-2",
+   "closes": [
+    "9",
+    "CN-03"
+   ]
+  },
+  {
+   "id": "OBJ-16",
    "scene": "redeem",
    "size": "1440x900",
-   "status": "absent",
-   "value": "no role one-of-yours",
+   "status": "pass",
+   "value": {
+    "n": 1,
+    "onBack": 1,
+    "onFront": 0,
+    "painted": 0,
+    "text": "One of the plans Glenmara House gives each year, kept for you."
+   },
    "limit": "",
    "owner": "W4-2",
    "closes": [
@@ -14653,7 +14598,7 @@
     "worst": null,
     "part": null,
     "samples": 240,
-    "linerTop": 111,
+    "linerTop": 119.2,
     "cardTop": 136
    },
    "limit": "",
@@ -14677,7 +14622,7 @@
     "worst": null,
     "part": null,
     "samples": 240,
-    "linerTop": 124,
+    "linerTop": 132.3,
     "cardTop": 186
    },
    "limit": "",
@@ -14695,7 +14640,7 @@
    "id": "OPEN-05",
    "scene": "gone-started",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
     "seals": 0,
     "clipped": 0
@@ -14798,7 +14743,7 @@
     "flap20to160Ms": 290,
     "flap5to96Ms": 260,
     "flap5to96MsReal": 267,
-    "firstMoveMsReal": 259
+    "firstMoveMsReal": 258
    },
    "limit": ">= 250",
    "owner": "W2",
@@ -14830,21 +14775,21 @@
    "status": "pass",
    "value": {
     "wheel": {
-     "running": 31,
+     "running": 34,
      "env": true,
      "face": "front",
      "phase": "opening",
      "startAt": null
     },
     "key": {
-     "running": 31,
+     "running": 34,
      "env": true,
      "face": "front",
      "phase": "opening",
      "startAt": null
     },
     "ground": {
-     "running": 31,
+     "running": 34,
      "env": true,
      "face": "front",
      "phase": "opening",
@@ -14965,7 +14910,7 @@
     "firstMs": null,
     "worstMs": 740,
     "by": -77.3,
-    "part": "liner",
+    "part": ".ol-paper",
     "side": "top",
     "box": [
      826.4,
@@ -15048,16 +14993,16 @@
    "status": "pass",
    "value": {
     "seat": [
-     1108.2,
-     217.6,
-     64.1,
-     64.1
+     1108,
+     218,
+     64,
+     64
     ],
     "sealSeat": [
-     1108.2,
-     217.6,
-     64.1,
-     64.1
+     1108,
+     218,
+     64,
+     64
     ]
    },
    "limit": "seal-seat resolves; sealSeat() returns its rect",
@@ -15135,16 +15080,16 @@
     "off": null,
     "on": 4000,
     "cold": {
-     "startedAt": 1144,
-     "calls": 34,
+     "startedAt": 1151,
+     "calls": 38,
      "spread": 6,
      "after": "open"
     },
     "at800": "sealed",
     "email": {
-     "startedAt": 1189,
-     "calls": 34,
-     "spread": 4,
+     "startedAt": 1192,
+     "calls": 38,
+     "spread": 5,
      "after": "open"
     },
     "emailScene": "redeem"
@@ -15588,7 +15533,7 @@
    "status": "pass",
    "value": {
     "anim": false,
-    "anims": 10,
+    "anims": 11,
     "bad": [],
     "transitions": []
    },
@@ -15606,7 +15551,7 @@
    "status": "pass",
    "value": {
     "anim": false,
-    "anims": 10,
+    "anims": 11,
     "bad": [],
     "transitions": []
    },
@@ -16109,11 +16054,11 @@
    "id": "VEN-04",
    "scene": "give",
    "size": "1440x900",
-   "status": "fail",
+   "status": "pass",
    "value": {
     "grams": [
-     "A&",
-     "S&M"
+     "A",
+     "&"
     ]
    },
    "limit": "",
@@ -16174,7 +16119,7 @@
      "numeral": "5656 plans left",
      "given": "24 of 80 given. They renew on 1 March 2028.",
      "next": 25,
-     "cap": null
+     "cap": "As they receive it. When you make their plan, it goes into its envelope and the ringed square of your 80 seals it."
     },
     "after": {
      "kicker": "PLAN MADE · TODAY, 10:40",
@@ -16334,16 +16279,16 @@
    "status": "pass",
    "value": {
     "first": {
-     "top": 358,
-     "bottom": 378
+     "top": 346,
+     "bottom": 366
     },
     "next": {
-     "top": 358,
-     "bottom": 378
+     "top": 346,
+     "bottom": 366
     },
     "numeral": {
-     "top": 112,
-     "bottom": 208
+     "top": 100,
+     "bottom": 196
     },
     "innerHeight": 800
    },
@@ -16388,16 +16333,16 @@
    "status": "pass",
    "value": {
     "first": {
-     "top": 358,
-     "bottom": 378
+     "top": 346,
+     "bottom": 366
     },
     "next": {
-     "top": 358,
-     "bottom": 378
+     "top": 346,
+     "bottom": 366
     },
     "numeral": {
-     "top": 112,
-     "bottom": 208
+     "top": 100,
+     "bottom": 196
     },
     "innerHeight": 800
    },
@@ -16608,24 +16553,9 @@
    "why": "W5a for the next-visit state only: written when it lands; the rest is built"
   },
   {
-   "id": "MOT-04",
-   "owner": "W3",
-   "why": "W3: the wave's begin-time order is written when the nearest squares move"
-  },
-  {
-   "id": "OBJ-11",
-   "owner": "W4-1",
-   "why": "W4-1: needs a caption role in W0 4.6 (not admitted yet); reads absent until then"
-  },
-  {
    "id": "OBJ-13",
    "owner": "KEEP",
    "why": "W1 for the couple's side only: the probe through __gift.names() is written when names() lands; the venue side is built"
-  },
-  {
-   "id": "OBJ-16",
-   "owner": "W4-2",
-   "why": "W4-2: written when one-of-yours lands"
   },
   {
    "id": "END-02",
@@ -16857,6 +16787,50 @@
    "text": "Your wedding plan from Glenmara House",
    "status": "proposed",
    "found": true
+  },
+  {
+   "id": "w4-told",
+   "scene": "flipped",
+   "text": "One of the plans Glenmara House gives each year, kept for you.",
+   "status": "proposed",
+   "found": true
+  },
+  {
+   "id": "w4-note",
+   "scene": "flipped",
+   "text": "A spare key. If the link ever fails, type it in Settings, under Access code.",
+   "status": "proposed",
+   "found": true
+  },
+  {
+   "id": "w4-title-off",
+   "scene": "flipped-nonames",
+   "text": "Your wedding plan",
+   "status": "proposed",
+   "found": true
+  },
+  {
+   "id": "w4-hint-wide",
+   "scene": "redeem",
+   "text": "One square on the back is yours. Turn it over.",
+   "status": "proposed",
+   "found": true
+  },
+  {
+   "id": "w4-live",
+   "scene": "flipped-turned",
+   "text": "The back of the card is showing. It has your names, your square and your code. Copy code is the next button.",
+   "status": "proposed",
+   "spoken": true,
+   "found": false
+  },
+  {
+   "id": "w4-live-off",
+   "scene": "flipped-nonames-turned",
+   "text": "The back of the card is showing. It has your square and your code. Copy code is the next button.",
+   "status": "proposed",
+   "spoken": true,
+   "found": false
   }
  ],
  "copy": {
@@ -16868,6 +16842,10 @@
    {
     "state": "give",
     "sentence": "NOT DELIVERED"
+   },
+   {
+    "state": "give",
+    "sentence": "One of the plans Glenmara House gives each year, kept for you."
    },
    {
     "state": "mint",
@@ -16892,6 +16870,10 @@
    {
     "state": "mint",
     "sentence": "NOT HANDED OVER YET"
+   },
+   {
+    "state": "mint",
+    "sentence": "One of the plans Glenmara House gives each year, kept for you."
    },
    {
     "state": "mint",
@@ -16928,6 +16910,10 @@
    {
     "state": "handover",
     "sentence": "Nothing goes to the couple."
+   },
+   {
+    "state": "handover",
+    "sentence": "One of the plans Glenmara House gives each year, kept for you."
    },
    {
     "state": "handover",
@@ -17086,12 +17072,100 @@
     "sentence": "Your wedding plan from Glenmara House"
    },
    {
+    "state": "redeem",
+    "sentence": "A spare key."
+   },
+   {
+    "state": "redeem",
+    "sentence": "If the link ever fails, type it in Settings, under Access code."
+   },
+   {
+    "state": "redeem",
+    "sentence": "One of the plans Glenmara House gives each year, kept for you."
+   },
+   {
+    "state": "redeem",
+    "sentence": "One square on the back is yours."
+   },
+   {
+    "state": "redeem",
+    "sentence": "Turn it over."
+   },
+   {
+    "state": "redeem-nonames",
+    "sentence": "A spare key."
+   },
+   {
+    "state": "redeem-nonames",
+    "sentence": "If the link ever fails, type it in Settings, under Access code."
+   },
+   {
+    "state": "redeem-nonames",
+    "sentence": "One of the plans Glenmara House gives each year, kept for you."
+   },
+   {
+    "state": "redeem-nonames",
+    "sentence": "One square on the back is yours."
+   },
+   {
+    "state": "redeem-nonames",
+    "sentence": "Turn it over."
+   },
+   {
+    "state": "redeem-nonames",
+    "sentence": "Your wedding plan"
+   },
+   {
     "state": "redeem-sealed",
     "sentence": "A sealed envelope from Glenmara House, for Orla & Conor."
    },
    {
     "state": "redeem-sealed",
     "sentence": "Open it"
+   },
+   {
+    "state": "flipped",
+    "sentence": "A spare key."
+   },
+   {
+    "state": "flipped",
+    "sentence": "If the link ever fails, type it in Settings, under Access code."
+   },
+   {
+    "state": "flipped",
+    "sentence": "One of the plans Glenmara House gives each year, kept for you."
+   },
+   {
+    "state": "flipped",
+    "sentence": "One square on the back is yours."
+   },
+   {
+    "state": "flipped",
+    "sentence": "Turn it over."
+   },
+   {
+    "state": "flipped-nonames",
+    "sentence": "A spare key."
+   },
+   {
+    "state": "flipped-nonames",
+    "sentence": "If the link ever fails, type it in Settings, under Access code."
+   },
+   {
+    "state": "flipped-nonames",
+    "sentence": "One of the plans Glenmara House gives each year, kept for you."
+   },
+   {
+    "state": "flipped-nonames",
+    "sentence": "One square on the back is yours."
+   },
+   {
+    "state": "flipped-nonames",
+    "sentence": "Turn it over."
+   },
+   {
+    "state": "flipped-nonames",
+    "sentence": "Your wedding plan"
    },
    {
     "state": "register",
@@ -17207,6 +17281,7 @@
    }
   ],
   "gone": [
+   "FROM",
    "The ringed square of your 80 seals it.",
    "BY HAND · 9 APR",
    "BY HAND · TODAY",
@@ -17231,11 +17306,28 @@
    "Glenmara House has given you a wedding plan",
    "Start it whenever you are ready.",
    "Start your plan:",
-   "Tap the card to turn it over."
+   "It starts one plan; whoever starts it adds their partner from inside.",
+   "Keep it to type in later, in Settings under Access code.",
+   "Tap the card to turn it over.",
+   "Turn the card over to see it.",
+   "Your code is on the back."
   ]
  },
  "exceptions": [],
- "limitsChanged": [],
+ "limitsChanged": [
+  {
+   "key": "paths.allowed",
+   "was": "[\"turn\",\"turn-back\",\"flight\",\"seal-home\",\"seal-start\",\"seal-in\",\"card-home\"]",
+   "now": [
+    "turn",
+    "turn-back",
+    "flight",
+    "seal-home",
+    "seal-start",
+    "seal-in"
+   ]
+  }
+ ],
  "retired": [],
  "fixedFrames": "not asked (--frames)",
  "legacy": {
@@ -17244,143 +17336,143 @@
  "witness": {
   "OPEN-06.1440x900": {
    "real": 267,
-   "firstMove": 259,
+   "firstMove": 258,
    "late": 0
   },
   "MOT-01": {
-   "real": 3043,
+   "real": 2881,
    "stepped": 2950.1,
    "late": 0
   }
  },
  "timing": {
-  "S": 47,
-  "sweep": 8628,
-  "VEN": 4871,
-  "OPEN": 31289,
-  "MOT": 22461,
-  "OBJ": 7828,
-  "END": 4644,
-  "A11Y": 19911,
-  "RM": 19577,
-  "FORCED": 566,
-  "PRINT": 2217,
-  "KEEP": 4307,
-  "total": 126514
+  "S": 51,
+  "sweep": 9744,
+  "VEN": 5162,
+  "OPEN": 35818,
+  "MOT": 22692,
+  "OBJ": 9418,
+  "END": 4810,
+  "A11Y": 20229,
+  "RM": 19733,
+  "FORCED": 608,
+  "PRINT": 2245,
+  "KEEP": 4510,
+  "total": 135217
  },
  "timingById": {
-  "VEN-01": 502,
-  "VEN-02": 120,
-  "VEN-03": 178,
-  "VEN-04": 115,
-  "VEN-05": 95,
-  "VEN-06": 75,
-  "VEN-07": 234,
-  "VEN-08": 298,
-  "VEN-09": 166,
-  "VEN-10": 267,
-  "VEN-11": 562,
-  "VEN-12": 153,
-  "VEN-13": 168,
-  "VEN-14": 274,
-  "VEN-15": 254,
-  "VEN-16": 239,
-  "CUST-03": 1171,
-  "OPEN-01": 3150,
-  "OPEN-02": 455,
-  "OPEN-03": 723,
-  "OPEN-04": 8864,
-  "OPEN-05": 425,
-  "OPEN-06": 1552,
-  "OPEN-07": 2056,
-  "OPEN-08": 74,
-  "OPEN-09": 4497,
-  "OPEN-10": 2816,
-  "OPEN-11": 161,
-  "OPEN-12": 78,
-  "OPEN-13": 149,
-  "OPEN-15": 2368,
-  "OPEN-16": 3920,
-  "G0-06": 9107,
-  "MOT-15": 4348,
+  "VEN-01": 514,
+  "VEN-02": 134,
+  "VEN-03": 157,
+  "VEN-04": 104,
+  "VEN-05": 113,
+  "VEN-06": 68,
+  "VEN-07": 240,
+  "VEN-08": 319,
+  "VEN-09": 178,
+  "VEN-10": 286,
+  "VEN-11": 593,
+  "VEN-12": 164,
+  "VEN-13": 174,
+  "VEN-14": 310,
+  "VEN-15": 268,
+  "VEN-16": 252,
+  "CUST-03": 1288,
+  "OPEN-01": 3199,
+  "OPEN-02": 482,
+  "OPEN-03": 726,
+  "OPEN-04": 10824,
+  "OPEN-05": 554,
+  "OPEN-06": 1583,
+  "OPEN-07": 2041,
+  "OPEN-08": 77,
+  "OPEN-09": 5601,
+  "OPEN-10": 2822,
+  "OPEN-11": 166,
+  "OPEN-12": 75,
+  "OPEN-13": 150,
+  "OPEN-15": 3563,
+  "OPEN-16": 3955,
+  "G0-06": 9158,
+  "MOT-15": 4366,
   "MOT-16": 1,
-  "MOT-17": 1,
-  "MOT-18": 0,
+  "MOT-17": 0,
+  "MOT-18": 1,
   "MOT-12": 0,
   "MOT-05": 0,
-  "MOT-01": 1252,
+  "MOT-01": 1317,
   "MOT-02": 1,
   "MOT-03": 0,
-  "MOT-04": 1,
+  "MOT-04": 0,
   "MOT-20": 0,
-  "MOT-07": 78,
+  "MOT-07": 82,
   "MOT-19": 1,
-  "MOT-10": 2227,
-  "MOT-08": 760,
-  "MOT-09": 567,
-  "MOT-11": 301,
-  "MOT-13": 215,
-  "MOT-14": 108,
-  "MOT-06": 3493,
-  "OBJ-01": 430,
-  "OBJ-02": 1499,
-  "OBJ-03": 823,
-  "OBJ-04": 776,
-  "OBJ-05": 217,
-  "OBJ-06": 317,
-  "OBJ-07": 100,
-  "OBJ-08": 386,
-  "OBJ-09": 1228,
-  "OBJ-10": 123,
-  "OBJ-11": 0,
-  "OBJ-12": 100,
-  "OBJ-13": 645,
-  "OBJ-14": 1117,
-  "OBJ-15": 67,
-  "OBJ-16": 0,
-  "END-01": 349,
-  "END-02": 81,
+  "MOT-10": 2240,
+  "MOT-08": 774,
+  "MOT-09": 583,
+  "MOT-11": 285,
+  "MOT-13": 232,
+  "MOT-14": 122,
+  "MOT-06": 3529,
+  "OBJ-01": 497,
+  "OBJ-02": 1615,
+  "OBJ-03": 495,
+  "OBJ-04": 771,
+  "OBJ-05": 253,
+  "OBJ-06": 340,
+  "OBJ-07": 92,
+  "OBJ-08": 418,
+  "OBJ-09": 1192,
+  "OBJ-10": 141,
+  "OBJ-11": 418,
+  "OBJ-12": 101,
+  "OBJ-13": 1652,
+  "OBJ-14": 1225,
+  "OBJ-15": 68,
+  "OBJ-16": 139,
+  "END-01": 411,
+  "END-02": 103,
   "END-03": 0,
   "END-04": 81,
-  "END-05": 117,
-  "END-06": 74,
-  "END-07": 161,
-  "EM-01": 146,
-  "EM-02": 78,
-  "EM-03": 57,
-  "EM-04": 1649,
-  "EM-05": 67,
-  "EM-06": 212,
+  "END-05": 132,
+  "END-06": 79,
+  "END-07": 177,
+  "EM-01": 161,
+  "EM-02": 91,
+  "EM-03": 75,
+  "EM-04": 1665,
+  "EM-05": 68,
+  "EM-06": 195,
   "EM-07": 1572,
-  "A11Y-01": 4965,
-  "A11Y-02": 5724,
-  "A11Y-04": 7255,
+  "A11Y-01": 5138,
+  "A11Y-02": 5717,
+  "A11Y-04": 7422,
   "A11Y-05": 0,
-  "A11Y-07": 198,
-  "A11Y-10": 383,
+  "A11Y-07": 197,
+  "A11Y-10": 381,
   "A11Y-11": 1050,
-  "A11Y-12": 336,
-  "RM-01": 17041,
-  "RM-02": 1252,
-  "RM-03": 1284,
-  "A11Y-08": 566,
-  "PRINT-01": 444,
-  "PRINT-02": 102,
-  "PRINT-03": 107,
-  "PRINT-04": 115,
-  "PRINT-05": 223,
-  "PRINT-06": 496,
-  "PRINT-07": 108,
-  "QR-01": 617,
-  "QR-02": 4,
-  "QR-03": 1,
+  "A11Y-12": 324,
+  "RM-01": 17132,
+  "RM-02": 1265,
+  "RM-03": 1336,
+  "A11Y-08": 608,
+  "PRINT-01": 454,
+  "PRINT-02": 108,
+  "PRINT-03": 103,
+  "PRINT-04": 101,
+  "PRINT-05": 200,
+  "PRINT-06": 478,
+  "PRINT-07": 118,
+  "QR-01": 677,
+  "QR-02": 6,
+  "QR-03": 0,
   "KEEP-01": 0,
-  "KEEP-04": 1768,
-  "KEEP-07": 1903,
-  "KEEP-02": 145,
-  "KEEP-03": 98,
-  "KEEP-09": 110,
-  "KEEP-11": 283
+  "KEEP-04": 1853,
+  "KEEP-07": 1979,
+  "KEEP-02": 150,
+  "KEEP-03": 104,
+  "KEEP-09": 127,
+  "KEEP-11": 297
  },
- "ranAt": "2026-12-07T17:52:34.922Z"
+ "ranAt": "2026-12-07T19:16:42.123Z"
 }

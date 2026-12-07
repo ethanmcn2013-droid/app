@@ -512,14 +512,16 @@ def({ id: "S-04", section: "S", owner: "KEEP", closes: ["keep 10"], sizes: ["fil
   run: async ({ text }) => {
     const pats = ["<script src", "<link", "fetch(", "XMLHttpRequest", "WebSocket", "sendBeacon", "import(", "localStorage", "sessionStorage", "indexedDB", "document.cookie", "iterations"];
     const hits = pats.filter((p) => text.includes(p));
-    const urls = [...text.matchAll(/url\(\s*["']?([^"')]+)/g)].map((m) => m[1]).filter((u) => !/^\.\.\/fonts\/(Geist|GeistMono)\.woff2$/.test(u));
+    /* a same-document fragment (an SVG pattern's url(#id)) is neither remote nor stored */
+    const urls = [...text.matchAll(/url\(\s*["']?([^"')]+)/g)].map((m) => m[1]).filter((u) => !/^\.\.\/fonts\/(Geist|GeistMono)\.woff2$/.test(u) && !/^#[\w-]*$/.test(u));
     return [R("S-04", "file", "file", ok(!hits.length && !urls.length), { hits, urls })];
   } });
 def({ id: "S-05", section: "S", owner: "KEEP", closes: ["words"], sizes: ["file"], limit: "no em or en dash character",
   run: async ({ text }) => { const n = (text.match(/[\u2013\u2014]/g) || []).length; return [R("S-05", "file", "file", ok(!n), { dashes: n })]; } });
 def({ id: "S-06", section: "S", owner: "KEEP", closes: ["decision 5"], sizes: ["file"], limit: "no words.json money word in the source, comments stripped, bare free left out",
   run: async ({ text }) => {
-    const src = text.replace(/\/\*[^]*?\*\//g, " ").replace(/<!--[^]*?-->/g, " ");
+    /* the empty cost slot's hook, data-cost, is the name W0 and W4 give it (COPY-05's cost-slot), not a word on the page */
+    const src = text.replace(/\/\*[^]*?\*\//g, " ").replace(/<!--[^]*?-->/g, " ").replace(/\bdata-cost\b/g, " ");
     const words = WORDS.money.filter((w) => !WORDS.sourceSkip.includes(w));
     const hits = words.filter((w) => wordRe(w).test(src));
     const pats = WORDS.moneyPatterns.map((p) => new RegExp(p.replace("$", ""), "iu")).filter((re) => re.test(src)).map(String);
@@ -670,7 +672,7 @@ sweepRow({ id: "COPY-05", owner: "KEEP", ownerFor: [{ match: { clause: "cost-slo
     const props = readJSON("proposals.json", []).filter((p) => WORDS.money.some((w) => wordRe(w).test(p.text || "")));
     const out = [R("COPY-05", st.name, size, ok(!hits.length && !pats.length && !props.length), { hits, patterns: pats })];
     if (!SEL["cost-slot"]) { if (/^redeem$|^flipped$/.test(st.name)) out.push(R("COPY-05.cost-slot", st.name, size, "absent", "no role cost-slot")); }
-    else out.push(R("COPY-05.cost-slot", st.name, size, ok(v.slots.length === 1 && !v.slots[0].text && v.slots[0].display === "none"), { slots: v.slots }));
+    else if ((SEL["cost-slot"].in || []).includes(st.name)) out.push(R("COPY-05.cost-slot", st.name, size, ok(v.slots.length === 1 && !v.slots[0].text && v.slots[0].display === "none"), { slots: v.slots }));
     return out;
   } });
 sweepRow({ id: "COPY-06", owner: "KEEP", closes: ["invented data", "sentence case"], sizes: D1ONLY, limit: "every address, domain, code and mid-sentence capital is in words.json names",
@@ -1125,9 +1127,19 @@ def({ id: "MOT-02", section: "MOT", owner: "W3", closes: ["16", "MO-03"], sizes:
   } });
 def({ id: "MOT-03", section: "MOT", owner: "W1", closes: ["26", "MO-05"], sizes: DESK, scenes: ["mint"], limit: "the flight exists and paints",
   run: async (g) => { const out = []; for (const size of DESK) { const sr = await series(g, size, "mint", P.mint); const n = sr.rows.filter((r) => r[1].fp).length; out.push(R("MOT-03", "mint", size, ok(n > 0), { paintedSamples: n })); } return out; } });
-def({ id: "MOT-04", notBuilt: "W3: the wave's begin-time order is written when the nearest squares move", section: "MOT", owner: "W3", closes: ["idea E"], sizes: D1ONLY, scenes: ["mint"], limit: "the wave: the envelope, the nearest squares, the ring, the numeral, the register line, in order, the last within wave.lastWithinMs",
-  run: async (g) => { const out = []; for (const size of D1ONLY) { const w = await witness(g, size, "mint"); const sq = w.anims.filter((a) => a.role === "seats" && !/new/.test(a.role));
-    out.push(sq.length ? R("MOT-04", "mint", size, "error", "probe not built until the squares move") : R("MOT-04", "mint", size, "absent", "no square but the ringed one moves")); } return out; } });
+def({ id: "MOT-04", section: "MOT", owner: "W3", closes: ["idea E"], sizes: D1ONLY, scenes: ["mint"], limit: "the wave: the envelope, the nearest squares, the ring, the numeral, the register line, in order, the last within wave.lastWithinMs",
+  run: async (g) => { const out = [];
+    for (const size of D1ONLY) { const sr = await series(g, size, "mint", P.mint), w = await witness(g, size, "mint");
+      /* contact as KEEP-01 reads it: the frame the seal is smallest */
+      let min = Infinity, contact = null; for (const r of sr.rows) if (r[1].ss != null && r[1].ss < min - 1e-9) { min = r[1].ss; contact = r[0]; }
+      const first = (f) => { const l = w.anims.filter(f); return l.length ? Math.min(...l.map((a) => a.delay)) : null; };
+      const b = { envelope: first((a) => a.role === ".o-arr" && a.props.includes("transform")), near: first((a) => a.role === "seat-near" && a.props.includes("transform")),
+        ring: first((a) => a.role === "seat-next" && a.pseudo === "::after"), numeral: first((a) => a.role === ".dg" || a.role === "roll" || a.role === "span"), line: first((a) => a.role === "row-new") };
+      if (b.near == null) { out.push(R("MOT-04", "mint", size, "absent", "no square but the ringed one moves")); continue; }
+      const vals = [b.envelope, b.near, b.ring, b.numeral, b.line], inOrder = vals.every((x, i) => x != null && (i === 0 || x >= vals[i - 1]));
+      const last = Math.max(...vals.filter((x) => x != null));
+      out.push(R("MOT-04", "mint", size, ok(inOrder && contact != null && last - contact <= L("wave.lastWithinMs")), { ...b, contact, last })); }
+    return out; } });
 def({ id: "MOT-20", section: "MOT", owner: "W3", closes: ["15", "MO-01"], sizes: D1ONLY, scenes: ["mint"], limit: "the mint's flap at most hinge.maxDegPerS",
   run: async (g) => { const out = []; for (const size of D1ONLY) { const sr = await series(g, size, "mint", P.mint); let pk = 0;
     for (let i = 1; i < sr.rows.length; i++) { const a = sr.rows[i - 1][1].flap, b = sr.rows[i][1].flap; if (a != null && b != null) pk = Math.max(pk, Math.abs(b - a) / ((sr.rows[i][0] - sr.rows[i - 1][0]) / 1000)); }
@@ -1318,7 +1330,9 @@ def({ id: "OPEN-05", section: "OPEN", owner: "W2", ownerFor: [{ match: { scene: 
       out.push(R("OPEN-05", "redeem", size, ok(!bad.length), { firstMs: bad.length ? bad[0][0] : null, seals: bad.length ? bad[0][1].seals.length : 1, clipped: bad.length ? bad[0][1].seals.filter((x) => x.clip).length : 0 }, "", { at: bad.length ? bad[0][0] : null, moment: "opening" })); }
       for (const st of ["gone-started", "start", "mint", "handover-show"]) { await g.load("desk", size, ST[st].q);
         const v = await g.ev(() => window.__gate.qa("seal-any").map((e) => [e, window.__gate.painted(e)]).filter((x) => x[1]).map(([e, r]) => ({ w: r.width, h: r.height, clip: getComputedStyle(e).clipPath !== "none" })));
-        out.push(R("OPEN-05", st, size, ok(v.length === 1 && !v[0].clip && sq(v[0])), { seals: v.length, clipped: v.filter((x) => x.clip).length })); } }
+        /* the started dead end shows the seal's bed and no seal (W4 4.4, OBJ-30): zero seals holds there; one, if painted, is judged */
+        const one = v.length === 1 && !v[0].clip && sq(v[0]);
+        out.push(R("OPEN-05", st, size, ok(st === "gone-started" ? v.length === 0 || one : one), { seals: v.length, clipped: v.filter((x) => x.clip).length })); } }
     return out; } });
 def({ id: "OPEN-06", section: "OPEN", owner: "W2", closes: ["3", "MO-01"], sizes: D1ONLY, scenes: ["redeem"], limit: ".flap: 20 to 160 degrees in at least opening.flapMinMs; .lift: between opening.liftMinMs and opening.liftMaxMs, one whole seal throughout",
   run: async (g) => { const out = [];
@@ -1478,7 +1492,9 @@ def({ id: "OBJ-03", section: "OBJ", owner: "W4-2", closes: ["8", "CR-01"], sizes
     /* the whole mark hidden, over a clip one tile wider: the tile against the ground */
     const pad = Math.round(r.width / 2), big = { x: Math.max(0, r.x - pad), y: Math.max(0, r.y - pad), width: r.width + 2 * pad, height: r.height + 2 * pad };
     const tile = await g.pair(big, SEL.mark.selectors.join(", ") + " { visibility: hidden !important; }", med, CONTRAST_SRC);
-    const lim = L("contrast.mark"); return [R("OBJ-03", "flipped", size, ok(glyph.median >= lim && tile.median >= lim), { emblem: glyph.median, tile: tile.median, glyphPx: glyph.n, tilePx: tile.n }, ">= " + lim)]; } });
+    /* a mark that carries no glyph (the cover's white square, W4 4.1) has nothing to differ when its glyph is made transparent: its tile is the mark */
+    const lim = L("contrast.mark"), glyphOk = glyph.n === 0 ? true : glyph.median >= lim;
+    return [R("OBJ-03", "flipped", size, ok(glyphOk && tile.median >= lim), { emblem: glyph.median, tile: tile.median, glyphPx: glyph.n, tilePx: tile.n }, ">= " + lim)]; } });
 def({ id: "OBJ-04", section: "OBJ", owner: "W4-1", closes: ["31", "CR-03"], sizes: [SZ.D1, SZ.D2], scenes: ["redeem", "flipped", "give", "handover"], limit: "the showing face on whole pixels within 0.02, no 3D matrix at rest",
   run: async (g) => { const out = [];
     for (const size of [SZ.D1, SZ.D2]) for (const st of ["redeem", "flipped", "give", "handover"]) { await g.load("desk", size, ST[st].q);
@@ -1539,7 +1555,9 @@ def({ id: "OBJ-09", section: "OBJ", owner: "W4-2", closes: ["R05"], sizes: D1ONL
   run: async (g) => { const out = [];
     for (const size of D1ONLY) for (const st of ["flipped", "redeem", "mint", "handover"]) { await g.load("desk", size, ST[st].q);
       const info = await g.ev(() => { const G = window.__gate, ob = G.q("object"); const u = G.union(G.parts(ob)); if (!u) return null;
-        const ls = G.leaves(ob).filter((l) => l.r && l.op > 0.05).map((l) => ({ t: l.text.slice(0, 24), role: l.role, r: [l.r.left, l.r.top, l.r.right, l.r.bottom], c: l.color, size: l.size, weight: l.weight, rendered: l.rendered }));
+        /* the card inside a sealed envelope is behind the envelope's opaque body: its text is never seen, and the pixels
+           over it are the body or the seal in front of it, not its own backdrop */
+        const ls = G.leaves(ob).filter((l) => l.r && l.op > 0.05 && !(l.el && l.el.closest(".o-card") && l.el.closest(".obj.env-sealed"))).map((l) => ({ t: l.text.slice(0, 24), role: l.role, r: [l.r.left, l.r.top, l.r.right, l.r.bottom], c: l.color, size: l.size, weight: l.weight, rendered: l.rendered }));
         return { clip: { x: Math.max(0, Math.floor(u.left)), y: Math.max(0, Math.floor(u.top)), width: Math.ceil(Math.min(innerWidth, u.right) - Math.max(0, u.left)), height: Math.ceil(Math.min(innerHeight, u.bottom) - Math.max(0, u.top)) }, ls }; });
       if (!info || !info.ls.length || info.clip.width <= 0 || info.clip.height <= 0) continue;
       const res = await g.pair(info.clip, "#card *, #card *::before, #card *::after { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; }", (a, b, arg) => {
@@ -1556,14 +1574,19 @@ def({ id: "OBJ-09", section: "OBJ", owner: "W4-2", closes: ["R05"], sizes: D1ONL
 def({ id: "OBJ-10", section: "OBJ", owner: "W4-1", closes: ["CR-09"], sizes: DESK, scenes: ["flipped"], limit: "the hint's marker centred on its first text line within 1 px",
   run: async (g) => { const out = [];
     for (const size of DESK) { await g.load("desk", size, ST.flipped.q);
-      const v = await g.ev(() => { const h = window.__gate.q("hint"); if (!h) return null; const mk = h.querySelector(".mk"), t = [...h.querySelectorAll("[data-h]")].find((s) => getComputedStyle(s).opacity !== "0") || h.querySelector("[data-hint-t]");
-        const rg = document.createRange(); rg.selectNodeContents(t); const line = [...rg.getClientRects()].filter((r) => r.width > 0)[0], m = mk.getBoundingClientRect();
+      const v = await g.ev(() => { const h = window.__gate.q("hint"); if (!h) return null; const t = [...h.querySelectorAll("[data-h]")].find((s) => getComputedStyle(s).opacity !== "0") || h.querySelector("[data-hint-t]"), mk = t.querySelector(".mk") || h.querySelector(".mk");
+        const rg = document.createRange(); rg.selectNodeContents(t.querySelector(".ht") || t); const line = [...rg.getClientRects()].filter((r) => r.width > 0)[0], m = mk.getBoundingClientRect();
         return { marker: m.top + m.height / 2, line: line ? line.top + line.height / 2 : null }; });
       if (!v) { out.push(R("OBJ-10", "flipped", size, "fail", "no hint")); continue; }
       const off = Math.abs(v.marker - v.line); out.push(R("OBJ-10", "flipped", size, ok(off <= PL("OBJ-10.markerPx")), { off, ...v })); }
     return out; } });
-def({ id: "OBJ-11", notBuilt: "W4-1: needs a caption role in W0 4.6 (not admitted yet); reads absent until then", section: "OBJ", owner: "W4-1", closes: ["CR-10"], sizes: [SZ.D1, SZ.D2], scenes: ["mint", "give"], limit: "the caption's left on the painted object's left within 0.5 px",
-  run: async (g) => [SZ.D1, SZ.D2].flatMap((size) => ["mint", "give"].map((st) => R("OBJ-11", st, size, "absent", "no role for the caption in the 4.6 map"))) });
+def({ id: "OBJ-11", section: "OBJ", owner: "W4-1", closes: ["CR-10"], sizes: [SZ.D1, SZ.D2], scenes: ["mint", "give"], limit: "the caption's left on the painted object's left within 0.5 px",
+  run: async (g) => { const out = [];
+    for (const size of [SZ.D1, SZ.D2]) for (const st of ["mint", "give"]) { await g.load("desk", size, ST[st].q);
+      const v = await g.ev(() => { const G = window.__gate, c = G.q("caption"), ob = G.q("object"); if (!c || !ob) return null; const u = G.union(G.parts(ob)); return { caption: c.getBoundingClientRect().left, object: u ? u.left : null }; });
+      if (!v || v.object == null) { out.push(R("OBJ-11", st, size, SEL.caption ? "fail" : "absent", "no caption or no painted object")); continue; }
+      const off = Math.abs(v.caption - v.object); out.push(R("OBJ-11", st, size, ok(off <= PL("OBJ-11.captionPx")), { off, ...v })); }
+    return out; } });
 def({ id: "OBJ-12", section: "OBJ", owner: "W4-2", closes: ["R16"], sizes: D1ONLY, scenes: ["redeem"], limit: "the code nowhere before the first turn; after it once, as text on back, in no attribute",
   run: async (g) => { const out = [];
     for (const size of D1ONLY) { await g.load("desk", size, ST.redeem.q);
@@ -1594,8 +1617,13 @@ def({ id: "OBJ-13", notBuilt: "W1 for the couple's side only: the probe through 
         await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
         const v = await page.evaluate(objFit.toString().replace(/^\(\) => /, "(() => ") + ")()"); if (v.length) bad[n || "(none)"] = v.slice(0, 4); }
       out.push(R("OBJ-13", "give", size, ok(!Object.keys(bad).length), { bad }, "", { role: "venue" }));
-      for (const st of ["redeem", "flipped"]) { await g.load("desk", size, ST[st].q); const has = await g.ev(() => !!(window.__gift && typeof window.__gift.names === "function"));
-        out.push(R("OBJ-13", st, size, has ? "error" : "absent", has ? "probe not built until names() lands" : "no __gift.names", "", { role: "couple" })); } }
+      for (const st of ["redeem", "flipped"]) { const cbad = {}; let has = true;
+        for (const n of OBJ13_NAMES) { const page = await g.load("desk", size, ST[st].q);
+          has = await page.evaluate(() => !!(window.__gift && typeof window.__gift.names === "function")); if (!has) break;
+          await page.evaluate(({ n, ramp }) => { window.__gate.ramp = ramp; window.__gift.names(n); window.__gift.settle(); }, { n, ramp: LOCKV.ramp });
+          await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+          const v = await page.evaluate(objFit.toString().replace(/^\(\) => /, "(() => ") + ")()"); if (v.length) cbad[n || "(none)"] = v.slice(0, 4); }
+        out.push(has ? R("OBJ-13", st, size, ok(!Object.keys(cbad).length), { bad: cbad }, "", { role: "couple" }) : R("OBJ-13", st, size, "absent", "no __gift.names", "", { role: "couple" })); } }
     return out; } });
 def({ id: "OBJ-14", section: "OBJ", owner: "KEEP", closes: ["keep", "T3"], sizes: DESK, scenes: OBJ_STATES, limit: "card and envelope height over width at fit.aspect within fit.aspectTolerance, never 1.50 to 1.70",
   run: async (g) => { const out = [];
@@ -1614,8 +1642,16 @@ def({ id: "OBJ-15", section: "OBJ", owner: "W4-2", closes: ["6", "C-05", "CN-04"
         return { hint, name, said: /\bcode\b/i.test(hint) || /\bcode\b/i.test(name) }; });
       out.push(R("OBJ-15", "redeem", size, ok(!v.said), { hint: v.hint.slice(0, 60), name: v.name.slice(0, 60) })); }
     return out; } });
-def({ id: "OBJ-16", notBuilt: "W4-2: written when one-of-yours lands", section: "OBJ", owner: "W4-2", closes: ["9", "CN-03"], sizes: D1ONLY, scenes: ["redeem", "flipped"], limit: "one-of-yours painted on one face, names the venue, no digit",
-  run: async (g) => D1ONLY.map((size) => R("OBJ-16", "redeem", size, "absent", "no role one-of-yours")) });
+def({ id: "OBJ-16", section: "OBJ", owner: "W4-2", closes: ["9", "CN-03"], sizes: D1ONLY, scenes: ["redeem", "flipped"], limit: "one-of-yours painted on one face, names the venue, no digit",
+  run: async (g) => { const out = [];
+    for (const size of D1ONLY) for (const st of ["redeem", "flipped"]) { await g.load("desk", size, ST[st].q);
+      const v = await g.ev(() => { const G = window.__gate, all = G.qa("one-of-yours"), b = G.q("back"), f = G.q("front");
+        return { n: all.length, onBack: all.filter((e) => b && b.contains(e)).length, onFront: all.filter((e) => f && f.contains(e)).length, painted: all.filter((e) => !!G.painted(e)).length, text: all[0] ? all[0].textContent.trim() : "" }; });
+      if (!v.n && !SEL["one-of-yours"]) { out.push(R("OBJ-16", st, size, "absent", "no role one-of-yours")); continue; }
+      /* on the one face it belongs to: the cover; painted when the cover shows */
+      const shows = st === "flipped";
+      out.push(R("OBJ-16", st, size, ok(v.n === 1 && v.onBack === 1 && v.onFront === 0 && v.painted === (shows ? 1 : 0) && v.text.includes(VENUE_NAME) && !/\d/.test(v.text)), v)); }
+    return out; } });
 
 /* ── END: the journey's ends; EM: the email ── */
 /* the invented venue is the first two words of words.json names, as written there */
