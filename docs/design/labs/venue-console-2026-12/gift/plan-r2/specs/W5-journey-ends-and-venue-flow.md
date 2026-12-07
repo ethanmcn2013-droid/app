@@ -7,7 +7,8 @@ treat the number as a hint. Source of truth for what is wrong: `gift/review-r1/R
 
 W5 is built in two parts, by one writer at a time. **W5a** is the venue's flow: it needs only W0 and
 W1 and holds no design choice of the object's. **W5b** is the ends of the couple's journey, the
-email and the paper: it needs W2, W3 and W4. Section 11 gives the order. Every section below says
+email and the paper: it needs W2, W3 and W4. The order is PLAN.md section 5: W5a is
+step 7 and W5b is step 15 (section 11). Every section below says
 which part carries what.
 
 Words used here: "the builder" writes the code, "the reviewer" reads frames and runs the gate, "the
@@ -45,10 +46,10 @@ switched off, is drawn for a phone first and its image is the link.
 | 25 | V8, CN-09 | Print: a fold that is its own envelope | W5b |
 | minor | V11 | Returning from print keeps the link and code showing | W5a |
 | minor | V12 | The history is mentioned once before the press and stated as a fact after it | W5a |
-| minor | V13 | "The ringed square" becomes "the next square"; the legend names both rings; one count fewer | W5a, with W1 (4.2) |
-| minor | V14 | Long names never move the give button or split the couple in a headline | W5a, with W1 (4.5) |
-| minor | V15 | The disabled email choice. Carried as a flagged proposal, not built (section 9) | none |
-| minor | V16 | The register's count rolls with the other figures | W5a, with W1 (4.2) |
+| minor | V13 | "The ringed square" becomes "the next square"; the legend names both rings; one count fewer | W5a (4.2) |
+| minor | V14 | Long names never move the give button or split the couple in a headline | W5a (4.5) |
+| minor | V15 | The disabled email choice. Carried as a flagged proposal, not built (section 9, pack 2 item 2.4) | none |
+| minor | V16 | The register's count rolls with the other figures | W5a (4.2) |
 | minor | C-12 | The phone's turn control. Built by W1 (its 4.4). W5 adds no turn control and changes no string; one row in section 7 guards it | none |
 | minor | C-13 | The plain-text email's order | W5b |
 | minor | CN-10 | The email part only: one start, not three. The page headline is W2's and the card's greeting is W4's | W5b |
@@ -56,19 +57,19 @@ switched off, is drawn for a phone first and its image is the link.
 | minor | CR-12 | The sign-up stand-in's object | W5b |
 | minor | R14 | The email button's focus ring is white on white | W5b |
 | minor | R15 | Print: solid ink for small text, and a couple's page that prints | W5b |
-| minor | MO-12 | The email's beat cannot be seen on a phone. W3 owns its times; W5b changes the one distance the new drawing needs (4.13) | W5b |
+| minor | MO-12 | The email's beat cannot be seen on a phone. W5b owns the beat and states it in full (4.13) | W5b |
 
-**V13, V14 and V16 are shared with W1.** W1 lands first and builds them to the names in 4.2 and 4.5.
-W5a then makes them follow the session and owns their acceptance from that commit. If W1 has built
-them, W5a's work on them is a check and a change of arguments, never a second construction. If W1
-has not, W5a builds them to the same names.
+**V13, V14 and V16 are W5a's alone.** W1 builds no part of them: it changes no caption, adds no legend
+entry, adds no wrapper to a headline and leaves the register's count alone (PLAN.md section 8, J16).
+W5a builds them to the names in 4.2 and 4.5 and owns their acceptance.
 
 Ideas carried: **B** (one square all the way: sealed handover, the sign-up still, the `home` scene, the
 "Started" state), **D** (the paper is the envelope), **F** (the boundary table in 4.12).
 Decisions carried: **6** (the venue sees "Started" with the day on its next visit, never live),
 **8** (the message, with a proposed sentence the founder must approve). Decision 5 binds the print:
 no length line on paper. Decision 3 binds every moment: no ladder changes, and the brief's budget
-table is kept as written (4.7). Decision 7 is not built here.
+table is kept as written (4.7), and no new moment plays by itself until the founder says yes (4.9,
+4.10). Decision 7 is not built here.
 
 ## 3. Source map
 
@@ -91,19 +92,22 @@ All in `gift/gift-h.html`. "Today" means at `89742348`.
 | `playPress` (1588) | Turns the card, 900 | The envelope answers inside 360; nothing turns (4.7) | a |
 | click handler, line 2076 | `data-go="handover"` paints `handHTML(false)` | Paints the session's handover state (V11) | a |
 | `printCardHTML`, `sheetHTML`, `printHTML`, `fitSheet`, `playPrint` (1630 to 1674); CSS `.pr` to `.sheet .wm` (574 to 609); `@page`, `@media print` (611 to 619) | A cut-out spread with crop marks and a length line | Replaced by the fold (4.11). `playPrint` is W3's | b |
-| `SUBJECT`, `PREHEADER`, `ALT`, `emailText`, `emailHTML`, `fitEmailImage`, `playEmail` (1677 to 1726); CSS 673 to 682 | Image not a link; a 600 px drawing scaled to 0.65 | 4.13. The beat in `playEmail` is W3's; W5b changes one value in it | b |
+| `SUBJECT`, `PREHEADER`, `ALT`, `emailText`, `emailHTML`, `fitEmailImage`, `playEmail` (1677 to 1726); CSS 673 to 682 | Image not a link; a 600 px drawing scaled to 0.65 | 4.13. `playEmail` is W5b's, and 4.13 states its beat in full | b |
 | `coupleHTML` (1736), `hintText` (1733) | The couple's page | Not touched by W5 (4.14) | none |
-| `startHTML` (1898), CSS `.su-*` (549 to 568) | A whole seal with an ampersand on a strip of paper | The square alone (4.9). `playStart` (1907) is W3's | b |
+| `startHTML` (1898), CSS `.su-*` (549 to 568) | A whole seal with an ampersand on a strip of paper | The square alone (4.9). The ampersand has already gone, in W4 pass 0. `playStart` (1907) is W3's and W5b does not edit it | b |
 | `goneHTML` (1940) | Unchanged by W5 | Read only | none |
 | `TITLES`, `NAV`, `paint`, `sceneHTML`, `go`, `play`, `replay` (1961 to 2032) | Nine scenes | Three more; `paint` and `still` treat `message` and `home` as couple scenes, in W2's list | both |
 | input, submit, click, keydown handlers (2035 to 2081) | Names check only | Duplicate, date, edit mode, confirm, Done, Escape for the confirm | a |
 | resize handler (2098) | Repaints `handHTML(true)` | Repaints the session's handover state | a |
 | `window.__gift` (2105) | Six members at the baseline | Section 6 | both |
 
-Outside the file: `gift/shoot-gift.mjs` (`STILLS`, lines 46 to 65) and `gift/audit-h/elevate.config.json`
-(`states`) gain the new states listed in section 6. `gift/gift-h.notes.md` gains the notes named in
-section 5. `gift/gate/selectors.json`, `limits.json`, `words.json` and `copy-lock.json` gain the rows
-in section 7's "Gate wiring", in the same commit as the markup they describe.
+Outside the file: the builder does not edit `gift/shoot-gift.mjs`, `gift/build-hybrid.mjs` or
+`gift/audit-h/elevate.config.json`. It lists in its report the stills, moments, states and sizes the
+presentation needs (section 6 names them), and Fable 5.2 applies the list as W6 when it accepts the
+pass (PLAN.md section 13). The builder adds the notes named in section 5 to W5's own section of
+`gift/gift-h.notes.md`. `gift/gate/selectors.json`, `limits.json`, `words.json`, `proposals.json` and
+`copy-lock.json` gain W5's own rows from section 7's "Gate wiring", by W0's procedure, in the same
+pass as the markup they describe.
 
 ## 4. Design
 
@@ -111,16 +115,20 @@ Everything in this section obeys the Ink lock, the two curves and the ladder. An
 and transform only; W5 adds no CSS transition and no colour change over time. Every speed limit is
 W3's (its 4.1, held in `gift/gate/limits.json`); this spec quotes those numbers and never sets its own.
 Every string is final unless it is marked **proposed**, in which case it is built as written, carries
-`data-proposal`, and is shown to the founder. W5 makes no object smaller and sets no text under the
+`data-proposal` with an entry of the same id in `gift/gate/proposals.json`, and is shown to the founder. W5 makes no object smaller and sets no text under the
 size W1 or W4 gave it, with one stated exception: the last step of the give heading in 4.5, which
 applies only to labels longer than any in the brief.
 
-Shared names used below, each owned by the workstream named: `--vh`, `roomy()`, `.nm-keep`,
-`.give-head`, `.year.is-compact`, `.ph-year`, `.made-more`, `.cp-turn` (W1); `__gift.open()`,
-`?opened=1`, `openState`, `hurry()`, the sealed pose, the couple-scene list read by `still()` and
-`paint()` (W2); `sampled()`, `sm5`, `TRAVEL_AT`, `[data-su-in]`, `[data-su-late]`, `[data-su-bg]`
-(W3); `sealHTML("w" | "k" | "f")`, `[data-seal-seat]`, `__gift.sealSeat()`, `objHTML({ sealKept })`,
-`env: "used"`, `.obj.is-flat`, the `OBJ` table (W4). W5 uses them as built and renames none.
+Shared names used below, each owned by the workstream named: `--vh`, `roomy()`, `.year.is-compact`,
+`.ph-year`, `.made-more`, `.cp-turn` (W1); `__gift.open()`, `?opened=1`, `openState`, `tailOpen()`,
+the sealed pose, the couple-scene list `COUPLE` read by `still()` and `paint()` (W2);
+`sampled(name, el, d, delay, fn, o)` and its closed list of names, `sm5`, `TRAVEL_AT`, `[data-su-in]`,
+`[data-su-late]`, `[data-su-bg]`, `[data-su-seal]` (W3); `sealHTML("w" | "k" | "f")`,
+`.seal-sh.is-rest`, `.seal-sh.is-up`, `.seal.is-line`, `[data-seal-seat]`, `__gift.sealSeat()`,
+`objHTML({ sealKept })`, `env: "used"`, `.obj.is-flat`, the `OBJ` table (W4). W5 uses them as built
+and renames none. `.nm-keep`, `.give-head` and `fitHead()` are W5a's own (4.5). PLAN.md section 7 and
+`gift/plan-r2/GLOSSARY.md` hold the one name for each shared thing; where this spec differs from
+them, they win.
 
 ### 4.1 The session, the register and the clock (W5a)
 
@@ -240,14 +248,14 @@ Replace every literal with the session's counts. `b` is `counts()` before the gi
 | Numeral, 1320 | digits 5 and 7, or 5 and 7 to 6 | `numeralHTML(b.left, a.left)`: one cell per digit; a cell gets `data-roll` only when its digit differs. 57 to 56 rolls one digit; 60 to 59 rolls two |
 | Numeral's hidden text, 1321 | `56 plans left` | `{a.left} plans left` |
 | Given line, 1325 | `23 of 80 given` | `figSwap(b.given, a.given, true, "fig")` |
-| Shelf label, 1302 | two literals | `80 squares, one for each plan this year: {started} started, {waiting} given and not started, {left} left. The next square is ringed. One given plan was not delivered.` (the last two sentences are W1's) |
-| Legend, 1315 to 1317 | 16, 7 or 8, 57 or 56 | from `b` and `a`; then W1's two uncounted entries, `Next` (`.sw.is-next`) and `Not delivered` (`.sw.is-failed`) |
+| Shelf label, 1302 | two literals | `80 squares, one for each plan this year: {started} started, {waiting} given and not started, {left} left. The next square is ringed. One given plan was not delivered.` (all of it W5a's) |
+| Legend, 1315 to 1317 | 16, 7 or 8, 57 or 56 | from `b` and `a`; then two uncounted entries W5a adds, `Next` (`.sw.is-next`) and `Not delivered` (`.sw.is-failed`). Each new swatch is a `.sw` that repeats, at the swatch's 13 px, the mark its square carries on the shelf, in that rule's own colours; no colour is added |
 | Rail, 1273 | 23 or 24 | `b.given`, `a.given` |
-| Register head, 1392 | `24 plans` | `figSwap(b.reg, a.reg, true, "fig")` + ` plans` (V16; W1 writes it with 24 and 25). The roll loop at 1486 takes every `.fig`, so it rolls at contact with the rest |
+| Register head, 1392 | `24 plans` | `figSwap(b.reg, a.reg, true, "fig")` + ` plans` (V16; W5a writes it). The roll loop at 1486 takes every `.fig`, so it rolls at contact with the rest |
 | Caption on mint, 1413 | `Sealed with square 24 of your 80. Their code is on the card inside.` | `Sealed with square {plan.no} of your 80. Their code is on the card inside.` |
 | Live sentence, 1445 | `56 plans left this year.` | `Plan made for {names}. {a.left} plans left this year.` |
 | `seatKinds`, 1291 | `after` boolean | `seatKinds(c, fresh)`: `c.started` started, 1 not delivered, `c.waiting - 1` given, then left, with the ring on index `c.ring - 1`. `fresh` is the index of the square given in this moment, if any |
-| Captions, 1347 and 1360 | `… the ringed square …` | W1's strings, unchanged by W5: desk `As they receive it. When you make their plan, it goes into its envelope and the next square of your 80 seals it.`; phone `As they receive it. The next square of your 80 seals it.` |
+| Captions, 1347 and 1360 | `… the ringed square …` | W5a writes these strings: desk `As they receive it. When you make their plan, it goes into its envelope and the next square of your 80 seals it.`; phone `As they receive it. The next square of your 80 seals it.` |
 
 The second give therefore reads "This is plan 25 of 80. 55 will be left.", the numeral rolls 56 to
 55, the ring moves from square 25 to 26, the caption says square 25 and the register head rolls 25 to
@@ -347,25 +355,26 @@ readable, so it never sets `aria-invalid`.
 
 Any edit to the field resets step 1. A past date never stops the press.
 
-### 4.5 Long names (V14; W5a, on W1's names)
+### 4.5 Long names (V14; W5a)
 
-W1's rules stand, and W5a keeps them true once the names come from the session:
+W5a adds these rules and `fitHead()`, and keeps them true once the names come from the session:
 
 ```css
 .nm-keep { display: inline-block; max-width: 100%; }
 .give-head { min-height: 80px; }
 .give-head.is-28 { font-size: 28px; line-height: 36px; letter-spacing: -0.02em; }
 .give-head.is-20 { font-size: 20px; line-height: 30px; letter-spacing: -0.015em; }
-.give-head.is-17 { font-size: 17px; line-height: 24px; letter-spacing: 0; }   /* added by W5a */
+.give-head.is-17 { font-size: 17px; line-height: 24px; letter-spacing: 0; }
 ```
 
-- `fitHead()` (W1) removes the step classes, then adds `is-28` if `scrollHeight > 80`, swaps to
-  `is-20` if it is still over, and W5a adds a last swap to `is-17` if it is still over. The block is
+- `fitHead()`, called whenever the headline's text changes and on resize, removes the step classes, then adds `is-28` if `scrollHeight > 80`, swaps to
+  `is-20` if it is still over, and swaps to `is-17` if it is still over. The block is
   never taller than 80, so the form below never moves. In edit mode (4.6) the headline is fixed text
   and `fitHead()` is not called.
 - The names are one unit wherever a headline holds them: `A plan for <span class="nm-keep">…</span>`,
   `Sealed for <span class="nm-keep">…</span>`, `Hand it to <span class="nm-keep">…</span>`, with the
-  full stop inside the span. W5a adds the same unit to the new headlines that hold names (4.6, 4.10).
+  full stop inside the span. W5a builds the unit in all three, and in the new headlines that hold names
+  (4.6, 4.10).
 - `fitHand()`, new, called after `handover` paints and on resize: the headline is `.h64` only when
   `wide()`, `innerHeight >= 860` and the `.nm-keep` unit is one line tall at that size; otherwise
   `.h38`. If the unit is still more than one line at `.h38`, its only break is before the ampersand.
@@ -505,7 +514,9 @@ The `.fix` row follows it (4.6).
 **Copy a message (decision 8). The sentence is proposed and waits on the founder.** It is one
 sentence that ends in a colon, with no digit in it, so the gate's rule for the payload holds: one
 sentence, one space, the link, and nothing else. Three candidates are built. The first is the
-default; the others render with `?msg=2` and `?msg=3`.
+default; the others render with `?msg=2` and `?msg=3`. The sentence is on the kit, so the founder
+reads it in pack 2. It is decided in pack 4 (item 4.1), after the founder has pasted it into a real
+thread. Until then candidate 1 stands, marked as a proposal.
 
 | | Sentence (the names and the venue come from the session) | Note for the founder |
 |---|---|---|
@@ -526,7 +537,8 @@ None names a sum, a length or a word T2 bans. The element that shows the sentenc
 
 **The press, inside the brief's 360.** `playPress()` paints the shown state and focuses
 `[data-copy="message"]`, the first copy control of the kit, in the same frame. The brief's row, "The
-link and code land after the press, 360, Copy is live at once", is kept as written.
+link and code land after the press, 360, Copy is live at once", is kept as written. The gate holds
+the 360 under the one key `budget.pressMaxMs` (MOT-16's press line). W3 builds none of the press.
 
 | At | What | Duration | Curve | When |
 |---|---|---|---|---|
@@ -590,28 +602,32 @@ The seal is `position: relative`, not static, because W4's layers inside it are 
 keep it as their box. The four variables are W4's S values.
 
 **The sign-up stand-in** (`startHTML`, 1898). The page cannot know the names, the venue or the code,
-so its object must be none of them. After W2 the seal lifts off whole and rests on the card; it must
+so its object must be none of them. After W2 the seal lifts off whole, and rests on the card if the founder
+keeps the seat at pack 1 item 1.2; it must
 not reappear broken, and it must not reappear with an ampersand.
 
 ```html
-<div class="su-in"><span class="wm" data-su-in>signal studio</span>
-  <span class="su-obj" data-object data-su-in aria-hidden="true"><span class="seal-solo" data-su-sq>[sealHTML("w")]</span></span>
+<main class="su-in" id="main"><span class="wm" data-su-in>signal studio</span>
+  <span class="su-obj" data-object aria-hidden="true"><span class="seal-solo" data-su-seal>[sealHTML("w")]</span></span>
   <div class="su-msg" data-su-msg data-su-in><h1 class="h28" id="head" tabindex="-1" data-head>Make your account, and your plan starts.</h1>
     <p class="p15">Use any email address you like. Your plan is there when you are in. Add your partner from inside it.</p></div>
-  <div class="su-form" data-su-in>…</div></div>
+  <div class="su-form" data-su-in>…</div></main>
 ```
 
+- `.su-in` is the page's `main`, as W1 4.6 makes it, inside W1's in-flow `.su`; W5b keeps both.
 - `.su-obj` moves out of `.su-msg` and holds the square alone, with no paper strip under it.
   `.su-obj { margin-top: 40px; display: flex; justify-content: center; }`, `.su-msg { margin-top: 24px; }`,
-  `.su-msg .h28 { margin-top: 0; }`. Delete `.su-seal`, its `::before` and `.amp`, `.su-edge` and the
-  rule at line 568. The still is 48 px shorter than the baseline's.
+  `.su-msg .h28 { margin-top: 0; }`. Delete `.su-seal`, its `::before`, `.su-edge` and the
+  rule at line 568. The ampersand and its rule went in W4 pass 0, which removes every ampersand from
+  every seal. The still is 48 px shorter than the baseline's.
 - The two sentences and the placeholder are unchanged, character for character.
-- **The hook `data-su-sq`** marks the square's box. It is the origin of the square's move in `home`,
-  and it is the place W3's hand-off may land the card's kept seal. As built by W5b, `.su-obj` also
-  carries `data-su-in`, so under W3's timeline as written it arrives as a word does. If W3 lands the
-  kept seal on `[data-su-sq]` (asked in section 11), W3 removes `data-su-in` from `.su-obj`, holds
-  the square at opacity 0 until its travelling seal arrives, and swaps at 0 ms. If W3 lands before
-  W5b, W3 puts `data-su-sq` on the baseline's `.su-seal` and W5b moves it to the new square.
+- **The hook `data-su-seal`** marks the square's box. The name is W3's (its 4.8), because W3's
+  hand-off lands at plan step 11, before W5b: on the baseline W3 puts the hook on `.su-seal`, and W5b
+  moves it to its own square when it redraws the still. The square is not part of any `[data-su-in]`
+  group. W3's hand-off brings it in: it holds `[data-su-seal]` at opacity 0 until its travelling seal
+  arrives and then shows it at once (W3-39 holds that exactly one seal is painted throughout). W5b
+  changes nothing in `playStart`, and re-runs W3-39 after it redraws the still. The same box is the
+  origin of the square's move in `home`. The gate holds one role for it, `su-seal`.
 - No control is painted on the stand-in. With `?nav=1` the study bar's `Inside` entry (section 6) goes
   from `start` to `home`.
 
@@ -625,7 +641,7 @@ a labelled blank. It invents nothing about the App's real first screen.
 ```html
 <div class="cp-page g-ink"><div class="hm g-paper" data-hm>
   <div class="su-band"><p class="lab" data-stand-in>Stand-in · the first screen inside their plan</p><p class="lab su-host">app.signalstudio.ie</p></div>
-  <main class="hm-in">
+  <main class="hm-in" id="main">
     <span class="wm">signal studio</span>
     <section class="hm-plan">
       <div class="hm-card" data-hm-card>[objHTML: size "s", no envelope, front face, sealKept false, id "card", role "img", label "Your card from Glenmara House"]</div>
@@ -657,7 +673,10 @@ a labelled blank. It invents nothing about the App's real first screen.
 | `.hm-rest` | `margin-top: 32px; width: 100%; height: 120px` | `height: 96px` |
 
 - **One square.** The card is drawn with its seat empty (`sealKept` false), and the square stands
-  beside the venue's name as the mark of the plan. Two squares on one page would break idea B.
+  beside the venue's name as the mark of the plan. Two squares on one page would break idea B. If the
+  founder declines the seat at pack 1 item 1.2, the card has no seat (PLAN.md section 8, J6): the
+  card is drawn as W4 builds it, with no seal on it, and the square still stands alone beside the
+  venue's name.
 - The date line: with names, `Wedding day: Saturday 10 June 2028`. With `?names=0`, `Add your wedding date when you know it.`
 - The card: with names, the front as they received it. With `?names=0`, the front's no-names form.
   That the card is kept inside the plan, and that it carries their names and date, are proposals
@@ -667,36 +686,49 @@ a labelled blank. It invents nothing about the App's real first screen.
   other couple scenes do. **The fold:** at every phone size the gate runs, the card, `.hm-from` and
   the `h1` are wholly inside the viewport at `scrollY` 0 (at 375 by 553 they end at about 514). The
   rest scrolls. This page has no action to protect, so W0's rule for the start button does not apply
-  to it (section 11).
+  to it (section 7, "Asked of W0").
 
-**The arrival in `home`** plays when the scene is reached from `start` in the same sitting, and on
-`replay()`. Opened by address it is settled. `replay()` first paints the settled sign-up still,
-measures `[data-su-sq]`, then paints `home` and plays. Still by 1060.
+**The arrival in `home`.** Until the founder answers pack 4 item 4.4, `home` opens settled with no
+moment, however it is reached: every element is at its end state in the first frame, focus is on
+`#head`, and `replay()` only repaints it (PLAN.md section 8, J11). The arrival below is a new row for
+the brief's time table, so until then it is built only in the pack's exploration copy,
+`gift/explore/w5-home.html`: a copy of `gift/gift-h.html` as pass 3 leaves it, with this arrival
+added and nothing else changed. There it plays when `home` is reached from `start` in the same
+sitting, and on `replay()`, which first paints the settled sign-up still, measures `[data-su-seal]`,
+then paints `home` and plays. Opened by address it is settled there too. On a yes the arrival lands
+in the build in one short pass, with its limit key, and the brief's table gains its row. On a no
+nothing is added to the build. The arrival is still by 1060.
 
 | At | What | Duration | Curve |
 |---|---|---|---|
 | 0 | The card: opacity 0 to 1 | 140 | ease |
 | 0 | The card sets down: translateY 16 px to 0 | 560 | ease |
 | 80, 120, 160, 200 | The four `[data-hm-w]` lines: opacity 0 to 1, translateY 12 px to 0 | 360 | ease |
-| 140 | The square travels from its box on the sign-up still to its place: translate only, on `.seal-solo`, as a sampled path (W3's `sampled()` with `sm5`), while the `.seal` inside scales 1 to 1.08 | 560 | sampled on travel |
+| 140 | The square travels from its box on the sign-up still to its place: translate only, on `.seal-solo`, as the sampled path `seal-in` (W3's `sampled("seal-in", …)` with `sm5`), while the `.seal` inside scales 1 to 1.08 | 560 | sampled on travel |
 | 700 | It lands: scale 1.08 to 0.94. This is the press that sealed the envelope in `mint`, the same two numbers | 80 | travel |
 | 780 | It settles: 0.94 to 1 | 140 | ease |
 | 700 | "Add your partner" arrives: opacity 0 to 1, translateY 12 px to 0 | 360 | ease |
 
 - **Speed.** The square is a small object under W3's L2: never over 1,200 px/s, never further in
   16.7 ms than 0.6 of its width. A sampled path of 560 may cover 358 px. The chord here is about 90 px
-  at 1440 by 900 and about 240 px at 390 wide.
-- **When the chord is over 340 px, or there is no origin** (the scene was not reached from the still):
+  at 1440 by 900 and about 240 px at 390 wide. The 358 is a path length, and a curved path is about
+  1.07 of its chord, so the chord's cap is 334.
+- **When the chord is over 334 px, or there is no origin** (the scene was not reached from the still):
   the square does not travel. It appears 24 px above its place (opacity 0 to 1, 140, ease, at 340)
-  and comes down in 360 on travel from 340, to land at 700 with the same press.
+  and comes down over 360 on ease from 340, to land at 700 with the same press.
+- **The shadow.** While it travels the square is raised: `.seal-sh.is-up` is at 1 and
+  `.seal-sh.is-rest` at 0 from 140. At 700 `.is-up` goes 1 to 0 over 80 on travel; from 780 `.is-rest`
+  goes 0 to 1 over 140 on ease. It is the same pair W2 uses when the seal comes to rest (its 4.7). In
+  the short drop the square is raised from 340 and comes to rest the same way.
 - On the couple's side the interruption model is W2's: `home` and `message` are in W2's couple-scene
-  list, register these animations as a moment, and let W2's rule decide what a press does.
+  list (`COUPLE`), register these animations as a moment, and let W2's rule decide what a press does.
+  No playback rate is ever changed.
 
 ### 4.10 The `register` scene: where Done lands, and "Started" (finding 21; decision 6; W5a)
 
 A **stand-in** for the venue's register at rest, inside the venue's shell (`here = "Home"`, crumb
 `Home`). The console's real Home is designed elsewhere and this scene does not redraw it or claim to
-be it: it carries a painted label, and its existence is a founder checkpoint (section 9). It is built
+be it: it carries a painted label, and its existence is a founder checkpoint (section 9, pack 2 item 2.1). It is built
 only from parts this file already has: the words column, the register rows and the year.
 
 `.counter.is-rest`: two columns on a desk (`grid-template-columns: minmax(0, 1fr) auto`), the words
@@ -727,15 +759,20 @@ days. The row for the plan the page is about carries the indigo bar (`.rl.is-new
 - Counts: 17 started, 7 given and not started, 56 left, 24 of 80 given, the ring on square 25.
 - The shelf follows T10 exactly: squares are in order of state, so the first 17 are white. No square
   carries a special mark. Whether the couple's own square should be the one that fills is a question
-  for the founder, asked with the cover (section 9).
+  for the founder, asked with the cover (pack 3 item 3.6).
 - It shows the plan's state and the day, and nothing else. No time of day, nothing from inside the
   plan, no count of anything the couple did.
 - **Never live, and never animated.** This state has no moment. It always loads still, by address
   and by `replay()`, which only repaints it. Nothing on any venue page changes while the venue is on
   it: after a scene settles, the page's content does not mutate until the venue acts.
 
-**Arrivals.** After `Done` or a take-back the scene plays a short arrival. Opened by address it is
-settled; `replay()` plays the arrival for `arrive=done` and `arrive=back` only.
+**Arrivals.** Until the founder answers pack 2 item 2.2, `Done` and a take-back paint `register`
+settled, with no animation: every element is at its end state in the first frame, and focus and the
+live sentence are set at once (PLAN.md section 8, J11). Opened by address it is settled too. The
+arrival below is a new row for the brief's time table. It is built, and it plays only on
+`window.__gift.replay()`, for `arrive=done` and `arrive=back`, so that pack 2 can show it. On a yes,
+one short W5a pass makes it play after `Done` and after a take-back, the limit key
+`ven.registerStillMs` is added and the brief's table gains its row. On a no it is removed.
 
 | At | What | Duration | Curve | States |
 |---|---|---|---|---|
@@ -795,10 +832,13 @@ Positions are in millimetres from the panel's top left.
 
 - Two flap lines, 1 px `#111111`, from (10, 8) and from (95, 8) to the seal's outline. The tip is at
   (52.5, 60.9), the same 0.41 of the height as the screen's flap.
-- The seal: `<i data-print-seal>`, a square outline 17 by 17 mm centred on the tip, corner radius
-  12 px, stroke 2 px `#4f46e5`, **no fill**, with W4's die repeated as a 1 px `#4f46e5` square inset
-  by 1.6 mm. This is the seal across the closing edge of the envelope as it is drawn. A printed square
-  cannot bridge the paper's own free edge, because no office printer prints to the edge (section 9).
+- The seal: `<i data-print-seal>` holding `sealHTML("w")` with the class `is-line` added. That is
+  W4's outline form (its 4.3): a 2 px `#4f46e5` outline with **no fill**. It is 17 by 17 mm, centred
+  on the tip; `[data-print-seal]` sets W4's four seal variables for a 17 mm seal, in the proportions
+  `.seal-solo` uses (4.9). There is no second drawing of the seal: W5b sets its size and place and
+  draws nothing of its own. This is the seal across the closing edge of the envelope as it is drawn.
+  A printed square cannot bridge the paper's own free edge, because no office printer prints to the
+  edge (section 9, pack 4 item 4.5).
 - `GLENMARA HOUSE` in the flap, the label style at 11/16, `#111111`, centred, its baseline at 16.
 - Under the seal, centred on 52.5: `For` (11/16 label) at 80, their names at 20/30 weight 600,
   `A private wedding plan` at 13/18, and the wordmark at 13/18 with its baseline at 126, all
@@ -935,7 +975,7 @@ object, in the same state.
 | `message` preview | `redeem`, first frame | A sealed envelope, nothing out of it, the seal on the centre line. The check is that `__gift.scene === "redeem"` and W2's sealed state holds | W2 |
 | `email` image, last frame | `redeem`, first frame | The same | W2 |
 | printed piece, closed | `redeem`, first frame | The same, in line | W2 |
-| `redeem`, started | sign-up still | The square, whole, in the box marked `data-su-sq` | W3 for the motion, W5b for the still |
+| `redeem`, started | sign-up still | The square, whole, in the box marked `data-su-seal` | W3 for the motion, W5b for the still |
 | sign-up still | `home` | The square travels from its box in one to its place in the other; at no time are two squares painted | W5b |
 | `home` | `register`, started | The plan reads as started on the venue's shelf, on its next visit | W5a |
 
@@ -970,12 +1010,23 @@ cell, over the envelope's body; the envelope component prints nothing.
 Alt text: `A sealed envelope for Orla & Conor: a private wedding plan from Glenmara House.`
 `fitEmailImage` (1706) uses 480 for the height.
 
-**The beat is W3's** (its 4.10: once, the last frame equal to the first, ended by 1140). W5b keeps its
-times, curves and elements and changes one distance, because the seal is now 88 px in the drawing:
-the lift is `translateY(-20px) scale(1.12)` where W3 wrote `translateY(-12px) scale(1.12)`. At 390
-the seal's top edge then travels 13 px. It is the same lift the couple make on the page, so the email
-promises the page. With reduced motion, `?frame=first`, images off and text there is no motion, as
-today.
+**The beat is this spec's** (PLAN.md section 8, J20). `playEmail` is W5b's, and W3 touches none of it.
+It plays once per view, and its last frame equals its first. Every animation has two keyframes and a
+ladder duration, so the email needs no name on the list of sampled paths.
+
+| At | What | Duration | Curve |
+|---|---|---|---|
+| 140 | The seal (`.seal`) lifts: `none` to `translateY(-20px) scale(1.12)` | 220 | ease |
+| 580 | It returns: `translateY(-20px) scale(1.12)` to `none`, filled forwards | 220 | ease |
+| 700 | The envelope gives: `.o-arr` scale 1 to 0.992 | 80 | travel |
+| 780 | The envelope comes back: 0.992 to 1 | 360 | ease |
+
+The beat has ended by 1140, inside the moment's 1400. The baseline's ring (`.ping`) is not animated,
+the overshoot in the baseline's return is gone, and the flat form draws no shadow layers, so
+`.seal-sh` is not animated. The 20 px is in the 600 px drawing: at 390 the seal's top edge travels
+13 px, over the gate's floor of 10 (`email.sealMinTravelPx`, the one key for this figure). It is the
+same lift the couple make on the page, so the email promises the page. With reduced motion,
+`?frame=first`, images off and text there is no motion, as today.
 
 **The button's focus ring (R14).** `.mailpage { --fg: #111111; }` and `.mailpage.is-dark { --fg: #ffffff; }`.
 `.mailpage` reads `--fg` nowhere else, so nothing but the ring changes.
@@ -988,8 +1039,18 @@ paragraph brings its foot within 520 px of the top of the message at 390.
 **The button's label is proposed and waits on the founder:** `Open your plan`, in place of
 `Start your plan`. The page now has its own "Open it" and its own "Start your plan", so the email
 opens and the page starts: one start, not three. The preheader follows: `A private plan for your wedding, from Glenmara House. Open it whenever you are ready.`
-The button and the preheader carry `data-proposal="email-open"`. The subject is unchanged.
+The button and the preheader carry `data-proposal="email-open"`. The subject is unchanged, except in the one case below.
 `?btn=start` renders the brief's original label, preheader and paragraph for the founder to compare.
+
+**The page's heading against the email (END-05; PLAN.md section 8, J13).** END-05 is W5b's and is met
+on the email's side: the email's subject and its heading must each differ from the `h1` of `redeem`,
+opened, whichever heading the founder picked at pack 1 item 1.4. The email's heading already differs
+from both forms of the page's heading. The subject differs from W2's new heading, so it stays as it
+is if that heading stands. If the baseline's heading stands after pack 1 item 1.4, the subject would
+be the same sentence, so the subject becomes the proposal `email-subject` (PLAN.md section 8, J34):
+`Your wedding plan from Glenmara House`. The element that draws the subject in the study carries
+`data-proposal="email-subject"`, `gate/proposals.json` holds an entry of the same id, and it is shown
+to the founder with pack 4 item 4.2. END-05 is then met under either heading.
 
 **The plain-text part, fixed** (C-13). The link is the third block, and the first 120 characters hold
 neither the link nor the code:
@@ -1023,7 +1084,8 @@ phone's one turn control, and its words are W4's. Section 7 carries one row that
 
 **Reduced motion** (no `html.anim`): every table above becomes opacity fades of at most 220 through
 `fade()`. The handover press: the four groups fade in; the envelope does not move. `register`
-arrivals: the words, the row and the changed figures fade in; nothing rolls. `home`: the card, the
+arrivals (on `replay()`, 4.10): the words, the row and the changed figures fade in; nothing rolls.
+`home` (where its arrival is built, 4.9): the card, the
 square, the lines and "Add your partner" fade in together; the square does not travel. The email
 plays nothing. The take-back confirmation fades in over 140.
 
@@ -1081,38 +1143,54 @@ card's own fit rule (`fitObjects`). The confirmation and the register sentences 
 
 ## 5. Build notes for Opus 5.5
 
-Build in five passes, in this order. Passes 1 and 2 are W5a; passes 3 to 5 are W5b. After each pass
-run the gate and stop for review. Do not start the next pass on a red gate.
+Build in five passes, in this order. Passes 1 and 2 are W5a (PLAN.md section 5, step 7) and are run
+at `--stage=W5a`. Passes 3 to 5 are W5b (step 15) and are run at `--stage=W5b`, then `--stage=all`.
+After each pass run the gate and stop for review. Do not start the next pass on a red gate.
+
+Each step is one reviewable change. The builder commits nothing and pushes nothing; the reviewer
+(Fable 5.2) commits the pass as one commit once the gate is green. Red-first proof uses
+`--rev=<the commit the pass started from>`. The builder may change `gift/gift-h.html`, W5's own rows
+in `gift/gate/` by W0's procedure, the exploration copy named in 4.9, and W5's own section of
+`gift/gift-h.notes.md`. It never edits `gift/GIFT-BRIEF.md`, `gift/shoot-gift.mjs`,
+`gift/build-hybrid.mjs` or `gift/audit-h/elevate.config.json`: the reviewer makes those edits
+(PLAN.md section 6).
 
 **W5a, pass 1 · numbers, the form, the register, corrections** (4.1 to 4.6, 4.10)
 
 1. Add `CLOCK`, `today()`, `REGISTER`, `S`, `tally()`, `counts()`. Give `seatKinds`, `shelfHTML`,
    `figSwap`, `legendHTML`, `numeralHTML`, `yearHTML`, `shellHTML`, `regHTML` their count arguments,
    in their desk forms and in W1's compact forms. With an empty session every existing state must
-   render the same pixels as before this step, except the strings changed in 4.1 and 4.2. Check that
+   render the same pixels as before this step, except the strings changed in 4.1 and 4.2 and the legend's
+   two new entries. Check that
    first, before anything else.
 2. Rewrite `parseDay`; add `dupKey`; wire the hint states, `data-kind`, the pause timer, the stopped
    press.
-3. Check W1's `.nm-keep`, `.give-head` and `fitHead()`; add `is-17` and `fitHand()`.
-4. The `register` scene with its stand-in label, its two arrivals and its aliases.
+3. Build `.nm-keep`, `.give-head` and `fitHead()` with its three steps (4.5); add `fitHand()`.
+4. The `register` scene with its stand-in label, its aliases, and its two arrivals, which play only
+   on `replay()` until the founder answers pack 2 item 2.2 (4.10).
 5. The `.fix` row in its four places, edit mode, the confirmation, the take-back.
 
 **W5a, pass 2 · handover, the kit, the view turned to the couple** (4.7, 4.8)
 
 6. The sealed envelope on handover in both states; the new kit; the finish row; `playPress` inside
-   360. In the same commit, the gate's change for the focus rule (section 7, "Retired or superseded").
-7. `data-copy="message"`, the three sentences, `?msg=2`, `?msg=3`, `data-proposal`.
+   360. In the same pass, re-point the gate's role `kit-first` to `[data-copy="message"]` (section 7,
+   "Retired or superseded").
+7. `data-copy="message"`, the three sentences, `?msg=2`, `?msg=3`, `data-proposal` and the three
+   entries in `gift/gate/proposals.json`.
 8. The show view's changes. Back from print (line 2076).
 
 **W5b, pass 3 · the message, the sign-up still, `home`** (4.9, 4.12)
 
-9. `.seal-solo`. The sign-up still. Agree the `data-su-sq` hand-over with what W3 built (4.9).
-10. The `home` scene and its arrival, on W3's `sampled()`.
+9. `.seal-solo`. The sign-up still, with the square carrying `data-su-seal` outside every
+   `[data-su-in]` group, so that W3's hand-off finds it (4.9). Re-run W3-39.
+10. The `home` scene, settled, with no moment. Then the exploration copy `gift/explore/w5-home.html`
+    with the arrival, on W3's `sampled("seal-in", …)` (4.9). The gate runs on that copy with
+    `--stage=W5b` under `--file` (PLAN.md section 8, J32).
 11. The `message` scene and the envelope's `bare` option.
 
 **W5b, pass 4 · the email** (4.13)
 
-12. The image link, the mail-size drawing, the one changed distance in W3's beat, the order, the
+12. The image link, the mail-size drawing, the beat of 4.13 in `playEmail`, the order, the
     text, the focus ring, `?btn=start`.
 
 **W5b, pass 5 · the fold and print** (4.11)
@@ -1124,6 +1202,11 @@ run the gate and stop for review. Do not start the next pass on a red gate.
 14. Build the sheet in millimetres, the four panels, the fold marks, the on-screen words, the three
     step drawings, the folded view. Delete the crop marks, the sheet note, the sheet foot and the
     length line. Then the print block for a couple's page.
+
+**W5b, the short last pass** (PLAN.md section 5, step 15)
+
+15. Whatever the test prints show. It is briefed after the prints exist, and it changes only the
+    sheet and its on-screen page.
 
 **Sketches, where the approach is not obvious**
 
@@ -1157,15 +1240,15 @@ var same = before && ["left", "top", "width", "height"].every(function (k) { ret
 // same: the give, 80 then 220.  otherwise: fade the new envelope in over 140.  Never a translate.
 ```
 
-The square's move in `home`, on W3's helpers. Check `sampled()`'s signature in the file and follow it;
-the shape is this:
+The square's move in `home`, on W3's helpers (in the exploration copy until the founder answers pack
+4 item 4.4). The signature is `sampled(name, el, d, delay, fn, o)` and the name is `seal-in`:
 
 ```js
-var to = sq.getBoundingClientRect(), dx = from.left - to.left, dy = from.top - to.top;   // from: [data-su-sq] on the still
-if (Math.hypot(dx, dy) <= 340) {
-  sampled(sq, 560, 140, function (tau) { var u = 1 - sm5(tau); return { transform: "translate(" + dx * u + "px, " + dy * u + "px)" }; });
+var to = sq.getBoundingClientRect(), dx = from.left - to.left, dy = from.top - to.top;   // from: [data-su-seal] on the still
+if (Math.hypot(dx, dy) <= 334) {
+  sampled("seal-in", sq, 560, 140, function (tau) { var u = 1 - sm5(tau); return { transform: "translate(" + dx * u + "px, " + dy * u + "px)" }; }, o);   // o: W3's options, as its 4.1 gives them
 }
-// over 340, or no origin: the short drop of 4.9. The scale lives on the .seal inside, so the two never fight.
+// over 334, or no origin: the short drop of 4.9. The scale lives on the .seal inside, so the two never fight.
 ```
 
 The date marks, without flicker:
@@ -1196,13 +1279,15 @@ function dateInput() {
 5. **The message is assembled when it is copied.** Never put it, or the link, in a `data-` attribute,
    an `aria-label`, a `title` or a `value`. The preview's `href` is a study address, not the link.
 6. **Nothing after the link.** No full stop, no line break. Tell: the clipboard ends with `GFTH8`.
-7. **Every animation goes through `A()`, `fade()` or W3's `sampled()`.** `A()` throws on a duration
+7. **Every animation goes through `A()`, `fade()` or W3's `sampled()`.** W5's one sampled path is
+   `seal-in`, and `sampled()` throws on a name off W3's list. `A()` throws on a duration
    off the ladder, and only animations it returns settle on a press. Do not call `el.animate`
    directly for a moment, and add no CSS transition.
 8. **An empty session must look like the baseline.** `?scene=mint` still rolls 57 to 56 and moves the
    ring from 24 to 25. Tell: W0's contact assertions still pass unchanged.
 9. **The seal is absolute on a flap.** `sealHTML("w")` dropped into a row lands on the row's corner,
-   or outside it. It goes inside `.seal-solo` and nowhere else outside an envelope. Do not wrap it in
+   or outside it. It goes inside `.seal-solo`, or inside `[data-print-seal]` on print panel A (4.11),
+   and nowhere else outside an envelope. Do not wrap it in
    an `.obj`: `fitObjects` would scale it and reserve 200 by 284 for it.
 10. **`@media print` line 616 forces `transform: none`.** It names wrappers. Keep the panels out of
     that list or B, C and D print the wrong way up. In the folded view the sheet is hidden on screen
@@ -1232,11 +1317,16 @@ function dateInput() {
     changes after it settles.
 22. **The press has no travel.** Do not move the envelope between `mint` and `handover`; 360 does not
     allow it.
+23. **No new moment plays by itself.** Until the founder says yes, `register` plays its arrival only
+    on `replay()`, and `gift/gift-h.html` holds no arrival for `home` at all (4.9, 4.10).
 
-Also in this workstream: add the new states to `STILLS` in `gift/shoot-gift.mjs` and to `states` in
-`gift/audit-h/elevate.config.json`; add to `gift/gift-h.notes.md` the study's one-code limit, the
-proposals in section 9, the proposed preview tags, the motion verdicts for the new moments (the press:
-restrained; `register`: restrained; `home`: animate; the email: W3's one beat), and their reduced forms.
+Also in this workstream: list in the pass report the stills, moments, states and sizes the
+presentation needs (the aliases of section 6, at the sizes of section 7's frames). Do not edit
+`gift/shoot-gift.mjs`, `gift/build-hybrid.mjs` or `gift/audit-h/elevate.config.json`: Fable 5.2
+applies the list as W6 after the pass is accepted, as PLAN.md section 13 tables it. Add to W5's own
+section of `gift/gift-h.notes.md` the study's one-code limit, the proposals in section 9, the proposed
+preview tags, the motion verdicts for the new moments (the press: restrained; `register`: restrained;
+`home`: animate; the email: one beat, W5b's), and their reduced forms.
 
 ## 6. API
 
@@ -1245,7 +1335,8 @@ Everything here is additive. Nothing in the baseline's address or script API cha
 owns `sealSeat()`. W5 does not touch them.
 
 **Scenes added** (to `SCENES`, `TITLES`, `NAV`, `sceneHTML`): `register` (W5a), `message` and `home`
-(W5b). `message` and `home` join W2's couple-scene list (no venue shell); `register` is a venue page.
+(W5b). `message` and `home` join W2's couple-scene list `COUPLE` (no venue shell; PLAN.md section 8,
+J31, and `message` has no moment); `register` is a venue page.
 `NAV` gains, in journey order: `["register", "Register"]` after `handover`, `["message", "Message"]`
 before `email`, `["home", "Inside"]` after `start`.
 
@@ -1271,8 +1362,9 @@ is `Your wedding plan · Signal Studio`. `handover` keeps one title in both of i
 
 No parameter carries a name, a date or a code. `history.replaceState` writes only the scene and these.
 
-**Aliases for `?state=`** (added to `ALIAS`, to `STILLS` in `gift/shoot-gift.mjs`, to `states` in
-`gift/audit-h/elevate.config.json` and to the gate's state list):
+**Aliases for `?state=`** (the builder adds them to `ALIAS` and to the gate's state list, and lists
+them in its report; Fable 5.2 adds them to `STILLS` in `gift/shoot-gift.mjs` and to `states` in
+`gift/audit-h/elevate.config.json`, as W6):
 
 | State | Resolves to | Part |
 |---|---|---|
@@ -1301,9 +1393,11 @@ No parameter carries a name, a date or a code. `history.replaceState` writes onl
 | `window.__gift.sameCouple(a, b)` | `dupKey(a) === dupKey(b)`. For the gate's matching table | a |
 | `window.__gift.scenes` | Ten after W5a, twelve after W5b | a, b |
 
-`replay()`, `settle()` and `at(ms)` work on the new moments (the press, the two `register` arrivals,
-the `home` arrival) exactly as they work on the old ones. `replay()` on `register&started=1`, on
-`message` and on `print` repaints and plays nothing. None of them returns the code.
+`replay()`, `settle()` and `at(ms)` work on the new moments (the press, and the two `register`
+arrivals, which play only on `replay()` until the founder answers pack 2 item 2.2) exactly as they
+work on the old ones. `replay()` on `register&started=1`, on `message`, on `print` and on `home`
+repaints and plays nothing. The `home` arrival exists only in the exploration copy until the founder
+answers pack 4 item 4.4 (4.9), and there `replay()` plays it. None of them returns the code.
 
 **Markup hooks**
 
@@ -1314,12 +1408,12 @@ the `home` arrival) exactly as they work on the old ones. `replay()` on `registe
 | `data-press` | Unchanged in name; on the sealed state's button on `handover` as well as on `mint` | a |
 | `data-k` | The four groups that arrive on the press | a |
 | `data-confirm` | The confirmation | a |
-| `data-kind="unread"`, `"past"` | On `#wedding-echo` (4.4). No year counts as unread | a |
-| `data-handed="true"` | On the register row of a plan marked handed over | a |
+| `data-kind="unread"`, `"past"` | On `#wedding-echo` (4.4). No year counts as unread. Build state: no gate row passes or fails on it alone | a |
+| `data-handed="true"` | On the register row of a plan marked handed over. Build state: no gate row passes or fails on it alone | a |
 | `data-stand-in` | The painted stand-in label on `register`, `home` and `message` | a, b |
-| `data-proposal` | `message-1`, `message-2`, `message-3` on the sentence in the kit and in the bubble; `email-open` on the email's button and preheader; `preview-title` on `.ms-t` | a, b |
+| `data-proposal` | `message-1`, `message-2`, `message-3` on the sentence in the kit and in the bubble; `email-open` on the email's button and preheader; `preview-title` on `.ms-t`; `email-subject` on the element that draws the email's subject, only if the baseline's heading stood at pack 1 item 1.4 (4.13). Each id has an entry in `gift/gate/proposals.json` | a, b |
 | `data-go="open-link"` | The message preview | b |
-| `data-su-sq` | The square's box on the sign-up still. Shared with W3 (4.9) | b |
+| `data-su-seal` | The square's box on the sign-up still. W3's name (its 4.8); W5b moves it to its own square, outside every `[data-su-in]` group (4.9) | b |
 | `data-hm`, `data-hm-card`, `data-hm-sq`, `data-hm-w`, `data-hm-first` | `home` and its arrival | b |
 | `data-panel="A"`, `"B"`, `"C"`, `"D"`; `data-tick`; `data-print-seal` | The four print panels; the four fold marks; the seal's outline on panel A | b |
 | `data-email-image-link` | The link around the email's image | b |
@@ -1332,9 +1426,14 @@ names both as W5's. If W4 has built either under another name, use W4's and say 
 
 Every check here runs in W0's gate (`gift/check-gift.mjs`), with W0's statuses, measuring library,
 roles and sizes. W5 does not keep a second catalogue: each row below either **extends** a row W0
-already holds, or is **new** and takes the next free id in the merged catalogue. Where a row extends a
+already holds, or is **new**, with an id that W0 fixes and the pass brief gives. No builder picks an id. W0
+section 7 and 7.1 are the only id table, and the glossary's "new ids" rows point to it (PLAN.md section 8,
+J28). The new ids named so far are VEN-22 (W5-17), END-08 (W5-19), END-09 (W5-22) and END-10 (W5-23),
+and END-02, END-04 and QR-01 each carry an `a` and a `b` clause by the Part column below (J28). Where a row extends a
 W0 row, the W0 id and the value in `gift/gate/limits.json` govern; the row here adds what W5's design
-makes checkable. The ids `W5-01` to `W5-38` are working names for this spec only.
+makes checkable. The ids `W5-01` to `W5-38` are working names for this spec only. The **Part** column
+is the row's stage in `gate/stages.json`: a is `W5a` and b is `W5b`. A row marked a, b is due at `W5a`
+for the scenes W5a builds and at `W5b` for the rest.
 
 "Visible" and "exposed" are W0's words: rendered text, and rendered text plus every attribute. LINK
 is `https://app.signalstudio.ie/redeem/VENUE-RCNW6-GFTH8`. Sizes are W0's nine (1440 by 900, 1280 by
@@ -1343,12 +1442,13 @@ phone" means 1440 by 900 and 390 by 844; "every phone size" means the four phone
 
 **Baseline column.** What the row reads at `89742348`: `fail`, `absent` (the thing it measures is not
 there yet) or `pass` (a protection that must stay green through the build). A row is done when it is
-`pass` on the last commit of its part.
+`pass` at the end of its part, at `--stage=W5a` or `--stage=W5b`.
 
 ### Gate wiring
 
-**Roles** (`gift/gate/selectors.json`). W0 already names the first eight; W5 gives them selectors and
-adds the rest, in the commit that adds the markup.
+**Roles** (`gift/gate/selectors.json`). W0 already names the first nine; W5 gives them selectors and
+adds the rest, by W0's procedure, in the pass that adds the markup. W0 and W3 hold `su-seal`
+(`[data-su-seal]`) for the square on the sign-up still, and W5 adds no second role for it.
 
 | Role | Selector | Part |
 |---|---|---|
@@ -1359,6 +1459,7 @@ adds the rest, in the commit that adds the markup.
 | `dup-note` | `#names-dup` | a |
 | `date-note` | `#wedding-echo` | a |
 | `copy-message` | `[data-copy="message"]` (W0's) | a |
+| `kit-first` | `[data-copy="message"]` from pass 2; `[data-copy="code"]` until then (W0's role, re-pointed by W5a) | a |
 | `print-seal` | `[data-print-seal]` | b |
 | `back-to-plan` | `[data-go="handover"]` | a |
 | `confirm`, `confirm-keep`, `confirm-yes` | `[data-confirm]`, `[data-act="keep"]`, `[data-act="take-back-yes"]` | a |
@@ -1367,78 +1468,87 @@ adds the rest, in the commit that adds the markup.
 | `stand-in-label` | `[data-stand-in]` | a, b |
 | `show-url` | `.show-url` | a |
 | `preview` | `.ms-pv` | b |
-| `still-square`, `home-square` | `[data-su-sq]`, `[data-hm-sq]` | b |
+| `home-square` | `[data-hm-sq]` | b |
 | `panels`, `ticks` | `[data-panel]`, `[data-tick]` | b |
 | `email-image-link` | `[data-email-image-link]` | b |
+
+**Proposals** (`gift/gate/proposals.json`). W5 adds one entry for each `data-proposal` id, with status
+`proposed`, in the pass that adds the element: `message-1`, `message-2` and `message-3` (W5a);
+`email-open` and `preview-title` (W5b), and `email-subject` (W5b) if the baseline's heading stood at pack 1 item 1.4 (4.13; PLAN.md section 8, J34). COPY-10 fails if an element has no entry or an entry has no
+element. An approved sentence loses the attribute and moves to `gate/copy-lock.json` in the commit
+the reviewer makes for it.
 
 **Preconditions for `absent`.** A W5a row is `absent` until `register` is in `__gift.scenes` (for rows
 on that scene), or until `handover&press=0` paints a `[data-press]` (for rows on the sealed state). A
 W5b row is `absent` until its scene is in `__gift.scenes`, or its role resolves.
 
-**Asked of W0** (each a change to W0's own files, made by W0's writer or in W5's commit with W0's rule
-for amendments):
+**Asked of W0** (each a change to W0's own files. W0 owns every id, every role and every key name.
+The W5 builder changes only W5's own rows, by W0's procedure, and the reviewer makes or accepts the
+rest when it commits the pass):
 
 | What | Why |
 |---|---|
 | The state list gains `register` and its three states, and the fourteen aliases of section 6 | G0-07 fails on any scene the gate does not know |
 | END-04 also runs on `register`: one `main`, one `h1`, a painted `stand-in-label`, no code | The scene is a stand-in and must say so |
+| END-02, END-04 and QR-01 are each split into an `a` clause (stage `W5a`: END-02.a on Copy a message, END-04.a on `register`, QR-01.a in the show view) and a `b` clause (stage `W5b`: END-02.b on `message`, END-04.b on `home`, QR-01.b on print), by this spec's Part column (PLAN.md section 8, J28) | Each row is used by both parts; unsplit, the W5a half would read "later" at `--stage=W5a` |
 | PH-01 drops `home` | PH-01 measures the start button, and `home` has none. W5-21's fold rule replaces it there |
 | VEN-12 reads the control through `back-to-plan`, whatever its label | The label is `Back to their link and code` |
-| MO-14 is reworded (below) | The first copy control is now Copy a message |
-| END-05 and END-06 name W2 as owner | The page's headline is W2's; W5 owns the email's side only (END-01) |
+| MOT-14 is unchanged. W5a re-points the role `kit-first` to `[data-copy="message"]` in `gate/selectors.json` | A KEEP row is neither reworded nor retired. The first copy control is now Copy a message |
+| END-06 names W2 as owner. END-05 stays W5b's and is met on the email's side | The page's headline is W2's. W5b owns the email's side (END-01, END-05; PLAN.md section 8, J13) |
 | `words.json` `names` is seeded from the labels in `../fixture.js`, and gains the weekday and month names, full and short, and `A4` | The register, the duplicate line and the date hint paint them |
-| `limits.json` gains: `ven.buttonShiftPx: 1`, `ven.pressStillMs: 360`, `ven.registerStillMs: 440`, `ven.doneFoldPx: 16`, `end.homeStillMs: 1060`, `end.homeChordMaxPx: 340`, `print.clearTopSideMm: 8`, `print.clearBottomMm: 14`, `print.clearFoldMm: 8`, `print.qrMinShowDeskPx: 240` | So W5's thresholds live where every other threshold lives. Where W0 holds a looser value (`print.clearMm: 5`, 4 px in VEN-14), the tighter one applies from W5's commit |
+| `limits.json` gains: `ven.buttonShiftPx: 1`, `ven.doneFoldPx: 16`, `end.homeChordMaxPx: 334`, `print.clearTopSideMm: 8`, `print.clearBottomMm: 14`, `print.clearFoldMm: 8`, `print.qrMinShowDeskPx: 240`. The press uses W0's `budget.pressMaxMs` (360) and no key of W5's. `ven.registerStillMs: 440` is added only on a yes to pack 2 item 2.2, and `end.homeStillMs: 1060` only on a yes to pack 4 item 4.4 | So W5's thresholds live where every other threshold lives. W0 owns the file and each key's name, and W5 owns these values (PLAN.md section 8, J8); if W0 fixes another name for a key, W0's name is used. Nothing of W0's is renamed or removed. Where W0 holds a looser value (`print.clearMm: 5`, 4 px in VEN-14), the tighter one applies from the pass that lands W5's |
 | One extra size, 1366 by 768, for W5-05 only | The commonest office laptop; the fit is promised there |
 
-**Retired or superseded, by name.** In W5a's pass 2 commit: MO-14 becomes "press `press` with real
-input; read at once: the first copy control in the kit, `copy-message`, is 30 of 30 and holds focus in
-the same frame" (W5-36). W3's row on the handover turn (W3-40 in its draft: the caption's cross-fade,
-total at most 900) is retired, because nothing turns; its focus clause lives on in W5-36. W1's row for
-the give heading is kept and its limit is tightened by W5-11. W1-M02 and W1-M13 are kept unchanged and
-W5-13 and W5-15 extend them. Nothing else is retired.
+**Retired or superseded, by name.** MOT-14 is a KEEP row and is neither reworded nor retired. It
+reads the role `kit-first`, which is `[data-copy="code"]` at W0. In pass 2 W5a re-points `kit-first`
+to `[data-copy="message"]` in `gate/selectors.json`, and W5-36 is MOT-14 read through that role. W3
+holds no row on a handover turn: its 4.9 leaves `playPress` to W5a (PLAN.md section 8, J10), so
+nothing of W3's is retired here. W5-11, W5-13 and W5-15 are W5a's own rows on VEN-14, VEN-08 and
+VEN-13; W1 holds no row on the give heading, the register's count or the legend. Nothing else is
+retired.
 
 ### The rows
 
 | Row | Extends | Finding | Part | Baseline | The check, and its threshold |
 |---|---|---|---|---|---|
-| W5-01 | END-02 | 10, decision 8 | a | absent | On `handover`, press `copy-message`. The clipboard equals, exactly, the text of `message-text`, one space, LINK. It has no line break, holds no digit before the link, and ends with `GFTH8`. For the default it equals `Orla & Conor, Glenmara House has given you a wedding plan in Signal Studio, and this link opens it: ` + LINK; with `msg=2` and `msg=3` it equals 4.7's other sentences + ` ` + LINK. `#live` reads `Message copied, with their link.` `message-text` carries `data-proposal` |
+| W5-01 | END-02.a | 10, decision 8 | a | absent | On `handover`, press `copy-message`. The clipboard equals, exactly, the text of `message-text`, one space, LINK. It has no line break, holds no digit before the link, and ends with `GFTH8`. For the default it equals `Orla & Conor, Glenmara House has given you a wedding plan in Signal Studio, and this link opens it: ` + LINK; with `msg=2` and `msg=3` it equals 4.7's other sentences + ` ` + LINK. `#live` reads `Message copied, with their link.` `message-text` carries `data-proposal` |
 | W5-02 | CUST-03 | keep | a | pass | `Copy link` still copies exactly LINK and `Copy code` exactly the code |
 | W5-03 | VEN-06 | 22 | a | fail | On `handover`, sealed and shown, at every size: `env-body` and `seal` are painted, the flap is under 1 degree, exactly one seal is painted and it is whole, no `.face-back` is painted, no `[data-turn]` exists. Through the press no animation has a `rotateX` or `rotateY` keyframe, and none translates `object` |
 | W5-04 | CUST-01 | custody | a | pass on `give`, `mint`; absent elsewhere | On `give`, `mint`, `handover&press=0`, `handover&press=0&confirm=back` and all four `register` states: neither `RCNW6` nor `GFTH8` occurs in the exposed text. Repeat after a resize from 1440 to 390 and back |
-| W5-05 | VEN-05 | 21 | a | absent | Press `done`. The scene is `register`, `#head` reads `Marked as handed over.`, the first row carries `data-handed="true"` and its label contains `Marked handed over`, focus is on `#head`, `#live` reads `You marked Orla & Conor's plan as handed over. It is in your register.` In the shown state the bottom edge of `done` is at or above `innerHeight - ven.doneFoldPx` at 1440 by 900, 1280 by 800 and 1366 by 768 |
+| W5-05 | VEN-05 | 21 | a | absent | Press `done`. The scene is `register`, `#head` reads `Marked as handed over.`, the first row's painted label contains `Marked handed over` (the painted text decides; the row also carries `data-handed="true"`, which is build state and decides nothing), focus is on `#head`, `#live` reads `You marked Orla & Conor's plan as handed over. It is in your register.` In the shown state the bottom edge of `done` is at or above `innerHeight - ven.doneFoldPx` at 1440 by 900, 1280 by 800 and 1366 by 768 |
 | W5-06 | VEN-12 | V11 | a | fail | Shown state, `Print the card`, then `back-to-plan`: the code is painted, no `[data-press]` exists, `Shown today at 10:40 by Dara Flynn.` occurs once, and the action log holds one record line, not two |
-| W5-07 | VEN-09, QR-01 | 24 | a | fail | The shown state has one painted `call-line` that contains `app.signalstudio.ie` and no part of the code. In the show view: `show-url` reads `app.signalstudio.ie`; the QR's rendered width is at least `print.qrMinShowDeskPx` at 1440 by 900 and 1280 by 800 and at least `print.qrMinShowPx` at 390 by 844; it decodes to LINK; the text `Turned to` is absent; the whole view is inside the viewport at 1280 by 800 |
+| W5-07 | VEN-09, QR-01.a | 24 | a | fail | The shown state has one painted `call-line` that contains `app.signalstudio.ie` and no part of the code. In the show view: `show-url` reads `app.signalstudio.ie`; the QR's rendered width is at least `print.qrMinShowDeskPx` at 1440 by 900 and 1280 by 800 and at least `print.qrMinShowPx` at 390 by 844; it decodes to LINK; the text `Turned to` is absent; the whole view is inside the viewport at 1280 by 800 |
 | W5-08 | VEN-01 | 17 | a | absent | `fix-names` and `take-back` are buttons, 30 of 30, on `mint`, `handover&press=0` and `handover`. Change: from `mint`, press `fix-names`; the fields hold the plan's values; type `Orla & Connor`, save. The scene is `mint`, the headline, the envelope and the top register row read `Orla & Connor`, `session().left` is unchanged, and no animation is running 240 ms later. Take back: `confirm` contains `57 will be left`, focus is on `confirm-keep`, Escape restores the row with focus on `take-back`. Confirm: the scene is `register`, `#head` reads `Taken back.`, the numeral's hidden text is `57 plans left`, the square at index 23 carries the ring, the top row reads `Taken back`, `session().left === 57`. The next give form reads `This is plan 24 of 80. 56 will be left.` |
 | W5-09 | VEN-02 | 18 | a | fail | `sameCouple("Clodagh & Marcus", x)` is true for `clodagh and marcus`, `  Marcus  &  Clodagh `, `CLODAGH & MARCUS.`; `sameCouple("Áine & Stephen", "Aine & Stephen")` is true; `sameCouple("Clodagh & Marcus", "Clodagh")` is false. Typing `clodagh and marcus` on `give` paints `dup-note` with exactly `Clodagh & Marcus already have a plan from you, given 12 April and not started. Making another takes a second square.`; `#names` is described by it and is not `aria-invalid`; the press still makes a plan. Typing `Kate & Daniel` or `Orla & Conor` paints no line |
-| W5-10 | VEN-03 | 19 | a | fail | `readDay` returns 10 June 2028 for every example in 4.4's table (17 inputs); `6/10/28` is 6 October 2028; `6/13/28` and `31/6/28` are `false`; `10 June` is `"year"`; the empty string is `null`. Typed `next summer`, after 500 ms: `#wedding` is `aria-invalid="true"`, `date-note` has `data-kind="unread"` and the "not read" sentence. First press: still `give`, focus on `#wedding`, `#live` as written. Second press: `mint`, and the register row reads `No wedding date yet`. Typed `10 June 2019`: `data-kind="past"`, the field is not `aria-invalid`, one press makes the plan. Typing `10 June 2028` one key every 60 ms: the note never contains `passed`. COPY-08 holds outside the field |
+| W5-10 | VEN-03 | 19 | a | fail | `readDay` returns 10 June 2028 for every example in 4.4's table (17 inputs); `6/10/28` is 6 October 2028; `6/13/28` and `31/6/28` are `false`; `10 June` is `"year"`; the empty string is `null`. Typed `next summer`, after 500 ms: `#wedding` is `aria-invalid="true"`, `date-note` paints the "not read" sentence (the painted text and `aria-invalid` decide; `data-kind="unread"` is also set and decides nothing). First press: still `give`, focus on `#wedding`, `#live` as written. Second press: `mint`, and the register row reads `No wedding date yet`. Typed `10 June 2019`: `date-note` paints `That day has passed` (`data-kind="past"` is also set and decides nothing), the field is not `aria-invalid`, one press makes the plan. Typing `10 June 2028` one key every 60 ms: the note never contains `passed`. COPY-08 holds outside the field |
 | W5-11 | VEN-14 | V14 | a | fail | On `give` at desk and phone, for `Orla & Conor`, `Siobhán-Áine & Maximilian` and `Siobhán-Áine Maximilian & Maximilian Siobhán-Áine`: the give button's top is within `ven.buttonShiftPx` of its top with the field empty, and the headline's `scrollHeight` is at most 80. On `handover` at every size the `.nm-keep` unit for `Clodagh & Marcus` is one line |
 | W5-12 | VEN-07, VEN-08 | 23 | a | fail | `give&gives=1` reads `This is plan 25 of 80. 55 will be left.` After giving `Siobhán-Áine & Maximilian`: the caption contains `square 25`, the numeral's hidden text is `55 plans left`, `reg-count` reads `26 plans`, the ring is on index 25, `#live` reads `Plan made for Siobhán-Áine & Maximilian. 55 plans left this year.` The first give still reads 24, 56, `25 plans`, ring on index 24. In every state the seats agree with every figure (VEN-08) |
-| W5-13 | W1-M02, VEN-08 | V16 | a | fail, or pass once W1 lands | On the first and the second give, `reg-count` has a rolling cell whose animation starts within 16 ms of the numeral's |
+| W5-13 | VEN-08 | V16 | a | fail | On the first and the second give, `reg-count` has a rolling cell whose animation starts within 16 ms of the numeral's |
 | W5-14 | VEN-15 | V12 | a | fail | In visible text and `#live`: `history` occurs once on `mint`, once on `handover&press=0`, and not at all on `handover` (shown) and `print`. `Showing them` and `By hand` occur nowhere |
-| W5-15 | W1-M13, VEN-13 | V13 | a | fail | On `give`: the kicker's text is exactly `Give a plan`; the legend contains `Next` and `Not delivered`; `ringed square` occurs nowhere in the file's visible text |
+| W5-15 | VEN-13 | V13 | a | fail | On `give`: the kicker's text is exactly `Give a plan`; the legend contains `Next` and `Not delivered`; `ringed square` occurs nowhere in the file's visible text |
 | W5-16 | VEN-16 | decision 6 | a | absent | `register&started=1`: 17 seats are in the started state and they are the first 17; the legend reads 17, 7 and 56; `24 of 80 given`; the top row contains `Started` and `15 Apr`; the words column and the register rows match no `\b\d{1,2}:\d{2}\b`; the top bar reads `Friday 16 April 2027`; `document.getAnimations().length === 0` at load, 2000 ms later, and after `replay()` |
-| W5-17 | new; END-04 on `register` | decision 6 | a | absent | On every venue scene and state, a `MutationObserver` on the body records nothing for 3000 ms after the scene settles. Every `register` state has one painted `stand-in-label`, one `main`, one `h1` |
-| W5-18 | END-02, END-03, CUST-02 | 10, F | b | absent | `message`: the bubble's text equals W5-01's clipboard string. In the exposed text of `preview`: no `Orla`, `Conor`, `RCNW6` or `GFTH8`. `.ms-link` is a `span` whose only attribute is `class`. The seal's centre is within 1 px of `.ms-img`'s centre on both axes. At 390 by 844, 390 by 664 and 360 by 640 the document does not scroll; at 320 by 640 nothing is clipped. `preview=generic` gives the title `A wedding plan for you`. `message-text` and `.ms-t` carry `data-proposal`; one painted `stand-in-label` |
-| W5-19 | new, journey | F | b | absent | Pressing `preview`, and pressing `email-image-link`: `__gift.scene === "redeem"`, and W2's sealed first frame holds (its own row is re-run: sealed, nothing out of the envelope, the seal's centre within 1 px of the page's centre line) |
-| W5-20 | OPEN-05, OBJ-02 | 7, CR-12, decision 2 | b | fail | `start`, settled: exactly one seal is painted, whole, with no `&` anywhere in it; `.su-seal` and `.su-edge` do not exist; `still-square` is 40 by 40 within 0.5 px, at opacity 1 and scale 1; the page's visible text holds no name, no venue and no code; no control is painted on the stand-in |
-| W5-21 | END-04, CUST-01, CUST-05 | 7, B | b | absent | `home`: one `main`, one `h1`, one painted `stand-in-label`; the strings `From Glenmara House`, `Your wedding plan`, `Started today.`, `Wedding day: Saturday 10 June 2028`, `Add your partner` are present; no code, no link, no `18 months`, none of the venue's numbers; exactly one seal is painted and the card's seat is empty. With `names=0`: no `Orla`, no `Conor`, and `Add your wedding date when you know it.` At every phone size, at `scrollY` 0, the card, `.hm-from` and the `h1` are wholly inside the viewport |
-| W5-22 | new | 7, B | b | absent | `replay()` on `home`, sampled every 10 ms at 1440 by 900 and 390 by 664: `home-square`'s first box is within 2 px of `still-square`'s box on the still; its speed never passes W3's L2 values in `limits.json` (1,200 px/s, and 0.6 of its width in 16.7 ms); every animation has finished by `end.homeStillMs`; every duration is on the ladder; only opacity and transform are animated. With the still's square moved so the chord is over `end.homeChordMaxPx`, no animation translates the square by more than 24 px |
-| W5-23 | new, journey | B | b | absent | From `redeem` opened, through W3's hand-off to the still, then the arrival in `home`, sampled every 10 ms: at no sample are two seals painted at an opacity over 0.05 each, apart from a swap inside one frame; at the settled still exactly one; at settled `home` exactly one |
-| W5-24 | VEN-10, PRINT-01 to PRINT-05, QR-01 to QR-03, COPY-04 | 25, R15, decision 5 | b | fail | `print`, under print media at A4: one page (also with `view=folded`); four `panels`, each 105 by 148.5 mm within 0.5 mm; B, C and D have a computed rotation of 180° and A has none; nothing painted lies within `print.clearTopSideMm` of the top or side edges, `print.clearBottomMm` of the bottom edge, or `print.clearFoldMm` of a fold, except exactly four `ticks`; the QR is at least `print.qrMinMm` across and the decoder reads LINK from the rendered page; `print-seal` is painted, square, with no fill; `.crop` does not exist; every text under 17 px is `rgb(17, 17, 17)` at opacity 1; the sheet's text contains none of `18 months`, `cut`, `scissors`, `corner marks`; ink share at most `print.inkMaxShare`. On screen: exactly three steps, with the strings of 4.11 |
+| W5-17 | new (VEN-22); END-04.a, on `register` | decision 6 | a | absent | On every venue scene and state, a `MutationObserver` on the body records nothing for 3000 ms after the scene settles. Every `register` state has one painted `stand-in-label`, one `main`, one `h1` |
+| W5-18 | END-02.b, END-03, CUST-02 | 10, F | b | absent | `message`: the bubble's text equals W5-01's clipboard string. In the exposed text of `preview`: no `Orla`, `Conor`, `RCNW6` or `GFTH8`. `.ms-link` is a `span` whose only attribute is `class`. The seal's centre is within 1 px of `.ms-img`'s centre on both axes. At 390 by 844, 390 by 664 and 360 by 640 the document does not scroll; at 320 by 640 nothing is clipped. `preview=generic` gives the title `A wedding plan for you`. `message-text` and `.ms-t` carry `data-proposal`; one painted `stand-in-label` |
+| W5-19 | new (END-08), journey | F | b | absent | Pressing `preview`, and pressing `email-image-link`: `__gift.scene === "redeem"`, and W2's sealed first frame holds (its own row is re-run: sealed, nothing out of the envelope, the seal's centre within 1 px of the page's centre line) |
+| W5-20 | OPEN-05, OBJ-02 | 7, CR-12, decision 2 | b | fail | `start`, settled: exactly one seal is painted, whole, with no `&` anywhere in it; `.su-seal` and `.su-edge` do not exist; `su-seal` is 40 by 40 within 0.5 px, at opacity 1 and scale 1, and lies inside no `[data-su-in]`; the page's visible text holds no name, no venue and no code; no control is painted on the stand-in |
+| W5-21 | END-04.b, CUST-01, CUST-05 | 7, B | b | absent | `home`: one `main`, one `h1`, one painted `stand-in-label`; the strings `From Glenmara House`, `Your wedding plan`, `Started today.`, `Wedding day: Saturday 10 June 2028`, `Add your partner` are present; no code, no link, no `18 months`, none of the venue's numbers; exactly one seal is painted, it is `home-square`, and none is on the card (the card's seat, where the card has one, is empty). With `names=0`: no `Orla`, no `Conor`, and `Add your wedding date when you know it.` At every phone size, at `scrollY` 0, the card, `.hm-from` and the `h1` are wholly inside the viewport |
+| W5-22 | new (END-09) | 7, B | b | absent | In `gift/gift-h.html`, until the founder answers pack 4 item 4.4: `home` reached from `start`, by address and by `replay()` has no running animation at its first frame or 2000 ms later, and `home-square` is in its place at opacity 1. In the exploration copy (run by W0's command for exploration files, `--stage=W5b` under `--file`, PLAN.md section 8, J32), and in the build after a yes: `replay()` on `home`, sampled every 10 ms at 1440 by 900 and 390 by 664: `home-square`'s first box is within 2 px of `su-seal`'s box on the still; its speed never passes W3's L2 values in `limits.json` (1,200 px/s, and 0.6 of its width in 16.7 ms); the path's animation has the id `path:seal-in`; every animation has finished by 1060 (`end.homeStillMs`, once the key exists); every duration is on the ladder; only opacity and transform are animated. With the still's square moved so the chord is over `end.homeChordMaxPx`, no animation translates the square by more than 24 px |
+| W5-23 | new (END-10), journey | B | b | absent | From `redeem` opened, through W3's hand-off to the still (W3-39 holds the hand-off itself), then to `home`, settled in the build, and with the arrival in the exploration copy and in the build after a yes to pack 4 item 4.4, sampled every 10 ms: at no sample are two seals painted at an opacity over 0.05 each, apart from a swap inside one frame; at the settled still exactly one; at settled `home` exactly one |
+| W5-24 | VEN-10, PRINT-01 to PRINT-05, QR-01.b, QR-02, QR-03, COPY-04 | 25, R15, decision 5 | b | fail | `print`, under print media at A4: one page (also with `view=folded`); four `panels`, each 105 by 148.5 mm within 0.5 mm; B, C and D have a computed rotation of 180° and A has none; nothing painted lies within `print.clearTopSideMm` of the top or side edges, `print.clearBottomMm` of the bottom edge, or `print.clearFoldMm` of a fold, except exactly four `ticks`; the QR is at least `print.qrMinMm` across and the decoder reads LINK from the rendered page; `print-seal` is painted, square, with no fill; `.crop` does not exist; every text under 17 px is `rgb(17, 17, 17)` at opacity 1; the sheet's text contains none of `18 months`, `cut`, `scissors`, `corner marks`; ink share at most `print.inkMaxShare`. On screen: exactly three steps, with the strings of 4.11 |
 | W5-25 | PRINT-06 | R15 | b | fail | `redeem` opened and `flipped` under print media: the page ground is white, every text has a contrast of 4.5 or more against white, one page, no transform on the object |
-| W5-26 | EM-01 to EM-05, EM-07 | 11, C-13, CR-11, R17, MO-12 | b | fail | `email`: `email-image` is inside `email-image-link`, whose `href` is LINK. At 390 by 844: the seal's rendered width is 56 px or more; every text in the image has an effective size of 11 px or more; no `.ring` exists in the image; over the beat the seal's top edge rises 8 px or more (13 as built); the first and last frames are pixel-equal; nothing runs after 1400; the button's bottom is within 520 px of the top of the message. In the plain text the link's line comes before `sees your names`, and its first 120 characters contain neither `http` nor `VENUE-`. T7's structure holds. The venue's side still says email is not switched on |
+| W5-26 | EM-01 to EM-05, EM-07 | 11, C-13, CR-11, R17, MO-12 | b | fail | `email`: `email-image` is inside `email-image-link`, whose `href` is LINK. At 390 by 844: the seal's rendered width is 56 px or more; every text in the image has an effective size of 11 px or more; no `.ring` exists in the image; over the beat the seal's top edge rises `email.sealMinTravelPx` (10) or more (13 as built, from 20 px in the 600 px drawing); every animation of the beat has two keyframes and a ladder duration; the first and last frames are pixel-equal; the beat has ended by 1140 and nothing runs after it; the button's bottom is within 520 px of the top of the message. In the plain text the link's line comes before `sees your names`, and its first 120 characters contain neither `http` nor `VENUE-`. T7's structure holds. The venue's side still says email is not switched on |
 | W5-27 | EM-06 | R14 | b | fail | The focus ring on `email-button` shows on the light and the dark mail page |
-| W5-28 | END-01 | CN-10 | b | fail | On `email`, `email-button` reads `Open your plan`, differs from the text of `start` on `redeem`, and carries `data-proposal="email-open"`. With `btn=start` it reads `Start your plan`; END-01 is not run on that comparison state |
+| W5-28 | END-01, END-05 | CN-10, C-10 | b | fail | On `email`, `email-button` reads `Open your plan`, differs from the text of `start` on `redeem`, and carries `data-proposal="email-open"`. With `btn=start` it reads `Start your plan`; END-01 is not run on that comparison state. The email's subject and its heading each differ from the `h1` of `redeem`, opened, without case or the full stop, whichever heading the founder picked at pack 1 item 1.4 (END-05; 4.13). If the baseline's heading stood, the subject reads `Your wedding plan from Glenmara House` and carries `data-proposal="email-subject"` |
 | W5-29 | A11Y-10 | C-12 | a, b | pass once W1 lands | The couple's opened page at 390 by 844 has exactly one `button[data-turn]` besides the card; Enter and Space turn the card and `aria-pressed` follows. W5 has added none and removed none |
 | W5-30 | COPY-01 to COPY-09 | T2 | a, b | absent for the new scenes; pass elsewhere | Every new scene, state, live sentence and copy payload passes the word scans, with the link left out as W0 does: no banned word, no mark the voice forbids, no sum, only names in `words.json`, every mono label within the mono rule, every sentence in `copy-lock.json` word for word (the two protected kit notes, the still's two sentences, the privacy sentence) |
 | W5-31 | CUST-04, G0 rows | privacy | a, b | pass | After a full run through every flow above: `localStorage`, `sessionStorage` and `document.cookie` are empty; at every step `location.search` holds only the scene and section 6's parameters; the console is empty; no request left the file |
 | W5-32 | A11Y-01, A11Y-05, HIT-01, HIT-02 | keyboard | a, b | absent | The tab order on `handover` (sealed and shown), on the confirmation, on `give&edit=1` and on `print` equals 4.15's table. Every new control is a stop with a visible ring, 30 of 30 on the hit map, and 44 by 44 or more. Where two `.tl` controls wrap, their hit areas do not overlap. Focus after each move is as 4.15 says and is never `body` |
 | W5-33 | W0's lock scans | lock | a, b | pass | The scans for colours, sizes, radii, durations, curves and banned CSS pass over the whole file. W5 has added no CSS `transition` and no animation of a property other than opacity and transform |
-| W5-34 | RM-01 | reduced motion | a, b | absent | With reduced motion, through the press, the two `register` arrivals and the `home` arrival: every animation changes opacity only and lasts 220 or less. The email runs none |
-| W5-35 | KEEP-01, KEEP-06, KEEP-07 | contact, no waiting | a | pass | The contact beat's five begin times are unchanged on the first give and hold on the second. `press` and `give-another` are 30 of 30 from the first frame of `mint`; every control of every W5a scene is enabled in its first frame |
-| W5-36 | MO-14 (reworded) | keep 7 | a | pass at the baseline, on Copy code | Press `press` with real input and read at once: `copy-message` is 30 of 30 and holds focus in the same frame |
+| W5-34 | RM-01 | reduced motion | a, b | absent | With reduced motion, through the press, the two `register` arrivals (on `replay()`) and the `home` arrival (in the exploration copy until it is in the build): every animation changes opacity only and lasts 220 or less. The email runs none |
+| W5-35 | KEEP-01, KEEP-06, KEEP-07 | contact, no waiting | a | pass | The contact beat's five begin times stay inside KEEP-01's window (`contact.windowMs` 400, `contact.leadMs` 40) on the first give and on the second. W5 changes no mint time; the phone's contact time is W3's. `press` and `give-another` are 30 of 30 from the first frame of `mint`; every control of every W5a scene is enabled in its first frame |
+| W5-36 | MOT-14 (unchanged; read through the role `kit-first`) | keep 7 | a | pass at the baseline, on Copy code | Press `press` with real input and read at once: `kit-first`, which is `copy-message` from pass 2, is 30 of 30 and holds focus in the same frame |
 | W5-37 | A11Y-09, W1's reflow row | R13 | a, b | fail on `handover` | At 320 by 640 on `handover` (sealed and shown), `register` (four states), `message` and `home`: `scrollWidth` is 320, no text or control is clipped, and all 80 squares are inside the width where the scene draws them |
-| W5-38 | new | 22, decision 3 | a | absent | After the press, from `mint` and from `handover&press=0`: every animation has finished by `ven.pressStillMs`; the envelope's scale never goes under 0.985; from `mint` no animation carries a translate on the envelope. After `Done` and after a take-back: every animation has finished by `ven.registerStillMs` |
+| W5-38 | MOT-16 (the press line); new for the rest | 22, decision 3 | a | absent | After the press, from `mint` and from `handover&press=0`: every animation has finished by `budget.pressMaxMs` (360; 340 as built); the envelope's scale never goes under 0.985; from `mint` no animation carries a translate on the envelope. Until the founder answers pack 2 item 2.2: after `Done` and after a take-back no animation is running, at the first frame or 2000 ms later; on `replay()` with `arrive=done` and with `arrive=back` every animation has finished by 440. After a yes: after `Done` and after a take-back every animation has finished by `ven.registerStillMs`, as a new line of MOT-16 |
 
 **Frames the reviewer reads by eye.** The gate cannot judge these. The reviewer reads each one after
 every pass that touches it, at 1440 by 900 and 390 by 844 unless a size is given.
@@ -1450,16 +1560,17 @@ every pass that touches it, at 1440 by 900 and 390 by 844 unless a size is given
    belonging to the plan, under the envelope.
 3. `give` with the duplicate line, with each date state, with the longest names, and in edit mode.
 4. The confirmation on `mint` and on `handover`: plainly a question, not an alarm.
-5. `register` in its four states, and the arrivals after Done and after a take-back at 0, 140 and
+5. `register` in its four states, and its two arrivals, played by `replay()`, at 0, 140 and
    440 ms: plainly a stand-in, and plainly the venue's own.
 6. `message` at 390 by 664 and at 1440, with each of the three sentences: a text thread, and no real
    app's look.
-7. The sign-up still, and the `home` arrival at 0, 140, 420, 700, 780 and 1060 ms at 1440 by 900 and
+7. The sign-up still and `home`, settled; and, in the exploration copy until the arrival is in the
+   build, the `home` arrival at 0, 140, 420, 700, 780 and 1060 ms at 1440 by 900 and
    390 by 664: the square is the one from the envelope, there is never a second one, and its landing
    has the weight of the press that sealed it.
 8. `print`: the sheet, the folded view, and the PDF at 100 per cent; a couple's page as a PDF. Then
    the paper itself, once the test prints exist.
-9. `email` at 390 across W3's beat (every 100 ms), and with images off.
+9. `email` at 390 across the beat of 4.13 (every 100 ms), and with images off.
 
 ## 8. Must not regress
 
@@ -1472,13 +1583,13 @@ The review's must-not-lose list, where W5 works near it. Each has a check; row n
 | Plain, honest words | Rewrites strings around them | These stay character for character: `The link is theirs to open. Opened here, it would start the plan on your own account.`; `Email isn't switched on for Glenmara House, so this plan goes by link and code.`; the show view's headline and warm sentence; the sign-up still's two sentences; the privacy sentence on the couple's page and in the email. W5-30 |
 | "Show to the couple" | Changes its top bar, the QR's size, one sentence | The sealed envelope, the names, the headline, `?show=1`, the modal's contract, Escape and the return of focus are untouched. The view still holds nothing about any other couple. W5-07 |
 | Code custody | Adds a sealed state, a message, a preview, an image link | W5-04, W5-18. The code and link exist in the page only after the press on the venue's side. The message is assembled at the moment of copying. The amendments to T4 in section 10 are the only new places a link may be |
-| Ladder discipline, opacity and transform only | Adds three moments (the press rebuilt, `register`, `home`) | Every one goes through `A()`, `fade()` or W3's `sampled()`. No transition is added. W5-33 |
-| The brief's time budgets | Rebuilds the press | The press is still by 340, inside the brief's 360. No row of the brief's table changes. W5-38 |
+| Ladder discipline, opacity and transform only | Adds three moments (the press rebuilt; `register`, on `replay()` only until pack 2 item 2.2 is answered; `home`, in the exploration copy only until pack 4 item 4.4 is answered) | Every one goes through `A()`, `fade()` or W3's `sampled("seal-in", …)`. No transition is added. W5-33 |
+| The brief's time budgets | Rebuilds the press | The press is still by 340, inside the brief's 360 (`budget.pressMaxMs`). No row of the brief's table changes, and no new moment plays by itself until the founder says yes to its row (4.9, 4.10). W5-22, W5-38 |
 | Zero remote requests | Adds scenes and drawings | Everything is inline: no image file, no font, no preview fetch. W5-31 |
 | The turn's keyboard and screen-reader contract | Nothing | W5 adds no turn control and edits none. W5-29 |
 | Print on one A4, with a true QR | Rebuilds the sheet | One page, one side. The same encoder, the same link, 34.9 mm across. W5-24 |
 | The card's front, as drawn | Places it flat on print panel B and on `home` | Drawn by `frontHTML` (or W4's successor) with no change of W5's. W5 never edits the card |
-| The seal, whole, with no glyph | Stands it alone on the still and on `home`; outlines it on paper | Always `sealHTML("w")` inside `.seal-solo`, or the outline on panel A. W5 never restyles it. W5-20, W5-21, W5-23 |
+| The seal, whole, with no glyph | Stands it alone on the still and on `home`; outlines it on paper | Always `sealHTML("w")` inside `.seal-solo`, or W4's outline form (`is-line`) on panel A. W5 never restyles it. W5-20, W5-21, W5-23 |
 | The liner | Nothing | W5's flat envelopes (`bare`, the mail size, print panel A) draw no liner and do not alter the one on the couple's page |
 | The privacy line of T5 | Adds `register` and its "Started" state | The venue sees names it typed, the plan's state and the day. Never a time of day for a start, never anything from inside the plan, never a live change. W5-16, W5-17 |
 | The existing audit states | Adds session state under them | With an empty session every baseline state paints as it did, apart from the strings 4.1 and 4.2 change. The boot table of 4.1 keeps `mint`, `handover` and `print` reachable by address |
@@ -1488,38 +1599,46 @@ The review's must-not-lose list, where W5 works near it. Each has a check; row n
 ### Founder checkpoints
 
 Nothing below is assumed. Each is built so that the founder can see it, carries `data-proposal` or a
-line in the `?nav=1` bar, and stays flagged in the notes until answered. They are grouped into three
-packs so the founder is asked three times at most, each time with rendered pages.
+line in the `?nav=1` bar, and stays flagged in the notes until answered. They ride in the plan's packs
+2, 3 and 4 (PLAN.md section 11), each time with rendered pages, and the item numbers below are the
+plan's. The two new moments are built more narrowly until the founder says yes: the `register`
+arrival plays only on `replay()`, and the `home` arrival exists only in the exploration copy (4.9,
+4.10).
 
-**Pack A, with W5a's review**
+**Pack 2, after step 7 (W5a's two passes)**
 
 | # | What the founder decides | What is put in front of them | If the answer is no |
 |---|---|---|---|
-| A1 | **The register stand-in.** The study needs somewhere for `Done` and a take-back to land, and somewhere to show "Started" on the next visit. `register` is a labelled stand-in built from this file's own parts, with one `Give a plan` control. It is not a design for the console's Home | `?scene=register` in its four states, desk and phone | `Done` and a take-back return to `give` with the same headline and live sentence, the "Started" state moves to a state of `give`, and the scene is removed |
-| A2 | **Two new rows in the brief's time table**: the `register` arrivals, still by 440, and the `home` arrival, still by 1060. Both are under 1400 and on the ladder; no existing row changes | The two arrivals, played and as frames | Both scenes open settled and the two moments are removed |
-| A3 | **Three things the real console would need built**, each a proposal with server work behind it: changing names or date after a give; a "marked handed over" flag on a plan; the check for a couple who already have a plan | The study's flows, and P7 to P9 in section 10 | The flows stay in the study as proposals, marked so in the notes |
-| A4 | **The disabled email choice** (V15). The review suggests hiding it until email is on; the brief's P6 shows it disabled. Not built; the form's "How it reaches them" is unchanged | One line in the notes with both options | Nothing changes |
+| 2.1 | **The register stand-in.** The study needs somewhere for `Done` and a take-back to land, and somewhere to show "Started" on the next visit. `register` is a labelled stand-in built from this file's own parts, with one `Give a plan` control. It is not a design for the console's Home | `?scene=register` in its four states, desk and phone | `Done` and a take-back return to `give` with the same headline and live sentence, the "Started" state moves to a state of `give`, and the scene is removed |
+| 2.2 | **One new row in the brief's time table**: the `register` arrivals, still by 440. It is under 1400 and on the ladder; no existing row changes. The second new row, the `home` arrival, still by 1060, is asked in pack 4 (item 4.4), when `home` exists | The arrival for `arrive=done` and for `arrive=back`, played by `replay()`, and as frames. Until answered, `Done` and a take-back paint the scene settled | The scene stays settled after `Done` and a take-back, and the arrival is removed |
+| 2.3 | **Three things the real console would need built**, each a proposal with server work behind it: changing names or date after a give; a "marked handed over" flag on a plan; the check for a couple who already have a plan | The study's flows, and P7 to P9 in section 10 | The flows stay in the study as proposals, marked so in the notes |
+| 2.4 | **The disabled email choice** (V15). The review suggests hiding it until email is on; the brief's P6 shows it disabled. Not built; the form's "How it reaches them" is unchanged | One line in the notes with both options | Nothing changes |
 
-**Pack B, with the cover (W4's founder pack, before W4's second pass)**
+The message's sentence is on the handover kit, so it is visible in pack 2. It is read there and decided
+in pack 4 (item 4.1).
 
-| # | What the founder decides | What is put in front of them |
-|---|---|---|
-| B1 | **Whose square fills.** T10 orders the shelf by state, so when Orla & Conor start, the seventeenth square fills, not "their" square 24. Built: T10 as written. The alternative, squares that keep their place so the couple's own square fills, is closer to idea B but changes T10 and the console's locked shelf. It belongs with the cover because the cover's pick decides how much the couple's page says about "their square" | `?scene=register&started=1`, with one paragraph on the alternative |
-
-**Pack C, with W5b's review**
+**Pack 3, item 3.6 (the cover's pack, after step 8 and answered before step 14)**
 
 | # | What the founder decides | What is put in front of them |
 |---|---|---|
-| C1 | **The message's sentence** (decision 8). Approve candidate 1, 2 or 3, or give other words. Candidate 3 also approves a description of the product | `?scene=handover` and `?scene=message`, each with `msg=2` and `msg=3`, at 390 and 1440. Until approved, the bar says the sentence is a proposal |
-| C2 | **The email button's label**, `Open your plan` in place of the brief's `Start your plan`, with its preheader. The email is off, so nothing ships either way | `?scene=email` beside `?scene=email&btn=start`, at 390 |
-| C3 | **The link preview** is the App's to build: tags on the page the link opens, a title that names the venue before sign-in (P2), one generic image. Proposed, not built | `?scene=message` and `&preview=generic`, and the proposed tags in the notes |
-| C4 | **What is inside the plan on arrival.** `home` is a stand-in. That the card is kept inside the plan, and that it carries their names and date (P3), are proposals. The App's real first screen is not designed here | `?scene=home` and `&names=0`, and the arrival from the still |
-| C5 | **The test prints and the hand check.** A person prints and folds real paper on three printers (4.11's protocol), and pastes the copied message into two messaging apps on real phones to confirm it arrives as one line with a working link and nothing after it. An agent cannot do either. The fold is a proposal until the results are in the notes | The PDF, the protocol, and a results table to fill in |
-| C6 | **The seal on paper.** Idea D asks for the seal across the closing edge. No office printer prints to the edge, so the seal is an outline at the drawn flap's tip and the whole panel lifts as the flap | The folded view and the paper, with C5 |
+| 3.6 | **Whose square fills.** T10 orders the shelf by state, so when Orla & Conor start, the seventeenth square fills, not "their" square 24. Built: T10 as written. The alternative, squares that keep their place so the couple's own square fills, is closer to idea B but changes T10 and the console's locked shelf. It belongs with the cover because the cover's pick decides how much the couple's page says about "their square" | `?scene=register&started=1`, with one paragraph on the alternative |
+
+**Pack 4, after step 15 (W5b's passes)**
+
+| # | What the founder decides | What is put in front of them |
+|---|---|---|
+| 4.1 | **The message's sentence** (decision 8). Approve candidate 1, 2 or 3, or give other words. Candidate 3 also approves a description of the product | `?scene=handover` and `?scene=message`, each with `msg=2` and `msg=3`, at 390 and 1440. Until approved, the bar says the sentence is a proposal |
+| 4.2 | **The email button's label**, `Open your plan` in place of the brief's `Start your plan`, with its preheader. The email is off, so nothing ships either way. If the baseline's heading stood at pack 1 item 1.4, also the email's subject, the proposal `email-subject`: `Your wedding plan from Glenmara House` (4.13; PLAN.md section 8, J34) | `?scene=email`, built as proposed, beside `?scene=email&btn=start`, the brief's form one parameter away (J34), at 390 |
+| 4.3 | **The link preview** is the App's to build: tags on the page the link opens, a title that names the venue before sign-in (P2), one generic image. Proposed, not built | `?scene=message`, drawn as proposed, and `&preview=generic`, the generic form one parameter away (J34), and the proposed tags in the notes |
+| 4.4 | **What is inside the plan on arrival.** `home` is a stand-in. That the card is kept inside the plan, and that it carries their names and date (P3), are proposals. The App's real first screen is not designed here. With it, **the second new row in the brief's time table**: the `home` arrival, still by 1060, yes or no | `?scene=home` and `&names=0`, settled, and the arrival from the still, played in the exploration copy. On a no to the row, `home` stays settled and nothing is added to the build |
+| 4.5, the prints | **The test prints and the hand check.** A person prints and folds real paper on three printers (4.11's protocol), and pastes the copied message into two messaging apps on real phones to confirm it arrives as one line with a working link and nothing after it. An agent cannot do either. The fold is a proposal until the results are in the notes | The PDF, the protocol, and a results table to fill in |
+| 4.5, the seal | **The seal on paper.** Idea D asks for the seal across the closing edge. No office printer prints to the edge, so the seal is an outline at the drawn flap's tip and the whole panel lifts as the flap | The folded view and the paper, with the test prints |
 
 ### Delegated decisions
 
-Recorded as delegated decisions under the approved delegation, not as founder picks.
+Recorded as delegated decisions under the approved delegation, not as founder picks. The numbers D1
+to D19 are this spec's own. They are not the founder's decisions that PLAN.md calls FD0 to FD8 (J35), which
+this spec writes as "decision 3", "decision 6" and so on.
 
 | # | Decision | Why |
 |---|---|---|
@@ -1537,7 +1656,7 @@ Recorded as delegated decisions under the approved delegation, not as founder pi
 | D12 | Taking a plan back is quiet: a fade, a roll, no square in flight | A correction should not perform |
 | D13 | The two corrections sit under the envelope, with the plan they act on | They belong to the object, and the words column keeps its fit at 1366 by 768 |
 | D14 | The finish is labelled `Done`, with one sentence saying what it marks and that nothing goes to the couple | V4: the venue needs to know the press is safe |
-| D15 | The shelf keeps T10's ordering in the "Started" state | T10 is a locked rule; B1 puts the alternative to the founder |
+| D15 | The shelf keeps T10's ordering in the "Started" state | T10 is a locked rule; pack 3 item 3.6 puts the alternative to the founder |
 | D16 | In the view turned to the couple, the stage direction leaves, the address arrives and the QR grows | Finding 24; the couple read that screen, not the venue |
 | D17 | On `home` the card's seat is empty and the square stands beside the venue's name | One square all the way: two on one page would read as two things |
 | D18 | The "Started" state has no animation | Decision 6: the venue never watches a plan start |
@@ -1547,69 +1666,70 @@ Recorded as delegated decisions under the approved delegation, not as founder pi
 
 Each is a change to `gift/GIFT-BRIEF.md`. Authority: the founder's instruction of 3 December 2026 to
 go with the review's recommendations on everything, and the eight decisions of that day. None changes
-a ladder, a curve, a colour, a size or an existing time budget. **Trigger** says when the brief's text
-is changed: "Now" means in the commit of the part named, with no further question; "After pack A" or
-"After pack C" means only once the founder has answered that pack, and until then the brief is left
-as it is and the built thing stays flagged as a proposal.
+a ladder, a curve, a colour, a size or an existing time budget. No builder edits `gift/GIFT-BRIEF.md`:
+Fable 5.2 alone writes these, and PLAN.md section 9 holds the merged list. **Trigger** says when the
+brief's text is changed. "Step 3" means the plan's one brief commit (PLAN.md section 5, step 3), by
+Fable 5.2, with no further question. "After pack 2" or "After pack 4" means one commit by Fable 5.2
+after the pack that answers the item named, and until then the brief is left as it is and the built
+thing stays flagged as a proposal. **Part** names the part of W5 that builds what the row describes;
+it carries no edit to the brief.
 
-| Brief | Says today | Should say | From | Trigger | Carried by |
+| Brief | Says today | Should say | From | Trigger | Part |
 |---|---|---|---|---|---|
-| Section 6, opening | `Exactly these nine.` | Adds `message` (a text thread on the couple's phone) and `home` (a stand-in for the first screen inside their plan), with a must-show list for each from 4.9 and 4.12. The count in the sentence follows what has been added | Findings 7, 10; idea B; decision 8 | Now | W5b |
-| Section 6, opening | The same | Adds `register`, a stand-in for the venue's register at rest, with a must-show list from 4.10 | Finding 21; decision 6 | After pack A (A1) | W5a |
-| Section 6, `mint`; section 8 | The register line `… · By hand · Not started · Today` | `… · Not started · Not handed over yet`, and the vocabulary of 4.1 | Finding 21, V4 | Now | W5a |
-| Section 6, `handover`, "Shows" | The moment after the press | Adds the sealed state before the press (`press=0`) as a must-show still. The envelope stays sealed in both | Finding 22 | Now | W5a |
-| Section 6, `handover`, "Must show" | Link with Copy link; code with Copy code; Show to the couple; Print the card | Adds: `Copy a message`; a line to read out on a call; `Done` and `Give another`; `Change their names or date` and `Take it back` while the plan is not started | Findings 10, 17, 21, 24 | Now | W5a |
-| Section 6, `handover`, Copy | `The clipboard holds exactly the link … or exactly the code.` | Adds: or exactly the message, which is one sentence, one space, and the link | Decision 8 | Now | W5a |
-| Section 6, `handover`, Copy | No sentence | The approved sentence, word for word | Decision 8 | After pack C (C1) | W5b |
-| Section 6, `print`, "Print rules" | `the card at A6 with crop marks, or a fold`; `at least 5 mm clear of every edge` | A fold only, with fold marks and no crop marks. No ink within 8 mm of the top and sides, 14 mm of the bottom, or 8 mm of a fold. Text under 17 px is solid ink. The paper carries no length line | Finding 25; idea D; R15; decision 5 | Now | W5b |
-| Section 6, `email` | The image is not a link | The image is also a link with the same `href` as the button | Finding 11 | Now | W5b |
-| Section 6, `email`, the button | `One button, "Start your plan"` | `Open your plan`, with its preheader | Finding 11; CN-10 | After pack C (C2) | W5b |
-| Section 6, `start` | The object on the sign-up stand-in | The square alone, whole, with no ampersand and no names | Finding 7; CR-12; decision 2 | Now | W5b |
-| T4, first rule | The link appears as text only in `handover`, `print`, `email`, `redeem`, `flipped` | Adds `message`, in the bubble only, because it is the couple's own link on the couple's own phone. Never in the preview | Finding 10 | Now | W5b |
-| T4, second rule | No attribute holds the link `except the href of the email's button and its text link` | Adds: and the `href` of the link around the email's image | Finding 11 | Now | W5b |
-| T5 | What a venue sees | Adds, as a test: a "Started" line shows a day and never a time, and no venue page changes while it is open | Decision 6 | Now | W5a |
-| T10, the counts | Before and after `mint` only | Adds the second give (25 given, 9 waiting, 55 left, ring on 26), a take-back (the square returns and carries the ring) and the "Started" state (17, 7, 56) | Findings 17, 23; decision 6 | Now | W5a |
-| Section 8, the clock | `Wednesday 14 April 2027, 10:40` | Adds: the message arrives at 10:42; the couple start on Thursday 15 April 2027; the venue's next visit is Friday 16 April 2027 at 09:15. The register's rows come from the fixture, without addresses or codes | Decision 6; finding 18 | Now | W5a |
+| Section 6, opening | `Exactly these nine.` | Adds `message` (a text thread on the couple's phone) and `home` (a stand-in for the first screen inside their plan), with a must-show list for each from 4.9 and 4.12. `home` opens settled. The count in the sentence follows what has been added | Findings 7, 10; idea B; decision 8 | Step 3 | W5b |
+| Section 6, opening | The same | Adds `register`, a stand-in for the venue's register at rest, with a must-show list from 4.10 | Finding 21; decision 6 | After pack 2 (item 2.1) | W5a |
+| Section 6, `mint`; section 8 | The register line `… · By hand · Not started · Today` | `… · Not started · Not handed over yet`, and the vocabulary of 4.1 | Finding 21, V4 | Step 3 | W5a |
+| Section 6, `handover`, "Shows" | The moment after the press | Adds the sealed state before the press (`press=0`) as a must-show still. The envelope stays sealed in both | Finding 22 | Step 3 | W5a |
+| Section 6, `handover`, "Must show" | Link with Copy link; code with Copy code; Show to the couple; Print the card | Adds: `Copy a message`; a line to read out on a call; `Done` and `Give another`; `Change their names or date` and `Take it back` while the plan is not started | Findings 10, 17, 21, 24 | Step 3 | W5a |
+| Section 6, `handover`, Copy | `The clipboard holds exactly the link … or exactly the code.` | Adds: or exactly the message, which is one sentence, one space, and the link | Decision 8 | Step 3 | W5a |
+| Section 6, `handover`, Copy | No sentence | The approved sentence, word for word | Decision 8 | After pack 4 (item 4.1) | W5b |
+| Section 6, `print`, "Print rules" | `the card at A6 with crop marks, or a fold`; `at least 5 mm clear of every edge` | A fold only, with fold marks and no crop marks. No ink within 8 mm of the top and sides, 14 mm of the bottom, or 8 mm of a fold. Text under 17 px is solid ink. The paper carries no length line | Finding 25; idea D; R15; decision 5 | Step 3 | W5b |
+| Section 6, `email` | The image is not a link | The image is also a link with the same `href` as the button | Finding 11 | Step 3 | W5b |
+| Section 6, `email`, the button | `One button, "Start your plan"` | `Open your plan`, with its preheader | Finding 11; CN-10 | After pack 4 (item 4.2) | W5b |
+| Section 6, `start` | The object on the sign-up stand-in | The square alone, whole, with no ampersand and no names | Finding 7; CR-12; decision 2 | Step 3 | W5b |
+| T4, first rule | The link appears as text only in `handover`, `print`, `email`, `redeem`, `flipped` | Adds `message`, in the bubble only, because it is the couple's own link on the couple's own phone. Never in the preview | Finding 10 | Step 3 | W5b |
+| T4, second rule | No attribute holds the link `except the href of the email's button and its text link` | Adds: and the `href` of the link around the email's image | Finding 11 | Step 3 | W5b |
+| T5 | What a venue sees | Adds, as a test: a "Started" line shows a day and never a time, and no venue page changes while it is open | Decision 6 | Step 3 | W5a |
+| T10, the counts | Before and after `mint` only | Adds the second give (25 given, 9 waiting, 55 left, ring on 26), a take-back (the square returns and carries the ring) and the "Started" state (17, 7, 56) | Findings 17, 23; decision 6 | Step 3 | W5a |
+| Section 8, the clock | `Wednesday 14 April 2027, 10:40` | Adds: the message arrives at 10:42; the couple start on Thursday 15 April 2027; the venue's next visit is Friday 16 April 2027 at 09:15. The register's rows come from the fixture, without addresses or codes | Decision 6; finding 18 | Step 3 | W5a |
 | Section 9, the table, `handover` | `The link and code land after the press · 360 · Copy is live at once` | No change. The row is kept as written and the press is built inside it | Decision 3 | None | none |
-| Section 9, the table | No rows for the new moments | Adds: `register` arrivals, still by 440; `home` arrival, still by 1060 | Findings 7, 21 | After pack A (A2) | W5a, W5b |
-| Section 12, `state` | `the same nine, plus …` | Adds the aliases of section 6 | This spec | Now | each part adds its own |
-| Section 5, proposals | P1 to P6 | Adds P7 (changing names or date after a give), P8 (a "marked handed over" flag), P9 (the check for a couple who already have a plan), each recorded as a proposal | Findings 17, 18, 21 | Now | W5a |
-| Section 5, proposals | The same | Adds P10 (the link preview's tags) and P11 (the card kept inside the plan), each recorded as a proposal | Findings 7, 10 | Now | W5b |
+| Section 9, the table | No row for the `register` arrivals | Adds: `register` arrivals, still by 440 | Finding 21 | After pack 2 (item 2.2), on a yes | W5a |
+| Section 9, the table | No row for the `home` arrival | Adds: `home` arrival, still by 1060 | Finding 7 | After pack 4 (item 4.4), on a yes | W5b |
+| Section 12, `state` | `the same nine, plus …` | Adds the aliases of section 6 | This spec | Step 3 | both |
+| Section 5, proposals | P1 to P6 | Adds P7 (changing names or date after a give), P8 (a "marked handed over" flag), P9 (the check for a couple who already have a plan), each recorded as a proposal | Findings 17, 18, 21 | Step 3 | W5a |
+| Section 5, proposals | The same | Adds P10 (the link preview's tags) and P11 (the card kept inside the plan), each recorded as a proposal | Findings 7, 10 | Step 3 | W5b |
 
 ## 11. Dependencies, order and size
 
-**Order.** W0, W1, **W5a**, W2, W3, W4's first pass, the founder's cover pick, W4's second pass,
-**W5b**. One writer at a time. W5a moves forward because it needs only the gate and the phone's
-layout, it holds no choice of the object's, and the review's own plan sketch puts these held findings
-first. It also stops W3 from polishing a card turn on `handover` that W5 would delete.
-
-If the plan's order line keeps W5 last, both parts land at the end, W5a then W5b, with nothing in
-this spec changed. In that case W3 must leave `playPress` alone, and whatever W3 built on the
-handover turn is removed in W5a's pass 2.
+**Order.** The order is PLAN.md section 5, and it wins over anything a spec says. W5a's passes 1 and
+2 are step 7, after W1 (step 4), W3 pass 0 (step 5) and W2's three explorations (step 6), and they are
+followed by pack 2. They land before W4 pass 0 (step 9), W2's build on the baseline (step 10) and
+W3's passes A, B and repair (step 11), so W3 never polishes a card turn on `handover` that W5 would
+delete. W5b's passes 3, 4 and 5 are step 15, after W4 pass 2 (step 14), followed by one short pass
+for what the test prints show, then pack 4. One writer at a time. W5a moves forward because it needs
+only the gate and the phone's layout and holds no choice of the object's.
 
 **What W5 needs from the others**
 
 | From | Needed | Used in | Part |
 |---|---|---|---|
 | W0 | The gate with section 7's wiring: the clipboard log; typing with real key timing; millimetres under print media; a page count for the PDF; the QR decoder on the rendered page; the exposed-text scan; a `MutationObserver` helper; the changes listed under "Asked of W0" | Section 7 | a, b |
-| W1 | `.nm-keep`, `.give-head`, `fitHead()`, the legend's two ring entries and the caption strings, built to 4.2 and 4.5; `.made-more` on the phone's `mint`; `.year.is-compact` usable with no envelope beside it; `--vh`; the reflow rule at 320; `.cp-turn` as the phone's one turn control | 4.2, 4.5, 4.6, 4.9, 4.10, 4.12, 4.14 | a, b |
-| W2 | `__gift.open()`, `openState` and `?opened=1` as shipped; a sealed first frame on `redeem` as a row W5 can re-run (W5-19); `message` and `home` accepted into its couple-scene list; its interruption rule for `home`'s arrival; ownership of END-05 and END-06 | 4.9, 4.12, 4.13 | b |
-| W3 | `sampled()`, `sm5`, `TRAVEL_AT`; the limits of its 4.1 in `limits.json`; the hand-off ending on the still of 4.9; the email's beat; no change to `playMint`'s contact time | 4.7, 4.9, 4.13 | b |
-| W4 | `sealHTML("w")` usable inside any parent that sets the four seal variables; `objHTML` with `sealKept`, `bare` and the `mail` size; the flat fills; the single-name form of the card | 4.9, 4.11, 4.12, 4.13 | b |
+| W1 | `.made-more` on the phone's `mint`; `.year.is-compact` usable with no envelope beside it; `--vh`; the reflow rule at 320; `.cp-turn` as the phone's one turn control. W1 builds no part of V13, V14 or V16 | 4.6, 4.9, 4.10, 4.12, 4.14 | a, b |
+| W1 | The in-flow `.su` of its 4.6, with `.su-in` as the page's `main`, for the sign-up still W5b rebuilds | 4.9 | b |
+| W1 | One `main` landmark on the print sheet and on the email, which W5b's rebuilt sheet and email keep | 4.11, 4.13 | b |
+| W2 | `__gift.open()`, `openState` and `?opened=1` as shipped; a sealed first frame on `redeem` as a row W5 can re-run (W5-19); `message` and `home` accepted into its couple-scene list `COUPLE` (PLAN.md section 8, J31); its interruption rule for `home`'s arrival; ownership of END-06 (END-05 is W5b's and is met on the email's side) | 4.9, 4.12, 4.13 | b |
+| W3 | `sampled(name, el, d, delay, fn, o)` with `seal-in` on its closed list, `sm5`, `TRAVEL_AT`; the limits of its 4.1 in `limits.json`; the hand-off landing its seal on `[data-su-seal]` on the still of 4.9 (W3-39). W5 makes no change to `playMint`; the phone's contact time is W3's. The email's beat is not W3's | 4.7, 4.9 | a, b |
+| W4 | `sealHTML("w")` usable inside any parent that sets the four seal variables; `objHTML` with `sealKept`, `bare` and the `mail` size; the flat fills; the outline form `.seal.is-line`; the shadow layers `.seal-sh.is-rest` and `.seal-sh.is-up`; every ampersand already gone from every seal (W4 pass 0); the single-name form of the card | 4.9, 4.11, 4.12, 4.13 | b |
 
 W5 assumes no design pick. Where the founder's opening pick or the rebuilt cover changes a shape, W5b
 takes the shape from W2 or W4 as built and changes none of its own numbers except those that name the
-object's size.
+object's size. If the founder declines the seat at pack 1 item 1.2, 4.9 says what `home` draws.
 
 **Asked of the other specs, so the borders agree**
 
 | Of | The change | Why |
 |---|---|---|
 | W3 | Its 4.9 reads: "The handover press is W5a's and keeps the brief's 360. W3 leaves `playPress` as W5a built it; `press()` calls it." The turn, the caption swap and its row on them are dropped. Show to the couple stays W3's | The press no longer turns anything |
-| W3 | Its hand-off lands the card's kept seal on `[data-su-sq]`: the square is held at opacity 0 until the travelling seal arrives and is swapped at 0 ms. If W3 lands first it puts the hook on the baseline's `.su-seal` | One square from the card to the still (W5-23). Without this the square arrives as a word does, which is correct but plainer |
-| W3 | Its email beat accepts `translateY(-20px)` for the lift in the mail-size drawing | 13 px at 390, where 12 px in the drawing gives 7.8 |
-| W4 | Its line that gives W5 the phone's compact turn control is out of date: W1 builds it, W4 owns the words, W5 touches neither | 4.14 |
-| W1 | Its rows for V13, V14 and V16 stand; W5a extends them (W5-11, W5-13, W5-15) and W1 adds no second caption or legend string | One owner per string |
 | W0 | The list under "Asked of W0" in section 7 | The gate must know the new scenes, roles and limits |
 
 **Order inside W5:** the five passes of section 5. Pass 1 is the base for pass 2. Passes 3, 4 and 5
@@ -1618,5 +1738,6 @@ do not depend on each other; pass 5 depends only on W4's seal, flat fills and fr
 **Size.** The largest of the workstreams by surface. W5a: about 500 to 600 lines added or changed in
 `gift/gift-h.html` (the session, the form, one scene, the rebuilt handover), two build passes, each
 with its own review. W5b: about 450 to 550 lines (two scenes, the still, the email, the rebuilt
-sheet), three build passes, each with its own review, and a short last pass for whatever the test
-prints show. Plus the gate's rows and the shooting list in both parts.
+sheet), three build passes, each with its own review, and one short last pass for what the test
+prints show (plan step 15). Plus the gate's rows in both parts, and the list of stills and states each
+pass report hands to W6.

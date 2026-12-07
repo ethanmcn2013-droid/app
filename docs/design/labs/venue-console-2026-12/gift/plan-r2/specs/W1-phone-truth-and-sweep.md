@@ -10,9 +10,17 @@ and rules on anything that does not reproduce). Any note this work writes into t
 and never a model's name.
 
 Two kinds of id appear. Review ids are the review's: findings 1 to 32 and the minors (`C-12`, `MO-14`, `R09`).
-Gate ids are W0's assertions (`PH-01`, `HIT-02`, `A11Y-07`). A few strings exist in both sets with different
-meanings (the minor MO-14 is not the gate's MO-14), so this spec always says "minor" or "gate" before one of
-those. If W0 renames its motion prefix, the numbers stand.
+Gate ids are W0's assertions (`PH-01`, `HIT-02`, `A11Y-07`, `MOT-06`). The review's motion minors are written
+`MO-nn` and the gate's motion rows are written `MOT-nn`; they are different sets (the minor MO-14 is not the
+gate's MOT-14), and this spec says "minor" or "gate" before one wherever the two could be confused. W0 owns
+every gate id, and an id is never reused (PLAN.md section 8, ruling J12).
+
+The order of passes is PLAN.md section 5, and it wins over anything this spec says about order. W1 is step 4.
+The pack names are PLAN.md section 11's (pack 1 to pack 4). The pass contract is PLAN.md section 6: the builder
+commits nothing, pushes nothing and never edits `gift/GIFT-BRIEF.md`, `gift/shoot-gift.mjs`,
+`gift/build-hybrid.mjs` or `gift/audit-h/elevate.config.json`; the reviewer commits each accepted pass, and
+Fable 5.2 makes those edits (the brief in the plan's one brief commit, the rest as W6 from the pass report's
+list; ruling J15).
 
 ## 1. Outcome
 
@@ -37,7 +45,7 @@ to without redoing it.
 | 14 | R01 | Six of ten points across "Give another" on the phone mint hit the envelope's hidden liner. |
 | 26 | V9, MO-05 | Below desktop width the square, the shelf and the numeral are below the fold, and the phone mint has no flight. |
 
-Carried: idea G (W1 writes the assertions in section 7 and wires them into W0's gate in the same commits).
+Carried: idea G (W1 writes the assertions in section 7 and wires them into W0's gate in the same pass).
 Decision 2 only where it touches the dead end (no torn half is drawn). Decision 5 is respected and unchanged: the
 length line appears once on the couple's page (in the words on a desk, in the privacy line on a phone) and no cost
 sentence is added.
@@ -54,45 +62,45 @@ here and the other workstream's version is the only one.
 
 | Id | Owner | The fix | Acceptance check |
 |---|---|---|---|
-| C-10 | W2 (page), W5 (email) | The page's first words after the opening say whose it is; the email keeps the news. | Gate END-05, END-06. |
+| C-10 | W2 (page), W5b (email) | The page's first words after the opening say whose it is; the email keeps the news. | Gate END-06 (W2's: how often the venue is named on the couple's first screen, met whichever heading stands) and gate END-05 (W5b's: the page's heading against the email's subject and heading, met on the email's side). If the founder declines the new heading at pack 1.4, the page half of C-10 is recorded as not built, with the founder's reason. |
 | C-11 | W2 | Reduced motion starts on the sealed envelope as a still, then cross-fades. | Gate RM-02. |
 | C-12 | **W1** (structure and the hint's colour), W4 (the hint's words) | One small labelled turn control under the card on a phone; the full-width button goes; the hint is set in solid `#d4d4d8` (4.4). | W1-F05, W1-M14, gate PH-04, gate HIT-02 on `turn-btn`. |
-| C-13 | W5 | In the plain-text part the link comes second, the privacy sentence after the code. | Gate EM-05. |
-| V11 | W5 | Coming back from print returns to the shown state with no second press. | Gate VEN-12. |
-| V12 | W5 | Say once that showing the link and code is noted. | Gate VEN-15. |
-| V13 | W5 | The caption says "the next square"; the legend names both rings; the kicker loses its count. W1 changes no caption and adds no legend entry. | Gate VEN-13. |
-| V14 | W5 | Long names never move the give button or split the couple in a headline. W1 adds no wrapper to a headline. | Gate VEN-14. |
-| V15 | Not built this round | Hiding the email option until email exists changes brief C6. Recorded in section 9. | None until it is ruled on. |
-| V16 | W5 | The register's count rolls with the other figures, from W5's true numbers. W1 leaves line 1392 alone. | Gate VEN-08. |
+| C-13 | W5b | In the plain-text part the link comes second, the privacy sentence after the code. | Gate EM-05. |
+| V11 | W5a | Coming back from print returns to the shown state with no second press. | Gate VEN-12. |
+| V12 | W5a | Say once that showing the link and code is noted. | Gate VEN-15. |
+| V13 | W5a | The caption says "the next square"; the legend names both rings; the kicker loses its count. W1 changes no caption and adds no legend entry. | Gate VEN-13. |
+| V14 | W5a | Long names never move the give button or split the couple in a headline. W1 adds no wrapper to a headline. | Gate VEN-14. |
+| V15 | Not built this round | Hiding the email option until email exists changes brief C6. It is put to the founder in pack 2 (item 2.4). Recorded in section 9. | None until the founder answers pack 2. |
+| V16 | W5a | The register's count rolls with the other figures, from W5a's true numbers. W1 leaves line 1392 alone. | Gate VEN-08. |
 | CR-07 | W4 | Hang the first initial by glyph class; kern the ampersand per side. | Gate OBJ-08. |
 | CR-08 | W4 | A floor, a contact shadow, one light direction. | By eye. |
 | CR-09 | W4 | The hint's marker aligns to the first line of its sentence. W1 does not touch `.cp-hint`'s alignment. | Gate OBJ-10. |
 | CR-10 | W4 | The caption under the sealed envelope takes the envelope's width. | Gate OBJ-11. |
-| CR-11 | W5 | A phone-native email image; one edge on the flat flap; no target rings. | Gate EM-02. |
-| CR-12 | W5 | The stand-in's object is something the couple recognise. | By eye, in the END-04 frame. |
+| CR-11 | W5b | A phone-native email image; one edge on the flat flap; no target rings. | Gate EM-02. |
+| CR-12 | W5b | The stand-in's object is something the couple recognise. | By eye, in the END-04 frame. |
 | CR-13 | W4 (the used envelope's drawing), **W1** (no fragment from the day W1 lands) | W1 renames the started dead end's state to `env: "used"` and hides both seal halves (4.7). W4 draws the seal's bed and the seams. | W1-G03; gate OPEN-05 where it runs in `gone`. |
 | CR-14 | W4 | The code spans its measure or the measure shortens to it. | By eye. |
 | CR-15 | W4 | A guard list of initial pairs that fall back to the lone ampersand. | Gate VEN-04. |
-| MO-10 | W3 | A reversal starts a new 360 animation from the current angle. | Gate MO-09. |
+| MO-10 | W3 | A reversal starts a new path, `turn-back`, of 360, 560 or 900. | Gate MOT-09. |
 | MO-11 | W2 | The flap closes or the liner fades as the envelope leaves. | Gate OPEN-08. |
-| MO-12 | W5 | Make the email's one press legible in flat fills, or ship the still. | Gate EM-04. |
-| MO-13 | W3 | The handover caption swaps at the edge-on crossing; the show view's contents are visible in the first frame. | Gate MO-13. |
-| MO-14 | **W1** (lines 124, 125 and 141: buttons, links, the field), W3 (the seal's press) | Transitions on controls use opacity and transform only; the field's ring never animates (4.11). | W1-M07; gate MO-06 for the seal's press. |
-| R04 | W3 | The phone mint ends by 900. | Gate MO-05. |
+| MO-12 | W5b | Make the email's one press legible in flat fills, or ship the still. | Gate EM-04. |
+| MO-13 | W3 | The handover caption swaps at the edge-on crossing; the show view's contents are visible in the first frame. | Gate MOT-13. |
+| MO-14 | **W1** (lines 124, 125 and 141: buttons, links, the field), W3 (the seal's press) | Transitions on controls use opacity and transform only; the field's ring never animates (4.11). | W1-M07 (gate MOT-06 and MOT-17, owner W1); gate MOT-18, owner W3, for the seal's press. |
+| R04 | W3 | The phone mint ends by 900. | Gate MOT-05. |
 | R05 | W4 | The cover's labels pass AA on their real ground. W1 changes no colour on the cover. | Gate OBJ-09. |
 | R06 | W4 (the bookplate closes it); **W1** lands a two-rule stopgap | W1 puts the S cover on the couple's page for the first time, where the Copy target would fall to about 31 px, and gate HIT-02 is W1's row. The stopgap is invisible and is W4's own fix (4.11). | W1-T03, gate HIT-02. |
 | R07 | **W1** (the Copy check's markup and reveal, the visibility keyframe), W3 (the seal's press, and any retiming of the check) | The check is revealed by two transforms; the visibility keyframe is deleted (4.11). | W1-M07. |
 | R08 | **W1** | Old digits are hidden from assistive technology (4.11). | W1-M01, gate A11Y-06. |
-| R09 | **W1** (W3 keeps it through its rewrite of `playStart`) | The leaving page is inert and hidden at the press, focus moves at once, ids are unique (4.11). | W1-M03, gate MO-11. |
+| R09 | **W1** (W3 keeps it through its rewrite of `playStart`) | The leaving page is inert and hidden at the press, focus moves at once, ids are unique (4.11). | W1-M03, gate MOT-11 (owner W1). |
 | R10 | **W1** | A `main` landmark on every page; the title and scene follow the press; focus moves to the heading on every in-page change (4.11). | W1-M04, gate A11Y-03 to A11Y-05. |
 | R11 | **W1** (structure, order, one hint for every pointer), W4 (the sentences) | On a phone the turn control precedes the card in the DOM, so Copy code is the next stop after a turn; the control is described by the hint; no sentence says "under" or "Tap" (4.4). | W1-F05, W1-M05, gate A11Y-07. |
 | R12 | **W1** | A forced-colours block (4.11). | W1-M06, gate A11Y-08. |
-| R13 | **W1** (W5 keeps its rebuilt handover inside 320) | At 320 wide the places row scrolls, the year stacks under the envelope and all 80 squares show (4.10). | W1-S02, W1-S06, gate A11Y-09. |
-| R14 | W5 | `--fg` is ink inside the light mail page. | Gate EM-06. |
-| R15 | W5 | Print text under 17 px in solid ink; marks gone with the fold. | Gate PRINT-03, PRINT-04, PRINT-06. |
+| R13 | **W1** (W5a keeps its rebuilt handover inside 320) | At 320 wide the places row scrolls, the year stacks under the envelope and all 80 squares show (4.10). | W1-S02, W1-S06, gate A11Y-09. |
+| R14 | W5b | `--fg` is ink inside the light mail page. | Gate EM-06. |
+| R15 | W5b | Print text under 17 px in solid ink; marks gone with the fold. | Gate PRINT-03, PRINT-04, PRINT-06. |
 | R16 | W4 | The code is written into the back face at the first turn. W1 adds nothing to the code's element and writes no filler. | Gate OBJ-12. |
-| R17 | W5 | Same as CR-11. | Gate EM-02. |
-| CN-10 | W2 (page), W5 (email), W4 (the mono greeting on the card) | One line per beat. | Gate END-01, END-05. |
+| R17 | W5b | Same as CR-11. | Gate EM-02. |
+| CN-10 | W2 (page), W5b (email), W4 (the mono greeting on the card) | One line per beat. | Gate END-01, END-05 (both W5b's). |
 | CN-11 | W2 | Same as MO-11. | Gate OPEN-08. |
 
 Count: couple 4, venue 6, craft 9, motion 5, rules 14, concept 2. W1 owns five whole (R08, R09, R10, R12, R13)
@@ -319,7 +327,7 @@ Candidates: 1024 and wider, XL then M. Under 1024, M then S. A candidate whose b
 skipped (M is 320 wide, so it is skipped at 320). At 768 and wider only form a exists, so only levels 1 and 4 and
 the scroll case exist, there is no after block and nothing sticks.
 
-**The cap.** `data-cap="m"` or `data-cap="s"` on `[data-cp-stage]` removes every candidate larger than the cap.
+**The cap.** `data-fit-cap="m"` or `data-fit-cap="s"` on `[data-cp-stage]` removes every candidate larger than the cap.
 The fit never picks above it. W2 sets it when its opening cannot be planned at the size the fit chose, then calls
 `fitCouple(true)`; W1 ships no cap. With a cap of `s` at 1024 and wider the only candidate is S (level 7).
 
@@ -386,14 +394,14 @@ function fitParts() {
 /* what the fit depends on from outside itself; read after a fit and compared before the next */
 function fitKeyOf(p) {
   return [view().small, innerWidth, p.h1 ? p.h1.offsetHeight : 0, p.sub ? p.sub.offsetHeight : 0, p.aft ? p.aft.offsetHeight : 0,
-    p.first.getAttribute("data-lead"), p.stage.getAttribute("data-foot"), p.stage.getAttribute("data-cap")].join(":");
+    p.first.getAttribute("data-lead"), p.stage.getAttribute("data-foot"), p.stage.getAttribute("data-fit-cap")].join(":");
 }
 function busy() { return MOMENT.length > 0 || !!(TURN && TURN.some(function (a) { return a.playState === "running"; })); }
 function fitCouple(force) {
   var p = fitParts(); if (!p) { FIT = null; fitKey = ""; return null; }
   if (!force && FIT && fitKeyOf(p) === fitKey) return FIT;            /* nothing that matters has changed: touch nothing */
   var two = innerWidth >= 768, H = view().small, room = H - p.top.offsetHeight;
-  var base = innerWidth >= 1024 ? ["xl", "m"] : ["m", "s"], cap = p.stage.getAttribute("data-cap"), k = SIZES.indexOf(cap);
+  var base = innerWidth >= 1024 ? ["xl", "m"] : ["m", "s"], cap = p.stage.getAttribute("data-fit-cap"), k = SIZES.indexOf(cap);
   var sizes = k < 0 ? base : base.filter(function (s) { return SIZES.indexOf(s) >= k; });
   if (!sizes.length) sizes = [cap];
   var forms = two ? ["a"] : ["a", "b", "c"];
@@ -479,12 +487,12 @@ What W2 inherits, and must not rebuild:
   needs no change, because it measures whatever blocks are present. A words block that is absent or `hidden`
   measures 0; words at opacity 0 keep their place and are measured.
 - **Size and heading come from the fit, and from nowhere else.** W2 writes no height threshold of its own. To ask
-  for a smaller object it sets `data-cap` on the stage and calls `fitCouple(true)`; it never repaints the object
+  for a smaller object it sets `data-fit-cap` on the stage and calls `fitCouple(true)`; it never repaints the object
   at another size and never sets a size class.
 - `afterFit = function (now, before) { … }` is called at the end of every fit that ran (not on an early return).
   W2 registers it to plan its opening again and rewrite its offsets while the envelope is still sealed. During an
   opening no fit runs, so it is never called mid-opening.
-- `fitCouple(true)` must be called after W2 changes `data-lead`, `data-foot`, `data-cap`, the strings, or which
+- `fitCouple(true)` must be called after W2 changes `data-lead`, `data-foot`, `data-fit-cap`, the strings, or which
   blocks exist (for example at the couple's press). It returns the record the gate reads.
 - The rule that the object's size never changes while a moment or a turn runs, and that a resize never settles.
 - The actions block's and the stage's paddings as written: W2 changes neither the 12 px under the turn control
@@ -558,7 +566,7 @@ cut at the top and cannot be reached. Put it in flow:
 
 `.leave` (line 568) and `.paper` (line 569) stay absolute over it. The stand-in's `.su-in` becomes
 `<main class="su-in" id="main">`. The page then grows and scrolls when it must. W3 owns the hand-off's motion and
-W5 the stand-in's contents; both inherit an in-flow `.su`. The leaving page inside `.leave` is a copy of the
+W5b the stand-in's contents; both inherit an in-flow `.su`. The leaving page inside `.leave` is a copy of the
 couple's page, so `fitCouple()` fits it to the same result and the paper leaves from the right place.
 
 ### 4.7 The dead end (finding 5; the first half of minor CR-13)
@@ -614,13 +622,14 @@ can. Add after line 390:
 all stop taking the pointer, and the card's subtree takes it back. The card on the couple's page (`.env-out`)
 still turns when pressed, and Copy code on its back still works. This also keeps the object's box, which is the
 envelope's size and so reaches 17 px below the card, from lying over the turn control. W2 will make the seal a
-control: it re-enables pointer events on that one element and adds it to W1-T02's allowed list.
+control (`button#open-seal[data-open]`, inside the seal's layer `.o-sealb`): it re-enables pointer events on that
+one element and adds it to W1-T02's allowed list.
 
 ### 4.9 The compact shelf, the phone mint and the flight (finding 26)
 
 There is always exactly one shelf and it always holds 80 squares (T10). Compact means smaller tiles in a better
 place, never a second shelf and never a summary row. `[data-new-seat]`, `[data-next-seat]` and the `data-seat`
-indices are `shelfHTML`'s and do not change, so W3's flight and W5's counts find the same squares in every form.
+indices are `shelfHTML`'s and do not change, so W3's flight and W5a's counts find the same squares in every form.
 
 | Width | Where the year sits | Numeral | Tile, gap | Shelf box |
 |---|---|---|---|---|
@@ -682,8 +691,9 @@ the form and may sit below the fold at 1024x768; the form is that screen's job.
 Predicted for the mint at 1024x768 (from `evidence/12`): note ends 362; year 386 to about 602 with the numeral at
 420 to 484 and the shelf's third row, where square 24 sits, at about y 458, x 504 to 516; register from about 626;
 the new row about 662 to 730. At 768x1024 the same block, with the square at about x 280 to 292. The square's
-centre is then about 340 px from the seal's centre at both sizes, inside the 576 px W3's flight allows at 768 and
-wider.
+centre is then about 340 px from the seal's centre at both sizes, inside the 538 px between centres that W1
+holds at 768 and wider. That figure is a chord: a curved path is about 1.07 of its chord, so a 538 px chord
+keeps the path inside the 576 px W3's flight allows there.
 
 **Phones.** The mint's first screen must hold the heading, both actions, the seal, the numeral and the square. In
 `mintHTML()` (lines 1408 to 1412) the order becomes: kicker, heading, actions, the note (all from
@@ -729,8 +739,8 @@ Predicted, default names, no scroll:
 | 360x640 | 236 to 342 | 396 to 460 | 7 px at about x 274, y 516 | 498 to 538 | 392 to 698 |
 | 375x553 | 236 to 342 | 396 to 460 | about y 516 | 498 to 538 | cut at 553 |
 
-The square's centre is about 165 px from the seal's centre at 390 wide, inside the 250 px W3's flight allows
-there. With the stress label the heading takes a third line and everything moves down 40 px; the square is still
+The square's centre is about 165 px from the seal's centre at 390 wide, inside the 239 px between centres that
+W1 holds under 768 (a chord again; it keeps the path inside the 256 px W3's flight allows there). With the stress label the heading takes a third line and everything moves down 40 px; the square is still
 above the fold at 390x664 and 360x640. At 375x553 the seal, the numeral and both actions are in view and the
 square's row is near the fold: stated, not promised.
 
@@ -743,9 +753,9 @@ path, its peak speed and minor R04. W1 changes no time in `playMint()` or `fligh
 `bucket()` gains the 1200 boundary as written in 4.3, so a resize across 1200 repaints. `giveHTML()` and
 `mintHTML()` choose the year's form with `roomy()`.
 
-**What W1 leaves to W5 here.** The captions that say "the ringed square" (lines 1347 and 1360), the legend's
-entries, the shelf's `aria-label`, the kicker's count and the register's count (minors V13 and V16) are W5's and
-stay as the baseline has them. The legend in the compact forms is `legendHTML()` unchanged.
+**What W1 leaves to W5a here.** The captions that say "the ringed square" (lines 1347 and 1360), the legend's
+entries, the shelf's `aria-label`, the kicker's count and the register's count (minors V13 and V16) are W5a's
+and stay as the baseline has them. W1 builds no part of V13, V14 or V16 (ruling J16). The legend in the compact forms is `legendHTML()` unchanged.
 
 ### 4.10 Reflow at 320 (minor R13)
 
@@ -755,7 +765,7 @@ sideways scroll of the page, all 80 squares.
 - `.mplaces ul` under 360: `justify-content: flex-start; overflow-x: auto; scrollbar-width: none;` and
   `.mplaces ul::-webkit-scrollbar { display: none; }`. The current place stays in view; focus scrolls the row.
 - The year stacks under the envelope (the `max-width: 359px` rule in 4.9), with the numeral at 64.
-- W5 keeps the handover screen inside 320 when it rebuilds it. The assertion is W1-S06 and it runs on every scene.
+- W5a keeps the handover screen inside 320 when it rebuilds it. The assertion is W1-S06 and it runs on every scene.
 
 ### 4.11 The sweep: exact fixes
 
@@ -858,7 +868,7 @@ Every selector in it exists at the baseline (`.how-b.is-on` 441, `.qr-tile` 515,
 - **`?names=0`.** Names appear only on the card, so every height in 4.3 is the same. The gate runs the fit at
   390x664 and 360x640 with `names=0` too.
 - **Long names.** On the couple's page they sit on the card, where `fitObjects` already steps the monogram; the
-  fit is unaffected. Long names on the venue's side are W5's (minor V14).
+  fit is unaffected. Long names on the venue's side are W5a's (minor V14).
 - **Text spacing.** The observer asks for a fit when the words grow; the card steps down or the page scrolls with
   the action stuck. The card's own growth is W4's (finding 32): W4 calls `fitCouple(true)` after it grows.
 - **The lab's bar (`?nav=1`).** It sits above the page and is not part of the room. With it on, the page is taller
@@ -866,10 +876,13 @@ Every selector in it exists at the baseline (`.how-b.is-on` 441, `.qr-tile` 515,
 
 ## 5. Build notes for Opus 5.5
 
-Work in this order. Each step is one commit. Each commit carries its gate wiring (7.1): the roles it adds to
-`gift/gate/selectors.json`, the assertions it adds to `gift/check-gift.mjs` with their entries in
-`gift/gate/expect-baseline.json`, and proof that each new assertion is red on the commit before (W0's rule for
-adding an assertion). The gate runs with `--stage=W1` after each step.
+Work in this order. Each step is one reviewable change. The builder commits nothing; the reviewer commits the
+pass as one commit once the gate is green. Red-first proof uses `--rev=<the commit the pass started from>`. Each
+step carries its gate wiring (7.1): the roles it adds to `gift/gate/selectors.json`, the assertions it adds to
+`gift/check-gift.mjs` with their entries in `gift/gate/expect-baseline.json`, and proof that each new assertion
+is red at that revision (W0's rule for adding an assertion). The builder changes only `gift/gift-h.html`, W1's
+own rows in `gift/gate/` by W0's procedure, and W1's own section of `gift/gift-h.notes.md` (PLAN.md section 6).
+The gate runs with `--stage=W1` after each step.
 
 1. **The unit, the probe and `view()` (4.1).** A pure replace. Frames at 1440x900 and 1280x800 must not change by
    a pixel.
@@ -886,11 +899,20 @@ adding an assertion). The gate runs with `--stage=W1` after each step.
    then delete line 1506, then 320.
 8. **The sweep (4.11)**, smallest first: minor R08, minor R10, minor MO-14, the check in minor R07, minor R12.
    Then `__gift.fit()`, `__gift.names()` and `__gift.view()` (section 6).
-9. **The record.** Update the sizes table and the motion notes in `gift/gift-h.notes.md` (S is 216 by 306; the
-   phone mint's "flight only when its seat is on screen" line goes). Add every delegated decision from section 9
-   to the notes under that label, in the words "the builder" and "the reviewer". Add 390x664, 360x640 and 375x553
-   to the couple's stills in `gift/shoot-gift.mjs`. Write the overlap number of 4.5 and the two limits of 4.3 in
-   the pass report. Do not edit `gift/GIFT-BRIEF.md`: section 10's rows go in with the plan's one brief commit.
+9. **The record.** In W1's own section of `gift/gift-h.notes.md`, the only part of the notes the builder may
+   edit, record that S is 216 by 306 and that the phone mint's "flight only when its seat is on screen" line no
+   longer holds, and add every delegated decision from section 9 under that label, in the words "the builder" and
+   "the reviewer". Name in the pass report the lines elsewhere in the notes that these supersede (the sizes
+   table, the motion notes); the reviewer changes those when it accepts the pass. List in the pass report the
+   stills, moments, states and sizes the presentation needs: the couple's stills at 390x664, 360x640 and 375x553,
+   and 320x640 for reflow. Do not edit `gift/shoot-gift.mjs`, `gift/build-hybrid.mjs` or
+   `gift/audit-h/elevate.config.json`; Fable 5.2 applies the list as W6 after this step (PLAN.md section 13,
+   ruling J15). Also write in the pass report the overlap number of 4.5, the two limits of 4.3, and the strings
+   W1 changed (the three of 4.4 and the shortened label of 4.7), so the reviewer can check each against the copy
+   rules. The two that are only spoken (the live sentence of 4.4 and the label of 4.7) are listed as spoken, with
+   their entries `w1-turn-live` and `w1-gone-label` in `gift/gate/proposals.json` marked `spoken` (7.1, ruling
+   J33). Do not edit `gift/GIFT-BRIEF.md`: section 10's rows go in with the plan's one brief commit (step 3),
+   which Fable 5.2 writes before this pass starts.
 
 Traps.
 
@@ -938,7 +960,7 @@ Traps.
     `fitCouple()`. No media query sets the heading's size by height, and no code picks a size from a height
     threshold.
 17. **The gate's ratchet.** A row that passes at W1 must keep passing. Do not add an assertion that pins a string
-    W4 will replace, a size class on the desk that W2's pick may change, or a count W5 will correct. 7.1 says
+    W4 will replace, a size class on the desk that W2's pick may change, or a count W5a will correct. 7.1 says
     which rows are for good and which name their successor.
 18. **What W1 does not touch.** Any duration, delay, curve or ladder. `playRedeem()` and `playMint()`. The card's
     faces, the envelope's drawing, the seal and the light, except the S token, the two stopgap rules and the
@@ -960,6 +982,12 @@ or 20 on a phone and `null` from 768. `why` is true when the hint line is painte
 without a cap, up to 9 with one, and 0 when `scroll` is true. `all` is true when the page does not scroll. `cap`
 is `"m"`, `"s"` or `null`. `vh`, `room`, `need` and `lift` are whole CSS px.
 
+**The shape W0 reads for PH-06.fit.** `__gift.fit().size` is one lower-case string, exactly `"xl"`, `"m"` or
+`"s"`: the size class the fit put on the object (`is-xl`, `is-m`, `is-s`), never a number and never a pixel
+width. The sizes are ordered `"s"` < `"m"` < `"xl"`, so "at least" a floor means the same size or a larger one
+in that order (rank 0, 1, 2 for `"s"`, `"m"`, `"xl"`). `fit()` returning `null` on `redeem` or `flipped`, or a
+`size` outside the three strings, fails PH-06.fit.
+
 Hooks in the DOM. These are the shared names; W2, W3, W4 and W5 cite them and add no others for the same things.
 
 | Hook | On | Meaning |
@@ -968,7 +996,7 @@ Hooks in the DOM. These are the shared names; W2, W3, W4 and W5 cite them and ad
 | `data-lead="words"` or `"stage"` | the same element, phone markup only | Which block comes first. W1 ships `words`. |
 | `data-cp-words`, `data-cp-sub`, `data-cp-stage`, `data-cp-acts`, `data-cp-after` | see 4.2 | The blocks |
 | `data-foot="card"` | `[data-cp-stage]`, phone markup only | What the stage reserves. W2 may add a value. |
-| `data-cap="m"` or `"s"` | `[data-cp-stage]` | The largest size the fit may pick. Absent at W1. Set only by W2. |
+| `data-fit-cap="m"` or `"s"` | `[data-cp-stage]` | The largest size the fit may pick. Absent at W1. Set only by W2. Not the baseline's bare `data-cap` on the mint's caption, which stays as it is and which W3 animates (ruling J30). |
 | `data-turn` | one button per couple page | The turn control (unchanged name) |
 | `#turn-why`, with `data-hint-t` and `data-face` | the hint's sentence pair, at every width | The turn control's description. Its text is `hintText()`'s. |
 | `data-hint` | the hint line (768 and wider: `.cp-hint`; phone: `.cp-why`) | What arrives with the tease (unchanged name) |
@@ -1002,7 +1030,8 @@ Viewport sets, all at device scale factor 1 for geometry:
 
 - **P1 to P4** (W0's phones): 390x844, 390x664, 360x640, 375x553. P2 is a phone browser with its bars showing.
 - **R** (reflow): 320x640.
-- **X** (extra phones, gated for W1-F01 and W1-F02 only): 393x660, 375x629, 430x740.
+- **X** (extra phones, gated for W1-F01 and W1-F02 only, which are gate PH-01 and PH-06.fit; logged for every
+  other row that names them): 393x660, 375x629, 430x740.
 - **D**: D1 1440x900, D2 1280x800, T1 1024x768, T2 768x1024.
 
 Every check runs settled (`__gift.settle()`), with `scrollY` 0 unless it says otherwise, and with no `nav`
@@ -1016,11 +1045,14 @@ arithmetic. Only 7.8 proves it on a phone.
 ### 7.1 Gate wiring
 
 **Ids.** The rows below keep a W1 handle (`W1-F01`) so this spec can be read alone. In the gate each one is a W0
-assertion: an existing id that W1 satisfies or tightens, or a new id in W0's section. W1 is the first workstream
-to add rows, so the new ids are the next free ones at W0's draft; if W0's final catalogue has moved them, the
-builder takes the next free id and writes the W1 handle in the assertion's note. Where a threshold here and in
-`gift/gate/limits.json` differ, the gate's id and `limits.json` govern, and the builder reports the difference
-to the reviewer before changing either.
+assertion: an existing id that W1 satisfies or tightens, a new clause of an existing id, or a new id in W0's
+section. W0 owns every id and an id is never reused (ruling J12). The new ids are fixed as the map below numbers
+them, and the pass brief repeats them: PH-07 to PH-17, A11Y-14, A11Y-15, HIT-03, HIT-04, VEN-17 to VEN-21,
+CUST-06, and OBJ-40 for W1-X01. The builder never picks "the next free id". If an id in the map is already taken
+in the catalogue the builder finds, the builder stops and reports it to the reviewer, and writes the W1 handle
+in each assertion's note either way. Gate motion rows are `MOT-nn`; W1 adds no new motion row. Where a threshold
+here and in `gift/gate/limits.json` differ, the gate's id and `limits.json` govern, and the builder reports the
+difference to the reviewer before changing either.
 
 **Roles added to `gift/gate/selectors.json`.** W1's new elements carry their own data attributes, and the roles
 point at those. W1 puts no `data-g` on anything.
@@ -1044,29 +1076,49 @@ Roles of W0's that keep resolving, unchanged: `start`, `turn-btn`, `hint`, `word
 `seal-any`, `env-body`, `liner`, `seat-new`, `seat-next`, `seats`, `numeral`, `row-new`, `press`,
 `give-another`, `fly`, `leaving`, `signup`, `copy-code`, `live`.
 
-**Attributes W0 asks for.** W1 writes no wording that waits on the founder, so it sets no `data-proposal`.
+**Attributes W0 asks for.** W1 paints no new wording, so it sets no `data-proposal` on any element. Its two new
+sentences are only spoken: the live sentence in `turn()` to the back (4.4) and the dead end's shortened label
+(4.7). A spoken sentence cannot carry `data-proposal`, so each has an entry in `gift/gate/proposals.json` marked
+`spoken`, under the ids `w1-turn-live` and `w1-gone-label`, holding the exact string W1 writes, and each is
+listed in the pass report (ruling J33). Neither entry is a question in a pack of its own.
+`w1-turn-live` stands until W4 pass 2 lands the live sentences approved at pack 3 item 3.3; the reviewer
+removes the entry in that pass. `w1-gone-label` is shown with the dead end as work at the top of pack 1, and
+the reviewer moves it to `gate/copy-lock.json` once the founder has seen it. W4 does not rewrite it.
 `data-kind` and `data-handed` are W5's.
 
-**Limits added to `gift/gate/limits.json`.**
+**Limits added to `gift/gate/limits.json`.** W0 owns the file and every key name; W1 owns these values (ruling
+J8). Nothing of W0's is renamed or removed: `fit.sizeFloor` joins W0's `fit` block beside `fit.cardMinWidth`,
+and `shelf` is a new block. The key names are the ones below, as the pass brief fixes them.
 
 ```json
 "fit":   { "sizeFloor": { "390x844": "m", "430x740": "m", "390x664": "m", "393x660": "m", "375x629": "s", "360x640": "s", "375x553": "s", "320x640": "s" } },
-"shelf": { "tile": { "1380": 24, "1200": 20, "768": 12, "390": 9, "360": 7, "0": 12 }, "centresMax": { "below768": 250, "from768": 576 }, "centresMin": 40 }
+"shelf": { "tile": { "1380": 24, "1200": 20, "768": 12, "390": 9, "360": 7, "0": 12 }, "centresMax": { "below768": 239, "from768": 538 }, "centresMin": 40 }
 ```
+
+The shape of `fit.sizeFloor`: one object whose keys are viewport sizes written `"<width>x<height>"` in whole CSS
+px, with no spaces, exactly as the gate names the window it emulates (`"390x844"`), and whose values are one of
+the strings `__gift.fit().size` returns (`"xl"`, `"m"`, `"s"`), compared in the order `"s"` < `"m"` < `"xl"`
+(section 6). PH-06.fit reads the entry whose key is the viewport it runs at; a viewport with no key has no floor
+and is not judged by that clause. The eight keys above are the whole map at W1: P1 to P4, R and X. A later
+workstream may raise a value; none may lower one or remove a key.
+
+`shelf.centresMax` is a distance between centres, so it is a chord. W3's caps (256 px in 400, 576 px in 900) are
+path lengths, and a curved path is about 1.07 of its chord. 239 and 538 are the chords that keep the path inside
+256 and 576.
 
 **The map.** "For good" means no later workstream is designed to break the row. The others name what ends them.
 
 | W1 handle | Gate id | On `89742348` (for `expect-baseline.json`) | Lifetime |
 |---|---|---|---|
 | W1-F01 | PH-01, with X and `motion=off` added | fail P2, P3, P4 (critic) | for good |
-| W1-F02 | new PH-06 | absent: no `__gift.fit` | for good; a ratcheted floor |
+| W1-F02 | PH-06, new clause PH-06.fit: `__gift.fit().size` at least `fit.sizeFloor` for the viewport (shapes in section 6 and below); owner W1 through `ownerFor`. W0's PH-06 keeps its id, its meaning (the card's painted width), its owner KEEP and its baseline pass | absent on the baseline: no `__gift.fit` | for good; a ratcheted floor |
 | W1-F03 | PH-02, changed as section 11 asks | fail P2, P3, P4 (critic) | for good |
 | W1-F04 | new PH-07 | absent | for good |
 | W1-F05 | new A11Y-14 | fail: on a phone the button follows the card and has no description (reviewer) | for good; structure only |
 | W1-F06 | PH-04 | fail P1: 1 px above, 10 px below (reviewer) | for good |
 | W1-F07 | new PH-08 | absent | for good |
 | W1-F09 | new PH-09 | pass at the sizes the baseline reaches (derived) | for good |
-| W1-F10 | new PH-10 | pass by construction | until a founder pick changes the desk page; whoever lands that pick retires it and names the new rects |
+| W1-F10 | new PH-10 | pass by construction | until a founder pick changes the desk page; the pass that lands that pick names the new rects, and the reviewer retires it by W0's procedure (W0 4.11, ruling J38) |
 | W1-F11 | new PH-11 | to be recorded; a fail is expected at P4 (derived) | for good |
 | W1-F12 | new PH-12 | fail P2, P3 | for good |
 | W1-F13 | new PH-13 | absent | for good; W2 adds `openState` to parts b and c |
@@ -1083,31 +1135,31 @@ Roles of W0's that keep resolving, unchanged: `start`, `turn-btn`, `hint`, `word
 | W1-T05 | HIT-02 on `turn-btn`, named in the report | pass (derived: the baseline's phone button is 48 px) | for good |
 | W1-S01 | VEN-11, owner W1, with the seal, both actions and P3 added | fail T1 and P1 (critic) | for good |
 | W1-S02 | new VEN-17 | pass | for good |
-| W1-S03 | gate MO-03 turns green (its owner stays W3); new VEN-18 for the centres | fail T1, T2, P1, P2: no flight | for good; W3 may tighten |
+| W1-S03 | MOT-03, owner W1; new VEN-18 for the centres | fail T1, T2, P1, P2: no flight | for good; W3 may tighten |
 | W1-S04 | new VEN-19 | to be recorded (derived) | for good |
 | W1-S05 | new VEN-20 | fail below 1200: tiles of 20 and 28 | for good |
 | W1-S06 | A11Y-09 | fail `give`, `mint`, handover (reviewer) | for good |
-| W1-S07 | new VEN-21 | pass by construction | until a founder-seen change to the desk counter; whoever lands it retires it |
+| W1-S07 | new VEN-21 | pass by construction | until a founder-seen change to the desk counter; the reviewer retires it by W0's procedure when that change lands (W0 4.11, ruling J38) |
 | W1-S08 | new CUST-06 | pass (derived) | for good |
 | W1-M01 | A11Y-06 | fail `mint` (reviewer) | for good |
-| W1-M03 | gate MO-11 turns green (its owner stays W3, which keeps it through its rewrite) | fail (reviewer) | for good |
+| W1-M03 | MOT-11, owner W1; W3 keeps it green through its rewrite of `playStart` | fail (reviewer) | for good |
 | W1-M04 | A11Y-03, A11Y-04, A11Y-05 | fail (reviewer) | for good |
 | W1-M05 | A11Y-07, owner W1 | fail (reviewer) | for good; it asserts order and three absent words, never a sentence |
 | W1-M06 | A11Y-08 | fail (reviewer) | for good |
-| W1-M07 | new MO-16, owner W1. Gate MO-06 stays W3's and is left with the seal's press as its only cause | fail: lines 124, 125, 141, 1252, 1933 | for good |
+| W1-M07 | MOT-06 and MOT-17, owner W1. The seal's press is MOT-18, owner W3 | fail: lines 124, 125, 141, 1252, 1933 | for good |
 | W1-M14 | new A11Y-15 | fail: `rgba(255, 255, 255, 0.72)` | for good |
-| W1-X01 | new OBJ row, owner W4, written by W1 and `later` until W4 | absent: the baseline never shows the S cover to a couple | W4's |
+| W1-X01 | OBJ-40, owner W4 (stage `W4-2`), written by W1 and `later` until W4 pass 2 | absent: the baseline never shows the S cover to a couple | W4's. It goes green in W4 pass 2. If the line cannot fit, the W4 builder stops and reports it, and the reviewer retires OBJ-40 by W0's procedure (W0 4.11: the `retired` field on the assertion, with the reason); the S cover without the line then goes to the founder with pack 3. No builder retires the row (ruling J38) |
 
 Handles from the earlier draft that no longer exist, and where their subject went: W1-F08 (gate OPEN-04, W2),
-W1-M02 (gate VEN-08, W5), W1-M08 (gate OBJ-12, W4), W1-M09 (gate OBJ-09, W4), W1-M10 (gate OBJ-10, W4), W1-M11
-(gate OBJ-11, W4), W1-M12 (gate VEN-14, W5), W1-M13 (gate VEN-13, W5).
+W1-M02 (gate VEN-08, W5a), W1-M08 (gate OBJ-12, W4), W1-M09 (gate OBJ-09, W4), W1-M10 (gate OBJ-10, W4), W1-M11
+(gate OBJ-11, W4), W1-M12 (gate VEN-14, W5a), W1-M13 (gate VEN-13, W5a).
 
 ### 7.2 The couple's page
 
 | Id | Scene and viewport | Measure | Threshold | Closes |
 |---|---|---|---|---|
 | W1-F01 | `redeem` and `flipped`; P1 to P4, R and X; also `names=0` and `motion=off` at P2 and P3 | Boxes of `start`, `turn-btn` and `card`; M4 on `start` | Each wholly inside the viewport; `start` bottom at most height minus 8; 30 of 30 | 1 |
-| W1-F02 | `redeem`; P1 to P4, R and X | `__gift.fit()` | `size` is at least `limits.fit.sizeFloor` for the viewport (M at 390x844, 430x740, 390x664, 393x660; S at the other four) and `scroll` is false. The whole record is logged for every viewport. No later workstream may lower a floor: a cap that would do so fails this row. | 1 |
+| W1-F02 (gate PH-06.fit) | `redeem`; P1 to P4, R and X | `__gift.fit()` | `size` is at least `limits.fit.sizeFloor` for the viewport (M at 390x844, 430x740, 390x664, 393x660; S at the other four) and `scroll` is false. The whole record is logged for every viewport. No later workstream may lower a floor: a cap that would do so fails this row. | 1 |
 | W1-F03 | `redeem` and `flipped`; P1 to P4 and D | `scrollHeight` minus `clientHeight` of the document; boxes of `card`, `turn-btn`, `start` | P1: 0. P2 to P4: the three boxes inside the viewport at `scrollY` 0 (the page may scroll to the after block). D: equal to the baseline's value | 1 |
 | W1-F04 | `redeem`; 320x460 | `fit().scroll`; box of `start` at `scrollY` 0 and at `scrollY` 80; computed background of `cp-acts` | True; inside the viewport both times; `rgb(17, 17, 17)` | 1 |
 | W1-F05 | `redeem` and `flipped`; P1 to P4 and D | Painted `[data-turn]` elements; class; DOM order; `aria-describedby`; visible page text | Exactly 1. Under 768 it has class `tl`, precedes `card` in the DOM and its box is below the card's box. At every size it is described by `turn-why`, whose exposed text is one non-empty sentence. The word "Tap" occurs 0 times | minors C-12, R11 |
@@ -1120,8 +1172,8 @@ W1-M02 (gate VEN-08, W5), W1-M08 (gate OBJ-12, W4), W1-M09 (gate OBJ-09, W4), W1
 | W1-F13 | (a) `redeem`: load at P1, resize to P2, wait two frames, then the reverse. (b) `redeem` at P2, motion on: `replay()`, and at 400 ms dispatch a `resize` event with nothing changed. (c) The same, but at 400 ms set the viewport to 390x720. (d) `flipped` at P2: `turn()`, and at 200 ms set the viewport to 390x720. (e) `redeem` in the phone context: 390x844 to 390x870 | (a) W1-F01 and W1-F02 for the new size. (b, c, d) the count of running animations one frame before and one frame after; the object's size class until the moment or turn ends; then `fit()`. (e) the identity of `#app`'s first child | (a) both pass each way. (b) the count is unchanged and above 0. (c, d) the count after is above 0 and the class does not change until the end; afterwards `fit()` equals a fresh load's at 390x720. (e) the same node: no repaint | 1; nothing but a press changes a moment |
 | W1-F14 | Source and CSSOM of `gift/gift-h.html` | Occurrences of `100vh` outside the `--vh` fallback and the `#svh` rule; `innerHeight` inside `fitCouple`, `requestFit` and `fitKeyOf`; the computed `--vh` on `:root` | 0; 0; `100svh` | 1 |
 | W1-F15 | `redeem`; P1 to P4; real time (M7) from navigation, before any settle | At the first sampled frame: is `start` painted (M2), its box, M4; then its `top` against its settled `top` | Painted, inside the viewport, 30 of 30. At P2, P3 and P4 the two tops are within 1 px (P1 is logged: the after block may reflow once when the type arrives) | 1; the action is live from the first frame |
-| W1-F16 | `redeem` and `flipped`; P1 to P4 and X | `fit().why`; the painted box and colour of `turn-why`; boxes of `turn-btn` and `cp-acts` | If true: the sentence is wholly inside the first screen, below `turn-btn`, above `cp-acts`, in `rgb(212, 212, 216)`, and `fit().form` is `a`. If false: its painted box is at most 1 by 1 and it is still the button's description | minor C-12 |
-| W1-X01 | `flipped`; P3 and P4 (the S cover). Owner W4 | Painted text on `back` and in the first screen; M5 on `copy-code`; M11 then `scrollHeight` against `clientHeight` of `back` | One sentence that says what the code is for is painted; the Copy target is 44 by 44; the cover does not overflow | brief section 6, `flipped`; 32 at S |
+| W1-F16 | `redeem` and `flipped`; P1 to P4, gated; X, logged | `fit().why`; the painted box and colour of `turn-why`; boxes of `turn-btn` and `cp-acts` | If true: the sentence is wholly inside the first screen, below `turn-btn`, above `cp-acts`, in `rgb(212, 212, 216)`, and `fit().form` is `a`. If false: its painted box is at most 1 by 1 and it is still the button's description | minor C-12 |
+| W1-X01 (gate OBJ-40) | `flipped`; P3 and P4 (the S cover). Owner W4 | Painted text on `back` and in the first screen; M5 on `copy-code`; M11 then `scrollHeight` against `clientHeight` of `back` | One sentence that says what the code is for is painted; the Copy target is 44 by 44; the cover does not overflow | brief section 6, `flipped`; 32 at S |
 
 ### 7.3 The dead end
 
@@ -1147,7 +1199,7 @@ W1-M02 (gate VEN-08, W5), W1-M08 (gate OBJ-12, W4), W1-M09 (gate OBJ-09, W4), W1
 |---|---|---|---|---|
 | W1-S01 | `mint`; D1, D2, T1, T2, P1, P2, P3. `give`; D1, D2, T2 | Boxes at `scrollY` 0. `mint`: `seat-new`, `seat-next`, `numeral`, `seal`, `press`, `give-another`. `give`: `seat-next`, `numeral` | Each wholly within y 8 to height minus 8 and inside the width. Logged, not gated: `mint` at P4 (the square's row) and `give` at T1 | 26 |
 | W1-S02 | `give` and `mint`; all nine sizes | Count of `shelf` in the DOM, hidden ones included; count of `seats`; count of `seat-next` | Exactly 1 shelf (0 on the phone give screen, as at the baseline); 80 seats; 1 next | T10, minor R13 |
-| W1-S03 | `mint`; D1, D2, T1, T2, P1, P2, P3; motion on | `fly` during the moment (gate MO-03); settled, the distance between the centres of `seat-new` and `seal`; the source of `flight()` | `fly` exists and is painted at every size; the distance is over `shelf.centresMin` and at most `shelf.centresMax` (250 under 768, 576 from 768); `flight()` holds no return that tests the seat's position | 26 |
+| W1-S03 | `mint`; D1, D2, T1, T2, P1, P2, P3; motion on | `fly` during the moment (gate MOT-03); settled, the distance between the centres of `seat-new` and `seal`; the source of `flight()` | `fly` exists and is painted at every size; the distance is over `shelf.centresMin` and at most `shelf.centresMax` (239 under 768, 538 from 768; chords, so the path stays inside W3's 256 and 576); `flight()` holds no return that tests the seat's position | 26 |
 | W1-S04 | `mint`; T1 | Box of `row-new` | Top plus 44 is at most the height | 26; the register line stays in the contact beat's first screen |
 | W1-S05 | `give` and `mint`; 1440, 1280, 1024, 768, 390, 360 and 320 wide | Width of a seat; the gap; its computed radius; the numeral's font size | `shelf.tile` for the band: 24, 20, 12, 12, 9, 7, 12; gaps 4, 4, 4, 4, 3, 3, 4; radius 4 px from 1200 and 2 px below; numeral 64 px at 1024, 768, 360 and 320, and the baseline's size at 1440, 1280 and 390 | 26 |
 | W1-S06 | Every scene; R | The document's `scrollWidth`; boxes of all 80 seats; box of `place-current` | 320; every seat inside x 0 to 320; the current place inside the viewport | minor R13 |
@@ -1168,7 +1220,9 @@ W1-M02 (gate VEN-08, W5), W1-M08 (gate OBJ-12, W4), W1-M09 (gate OBJ-09, W4), W1
 
 Also unchanged and still required: every always-due row of the gate (run health, the source scans, custody,
 words, the keep list), the existing checks in `gift/shoot-gift.mjs` (no console error, no remote request, no
-sideways scroll) at every size above, and the palette, ramp, radius and motion audits.
+sideways scroll) at every size above, and the palette, ramp, radius and motion audits. The builder runs that
+script and does not edit it; the sizes it lacks are in the pass report's list (section 5, step 9), and the
+reviewer adds them.
 
 ### 7.7 Frames to read by eye
 
@@ -1176,7 +1230,7 @@ Shot at device scale factor 3 for phones and 2 for desks, settled, no lab bar.
 
 1. `redeem`, front and back, at 390x664, 393x660, 360x640, 375x553 and 390x844. Read: does the first screen look
    composed, not squeezed; is the turn control findable without its sentence; is the card the hero at S; does the
-   S cover hold together without its centre note (W1-X01 is W4's, but the frame is read now).
+   S cover hold together without its centre note (W1-X01, gate OBJ-40, is W4's, but the frame is read now).
 2. `redeem` at 390x664 at 0, 400, 900, 1400, 1800 and 2400 ms. Read: the baseline's arrival in the new layout,
    so W2 sees what it inherits.
 3. `gone`, both readings, at 390x664, 360x640, 768x1024 and 1440x900. Read: the words lead; the started envelope
@@ -1192,8 +1246,8 @@ Shot at device scale factor 3 for phones and 2 for desks, settled, no lab bar.
 
 ### 7.8 The hand check on two real phones
 
-The gate cannot slide a browser's bars. Before W2's explorations are shown to the founder, a person opens the
-built file on one iPhone in Safari and one Android phone in Chrome (served from the machine over the local
+The gate cannot slide a browser's bars. Before pack 1 is shown to the founder (PLAN.md section 5, step 6), a
+person opens the built file on one iPhone in Safari and one Android phone in Chrome (served from the machine over the local
 network; nothing is published) and fills this table. It takes about ten minutes. It is a person's act, so it is
 listed in section 9.
 
@@ -1232,16 +1286,19 @@ them. The ones W1 works closest to:
 - The give screen's sticky "Make their plan" bar on a phone (line 765), untouched.
 - The print sheet prints on one A4 page (the `#svh` probe is in the print block's hidden list) and the email image
   is untouched.
-- A press still settles a moment at once. A resize does not (W1-F13), and never did by design: the baseline's
-  resize handler repaints only when the width class changes.
+- A press still settles a moment at once, as at the baseline. A resize does not (W1-F13), and never did by
+  design: the baseline's resize handler repaints only when the width class changes. What a press does on the
+  couple's page while W2's opening is under way is W2's and W3's (ruling J1), not W1's; W1 changes nothing a
+  press does.
 
 ## 9. Founder checkpoints and delegated decisions
 
 W1 assumes no design pick and nothing in it waits on the founder. It works for either order of envelope and
 words and for any seal, so the founder's picks in W2 and W4 are not pre-empted.
 
-**Shown to the founder, rendered, with the next baseline.** Each is a visible change the founder can overturn;
-none blocks W1's merge.
+**Shown as work at the top of pack 1, not asked.** Pack 1 follows plan step 6. Each item is rendered from the
+real file. Each is a delegated decision the founder can overturn; none is a question in the pack, and none holds
+up the reviewer's commit of W1.
 
 1. The phone first screens at 390x664, 360x640 and 375x553, front and back (frame set 1).
 2. The compact turn control on a phone in place of the full-width button, with its sentence shown only where it
@@ -1249,20 +1306,22 @@ none blocks W1's merge.
 3. The phone mint's order, and the compact shelf at 1024x768 and 768x1024 (frame sets 4 and 5).
 4. The dead end with its words first at every width, and the started envelope with no seal fragment (frame
    set 3).
-5. A recorded gap: from W1 until W4, on short phones (360x640, 375x553, 375x629 and 320 wide) the back of the S
-   cover shows the code and Copy code without the brief's one line on what the code is for. W1-X01 holds it red
-   against W4. If the founder would rather not carry the gap, the alternative is to hold the phone sizes that
-   need S out of any showing until W4 lands; W1 does not choose that for the founder.
+5. A recorded gap: from W1 until W4 pass 2 (plan step 14), on short phones (360x640, 375x553, 375x629 and 320
+   wide) the back of the S cover shows the code and Copy code without the brief's one line on what the code is
+   for. W1-X01 (gate OBJ-40, owner W4) holds it against W4 pass 2. The gap is shown and stated, not asked. If the
+   founder raises it, the answer available is to hold the phone sizes that need S out of a showing until W4
+   pass 2 lands; W1 does not choose that for the founder.
 
-**A person's act, not a pick.** The hand check on two real phones (7.8), about ten minutes, before W2's
-explorations are shown. The gate cannot do it. If no person does it, every phone claim in this spec stays
+**A person's act, not a pick.** The hand check on two real phones (7.8), about ten minutes, before pack 1 is
+shown (plan step 6). The gate cannot do it. If no person does it, every phone claim in this spec stays
 "proved in emulation only", and the pass report says so in those words.
 
 **Not built.** V15, hiding the email option until email exists, because it changes brief C6. It needs a ruling,
-not a build.
+not a build, and it is put to the founder in pack 2 (item 2.4), which W5a's passes carry. W1 builds nothing
+for it.
 
-**Delegated decisions**, each recorded by the builder in the lab's notes with its reason. None is a founder
-pick.
+**Delegated decisions**, each recorded by the builder in W1's own section of `gift/gift-h.notes.md` with its
+reason. None is a founder pick.
 
 | # | Decision | Reason |
 |---|---|---|
@@ -1277,7 +1336,7 @@ pick.
 | D9 | The dead end: words first at every width, S on phones, and the started plan's state renamed `env: "used"` with no seal painted | Finding 5 and decision 2. W4 draws the used envelope; W1 only stops painting a fragment. |
 | D10 | From 768 to 1199 the year sits in the left column in a compact form; the fold promise is for the mint, not the give screen at 1024x768 | Finding 26 is about the mint. On the give screen the form comes first. |
 | D11 | The phone mint's order, tiles of 9 and 7 px, and the mint's actions in flow | The only arrangement found that puts the heading, both actions, the seal, the numeral and the square inside 664 and 640 px with 80 squares. A sticky bar there would sit where "Make their plan" was one tap earlier. |
-| D12 | The compact year leaves out the legend's note | It is the one line of the year that is not needed to read the squares, and the full year carries it from 1200. V13's legend stays W5's. |
+| D12 | The compact year leaves out the legend's note | It is the one line of the year that is not needed to read the squares, and the full year carries it from 1200. V13's legend stays W5a's. |
 | D13 | A resize settles nothing; the fit waits for a running moment or turn; the height class changes the page on a desk only | Nothing but a press changes a moment. A phone's bars change the height many times a minute. |
 | D14 | System colour keywords inside the forced-colours block | R12: there is no other way to draw an edge that a forced palette keeps. |
 | D15 | The S envelope is 216 by 306 | Whole pixels for the S card (finding 31). W4 lists the same change; it is made once, here. |
@@ -1288,42 +1347,52 @@ pick.
 
 ## 10. Brief amendments this spec needs
 
-W1 does not edit `gift/GIFT-BRIEF.md`. Every row below is unconditional: it is true from the commit that lands
-W1, and it goes into the brief in the plan's one brief commit, which lands before W1's first commit (W0 carries
-the same commit for its viewport row). No row waits on a pick, and no row is temporary. The authority for each
-is the review finding named, together with the founder's instruction of 3 December 2026 to follow the review's
-recommendations.
+No builder edits `gift/GIFT-BRIEF.md`; Fable 5.2 alone does. Every row below is unconditional: it is true from
+the commit that lands W1, and it goes into the brief in the plan's one brief commit (PLAN.md section 5, step 3),
+which Fable 5.2 writes and which lands before W1's pass starts (step 4). W0 lists the same viewport row and it
+is written once. No row waits on a pick, no row states an answer the founder has not given, and no row is
+temporary. The authority for each is the review finding named, together with the founder's instruction of
+3 December 2026 to follow the review's recommendations. PLAN.md section 9 holds the merged rows (14, 16, 20 to
+25 are these) and wins where its wording differs.
 
 | Rule in the brief | Change | Authority | Trigger | Carried by |
 |---|---|---|---|---|
-| The sizes the build is shot and audited at (390x844 as the only phone) | Add 390x664, 360x640 and 375x553 as gated phone sizes and 320x640 for reflow. `gift/audit-h/elevate.config.json` and `gift/shoot-gift.mjs` follow in W0. | Finding 1 | W1 lands | The plan's brief commit; the same row as W0's |
+| The sizes the build is shot and audited at (390x844 as the only phone) | Add 390x664, 360x640 and 375x553 as gated phone sizes and 320x640 for reflow. `gift/audit-h/elevate.config.json` and `gift/shoot-gift.mjs` follow at W1's review: Fable 5.2 changes them as W6 from the list in W1's pass report (ruling J15). No builder edits either. | Finding 1 | W1 lands | The plan's brief commit; the same row as W0's |
 | Section 6, `redeem`: the phone heading at 28/36 | On a phone where the M card would not otherwise fit, the heading steps to 20/30, and the sub line and the privacy line may sit below the first screen. The length line stays on the page once. | Finding 1; decision 5 | W1 lands | The plan's brief commit |
 | Section 6, `redeem` and `flipped`: a full-width "Turn it over" button and a hint line | On a phone, one compact labelled control under the card. Its sentence is painted where it fits and is always its description. The coarse-pointer hint string is retired. | Minors C-12, R11 | W1 lands | The plan's brief commit |
-| Section 6, `gone`: the envelope at M, object first, a broken seal for a started plan | Words first in the DOM at every width; S under 768; no seal fragment for a started plan. The used envelope's drawing is W4's row. | Finding 5; minor CR-13; decision 2 | W1 lands | The plan's brief commit |
+| Section 6, `gone`. The brief states no order, size or seal for the object here; the envelope at M, the object first and the half seal for a started plan are the baseline's build, and the word "broken" is in the build's header comment and the notes, not in the brief. Whoever writes the step 3 commit quotes the brief's actual sentences | Words first in the DOM at every width; S under 768; no seal fragment for a started plan. The used envelope's drawing is W4's row. | Finding 5; minor CR-13; decision 2 | W1 lands | The plan's brief commit |
 | Section 6, `mint` below 1200, and the notes' "the flight runs only when its seat is on screen" | The phone order of 4.9; the year in the left column from 768 to 1199; compact tiles of 12, 9 and 7 px; the flight always runs. T10's 80 squares is unchanged. | Finding 26 | W1 lands | The plan's brief commit |
 | The colour rule: the 18 colours only | System colour keywords are allowed inside `@media (forced-colors: active)` and nowhere else. | Minor R12 | W1 lands | The plan's brief commit |
 | The size table: the S envelope at 216 by 305 | 216 by 306. | Finding 31 | W1 lands | The plan's brief commit; W4 lists the same row and it is written once |
 | Section 9: "any press settles the moment" | Clarified, not changed: a resize is not an input. It settles nothing, and repaints only when the width class changes. | Section 9 itself | W1 lands | The plan's brief commit |
 
 No change to: C10 and the arrival's budget; section 9's totals and ladders; "opacity and transform only" (read
-strictly, as W0's item 6 does); T4 (tightening code custody is W4's row, minor R16); C6 (V15 is not built).
+strictly, as W0's item 6 does; the plan's row 15 records that reading in the step 3 commit); T4 (tightening code custody is W4's row, minor R16); C6 (V15 is not built).
 
 ## 11. Dependencies, order and size
 
-W1 lands after W0 and before every other workstream that touches a phone layout. One writer at a time.
+The order is PLAN.md section 5, and it wins over anything said here. W1 is step 4: after W0 pass 1 (step 1),
+W0 pass 2 (step 2) and the one commit of unconditional brief amendments (step 3), and before every other pass
+that touches `gift/gift-h.html`. Step 5 is W3 pass 0, step 6 is W2's passes X1 to X3 with pack 1 and the hand
+check, and step 7 is W5a's passes 1 and 2. One writer at a time.
 
 **Needs from W0, before W1 starts.**
 
 - Baseline rects recorded at `89742348` for the elements named in W1-F10, W1-G02 and W1-S07.
-- The new rows of 7.1 accepted into the catalogue with owner W1 (W1-X01 with owner W4), and the three extra
-  phone sizes (393x660, 375x629, 430x740) run for PH-01 and the size floor.
+- The new rows of 7.1 accepted into the catalogue under the ids 7.1 numbers, with owner W1 (W1-X01 as OBJ-40
+  with owner W4), and the three extra phone sizes (393x660, 375x629, 430x740) counted for PH-01 and PH-06.fit
+  from W1's pass on, and for nothing else.
+- **PH-06 gains a clause.** W0's PH-06 keeps its id, its owner KEEP and its baseline pass. W1's size floor is
+  its second clause, PH-06.fit, owner W1 through `ownerFor`, with `fit.sizeFloor` in W0's `fit` block and the
+  `shelf` block of 7.1 beside it.
 - **PH-02 changed.** "The page does not scroll at P2 and P3" cannot hold while the privacy line, which carries
   the length line (decision 5), stays on the page. W1 asks for: no scroll at P1; at P2 to P4 the card, the turn
   control and the action inside the first screen. W2's own skeleton also puts those lines below the first screen.
 - **VEN-11 changed.** Its owner is W1 (finding 26). The seal and both actions join it; the give clause is due at
   D1, D2 and T2 and logged at T1 (D10); the phone give screen has no shelf at the baseline and gains none.
 - **A11Y-07** has owner W1 and asserts order and absent words, never a sentence, so W4 can rewrite the words.
-- **MO-03 and MO-11** keep W3 as owner and are allowed to turn green at W1 (the ratchet then holds them).
+- **MOT-03 and MOT-11** are W1's and are due at `--stage=W1`. So are MOT-06 and MOT-17. MOT-18, the seal's
+  press, is W3's.
 - **HIT-02's report** names `turn-btn` and `copy-code` separately.
 - The palette check skips the forced-colours block.
 
@@ -1335,25 +1404,32 @@ reviewer, and the gate's catalogue is changed by the procedure in W0's 4.11.
 - **W2:** the layout system and the list at the end of 4.3 (the three blocks and the after block, the cap, the
   `afterFit` callback, the names). The started dead end is `env: "used"`. The arrival is untouched, and the
   builder's measurement of the liner over the heading at 390x664 is in W1's pass report for W2 to design
-  against. W2 adds the seal's button to W1-T02's allowed list, and adds `openState` to W1-F13. On a couple's
+  against. W2 adds the seal's button to W1-T02's allowed list, and adds `openState` to W1-F13. W2 re-proves
+  PH-06.fit sealed and opened, and may not lower a floor. On a couple's
   short phone the S envelope hides its "For" label and sets its line at 11 px; W2 and W4 decide what the sealed
   state shows at S.
-- **W3:** `__gift.view()`; the flight now runs at every size, from a 12, 9 or 7 px square, over at most 250 px
-  under 768 and 576 px from 768, with the new square at least 16 px above the resting card on a phone; `.su` is
+- **W3:** `__gift.view()`; the flight now runs at every size, from a 12, 9 or 7 px square, between centres at
+  most 239 px apart under 768 and 538 px apart from 768 (chords; the curved path stays inside W3's 256 and
+  576), with the new square at least 16 px above the resting card on a phone; `.su` is
   in flow; line 1933 is gone and the Copy check's markup is `.chk-w > svg.chk`; lines 124, 125 and 141 are not to
-  be restored; R09's hand-off is kept through the rewrite of `playStart` (gate MO-11). W3 owns the speed limits;
-  W1 changes no time and supplies the lengths.
-- **W4:** the S cover is now on the couple's page on short phones, so it needs the code's line (W1-X01), a 44 px
+  be restored; R09's hand-off is kept through the rewrite of `playStart` (gate MOT-11, which is W1's row and
+  which W3 keeps green). W3 owns the speed limits; W1 changes no time and supplies the lengths.
+- **W4:** the S cover is now on the couple's page on short phones, so it needs the code's line (W1-X01, gate
+  OBJ-40, which is W4's and goes green in W4 pass 2 or is retired by the reviewer, by W0's procedure), a 44 px
   Copy target without the stopgap (W1-T03), and a fit under text spacing. `fitObjects` clears all three step
   classes. `hintText()` and the live sentence in `turn()` hold W1's strings, and `#turn-why` is where W4's words
   go. `env-used` is W4's to draw. W4 calls `fitCouple(true)` after anything that changes the card's height. The
   S envelope is already 306. R05, R16, CR-09 and CR-10 are untouched by W1.
-- **W5:** the compact year and its hooks (`[data-year]`, `[data-ph-row]`); the captions, the legend and the
-  counts are untouched, so V13, V14 and V16 start from the baseline's words. At 1024x768 the left column has
-  about 30 px before the register's new row meets the fold. The handover screen must pass W1-S06 at 320. W5's
-  venue passes need only this from W1, whichever order the plan fixes for W2 to W5.
+- **W5a:** the compact year and its hooks (`[data-year]`, `[data-ph-row]`); the captions, the legend and the
+  counts are untouched, so V13, V14 and V16 start from the baseline's words and are W5a's alone (ruling J16).
+  At 1024x768 the left column has about 30 px before the register's new row meets the fold. The handover screen
+  must pass W1-S06 at 320. W5a's passes are plan step 7 and need only this from W1.
+- **W5b:** an in-flow `.su` (4.6) for the stand-in it rebuilds, and one `main` on the print sheet and the email.
+- **W6 (Fable 5.2):** the list in W1's pass report of the stills, moments, states and sizes the presentation
+  needs (section 5, step 9).
 
-**Order inside W1.** The nine steps of section 5. Each commit carries its own gate wiring.
+**Order inside W1.** The nine steps of section 5. Each step carries its own gate wiring. The builder commits
+nothing; the reviewer commits the pass as one commit.
 
 **Size.** About 320 lines of CSS and markup changed or added and about 150 lines of script, in one file, plus
 the rows, roles and limits of 7.1 in the gate's files. The fit (4.3) and the phone mint (4.9) are the two places
@@ -1363,11 +1439,12 @@ to expect a second pass. Review by eye is the nine frame sets of 7.7.
 
 - The hand check on real phones (7.8) needs a person. Until it is done, `svh` is proved only where it equals the
   window.
-- The line on the code at S (W1-X01) is red until W4.
+- The line on the code at S (W1-X01, gate OBJ-40) is not met until W4 pass 2 (plan step 14).
 - What the sealed S envelope shows a couple on a short phone (no "For", an 11 px line) is W2's and W4's.
 - A phone on its side is not designed (D19).
-- The hint sentence is seen only where it fits (D7). If the founder wants it seen everywhere, the price is a
-  smaller card at 390x664, and that is a pick.
-- V15 waits on a ruling.
-- W0's five changes above (PH-02, VEN-11, A11Y-07, the early greens, the extra sizes) are requests until W0's
-  final catalogue carries them.
+- The hint sentence is seen only where it fits (D7). It is shown as work at the top of pack 1 (section 9,
+  item 2) and is not asked. Seeing it everywhere would cost a smaller card at 390x664; that would be a founder
+  pick, and no pack asks it.
+- V15 waits on the founder's answer in pack 2 (item 2.4).
+- W0's five changes above (PH-02, VEN-11, A11Y-07, the PH-06.fit clause, the extra sizes) are requests until
+  W0's final catalogue carries them.

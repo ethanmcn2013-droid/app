@@ -1,8 +1,8 @@
 # W4 · The object
 
-Baseline: `gift/gift-h.html` at `89742348`. Every line number below is at that commit and was read there. W1, W2
-and W3 land before this workstream's baseline passes, so find each function by name first and treat the line
-number as a hint. Roles, not model names, go into anything committed: "the builder" and "the reviewer".
+Baseline: `gift/gift-h.html` at `89742348`. Every line number below is at that commit and was read there. W1, W3
+pass 0 and W5a land before this workstream's pass 0, and W2 and W3 before its passes 1 and 2 (the order is
+PLAN.md section 5), so find each function by name first and treat the line number as a hint. Roles, not model names, go into anything committed: "the builder" and "the reviewer".
 
 ## 1. Outcome
 
@@ -62,9 +62,9 @@ CR-05 (phone air) is W1's. R07 and MO-14 (box-shadow animated on the seal) are W
 
 Ideas carried: C, first half (the cover is the cover of their plan); "material truth" and "a room with a floor",
 still light only, including the seal's blind impression on the card's face; and W4's part of idea B (the square
-the seal comes to rest in, which W2 lands on and W3 lifts from). Decisions carried: 2 (the seal is the venue's
-square, lifts off whole, keeps its shape, size and place; the ampersand stays on the card), 4 (no line from the
-venue on the card), 5 (no cost sentence in the build; no length line on the object).
+the seal comes to rest in, which W2 lands on and W3 lifts from). The founder's decisions carried (PLAN.md section 3): FD2 (the seal is the venue's
+square, lifts off whole, keeps its shape, size and place; the ampersand stays on the card), FD4 (no line from the
+venue on the card), FD5 (no cost sentence in the build; no length line on the object).
 
 ## 3. Source map
 
@@ -98,7 +98,7 @@ venue on the card), 5 (no cost sentence in the build; no length line on the obje
 | `printCardHTML` 1630, `emailHTML` 1687 | Draw the flat card and envelope | Inherit the flat forms in 4.11; their layout is W5's |
 | `fine` 1732, `hintText` 1733, hint markup in `coupleHTML` 1743 to 1744 | "Your code is on the back…", split by pointer type | New strings by slot (4.2). W1 deletes `fine` |
 | `turnAnim` 1832, `reducedTurn` 1845, `setFace` 1850, `turn` 1874 (live sentence 1891) | The 3D turn and its reduced cross-fade | W3 rebuilds the turn first. W4 adds a `translateZ` prefix to its `.turn` keyframes, one companion for the contact shadow, a snap where W3 clears `.is-turning`, and new live sentences (4.2, 4.5, 4.8) |
-| `startHTML` 1898 (seal at 1900), CSS 560 to 563 `.su-seal` | A whole seal with `.amp` on the stand-in | W5 redraws the stand-in from `sealHTML` |
+| `startHTML` 1898 (seal at 1900), CSS 560 to 563 `.su-seal` | A whole seal with `.amp` on the stand-in | Pass 0 deletes the `.amp` span at 1900 and the `.su-seal .amp` rule at 563 (ruling J4). W5b later removes the old element and draws its square from `sealHTML`, with the hook `data-su-seal` (ruling J5) |
 | `goneHTML` 1940 (envelope at 1946) | `env: "broken"` with a half seal for the started dead end | `env: "used"`: an opened, lined, empty envelope with the seal's bed and no seal |
 | `paint` 1972 (fit at 1979), resize handler 2098 | Fit once after paint | Fit again when the type is in, on resize and when a face's text changes size |
 | `window.__gift` 2105 to 2112 | scenes, scene, replay, settle, at, turn | Adds `ready`, `objFit()`, `sealSeat()` (section 6). `fit()` stays W1's |
@@ -137,16 +137,17 @@ var OBJ = {
 inside its envelope. W1 is the first workstream to lay a page out round the S object, so W1 changes line 159 and
 its own tables already use 216 by 306. W4 finds it done and asserts it (OBJ-04). W2's object-box table for S was
 written against 305 (141.5 to 446.5); with 306 those two figures are whole numbers one pixel apart, and W2's
-builder records them when its pass runs. If pass 1 finds 305 in the file, the build order was not followed: stop
-and report it, do not patch round it.
+builder records them when its pass runs. If a baseline pass of this workstream finds 305 in the file, the build
+order was not followed: stop and report it, do not patch round it.
 
-**Shared names this spec relies on.** The plan's glossary is the authority; these are the names as this spec
-uses them. Where the file as landed uses another name for the same part, section 5.4 says what to do.
+**Shared names this spec relies on.** The rulings in PLAN.md section 8 and the plan's glossary
+(`gift/plan-r2/GLOSSARY.md`) are the authority, in that order; these are the names as this spec uses them. Where
+the file as landed uses another name for the same part, section 5.4 says what to do.
 
 | Name | Owner | What it is |
 |---|---|---|
 | `.obj.is-turning` | W3 | On the card's `.obj` from before the first 3D frame of a turn until its path ends or is replaced |
-| `.o-seal`, with W2's wrappers `.os-x`, `.os-s` | W2 | The envelope layer that holds the one whole seal, above the flap. On the couple's sealed page the seal sits inside W2's button |
+| `.o-sealb`, with W2's wrappers `.os-x`, `.os-s` | W2 (the baseline's name) | The envelope layer that holds the one whole seal, above the flap, beside `.ping`. On the couple's sealed page the seal sits inside W2's button, `#open-seal[data-open]`. There is no `.o-seal` (ruling J3) |
 | `.seal > .seal-sh.is-rest + .seal-sh.is-up + .seal-face` | W4 (4.3) | The one seal component, drawn by `sealHTML(kind)` |
 | `[data-seal-seat]`, `__gift.sealSeat()`, `--ci` | W4 (4.3) | Where the seal rests on the card |
 | `?opened=1`, `__gift.open()` | W2 | The couple's page painted opened; the opening |
@@ -191,7 +192,7 @@ drawn at one unit per CSS pixel with no `viewBox`, so it never scales. `{…}` a
   </pattern></defs>
   <rect width="100%" height="100%" fill="url(#cvf{uid})"/>
   <rect class="cvf-drop" x="{ci+1}" y="{ci+1}" width="{sl}" height="{sl}" rx="{slr}" fill="rgba(17, 17, 17, 0.28)"/>
-  <rect data-own-square data-g="mark" x="{ci}" y="{ci}" width="{sl}" height="{sl}" rx="{slr}" fill="#ffffff"/>
+  <rect data-own-square x="{ci}" y="{ci}" width="{sl}" height="{sl}" rx="{slr}" fill="#ffffff"/>
 </svg>
 ```
 
@@ -262,7 +263,8 @@ if the type says so. The imprint sits at the bottom left: the same physical corn
 bottom right.
 
 Budget from the line heights above, with "Orla & Conor" and both sentences on two lines (three for the told
-sentence at S): the spacer is about 71 px at XL, 54 at M and 29 at S. With a two-line title it is about 31 at XL
+sentence at S): the spacer is about 71 px at XL, 54 at M and 29 at S (about 13 at S once the bookplate's one-line
+note takes its 16). With a two-line title it is about 31 at XL
 and 18 at M; at S it falls under its minimum and the fit in 4.6 takes over. These are estimates from character
 counts. The gate checks the rendered result (OBJ-27).
 
@@ -276,14 +278,25 @@ never under a glyph.
 |---|---|---|---|---|
 | 1, `div.b-row`, flex, `justify-content: space-between`, `align-items: center` | `div.b-lab` and the Copy control | min-height 24 | 24 | 16 |
 | 2 | `div.b-code[data-fit-code]`, mono 400, tracking 0, `white-space: nowrap`, `min-width: 17ch`, `min-height` one line; inside it `i.b-sel` and `span[data-code]` | margin-top 4; 17/24 | 2; 15/20 | 2; 13/18 |
-| 3 | `p.b-note`, sans 400 | margin-top 6; 13/18 | 6; 12/16 | not rendered |
+| 3 | `p.b-note`, sans 400 | margin-top 6; 13/18 | 6; 12/16 | margin-top 0; 11/16, its short form, one line at default spacing (below). On a venue's cover: not rendered |
 
+- **The note at S.** W1 puts the S cover on the couple's page on short phones, and W1's row for it (W1-X01,
+  which is OBJ-40, owner W4) asks for one painted sentence that says what the code is for. So the couple's S
+  cover renders row 3 as one line, `A spare key, for Settings.`: about 140 px of the plate's 148 px measure by
+  character count. The plate grows by 16 px and the spacer (`i.cv-gap`) gives the 16 px back. It is a
+  sentence, so it stays a `p`, and under the text-spacing test it may wrap while the card grows (4.6). OBJ-40 is
+  this spec's and goes green in pass 2. The join audit offered a line that names a web address for this slot; it is
+  not used, because that address is in neither the brief nor the baseline and T4 rules where the link may show.
+  Pass X measures the S cover with this line. If the line does not fit on one line, or if `k` leaves 1 at default
+  spacing with any of OBJ-27's labels, the builder stops and reports it: the reviewer then retires OBJ-40 by
+  W0's procedure with the reason, and the S cover without the line goes to the founder with pack 3. No builder
+  retires the row or shortens the test.
 - Label: mono 400, 11/16, tracking 0.08em, upper case by CSS, `#ffffff`.
 - Copy control: `copyBtn("code", "Copy code", { cls: "is-text" })` as today (weight 600, underlined; 13/18 at XL
   and M, 11/16 at S), plus `position: relative; z-index: 2` and the hit area at 309, `::after { content: "";
   position: absolute; inset: -13px -10px; }` (`-14px -10px` at S). That is 44 px tall and at least 80 px wide. The
   `z-index` is what closes R06: today the code line paints over the lower part of that area. W1's two stopgap
-  rules for this target are deleted in the same commit, and W1's row for it (W1-T03) keeps passing.
+  rules for this target are deleted in the same pass, and W1's row for it (W1-T03, gate HIT-02) keeps passing.
 - The code is written into `span[data-code]` at the first turn to the back, not at paint (R16). `setFace` writes
   it when `to === "back"` and the span is empty; `?scene=flipped` and any paint with `face: "back"` write it at
   once. Before then the span is empty: no filler characters. `min-width: 17ch` and `min-height` hold the row's box
@@ -306,6 +319,7 @@ never under a glyph.
 | Control | `Copy code`, then `Copied` |
 | Code | `VENUE-RCNW6-GFTH8`, exact, never regrouped |
 | Note | `A spare key. If the link ever fails, type it in Settings, under Access code.` |
+| Note at S, the couple's cover | `A spare key, for Settings.` |
 | Imprint | `signal studio` |
 
 The told sentence is finding 9: it says the plan is one of the venue's own, kept for them, with no number. It does
@@ -316,7 +330,8 @@ truth. That a partner joins from inside the plan is said on the start page and i
 
 **The venue's covers.** `back: "couple"` is the design above. `back: "sealed"` is called by the give form's card
 (1340), the mint (1405) and the handover before the press (1540); `back: "venue"` by the handover after it (1540).
-W5 keeps the envelope sealed at handover and removes the turn there. When pass 2 lands, delete any branch of
+W5a (plan step 7, landed before this workstream's baseline passes) keeps the envelope sealed at handover and
+removes the turn there. When pass 2 lands, delete any branch of
 `backHTML` that has no caller left. A branch that still has one is the couple's cover word for word, with these
 differences and no others: the label reads `Their code`; there is no Copy control; `venue` shows the code in row 2
 and, as row 3, `Type it in Signal Studio, in Settings under Access code. It starts one plan.` (today's sentence at
@@ -348,7 +363,8 @@ What differs:
 | What it says | The cover explains itself and survives a screenshot | The names own the cover; the card says less |
 
 A is the recommendation: the note stays with the code it explains, and the hint stays one line on a phone.
-Neither joins the baseline until the founder has seen both (section 9).
+At S, B keeps the one-line note on the bookplate as A does, so OBJ-40 never depends on the phone's hint line
+being painted. Neither joins the baseline until the founder has seen both (pack 3, item 3.1; section 9).
 
 ### 4.2 The hint, and the reason to turn
 
@@ -412,8 +428,12 @@ carries no glyph. The ampersand lives on the card's monogram and nowhere else. I
 change. What changes is what it is made of: a pressed thing, lit from the top left.
 
 **The contract.** Everything under this heading down to "How the seal reads" is one unit, written to be lifted
-whole. W2's opening lands the seal on this seat and W2's exploration files draw this seal, so it has to exist
-before W2's baseline pass. Section 11 says when it lands. Whoever lands it builds it from here word for word.
+whole. W2's opening lands the seal on this seat, so the contract has to exist before W2's baseline passes: it
+lands as pass 0 (plan step 9), directly before W2 B1 (step 10), in the form pack 1 chose. W2's exploration files
+(plan step 6) come before it, so they copy the CSS of this contract verbatim (`.seal`, `.seal-sh`,
+`.seal-sh.is-rest`, `.seal-sh.is-up`, `.seal-face`, `.seal-face::before`, with `border-radius: var(--slr)` on
+the layers) and its seat (`.seat-sq.sq-blind` with `data-seal-seat`); pack 1 items 1.2 and 1.3 are drawn from
+those files. Whoever lands it builds it from here word for word.
 
 `sealHTML(kind)` returns this, where kind is `w` (on the envelope), `k` (kept, on the card) or `f` (the flying
 copy):
@@ -450,7 +470,8 @@ The contract also carries these, and no more:
    blind recipe, `.sq-blind`: `border-radius: var(--slr); background-color: rgba(17, 17, 17, 0.02); box-shadow:
    inset 0 1px 0 rgba(17, 17, 17, 0.08), inset 1px 0 0 rgba(17, 17, 17, 0.06), inset 0 -1px 0 #ffffff, inset -1px
    0 0 #ffffff;`. It is the plate's own recipe (199) one step deeper, so it reads as part of the stationery: a
-   place kept for a stamp. The seat is on every front, in every scene.
+   place kept for a stamp. The seat is on every front, in every scene, in the form with the seat (the declined
+   form is at the end of this section).
 3. **The kept seal.** `objHTML` takes `sealKept`. Not given: no kept seal is drawn (every venue object). `false`:
    `sealHTML("k")` is drawn inside the seat and hidden (`.obj:not(.has-seal) .seat-sq .seal { opacity: 0; }`), the
    couple's sealed page. `true`: the same, and the `.obj` has `.has-seal`, the couple's opened page. Inside the
@@ -462,15 +483,23 @@ The contract also carries these, and no more:
    through the three strings in `SH` (1432). With the layers those strings have nothing to style. Remove the
    `boxShadow` members from both keyframe lists, keep their `transform` members, and add, beside them:
    `A($(".seal-sh.is-up", w), [{ opacity: 1 }, { opacity: 0 }], { d: 80, delay: T.land, e: "travel" });` and
-   `A($(".seal-sh.is-rest", w), [{ opacity: 0 }, { opacity: 1 }], { d: 140, delay: hit, fill: "forwards" });`.
+   `A($(".seal-sh.is-rest", w), [{ opacity: 0 }, { opacity: 1 }], { d: 140, delay: hit });`. The contract sets
+   no fill mode on either line (ruling J36). These two lines are W3 4.3 rows 16 and 18; W3's mint table is the
+   authority for the seal's shadow at contact.
    Delete `SH`. The times are the baseline's, so the contact beat does not move. W3 retimes these two lines with
    the rest of the mint; it does not rebuild them. `flight`'s `.amp` lookup (1523) now finds nothing and its
    `A()` call (1530) returns at 882; W3 deletes the line.
+6. **No ampersand on any seal (ruling J4).** Pass 0 is the one remover. With the layered seal the `.amp` span
+   leaves `sealHTML` and the `.seal .amp` rules go (365 to 367, inside the 364 to 368 deleted above). Also delete
+   the `.su-seal .amp` rule (CSS 563) and the `<span class="amp">` in `startHTML` (1900), and nothing else of the
+   stand-in: its element is W5b's to remove later. OBJ-02 turns green for every seal here; its last clause, the
+   cover's emblem, follows in pass 1. W2 deletes no ampersand.
 
 The contract does not touch the seal's halves, `.o-sealb`, the envelope's construction or any other animation.
 Until W2 removes the halves, `sealHTML` keeps accepting `t` and `b` and appends `BRK` for them as today (1181),
 and their clip paths (372, 373) cut the layered seal exactly as they cut the old one. W2 removes the halves and
-moves the whole seal into `.o-seal` in its own pass; `sealHTML` then knows `w`, `k` and `f` only.
+puts the one whole seal in `.o-sealb`, beside `.ping`, in its own pass; `sealHTML` then knows `w`, `k` and `f`
+only.
 
 **How the seal reads at rest on the card.** An indigo square in the top right of white stock, the one place a
 posted card carries a stamp. It balances the venue's name at the top left and the wordmark at the bottom right,
@@ -495,24 +524,29 @@ part of the envelope and land with it in pass 1.
 panel (`.seal.is-line`, on paper): the face has no fill and `box-shadow: inset 0 0 0 2px #4f46e5`; the die has no
 fill and `box-shadow: inset 0 0 0 1px #4f46e5`; no shadow layers.
 
-**Fallback, if the founder does not want anything added to the front:** no seat; the kept seal comes to rest as
-the hint's marker at 20 px (the `.mk` slot, with `--sl: 20px; --slr: 4px; --sli: 2px; --sir: 2px`), and the
-cover's white square stays where it is. The cover does not change. `?seat=0` in the exploration file shows this,
-and `__gift.sealSeat()` then returns the marker's box.
+**If the founder declines the seat** (pack 1, item 1.2) there is one form: W2's (the seal presses back onto the
+pocket and leaves with the envelope; no kept seal; `sealSeat()` returns null; after the opening settles no seal
+is painted; at Start from the opened front there is no seal to carry, so the still's square fades in over 140,
+and W3's flight from `[data-own-square]` applies only from the back, once pass 2 has landed it (ruling J26)). W4's 20 px marker form is withdrawn, and no spec draws a smaller square (ruling J6). Pack 1
+shows the seat beside this one alternative, both drawn in W2's exploration files (`?seat=0`); this spec's
+exploration file has no `?seat=0`. The cover's white square stays where it is and the cover does not change.
+In that form pass 0 lands the contract without items 2 and 3: no `.seat-sq`, no `padding-right` on `.f-from`,
+no `sealKept`, no `.has-seal`, no `sealHTML("k")` caller, and `__gift.sealSeat()` returns `null` in every
+scene. Items 1, 5 and 6, the layered seal and `.sq-blind` (the beds use it in pass 1) land as written.
 
 ### 4.4 The envelope
 
 One construction for every state: a side-seam envelope with a pointed flap, folded from one sheet, with a lined
 flap and a lined throat. The outer parts, their class names, their boxes and their transform origins do not
 change (`.o-liner`, `.ol-hinge`, `.ol-shape`, `.o-body`, `.ob-seams`, `.o-flap`, `.of-hinge`, `.of-shape`,
-`.o-sealb`, `.o-seal`, `--fd`), so every animation W2 and W3 have written, and every role the gate resolves by
+`.o-sealb`, `--fd`), so every animation W2 and W3 have written, and every role the gate resolves by
 those selectors, keeps working. Only what is inside them changes. No hinge transform (385 to 386) is touched.
 
 ```html
 <div class="o-liner" aria-hidden="true">
   <div class="ol-hinge"><div class="ol-paper"><div class="ol-shape">[linerSVG()]</div></div>
     <svg class="ol-edge"><path data-shape="liner-edge"/></svg></div>
-  <i class="ol-back" data-g="throat"></i>
+  <i class="ol-back"></i>
 </div>
 <div class="o-body" aria-hidden="true">
   <i class="ob-seams"></i><i class="seal-bed is-body sq-blind"></i><i class="ob-thr is-l"></i><i class="ob-thr is-r"></i>
@@ -523,13 +557,16 @@ those selectors, keeps working. Only what is inside them changes. No hinge trans
   <div class="of-hinge"><div class="of-shape"><i class="seal-bed is-flap sq-blind"></i><div class="of-print">[as today]</div></div>
     <svg class="of-edge"><path data-shape="flap-edge"/></svg></div>
 </div>
-<div class="o-sealb" aria-hidden="true"><i class="ping"></i></div>
-<div class="o-seal">[W2's wrappers, and its button on the couple's sealed page] sealHTML("w")</div>
+<div class="o-sealb">[on the couple's sealed page, W2 4.5's wrappers: .os-x > button.seal-btn#open-seal[data-open] > .os-s >] sealHTML("w") <i class="ping" aria-hidden="true"></i></div>
 ```
 
-The whole seal lives in W2's `.o-seal`, above the flap, because it lifts off before the flap moves. `.o-sealb`
-keeps only the mint's `.ping` (377). Leave both where W2 put them. Where W2 has not landed yet (the contract in
-4.3 can precede it), the seal stays where the file has it.
+The whole seal lives in `.o-sealb`, W2's layer and the baseline's name, beside the mint's `.ping` (377) and
+above the flap, because it lifts off before the flap moves. There is one layer and no `.o-seal` (ruling J3): a
+second layer would leave W2's `.env-open .o-sealb` and `.env-used .o-sealb` rules hiding only the ping, and a
+seal would be painted on both dead ends. The layer carries `aria-hidden="true"` in every envelope except the
+one that holds W2's button, where a hidden layer would put the button out of reach; that attribute is W2's to
+write. Leave the layer where W2 put it. Pass 0 lands before W2's baseline passes, and until W2 B1 the seal stays
+where the file has it.
 
 **Corners.** All four are 2 px. Folded paper has crisp corners; the die-cut card inside keeps its 8. `.o-body`
 has `border-radius: var(--er)`; the flap's top corners are rounded 2 px in its path. The pointed top corners over
@@ -615,16 +652,30 @@ absolute; top: 0; height: 1px; width: hypot(calc(var(--ew) / 2), var(--thr)); ba
 0.14); pointer-events: none;`, the left one at `left: 0; transform-origin: 0 0; transform: rotate(atan2(var(--thr),
 calc(var(--ew) / 2)));`, the right one at `right: 0; transform-origin: 100% 0;` with the angle negated.
 
-**The throat must never show the ground.** In W2's opening the flap's inside goes edge-on and W2's timeline row
-12 lets `.o-liner` fall to its settled opacity of 0 at 1860 ms, while the body is still on screen until 2400 (row
-13). With the throat's lining inside `.o-liner`, the V would show the ink ground for 540 ms. Pass 1 lands after
-W2 and makes this one change to W2's timeline, and no other: row 12's hold moves from `.o-liner` to `.ol-hinge`
-(the part that goes edge-on), with `.env-out .ol-hinge { opacity: 0; }` added to the state rules so the hold has
-a settled value to fall to; and `.o-liner` takes exactly what keeps `.o-body` painted until it has left (the same
-keyframes, duration, delay and fill as the body's own hold in W2's code). Row 13's travel already moves
-`.o-liner` with the body. W2's reduced opening gets the same treatment: the liner fades when the body fades.
+**The throat must never show the ground.** W2 owns the timeline, and these are its rows as W2 4.7 numbers
+them. Row 11 holds `.o-liner` opaque through the lay-back (560 from `LAYBACK` 1300, to 1860); row 12, the leave,
+carries `.o-liner`, `.o-body` and `.o-flap` off from `LEAVE` 1280 to 2180, and holds `.o-body` and `.o-flap`
+opaque for that time. Between 1860 and 2180 (320 ms) the liner is free to fall to its settled opacity of 0
+while the pocket is still on screen. `.ol-back` (the throat) stays opaque for that span, so the ground never
+shows through. W4 changes no row and no time in W2's table. Pass 1 lands after W2 and adds what keeps the
+throat painted until 2180, and nothing else. `.ol-back` is a child of `.o-liner`, and a child is never more
+opaque than its parent, so a hold on `.ol-back` alone cannot do it. The addition is therefore two holds and one
+state rule, created in the same call as W2's rows (the call that handles the press), with W2's own constants:
+
+1. `.o-liner`: opacity held at 1, 900 from `LEAVE`, `fill: "backwards"`. The same keyframes, duration, delay and
+   fill as W2's hold on `.o-body` in row 12. It ends at 2180.
+2. `.ol-hinge` (the part that goes edge-on): opacity held at 1, 560 from `LAYBACK`, `fill: "backwards"`, with
+   `.env-out .ol-hinge { opacity: 0; }` added to the state rules so the hold has a settled value to fall to. So
+   the flap's inside is still gone at 1860, as row 11 means it to be.
+
+Row 12's travel already moves `.o-liner` with the body. W2's reduced opening gets the same treatment: the liner
+fades when the body fades. If Start is pressed while the opening runs, the one design is ruling J1: W2's tail
+ends the opening inside `opening.tailMaxMs` (360). The tail is W2's and W4 adds no animation to it. If the
+tail as landed keeps the pocket painted for any frame with the ground in the V, the builder reports it to the
+reviewer and does not edit the tail.
 OBJ-38 checks the result at every sampled time, so the mechanism may differ from this paragraph if W2's code as
-landed needs it to, as long as that row passes and no W2 assertion changes its expected value.
+landed needs it to, as long as that row passes, no time in W2's table moves and no W2 assertion changes its
+expected value.
 
 **Seams.** Two vertical seams, `--sm` in from each side, drawn by one real element so the gate's `env-seams`
 role (`#card .ob-seams`) keeps resolving and finds it painted while sealed:
@@ -663,8 +714,9 @@ for `broken` and for `is-lined`; neither may remain. The image label for the sta
 opened envelope with nothing inside`: this spec changes no label.
 
 All decorative envelope layers have `pointer-events: none` (`.o-liner` and everything in it, `.ob-seams`,
-`.ob-thr`, the beds, `.of-bands`, `.of-edge`, `.ol-edge`, `.o-sealb`). W1 fixes the dead tap zone; do not bring
-it back.
+`.ob-thr`, the beds, `.of-bands`, `.of-edge`, `.ol-edge`, and `.o-sealb` as at 360). W2's button inside
+`.o-sealb` takes its own pointer events by W2's rule, which this spec leaves alone. W1 fixes the dead tap zone;
+do not bring it back.
 
 ### 4.5 Crisp at rest
 
@@ -765,8 +817,9 @@ changes nothing makes no mutation.
 4. **At the cap, or at 1.28, and still over.** Add `.is-tight`, which sets the told sentence, the note and the venue's
    sentence one ramp step down (13/18 to 12/16; 11/16 stays), and allow the title one more step. That is the
    end: the proportion is never changed. An earlier draft let the height alone grow to 1.48. That is not built:
-   T9 gives the object one proportion, and 1.48 sits 0.02 from the band T3 forbids. W0's OBJ-05 would allow it
-   under 768 wide; this spec does not use the allowance. If a face still overflows here, OBJ-26 fails at that
+   T9 gives the object one proportion, and 1.48 sits 0.02 from the band T3 forbids. The card is 1.41 within 0.02
+   at every size and under text spacing, and the looser allowance below 768 is removed from the gate (ruling
+   J19); OBJ-05 and OBJ-26 read that one figure. If a face still overflows here, OBJ-26 fails at that
    viewport, and the builder reports the measured heights to the reviewer and does not stretch the card.
 5. **Shapes.** `--flap`, `--flap-in`, `--lx`, `--ly`, the two edge paths (4.4) and the field's pattern `width`
    and `height` (4.1), from the settled size.
@@ -861,8 +914,9 @@ The font string is built from three longhands because the computed `font` shorth
 from", is set as a mono capital label (`.f-k`, 202). The review asks for it in Geist. The front is a face the
 founder asked to keep, so this is shown, not assumed: `?greet=sans` in the exploration file sets `.fk-l` in Geist
 400, 13/18, sentence case, tracking 0, `rgba(17, 17, 17, 0.62)`, with the S short form (`.fk-s`) unchanged. It
-joins the baseline in pass 2 only if the founder says so (section 9). If it does, the front's line boxes change
-by 2 px at XL and M and KEEP-02's expected rect for that line is updated in the same commit.
+joins the baseline in pass 2 only if the founder says so (pack 3, item 3.5; section 9). If it does, the front's
+line boxes change by 2 px at XL and M and KEEP-02's expected rect for that line is updated in the same pass, by
+W0's procedure.
 
 ### 4.8 Light
 
@@ -878,8 +932,8 @@ face.
 | The indigo bounce | `.obj-glow` (162 to 163) | As today, but never under a sealed envelope, below |
 
 **Two rooms, because two things stand on the floor.** `objHTML` writes, after `.obj-light` and before
-`.obj-glow`, each `aria-hidden` and each holding one `.obj-floor` and one `.obj-contact`, all four layers with
-`data-g="light"`:
+`.obj-glow`, each `aria-hidden` and each holding one `.obj-floor` and one `.obj-contact`. No layer carries an
+attribute for the gate: the gate's role `light` finds the rooms and their layers by class (section 7.1):
 
 | Room | Written when | Place | Shown when |
 |---|---|---|---|
@@ -913,12 +967,17 @@ couple's page the glow is already W2's (0 while sealed, raised when the liner sh
    at(p.o0) }], { d: 140, fill: "backwards" })`, with W2's own `at()` and plan `p`. The envelope's contact
    shadow leaves as the envelope starts to move; it does not follow it down.
 3. As the card arrives: `A(cardRoom, [{ opacity: 0 }, { opacity: 1 }], { d: 560, delay: RISE, fill: "both" })`,
-   with W2's `RISE` (1120), the delay of the row that brings the card to its place. In W2's reduced opening the
-   card's room takes the keyframes and timing W2 gives `.obj-glow` there.
+   with W2's `RISE` (1120), the delay of the row that brings the card to its place (W2 4.7 row 9). In W2's
+   reduced opening the card's room takes the keyframes and timing W2 gives `.obj-glow` there.
+
+Both are created in the call that handles the press, with W2's rows. The envelope's room ends at 140 and the
+card's at 1680; nothing of W4's runs after W2's 2400.
 
 **The turn.** One companion, built like the row W3 writes for `.obj-glow`: the same sampler, duration and
 offset, target `.obj-room.is-card .obj-contact`, value `{ transform: "scaleX(" + (1 - 0.9 * k) + ")", opacity: 1
-- 0.5 * k }` for W3's own k. The contact shadow narrows with the card and comes back; the floor's lit patch does
+- 0.5 * k }` for W3's own k. It goes through W3's helper, `sampled(name, el, d, delay, fn, o)`, with the name
+W3 passes for `.obj-glow` on that turn (`turn` or `turn-back`); W4 adds no name to the closed list of sampled
+paths (ruling J2). The contact shadow narrows with the card and comes back; the floor's lit patch does
 not move. The review's ruling stands: no highlight moves with the turn. If the reviewer reads the ruling as
 covering this shadow, delete the companion; nothing else depends on it.
 
@@ -957,11 +1016,12 @@ is shown at 390 by 664 and at 1440 by 900:
 
 Neither joins the baseline in this workstream. The founder's ruling of 3 December is that no cost sentence is
 shown, and T2 bans the price words a sentence like these would need or sit beside; showing one needs a new
-ruling from the founder and an amendment to T2 written by whoever lands it. This spec asks for neither. It only
-makes sure the question can be answered by looking.
+ruling from the founder and an amendment to T2, which only the reviewer writes. This spec asks for neither. It
+only makes sure the question can be answered by looking (pack 3, item 3.7: to read, not to pick). Because
+neither is in the build, neither has an entry in `gate/proposals.json`, which never holds a cost candidate.
 
 **What happens after the 18 months** has no wording anywhere in this plan and no owner. W4 designs none. It is
-put to the founder as a question, with no candidate (section 9).
+put to the founder as a question, with no candidate, beside item 3.7 (section 9).
 
 ### 4.11 Flat and outline forms (T9)
 
@@ -980,7 +1040,9 @@ print scene. The email and print layouts are W5's. For W5's print panel, which d
 inherits the seat as a hairline; the seal has the outline form in 4.3 (`.seal.is-line`); and the cover has an
 outline form, `.obj.is-line .face-back`, with no fill, a 1 px `#4f46e5` edge, pressed squares as 1 px `#4f46e5`
 outlines at 0.5 alpha with no floor, the own square as a 2 px `#4f46e5` outline, and all cover text in `#111111`.
-W5 decides whether its panel uses it.
+W5b decides whether its panel uses the cover's outline. For the seal there is one outline drawing: W5b's panel A
+draws `sealHTML("w")` with the class `is-line` added, inside its `<i data-print-seal>`, and builds no second one
+by hand.
 
 ### 4.12 Reduced motion, keyboard, screen reader
 
@@ -997,27 +1059,46 @@ W5 decides whether its panel uses it.
 
 ### 5.1 Passes, in this order
 
+The order is PLAN.md section 5, and it wins over anything here. This workstream's passes are plan step 8 (pass
+X), step 9 (pass 0), step 13 (pass 1) and step 14 (pass 2 and its fix pass).
+
 | Pass | Where | What | When |
 |---|---|---|---|
-| X, exploration | `gift/explore/w4-cover.html`, a new self-contained file. It copies the object's CSS and the functions it needs, and addresses the type at `../../fonts/`. It never imports from, links to or edits the baseline | Section 5.2 | Any time after W0. It touches no shared file, so it can run beside the baseline queue. It must be done before founder pack B |
-| 0, the contract | `gift/gift-h.html`, one commit | The contract in 4.3 and nothing else: `--ci` and `OBJ`; the layered seal and `sealHTML` kinds; the seat; `sealKept` and `.has-seal`; `__gift.sealSeat()`; the mint's two contact lines | After the founder has answered pack A (the seat changes a face the founder asked to keep), and directly before W2's baseline pass. The same writer may build it as step 1 of W2's pass. If the founder declines the seat, the contract lands in its `?seat=0` form: no seat, and `sealSeat()` returns the hint marker's box |
-| 1, baseline | `gift/gift-h.html` | In this order: 4.5 crisp; 4.4 envelope with the beds, and the one change to W2's timeline; 4.8 light with the rooms; 4.7 monogram; 4.6 elastic and the change from `p` to `div`; 4.9 caption; the marker's alignment and colour in 4.2; 4.11 flat and outline forms. The cover keeps today's layout for this pass with three interim changes: `.cv-brk` and the `::after "&"` on `.cv-imp` are removed, leaving the blind square alone; the `&` is removed from the stand-in's seal (`.su-seal .amp`, 1900 and its rule), so OBJ-02 is whole; and every cover line that is not a sentence becomes a `div` | After W3 |
-| 2, baseline | `gift/gift-h.html` | The cover the founder picked (4.1), with W1's two stopgap rules deleted; the hint and live strings (4.2); the code written at the first turn; the cost slot (4.10); the greeting in sans only if the founder said so (4.7) | After the founder has answered pack B |
-| Fix | `gift/gift-h.html` | Whatever the reviewer's findings on this workstream need | After the review |
+| X, exploration | `gift/explore/w4-cover.html`, a new self-contained file. It copies the object's CSS and the functions it needs, and addresses the type at `../../fonts/`. It never imports from, links to or edits the baseline | Section 5.2 | Plan step 8, after W5a's passes (step 7). It needs only W0 and W1 and touches no shared file. It is followed by pack 3, which is answered before step 14 |
+| 0, the contract | `gift/gift-h.html`, one pass | The contract in 4.3 and nothing else: `--ci` and `OBJ`; the layered seal and `sealHTML` kinds; the seat; `sealKept` and `.has-seal`; `__gift.sealSeat()`; the mint's two contact lines; and the ampersand off every seal: delete `.seal .amp`, `.su-seal .amp` (CSS 563) and the span in `startHTML` (1900). OBJ-02 turns green for the seal here | Plan step 9: after the founder has answered pack 1 (item 1.2: the seat changes a face the founder asked to keep), and directly before W2's baseline passes (step 10). Pass 0 is its own pass, with its own builder and its own review. It lands in the form pack 1 chose: if the founder declines the seat, the declined form in 4.3 (no seat, no kept seal, and `sealSeat()` returns null) |
+| 1, baseline | `gift/gift-h.html` | In this order: 4.5 crisp; 4.4 envelope with the beds, and the two holds that keep the throat painted in W2's opening; 4.8 light with the rooms; 4.7 monogram; 4.6 elastic and the change from `p` to `div`; 4.9 caption; the marker's alignment and colour in 4.2; 4.11 flat and outline forms. The cover keeps today's layout for this pass with two interim changes: `.cv-brk` and the `::after "&"` on `.cv-imp` are removed, leaving the blind square alone, so OBJ-02 is whole; and every cover line that is not a sentence becomes a `div`. The stand-in's ampersand is already gone (pass 0) | Plan step 13: after W3's passes (step 11) and panel one (step 12) |
+| 2, baseline | `gift/gift-h.html` | The cover the founder picked (4.1), with W1's two stopgap rules deleted; the hint and live strings (4.2); the code written at the first turn; the cost slot (4.10); the greeting in sans only if the founder said so (4.7) | Plan step 14: after pass 1, and after the founder has answered pack 3 |
+| Fix | `gift/gift-h.html` | Whatever the reviewer's findings on pass 2 need. A returned pass gets at most two fix passes (PLAN.md section 10) | Plan step 14, after the review of pass 2. W5b's passes (step 15) follow it |
+
+**The pass contract (PLAN.md section 6).** Each pass is one reviewable change. The builder commits nothing,
+pushes nothing and opens no pull request; the reviewer commits the pass as one commit once the gate is green.
+The builder never edits `GIFT-BRIEF.md`, `gift/shoot-gift.mjs`, `gift/build-hybrid.mjs` or
+`gift/audit-h/elevate.config.json`: it lists in its report the stills, moments, states and sizes the
+presentation needs, and the reviewer applies them. A builder of this workstream may change `gift/gift-h.html`
+(passes 0, 1, 2 and the fix), `gift/explore/w4-cover.html` (pass X), its own rows in `gift/gate/` by W0's
+procedure (W0 4.11), and this workstream's own section of `gift/gift-h.notes.md`. Red-first proof uses
+`--rev=<the commit the pass started from>`.
+
+**Stages (ruling J7).** Pass 0 is reviewed with `node gift/check-gift.mjs --stage=W4-0`, pass 1 with
+`--stage=W4-1`, pass 2 and its fix with `--stage=W4-2`. The exploration file is run with W0's command for a
+file under `gift/explore/` (W0 4.9); it holds no baseline rows.
 
 Run `gift/check-gift.mjs` after each item of pass 1. The crisp change touches every later screenshot, so it goes
-first. Each pass ends with every row this spec names for it green, no row that passed before it red, and the
-notes updated (`gift/gift-h.notes.md`: the sizes table, the tokens, the state names, what was measured).
+first. Each pass ends with every row this spec names for it green, no row that passed before it red, and this
+workstream's section of the notes updated (`gift/gift-h.notes.md`: the sizes table, the tokens, the state names,
+what was measured).
 
 ### 5.2 What the exploration page shows
 
 One static page per query, no motion beyond the existing turn. It obeys every Ink rule, so the audit can run on
-it. Every string that awaits the founder carries `data-proposal`.
+it. Every string that awaits the founder carries `data-proposal="<id>"` with the ids in 7.1. This file feeds
+pack 3. Pack 1's frames of the seat, of the form with no seat (`?seat=0`) and of the seal's pressed face come
+from W2's exploration files, which copy the contract in 4.3; this file has no `?seat=0`.
 
 | Query | Shows |
 |---|---|
-| `?cover=a`, `?cover=b` | The cover at XL and M with "Orla & Conor", with `?names=0`, with "Siobhán-Áine & Maximilian", and flat; the hint line for the showing face |
-| default, and `?seat=0` | The front with the seat empty and with the kept seal, at XL, M and S; and the fallback with no seat |
+| `?cover=a`, `?cover=b` | The cover at XL and M with "Orla & Conor", with `?names=0`, with "Siobhán-Áine & Maximilian", and flat; the hint line for the showing face. Also the S cover with its one-line note (4.1), with the same three name sets, and the measured `k` of each printed beside it |
+| default | The front with the seat empty and with the kept seal, at XL, M and S. If pack 1 has already declined the seat, the front as it is today |
 | `?greet=sans` | The front with the venue's greeting in Geist beside today's, at XL and M |
 | `?cost=1`, `?cost=2` | The couple's page with each candidate sentence after the length line, at 390 by 664 and 1440 by 900 |
 | `?flat=1` | Front, cover, envelope and seal in the flat form |
@@ -1038,8 +1119,10 @@ it. Every string that awaits the founder carries `data-proposal`.
    words, which sit below the throat.
 5. **`.ol-back` goes inside `.o-liner`, and the liner must outlast the body.** Outside the liner, the throat's
    lining would stay behind when the liner moves, and the dead ends would show indigo where grey is meant. Inside
-   it, W2's row 12 would hide it 540 ms before the body leaves, so make the one timeline change in 4.4. The tell
-   is OBJ-38: a frame around 2000 ms with ink showing in the V.
+   it, W2 4.7 row 11 holds `.o-liner` opaque only until 1860, and row 12 carries `.o-liner`, `.o-body` and
+   `.o-flap` off from 1280 to 2180: for 320 ms the liner is free while the pocket is still on screen. Keep the
+   throat opaque for that span with the two holds in 4.4. W4 changes no time in W2's table. The tell is OBJ-38:
+   a frame around 2000 ms with ink showing in the V.
 6. **`.is-turning` is W3's.** Do not add a second class for 3D, do not wrap W3's animations, and do not change
    the guard on its removal. Never set it under reduced motion. If a card turns flat, as a face that squashes and
    mirrors with no depth, an animation is rotating `.turn` without the class: find the caller (4.5).
@@ -1075,7 +1158,7 @@ it. Every string that awaits the founder carries `data-proposal`.
 20. **Only sentences are `p`, and a `div` gets no new margin.** After the change, compare every face's rects at
     default spacing with the rects before it: none may move (OBJ-31, OBJ-27).
 21. **Keep W2's and W3's targets.** Do not rename or re-parent `.o-liner`, `.ol-hinge`, `.ol-shape`, `.o-flap`,
-    `.of-hinge`, `.of-shape`, `.o-body`, `.ob-seams`, `.o-sealb`, `.o-seal`, `.seal`, `.turn`, `.lift`,
+    `.of-hinge`, `.of-shape`, `.o-body`, `.ob-seams`, `.o-sealb`, `.seal`, `.turn`, `.lift`,
     `.rest-edge`, `.obj-light`, `.obj-glow`. If one of their animations reads a class this spec deletes (`.amp`
     in a seal), delete that call; do not keep the class alive.
 22. **Snap only at rest.** `snapObjects` must not write `translate` while anything on or above the object is
@@ -1090,10 +1173,12 @@ it. Every string that awaits the founder carries `data-proposal`.
 
 ### 5.4 If the file you find differs from this spec
 
-W1, W2 and W3 will have changed the file. Their specs win on layout, the opening and motion. On names, the
-plan's glossary wins over every spec, this one included: where the glossary gives a part another name than this
-spec uses (the seal's raised shadow layer is `.seal-sh.is-up` here; W3's draft called the pair `.sh-air` and
-`.sh-rest`), use the glossary's name, apply this spec's values, and say so in the notes. Where another
+W1, W3 pass 0 and W5a will have changed the file before pass 0, and W2 and W3 before pass 1. Their specs win on
+layout, the opening and motion. On names, the rulings in PLAN.md section 8 and then the plan's glossary win over
+every spec, this one included: where they give a part another name than this spec uses, use that name, apply
+this spec's values, and say so in the notes. Ruling J3 fixes the seal's names: the layer is `.o-sealb`, the
+raised shadow is `.seal-sh.is-up` and the resting one `.seal-sh.is-rest`; an earlier draft of W2 wrote
+`.is-lift` and one of W3 wrote `.sh-air` and `.sh-rest`, and none of those is built. Where another
 workstream has already built something this spec describes, keep what is there and apply this spec's values to
 it. Where one of them contradicts this spec on the object's look, stop and record the conflict in the notes for
 the reviewer to rule on. Do not pick silently.
@@ -1103,17 +1188,17 @@ the reviewer to rule on. Do not pick silently.
 | Name | Kind | Meaning |
 |---|---|---|
 | `?flat=1` | Query, baseline | Renders the current scene's object with `.is-flat`, for stills. Changes nothing else |
-| `?cover=a`, `?cover=b`, `?seat=0`, `?greet=sans`, `?cost=1`, `?cost=2`, `?mint=0`, `?mint=1` | Query, `gift/explore/w4-cover.html` only | Section 5.2. None exists in the baseline |
+| `?cover=a`, `?cover=b`, `?greet=sans`, `?cost=1`, `?cost=2`, `?mint=0`, `?mint=1` | Query, `gift/explore/w4-cover.html` only | Section 5.2. None exists in the baseline. `?seat=0` is W2's, in its exploration files (ruling J6) |
 | `window.__gift.ready` | Promise | Resolves when the type is in and the fit has run on the painted scene. Every gate waits on it |
 | `window.__gift.objFit()` | Function | Runs the object's fit now (through `fitCouple(true)` on a couple scene, so the page's fit follows). Returns one record per object: `{ size, k, cw, ch, ew, eh, grown, tight, title, code, squares }`, sizes in px, `title` and `code` the font sizes in use, `squares` the count of whole squares on the cover (15) or null |
-| `window.__gift.sealSeat()` | Function | Where the kept seal rests on the couple's card: `{ x, y, width, height, inCard: { x, y } }`, the first four in viewport px for the page as it is now, `inCard` the seat's offset from the card face's top left, which no transform changes. `null` when the scene has no couple's card. W2 lands the seal on it and W3 lifts from it. In the `?seat=0` form it returns the hint marker's box |
+| `window.__gift.sealSeat()` | Function | Where the kept seal rests on the couple's card: `{ x, y, width, height, inCard: { x, y } }`, the first four in viewport px for the page as it is now, `inCard` the seat's offset from the card face's top left, which no transform changes. `null` when the scene has no couple's card. W2 lands the seal on it and W3 lifts from it. If the founder declined the seat it returns `null` in every scene; at Start from the opened front there is then no seal to carry and the still's square fades in over 140, and W3's flight from `[data-own-square]` applies only from the back, once pass 2 has landed it (rulings J6, J26). Lands in pass 0 |
 | `window.__gift.fit()` | Function, W1's | Unchanged. W4 neither renames it nor adds to its record |
 | `objHTML({ sealKept })` | Option | Not given: no kept seal. `false`: drawn in the seat and hidden. `true`: drawn, and the `.obj` has `.has-seal` |
 | `objHTML({ env: "used" })` | Option | The opened, lined, empty envelope with the seal's bed. One value, no alias |
 | `sealHTML("w" \| "k" \| "f")` | Function | Envelope seal, kept seal, flying copy. `"t"` and `"b"` are accepted only until W2 removes the halves |
 | `OBJ`, `flapPath`, `flapEdge`, `fitObject`, `refit`, `snapObjects`, `ink`, `GRAM_GUARD` | Internals | As defined in 4.0, 4.4, 4.5, 4.6, 4.7 |
 | `[data-seal-seat]` | Hook | The blind seat on the front |
-| `[data-own-square]` | Hook | The white square on the cover. It also carries `data-g="mark"` |
+| `[data-own-square]` | Hook | The white square on the cover. The gate's roles `mark` and `their-square` point at it; it carries no attribute for the gate |
 | `[data-cover-field]` | Hook | The cover's field SVG |
 | `[data-told]`, `[data-key]`, `[data-code]` | Hooks | The told sentence; the bookplate; the span the code is written into |
 | `[data-cost]` | Hook | The empty slot for a cost sentence, on the couple's page |
@@ -1128,10 +1213,13 @@ the reviewer to rule on. Do not pick silently.
 | `.seal-face`, `.seal-sh.is-rest`, `.seal-sh.is-up`, `.seat-sq`, `.sq-blind`, `.seal-bed.is-body`, `.seal-bed.is-flap` | Elements | The seal's layers, the seat and the beds |
 | `--ci`, `--fp`, `--er`, `--thr`, `--sm`, `--li`, `--lx`, `--ly`, `--flap`, `--flap-in` | Tokens on `.obj` | 4.0 and 4.4 |
 
-Removed by this workstream: `.cv-imp`, `.cv-brk`, `.brk`, `.seal .amp`, `.su-seal .amp`, `--bp`, `BRK`, `SH`, the
-svg form of `.ob-seams`, rule 183, rule 330. Never built, though an earlier draft named them: `.is-3d`, `in3D`,
-`.ob-paper`, `.ol-lining`, `.seal-sh.is-lift`, an alias for `env: "broken"`, a height-only growth to 1.48, a
-second `ResizeObserver`, an object record under the name `fit()`.
+Removed by this workstream: `.seal .amp`, `.su-seal .amp`, the `.amp` span in `startHTML` and `SH` (pass 0);
+`.cv-brk`, the `::after "&"` on `.cv-imp`, the svg form of `.ob-seams`, rule 183, rule 330 (pass 1); `.cv-imp`
+and `--bp` (pass 2). `.brk` and `BRK` go with the halves in W2 B1, and OBJ-17 asserts they are gone. Never
+built, though an earlier draft
+named them: `.is-3d`, `in3D`, `.ob-paper`, `.ol-lining`, `.seal-sh.is-lift`, `.o-seal`, any `data-g` attribute,
+the 20 px marker form of the kept seal, a smaller seat, an alias for `env: "broken"`, a height-only growth to
+1.48, a second `ResizeObserver`, an object record under the name `fit()`.
 
 ## 7. Acceptance
 
@@ -1148,29 +1236,76 @@ device pixel ratio 1.
   elements and classes those roles point at (`.o-body` keeps its own ground, `.ol-shape` stays the painted
   liner, `.ob-seams` stays a real element, `.cv-wm` and `.b-code` keep their classes, the title keeps
   `[data-b="names"]`).
+- **No attribute for the gate.** The build carries no `data-g` anywhere (ruling J14). Roles in
+  `gate/selectors.json` are the only link between the gate and the build, and every role below selects by class
+  or by a hook the build already needs (`data-own-square`, `data-seal-seat`, `data-cover-field`).
 - **One role moves.** `mark` was the cover's cracked emblem. That subject is designed away, and the cover's mark
-  is now the white square, which carries `data-g="mark"`. OBJ-03 keeps its id, method and limit and reads the
-  new mark; it is not retired, because its method applies unchanged.
-- **New roles**, added to `gate/selectors.json` in the pass that first draws them: `their-square` (`#card
-  [data-own-square]`), `one-of-yours` (`#card [data-told]`), `seal-seat` (`#card [data-seal-seat]`), `seal-kept`
-  (`#card .seal.is-k`), `bookplate` (`#card [data-key]`), `cover-field` (`#card [data-cover-field]`), `cost-slot`
-  (`[data-cost]`), `floor` (`.obj-floor`), `contact` (`.obj-contact`), `throat` (`#card .ol-back`), `seal-bed`
-  (`.seal-bed`). The floor and contact layers and the two rooms carry `data-g="light"`, so W0's rows that set
-  light aside treat them as light.
+  is now the white square. Pass 2 edits the role in `gate/selectors.json` to `#card [data-own-square], #card
+  .cv-imp`: the first half is the new mark, and the second keeps the proof run on `89742348` resolving the old
+  emblem. OBJ-03 keeps its id, method and limit and reads the new mark; it is not retired, because its method
+  applies unchanged.
+- **One role grows.** `light` (`.obj-light, .obj-glow` at W0) gains `.obj-room, .obj-floor, .obj-contact` in
+  pass 1, so W0's rows that set light aside treat the rooms and their layers as light.
+- **Roles this workstream owns.** A role is written once, by the workstream that lands it first. Where W0's map
+  (W0 4.6) already holds one of these, its selector there stands and the pass that first draws the element makes
+  it resolve without writing it again; otherwise that pass adds it by W0's procedure. Pass 0: `seal-seat`
+  (`[data-seal-seat]`), `seal-kept` (`.seal.is-k`). W2 adds neither a `seal-place` nor a second `seal-kept`: its
+  rows read these two. Pass 1: `floor` (`.obj-floor`), `contact` (`.obj-contact`), `throat` (`#card .ol-back`),
+  `seal-bed` (`#card .seal-bed`). Pass 2: `their-square` (`#card [data-own-square]`), `one-of-yours`
+  (`[data-told]`), `bookplate` (`[data-key]`), `cover-field` (`#card [data-cover-field]`), `cost-slot`
+  (`[data-cost]`).
 - **`gate/indigo.json`** gains, each with its reason: `.seal-face` and its die (the seal), `.cv-key` (the
   bookplate), `.cvf-floor` in the flat form, `.ol-back` (the throat), `.seal.is-line` and `.obj.is-line` (print
   outlines).
-- **`gate/limits.json`** gains one block, and changes no existing number: `"object": { "growMax": 1.28,
-  "fieldWhole": 15, "fieldForbidden": [16, 17, 23, 24, 25, 56, 57, 80], "fieldContrast": [1.15, 1.32],
-  "textBackdropLumMax": 0.183, "seatClearPx": 8, "hitMinPx": 44, "roomBesideMax": "2e" }`.
-- **Proposals.** In the exploration file the told sentence, the note, the hint strings, `Your wedding plan`,
-  both cost candidates and the sans greeting carry `data-proposal`. A string joins the baseline only after the
-  founder has approved it, and joins without the attribute; OBJ-22 pins the approved wording.
+- **`gate/limits.json`.** W0 owns the file and every key name; this workstream owns the values below (ruling
+  J8). Nothing is renamed or removed and no existing number changes. The block this spec asks W0's catalogue to
+  carry is `"object": { "growMax": 1.28, "fieldWhole": 15, "fieldForbidden": [16, 17, 23, 24, 25, 56, 57, 80],
+  "fieldContrast": [1.15, 1.32], "textBackdropLumMax": 0.183, "seatClearPx": 8, "roomBesideMax": "2e" }`. The
+  names are fixed in the pass brief; where W0's file names one of these otherwise, W0's name stands and this
+  spec's value goes under it. One key per number: the 44 px target is W0's `hit.minTarget`, the proportion is
+  W0's `fit.aspect` within `fit.aspectTolerance`, and the mark's contrast is W0's `contrast.mark`; this spec adds
+  no second key for any of them.
+- **Proposals (ruling J14).** Proposals carry `data-proposal="<id>"` wherever they are drawn. This workstream's
+  are drawn only in the exploration file, with these ids: `w4-told` (the told sentence and its two alternates,
+  one at a time), `w4-note` and `w4-note-s` (the spare-key note and its short form at S), `w4-hint-wide` and
+  `w4-hint-phone` (the two hint strings), `w4-title-off` (`Your wedding plan`), `w4-live` (the live sentences),
+  `w4-greet` (the greeting in Geist), `w4-cost-1` and `w4-cost-2`. The builder lists them in the pass report.
+  The live sentences are only spoken, so they cannot carry the attribute (ruling J33): they are listed in the
+  pass report, and if one is ever in the baseline before pack 3 answers it, it has an entry in
+  `gate/proposals.json` marked `spoken`.
+  None has an entry in `gate/proposals.json`, because no element of the build carries the attribute and COPY-10
+  pairs each entry with an element of the build. A string joins the baseline only after pack 3 approves it, and
+  then without the attribute; it is entered in `gate/copy-lock.json` in the commit the reviewer makes for
+  pass 2, and OBJ-22 pins the approved wording. Pass 2 replaces the live sentence W1 wrote in `turn()`. W1's entry
+  `w1-turn-live` in `gate/proposals.json` is not this workstream's row: the builder names it in the pass
+  report and the reviewer removes it in the same pass, so COPY-10 stays green. `w1-gone-label` is W1's and
+  is not touched here. If a baseline pass of this workstream ever has to show a sentence the founder has not yet
+  answered, that sentence carries its `data-proposal` id in the build and has an entry of the same id in
+  `gate/proposals.json`, as every other workstream's do.
 - **Baseline status.** Each new row is recorded in `gate/expect-baseline.json` at `89742348` with the status in
-  its last column, by whoever merges the catalogue. Ids OBJ-17 to OBJ-39 are proposed here in order; if the
-  merged catalogue has used any of them, the next free ids are taken and this table's order is kept.
-- **Retired by this spec:** none of W0's rows. W1's and W2's rows that this workstream's work could move are
-  named in section 8 with what happens to each.
+  its last column, by W0's procedure. OBJ-17 to OBJ-39 are reserved as numbered, and W1-X01 is OBJ-40, owner W4
+  (ruling J12). No builder picks a next free id: an id is never reused and new ids are fixed in the pass brief.
+  Three of these rows measure something another row also measures, and the figure is stated once: the
+  proportion clause of OBJ-26 is OBJ-05's, the slot clause of OBJ-36 is the `cost-slot` clause of COPY-05, and
+  the opened rect clause of OBJ-37 is OPEN-13's (owner W2, due once W2 lands the seal on the seat pass 0
+  defined). Each keeps its id and its other clauses, and where two rows read one figure they read the same
+  limits key.
+- **Stages (ruling J7).** W0's catalogue gives each of this workstream's rows the owner `W4-0`, `W4-1` or
+  `W4-2`: the first pass after which every clause of the row can be green. W0's own rows (OBJ-01 to OBJ-16)
+  have the owners W0 section 7 gives them: OBJ-02 is `W4-0` for every seal and the stand-in and `W4-1` for the
+  cover's mark; OBJ-04, OBJ-05, OBJ-06, OBJ-08, OBJ-10 and OBJ-11 are `W4-1`; OBJ-01, OBJ-03, OBJ-09, OBJ-12,
+  OBJ-15 and OBJ-16 are `W4-2`; OBJ-07, OBJ-13 and OBJ-14 are held by W0 as kept rows or W1's and are not this
+  workstream's to own. This spec's new rows: `W4-0`: OBJ-31. `W4-1`: OBJ-25, OBJ-26, OBJ-28, OBJ-29, OBJ-30,
+  OBJ-32, OBJ-33, OBJ-37, OBJ-38, OBJ-39. `W4-2`: OBJ-17 to OBJ-24, OBJ-27, OBJ-34, OBJ-35, OBJ-36, OBJ-40.
+  OPEN-05's clause for a started dead end and VEN-04 are `W4-1` (ruling J28). A row that is green before its
+  stage stays green under the ratchet.
+- **If the founder declines the seat** (pack 1, item 1.2), OBJ-37 is held in its declined form (7.3, ruling
+  J26). The rows with nothing left to measure (OBJ-19 and the seat clauses of OBJ-31 and OBJ-34) are reported by
+  the builder of pass 0; the reviewer retires them by W0's procedure with the founder's reason. No builder
+  retires a row.
+- **Retired by this spec:** none of W0's rows. OBJ-03 is kept. W1's row on the started dead end (W1-G03, gate
+  PH-17) is kept and held for good. W1's and W2's rows that this workstream's work could move are named in
+  section 8 with what happens to each.
 
 ### 7.2 W0's rows this workstream turns green
 
@@ -1180,10 +1315,10 @@ itself to more than the row asks.
 | Id | Closed by | Note |
 |---|---|---|
 | OBJ-01 | 4.1, pass 2 | The title is the largest text on the cover; `cover-wm` and `cover-code` are at most 17 px |
-| OBJ-02 | 4.3 and pass 1's interim changes | No `&` outside the monogram or a names string, on any seal or the stand-in |
+| OBJ-02 | 4.3 in pass 0 (every seal and the stand-in, stage `W4-0`), and pass 1's interim change to the cover's emblem (stage `W4-1`) | No `&` outside the monogram or a names string, on any seal or the stand-in. Green for the seals after pass 0, whole after pass 1 |
 | OBJ-03 | 4.1, pass 2 | Reads the white square: 6.29 to 1 against the ground, limit 3. Between pass 1 and pass 2 the interim blind square is still the mark and the row stays as it is at the baseline |
 | OBJ-04 | 4.5, pass 1 | Whole pixels and no 3D matrix at rest |
-| OBJ-05 | 4.6, pass 1 and again after pass 2 | W0 lets the proportion rise to 1.48 under 768 with spacing applied. This spec does not use that allowance: OBJ-26 holds 1.41 within 0.02 at every size |
+| OBJ-05 | 4.6, pass 1 and again after pass 2 | Card height over width is 1.41 within 0.02 at every size and under text spacing (ruling J19); the looser allowance below 768 is removed from the gate. OBJ-26's proportion clause is this same figure, read from the same keys |
 | OBJ-06 | 4.4, pass 1 | Four 2 px corners; seams painted while sealed |
 | OBJ-07, OBJ-14 | kept | The seal's size and place and the proportion do not change |
 | OBJ-08 | 4.7, pass 1 | Hang 1.0 px, gaps 6.4 and 5.1 px |
@@ -1191,23 +1326,23 @@ itself to more than the row asks.
 | OBJ-10 | 4.2, pass 1 | |
 | OBJ-11 | 4.9, pass 1 | |
 | OBJ-12 | 4.1, pass 2 | |
-| OBJ-13 | 4.1, 4.6, 4.7 | Both faces and the envelope, with W1's `names()` |
+| OBJ-13 | 4.1, 4.6, 4.7 | Both faces and the envelope, with W1's `names()`. W0 holds it as a kept row on the venue's side and W1's on the couple's; this workstream keeps it green through each pass |
 | OBJ-15, OBJ-16 | 4.2, 4.1, pass 2 | |
 
 ### 7.3 New rows
 
 | Id | Sizes; scenes | Measure | Pass when | Closes | At `89742348` |
 |---|---|---|---|---|---|
-| OBJ-17 | D1, P1; every scene | Every `seal-any`: its text, its computed `clip-path`. The file's text | No seal has text or a clip path. The file holds none of `BRK`, `cv-imp`, `cv-brk`, `env-broken`, `is-lined`, `is-3d`, `in3D` | 8, CR-13, decision 2 | fail |
+| OBJ-17 | D1, P1; every scene | Every `seal-any`: its text, its computed `clip-path`. The file's text | No seal has text or a clip path. The file holds none of `BRK`, `cv-imp`, `cv-brk`, `env-broken`, `is-lined`, `is-3d`, `in3D` | 8, CR-13, FD2 | fail |
 | OBJ-18 | D1, P1; `flipped` with "Orla & Conor", "Clodagh & Marcus", `names=0` | `cover-field`: its children; pattern ids in the document; its `outerHTML` with the id blanked | One `pattern`, one `their-square`, at most four `rect` in all; ids unique; the markup is identical for the three name sets; at k = 1 the pattern's `x`, `y`, `width`, `height` are `ci`, `ci`, `fp`, `fp` from `OBJ` | 9, T2, T9 | absent |
 | OBJ-19 | D1, T2, P1 (XL, M, S); `redeem` opened, then `flipped` | `seal-seat`'s rect with the front showing; `their-square`'s with the back showing; the card's rect | Tops within 0.5 px; the seat's distance from the card's right edge equals the square's from its left within 0.5; both `--sl` square within 0.5, with the same radius | 9, idea B | absent |
 | OBJ-20 | D1; `flipped`, and with `flat=1` | M10: the centre of the whole pressed square one cell right of the white square, against the gap beside it; the white square's centre | Pressed against ground inside `object.fieldContrast`; the white square exactly `#ffffff`; flat: the pressed square exactly `#4338ca` | 8 | absent |
 | OBJ-21 | D1, T2, P1; `flipped`; at k = 1 and again under M11 | From the pattern's attributes and the cover's rect: how many squares lie wholly inside the cover; the crop at each edge. `objFit().squares` | Whole squares equal `object.fieldWhole` at every size and every k, and are not in `object.fieldForbidden`. At k = 1 a square is cropped on all four edges, showing 7 or 8 px at the left and top and the table in 4.1 within 1 px at the right and bottom | 27, T2, T9 | absent |
 | OBJ-22 | P1, D1; `redeem` opened, `flipped`, each also with `names=0` | Text of `one-of-yours`, the note, the label, the title, the hint for each face, the control's name and description, the live region after a turn each way. M13 on the file's text | The strings in 4.1 and 4.2 exactly. No digit on the cover outside the code. Nowhere: `Your code is on the back`, `Keep it to type in later`, `Tap the card`. COPY-09 passes on all of them | 6, 9, C-12, R11 | fail |
 | OBJ-23 | D1, P1; `flipped` | M10 ink bounds: the imprint's first letter; its baseline (the lowest ink row of the `i` in "signal"); the code's and the label's left edges | First letter within 1 px of the card's left plus `--ci`; baseline within 1.5 px of the card's bottom minus `--ci`; code and label lefts within 0.5 px | CR-14 | fail |
-| OBJ-24 | D1, D2, P1 to P4; `flipped` | The Copy control's box grown by its `::after`; `elementFromPoint` at its centre and 2 px inside its top and bottom; the code's line count | At least `object.hitMinPx` square; all three points return the button; the code is one line, does not overflow and reads `VENUE-RCNW6-GFTH8`; the bookplate's rect is the same before and after the code is written, within 0.5 px | R06, R16 | fail D1: 37 px high |
+| OBJ-24 | D1, D2, P1 to P4; `flipped` | The Copy control's box grown by its `::after`; `elementFromPoint` at its centre and 2 px inside its top and bottom; the code's line count | At least `hit.minTarget` square; all three points return the button; the code is one line, does not overflow and reads `VENUE-RCNW6-GFTH8`; the bookplate's rect is the same before and after the code is written, within 0.5 px | R06, R16 | fail D1: 37 px high |
 | OBJ-25 | P2, D1, each also at ratio 1.25; P4 and R for the last clause; `redeem` opened | M7: `turn()` twice 300 ms apart, sampled every frame: `turner`'s matrix, `.is-turning` on the object, `transform-style`. M6: the frame at `at(0)` of a turn against the rest frame. The object's rect | Every frame with a 3D matrix has the class and `preserve-3d`; every frame without the class has `transform: none` on `turner` and both faces and `perspective: none` above them; the `at(0)` frame differs from rest in under 0.5 percent of pixels (threshold 8 of 255); after it ends no class, and the object's left and page top times the ratio are within 0.02 of whole numbers | 31, CR-03 | fail |
-| OBJ-26 | D1, T2, P1, P2; `flipped`, `redeem` opened, `mint` | M11, wait two frames: overflow of `front`, `back`, `env-body`; every text rect against its face; `objFit()`; the card's height over width; then remove the stylesheet and wait two frames | No overflow; no text outside its face; no horizontal scroll; `k` at most `object.growMax`; the proportion 1.41 within 0.02 at every size, phones included; `__gift.fit()` still returns W1's record, with a size from W1's own candidates for that viewport; after removal `k` is 1 and no `.is-grown` or `.is-tight` remains | 32, R02 | fail P1: 459 in 418 |
+| OBJ-26 | D1, T2, P1, P2; `flipped`, `redeem` opened, `mint` | M11, wait two frames: overflow of `front`, `back`, `env-body`; every text rect against its face; `objFit()`; the card's height over width; then remove the stylesheet and wait two frames | No overflow; no text outside its face; no horizontal scroll; `k` at most `object.growMax`; the proportion 1.41 within 0.02 at every size, phones included (`fit.aspect` within `fit.aspectTolerance`, the figure OBJ-05 reads); `__gift.fit()` still returns W1's record, with a size from W1's own candidates for that viewport; after removal `k` is 1 and no `.is-grown` or `.is-tight` remains | 32, R02 | fail P1: 459 in 418 |
 | OBJ-27 | all nine, and W1's extra phones; `redeem` opened, `flipped`, `give`, `mint`; the five stress labels, nothing typed, `names=0` | `objFit()`; overflow; the title's lines and size; `__gift.fit()`; a `MutationObserver` on the app during a second `objFit()` | `k` is 1; no overflow on either face or the envelope; the title is at most two lines and at least 20 at XL, 17 at M, 13 at S; `__gift.fit()` returns the record it returned on the commit before W4's pass, field for field; the second run makes no mutation | 32, T9, W1-F02 | absent: no `objFit` |
 | OBJ-28 | D1, P1; `give` typed through `names()` | `gram`'s text and classes; the names line | "Aoife": `A`, no ampersand, `.is-one`. "Orla &": `O`. "Orla & Conor": `O&C`. "Sam & Mia", "Bea & Dan", "Tom & Ann": the lone `&`. The names line always shows the input unchanged | 20, CR-15 | fail: "A&" |
 | OBJ-29 | D1, T2, P1; `mint`, with the seal hidden by the test | Computed `clip-path` of `flap` and of the liner's stock; M10 down the centre line | Both begin `path(`; the flap's lowest paper pixel is 4.9 px (XL, M) or 3.8 px (S) short of `--fd`, within 1 | 29, CR-04 | fail |
@@ -1217,10 +1352,11 @@ itself to more than the row asks.
 | OBJ-33 | D1, P1; `flipped`, `redeem` sealed and opened, `mint` | M10: 24 px left and right of the object at mid height; on the centre line 12 px and 60 px below the standing thing's foot; the darkest pixel 2 to 5 px below it. Two shots a second apart. `.obj-glow` on a sealed envelope | Left lighter than right by at least 4 levels; nothing beside the object above `object.roomBesideMax`; 12 px below the foot lighter than 60 px below by at least 6 levels; a contact line darker than both; the two shots identical and no animation running; the glow not displayed. The foot is the card's when the card stands free, the envelope's when it is sealed. Expected greys are recorded on the first run (4.8) | CR-08 | fail |
 | OBJ-34 | D1; `flipped` with `flat=1`, `print`, `email` | Inside every flat object: computed `background-image` and `box-shadow`; `floor`, `contact`, light; `seal-seat`; overflow with two stress labels | No gradient; no shadow but a single 1 px inset ring; no light or rooms; the seat present as a hairline; no overflow | T9 | fail |
 | OBJ-35 | D1, P1 (XL, M); `flipped`, with the stress label too | Computed colour and ancestors' opacity of every text node on `back`. M10 with the text made transparent: the lightest pixel under each line | Every node `rgb(255, 255, 255)`, every ancestor's opacity 1; the lightest backdrop pixel's luminance at most `object.textBackdropLumMax` | R05 | fail: 4.41 to 1 |
-| OBJ-36 | P2, D1; `redeem` sealed and opened | `cost-slot`; M13 for T2's price words on the couple's page | Exactly one; `hidden`; empty; no box. None of the price words anywhere | 13, decision 5 | absent |
-| OBJ-37 | all nine; `redeem` with `opened=1`; then every venue scene | `seal-kept`'s rect against `seal-seat`'s; `__gift.sealSeat()`; `.has-seal` | Opened: equal within 0.5 px, `sealSeat()` returns that rect, the class is set. Sealed: the kept seal exists at opacity 0. Venue scenes: no kept seal, the seat empty | 9, decision 2, idea B | absent |
+| OBJ-36 | P2, D1; `redeem` sealed and opened | `cost-slot`; M13 for T2's price words on the couple's page | Exactly one; `hidden`; empty; no box. None of the price words anywhere. The slot clause is the `cost-slot` clause of COPY-05, stated once there | 13, FD5 | absent |
+| OBJ-37 | all nine; `redeem` with `opened=1`; then every venue scene | `seal-kept`'s rect against `seal-seat`'s; `__gift.sealSeat()`; `.has-seal` | Opened: equal within 0.5 px, `sealSeat()` returns that rect, the class is set (the rect clause is OPEN-13's, owner W2, stated once there). Sealed: the kept seal exists at opacity 0. Venue scenes: no kept seal, the seat empty. Declined form, if the founder declines the seat at pack 1 item 1.2 (ruling J26): in every scene no `seal-seat`, no `seal-kept` and no `.has-seal`, and `sealSeat()` returns null; after the opening settles, and on `opened=1`, no seal is painted | 9, FD2, idea B | absent |
 | OBJ-38 | P2, D1; `redeem`, the opening, motion on and reduced | M6 every 40 ms from the press to the landing: whether `env-body` is painted; M10 at the throat (the body's centre line, 8 px below its top edge, where the frame's clip leaves it on screen) | In every frame where the body is painted, that pixel is liner indigo or card stock, never the ground | 29 | absent |
 | OBJ-39 | D1; every scene with an object | Every `p` inside an object; the tags of `gram`, the names, the date, the wordmarks, the labels, the code | Each `p` is one of the four sentences in 4.6 and ends with a full stop; none of the listed parts is a `p` | 32 | fail |
+| OBJ-40 | P3, P4 (the S cover); `flipped` | W1's row W1-X01, owner W4, as W1 7.1 writes it: painted text on `back` and in the first screen; M5 on `copy-code`; M11, then `scrollHeight` against `clientHeight` of `back` | One sentence that says what the code is for is painted (the one-line note in 4.1); the Copy target is at least `hit.minTarget` square; the cover does not overflow | brief section 6, `flipped`; 32 at S | absent: the baseline never shows the S cover to a couple |
 
 ### 7.4 Frames the reviewer reads by eye
 
@@ -1267,15 +1403,20 @@ row that guards it:
   OBJ-27, OBJ-34.
 - **The phone's first screen (W1).** The size W1's fit picks at each viewport is never lower after this
   workstream than before it, the page scrolls nowhere it did not, and `__gift.fit()` keeps its shape and its
-  values. W1-F02 and OBJ-27. W1's row on the Copy target (W1-T03) passes before and after the bookplate. W1's
-  row on the started dead end (W1-G03) keeps passing: `env-used`, no seal painted, and its liner still differs
-  from the taken-back one. W1's order row (W1-M05) pins no sentence and is not touched.
+  values. W1-F02 (the clause `PH-06.fit`) and OBJ-27. W1's row on the Copy target (W1-T03, gate HIT-02) passes
+  before and after the bookplate. W1's row on the started dead end (W1-G03, gate PH-17) keeps passing and is
+  never retired: `env-used`, no seal painted, and its liner still differs from the taken-back one. W1's order
+  row (W1-M05) pins no sentence and is not touched. W1's row on the S cover's line (W1-X01) is OBJ-40, this
+  spec's, green in pass 2.
 - **The desk page (KEEP-11).** The object's rect moves by no more than the 0.66 px the 3D box used to add.
 - **W2's opening and W3's motion.** Every animation they wrote still finds its target and lands on the same
-  frame. Their rows stay green after each pass here. Two of W2's rows read the seat: W2-25 and W2-26 are written
-  against `seal-seat` once the contract has landed, and the "after W4" clause of W2-26 is OBJ-19. The one change
-  this workstream makes to W2's timeline (4.4) and its three additions (4.8) change no expected value of a W2
-  row; if one would, stop and report it.
+  frame. Their rows stay green after each pass here. W2's rows that read the seat (W2-08, which is OPEN-13 and
+  OPEN-05 extended, and W2-21) read the roles `seal-seat` and `seal-kept` as pass 0 wrote them; W2 adds no role
+  of its own for the seat. This workstream changes no row and no time in W2's table: the two holds it adds for
+  the throat (4.4) and its three additions for the rooms (4.8) change no expected value of a W2 row; if one
+  would, stop and report it. Where Start is pressed during the opening, the one design is ruling J1 (W2's tail
+  inside `opening.tailMaxMs`, W3's hand-off carrying the painted seal); this workstream adds nothing to it and
+  must leave W3-38 green.
 - **`window.__gift`.** `scenes`, `scene`, `replay`, `settle`, `at`, `turn`, `fit`, `names` and `open` keep
   their signatures and what they return.
 - **One self-contained file,** no new request; CSS, inline SVG and Web Animations only. A second fit in a row
@@ -1286,38 +1427,43 @@ row that guards it:
 ## 9. Founder checkpoints and delegated decisions
 
 **The founder sees and picks. None of these is assumed, and nothing below joins the baseline before its
-answer.** They are gathered into two sittings so the founder is not asked piecemeal.
+answer.** They sit in the plan's packs (PLAN.md section 11), which are the only pack names, so the founder is
+not asked piecemeal.
 
-**Pack A, shown with W2's opening versions** (W2's exploration files draw the contract's seal and seat). It
-gates pass 0.
+**Pack 1, items 1.2 and 1.3, after plan step 6, shown with W2's opening versions** (W2's exploration files copy
+the contract's seal and seat verbatim). Item 1.2 decides the form pass 0 lands in.
 
-1. **The seat on the front, and the seal resting there.** One blind square at seal size is added to a face the
-   founder asked to keep, and after the opening the venue's seal rests in it. Shown beside two alternatives:
-   W2's smaller square, and no seat at all (`?seat=0`: the seal comes to rest as the hint's marker). The cover
-   does not depend on the answer.
-2. **The seal's plain pressed face,** at 3x. It carries no mark. If the founder wants a mark on it, that is a
-   new decision; the ampersand is ruled out by decision 2.
+1. **Pack 1, item 1.2. The seat on the front, and the seal resting there.** One blind square at seal size is
+   added to a face the founder asked to keep, and after the opening the venue's seal rests in it. Shown beside
+   one alternative, drawn in W2's exploration files (`?seat=0`): no seat, where the seal presses back onto the
+   pocket and leaves with the envelope (ruling J6). No smaller square is drawn. The cover does not depend on the
+   answer.
+2. **Pack 1, item 1.3. The seal's plain pressed face,** at 3x. Shown, not asked. It carries no mark. If the
+   founder wants a mark on it, that is a new decision; the ampersand is ruled out by FD2.
 
-**Pack B, from `gift/explore/w4-cover.html`.** It gates pass 2.
+**Pack 3, from `gift/explore/w4-cover.html`, after plan step 8.** It is answered before plan step 14 and gates
+pass 2.
 
-3. **The cover, A or B.** With it: the wordmark reduced to an imprint at the foot, and the code reduced to a
-   bookplate. A is recommended.
-4. **The told sentence.** Recommended: `One of the plans Glenmara House gives each year, kept for you.`
-   Alternates: `The white square is yours. Glenmara House kept one of its plans for you.` and `Glenmara House
-   kept one of its plans for the two of you.` An earlier candidate that leaned on how few plans there are is
-   struck: it reads as scarcity, and T2 keeps the venue's numbers from the couple.
-5. **The other new words,** each a proposal until approved: the spare-key note; the two hint strings; `Your
-   wedding plan` as the title when names are off; the three live sentences in 4.2.
-6. **The field as a reading of T2 and T9** (section 10). The founder is told plainly that fifteen whole squares
-   show, that the number is the same for everyone and stands for nothing, and that it is checked against the
-   venue's own numbers.
-7. **The venue's greeting in Geist** (minor CN-10): yes or no. It changes one line of a face the founder asked
-   to keep.
-8. **A cost sentence: to read, not to pick.** The two candidates in 4.10 are shown in place so the founder can
-   see what one would look like. The ruling of 3 December stands unless the founder changes it. With it, one
-   open question and no candidate: what, if anything, the couple are told about the end of the 18 months.
-9. **Whose square fills** is W5's question to the founder (its item F4). It is answered in the same sitting,
-   because the cover's told sentence and the white square say the square is the couple's.
+3. **Pack 3, item 3.1. The cover, A or B.** With it: the wordmark reduced to an imprint at the foot, and the
+   code reduced to a bookplate. A is recommended.
+4. **Pack 3, item 3.2. The told sentence.** Recommended: `One of the plans Glenmara House gives each year, kept
+   for you.` Alternates: `The white square is yours. Glenmara House kept one of its plans for you.` and
+   `Glenmara House kept one of its plans for the two of you.` An earlier candidate that leaned on how few plans
+   there are is struck: it reads as scarcity, and T2 keeps the venue's numbers from the couple.
+5. **Pack 3, item 3.3. The other new words,** each a proposal until approved: the spare-key note and its short
+   form on the S cover; the two hint strings; `Your wedding plan` as the title when names are off; the three
+   live sentences in 4.2.
+6. **Pack 3, item 3.4. The field as a reading of T2 and T9** (section 10). The founder is told plainly that
+   fifteen whole squares show, that the number is the same for everyone and stands for nothing, and that it is
+   checked against the venue's own numbers.
+7. **Pack 3, item 3.5. The venue's greeting in Geist** (minor CN-10): yes or no. It changes one line of a face
+   the founder asked to keep.
+8. **Pack 3, item 3.7. A cost sentence: to read, not to pick.** The two candidates in 4.10 are shown in place
+   so the founder can see what one would look like. The ruling of 3 December stands unless the founder changes
+   it. With it, one open question and no candidate: what, if anything, the couple are told about the end of the
+   18 months.
+9. **Pack 3, item 3.6. Whose square fills** is W5's question to the founder. It is answered in the same
+   sitting, because the cover's told sentence and the white square say the square is the couple's.
 
 **Delegated decisions** (ordinary design and build choices under the programme's delegation; each can be
 reversed in one pass, and each is shown in the frames of 7.4):
@@ -1331,30 +1477,35 @@ reversed in one pass, and each is shown in the frames of 7.4):
 | Field pitch 88, 75, 50: fifteen whole squares, a square cropped on every edge | The count is the same at every size, is none of the venue's numbers, and the white square sits in a cell |
 | One name gives one initial; S&M, B&D, T&A fall back to the lone ampersand | The review's fix for finding 20 and CR-15; the list is short and easy to extend |
 | Light values in 4.8; two rooms, one under the envelope and one under the card | Inside the brief's C2; measured against CR-08's target |
-| No indigo glow under a sealed envelope | The bounce is the cover's indigo meeting the floor; a sealed envelope is white. Shown before and after in pack B (frame 9); one rule to reverse |
+| No indigo glow under a sealed envelope | The bounce is the cover's indigo meeting the floor; a sealed envelope is white. Shown before and after as work with pack 3 (frame 9), not asked; one rule to reverse |
 | One hint sentence per slot; the marker takes the colour of the side you would turn to | The button already says the action; W1's phone rule is kept and extended to the desk |
 | The code is written to the couple's cover at the first turn | Stricter than the brief asks; closes R16 with no visible change |
-| Pass 1 removes the crack and the ampersand from today's cover and from the stand-in's seal before the new cover is picked | Decision 2 already rules them out; the baseline should not carry them while the pick waits |
+| Pass 0 removes the ampersand from every seal, the stand-in's included; pass 1 removes the crack and the ampersand from today's cover before the new cover lands | FD2 already rules them out; the baseline should not carry them while the cover waits. Pass 0 is the one remover on the seals (ruling J4), so W2's baseline build never shows one |
 | The started dead end shows the seal's bed and no seal | A whole seal that left with the card leaves a bed, not a broken half |
 | On the object, only sentences are paragraphs | So the text-spacing test's paragraph spacing lands on paragraphs, and the card can grow on its own proportion |
 | The bed on the body has the flap's point missing | The press cannot mark paper the flap covered |
 
 ## 10. Brief amendments this spec needs
 
-Each is a change to `gift/GIFT-BRIEF.md` or `gift/gift-h.notes.md`, made in the commit named, by the builder of
-that pass. None changes a budget or a ladder. None is made before its trigger.
+Each is a change to `gift/GIFT-BRIEF.md` or `gift/gift-h.notes.md`. No builder edits `GIFT-BRIEF.md`.
+Unconditional rows of the brief are carried by the plan's brief commit (plan step 3), written by the reviewer.
+Conditional rows are carried by one commit by the reviewer after the pack that answers them. A row that
+changes the notes is written by the builder of the pass named, in this workstream's own section of
+`gift/gift-h.notes.md`, and is committed with that pass by the reviewer. None changes a budget or a ladder.
+None is made before its trigger, and the step 3 commit carries no row that states an answer the founder has
+not given.
 
-| # | Where | Today | Becomes | Trigger | Commit |
+| # | Where | Today | Becomes | Trigger | Carried by |
 |---|---|---|---|---|---|
-| 1 | Brief section 6, scene `flipped`, "Must show" | "one line on the code (keep it to type in later, in Settings under Access code; it starts one plan, and the other person joins from inside it)" | "a short note that the code is a spare key and where it goes (Settings, under Access code). That the other person joins from inside is said at start, not on the card. The cover also shows their names as its title, who it is from, and one sentence that tells them the plan is one of the venue's own" | The founder's answers to pack B, items 3 to 5 | Pass 2 |
-| 2 | Brief T2 and T9 | "A couple never sees the venue's numbers"; "It carries no plan number and no venue count" | Add: "A decorative field of squares is allowed on the cover if it is one repeated pattern, identical for every couple, hidden from assistive technology, not derived from any plan or venue number, showing a count that is none of the venue's, and no text refers to its count. The one white square is placed by the card's margins" | The founder's answer to pack B, item 6 | Pass 2 |
-| 3 | Brief T8, the turn | Silent on when 3D is applied | Add: "The card is under a 3D transform only while a turn is running or held. At rest both faces are flat and on whole pixels" | None: finding 31, accepted on 3 December 2026 | Pass 1 |
-| 4 | Brief T8 and the `redeem` scene, the hint | The hint names the code as the reason to turn | "The hint names what is on the back without naming the code" | The founder's answer to pack B, item 5 | Pass 2 |
-| 5 | Brief T4, custody | Venue side only | Add: "On the couple's page the code enters the DOM at the first turn to the back" | None: minor R16, accepted; stricter than before | Pass 2 |
-| 6 | The size table in the notes | Envelope radius 6 (4 at S); no `--ci`, `--fp`, `--er`, `--thr`, `--sm`, `--li` | Radius 2; the tokens of 4.0. (S at 216 by 306 is W1's amendment.) | None: findings 29 and 31, accepted | Pass 1; `--ci` in pass 0 |
-| 7 | Notes, departures: "A's corner seal on the card face is dropped. There is one seal, and it lives on the envelope." And the brief's description of the card's front | As written; five lines and a plate | "There is one seal. It lives on the envelope until the couple open it, then rests in the blind seat on the card's front. It is never broken." The front gains: "a blind seat at seal size, top right" | The founder's answer to pack A, item 1. If the seat is declined: "then rests beside the turn control", and the front's description is unchanged | Pass 0 |
-| 8 | Brief, scene `gone` (started) | A broken half seal (W1 has already amended the half seal away) | "An opened, lined envelope with the seal's blind bed and no seal" | None: decision 2 | Pass 1 |
-| 9 | Brief C2 | Light and gradients for the object only | Add: "One light from the top left. A still floor and contact shadow are part of the object. No highlight moves with the turn" | None: the review's ruling on light, and CR-08 | Pass 1 |
+| 1 | Brief section 6, scene `flipped`, "Must show" | "one line on the code (keep it to type in later, in Settings under Access code; it starts one plan, and the other person joins from inside it)" | "a short note that the code is a spare key and where it goes (Settings, under Access code). That the other person joins from inside is said at start, not on the card. The cover also shows their names as its title, who it is from, and one sentence that tells them the plan is one of the venue's own" | The founder's answers to pack 3, items 3.1 to 3.3 | The reviewer's commit after pack 3 |
+| 2 | Brief T2 and T9 | "A couple never sees the venue's numbers"; "It carries no plan number and no venue count" | Add: "A decorative field of squares is allowed on the cover if it is one repeated pattern, identical for every couple, hidden from assistive technology, not derived from any plan or venue number, showing a count that is none of the venue's, and no text refers to its count. The one white square is placed by the card's margins" | The founder's answer to pack 3, item 3.4 | The reviewer's commit after pack 3 |
+| 3 | Brief T8, the turn | Silent on when 3D is applied | Add: "The card is under a 3D transform only while a turn is running or held. At rest both faces are flat and on whole pixels" | None: finding 31, accepted on 3 December 2026 | The plan's brief commit (step 3) |
+| 4 | Brief T8 and the `redeem` scene, the hint | The hint names the code as the reason to turn | "The hint names what is on the back without naming the code" | The founder's answer to pack 3, item 3.3 | The reviewer's commit after pack 3 |
+| 5 | Brief T4, custody | Venue side only | Add: "On the couple's page the code enters the DOM at the first turn to the back" | None: minor R16, accepted; stricter than before | The plan's brief commit (step 3) |
+| 6 | The size table in the notes | Envelope radius 6 (4 at S); no `--ci`, `--fp`, `--er`, `--thr`, `--sm`, `--li` | Radius 2; the tokens of 4.0. (S at 216 by 306 is W1's amendment.) | None: findings 29 and 31, accepted | The builder's notes: pass 1; `--ci` in pass 0 |
+| 7 | Notes, departures: "A's corner seal on the card face is dropped. There is one seal, and it lives on the envelope." And the brief's description of the card's front | As written; five lines and a plate | "There is one seal. It lives on the envelope until the couple open it, then rests in the blind seat on the card's front. It is never broken." The front gains: "a blind seat at seal size, top right" | The founder's answer to pack 1, item 1.2. If the seat is declined: "There is one seal. It lives on the envelope and leaves with it. It is never broken.", and the front's description is unchanged | The brief's line: the reviewer's commit after pack 1. The notes' line: the builder's notes, pass 0 |
+| 8 | Brief, scene `gone` (started); and the notes' line on the started envelope | The brief's own sentence for the started dead end, quoted by the writer of the step 3 commit. The words about a seal broken by the couple are in the build's header comment and in the notes ("the broken bottom half of the seal"), not in the brief | "An opened, lined envelope with the seal's blind bed and no seal" | None: FD2 | The brief: the plan's brief commit (step 3). The notes' line: the builder's notes, pass 1 |
+| 9 | Brief C2 | Light and gradients for the object only | Add: "One light from the top left. A still floor and contact shadow are part of the object. No highlight moves with the turn" | None: the review's ruling on light, and CR-08 | The plan's brief commit (step 3) |
 
 Not asked for here: any change to T2's price words or to the ruling on a cost sentence (4.10).
 
@@ -1364,25 +1515,29 @@ Not asked for here: any change to T2's price words or to the ruling on a cost se
 
 | From | What |
 |---|---|
-| W0 | The ids of section 7 merged into the catalogue with their baseline statuses; M11 as a shared fixture; pixel sampling at ratios 1, 1.25 and 2; `baseline-rects.json` for the front's five lines and the seal's box; frames at 3x and 8x; the gate able to run on `gift/explore/w4-cover.html` |
+| W0 | The ids of section 7 merged into the catalogue with their baseline statuses (OBJ-17 to OBJ-39 as numbered, OBJ-40 for W1-X01), each owned by `W4-0`, `W4-1` or `W4-2` in `gate/stages.json`'s order; the `object` block of 7.1 in `gate/limits.json` under W0's key names; no `data-g` asked of the build; M11 as a shared fixture; pixel sampling at ratios 1, 1.25 and 2; `baseline-rects.json` for the front's five lines and the seal's box; frames at 3x and 8x; the gate able to run on `gift/explore/w4-cover.html` |
 | W1 | `--eh: 306px` at S; the turn control with `#turn-why`, `.cp-why` and one `hintText()`; `fitCouple` with its `setSize` helper, `busy()`, `requestFit()` and one observer, to which 4.6 adds one call, one entry point and one switch; `names()`; `env: "used"`; `pointer-events: none` kept on the liner layers; the length line, which the cost slot follows wherever W1 puts it |
-| W2 | Builds on the contract (4.3), not on a square of its own: its rows that name `.f-sq` or `[data-sq]` name the kept seal in `[data-seal-seat]`, its flight ends on `__gift.sealSeat()`, it sets `.has-seal` at the press, and it adds no `--sq`, `--sqx` or `--sqy`. Its exploration files draw the contract's seal and seat. `?opened=1`; the whole seal in `.o-seal`; no half seals. It accepts the one change to its timeline in 4.4 and the three additions in 4.8, which pass 1 makes |
-| W3 | `.is-turning` set for every caller that rotates `.turn`, and its guarded removal; its `.turn` keyframes take the `translateZ` prefix; its seal lift and press cross-fade this spec's two shadow layers, by the glossary's names; the lift of the kept seal at the start reads `sealSeat()`; the `.amp` fade in `flight` deleted |
-| W5 | Uses `sealHTML` for the start stand-in and the last frame; draws the print and email from the flat and outline forms in 4.11; decides which venue views still show a cover (4.1 deletes the branches with no caller); its `bare` envelope option and `.obj.is-mail` size add a row to `OBJ`; puts F4 to the founder with pack B |
+| W2 | Builds on the contract (4.3), not on a square of its own: its rows read the kept seal in `[data-seal-seat]` through the roles `seal-seat` and `seal-kept`, its flight ends on `__gift.sealSeat()`, it sets `.has-seal` at the press, and it adds no `--sq`, `--sqx` or `--sqy` and no `seal-place` role. Its exploration files (plan step 6) copy the contract's seal and seat CSS verbatim and draw the form with no seat (`?seat=0`) for pack 1. `?opened=1`; the whole seal in `.o-sealb`, with `.seal-sh.is-up` for the raised shadow; no half seals. It removes no ampersand: pass 0 has (ruling J4). It keeps its timeline as written; pass 1 adds the two holds in 4.4 and the three additions in 4.8 beside it and changes none of its rows |
+| W3 | `.is-turning` set for every caller that rotates `.turn`, and its guarded removal; its `.turn` keyframes take the `translateZ` prefix; its seal lift and press cross-fade this spec's two shadow layers, `.seal-sh.is-up` and `.seal-sh.is-rest` (ruling J3); its mint rows 16 and 18 are the authority for the contract's two contact lines; `sampled(name, el, d, delay, fn, o)` for the contact shadow's companion; the lift of the kept seal at the start reads `sealSeat()`; where it returns null there is no seal to carry from the opened front, so the still's square fades in over 140, and the flight from `[data-own-square]` applies only from the back, once pass 2 has landed it (rulings J6, J26); the `.amp` fade in `flight` deleted |
+| W5 | W5a (plan step 7) decides which venue views still show a cover (4.1 deletes the branches with no caller). W5b (step 15) uses `sealHTML` for the start stand-in, with the hook `data-su-seal` (ruling J5), and for the last frame; removes the old stand-in element, whose ampersand pass 0 has already taken; draws the print and email from the flat and outline forms in 4.11, the print's seal as `sealHTML("w")` with `is-line`; its `bare` envelope option and `.obj.is-mail` size add a row to `OBJ`. Its question on whose square fills is pack 3, item 3.6 |
 
 **Gives to others.** `__gift.ready`, `__gift.objFit()`, `__gift.sealSeat()`, `sealHTML`, the seat, the seal's
 layers, the envelope's one construction with its flat form, the outline forms, `--ci`.
 
-**Order.** One writer on `gift/gift-h.html` at a time.
+**Order.** The order is PLAN.md section 5, and it wins over this list. One writer on `gift/gift-h.html` at a
+time. The steps that touch this workstream:
 
-1. W0, then W1.
-2. W2's exploration, drawing the contract. Founder pack A.
-3. Pass 0, the contract, then W2's baseline pass.
-4. W3.
-5. Pass 1. (Pass X can have run at any time since step 1, in its own file.)
-6. Founder pack B. Pass 2.
-7. The review, the fix pass, then W5. If W5's first part has landed before pass 2 and removed the venue's
-   covers, pass 2 deletes those branches of `backHTML` and nothing else changes.
+1. Steps 1 to 5: W0 passes 1 and 2, the brief commit, W1, W3 pass 0.
+2. Step 6: W2's exploration files, which copy the contract's seal and seat, then pack 1 (items 1.2 and 1.3 are
+   this workstream's).
+3. Step 7: W5a, then pack 2.
+4. Step 8: pass X, in its own file, then pack 3.
+5. Step 9: pass 0, the contract, in the form pack 1 chose.
+6. Step 10: W2 B1 and B2. Step 11: W3 passes A, B and repair. Step 12: panel one.
+7. Step 13: pass 1.
+8. Step 14: pass 2 and its fix pass, once pack 3 is answered. W5a has landed long before; where it removed the
+   venue's covers, pass 2 deletes those branches of `backHTML` and nothing else changes.
+9. Step 15: W5b, then pack 4. Step 16: the presentation. Step 17: panel two.
 
 **Size.** Pass X: one new file of about 700 lines, most of it copied; half a day of building and one review.
 Pass 0: about 40 lines of CSS and 30 of script; two hours with its gate run. Pass 1: about 190 lines of CSS and

@@ -3,14 +3,28 @@
 Baseline: `gift/gift-h.html` at `89742348`. All paths are relative to the lab folder
 `docs/design/labs/venue-console-2026-12/` unless they start with `gift/`.
 This workstream writes `gift/check-gift.mjs` and the folder `gift/gate/`. It does not edit `gift/gift-h.html`.
+Its first pass may also edit the lab's `.gitignore`.
 
 Two words are used throughout. **The builder** is whoever is building a pass (in this round, Opus 5.5). **The
-reviewer** is whoever reviews it (in this round, Fable 5.2). Every file this workstream commits says "the builder"
+reviewer** is whoever reviews it (in this round, Fable 5.2). Every file this workstream writes says "the builder"
 and "the reviewer", never a model's name: work belongs to a task.
+
+The pass contract (PLAN.md section 6) holds over every line below. A builder commits nothing and pushes nothing:
+it leaves its work in the working tree, and the reviewer commits each accepted pass as one commit. A builder never
+edits `GIFT-BRIEF.md`, `gift/shoot-gift.mjs`, `gift/build-hybrid.mjs` or `gift/audit-h/elevate.config.json`; the
+reviewer makes those edits. A builder may change `gift/gift-h.html`, its own rows in the gate by the procedure of
+4.11, its own exploration files, and its own section of `gift/gift-h.notes.md`. Wherever this spec says "in the
+same commit" it means in the same pass, which the reviewer then commits as one commit. The order of passes is
+PLAN.md section 5, and the rulings on the joins between specs are PLAN.md section 8 (J1 to J40); both win over
+this spec.
 
 Gate ids and review ids are different things. `MOT-nn` is a gate assertion about motion. `MO-nn` is always a
 finding of the motion reviewer. An earlier draft of this spec called the gate's motion rows `MO-nn`; any spec that
 cites `MO-01` to `MO-15` as a gate assertion means `MOT-01` to `MOT-15`.
+
+Decisions are numbered two ways too (PLAN.md section 8, J35). "Decision 1" to "decision 8" in this spec are the
+founder's decisions of 3 December 2026, which PLAN.md numbers FD1 to FD8. "Delegated decision N" is this spec's
+own, in section 9.
 
 ## 1. Outcome
 
@@ -83,7 +97,7 @@ Coverage of the 40 minors (left column: the review's ids; right column: the gate
 | V12 | VEN-15 |
 | V13 | VEN-13 |
 | V14 | VEN-14 |
-| V15 | none: the build owner's call (brief C6, P6). Reported, not asserted |
+| V15 | none: it is not built. It changes brief C6, so it is put to the founder in pack 2 (item 2.4). Reported, not asserted |
 | V16 | VEN-08 |
 | CR-07 | OBJ-08 |
 | CR-08 | by eye; KEEP-05 guards the colour story |
@@ -207,12 +221,12 @@ corrected in the same commit. G0-07 fails on a role that resolves to nothing, so
 |---|---|---|
 | `gift/check-gift.mjs` | The one script: runner, in-page library, every assertion | Any workstream, to add assertions (4.11) |
 | `gift/gate/expect-baseline.json` | What each assertion must do on `89742348`, with numbers | The builder adds entries for new ids. An existing entry changes only on the reviewer's written ruling, recorded in the entry's `ruling` field |
-| `gift/gate/limits.json` | Every threshold as a number, and three named lists (`sampled`, `lateStarts`, `rate`) | The owning workstream may tighten. Loosening, or adding to a list, needs a `why` and an `authority` beside the value, and the reviewer's read |
+| `gift/gate/limits.json` | Every threshold as a number, and three named lists (`sampled`, `lateStarts`, `rate`) | W0 owns the file and every key name; the workstream that owns a number owns its value (4.8). Nothing is renamed or removed. The owning workstream may tighten. Loosening, or adding to a list, needs a `why` and an `authority` beside the value, and the reviewer's read. A new key is added only under a name fixed in this spec, in PLAN.md section 8 (J8) or in the pass brief |
 | `gift/gate/selectors.json` | The role map (4.6): the one glossary of hooks | Any workstream, to add or re-point roles |
-| `gift/gate/stages.json` | The order the builds land in: `{ "order": ["W0", "W1", "W2", "W3", "W4", "W5"] }` | Changed only when the plan's order changes |
+| `gift/gate/stages.json` | The order the builds land in (PLAN.md section 8, J7): `{ "order": ["W0", "W1", "W3-0", "W2-X", "W5a", "W4-0", "W2", "W3", "W4-1", "W4-2", "W5b"] }`. `W3-0` and `W2-X` own no rows | Changed only when the plan's order changes |
 | `gift/gate/words.json` | Banned words, money words, the allowed proper nouns | Reviewed like a loosened limit |
 | `gift/gate/copy-lock.json` | Sentences that must stay word for word (KEEP-08) | Changing one is a visible diff for the founder |
-| `gift/gate/proposals.json` | Wording that is shown in the build by a decision and still waits on the founder | The workstream that adds the wording adds the entry. Never holds a cost or length candidate (COPY-05) |
+| `gift/gate/proposals.json` | Wording that is shown in the build and still waits on the founder. Each entry pairs by id with an element that carries `data-proposal="<id>"` (COPY-10), except an entry marked `spoken`, for a sentence that is only spoken (J33; 4.11 step 6) | The workstream that adds the wording adds the entry and the attribute together. Never holds a cost or length candidate (COPY-05) |
 | `gift/gate/indigo.json` | Which classes may paint indigo (KEEP-05) | Additions are reviewed |
 | `gift/gate/allow.json` | Named exceptions to a rule, each with rule, reason and authority. Starts empty, `[]`, and is expected to stay empty | Reviewed like a loosened limit |
 | `gift/gate/baseline-rects.json` | Boxes of named roles on `89742348` at the four desk sizes (4.7, M17) | Written once, by the first proof run. Never rewritten |
@@ -307,20 +321,27 @@ Rules:
 - A missing element is `absent`, never `pass`. A probe that reads all zeros is `error`, never `fail` or `pass`.
 - **Owners and stages.** Every assertion has one `owner`: a name in `stages.json`, or `KEEP`. A result may name
   another owner through the assertion's `ownerFor` list (`{ "match": { "scene": "flipped", "role": "copy-code" },
-  "owner": "W4" }`), for the few assertions whose baseline failures belong to different workstreams. With
+  "owner": "W4-2" }`), for the few assertions whose baseline failures belong to different workstreams. With
   `--stage=W2`, results owned by a name at or before W2 in `stages.json` are due and the rest are `later`.
   `KEEP` is always due. `--stage=all` makes everything due. `--stage=W0` makes only `KEEP` results due, and on
-  `89742348` it must exit 0. If the plan later splits a workstream (for example W5 into an earlier venue part and
-  a later ends part), the split is one edit of `stages.json` and of the `owner` fields; no assertion changes.
+  `89742348` it must exit 0. The plan splits W3, W4 and W5 into the parts that land at different steps, so the
+  stage names are the eleven of `stages.json` (4.1), and every owner in section 7 is one of them: a W5 row is
+  `W5a` (the venue's flow, plan step 7) or `W5b` (the ends, the email and the print, plan step 15); a W4 row is
+  `W4-0` (the seal and seat contract, step 9), `W4-1` (step 13) or `W4-2` (the cover, step 14). `W3-0` (W3's
+  pass 0, step 5) and `W2-X` (W2's explorations, step 6) own no rows: a run at either makes due exactly what
+  `W1` makes due. W3's passes A, B and repair are the stage `W3`. If the plan's order changes again, the change
+  is one edit of `stages.json` and of the `owner` fields; no assertion changes.
 - **A row that passes on the baseline is protected whoever owns it.** The first committed report holds its pass,
   and the ratchet does the rest. Ownership only decides when a row that is red on the baseline becomes due. Where
   an earlier workstream builds a fix its spec also carries, the row simply turns green early and is held from then.
 - **Ratchet.** Before writing, the gate reads the committed `gate/report.json`. Any result that was `pass` there
   and is not `pass` now is a regression and fails the run at every stage, unless the assertion is retired in this
-  commit and its named successor passes (4.11).
-- **A red ratchet, what the builder does.** If the pass's spec names the assertion as one it retires, retire it
-  with its successor in the same commit. If the spec does not name it, the build is wrong: fix the build. If the
-  builder believes the assertion itself is wrong, it stops and reports the value and the probe; the reviewer rules.
+  pass and its named successor passes (4.11).
+- **A red ratchet, what the builder does.** If the pass's spec names the assertion as one to be retired, the
+  builder retires nothing: it lands the successor, stops and reports, and the reviewer retires the row through the
+  `retired` field of 4.11 (PLAN.md section 8, J38). If the spec does not name it, the build is wrong: fix the
+  build. If the builder believes the assertion itself is wrong, it stops and reports the value and the probe; the
+  reviewer rules.
 - **Proof mode** (`--expect=gate/expect-baseline.json`). For each entry: `pass` must pass; `fail` must fail with its
   value inside `reproduce`; `absent` must be absent. An assertion with no entry, or an entry with no assertion, fails
   the run. Exit 0 means the gate sees the baseline exactly as the review did.
@@ -367,9 +388,11 @@ at the one sampling step of 4.8.
 States the floor sweep loads, by `?scene=` and options: `give`, `mint`, `handover`, `handover` with `show=1`,
 `print`, `email`, `email` dark, first frame, images off and text, `redeem`, `redeem` with `names=0`, `flipped`,
 `flipped` with `names=0`, `start`, `gone`, `gone` with `why=started`. Added when their owners land them:
-`redeem` with `opened=1` (and with `names=0`), `message`, `home`, and any other scene or state a workstream adds
-through 4.11 step 5. A state in `__gift.scenes` that the gate does not know is a failure of G0-07, so a new scene
-cannot arrive unmeasured.
+`redeem` with `opened=1` (and with `names=0`), `register`, `message`, `home`, and any other scene or state a
+workstream adds through 4.11 step 5. A state in `__gift.scenes` that the gate does not know is a failure of G0-07,
+so a new scene cannot arrive unmeasured. `register` and `home` open settled: no new moment plays by itself until
+the founder says yes (PLAN.md section 8, J11). The register's arrival is built and plays only on
+`__gift.replay()`; `home`'s arrival exists only in pack 4's exploration copy until the founder answers.
 
 Every load of `redeem` carries `&idle=off`. The baseline ignores it. Once W2 lands it switches off the idle
 timer, so no sealed-state measurement can be overtaken by an opening it did not start. OPEN-16 is the one
@@ -381,7 +404,8 @@ States reached only by a flow, never by an address: handover before the press (`
 Sizes: D1 1440x900, D2 1280x800, T1 1024x768, T2 768x1024, P1 390x844, P2 390x664, P3 360x640, P4 375x553,
 R 320x640. "Phones" is P1 to P4. "All" is all nine. P2 stands for a phone browser's visible area with its bars
 showing; it is the size that found the blocker. The three logged sizes run the PH rows only; their results carry
-`"logged": true`, are printed, and never count.
+`"logged": true`, are printed, and never count, except for PH-01 and PH-06.fit from W1's pass on: W1 owns the
+fit, and from its pass these three sizes are judged for those two results and for nothing else.
 
 Reduced motion runs twice: by the context option, and by `?motion=off` in the desk context. Keyboard walks, the
 screen-reader surface (4.7, M12), `?names=0` and long names are sections of the catalogue: A11Y-01, A11Y-06,
@@ -391,7 +415,8 @@ set names without putting them in an address, which the custody rule forbids, so
 
 What the gate cannot see, and says so in its README: a real phone's own bars and their movement, a touch callout,
 a long press as a hand makes it, a real screen reader, a real printer, a real mail client. Those belong to the
-plan's hand check and panels (4.13). A green gate is not a claim about them.
+plan's hand check on two real phones before pack 1, its test prints before pack 4, and its two panels (4.13). A
+green gate is not a claim about them.
 
 ### 4.6 The role map
 
@@ -424,7 +449,8 @@ Roles and their baseline selectors:
 | `flap` | `#card .of-hinge` | the rotating element, not `.o-flap` |
 | `liner` | `#card .ol-shape` | the painted shape, not `.o-liner` |
 | `seal` | `#card .seal.is-w` | the whole seal on the envelope |
-| `seal-any` | `.seal, .su-seal` | every seal-shaped element in any scene |
+| `seal-layer` | `#card .o-sealb` | the layer the whole seal lives in, on the baseline and after W2. There is no `.o-seal` (PLAN.md section 8, J3) |
+| `seal-any` | `.seal, .su-seal` | every seal-shaped element in any scene. The hook `[data-su-seal]` is not added to this list: the square W5b draws under it holds a `.seal`, which this role already counts once |
 | `env-seams` | `#card .ob-seams` | may be re-pointed to pseudo-elements |
 | `light` | `.obj-light, .obj-glow` | excluded from collision and fit |
 | `fly`, `fly-path` | `[data-fly] .fly-s`, `[data-fly] .fly-x` | the moving boxes, not `[data-fly]` |
@@ -435,8 +461,9 @@ Roles and their baseline selectors:
 | `press`, `give-another`, `show`, `close`, `print-btn` | `[data-press]`, `[data-go="give-another"]`, `[data-act="show"]`, `[data-act="close"]`, `[data-act="print"]` | |
 | `kit` | `[data-k]` | the four groups that land on the press |
 | `copy-code`, `copy-link` | `[data-copy="code"]`, `[data-copy="link"]` | |
+| `kit-first` | `[data-copy="code"]` | the kit's first copy control, read by MOT-14. W5a re-points it to `[data-copy="message"]`, first in the list, with the baseline selector left behind it |
 | `words`, `hint`, `head`, `priv` | `[data-w]`, `[data-hint]`, `#head`, `.cp-priv` | |
-| `cover-names`, `cover-wm`, `cover-code`, `mark` | `#card [data-b="names"]`, `#card .cv-wm`, `#card .b-code`, `#card .cv-imp` | `mark` is the cover's centrepiece |
+| `cover-names`, `cover-wm`, `cover-code`, `mark` | `#card [data-b="names"]`, `#card .cv-wm`, `#card .b-code`, `#card .cv-imp` | `mark` is the cover's centrepiece. W4 re-points it to `#card [data-own-square], #card .cv-imp`: the cover's white square |
 | `leaving`, `paper`, `signup` | `[data-leave]`, `[data-paper]`, `[data-su]` | |
 | `sheet`, `sheet-box`, `qr` | `[data-print-sheet]`, `[data-sheet-box]`, `svg.qr` | |
 | `email-body`, `email-image`, `email-button`, `email-text`, `email-seal`, `email-env` | as named in `emailHTML`; `#mail-env .seal.is-w`, `#mail-env .o-arr` | |
@@ -444,21 +471,30 @@ Roles and their baseline selectors:
 | `year`, `reg`, `gone-env` | `.year`, `.reg`, `#gone-env` | for `baseline-rects.json` |
 
 Roles that do not exist at the baseline. Each arrives with the workstream named, which writes the row; until then
-the assertions that use it read `absent`. The selector shown is the hook that workstream's spec names today; if its
-final hook differs, the workstream's own name goes in `selectors.json` and nothing else changes.
+the assertions that use it read `absent`. A role is written once, by the workstream that lands it first; a later
+workstream reads the role as written and adds no second role for the same thing.
 
-| Role | Arrives with | Expected selector |
+| Role | Arrives with | Selector |
 |---|---|---|
 | `cp-first`, `cp-words`, `cp-stage`, `cp-acts`, `cp-after` | W1 | `[data-cp-first]`, `[data-cp-words]`, `[data-cp-stage]`, `[data-cp-acts]`, `[data-cp-after]`. These are the couple page's block names for every later workstream |
-| `open-btn`, `open-cap` | W2 | `[data-open-btn]`, `[data-open-cap]` |
+| `open-btn`, `open-cap` | W2 | `#open-seal` (the button, which carries `[data-open]`), `[data-open-cap]` |
 | `seal` (re-pointed if needed) | W2 | W2's seal must still resolve as `seal`: either it keeps `.seal.is-w` (it is emitted through `sealHTML("w")`) or W2 puts its own selector first |
-| `seal-seat`, `seal-kept` | W4 | `[data-seal-seat]`, `.seal.is-k`. One owner for the square the seal rests in: W4. W2 lands the seal on it |
-| `their-square`, `one-of-yours`, `bookplate`, `cost-slot` | W4 | `[data-own-square]`, `[data-told]`, `[data-key]`, `[data-cost]` |
-| `env-seams` (re-pointed) | W4 | `#card .ob-paper::before, #card .ob-paper::after` if W4 draws the seams as pseudo-elements |
-| `copy-message`, `fix-names`, `take-back`, `done`, `call-line`, `dup-note`, `date-note`, `print-seal` | W5 | `[data-copy="message"]`, `[data-act="change"]`, `[data-act="take-back"]`, `[data-act="done"]`, `.call`, `#names-dup`, `#wedding-echo`, and W5's own hook for the printed seal |
+| `seal-seat`, `seal-kept` | W4-0 | `[data-seal-seat]`, `.seal.is-k`. One owner for the square the seal rests in: W4, which writes both roles in its pass 0. W2 lands the seal on the seat and reads these two roles as written; there is no `seal-place` role |
+| `seal-bed`, `throat` | W4-1 | `#card .seal-bed`, `#card .ol-back` |
+| `their-square` | W4, in the pass that first draws it | `#card [data-own-square]` |
+| `one-of-yours`, `bookplate`, `cost-slot` | W4-2 | `[data-told]`, `[data-key]`, `[data-cost]` |
+| `light` (extended) | W4-1 | W4 adds its floor, contact and room selectors to the role, by class |
+| `env-seams` (re-pointed) | W4-1 | `#card .ob-paper::before, #card .ob-paper::after` if W4 draws the seams as pseudo-elements |
+| `su-seal` | W3 | `[data-su-seal]`: the square on the sign-up still that the hand-off lands on. W3 lands first, so the name is W3's. W5b draws its square with the same hook, outside every `[data-su-in]` group. One role; there is no `still-square` role and no `[data-su-sq]` (PLAN.md section 8, J5) |
+| `copy-message`, `fix-names`, `take-back`, `done`, `call-line`, `dup-note`, `date-note` | W5a | `[data-copy="message"]`, `[data-act="change"]`, `[data-act="take-back"]`, `[data-act="done"]`, `.call`, `#names-dup`, `#wedding-echo` |
+| `print-seal` | W5b | W5's own hook for the printed seal |
 
-The gate takes no position on what the seal's shadow layers are called. It reads the seal only through `seal`,
-`seal-any` and `seal-kept`, and reads what is animated from the log (M8).
+No workstream puts a `data-g` attribute on anything; every role above selects by a class or by a hook the build
+needs for its own work (`data-own-square`, `data-seal-seat`, `data-su-seal`).
+
+The gate reads the seal only through `seal`, `seal-layer`, `seal-any`, `seal-kept` and `su-seal`, and reads what
+is animated from the log (M8). It asserts nothing about the seal's shadow layers; their names are W4's
+(`.seal-sh.is-up` raised, `.seal-sh.is-rest` resting).
 
 ### 4.7 The measuring library
 
@@ -609,7 +645,7 @@ rewritten afterwards.
   "sampleMs": 10,
   "fit":      { "actionBottomMargin": 8, "airAbove": 24, "airBelow": 16,
                 "cardMinWidth": { "390x844": 296, "390x664": 296, "360x640": 200, "375x553": 200, "320x640": 200 },
-                "aspect": 1.41, "aspectTolerance": 0.02, "aspectSpacedMaxBelow768": 1.48 },
+                "aspect": 1.41, "aspectTolerance": 0.02 },
   "hit":      { "cols": 10, "rows": 3, "minTarget": 44 },
   "speed":    { "large": { "minShortSide": 160, "lengthsPerS": 6, "capPxPerS": 3200 },
                 "small": { "capPxPerS": 1200, "perFrameOfWidth": 0.6 } },
@@ -621,7 +657,7 @@ rewritten afterwards.
   "sheet":    { "aspectTolerance": 0.005, "maxGrowthPerFrame": 0.15 },
   "opening":  { "sealedForMs": 3000, "idleMinMs": 4000, "liftMinMs": 300, "liftMaxMs": 400, "flapMinMs": 250,
                 "totalMaxMs": 2400, "sealedArrivalMaxMs": 900, "wordsByMs": 2400, "wordsByReducedMs": 1560,
-                "hurryMaxMs": 360, "clearancePx": 4, "readMinPx": 13 },
+                "tailMaxMs": 360, "clearancePx": 4, "readMinPx": 13 },
   "budget":   { "venueMaxMs": 1400, "mintBelow768Ms": 900, "pressMaxMs": 360, "kitLandMs": 360, "showOpenMs": 400,
                 "showCloseMs": 220, "copyCheckMs": 220, "copyRevertAtMs": 1400, "copyRevertFadeMs": 140,
                 "initialMs": 140, "printMs": 900, "turnMinMs": 560, "turnMaxMs": 900, "startMaxMs": 900,
@@ -637,13 +673,45 @@ rewritten afterwards.
 }
 ```
 
-**Who owns which number.** The motion numbers (`sampleMs`, `speed`, `hinge`, `story`, `flight`, `turn`, `sheet`,
-`wave`) are W3's limits L1 to L6 and its turn and flight figures, copied from W3 section 4.1 and section 7. W3 is
-their single source. They are written here at W0, not later, for two reasons: W2 lands before W3 and its timeline
-must already meet them, and the baseline proof needs them to be the numbers the fixes will be held to. W3's first
-pass confirms each one against its own section 4.1 and corrects any that differ, with the `why`. The `opening`
-timings are W2's (its lift, flap and total). `fit.cardMinWidth` is W1's size table. `email` and `print` are W5's.
-No other spec's acceptance table carries a number of its own for these measurements: it cites the key.
+**Who owns which number.** W0 owns this file and every key name in it. The workstream that owns a number owns
+its value. Nothing is renamed and nothing is removed by any workstream, and there is one key per number (PLAN.md
+section 8, J8). The motion numbers (`sampleMs`, `speed`, `hinge`, `story`, `flight`, `turn`, `sheet`, `wave`) are
+W3's limits L1 to L6 and its turn and flight figures, copied from W3 section 4.1 and section 7. W3 is their
+single source. They are written here at W0, not later, for two reasons: W2 lands before W3 and its timeline must
+already meet them, and the baseline proof needs them to be the numbers the fixes will be held to. W3's pass 0
+confirms each value against its own section 4.1 and changes a value only where 4.1 differs, with the `why`. It
+does not edit the gate's readers. It adds only these new keys, under these names: `flight.minVisibleMs` 400,
+`flight.minVisibleMsBelow768` 300, `flight.maxHoldMs` 140, `turn.minDegAt17` 1, `turn.clearPx` 4,
+`turn.reverseMaxCarryDeg` 8, `story.strikeMaxMs` 80, `story.strikeNearShare` 0.1, and `paths.allowed`, the closed
+list of sampled paths: `turn`, `turn-back`, `flight`, `seal-home`, `seal-start`, `seal-in`, `card-home` (J2). It
+leaves `sampled` in place, because the baseline proof reads it.
+
+The `opening` timings are W2's values under the names above. W2 adds only `opening.linerHoldMs` 300 and
+`opening.linerHoldMsHeld` 280. It uses `wordsByReducedMs`, `idleMinMs`, `readMinPx` and `tailMaxMs` as they are
+named here and adds no second name for any of them. `opening.sealedArrivalMaxMs` is 900 at W0, the brief's own
+figure for when the page is legible. W2 lowers it to 560 in its pass B1, once pack 1 has been answered and the
+brief row that carries the 560 has been written (J17). Holding 4000 and 1560 here as limits is not an answer to
+pack 1: OPEN-16 takes no side on whether the envelope opens by itself, and the brief states neither number until
+the founder has seen pack 1. `opening.tailMaxMs` is the tail that ends the opening when Start is pressed while it
+is under way (J1).
+
+`fit.cardMinWidth` is W1's size table. W1 adds `fit.sizeFloor` at its pass: the floor for `__gift.fit().size`
+at each listed viewport size, read by PH-06.fit. `email` and `print` are W5's. `email.sealMinTravelPx` stays 10: W5b builds a lift of 20 px in the mail-size
+drawing and reports the figure as built (J20). The handover press has one key, `budget.pressMaxMs`, the brief's
+360; there is no `ven.pressStillMs` (J10). The card's proportion is `fit.aspect` within `fit.aspectTolerance` at
+every size, under text spacing too; there is no looser allowance below 768 (J19). No other spec's acceptance
+table carries a number of its own for these measurements: it cites the key.
+
+Two more blocks are named here, as the owning specs wrote them, and are added by their owners in their own passes
+with their own values (PLAN.md section 8, J29). `shelf`, W1's, from W1 section 7.1: `shelf.tile`,
+`shelf.centresMax` and `shelf.centresMin`. `object`, W4's, from W4 section 7.1: `object.growMax`,
+`object.fieldWhole`, `object.fieldForbidden`, `object.fieldContrast`, `object.textBackdropLumMax`,
+`object.seatClearPx` and `object.roomBesideMax`. No other key is added to either block. W5's keys are named here too, as W5 section 7 wrote them, and are
+added by W5a and W5b in their own passes: `ven.buttonShiftPx`, `ven.doneFoldPx`, `print.qrMinShowDeskPx`
+(W5a); `end.homeChordMaxPx`, `print.clearTopSideMm`, `print.clearBottomMm`, `print.clearFoldMm` (W5b);
+`ven.registerStillMs` only on a yes to pack 2 item 2.2 and `end.homeStillMs` only on a yes to pack 4 item
+4.4 (J11). `print.clearMm` and `print.qrMinShowPx` stay. The opening's reduced
+total keeps its one key, `opening.wordsByReducedMs`, as above.
 
 How the motion limits are applied:
 - **One sampling step.** Every speed, angle and step figure is taken between neighbouring samples `sampleMs`
@@ -665,6 +733,8 @@ How the motion limits are applied:
   `turn.maxStepDegPerS` in place of the share. Which moves are story moves is W3's list (its section 4.1); the
   gate reads it as the roles `env-body`, `flap`, `fly`, `turner`, `paper`, `sheet-box`, and for the opening `seal`,
   `flap`, `card` and `env-body`. A move of 24 px or less on `--ease`, a press and a give are not story moves.
+  The show view's rise is built on `--travel`, as the brief says, and is not a story move either, so L6 does not
+  apply to it (J18).
 - **Explorations are held to the same file.** A version of the opening that needs a different number shows as a
   `fail` with its value. That is information for the pick, never a hidden allowance: nothing but an entry in
   `limits.json` with a `why` and an `authority` moves a limit, and none is written for an exploration.
@@ -679,13 +749,22 @@ turn peaks at 780 deg/s and steps by 370 between two samples, against 300 and 20
 be.
 
 **The three lists.**
-- `sampled`: the roles whose animations may have more than two keyframes (MOT-15). At W0 it is exactly the
-  baseline's: the turn's five elements, the flight's path, and the email image's seal and envelope. A new entry
-  is a loosening.
+- `sampled`: the roles whose animations may have more than two keyframes on the baseline (MOT-15). At W0 it is
+  exactly the baseline's: the turn's five elements, the flight's path, and the email image's seal and envelope.
+  No entry is ever added. It is the legacy form of the rule. From W3's pass 0 the build's rule is the closed list
+  `paths.allowed` (the seven names above), and every new animation of more than three keyframes carries a
+  `path:` id. The baseline's own turn, flight and email animations keep the legacy form until the pass that
+  rewrites each (W3's passes A and B; W5b for the email), and the clause MOT-15.legacy closes it stage by stage.
+  `sampled` stays in the file for the baseline proof. Version B's two extra paths (`hold-flap`, `hold-dip`) exist
+  only in its exploration file, show there as a `fail` of MOT-15 with their names, are stated in pack 1 as B's
+  cost, and join `paths.allowed` only if the founder picks B.
 - `lateStarts`: the only animations that may be created after a moment's first 20 ms (G0-06). At W0 it is Copy's
-  revert. W2 adds its idle nudge and idle opening by name.
-- `rate`: the only playback-rate changes allowed (MOT-15). At W0 it is the turn's reversal. W2 adds `hurry`, with
-  the review's section 5 item 2 as its authority.
+  revert. W2 adds nothing: there is no idle nudge, and the idle opening is kept out of every stepped moment by
+  `idle=off` and is measured by OPEN-16 alone.
+- `rate`: the only playback-rate changes allowed (MOT-15). At W0 it is the turn's reversal, and nothing is ever
+  added: Start pressed during the opening changes no playback rate (J1). W3's pass B stops calling `reverse()`.
+  The `turn-reverse` entry stays in the file, because nothing is removed from it and the baseline proof still
+  reverses (J8, J22). From that pass MOT-09's clause `.rate` holds the build to no rate change at all.
 
 ### 4.9 The couple's opening, once it is press-driven
 
@@ -698,15 +777,19 @@ names; the gate reads them as W2 defines them.
   moment in that one call. `__gift.at(ms)` then steps it, counted from the press, and `__gift.settle()` lands it.
 - `?scene=redeem&opened=1` paints the page already opened and still, with no animation. Every settled-state
   assertion on the couple's page runs here, so none of them waits on motion.
-- `window.__gift.openState` is W2's state word. The gate folds it into three phases with one table and never
-  compares the raw word anywhere else:
+- `window.__gift.openState` is W2's state word. It returns `"sealed"`, `"opening"` or `"open"`. The gate folds it
+  into three phases with one table and never compares the raw word anywhere else:
 
 | `openState` | Phase the gate uses |
 |---|---|
-| `sealed`, `pressing` | `waiting` |
-| `opening`, `out` | `under-way` |
-| `settled` (or `open`, if W2 ships the short form) | `done` |
+| `sealed` | `waiting` |
+| `opening` | `under-way` |
+| `open` | `done` |
 | anything else, or the name missing after W2 has landed | `error` |
+
+  W2's five finer values (`sealed`, `pressing`, `opening`, `out`, `settled`) live on `data-cp-open` on `.cp-page`.
+  That attribute is the opening's state and W2's own; the gate does not read it. `[data-open]` is the button
+  `#open-seal` and nothing else (J3).
 
 - `window.__gift.idleOpenMs` is `null` when the idle timer is off, or its time in ms. If the name is missing the
   idle clause of OPEN-16 is `absent`; it is never treated as a number.
@@ -716,15 +799,37 @@ names; the gate reads them as W2 defines them.
 On the baseline none of these exist. The gate then drives the old arrival with `__gift.replay()`, records
 `legacy: { opening: "replay" }` in the report, and OPEN-02, OPEN-10, OPEN-11, OPEN-13 and OPEN-16 are `absent`.
 That fallback is what lets OPEN-01, OPEN-03 to OPEN-09, OPEN-12, OPEN-14 and OPEN-15 be measured first on
-`89742348`. It stays in the script for the baseline proof.
+`89742348`. It stays in the script for the baseline proof. W0's short pass at plan step 10, after W2's B1 and B2,
+retires it from everyday runs (7.1).
 
 Whatever the gesture is (a press, a press and hold), three things are asserted the same way: Enter on a real
 button opens it fully; a tap on the seal never turns the card and never cuts the envelope away; and nothing but a
 press on a control changes the course of the opening.
 
+Start pressed while the opening is under way has one design (J1), and the gate holds it in one place. The
+opening is W2's, so W2's tail ends it: every part the opening was moving finishes its own move at normal rate
+inside `opening.tailMaxMs`, the card on the named path `card-home`. The seal is not the tail's: W3's hand-off
+reads the painted seal's box at the press and carries it. The hand-off's `budget.startMaxMs` runs from the press
+and the address is set at the press. No playback rate changes. There is no `hurry()`, no ghost, no `freeze()` and
+no cross-fade for this case. The one assertion is W3-38 (gate id OPEN-19, W2's tail row tightened; 7.1), which OPEN-07 cites and does not
+measure a second time. "Ended within `opening.tailMaxMs`" means every animation the tail creates; the hand-off's
+own sheet and seal run their `budget.startMaxMs` from the same press (J23).
+
 An exploration file is checked with
 `--file=explore/<name>.html --stage=W2 --only=G0,S,PH,HIT,OPEN,RM,CUST,COPY,MOT-15,MOT-17`.
-Its fonts must be addressed `../../fonts/`; G0-01 fails loudly if they are not, so no exploration is measured in a
+`--stage=W2` is used, and not `W2-X`, so that the OPEN rows W2 owns are due on the file. Results owned by `W5a`
+or `W4-0`, which come before `W2` in `stages.json`, are read as not yet built and are not held against an
+exploration. W2's exploration files copy W4's seal and seat contract as written, so no seal in them carries an
+ampersand, and they draw the no-seat form at `?seat=0` (J4, J6). The baseline itself is run at `--stage=W2-X`
+after an exploration pass, to show that nothing on it moved.
+An exploration file is always run at its owner's stage under `--file` (PLAN.md section 8, J32).
+`gift/explore/w5-home.html` is W5b's exploration copy of `home`, the only place its arrival is built until the
+founder answers pack 4 item 4.4 (J11). It is run with the same command at `--stage=W5b`, with `END` added to
+`--only`, so that W5-22's row, END-09, is due on it.
+On `gift/explore/open-b.html`, MOT-15 reports Version B's `hold-flap` and `hold-dip` as paths off
+`limits.paths.allowed`. The reviewer accepts exactly that red on that file, and it is shown in pack 1 as B's
+cost (J2, J32). It is not an allowance: nothing is written to `limits.json` or `allow.json` for it.
+An exploration file's fonts must be addressed `../../fonts/`; G0-01 fails loudly if they are not, so no exploration is measured in a
 fallback face.
 
 ### 4.10 Report, table and frames
@@ -733,7 +838,7 @@ fallback face.
 write `report.json` to the runs folder instead.
 
 ```json
-{ "gate": 1, "file": "gift-h.html", "sha256": "<of the file>", "rev": "<HEAD or --rev>", "dirty": false,
+{ "gate": 1, "file": "gift-h.html", "sha256": "<of the file>", "rev": "<HEAD or --rev>", "dirty": true,
   "stage": "W1", "mode": "gate", "counts": { "pass": 0, "fail": 0, "absent": 0, "error": 0, "notRun": 0, "later": 0, "regressed": 0 },
   "results": [ { "id": "PH-01", "owner": "W1", "closes": ["1", "C-01", "R03"], "scene": "redeem", "size": "390x664",
                  "status": "fail", "value": { "top": 642, "bottom": 690 }, "limit": "bottom <= 656", "frame": "PH-01-redeem-390x664.png" } ],
@@ -741,7 +846,8 @@ write `report.json` to the runs folder instead.
   "legacy": {}, "witness": {}, "timing": {}, "ranAt": "" }
 ```
 
-`results` is sorted by id, scene, size; numbers are rounded to one decimal. `witness`, `timing` and `ranAt` are the
+`dirty` is `true` for a pass under review, which is the working tree on top of the last accepted commit, and `rev`
+is then that commit (4.13; PLAN.md section 8, J39). `results` is sorted by id, scene, size; numbers are rounded to one decimal. `witness`, `timing` and `ranAt` are the
 only parts that may differ between two runs of the same file.
 - `proposals` repeats `gate/proposals.json` with, for each entry, whether its text was found where it is declared.
 - `copy.new` lists every visible sentence, by state, that is not in `baseline-copy.json`; `copy.gone` lists every
@@ -768,7 +874,7 @@ fixed set in section 7.
 
 ### 4.11 Adding an assertion
 
-Every later fix adds or tightens at least one assertion in the same commit. There is one catalogue, the one in
+Every later fix adds or tightens at least one assertion in the same pass. There is one catalogue, the one in
 `check-gift.mjs`. The acceptance tables of W1 to W5 are lists of what must be true; when they are built, each row
 of theirs becomes part of this catalogue by one of two routes, and never a second assertion for a measurement the
 catalogue already makes:
@@ -776,8 +882,10 @@ catalogue already makes:
 - **Folded.** The row measures what an existing gate id measures. It is added to that id as a clause, the id's
   `from` list gains the row's own id (`"from": ["W2-10"]`), and the number goes to its key in `limits.json`. If the
   two numbers differ, the tighter is used, unless section 7.1 of this spec has already decided between them.
-- **New.** The row measures something new. It takes the next free id in its section (`OPEN`, `MOT`, `OBJ`, `VEN`,
-  `END`, `EM`, `PH`, `HIT`, `A11Y`, `CUST`, `COPY`, `PRINT`, `RM`), with the row's own id in `from`.
+- **New.** The row measures something new. It takes a new id in its section (`OPEN`, `MOT`, `OBJ`, `VEN`,
+  `END`, `EM`, `PH`, `HIT`, `A11Y`, `CUST`, `COPY`, `PRINT`, `RM`), with the row's own id in `from`. W0 owns
+  every id, and an id is never reused. No builder picks "the next free id": a new id is one reserved in 7.1 or
+  one fixed in the pass brief by the reviewer (PLAN.md section 8, J12).
 
 Section 7.1 lists the folds this spec can already see. `--list` prints `from`, so any row of any spec can be found
 by its own id.
@@ -788,24 +896,36 @@ The steps, which the gate checks:
    number.
 2. Add its entry to `expect-baseline.json` with what it does on `89742348`: `fail` with the value, `absent`, or
    `pass`. Proof mode fails on any assertion with no entry.
-3. Show it red before the fix: `node gift/check-gift.mjs --rev=<the commit before the fix> --only=<id>` must exit 1.
-   The output goes in the pass's evidence.
+3. Show it red before the fix: `node gift/check-gift.mjs --rev=<the commit the pass started from> --only=<id>`
+   must exit 1. The output goes in the pass's evidence.
 4. Use roles from `selectors.json`, never a bare class. Add the role if it is new.
-5. If the fix is a new scene or state, add it to the gate's state list, to `ALIAS` in the build so the audit can
-   reach it by `?state=`, to `gift/audit-h/elevate.config.json` `states`, and to `STILLS` in `gift/shoot-gift.mjs`.
-6. If the wording it shows waits on the founder, add it to `gate/proposals.json` (`{ "id", "scene", "role",
-   "text", "decision", "status": "proposed" }`). When the founder approves it, the entry moves to `copy-lock.json` with the
-   reference of the founder's words.
+5. If the fix is a new scene or state, add it to the gate's state list and to `ALIAS` in the build so the audit
+   can reach it by `?state=`. List the new scenes, states, stills, moments and sizes in the pass's report. Do not
+   edit `gift/shoot-gift.mjs`, `gift/build-hybrid.mjs` or `gift/audit-h/elevate.config.json`: the reviewer
+   (Fable 5.2, as W6) applies the list after the step, as PLAN.md section 13 tables it (J15).
+6. If the wording it shows waits on the founder, give its element `data-proposal="<id>"` and add an entry with
+   the same id to `gate/proposals.json` (`{ "id", "scene", "role", "text", "decision", "status": "proposed" }`).
+   COPY-10 fails if an element has no entry or an entry has no element. When the founder approves it, the
+   sentence loses the attribute and the entry moves to `copy-lock.json` with the reference of the founder's
+   words, in the same pass (J14). A sentence that is only spoken (a live-region sentence or a label) cannot carry
+   the attribute: its entry is marked `"spoken": true`, it is read in `exposed` of its role on its scene, and the
+   builder lists it in the pass report (PLAN.md section 8, J33).
 
 **Interim assertions.** An assertion written for a state of the build that a later workstream is designed to
 replace says so when it is written: `"interim": { "until": "W2", "successor": "OPEN-04" }`. The successor must
 exist in the catalogue, though it may still be `later`.
 
-**Retiring.** An assertion may be retired only when its subject is designed away (the cover's emblem, the legacy
-arrival) or its successor has landed. In the same commit it is marked `"retired": { "why": "...", "successor":
-"<id>", "by": "<workstream>" }`, stays in the catalogue, still runs in the baseline proof, and no longer counts
+**Retiring.** An assertion may be retired only when its subject is designed away (the legacy arrival) or its
+successor has landed. A row that passes on the baseline, a `KEEP` row above all, is never reworded and never
+retired to suit a rebuilt part: the role it reads is re-pointed (MOT-14 and `kit-first`; OBJ-03 and `mark`).
+Only the reviewer retires a row, with a reason, through this field and nothing else; there is no
+`gate/retired.json` (PLAN.md section 8, J38). No builder retires a row: a builder whose pass lands a successor,
+or finds a row with nothing left to measure, stops and reports it. The reviewer marks the assertion
+`"retired": { "why": "...", "successor": "<id>", "by": "<the pass in which the reviewer retired it>" }` in the
+pass that lands the successor. It stays in the catalogue, still runs in the baseline proof, and no longer counts
 in a gate run. The ratchet accepts a retired id only while its successor passes. Ids are never reused. Each later
-spec's section 7 names the ids it retires; a retirement no spec names is the reviewer's to rule on.
+spec's section 7 names the ids it expects to be retired; the reviewer rules on each, and on any retirement no
+spec names.
 
 ### 4.12 The other two checks
 
@@ -816,31 +936,39 @@ spec's section 7 names the ids it retires; a retirement no spec names is the rev
   never loads and for sizes set through custom properties, `calc()` or script (G0-08 to G0-10).
 - **`shoot-gift.mjs`** keeps its job: the frames a person reads, and its own five loud failures. The gate takes the
   same lock, so the two never overlap. The audit takes no lock, so the protocol runs the three one after another.
-- W0 edits neither. Section 6 lists what W1, W2 and W5 must change in them when their work lands.
+- W0 edits neither, and no builder of any workstream edits either, or `gift/build-hybrid.mjs`. Section 6 lists
+  what W1, W2 and W5 need from them when their work lands; each builder names it in its report and the reviewer
+  (Fable 5.2, as W6) makes the change (J15).
 
 ### 4.13 The review protocol, mechanical half
 
 The reviewer runs this after every pass, from the lab folder, in one shell, one command at a time. Where the
 session provides the shared queue for heavy jobs, each browser command goes through it.
 
+The builder commits nothing, so the pass under review is the working tree on top of the commit the pass started
+from, which is the last accepted pass. The reviewer commits it as one commit only when every step below holds.
+
 ```
 1  git rev-parse --short HEAD ; git status --short
-2  git diff --stat <previous pass>..HEAD -- . ; git diff --quiet <previous pass>..HEAD -- ../../../../package.json ../../../../pnpm-lock.yaml
+2  git diff --stat HEAD -- . ; git diff --quiet HEAD -- ../../../../package.json ../../../../pnpm-lock.yaml
 3  node gift/check-gift.mjs --rev=89742348 --expect=gate/expect-baseline.json --label=baseline
-4  node gift/check-gift.mjs --stage=<this pass> --frames --label=<this pass>
+4  node gift/check-gift.mjs --stage=<this pass's stage name in stages.json> --frames --label=<this pass>
 5  node <elevate skill>/scripts/audit.mjs --lab=gift/audit-h --viewport=1440x900     (then 1280x800, 768x1024, 390x844)
 6  node gift/shoot-gift.mjs --key=h --only=stills,seq        (add ,video on a motion pass)
-7  git diff <previous pass>..HEAD -- gift/gate/
+7  git diff HEAD -- gift/gate/
 ```
 
 What each must show:
-1. A clean tree at an exact commit. Nothing is reviewed from a dirty tree.
-2. Only files in the pass's border changed. `package.json` and the lockfile did not.
+1. `HEAD` is the commit the pass started from, the last accepted pass, and the changes listed are the pass and
+   nothing else. No commit was made by the builder.
+2. Only files in the pass's border changed. `package.json` and the lockfile did not. `GIFT-BRIEF.md`,
+   `gift/shoot-gift.mjs`, `gift/build-hybrid.mjs` and `gift/audit-h/elevate.config.json` did not.
 3. Exit 0: the gate still sees the baseline as the review did. This is the proof that a green result is not a blind
    one, and it is rerun every pass because every pass may touch the script.
 4. Exit 0, no `error`, no `regressed`; the `sha256` and the pass and fail sets equal to the `gate/report.json`
-   the builder committed. Every `not-run` is read and accepted by name. `copy.new` and `copy.gone` are read
-   sentence by sentence. `proposals` is read: every entry found where declared.
+   the builder left in the working tree. Every `not-run` is read and accepted by name. `copy.new` and
+   `copy.gone` are read sentence by sentence. `proposals` is read: every entry found where declared, and every
+   `data-proposal` element paired with an entry.
 5. Zero findings at each size.
 6. `problems: []`.
 7. Every changed threshold, list entry, role, exception, locked sentence, allowed word, stage and retirement is
@@ -851,8 +979,10 @@ What each must show:
 Then the frames in section 7 are read by eye. The gate decides nothing by taste; it only clears the ground for it.
 
 What a pass must leave:
-- In the repository, in the pass's commit: the build, `gate/report.json` from a full run at that state, any new
-  assertions with their `expect-baseline.json` entries, and the shots from step 6.
+- In the working tree, for the commit the reviewer makes for the pass: the build, `gate/report.json` from a full
+  run at that state, and any new assertions with their `expect-baseline.json` entries. The reviewer adds the
+  shots from step 6 and makes the commit. In the report, `rev` is the commit the pass started from and `dirty`
+  is `true`; the `sha256` of the file is what ties the report to the state that is committed.
 - In the session scratchpad, under `<runs folder>/gate/<label>/`: `gate.txt` (the full output of step 4),
   `baseline.txt` (step 3), `red-first.txt` (4.11 step 3, one block per new assertion), `audit-<size>.txt` for the
   four sizes, `shoot.json`, the failure and fixed frames, the print PDF, and `pass.json`: the commit, the file's
@@ -861,13 +991,21 @@ What a pass must leave:
 - Nothing is reported that was not observed on the final state. A step that could not run is written as not run.
 
 What the gate does not replace. These are steps of the plan, not of this script, and a green gate never stands in
-for them: the two blind panels of six seats the review calls for (after the object workstream and at the end);
-the founder's rendered packs before each pick or lock; and a hand check on two real phones, one of each platform,
-before the first pack, for the things 4.5 says the gate cannot see. The gate's part in each is to supply the
-frames (`--frames`) and the report at the exact commit. Their results are kept with the plan's evidence, not in
+for them: the two blind panels of six seats (panel one after W3's passes, plan step 12, before W4 pass 1; panel
+two at the end, plan step 17); the founder's four rendered packs (pack 1 after step 6, pack 2 after step 7,
+pack 3 after step 8 and answered before step 14, pack 4 after step 15); a hand check on two real phones, one of
+each platform, before pack 1, for the things 4.5 says the gate cannot see; and the test prints before pack 4.
+The gate's part in each is to supply the frames (`--frames`) and the report at the exact commit. Their results are kept with the plan's evidence, not in
 `gift/gate/`.
 
 ## 5. Build notes for Opus 5.5
+
+Each step is one reviewable change. The builder commits nothing; the reviewer commits the pass as one commit once
+the gate is green. Red-first proof uses `--rev=<the commit the pass started from>`. W0 is three passes in the
+plan's order (PLAN.md section 5): pass 1 at step 1 (everything below, to a baseline proof), pass 2 at step 2
+(whatever the proof run shows did not reproduce, answered row by row), and one short pass at step 10, after W2's
+B1 and B2, that retires the legacy replay opening from everyday runs. The builder edits `gift/check-gift.mjs`,
+`gift/gate/` and, in pass 1 only, the lab's `.gitignore`; nothing else.
 
 Order of work:
 
@@ -931,7 +1069,9 @@ The traps. Each of these would produce a confident wrong number.
 11. **The duration at creation is not the whole truth.** A playback rate set later, or forty keyframes on a
     two-curve animation, changes what plays without changing `d` or `easing`. That is why M8 logs rates, keyframe
     counts, offsets and per-keyframe easings, and why MOT-15 reads all four. `reverse()` is a rate change; the
-    turn's reversal is the one in `limits.json` `rate`.
+    turn's reversal is the one in `limits.json` `rate`. W3's pass B stops calling it; the entry stays in the file
+    (4.8; J8, J22), and from that pass MOT-09 allows no rate change on the build. No other rate change is ever
+    allowed: Start pressed during the opening sets none.
 12. **Scroll before you probe, and say which.** Fit assertions (PH) read at `scrollY` 0 and never scroll. The
     hit-map scrolls each control to the centre first. Do not mix them in one probe.
 13. **Phones are a phone context.** `isMobile` and `hasTouch` make `(pointer: fine)` false, so the hint reads
@@ -976,38 +1116,55 @@ Added by W0 (all outside the build file):
 - Environment `GIFT_QR_MODULE`; `GIFT_RUNS` reused from `shoot-gift.mjs`.
 - `window.__gate`: reserved for the gate's injected library. The build must never define it.
 - `gift/.gate-rev-<rev>.html`: a temporary file, ignored by git.
-- Nothing is added to the build. An earlier draft offered a `data-g` attribute; it is withdrawn. The role map in
-  `selectors.json` is the only link between the gate and the build.
+- Nothing is added to the build. An earlier draft offered a `data-g` attribute; it is withdrawn, and there is no
+  `data-g` anywhere, in any workstream. The role map in `selectors.json` is the only link between the gate and
+  the build.
 
 Shared names the gate reads. Each belongs to the workstream named, which builds it under exactly this name; the
-gate reads it and builds nothing. Where another spec's text differs from this table, the owner's own spec wins and
-`selectors.json` or the fold table of 4.9 absorbs the difference, so the gate never needs a second edit.
+gate reads it and builds nothing. Where another spec's text differs from this table, PLAN.md section 8 decides;
+where it is silent the owner's own spec wins and `selectors.json` or the fold table of 7.1 absorbs the
+difference, so the gate never needs a second edit.
 
 | Name | Owner | What the gate needs it to do |
 |---|---|---|
 | `window.__gift.open()` | W2 | Start the opening as the couple's act would, creating the whole moment in one call. Does nothing unless sealed |
 | `?opened=1` | W2 | Paint `redeem` opened and still, no animation, no idle timer. `flipped` implies it |
 | `?idle=off`, `?idle=<ms>` | W2 | Switch the idle timer off, or set it. Ignored by the baseline |
-| `window.__gift.openState` | W2 | W2's state word: `sealed`, `pressing`, `opening`, `out`, `settled`. The gate folds it (4.9) |
+| `window.__gift.openState` | W2 | W2's state word. The getter returns `"sealed"`, `"opening"` or `"open"`; the gate folds it (4.9). The five finer values (`sealed`, `pressing`, `opening`, `out`, `settled`) live on `data-cp-open` on `.cp-page`, which the gate does not read |
 | `window.__gift.idleOpenMs` | W2 | A getter: the idle time in ms, or `null` when the timer is off or the build never opens by itself. W2's draft does not have it yet; the gate needs it for OPEN-16 |
-| Roles `open-btn`, `seal` | W2 | The real button; and the whole seal on the envelope still resolving as `seal` (4.6) |
+| Roles `open-btn`, `seal`, `seal-layer` | W2 | The real button, `#open-seal`, which carries `[data-open]`; the whole seal on the envelope still resolving as `seal`; and its layer `.o-sealb`, which must not be `aria-hidden` where it holds the button (4.6) |
 | `window.__gift.names(label)` | W1 | Repaint the current scene for that label, as if the venue had typed it, and rerun the fit. Study only. Names never go in an address |
+| `window.__gift.fit()` | W1 | Returns the fit the page chose, with `size`. PH-06.fit reads `size` against `fit.sizeFloor` |
 | Roles `cp-first`, `cp-words`, `cp-stage`, `cp-acts`, `cp-after` | W1 | The couple page's blocks, under W1's `data-cp-*` hooks, used by every later workstream |
 | `window.__gift.turn(to)`, `press()`, `start(face)` | W3 | Start the turn, the handover press and the hand-off with no timer and no input. Until they exist the gate uses trap 6's route |
-| `window.__gift.sealSeat()`; roles `seal-seat`, `seal-kept` | W4 | The one square the seal rests in on the card, and the kept seal. W2 lands the seal on it; OPEN-13 reads both |
-| Roles `their-square`, `one-of-yours`, `bookplate`, `cost-slot`, `env-seams` | W4 | As in 4.6 |
+| `window.__gift.sealSeat()`; roles `seal-seat`, `seal-kept` | W4, in its pass 0 (stage `W4-0`) | The one square the seal rests in on the card, and the kept seal. W2 lands the seal on it; OPEN-13 reads both. If the founder declines the seat at pack 1.2 there is one fallback (J6): the seal presses back onto the pocket and leaves with the envelope, there is no kept seal, and `sealSeat()` returns `null` |
+| Every seal without an ampersand | W4, in its pass 0 | W4 pass 0 removes the ampersand from every seal, the stand-in's included. W2 removes none. W5b later removes the old stand-in element itself (J4). OBJ-02 reads it |
+| Role `su-seal`, the hook `data-su-seal` | W3; W5b draws its square with the same hook | The square on the sign-up still, outside every `[data-su-in]` group (J5). END-07 reads it through `seal-any` |
+| Roles `their-square`, `one-of-yours`, `bookplate`, `cost-slot`, `env-seams`, `seal-bed`, `throat`, and `mark` and `light` re-pointed | W4 | As in 4.6. By class or by the build's own hooks, never by `data-g` |
 | `window.__gift.ready` | W4 | A promise that resolves when the type is in and the fit has run. M1 awaits it when it exists |
-| Scenes `message`, `home` (and any other W5 adds) | W5 | Listed in `__gift.scenes`, reachable by `?scene=`, with `?state=` aliases |
-| Roles `copy-message`, `fix-names`, `take-back`, `done`, `call-line`, `dup-note`, `date-note`, `print-seal` | W5 | As in 4.6 |
-| `gate/proposals.json` entries | W2, W4, W5 | One per sentence that is shown by a decision and waits on the founder: the message to paste (decision 8), and any headline, hint or label a founder checkpoint names |
-| `ALIAS` entries, audit `states`, `STILLS` in `shoot-gift.mjs` | whoever adds a state | 4.11 step 5 |
-| `shoot-gift.mjs`: sizes 390x664, 360x640 and 375x553 in the couple's stills | W1 | So the frames a person reads match the sizes the gate measures |
-| `shoot-gift.mjs`: the `redeem` moment starts with `__gift.open()`, and a still of the sealed state | W2 | `replay()` will mean the sealed arrival once W2 lands |
-| `limits.json`: the motion keys confirmed against W3 4.1 | W3 | 4.8 |
+| Scene `register` | W5a | Listed in `__gift.scenes`, reachable by `?scene=`, with a `?state=` alias. It opens settled; its arrival plays only on `__gift.replay()` (J11) |
+| Scenes `message`, `home` (and any other W5 adds) | W5b | Listed in `__gift.scenes`, reachable by `?scene=`, with `?state=` aliases. `home` opens settled (J11) |
+| Roles `copy-message`, `fix-names`, `take-back`, `done`, `call-line`, `dup-note`, `date-note`; `kit-first` re-pointed | W5a | As in 4.6 |
+| Role `print-seal` | W5b | As in 4.6 |
+| `data-proposal="<id>"` and `gate/proposals.json` entries | W2, W4, W5 | One pair per sentence that is shown in the build and waits on the founder: the message to paste (decision 8), and any headline, hint or label a founder pack names. W4's candidates live only in its exploration file until pack 3 approves them, and then join the baseline without the attribute |
+| `ALIAS` entries in the build | whoever adds a state | 4.11 step 5 |
+| Named in the builder's report, applied by the reviewer (Fable 5.2, as W6): the audit `states`, and `STILLS` and `MOMENTS` in `shoot-gift.mjs` | whoever adds a state | 4.11 step 5. No builder edits `gift/shoot-gift.mjs`, `gift/build-hybrid.mjs` or `gift/audit-h/elevate.config.json` (J15) |
+| Named in W1's report, applied by the reviewer: sizes 390x664, 360x640 and 375x553 in the couple's stills | W1 | So the frames a person reads match the sizes the gate measures |
+| Named in W2's report, applied by the reviewer at plan step 10: the `redeem` moment starts with `__gift.open()`, and a still of the sealed state | W2 | `replay()` will mean the sealed arrival once W2 lands |
+| `limits.json`: the motion values confirmed against W3 4.1 | W3, in its pass 0 | 4.8. No key is renamed or removed, and only the keys 4.8 names are added |
 
-What the gate no longer asks for, so no spec needs to add it: `data-g`; `[data-open]` as the button;
-`data-open-state`; `data-kind` on the date note; `data-handed` on the register line; `data-proposal`. VEN-03,
-VEN-05 and RM-02 are written to measure what is painted and said instead.
+What the gate does not ask for, so no spec needs to add it for the gate: `data-g`, which exists nowhere. The
+build may carry state attributes of its own (`data-cp-open` on `.cp-page`, `data-kind` on the date note,
+`data-handed` on the register line). The gate decides nothing on them: VEN-03, VEN-05 and RM-02 measure what is
+painted and said, and where a folded row of W2 or W5 reads such an attribute, that is a second clause which never
+decides the result alone. `[data-open]` is the button `#open-seal` and nothing else.
+
+`data-proposal` is read. Every sentence that waits on the founder carries `data-proposal="<id>"` and has a
+`gate/proposals.json` entry with the same id and status `proposed`. COPY-10 fails if an element has no entry or
+an entry has no element, and the run that proves the round done fails if either remains. An approved sentence
+loses the attribute and moves to `copy-lock.json` in the same pass (J14). A sentence that is only spoken (a
+live-region sentence or a label) cannot carry the attribute; its entry is marked `spoken` and is listed in the
+pass report (J33).
 
 Names the gate depends on that must never be renamed: `__gift.at`, `__gift.settle`, `__gift.replay`,
 `__gift.turn`, `__gift.scenes`, `?scene=`, `?state=`, `?names=0`, `?motion=off`.
@@ -1054,14 +1211,14 @@ Three rules hold for every row:
 
 | Id | Sizes | How it is measured | Pass when | Closes | Owner | On 89742348 |
 |---|---|---|---|---|---|---|
-| PH-01 | phones, R; `redeem` sealed and opened, both also with `names=0`, `flipped`, `home` | M1; rect of `start` at `scrollY` 0, without scrolling to it; M4 at that scroll position | `top >= 0`, `bottom <= innerHeight - fit.actionBottomMargin`, hit-map 30 of 30 | 1, C-01, R03 | W1 | fail P2: 642 to 690 in 664 (c). fail P3: 696 to 744 in 640 (c). fail P4: 642 to 690 in 553 (c). pass P1. `flipped` the same (d) |
+| PH-01 | phones, R, and from W1's pass the three logged sizes (4.5); `redeem` sealed and opened, both also with `names=0`, `flipped`. Not `home`: it has no start button, and W5's own fold row holds it there | M1; rect of `start` at `scrollY` 0, without scrolling to it; M4 at that scroll position | `top >= 0`, `bottom <= innerHeight - fit.actionBottomMargin`, hit-map 30 of 30 | 1, C-01, R03 | W1 | fail P2: 642 to 690 in 664 (c). fail P3: 696 to 744 in 640 (c). fail P4: 642 to 690 in 553 (c). pass P1. `flipped` the same (d) |
 | PH-02 | phones; `redeem` sealed and opened, `flipped` | Union of M3 `parts(object)`; rects of `turn-btn` and `start`; `documentElement.scrollHeight`; rect of `cp-after` | At `scrollY` 0 the object, `turn-btn` and `start` are wholly inside the viewport at every phone size. At P1 the page does not scroll (`scrollHeight <= innerHeight + 1`). At P2 to P4 nothing but `cp-after` lies below the first screen | 1 | W1 | fail P2: `start` ends at 690 in 664, page 844 tall (c). fail P3: page 898 in 640 (c). fail P4: card bottom 616 in 553 (c). pass P1 |
 | PH-03 | phones; `gone`, `gone` started | Rects of the `h1`, the first paragraph, the help link, the object, at `scrollY` 0 | `h1` and first paragraph wholly visible at every phone size; help link too at P1; `h1.top < object.top` under 768 wide | 5, C-02 | W1 | fail P2: `h1` 660 to 732 in 664, page 902 (c). fail P1: help link 852 to 870 in 844 (r); object first |
 | PH-04 | phones; `redeem` opened, `flipped` | Card rect (M2) against the nearest painted text leaf above and below (M12) | At least `fit.airAbove` above and `fit.airBelow` below | 4, CR-05, C-12 | W1 | fail P1: 1 px above, 10 px below (r) |
 | PH-05 | P1; `redeem`, `flipped`, `gone`, `start` | CSSOM: every style rule that matches `.cp-page`, `#app` or a descendant on these scenes; its `height`, `min-height`, `max-height`, `top`, `bottom`, `inset` | None is in `vh`. (`svh`, `dvh` pass. A `vh` fallback written before an `svh` line is dropped by the CSSOM and passes.) | 1, C-01 | W1 | fail: `#app` (line 87) and `.cp-page` (line 524) `min-height: 100vh` |
-| PH-06 | phones, R; `redeem` opened, `flipped` | Painted width of `card` (M2) | At least `fit.cardMinWidth` for the size. The recorded width is also held by the ratchet: no later pass may lower it at a listed size | 1; whole-22 | KEEP | pass (d): 296 at P1 and P2; the rest to be recorded. It exists so that finding 1 cannot be passed by shrinking the object |
+| PH-06 | phones, R; `redeem` opened, `flipped`. Clause `.fit` also `redeem` sealed, and from W1's pass the three logged sizes (4.5) | Painted width of `card` (M2). Clause `PH-06.fit`: `__gift.fit().size` | At least `fit.cardMinWidth` for the size. The recorded width is also held by the ratchet: no later pass may lower it at a listed size. `PH-06.fit`: `size` is at least `fit.sizeFloor` for the size | 1; whole-22 | KEEP; `PH-06.fit` is W1 through `ownerFor` | pass (d): 296 at P1 and P2; the rest to be recorded. It exists so that finding 1 cannot be passed by shrinking the object. `PH-06.fit` absent: no `__gift.fit` |
 | HIT-01 | all; every state and flow state; every painted control | M4 | 30 of 30 on every control | 14, R01 | W1 | fail `mint` P1: "Give another" rect 16, 362, 358, 48; middle row 6 of 10 blocked by the liner, whose box is 16, 342, 216, 126 with pointer events on (c). The same at P3, and the bottom row of "Show the link and code" (r). pass elsewhere |
-| HIT-02 | all; every control except a link inside a sentence | M5 | At least `hit.minTarget` by `hit.minTarget` | R06, keep 10 | W1; `copy-code` on `flipped` is W4 through `ownerFor` | fail `flipped` D1: Copy code 37 px tall (r). pass elsewhere (d) |
+| HIT-02 | all; every control except a link inside a sentence | M5 | At least `hit.minTarget` by `hit.minTarget` | R06, keep 10 | W1; `copy-code` on `flipped` is W4-2 through `ownerFor` | fail `flipped` D1: Copy code 37 px tall (r). pass elsewhere (d) |
 
 ### The couple's opening
 
@@ -1074,15 +1231,15 @@ Run at P1, P2, P3, D1, D2 unless said. Timelines by M6 at `sampleMs` after `__gi
 | OPEN-02 | P1, D1 | `open-btn`: tag, accessible name, M4, M5, in the M14 walk. In a fresh page focus it and press Enter; in another, Space | A `button` with a name; 30 of 30; target met; Enter and Space each reach phase `done` | 2, CN-01 | W2 | absent |
 | OPEN-03 | P1 touch, D1 mouse | A real tap, then in a fresh page a real click, at the centre of the painted `seal` while waiting. Read 150 ms later and after settle | At 150 ms: `data-face` is `front` and `env-body` is painted. After settle: `data-face` still `front` | 2, C-04 | W2 | fail: tapped 450 ms into the arrival, the card rests on `back` and the envelope is at opacity 0 (c) |
 | OPEN-04 | P1, P2, P3, D1, D2 | For each t: M3 `parts(object)` against every painted text leaf and control outside the object | No part's rect comes within `opening.clearancePx` of a text or control rect at any t. (OPEN-15 stops this being passed by hiding the words) | 4, C-03, MO-06, CN-08 | W2 | fail P1: the open liner's top is at 134.4 inside the sub line (131 to 179) from the flap passing upright until 1560; at 1720 the card's top is 99.6, across the same line (c). First painted overlap about 840 ms (d). pass D1 (d) |
-| OPEN-05 | P1, D1; also `gone` started, `start`, `mint`, the show view | At each t, and in each still: every painted `seal-any` | Exactly one where the scene has a seal; no `clip-path`; its rect within 10 per cent of square | 3, 8, CN-02, CR-13, decision 2 | W2; `gone` started is W4 through `ownerFor` | fail: from 760 the painted seals are the two halves, each with a polygon clip (lines 372, 373). fail `gone` started: one clipped half |
+| OPEN-05 | P1, D1; also `gone` started, `start`, `mint`, the show view | At each t, and in each still: every painted `seal-any` | Exactly one where the scene has a seal; no `clip-path`; its rect within 10 per cent of square | 3, 8, CN-02, CR-13, decision 2 | W2; `gone` started is W4-1 through `ownerFor` | fail: from 760 the painted seals are the two halves, each with a polygon clip (lines 372, 373). fail `gone` started: one clipped half |
 | OPEN-06 | P1, D1 | Flap angle per t (M9). `flap20to160Ms`: from over 20 degrees to over 160. `liftMs`: from the seal's transform first changing to the flap passing 5 degrees. `flap5to96Ms` is also reported, for `reproduce` only | `flap20to160Ms >= opening.flapMinMs`. `liftMs` between `opening.liftMinMs` and `opening.liftMaxMs`, with exactly one whole seal painted throughout the lift | 3, MO-01 | W2 | fail `.flap`: about 180 ms against 250 (d); `flap5to96Ms` 84 in real time, 770 to 854 (c), about 70 stepped (d). fail `.lift`: the seal is two clipped halves, so it is never whole (lines 372, 373); the move is 360 ms of 5 degrees and 6 per cent (r) |
-| OPEN-07 | P1 | Three fresh pages. 300 ms into the opening send: a wheel; a key that is not on a control; a pointer press on bare ground. Read 100 ms later. Fourth page: press `start` at 300 ms; M8 rate log | First three: phase still `under-way`, `env-body` painted, face `front`. Fourth: the address shows `scene=start` within `budget.navigateMs`; the only rate change logged is the `rate` entry named `hurry`; the opening has ended within `opening.hurryMaxMs` of the press | 2, MO-07, review section 5 item 2 | W2 | fail: any of the three lands the moment in one frame; the envelope is gone within 60 ms (c, r) |
+| OPEN-07 | P1 | Three fresh pages. 300 ms into the opening send: a wheel; a key that is not on a control; a pointer press on bare ground. Read 100 ms later. Fourth page: press `start` at 300 ms; the address log (M8) | First three: phase still `under-way`, `env-body` painted, face `front`. Fourth: the address shows `scene=start` within `budget.navigateMs`. The tail itself is held by one assertion, W3-38 (gate id OPEN-19, 7.1), which this row cites and does not measure again (4.9; J1): no rate change is logged; every animation the tail creates has ended within `opening.tailMaxMs` of the press, while the hand-off's own sheet and seal run their `budget.startMaxMs` from the same press (J23); exactly one seal is painted in every sample (with the seat declined, J6: never more than one); everything has ended within `budget.startMaxMs` | 2, MO-07, review section 5 item 2 | W2 | fail: any of the three lands the moment in one frame; the envelope is gone within 60 ms (c, r) |
 | OPEN-08 | P1, D1 | At each t in the exit: painted area of `liner` and `flap` against painted area of `env-body` | Never a painted liner or flap while the body's painted area is zero; nothing of the envelope painted after settle unless the still keeps it whole | 4, MO-11, CN-11 | W2 | fail P1: a liner triangle is left at 1640 to 1760 with the body clipped away (c, r) |
 | OPEN-09 | P1, P2, D1, D2, and 1280x720 | At each t: every painted part of the object | `top >= 0`, `left >= 0`, `right <= innerWidth`. Leaving by the foot is allowed | C-03 | W2 | fail 1280x720: the liner's apex is cut by the top of the window (r, d). pass P1, D1 (d) |
 | OPEN-10 | P1, D1 | M8 after `open()`: `max(delay + d)`. The sealed arrival the same way from load | Opening at most `opening.totalMaxMs`; sealed arrival at most `opening.sealedArrivalMaxMs` | decision 3 | W2 | absent. The legacy arrival is 2400 from load |
 | OPEN-11 | P1, D1 | Rects of `card`, `start`, `turn-btn`, `hint`, every `words` leaf: `?opened=1` against `open()` then settle | Equal within 0.5 px; `?opened=1` logs no animation; phase `done` in both | protects the settled runs | W2 | absent |
 | OPEN-12 | P1, D1 | M6 at `sampleMs`: top-left of each painted envelope part and of the card (L1), the seal (L2), the flap's angle (L3) | Each under its limit in 4.8, taken from the part's own box at that size | 15, MO-02 | W2 | fail P1: the fall is about 8,400 px/s at 10 ms (d: 638 px in 360 ms on `--travel`); the reviewer read 4,880 over 60 ms (r). fail: the flap peaks near 1,380 deg/s against `hinge.maxDegPerS` (d) |
-| OPEN-13 | P1, D1 | Rect of `seal` after `open()` and settle; rect of `seal-seat`; `__gift.sealSeat()`; the same on `?opened=1`; count of painted `seal-any` | The seal rests on `seal-seat` within 0.5 px in both; `sealSeat()` returns that rect; exactly one seal is painted, and it is `seal-kept` | 8, idea B, decision 2 | W4 (W2 lands the seal on the seat W4 defines) | absent |
+| OPEN-13 | P1, D1 | Rect of `seal-kept` after `open()` and settle; rect of `seal-seat`; `__gift.sealSeat()`; the same on `?opened=1`; count of painted `seal-any`. (After the opening settles, `seal` is the hidden seal in `seal-layer`, gone with the envelope; the seal on the seat is `seal-kept`) | The seal rests on `seal-seat` within 0.5 px in both; `sealSeat()` returns that rect; exactly one seal is painted, and it is `seal-kept`. If the founder declines the seat at pack 1.2, the row holds the one fallback instead (J6): `sealSeat()` returns `null`, and after settle and on `?opened=1` no seal is painted on the page. The reviewer writes that form of the row when it accepts W4's pass 0, and retires any clause left with nothing to measure by 4.11 (J26, J38); W4's builder changes only its own rows. In that form the clause `OPEN-13.seat` has nothing left to measure and the reviewer retires it by 4.11 (J26) | 8, idea B, decision 2 | W2: due once W2 lands the seal on the seat that W4's pass 0 defined. The clause `OPEN-13.seat` (`seal-seat` resolves and `sealSeat()` returns its rect) is W4-0 through `ownerFor` | absent |
 | OPEN-14 | phones; `redeem` sealed, and with `names=0` | At `scrollY` 0, at the first painted frame and again at rest: M12 leaves inside the first screen; `start` by M4 without scrolling | The venue's name and the couple's names are painted (with `names=0`: the no-names line), each at a computed size of at least `opening.readMinPx`. `start` is painted, wholly in the first screen and 30 of 30, from the first frame | 2, 4; whole-22 | W2 | fail: while the envelope is shut the couple's names are painted nowhere, and at the first frame every `words` leaf is at opacity 0 (d, line 1790). fail P2 to P4: `start` is below the first screen (c, as PH-01) |
 | OPEN-15 | P1, P2, D1 | M6 from the press: effective opacity of `head`. The same with reduced motion | `head` is at opacity 1 no later than `opening.wordsByMs` from the press, and no later than `opening.wordsByReducedMs` under reduced motion, and stays there | 4; whole-22 | W2 | pass (d): on the legacy arrival the words land by about 440 ms from load. It exists so that OPEN-04 cannot be passed by holding the words back |
 | OPEN-16 | P1 | `__gift.idleOpenMs` with the timer left on and with `idle=off`. Load with `idle=600`, no input: M8 and phase at 1,000 ms and after settle. Fresh page with `idle=600`: move the pointer at 400 ms, read at 800 | Whether the envelope ever opens by itself is W2's question and the founder's to see; the gate takes no side. With `idle=off`: `null`. With the timer left on, one of two: `null`, and then `idle=600` leaves the phase `waiting` at 1,000 ms; or a number of at least `opening.idleMinMs`, and then with `idle=600` the opening starts by itself, every animation of it created within 20 ms, it reaches phase `done`, and a pointer move restarts the wait (at 800 ms the phase is still `waiting`) | 2, idea A, decision 1 | W2 | absent |
@@ -1109,14 +1266,14 @@ Gate ids here are `MOT-nn`. `MO-nn` in the Closes column is a finding of the mot
 | MOT-06 | D1, P1; every moment, plus hover and focus on each control | The `transitionrun` log; computed `transition-property` of every element | Only `opacity` and `transform` are ever transitioned. There is no list of exceptions | R07, MO-14 | W1 | fail: CSS transitions on `background-color` and `box-shadow` (lines 124, 141) and `text-decoration-color` (125) |
 | MOT-07 | P1, D1 | After `turn()`, M6 at `sampleMs`: `turner` angle (M9); velocity between samples | Peak at most `turn.maxDegPerS`. Largest change between neighbouring velocities at most `turn.maxStepDegPerS` | 28, MO-04 | W3 | fail: 780 at 380 ms, 410 at 390, 250 at 400; 210 at 480, 580 at 490, 670 at 500 (c). Peak 780; largest step 370 |
 | MOT-08 | P1, D1 | The same series from a pointer press and from Enter on `turn-btn`; M7 at 80 and 100 ms: `turner` angle and the scale of `lift` | At least `turn.minDegAt100` degrees at 100 ms, both ways. The press answer (a scale of `turn.pressScale` or less within `turn.pressWithinMs`) is given both ways | 28, MO-04 | W3 | fail: 2.2 degrees at 100 ms, 5.4 at 150 (c); the press answer is pointer only (lines 2084 to 2095) |
-| MOT-09 | P1 | M7: `turn()`, then `turn()` again at 300 ms; velocity per frame for 200 ms; M8 rate log | Peak at most `turn.reverseMaxDegPerS`; largest change between neighbouring frames at most `turn.reverseMaxStepDegPerS`; the only rate change is the `rate` entry `turn-reverse` | MO-10 | W3 | fail: about +560 then -560 across one sample (r) |
+| MOT-09 | P1 | M7: `turn()`, then `turn()` again at 300 ms; velocity per frame for 200 ms; M8 rate log | Peak at most `turn.reverseMaxDegPerS`; largest change between neighbouring frames at most `turn.reverseMaxStepDegPerS`. Clause `.rate`: on the baseline the only rate change is the turn's reversal, the `rate` entry `turn-reverse` (4.8); on the build from W3's pass B no rate change is logged and the reversal is a new animation whose id is `path:turn-back`, of 360, 560 or 900 by the distance left | MO-10 | W3 | fail: about +560 then -560 across one sample (r) |
 | MOT-10 | P1, D1 | After a click on `start` inside `evaluate`: M6 at `sampleMs` on `paper`'s matrix; M10 a 12 by 20 grid of pixels at each 40 ms | `paper`'s x and y scale within `sheet.aspectTolerance` of each other at every t; growth at most `sheet.maxGrowthPerFrame` per 16.7 ms. No sampled frame where every grid pixel is one colour | 7, MO-08 | W3 | fail: the sheet scales by 1.32 across and 2.02 down at P1, 4.09 and 1.81 at D1 (d, line 1923). Blank white at 570 ms in real time (c), 640 to 680 stepped (r) |
 | MOT-11 | P1 | 200 ms after pressing `start` (M7): `leaving`'s `inert` and `aria-hidden`; duplicate ids; `h1` count in `exposed`; `activeElement` | `leaving` is inert and hidden; no duplicate id; one `h1`; focus is not inside `leaving` | 7, R09 | W1 | fail: not inert; `id="head"` twice; two `h1`; Tab lands on the fading "Start your plan" (r) |
 | MOT-12 | P1, D1 | M8 after `start`: `max(delay + d)`; the address log | At most `budget.startMaxMs`; `scene=start` in the address within `budget.navigateMs` | keep 7 | KEEP | pass |
 | MOT-13 | D1, P1 | M7 after a click on `show`: opacity of the view's contents at 80 ms | At least 0.3 | MO-13 | W3 | fail: under 0.05; a 400 travel fade from 0 (d, line 1616) |
-| MOT-14 | D1, P1 | Press `press` with real input; read at once | `copy-code` is 30 of 30 on M4 and holds focus in the same frame | keep 7 | KEEP | pass |
-| MOT-15 | D1, P1; every moment | The source's `LADDER` (line 865); M8: `d`, `delay`, `easing`, `iterations`, `kf`, `kfEasings`, the rate log | `LADDER` equals 0, 80, 140, 220, 360, 400, 500, 560, 900, 1200, 1400. Every `d` and `delay` is on it; 1200 and 1400 appear only as a `d` with `delay` 0 that spans a whole moment. Every easing is one of the two curves, or `linear` on a role in `sampled`. No keyframe carries an easing of its own. `iterations` 1. More than two keyframes only on a role in `sampled`. Every rate change is an entry in `rate` | keep 10, decision 3 | KEEP | pass |
-| MOT-16 | D1, P1 | One result per line of the brief's section 9 table: `max(delay + d)` of that moment's log (M8), against its key in `budget` | First paint `initialMs`. The press `pressMaxMs`, each `kit` group's own `d` at most `kitLandMs`. Copy `copyCheckMs`, reverting at `copyRevertAtMs` over `copyRevertFadeMs`. Show `showOpenMs` to open, `showCloseMs` to close. Print `printMs`. The turn between `turnMinMs` and `turnMaxMs`, on `--travel`. Start `startMaxMs`. Gone `goneMs`. The email image `emailMs`, once | decision 3; brief section 9 | KEEP; the press line is W5 | fail `.press`: 900 against 360 (d): the cover's turn is 900 (line 1832) and the last `kit` group lands at 560. See section 10, item 10. Every other line pass (d): show 400 and 220, print 900, email 1200, start 900, gone 520, copy 220, 1400, 140 |
+| MOT-14 | D1, P1 | Press `press` with real input; read at once | `kit-first` is 30 of 30 on M4 and holds focus in the same frame. `kit-first` is `[data-copy="code"]` at W0; W5a re-points it to `[data-copy="message"]`. The row is not reworded | keep 7 | KEEP | pass |
+| MOT-15 | D1, P1; every moment | The source's `LADDER` (line 865); M8: `d`, `delay`, `easing`, `iterations`, `kf`, `kfEasings`, the rate log | `LADDER` equals 0, 80, 140, 220, 360, 400, 500, 560, 900, 1200, 1400. Every `d` is on it. A `delay` is a start time, not a duration, and is not held to the ladder (brief section 9: delays are not durations). 1200 and 1400 appear only as a `d` with `delay` 0 that spans a whole moment. No keyframe carries an easing of its own. `iterations` 1. Clause `.kf`: an animation with more than two keyframes is allowed in three forms only. (a) Its `id` is `path:<name>` with the name in `limits.paths.allowed`; this is the only form in which more than three keyframes are allowed on new work, from W3's pass 0. (b) It has exactly three keyframes and its first and last are equal; this binds every workstream (J21). (c) The legacy form: it has no `path:` id and sits on a role in `limits.sampled`. On the baseline every such animation is in form (c), and that is the baseline's rule: more than two keyframes only on a role in `sampled`. Every easing is one of the two curves, or `linear` on an animation in form (a) or (c). Clause `.legacy`: no animation is in form (c); it is due at stage W3, and at W5b for the email's two animations, so the row is not red between W3's pass 0 and the passes that route each animation through `sampled()` (J21). Clause `.rate`: every rate change is an entry in `rate`. The entry `turn-reverse` stays in the file (4.8; J22); from W3's pass B, MOT-09's `.rate` allows no rate change on the build | keep 10, decision 3 | KEEP; `.legacy` is W3 through `ownerFor`, and W5b for `email-seal` and `email-env` | pass. `.legacy` fail (d): the turn's five elements, the flight's path, and the email image's seal and envelope |
+| MOT-16 | D1, P1 | One result per line of the brief's section 9 table: `max(delay + d)` of that moment's log (M8), against its key in `budget` | First paint `initialMs`. The press `pressMaxMs`, each `kit` group's own `d` at most `kitLandMs`. Copy `copyCheckMs`, reverting at `copyRevertAtMs` over `copyRevertFadeMs`. Show `showOpenMs` to open, `showCloseMs` to close. Print `printMs`. The forward turn between `turnMinMs` and `turnMaxMs`, on `--travel`; the reversal is not this line: it is MOT-09's and W3's rows, at 360, 560 or 900 by the distance left. Start `startMaxMs`. Gone `goneMs`. The email image `emailMs`, once. A moment the brief's table does not list has no line: the register's arrival (440, pack 2.2) and `home`'s (1060, pack 4.4) get a line and a key only when the founder has said yes and the brief row is written (J11) | decision 3; brief section 9 | KEEP; the press line is W5a | fail `.press`: 900 against 360 (d): the cover's turn is 900 (line 1832) and the last `kit` group lands at 560. W5a builds the press inside the brief's 360 under the one key `budget.pressMaxMs` (J10). See section 10, item 10. Every other line pass (d): show 400 and 220, print 900, email 1200, start 900, gone 520, copy 220, 1400, 140 |
 | MOT-17 | D1, P1; every moment outside the mint | M8 `props` | Only `opacity` and `transform` | R07, MO-14 | W1 | fail: `strokeDashoffset` in Copy (line 1252); `visibility` in start (1933) |
 | MOT-18 | D1, P1; the mint | M8 `props` | Only `opacity` and `transform` | R07, MO-14 | W3 | fail: `boxShadow` in the seal's press (lines 1471, 1472) |
 | MOT-19 | `mint` D1, P1; `turn`; `start`; `print` | M6 at `sampleMs` on each story role (4.8): `t90 - t10` of its change; the largest change between neighbouring speeds as a share of the peak; sign changes | `t90 - t10` at least `story.min10to90Ms`. Step share at most `story.maxStepShareOfPeak`. No sign change above `story.signFlipFloorShare` of the peak | 15, MO-02 | W3 | fail P1 rise: 123 ms against 160, and a step of 27 per cent (d: 360 ms on `--travel`). D1 rise: 191 ms, step to be recorded (d) |
@@ -1126,22 +1283,22 @@ Gate ids here are `MOT-nn`. `MO-nn` in the Closes column is a finding of the mot
 
 | Id | Sizes | How it is measured | Pass when | Closes | Owner | On 89742348 |
 |---|---|---|---|---|---|---|
-| OBJ-01 | D1, T2, P1; `flipped`, `flipped` `names=0`, `handover` | M12 leaves on `back`: computed sizes | The largest text is `cover-names` (with `names=0`, whatever W4 sets as the title). It is larger than `cover-wm` and than `cover-code` | 27, CR-02, 6 | W4 | fail D1: wordmark 38, code 28, names 17 (c). P1: names 15, code 20 (r) |
-| OBJ-02 | all states, D1, P1 | Every text node and `::before` or `::after` `content` holding "&" inside `object`, any `seal-any`, the stand-in | Only inside `gram`, or inside a names string | 8, CN-02, CR-01, decision 2 | W4 | fail: `.seal .amp`, `.cv-imp::after`, `.su-seal .amp` |
-| OBJ-03 | close context, D1; `flipped` | M10 `pair` on `mark`'s rect with the mark made transparent; median of the pixels that differ against the same pixels without it, and the mark against its neighbours | At least `contrast.mark` | 8, CR-01 | W4 | fail: glyph against tile 1.01, tile against ground 1.23 (c); 1.10 and 1.16 (r). `reproduce`: under 1.3. If W4 designs the emblem away, W4 retires this row with its successor (7.1) |
-| OBJ-04 | D1, D2; settled `redeem` opened, `flipped`, `give`, `handover` | The showing face: its rect; its matrix; `perspective` and `transform-style` up to `object` | x, y, width and height each within 0.02 of a whole number; the face and its ancestors carry no 3D matrix at rest | 31, CR-03 | W4 | fail `flipped` D1: 851.67, 185.53, 352.66 by 496.93, under `matrix3d(-1, ..., -3, 1)` (c) |
-| OBJ-05 | P1, P2, D1 `flipped`; P1, D1 `handover` | M11, then on `back`: `scrollHeight` and `clientHeight`; every text leaf's rect; the card's height over width | `scrollHeight <= clientHeight`; no two leaves overlap; every leaf inside the face. The proportion stays `fit.aspect` give or take `fit.aspectTolerance`; under 768 wide, with the spacing applied, it may rise to `fit.aspectSpacedMaxBelow768` and no further | 32, R02 | W4 | fail P1 `flipped`: 418 in 418 before, 459 in 418 after (c). `handover` P1: 339 in 282; D1: 525 in 496 (r) |
-| OBJ-06 | D1 `mint`, P1 show view | M10 at scale 1: the pixel one in from each of the sealed envelope's four corners. `env-seams`, which may be a pseudo-element role (4.6): painted | All four corners agree (all paper, or all ground); seams painted while sealed | 29, CR-04 | W4 | fail: top corners paper, bottom corners ground (r, d); `.ob-seams` is `display: none` when sealed (line 326) |
+| OBJ-01 | D1, T2, P1; `flipped`, `flipped` `names=0`, `handover` | M12 leaves on `back`: computed sizes | The largest text is `cover-names` (with `names=0`, whatever W4 sets as the title). It is larger than `cover-wm` and than `cover-code` | 27, CR-02, 6 | W4-2 | fail D1: wordmark 38, code 28, names 17 (c). P1: names 15, code 20 (r) |
+| OBJ-02 | all states, D1, P1 | Every text node and `::before` or `::after` `content` holding "&" inside `object`, any `seal-any`, the stand-in | Only inside `gram`, or inside a names string | 8, CN-02, CR-01, decision 2 | W4-0 for every seal and the stand-in: W4's pass 0 removes the ampersand from all of them, and W2 removes none (J4). The cover's mark (`.cv-imp::after`) is W4-1 through `ownerFor` | fail: `.seal .amp`, `.cv-imp::after`, `.su-seal .amp` |
+| OBJ-03 | close context, D1; `flipped` | M10 `pair` on `mark`'s rect with the mark made transparent; median of the pixels that differ against the same pixels without it, and the mark against its neighbours | At least `contrast.mark` | 8, CR-01 | W4-2 | fail: glyph against tile 1.01, tile against ground 1.23 (c); 1.10 and 1.16 (r). `reproduce`: under 1.3. W4 keeps this row and does not retire it: it keeps its id, method and limit, and `mark` is re-pointed to the cover's white square (4.6) |
+| OBJ-04 | D1, D2; settled `redeem` opened, `flipped`, `give`, `handover` | The showing face: its rect; its matrix; `perspective` and `transform-style` up to `object` | x, y, width and height each within 0.02 of a whole number; the face and its ancestors carry no 3D matrix at rest | 31, CR-03 | W4-1 | fail `flipped` D1: 851.67, 185.53, 352.66 by 496.93, under `matrix3d(-1, ..., -3, 1)` (c) |
+| OBJ-05 | P1, P2, D1 `flipped`; P1, D1 `handover` | M11, then on `back`: `scrollHeight` and `clientHeight`; every text leaf's rect; the card's height over width | `scrollHeight <= clientHeight`; no two leaves overlap; every leaf inside the face. The card's height over width is `fit.aspect` within `fit.aspectTolerance` (1.41 within 0.02) at every size and under text spacing (W4 4.6; J19). There is no looser allowance below 768 | 32, R02 | W4-1 | fail P1 `flipped`: 418 in 418 before, 459 in 418 after (c). `handover` P1: 339 in 282; D1: 525 in 496 (r) |
+| OBJ-06 | D1 `mint`, P1 show view | M10 at scale 1: the pixel one in from each of the sealed envelope's four corners. `env-seams`, which may be a pseudo-element role (4.6): painted | All four corners agree (all paper, or all ground); seams painted while sealed | 29, CR-04 | W4-1 | fail: top corners paper, bottom corners ground (r, d); `.ob-seams` is `display: none` when sealed (line 326) |
 | OBJ-07 | D1, T2, P1; every sealed envelope | `seal` rect against `env-body` and the flap's depth | 64, 56 or 40 px square by size; its centre within 1 px of the flap's apex | 30, keep | KEEP | pass: 64 by 64, centred 868, 346 (r) |
-| OBJ-08 | close context, D1; `redeem` opened | M10 ink bounds at scale 3: the first initial's left ink edge against the left ink edge of the lines below; the gaps either side of the ampersand | Hang within 1.5 px; the two gaps within 1.5 px of each other | CR-07 | W4 | fail: the O hangs 4.3 px in; gaps 5.0 and 9.67 (r) |
-| OBJ-09 | D1, P1; `flipped`, `redeem` opened, `mint`, `handover` | For each text leaf on a face or the envelope: its colour over the worst backdrop pixel from M10 `pair` with text transparent | `contrast.text`; `contrast.largeText` for 24 px and up, or 18.66 px and up at 600 | R05 | W4 | fail: the cover's 11 px label, 4.41 on #5d55e7 (r). `reproduce`: 4.2 to 4.5 |
-| OBJ-10 | all nine; `flipped` | Centre of the hint's marker against the centre of its first text line | Within 1 px | CR-09 | W4 | fail T2: 8.5 px (r) |
-| OBJ-11 | D1, D2; `mint`, `give` | Left of the caption against left of the painted object | Within 0.5 px | CR-10 | W4 | fail `mint` D1: 692 against 676 (r) |
-| OBJ-12 | P1, D1; `redeem` before any turn | M13 for the code and each of its two unique parts | None anywhere. After the first turn: once, as text on `back`, in no attribute | R16 | W4 | fail: present in the inert back face from load (r) |
+| OBJ-08 | close context, D1; `redeem` opened | M10 ink bounds at scale 3: the first initial's left ink edge against the left ink edge of the lines below; the gaps either side of the ampersand | Hang within 1.5 px; the two gaps within 1.5 px of each other | CR-07 | W4-1 | fail: the O hangs 4.3 px in; gaps 5.0 and 9.67 (r) |
+| OBJ-09 | D1, P1; `flipped`, `redeem` opened, `mint`, `handover` | For each text leaf on a face or the envelope: its colour over the worst backdrop pixel from M10 `pair` with text transparent | `contrast.text`; `contrast.largeText` for 24 px and up, or 18.66 px and up at 600 | R05 | W4-2 | fail: the cover's 11 px label, 4.41 on #5d55e7 (r). `reproduce`: 4.2 to 4.5 |
+| OBJ-10 | all nine; `flipped` | Centre of the hint's marker against the centre of its first text line | Within 1 px | CR-09 | W4-1 | fail T2: 8.5 px (r) |
+| OBJ-11 | D1, D2; `mint`, `give` | Left of the caption against left of the painted object | Within 0.5 px | CR-10 | W4-1 | fail `mint` D1: 692 against 676 (r) |
+| OBJ-12 | P1, D1; `redeem` before any turn | M13 for the code and each of its two unique parts | None anywhere. After the first turn: once, as text on `back`, in no attribute | R16 | W4-2 | fail: present in the inert back face from load (r) |
 | OBJ-13 | D1, T2, P1; `give` typed; then `redeem` opened and `flipped` through `__gift.names` | For "Clodagh & Marcus", "Áine & Stephen", "Siobhán-Áine & Maximilian", "Aoife", and nothing: overflow, ellipsis, a size off the ramp, on both faces and the envelope | None | keep, T9 | KEEP on the venue side; the couple's side is W1, which adds `names()` | pass on the venue side. absent on the couple's side until `names()` exists |
 | OBJ-14 | all states with an object | Height over width of the card and of the envelope | `fit.aspect`, give or take `fit.aspectTolerance`; never between 1.50 and 1.70 | keep, T3 | KEEP | pass |
-| OBJ-15 | P1, D1; `redeem` opened | `visible(hint)`; the accessible name and description of `turn-btn` as `exposed` returns them | None holds the word "code" | 6, C-05, CN-04 | W4 (W4 owns every string of the turn control; W1 owns its structure) | fail: "Your code is on the back. ..." |
-| OBJ-16 | P1, D1; `redeem` opened, `flipped` | `one-of-yours`: painted, text | Exists on one of the two; names the venue; holds no digit | 9, CN-03 | W4 | absent |
+| OBJ-15 | P1, D1; `redeem` opened | `visible(hint)`; the accessible name and description of `turn-btn` as `exposed` returns them | None holds the word "code" | 6, C-05, CN-04 | W4-2 (W4 owns every string of the turn control; W1 owns its structure) | fail: "Your code is on the back. ..." |
+| OBJ-16 | P1, D1; `redeem` opened, `flipped` | `one-of-yours`: painted, text | Exists on one of the two; names the venue; holds no digit | 9, CN-03 | W4-2 | absent |
 
 ### The venue's flow
 
@@ -1149,40 +1306,40 @@ Flows start at `?scene=give` and use real input.
 
 | Id | Sizes | How it is measured | Pass when | Closes | Owner | On 89742348 |
 |---|---|---|---|---|---|---|
-| VEN-01 | D1, P1 | Give "Orla & Conor". On `mint` and again after the press: `fix-names`, `take-back`. Press `fix-names`, change a letter, give again: read the year. Fresh flow: `take-back`, and a confirm if one is asked: read the year | Both are buttons, 30 of 30, in the Tab walk. After a fix the year reads as after one give. After taking back: 57 left, 7 given and not started | 17, V1 | W5 | absent: the controls are "Show the link and code" and "Give another" (c) |
-| VEN-02 | D1, P1 | Type "Clodagh & Marcus", then "clodagh and marcus", then "Niamh & Ruairí", then "Orla & Conor" | For the first three `#names` is described by a painted `dup-note` that holds the names as they are in the register; for the fourth there is none. The form can still be sent | 18, V3 | W5 | fail: no such text (c) |
-| VEN-03 | D1 | Type each into `#wedding`: "10/6/28", "10-06-2028", "June 10 2028", "10th of June 2028", "10 6 2028", "6/10/28"; then "next summer"; then "10 June 2019" | The first five show "10 June 2028" in `date-note` and on the card; the sixth "6 October 2028" (day first, always). "next summer": `aria-invalid="true"`, `#wedding` is described by a painted note whose colour differs from a plain hint's, and the first Enter stays on `give` with focus in `#wedding`. "10 June 2019": the same, and its sentence is different from the "next summer" sentence and from the plain hint | 19, V2 | W5 | fail: "Write it like 10 June 2028." for the first three, in the plain hint colour, `aria-invalid` unset; Enter seals with no date; 2019 accepted with no remark (c) |
-| VEN-04 | D1, P1 | Type "Aoife"; then "Siobhán-Áine & Maximilian". Read `gram` with spaces removed | Never one letter and "&". Never "S&M" | 20, V10, CR-15 | W4 | fail: "A&" (c, r); "S&M" (r) |
-| VEN-05 | D1, P1 | After the press: `done`, and a way to give another. Press `done` | Both exist as controls. After `done`: the scene is `register` or `give`, focus is on the heading, and the couple's line in the register reads "handed over" | 21, V4 | W5 | absent: Copy code, Copy link, Show to the couple, Print the card only (c) |
-| VEN-06 | D1, T2, P1 | After the press: `env-body` and `seal` on the page's object | Both painted, the flap under 1 degree. The code is in the kit as text, and CUST-01 still holds before the press | 22, CN-05 | W5 | fail: no envelope; the bare cover shows (c) |
-| VEN-07 | D1, P1 | Give, settle, "Give another": read the kicker, the sentence by the button, the numeral, the given count, which seat is `seat-next`. Give again: read the numeral and the caption | Second give: plan 25 of 80, 55 will be left, 56 left, 24 given, the ring on square 25. After it: 55 left, square 25 named, the ring on 26 | 23, V5 | W5 | fail: "Plan 24 of 80", "56 will be left", "57 plans left", 23 given (c) |
-| VEN-08 | D1, P1; `give`, `mint`, each give of VEN-07 | Count seats by class against the legend, the numeral, the given line and `reg-count`, before and after | Seats total 80; started plus not started equals given; given plus left equals 80; every figure agrees with the seats; `reg-count` rises by one with a give | 23, V16, keep 6 | W5 | fail: `reg-count` reads 24 before and after (r). The rest pass |
-| VEN-09 | D1, P1 | `visible(show-view)`; `call-line` on handover | The show view holds "app.signalstudio.ie" as text; `call-line` is painted and holds it too | 24, V7 | W5 | fail: no address in the show view (c); no line to read out |
-| VEN-10 | D1; print media | `visible` of the print scene and the sheet; `.crop`; `print-seal` | No "cut", "scissors" or "corner marks"; no crop marks; `print-seal` painted on the sheet, square, drawn in outline | 25, V8, CN-09 | W5 | fail: "Cut on the four corner marks."; crop marks present; no seal (c) |
+| VEN-01 | D1, P1 | Give "Orla & Conor". On `mint` and again after the press: `fix-names`, `take-back`. Press `fix-names`, change a letter, give again: read the year. Fresh flow: `take-back`, and a confirm if one is asked: read the year | Both are buttons, 30 of 30, in the Tab walk. After a fix the year reads as after one give. After taking back: 57 left, 7 given and not started | 17, V1 | W5a | absent: the controls are "Show the link and code" and "Give another" (c) |
+| VEN-02 | D1, P1 | Type "Clodagh & Marcus", then "clodagh and marcus", then "Niamh & Ruairí", then "Orla & Conor" | For the first three `#names` is described by a painted `dup-note` that holds the names as they are in the register; for the fourth there is none. The form can still be sent | 18, V3 | W5a | fail: no such text (c) |
+| VEN-03 | D1 | Type each into `#wedding`: "10/6/28", "10-06-2028", "June 10 2028", "10th of June 2028", "10 6 2028", "6/10/28"; then "next summer"; then "10 June 2019" | The first five show "10 June 2028" in `date-note` and on the card; the sixth "6 October 2028" (day first, always). "next summer": `aria-invalid="true"`, `#wedding` is described by a painted note whose colour differs from a plain hint's, and the first Enter stays on `give` with focus in `#wedding`. "10 June 2019": the same, and its sentence is different from the "next summer" sentence and from the plain hint | 19, V2 | W5a | fail: "Write it like 10 June 2028." for the first three, in the plain hint colour, `aria-invalid` unset; Enter seals with no date; 2019 accepted with no remark (c) |
+| VEN-04 | D1, P1 | Type "Aoife"; then "Siobhán-Áine & Maximilian". Read `gram` with spaces removed | Never one letter and "&". Never "S&M" | 20, V10, CR-15 | W4-1 | fail: "A&" (c, r); "S&M" (r) |
+| VEN-05 | D1, P1 | After the press: `done`, and a way to give another. Press `done` | Both exist as controls. After `done`: the scene is `register` or `give`, focus is on the heading, and the couple's line in the register reads "handed over" | 21, V4 | W5a | absent: Copy code, Copy link, Show to the couple, Print the card only (c) |
+| VEN-06 | D1, T2, P1 | After the press: `env-body` and `seal` on the page's object | Both painted, the flap under 1 degree. The code is in the kit as text, and CUST-01 still holds before the press | 22, CN-05 | W5a | fail: no envelope; the bare cover shows (c) |
+| VEN-07 | D1, P1 | Give, settle, "Give another": read the kicker, the sentence by the button, the numeral, the given count, which seat is `seat-next`. Give again: read the numeral and the caption | Second give: plan 25 of 80, 55 will be left, 56 left, 24 given, the ring on square 25. After it: 55 left, square 25 named, the ring on 26 | 23, V5 | W5a | fail: "Plan 24 of 80", "56 will be left", "57 plans left", 23 given (c) |
+| VEN-08 | D1, P1; `give`, `mint`, each give of VEN-07 | Count seats by class against the legend, the numeral, the given line and `reg-count`, before and after | Seats total 80; started plus not started equals given; given plus left equals 80; every figure agrees with the seats; `reg-count` rises by one with a give | 23, V16, keep 6 | W5a | fail: `reg-count` reads 24 before and after (r). The rest pass |
+| VEN-09 | D1, P1 | `visible(show-view)`; `call-line` on handover | The show view holds "app.signalstudio.ie" as text; `call-line` is painted and holds it too | 24, V7 | W5a | fail: no address in the show view (c); no line to read out |
+| VEN-10 | D1; print media | `visible` of the print scene and the sheet; `.crop`; `print-seal` | No "cut", "scissors" or "corner marks"; no crop marks; `print-seal` painted on the sheet, square, drawn in outline | 25, V8, CN-09 | W5b | fail: "Cut on the four corner marks."; crop marks present; no seal (c) |
 | VEN-11 | `mint`: D1, D2, T1, T2, P1, P2. `give`: D1, D2, T2; at T1 and the phones it is measured and logged, not judged | Rects at `scrollY` 0 of `seat-new` (on `give`: `seat-next`), `seat-next`, `numeral` | Each wholly inside the viewport | 26, V9 | W1 | fail T1 `mint`: the critic's figure is 902 in 768 for the first square of the shelf, read through `[data-seat]` (c); the new square sits lower, about 950 (r, d); numeral cut. fail P1: below 844 (c: 837 to 865 for the square read; r: 905 for the new one). T2 to be recorded: 958 for the first square (c), in view; the new one about 1014 to 1038 in 1024 (r, d). pass D1, D2 |
-| VEN-12 | D1 | Press, "Print the card", "Back to the plan" | The code is painted without a second press; M8 logs no second record line | V11 | W5 | fail: the page returns unpressed (r; line 2076 paints `handHTML(false)`) |
-| VEN-13 | D1, P1; `give`, `mint` | The kinds of seat painted (started, given, failed, next, left) against the legend's entries and its hidden text; any caption that says "ringed" | Every kind painted has a named entry. If a caption says "the ringed square", one square is ringed | V13 | W5 | fail: the red-ringed and indigo-ringed kinds have no entry; two are ringed (r) |
-| VEN-14 | D1 | `give` with "Orla & Conor", then with "Siobhán-Áine & Maximilian": top of the submit button. After the press with "Clodagh & Marcus": `getClientRects()` of the names inside the `h1` | The button moves at most 1 px. The names sit on one line | V14 | W5 | fail: the button moves 60 px, 623 to 683, with the reviewer's long label (r; the gate's own figure to be recorded); "Hand it to Clodagh / & Marcus." (r) |
-| VEN-15 | D1; `mint`, handover after the press, `print` | `visible` text | No sentence holds "Showing them". "history" at most twice across the three | V12 | W5 | fail: "Showing them is noted in the plan's history."; more than two mentions (r) |
-| VEN-16 | D1, P1; `mint`, handover; later W5's next-visit state | `visible(row-new)`; any line that reads "Started" | The new line reads "Not started". A "Started" line carries a day and never a clock time (`/\b\d{1,2}:\d{2}\b/`) | decision 6, keep | KEEP; the next-visit state is W5 | pass. The next-visit state is absent |
+| VEN-12 | D1 | Press, "Print the card", "Back to the plan" | The code is painted without a second press; M8 logs no second record line | V11 | W5a | fail: the page returns unpressed (r; line 2076 paints `handHTML(false)`) |
+| VEN-13 | D1, P1; `give`, `mint` | The kinds of seat painted (started, given, failed, next, left) against the legend's entries and its hidden text; any caption that says "ringed" | Every kind painted has a named entry. If a caption says "the ringed square", one square is ringed | V13 | W5a | fail: the red-ringed and indigo-ringed kinds have no entry; two are ringed (r) |
+| VEN-14 | D1 | `give` with "Orla & Conor", then with "Siobhán-Áine & Maximilian": top of the submit button. After the press with "Clodagh & Marcus": `getClientRects()` of the names inside the `h1` | The button moves at most 1 px. The names sit on one line | V14 | W5a | fail: the button moves 60 px, 623 to 683, with the reviewer's long label (r; the gate's own figure to be recorded); "Hand it to Clodagh / & Marcus." (r) |
+| VEN-15 | D1; `mint`, handover after the press, `print` | `visible` text | No sentence holds "Showing them". "history" at most twice across the three | V12 | W5a | fail: "Showing them is noted in the plan's history."; more than two mentions (r) |
+| VEN-16 | D1, P1; `mint`, handover; later W5's next-visit state | `visible(row-new)`; any line that reads "Started" | The new line reads "Not started". A "Started" line carries a day and never a clock time (`/\b\d{1,2}:\d{2}\b/`) | decision 6, keep | KEEP; the next-visit state is W5a | pass. The next-visit state is absent |
 
 ### The ends of the journey and the email
 
 | Id | Sizes | How it is measured | Pass when | Closes | Owner | On 89742348 |
 |---|---|---|---|---|---|---|
-| END-01 | P1 | The text of `email-button` against the text of `start` | Not the same words | 7, C-07, CN-10 | W5 | fail: both "Start your plan" (c) |
-| END-02 | D1, P1 | `copy-message` on handover after the press; M8 copy log; the `message` scene; `gate/proposals.json` | The control exists. The payload is one sentence, a space, and the link, and nothing else. The sentence names the venue, passes COPY-01 to COPY-05, and holds no digit. The scene shows the same words. Until the founder approves the sentence it has an entry in `proposals.json` with status `proposed` | 10, V6, CN-06, decision 8 | W5 | absent |
-| END-03 | P1; `message` | `exposed` of the link preview frame | No name of the couple, no code outside the link itself, no venue number | 10, idea F | W5 | absent |
-| END-04 | P1, D1; `home` | G0; the object; a painted label that says it is a stand-in; M13 | One `main`, one `h1`; the card at rest; marked a stand-in; no code; no venue number | 7, CN-07, idea B | W5 | absent |
-| END-05 | P1 | The `h1` of `redeem` opened against the email's subject and its `h1`, without case or the full stop | Different from both | C-10, CN-10 | W5 | fail: the same sentence (r) |
-| END-06 | P1; `redeem` opened | Count of the venue's name in `visible` text inside the first screen | One or two | C-10, T2 | W5 | fail: three (r) |
-| END-07 | P1, D1 | One square, all the way. For each boundary, `message` to `redeem`, `redeem` to `start`, `start` to `home`: painted `seal-any` in the last settled frame before and the first painted frame after. For the two in-page changes also M7 every 100 ms across the change: the painted seal's box | Exactly one seal painted before and after each boundary. In every 100 ms sample of an in-page change a seal is painted, and its box never moves more than its own width between samples | idea B; whole-19 | W5; `redeem` to `start` is W3 through `ownerFor` | absent for `message` and `home`. fail `redeem` to `start` (d): the card's printing fades within 80 ms and a different 40 px seal is simply present on the still; to be recorded |
-| EM-01 | P1, 600x1100 | `email-image`: is it, or is it inside, a link whose `href` is the link | Yes | 11, C-06 | W5 | fail (c) |
-| EM-02 | P1 | Each text leaf inside `email-image`: computed size times the image's scale | At least `email.minTextPx` | 11, R17, CR-11 | W5 | fail: 7.2 (r) |
-| EM-03 | P1 | Painted width of `email-seal` | At least `email.sealMinPx` | 11, C-06 | W5 | fail: 36.4 (c) |
-| EM-04 | P1 | M7 over the image's moment: the travel of `email-seal` on screen; M8 for the image | At least `email.sealMinTravelPx`, or the image logs no animation at all (a still) | 11, MO-12 | W5 | fail: 6.2 px, 323.8 to 330 (c) |
-| EM-05 | `email` text | Index of the link against index of "sees your names" in `email-text` | The link comes first; the first 120 characters still hold no code and no link | C-13 | W5 | fail: the privacy paragraph is first (r) |
-| EM-06 | 600x1100 | M14 on `email-button` | The ring shows | R14 | W5 | fail: a white ring on white (r) |
+| END-01 | P1 | The text of `email-button` against the text of `start` | Not the same words | 7, C-07, CN-10 | W5b | fail: both "Start your plan" (c) |
+| END-02 | D1, P1 | `copy-message` on handover after the press; M8 copy log; the `message` scene; `gate/proposals.json` | Two clauses, split by W5's Part column (J28). `END-02.a`, on handover: the control exists. The payload is one sentence, a space, and the link, and nothing else. The sentence names the venue, passes COPY-01 to COPY-05, and holds no digit. `END-02.b`, the `message` scene: the scene shows the same words. In both, until the founder approves the sentence it has an entry in `proposals.json` with status `proposed` | 10, V6, CN-06, decision 8 | `END-02.a` is W5a (W5-01); `END-02.b` is W5b (W5-18), through `ownerFor` | absent |
+| END-03 | P1; `message` | `exposed` of the link preview frame | No name of the couple, no code outside the link itself, no venue number | 10, idea F | W5b | absent |
+| END-04 | P1, D1; `register` and `home` | G0; the object; a painted label that says it is a stand-in; M13 | Two clauses, split by W5's Part column (J28). `END-04.a`, `register`: one `main`, one `h1`; marked a stand-in by one painted label; no code. `END-04.b`, `home`: one `main`, one `h1`; the card at rest; marked a stand-in; no code; no venue number | 7, CN-07, idea B | `END-04.a` is W5a (W5-17); `END-04.b` is W5b (W5-21), through `ownerFor` | absent |
+| END-05 | P1 | The `h1` of `redeem` opened against the email's subject and its `h1`, without case or the full stop | Different from both | C-10, CN-10 | W5b. It lands last and owns the email, so the row is met on the email's side whichever heading stands on the page (J13) | fail: the same sentence (r) |
+| END-06 | P1; `redeem` opened | Count of the venue's name in `visible` text inside the first screen | One or two | C-10, T2 | W2. The kicker and the heading are W2's, and W2 brings the count to two or fewer whichever heading stands. If the founder declines the new heading at pack 1.4, the page half of minor C-10 is recorded as not built, with the founder's reason, and this row still holds (J13) | fail: three (r) |
+| END-07 | P1, D1 | One square, all the way. For each boundary, `message` to `redeem`, `redeem` to `start`, `start` to `home`: painted `seal-any` in the last settled frame before and the first painted frame after. For the two in-page changes also M6 at `sampleMs` across the change, with M7 once as witness: the painted seal's box | Exactly one seal painted before and after each boundary. In every sample of an in-page change exactly one seal is painted and it is whole, and the square obeys L2: at most `speed.small.capPxPerS` and at most `speed.small.perFrameOfWidth` of its own width in 16.7 ms. On `redeem` to `start` W3-39 holds. If the founder declines the seat at pack 1.2 (J6, J26), the opened `redeem` page paints no seal. The `redeem` to `start` boundary from the opened front then holds W3-39's declined form: never more than one seal painted, and `su-seal` at opacity 1 by 900 (nothing flies; the still's square fades in over 140 from 760, W3 4.8). From the sealed envelope it is unchanged. The reviewer writes that form of the row when it accepts W4's pass 0, and retires any clause left with nothing to measure by 4.11 (J26, J38). W4's builder changes only its own rows | idea B; whole-19 | W5b; `redeem` to `start` is W3 through `ownerFor` | absent for `message` and `home`. fail `redeem` to `start` (d): the card's printing fades within 80 ms and a different 40 px seal is simply present on the still; to be recorded |
+| EM-01 | P1, 600x1100 | `email-image`: is it, or is it inside, a link whose `href` is the link | Yes | 11, C-06 | W5b | fail (c) |
+| EM-02 | P1 | Each text leaf inside `email-image`: computed size times the image's scale | At least `email.minTextPx` | 11, R17, CR-11 | W5b | fail: 7.2 (r) |
+| EM-03 | P1 | Painted width of `email-seal` | At least `email.sealMinPx` | 11, C-06 | W5b | fail: 36.4 (c) |
+| EM-04 | P1 | M7 over the image's moment: the travel of `email-seal` on screen; M8 for the image | At least `email.sealMinTravelPx`, or the image logs no animation at all (a still) | 11, MO-12 | W5b | fail: 6.2 px, 323.8 to 330 (c) |
+| EM-05 | `email` text | Index of the link against index of "sees your names" in `email-text` | The link comes first; the first 120 characters still hold no code and no link | C-13 | W5b | fail: the privacy paragraph is first (r) |
+| EM-06 | 600x1100 | M14 on `email-button` | The ring shows | R14 | W5b | fail: a white ring on white (r) |
 | EM-07 | 600x1100, P1 | Brief T7: computed `display` and `position` outside the image; tables' roles; one heading; the button's bare `href`; body sizes; byte length; subject length; the image's moment by M8 | No flex, grid or positioning; `role="presentation"`; one; exact; 16 and up; under 60 KB; under 60 characters; at most `budget.emailMs`, once | keep | KEEP | pass (r, d) |
 
 ### Accessibility
@@ -1215,13 +1372,13 @@ Flows start at `?scene=give` and use real input.
 | COPY-01 | D1, P1; every state and flow state | Every surface of M12 and M13 that a person reads or hears, the email's subject, preheader, body and text, the print sheet, every copy payload, every `live` sentence; the allowed `redeem` address removed first | None of `words.json` `banned`, matched as whole words without case | words, T2 | KEEP | pass |
 | COPY-02 | the same | The same surfaces | No exclamation mark, em dash or en dash | words | KEEP | pass |
 | COPY-03 | the same | The same surfaces | None of `words.json` `money`, as whole words or phrases without case | words, decision 5 | KEEP | pass |
-| COPY-04 | P1, D1 | Count of "18 months" in `visible` text | `redeem` opened: one. `flipped`: at most one. `email`: none. The print sheet: none | 13, decision 5 | W5 | fail: the print sheet says "It runs 18 months from the day you start it." (c; line 1635). The pages pass |
-| COPY-05 | every couple state, the email, the sheet, `message`; and every element in the document, hidden or not | `textContent` of the whole document, attributes and pseudo-element `content` included (M13), against `words.json` `money`. `cost-slot`: count, text, computed `display` | No wording about what the couple pays exists anywhere, shown or hidden. If `cost-slot` exists there is exactly one, on the couple's page, with no text and `display: none`. `proposals.json` and the report hold no cost or length candidate | 13, decision 5 | KEEP; the `cost-slot` clause is W4 | pass. `cost-slot` absent |
+| COPY-04 | P1, D1 | Count of "18 months" in `visible` text | `redeem` opened: one. `flipped`: at most one. `email`: none. The print sheet: none | 13, decision 5 | W5b | fail: the print sheet says "It runs 18 months from the day you start it." (c; line 1635). The pages pass |
+| COPY-05 | every couple state, the email, the sheet, `message`; and every element in the document, hidden or not | `textContent` of the whole document, attributes and pseudo-element `content` included (M13), against `words.json` `money`. `cost-slot`: count, text, computed `display` | No wording about what the couple pays exists anywhere, shown or hidden. If `cost-slot` exists there is exactly one, on the couple's page, with no text and `display: none`. `proposals.json` and the report hold no cost or length candidate | 13, decision 5 | KEEP; the `cost-slot` clause is W4-2 | pass. `cost-slot` absent |
 | COPY-06 | every state | Every email address, domain, code-shaped string and capitalised word that does not start a sentence | Only `words.json` `names`: the invented venue, people, couples, product and place words; addresses at `example.com` and the help address; the one domain; the one code | invented data; sentence case | KEEP | pass (d) |
 | COPY-07 | every state | Every text leaf set in Geist Mono | Does not end in a full stop or question mark; no segment between middle dots is longer than seven words | mono rule | KEEP | pass (d) |
 | COPY-08 | P1, D1 | No pattern `\d{2}/\d{2}`, no four groups of four digits; the code exactly as it is, never regrouped | None; exact | T3 | KEEP | pass |
 | COPY-09 | every state | Each sentence in `copy-lock.json`, where it is declared | Present word for word | keep 8 | KEEP | pass |
-| COPY-10 | every state named in `proposals.json` | Each entry's `text` in `visible` of its `role` on its `scene` | Found word for word, once. An entry with status `approved` has moved to `copy-lock.json` | decision 8 | KEEP | pass: the file is empty at W0 |
+| COPY-10 | every state named in `proposals.json`, and every state for the attribute | Each entry's `text` in `visible` of its `role` on its `scene`; every element in the document that carries `data-proposal`, with its id | Found word for word, once, on an element that carries `data-proposal` with the entry's id. Every element that carries `data-proposal` has an entry with the same id and status `proposed`; an element with no entry fails, and an entry with no element fails, except an entry marked `spoken` (J33): it is found word for word, once, in `exposed` of its `role` on its `scene`, and needs no element. An entry with status `approved` has moved to `copy-lock.json` and its sentence has lost the attribute | decision 8 | KEEP | pass: the file is empty at W0 and no element carries the attribute |
 
 `copy-lock.json` at W0 holds: "The link is theirs to open. Opened here, it would start the plan on your own
 account." (handover); the privacy sentence exactly as `privHTML` (line 1730) writes it, without the length
@@ -1245,12 +1402,12 @@ saying it that a workstream proposes is added to this list before the wording is
 |---|---|---|---|---|---|---|
 | PRINT-01 | print | M15 on `print` | One page; `MediaBox` 595 by 842, give or take 1 | keep 10, 25 | KEEP | pass |
 | PRINT-02 | print | Width of `qr` under print media, in mm at 96 to the inch | At least `print.qrMinMm` | keep 10 | KEEP | pass: 34.9 mm (r) |
-| PRINT-03 | print | Every painted element on the sheet | At least `print.clearMm` from each edge | R15, 25 | W5 | fail: a mark 18.7 px, 4.9 mm, from the edge (r) |
-| PRINT-04 | print | Every text leaf under 17 px on the sheet: colour | #111111 at full strength | R15 | W5 | fail: 0.62 and 0.72 alpha (r) |
+| PRINT-03 | print | Every painted element on the sheet | At least `print.clearMm` from each edge | R15, 25 | W5b | fail: a mark 18.7 px, 4.9 mm, from the edge (r) |
+| PRINT-04 | print | Every text leaf under 17 px on the sheet: colour | #111111 at full strength | R15 | W5b | fail: 0.62 and 0.72 alpha (r) |
 | PRINT-05 | print | M10 on the sheet under print media: share of pixels that are not white | At most `print.inkMaxShare` | keep, notes | KEEP | pass (d) |
-| PRINT-06 | print | `redeem` opened and `flipped` under print media: the page ground, every text leaf's contrast with white; M15 | White ground, every leaf at `contrast.text` or more, one page | R15 | W5 | fail: a full ink page, or white on white (r) |
+| PRINT-06 | print | `redeem` opened and `flipped` under print media: the page ground, every text leaf's contrast with white; M15 | White ground, every leaf at `contrast.text` or more, one page | R15 | W5b | fail: a full ink page, or white on white (r) |
 | PRINT-07 | print | M8 and `getAnimations()` under print media | Nothing runs | keep | KEEP | pass |
-| QR-01 | D1, P1 show view; print | M16 structural checks; `fill` values; M4 over the tile; widths | Valid; #111111 on #ffffff; nothing over it; at least `print.qrMinShowPx` wide on screen | keep 10, T4 | KEEP | pass: 216 and 196 px |
+| QR-01 | D1, P1 show view; print | M16 structural checks; `fill` values; M4 over the tile; widths | Valid; #111111 on #ffffff; nothing over it; at least `print.qrMinShowPx` wide on screen. Two clauses, split by W5's Part column (J28): `QR-01.a` is the show view, `QR-01.b` the print | keep 10, T4 | KEEP, both clauses. W5a's tightening of `.a` (W5-07) and W5b's of `.b` (W5-24) come due at those stages through `ownerFor`; what passes on the baseline stays protected (4.4) | pass: 216 and 196 px |
 | QR-02 | the same | M16 against an independent encoder for the link, level M | Every module equal. With no encoder resolvable: `not-run`, never a pass | keep 10 | KEEP | pass where an encoder resolves (r: equal to qrcode 1.5.4, version 4, mask 2). From the lab folder none resolves today, so the first run is expected to read `not-run` unless the reviewer runs it from a checkout that has one |
 | QR-03 | the same | The matrix against `qr-golden.json` | Equal. `not-run` until QR-02 has passed once and written the file | keep 10 | KEEP | pass after QR-02 |
 
@@ -1269,7 +1426,7 @@ Owner `KEEP`: always due, and green on `89742348`.
 | KEEP-07 | D1, P1 (D1 only until HIT-01 passes) | Nothing makes the venue wait. M7 from the mint's first `animate`: M4 on `press` and `give-another` within 50 ms; a real click on `press` at 100 ms. Fresh page: a key at 300 ms; another, a wheel; another, Tab | Both 30 of 30 at once; the click reaches handover within 100 ms. After the key and the wheel nothing is running within `budget.interruptMs`; after Tab the moment carries on. No control is ever `disabled` or inert during a venue moment | 7 |
 | KEEP-08 | every state | COPY-09 | As there | 8 |
 | KEEP-09 | D1, P1 | The show view: A11Y-11, CUST-05, a sealed envelope (`env-body` and `seal` painted, flap shut) beside the code, the heading | All hold | 9 |
-| KEEP-10 | | MOT-15, S-01 to S-06, G0-03, G0-08 to G0-10, CUST-01 to CUST-04, RM-01, A11Y-10, PRINT-01, QR-01 to QR-03 | All hold | 10 |
+| KEEP-10 | | MOT-15 (every clause but `.legacy`, which is W3's and W5b's and is red on the baseline by design), S-01 to S-06, G0-03, G0-08 to G0-10, CUST-01 to CUST-04, RM-01, A11Y-10, PRINT-01, QR-01 to QR-03 | All hold | 10 |
 | KEEP-11 | D1, D2; `redeem` sealed and opened | The desk page. Ground colour; M17 `rects` of `card`, `head`, every `words` leaf and `start` against `baseline-rects.json`; scroll; OPEN-04 at these sizes | #111111; every rect within 1 px of the baseline's; the words wholly left of the object; no scroll; the opening never comes within `opening.clearancePx` of the words | 11 |
 
 `indigo.json`, `baseline-rects.json` and `baseline-copy.json` are written by the first run on `89742348` and read
@@ -1280,34 +1437,51 @@ the `why`, and the reviewer reads the change in step 7 of 4.13.
 
 ### 7.1 One catalogue: folds, decided differences and retirements
 
-This is the map from the other five specs' acceptance rows to gate ids, as those specs stood when this one was
-written. It is a starting list, not the truth: once built, `--list` prints each assertion's `from`, and that is the
-truth. A row of another spec that is not listed here is **New** (4.11) unless it measures what a gate id already
-measures, in which case the workstream folds it and adds it to `from`.
+This is the map from the other five specs' acceptance rows to gate ids. Each spec's own section 7 map is the
+full list for that spec; this table holds the folds this spec decides, and where the two differ on a row listed
+here, this table wins, because W0 owns the ids. Once built, `--list` prints each assertion's `from`, and that is
+the truth. A row of another spec that is not listed here or in that spec's own map is **New** (4.11) unless it
+measures what a gate id already measures, in which case the workstream folds it and adds it to `from`.
 
 | Other spec's row | Folds into |
 |---|---|
-| W1-F01, W1-F03, W1-G01, W1-F06, W1-F14, W1-F02 | PH-01, PH-02, PH-03, PH-04, PH-05, PH-06 |
+| W1-F01, W1-F03, W1-G01, W1-F06, W1-F14 | PH-01, PH-02, PH-03, PH-04, PH-05 |
+| W1-F02 | PH-06.fit, the size floor, a clause of PH-06, owner W1. PH-06 keeps its meaning, its owner `KEEP` and its baseline pass |
 | W1-T01, W1-T03 | HIT-01, HIT-02 |
-| W1-S01, W1-S03, W1-S06 | VEN-11, MOT-03, A11Y-09 |
-| W1-M01, W1-M03, W1-M04, W1-M05, W1-M06, W1-M07 | A11Y-06, MOT-11, A11Y-03 to A11Y-05, A11Y-07, A11Y-08, MOT-06 and MOT-17 |
-| W2-03; W2-04 to W2-06; W2-07, W2-08 | OPEN-01; OPEN-02; OPEN-05 |
-| W2-09, W2-10; W2-12; W2-13; W2-14 | OPEN-06 and OPEN-12; OPEN-04; OPEN-08; OPEN-12 |
-| W2-16; W2-17 to W2-20; W2-21; W2-22 | OPEN-10, MOT-15 and MOT-17; OPEN-07 and OPEN-03; OPEN-16; RM-02 |
-| W2-25; W2-26 | OPEN-11; OPEN-13 |
+| W1-S01, W1-S03, W1-S06 | VEN-11, MOT-03 (owner W1; the centres are W1's new VEN-18), A11Y-09 |
+| W1-M01, W1-M03, W1-M04, W1-M05, W1-M06, W1-M07 | A11Y-06, MOT-11 (owner W1; W3 keeps it green through its rewrite of `playStart`), A11Y-03 to A11Y-05, A11Y-07, A11Y-08, MOT-06 and MOT-17 (owner W1; the seal's press is MOT-18, owner W3) |
+| W2's rows | W2's own section 7.1 map. Decided here: W2-02 is PH-06.fit, re-proved sealed and opened; W2-03 is OPEN-14, extended; W2-08 is OPEN-13 and OPEN-05, extended; W2-11 is OPEN-04 and OPEN-15; W2-18 is OPEN-16; W2-28 is END-06. W2's rows read `seal-seat` and `seal-kept` as W4's pass 0 wrote them |
 | W3-01, W3-03, W3-15; W3-04, W3-05, W3-07; W3-09 | MOT-01; MOT-02; MOT-03 |
-| W3-10, W3-11; W3-12; W3-13; W3-14; W3-16 | KEEP-01 and MOT-04; MOT-05; MOT-20; MOT-06, MOT-17 and MOT-18; MOT-19 |
-| W3-20, W3-25; W3-21, W3-22; W3-24 | MOT-08; MOT-07; MOT-09 |
-| W3-30; W3-31, W3-32; W3-35; W3-41 | MOT-12; MOT-10; MOT-11; MOT-13 |
-| W3-50 to W3-53; W3-60 | RM-01; EM-04 |
-| W4-01; W4-02; W4-05; W4-07; W4-09 | OBJ-01; OBJ-02 and OPEN-05; OBJ-03; OBJ-15 and OBJ-16; HIT-02 and OBJ-12 |
-| W4-10; W4-11; W4-12; W4-13; W4-14 | OBJ-04; OBJ-05; OBJ-13; VEN-04; OBJ-08 |
-| W4-15, W4-16; W4-18; W4-20; W4-21; W4-24 | OBJ-06; OBJ-07 and MOT-18; OBJ-10; OBJ-11; OBJ-09 |
-| W4-26; W4-27; W4-28 | KEEP-06; COPY-05; OPEN-13 |
-| W5 A01, A17; A03; A04; A05; A06; A07 | END-02 and END-03; VEN-06; CUST-01; VEN-05; VEN-12; VEN-09 |
-| W5 A08; A09; A10; A11; A12; A13 | VEN-01; VEN-02; VEN-03; VEN-14; VEN-07; VEN-08 |
-| W5 A14; A15; A16; A19, A20; A21; A22 | VEN-15; VEN-13; VEN-16; END-04 and END-07; VEN-10 and PRINT-03 to PRINT-06; EM-01 to EM-05 |
-| W5 A24; A28; A29 | COPY-01; RM-01; KEEP-01 |
+| W3-11; W3-12; W3-13; W3-14; W3-16 | MOT-04; MOT-05; MOT-20, unchanged; MOT-06, MOT-17 and MOT-18; MOT-19. W3-13 and W3-16 fold here and take no new id (J28) |
+| W3-10 | New MOT-34, owner W3. Not a clause of KEEP-01, which must pass on the baseline and is left as it is. It is a W3-owned row of its own (contact at 500 under 768 wide and at 1000 from 768), expected to fail on the baseline |
+| W3-17 | MOT-15, its clauses `.kf` and `.legacy`. No new id |
+| W3-20, W3-25; W3-21; W3-22; W3-24 | MOT-08; MOT-07; new MOT-25, owner W3; MOT-09 |
+| W3-30; W3-31, W3-32; W3-35; W3-41 | MOT-12; MOT-10; MOT-11 (W3-35 folds here and takes no new id, J28); MOT-13 |
+| W3-02, W3-06, W3-08, W3-23, W3-26, W3-33, W3-34, W3-36, W3-37, W3-39 | New MOT-21, MOT-22, MOT-23, MOT-26, MOT-27, MOT-28, MOT-29, MOT-31, MOT-32, MOT-33, in that order, owner W3. MOT-24 and MOT-30 are not issued: the rows once numbered so (W3-16, W3-35) fold into MOT-19 and MOT-11 |
+| W3-38 | OPEN-19, W2's tail row (W2-17), tightened. The one assertion for Start pressed while the opening is under way (4.9; J1), cited by OPEN-07 |
+| W3-39 | MOT-33. Cited by END-07 for `redeem` to `start` |
+| W3-50 | RM-01 |
+| W3-51 to W3-53 | New RM-05, RM-06, RM-07, in that order, owner W3 |
+| W4's rows | W4's own section 7.1 map. Decided here: OBJ-26, OBJ-36 and OBJ-37 are issued as W4 numbers them and keep their own clauses. The one clause each shares with an existing row is folded and stated once: OBJ-26's proportion is OBJ-05's (`fit.aspect` within `fit.aspectTolerance`), OBJ-36's slot clause is COPY-05's `cost-slot` clause, and OBJ-37's opened rect clause is OPEN-13's. Where two rows read one figure they read the same limits key. OBJ-03 is kept and reads the white square. Owners of W4's new rows, as W4 section 7.1 assigns them (J28): `W4-0` OBJ-31; `W4-1` OBJ-25, OBJ-26, OBJ-28, OBJ-29, OBJ-30, OBJ-32, OBJ-33, OBJ-37, OBJ-38, OBJ-39; `W4-2` OBJ-17 to OBJ-24, OBJ-27, OBJ-34, OBJ-35, OBJ-36, OBJ-40. OPEN-05 for a started dead end and VEN-04 are W4-1. If the founder declines the seat at pack 1.2, OBJ-37 carries its declined form (J26) |
+| W5's rows, W5-01 to W5-38 | W5's own section 7 map. Decided here: W5-36 is MOT-14, unchanged, through the role `kit-first`; W5-26 reads `email.sealMinTravelPx`; W5-38 reads `budget.pressMaxMs`. W5-17 is new VEN-22, W5-19 new END-08, W5-22 new END-09 and W5-23 new END-10. END-02, END-04 and QR-01 are split into `a` and `b` clauses by W5's Part column (J28): `END-02.a` W5-01, `END-02.b` W5-18; `END-04.a` W5-17, `END-04.b` W5-21; `QR-01.a` W5-07, `QR-01.b` W5-24. Where W5-05, W5-10 or W2-19 reads a state attribute, the threshold is on what is painted and exposed and the attribute is a second clause that never decides |
+
+Ids fixed before the first pass, so that no builder picks one (J12):
+
+| Ids | For |
+|---|---|
+| OPEN-17 to OPEN-28 | W2's new rows, as W2's section 7.1 maps them. OPEN-13 to OPEN-16 keep the meanings this spec gives them and are never reissued |
+| RM-04 | W2's new reduced-motion row |
+| OBJ-17 to OBJ-39 | W4's new rows, reserved as W4 numbers them, with the owners in the fold table above |
+| OBJ-40 | W1-X01, written at W1's pass, owner W4 (`W4-2`) |
+| PH-07 to PH-16, A11Y-14, A11Y-15, HIT-03, HIT-04, VEN-17, VEN-19 to VEN-21, CUST-06 | W1's new rows, as W1's section 7.1 maps them |
+| PH-17 | W1-G03, the label on the started dead end. Held for good; it is not retired |
+| VEN-18 | W1-S03's centres |
+| MOT-21 to MOT-23, MOT-25 to MOT-29, MOT-31 to MOT-34; RM-05 to RM-07 | W3's new rows, as the fold table above maps them. MOT-24 and MOT-30 are not issued |
+| VEN-22, END-08, END-09, END-10 | W5's new rows: W5-17, W5-19, W5-22, W5-23 |
+| Any other new id | Fixed in the pass brief by the reviewer |
+
+This section and section 7 are the only table of gate ids (PLAN.md section 8, J28). The "new ids" rows of
+`GLOSSARY.md` point here; where they differ, this table holds.
 
 Where two specs gave different numbers for one measurement, this is the number the gate holds, and why. Each is
 a delegated decision (section 9), open to challenge by the owner named.
@@ -1319,23 +1493,26 @@ a delegated decision (section 9), open to challenge by the owner named.
 | The hit-map grid | 10 by 3 on every control | It is the grid that found finding 14; a coarser grid in another spec is folded into it | W0 |
 | PH-02, no scroll | At P1 only; at P2 to P4 the object, the turn control and the action in the first screen | W1's layout puts `cp-after` below the first screen at short sizes, by design | W1 |
 | OBJ-10, OBJ-11 | 1 px and 0.5 px | W4's own figures, tighter than the draft's | W4 |
-| Card proportion under text spacing | Up to 1.48 under 768 wide, with the spacing applied only | W4's figure; the brief's 1.41 holds everywhere else | W4 |
-| EM-04, the email seal's travel | 10 px | W5 owns the email and asks for 10; W3's 6.5 is the baseline's own figure rounded up | W5 |
+| EM-04, the email seal's travel | `email.sealMinTravelPx` 10, one key | W5 owns the email. W5b builds a lift of 20 px in the mail-size drawing, about 13 on screen at 390 wide, and states the figure as built; the floor stays 10 (J20) | W5 |
+| The handover press | `budget.pressMaxMs` 360, one key | The brief's figure, which does not change. The press is W5a's; W3 builds none of it; there is no `ven.pressStillMs` (J10) | The founder |
+| Start pressed during the opening | `opening.tailMaxMs` 360, at rate 1 | W2's tail; one design (J1) | W2 |
+| The opening's keys | W0's names, W2's values | One key per number (J8). `sealedArrivalMaxMs` is 900 until pack 1 is answered, then 560 (J17) | W2 |
 | VEN-14, the button under long names | 1 px | W5's own figure, tighter than the draft's 4 | W5 |
 | Print clearances | `print.clearMm` 5 at W0; W5 may tighten it | A tightening needs no ruling; it is one edit with a `why` | W5 |
 | VEN-11 on `give` at T1 and the phones | Logged, not judged | W1 keeps the form first there and the shelf below it; the mint is judged at every listed size | W1 |
 
-Retirements this spec can already see. Each is made by the workstream named, in the commit that lands the
-successor, as 4.11 says. Any other retirement must be named in that workstream's own section 7.
+Retirements this spec can already see. Each is made by the reviewer, through the `retired` field, in the pass
+named, which lands the successor, as 4.11 says (J38). No builder retires a row. Any other retirement is named in
+the owning workstream's own section 7 and ruled on by the reviewer. PH-17 is held for good. OBJ-03 is kept; W4
+re-points role `mark` to the white square. MOT-14 is kept; W5a re-points role `kit-first`. If the founder
+declines the seat at pack 1.2, the clauses left with nothing to measure (`OPEN-13.seat`, and W4's seat rows as
+W4 names them) are retired by the reviewer in W4's pass 0 (J26).
 
-| Retired | By | Successor | Why |
+| Retired | In the pass of | Successor | Why |
 |---|---|---|---|
 | W1's interim collision row on the legacy arrival (W1-F08) | W2 | OPEN-04 | The arrival it measures is replaced by the opening |
 | The string clause W1 writes for the turn control (in W1-M05) | W4 | OBJ-15 | W4 owns the control's words |
-| W1's label on the started dead end (W1-G03) | W4 | OPEN-05 at `gone` started, and OBJ-02 | W4 redraws that seal |
-| W1's one-line names row on handover (W1-M12) | W5 | VEN-14 | W5 rebuilds the heading |
-| OBJ-03, the emblem's contrast | W4, only if the emblem is designed away | A new OBJ row for whatever mark the cover then carries, at `contrast.mark` | Its subject no longer exists |
-| The legacy `replay` path of the OPEN rows, in everyday runs | W2 | The same rows through `open()` | The path stays for the baseline proof (4.9) |
+| The legacy `replay` path of the OPEN rows, in everyday runs | W0, in its short pass at plan step 10, after W2's B1 and B2 | The same rows through `open()` | The path stays for the baseline proof (4.9) |
 
 ### Frames the reviewer reads by eye
 
@@ -1384,7 +1561,8 @@ Every other row that passes on `89742348` is protected in the same way by the ra
 The gate's own must-nots:
 - The baseline proof (4.13 step 3) passes at every pass. If a change to the script changes a baseline number, the
   change is wrong.
-- No assertion is deleted. One is retired only with a passing successor, by the workstream its spec names (4.11).
+- No assertion is deleted. One is retired only with a passing successor, or when its subject is designed away,
+  and only by the reviewer, through the `retired` field (4.11; J38).
 - No threshold is loosened, and no entry is added to `sampled`, `lateStarts` or `rate`, without a `why` and an
   `authority` the reviewer has read. `allow.json` is empty and stays empty unless the reviewer writes the entry;
   MOT-06, MOT-17 and MOT-18 never read it, so "opacity and transform only" has no exceptions.
@@ -1404,8 +1582,10 @@ The gate's own must-nots:
 decisions and it carries two things to the founder:
 
 1. `gate/proposals.json`, printed in every report: every sentence that is shown in the build and still waits on
-   the founder. At W0 it is empty. The first entry will be W5's sentence for the message to paste (decision 8). It is put
-   in front of the founder with the rendered page, never decided by the gate. Wording about cost is not held here at all:
+   the founder, each paired with an element that carries `data-proposal`. At W0 it is empty. The first entries
+   come with W5a's wording for the venue's screens (pack 2); W5b's sentence for the message to paste (decision 8)
+   follows (pack 4). Each is put in front of the founder with the rendered page, in the plan's pack for it, never
+   decided by the gate. Wording about cost is not held here at all:
    by decision 5 none is shown, and none is committed.
 2. A change to a sentence in `copy-lock.json` is a change to words the founder has seen and liked. It is named to the founder with
    the rendered page before the pass that changes it is accepted.
@@ -1454,14 +1634,17 @@ takes no side on whether the envelope may open by itself, and no OBJ row names a
    emulation cannot show is named in 4.5 and left to the plan's hand check.
 10. **A venue-side stress label is typed; a couple-side one comes through `__gift.names()`.** Reason: names may not
     go in an address.
-11. **The elevate audit and `shoot-gift.mjs` are left as they are.** Reason: they are trusted, and one writer at a
-    time applies to scripts too. Their additions are requested from the workstreams that change what they cover.
+11. **The elevate audit and `shoot-gift.mjs` are left as they are by W0 and by every builder.** Reason: they are
+    trusted, and one writer at a time applies to scripts too. A workstream that changes what they cover lists the
+    stills, moments, states and sizes it needs in its report; the reviewer (Fable 5.2, as W6) changes
+    `gift/shoot-gift.mjs`, `gift/build-hybrid.mjs` and `gift/audit-h/elevate.config.json` (J15).
 12. **Day first, always, for a numeric date (VEN-03).** Reason: the venues are Irish, and a date read the other way
     round is a wrong wedding day on a printed card. W5 may challenge it.
 13. **The role map is the only hook.** No attribute is added to the build for the gate alone. Reason: three specs
     had begun to add three sets of hooks for the same parts.
 14. **The gate reads W2's state words through one fold and W4's seat through one role.** Reason: W2 owns the
     opening's names and W4 the square the seal rests in; the gate must not become a third definition of either.
+    A role is written once, by the workstream that lands it first.
 15. **Gate ids for motion are `MOT-nn`.** Reason: `MO-nn` is the motion reviewer's numbering, and two meanings for
     one id had already produced a wrong citation.
 16. **Owners follow who builds the fix, by `ownerFor` where one row has two.** Reason: an assertion that comes due
@@ -1473,45 +1656,60 @@ takes no side on whether the envelope may open by itself, and no OBJ row names a
 
 The gate asserts rules. Where a founder's decision or an accepted finding changes a rule of `GIFT-BRIEF.md`, the
 gate follows it, and the brief must say so no later than the commit that makes the first dependent assertion due.
-None of these changes a ladder, and none is conditional: each is either made or not asked.
+None of these changes a ladder. Rows 1 to 11 are not conditional: each is either made or not asked. Row 12 is
+conditional on pack 1.
 
-**Trigger** says when the brief is edited. **Carried by** is the workstream whose commit writes it. If the plan
-gathers every unconditional amendment into one commit before W1, the rows marked unconditional go there instead
-and nothing in this spec changes.
+No builder edits `GIFT-BRIEF.md`. **Trigger** says when the brief is edited. Unconditional rows are written in
+the plan's one brief commit (plan step 3), by Fable 5.2. A conditional row is written in one commit by Fable 5.2
+after the pack that answers it. The step 3 commit carries no row that states an answer the founder has not given
+(J17). **Whose row** names the workstream whose spec carries the amendment and whose assertions depend on it; it
+does not name who writes it.
 
-| # | Brief rule | Change | Authority | Trigger | Carried by | Assertions that depend on it |
+| # | Brief rule | Change | Authority | Trigger | Whose row | Assertions that depend on it |
 |---|---|---|---|---|---|---|
 | 1 | Section 9 table, "The arrival, `redeem`, 2400, once per arrival"; section 6 `redeem` | The envelope waits sealed. The couple open it. The 2400 is counted from their press | Decision 1; decision 3 | Unconditional | W2 | OPEN-01, OPEN-02, OPEN-10, OPEN-15 |
-| 2 | Section 9, "Any key except Tab, any press and any wheel settles everything at once" | True on the venue's side. On the couple's side only a press on a control changes the course of the opening, and the one change of playback rate it makes is the named `hurry` | Review section 5, item 2, accepted with "go with your recommendations on everything" | Unconditional | W2 | OPEN-07, KEEP-07, MOT-15 |
-| 3 | Section 10, "`redeem`: the object present at once, its light fading in over 220" | Three stills joined by fades of at most 220: sealed, opened, the card alone | Finding 12, accepted | Unconditional | W2 | RM-02 |
+| 2 | Section 9, "Any key except Tab, any press and any wheel settles everything at once" | True on the venue's side. On the couple's side only a press on a control changes the course of the opening, and it is ended by a tail of at most 360 ms at rate 1. No playback rate changes | Review section 5, item 2, accepted with "go with your recommendations on everything" | Unconditional | W2 | OPEN-07, KEEP-07, MOT-15 |
+| 3 | Section 10, "`redeem`: the object present at once, its light fading in over 220" | Three stills joined by fades of at most 220: sealed, opened, the card alone. The total of 1560 is not in this row; it is in row 12 | Finding 12, accepted | Unconditional | W2 | RM-02 |
 | 4 | T4, the code may sit in `redeem`'s hidden back face from load | It is written on the first turn | Minor R16, accepted in the sweep. A tightening | Unconditional | W4 | OBJ-12 |
-| 5 | Section 13, the checks; the brief's frame sizes of 1440 and 390 by 844 | `gift/check-gift.mjs` is added as a check, with its nine sizes, and its report is part of every pass | Idea G, accepted | Unconditional | W0. This is the one line W0 writes outside its two paths | all |
+| 5 | Section 13, the checks; the brief's frame sizes of 1440 and 390 by 844 | `gift/check-gift.mjs` is added as a check, with its nine sizes, and its report is part of every pass | Idea G, accepted | Unconditional | W0. W0's builder does not write it; it is in the step 3 commit like every other row | all |
 | 6 | Section 9, "Opacity and transform only ... change one hex's alpha, or cross-fade two layers" | One sentence added: the rule covers CSS transitions and hover and focus states as well as scripted animation; a colour that changes on hover or focus changes at once or by a cross-fade of two layers | The lock as written; minors R07 and MO-14, accepted. Delegated decision 5 | Unconditional | W1 | MOT-06, MOT-17, MOT-18 |
 | 7 | C4 and T2 on length | No change. The baseline's print sheet carries the length line; decision 5 keeps it off paper until the founder rules, and keeps any cost sentence out | Decision 5 | None | none | COPY-04, COPY-05, S-06 |
-| 8 | The seal described as broken by the couple (sections 6 and 9, the arrival) | The seal lifts off whole, is never torn or clipped, and comes to rest in its square on the card | Decision 2 | Unconditional | W2 | OPEN-05, OPEN-06, OPEN-13 |
+| 8 | Not the brief, which has no such words. The build's header comment and `gift/gift-h.notes.md` say the seal is broken by the couple | They become: lifted off whole, never torn or clipped, and at rest in the form pack 1.2 picks. No brief commit is needed | Decision 2 | With W2's pass B1 | W2, whose builder may edit the build's header comment and its own section of the notes | OPEN-05, OPEN-06, OPEN-13 |
 | 9 | The 18 colours and nothing else | System colour keywords are allowed inside `@media (forced-colors: active)` only | Minor R12, accepted in the sweep. It is W1's amendment; listed here because S-01 reads it | Unconditional | W1 | S-01, A11Y-08 |
-| 10 | Section 9 table, "The link and code land after the press, handover, 360" | No change asked by W0. A fact the review did not record: on `89742348` the press is still at 900 (the cover's turn) and its last group lands at 560. The gate holds the brief's 360 as `budget.pressMaxMs` and the row is W5's. W5's spec carries the amendment it needs; when it lands, W5 writes the new figure to the key with its `why` | Brief section 9; the source at lines 1588 and 1832 | With W5's own amendment | W5 | MOT-16 |
-| 11 | Section 9, speed and smoothness, which the brief does not limit today | No change asked by W0. W3's limits L1 to L6 are its amendment. They are listed here because `limits.json` holds them from W0 as the numbers the fixes are held to | Findings 15, 16, 28, accepted | Unconditional | W3 | MOT-01, MOT-02, MOT-07, MOT-09, MOT-10, MOT-19, MOT-20, OPEN-12 |
+| 10 | Section 9 table, "The link and code land after the press, handover, 360" | No change asked by W0. A fact the review did not record: on `89742348` the press is still at 900 (the cover's turn) and its last group lands at 560. The gate holds the brief's 360 as `budget.pressMaxMs`, the one key for the press. The press is W5a's and is built inside the 360; the figure does not change and no amendment is asked. W5 keeps 360 and writes no new figure to the key (J10) | Brief section 9; the source at lines 1588 and 1832 | None | W5a | MOT-16 |
+| 11 | Section 9, speed and smoothness, which the brief does not limit today | No change asked by W0. W3's limits L1 to L6 are its amendment (W3 section 10 row 6): they add limits and change no budget and no ladder. They are listed here because `limits.json` holds them from W0 as the numbers the fixes are held to. The show view's rise stays on `--travel` and needs no amendment (J18) | Findings 15, 16, 28, accepted | Unconditional | W3 | MOT-01, MOT-02, MOT-07, MOT-09, MOT-10, MOT-19, MOT-20, OPEN-12 |
+| 12 | Section 9 table: the sealed arrival, when the page is legible, and whether the envelope opens by itself; section 10, the reduced-motion opening's total | The sealed arrival of 560, the idle open after 4000 and the reduced-motion opening's 1560, each only as the founder answers. They are built in W2's explorations and shown in pack 1 on each opening's time line | The founder's answer to pack 1 (items 1.1 and 1.5) | Conditional on pack 1. One commit by Fable 5.2 after the pack | W2 | OPEN-10 (`sealedArrivalMaxMs` moves from 900 to 560 in W2's B1), OPEN-15, OPEN-16 |
 
 ## 11. Dependencies, order and size
 
 - **Before it:** nothing. It needs only `89742348`, the review's evidence, and `@playwright/test`, which resolves
   from the lab folder today (1.64.1). No independent QR encoder resolves from the lab folder today, so QR-02 and
   QR-03 read `not-run` until the reviewer runs the gate once from a checkout that has one; W0 installs nothing.
-- **It unblocks:** everything. W1 may start once step 3 of 4.13 exits 0 and the reviewer has confirmed the seven
-  reproduced numbers of 4.4. W2's explorations may start at the same time, since they run in their own files
-  under `--file`.
-- **Order.** The build order is W0, W1, W2, W3, W4, W5, and `stages.json` says so. The gate does not depend on
-  it: a different order, or a workstream split in two, is one edit of that file and of the `owner` fields.
+- **It unblocks:** everything. The plan's step 3, the one brief commit, and then W1 at step 4 may start once
+  step 3 of 4.13 exits 0, the reviewer has confirmed the seven reproduced numbers of 4.4, and W0's pass 2 has
+  answered what did not reproduce. W2's explorations run in their own files under `--file`, at plan step 6,
+  after W3's pass 0.
+- **Order.** The order is PLAN.md section 5, and it wins over any order written in a spec. Step 1 W0 pass 1.
+  Step 2 W0 pass 2. Step 3 one commit of unconditional brief amendments, written by Fable 5.2. Step 4 W1. Step 5
+  W3 pass 0. Step 6 W2 passes X1 to X3, then pack 1 and the hand check on two real phones. Step 7 W5a passes 1
+  and 2, then pack 2. Step 8 W4 pass X, then pack 3. Step 9 W4 pass 0. Step 10 W2 B1 and B2, then W0's short
+  pass retiring the legacy replay opening from everyday runs. Step 11 W3 passes A, B and repair. Step 12 panel
+  one. Step 13 W4 pass 1. Step 14 W4 pass 2 and its fix pass. Step 15 W5b passes 3, 4 and 5, then one short pass
+  for what the test prints show, then pack 4. Step 16 W6, the presentation. Step 17 panel two.
+  `stages.json` holds the same order as stage names: `W0` (steps 1 and 2), `W1` (4), `W3-0` (5), `W2-X` (6),
+  `W5a` (7), `W4-0` (9), `W2` (10), `W3` (11), `W4-1` (13), `W4-2` (14), `W5b` (15). Step 8 is an exploration and
+  changes no baseline row, so the baseline is run at `W5a` after it. W0's short pass at step 10 runs at `W2`.
+  Steps 16 and 17 run at `all`. The gate does not depend on the order: a different one is one edit of that file
+  and of the `owner` fields.
   Two things any order must respect: `__gift.open()` and `?opened=1` (W2) exist before a later workstream's OPEN
-  rows come due, and `__gift.sealSeat()` (W4) exists before OPEN-13 does.
+  rows come due, and `__gift.sealSeat()` (W4's pass 0) exists before OPEN-13 does.
 - **It keeps moving:** each later workstream adds its assertions, states, roles and limits through 4.11, folding
   its own acceptance rows into this catalogue. W0 has no second phase of its own.
 - **Size:** L. About 1,900 lines of script and 500 of data. Two build passes are expected: the first builds the
   runner, the library and the catalogue and reaches a baseline proof; the second answers what the reviewer finds
   when the numbers are compared (some `reviewer` and `derived` entries will not reproduce first time, and each is
-  a question about either the probe or the finding). A third short pass is likely after W2's pick, to retire the
-  legacy opening path from everyday runs.
+  a question about either the probe or the finding). A third short pass follows W2's B1 and B2 at plan step 10,
+  to retire the legacy opening path from everyday runs.
 - **What done looks like:** `--stage=W0` on `89742348` exits 0; `--stage=all` exits 1 with the red list of
   section 7 and nothing else; proof mode exits 0 with the seven numbers inside their ranges; every (d) cell of
   section 7 has a recorded value the reviewer has confirmed; the run takes under three minutes; `--list` prints

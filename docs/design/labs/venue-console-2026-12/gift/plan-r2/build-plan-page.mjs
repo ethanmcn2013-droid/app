@@ -123,7 +123,7 @@ footer { padding: 40px 0 72px; } footer p { font-size: 13px; color: var(--ghost)
   <p class="k">Gift hybrid · round two · plan only, nothing built</p>
   <div class="lede">
     <h1>The technical plan for Opus 5.5</h1>
-    <div><p>Seven workstreams that close every finding of the round one review, in an order where nothing lands unreviewed and nothing that is the founder's to pick is built before the founder picks it.</p><p>Builder: Opus 5.5. Orchestrator and reviewer: Fable 5.2. Written 3 December 2026 against baseline 89742348.</p></div>
+    <div><p>Seven workstreams that close every finding of the round one review, in an order where nothing lands unreviewed and nothing that is the founder's to pick is built before the founder picks it.</p><p>Builder: Opus 5.5. Orchestrator and reviewer: Fable 5.2. Written 3 to 7 December 2026 against baseline 89742348.</p></div>
   </div>
 </header>
 <div class="facts">${facts.map(([b, s]) => `<div class="fact"><b>${b}</b><span>${s}</span></div>`).join("")}</div>
