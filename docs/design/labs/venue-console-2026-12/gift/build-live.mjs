@@ -22,6 +22,8 @@ import { fileURLToPath } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 /* node build-live.mjs --film=<file> writes the film: the gift alone, playing both sides on a loop, for a deck slide */
 const FILM = (process.argv.find((a) => a.startsWith("--film=")) || "").slice(7) || null;
+/* --nosound leaves the sounds out (a smaller file, and no Sound button) */
+const NOSOUND = process.argv.includes("--nosound");
 const FONTS = path.join(HERE, "..", "fonts");
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -531,7 +533,7 @@ const SFXDATA = {};
 const SHAPEM = live.match(/var SFXSHAPE = (\{.*?\});/);
 if (!SHAPEM) { console.error("build-live: expected to find var SFXSHAPE in gift-h.html"); process.exit(1); }
 const SHAPE = JSON.parse(SHAPEM[1]);
-for (const [n, c] of Object.entries(CUES)) SFXDATA[n] = { b64: (await readFile(path.join(SFXDIR, c.file))).toString("base64"), gain: c.gain, seconds: c.seconds, use: c.use, shape: SHAPE[n] || null };
+for (const [n, c] of Object.entries(NOSOUND ? {} : CUES)) SFXDATA[n] = { b64: (await readFile(path.join(SFXDIR, c.file))).toString("base64"), gain: c.gain, seconds: c.seconds, use: c.use, shape: SHAPE[n] || null };
 /* the list on the page, in the order of the journey; the hands last */
 const ORDER = ["confirm", "fly", "land", "seal", "copy", "lift", "open", "rise", "rest", "turn", "start", "press", "key1", "key2", "key3", "key4"];
 if (ORDER.length !== Object.keys(CUES).length || ORDER.some((n) => !CUES[n])) { console.error("build-live: gift/sfx/cues.json and the list of sounds differ"); process.exit(1); }
@@ -976,9 +978,13 @@ const PAGE_JS = `(function () {
      With #wait it holds until its host posts {gift: "film", on: true}; {on: false} stops it. Sound starts off,
      because a browser lets a frame sound only after a press inside it. ── */
   if (document.documentElement.classList.contains("film")) {
-    var FILM = { on: !/wait/.test(location.hash), t: 0 };
+    var HP = {}; location.hash.replace(/^#/, "").split("&").forEach(function (kv) { var m = kv.split("="); if (m[0]) HP[m[0]] = m[1] == null ? "1" : decodeURIComponent(m[1]); });
+    var FILM = { on: !HP.wait, t: 0, side: SIDES[HP.side] ? HP.side : "both" };
+    /* #pace=0.8 shortens the reading holds and caption leads only; the gift's own motion keeps its timing */
+    var pace = Math.min(1, Math.max(0.6, parseFloat(HP.pace) || 1));
+    if (pace < 1) Object.keys(SIDES).forEach(function (k) { if (k !== "both") SIDES[k].forEach(function (b) { if (b.hold) b.hold = Math.round(b.hold * pace); b.lead = Math.max(160, Math.round((b.lead == null ? 220 : b.lead) * pace)); }); });
     SND.on = false; soundUI();
-    var go = function () { clearTimeout(FILM.t); if (FILM.on && !RUN) play("both"); };
+    var go = function () { clearTimeout(FILM.t); if (FILM.on && !RUN) play(FILM.side); };
     var again = function (ms) { clearTimeout(FILM.t); FILM.t = setTimeout(go, ms); };
     var settle0 = settleUI;
     settleUI = function (note, theirs) { settle0(note, theirs); if (FILM.on) again(note ? 3000 : 2400); };
@@ -1109,7 +1115,7 @@ ${FILM ? `
 /* film mode: only the gift, its caption and its progress */
 html.film, html.film body { height: 100%; overflow: hidden; }
 html.film .top, html.film .bar, html.film .notes, html.film .sounds, html.film .dev__cap, html.film .ctl__hint,
-html.film [data-size], html.film [data-replay] { display: none !important; }
+html.film [data-size], html.film [data-replay]${NOSOUND ? ", html.film [data-sound]" : ""} { display: none !important; }
 html.film main.wrap { display: flex; flex-direction: column; justify-content: center; height: 100%; box-sizing: border-box; padding: 16px 24px; max-width: none; }
 html.film .stage { order: 1; padding: 0; }
 html.film .ctl { order: 2; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0 0; margin: 0 auto; width: var(--film-w, 100%); position: static; }
