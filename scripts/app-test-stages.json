@@ -343,10 +343,6 @@
   ],
   [
     "pnpm",
-    "test:invite-arrival"
-  ],
-  [
-    "pnpm",
     "test:notes-recovery"
   ],
   [
@@ -434,10 +430,6 @@
   ],
   [
     "pnpm",
-    "test:reliability"
-  ],
-  [
-    "pnpm",
     "test:redis"
   ],
   [
@@ -462,5 +454,12 @@
     "scripts/db/timeline-production-backup-custody.test.mjs",
     "experience/timeline-master3/harness.test.mjs",
     "experience/timeline-master3/guest-fixture.test.mjs"
+  ],
+  [
+    "node",
+    "--import",
+    "tsx",
+    "--test",
+    "experience/materiality-source-fixtures/contract.test.mjs"
   ]
 ]

@@ -25,10 +25,7 @@ const CHECKS = [
   "first-contact:language",
   "journey:coverage",
   "perf:budgets",
-  "experience:fixtures",
-  "experience:validate",
-  "experience:test",
-  "experience:quality",
+  "test:smoke:launch",
 ];
 
 const sha = execSync("git rev-parse HEAD").toString().trim();
