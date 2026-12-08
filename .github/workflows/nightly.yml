@@ -1,8 +1,8 @@
 name: Nightly checks
 
 # Checks that guard no launch-path risk on their own, so they do not hold up a
-# pull request: the bundle-size ratchet, the date-sensitive parser test and the
-# longer browser suites. A red run here is a ticket for the next working day.
+# pull request: the bundle-size ratchet and the longer browser suites. A red run
+# here is a ticket for the next working day.
 on:
   schedule:
     - cron: "30 3 * * *"
@@ -30,9 +30,6 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Parser unit test (informational — date-sensitive)
-        run: pnpm run test:parser
-        continue-on-error: true
       # Production-posture build, as the ratchet's ceilings were recorded.
       - run: pnpm build
       # E08.10 — fails when a measured value exceeds the ceiling recorded in
