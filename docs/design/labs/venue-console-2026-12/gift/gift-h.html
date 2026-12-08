@@ -3461,8 +3461,21 @@ html.anim .su-alt:active { transform: scale(0.98); }
     if (from === "handover") { O.press0 = !G.shown; settleMoment(); paint(handHTML(!!G.shown), "handover"); } else { go("mint", false); dropOld(); }
     var h = $("#head"); if (h) h.focus({ preventScroll: true });
   }
-  document.addEventListener("submit", function (e) {
-    var f = e.target; if (!f.matches('[data-form="give"]')) return;
+  /* the give form is handled here, never submitted: a press or Enter calls it directly, so it works even in a frame
+     whose sandbox blocks form submission (a hosted viewer, a deck slide); the submit event stays as a fallback */
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest('[data-form="give"] button');
+    if (!b || (b.getAttribute("type") || "submit") !== "submit") return;
+    e.preventDefault(); onGive({ target: b.form, preventDefault: function () {} });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" || e.isComposing) return;
+    var t = e.target; if (!t.matches || !t.matches('[data-form="give"] input')) return;
+    e.preventDefault(); onGive({ target: t.form, preventDefault: function () {} });
+  });
+  document.addEventListener("submit", onGive);
+  function onGive(e) {
+    var f = e.target; if (!f || !f.matches('[data-form="give"]')) return;
     e.preventDefault();
     var edit = G.mode === "edit";
     if (!String(G.names).trim()) {
@@ -3492,7 +3505,7 @@ html.anim .su-alt:active { transform: scale(0.98); }
     SN++; MADE.push({ nm: DRAFT.names, wedding: DRAFT.wedding, st: "made" });
     history.replaceState(null, "", "?scene=mint" + (O.nav ? "&nav=1" : ""));
     go("mint", true);
-  });
+  }
   document.addEventListener("click", function (e) {
     var t = e.target.closest("a, button, .obj.is-turnable .o-card");
     if (!t) return;
