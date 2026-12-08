@@ -53,7 +53,7 @@
     },
     "land": {
       "file": "land.mp3",
-      "use": "a square landing on the shelf",
+      "use": "the square landing on the envelope",
       "gain": 0.3,
       "seconds": 0.14,
       "source": "Button/Granular, Button, Select (16).wav"
@@ -67,7 +67,7 @@
     },
     "fly": {
       "file": "fly.mp3",
-      "use": "the square flying to the shelf",
+      "use": "the square leaving the shelf",
       "gain": 0.32,
       "seconds": 0.484,
       "source": "Transition/Whoosh/Deep Whoosh (5).wav"

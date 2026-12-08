@@ -81,6 +81,7 @@ function giftDriver(E) {
   function alive(R) { if (!E.live(R)) throw CANCEL; }
   function sleep(R, ms) { return new Promise(function (res) { setTimeout(res, ms); }).then(function () { alive(R); }); }
   function rnd(a, b) { return a + Math.random() * (b - a); }
+  function hand(name) { try { if (E.sfx) E.sfx(name); } catch (e) { /* sound never stops the film */ } }
 
   /* ── the pointer ── */
   var ap = E.ap, apSvg = E.svg, ring = E.ring;
@@ -278,6 +279,9 @@ function giftDriver(E) {
         var p = aim(el, how), d = el.ownerDocument, hit = d.elementFromPoint(p.x, p.y);
         var t = hit && el.contains(hit) ? hit : el;
         pressVisual(true);
+        /* the hand's sound, on the frame the drawn pointer gives (the playthrough only; a real press is never narrated).
+           Reduced motion keeps only copy and confirm, so the hand is silent there, as its typing is (DELEGATED 32) */
+        if (!reduced()) hand("press");
         fire(t, "pointerdown", p); fire(t, "mousedown", p);
         /* a mouse press moves focus without a focus ring; the prototype's own focus moves then follow suit */
         if (/^(INPUT|TEXTAREA)$/.test(el.tagName)) el.focus({ preventScroll: true });
@@ -316,6 +320,7 @@ function giftDriver(E) {
         if (i >= chars.length) return Promise.resolve();
         var c = chars[i++]; el = seek(h) || el;
         setVal(el, chars.slice(0, i).join(""), "insertText", c);
+        hand("key");
         try { el.setSelectionRange(i, i); } catch (x) {}
         /* natural, slightly uneven: a touch longer after a space or a separator */
         return sleep(R, rnd(45, 90) + (/[\s&\/]/.test(c) ? 60 : 0)).then(next);
@@ -372,6 +377,13 @@ function giftDriver(E) {
    reach in, runs the driver here on its commands. */
 function giftBridge(giftDriver, HOOKS) {
   function post(m) { m.gift = 1; try { parent.postMessage(m, "*"); } catch (e) {} }
+  /* Sound: the gift names its cues and the review page plays them, so the gift plays none here. A person's
+     first press inside the frame also wakes the review page's sound. */
+  window.__GIFT_SFX_HOST__ = true;
+  addEventListener("gift:sfx", function (e) { var d = e.detail || {}; post({ type: "sfx", id: d.id, name: String(d.name || ""), due: typeof d.due === "number" ? d.due : null }); });
+  function wake(e) { if (e.isTrusted) post({ type: "wake" }); }
+  document.addEventListener("pointerdown", wake, true);
+  document.addEventListener("keydown", wake, true);
   addEventListener("error", function (e) { post({ type: "error", message: String(e.message || e) }); });
   function sceneOf(u) { var m = /[?&]scene=([a-z-]+)/.exec(String(u || "")); return m ? m[1] : null; }
   /* The frame has no address of its own to rewrite: report the move instead. */
@@ -451,6 +463,7 @@ function giftBridge(giftDriver, HOOKS) {
       mine: function (el) { return p.ap.contains(el); },
       dip: function (R) { post({ type: "dip" }); return D.sleep(R, 250); },
       rise: function () { post({ type: "rise" }); return Promise.resolve(); },
+      sfx: function (n) { post({ type: "sfx", name: n, hand: 1 }); },
     });
     return D;
   }
@@ -507,6 +520,20 @@ const BRIDGE = `<script>
 </script>`;
 if (/<\/script/i.test(BRIDGE.slice(8, -9))) { console.error("build-live: the bridge must not close its own script"); process.exit(1); }
 swap('<meta charset="utf-8">', '<meta charset="utf-8">\n' + BRIDGE);
+
+/* ── the sounds (gift/sfx): read and inlined, so the page stays whole ── */
+const SFXDIR = path.join(HERE, "sfx");
+const CUES = JSON.parse(await readFile(path.join(SFXDIR, "cues.json"), "utf8")).cues;
+const SFXDATA = {};
+/* how each file is played (skip into its attack; hold and end of a fade) comes from the gift's own SFXSHAPE line, so both players agree */
+const SHAPEM = live.match(/var SFXSHAPE = (\{.*?\});/);
+if (!SHAPEM) { console.error("build-live: expected to find var SFXSHAPE in gift-h.html"); process.exit(1); }
+const SHAPE = JSON.parse(SHAPEM[1]);
+for (const [n, c] of Object.entries(CUES)) SFXDATA[n] = { b64: (await readFile(path.join(SFXDIR, c.file))).toString("base64"), gain: c.gain, seconds: c.seconds, use: c.use, shape: SHAPE[n] || null };
+/* the list on the page, in the order of the journey; the hands last */
+const ORDER = ["confirm", "fly", "land", "seal", "copy", "lift", "open", "rise", "rest", "turn", "start", "press", "key1", "key2", "key3", "key4"];
+if (ORDER.length !== Object.keys(CUES).length || ORDER.some((n) => !CUES[n])) { console.error("build-live: gift/sfx/cues.json and the list of sounds differ"); process.exit(1); }
+const SOUNDS = ORDER.map((n) => [n, CUES[n]]);
 
 /* ── the journey, in order ──────────────────────────────────────────── */
 const SCENES = [
@@ -568,7 +595,7 @@ const PAGE_JS = `(function () {
   var bar = document.querySelector(".bar"), ctl = document.querySelector(".ctl"), cap = fig.querySelector(".dev__cap");
   var W = 1440, H = 900, q = "", K = 1;
   function load(next) {
-    q = next; now.textContent = ""; now.classList.remove("err"); READY = false;
+    q = next; now.textContent = ""; now.classList.remove("err"); READY = false; if (!RUN) sfxHush();
     /* the film's state goes into the load, so the clipboard guard holds from its first frame */
     frame.srcdoc = SRC.replace('/*__GIFT_Q__*/""', function () { return JSON.stringify(q); }).replace("/*__GIFT_FILM__*/false", RUN ? "true" : "false");
   }
@@ -623,6 +650,8 @@ const PAGE_JS = `(function () {
     else if (d.type === "rise") { if (RUN) setTimeout(function () { if (RUN) fadeFrame(1); }, 80); }
     else if (d.type === "mine") { if (RUN) stop(null, !d.esc); }
     else if (d.type === "go") load(d.q);
+    else if (d.type === "sfx") { if (typeof d.name === "string" && (d.name === "key" || Object.prototype.hasOwnProperty.call(SFXD, d.name))) { var rec = sfx(d.name, d.hand ? "hand" : "gift", typeof d.due === "number" ? d.due : null); if (d.id) rec.gid = d.id; } }
+    else if (d.type === "wake") audio();
     else if (d.type === "error") { now.classList.add("err"); now.textContent = "Page error: " + d.message; }
   });
 
@@ -703,6 +732,7 @@ const PAGE_JS = `(function () {
     mine: function () { return false; },
     dip: function () { return fadeFrame(0); },
     rise: function (R) { return D.sleep(R, 80).then(function () { return fadeFrame(1); }); },
+    sfx: function (n) { sfx(n, "hand"); },
   });
   var PT = D.PT, sleep = D.sleep, until = D.until, alive = D.alive, reduced = D.reduced, EASE = D.EASE;
   function place() { D.place(); }
@@ -810,7 +840,7 @@ const PAGE_JS = `(function () {
   }
   function stop(note, theirs) {
     if (!RUN) { if (!note && !cue.hidden) settleUI(null, theirs); return; }
-    RUN = null; expectLoad = false;
+    RUN = null; expectLoad = false; sfxHush();
     settleUI(note, theirs);
   }
   function play(side) {
@@ -851,6 +881,88 @@ const PAGE_JS = `(function () {
     }
     d.addEventListener("pointerdown", mine, true);
     d.addEventListener("keydown", mine, true);
+    function wakeIn(e) { if (e.isTrusted) audio(); }
+    d.addEventListener("pointerdown", wakeIn, true);
+    d.addEventListener("keydown", wakeIn, true);
+  });
+
+  /* ══ SOUND ═══════════════════════════════════════════════════════════
+     One Web Audio context, made or resumed on the first press on this page
+     (or in the frame), never before: nothing sounds on load. The sixteen
+     cuts are inlined, decoded once, and played at their cues.json level
+     under one quiet master. The gift names its object cues and the bridge
+     carries them here; the hands (typing, presses) come from the driver,
+     only while the playthrough runs. Every cue is logged with its time in
+     window.__sfxLog. Refused or suspended audio is silent, never an error. */
+  var SFXD = JSON.parse(document.getElementById("sfx-src").textContent);
+  var SND = { on: true, ac: null, master: null, buf: {}, playing: [], key: 0 };
+  try { SND.on = sessionStorage.getItem("gift-sound") !== "off"; } catch (e) { /* no storage in this frame */ }
+  window.__sfxLog = [];
+  function audio() {
+    if (!SND.ac) {
+      try {
+        var C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
+        SND.ac = new C(); SND.master = SND.ac.createGain(); SND.master.gain.value = 0.8; SND.master.connect(SND.ac.destination);
+      } catch (e) { SND.ac = null; return null; }
+      Object.keys(SFXD).forEach(function (n) {
+        try {
+          var s = atob(SFXD[n].b64), b = new Uint8Array(s.length);
+          for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+          var p = SND.ac.decodeAudioData(b.buffer, function (x) { SND.buf[n] = x; }, function () { /* undecodable: silent */ });
+          if (p && p.catch) p.catch(function () {});
+        } catch (e) { /* silent */ }
+      });
+    }
+    if (SND.ac.state === "suspended") { try { var r = SND.ac.resume(); if (r && r.catch) r.catch(function () {}); } catch (e) { /* silent */ } }
+    return SND.ac;
+  }
+  function wake(e) { if (e.isTrusted) audio(); }
+  addEventListener("pointerdown", wake, true);
+  addEventListener("keydown", wake, true);
+  /* a typed character is one of four takes in turn, a little off in pitch (3 per cent) and level (15 per cent) */
+  /* due: when the motion the cue belongs to lands, on the shared clock; offset is how long after it the cue played here */
+  function sfx(name, src, due) {
+    var real = name === "key" ? "key" + (1 + (SND.key++ % 4)) : name, c = SFXD[real], now = performance.now();
+    var rec = { name: real, src: src, t: now, offset: due == null ? null : Math.round((performance.timeOrigin + now - due) * 10) / 10, played: false };
+    window.__sfxLog.push(rec); if (window.__sfxLog.length > 600) window.__sfxLog.shift();
+    if (!c || !SND.on || !SND.ac || !SND.buf[real]) return rec;
+    try {
+      var ac = SND.ac;
+      if (ac.state === "suspended") { var r = ac.resume(); if (r && r.catch) r.catch(function () {}); }
+      var s = ac.createBufferSource(), g = ac.createGain(), key = real.indexOf("key") === 0;
+      s.buffer = SND.buf[real];
+      if (key) s.playbackRate.value = 1 + (Math.random() * 2 - 1) * 0.03;
+      var lv = c.gain * (key ? 1 + (Math.random() * 2 - 1) * 0.15 : 1), sh = c.shape || {}, t0 = ac.currentTime;
+      g.gain.value = lv;
+      /* skip starts inside the file's attack; hold and end fade it to silence before its motion is done */
+      if (sh.end) { g.gain.setValueAtTime(lv, t0 + sh.hold); g.gain.linearRampToValueAtTime(0, t0 + sh.end); }
+      s.connect(g); g.connect(SND.master); s.start(t0, sh.skip || 0);
+      if (sh.end) s.stop(t0 + sh.end + 0.02);
+      s._g = g; s._src = src; s._n = real; SND.playing.push(s);
+      s.onended = function () { var i = SND.playing.indexOf(s); if (i >= 0) SND.playing.splice(i, 1); };
+      rec.played = ac.state === "running";
+    } catch (e) { /* silent */ }
+    return rec;
+  }
+  /* a scene replaced, or the playthrough stopped: the gift's motion sounds still in flight fade out over 40 ms, never
+     cut. copy and confirm belong to the press that may replace the scene, so they always play out. */
+  function sfxHush() {
+    if (!SND || !SND.ac) return;
+    var t = SND.ac.currentTime;
+    SND.playing.filter(function (s) { return s._src === "gift" && s._n !== "copy" && s._n !== "confirm"; }).forEach(function (s) {
+      try { s._g.gain.cancelScheduledValues(t); s._g.gain.setValueAtTime(s._g.gain.value, t); s._g.gain.linearRampToValueAtTime(0, t + 0.04); s.stop(t + 0.05); } catch (e) { /* ended */ }
+    });
+  }
+  var sndBtn = document.querySelector("[data-sound]");
+  function soundUI() { sndBtn.textContent = SND.on ? "Sound on" : "Sound off"; sndBtn.setAttribute("data-on", SND.on ? "1" : "0"); }
+  sndBtn.addEventListener("click", function () {
+    SND.on = !SND.on; soundUI();
+    try { sessionStorage.setItem("gift-sound", SND.on ? "on" : "off"); } catch (e) { /* not remembered here */ }
+    if (!SND.on) SND.playing.splice(0).forEach(function (s) { try { s.stop(); } catch (e) { /* ended */ } });
+  });
+  soundUI();
+  Array.prototype.forEach.call(document.querySelectorAll("[data-sfx]"), function (b) {
+    b.addEventListener("click", function () { audio(); var n = b.getAttribute("data-sfx"); setTimeout(function () { sfx(n, "list"); }, SND.buf[n] ? 0 : 120); });
   });
 
   new ResizeObserver(fit).observe(stage);
@@ -942,10 +1054,20 @@ h1 { font-weight: 600; font-size: 44px; line-height: 48px; letter-spacing: -0.03
 .dev__box iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; background: var(--bg); }
 .dev__cap { display: flex; justify-content: space-between; gap: 16px; padding: 10px 2px 0; }
 .err { color: #fca5a5; }
-.notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; padding: 40px 0 72px; border-top: 1px solid var(--rule); margin-top: 32px; }
+.notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; padding: 40px 0 48px; border-top: 1px solid var(--rule); margin-top: 32px; }
 .notes h2 { font-weight: 600; font-size: 20px; line-height: 28px; letter-spacing: -0.01em; margin: 8px 0 12px; }
 .notes ul { margin: 0; padding: 0; list-style: none; }
 .notes li { color: var(--fg2); font-size: 15px; line-height: 22px; padding: 10px 0; border-top: 1px solid var(--rule); }
+.btn.is-quiet { border-color: var(--rule); color: var(--fg2); font-weight: 400; }
+.btn.is-quiet[data-on="0"] { color: var(--fg3); }
+.sounds { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 40px; padding: 40px 0 72px; border-top: 1px solid var(--rule); }
+.sounds h2 { font-weight: 600; font-size: 20px; line-height: 28px; letter-spacing: -0.01em; margin: 8px 0 12px; }
+.sounds__head p:last-child { margin: 0; color: var(--fg2); font-size: 15px; line-height: 22px; max-width: 44ch; }
+.sounds__list { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+.snd { appearance: none; width: 100%; display: flex; gap: 16px; align-items: baseline; text-align: left; padding: 10px 8px; border: 0; border-top: 1px solid var(--rule); border-radius: 0; background: transparent; color: var(--fg2); font: 400 15px/22px var(--sans); cursor: pointer; }
+.snd:hover { background: var(--fill); color: var(--fg); }
+.snd:active { transform: scale(0.99); }
+.snd__n { flex: none; width: 64px; font-family: var(--mono); font-size: 13px; color: var(--fg); }
 /* a laptop: the picker keeps to one row, so the frame keeps its size */
 @media (max-width: 1480px) {
   .bar__in { column-gap: 16px; }
@@ -958,6 +1080,7 @@ h1 { font-weight: 600; font-size: 44px; line-height: 48px; letter-spacing: -0.03
   .top { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   h1 { font-size: 32px; line-height: 36px; }
   .notes { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .sounds, .sounds__list { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .pick__group { flex-wrap: wrap; }
 }
 </style>
@@ -990,6 +1113,7 @@ h1 { font-weight: 600; font-size: 44px; line-height: 48px; letter-spacing: -0.03
       <button type="button" class="btn" data-size="1440x900" aria-pressed="true">1440 × 900</button>
       <button type="button" class="btn" data-size="1280x720" aria-pressed="false">1280 × 720</button>
       <button type="button" class="btn" data-replay>Replay</button>
+      <button type="button" class="btn is-quiet" data-sound title="Sound for the playthrough and the gift">Sound on</button>
     </div>
   </div>
   <section class="stage" data-stage aria-label="The gift, live">
@@ -1005,9 +1129,16 @@ h1 { font-weight: 600; font-size: 44px; line-height: 48px; letter-spacing: -0.03
     <div><p class="lab">Waiting on you</p><h2>Yours to decide</h2><ul>${list(notes.yours)}</ul></div>
     <div><p class="lab">Said plainly</p><h2>Not done</h2><ul>${list(notes.parked)}</ul></div>
   </section>
+
+  <section class="sounds" aria-labelledby="snd-h">
+    <div class="sounds__head"><p class="lab">Sound</p><h2 id="snd-h">Sounds</h2>
+      <p>One family, short and soft. Each sounds on the frame its object lands or starts to move. Typing and presses sound only in the playthrough; a real visitor hears the object moments. Press one to hear it.</p></div>
+    <ul class="sounds__list">${SOUNDS.map(([n, c]) => `<li><button type="button" class="snd" data-sfx="${esc(n)}"><span class="snd__n">${esc(n)}</span><span class="snd__u">${esc(c.use.charAt(0).toUpperCase() + c.use.slice(1))}</span></button></li>`).join("")}</ul>
+  </section>
 </main>
 
 <script type="application/json" id="gift-src">${embed(live)}</script>
+<script type="application/json" id="sfx-src">${embed(SFXDATA)}</script>
 <script>
 ${PAGE_JS}
 </script>

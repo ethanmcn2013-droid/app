@@ -1,12 +1,12 @@
 {
  "gate": 1,
  "file": "gift-h.html",
- "sha256": "6feb9d2ac29e6db56c683ee1d034a351e679fbf0001ffbdd26e9d8f84d34de89",
- "rev": "1619d2a7",
+ "sha256": "deee212a5ecd43588b56e0d3e763e08a1676a2d22d8f815c08b1e3e126b6e983",
+ "rev": "0b3f9f74",
  "dirty": true,
  "stage": "all",
  "counts": {
-  "pass": 955,
+  "pass": 984,
   "fail": 2,
   "absent": 5,
   "error": 0,
@@ -10521,8 +10521,8 @@
      "ground": "#4f46e5"
     },
     "reverse": {
-     "a1": 54.8,
-     "a2": 48.7,
+     "a1": 59,
+     "a2": 56.1,
      "face": "front",
      "pressed": "false"
     }
@@ -10998,9 +10998,9 @@
    "value": {
     "press": 30,
     "another": 30,
-    "at": 0.2,
+    "at": 0.1,
     "disabled": 0,
-    "reachedMs": 13,
+    "reachedMs": 16,
     "running": {
      "key": 0,
      "wheel": 0,
@@ -11147,7 +11147,7 @@
     "limit": 3200,
     "worstShare": 0.9,
     "witness": {
-     "real": 2905.254364013672,
+     "real": 2906.8527221679688,
      "within": true,
      "late": 0
     }
@@ -11649,7 +11649,7 @@
     "deg100": 12.6,
     "deg80": 10,
     "minScale": 1,
-    "clickAfterInputMs": 0
+    "clickAfterInputMs": 1
    },
    "limit": "",
    "role": "enter",
@@ -11665,10 +11665,10 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "deg100": 12.6,
+    "deg100": 15.3,
     "deg80": 10,
     "minScale": 1,
-    "clickAfterInputMs": 90
+    "clickAfterInputMs": 99
    },
    "limit": "",
    "role": "pointer",
@@ -11699,12 +11699,12 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "peak": 253.7,
-    "step": 94.7,
+    "peak": 265.2,
+    "step": 95.2,
     "first": [
-     254,
-     249,
-     248
+     246,
+     265,
+     201
     ]
    },
    "limit": "",
@@ -11761,7 +11761,7 @@
    "status": "pass",
    "value": {
     "total": 900,
-    "addressAt": -17
+    "addressAt": -32
    },
    "limit": "",
    "owner": "KEEP",
@@ -12712,7 +12712,7 @@
    "value": {
     "total": 220,
     "effective": 220,
-    "revertAt": 1413.6,
+    "revertAt": 1410.8,
     "revert": [
      140
     ]
@@ -14821,8 +14821,8 @@
    "value": {
     "flap20to160Ms": 290,
     "flap5to96Ms": 260,
-    "flap5to96MsReal": 267,
-    "firstMoveMsReal": 275
+    "flap5to96MsReal": 266,
+    "firstMoveMsReal": 270
    },
    "limit": ">= 250",
    "owner": "W2",
@@ -14890,7 +14890,7 @@
    "size": "1440x900",
    "status": "pass",
    "value": {
-    "startAt": 4
+    "startAt": 5
    },
    "limit": "<= 140",
    "role": "start",
@@ -15159,16 +15159,16 @@
     "off": null,
     "on": 4000,
     "cold": {
-     "startedAt": 1140,
+     "startedAt": 1141,
      "calls": 38,
-     "spread": 8,
+     "spread": 7,
      "after": "open"
     },
     "at800": "sealed",
     "email": {
-     "startedAt": 1202,
+     "startedAt": 1192,
      "calls": 38,
-     "spread": 5,
+     "spread": 9,
      "after": "open"
     },
     "emailScene": "redeem"
@@ -15994,6 +15994,559 @@
    "owner": "KEEP",
    "closes": [
     "decision 5"
+   ]
+  },
+  {
+   "id": "SND-01",
+   "scene": "file",
+   "size": "file",
+   "status": "pass",
+   "value": {
+    "cues": 11,
+    "off": [],
+    "extra": [],
+    "newAudio": 1,
+    "autoplay": false,
+    "soundOff": true
+   },
+   "limit": "",
+   "owner": "KEEP",
+   "closes": [
+    "N11"
+   ]
+  },
+  {
+   "id": "SND-02",
+   "scene": "mint",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "cue": "confirm",
+    "offsetMs": 2,
+    "played": false
+   },
+   "limit": "within 30 ms of the frame that shows it",
+   "role": "confirm",
+   "owner": "KEEP",
+   "closes": [
+    "N11",
+    "DELEGATED 32",
+    "DELEGATED 33"
+   ]
+  },
+  {
+   "id": "SND-02",
+   "scene": "mint",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "cue": "fly",
+    "offsetMs": -14,
+    "played": false
+   },
+   "limit": "within 30 ms of the frame that shows it",
+   "role": "fly",
+   "owner": "KEEP",
+   "closes": [
+    "N11",
+    "DELEGATED 32",
+    "DELEGATED 33"
+   ]
+  },
+  {
+   "id": "SND-02",
+   "scene": "mint",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "cue": "land",
+    "offsetMs": -10,
+    "played": false
+   },
+   "limit": "within 30 ms of the frame that shows it",
+   "role": "land",
+   "owner": "KEEP",
+   "closes": [
+    "N11",
+    "DELEGATED 32",
+    "DELEGATED 33"
+   ]
+  },
+  {
+   "id": "SND-02",
+   "scene": "mint",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "played": 0,
+    "fetched": 0
+   },
+   "limit": "silent before a press",
+   "role": "no-press",
+   "owner": "KEEP",
+   "closes": [
+    "N11",
+    "DELEGATED 32",
+    "DELEGATED 33"
+   ]
+  },
+  {
+   "id": "SND-02",
+   "scene": "mint",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "names": [
+     "confirm",
+     "fly",
+     "land",
+     "seal"
+    ]
+   },
+   "limit": "in this order",
+   "role": "order",
+   "owner": "KEEP",
+   "closes": [
+    "N11",
+    "DELEGATED 32",
+    "DELEGATED 33"
+   ]
+  },
+  {
+   "id": "SND-02",
+   "scene": "mint",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "cue": "seal",
+    "offsetMs": 3,
+    "played": false
+   },
+   "limit": "within 30 ms of the frame that shows it",
+   "role": "seal",
+   "owner": "KEEP",
+   "closes": [
+    "N11",
+    "DELEGATED 32",
+    "DELEGATED 33"
+   ]
+  },
+  {
+   "id": "SND-03",
+   "scene": "redeem",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "cue": "lift",
+    "offsetMs": 11,
+    "played": true
+   },
+   "limit": "within 30 ms of the frame that shows it",
+   "role": "lift",
+   "owner": "KEEP",
+   "closes": [
+    "N11",
+    "DELEGATED 32",
+    "DELEGATED 33"
+   ]
+  },
+  {
+   "id": "SND-03",
+   "scene": "redeem",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "cue": "open",
+    "offsetMs": 3,
+    "played": true
+   },
+   "limit": "within 30 ms of the frame that shows it",
+   "role": "open",
+   "owner": "KEEP",
+   "closes": [
+    "N11",
+    "DELEGATED 32",
+    "DELEGATED 33"
+   ]
+  },
+  {
+   "id": "SND-03",
+   "scene": "redeem",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "names": [
+     "lift",
+     "open",
+     "rise",
+     "rest",
+     "turn"
+    ],
+    "notPlayed": []
+   },
+   "limit": "the file plays its own cues after a press",
+   "role": "played",
+   "owner": "KEEP",
+   "closes": [
+    "N11",
+    "DELEGATED 32",
+    "DELEGATED 33"
+   ]
+  },
+  {
+   "id": "SND-03",
+   "scene": "redeem",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "cue": "rest",
+    "offsetMs": 2,
+    "played": true
+   },
+   "limit": "within 30 ms of the frame that shows it",
+   "role": "rest",
+   "owner": "KEEP",
+   "closes": [
+    "N11",
+    "DELEGATED 32",
+    "DELEGATED 33"
+   ]
+  },
+  {
+   "id": "SND-03",
+   "scene": "redeem",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "cue": "rise",
+    "offsetMs": -11,
+    "played": true
+   },
+   "limit": "within 30 ms of the frame that shows it",
+   "role": "rise",
+   "owner": "KEEP",
+   "closes": [
+    "N11",
+    "DELEGATED 32",
+    "DELEGATED 33"
+   ]
+  },
+  {
+   "id": "SND-03",
+   "scene": "redeem",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "named": 4,
+    "played": 0,
+    "fetched": 0
+   },
+   "limit": "?sound=off: named, never played",
+   "role": "sound-off",
+   "owner": "KEEP",
+   "closes": [
+    "N11",
+    "DELEGATED 32",
+    "DELEGATED 33"
+   ]
+  },
+  {
+   "id": "SND-03",
+   "scene": "redeem",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "cue": "turn",
+    "offsetMs": 6,
+    "played": true
+   },
+   "limit": "within 30 ms of the frame that shows it",
+   "role": "turn",
+   "owner": "KEEP",
+   "closes": [
+    "N11",
+    "DELEGATED 32",
+    "DELEGATED 33"
+   ]
+  },
+  {
+   "id": "SND-04",
+   "scene": "redeem",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "names": [
+     "copy",
+     "confirm"
+    ]
+   },
+   "limit": "copy, then confirm; nothing else",
+   "role": "reduced",
+   "owner": "KEEP",
+   "closes": [
+    "N11",
+    "DELEGATED 32"
+   ]
+  },
+  {
+   "id": "SND-05",
+   "scene": "file",
+   "size": "file",
+   "status": "pass",
+   "value": {
+    "unknown": [],
+    "giftPlayer": true,
+    "pagePlayer": true
+   },
+   "limit": "one shape, read by both players",
+   "role": "both-players",
+   "owner": "KEEP",
+   "closes": [
+    "N11",
+    "DELEGATED 34"
+   ]
+  },
+  {
+   "id": "SND-05",
+   "scene": "file",
+   "size": "file",
+   "status": "pass",
+   "value": {
+    "restSkipMs": 45
+   },
+   "limit": "rest's tick on the contact frame",
+   "role": "rest-skip",
+   "owner": "KEEP",
+   "closes": [
+    "N11",
+    "DELEGATED 34"
+   ]
+  },
+  {
+   "id": "SND-05",
+   "scene": "file",
+   "size": "file",
+   "status": "pass",
+   "value": {
+    "holdMs": 580,
+    "endMs": 840,
+    "fileMs": 2300
+   },
+   "limit": "start fades out before its file ends",
+   "role": "start-fade",
+   "owner": "KEEP",
+   "closes": [
+    "N11",
+    "DELEGATED 34"
+   ]
+  },
+  {
+   "id": "SND-06",
+   "scene": "mint",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "cue": "confirm",
+    "heardMs": 167,
+    "motionLeftMs": 1383
+   },
+   "limit": "heard no longer than its motion runs on",
+   "role": "confirm",
+   "owner": "KEEP",
+   "closes": [
+    "N11",
+    "DELEGATED 32",
+    "DELEGATED 34"
+   ]
+  },
+  {
+   "id": "SND-06",
+   "scene": "mint",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "cue": "fly",
+    "heardMs": 484,
+    "motionLeftMs": 1383
+   },
+   "limit": "heard no longer than its motion runs on",
+   "role": "fly",
+   "owner": "KEEP",
+   "closes": [
+    "N11",
+    "DELEGATED 32",
+    "DELEGATED 34"
+   ]
+  },
+  {
+   "id": "SND-06",
+   "scene": "mint",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "cue": "land",
+    "heardMs": 75,
+    "motionLeftMs": 483
+   },
+   "limit": "heard no longer than its motion runs on",
+   "role": "land",
+   "owner": "KEEP",
+   "closes": [
+    "N11",
+    "DELEGATED 32",
+    "DELEGATED 34"
+   ]
+  },
+  {
+   "id": "SND-06",
+   "scene": "mint",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "cue": "seal",
+    "heardMs": 260,
+    "motionLeftMs": 400
+   },
+   "limit": "heard no longer than its motion runs on",
+   "role": "seal",
+   "owner": "KEEP",
+   "closes": [
+    "N11",
+    "DELEGATED 32",
+    "DELEGATED 34"
+   ]
+  },
+  {
+   "id": "SND-06",
+   "scene": "redeem",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "cue": "lift",
+    "heardMs": 384,
+    "motionLeftMs": 2383
+   },
+   "limit": "heard no longer than its motion runs on",
+   "role": "lift",
+   "owner": "KEEP",
+   "closes": [
+    "N11",
+    "DELEGATED 32",
+    "DELEGATED 34"
+   ]
+  },
+  {
+   "id": "SND-06",
+   "scene": "redeem",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "cue": "open",
+    "heardMs": 550,
+    "motionLeftMs": 2233
+   },
+   "limit": "heard no longer than its motion runs on",
+   "role": "open",
+   "owner": "KEEP",
+   "closes": [
+    "N11",
+    "DELEGATED 32",
+    "DELEGATED 34"
+   ]
+  },
+  {
+   "id": "SND-06",
+   "scene": "redeem",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "cue": "rest",
+    "heardMs": 186,
+    "motionLeftMs": 300
+   },
+   "limit": "heard no longer than its motion runs on",
+   "role": "rest",
+   "owner": "KEEP",
+   "closes": [
+    "N11",
+    "DELEGATED 32",
+    "DELEGATED 34"
+   ]
+  },
+  {
+   "id": "SND-06",
+   "scene": "redeem",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "cue": "rise",
+    "heardMs": 1200,
+    "motionLeftMs": 1283
+   },
+   "limit": "heard no longer than its motion runs on",
+   "role": "rise",
+   "owner": "KEEP",
+   "closes": [
+    "N11",
+    "DELEGATED 32",
+    "DELEGATED 34"
+   ]
+  },
+  {
+   "id": "SND-06",
+   "scene": "redeem",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "cue": "turn",
+    "heardMs": 316,
+    "motionLeftMs": 900
+   },
+   "limit": "heard no longer than its motion runs on",
+   "role": "turn",
+   "owner": "KEEP",
+   "closes": [
+    "N11",
+    "DELEGATED 32",
+    "DELEGATED 34"
+   ]
+  },
+  {
+   "id": "SND-06",
+   "scene": "start",
+   "size": "1440x900",
+   "status": "pass",
+   "value": {
+    "cue": "start",
+    "heardMs": 840,
+    "motionLeftMs": 883
+   },
+   "limit": "heard no longer than its motion runs on",
+   "role": "start",
+   "owner": "KEEP",
+   "closes": [
+    "N11",
+    "DELEGATED 32",
+    "DELEGATED 34"
+   ]
+  },
+  {
+   "id": "SND-07",
+   "scene": "file",
+   "size": "file",
+   "status": "pass",
+   "value": {
+    "handCalls": 2,
+    "pressGated": true,
+    "keysPasted": true
+   },
+   "limit": "reduced motion: copy and confirm only, in the playthrough too",
+   "role": "reduced-hand",
+   "owner": "KEEP",
+   "closes": [
+    "N11",
+    "DELEGATED 32",
+    "DELEGATED 34"
    ]
   },
   {
@@ -17671,144 +18224,151 @@
  },
  "witness": {
   "OPEN-06.1440x900": {
-   "real": 267,
-   "firstMove": 275,
+   "real": 266,
+   "firstMove": 270,
    "late": 0
   },
   "MOT-01": {
-   "real": 2905,
+   "real": 2907,
    "stepped": 2950.1,
    "late": 0
   }
  },
  "timing": {
-  "S": 74,
-  "sweep": 10107,
-  "VEN": 6214,
-  "OPEN": 37072,
-  "MOT": 23474,
-  "OBJ": 10916,
-  "END": 4906,
-  "A11Y": 22003,
-  "RM": 20410,
-  "FORCED": 756,
-  "PRINT": 2917,
-  "KEEP": 5300,
-  "total": 144354
+  "S": 103,
+  "sweep": 16390,
+  "VEN": 9555,
+  "OPEN": 48967,
+  "MOT": 25067,
+  "OBJ": 12301,
+  "END": 5393,
+  "A11Y": 22895,
+  "RM": 20344,
+  "FORCED": 621,
+  "PRINT": 2279,
+  "SND": 21143,
+  "KEEP": 4637,
+  "total": 190104
  },
  "timingById": {
-  "VEN-01": 742,
-  "VEN-02": 160,
-  "VEN-03": 217,
-  "VEN-04": 174,
-  "VEN-05": 164,
-  "VEN-06": 120,
-  "VEN-07": 337,
-  "VEN-08": 376,
-  "VEN-09": 224,
-  "VEN-10": 335,
-  "VEN-11": 659,
-  "VEN-12": 257,
-  "VEN-13": 216,
-  "VEN-14": 368,
-  "VEN-15": 325,
-  "VEN-16": 287,
-  "CUST-03": 1253,
-  "OPEN-01": 3171,
-  "OPEN-02": 540,
-  "OPEN-03": 730,
-  "OPEN-04": 11433,
-  "OPEN-05": 514,
-  "OPEN-06": 1583,
-  "OPEN-07": 2084,
-  "OPEN-08": 83,
-  "OPEN-09": 6079,
-  "OPEN-10": 2847,
-  "OPEN-11": 161,
-  "OPEN-12": 79,
-  "OPEN-13": 133,
-  "OPEN-15": 3594,
-  "OPEN-16": 4041,
-  "G0-06": 9241,
-  "MOT-15": 4450,
-  "MOT-16": 1,
+  "VEN-01": 853,
+  "VEN-02": 253,
+  "VEN-03": 282,
+  "VEN-04": 192,
+  "VEN-05": 182,
+  "VEN-06": 135,
+  "VEN-07": 491,
+  "VEN-08": 658,
+  "VEN-09": 308,
+  "VEN-10": 548,
+  "VEN-11": 1034,
+  "VEN-12": 374,
+  "VEN-13": 393,
+  "VEN-14": 885,
+  "VEN-15": 659,
+  "VEN-16": 519,
+  "CUST-03": 1789,
+  "OPEN-01": 3426,
+  "OPEN-02": 834,
+  "OPEN-03": 863,
+  "OPEN-04": 17675,
+  "OPEN-05": 790,
+  "OPEN-06": 1621,
+  "OPEN-07": 2150,
+  "OPEN-08": 118,
+  "OPEN-09": 9379,
+  "OPEN-10": 2930,
+  "OPEN-11": 261,
+  "OPEN-12": 110,
+  "OPEN-13": 216,
+  "OPEN-15": 4475,
+  "OPEN-16": 4119,
+  "G0-06": 9593,
+  "MOT-15": 4467,
+  "MOT-16": 2,
   "MOT-17": 0,
-  "MOT-18": 1,
+  "MOT-18": 0,
   "MOT-12": 0,
-  "MOT-05": 0,
-  "MOT-01": 1368,
+  "MOT-05": 1,
+  "MOT-01": 1784,
   "MOT-02": 1,
-  "MOT-03": 0,
-  "MOT-04": 1,
-  "MOT-20": 0,
-  "MOT-07": 84,
+  "MOT-03": 1,
+  "MOT-04": 0,
+  "MOT-20": 1,
+  "MOT-07": 128,
   "MOT-19": 2,
-  "MOT-10": 2529,
-  "MOT-08": 762,
-  "MOT-09": 585,
-  "MOT-11": 318,
-  "MOT-13": 231,
-  "MOT-14": 125,
-  "MOT-06": 3775,
-  "OBJ-01": 518,
-  "OBJ-02": 1778,
-  "OBJ-03": 753,
-  "OBJ-04": 998,
-  "OBJ-05": 252,
-  "OBJ-06": 361,
-  "OBJ-07": 119,
-  "OBJ-08": 485,
-  "OBJ-09": 1408,
-  "OBJ-10": 178,
-  "OBJ-11": 518,
-  "OBJ-12": 119,
-  "OBJ-13": 1869,
-  "OBJ-14": 1355,
-  "OBJ-15": 68,
-  "OBJ-16": 137,
-  "END-01": 389,
-  "END-02": 89,
+  "MOT-10": 2944,
+  "MOT-08": 770,
+  "MOT-09": 598,
+  "MOT-11": 301,
+  "MOT-13": 232,
+  "MOT-14": 128,
+  "MOT-06": 4114,
+  "OBJ-01": 722,
+  "OBJ-02": 1846,
+  "OBJ-03": 798,
+  "OBJ-04": 1069,
+  "OBJ-05": 254,
+  "OBJ-06": 343,
+  "OBJ-07": 103,
+  "OBJ-08": 415,
+  "OBJ-09": 1404,
+  "OBJ-10": 198,
+  "OBJ-11": 680,
+  "OBJ-12": 206,
+  "OBJ-13": 2281,
+  "OBJ-14": 1718,
+  "OBJ-15": 99,
+  "OBJ-16": 165,
+  "END-01": 444,
+  "END-02": 104,
   "END-03": 0,
-  "END-04": 80,
-  "END-05": 138,
-  "END-06": 70,
-  "END-07": 190,
-  "EM-01": 167,
-  "EM-02": 94,
-  "EM-03": 74,
-  "EM-04": 1664,
-  "EM-05": 85,
-  "EM-06": 221,
-  "EM-07": 1645,
-  "A11Y-01": 5390,
-  "A11Y-02": 6836,
-  "A11Y-04": 7668,
-  "A11Y-05": 0,
-  "A11Y-07": 212,
-  "A11Y-10": 423,
-  "A11Y-11": 1092,
-  "A11Y-12": 382,
-  "RM-01": 17690,
-  "RM-02": 1367,
-  "RM-03": 1353,
-  "A11Y-08": 756,
-  "PRINT-01": 542,
-  "PRINT-02": 119,
-  "PRINT-03": 127,
-  "PRINT-04": 129,
-  "PRINT-05": 251,
-  "PRINT-06": 598,
-  "PRINT-07": 130,
-  "QR-01": 1010,
-  "QR-02": 11,
-  "QR-03": 0,
+  "END-04": 82,
+  "END-05": 147,
+  "END-06": 96,
+  "END-07": 233,
+  "EM-01": 189,
+  "EM-02": 109,
+  "EM-03": 91,
+  "EM-04": 1683,
+  "EM-05": 117,
+  "EM-06": 288,
+  "EM-07": 1810,
+  "A11Y-01": 5833,
+  "A11Y-02": 7245,
+  "A11Y-04": 7649,
+  "A11Y-05": 1,
+  "A11Y-07": 235,
+  "A11Y-10": 429,
+  "A11Y-11": 1130,
+  "A11Y-12": 373,
+  "RM-01": 17725,
+  "RM-02": 1305,
+  "RM-03": 1314,
+  "A11Y-08": 621,
+  "PRINT-01": 459,
+  "PRINT-02": 102,
+  "PRINT-03": 107,
+  "PRINT-04": 99,
+  "PRINT-05": 203,
+  "PRINT-06": 505,
+  "PRINT-07": 119,
+  "QR-01": 679,
+  "QR-02": 5,
+  "QR-03": 1,
+  "SND-02": 2099,
+  "SND-03": 7088,
+  "SND-04": 3913,
+  "SND-05": 36,
+  "SND-06": 8006,
+  "SND-07": 1,
   "KEEP-01": 1,
-  "KEEP-04": 1930,
-  "KEEP-07": 2224,
-  "KEEP-02": 254,
-  "KEEP-03": 156,
-  "KEEP-09": 202,
-  "KEEP-11": 533
+  "KEEP-04": 1855,
+  "KEEP-07": 2012,
+  "KEEP-02": 192,
+  "KEEP-03": 105,
+  "KEEP-09": 150,
+  "KEEP-11": 322
  },
- "ranAt": "2026-12-07T22:53:07.187Z"
+ "ranAt": "2026-12-08T00:28:47.195Z"
 }

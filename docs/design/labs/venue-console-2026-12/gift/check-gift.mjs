@@ -2204,10 +2204,148 @@ const FROM = {
   "END-02": ["W5-01", "W5-18"], "END-04": ["W5-17", "W5-21"], "QR-01": ["W5-07", "W5-24"], "OBJ-40": ["W1-X01"],
 };
 for (const [id, f] of Object.entries(FROM)) { const a = CAT.find((x) => x.id === id); if (!a) throw new Error("FROM names an id the catalogue lacks: " + id); a.from = f; }
+
+/* ── SND: sound (brief N11; DELEGATED rows 31 to 33) ──────────────────────
+   Each object cue is measured against the motion as drawn: a probe reads the moving part's computed style on every
+   frame, and a cue is on time when it plays within SND_MS of the first frame that shows its moment (the start of a
+   move, or the press at contact). The levels and files are the ones gift/sfx/cues.json sets. */
+const SND_MS = 30, SND_MOTION = ["seal", "fly", "land", "lift", "open", "rise", "rest", "turn", "start"];
+const SND_SELS = { fly: "[data-fly] .fly-x", flyl: "[data-fly] .fly-l", words: "[data-made]", w: "#card .seal.is-w", oss: "#card .os-s", hinge: "#card .of-hinge", card: "#card .o-card", k: "#card .seal.is-k", turn: "#card .turn", paper: "[data-paper]" };
+async function sndSample(g) {
+  await g.ev((sels) => {
+    window.__sndS = []; if (window.__sndOn) return; window.__sndOn = 1;
+    const tick = (ts) => { const row = { ts }; for (const k in sels) { const e = document.querySelector(sels[k]); if (!e) { row[k] = null; continue; }
+      const cs = getComputedStyle(e), m = cs.transform === "none" ? new DOMMatrix() : new DOMMatrix(cs.transform); row[k] = { tr: cs.transform, op: +cs.opacity, a: m.a, f: m.f }; }
+      window.__sndS.push(row); requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  }, SND_SELS);
+}
+/* the first frame that shows each cue's moment, from the samples, near the cue's own time t */
+function sndRendered(S, name, t) {
+  const first = (k, a, b, fn = (v) => v.tr) => { for (let i = 1; i < S.length; i++) { const p = S[i - 1][k], q = S[i][k]; if (S[i].ts < a || S[i].ts > b || !p || !q) continue; if (fn(p) !== fn(q)) return S[i].ts; } return null; };
+  const where = (k, a, b, pr) => { for (const r of S) if (r.ts >= a && r.ts <= b && r[k] && pr(r[k])) return r.ts; return null; };
+  const least = (k, a, b) => { let m = null; for (const r of S) if (r.ts >= a && r.ts <= b && r[k] && (!m || r[k].a < m.v - 1e-6)) m = { v: r[k].a, ts: r.ts }; return m && m.ts; };
+  const rise = (k, a, b) => { let mx = -Infinity; for (const r of S) { if (r.ts < a || r.ts > b || !r[k]) continue; if (r[k].f > mx + 0.01) mx = r[k].f; else if (r[k].f < mx - 0.02) return r.ts; } return null; };
+  const mn = (x, y) => (x == null ? y : y == null ? x : Math.min(x, y));
+  switch (name) {
+    case "confirm": return first("words", t - 120, t + 120, (v) => v.op + v.tr);
+    case "fly": return mn(first("fly", t - 120, t + 150), first("flyl", t - 120, t + 150));
+    case "land": return where("w", t - 120, t + 120, (v) => v.op > 0);
+    case "seal": return least("w", t - 60, t + 80);
+    case "lift": return where("oss", t - 120, t + 150, (v) => v.f < -0.02);
+    case "open": return first("hinge", t - 100, t + 150);
+    case "rise": return rise("card", t - 300, t + 150);
+    case "rest": return least("k", t - 60, t + 80);
+    case "turn": return first("turn", t - 120, t + 150);
+    case "start": return first("paper", t - 120, t + 150);
+  }
+  return null;
+}
+async function sndRead(g, from) { return g.ev((n) => ({ log: (window.__sfxLog || []).slice(n), S: window.__sndS || [] }), from); }
+function sndTimed(id, scene, size, want, got) {
+  const out = [];
+  for (const name of want) {
+    const c = got.log.find((x) => x.name === name);
+    if (!c) { out.push(R(id, scene, size, "fail", { cue: name, missing: true }, "named at its moment", { role: name })); continue; }
+    const at = sndRendered(got.S, name, c.t);
+    if (at == null) { out.push(R(id, scene, size, "error", "nothing to measure: the moment of " + name + " was not found in the frames", "", { role: name })); continue; }
+    const off = Math.round(c.t - at);
+    out.push(R(id, scene, size, ok(Math.abs(off) <= SND_MS), { cue: name, offsetMs: off, played: c.played }, "within " + SND_MS + " ms of the frame that shows it", { role: name }));
+  }
+  return out;
+}
+def({ id: "SND-01", section: "S", owner: "KEEP", closes: ["N11"], sizes: ["file"], limit: "eleven object cues, each its cues.json file and level; one Audio made, only after a press; no autoplay, no audio element",
+  run: async ({ text }) => {
+    const cues = JSON.parse(fs.readFileSync(path.join(GIFT, "sfx", "cues.json"), "utf8")).cues;
+    const m = text.match(/var SFX = \{([^]*?)\};/), table = {};
+    if (m) for (const x of m[1].matchAll(/(\w+):\s*\["([\w.]+)",\s*([\d.]+)\]/g)) table[x[1]] = [x[2], +x[3]];
+    const want = [...SND_MOTION, "copy", "confirm"], off = want.filter((n) => !table[n] || !cues[n] || table[n][0] !== cues[n].file || table[n][1] !== cues[n].gain);
+    const extra = Object.keys(table).filter((n) => !want.includes(n));
+    const audio = (text.match(/new Audio\(/g) || []).length, auto = /<audio\b|\.autoplay\b|\sautoplay[\s>=]/i.test(text), off2 = /sound"\) === "off"/.test(text);
+    return [R("SND-01", "file", "file", ok(m && !off.length && !extra.length && audio === 1 && !auto && off2), { cues: Object.keys(table).length, off, extra, newAudio: audio, autoplay: auto, soundOff: off2 })];
+  } });
+def({ id: "SND-02", section: "SND", owner: "KEEP", closes: ["N11", "DELEGATED 32", "DELEGATED 33"], sizes: D1ONLY, scenes: ["mint"], limit: "the mint names confirm, fly, land and seal, each within SND_MS of its frame; with no press nothing plays and no sound is fetched",
+  run: async (g) => { const out = []; for (const size of D1ONLY) {
+    await g.load("desk", size, ST.mint.q); await sndSample(g);
+    const n = await g.ev(() => window.__sfxLog.length);
+    await g.ev(() => window.__gift.replay()); await g.cur.page.waitForTimeout(1700);
+    const got = await sndRead(g, n);
+    out.push(R("SND-02", "mint", size, ok(got.log.map((x) => x.name).join(" ") === "confirm fly land seal"), { names: got.log.map((x) => x.name) }, "in this order", { role: "order" }));
+    out.push(...sndTimed("SND-02", "mint", size, ["confirm", "fly", "land", "seal"], got));
+    const played = got.log.filter((x) => x.played).length, fetched = g.net.filter((u) => /\/sfx\//.test(u)).length;
+    out.push(R("SND-02", "mint", size, ok(!played && !fetched), { played, fetched }, "silent before a press", { role: "no-press" }));
+  } return out; } });
+def({ id: "SND-03", section: "SND", owner: "KEEP", closes: ["N11", "DELEGATED 32", "DELEGATED 33"], sizes: D1ONLY, scenes: ["redeem"], limit: "pressed: lift, open, rise, rest and turn play, each within SND_MS of its frame; ?sound=off plays nothing and fetches nothing",
+  run: async (g) => { const out = []; for (const size of D1ONLY) {
+    await g.load("desk", size, "scene=redeem&idle=off"); await sndSample(g);
+    await pressAt(g, { css: "#open-seal" }); await g.cur.page.waitForTimeout(2900);
+    await pressAt(g, { css: "[data-turn]" }); await g.cur.page.waitForTimeout(1200);
+    const got = await sndRead(g, 0);
+    out.push(...sndTimed("SND-03", "redeem", size, ["lift", "open", "rise", "rest", "turn"], got));
+    const notPlayed = got.log.filter((x) => !x.played).map((x) => x.name);
+    out.push(R("SND-03", "redeem", size, ok(got.log.length >= 5 && !notPlayed.length), { names: got.log.map((x) => x.name), notPlayed }, "the file plays its own cues after a press", { role: "played" }));
+    await g.load("desk", size, "scene=redeem&idle=off&sound=off");
+    await pressAt(g, { css: "#open-seal" }); await g.cur.page.waitForTimeout(2600);
+    const off = await sndRead(g, 0), fetched = g.net.filter((u) => /\/sfx\//.test(u)).length;
+    out.push(R("SND-03", "redeem", size, ok(off.log.length >= 4 && !off.log.some((x) => x.played) && !fetched), { named: off.log.length, played: off.log.filter((x) => x.played).length, fetched }, "?sound=off: named, never played", { role: "sound-off" }));
+  } return out; } });
+def({ id: "SND-04", section: "SND", owner: "KEEP", closes: ["N11", "DELEGATED 32"], sizes: D1ONLY, scenes: ["redeem", "mint"], limit: "reduced motion: no motion cue; copy and confirm stay",
+  run: async (g) => { const out = []; for (const size of D1ONLY) {
+    await g.load("reduced", size, "scene=redeem&idle=off");
+    await pressAt(g, { css: "#open-seal" }); await g.cur.page.waitForTimeout(1900);
+    await pressAt(g, { css: "[data-turn]" }); await g.cur.page.waitForTimeout(500);
+    await pressAt(g, { css: ".face-back [data-copy]" }); await g.cur.page.waitForTimeout(300);
+    const a = await sndRead(g, 0);
+    await g.load("reduced", size, ST.mint.q);
+    const n = await g.ev(() => window.__sfxLog.length); await g.ev(() => window.__gift.replay()); await g.cur.page.waitForTimeout(700);
+    const b = await sndRead(g, n), names = a.log.map((x) => x.name).concat(b.log.map((x) => x.name));
+    out.push(R("SND-04", "redeem", size, ok(names.join(" ") === "copy confirm"), { names }, "copy, then confirm; nothing else", { role: "reduced" }));
+  } return out; } });
+/* how each file is played (SFXSHAPE in gift-h.html, read by build-live.mjs too) and how long each is heard for */
+const sndShape = (text) => { const m = text.match(/var SFXSHAPE = (\{.*?\});/); try { return m ? JSON.parse(m[1]) : null; } catch { return null; } };
+const sndHeard = (cues, shape, n) => { const c = cues[n], sh = (shape && shape[n]) || {}, whole = c.seconds - (sh.skip || 0); return Math.round(1000 * (sh.end ? Math.min(sh.end, whole) : whole)); };
+def({ id: "SND-05", section: "SND", owner: "KEEP", closes: ["N11", "DELEGATED 34"], sizes: ["file"], limit: "both players shape the files the same way: rest starts inside its attack (30 to 60 ms in), start fades to silence before its file ends; the mp3s are unchanged",
+  run: async ({ text }) => {
+    const cues = JSON.parse(fs.readFileSync(path.join(GIFT, "sfx", "cues.json"), "utf8")).cues, sh = sndShape(text);
+    const live = fs.readFileSync(path.join(GIFT, "build-live.mjs"), "utf8");
+    const rest = sh && sh.rest && sh.rest.skip, st = sh && sh.start;
+    const names = sh ? Object.keys(sh).filter((n) => !cues[n]) : ["(no SFXSHAPE)"];
+    const gift = /a\.currentTime = skip/.test(text) && /a\.pause\(\)/.test(text);
+    const page = /live\.match\(\/var SFXSHAPE/.test(live) && /s\.start\(t0, sh\.skip \|\| 0\)/.test(live) && /linearRampToValueAtTime\(0, t0 \+ sh\.end\)/.test(live) && /s\.stop\(t0 \+ sh\.end/.test(live);
+    return [
+      R("SND-05", "file", "file", ok(rest >= 0.03 && rest <= 0.06), { restSkipMs: rest == null ? null : Math.round(rest * 1000) }, "rest's tick on the contact frame", { role: "rest-skip" }),
+      R("SND-05", "file", "file", ok(st && st.hold > 0 && st.end > st.hold && st.end < cues.start.seconds), { holdMs: st && Math.round(st.hold * 1000), endMs: st && Math.round(st.end * 1000), fileMs: Math.round(cues.start.seconds * 1000) }, "start fades out before its file ends", { role: "start-fade" }),
+      R("SND-05", "file", "file", ok(sh && !names.length && gift && page), { unknown: names, giftPlayer: gift, pagePlayer: page }, "one shape, read by both players", { role: "both-players" }),
+    ];
+  } });
+def({ id: "SND-06", section: "SND", owner: "KEEP", closes: ["N11", "DELEGATED 32", "DELEGATED 34"], sizes: D1ONLY, scenes: ["mint", "redeem", "start"], limit: "no object cue is heard for longer than the motion still to run when it sounds",
+  run: async (g) => { const out = []; const cues = JSON.parse(fs.readFileSync(path.join(GIFT, "sfx", "cues.json"), "utf8")).cues, sh = sndShape(g.text || fs.readFileSync(path.join(GIFT, "gift-h.html"), "utf8"));
+    for (const size of D1ONLY) {
+      await g.load("desk", size, ST.mint.q);
+      const n = await g.ev(() => window.__sfxLog.length); await g.ev(() => window.__gift.replay()); await g.cur.page.waitForTimeout(1700);
+      const a = (await sndRead(g, n)).log;
+      await g.load("desk", size, "scene=redeem&idle=off");
+      await pressAt(g, { css: "#open-seal" }); await g.cur.page.waitForTimeout(2900);
+      await pressAt(g, { css: "[data-turn]" }); await g.cur.page.waitForTimeout(1200);
+      await pressAt(g, { role: "start" }); await g.cur.page.waitForTimeout(1600);
+      const b = (await sndRead(g, 0)).log, log = a.concat(b).filter((x) => x.motion != null);
+      for (const name of SND_MOTION.concat("confirm")) {
+        const c = log.filter((x) => x.name === name);
+        if (!c.length) { if (name !== "confirm") out.push(R("SND-06", "redeem", size, "fail", { cue: name, missing: true }, "named with its motion", { role: name })); continue; }
+        const heard = sndHeard(cues, sh, name), left = Math.min(...c.map((x) => x.motion));
+        out.push(R("SND-06", name === "confirm" || name === "fly" || name === "land" || name === "seal" ? "mint" : name === "start" ? "start" : "redeem", size, ok(heard <= left), { cue: name, heardMs: heard, motionLeftMs: left }, "heard no longer than its motion runs on", { role: name }));
+      }
+    } return out; } });
+def({ id: "SND-07", section: "SND", owner: "KEEP", closes: ["N11", "DELEGATED 32", "DELEGATED 34"], sizes: ["file"], limit: "the playthrough's hand is silent under reduced motion (no press tick, and the text is pasted, so no keys); a real press is never narrated",
+  run: async () => {
+    const live = fs.readFileSync(path.join(GIFT, "build-live.mjs"), "utf8");
+    const calls = [...live.matchAll(/hand\("(press|key)"\)/g)].length, gated = /if \(!reduced\(\)\) hand\("press"\)/.test(live), paste = /if \(reduced\(\)\) \{ setVal\(el, text, "insertFromPaste"/.test(live);
+    return [R("SND-07", "file", "file", ok(calls === 2 && gated && paste), { handCalls: calls, pressGated: gated, keysPasted: paste }, "reduced motion: copy and confirm only, in the playthrough too", { role: "reduced-hand" })];
+  } });
 /* CATALOGUE-END */
 
 /* ── the run ────────────────────────────────────────────────────────── */
-const SECTION_ORDER = ["S", "sweep", "VEN", "OPEN", "MOT", "OBJ", "END", "A11Y", "RM", "FORCED", "PRINT", "KEEP"];
+const SECTION_ORDER = ["S", "sweep", "VEN", "OPEN", "MOT", "OBJ", "END", "A11Y", "RM", "FORCED", "PRINT", "SND", "KEEP"];
 function selected() {
   if (!ARGV.only || ARGV.only === true) return CAT;
   const toks = String(ARGV.only).split(",").map((s) => s.trim()).filter(Boolean);

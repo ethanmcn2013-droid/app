@@ -9,9 +9,9 @@ motion it never outlasts. `cues.json` names each one, says what it is for and gi
 | `press` | a button pressed |
 | `copy` | something copied |
 | `confirm` | the main action taken: a plan made, marked done, shown |
-| `land` | a square landing on the shelf |
+| `land` | the square landing on the envelope |
 | `seal` | the seal pressed on |
-| `fly` | the square flying to the shelf |
+| `fly` | the square leaving the shelf |
 | `lift` | the seal lifting off the envelope |
 | `open` | the envelope flap turning back |
 | `rise` | the card rising out of the envelope |
@@ -39,3 +39,12 @@ node make-sfx.mjs "<the pack's root folder>" .
 
 They were chosen by measured length, attack and tone, and by spectrogram, not by ear, so any of them may be
 swapped: change the row in `make-sfx.mjs`, remake, and rebuild the review page.
+
+## How two of them are played
+
+The files are never changed for a moment; the players shape them instead, from the one `SFXSHAPE` line in
+`gift-h.html` that the review page also reads. `rest` swells for about 45 ms before its tick, so it starts 45 ms
+into the file and the tick lands on the frame the seal meets the card. `start` runs 2.3 s, but the sheet and its last
+item are down by about 900 ms. Its swell is near silent for its first 200 ms, so it starts 200 ms into the file, holds
+its level to 580 ms and fades to silence by 840 ms, just before the motion ends. `land` holds two ticks 90 ms apart; only
+the first is kept (a 75 ms cut), so the seal's knock that follows stands alone.

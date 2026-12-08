@@ -1293,6 +1293,98 @@ html.anim .su-alt:active { transform: scale(0.98); }
       return B((lo + f) / N);
     } };
   }
+  /* ── sound (N11; DELEGATED rows 31 to 33) ─────────────────────────────
+     The gift names a cue at the frame its object makes contact or starts to
+     move, read on that motion's own animation clock, never guessed. Opened on
+     its own, the file plays its cues from sfx/ after the first press, and
+     never with ?sound=off. Inside the review page the bridge sets
+     __GIFT_SFX_HOST__ and carries each cue out, and the review page plays
+     it, so nothing sounds twice. Reduced motion keeps copy and confirm: the
+     motion cues hang on animations that reduced motion never makes. */
+  var SFX = { seal: ["seal.mp3", 0.42], fly: ["fly.mp3", 0.32], land: ["land.mp3", 0.3], lift: ["lift.mp3", 0.24], open: ["open.mp3", 0.34], rise: ["rise.mp3", 0.36],
+    rest: ["rest.mp3", 0.28], turn: ["turn.mp3", 0.36], start: ["start.mp3", 0.32], copy: ["copy.mp3", 0.3], confirm: ["confirm.mp3", 0.38] };
+  /* how each file is played, in seconds (the review page reads this same line). skip starts inside the file's own
+     attack, so the tick a listener hears lands on the contact frame (rest swells for about 45 ms before its tick).
+     hold and end, counted from where it starts, fade a long file to silence so it never outlasts its motion (start
+     runs 2.3 s; the sheet and the last item are down by about 900 ms). The mp3s themselves are never changed. */
+  var SFXSHAPE = {"rest": {"skip": 0.045}, "land": {"hold": 0.05, "end": 0.075}, "start": {"skip": 0.2, "hold": 0.58, "end": 0.84}};
+  var SOUND = { off: Q.get("sound") === "off", hosted: !!window.__GIFT_SFX_HOST__, live: false, warm: false, pool: {} };
+  var sfxLog = window.__sfxLog = [];
+  function sfxMake(name) {
+    var a = new Audio("sfx/" + SFX[name][0]); a.preload = "auto";
+    (SOUND.pool[name] || (SOUND.pool[name] = [])).push(a);
+    return a;
+  }
+  /* the first press warms every file, so each first hearing starts on time; nothing is fetched before it */
+  function sfxWarm() {
+    if (SOUND.warm || SOUND.hosted || SOUND.off) return; SOUND.warm = true;
+    Object.keys(SFX).forEach(function (n) { try { if (!SOUND.pool[n]) sfxMake(n).load(); } catch (e) { /* silent */ } });
+  }
+  ["pointerdown", "keydown", "touchstart"].forEach(function (t) { document.addEventListener(t, function (e) { if (e.isTrusted) { SOUND.live = true; sfxWarm(); } }, { capture: true, passive: true }); });
+  function sfxPlay(name) {
+    var f = SFX[name]; if (!f) return false;
+    try {
+      var list = SOUND.pool[name] || [], a = null, sh = SFXSHAPE[name] || {}, skip = sh.skip || 0;
+      for (var i = 0; i < list.length; i++) if (list[i].paused || list[i].ended) { a = list[i]; break; }
+      if (!a && list.length < 3) a = sfxMake(name);
+      if (!a) return false;
+      if (a._fade) { clearInterval(a._fade); a._fade = 0; }
+      a.volume = f[1];
+      try { a.currentTime = skip; } catch (e) { /* not loaded yet */ }
+      var p = a.play(); if (p && p.catch) p.catch(function () { /* refused: silent */ });
+      if (sh.end) {
+        var t0 = performance.now();
+        a._fade = setInterval(function () {
+          var t = Math.max(0, a.currentTime - skip);
+          if (t >= sh.end || performance.now() - t0 > (sh.end + 1) * 1000) { clearInterval(a._fade); a._fade = 0; try { a.pause(); } catch (e) { /* gone */ } return; }
+          if (t > sh.hold) a.volume = Math.max(0, f[1] * (1 - (t - sh.hold) / (sh.end - sh.hold)));
+        }, 16);
+      }
+      return true;
+    } catch (e) { return false; }
+  }
+  /* how much of the scene's motion is still to run, in ms: a cue's sound must be over by then */
+  function motionLeft() {
+    var m = 0;
+    try { document.getAnimations().forEach(function (x) {
+      if (x.playState !== "running") return;
+      var c = x.effect && x.effect.getComputedTiming();
+      if (!c || !isFinite(c.endTime) || c.localTime == null) return;
+      m = Math.max(m, (c.endTime - c.localTime) / Math.abs(x.playbackRate || 1));
+    }); } catch (e) { /* none */ }
+    return Math.round(m);
+  }
+  var sfxN = 0;
+  function sfxEmit(name, at, motion) {
+    var t = performance.now(), late = Math.round((t - at) * 10) / 10;
+    var played = !SOUND.hosted && !SOUND.off && SOUND.live && sfxPlay(name);
+    var rec = { id: ++sfxN, name: name, t: t, at: at, late: late, played: played, motion: motion == null ? null : motion };
+    sfxLog.push(rec);
+    if (sfxLog.length > 400) sfxLog.shift();
+    try { dispatchEvent(new CustomEvent("gift:sfx", { detail: { id: rec.id, name: name, late: late, due: performance.timeOrigin + at } })); } catch (e) { /* no listener */ }
+    return rec;
+  }
+  /* cue(name): now. cue(name, a, ms): at ms on animation a's own clock (its start time plus ms). A null a is a motion
+     reduced motion did not make, so it has no sound; a paused, settled or cancelled a has none either. */
+  function cue(name, a, ms) {
+    if (a === undefined) { sfxEmit(name, performance.now()); return; }
+    if (!a || O.at !== null) return;
+    ms = ms || 0;
+    var rec = null;
+    var fire = function () {
+      if (rec || a.playState !== "running" || a.startTime == null || O.at !== null) return;
+      var due = a.startTime + ms, wait = due - performance.now();
+      if (wait > 1) { setTimeout(fire, wait - 1); return; }
+      rec = sfxEmit(name, due, motionLeft());
+    };
+    /* a motion already placed in time (the turn) and due now sounds now. Any other sounds on the first frame
+       that knows its start time: the browser sets that time once the motion's first frame is drawn, which is
+       also when the motion first shows, so the sound lands with the picture, not before it */
+    if (a.startTime != null && a.startTime + ms <= performance.now() + 1) { fire(); return; }
+    var look = function () { if (rec || a.playState === "idle" || a.playState === "finished") return; fire(); if (!rec && a.startTime == null) requestAnimationFrame(look); };
+    requestAnimationFrame(look);
+    a.ready.then(fire, function () { /* cancelled before it began */ });
+  }
   function after(fn) { AFTER.push(fn); }
   function landWhenDone() {
     var list = MOMENT.slice();
@@ -1859,6 +1951,7 @@ html.anim .su-alt:active { transform: scale(0.98); }
      revert at 1400 with a 140 fade. */
   function doCopy(btn) {
     var what = btn.getAttribute("data-copy");
+    cue("copy");
     copyText(what === "link" ? LINK : what === "message" ? msgSentence() + " " + LINK : CODE);
     var cp = $(".cp", btn);
     cp.classList.add("is-done");
@@ -2151,14 +2244,15 @@ html.anim .su-alt:active { transform: scale(0.98); }
     var seat = $("[data-new-seat]"), nx = $("[data-next-seat]"), row = $("[data-new-row]");
     if (!anim) {
       /* the settled frame at once; its new parts fade in the wave's order, over by 340 */
-      fade(words); fade(w);
+      cue("confirm", fade(words), 0); fade(w);
       fade($("b", seat), { delay: 40 }); fade(nx, { delay: 40 });
       fade($("[data-roll] [data-new]"), { delay: 80 });
       fade(row, { delay: 120 }); fade($("[data-cap]"), { delay: 120 });
       landWhenDone();
       return;
     }
-    if (words) A(words, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { d: 220 });
+    /* the plan is made on the mint's first frame */
+    cue("confirm", words ? A(words, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { d: 220 }) : undefined, 0);
     /* both boxes are read before anything that moves them exists */
     var flyFrom = ob && w && seat ? { w: w.getBoundingClientRect(), s: seat.getBoundingClientRect(), a: $("#app").getBoundingClientRect() } : null;
     if (ob) {
@@ -2179,8 +2273,8 @@ html.anim .su-alt:active { transform: scale(0.98); }
       A($(".of-bands", ob), [{ opacity: 0 }, { opacity: 1 }], { d: 140, delay: T.flapAt + T.flapD - 140 });
       /* the seal is the square: it takes over above the paper, then presses */
       A(w, [{ opacity: 0 }, { opacity: 1 }], { d: 0, delay: T.land });
-      A(w, [{ transform: "scale(1.08)" }, { transform: "scale(0.94)" }], { d: 80, delay: T.land, e: "travel" });
-      A(w, [{ transform: "scale(0.94)" }, { transform: "none" }], { d: 140, delay: hit, fill: "forwards" });
+      var aLand = A(w, [{ transform: "scale(1.08)" }, { transform: "scale(0.94)" }], { d: 80, delay: T.land, e: "travel" });
+      var aSeal = A(w, [{ transform: "scale(0.94)" }, { transform: "none" }], { d: 140, delay: hit, fill: "forwards" });
       A($(".seal-sh.is-up", w), [{ opacity: 1 }, { opacity: 0 }], { d: 80, delay: T.land, e: "travel" });
       A($(".seal-sh.is-rest", w), [{ opacity: 0 }, { opacity: 1 }], { d: 140, delay: hit });
       A(ping, [{ opacity: 0.9, transform: "scale(1)" }, { opacity: 0, transform: "scale(2.4)" }], { d: T.ping, delay: hit, fill: "none" });
@@ -2188,7 +2282,8 @@ html.anim .su-alt:active { transform: scale(0.98); }
       A($(".o-arr", ob), [{ transform: "scale(0.985)" }, { transform: "none" }], { d: 360, delay: hit + 40, fill: "forwards" });
       A($(".obj-light", ob), [{ opacity: 0.55 }, { opacity: 1 }], { d: T.ping, delay: hit });
       A($(".obj-glow", ob), [{ opacity: 0.4 }, { opacity: 1 }], { d: 360, delay: hit });
-      flight(ob, flyFrom, T);
+      /* the square leaves the shelf at fly; lands on the flap's point at land, where the seal takes over; the seal meets the paper at hit */
+      cue("fly", flight(ob, flyFrom, T), T.fly); cue("land", aLand, T.land); cue("seal", aSeal, hit);
     }
     if (seat) {
       A($(".was-next", seat), [{ opacity: 1 }, { opacity: 0 }], { d: 140, delay: T.seat });
@@ -2221,7 +2316,7 @@ html.anim .su-alt:active { transform: scale(0.98); }
      never narrower than twice what it moves in a frame. It ends at land, at
      rest on the seal's centre, and the seal takes over there. */
   function flight(ob, m, T) {
-    if (!m) return;
+    if (!m) return null;
     var app = $("#app"), ar = m.a, wr = m.w, sr = m.s;
     var fly = document.createElement("div");
     fly.className = "fly obj is-" + (ob.classList.contains("is-s") ? "s" : ob.classList.contains("is-m") ? "m" : "xl");
@@ -2243,11 +2338,12 @@ html.anim .su-alt:active { transform: scale(0.98); }
     var fx = $(".fly-x", fly), fl = $(".fly-l", fly), fs = $(".fly-s", fly);
     A(fly, [{ opacity: 0 }, { opacity: 1 }], { d: 140, delay: 0, fill: "backwards" });
     A(fly, [{ opacity: 0 }, { opacity: 0 }], { d: 0, delay: T.land, fill: "forwards" });
-    sampled("flight", fx, T.flyD, T.fly, function (t) { var p = path.at(s1 + (1 - s1) * sm5(t));
+    var fa = sampled("flight", fx, T.flyD, T.fly, function (t) { var p = path.at(s1 + (1 - s1) * sm5(t));
       return { transform: "translate(" + p.x.toFixed(1) + "px, " + p.y.toFixed(1) + "px)" }; });
     sampled("flight", fl, T.flyD, T.fly, function (t) { var k = lift(t);
       return { transform: "translateY(" + (-6 * k).toFixed(2) + "px) scale(" + (1 + 0.15 * k).toFixed(4) + ")" }; });
     sampled("flight", fs, T.flyD, T.fly, function (t) { return { transform: "scale(" + size(t).toFixed(4) + ")" }; });
+    return fa;
   }
 
   /* ── HANDOVER ───────────────────────────────────────────────────── */
@@ -2334,6 +2430,7 @@ html.anim .su-alt:active { transform: scale(0.98); }
   function openShow(from) {
     showFrom = from || null;
     O.show = true;
+    cue("confirm");
     var appEl = $("#app");
     appEl.insertAdjacentHTML("beforeend", showHTML());
     var sv = $("[data-show]");
@@ -2693,11 +2790,11 @@ html.anim .su-alt:active { transform: scale(0.98); }
     var lifted = "translateY(-10px) rotate(-6deg) scale(1.14)";
     /* 1 to 3: the caption goes; the seal lifts, whole, and its shadow widens */
     A($("[data-open-cap]", ob), [{ opacity: 1 }, { opacity: 0 }], { d: 140 });
-    A(oss, [{ transform: from }, { transform: lifted }], { d: 560 });
+    var aLift = A(oss, [{ transform: from }, { transform: lifted }], { d: 560 });
     A($(".seal-sh.is-rest", w), [{ opacity: 1 }, { opacity: 0 }], { d: 220 });
     A($(".seal-sh.is-up", w), [{ opacity: 0 }, { opacity: 1 }], { d: 220 });
     /* 4, 5: the flap lets go and turns back; its inside comes up; its shadow strips go */
-    A($(".of-hinge", ob), [{ transform: "perspective(1600px) rotateX(0deg)" }, { transform: "perspective(1600px) rotateX(180deg)" }], { d: 900, delay: FLAP, e: "travel" });
+    var aFlap = A($(".of-hinge", ob), [{ transform: "perspective(1600px) rotateX(0deg)" }, { transform: "perspective(1600px) rotateX(180deg)" }], { d: 900, delay: FLAP, e: "travel" });
     A($(".ol-hinge", ob), [{ transform: "perspective(1600px) rotateX(-180deg)" }, { transform: "perspective(1600px) rotateX(0deg)" }], { d: 900, delay: FLAP, e: "travel" });
     A($(".of-bands", ob), [{ opacity: 1 }, { opacity: 0 }], { d: 140, delay: 440 });
     /* the envelope's contact shadow leaves as the envelope starts to move; the card's floor comes up as the card arrives (W4 4.8) */
@@ -2708,7 +2805,7 @@ html.anim .su-alt:active { transform: scale(0.98); }
     /* 7: the indigo bounce */
     A($(".obj-glow", ob), [{ opacity: 0 }, { opacity: 1 }], { d: 560, delay: GLOW });
     /* 9: the card rises into its place */
-    A(card, [{ transform: at(p.o0 + p.d1) }, { transform: "none" }], { d: 560, delay: RISE, e: "travel", fill: "forwards" });
+    var aRise = A(card, [{ transform: at(p.o0 + p.d1) }, { transform: "none" }], { d: 560, delay: RISE, e: "travel", fill: "forwards" });
     /* 10: the seal leaves the envelope for the card, and squares up as it goes */
     sampled("seal-home", osx, 900, RISE, function (t) { var u = sm5(t), q = 1 - u;
       return { transform: "translate(" + (2 * q * u * 0.1 * p.dx + u * u * p.dx).toFixed(2) + "px, " + (2 * q * u * 0.7 * p.dy + u * u * p.dy).toFixed(2) + "px)" }; });
@@ -2730,7 +2827,7 @@ html.anim .su-alt:active { transform: scale(0.98); }
     A(k, [{ opacity: 0 }, { opacity: 0 }], { d: 900, delay: RISE, fill: "backwards" });
     A(k, [{ transform: "scale(1.08)" }, { transform: "scale(0.94)" }], { d: 80, delay: LAND, e: "travel" });
     A($(".seal-sh.is-up", k), [{ opacity: 1 }, { opacity: 0 }], { d: 80, delay: LAND, e: "travel" });
-    A(k, [{ transform: "scale(0.94)" }, { transform: "none" }], { d: 140, delay: HIT, fill: "forwards" });
+    var aRest = A(k, [{ transform: "scale(0.94)" }, { transform: "none" }], { d: 140, delay: HIT, fill: "forwards" });
     A($(".seal-sh.is-rest", k), [{ opacity: 0 }, { opacity: 1 }], { d: 140, delay: HIT });
     /* 15: the card gives under it */
     var arr = $(".arrive", ob);
@@ -2741,6 +2838,8 @@ html.anim .su-alt:active { transform: scale(0.98); }
     /* 17: the marker */
     var mk = A(page, [{ opacity: 1 }, { opacity: 1 }], { d: 0, delay: LAND });
     if (mk) mk.addEventListener("finish", function () { if (page.getAttribute("data-cp-open") === "opening") { page.setAttribute("data-cp-open", "out"); ob.setAttribute("data-open-state", "out"); } });
+    /* the seal lifts at 0; the flap lets go at FLAP; the card starts up at RISE; the seal meets the card at HIT */
+    cue("lift", aLift, 0); cue("open", aFlap, FLAP); cue("rise", aRise, RISE); cue("rest", aRest, HIT);
     after(function () { finishOpen(page, ob); });
   }
   /* reduced motion: three stills, each exchange a 220 cross-fade */
@@ -2964,10 +3063,11 @@ html.anim .su-alt:active { transform: scale(0.98); }
       TURN.anims.forEach(function (a) { a.cancel(); });
       TURN = turnBackPath(card, now.a0, now.v, to);
       at = crossing(TURN.f, TURN.d);
+      cue("turn", TURN.anims[0] || null, 0);
     } else {
       to = to || (from === "front" ? "back" : "front");
       if (to === from) return;
-      if (anim) { TURN = turnPath(card, to === "back" ? anglePath(0, 180, TURN_V, 3, 900) : anglePath(180, 0, -TURN_V, 3, 900), 900, "turn"); at = crossing(TURN.f, 900); }
+      if (anim) { TURN = turnPath(card, to === "back" ? anglePath(0, 180, TURN_V, 3, 900) : anglePath(180, 0, -TURN_V, 3, 900), 900, "turn"); at = crossing(TURN.f, 900); cue("turn", TURN.anims[0] || null, 0); }
       else { TURN = { anims: reducedTurn(card, to), f: null, d: 220, card: card }; at = 110; }
     }
     setFace(card, to);
@@ -3174,7 +3274,7 @@ html.anim .su-alt:active { transform: scale(0.98); }
     keep.concat($$("[data-open-cap]", leave)).forEach(function (el) { A(el, [{ opacity: 1 }, { opacity: 0 }], { d: 140 }); });
     [$(".obj-light", card), $(".obj-glow", card)].forEach(function (el) { A(el, [{ opacity: 1 }, { opacity: 0 }], { d: 360 }); });
     /* the sheet */
-    A(paper, [{ transform: "translate(0px, 0px) scale(1)" }, { transform: "translate(" + tx.toFixed(1) + "px, " + ty.toFixed(1) + "px) scale(" + S.toFixed(4) + ")" }], { d: 900, e: "travel" });
+    cue("start", A(paper, [{ transform: "translate(0px, 0px) scale(1)" }, { transform: "translate(" + tx.toFixed(1) + "px, " + ty.toFixed(1) + "px) scale(" + S.toFixed(4) + ")" }], { d: 900, e: "travel" }), 0);
     /* the paper comes up over the source at 80 in every case (4.8) */
     A(pin, [{ opacity: 0 }, { opacity: 1 }], { d: 140, delay: 80 });
     if (cover) A(ink, [{ opacity: 1 }, { opacity: 0 }], { d: 360, delay: 300 });
@@ -3417,7 +3517,7 @@ html.anim .su-alt:active { transform: scale(0.98); }
     if (t.matches('[data-act="take-back-yes"]')) { var mb = MADE[MADE.length - 1]; if (mb) mb.st = "back"; SN = Math.max(0, SN - 1);
       history.replaceState(null, "", "?scene=register&arrive=back" + (O.nav ? "&nav=1" : "")); go("register"); $("#head").focus({ preventScroll: true });
       say("Taken back. The link and code for " + NM() + " no longer work. " + cnt(SN).left + " plans left this year."); return; }
-    if (t.matches('[data-act="done"]')) { var md = MADE[MADE.length - 1]; if (md) md.st = "handed";
+    if (t.matches('[data-act="done"]')) { var md = MADE[MADE.length - 1]; if (md) md.st = "handed"; cue("confirm");
       history.replaceState(null, "", "?scene=register&arrive=done" + (O.nav ? "&nav=1" : "")); go("register"); $("#head").focus({ preventScroll: true });
       say("You marked the plan for " + NM() + " as handed over. It is in your register."); return; }
     if (t.matches('[data-act="print"]')) { window.print(); return; }
