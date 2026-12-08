@@ -1004,8 +1004,8 @@ const html = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The venue’s gift · live at desktop</title>
-<meta name="claude:search" content="A design review page for a wedding venue gift flow. It runs the working prototype in one desktop frame: pick a scene, such as the sealed envelope, the card or its cover, and play it. Dark page with a scene picker, a size switch and a replay button, plus notes on what changed and what is not done.">
+<title>${FILM ? "The venue’s gift, played through" : "The venue’s gift · live at desktop"}</title>
+${FILM ? "" : `<meta name="claude:search" content="A design review page for a wedding venue gift flow. It runs the working prototype in one desktop frame: pick a scene, such as the sealed envelope, the card or its cover, and play it. Dark page with a scene picker, a size switch and a replay button, plus notes on what changed and what is not done.">`}
 <style>
 @font-face { font-family: "Geist"; src: url("${geist}") format("woff2"); font-weight: 100 900; font-display: block; }
 @font-face { font-family: "Geist Mono"; src: url("${geistMono}") format("woff2"); font-weight: 100 900; font-display: block; }
@@ -1124,13 +1124,13 @@ html.film .cue { margin: 0; }
 </style>
 </head>
 <body>
-<header class="wrap top">
+${FILM ? "" : `<header class="wrap top">
   <div>
     <p class="kicker">The venue’s gift · round two · desktop</p>
     <h1>The real file, running. Pick a scene and play it.</h1>
   </div>
   <p>This is the hybrid itself, not pictures of it. Everything works: type in the form, click the envelope, turn the card. It is built for a desk, so it is shown at desktop size and scaled to fit your window. ${esc(counts)}</p>
-</header>
+</header>`}
 
 <nav class="bar" aria-label="Playthrough and scenes">
   <div class="wrap play" role="group" aria-label="Playthrough">
@@ -1162,17 +1162,17 @@ html.film .cue { margin: 0; }
     </figure>
   </section>
 
-  <section class="notes" aria-label="Notes on the build">
+${FILM ? "" : `  <section class="notes" aria-label="Notes on the build">
     <div><p class="lab">Round two</p><h2>What changed</h2><ul>${list(notes.changed)}</ul></div>
     <div><p class="lab">Waiting on you</p><h2>Yours to decide</h2><ul>${list(notes.yours)}</ul></div>
     <div><p class="lab">Said plainly</p><h2>Not done</h2><ul>${list(notes.parked)}</ul></div>
-  </section>
+  </section>`}
 
-  <section class="sounds" aria-labelledby="snd-h">
+${FILM ? "" : `  <section class="sounds" aria-labelledby="snd-h">
     <div class="sounds__head"><p class="lab">Sound</p><h2 id="snd-h">Sounds</h2>
       <p>One family, short and soft. Each sounds on the frame its object lands or starts to move. Typing and presses sound only in the playthrough; a real visitor hears the object moments. Press one to hear it.</p></div>
     <ul class="sounds__list">${SOUNDS.map(([n, c]) => `<li><button type="button" class="snd" data-sfx="${esc(n)}"><span class="snd__n">${esc(n)}</span><span class="snd__u">${esc(c.use.charAt(0).toUpperCase() + c.use.slice(1))}</span></button></li>`).join("")}</ul>
-  </section>
+  </section>`}
 </main>
 
 <script type="application/json" id="gift-src">${embed(live)}</script>
