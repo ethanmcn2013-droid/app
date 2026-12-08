@@ -20,6 +20,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+/* node build-live.mjs --film=<file> writes the film: the gift alone, playing both sides on a loop, for a deck slide */
+const FILM = (process.argv.find((a) => a.startsWith("--film=")) || "").slice(7) || null;
 const FONTS = path.join(HERE, "..", "fonts");
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -969,10 +971,30 @@ const PAGE_JS = `(function () {
   addEventListener("resize", fit);
   fit();
   choose("${DEFAULT}");
+
+  /* ── film mode (film.html): the gift alone, both sides on a loop, for a slide in a deck.
+     With #wait it holds until its host posts {gift: "film", on: true}; {on: false} stops it. Sound starts off,
+     because a browser lets a frame sound only after a press inside it. ── */
+  if (document.documentElement.classList.contains("film")) {
+    var FILM = { on: !/wait/.test(location.hash), t: 0 };
+    SND.on = false; soundUI();
+    var go = function () { clearTimeout(FILM.t); if (FILM.on && !RUN) play("both"); };
+    var again = function (ms) { clearTimeout(FILM.t); FILM.t = setTimeout(go, ms); };
+    var settle0 = settleUI;
+    settleUI = function (note, theirs) { settle0(note, theirs); if (FILM.on) again(note ? 3000 : 2400); };
+    addEventListener("message", function (e) {
+      if (e.source !== window.parent || window.parent === window) return;
+      var d = e.data; if (!d || d.gift !== "film") return;
+      if (d.on) { FILM.on = true; if (!RUN) again(d.delay || 400); }
+      else { FILM.on = false; clearTimeout(FILM.t); if (RUN) stop(null, true); }
+    });
+    new ResizeObserver(function () { ctl.style.width = fig.style.width; }).observe(fig);
+    if (FILM.on) again(900);
+  }
 })();`;
 
 const html = `<!doctype html>
-<html lang="en">
+<html lang="en"${FILM ? ' class="film"' : ""}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1083,6 +1105,16 @@ h1 { font-weight: 600; font-size: 44px; line-height: 48px; letter-spacing: -0.03
   .sounds, .sounds__list { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .pick__group { flex-wrap: wrap; }
 }
+${FILM ? `
+/* film mode: only the gift, its caption and its progress */
+html.film, html.film body { height: 100%; overflow: hidden; }
+html.film .top, html.film .bar, html.film .notes, html.film .sounds, html.film .dev__cap, html.film .ctl__hint,
+html.film [data-size], html.film [data-replay] { display: none !important; }
+html.film main.wrap { display: flex; flex-direction: column; justify-content: center; height: 100%; box-sizing: border-box; padding: 16px 24px; max-width: none; }
+html.film .stage { order: 1; padding: 0; }
+html.film .ctl { order: 2; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0 0; margin: 0 auto; width: var(--film-w, 100%); position: static; }
+html.film .cue { margin: 0; }
+` : ""}
 </style>
 </head>
 <body>
@@ -1146,6 +1178,6 @@ ${PAGE_JS}
 </html>
 `;
 
-const out = path.join(HERE, "live.html");
+const out = FILM ? path.resolve(FILM) : path.join(HERE, "live.html");
 await writeFile(out, html);
 console.log(`build-live: wrote ${path.relative(process.cwd(), out)} (${Math.round(html.length / 1024)} KB)`);
