@@ -320,14 +320,12 @@ const taskAckBuildEnabled =
   /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.vercel\.app$/.test(process.env.VERCEL_URL ?? "") &&
   Number.isSafeInteger(taskAckUntil) && taskAckUntil > Date.now() &&
   taskAckUntil - Date.now() <= 6 * 60 * 60 * 1_000;
+
 const nextConfig: NextConfig = {
   // Dev-only: the floating dev-tools badge sits over the bottom-nav Home tab
   // at 375px and contaminates every mobile design capture. No production effect.
   devIndicators: false,
   env: {
-    // Compile the existing exact opt-in into the client bundle. An unset flag
-    // stays off and lets production omit the isolated Ping panel's subtree.
-    NEXT_PUBLIC_PROJECT_PING_TYPED_ENABLED: process.env.NEXT_PUBLIC_PROJECT_PING_TYPED_ENABLED === "1" ? "1" : "0",
     // Build-time, non-secret deployment posture used by shared server/client
     // access-mode code. Vercel preview and production builds receive the same
     // literal on both sides of hydration; an unset production build still

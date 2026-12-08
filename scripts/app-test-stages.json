@@ -1,37 +1,5 @@
 [
   [
-    "pnpm",
-    "test:ping-input"
-  ],
-  [
-    "pnpm",
-    "test:ping"
-  ],
-  [
-    "pnpm",
-    "test:ping-bridge"
-  ],
-  [
-    "pnpm",
-    "test:ping-typed"
-  ],
-  [
-    "pnpm",
-    "test:ping-assistant"
-  ],
-  [
-    "pnpm",
-    "test:ping-voice"
-  ],
-  [
-    "pnpm",
-    "test:ping-telemetry"
-  ],
-  [
-    "pnpm",
-    "test:ping-session-guide"
-  ],
-  [
     "node",
     "--test",
     "scripts/check-module-boundaries.test.mjs",
