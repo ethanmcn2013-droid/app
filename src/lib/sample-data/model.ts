@@ -1,7 +1,7 @@
 /**
  * Sample data model (operator only).
  *
- * Three invented sets an operator can add to their own account to see the
+ * An invented set an operator can add to their own account to see the
  * product with realistic material in it. Everything here is synthetic: no real
  * school, university, business or person. People appear only as first names
  * inside task text, never as members, assignees or contacts with an address.
@@ -14,7 +14,7 @@
 import type { ColumnColorKey } from "@/lib/board-colors";
 import type { Priority } from "@/lib/data";
 
-export const SAMPLE_SET_IDS = ["teacher", "student", "wedding"] as const;
+export const SAMPLE_SET_IDS = ["wedding"] as const;
 export type SampleSetId = (typeof SAMPLE_SET_IDS)[number];
 
 export function isSampleSetId(value: unknown): value is SampleSetId {

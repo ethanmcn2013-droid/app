@@ -16,8 +16,6 @@ import type { ShellIconName } from "../shell-icons";
 /** Glyphs drawn in launcher-icons.tsx. */
 export type ToolGlyph =
   | "rings"
-  | "cap"
-  | "book"
   | "flow"
   | "canvas"
   | "doc"
@@ -207,38 +205,6 @@ export const TOOL_ENTRIES: readonly ToolEntry[] = [
     identity: 8,
     icon: "rings",
     keywords: ["wedding", "wedding planner", "guest list", "guests", "rsvp", "seating", "supplier", "venue", "marriage"],
-  },
-  {
-    kind: "tool",
-    slug: "student-hub",
-    name: "Student hub",
-    oneLiner: "Deadlines and group work in one place.",
-    shortLine: "Deadlines and group work",
-    bullets: [
-      "Every deadline from every module on one Timeline",
-      "Split group work so everyone knows their part",
-      "Notes from lectures that turn into tasks",
-    ],
-    untilThen: ["timeline", "notes"],
-    identity: 2,
-    icon: "cap",
-    keywords: ["student", "school", "college", "university", "assignment", "exam", "study", "module"],
-  },
-  {
-    kind: "tool",
-    slug: "teacher-toolkit",
-    name: "Teacher hub",
-    oneLiner: "Lessons, classes and marking, planned.",
-    shortLine: "Lessons and classes",
-    bullets: [
-      "Plan lessons week by week for each class",
-      "Keep marking and feedback due dates in view",
-      "Share a read-only plan with a colleague",
-    ],
-    untilThen: ["tasks", "timeline"],
-    identity: 4,
-    icon: "book",
-    keywords: ["teacher", "teacher toolkit", "lesson", "class", "classroom", "marking", "school", "curriculum"],
   },
   {
     kind: "tool",

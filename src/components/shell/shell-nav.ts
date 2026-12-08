@@ -54,17 +54,15 @@ const AUTOMATIONS_DESTINATION: ShellDestination = {
   id: "automations", label: AUTOMATIONS_LABEL, href: AUTOMATIONS_APP_PATH, icon: "automations", owns: [AUTOMATIONS_APP_PATH], preview: true,
 };
 
-function toolDestination(slug: "wedding-planner" | "teacher-toolkit" | "student-hub" | "whiteboard" | "process-map" | "docs" | "forms"): ShellDestination {
+function toolDestination(slug: "wedding-planner" | "whiteboard" | "process-map" | "docs" | "forms"): ShellDestination {
   const tool = toolBySlug(slug)!;
-  const id = slug === "wedding-planner" ? "wedding-hub" : slug === "teacher-toolkit" ? "teacher-hub" : slug;
+  const id = slug === "wedding-planner" ? "wedding-hub" : slug;
   const icon: ShellDestination["icon"] = slug === "whiteboard" ? "whiteboard" : slug === "docs" ? "files" : slug === "forms" ? "tasks" : slug === "process-map" ? "timeline" : "projects";
   return { id, label: tool.name, href: `/app/tools/${slug}`, icon, owns: [`/app/tools/${slug}`], soon: slug !== "wedding-planner" };
 }
 
 const WEDDING_HUB_DESTINATION = toolDestination("wedding-planner");
-const TEACHER_HUB_DESTINATION = toolDestination("teacher-toolkit");
 const WHITEBOARD_DESTINATION = toolDestination("whiteboard");
-const STUDENT_HUB_DESTINATION = toolDestination("student-hub");
 const PROCESS_MAP_DESTINATION = toolDestination("process-map");
 const DOCS_DESTINATION = toolDestination("docs");
 const FORMS_DESTINATION = toolDestination("forms");
@@ -74,8 +72,6 @@ export const MORE_DESTINATIONS: readonly ShellDestination[] = [
   AUTOMATIONS_DESTINATION,
   WHITEBOARD_DESTINATION,
   WEDDING_HUB_DESTINATION,
-  TEACHER_HUB_DESTINATION,
-  STUDENT_HUB_DESTINATION,
   PROCESS_MAP_DESTINATION,
   DOCS_DESTINATION,
   FORMS_DESTINATION,
@@ -89,15 +85,7 @@ export const MORE_CUSTOMIZATION_ITEMS: readonly Readonly<{ id: string; label: st
   { id: "wedding-guest-list", label: "Guest list" },
   { id: "wedding-seating", label: "Seating", soon: true },
   { id: "wedding-budget", label: "Budget", soon: true },
-  { id: "teacher-hub", label: "Teacher hub" },
   { id: "whiteboard", label: "Whiteboard", soon: true },
-  { id: "teacher-lessons", label: "Lessons", soon: true },
-  { id: "teacher-marking", label: "Marking", soon: true },
-  { id: "teacher-share-plan", label: "Share a plan", soon: true },
-  { id: "student-hub", label: "Student hub" },
-  { id: "student-deadlines", label: "Deadlines", soon: true },
-  { id: "student-group-work", label: "Group work", soon: true },
-  { id: "student-lecture-notes", label: "Lecture notes", soon: true },
   { id: "notes", label: "Notes", defaultVisible: false },
   { id: "process-map", label: "Process map", defaultVisible: false, soon: true },
   { id: "docs", label: "Docs", defaultVisible: false, soon: true },
@@ -127,22 +115,8 @@ export const MORE_NAVIGATION_GROUPS: readonly MoreNavigationGroup[] = [
       { id: "wedding-budget", label: "Budget", soon: true },
     ],
   }] },
-  { id: "teacher-hub", label: "", entries: [{
-    id: "teacher-hub", label: TEACHER_HUB_DESTINATION.label, destination: TEACHER_HUB_DESTINATION, children: [
-      { id: "whiteboard", label: WHITEBOARD_DESTINATION.label, destination: WHITEBOARD_DESTINATION, soon: true },
-      { id: "teacher-lessons", label: "Lessons", soon: true },
-      { id: "teacher-marking", label: "Marking", soon: true },
-      { id: "teacher-share-plan", label: "Share a plan", soon: true },
-    ],
-  }] },
-  { id: "student-hub", label: "", entries: [{
-    id: "student-hub", label: STUDENT_HUB_DESTINATION.label, destination: STUDENT_HUB_DESTINATION, children: [
-      { id: "student-deadlines", label: "Deadlines", soon: true },
-      { id: "student-group-work", label: "Group work", soon: true },
-      { id: "student-lecture-notes", label: "Lecture notes", soon: true },
-    ],
-  }] },
   { id: "other-tools", label: "Other tools", entries: [
+    { id: "whiteboard", label: WHITEBOARD_DESTINATION.label, destination: WHITEBOARD_DESTINATION, soon: true },
     { id: "notes", label: "Notes", destination: { id: "notes", label: "Notes", href: "/app/notes", icon: "notes", owns: ["/app/notes"] } },
     { id: "process-map", label: PROCESS_MAP_DESTINATION.label, destination: PROCESS_MAP_DESTINATION },
     { id: "docs", label: DOCS_DESTINATION.label, destination: DOCS_DESTINATION },

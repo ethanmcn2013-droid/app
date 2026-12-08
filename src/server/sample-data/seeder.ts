@@ -1,7 +1,7 @@
 import "server-only";
 
 /**
- * Operator sample data: add and remove three invented sets of Projects in the
+ * Operator sample data: add and remove an invented set of Projects in the
  * calling operator's own account.
  *
  * ── What this is, and is not ───────────────────────────────────────────────
@@ -281,17 +281,13 @@ type ProjectCounts = { tasks: number; steps: number; links: number };
 
 /**
  * The stored domain a Project of each set carries: the values the Project
- * service writes for a teacher's, a student's and a couple's Project.
+ * service writes for a couple's Project.
  */
 const SAMPLE_ACTIVE_DOMAIN: Readonly<Record<SampleSetId, string>> = {
-  teacher: "student",
-  student: "student",
   wedding: "wedding",
 };
 
 const SAMPLE_PRIMARY_USE_CASE: Readonly<Record<SampleSetId, string>> = {
-  teacher: "teacher",
-  student: "student",
   wedding: "wedding",
 };
 
