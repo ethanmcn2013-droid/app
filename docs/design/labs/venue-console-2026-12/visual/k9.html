@@ -1,0 +1,1986 @@
+<!doctype html>
+<html lang="en-IE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Venue console · Paper · Glenmara House</title>
+<!--
+  k9 · PAPER. The venue console in the decks' language, led by the white slide.
+
+  THESIS. The console is the house's book of gifts, printed on white. Each view
+  gives one idea one object at a scale that cannot be missed, draws every count
+  as something you can count, and moves on one curve.
+
+  MATERIALS (the lock, nothing else):
+    Ink #111111 · White #ffffff · Indigo #4f46e5 · Indigo on ink #6f68ee
+    Hover #4338ca (paper) · #6366f1 (ink)
+    Neutrals allowed for parity only; greys here are ink or white at an alpha.
+    Status: #ef4444 it failed and needs you (dot, ring, never text)
+            #10b981 that worked, just now (the copy check, gone in 1400ms)
+            #f59e0b money in flight (not on these four screens)
+
+  GROUNDS. Ink is the rail, the top bar and one object per view (the stage that
+  holds what they receive on Give, the head of an open plan). White is the
+  working sheet and the plan card. A component names a role, never a hex: a
+  ground (.g-ink / .g-paper) sets --bg --fg --fg2 --fg3 --rule --rule2 --wash
+  --fill --acc and five tile steps.
+
+  INDIGO, RATIONED. Two jobs on paper, as this treatment's brief sets them:
+    1. action: the one give button per view, the next empty seat, the
+       ampersand on the card, the start button in the email, the wordmark stop.
+    2. the started state: a started plan is a solid indigo tile, on the shelf,
+       at the head of its line, on the season ruler and in Insights.
+  Never words in a sentence, links, focus, navigation, hover fills or a ground.
+
+  TYPE. Geist and Geist Mono, 400 and 600. Ramp 11 12 13 15 16 17 20 28 38 64
+  96 128 288, every style with its own leading. Mono is for where, when and how
+  many, in capitals, 0.08em. Figures are tabular.
+
+  MOTION. --ease cubic-bezier(0.23, 1, 0.32, 1) for what arrives or answers;
+  --travel cubic-bezier(0.77, 0, 0.175, 1) for what travels and stays.
+  Durations 80 press · 140 hover, fades · 220 select, roll, glide · 360 land ·
+  400 panel over page · 500 ripple · 560 one object moving. Everything lives
+  under html.anim, added only when reduced motion is off. Opacity and
+  transform only. Any key or press settles everything at once.
+
+  DATA. Every figure comes from ../fixture.js through ../lib.js (window.VC).
+-->
+<style>
+@font-face { font-family: "Geist"; src: url("../fonts/Geist.woff2") format("woff2-variations"), url("../fonts/Geist.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+@font-face { font-family: "Geist Mono"; src: url("../fonts/GeistMono.woff2") format("woff2-variations"), url("../fonts/GeistMono.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+
+/* ── Tokens ─────────────────────────────────────────────────────────── */
+:root {
+  --ink: #111111; --paper: #ffffff; --indigo: #4f46e5; --indigo-ink: #6f68ee;
+  --indigo-700: #4338ca; --indigo-500: #6366f1;
+  --blocked: #ef4444; --flight: #f59e0b; --ok: #10b981;
+  --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --travel: cubic-bezier(0.77, 0, 0.175, 1);
+  --rail: 248px; --m: 48px;
+  --tile: 26px; --gap: 6px; --cols: 16;
+  --float: 0 1px 2px rgba(17, 17, 17, 0.06), 0 12px 32px rgba(17, 17, 17, 0.10);
+  --line-cols: 48px minmax(0, 1.35fr) minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1.1fr) 240px;
+  --next-w: 150px;
+}
+.g-paper {
+  --bg: #ffffff; --fg: #111111; --fg2: rgba(17, 17, 17, 0.72); --fg3: rgba(17, 17, 17, 0.62);
+  --rule: rgba(17, 17, 17, 0.12); --rule2: rgba(17, 17, 17, 0.34);
+  --wash: rgba(17, 17, 17, 0.04); --fill: rgba(17, 17, 17, 0.06); --done: rgba(17, 17, 17, 0.46);
+  --acc: #4f46e5; --acc-h: #4338ca;
+  --tile-1: rgba(17, 17, 17, 0.12); --tile-2: rgba(17, 17, 17, 0.26); --tile-3: rgba(17, 17, 17, 0.44); --tile-4: rgba(17, 17, 17, 0.66); --tile-5: #111111;
+  background-color: #ffffff; color: #111111;
+}
+.g-ink {
+  --bg: #111111; --fg: #ffffff; --fg2: rgba(255, 255, 255, 0.72); --fg3: rgba(255, 255, 255, 0.6);
+  --rule: rgba(255, 255, 255, 0.16); --rule2: rgba(255, 255, 255, 0.36);
+  --wash: rgba(255, 255, 255, 0.06); --fill: rgba(255, 255, 255, 0.08); --done: rgba(255, 255, 255, 0.5);
+  --acc: #6f68ee; --acc-h: #6366f1;
+  --tile-1: rgba(255, 255, 255, 0.12); --tile-2: rgba(255, 255, 255, 0.26); --tile-3: rgba(255, 255, 255, 0.44); --tile-4: rgba(255, 255, 255, 0.66); --tile-5: #ffffff;
+  background-color: #111111; color: #ffffff;
+}
+
+/* ── Base ───────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font-family: var(--sans); font-size: 17px; line-height: 24px; font-weight: 400; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+h1, h2, h3, h4, p, ul, ol, li, figure, dl, dt, dd, fieldset, legend { margin: 0; padding: 0; }
+h1, h2, h3, h4 { font-size: inherit; line-height: inherit; }
+h1, h2, h3, h4, b, strong { font-weight: 600; }
+ul, ol { list-style: none; }
+fieldset { border: 0; min-width: 0; }
+button, input, textarea, select { font: inherit; line-height: inherit; letter-spacing: inherit; color: inherit; margin: 0; }
+button { background-color: transparent; border: 0; padding: 0; cursor: pointer; text-align: inherit; border-radius: 0; }
+input, textarea { background-color: transparent; border: 0; border-radius: 0; }
+a { color: inherit; }
+svg { display: block; overflow: visible; }
+[hidden] { display: none !important; }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+::selection { background-color: rgba(79, 70, 229, 0.16); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: absolute; left: 12px; top: -80px; z-index: 60; display: inline-flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 8px; background-color: #ffffff; color: #111111; font-size: 15px; line-height: 20px; font-weight: 600; text-decoration: none; }
+.skip:focus { top: 12px; }
+.is-still *, .is-still *::before, .is-still *::after { transition: none !important; animation: none !important; }
+
+/* ── Type ───────────────────────────────────────────────────────────── */
+.kicker { font-family: var(--mono); font-size: 15px; line-height: 20px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg3); font-weight: 400; }
+.label { font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg3); font-weight: 400; }
+.headline { margin-top: 8px; font-size: 64px; line-height: 64px; letter-spacing: -0.04em; font-weight: 600; color: var(--fg); text-wrap: balance; }
+.headline > span { display: block; }
+.headline__soft { color: var(--fg3); }
+.headline--work { font-size: 38px; line-height: 40px; letter-spacing: -0.03em; }
+.lead { font-size: 28px; line-height: 36px; letter-spacing: -0.015em; }
+.body-lg { font-size: 20px; line-height: 30px; color: var(--fg2); max-width: 580px; text-wrap: pretty; }
+.body { font-size: 17px; line-height: 24px; color: var(--fg2); max-width: 580px; text-wrap: pretty; }
+.small { font-size: 13px; line-height: 18px; color: var(--fg2); text-wrap: pretty; }
+.em { color: var(--fg); }
+.quiet { color: var(--fg3); }
+.numeral { font-size: 128px; line-height: 112px; letter-spacing: -0.055em; font-weight: 600; color: var(--fg); margin-left: -0.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.numeral .dg { display: inline-grid; }
+.numeral .dg > span { grid-area: 1 / 1; display: block; }
+.unit { margin-top: 12px; font-family: var(--mono); font-size: 15px; line-height: 20px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg); }
+.wordmark { font-size: 17px; line-height: 24px; font-weight: 600; letter-spacing: -0.03em; color: var(--fg); white-space: nowrap; }
+.wordmark::after { content: "."; color: var(--acc); }
+
+/* ── Controls ───────────────────────────────────────────────────────── */
+.btn { position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 8px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--fg); background-color: transparent; box-shadow: inset 0 0 0 1px var(--rule2); text-decoration: none; white-space: nowrap; }
+.btn::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background-color: var(--wash); opacity: 0; pointer-events: none; }
+.btn--give { background-color: #4f46e5; color: #ffffff; box-shadow: none; }
+.btn--give::before { background-color: #4338ca; }
+.btn--solid { background-color: var(--fg); color: var(--bg); box-shadow: none; }
+.btn--solid::before { background-color: var(--bg); }
+.btn--xl { height: 56px; padding: 0 26px; font-size: 16px; line-height: 24px; }
+.btn--sm { height: 36px; padding: 0 12px; }
+.btn:disabled { cursor: default; color: var(--fg2); box-shadow: inset 0 0 0 1px var(--rule); }
+@media (hover: hover) and (pointer: fine) {
+  .btn:not(:disabled):hover::before { opacity: 1; }
+  .btn--solid:not(:disabled):hover::before { opacity: 0.08; }
+}
+.btn:not(:disabled):active { transform: scale(0.98); }
+.link, .act { position: relative; font-weight: 600; color: var(--fg); text-decoration-line: underline; text-decoration-color: var(--rule2); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.link::after, .act::after { content: ""; position: absolute; inset: -12px; }
+.link:hover, .act:hover { text-decoration-color: var(--fg); }
+.act { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; line-height: 20px; white-space: nowrap; }
+.check { width: 12px; height: 12px; display: none; flex: none; }
+.check path { fill: none; stroke: #10b981; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+[data-done="true"] .check { display: block; }
+.field { display: block; width: 100%; height: 52px; padding: 0 16px; border-radius: 8px; background-color: var(--fill); box-shadow: inset 0 0 0 1px var(--rule2); font-size: 17px; line-height: 24px; color: var(--fg); }
+.field::placeholder { color: var(--fg3); opacity: 1; }
+.field--xl { height: 56px; padding: 0 20px; font-size: 20px; line-height: 30px; }
+.field--area { height: auto; min-height: 172px; padding: 14px 16px; resize: vertical; }
+.field[aria-invalid="true"] { box-shadow: inset 0 0 0 1.5px var(--fg); }
+.dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 999px; background-color: #ef4444; }
+
+/* ── Shell ──────────────────────────────────────────────────────────── */
+body { background-color: #111111; color: #ffffff; }
+.app { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); min-height: 100vh; }
+.rail { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 22px 0 20px; }
+.rail__head { padding: 0 20px; }
+.rail__venue { margin-top: 18px; font-size: 13px; line-height: 18px; color: var(--fg3); }
+.places-nav { position: relative; }
+.rail .places-nav { margin-top: 28px; }
+.places { display: flex; flex-direction: column; }
+.place { position: relative; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 20px; font-size: 15px; line-height: 20px; color: var(--fg3); text-decoration: none; }
+.place[aria-current="page"] { color: var(--fg); }
+.place:hover { color: var(--fg); }
+.place:focus-visible { outline-offset: -2px; }
+.place__n { margin-left: auto; font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; color: var(--fg3); }
+.place .dot { margin-left: auto; }
+.place .dot + .place__n { margin-left: 0; }
+.rail__bar { position: absolute; left: 0; top: 0; width: 2px; height: 44px; background-color: #ffffff; transform: translateY(var(--y, 0px)); }
+.rail__foot { margin-top: auto; padding: 0 20px; }
+.rail__name { display: block; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--fg); }
+.rail__role { display: block; font-size: 13px; line-height: 18px; color: var(--fg3); }
+.rail__asof { margin-top: 14px; }
+.work { min-width: 0; display: flex; flex-direction: column; }
+.topbar { position: sticky; top: 0; z-index: 20; height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px 0 8px; background-color: #111111; }
+.crumb { display: flex; gap: 8px; font-size: 13px; line-height: 18px; color: var(--fg3); }
+.crumb__here { color: var(--fg); }
+.phonebar, .row-nav { display: none; }
+.panel { position: relative; flex: 1 1 auto; min-height: calc(100vh - 56px); margin: 0 8px 8px 0; border-radius: 12px; overflow: clip; }
+.view { padding: 56px var(--m) 40px; }
+
+/* ── Shelf of eighty ────────────────────────────────────────────────── */
+.shelf { display: grid; grid-template-columns: repeat(var(--cols), var(--tile)); gap: var(--gap); width: max-content; }
+.t { position: relative; display: block; width: var(--tile); height: var(--tile); border-radius: 4px; box-shadow: inset 0 0 0 1px var(--rule); }
+.t > b { position: absolute; inset: 0; display: block; border-radius: 4px; }
+.t--started > b { background-color: var(--acc); }
+.t--given > b { box-shadow: inset 0 0 0 1.5px var(--fg); }
+.t--failed > b { box-shadow: inset 0 0 0 1.5px var(--fg), 0 0 0 2px var(--bg), 0 0 0 4px #ef4444; }
+.t--next > b { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--acc); }
+.t--next::after { content: ""; position: absolute; inset: 0; border-radius: 4px; box-shadow: 0 0 0 2px var(--acc); opacity: 0; pointer-events: none; }
+.shelf[data-filter="started"] .t:not(.t--started), .shelf[data-filter="given"] .t:not(.t--given):not(.t--failed) { opacity: 0.24; }
+.legend { margin-top: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.legend__say { font-size: 13px; line-height: 18px; color: var(--fg2); }
+.keys { display: flex; flex-wrap: wrap; gap: 4px; }
+.key { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border-radius: 6px; font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg2); background-color: transparent; }
+button.key::after { content: ""; position: absolute; inset: -6px; }
+button.key:hover { background-color: var(--wash); }
+.key .t { --tile: 13px; border-radius: 2px; }
+.key .t > b { border-radius: 2px; }
+.key__n { color: var(--fg); }
+.key[aria-pressed="true"] { --bg: #111111; --fg: #ffffff; --fg2: rgba(255, 255, 255, 0.72); --rule: rgba(255, 255, 255, 0.16); --acc: #6f68ee; background-color: #111111; color: #ffffff; }
+
+/* ── The plan card ──────────────────────────────────────────────────── */
+.card { position: relative; display: flex; flex-direction: column; width: 296px; height: 418px; padding: 24px; border-radius: 6px; background-color: #ffffff; color: #111111; box-shadow: 0 0 0 1px rgba(17, 17, 17, 0.34), 0 1px 2px rgba(17, 17, 17, 0.06), 0 12px 32px rgba(17, 17, 17, 0.10);
+  --fg: #111111; --fg2: rgba(17, 17, 17, 0.72); --fg3: rgba(17, 17, 17, 0.62); --rule: rgba(17, 17, 17, 0.12); --rule2: rgba(17, 17, 17, 0.34); --acc: #4f46e5; --bg: #ffffff; }
+.g-ink .card { box-shadow: none; }
+.card__from { font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg3); }
+.card__from b { display: block; font-weight: 400; color: var(--fg); }
+.card__mid { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; }
+.card__mono { display: flex; align-items: baseline; height: 96px; font-size: 96px; line-height: 96px; font-weight: 600; letter-spacing: -0.05em; color: var(--fg); white-space: nowrap; }
+.card__mono .amp { font-size: 64px; line-height: 64px; font-weight: 400; letter-spacing: 0; color: var(--acc); margin: 0 0.06em 0 0.02em; }
+.card__mono .ini + .amp { margin-left: 0.08em; }
+.card__names { margin-top: 18px; font-size: 20px; line-height: 30px; font-weight: 600; letter-spacing: -0.015em; color: var(--fg); overflow-wrap: anywhere; }
+.card__names.is-empty { font-weight: 400; color: var(--fg3); padding-bottom: 6px; border-bottom: 1px dashed var(--rule2); }
+.card__mono.is-empty { height: 112px; }
+.card__mono.is-empty .amp { font-size: 128px; line-height: 112px; margin: 0; }
+.card__date { min-height: 20px; font-family: var(--mono); font-size: 15px; line-height: 20px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg2); }
+.card__foot { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+.card__line { font-size: 13px; line-height: 18px; color: var(--fg2); }
+.card__mark { font-size: 13px; line-height: 18px; font-weight: 600; letter-spacing: -0.03em; color: var(--fg); white-space: nowrap; }
+.card__mark::after { content: "."; color: var(--acc); }
+
+/* ── Home ───────────────────────────────────────────────────────────── */
+.home__top { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: 24px; align-items: start; }
+.home__left, .home__right { min-width: 0; }
+.home__right { padding: 0 0 0 40px; }
+.home__stage { padding: 52px 32px 22px; border-radius: 12px; }
+.home__stage .stack-home { margin: 0 auto; }
+.ask { display: flex; gap: 12px; margin-top: 36px; max-width: 600px; }
+.ask .field { flex: 1 1 auto; min-width: 0; }
+.ask__note { margin-top: 14px; max-width: 600px; font-size: 15px; line-height: 20px; color: var(--fg2); text-wrap: pretty; }
+.allow { margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--rule2); }
+.allow__say { margin-top: 14px; font-size: 20px; line-height: 30px; color: var(--fg2); }
+.allow__more { margin-top: 2px; font-size: 15px; line-height: 20px; color: var(--fg2); text-wrap: pretty; max-width: 600px; }
+.allow__shelf { margin-top: 26px; }
+.stack-home { position: relative; width: 296px; height: 418px; }
+.stack-home__back { position: absolute; inset: 0; border-radius: 6px; background-color: var(--tile-2); transform-origin: 50% 0; }
+.stack-home__back.b1 { transform: translateY(-14px) scale(0.96); }
+.stack-home__back.b2 { transform: translateY(-28px) scale(0.92); background-color: var(--tile-1); }
+.stack-home__cap { margin-top: 18px; font-size: 13px; line-height: 18px; color: var(--fg2); text-align: center; }
+.attn { margin-top: 40px; padding-top: 14px; border-top: 2px solid var(--fg); }
+.attn__head { display: flex; justify-content: space-between; align-items: baseline; }
+.attn__list { margin-top: 4px; }
+.attn__item { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; column-gap: 6px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.attn__item .dot { margin-top: 8px; }
+.attn__names { font-size: 17px; line-height: 24px; font-weight: 600; color: var(--fg); }
+.attn__what { font-size: 15px; line-height: 20px; color: var(--fg2); text-wrap: pretty; }
+.attn__item .act, .attn__item .wait { margin-top: 2px; justify-self: end; }
+.attn__none { margin-top: 12px; font-size: 17px; line-height: 24px; color: var(--fg); }
+
+/* ── The register ───────────────────────────────────────────────────── */
+.reg { margin-top: 72px; }
+.reg__head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 16px; padding-bottom: 18px; }
+.reg__title { font-size: 28px; line-height: 36px; letter-spacing: -0.015em; font-weight: 600; color: var(--fg); }
+.reg__head .link { margin-left: auto; font-size: 15px; line-height: 20px; }
+.cols { display: grid; grid-template-columns: var(--line-cols) var(--next-w); align-items: end; padding: 10px 0 9px; border-top: 1px solid var(--rule2); }
+.cols > span { font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg3); }
+.cols > .c-nexth { text-align: right; }
+.group__head { display: flex; align-items: baseline; gap: 12px; padding: 22px 0 8px; border-top: 1px solid var(--rule2); }
+.cols + .group .group__head { border-top-color: var(--rule); }
+.group__title { font-size: 17px; line-height: 24px; font-weight: 600; color: var(--fg); }
+.group__n { font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; color: var(--fg); }
+.group__note { margin-left: auto; font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg3); }
+.row { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) var(--next-w); align-items: center; border-top: 1px solid var(--rule); }
+.row::before { content: ""; position: absolute; inset: 0 -14px; z-index: -1; background-color: var(--wash); opacity: 0; pointer-events: none; }
+.row[data-open="true"]::before { opacity: 1; background-color: var(--fill); }
+.row[data-open="true"]::after { content: ""; position: absolute; left: -14px; top: -1px; bottom: 0; width: 2px; background-color: var(--fg); }
+@media (hover: hover) and (pointer: fine) { .row:hover::before { opacity: 1; } }
+.row__line { display: grid; grid-template-columns: var(--line-cols); align-items: center; min-height: 60px; padding: 8px 0; color: inherit; text-decoration: none; }
+.row__line:focus-visible { outline-offset: -2px; }
+.c-ix { display: flex; align-items: center; gap: 12px; font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; color: var(--fg3); }
+.mk { position: relative; display: block; flex: none; width: 10px; height: 10px; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--rule2); }
+.mk--started { background-color: var(--acc); box-shadow: none; }
+.mk--given { box-shadow: inset 0 0 0 1.5px var(--fg); }
+.mk--failed { box-shadow: inset 0 0 0 1.5px var(--fg), 0 0 0 2px var(--bg), 0 0 0 4px #ef4444; }
+.c-couple, .c-stand, .c-left { min-width: 0; padding-right: 16px; }
+.row__name { display: block; font-size: 17px; line-height: 24px; font-weight: 600; color: var(--fg); overflow-wrap: anywhere; }
+.row__sub { display: block; font-size: 13px; line-height: 18px; color: var(--fg3); }
+.sub-wed, .sub-given { display: none; }
+.cell { min-width: 0; padding-right: 16px; font-size: 15px; line-height: 20px; color: var(--fg2); }
+.standing { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; line-height: 20px; color: var(--fg); }
+.term { display: flex; align-items: center; gap: 12px; }
+.ruler { display: flex; align-items: flex-end; gap: 5px; flex: none; width: 103px; height: 12px; }
+.ruler > i { display: block; flex: none; width: 1px; height: 12px; background-color: var(--fg); }
+.ruler > i.gone { height: 8px; background-color: var(--rule2); }
+.ruler > i.now { width: 2px; margin-right: -1px; }
+.ruler--wait > i { background-color: var(--rule2); }
+.term__fig { font-size: 20px; line-height: 24px; font-weight: 600; letter-spacing: -0.015em; color: var(--fg); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.term__fig .u { font-size: 15px; line-height: 20px; font-weight: 400; letter-spacing: 0; color: var(--fg2); }
+.term__none { font-size: 15px; line-height: 20px; color: var(--fg3); white-space: nowrap; }
+.term__until { display: block; margin-top: 3px; font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg3); white-space: nowrap; }
+.c-next { justify-self: end; text-align: right; }
+.wait { display: inline-block; font-size: 13px; line-height: 18px; color: var(--fg3); }
+.total { margin-top: 0; }
+.dbl { display: block; height: 5px; border-top: 1px solid var(--fg); border-bottom: 1px solid var(--fg); }
+.total__row { display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: baseline; padding: 12px 0 0; }
+.total__row .label { color: var(--fg); }
+.total__row span + span { font-size: 15px; line-height: 20px; color: var(--fg2); }
+.reg--narrow { --line-cols: 30px minmax(0, 1fr) minmax(0, 0.85fr) 222px; --next-w: 108px; }
+.reg--narrow .ruler { gap: 4px; width: 86px; }
+.reg--narrow .term { gap: 10px; }
+.reg--narrow .c-wed, .reg--narrow .c-given { display: none; }
+.reg--narrow .sub-wed, .reg--narrow .sub-given { display: block; }
+.reg--narrow .c-ix > span { display: none; }
+.reg--narrow .wait { white-space: normal; max-width: 96px; }
+.empty-sheet { padding: 28px 0; border-top: 1px solid var(--rule2); }
+.empty-sheet p { font-size: 17px; line-height: 24px; color: var(--fg); }
+
+/* ── This week strip, foot ──────────────────────────────────────────── */
+.pulse { margin-top: 56px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; padding-top: 22px; border-top: 1px solid var(--rule2); }
+.days { display: flex; gap: 6px; }
+.day { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.day > i { display: block; width: 26px; height: 26px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--rule); }
+.day.is-on > i { background-color: var(--fg); box-shadow: none; }
+.pulse__say { font-size: 17px; line-height: 24px; color: var(--fg2); text-wrap: pretty; }
+.foot { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; }
+.foot p { font-size: 13px; line-height: 18px; color: var(--fg3); max-width: 620px; }
+
+/* ── Give ───────────────────────────────────────────────────────────── */
+.give { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 48px; align-items: start; }
+.give__main { min-width: 0; max-width: 540px; }
+.give__lede { margin-top: 14px; }
+.form { margin-top: 32px; display: flex; flex-direction: column; gap: 22px; }
+.fld__label { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--fg); }
+.fld__opt { font-size: 13px; line-height: 18px; font-weight: 400; color: var(--fg3); }
+.fld__hint { margin-top: 8px; font-size: 13px; line-height: 18px; color: var(--fg2); text-wrap: pretty; }
+.fld__error { margin-top: 8px; display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 18px; color: var(--fg); }
+.switch__track { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 10px; background-color: var(--fill); box-shadow: inset 0 0 0 1px var(--rule); }
+.switch__opt { position: relative; display: flex; align-items: center; justify-content: center; height: 44px; border-radius: 6px; cursor: pointer; }
+.switch__opt span { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--fg2); }
+.switch__opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; appearance: none; -webkit-appearance: none; border: 0; border-radius: 6px; background-color: transparent; cursor: pointer; }
+.switch__opt:has(input:focus-visible) { outline: 2px solid var(--fg); outline-offset: 3px; }
+.switch__thumb { position: absolute; top: 4px; left: 4px; width: calc(50% - 4px); height: 44px; overflow: hidden; border-radius: 6px; background-color: var(--fg); transform: translateX(var(--sx, 0px)); pointer-events: none; }
+.switch__ink { position: absolute; top: 0; left: 0; display: grid; grid-template-columns: 1fr 1fr; width: var(--tw, 200%); height: 44px; transform: translateX(calc(-1 * var(--sx, 0px))); }
+.switch__ink span { display: flex; align-items: center; justify-content: center; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--bg); }
+.form__go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 6px; }
+.form__note { font-size: 13px; line-height: 18px; color: var(--fg2); }
+.give__stage { position: sticky; top: 64px; min-width: 0; padding: 24px 24px 28px; border-radius: 12px; }
+.stage__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tabs { display: flex; gap: 4px; padding: 4px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--rule); }
+.tab { height: 36px; padding: 0 14px; border-radius: 6px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--fg2); background-color: transparent; }
+.tab[aria-pressed="true"] { background-color: var(--fg); color: var(--bg); }
+.tab:disabled { color: var(--fg3); cursor: default; }
+.stack { position: relative; height: 500px; margin-top: 20px; }
+.face { position: absolute; top: 34px; left: 50%; z-index: 2; transform: translateX(-50%); transform-origin: 50% 0; }
+.stack[data-front="email"] .face--card, .stack[data-front="card"] .face--email { z-index: 1; transform: translateX(-50%) translateY(-18px) scale(0.96); }
+.face__dim { position: absolute; inset: 0; z-index: 3; border-radius: inherit; background-color: rgba(17, 17, 17, 0.66); opacity: 0; pointer-events: none; }
+.stack[data-front="email"] .face--card .face__dim, .stack[data-front="card"] .face--email .face__dim { opacity: 1; }
+.face--email { width: 420px; border-radius: 8px; }
+.face--card { border-radius: 6px; }
+.stage__cap { margin-top: 4px; font-size: 13px; line-height: 18px; color: var(--fg2); text-align: center; text-wrap: balance; }
+.mail { padding: 22px 26px 26px; }
+.mail__head { display: grid; gap: 4px; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
+.mail__row { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; align-items: baseline; }
+.mail__row dt { font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg3); }
+.mail__row dd { font-size: 13px; line-height: 18px; color: var(--fg); overflow-wrap: anywhere; }
+.mail__body { padding-top: 22px; }
+.mail__hi { margin-top: 14px; font-size: 20px; line-height: 30px; font-weight: 600; letter-spacing: -0.015em; color: var(--fg); overflow-wrap: anywhere; }
+.mail__p { margin-top: 8px; font-size: 15px; line-height: 20px; color: var(--fg2); text-wrap: pretty; }
+.mail__btn { display: inline-flex; align-items: center; height: 44px; margin-top: 20px; padding: 0 20px; border-radius: 8px; background-color: #4f46e5; color: #ffffff; font-size: 15px; line-height: 20px; font-weight: 600; }
+.mail__fine { margin-top: 20px; font-size: 13px; line-height: 18px; color: var(--fg3); }
+.given__lede { margin-top: 16px; }
+.given__allow { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--rule2); }
+.given__allow .shelf { margin-top: 24px; }
+.given__line { margin-top: 26px; }
+.given__line .label { display: block; padding-bottom: 8px; }
+.wline { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 0 8px; padding: 12px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.wline__name { font-size: 17px; line-height: 24px; font-weight: 600; color: var(--fg); }
+.wline__sub { font-size: 13px; line-height: 18px; color: var(--fg3); }
+.ticket { margin-top: 12px; }
+.ticket .side__acts { margin-top: 12px; }
+.ticket__link { margin-top: 4px; color: var(--fg2); }
+.ticket__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.ticket__v { margin-top: 2px; font-family: var(--mono); font-size: 13px; line-height: 18px; color: var(--fg); overflow-wrap: anywhere; }
+.ticket__v--code { font-size: 17px; line-height: 24px; letter-spacing: 0.04em; }
+
+/* ── Plans and the season ───────────────────────────────────────────── */
+.plans--open { display: grid; grid-template-columns: minmax(0, 1fr) 432px; align-items: start; }
+.plans__main { min-width: 0; padding: 56px var(--m) 40px; }
+.plans--open .plans__main { padding-right: 32px; }
+.season { margin-top: 36px; }
+.season__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+.season__cap { margin-left: auto; }
+.season__cap.is-on { color: var(--fg); }
+.season__head .link { font-size: 13px; line-height: 18px; }
+.season__scroll { margin-top: 12px; }
+.season__ruler { position: relative; height: calc(var(--lv, 1) * 13px + 52px); }
+.season__marks { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--lv, 1) * 13px + 6px); }
+.season__line { position: absolute; left: 0; right: 0; top: calc(var(--lv, 1) * 13px + 6px); height: 1px; background-color: var(--rule2); }
+.season__base { position: absolute; left: 0; right: 0; top: calc(var(--lv, 1) * 13px + 7px); height: 38px; }
+.season__base > i { position: absolute; top: 0; width: 1px; display: block; }
+.season__base > .wk { height: 9px; background-color: var(--fg3); }
+.season__base > .mo { height: 15px; background-color: var(--fg); }
+.season__base > .today { width: 2px; height: 15px; background-color: var(--fg); }
+.season__base > .end { height: 15px; background-color: var(--fg); }
+.season__base > span { position: absolute; top: 21px; font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg3); white-space: nowrap; }
+.season__base > .tl { color: var(--fg); }
+.season__base > .el { transform: translateX(-100%); color: var(--fg); }
+.sm { position: absolute; bottom: calc(var(--l, 0) * 13px); display: block; width: 10px; height: 10px; margin-left: -5px; border-radius: 2px; box-shadow: inset 0 0 0 1.5px var(--fg); }
+.sm--started { background-color: var(--acc); box-shadow: none; }
+.sm--failed { box-shadow: inset 0 0 0 1.5px var(--fg), 0 0 0 2px var(--bg), 0 0 0 4px #ef4444; }
+.season__band { position: absolute; top: -6px; height: calc(var(--lv, 1) * 13px + 30px); border-radius: 4px; background-color: var(--wash); box-shadow: inset 0 0 0 1px var(--rule); pointer-events: none; }
+.season__band.is-on { background-color: var(--fill); box-shadow: inset 0 0 0 1.5px var(--fg); }
+.season__hint { font-size: 13px; line-height: 18px; color: var(--fg3); }
+.season__scrub { position: absolute; left: 0; right: 0; top: calc(var(--lv, 1) * 13px - 4px); width: 100%; height: 44px; margin: 0; background-color: transparent; border: 0; appearance: none; -webkit-appearance: none; cursor: grab; }
+.season__scrub::-webkit-slider-runnable-track { height: 44px; background: transparent; }
+.season__scrub::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: var(--tw, 40px); height: 44px; border-radius: 4px; background: transparent; }
+.season__scrub::-moz-range-track { height: 44px; background: transparent; }
+.season__scrub::-moz-range-thumb { width: var(--tw, 40px); height: 44px; border: 0; border-radius: 4px; background: transparent; }
+.season__scrub:focus-visible { outline-offset: 2px; }
+.plans .reg { margin-top: 36px; }
+
+/* ── The open plan ──────────────────────────────────────────────────── */
+.side { position: sticky; top: 48px; height: calc(100vh - 56px); overflow-y: auto; overscroll-behavior: contain; background-color: #ffffff; box-shadow: inset 1px 0 0 rgba(17, 17, 17, 0.12); }
+.side__head { margin: 8px 8px 0; padding: 18px 20px 104px; border-radius: 12px; }
+.side__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.close { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 36px; margin-right: -10px; padding: 0 10px; border-radius: 8px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--fg2); }
+.close svg { width: 14px; height: 14px; }
+.close:hover { color: var(--fg); }
+.close .back-l { display: none; }
+.side__names { margin-top: 10px; font-size: 28px; line-height: 36px; letter-spacing: -0.015em; font-weight: 600; color: var(--fg); overflow-wrap: anywhere; }
+.side__lede { margin-top: 4px; font-size: 15px; line-height: 20px; color: var(--fg2); text-wrap: pretty; }
+.side__body { padding: 0 28px 32px; }
+.side__top { display: flex; gap: 22px; margin-top: -88px; }
+.side__card { flex: none; width: 200px; height: 282px; }
+.side__card .card { transform: scale(0.6757); transform-origin: 0 0; }
+.facts { min-width: 0; padding-top: 104px; display: grid; gap: 12px; align-content: start; }
+.facts dd { font-size: 13px; line-height: 18px; color: var(--fg); overflow-wrap: anywhere; }
+.side__sec { margin-top: 26px; }
+.side__sec > h3 { display: block; padding-bottom: 8px; border-bottom: 1px solid var(--rule2); }
+.side__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
+.side__p { margin-top: 10px; font-size: 15px; line-height: 20px; color: var(--fg2); text-wrap: pretty; }
+.side__fine { margin-top: 24px; font-size: 13px; line-height: 18px; color: var(--fg3); text-wrap: pretty; }
+.trail { position: relative; margin-top: 12px; }
+.trail::before { content: ""; position: absolute; left: 6.5px; top: 12px; bottom: 12px; width: 1px; background-color: var(--rule2); }
+.trail li { position: relative; display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 14px; padding: 4px 0; }
+.tdot { position: relative; z-index: 1; display: grid; place-items: center; width: 14px; height: 14px; margin-top: 3px; border-radius: 999px; background-color: var(--done); color: var(--bg); }
+.tdot svg { width: 8px; height: 8px; }
+.tdot svg path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tdot--todo { background-color: var(--bg); box-shadow: inset 0 0 0 1.5px var(--rule2); }
+.tdot--bad { background-color: var(--bg); box-shadow: inset 0 0 0 1.5px var(--fg), 0 0 0 2px var(--bg), 0 0 0 4px #ef4444; }
+.trail p { font-size: 15px; line-height: 20px; color: var(--fg); }
+.trail p.trail__note { margin-top: 6px; font-size: 13px; line-height: 18px; color: var(--fg2); }
+.trail__act { margin-top: 10px; }
+.trail .inline-form { margin-top: 10px; }
+.trail .by { color: var(--fg3); }
+.bigterm { margin-top: 14px; }
+.bigterm__fig { font-size: 38px; line-height: 40px; letter-spacing: -0.03em; font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; }
+.bigterm__fig .u { font-size: 17px; line-height: 24px; letter-spacing: 0; font-weight: 400; color: var(--fg2); }
+.bigruler { display: flex; align-items: flex-end; gap: 15px; height: 24px; margin-top: 16px; }
+.bigruler > i { display: block; flex: none; width: 1px; height: 24px; background-color: var(--fg); }
+.bigruler > i.gone { height: 16px; background-color: var(--rule2); }
+.bigruler > i.now { width: 2px; margin-right: -1px; }
+.bigruler__l { display: flex; justify-content: space-between; margin-top: 8px; width: 272px; }
+.confirm { margin-top: 12px; padding-top: 12px; border-top: 2px solid var(--fg); }
+.confirm h4 { font-size: 17px; line-height: 24px; color: var(--fg); }
+.inline-form { margin-top: 12px; display: grid; gap: 10px; }
+
+/* ── Insights ───────────────────────────────────────────────────────── */
+.week7 { margin-top: 40px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; }
+.wd { position: relative; display: flex; flex-direction: column; justify-content: space-between; aspect-ratio: 1 / 1; padding: 14px 16px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--rule2); }
+.wd.is-on { background-color: #111111; color: #ffffff; box-shadow: none; --fg: #ffffff; --fg2: rgba(255, 255, 255, 0.72); --fg3: rgba(255, 255, 255, 0.6); }
+.wd__d { font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg3); }
+.wd__n { font-size: 38px; line-height: 40px; letter-spacing: -0.03em; font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; }
+.wd__foot { display: flex; flex-direction: column; gap: 4px; }
+.wd__few { font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg3); }
+.wd:not(.is-on) .wd__n { color: var(--fg3); }
+.week7__key { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: center; }
+.kk { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; line-height: 18px; color: var(--fg2); }
+.kk > i { display: block; width: 13px; height: 13px; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--rule2); }
+.kk > i.on { background-color: var(--fg); box-shadow: none; }
+.kk > i.st { background-color: var(--acc); box-shadow: none; }
+.kk > i.gv { box-shadow: inset 0 0 0 1.5px var(--fg); }
+.ins { margin-top: 56px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 56px; }
+.ins__sec { grid-column: span 6; min-width: 0; padding-top: 16px; border-top: 1px solid var(--rule2); }
+.ins__sec--4 { grid-column: span 4; }
+.ins__sec--8 { grid-column: span 8; }
+.ins__sec--12 { grid-column: 1 / -1; }
+.ofig { margin-top: 14px; font-size: 38px; line-height: 40px; letter-spacing: -0.03em; font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; }
+.ofig .u { font-size: 17px; line-height: 24px; letter-spacing: 0; font-weight: 400; color: var(--fg2); }
+.ins__say { margin-top: 6px; font-size: 15px; line-height: 20px; color: var(--fg2); text-wrap: pretty; max-width: 520px; }
+.stacks { margin-top: 24px; display: flex; align-items: flex-end; gap: 28px; }
+.stk { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.stk__n { font-size: 20px; line-height: 24px; font-weight: 600; letter-spacing: -0.015em; color: var(--fg); font-variant-numeric: tabular-nums; }
+.tiles { display: flex; flex-wrap: wrap-reverse; gap: 3px; width: 63px; }
+.tiles > i { display: block; width: 19px; height: 19px; border-radius: 2px; background-color: var(--fg); }
+.tiles--held { height: 19px; border-radius: 2px; border: 1.5px dashed var(--rule2); }
+.stk__held { max-width: 92px; font-size: 13px; line-height: 18px; color: var(--fg2); }
+.stk__l { font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg3); white-space: nowrap; }
+.row23 { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 3px; }
+.row23 > i { display: block; width: 19px; height: 19px; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--rule); }
+.row23 > i.st { background-color: var(--acc); box-shadow: none; }
+.row23 > i.gv { box-shadow: inset 0 0 0 1.5px var(--fg); }
+.row23 > i.nt { background-color: var(--tile-3); box-shadow: none; }
+.dlv__h { margin-top: 28px; padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
+.dlv { margin-top: 14px; display: grid; gap: 14px; }
+.dl { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 4px 12px; align-items: center; }
+.dl .row23 { margin-top: 0; }
+.dl__say { grid-column: 2; font-size: 13px; line-height: 18px; color: var(--fg2); }
+.bars { margin-top: 24px; display: flex; align-items: flex-end; gap: 10px; height: 172px; }
+.bar { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; flex: 1 1 0; height: 100%; }
+.bar__b { display: block; width: 100%; max-width: 44px; height: calc(var(--h) * 120px); border-radius: 2px; background-color: var(--tile-2); }
+.bar.is-last .bar__b { background-color: var(--fg); }
+.bar__n { font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; color: var(--fg2); }
+.bar.is-last .bar__n { color: var(--fg); }
+.bar:first-child > .stk__l { align-self: flex-start; }
+.bar.is-last > .stk__l { align-self: flex-end; }
+.spread { position: relative; margin-top: 28px; height: 170px; }
+.spread__base { position: absolute; left: 0; right: 0; top: 118px; height: 1px; background-color: var(--rule2); }
+.spread__tick { position: absolute; top: 118px; width: 1px; height: 9px; background-color: var(--fg3); }
+.spread__tick.is-q { height: 15px; background-color: var(--fg); }
+.spread__lab { position: absolute; top: 139px; transform: translateX(-50%); font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg3); white-space: nowrap; }
+.spread__lab.is-0 { transform: none; }
+.spread__lab.is-18 { transform: translateX(-100%); }
+.spread__stk { position: absolute; bottom: 58px; display: flex; flex-direction: column; align-items: center; gap: 6px; transform: translateX(-50%); }
+.spread__stk .tiles { width: 32px; }
+.spread__stk .tiles > i { width: 13px; height: 13px; background-color: var(--acc); }
+.never { margin-top: 56px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px; padding-top: 16px; border-top: 2px solid var(--fg); }
+.never p { font-size: 15px; line-height: 20px; color: var(--fg2); max-width: 620px; text-wrap: pretty; }
+
+/* ── Plain pages ────────────────────────────────────────────────────── */
+.ledger { margin-top: 32px; border-top: 1px solid var(--rule2); }
+.ledger__row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); align-items: center; min-height: 60px; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+.ledger__name { font-size: 17px; line-height: 24px; font-weight: 600; color: var(--fg); }
+
+/* ── Flight ─────────────────────────────────────────────────────────── */
+.flight { position: fixed; z-index: 50; pointer-events: none; }
+.flight > div { width: 100%; height: 100%; }
+.flight .card { margin: 0; }
+
+/* ── Motion: everything below is additive and lives under html.anim ─── */
+@keyframes k-rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes k-rise24 { from { transform: translateY(24px); } }
+@keyframes k-fade { from { opacity: 0; } }
+@keyframes k-pop { from { opacity: 0; transform: scale(0.6); } }
+@keyframes k-ring { from { opacity: 0; transform: scale(1.4); } }
+@keyframes k-ripple { 0% { opacity: 0.8; transform: scale(1); } 100% { opacity: 0; transform: scale(3.2); } }
+@keyframes k-in24 { from { opacity: 0; transform: translateX(24px); } }
+@keyframes k-written { from { opacity: 0; transform: translateY(-12px); } }
+@keyframes k-draw { from { stroke-dashoffset: 1; } }
+@keyframes k-land { from { opacity: 0; transform: translateY(8px); } }
+html.anim .btn { transition: transform 80ms var(--ease); }
+html.anim .btn::before { transition: opacity 140ms var(--ease); }
+html.anim .link, html.anim .act { transition: text-decoration-color 140ms var(--ease); }
+html.anim .place { transition: color 140ms var(--ease); }
+html.anim .rail__bar, html.anim .row-nav__bar { transition: transform 220ms var(--travel); }
+html.anim .row::before { transition: opacity 140ms var(--ease); }
+html.anim .shelf .t { transition: opacity 220ms var(--ease) calc(var(--c, 0) * 16ms); }
+html.anim .switch__thumb, html.anim .switch__ink { transition: transform 220ms var(--travel); }
+html.anim .face { transition: transform 560ms var(--travel); }
+html.anim .face__dim { transition: opacity 560ms var(--travel); }
+html.anim [data-done="true"] .check path { animation: k-draw 220ms var(--ease) both; }
+html.anim .arrive { animation: k-fade 140ms var(--ease) both; }
+html.anim .land { animation: k-land 360ms var(--ease) both; }
+/* The first Home of the day. */
+html.anim .opening [data-in] { animation: k-rise 360ms var(--ease) var(--d, 0ms) both; }
+html.anim .opening .stack-home { animation: k-fade 140ms var(--ease) 240ms both, k-rise24 560ms var(--ease) 240ms both; }
+html.anim .opening .stack-home__cap { animation: k-fade 360ms var(--ease) 560ms both; }
+html.anim .opening .shelf .t { animation: k-fade 140ms var(--ease) 140ms both; }
+html.anim .opening .shelf .t--started > b { animation: k-pop 220ms var(--ease) calc(140ms + var(--i) * 16ms) both; }
+html.anim .opening .shelf .t--given > b, html.anim .opening .shelf .t--failed > b { animation: k-fade 220ms var(--ease) calc(360ms + (var(--i) - 16) * 16ms) both; }
+html.anim .opening .shelf .t--next > b { animation: k-ring 360ms var(--ease) 640ms both; }
+html.anim .opening .shelf .t--next::after { animation: k-ripple 560ms var(--ease) 820ms both; }
+html.anim .opening .row[data-first] { animation: k-rise 360ms var(--ease) calc(400ms + var(--r) * 40ms) both; }
+/* A plan arriving on the shelf. */
+html.anim .t.is-arriving > b { animation: k-ring 360ms var(--ease) both; }
+html.anim .t.is-arriving::after { animation: k-ripple 500ms var(--ease) both; }
+html.anim .t.is-landed > b { animation: k-fade 140ms var(--ease) both; }
+html.anim .given__line:not(.is-written) { opacity: 0; }
+html.anim .given__line.is-written { animation: k-written 360ms var(--ease) both; }
+html.anim .row[data-new="true"] { animation: k-written 360ms var(--ease) both; }
+/* The plan beside its line. */
+html.anim .side.is-in { animation: k-in24 360ms var(--ease) both; }
+html.anim .side.is-in .side__names { animation: k-fade 360ms var(--ease) 40ms both; }
+html.anim .side.is-in .side__card { animation: k-rise 360ms var(--ease) 80ms both; }
+html.anim .side.is-in .side__sec { animation: k-rise 360ms var(--ease) calc(120ms + var(--s, 0) * 40ms) both; }
+html.anim [data-email-field].land { animation: k-land 360ms var(--ease) both; }
+
+/* ── 1024 to 1439 ───────────────────────────────────────────────────── */
+@media (max-width: 1439px) {
+  :root { --tile: 22px; --gap: 5px; --line-cols: 40px minmax(0, 1.35fr) minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1.1fr) 236px; --next-w: 136px; }
+  .numeral { font-size: 128px; line-height: 112px; }
+  .home__right { padding-left: 32px; }
+  .give { column-gap: 32px; }
+  .plans--open { grid-template-columns: minmax(0, 1fr) 400px; }
+}
+@media (max-width: 1279px) {
+  :root { --m: 32px; --line-cols: 34px minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.1fr) 228px; --next-w: 124px; }
+  .c-wed { display: none; }
+  .sub-wed { display: block; }
+  .headline { font-size: 64px; line-height: 64px; }
+  .face--email { width: 380px; }
+}
+/* ── 768 to 1023: a top bar and a row of places ─────────────────────── */
+@media (max-width: 1023px) {
+  :root { --m: 24px; --tile: 20px; --gap: 4px; }
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .rail, .topbar { display: none; }
+  .phonebar { display: flex; align-items: center; justify-content: space-between; height: 48px; padding: 0 16px; }
+  .phonebar__who { display: flex; align-items: center; gap: 10px; }
+  .phonebar__venue { font-size: 13px; line-height: 18px; color: var(--fg3); }
+  .avatar { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 999px; background-color: rgba(255, 255, 255, 0.16); font-size: 12px; line-height: 16px; font-weight: 600; color: #ffffff; }
+  .row-nav { display: block; position: relative; padding: 0 8px; }
+  .row-nav .places { flex-direction: row; }
+  .row-nav .place { flex: 1 1 0; justify-content: center; padding: 0 4px; }
+  .row-nav .place .dot, .row-nav .place__n { display: none; }
+  .row-nav__bar { position: absolute; left: 0; bottom: 0; width: 1px; height: 2px; background-color: #ffffff; transform-origin: 0 0; transform: translateX(var(--x, 0px)) scaleX(var(--w, 1)); }
+  .panel { margin: 0 8px 8px; }
+  .home__top { grid-template-columns: minmax(0, 1fr); }
+  .home__right { padding: 48px 0 0; display: grid; grid-template-columns: 360px minmax(0, 1fr); column-gap: 32px; align-items: start; }
+  .home__right .attn { margin-top: 0; }
+  .give { grid-template-columns: minmax(0, 1fr); row-gap: 40px; }
+  .give__main { max-width: none; }
+  .give__stage { position: relative; top: 0; }
+  .plans--open { display: block; }
+  .plans--open .plans__main { padding-right: var(--m); }
+  .side { position: fixed; top: 0; right: 0; bottom: 0; z-index: 40; width: min(432px, 100vw); height: 100vh; box-shadow: var(--float); }
+  .ins__sec, .ins__sec--4, .ins__sec--8 { grid-column: 1 / -1; }
+}
+/* ── The phone ──────────────────────────────────────────────────────── */
+@media (max-width: 767px) {
+  :root { --m: 16px; --tile: 28px; --gap: 6px; --cols: 10; }
+  .panel { margin: 0; border-radius: 12px 12px 0 0; min-height: calc(100vh - 92px); }
+  .row-nav { padding: 0; }
+  .row-nav .place { padding: 0 2px; }
+  .view, .plans__main, .plans--open .plans__main { padding: 28px 16px 32px; }
+  .kicker { font-size: 11px; line-height: 16px; }
+  .headline { font-size: 38px; line-height: 40px; letter-spacing: -0.03em; }
+  .body-lg { font-size: 17px; line-height: 24px; }
+  .numeral { font-size: 96px; line-height: 96px; letter-spacing: -0.05em; }
+  .ask { flex-direction: column; margin-top: 24px; }
+  .field--xl { height: 52px; font-size: 17px; line-height: 24px; padding: 0 16px; }
+  .btn--xl { width: 100%; height: 52px; }
+  .btn--sm, .tab, .close { height: 44px; }
+  .allow { margin-top: 32px; padding-top: 24px; }
+  .allow__say { margin-top: 10px; font-size: 17px; line-height: 24px; }
+  .key { height: 44px; }
+  button.key::after { inset: 0; }
+  .home__right { display: block; padding: 48px 0 0; }
+  .home__stage { padding: 44px 16px 18px; }
+  .stack-home { margin: 0 auto; width: 100%; max-width: 296px; }
+  .stack-home .card { width: 100%; }
+  .stack-home__cap { text-align: center; }
+  .home__right .attn { margin-top: 40px; }
+  .attn__item { grid-template-columns: 16px minmax(0, 1fr); row-gap: 4px; }
+  .attn__item .act, .attn__item .wait { grid-column: 2; justify-self: start; margin-top: 6px; min-height: 28px; }
+  .reg { margin-top: 56px; }
+  .reg__title { font-size: 20px; line-height: 30px; }
+  .cols { display: none; }
+  .row { grid-template-columns: minmax(0, 1fr); }
+  .row::before { inset: 0 -8px; }
+  .row[data-open="true"]::after { left: -8px; }
+  .row__line { grid-template-columns: 18px minmax(0, 1fr); grid-template-areas: "ix couple" "ix stand" "ix left"; row-gap: 6px; min-height: 64px; padding: 14px 0; }
+  .c-ix { grid-area: ix; align-self: start; padding-top: 7px; }
+  .c-ix > span { display: none; }
+  .c-couple { grid-area: couple; padding-right: 0; }
+  .c-stand { grid-area: stand; padding-right: 0; display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; }
+  .c-left { grid-area: left; padding-right: 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .c-wed, .c-given, .c-next { display: none; }
+  .row__name { font-size: 16px; line-height: 24px; }
+  .standing { font-size: 13px; line-height: 18px; }
+  .sub-given { display: inline; }
+  .sub-wed { display: none; }
+  .ruler { gap: 7px; width: 137px; }
+  .term__until { margin-top: 0; }
+  .term__fig { font-size: 17px; line-height: 24px; }
+  .pulse { gap: 14px; }
+  .foot { margin-top: 36px; }
+  .give__stage { padding: 16px 12px 20px; }
+  .stack { height: auto; min-height: 470px; }
+  .face--email { width: calc(100% - 8px); max-width: 420px; }
+  .mail { padding: 18px 18px 20px; }
+  .season__scroll { overflow-x: auto; margin: 12px -16px 0; padding: 0 16px; }
+  .season__ruler { width: 760px; }
+  .season__cap { margin-left: 0; }
+  .side { position: static; width: auto; height: auto; overflow: visible; box-shadow: none; z-index: auto; }
+  .plans--open .plans__main { display: none; }
+  .side__head { margin: 8px 8px 0; padding: 12px 12px 104px; }
+  .side__body { padding: 0 16px 32px; }
+  .side__top { display: block; margin-top: -88px; }
+  .side__card { width: 100%; height: auto; }
+  .side__card .card { transform: none; margin: 0 auto; width: 100%; max-width: 296px; }
+  .facts { padding-top: 22px; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+  .close .back-l { display: inline; }
+  .close .close-l { display: none; }
+  .close { margin: 0 0 0 -10px; }
+  .side__bar { flex-direction: row-reverse; justify-content: flex-end; gap: 4px; }
+  .side__bar .label { margin-left: auto; }
+  .side__acts .btn { flex: 1 1 auto; }
+  .ticket__row { grid-template-columns: minmax(0, 1fr); }
+  .ticket__row .btn { width: 100%; }
+  .week7 { gap: 6px; margin-top: 28px; }
+  .wd { padding: 6px 4px; align-items: center; border-radius: 6px; }
+  .wd__n { font-size: 20px; line-height: 24px; }
+  .wd__few { display: none; }
+  .ins { margin-top: 40px; row-gap: 40px; }
+  .stacks { gap: 20px 14px; flex-wrap: wrap; }
+  .bars { gap: 6px; }
+  .dl { grid-template-columns: minmax(0, 1fr); }
+  .dl__say { grid-column: 1; }
+  .never { grid-template-columns: minmax(0, 1fr); }
+  .give__lede, .given__lede { font-size: 17px; line-height: 24px; }
+  .bigruler__l { width: auto; }
+}
+</style>
+<script src="../fixture.js"></script>
+<script src="../lib.js"></script>
+</head>
+<body class="g-ink">
+<a class="skip" href="#main">Skip to the page</a>
+<div id="app"></div>
+<p class="sr" aria-live="polite" data-live></p>
+<script>
+(function () {
+  "use strict";
+  const F = window.VC_FIXTURE, VC = window.VC, esc = VC.esc;
+  const root = document.documentElement;
+  const app = document.getElementById("app");
+  const live = document.querySelector("[data-live]");
+  const EASE = "cubic-bezier(0.23, 1, 0.32, 1)", TRAVEL = "cubic-bezier(0.77, 0, 0.175, 1)";
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  const phoneQ = matchMedia("(max-width: 767px)");
+  const narrowQ = matchMedia("(max-width: 1023px)");
+  root.classList.toggle("anim", !reduce.matches);
+  const anim = () => root.classList.contains("anim");
+  const venue = F.venue.name, me = F.me;
+  const TERM_MONTHS = Math.round(VC.TERM_DAYS / 30.44);
+
+  /* ── State ──────────────────────────────────────────────────────── */
+  const VIEWS = { home: "home", give: "give", given: "give", plan: "plans", plans: "plans", insights: "insights", team: "team", account: "account" };
+  const params = new URLSearchParams(location.search);
+  let state = params.get("state") || "home";
+  if (!(state in VIEWS)) state = "home";
+  const S = {
+    view: VIEWS[state],
+    open: state === "plan" ? (VC.plan(params.get("plan") || "") ? params.get("plan") : F.openPlanId) : null,
+    draft: { label: F.draft.label, wedding: F.draft.weddingDate ? VC.longDate(F.draft.weddingDate) : "", how: F.draft.delivery === "code" ? "code" : "email", email: F.draft.email || "" },
+    face: "card",
+    mode: "one", several: "", given: null, homeNames: "",
+    filter: null, win: null, confirm: false, edit: null, editValue: "", editError: "",
+    fresh: [], opening: false,
+  };
+
+  /* ── Small helpers ──────────────────────────────────────────────── */
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const word = (n) => ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][n] ?? String(n);
+  const say = (text) => { live.textContent = ""; requestAnimationFrame(() => { live.textContent = text; }); };
+  const canAct = () => F.venue.standing !== "cancelled" && VC.can(me.role, "plans.issue");
+  const canGive = () => canAct() && VC.counts().left > 0;
+  const isPhone = () => phoneQ.matches;
+  function initialsOf(label) {
+    return String(label || "").split(/\s*&\s*|\s+and\s+/i).map((s) => s.trim()).filter(Boolean)
+      .map((s) => (Array.from(s)[0] || "").toLocaleUpperCase("en-IE")).slice(0, 2);
+  }
+  function parseDay(text) {
+    const t = String(text || "").trim().toLowerCase().replace(/,/g, " ").replace(/\s+/g, " ");
+    if (!t) return null;
+    const month = (w) => VC.MONTHS.findIndex((m) => w.length >= 3 && m.toLowerCase().startsWith(w)) + 1;
+    let y, m, d, hit;
+    if ((hit = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) { y = +hit[1]; m = +hit[2]; d = +hit[3]; }
+    else if ((hit = t.match(/^(\d{1,2})[\/.\- ](\d{1,2})[\/.\- ](\d{4})$/))) { d = +hit[1]; m = +hit[2]; y = +hit[3]; }
+    else if ((hit = t.match(/^(?:[a-z]+ )?(\d{1,2})(?:st|nd|rd|th)? ([a-z]+) (\d{4})$/))) { d = +hit[1]; m = month(hit[2]); y = +hit[3]; }
+    else if ((hit = t.match(/^([a-z]+) (\d{1,2})(?:st|nd|rd|th)? (\d{4})$/))) { d = +hit[2]; m = month(hit[1]); y = +hit[3]; }
+    else return false;
+    if (!(m >= 1 && m <= 12) || y < 2000 || y > 2100 || d < 1 || d > new Date(Date.UTC(y, m, 0)).getUTCDate()) return false;
+    return `${y}-${pad2(m)}-${pad2(d)}`;
+  }
+  function makeCode(seed) {
+    const abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    let x = (seed * 2654435761) >>> 0;
+    const five = () => { let o = ""; for (let i = 0; i < 5; i += 1) { x = (x * 1664525 + 1013904223) >>> 0; o += abc[(x >>> 8) % abc.length]; } return o; };
+    return `VENUE-${five()}-${five()}`;
+  }
+  const nextId = () => "p-" + pad2(F.plans.reduce((n, p) => Math.max(n, +p.id.slice(2) || 0), 0) + 1);
+  const dateCaps = (iso) => VC.fullDate(iso);
+  const dayKicker = () => { const t = VC.day(VC.todayIso); return `${VC.DAYS[t.wd]} ${t.d} ${VC.MONTHS[t.m]}`; };
+  const greet = () => { const h = +VC.today.hh; return `Good ${h < 12 ? "morning" : h < 18 ? "afternoon" : "evening"}, ${esc(me.first)}`; };
+
+  const ICON = {
+    x: '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m3.5 3.5 7 7m0-7-7 7"/></svg>',
+    back: '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 3 4.5 7l4 4"/></svg>',
+    check: '<svg class="check" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path pathLength="1" d="M2.4 6.4 4.9 8.8 9.6 3.6"/></svg>',
+    tick: '<svg viewBox="0 0 8 8" fill="none" aria-hidden="true"><path d="M1.6 4.2 3.3 5.8 6.4 2.4"/></svg>',
+  };
+
+  /* ── Address bar ───────────────────────────────────────────────── */
+  function urlFor(o = {}) {
+    const view = o.view ?? S.view, open = "open" in o ? o.open : S.open;
+    const q = new URLSearchParams();
+    let st = view;
+    if (view === "plans") st = open ? "plan" : "plans";
+    if (view === "give" && S.given && !("view" in o)) st = "given";
+    q.set("state", st);
+    if (st === "plan" && open && open !== F.openPlanId) q.set("plan", open);
+    return "?" + q.toString();
+  }
+
+  function setUrl(kind) {
+    try { history[kind === "push" ? "pushState" : "replaceState"](null, "", urlFor()); } catch (e) { /* a file page may refuse: the view still changes */ }
+  }
+
+  /* ── Words for a plan ──────────────────────────────────────────── */
+  function standing(p) {
+    if (p.state === "send_failed") return { text: "Not delivered", dot: true };
+    if (p.state === "sent") return { text: "Sent, not started" };
+    if (p.state === "ready") return { text: "Ready to hand over" };
+    if (p.state === "redeemed") return { text: `Started ${VC.shortDate(p.redeemed)}` };
+    return { text: `Withdrawn ${VC.shortDate(VC.dayOf(p.withdrawn))}` };
+  }
+  const givenWords = (p) => `${p.delivery === "email" ? "By email" : "By hand"}, ${VC.when(p.made, { time: false })}`;
+  const kindOf = (p) => ({ send_failed: "failed", sent: "given", ready: "given", redeemed: "started", withdrawn: "withdrawn" }[p.state]);
+  function figOf(t) {
+    if (t.daysLeft < 0) return ["", "Ended"];
+    if (t.monthsLeft >= 2) return [t.monthsLeft, "months left"];
+    if (t.daysLeft >= 14) return [Math.floor(t.daysLeft / 7), "weeks left"];
+    return [t.daysLeft, t.daysLeft === 1 ? "day left" : "days left"];
+  }
+  function ticks(t, n = 18) {
+    const gone = Math.min(n - 1, Math.floor(t.elapsed * n));
+    let h = "";
+    for (let i = 0; i < n; i += 1) h += `<i class="${i < gone ? "gone" : i === gone ? "now" : ""}"></i>`;
+    return h;
+  }
+  function termCell(p) {
+    const t = VC.term(p);
+    if (t) {
+      const [n, u] = figOf(t);
+      return `<span class="term"><span class="ruler" aria-hidden="true">${ticks(t)}</span><span class="term__fig">${n}<span class="u"> ${u}</span></span></span><span class="term__until">Until at least ${VC.shortDate(t.end, { year: "always" })}</span>`;
+    }
+    if (p.state === "withdrawn") return '<span class="term__none">Back on the shelf</span>';
+    return `<span class="term"><span class="ruler ruler--wait" aria-hidden="true">${"<i></i>".repeat(18)}</span><span class="term__none">Not running yet</span></span><span class="sr">. Runs ${TERM_MONTHS} months from the day they start.</span>`;
+  }
+
+  /* ── Chrome ────────────────────────────────────────────────────── */
+  const PLACES = [["home", "Home"], ["plans", "Plans"], ["insights", "Insights"], ["team", "Team"], ["account", "Account"]];
+  const navKey = () => ({ give: "home" }[S.view] || S.view);
+  function placesHtml(kind) {
+    const c = VC.counts();
+    return PLACES.map(([key, label]) => {
+      const cur = navKey() === key;
+      let extra = "", sr = "";
+      if (key === "plans") {
+        extra = `${c.failed ? '<i class="dot" aria-hidden="true"></i>' : ""}<span class="place__n" aria-hidden="true">${c.given}</span>`;
+        sr = `<span class="sr">, ${c.given} given${c.failed ? `, ${word(c.failed)} not delivered` : ""}</span>`;
+      }
+      return `<a class="place" data-nav="${key}" href="?state=${key}"${cur ? ' aria-current="page"' : ""}><span class="place__label">${label}</span>${kind === "rail" ? extra + sr : ""}</a>`;
+    }).join("");
+  }
+  const crumbWords = () => ({ home: "Home", give: S.given ? "Plan given" : "Give a plan", plans: S.open ? "Plans / " + esc(VC.plan(S.open)?.label || "") : "Plans", insights: "Insights", team: "Team", account: "Account" }[S.view]);
+  function shellHtml() {
+    const asof = `As of ${VC.shortDate(VC.todayIso, { year: "always" })} · ${VC.clock(F.now)}`;
+    return `<div class="app">
+      <aside class="rail g-ink" aria-label="Signal Studio">
+        <div class="rail__head"><span class="wordmark">signal studio</span><p class="rail__venue">${esc(venue)}</p></div>
+        <nav class="places-nav" aria-label="Places" data-nav-kind="rail"><div class="places" data-links>${placesHtml("rail")}</div><span class="rail__bar" aria-hidden="true"></span></nav>
+        <div class="rail__foot"><p><span class="rail__name">${esc(me.name)}</span><span class="rail__role">${VC.ROLE_WORDS[me.role].name}</span></p><p class="label rail__asof">${asof}</p></div>
+      </aside>
+      <div class="work g-ink">
+        <header class="topbar"><p class="crumb"><span>${esc(venue)}</span><span aria-hidden="true">/</span><span class="crumb__here" data-crumb>${crumbWords()}</span></p></header>
+        <header class="phonebar"><span class="wordmark">signal studio</span><span class="phonebar__who"><span class="phonebar__venue">${esc(venue)}</span><span class="avatar" role="img" aria-label="${esc(me.name)}, ${VC.ROLE_WORDS[me.role].name.toLowerCase()}">${esc(me.initials)}</span></span></header>
+        <nav class="places-nav row-nav" aria-label="Places" data-nav-kind="row"><div class="places" data-links>${placesHtml("row")}</div><span class="row-nav__bar" aria-hidden="true"></span></nav>
+        <main id="main" class="panel g-paper" tabindex="-1"><div data-view></div></main>
+      </div>
+    </div>`;
+  }
+  function paintChrome() {
+    app.querySelectorAll("[data-nav-kind]").forEach((nav) => { nav.querySelector("[data-links]").innerHTML = placesHtml(nav.dataset.navKind); });
+    const crumb = app.querySelector("[data-crumb]");
+    if (crumb) crumb.innerHTML = crumbWords();
+    moveBars();
+  }
+  function moveBars() {
+    app.querySelectorAll("[data-nav-kind]").forEach((nav) => {
+      const cur = nav.querySelector('[aria-current="page"]');
+      const bar = nav.querySelector(".rail__bar, .row-nav__bar");
+      if (!bar) return;
+      bar.style.opacity = cur ? "1" : "0";
+      if (!cur) return;
+      if (nav.dataset.navKind === "rail") bar.style.setProperty("--y", cur.offsetTop + "px");
+      else {
+        const lab = cur.querySelector(".place__label");
+        bar.style.setProperty("--x", (cur.offsetLeft + lab.offsetLeft) + "px");
+        bar.style.setProperty("--w", String(lab.offsetWidth));
+      }
+    });
+  }
+
+  /* ── The card ──────────────────────────────────────────────────── */
+  function monoHtml(label) {
+    const ini = initialsOf(label);
+    if (ini.length >= 2) return `<span class="ini">${esc(ini[0])}</span><span class="amp">&amp;</span><span class="ini">${esc(ini[1])}</span>`;
+    if (ini.length === 1) return `<span class="ini">${esc(ini[0])}</span><span class="amp">&amp;</span>`;
+    return '<span class="amp">&amp;</span>';
+  }
+  function cardHtml(o = {}) {
+    const label = String(o.label || "").trim();
+    return `<figure class="card"${o.live ? " data-live-card" : ""} aria-label="The card they receive${label ? `, for ${esc(label)}` : ""}">
+      <p class="card__from">With the compliments of<b>${esc(venue)}</b></p>
+      <div class="card__mid">
+        <p class="card__mono${label ? "" : " is-empty"}" aria-hidden="true" data-c-mono>${monoHtml(label)}</p>
+        <p class="card__names${label ? "" : " is-empty"}" data-c-names>${label ? esc(label) : "Their names"}</p>
+        <p class="card__date" data-c-date>${o.date ? esc(dateCaps(o.date)) : ""}</p>
+      </div>
+      <div class="card__foot"><p class="card__line">Your private wedding plan.</p><p class="card__mark">signal studio</p></div>
+    </figure>`;
+  }
+  function paintCards(scope, label, date) {
+    scope.querySelectorAll("[data-live-card]").forEach((card) => {
+      const l = String(label || "").trim();
+      const mono = card.querySelector("[data-c-mono]");
+      mono.innerHTML = monoHtml(l);
+      mono.classList.toggle("is-empty", !l);
+      const n = card.querySelector("[data-c-names]");
+      n.textContent = l || "Their names";
+      n.classList.toggle("is-empty", !l);
+      if (date !== undefined) card.querySelector("[data-c-date]").textContent = date ? dateCaps(date) : "";
+      card.setAttribute("aria-label", `The card they receive${l ? `, for ${l}` : ""}`);
+    });
+  }
+
+  /* ── The shelf of eighty ───────────────────────────────────────── */
+  function shelfKinds() {
+    const c = VC.counts();
+    const kinds = [];
+    for (let i = 0; i < c.started; i += 1) kinds.push("started");
+    for (let i = 0; i < c.failed; i += 1) kinds.push("failed");
+    for (let i = 0; i < c.waiting - c.failed; i += 1) kinds.push("given");
+    while (kinds.length < c.allowance) kinds.push("left");
+    kinds.length = c.allowance;
+    return { kinds, next: canGive() ? kinds.indexOf("left") : -1, c };
+  }
+  const allowSentence = (c) => `${c.given} of ${c.allowance} given this year. ${c.left} left.`;
+  function shelfHtml(o = {}) {
+    const { kinds, next, c } = shelfKinds();
+    const cols = isPhone() ? 10 : 16;
+    const list = kinds.slice();
+    let nx = next;
+    if (o.pending != null) { list[o.pending] = "left"; nx = o.pending; }
+    const tiles = list.map((k, i) => `<i class="t t--${k}${i === nx ? " t--next" : ""}" data-seat="${i}" style="--i:${i};--c:${i % cols}"><b></b></i>`).join("");
+    const label = o.pending != null ? allowSentence({ ...c, given: c.given - 1, left: c.left + 1 }) : allowSentence(c);
+    return `<div class="shelf" role="img" aria-label="${label}" data-shelf${S.filter ? ` data-filter="${S.filter}"` : ""}>${tiles}</div>`;
+  }
+  const digits = (n) => String(n).split("").map((d) => `<span class="dg"><span>${d}</span></span>`).join("");
+  const numeralHtml = (n) => `<p class="numeral" aria-hidden="true"><span data-roll>${digits(n)}</span>.</p>`;
+  function roll(el, to) {
+    const before = el.textContent, after = String(to);
+    if (!anim() || before.length !== after.length) { el.innerHTML = digits(to); return; }
+    el.querySelectorAll(".dg").forEach((dg, i) => {
+      if (before[i] === after[i]) return;
+      const old = dg.lastElementChild, nu = document.createElement("span");
+      nu.textContent = after[i];
+      dg.appendChild(nu);
+      old.animate([{ transform: "translateY(0)", opacity: 1 }, { transform: "translateY(-0.25em)", opacity: 0 }], { duration: 220, easing: EASE, fill: "forwards" }).onfinish = () => old.remove();
+      nu.animate([{ transform: "translateY(0.25em)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 220, easing: EASE });
+    });
+  }
+  function legendHtml(c) {
+    const key = (f, kind, label, n) => `<button type="button" class="key" data-action="filter" data-filter="${f}" aria-pressed="${S.filter === f}"><i class="t t--${kind}"><b></b></i><span>${label}</span><span class="key__n">${n}</span></button>`;
+    return `<div class="legend"><p class="legend__say">One square is one plan.</p>
+      <div class="keys" role="group" aria-label="Show in your plans">${key("started", "started", "Started", c.started)}${key("given", "given", "Not started", c.waiting)}<span class="key"><i class="t t--left"><b></b></i><span>Left</span></span></div></div>`;
+  }
+
+  /* ── Home ──────────────────────────────────────────────────────── */
+  function attentionItems() {
+    const items = [];
+    const waiting = VC.waiting();
+    waiting.filter((p) => p.state === "send_failed").forEach((p) => items.push({ p, dot: true, what: p.failure || "The email was not delivered.", act: "fix", label: "Fix the address" }));
+    waiting.filter((p) => p.state !== "send_failed" && p.weddingDate).forEach((p) => {
+      const since = p.state === "sent" ? `Sent ${VC.when(p.sent || p.made, { time: false })}` : `Made ${VC.when(p.made, { time: false })}`;
+      items.push({ p, what: `Wedding ${VC.shortDate(p.weddingDate)}. ${since}, not started yet.`, act: p.state === "sent" ? "resend" : "copy-row", label: p.state === "sent" ? "Send again" : "Copy link" });
+    });
+    return items.slice(0, 3);
+  }
+  function actHtml(a, label, p) {
+    return `<button type="button" class="act" data-action="${a}" data-plan="${p.id}" aria-label="${label} for ${esc(p.label)}"><span class="act__label">${label}</span>${ICON.check}</button>`;
+  }
+  function waitWords(p) {
+    const w = p.resendAvailableAt ? VC.minutesUntil(p.resendAvailableAt) : 0;
+    return w > 0 ? `Send again in ${w} min` : null;
+  }
+  function attentionHtml() {
+    if (!canAct()) return "";
+    const items = attentionItems();
+    const list = items.map((it) => {
+      const wait = it.act === "resend" ? waitWords(it.p) : null;
+      return `<li class="attn__item">${it.dot ? '<i class="dot" aria-hidden="true"></i>' : "<span></span>"}<div><p class="attn__names">${esc(it.p.label)}</p><p class="attn__what">${it.dot ? '<span class="sr">Not delivered. </span>' : ""}${esc(it.what)}</p></div>${wait ? `<span class="wait">${wait}</span>` : actHtml(it.act, it.label, it.p)}</li>`;
+    }).join("");
+    return `<section class="attn" aria-labelledby="attn-h" data-in style="--d:320ms">
+      <div class="attn__head"><h2 class="label em" id="attn-h">Needs you · ${items.length}</h2></div>
+      ${items.length ? `<ul class="attn__list">${list}</ul>` : '<p class="attn__none">Nothing needs you today.</p>'}
+    </section>`;
+  }
+  function allowHtml() {
+    const c = VC.counts();
+    return `<section class="allow" aria-labelledby="allow-h">
+      <h2 class="sr" id="allow-h">This year's plans</h2>
+      <div data-in style="--d:80ms">${numeralHtml(c.left)}</div>
+      <p class="allow__say" data-in style="--d:160ms" data-allowance-figure><span class="em">${c.given} of ${c.allowance}</span> given this year. <span class="em">${c.left} left.</span></p>
+      <p class="allow__more" data-in style="--d:160ms">The year renews on ${VC.longDate(F.venue.allowanceYear.renews)}. <a class="link" href="?state=account" data-nav="account">More plans are available at a reduced rate.</a></p>
+      <div class="allow__shelf">${shelfHtml()}</div>
+      <div data-in style="--d:240ms">${legendHtml(c)}</div>
+    </section>`;
+  }
+  function homeRows() {
+    let waiting = VC.waiting(), started = VC.started().slice(0, 3);
+    if (S.filter === "started") waiting = [];
+    if (S.filter === "given") started = [];
+    return { waiting, started };
+  }
+  function homeRegisterHtml() {
+    const c = VC.counts(), { waiting, started } = homeRows();
+    let r = 0;
+    const rows = (list) => list.map((p) => rowHtml(p, { first: r < 6 ? r++ : null })).join("");
+    const group = (key, title, list, o) => list.length ? `<section class="group" data-group="${key}" aria-labelledby="hg-${key}">
+        <div class="group__head"><h3 class="group__title" id="hg-${key}">${title}</h3><span class="group__n">${pad2(o.count ?? list.length)}</span><span class="group__note">${o.note}</span></div>
+        <ul>${rows(list)}</ul></section>` : "";
+    return `<section class="reg" aria-labelledby="reg-h" data-sheet-home>
+      <div class="reg__head"><h2 class="reg__title" id="reg-h">Your plans</h2><p class="label">${c.made} made · ${c.given} given this year</p><a class="link" href="?state=plans" data-nav="plans">All ${c.made} plans</a></div>
+      ${colsHtml()}
+      ${group("waiting", "Waiting to start", waiting, { note: "Not delivered first, then soonest wedding" })}
+      ${group("started", "Started lately", started, { count: c.started, note: `The latest ${word(started.length)} of ${c.started}` })}
+    </section>`;
+  }
+  function weekStripHtml() {
+    const wk = F.insights.week, on = wk.filter((d) => d.planning).length;
+    const label = wk.map((d) => `${VC.DAYS[VC.day(d.day).wd]}: ${d.planning ? "planning" : "fewer than three"}`).join(", ");
+    return `<section class="pulse" aria-labelledby="pulse-h">
+      <h2 class="label" id="pulse-h">This week</h2>
+      <div class="days" role="img" aria-label="${label}.">${wk.map((d) => `<span class="day${d.planning ? " is-on" : ""}"><i></i><span class="label">${VC.DAY[VC.day(d.day).wd][0]}</span></span>`).join("")}</div>
+      <p class="pulse__say">Your couples were planning on <span class="em">${on} of the last ${wk.length} days</span>. <a class="link" href="?state=insights" data-nav="insights">See insights</a></p>
+    </section>`;
+  }
+  const footHtml = (extra = "") => `<footer class="foot"><p>As of ${VC.DAYS[VC.day(VC.todayIso).wd]} ${VC.longDate(VC.todayIso)}, ${VC.clock(F.now)}.${extra}</p><p>You see what you entered and where each plan stands. What a couple plans inside it stays with them.</p></footer>`;
+  function homeHtml() {
+    const c = VC.counts();
+    return `<div class="view home${S.opening ? " opening" : ""}">
+      <div class="home__top">
+        <div class="home__left">
+          <p class="kicker" data-in style="--d:0ms">${esc(venue)} · ${dayKicker()}</p>
+          <h1 class="headline" data-head tabindex="-1" data-in style="--d:80ms"><span class="headline__soft">${greet()}.</span><span>Who is it for?</span></h1>
+          <form class="ask" data-form="ask" novalidate data-in style="--d:160ms">
+            <label class="sr" for="names">Their names</label>
+            <input class="field field--xl" id="names" name="names" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Their names, like Orla &amp; Conor" value="${esc(S.homeNames)}"${canGive() ? "" : " disabled"}>
+            <button class="btn btn--give btn--xl" type="submit"${canGive() ? "" : " disabled"}>Give a plan</button>
+          </form>
+          <p class="ask__note" data-in style="--d:160ms">They get a private wedding plan, with the compliments of ${esc(venue)}. <button type="button" class="link" data-action="several">Give several at once</button></p>
+          ${allowHtml()}
+        </div>
+        <div class="home__right">
+          <div class="home__stage g-ink" data-in style="--d:240ms">
+            <div class="stack-home"><i class="stack-home__back b2" aria-hidden="true"></i><i class="stack-home__back b1" aria-hidden="true"></i>${cardHtml({ label: S.homeNames, live: true })}</div>
+            <p class="stack-home__cap">The next one is plan ${c.given + 1} of ${c.allowance}.</p>
+          </div>
+          ${attentionHtml()}
+        </div>
+      </div>
+      ${homeRegisterHtml()}
+      ${weekStripHtml()}
+      ${footHtml()}
+    </div>`;
+  }
+
+  /* ── The register ──────────────────────────────────────────────── */
+  const colsHtml = () => '<div class="cols" aria-hidden="true"><span></span><span>Couple</span><span class="c-wed">Wedding</span><span class="c-given">Given</span><span>Standing</span><span>Time left</span><span class="c-nexth">Next step</span></div>';
+  function nextHtml(p) {
+    if (!canAct()) return "";
+    if (p.state === "send_failed") return actHtml("fix", "Fix the address", p);
+    if (p.state === "ready") return actHtml("copy-row", "Copy link", p);
+    if (p.state === "sent") { const w = waitWords(p); return w ? `<span class="wait">${w}</span>` : actHtml("resend", "Send again", p); }
+    return "";
+  }
+  function rowHtml(p, o = {}) {
+    const st = standing(p);
+    const wed = p.weddingDate ? VC.shortDate(p.weddingDate, { year: "always" }) : null;
+    const attrs = `${S.open === p.id ? ' data-open="true"' : ""}${S.fresh.includes(p.id) ? ' data-new="true"' : ""}${o.first != null ? ` data-first style="--r:${o.first}"` : ""}`;
+    return `<li class="row" data-row="${p.id}"${attrs}>
+      <a class="row__line" href="${urlFor({ view: "plans", open: p.id })}" data-open-plan="${p.id}"${S.open === p.id ? ' aria-current="true"' : ""}>
+        <span class="c-ix"><i class="mk mk--${kindOf(p)}" aria-hidden="true"></i><span aria-hidden="true">${p.id.slice(2)}</span></span>
+        <span class="c-couple"><span class="row__name">${esc(p.label)}</span><span class="row__sub sub-wed">${wed ? `Wedding ${wed}` : "No wedding date"}</span></span>
+        <span class="c-wed cell">${wed || '<span class="quiet">Not added</span>'}</span>
+        <span class="c-given cell">${givenWords(p)}</span>
+        <span class="c-stand"><span class="standing">${st.dot ? '<i class="dot" aria-hidden="true"></i>' : ""}${st.text}</span><span class="row__sub sub-given">${givenWords(p)}</span></span>
+        <span class="c-left">${termCell(p)}</span>
+      </a>
+      <span class="c-next">${nextHtml(p)}</span>
+    </li>`;
+  }
+  function winRange() {
+    const a = VC.addDays(VC.todayIso, S.win);
+    return [a, VC.addDays(a, 28)];
+  }
+  function sheetHtml() {
+    let w = VC.waiting(), s = VC.started(), x = VC.withdrawn();
+    if (S.win !== null) { const [a, b] = winRange(); const inW = (p) => p.weddingDate && p.weddingDate >= a && p.weddingDate < b; w = w.filter(inW); s = s.filter(inW); x = []; }
+    if (S.filter === "started") { w = []; x = []; }
+    if (S.filter === "given") { s = []; x = []; }
+    const group = (key, title, list, note) => list.length ? `<section class="group" data-group="${key}" aria-labelledby="g-${key}">
+        <div class="group__head"><h3 class="group__title" id="g-${key}">${title}</h3><span class="group__n">${pad2(list.length)}</span><span class="group__note">${note}</span></div>
+        <ul>${list.map((p) => rowHtml(p)).join("")}</ul></section>` : "";
+    const body = group("waiting", "Waiting to start", w, "Not delivered first, then soonest wedding") + group("started", "Started", s, "Latest first") + group("withdrawn", "Withdrawn", x, "Back on the shelf");
+    const c = VC.counts();
+    const empty = S.win !== null ? `<div class="empty-sheet"><p>No weddings in these four weeks.</p><p class="small"><button type="button" class="link" data-action="season-all">Show every plan</button></p></div>`
+      : `<div class="empty-sheet"><p>No plans here yet.</p></div>`;
+    return colsHtml() + (body || empty) + `<div class="total"><i class="dbl" aria-hidden="true"></i><p class="total__row"><span class="label">Total</span><span>${c.given} given this year · ${c.started} started · ${c.waiting} waiting to start${c.withdrawn ? ` · ${c.withdrawn} withdrawn` : ""}</span></p></div>`;
+  }
+
+  /* ── The season ahead ──────────────────────────────────────────── */
+  function seasonData() {
+    const start = VC.todayIso, end = F.venue.allowanceYear.renews, span = VC.daysBetween(start, end);
+    const live = F.plans.filter((p) => p.state !== "withdrawn");
+    const inYear = live.filter((p) => p.weddingDate && p.weddingDate >= start && p.weddingDate < end).sort((a, b) => a.weddingDate.localeCompare(b.weddingDate));
+    const later = live.filter((p) => p.weddingDate && p.weddingDate >= end).length;
+    const undated = live.filter((p) => !p.weddingDate).length;
+    return { start, end, span, inYear, later, undated };
+  }
+  function seasonCap(d) {
+    if (S.win !== null) {
+      const [a, b] = winRange();
+      const n = d.inYear.filter((p) => p.weddingDate >= a && p.weddingDate < b).length;
+      return `4 weeks from ${VC.shortDate(a)} · ${n} ${n === 1 ? "wedding" : "weddings"}`;
+    }
+    return `${d.inYear.length} weddings before ${VC.shortDate(d.end)} · ${d.later} later · ${d.undated} without a date`;
+  }
+  function seasonHtml() {
+    const d = seasonData();
+    const pct = (day) => (VC.daysBetween(d.start, day) / d.span * 100).toFixed(3) + "%";
+    const levels = [];
+    const marks = d.inYear.map((p) => {
+      const x = VC.daysBetween(d.start, p.weddingDate);
+      let l = 0;
+      while (levels[l] != null && x - levels[l] < 7) l += 1;
+      levels[l] = x;
+      return `<i class="sm sm--${kindOf(p)}" style="left:${pct(p.weddingDate)};--l:${l}"></i>`;
+    }).join("");
+    const lv = Math.max(1, levels.length);
+    let base = "";
+    for (let i = 1; i < d.span; i += 1) {
+      const day = VC.addDays(d.start, i), t = VC.day(day);
+      if (t.d === 1) base += `<i class="mo" style="left:${pct(day)}"></i><span class="ml" style="left:${pct(day)}">${VC.MON[t.m]}</span>`;
+      else if (t.wd === 1) base += `<i class="wk" style="left:${pct(day)}"></i>`;
+    }
+    const max = d.span - 28;
+    return `<section class="season" aria-labelledby="season-h">
+      <div class="season__head"><h2 class="label em" id="season-h">The season ahead</h2><p class="label season__cap${S.win !== null ? " is-on" : ""}" data-season-cap>${seasonCap(d)}</p><button type="button" class="link" data-action="season-all"${S.win === null ? " hidden" : ""}>Show all</button><span class="season__hint" data-season-hint${S.win === null ? "" : " hidden"}>Drag the window to see four weeks at a time</span></div>
+      <div class="season__scroll"><div class="season__ruler" style="--lv:${lv}" data-season>
+        <div class="season__marks" role="img" aria-label="${seasonCap(d)}.">${marks}</div>
+        <i class="season__line" aria-hidden="true"></i>
+        <div class="season__base" aria-hidden="true">${base}<i class="today" style="left:0"></i><span class="tl" style="left:0">Today</span><i class="end" style="left:calc(100% - 1px)"></i><span class="el" style="left:100%">Renews ${VC.shortDate(d.end)}</span></div>
+          <span class="season__band${S.win === null ? "" : " is-on"}" data-band style="left:${pct(VC.addDays(d.start, S.win ?? 0))};width:${(28 / d.span * 100).toFixed(3)}%" aria-hidden="true"></span>
+        <input class="season__scrub" type="range" min="0" max="${max}" step="7" value="${S.win ?? 0}" aria-label="Show the weddings in a four-week window" aria-valuetext="${esc(seasonCap(d))}" data-scrub>
+      </div></div>
+    </section>`;
+  }
+  function sizeScrub() {
+    const input = app.querySelector("[data-scrub]");
+    if (!input) return;
+    const d = seasonData();
+    input.style.setProperty("--tw", (input.clientWidth * 28 / d.span).toFixed(2) + "px");
+    const end = app.querySelector(".season__base > .el");
+    if (!end) return;
+    const stop = end.getBoundingClientRect().left - 16;
+    const tl = app.querySelector(".season__base > .tl");
+    const start = tl ? tl.getBoundingClientRect().right + 12 : -Infinity;
+    app.querySelectorAll(".season__base > .ml").forEach((m) => { m.style.visibility = ""; const r = m.getBoundingClientRect(); if (r.right > stop || r.left < start) m.style.visibility = "hidden"; });
+  }
+
+  /* ── Plans and the open plan ───────────────────────────────────── */
+  function plansHtml() {
+    const c = VC.counts();
+    const open = S.open ? VC.plan(S.open) : null;
+    return `<div class="plans${open ? " plans--open" : ""}">
+      <div class="plans__main">
+        <p class="kicker">Plans · ${c.given} given this year</p>
+        <h1 class="headline headline--work" data-head tabindex="-1">Every plan, and how long it runs.</h1>
+        ${canAct() ? seasonHtml() : ""}
+        <section class="reg${open ? " reg--narrow" : ""}" aria-label="Every plan" data-sheet>${sheetHtml()}</section>
+        ${footHtml()}
+      </div>
+      ${open ? sideHtml(open) : ""}
+    </div>`;
+  }
+  function ticketHtml(p) {
+    const link = VC.redeemLink(p);
+    return `<div class="ticket">
+      <p class="ticket__v ticket__v--code"><span class="sr">Code: </span>${esc(p.code)}</p>
+      <p class="ticket__v ticket__link"><span class="sr">Link: </span>${esc(link.replace(p.code, ""))}<wbr>${esc(p.code)}</p>
+      <div class="side__acts"><button type="button" class="btn btn--sm" data-action="copy" data-copy="link" data-plan="${p.id}"><span class="act__label">Copy link</span>${ICON.check}</button><button type="button" class="btn btn--sm" data-action="copy" data-copy="code" data-plan="${p.id}"><span class="act__label">Copy code</span>${ICON.check}</button></div>
+    </div>`;
+  }
+  function sideLede(p) {
+    if (p.state === "send_failed") return `The email to ${esc(p.email)} was not delivered.`;
+    if (p.state === "sent") return `Sent by email ${VC.when(p.sent || p.made)}. Not started yet.`;
+    if (p.state === "ready") return `Ready to hand over since ${VC.when(p.made, { time: false })}. Not started yet.`;
+    if (p.state === "redeemed") return `Started ${VC.shortDate(p.redeemed, { year: "always" })}. The plan is theirs now.`;
+    return `Withdrawn ${VC.when(p.withdrawn, { time: false })}${p.withdrawnBy ? ` by ${esc(p.withdrawnBy)}` : ""}.`;
+  }
+  function historyHtml(p) {
+    const time = p.state !== "redeemed";
+    const step = (dot, text, extra = "") => `<li>${dot}<div><p>${text}</p>${extra}</div></li>`;
+    const ok = `<i class="tdot">${ICON.tick}</i>`;
+    const items = [step(ok, `Made ${VC.when(p.made, { time })} <span class="by">by ${esc(p.by)}</span>`)];
+    if (p.delivery === "email") {
+      if (p.state === "send_failed") items.push(step('<i class="tdot tdot--bad" aria-hidden="true"></i>', `Not delivered to ${esc(p.email)}, ${VC.when(p.failed || p.made, { time })}. <span class="by">${esc(p.failure || "")}</span>`, canAct() ? fixHtml(p) : ""));
+      else if (p.sent) items.push(step(ok, `Sent by email to ${esc(p.email)}, ${VC.when(p.sent, { time })}`, canAct() && p.state === "sent" ? resendHtml(p) : ""));
+    } else items.push(step(ok, "Ready to hand over with the link or code"));
+    if (p.state === "withdrawn") items.push(step(ok, `Withdrawn ${VC.when(p.withdrawn, { time })} <span class="by">by ${esc(p.withdrawnBy || "")}</span>`));
+    else if (p.state === "redeemed") items.push(step(ok, `Started ${VC.shortDate(p.redeemed)}`));
+    else items.push(step('<i class="tdot tdot--todo" aria-hidden="true"></i>', '<span class="by">Not started yet</span>'));
+    return `<section class="side__sec" style="--s:1" aria-labelledby="hist-h"><h3 class="label" id="hist-h">So far</h3><ol class="trail">${items.join("")}</ol></section>`;
+  }
+  function resendHtml(p) {
+    const w = waitWords(p);
+    return w ? `<div class="trail__act"><button type="button" class="btn btn--sm" disabled aria-describedby="resend-note">${w}</button></div><p class="trail__note" id="resend-note">A plan can be sent again an hour after it was last sent.</p>`
+      : `<div class="trail__act"><button type="button" class="btn btn--sm" data-action="resend" data-plan="${p.id}"><span class="act__label">Send again</span>${ICON.check}</button></div>`;
+  }
+  function fixHtml(p) {
+    if (S.edit === "address") return `<form class="inline-form" data-form="address" novalidate><label class="fld__label" for="address">Their email address</label><input class="field" id="address" type="email" autocomplete="off" spellcheck="false" value="${esc(S.editValue)}" aria-describedby="address-error"${S.editError ? ' aria-invalid="true"' : ""}><p class="fld__error" id="address-error"${S.editError ? "" : " hidden"}><i class="dot" aria-hidden="true"></i><span>${esc(S.editError)}</span></p><div class="side__acts"><button class="btn btn--solid" type="submit">Send to this address</button><button class="btn" type="button" data-action="cancel-edit">Cancel</button></div></form>`;
+    return `<div class="trail__act"><button type="button" class="btn btn--sm btn--solid" data-action="fix" data-plan="${p.id}">Fix the address</button></div><p class="trail__note">Check the address with them and send it again, or hand it over with the link and code.</p>`;
+  }
+  function bigTermHtml(t) {
+    const [n, u] = figOf(t);
+    const months = [];
+    for (let i = 0; i < 18; i += 6) { const day = VC.addDays(t.start, Math.round(i * 30.44)); months.push(VC.MON[VC.day(day).m] + " " + String(VC.day(day).y).slice(2)); }
+    months.push(VC.MON[VC.day(t.end).m] + " " + String(VC.day(t.end).y).slice(2));
+    return `<section class="side__sec" style="--s:0" aria-labelledby="term-h"><h3 class="label" id="term-h">How long it runs</h3>
+      <p class="bigterm bigterm__fig">${n}<span class="u"> ${u}</span></p>
+      <div class="bigruler" aria-hidden="true">${ticks(t)}</div>
+      <div class="bigruler__l" aria-hidden="true">${months.map((m) => `<span class="label">${m}</span>`).join("")}</div>
+      <p class="side__p">Runs until at least ${VC.longDate(t.end)}: ${TERM_MONTHS} months from the day they started, ${VC.longDate(t.start)}.</p></section>`;
+  }
+  function handSecHtml(p) {
+    if (!["sent", "ready", "send_failed"].includes(p.state) || !canAct()) return "";
+    return `<section class="side__sec" style="--s:2" aria-labelledby="hand-h"><h3 class="label" id="hand-h">Hand it over</h3>${ticketHtml(p)}</section>`;
+  }
+  function endHtml(p) {
+    const fine = '<p class="side__fine">You see what you entered and where this plan stands. What they plan inside it is theirs, and is never shown here.</p>';
+    if (p.state === "redeemed") {
+      const share = p.sharedTimeline ? `<p class="side__p">They chose to share their timeline with ${esc(venue)} on ${VC.shortDate(p.sharedTimeline.since)}.</p><div class="side__acts"><button type="button" class="btn" data-action="timeline">Open their timeline</button></div>`
+        : `<p class="side__p">Nothing. Sharing is their choice.</p>`;
+      return `<section class="side__sec" style="--s:3" aria-labelledby="share-h"><h3 class="label" id="share-h">Shared with you</h3>${share}<p class="side__p">This plan has started, so it cannot be withdrawn.</p></section>${fine}`;
+    }
+    if (p.state === "withdrawn") return `<section class="side__sec" style="--s:3"><p class="side__p">Their link and code no longer work. This plan is back on your shelf.</p></section>${fine}`;
+    if (!canAct()) return fine;
+    const body = S.confirm
+      ? `<div class="confirm" role="group" aria-labelledby="confirm-h"><h4 id="confirm-h">Withdraw this plan?</h4><p class="side__p">Their link and code stop working, and this cannot be undone. The plan goes back on your shelf.</p><div class="side__acts"><button type="button" class="btn btn--solid" data-action="confirm-withdraw" data-plan="${p.id}">Withdraw plan</button><button type="button" class="btn" data-action="keep">Keep it</button></div></div>`
+      : `<p class="side__p">If this plan should not have been given, withdraw it. Their link and code stop working, and the plan goes back on your shelf.</p><div class="side__acts"><button type="button" class="btn" data-action="withdraw" data-plan="${p.id}">Withdraw this plan</button></div>`;
+    return `<section class="side__sec" style="--s:3" aria-labelledby="take-h"><h3 class="label" id="take-h">Take it back</h3>${body}</section>${fine}`;
+  }
+  function sideHtml(p, o = {}) {
+    const t = VC.term(p);
+    const kick = { send_failed: "Not delivered", sent: "Waiting to start", ready: "Waiting to start", redeemed: "Started", withdrawn: "Withdrawn" }[p.state];
+    const how = p.delivery === "email" ? "By email" : "By hand";
+    let third = `<div><dt class="label">Runs</dt><dd>${TERM_MONTHS} months from the day they start</dd></div>`;
+    if (p.state === "redeemed") third = `<div><dt class="label">Started</dt><dd>${VC.longDate(p.redeemed)}</dd></div>`;
+    if (p.state === "withdrawn") third = `<div><dt class="label">Withdrawn</dt><dd>${VC.longDate(VC.dayOf(p.withdrawn))}</dd></div>`;
+    return `<aside class="side${o.enter ? " is-in" : ""}" data-panel aria-labelledby="side-h">
+      <div class="side__head g-ink">
+        <div class="side__bar"><p class="label">Plan ${p.id.slice(2)} · ${kick}</p><button type="button" class="close" data-action="close"><span class="close-l">Close</span>${ICON.x.replace("<svg", '<svg class="close-l"')}<span class="back-l">${ICON.back}</span><span class="back-l">All plans</span></button></div>
+        <h2 class="side__names" id="side-h" tabindex="-1">${esc(p.label)}</h2>
+        <p class="side__lede">${p.state === "send_failed" ? '<i class="dot" aria-hidden="true"></i> ' : ""}${sideLede(p)}</p>
+      </div>
+      <div class="side__body">
+        <div class="side__top">
+          <div class="side__card">${cardHtml({ label: p.label, date: p.weddingDate })}</div>
+          <dl class="facts">
+            <div><dt class="label">Wedding</dt><dd>${p.weddingDate ? VC.longDate(p.weddingDate) : "Not added"}</dd></div>
+            <div><dt class="label">Given</dt><dd>${how}</dd></div>
+            ${third}
+          </dl>
+        </div>
+        ${t ? bigTermHtml(t) : ""}
+        ${historyHtml(p)}
+        ${handSecHtml(p)}
+        ${endHtml(p)}
+      </div>
+    </aside>`;
+  }
+
+  /* ── Give ──────────────────────────────────────────────────────── */
+  const giveHead = (label) => (String(label || "").trim() ? `A plan for ${esc(String(label).trim())}.` : "Who is it for?");
+  function weddingEcho(text) {
+    const d = parseDay(text);
+    if (d === null) return "Optional. It sits beside their names in your plans. It does not change how long their plan runs.";
+    if (d === false) return "Write it like 10 June 2028.";
+    return `${VC.fullDate(d)}. It sits beside their names and does not change how long their plan runs.`;
+  }
+  function switchHtml(byHand) {
+    return `<fieldset class="switch" data-switch>
+      <legend class="fld__label">How should it reach them?</legend>
+      <div class="switch__track" data-track>
+        <label class="switch__opt"><input type="radio" name="how" value="email"${byHand ? "" : " checked"}><span>Email it to them</span></label>
+        <label class="switch__opt"><input type="radio" name="how" value="code"${byHand ? " checked" : ""}><span>Hand it over yourself</span></label>
+        <span class="switch__thumb" aria-hidden="true"><span class="switch__ink"><span>Email it to them</span><span>Hand it over yourself</span></span></span>
+      </div>
+      <p class="fld__hint" data-how-hint>${byHand ? "A link and a code to copy, text or print." : "We send it today, with one button to start."}</p>
+    </fieldset>`;
+  }
+  function giveFormHtml() {
+    const d = S.draft, c = VC.counts(), byHand = d.how === "code";
+    return `<p class="kicker">Giving a plan · plan ${c.given + 1} of ${c.allowance}</p>
+      <h1 class="headline headline--work" data-head tabindex="-1" data-give-head>${giveHead(d.label)}</h1>
+      <form class="form" data-form="give" novalidate>
+        <div class="fld"><label class="fld__label" for="names">Their names</label><input class="field" id="names" name="names" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Orla &amp; Conor" value="${esc(d.label)}" aria-describedby="names-error"><p class="fld__error" id="names-error" hidden></p></div>
+        <div class="fld"><label class="fld__label" for="wedding">Wedding date <span class="fld__opt">Optional</span></label><input class="field" id="wedding" name="wedding" type="text" autocomplete="off" placeholder="10 June 2028" value="${esc(d.wedding)}" aria-describedby="wedding-hint wedding-error"><p class="fld__hint" id="wedding-hint" data-wedding-echo>${weddingEcho(d.wedding)}</p><p class="fld__error" id="wedding-error" hidden></p></div>
+        ${switchHtml(byHand)}
+        <div class="fld" data-email-field${byHand ? " hidden" : ""}><label class="fld__label" for="email">Their email address</label><input class="field" id="email" name="email" type="email" autocomplete="off" spellcheck="false" placeholder="orla@example.com" value="${esc(d.email)}" aria-describedby="email-error"${byHand ? " disabled" : ""}><p class="fld__error" id="email-error" hidden></p></div>
+        <div class="form__go"><button class="btn btn--give" type="submit" data-send>${byHand ? "Make plan" : "Send plan"}</button><button class="btn" type="button" data-action="cancel">Cancel</button></div>
+        <p class="form__note">This uses 1 of your ${c.left} plans left. It runs ${TERM_MONTHS} months from the day they start.</p>
+      </form>`;
+  }
+  function severalLines() { return S.several.split("\n").map((l) => l.trim()).filter(Boolean); }
+  function severalSum() {
+    const n = severalLines().length, c = VC.counts();
+    if (!n) return "One couple on each line, up to 25 at a time.";
+    return `${n} ${n === 1 ? "couple" : "couples"}. This uses ${n} of your ${c.left} plans left.`;
+  }
+  function severalHtml() {
+    const c = VC.counts();
+    return `<p class="kicker">Giving several plans · ${c.left} left</p>
+      <h1 class="headline headline--work" data-head tabindex="-1">Who are they for?</h1>
+      <p class="body give__lede">Each couple gets their own plan, ready to hand over as a link and a code.</p>
+      <form class="form" data-form="several" novalidate>
+        <div class="fld"><label class="fld__label" for="several">Their names, one couple on each line</label><textarea class="field field--area" id="several" rows="6" spellcheck="false" aria-describedby="several-sum several-error" placeholder="Orla &amp; Conor&#10;Aoife &amp; Darragh">${esc(S.several)}</textarea><p class="fld__hint" id="several-sum" data-several-sum>${severalSum()}</p><p class="fld__error" id="several-error" hidden></p></div>
+        <div class="form__go"><button class="btn btn--give" type="submit">Make plans</button><button class="btn" type="button" data-action="cancel">Cancel</button></div>
+        <p class="form__note">To email a plan, or to add a wedding date, <button type="button" class="link" data-action="one">give it on its own</button>.</p>
+      </form>`;
+  }
+  function mailHtml(d) {
+    const label = String(d.label || "").trim();
+    return `<article class="mail" aria-label="The email they receive">
+      <dl class="mail__head">
+        <div class="mail__row"><dt>From</dt><dd>Signal Studio for ${esc(venue)}</dd></div>
+        <div class="mail__row"><dt>To</dt><dd data-echo-email>${esc(String(d.email || "").trim() || "Their address")}</dd></div>
+        <div class="mail__row"><dt>Subject</dt><dd>Your wedding plan, with the compliments of ${esc(venue)}</dd></div>
+      </dl>
+      <div class="mail__body">
+        <p class="label">With the compliments of ${esc(venue)}</p>
+        <p class="mail__hi"><span data-echo-names>${esc(label || "Their names")}</span>,</p>
+        <p class="mail__p">${esc(venue)} has given you a private wedding plan. It is yours: nobody at ${esc(venue)} can see what you plan unless you choose to share it.</p>
+        <span class="mail__btn">Start your plan</span>
+        <p class="mail__fine">It runs ${TERM_MONTHS} months from the day you start. Sent by Signal Studio for ${esc(venue)}.</p>
+      </div>
+    </article>`;
+  }
+  function stageHtml() {
+    const d = S.draft, byHand = d.how === "code" || S.mode === "several";
+    const front = byHand ? "card" : S.face;
+    const label = S.mode === "several" ? (severalLines()[0] || "") : d.label;
+    return `<aside class="give__stage g-ink" aria-labelledby="stage-h">
+      <div class="stage__bar"><h2 class="label" id="stage-h">What they receive</h2>
+        <div class="tabs" role="group" aria-label="Show">
+          <button type="button" class="tab" data-face="email" aria-pressed="${front === "email"}"${byHand ? " disabled" : ""}>Email</button>
+          <button type="button" class="tab" data-face="card" aria-pressed="${front === "card"}">Card</button>
+        </div></div>
+      <div class="stack" data-front="${front}">
+        <div class="face face--email g-paper" data-face-el="email"${front !== "email" ? ' aria-hidden="true" inert' : ""}>${mailHtml(d)}<i class="face__dim"></i></div>
+        <div class="face face--card" data-face-el="card"${front !== "card" ? ' aria-hidden="true" inert' : ""}>${cardHtml({ label, date: S.mode === "several" ? null : (parseDay(d.wedding) || null), live: true })}<i class="face__dim"></i></div>
+      </div>
+      <p class="stage__cap" data-stage-cap>${byHand ? "Print it for the welcome pack, or text them the link." : "The card arrives inside the email. Switch to see the email."}</p>
+    </aside>`;
+  }
+  function giveHtml() {
+    const p = S.given ? VC.plan(S.given) : null;
+    return `<div class="view give">
+      <div class="give__main" data-give-main>${p ? givenMainHtml(p) : S.mode === "several" ? severalHtml() : giveFormHtml()}</div>
+      ${stageHtml()}
+    </div>`;
+  }
+  function givenMainHtml(p, o = {}) {
+    const c = VC.counts(), byHand = p.delivery === "code";
+    const no = c.given;
+    const left = o.pending != null ? c.left + 1 : c.left;
+    return `<p class="kicker">Given · plan ${no} of ${c.allowance}</p>
+      <h1 class="headline" data-head tabindex="-1">${byHand ? "Made for" : "Sent to"} ${esc(p.label)}.</h1>
+      <p class="body-lg given__lede">${byHand ? `Hand them the link or the code. Their plan runs ${TERM_MONTHS} months from the day they start.` : `Their plan is on its way to ${esc(p.email)}. It runs ${TERM_MONTHS} months from the day they start.`}</p>
+      ${byHand ? `<section class="side__sec" aria-labelledby="gh-h"><h3 class="label" id="gh-h">Hand it over</h3>${ticketHtml(p)}</section>` : ""}
+      <div class="given__allow">
+        ${numeralHtml(left)}
+        <p class="unit">Plans left of ${c.allowance} this year</p>
+        ${shelfHtml({ pending: o.pending })}
+      </div>
+      <div class="form__go" style="margin-top:28px"><button type="button" class="btn btn--give" data-action="another">Give another</button><a class="btn" href="${urlFor({ view: "plans", open: p.id })}" data-open-plan="${p.id}">See their plan</a></div>
+      <div class="given__line${o.pending != null ? "" : " is-written"}" data-given-line><p class="label">Written in your plans</p>
+        <div class="wline"><i class="mk mk--given" aria-hidden="true"></i><div><p class="wline__name">${esc(p.label)}</p><p class="wline__sub">${standing(p).text} · ${givenWords(p)}${p.weddingDate ? ` · Wedding ${VC.shortDate(p.weddingDate, { year: "always" })}` : ""}</p></div><span class="term__until">${TERM_MONTHS} months from their start</span></div></div>`;
+  }
+
+  /* ── Insights ──────────────────────────────────────────────────── */
+  function insightsHtml() {
+    const I = F.insights, wk = I.week, on = wk.filter((d) => d.planning).length;
+    const c = VC.counts(), del = VC.byDelivery(), typ = VC.typicalDaysToStart();
+    const days = wk.map((x) => { const t = VC.day(x.day); return `<li class="wd${x.planning ? " is-on" : ""}"><span class="wd__d">${t.d} ${VC.MON[t.m]}</span><span class="wd__foot">${x.planning ? "" : '<span class="wd__few">Fewer than 3</span>'}<span class="wd__n">${VC.DAY[t.wd]}</span></span></li>`; }).join("");
+    const dayLabel = wk.map((x) => `${VC.fullDate(x.day)}: ${x.planning ? "three or more couples planning" : "fewer than three"}`).join("; ");
+    /* Each week: the last four whole weeks, then the week still running. */
+    const whole = I.weeks.filter((w) => !w.partial).slice(-4), running = I.weeks.filter((w) => w.partial);
+    const tilesOf = (n) => Array.from({ length: n }, () => "<i></i>").join("");
+    const stk = (w) => {
+      const n = w.withheld ? null : VC.showCount(w.couples);
+      if (n === null) return `<li class="stk"><span class="stk__held">Fewer than ${VC.MIN_COUPLES}${w.partial ? " so far" : ""}</span><span class="tiles tiles--held"></span><span class="stk__l">${VC.shortDate(w.start)}</span></li>`;
+      return `<li class="stk"><span class="stk__n">${n}</span><span class="tiles">${tilesOf(n)}</span><span class="stk__l">${VC.shortDate(w.start)}</span></li>`;
+    };
+    const lastWhole = whole[whole.length - 1];
+    /* Given so far, by week since joining. */
+    const gw = []; for (let ws = F.venue.since; ws <= VC.todayIso; ws = VC.addDays(ws, 7)) { const we = VC.addDays(ws, 7); gw.push({ ws, n: F.plans.filter((p) => p.state !== "withdrawn" && VC.dayOf(p.made) < we).length }); }
+    const gmax = Math.max(1, ...gw.map((g) => g.n));
+    /* Started against waiting. */
+    const r = VC.rate(c.started, c.given);
+    const row23 = (n, st) => Array.from({ length: n }, (_, i) => `<i class="${i < st ? "st" : "gv"}"></i>`).join("");
+    /* How plans were given. Started is split by way only when both ways can
+       be shown, or the smaller could be worked out from the total. */
+    const both = del.email.rate && del.code.rate;
+    const dl = (label, x) => {
+      const rr = both ? x.rate : null;
+      const tiles = rr ? row23(x.given, rr.numerator) : Array.from({ length: x.given }, () => '<i class="nt"></i>').join("");
+      const words = rr ? `${x.given} given, ${rr.numerator} started` : x.given >= VC.MIN_COUPLES ? `${x.given} given` : x.given ? `Fewer than ${word(VC.MIN_COUPLES)} given` : "None given yet";
+      return `<div class="dl"><p class="label">${label}</p><div class="row23" aria-hidden="true">${x.given >= VC.MIN_COUPLES ? tiles : ""}</div><p class="dl__say">${words}</p></div>`;
+    };
+    const dlNote = both ? "" : `<p class="ins__say">How many started each way stays hidden while one way has too few couples. Otherwise the smaller number could be worked out from the total.</p>`;
+    /* Days from given to started, in buckets small numbers cannot hide in. */
+    const dd = F.plans.filter((p) => p.state === "redeemed").map((p) => VC.daysBetween(VC.dayOf(p.made), p.redeemed));
+    const buckets = [["Same day", (n) => n === 0], ["Next day", (n) => n === 1], ["2 days", (n) => n === 2], ["3 or more", (n) => n >= 3]].map(([l, f]) => [l, dd.filter(f).length]);
+    const bucketHtml = ([l, n]) => {
+      const shown = VC.showCount(n);
+      if (shown === null) return `<li class="stk"><span class="stk__held">Fewer than ${VC.MIN_COUPLES}</span><span class="tiles tiles--held"></span><span class="stk__l">${l}</span></li>`;
+      return `<li class="stk"><span class="stk__n">${shown}</span><span class="tiles">${tilesOf(shown)}</span><span class="stk__l">${l}</span></li>`;
+    };
+    /* Time left on started plans. */
+    const lefts = {}; VC.started().forEach((p) => { const t = VC.term(p); lefts[t.monthsLeft] = (lefts[t.monthsLeft] || 0) + 1; });
+    const ms = Object.keys(lefts).map(Number);
+    const lo = Math.min(...ms), hi = Math.max(...ms);
+    let spread = '<i class="spread__base"></i>';
+    for (let m = 0; m <= 18; m += 1) {
+      spread += `<i class="spread__tick${m % 6 === 0 ? " is-q" : ""}" style="left:calc(${(m / 18 * 100).toFixed(3)}% - ${m === 18 ? 1 : 0}px)"></i>`;
+      if (m % 6 === 0) spread += `<span class="spread__lab${m === 0 ? " is-0" : m === 18 ? " is-18" : ""}" style="left:${(m / 18 * 100).toFixed(3)}%">${m === 0 ? "Ends now" : m === 18 ? "18 months left" : m + " months"}</span>`;
+    }
+    Object.entries(lefts).forEach(([m, n]) => {
+      const shown = VC.showCount(n);
+      spread += `<span class="spread__stk" style="left:${(m / 18 * 100).toFixed(3)}%">${shown === null ? `<span class="stk__held">Fewer than ${VC.MIN_COUPLES}</span>` : `<span class="stk__n">${shown}</span><span class="tiles">${tilesOf(shown)}</span>`}</span>`;
+    });
+    const still = VC.daysBetween(I.completeThrough, VC.todayIso);
+    return `<div class="view">
+      <p class="kicker">Insights · all your couples together</p>
+      <h1 class="headline" data-head tabindex="-1">Couples were planning on ${on} of the last ${wk.length} days.</h1>
+      <ol class="week7" role="img" aria-label="${dayLabel}.">${days}</ol>
+      <div class="week7__key"><span class="kk"><i class="on"></i>Three or more couples used their plans that day</span><span class="kk"><i></i>Fewer than three, so the day stays empty</span></div>
+      <div class="ins">
+        <section class="ins__sec" aria-labelledby="i-weeks"><h2 class="label" id="i-weeks">Each week</h2>
+          <p class="ofig">${VC.showCount(lastWhole.couples) ?? "Few"}<span class="u"> couples, week of ${VC.shortDate(lastWhole.start)}</span></p>
+          <p class="ins__say">Couples who used their plan at least once in the week. One square is one couple.</p>
+          <ol class="stacks" aria-label="Couples planning in each of the last four whole weeks">${whole.map(stk).join("")}${running.map(stk).join("")}</ol></section>
+        <section class="ins__sec" aria-labelledby="i-started"><h2 class="label" id="i-started">Started</h2>
+          <p class="ofig">${r ? `${r.numerator} of ${r.denominator}` : `${c.given}`}<span class="u"> ${r ? "couples have started" : "given"}</span></p>
+          <p class="ins__say">A couple starts when they first open their plan with its link or code. ${typ === null ? "" : `Half start within ${typ} ${typ === 1 ? "day" : "days"} of being given it.`}</p>
+          <div class="row23" role="img" aria-label="${c.started} started, ${c.waiting} waiting to start">${row23(c.given, c.started)}</div>
+          <div class="week7__key"><span class="kk"><i class="st"></i>Started</span><span class="kk"><i class="gv"></i>Not started yet</span></div>
+          <h3 class="label dlv__h">How they were given</h3>
+          <div class="dlv">${dl("By email", del.email)}${dl("By hand", del.code)}</div>${dlNote}</section>
+        <section class="ins__sec ins__sec--4" aria-labelledby="i-given"><h2 class="label" id="i-given">Given so far</h2>
+          <p class="ofig">${gw[gw.length - 1].n}<span class="u"> in ${gw.length} weeks</span></p>
+          <ol class="bars" aria-label="Plans given so far, by week">${gw.map((g, i) => `<li class="bar${i === gw.length - 1 ? " is-last" : ""}" style="--h:${(g.n / gmax).toFixed(3)}"><span class="bar__n">${g.n}</span><i class="bar__b"></i><span class="stk__l"${i === 0 || i === gw.length - 1 ? "" : " aria-hidden=\"true\""}>${i === 0 || i === gw.length - 1 ? VC.shortDate(g.ws) : "&#8203;"}</span></li>`).join("")}</ol></section>
+        <section class="ins__sec ins__sec--8" aria-labelledby="i-days"><h2 class="label" id="i-days">From given to started</h2>
+          <p class="ofig">${typ ?? "Too few"}<span class="u"> ${typ === null ? "to show yet" : typ === 1 ? "day is typical" : "days is typical"}</span></p>
+          <p class="ins__say">Whole days from a plan being given to the couple starting it.</p>
+          <ol class="stacks" aria-label="Couples by whole days from given to started">${buckets.map(bucketHtml).join("")}</ol></section>
+        <section class="ins__sec ins__sec--12" aria-labelledby="i-left"><h2 class="label" id="i-left">Time left on started plans</h2>
+          <p class="ofig">${lo === hi ? lo : `${lo} to ${hi}`}<span class="u"> months left on every started plan</span></p>
+          <p class="ins__say">Each plan runs ${TERM_MONTHS} months from the day its couple started, at least. One square is one couple.</p>
+          <div class="spread" aria-hidden="true">${spread}</div></section>
+      </div>
+      <div class="never"><h2 class="label em">What is never shown</h2><p>This page counts your couples together. It never shows what one couple did or when, and never anything inside a plan. A number smaller than ${word(VC.MIN_COUPLES)} is held back, so nobody can be picked out.</p></div>
+      ${footHtml(` Counted to the end of ${VC.DAYS[VC.day(I.completeThrough).wd]} ${VC.shortDate(I.completeThrough)}.${I.incomplete && still > 0 ? ` The last ${still === 1 ? "day is" : `${word(still)} days are`} still being counted.` : ""}`)}
+    </div>`;
+  }
+
+  /* ── Team and Account, drawn plainly ───────────────────────────── */
+  function teamHtml() {
+    return `<div class="view">
+      <p class="kicker">Team · ${F.staff.length} people</p>
+      <h1 class="headline headline--work" data-head tabindex="-1">Owners share the keys.</h1>
+      <p class="body give__lede">An owner can invite a coordinator, a viewer or another owner. A venue always keeps one owner.</p>
+      <ul class="ledger">${F.staff.map((s) => `<li class="ledger__row"><span class="ledger__name">${esc(s.name)}${s.id === me.id ? ' <span class="quiet">you</span>' : ""}</span><span class="cell">${VC.ROLE_WORDS[s.role].name}</span><span class="cell">Since ${VC.shortDate(s.joined)}</span></li>`).join("")}
+        ${F.invitations.map((v) => `<li class="ledger__row"><span class="ledger__name">${esc(v.email)}</span><span class="cell">Invited as ${v.role}</span><span class="cell">${VC.when(v.sent, { time: false })}, not joined yet</span></li>`).join("")}</ul>
+      <p class="small" style="margin-top:16px">Only owners can invite people or change what they can do.</p>
+      ${footHtml()}
+    </div>`;
+  }
+  function accountHtml() {
+    const c = VC.counts();
+    return `<div class="view">
+      <p class="kicker">Account · ${esc(venue)}</p>
+      <h1 class="headline headline--work" data-head tabindex="-1">Active since ${VC.longDate(F.venue.since)}.</h1>
+      <ul class="ledger">
+        <li class="ledger__row"><span class="ledger__name">This year</span><span class="cell">${allowSentence(c)}</span><span class="cell">Renews ${VC.longDate(F.venue.allowanceYear.renews)}</span></li>
+        <li class="ledger__row"><span class="ledger__name">More plans</span><span class="cell">More plans are available at a reduced rate.</span><span class="cell">An owner can ask Signal Studio.</span></li>
+      </ul>
+      <p class="small" style="margin-top:16px">Only owners can change the account.</p>
+      ${footHtml()}
+    </div>`;
+  }
+
+  /* ── Paint ─────────────────────────────────────────────────────── */
+  function viewHtml() {
+    if (S.view === "home") return homeHtml();
+    if (S.view === "give") return giveHtml();
+    if (S.view === "plans") return plansHtml();
+    if (S.view === "insights") return insightsHtml();
+    if (S.view === "team") return teamHtml();
+    return accountHtml();
+  }
+  const host = () => app.querySelector("[data-view]");
+  function afterPaint() {
+    syncSwitch(false);
+    sizeScrub();
+    moveBars();
+  }
+  function paint(o = {}) {
+    const h = host();
+    h.innerHTML = viewHtml();
+    if (o.arrive && anim()) { h.classList.remove("arrive"); void h.offsetWidth; h.classList.add("arrive"); }
+    const side = h.querySelector(".side");
+    if (side && o.side && anim()) side.classList.add("is-in");
+    paintChrome();
+    afterPaint();
+    if (S.view === "plans" && S.fresh.length) setTimeout(() => { S.fresh = []; }, 0);
+  }
+  function focusHead() {
+    const head = app.querySelector("[data-head]");
+    if (head) head.focus({ preventScroll: true });
+  }
+  function go(view, o = {}) {
+    const leaving = host().firstElementChild;
+    S.view = view;
+    S.open = view === "plans" ? (o.open ?? null) : null;
+    S.confirm = false;
+    if (!o.keepEdit) { S.edit = null; S.editError = ""; }
+    if (view !== "give") { S.given = null; S.mode = o.mode ?? "one"; }
+    if (view === "give") { S.mode = o.mode ?? S.mode; if (!o.keepGiven) S.given = null; }
+    if (view !== "plans") S.win = null;
+    if (o.push !== false) setUrl("push");
+    const swap = () => {
+      paint({ arrive: true, side: !!S.open });
+      if (!o.keepScroll) window.scrollTo(0, 0);
+      if (o.focus) { const el = app.querySelector(o.focus); if (el) el.focus(); else focusHead(); }
+      else if (S.open && o.panel) { const n = app.querySelector("#side-h"); if (n) n.focus({ preventScroll: true }); }
+      else focusHead();
+    };
+    if (anim() && leaving && o.push !== false) {
+      leaving.animate([{ opacity: 1, transform: "translateY(0)" }, { opacity: 0, transform: "translateY(-8px)" }], { duration: 140, easing: EASE, fill: "forwards" });
+      setTimeout(swap, 80);
+    } else swap();
+  }
+  function openPlan(id) {
+    if (S.view === "plans" && !isPhone()) {
+      S.open = id; S.confirm = false; S.edit = null; S.editError = "";
+      setUrl("push");
+      const plans = app.querySelector(".plans");
+      const keepTop = window.scrollY;
+      paint({ side: true });
+      window.scrollTo(0, keepTop);
+      const n = app.querySelector("#side-h"); if (n) n.focus({ preventScroll: true });
+      return;
+    }
+    go("plans", { open: id, panel: true });
+  }
+  function closePlan() {
+    const id = S.open;
+    S.open = null; S.confirm = false; S.edit = null;
+    setUrl("push");
+    const side = app.querySelector(".side");
+    const done = () => {
+      const y = window.scrollY;
+      paint({});
+      window.scrollTo(0, isPhone() ? 0 : y);
+      const row = app.querySelector(`[data-open-plan="${id}"]`);
+      if (row) { row.focus({ preventScroll: isPhone() ? false : true }); if (isPhone()) row.scrollIntoView({ block: "center" }); }
+    };
+    if (side && anim() && !isPhone()) { side.animate([{ opacity: 1, transform: "translateX(0)" }, { opacity: 0, transform: "translateX(16px)" }], { duration: 220, easing: EASE, fill: "forwards" }); setTimeout(done, 220); }
+    else done();
+  }
+  function repaintSheet() {
+    const sheet = app.querySelector("[data-sheet]");
+    if (sheet) sheet.innerHTML = sheetHtml();
+    const home = app.querySelector("[data-sheet-home]");
+    if (home) home.outerHTML = homeRegisterHtml();
+  }
+  function repaintAttention() {
+    const at = app.querySelector(".attn");
+    if (at) at.outerHTML = attentionHtml();
+  }
+  function refreshSide() {
+    const side = app.querySelector(".side");
+    if (!side || !S.open) return;
+    const scroll = side.scrollTop;
+    side.outerHTML = sideHtml(VC.plan(S.open));
+    const nu = app.querySelector(".side");
+    nu.scrollTop = scroll;
+  }
+
+  /* ── The switch: email or by hand ──────────────────────────────── */
+  function syncSwitch(animate) {
+    const track = app.querySelector("[data-track]");
+    if (!track) return;
+    const inner = track.clientWidth - 8;
+    const thumb = track.querySelector(".switch__thumb"), ink = track.querySelector(".switch__ink");
+    const byHand = S.draft.how === "code";
+    if (!animate) { thumb.style.transition = "none"; ink.style.transition = "none"; }
+    track.style.setProperty("--tw", inner + "px");
+    thumb.style.setProperty("--sx", byHand ? inner / 2 + "px" : "0px");
+    ink.style.setProperty("--sx", byHand ? inner / 2 + "px" : "0px");
+    ink.style.setProperty("--tw", inner + "px");
+    if (!animate) { void thumb.offsetWidth; thumb.style.transition = ""; ink.style.transition = ""; }
+  }
+  function setFront(face) {
+    const stack = app.querySelector(".stack");
+    if (!stack) return;
+    S.face = face;
+    stack.dataset.front = face;
+    stack.querySelectorAll("[data-face-el]").forEach((el) => {
+      const front = el.dataset.faceEl === face;
+      el.toggleAttribute("inert", !front);
+      if (front) el.removeAttribute("aria-hidden"); else el.setAttribute("aria-hidden", "true");
+    });
+    app.querySelectorAll("[data-face]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.face === face)));
+  }
+  function applyHow() {
+    const byHand = S.draft.how === "code";
+    const field = app.querySelector("[data-email-field]");
+    if (field) {
+      const was = field.hidden;
+      field.hidden = byHand; field.querySelector("input").disabled = byHand;
+      if (was && !byHand && anim()) { field.classList.remove("land"); void field.offsetWidth; field.classList.add("land"); }
+    }
+    const send = app.querySelector("[data-send]");
+    if (send) send.textContent = byHand ? "Make plan" : "Send plan";
+    const hint = app.querySelector("[data-how-hint]");
+    if (hint) hint.textContent = byHand ? "A link and a code to copy, text or print." : "We send it today, with one button to start.";
+    const tab = app.querySelector('[data-face="email"]');
+    if (tab) tab.disabled = byHand;
+    const cap = app.querySelector("[data-stage-cap]");
+    if (cap) cap.textContent = byHand ? "Print it for the welcome pack, or text them the link." : "The card arrives inside the email. Switch to see the email.";
+    if (byHand) setFront("card");
+    syncSwitch(true);
+    if (byHand) setError("email", "");
+  }
+
+  /* ── Validation ────────────────────────────────────────────────── */
+  function setError(id, message) {
+    const input = app.querySelector("#" + id), note = app.querySelector(`#${id}-error`);
+    if (!input || !note) return;
+    if (message) { input.setAttribute("aria-invalid", "true"); note.innerHTML = `<i class="dot" aria-hidden="true"></i><span>${esc(message)}</span>`; note.hidden = false; }
+    else { input.removeAttribute("aria-invalid"); note.hidden = true; note.textContent = ""; }
+  }
+  const emailOk = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s).trim());
+  function validateGive() {
+    const d = S.draft, errs = [];
+    if (!d.label.trim()) errs.push(["names", "Write their names, like Orla & Conor."]);
+    const day = parseDay(d.wedding);
+    if (day === false) errs.push(["wedding", "Write the date like 10 June 2028, or leave it empty."]);
+    else if (day && day < VC.todayIso) errs.push(["wedding", "That date has passed. Write their wedding date, or leave it empty."]);
+    if (d.how === "email") {
+      if (!d.email.trim()) errs.push(["email", "Write their email address."]);
+      else if (!emailOk(d.email)) errs.push(["email", "Check the address. It needs an @ and a domain, like orla@example.com."]);
+    }
+    if (!canGive()) errs.push(["names", "There are no plans left to give this year."]);
+    ["names", "wedding", "email"].forEach((id) => setError(id, ""));
+    errs.forEach(([id, m]) => setError(id, m));
+    if (errs.length) { const first = app.querySelector("#" + errs[0][0]); if (first) first.focus(); say(errs.map((e) => e[1]).join(" ")); }
+    return !errs.length;
+  }
+  function makePlan(d) {
+    const id = nextId();
+    const byHand = d.how === "code";
+    const plan = { id, label: d.label.trim(), weddingDate: parseDay(d.wedding) || null, delivery: byHand ? "code" : "email", email: byHand ? null : d.email.trim(), state: byHand ? "ready" : "sent", made: F.now, by: me.name, code: makeCode(+id.slice(2) * 7919) };
+    if (!byHand) { plan.sent = F.now; plan.resendAvailableAt = new Date(VC.now.getTime() + 3600000).toISOString(); }
+    return plan;
+  }
+
+  /* ── The gift: a plan is given ─────────────────────────────────── */
+  function flight(src, seat, lead, onLand) {
+    const a = src.getBoundingClientRect(), b = seat.getBoundingClientRect();
+    const outer = document.createElement("div"), mid = document.createElement("div"), ghost = src.cloneNode(true);
+    outer.className = "flight"; outer.setAttribute("aria-hidden", "true");
+    Object.assign(outer.style, { left: a.left + "px", top: a.top + "px", width: a.width + "px", height: a.height + "px" });
+    ghost.removeAttribute("data-live-card");
+    ghost.style.transformOrigin = "50% 50%";
+    ghost.style.transform = "none";
+    mid.appendChild(ghost); outer.appendChild(mid); document.body.appendChild(outer);
+    const dx = b.left + b.width / 2 - (a.left + a.width / 2);
+    const dy = b.top + b.height / 2 - (a.top + a.height / 2);
+    const sx = b.width / a.width, sy = b.height / a.height;
+    const arc = Math.min(180, Math.max(64, Math.abs(dx) * 0.22));
+    mid.animate([{ transform: "translateY(0)" }, { transform: "translateY(-8px)" }], { duration: 140, delay: lead + 20, easing: EASE, fill: "forwards" });
+    ghost.animate([{ transform: "scale(1)" }, { transform: "scale(1.04)" }], { duration: 140, delay: lead + 20, easing: EASE, fill: "forwards" });
+    outer.animate([{ transform: "translateX(0)" }, { transform: `translateX(${dx}px)` }], { duration: 560, delay: lead + 160, easing: TRAVEL, fill: "forwards" });
+    mid.animate([
+      { transform: "translateY(-8px)", easing: EASE },
+      { transform: `translateY(${-8 - arc}px)`, offset: 0.34, easing: TRAVEL },
+      { transform: `translateY(${dy}px)` },
+    ], { duration: 560, delay: lead + 160, fill: "forwards" });
+    ghost.animate([{ transform: "scale(1.04)" }, { transform: `scale(${sx}, ${sy})` }], { duration: 560, delay: lead + 160, easing: TRAVEL, fill: "forwards" });
+    Array.from(ghost.children).forEach((ch) => ch.animate([{ opacity: 1 }, { opacity: 1, offset: 0.62 }, { opacity: 0 }], { duration: 560, delay: lead + 160, easing: EASE, fill: "forwards" }));
+    setTimeout(() => { outer.remove(); onLand(); }, lead + 720);
+  }
+  function landOnShelf(main, plan) {
+    const { kinds, next } = shelfKinds();
+    const idx = kinds.lastIndexOf("given");
+    const tiles = main.querySelectorAll(".shelf .t");
+    if (tiles[idx]) tiles[idx].className = "t t--given is-landed";
+    if (next >= 0 && tiles[next]) tiles[next].className = "t t--next is-arriving";
+    const shelf = main.querySelector(".shelf");
+    if (shelf) shelf.setAttribute("aria-label", allowSentence(VC.counts()));
+    const r = main.querySelector("[data-roll]");
+    if (r) roll(r, VC.counts().left);
+    setTimeout(() => { const line = main.querySelector("[data-given-line]"); if (line) line.classList.add("is-written"); }, 120);
+  }
+  function give() {
+    if (!validateGive()) return;
+    const plan = makePlan(S.draft);
+    F.plans.unshift(plan);
+    S.given = plan.id; S.fresh = [plan.id];
+    setUrl("replace");
+    say(plan.delivery === "email" ? `Sent to ${plan.label}. ${VC.counts().left} plans left this year.` : `Made a plan for ${plan.label}. ${VC.counts().left} plans left this year.`);
+    paintChrome();
+    const main = app.querySelector("[data-give-main]");
+    const card = app.querySelector(".face--card .card");
+    if (!anim() || narrowQ.matches || !card) {
+      main.innerHTML = givenMainHtml(plan);
+      setFront("card");
+      app.querySelector('[data-face="email"]')?.setAttribute("disabled", "");
+      if (anim() && card) card.animate([{ transform: "scale(1)" }, { transform: "scale(0.98)", offset: 0.3 }, { transform: "scale(1)" }], { duration: 220, easing: EASE });
+      if (anim()) main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: EASE });
+      focusHead();
+      return;
+    }
+    main.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, delay: 80, easing: EASE, fill: "forwards" });
+    setFront("card");
+    setTimeout(() => {
+      main.getAnimations().forEach((a) => a.cancel());
+      const pending = shelfKinds().kinds.lastIndexOf("given");
+      main.innerHTML = givenMainHtml(plan, { pending });
+      main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: EASE });
+      focusHead();
+      const seat = main.querySelector(`.shelf [data-seat="${pending}"]`);
+      if (seat) flight(card, seat, 0, () => landOnShelf(main, plan));
+      else landOnShelf(main, plan);
+    }, 140);
+  }
+  function giveSeveral() {
+    const lines = severalLines();
+    const c = VC.counts();
+    setError("several", "");
+    let msg = "";
+    if (!lines.length) msg = "Write at least one couple, one on each line.";
+    else if (lines.length > 25) msg = "Up to 25 at a time. Give the rest after these.";
+    else if (lines.length > c.left) msg = `You have ${c.left} plans left this year.`;
+    if (msg) { setError("several", msg); app.querySelector("#several").focus(); say(msg); return; }
+    const made = lines.map((label) => { const p = makePlan({ label, wedding: "", how: "code", email: "" }); F.plans.unshift(p); return p; });
+    S.fresh = made.map((p) => p.id); S.several = "";
+    say(`Made ${made.length} ${made.length === 1 ? "plan" : "plans"}, ready to hand over.`);
+    go("plans", { open: null });
+  }
+
+  /* ── Copy, send again, withdraw ────────────────────────────────── */
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* fall through */ }
+    try {
+      const ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove(); return ok;
+    } catch (e) { return false; }
+  }
+  function confirmDone(btn, label, after) {
+    const lab = btn.querySelector(".act__label");
+    if (!lab) return;
+    const was = lab.textContent;
+    btn.style.minWidth = btn.offsetWidth + "px";
+    lab.textContent = label; btn.dataset.done = "true";
+    setTimeout(() => {
+      const revert = () => { lab.textContent = was; btn.dataset.done = "false"; btn.style.minWidth = ""; if (after) after(); };
+      if (anim() && btn.isConnected) lab.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: EASE }).onfinish = () => { revert(); lab.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: EASE }); };
+      else revert();
+    }, 1400);
+  }
+  async function doCopy(btn, p, what) {
+    const text = what === "code" ? p.code : "https://" + VC.redeemLink(p);
+    const ok = await copyText(text);
+    if (ok) { confirmDone(btn, "Copied"); say(what === "code" ? `Code for ${p.label} copied.` : `Link for ${p.label} copied.`); }
+    else say("Copying is not available here. Select the text and copy it.");
+  }
+  function resend(btn, p) {
+    p.sent = F.now;
+    p.resendAvailableAt = new Date(VC.now.getTime() + 3600000).toISOString();
+    say(`Sent again to ${p.email}.`);
+    confirmDone(btn, "Sent", () => { repaintSheet(); refreshSide(); repaintAttention(); afterPaint(); });
+  }
+  function withdraw(p) {
+    p.state = "withdrawn"; p.withdrawn = F.now; p.withdrawnBy = me.name;
+    S.confirm = false;
+    say(`Withdrawn. The plan for ${p.label} is back on your shelf. ${VC.counts().left} plans left this year.`);
+    repaintSheet(); refreshSide(); paintChrome();
+    const n = app.querySelector("#side-h"); if (n) n.focus({ preventScroll: true });
+  }
+
+  /* ── Settle: any key or press lands everything at once ─────────── */
+  function settle() {
+    app.querySelectorAll(".opening").forEach((el) => el.classList.remove("opening"));
+    root.classList.add("is-still");
+    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("is-still")));
+  }
+  reduce.addEventListener("change", () => { settle(); root.classList.toggle("anim", !reduce.matches); });
+
+  /* ── Events ────────────────────────────────────────────────────── */
+  app.addEventListener("click", (e) => {
+    const nav = e.target.closest("[data-nav]");
+    if (nav && nav.tagName === "A") {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      const key = nav.dataset.nav;
+      go(key === "plans" ? "plans" : key, { open: null });
+      return;
+    }
+    const opener = e.target.closest("[data-open-plan]");
+    if (opener) { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); openPlan(opener.dataset.openPlan); return; }
+    const face = e.target.closest("[data-face]");
+    if (face && !face.disabled) { setFront(face.dataset.face); return; }
+    const btn = e.target.closest("[data-action]");
+    if (!btn) return;
+    const a = btn.dataset.action, p = btn.dataset.plan ? VC.plan(btn.dataset.plan) : null;
+    if (a === "several") { go("give", { mode: "several" }); }
+    else if (a === "one") { S.mode = "one"; go("give", { mode: "one" }); }
+    else if (a === "cancel") { go("home"); }
+    else if (a === "another") { S.draft = { label: "", wedding: "", how: S.draft.how, email: "" }; S.given = null; S.face = "card"; go("give", { mode: "one", focus: "#names" }); }
+    else if (a === "filter") {
+      const f = btn.dataset.filter;
+      S.filter = S.filter === f ? null : f;
+      app.querySelectorAll('[data-action="filter"]').forEach((k) => k.setAttribute("aria-pressed", String(k.dataset.filter === S.filter)));
+      app.querySelectorAll("[data-shelf]").forEach((s) => { if (S.filter) s.dataset.filter = S.filter; else delete s.dataset.filter; });
+      repaintSheet(); afterPaint();
+      const c = VC.counts();
+      say(S.filter === "started" ? `Showing the ${c.started} started plans.` : S.filter === "given" ? `Showing the ${c.waiting} plans not started yet.` : "Showing every plan.");
+    }
+    else if (a === "fix" && p) {
+      S.edit = "address"; S.editValue = p.email || ""; S.editError = "";
+      if (S.view === "plans" && S.open === p.id) { refreshSide(); app.querySelector("#address")?.focus(); }
+      else go("plans", { open: p.id, focus: "#address", keepEdit: true, panel: true });
+    }
+    else if (a === "cancel-edit") { S.edit = null; S.editError = ""; refreshSide(); }
+    else if (a === "copy" && p) doCopy(btn, p, btn.dataset.copy);
+    else if (a === "copy-row" && p) doCopy(btn, p, "link");
+    else if (a === "resend" && p) resend(btn, p);
+    else if (a === "withdraw") { S.confirm = true; refreshSide(); app.querySelector("#confirm-h")?.closest(".confirm")?.querySelector("button")?.focus(); }
+    else if (a === "keep") { S.confirm = false; refreshSide(); app.querySelector('[data-action="withdraw"]')?.focus(); }
+    else if (a === "confirm-withdraw" && p) withdraw(p);
+    else if (a === "close") closePlan();
+    else if (a === "season-all") { S.win = null; paintSeason(); repaintSheet(); afterPaint(); say("Showing every plan."); }
+    else if (a === "timeline") say("Their shared timeline opens in the App. It is not drawn in this study.");
+  });
+  function paintSeason() {
+    const d = seasonData();
+    const cap = app.querySelector("[data-season-cap]");
+    if (cap) { cap.textContent = seasonCap(d); cap.classList.toggle("is-on", S.win !== null); }
+    const band = app.querySelector("[data-band]");
+    if (band) { band.classList.toggle("is-on", S.win !== null); band.style.left = (VC.daysBetween(d.start, VC.addDays(d.start, S.win ?? 0)) / d.span * 100).toFixed(3) + "%"; }
+    const all = app.querySelector('[data-action="season-all"]');
+    if (all && all.closest(".season__head")) all.hidden = S.win === null;
+    const hint = app.querySelector("[data-season-hint]");
+    if (hint) hint.hidden = S.win !== null;
+    const input = app.querySelector("[data-scrub]");
+    if (input) { input.setAttribute("aria-valuetext", seasonCap(d)); if (S.win === null) input.value = "0"; }
+  }
+  app.addEventListener("input", (e) => {
+    const t = e.target;
+    if (t.id === "names" && S.view === "home") { S.homeNames = t.value; paintCards(app, t.value); return; }
+    if (t.id === "names" && S.view === "give") {
+      S.draft.label = t.value;
+      paintCards(app, t.value);
+      const head = app.querySelector("[data-give-head]"); if (head) head.innerHTML = giveHead(t.value);
+      app.querySelectorAll("[data-echo-names]").forEach((n) => { n.textContent = t.value.trim() || "Their names"; });
+      if (t.getAttribute("aria-invalid") && t.value.trim()) setError("names", "");
+      return;
+    }
+    if (t.id === "wedding") {
+      S.draft.wedding = t.value;
+      const echo = app.querySelector("[data-wedding-echo]"); if (echo) echo.textContent = weddingEcho(t.value);
+      const d = parseDay(t.value);
+      paintCards(app, S.draft.label, d || null);
+      return;
+    }
+    if (t.id === "email" && S.view === "give") {
+      S.draft.email = t.value;
+      app.querySelectorAll("[data-echo-email]").forEach((n) => { n.textContent = t.value.trim() || "Their address"; });
+      if (t.getAttribute("aria-invalid") && emailOk(t.value)) setError("email", "");
+      return;
+    }
+    if (t.id === "several") {
+      S.several = t.value;
+      const sum = app.querySelector("[data-several-sum]"); if (sum) sum.textContent = severalSum();
+      paintCards(app, severalLines()[0] || "");
+      return;
+    }
+    if (t.id === "address") { S.editValue = t.value; return; }
+    if (t.matches("[data-scrub]")) {
+      root.classList.add("is-still");
+      S.win = +t.value;
+      paintSeason(); repaintSheet();
+      requestAnimationFrame(() => root.classList.remove("is-still"));
+    }
+  });
+  app.addEventListener("change", (e) => {
+    const t = e.target;
+    if (t.name === "how") { S.draft.how = t.value; applyHow(); }
+    if (t.matches("[data-scrub]")) { const d = seasonData(); say(`${seasonCap(d)}.`); }
+  });
+  app.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = e.target.dataset.form;
+    if (f === "ask") {
+      const v = app.querySelector("#names").value;
+      S.draft = { label: v.trim(), wedding: "", how: S.draft.how, email: "" };
+      S.face = "card";
+      go("give", { mode: "one", focus: v.trim() ? "#wedding" : "#names" });
+    }
+    else if (f === "give") give();
+    else if (f === "several") giveSeveral();
+    else if (f === "address") {
+      const p = VC.plan(S.open);
+      if (!emailOk(S.editValue)) { S.editError = "Check the address. It needs an @ and a domain."; refreshSide(); app.querySelector("#address")?.focus(); say(S.editError); return; }
+      p.email = S.editValue.trim(); p.state = "sent"; delete p.failure; p.sent = F.now; p.resendAvailableAt = new Date(VC.now.getTime() + 3600000).toISOString();
+      S.edit = null; S.editError = "";
+      say(`Sent to ${p.email}.`);
+      repaintSheet(); refreshSide(); paintChrome(); afterPaint();
+      app.querySelector("#side-h")?.focus({ preventScroll: true });
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (app.querySelector(".opening")) settle();
+    if (e.key === "Escape") {
+      if (S.confirm) { S.confirm = false; refreshSide(); app.querySelector('[data-action="withdraw"]')?.focus(); return; }
+      if (S.edit) { S.edit = null; refreshSide(); return; }
+      if (S.open) { closePlan(); return; }
+      if (S.win !== null) { S.win = null; paintSeason(); repaintSheet(); afterPaint(); say("Showing every plan."); return; }
+      if (S.filter) { S.filter = null; app.querySelectorAll('[data-action="filter"]').forEach((k) => k.setAttribute("aria-pressed", "false")); app.querySelectorAll("[data-shelf]").forEach((s) => delete s.dataset.filter); repaintSheet(); say("Showing every plan."); }
+      return;
+    }
+    const tab = e.target.closest && e.target.closest("[data-face]");
+    if (tab && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+      const tabs = Array.from(app.querySelectorAll("[data-face]:not(:disabled)"));
+      const i = tabs.indexOf(tab), nx = tabs[(i + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
+      if (nx) { nx.focus(); setFront(nx.dataset.face); }
+      e.preventDefault();
+    }
+  });
+  document.addEventListener("pointerdown", () => { if (app.querySelector(".opening")) settle(); });
+  window.addEventListener("popstate", () => {
+    const q = new URLSearchParams(location.search);
+    const st = q.get("state") || "home";
+    S.view = VIEWS[st] || "home";
+    S.open = st === "plan" ? (q.get("plan") || F.openPlanId) : null;
+    if (st !== "given") S.given = null;
+    paint({ arrive: true, side: !!S.open });
+    focusHead();
+  });
+  let resizeT = 0;
+  window.addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => { syncSwitch(false); sizeScrub(); moveBars(); }, 80); });
+
+  /* ── First paint ───────────────────────────────────────────────── */
+  app.innerHTML = shellHtml();
+  if (state === "given") {
+    const plan = makePlan(S.draft);
+    F.plans.unshift(plan); S.given = plan.id; S.fresh = [plan.id]; S.face = "card";
+  }
+  if (S.view === "home" && anim()) {
+    let first = true;
+    try { if (!params.has("replay") && localStorage.getItem("k9-opened") === VC.todayIso) first = false; localStorage.setItem("k9-opened", VC.todayIso); } catch (e) { /* storage off: play it */ }
+    S.opening = first;
+  }
+  root.classList.add("is-still");
+  paint({ arrive: !S.opening, side: !!S.open });
+  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("is-still")));
+  if (S.opening) setTimeout(() => { app.querySelectorAll(".opening").forEach((el) => el.classList.remove("opening")); S.opening = false; }, 1500);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { syncSwitch(false); sizeScrub(); moveBars(); });
+})();
+</script>
+</body>
+</html>

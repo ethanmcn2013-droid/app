@@ -1,0 +1,145 @@
+/* Shared foundation for the three venue console directions.
+ *
+ * Tokens are the App's v3 layer (src/ds/v3.css, 24 September 2026), light
+ * theme, values copied unedited. Fonts are the real Geist variable files the
+ * Tasks lab already carries, referenced rather than duplicated. Nothing about
+ * layout, chrome or components lives here: every direction brings its own, and
+ * any token a direction proposes is declared inside that direction's file
+ * under an `--x-` name so it can never be mistaken for a system value.
+ */
+
+@font-face {
+  font-family: "Geist";
+  src: url("./fonts/Geist.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-display: block;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("./fonts/GeistMono.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-display: block;
+}
+
+:root {
+  color-scheme: light;
+
+  /* ── v3 semantic: light (unedited) ──────────────────────────────── */
+  --v3-shell: #ffffff;
+  --v3-chrome: #141414;
+  --v3-canvas: #ffffff;
+  --v3-surface: #ffffff;
+  --v3-sunken: #f7f7f7;
+  --v3-hover: rgba(20, 20, 20, 0.045);
+  --v3-selected: #ffffff;
+  --v3-border: #e7e7e7;
+  --v3-border-strong: #d6d6d6;
+  --v3-text: #141414;
+  --v3-text-2: #474747;
+  --v3-text-3: #686868; /* 5.6:1 on white; AA for small text */
+  --v3-accent: #4f46e5;
+  --v3-accent-hover: #4338ca;
+  --v3-accent-soft: rgba(79, 70, 229, 0.1);
+  --v3-on-accent: #ffffff;
+  --v3-solid: #141414;
+  --v3-on-solid: #ffffff;
+  --v3-danger: #cd2b31;
+  --v3-warning: #e5a93b;
+  --v3-warning-text: #7d5710;
+  --v3-success: #2f9e6a;
+  --v3-danger-soft: color-mix(in srgb, var(--v3-danger) 12%, transparent);
+  --v3-danger-text: #ac272c;
+  --v3-warning-soft: color-mix(in srgb, var(--v3-warning) 16%, transparent);
+  --v3-success-soft: color-mix(in srgb, var(--v3-success) 14%, transparent);
+  --v3-success-text: #24674a;
+  --v3-accent-text: var(--v3-accent);
+  --v3-fill: #f1f1f1;
+  --v3-control-border: #878787; /* 3:1 non-text contrast */
+  --v3-warning-stroke: #b87d14;
+  --v3-row-selected: color-mix(in srgb, var(--v3-accent) 6%, var(--v3-surface));
+  --v3-scrim: rgba(10, 10, 12, 0.36);
+  --v3-tap: 44px;
+
+  --v3-shadow-1: 0 1px 2px rgba(20, 20, 20, 0.06);
+  --v3-shadow-pop: 0 8px 28px rgba(20, 20, 20, 0.12), 0 0 0 1px var(--v3-border);
+  --v3-radius-sm: 6px;
+  --v3-radius: 8px;
+  --v3-radius-lg: 12px;
+  --v3-radius-xl: 16px;
+  --v3-sidebar-w: 248px;
+  --v3-topbar-h: 48px;
+  --v3-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* The App's four leadings (docs/brand.md). Leading follows the job. */
+  --x-lead-flush: 1;
+  --x-lead-tight: 1.2;
+  --x-lead-ui: 1.35;
+  --x-lead-read: 1.55;
+
+  /* ── Added at the lock, 2 December 2026 (the master reads these) ───
+     The App's dark sidebar values, copied unedited from the v3 dark block,
+     so the ink sidebar can sit beside a light page. Direction A carried the
+     same values under private names; the lock moves them here. */
+  --v3-spine: #141414;
+  --v3-spine-fill: rgba(255, 255, 255, 0.07);
+  --v3-spine-hover: rgba(255, 255, 255, 0.06);
+  --v3-spine-selected: rgba(255, 255, 255, 0.1);
+  --v3-spine-border: #2c2c2c;
+  --v3-spine-text: #ececec;
+  --v3-spine-text-2: #b8b8b8;
+  --v3-spine-text-3: #8f8f8f;
+  --v3-spine-focus: #8b87f8; /* focus rings on ink: indigo that holds 3:1 */
+
+  /* The locked motion ladder. Three durations and two curves, no others:
+     the App's own ease for anything that answers a press, and the brand's
+     soft settle for the one object that lands (the card). */
+  --m-press: 0.12s;
+  --m-move: 0.2s;
+  --m-settle: 0.32s;
+  --m-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --m-ease-settle: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* The locked type ramp, the App's own sizes (docs/brand.md). Eight steps. */
+  --t-micro: 11px;
+  --t-small: 12px;
+  --t-meta: 13px;
+  --t-body: 14px;
+  --t-field: 15px;
+  --t-figure: 20px;
+  --t-title: 24px;
+  --t-display: 40px;
+
+  --font-sans: "Geist", -apple-system, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--v3-canvas);
+  color: var(--v3-text);
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: 14px;
+  line-height: var(--x-lead-ui);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  /* A direction that overflows sideways at 390 has a bug, and the frame
+     should show the bug rather than hide it behind a scrollbar. */
+  overflow-x: hidden;
+}
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+table { border-collapse: collapse; }
+:focus-visible { outline: 2px solid var(--v3-accent); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.mono { font-family: var(--font-mono); }
+.tnum { font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}

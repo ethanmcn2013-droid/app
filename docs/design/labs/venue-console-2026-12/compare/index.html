@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Venue console · three directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* Styled to the Signal Design System guide register, as the earlier lab's
+   comparison page was: ink on paper, hairlines instead of shadows, Geist and
+   Geist Mono, one earned indigo. The frames are the subject; the page stays
+   out of their way. */
+:root {
+  --indigo-500: #6366f1;
+  --indigo-600: #4f46e5;
+  --paper: #ffffff;
+  --paper-soft: #fafafa;
+  --paper-deep: #f4f4f5;
+  --ink: #111111;
+  --ink-soft: #3f3f46;
+  --ink-faint: #71717a;
+  --ink-ghost: #d4d4d8;
+  --accent: var(--indigo-600);
+  --accent-soft: rgba(79, 70, 229, 0.10);
+  --hairline: rgba(17, 17, 17, 0.10);
+  --hairline-soft: rgba(17, 17, 17, 0.06);
+  --plate: #ececee;
+  --good: #1b873f;
+  --bad: #b42318;
+  --font-sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --page: 1240px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0f0f10;
+    --paper-soft: #161618;
+    --paper-deep: #1d1d20;
+    --ink: #f4f4f5;
+    --ink-soft: #d4d4d8;
+    --ink-faint: #a1a1aa;
+    --ink-ghost: #3f3f46;
+    --accent: var(--indigo-500);
+    --accent-soft: rgba(99, 102, 241, 0.20);
+    --hairline: rgba(255, 255, 255, 0.12);
+    --hairline-soft: rgba(255, 255, 255, 0.07);
+    --plate: #1d1d20;
+    --good: #4ade80;
+    --bad: #f87171;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+a { color: var(--accent); text-underline-offset: 3px; }
+.wrap { max-width: var(--page); margin: 0 auto; padding: 0 24px; }
+.kicker {
+  font-family: var(--font-mono);
+  font-size: 11px; font-weight: 500;
+  letter-spacing: 0.13em; text-transform: uppercase;
+  color: var(--ink-faint); margin: 0;
+}
+
+/* masthead */
+.mast { padding: 64px 0 36px; border-bottom: 1px solid var(--ink); }
+.lockRow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 26px; padding: 0 12px 0 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 500;
+  letter-spacing: 0.1em; text-transform: uppercase;
+}
+.pill i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.mast h1 {
+  margin: 20px 0 0;
+  font-size: clamp(2.4rem, 1.5rem + 3.2vw, 4.1rem);
+  font-weight: 600; letter-spacing: -0.042em; line-height: 1.02;
+  text-wrap: balance;
+}
+.stand { margin: 22px 0 0; max-width: 64ch; font-size: 17px; line-height: 1.6; color: var(--ink-soft); }
+.facts { display: flex; flex-wrap: wrap; gap: 18px 40px; margin: 32px 0 0; }
+.fact { display: grid; gap: 4px; }
+.fact b { font-size: 26px; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.fact span {
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 500;
+  letter-spacing: 0.11em; text-transform: uppercase; color: var(--ink-faint);
+}
+
+/* sections */
+.section { padding: 64px 0 0; }
+.sectionHead h2 {
+  margin: 8px 0 0;
+  font-size: clamp(1.6rem, 1.2rem + 1.3vw, 2.2rem);
+  font-weight: 600; letter-spacing: -0.03em; line-height: 1.1;
+}
+.sectionHead p { margin: 12px 0 0; max-width: 64ch; color: var(--ink-soft); }
+
+/* the flip */
+.controls {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center;
+  margin: 28px 0 0; padding: 12px 0;
+  background: var(--paper);
+  border-bottom: 1px solid var(--hairline);
+}
+.group { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.groupLabel {
+  font-family: var(--font-mono); font-size: 10px; font-weight: 500;
+  letter-spacing: 0.11em; text-transform: uppercase; color: var(--ink-faint);
+  flex: none;
+}
+.seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; background: var(--paper-deep); border-radius: 14px; }
+.seg button {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 30px; padding: 0 12px; border-radius: 11px;
+  font-size: 13px; color: var(--ink-faint); letter-spacing: -0.008em; white-space: nowrap;
+  transition: color 80ms var(--ease-out), background-color 80ms var(--ease-out);
+}
+.seg button:hover { color: var(--ink-soft); }
+.seg button[aria-pressed="true"] { background: var(--paper); color: var(--ink); font-weight: 500; }
+.seg button:focus-visible, .btn:focus-visible, .thumb:focus-visible, .frameBtn:focus-visible, .pick label:focus-within {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.seg button i { font-style: normal; color: var(--ink-ghost); font-family: var(--font-mono); font-size: 11px; }
+.seg button[aria-pressed="true"] i { color: var(--accent); }
+.hint { margin: 0 0 0 auto; font-family: var(--font-mono); font-size: 11px; color: var(--ink-faint); }
+.hint kbd { font-family: inherit; font-size: 10.5px; border: 1px solid var(--hairline); border-radius: 4px; padding: 1px 5px; margin: 0 1px; }
+
+.stage {
+  margin: 20px 0 0;
+  background: var(--plate);
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  padding: 18px;
+  display: grid; justify-items: center;
+}
+.frameBtn { display: block; padding: 0; width: 100%; line-height: 0; border-radius: 6px; overflow: hidden; cursor: zoom-in; background: #ffffff; box-shadow: 0 0 0 1px rgba(17, 17, 17, 0.08); }
+.frameBtn img { display: block; width: 100%; height: auto; }
+.stageBar { display: flex; align-items: baseline; gap: 10px 14px; flex-wrap: wrap; margin: 14px 0 0; font-size: 13.5px; color: var(--ink-faint); }
+.stageBar strong { color: var(--ink); font-weight: 500; }
+.stageBar .sep { color: var(--ink-ghost); }
+.stageNote { margin: 6px 0 0; max-width: 78ch; color: var(--ink-soft); }
+
+/* directions */
+.dir { padding: 64px 0 0; }
+.dirHead { display: flex; align-items: flex-start; gap: 20px; flex-wrap: wrap; border-top: 1px solid var(--ink); padding-top: 26px; }
+.dirLetter {
+  width: 54px; height: 54px; border-radius: 12px; flex: none;
+  display: grid; place-items: center;
+  background: var(--ink); color: var(--paper);
+  font-size: 24px; font-weight: 600; letter-spacing: -0.02em;
+}
+.dirTitles h3 { margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -0.032em; line-height: 1.05; }
+.dirTitles p { margin: 8px 0 0; color: var(--ink-faint); font-size: 15px; max-width: 60ch; }
+.dirBody { display: grid; gap: 34px; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); margin: 28px 0 0; }
+.dirBody h4 {
+  margin: 0 0 8px;
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 500;
+  letter-spacing: 0.11em; text-transform: uppercase; color: var(--ink-faint);
+}
+.dirBody p { margin: 0 0 14px; color: var(--ink-soft); max-width: 64ch; }
+.dirBody p:last-child { margin-bottom: 0; }
+.dirBody strong { color: var(--ink); font-weight: 500; }
+.block + .block { margin-top: 26px; }
+.list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.list li { padding-left: 18px; position: relative; color: var(--ink-soft); }
+.list li::before { content: ""; position: absolute; left: 0; top: 11px; width: 7px; height: 1px; background: var(--ink-ghost); }
+.strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 28px 0 0; }
+.shot { display: grid; gap: 7px; margin: 0; }
+.shot button {
+  display: block; width: 100%; padding: 0;
+  background: var(--plate); border: 1px solid var(--hairline); border-radius: 8px;
+  overflow: hidden; line-height: 0;
+}
+.shot button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.shot img { width: 100%; height: 178px; object-fit: cover; object-position: top center; }
+.shot figcaption {
+  font-family: var(--font-mono); font-size: 10px; font-weight: 500;
+  letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink-faint);
+}
+
+/* shared */
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; margin: 28px 0 0; }
+.two h3 {
+  margin: 0 0 12px;
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 500;
+  letter-spacing: 0.11em; text-transform: uppercase; color: var(--ink-faint);
+}
+.two p { margin: 0 0 14px; color: var(--ink-soft); max-width: 62ch; }
+.callout {
+  margin: 28px 0 0; padding: 18px 20px;
+  border: 1px solid var(--hairline); border-left: 3px solid var(--accent); border-radius: 8px;
+  background: var(--paper-soft);
+}
+.callout p { margin: 0; max-width: 78ch; color: var(--ink-soft); }
+.callout p + p { margin-top: 10px; }
+.callout strong { color: var(--ink); font-weight: 500; }
+
+/* reactions */
+.pick { display: flex; flex-wrap: wrap; gap: 10px; margin: 26px 0 0; }
+.pick label {
+  display: inline-flex; align-items: center; gap: 10px;
+  min-height: 44px; padding: 0 16px 0 12px; border-radius: 10px;
+  border: 1px solid var(--hairline); cursor: pointer; font-weight: 500;
+}
+.pick input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+.pick label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.pick small { font-weight: 400; color: var(--ink-faint); font-size: 13px; }
+.overall { margin: 14px 0 0; }
+.react { margin: 30px 0 0; }
+.reactRow {
+  display: grid; grid-template-columns: 190px repeat(3, minmax(0, 1fr));
+  gap: 14px; padding: 16px 0;
+  border-bottom: 1px solid var(--hairline-soft); align-items: start;
+}
+.reactRow.head { border-bottom: 1px solid var(--hairline); padding-bottom: 10px; }
+.reactRow.head span {
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 500;
+  letter-spacing: 0.11em; text-transform: uppercase; color: var(--ink-faint);
+}
+.zoneName { font-weight: 500; }
+.zoneName i { font-style: normal; font-family: var(--font-mono); font-size: 11px; color: var(--ink-faint); margin-right: 8px; }
+.zoneName small { display: block; font-weight: 400; font-size: 12.5px; color: var(--ink-faint); margin-top: 3px; line-height: 1.4; }
+.cell { display: grid; gap: 8px; }
+.thumbs { display: flex; gap: 6px; }
+.thumb {
+  width: 44px; height: 34px; border-radius: 6px;
+  border: 1px solid var(--hairline);
+  display: grid; place-items: center; color: var(--ink-faint);
+  transition: border-color 80ms var(--ease-out), color 80ms var(--ease-out), background-color 80ms var(--ease-out);
+}
+.thumb svg { width: 16px; height: 16px; }
+.thumb:hover { color: var(--ink); border-color: var(--ink-ghost); }
+.thumb[aria-pressed="true"][data-v="up"] { color: var(--good); border-color: var(--good); background: color-mix(in srgb, var(--good) 8%, transparent); }
+.thumb[aria-pressed="true"][data-v="down"] { color: var(--bad); border-color: var(--bad); background: color-mix(in srgb, var(--bad) 8%, transparent); }
+textarea {
+  width: 100%; min-height: 34px; resize: vertical;
+  font: inherit; font-size: 13.5px; line-height: 1.45;
+  color: var(--ink); background: var(--paper-soft);
+  border: 1px solid var(--hairline); border-radius: 6px; padding: 7px 9px;
+}
+textarea::placeholder { color: var(--ink-faint); }
+textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+.digest { margin: 28px 0 0; }
+.digestBar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.btn { min-height: 40px; padding: 0 16px; border-radius: 8px; background: var(--ink); color: var(--paper); font-size: 14px; font-weight: 500; }
+.btn.quiet { background: none; color: var(--ink-soft); border: 1px solid var(--hairline); }
+.copied { font-size: 13px; color: var(--ink-faint); }
+.digestOut {
+  margin: 14px 0 0; padding: 16px 18px;
+  background: var(--paper-soft); border: 1px solid var(--hairline); border-radius: 8px;
+  font-family: var(--font-mono); font-size: 12px; line-height: 1.6;
+  color: var(--ink-soft); white-space: pre-wrap; overflow-x: auto;
+  user-select: all;
+}
+
+/* record */
+.tableScroll { overflow-x: auto; margin: 28px 0 0; }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 14px; }
+th, td { text-align: left; padding: 13px 16px 13px 0; vertical-align: top; border-bottom: 1px solid var(--hairline-soft); }
+thead th {
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 500;
+  letter-spacing: 0.11em; text-transform: uppercase; color: var(--ink-faint);
+  border-bottom: 1px solid var(--hairline); padding-bottom: 10px;
+}
+tbody th { font-weight: 500; width: 190px; color: var(--ink); }
+td { color: var(--ink-soft); }
+
+/* lightbox */
+.box { position: fixed; inset: 0; z-index: 50; background: rgba(10, 10, 12, 0.88); display: none; padding: 20px; overflow: auto; }
+.box[data-open] { display: block; }
+.boxInner { display: grid; gap: 12px; justify-items: center; min-height: 100%; align-content: center; }
+.box img { max-width: 100%; height: auto; border-radius: 6px; background: #ffffff; }
+.boxCap { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.09em; text-transform: uppercase; color: #f4f4f5; margin: 0; }
+.boxClose { position: fixed; top: 16px; right: 18px; width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; background: #ffffff; color: #111111; }
+.boxClose:focus-visible { outline: 2px solid var(--indigo-500); outline-offset: 2px; }
+
+.foot { margin: 84px 0 0; border-top: 1px solid var(--ink); padding: 26px 0 72px; }
+.foot p { margin: 0 0 12px; max-width: 70ch; color: var(--ink-soft); font-size: 14px; }
+
+@media (max-width: 900px) {
+  .dirBody, .two { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .reactRow { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .reactRow.head { display: none; }
+  .cell::before {
+    content: attr(data-for);
+    font-family: var(--font-mono); font-size: 10.5px; font-weight: 500;
+    letter-spacing: 0.11em; text-transform: uppercase; color: var(--ink-faint);
+  }
+  .hint { display: none; }
+  .controls { position: static; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition-duration: 0ms !important; animation-duration: 0ms !important; }
+}
+</style>
+</head>
+<body>
+<script id="manifest" type="application/json">{"variants":["a","b","c"],"states":["home","give","given","plan","first","loading","due","unavailable","viewer","team"],"viewports":[{"name":"390x844","width":390,"height":844},{"name":"768x1024","width":768,"height":1024},{"name":"1280x800","width":1280,"height":800},{"name":"1440x900","width":1440,"height":900}]}</script>
+
+<div class="wrap">
+
+  <header class="mast">
+    <div class="lockRow">
+      <span class="pill"><i></i>Waiting for your pick</span>
+      <p class="kicker">Signal Studio · Venue console · December 2026</p>
+    </div>
+    <h1>Venue console, three directions</h1>
+    <p class="stand">
+      A wedding coordinator who has never used project software gives a couple
+      their plan in under a minute, and can always see that every couple is
+      accounted for. Three directions answer that, and they disagree about what
+      the front door is: the record of plans, the act of giving, or the venue's
+      own calendar. Each is built in full, on the same invented venue, on the
+      same Wednesday morning. Pick one, or name the parts to combine.
+    </p>
+    <div class="facts">
+      <span class="fact"><b>3</b><span>directions</span></span>
+      <span class="fact"><b>10</b><span>states each</span></span>
+      <span class="fact"><b>4</b><span>sizes</span></span>
+      <span class="fact"><b>120</b><span>frames, from source</span></span>
+      <span class="fact"><b>0</b><span>real venues or couples</span></span>
+    </div>
+  </header>
+
+  <section class="section" id="flip">
+    <div class="sectionHead">
+      <p class="kicker">01 · the flip</p>
+      <h2>Same state, same size, three answers</h2>
+      <p>
+        Hold the state and the size still and switch the direction. Every frame
+        is photographed from the direction's real file with the app's own type
+        and tokens. Select a frame to see it at full size.
+      </p>
+    </div>
+
+    <div class="controls">
+      <div class="group">
+        <span class="groupLabel">Direction</span>
+        <div class="seg" id="segDirection" role="group" aria-label="Direction"></div>
+      </div>
+      <div class="group">
+        <span class="groupLabel">Size</span>
+        <div class="seg" id="segViewport" role="group" aria-label="Size"></div>
+      </div>
+      <p class="hint"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> direction · <kbd>←</kbd><kbd>→</kbd> state</p>
+      <div class="group" style="flex-basis: 100%">
+        <span class="groupLabel">State</span>
+        <div class="seg" id="segState" role="group" aria-label="State"></div>
+      </div>
+    </div>
+
+    <div class="stage">
+      <button class="frameBtn" id="frameBtn" type="button" aria-label="Open this frame at full size">
+        <img id="frameImg" alt="">
+      </button>
+    </div>
+    <div class="stageBar" aria-live="polite">
+      <strong id="stageLabel"></strong>
+      <span class="sep">/</span>
+      <span id="stageSize"></span>
+    </div>
+    <p class="stageNote" id="stageNote"></p>
+  </section>
+
+  <section class="section" id="directions">
+    <div class="sectionHead">
+      <p class="kicker">02 · the arguments</p>
+      <h2>What each direction believes</h2>
+      <p>
+        A direction is an argument about the product, and every real one gives
+        something up. The costs are named beside the thesis so the pick is made
+        with them in view.
+      </p>
+    </div>
+
+    <article class="dir" id="dir-a">
+      <div class="dirHead">
+        <span class="dirLetter" aria-hidden="true">A</span>
+        <div class="dirTitles">
+          <h3>Register</h3>
+          <p>The front door is the record. One ruled sheet, every couple a line, and giving a plan is writing the next line.</p>
+        </div>
+      </div>
+      <div class="dirBody">
+        <div>
+          <div class="block">
+            <h4>Thesis</h4>
+            <p data-slot="a-thesis"></p>
+          </div>
+          <div class="block">
+            <h4>What it is best at</h4>
+            <ul class="list" data-slot="a-best"></ul>
+          </div>
+        </div>
+        <div>
+          <div class="block">
+            <h4>What it gives up</h4>
+            <ul class="list" data-slot="a-cost"></ul>
+          </div>
+          <div class="block">
+            <h4>Where it breaks a standing decision</h4>
+            <p data-slot="a-breaks"></p>
+          </div>
+        </div>
+      </div>
+      <div class="strip" data-strip="a"></div>
+    </article>
+
+    <article class="dir" id="dir-b">
+      <div class="dirHead">
+        <span class="dirLetter" aria-hidden="true">B</span>
+        <div class="dirTitles">
+          <h3>Compliments</h3>
+          <p>The front door is the act. It asks who the plan is for, and shows what the couple will receive while you type.</p>
+        </div>
+      </div>
+      <div class="dirBody">
+        <div>
+          <div class="block">
+            <h4>Thesis</h4>
+            <p data-slot="b-thesis"></p>
+          </div>
+          <div class="block">
+            <h4>What it is best at</h4>
+            <ul class="list" data-slot="b-best"></ul>
+          </div>
+        </div>
+        <div>
+          <div class="block">
+            <h4>What it gives up</h4>
+            <ul class="list" data-slot="b-cost"></ul>
+          </div>
+          <div class="block">
+            <h4>Where it breaks a standing decision</h4>
+            <p data-slot="b-breaks"></p>
+          </div>
+        </div>
+      </div>
+      <div class="strip" data-strip="b"></div>
+    </article>
+
+    <article class="dir" id="dir-c">
+      <div class="dirHead">
+        <span class="dirLetter" aria-hidden="true">C</span>
+        <div class="dirTitles">
+          <h3>Season</h3>
+          <p>The front door is the calendar. The months ahead with each wedding on its date, and a plan is something a wedding has.</p>
+        </div>
+      </div>
+      <div class="dirBody">
+        <div>
+          <div class="block">
+            <h4>Thesis</h4>
+            <p data-slot="c-thesis"></p>
+          </div>
+          <div class="block">
+            <h4>What it is best at</h4>
+            <ul class="list" data-slot="c-best"></ul>
+          </div>
+        </div>
+        <div>
+          <div class="block">
+            <h4>What it gives up</h4>
+            <ul class="list" data-slot="c-cost"></ul>
+          </div>
+          <div class="block">
+            <h4>Where it breaks a standing decision</h4>
+            <p data-slot="c-breaks"></p>
+          </div>
+        </div>
+      </div>
+      <div class="strip" data-strip="c"></div>
+    </article>
+  </section>
+
+  <section class="section" id="shared">
+    <div class="sectionHead">
+      <p class="kicker">03 · held still</p>
+      <h2>What the pick does not change</h2>
+      <p>These hold in all three, so none of them is a reason to prefer one.</p>
+    </div>
+    <div class="two">
+      <div>
+        <h3>What a venue sees</h3>
+        <p>
+          What it entered: the names, the date and the address it typed. Each
+          plan's state and the day the couple started. Totals, withheld when the
+          group is small enough to point at someone. A couple's shared timeline
+          only when the couple chooses to share it.
+        </p>
+        <p>
+          Never what is inside a plan: tasks, notes, guests, budgets, files,
+          chat, collaborators, the address the couple signed up with, when they
+          were last active, or any ranking of couples. Every direction says so
+          on the plan itself, in its own words.
+        </p>
+      </div>
+      <div>
+        <h3>The rules underneath</h3>
+        <p>
+          Three roles: owner, coordinator, viewer. A venue always keeps one
+          owner. A plan a couple has started cannot be withdrawn by the venue.
+          A viewer sees totals and no couple's name.
+        </p>
+        <p>
+          No direction shows an allowance or a price. The terms and the decks
+          disagree about both, and that is your decision, not a design one. The
+          fixture carries no allowance, so nothing on screen implies a limit.
+        </p>
+      </div>
+    </div>
+    <div class="callout">
+      <p>
+        <strong>One sentence in all three is not true yet.</strong> Each tells
+        the coordinator that adding the wedding date makes the couple's plan
+        last until three months after the day. Today that holds only when the
+        couple enters the date themselves, because a plan's length is fixed at
+        eighteen months when it is made. Making it true from the venue's side
+        is a small paired change in both repositories, set out in section 5 of
+        the architecture record. If you would rather not make it, the sentence
+        comes out of whichever direction you pick.
+      </p>
+    </div>
+  </section>
+
+  <section class="section" id="react">
+    <div class="sectionHead">
+      <p class="kicker">04 · your reactions</p>
+      <h2>Pick, and say what to keep</h2>
+      <p>
+        Choose a direction, then mark any part of any direction you want kept
+        or dropped. The zones are numbered so a reply can name one without
+        describing it. Copy the digest and paste it into the chat. Nothing here
+        is sent anywhere: what you mark stays in this browser until you copy it.
+      </p>
+    </div>
+
+    <div class="pick" role="radiogroup" aria-label="Your pick" id="pick"></div>
+    <div class="overall">
+      <textarea id="overall" rows="2" aria-label="Anything to say about the pick as a whole" placeholder="Anything to say about the pick as a whole"></textarea>
+    </div>
+
+    <div class="react" id="reactTable"></div>
+
+    <div class="digest">
+      <div class="digestBar">
+        <button class="btn" type="button" id="copyDigest">Copy the digest</button>
+        <button class="btn quiet" type="button" id="clearDigest">Clear</button>
+        <span class="copied" id="copied" role="status"></span>
+      </div>
+      <pre class="digestOut" id="digestOut" tabindex="0" aria-label="Digest of your reactions"></pre>
+    </div>
+  </section>
+
+  <section class="section" id="record">
+    <div class="sectionHead">
+      <p class="kicker">05 · the record</p>
+      <h2>The ten states, and what is folded into each</h2>
+      <p>
+        The build brief lists twelve conditions. Two pairs share a slot on
+        screen, and the phone is a size rather than a state, so ten states carry
+        all of them. Every direction resolves all ten at all four sizes.
+      </p>
+    </div>
+    <div class="tableScroll">
+      <table>
+        <thead><tr><th>State</th><th>What it shows</th><th>Also covers</th></tr></thead>
+        <tbody id="stateTable"></tbody>
+      </table>
+    </div>
+    <div class="two">
+      <div>
+        <h3>Not built yet, on purpose</h3>
+        <p>
+          Giving plans to several couples at once has its entry point in every
+          direction and is built in full after the pick. Motion is described in
+          each direction's notes and not yet built. The dark theme waits for the
+          lock. No panel has scored these: the review loop opens once a
+          direction is chosen.
+        </p>
+      </div>
+      <div>
+        <h3>Decided elsewhere</h3>
+        <p>
+          The pick is a design decision only. Where venues, staff and plans are
+          stored, and letting venue staff give and withdraw plans themselves,
+          are in the architecture record and the draft decision in
+          <a href="https://github.com/ethanmcn2013-droid/studio/pull/301">the Studio pull request</a>.
+          Price, the allowance, staff seats and billing are open questions for
+          you and appear on no screen here.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p>
+      Glenmara House, its staff and its couples are invented. The addresses use
+      example.com and the codes were typed by hand for the fixture; none was
+      ever made and none unlocks anything.
+    </p>
+    <p class="kicker">Branch design/venue-console-directions · lab docs/design/labs/venue-console-2026-12</p>
+  </footer>
+</div>
+
+<div class="box" id="box" role="dialog" aria-modal="true" aria-label="Frame at full size">
+  <button class="boxClose" id="boxClose" type="button" aria-label="Close">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
+  <div class="boxInner">
+    <img id="boxImg" alt="">
+    <p class="boxCap" id="boxCap"></p>
+  </div>
+</div>
+
+<script>
+(() => {
+  const manifest = JSON.parse(document.getElementById("manifest").textContent);
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, attrs = {}, text) => {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+
+  const DIRECTIONS = { a: "Register", b: "Compliments", c: "Season" };
+  const STATES = {
+    home: { label: "At rest", shows: "The console on a Wednesday morning: eleven plans in every state, the subscription's standing and this month's count.", covers: "" },
+    give: { label: "Giving a plan", shows: "Giving one plan to Orla & Conor, sent by email. The target is under a minute, unaided.", covers: "The way in to giving several at once" },
+    given: { label: "Just given", shows: "A plan just made for Niamh & Ruairí as a code and link to copy or print.", covers: "Copy the link" },
+    plan: { label: "One plan", shows: "One plan open. It was sent 42 minutes ago, so sending again is cooling down. Withdraw is here, and so is what the venue can and cannot see.", covers: "A started plan cannot be withdrawn" },
+    first: { label: "First arrival", shows: "The owner's first visit. Nothing has been given yet.", covers: "Empty: the first arrival is the empty console" },
+    loading: { label: "Loading", shows: "The honest skeleton of the console at rest.", covers: "" },
+    due: { label: "Payment due", shows: "A payment is due. What still works is said plainly.", covers: "Cancelled: the same place, different words" },
+    unavailable: { label: "Cannot give", shows: "New plans cannot be made right now. Everything already given is unaffected.", covers: "Email not set up: a code and link still work" },
+    viewer: { label: "Viewer", shows: "A viewer's console: totals only. No couple is named, a small figure is withheld, and the last two days are still being counted.", covers: "Wrong role, small-number privacy, reporting incomplete" },
+    team: { label: "Team", shows: "Staff and roles, one invitation waiting, and the activity record, including a support visit by Signal Studio.", covers: "The audit trail and the support view" },
+  };
+  const ZONES = [
+    ["Chrome and navigation", "The frame around everything, and how you move"],
+    ["Giving a plan", "The form, its words, and the just-given moment"],
+    ["The plans at rest", "How eleven couples read at a glance"],
+    ["One plan", "Send again, withdraw, and what the venue can see"],
+    ["Standing and usage", "Subscription, this month, in total"],
+    ["Team and record", "Staff, roles, the invitation, the activity record"],
+    ["Type and colour", "Scale, weight, where indigo and red are spent"],
+    ["Motion", "Described in the notes, not built yet"],
+  ];
+  const NOTES = {"a-thesis":"The console is a record. A coordinator trusts it because every couple is accounted for on one continuous white sheet of ruled lines, with nothing behind a tab or inside a card. Who has not started sits above who has. Giving a plan is writing the next line in the book, so it happens in a field at the head of the sheet and opens in place, and a plan opens in place too. It bets that what a coordinator wants most is to see, in one look, that nobody has been missed.","a-best":["Scanning. Eleven couples or eighty read the same way, and each plan's state is in the same column every time.","Acting from the line. Send again, copy the link and fix the address sit on the row they belong to.","Growing. It changes least when a venue has given two hundred plans, or when a school gives eighty at once."],"a-cost":["Warmth. This is a ledger, and a plan is a gift. A venue that wants to feel generous will find it correct and a little cool.","The occasion. Giving is a line with four fields, and the console never shows what the couple will see.","The phone. Send again, copy the link and withdraw are reached only by opening a plan."],"a-breaks":"None. It keeps the app's ink sidebar, slimmed to three places. That is also its risk: the console may read as one more project view and not as the venue's own place.","b-thesis":"The plan is a present with the venue's name on it, and the console is the counter where it is handed over. The front door is the act of giving: one question, who is it for, one field, and beside it the real thing the couple will receive. As the coordinator types, the names appear on the card and in the email, so nothing is sent that has not been seen. Work is on the left and what the couple receives is on the right. It bets that a coordinator who can see exactly what the couple gets will trust it and send it.","b-best":["The first minute. One field starts it, and little needs explaining because the result is on screen.","Confidence. The coordinator reads the email before it goes, so nobody wonders what the couple was told.","The venue's name. This is where the plan most clearly comes with the compliments of the venue, down to a card that prints at its true size."],"b-cost":["Density. Home shows ten plans in two short lists. A venue with sixty needs the full searchable record, which is a second page and is not drawn yet.","What needs attention. The first thing seen is the question, so the plan that was not delivered is a red third row and not a notice.","A promise about the email. The preview commits the real email and the printed card to matching it exactly."],"b-breaks":"Three, all about the frame. It drops the app's ink sidebar for one light bar. It sets every page on a centred column where the app went full width in October. Its bar is taller than the app's. The argument is that a sidebar says an application with places to go, and a coordinator has one thing to do here.","c-thesis":"A venue thinks in dates, so the console is its diary. The front door is the months ahead from today, each wedding on its day, each one carrying the state of its plan. A coordinator does not look up a couple in a list. They look at August and see that August is fine. A couple who has not started is drawn in full ink and one who has recedes, so a settled month looks settled with no legend. It bets that the console earns its place if it looks like the venue's own year.","c-best":["Recognition. The coordinator sees their own diary, so the screen makes sense before a word is read.","Urgency in the right order. A plan not started for a wedding in July matters more than one for next May, and the layout says so.","The wedding date. It is the direction that gives the venue a reason to enter it."],"c-cost":["Couples with no date are second class. They wait in a tray at the end, and a venue that rarely enters dates would find most of its plans there.","Every couple who has not started appears twice, once in the waiting line and once in their month. There is no search, so finding a couple by name means knowing roughly when they marry.","Density is unsolved. Eleven plans leave a third of the months empty, the first visit is twelve blank months, and a venue with eighty weddings needs a tighter month that is not designed here."],"c-breaks":"None of the decided rules outright, and three things to weigh. It has no sidebar, and on a phone it uses a bottom tab bar, which would be the app's first. The button says add a wedding, so plan becomes the word on the line beneath. And a viewer sees how many weddings fall in each month, which may be more than totals only intends."};
+
+  /* ── copy slots ────────────────────────────────────────────── */
+  for (const node of document.querySelectorAll("[data-slot]")) {
+    const value = NOTES[node.dataset.slot];
+    if (Array.isArray(value)) for (const item of value) node.append(el("li", {}, item));
+    else node.textContent = value ?? "";
+  }
+
+  /* ── the flip ──────────────────────────────────────────────── */
+  const view = { v: manifest.variants[0], state: manifest.states[0], size: manifest.viewports[manifest.viewports.length - 1].name };
+  const frame = (v, state, size) => `frames/${v}-${state}--${size}.webp`;
+  const viewport = (name) => manifest.viewports.find((x) => x.name === name);
+
+  function seg(host, items, key) {
+    host.replaceChildren();
+    for (const [value, label, tag] of items) {
+      const button = el("button", { type: "button", "data-value": value, "aria-pressed": String(view[key] === value) });
+      if (tag) button.append(el("i", {}, tag));
+      button.append(document.createTextNode(label));
+      button.addEventListener("click", () => { view[key] = value; render(); });
+      host.append(button);
+    }
+  }
+
+  function render() {
+    seg($("segDirection"), manifest.variants.map((v) => [v, DIRECTIONS[v], v.toUpperCase()]), "v");
+    seg($("segViewport"), manifest.viewports.map((x) => [x.name, x.width <= 400 ? `Phone ${x.width}` : String(x.width)]), "size");
+    seg($("segState"), manifest.states.map((s) => [s, STATES[s].label]), "state");
+    const size = viewport(view.size);
+    const img = $("frameImg");
+    img.src = frame(view.v, view.state, view.size);
+    img.width = size.width; img.height = size.height;
+    img.alt = `${DIRECTIONS[view.v]}, ${STATES[view.state].label.toLowerCase()}, at ${size.width} by ${size.height}`;
+    $("frameBtn").style.maxWidth = size.width >= 1200 ? "100%" : `${size.width}px`;
+    $("stageLabel").textContent = `${view.v.toUpperCase()} · ${DIRECTIONS[view.v]} · ${STATES[view.state].label}`;
+    $("stageSize").textContent = `${size.width} × ${size.height}`;
+    $("stageNote").textContent = STATES[view.state].shows;
+  }
+
+  document.addEventListener("keydown", (event) => {
+    if (event.target.closest("textarea, input") || event.metaKey || event.ctrlKey || event.altKey) return;
+    if ($("box").hasAttribute("data-open")) { if (event.key === "Escape") closeBox(); return; }
+    const index = ["1", "2", "3"].indexOf(event.key);
+    if (index > -1 && manifest.variants[index]) { view.v = manifest.variants[index]; render(); return; }
+    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+      const at = manifest.states.indexOf(view.state);
+      const next = (at + (event.key === "ArrowRight" ? 1 : -1) + manifest.states.length) % manifest.states.length;
+      view.state = manifest.states[next]; render(); event.preventDefault();
+    }
+  });
+
+  /* ── lightbox ──────────────────────────────────────────────── */
+  let opener = null;
+  function openBox() {
+    opener = document.activeElement;
+    $("boxImg").src = $("frameImg").src;
+    $("boxImg").alt = $("frameImg").alt;
+    $("boxCap").textContent = `${$("stageLabel").textContent} / ${$("stageSize").textContent}`;
+    $("box").setAttribute("data-open", "");
+    $("boxClose").focus();
+  }
+  function closeBox() { $("box").removeAttribute("data-open"); opener?.focus?.(); }
+  $("frameBtn").addEventListener("click", openBox);
+  $("boxClose").addEventListener("click", closeBox);
+  $("box").addEventListener("click", (event) => { if (event.target === $("box") || event.target.classList.contains("boxInner")) closeBox(); });
+
+  /* ── strips ────────────────────────────────────────────────── */
+  const wide = manifest.viewports[manifest.viewports.length - 1].name;
+  const phone = manifest.viewports[0].name;
+  for (const host of document.querySelectorAll("[data-strip]")) {
+    const v = host.dataset.strip;
+    for (const [state, size] of [["home", wide], ["give", wide], ["plan", wide], ["home", phone]]) {
+      const figure = el("figure", { class: "shot" });
+      const button = el("button", { type: "button", "aria-label": `Show ${DIRECTIONS[v]}, ${STATES[state].label.toLowerCase()}, in the flip` });
+      button.append(el("img", { src: frame(v, state, size), alt: "", loading: "lazy" }));
+      button.addEventListener("click", () => {
+        Object.assign(view, { v, state, size }); render();
+        $("flip").scrollIntoView({ block: "start" });
+      });
+      figure.append(button, el("figcaption", {}, `${STATES[state].label} · ${size === phone ? "phone" : viewport(size).width}`));
+      host.append(figure);
+    }
+  }
+
+  /* ── state table ───────────────────────────────────────────── */
+  for (const state of manifest.states) {
+    const row = el("tr");
+    row.append(el("th", { scope: "row" }, STATES[state].label), el("td", {}, STATES[state].shows), el("td", {}, STATES[state].covers || "Nothing else"));
+    $("stateTable").append(row);
+  }
+
+  /* ── reactions ─────────────────────────────────────────────── */
+  const KEY = "venue-console-directions-2026-12";
+  let saved = { pick: "", overall: "", zones: {} };
+  try { saved = { ...saved, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { /* storage may be unavailable */ }
+  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* keep working without it */ } digest(); };
+
+  const PICKS = [["a", "A · Register"], ["b", "B · Compliments"], ["c", "C · Season"], ["blend", "A blend", "say which parts below"], ["none", "None of these", "say what is missing"]];
+  for (const [value, label, hint] of PICKS) {
+    const wrap = el("label");
+    const input = el("input", { type: "radio", name: "pick", value });
+    input.checked = saved.pick === value;
+    input.addEventListener("change", () => { saved.pick = value; persist(); });
+    wrap.append(input, document.createTextNode(label));
+    if (hint) wrap.append(el("small", {}, hint));
+    $("pick").append(wrap);
+  }
+  $("overall").value = saved.overall;
+  $("overall").addEventListener("input", (event) => { saved.overall = event.target.value; persist(); });
+
+  const ICON = {
+    up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11v9H4v-9zM7 11l4-8a2.5 2.5 0 0 1 2.5 2.5V9h5a2 2 0 0 1 2 2.3l-1.2 7a2 2 0 0 1-2 1.7H7"/></svg>',
+    down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 13V4h3v9zM17 13l-4 8a2.5 2.5 0 0 1-2.5-2.5V15h-5a2 2 0 0 1-2-2.3l1.2-7a2 2 0 0 1 2-1.7H17"/></svg>',
+  };
+  const head = el("div", { class: "reactRow head" });
+  head.append(el("span", {}, "Zone"), ...manifest.variants.map((v) => el("span", {}, `${v.toUpperCase()} · ${DIRECTIONS[v]}`)));
+  $("reactTable").append(head);
+  ZONES.forEach(([name, what], index) => {
+    const row = el("div", { class: "reactRow" });
+    const title = el("div", { class: "zoneName" });
+    title.append(el("i", {}, String(index + 1)), document.createTextNode(name), el("small", {}, what));
+    row.append(title);
+    for (const v of manifest.variants) {
+      const id = `${index + 1}-${v}`;
+      const state = saved.zones[id] ?? (saved.zones[id] = { vote: "", note: "" });
+      const cell = el("div", { class: "cell", "data-for": `${v.toUpperCase()} · ${DIRECTIONS[v]}` });
+      const thumbs = el("div", { class: "thumbs" });
+      for (const vote of ["up", "down"]) {
+        const button = el("button", { type: "button", class: "thumb", "data-v": vote, "aria-pressed": String(state.vote === vote), "aria-label": `${vote === "up" ? "Keep" : "Drop"}: ${name}, ${DIRECTIONS[v]}` });
+        button.innerHTML = ICON[vote];
+        button.addEventListener("click", () => {
+          state.vote = state.vote === vote ? "" : vote;
+          for (const other of thumbs.children) other.setAttribute("aria-pressed", String(other.dataset.v === state.vote));
+          persist();
+        });
+        thumbs.append(button);
+      }
+      const note = el("textarea", { rows: "1", placeholder: "A note", "aria-label": `Note on ${name}, ${DIRECTIONS[v]}` });
+      note.value = state.note;
+      note.addEventListener("input", () => { state.note = note.value; persist(); });
+      cell.append(thumbs, note);
+      row.append(cell);
+    }
+    $("reactTable").append(row);
+  });
+
+  function digest() {
+    const lines = ["Venue console directions: reactions"];
+    const pick = PICKS.find(([value]) => value === saved.pick);
+    lines.push(`Pick: ${pick ? pick[1] : "not chosen yet"}`);
+    if (saved.overall.trim()) lines.push(`Overall: ${saved.overall.trim()}`);
+    for (const v of manifest.variants) {
+      const rows = [];
+      ZONES.forEach(([name], index) => {
+        const state = saved.zones[`${index + 1}-${v}`];
+        if (!state || (!state.vote && !state.note.trim())) return;
+        const vote = state.vote === "up" ? "keep" : state.vote === "down" ? "drop" : "note";
+        rows.push(`  ${index + 1} ${name}: ${vote}${state.note.trim() ? `. ${state.note.trim()}` : ""}`);
+      });
+      if (rows.length) lines.push("", `${v.toUpperCase()} · ${DIRECTIONS[v]}`, ...rows);
+    }
+    $("digestOut").textContent = lines.join("\n");
+  }
+
+  $("copyDigest").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText($("digestOut").textContent);
+      $("copied").textContent = "Copied. Paste it into the chat.";
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($("digestOut"));
+      const selection = getSelection(); selection.removeAllRanges(); selection.addRange(range);
+      $("copied").textContent = "Selected. Press Ctrl or Cmd and C to copy.";
+    }
+  });
+  $("clearDigest").addEventListener("click", () => {
+    saved.pick = ""; saved.overall = "";
+    for (const state of Object.values(saved.zones)) { state.vote = ""; state.note = ""; }
+    for (const input of document.querySelectorAll('input[name="pick"]')) input.checked = false;
+    for (const area of document.querySelectorAll("#react textarea")) area.value = "";
+    for (const thumb of document.querySelectorAll(".thumb")) thumb.setAttribute("aria-pressed", "false");
+    $("copied").textContent = "";
+    persist();
+  });
+
+  render();
+  digest();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,2474 @@
+{
+  "lab": "C:\\Users\\ethan\\signal-studio-workspace\\worktrees\\app\\design-venue-console-directions\\docs\\design\\labs\\venue-console-2026-12\\visual\\audit-k3",
+  "variant": "a",
+  "viewport": "1440x960",
+  "states": {
+    "home": {
+      "colors": [
+        {
+          "el": "a.skip",
+          "prop": "backgroundColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "header.spine",
+          "prop": "backgroundColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "span.spine__kicker",
+          "prop": "color",
+          "value": "rgb(143, 143, 143)",
+          "n": 1
+        },
+        {
+          "el": "span.spine__name",
+          "prop": "color",
+          "value": "rgb(236, 236, 236)",
+          "n": 1
+        },
+        {
+          "el": "a",
+          "prop": "color",
+          "value": "rgb(236, 236, 236)",
+          "n": 1
+        },
+        {
+          "el": "a",
+          "prop": "color",
+          "value": "rgb(184, 184, 184)",
+          "n": 4
+        },
+        {
+          "el": "div.spine__foot",
+          "prop": "borderTopColor",
+          "value": "rgb(44, 44, 44)",
+          "n": 1
+        },
+        {
+          "el": "span.avatar",
+          "prop": "color",
+          "value": "rgb(236, 236, 236)",
+          "n": 1
+        },
+        {
+          "el": "b",
+          "prop": "color",
+          "value": "rgb(236, 236, 236)",
+          "n": 1
+        },
+        {
+          "el": "span",
+          "prop": "color",
+          "value": "rgb(143, 143, 143)",
+          "n": 1
+        },
+        {
+          "el": "span.spine__by",
+          "prop": "color",
+          "value": "rgb(143, 143, 143)",
+          "n": 1
+        },
+        {
+          "el": "section.band.counter",
+          "prop": "backgroundColor",
+          "value": "rgb(247, 247, 247)",
+          "n": 1
+        },
+        {
+          "el": "section.band.counter",
+          "prop": "borderBottomColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        },
+        {
+          "el": "p.kicker",
+          "prop": "color",
+          "value": "rgb(71, 71, 71)",
+          "n": 1
+        },
+        {
+          "el": "h1.display",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "label.sr",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "input.input.input--xl",
+          "prop": "borderTopColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 1
+        },
+        {
+          "el": "input.input.input--xl",
+          "prop": "borderRightColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 1
+        },
+        {
+          "el": "input.input.input--xl",
+          "prop": "borderBottomColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 1
+        },
+        {
+          "el": "input.input.input--xl",
+          "prop": "borderLeftColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 1
+        },
+        {
+          "el": "p.note",
+          "prop": "color",
+          "value": "rgb(71, 71, 71)",
+          "n": 1
+        },
+        {
+          "el": "a.link",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 4
+        },
+        {
+          "el": "a.link",
+          "prop": "textDecorationColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 4
+        },
+        {
+          "el": "div.card__sheet",
+          "prop": "borderTopColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        },
+        {
+          "el": "div.card__sheet",
+          "prop": "borderRightColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        },
+        {
+          "el": "div.card__sheet",
+          "prop": "borderBottomColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        },
+        {
+          "el": "div.card__sheet",
+          "prop": "borderLeftColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        },
+        {
+          "el": "div.card__sheet",
+          "prop": "boxShadow",
+          "value": "rgba(20, 20, 20, 0.1)",
+          "n": 1
+        },
+        {
+          "el": "p.card__with",
+          "prop": "color",
+          "value": "rgb(71, 71, 71)",
+          "n": 1
+        },
+        {
+          "el": "p.card__house",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "p.card__for",
+          "prop": "color",
+          "value": "rgb(71, 71, 71)",
+          "n": 1
+        },
+        {
+          "el": "p.card__names",
+          "prop": "borderBottomColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 1
+        },
+        {
+          "el": "div.card__foot",
+          "prop": "borderTopColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        },
+        {
+          "el": "p.card__how",
+          "prop": "color",
+          "value": "rgb(71, 71, 71)",
+          "n": 1
+        },
+        {
+          "el": "p.card__by",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 1
+        },
+        {
+          "el": "h2.micro",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 1
+        },
+        {
+          "el": "p.allow__figure",
+          "prop": "color",
+          "value": "rgb(71, 71, 71)",
+          "n": 1
+        },
+        {
+          "el": "b",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 4
+        },
+        {
+          "el": "div.allow__rule",
+          "prop": "backgroundColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        },
+        {
+          "el": "i",
+          "prop": "backgroundColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "p.note.allow__more",
+          "prop": "color",
+          "value": "rgb(71, 71, 71)",
+          "n": 1
+        },
+        {
+          "el": "i.slot.slot--started",
+          "prop": "backgroundColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 16
+        },
+        {
+          "el": "i.slot.slot--started",
+          "prop": "borderTopColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 16
+        },
+        {
+          "el": "i.slot.slot--started",
+          "prop": "borderRightColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 16
+        },
+        {
+          "el": "i.slot.slot--started",
+          "prop": "borderBottomColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 16
+        },
+        {
+          "el": "i.slot.slot--started",
+          "prop": "borderLeftColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 16
+        },
+        {
+          "el": "i.slot.slot--waiting",
+          "prop": "borderTopColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 6
+        },
+        {
+          "el": "i.slot.slot--waiting",
+          "prop": "borderRightColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 6
+        },
+        {
+          "el": "i.slot.slot--waiting",
+          "prop": "borderBottomColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 6
+        },
+        {
+          "el": "i.slot.slot--waiting",
+          "prop": "borderLeftColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 6
+        },
+        {
+          "el": "i.slot.slot--failed",
+          "prop": "borderTopColor",
+          "value": "rgb(205, 43, 49)",
+          "n": 1
+        },
+        {
+          "el": "i.slot.slot--failed",
+          "prop": "borderRightColor",
+          "value": "rgb(205, 43, 49)",
+          "n": 1
+        },
+        {
+          "el": "i.slot.slot--failed",
+          "prop": "borderBottomColor",
+          "value": "rgb(205, 43, 49)",
+          "n": 1
+        },
+        {
+          "el": "i.slot.slot--failed",
+          "prop": "borderLeftColor",
+          "value": "rgb(205, 43, 49)",
+          "n": 1
+        },
+        {
+          "el": "i.slot.slot--left",
+          "prop": "borderTopColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 57
+        },
+        {
+          "el": "i.slot.slot--left",
+          "prop": "borderRightColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 57
+        },
+        {
+          "el": "i.slot.slot--left",
+          "prop": "borderBottomColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 57
+        },
+        {
+          "el": "i.slot.slot--left",
+          "prop": "borderLeftColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 57
+        },
+        {
+          "el": "span",
+          "prop": "color",
+          "value": "rgb(71, 71, 71)",
+          "n": 3
+        },
+        {
+          "el": "i.mark.mark--started",
+          "prop": "backgroundColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 6
+        },
+        {
+          "el": "i.mark.mark--started",
+          "prop": "borderTopColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 6
+        },
+        {
+          "el": "i.mark.mark--started",
+          "prop": "borderRightColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 6
+        },
+        {
+          "el": "i.mark.mark--started",
+          "prop": "borderBottomColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 6
+        },
+        {
+          "el": "i.mark.mark--started",
+          "prop": "borderLeftColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 6
+        },
+        {
+          "el": "i.mark.mark--sent",
+          "prop": "borderTopColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 5
+        },
+        {
+          "el": "i.mark.mark--sent",
+          "prop": "borderRightColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 5
+        },
+        {
+          "el": "i.mark.mark--sent",
+          "prop": "borderBottomColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 5
+        },
+        {
+          "el": "i.mark.mark--sent",
+          "prop": "borderLeftColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 5
+        },
+        {
+          "el": "i.mark",
+          "prop": "borderTopColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 1
+        },
+        {
+          "el": "i.mark",
+          "prop": "borderRightColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 1
+        },
+        {
+          "el": "i.mark",
+          "prop": "borderBottomColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 1
+        },
+        {
+          "el": "i.mark",
+          "prop": "borderLeftColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 1
+        },
+        {
+          "el": "span",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 5
+        },
+        {
+          "el": "span.cols__next",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 1
+        },
+        {
+          "el": "div.group__head",
+          "prop": "borderBottomColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 2
+        },
+        {
+          "el": "h2",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 2
+        },
+        {
+          "el": "span.group__count",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 2
+        },
+        {
+          "el": "span.group__note",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 2
+        },
+        {
+          "el": "li.row",
+          "prop": "borderBottomColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 12
+        },
+        {
+          "el": "i.mark.mark--failed",
+          "prop": "borderTopColor",
+          "value": "rgb(205, 43, 49)",
+          "n": 1
+        },
+        {
+          "el": "i.mark.mark--failed",
+          "prop": "borderRightColor",
+          "value": "rgb(205, 43, 49)",
+          "n": 1
+        },
+        {
+          "el": "i.mark.mark--failed",
+          "prop": "borderBottomColor",
+          "value": "rgb(205, 43, 49)",
+          "n": 1
+        },
+        {
+          "el": "i.mark.mark--failed",
+          "prop": "borderLeftColor",
+          "value": "rgb(205, 43, 49)",
+          "n": 1
+        },
+        {
+          "el": "span.line__name",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 12
+        },
+        {
+          "el": "span.c-wedding",
+          "prop": "color",
+          "value": "rgb(71, 71, 71)",
+          "n": 10
+        },
+        {
+          "el": "span.c-given",
+          "prop": "color",
+          "value": "rgb(71, 71, 71)",
+          "n": 12
+        },
+        {
+          "el": "span.standing.standing--bad",
+          "prop": "color",
+          "value": "rgb(172, 39, 44)",
+          "n": 1
+        },
+        {
+          "el": "span.runs__none",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 7
+        },
+        {
+          "el": "button.act",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 6
+        },
+        {
+          "el": "button.act",
+          "prop": "textDecorationColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 6
+        },
+        {
+          "el": "span.standing.standing--open",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 6
+        },
+        {
+          "el": "i.mark.mark--ready",
+          "prop": "borderTopColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 2
+        },
+        {
+          "el": "i.mark.mark--ready",
+          "prop": "borderRightColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 2
+        },
+        {
+          "el": "i.mark.mark--ready",
+          "prop": "borderBottomColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 2
+        },
+        {
+          "el": "i.mark.mark--ready",
+          "prop": "borderLeftColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 2
+        },
+        {
+          "el": "span.quiet",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 2
+        },
+        {
+          "el": "span.next__wait",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 1
+        },
+        {
+          "el": "span.standing.standing--done",
+          "prop": "color",
+          "value": "rgb(71, 71, 71)",
+          "n": 5
+        },
+        {
+          "el": "span.runs__date",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 5
+        },
+        {
+          "el": "span.runs__left",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 5
+        },
+        {
+          "el": "i.day__mark",
+          "prop": "backgroundColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 6
+        },
+        {
+          "el": "i.day__mark",
+          "prop": "borderTopColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 6
+        },
+        {
+          "el": "i.day__mark",
+          "prop": "borderRightColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 6
+        },
+        {
+          "el": "i.day__mark",
+          "prop": "borderBottomColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 6
+        },
+        {
+          "el": "i.day__mark",
+          "prop": "borderLeftColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 6
+        },
+        {
+          "el": "span.day__letter",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 7
+        },
+        {
+          "el": "i.day__mark",
+          "prop": "borderTopColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 1
+        },
+        {
+          "el": "i.day__mark",
+          "prop": "borderRightColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 1
+        },
+        {
+          "el": "i.day__mark",
+          "prop": "borderBottomColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 1
+        },
+        {
+          "el": "i.day__mark",
+          "prop": "borderLeftColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 1
+        },
+        {
+          "el": "p.pulse__words",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        }
+      ],
+      "weights": [],
+      "families": [],
+      "contrast": [],
+      "targets": [],
+      "radii": [],
+      "motion": [
+        {
+          "el": "a",
+          "duration": 0.12,
+          "kind": "duration",
+          "n": 30
+        },
+        {
+          "el": "a",
+          "easing": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+          "kind": "easing",
+          "n": 30
+        }
+      ],
+      "ramp": [
+        {
+          "el": "a.skip",
+          "size": 14,
+          "text": "Skip to the page",
+          "n": 1
+        },
+        {
+          "el": "a",
+          "size": 14,
+          "text": "Home",
+          "n": 5
+        },
+        {
+          "el": "h1.display",
+          "size": 40,
+          "text": "Who is it for?",
+          "n": 1
+        },
+        {
+          "el": "label.sr",
+          "size": 14,
+          "text": "Their names",
+          "n": 1
+        },
+        {
+          "el": "h2",
+          "size": 14,
+          "text": "Waiting to start",
+          "n": 2
+        },
+        {
+          "el": "span.line__name",
+          "size": 14,
+          "text": "Clodagh & Marcus",
+          "n": 12
+        }
+      ],
+      "leading": [],
+      "counts": {
+        "elements": 391
+      }
+    },
+    "give": {
+      "colors": [
+        {
+          "el": "a.skip",
+          "prop": "backgroundColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "header.spine",
+          "prop": "backgroundColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "span.spine__kicker",
+          "prop": "color",
+          "value": "rgb(143, 143, 143)",
+          "n": 1
+        },
+        {
+          "el": "span.spine__name",
+          "prop": "color",
+          "value": "rgb(236, 236, 236)",
+          "n": 1
+        },
+        {
+          "el": "a",
+          "prop": "color",
+          "value": "rgb(236, 236, 236)",
+          "n": 1
+        },
+        {
+          "el": "a",
+          "prop": "color",
+          "value": "rgb(184, 184, 184)",
+          "n": 4
+        },
+        {
+          "el": "div.spine__foot",
+          "prop": "borderTopColor",
+          "value": "rgb(44, 44, 44)",
+          "n": 1
+        },
+        {
+          "el": "span.avatar",
+          "prop": "color",
+          "value": "rgb(236, 236, 236)",
+          "n": 1
+        },
+        {
+          "el": "b",
+          "prop": "color",
+          "value": "rgb(236, 236, 236)",
+          "n": 1
+        },
+        {
+          "el": "span",
+          "prop": "color",
+          "value": "rgb(143, 143, 143)",
+          "n": 1
+        },
+        {
+          "el": "span.spine__by",
+          "prop": "color",
+          "value": "rgb(143, 143, 143)",
+          "n": 1
+        },
+        {
+          "el": "p.kicker",
+          "prop": "color",
+          "value": "rgb(71, 71, 71)",
+          "n": 1
+        },
+        {
+          "el": "h1.title",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "label.field__label",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 3
+        },
+        {
+          "el": "input.input",
+          "prop": "borderTopColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 3
+        },
+        {
+          "el": "input.input",
+          "prop": "borderRightColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 3
+        },
+        {
+          "el": "input.input",
+          "prop": "borderBottomColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 3
+        },
+        {
+          "el": "input.input",
+          "prop": "borderLeftColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 3
+        },
+        {
+          "el": "span",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 1
+        },
+        {
+          "el": "p.note.field__hint",
+          "prop": "color",
+          "value": "rgb(71, 71, 71)",
+          "n": 1
+        },
+        {
+          "el": "legend.field__label",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "input",
+          "prop": "borderTopColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "input",
+          "prop": "borderRightColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "input",
+          "prop": "borderBottomColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "input",
+          "prop": "borderLeftColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "span.choice__dot",
+          "prop": "borderTopColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "span.choice__dot",
+          "prop": "borderRightColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "span.choice__dot",
+          "prop": "borderBottomColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "span.choice__dot",
+          "prop": "borderLeftColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "b",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 2
+        },
+        {
+          "el": "span",
+          "prop": "color",
+          "value": "rgb(71, 71, 71)",
+          "n": 2
+        },
+        {
+          "el": "input",
+          "prop": "borderTopColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 1
+        },
+        {
+          "el": "input",
+          "prop": "borderRightColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 1
+        },
+        {
+          "el": "input",
+          "prop": "borderBottomColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 1
+        },
+        {
+          "el": "input",
+          "prop": "borderLeftColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 1
+        },
+        {
+          "el": "span.choice__dot",
+          "prop": "borderTopColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 1
+        },
+        {
+          "el": "span.choice__dot",
+          "prop": "borderRightColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 1
+        },
+        {
+          "el": "span.choice__dot",
+          "prop": "borderBottomColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 1
+        },
+        {
+          "el": "span.choice__dot",
+          "prop": "borderLeftColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 1
+        },
+        {
+          "el": "button.btn",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "button.btn",
+          "prop": "borderTopColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 1
+        },
+        {
+          "el": "button.btn",
+          "prop": "borderRightColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 1
+        },
+        {
+          "el": "button.btn",
+          "prop": "borderBottomColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 1
+        },
+        {
+          "el": "button.btn",
+          "prop": "borderLeftColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 1
+        },
+        {
+          "el": "p.fine",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 2
+        },
+        {
+          "el": "aside.work__stage",
+          "prop": "backgroundColor",
+          "value": "rgb(247, 247, 247)",
+          "n": 1
+        },
+        {
+          "el": "h2",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "div.seg",
+          "prop": "borderTopColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 1
+        },
+        {
+          "el": "div.seg",
+          "prop": "borderRightColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 1
+        },
+        {
+          "el": "div.seg",
+          "prop": "borderBottomColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 1
+        },
+        {
+          "el": "div.seg",
+          "prop": "borderLeftColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 1
+        },
+        {
+          "el": "button",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "button",
+          "prop": "backgroundColor",
+          "value": "rgb(241, 241, 241)",
+          "n": 1
+        },
+        {
+          "el": "button",
+          "prop": "color",
+          "value": "rgb(71, 71, 71)",
+          "n": 1
+        },
+        {
+          "el": "div.mail",
+          "prop": "borderTopColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        },
+        {
+          "el": "div.mail",
+          "prop": "borderRightColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        },
+        {
+          "el": "div.mail",
+          "prop": "borderBottomColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        },
+        {
+          "el": "div.mail",
+          "prop": "borderLeftColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        },
+        {
+          "el": "div.mail",
+          "prop": "boxShadow",
+          "value": "rgba(20, 20, 20, 0.06)",
+          "n": 1
+        },
+        {
+          "el": "dl.mail__head",
+          "prop": "borderBottomColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        },
+        {
+          "el": "dt",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 3
+        },
+        {
+          "el": "dd",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 3
+        },
+        {
+          "el": "p.card__with",
+          "prop": "color",
+          "value": "rgb(71, 71, 71)",
+          "n": 1
+        },
+        {
+          "el": "p.card__house",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "p.mail__names",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "span",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "span.amp",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 1
+        },
+        {
+          "el": "p.mail__p",
+          "prop": "color",
+          "value": "rgb(71, 71, 71)",
+          "n": 1
+        },
+        {
+          "el": "span.mail__btn",
+          "prop": "backgroundColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "div.card__sheet",
+          "prop": "borderTopColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        },
+        {
+          "el": "div.card__sheet",
+          "prop": "borderRightColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        },
+        {
+          "el": "div.card__sheet",
+          "prop": "borderBottomColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        },
+        {
+          "el": "div.card__sheet",
+          "prop": "borderLeftColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        },
+        {
+          "el": "div.card__sheet",
+          "prop": "boxShadow",
+          "value": "rgba(20, 20, 20, 0.1)",
+          "n": 1
+        },
+        {
+          "el": "div.card__foot",
+          "prop": "borderTopColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        }
+      ],
+      "weights": [],
+      "families": [],
+      "contrast": [],
+      "targets": [],
+      "radii": [],
+      "motion": [
+        {
+          "el": "a",
+          "duration": 0.12,
+          "kind": "duration",
+          "n": 16
+        },
+        {
+          "el": "a",
+          "easing": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+          "kind": "easing",
+          "n": 16
+        }
+      ],
+      "ramp": [
+        {
+          "el": "a.skip",
+          "size": 14,
+          "text": "Skip to the page",
+          "n": 1
+        },
+        {
+          "el": "a",
+          "size": 14,
+          "text": "Home",
+          "n": 5
+        },
+        {
+          "el": "h1.title",
+          "size": 24,
+          "text": "Who is it for?",
+          "n": 1
+        },
+        {
+          "el": "label.field__label",
+          "size": 14,
+          "text": "Their names",
+          "n": 3
+        },
+        {
+          "el": "span",
+          "size": 14,
+          "text": "optional",
+          "n": 1
+        },
+        {
+          "el": "legend.field__label",
+          "size": 14,
+          "text": "How should it reach them?",
+          "n": 1
+        },
+        {
+          "el": "b",
+          "size": 14,
+          "text": "Email it to them",
+          "n": 2
+        },
+        {
+          "el": "button.btn.btn--primary",
+          "size": 14,
+          "text": "Send plan",
+          "n": 1
+        },
+        {
+          "el": "button.btn",
+          "size": 14,
+          "text": "Cancel",
+          "n": 1
+        },
+        {
+          "el": "h2",
+          "size": 14,
+          "text": "What they receive",
+          "n": 1
+        },
+        {
+          "el": "p.mail__p",
+          "size": 14,
+          "text": "Glenmara House has given you a p",
+          "n": 1
+        },
+        {
+          "el": "span.mail__btn",
+          "size": 14,
+          "text": "Start your plan",
+          "n": 1
+        }
+      ],
+      "leading": [],
+      "counts": {
+        "elements": 112
+      }
+    },
+    "plan": {
+      "colors": [
+        {
+          "el": "a.skip",
+          "prop": "backgroundColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "header.spine",
+          "prop": "backgroundColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "span.spine__kicker",
+          "prop": "color",
+          "value": "rgb(143, 143, 143)",
+          "n": 1
+        },
+        {
+          "el": "span.spine__name",
+          "prop": "color",
+          "value": "rgb(236, 236, 236)",
+          "n": 1
+        },
+        {
+          "el": "a",
+          "prop": "color",
+          "value": "rgb(184, 184, 184)",
+          "n": 4
+        },
+        {
+          "el": "a",
+          "prop": "color",
+          "value": "rgb(236, 236, 236)",
+          "n": 1
+        },
+        {
+          "el": "div.spine__foot",
+          "prop": "borderTopColor",
+          "value": "rgb(44, 44, 44)",
+          "n": 1
+        },
+        {
+          "el": "span.avatar",
+          "prop": "color",
+          "value": "rgb(236, 236, 236)",
+          "n": 1
+        },
+        {
+          "el": "b",
+          "prop": "color",
+          "value": "rgb(236, 236, 236)",
+          "n": 1
+        },
+        {
+          "el": "span",
+          "prop": "color",
+          "value": "rgb(143, 143, 143)",
+          "n": 1
+        },
+        {
+          "el": "span.spine__by",
+          "prop": "color",
+          "value": "rgb(143, 143, 143)",
+          "n": 1
+        },
+        {
+          "el": "h1.title",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "p.note",
+          "prop": "color",
+          "value": "rgb(71, 71, 71)",
+          "n": 2
+        },
+        {
+          "el": "b",
+          "prop": "color",
+          "value": "rgb(71, 71, 71)",
+          "n": 3
+        },
+        {
+          "el": "label.sr",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "input.input",
+          "prop": "borderTopColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 1
+        },
+        {
+          "el": "input.input",
+          "prop": "borderRightColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 1
+        },
+        {
+          "el": "input.input",
+          "prop": "borderBottomColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 1
+        },
+        {
+          "el": "input.input",
+          "prop": "borderLeftColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 1
+        },
+        {
+          "el": "div.seg",
+          "prop": "borderTopColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 1
+        },
+        {
+          "el": "div.seg",
+          "prop": "borderRightColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 1
+        },
+        {
+          "el": "div.seg",
+          "prop": "borderBottomColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 1
+        },
+        {
+          "el": "div.seg",
+          "prop": "borderLeftColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 1
+        },
+        {
+          "el": "button",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "button",
+          "prop": "backgroundColor",
+          "value": "rgb(241, 241, 241)",
+          "n": 1
+        },
+        {
+          "el": "span",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 5
+        },
+        {
+          "el": "button",
+          "prop": "color",
+          "value": "rgb(71, 71, 71)",
+          "n": 3
+        },
+        {
+          "el": "div.group__head",
+          "prop": "borderBottomColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 3
+        },
+        {
+          "el": "h2",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 3
+        },
+        {
+          "el": "span.group__count",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 3
+        },
+        {
+          "el": "li.row",
+          "prop": "borderBottomColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 24
+        },
+        {
+          "el": "i.mark.mark--failed",
+          "prop": "borderTopColor",
+          "value": "rgb(205, 43, 49)",
+          "n": 1
+        },
+        {
+          "el": "i.mark.mark--failed",
+          "prop": "borderRightColor",
+          "value": "rgb(205, 43, 49)",
+          "n": 1
+        },
+        {
+          "el": "i.mark.mark--failed",
+          "prop": "borderBottomColor",
+          "value": "rgb(205, 43, 49)",
+          "n": 1
+        },
+        {
+          "el": "i.mark.mark--failed",
+          "prop": "borderLeftColor",
+          "value": "rgb(205, 43, 49)",
+          "n": 1
+        },
+        {
+          "el": "span.line__name",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 23
+        },
+        {
+          "el": "span.line__sub",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 48
+        },
+        {
+          "el": "span.standing.standing--bad",
+          "prop": "color",
+          "value": "rgb(172, 39, 44)",
+          "n": 1
+        },
+        {
+          "el": "button.act",
+          "prop": "textDecorationColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 6
+        },
+        {
+          "el": "i.mark.mark--sent",
+          "prop": "borderTopColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 4
+        },
+        {
+          "el": "i.mark.mark--sent",
+          "prop": "borderRightColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 4
+        },
+        {
+          "el": "i.mark.mark--sent",
+          "prop": "borderBottomColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 4
+        },
+        {
+          "el": "i.mark.mark--sent",
+          "prop": "borderLeftColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 4
+        },
+        {
+          "el": "span.standing.standing--open",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 6
+        },
+        {
+          "el": "i.mark.mark--ready",
+          "prop": "borderTopColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 2
+        },
+        {
+          "el": "i.mark.mark--ready",
+          "prop": "borderRightColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 2
+        },
+        {
+          "el": "i.mark.mark--ready",
+          "prop": "borderBottomColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 2
+        },
+        {
+          "el": "i.mark.mark--ready",
+          "prop": "borderLeftColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 2
+        },
+        {
+          "el": "li.row",
+          "prop": "backgroundColor",
+          "value": "rgb(247, 247, 247)",
+          "n": 1
+        },
+        {
+          "el": "li.row",
+          "prop": "boxShadow",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "i.mark.mark--started",
+          "prop": "backgroundColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 16
+        },
+        {
+          "el": "i.mark.mark--started",
+          "prop": "borderTopColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 16
+        },
+        {
+          "el": "i.mark.mark--started",
+          "prop": "borderRightColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 16
+        },
+        {
+          "el": "i.mark.mark--started",
+          "prop": "borderBottomColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 16
+        },
+        {
+          "el": "i.mark.mark--started",
+          "prop": "borderLeftColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 16
+        },
+        {
+          "el": "span.standing.standing--done",
+          "prop": "color",
+          "value": "rgb(71, 71, 71)",
+          "n": 16
+        },
+        {
+          "el": "i.mark.mark--withdrawn",
+          "prop": "backgroundColor",
+          "value": "rgb(241, 241, 241)",
+          "n": 1
+        },
+        {
+          "el": "i.mark.mark--withdrawn",
+          "prop": "borderTopColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 1
+        },
+        {
+          "el": "i.mark.mark--withdrawn",
+          "prop": "borderRightColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 1
+        },
+        {
+          "el": "i.mark.mark--withdrawn",
+          "prop": "borderBottomColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 1
+        },
+        {
+          "el": "i.mark.mark--withdrawn",
+          "prop": "borderLeftColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 1
+        },
+        {
+          "el": "span.line__name",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 1
+        },
+        {
+          "el": "span.line__name",
+          "prop": "textDecorationColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 1
+        },
+        {
+          "el": "span.standing.standing--gone",
+          "prop": "color",
+          "value": "rgb(71, 71, 71)",
+          "n": 1
+        },
+        {
+          "el": "div.scrim",
+          "prop": "backgroundColor",
+          "value": "rgba(10, 10, 12, 0.36)",
+          "n": 1
+        },
+        {
+          "el": "aside.panel",
+          "prop": "borderLeftColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        },
+        {
+          "el": "path",
+          "prop": "stroke",
+          "value": "rgb(71, 71, 71)",
+          "n": 2
+        },
+        {
+          "el": "span.close__x",
+          "prop": "color",
+          "value": "rgb(71, 71, 71)",
+          "n": 1
+        },
+        {
+          "el": "h2.title",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "span.amp",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 2
+        },
+        {
+          "el": "p.lede",
+          "prop": "color",
+          "value": "rgb(71, 71, 71)",
+          "n": 1
+        },
+        {
+          "el": "section.panel__sec",
+          "prop": "borderTopColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 4
+        },
+        {
+          "el": "h3.micro",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 4
+        },
+        {
+          "el": "div.card__sheet",
+          "prop": "borderTopColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        },
+        {
+          "el": "div.card__sheet",
+          "prop": "borderRightColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        },
+        {
+          "el": "div.card__sheet",
+          "prop": "borderBottomColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        },
+        {
+          "el": "div.card__sheet",
+          "prop": "borderLeftColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        },
+        {
+          "el": "div.card__sheet",
+          "prop": "boxShadow",
+          "value": "rgba(20, 20, 20, 0.06)",
+          "n": 1
+        },
+        {
+          "el": "p.card__with",
+          "prop": "color",
+          "value": "rgb(71, 71, 71)",
+          "n": 1
+        },
+        {
+          "el": "p.card__house",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "p.card__for",
+          "prop": "color",
+          "value": "rgb(71, 71, 71)",
+          "n": 1
+        },
+        {
+          "el": "p.card__names",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "div.card__foot",
+          "prop": "borderTopColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        },
+        {
+          "el": "p.card__code",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "p.card__by",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 1
+        },
+        {
+          "el": "dt",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 3
+        },
+        {
+          "el": "span.quiet",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 1
+        },
+        {
+          "el": "button.link",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "button.link",
+          "prop": "textDecorationColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 1
+        },
+        {
+          "el": "dd",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 2
+        },
+        {
+          "el": "dl.copyrows",
+          "prop": "borderTopColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 1
+        },
+        {
+          "el": "div.copyrow",
+          "prop": "borderBottomColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 2
+        },
+        {
+          "el": "dt.micro",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 2
+        },
+        {
+          "el": "span.copyrow__value",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "span.nb",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "button.btn",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 3
+        },
+        {
+          "el": "button.btn",
+          "prop": "borderTopColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 3
+        },
+        {
+          "el": "button.btn",
+          "prop": "borderRightColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 3
+        },
+        {
+          "el": "button.btn",
+          "prop": "borderBottomColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 3
+        },
+        {
+          "el": "button.btn",
+          "prop": "borderLeftColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 3
+        },
+        {
+          "el": "span.copyrow__value.copyrow__value--code",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "button.btn",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 1
+        },
+        {
+          "el": "button.btn",
+          "prop": "backgroundColor",
+          "value": "rgb(241, 241, 241)",
+          "n": 1
+        },
+        {
+          "el": "button.btn",
+          "prop": "borderTopColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        },
+        {
+          "el": "button.btn",
+          "prop": "borderRightColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        },
+        {
+          "el": "button.btn",
+          "prop": "borderBottomColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        },
+        {
+          "el": "button.btn",
+          "prop": "borderLeftColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        },
+        {
+          "el": "p",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 2
+        },
+        {
+          "el": "p",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 1
+        },
+        {
+          "el": "button.btn.btn--warn",
+          "prop": "color",
+          "value": "rgb(172, 39, 44)",
+          "n": 1
+        },
+        {
+          "el": "button.btn.btn--warn",
+          "prop": "borderTopColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 1
+        },
+        {
+          "el": "button.btn.btn--warn",
+          "prop": "borderRightColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 1
+        },
+        {
+          "el": "button.btn.btn--warn",
+          "prop": "borderBottomColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 1
+        },
+        {
+          "el": "button.btn.btn--warn",
+          "prop": "borderLeftColor",
+          "value": "rgb(214, 214, 214)",
+          "n": 1
+        },
+        {
+          "el": "section.panel__sec.panel__last",
+          "prop": "borderTopColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        },
+        {
+          "el": "p.fine",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 1
+        }
+      ],
+      "weights": [],
+      "families": [],
+      "contrast": [],
+      "targets": [],
+      "radii": [],
+      "motion": [
+        {
+          "el": "a",
+          "duration": 0.12,
+          "kind": "duration",
+          "n": 48
+        },
+        {
+          "el": "a",
+          "easing": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+          "kind": "easing",
+          "n": 48
+        }
+      ],
+      "ramp": [
+        {
+          "el": "a.skip",
+          "size": 14,
+          "text": "Skip to the page",
+          "n": 1
+        },
+        {
+          "el": "a",
+          "size": 14,
+          "text": "Home",
+          "n": 5
+        },
+        {
+          "el": "h1.title",
+          "size": 24,
+          "text": "Plans",
+          "n": 1
+        },
+        {
+          "el": "button.btn.btn--primary",
+          "size": 14,
+          "text": "Give a plan",
+          "n": 1
+        },
+        {
+          "el": "label.sr",
+          "size": 14,
+          "text": "Find a couple",
+          "n": 1
+        },
+        {
+          "el": "h2",
+          "size": 14,
+          "text": "Waiting to start",
+          "n": 3
+        },
+        {
+          "el": "span.line__name",
+          "size": 14,
+          "text": "Clodagh & Marcus",
+          "n": 24
+        },
+        {
+          "el": "h2.title",
+          "size": 24,
+          "text": "Emma & Oisín",
+          "n": 1
+        },
+        {
+          "el": "span.amp",
+          "size": 24,
+          "text": "&",
+          "n": 1
+        },
+        {
+          "el": "button.btn",
+          "size": 14,
+          "text": "Copy link",
+          "n": 4
+        },
+        {
+          "el": "button.btn.btn--warn",
+          "size": 14,
+          "text": "Withdraw this plan",
+          "n": 1
+        }
+      ],
+      "leading": [],
+      "counts": {
+        "elements": 520
+      }
+    },
+    "insights": {
+      "colors": [
+        {
+          "el": "a.skip",
+          "prop": "backgroundColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "header.spine",
+          "prop": "backgroundColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "span.spine__kicker",
+          "prop": "color",
+          "value": "rgb(143, 143, 143)",
+          "n": 1
+        },
+        {
+          "el": "span.spine__name",
+          "prop": "color",
+          "value": "rgb(236, 236, 236)",
+          "n": 1
+        },
+        {
+          "el": "a",
+          "prop": "color",
+          "value": "rgb(184, 184, 184)",
+          "n": 4
+        },
+        {
+          "el": "a",
+          "prop": "color",
+          "value": "rgb(236, 236, 236)",
+          "n": 1
+        },
+        {
+          "el": "div.spine__foot",
+          "prop": "borderTopColor",
+          "value": "rgb(44, 44, 44)",
+          "n": 1
+        },
+        {
+          "el": "span.avatar",
+          "prop": "color",
+          "value": "rgb(236, 236, 236)",
+          "n": 1
+        },
+        {
+          "el": "b",
+          "prop": "color",
+          "value": "rgb(236, 236, 236)",
+          "n": 1
+        },
+        {
+          "el": "span",
+          "prop": "color",
+          "value": "rgb(143, 143, 143)",
+          "n": 1
+        },
+        {
+          "el": "span.spine__by",
+          "prop": "color",
+          "value": "rgb(143, 143, 143)",
+          "n": 1
+        },
+        {
+          "el": "p.kicker",
+          "prop": "color",
+          "value": "rgb(71, 71, 71)",
+          "n": 1
+        },
+        {
+          "el": "h1.title",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "b",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 9
+        },
+        {
+          "el": "i.day__mark",
+          "prop": "backgroundColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 6
+        },
+        {
+          "el": "i.day__mark",
+          "prop": "borderTopColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 6
+        },
+        {
+          "el": "i.day__mark",
+          "prop": "borderRightColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 6
+        },
+        {
+          "el": "i.day__mark",
+          "prop": "borderBottomColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 6
+        },
+        {
+          "el": "i.day__mark",
+          "prop": "borderLeftColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 6
+        },
+        {
+          "el": "span.day__letter",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 7
+        },
+        {
+          "el": "i.day__mark",
+          "prop": "borderTopColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 1
+        },
+        {
+          "el": "i.day__mark",
+          "prop": "borderRightColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 1
+        },
+        {
+          "el": "i.day__mark",
+          "prop": "borderBottomColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 1
+        },
+        {
+          "el": "i.day__mark",
+          "prop": "borderLeftColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 1
+        },
+        {
+          "el": "span",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 4
+        },
+        {
+          "el": "p.note",
+          "prop": "color",
+          "value": "rgb(71, 71, 71)",
+          "n": 6
+        },
+        {
+          "el": "div.facts",
+          "prop": "borderTopColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "section.fact",
+          "prop": "borderBottomColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 3
+        },
+        {
+          "el": "h2",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 3
+        },
+        {
+          "el": "ol.weeks",
+          "prop": "borderTopColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        },
+        {
+          "el": "li.wk",
+          "prop": "borderBottomColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 6
+        },
+        {
+          "el": "span.wk__label",
+          "prop": "color",
+          "value": "rgb(71, 71, 71)",
+          "n": 7
+        },
+        {
+          "el": "i",
+          "prop": "backgroundColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 6
+        },
+        {
+          "el": "li.wk.wk--held",
+          "prop": "borderBottomColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        },
+        {
+          "el": "i",
+          "prop": "borderTopColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 1
+        },
+        {
+          "el": "i",
+          "prop": "borderRightColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 1
+        },
+        {
+          "el": "i",
+          "prop": "borderBottomColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 1
+        },
+        {
+          "el": "i",
+          "prop": "borderLeftColor",
+          "value": "rgb(135, 135, 135)",
+          "n": 1
+        },
+        {
+          "el": "p.figure",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 1
+        },
+        {
+          "el": "i.mark.mark--started",
+          "prop": "backgroundColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 16
+        },
+        {
+          "el": "i.mark.mark--started",
+          "prop": "borderTopColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 16
+        },
+        {
+          "el": "i.mark.mark--started",
+          "prop": "borderRightColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 16
+        },
+        {
+          "el": "i.mark.mark--started",
+          "prop": "borderBottomColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 16
+        },
+        {
+          "el": "i.mark.mark--started",
+          "prop": "borderLeftColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 16
+        },
+        {
+          "el": "i.mark.mark--sent",
+          "prop": "borderTopColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 7
+        },
+        {
+          "el": "i.mark.mark--sent",
+          "prop": "borderRightColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 7
+        },
+        {
+          "el": "i.mark.mark--sent",
+          "prop": "borderBottomColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 7
+        },
+        {
+          "el": "i.mark.mark--sent",
+          "prop": "borderLeftColor",
+          "value": "rgb(20, 20, 20)",
+          "n": 7
+        },
+        {
+          "el": "dl.pairs",
+          "prop": "borderTopColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 1
+        },
+        {
+          "el": "div.pair",
+          "prop": "borderBottomColor",
+          "value": "rgb(231, 231, 231)",
+          "n": 3
+        },
+        {
+          "el": "dt",
+          "prop": "color",
+          "value": "rgb(71, 71, 71)",
+          "n": 3
+        },
+        {
+          "el": "dd",
+          "prop": "color",
+          "value": "rgb(20, 20, 20)",
+          "n": 2
+        },
+        {
+          "el": "p.fine.counted",
+          "prop": "color",
+          "value": "rgb(104, 104, 104)",
+          "n": 1
+        }
+      ],
+      "weights": [],
+      "families": [],
+      "contrast": [],
+      "targets": [],
+      "radii": [],
+      "motion": [
+        {
+          "el": "a",
+          "duration": 0.12,
+          "kind": "duration",
+          "n": 5
+        },
+        {
+          "el": "a",
+          "easing": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+          "kind": "easing",
+          "n": 5
+        }
+      ],
+      "ramp": [
+        {
+          "el": "a.skip",
+          "size": 14,
+          "text": "Skip to the page",
+          "n": 1
+        },
+        {
+          "el": "a",
+          "size": 14,
+          "text": "Home",
+          "n": 5
+        },
+        {
+          "el": "h1.title",
+          "size": 24,
+          "text": "Your couples were planning on 6 ",
+          "n": 1
+        },
+        {
+          "el": "b",
+          "size": 24,
+          "text": "6 of the last 7 days",
+          "n": 1
+        },
+        {
+          "el": "h2",
+          "size": 14,
+          "text": "Couples planning each week",
+          "n": 3
+        },
+        {
+          "el": "p.figure",
+          "size": 24,
+          "text": "16 of 23 couples have started",
+          "n": 1
+        }
+      ],
+      "leading": [],
+      "counts": {
+        "elements": 158
+      }
+    }
+  },
+  "totals": {
+    "colors": 355,
+    "weights": 0,
+    "families": 0,
+    "contrast": 0,
+    "targets": 0,
+    "radii": 0,
+    "motion": 8,
+    "ramp": 35,
+    "leading": 0
+  }
+}

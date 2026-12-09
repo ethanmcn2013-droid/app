@@ -1,0 +1,2178 @@
+<!doctype html>
+<html lang="en-IE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Venue console · Ink and paper</title>
+<script>
+  /* Motion is additive: the settled frame is the page. `anim` is only added
+     when nobody has asked for less motion. */
+  (function () {
+    var q = new URLSearchParams(location.search);
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches && q.get("motion") !== "off") document.documentElement.classList.add("anim");
+  })();
+</script>
+<style>
+/* =========================================================================
+   SIGNAL STUDIO · VENUE CONSOLE · k10 · INK AND PAPER
+
+   The system, written before anything is built.
+
+   THESIS. The console is the decks' viewer. An ink frame and its rail hold
+   the venue's places the way the decks hold slides; each place opens on its
+   own ground and the ground turns where the job turns. The counter (who it
+   is for, the card, the eighty, plans left) is an ink stage. The register,
+   the give form and the insights are paper sheets. The plan itself is
+   always white stationery, on either ground. Moving between places is a
+   slide change: the whole panel cross-fades to the new ground, never wipes.
+
+   MATERIALS (the lock, nothing else paints):
+     Ink #111111 · White #ffffff · Indigo #4f46e5 · Indigo on ink #6f68ee
+     hovers #4338ca (paper) and #6366f1 (ring on ink)
+     status: #ef4444 it failed and needs you · #f59e0b money in flight ·
+             #10b981 that worked, just now (gone in 1400ms)
+     Every grey is ink or white at an alpha, set by the ground scope.
+   INDIGO has one meaning: the plan being given. The give action, the next
+     seat on the shelf, the ampersand on the card, the start button in the
+     email, and the wordmark's full stop. Nothing else.
+   TYPE: Geist and Geist Mono, 400 and 600. Ramp 11 12 13 15 16 17 20 28 38
+     64 96 128 288. Every text style sets its leading. Mono says where,
+     when and how many; Geist says what.
+   SHAPE: radii 0 2 4 6 8 10 12 16 24 999. Edges are zero-blur rings.
+   MOTION: 80 press · 140 hover, exits · 220 select, swap, glide · 360 land
+     · 400 panel · 560 one object moving; 900 to 1400 only as totals.
+     --ease for what arrives or answers; --travel for what travels and
+     stays. Nothing loops. Any key or press settles everything at once.
+   ========================================================================= */
+
+@font-face { font-family: "Geist"; src: url("../fonts/Geist.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url("../fonts/GeistMono.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+
+:root {
+  --ink: #111111;
+  --white: #ffffff;
+  --indigo: #4f46e5;
+  --indigo-ink: #6f68ee;
+  --indigo-deep: #4338ca;
+  --indigo-lift: #6366f1;
+  --s-blocked: #ef4444;
+  --s-flight: #f59e0b;
+  --s-done: #10b981;
+  --sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --mono: "Geist Mono", ui-monospace, monospace;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --travel: cubic-bezier(0.77, 0, 0.175, 1);
+  --t-press: 80ms;
+  --t-hover: 140ms;
+  --t-select: 220ms;
+  --t-land: 360ms;
+  --t-panel: 400ms;
+  --t-move: 560ms;
+  --rail-w: 248px;
+  --top-h: 48px;
+  --inset: 8px;
+  --m: 72px;
+  --mw: 48px;
+  --gut: 24px;
+  --float: 0 1px 2px rgba(17, 17, 17, 0.06), 0 12px 32px rgba(17, 17, 17, 0.10);
+}
+
+/* Grounds: a scope that sets every role, so one component renders on either. */
+.g-paper {
+  --bg: #ffffff; --fg: #111111;
+  --fg2: rgba(17, 17, 17, 0.72); --fg3: rgba(17, 17, 17, 0.62);
+  --rule: rgba(17, 17, 17, 0.12); --rule2: rgba(17, 17, 17, 0.34);
+  --wash: rgba(17, 17, 17, 0.04); --fill: rgba(17, 17, 17, 0.06);
+  --tile1: rgba(17, 17, 17, 0.12); --tile2: rgba(17, 17, 17, 0.26); --tile3: rgba(17, 17, 17, 0.44); --tile4: rgba(17, 17, 17, 0.66);
+  --dim: rgba(255, 255, 255, 0.5); --field: #ffffff;
+  --acc: #4f46e5; --acc-mark: #4f46e5;
+  background-color: var(--bg); color: var(--fg);
+}
+.g-ink {
+  --bg: #111111; --fg: #ffffff;
+  --fg2: rgba(255, 255, 255, 0.72); --fg3: rgba(255, 255, 255, 0.60);
+  --rule: rgba(255, 255, 255, 0.16); --rule2: rgba(255, 255, 255, 0.36);
+  --wash: rgba(255, 255, 255, 0.06); --fill: rgba(255, 255, 255, 0.08);
+  --tile1: rgba(255, 255, 255, 0.12); --tile2: rgba(255, 255, 255, 0.26); --tile3: rgba(255, 255, 255, 0.44); --tile4: rgba(255, 255, 255, 0.66);
+  --dim: rgba(17, 17, 17, 0.5); --field: rgba(255, 255, 255, 0.08);
+  --acc: #4f46e5; --acc-mark: #6f68ee;
+  background-color: var(--bg); color: var(--fg);
+}
+
+/* ── Base ─────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; font-family: var(--sans); font-size: 16px; line-height: 24px; font-weight: 400; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, h4, p, ul, ol, dl, dd, dt, figure, fieldset, legend { margin: 0; padding: 0; }
+h1, h2, h3, h4 { font-size: inherit; line-height: inherit; font-weight: 600; }
+b, strong { font-weight: 600; }
+small { font-size: inherit; }
+ul, ol { list-style: none; }
+a { color: inherit; text-decoration: none; }
+button, input, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+button { background-color: transparent; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: inherit; border-radius: 0; }
+input, textarea { background-color: transparent; border: 0; margin: 0; border-radius: 0; outline: none; }
+fieldset { border: 0; min-width: 0; }
+svg { display: block; }
+svg path { fill: none; }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+[data-head]:focus-visible, [data-panel]:focus-visible { outline: none; }
+.sr { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* ── Type ─────────────────────────────────────────────────────────── */
+.k { font-family: var(--mono); font-size: 15px; line-height: 20px; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg3); }
+.lab { font-family: var(--mono); font-size: 11px; line-height: 16px; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg3); font-variant-numeric: tabular-nums; }
+.h64 { font-size: 64px; line-height: 64px; font-weight: 600; letter-spacing: -0.04em; text-wrap: balance; margin-left: -0.03em; }
+.h38 { font-size: 38px; line-height: 40px; font-weight: 600; letter-spacing: -0.03em; text-wrap: balance; }
+.lead { font-size: 28px; line-height: 36px; font-weight: 400; letter-spacing: -0.015em; text-wrap: balance; }
+.body20 { font-size: 20px; line-height: 30px; color: var(--fg2); max-width: 580px; text-wrap: pretty; }
+.body { font-size: 17px; line-height: 24px; color: var(--fg2); text-wrap: pretty; }
+.small { font-size: 13px; line-height: 18px; color: var(--fg2); text-wrap: pretty; }
+.full { color: var(--fg); }
+.nw { white-space: nowrap; }
+.fig38 { font-size: 38px; line-height: 40px; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.wm { font-size: 17px; line-height: 24px; font-weight: 600; letter-spacing: -0.03em; color: var(--fg); white-space: nowrap; text-transform: lowercase; }
+.wm::after { content: "."; color: var(--acc-mark); }
+
+/* ── Controls ─────────────────────────────────────────────────────── */
+.btn { position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 8px; font-size: 15px; line-height: 20px; font-weight: 600; white-space: nowrap; color: var(--fg); user-select: none; }
+.btn::before { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; opacity: 0; pointer-events: none; }
+.btn--primary { background-color: #4f46e5; color: #ffffff; }
+.btn--primary::before { background-color: #4338ca; }
+.g-ink .btn--primary::before { background-color: transparent; box-shadow: inset 0 0 0 1px #6366f1; }
+.btn--line { box-shadow: inset 0 0 0 1px var(--rule2); }
+.btn--line::before { background-color: var(--wash); }
+.btn--solid { background-color: var(--fg); color: var(--bg); }
+.btn:hover::before { opacity: 1; }
+.btn--xl { min-height: 56px; padding: 0 24px; font-size: 17px; line-height: 24px; }
+.btn--wait { cursor: default; color: var(--fg3); box-shadow: inset 0 0 0 1px var(--rule); }
+.btn--wait::before { display: none; }
+.btn--full { width: 100%; }
+
+.act { position: relative; display: inline; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--fg); text-decoration-line: underline; text-decoration-color: var(--rule2); text-decoration-thickness: 1px; text-underline-offset: 4px; cursor: pointer; white-space: nowrap; }
+.act::after { content: ""; position: absolute; top: -13px; right: -13px; bottom: -13px; left: -13px; }
+.act:hover { text-decoration-color: var(--fg); }
+.act--s { font-size: 13px; line-height: 18px; }
+.act--wrap { white-space: normal; }
+
+.field { display: block; width: 100%; min-height: 48px; padding: 12px 14px; border-radius: 8px; background-color: var(--field); box-shadow: inset 0 0 0 1px var(--rule2); font-size: 17px; line-height: 24px; color: var(--fg); }
+.field::placeholder { color: var(--fg3); opacity: 1; }
+.field--xl { min-height: 56px; padding: 13px 16px; font-size: 20px; line-height: 30px; }
+.field[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--fg); }
+textarea.field { resize: vertical; min-height: 168px; }
+.f { margin-top: 24px; }
+.f-label { display: block; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--fg); margin-bottom: 8px; }
+.f-label .lab { margin-left: 8px; }
+.f-hint { font-size: 13px; line-height: 18px; color: var(--fg3); margin-top: 8px; }
+.f-err { display: flex; align-items: baseline; gap: 8px; font-size: 13px; line-height: 18px; color: var(--fg); margin-top: 8px; }
+.f-err[hidden] { display: none; }
+.f-err::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 999px; background-color: #ef4444; transform: translateY(-1px); }
+
+.dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 999px; background-color: #ef4444; }
+
+/* Copy confirmation: the label keeps its longer width, the check draws. */
+.cp { display: inline-grid; }
+.cp > span { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.cp__b { visibility: hidden; }
+[data-done="true"] .cp__a { visibility: hidden; }
+[data-done="true"] .cp__b { visibility: visible; }
+.cp svg { width: 12px; height: 12px; }
+.cp svg path { stroke: #10b981; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+html.anim [data-done="true"] .cp svg path { animation: draw var(--t-select) var(--ease) both; }
+html.anim .cp.is-back > span { animation: fadein var(--t-hover) var(--ease) both; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+
+/* ── Shell ────────────────────────────────────────────────────────── */
+.skip { position: fixed; left: 12px; top: -80px; z-index: 60; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px; background-color: #ffffff; color: #111111; font-size: 15px; line-height: 20px; font-weight: 600; box-shadow: 0 0 0 1px rgba(17, 17, 17, 0.34); }
+.skip:focus-visible { top: 12px; outline: 2px solid #ffffff; outline-offset: 3px; }
+.app { display: grid; grid-template-columns: var(--rail-w) minmax(0, 1fr); min-height: 100vh; }
+html.rail-min { --rail-w: 60px; }
+
+.rail { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; overflow: hidden; z-index: 5; }
+.rail__head { padding: 14px 20px 22px; }
+.rail__venue { font-size: 13px; line-height: 18px; color: var(--fg3); margin-top: 2px; white-space: nowrap; }
+.places { position: relative; padding: 4px 0; }
+.place { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; column-gap: 8px; height: 44px; padding: 0 20px; }
+.place__i { font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; color: var(--fg3); font-variant-numeric: tabular-nums; }
+.place__l { font-size: 15px; line-height: 20px; color: var(--fg3); white-space: nowrap; }
+.place__n { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; color: var(--fg3); font-variant-numeric: tabular-nums; }
+.place:hover .place__l, .place[aria-current="page"] .place__l { color: var(--fg); }
+.place[aria-current="page"] .place__i { color: var(--fg); }
+.place:focus-visible { outline-offset: -2px; }
+.places__bar { position: absolute; left: 0; top: 0; width: 2px; height: 44px; background-color: var(--fg); transform: translateY(var(--bar-y, 4px)); }
+.rail__foot { margin-top: auto; padding: 16px 20px 0; }
+.rail__who { font-size: 15px; line-height: 20px; font-weight: 600; white-space: nowrap; }
+.rail__role { font-size: 13px; line-height: 18px; color: var(--fg3); white-space: nowrap; }
+.rail__asof { margin-top: 12px; white-space: nowrap; }
+.rail__min { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin: 12px 0 0 -8px; border-radius: 8px; }
+.rail__min i { width: 8px; height: 8px; border-left: 1.5px solid var(--fg3); border-bottom: 1.5px solid var(--fg3); transform: translateX(2px) rotate(45deg); }
+html.rail-min .rail__min i { transform: translateX(-2px) rotate(-135deg); }
+html.rail-min .rail__head .wm, html.rail-min .rail__venue, html.rail-min .place__l, html.rail-min .place__n, html.rail-min .rail__who, html.rail-min .rail__role, html.rail-min .rail__asof { visibility: hidden; }
+html.rail-min .place { grid-template-columns: 24px; padding: 0 18px; }
+html.rail-min .rail__head { height: 60px; }
+
+.frame { min-width: 0; display: flex; flex-direction: column; }
+.top { position: sticky; top: 0; z-index: 20; height: var(--top-h); display: flex; align-items: center; justify-content: space-between; padding: 0 16px 0 20px; }
+.crumb { display: flex; gap: 8px; font-size: 13px; line-height: 18px; color: var(--fg3); white-space: nowrap; }
+.crumb b { font-weight: 400; color: var(--fg); }
+.top__asof { white-space: nowrap; }
+
+.ph { display: none; }
+.work { position: relative; flex: 1; margin: 0 var(--inset) var(--inset) 0; border-radius: 12px; overflow: clip; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.10); min-height: calc(100vh - var(--top-h) - var(--inset)); }
+.veil { position: fixed; z-index: 15; pointer-events: none; opacity: 0; visibility: hidden; border-radius: 12px; }
+.veil.is-on { visibility: visible; }
+html.anim .veil.is-in { opacity: 1; transition: opacity var(--t-select) var(--travel); }
+html.anim .veil.is-out { opacity: 0; transition: opacity var(--t-select) var(--ease); }
+
+/* ── The ink stage (Home) ─────────────────────────────────────────── */
+.stage { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gut); padding: 48px var(--m) 48px; }
+.counter { grid-column: 1 / span 7; min-width: 0; }
+.counter .k { margin-bottom: 12px; }
+.greet { font-size: 28px; line-height: 36px; letter-spacing: -0.015em; color: var(--fg2); }
+.counter__body { display: grid; grid-template-columns: minmax(0, 1fr) 296px; column-gap: 28px; margin-top: 28px; align-items: stretch; }
+.ask { display: flex; flex-direction: column; min-width: 0; }
+.ask .btn { margin-top: 12px; }
+.ask__note { font-size: 15px; line-height: 20px; color: var(--fg2); margin-top: 20px; text-wrap: pretty; }
+.ask__more { margin-top: 14px; }
+.ask__next { margin-top: auto; padding-top: 16px; box-shadow: inset 0 1px 0 var(--rule); }
+.ask__next b { font-weight: 400; color: var(--fg); }
+.counter__card { min-width: 0; }
+
+.allow { grid-column: 8 / span 5; min-width: 0; }
+.num { display: flex; align-items: baseline; font-size: 288px; line-height: 240px; font-weight: 600; letter-spacing: -0.06em; margin-left: -0.045em; font-variant-numeric: tabular-nums; color: var(--fg); white-space: nowrap; }
+.dg { position: relative; display: inline-block; }
+.dg > span { display: inline-block; }
+.dg > span + span { position: absolute; left: 0; top: 0; }
+.num__dot { display: inline-block; }
+.unit { font-family: var(--mono); font-size: 15px; line-height: 20px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg); margin-top: 8px; }
+.allow__say { font-size: 17px; line-height: 24px; color: var(--fg2); margin-top: 8px; text-wrap: pretty; }
+.shelf { position: relative; display: grid; grid-template-columns: repeat(16, 21px); gap: 5px; margin-top: 24px; width: max-content; }
+.seat { position: relative; display: block; width: 21px; height: 21px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--rule); }
+.seat > b { position: absolute; inset: 0; border-radius: 4px; }
+.seat[data-k="started"] > b { background-color: var(--fg); }
+.seat[data-k="given"] > b { box-shadow: inset 0 0 0 1.5px var(--fg); }
+.seat[data-k="failed"] { z-index: 1; }
+.seat[data-k="failed"] > b { box-shadow: inset 0 0 0 1.5px var(--fg), 0 0 0 2px var(--bg), 0 0 0 4px #ef4444; }
+.seat[data-k="next"] { z-index: 1; }
+.seat[data-k="next"] > b { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--acc-mark); }
+.seat::after { content: ""; position: absolute; inset: 0; border-radius: 4px; box-shadow: 0 0 0 1.5px var(--acc-mark); opacity: 0; pointer-events: none; }
+.shelf[data-show] .seat { opacity: 1; }
+.shelf[data-show="started"] .seat:not([data-k="started"]),
+.shelf[data-show="given"] .seat:not([data-k="given"]):not([data-k="failed"]),
+.shelf[data-show="left"] .seat:not([data-k="left"]):not([data-k="next"]) { opacity: 0.24; }
+html.anim .shelf.is-filtering .seat { transition: opacity var(--t-select) var(--ease) calc(var(--c) * 16ms); }
+
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; margin: 14px 0 0 -10px; }
+.lg { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px; border-radius: 8px; }
+.lg::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background-color: var(--wash); opacity: 0; pointer-events: none; }
+.lg:hover::before { opacity: 1; }
+.lg__k { position: relative; flex: none; width: 13px; height: 13px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--rule); }
+.lg__k--started { background-color: var(--fg); box-shadow: none; }
+.lg__k--given { box-shadow: inset 0 0 0 1.5px var(--fg); }
+.lg__l { font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg2); white-space: nowrap; }
+.lg__n { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; }
+.lg[aria-pressed="true"] { background-color: var(--fg); }
+.lg[aria-pressed="true"]::before { display: none; }
+.lg[aria-pressed="true"] .lg__l, .lg[aria-pressed="true"] .lg__n { color: var(--bg); }
+.lg[aria-pressed="true"] .lg__k { box-shadow: inset 0 0 0 1px var(--bg); }
+.lg[aria-pressed="true"] .lg__k--started { background-color: var(--bg); }
+.lg[aria-pressed="true"] .lg__k--given { box-shadow: inset 0 0 0 1.5px var(--bg); }
+.allow__more { font-size: 13px; line-height: 18px; color: var(--fg2); margin-top: 10px; text-wrap: pretty; }
+
+/* ── The card: the one object a couple receives ───────────────────── */
+.card { position: relative; display: flex; flex-direction: column; width: 296px; height: 418px; padding: 24px; border-radius: 6px; overflow: hidden; }
+.card--float { box-shadow: 0 0 0 1px var(--rule2), var(--float); }
+.card__from { font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg3); }
+.card__from b { display: block; font-weight: 400; color: var(--fg); }
+.card__mono { display: flex; align-items: baseline; margin-top: auto; color: var(--fg); white-space: nowrap; min-height: 96px; }
+.card__mono .ini { font-size: 96px; line-height: 96px; font-weight: 600; letter-spacing: -0.05em; }
+.card__mono .amp { font-size: 64px; line-height: 64px; font-weight: 400; color: #4f46e5; margin: 0 6px 0 4px; }
+.card__mono .ini:empty { display: none; }
+.card__names { font-size: 20px; line-height: 30px; font-weight: 600; letter-spacing: -0.015em; margin-top: 10px; overflow-wrap: anywhere; }
+.card__names.is-empty { font-weight: 400; color: var(--fg3); }
+.card__date { font-family: var(--mono); font-size: 15px; line-height: 20px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg2); min-height: 20px; margin-top: 2px; }
+.card__foot { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 12px; box-shadow: inset 0 1px 0 var(--rule); }
+.card__line { font-size: 13px; line-height: 18px; color: var(--fg2); }
+.card__foot .wm { font-size: 13px; line-height: 18px; }
+.card--s { width: 200px; height: 282px; padding: 16px; }
+.card--s .card__from { font-size: 11px; letter-spacing: 0.02em; }
+.card--s .card__mono { min-height: 64px; }
+.card--s .card__mono .ini { font-size: 64px; line-height: 64px; }
+.card--s .card__mono .amp { font-size: 38px; line-height: 40px; margin: 0 4px 0 2px; }
+.card--s .card__names { font-size: 15px; line-height: 20px; margin-top: 6px; }
+.card--s .card__date { font-size: 11px; line-height: 16px; min-height: 16px; }
+.card--s .card__line { display: none; }
+.card--s .card__foot { padding-top: 10px; justify-content: flex-end; }
+.card--s .card__foot .wm { font-size: 11px; line-height: 16px; }
+
+/* ── Paper sheet under the stage ──────────────────────────────────── */
+.sheet { position: relative; }
+.home-sheet { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gut); padding: 44px var(--m) 0; }
+.reg { grid-column: 1 / span 8; min-width: 0; }
+.attn { grid-column: 9 / span 4; min-width: 0; }
+.reg__top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+
+.grp { margin-top: 28px; }
+.grp + .grp { margin-top: 44px; }
+.grp__h { display: flex; align-items: baseline; gap: 14px; padding-bottom: 14px; }
+.grp__h h2, .grp__h h3 { font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: -0.015em; }
+.grp__note { margin-left: auto; font-size: 13px; line-height: 18px; color: var(--fg3); }
+.cols, .row__open { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 196px; column-gap: 16px; }
+.cols { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 196px 120px; padding-bottom: 8px; box-shadow: inset 0 -1px 0 var(--rule2); }
+.cols span { font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg3); }
+.rows { position: relative; }
+.row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 120px; column-gap: 16px; align-items: center; box-shadow: inset 0 -1px 0 var(--rule); }
+.row::before { content: ""; position: absolute; top: 0; bottom: 1px; left: -12px; right: -12px; border-radius: 6px; background-color: var(--wash); opacity: 0; pointer-events: none; }
+.row:hover::before, .row[data-open="true"]::before { opacity: 1; }
+.row[data-open="true"]::after { content: ""; position: absolute; left: -12px; top: 12px; bottom: 13px; width: 2px; border-radius: 2px; background-color: var(--fg); }
+.row__open { position: relative; align-items: center; min-height: 64px; padding: 10px 0; }
+.row__open:focus-visible { outline-offset: -2px; border-radius: 6px; }
+.r-couple, .r-stand { display: flex; flex-direction: column; min-width: 0; }
+.r-name { font-size: 17px; line-height: 24px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.r-sub { font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg3); margin-top: 2px; white-space: nowrap; }
+.r-st { display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 20px; color: var(--fg); }
+.r-given { font-size: 13px; line-height: 18px; color: var(--fg3); margin-top: 2px; }
+.r-time { display: grid; grid-template-columns: 103px auto; column-gap: 12px; row-gap: 4px; align-items: end; justify-content: start; }
+.r-fig { font-size: 20px; line-height: 24px; font-weight: 600; letter-spacing: -0.015em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.r-fig small { font-size: 15px; line-height: 20px; font-weight: 400; letter-spacing: 0; color: var(--fg2); margin-left: 4px; }
+.r-fig--wait { color: var(--fg2); font-weight: 400; }
+.r-until { grid-column: 1 / -1; font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg3); white-space: nowrap; }
+.r-back { font-size: 15px; line-height: 20px; color: var(--fg3); }
+.r-next { display: flex; align-items: center; justify-content: flex-start; min-width: 0; }
+.r-wait { font-size: 13px; line-height: 18px; color: var(--fg3); }
+.reg__more { margin-top: 24px; }
+.reg__empty { padding: 24px 0; box-shadow: inset 0 -1px 0 var(--rule); }
+.reg__empty p { font-size: 17px; line-height: 24px; color: var(--fg2); }
+
+/* The term ruler: one tick per month of the 548-day term. */
+.ruler { display: flex; align-items: flex-end; gap: 5px; width: 103px; height: 12px; }
+.ruler i { flex: none; display: block; width: 1px; height: 12px; background-color: var(--fg); }
+.ruler i.gone { height: 8px; background-color: var(--rule2); }
+.ruler i.now { width: 2px; margin-right: -1px; }
+.ruler--wait { display: block; position: relative; }
+.ruler--wait::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; border-top: 1.5px dashed var(--rule2); }
+
+/* Needs attention */
+.check { box-shadow: inset 0 2px 0 var(--fg); padding-top: 18px; }
+.attn__list { margin-top: 4px; }
+.attn__line { display: grid; grid-template-columns: 8px minmax(0, 1fr); column-gap: 12px; padding: 16px 0 18px; box-shadow: inset 0 -1px 0 var(--rule); }
+.attn__line .dot { margin-top: 8px; }
+.attn__name { font-size: 17px; line-height: 24px; font-weight: 600; }
+.attn__say { font-size: 15px; line-height: 20px; color: var(--fg2); margin-top: 2px; text-wrap: pretty; }
+.attn__fix { margin-top: 10px; }
+.attn__none { font-size: 17px; line-height: 24px; color: var(--fg); padding: 16px 0; }
+.wk { margin-top: 40px; }
+.days { display: flex; gap: 8px; margin-top: 14px; }
+.day { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.day i { display: block; width: 26px; height: 26px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--rule); }
+.day--on i { background-color: var(--fg); box-shadow: none; }
+.wk__say { font-size: 15px; line-height: 20px; color: var(--fg2); margin-top: 14px; text-wrap: pretty; }
+.wk__say .act { margin-left: 4px; }
+
+/* Footer: what the page holds, as of when. */
+.foot { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; margin-top: 72px; padding: 22px var(--m) 26px; box-shadow: inset 0 1px 0 var(--rule); }
+.foot--w { padding-left: var(--mw); padding-right: var(--mw); }
+.foot p { font-size: 13px; line-height: 18px; color: var(--fg3); }
+.foot .lab { white-space: nowrap; }
+
+/* ── Plans ────────────────────────────────────────────────────────── */
+.plans { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.plans.has-panel { grid-template-columns: minmax(0, 1fr) 432px; }
+.plans__main { min-width: 0; padding: 40px var(--mw) 0; }
+.has-panel .plans__main { padding-right: 32px; }
+.vhead { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.vhead .k { margin-bottom: 8px; }
+.vhead .btn { flex: none; }
+.tools { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 28px; flex-wrap: wrap; }
+.find { position: relative; width: 220px; }
+.find .field { min-height: 44px; padding: 10px 14px; font-size: 15px; line-height: 20px; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.seg button { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--fg2); box-shadow: inset 0 0 0 1px var(--rule); }
+.seg button span { font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; font-weight: 400; color: var(--fg3); }
+.seg button[aria-pressed="true"] { background-color: var(--fg); color: var(--bg); box-shadow: none; }
+.seg button[aria-pressed="true"] span { color: var(--bg); }
+.seg__clear { margin-left: 8px; }
+
+/* The season ahead */
+.season { margin-top: 32px; }
+.season__head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.season__cap b { font-weight: 400; color: var(--fg); }
+.sz { position: relative; margin-top: 10px; height: 76px; }
+.sz__track { position: absolute; left: 0; right: 0; top: 0; height: 76px; }
+.sz__line { position: absolute; left: 0; right: 0; top: 32px; height: 1px; background-color: var(--rule2); }
+.tk { position: absolute; top: 33px; width: 1px; transform: translateX(-0.5px); }
+.tk--w { height: 9px; background-color: var(--fg3); }
+.tk--m { height: 15px; background-color: var(--fg); }
+.tk--today, .tk--end { width: 2px; height: 15px; background-color: var(--fg); transform: none; }
+.tk--today { top: 18px; height: 30px; }
+.tk--end { top: 18px; height: 30px; transform: translateX(-2px); }
+.sz__mlab { position: absolute; top: 54px; transform: translateX(-2px); white-space: nowrap; }
+.sz__today { position: absolute; top: 54px; left: 0; white-space: nowrap; color: var(--fg); }
+.sz__end { position: absolute; top: 54px; right: 0; white-space: nowrap; color: var(--fg); }
+.sz__win { position: absolute; top: 26px; height: 4px; border-radius: 2px; background-color: var(--tile3); }
+.sz__mk { position: absolute; top: 12px; width: 10px; height: 10px; border-radius: 2px; transform: translateX(-5px); }
+.sz__mk[data-k="started"] { background-color: var(--fg); }
+.sz__mk[data-k="given"] { box-shadow: inset 0 0 0 1.5px var(--fg); background-color: var(--bg); }
+.sz__mk[data-k="failed"] { box-shadow: inset 0 0 0 1.5px var(--fg), 0 0 0 2px var(--bg), 0 0 0 3.5px #ef4444; background-color: var(--bg); }
+.sz__knob { position: absolute; top: 18px; width: 26px; height: 26px; border-radius: 4px; transform: translateX(-13px); box-shadow: inset 0 0 0 1.5px var(--fg); background-color: var(--bg); pointer-events: none; }
+.sz__knob::before { content: ""; position: absolute; left: 12px; top: 8px; width: 2px; height: 10px; border-radius: 2px; background-color: var(--fg); }
+.sz__range { position: absolute; left: 0; right: 0; top: 10px; width: 100%; height: 44px; margin: 0; opacity: 0; cursor: ew-resize; -webkit-appearance: none; appearance: none; background-color: transparent; }
+.sz:has(.sz__range:focus-visible) .sz__knob { outline: 2px solid var(--fg); outline-offset: 3px; }
+html.anim .sz:not(.is-drag) .sz__win, html.anim .sz:not(.is-drag) .sz__knob { transition: left var(--t-select) var(--ease); }
+.season__more { margin-top: 2px; }
+
+/* The plan, beside the register */
+.pp { position: sticky; top: calc(var(--top-h) + 8px); align-self: start; height: calc(100vh - var(--top-h) - 24px); margin: 8px 8px 8px 0; border-radius: 12px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.36) transparent; }
+.pp__in { padding: 14px 24px 32px; }
+.pp__bar { display: flex; align-items: center; justify-content: space-between; margin: 0 -10px 10px; }
+.pp__back { display: none; }
+.pp__x { position: relative; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 8px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--fg2); }
+.pp__x:hover { color: var(--fg); }
+.pp__x i { position: relative; width: 12px; height: 12px; }
+.pp__x i::before, .pp__x i::after { content: ""; position: absolute; left: 5px; top: -1px; width: 1.5px; height: 14px; background-color: currentColor; transform: rotate(45deg); }
+.pp__x i::after { transform: rotate(-45deg); }
+.pp__bar .lab { padding-left: 10px; }
+.pp__h { font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: -0.015em; }
+.pp__lede { font-size: 15px; line-height: 20px; color: var(--fg2); margin-top: 6px; text-wrap: pretty; }
+.pp__lede .dot { margin-right: 8px; transform: translateY(-1px); }
+.pp__obj { display: grid; grid-template-columns: 200px minmax(0, 1fr); column-gap: 16px; margin-top: 22px; }
+.facts { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.facts dt { font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg3); }
+.facts dd { font-size: 15px; line-height: 20px; color: var(--fg); margin-top: 2px; overflow-wrap: anywhere; }
+.facts dd .quiet { color: var(--fg3); }
+.facts dd .act { display: inline-block; margin-top: 6px; }
+.pp__sec { margin-top: 30px; padding-top: 16px; box-shadow: inset 0 1px 0 var(--rule2); }
+.pp__sec > .lab:first-child { display: block; margin-bottom: 12px; }
+.term__fig { display: flex; align-items: baseline; gap: 8px; }
+.term__fig .fig38 { color: var(--fg); }
+.term__fig span:not(.fig38) { font-size: 17px; line-height: 24px; color: var(--fg2); }
+.tr { position: relative; display: flex; align-items: flex-end; gap: 15px; height: 24px; margin-top: 16px; }
+.tr i { flex: none; width: 1px; height: 24px; background-color: var(--fg); }
+.tr i.gone { height: 16px; background-color: var(--rule2); }
+.tr i.now { width: 2px; margin-right: -1px; }
+.tr--wait { width: 273px; height: 12px; margin-top: 20px; }
+.tr--wait::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; border-top: 1.5px dashed var(--rule2); }
+.tr__labs { position: relative; width: 273px; height: 16px; margin-top: 8px; }
+.tr__labs span { position: absolute; top: 0; white-space: nowrap; }
+.tr__labs span:last-child { right: 0; }
+.term__say { font-size: 15px; line-height: 20px; color: var(--fg2); margin-top: 14px; text-wrap: pretty; }
+.copyrow { margin-top: 14px; }
+.copyrow:first-of-type { margin-top: 0; }
+.copyrow__v { display: block; font-family: var(--mono); font-size: 13px; line-height: 18px; color: var(--fg); overflow-wrap: anywhere; margin-top: 4px; }
+.copyrow__v--code { font-size: 17px; line-height: 24px; letter-spacing: 0.04em; }
+.copyrow .btn { margin-top: 10px; }
+.pp__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.pp__note { font-size: 13px; line-height: 18px; color: var(--fg3); margin-top: 10px; text-wrap: pretty; }
+.spine { position: relative; }
+.spine li { position: relative; display: grid; grid-template-columns: 10px minmax(0, 1fr); column-gap: 14px; padding-bottom: 14px; }
+.spine li::before { content: ""; position: absolute; left: 4.5px; top: 14px; bottom: -2px; width: 1px; background-color: var(--rule); }
+.spine li:last-child { padding-bottom: 0; }
+.spine li:last-child::before { display: none; }
+.spine i { display: block; width: 10px; height: 10px; margin-top: 5px; border-radius: 999px; background-color: var(--fg); }
+.spine li[data-s="todo"] i { background-color: transparent; box-shadow: inset 0 0 0 1.5px var(--rule2); }
+.spine li[data-s="bad"] i { background-color: #ef4444; }
+.spine p { font-size: 15px; line-height: 20px; color: var(--fg); }
+.spine p span { color: var(--fg3); }
+.spine li[data-s="todo"] p { color: var(--fg2); }
+.confirm { margin-top: 4px; padding-top: 14px; box-shadow: inset 0 2px 0 var(--fg); }
+.confirm h3 { font-size: 20px; line-height: 30px; font-weight: 600; }
+.pp__fine { font-size: 13px; line-height: 18px; color: var(--fg3); margin-top: 30px; text-wrap: pretty; }
+.inline { margin-top: 12px; }
+.inline .field { min-height: 44px; padding: 10px 14px; font-size: 15px; line-height: 20px; }
+.inline__acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+
+/* ── Give ─────────────────────────────────────────────────────────── */
+.give { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gut); padding: 40px var(--mw) 0; align-items: start; }
+.give__form { grid-column: 1 / span 5; min-width: 0; }
+.give__form .k { margin-bottom: 8px; }
+.give__lede { font-size: 17px; line-height: 24px; color: var(--fg2); margin-top: 12px; text-wrap: pretty; max-width: 440px; }
+.how { margin-top: 28px; }
+.how legend { margin-bottom: 8px; }
+.switch { position: relative; display: grid; grid-template-columns: 1fr 1fr; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--rule2); padding: 4px; }
+/* At rest the chosen option carries its own fill; the thumb only exists while it travels. */
+.switch__thumb { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 6px; background-color: var(--fg); transform: translateX(0); opacity: 0; }
+.switch[data-how="hand"] .switch__thumb { transform: translateX(100%); }
+.switch.is-moving .switch__thumb { opacity: 1; }
+.switch.is-moving .switch__opt.is-on { background-color: transparent; }
+html.anim .switch__thumb { transition: transform var(--t-select) var(--travel); }
+.switch__opt { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 10px; border-radius: 6px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--fg2); text-align: center; cursor: pointer; }
+.switch__opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; -webkit-appearance: none; appearance: none; cursor: pointer; border-radius: 6px; }
+.switch__opt.is-on { color: var(--bg); background-color: var(--fg); }
+.switch__opt:has(input:focus-visible) { outline: 2px solid var(--fg); outline-offset: 3px; }
+.give__go { display: flex; align-items: center; gap: 20px; margin-top: 32px; flex-wrap: wrap; }
+.give__uses { font-size: 13px; line-height: 18px; color: var(--fg3); margin-top: 14px; }
+.give__stand { grid-column: 7 / span 6; min-width: 0; border-radius: 12px; padding: 22px 28px 40px; display: flex; flex-direction: column; align-items: center; }
+.stand__head { align-self: stretch; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.tabs { display: inline-flex; gap: 6px; }
+.tab { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--fg2); box-shadow: inset 0 0 0 1px var(--rule2); }
+.tab[aria-pressed="true"] { background-color: var(--fg); color: var(--bg); box-shadow: none; }
+.stack { position: relative; width: 340px; height: 548px; margin-top: 16px; }
+.face { position: absolute; left: 50%; top: 48px; transform-origin: 50% 0; transform: translateX(-50%); z-index: 2; border-radius: 6px; }
+.face--mail { border-radius: 8px; }
+.face.is-back { transform: translateX(-50%) translateY(-38px) scale(0.87); z-index: 1; }
+/* Each sheet tucks back far enough to show exactly its first line: the envelope says who it is from, the card says whose compliments. */
+.face--mail.is-back { transform: translateX(-50%) translateY(-30px) scale(0.87); }
+.face.is-back::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background-color: rgba(17, 17, 17, 0.28); pointer-events: none; }
+.face--mail.is-back .mail { height: 418px; }
+html.anim .face { transition: transform var(--t-move) var(--travel); }
+.mail { width: 340px; border-radius: 8px; overflow: hidden; }
+.mail__head { display: grid; grid-template-columns: 64px minmax(0, 1fr); row-gap: 4px; column-gap: 8px; padding: 14px 18px; box-shadow: inset 0 -1px 0 var(--rule); }
+.mail__head dt { font-family: var(--mono); font-size: 11px; line-height: 18px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg3); }
+.mail__head dd { font-size: 13px; line-height: 18px; color: var(--fg); overflow-wrap: anywhere; }
+.mail__body { padding: 20px 18px 22px; }
+.mail__mono { display: flex; align-items: baseline; margin-top: 14px; }
+.mail__mono .ini { font-size: 38px; line-height: 40px; font-weight: 600; letter-spacing: -0.03em; }
+.mail__mono .ini:empty { display: none; }
+.mail__mono .amp { font-size: 28px; line-height: 36px; color: #4f46e5; margin: 0 3px; }
+.mail__hi { font-size: 17px; line-height: 24px; font-weight: 600; margin-top: 12px; }
+.mail__p { font-size: 15px; line-height: 20px; color: var(--fg2); margin-top: 6px; text-wrap: pretty; }
+.mail__btn { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; margin-top: 16px; border-radius: 8px; background-color: #4f46e5; color: #ffffff; font-size: 15px; line-height: 20px; font-weight: 600; }
+.mail__fine { font-size: 13px; line-height: 18px; color: var(--fg3); margin-top: 16px; }
+.stand__cap { margin-top: 8px; font-size: 13px; line-height: 18px; color: var(--fg3); text-align: center; }
+
+/* ── The given moment ─────────────────────────────────────────────── */
+.given { display: flex; flex-direction: column; min-width: 0; }
+.given__say { font-size: 17px; line-height: 24px; color: var(--fg2); text-wrap: pretty; }
+.given__acts { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; margin-top: 24px; }
+.given .copyrow { margin-top: 18px; }
+.ghost { position: fixed; z-index: 40; margin: 0; pointer-events: none; transform-origin: 0 0; }
+.ghost__ring { position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 21px #ffffff; opacity: 0; }
+
+/* ── Insights ─────────────────────────────────────────────────────── */
+.stage--ins { padding-bottom: 52px; }
+.ins-lead { grid-column: 1 / span 6; min-width: 0; }
+.ins-lead .k { margin-bottom: 8px; }
+.ins-lead .body20 { margin-top: 20px; }
+.ins-week { grid-column: 7 / span 6; min-width: 0; align-self: end; }
+.wkx { display: flex; gap: 10px; }
+.wkx__d { display: flex; flex-direction: column; gap: 8px; }
+.wkx__t { position: relative; display: block; width: 62px; height: 62px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--rule2); }
+.wkx__t span { position: absolute; left: 8px; top: 6px; font-family: var(--mono); font-size: 15px; line-height: 20px; color: var(--fg3); font-variant-numeric: tabular-nums; }
+.wkx__d--on .wkx__t { background-color: var(--fg); box-shadow: none; }
+.wkx__d--on .wkx__t span { color: var(--bg); }
+.wkx__key { display: flex; gap: 20px; margin-top: 20px; }
+.wkx__key span { display: inline-flex; align-items: center; gap: 8px; }
+.wkx__key i { width: 13px; height: 13px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--rule2); }
+.wkx__key i.on { background-color: var(--fg); box-shadow: none; }
+.ins { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 64px 48px; padding: 48px var(--mw) 0; }
+.ins__sec { min-width: 0; padding-top: 16px; box-shadow: inset 0 1px 0 var(--rule2); }
+.ins__sec--wide { grid-column: 1 / -1; }
+.ins__sec > .lab { display: block; }
+.ins__say { font-size: 28px; line-height: 36px; font-weight: 400; letter-spacing: -0.015em; margin-top: 10px; text-wrap: balance; color: var(--fg2); }
+.ins__say b { font-weight: 600; color: var(--fg); }
+.ins__note { font-size: 15px; line-height: 20px; color: var(--fg2); margin-top: 16px; text-wrap: pretty; max-width: 520px; }
+.stacks { display: flex; align-items: flex-end; gap: 24px; margin-top: 28px; }
+.stk { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.stk__fig { font-size: 38px; line-height: 40px; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.stk__fig--s { font-size: 20px; line-height: 24px; letter-spacing: -0.015em; }
+.stk__tiles { display: flex; flex-wrap: wrap-reverse; gap: 3px; width: calc(5 * 13px + 4 * 3px); }
+.stk__tiles--4 { width: calc(4 * 13px + 3 * 3px); }
+.stk__tiles--3 { width: calc(3 * 13px + 2 * 3px); }
+.stk__tiles i { display: block; width: 13px; height: 13px; border-radius: 2px; background-color: var(--fg); }
+.stk__tiles i.o { background-color: transparent; box-shadow: inset 0 0 0 1.5px var(--fg); }
+.stk__tiles i.n { background-color: var(--tile2); }
+.stk__base { width: 100%; padding-top: 8px; box-shadow: inset 0 1px 0 var(--rule2); }
+.stk__held { display: flex; flex-direction: column; justify-content: flex-end; width: 77px; min-height: 64px; }
+.stk__held p { font-size: 13px; line-height: 18px; color: var(--fg2); }
+.stk__held i { display: block; height: 0; border-top: 1.5px dashed var(--rule2); margin-top: 10px; }
+.tilerow { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 24px; }
+.tilerow i { display: block; width: 13px; height: 13px; border-radius: 2px; background-color: var(--fg); }
+.tilerow i.o { background-color: transparent; box-shadow: inset 0 0 0 1.5px var(--fg); }
+.tilerow i.n { background-color: var(--tile2); }
+.byway { display: grid; grid-template-columns: 120px minmax(0, 1fr); column-gap: 20px; row-gap: 6px; padding: 18px 0; box-shadow: inset 0 -1px 0 var(--rule); align-items: start; }
+.byway:first-of-type { margin-top: 18px; box-shadow: inset 0 1px 0 var(--rule), inset 0 -1px 0 var(--rule); }
+.byway h3 { font-size: 17px; line-height: 24px; font-weight: 600; }
+.byway .tilerow { margin-top: 4px; }
+.byway p { font-size: 15px; line-height: 20px; color: var(--fg2); margin-top: 8px; }
+.byway p b { color: var(--fg); }
+.spread { position: relative; margin-top: 28px; height: 200px; }
+.spread__axis { position: absolute; left: 0; right: 0; bottom: 28px; height: 1px; background-color: var(--rule2); }
+.spread__tk { position: absolute; bottom: 14px; width: 1px; height: 14px; background-color: var(--fg3); }
+.spread__tk--q { height: 14px; background-color: var(--fg); }
+.spread__lab { position: absolute; bottom: 0; transform: translateX(-50%); white-space: nowrap; }
+.spread__lab--first { transform: none; }
+.spread__lab--last { transform: translateX(-100%); }
+.spread__stk { position: absolute; bottom: 36px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.never { margin-top: 64px; padding: 18px var(--mw) 0; }
+.never__in { max-width: 720px; padding-top: 18px; box-shadow: inset 0 2px 0 var(--fg); }
+.never__in p { font-size: 17px; line-height: 24px; color: var(--fg2); margin-top: 8px; text-wrap: pretty; }
+
+/* ── Team and Account ─────────────────────────────────────────────── */
+.page { padding: 40px var(--mw) 0; }
+.page .k { margin-bottom: 8px; }
+.page .body { margin-top: 12px; max-width: 580px; }
+.people { margin-top: 32px; box-shadow: inset 0 1px 0 var(--rule2); max-width: 880px; }
+.person { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: 16px; align-items: center; min-height: 72px; padding: 12px 0; box-shadow: inset 0 -1px 0 var(--rule); }
+.avatar { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--rule2); font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; color: var(--fg); }
+.avatar--wait { box-shadow: inset 0 0 0 1.5px var(--rule2); }
+.person b { display: block; font-size: 17px; line-height: 24px; }
+.person b span { font-weight: 400; color: var(--fg3); margin-left: 8px; font-size: 15px; line-height: 20px; }
+.person__sub { font-size: 13px; line-height: 18px; color: var(--fg3); }
+.person__role { font-family: var(--mono); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg2); }
+.facts-page { margin-top: 32px; max-width: 880px; }
+.fact { display: grid; grid-template-columns: 240px minmax(0, 1fr); column-gap: 32px; padding: 22px 0; box-shadow: inset 0 -1px 0 var(--rule); }
+.fact:first-child { box-shadow: inset 0 1px 0 var(--rule2), inset 0 -1px 0 var(--rule); }
+.fact h2 { font-size: 17px; line-height: 24px; font-weight: 600; }
+.fact__v { font-size: 20px; line-height: 30px; font-weight: 600; }
+.fact__n { font-size: 15px; line-height: 20px; color: var(--fg2); margin-top: 4px; text-wrap: pretty; }
+
+/* ── Motion: all of it lives under html.anim ──────────────────────── */
+html.anim .view.is-leaving { opacity: 0; transform: translateY(-8px); transition: opacity var(--t-hover) var(--ease), transform var(--t-hover) var(--ease); }
+html.anim .view.is-entering [data-in] { opacity: 0; transform: translateY(12px); }
+html.anim .view.is-entering [data-in="fade"] { transform: none; }
+html.anim .view.is-entering [data-in="card"] { transform: translateY(24px); }
+html.anim .view.is-landing [data-in] { transition: opacity var(--t-land) var(--ease) var(--d, 0ms), transform var(--t-land) var(--ease) var(--d, 0ms); }
+html.anim .view.is-landing [data-in="card"] { transition: opacity var(--t-hover) var(--ease) var(--d, 0ms), transform var(--t-move) var(--ease) var(--d, 0ms); }
+html.anim .view.is-quiet { opacity: 0; }
+html.anim .view.is-quieting { transition: opacity var(--t-hover) var(--ease); }
+
+/* The year assembling: seats together, started fills, given outlines, the next seat, one ripple. */
+html.anim .shelf.is-opening .seat { opacity: 0; }
+html.anim .shelf.is-opening .seat > b { opacity: 0; transform: scale(0.6); }
+html.anim .shelf.is-opening .seat[data-k="next"] > b { transform: scale(1.4); }
+html.anim .shelf.is-run .seat { transition: opacity var(--t-hover) var(--ease); }
+html.anim .shelf.is-run .seat[data-k="started"] > b { transition: opacity var(--t-select) var(--ease) calc(140ms + var(--i) * 16ms), transform var(--t-select) var(--ease) calc(140ms + var(--i) * 16ms); }
+html.anim .shelf.is-run .seat[data-k="given"] > b, html.anim .shelf.is-run .seat[data-k="failed"] > b { transform: none; transition: opacity var(--t-select) var(--ease) calc(360ms + var(--j) * 16ms); }
+html.anim .shelf.is-run .seat[data-k="next"] > b { transition: opacity var(--t-hover) var(--ease) 640ms, transform var(--t-land) var(--ease) 640ms; }
+html.anim .shelf.is-run .seat[data-k="next"]::after { animation: ripple var(--t-move) var(--ease) 820ms both; }
+html.anim .seat.is-landed::after { animation: ripple 500ms var(--ease) both; }
+html.anim .seat.is-closing > b { animation: close-ring var(--t-land) var(--ease) both; }
+@keyframes ripple { 0% { opacity: 0.8; transform: scale(1); } 100% { opacity: 0; transform: scale(3.2); } }
+@keyframes close-ring { 0% { opacity: 0; transform: scale(1.4); } 40% { opacity: 1; } 100% { opacity: 1; transform: scale(1); } }
+
+html.anim .dg.is-rolling > span:first-child { animation: dg-out var(--t-select) var(--ease) both; }
+html.anim .dg.is-rolling > span + span { animation: dg-in var(--t-select) var(--ease) both; }
+@keyframes dg-out { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-0.25em); } }
+@keyframes dg-in { from { opacity: 0; transform: translateY(0.25em); } to { opacity: 1; transform: translateY(0); } }
+
+html.anim .row[data-new="true"] { animation: written var(--t-land) var(--ease) 980ms both; }
+@keyframes written { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: translateY(0); } }
+html.anim .card.is-press { animation: press var(--t-select) var(--ease) both; }
+@keyframes press { 0% { transform: scale(1); } 40% { transform: scale(0.98); } 100% { transform: scale(1); } }
+
+html.anim .pp.is-entering { opacity: 0; transform: translateX(24px); }
+html.anim .pp.is-landing { transition: opacity var(--t-land) var(--ease), transform var(--t-land) var(--ease); }
+html.anim .pp.is-entering [data-in] { opacity: 0; transform: translateY(8px); }
+html.anim .pp.is-landing [data-in] { transition: opacity var(--t-land) var(--ease) var(--d, 0ms), transform var(--t-land) var(--ease) var(--d, 0ms); }
+html.anim .pp.is-closing { opacity: 0; transform: translateX(16px); transition: opacity var(--t-select) var(--ease), transform var(--t-select) var(--ease); }
+html.anim .pp.is-dropping { opacity: 0; transition: opacity var(--t-hover) var(--ease); }
+
+html.anim .btn { transition: transform var(--t-press) var(--ease); }
+html.anim .btn::before, html.anim .lg::before, html.anim .row::before { transition: opacity var(--t-hover) var(--ease); }
+html.anim .btn:active { transform: scale(0.98); }
+html.anim .btn--xl:active { transform: scale(0.99); }
+html.anim .act { transition: text-decoration-color var(--t-hover) var(--ease); }
+html.anim .place__l, html.anim .place__i { transition: color var(--t-hover) var(--ease); }
+html.anim .places__bar, html.anim .ph__bar { transition: transform var(--t-select) var(--travel), width var(--t-select) var(--travel); }
+html.anim .pp__x { transition: color var(--t-hover) var(--ease); }
+html.is-still *, html.is-still *::before, html.is-still *::after { transition: none !important; animation: none !important; }
+
+/* ── Below 1024: a top bar and a row of the five places ───────────── */
+@media (max-width: 1023px) {
+  .app { display: block; }
+  .rail, .top { display: none; }
+  .ph { display: block; }
+  .ph__top { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 48px; padding: 0 16px; }
+  .ph__who { font-size: 13px; line-height: 18px; color: var(--fg3); white-space: nowrap; }
+  .ph__places { position: relative; display: flex; padding: 0 6px; overflow-x: auto; scrollbar-width: none; box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.16); }
+  .ph__places::-webkit-scrollbar { display: none; }
+  .ph__place { position: relative; flex: none; display: inline-flex; align-items: center; height: 44px; padding: 0 10px; font-size: 15px; line-height: 20px; color: var(--fg3); }
+  .ph__place[aria-current="page"] { color: var(--fg); }
+  .ph__place:focus-visible { outline-offset: -2px; }
+  .ph__bar { position: absolute; left: 0; bottom: 0; height: 2px; width: 40px; background-color: var(--fg); transform: translateX(var(--bar-x, 16px)); }
+  .work { margin: 0; border-radius: 0; box-shadow: none; min-height: 0; }
+  .plans.has-panel { grid-template-columns: minmax(0, 1fr); }
+  .plans.has-panel .plans__main { display: none; }
+  .pp { position: static; height: auto; margin: 0; border-radius: 0; overflow: visible; }
+  .pp__back { position: relative; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 8px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--fg); }
+  .pp__back i { width: 8px; height: 8px; border-left: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); }
+  .pp__x { display: none; }
+  .give__form { grid-column: 1 / -1; }
+  .give__stand { grid-column: 1 / -1; margin-top: 40px; }
+  .ins-lead, .ins-week { grid-column: 1 / -1; }
+  .ins-week { margin-top: 32px; }
+}
+
+/* ── The phone ────────────────────────────────────────────────────── */
+@media (max-width: 767px) {
+  :root { --m: 16px; --mw: 16px; }
+  .k { font-size: 11px; line-height: 16px; }
+  .h64 { font-size: 38px; line-height: 40px; letter-spacing: -0.03em; margin-left: 0; }
+  .h38 { font-size: 38px; line-height: 40px; }
+  .lead, .greet { font-size: 20px; line-height: 30px; }
+  .body20 { font-size: 16px; line-height: 24px; }
+  .body { font-size: 16px; line-height: 24px; }
+  .field { font-size: 16px; line-height: 24px; }
+  .field--xl { font-size: 20px; line-height: 30px; }
+  .btn { font-size: 16px; line-height: 24px; }
+  .act { font-size: 16px; line-height: 24px; }
+  .act--s { font-size: 13px; line-height: 18px; }
+
+  /* The stage is the first screen: a flat column in the phone's own order. */
+  .stage { display: flex; flex-direction: column; padding: 24px 16px 36px; }
+  .counter, .allow, .counter__body { display: contents; }
+  .counter > .k { order: 1; margin-bottom: 0; }
+  .allow > .num { order: 2; margin-top: 14px; }
+  .allow > .unit { order: 3; }
+  .counter > .greet { order: 4; margin-top: 28px; }
+  .counter > h1 { order: 5; }
+  .ask, .given { order: 6; margin-top: 20px; }
+  .counter__card { order: 7; margin-top: 32px; }
+  .allow > .allow__say { order: 8; margin-top: 36px; }
+  .allow > .shelf { order: 9; }
+  .allow > .legend { order: 10; }
+  .allow > .allow__more { order: 11; }
+  .allow > .sr { order: 12; }
+  .num { font-size: 96px; line-height: 96px; letter-spacing: -0.05em; margin-left: -0.04em; }
+  .unit { font-size: 11px; line-height: 16px; margin-top: 4px; }
+  .ask__note { font-size: 15px; line-height: 20px; margin-top: 16px; }
+  .ask__next { margin-top: 18px; padding-top: 14px; }
+  .card { width: min(100%, 296px); }
+  .card--s { width: 200px; }
+  .shelf { grid-template-columns: repeat(10, 28px); gap: 6px; }
+  .seat { width: 28px; height: 28px; }
+  .legend { margin-top: 12px; }
+
+  .home-sheet { display: flex; flex-direction: column; padding: 32px 16px 0; }
+  .reg { order: 2; margin-top: 40px; }
+  .attn { display: contents; }
+  .attn > .check { order: 1; }
+  .attn > .wk { order: 3; margin-top: 48px; }
+  .reg__top .k { font-size: 11px; line-height: 16px; }
+  .grp__h h2, .grp__h h3 { font-size: 20px; line-height: 30px; }
+  .grp__note { display: none; }
+  .cols { display: none; }
+  .row { grid-template-columns: minmax(0, 1fr) auto; align-items: start; column-gap: 12px; }
+  .row__open { grid-template-columns: minmax(0, 1fr); row-gap: 8px; min-height: 72px; padding: 14px 0 16px; }
+  .r-name { font-size: 16px; line-height: 24px; white-space: normal; }
+  .r-next { padding-top: 16px; }
+  .r-next .act { font-size: 15px; line-height: 20px; }
+  .r-wait { max-width: 96px; text-align: right; }
+  .r-time { grid-template-columns: 137px auto; }
+  .ruler { width: 137px; gap: 7px; }
+  .r-until { grid-column: 1 / -1; }
+  .attn__name { font-size: 16px; line-height: 24px; }
+
+  .plans__main { padding: 24px 16px 0; }
+  .pp__in { padding: 8px 16px 32px; }
+  .pp__bar { margin: 0 0 8px -10px; }
+  .pp__h { font-size: 38px; line-height: 40px; letter-spacing: -0.03em; }
+  .pp__obj { grid-template-columns: 200px minmax(0, 1fr); column-gap: 14px; }
+  .facts dd { font-size: 15px; line-height: 20px; }
+  .copyrow .btn { width: 100%; }
+  .pp__acts .btn { width: 100%; }
+
+  .vhead { flex-direction: column; align-items: flex-start; }
+  .find { width: 100%; }
+  .season { display: none; }
+  .give { padding: 24px 16px 0; display: block; }
+  .stack { width: 100%; max-width: 340px; }
+  .mail { width: 100%; }
+  .ins { grid-template-columns: minmax(0, 1fr); padding: 40px 16px 0; }
+  .wkx { gap: 6px; }
+  .wkx__t { width: 44px; height: 44px; }
+  .foot { flex-direction: column; gap: 6px; padding: 20px 16px 28px; margin-top: 56px; }
+  .fact { grid-template-columns: minmax(0, 1fr); row-gap: 6px; }
+  .person { grid-template-columns: 40px minmax(0, 1fr); }
+  .person__role { grid-column: 2; }
+}
+</style>
+<script src="../fixture.js"></script>
+<script src="../lib.js"></script>
+</head>
+<body class="g-ink">
+<a class="skip" href="#main">Skip to the page</a>
+<div class="app" id="app"></div>
+<div class="veil" aria-hidden="true"></div>
+<p class="sr" aria-live="polite" data-live></p>
+<script>
+(function () {
+  "use strict";
+  var VC = window.VC, F = VC.F, esc = VC.esc;
+  var root = document.documentElement;
+  var appEl = document.getElementById("app");
+  var veil = document.querySelector(".veil");
+  var live = document.querySelector("[data-live]");
+  var phoneQ = matchMedia("(max-width: 767px)");
+  var narrowQ = matchMedia("(max-width: 1023px)");
+  var reduceQ = matchMedia("(prefers-reduced-motion: reduce)");
+  var params = new URLSearchParams(location.search);
+
+  var ME = F.me;
+  var ROLE = ME.role;
+  var can = function (a) { return VC.can(ROLE, a); };
+  var TERM_MONTHS = Math.round(VC.TERM_DAYS / 30.44);
+  var RENEWS = F.venue.allowanceYear.renews;
+  var EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  var STATES = ["home", "give", "plan", "plans", "insights", "team", "account"];
+  var state = params.get("state");
+  if (STATES.indexOf(state) < 0) state = "home";
+
+  var S = {
+    view: state === "plan" ? "plans" : state,
+    open: state === "plan" ? (VC.plan(params.get("plan")) ? params.get("plan") : F.openPlanId) : null,
+    homeNames: "",
+    draft: {
+      label: F.draft.label,
+      date: F.draft.weddingDate ? VC.longDate(F.draft.weddingDate) : "",
+      how: F.draft.delivery === "code" ? "hand" : "email",
+      email: F.draft.email || "",
+      several: "",
+      mode: params.get("mode") === "several" ? "several" : "one",
+    },
+    face: "card",
+    errors: {},
+    filter: "all", find: "", shelf: null, season: null,
+    edit: null, editValue: "", editError: "", confirm: false,
+    given: null, pending: null, fresh: [],
+    seen: {},
+  };
+
+  var say = function (t) { live.textContent = ""; setTimeout(function () { live.textContent = t; }, 40); };
+  var anim = function () { return root.classList.contains("anim"); };
+  var plural = function (n, one, many) { return n === 1 ? one : many; };
+  var WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+  var word = function (n) { return WORDS[n] || String(n); };
+
+  /* ── Small readers ─────────────────────────────────────────────── */
+  function hello() { var h = +VC.clock(F.now).slice(0, 2); return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; }
+  function todayWords(long) {
+    var t = VC.day(VC.todayIso);
+    return long ? VC.DAYS[t.wd] + " " + t.d + " " + VC.MONTHS[t.m] : VC.DAY[t.wd] + " " + t.d + " " + VC.MON[t.m];
+  }
+  function asOf() { return VC.shortDate(VC.todayIso, { year: "always" }) + ", " + VC.clock(F.now); }
+  function initials(label) {
+    var parts = String(label || "").split(/\s*(?:&|\+|\band\b)\s*/i).map(function (s) { return s.trim(); }).filter(Boolean);
+    return parts.slice(0, 2).map(function (p) { return Array.from(p)[0].toLocaleUpperCase("en-IE"); });
+  }
+  function monoHtml(label) {
+    var i = initials(label);
+    return '<span class="ini">' + esc(i[0] || "") + '</span><span class="amp">&amp;</span><span class="ini">' + esc(i[1] || "") + "</span>";
+  }
+  function parseDay(text) {
+    var s = String(text || "").trim(), m, y, mo, d;
+    if (!s) return null;
+    if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+    else if ((m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/))) { d = +m[1]; mo = +m[2]; y = +m[3]; }
+    else if ((m = s.match(/^(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)\s+(\d{4})$/))) {
+      d = +m[1]; y = +m[3];
+      var k = m[2].slice(0, 3).toLowerCase();
+      mo = VC.MON.map(function (x) { return x.toLowerCase(); }).indexOf(k) + 1;
+      if (!mo) return false;
+    } else return false;
+    var dt = new Date(Date.UTC(y, mo - 1, d));
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return false;
+    return y + "-" + String(mo).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+  }
+  function makeCode(label) {
+    var OK = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    var a = String(label).normalize("NFD").replace(/[^A-Za-z]/g, "").toUpperCase().split("").filter(function (ch) { return OK.indexOf(ch) >= 0; }).slice(0, 4).join("");
+    while (a.length < 4) a += "Q";
+    var h = 7;
+    Array.from(label + F.plans.length).forEach(function (ch) { h = (h * 31 + ch.charCodeAt(0)) >>> 0; });
+    var b = "";
+    for (var i = 0; i < 5; i++) { b += OK[h % OK.length]; h = Math.floor(h / OK.length) + 11 * (i + 1); }
+    return "VENUE-" + a + "8-" + b;
+  }
+  function standing(p) {
+    if (p.state === "send_failed") return "Not delivered";
+    if (p.state === "sent") return "Sent, not started";
+    if (p.state === "ready") return "Ready to hand over";
+    if (p.state === "redeemed") return "Started " + VC.shortDate(p.redeemed);
+    return "Withdrawn " + VC.shortDate(VC.dayOf(p.withdrawn));
+  }
+  function givenWords(p) { return (p.delivery === "email" ? "By email" : "By hand") + ", " + VC.when(p.made, { time: false }); }
+  function counted() { return F.plans.filter(function (p) { return p.state !== "withdrawn"; }); }
+
+  /* ── The card ──────────────────────────────────────────────────── */
+  function cardHtml(o) {
+    var label = String(o.label || "").trim();
+    var has = !!label;
+    return '<figure class="card g-paper' + (o.size === "s" ? " card--s" : "") + (o.float ? " card--float" : "") + '"' + (o.live ? ' data-live-card="' + o.live + '"' : "") + ' aria-label="' + (has ? "The card for " + esc(label) : "The card they receive") + '">' +
+      '<p class="card__from">With the compliments of<b>' + esc(F.venue.name) + "</b></p>" +
+      '<p class="card__mono" aria-hidden="true" data-c="mono">' + monoHtml(label) + "</p>" +
+      '<p class="card__names' + (has ? "" : " is-empty") + '" data-c="names">' + (has ? esc(label) : "Their names") + "</p>" +
+      '<p class="card__date" data-c="date">' + (o.date ? esc(VC.longDate(o.date)) : "") + "</p>" +
+      '<div class="card__foot"><p class="card__line">A private wedding plan.</p><p class="wm">signal studio</p></div>' +
+      "</figure>";
+  }
+  function paintCard(host, label, date) {
+    if (!host) return;
+    var l = String(label || "").trim();
+    host.querySelector('[data-c="mono"]').innerHTML = monoHtml(l);
+    var n = host.querySelector('[data-c="names"]');
+    n.textContent = l || "Their names";
+    n.classList.toggle("is-empty", !l);
+    if (date !== undefined) host.querySelector('[data-c="date"]').textContent = date ? VC.longDate(date) : "";
+    host.setAttribute("aria-label", l ? "The card for " + l : "The card they receive");
+  }
+
+  /* ── The allowance ─────────────────────────────────────────────── */
+  function shown() {
+    var c = VC.counts();
+    if (!S.pending) return c;
+    /* The given moment before the flight lands: the new plan is not on the shelf yet. */
+    return Object.assign({}, c, { given: c.given - 1, waiting: c.waiting - 1, left: c.left + 1 });
+  }
+  function seatKinds(c) {
+    var kinds = [];
+    for (var i = 0; i < c.started; i++) kinds.push("started");
+    VC.waiting().filter(function (p) { return p.id !== S.pending; }).forEach(function (p) { kinds.push(p.state === "send_failed" ? "failed" : "given"); });
+    while (kinds.length < c.allowance) kinds.push("left");
+    kinds.length = c.allowance;
+    var next = kinds.indexOf("left");
+    if (next >= 0 && can("plans.issue")) kinds[next] = "next";
+    return kinds;
+  }
+  function shelfHtml(c) {
+    var kinds = seatKinds(c), j = 0;
+    var cols = phoneQ.matches ? 10 : 16;
+    return '<div class="shelf" data-shelf role="img" aria-label="' + allowSentence(c) + ' One square is one plan."' + (S.shelf ? ' data-show="' + S.shelf + '"' : "") + ">" +
+      kinds.map(function (k, i) {
+        var jj = k === "given" || k === "failed" ? j++ : 0;
+        return '<i class="seat" data-k="' + k + '" style="--i:' + i + ";--j:" + jj + ";--c:" + (i % cols) + '"><b></b></i>';
+      }).join("") + "</div>";
+  }
+  function allowSentence(c) { return c.given + " of " + c.allowance + " given this year. " + c.left + " left."; }
+  function numHtml(n) {
+    return '<p class="num" data-num aria-hidden="true" data-in style="--d:80ms">' + String(n).split("").map(function (d) { return '<span class="dg"><span>' + d + "</span></span>"; }).join("") + '<span class="num__dot">.</span></p>';
+  }
+  function legendHtml(c) {
+    var item = function (k, label, n, sr) {
+      return '<button type="button" class="lg" data-shelf-filter="' + k + '" aria-pressed="' + (S.shelf === k) + '"' + (sr ? ' aria-label="' + sr + '"' : "") + '><i class="lg__k lg__k--' + k + '" aria-hidden="true"></i><span class="lg__l">' + label + "</span>" + (n === "" ? "" : '<span class="lg__n">' + n + "</span>") + "</button>";
+    };
+    return '<div class="legend" role="group" aria-label="Show on the shelf and in the register" data-in style="--d:280ms">' +
+      item("started", "Started", c.started) + item("given", "Not started", c.waiting) + item("left", "Left", "", "Left, " + c.left) + "</div>";
+  }
+  function allowHtml(c) {
+    return '<h2 class="sr">This year’s plans</h2>' + numHtml(c.left) +
+      '<p class="unit" data-in style="--d:120ms" data-unit><span class="sr" data-left-sr>' + c.left + ' </span>Plans left of ' + c.allowance + " this year</p>" +
+      '<p class="allow__say" data-in style="--d:160ms" data-say>' + c.given + " of " + c.allowance + ' given this year. <span class="full">' + c.left + " left.</span> " + '<span class="nw">Renews ' + VC.longDate(RENEWS) + ".</span></p>" +
+      shelfHtml(c) + legendHtml(c) +
+      '<p class="allow__more" data-in style="--d:320ms">More plans are available at a reduced rate. <a class="act act--s" href="?state=account" data-go="account">Ask about more plans</a></p>';
+  }
+
+  /* ── The register ──────────────────────────────────────────────── */
+  function ticks(t) {
+    var left = Math.max(0, Math.min(TERM_MONTHS, t.monthsLeft + 1));
+    var cur = TERM_MONTHS - left;
+    var out = "";
+    for (var i = 0; i < TERM_MONTHS; i++) out += '<i class="' + (i < cur ? "gone" : i === cur ? "now" : "") + '"></i>';
+    return out;
+  }
+  function timeCell(p) {
+    var t = VC.term(p);
+    if (t) {
+      var fig = t.monthsLeft >= 2 ? t.monthsLeft + "<small>months</small>" : esc(t.left);
+      return '<span class="ruler" aria-hidden="true">' + ticks(t) + '</span><span class="r-fig">' + fig + '</span><span class="r-until">Until at least ' + VC.shortDate(t.end, { year: "always" }) + "</span>";
+    }
+    if (p.state === "withdrawn") return '<span class="r-back">Back on the shelf</span>';
+    return '<span class="ruler ruler--wait" aria-hidden="true"></span><span class="r-until">' + TERM_MONTHS + " months once they start</span>";
+  }
+  function cpHtml(label, done) {
+    return '<span class="cp"><span class="cp__a">' + label + '</span><span class="cp__b"><svg viewBox="0 0 12 12" aria-hidden="true"><path pathLength="1" d="M2 6.4l2.6 2.6L10 3.4"/></svg>' + done + "</span></span>";
+  }
+  function nextHtml(p) {
+    if (!can("plans.resend")) return "";
+    if (p.state === "send_failed") return '<button type="button" class="act" data-action="fix" data-plan="' + p.id + '" aria-label="Fix the address for ' + esc(p.label) + '">Fix the address</button>';
+    if (p.state === "ready") return '<button type="button" class="act" data-action="copy-link" data-plan="' + p.id + '" aria-label="Copy the link for ' + esc(p.label) + '">' + cpHtml("Copy link", "Copied") + "</button>";
+    if (p.state === "sent") {
+      var wait = p.resendAvailableAt ? VC.minutesUntil(p.resendAvailableAt) : 0;
+      return wait > 0 ? '<span class="r-wait">Send again<br>in ' + wait + " min</span>" : '<button type="button" class="act" data-action="resend" data-plan="' + p.id + '" aria-label="Send the plan again to ' + esc(p.label) + '">' + cpHtml("Send again", "Sent") + "</button>";
+    }
+    return "";
+  }
+  function rowHtml(p, d) {
+    var fail = p.state === "send_failed";
+    var wd = p.weddingDate ? "Wedding " + VC.shortDate(p.weddingDate, { year: "always" }) : "No wedding date";
+    var fresh = S.animFresh && S.fresh.indexOf(p.id) >= 0;
+    return '<li class="row" data-row="' + p.id + '"' + (S.open === p.id ? ' data-open="true"' : "") + (fresh ? ' data-new="true"' : "") + (d != null ? ' data-in style="--d:' + d + 'ms"' : "") + ">" +
+      '<a class="row__open" href="?state=plan&amp;plan=' + p.id + '" data-open-plan="' + p.id + '">' +
+      '<span class="r-couple"><span class="r-name">' + esc(p.label) + '</span><span class="r-sub">' + wd + "</span></span>" +
+      '<span class="r-stand"><span class="r-st">' + (fail ? '<i class="dot" aria-hidden="true"></i>' : "") + standing(p) + '</span><span class="r-given">' + givenWords(p) + "</span></span>" +
+      '<span class="r-time">' + timeCell(p) + "</span></a>" +
+      '<span class="r-next">' + nextHtml(p) + "</span></li>";
+  }
+  function colsHtml() { return '<div class="cols" aria-hidden="true"><span>Couple</span><span>Standing</span><span>Time left</span><span>Next step</span></div>'; }
+  function groupHtml(key, title, plans, o) {
+    o = o || {};
+    if (!plans.length) return "";
+    var start = o.stagger;
+    return '<section class="grp" data-group="' + key + '" aria-labelledby="g-' + key + '">' +
+      '<div class="grp__h"' + (start != null ? ' data-in style="--d:' + start + 'ms"' : "") + '><h2 id="g-' + key + '">' + title + '</h2><span class="lab">' + (o.count != null ? o.count : plans.length) + " of " + o.of + "</span>" + (o.note ? '<span class="grp__note">' + o.note + "</span>" : "") + "</div>" +
+      colsHtml() + '<ul class="rows">' + plans.map(function (p, i) { return rowHtml(p, start != null && i < 6 ? start + 40 + i * 40 : null); }).join("") + "</ul></section>";
+  }
+
+  /* ── Home ──────────────────────────────────────────────────────── */
+  function askHtml(c) {
+    var off = !can("plans.issue");
+    return '<p class="k" data-in style="--d:0ms">' + esc(F.venue.name) + " · " + todayWords(true) + "</p>" +
+      '<p class="greet" data-in style="--d:40ms">' + hello() + ", " + esc(ME.first) + ".</p>" +
+      '<h1 class="h64" id="view-h" data-head tabindex="-1" data-in style="--d:80ms">Who is it for?</h1>' +
+      '<div class="counter__body">' +
+      '<form class="ask" data-form="ask" novalidate data-in style="--d:160ms">' +
+      '<label class="sr" for="names">Their names</label>' +
+      '<input class="field field--xl" id="names" name="names" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Their names" value="' + esc(S.homeNames) + '"' + (off ? " disabled" : "") + ">" +
+      '<button class="btn btn--primary btn--xl" type="submit"' + (off ? " disabled" : "") + ">Give a plan</button>" +
+      '<p class="ask__note">They get a private wedding plan, with the compliments of ' + esc(F.venue.name) + ". You choose how it reaches them next.</p>" +
+      '<p class="ask__more"><a class="act" href="?state=give&amp;mode=several" data-action="several">Give several at once</a></p>' +
+      '<p class="ask__next lab">The next one is <b>plan ' + (c.given + 1) + " of " + c.allowance + "</b></p>" +
+      "</form>" +
+      '<div class="counter__card" data-in="card" style="--d:200ms">' + cardHtml({ label: S.homeNames, live: "home" }) + "</div>" +
+      "</div>";
+  }
+  function givenHtml(p) {
+    var email = p.delivery === "email";
+    return '<p class="k" data-in style="--d:0ms">Given · today, ' + VC.clock(p.made) + "</p>" +
+      '<h1 class="h64" id="view-h" data-head tabindex="-1" data-in style="--d:80ms">' + (email ? "Sent to " : "Ready for ") + esc(p.label) + ".</h1>" +
+      '<div class="counter__body">' +
+      '<div class="given" data-in style="--d:160ms">' +
+      '<p class="given__say">' + (email ? "It is on its way to " + esc(p.email) + "." : "Hand them the link or the code. Either one starts their plan.") + " Their plan runs " + TERM_MONTHS + " months from the day they start.</p>" +
+      (email ? "" : copyRows(p)) +
+      '<div class="given__acts"><button type="button" class="btn btn--primary btn--xl" data-action="give-another">Give another</button>' +
+      '<a class="act" href="?state=plan&amp;plan=' + p.id + '" data-open-plan="' + p.id + '">See their line</a></div>' +
+      "</div>" +
+      '<div class="counter__card" data-in="card" style="--d:120ms">' + cardHtml({ label: p.label, date: p.weddingDate }) + "</div>" +
+      "</div>";
+  }
+  function attnItems() {
+    var out = [];
+    VC.waiting().forEach(function (p) {
+      if (p.state === "send_failed") out.push({ p: p, fail: true, say: (p.failure || "The email was not delivered.") + " Check it with them.", act: ["fix", "Fix the address"] });
+    });
+    VC.waiting().filter(function (p) { return p.state !== "send_failed" && p.weddingDate && VC.daysUntil(p.weddingDate) <= 120 && p.id !== S.given; }).forEach(function (p) {
+      var sent = p.state === "sent" ? "Sent " + VC.shortDate(VC.dayOf(p.sent || p.made)) : "Made " + VC.shortDate(VC.dayOf(p.made));
+      var wait = p.resendAvailableAt ? VC.minutesUntil(p.resendAvailableAt) : 0;
+      out.push({ p: p, say: "Their wedding is " + VC.shortDate(p.weddingDate) + ". " + sent + ", not started yet.", act: p.state === "ready" ? ["copy-link", "Copy their link"] : wait > 0 ? null : ["resend", "Send again"] });
+    });
+    return out.slice(0, 3);
+  }
+  function attnHtml() {
+    var items = attnItems();
+    var body = items.length ? '<ul class="attn__list">' + items.map(function (it) {
+      return '<li class="attn__line">' + (it.fail ? '<i class="dot" aria-hidden="true"></i>' : "<span></span>") +
+        '<div><p class="attn__name">' + esc(it.p.label) + '</p><p class="attn__say">' + (it.fail ? '<span class="sr">Failed. </span>' : "") + esc(it.say) + "</p>" +
+        (it.act ? '<p class="attn__fix"><button type="button" class="act" data-action="' + it.act[0] + '" data-plan="' + it.p.id + '">' + cpHtml(it.act[1], it.act[0] === "copy-link" ? "Copied" : "Sent") + "</button></p>" : "") + "</div></li>";
+    }).join("") + "</ul>" : '<p class="attn__none">Nothing needs you today.</p>';
+    return '<section class="check" aria-labelledby="attn-h" data-in style="--d:320ms"><h2 class="lab full" id="attn-h">Needs you · ' + items.length + "</h2>" + body + "</section>";
+  }
+  function weekMini() {
+    var wk = F.insights.week, n = wk.filter(function (d) { return d.planning; }).length;
+    var aria = wk.map(function (d) { return VC.DAYS[VC.day(d.day).wd] + ": " + (d.planning ? "planning" : "fewer than " + F.insights.dayThreshold + " couples"); }).join(", ");
+    return '<section class="wk" aria-labelledby="wk-h" data-in style="--d:400ms"><h2 class="lab" id="wk-h">The last seven days</h2>' +
+      '<div class="days" role="img" aria-label="' + aria + '.">' + wk.map(function (d) { return '<span class="day' + (d.planning ? " day--on" : "") + '"><i></i><span class="lab">' + VC.DAY[VC.day(d.day).wd][0] + "</span></span>"; }).join("") + "</div>" +
+      '<p class="wk__say">Your couples planned on ' + n + " of the last " + wk.length + ' days. <a class="act act--s" href="?state=insights" data-go="insights">See insights</a></p></section>';
+  }
+  function homeRegHtml() {
+    var c = VC.counts();
+    var waiting = VC.waiting();
+    if (S.given) {
+      var g = VC.plan(S.given);
+      waiting = [g].concat(waiting.filter(function (p) { return p.id !== S.given; }));
+    }
+    var started = VC.started();
+    var top = '<div class="reg__top" data-in style="--d:320ms"><p class="k">The register · ' + c.given + ' given</p><a class="act" href="?state=plans" data-go="plans">All ' + F.plans.length + " plans</a></div>";
+    if (S.shelf === "left") return top + '<div class="reg__empty"><p>' + c.left + " plans are left to give this year. They have no lines yet: each one gets a line here when you give it.</p></div>";
+    var w = S.shelf === "started" ? "" : groupHtml("waiting", "Waiting to start", waiting, { of: c.given, note: S.given ? "The new line first" : "Not delivered first, then the soonest wedding", stagger: 360 });
+    var s = S.shelf === "given" ? "" : groupHtml("started", "Started", started.slice(0, S.shelf === "started" ? 16 : 3), { of: c.given, count: started.length, note: S.shelf === "started" ? "Latest first" : "The latest three", stagger: S.shelf === "started" ? 360 : null });
+    return top + w + s;
+  }
+  function homeHtml() {
+    var c = shown();
+    var g = S.given ? VC.plan(S.given) : null;
+    return '<div class="view" data-view="home">' +
+      '<section class="stage g-ink" aria-labelledby="view-h">' +
+      '<div class="counter">' + (g ? givenHtml(g) : askHtml(c)) + "</div>" +
+      '<div class="allow" data-allow>' + allowHtml(c) + "</div>" +
+      "</section>" +
+      '<section class="sheet home-sheet g-paper" aria-label="Your plans">' +
+      '<div class="reg" data-home-reg>' + homeRegHtml() + "</div>" +
+      '<div class="attn">' + attnHtml() + weekMini() + "</div>" +
+      "</section>" + footHtml("Every plan " + esc(F.venue.name) + " has given since " + VC.longDate(F.venue.since) + ". Names and dates are as you entered them.") + "</div>";
+  }
+  function footHtml(words, wide) {
+    return '<footer class="foot g-paper' + (wide ? " foot--w" : "") + '"><p>' + words + '</p><p class="lab">As of ' + asOf() + "</p></footer>";
+  }
+
+  /* ── Give ──────────────────────────────────────────────────────── */
+  function mailHtml(d) {
+    var l = d.label.trim();
+    return '<div class="mail g-paper" data-mail>' +
+      '<dl class="mail__head"><dt>From</dt><dd>Signal Studio for ' + esc(F.venue.name) + '</dd><dt>To</dt><dd data-m="to">' + esc(d.email.trim() || "Their email address") + "</dd><dt>Subject</dt><dd>Your wedding plan, with the compliments of " + esc(F.venue.name) + "</dd></dl>" +
+      '<div class="mail__body"><p class="card__from">With the compliments of<b>' + esc(F.venue.name) + "</b></p>" +
+      '<p class="mail__mono" aria-hidden="true" data-m="mono">' + monoHtml(l) + "</p>" +
+      '<p class="mail__hi" data-m="hi">' + (l ? esc(l) : "Their names") + ",</p>" +
+      '<p class="mail__p">' + esc(F.venue.name) + " has given you a private wedding plan. It is yours: nobody at " + esc(F.venue.name) + " can see what you plan unless you choose to share it. It runs for " + TERM_MONTHS + " months from the day you start.</p>" +
+      '<span class="mail__btn">Start your plan</span>' +
+      '<p class="mail__fine">Sent by Signal Studio for ' + esc(F.venue.name) + ".</p></div></div>";
+  }
+  function errHtml(key) {
+    var e = S.errors[key];
+    return '<p class="f-err" id="' + key + '-error"' + (e ? "" : " hidden") + ">" + (e ? esc(e) : "") + "</p>";
+  }
+  function dateHint(text) {
+    var d = parseDay(text);
+    if (d === null) return "Optional. It sits beside their names in your register. It does not change how long their plan runs.";
+    if (d === false) return "Write it like 10 June 2028.";
+    return VC.fullDate(d) + ". It sits beside their names in your register.";
+  }
+  function giveHtml() {
+    var d = S.draft, c = VC.counts();
+    if (d.mode === "several") return severalHtml(c);
+    var email = d.how === "email";
+    var inv = function (k) { return S.errors[k] ? ' aria-invalid="true"' : ""; };
+    return '<div class="view" data-view="give"><div class="give g-paper">' +
+      '<div class="give__form">' +
+      '<p class="k" data-in style="--d:0ms">Give a plan · ' + c.left + " left</p>" +
+      '<h1 class="h38" id="view-h" data-head tabindex="-1" data-in style="--d:80ms">Who is it for?</h1>' +
+      '<p class="give__lede" data-in style="--d:120ms">A private wedding plan, with the compliments of ' + esc(F.venue.name) + ". What they receive is drawn on the right as you type.</p>" +
+      '<form data-form="give" novalidate data-in style="--d:160ms">' +
+      '<div class="f"><label class="f-label" for="g-names">Their names</label><input class="field" id="g-names" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Like Orla &amp; Conor" value="' + esc(d.label) + '" aria-describedby="g-names-error"' + inv("g-names") + ">" + errHtml("g-names") + "</div>" +
+      '<div class="f"><label class="f-label" for="g-date">Wedding date<span class="lab">Optional</span></label><input class="field" id="g-date" type="text" autocomplete="off" spellcheck="false" placeholder="10 June 2028" value="' + esc(d.date) + '" aria-describedby="g-date-hint g-date-error"' + inv("g-date") + '><p class="f-hint" id="g-date-hint" data-date-hint>' + esc(dateHint(d.date)) + "</p>" + errHtml("g-date") + "</div>" +
+      '<fieldset class="how"><legend class="f-label">How it reaches them</legend>' +
+      '<div class="switch" data-how="' + d.how + '"><span class="switch__thumb" aria-hidden="true"></span>' +
+      '<label class="switch__opt' + (email ? " is-on" : "") + '"><input type="radio" name="how" value="email"' + (email ? " checked" : "") + "><span>Email it to them</span></label>" +
+      '<label class="switch__opt' + (email ? "" : " is-on") + '"><input type="radio" name="how" value="hand"' + (email ? "" : " checked") + "><span>Hand it over yourself</span></label></div>" +
+      '<p class="f-hint" data-how-hint>' + (email ? "Signal Studio emails it for " + esc(F.venue.name) + ". You can send it again later." : "You get a link and a code to copy, text or print. Either one starts their plan.") + "</p></fieldset>" +
+      '<div class="f" data-email-field' + (email ? "" : " hidden") + '><label class="f-label" for="g-email">Their email address</label><input class="field" id="g-email" type="email" autocomplete="off" spellcheck="false" placeholder="name@example.com" value="' + esc(d.email) + '" aria-describedby="g-email-error"' + inv("g-email") + ">" + errHtml("g-email") + "</div>" +
+      '<div class="give__go"><button class="btn btn--primary btn--xl" type="submit" data-give-go>' + (email ? "Send their plan" : "Make their plan") + '</button><a class="act" href="?state=home" data-go="home">Cancel</a></div>' +
+      '<p class="give__uses">This uses one of your ' + c.left + " plans left this year.</p>" +
+      "</form></div>" +
+      '<div class="give__stand g-ink" data-in="card" style="--d:200ms">' +
+      '<div class="stand__head"><p class="lab">What they receive</p>' +
+      '<div class="tabs" role="group" aria-label="Show">' +
+      '<button type="button" class="tab" data-face="card" aria-pressed="' + (S.face === "card") + '">The card</button>' +
+      (email ? '<button type="button" class="tab" data-face="email" aria-pressed="' + (S.face === "email") + '">The email</button>' : "") +
+      "</div></div>" +
+      '<div class="stack" data-stack>' +
+      (email ? '<div class="face face--mail' + (S.face === "email" ? "" : " is-back") + '"' + (S.face === "email" ? "" : ' aria-hidden="true"') + ">" + mailHtml(d) + "</div>" : "") +
+      '<div class="face face--card' + (S.face === "card" || !email ? "" : " is-back") + '"' + (S.face === "card" || !email ? "" : ' aria-hidden="true"') + ">" + cardHtml({ label: d.label, date: parseDay(d.date) || null, live: "give" }) + "</div>" +
+      "</div>" +
+      '<p class="stand__cap">' + (email ? "The card is the plan. The email carries it to them." : "The card is the plan. Their link and code are made with it.") + "</p>" +
+      "</div></div>" + footHtml("A plan is a gift from " + esc(F.venue.name) + ". Nothing is made until you press the button.", true) + "</div>";
+  }
+  function severalHtml(c) {
+    var lines = S.draft.several.split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+    return '<div class="view" data-view="give"><div class="give g-paper"><div class="give__form">' +
+      '<p class="k" data-in>Give several · ' + c.left + " left</p>" +
+      '<h1 class="h38" id="view-h" data-head tabindex="-1" data-in style="--d:80ms">Who are they for?</h1>' +
+      '<p class="give__lede" data-in style="--d:120ms">A plan is made for each couple, ready to hand over. Each gets its own link and code.</p>' +
+      '<form data-form="several" novalidate data-in style="--d:160ms"><div class="f"><label class="f-label" for="several">Their names, one couple on each line</label>' +
+      '<textarea class="field" id="several" rows="7" spellcheck="false" placeholder="Orla &amp; Conor&#10;Aoife &amp; Darragh" aria-describedby="several-sum several-error"' + (S.errors.several ? ' aria-invalid="true"' : "") + ">" + esc(S.draft.several) + "</textarea>" +
+      '<p class="f-hint" id="several-sum" data-several-sum>' + severalSum(lines.length, c) + "</p>" + errHtml("several") + "</div>" +
+      '<div class="give__go"><button class="btn btn--primary btn--xl" type="submit">Make their plans</button><button type="button" class="act" data-action="single">Give one plan instead</button></div></form></div>' +
+      '<div class="give__stand g-ink" data-in="card" style="--d:200ms"><div class="stand__head"><p class="lab">What each couple receives</p></div><div class="stack" data-stack><div class="face face--card">' + cardHtml({ label: lines[0] || "", live: "give" }) + '</div></div><p class="stand__cap">One card for each line, each with its own link and code.</p></div>' +
+      "</div>" + footHtml("Up to 25 at a time. To email a plan or add a wedding date, give it on its own.", true) + "</div>";
+  }
+  function severalSum(n, c) {
+    if (!n) return "One couple on each line, up to 25 at a time.";
+    return n + " " + plural(n, "couple", "couples") + ". This uses " + n + " of your " + c.left + " plans left.";
+  }
+
+  /* ── Plans ─────────────────────────────────────────────────────── */
+  function seasonData() {
+    var start = VC.todayIso, end = RENEWS, span = VC.daysBetween(start, end);
+    var weeks = Math.floor(span / 7);
+    return { start: start, end: end, span: span, max: Math.max(0, weeks - 4) };
+  }
+  function seasonWindow(v) {
+    var sd = seasonData();
+    var a = VC.addDays(sd.start, v * 7), b = VC.addDays(sd.start, v * 7 + 28);
+    var inside = counted().filter(function (p) { return p.weddingDate && p.weddingDate >= a && p.weddingDate < b; });
+    return { a: a, b: b, n: inside.length };
+  }
+  function seasonCap() {
+    var v = S.season == null ? 0 : S.season;
+    var w = seasonWindow(v);
+    var words = (S.season == null ? "Next four weeks" : VC.shortDate(w.a) + " to " + VC.shortDate(VC.addDays(w.b, -1))) + " · " + w.n + " " + plural(w.n, "wedding", "weddings");
+    return words + (S.season == null ? "" : " · <b>Showing only these</b>");
+  }
+  function markKind(p) { return p.state === "redeemed" ? "started" : p.state === "send_failed" ? "failed" : "given"; }
+  function seasonHtml() {
+    if (!can("plans.view")) return "";
+    var sd = seasonData();
+    var x = function (iso) { return ((VC.daysBetween(sd.start, iso) / sd.span) * 100).toFixed(3); };
+    var tk = "", labs = "";
+    for (var i = 1; i < sd.span; i++) {
+      var iso = VC.addDays(sd.start, i), t = VC.day(iso);
+      if (t.d === 1) { tk += '<i class="tk tk--m" style="left:' + x(iso) + '%"></i>'; if (i > 24 && sd.span - i > 72) labs += '<span class="lab sz__mlab" style="left:' + x(iso) + '%">' + VC.MON[t.m] + "</span>"; }
+      else if (t.wd === 1) tk += '<i class="tk tk--w" style="left:' + x(iso) + '%"></i>';
+    }
+    var live = counted().filter(function (p) { return p.weddingDate; });
+    var inside = live.filter(function (p) { return p.weddingDate >= sd.start && p.weddingDate < sd.end; });
+    var later = live.filter(function (p) { return p.weddingDate >= sd.end; }).length;
+    var undated = counted().filter(function (p) { return !p.weddingDate; }).length;
+    var v = S.season == null ? 0 : S.season;
+    var w = seasonWindow(v);
+    var marks = inside.map(function (p) { return '<i class="sz__mk" data-k="' + markKind(p) + '" style="left:' + x(p.weddingDate) + '%"></i>'; }).join("");
+    var mid = VC.addDays(w.a, 14);
+    return '<section class="season" aria-labelledby="season-h" data-in style="--d:160ms">' +
+      '<div class="season__head"><h2 class="lab full" id="season-h">The season ahead, to renewal</h2><p class="lab season__cap" data-season-cap aria-live="polite">' + seasonCap() + "</p></div>" +
+      '<div class="sz" data-season><div class="sz__track" aria-hidden="true">' +
+      '<span class="sz__win" data-win style="left:' + x(w.a) + "%;width:" + ((28 / sd.span) * 100).toFixed(3) + '%"></span>' +
+      '<span class="sz__line"></span>' + tk + marks +
+      '<i class="tk tk--today" style="left:0"></i><span class="lab sz__today">Today</span>' +
+      '<i class="tk tk--end" style="left:100%"></i><span class="lab sz__end">Renews ' + VC.shortDate(sd.end, { year: "always" }) + "</span>" + labs +
+      '<span class="sz__knob" data-knob style="left:' + x(mid) + '%"></span></div>' +
+      '<label class="sr" for="season">Show the weddings in a four week window. Escape shows every plan.</label>' +
+      '<input class="sz__range" id="season" type="range" min="0" max="' + sd.max + '" step="1" value="' + v + '" aria-valuetext="' + esc(VC.shortDate(w.a) + " to " + VC.shortDate(VC.addDays(w.b, -1)) + ", " + w.n + " " + plural(w.n, "wedding", "weddings")) + '"></div>' +
+      '<p class="lab season__more">' + (later ? "+" + later + " later · " : "") + undated + " with no date yet · one mark is one wedding</p></section>";
+  }
+  function fold(s) { return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
+  function sheetHtml() {
+    var c = VC.counts(), q = fold(S.find.trim());
+    var hit = function (p) { return !q || fold(p.label).indexOf(q) >= 0; };
+    var inSeason = function (p) {
+      if (S.season == null) return true;
+      var w = seasonWindow(S.season);
+      return p.weddingDate && p.weddingDate >= w.a && p.weddingDate < w.b;
+    };
+    var ok = function (p) { return hit(p) && inSeason(p); };
+    var show = function (k) { return S.filter === "all" || S.filter === k; };
+    var fresh = S.fresh;
+    var waiting = VC.waiting().filter(ok);
+    if (fresh.length) waiting = waiting.filter(function (p) { return fresh.indexOf(p.id) >= 0; }).concat(waiting.filter(function (p) { return fresh.indexOf(p.id) < 0; }));
+    var first = !S.seen.plans;
+    var html =
+      (show("waiting") ? groupHtml("waiting", "Waiting to start", waiting, { of: c.given, note: fresh.length ? "The new lines first" : "Not delivered first, then the soonest wedding", stagger: first ? 240 : null }) : "") +
+      (show("started") ? groupHtml("started", "Started", VC.started().filter(ok), { of: c.given, note: "Latest first" }) : "") +
+      (show("withdrawn") ? groupHtml("withdrawn", "Withdrawn", VC.withdrawn().filter(ok), { of: F.plans.length, note: "Back on the shelf" }) : "");
+    if (html) return html;
+    if (q) return '<div class="reg__empty"><p>No couple matches “' + esc(S.find.trim()) + '”. Names are found as you entered them. <button type="button" class="act" data-action="clear-find">Clear the search</button></p></div>';
+    if (S.season != null) return '<div class="reg__empty"><p>No weddings in this window. <button type="button" class="act" data-action="clear-season">Show every plan</button></p></div>';
+    return '<div class="reg__empty"><p>No plans here right now. <button type="button" class="act" data-action="show-all">Show all plans</button></p></div>';
+  }
+  function toolsHtml() {
+    var c = VC.counts();
+    var f = [["all", "All", F.plans.length], ["waiting", "Waiting", c.waiting], ["started", "Started", c.started], ["withdrawn", "Withdrawn", c.withdrawn]];
+    return '<div class="tools" data-in style="--d:200ms"><div class="find"><label class="sr" for="find">Find a couple</label><input class="field" id="find" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="Find a couple" value="' + esc(S.find) + '"></div>' +
+      '<div class="seg" role="group" aria-label="Show">' + f.map(function (x) { return '<button type="button" data-filter="' + x[0] + '" aria-pressed="' + (S.filter === x[0]) + '">' + x[1] + " <span>" + x[2] + "</span></button>"; }).join("") + "</div></div>";
+  }
+  function plansHtml() {
+    var c = VC.counts();
+    var p = S.open ? VC.plan(S.open) : null;
+    return '<div class="view" data-view="plans"><div class="plans g-paper' + (p ? " has-panel" : "") + '">' +
+      '<div class="plans__main">' +
+      '<header class="vhead"><div><p class="k" data-in style="--d:0ms">Plans · ' + c.started + " of " + c.given + ' started</p><h1 class="h38" id="view-h" data-head tabindex="-1" data-in style="--d:80ms">Every plan you have given.</h1></div>' +
+      (can("plans.issue") ? '<a class="btn btn--primary" href="?state=give" data-go="give" data-in style="--d:120ms">Give a plan</a>' : "") + "</header>" +
+      seasonHtml() + toolsHtml() +
+      '<div class="reg reg--full" data-sheet>' + sheetHtml() + "</div></div>" +
+      (p ? panelHtml(p) : "") + "</div>" +
+      footHtml("Every plan " + esc(F.venue.name) + " has given since " + VC.longDate(F.venue.since) + ", as you entered it.", true) + "</div>";
+  }
+
+  /* ── One plan ──────────────────────────────────────────────────── */
+  function copyRows(p) {
+    return '<div class="copyrow"><p class="lab">Their link</p><span class="copyrow__v">' + esc(VC.redeemLink(p)) + '</span><button type="button" class="btn btn--line" data-action="copy-link" data-plan="' + p.id + '">' + cpHtml("Copy link", "Copied") + "</button></div>" +
+      '<div class="copyrow"><p class="lab">Their code</p><span class="copyrow__v copyrow__v--code">' + esc(p.code) + '</span><button type="button" class="btn btn--line" data-action="copy-code" data-plan="' + p.id + '">' + cpHtml("Copy code", "Copied") + "</button></div>";
+  }
+  function termSection(p) {
+    var t = VC.term(p);
+    if (t) {
+      var cur = TERM_MONTHS - Math.max(0, Math.min(TERM_MONTHS, t.monthsLeft + 1));
+      var s = VC.day(t.start), e = VC.day(t.end);
+      return '<section class="pp__sec" data-in style="--d:160ms"><h3 class="lab">Time left</h3>' +
+        '<p class="term__fig"><span class="fig38">' + (t.monthsLeft >= 2 ? t.monthsLeft : "") + "</span><span>" + (t.monthsLeft >= 2 ? "months left" : esc(t.left)) + "</span></p>" +
+        '<div class="tr" aria-hidden="true">' + ticks(t) + "</div>" +
+        '<div class="tr__labs" aria-hidden="true"><span class="lab" style="left:0">' + VC.MON[s.m] + " " + String(s.y).slice(2) + '</span><span class="lab" style="left:' + (cur * 16) + 'px">Now</span><span class="lab">' + VC.MON[e.m] + " " + String(e.y).slice(2) + "</span></div>" +
+        '<p class="term__say">Runs until at least ' + VC.longDate(t.end) + ": " + VC.TERM_DAYS + " days from " + VC.longDate(t.start) + ", the day they started.</p></section>";
+    }
+    if (p.state === "withdrawn") return "";
+    return '<section class="pp__sec" data-in style="--d:160ms"><h3 class="lab">Time left</h3>' +
+      '<p class="term__fig"><span class="fig38">' + TERM_MONTHS + "</span><span>months, once they start</span></p>" +
+      '<div class="tr tr--wait" aria-hidden="true"></div>' +
+      '<div class="tr__labs" aria-hidden="true"><span class="lab" style="left:0">The day they start</span><span class="lab">' + TERM_MONTHS + " months on</span></div>" +
+      '<p class="term__say">The clock has not started. Their plan runs ' + TERM_MONTHS + " months from the day they open it, and at least that long.</p></section>";
+  }
+  function handSection(p) {
+    if (["send_failed", "sent", "ready"].indexOf(p.state) < 0 || !can("plans.resend")) return "";
+    var fix = "";
+    if (p.state === "send_failed") {
+      fix = S.edit === "address"
+        ? '<form class="inline" data-form="address" novalidate><label class="f-label" for="address">Their email address</label><input class="field" id="address" type="email" autocomplete="off" spellcheck="false" value="' + esc(S.editValue) + '" aria-describedby="address-error"' + (S.editError ? ' aria-invalid="true"' : "") + '><p class="f-err" id="address-error"' + (S.editError ? "" : " hidden") + ">" + esc(S.editError) + '</p><div class="inline__acts"><button class="btn btn--solid" type="submit">Send to this address</button><button class="btn btn--line" type="button" data-action="cancel-edit">Cancel</button></div></form>'
+        : '<div class="pp__acts"><button type="button" class="btn btn--solid" data-action="fix" data-plan="' + p.id + '">Fix the address</button></div>';
+      fix = '<section class="pp__sec" data-in style="--d:200ms"><h3 class="lab">Send it again</h3><p class="term__say" style="margin-top:0">Check the address with them, then send it. Or hand it over with the link and code below.</p>' + fix + "</section>";
+    }
+    var resend = "";
+    if (p.delivery === "email" && p.state === "sent") {
+      var wait = p.resendAvailableAt ? VC.minutesUntil(p.resendAvailableAt) : 0;
+      resend = wait > 0
+        ? '<div class="pp__acts"><span class="btn btn--wait" role="text">Send again in ' + wait + " min</span></div><p class=\"pp__note\">An email can go again an hour after the last one, so nobody is sent two by accident. This one went at " + VC.clock(p.sent) + ".</p>"
+        : '<div class="pp__acts"><button type="button" class="btn btn--line" data-action="resend" data-plan="' + p.id + '">' + cpHtml("Send again", "Sent") + "</button></div>";
+    }
+    return fix + '<section class="pp__sec" data-in style="--d:240ms"><h3 class="lab">Hand it over</h3>' + copyRows(p) + resend + "</section>";
+  }
+  function historySection(p) {
+    var time = p.state !== "redeemed";
+    var items = ['<li><i></i><p>Made by ' + esc(p.by) + ' <span>· ' + VC.when(p.made, { time: time }) + "</span></p></li>"];
+    if (p.delivery === "email") {
+      if (p.state === "send_failed") items.push('<li data-s="bad"><i></i><p>Not delivered <span>· ' + VC.when(p.failed, { time: time }) + "</span></p></li>");
+      else if (p.sent) items.push('<li><i></i><p>Sent by email <span>· ' + VC.when(p.sent, { time: time }) + "</span></p></li>");
+    } else items.push('<li><i></i><p>Ready to hand over</p></li>');
+    if (p.state === "withdrawn") items.push('<li><i></i><p>Withdrawn by ' + esc(p.withdrawnBy || "") + ' <span>· ' + VC.when(p.withdrawn, { time: false }) + "</span></p></li>");
+    else if (p.state === "redeemed") items.push('<li><i></i><p>Started <span>· ' + VC.when(p.redeemed) + "</span></p></li>");
+    else items.push('<li data-s="todo"><i></i><p>Not started yet</p></li>');
+    return '<section class="pp__sec" data-in style="--d:280ms"><h3 class="lab">So far</h3><ol class="spine">' + items.join("") + "</ol></section>";
+  }
+  function withdrawSection(p) {
+    if (p.state === "redeemed") return '<p class="pp__fine">This plan has started, so it cannot be withdrawn. Their code has been used.</p>';
+    if (p.state === "withdrawn") return '<p class="pp__fine">Their link and code no longer work. This plan is back on your shelf.</p>';
+    if (!can("plans.withdraw")) return "";
+    var body = S.confirm
+      ? '<div class="confirm" role="group" aria-labelledby="confirm-h"><h3 id="confirm-h">Withdraw this plan?</h3><p class="term__say">Their link and code stop working, and this cannot be undone. The plan goes back on your shelf.</p><div class="pp__acts"><button type="button" class="btn btn--solid" data-action="confirm-withdraw" data-plan="' + p.id + '">Withdraw plan</button><button type="button" class="btn btn--line" data-action="keep">Keep it</button></div></div>'
+      : '<p class="term__say" style="margin-top:0">If this plan should not have been given, withdraw it. Their link and code stop working, and the plan goes back on your shelf.</p><div class="pp__acts"><button type="button" class="btn btn--line" data-action="withdraw">Withdraw this plan</button></div>';
+    return '<section class="pp__sec" data-in style="--d:320ms"><h3 class="lab">Take it back</h3>' + body + "</section>";
+  }
+  function panelHtml(p) {
+    var kick = { send_failed: "Not delivered", sent: "Waiting to start", ready: "Ready to hand over", redeemed: "Started", withdrawn: "Withdrawn" }[p.state];
+    var lede = {
+      send_failed: function () { return '<i class="dot" aria-hidden="true"></i>The email was not delivered. ' + esc(p.failure || ""); },
+      sent: function () { return "Sent by email " + VC.when(p.sent || p.made) + ". They have not started yet."; },
+      ready: function () { return "Ready to hand over. The link or the code starts their plan."; },
+      redeemed: function () { return "Started " + VC.when(p.redeemed) + ". The plan is theirs now."; },
+      withdrawn: function () { return "Withdrawn " + VC.when(p.withdrawn, { time: false }) + (p.withdrawnBy ? " by " + esc(p.withdrawnBy) : "") + "."; },
+    }[p.state]();
+    var waiting = ["send_failed", "sent", "ready"].indexOf(p.state) >= 0;
+    var wedding = p.weddingDate ? esc(VC.longDate(p.weddingDate)) : '<span class="quiet">Not added</span>';
+    if (!p.weddingDate && waiting && can("plans.issue")) {
+      wedding = S.edit === "date"
+        ? '<form class="inline" data-form="date" novalidate style="margin-top:4px"><label class="sr" for="date">Their wedding date</label><input class="field" id="date" type="text" autocomplete="off" placeholder="10 June 2028" value="' + esc(S.editValue) + '" aria-describedby="date-error"' + (S.editError ? ' aria-invalid="true"' : "") + '><p class="f-err" id="date-error"' + (S.editError ? "" : " hidden") + ">" + esc(S.editError) + '</p><div class="inline__acts"><button class="btn btn--solid" type="submit">Save</button><button class="btn btn--line" type="button" data-action="cancel-edit">Cancel</button></div></form>'
+        : '<span class="quiet">Not added</span><br><button type="button" class="act act--s" data-action="add-date">Add their date</button>';
+    }
+    var how = p.delivery === "email" ? "By email" : "By hand";
+    var to = p.delivery === "email" && p.email && p.state !== "redeemed" ? "<div><dt>To</dt><dd>" + esc(p.email).replace("@", "<wbr>@") + "</dd></div>" : "";
+    var step = 80;
+    return ('<aside class="pp g-ink" data-panel aria-labelledby="pp-h" tabindex="-1"><div class="pp__in">' +
+      '<div class="pp__bar"><button type="button" class="pp__back" data-action="close"><i aria-hidden="true"></i>All plans</button><p class="lab">' + kick + '</p><button type="button" class="pp__x" data-action="close">Close<i aria-hidden="true"></i></button></div>' +
+      '<h2 class="pp__h" id="pp-h" tabindex="-1" data-in style="--d:40ms">' + esc(p.label) + "</h2>" +
+      '<p class="pp__lede" data-in style="--d:40ms">' + lede + "</p>" +
+      '<div class="pp__obj" data-in style="--d:80ms">' + cardHtml({ label: p.label, date: p.weddingDate, size: "s" }) +
+      '<dl class="facts"><div><dt>Wedding</dt><dd>' + wedding + "</dd></div><div><dt>Given</dt><dd>" + how + ", " + VC.when(p.made, { time: p.state !== "redeemed" }) + '<br><span class="quiet">by ' + esc(p.by) + "</span></dd></div>" + to + "</dl></div>" +
+      /* Waiting: the job is getting it to them, so handing over comes first. Started: the clock is the story. */
+      (waiting ? handSection(p) + termSection(p) : termSection(p) + handSection(p)) + historySection(p) + withdrawSection(p) +
+      '<p class="pp__fine">You see what you entered and where this plan stands. What they plan inside it is theirs, and is never shown here.</p>' +
+      "</div></aside>").replace(/pp__sec" data-in style="--d:\d+ms"/g, function () { step += 40; return 'pp__sec" data-in style="--d:' + step + 'ms"'; });
+  }
+
+  /* ── Insights ──────────────────────────────────────────────────── */
+  function tiles(n, cls) { var s = ""; for (var i = 0; i < n; i++) s += "<i" + (cls ? ' class="' + cls + '"' : "") + "></i>"; return s; }
+  function insightsHtml() {
+    var I = F.insights, wk = I.week, n = wk.filter(function (d) { return d.planning; }).length;
+    var still = VC.daysBetween(I.completeThrough, VC.todayIso);
+    var through = VC.day(I.completeThrough);
+    var aria = wk.map(function (d) { var t = VC.day(d.day); return VC.DAYS[t.wd] + " " + t.d + " " + VC.MONTHS[t.m] + ": " + (d.planning ? "3 or more couples planning" : "fewer than 3"); }).join(", ");
+    var weekTiles = wk.map(function (d) {
+      var t = VC.day(d.day);
+      return '<span class="wkx__d' + (d.planning ? " wkx__d--on" : "") + '"><span class="wkx__t"><span>' + t.d + '</span></span><span class="lab">' + VC.DAY[t.wd] + "</span></span>";
+    }).join("");
+
+    /* Couples using their plans, the last four whole weeks, then this one. */
+    var whole = I.weeks.filter(function (w) { return !w.partial; }).slice(-4);
+    var part = I.weeks.filter(function (w) { return w.partial; })[0];
+    var lastWhole = whole[whole.length - 1];
+    var weekStacks = whole.map(function (w) {
+      var c = w.withheld ? null : VC.showCount(w.couples);
+      return c === null
+        ? '<div class="stk"><div class="stk__held"><p>Fewer than ' + VC.MIN_COUPLES + "</p><i></i></div><span class=\"lab\">" + VC.shortDate(w.start) + "</span></div>"
+        : '<div class="stk"><span class="stk__fig">' + c + '</span><span class="stk__tiles">' + tiles(c) + '</span><span class="lab stk__base">' + VC.shortDate(w.start) + "</span></div>";
+    }).join("") + (part ? '<div class="stk"><div class="stk__held"><p>Too few to show yet</p><i></i></div><span class="lab stk__base">' + VC.shortDate(part.start) + "</span></div>" : "");
+
+    /* Plans given, as a running total at the end of each week. */
+    var live = counted();
+    var cum = I.weeks.map(function (w) {
+      var end = VC.addDays(w.start, 7);
+      return { start: w.start, n: live.filter(function (p) { return VC.dayOf(p.made) < end && VC.dayOf(p.made) <= VC.todayIso; }).length };
+    });
+    var cumStacks = cum.map(function (w, i) {
+      var last = i === cum.length - 1;
+      return '<div class="stk">' + (last ? '<span class="stk__fig">' + w.n + "</span>" : "") + '<span class="stk__tiles stk__tiles--4">' + tiles(w.n, last ? "" : "n") + '</span><span class="lab stk__base">' + VC.shortDate(w.start) + "</span></div>";
+    }).join("");
+
+    /* Started against waiting. */
+    var c = VC.counts();
+    var r = VC.rate(c.started, c.given);
+    var typical = VC.typicalDaysToStart();
+    var gaps = F.plans.filter(function (p) { return p.state === "redeemed"; }).map(function (p) { return VC.daysBetween(VC.dayOf(p.made), p.redeemed); });
+    var buckets = [["Same day", function (g) { return g === 0; }], ["Next day", function (g) { return g === 1; }], ["2 days", function (g) { return g === 2; }], ["3 days or more", function (g) { return g >= 3; }]].map(function (b) { return { label: b[0], n: gaps.filter(b[1]).length }; });
+    var bucketStacks = buckets.map(function (b) {
+      var shown = VC.showCount(b.n);
+      return shown === null
+        ? '<div class="stk"><div class="stk__held"><p>Fewer than ' + VC.MIN_COUPLES + '</p><i></i></div><span class="lab stk__base">' + b.label + "</span></div>"
+        : '<div class="stk"><span class="stk__fig stk__fig--s">' + shown + '</span><span class="stk__tiles">' + tiles(shown) + '</span><span class="lab stk__base">' + b.label + "</span></div>";
+    }).join("");
+
+    /* How plans were given. */
+    var d = VC.byDelivery();
+    var way = function (title, x, verb) {
+      var rr = x.rate;
+      var shownGiven = VC.showCount(x.given);
+      if (shownGiven === null) return '<div class="byway"><h3>' + title + '</h3><div><p style="margin-top:0">Fewer than ' + VC.MIN_COUPLES + " so far.</p></div></div>";
+      var row = rr ? tiles(rr.numerator) + tiles(rr.denominator - rr.numerator, "o") : tiles(x.given, "n");
+      return '<div class="byway"><h3>' + title + '</h3><div><span class="tilerow" aria-hidden="true">' + row + "</span>" +
+        "<p>" + (rr ? "<b>" + rr.numerator + " of " + rr.denominator + "</b> " + verb + " have started, " + rr.percent + " percent." : "<b>" + shownGiven + "</b> " + verb + ". Too few to show how many have started yet.") + "</p></div></div>";
+    };
+
+    /* Time left on started plans. */
+    var started = F.plans.filter(function (p) { return p.state === "redeemed"; });
+    var byMonth = {};
+    started.forEach(function (p) { var t = VC.term(p); byMonth[t.monthsLeft] = (byMonth[t.monthsLeft] || 0) + 1; });
+    var minLeft = Math.min.apply(null, started.map(function (p) { return VC.term(p).monthsLeft; }));
+    var pos = function (m) { return ((m / TERM_MONTHS) * 100).toFixed(3); };
+    var axis = "";
+    for (var m = 0; m <= TERM_MONTHS; m++) axis += '<i class="spread__tk' + (m % 3 === 0 ? " spread__tk--q" : "") + '" style="left:' + pos(m) + '%"></i>';
+    var axisLabs = [0, 3, 6, 9, 12, 15, 18].map(function (m) { return '<span class="lab spread__lab' + (m === 0 ? " spread__lab--first" : m === 18 ? " spread__lab--last" : "") + '" style="left:' + pos(m) + '%">' + (m === 0 ? "Ends" : m === 18 ? "18 months" : m + " months") + "</span>"; }).join("");
+    var spreadStacks = Object.keys(byMonth).map(function (k) {
+      var nn = VC.showCount(byMonth[k]);
+      return '<div class="spread__stk" style="left:' + pos(+k) + '%">' + (nn === null ? '<p class="small">Fewer than 3</p>' : '<span class="stk__fig stk__fig--s">' + nn + '</span><span class="stk__tiles stk__tiles--3">' + tiles(nn) + "</span>") + "</div>";
+    }).join("");
+    var spreadAria = Object.keys(byMonth).map(function (k) { var nn = VC.showCount(byMonth[k]); return (nn === null ? "fewer than 3" : nn) + " with " + k + " months left"; }).join(", ");
+
+    return '<div class="view" data-view="insights">' +
+      '<section class="stage stage--ins g-ink" aria-labelledby="view-h">' +
+      '<div class="ins-lead"><p class="k" data-in style="--d:0ms">Insights · all your couples together</p>' +
+      '<h1 class="h64" id="view-h" data-head tabindex="-1" data-in style="--d:80ms">Your couples planned on ' + n + " of the last " + wk.length + " days.</h1>" +
+      '<p class="body20" data-in style="--d:160ms">A day counts when ' + word(I.dayThreshold) + " or more couples used their plans. A smaller number is never shown, so nobody can be picked out.</p></div>" +
+      '<div class="ins-week" data-in style="--d:240ms"><div class="wkx" role="img" aria-label="' + aria + '.">' + weekTiles + "</div>" +
+      '<div class="wkx__key" aria-hidden="true"><span class="lab"><i class="on"></i>3 or more couples</span><span class="lab"><i></i>Fewer than 3</span></div>' +
+      '<p class="lab" style="margin-top:12px">Counted to the end of ' + VC.DAYS[through.wd] + " " + through.d + " " + VC.MONTHS[through.m] + "</p>" + (I.incomplete && still > 0 ? '<p class="lab">The last ' + word(still) + " " + plural(still, "day is", "days are") + " still being counted</p>" : "") + "</div>" +
+      "</section>" +
+      '<section class="ins g-paper" aria-label="Use across all couples">' +
+      '<div class="ins__sec" data-in style="--d:320ms"><h2 class="lab">Couples planning each week</h2>' +
+      '<p class="ins__say"><b>' + lastWhole.couples + " couples</b> used their plans in the week of " + VC.shortDate(lastWhole.start) + ".</p>" +
+      '<div class="stacks" role="img" aria-label="' + whole.map(function (w) { return "Week of " + VC.shortDate(w.start) + ": " + w.couples + " couples"; }).join(", ") + ". This week: too few to show yet.\">" + weekStacks + "</div>" +
+      '<p class="ins__note">One square is one couple who used their plan at least once that week. Whole weeks only; this week is still being counted.</p></div>' +
+      '<div class="ins__sec" data-in style="--d:360ms"><h2 class="lab">Plans given</h2>' +
+      '<p class="ins__say"><b>' + c.given + " given</b> since " + VC.longDate(F.venue.since) + ", counted at the end of each week.</p>" +
+      '<div class="stacks" role="img" aria-label="' + cum.map(function (w) { return "By the week of " + VC.shortDate(w.start) + ": " + w.n; }).join(", ") + '." style="gap:14px">' + cumStacks + "</div>" +
+      '<p class="ins__note">One square is one plan. A plan withdrawn before it started is not counted; it went back on your shelf.</p></div>' +
+      '<div class="ins__sec" data-in style="--d:400ms"><h2 class="lab">Started and waiting</h2>' +
+      '<p class="ins__say">' + (r ? "<b>" + r.numerator + " of " + r.denominator + " couples</b> have started, " + r.percent + " percent." : "Too few plans to show a rate yet.") + "</p>" +
+      '<span class="tilerow" role="img" aria-label="' + c.started + " started, " + c.waiting + ' not started yet.">' + tiles(c.started) + tiles(c.waiting, "o") + "</span>" +
+      '<div class="wkx__key" aria-hidden="true"><span class="lab"><i class="on"></i>Started</span><span class="lab"><i style="box-shadow:inset 0 0 0 1.5px var(--fg)"></i>Not started yet</span></div>' +
+      (typical === null ? "" : '<p class="ins__say" style="font-size:20px;line-height:30px;margin-top:32px"><b>Typically ' + typical + " " + plural(typical, "day", "days") + "</b> from getting their plan to starting it.</p>" +
+        '<div class="stacks" role="img" aria-label="' + buckets.map(function (b) { var s = VC.showCount(b.n); return b.label + ": " + (s === null ? "fewer than 3" : s); }).join(", ") + '.">' + bucketStacks + "</div>") + "</div>" +
+      '<div class="ins__sec" data-in style="--d:440ms"><h2 class="lab">How plans were given</h2>' +
+      '<p class="ins__say">Most plans went <b>by email</b>.</p>' +
+      way("Emailed", d.email, "emailed") + way("Handed over", d.code, "handed over") +
+      '<p class="ins__note">One square is one plan. A rate is only shown once five or more plans were given that way.</p></div>' +
+      '<div class="ins__sec ins__sec--wide" data-in style="--d:480ms"><h2 class="lab">Time left on started plans</h2>' +
+      '<p class="ins__say">Every started plan has <b>at least ' + minLeft + " months left</b>. Each runs " + TERM_MONTHS + " months from the day the couple started.</p>" +
+      '<div class="spread" role="img" aria-label="' + spreadAria + '."><span class="spread__axis"></span>' + axis + axisLabs + spreadStacks + "</div></div>" +
+      "</section>" +
+      '<section class="never g-paper" aria-labelledby="never-h"><div class="never__in"><h2 class="lab full" id="never-h">What is never shown</h2><p>This page counts your couples together. It never shows what one couple did or when, and never anything inside a plan: tasks, guests, budgets and files stay with the couple. A number smaller than ' + word(VC.MIN_COUPLES) + " is held back.</p></div></section>" +
+      footHtml("Use across all " + c.given + " couples " + esc(F.venue.name) + " has given a plan to. Counted to the end of " + VC.DAYS[through.wd] + " " + through.d + " " + VC.MONTHS[through.m] + ".", true) + "</div>";
+  }
+
+  /* ── Team and Account ──────────────────────────────────────────── */
+  function teamHtml() {
+    var owner = ROLE === "owner";
+    return '<div class="view" data-view="team"><div class="page g-paper">' +
+      '<p class="k" data-in>Team · ' + F.staff.length + " people</p>" +
+      '<h1 class="h38" id="view-h" data-head tabindex="-1" data-in style="--d:80ms">Owners share the keys.</h1>' +
+      '<p class="body" data-in style="--d:120ms">' + (owner ? "Invite people and choose what each of them can do. A venue always keeps one owner." : "Only owners can invite people or change what they can do. A venue always keeps one owner.") + "</p>" +
+      '<ul class="people" data-in style="--d:160ms">' + F.staff.map(function (s) {
+        return '<li class="person"><span class="avatar" aria-hidden="true">' + esc(s.initials) + "</span><span><b>" + esc(s.name) + (s.id === ME.id ? "<span>you</span>" : "") + '</b><span class="person__sub">' + esc(s.email) + " · since " + VC.shortDate(s.joined) + '</span></span><span class="person__role">' + VC.ROLE_WORDS[s.role].name + "</span></li>";
+      }).join("") + F.invitations.map(function (v) {
+        return '<li class="person"><span class="avatar avatar--wait" aria-hidden="true"></span><span><b>' + esc(v.email) + '</b><span class="person__sub">Invited as a ' + v.role + " " + VC.when(v.sent, { time: false }) + " by " + esc(v.by) + ' · not joined yet</span></span><span class="person__role">Invited</span></li>';
+      }).join("") + "</ul></div>" + footHtml("Who can open this console for " + esc(F.venue.name) + ".", true) + "</div>";
+  }
+  function accountHtml() {
+    var c = VC.counts();
+    var owners = F.staff.filter(function (s) { return s.role === "owner"; }).map(function (s) { return esc(s.name); });
+    return '<div class="view" data-view="account"><div class="page g-paper">' +
+      '<p class="k" data-in>Account · ' + esc(F.venue.name) + "</p>" +
+      '<h1 class="h38" id="view-h" data-head tabindex="-1" data-in style="--d:80ms">Active since ' + VC.longDate(F.venue.since) + ".</h1>" +
+      '<p class="body" data-in style="--d:120ms">Plans can be given, and every plan already given works. Only owners can change the account.</p>' +
+      '<div class="facts-page" data-in style="--d:160ms">' +
+      '<div class="fact"><h2>This year’s plans</h2><div><p class="fact__v">' + allowSentence(c) + '</p><p class="fact__n">' + c.allowance + " a year, renewing on " + VC.longDate(RENEWS) + ". A plan withdrawn before it starts goes back on the shelf.</p></div></div>" +
+      '<div class="fact"><h2>More plans</h2><div><p class="fact__v">Available at a reduced rate.</p><p class="fact__n">There is no checkout here. An owner asks, and Signal Studio arranges it with them.</p></div></div>' +
+      '<div class="fact"><h2>Who manages it</h2><div><p class="fact__v">' + owners.join(" and ") + '</p><p class="fact__n">As owners. <a class="act act--s" href="?state=team" data-go="team">See Team</a></p></div></div>' +
+      "</div></div>" + footHtml("The account of " + esc(F.venue.name) + " with Signal Studio.", true) + "</div>";
+  }
+
+  /* ── The shell ─────────────────────────────────────────────────── */
+  var PLACES = [["home", "Home"], ["plans", "Plans"], ["insights", "Insights"], ["team", "Team"], ["account", "Account"]];
+  function placeCount(key) {
+    if (key !== "plans") return "";
+    var failed = F.plans.some(function (p) { return p.state === "send_failed"; });
+    return (failed ? '<i class="dot" aria-hidden="true"></i>' : "") + VC.counts().given;
+  }
+  function placeLabel(key, label) {
+    if (key !== "plans") return label;
+    var failed = F.plans.some(function (p) { return p.state === "send_failed"; });
+    return label + ", " + VC.counts().given + " given" + (failed ? ", one not delivered" : "");
+  }
+  function shellHtml() {
+    return '<aside class="rail g-ink" aria-label="Signal Studio">' +
+      '<div class="rail__head"><p class="wm">signal studio</p><p class="rail__venue">' + esc(F.venue.name) + "</p></div>" +
+      '<nav class="places" aria-label="Places"><span class="places__bar" aria-hidden="true"></span>' +
+      PLACES.map(function (x, i) { return '<a class="place" href="?state=' + x[0] + '" data-nav="' + x[0] + '" aria-label="' + placeLabel(x[0], x[1]) + '"><span class="place__i" aria-hidden="true">0' + (i + 1) + '</span><span class="place__l">' + x[1] + '</span><span class="place__n" aria-hidden="true" data-count="' + x[0] + '">' + placeCount(x[0]) + "</span></a>"; }).join("") +
+      "</nav>" +
+      '<div class="rail__foot"><p class="rail__who">' + esc(ME.name) + '</p><p class="rail__role">' + VC.ROLE_WORDS[ROLE].name + "</p>" +
+      '<button type="button" class="rail__min" data-action="rail" aria-label="Narrow the side bar" aria-expanded="true"><i aria-hidden="true"></i></button></div>' +
+      "</aside>" +
+      '<div class="frame">' +
+      '<header class="ph g-ink"><div class="ph__top"><p class="wm">signal studio</p><p class="ph__who">' + esc(F.venue.name) + " · " + esc(ME.first) + "</p></div>" +
+      '<nav class="ph__places" aria-label="Places"><span class="ph__bar" aria-hidden="true"></span>' + PLACES.map(function (x) { return '<a class="ph__place" href="?state=' + x[0] + '" data-nav="' + x[0] + '">' + x[1] + "</a>"; }).join("") + "</nav></header>" +
+      '<header class="top g-ink"><p class="crumb" data-crumb></p><p class="lab top__asof" aria-hidden="true">' + todayWords(false) + " · " + VC.clock(F.now) + "</p></header>" +
+      '<main class="work g-paper" id="main" tabindex="-1"></main></div>';
+  }
+  var CRUMB = { home: "Home", plans: "Plans", give: "Give a plan", insights: "Insights", team: "Team", account: "Account" };
+  function topGround(view) { return view === "home" || view === "insights" ? "ink" : "paper"; }
+  function viewHtml() {
+    switch (S.view) {
+      case "give": return giveHtml();
+      case "plans": return plansHtml();
+      case "insights": return insightsHtml();
+      case "team": return teamHtml();
+      case "account": return accountHtml();
+      default: return homeHtml();
+    }
+  }
+  var work;
+  function updateNav() {
+    var navKey = S.view === "give" ? "home" : S.view;
+    document.querySelectorAll("[data-nav]").forEach(function (a) {
+      if (a.getAttribute("data-nav") === navKey) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+    var crumb = document.querySelector("[data-crumb]");
+    crumb.innerHTML = "<span>" + esc(F.venue.name) + '</span><span aria-hidden="true">/</span>' + (S.view === "give" ? '<span>Home</span><span aria-hidden="true">/</span>' : "") + "<b>" + CRUMB[S.view] + (S.view === "plans" && S.open ? "</b><span aria-hidden=\"true\">/</span><b>" + esc(VC.plan(S.open).label) : "") + "</b>";
+    document.querySelectorAll("[data-count]").forEach(function (n) { n.innerHTML = placeCount(n.getAttribute("data-count")); });
+    moveBars();
+  }
+  function moveBars() {
+    var navKey = S.view === "give" ? "home" : S.view;
+    var cur = document.querySelector('.places [data-nav="' + navKey + '"]');
+    var bar = document.querySelector(".places__bar");
+    if (cur && bar) bar.style.setProperty("--bar-y", cur.offsetTop + "px");
+    var pcur = document.querySelector('.ph__places [data-nav="' + navKey + '"]');
+    var pbar = document.querySelector(".ph__bar");
+    if (pcur && pbar) { pbar.style.setProperty("--bar-x", (pcur.offsetLeft + 10) + "px"); pbar.style.width = (pcur.offsetWidth - 20) + "px"; }
+  }
+  function syncUrl() {
+    var q = new URLSearchParams();
+    q.set("state", S.view === "plans" && S.open ? "plan" : S.view);
+    if (S.view === "plans" && S.open && S.open !== F.openPlanId) q.set("plan", S.open);
+    if (S.view === "give" && S.draft.mode === "several") q.set("mode", "several");
+    if (params.get("motion")) q.set("motion", params.get("motion"));
+    try { history.replaceState(null, "", "?" + q.toString()); } catch (e) { /* file: may refuse */ }
+  }
+
+  /* ── Painting and arriving ─────────────────────────────────────── */
+  var timers = [];
+  var later = function (fn, ms) { var t = setTimeout(fn, ms); timers.push(t); return t; };
+  function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+  /* Navigation keeps its own clock: settling motion must never strand a slide change half way. */
+  var navT = [];
+  var soon = function (fn, ms) { var t = setTimeout(fn, ms); navT.push(t); return t; };
+  function openingDue() {
+    if (params.get("opening") === "1") return true;
+    try {
+      var k = "signal-venue-console-k10-opening", today = new Date().toDateString();
+      if (localStorage.getItem(k) === today) return false;
+      localStorage.setItem(k, today);
+    } catch (e) { /* storage refused: play it */ }
+    return true;
+  }
+  function paint(mode) {
+    work.innerHTML = viewHtml();
+    updateNav();
+    var v = work.querySelector(".view");
+    if (!anim() || mode === "none" || !v) { S.seen[S.view] = true; return; }
+    if (mode === "fade" || (S.seen[S.view] && mode !== "opening" && mode !== "enter")) {
+      v.classList.add("is-quiet");
+      void v.offsetWidth;
+      v.classList.add("is-quieting");
+      v.classList.remove("is-quiet");
+      later(function () { v.classList.remove("is-quieting"); }, 200);
+      S.seen[S.view] = true;
+      return;
+    }
+    S.seen[S.view] = true;
+    v.classList.add("is-entering");
+    var shelf = v.querySelector("[data-shelf]");
+    if (mode === "opening" && shelf) shelf.classList.add("is-opening");
+    void v.offsetWidth;
+    v.classList.add("is-landing");
+    v.classList.remove("is-entering");
+    if (shelf && mode === "opening") { shelf.classList.add("is-run"); shelf.classList.remove("is-opening"); }
+    var longest = 0;
+    v.querySelectorAll("[data-in]").forEach(function (n) { longest = Math.max(longest, parseFloat(n.style.getPropertyValue("--d")) || 0); });
+    later(function () { settle(v); }, Math.max(longest + 620, mode === "opening" ? 1440 : 0));
+  }
+  function settle(v) {
+    v = v || work.querySelector(".view");
+    if (!v) return;
+    v.classList.remove("is-entering", "is-landing", "is-quiet", "is-quieting");
+    var shelf = v.querySelector("[data-shelf]");
+    if (shelf) shelf.classList.remove("is-opening", "is-run");
+  }
+  function still() {
+    root.classList.add("is-still");
+    clearTimers();
+    settle();
+    /* Finish anything mid-flight so nothing replays when motion is allowed again. */
+    work.querySelectorAll(".dg.is-rolling").forEach(function (dg) { dg.innerHTML = "<span>" + dg.lastElementChild.textContent + "</span>"; dg.classList.remove("is-rolling"); });
+    work.querySelectorAll("[data-new]").forEach(function (r) { r.removeAttribute("data-new"); });
+    work.querySelectorAll(".is-landed, .is-closing, .is-press").forEach(function (n) { n.classList.remove("is-landed", "is-closing", "is-press"); });
+    S.animFresh = false;
+    var pp = work.querySelector(".pp");
+    if (pp) pp.classList.remove("is-entering", "is-landing");
+    if (S.pending) land(true);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove("is-still"); }); });
+  }
+  function focusHead() {
+    var h = work.querySelector("[data-head]");
+    if (h) h.focus({ preventScroll: true });
+  }
+  function go(view, o) {
+    o = o || {};
+    clearTimers();
+    navT.forEach(clearTimeout); navT = [];
+    var from = topGround(S.view), same = S.view === view;
+    S.view = view;
+    S.open = o.open || null;
+    S.edit = o.edit || null; S.editValue = o.editValue || ""; S.confirm = false; S.editError = ""; S.errors = {};
+    if (view !== "plans") S.fresh = o.fresh || [];
+    syncUrl();
+    var to = topGround(view);
+    var after = function () {
+      window.scrollTo(0, 0);
+      paint(o.mode);
+      /* A new line is written in once, on the paint that follows giving; later paints show it plainly. */
+      S.animFresh = false;
+      if (o.focus !== false) focusHead();
+      if (o.then) o.then();
+    };
+    if (!anim() || same) { after(); return; }
+    var v = work.querySelector(".view");
+    if (from !== to) {
+      var r = work.getBoundingClientRect();
+      var top = Math.max(r.top, narrowQ.matches ? 0 : 48);
+      veil.className = "veil is-on " + (to === "ink" ? "g-ink" : "g-paper");
+      veil.style.left = r.left + "px"; veil.style.top = top + "px"; veil.style.width = r.width + "px";
+      veil.style.height = Math.max(0, Math.min(r.bottom, innerHeight) - top) + "px";
+      veil.style.borderRadius = narrowQ.matches ? "0" : "12px";
+      if (v) v.classList.add("is-leaving");
+      void veil.offsetWidth;
+      veil.classList.add("is-in");
+      soon(function () {
+        after();
+        var rr = work.getBoundingClientRect();
+        var t2 = Math.max(rr.top, narrowQ.matches ? 0 : 48);
+        veil.style.top = t2 + "px"; veil.style.height = Math.max(0, Math.min(rr.bottom, innerHeight) - t2) + "px";
+        veil.classList.remove("is-in");
+        veil.classList.add("is-out");
+        soon(function () { veil.className = "veil"; }, 240);
+      }, 220);
+    } else {
+      if (v) v.classList.add("is-leaving");
+      soon(after, 140);
+    }
+  }
+
+  /* ── The numeral rolls; the flight carries the plan to its seat ── */
+  function roll(to) {
+    var el = work.querySelector("[data-num]");
+    if (!el) return;
+    var now = Array.from(el.querySelectorAll(".dg")).map(function (d) { return d.firstElementChild.textContent; }).join("");
+    var next = String(to);
+    if (now === next) return;
+    if (now.length !== next.length || !anim()) {
+      el.innerHTML = next.split("").map(function (d) { return '<span class="dg"><span>' + d + "</span></span>"; }).join("") + '<span class="num__dot">.</span>';
+      return;
+    }
+    Array.from(el.querySelectorAll(".dg")).forEach(function (dg, i) {
+      if (dg.firstElementChild.textContent === next[i]) return;
+      var n = document.createElement("span");
+      n.textContent = next[i];
+      dg.appendChild(n);
+      dg.classList.add("is-rolling");
+      later(function () { dg.innerHTML = "<span>" + next[i] + "</span>"; dg.classList.remove("is-rolling"); }, 240);
+    });
+  }
+  function refreshAllow(fromFlight) {
+    var c = shown();
+    var host = work.querySelector("[data-allow]");
+    if (!host) return;
+    var shelf = host.querySelector("[data-shelf]");
+    var tmp = document.createElement("div");
+    tmp.innerHTML = shelfHtml(c);
+    shelf.replaceWith(tmp.firstElementChild);
+    host.querySelector(".legend").outerHTML = legendHtml(c);
+    host.querySelector("[data-say]").innerHTML = c.given + " of " + c.allowance + ' given this year. <span class="full">' + c.left + " left.</span> " + '<span class="nw">Renews ' + VC.longDate(RENEWS) + ".</span>";
+    var sr = host.querySelector("[data-left-sr]");
+    if (sr) sr.textContent = c.left + " ";
+    roll(c.left);
+    if (fromFlight && anim()) {
+      var s = host.querySelector("[data-shelf]");
+      var given = s.querySelectorAll('.seat[data-k="given"]');
+      var landed = given[given.length - 1];
+      var next = s.querySelector('.seat[data-k="next"]');
+      if (landed) landed.classList.add("is-landed");
+      if (next) next.classList.add("is-closing");
+      later(function () { if (landed) landed.classList.remove("is-landed"); if (next) next.classList.remove("is-closing"); }, 640);
+    }
+  }
+  function bezier(x1, y1, x2, y2) {
+    var cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+    var cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+    var sx = function (t) { return ((ax * t + bx) * t + cx) * t; };
+    var sy = function (t) { return ((ay * t + by) * t + cy) * t; };
+    var dx = function (t) { return (3 * ax * t + 2 * bx) * t + cx; };
+    return function (x) {
+      var t = x;
+      for (var i = 0; i < 8; i++) { var e = sx(t) - x, d = dx(t); if (Math.abs(e) < 1e-5 || Math.abs(d) < 1e-6) break; t -= e / d; }
+      return sy(Math.max(0, Math.min(1, t)));
+    };
+  }
+  var TRAVEL = bezier(0.77, 0, 0.175, 1), EASE = bezier(0.23, 1, 0.32, 1);
+  function land(now) {
+    var ghost = document.querySelector(".ghost");
+    if (ghost) ghost.remove();
+    if (!S.pending) return;
+    S.pending = null;
+    refreshAllow(!now);
+  }
+  function flight() {
+    if (!S.pending) return;
+    var card = work.querySelector(".counter__card .card");
+    var target = work.querySelector('[data-shelf] .seat[data-k="next"]');
+    if (!anim() || phoneQ.matches || !card || !target || !card.animate) {
+      if (card && anim()) { card.classList.add("is-press"); later(function () { card.classList.remove("is-press"); }, 260); }
+      later(function () { land(true); roll(VC.counts().left); }, anim() ? 160 : 0);
+      return;
+    }
+    var a = card.getBoundingClientRect(), b = target.getBoundingClientRect();
+    var ghost = card.cloneNode(true);
+    ghost.classList.add("ghost");
+    ghost.removeAttribute("data-live-card");
+    ghost.setAttribute("aria-hidden", "true");
+    ghost.style.left = a.left + "px"; ghost.style.top = a.top + "px";
+    var ring = document.createElement("span");
+    ring.className = "ghost__ring";
+    ghost.appendChild(ring);
+    var dx = b.left - a.left, dy = b.top - a.top;
+    var sx = b.width / a.width, sy = b.height / a.height;
+    var lift = Math.min(640, Math.max(120, Math.hypot(dx, dy) * 0.3));
+    /* Lift: 1.04 and up 8px over 140. Flight: 560 on the travel curve, on a rising arc. */
+    var frames = [{ transform: "translate(0px, 0px) scale(1, 1)", offset: 0 }];
+    var LIFT = 140, FLY = 560, TOTAL = LIFT + FLY;
+    for (var k = 1; k <= 4; k++) {
+      var e = EASE(k / 4);
+      frames.push({ transform: "translate(" + (-a.width * 0.02 * e) + "px, " + (-8 * e - a.height * 0.02 * e) + "px) scale(" + (1 + 0.04 * e) + ", " + (1 + 0.04 * e) + ")", offset: (LIFT * k / 4) / TOTAL });
+    }
+    for (var s = 1; s <= 24; s++) {
+      var u = s / 24, p = TRAVEL(u);
+      var x = dx * p, y = dy * p - lift * 4 * p * (1 - p) - 8 * (1 - p);
+      var sc = 1.04 + (sx - 1.04) * p, scy = 1.04 + (sy - 1.04) * p;
+      frames.push({ transform: "translate(" + x.toFixed(2) + "px, " + y.toFixed(2) + "px) scale(" + sc.toFixed(4) + ", " + scy.toFixed(4) + ")", offset: (LIFT + FLY * u) / TOTAL });
+    }
+    document.body.appendChild(ghost);
+    ghost.animate(frames, { duration: TOTAL, delay: 160, fill: "both", easing: "linear" });
+    /* Its face fades to a plain seat in the last third. */
+    ghost.querySelectorAll(".card__from, .card__mono, .card__names, .card__date, .card__foot").forEach(function (n) {
+      n.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, delay: 160 + LIFT + FLY * 0.6, fill: "both", easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
+    });
+    ring.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: 160 + LIFT + FLY * 0.62, fill: "both", easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
+    /* The paper itself empties, leaving only its edge: a plan given, not yet started. Corners round toward the seat. */
+    var endR = (4 / Math.max(0.01, (sx + sy) / 2)).toFixed(1) + "px";
+    ghost.animate([{ backgroundColor: "rgba(255, 255, 255, 1)", borderRadius: "6px" }, { backgroundColor: "rgba(255, 255, 255, 0)", borderRadius: endR }], { duration: 220, delay: 160 + LIFT + FLY * 0.66, fill: "both", easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
+    later(function () { land(false); }, 160 + TOTAL);
+  }
+
+  /* ── Doing things ──────────────────────────────────────────────── */
+  function copyText(text) {
+    var fallback = function () {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0"; ta.style.left = "-9999px";
+        document.body.appendChild(ta); ta.select();
+        var ok = document.execCommand("copy"); ta.remove(); return Promise.resolve(ok);
+      } catch (e) { return Promise.resolve(false); }
+    };
+    try { if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text).then(function () { return true; }, fallback); } catch (e) { /* fall through */ }
+    return fallback();
+  }
+  function confirmOn(btn, words) {
+    if (!btn) return;
+    btn.setAttribute("data-done", "true");
+    say(words);
+    setTimeout(function () {
+      btn.removeAttribute("data-done");
+      var cp = btn.querySelector(".cp");
+      if (cp) { cp.classList.add("is-back"); setTimeout(function () { cp.classList.remove("is-back"); }, 160); }
+    }, 1400);
+  }
+  function rerender(keepFocusSel) {
+    var y = window.scrollY;
+    var pp = work.querySelector(".pp"), ppY = pp ? pp.scrollTop : 0;
+    work.innerHTML = viewHtml();
+    updateNav();
+    S.seen[S.view] = true;
+    window.scrollTo(0, y);
+    var np = work.querySelector(".pp");
+    if (np) np.scrollTop = ppY;
+    if (keepFocusSel) { var f = work.querySelector(keepFocusSel); if (f) f.focus({ preventScroll: true }); }
+  }
+  function openPlan(id) {
+    if (S.view !== "plans") {
+      go("plans", { open: id, then: function () { var pp = work.querySelector(".pp h2"); if (pp) pp.focus({ preventScroll: true }); var row = work.querySelector('[data-row="' + id + '"]'); if (row && !narrowQ.matches) row.scrollIntoView({ block: "center" }); } });
+      return;
+    }
+    var had = !!S.open;
+    S.open = id; S.edit = null; S.confirm = false; S.editError = "";
+    syncUrl();
+    rerender();
+    var pp = work.querySelector(".pp");
+    if (narrowQ.matches) window.scrollTo(0, 0);
+    if (pp && anim() && !had) {
+      pp.classList.add("is-entering");
+      void pp.offsetWidth;
+      pp.classList.add("is-landing");
+      pp.classList.remove("is-entering");
+      later(function () { pp.classList.remove("is-landing"); }, 760);
+    }
+    var h = work.querySelector("#pp-h");
+    if (h) h.focus({ preventScroll: true });
+  }
+  function closePlan(quick) {
+    var id = S.open;
+    var pp = work.querySelector(".pp");
+    var done = function () {
+      S.open = null; S.edit = null; S.confirm = false;
+      syncUrl();
+      rerender();
+      var back = work.querySelector('[data-open-plan="' + id + '"]');
+      if (back) back.focus({ preventScroll: narrowQ.matches ? false : true });
+    };
+    if (pp && anim() && !narrowQ.matches) { pp.classList.add(quick ? "is-dropping" : "is-closing"); later(done, quick ? 140 : 220); }
+    else done();
+  }
+  function resend(id, btn) {
+    var p = VC.plan(id);
+    if (!p || p.state !== "sent") return;
+    if (p.resendAvailableAt && VC.minutesUntil(p.resendAvailableAt) > 0) return;
+    p.sent = F.now;
+    p.resendAvailableAt = new Date(new Date(F.now).getTime() + 3600000).toISOString();
+    confirmOn(btn, "Sent again to " + p.label + ".");
+    setTimeout(function () { if (S.view === "plans" || S.view === "home") rerender(); }, 1500);
+  }
+  function submitGive(form) {
+    var d = S.draft, errs = {};
+    var label = d.label.trim();
+    if (!label) errs["g-names"] = "Write their names, like Orla & Conor.";
+    var day = parseDay(d.date);
+    if (day === false) errs["g-date"] = "Write the date like 10 June 2028.";
+    if (d.how === "email") {
+      if (!d.email.trim()) errs["g-email"] = "Write the address their plan should go to.";
+      else if (!EMAIL.test(d.email.trim())) errs["g-email"] = "That does not look like an email address. Check it with them.";
+    }
+    S.errors = errs;
+    var keys = Object.keys(errs);
+    form.querySelectorAll("[aria-describedby]").forEach(function (f) { if (f.id) f.removeAttribute("aria-invalid"); });
+    form.querySelectorAll(".f-err").forEach(function (e) { e.hidden = true; e.textContent = ""; });
+    if (keys.length) {
+      keys.forEach(function (k) { var f = document.getElementById(k); if (f) f.setAttribute("aria-invalid", "true"); var e = document.getElementById(k + "-error"); if (e) { e.hidden = false; e.textContent = errs[k]; } });
+      var first = document.getElementById(keys[0]);
+      if (first) first.focus();
+      say(keys.map(function (k) { return errs[k]; }).join(" "));
+      return;
+    }
+    if (VC.counts().left <= 0) { say("All of this year’s plans are given. Ask about more plans in Account."); return; }
+    var email = d.how === "email";
+    var p = { id: "p-new-" + (F.plans.length + 1), label: label, weddingDate: day || null, delivery: email ? "email" : "code", email: email ? d.email.trim() : null, state: email ? "sent" : "ready", made: F.now, by: ME.name, code: makeCode(label) };
+    if (email) { p.sent = F.now; p.resendAvailableAt = new Date(new Date(F.now).getTime() + 3600000).toISOString(); }
+    F.plans.unshift(p);
+    S.given = p.id;
+    S.pending = p.id;
+    S.animFresh = true;
+    S.homeNames = "";
+    S.shelf = null;
+    S.draft = { label: "", date: "", how: d.how, email: "", several: "", mode: "one" };
+    S.face = "card";
+    say((email ? "Sent. " : "Made. ") + "A plan for " + label + ". " + VC.counts().left + " plans left this year.");
+    go("home", { mode: "fade", fresh: [p.id], then: flight });
+  }
+  function submitSeveral(form) {
+    var lines = S.draft.several.split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+    var c = VC.counts();
+    var err = !lines.length ? "Write at least one couple, one on each line." : lines.length > 25 ? "Up to 25 at a time. Split the list in two." : lines.length > c.left ? "That is more than the " + c.left + " plans you have left." : "";
+    var f = document.getElementById("several"), e = document.getElementById("several-error");
+    if (err) { S.errors.several = err; f.setAttribute("aria-invalid", "true"); e.hidden = false; e.textContent = err; f.focus(); say(err); return; }
+    var made = lines.map(function (label, i) {
+      var p = { id: "p-new-" + (F.plans.length + 1), label: label, weddingDate: null, delivery: "code", email: null, state: "ready", made: F.now, by: ME.name, code: makeCode(label + i) };
+      F.plans.unshift(p);
+      return p.id;
+    });
+    S.draft.several = ""; S.draft.mode = "one"; S.errors = {};
+    S.fresh = made;
+    S.animFresh = true;
+    say(made.length + " " + plural(made.length, "plan", "plans") + " made, ready to hand over. " + VC.counts().left + " left this year.");
+    go("plans", { fresh: made });
+    S.fresh = made;
+  }
+
+  /* ── Events ────────────────────────────────────────────────────── */
+  function bind() {
+    document.addEventListener("click", function (ev) {
+      var t = ev.target;
+      var nav = t.closest("[data-nav]");
+      if (nav) {
+        ev.preventDefault();
+        var key = nav.getAttribute("data-nav");
+        if (key === S.view && !S.open && key !== "home") { focusHead(); return; }
+        if (key === "home") { S.given = null; S.pending = null; }
+        go(key);
+        return;
+      }
+      var g = t.closest("[data-go]");
+      if (g) { ev.preventDefault(); var to = g.getAttribute("data-go"); if (to === "home") { S.given = null; S.pending = null; } if (to === "give") S.draft.mode = "one"; go(to); return; }
+      var op = t.closest("[data-open-plan]");
+      if (op) { ev.preventDefault(); openPlan(op.getAttribute("data-open-plan")); return; }
+      var sf = t.closest("[data-shelf-filter]");
+      if (sf) {
+        var k = sf.getAttribute("data-shelf-filter");
+        S.shelf = S.shelf === k ? null : k;
+        work.querySelectorAll("[data-shelf-filter]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-shelf-filter") === S.shelf)); });
+        var shelf = work.querySelector("[data-shelf]");
+        if (shelf) {
+          shelf.classList.add("is-filtering");
+          if (S.shelf) shelf.setAttribute("data-show", S.shelf); else shelf.removeAttribute("data-show");
+          setTimeout(function () { shelf.classList.remove("is-filtering"); }, 600);
+        }
+        var reg = work.querySelector("[data-home-reg]");
+        if (reg) reg.innerHTML = homeRegHtml();
+        var c = VC.counts();
+        say(S.shelf === "started" ? c.started + " started, shown." : S.shelf === "given" ? c.waiting + " given and not started, shown." : S.shelf === "left" ? c.left + " left to give." : "Every plan shown.");
+        return;
+      }
+      var fl = t.closest("[data-filter]");
+      if (fl) {
+        S.filter = fl.getAttribute("data-filter");
+        work.querySelectorAll("[data-filter]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-filter") === S.filter)); });
+        work.querySelector("[data-sheet]").innerHTML = sheetHtml();
+        say(S.filter === "all" ? "Showing every plan." : "Showing " + fl.textContent.replace(/\s+\d+$/, "").toLowerCase() + " plans.");
+        return;
+      }
+      var face = t.closest("[data-face]");
+      if (face) { S.face = face.getAttribute("data-face"); turnStack(); return; }
+      var act = t.closest("[data-action]");
+      if (!act) return;
+      var a = act.getAttribute("data-action"), id = act.getAttribute("data-plan");
+      if (a === "several") { ev.preventDefault(); S.draft.mode = "several"; S.draft.several = S.homeNames ? S.homeNames + "\n" : ""; go("give"); return; }
+      if (a === "single") { S.draft.mode = "one"; S.errors = {}; rerender("#g-names"); syncUrl(); return; }
+      if (a === "rail") { var min = root.classList.toggle("rail-min"); act.setAttribute("aria-expanded", String(!min)); act.setAttribute("aria-label", min ? "Widen the side bar" : "Narrow the side bar"); moveBars(); return; }
+      if (a === "copy-link" || a === "copy-code") {
+        var p = VC.plan(id);
+        copyText(a === "copy-link" ? "https://" + VC.redeemLink(p) : p.code).then(function () { confirmOn(act, (a === "copy-link" ? "Link" : "Code") + " for " + p.label + " copied."); });
+        return;
+      }
+      if (a === "resend") { resend(id, act); return; }
+      if (a === "fix") {
+        var fp = VC.plan(id);
+        if (S.view !== "plans") { go("plans", { open: id, edit: "address", editValue: fp.email || "", then: function () { var fa = document.getElementById("address"); if (fa) fa.focus({ preventScroll: true }); } }); return; }
+        if (S.open !== id) openPlan(id);
+        S.edit = "address"; S.editValue = fp.email || ""; S.editError = "";
+        rerender("#address");
+        return;
+      }
+      if (a === "add-date") { S.edit = "date"; S.editValue = ""; S.editError = ""; rerender("#date"); return; }
+      if (a === "cancel-edit") { S.edit = null; S.editError = ""; rerender("#pp-h"); return; }
+      if (a === "withdraw") { S.confirm = true; rerender('[data-action="keep"]'); return; }
+      if (a === "keep") { S.confirm = false; rerender('[data-action="withdraw"]'); return; }
+      if (a === "confirm-withdraw") {
+        var w = VC.plan(id);
+        w.state = "withdrawn"; w.withdrawn = F.now; w.withdrawnBy = ME.name;
+        S.confirm = false;
+        rerender("#pp-h");
+        say("Withdrawn. Their link and code no longer work. The plan is back on your shelf: " + VC.counts().left + " left.");
+        return;
+      }
+      if (a === "close") { closePlan(false); return; }
+      if (a === "give-another") {
+        S.given = null; S.pending = null; S.fresh = [];
+        var counter = work.querySelector(".counter");
+        var c2 = VC.counts();
+        counter.innerHTML = askHtml(c2);
+        if (anim()) counter.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
+        var reg2 = work.querySelector("[data-home-reg]"); if (reg2) reg2.innerHTML = homeRegHtml();
+        var nm = document.getElementById("names"); if (nm) nm.focus();
+        return;
+      }
+      if (a === "clear-find") { S.find = ""; var fi = document.getElementById("find"); if (fi) fi.value = ""; work.querySelector("[data-sheet]").innerHTML = sheetHtml(); if (fi) fi.focus(); return; }
+      if (a === "clear-season") { clearSeason(); return; }
+      if (a === "show-all") { S.filter = "all"; rerender(); return; }
+    });
+
+    document.addEventListener("submit", function (ev) {
+      var f = ev.target;
+      var kind = f.getAttribute("data-form");
+      if (!kind) return;
+      ev.preventDefault();
+      if (kind === "ask") {
+        var names = (document.getElementById("names").value || "").trim();
+        S.draft = { label: names, date: "", how: "email", email: "", several: "", mode: "one" };
+        S.errors = {}; S.face = "card";
+        go("give", { then: function () { var n = document.getElementById(names ? "g-date" : "g-names"); if (n) n.focus(); } });
+        return;
+      }
+      if (kind === "give") { submitGive(f); return; }
+      if (kind === "several") { submitSeveral(f); return; }
+      if (kind === "address") {
+        var v = document.getElementById("address").value.trim();
+        if (!EMAIL.test(v)) { S.editValue = v; S.editError = "That does not look like an email address. Check it with them."; rerender("#address"); say(S.editError); return; }
+        var p = VC.plan(S.open);
+        p.email = v; p.state = "sent"; p.sent = F.now; p.resendAvailableAt = new Date(new Date(F.now).getTime() + 3600000).toISOString(); delete p.failure;
+        S.edit = null; S.editError = "";
+        rerender("#pp-h");
+        say("Sent to " + v + ".");
+        return;
+      }
+      if (kind === "date") {
+        var dd = parseDay(document.getElementById("date").value);
+        if (!dd) { S.editValue = document.getElementById("date").value; S.editError = "Write it like 10 June 2028."; rerender("#date"); say(S.editError); return; }
+        VC.plan(S.open).weddingDate = dd;
+        S.edit = null; S.editError = "";
+        rerender("#pp-h");
+        say("Wedding date saved: " + VC.longDate(dd) + ".");
+      }
+    });
+
+    document.addEventListener("input", function (ev) {
+      var t = ev.target;
+      if (t.id === "names") { S.homeNames = t.value; paintCard(work.querySelector('[data-live-card="home"]'), t.value); return; }
+      if (t.id === "g-names") {
+        S.draft.label = t.value;
+        paintCard(work.querySelector('[data-live-card="give"]'), t.value);
+        var mail = work.querySelector("[data-mail]");
+        if (mail) { mail.querySelector('[data-m="mono"]').innerHTML = monoHtml(t.value); mail.querySelector('[data-m="hi"]').textContent = (t.value.trim() || "Their names") + ","; }
+        return;
+      }
+      if (t.id === "g-date") {
+        S.draft.date = t.value;
+        var d = parseDay(t.value);
+        paintCard(work.querySelector('[data-live-card="give"]'), S.draft.label, d || null);
+        var hint = work.querySelector("[data-date-hint]"); if (hint) hint.textContent = dateHint(t.value);
+        return;
+      }
+      if (t.id === "g-email") { S.draft.email = t.value; var to = work.querySelector('[data-m="to"]'); if (to) to.textContent = t.value.trim() || "Their email address"; return; }
+      if (t.id === "several") {
+        S.draft.several = t.value;
+        var lines = t.value.split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+        var sum = work.querySelector("[data-several-sum]"); if (sum) sum.textContent = severalSum(lines.length, VC.counts());
+        paintCard(work.querySelector('[data-live-card="give"]'), lines[lines.length - 1] || "");
+        return;
+      }
+      if (t.id === "find") { S.find = t.value; work.querySelector("[data-sheet]").innerHTML = sheetHtml(); return; }
+      if (t.id === "season") { setSeason(+t.value, true); return; }
+    });
+    document.addEventListener("change", function (ev) {
+      var t = ev.target;
+      if (t.name === "how") {
+        S.draft.how = t.value;
+        var sw = work.querySelector(".switch");
+        var mark = function () { sw.querySelectorAll(".switch__opt").forEach(function (o) { o.classList.toggle("is-on", o.querySelector("input").checked); }); };
+        if (anim()) {
+          /* The thumb appears under the old choice, travels, and hands its fill back at rest. */
+          sw.classList.add("is-moving");
+          void sw.offsetWidth;
+          sw.setAttribute("data-how", t.value);
+          setTimeout(mark, 110);
+          setTimeout(function () { sw.classList.remove("is-moving"); }, 240);
+        } else { sw.setAttribute("data-how", t.value); mark(); }
+        var email = t.value === "email";
+        var ef = work.querySelector("[data-email-field]"); if (ef) ef.hidden = !email;
+        var go2 = work.querySelector("[data-give-go]"); if (go2) go2.textContent = email ? "Send their plan" : "Make their plan";
+        var hint = work.querySelector("[data-how-hint]"); if (hint) hint.textContent = email ? "Signal Studio emails it for " + F.venue.name + ". You can send it again later." : "You get a link and a code to copy, text or print. Either one starts their plan.";
+        if (!email) S.face = "card";
+        var stand = work.querySelector(".give__stand");
+        if (stand) {
+          var tmp = document.createElement("div");
+          tmp.innerHTML = giveHtml();
+          var fresh = tmp.querySelector(".give__stand");
+          fresh.removeAttribute("data-in");
+          stand.replaceWith(fresh);
+          if (anim()) fresh.querySelector(".stack").animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 360, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
+        }
+        say(email ? "Their plan will be emailed." : "You will hand it over with a link and a code.");
+      }
+      if (t.id === "season") { var sz = work.querySelector("[data-season]"); if (sz) sz.classList.remove("is-drag"); }
+    });
+    document.addEventListener("pointerdown", function (ev) {
+      if (ev.target.id === "season") { var sz = work.querySelector("[data-season]"); if (sz) sz.classList.add("is-drag"); }
+      still();
+    }, true);
+    document.addEventListener("pointerup", function () { var sz = work && work.querySelector("[data-season]"); if (sz) sz.classList.remove("is-drag"); });
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key !== "Tab" && ev.key !== "Shift") still();
+      if (ev.key === "Escape") {
+        if (ev.target.id === "season" && S.season != null) { clearSeason(); return; }
+        if (S.view === "plans" && S.open) {
+          if (S.confirm) { S.confirm = false; rerender('[data-action="withdraw"]'); return; }
+          if (S.edit) { S.edit = null; rerender("#pp-h"); return; }
+          closePlan(true);
+        }
+        return;
+      }
+      if (ev.key === "[" && !/input|textarea/i.test(ev.target.tagName)) {
+        var btn = document.querySelector('[data-action="rail"]'); if (btn && !narrowQ.matches) btn.click();
+      }
+    });
+    reduceQ.addEventListener("change", function () {
+      if (reduceQ.matches) { still(); root.classList.remove("anim"); }
+      else if (params.get("motion") !== "off") root.classList.add("anim");
+    });
+    window.addEventListener("resize", function () { moveBars(); });
+  }
+  function turnStack() {
+    var stack = work.querySelector("[data-stack]");
+    if (!stack) return;
+    work.querySelectorAll("[data-face]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-face") === S.face)); });
+    var mailF = stack.querySelector(".face--mail"), cardF = stack.querySelector(".face--card");
+    if (!mailF) return;
+    var front = S.face === "email" ? mailF : cardF, back = S.face === "email" ? cardF : mailF;
+    front.classList.remove("is-back"); front.removeAttribute("aria-hidden");
+    back.classList.add("is-back"); back.setAttribute("aria-hidden", "true");
+    say(S.face === "email" ? "Showing the email." : "Showing the card.");
+  }
+  function setSeason(v, fromInput) {
+    S.season = v;
+    var sd = seasonData(), w = seasonWindow(v);
+    var x = function (iso) { return ((VC.daysBetween(sd.start, iso) / sd.span) * 100).toFixed(3); };
+    var win = work.querySelector("[data-win]"), knob = work.querySelector("[data-knob]");
+    if (win) win.style.left = x(w.a) + "%";
+    if (knob) knob.style.left = x(VC.addDays(w.a, 14)) + "%";
+    var cap = work.querySelector("[data-season-cap]"); if (cap) cap.innerHTML = seasonCap();
+    var r = document.getElementById("season");
+    if (r) { if (!fromInput) r.value = v; r.setAttribute("aria-valuetext", VC.shortDate(w.a) + " to " + VC.shortDate(VC.addDays(w.b, -1)) + ", " + w.n + " " + plural(w.n, "wedding", "weddings")); }
+    work.querySelector("[data-sheet]").innerHTML = sheetHtml();
+  }
+  function clearSeason() {
+    S.season = null;
+    setSeason(0);
+    S.season = null;
+    var cap = work.querySelector("[data-season-cap]"); if (cap) cap.innerHTML = seasonCap();
+    work.querySelector("[data-sheet]").innerHTML = sheetHtml();
+    say("Showing every plan.");
+  }
+
+  /* ── Start ─────────────────────────────────────────────────────── */
+  appEl.innerHTML = shellHtml();
+  work = document.getElementById("main");
+  bind();
+  var mode = S.view === "home" ? (openingDue() ? "opening" : "fade") : "enter";
+  paint(mode);
+  if (S.view === "plans" && S.open && !narrowQ.matches) {
+    var row = work.querySelector('[data-row="' + S.open + '"]');
+    if (row && row.getBoundingClientRect().bottom > innerHeight) row.scrollIntoView({ block: "center" });
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(moveBars);
+  phoneQ.addEventListener("change", function () { rerender(); });
+})();
+</script>
+</body>
+</html>
