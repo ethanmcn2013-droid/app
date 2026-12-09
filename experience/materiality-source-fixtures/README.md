@@ -32,8 +32,8 @@ screenshots, traces and fixture build receipt; issue the strict schema2
 attestation; obtain root technical receiving review of one representative
 capture per target plus all four viewport checks; issue 16 fresh receipts using
 the maintained writer; validate all linked receipts and the current full run.
-Old v1 bytes remain at their original paths and are copied unchanged under
-`experience/reviews/history-runtime-20261009/`; they are historical and cannot
+Old v1 bytes were copied unchanged under `experience/reviews/history-runtime-20261009/`
+(removed from the tree, available in git history); they are historical and cannot
 qualify current schema2 acceptance.
 
 The native CI artifact `tasks-critical-experience-evidence` includes the raw
