@@ -14,7 +14,6 @@
     "perf:budgets": "node scripts/check-performance-budgets.mjs",
     "perf:budgets:report": "node scripts/check-performance-budgets.mjs --report",
     "journey:coverage": "node scripts/check-journey-coverage.mjs",
-    "test:personal-chat-files:browser": "playwright test --config experience/personal-chat-files-browser/playwright.config.ts",
     "test:timeline-switcher:browser": "playwright test --config experience/timeline-switcher.playwright.config.ts",
     "test:project-switch:browser": "playwright test --config experience/project-switch.playwright.config.ts",
     "db:migrate": "node scripts/db/migrate.mjs migrate",

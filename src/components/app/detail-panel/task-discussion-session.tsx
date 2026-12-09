@@ -2,27 +2,26 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useAuth } from "@clerk/nextjs";
-import type { DraftCache, OutgoingCache, ScrollCache } from "./conversation-client-model";
 import type { TaskDiscussionOutgoingCache } from "@/components/app/detail-panel/conversation-feed";
 
-type SessionCaches = { actorId: string; drafts: DraftCache; outgoing: OutgoingCache;
-  scroll: ScrollCache; taskDiscussions: TaskDiscussionOutgoingCache };
+/*
+ * Task discussion session caches. Chat was removed on 9 December 2026; this
+ * is the part of its session layer that task comments use: unsent comments
+ * survive client route navigation within one signed-in account.
+ */
+type SessionCaches = { actorId: string; taskDiscussions: TaskDiscussionOutgoingCache };
 const SessionContext = createContext<SessionCaches | null>(null);
-const newCaches = (actorId: string): SessionCaches => ({
-  actorId, drafts: new Map(), outgoing: new Map(), scroll: new Map(), taskDiscussions: new Map(),
-});
-
-/** Memory only; the authenticated layout owns this across client route navigation. */
-export function ConversationSessionProvider({ actorId, children }: { actorId: string; children: ReactNode }) {
-  return <SessionOwner key={actorId} actorId={actorId}>{children}</SessionOwner>;
-}
+const newCaches = (actorId: string): SessionCaches => ({ actorId, taskDiscussions: new Map() });
 
 function SessionOwner({ actorId, children }: { actorId: string; children: ReactNode }) {
   const [caches] = useState(() => newCaches(actorId));
-  useEffect(() => () => {
-    caches.drafts.clear(); caches.outgoing.clear(); caches.scroll.clear(); caches.taskDiscussions.clear();
-  }, [caches]);
+  useEffect(() => () => { caches.taskDiscussions.clear(); }, [caches]);
   return <SessionContext.Provider value={caches}>{children}</SessionContext.Provider>;
+}
+
+/** Memory only; the authenticated layout owns this across client route navigation. */
+export function TaskDiscussionSessionProvider({ actorId, children }: { actorId: string; children: ReactNode }) {
+  return <SessionOwner key={actorId} actorId={actorId}>{children}</SessionOwner>;
 }
 
 /**
@@ -31,10 +30,10 @@ function SessionOwner({ actorId, children }: { actorId: string; children: ReactN
  * when the loaded browser session belongs to a different account (a sign-in
  * in another tab), because the caches below are scoped to the server's actor.
  */
-export function AuthenticatedConversationSession({ actorId, clerkId, children }: { actorId: string; clerkId: string; children: ReactNode }) {
+export function AuthenticatedTaskDiscussionSession({ actorId, clerkId, children }: { actorId: string; clerkId: string; children: ReactNode }) {
   const auth = useAuth();
   if (auth.isLoaded && auth.userId !== clerkId) return <AccountChanged />;
-  return <ConversationSessionProvider actorId={actorId}>{children}</ConversationSessionProvider>;
+  return <TaskDiscussionSessionProvider actorId={actorId}>{children}</TaskDiscussionSessionProvider>;
 }
 
 function AccountChanged() {
@@ -57,7 +56,7 @@ function AccountChanged() {
   );
 }
 
-export function useConversationCaches(actorId: string) {
+export function useTaskDiscussionCaches(actorId: string) {
   const shared = useContext(SessionContext);
   const [local] = useState(() => newCaches(actorId));
   return shared?.actorId === actorId ? shared : local;

@@ -10,8 +10,7 @@ import "server-only";
  * `loadProjectPortfolio` (itself `loadProjectCatalogAction` for the
  * re-authenticated caller: flag gate, Review boundary and membership query
  * included), and every select below is filtered to those ids. It takes no
- * ids from a request and is not a Server Function. Chat figures come from the
- * same directed-attention read and gate as the sidebar's Chat badge.
+ * ids from a request and is not a Server Function.
  *
  * ── Cost and failure ───────────────────────────────────────────────────────
  *
@@ -51,11 +50,6 @@ import { reviewPortfolioRows } from "@/server/projects/project-portfolio-review"
 import { resolveProjectForRoute } from "@/server/projects/route-authz";
 import { getProjectOverviewData } from "@/server/actions/project-overview";
 import { validTimeZone } from "@/server/projects/project-console-facts";
-import { loadInboxAttention } from "@/server/conversations/attention-loader";
-import { authenticateConversationActor, getMessageAttentionService } from "@/server/conversations/runtime";
-import { canShowMessagesForTools } from "@/app/app/tools/messages-gate";
-import { unreadTotal } from "@/components/app/messages/demo-messages-model";
-import { demoMessagesSnapshot } from "@/server/demo/messages-demo";
 
 type Database = typeof db;
 
@@ -164,13 +158,9 @@ export async function readFilesAddedWith(
   return resourceRows.length + attachmentRows.filter((row) => !mirrored.has(`res-${row.id}`)).length;
 }
 
-/** Chat: the same gate and directed-attention read as the sidebar badge. Null on failure. */
+/** Chat was removed on 9 December 2026; Home shows its Timeline card in that slot. */
 async function readMessages(): Promise<HomeMessagesFact | null> {
-  if (!(await canShowMessagesForTools())) return { available: false, unread: 0, conversations: 0 };
-  const { attention, available } = await loadInboxAttention({ authenticate: authenticateConversationActor, service: getMessageAttentionService });
-  if (!available) return null;
-  const waiting = (attention ?? []).filter((item) => item.kind === "conversation" && item.seenAt === null);
-  return { available: true, unread: waiting.length, conversations: new Set(waiting.map((item) => item.scopeId)).size };
+  return { available: false, unread: 0, conversations: 0 };
 }
 
 /** The slice of a portfolio row Home reads. */
@@ -283,8 +273,6 @@ async function demoHomeBento(): Promise<HomeBento | null> {
     for (let i = 0; i < thisWeek[d - monday]!; i++) history.push(d * DAY_MS + (8 + i * 2) * 3_600_000);
   }
   const launches = rows.map((row) => launchFact(row, spread(row), Math.min(3, row.total - row.complete))).filter((l): l is HomeLaunchFact => l !== null);
-  const snapshot = demoMessagesSnapshot();
-  const unread = unreadTotal(snapshot.conversations);
   return buildHomeBento({
     now,
     timeZone: "UTC",
@@ -298,7 +286,7 @@ async function demoHomeBento(): Promise<HomeBento | null> {
     activeProjects: rows.filter((row) => row.status !== "complete").length,
     finishedProjects: rows.filter((row) => row.status === "complete").length,
     filesThisMonth: 8,
-    messages: { available: true, unread, conversations: snapshot.conversations.filter((c) => unreadTotal([c]) > 0).length },
+    messages: { available: false, unread: 0, conversations: 0 },
   });
 }
 

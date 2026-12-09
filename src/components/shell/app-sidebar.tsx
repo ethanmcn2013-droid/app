@@ -21,7 +21,6 @@ import { SidebarIntentLink } from "./sidebar-intent-link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useActiveProject } from "@/components/app/active-project-provider";
 import { useSuiteContext } from "@/components/app/use-suite-context";
-import { useChatDirectory, useMessagesUnread, type ChatDirectory, type ChatDirectoryEntry } from "@/components/app/messages/messages-unread";
 import { withSuiteContext } from "@/lib/suite-context";
 import { loadSidebarProjectsAction } from "@/server/actions/sidebar-projects";
 import type { ChooserRow } from "@/lib/projects/project-chooser";
@@ -30,7 +29,7 @@ import { SIDEBAR_MARK_LABEL, type SidebarProjectMark } from "@/lib/projects/side
 import { ShellIcon } from "./shell-icons";
 import { useFaviconBadge } from "./favicon-badge";
 import { SIGNAL_INDIGO, suiteMarkMetrics } from "@/lib/brand/suite-mark";
-import { CHAT_ENABLED_ATTRIBUTE, openPalette, ThemeCycleButton, useShell, useShortcutLabel } from "./app-shell";
+import { openPalette, ThemeCycleButton, useShell, useShortcutLabel } from "./app-shell";
 import { SidebarIcon, type SidebarIconName } from "./sidebar-icon";
 import { ProjectContextMenu } from "./project-context-menu";
 import { useMorePreferences } from "./use-more-preferences";
@@ -175,25 +174,12 @@ function useProjectRows(enabled: boolean) {
 }
 
 export function AppSidebar({
-  messagesEnabled,
-  chatPending = false,
   inboxCount = 0,
-  messagesUnread = 0,
-  chatDirectory = null,
 }: {
-  messagesEnabled: boolean;
-  /** The shell is still finding out whether this reader has Chat. */
-  chatPending?: boolean;
   inboxCount?: number;
-  /** Direct messages, mentions and requests waiting; Chat keeps it live. */
-  messagesUnread?: number;
-  /** The reader's conversations; Chat keeps it live as you read. */
-  chatDirectory?: ChatDirectory | null;
-}) {
-  const messagesCount = useMessagesUnread(messagesUnread);
-  useFaviconBadge(inboxCount + (messagesEnabled ? messagesCount : 0));
+} = {}) {
+  useFaviconBadge(inboxCount);
   const pathname = usePathname() ?? "";
-  const directory = useChatDirectory(messagesEnabled ? chatDirectory : null);
   const searchParams = useSearchParams();
   const here = `${pathname}${searchParams?.toString() ? `?${searchParams.toString()}` : ""}`;
   const resolvedActiveId = activeDestinationId(pathname);
@@ -217,14 +203,6 @@ export function AppSidebar({
       : activeProject?.chrome.kind === "pending"
         ? activeProject.chrome.showing.id
         : null;
-  // Keep the sidebar focused on channels and people. Task discussions remain
-  // in their task views and still contribute to All conversations.
-  const chatEntries = directory
-    ? [...directory.channels, ...directory.direct].filter((entry) => entry.kind === "channel" || entry.kind === "dm")
-    : [];
-  // An open conversation is the page you are on; "All conversations" stays
-  // quiet then, so only one row reads as "here".
-  const chatRowOpen = chatEntries.some((entry) => entry.href === here);
   const moreDestinationsById = new Map([...MORE_DESTINATIONS, ...TOOL_DESTINATIONS].map((destination) => [destination.id, destination]));
 
   const openProject = useCallback(
@@ -404,47 +382,6 @@ export function AppSidebar({
     );
   };
 
-  const chatLink = (entry: ChatDirectoryEntry) => {
-    const current = here === entry.href;
-    const unread = (entry.unread || entry.count > 0) && !current;
-    const trailing = <>
-      {unread ? <span className={styles.sidebarUnreadDot} aria-hidden="true" /> : null}
-      {entry.kind !== "dm" && entry.count > 0 ? <span className="sr-only">{` ${entry.count} ${entry.count === 1 ? "mention" : "mentions"}`}</span> : null}
-      {entry.request ? <span className={styles.chatTag}>Request</span> : null}
-    </>;
-    return (
-      <SidebarIntentLink
-        key={entry.id}
-        href={entry.href}
-        className={styles.item}
-        data-chat-row=""
-        aria-current={current ? "page" : undefined}
-        data-unread={unread ? "" : undefined}
-        onClick={() => setMobileOpen(false)}
-      >
-        {entry.kind === "dm" ? (
-          <span className={styles.chatAvatarWrap} aria-hidden="true">
-            <span
-              className={styles.chatAvatar}
-              style={{ backgroundColor: `color-mix(in srgb, ${projectColor(entry.personId ?? entry.id)} 38%, var(--v3-chrome))` }}
-            >
-              {initialsOf(entry.title)}
-            </span>
-            {entry.online ? <span className={styles.presence} /> : null}
-          </span>
-        ) : entry.kind === "task" ? <ShellIcon.thread /> : <SidebarIcon name="channel" selected={current} />}
-        <span className={styles.itemLabel}>
-          {entry.title}
-          {entry.online ? <span className="sr-only">, online</span> : null}
-          {entry.kind === "dm" && entry.count > 0 ? (
-            <span className="sr-only">, {entry.unread ? "unread, " : ""}{entry.count} new {entry.count === 1 ? "message" : "messages"}</span>
-          ) : entry.unread ? <span className="sr-only">, unread</span> : null}
-        </span>
-        {trailing}
-      </SidebarIntentLink>
-    );
-  };
-
   const projectLimit = collapsed ? PROJECT_RAIL_LIMIT : PROJECT_LIMIT;
   const customizeMore = () => {
     setSectionOpen("more", true);
@@ -596,7 +533,7 @@ export function AppSidebar({
   );
 
   return (
-    <aside className={styles.sidebar} aria-label="Signal Studio" {...{ [CHAT_ENABLED_ATTRIBUTE]: messagesEnabled ? "" : undefined }}>
+    <aside className={styles.sidebar} aria-label="Signal Studio">
       <div className={styles.brandRow}>
         <SidebarIntentLink href="/app/home" className={styles.brand} aria-label="Signal Studio home">
           <span className={styles.brandMark} aria-hidden="true">
@@ -673,38 +610,6 @@ export function AppSidebar({
           : null}
 
         {group(groupById("more"), moreBody, moreCustomizeButton)}
-
-        {messagesEnabled
-          ? group(
-              groupById("chat"),
-              <>
-                {link(
-                  { id: "messages", label: collapsed ? "Chat" : "All conversations", href: "/app/messages", icon: "messages", owns: [] },
-                  count(messagesCount, "waiting"),
-                  activeId === "messages" && !chatRowOpen,
-                )}
-                {collapsed ? null : chatEntries.map((entry) => chatLink(entry))}
-                {!collapsed && directory && chatEntries.length === 0 ? (
-                  <div className={styles.projectsEmpty}>No conversations yet</div>
-                ) : null}
-              </>,
-              directory?.newMessageHref ? (
-                <SidebarIntentLink href={directory.newMessageHref} aria-label="New message" title="New message" onClick={() => setMobileOpen(false)}>
-                  <ShellIcon.plus size={13} />
-                </SidebarIntentLink>
-              ) : null,
-            )
-          : collapsed || chatPending
-            ? null
-            : group(
-                groupById("chat"),
-                // Not a link and not in the tab order: there is nowhere to go yet.
-                <div className={`${styles.item} ${styles.comingRow}`}>
-                  <SidebarIcon name="chat" />
-                  <span className={styles.itemLabel}>Conversations</span>
-                  <span className={styles.soonTag}>Coming soon</span>
-                </div>,
-              )}
       </div>
 
       <div className={styles.footer}>

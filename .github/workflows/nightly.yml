@@ -71,9 +71,6 @@ jobs:
       - name: Exact-project recovery
         if: ${{ !cancelled() }}
         run: pnpm test:project-recovery:browser
-      - name: Compact personal Chat, files and notifications
-        if: ${{ !cancelled() }}
-        run: pnpm test:personal-chat-files:browser
       # These two start their own build through experience/playwright.config.ts.
       - name: Active Project A/B journeys (inaccessible project never substitutes)
         if: ${{ !cancelled() }}

@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import test from "node:test";
 import { createClient } from "@libsql/client";
 import { assertProjectId } from "../../lib/projects/project-ref";
-import { authenticateConversationActor, getConversationService, getConversationTaskOutcomeService } from "./runtime";
+import { authenticateConversationActor, getMessageAttentionService, getTaskDiscussionService } from "./runtime";
 
 test("runtime refuses remote, production, memory and missing configuration without opening storage or inventing identity", async () => {
   const keys = ["NODE_ENV", "VERCEL", "TASKS_DATABASE_URL", "SIGNAL_CONVERSATION_DATABASE_MODE", "SIGNAL_CONVERSATION_INTERNAL_ENABLED", "CLERK_SECRET_KEY", "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY"];
@@ -23,10 +23,10 @@ test("runtime refuses remote, production, memory and missing configuration witho
       for (const key of keys) delete process.env[key];
       Object.assign(process.env, values);
       assert.equal(await authenticateConversationActor(), null);
-      const service = await getConversationService();
-      assert.deepEqual(await service.getProjectConversation({ actorId: "synthetic_alice", projectId: assertProjectId("synthetic_project_a") }), { ok: false, code: "temporarily_unavailable" });
-      const outcomes = await getConversationTaskOutcomeService();
-      assert.deepEqual(await outcomes.getTaskDestination({ actorId: "synthetic_alice", projectId: assertProjectId("synthetic_project_a") }), { ok: false, code: "temporarily_unavailable" });
+      const discussion = await getTaskDiscussionService();
+      assert.deepEqual(await discussion.listProjectDiscussions({ actorId: "synthetic_alice", projectId: assertProjectId("synthetic_project_a") }), { ok: false, code: "temporarily_unavailable" });
+      const attention = await getMessageAttentionService();
+      assert.deepEqual(await attention.listDirected({ actorId: "synthetic_alice" }), { ok: false, code: "temporarily_unavailable" });
     }
   } finally {
     for (const key of keys) {
@@ -36,7 +36,7 @@ test("runtime refuses remote, production, memory and missing configuration witho
   }
 });
 
-test("local runtime shares one serialized adapter across conversation and task services", async () => {
+test("local runtime shares one serialized adapter across task discussion and attention services", async () => {
   const keys = ["NODE_ENV", "VERCEL", "TASKS_DATABASE_URL", "SIGNAL_CONVERSATION_DATABASE_MODE", "SIGNAL_CONVERSATION_INTERNAL_ENABLED"];
   const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
   const root = process.env.PC08_WORK_DIR ? resolve(process.env.PC08_WORK_DIR) : tmpdir();
@@ -60,12 +60,11 @@ test("local runtime shares one serialized adapter across conversation and task s
     for (const key of keys) delete process.env[key];
     Object.assign(process.env, { NODE_ENV: "test", TASKS_DATABASE_URL: `file:${databasePath}`,
       SIGNAL_CONVERSATION_DATABASE_MODE: "local", SIGNAL_CONVERSATION_INTERNAL_ENABLED: "true" });
-    const [conversation, outcomes] = await Promise.all([getConversationService(), getConversationTaskOutcomeService()]);
+    const [discussion, attention] = await Promise.all([getTaskDiscussionService(), getMessageAttentionService()]);
     const operations = await Promise.all(Array.from({ length: 20 }, (_, index) => index % 2 === 0
-      ? conversation.ensureProjectConversation({ actorId: "runtime_alice", projectId })
-      : outcomes.getTaskDestination({ actorId: "runtime_alice", projectId })));
-    assert.equal(operations.every((value) => value.ok), true);
-    assert.equal((await outcomes.getTaskDestination({ actorId: "runtime_alice", projectId })).ok, true);
+      ? discussion.listProjectDiscussions({ actorId: "runtime_alice", projectId })
+      : attention.listDirected({ actorId: "runtime_alice" })));
+    assert.deepEqual(operations.filter((value) => !value.ok), []);
   } finally {
     setup.close();
     for (const key of keys) {

@@ -9,7 +9,7 @@ const STATIC_APP_PATHS = new Set([
   "/app", "/app/home", "/app/project",
   "/app/your-work", "/app/tasks", "/app/tasks/list",
   "/app/tasks/timeline", "/app/tasks/calendar", "/app/my-tasks",
-  "/app/archived", "/app/messages", "/app/timeline",
+  "/app/archived", "/app/timeline",
   "/app/inbox", "/app/settings", "/app/import",
 ]);
 const FLOOR_PATHS = new Set([

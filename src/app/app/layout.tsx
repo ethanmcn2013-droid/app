@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import { ClerkRuntimeProvider } from "@/components/clerk-runtime-provider";
-import { ConversationShellSidebar } from "@/components/app/conversation-navigation-runtime";
 import { AppShell } from "@/components/shell/app-shell";
 import { AppSidebar } from "@/components/shell/app-sidebar";
 import { ProductWorkspaceShell } from "@/components/app/product-workspace-shell";
@@ -131,9 +130,7 @@ export default function AppLayout({
               chrome-free routes, exactly as the old gate did. */}
           <AppShell
             sidebar={
-              <Suspense fallback={<AppSidebar messagesEnabled={false} chatPending />}>
-                <ConversationShellSidebar />
-              </Suspense>
+              <AppSidebar />
             }
           >
             <Suspense fallback={<SuiteLoading />}>

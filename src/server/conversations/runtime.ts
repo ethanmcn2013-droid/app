@@ -3,34 +3,29 @@ import { createClient } from "@libsql/client";
 import { auth } from "@clerk/nextjs/server";
 import { isDemoMode } from "../../lib/access-mode";
 import { conversationAvailability, resolveConversationControls } from "../../lib/conversations/flags";
-import { createConversationService } from "./service";
-import { createConversationTaskOutcomeService } from "./work-links";
+import { createConversationActorResolver } from "./actor";
 import { createTaskDiscussionService } from "./task-discussion";
 import { createMessageAttentionService } from "./attention";
-import { createPersonalChatService } from "./personal-chat";
-import { createPersonalChatAttachmentService, type PersonalChatAttachmentService } from "./personal-chat-attachments";
 import { createLocalConversationDatabaseAdapter, createRemoteConversationDatabaseAdapter, createUnavailableConversationDatabaseAdapter, type ConversationDatabaseAdapter } from "./database";
 import { resolveConversationRuntimeTarget } from "./runtime-target";
 
-type Service = ReturnType<typeof createConversationService>;
-type TaskOutcomes = ReturnType<typeof createConversationTaskOutcomeService>;
+/*
+ * The task comment runtime. Personal chat, project chat and direct messages
+ * were removed on 9 December 2026; what is left is the actor lookup, task
+ * discussion and the directed-attention reads that task comments and the
+ * Inbox use.
+ */
+type ResolveActor = ReturnType<typeof createConversationActorResolver>;
 type TaskDiscussion = ReturnType<typeof createTaskDiscussionService>;
 type Attention = ReturnType<typeof createMessageAttentionService>;
-type PersonalChat = ReturnType<typeof createPersonalChatService>;
-type RuntimeServices = Readonly<{ conversation: Service; taskOutcomes: TaskOutcomes; taskDiscussion: TaskDiscussion; attention: Attention; personalChat: PersonalChat; personalChatAttachments: PersonalChatAttachmentService }>;
+type RuntimeServices = Readonly<{ resolveActor: ResolveActor; taskDiscussion: TaskDiscussion; attention: Attention }>;
 const runtimeGlobal = globalThis as typeof globalThis & { conversationRuntime?: { cacheKey: string; services: RuntimeServices } };
 
 function servicesFor(adapter: ConversationDatabaseAdapter): RuntimeServices {
-  const directMessagesEnabled = resolveConversationControls(process.env).directMessagesEnabled;
-  const filesEnabled = process.env.SIGNAL_PERSONAL_CHAT_ATTACHMENTS_ENABLED === "true";
-  const personalChatAttachments = createPersonalChatAttachmentService(adapter, { enabled: filesEnabled });
   return {
-    conversation: createConversationService(adapter, { directMessagesEnabled }),
-    taskOutcomes: createConversationTaskOutcomeService(adapter, { directMessagesEnabled }),
+    resolveActor: createConversationActorResolver(adapter),
     taskDiscussion: createTaskDiscussionService(adapter),
     attention: createMessageAttentionService(adapter),
-    personalChat: createPersonalChatService(adapter, undefined, filesEnabled ? personalChatAttachments : undefined),
-    personalChatAttachments,
   };
 }
 
@@ -42,7 +37,7 @@ function unavailableServices(reason: string): RuntimeServices {
 async function getRuntimeServices(): Promise<RuntimeServices> {
   const target = resolveConversationRuntimeTarget(process.env, isDemoMode());
   if (target.mode === "unavailable") return unavailableServices(target.reason);
-  const cacheKey = `${target.cacheKey}:dm=${resolveConversationControls(process.env).directMessagesEnabled}:personal-files=${process.env.SIGNAL_PERSONAL_CHAT_ATTACHMENTS_ENABLED === "true"}`;
+  const cacheKey = target.cacheKey;
   const cached = runtimeGlobal.conversationRuntime;
   if (cached) return cached.cacheKey === cacheKey ? cached.services : unavailableServices("runtime_configuration_changed");
   const client = createClient(target.mode === "remote"
@@ -71,15 +66,6 @@ async function getRuntimeServices(): Promise<RuntimeServices> {
   return services;
 }
 
-/** Remote operation is explicitly pinned; provider acceptance remains separate. */
-export async function getConversationService(): Promise<Service> {
-  return (await getRuntimeServices()).conversation;
-}
-
-export async function getConversationTaskOutcomeService(): Promise<TaskOutcomes> {
-  return (await getRuntimeServices()).taskOutcomes;
-}
-
 export async function getTaskDiscussionService(): Promise<TaskDiscussion> {
   return (await getRuntimeServices()).taskDiscussion;
 }
@@ -88,21 +74,13 @@ export async function getMessageAttentionService(): Promise<Attention> {
   return (await getRuntimeServices()).attention;
 }
 
-export async function getPersonalChatService(): Promise<PersonalChat> {
-  return (await getRuntimeServices()).personalChat;
-}
-
-export async function getPersonalChatAttachmentService(): Promise<PersonalChatAttachmentService> {
-  return (await getRuntimeServices()).personalChatAttachments;
-}
-
 export async function authenticateConversationActor(mode: "read" | "write" = "read"): Promise<string | null> {
   const controls = resolveConversationControls(process.env);
   if (!controls.internalEnabled ||
     !process.env.CLERK_SECRET_KEY || !process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) return null;
   const { userId } = await auth();
   if (!userId) return null;
-  const actorId = await (await getConversationService()).resolveActor(userId);
+  const actorId = await (await getRuntimeServices()).resolveActor(userId);
   if (!actorId) return null;
   const availability = conversationAvailability(controls, actorId);
   return availability.read && (mode === "read" || availability.send) ? actorId : null;

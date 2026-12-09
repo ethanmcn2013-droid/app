@@ -37,7 +37,6 @@ test("known App destinations preserve only route-specific, unambiguous state", (
   for (const target of [
     "/app/home?workspaceId=ws-owned",
     "/app/task/t-owned",
-    "/app/messages?workspaceId=ws-owned",
     "/app/timeline/our-day?workspaceId=ws-owned&mode=edit",
   ]) assert.equal(appAuthReturnPath(target), target);
   assert.equal(appAuthReturnPath("/app/tasks?task=t-owned&workspaceId=ws-owned"),

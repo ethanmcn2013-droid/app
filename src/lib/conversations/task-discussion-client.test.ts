@@ -68,12 +68,9 @@ async function harness(outgoingCache?: Map<string, unknown>) {
       if (id === "motion/react") return { motion: {}, AnimatePresence: () => null, useReducedMotion: () => false };
       if (id === "@/lib/auth-context") return { useCurrentUser: () => "alice" };
       if (id === "@/lib/tasks/delight-events") return { beginTaskSync: () => () => {} };
-      if (id === "@/components/app/messages/conversation-client-model") {
-        return { conversationHeaders: () => new Headers(), shouldSendComposerKey: () => false };
-      }
-      if (id === "@/components/app/messages/conversation-session-provider") {
+      if (id === "@/components/app/detail-panel/task-discussion-session") {
         const taskDiscussions = new Map();
-        return { useConversationCaches: () => ({ taskDiscussions }) };
+        return { useTaskDiscussionCaches: () => ({ taskDiscussions }) };
       }
       if (id === "@/lib/conversations/polling") return { ConversationPoller: HarnessConversationPoller };
       return {};

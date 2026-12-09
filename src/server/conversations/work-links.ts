@@ -1,4 +1,6 @@
 import "server-only";
+// Kept after chat was removed (9 Dec 2026) only because the reliability
+// harness (scripts/reliability) seeds through it. Delete with that rewrite.
 
 import { conversationFailureCode, newConversationCorrelation, reportConversationFailure, type ConversationFailureDiagnostic } from "./failure-diagnostic";
 

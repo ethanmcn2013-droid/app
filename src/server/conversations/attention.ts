@@ -46,18 +46,7 @@ export function createMessageAttentionService(adapter: ConversationDatabaseAdapt
     if (!adapter.available) return fail("temporarily_unavailable");
     return transaction("read", async (db) => {
       const limit = input.limit ?? 50;
-      const messages = await db.execute({ sql: `
-        SELECT a.id AS event_id, a.conversation_id AS scope_id, c.workspace_id AS project_id,
-          w.name AS project_name, a.message_id AS item_id, a.root_id, a.create_seq,
-          m.created_at AS created_at, a.observed_at AS seen_at
-        FROM conversation_attention a
-        JOIN conversations c ON c.id=a.conversation_id AND c.workspace_id=a.workspace_id AND c.kind='project'
-        JOIN conversation_messages m ON m.id=a.message_id AND m.conversation_id=c.id
-        JOIN workspaces w ON w.id=c.workspace_id
-        JOIN workspace_members wm ON wm.workspace_id=w.id AND wm.user_id=a.recipient_id
-        JOIN users actor ON actor.id=wm.user_id
-        WHERE a.recipient_id=? AND w.archived_at IS NULL AND m.deleted_at IS NULL AND m.body IS NOT NULL
-        ORDER BY (a.observed_at IS NOT NULL),m.created_at DESC,a.id DESC LIMIT ?`, args: [input.actorId, limit] });
+      // Chat was removed on 9 December 2026: only task comment attention is listed.
       const comments = await db.execute({ sql: `
         SELECT a.event_id, a.task_id AS scope_id, t.workspace_id AS project_id,
           w.name AS project_name, a.comment_id AS item_id, a.root_id, a.create_seq,
@@ -81,8 +70,7 @@ export function createMessageAttentionService(adapter: ConversationDatabaseAdapt
           seenAt: row.seen_at == null ? null : number(row.seen_at),
           href: href(kind, kind === "conversation" ? projectId : scopeId, itemId, rootId, number(row.create_seq)) };
       };
-      return { ok: true, value: [...messages.rows.map(row => mapped(row, "conversation")),
-        ...comments.rows.map(row => mapped(row, "task_discussion"))]
+      return { ok: true, value: comments.rows.map(row => mapped(row, "task_discussion"))
         .sort((a, b) => Number(a.seenAt !== null) - Number(b.seenAt !== null) ||
           b.createdAt - a.createdAt || b.eventId.localeCompare(a.eventId)).slice(0, limit) };
     });

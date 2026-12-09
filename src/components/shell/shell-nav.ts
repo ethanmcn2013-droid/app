@@ -140,7 +140,6 @@ export const SIDEBAR_GROUPS = [
   { id: "workspace", label: "Workspace", folds: true },
   { id: "projects", label: "Projects", folds: true },
   { id: "more", label: "More", folds: true },
-  { id: "chat", label: "Chat", folds: true },
 ] as const;
 
 /**
@@ -152,7 +151,6 @@ export const SIDEBAR_GROUPS = [
 export const UTILITY_DESTINATIONS: readonly ShellDestination[] = [
   { id: "inbox", label: "Inbox", href: "/app/inbox", icon: "inbox", owns: ["/app/inbox"] },
   { id: "my-tasks", label: "My tasks", href: "/app/my-tasks", icon: "myTasks", owns: ["/app/my-tasks", "/app/your-work"] },
-  { id: "messages", label: "Chat", href: "/app/messages", icon: "messages", owns: ["/app/messages"], requiresMessages: true },
   // The label is a literal so the contract can read it; launcher-catalog.test.ts
   // holds it equal to LAUNCHER_NAME.
   { id: "tools", label: "Apps and tools", href: "/app/tools", icon: "apps", owns: ["/app/tools"] },

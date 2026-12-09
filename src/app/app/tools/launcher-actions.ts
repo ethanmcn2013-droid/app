@@ -1,6 +1,5 @@
 "use server";
 
-import { canShowMessagesForTools } from "./messages-gate";
 
 /**
  * Whether the Apps launcher may list Messages for this viewer.
@@ -11,9 +10,6 @@ import { canShowMessagesForTools } from "./messages-gate";
  * Returns a boolean only, never who the viewer is.
  */
 export async function launcherMessagesEnabled(): Promise<boolean> {
-  try {
-    return await canShowMessagesForTools();
-  } catch {
-    return false;
-  }
+  // Chat was removed on 9 December 2026.
+  return false;
 }

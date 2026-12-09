@@ -23,7 +23,7 @@ export type ToolGlyph =
   | "drive"
   | "sheet";
 
-export type AppId = "tasks" | "timeline" | "files" | "analytics" | "messages" | "projects";
+export type AppId = "tasks" | "timeline" | "files" | "analytics" | "projects";
 
 export type AppEntry = Readonly<{
   kind: "app";
@@ -131,18 +131,6 @@ export const APP_ENTRIES: readonly AppEntry[] = [
   },
   {
     kind: "app",
-    id: "messages",
-    identity: 8,
-    label: "Chat",
-    href: "/app/messages",
-    icon: "messages",
-    description: "Talk with your team",
-    owns: ["/app/messages"],
-    requiresMessages: true,
-    keywords: ["messages", "conversation", "talk", "dm", "team", "channel"],
-  },
-  {
-    kind: "app",
     id: "projects",
     identity: 6,
     label: "Projects",
@@ -222,7 +210,7 @@ export const TOOL_ENTRIES: readonly ToolEntry[] = [
       "Draw together in real time",
       "Turn a sticky note into a task",
     ],
-    untilThen: ["messages"],
+    untilThen: ["tasks"],
     identity: 5,
     icon: "canvas",
     keywords: ["miro", "canvas", "draw", "sketch", "sticky", "brainstorm", "mood board", "mural"],
@@ -294,12 +282,10 @@ export function visibleApps(messagesEnabled: boolean): AppEntry[] {
   return APP_ENTRIES.filter((app) => !app.requiresMessages || messagesEnabled);
 }
 
-/** "Until then" links for a tool. Messages is swapped for Tasks when hidden. */
+/** "Until then" links for a tool. Chat was removed on 9 December 2026. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- callers still pass the retired Chat gate.
 export function untilThenApps(tool: ToolEntry, messagesEnabled: boolean): AppEntry[] {
-  const ids = tool.untilThen.map((id) =>
-    id === "messages" && !messagesEnabled ? ("tasks" as const) : id,
-  );
-  return [...new Set(ids)].map(appById);
+  return [...new Set(tool.untilThen)].map(appById);
 }
 
 export type DriveRowState =
