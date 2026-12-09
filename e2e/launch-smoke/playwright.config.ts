@@ -31,6 +31,8 @@ export default defineConfig({
     navigationTimeout: 30_000,
   },
   webServer: {
+    // Start from the repo root: next start must find next.config.ts and .next.
+    cwd: "../..",
     command: `pnpm exec next start -H 127.0.0.1 -p ${port}`,
     url: `http://127.0.0.1:${port}`,
     timeout: 120_000,
