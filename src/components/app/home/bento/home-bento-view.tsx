@@ -81,14 +81,14 @@ export function HomeBentoView({ model }: { model: HomeBento }) {
               />
             ) : (
               <StartCard
-                icon={<ShellIcon.notes />}
+                icon={<ShellIcon.timeline />}
                 figure={null}
-                empty="Capture the thinking before it becomes tasks"
-                noun="Notes"
-              viewHref={PRODUCT_APP_PATHS.notes}
-                viewLabel={() => "Open Notes"}
-                action="New note"
-                actionHref={PRODUCT_APP_PATHS.notes}
+                empty="Map the dates that matter"
+                noun="Timeline"
+                viewHref={PRODUCT_APP_PATHS.timeline}
+                viewLabel={() => "Open Timeline"}
+                action="Open Timeline"
+                actionHref={PRODUCT_APP_PATHS.timeline}
                 newUser
               />
             )}

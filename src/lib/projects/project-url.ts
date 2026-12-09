@@ -49,15 +49,6 @@ export const V2_CONTEXT_PARAMS = [
 const LOCAL_PROJECT_ID_SURFACES: readonly string[] = [YOUR_WORK_APP_PATH];
 
 /**
- * The Notes local view union. Deliberately re-declared rather than imported:
- * `scripts/check-module-boundaries.mjs` forbids `src/lib/**` importing
- * `src/modules/notes/**`. Source of truth is
- * `src/modules/notes/lib/notes-view-model.ts` — see the interface request in
- * the WP2 report for binding these two together in WP8.
- */
-export type ProjectNotesView = "notebook" | "review" | "sent";
-
-/**
  * The destination allowlist for `switchActiveProjectAction` (plan §3.5 step 5).
  * An enum, never an arbitrary return URL: an attacker-supplied `returnTo` is
  * an open redirect, and a caller-supplied path is an unauthorized surface.
@@ -69,7 +60,6 @@ export type ProjectNotesView = "notebook" | "review" | "sent";
 export type ProjectDestination =
   | Readonly<{ surface: "tasks"; view?: TasksViewId }>
   | Readonly<{ surface: "timeline"; timelineSlug?: string; mode?: "view" | "edit" }>
-  | Readonly<{ surface: "notes"; view?: ProjectNotesView; noteId?: string }>
   | Readonly<{ surface: "project" }>
   | Readonly<{ surface: "home" }>
   | Readonly<{ surface: "your-work" }>;
@@ -77,13 +67,11 @@ export type ProjectDestination =
 export const PROJECT_DESTINATION_SURFACES = [
   "tasks",
   "timeline",
-  "notes",
   "project",
   "home",
   "your-work",
 ] as const;
 
-const NOTES_VIEWS: readonly ProjectNotesView[] = ["notebook", "review", "sent"];
 const TASKS_VIEWS: readonly TasksViewId[] = [
   "board",
   "list",
@@ -120,21 +108,6 @@ export function parseProjectDestination(value: unknown): ProjectDestination | nu
         ...(mode === "view" || mode === "edit" ? { mode } : {}),
       };
     }
-    case "notes": {
-      const view = input.view;
-      if (view !== undefined && !NOTES_VIEWS.includes(view as ProjectNotesView)) {
-        return null;
-      }
-      const noteId = input.noteId;
-      if (noteId !== undefined && (typeof noteId !== "string" || noteId.length === 0 || noteId.length > 200)) {
-        return null;
-      }
-      return {
-        surface: "notes",
-        ...(view === undefined ? {} : { view: view as ProjectNotesView }),
-        ...(typeof noteId === "string" ? { noteId } : {}),
-      };
-    }
     case "project":
       return { surface: "project" };
     case "home":
@@ -154,8 +127,6 @@ function destinationPath(destination: ProjectDestination): string {
       return destination.timelineSlug
         ? `${PRODUCT_APP_PATHS.timeline}/${encodeURIComponent(destination.timelineSlug)}`
         : PRODUCT_APP_PATHS.timeline;
-    case "notes":
-      return PRODUCT_APP_PATHS.notes;
     case "project":
       return PROJECT_APP_PATH;
     case "home":
@@ -171,11 +142,6 @@ function destinationLocalParams(destination: ProjectDestination): [string, strin
       // "view" is the default and stays out of the URL, matching the Timeline
       // product's existing href builder.
       return destination.mode === "edit" ? [["mode", "edit"]] : [];
-    case "notes":
-      return [
-        ...(destination.view ? ([["view", destination.view]] as [string, string][]) : []),
-        ...(destination.noteId ? ([["note", destination.noteId]] as [string, string][]) : []),
-      ];
     default:
       return [];
   }

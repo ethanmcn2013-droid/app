@@ -114,15 +114,6 @@ const DESTINATIONS: readonly SuiteDestination[] = Object.freeze([
     requiresChat: true,
   },
   {
-    id: "notes",
-    name: "Notes",
-    promise: "Capture a thought before it disappears.",
-    searchTerms: "capture write private note thought inbox",
-    path: PRODUCT_APP_PATHS.notes,
-    icon: "notes",
-    suite: true,
-  },
-  {
     id: "settings",
     name: "Settings",
     promise: "Your account, appearance and connections.",

@@ -54,7 +54,6 @@ const INDIGO = "#4f46e5";
 
 const PRODUCTS: { slug: SuiteSurfaceId; word: string; appUrl: string }[] = [
   { slug: "home", word: "home", appUrl: HOME_APP_URL },
-  { slug: "notes", word: "notes", appUrl: PRODUCT_APP_URLS.notes },
   { slug: "tasks", word: "tasks", appUrl: PRODUCT_APP_URLS.tasks },
   { slug: "timeline", word: "timeline", appUrl: PRODUCT_APP_URLS.timeline },
 ];

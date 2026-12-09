@@ -7,12 +7,11 @@
 ## Product model
 
 **Amended 2026-08-04 (Signal → Home consolidation).** Signal Studio is
-one app. It contains three products, with Home as the authenticated
-front door:
+one app. **Amended 2026-12-09:** Notes was removed from the app. It now
+contains two products, with Home as the authenticated front door:
 
 | ID | Full marketing name | In-app label | Role |
 |---|---|---|---|
-| `notes` | Signal Notes | Notes | Product — captures the thinking |
 | `tasks` | Signal Tasks | Tasks | Product — moves the work |
 | `timeline` | Signal Timeline | Timeline | Product — makes the plan visible |
 | `home` | — (not marketed as a product) | Home | Front door — next big day, this week, a year of activity, start cards |
@@ -42,10 +41,13 @@ Product routes and their local view/filter parameters remain unchanged.
 Visible URL labels should describe the destination without displaying opaque
 share tokens, credentials or query strings; the original link target is kept.
 
-| Intent | Notes | Tasks | Timeline |
-|---|---|---|---|
-| Marketing | `https://signalstudio.ie/notes` | `https://signalstudio.ie/tasks` | `https://signalstudio.ie/timeline` |
-| In-app | `https://app.signalstudio.ie/app/notes` | `https://app.signalstudio.ie/app/tasks` | `https://app.signalstudio.ie/app/timeline` |
+| Intent | Tasks | Timeline |
+|---|---|---|
+| Marketing | `https://signalstudio.ie/tasks` | `https://signalstudio.ie/timeline` |
+| In-app | `https://app.signalstudio.ie/app/tasks` | `https://app.signalstudio.ie/app/timeline` |
+
+`/app/notes` (removed 9 December 2026) redirects to Home. New UI must not
+emit it.
 
 Home: `https://app.signalstudio.ie/app/home` (the default authenticated
 destination; `/app` redirects here). The retired Full Briefing at

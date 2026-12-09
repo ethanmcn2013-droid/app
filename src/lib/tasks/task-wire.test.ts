@@ -33,8 +33,6 @@ test("Task[] codec preserves date presence, nullability, recurrence and metadata
     workspaceId: "project-1",
     seq: 14,
     isMilestone: true,
-    sourceNoteId: "owner:note-7",
-    sourceNoteExtractBody: "The approved wording stays separate.",
   }), { customReceipt: { revision: 3, labels: ["kept", "whole"] } });
   const absent = task({ id: "task-2" });
   const dated = task({
@@ -61,7 +59,6 @@ test("Task[] codec preserves date presence, nullability, recurrence and metadata
   assert.equal(decoded[0]!.due, "2026-10-02");
   assert.deepEqual(decoded[0]!.recurrence, { kind: "weekly", weekday: 2 });
   assert.deepEqual(Reflect.get(decoded[0]!, "customReceipt"), { revision: 3, labels: ["kept", "whole"] });
-  assert.equal(decoded[0]!.sourceNoteExtractBody, "The approved wording stays separate.");
 });
 
 test("Task[] codec preserves nullable date values through actual JSON", () => {

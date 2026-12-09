@@ -28,6 +28,7 @@ NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_live_...
 CLERK_SECRET_KEY=sk_live_...
 
 # Module databases (features degrade without them)
+# Notes was removed; its database is kept for account erasure and export
 NOTES_DATABASE_URL=libsql://notes-prod-....turso.io
 NOTES_AUTH_TOKEN=...
 TIMELINE_DATABASE_URL=libsql://timeline-prod-....turso.io
@@ -57,7 +58,6 @@ RESEND_FROM=Signal Tasks <hello@signalstudio.ie>
 CRON_SECRET=<random 32-byte hex>
 STUDIO_CRON_PING_URL=https://signalstudio.ie/api/internal/cron-ping
 STUDIO_CRON_PING_SECRET=<shared with studio's CRON_PING_SECRET>
-NOTES_TO_TASKS_SECRET=<random>
 PARTNER_STATS_SECRET=<shared with studio>
 
 # Public URLs
@@ -177,13 +177,12 @@ route's own call, confirms an anonymous request is refused, and deletes it. No
 database row is created.
 
 Optional, provision deliberately (see INFRASTRUCTURE.md before adding):
-`ANTHROPIC_API_KEY` (+ `TASKS_AI_*` tuning for legacy Tasks/Notes AI),
+`ANTHROPIC_API_KEY` (+ `TASKS_AI_*` tuning for legacy Tasks AI),
 `SENTRY_DSN` /
 `NEXT_PUBLIC_SENTRY_DSN` / `SENTRY_ENVIRONMENT`, `POSTHOG_API_KEY` /
 `NEXT_PUBLIC_POSTHOG_HOST`, `UPSTASH_REDIS_REST_URL` /
 `UPSTASH_REDIS_REST_TOKEN`,
 `RESEND_BCC_DEV`, `OUTBOX_DELIVERY_SECRET` / `SUITE_OUTBOX_CONSUMERS_JSON`,
-`NOTES_TO_TIMELINE_SECRET`, `NOTES_CAPTURE_INBOUND_SECRET`,
 `ADMIN_USER_IDS`, `SIGNAL_ALLOWLIST`, access-mode and feature flags.
 
 ## 2. Webhook endpoints
@@ -422,7 +421,7 @@ still dispatches immediately and the cron is the safety net.
 
 - [ ] `/` renders
 - [ ] Sign-in works → `/app/home` renders, then `/app/tasks` board renders
-- [ ] Each product renders: `/app/notes`, `/app/tasks`, `/app/timeline`
+- [ ] Each product renders: `/app/tasks`, `/app/timeline`; `/app/notes` redirects to `/app/home`
 - [ ] Home renders its countdown, Done this week, Activity and the four start cards, and `/app/home/briefing` and `/app/signal` redirect to `/app/home`
 - [ ] Neither `/app/signal` nor `/app/home/briefing` is ever emitted by new UI
 - [ ] Check off a task → completion animation fires

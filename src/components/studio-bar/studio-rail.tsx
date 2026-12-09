@@ -22,7 +22,6 @@ import Link from "next/link";
 import { useSuiteContext } from "@/components/app/use-suite-context";
 import { UserButtonWithSuite } from "@/components/app/user-button-with-suite";
 import {
-  PRODUCT_APP_PATHS,
   MESSAGES_APP_PATH,
   STUDIO_URL,
   suiteSurfaceFromAppPath,
@@ -49,9 +48,8 @@ function ProductTile({ icon, label }: { icon: RailIconName; label: string }) {
   );
 }
 
-function RailMoreMenu({ messagesEnabled, current }: { messagesEnabled: boolean; current: boolean }) {
+function RailMoreMenu({ messagesEnabled }: { messagesEnabled: boolean }) {
   const [open, setOpen] = useState(false);
-  const suiteContext = useSuiteContext();
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -110,7 +108,6 @@ function RailMoreMenu({ messagesEnabled, current }: { messagesEnabled: boolean; 
         aria-haspopup="menu"
         aria-label="More"
         className={styles.railUtility}
-        data-active={current ? "true" : undefined}
         data-tip="More"
         onClick={() => setOpen((current) => !current)}
         ref={triggerRef}
@@ -127,9 +124,6 @@ function RailMoreMenu({ messagesEnabled, current }: { messagesEnabled: boolean; 
           role="menu"
         >
           <span className={styles.railHelpEyebrow}>More</span>
-          <Link href={withSuiteContext(PRODUCT_APP_PATHS.notes, suiteContext)} onClick={() => setOpen(false)} role="menuitem">
-            <span>Notes</span>
-          </Link>
           <Link href="/app/inbox" onClick={() => setOpen(false)} role="menuitem">
             <span>Inbox</span>
           </Link>
@@ -208,7 +202,7 @@ export function StudioRail({ messagesEnabled = false }: { messagesEnabled?: bool
       <Link aria-label="Inbox" className={styles.railUtility} data-tip="Inbox · daily digest" href="/app/inbox">
         <RailIcon name="updates" size={18} />
       </Link>
-      <RailMoreMenu messagesEnabled={messagesEnabled} current={pathname === PRODUCT_APP_PATHS.notes || pathname.startsWith(`${PRODUCT_APP_PATHS.notes}/`)} />
+      <RailMoreMenu messagesEnabled={messagesEnabled} />
       {/* Account lives here at the foot of the rail — the bottom-left corner
           of the Signal Studio L-frame. The profile avatar (with its full
           account menu) was relocated from the Studio Bar's top-right cluster

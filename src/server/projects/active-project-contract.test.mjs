@@ -338,15 +338,6 @@ test("the unsaved-work signal is consumable by surfaces that know nothing about 
   // The claim carries state and copy, never behaviour: resolution stays with
   // the owning surface, so the seam exposes no save/retry/discard callbacks.
   assert.doesNotMatch(signalLib, /onSave|onRetry|onDiscard|resolve\s*:/);
-  // Notes publishes into the seam from the same dirty truths its beforeunload
-  // guard reads, and that guard survives untouched — the signal covers client
-  // navigations, beforeunload covers the tab.
-  const notes = read("src/modules/notes/app/workspace/NotesWorkspace.tsx");
-  assert.match(notes, /useUnsavedWork\(\)/);
-  for (const source of ['"notes-draft"', '"notes-edit"', '"notes-capture"']) {
-    assert.ok(notes.includes(source), `Notes publishes and clears ${source}`);
-  }
-  assert.match(notes, /beforeunload/);
 });
 
 /**

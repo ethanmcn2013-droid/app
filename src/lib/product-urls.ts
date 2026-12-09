@@ -1,6 +1,6 @@
 import suiteContracts from "./suite-contracts.v1.json";
 
-export type ProductId = "notes" | "tasks" | "timeline" | "signal";
+export type ProductId = "tasks" | "timeline" | "signal";
 export type TasksViewId = "board" | "list" | "calendar";
 
 const suiteProducts = suiteContracts.products;
@@ -16,7 +16,6 @@ export const APP_ORIGIN = (
 
 export const PRODUCT_MARKETING_URLS: Readonly<Record<ProductId, string>> =
   Object.freeze({
-    notes: `${STUDIO_ORIGIN}/notes`,
     tasks: `${STUDIO_ORIGIN}/tasks`,
     timeline: `${STUDIO_ORIGIN}/timeline`,
     signal: `${STUDIO_ORIGIN}/signal`,
@@ -24,7 +23,6 @@ export const PRODUCT_MARKETING_URLS: Readonly<Record<ProductId, string>> =
 
 export const PRODUCT_APP_PATHS: Readonly<Record<ProductId, string>> =
   Object.freeze({
-    notes: "/app/notes",
     tasks: "/app/tasks",
     timeline: "/app/timeline",
     signal: "/app/signal",
@@ -46,7 +44,7 @@ export const TASKS_VIEW_PATHS: Readonly<Record<TasksViewId, string>> =
 
 /**
  * One task, opened on its own. The approved focus experience that both the
- * Tasks drawer and Notes hand off to, so neither invents a path of its own.
+ * Tasks drawer and other surfaces hand off to, so none invents a path of its own.
  */
 export function taskFocusPath(taskId: string): string {
   return `/app/task/${encodeURIComponent(taskId)}`;
@@ -54,7 +52,6 @@ export function taskFocusPath(taskId: string): string {
 
 export const PRODUCT_APP_URLS: Readonly<Record<ProductId, string>> =
   Object.freeze({
-    notes: `${APP_ORIGIN}${PRODUCT_APP_PATHS.notes}`,
     tasks: `${APP_ORIGIN}${PRODUCT_APP_PATHS.tasks}`,
     timeline: `${APP_ORIGIN}${PRODUCT_APP_PATHS.timeline}`,
     signal: `${APP_ORIGIN}${PRODUCT_APP_PATHS.signal}`,
@@ -86,8 +83,8 @@ export const APP_DOMAIN = new URL(APP_ORIGIN).hostname;
 export const TASKS_PUBLIC_DOMAIN = new URL(TASKS_PUBLIC_ORIGIN).hostname;
 
 /**
- * Home — the authenticated front door. Not a product: Notes, Tasks and
- * Timeline are the products. The Full Briefing was retired on 20 October
+ * Home — the authenticated front door. Not a product: Tasks and Timeline
+ * are the products. The Full Briefing was retired on 20 October
  * 2026; /app/home/briefing and the legacy /app/signal routes redirect here.
  */
 export const HOME_APP_PATH = "/app/home";
@@ -121,7 +118,7 @@ function ownsPath(pathname: string, productPath: string): boolean {
  * `/app/settings`; sibling modules own only their explicit namespaces.
  */
 export function productIdFromAppPath(pathname: string): ProductId {
-  for (const productId of ["notes", "timeline", "signal"] as const) {
+  for (const productId of ["timeline", "signal"] as const) {
     if (ownsPath(pathname, PRODUCT_APP_PATHS[productId])) return productId;
   }
   return "tasks";
@@ -161,8 +158,6 @@ export const TASKS_DOMAIN = TASKS_PUBLIC_DOMAIN;
 export const TIMELINE_URL = TIMELINE_PUBLIC_ORIGIN;
 /** @deprecated Use PRODUCT_MARKETING_URLS or PRODUCT_APP_URLS. */
 export const SIGNAL_URL = PRODUCT_MARKETING_URLS.signal;
-/** @deprecated Use PRODUCT_MARKETING_URLS or PRODUCT_APP_URLS. */
-export const NOTES_URL = PRODUCT_MARKETING_URLS.notes;
 
 /**
  * Automations: a preview surface inside the signed-in app, not a product.

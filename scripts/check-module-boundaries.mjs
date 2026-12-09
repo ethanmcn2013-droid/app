@@ -14,7 +14,8 @@
  *   2. Module consumers are scoped. src/modules/<m> may only be imported by
  *      its own route segment (src/app/app/<segment>/**) or by other files
  *      inside the same module. Concretely:
- *        - src/modules/notes   → only src/app/app/notes/** or src/modules/notes/**
+ *        - src/modules/notes   → data custody only (no route); account.ts may
+ *                                 import notes-gdpr for erasure and export
  *        - src/modules/timeline → only src/app/app/timeline/** or src/modules/timeline/**
  *        - src/modules/signal  → only src/app/app/signal/** or src/modules/signal/**
  *
@@ -92,6 +93,8 @@ const MODULES = ["notes", "timeline", "signal"];
 // The signal module is what remains of the Full Briefing, retired on
 // 20 October 2026: its databases and GDPR export/erasure only. No route
 // imports it; /app/home/briefing and /app/signal hold pure redirects.
+// The notes module is the same since 9 December 2026: the Notes database
+// and GDPR export/erasure only, and /app/notes is a redirect to Home.
 const MODULE_ROUTE_SEGMENT = {
   notes: "notes",
   timeline: "timeline",
@@ -274,7 +277,8 @@ for (const mod of MODULES) {
 // and bounce those same users to /waitlist. Defence in depth requires the inner
 // gate to be no STRICTER than the outer one; a narrower inner gate is not
 // redundancy, it is a second, contradictory policy.
-const MODULE_SEGMENTS = ["notes", "timeline", "signal", "home"];
+// Notes lost its route on 9 December 2026; its module is data custody only.
+const MODULE_SEGMENTS = ["timeline", "signal", "home"];
 
 const modulePages = [];
 for (const segment of MODULE_SEGMENTS) {

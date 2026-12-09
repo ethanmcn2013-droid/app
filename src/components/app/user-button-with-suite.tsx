@@ -42,7 +42,7 @@ function clearPreviewCookie() {
 /**
  * Cross-surface links, IA_COHERENCE.md §1G + §4B canon.
  *
- * Order: home → notes → tasks → timeline (Signal → Home consolidation,
+ * Order: home → tasks → timeline (Signal → Home consolidation,
  * D4: Signal left the product line; the briefing lives inside Home).
  * Labels: "Open [surface]" where [surface] is the lowercase wordmark
  * name. Retired capability labels and title-cased product links must
@@ -50,7 +50,6 @@ function clearPreviewCookie() {
  */
 const PRODUCTS: { slug: SuiteSurfaceId; label: string; path: string }[] = [
   { slug: "home", label: "Open home", path: HOME_APP_PATH },
-  { slug: "notes", label: "Open notes", path: PRODUCT_APP_PATHS.notes },
   { slug: "tasks", label: "Open tasks", path: PRODUCT_APP_PATHS.tasks },
   {
     slug: "timeline",

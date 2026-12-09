@@ -87,8 +87,6 @@ function isTaskPayload(value: unknown): value is TaskPayload {
   if (Object.hasOwn(value, "workspaceId") && !isNullableString(value.workspaceId)) return false;
   if (Object.hasOwn(value, "isMilestone") && typeof value.isMilestone !== "boolean") return false;
   if (Object.hasOwn(value, "boardColumnKey") && !isNullableString(value.boardColumnKey)) return false;
-  if (Object.hasOwn(value, "sourceNoteId") && !isNullableString(value.sourceNoteId)) return false;
-  if (Object.hasOwn(value, "sourceNoteExtractBody") && !isNullableString(value.sourceNoteExtractBody)) return false;
   if (Object.hasOwn(value, "recurrence") && !isRecurrence(value.recurrence)) return false;
 
   return Object.values(value).every((item) => item === undefined || isJsonValue(item));

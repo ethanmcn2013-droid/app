@@ -197,9 +197,7 @@ export function AppSidebar({
   const searchParams = useSearchParams();
   const here = `${pathname}${searchParams?.toString() ? `?${searchParams.toString()}` : ""}`;
   const resolvedActiveId = activeDestinationId(pathname);
-  const activeId = resolvedActiveId === "tools" && (pathname === "/app/notes" || pathname.startsWith("/app/notes/"))
-    ? "notes"
-    : resolvedActiveId;
+  const activeId = resolvedActiveId;
   const suiteContext = useSuiteContext();
   const activeProject = useActiveProject();
   const verifiedProjectName = suiteContext?.version === 3 && activeProject?.enabled && activeProject.chrome.kind === "verified" && suiteContext.workspaceId === activeProject.chrome.project.id
@@ -253,15 +251,14 @@ export function AppSidebar({
     const Icon = ShellIcon[destination.icon];
     const sidebarIcon = SIDEBAR_ICON[destination.icon];
     const projectSurface = destination.id === "tasks" ? { surface: "tasks" as const }
-      : destination.id === "notes" ? { surface: "notes" as const }
-        : destination.id === "timeline" ? { surface: "timeline" as const }
+      : destination.id === "timeline" ? { surface: "timeline" as const }
           : destination.id === "projects" ? { surface: "project" as const }
             : null;
     // Keep the V2 emitter intact for its period/filter context. Readable names
     // are added only when the active Project is the verified V3 route target.
     const href = suiteContext?.version === 3 && verifiedProjectName && projectSurface && activeProject?.chrome.kind === "verified"
       ? buildProjectUrl(projectSurface, activeProject.chrome.project.id, verifiedProjectName)
-      : destination.id === "tasks" || destination.id === "notes" || destination.id === "timeline" || destination.id === "projects"
+      : destination.id === "tasks" || destination.id === "timeline" || destination.id === "projects"
         ? withSuiteContext(destination.href, suiteContext)
         : destination.href;
     return (

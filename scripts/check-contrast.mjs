@@ -40,7 +40,7 @@
  * product surfaces beside Tasks had none either. The default sweep is now the
  * cross product of three surfaces and both themes:
  *
- *     /app/tasks · /app/notes · /app/timeline   ×   light · dark
+ *     /app/tasks · /app/home · /app/timeline   ×   light · dark
  *
  * Theme is a CHOICE, not the device's scheme: the app is dark unless a person
  * chose light (5 Oct 2026), and the resolver in src/app/app/theme-runtime.tsx
@@ -77,7 +77,7 @@ import { fileURLToPath } from "node:url";
 // 3499 while this worktree serves 3100, and the gate errored on all six
 // surface/theme combos instead of guarding the artifact.
 const DEFAULT_BASE = process.env.CONTRAST_BASE ?? "http://localhost:3499";
-const DEFAULT_PATHS = ["/app/tasks", "/app/notes", "/app/timeline"];
+const DEFAULT_PATHS = ["/app/tasks", "/app/home", "/app/timeline"];
 const ALL_THEMES = ["light", "dark"];
 // Matches the "desktop" project in experience/browser-contract.json, this
 // repo's own reference viewport for production-representative captures.
@@ -337,7 +337,7 @@ function fmtRGB(rgb) {
 /**
  * Turns argv into { surfaces, themes }. Positional arguments replace the
  * default surface list; anything starting with "-" is a flag. A bare path is
- * resolved against --base so `check-contrast.mjs /app/notes --base=…:3100`
+ * resolved against --base so `check-contrast.mjs /app/home --base=…:3100`
  * reads the way it sounds.
  */
 function parseArgs(argv) {

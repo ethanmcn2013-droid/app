@@ -18,7 +18,6 @@ import { isFloorPath } from "@/lib/bare-artifact-path";
 import { useCurrentUser } from "@/lib/auth-context";
 import { activeCoreDestination, CORE_DESTINATIONS } from "@/lib/core-navigation";
 import {
-  PRODUCT_APP_PATHS,
   STUDIO_URL,
   TASKS_VIEW_PATHS,
 } from "@/lib/product-urls";
@@ -339,7 +338,6 @@ function MobileTabBar({ active }: { active: string }) {
           </button>
           <div className="mx-2 my-1 h-px bg-line-soft" role="separator" />
           <p aria-hidden="true" className="px-2.5 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-faint" role="presentation">More</p>
-          <Link ref={(element) => registerMenuItem(element, 7)} className="flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-[13px] font-medium text-ink-soft hover:bg-bg-sunken focus-visible:bg-bg-sunken" href={withSuiteContext(PRODUCT_APP_PATHS.notes, suiteContext)} onClick={() => closeViews(false)} role="menuitem" tabIndex={-1}><RailIcon name="notes" size={18} />Notes</Link>
           <Link ref={(element) => registerMenuItem(element, 8)} className="flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-[13px] font-medium text-ink-soft hover:bg-bg-sunken focus-visible:bg-bg-sunken" href="/app/settings" onClick={() => closeViews(false)} role="menuitem" tabIndex={-1}><RailIcon name="settings" size={18} />Project and team</Link>
           <Link ref={(element) => registerMenuItem(element, 9)} className="flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-[13px] font-medium text-ink-soft hover:bg-bg-sunken focus-visible:bg-bg-sunken" href="/settings/profile" onClick={() => closeViews(false)} role="menuitem" tabIndex={-1}>Account settings</Link>
           <a ref={(element) => registerMenuItem(element, 10)} className="flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-[13px] font-medium text-ink-soft hover:bg-bg-sunken focus-visible:bg-bg-sunken" href={STUDIO_URL} rel="noopener noreferrer" target="_blank" role="menuitem" tabIndex={-1}>About Signal Studio ↗</a>

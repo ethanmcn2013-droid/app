@@ -45,7 +45,6 @@ export const REVIEW_SUITE_FIXTURE = {
     date: "2026-10-03",
   },
   journey: {
-    sourceNoteId: "demo-note-menu-tasting",
     audiencePublicationId: "demo-audience-publication",
     evidenceAssociationId: "demo-task-to-timeline-menu-tasting",
   },

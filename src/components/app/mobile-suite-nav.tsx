@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useSuiteContext } from "@/components/app/use-suite-context";
 import { RailIcon } from "@/components/studio-bar/rail-icons";
 import { activeCoreDestination, CORE_DESTINATIONS } from "@/lib/core-navigation";
-import { MESSAGES_APP_PATH, PRODUCT_APP_PATHS, STUDIO_URL, suiteSurfaceFromAppPath } from "@/lib/product-urls";
+import { MESSAGES_APP_PATH, STUDIO_URL, suiteSurfaceFromAppPath } from "@/lib/product-urls";
 import { withSuiteContext } from "@/lib/suite-context";
 
 /** The Tasks runtime paints its own bottom bar with the same four destinations. */
@@ -45,10 +45,8 @@ export function MobileSuiteNav({ messagesEnabled = false }: { messagesEnabled?: 
   // Project and shared work routes use the Tasks runtime's bottom bar too.
   if (suiteSurfaceFromAppPath(pathname) === "tasks" && !messagesRoute) return null;
 
-  const notesRoute = pathname === PRODUCT_APP_PATHS.notes || pathname.startsWith(`${PRODUCT_APP_PATHS.notes}/`);
-  const moreCurrent = notesRoute || messagesRoute;
+  const moreCurrent = messagesRoute;
   const menuLinks = [
-    { label: "Notes", href: withSuiteContext(PRODUCT_APP_PATHS.notes, suiteContext) },
     { label: "Inbox", href: "/app/inbox" },
     ...(messagesEnabled ? [{ label: "Messages", href: MESSAGES_APP_PATH }] : []),
     { label: "Project and team", href: "/app/settings" },
@@ -91,7 +89,7 @@ export function MobileSuiteNav({ messagesEnabled = false }: { messagesEnabled?: 
             <Link
               key={item.label}
               role="menuitem"
-              aria-current={(item.label === "Notes" && notesRoute) || (item.label === "Messages" && messagesRoute) ? "page" : undefined}
+              aria-current={item.label === "Messages" && messagesRoute ? "page" : undefined}
               tabIndex={-1}
               href={item.href}
               onClick={() => setMoreOpen(false)}

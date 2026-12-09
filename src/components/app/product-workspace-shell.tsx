@@ -7,7 +7,6 @@ import type { ProjectsTreeData } from "@/server/actions/projects-tree";
 
 function isTasksSurface(pathname: string): boolean {
   return (
-    !pathname.startsWith("/app/notes") &&
     !pathname.startsWith("/app/timeline") &&
     // Home is a module canvas, not a Tasks surface:
     // they take the module <main id="app-main-content"> landmark below

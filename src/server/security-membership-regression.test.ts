@@ -8,7 +8,6 @@ import {
   requireWorkspaceOwnerWith,
   workspaceOwnerMembershipCondition,
 } from "./planning/security-boundary";
-import { resolveNotesExtractAccess } from "./notes-extract-access";
 
 test("removed workspaces neither appear in bulk-name collisions nor accept owner writes", async () => {
   const { client, db } = await freshMemoryDb();
@@ -101,68 +100,6 @@ test("removed workspaces neither appear in bulk-name collisions nor accept owner
       requireWorkspaceOwnerWith(db, "owner-a", "ws-removed"),
       /Workspace not found\./,
     );
-  } finally {
-    client.close();
-  }
-});
-
-test("removed Notes member cannot replay an existing promotion or receive metadata", async () => {
-  const { client, db } = await freshMemoryDb();
-  try {
-    await client.executeMultiple(`
-      INSERT INTO users (id, clerk_id, color, initials)
-        VALUES ('notes-user', 'clerk-notes', 'black', 'NU');
-      INSERT INTO workspaces (id, slug, name, owner_user_id)
-        VALUES ('ws-notes', 'notes-space', 'Notes space', 'notes-user');
-      INSERT INTO workspace_members (workspace_id, user_id, role)
-        VALUES ('ws-notes', 'notes-user', 'owner');
-      INSERT INTO tasks
-        (id, workspace_id, title, lane, priority, source_note_id)
-      VALUES
-        ('task-existing', 'ws-notes', 'Existing promotion', 'todo', 'p2', 'clerk-notes:note-1');
-    `);
-
-    const before = await resolveNotesExtractAccess(db, {
-      userId: "clerk-notes",
-      requestedWorkspaceId: "ws-notes",
-      sourceNoteId: "clerk-notes:note-1",
-    });
-    assert.deepEqual(before, {
-      kind: "allowed",
-      workspaceId: "ws-notes",
-      existing: {
-        id: "task-existing",
-        workspaceId: "ws-notes",
-        sourceNoteExtractBody: null,
-        sourceNoteExtractSha256: null,
-      },
-    });
-
-    await db
-      .delete(workspaceMembers)
-      .where(
-        and(
-          eq(workspaceMembers.workspaceId, "ws-notes"),
-          eq(workspaceMembers.userId, "notes-user"),
-        ),
-      );
-
-    const replay = await resolveNotesExtractAccess(db, {
-      userId: "clerk-notes",
-      requestedWorkspaceId: "ws-notes",
-      sourceNoteId: "clerk-notes:note-1",
-    });
-    assert.deepEqual(replay, { kind: "denied" });
-    const serialized = JSON.stringify(replay);
-    for (const forbidden of [
-      "task-existing",
-      "ws-notes",
-      "Notes space",
-      "notes-space",
-      "taskUrl",
-    ]) {
-      assert.equal(serialized.includes(forbidden), false);
-    }
   } finally {
     client.close();
   }

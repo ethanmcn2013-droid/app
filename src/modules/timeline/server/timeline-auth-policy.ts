@@ -2,11 +2,8 @@
  * Pure auth-policy predicate for the Timeline module — no server-only import
  * so the fail-closed invariant is unit-testable outside the Next server context.
  *
- * Mirrors src/modules/notes/server/notes-auth-policy.ts exactly.
- * A cross-module import of the Notes version is intentionally NOT used here:
- * check-module-boundaries.mjs (rule 1) would flag src/modules/timeline/…
- * importing from src/modules/notes/…. The predicate is six lines and pure;
- * duplication is safe and the boundary violation is not.
+ * It mirrored the retired Notes auth policy. Modules never import each
+ * other (check-module-boundaries.mjs rule 1), so the predicate lives here.
  *
  * Fail-closed ON ITS OWN: the keyless-dev fallback additionally requires
  * NODE_ENV !== "production", because an explicit SIGNAL_ACCESS_MODE=development

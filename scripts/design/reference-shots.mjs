@@ -4,8 +4,8 @@
 //   node scripts/design/reference-shots.mjs \
 //     --out docs/design/shots/reference-2026-08 --base http://localhost:3510
 //
-// Sibling of scripts/design/notes-shots.mjs, widened to the whole signed-in
-// app: Home, Tasks, Notes and Timeline, at the four viewports the experience
+// Reference shots across the whole signed-in
+// app: Home, Tasks and Timeline, at the four viewports the experience
 // registry already names (experience/registry.json → breakpoints).
 //
 // Every scene is a pure navigation plus an optional scripted interaction, so a
@@ -84,7 +84,7 @@ async function clickFirst(page, selectors, { timeout = 2500 } = {}) {
 /**
  * @type {{
  *   slug: string,
- *   product: "home"|"tasks"|"notes"|"timeline",
+ *   product: "home"|"tasks"|"timeline",
  *   state: string,
  *   url?: string,
  *   loadingFor?: string,
@@ -101,7 +101,7 @@ const SCENES = [
     product: "home",
     state: "loading",
     loadingFor: "/app/home",
-    from: "/app/notes",
+    from: "/app/timeline",
     linkSelectors: ['a[href^="/app/home"]', 'a[aria-label="Signal Studio Home"]'],
   },
 
@@ -163,23 +163,6 @@ const SCENES = [
       await page.keyboard.type("zzzqqq");
       await page.waitForTimeout(600);
     },
-  },
-
-  /* ── Notes ────────────────────────────────────────────────────── */
-  { slug: "notes-notebook", product: "notes", state: "populated", url: "/app/notes" },
-  { slug: "notes-empty", product: "notes", state: "empty", url: "/app/notes?fixture=empty" },
-  { slug: "notes-dense", product: "notes", state: "dense", url: "/app/notes?fixture=dense" },
-  { slug: "notes-first-use", product: "notes", state: "first-use", url: "/app/notes?fixture=first-use" },
-  { slug: "notes-long-content", product: "notes", state: "long-content", url: "/app/notes?fixture=long-content" },
-  { slug: "notes-review", product: "notes", state: "populated", url: "/app/notes?view=review" },
-  { slug: "notes-sent", product: "notes", state: "populated", url: "/app/notes?view=sent" },
-  {
-    slug: "notes-loading",
-    product: "notes",
-    state: "loading",
-    loadingFor: "/app/notes",
-    from: "/app/home",
-    linkSelectors: ['a[href^="/app/notes"]'],
   },
 
   /* ── Timeline ─────────────────────────────────────────────────── */

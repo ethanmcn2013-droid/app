@@ -86,7 +86,6 @@ export const MORE_CUSTOMIZATION_ITEMS: readonly Readonly<{ id: string; label: st
   { id: "wedding-seating", label: "Seating", soon: true },
   { id: "wedding-budget", label: "Budget", soon: true },
   { id: "whiteboard", label: "Whiteboard", soon: true },
-  { id: "notes", label: "Notes", defaultVisible: false },
   { id: "process-map", label: "Process map", defaultVisible: false, soon: true },
   { id: "docs", label: "Docs", defaultVisible: false, soon: true },
   { id: "forms", label: "Forms", defaultVisible: false, soon: true },
@@ -117,7 +116,6 @@ export const MORE_NAVIGATION_GROUPS: readonly MoreNavigationGroup[] = [
   }] },
   { id: "other-tools", label: "Other tools", entries: [
     { id: "whiteboard", label: WHITEBOARD_DESTINATION.label, destination: WHITEBOARD_DESTINATION, soon: true },
-    { id: "notes", label: "Notes", destination: { id: "notes", label: "Notes", href: "/app/notes", icon: "notes", owns: ["/app/notes"] } },
     { id: "process-map", label: PROCESS_MAP_DESTINATION.label, destination: PROCESS_MAP_DESTINATION },
     { id: "docs", label: DOCS_DESTINATION.label, destination: DOCS_DESTINATION },
     { id: "forms", label: FORMS_DESTINATION.label, destination: FORMS_DESTINATION },
@@ -165,7 +163,6 @@ export const UTILITY_DESTINATIONS: readonly ShellDestination[] = [
  * own their paths, so the breadcrumb and the active state resolve.
  */
 export const TOOL_DESTINATIONS: readonly ShellDestination[] = [
-  { id: "notes", label: "Notes", href: "/app/notes", icon: "notes", owns: ["/app/notes"] },
 ];
 
 /**
@@ -207,7 +204,7 @@ const TOOL_IDS = new Set(TOOL_DESTINATIONS.map((destination) => destination.id))
 
 /**
  * The sidebar row that lights up for a path. Overview is a tab of Home, so
- * Home lights for it. A tool reached through Apps and tools (Notes today)
+ * Home lights for it. A tool reached through Apps and tools (none today)
  * resolves to "tools", which has no row: the breadcrumb says where you are.
  */
 export function activeDestinationId(pathname: string): string | null {

@@ -66,10 +66,8 @@
     "src/server/cross-tenant-isolation.test.mjs",
     "src/server/tenant-scope.test.mjs",
     "src/server/tasks-security-regression.test.mjs",
-    "src/server/notes-extract-contract.test.mjs",
     "src/server/outbox-contract.test.mjs",
     "src/server/planning-security-contract.test.mjs",
-    "src/server/planning-catalog-contract.test.mjs",
     "src/server/suite-context-contract.test.mjs",
     "src/server/projects/active-project-contract.test.mjs",
     "src/server/actions/project-authz-contract.test.mjs",
@@ -96,10 +94,8 @@
     "src/lib/account/instrumentation/emitter.test.ts",
     "src/lib/account/instrumentation/call-site.test.ts",
     "src/server/release/production-binding-attestation.test.ts",
-    "src/server/cross-product-assertion.test.ts",
     "src/server/security-membership-regression.test.ts",
     "src/server/venue-never-a-collaborator.test.ts",
-    "src/server/notes-extract-idempotency.test.ts",
     "src/server/cross-tenant-negative.test.ts",
     "src/server/share-token-security.test.ts",
     "src/server/invitation-code-security.test.ts",
@@ -200,15 +196,7 @@
     "src/modules/timeline/server/sync/tasks-milestone-source.test.ts",
     "src/modules/timeline/timeline-public-url-contract.test.ts",
     "src/modules/timeline/timeline-shared-metadata-contract.test.ts",
-    "src/modules/timeline/timeline-shared-social-image.test.mjs",
-    "src/modules/notes/server/demo/notes-fixtures.test.ts",
-    "src/modules/notes/lib/notes-copy.test.ts",
-    "src/modules/notes/lib/notes-view-model.test.ts",
-    "src/modules/notes/server/extraction/extraction-contract.test.ts",
-    "src/modules/notes/lib/timeline-promotion.test.ts",
-    "src/modules/notes/lib/notes-hybrid.test.ts",
-    "src/modules/notes/server/notes-auth.test.ts",
-    "src/modules/notes/server/tasks-personalization.test.ts"
+    "src/modules/timeline/timeline-shared-social-image.test.mjs"
   ],
   [
     "node",
@@ -267,10 +255,6 @@
   [
     "pnpm",
     "test:sponsored-use"
-  ],
-  [
-    "pnpm",
-    "test:notes-recovery"
   ],
   [
     "pnpm",

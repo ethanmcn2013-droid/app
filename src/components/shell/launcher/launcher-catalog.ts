@@ -23,7 +23,7 @@ export type ToolGlyph =
   | "drive"
   | "sheet";
 
-export type AppId = "tasks" | "timeline" | "notes" | "files" | "analytics" | "messages" | "projects";
+export type AppId = "tasks" | "timeline" | "files" | "analytics" | "messages" | "projects";
 
 export type AppEntry = Readonly<{
   kind: "app";
@@ -106,17 +106,6 @@ export const APP_ENTRIES: readonly AppEntry[] = [
     description: "Dates and the run of the day",
     owns: ["/app/timeline"],
     keywords: ["schedule", "roadmap", "calendar", "dates", "run sheet", "milestones"],
-  },
-  {
-    kind: "app",
-    id: "notes",
-    identity: 5,
-    label: "Notes",
-    href: "/app/notes",
-    icon: "notes",
-    description: "Catch a thought before it goes",
-    owns: ["/app/notes"],
-    keywords: ["note", "memo", "jot", "capture", "ideas", "voice", "dictate"],
   },
   {
     kind: "app",
@@ -233,7 +222,7 @@ export const TOOL_ENTRIES: readonly ToolEntry[] = [
       "Draw together in real time",
       "Turn a sticky note into a task",
     ],
-    untilThen: ["notes", "messages"],
+    untilThen: ["messages"],
     identity: 5,
     icon: "canvas",
     keywords: ["miro", "canvas", "draw", "sketch", "sticky", "brainstorm", "mood board", "mural"],
@@ -249,7 +238,7 @@ export const TOOL_ENTRIES: readonly ToolEntry[] = [
       "Link a doc to the tasks it creates",
       "Share a read-only copy",
     ],
-    untilThen: ["notes", "files"],
+    untilThen: ["files"],
     identity: 1,
     icon: "doc",
     keywords: ["doc", "document", "writing", "wiki", "brief", "minutes", "word"],
@@ -338,7 +327,7 @@ export function currentAppId(pathname: string): AppId | null {
 
 // ── Search ─────────────────────────────────────────────────────────────
 
-/** Lower case, accents folded, whitespace collapsed (same as Notes search). */
+/** Lower case, accents folded, whitespace collapsed (same as task search). */
 export function normalizeLauncherText(value: string): string {
   return value
     .normalize("NFKD")

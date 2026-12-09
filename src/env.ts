@@ -25,9 +25,9 @@ const RECOMMENDED_IN_PRODUCTION: ReadonlyArray<readonly [string, string]> = [
   ["STRIPE_WEBHOOK_SECRET", "Stripe webhook signature verification"],
   ["CRON_SECRET", "cron endpoint authentication"],
   ["RESEND_API_KEY", "transactional email"],
-  // Notes module (D4 — WARN tier; promoted to required at Phase 8).
-  // Without these the /app/notes DB calls will throw at runtime but the
-  // rest of the app remains unaffected (module-isolated lazy DB init).
+  // Notes database. The Notes feature was removed on 9 December 2026; the
+  // database stays so account erasure and export still reach existing rows
+  // (src/modules/notes/server/notes-gdpr.ts).
   ["NOTES_DATABASE_URL", "Notes module database (notes.signalstudio.ie Turso)"],
   ["NOTES_AUTH_TOKEN", "Notes module database auth token"],
   // Timeline module (Phase 5 — WARN tier; promoted to required at Phase 9 cutover).

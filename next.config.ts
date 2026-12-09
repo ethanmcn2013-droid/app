@@ -455,6 +455,17 @@ const nextConfig: NextConfig = {
         destination: "/app/home",
         permanent: false,
       },
+      // Notes was removed on 9 December 2026. Old links land on Home.
+      {
+        source: "/app/notes",
+        destination: "/app/home",
+        permanent: false,
+      },
+      {
+        source: "/app/notes/:path*",
+        destination: "/app/home",
+        permanent: false,
+      },
       // The two /templates slug renames (final-paper-sprint,
       // job-application-sprint) were removed in the 2026-08-12 estate
       // consolidation. They resolved to sibling template pages that no

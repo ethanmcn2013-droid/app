@@ -48,7 +48,7 @@ const TIER_META: TierMeta[] = [
     id: "workspace",
     label: "Pro",
     price: "€12 / mo",
-    blurb: "Unlimited projects. Notes, Tasks and Timeline.",
+    blurb: "Unlimited projects. Tasks and Timeline.",
     paidTier: "workspace",
     features: [
       "Unlimited projects",

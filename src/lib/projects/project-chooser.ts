@@ -308,7 +308,7 @@ export function rowFor(catalog: ChooserCatalog, id: ProjectId | null): ChooserRo
  * The alternative — always landing on the Tasks board — would make the control
  * in the permanent chrome a surface change as well as a Project change, and the
  * whole argument for variant A is that it is the one control that does not move
- * you. Someone comparing two projects' notes should stay in Notes.
+ * you. Someone comparing two projects' timelines should stay in Timeline.
  *
  * Surfaces with a required sub-parameter degrade to their index deliberately:
  * a Timeline slug and a note id belong to the Project you are leaving, so
@@ -320,8 +320,6 @@ export function switchDestinationFor(pathname: string): ProjectDestination {
   switch (surface) {
     case "home":
       return { surface: "home" };
-    case "notes":
-      return { surface: "notes" };
     case "timeline":
       return { surface: "timeline" };
     case "signal":

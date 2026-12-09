@@ -71,9 +71,6 @@ jobs:
       - name: Exact-project recovery
         if: ${{ !cancelled() }}
         run: pnpm test:project-recovery:browser
-      - name: Notes recovery and cold navigation
-        if: ${{ !cancelled() }}
-        run: pnpm test:notes-recovery:browser
       - name: Compact personal Chat, files and notifications
         if: ${{ !cancelled() }}
         run: pnpm test:personal-chat-files:browser
