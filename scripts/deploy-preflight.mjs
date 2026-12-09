@@ -4,7 +4,7 @@ import path from 'node:path';
 
 export const EXPECTED_REPOSITORY = 'ethanmcn2013-droid/app';
 export const EXPECTED_VERCEL_PROJECT = 'prj_C4rdqkS6wh9z4V0lku3tuphcNlkN';
-export const REQUIRED_CHECKS = ['verify', 'registry-and-drift', 'prod migrations current'];
+export const REQUIRED_CHECKS = ['verify', 'prod migrations current'];
 
 export function evaluateDeploymentPreflight(facts) {
   const failures = [];

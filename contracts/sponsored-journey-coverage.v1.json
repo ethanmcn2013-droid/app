@@ -64,7 +64,7 @@
       "id": "browser_responsive_device",
       "what": "The sponsored journey driven through a real browser, at real breakpoints, on a real device profile.",
       "uncovered": {
-        "reason": "There is no end-to-end browser test of the sponsored journey. Playwright exists in this repository and runs under `pnpm experience:test`, but that suite covers the experience-quality fixtures, not the venue-to-couple path, and it is not part of `pnpm test`. Nothing anywhere drives redeem to plan to publish in a browser, and nothing tests a device profile or a throttled connection. Every segment above is proven at the module and query level only.",
+        "reason": "There is no end-to-end browser test of the sponsored journey. Playwright runs `pnpm test:smoke:launch` in CI, but that smoke only proves the redeem, wedding project and guest list routes render in demo mode; it does not drive the venue-to-couple path. Nothing anywhere drives redeem to plan to publish in a browser, and nothing tests a device profile or a throttled connection. Every segment above is proven at the module and query level only.",
         "owner": "founder decision — see the E08.11 evidence document. Building this before the 2026-08-20 UI freeze is a scope call, not a gap an agent should close unasked."
       }
     },

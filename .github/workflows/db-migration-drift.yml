@@ -5,8 +5,8 @@ name: db-migration-drift
 # before its production database is current. This job is read-only.
 
 on:
-  pull_request:
-    branches: [main]
+  # Not on pull requests: this reads the PRODUCTION database with secrets, and
+  # a PR that adds a migration is expected to be ahead of production.
   push:
     branches: [main]
   schedule:

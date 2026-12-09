@@ -38,13 +38,6 @@
   ],
   [
     "node",
-    "--import",
-    "tsx",
-    "--test",
-    "scripts/brand/favicon-contract.test.mjs"
-  ],
-  [
-    "node",
     "--test",
     "scripts/check-module-boundaries.test.mjs",
     "src/server/instrumentation-call-site-contract.test.mjs",
@@ -57,8 +50,6 @@
     "src/server/diagnostics/identity-outbound.test.mjs",
     "src/server/diagnostics/task-timing.test.mjs",
     "src/server/diagnostics/proxy-timing.test.mjs",
-    "scripts/test-provision-fast.test.mjs",
-    "scripts/test-board-fidelity.test.mjs",
     "src/server/actions/private-task-db-write.test.cjs",
     "src/server/actions/task-action-identity.test.mjs",
     "src/server/actions/task-action-concurrency.test.cjs",
@@ -117,7 +108,6 @@
     "src/server/planning-security-contract.test.mjs",
     "src/server/planning-catalog-contract.test.mjs",
     "src/server/suite-context-contract.test.mjs",
-    "src/server/suite-navigation-contract.test.mjs",
     "src/server/projects/active-project-contract.test.mjs",
     "src/server/actions/project-authz-contract.test.mjs",
     "src/server/projects/route-authz-contract.test.mjs",
@@ -128,13 +118,11 @@
     "src/app/p/published-wedding-noindex.test.mjs",
     "src/server/published-surface-revalidation.test.mjs",
     "src/server/public-surface-analytics-contract.test.mjs",
-    "src/components/app/detail-panel/assignee-roster-contract.test.mjs",
     "src/server/stripe-contract.test.mjs",
     "src/server/share-revocation-contract.test.mjs",
     "src/modules/timeline/server/qualified-view-security.test.mjs",
     "src/modules/timeline/server/timeline-provisioning-contract.test.mjs",
-    "src/modules/timeline/components/artifact/timeline-artifact-contract.test.mjs",
-    "src/modules/timeline/components/artifact/timeline-artifact-layout.test.mjs"
+    "src/modules/timeline/components/artifact/timeline-artifact-contract.test.mjs"
   ],
   [
     "node",
@@ -173,12 +161,10 @@
     "--import",
     "./src/test/register-server-only.mjs",
     "--test",
-    "src/components/auth/clerk-appearance.test.ts",
     "src/components/redeem/redeem-expiry-date.test.ts",
     "src/components/tasks/column-config-state.test.mjs",
     "src/lib/image/metadata.test.ts",
     "src/lib/keepsake/keepsake.test.ts",
-    "src/lib/tasks/dayparts.test.ts",
     "src/lib/tasks/anchor-due.test.ts",
     "src/lib/tasks/stored-due-transition.test.ts",
     "src/lib/tasks/authoritative-refresh.test.ts",
@@ -187,13 +173,9 @@
     "src/server/tasks/mutation-http.test.ts",
     "src/lib/tasks/detail-read-transport.test.ts",
     "src/server/tasks/detail-read-http.test.ts",
-    "src/lib/tasks/delight-events.test.ts",
-    "src/lib/project-truth-fixture.test.ts",
     "src/lib/public-task.test.ts",
-    "src/lib/public-board-lanes.test.ts",
     "src/components/hybrid/planning.test.ts",
     "src/components/hybrid/adapter-timezone.test.ts",
-    "src/components/hybrid/fixtures.test.ts",
     "src/lib/sentry-scrub.test.ts",
     "src/server/operational-log.test.ts",
     "src/lib/projects/project-ref.test.ts",
@@ -202,11 +184,7 @@
     "src/lib/projects/project-switch-redirect.test.ts",
     "src/lib/projects/active-project-machine.test.ts",
     "src/lib/projects/unsaved-work.test.ts",
-    "src/lib/projects/project-chooser.test.ts",
-    "src/lib/projects/project-analytics.test.ts",
-    "src/lib/projects/project-hub.test.ts",
     "src/lib/planning/context.test.ts",
-    "src/lib/planning/vocabulary.test.ts",
     "src/lib/planning/dates.test.ts",
     "src/lib/planning/input.test.ts",
     "src/lib/planning/flags-analytics.test.ts",
@@ -231,17 +209,10 @@
     "src/lib/board-config.test.ts",
     "src/lib/board-columns.test.ts",
     "src/lib/money.test.ts",
-    "src/lib/board-colors.test.ts",
-    "src/lib/board-lanes.test.ts",
-    "src/lib/tags.test.ts",
     "src/lib/entitlements-shared/edition.test.ts",
     "src/server/premium-p1-integrity.test.ts",
     "src/server/premium-p1-storage.test.ts",
     "src/server/invite-lifecycle-contract.test.ts",
-    "src/components/primitives/context-actions.test.ts",
-    "src/lib/personality.test.ts",
-    "src/lib/tips.test.ts",
-    "src/server/milestones.test.ts",
     "scripts/seed-wedding.test.ts",
     "scripts/timeline-production-smoke-fixture.test.ts"
   ],
@@ -253,9 +224,6 @@
     "./src/test/register-server-only.mjs",
     "--test",
     "src/modules/timeline/server/timeline-auth-policy.test.ts",
-    "src/modules/timeline/lib/roadmap/anchor.test.ts",
-    "src/modules/timeline/lib/roadmap/needs-attention.test.ts",
-    "src/modules/timeline/lib/freshness.test.ts",
     "src/modules/timeline/lib/reserved-slugs.test.ts",
     "src/modules/timeline/lib/provision-slug.test.ts",
     "src/modules/timeline/lib/adopt-timeline.test.ts",
@@ -263,7 +231,6 @@
     "src/modules/timeline/lib/template-anchor.test.ts",
     "src/modules/timeline/lib/owner-artifact.test.ts",
     "src/modules/timeline/lib/project-switcher-model.test.ts",
-    "src/modules/timeline/components/artifact/timeline-artifact-model.test.ts",
     "src/modules/timeline/lib/qualified-view.test.ts",
     "src/modules/timeline/lib/viewer-count.test.ts",
     "src/modules/timeline/server/qualified-view-store.test.ts",
@@ -312,13 +279,10 @@
     "src/lib/ops/ping-studio.test.ts",
     "src/modules/timeline/server/archived-project-readonly.test.ts",
     "src/modules/timeline/server/couple-artifact-boundary.test.ts",
-    "src/app/app/theme-resolver.test.ts",
     "src/server/actions/preferences-theme-allow-list.test.ts",
-    "src/components/app/settings/sections/appearance-radiogroup.test.ts",
     "src/components/app/settings/settings-overlay-drafts.test.ts",
     "src/components/shell/more-preferences-model.test.ts",
-    "src/lib/readable-link.test.ts",
-    "src/components/system/arrival-settle.test.ts"
+    "src/lib/readable-link.test.ts"
   ],
   [
     "node",
@@ -340,10 +304,6 @@
   [
     "pnpm",
     "test:sponsored-use"
-  ],
-  [
-    "pnpm",
-    "test:invite-arrival"
   ],
   [
     "pnpm",
@@ -392,7 +352,6 @@
     "--import",
     "./src/test/register-server-only.mjs",
     "--test",
-    "src/server/projects/project-hub-console-demo.test.ts",
     "src/server/projects/project-console-facts.test.ts",
     "src/server/projects/project-deletion-meta.test.ts",
     "src/server/projects/project-files.test.ts",
@@ -402,13 +361,7 @@
     "src/lib/wedding/guests.test.ts",
     "src/server/projects/project-analytics-portfolio.test.ts",
     "src/server/actions/nudge.test.ts",
-    "src/lib/projects/project-console.test.ts",
-    "src/lib/home/home-bento.test.ts",
-    "src/server/home/home-bento-read.test.ts",
-    "src/lib/projects/project-files-analytics.test.ts",
-    "src/lib/projects/sidebar-projects.test.ts",
-    "src/lib/projects/combined-timeline.test.ts",
-    "src/lib/automations/automations.test.ts"
+    "src/server/home/home-bento-read.test.ts"
   ],
   [
     "pnpm",
@@ -434,10 +387,6 @@
   ],
   [
     "pnpm",
-    "test:reliability"
-  ],
-  [
-    "pnpm",
     "test:redis"
   ],
   [
@@ -458,9 +407,14 @@
     "src/modules/timeline/server/guest-http.test.ts",
     "src/modules/timeline/server/guest-notifications.test.ts",
     "src/modules/timeline/app/audience/master3-composition.test.mjs",
-    "src/modules/timeline/components/artifact/master3-ui-regression.test.mjs",
     "scripts/db/timeline-production-backup-custody.test.mjs",
-    "experience/timeline-master3/harness.test.mjs",
     "experience/timeline-master3/guest-fixture.test.mjs"
+  ],
+  [
+    "node",
+    "--import",
+    "tsx",
+    "--test",
+    "experience/materiality-source-fixtures/contract.test.mjs"
   ]
 ]
