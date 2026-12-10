@@ -1,5 +1,7 @@
 # Signal Studio 9.5 quality gate
 
+> Note: `experience/council-evidence/` and `experience/reviews/` were removed from the tree in the ops/snap cleanup. They remain in git history.
+
 The certification threshold is fail closed. Every required state of the three
 products, Notes, Tasks, and Timeline, must be reviewed at mobile, tablet,
 desktop, and wide viewports. Home and the Full Briefing are assessed in the
