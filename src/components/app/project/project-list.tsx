@@ -3,7 +3,7 @@
 /**
  * Projects as a dense list (founder reference 25, sprint item 6, 6 Oct 2026).
  *
- * The console's own groups (Needs a look, On track, Paused, No status yet,
+ * The console's own groups (Active, On track, Paused, Task progress,
  * Wrapped) with a count pill each, then one line per Project: its tile and
  * name, a status pill in its colour, who leads it, a thin bar for tasks
  * done, its target date, its next big date, and open and late tasks. A count
@@ -22,6 +22,7 @@ import type { ProjectCardStats } from "@/lib/projects/project-hub";
 import { formatConsoleDate, type ConsoleGroup, type ConsoleMark } from "@/lib/projects/project-console";
 import { Mark, type ConsoleSurface } from "./project-console";
 import l from "./project-list.module.css";
+import { ProjectTimelinePreview } from "./project-timeline-preview";
 
 const TONE: Readonly<Record<ConsoleMark, string>> = {
   past_date: "late",
@@ -64,7 +65,7 @@ export function ProjectList({
         <span role="columnheader" className={l.leadCol}>Lead</span>
         <span role="columnheader">Done</span>
         <span role="columnheader" className={l.dateCol}>Target</span>
-        <span role="columnheader" className={l.dateCol}>Next big date</span>
+        <span role="columnheader" className={l.dateCol}>Timeline</span>
         <span role="columnheader" className={l.number}>Open</span>
         <span role="columnheader" className={l.number}>Late</span>
       </div>
@@ -144,7 +145,7 @@ export function ProjectList({
                   {stats?.targetDate ? formatConsoleDate(stats.targetDate, today) : <span className={l.quiet}>Not set</span>}
                 </span>
                 <span role="cell" className={`${l.date} ${l.dateCol}`} title={row.next.caption || undefined}>
-                  <span className={row.next.quiet ? l.quiet : undefined}>{row.next.value}</span>
+                  {row.selectable ? <ProjectTimelinePreview row={row} href={hrefFor(row.id, "timeline")} onGo={() => onGo(row.id, "timeline")} /> : <span className={l.quiet}>Unavailable</span>}
                 </span>
                 <span role="cell" className={l.number}>
                   {row.open}
