@@ -16,7 +16,6 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
 import { useLabStore } from "@/components/hybrid/store";
 import { useRoomTools } from "@/components/app/room/room-tools-context";
 import { useCalendarFrame } from "@/components/app/room/room-brief-context";
@@ -38,6 +37,8 @@ import { PropertyPicker } from "./property-picker";
 import { DeleteConfirm } from "./delete-confirm";
 import { ShortcutsSheet } from "./shortcuts-sheet";
 import { TasksColumnsProvider } from "./column-config";
+import { TasksViewNavigation, useTasksViewNavigation } from "./view-navigation";
+import { ProjectCompletion } from "./project-completion";
 import { BoardSkeleton, CalendarSkeleton, ListSkeleton } from "./skeletons";
 import styles from "./workspace.module.css";
 
@@ -56,13 +57,14 @@ export type TasksWorkspaceProps = {
 
 export function TasksWorkspace(props: TasksWorkspaceProps) {
   return (
-    <TasksColumnsProvider>
+    <TasksViewNavigation initialView={props.view}><TasksColumnsProvider>
       <WorkspaceData {...props} />
-    </TasksColumnsProvider>
+    </TasksColumnsProvider></TasksViewNavigation>
   );
 }
 
-function WorkspaceData({ view, readOnly, canManage }: TasksWorkspaceProps) {
+function WorkspaceData({ readOnly, canManage }: TasksWorkspaceProps) {
+  const { view } = useTasksViewNavigation();
   const store = useLabStore();
   const tools = useRoomTools();
   const all = store.tasks;
@@ -71,6 +73,7 @@ function WorkspaceData({ view, readOnly, canManage }: TasksWorkspaceProps) {
   return (
     <TasksSurfaceProvider view={view} readOnly={readOnly || store.readOnly} canManage={canManage} all={all} visible={visible} filtering={filtering}>
       <Workspace />
+      <ProjectCompletion />
     </TasksSurfaceProvider>
   );
 }
@@ -102,7 +105,7 @@ function Workspace() {
   const surface = useSurface();
   const store = useLabStore();
   const tools = useRoomTools();
-  const router = useRouter();
+  const { navigate } = useTasksViewNavigation();
   const { taskId, openTask } = useTaskPanel();
   const wide = useWideSheet();
   const addTask = useAddTask();
@@ -180,7 +183,7 @@ function Workspace() {
         const next = (["board", "list", "calendar"] as const)[Number(key) - 1];
         if (next !== surface.view) {
           event.preventDefault();
-          router.push(viewHref.href(next));
+          navigate(viewHref.href(next));
         }
         return;
       }
@@ -270,7 +273,7 @@ function Workspace() {
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [focusedTask, openTask, router, store, surface, taskId, tools, viewHref]);
+  }, [focusedTask, openTask, navigate, store, surface, taskId, tools, viewHref]);
 
   const dockRef = useCallback((node: HTMLElement | null) => setSheetDock(node), []);
 

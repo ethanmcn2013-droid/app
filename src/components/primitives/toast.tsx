@@ -12,12 +12,18 @@ import {
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { EASE_OUT_EXPO, MOTION_BASE } from "@/lib/motion";
 
-type ToastAction = {
-  href: string;
-  label: string;
-  /** Open in a new tab, required for cross-product links to roadmap/notes/etc. */
-  external?: boolean;
-};
+type ToastAction =
+  | {
+      href: string;
+      label: string;
+      /** Open in a new tab, required for cross-product links to roadmap/notes/etc. */
+      external?: boolean;
+    }
+  | {
+      /** An in-place action such as Undo; the toast closes once it runs. */
+      onClick: () => void;
+      label: string;
+    };
 
 type Toast = {
   id: string;
@@ -193,7 +199,18 @@ function ToastCard({ t, onDismiss, onPause, onResume }: { t: Toast; onDismiss: (
           {t.body}
         </div>
       ) : null}
-      {t.action ? (
+      {t.action && "onClick" in t.action ? (
+        <button
+          type="button"
+          onClick={() => {
+            if (t.action && "onClick" in t.action) t.action.onClick();
+            onDismiss();
+          }}
+          className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-ink underline decoration-ink-quiet/40 underline-offset-[3px] hover:decoration-ink"
+        >
+          {t.action.label}
+        </button>
+      ) : t.action ? (
         <a
           href={t.action.href}
           target={t.action.external ? "_blank" : undefined}

@@ -67,7 +67,11 @@ const PROCESS_MAP_DESTINATION = toolDestination("process-map");
 const DOCS_DESTINATION = toolDestination("docs");
 const FORMS_DESTINATION = toolDestination("forms");
 
-/** Every More link, including optional entries, keeps an active path and crumb. */
+/**
+ * Archived from the sidebar (10 Dec 2026): Automations, Whiteboard, Process
+ * map, Docs and Forms have no sidebar row. They keep their paths, so a direct
+ * link still resolves its breadcrumb and active state.
+ */
 export const MORE_DESTINATIONS: readonly ShellDestination[] = [
   AUTOMATIONS_DESTINATION,
   WHITEBOARD_DESTINATION,
@@ -77,69 +81,22 @@ export const MORE_DESTINATIONS: readonly ShellDestination[] = [
   FORMS_DESTINATION,
 ];
 
-/** Stable parent and link ids used by the browser-saved More preferences. */
-export const MORE_CUSTOMIZATION_ITEMS: readonly Readonly<{ id: string; label: string; defaultVisible?: boolean; soon?: boolean }>[] = [
-  { id: "development", label: "Development" },
-  { id: "automations", label: AUTOMATIONS_LABEL },
-  { id: "wedding-hub", label: "Wedding hub" },
-  { id: "wedding-guest-list", label: "Guest list" },
-  { id: "wedding-seating", label: "Seating", soon: true },
-  { id: "wedding-budget", label: "Budget", soon: true },
-  { id: "whiteboard", label: "Whiteboard", soon: true },
-  { id: "process-map", label: "Process map", defaultVisible: false, soon: true },
-  { id: "docs", label: "Docs", defaultVisible: false, soon: true },
-  { id: "forms", label: "Forms", defaultVisible: false, soon: true },
+/**
+ * The Wedding hub group. Guest list opens the hub, so it shares the hub's id
+ * and lights up on its path. Seating and Budget say they are coming and go
+ * nowhere.
+ */
+export const WEDDING_HUB_ROWS: readonly ShellDestination[] = [
+  { ...WEDDING_HUB_DESTINATION, label: "Guest list", icon: "guests", soon: false },
+  { id: "hub-seating", label: "Seating", href: "/app/wedding/seating", icon: "seating", owns: [], soon: true },
+  { id: "hub-budget", label: "Budget", href: "/app/wedding/budget", icon: "budget", owns: [], soon: true },
 ];
-
-export type MoreNavigationEntry = Readonly<{
-  id: string;
-  label: string;
-  destination?: ShellDestination;
-  soon?: boolean;
-  children?: readonly MoreNavigationEntry[];
-}>;
-export type MoreNavigationGroup = Readonly<{ id: string; label: string; entries: readonly MoreNavigationEntry[] }>;
-
-const WEDDING_GUEST_LIST_DESTINATION: ShellDestination = {
-  id: "wedding-guest-list", label: "Guest list", href: WEDDING_HUB_DESTINATION.href, icon: "projects", owns: [],
-};
-
-/** Tools stay under the kind of work they help with; this is sidebar grouping, not new products. */
-export const MORE_NAVIGATION_GROUPS: readonly MoreNavigationGroup[] = [
-  { id: "development", label: "Development", entries: [{ id: "automations", label: AUTOMATIONS_DESTINATION.label, destination: AUTOMATIONS_DESTINATION }] },
-  { id: "wedding-hub", label: "", entries: [{
-    id: "wedding-hub", label: WEDDING_HUB_DESTINATION.label, destination: WEDDING_HUB_DESTINATION, children: [
-      { id: "wedding-guest-list", label: "Guest list", destination: WEDDING_GUEST_LIST_DESTINATION },
-      { id: "wedding-seating", label: "Seating", soon: true },
-      { id: "wedding-budget", label: "Budget", soon: true },
-    ],
-  }] },
-  { id: "other-tools", label: "Other tools", entries: [
-    { id: "whiteboard", label: WHITEBOARD_DESTINATION.label, destination: WHITEBOARD_DESTINATION, soon: true },
-    { id: "process-map", label: PROCESS_MAP_DESTINATION.label, destination: PROCESS_MAP_DESTINATION },
-    { id: "docs", label: DOCS_DESTINATION.label, destination: DOCS_DESTINATION },
-    { id: "forms", label: FORMS_DESTINATION.label, destination: FORMS_DESTINATION },
-  ] },
-];
-
-/** Apply browser customization without changing routes or saved child choices. */
-export function visibleMoreNavigationGroups(hidden: ReadonlySet<string>): MoreNavigationGroup[] {
-  return MORE_NAVIGATION_GROUPS.flatMap((group) => {
-    if (hidden.has(group.id)) return [];
-    const entries = group.entries.flatMap((entry) => {
-      if (hidden.has(entry.id)) return [];
-      const children = entry.children?.filter((child) => !hidden.has(child.id));
-      return [{ ...entry, ...(entry.children ? { children } : {}) }];
-    });
-    return entries.length > 0 ? [{ ...group, entries }] : [];
-  });
-}
 
 /** The named groups, in order. Every group can be folded from its heading. */
 export const SIDEBAR_GROUPS = [
   { id: "workspace", label: "Workspace", folds: true },
   { id: "projects", label: "Projects", folds: true },
-  { id: "more", label: "More", folds: true },
+  { id: "wedding-hub", label: "Wedding hub", folds: true },
 ] as const;
 
 /**

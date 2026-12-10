@@ -122,6 +122,8 @@
     "--test",
     "src/components/redeem/redeem-expiry-date.test.ts",
     "src/components/tasks/column-config-state.test.mjs",
+    "src/components/tasks/column-order.test.ts",
+    "src/components/tasks/project-completion-model.test.ts",
     "src/lib/image/metadata.test.ts",
     "src/lib/keepsake/keepsake.test.ts",
     "src/lib/tasks/anchor-due.test.ts",
@@ -232,7 +234,6 @@
     "src/modules/timeline/server/couple-artifact-boundary.test.ts",
     "src/server/actions/preferences-theme-allow-list.test.ts",
     "src/components/app/settings/settings-overlay-drafts.test.ts",
-    "src/components/shell/more-preferences-model.test.ts",
     "src/lib/readable-link.test.ts"
   ],
   [
@@ -301,6 +302,7 @@
     "--test",
     "src/server/projects/project-console-facts.test.ts",
     "src/server/projects/project-deletion-meta.test.ts",
+    "src/server/projects/project-appearance.test.ts",
     "src/server/projects/project-files.test.ts",
     "src/server/files-sources-shelf-gate.test.ts",
     "src/components/app/files-shelf/shelf-model.test.ts",
