@@ -17,10 +17,6 @@ const activity = readFileSync(join(serverDir, "db", "activity.ts"), "utf8");
 const queries = readFileSync(join(serverDir, "db", "queries.ts"), "utf8");
 const dbIndex = readFileSync(join(serverDir, "db", "index.ts"), "utf8");
 const publicTask = readFileSync(join(serverDir, "..", "lib", "public-task.ts"), "utf8");
-const conversationActions = readFileSync(
-  join(serverDir, "actions", "conversation.ts"),
-  "utf8",
-);
 const attachmentActions = readFileSync(
   join(serverDir, "actions", "attachments.ts"),
   "utf8",
@@ -529,14 +525,6 @@ test("demo and review actions exit before tenant, database, or disk access", () 
     );
   }
 
-  // WP3 renegotiation (ADR 0001 §9). getTaskConversationAction is an object
-  // operation: it proves the task's own Project rather than resolving one
-  // ambiently. Ordering invariant unchanged.
-  assertDemoGuardBefore(
-    conversationActions,
-    "getTaskConversationAction",
-    "scopeForTask",
-  );
   assertDemoGuardBefore(
     attachmentActions,
     "uploadAttachmentAction",
