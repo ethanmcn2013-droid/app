@@ -122,6 +122,8 @@
     "--test",
     "src/components/redeem/redeem-expiry-date.test.ts",
     "src/components/tasks/column-config-state.test.mjs",
+    "src/components/tasks/column-order.test.ts",
+    "src/components/tasks/project-completion-model.test.ts",
     "src/lib/image/metadata.test.ts",
     "src/lib/keepsake/keepsake.test.ts",
     "src/lib/tasks/anchor-due.test.ts",
