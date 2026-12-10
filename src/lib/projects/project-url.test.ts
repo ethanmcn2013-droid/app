@@ -36,8 +36,6 @@ test("every V3 destination carries workspaceId and no V2 vocabulary", () => {
     { surface: "tasks", view: "calendar" },
     { surface: "timeline" },
     { surface: "timeline", timelineSlug: "our-day", mode: "edit" },
-    { surface: "notes" },
-    { surface: "notes", view: "review", noteId: "n-1" },
     { surface: "project" },
     { surface: "home" },
     { surface: "your-work" },
@@ -78,10 +76,6 @@ test("the canonical routes match the locked URL contract", () => {
   assert.equal(
     buildProjectUrl({ surface: "timeline", mode: "view" }, A),
     "/app/timeline?workspaceId=ws-a",
-  );
-  assert.equal(
-    buildProjectUrl({ surface: "notes", view: "review", noteId: "n-1" }, A),
-    "/app/notes?workspaceId=ws-a&view=review&note=n-1",
   );
   assert.equal(buildProjectUrl({ surface: "project" }, A), "/app/project?workspaceId=ws-a");
   assert.equal(buildProjectUrl({ surface: "home" }, A), "/app/home?workspaceId=ws-a");
@@ -131,9 +125,9 @@ test("a V2 link from the shipped emitter canonicalises to a V3 URL", () => {
 });
 
 test("canonicalisation is idempotent and leaves a clean V3 URL alone", () => {
-  const once = canonicaliseProjectUrl("/app/notes?workspaceId=ws-a&view=review&note=n-1");
+  const once = canonicaliseProjectUrl("/app/timeline/our-day?workspaceId=ws-a&mode=edit");
   assert.equal(once.changed, false);
-  assert.equal(once.url, "/app/notes?workspaceId=ws-a&view=review&note=n-1");
+  assert.equal(once.url, "/app/timeline/our-day?workspaceId=ws-a&mode=edit");
   const twice = canonicaliseProjectUrl(once.url);
   assert.equal(twice.url, once.url);
   assert.equal(twice.changed, false);
@@ -172,8 +166,8 @@ test("a malformed or repeated workspaceId is dropped, never passed through", () 
 test("withActiveProject appends the one canonical parameter and replaces a stale one", () => {
   assert.equal(withActiveProject("/app/tasks", A), "/app/tasks?workspaceId=ws-a");
   assert.equal(
-    withActiveProject("/app/notes?view=review", A),
-    "/app/notes?view=review&workspaceId=ws-a",
+    withActiveProject("/app/timeline/our-day?mode=edit", A),
+    "/app/timeline/our-day?mode=edit&workspaceId=ws-a",
   );
   assert.equal(
     withActiveProject("/app/tasks?workspaceId=ws-old", A),
@@ -196,7 +190,7 @@ test("withActiveProject keeps the fragment, and agrees with the canonicaliser", 
   );
 
   // The two builders must not disagree about what an in-app URL is made of.
-  const built = withActiveProject("/app/notes?view=review#note-3", A);
+  const built = withActiveProject("/app/timeline/our-day?mode=edit#milestone-3", A);
   assert.equal(canonicaliseProjectUrl(built).url, built);
   assert.equal(canonicaliseProjectUrl(built).changed, false);
 });

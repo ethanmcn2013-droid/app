@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { PRODUCT_MARKETING_URLS } from "@/lib/product-urls";
 
-type Slug = "notes" | "tasks" | "roadmap" | "analytics";
+type Slug = "tasks" | "roadmap" | "analytics";
 
 /**
  * Cross-product pivot, the intended workflow order (operator-directed
@@ -21,7 +21,6 @@ type Slug = "notes" | "tasks" | "roadmap" | "analytics";
  * it feeling instant on the dominant (warm-cache) path.
  */
 const ORDER: { slug: Slug; word: string; url: string }[] = [
-  { slug: "notes", word: "notes", url: PRODUCT_MARKETING_URLS.notes },
   { slug: "tasks", word: "tasks", url: PRODUCT_MARKETING_URLS.tasks },
   { slug: "roadmap", word: "timeline", url: PRODUCT_MARKETING_URLS.timeline },
   { slug: "analytics", word: "signal", url: PRODUCT_MARKETING_URLS.signal },

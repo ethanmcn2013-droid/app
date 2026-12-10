@@ -63,7 +63,6 @@ function overviewLinks(workspaceId: string): ProjectOverviewLinks {
   return {
     tasks: id ? buildProjectUrl({ surface: "tasks" }, id) : "/app/tasks",
     timeline: id ? buildProjectUrl({ surface: "timeline" }, id) : "/app/timeline",
-    notes: id ? buildProjectUrl({ surface: "notes" }, id) : "/app/notes",
     addTask: contextual("/app/tasks?create=task"),
     task: (taskId) => contextual(`/app/tasks?task=${encodeURIComponent(taskId)}`),
   };

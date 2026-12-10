@@ -114,7 +114,6 @@ const BASELINE = new Set([
   // still carries; two were the real "list for triage" debt, now down to
   // one page. The ratchet caught this one too.
   "src/components/marketing/features.tsx :: triage",
-  "src/components/app/blockers/blocker-badge.tsx :: blocked by",
 ]);
 
 /** Remove block and line comments without eating the `//` inside a URL. */

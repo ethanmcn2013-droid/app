@@ -82,7 +82,6 @@ import {
  */
 const MODULE_LABELS: Readonly<Record<SuiteSurfaceId, string>> = Object.freeze({
   home: "Home",
-  notes: "Notes",
   tasks: "Tasks",
   timeline: "Timeline",
   // Legacy id: /app/signal permanently redirects into Home, so this
@@ -180,7 +179,6 @@ export function StudioBar() {
   const homeSurface = activeProduct === "home";
   const tasksSurface =
     !homeSurface &&
-    !pathname.startsWith("/app/notes") &&
     !pathname.startsWith("/app/timeline") &&
     !pathname.startsWith("/app/signal");
   // Home is cross-product, so its command field speaks for the suite

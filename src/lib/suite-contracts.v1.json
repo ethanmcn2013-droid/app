@@ -12,15 +12,6 @@
       "surface": "umbrella",
       "access": "public-first"
     },
-    "notes": {
-      "name": "Signal Notes",
-      "canonicalUrl": "https://signalstudio.ie/notes",
-      "marketingUrl": "https://signalstudio.ie/notes",
-      "appUrl": "https://app.signalstudio.ie/app/notes",
-      "legacyOrigins": ["https://notes.signalstudio.ie"],
-      "surface": "capture",
-      "access": "private-first"
-    },
     "tasks": {
       "name": "Signal Tasks",
       "canonicalUrl": "https://signalstudio.ie/tasks",

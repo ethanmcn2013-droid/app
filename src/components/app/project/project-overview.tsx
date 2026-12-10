@@ -283,7 +283,6 @@ export type ProjectDeclaredState = { status: ProjectStatus; targetDate: string |
 export type ProjectOverviewLinks = Readonly<{
   tasks: string;
   timeline: string;
-  notes: string;
   addTask: string;
   task: (taskId: string) => string;
 }>;
@@ -291,7 +290,6 @@ export type ProjectOverviewLinks = Readonly<{
 const PLAIN_LINKS: ProjectOverviewLinks = {
   tasks: "/app/tasks",
   timeline: "/app/timeline",
-  notes: "/app/notes",
   addTask: "/app/tasks?create=task",
   task: (taskId) => `/app/tasks?task=${encodeURIComponent(taskId)}`,
 };
@@ -348,7 +346,6 @@ export function ProjectOverview({
     { key: "overview", label: "Overview", href: null, icon: <ShellIcon.overview size={14} /> },
     { key: "tasks", label: "Tasks", href: links.tasks, icon: <ShellIcon.tasks size={14} /> },
     { key: "timeline", label: "Timeline", href: links.timeline, icon: <ShellIcon.timeline size={14} /> },
-    { key: "notes", label: "Notes", href: links.notes, icon: <ShellIcon.notes size={14} /> },
   ];
 
   // Owner first, then everyone else in the order the server returned.

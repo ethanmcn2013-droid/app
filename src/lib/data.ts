@@ -276,16 +276,6 @@ export type Task = {
    *  optional here because legacy rows + the in-file seed fixtures
    *  predate the column. */
   boardColumnKey?: string | null;
-  /** Provenance: cross-product `{ownerUserId}:{noteId}` tuple set when
-   *  the task was created via the Notes → Tasks extract endpoint
-   *  (`src/app/api/notes-extract/route.ts`). Drives the quiet
-   *  `↩ From Notes` chip in the detail-panel header. Null/undefined on
-   *  every task authored inside Tasks directly. */
-  sourceNoteId?: string | null;
-  /** Exact wording approved in Notes at the handoff boundary. Kept apart
-   * from the editable task title so provenance remains truthful after a
-   * later rename. Null on tasks not created from Notes and legacy rows. */
-  sourceNoteExtractBody?: string | null;
   /** Archive timestamp. Non-null pulls the task out of every active view
    *  (board / list / timeline / calendar) without deleting it — restore
    *  clears it. Null/undefined on active tasks and legacy rows. */

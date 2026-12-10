@@ -31,18 +31,6 @@ const CONTEXT_OPTIONS: ReadonlyArray<{
   description: string;
 }> = [
   {
-    id: "school_year",
-    eyebrow: "Teacher",
-    title: "Classes across a school year",
-    description: "Set up each class once. No pupil accounts or pupil data.",
-  },
-  {
-    id: "semester",
-    eyebrow: "College student",
-    title: "Modules across a semester",
-    description: "Each module keeps its own notes, tasks, and plan.",
-  },
-  {
     id: "wedding_season",
     eyebrow: "Wedding",
     title: "One private wedding workspace",

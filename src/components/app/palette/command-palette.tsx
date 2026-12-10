@@ -673,11 +673,6 @@ const SUITE_JUMPS: { word: string; tagline: string; path: string }[] = [
     tagline: "Direction clarity",
     path: PRODUCT_APP_PATHS.timeline,
   },
-  {
-    word: "notes",
-    tagline: "Capture clarity",
-    path: PRODUCT_APP_PATHS.notes,
-  },
 ];
 
 function SuiteJumps({ only }: { only?: typeof SUITE_JUMPS }) {

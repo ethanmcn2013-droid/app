@@ -42,7 +42,6 @@ const MANIFEST = [
   "app/import",
   "app/inbox",
   "app/my-tasks",
-  "app/notes",
   "app/settings",
   // The retired briefing's addresses survive only as redirects to Home.
   "app/home/briefing/[[...rest]]",
@@ -136,10 +135,6 @@ const MANIFEST = [
   "api/internal",
   "api/internal/partner-stats",
   "api/internal/reconcile-entitlements",
-  "api/internal/workspace-personalization",
-  "api/internal/workspaces",
-  "api/notes-extract",
-  "api/notes-extract/v2",
   "api/suite-context",
   "api/webhooks",
   "api/webhooks/clerk",

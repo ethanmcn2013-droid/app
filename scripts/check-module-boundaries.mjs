@@ -14,7 +14,8 @@
  *   2. Module consumers are scoped. src/modules/<m> may only be imported by
  *      its own route segment (src/app/app/<segment>/**) or by other files
  *      inside the same module. Concretely:
- *        - src/modules/notes   → only src/app/app/notes/** or src/modules/notes/**
+ *        - src/modules/notes   → data custody only (no route); account.ts may
+ *                                 import notes-gdpr for erasure and export
  *        - src/modules/timeline → only src/app/app/timeline/** or src/modules/timeline/**
  *        - src/modules/signal  → only src/app/app/signal/** or src/modules/signal/**
  *
@@ -92,6 +93,8 @@ const MODULES = ["notes", "timeline", "signal"];
 // The signal module is what remains of the Full Briefing, retired on
 // 20 October 2026: its databases and GDPR export/erasure only. No route
 // imports it; /app/home/briefing and /app/signal hold pure redirects.
+// The notes module is the same since 9 December 2026: the Notes database
+// and GDPR export/erasure only, and /app/notes is a redirect to Home.
 const MODULE_ROUTE_SEGMENT = {
   notes: "notes",
   timeline: "timeline",
@@ -184,12 +187,6 @@ const MODULE_GDPR_IMPORT = {
 const PROJECT_RECOVERY_HOST = path.join(srcDir, "server", "project-recovery.ts");
 const PROJECT_RECOVERY_IMPORT = "@/modules/timeline/server/project-recovery";
 
-// Exact assistant host composition: current private Timeline preparation only.
-// The module port independently proves the Clerk actor and fresh Tasks ownership;
-// no other assistant file or Timeline internal is admitted by this exception.
-const ASSISTANT_TIMELINE_HOST = path.join(srcDir, "server", "ping", "assistant", "timeline.ts");
-const ASSISTANT_TIMELINE_IMPORT = "@/modules/timeline/server/assistant-preparation";
-
 // Collect all source files outside each module to check their imports.
 const allSrcFiles = walk(srcDir);
 
@@ -245,8 +242,6 @@ for (const mod of MODULES) {
 
       const isProjectRecoveryBridge = mod === "timeline" &&
         file === PROJECT_RECOVERY_HOST && imp === PROJECT_RECOVERY_IMPORT;
-      const isAssistantTimelineBridge = mod === "timeline" &&
-        file === ASSISTANT_TIMELINE_HOST && imp === ASSISTANT_TIMELINE_IMPORT;
       // Public guest HTTP hosts may compose only the dedicated guest port.
       // A neighboring API route or an internal writer is not admitted.
       const isTimelineGuestHost = mod === "timeline" && (
@@ -254,7 +249,7 @@ for (const mod of MODULES) {
         file === path.join(srcDir, "app", "api", "timeline", "reminders", "route.ts")
       ) && imp === "@/modules/timeline/server/guest-http";
 
-      if (!inAllowedDir && !isGdprOrchestratorForThisModule && !isProjectRecoveryBridge && !isAssistantTimelineBridge && !isTimelineGuestHost) {
+      if (!inAllowedDir && !isGdprOrchestratorForThisModule && !isProjectRecoveryBridge && !isTimelineGuestHost) {
         failures.push(
           `[rule-2] ${rel(file)}: imports from src/modules/${mod} but is not ` +
             `inside src/app/app/${segment}/ or src/modules/${mod}/. ` +
@@ -282,7 +277,8 @@ for (const mod of MODULES) {
 // and bounce those same users to /waitlist. Defence in depth requires the inner
 // gate to be no STRICTER than the outer one; a narrower inner gate is not
 // redundancy, it is a second, contradictory policy.
-const MODULE_SEGMENTS = ["notes", "timeline", "signal", "home"];
+// Notes lost its route on 9 December 2026; its module is data custody only.
+const MODULE_SEGMENTS = ["timeline", "signal", "home"];
 
 const modulePages = [];
 for (const segment of MODULE_SEGMENTS) {

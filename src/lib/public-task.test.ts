@@ -26,7 +26,6 @@ const privateTask: Task = {
   cents: 125000,
   isMilestone: true,
   boardColumnKey: "launch",
-  sourceNoteId: "user-1:note-1",
   updatedAt: new Date("2026-07-11T12:00:00Z"),
 };
 

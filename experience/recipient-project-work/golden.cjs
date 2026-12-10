@@ -26,13 +26,11 @@ async function runGoldenStory() {
   let failure;
   try {
     // Explicit prerequisites only: existing accounts and initialized projects.
-    // No notes, tasks, invite, member acceptance, Timeline, publication or Home
+    // No tasks, invite, member acceptance, Timeline, publication or Home
     // row is seeded. Those are produced below by the actual application.
     await f.client.executeMultiple("UPDATE users SET clerk_id=id,email=id||'@example.test',name=id; DELETE FROM workspace_members WHERE workspace_id='project-b' AND user_id='recipient';");
     assert.equal((await sql('SELECT count(*) n FROM tasks'))[0].n,0);
-    const notes=await store('notes','src/modules/notes/server/db/notes-schema','drizzle-notes');
     const timeline=await store('timeline','src/modules/timeline/server/db/timeline-schema','drizzle-timeline');
-    f.overrides.set('src/modules/notes/server/db/notes-client',{db:notes.db});
     f.overrides.set('src/modules/timeline/server/db/timeline-client',{db:timeline.db,schema:timeline.schema});
     f.boundary['@libsql/client']={...dep('@libsql/client'),createClient: options=>{
       assert.ok(Object.values(urls).includes(options.url),'only this fixture’s exact SQLite stores are reachable');
@@ -56,9 +54,8 @@ async function runGoldenStory() {
     });
     process.env.SIGNAL_ACCESS_MODE='production';process.env.NEXT_PUBLIC_SIGNAL_ACCESS_MODE='production';
     process.env.TASKS_DATABASE_URL=urls.app;process.env.TASKS_AUTH_TOKEN='synthetic-local-read-token';
-    process.env.NOTES_DATABASE_URL=urls.notes;process.env.TIMELINE_DATABASE_URL=urls.timeline;process.env.SIGNAL_DATABASE_URL=urls.signal;
+    process.env.TIMELINE_DATABASE_URL=urls.timeline;process.env.SIGNAL_DATABASE_URL=urls.signal;
     process.env.TASKS_API_URL='https://fixture.invalid';process.env.NEXT_PUBLIC_SITE_URL='https://fixture.invalid';
-    process.env.NOTES_TO_TASKS_SECRET='synthetic-golden-story-not-a-production-secret';
     process.env.SIGNAL_AUDIENCE_TIMELINE_ENABLED='true';
     process.env.SPONSOR_USAGE_EVENTS='1';process.env.SPONSOR_USAGE_HASH_SALT='synthetic-golden-story-salt';
     for(const key of ['UPSTASH_REDIS_REST_URL','UPSTASH_REDIS_REST_TOKEN','ENTITLEMENTS_DATABASE_URL','ENTITLEMENTS_AUTH_TOKEN','CLERK_SECRET_KEY','NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY'])delete process.env[key];
@@ -66,39 +63,26 @@ async function runGoldenStory() {
       const request=new Request(url,init), parsed=new URL(request.url);
       assert.equal(parsed.origin,'https://fixture.invalid');
       let response;
-      if(parsed.pathname==='/api/internal/workspaces')response=await f.load('src/app/api/internal/workspaces/route').GET(request);
-      else if(parsed.pathname==='/api/notes-extract/v2')response=await f.load('src/app/api/notes-extract/v2/route').POST(request);
-      else throw Error('Unexpected local request '+parsed.pathname);
+      throw Error('Unexpected local request '+parsed.pathname);
       requests.push({method:request.method,path:parsed.pathname,status:response.status});
       return response;
     };
-    const noteActions=f.load('src/modules/notes/server/actions/notes');
     const actions=f.load('src/server/actions/tasks');
     const settings=f.load('src/server/actions/settings');
     const taskFocus=f.load('src/app/app/task/[id]/page').default;
     const myWork=f.load('src/app/app/my-tasks/page').default;
     const urlsModule=f.load('src/lib/product-urls');
-    const scope=f.load('src/modules/notes/server/notes-recovery-actor').notesRecoveryActorScope;
     f.state.actor='creator';f.cookies('project-b');
     const privateBody='Private planning: budget EUR 12345 and private@example.test.\nConfirm the ceremony arrival time.';
     const approved='Confirm the ceremony arrival time';
-    const note=await noteActions.createNoteIdempotent({id:'n_'+'1'.repeat(32),body:privateBody,workspaceId:'project-b',expectedActorScope:scope('creator')});
-    assert.equal(note.body,privateBody);assert.equal(note.workspaceId,'project-b');
-    const sendInput={noteId:note.id,sourceSelection:'Confirm the ceremony arrival time.',approvedBody:approved,workspaceId:'project-b',expectedUpdatedAt:note.updatedAt};
-    const promoted=await noteActions.sendApprovedExtractToTasks(sendInput);
-    assert.equal(promoted.status,'sent');
-    const taskId=promoted.result.taskId;
-    assert.equal(promoted.note.promotedTaskId,taskId);
+    // Notes was removed (9 Dec 2026): the creator authors the task directly.
+    // The private working text lives only in the task description.
+    const taskId='golden-arrival-time';
+    await actions.addTaskAction({id:taskId,projectId:'project-b',title:approved,description:privateBody,assignees:['creator']});
     let task=(await sql('SELECT * FROM tasks WHERE id=?',[taskId]))[0];
     assert.equal(task.title,approved);assert.equal(task.workspace_id,'project-b');
-    assert.equal(task.source_note_extract_body,approved);
-    assert.equal((await notes.client.execute('SELECT body FROM notes')).rows[0].body,privateBody);
     assert.equal((await sql('SELECT count(*) n FROM tasks'))[0].n,1);
-    const networkBeforeReplay=requests.length;
-    const replay=await noteActions.sendApprovedExtractToTasks(sendInput);
-    assert.equal(replay.result.taskId,taskId);assert.equal(requests.length,networkBeforeReplay);
-    assert.equal((await sql('SELECT count(*) n FROM tasks'))[0].n,1);
-    check('creator private capture → real signed catalog → exact approved extract POST → one persisted Tasks row; receipt replay makes no second send',{taskId,requests:requests.slice()});
+    check('creator authors one persisted Tasks row in Project B',{taskId});
     const noteLink=urlsModule.taskFocusPath(taskId);
     assert.equal(noteLink,`/app/task/${encodeURIComponent(taskId)}`);
     f.cookies('project-a');
@@ -106,7 +90,7 @@ async function runGoldenStory() {
     await assert.rejects(taskFocus({params:Promise.resolve({id:taskId})}),error=>{canonical=error.href;return Boolean(canonical)});
     const target=new URL(canonical,'https://fixture.invalid');
     assert.equal(target.searchParams.get('workspaceId'),'project-b');assert.equal(target.searchParams.get('task'),taskId);
-    check('actual Notes task-focus link resolves the stored B task despite A preference',{noteLink,canonical});
+    check('actual task-focus link resolves the stored B task despite A preference',{noteLink,canonical});
 
     // Deliberate creator task authorship and invite. The membership being
     // claimed next does not exist before the actual acceptance transaction.
@@ -197,7 +181,7 @@ async function runGoldenStory() {
     const publicView=await resolver(token);assert.equal(publicView.kind,'ok');
     const publicJson=JSON.stringify(publicView.dto);
     assert.ok(publicJson.includes(approved));
-    for(const secret of [privateBody,'12345','private@example.test','Private vendor budget discussion',note.id,taskId,'sourceRelation','workspaceId','creator@example.test'])assert.ok(!publicJson.includes(secret),'redacted '+secret);
+    for(const secret of [privateBody,'12345','private@example.test','Private vendor budget discussion',taskId,'sourceRelation','workspaceId','creator@example.test'])assert.ok(!publicJson.includes(secret),'redacted '+secret);
     fs.writeFileSync(path.join(output,'public-dto.json'),JSON.stringify(publicView.dto,null,2));
     f.state.actor='creator';await actions.updateTaskAction(taskId,{title:'Changed private working title'});
     assert.equal((await sync(workspace.slug,projects[0].slug)).ok,true);

@@ -162,7 +162,7 @@ function expectedIds(actor: string, setId: SampleSetId): string[] {
 
 // ── Content ──────────────────────────────────────────────────────────
 
-test("the three sets are bounded, plainly written and cover every status and every kind of date", () => {
+test("the sample set is bounded, plainly written and cover every status and every kind of date", () => {
   let rows = 0;
   for (const setId of SAMPLE_SET_IDS) {
     const set = SAMPLE_SETS[setId];
@@ -197,28 +197,10 @@ test("the three sets are bounded, plainly written and cover every status and eve
       }
     }
   }
-  assert.ok(rows >= 200 && rows <= 400, `a few hundred rows in total, not ${rows}`);
+  assert.ok(rows > 0 && rows <= 400, `at most a few hundred rows in total, not ${rows}`);
 });
 
-test("the teacher set has five projects of 12 to 25 tasks, the student set six modules with two assignments and two exams each", () => {
-  const teacher = SAMPLE_SETS.teacher;
-  assert.equal(teacher.projects.length, 5);
-  for (const project of teacher.projects) {
-    assert.ok(project.tasks.length >= 12 && project.tasks.length <= 25, `${project.key}: ${project.tasks.length}`);
-  }
-  const student = SAMPLE_SETS.student;
-  assert.equal(student.projects.length, 6);
-  const bigDateDays: number[] = [];
-  for (const project of student.projects) {
-    const big = project.tasks.filter((task) => task.bigDate);
-    assert.equal(big.length, 4, project.key);
-    assert.equal(big.filter((task) => task.labels?.includes("Assignment")).length, 2, project.key);
-    assert.equal(big.filter((task) => task.labels?.includes("Exam")).length, 2, project.key);
-    bigDateDays.push(...big.map((task) => task.due!));
-  }
-  assert.equal(summariseSampleSet(student).bigDates, 24);
-  // Some weeks collide: at least one seven-day window holds three or more.
-  assert.ok(bigDateDays.some((day) => bigDateDays.filter((other) => other >= day && other < day + 7).length >= 3));
+test("the wedding set has four projects and carries amounts on most of its spending", () => {
   assert.equal(SAMPLE_SETS.wedding.projects.length, 4);
   assert.ok(SAMPLE_SETS.wedding.projects.flatMap((project) => project.tasks).filter((task) => task.euros).length >= 15);
 });
@@ -356,17 +338,17 @@ test("the wedding set carries amounts in cents, a euro budget and a main date co
 test("a second run creates nothing new", async () => {
   const f = await fixture();
   try {
-    await seeder.seedSampleSet(f.deps(), "teacher");
+    await seeder.seedSampleSet(f.deps(), "wedding");
     const first = await f.counts();
-    const again = await seeder.seedSampleSet(f.deps(), "teacher");
+    const again = await seeder.seedSampleSet(f.deps(), "wedding");
     assert.deepEqual(again, {
-      ok: true, set: "teacher", created: [],
-      alreadyPresent: summariseSampleSet(SAMPLE_SETS.teacher).projectNames,
+      ok: true, set: "wedding", created: [],
+      alreadyPresent: summariseSampleSet(SAMPLE_SETS.wedding).projectNames,
       tasks: 0, steps: 0, links: 0,
     });
     assert.deepEqual(await f.counts(), first);
     // A later day does not re-date or duplicate what is already there.
-    await seeder.seedSampleSet({ ...f.deps(), now: () => new Date("2026-11-20T09:00:00.000Z") }, "teacher");
+    await seeder.seedSampleSet({ ...f.deps(), now: () => new Date("2026-11-20T09:00:00.000Z") }, "wedding");
     assert.deepEqual(await f.counts(), first);
     assert.equal(seedOutcome(again).title, "Already added");
   } finally {
@@ -403,7 +385,7 @@ test("removal deletes exactly the marked sample rows and leaves every real proje
     // only looks like a sample by name, and somebody else's project.
     await f.db.insert(workspaces).values([
       { id: "ws-real", slug: "ws-real", name: "Autumn launch", ownerUserId: "operator" },
-      { id: "ws-lookalike", slug: "ws-lookalike", name: "Sports day · sample", ownerUserId: "operator", description: "Sample data: secondary school teacher. Mine." },
+      { id: "ws-lookalike", slug: "ws-lookalike", name: "Sports day · sample", ownerUserId: "operator", description: "Sample data: couple planning a wedding. Mine." },
       { id: "ws-other", slug: "ws-other", name: "Stranger project", ownerUserId: "stranger" },
     ]);
     await f.db.insert(workspaceMembers).values([
@@ -439,17 +421,17 @@ test("removal deletes exactly the marked sample rows and leaves every real proje
 
     for (const setId of SAMPLE_SET_IDS) await seeder.seedSampleSet(f.deps(), setId);
     const sampleIds = SAMPLE_SET_IDS.flatMap((setId) => expectedIds("operator", setId));
-    assert.equal((await f.counts()).workspaces, baseline.workspaces + 15);
+    assert.equal((await f.counts()).workspaces, baseline.workspaces + 4);
 
-    // One set first: only its projects go.
-    const teacher = await seeder.removeSampleSet(f.deps(), "teacher");
-    assert.deepEqual(teacher, { ok: true, set: "teacher", removed: summariseSampleSet(SAMPLE_SETS.teacher).projectNames.slice(1).concat(summariseSampleSet(SAMPLE_SETS.teacher).projectNames[0]), skipped: [] });
-    assert.deepEqual([...f.deleted].sort(), [...expectedIds("operator", "teacher")].sort());
-    assert.equal((await f.counts()).workspaces, baseline.workspaces + 10);
+    // The set first: only its projects go, the anchor last.
+    const wedding = await seeder.removeSampleSet(f.deps(), "wedding");
+    assert.deepEqual(wedding, { ok: true, set: "wedding", removed: summariseSampleSet(SAMPLE_SETS.wedding).projectNames.slice(1).concat(summariseSampleSet(SAMPLE_SETS.wedding).projectNames[0]), skipped: [] });
+    assert.deepEqual([...f.deleted].sort(), [...expectedIds("operator", "wedding")].sort());
+    assert.equal((await f.counts()).workspaces, baseline.workspaces);
 
-    // Then everything that is left.
+    // Then removing everything finds nothing left.
     const rest = await seeder.removeAllSampleData(f.deps());
-    assert.deepEqual(rest.map((result) => [result.set, result.ok, result.removed.length]), [["teacher", true, 0], ["student", true, 6], ["wedding", true, 4]]);
+    assert.deepEqual(rest.map((result) => [result.set, result.ok, result.removed.length]), [["wedding", true, 0]]);
     // The deletion path was only ever asked to delete marked sample projects.
     assert.deepEqual([...f.deleted].sort(), [...sampleIds].sort());
 
@@ -469,8 +451,8 @@ test("removal deletes exactly the marked sample rows and leaves every real proje
     assert.deepEqual(await f.senderRows(), NOTHING_SENT);
 
     // And the sets can be added again afterwards.
-    const again = await seeder.seedSampleSet(f.deps(), "teacher");
-    assert.equal(again.ok && again.created.length, 5);
+    const again = await seeder.seedSampleSet(f.deps(), "wedding");
+    assert.equal(again.ok && again.created.length, 4);
   } finally {
     f.cleanup();
   }
@@ -500,7 +482,6 @@ test("removal leaves alone a sample project other people can reach, names it, an
   const f = await fixture();
   try {
     await seeder.seedSampleSet(f.deps(), "wedding");
-    await seeder.seedSampleSet(f.deps(), "teacher");
     const names = summariseSampleSet(SAMPLE_SETS.wedding).projectNames;
     const [wedding, hen, honeymoon, moving] = expectedIds("operator", "wedding");
     // One of each way a sample project stops being only the operator's own.
@@ -532,8 +513,8 @@ test("removal leaves alone a sample project other people can reach, names it, an
     await f.client.execute({ sql: "DELETE FROM share_links WHERE workspace_id = ?", args: [honeymoon] });
     await f.db.update(workspaces).set({ publishedAt: null }).where(eq(workspaces.id, moving));
     const mixed = await seeder.removeAllSampleData(f.deps());
-    assert.deepEqual(mixed.map((entry) => [entry.set, entry.removed.length, entry.skipped]), [["teacher", 5, []], ["student", 0, []], ["wedding", 3, [names[0]]]]);
-    assert.equal(removeOutcome(mixed).body.startsWith("Deleted 8 sample projects. Someone else has joined"), true);
+    assert.deepEqual(mixed.map((entry) => [entry.set, entry.removed.length, entry.skipped]), [["wedding", 3, [names[0]]]]);
+    assert.equal(removeOutcome(mixed).body.startsWith("Deleted 3 sample projects. Someone else has joined"), true);
     assert.equal((await f.db.select().from(workspaces)).length, 1);
     assert.equal((await f.db.select().from(tasks).where(eq(tasks.id, "t-theirs"))).length, 1);
 
@@ -577,7 +558,7 @@ test("a run only releases the lease it took, never one a later run holds", async
 
     // And the ordinary case still cleans up after itself.
     await f.db.delete(meta).where(eq(meta.key, leaseKey));
-    await seeder.seedSampleSet(f.deps(), "student");
+    await seeder.seedSampleSet(f.deps(), "wedding");
     assert.equal((await f.db.select().from(meta).where(like(meta.key, "%:sample-run"))).length, 0);
   } finally {
     f.cleanup();
@@ -617,12 +598,12 @@ test("a project sitting on a sample id without the mark is never added to and ne
 test("a failure part way leaves whole projects only, reports them, and a re-run finishes the set", async () => {
   const f = await fixture();
   try {
-    const set = SAMPLE_SETS.teacher;
+    const set = SAMPLE_SETS.wedding;
     const names = summariseSampleSet(set).projectNames;
-    const third = seeder.sampleProjectId("operator", "teacher", set.projects[2].key);
+    const third = seeder.sampleProjectId("operator", "wedding", set.projects[2].key);
     await f.client.execute(`CREATE TRIGGER fail_sample BEFORE INSERT ON tasks WHEN NEW.workspace_id = '${third}' AND NEW.seq = 9 BEGIN SELECT RAISE(ABORT, 'fixture task failure'); END`);
-    const failed = await seeder.seedSampleSet(f.deps(), "teacher");
-    assert.deepEqual(failed, { ok: false, set: "teacher", reason: "failed", created: names.slice(0, 2), alreadyPresent: [], failedAt: names[2] });
+    const failed = await seeder.seedSampleSet(f.deps(), "wedding");
+    assert.deepEqual(failed, { ok: false, set: "wedding", reason: "failed", created: names.slice(0, 2), alreadyPresent: [], failedAt: names[2] });
     // The failed project rolled back whole: no row, no member, no task, no mark.
     assert.equal((await f.db.select().from(workspaces)).length, 2);
     assert.equal((await f.db.select().from(tasks).where(eq(tasks.workspaceId, third))).length, 0);
@@ -631,7 +612,7 @@ test("a failure part way leaves whole projects only, reports them, and a re-run 
     assert.equal(seedOutcome(failed).title, "Stopped part way");
 
     await f.client.execute("DROP TRIGGER fail_sample");
-    const finished = await seeder.seedSampleSet(f.deps(), "teacher");
+    const finished = await seeder.seedSampleSet(f.deps(), "wedding");
     assert.equal(finished.ok, true);
     assert.deepEqual(finished.created, names.slice(2));
     assert.deepEqual(finished.alreadyPresent, names.slice(0, 2));
@@ -645,23 +626,21 @@ test("a failure part way leaves whole projects only, reports them, and a re-run 
 test("one run per set at a time: a held lease refuses a second run and a removal, an expired one does not", async () => {
   const f = await fixture();
   try {
-    await seeder.seedSampleSet(f.deps(), "student");
+    await seeder.seedSampleSet(f.deps(), "wedding");
     const before = await f.counts();
-    const anchor = expectedIds("operator", "student")[0];
+    const anchor = expectedIds("operator", "wedding")[0];
     await f.db.insert(meta).values({ key: `board:${anchor}:sample-run`, value: JSON.stringify({ expiresAt: NOW.getTime() + 60_000 }) });
 
-    const second = await seeder.seedSampleSet(f.deps(), "student");
+    const second = await seeder.seedSampleSet(f.deps(), "wedding");
     assert.equal(second.ok === false && second.reason, "busy");
-    const removal = await seeder.removeSampleSet(f.deps(), "student");
-    assert.deepEqual(removal, { ok: false, set: "student", reason: "busy", removed: [], skipped: [] });
+    const removal = await seeder.removeSampleSet(f.deps(), "wedding");
+    assert.deepEqual(removal, { ok: false, set: "wedding", reason: "busy", removed: [], skipped: [] });
     assert.deepEqual(f.deleted, []);
     assert.deepEqual(await f.counts(), { ...before, meta: before.meta + 1 });
-    // The other sets are not held up by it.
-    assert.equal((await seeder.seedSampleSet(f.deps(), "wedding")).ok, true);
 
     await f.db.update(meta).set({ value: JSON.stringify({ expiresAt: NOW.getTime() - 1 }) }).where(eq(meta.key, `board:${anchor}:sample-run`));
-    const after = await seeder.removeSampleSet(f.deps(), "student");
-    assert.equal(after.ok && after.removed.length, 6);
+    const after = await seeder.removeSampleSet(f.deps(), "wedding");
+    assert.equal(after.ok && after.removed.length, 4);
   } finally {
     f.cleanup();
   }
@@ -744,8 +723,8 @@ test("review and demo mode write nothing and never resolve the caller, even for 
   try {
     const before = await f.counts();
     assert.equal(await f.actions.getSampleDataStatusAction(), null);
-    assert.deepEqual(plain(await f.actions.seedSampleSetAction("teacher")), { ok: false, reason: "demo" });
-    assert.deepEqual(plain(await f.actions.removeSampleSetAction("teacher")), { ok: false, reason: "demo" });
+    assert.deepEqual(plain(await f.actions.seedSampleSetAction("wedding")), { ok: false, reason: "demo" });
+    assert.deepEqual(plain(await f.actions.removeSampleSetAction("wedding")), { ok: false, reason: "demo" });
     assert.deepEqual(plain(await f.actions.removeAllSampleDataAction()), { ok: false, reason: "demo" });
     assert.equal(await f.actions.getSampleDataViewAction(), null);
     for (const run of [() => f.actions.runSeedSampleSetAction("wedding"), () => f.actions.runRemoveSampleSetAction("wedding"), () => f.actions.runRemoveAllSampleDataAction()]) {
@@ -768,22 +747,23 @@ test("an operator can add, read back and remove through the actions, and an unkn
     await assert.rejects(f.actions.removeSampleSetAction("__proto__" as SampleSetId), /Unknown sample set/);
     assert.equal((await f.counts()).workspaces, 0);
 
-    const added = plain(await f.actions.seedSampleSetAction("student"));
-    assert.equal(added.ok && added.created.length, 6);
+    const added = plain(await f.actions.seedSampleSetAction("wedding"));
+    assert.equal(added.ok && added.created.length, 4);
     const status = plain(await f.actions.getSampleDataStatusAction())!;
-    assert.deepEqual(status.map((set) => [set.summary.id, set.present.length]), [["teacher", 0], ["student", 6], ["wedding", 0]]);
+    assert.deepEqual(status.map((set) => [set.summary.id, set.present.length]), [["wedding", 4]]);
     assert.ok((await f.db.select().from(workspaces)).every((project) => project.ownerUserId === "operator"));
 
     // The section itself is driven by the run wrappers and the server-built view.
     const view = plain(await f.actions.getSampleDataViewAction())!;
-    assert.deepEqual(view.sets.map((set) => [set.id, set.badge?.text ?? null, set.add === null, set.remove === null]), [["teacher", null, false, true], ["student", "Added", true, false], ["wedding", null, false, true]]);
-    assert.equal(view.presentIds.length, 6);
-    const ran = plain(await f.actions.runSeedSampleSetAction("wedding"));
-    assert.equal(ran.outcome.title, "Sample set added");
-    assert.equal(ran.view!.presentIds.length, 10);
+    assert.deepEqual(view.sets.map((set) => [set.id, set.badge?.text ?? null, set.add === null, set.remove === null]), [["wedding", "Added", true, false]]);
+    assert.equal(view.presentIds.length, 4);
     const gone = plain(await f.actions.runRemoveSampleSetAction("wedding"));
     assert.equal(gone.outcome.title, "Sample data removed");
-    assert.equal(gone.view!.removeAll.confirm!.names.length, 6);
+    assert.equal(gone.view!.presentIds.length, 0);
+    const ran = plain(await f.actions.runSeedSampleSetAction("wedding"));
+    assert.equal(ran.outcome.title, "Sample set added");
+    assert.equal(ran.view!.presentIds.length, 4);
+    assert.equal(ran.view!.removeAll.confirm!.names.length, 4);
 
     const removed = plain(await f.actions.removeAllSampleDataAction());
     assert.ok(Array.isArray(removed) && removed.every((result) => result.ok));
@@ -814,19 +794,19 @@ test("each confirmation says exactly what will be created or removed", async () 
   const f = await fixture();
   try {
     const empty = await seeder.listSampleData({ database: f.db, actorUserId: "operator" });
-    const teacher = empty.find((set) => set.summary.id === "teacher")!;
-    const add = addConfirmation(teacher);
-    assert.equal(add.title, "Add the secondary school teacher set?");
-    assert.deepEqual(add.names, teacher.summary.projectNames);
-    assert.ok(add.lead.includes("5 projects") && add.detail.includes(`${teacher.summary.tasks} tasks`) && add.detail.includes(`${teacher.summary.bigDates} big dates`));
+    const wedding = empty.find((set) => set.summary.id === "wedding")!;
+    const add = addConfirmation(wedding);
+    assert.equal(add.title, "Add the couple planning a wedding set?");
+    assert.deepEqual(add.names, wedding.summary.projectNames);
+    assert.ok(add.lead.includes("4 projects") && add.detail.includes(`${wedding.summary.tasks} tasks`) && add.detail.includes(`${wedding.summary.bigDates} big dates`));
     assert.ok(add.detail.includes("Nobody is invited or emailed"));
 
-    await seeder.seedSampleSet(f.deps(), "teacher");
+    await seeder.seedSampleSet(f.deps(), "wedding");
     const full = await seeder.listSampleData({ database: f.db, actorUserId: "operator" });
-    const remove = removeConfirmation(full.find((set) => set.summary.id === "teacher")!);
-    assert.deepEqual(remove.names, teacher.summary.projectNames);
-    assert.ok(remove.lead.includes("these 5 sample projects") && remove.detail.includes("Nothing else in your account is touched") && remove.detail.includes("removes everything in it"));
-    assert.deepEqual(removeAllConfirmation(full).names, teacher.summary.projectNames);
+    const remove = removeConfirmation(full.find((set) => set.summary.id === "wedding")!);
+    assert.deepEqual(remove.names, wedding.summary.projectNames);
+    assert.ok(remove.lead.includes("these 4 sample projects") && remove.detail.includes("Nothing else in your account is touched") && remove.detail.includes("removes everything in it"));
+    assert.deepEqual(removeAllConfirmation(full).names, wedding.summary.projectNames);
     for (const copy of [add, remove, removeAllConfirmation(full)]) {
       assert.ok(!/[!\u{2014}]/u.test([copy.title, copy.lead, copy.detail, copy.confirm].join(" ")));
     }

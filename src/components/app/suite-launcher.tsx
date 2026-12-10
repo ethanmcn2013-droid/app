@@ -8,7 +8,7 @@ import {
   STUDIO_ORIGIN,
 } from "@/lib/product-urls";
 
-type ProductSlug = "tasks" | "roadmap" | "notes";
+type ProductSlug = "tasks" | "roadmap";
 type ProductGesture = "caret" | "pulse" | "sweep" | "tick";
 
 interface SuiteProduct {
@@ -26,14 +26,6 @@ interface SuiteProduct {
  * marketing story lives at /features/daily-briefing on the studio site.
  */
 const PRODUCTS: SuiteProduct[] = [
-  {
-    slug: "notes",
-    word: "notes",
-    clarityLine: "Capture clarity",
-    marketingUrl: PRODUCT_MARKETING_URLS.notes,
-    appUrl: PRODUCT_APP_URLS.notes,
-    gesture: "caret",
-  },
   {
     slug: "tasks",
     word: "tasks",

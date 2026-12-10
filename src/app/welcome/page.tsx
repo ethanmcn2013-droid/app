@@ -85,9 +85,6 @@ export default async function WelcomePage({
   // finish the authorized existing project, even while that experiment is on.
   if (planningFlags.contextualOnboarding && params.workspaceId === undefined) {
     if (venueWelcome) redirect(withActiveProject("/welcome/plan?context=wedding_season", ws));
-    if (preselectedSegment === "student") {
-      redirect(withActiveProject("/welcome/plan?context=semester", ws));
-    }
     if (preselectedSegment === "wedding") {
       redirect(withActiveProject("/welcome/plan?context=wedding_season", ws));
     }

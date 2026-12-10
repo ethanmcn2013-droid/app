@@ -16,7 +16,6 @@ import { test } from "node:test";
 const read = (relative) =>
   readFileSync(new URL(`../../${relative}`, import.meta.url), "utf8");
 
-const notes = read("src/modules/notes/server/actions/notes.ts");
 const tasks = read("src/server/actions/tasks.ts");
 const timeline = read("src/modules/timeline/server/actions/workspaces.ts");
 const callSite = read("src/lib/account/instrumentation/call-site.ts");
@@ -27,8 +26,6 @@ const contract = JSON.parse(
 
 test("every wired kind belongs to its product in the frozen contract", () => {
   const wired = [
-    ["notes", "note_created"],
-    ["notes", "note_materially_edited"],
     ["tasks", "task_created"],
     ["tasks", "task_completed"],
     ["timeline", "timeline_published"],
@@ -46,22 +43,6 @@ test("every wired kind belongs to its product in the frozen contract", () => {
 test("the subject handed to the emitter is the Clerk id, per the contract", () => {
   // The attribution join closes on redemptions.user_clerk_id and nothing else.
   assert.equal(contract.subjectIdSource, "clerk-user-id");
-});
-
-test("Notes emits only on a real insert, not on the replay reconcile", () => {
-  const idx = notes.indexOf("if (inserted[0]) {");
-  assert.ok(idx > 0, "the idempotent insert guard must still exist");
-  const guarded = notes.slice(idx, idx + 600);
-  assert.match(guarded, /note_created/);
-  // The reconcile path below must stay silent.
-  const reconcile = notes.slice(notes.indexOf("const existing = await readOwnedNote"));
-  assert.ok(!reconcile.slice(0, 400).includes("recordSponsoredUse"));
-});
-
-test("Notes emits the edit only after the compare-and-swap succeeded", () => {
-  const idx = notes.indexOf("if (updated[0]) {");
-  assert.ok(idx > 0);
-  assert.match(notes.slice(idx, idx + 700), /note_materially_edited/);
 });
 
 test("task completion is classified, never assumed", () => {

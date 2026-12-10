@@ -14,8 +14,7 @@ const now = new Date("2026-11-01T12:00:00Z");
 const links = { deliveryLink: ({ subscriptionId, purpose }: { subscriptionId: string; purpose: string }) =>
   `https://example.invalid/s/follow/${purpose}?proof=synthetic-${subscriptionId}` };
 async function fixture() {
-  const root = process.platform === "win32" ? "D:/Codex-scratch/project-ping/timeline-master3-notifications-tests-oct18"
-    : path.join(tmpdir(), "timeline-guest-notification-tests");
+  const root = path.join(tmpdir(), "timeline-guest-notification-tests");
   mkdirSync(root, { recursive: true });
   const directory = mkdtempSync(path.join(root, "case-"));
   const client = createClient({ url: `file:${path.join(directory, "timeline.sqlite").replaceAll("\\", "/")}` });

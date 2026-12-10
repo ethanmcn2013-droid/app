@@ -34,14 +34,6 @@ export const ToolIcon: Record<ToolGlyph, (props: GlyphProps) => React.ReactEleme
   rings: (p) => (
     <Svg {...p}><circle cx="7.5" cy="10" r="4.75" /><circle cx="12.5" cy="10" r="4.75" /></Svg>
   ),
-  /** A mortarboard. */
-  cap: (p) => (
-    <Svg {...p}><path d="M10 4 2.5 7.5 10 11l7.5-3.5Z" /><path d="M5.5 9v3.75c0 1.1 2 2.25 4.5 2.25s4.5-1.15 4.5-2.25V9" /><path d="M17.5 7.5v4.25" /></Svg>
-  ),
-  /** An open book. */
-  book: (p) => (
-    <Svg {...p}><path d="M10 5.5c-1.5-1.25-3.75-1.75-6.5-1.5v11c2.75-.25 5 .25 6.5 1.5 1.5-1.25 3.75-1.75 6.5-1.5V4c-2.75-.25-5 .25-6.5 1.5Z" /><path d="M10 5.5v11" /></Svg>
-  ),
   /** Three steps joined by a path. */
   flow: (p) => (
     <Svg {...p}><rect x="2.5" y="3" width="5" height="4" rx="1" /><rect x="12.5" y="8" width="5" height="4" rx="1" /><rect x="2.5" y="13" width="5" height="4" rx="1" /><path d="M7.5 5h2.5a1.5 1.5 0 0 1 1.5 1.5V10h1M12.5 10h-1v3.5A1.5 1.5 0 0 1 10 15H7.5" /></Svg>

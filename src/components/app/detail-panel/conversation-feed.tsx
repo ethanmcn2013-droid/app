@@ -18,13 +18,23 @@ import { useCurrentUser } from "@/lib/auth-context";
 import { MentionField, type MentionPerson } from "@/components/ui/mention-field";
 import { formatRelativeTime } from "@/lib/utils";
 import { beginTaskSync } from "@/lib/tasks/delight-events";
-import { conversationHeaders, shouldSendComposerKey } from "@/components/app/messages/conversation-client-model";
 import { ConversationPoller } from "@/lib/conversations/polling";
 import { loadDeepLinkedComment } from "@/lib/conversations/deep-link-comment";
 import { emptyTaskCommentDraft, withTaskCommentBody, withTaskCommentMention,
   withoutTaskCommentMention, withTaskCommentRoot, type TaskCommentDraft } from "@/lib/conversations/task-comment-draft";
-import { useConversationCaches } from "@/components/app/messages/conversation-session-provider";
-import { AskPingPrivatelyForTask } from "@/components/app/messages/private-ping-entry";
+import { useTaskDiscussionCaches } from "@/components/app/detail-panel/task-discussion-session";
+
+/** The synthetic identity header exists only when a fixture explicitly supplies it. */
+function conversationHeaders(fixtureActor: string | undefined, hasBody: boolean): Headers {
+  const headers = new Headers();
+  if (hasBody) headers.set("content-type", "application/json");
+  if (fixtureActor) headers.set("x-fixture-actor", fixtureActor);
+  return headers;
+}
+
+function shouldSendComposerKey(input: Readonly<{ key: string; shiftKey: boolean; composing: boolean; mobileReturn: boolean }>): boolean {
+  return input.key === "Enter" && !input.shiftKey && !input.composing && !input.mobileReturn;
+}
 
 export type ConversationFeedProps = {
   taskId: string;
@@ -98,7 +108,7 @@ function ConversationFeedState({
 }: ConversationFeedProps) {
   const me = useCurrentUser();
   const actorId = fixtureActor ?? me;
-  const sessionCaches = useConversationCaches(actorId);
+  const sessionCaches = useTaskDiscussionCaches(actorId);
   const outgoingCache = suppliedOutgoingCache ?? sessionCaches.taskDiscussions;
   const cacheKey = outgoingKey(actorId, initialDiscussion.projectId, taskId);
   const restored = outgoingCache.get(cacheKey);
@@ -488,7 +498,6 @@ function ConversationFeedState({
   const audienceReady = reviewedAudienceEpoch === discussion.audienceEpoch;
   return (
     <div id="discussion" ref={discussionNodeRef} className="space-y-3 pb-6" data-task-discussion data-audience-epoch={discussion.audienceEpoch}>
-      <AskPingPrivatelyForTask taskId={taskId} projectId={discussion.projectId} />
       {notice ? (
         <p role="status" className="rounded-lg bg-bg-sunken px-3 py-2 text-[12px] text-ink-soft">{notice}</p>
       ) : null}

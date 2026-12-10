@@ -37,8 +37,6 @@ test("known App destinations preserve only route-specific, unambiguous state", (
   for (const target of [
     "/app/home?workspaceId=ws-owned",
     "/app/task/t-owned",
-    "/app/messages?workspaceId=ws-owned",
-    "/app/notes?workspaceId=ws-owned&view=review&note=n-one",
     "/app/timeline/our-day?workspaceId=ws-owned&mode=edit",
   ]) assert.equal(appAuthReturnPath(target), target);
   assert.equal(appAuthReturnPath("/app/tasks?task=t-owned&workspaceId=ws-owned"),
@@ -54,7 +52,7 @@ test("external, encoded, duplicate and unknown App returns cannot override sign-
     "/app/tasks?workspaceId=ws-a%26redirect_url%3Dhttps%3A%2F%2Fevil.test",
     "/app/tasks?redirect_url=https%3A%2F%2Fevil.test",
     "/app/tasks?task=t-a&next=%2F%2Fevil.test",
-    "/app/unknown", "/api/account/export", "/app/tasks\n",
+    "/app/unknown", "/app/notes?view=review", "/api/account/export", "/app/tasks\n",
     `/app/tasks?task=${"x".repeat(1025)}`,
   ]) {
     assert.equal(appAuthReturnPath(value), null, String(value));
@@ -66,7 +64,7 @@ test("external, encoded, duplicate and unknown App returns cannot override sign-
 
 test("sign-in gives Clerk a safe destination for invalid input and preserves invite priority", () => {
   assert.deepEqual(signInRedirectProps(undefined), {});
-  assert.deepEqual(signInRedirectProps(["/app/tasks", "/app/notes"]),
+  assert.deepEqual(signInRedirectProps(["/app/tasks", "/app/timeline"]),
     { forceRedirectUrl: "/app" });
   assert.deepEqual(signInRedirectProps("https://evil.test/app/tasks"),
     { forceRedirectUrl: "/app" });

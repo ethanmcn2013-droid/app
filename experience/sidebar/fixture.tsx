@@ -20,7 +20,6 @@
 import { createRoot } from "react-dom/client";
 import { AppShell } from "../../src/components/shell/app-shell";
 import { AppSidebar } from "../../src/components/shell/app-sidebar";
-import type { ChatDirectory, ChatDirectoryEntry } from "../../src/components/app/messages/messages-unread";
 import type { ChooserRow } from "../../src/lib/projects/project-chooser";
 import type { SidebarProjectMark } from "../../src/lib/projects/sidebar-mark";
 import "../../src/ds/v3.css";
@@ -103,35 +102,11 @@ window.sidebarFixture = {
   selected: [],
 };
 
-function chat(id: string, kind: ChatDirectoryEntry["kind"], title: string, count = 0, extra: Partial<ChatDirectoryEntry> = {}): ChatDirectoryEntry {
-  return { id, kind, title, href: `/app/messages?c=${id}`, count, unread: count > 0, ...extra };
-}
-
-const DIRECTORY: ChatDirectory = {
-  channels: [
-    chat("c-orchard", "channel", "The Orchard, events", 1),
-    chat("c-logistics", "channel", "Saturday logistics", 0, { unread: true }),
-    chat("c-runsheet", "task", "Build the Saturday run-sheet", 1),
-  ],
-  direct: [
-    chat("d-niamh", "dm", "Niamh Kelly", 1, { personId: "u-niamh", online: true }),
-    chat("d-dara", "dm", "Dara Quinn", 0, { personId: "u-dara" }),
-    chat("d-ciaran", "dm", "Ciarán Byrne", 0, { personId: "u-ciaran", request: true, unread: true }),
-  ],
-  newMessageHref: "/app/messages/new",
-};
-const EMPTY_DIRECTORY: ChatDirectory = { channels: [], direct: [], newMessageHref: "/app/messages/new" };
-
-const messagesEnabled = state !== "no-chat";
-
+// Chat was removed on 9 December 2026; the sidebar has no Chat group.
 createRoot(document.getElementById("root")!).render(
   <AppShell
     sidebar={
-      <AppSidebar
-        messagesEnabled={messagesEnabled}
-        messagesUnread={messagesEnabled && state !== "none" ? 3 : 0}
-        chatDirectory={messagesEnabled ? (state === "none" ? EMPTY_DIRECTORY : DIRECTORY) : null}
-      />
+      <AppSidebar />
     }
   >
     {/* Every real page has its own heading; this one stands in for it. */}

@@ -354,14 +354,6 @@ function NewMenu() {
           <button type="button" role="menuitem" onClick={newAutomation}>
             <ShellIcon.automations /> Automation <span className={styles.menuHint}>Preview</span>
           </button>
-          <Link href="/app/notes" role="menuitem" onClick={close}>
-            <ShellIcon.notes /> Note
-          </Link>
-          {chat ? (
-            <Link href="/app/messages" role="menuitem" onClick={close}>
-              <ShellIcon.messages /> Message
-            </Link>
-          ) : null}
         </div>
       ) : null}
     </div>

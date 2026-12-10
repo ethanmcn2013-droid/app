@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ShellIcon } from "@/components/shell/shell-icons";
 import { CREATE_PROJECT_HREF } from "@/lib/shell-create";
-import { MESSAGES_APP_PATH, PRODUCT_APP_PATHS, PROJECT_APP_PATH } from "@/lib/product-urls";
+import { PRODUCT_APP_PATHS, PROJECT_APP_PATH } from "@/lib/product-urls";
 import type { HomeBento, StartFigure } from "@/lib/home/home-bento";
 import { ActivityCard } from "./activity-card";
 import { EnterOnce } from "./enter-once";
@@ -67,31 +67,17 @@ export function HomeBentoView({ model }: { model: HomeBento }) {
               actionHref="/app/files"
               newUser={newUser}
             />
-            {model.start.chatAvailable ? (
               <StartCard
-                icon={<ShellIcon.messages />}
-                figure={model.start.chat}
-                empty="Talk it through with your team"
-                noun="Chat"
-              viewHref={MESSAGES_APP_PATH}
-                viewLabel={(n) => `View ${n} new mentions and replies`}
-                action="Start chat"
-                actionHref={MESSAGES_APP_PATH}
-                newUser={newUser}
-              />
-            ) : (
-              <StartCard
-                icon={<ShellIcon.notes />}
+                icon={<ShellIcon.timeline />}
                 figure={null}
-                empty="Capture the thinking before it becomes tasks"
-                noun="Notes"
-              viewHref={PRODUCT_APP_PATHS.notes}
-                viewLabel={() => "Open Notes"}
-                action="New note"
-                actionHref={PRODUCT_APP_PATHS.notes}
+                empty="Map the dates that matter"
+                noun="Timeline"
+                viewHref={PRODUCT_APP_PATHS.timeline}
+                viewLabel={() => "Open Timeline"}
+                action="Open Timeline"
+                actionHref={PRODUCT_APP_PATHS.timeline}
                 newUser
               />
-            )}
           </section>
           <ActivityCard activity={model.activity} historyKnown={model.historyKnown} hasProjects={model.hasProjects} />
         </div>

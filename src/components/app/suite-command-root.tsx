@@ -8,7 +8,6 @@ import { ShellIcon, type ShellIconName } from "@/components/shell/shell-icons";
 import { STUDIO_PALETTE_EVENT } from "@/components/studio-bar/studio-chrome-context";
 import {
   HOME_APP_PATH,
-  MESSAGES_APP_PATH,
   MY_WORK_APP_PATH,
   PRODUCT_APP_PATHS,
   PROJECT_APP_PATH,
@@ -103,24 +102,6 @@ const DESTINATIONS: readonly SuiteDestination[] = Object.freeze([
     searchTerms: "my tasks mine assigned to me your work to do",
     path: MY_WORK_APP_PATH,
     icon: "myTasks",
-  },
-  {
-    id: "messages",
-    name: "Chat",
-    promise: "Talk with your team.",
-    searchTerms: "chat messages conversation talk dm team channel",
-    path: MESSAGES_APP_PATH,
-    icon: "messages",
-    requiresChat: true,
-  },
-  {
-    id: "notes",
-    name: "Notes",
-    promise: "Capture a thought before it disappears.",
-    searchTerms: "capture write private note thought inbox",
-    path: PRODUCT_APP_PATHS.notes,
-    icon: "notes",
-    suite: true,
   },
   {
     id: "settings",

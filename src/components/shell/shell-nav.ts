@@ -54,17 +54,15 @@ const AUTOMATIONS_DESTINATION: ShellDestination = {
   id: "automations", label: AUTOMATIONS_LABEL, href: AUTOMATIONS_APP_PATH, icon: "automations", owns: [AUTOMATIONS_APP_PATH], preview: true,
 };
 
-function toolDestination(slug: "wedding-planner" | "teacher-toolkit" | "student-hub" | "whiteboard" | "process-map" | "docs" | "forms"): ShellDestination {
+function toolDestination(slug: "wedding-planner" | "whiteboard" | "process-map" | "docs" | "forms"): ShellDestination {
   const tool = toolBySlug(slug)!;
-  const id = slug === "wedding-planner" ? "wedding-hub" : slug === "teacher-toolkit" ? "teacher-hub" : slug;
+  const id = slug === "wedding-planner" ? "wedding-hub" : slug;
   const icon: ShellDestination["icon"] = slug === "whiteboard" ? "whiteboard" : slug === "docs" ? "files" : slug === "forms" ? "tasks" : slug === "process-map" ? "timeline" : "projects";
   return { id, label: tool.name, href: `/app/tools/${slug}`, icon, owns: [`/app/tools/${slug}`], soon: slug !== "wedding-planner" };
 }
 
 const WEDDING_HUB_DESTINATION = toolDestination("wedding-planner");
-const TEACHER_HUB_DESTINATION = toolDestination("teacher-toolkit");
 const WHITEBOARD_DESTINATION = toolDestination("whiteboard");
-const STUDENT_HUB_DESTINATION = toolDestination("student-hub");
 const PROCESS_MAP_DESTINATION = toolDestination("process-map");
 const DOCS_DESTINATION = toolDestination("docs");
 const FORMS_DESTINATION = toolDestination("forms");
@@ -74,8 +72,6 @@ export const MORE_DESTINATIONS: readonly ShellDestination[] = [
   AUTOMATIONS_DESTINATION,
   WHITEBOARD_DESTINATION,
   WEDDING_HUB_DESTINATION,
-  TEACHER_HUB_DESTINATION,
-  STUDENT_HUB_DESTINATION,
   PROCESS_MAP_DESTINATION,
   DOCS_DESTINATION,
   FORMS_DESTINATION,
@@ -89,16 +85,7 @@ export const MORE_CUSTOMIZATION_ITEMS: readonly Readonly<{ id: string; label: st
   { id: "wedding-guest-list", label: "Guest list" },
   { id: "wedding-seating", label: "Seating", soon: true },
   { id: "wedding-budget", label: "Budget", soon: true },
-  { id: "teacher-hub", label: "Teacher hub" },
   { id: "whiteboard", label: "Whiteboard", soon: true },
-  { id: "teacher-lessons", label: "Lessons", soon: true },
-  { id: "teacher-marking", label: "Marking", soon: true },
-  { id: "teacher-share-plan", label: "Share a plan", soon: true },
-  { id: "student-hub", label: "Student hub" },
-  { id: "student-deadlines", label: "Deadlines", soon: true },
-  { id: "student-group-work", label: "Group work", soon: true },
-  { id: "student-lecture-notes", label: "Lecture notes", soon: true },
-  { id: "notes", label: "Notes", defaultVisible: false },
   { id: "process-map", label: "Process map", defaultVisible: false, soon: true },
   { id: "docs", label: "Docs", defaultVisible: false, soon: true },
   { id: "forms", label: "Forms", defaultVisible: false, soon: true },
@@ -127,23 +114,8 @@ export const MORE_NAVIGATION_GROUPS: readonly MoreNavigationGroup[] = [
       { id: "wedding-budget", label: "Budget", soon: true },
     ],
   }] },
-  { id: "teacher-hub", label: "", entries: [{
-    id: "teacher-hub", label: TEACHER_HUB_DESTINATION.label, destination: TEACHER_HUB_DESTINATION, children: [
-      { id: "whiteboard", label: WHITEBOARD_DESTINATION.label, destination: WHITEBOARD_DESTINATION, soon: true },
-      { id: "teacher-lessons", label: "Lessons", soon: true },
-      { id: "teacher-marking", label: "Marking", soon: true },
-      { id: "teacher-share-plan", label: "Share a plan", soon: true },
-    ],
-  }] },
-  { id: "student-hub", label: "", entries: [{
-    id: "student-hub", label: STUDENT_HUB_DESTINATION.label, destination: STUDENT_HUB_DESTINATION, children: [
-      { id: "student-deadlines", label: "Deadlines", soon: true },
-      { id: "student-group-work", label: "Group work", soon: true },
-      { id: "student-lecture-notes", label: "Lecture notes", soon: true },
-    ],
-  }] },
   { id: "other-tools", label: "Other tools", entries: [
-    { id: "notes", label: "Notes", destination: { id: "notes", label: "Notes", href: "/app/notes", icon: "notes", owns: ["/app/notes"] } },
+    { id: "whiteboard", label: WHITEBOARD_DESTINATION.label, destination: WHITEBOARD_DESTINATION, soon: true },
     { id: "process-map", label: PROCESS_MAP_DESTINATION.label, destination: PROCESS_MAP_DESTINATION },
     { id: "docs", label: DOCS_DESTINATION.label, destination: DOCS_DESTINATION },
     { id: "forms", label: FORMS_DESTINATION.label, destination: FORMS_DESTINATION },
@@ -168,7 +140,6 @@ export const SIDEBAR_GROUPS = [
   { id: "workspace", label: "Workspace", folds: true },
   { id: "projects", label: "Projects", folds: true },
   { id: "more", label: "More", folds: true },
-  { id: "chat", label: "Chat", folds: true },
 ] as const;
 
 /**
@@ -180,7 +151,6 @@ export const SIDEBAR_GROUPS = [
 export const UTILITY_DESTINATIONS: readonly ShellDestination[] = [
   { id: "inbox", label: "Inbox", href: "/app/inbox", icon: "inbox", owns: ["/app/inbox"] },
   { id: "my-tasks", label: "My tasks", href: "/app/my-tasks", icon: "myTasks", owns: ["/app/my-tasks", "/app/your-work"] },
-  { id: "messages", label: "Chat", href: "/app/messages", icon: "messages", owns: ["/app/messages"], requiresMessages: true },
   // The label is a literal so the contract can read it; launcher-catalog.test.ts
   // holds it equal to LAUNCHER_NAME.
   { id: "tools", label: "Apps and tools", href: "/app/tools", icon: "apps", owns: ["/app/tools"] },
@@ -191,7 +161,6 @@ export const UTILITY_DESTINATIONS: readonly ShellDestination[] = [
  * own their paths, so the breadcrumb and the active state resolve.
  */
 export const TOOL_DESTINATIONS: readonly ShellDestination[] = [
-  { id: "notes", label: "Notes", href: "/app/notes", icon: "notes", owns: ["/app/notes"] },
 ];
 
 /**
@@ -233,7 +202,7 @@ const TOOL_IDS = new Set(TOOL_DESTINATIONS.map((destination) => destination.id))
 
 /**
  * The sidebar row that lights up for a path. Overview is a tab of Home, so
- * Home lights for it. A tool reached through Apps and tools (Notes today)
+ * Home lights for it. A tool reached through Apps and tools (none today)
  * resolves to "tools", which has no row: the breadcrumb says where you are.
  */
 export function activeDestinationId(pathname: string): string | null {

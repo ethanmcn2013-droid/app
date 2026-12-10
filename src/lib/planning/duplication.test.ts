@@ -42,7 +42,6 @@ test("scenario L: duplication output cannot carry public links, invites, history
     history: [{ completedAt: "yesterday" }],
     attachment: { path: "private" },
     sponsorId: "venue",
-    sourceNoteId: "private-note",
   };
   const [copy] = planDuplicatedTasks(
     [hostile],

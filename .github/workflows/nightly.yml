@@ -71,18 +71,6 @@ jobs:
       - name: Exact-project recovery
         if: ${{ !cancelled() }}
         run: pnpm test:project-recovery:browser
-      - name: Notes recovery and cold navigation
-        if: ${{ !cancelled() }}
-        run: pnpm test:notes-recovery:browser
-      - name: Compact personal Chat, files and notifications
-        if: ${{ !cancelled() }}
-        run: pnpm test:personal-chat-files:browser
-      - name: Disabled Ping typed and voice receiving
-        if: ${{ !cancelled() }}
-        run: |
-          pnpm test:ping-typed:browser
-          pnpm test:ping-voice:browser
-          pnpm test:ping-voice:tasks-browser
       # These two start their own build through experience/playwright.config.ts.
       - name: Active Project A/B journeys (inaccessible project never substitutes)
         if: ${{ !cancelled() }}

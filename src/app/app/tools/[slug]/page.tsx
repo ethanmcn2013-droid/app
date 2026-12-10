@@ -10,7 +10,6 @@ import { assertProjectId } from "@/lib/projects/project-ref";
 import { listMyWorkspaces } from "@/server/auth";
 import { readWeddingIdsWith } from "@/server/wedding/guests";
 import { db } from "@/server/db";
-import { canShowMessagesForTools } from "../messages-gate";
 
 export const dynamic = "force-dynamic";
 
@@ -58,6 +57,6 @@ export default async function ToolPage({ params }: Props) {
       />
     );
   }
-  const messagesEnabled = await canShowMessagesForTools();
+  const messagesEnabled = false; // Chat was removed on 9 December 2026.
   return <ToolPlaceholder tool={tool} messagesEnabled={messagesEnabled} />;
 }

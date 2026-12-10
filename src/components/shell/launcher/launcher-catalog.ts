@@ -16,8 +16,6 @@ import type { ShellIconName } from "../shell-icons";
 /** Glyphs drawn in launcher-icons.tsx. */
 export type ToolGlyph =
   | "rings"
-  | "cap"
-  | "book"
   | "flow"
   | "canvas"
   | "doc"
@@ -25,7 +23,7 @@ export type ToolGlyph =
   | "drive"
   | "sheet";
 
-export type AppId = "tasks" | "timeline" | "notes" | "files" | "analytics" | "messages" | "projects";
+export type AppId = "tasks" | "timeline" | "files" | "analytics" | "projects";
 
 export type AppEntry = Readonly<{
   kind: "app";
@@ -111,17 +109,6 @@ export const APP_ENTRIES: readonly AppEntry[] = [
   },
   {
     kind: "app",
-    id: "notes",
-    identity: 5,
-    label: "Notes",
-    href: "/app/notes",
-    icon: "notes",
-    description: "Catch a thought before it goes",
-    owns: ["/app/notes"],
-    keywords: ["note", "memo", "jot", "capture", "ideas", "voice", "dictate"],
-  },
-  {
-    kind: "app",
     id: "files",
     identity: 2,
     label: "Files",
@@ -141,18 +128,6 @@ export const APP_ENTRIES: readonly AppEntry[] = [
     description: "See how the work is going",
     owns: ["/app/analytics"],
     keywords: ["reports", "charts", "stats", "insights", "numbers", "progress"],
-  },
-  {
-    kind: "app",
-    id: "messages",
-    identity: 8,
-    label: "Chat",
-    href: "/app/messages",
-    icon: "messages",
-    description: "Talk with your team",
-    owns: ["/app/messages"],
-    requiresMessages: true,
-    keywords: ["messages", "conversation", "talk", "dm", "team", "channel"],
   },
   {
     kind: "app",
@@ -210,38 +185,6 @@ export const TOOL_ENTRIES: readonly ToolEntry[] = [
   },
   {
     kind: "tool",
-    slug: "student-hub",
-    name: "Student hub",
-    oneLiner: "Deadlines and group work in one place.",
-    shortLine: "Deadlines and group work",
-    bullets: [
-      "Every deadline from every module on one Timeline",
-      "Split group work so everyone knows their part",
-      "Notes from lectures that turn into tasks",
-    ],
-    untilThen: ["timeline", "notes"],
-    identity: 2,
-    icon: "cap",
-    keywords: ["student", "school", "college", "university", "assignment", "exam", "study", "module"],
-  },
-  {
-    kind: "tool",
-    slug: "teacher-toolkit",
-    name: "Teacher hub",
-    oneLiner: "Lessons, classes and marking, planned.",
-    shortLine: "Lessons and classes",
-    bullets: [
-      "Plan lessons week by week for each class",
-      "Keep marking and feedback due dates in view",
-      "Share a read-only plan with a colleague",
-    ],
-    untilThen: ["tasks", "timeline"],
-    identity: 4,
-    icon: "book",
-    keywords: ["teacher", "teacher toolkit", "lesson", "class", "classroom", "marking", "school", "curriculum"],
-  },
-  {
-    kind: "tool",
     slug: "process-map",
     name: "Process map",
     oneLiner: "Draw how work flows, step by step.",
@@ -267,7 +210,7 @@ export const TOOL_ENTRIES: readonly ToolEntry[] = [
       "Draw together in real time",
       "Turn a sticky note into a task",
     ],
-    untilThen: ["notes", "messages"],
+    untilThen: ["tasks"],
     identity: 5,
     icon: "canvas",
     keywords: ["miro", "canvas", "draw", "sketch", "sticky", "brainstorm", "mood board", "mural"],
@@ -283,7 +226,7 @@ export const TOOL_ENTRIES: readonly ToolEntry[] = [
       "Link a doc to the tasks it creates",
       "Share a read-only copy",
     ],
-    untilThen: ["notes", "files"],
+    untilThen: ["files"],
     identity: 1,
     icon: "doc",
     keywords: ["doc", "document", "writing", "wiki", "brief", "minutes", "word"],
@@ -339,12 +282,10 @@ export function visibleApps(messagesEnabled: boolean): AppEntry[] {
   return APP_ENTRIES.filter((app) => !app.requiresMessages || messagesEnabled);
 }
 
-/** "Until then" links for a tool. Messages is swapped for Tasks when hidden. */
+/** "Until then" links for a tool. Chat was removed on 9 December 2026. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- callers still pass the retired Chat gate.
 export function untilThenApps(tool: ToolEntry, messagesEnabled: boolean): AppEntry[] {
-  const ids = tool.untilThen.map((id) =>
-    id === "messages" && !messagesEnabled ? ("tasks" as const) : id,
-  );
-  return [...new Set(ids)].map(appById);
+  return [...new Set(tool.untilThen)].map(appById);
 }
 
 export type DriveRowState =
@@ -372,7 +313,7 @@ export function currentAppId(pathname: string): AppId | null {
 
 // ── Search ─────────────────────────────────────────────────────────────
 
-/** Lower case, accents folded, whitespace collapsed (same as Notes search). */
+/** Lower case, accents folded, whitespace collapsed (same as task search). */
 export function normalizeLauncherText(value: string): string {
   return value
     .normalize("NFKD")
