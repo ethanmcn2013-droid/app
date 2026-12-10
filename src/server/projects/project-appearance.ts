@@ -1,5 +1,5 @@
 import "server-only";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { db } from "@/server/db";
 import { meta, workspaces } from "@/server/db/schema";
 import { proveProjectCapability } from "@/server/actions/project-authz";
@@ -19,7 +19,6 @@ export async function setProjectColorWith(database: Database, actorUserId: strin
     const [project] = await tx.select({ archivedAt: workspaces.archivedAt }).from(workspaces).where(eq(workspaces.id, id)).limit(1);
     if (!project || project.archivedAt !== null) throw new Error("Restore this project before changing its colour.");
     await tx.insert(meta).values({ key: projectColorMetaKey(id), value: String(index), updatedAt: new Date() }).onConflictDoUpdate({ target: meta.key, set: { value: String(index), updatedAt: new Date() } });
-    await tx.update(workspaces).set({ revision: sql`${workspaces.revision} + 1`, updatedAt: new Date() }).where(eq(workspaces.id, id));
   }, { behavior: "immediate" });
   return { ok: true as const, colorIndex: index };
 }
