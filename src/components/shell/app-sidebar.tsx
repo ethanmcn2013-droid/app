@@ -8,10 +8,8 @@
  * places of the work. Projects lists every Project the reader can open,
  * each with its own project-coloured identity, an indigo ring on the active
  * Project, and a status dot only when it is late or at risk.
- * More groups tools by the kind of work; its visible rows can be customized
- * and saved in this browser. Chat
- * lists the reader's real conversations, or one quiet "Coming soon" row for
- * a reader who does not have Chat. Projects and Chat fold, and the choice is
+ * Wedding hub is a named group like the others: Guest list, then Seating and
+ * Budget, which say they are coming. Every group folds, and the choice is
  * remembered per browser. One row at a time is the page you are on. The
  * footer is one row: Settings, help and the theme.
  */
@@ -32,22 +30,16 @@ import { SIGNAL_INDIGO, suiteMarkMetrics } from "@/lib/brand/suite-mark";
 import { openPalette, ThemeCycleButton, useShell, useShortcutLabel } from "./app-shell";
 import { SidebarIcon, type SidebarIconName } from "./sidebar-icon";
 import { ProjectContextMenu } from "./project-context-menu";
-import { useMorePreferences } from "./use-more-preferences";
-import moreStyles from "./sidebar-more.module.css";
 import {
   activeDestinationId,
   FOOTER_DESTINATIONS,
-  MORE_DESTINATIONS,
-  MORE_CUSTOMIZATION_ITEMS,
   PRIMARY_DESTINATIONS,
   sectionIsOpen,
   sectionStoreKey,
   SIDEBAR_GROUPS,
-  TOOL_DESTINATIONS,
   WEDDING_DESTINATIONS,
-  visibleMoreNavigationGroups,
+  WEDDING_HUB_ROWS,
   WORKSPACE_DESTINATIONS,
-  type MoreNavigationEntry,
   type ShellDestination,
 } from "./shell-nav";
 import styles from "./shell.module.css";
@@ -82,16 +74,6 @@ export function projectColor(id: string): string {
 const PROJECT_LIMIT = 8;
 const PROJECT_RAIL_LIMIT = 5;
 const BRAND_MARK = suiteMarkMetrics(24);
-const MORE_ENTRY_PARENT: Readonly<Record<string, string>> = {
-  automations: "development",
-  "wedding-guest-list": "wedding-hub",
-  "wedding-seating": "wedding-hub",
-  "wedding-budget": "wedding-hub",
-  whiteboard: "other-tools",
-  "process-map": "other-tools",
-  docs: "other-tools",
-  forms: "other-tools",
-};
 
 type SidebarGroup = (typeof SIDEBAR_GROUPS)[number];
 function groupById(id: SidebarGroup["id"]): SidebarGroup {
@@ -192,10 +174,6 @@ export function AppSidebar({
   const { collapsed, toggleCollapsed, setMobileOpen } = useShell();
   const { rows, marks, weddingIds, failed } = useProjectRows(Boolean(activeProject));
   const foldedSections = useFolded();
-  const morePreferences = useMorePreferences();
-  const hiddenMore = new Set(morePreferences.hidden);
-  const [moreCustomizeOpen, setMoreCustomizeOpen] = useState(false);
-  const moreCustomizeTrigger = useRef<HTMLButtonElement>(null);
   const shortcut = useShortcutLabel();
   const currentProjectId =
     activeProject?.chrome.kind === "verified"
@@ -203,7 +181,6 @@ export function AppSidebar({
       : activeProject?.chrome.kind === "pending"
         ? activeProject.chrome.showing.id
         : null;
-  const moreDestinationsById = new Map([...MORE_DESTINATIONS, ...TOOL_DESTINATIONS].map((destination) => [destination.id, destination]));
 
   const openProject = useCallback(
     (event: React.MouseEvent, row: ChooserRow) => {
@@ -276,10 +253,7 @@ export function AppSidebar({
               aria-expanded={open}
               aria-controls={open ? bodyId : undefined}
               aria-label={id === "projects" && rows !== null && !failed ? `Projects, ${rows.length} total` : undefined}
-              onClick={() => {
-                if (id === "more" && open) setMoreCustomizeOpen(false);
-                setSectionOpen(id, !open);
-              }}
+              onClick={() => setSectionOpen(id, !open)}
             >
               <span>{id === "projects" ? "Projects" : label}</span>
               {id === "projects" && rows !== null && !failed ? (
@@ -383,154 +357,19 @@ export function AppSidebar({
   };
 
   const projectLimit = collapsed ? PROJECT_RAIL_LIMIT : PROJECT_LIMIT;
-  const customizeMore = () => {
-    setSectionOpen("more", true);
-    setMoreCustomizeOpen((isOpen) => !isOpen);
-  };
-  const revealCustomizeMore = () => {
-    if (collapsed) toggleCollapsed();
-    setSectionOpen("more", true);
-    setMoreCustomizeOpen(true);
-  };
-  const moreCustomizeButton = collapsed ? null : (
-    <button
-      ref={moreCustomizeTrigger}
-      type="button"
-      className={moreStyles.customizeTrigger}
-      aria-label="Customize More"
-      aria-expanded={moreCustomizeOpen}
-      aria-controls={moreCustomizeOpen ? "more-customization" : undefined}
-      onClick={customizeMore}
-    >
-      Customize
-    </button>
-  );
-  const renderMoreEntry = (entry: MoreNavigationEntry): React.ReactNode => {
-    const destination = entry.destination;
-    const isSoon = entry.soon || destination?.soon === true;
-    const status = isSoon ? <span className={moreStyles.entryStatus}>Coming soon</span> : null;
-    const row = destination ? (
-      link(
-        destination.soon ? { ...destination, soon: false } : destination,
-        status,
-        entry.id === "wedding-guest-list" ? false : activeId === destination.id,
-        `${styles.item} ${entry.children ? moreStyles.parentLink : moreStyles.nestedLink}`,
-      )
-    ) : (
-      <span className={`${styles.item} ${moreStyles.nestedItem}`} aria-disabled="true">
-        <span className={moreStyles.soonMarker} aria-hidden="true">·</span>
-        <span className={styles.itemLabel}>{entry.label}</span>
-        {status}
+  /** A row that is coming: the same shape as a link, going nowhere. */
+  const soonRow = (destination: ShellDestination) => {
+    const Icon = ShellIcon[destination.icon];
+    return (
+      <span key={destination.id} className={styles.item} data-soon="" aria-disabled="true" title={collapsed ? `${destination.label}, coming soon` : undefined}>
+        <Icon />
+        <span className={styles.itemLabel}>{destination.label}</span>
+        <span className={styles.soonTag}>
+          <span className="sr-only">Coming </span>Soon
+        </span>
       </span>
     );
-
-    if (!entry.children?.length) return row;
-    const foldId = `more:${entry.id}`;
-    const open = sectionIsOpen(foldedSections, foldId);
-    const childrenId = `more-children-${entry.id}`;
-    return (
-      <div className={moreStyles.treeNode}>
-        <div className={moreStyles.parentRow}>
-          {row}
-          <button
-            type="button"
-            className={moreStyles.nestedToggle}
-            aria-label={`${open ? "Collapse" : "Expand"} ${entry.label} tools`}
-            aria-expanded={open}
-            aria-controls={open ? childrenId : undefined}
-            onClick={() => setSectionOpen(foldId, !open)}
-          >
-            <ShellIcon.chevronDown size={12} aria-hidden="true" />
-          </button>
-        </div>
-        {open ? (
-          <div id={childrenId} className={moreStyles.children} role="group" aria-label={`${entry.label} tools`}>
-            {entry.children.map((child) => <div key={child.id}>{renderMoreEntry(child)}</div>)}
-          </div>
-        ) : null}
-      </div>
-    );
   };
-  const moreBody = (
-    <div className={moreStyles.root}>
-      {collapsed ? (
-        <button
-          ref={moreCustomizeTrigger}
-          type="button"
-          className={`${styles.item} ${moreStyles.collapsedCustomize}`}
-          aria-label="Customize More"
-          title="Customize More"
-          aria-expanded={moreCustomizeOpen}
-          aria-controls={moreCustomizeOpen ? "more-customization" : undefined}
-          onClick={revealCustomizeMore}
-        >
-          <ShellIcon.settings size={15} />
-          <span className={styles.itemLabel}>Customize</span>
-        </button>
-      ) : null}
-      {moreCustomizeOpen ? (
-        <div
-          id="more-customization"
-          className={moreStyles.customizePanel}
-          role="region"
-          aria-labelledby="more-customization-title"
-          onKeyDown={(event) => {
-            if (event.key !== "Escape") return;
-            event.preventDefault();
-            setMoreCustomizeOpen(false);
-            moreCustomizeTrigger.current?.focus();
-          }}
-        >
-          <div className={moreStyles.panelHeader}>
-            <h3 id="more-customization-title">Show in More</h3>
-            <button
-              type="button"
-              className={moreStyles.doneButton}
-              onClick={() => {
-                setMoreCustomizeOpen(false);
-                moreCustomizeTrigger.current?.focus();
-              }}
-            >
-              Done
-            </button>
-          </div>
-          <fieldset className={moreStyles.choices}>
-            <legend className="sr-only">Choose which groups and tools appear in More</legend>
-            {MORE_CUSTOMIZATION_ITEMS.map((item) => {
-              const parent = MORE_ENTRY_PARENT[item.id];
-              const destination = moreDestinationsById.get(item.id);
-              const status = item.soon || destination?.soon ? "Coming soon" : destination?.preview ? "Preview" : null;
-              const toggleItem = () => {
-                if (parent && hiddenMore.has(parent)) morePreferences.toggle(parent);
-                morePreferences.toggle(item.id);
-              };
-              return (
-                <label key={item.id} className={moreStyles.choice} data-depth={parent ? "nested" : undefined}>
-                  <input type="checkbox" checked={!hiddenMore.has(item.id)} onChange={toggleItem} />
-                  <span className={moreStyles.choiceLabel}>{item.label}</span>
-                  {status ? <span className={moreStyles.choiceStatus}>{status}</span> : null}
-                </label>
-              );
-            })}
-          </fieldset>
-          <div className={moreStyles.panelFooter}>
-            <p aria-live="polite">Saved on this browser.</p>
-            <button type="button" className={moreStyles.restoreButton} onClick={morePreferences.restore}>
-              Restore defaults
-            </button>
-          </div>
-        </div>
-      ) : null}
-      <div className={moreStyles.groups}>
-        {visibleMoreNavigationGroups(hiddenMore).map((navigationGroup) => (
-          <div key={navigationGroup.id} className={moreStyles.group} role="group" aria-label={navigationGroup.label || navigationGroup.entries[0]?.label || "More tools"}>
-            {navigationGroup.label ? <span className={moreStyles.groupLabel} aria-hidden="true">{navigationGroup.label}</span> : null}
-            <div className={moreStyles.groupEntries}>{navigationGroup.entries.map((entry) => <div key={entry.id}>{renderMoreEntry(entry)}</div>)}</div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
 
   return (
     <aside className={styles.sidebar} aria-label="Signal Studio">
@@ -609,7 +448,7 @@ export function AppSidebar({
             )
           : null}
 
-        {group(groupById("more"), moreBody, moreCustomizeButton)}
+        {group(groupById("wedding-hub"), WEDDING_HUB_ROWS.map((destination) => (destination.soon ? soonRow(destination) : link(destination))))}
       </div>
 
       <div className={styles.footer}>
