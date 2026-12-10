@@ -24,7 +24,7 @@ const out = process.env.THEME_REGRESSION_OUT;
 assert.ok(out && path.isAbsolute(out), "THEME_REGRESSION_OUT must be an explicit absolute evidence directory");
 await fs.mkdir(out, { recursive: true });
 const selector = 'meta[name="theme-color"][property="signal:app-theme"][data-app-theme]';
-const files = ["src/lib/app-theme-bootstrap.ts", "src/app/app/theme-bootstrap.tsx", "src/app/app/theme-resolver.test.ts", "experience/theme-metadata/browser.mjs"];
+const files = ["src/lib/app-theme-bootstrap.ts", "src/app/app/theme-bootstrap.tsx", "experience/theme-metadata/browser.mjs"];
 const hashes = async () => Object.fromEntries(await Promise.all(files.map(async file => [file, createHash("sha256").update(await fs.readFile(path.join(root, file))).digest("hex")])));
 const receipt = {
   source: root, HEAD: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),

@@ -28,6 +28,4 @@
 
 <!-- List exact commands and results. -->
 
-- [ ] `node scripts/experience/validate.mjs --self-test`
-- [ ] `node scripts/experience/validate.mjs`
-- [ ] Relevant typecheck, tests, build, and browser checks
+- [ ] Relevant typecheck, tests, build, and `pnpm test:smoke:launch`

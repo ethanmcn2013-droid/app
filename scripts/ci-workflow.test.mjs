@@ -20,21 +20,16 @@ test('actual downstream shell refuses every non-success result', () => {
   }
 });
 
-test('required compatibility status depends on the complete canonical matrix', () => {
+test('required compatibility status depends on the one canonical job', () => {
   assert.match(workflow, /  legacy-status:\n    name: typecheck · test\n    needs: verify\n    if: \$\{\{ always\(\) \}\}/);
   assert.match(gate, /VERIFY_RESULT: \$\{\{ needs\.verify\.result \}\}/);
-  assert.match(workflow, /fail-fast: false/);
-  assert.match(workflow, /\["merge","head"\]/);
-  assert.match(workflow, /verify-exact-head/);
-  assert.match(workflow, /github\.event\.pull_request\.head\.sha \|\| github\.sha/);
+  assert.match(workflow, /  verify:\n(?:    #.*\n)*    name: verify\n/);
+  assert.doesNotMatch(workflow, /matrix:|verify-exact-head/);
   assert.equal(existsSync(new URL('../.github/workflows/ci.yml', import.meta.url)), false);
   assert.doesNotMatch(gate, /pnpm install|pnpm test|checkout@|setup-node@/);
 });
 
-test('legacy unique checks survive without repeating the owning test lifecycle', () => {
-  assert.match(workflow, /Project Drive suite is wired into pnpm test/);
-  assert.match(workflow, /posttest must run pnpm test:project-drive/);
-  assert.match(workflow, /run: pnpm run test:parser\n        continue-on-error: true/);
+test('unique checks survive without repeating the owning test lifecycle', () => {
   assert.equal((workflow.match(/run: pnpm test\n/g) || []).length, 1);
   assert.doesNotMatch(workflow, /run: pnpm test:project-drive/);
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
@@ -42,13 +37,13 @@ test('legacy unique checks survive without repeating the owning test lifecycle',
   assert.match(workflow, /ref: 4ed9be64be4f351c5a3e7aa2b396e92d9be570bf/);
   assert.match(workflow, /pnpm test:venue-rehearsal --studio-root studio-parity/);
   assert.match(workflow, /pnpm test:sponsored-use:paired --studio-root studio-parity/);
+  assert.ok(pkg.scripts['test:smoke:launch'], 'the launch smoke script must exist');
+  assert.ok(workflow.indexOf('run: pnpm test:smoke:launch') > workflow.indexOf('- run: pnpm build'), 'the launch smoke runs after the build');
 });
 
-test('required design status cannot disappear for unmatched file paths', () => {
-  const quality = readFileSync(new URL('../.github/workflows/design-quality.yml', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-  const triggers = quality.split('\non:\n')[1]?.split('\npermissions:')[0];
+test('the required status cannot disappear for unmatched file paths', () => {
+  const triggers = workflow.split('\non:\n')[1]?.split('\nconcurrency:')[0];
   assert.ok(triggers);
   assert.match(triggers, /  pull_request:\n  push:\n    branches: \[main, release\/january-2027\]/);
   assert.doesNotMatch(triggers, /paths:|paths-ignore:|types:/);
-  assert.match(quality, /  registry-and-drift:\n    runs-on: ubuntu-latest/);
 });

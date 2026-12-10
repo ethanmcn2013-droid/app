@@ -1,0 +1,92 @@
+name: Nightly checks
+
+# Checks that guard no launch-path risk on their own, so they do not hold up a
+# pull request: the bundle-size ratchet and the longer browser suites. A red run
+# here is a ticket for the next working day.
+on:
+  schedule:
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bundle:
+    name: bundle budgets
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Production-posture build, as the ratchet's ceilings were recorded.
+      - run: pnpm build
+      # E08.10 — fails when a measured value exceeds the ceiling recorded in
+      # contracts/venue-surface-performance-budgets.v1.json. Ceilings may only
+      # be lowered; raising one is a founder decision.
+      - name: Performance budgets (bundle ratchet)
+        run: pnpm perf:budgets
+
+  browser:
+    name: browser suites
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      VERCEL_ENV: preview
+      SIGNAL_ACCESS_MODE: demo
+      NEXT_PUBLIC_SIGNAL_ACCESS_MODE: demo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      # The suites below use the local assets and server of this demo build.
+      - run: pnpm build
+      - name: Settings hydration across locales
+        if: ${{ !cancelled() }}
+        run: pnpm test:settings-hydration
+      - name: Recipient routes, wedding date readback and template choice
+        if: ${{ !cancelled() }}
+        run: pnpm test:recipient-context:browser
+      - name: Profile account export and retry
+        if: ${{ !cancelled() }}
+        run: pnpm test:event-export:browser
+      - name: Exact-project recovery
+        if: ${{ !cancelled() }}
+        run: pnpm test:project-recovery:browser
+      - name: Notes recovery and cold navigation
+        if: ${{ !cancelled() }}
+        run: pnpm test:notes-recovery:browser
+      - name: Compact personal Chat, files and notifications
+        if: ${{ !cancelled() }}
+        run: pnpm test:personal-chat-files:browser
+      - name: Disabled Ping typed and voice receiving
+        if: ${{ !cancelled() }}
+        run: |
+          pnpm test:ping-typed:browser
+          pnpm test:ping-voice:browser
+          pnpm test:ping-voice:tasks-browser
+      # These two start their own build through experience/playwright.config.ts.
+      - name: Active Project A/B journeys (inaccessible project never substitutes)
+        if: ${{ !cancelled() }}
+        run: pnpm test:project-switch:browser
+      - name: Timeline project switching
+        if: ${{ !cancelled() }}
+        run: pnpm test:timeline-switcher:browser
