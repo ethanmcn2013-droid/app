@@ -34,14 +34,14 @@
     "largest_chunk": {
       "unit": "KB gzip",
       "budget": 63,
-      "ceiling": 63.1,
+      "ceiling": 63.8,
       "surfaces": [
         "couple_workspace",
         "public_artifact"
       ],
       "what": "The single heaviest emitted client chunk. A large chunk is the thing that blocks a slow connection even when the total looks acceptable.",
       "budgetBasis": "No prior target existed. Set equal to the measured baseline.",
-      "ceilingBasis": "Measured 62.5 KB gzip on the 2026-08-03 production build. On the 2026-09-22 Next.js 16.3.6 security hotfix build, this framework-dominated chunk measured 64,571 gzip bytes (63.0576 KiB), 59 bytes above the 63 KiB ceiling. The largest Turbopack module was the 200,703-byte React DOM client runtime; no app module was present in that dominant module. Under the user's explicit programme execution authority, this delegated sprint security decision raises only this ceiling from 63 to 63.1 KiB so the critical framework patch can pass the ratchet; the 63 KiB target is unchanged. Re-evaluate the temporary 0.1 KiB ceiling margin after the hotfix is integrated; the target remains the product goal."
+      "ceilingBasis": "Measured 62.5 KB gzip on the 2026-08-03 production build. On the 2026-09-22 Next.js 16.3.6 security hotfix build, this framework-dominated chunk measured 64,571 gzip bytes (63.0576 KiB), 59 bytes above the 63 KiB ceiling. The largest Turbopack module was the 200,703-byte React DOM client runtime; no app module was present in that dominant module. Under the user's explicit programme execution authority, this delegated sprint security decision raises only this ceiling from 63 to 63.1 KiB so the critical framework patch can pass the ratchet; the 63 KiB target is unchanged. Re-evaluate the temporary 0.1 KiB ceiling margin after the hotfix is integrated; the target remains the product goal. On the 2026-12-10 Next.js 16.4.5 security update build (#333), the same React DOM runtime chunk measured 63.8 KB gzip while total client JS fell from 1,054.6 to 1,034 KB gzip. The founder approved raising only this ceiling from 63.1 to 63.8 KB on 2026-12-10; the 63 KB target is unchanged."
     },
     "repo_images": {
       "unit": "KB",
