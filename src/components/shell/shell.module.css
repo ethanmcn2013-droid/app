@@ -1162,3 +1162,7 @@ a.nestedItem:hover { background: var(--v3-hover); color: var(--v3-text); }
   background: var(--v3-danger);
   box-shadow: none;
 }
+
+/* A sidebar row that is coming: no hover, no pointer, the Soon tag says why. */
+.item[data-soon] { cursor: default; }
+.item[data-soon]:hover { background: transparent; }

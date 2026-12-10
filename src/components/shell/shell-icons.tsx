@@ -67,6 +67,15 @@ export const ShellIcon = {
   files: (p: IconProps) => (
     <Svg {...p}><g data-part="page"><path fill="currentColor" fillOpacity={0.14} data-fill="" d="M9.25 2.75H5A1.25 1.25 0 0 0 3.75 4v8A1.25 1.25 0 0 0 5 13.25h6A1.25 1.25 0 0 0 12.25 12V5.75Z" /><path d="M9.25 2.75v3h3" /><path d="M6 8.75h4M6 11h2.5" /></g></Svg>
   ),
+  guests: (p: IconProps) => (
+    <Svg {...p}><path fill="currentColor" fillOpacity={0.14} data-fill="" d="M2.75 13a3.25 3.25 0 0 1 6.5 0Z" /><circle cx="6" cy="5.75" r="2" /><path d="M2.75 13a3.25 3.25 0 0 1 6.5 0" /><circle cx="10.75" cy="5.25" r="1.75" /><path d="M10.4 9.3a3 3 0 0 1 2.85 3.2" /></Svg>
+  ),
+  seating: (p: IconProps) => (
+    <Svg {...p}><circle fill="currentColor" fillOpacity={0.14} data-fill="" cx="8" cy="8" r="3" /><circle cx="8" cy="8" r="3" /><path d="M8 2.25v.5M13.75 8h-.5M8 13.75v-.5M2.25 8h.5" /></Svg>
+  ),
+  budget: (p: IconProps) => (
+    <Svg {...p}><rect fill="currentColor" fillOpacity={0.14} data-fill="" x="2.75" y="4.5" width="10.5" height="8.25" rx="1.5" /><rect x="2.75" y="4.5" width="10.5" height="8.25" rx="1.5" /><path d="M10 7.75h3.25v2.75H10a1.375 1.375 0 0 1 0-2.75Z" /><path d="M4.75 4.5 10.5 2.75l.6 1.75" /></Svg>
+  ),
   archive: (p: IconProps) => (
     <Svg {...p}><rect fill="currentColor" fillOpacity={0.14} data-fill="" x="2.5" y="3" width="11" height="3" rx="1" /><path d="M3.5 6v6a1.25 1.25 0 0 0 1.25 1.25h6.5A1.25 1.25 0 0 0 12.5 12V6" /><path d="M6.5 8.75h3" /></Svg>
   ),
