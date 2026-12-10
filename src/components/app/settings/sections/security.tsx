@@ -29,6 +29,13 @@ function fmtLastActive(iso: string): string {
 // ── Provider icons — inline SVG, no new deps ──────────────────────
 
 function ProviderIcon({ kind }: { kind: SignInMethod["kind"] }) {
+  if (kind === "facebook") {
+    return (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden className="shrink-0">
+        <path d="M14 21v-8h3l.5-4H14V7c0-1 .3-1.5 1.7-1.5H18V2.2c-.4-.1-1.8-.2-3.3-.2C11.5 2 10 3.8 10 7v2H7v4h3v8h4Z" />
+      </svg>
+    );
+  }
   if (kind === "google") {
     return (
       <svg
@@ -145,7 +152,7 @@ function SignInMethodsBlock({ methods }: { methods: SignInMethod[] }) {
       ))}
       {noProvidersEnabledYet ? (
         <div className="px-4 py-3 md:px-5">
-          <Hint>Adding and removing sign-in methods arrives with provider enablement.</Hint>
+          <Hint>Your connected sign-in accounts appear here.</Hint>
         </div>
       ) : null}
     </SettingsGroup>
