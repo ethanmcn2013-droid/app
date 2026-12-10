@@ -1,8 +1,15 @@
 "use client";
 
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import type { TasksViewId } from "@/lib/product-urls";
+
+/** Mirrors each Tasks view page's server metadata title. */
+const VIEW_TITLES: Record<string, string> = {
+  "/app/tasks": "Board · Tasks · Signal Studio",
+  "/app/tasks/list": "List · Tasks · Signal Studio",
+  "/app/tasks/calendar": "Calendar · Tasks · Signal Studio",
+};
 
 const ViewNavigation = createContext<{ view: TasksViewId; navigate: (href: string) => void } | null>(null);
 
@@ -11,6 +18,12 @@ const ViewNavigation = createContext<{ view: TasksViewId; navigate: (href: strin
 export function TasksViewNavigation({ initialView, children }: { initialView: TasksViewId; children: ReactNode }) {
   const pathname = usePathname();
   const view: TasksViewId = pathname === "/app/tasks/list" ? "list" : pathname === "/app/tasks/calendar" ? "calendar" : pathname === "/app/tasks" ? "board" : initialView;
+  // pushState skips Next's metadata update, so keep the tab title in step,
+  // including on Back and Forward.
+  useEffect(() => {
+    const title = VIEW_TITLES[pathname];
+    if (title) document.title = title;
+  }, [pathname]);
   return <ViewNavigation.Provider value={{ view, navigate: (href) => {
     const current = new URL(window.location.href);
     const next = new URL(href, current);
