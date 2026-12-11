@@ -194,6 +194,10 @@
 .sideStrong { font-weight: 600; }
 .sideQuiet { margin: 0; font-size: 15px; line-height: 22px; color: var(--m4-ink-2); }
 .sideSmall { margin: 10px 0 0; font-size: 13px; line-height: 18px; color: var(--m4-ink-2); }
+/* Next year (M4 renew): a hairline, the next timeline's name, one quiet line. */
+.renew { margin-top: 32px; }
+.renewTitle { margin: 12px 0 0; padding-top: 16px; border-top: 1px solid var(--m4-line); font-size: 15px; line-height: 22px; font-weight: 600; }
+.renewTitleStack { margin: 10px 0 0; font-size: 16px; line-height: 24px; font-weight: 600; }
 
 .footer {
   display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 58px;

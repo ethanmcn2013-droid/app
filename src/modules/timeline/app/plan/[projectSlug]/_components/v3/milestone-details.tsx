@@ -2,8 +2,9 @@
 
 /**
  * Add time, place or a note: the three optional details Master 4 shows for a
- * milestone. Collapsed until asked for, open when one is already set. Each
- * field saves on its own when it loses focus (or on Enter), with the same
+ * milestone, and the "For you" switch beside them. Collapsed until asked for,
+ * open when one is already set. Each field saves on its own when it loses
+ * focus (or on Enter), the switch when it is flipped, with the same
  * Saving / Saved / Couldn't save line as the rest of the panel.
  *
  * All three are guest-visible once the plan is published, and the copy says
@@ -54,7 +55,7 @@ function summaryOf(details: MilestoneDetails): string | null {
         return `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""}${h >= 12 ? "pm" : "am"}`;
       })()
     : null;
-  return [time, details.place, details.note ? "Note for guests" : null].filter(Boolean).join(" · ") || null;
+  return [details.forYou ? "For you" : null, time, details.place, details.note ? "Note for guests" : null].filter(Boolean).join(" · ") || null;
 }
 
 export function MilestoneDetailsFields({
@@ -71,10 +72,10 @@ export function MilestoneDetailsFields({
   canEdit: boolean;
   /** The milestone the plan builds to: its time and place lead the day panel. */
   isFinal: boolean;
-  onSave: (field: DetailField, value: string) => void;
+  onSave: (field: DetailField, value: string | boolean) => void;
 }) {
   const id = useId();
-  const any = Boolean(details.time || details.place || details.note);
+  const any = Boolean(details.time || details.place || details.note || details.forYou);
   const [open, setOpen] = useState(any);
   const [draft, setDraft] = useState(details);
   // Follow the saved values when they change underneath (a rollback, a save
@@ -96,12 +97,13 @@ export function MilestoneDetailsFields({
     );
   }
 
-  const commit = (field: DetailField) => {
+  type TextField = Exclude<DetailField, "forYou">;
+  const commit = (field: TextField) => {
     const value = draft[field] ?? "";
     if ((details[field] ?? "") !== value.trim()) onSave(field, value);
   };
-  const set = (field: DetailField, value: string) => setDraft((d) => ({ ...d, [field]: value }));
-  const enterSaves = (field: DetailField) => (event: React.KeyboardEvent<HTMLInputElement>) => {
+  const set = (field: TextField, value: string) => setDraft((d) => ({ ...d, [field]: value }));
+  const enterSaves = (field: TextField) => (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {
       event.preventDefault();
       commit(field);
@@ -178,6 +180,25 @@ export function MilestoneDetailsFields({
             onBlur={() => commit("note")}
           />
           <FieldError status={status.note} />
+        </div>
+        <div className={styles.fieldGroup}>
+          <span id={`${id}-fy`} className={styles.fieldLabel}>
+            For you
+            <Status status={status.forYou} />
+          </span>
+          <div className={styles.switchRow}>
+            <span id={`${id}-fy-help`}>{details.forYou ? "Guests see it tagged For you, with a reminder a week before." : "Off. Turn on for something guests need to do."}</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={details.forYou}
+              aria-labelledby={`${id}-fy`}
+              aria-describedby={`${id}-fy-help`}
+              className={styles.switch}
+              onClick={() => onSave("forYou", !details.forYou)}
+            />
+          </div>
+          <FieldError status={status.forYou} />
         </div>
         <p id={`${id}-note-help`} className={styles.fieldHelp}>
           Guests see these with {title} once you publish.

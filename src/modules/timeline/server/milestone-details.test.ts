@@ -46,6 +46,18 @@ test('merge: other keys stay, empty values clear, an emptied item is dropped', a
   assert.throws(() => mergeMilestoneDetails({}, 'c', { time: '25:00' }), /Invalid event time/);
 });
 
+test('merge: For you is a flag in the same item, stored only when on', async () => {
+  const { mergeMilestoneDetails } = await import('./master3-settings');
+  const start = validateMaster3ProjectSettings({ items: { a: { final: true, note: 'Reply by post.' } } });
+  const on = mergeMilestoneDetails(start, 'a', { forYou: true });
+  assert.deepEqual(on.items?.a, { final: true, note: 'Reply by post.', forYou: true });
+  const off = mergeMilestoneDetails(on, 'a', { forYou: false });
+  assert.deepEqual(off.items?.a, { final: true, note: 'Reply by post.' });
+  assert.equal(mergeMilestoneDetails({}, 'b', { forYou: false }).items, undefined);
+  assert.deepEqual(mergeMilestoneDetails({}, 'b', { forYou: true }), { items: { b: { forYou: true } } });
+  assert.throws(() => mergeMilestoneDetails({}, 'b', { forYou: 'yes' as never }), /Invalid milestone details/);
+});
+
 test('store: owner-scoped, plan-scoped, atomic merge into the existing settings row', async () => {
   const { createMaster3SettingsStore } = await import('./master3-settings');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'timeline-milestone-details-'));

@@ -34,3 +34,23 @@ Source: `design-refs/timeline-master-4` (M4-Core, M4-System, m4.css). Master 4 r
 - Time, place and a note for guests are optional per milestone, stored in the plan's existing presentation settings (`timeline_project_presentation.settings_json`, keyed by milestone id). No new column.
 - The day panel takes the final milestone's time and place, else the plan-wide place from the older settings. Other milestones show "2pm · Place" on their row, before the note.
 - Notes are guest-visible, as Master 4 shows them to guests ("For you"). Publishing copies details only for the selected, shown milestones.
+
+## Presets: Launch and School
+
+- Picked by `m4VariantOf`: the plan's market setting first (`launch`, `school`, `wedding`, `event`), then the audience kind (`couple` is a wedding, `class` is a school year, `module` is plain). Weddings are unchanged.
+- Launch (M4-Launch): "A shared opening timeline", counts to opening day, "Opening day · Saturday", "Doors open at 10am", people follow along, owner column "Updates" with "news as you get ready".
+- Launch open (M4-Launch-Open): after opening day the hero reads "Open now at [place]", the panel is "Opened · [weekday]" with the place and a solid Get directions, and no calendar.
+- School (M4-School, M4-Phone-School): counts to the next date ("After that" band), "The school year", "Aug 2026 – Jun 2027", dates pass on their own ("3 of 13 dates passed", status "Passed"), parents follow, "Parent updates", no place under the phone hero. Add to calendar adds every date to come; on the shared page it subscribes to the page's own feed so changes reach guests. After the last date, guests see "Next year" when the owner set one; an owner "during" window (exams) holds its heading and hides it.
+- Not built from the design: Launch open's "Stay in touch" opt-in to hear from the shop directly. It needs a consent model and sender the backend does not have, so the page keeps the timeline's closing note instead. Opening hours have no field yet.
+
+## For you
+
+- Each milestone has a For you switch in the editor, beside time, place and note. Stored as `forYou: true` in the same presentation `settings_json` item; off removes the key. No migration.
+
+## Other surfaces on Master 4
+
+- Current preview: `M4Timeline` as the guest with `privatePreview` (no calendar, no follow, no share).
+- Audience studio: the owner view in the canvas (Edit opens the settings form below), plus the phone preview.
+- `TimelinePhonePreview`: the guest view in a 390px frame.
+- `/s/[token]` loading: `M4Skeleton`, blocks on the M4 grid. OG image: M4 type and layout; data-free unless the owner opted in.
+- Follow confirm and unsubscribe: `M4ActionPage` frame with the follow action in M4's look.

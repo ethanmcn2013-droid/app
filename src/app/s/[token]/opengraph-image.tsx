@@ -3,38 +3,38 @@ import path from "node:path";
 import { ImageResponse } from "next/og";
 import { resolveAudienceTimeline } from "@/modules/timeline/server/audience-timeline";
 import { master3SocialDetails } from "@/modules/timeline/lib/master3-social";
+import { m4VariantOf } from "@/modules/timeline/components/m4/m4-model";
 
 /**
- * The social card for every bearer-link timeline (`/s/[token]`).
+ * The social card for every bearer-link timeline (`/s/[token]`), in Master 4's
+ * type and layout: the "timeline." mark, the name at display size, the big
+ * countdown beside its two-line unit, and the date under a hairline.
  *
  * Data-free by default. Only a live public share with the owner's explicit
- * socialDetails opt-in can show its approved title and primary date. Venue
- * names additionally require locationConsent; addresses, notes and milestone
- * details never enter the card. The default uses the product's typography
- * and rail motif without timeline-specific content.
- * Values are the design-system tokens flattened to literals; satori cannot
- * read CSS custom properties.
+ * socialDetails opt-in can show its approved title and primary date (and the
+ * countdown, which is that date counted from today). Venue names additionally
+ * require locationConsent; addresses, notes, milestone titles and the
+ * primary date's own label never enter the card. The default card keeps the
+ * same layout with no timeline content: the mark, a sentence and the rail.
  *
- * The miniature rail is drawn with the artifact's real grammar: ink fill to
- * the completed frontier (never past it), solid beads for what is settled, a
- * hairline future, one indigo target for the next milestone, and a Today
- * dash riding the same line.
+ * Values are Master 4's light roles flattened to literals; satori cannot read
+ * CSS custom properties.
  */
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
-export const alt =
-  "A shared timeline — milestones on a single line, from Signal Studio";
+export const alt = "A shared timeline, from Signal Studio";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const INK = "#111111"; // ds-allow: satori renders outside the CSS var scope — SDS --ink flattened.
-const INK_SOFT = "#3f3f46"; // ds-allow: SDS --ink-soft flattened for satori.
-const INK_FAINT = "#71717a"; // ds-allow: SDS --ink-faint flattened for satori.
-const INK_GHOST = "#d4d4d8"; // ds-allow: SDS --ink-ghost flattened for satori.
-const ACCENT = "#4f46e5"; // ds-allow: SDS --accent flattened for satori.
-const PAPER = "#ffffff"; // ds-allow: SDS --paper flattened for satori.
+const INK = "#0E0E12"; // ds-allow: M4 --ink flattened for satori.
+const INK_2 = "#55555E"; // ds-allow: M4 --ink-2 flattened for satori.
+const LINE = "#E6E6EA"; // ds-allow: M4 --line flattened for satori.
+const EDGE_SOFT = "#C6C6CE"; // ds-allow: M4 --edge-soft flattened for satori.
+const ACCENT = "#4B3DF2"; // ds-allow: M4 --accent flattened for satori.
+const ACCENT_SOFT = "#E4E1FD"; // ds-allow: M4 --accent-soft flattened for satori.
+const BG = "#FFFFFF"; // ds-allow: M4 --bg flattened for satori.
 
 function geistFont(file: string): Promise<Buffer> {
   // process.cwd(), not import.meta.url: the bundler relocates compiled route
@@ -44,215 +44,103 @@ function geistFont(file: string): Promise<Buffer> {
   );
 }
 
+const DAY = 86_400_000;
+const dayOf = (value: string) => Date.parse(`${value}T00:00:00Z`);
+
 export default async function SharedTimelineOpenGraphImage({
   params,
 }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const result = await resolveAudienceTimeline(token);
   const details = result.kind === "ok" ? master3SocialDetails(result.dto) : null;
-  const [sans, sansSemi, mono] = await Promise.all([
-    geistFont("geist-sans/Geist-Medium.ttf"),
+  const [sans, sansSemi] = await Promise.all([
+    geistFont("geist-sans/Geist-Regular.ttf"),
     geistFont("geist-sans/Geist-SemiBold.ttf"),
-    geistFont("geist-mono/GeistMono-Medium.ttf"),
   ]);
-
-  if (details) return new ImageResponse(
-    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column",
-      padding: "60px 72px", background: "#FFFFFF", color: "#0E0E12", fontFamily: "GeistSans" }}>
-      <div style={{ display: "flex", fontSize: 30, fontWeight: 600 }}>timeline<span style={{ color: "#4B3DF2" }}>.</span></div>
-      <div style={{ display: "flex", marginTop: 86, fontSize: details.title.length > 45 ? 54 : 76,
-        fontWeight: 600, lineHeight: 1.08, letterSpacing: "-0.04em" }}>{details.title}</div>
-      {details.date ? <div style={{ display: "flex", marginTop: 30, fontSize: 32 }}>{details.date}</div> : null}
-      {details.place ? <div style={{ display: "flex", marginTop: 12, fontSize: 26, color: "#55555E" }}>{details.place}</div> : null}
-      <div style={{ display: "flex", marginTop: "auto", paddingTop: 24, borderTop: "1px solid #E6E6EA",
-        justifyContent: "space-between", color: "#55555E", fontSize: 22 }}>
-        <span>A shared timeline</span><span>Made with signal.</span>
-      </div>
-    </div>,
-    { ...size, headers: { "Cache-Control": "private, no-store, max-age=0", "Referrer-Policy": "no-referrer" },
-      fonts: [{ name: "GeistSans", data: sans, weight: 500, style: "normal" },
-        { name: "GeistSans", data: sansSemi, weight: 600, style: "normal" }] },
-  );
-
-  const railY = 430;
-  const dot = (
-    left: number,
-    kind: "complete" | "upcoming" | "target",
-  ) => {
-    if (kind === "target") {
-      // The next milestone at full strength: a solid indigo mark, no hollow.
-      return (
-        <div
-          style={{
-            position: "absolute",
-            top: railY - 13,
-            left: left - 13,
-            width: 26,
-            height: 26,
-            borderRadius: 999,
-            background: ACCENT,
-            display: "flex",
-          }}
-        />
-      );
-    }
-    const complete = kind === "complete";
-    return (
-      <div
-        style={{
-          position: "absolute",
-          top: complete ? railY - 9 : railY - 8,
-          left: left - (complete ? 9 : 8),
-          width: complete ? 18 : 16,
-          height: complete ? 18 : 16,
-          borderRadius: 999,
-          border: `2px solid ${complete ? INK : INK_FAINT}`,
-          background: complete ? INK : PAPER,
-        }}
-      />
-    );
+  const options = {
+    ...size,
+    headers: { "Cache-Control": "private, no-store, max-age=0", "Referrer-Policy": "no-referrer" },
+    fonts: [
+      { name: "Geist", data: sans, weight: 400 as const, style: "normal" as const },
+      { name: "Geist", data: sansSemi, weight: 600 as const, style: "normal" as const },
+    ],
   };
 
+  const mark = (
+    <div style={{ display: "flex", alignItems: "baseline", fontSize: 30, fontWeight: 600, letterSpacing: "-0.045em" }}>
+      timeline<span style={{ color: ACCENT }}>.</span>
+    </div>
+  );
+  const footer = (
+    <div style={{ display: "flex", justifyContent: "space-between", marginTop: "auto", paddingTop: 22,
+      borderTop: `1px solid ${LINE}`, fontSize: 22, color: INK_2 }}>
+      <span>A shared timeline</span>
+      <span style={{ display: "flex", alignItems: "baseline", gap: 6 }}>Made with <span style={{ fontWeight: 600, color: INK, letterSpacing: "-0.04em" }}>signal<span style={{ color: ACCENT }}>.</span></span></span>
+    </div>
+  );
+
+  if (details && result.kind === "ok") {
+    const dto = result.dto;
+    const variant = m4VariantOf(dto);
+    // The countdown counts only to the approved primary date, from today.
+    const days = dto.primaryDate ? Math.round((dayOf(dto.primaryDate.date) - dayOf(dto.today)) / DAY) : null;
+    const unitNoun = variant === "wedding" ? "the wedding day" : variant === "launch" ? "opening day" : "the day";
+    const eyebrow = variant === "wedding" ? "A shared wedding timeline" : variant === "launch" ? "A shared opening timeline" : "A shared timeline";
+    const titleSize = details.title.length > 34 ? 56 : details.title.length > 22 ? 68 : 80;
+    return new ImageResponse(
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column",
+        padding: "52px 72px 48px", background: BG, color: INK, fontFamily: "Geist" }}>
+        {mark}
+        <div style={{ display: "flex", marginTop: 44, fontSize: 18, fontWeight: 600, letterSpacing: "0.14em", textTransform: "uppercase", color: INK_2 }}>{eyebrow}</div>
+        <div style={{ display: "flex", marginTop: 12, fontSize: titleSize, fontWeight: 600, lineHeight: 1.02, letterSpacing: "-0.04em" }}>{details.title}</div>
+        {days !== null && days >= 0 ? (
+          <div style={{ display: "flex", alignItems: "flex-end", gap: 22, marginTop: 22 }}>
+            <div style={{ display: "flex", fontSize: days === 0 ? 120 : 150, lineHeight: 0.8, fontWeight: 600, letterSpacing: "-0.06em", marginLeft: -6 }}>{days === 0 ? "Today" : String(days)}</div>
+            <div style={{ display: "flex", flexDirection: "column", paddingBottom: 2, fontSize: 28, lineHeight: 1.2, letterSpacing: "-0.02em" }}>
+              <span>{days === 0 ? "is" : days === 1 ? "day until" : "days until"}</span>
+              <span>{unitNoun}</span>
+            </div>
+          </div>
+        ) : null}
+        <div style={{ display: "flex", flexDirection: "column", marginTop: "auto" }}>
+          {details.date ? <div style={{ display: "flex", fontSize: 30, fontWeight: 600, letterSpacing: "-0.02em" }}>{details.date}</div> : null}
+          {details.place ? <div style={{ display: "flex", marginTop: 6, fontSize: 24, color: INK_2 }}>{details.place}</div> : null}
+          <div style={{ display: "flex", marginTop: 22 }}>{footer}</div>
+        </div>
+      </div>,
+      options,
+    );
+  }
+
+  // Default: the same frame, no timeline content. The rail in Master 4's
+  // grammar: travelled line, settled dots, the accent Next with its halo,
+  // open dots after it, and the final ring.
+  const railY = 392;
+  const xs = [96, 330, 564, 798, 1032];
   return new ImageResponse(
-    (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          background: PAPER,
-          color: INK,
-          fontFamily: "GeistSans",
-          padding: "64px 80px",
-        }}
-      >
-        {/* Wordmark: lowercase, tight, one indigo dot. */}
-        <div style={{ display: "flex", alignItems: "baseline" }}>
-          <div
-            style={{
-              fontSize: 44,
-              fontWeight: 600,
-              letterSpacing: "-0.05em",
-              lineHeight: 1,
-            }}
-          >
-            timeline
-          </div>
-          <div
-            style={{
-              width: 12,
-              height: 12,
-              marginLeft: 5,
-              borderRadius: 999,
-              background: ACCENT,
-            }}
-          />
-        </div>
-
-        {/* Headline in the artifact display register. */}
-        <div
-          style={{
-            marginTop: 48,
-            fontSize: 88,
-            fontWeight: 600,
-            letterSpacing: "-0.055em",
-            lineHeight: 0.95,
-            maxWidth: 1020,
-            color: INK,
-          }}
-        >
-          A shared timeline.
-        </div>
-
-        {/* The rail motif — the artifact's own grammar in miniature. */}
-        <div
-          style={{
-            position: "absolute",
-            top: railY,
-            left: 80,
-            width: 1040,
-            height: 1,
-            background: INK_GHOST,
-            display: "flex",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            top: railY - 1,
-            left: 80,
-            width: 330,
-            height: 3,
-            background: INK,
-            display: "flex",
-          }}
-        />
-        {dot(120, "complete")}
-        {dot(410, "complete")}
-        {dot(620, "target")}
-        {dot(846, "upcoming")}
-        {dot(1056, "upcoming")}
-        {/* Today rides the same line, between the frontier and the target. */}
-        <div
-          style={{
-            position: "absolute",
-            top: railY - 16,
-            left: 508,
-            width: 2,
-            height: 32,
-            background: INK_SOFT,
-            display: "flex",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            top: railY - 52,
-            left: 470,
-            fontFamily: "GeistMono",
-            fontSize: 22,
-            color: INK_FAINT,
-            display: "flex",
-          }}
-        >
-          Today
-        </div>
-
-        {/* Footer register: what this is, and where it came from. */}
-        <div
-          style={{
-            position: "absolute",
-            left: 80,
-            right: 80,
-            bottom: 56,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            borderTop: `1px solid rgba(17, 17, 17, 0.1)`,
-            paddingTop: 28,
-            fontFamily: "GeistMono",
-            fontSize: 22,
-            color: INK_FAINT,
-          }}
-        >
-          <div style={{ display: "flex" }}>
-            Every decision on the way to the day
-          </div>
-          <div style={{ display: "flex", color: INK_SOFT }}>
-            Made with Signal Timeline
-          </div>
-        </div>
+    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column",
+      padding: "52px 72px 48px", background: BG, color: INK, fontFamily: "Geist", position: "relative" }}>
+      {mark}
+      <div style={{ display: "flex", marginTop: 72, fontSize: 80, fontWeight: 600, lineHeight: 1, letterSpacing: "-0.045em" }}>
+        A shared timeline.
       </div>
-    ),
-    {
-      ...size,
-      headers: { "Cache-Control": "private, no-store, max-age=0", "Referrer-Policy": "no-referrer" },
-      fonts: [
-        { name: "GeistSans", data: sans, weight: 500, style: "normal" },
-        { name: "GeistSans", data: sansSemi, weight: 600, style: "normal" },
-        { name: "GeistMono", data: mono, weight: 500, style: "normal" },
-      ],
-    },
+      <div style={{ display: "flex", marginTop: 18, fontSize: 28, color: INK_2 }}>The dates that matter, on one line.</div>
+      <div style={{ position: "absolute", left: xs[0], top: railY, width: xs[4] - xs[0], height: 1, background: EDGE_SOFT, display: "flex" }} />
+      <div style={{ position: "absolute", left: xs[0], top: railY - 1, width: 380, height: 3, background: INK, display: "flex" }} />
+      {xs.map((x, i) => {
+        const settled = i < 2;
+        const next = i === 2;
+        const last = i === 4;
+        const d = next ? 20 : last ? 22 : 14;
+        return (
+          <div key={x} style={{ position: "absolute", left: x - d / 2, top: railY - d / 2 + 0.5, width: d, height: d, borderRadius: 999, display: "flex",
+            background: settled ? INK : next ? ACCENT : BG,
+            border: settled || next ? "none" : `${last ? 2 : 1.5}px solid ${last ? INK : EDGE_SOFT}`,
+            boxShadow: next ? `0 0 0 8px ${ACCENT_SOFT}` : "none" }} />
+        );
+      })}
+      {footer}
+    </div>,
+    options,
   );
 }

@@ -202,12 +202,12 @@ export function AudienceManager({
               </label>
               <label className="text-sm font-medium text-ink-soft">
                 Owner display label <span className="font-normal text-ink-quiet">(optional)</span>
-                <input className={`${fieldClass} mt-1.5`} name="ownerDisplayLabel" maxLength={80} placeholder="Shared by Dr Byrne" />
+                <input className={`${fieldClass} mt-1.5`} name="ownerDisplayLabel" maxLength={80} placeholder="Mara & Finn" />
               </label>
               <div className="grid grid-cols-[1fr_9rem] gap-2">
                 <label className="text-sm font-medium text-ink-soft">
                   Primary date label
-                  <input className={`${fieldClass} mt-1.5`} name="primaryDateLabel" maxLength={40} placeholder="Exam" />
+                  <input className={`${fieldClass} mt-1.5`} name="primaryDateLabel" maxLength={40} placeholder="The wedding day" />
                 </label>
                 <label className="text-sm font-medium text-ink-soft">
                   Date

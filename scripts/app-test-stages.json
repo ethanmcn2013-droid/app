@@ -83,7 +83,7 @@
     "src/server/share-revocation-contract.test.mjs",
     "src/modules/timeline/server/qualified-view-security.test.mjs",
     "src/modules/timeline/server/timeline-provisioning-contract.test.mjs",
-    "src/modules/timeline/components/artifact/timeline-artifact-contract.test.mjs"
+    "src/modules/timeline/components/m4/m4-contract.test.mjs"
   ],
   [
     "node",

@@ -1,33 +1,34 @@
 "use client";
 import Link from "next/link";
+import { useMemo } from "react";
 import type { AudienceTimelineDto } from "@/modules/timeline/lib/audience-timeline";
-import { master3TimelineTitle } from "@/modules/timeline/lib/master3-labels";
-import {
-  TimelineArtifact,
-  TimelinePhonePreview,
-} from "@/modules/timeline/components/artifact";
+import { TimelinePhonePreview } from "@/modules/timeline/components/artifact/timeline-phone-preview";
+import { M4Brand, M4Timeline } from "@/modules/timeline/components/m4/m4-timeline";
+import type { M4Options } from "@/modules/timeline/components/m4/m4-model";
 import { effectivePublicationState, publicationStateLabel } from "@/modules/timeline/lib/format";
 import type { presentViewerCount } from "@/modules/timeline/lib/viewer-count";
 import styles from "./artifact-studio.module.css";
 
+/**
+ * One published page, for its owner: the page itself in Master 4's owner view
+ * (Preview as a guest, Edit, Guest updates), the facts about it, and the same
+ * page at a phone's width. Only the owner's controls sit outside the page.
+ * The page's h1 is the timeline's own name, inside M4Timeline.
+ */
 export function TimelineArtifactStudio({
   publication,
   timeline,
   managerHref,
   timelinesHref,
-  guestPreviewHref,
   followerCount,
   settingsAvailable,
-  saveReferralAction,
 }: {
   publication: { state: string; activeShareCount: number; milestoneCount: number; views: ReturnType<typeof presentViewerCount> };
   timeline: AudienceTimelineDto;
   managerHref: string;
   timelinesHref: string;
-  guestPreviewHref: string;
   followerCount?: number;
   settingsAvailable: boolean;
-  saveReferralAction?: (enabled: boolean) => Promise<void>;
 }) {
   function openSettings() {
     const settings = document.getElementById("timeline-presentation-settings");
@@ -39,91 +40,61 @@ export function TimelineArtifactStudio({
   const live = publication.state === "published" && publication.activeShareCount > 0;
   // Already floor/coarsen the aggregate on the server; do not serialize raw view counts.
   const views = publication.views;
+  const options = useMemo<M4Options>(
+    () => ({ viewer: "owner", shared: live, followers: live ? followerCount ?? null : null }),
+    [live, followerCount],
+  );
 
   return (
     <div data-timeline-module className={styles.studio}>
       <div className={styles.topline}>
-        <Link className={styles.back} href={managerHref}>
+        <Link className={styles.back} href={timelinesHref}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="m12 19-7-7 7-7" />
             <path d="M19 12H5" />
           </svg>
           Shared pages
         </Link>
-        <span className={styles.status} data-live={live ? "true" : undefined}>
-          {publicationStateLabel(effectivePublicationState(publication))}
-        </span>
+        <div className={styles.toplineRight}>
+          <dl className={styles.stats} aria-label="Shared page details">
+            <div>
+              <dt>Views</dt>
+              {views.state === "shown" ? (
+                <dd>{views.countLabel}{views.lastViewedLabel ? <span className={styles.statNote}> · last opened in {views.lastViewedLabel}</span> : null}</dd>
+              ) : (
+                <dd className={styles.statNote}>{views.note}</dd>
+              )}
+            </div>
+            <div>
+              <dt>Milestones shared</dt>
+              <dd>{publication.milestoneCount}</dd>
+            </div>
+          </dl>
+          <span className={styles.status} data-live={live ? "true" : undefined}>
+            {publicationStateLabel(effectivePublicationState(publication))}
+          </span>
+          <Link className={styles.manage} href={managerHref}>Manage sharing</Link>
+        </div>
       </div>
 
-      <header className={styles.intro}>
-        <div>
-          <p className={styles.eyebrow}>Your shared page</p>
-          <h1>Your timeline, with the controls you need.</h1>
-        </div>
-        <p className={styles.introCopy}>
-          Edit the details guests can see, manage sharing and check email followers.
-          The phone preview below shows the guest view without owner controls.
-        </p>
-      </header>
-
-      <dl className={styles.stats} aria-label="Timeline publication details">
-        <div className={styles.stat}>
-          <dt className={styles.statLabel}>Views</dt>
-          {views.state === "shown" ? (
-            <dd className={styles.statValue}>
-              {views.countLabel}
-              {views.lastViewedLabel ? (
-                <p className={styles.statNote}>Last opened in {views.lastViewedLabel}.</p>
-              ) : null}
-            </dd>
-          ) : (
-            <dd className={styles.statNote}>{views.note}</dd>
-          )}
-        </div>
-        <div className={styles.stat}>
-          <dt className={styles.statLabel}>Milestones shared</dt>
-          <dd className={styles.statValue}>{publication.milestoneCount}</dd>
-        </div>
-      </dl>
-
-      <section aria-labelledby="artifact-canvas-heading">
-        <div className={styles.sectionHeader}>
-          <div>
-            <p className={styles.sectionIndex}>On a large screen</p>
-            <h2 id="artifact-canvas-heading">The full timeline</h2>
-          </div>
-          <Link className={styles.manageLink} href={managerHref}>
-            Manage milestones and link
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M5 12h14" />
-              <path d="m12 5 7 7-7 7" />
-            </svg>
-          </Link>
-        </div>
-        <div className={styles.canvas}>
-          <TimelineArtifact timeline={timeline} embedded owner={{
-            initial: master3TimelineTitle(timeline).slice(0, 1),
-            ...(settingsAvailable ? { onEdit: openSettings } : { editHref: managerHref }),
-            menu: [...(settingsAvailable ? [{ label: "Timeline details", onSelect: openSettings }] : []), { label: "Preview as guest", href: guestPreviewHref }, { label: "Manage sharing", href: managerHref }, { label: "Your timelines", href: timelinesHref }],
-            ...(followerCount !== undefined ? { followerCount } : {}),
-            ...(saveReferralAction ? { referral: { enabled: timeline.presentation?.referral !== false, save: saveReferralAction } } : {}),
-          }} />
-        </div>
-      </section>
+      <div className={styles.canvas}>
+        <M4Timeline
+          dto={timeline}
+          options={options}
+          viewSwitch={<M4Brand />}
+          onEdit={settingsAvailable ? openSettings : null}
+          editHref={settingsAvailable ? null : managerHref}
+          previewNote="This is the shared page as guests see it. Nothing here can be changed by them."
+        />
+      </div>
 
       <section id="guest-phone-preview" className={styles.phoneSection} aria-labelledby="phone-preview-heading">
         <div className={styles.phoneCopy}>
-          <p className={styles.sectionIndex}>On a phone</p>
-          <h2 id="phone-preview-heading">The guest view, on a phone.</h2>
-          <p>
-            This is the responsive guest view. Scroll it and open milestones
-            without the owner controls above.
-          </p>
+          <h2 id="phone-preview-heading">On a phone</h2>
+          <p>The guest view at a phone’s width, the way most guests open it. Scroll it and try the controls.</p>
           <p className={styles.phoneNote}>Previewing never adds a view.</p>
         </div>
-        <div className={styles.deviceStage}>
-          <TimelinePhonePreview timeline={timeline} label="Guest phone preview" />
-        </div>
+        <TimelinePhonePreview timeline={timeline} label="Guest phone preview" />
       </section>
     </div>
   );

@@ -1,287 +1,48 @@
+/*
+ * The owner's studio for one shared page. App v3 tokens for the frame; the
+ * page inside is Master 4 and carries its own roles (m4.module.css).
+ */
 .studio {
-  /* System tokens, not private mixes: the 97.5% / 92% / 14% blends read as
-     the system values to the eye; naming them --ink / --ink-soft / --hairline
-     keeps this page in the family (Wave 3, 2026-07-29). */
-  --x-timeline-studio-ink: var(--ink);
-  --x-timeline-studio-soft: var(--ink-soft);
-  --x-timeline-studio-faint: var(--ink-faint);
-  --x-timeline-studio-line: var(--hairline);
-  flex: 1 1 auto;
-  min-height: 0;
-  min-width: 0;
-  height: 100%;
-  overflow-x: clip;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  padding: clamp(1.25rem, 3vw, 3rem);
-  color: var(--x-timeline-studio-ink);
+  flex: 1 1 auto; min-height: 0; min-width: 0; height: 100%;
+  overflow-x: clip; overflow-y: auto; overscroll-behavior-y: contain;
+  background: var(--v3-canvas); color: var(--v3-text);
 }
 
 .topline {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  max-width: 92rem;
-  margin-inline: auto;
-  padding-block-end: 1rem;
-  border-block-end: 1px solid var(--x-timeline-studio-line);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px;
+  padding: 12px 24px; border-bottom: 1px solid var(--v3-border);
 }
+.toplineRight { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
 
-.back,
-.manageLink {
-  min-height: 2.75rem;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--x-timeline-studio-soft);
-  font-size: var(--text-body-sm);
-  text-decoration: none;
+.back, .manage {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 8px; margin: 0 -8px;
+  border-radius: 6px; font-size: 13px; color: var(--v3-text-2); text-decoration: none;
 }
+.manage { margin: 0; color: var(--v3-accent); text-decoration: underline; text-underline-offset: 3px; }
+.back:hover, .manage:hover { background: var(--v3-hover); color: var(--v3-text); }
+.back:focus-visible, .manage:focus-visible { outline: 2px solid var(--v3-accent); outline-offset: 2px; }
 
-.back:hover,
-.manageLink:hover {
-  color: var(--x-timeline-studio-ink);
-}
+.stats { display: flex; gap: 24px; margin: 0; }
+.stats > div { display: flex; align-items: baseline; gap: 8px; }
+.stats dt { font-size: 12px; color: var(--v3-text-3); }
+.stats dd { margin: 0; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--v3-text); }
+.statNote { font-weight: 400; color: var(--v3-text-2); }
 
-.back:focus-visible,
-.manageLink:focus-visible {
-  outline: 2px solid var(--x-accent-focus, var(--accent));
-  outline-offset: 3px;
-}
+.status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--v3-text-2); }
+.status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--v3-text-3); }
+.status[data-live="true"]::before { background: var(--v3-accent); }
 
-/* v3: labels are sentence case in the page's own face, never mono caps. */
-.eyebrow,
-.status,
-.statLabel,
-.sectionIndex,
-.phoneNote {
-  font-size: 12.5px;
-  font-weight: 500;
-  letter-spacing: 0;
-}
-
-.status {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  color: var(--x-timeline-studio-faint);
-}
-
-.status::before {
-  content: "";
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: var(--radius-pill);
-  background: var(--ink-ghost);
-}
-
-.status[data-live="true"]::before {
-  background: var(--accent);
-}
-
-.intro {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(18rem, 0.75fr);
-  gap: clamp(2rem, 6vw, 7rem);
-  align-items: end;
-  max-width: 92rem;
-  margin: clamp(3.5rem, 8vw, 7rem) auto clamp(3rem, 6vw, 5rem);
-}
-
-.eyebrow,
-.sectionIndex,
-.phoneNote,
-.statLabel {
-  margin: 0;
-  color: var(--x-timeline-studio-faint);
-}
-
-.intro h1 {
-  max-width: 11ch;
-  margin: 0.8rem 0 0;
-  /* The artifact display register (globals.css --x-artifact-*), ratified
-     once instead of a re-typed clamp per surface. */
-  font-size: var(--x-artifact-display);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--x-artifact-display-tracking);
-  line-height: var(--x-artifact-display-leading);
-  text-wrap: balance;
-}
-
-.introCopy {
-  max-width: 32rem;
-  margin: 0;
-  color: var(--x-timeline-studio-soft);
-  font-size: clamp(1rem, 1.4vw, 1.2rem);
-  line-height: 1.65;
-  text-wrap: pretty;
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  max-width: 92rem;
-  margin-inline: auto;
-  border-block: 1px solid var(--x-timeline-studio-line);
-}
-
-.stat {
-  min-height: 8rem;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 1.15rem 1.25rem;
-  border-inline-end: 1px solid var(--x-timeline-studio-line);
-}
-
-.stat:first-child {
-  padding-inline-start: 0;
-}
-
-.stat:last-child {
-  border-inline-end: 0;
-}
-
-.statValue {
-  color: var(--x-timeline-studio-ink);
-  font-size: clamp(1.55rem, 2.4vw, 2.5rem);
-  font-weight: var(--weight-medium);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.045em;
-  line-height: 1;
-}
-
-/* The withheld view count and the coarsened month both read as prose, not as a
-   number that failed to load. */
-.statNote {
-  margin: 0.55rem 0 0;
-  max-width: 34ch;
-  color: var(--x-timeline-studio-faint);
-  font-size: var(--text-small, 0.8125rem);
-  line-height: 1.45;
-}
-
-.sectionHeader {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 2rem;
-  max-width: 92rem;
-  margin: clamp(4rem, 8vw, 7rem) auto 1.25rem;
-}
-
-.sectionHeader h2 {
-  margin: 0.55rem 0 0;
-  font-size: clamp(1.8rem, 3vw, 3rem);
-  font-weight: var(--weight-semibold);
-  letter-spacing: -0.045em;
-}
-
-.canvas {
-  max-width: 92rem;
-  margin-inline: auto;
-  overflow: hidden;
-  border: 1px solid var(--x-timeline-studio-line);
-  border-radius: 1.25rem;
-  background: var(--paper);
-  box-shadow: 0 1.5rem 4rem rgb(24 24 20 / 7%);
-}
+.canvas { border-bottom: 1px solid var(--v3-border); }
 
 .phoneSection {
-  display: grid;
-  grid-template-columns: minmax(16rem, 0.65fr) minmax(20rem, 1.35fr);
-  align-items: center;
-  gap: clamp(2.5rem, 8vw, 8rem);
-  max-width: 72rem;
-  margin: clamp(5rem, 10vw, 9rem) auto clamp(3rem, 8vw, 7rem);
+  display: grid; grid-template-columns: minmax(14rem, 22rem) auto; justify-content: center; align-items: center;
+  gap: 64px; padding: 64px 24px 80px;
 }
+.phoneCopy h2 { margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--v3-text-2); }
+.phoneCopy p { margin: 12px 0 0; font-size: 15px; line-height: 22px; color: var(--v3-text); }
+.phoneCopy .phoneNote { font-size: 13px; line-height: 18px; color: var(--v3-text-2); }
 
-.phoneCopy h2 {
-  max-width: 9ch;
-  margin: 0.75rem 0 0;
-  font-size: clamp(2.5rem, 5vw, 5rem);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--x-artifact-display-tracking);
-  line-height: 0.92;
-}
-
-.phoneCopy > p:not(.sectionIndex):not(.phoneNote) {
-  max-width: 29rem;
-  margin: 1.5rem 0 0;
-  color: var(--x-timeline-studio-soft);
-  line-height: 1.65;
-}
-
-.phoneNote {
-  margin-block-start: 2rem;
-}
-
-.deviceStage {
-  display: grid;
-  place-items: center;
-  min-width: 0;
-  padding: clamp(1.5rem, 5vw, 4rem);
-  border: 1px solid var(--x-timeline-studio-line);
-  border-radius: 1.5rem;
-  background: color-mix(in srgb, var(--paper-deep) 98.5%, var(--ink));
-}
-
-@media (max-width: 900px) {
-  .intro,
-  .phoneSection {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .introCopy {
-    max-width: 40rem;
-  }
-
-  .phoneCopy {
-    text-align: center;
-  }
-
-  .phoneCopy h2,
-  .phoneCopy > p:not(.sectionIndex):not(.phoneNote) {
-    margin-inline: auto;
-  }
-}
-
-@media (max-width: 640px) {
-  .studio {
-    padding-inline: 1rem;
-  }
-
-  .topline {
-    align-items: flex-start;
-  }
-
-  .stats {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .stat,
-  .stat:first-child {
-    min-height: 6.25rem;
-    padding-inline: 0;
-    border-inline-end: 0;
-    border-block-end: 1px solid var(--x-timeline-studio-line);
-  }
-
-  .stat:last-child {
-    border-block-end: 0;
-  }
-
-  .sectionHeader {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-
-  .deviceStage {
-    margin-inline: -1rem;
-    padding: 1rem;
-    border-inline: 0;
-    border-radius: 0;
-  }
+@media (max-width: 760px) {
+  .topline { padding: 12px 16px; }
+  .phoneSection { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 40px 16px 56px; justify-items: center; }
 }
