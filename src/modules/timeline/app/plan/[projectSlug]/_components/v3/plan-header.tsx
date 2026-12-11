@@ -42,12 +42,14 @@ export function PlanHeader({
   statusLine,
   archived,
   shareLabel,
+  doneHref,
 }: {
   planName: string;
   viewSwitch: ReactNode;
+  doneHref?: string;
   keyNode: EffectiveNode | null;
   todayIso: string;
-  counts: { total: number; done: number };
+  counts: { done: number; active: number; hidden: number };
   previewHref: string;
   manageHref: string;
   onShare: () => void;
@@ -83,15 +85,22 @@ export function PlanHeader({
             </>
           ) : (
             <span>
-              {counts.total === 0
-                ? "No milestones yet"
-                : `${counts.total} ${counts.total === 1 ? "milestone" : "milestones"} · ${counts.done} done`}
+              {counts.active === 0
+                ? counts.hidden > 0
+                  ? `${counts.hidden} hidden from guests`
+                  : "No milestones yet"
+                : `${counts.done} of ${counts.active} ${counts.active === 1 ? "milestone" : "milestones"} done${counts.hidden > 0 ? ` · ${counts.hidden} hidden` : ""}`}
             </span>
           )}
         </p>
       </div>
       <div className={styles.headActions}>
         <div className={styles.actions}>
+          {doneHref ? (
+            <Link href={doneHref} className={styles.button}>
+              Done
+            </Link>
+          ) : null}
           <Link href={previewHref} className={styles.button} title="Preview what guests see (P)" aria-label="Preview" aria-keyshortcuts="P">
             Preview
             <Kbd className={styles.kbdInline}>P</Kbd>

@@ -23,6 +23,12 @@ import {
   getProjectsForWorkspace,
 } from "@/modules/timeline/server/db/timeline-queries";
 import { loadProjectCatalogAction } from "@/server/actions/project-catalog";
+import { ownerProjectToTimelineDto } from "@/modules/timeline/lib/owner-artifact";
+import { demoProjectPresentation } from "@/modules/timeline/lib/roadmap/demo-data";
+import { master3Settings } from "@/modules/timeline/server/master3-settings";
+import { createOwnerGuestSummaryStore } from "@/modules/timeline/server/owner-guest-summary";
+import { db as timelineDb } from "@/modules/timeline/server/db/timeline-client";
+import { M4OwnerView } from "./_components/m4-owner-view";
 
 export async function generateMetadata({
   params,
@@ -30,7 +36,31 @@ export async function generateMetadata({
   params: Promise<{ projectSlug: string }>;
 }) {
   const { projectSlug } = await params;
-  return { title: `${projectSlug} · Timeline · Signal Studio` };
+  return { title: `${decodeURIComponent(projectSlug)} · Timeline · Signal Studio` };
+}
+
+/** Owner-entered presentation (place, times). Review reads its fixture, never the table. */
+async function presentationFor(workspaceSlug: string, projectSlug: string) {
+  if (isDemoMode()) return { settings: demoProjectPresentation(projectSlug), updatedAt: undefined };
+  try {
+    const [settings, updatedAt] = await Promise.all([
+      master3Settings.project(workspaceSlug, projectSlug),
+      master3Settings.projectUpdatedAt(workspaceSlug, projectSlug),
+    ]);
+    return { settings, updatedAt };
+  } catch {
+    return { settings: undefined, updatedAt: undefined };
+  }
+}
+
+/** Confirmed followers of the live link; null when unknown (review, no link, or a failed read). */
+async function followersFor(userId: string, workspaceSlug: string, publicationId: string | null): Promise<number | null> {
+  if (isDemoMode() || !publicationId) return null;
+  try {
+    return (await createOwnerGuestSummaryStore(timelineDb).read(userId, workspaceSlug, publicationId)).followerCount ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export const dynamic = "force-dynamic";
@@ -89,6 +119,8 @@ export default async function TimelineProjectPage({
     workspaceId?: string;
     planningPeriodId?: string;
     mode?: string;
+    /** `edit`: the editor. `guest`: the guest preview, in the app shell. */
+    view?: string;
   }>;
 }) {
   const { projectSlug } = await params;
@@ -127,7 +159,11 @@ export default async function TimelineProjectPage({
     planningPeriodId: context?.planningPeriodId,
   };
   const manageHref = withContext("/app/timeline/audience", queryContext, { project: project.slug });
-  const previewHref = withContext(`/app/timeline/${encodeURIComponent(project.slug)}/preview`, queryContext);
+  const planPath = `/app/timeline/${encodeURIComponent(project.slug)}`;
+  const previewHref = withContext(planPath, queryContext, { view: "guest" });
+  const editHref = withContext(planPath, queryContext, { view: "edit" });
+  const viewHref = withContext(planPath, queryContext);
+  const editing = requested.mode === "edit" || requested.view === "edit";
   const suiteProjectId = context?.workspaceId ?? workspace.suiteWorkspaceId ?? null;
   const tasksHref = suiteProjectId ? `/app/tasks?${new URLSearchParams({ workspaceId: suiteProjectId })}` : "/app/tasks";
   const overviewHref = suiteProjectId ? `/app/project?${new URLSearchParams({ workspaceId: suiteProjectId })}` : null;
@@ -172,6 +208,82 @@ export default async function TimelineProjectPage({
       }
     : null;
 
+  const viewSwitch = (
+    <TimelineTabs
+      key="view-switch"
+      current="project"
+      allHref={allHref}
+      project={{
+        id: suiteProjectId ?? workspace.slug,
+        name: workspace.name,
+        monogram: monogramOf(workspace.name),
+        href: buildTimelineProjectHref(project.slug, queryContext),
+      }}
+      sections={[
+        {
+          title: `Timelines in ${workspace.name}`,
+          options: projectOptions.map((option) => ({
+            key: `plan:${option.slug}`,
+            name: option.name,
+            href: buildTimelineProjectHref(option.slug, queryContext),
+            current: option.slug === project.slug,
+          })),
+        },
+        { title: "Other projects", options: otherProjects },
+      ]}
+    />
+  );
+
+  if (!editing) {
+    const [{ settings: presentationSettings, updatedAt: settingsUpdatedAt }, followers] = await Promise.all([
+      presentationFor(workspace.slug, project.slug),
+      followersFor(userId, workspace.slug, latestPublication?.state === "published" ? latestPublication.id : null),
+    ]);
+    const dto = ownerProjectToTimelineDto({
+      project,
+      workspace,
+      nodes: projectNodes,
+      now,
+      settings: { ownerDisplayLabel: null },
+      presentationSettings,
+      settingsUpdatedAt,
+    });
+    const shown = projectNodes.filter((node) => !node.hidden && node.audienceState !== "cancelled");
+    const shared = Boolean(publication && publication.state === "published" && publication.activeShareCount > 0);
+    return (
+      <div data-timeline-module className="flex min-h-0 w-full flex-1 flex-col">
+        <M4OwnerView
+          dto={dto}
+          options={{
+            viewer: "owner",
+            hiddenCount: projectNodes.filter((node) => node.hidden && node.audienceState !== "cancelled").length,
+            undatedCount: shown.filter((node) => !node.targetDate).length,
+            followers,
+            shared,
+          }}
+          viewSwitch={viewSwitch}
+          editHref={archived ? null : editHref}
+          startInPreview={requested.view === "guest"}
+          previewNote={
+            shared
+              ? "This is the plan as guests will see it. Your shared link updates when you publish changes."
+              : "This is how guests will see the plan once you share it."
+          }
+          share={{
+            workspaceSlug: workspace.slug,
+            planName: project.name,
+            todayIso,
+            publication,
+            manageHref,
+            previewHref,
+            canManage: workspace.ownerUserId === userId,
+            canPublish: !archived,
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div data-timeline-module className="flex min-h-0 w-full flex-1 flex-col">
       <PlanSurface
@@ -213,31 +325,8 @@ export default async function TimelineProjectPage({
         manageHref={manageHref}
         tasksHref={tasksHref}
         openFirstPanel={openFirstPanel}
-        viewSwitch={
-          <TimelineTabs
-            key="view-switch"
-            current="project"
-            allHref={allHref}
-            project={{
-              id: suiteProjectId ?? workspace.slug,
-              name: workspace.name,
-              monogram: monogramOf(workspace.name),
-              href: buildTimelineProjectHref(project.slug, queryContext),
-            }}
-            sections={[
-              {
-                title: `Timelines in ${workspace.name}`,
-                options: projectOptions.map((option) => ({
-                  key: `plan:${option.slug}`,
-                  name: option.name,
-                  href: buildTimelineProjectHref(option.slug, queryContext),
-                  current: option.slug === project.slug,
-                })),
-              },
-              { title: "Other projects", options: otherProjects },
-            ]}
-          />
-        }
+        viewSwitch={viewSwitch}
+        doneHref={viewHref}
       />
     </div>
   );

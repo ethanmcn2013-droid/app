@@ -46,5 +46,7 @@ export function isFloorPath(pathname: string): boolean {
 
 export function isBareChromePath(pathname: string): boolean {
   // v3 shell: Tasks now lives inside the shared sidebar and top bar.
-  return isBareArtifactPath(pathname) || isTimelinePreviewPath(pathname);
+  // The Timeline owner preview now renders inside the shell (founder QA,
+  // Dec 2026): it redirects to the plan's guest view.
+  return isBareArtifactPath(pathname);
 }

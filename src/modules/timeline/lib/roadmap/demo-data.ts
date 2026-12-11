@@ -1,4 +1,5 @@
 import type { Project, Task, Workspace } from "@/modules/timeline/server/db/timeline-schema";
+import type { Master3ProjectSettings } from "@/modules/timeline/lib/master3-presentation";
 import {
   REVIEW_PRIMARY_PROJECT,
   REVIEW_SUITE_FIXTURE,
@@ -1036,5 +1037,27 @@ function makeDemoTask(
     updatedAt: createdAt,
     completedAt: null,
     ...task,
+  };
+}
+
+/**
+ * Review-only presentation for the Mara & Finn plan: the owner-entered words
+ * Master 4's panel reads (place, the final milestone's start time). Invented
+ * venue details; review never reads the settings table.
+ */
+export function demoProjectPresentation(projectSlug: string): Master3ProjectSettings | undefined {
+  if (projectSlug !== REVIEW_PRIMARY_PROJECT.slug) return undefined;
+  return {
+    presentation: {
+      market: "wedding",
+      place: "The Orchard · Ballinvale",
+      address: "The Orchard, Ballinvale",
+      locationConsent: true,
+      venueNote: "Parking is behind the orchard wall. A shuttle leaves the village square at 1.15pm.",
+      onDayNote: "Smart dress. Children are very welcome.",
+    },
+    items: {
+      "demo-milestone-wedding-day": { final: true, time: "14:00" },
+    },
   };
 }

@@ -41,11 +41,12 @@ export type PlanNode = AnchorCandidate & {
   driftDetected: boolean;
 };
 
-export type PlanGroupKey = "now" | "next" | "later" | "undated" | "done" | "cancelled";
+export type PlanGroupKey = "late" | "now" | "next" | "later" | "undated" | "done" | "cancelled";
 
-export const PLAN_GROUP_ORDER: readonly PlanGroupKey[] = ["now", "next", "later", "undated", "done", "cancelled"];
+export const PLAN_GROUP_ORDER: readonly PlanGroupKey[] = ["late", "now", "next", "later", "undated", "done", "cancelled"];
 
 export const PLAN_GROUP_LABELS: Readonly<Record<PlanGroupKey, string>> = {
+  late: "Date passed",
   now: "Now",
   next: "Coming up",
   later: "Later",
@@ -65,10 +66,16 @@ export const AUDIENCE_STATE_WORDS: Readonly<Record<AudienceItemState, string>> =
 
 export const AUDIENCE_STATE_CHOICES: readonly AudienceItemState[] = ["covered", "now", "next", "later", "cancelled"];
 
-export function planGroupKey(node: Pick<PlanNode, "audienceState" | "targetDate">): PlanGroupKey {
+/**
+ * With `todayIso`, an open milestone whose date has passed reads "Date
+ * passed", never "Later" or "Coming up": a past date is not in the future,
+ * whatever state it was last given.
+ */
+export function planGroupKey(node: Pick<PlanNode, "audienceState" | "targetDate">, todayIso?: string): PlanGroupKey {
   if (node.audienceState === "covered") return "done";
   if (node.audienceState === "cancelled") return "cancelled";
   if (!node.targetDate) return "undated";
+  if (todayIso && node.targetDate < todayIso) return "late";
   if (node.audienceState === "now") return "now";
   if (node.audienceState === "later") return "later";
   return "next";
@@ -90,18 +97,18 @@ function byDateThenOrder(a: PlanNode, b: PlanNode): number {
 }
 
 /** Groups in reading order, each sorted by date then by the owner's order. Empty groups are dropped. */
-export function groupPlanNodes<T extends PlanNode>(nodes: readonly T[]): PlanGroup<T>[] {
+export function groupPlanNodes<T extends PlanNode>(nodes: readonly T[], todayIso?: string): PlanGroup<T>[] {
   return PLAN_GROUP_ORDER.map((key) => ({
     key,
     label: PLAN_GROUP_LABELS[key],
-    nodes: nodes.filter((node) => planGroupKey(node) === key).sort(byDateThenOrder),
+    nodes: nodes.filter((node) => planGroupKey(node, todayIso) === key).sort(byDateThenOrder),
     collapsedByDefault: key === "done" || key === "cancelled",
   })).filter((group) => group.nodes.length > 0);
 }
 
 /** Every node in the order the page shows them. */
-export function displayOrder<T extends PlanNode>(nodes: readonly T[]): T[] {
-  return groupPlanNodes(nodes).flatMap((group) => group.nodes);
+export function displayOrder<T extends PlanNode>(nodes: readonly T[], todayIso?: string): T[] {
+  return groupPlanNodes(nodes, todayIso).flatMap((group) => group.nodes);
 }
 
 /**
@@ -270,7 +277,8 @@ export function planCounts(nodes: readonly PlanNode[]): {
   return {
     total: nodes.length,
     done: active.filter((node) => node.audienceState === "covered").length,
-    hidden: nodes.length - shown.length,
+    // Hidden and not going ahead is counted once, as not going ahead.
+    hidden: nodes.filter((node) => node.hidden && node.audienceState !== "cancelled").length,
     shown: shown.length,
     active: active.length,
   };
