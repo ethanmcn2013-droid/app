@@ -8,6 +8,7 @@ import { workspaceEvents, workspaceMembers } from "@/server/db/schema";
 import { getCurrentUser } from "@/server/auth";
 import { isDemoMode } from "@/lib/access-mode";
 import { connectedSocialMethods } from "@/lib/auth/account-methods";
+import { APP_LOCALE } from "@/lib/locale";
 
 /**
  * Security & Login settings data assembly + mutations.
@@ -110,7 +111,7 @@ function secRelativeAgo(epochSeconds: number): string {
   if (hours < 24) return `${hours}h ago`;
   const days = Math.floor(hours / 24);
   if (days < 7) return `${days}d ago`;
-  return new Date(epochSeconds * 1000).toLocaleDateString(undefined, {
+  return new Date(epochSeconds * 1000).toLocaleDateString(APP_LOCALE, {
     month: "short",
     day: "numeric",
   });

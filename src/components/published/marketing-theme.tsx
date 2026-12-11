@@ -1,6 +1,7 @@
 import { LANE_ORDER, LANES, PRIORITY_LABEL } from "@/lib/data";
 import type { LaneId } from "@/lib/data";
 import type { PublishedWorkspaceProps } from "./types";
+import { APP_LOCALE } from "@/lib/locale";
 
 /**
  * Marketing theme. Editorial, magazine-grade, closer to Stripe Press
@@ -236,7 +237,7 @@ function formatDue(due: string): string {
   if (iso) {
     const d = new Date(iso);
     if (!Number.isNaN(d.getTime())) {
-      return d.toLocaleDateString(undefined, {
+      return d.toLocaleDateString(APP_LOCALE, {
         month: "short",
         day: "numeric",
       });

@@ -32,7 +32,7 @@ const SCRIPT = `(function () {
       iframe.style.maxWidth = "100%";
       iframe.setAttribute("data-tasks-iframe", "true");
       iframe.setAttribute("loading", "lazy");
-      iframe.setAttribute("title", "Tasks workspace \\u00b7 " + slug);
+      iframe.setAttribute("title", "Signal Studio project\\u00b7 " + slug);
       el.appendChild(iframe);
     })(els[i]);
   }

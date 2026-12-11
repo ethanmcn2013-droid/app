@@ -9,12 +9,11 @@
  * field, and the projection contract test keeps it that way).
  *
  * A project has ONE currency. It labels amounts; it never converts them.
- * Existing projects predate the column and keep the USD label their
- * amounts were entered under — relabelling stored numbers would change
- * the operator's claim, which the boundary forbids.
+ * Signal Studio's users are in Ireland, so a project with no currency set
+ * reads in euro (decided pre-launch, Dec 2026).
  */
 
-export const DEFAULT_CURRENCY = "USD";
+export const DEFAULT_CURRENCY = "EUR";
 
 /** Curated ISO-4217 codes the settings select offers. A label, not a
  *  conversion table — adding one here adds a formatting choice only. */

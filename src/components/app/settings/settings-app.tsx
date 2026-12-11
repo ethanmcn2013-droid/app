@@ -40,7 +40,7 @@ export type SettingsWorkspace = {
   activeDomain: string | null;
   primaryUseCase: string | null;
   secondaryContext: string | null;
-  /** T·124: the project currency label (null = USD default) and the
+  /** T·124: the project currency label (null = EUR default) and the
    *  operator budget in cents (null = unset). */
   currency: string | null;
   budgetCents: number | null;

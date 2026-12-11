@@ -535,7 +535,9 @@
   font-weight: 500;
   line-height: 1.2;
   text-align: center;
-  overflow-wrap: anywhere;
+  /* Never split a name mid-word ("Automation / s"); the longest name
+     runs a pixel into the tile's own padding instead. */
+  overflow-wrap: normal;
 }
 
 /* The current app: a 2px accent line under its name. */

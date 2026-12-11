@@ -13,6 +13,7 @@ import { MY_WORK_APP_PATH } from "@/lib/product-urls";
 import { parseProjectId } from "@/lib/projects/project-ref";
 import { withActiveProject } from "@/lib/projects/project-url";
 import { isActiveProjectV3Enabled } from "@/lib/projects/flags";
+import { APP_LOCALE } from "@/lib/locale";
 
 export const dynamic = "force-dynamic";
 
@@ -84,7 +85,7 @@ async function loadInvitePreview(token: string): Promise<InvitePreview> {
     workspaceName: workspace?.name ?? "a workspace",
     inviterName: inviter?.name ?? inviter?.email ?? "a teammate",
     email: invite.email,
-    expiresLabel: invite.expiresAt.toLocaleDateString(undefined, {
+    expiresLabel: invite.expiresAt.toLocaleDateString(APP_LOCALE, {
       month: "long",
       day: "numeric",
       year: "numeric",

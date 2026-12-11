@@ -20,7 +20,7 @@ import { EmbedView } from "@/components/published/embed-view";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Tasks embed",
+  title: "Signal Studio embed",
   robots: { index: false, follow: false },
 };
 

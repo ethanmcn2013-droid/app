@@ -20,7 +20,7 @@ import { resolvePlanningFeatureFlags } from "@/lib/planning/flags";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Welcome, Tasks",
+  title: "Welcome · Signal Studio",
 };
 
 const VENUE_TEMPLATE_ID = "wedding-planning-workspace";

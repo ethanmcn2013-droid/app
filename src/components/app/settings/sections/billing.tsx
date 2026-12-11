@@ -7,10 +7,11 @@ import { createBillingPortalSessionAction } from "@/server/actions/plan";
 import { redeemCompCodeAction } from "@/server/actions/comp";
 import type { EntitlementTier } from "@/lib/data";
 import type { PaidTier } from "@/server/stripe";
-import { EVENT_SELF_SERVE_AVAILABLE, EVENT_UNAVAILABLE_MESSAGE } from "@/lib/billing-availability";
+import { EVENT_SELF_SERVE_AVAILABLE, EVENT_UNAVAILABLE_MESSAGE, IN_APP_UPGRADE_ENABLED } from "@/lib/billing-availability";
 import { SectionHeader } from "../settings-app";
 import { Badge, SettingsGroup, SettingsRow, cx, ui } from "../settings-ui";
 import { REDEEM_FAILURE_COPY, REDEEM_TIER_LABELS } from "@/components/redeem/redeem-copy";
+import { formatShortDate } from "@/lib/locale";
 
 type TierMeta = {
   id: EntitlementTier;
@@ -35,9 +36,8 @@ const TIER_META: TierMeta[] = [
     id: "free",
     label: "Free",
     price: "€0",
-    blurb: "One project. All three products. Three editing guests.",
+    blurb: "All three products. Three editing guests.",
     features: [
-      "One project",
       "Board, list, calendar, and timeline views",
       "Daily digest",
       "Three editing guests",
@@ -167,7 +167,7 @@ export function BillingSection({ tier }: { tier: EntitlementTier }) {
           toast(`Redeemed: ${REDEEM_TIER_LABELS[result.tier]}`, {
             tone: "success",
             body: result.expiresAt
-              ? `Expires ${new Date(result.expiresAt).toLocaleDateString()}`
+              ? `Expires ${formatShortDate(result.expiresAt)}`
               : "No expiry.",
           });
           setCode("");
@@ -307,7 +307,7 @@ export function BillingSection({ tier }: { tier: EntitlementTier }) {
                     >
                       Current
                     </button>
-                  ) : t.paidTier && canUpgrade ? (
+                  ) : IN_APP_UPGRADE_ENABLED && t.paidTier && canUpgrade ? (
                     <button
                       type="button"
                       onClick={() => t.paidTier && startCheckout(t.paidTier)}

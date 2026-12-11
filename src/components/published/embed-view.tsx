@@ -6,6 +6,7 @@ import {
   type PublicColumn,
 } from "@/lib/public-board-lanes";
 import type { PublishedWorkspaceProps } from "./types";
+import { APP_LOCALE } from "@/lib/locale";
 
 /**
  * Compact, lane-grouped task list for the iframe embed. Visually
@@ -206,7 +207,7 @@ export function EmbedView({ workspace, tasks, columns }: PublishedWorkspaceProps
 }
 
 function fmtShort(d: Date): string {
-  return d.toLocaleDateString(undefined, {
+  return d.toLocaleDateString(APP_LOCALE, {
     year: "numeric",
     month: "short",
     day: "numeric",

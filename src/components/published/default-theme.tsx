@@ -1,6 +1,7 @@
 import { LANE_ORDER, LANES, PRIORITY_LABEL } from "@/lib/data";
 import type { LaneId } from "@/lib/data";
 import type { PublishedWorkspaceProps } from "./types";
+import { APP_LOCALE } from "@/lib/locale";
 
 /**
  * Default published-workspace theme. Used when the workspace has no
@@ -97,7 +98,7 @@ export function DefaultTheme({ workspace, tasks }: PublishedWorkspaceProps) {
 }
 
 function fmtShort(d: Date): string {
-  return d.toLocaleDateString(undefined, {
+  return d.toLocaleDateString(APP_LOCALE, {
     year: "numeric",
     month: "short",
     day: "numeric",

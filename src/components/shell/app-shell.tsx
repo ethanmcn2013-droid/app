@@ -351,9 +351,6 @@ function NewMenu() {
           <button type="button" role="menuitem" onClick={newProject}>
             <ShellIcon.projects /> Project
           </button>
-          <button type="button" role="menuitem" onClick={newAutomation}>
-            <ShellIcon.automations /> Automation
-          </button>
         </div>
       ) : null}
     </div>

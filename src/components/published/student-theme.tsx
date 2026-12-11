@@ -1,6 +1,7 @@
 import { LANE_ORDER, LANES, PRIORITY_LABEL } from "@/lib/data";
 import type { LaneId } from "@/lib/data";
 import type { PublishedWorkspaceProps } from "./types";
+import { APP_LOCALE } from "@/lib/locale";
 
 /**
  * Student theme, marker-on-corkboard, paper-and-tape.
@@ -310,7 +311,7 @@ function tabColor(lane: LaneId, i: number): string {
 }
 
 function fmtLong(d: Date): string {
-  return d.toLocaleDateString(undefined, {
+  return d.toLocaleDateString(APP_LOCALE, {
     month: "long",
     day: "numeric",
     year: "numeric",

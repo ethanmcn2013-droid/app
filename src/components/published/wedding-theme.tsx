@@ -1,6 +1,7 @@
 import { LANE_ORDER, LANES, PRIORITY_LABEL } from "@/lib/data";
 import type { LaneId } from "@/lib/data";
 import type { PublishedWorkspaceProps } from "./types";
+import { APP_LOCALE } from "@/lib/locale";
 
 /**
  * Wedding theme. Ivory page, blush accents, serif display heading,
@@ -177,7 +178,7 @@ export function WeddingTheme({ workspace, tasks }: PublishedWorkspaceProps) {
 function laneLabel(d: Date): string {
   // "Published Saturday, May 6, 2026", but lower-case, sparse, like
   // a save-the-date corner mark rather than a banner.
-  return `Published ${d.toLocaleDateString(undefined, {
+  return `Published ${d.toLocaleDateString(APP_LOCALE, {
     weekday: "long",
     year: "numeric",
     month: "long",
@@ -209,7 +210,7 @@ function formatDue(due: string): string {
   if (iso) {
     const d = new Date(iso);
     if (!Number.isNaN(d.getTime())) {
-      return d.toLocaleDateString(undefined, {
+      return d.toLocaleDateString(APP_LOCALE, {
         weekday: "long",
         month: "long",
         day: "numeric",

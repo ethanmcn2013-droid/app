@@ -5,6 +5,7 @@ import {
   PrintRefusal,
   type PrintSearchParams,
 } from "../print-project";
+import { APP_LOCALE } from "@/lib/locale";
 
 export default async function PrintCalendarPage({
   searchParams,
@@ -20,7 +21,7 @@ export default async function PrintCalendarPage({
     getWorkspaceName(ws),
   ]);
 
-  const generatedAt = new Date().toLocaleDateString("en-US", {
+  const generatedAt = new Date().toLocaleDateString(APP_LOCALE, {
     month: "long",
     day: "numeric",
     year: "numeric",

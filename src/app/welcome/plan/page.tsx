@@ -15,7 +15,7 @@ import { detectVenueWelcomeForLegacyPlanning } from "@/server/db/venue-welcome";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Shape your work · Tasks",
+  title: "Shape your work · Signal Studio",
 };
 
 type SearchParams = Promise<{ context?: string }>;

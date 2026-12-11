@@ -239,7 +239,7 @@ export default async function ShareCardOG({
           }}
         >
           <div style={{ display: "flex" }}>{TASKS_PUBLIC_DOMAIN}/p/{ws.slug}</div>
-          <div style={{ display: "flex" }}>Made with Signal Tasks</div>
+          <div style={{ display: "flex" }}>Made with Signal Studio</div>
         </div>
       </div>
     ),

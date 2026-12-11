@@ -88,8 +88,7 @@ export function StorageSection({
           {isCritical ? (
             <div className="mt-2.5">
               <Hint tone="danger">
-                Storage is nearly full. Delete unused attachments or upgrade to free
-                up space.
+                Storage is nearly full. Delete unused attachments to free up space.
               </Hint>
             </div>
           ) : isWarn ? (

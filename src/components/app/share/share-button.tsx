@@ -12,6 +12,7 @@ import {
   type ShareMode,
   type ShareView,
 } from "@/server/actions/share";
+import { APP_LOCALE } from "@/lib/locale";
 
 const EXPIRY_OPTIONS: Array<{ label: string; days: number | null }> = [
   { label: "1 day", days: 1 },
@@ -745,7 +746,7 @@ function ShareLinkRow({
         ? "#d97706"
         : "#94a3b8";
   const expiryLabel = link.expiresAt
-    ? new Date(link.expiresAt).toLocaleDateString(undefined, {
+    ? new Date(link.expiresAt).toLocaleDateString(APP_LOCALE, {
         month: "short",
         day: "numeric",
       })
@@ -937,7 +938,7 @@ function formatRelative(iso: string): string {
   if (hr < 24) return `${hr}h ago`;
   const day = Math.floor(hr / 24);
   if (day < 7) return `${day}d ago`;
-  return new Date(iso).toLocaleDateString(undefined, {
+  return new Date(iso).toLocaleDateString(APP_LOCALE, {
     month: "short",
     day: "numeric",
   });

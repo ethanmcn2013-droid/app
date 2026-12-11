@@ -496,7 +496,7 @@ function DigestSection({
       ) : null}
 
       <DigestGroup
-        label="Closed yesterday"
+        label="Closed in the last 24 hours"
         tasks={digest.completedYesterday}
         done
         empty="No tasks were marked done in the last 24 hours."

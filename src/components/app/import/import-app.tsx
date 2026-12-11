@@ -26,6 +26,7 @@ import {
 } from "@/components/app/import/csv-parsers";
 import { importCsvAction } from "@/server/actions/import";
 import type { LaneId, Priority } from "@/lib/data";
+import { APP_LOCALE } from "@/lib/locale";
 
 type Step = "upload" | "preview" | "confirm";
 
@@ -753,7 +754,7 @@ function PreviewStep({
                           dateTime={r.dueAt.toISOString()}
                           className="tabular-nums"
                         >
-                          {r.dueAt.toLocaleDateString(undefined, {
+                          {r.dueAt.toLocaleDateString(APP_LOCALE, {
                             month: "short",
                             day: "numeric",
                           })}

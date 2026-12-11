@@ -735,7 +735,7 @@ function NewPeriodForm() {
         </label>
         <label className="grid gap-1 text-[12px] text-ink-soft">
           Name
-          <input name="name" required maxLength={100} placeholder="2026–27" className="min-h-10 rounded-lg border border-line-soft bg-bg px-3 text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand/30" />
+          <input name="name" required maxLength={100} placeholder="For example, Summer season" className="min-h-10 rounded-lg border border-line-soft bg-bg px-3 text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand/30" />
         </label>
         <div className="grid grid-cols-2 gap-2">
           <label className="grid gap-1 text-[12px] text-ink-soft">

@@ -13,3 +13,10 @@ export const EVENT_UNAVAILABLE_MESSAGE =
 export function checkoutAvailable(tier: PaidTier): boolean {
   return tier !== "event" || EVENT_SELF_SERVE_AVAILABLE;
 }
+
+/** In-app upgrade switch. Off until billing is real: while it is off the
+ * app shows no Upgrade button, no upgrade link in the account menu and no
+ * "compare plans" or "upgrade" nudges. The public pricing page stays up.
+ * Turn on in one place when checkout is ready for launch.
+ */
+export const IN_APP_UPGRADE_ENABLED = false;

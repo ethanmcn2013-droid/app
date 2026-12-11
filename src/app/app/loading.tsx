@@ -1,5 +1,5 @@
 /**
- * Tasks /app loading boundary, wordmark identity loader.
+ * Signal Studio /app loading boundary, wordmark identity loader.
  *
  * Replaces the prior skeleton + the bare indigo circle that the
  * cross-origin pre-CSS window was painting during sibling-product
@@ -8,8 +8,9 @@
  * window before globals.css resolves.
  *
  * Choreography:
- *   1. Letters of "tasks" rise into place with stagger (60ms apart,
- *      280ms cubic-bezier(0.16,1,0.3,1)).
+ *   1. The two words of "signal studio" rise into place with stagger
+ *      (120ms apart, 280ms cubic-bezier(0.16,1,0.3,1)). Whole words, so
+ *      a mid-animation frame never shows a fragment of the name.
  *   2. Indigo dot lands as the period with a soft overshoot bounce
  *      300ms after the last letter starts.
  *   3. Once landed, the dot enters the canonical Tasks pulse, the
@@ -64,15 +65,16 @@ export default function TasksLoading() {
             whiteSpace: "nowrap",
           }}
         >
-          {["t", "a", "s", "k", "s"].map((c, i) => (
+          {["signal", "studio"].map((word, i) => (
             <span
-              key={i}
+              key={word}
               style={{
                 display: "inline-block",
-                animation: `signal-letter-rise 280ms cubic-bezier(0.16,1,0.3,1) ${i * 60}ms both`,
+                marginLeft: i === 0 ? 0 : "0.28em",
+                animation: `signal-letter-rise 280ms cubic-bezier(0.16,1,0.3,1) ${i * 120}ms both`,
               }}
             >
-              {c}
+              {word}
             </span>
           ))}
           <span

@@ -1,4 +1,5 @@
 import clsx, { type ClassValue } from "clsx";
+import { APP_LOCALE } from "@/lib/locale";
 
 export function cn(...inputs: ClassValue[]) {
   return clsx(inputs);
@@ -37,7 +38,7 @@ export function formatRelativeTime(
   if (diffDay === 1) return "yesterday";
   if (diffDay < 7) return `${diffDay}d`;
   const sameYear = d.getFullYear() === new Date(now).getFullYear();
-  return d.toLocaleDateString(undefined, {
+  return d.toLocaleDateString(APP_LOCALE, {
     month: "short",
     day: "numeric",
     year: sameYear ? undefined : "numeric",

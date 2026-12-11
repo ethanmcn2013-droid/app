@@ -11,7 +11,7 @@ import { DEMO_WORKSPACE_NAME } from "@/server/demo/tasks-demo";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Import, Tasks",
+  title: "Import · Signal Studio",
 };
 
 export default async function ImportPage() {

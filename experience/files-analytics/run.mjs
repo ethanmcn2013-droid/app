@@ -475,7 +475,7 @@ try {
         const picker = page.getByRole("button", { name: /^Showing All projects/ });
         assert.equal(squash(await picker.innerText()), "All projects 4 active");
         assert.deepEqual(await page.getByRole("navigation", { name: "Analytics" }).getByRole("link").allInnerTexts().then((list) => list.map(squash)), ["Ask", "All projects"]);
-        const box = page.getByRole("combobox", { name: "What do you want to know across your projects?" });
+        const box = page.getByRole("combobox", { name: "Find a question about your projects" });
         await box.waitFor();
         assert.match(await page.locator("#root").innerText(), /Plain answers from your tasks, dates and history\. Pick a question, or type to find one\./);
         // Four groups, two questions each, every one a link.
@@ -597,7 +597,7 @@ try {
       // ── Analytics, one project of several ────────────────────────────────
       {
         const { page, context, errors, label } = await open(browser, { viewport, theme, surface: "analytics", query: "workspaceId=p-mara" });
-        await page.getByRole("combobox", { name: "What do you want to know about Mara & Finn’s wedding?" }).waitFor();
+        await page.getByRole("combobox", { name: "Find a question about Mara & Finn’s wedding" }).waitFor();
         assert.equal(squash(await page.locator("[data-question='shape']").innerText()), "Are we on track? Late work against the dates set");
         await page.locator("[data-question='shape']").click();
         await page.locator("[data-answer='shape']").waitFor();
@@ -668,7 +668,7 @@ try {
           assert.equal(await page.getByRole("button", { name: /^Showing/ }).count(), 0);
           assert.equal(await page.locator("[data-question]").count(), 8);
           assert.equal(squash(await page.locator("header p").first().innerText()), "7 open 1 late 2 done in the last 7 days");
-          await page.getByRole("combobox", { name: "What do you want to know about My first project?" }).waitFor();
+          await page.getByRole("combobox", { name: "Find a question about My first project" }).waitFor();
         }
         if (state === "sparse" && query === "ask=shape") {
           assert.equal(squash(await page.locator("[data-answer]").innerText()), "1 task is late, the oldest by 1 day. 7 tasks are open, 1 due in the next 7 days. In the last 7 days 2 were finished and 9 added.");

@@ -598,7 +598,7 @@ function ProjectCard({
         <span className={styles.meta}>
           <OpenGlyph />
           {openTaskLabel(open)}
-          {stats && stats.overdue > 0 ? <span className={styles.overdue}>· {stats.overdue} overdue</span> : null}
+          {stats && stats.overdue > 0 ? <span className={styles.overdue}>· {stats.overdue} late</span> : null}
         </span>
         <span className={styles.footEnd}>
           {isOpen ? (
