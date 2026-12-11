@@ -116,7 +116,6 @@ export function AutomationsList() {
           <div>
             <div className={styles.titleRow}>
               <h1 className={styles.title}>{AUTOMATIONS_LABEL}</h1>
-              <span className={styles.pill} data-tone="accent">Preview</span>
             </div>
             <p className={styles.summary}>
               Draw what should happen by itself: when a task is late, when a date is near, when someone joins.
@@ -127,8 +126,7 @@ export function AutomationsList() {
         <p className={styles.notice} role="note">
           <AutoIcon name="info" />
           <span>
-            <strong>Automations are a preview.</strong> You can design them here today. Drafts stay in this browser, and
-            nothing runs yet.
+            <strong>Automations are drafts.</strong> Design them here. Drafts stay in this browser and do not run.
             {drafts && !drafts.kept ? " This browser is not keeping drafts, so they last only until this tab is closed." : ""}
           </span>
         </p>

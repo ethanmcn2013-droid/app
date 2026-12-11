@@ -4,24 +4,18 @@
  * order, the copy and the search ranking are tested directly.
  *
  * Honesty rules (docs/design/v3/launcher.md §9):
- * - Google Drive reflects the build flag only. Nothing here ever says
- *   "Connected", because navigation cannot know a Project's Drive state
- *   without a server round trip and manage authority.
- * - Google Sheets and every tool below are "Coming soon". Their pages carry
- *   a promise and real links to what works today, never fake UI.
+ * - Google Drive reflects the build flag only, and is listed only when the
+ *   flag is on. Nothing here ever says "Connected", because navigation
+ *   cannot know a Project's Drive state without a server round trip and
+ *   manage authority.
+ * - Only built things are listed. Every "Coming soon" entry (Google Sheets,
+ *   Whiteboard, Process map, Docs, Forms) was removed on 11 Dec 2026.
  * - The only external address is the feedback mailbox.
  */
 import type { ShellIconName } from "../shell-icons";
 
 /** Glyphs drawn in launcher-icons.tsx. */
-export type ToolGlyph =
-  | "rings"
-  | "flow"
-  | "canvas"
-  | "doc"
-  | "form"
-  | "drive"
-  | "sheet";
+export type ToolGlyph = "rings" | "drive";
 
 export type AppId = "tasks" | "timeline" | "files" | "analytics" | "projects";
 
@@ -48,12 +42,11 @@ export type AppEntry = Readonly<{
 
 export type ConnectedEntry = Readonly<{
   kind: "connected";
-  id: "google-drive" | "google-sheets";
+  /** Drive follows NEXT_PUBLIC_PROJECT_DRIVE_UI: listed only when it is on. */
+  id: "google-drive";
   label: string;
   description: string;
   icon: ToolGlyph;
-  /** "flag": Drive follows NEXT_PUBLIC_PROJECT_DRIVE_UI. "soon": always Coming soon. */
-  state: "flag" | "soon";
   settingsHref?: string;
   keywords: readonly string[];
 }>;
@@ -65,9 +58,6 @@ export type ToolEntry = Readonly<{
   oneLiner: string;
   /** Popover line, 26 characters or fewer so it never truncates. */
   shortLine?: string;
-  bullets: readonly [string, string, string];
-  /** Apps that already help, in order. Messages falls back to Tasks when hidden. */
-  untilThen: readonly AppId[];
   /** Identity hue, 1 to 8 (--v3-project-n). */
   identity: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
   icon: ToolGlyph;
@@ -80,9 +70,6 @@ export const FEEDBACK_EMAIL = "hello@signalstudio.ie";
 
 /** The launcher's one name: trigger, sidebar row, crumb, page title, dialog. */
 export const LAUNCHER_NAME = "Apps and tools";
-
-/** The one status label for anything not built yet. */
-export const COMING_SOON_LABEL = "Coming soon";
 
 export const APP_ENTRIES: readonly AppEntry[] = [
   {
@@ -149,18 +136,8 @@ export const CONNECTED_ENTRIES: readonly ConnectedEntry[] = [
     label: "Google Drive",
     description: "Keep Project files in your Drive",
     icon: "drive",
-    state: "flag",
     settingsHref: "/app/settings",
     keywords: ["drive", "google", "storage", "folder", "cloud"],
-  },
-  {
-    kind: "connected",
-    id: "google-sheets",
-    label: "Google Sheets",
-    description: "Tables that update from your tasks",
-    icon: "sheet",
-    state: "soon",
-    keywords: ["sheets", "spreadsheet", "excel", "table", "google"],
   },
 ];
 
@@ -169,83 +146,11 @@ export const TOOL_ENTRIES: readonly ToolEntry[] = [
     kind: "tool",
     slug: "wedding-planner",
     name: "Wedding hub",
-    oneLiner: "Guests, suppliers and the day, in order.",
-    shortLine: "Guests, suppliers, the day",
-    bullets: [
-      "Keep the guest list, replies and dietary needs next to the tasks they create",
-      "One plan for the day, shared with suppliers",
-      "Supplier contacts and deposits due, on your Timeline",
-    ],
-    // Projects is the real route into a reader's Wedding Project. Its row
-    // exposes the built Guest list tool after that Project is selected.
-    untilThen: ["projects", "tasks", "timeline"],
+    oneLiner: "Guest lists for your wedding Projects.",
+    shortLine: "Guest lists for weddings",
     identity: 8,
     icon: "rings",
-    keywords: ["wedding", "wedding planner", "guest list", "guests", "rsvp", "seating", "supplier", "venue", "marriage"],
-  },
-  {
-    kind: "tool",
-    slug: "process-map",
-    name: "Process map",
-    oneLiner: "Draw how work flows, step by step.",
-    shortLine: "Map how work flows",
-    bullets: [
-      "Lay out each step and who does it",
-      "Turn any step into a task",
-      "Spot the step where work gets stuck",
-    ],
-    untilThen: ["tasks", "projects"],
-    identity: 3,
-    icon: "flow",
-    keywords: ["process", "flowchart", "flow", "diagram", "workflow", "steps", "procedure"],
-  },
-  {
-    kind: "tool",
-    slug: "whiteboard",
-    name: "Whiteboard",
-    oneLiner: "A shared canvas for rough ideas.",
-    shortLine: "A canvas for rough ideas",
-    bullets: [
-      "Sticky notes, arrows and shapes on an open canvas",
-      "Draw together in real time",
-      "Turn a sticky note into a task",
-    ],
-    untilThen: ["tasks"],
-    identity: 5,
-    icon: "canvas",
-    keywords: ["miro", "canvas", "draw", "sketch", "sticky", "brainstorm", "mood board", "mural"],
-  },
-  {
-    kind: "tool",
-    slug: "docs",
-    name: "Docs",
-    oneLiner: "Long writing next to your tasks.",
-    shortLine: "Long writing, beside tasks",
-    bullets: [
-      "Write plans, briefs and minutes in the same place as the work",
-      "Link a doc to the tasks it creates",
-      "Share a read-only copy",
-    ],
-    untilThen: ["files"],
-    identity: 1,
-    icon: "doc",
-    keywords: ["doc", "document", "writing", "wiki", "brief", "minutes", "word"],
-  },
-  {
-    kind: "tool",
-    slug: "forms",
-    name: "Forms",
-    oneLiner: "Answers that arrive as tasks.",
-    shortLine: "Answers arrive as tasks",
-    bullets: [
-      "Build a simple form and share a link",
-      "Each answer arrives as a task in your Project",
-      "See every answer in one table",
-    ],
-    untilThen: ["tasks", "analytics"],
-    identity: 6,
-    icon: "form",
-    keywords: ["form", "survey", "questionnaire", "poll", "sign up", "signup", "enquiry"],
+    keywords: ["wedding", "wedding planner", "guest list", "guests", "rsvp", "marriage"],
   },
 ];
 
@@ -259,8 +164,7 @@ export function appById(id: AppId): AppEntry {
 
 /**
  * The apps of the approved navigation (2 Oct 2026), in the sidebar's order.
- * The launcher lists these first, as "Your apps". Every other entry stays,
- * in the sections below it, so nothing is removed.
+ * The launcher lists these first, as "Your apps".
  */
 export const FEATURED_APP_IDS: readonly AppId[] = ["projects", "tasks", "timeline", "files", "analytics"];
 
@@ -269,34 +173,22 @@ export function featuredApps(): AppEntry[] {
   return FEATURED_APP_IDS.map(appById);
 }
 
-/** The apps under "More apps", in catalogue order. */
-export function moreApps(): AppEntry[] {
-  return APP_ENTRIES.filter((app) => !FEATURED_APP_IDS.includes(app.id));
-}
-
-/** The second app section's name; "Your apps" sits above it. */
-export const MORE_APPS_LABEL = "More apps";
-
 /** The apps a viewer can open, in catalogue order. */
 export function visibleApps(messagesEnabled: boolean): AppEntry[] {
   return APP_ENTRIES.filter((app) => !app.requiresMessages || messagesEnabled);
 }
 
-/** "Until then" links for a tool. Chat was removed on 9 December 2026. */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- callers still pass the retired Chat gate.
-export function untilThenApps(tool: ToolEntry, messagesEnabled: boolean): AppEntry[] {
-  return [...new Set(tool.untilThen)].map(appById);
+export type DriveRowState = Readonly<{ label: string; href: string }>;
+
+/** What the Drive row says. Reads the build flag only; never "Connected".
+ *  Null when the flag is off: the row is not listed at all. */
+export function driveRowState(flagOn: boolean): DriveRowState | null {
+  return flagOn ? { label: "Set up in Settings", href: "/app/settings" } : null;
 }
 
-export type DriveRowState =
-  | Readonly<{ status: "setup"; label: string; href: string }>
-  | Readonly<{ status: "soon"; label: string }>;
-
-/** What the Drive row says. Reads the build flag only; never "Connected". */
-export function driveRowState(flagOn: boolean): DriveRowState {
-  return flagOn
-    ? { status: "setup", label: "Set up in Settings", href: "/app/settings" }
-    : { status: "soon", label: COMING_SOON_LABEL };
+/** The connections a viewer is offered: Drive only when its flag is on. */
+export function connectedEntries(driveFlag: boolean): ConnectedEntry[] {
+  return driveFlag ? [...CONNECTED_ENTRIES] : [];
 }
 
 /** The app that owns a path, for the current-app marker. */
@@ -380,9 +272,4 @@ export function toolRequestHref(query: string): string {
 /** The general "Missing something?" link. */
 export function feedbackHref(): string {
   return `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent("Tool request")}&body=${encodeURIComponent("What would you use it for?")}`;
-}
-
-/** The placeholder page's primary action. */
-export function toolIdeasHref(tool: ToolEntry): string {
-  return `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent(`${tool.name} ideas`)}&body=${encodeURIComponent("What would you use it for?")}`;
 }

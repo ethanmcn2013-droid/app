@@ -3,10 +3,9 @@
 /**
  * The account menu behind the avatar in the top bar (sprint item 10).
  *
- * Grouped so it reads at a glance: who you are; Settings, Your activity,
- * Language and Get help; Upgrade, Give a guest pass and What's new; Log out;
- * then View profile. Anything without a service behind it yet says "Coming
- * soon" and does nothing, rather than pretending.
+ * Grouped so it reads at a glance: who you are; Settings and Get help;
+ * Upgrade; Log out; then View profile. Only rows with a working service
+ * behind them are listed (founder decision, 11 Dec 2026).
  *
  * Signed in, the name, photo and Log out come from Clerk. In the demo and
  * review builds there is no Clerk, so the same menu shows the demo operator
@@ -121,18 +120,14 @@ function AccountMenuView({ identity, onSignOut }: { identity: Identity; onSignOu
             <Entry href="/app/settings" icon={<ShellIcon.settings />} onDone={close}>
               Settings
             </Entry>
-            <Soon icon={<ShellIcon.pulse />}>Your activity</Soon>
-            <Soon icon={<ShellIcon.layers />}>Language</Soon>
             <Entry href={HELP_HREF} icon={<ShellIcon.help />} onDone={close}>
               Get help
             </Entry>
           </div>
-          <div className={styles.menuGroup} role="group" aria-label="Plan and news">
+          <div className={styles.menuGroup} role="group" aria-label="Plan">
             <Entry href="/settings/plan" icon={<ShellIcon.arrowRight />} onDone={close}>
               Upgrade
             </Entry>
-            <Soon icon={<ShellIcon.plus />}>Give a guest pass</Soon>
-            <Soon icon={<ShellIcon.bell />}>What&apos;s new</Soon>
           </div>
           <div className={styles.menuGroup} role="group" aria-label="Session">
             {onSignOut ? (
@@ -168,14 +163,5 @@ function Entry({ href, icon, children, onDone }: { href: string; icon: ReactNode
     <Link href={href} role="menuitem" onClick={() => onDone()}>
       {icon} {children}
     </Link>
-  );
-}
-
-/** Shown so the shape of the finished menu is visible; it does nothing yet. */
-function Soon({ icon, children }: { icon: ReactNode; children: ReactNode }) {
-  return (
-    <button type="button" role="menuitem" aria-disabled="true" className={styles.menuSoon} title="Coming soon">
-      {icon} {children} <span className={styles.menuHint}>Coming soon</span>
-    </button>
   );
 }

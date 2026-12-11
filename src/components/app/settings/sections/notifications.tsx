@@ -4,16 +4,17 @@ import { useState, useTransition } from "react";
 import { useToast } from "@/components/primitives/toast";
 import { setNotificationPrefAction } from "@/server/actions/settings";
 import { SectionHeader } from "../settings-app";
-import { Badge, SettingsGroup, SettingsRow, Switch } from "../settings-ui";
+import { SettingsGroup, SettingsRow, Switch } from "../settings-ui";
 
-type PrefKey = "dailyDigest" | "mentions" | "commentReplies" | "nudges";
+// Comment notifications without an @-mention were removed on 11 Dec 2026:
+// nothing sends them, so the switch promised a feature that does not exist.
+type PrefKey = "dailyDigest" | "mentions" | "nudges";
 
 const TOGGLES: Array<{
   key: PrefKey;
   title: string;
   description: string;
   defaultsOn: boolean;
-  warning?: string;
 }> = [
   {
     key: "dailyDigest",
@@ -35,14 +36,6 @@ const TOGGLES: Array<{
     description:
       "A teammate sent a reminder about a task assigned to you. In the app and by email.",
     defaultsOn: true,
-  },
-  {
-    key: "commentReplies",
-    title: "Comment notifications without @-mention",
-    description:
-      "Every reply on tasks you’ve touched, even when nobody tagged you. This can be a lot of email.",
-    defaultsOn: false,
-    warning: "Can be noisy",
   },
 ];
 
@@ -83,7 +76,6 @@ export function NotificationsSection({
           <SettingsRow
             key={t.key}
             label={t.title}
-            meta={t.warning ? <Badge tone="warning">{t.warning}</Badge> : null}
             description={
               <>
                 {t.description}

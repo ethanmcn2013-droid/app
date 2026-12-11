@@ -236,9 +236,8 @@ try {
           const guests = tools.getByRole("link", { name: "Guest list", exact: true });
           assert.equal(await guests.getAttribute("href"), "/app/wedding/guests?workspaceId=p-orchard", `${label}: guest list keeps the Project`);
           assert.equal(await guests.getAttribute("aria-current"), "page", `${label}: the page you are on`);
-          assert.equal(await tools.locator("a").count(), 1, `${label}: Seating and Budget go nowhere yet`);
-          const soon = (await tools.locator('[aria-disabled="true"]').allTextContents()).map((t) => t.replace(/\s+/g, " ").trim());
-          assert.deepEqual(soon, ["SeatingComing Soon", "BudgetComing Soon"], `${label}: two coming soon`);
+          assert.equal(await tools.locator("a").count(), 1, `${label}: the guest list is the only Wedding tool`);
+          assert.equal(await tools.locator('[aria-disabled="true"]').count(), 0, `${label}: no Coming soon rows (removed 11 Dec 2026)`);
           assert.equal(await projectsNav(aside).locator('[role="group"]').count(), 1, `${label}: only the open wedding nests`);
           run.checks += 5;
         }

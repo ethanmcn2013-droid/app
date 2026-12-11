@@ -12,10 +12,10 @@
  * and only a typed query turns the field into a combobox.
  *
  * Layout: "Your apps" lists the approved navigation's apps (founder
- * instruction, 2 Oct 2026), then the other apps, "Works with" and the tools
- * on the way. Nothing leaves the launcher. The folding group that held the
- * last three went with the sidebar's own on 6 Oct 2026, so every section is
- * in view and the arrow keys walk them all.
+ * instruction, 2 Oct 2026), then "Works with" (Google Drive, only when its
+ * flag is on) and "Tools". Only built things are listed: every Coming soon
+ * entry and the empty "More apps" section were removed on 11 Dec 2026. Every
+ * section is in view and the arrow keys walk them all.
  */
 
 import {
@@ -33,14 +33,11 @@ import { useRouter } from "next/navigation";
 import { ShellIcon } from "../shell-icons";
 import {
   APP_ENTRIES,
-  COMING_SOON_LABEL,
-  CONNECTED_ENTRIES,
   LAUNCHER_NAME,
-  MORE_APPS_LABEL,
   TOOL_ENTRIES,
+  connectedEntries,
   currentAppId,
   featuredApps,
-  moreApps,
   driveRowState,
   entryDescription,
   entryKey,
@@ -53,8 +50,25 @@ import {
   type ToolEntry,
 } from "./launcher-catalog";
 import { LauncherGlyph } from "./launcher-icons";
-import { ToolRequestCard } from "./tool-placeholder";
 import styles from "./launcher.module.css";
+
+/**
+ * The last card on /app/tools: the honest answer to a tool that is not on
+ * the list. A mail to a person, nothing about the viewer in it.
+ */
+function ToolRequestCard() {
+  return (
+    <a href={feedbackHref()} className={styles.requestCard}>
+      <span className={styles.requestPlate} aria-hidden="true">
+        <ShellIcon.plus size={18} />
+      </span>
+      <span className={styles.cardText}>
+        <span className={styles.cardLabel}>Missing something?</span>
+        <span className={styles.cardDescription}>Tell us what you need</span>
+      </span>
+    </a>
+  );
+}
 
 export type LauncherVariant = "popover" | "sheet" | "page";
 
@@ -86,14 +100,10 @@ type Resolved = {
 
 function resolve(entry: LauncherEntry, driveFlag: boolean): Resolved {
   if (entry.kind === "app") return { entry, href: entry.href, pill: null };
-  if (entry.kind === "tool") return { entry, href: `/app/tools/${entry.slug}`, pill: COMING_SOON_LABEL };
-  if (entry.state === "flag") {
-    const drive = driveRowState(driveFlag);
-    return drive.status === "setup"
-      ? { entry, href: drive.href, pill: drive.label }
-      : { entry, href: null, pill: drive.label };
-  }
-  return { entry, href: null, pill: COMING_SOON_LABEL };
+  if (entry.kind === "tool") return { entry, href: `/app/tools/${entry.slug}`, pill: null };
+  // Drive is only offered when its flag is on, so this is the set-up row.
+  const drive = driveRowState(driveFlag);
+  return drive ? { entry, href: drive.href, pill: drive.label } : { entry, href: null, pill: null };
 }
 
 function hueStyle(entry: LauncherEntry, index?: number): CSSProperties | undefined {
@@ -132,8 +142,8 @@ export function LauncherPanel({
 
   const current = currentAppId(currentPath);
   const apps = APP_ENTRIES.filter((app) => !app.requiresMessages || messagesEnabled === true);
-  const messagesPending = messagesEnabled === null;
-  const searchable: LauncherEntry[] = [...apps, ...CONNECTED_ENTRIES, ...TOOL_ENTRIES];
+  const connectedOffered = connectedEntries(driveFlag);
+  const searchable: LauncherEntry[] = [...apps, ...connectedOffered, ...TOOL_ENTRIES];
   const trimmed = query.trim();
   const ranked = trimmed ? rankLauncher(query, searchable).map((entry) => resolve(entry, driveFlag)) : null;
   const resultsId = `${baseId}-list`;
@@ -379,8 +389,8 @@ export function LauncherPanel({
     </div>
   );
 
-  const pill = (text: string, tone: "soon" | "setup") => (
-    <span className={styles.pill} data-tone={tone}>
+  const pill = (text: string) => (
+    <span className={styles.pill} data-tone="setup">
       {text}
     </span>
   );
@@ -418,7 +428,7 @@ export function LauncherPanel({
               <span className={styles.rowLabel}>{entryLabel(entry)}</span>
               <span className={styles.rowDescription}>{describe(entry)}</span>
             </span>
-            {item.pill ? pill(item.pill, item.href ? "setup" : "soon") : null}
+            {item.pill ? pill(item.pill) : null}
             <span className={styles.enter} aria-hidden="true">
               ↵
             </span>
@@ -464,27 +474,7 @@ export function LauncherPanel({
     );
   };
 
-  /** Holds the Messages slot at its final size until the gate answers. */
-  const messagesSkeleton = (
-    <li key="messages-pending" role={itemRole} aria-hidden="true">
-      <span className={isPage ? styles.appCardSkeleton : styles.tileSkeleton}>
-        <span className={styles.plateSkeleton} />
-        <span className={styles.labelSkeleton} />
-      </span>
-    </li>
-  );
-
-  // "Your apps" first; the rest of the catalogue under "More apps".
   const featuredTiles = featuredApps().map((app, index) => renderAppTile(app, index));
-  const moreTiles: ReactNode[] = [];
-  moreApps().forEach((app) => {
-    if (app.requiresMessages) {
-      if (messagesPending) moreTiles.push(messagesSkeleton);
-      else if (messagesEnabled) moreTiles.push(renderAppTile(app, featuredTiles.length + moreTiles.length));
-      return;
-    }
-    moreTiles.push(renderAppTile(app, featuredTiles.length + moreTiles.length));
-  });
 
   const renderConnected = (item: Resolved) => (
     <li key={entryKey(item.entry)} role={itemRole}>
@@ -499,13 +489,13 @@ export function LauncherPanel({
             <span className={styles.rowLabel}>{entryLabel(item.entry)}</span>
             <span className={styles.rowDescription}>{describe(item.entry)}</span>
           </span>
-          {item.pill ? pill(item.pill, item.href ? "setup" : "soon") : null}
+          {item.pill ? pill(item.pill) : null}
         </>,
       )}
     </li>
   );
 
-  /** Popover and sheet: two across, the section title already carries the status. */
+  /** Popover and sheet: two across. */
   const renderToolRow = (tool: ToolEntry) => {
     const item = resolve(tool, driveFlag);
     return (
@@ -582,21 +572,16 @@ export function LauncherPanel({
     );
   };
 
-  const connected = CONNECTED_ENTRIES.map((entry) => resolve(entry, driveFlag));
+  const connected = connectedOffered.map((entry) => resolve(entry, driveFlag));
 
   const moreSections = (
     <>
-      {/* Five across like "Your apps", so the tiles line up in one column. */}
-      {section("more-apps", MORE_APPS_LABEL, moreTiles, isPage ? styles.appGrid : `${styles.tileGrid} ${styles.tileGridFeatured}`)}
+      {connected.length
+        ? section("connected", "Works with", connected.map(renderConnected), isPage ? styles.connectedGrid : styles.rows)
+        : null}
       {section(
-        "connected",
-        "Works with",
-        connected.map(renderConnected),
-        isPage ? styles.connectedGrid : styles.rows,
-      )}
-      {section(
-        "soon",
-        COMING_SOON_LABEL,
+        "tools",
+        "Tools",
         isPage ? (
           <>
             {TOOL_ENTRIES.map(renderToolCard)}
@@ -664,7 +649,7 @@ export function LauncherPanel({
           <header className={styles.pageHeader}>
             <div className={styles.pageHeading}>
               <h1 className={styles.pageTitle}>{LAUNCHER_NAME}</h1>
-              <p className={styles.pageLede}>Everything in Signal Studio, and what we are building next.</p>
+              <p className={styles.pageLede}>Everything in Signal Studio.</p>
             </div>
             <div className={styles.pageSearch}>
               {field}

@@ -147,94 +147,6 @@
   display: inline;
 }
 
-/* Shown, not usable yet. Dimmed, never animated, and it says why. */
-.soon {
-  position: relative;
-  display: inline-flex;
-}
-
-.soon > [aria-disabled="true"] {
-  cursor: default;
-  opacity: 0.56;
-}
-
-.soon > [aria-disabled="true"]:hover,
-.soon > [aria-disabled="true"]:active {
-  transform: none;
-}
-
-.soon > .primary[aria-disabled="true"]:hover {
-  background: var(--v3-accent);
-}
-
-.soon > .button[aria-disabled="true"]:hover {
-  background: var(--v3-surface);
-}
-
-.tip {
-  position: absolute;
-  z-index: 60;
-  top: calc(100% + 8px);
-  left: 50%;
-  width: max-content;
-  max-width: 232px;
-  padding: 8px 10px;
-  border-radius: var(--v3-radius);
-  background: var(--v3-solid);
-  color: var(--v3-on-solid);
-  font-size: 12px;
-  font-weight: 450;
-  line-height: 1.4;
-  text-align: left;
-  white-space: normal;
-  box-shadow: var(--v3-shadow-pop);
-  pointer-events: none;
-  opacity: 0;
-  visibility: hidden;
-  transform: translate(-50%, -2px);
-  transition: opacity 120ms var(--v3-ease), transform 120ms var(--v3-ease), visibility 0s 120ms;
-}
-
-.tip b {
-  font-weight: 650;
-}
-
-.soon[data-side="top"] .tip {
-  top: auto;
-  bottom: calc(100% + 8px);
-  transform: translate(-50%, 2px);
-}
-
-.soon[data-align="end"] .tip {
-  left: auto;
-  right: 0;
-  transform: translate(0, -2px);
-}
-
-.soon[data-align="start"] .tip {
-  left: 0;
-  transform: translate(0, -2px);
-}
-
-.soon:hover .tip,
-.soon:focus-within .tip {
-  opacity: 1;
-  visibility: visible;
-  transition-delay: 0s;
-}
-
-.soon:hover .tip,
-.soon:focus-within .tip {
-  transform: translate(-50%, 0);
-}
-
-.soon[data-align="end"]:hover .tip,
-.soon[data-align="end"]:focus-within .tip,
-.soon[data-align="start"]:hover .tip,
-.soon[data-align="start"]:focus-within .tip {
-  transform: translate(0, 0);
-}
-
 /* Menu */
 .menuRoot {
   position: relative;
@@ -803,37 +715,6 @@
   display: flex;
   align-items: center;
   gap: 6px;
-}
-
-.mode {
-  display: inline-flex;
-  align-items: center;
-  height: 32px;
-  padding: 3px;
-  margin-right: 4px;
-  border-radius: var(--v3-radius);
-  background: var(--v3-fill);
-  font-size: 12.5px;
-  font-weight: 600;
-}
-
-.modeOn,
-.modeOff {
-  display: inline-flex;
-  align-items: center;
-  height: 26px;
-  padding: 0 11px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--v3-text-2);
-  font: inherit;
-}
-
-.modeOn {
-  background: var(--v3-surface);
-  color: var(--v3-text);
-  box-shadow: var(--v3-shadow-1);
 }
 
 .stage {
@@ -1948,10 +1829,6 @@
     justify-content: flex-end;
   }
 
-  .mode {
-    margin-right: auto;
-  }
-
   .wideOnly {
     display: none;
   }
@@ -2063,7 +1940,6 @@
   }
 
   .card,
-  .tip,
   .button,
   .primary,
   .dockAdd {

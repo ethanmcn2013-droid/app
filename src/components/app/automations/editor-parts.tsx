@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { memo, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import {
   KIND_GROUP,
   KIND_LABEL,
@@ -23,39 +23,6 @@ import {
 } from "@/lib/automations/graph";
 import { AutoIcon, type IconName } from "./automation-icons";
 import styles from "./automations.module.css";
-
-/**
- * A control that is shown but cannot be used yet. It stays focusable so the
- * reason is reachable by keyboard and by touch, and it says why in a line
- * that appears on hover and on focus. It never looks like it did something.
- */
-export function Soon({
-  why,
-  className,
-  children,
-  label,
-  side = "bottom",
-  align = "center",
-}: {
-  why: string;
-  className?: string;
-  children: ReactNode;
-  label?: string;
-  side?: "top" | "bottom";
-  align?: "start" | "center" | "end";
-}) {
-  const id = useId();
-  return (
-    <span className={styles.soon} data-side={side} data-align={align}>
-      <button type="button" className={className} aria-disabled="true" aria-label={label} aria-describedby={id} data-soon="">
-        {children}
-      </button>
-      <span role="tooltip" id={id} className={styles.tip}>
-        <b>Coming soon.</b> {why}
-      </span>
-    </span>
-  );
-}
 
 // ── A step on the canvas ───────────────────────────────────────────────
 

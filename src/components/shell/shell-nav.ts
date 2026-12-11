@@ -15,10 +15,6 @@ export type ShellDestination = Readonly<{
   owns: readonly string[];
   /** Only shown when the viewer can use Messages. */
   requiresMessages?: boolean;
-  /** Not built yet: the row carries a quiet "Soon" tag. */
-  soon?: boolean;
-  /** Built to try, not yet running for real: the row carries "Preview". */
-  preview?: boolean;
 }>;
 
 /**
@@ -51,45 +47,35 @@ export const WORKSPACE_DESTINATIONS: readonly ShellDestination[] = [
 ];
 
 const AUTOMATIONS_DESTINATION: ShellDestination = {
-  id: "automations", label: AUTOMATIONS_LABEL, href: AUTOMATIONS_APP_PATH, icon: "automations", owns: [AUTOMATIONS_APP_PATH], preview: true,
+  id: "automations", label: AUTOMATIONS_LABEL, href: AUTOMATIONS_APP_PATH, icon: "automations", owns: [AUTOMATIONS_APP_PATH],
 };
 
-function toolDestination(slug: "wedding-planner" | "whiteboard" | "process-map" | "docs" | "forms"): ShellDestination {
-  const tool = toolBySlug(slug)!;
-  const id = slug === "wedding-planner" ? "wedding-hub" : slug;
-  const icon: ShellDestination["icon"] = slug === "whiteboard" ? "whiteboard" : slug === "docs" ? "files" : slug === "forms" ? "tasks" : slug === "process-map" ? "timeline" : "projects";
-  return { id, label: tool.name, href: `/app/tools/${slug}`, icon, owns: [`/app/tools/${slug}`], soon: slug !== "wedding-planner" };
-}
-
-const WEDDING_HUB_DESTINATION = toolDestination("wedding-planner");
-const WHITEBOARD_DESTINATION = toolDestination("whiteboard");
-const PROCESS_MAP_DESTINATION = toolDestination("process-map");
-const DOCS_DESTINATION = toolDestination("docs");
-const FORMS_DESTINATION = toolDestination("forms");
+const WEDDING_HUB_DESTINATION: ShellDestination = {
+  id: "wedding-hub",
+  label: toolBySlug("wedding-planner")!.name,
+  href: "/app/tools/wedding-planner",
+  icon: "projects",
+  owns: ["/app/tools/wedding-planner"],
+};
 
 /**
- * Archived from the sidebar (10 Dec 2026): Automations, Whiteboard, Process
- * map, Docs and Forms have no sidebar row. They keep their paths, so a direct
- * link still resolves its breadcrumb and active state.
+ * Archived from the sidebar (10 Dec 2026): Automations has no sidebar row. It
+ * keeps its path, so a direct link still resolves its breadcrumb and active
+ * state. Whiteboard, Process map, Docs and Forms were removed with every other
+ * unbuilt tool on 11 Dec 2026.
  */
 export const MORE_DESTINATIONS: readonly ShellDestination[] = [
   AUTOMATIONS_DESTINATION,
-  WHITEBOARD_DESTINATION,
   WEDDING_HUB_DESTINATION,
-  PROCESS_MAP_DESTINATION,
-  DOCS_DESTINATION,
-  FORMS_DESTINATION,
 ];
 
 /**
  * The Wedding hub group. Guest list opens the hub, so it shares the hub's id
- * and lights up on its path. Seating and Budget say they are coming and go
- * nowhere.
+ * and lights up on its path. Only built tools are listed: Seating and Budget
+ * were removed on 11 Dec 2026 and their paths are not found.
  */
 export const WEDDING_HUB_ROWS: readonly ShellDestination[] = [
-  { ...WEDDING_HUB_DESTINATION, label: "Guest list", icon: "guests", soon: false },
-  { id: "hub-seating", label: "Seating", href: "/app/wedding/seating", icon: "seating", owns: [], soon: true },
-  { id: "hub-budget", label: "Budget", href: "/app/wedding/budget", icon: "budget", owns: [], soon: true },
+  { ...WEDDING_HUB_DESTINATION, label: "Guest list", icon: "guests" },
 ];
 
 /** The named groups, in order. Every group can be folded from its heading. */
@@ -123,12 +109,10 @@ export const TOOL_DESTINATIONS: readonly ShellDestination[] = [
 /**
  * Wedding tools (12 Oct 2026): nested under the open Project's row when that
  * Project is a wedding, never a group of their own. Only the guest list is
- * built; Seating and Budget say they are coming and go nowhere.
+ * built, so it is the only row.
  */
 export const WEDDING_DESTINATIONS: readonly ShellDestination[] = [
   { id: "wedding-guests", label: "Guest list", href: "/app/wedding/guests", icon: "projects", owns: ["/app/wedding/guests"] },
-  { id: "wedding-seating", label: "Seating", href: "/app/wedding/seating", icon: "projects", owns: ["/app/wedding/seating"], soon: true },
-  { id: "wedding-budget", label: "Budget", href: "/app/wedding/budget", icon: "projects", owns: ["/app/wedding/budget"], soon: true },
 ];
 
 export const FOOTER_DESTINATIONS: readonly ShellDestination[] = [

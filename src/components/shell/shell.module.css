@@ -803,23 +803,6 @@
 .item[aria-current="page"] svg [data-bar] { fill: var(--v3-accent); fill-opacity: 1; }
 
 .item:active { background: color-mix(in srgb, var(--v3-text) 12%, transparent); }
-/* Whiteboard is on its way: a quiet tag, never a second highlight. */
-.soonTag {
-  flex: none;
-  height: 16px;
-  padding: 0 6px;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
-  border: 1px solid color-mix(in srgb, var(--v3-text) 14%, transparent);
-  color: color-mix(in srgb, var(--v3-text) 55%, transparent);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  line-height: 1;
-}
-
-.shell[data-collapsed] .soonTag { display: none; }
 
 
 /* ── Review fixes (5 Oct 2026) ───────────────────────────────────────
@@ -941,12 +924,6 @@
 }
 .comingRow svg,
 .comingRow:hover svg { color: color-mix(in srgb, var(--v3-text) 42%, transparent); }
-/* Automations is a preview: the same quiet tag as "Soon", in the accent. */
-.soonTag[data-tone="preview"] {
-  border-color: color-mix(in srgb, var(--v3-accent) 36%, transparent);
-  background: color-mix(in srgb, var(--v3-accent) 12%, transparent);
-  color: var(--v3-accent-text);
-}
 /* Rail: the dot rides the tile's corner; words and empty notes go. */
 .shell[data-collapsed] .groupEmpty,
 .shell[data-collapsed] .comingRow { display: none; }
@@ -1098,7 +1075,6 @@
 }
 a.nestedItem:hover { background: var(--v3-hover); color: var(--v3-text); }
 .nestedItem[aria-current="page"] { background: var(--v3-selected); color: var(--v3-text); font-weight: 550; }
-.nestedItem[data-soon] { color: var(--v3-text-3); cursor: default; }
 .nestedItem:focus-visible { outline: 2px solid var(--v3-text-2); outline-offset: -2px; }
 
 /* Approved sidebar detail: compact people markers, indigo notification dots,
@@ -1163,6 +1139,3 @@ a.nestedItem:hover { background: var(--v3-hover); color: var(--v3-text); }
   box-shadow: none;
 }
 
-/* A sidebar row that is coming: no hover, no pointer, the Soon tag says why. */
-.item[data-soon] { cursor: default; }
-.item[data-soon]:hover { background: transparent; }
