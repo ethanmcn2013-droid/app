@@ -85,7 +85,7 @@ try {
         assert.equal(await start.getByRole("link", { name: "View 4 new mentions and replies" }).getAttribute("href"), "/app/messages");
         assert.equal(await start.getByRole("link", { name: "New task" }).getAttribute("href"), "/app/tasks?create=task");
         assert.equal(await start.getByRole("link", { name: "New project" }).getAttribute("href"), "/app/project?create=project");
-        assert.equal(await start.getByRole("link", { name: "Upload file" }).getAttribute("href"), "/app/files");
+        assert.equal(await start.getByRole("link", { name: "Attach to a task" }).getAttribute("href"), "/app/tasks");
         assert.equal(await start.getByRole("link", { name: "Start chat" }).getAttribute("href"), "/app/messages");
         assert.deepEqual(await page.evaluate(() => window.homeEvents), ["home_viewed"], "one view event");
         run.checks += 18;

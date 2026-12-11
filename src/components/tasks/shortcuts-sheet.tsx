@@ -60,7 +60,7 @@ const GROUPS: { title: string; rows: Row[] }[] = [
     title: "In an open task",
     rows: [
       [["↑", "↓"], "Previous or next task in this view"],
-      [["E"], "Open it full page"],
+      [["E"], "Open the full task"],
       [["F6"], "Move between the board and the task"],
       [["Esc"], "Close"],
     ],

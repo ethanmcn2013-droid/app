@@ -580,7 +580,7 @@ function Properties({ task, grid = false }: { task: Task; grid?: boolean }) {
   const assigned = task.assignees ?? [];
   const faces = assigned.map((id) => {
     const member = members.find((m) => m.id === id);
-    return { id, name: member?.name ?? "Someone", initials: member?.initials };
+    return member ? { id, name: member.name, initials: member.initials } : { id, name: "Former member", initials: "?" };
   });
   const priority = priorityToLab(task.priority);
   const dueIso = taskDueCalendarDate(task.due, task.dueAt ?? null, calendar.timeZone);

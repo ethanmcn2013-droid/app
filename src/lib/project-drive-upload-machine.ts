@@ -17,10 +17,10 @@ export type DriveUploadPorts = {
 };
 
 const fallbackCopy = {
-  "no-current-storage": "This board has no Drive folder. Use Signal Studio for this file.",
-  "storage-unavailable": "The board’s Drive is unavailable. Use Signal Studio for this file.",
-  "member-access-incomplete": "Drive access is incomplete for this board. Use Signal Studio for this file.",
-  "quota-full": "The storage owner’s Drive is full. Use Signal Studio for this file.",
+  "no-current-storage": "This project has no Drive folder. Use Signal Studio for this file.",
+  "storage-unavailable": "The project’s Drive is unavailable. Use Signal Studio for this file.",
+  "member-access-incomplete": "Drive access is incomplete for this project. Use Signal Studio for this file.",
+  "quota-full": "The Drive owner’s Drive is full. Use Signal Studio for this file.",
   "provider-unavailable": "Google Drive is unavailable. Use Signal Studio for this file.",
 };
 
@@ -83,7 +83,7 @@ export function createDriveUploadAttempt(taskId: string, resourceId: string, fil
     running = true;
     emit("native", "Sending to Signal Studio…");
     try { await ports.native(taskId, file); emit("complete", "Attached in Signal Studio.", file.size); }
-    catch { emit("native-uncertain", "Signal Studio could not confirm the upload. Refresh Resources before attaching this file again."); }
+    catch { emit("native-uncertain", "Signal Studio could not confirm the upload. Refresh Files and links before attaching this file again."); }
     finally { running = false; }
   }
   function cancel() {

@@ -99,27 +99,6 @@
 }
 .iconButton:hover { background: var(--v3-hover); color: var(--v3-text); }
 
-.searchTrigger {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  height: 32px;
-  padding: 0 8px 0 9px;
-  margin-bottom: 10px;
-  border: 1px solid var(--v3-border);
-  border-radius: var(--v3-radius);
-  background: var(--v3-canvas);
-  color: var(--v3-text-3);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-  text-align: left;
-  transition: border-color 120ms var(--v3-ease), color 120ms var(--v3-ease);
-}
-.searchTrigger:hover { border-color: var(--v3-border-strong); color: var(--v3-text-2); }
-.searchTrigger span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
 .kbd {
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 10.5px;
@@ -258,12 +237,9 @@
 .shell[data-collapsed] .itemLabel,
 .shell[data-collapsed] .count,
 .shell[data-collapsed] .label,
-.shell[data-collapsed] .searchTrigger span,
-.shell[data-collapsed] .searchTrigger .kbd,
 .shell[data-collapsed] .projectsEmpty,
 .shell[data-collapsed] .accountLabel { display: none; }
 .shell[data-collapsed] .item { justify-content: center; padding: 0; }
-.shell[data-collapsed] .searchTrigger { justify-content: center; padding: 0; }
 .shell[data-collapsed] .brandRow { flex-direction: column; height: auto; gap: 6px; }
 .shell[data-collapsed] .badge { position: absolute; transform: translate(9px, -8px); min-width: 14px; height: 14px; font-size: 9px; }
 .shell[data-collapsed] .item { position: relative; }
@@ -557,14 +533,6 @@
 .shell[data-collapsed] .collapseButton { opacity: 1; }
 @media (hover: none) { .collapseButton { opacity: 1; } }
 
-.searchTrigger {
-  height: 32px;
-  margin-bottom: 14px;
-  border-color: color-mix(in srgb, var(--v3-text) 9%, transparent);
-  background: color-mix(in srgb, var(--v3-text) 4%, transparent);
-  color: var(--v3-text-3);
-}
-.searchTrigger:hover { background: color-mix(in srgb, var(--v3-text) 7%, transparent); }
 .kbd { background: transparent; border-color: color-mix(in srgb, var(--v3-text) 12%, transparent); font-size: 10px; letter-spacing: 0.02em; }
 
 /* A soft fade where the list scrolls under the footer. */
@@ -686,9 +654,6 @@
 .shell[data-collapsed] .item[data-current-project] { box-shadow: inset 2px 0 0 var(--v3-accent); }
 
 .item[data-chat-row]:not([data-unread]):not([aria-current="page"]) { color: color-mix(in srgb, var(--v3-text) 62%, transparent); }
-
-/* No keyboard, no shortcut hint. */
-@media (hover: none) and (pointer: coarse) { .searchTrigger .kbd { display: none; } }
 
 /* ── Icons: duotone states and one deliberate motion each ────────────
    At rest the body is a quiet 14% tint. Hover lifts it; the page you are
@@ -819,14 +784,11 @@
    (was 58%, 5.8:1). Rows are 36px squares on one centre line, with the same
    hover, pressed, current and focus states as the open sidebar. */
 .shell[data-collapsed] .sidebar { width: 60px; padding-left: 10px; padding-right: 10px; }
-.shell[data-collapsed] .item,
-.shell[data-collapsed] .searchTrigger { width: 40px; height: 36px; margin-left: auto; margin-right: auto; }
+.shell[data-collapsed] .item { width: 40px; height: 36px; margin-left: auto; margin-right: auto; }
 .shell[data-collapsed] .item svg,
-.shell[data-collapsed] .searchTrigger svg,
 .shell[data-collapsed] .footerTools .iconButton,
 .shell[data-collapsed] .collapseButton { color: color-mix(in srgb, var(--v3-text) 82%, transparent); }
 .shell[data-collapsed] .item:hover svg,
-.shell[data-collapsed] .searchTrigger:hover svg,
 .shell[data-collapsed] .footerTools .iconButton:hover,
 .shell[data-collapsed] .collapseButton:hover { color: var(--v3-text); }
 .shell[data-collapsed] .item:hover,
@@ -835,7 +797,6 @@
 .shell[data-collapsed] .item[aria-current="page"],
 .shell[data-collapsed] .item[data-active] { background: color-mix(in srgb, var(--v3-text) 13%, transparent); }
 .shell[data-collapsed] .footerTools .iconButton { width: 40px; height: 36px; }
-.searchTrigger:focus-visible { outline: 2px solid var(--v3-accent); outline-offset: 1px; }
 
 /* Collapsed brand row: the mark, then the control that opens the sidebar,
    on the rail's centre line with the rows below (the mark sat 2px right of

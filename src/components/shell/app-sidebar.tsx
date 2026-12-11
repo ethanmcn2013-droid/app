@@ -14,7 +14,7 @@
  * footer is one row: Settings, help and the theme.
  */
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { SidebarIntentLink } from "./sidebar-intent-link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useActiveProject } from "@/components/app/active-project-provider";
@@ -28,7 +28,7 @@ import { SIDEBAR_MARK_LABEL, type SidebarProjectMark } from "@/lib/projects/side
 import { ShellIcon } from "./shell-icons";
 import { useFaviconBadge } from "./favicon-badge";
 import { SIGNAL_INDIGO, suiteMarkMetrics } from "@/lib/brand/suite-mark";
-import { openPalette, ThemeCycleButton, useShell, useShortcutLabel } from "./app-shell";
+import { ThemeCycleButton, useShell } from "./app-shell";
 import { SidebarIcon, type SidebarIconName } from "./sidebar-icon";
 import { ProjectContextMenu } from "./project-context-menu";
 import { PROJECT_ROWS_CHANGED_EVENT, PROJECT_COLOR_CHANGED_EVENT, parseProjectColorIndex, projectColorToken, type ProjectColorIndex } from "@/lib/projects/project-appearance";
@@ -189,13 +189,23 @@ export function AppSidebar({
   const { collapsed, toggleCollapsed, setMobileOpen } = useShell();
   const { rows, marks, weddingIds, failed, colors } = useProjectRows(Boolean(activeProject));
   const foldedSections = useFolded();
-  const shortcut = useShortcutLabel();
   const currentProjectId =
     activeProject?.chrome.kind === "verified"
       ? activeProject.chrome.project.id
       : activeProject?.chrome.kind === "pending"
         ? activeProject.chrome.showing.id
         : null;
+
+  // A Project the list has not heard of yet (just created, or joined from an
+  // invite) reads the list again, once per Project, so it appears without a
+  // reload.
+  const reloadedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!rows || !currentProjectId || rows.some((row) => row.id === currentProjectId)) return;
+    if (reloadedFor.current === currentProjectId) return;
+    reloadedFor.current = currentProjectId;
+    window.dispatchEvent(new Event(PROJECT_ROWS_CHANGED_EVENT));
+  }, [rows, currentProjectId]);
 
   const openProject = useCallback(
     (event: React.MouseEvent, row: ChooserRow) => {
@@ -388,12 +398,7 @@ export function AppSidebar({
         </button>
       </div>
 
-      <button type="button" className={styles.searchTrigger} onClick={() => openPalette()} aria-label="Search or jump to" title={collapsed ? "Search or jump to" : undefined}>
-        <SidebarIcon name="search" />
-        <span>Search or jump to…</span>
-        <kbd className={styles.kbd}>{shortcut}</kbd>
-      </button>
-
+      {/* Search lives once, in the top bar (live QA H1): one box, one Ctrl K. */}
       <div className={styles.scroll}>
         <nav className={styles.section} aria-label="Primary" data-group="primary">
           {PRIMARY_DESTINATIONS.map((destination) => link(destination))}

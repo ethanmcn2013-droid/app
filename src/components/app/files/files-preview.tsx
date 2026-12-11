@@ -168,7 +168,7 @@ export function FilePreview({
               {file.kind === "image"
                 ? "The picture shows here once it can be opened."
                 : file.storage === "signal"
-                  ? "Open the file to read it."
+                  ? "There is no preview for this kind of file here. Open it to see it in full."
                   : `It lives in ${file.storage === "google_drive" ? "Google Drive" : sourceLabel(file)} and opens there.`}
             </p>
           </div>

@@ -7,7 +7,7 @@ import { readWorkspaceColumnConfig } from "@/server/db/board-config-read";
 import { getUserPreferences } from "@/server/db/preferences";
 import { getCurrentUser } from "@/server/auth";
 import { isDemoMode } from "@/lib/access-mode";
-import { resolveBoardColumns, effectiveColumnKey, isTaskDone, type BoardColumn } from "@/lib/board-columns";
+import { resolveBoardColumns, effectiveColumnKey, isTaskDone, withPlainColumnNames, type BoardColumn } from "@/lib/board-columns";
 import type { ColumnColorKey } from "@/lib/board-colors";
 import { parseColumnConfig, type ColumnConfig } from "@/lib/board-config";
 import { loadProjectCatalogAction } from "@/server/actions/project-catalog";
@@ -59,8 +59,9 @@ const TONE_BY_COLOR: Readonly<Record<ColumnColorKey, ColumnTone>> = {
   indigo: "accent",
 };
 
+/** Columns under the names the board shows ("To check", never "Review"). */
 function toAnalyticsColumns(columns: readonly BoardColumn[]): AnalyticsColumn[] {
-  return columns.map((column) => ({
+  return withPlainColumnNames(columns).map((column) => ({
     key: column.key,
     name: column.name,
     isDone: column.isDone,

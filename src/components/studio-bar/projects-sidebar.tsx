@@ -25,6 +25,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTasksState } from "@/lib/tasks/tasks-context";
 import { openTaskCount } from "@/lib/tasks/selectors";
 import { parseProjectId } from "@/lib/projects/project-ref";
+import { announceProjectRowsChanged } from "@/lib/projects/project-appearance";
 import { isDemoMode } from "@/lib/access-mode";
 import { useActiveProject } from "@/components/app/active-project-provider";
 import { selectWorkspaceAction } from "@/server/actions/cross-workspace";
@@ -112,6 +113,7 @@ export function AddProjectRow({ onCreated }: { onCreated?: () => void }) {
     startTransition(async () => {
       try {
         const result = await createProjectAction(trimmed, null);
+        announceProjectRowsChanged();
         if (activeProject?.enabled) {
           // V3 resolves the unified Project cookie before the legacy one.
           // Creation's legacy cookie alone cannot switch a creator who

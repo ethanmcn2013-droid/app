@@ -1,6 +1,6 @@
 import { PROJECT_PAGE_PATH } from "@/lib/product-urls";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { TimelineTabs, type SwitcherOption, type TimelineTabProject } from "@/components/app/portfolio/timeline-tabs";
 import { monogramOf } from "@/lib/projects/project-chooser";
 import { isDemoMode } from "@/lib/access-mode";
@@ -12,8 +12,9 @@ import { master3Settings } from "@/modules/timeline/server/master3-settings";
 import type { Workspace } from "@/modules/timeline/server/db/timeline-schema";
 import { loadProjectCatalogAction } from "@/server/actions/project-catalog";
 import { resolveProjectForRoute } from "@/server/projects/route-authz";
-import { CreateProjectForm } from "@/modules/timeline/app/_components/create-project-form";
-import { getProjectEmptyCopy } from "@/modules/timeline/lib/onboarding/personalization";
+import { StartPlanButton } from "@/modules/timeline/app/_components/start-plan-button";
+import { getProjectOverviewData } from "@/server/actions/project-overview";
+import { formatLongDay } from "@/lib/home/home-words";
 import { buildTimelineProjectHref } from "@/modules/timeline/lib/project-switcher-model";
 import {
   getCurrentWorkspace,
@@ -143,18 +144,38 @@ export default async function TimelineOwnerHome({
     );
   }
 
-  // No plan to redirect to: the empty state speaks the Project's own
-  // language (a venue that started from the wedding template is met in
-  // wedding words), and offers the one action that fills it.
-  const emptyCopy = getProjectEmptyCopy({ templateId: workspace.templateId });
+  // No plan yet. The Project already has a name, so it is never asked for
+  // again: one button starts the plan from it (live QA, 11 Dec 2026).
+  const targetDate = resolvedContext ? await projectTargetDate(resolvedContext.workspaceId) : null;
 
   return (
-    <IndexCard title={emptyCopy.headline} body={emptyCopy.body}>
-      <div className={styles.form}>
-        <CreateProjectForm workspaceSlug={workspace.slug} />
-      </div>
+    <IndexCard
+      title={workspace.name}
+      body={
+        targetDate
+          ? `This project has no plan yet. Start one and add the milestones on the way to ${formatLongDay(targetDate)}, its target date.`
+          : "This project has no plan yet. Start one and add the milestones that matter, with a date for each."
+      }
+    >
+      <StartPlanButton
+        workspaceSlug={workspace.slug}
+        projectName={workspace.name}
+        workspaceId={resolvedContext?.workspaceId}
+        planningPeriodId={resolvedContext?.planningPeriodId ?? undefined}
+      />
     </IndexCard>
   );
+}
+
+/** The Project's target date (`YYYY-MM-DD`), or null when unset or unreadable. */
+async function projectTargetDate(projectId: string): Promise<string | null> {
+  try {
+    const data = await getProjectOverviewData(projectId);
+    return data.workspaceId === projectId && data.targetDate ? data.targetDate.slice(0, 10) : null;
+  } catch (error) {
+    unstable_rethrow(error);
+    return null;
+  }
 }
 
 /** The Project the reader has open, from the active-Project cookie. Null when there is none or it cannot be proved. */

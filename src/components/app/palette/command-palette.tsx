@@ -21,7 +21,10 @@ import { AvatarStack } from "@/components/showcase/avatar";
 import { useSuiteContext } from "@/components/app/use-suite-context";
 import {
   HOME_APP_PATH,
+  MY_WORK_APP_PATH,
   PRODUCT_APP_PATHS,
+  PROJECT_APP_PATH,
+  SETTINGS_APP_PATH,
 } from "@/lib/product-urls";
 import { withSuiteContext } from "@/lib/suite-context";
 import {
@@ -626,17 +629,18 @@ function Empty({
       </div>
     );
   }
+  const needle = q.trim().toLowerCase();
   const matches = SUITE_JUMPS.filter((j) =>
-    j.word.toLowerCase().startsWith(q.toLowerCase()),
+    `${j.word} ${j.terms}`.toLowerCase().split(/\s+/).some((word) => word.startsWith(needle)),
   );
   return (
     <div className="px-4 py-8 text-center">
       <div className="text-[13.5px] font-medium text-ink-soft">
-        No tasks match.
+        No tasks in this project match.
       </div>
       <div className="mx-auto mt-1 max-w-[36ch] text-[12px] leading-[1.5] text-ink-faint">
-        Searches title, tags, and description across every task in the
-        workspace.
+        Searches the title, tags and description of every task in the
+        project you have open.
       </div>
       <button
         type="button"
@@ -662,21 +666,26 @@ const FACET_LEGEND: ScopeFacet[] = [
   { key: "status", label: "Status", prompt: "", kind: "dot", options: [], triggers: ["status"] },
 ];
 
-const SUITE_JUMPS: { word: string; tagline: string; path: string }[] = [
-  {
-    word: "home",
-    tagline: "What matters now",
-    path: HOME_APP_PATH,
-  },
-  {
-    word: "timeline",
-    tagline: "Direction clarity",
-    path: PRODUCT_APP_PATHS.timeline,
-  },
+/**
+ * Pages a search can jump to, named as the sidebar names them (live QA G1:
+ * "settings" found nothing, and the list read "home·" and "timeline·").
+ */
+const SUITE_JUMPS: { word: string; tagline: string; path: string; terms: string }[] = [
+  { word: "Home", tagline: "Your next big day and your week", path: HOME_APP_PATH, terms: "start overview" },
+  { word: "Projects", tagline: "Every project you are part of", path: PROJECT_APP_PATH, terms: "project archive" },
+  { word: "Timeline", tagline: "Milestones and what comes next", path: PRODUCT_APP_PATHS.timeline, terms: "milestones plan dates" },
+  { word: "Files", tagline: "Every file in one place", path: "/app/files", terms: "attachments uploads documents" },
+  { word: "Analytics", tagline: "How the work is going", path: "/app/analytics", terms: "reports charts stats" },
+  { word: "Inbox", tagline: "What is waiting for you", path: "/app/inbox", terms: "notifications mentions" },
+  { word: "My tasks", tagline: "The tasks that are yours", path: MY_WORK_APP_PATH, terms: "mine assigned" },
+  { word: "Settings", tagline: "Account, appearance and connections", path: SETTINGS_APP_PATH, terms: "preferences profile theme billing members" },
 ];
 
+/** With nothing typed, the two places people jump to most. */
+const DEFAULT_JUMPS = SUITE_JUMPS.filter((j) => j.word === "Home" || j.word === "Timeline");
+
 function SuiteJumps({ only }: { only?: typeof SUITE_JUMPS }) {
-  const items = only ?? SUITE_JUMPS;
+  const items = only ?? DEFAULT_JUMPS;
   const suiteContext = useSuiteContext();
   return (
     <div className="mt-4 border-t border-line-soft/70 pt-2">
@@ -693,7 +702,6 @@ function SuiteJumps({ only }: { only?: typeof SUITE_JUMPS }) {
               <div>
                 <div className="text-[13px] font-semibold tracking-[-0.01em] text-ink">
                   {j.word}
-                  <span style={{ color: "#4f46e5" }}>·</span>
                 </div>
                 <div className="text-[11px] font-normal text-ink-quiet">
                   {j.tagline}

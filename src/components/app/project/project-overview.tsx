@@ -209,11 +209,14 @@ function TargetDateControl({
   isOwner,
   onSet,
   pending,
+  autoOpen = false,
 }: {
   targetDate: string | null;
   isOwner: boolean;
   onSet: (isoDate: string | null) => void;
   pending: boolean;
+  /** The page was opened to set this date: the picker starts open. */
+  autoOpen?: boolean;
 }) {
   const dateObj = targetDate ? new Date(`${targetDate}T00:00:00Z`) : null;
   const quiet =
@@ -237,6 +240,7 @@ function TargetDateControl({
     <Popover
       aria-label="Set target date"
       width={260}
+      defaultOpen={autoOpen}
       trigger={({ onClick, "aria-expanded": expanded, ref }) => (
         <button
           ref={ref}
@@ -314,6 +318,8 @@ export type ProjectPageExtras = Readonly<{
   archived: boolean;
   /** Told after the Project is wrapped or reopened, for a toast. */
   onWrapChange?: (wrapped: boolean) => void;
+  /** Opened from a "Set a target date" link: the date picker starts open. */
+  openTargetDate?: boolean;
 }>;
 
 const PLAIN_LINKS: ProjectOverviewLinks = {
@@ -473,7 +479,13 @@ export function ProjectOverview({
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <StatusControl status={status} isOwner={isOwner} onSet={handleSetStatus} pending={statusPending} />
               {!data.sponsoredWeddingDate ? (
-                <TargetDateControl targetDate={targetDate} isOwner={isOwner} onSet={handleSetTargetDate} pending={datePending} />
+                <TargetDateControl
+                  targetDate={targetDate}
+                  isOwner={isOwner}
+                  onSet={handleSetTargetDate}
+                  pending={datePending}
+                  autoOpen={Boolean(page?.openTargetDate) && !targetDate}
+                />
               ) : null}
             </div>
           </div>

@@ -8,6 +8,7 @@ import {
   useTransition,
 } from "react";
 import { motion, AnimatePresence, MotionConfig } from "motion/react";
+import { firstNameOf } from "@/lib/home/home-words";
 import {
   USERS,
   type Notification,
@@ -111,7 +112,8 @@ export function InboxApp({
   const displayName = userName?.trim() || null;
   const showAttention = attention !== undefined || !attentionAvailable;
   const greeting = useSessionGreeting({
-    name: userName ?? null,
+    // First name only, as Home greets (live QA I5).
+    name: firstNameOf(userName),
     dueToday: digest.dueToday.length,
     overdueCount: overdueCount ?? 0,
     enabled: personalityPrefs?.greeting ?? false,

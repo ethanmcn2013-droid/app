@@ -43,6 +43,7 @@ import { TASK_CREATED_EVENT, type TaskCreatedDetail } from "@/components/tasks/s
 import type { NewTaskDefaults } from "./add-task-context";
 import { parseQuickTokens } from "./quick-tokens";
 import styles from "./composer.module.css";
+import { projectDisplayName } from "@/lib/projects/floor-project-name";
 
 type Pill = "status" | "assignee" | "due" | "priority" | "labels" | null;
 
@@ -215,7 +216,7 @@ function Composer({ defaults, onClose }: { defaults: NewTaskDefaults; onClose: (
   };
 
   const member = (id: string) => members.find((m) => m.id === id);
-  const assigneeFaces = effectiveAssignees.map((id) => ({ id, name: member(id)?.name ?? "Someone", initials: member(id)?.initials }));
+  const assigneeFaces = effectiveAssignees.map((id) => ({ id, name: member(id)?.name ?? "Former member", initials: member(id)?.initials ?? "?" }));
   const dueLabel = dueOn ? shortDate(dueOn) : parsedDate ? `${parsedDate.dueLabel}` : null;
 
   const panelStyle: CSSProperties | undefined = phone
@@ -248,7 +249,7 @@ function Composer({ defaults, onClose }: { defaults: NewTaskDefaults; onClose: (
             <StatusGlyph column={column} size={14} />
             New task in {column?.name ?? "To do"}
           </span>
-          <span className={styles.project}>{pack.boardName || pack.workspaceTitle}</span>
+          <span className={styles.project}>{projectDisplayName({ workspaceName: pack.workspaceName, boardName: pack.boardName }) ?? pack.workspaceTitle}</span>
         </div>
         <textarea
           ref={inputRef}
@@ -347,7 +348,7 @@ function Composer({ defaults, onClose }: { defaults: NewTaskDefaults; onClose: (
           </button>
           <button type="button" className={styles.pill} data-set={effectiveAssignees.length ? "" : undefined} aria-haspopup="dialog" aria-expanded={pill === "assignee"} onClick={(event) => openPill("assignee", event.currentTarget)}>
             {effectiveAssignees.length ? <AvatarStack members={assigneeFaces} size="sm" max={2} label={`Assigned to ${assigneeFaces.map((f) => f.name).join(", ")}`} /> : <TIcon.person size={14} />}
-            {effectiveAssignees.length === 1 ? member(effectiveAssignees[0])?.name ?? "Someone" : effectiveAssignees.length > 1 ? `${effectiveAssignees.length} people` : "Assignee"}
+            {effectiveAssignees.length === 1 ? member(effectiveAssignees[0])?.name ?? "Former member" : effectiveAssignees.length > 1 ? `${effectiveAssignees.length} people` : "Assignee"}
           </button>
           <button type="button" className={styles.pill} data-set={dueLabel ? "" : undefined} aria-haspopup="dialog" aria-expanded={pill === "due"} onClick={(event) => openPill("due", event.currentTarget)}>
             <TIcon.calendar size={14} />

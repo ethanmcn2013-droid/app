@@ -50,7 +50,7 @@ export function StorageSection({
     <div>
       <SectionHeader
         title={driveEnabled ? "Signal Studio storage" : "Storage"}
-        description={driveEnabled ? "Files stored in Signal Studio count against this board’s allowance. Google Drive files use the storage owner’s Google space." : "Files stored in Signal Studio count against this board’s allowance."}
+        description={driveEnabled ? "Files stored in Signal Studio count against this project’s allowance. Google Drive files use the Drive owner’s Google space." : "Files stored in Signal Studio count against this project’s allowance."}
       />
 
       <SettingsGroup>
@@ -112,7 +112,7 @@ export function StorageSection({
       </SettingsGroup>
 
       <p className="mt-4 px-0.5 text-[12px] leading-[1.55] text-[color:var(--v3-text-3)]">
-        Files are attached from a task, in its Resources section. Files stored in Signal Studio are counted here.
+        Files are attached from a task, under Files and links. Files stored in Signal Studio are counted here.
       </p>
     </div>
   );

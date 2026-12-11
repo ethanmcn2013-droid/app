@@ -74,6 +74,8 @@ export type HomeBentoInput = Readonly<{
   finishedProjects: number | null;
   filesThisMonth: number | null;
   messages: HomeMessagesFact | null;
+  /** Open milestones and target dates from today on, across active Projects. Null when unread. */
+  upcomingDates?: number | null;
 }>;
 
 // ── Output ────────────────────────────────────────────────────────────────
@@ -152,6 +154,7 @@ export type HomeBento = Readonly<{
     tasks: StartFigure;
     projects: StartFigure;
     files: StartFigure;
+    timeline: StartFigure;
     chat: StartFigure;
     chatAvailable: boolean;
   }>;
@@ -364,6 +367,10 @@ export function buildHomeBento(input: HomeBentoInput): HomeBento {
           ? null
           : { value: input.activeProjects, caption: input.finishedProjects ? `active, ${input.finishedProjects} finished` : "active" },
       files: input.filesThisMonth === null ? null : { value: input.filesThisMonth, caption: "added in the last 30 days" },
+      timeline:
+        input.upcomingDates === null || input.upcomingDates === undefined
+          ? null
+          : { value: input.upcomingDates, caption: input.upcomingDates === 1 ? "date coming up" : "dates coming up" },
       chat:
         !m || !m.available
           ? null

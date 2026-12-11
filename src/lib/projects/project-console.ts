@@ -358,7 +358,10 @@ function buildRow(input: ConsoleProjectInput, today: string): ConsoleRow {
             ? "No tasks yet"
             : open === 0
               ? "All done"
-              : `${open} still open`,
+              : late > 0
+                ? // A late task is said on the row itself, not only in the header (live QA P4).
+                  `${open} still open · ${late} late`
+                : `${open} still open`,
         bar: total === 0 ? 0 : complete / total,
         barLabel: `${complete} of ${taskCount(total)} done`,
       };

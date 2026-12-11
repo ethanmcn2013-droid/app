@@ -577,23 +577,17 @@
 }
 
 .monthEmpty {
-  position: absolute;
-  left: 50%;
-  top: 55%;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  max-width: 320px;
-  padding: 14px 18px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 0 0 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--v3-border);
   border-radius: var(--v3-radius-lg);
-  background: var(--v3-surface);
-  box-shadow: var(--v3-shadow-pop);
-  transform: translate(-50%, -50%);
-  text-align: center;
+  background: var(--v3-sunken);
   font-size: 13px;
   font-weight: 500;
-  pointer-events: none;
 }
 
 .monthEmptyHint {

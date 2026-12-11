@@ -148,6 +148,7 @@
     "src/lib/projects/project-analytics-questions.test.ts",
     "src/components/tasks/submenu-pointer.test.ts",
     "src/lib/projects/unsaved-work.test.ts",
+    "src/lib/projects/floor-project-name.test.ts",
     "src/lib/planning/context.test.ts",
     "src/lib/planning/dates.test.ts",
     "src/lib/planning/input.test.ts",

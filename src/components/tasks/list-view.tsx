@@ -502,7 +502,7 @@ function ListRow({
         people.length ? (
           <span className={styles.person}>
             <AvatarStack members={people} size="sm" max={2} label={people.map((p) => p.name).join(", ")} />
-            <span className={styles.personName}>{people.length === 1 ? people[0].name.split(" ")[0] : `${people.length} people`}</span>
+            <span className={styles.personName}>{people.length === 1 ? (people[0].name === "Former member" ? people[0].name : people[0].name.split(" ")[0]) : `${people.length} people`}</span>
           </span>
         ) : (
           <span className={styles.none}>No one</span>

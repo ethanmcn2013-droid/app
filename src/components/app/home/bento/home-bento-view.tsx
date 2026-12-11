@@ -17,7 +17,7 @@ import styles from "./home-bento.module.css";
  * Every figure comes from one model (`buildHomeBento`), so no two sections
  * can disagree. Server component; the charts are client islands.
  */
-export function HomeBentoView({ model }: { model: HomeBento }) {
+export function HomeBentoView({ model, targetHref = PROJECT_APP_PATH }: { model: HomeBento; targetHref?: string }) {
   const newUser = !model.hasProjects;
   return (
     <div className={`${styles.page} thin-scroll`}>
@@ -31,7 +31,7 @@ export function HomeBentoView({ model }: { model: HomeBento }) {
           )}
         </header>
         <div className={styles.bento}>
-          <LaunchCard launches={model.launches} hasProjects={model.hasProjects} projectsHref={PROJECT_APP_PATH} createProjectHref="/welcome" />
+          <LaunchCard launches={model.launches} hasProjects={model.hasProjects} targetHref={targetHref} createProjectHref="/welcome" />
           <WeekCard week={model.week} historyKnown={model.historyKnown} hasProjects={model.hasProjects} dueThisWeek={model.dueThisWeekTotal} />
           <section className={styles.cards} aria-label="Start something">
             <StartCard
@@ -63,21 +63,21 @@ export function HomeBentoView({ model }: { model: HomeBento }) {
               noun="Files"
               viewHref="/app/files"
               viewLabel={(n) => `View files, ${n} added in the last 30 days`}
-              action="Upload file"
-              actionHref="/app/files"
+              action="Attach to a task"
+              actionHref={PRODUCT_APP_PATHS.tasks}
               newUser={newUser}
             />
-              <StartCard
-                icon={<ShellIcon.timeline />}
-                figure={null}
-                empty="Map the dates that matter"
-                noun="Timeline"
-                viewHref={PRODUCT_APP_PATHS.timeline}
-                viewLabel={() => "Open Timeline"}
-                action="Open Timeline"
-                actionHref={PRODUCT_APP_PATHS.timeline}
-                newUser
-              />
+            <StartCard
+              icon={<ShellIcon.timeline />}
+              figure={model.start.timeline}
+              empty="Map the dates that matter"
+              noun="Timeline"
+              viewHref={PRODUCT_APP_PATHS.timeline}
+              viewLabel={(n) => `Open Timeline, ${n} ${n === 1 ? "date" : "dates"} coming up`}
+              action="Open Timeline"
+              actionHref={PRODUCT_APP_PATHS.timeline}
+              newUser={newUser}
+            />
           </section>
           <ActivityCard activity={model.activity} historyKnown={model.historyKnown} hasProjects={model.hasProjects} />
         </div>

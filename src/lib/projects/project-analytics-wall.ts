@@ -23,7 +23,7 @@ import { mostInClause } from "@/lib/projects/project-analytics";
 export type WallSort = "look" | "late" | "date" | "name";
 
 export const WALL_SORTS: ReadonlyArray<Readonly<{ id: WallSort; label: string }>> = [
-  { id: "look", label: "Needs a look" },
+  { id: "look", label: "Most urgent" },
   { id: "late", label: "Most late" },
   { id: "date", label: "Next date" },
   { id: "name", label: "Name" },

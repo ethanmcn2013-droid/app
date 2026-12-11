@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { answerQuestion, answerText } from "@/lib/projects/project-analytics-questions";
 import { buildWall } from "@/lib/projects/project-analytics-wall";
 import { buildConsole, type ConsoleProjectInput } from "@/lib/projects/project-console";
-import { mostInClause, type ProjectAnalytics } from "@/lib/projects/project-analytics";
+import { FORMER_MEMBERS_ID, computeProjectAnalytics, mostInClause, type ProjectAnalytics } from "@/lib/projects/project-analytics";
 import type { ProjectStatus } from "@/lib/projects/project-hub";
 
 /**
@@ -135,4 +135,49 @@ test("one open task is singular", () => {
   assert.equal(row.done.caption, "1 still open");
   const many = buildConsole([input("p-b", "Birch", { complete: 1, total: 4 })], TODAY).rows[0]!;
   assert.equal(many.markLabel, "3 tasks open");
+});
+
+test("people who have left share one row and are named once in a sentence", () => {
+  const now = Date.parse("2026-12-10T12:00:00Z");
+  const day = 86_400_000;
+  const task = (id: string, assigneeIds: string[], dueAt: number | null) => ({
+    id,
+    title: id,
+    columnKey: "todo",
+    done: false,
+    archived: false,
+    priority: "p2" as const,
+    assigneeIds,
+    createdAt: now - 30 * day,
+    completedAt: null,
+    dueAt,
+  });
+  const a = computeProjectAnalytics({
+    tasks: [
+      task("Book the florist", ["gone-1", "gone-2"], now - 20 * day),
+      task("Seat plan", ["gone-3"], now - 2 * day),
+      task("Menu cards", ["aoife"], now + 3 * day),
+      task("Ceremony music", ["aoife"], null),
+    ],
+    columns: [
+      { key: "todo", name: "To do", isDone: false, tone: "neutral" },
+      { key: "done", name: "Done", isDone: true, tone: "done" },
+    ],
+    people: [{ id: "aoife", name: "Aoife Kelly" }],
+    now,
+    timeZone: "UTC",
+    range: "4w",
+  });
+  const former = a.people.filter((person) => person.id === FORMER_MEMBERS_ID);
+  assert.equal(former.length, 1);
+  assert.equal(former[0]!.name, "People who have left");
+  assert.equal(former[0]!.open, 2, "a task held by two people who left counts once");
+  assert.equal(a.people[0]!.name, "Aoife Kelly", "named people come first");
+
+  assert.deepEqual(a.late[0]!.owners, ["2 former members"]);
+  const late = answerText(answerQuestion("late", a));
+  assert.doesNotMatch(late, /Former member and Former member/);
+  const who = answerText(answerQuestion("who", a));
+  assert.match(who, /^Aoife Kelly holds the most: 2 of the 4 open tasks/);
+  assert.match(who, /2 are still with people who have left/);
 });

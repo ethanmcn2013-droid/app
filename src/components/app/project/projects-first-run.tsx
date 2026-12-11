@@ -11,6 +11,7 @@
  */
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { announceProjectRowsChanged } from "@/lib/projects/project-appearance";
 import { useRouter } from "next/navigation";
 import { useActiveProject } from "@/components/app/active-project-provider";
 import { ShellIcon } from "@/components/shell/shell-icons";
@@ -48,6 +49,7 @@ export function ProjectsFirstRun() {
     startTransition(async () => {
       try {
         const result = await createProjectAction(name, null);
+        announceProjectRowsChanged();
         const id = parseProjectId(result.id);
         if (id && activeProject?.enabled) {
           const selection = activeProject.selectProject({ id, name }, { surface: "project" });

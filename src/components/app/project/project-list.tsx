@@ -64,8 +64,10 @@ export function ProjectList({
         <span role="columnheader">Status</span>
         <span role="columnheader" className={l.leadCol}>Lead</span>
         <span role="columnheader">Done</span>
-        <span role="columnheader" className={l.dateCol}>Target</span>
-        <span role="columnheader" className={l.dateCol}>Timeline</span>
+        <span role="columnheader" className={l.dateCol} title="The day the whole project is due. Milestones along the way are on its timeline.">
+          Target date
+        </span>
+        <span role="columnheader" className={l.dateCol}>Milestones</span>
         <span role="columnheader" className={l.number}>Open</span>
         <span role="columnheader" className={l.number}>Late</span>
       </div>
@@ -142,7 +144,14 @@ export function ProjectList({
                   )}
                 </span>
                 <span role="cell" className={`${l.date} ${l.dateCol}`}>
-                  {stats?.targetDate ? formatConsoleDate(stats.targetDate, today) : <span className={l.quiet}>Not set</span>}
+                  {stats?.targetDate ? (
+                    formatConsoleDate(stats.targetDate, today)
+                  ) : (
+                    // Milestones may be set while the project's own finish date is not (live QA P9).
+                    <span className={l.quiet} title="No finish date for the whole project yet. Its milestones are in the next column.">
+                      None yet
+                    </span>
+                  )}
                 </span>
                 <span role="cell" className={`${l.date} ${l.dateCol}`} title={row.next.caption || undefined}>
                   {row.selectable ? <ProjectTimelinePreview row={row} href={hrefFor(row.id, "timeline")} onGo={() => onGo(row.id, "timeline")} /> : <span className={l.quiet}>Unavailable</span>}
