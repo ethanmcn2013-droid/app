@@ -510,7 +510,7 @@ test("member-cap refusal leaves the invite and project preference untouched", as
     ('member-2', '#111', 'M2'), ('member-3', '#111', 'M3'), ('member-4', '#111', 'M4');
     INSERT INTO workspace_members (workspace_id, user_id, role) VALUES
     ('project-b', 'member-2', 'member'), ('project-b', 'member-3', 'member'), ('project-b', 'member-4', 'member');`);
-  await assert.rejects(acceptInviteAction("invite-b"), /member cap/);
+  await assert.rejects(acceptInviteAction("invite-b"), /three editing guests/);
   await assertNoAcceptance();
 });
 
