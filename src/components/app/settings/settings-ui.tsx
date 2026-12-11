@@ -520,3 +520,61 @@ export function DialogBody({
     </div>
   );
 }
+
+/** One choice in a grid of options (coordination type, starter pack). */
+export function OptionCard({
+  label,
+  description,
+  active,
+  working,
+  canEdit,
+  disabled,
+  onClick,
+}: {
+  label: string;
+  description: string;
+  active: boolean;
+  working: string | null;
+  canEdit: boolean;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      aria-current={active ? "true" : undefined}
+      onClick={onClick}
+      className={cx(
+        "group flex min-h-[72px] w-full flex-col items-start rounded-[var(--v3-radius-lg)] border px-4 py-3.5 text-left transition-[background-color,border-color,box-shadow] duration-150 disabled:cursor-not-allowed focus-visible:rounded-[var(--v3-radius-lg)]!",
+        working
+          ? "border-[color:color-mix(in_srgb,var(--v3-accent)_55%,transparent)] bg-[var(--v3-accent-soft)]"
+          : active
+            ? "border-[color:var(--v3-accent)] bg-[color-mix(in_srgb,var(--v3-accent)_6%,var(--v3-surface))] shadow-[0_0_0_1px_var(--v3-accent)]"
+            : canEdit
+              ? "border-[color:var(--v3-border)] bg-[var(--v3-surface)] shadow-[var(--v3-shadow-1)] hover:border-[color:var(--v3-border-strong)]"
+              : "border-[color:var(--v3-border)] bg-[var(--v3-sunken)] opacity-70",
+      )}
+    >
+      <span className="flex w-full items-center justify-between gap-2">
+        <span className="text-[13px] font-semibold text-[color:var(--v3-text)]">{label}</span>
+        {working ? (
+          <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[color:var(--v3-accent)]">
+            <span className="block h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--v3-accent)]" />
+            {working}
+          </span>
+        ) : active ? (
+          <Badge tone="accent">
+            <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m3.5 8.5 3 3 6-7" />
+            </svg>
+            Active
+          </Badge>
+        ) : null}
+      </span>
+      <span className="mt-1 text-[12px] leading-[1.45] text-[color:var(--v3-text-2)]">
+        {description}
+      </span>
+    </button>
+  );
+}

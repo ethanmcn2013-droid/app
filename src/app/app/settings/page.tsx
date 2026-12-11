@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { redirect } from "next/navigation";
 import { db } from "@/server/db";
 import { users, workspaceMembers, workspaces } from "@/server/db/schema";
 import { getCurrentUser } from "@/server/auth";
@@ -28,6 +29,8 @@ import {
 } from "@/server/demo/tasks-demo";
 import { readPersonalityPrefs } from "@/server/personality-read";
 import { PERSONALITY_DEFAULTS } from "@/lib/personality-prefs";
+import { readWeddingIdsWith } from "@/server/wedding/guests";
+import { SETTINGS_APP_PATH } from "@/lib/product-urls";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +46,16 @@ export const dynamic = "force-dynamic";
  * orchestrator. New data fetches are folded into the existing
  * Promise.all — never serial.
  */
-export default async function SettingsPage() {
+export default async function SettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ workspaceId?: string | string[] }>;
+}) {
+  // The Project switch lands here (`{ surface: "settings" }`) carrying the
+  // Project it just made active. Settings still reads that Project ambiently,
+  // from the cookie the switch wrote, so the URL only names it; it never
+  // chooses it. See the ambient branch below.
+  const { workspaceId: named } = await searchParams;
   // Demo/Review: render a coherent settings surface from the synthetic
   // workspace instead of the real DB (whose tables aren't present on a
   // keyless preview). Interactions are inert in demo; the surface is for
@@ -68,6 +80,7 @@ export default async function SettingsPage() {
         />
         <SettingsApp
             readOnly
+            isWeddingProject
             currentUserId={DEMO_USER_ID}
             currentUserEmail="you@theorchard.example"
             myRole="owner"
@@ -129,6 +142,14 @@ export default async function SettingsPage() {
     requireRouteProjectId(),
   ]);
 
+  // A URL naming a Project other than the one this page resolved (a copied
+  // link, a second tab) is sent to the bare address rather than rendered
+  // under a name it does not hold (ADR 0001 §2). When it names the resolved
+  // Project, the switch that landed here can verify itself: the chrome
+  // publishes its snapshot under that key, while every read stays ambient.
+  if (named !== undefined && named !== ws) redirect(SETTINGS_APP_PATH);
+  const snapshotRequestedProjectId = named === ws ? ws : undefined;
+
   const [workspaceRow] = await db
     .select()
     .from(workspaces)
@@ -162,6 +183,7 @@ export default async function SettingsPage() {
     storageUsageBytes,
     personalityPrefs,
     sampleData,
+    weddingIds,
   ] = await Promise.all([
     // The gate and the surface it gates now name the same Project. This used
     // to resolve one ambiently of its own accord, so the role shown could in
@@ -179,6 +201,9 @@ export default async function SettingsPage() {
     // Null unless the caller is an operator (ADMIN_USER_IDS), decided on the
     // server. Null means the section does not exist for this person.
     callerIsAdmin(me) ? getSampleDataViewAction() : null,
+    // Danger zone offers the wedding demo only on a wedding Project, by the
+    // same rule the sidebar uses for its wedding tools.
+    readWeddingIdsWith(db, [ws]).catch(() => [] as string[]),
   ]);
 
   // Resolve the current user's email from the member rows (already fetched).
@@ -186,9 +211,10 @@ export default async function SettingsPage() {
   const currentUserEmail = myMember?.email ?? "";
 
   return (
-    <TasksRuntimePageMount>
+    <TasksRuntimePageMount snapshotRequestedProjectId={snapshotRequestedProjectId}>
       <AppPageHeader />
       <SettingsApp
+        isWeddingProject={weddingIds.includes(ws)}
         currentUserId={me}
         currentUserEmail={currentUserEmail}
         myRole={myRole}

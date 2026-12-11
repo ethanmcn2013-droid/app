@@ -18,6 +18,7 @@ import { projectDriveUiEnabled } from "@/lib/project-drive-ui";
 import { isDemoMode } from "@/lib/access-mode";
 import { PrivacySection } from "./sections/privacy";
 import { DangerSection } from "./sections/danger";
+import { SettingsProjectScope } from "./settings-project-scope";
 import dynamic from "next/dynamic";
 import type { SampleDataView } from "@/lib/sample-data/copy";
 import type { SecurityData } from "@/server/actions/security";
@@ -62,6 +63,9 @@ type Tab =
   | "privacy"
   | "danger"
   | "sample";
+
+/** The sections that change one Project, as opposed to the account. */
+const PROJECT_TABS: ReadonlySet<string> = new Set(["workspace", "members", "storage", "danger"]);
 
 type NavItem = { id: Tab; label: string; icon: ReactNode };
 
@@ -246,6 +250,7 @@ export function SettingsApp({
   initialPersonalityPrefs,
   sampleData = null,
   readOnly = false,
+  isWeddingProject = false,
 }: {
   currentUserId: string;
   currentUserEmail: string;
@@ -294,6 +299,8 @@ export function SettingsApp({
    * is not a mutation; it stays alive in every mode.
    */
   readOnly?: boolean;
+  /** A wedding Project: only these are offered the wedding demo. */
+  isWeddingProject?: boolean;
 }) {
   const driveEnabled = projectDriveUiEnabled();
   const [tab, setTab] = useState<Tab>(driveEnabled && isDemoMode() ? "storage" : "workspace");
@@ -381,6 +388,9 @@ export function SettingsApp({
               <SaveNote />
             </div>
           ) : null}
+          {PROJECT_TABS.has(tab) ? (
+            <SettingsProjectScope projectId={workspace?.id ?? null} projectName={workspace?.name ?? "This project"} />
+          ) : null}
           <div inert={sectionReadOnly || undefined} aria-disabled={sectionReadOnly || undefined}>
           {/* Keyed so each section arrives with the suite rise, motion-safe only. */}
           <div key={tab} className="motion-safe:animate-[suite-content-arrive_240ms_var(--v3-ease)_both]">
@@ -430,6 +440,8 @@ export function SettingsApp({
               myRole={myRole}
               workspaceName={workspace?.name ?? "this project"}
               projectId={workspace?.id ?? null}
+              isWeddingProject={isWeddingProject}
+              activeDomain={workspace?.activeDomain ?? null}
             />
           ) : null}
           </div>

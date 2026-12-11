@@ -65,9 +65,13 @@ import { TasksRuntimeShell } from "@/components/app/tasks-runtime-shell";
  *     (ADR 0001 §9). Handing only their chrome an explicit Project would render B's
  *     chrome over A's content — the exact inequality ADR 0001 §2 calls a
  *     release blocker — so these pages mount the runtime with no parameter
- *     and both halves stay on the ambient Project. None of them is a
- *     `PROJECT_DESTINATION_SURFACES` entry, so the switcher never emits a
- *     `workspaceId` at them.
+ *     and both halves stay on the ambient Project. Inbox and Import are not
+ *     `PROJECT_DESTINATION_SURFACES` entries. Settings is: the switch lands
+ *     there naming the Project it just made active, and Settings passes that
+ *     only as `snapshotRequestedProjectId`, and only when it is the Project
+ *     the page resolved (any other is redirected to the bare address).
+ *   - `/app/project/overview`, one Project's page, verifies its overview
+ *     read against the explicit Project like the list: pass it.
  */
 
 /**
