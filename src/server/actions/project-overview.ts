@@ -58,6 +58,7 @@ async function provedProject(
 import { getTasks } from "@/server/db/queries";
 import { isDemoMode } from "@/lib/access-mode";
 import { getBoardName } from "@/server/actions/board";
+import { projectDisplayName } from "@/lib/projects/floor-project-name";
 import { readWorkspaceColumnConfig } from "@/server/db/board-config-read";
 import { isTaskDone } from "@/lib/board-columns";
 import {
@@ -411,9 +412,11 @@ export async function getProjectOverviewData(projectId?: string): Promise<Projec
     }
   }
 
-  // Display name: board-name override first, then workspace name.
+  // One name per Project: the workspace name Settings renames and the
+  // sidebar shows. A stale board-name override only stands in when the
+  // workspace has no name (live QA K2).
   const boardName = await getBoardName(ws);
-  const displayName = boardName ?? wsRow?.name ?? "Project";
+  const displayName = projectDisplayName({ workspaceName: wsRow?.name, boardName }) ?? "Project";
 
   const members: ProjectMember[] = memberRows.map((m) => ({
     userId: m.userId,

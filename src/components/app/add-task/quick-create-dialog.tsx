@@ -43,6 +43,7 @@ import { TASK_CREATED_EVENT, type TaskCreatedDetail } from "@/components/tasks/s
 import type { NewTaskDefaults } from "./add-task-context";
 import { parseQuickTokens } from "./quick-tokens";
 import styles from "./composer.module.css";
+import { projectDisplayName } from "@/lib/projects/floor-project-name";
 
 type Pill = "status" | "assignee" | "due" | "priority" | "labels" | null;
 
@@ -248,7 +249,7 @@ function Composer({ defaults, onClose }: { defaults: NewTaskDefaults; onClose: (
             <StatusGlyph column={column} size={14} />
             New task in {column?.name ?? "To do"}
           </span>
-          <span className={styles.project}>{pack.boardName || pack.workspaceTitle}</span>
+          <span className={styles.project}>{projectDisplayName({ workspaceName: pack.workspaceName, boardName: pack.boardName }) ?? pack.workspaceTitle}</span>
         </div>
         <textarea
           ref={inputRef}
