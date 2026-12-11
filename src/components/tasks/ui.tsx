@@ -6,7 +6,9 @@
  */
 
 import {
+  createContext,
   forwardRef,
+  useContext,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -15,11 +17,13 @@ import {
   type ButtonHTMLAttributes,
   type CSSProperties,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { TIcon } from "./icons";
 import styles from "./ui.module.css";
+import { pointLandsIn, type SubmenuPoint } from "./submenu-pointer";
 
 /* ── Buttons ──────────────────────────────────────────────────────── */
 
@@ -56,7 +60,33 @@ export const MenuRoot = Dropdown.Root;
 export const MenuTrigger = Dropdown.Trigger;
 export const MenuGroup = Dropdown.Group;
 export const MenuRadioGroup = Dropdown.RadioGroup;
-export const MenuSub = Dropdown.Sub;
+/**
+ * Where the pointer was when it last left a submenu's trigger. Shared by the
+ * trigger and its content, one per submenu.
+ */
+const SubmenuPointerContext = createContext<RefObject<SubmenuPoint | null> | null>(null);
+
+/**
+ * A submenu that keeps its content open when the pointer lands on it.
+ *
+ * Radix keeps a submenu open while the pointer travels from its trigger to
+ * its content only if the pointer was last seen moving towards the content.
+ * A pointer that arrives in one jump (a fast flick sampled once, a pen, a
+ * test driver, assistive tech moving the cursor) has no direction yet, so
+ * Radix moved focus back to the parent menu and the submenu closed under the
+ * pointer: the click then landed on nothing and the whole menu dismissed,
+ * which is the "Filter options ignore clicks, Enter works" defect (K1).
+ * The trigger records where the pointer left it; the content refuses the
+ * focus-outside close when that point is inside the content itself.
+ */
+export function MenuSub(props: Dropdown.DropdownMenuSubProps) {
+  const leftAtRef = useRef<SubmenuPoint | null>(null);
+  return (
+    <SubmenuPointerContext.Provider value={leftAtRef}>
+      <Dropdown.Sub {...props} />
+    </SubmenuPointerContext.Provider>
+  );
+}
 
 export function MenuContent({
   children,
@@ -203,8 +233,17 @@ export function MenuSeparator() {
 }
 
 export function MenuSubTrigger({ children, icon, hint }: { children: ReactNode; icon?: ReactNode; hint?: ReactNode }) {
+  const leftAtRef = useContext(SubmenuPointerContext);
   return (
-    <Dropdown.SubTrigger className={styles.menuItem}>
+    <Dropdown.SubTrigger
+      className={styles.menuItem}
+      onPointerEnter={() => {
+        if (leftAtRef) leftAtRef.current = null;
+      }}
+      onPointerLeave={(event) => {
+        if (leftAtRef) leftAtRef.current = { x: event.clientX, y: event.clientY };
+      }}
+    >
       <span className={styles.menuIcon} aria-hidden="true">{icon}</span>
       <span className={styles.menuText}>{children}</span>
       {hint ? <span className={styles.menuHint}>{hint}</span> : null}
@@ -220,10 +259,21 @@ export function MenuSubContent({ children, width }: { children: ReactNode; width
   // (Only rendered once open, so reading the window here is safe.)
   const narrow = typeof window !== "undefined" && window.innerWidth < 520;
   const fitted = narrow ? Math.min(width ?? 220, 232) : width;
+  const leftAtRef = useContext(SubmenuPointerContext);
+  const contentRef = useRef<HTMLDivElement>(null);
   return (
     <Dropdown.Portal>
       <Dropdown.SubContent
+        ref={contentRef}
         className={styles.menu}
+        onFocusOutside={(event) => {
+          // The parent menu took focus because the pointer left the trigger;
+          // if it left straight onto this content, stay open (see MenuSub).
+          const content = contentRef.current;
+          if (content && leftAtRef?.current && pointLandsIn(leftAtRef.current, content.getBoundingClientRect())) {
+            event.preventDefault();
+          }
+        }}
         sideOffset={narrow ? 40 - fitted! : 4}
         alignOffset={-5}
         collisionPadding={12}
