@@ -296,7 +296,7 @@ function Ask({
       <AskBox
         questions={questions}
         hrefs={hrefs}
-        placeholder={scope.kind === "all" ? "What do you want to know across your projects?" : `What do you want to know about ${scope.name}?`}
+        placeholder={scope.kind === "all" ? "Find a question about your projects" : `Find a question about ${scope.name}`}
         helper={asked ? undefined : "Plain answers from your tasks, dates and history. Pick a question, or type to find one."}
       />
       {asked ? (

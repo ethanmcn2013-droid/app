@@ -14,6 +14,8 @@ import { SectionHeader } from "../settings-app";
 import { Avatar, Badge, Callout, DialogBody, Hint, Segmented, SettingsGroup, SettingsListRow, cx, ui } from "../settings-ui";
 import type { SettingsMember } from "../settings-app";
 import type { MemberCapacity } from "@/server/db/membership";
+import { APP_LOCALE } from "@/lib/locale";
+import { IN_APP_UPGRADE_ENABLED } from "@/lib/billing-availability";
 
 const ROLE_OPTIONS = [
   { value: "member", label: "Member" },
@@ -28,7 +30,7 @@ function fmtJoined(iso: string | null): string {
   if (days < 1) return "Today";
   if (days < 7) return `${days}d ago`;
   if (days < 30) return `${Math.floor(days / 7)}w ago`;
-  return d.toLocaleDateString(undefined, {
+  return d.toLocaleDateString(APP_LOCALE, {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -62,7 +64,7 @@ function fmtAgo(iso: string): string {
   if (days < 1) return "Today";
   if (days === 1) return "Yesterday";
   if (days < 7) return `${days} days ago`;
-  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return d.toLocaleDateString(APP_LOCALE, { month: "short", day: "numeric" });
 }
 
 function fmtUntil(iso: string): string {
@@ -377,7 +379,7 @@ export function MembersSection({
             </div>
           ) : isCapped ? (
             <p className="mt-3 text-[12.5px] leading-[1.55] text-[color:var(--v3-text-2)]">
-              All free seats are taken: the owner plus three editing guests.{" "}
+              All free seats are taken: the owner plus three editing guests.{IN_APP_UPGRADE_ENABLED ? (<>{" "}
               <a
                 href="https://signalstudio.ie/pricing"
                 target="_blank"
@@ -385,11 +387,11 @@ export function MembersSection({
                 className={ui.link}
               >
                 Compare plans
-              </a>
+              </a></>) : null}
             </p>
           ) : showCounter ? (
             <p className="mt-3 text-[12.5px] leading-[1.55] text-[color:var(--v3-text-3)]">
-              Free includes three editing guests beyond the owner.{" "}
+              Free includes three editing guests beyond the owner.{IN_APP_UPGRADE_ENABLED ? (<>{" "}
               <a
                 href="https://signalstudio.ie/pricing"
                 target="_blank"
@@ -397,7 +399,7 @@ export function MembersSection({
                 className={ui.link}
               >
                 Compare plans
-              </a>
+              </a></>) : null}
             </p>
           ) : null}
         </form>

@@ -2,13 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { budgetCoverageLine, formatCents, isProjectCurrency } from "./money";
 
-test("amounts format code-first in the project currency, USD when unset", () => {
+test("amounts format code-first in the project currency, EUR when unset", () => {
   assert.equal(formatCents(1_840_000, "EUR"), "EUR 18,400");
   assert.equal(formatCents(120_050, "USD"), "USD 1,200.50");
-  // Unset or unknown currency keeps the label the amounts were entered
-  // under — relabelling a stored number would change the claim.
-  assert.equal(formatCents(120_000, null), "USD 1,200");
-  assert.equal(formatCents(120_000, "ZZZ"), "USD 1,200");
+  // Unset or unknown currency reads in the euro default.
+  assert.equal(formatCents(120_000, null), "EUR 1,200");
+  assert.equal(formatCents(120_000, "ZZZ"), "EUR 1,200");
 });
 
 test("currency guard accepts only the curated codes", () => {

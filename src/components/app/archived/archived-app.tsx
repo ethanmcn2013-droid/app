@@ -13,6 +13,7 @@ import type { Task } from "@/lib/data";
 import { LANES } from "@/lib/data";
 import { setTaskArchivedAction, removeTaskAction } from "@/server/actions/tasks";
 import { useToast } from "@/components/primitives/toast";
+import { formatDueDay } from "@/lib/locale";
 
 export function ArchivedApp({ tasks }: { tasks: Task[] }) {
   const router = useRouter();
@@ -81,7 +82,7 @@ export function ArchivedApp({ tasks }: { tasks: Task[] }) {
               <p className="truncate text-[13px] font-medium text-ink">{task.title}</p>
               <p className="mt-0.5 text-[11px] text-ink-quiet">
                 {LANES[task.lane]?.name ?? task.lane}
-                {task.due ? ` · was due ${task.due}` : ""}
+                {task.due ? ` · was due ${formatDueDay(task.due)}` : ""}
               </p>
             </div>
             <button

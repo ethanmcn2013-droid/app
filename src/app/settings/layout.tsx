@@ -6,7 +6,7 @@ import { isDemoMode } from "@/lib/access-mode";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Settings · Tasks",
+  title: "Settings · Signal Studio",
 };
 
 export default function SettingsLayout({

@@ -19,7 +19,7 @@ export function Wordmark({
   return (
     <Link
       href={href}
-      aria-label="Tasks"
+      aria-label="Signal Studio"
       className={cn(
         // Tracking matches the design system spec: -0.05em (-5%).
         // Geist 600 baseline-aligned with the dot at the baseline.
@@ -30,7 +30,7 @@ export function Wordmark({
       style={{ letterSpacing: "-0.05em" }}
     >
       <span className="wordmark" style={{ fontWeight: 600 }}>
-        tasks
+        signal studio
       </span>
       <span className="tasks-dot" aria-hidden />
     </Link>

@@ -20,7 +20,7 @@ import type { UpdateSegmentInput } from "@/server/actions/onboarding";
 import { updateSegmentAction } from "@/server/actions/onboarding";
 import { TASKS_PUBLIC_DOMAIN } from "@/lib/product-urls";
 import { SectionHeader } from "../settings-app";
-import { formatCents, isProjectCurrency, PROJECT_CURRENCIES } from "@/lib/money";
+import { DEFAULT_CURRENCY, formatCents, isProjectCurrency, PROJECT_CURRENCIES } from "@/lib/money";
 import {
   setProjectBudgetAction,
   setProjectCurrencyAction,
@@ -37,6 +37,7 @@ import {
   cx,
   ui,
 } from "../settings-ui";
+import { APP_LOCALE } from "@/lib/locale";
 
 const DOMAIN_IDS = new Set<DomainId>(DOMAIN_ORDER);
 
@@ -49,7 +50,7 @@ const subscribeNever = () => () => {};
 function fmtDate(iso: string | null, serverSnapshot = false): string {
   if (!iso) return "—";
   const d = new Date(iso);
-  return d.toLocaleDateString(serverSnapshot ? "en-IE" : undefined, {
+  return d.toLocaleDateString(APP_LOCALE, {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -296,7 +297,7 @@ export function WorkspaceSection({
             onChange={(event) => commitCurrency(event.target.value)}
             value={currencyValue ?? ""}
           >
-            <option value="">USD (default)</option>
+            <option value="">EUR (default)</option>
             {PROJECT_CURRENCIES.map((code) => (
               <option key={code} value={code}>{code}</option>
             ))}
@@ -313,7 +314,7 @@ export function WorkspaceSection({
                 aria-hidden
                 className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-[11.5px] text-[color:var(--v3-text-3)]"
               >
-                {currencyValue ?? "USD"}
+                {currencyValue ?? DEFAULT_CURRENCY}
               </span>
               <input
                 id={budgetId}

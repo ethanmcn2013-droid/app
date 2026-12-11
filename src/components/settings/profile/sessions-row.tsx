@@ -7,6 +7,7 @@ import type {
   UserResource,
 } from "@clerk/shared/types";
 import { SettingsRow } from "@/components/settings/section";
+import { formatShortDate } from "@/lib/locale";
 
 export function SessionsRow({ user }: { user: UserResource }) {
   const { session: currentSession } = useSession();
@@ -168,7 +169,7 @@ function relativeTime(d: Date): string {
   if (hr < 24) return `${hr}h ago`;
   const day = Math.round(hr / 24);
   if (day < 30) return `${day}d ago`;
-  return d.toLocaleDateString();
+  return formatShortDate(d);
 }
 
 function extractClerkError(e: unknown): string | null {

@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 /**
- * PWA manifest · Signal Tasks.
+ * PWA manifest · Signal Studio.
  *
  * Replaces the older static `public/manifest.webmanifest`. Next 16's
  * app/manifest.ts auto-emits the link tag, so the static file was
@@ -43,9 +43,9 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/signal-tasks",
-    name: "Signal Tasks",
-    short_name: "Tasks",
-    description: "A live task workspace built for momentum.",
+    name: "Signal Studio",
+    short_name: "Signal",
+    description: "Tasks, timelines and files for every Project.",
     start_url: "/app/tasks",
     scope: "/",
     display: "standalone",

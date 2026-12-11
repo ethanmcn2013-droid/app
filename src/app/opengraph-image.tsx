@@ -3,7 +3,7 @@ import { ImageResponse } from "next/og";
 // nodejs runtime, see cycle-26 review note. Edge + Turbopack dev mode
 // + ImageResponse breaks intermittently; nodejs is reliable.
 export const runtime = "nodejs";
-export const alt = "tasks, work that moves itself forward";
+export const alt = "Signal Studio";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -11,13 +11,13 @@ export const contentType = "image/png";
  * Root OG image.
  * Wordmark-only composition, same restraint as studio. OG.
  * Background: --bg #fafaf7 (warm-stone canvas token from globals.css)
- * Wordmark: lowercase "tasks" + brand dot
+ * Wordmark: lowercase "signal studio" + brand dot
  *   - text color: #18181b (--ink-900)
  *   - dot color:  #4f46e5 (--indigo-600 / --brand)
  *   - dot size: 0.32em × fontSize; offset: marginLeft 0.12em, translateY -0.38em
  */
 export default async function OG() {
-  const fontSize = 380;
+  const fontSize = 150;
   const dotSize = Math.round(fontSize * 0.32);
   const dotMarginLeft = Math.round(fontSize * 0.12);
   const dotOffsetY = Math.round(fontSize * 0.38);
@@ -46,7 +46,7 @@ export default async function OG() {
             marginLeft: "-0.3ch",
           }}
         >
-          tasks
+          signal studio
           {/* Brand dot, matches .tasks-dot spec: 0.32em, translateY -0.38em */}
           <span
             style={{

@@ -157,7 +157,7 @@ function ContactForm({
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="sarah@floralhouse.com"
+          placeholder="sarah@example.com"
           className="min-h-[36px] rounded-md border border-[color:var(--v3-control-border)] bg-[color:var(--v3-surface)] px-2 py-1.5 text-[13px] text-[color:var(--v3-text)] placeholder:text-[color:var(--v3-text-3)] focus:border-[color:var(--v3-accent)] focus:outline-none"
         />
       </label>

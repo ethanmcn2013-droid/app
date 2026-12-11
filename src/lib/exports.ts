@@ -103,7 +103,7 @@ export function formatTasksAsMarkdown(
   }
 
   lines.push("---");
-  lines.push(`Made with Signal Tasks · ${TASKS_PUBLIC_DOMAIN}`);
+  lines.push(`Made with Signal Studio · ${TASKS_PUBLIC_DOMAIN}`);
   return lines.join("\n");
 }
 

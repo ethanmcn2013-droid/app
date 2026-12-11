@@ -25,7 +25,7 @@ export async function generateMetadata({
 }) {
   const { slug } = await params;
   const ws = await getPublishedWorkspaceBySlug(slug);
-  if (!ws) return { title: "Not found, Tasks" };
+  if (!ws) return { title: "Not found · Signal Studio" };
 
   const domainLabel = ws.activeDomain
     ? DOMAINS[ws.activeDomain]?.label ?? ""

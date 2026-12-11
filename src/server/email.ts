@@ -5,7 +5,7 @@ import { APP_DOMAIN, APP_ORIGIN, CONTACT_EMAIL } from "@/lib/product-urls";
 import { opLog, redactEmail } from "@/server/operational-log";
 
 const KEY = process.env.RESEND_API_KEY;
-const FROM = process.env.RESEND_FROM ?? `Signal Tasks <${CONTACT_EMAIL}>`;
+const FROM = process.env.RESEND_FROM ?? `Signal Studio <${CONTACT_EMAIL}>`;
 const BCC_DEV = process.env.RESEND_BCC_DEV;
 
 export const resend: Resend | null = KEY ? new Resend(KEY) : null;
@@ -86,17 +86,16 @@ export function inviteEmailHtml(input: {
   const { workspaceName, inviterName, acceptUrl, expiresLabel } = input;
   return `
 <!doctype html>
-<html><head><meta charset="utf-8"><title>Tasks · invite</title></head>
+<html><head><meta charset="utf-8"><title>Invite · Signal Studio</title></head>
 <body style="margin:0;padding:0;background:#fafafa;font-family:Geist,system-ui,sans-serif;color:#14151a;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#fafafa;padding:48px 24px;">
     <tr><td align="center">
       <table width="520" cellpadding="0" cellspacing="0" style="background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;padding:32px;">
         <tr><td>
-          <div style="font-size:14px;letter-spacing:-0.025em;font-weight:600;">tasks<span style="display:inline-block;margin-left:6px;width:8px;height:8px;border-radius:50%;background:#4f46e5;"></span></div>
+          <div style="font-size:14px;letter-spacing:-0.025em;font-weight:600;">signal studio<span style="display:inline-block;margin-left:6px;width:8px;height:8px;border-radius:50%;background:#4f46e5;"></span></div>
           <h1 style="font-size:22px;font-weight:600;letter-spacing:-0.02em;line-height:1.2;margin:24px 0 8px;color:#14151a;">${escapeHtml(inviterName)} added you to ${escapeHtml(workspaceName)}.</h1>
           <p style="font-size:15px;line-height:1.55;color:#475569;margin:0 0 24px;">
-            One workspace, every view, the daily digest. Three editing guests on Free,
-            unlimited members on Team. No card, no trial.
+            Tasks, dates and files in one place, with a daily digest. No card, no trial.
           </p>
           <a href="${acceptUrl}" style="display:inline-block;background:#14151a;color:#ffffff;padding:10px 18px;border-radius:999px;font-size:14px;font-weight:500;text-decoration:none;">Accept invite</a>
           <p style="font-size:12.5px;color:#94a3b8;margin:24px 0 0;">
@@ -137,20 +136,20 @@ export function digestEmailHtml(digest: DailyDigest, recipientName: string): str
 
   return `
 <!doctype html>
-<html><head><meta charset="utf-8"><title>Tasks · daily digest</title></head>
+<html><head><meta charset="utf-8"><title>Daily digest · Signal Studio</title></head>
 <body style="margin:0;padding:32px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#14151a;background:#fafafa">
   <div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:28px">
     <div style="font-size:11px;font-weight:600;letter-spacing:0.16em;text-transform:uppercase;color:#94a3b8">Daily digest</div>
     <h1 style="margin:6px 0 4px;font-size:22px;font-weight:600;letter-spacing:-0.01em">${greeting}</h1>
     <p style="margin:0 0 20px;color:#475569;font-size:14px;line-height:1.55">Your one summary for the day. We don't send anything else unless someone tags you directly.</p>
 
-    ${completed ? `<h2 style="margin:18px 0 6px;font-size:13px;font-weight:600;color:#475569">Closed yesterday</h2><ul style="margin:0 0 16px 0;padding-left:18px;font-size:14px;color:#14151a">${completed}</ul>` : ""}
+    ${completed ? `<h2 style="margin:18px 0 6px;font-size:13px;font-weight:600;color:#475569">Closed in the last 24 hours</h2><ul style="margin:0 0 16px 0;padding-left:18px;font-size:14px;color:#14151a">${completed}</ul>` : ""}
     ${due ? `<h2 style="margin:18px 0 6px;font-size:13px;font-weight:600;color:#475569">Due in the next 24 hours</h2><ul style="margin:0 0 16px 0;padding-left:18px;font-size:14px;color:#14151a">${due}</ul>` : '<p style="margin:0 0 16px;color:#94a3b8;font-size:13.5px">Nothing on your plate is due in the next 24 hours.</p>'}
     ${mentions ? `<h2 style="margin:18px 0 6px;font-size:13px;font-weight:600;color:#4f46e5">Mentioned in the last 24h</h2><ul style="margin:0;padding-left:18px;font-size:13.5px;color:#14151a">${mentions}</ul>` : ""}
 
     <hr style="margin:28px 0;border:0;border-top:1px solid #e5e7eb">
     <p style="margin:0;font-size:11.5px;color:#94a3b8;line-height:1.55">
-      Tasks. Anti-spam by design, this is the only scheduled email we send.
+      Signal Studio. This is the only scheduled email we send.
       <a href="${APP_ORIGIN}/app/inbox" style="color:#4f46e5;text-decoration:none">Open inbox</a> ·
       <a href="${APP_ORIGIN}/app/settings" style="color:#94a3b8;text-decoration:none">Notification settings</a>
     </p>

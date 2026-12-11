@@ -16,6 +16,7 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type Reac
 import Link from "next/link";
 import { useClerk, useUser } from "@clerk/nextjs";
 import { isDemoMode } from "@/lib/access-mode";
+import { IN_APP_UPGRADE_ENABLED } from "@/lib/billing-availability";
 import { ShellIcon } from "./shell-icons";
 import styles from "./shell.module.css";
 
@@ -124,11 +125,13 @@ function AccountMenuView({ identity, onSignOut }: { identity: Identity; onSignOu
               Get help
             </Entry>
           </div>
-          <div className={styles.menuGroup} role="group" aria-label="Plan">
-            <Entry href="/settings/plan" icon={<ShellIcon.arrowRight />} onDone={close}>
-              Upgrade
-            </Entry>
-          </div>
+          {IN_APP_UPGRADE_ENABLED ? (
+            <div className={styles.menuGroup} role="group" aria-label="Plan">
+              <Entry href="/settings/plan" icon={<ShellIcon.arrowRight />} onDone={close}>
+                Upgrade
+              </Entry>
+            </div>
+          ) : null}
           <div className={styles.menuGroup} role="group" aria-label="Session">
             {onSignOut ? (
               <button type="button" role="menuitem" onClick={onSignOut}>

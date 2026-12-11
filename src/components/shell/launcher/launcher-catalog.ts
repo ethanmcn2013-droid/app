@@ -17,7 +17,7 @@ import type { ShellIconName } from "../shell-icons";
 /** Glyphs drawn in launcher-icons.tsx. */
 export type ToolGlyph = "rings" | "drive";
 
-export type AppId = "tasks" | "timeline" | "files" | "analytics" | "projects";
+export type AppId = "tasks" | "timeline" | "files" | "analytics" | "projects" | "automations";
 
 export type AppEntry = Readonly<{
   kind: "app";
@@ -127,6 +127,18 @@ export const APP_ENTRIES: readonly AppEntry[] = [
     owns: ["/app/project", "/app/archived"],
     keywords: ["project", "events", "clients", "archive"],
   },
+  {
+    // Out of the New menu (11 Dec 2026); the launcher is its way in.
+    kind: "app",
+    id: "automations",
+    identity: 5,
+    label: "Automations",
+    href: "/app/automations",
+    icon: "automations",
+    description: "Rules that run the routine steps",
+    owns: ["/app/automations"],
+    keywords: ["automation", "rules", "workflow", "triggers", "recurring"],
+  },
 ];
 
 export const CONNECTED_ENTRIES: readonly ConnectedEntry[] = [
@@ -166,7 +178,7 @@ export function appById(id: AppId): AppEntry {
  * The apps of the approved navigation (2 Oct 2026), in the sidebar's order.
  * The launcher lists these first, as "Your apps".
  */
-export const FEATURED_APP_IDS: readonly AppId[] = ["projects", "tasks", "timeline", "files", "analytics"];
+export const FEATURED_APP_IDS: readonly AppId[] = ["projects", "tasks", "timeline", "files", "analytics", "automations"];
 
 /** "Your apps": the approved navigation's apps, in the sidebar's order. */
 export function featuredApps(): AppEntry[] {

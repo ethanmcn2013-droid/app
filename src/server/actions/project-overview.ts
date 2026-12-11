@@ -34,6 +34,7 @@ import {
   authorizeProjectCandidate,
   type ProjectCapabilityKey,
 } from "@/server/actions/project-authz";
+import { APP_LOCALE } from "@/lib/locale";
 
 /**
  * The Project this action acts on — ADR 0001 §9, create/list.
@@ -173,7 +174,7 @@ function relativeSeconds(epochSeconds: number): string {
   if (hours < 24) return `${hours}h ago`;
   const days = Math.floor(hours / 24);
   if (days < 7) return `${days}d ago`;
-  return new Date(epochSeconds * 1000).toLocaleDateString(undefined, {
+  return new Date(epochSeconds * 1000).toLocaleDateString(APP_LOCALE, {
     month: "short",
     day: "numeric",
   });

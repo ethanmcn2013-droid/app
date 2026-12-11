@@ -45,6 +45,7 @@ import { MY_WORK_APP_PATH } from "@/lib/product-urls";
 import { parseProjectId, type ProjectId } from "@/lib/projects/project-ref";
 import { withActiveProject } from "@/lib/projects/project-url";
 import { writeActiveProjectCookie } from "@/server/projects/active-project-cookie";
+import { APP_LOCALE } from "@/lib/locale";
 
 /**
  * Settings-page mutations — WP3-C, the last file of the mutation-safety wave.
@@ -536,7 +537,7 @@ export async function inviteMemberByEmailAction(
   );
   if (!(await canAddMember(ws))) {
     throw new Error(
-      "Free workspaces include three editing guests. Upgrade to Workspace to invite more.",
+      "Free includes three editing guests, and all three seats are taken.",
     );
   }
 
@@ -631,7 +632,7 @@ export async function inviteMemberByEmailAction(
     workspaceName,
     inviterName,
     acceptUrl,
-    expiresLabel: expiresAt.toLocaleDateString(undefined, {
+    expiresLabel: expiresAt.toLocaleDateString(APP_LOCALE, {
       month: "short",
       day: "numeric",
       year: "numeric",
@@ -808,7 +809,7 @@ export async function acceptInviteAction(token: string): Promise<{
   // The workspace tier could have changed (downgrade) between mint + accept.
   if (!(await canAddMemberByWorkspace(invite.workspaceId))) {
     throw new Error(
-      "This workspace is at its free-tier member cap. Ask the owner to upgrade to Workspace.",
+      "This project already has its three editing guests. Ask the owner to make room.",
     );
   }
 
@@ -1435,7 +1436,7 @@ function relativeAgo(d: Date): string {
   if (hours < 24) return `${hours}h ago`;
   const days = Math.floor(hours / 24);
   if (days < 7) return `${days}d ago`;
-  return d.toLocaleDateString(undefined, {
+  return d.toLocaleDateString(APP_LOCALE, {
     month: "short",
     day: "numeric",
   });

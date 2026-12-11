@@ -10,7 +10,7 @@ import { isDemoMode } from "@/lib/access-mode";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Redeem, Tasks" };
+export const metadata = { title: "Redeem · Signal Studio" };
 
 function reviewResult(code: string): RedeemResult {
   switch (code.toUpperCase()) {

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import type { PlanSummary } from "@/server/db/plan-summary";
 import { createBillingPortalSessionAction } from "@/server/actions/plan";
+import { APP_LOCALE } from "@/lib/locale";
+import { IN_APP_UPGRADE_ENABLED } from "@/lib/billing-availability";
 
 export function PlanView({ summary }: { summary: PlanSummary }) {
   if (summary.kind === "comp_wedding") return <CompWeddingView s={summary} />;
@@ -21,11 +23,11 @@ function FreeView() {
           Free
         </div>
         <p className="mt-2 max-w-[480px] text-[13.5px] leading-[1.6] text-ink-soft">
-          One workspace, all three products, three editing guests. The default
-          we built around, most of what most people need.
+          All three products and three editing guests. The default we built
+          around, most of what most people need.
         </p>
       </div>
-      <Link
+      {IN_APP_UPGRADE_ENABLED ? <Link
         href="https://signalstudio.ie/pricing"
         target="_blank"
         rel="noopener noreferrer"
@@ -46,7 +48,7 @@ function FreeView() {
         >
           <path d="M9 6l6 6-6 6" />
         </svg>
-      </Link>
+      </Link> : null}
     </div>
   );
 }
@@ -193,7 +195,7 @@ function priceForTier(t: PlanSummary["tier"]): string {
 }
 
 function shortDate(d: Date): string {
-  return d.toLocaleDateString(undefined, {
+  return d.toLocaleDateString(APP_LOCALE, {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -201,7 +203,7 @@ function shortDate(d: Date): string {
 }
 
 function longDate(d: Date): string {
-  return d.toLocaleDateString(undefined, {
+  return d.toLocaleDateString(APP_LOCALE, {
     day: "numeric",
     month: "long",
     year: "numeric",

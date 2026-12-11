@@ -614,7 +614,7 @@
       "sourceAssertions": [
         {
           "label": "stable product identity",
-          "contains": "[\"t\", \"a\", \"s\", \"k\", \"s\"].map"
+          "contains": "[\"signal\", \"studio\"].map"
         },
         {
           "label": "reduced-motion fallback",

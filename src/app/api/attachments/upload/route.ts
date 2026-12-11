@@ -168,7 +168,7 @@ function refuseClaim(reason: ClaimRefusal): Response {
     case "over-quota":
       return refuse(
         507,
-        "This project has run out of storage. Remove a file or upgrade.",
+        "This project has run out of storage. Remove a file to make room.",
       );
     case "type-not-allowed":
       return refuse(415, "That kind of file cannot be attached.");

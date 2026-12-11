@@ -58,7 +58,7 @@ export function CopySlackSummary({
         `• + ${remaining} more closed`,
       );
     }
-    const link = `Made with Signal Tasks → ${TASKS_PUBLIC_DOMAIN}/p/${workspaceSlug}`;
+    const link = `Made with Signal Studio → ${TASKS_PUBLIC_DOMAIN}/p/${workspaceSlug}`;
 
     return [
       `*This week in ${workspaceName}*`,

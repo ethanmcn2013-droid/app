@@ -618,10 +618,14 @@ test("Event sessions created before the hold still settle and refund through bot
 test("billing renders available offers and preserves the current Event holder without an archive promise", async () => {
   const React = await import("react");
   const { renderToStaticMarkup } = await import("react-dom/server");
-  const { BillingSection } = entryPoint<typeof import("../components/app/settings/sections/billing")>(
+  // The in-app Upgrade switch is off until billing is real; this render
+  // turns it on to prove the offers, and the default render below proves
+  // that no Upgrade button shows while it is off.
+  const load = async (upgradeEnabled: boolean) => entryPoint<typeof import("../components/app/settings/sections/billing")>(
     "../components/app/settings/sections/billing.tsx", {
       "react": React, "react/jsx-runtime": await import("react/jsx-runtime"),
-      "@/lib/billing-availability": billingAvailability,
+      "@/lib/billing-availability": { ...billingAvailability, IN_APP_UPGRADE_ENABLED: upgradeEnabled },
+      "@/lib/locale": await import("../lib/locale"),
       "@/components/redeem/redeem-copy": redeemCopy,
       "@/components/primitives/toast": { useToast: () => ({ toast: () => { throw new Error("Unexpected toast during render"); } }) },
       "@/server/actions/billing": {}, "@/server/actions/plan": {}, "@/server/actions/comp": {},
@@ -631,6 +635,7 @@ test("billing renders available offers and preserves the current Event holder wi
       "../settings-ui": await import("../components/app/settings/settings-ui"),
     },
   );
+  const { BillingSection } = await load(true);
   const free = renderToStaticMarkup(React.createElement(BillingSection, { tier: "free" }));
   const offerText = [...free.matchAll(/>([^<>]+)</g)].map(match => match[1]);
   assert.ok(!offerText.includes("Event"));
@@ -643,4 +648,10 @@ test("billing renders available offers and preserves the current Event holder wi
   assert.match(held, /New Event purchases are currently unavailable/);
   assert.doesNotMatch(held, /reads forever|read-only forever/i);
   assert.equal((held.match(/>Upgrade</g) ?? []).length, 1); // Pro, never another Event sale.
+  assert.equal(billingAvailability.IN_APP_UPGRADE_ENABLED, false);
+  const { BillingSection: PreLaunch } = await load(billingAvailability.IN_APP_UPGRADE_ENABLED);
+  const preLaunch = renderToStaticMarkup(React.createElement(PreLaunch, { tier: "free" }));
+  assert.doesNotMatch(preLaunch, />Upgrade</);
+  assert.match(preLaunch, />Pro</);
+  assert.doesNotMatch(preLaunch, /One project/);
 });

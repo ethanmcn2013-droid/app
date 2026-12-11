@@ -10,6 +10,7 @@ import {
 import { SectionHeader } from "../settings-app";
 import { Badge, DialogBody, Hint, SettingsGroup, SettingsListRow, ui } from "../settings-ui";
 import type { SecurityData, SignInMethod, ActiveSession, SecurityActivityLine } from "@/server/actions/security";
+import { APP_LOCALE } from "@/lib/locale";
 
 // ── Helpers ──────────────────────────────────────────────────────────
 
@@ -23,7 +24,7 @@ function fmtLastActive(iso: string): string {
   if (hours < 24) return `${hours}h ago`;
   const days = Math.floor(hours / 24);
   if (days < 7) return `${days}d ago`;
-  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return d.toLocaleDateString(APP_LOCALE, { month: "short", day: "numeric" });
 }
 
 // ── Provider icons — inline SVG, no new deps ──────────────────────
