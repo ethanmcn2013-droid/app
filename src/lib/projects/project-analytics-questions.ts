@@ -15,8 +15,8 @@
  * Pure and client-safe; pinned by `project-files-analytics.test.ts`.
  */
 
-import { formatDays, plural, type ProjectAnalytics } from "@/lib/projects/project-analytics";
-import type { WallModel } from "@/lib/projects/project-analytics-wall";
+import { formatDays, mostInClause, plural, type ProjectAnalytics } from "@/lib/projects/project-analytics";
+import type { WallCard, WallModel } from "@/lib/projects/project-analytics-wall";
 import { daysBetween, formatConsoleDay, formatCountdown } from "@/lib/projects/project-console";
 import { targetDatePassed, type ProjectStatus } from "@/lib/projects/project-hub";
 
@@ -245,28 +245,36 @@ function shapeAnswer(wall: WallModel | null): Body {
       caption,
     };
   }
-  const looks = wall.cards.filter((card) => card.tone !== "calm");
+  // The same lateness the rows draw: a project needs a look when its owner
+  // marked it at risk, its target date has passed, or its next big date (the
+  // date its row shows, "20 days late") has passed. Reading only the owner's
+  // mark let the headline say "none" above rows drawn late.
+  const missedDate = (card: WallCard) => card.next?.late === true;
+  const looks = wall.cards.filter((card) => card.tone !== "calm" || missedDate(card));
   const total = wall.cards.length;
   const lateTotal = wall.cards.reduce((sum, card) => sum + card.late, 0);
   const parts: AnswerPart[] = [];
-  const describe = (card: (typeof looks)[number]) =>
-    `${card.name} is ${card.mark === "past_date" ? "past its target date" : "marked at risk"}${card.late > 0 ? ` with ${card.late} late` : ""}`;
+  const describe = (card: WallCard) => {
+    const lateTasks = card.late > 0 ? ` with ${card.late} late` : "";
+    if (card.mark === "past_date") return `${card.name} is past its target date${lateTasks}`;
+    if (card.mark === "at_risk") return `${card.name} is marked at risk${lateTasks}`;
+    return `${card.name} is ${card.next!.when} on a big date (${card.next!.what})${lateTasks}`;
+  };
   if (looks.length === 0) {
-    parts.push({ text: `None of the ${total === 1 ? "1 active project is" : `${total} active projects is`} marked at risk or past its target date.`, strong: true });
+    parts.push({ text: `None of the ${total === 1 ? "1 active project is" : `${total} active projects is`} marked at risk or past a date.`, strong: true });
   } else {
     parts.push({
       text: `${looks.length} of ${total} active ${plural(total, "project")} ${plural(looks.length, "needs", "need")} a look.`,
       strong: true,
-      tone: looks.some((card) => card.tone === "late") ? "late" : "risk",
+      tone: looks.some((card) => card.tone === "late" || missedDate(card)) ? "late" : "risk",
     });
     parts.push({ text: ` ${describe(looks[0]!)}${looks[1] ? `; ${describe(looks[1])}` : ""}.` });
   }
-  const worstLate = [...wall.cards].sort((x, y) => y.late - x.late || x.name.localeCompare(y.name, "en"))[0]!;
   parts.push({
     text:
       lateTotal === 0
         ? " Nothing is late in any of them."
-        : ` ${tasks(lateTotal)} ${plural(lateTotal, "is", "are")} late across them${total > 1 && worstLate.late > 0 ? `, most in ${worstLate.name} (${worstLate.late})` : ""}.`,
+        : ` ${tasks(lateTotal)} ${plural(lateTotal, "is", "are")} late across them${mostInClause(wall.cards.map((card) => ({ name: card.name, count: card.late })))}.`,
   });
   return { parts, actions: lateTotal > 0 ? actions : [actions[0]!], caption };
 }

@@ -201,6 +201,35 @@ export function plural(count: number, one: string, many = `${one}s`): string {
   return count === 1 ? one : many;
 }
 
+/** "A", "A and B", "A, B and C". */
+export function joinNames(names: readonly string[]): string {
+  if (names.length <= 1) return names[0] ?? "";
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+/**
+ * The ", most in …" clause after a total spread over projects, honest about
+ * ties: one leader is named with its count; two or three tied leaders are all
+ * named, "2 each"; when every project with any share ties, the clause says so
+ * ("2 each in A and B") rather than crowning one. More than three tied
+ * leaders, a single project, or nothing to count: no clause.
+ */
+export function mostInClause(entries: ReadonlyArray<Readonly<{ name: string; count: number }>>): string {
+  if (entries.length < 2) return "";
+  const top = Math.max(0, ...entries.map((entry) => entry.count));
+  if (top <= 0) return "";
+  const leaders = entries
+    .filter((entry) => entry.count === top)
+    .map((entry) => entry.name)
+    .sort((a, b) => a.localeCompare(b, "en"));
+  if (leaders.length === 1) return `, most in ${leaders[0]} (${top})`;
+  if (leaders.length > 3) return "";
+  const withAny = entries.filter((entry) => entry.count > 0).length;
+  return leaders.length === withAny
+    ? `, ${top} each in ${joinNames(leaders)}`
+    : `, most in ${joinNames(leaders)}, ${top} each`;
+}
+
 /** "Under a day", "1 day", "2.5 days", "12 days". */
 export function formatDays(days: number): string {
   if (days < 1) return "Under a day";

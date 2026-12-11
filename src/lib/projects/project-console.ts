@@ -318,7 +318,7 @@ function buildRow(input: ConsoleProjectInput, today: string): ConsoleRow {
         ? "On track"
         : status === "paused"
           ? "Paused"
-          : !stats ? "Progress unavailable" : stats.total === 0 ? "Ready for tasks" : stats.complete === stats.total ? "All tasks done" : `${Math.max(0, stats.total - stats.complete)} tasks open`;
+          : !stats ? "Progress unavailable" : stats.total === 0 ? "Ready for tasks" : stats.complete === stats.total ? "All tasks done" : taskCount(Math.max(0, stats.total - stats.complete)) + " open";
   const dateLabel = targetDate ? formatConsoleDate(targetDate, today) : null;
   const ownLine = pastDate
     ? status === "at-risk" || status === "paused"
@@ -559,16 +559,19 @@ export function buildConsole(projects: readonly ConsoleProjectInput[], today: st
         title: `${isToday ? "Today" : weekdayName(toUtc(date))}: ${done} done`,
       };
     });
-    const busiest = projects
+    const byDone = projects
       .map((project) => ({ name: project.name, done: project.facts!.doneByDay.slice(7).reduce((sum, n) => sum + n, 0) }))
-      .sort((a, b) => b.done - a.done || a.name.localeCompare(b.name, "en"))[0];
+      .sort((a, b) => b.done - a.done || a.name.localeCompare(b.name, "en"));
+    const busiest = byDone[0];
+    const tiedForBusiest = byDone.length > 1 && byDone[1]!.done === busiest?.done;
     week = {
       total: thisWeek.reduce((sum, n) => sum + n, 0),
       previous: perDay.slice(0, 7).reduce((sum, n) => sum + n, 0),
       rangeLabel: `${dayMonth(toUtc(days[0]!.date))} to ${dayMonth(toUtc(today))}`,
       days,
       daysLabel: days.map((day) => `${day.isToday ? "Today" : weekdayName(toUtc(day.date)).slice(0, 3)} ${day.done}`).join(", "),
-      busiest: busiest && busiest.done > 0 && projects.length > 1 ? busiest : null,
+      // A tie names no single project: "most in A" would be false of B.
+      busiest: busiest && busiest.done > 0 && projects.length > 1 && !tiedForBusiest ? busiest : null,
     };
   }
 

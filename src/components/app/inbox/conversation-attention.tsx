@@ -48,25 +48,28 @@ export function ConversationAttentionSection({ initial, available }: { initial: 
     } catch { setFailed(true); } finally { setBusy(false); }
   };
   const unread = items.filter(item => item.seenAt === null).length;
-  const status = unread ? `${unread} ${unread === 1 ? "message" : "messages"} for you.` : "No new Project messages.";
+  // The count and the list must agree (live QA I3): the badge counts what is
+  // new, and the list also keeps items already seen, so the line says which
+  // is which instead of "No new Project messages" above a list of them.
+  const seen = items.length - unread;
+  const status = unread
+    ? `${unread} new ${unread === 1 ? "message" : "messages"} for you${seen ? `, and ${seen} you have seen` : ""}.`
+    : seen
+      ? `Nothing new. ${seen === 1 ? "The message below is one" : `The ${seen} below are ones`} you have seen.`
+      : "No Project messages yet.";
 
   return (
     <section aria-label="Project attention" data-project-attention className={CARD}>
       <div className="flex min-h-12 items-center justify-between gap-3 px-4 pb-2 pt-3">
         <h2 id="inbox-attention" className="flex min-w-0 items-center gap-2 text-[14px] font-semibold leading-[1.3] text-[color:var(--v3-text)]">
           Project messages
-          {!failed ? (
+          {!failed && unread > 0 ? (
             <span
-              className={
-                "inline-grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11.5px] font-semibold tabular-nums " +
-                (unread > 0
-                  ? "bg-[color:var(--v3-accent-soft)] text-[color:var(--v3-accent-text)]"
-                  : "bg-[color:var(--v3-sunken)] text-[color:var(--v3-text-2)]")
-              }
+              className="inline-grid h-5 min-w-5 place-items-center rounded-full bg-[color:var(--v3-accent-soft)] px-1.5 text-[11.5px] font-semibold tabular-nums text-[color:var(--v3-accent-text)]"
             >
               <span className="sr-only">(</span>
               {unread}
-              <span className="sr-only">)</span>
+              <span className="sr-only"> new)</span>
             </span>
           ) : null}
         </h2>

@@ -16,7 +16,7 @@ test("Inbox renders source-scoped unread links without message bodies or another
     seenAt: 2, href: "/app/task/task_1#comment-comment_1",
   }];
   const html = renderToStaticMarkup(createElement(ConversationAttentionSection, { initial: items, available: true }));
-  assert.match(html, /1 message for you/);
+  assert.match(html, /1 new message for you, and 1 you have seen\./);
   assert.match(html, /Mark all seen/);
   assert.match(html, /href="\/app\/messages\?projectId=project_1&amp;messageId=message_1&amp;messageSeq=3"/);
   assert.match(html, /href="\/app\/task\/task_1#comment-comment_1"/);
@@ -28,5 +28,25 @@ test("unavailable attention renders recovery instead of a false empty state", ()
   const html = renderToStaticMarkup(createElement(ConversationAttentionSection, { initial: [], available: false }));
   assert.match(html, /Attention needs a fresh check/);
   assert.match(html, /Try again/);
+  assert.doesNotMatch(html, /Nothing new|No Project messages yet/);
+});
+
+test("seen items under a zero count say they were seen, not that there are none (live QA I3)", () => {
+  const items: DirectedAttention[] = [{
+    eventId: "event_3", kind: "task_discussion", projectId: "project_2", projectName: "Invented Project",
+    scopeId: "task_2", itemId: "comment_2", rootId: null, createSeq: 1, createdAt: 1,
+    seenAt: 5, href: "/app/task/task_2#comment-comment_2",
+  }];
+  const html = renderToStaticMarkup(createElement(ConversationAttentionSection, { initial: items, available: true }));
+  assert.match(html, /Nothing new\. The message below is one you have seen\./);
+  assert.match(html, /Task Discussion/);
   assert.doesNotMatch(html, /No new Project messages/);
+  // No "(0)" badge beside the heading while the list shows an item.
+  assert.doesNotMatch(html, /<span class="sr-only">\(<\/span>0/);
+  assert.doesNotMatch(html, /Mark all seen/);
+});
+
+test("an empty list says so plainly", () => {
+  const html = renderToStaticMarkup(createElement(ConversationAttentionSection, { initial: [], available: true }));
+  assert.match(html, /No Project messages yet\./);
 });

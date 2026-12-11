@@ -162,6 +162,7 @@ export function InboxApp({
               {weeklySnapshot ? (
                 <WeekSection
                   snapshot={weeklySnapshot}
+                  projectName={workspaceName}
                   narrationEnabled={Boolean(weeklyEnabled)}
                   actions={
                     workspaceId ? (
@@ -787,10 +788,17 @@ function WeekSection({
   snapshot,
   narrationEnabled,
   actions,
+  projectName,
 }: {
   snapshot: WeeklyDigestSnapshot;
   narrationEnabled: boolean;
   actions: React.ReactNode;
+  /**
+   * The Project these figures count. The snapshot is read for the current
+   * Project only, while Home counts across every Project, so an unlabelled
+   * "Closed 0" here contradicted Home's "1 done this week" (live QA I1).
+   */
+  projectName?: string;
 }) {
   const stats = [
     { label: "Closed", value: snapshot.closedThisWeek },
@@ -800,6 +808,11 @@ function WeekSection({
   return (
     <section aria-labelledby="inbox-week" className={styles.card}>
       <CardHead id="inbox-week" title="This week" end={<span className={styles.cardMeta}>Last 7 days</span>} />
+      {projectName ? (
+        <p className={styles.cardNote} data-week-scope>
+          In {projectName} only.
+        </p>
+      ) : null}
       <dl className={styles.stats}>
         {stats.map((stat) => (
           <div key={stat.label} className={styles.stat}>

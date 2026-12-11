@@ -76,7 +76,7 @@ async function ActiveProjectRuntime({ children }: { children: React.ReactNode })
   if (!isActiveProjectV3Enabled()) return children;
   const { unified, legacy } = await readActiveProjectCookies();
   return (
-    <ActiveProjectProvider enabled bootstrapProjectId={unified ?? legacy}>
+    <ActiveProjectProvider enabled bootstrapProjectId={unified ?? legacy} clerkSession={!isDemoMode()}>
       {children}
     </ActiveProjectProvider>
   );
