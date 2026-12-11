@@ -57,3 +57,16 @@ export function slugify(name: string): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 32);
 }
+
+/**
+ * A plan's slug from its Project's name, always valid: no second naming step
+ * when a Project gets its first plan. Too short, reserved or unspellable
+ * names fall back to a "-plan" suffix, then to "project-plan".
+ */
+export function planSlugFor(name: string): string {
+  const base = slugify(name).replace(/-+$/g, "");
+  if (isValidSlug(base)) return base;
+  if (!base) return "project-plan";
+  const suffixed = `${base.slice(0, 27).replace(/-+$/g, "")}-plan`.replace(/^-+/, "");
+  return isValidSlug(suffixed) ? suffixed : "project-plan";
+}
