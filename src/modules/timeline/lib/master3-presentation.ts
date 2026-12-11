@@ -7,6 +7,8 @@ export type Master3ItemPresentation = Readonly<{
     note?: string;
     shareCue?: boolean;
     time?: string;
+    /** Where this milestone happens, e.g. "The Orchard · Ballinvale". Guest-visible. */
+    place?: string;
     rsvpUrl?: string;
 }>;
 export type Master3Presentation = Readonly<{
@@ -98,11 +100,15 @@ const fields = (v: unknown, keys: readonly string[], strings: readonly string[],
     };
 };
 const ITEM_FIELDS = [
-    'short', 'final', 'forYou', 'key', 'note', 'shareCue', 'time', 'rsvpUrl'
+    'short', 'final', 'forYou', 'key', 'note', 'shareCue', 'time', 'place', 'rsvpUrl'
 ] as const;
+/** Milestone place: one line, short enough for the day panel. */
+export const MASTER3_ITEM_PLACE_MAX = 120;
+/** Milestone guest note: one or two short sentences. */
+export const MASTER3_ITEM_NOTE_MAX = 240;
 export function validateMaster3ItemPresentation(value: unknown): Master3ItemPresentation {
     const { input, out } = fields(value, ITEM_FIELDS, [
-        'short', 'note', 'time'
+        'short', 'note', 'time', 'place'
     ], [
         'final', 'forYou', 'key', 'shareCue'
     ], [
@@ -110,6 +116,8 @@ export function validateMaster3ItemPresentation(value: unknown): Master3ItemPres
     ]);
     if (input.time !== undefined && !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(input.time)))
         throw new TypeError('Invalid event time');
+    if (typeof out.place === 'string' && (out.place.length > MASTER3_ITEM_PLACE_MAX || out.place.includes('\n')))
+        throw new TypeError('Keep the place to one short line');
     return out as Master3ItemPresentation;
 }
 const PRESENTATION_FIELDS = [

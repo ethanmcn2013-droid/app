@@ -36,6 +36,7 @@ import {
 import { ContextColumn } from "./context-column";
 import { MilestoneList, type ListRowActions } from "./milestone-list";
 import { MilestonePanel } from "./milestone-panel";
+import { useMilestoneDetails, type MilestoneDetails } from "./use-milestone-details";
 import { PlanHeader } from "./plan-header";
 import { PlanRunway, type PlanRunwayHandle } from "./plan-runway";
 import { PlanStatusLine } from "./plan-status-line";
@@ -100,6 +101,13 @@ export type PlanSurfaceProps = Readonly<{
   viewSwitch: ReactNode;
   /** Back to the plan's Master 4 view. */
   doneHref?: string;
+  /**
+   * Each milestone's optional time, place and guest note, by node id. Null
+   * when the presentation settings cannot be stored here, which hides the fields.
+   */
+  initialDetails: Readonly<Record<string, MilestoneDetails>> | null;
+  /** The milestone the plan builds to (flagged final, else the last dated). */
+  finalNodeId: string | null;
 }>;
 
 export function PlanSurface(props: PlanSurfaceProps) {
@@ -127,6 +135,12 @@ export function PlanSurface(props: PlanSurfaceProps) {
   });
   const { nodes } = edits;
   const ordered = displayOrder(nodes, todayIso);
+  const details = useMilestoneDetails({
+    initial: props.initialDetails ?? {},
+    workspaceSlug,
+    projectSlug,
+    localOnly: props.reviewMode,
+  });
 
   const [selectedId, setSelectedId] = useState<string | null>(() =>
     props.openFirstPanel ? (displayOrder(initialNodes, todayIso)[0]?.id ?? null) : null,
@@ -490,6 +504,10 @@ export function PlanSurface(props: PlanSurfaceProps) {
       onToggleHidden={toggleHidden}
       onMove={move}
       onUseTasksDate={takeTasksVersion}
+      details={props.initialDetails ? details.detailsOf(node.id) : undefined}
+      detailsStatus={details.statusOf(node.id)}
+      onSaveDetails={props.initialDetails ? (target, field, value) => void details.save(target.id, field, value) : undefined}
+      isFinal={node.id === props.finalNodeId}
       bare={bare}
     />
   );

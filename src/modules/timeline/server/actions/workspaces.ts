@@ -734,6 +734,51 @@ export async function upsertNodeOverlayAction(
   return { ok: true };
 }
 
+export type MilestoneDetails = { time: string | null; place: string | null; note: string | null };
+export type SaveMilestoneDetailsResult = { ok: true; details: MilestoneDetails } | { error: string };
+
+/**
+ * A milestone's optional time, place and guest note (Master 4's day panel and
+ * rows). Stored in the plan's existing presentation settings, keyed by the
+ * milestone's id: no new column. Guests see them once the plan is published.
+ */
+export async function saveMilestoneDetailsAction(
+  workspaceSlug: string,
+  projectSlug: string,
+  nodeId: string,
+  details: { time?: string | null; place?: string | null; note?: string | null },
+): Promise<SaveMilestoneDetailsResult> {
+  if (isDemoMode()) return { error: "Demo mode is read-only." };
+  if (typeof nodeId !== "string" || !nodeId || nodeId.length > 200 || typeof details !== "object" || details === null) {
+    return { error: "Something went wrong. Reload the page and try again." };
+  }
+  const userId = await requireUser();
+  const workspace = await getWorkspace(workspaceSlug);
+  if (!workspace || workspace.ownerUserId !== userId) {
+    return { error: "Something went wrong. Reload the page and try again." };
+  }
+  const archived = await refuseArchivedCuration(userId, workspace);
+  if (archived) return archived;
+  const projectNodes = (await getEffectiveNodesForWorkspace(workspaceSlug))
+    .filter((node) => node.projectSlug === projectSlug);
+  if (!projectNodes.some((node) => node.id === nodeId)) {
+    return { error: "That milestone is no longer part of this project." };
+  }
+  try {
+    const { master3Settings } = await import("@/modules/timeline/server/master3-settings");
+    const saved = await master3Settings.setProjectItemDetails(userId, workspaceSlug, projectSlug, nodeId, {
+      ...("time" in details ? { time: details.time ?? null } : {}),
+      ...("place" in details ? { place: details.place ?? null } : {}),
+      ...("note" in details ? { note: details.note ?? null } : {}),
+    });
+    revalidatePath(`/app/timeline/${projectSlug}`);
+    return { ok: true, details: { time: saved.time ?? null, place: saved.place ?? null, note: saved.note ?? null } };
+  } catch (error) {
+    if (error instanceof TypeError) return { error: error.message };
+    return { error: "Couldn’t save that milestone. Check your connection and try again." };
+  }
+}
+
 export type CreateManualMilestoneResult =
   | { ok: true; nodeId: string }
   | { error: string };

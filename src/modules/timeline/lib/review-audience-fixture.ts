@@ -9,6 +9,10 @@ import {
   REVIEW_SUITE_FIXTURE,
   REVIEW_TIMELINE_MILESTONES,
 } from "@/lib/review-suite-fixture";
+import { demoProjectPresentation } from "@/modules/timeline/lib/roadmap/demo-data";
+
+/** The same owner-entered presentation the review owner plan reads, copied by public id as publishing does. */
+const REVIEW_PRESENTATION = demoProjectPresentation(REVIEW_PRIMARY_PROJECT.slug);
 
 /**
  * Frozen public projection of the deterministic Mara & Finn review timeline.
@@ -24,6 +28,7 @@ export const REVIEW_AUDIENCE_TIMELINE_DTO = validateAudienceTimelineDto({
   primaryDate: REVIEW_SUITE_FIXTURE.primaryDate,
   lastUpdatedAt: REVIEW_SUITE_FIXTURE.lastUpdatedAt,
   today: REVIEW_SUITE_FIXTURE.reviewToday,
+  ...(REVIEW_PRESENTATION?.presentation ? { presentation: { ...REVIEW_PRESENTATION.presentation, timezone: "Europe/Dublin" } } : {}),
   sections: AUDIENCE_ITEM_STATES.map((state) => ({
     state,
     label: MILESTONE_STATE_LABELS[state],
@@ -34,6 +39,7 @@ export const REVIEW_AUDIENCE_TIMELINE_DTO = validateAudienceTimelineDto({
       title: milestone.title,
       ...(milestone.date ? { date: milestone.date } : {}),
       state: milestone.state,
+      ...(REVIEW_PRESENTATION?.items?.[milestone.sourceId] ? { presentation: REVIEW_PRESENTATION.items[milestone.sourceId] } : {}),
     })),
   })).filter((section) => section.items.length > 0),
 });

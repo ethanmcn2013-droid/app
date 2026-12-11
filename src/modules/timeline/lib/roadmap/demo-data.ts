@@ -1056,8 +1056,13 @@ export function demoProjectPresentation(projectSlug: string): Master3ProjectSett
       venueNote: "Parking is behind the orchard wall. A shuttle leaves the village square at 1.15pm.",
       onDayNote: "Smart dress. Children are very welcome.",
     },
+    // Milestone details (time, place, a note for guests), keyed by source id
+    // exactly as the owner's settings are. Invented review data.
     items: {
-      "demo-milestone-wedding-day": { final: true, time: "14:00" },
+      "demo-task-menu-tasting": { time: "12:30", place: "The Orchard kitchen" },
+      "demo-milestone-invitations": { note: "Keep an eye on your post." },
+      "demo-milestone-guests": { forYou: true, note: "Reply using the card in your invitation." },
+      "demo-milestone-wedding-day": { final: true, time: "14:00", place: "The Orchard · Ballinvale" },
     },
   };
 }

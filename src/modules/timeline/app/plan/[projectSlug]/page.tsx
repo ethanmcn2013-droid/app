@@ -21,7 +21,9 @@ import { getOwnerAudiencePublications } from "@/modules/timeline/server/audience
 import {
   getEffectiveNodesForWorkspace,
   getProjectsForWorkspace,
+  type EffectiveNode,
 } from "@/modules/timeline/server/db/timeline-queries";
+import type { Master3ProjectSettings } from "@/modules/timeline/lib/master3-presentation";
 import { loadProjectCatalogAction } from "@/server/actions/project-catalog";
 import { ownerProjectToTimelineDto } from "@/modules/timeline/lib/owner-artifact";
 import { demoProjectPresentation } from "@/modules/timeline/lib/roadmap/demo-data";
@@ -51,6 +53,35 @@ async function presentationFor(workspaceSlug: string, projectSlug: string) {
   } catch {
     return { settings: undefined, updatedAt: undefined };
   }
+}
+
+/**
+ * The editor's optional milestone details (time, place, guest note), read from
+ * the same presentation settings the plan view renders, by node id. Null when
+ * the settings tables are not there, so the editor never offers a field it
+ * cannot save. Review reads its fixture and keeps edits on screen.
+ */
+async function detailsFor(workspaceSlug: string, projectSlug: string, nodes: readonly EffectiveNode[]) {
+  let settings: Master3ProjectSettings | undefined;
+  if (isDemoMode()) settings = demoProjectPresentation(projectSlug);
+  else {
+    try {
+      if (!(await master3Settings.available())) return { initialDetails: null, finalNodeId: null };
+      settings = await master3Settings.project(workspaceSlug, projectSlug);
+    } catch {
+      return { initialDetails: null, finalNodeId: null };
+    }
+  }
+  const items = settings?.items ?? {};
+  const initialDetails = Object.fromEntries(
+    nodes.map((node) => [node.id, { time: items[node.id]?.time ?? null, place: items[node.id]?.place ?? null, note: items[node.id]?.note ?? null }]),
+  );
+  const flagged = nodes.find((node) => items[node.id]?.final);
+  const lastDated = nodes
+    .filter((node) => !node.hidden && node.audienceState !== "cancelled" && node.targetDate)
+    .sort((a, b) => (a.targetDate! < b.targetDate! ? -1 : a.targetDate! > b.targetDate! ? 1 : 0))
+    .at(-1);
+  return { initialDetails, finalNodeId: (flagged ?? lastDated)?.id ?? null };
 }
 
 /** Confirmed followers of the live link; null when unknown (review, no link, or a failed read). */
@@ -284,6 +315,7 @@ export default async function TimelineProjectPage({
     );
   }
 
+  const { initialDetails, finalNodeId } = await detailsFor(workspace.slug, project.slug, projectNodes);
   return (
     <div data-timeline-module className="flex min-h-0 w-full flex-1 flex-col">
       <PlanSurface
@@ -327,6 +359,8 @@ export default async function TimelineProjectPage({
         openFirstPanel={openFirstPanel}
         viewSwitch={viewSwitch}
         doneHref={viewHref}
+        initialDetails={initialDetails}
+        finalNodeId={finalNodeId}
       />
     </div>
   );

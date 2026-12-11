@@ -76,10 +76,10 @@ export function Master3SettingsForm({ workspaceSlug, projectSlug, publicationId,
         <summary>Milestone details</summary>
         <p>These notes are shared with guests. You can set details for up to 100 milestones.</p>{items.map(item => { const v = settings?.items?.[item.id]; return <fieldset key={item.id} disabled={pending}>
         <legend>{item.title}</legend>{([
-        'short', 'note', 'time', 'rsvpUrl'
+        'short', 'note', 'time', 'place', 'rsvpUrl'
     ] as const).map(k => <label key={k}>{{
-        short: 'Short label', note: 'Guest note', time: 'Start time (24-hour)', rsvpUrl: 'RSVP link'
-    }[k]}<input className={fieldClass} name={`item.${item.id}.${k}`} defaultValue={v?.[k] ?? ''} maxLength={k === 'rsvpUrl' ? 2048 : 240} type={k === 'time' ? 'time' : 'text'}/>
+        short: 'Short label', note: 'Guest note', time: 'Start time (24-hour)', place: 'Place', rsvpUrl: 'RSVP link'
+    }[k]}<input className={fieldClass} name={`item.${item.id}.${k}`} defaultValue={v?.[k] ?? ''} maxLength={k === 'rsvpUrl' ? 2048 : k === 'place' ? 120 : 240} type={k === 'time' ? 'time' : 'text'}/>
         </label>)}{([
         [
             'final', 'Final milestone'
