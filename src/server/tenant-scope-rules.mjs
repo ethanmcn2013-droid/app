@@ -77,6 +77,34 @@
  * this" and "there is nothing here" the same answer. The join case is worse
  * than that, because a LEFT join's ON clause is not even a filter — it reads
  * like proof of scope and restricts nothing at all.
+ *
+ * ── The venue console's surface, 2026-12-03 ─────────────────────────────
+ *
+ * A strong token proves scope only if naming that column restricts the read.
+ * On the console's tables that fails for the tenant key itself. The record
+ * points at a plan through a composite key, (organisation_id, plan_id), so
+ * the natural join of events to plans names `organisationId` on both sides:
+ *
+ *     db.select({ kind: organisationEvents.kind })
+ *       .from(organisationEvents)
+ *       .innerJoin(organisationPlans, and(
+ *         eq(organisationPlans.organisationId, organisationEvents.organisationId),
+ *         eq(organisationPlans.id, organisationEvents.planId)))
+ *       .where(eq(organisationPlans.id, planId))
+ *
+ * That reads another venue's record by plan id, and it reported
+ * `scoped: true, evidence: "organisationId"`. Moving the column equality
+ * into the WHERE did not help, and nor did a join to the members table on
+ * `userId`. Verified with `classifyRead` on 2026-12-03, before the fix.
+ *
+ * So the console surface has its own rule, `scopeRule`, and the shared token
+ * lists do not apply to it. A read is scoped only by a call to
+ * `inOrganisation(<table>.organisationId | organisations.id, <handle>)`, which
+ * compares the tenant key with the session's venue and nothing else, in the
+ * WHERE or an inner join, and not under an `or(` or a `not(`; or by one of
+ * two named lookups (the membership read that resolves the venue from the
+ * signed-in person, and HQ's directory read by sponsor id). Everything else
+ * needs a written `isolation-ok:` reason.
  */
 
 import { readdirSync, statSync, existsSync } from "node:fs";
@@ -117,6 +145,16 @@ export const STRONG_SCOPE_TOKENS = [
    */
   "sponsorId",
   "sponsor_id",
+  /**
+   * The venue console's own tenant key (ADR-009). A venue is resolved on the
+   * server from the session, never from client input. These two are NOT
+   * evidence on the console's own surface: that surface has a `scopeRule`,
+   * which replaces the shared lists, because a column-to-column join on the
+   * tenant key names it and restricts nothing (see the header). They stay
+   * here so a copy of the surface without its rule is still not by id.
+   */
+  "organisationId",
+  "organisation_id",
 ];
 
 /**
@@ -139,6 +177,10 @@ export const OK_MARKER = "isolation-ok";
  *
  * `tenantColumns` drives the drift test: a table in `schema` declaring
  * any of these columns must appear in `tables`.
+ *
+ * Two keys are optional. `weakTokens` narrows or switches off the shared
+ * weak list. `scopeRule` replaces both shared lists with the surface's own
+ * test of scope (`scopeRuleEvidence`); only the venue console's has one.
  */
 export const TENANT_SURFACES = [
   {
@@ -253,6 +295,53 @@ export const TENANT_SURFACES = [
     ],
     globalTables: {},
   },
+  {
+    /**
+     * The venue console (ADR-009). The tenant is the venue, keyed on
+     * `organisation_id`. By-authorized-id is not this surface's model,
+     * because the venue is the session's and never the caller's. Its
+     * `scopeRule` replaces the shared strong and weak lists (see the header
+     * and `scopeRuleEvidence`): a read is scoped by `inOrganisation(` on the
+     * tenant key, or by one of the two named lookups. A read by id, token
+     * hash, address, slug, or by a user id other than the membership lookup,
+     * fails and needs a written `isolation-ok:` reason. `weakTokens: []`
+     * stays as a second lock: a copy without the rule is still not by id.
+     */
+    id: "organisations",
+    schema: "src/server/db/schema.ts",
+    roots: ["src/server", "src/app"],
+    tenantColumns: ["organisation_id"],
+    tables: [
+      "organisations",
+      "organisationMembers",
+      "organisationInvitations",
+      "organisationPlans",
+      "organisationEvents",
+    ],
+    globalTables: {},
+    weakTokens: [],
+    scopeRule: {
+      call: "inOrganisation",
+      /** The first argument: a table's tenant key, or the venue row's own id. */
+      keyColumns: ["organisationId", "organisations.id"],
+      /**
+       * The only reads scoped by something other than the call, each from one
+       * table and each an `eq(<column>, <variable>)` inside its `.where(`.
+       */
+      lookups: [
+        {
+          from: "organisationMembers",
+          column: "organisationMembers.userId",
+          why: "the session resolver finds the venue from the signed-in person; one venue per person",
+        },
+        {
+          from: "organisations",
+          column: "organisations.sponsorId",
+          why: "HQ's directory finds a venue by its sponsor id",
+        },
+      ],
+    },
+  },
 ];
 
 /**
@@ -337,6 +426,17 @@ export function classifyRead(stmt, surface) {
   // actually narrow the result set.
   const restricting = stripLeftJoins(afterFrom);
 
+  // A surface with its own scope rule does not use the shared token lists.
+  if (surface.scopeRule) {
+    const evidence = scopeRuleEvidence(restricting, m[1], surface);
+    return {
+      table: m[1],
+      scoped: evidence !== null,
+      waived: stmt.includes(OK_MARKER),
+      evidence,
+    };
+  }
+
   // Weak tokens count only inside the predicate. A join's ON clause is a
   // relationship, not a restriction — see the header for the verified
   // false negatives this closes.
@@ -351,7 +451,9 @@ export function classifyRead(stmt, surface) {
     }
   }
   if (!evidence) {
-    for (const token of WEAK_SCOPE_TOKENS) {
+    // A surface may narrow or switch off the weak tokens; one that says
+    // nothing keeps the shared list, so the first three behave as before.
+    for (const token of surface.weakTokens ?? WEAK_SCOPE_TOKENS) {
       if (whereClause.includes(token)) {
         evidence = `${token} (in .where)`;
         break;
@@ -365,6 +467,104 @@ export function classifyRead(stmt, surface) {
     waived: stmt.includes(OK_MARKER),
     evidence,
   };
+}
+
+/** Clauses after the predicate. They order, group or cut rows; none is a scope. */
+const TRAILING_CLAUSES = [".orderBy(", ".groupBy(", ".having(", ".limit(", ".offset("];
+
+const IDENTIFIER = "[A-Za-z_$][\\w$]*";
+
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Index just past the `)` that closes the `(` at `open`, or the end of the text. */
+function closeOf(text, open) {
+  let depth = 0;
+  for (let j = open; j < text.length; j++) {
+    if (text[j] === "(") depth++;
+    else if (text[j] === ")" && --depth === 0) return j + 1;
+  }
+  return text.length;
+}
+
+/** Remove every call region that starts with one of `markers`. */
+function stripCalls(chain, markers) {
+  let out = "";
+  let i = 0;
+  for (;;) {
+    let at = -1;
+    let marker = "";
+    for (const candidate of markers) {
+      const found = chain.indexOf(candidate, i);
+      if (found !== -1 && (at === -1 || found < at)) {
+        at = found;
+        marker = candidate;
+      }
+    }
+    if (at === -1) return out + chain.slice(i);
+    out += chain.slice(i, at);
+    i = closeOf(chain, at + marker.length - 1);
+  }
+}
+
+/**
+ * True when a call that widens a predicate encloses position `at`: `or(`, or
+ * any `not…(` (`not`, `notInArray`, `notExists`). Inside one, a scope
+ * predicate is one alternative or a negation, and restricts nothing.
+ */
+function widened(text, at) {
+  let depth = 0;
+  for (let j = at - 1; j >= 0; j--) {
+    if (text[j] === ")") depth++;
+    else if (text[j] === "(") {
+      if (depth > 0) {
+        depth--;
+        continue;
+      }
+      const name = /([A-Za-z_$][\w$]*)\s*$/.exec(text.slice(Math.max(0, j - 64), j));
+      if (name && (name[1] === "or" || /^not/.test(name[1]))) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Scope evidence on a surface with a `scopeRule` (the venue console's).
+ *
+ * `restricting` is the chain after `.from(` with left joins already removed.
+ * Inner joins stay, so a scope call in an inner join's ON clause counts: the
+ * join keeps only rows that match a row of the venue. Trailing clauses are
+ * removed. The handle passed to the call, and the value a lookup compares
+ * with, must be a variable, never a column of a governed table, so a
+ * column-to-column comparison is never scope.
+ */
+function scopeRuleEvidence(restricting, table, surface) {
+  const rule = surface.scopeRule;
+  const chain = stripCalls(restricting, TRAILING_CLAUSES);
+  const tables = surface.tables.join("|");
+  const handle = `(?!(?:${tables})\\.)${IDENTIFIER}(?:\\.${IDENTIFIER})*`;
+  const key = rule.keyColumns
+    .map((column) => (column.includes(".") ? escapeRegExp(column) : `(?:${tables})\\.${escapeRegExp(column)}`))
+    .join("|");
+
+  const call = new RegExp(`\\b${escapeRegExp(rule.call)}\\(\\s*(${key})\\s*,\\s*${handle}\\s*[,)]`, "g");
+  for (const match of chain.matchAll(call)) {
+    if (!widened(chain, match.index)) return `${rule.call}(${match[1]})`;
+  }
+
+  const whereAt = chain.indexOf(".where(");
+  if (whereAt === -1) return null;
+  const open = whereAt + ".where(".length - 1;
+  const where = chain.slice(open, closeOf(chain, open));
+  for (const lookup of rule.lookups) {
+    if (lookup.from !== table) continue;
+    const eq = new RegExp(`\\beq\\(\\s*${escapeRegExp(lookup.column)}\\s*,\\s*${handle}\\s*\\)`, "g");
+    for (const match of where.matchAll(eq)) {
+      if (!widened(where, match.index)) return `${lookup.column} (in .where)`;
+    }
+  }
+  return null;
 }
 
 export function collectSourceFiles(dir) {

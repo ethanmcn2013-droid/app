@@ -1,0 +1,1 @@
+{"sourceBytes":7737,"minifiedBytes":2909,"gzipBytes":1442,"brotliBytes":1303}
