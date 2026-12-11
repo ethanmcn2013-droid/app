@@ -1,5 +1,8 @@
+"use client";
+
 import type { AudienceTimelineDto } from "@/modules/timeline/lib/audience-timeline";
-import { TimelineArtifact } from "./timeline-artifact";
+import { M4Brand, M4Timeline } from "@/modules/timeline/components/m4/m4-timeline";
+import type { M4Options } from "@/modules/timeline/components/m4/m4-model";
 import styles from "./timeline-phone-preview.module.css";
 
 export type TimelinePhonePreviewProps = Readonly<{
@@ -8,10 +11,13 @@ export type TimelinePhonePreviewProps = Readonly<{
   label?: string;
 }>;
 
+const GUEST: M4Options = { viewer: "guest" };
+
 /**
- * An owner-only responsive preview. It renders the production artifact itself,
- * never a screenshot or a second visual implementation. Tracking belongs to
- * the shared route, so mounting this wrapper cannot create an audience view.
+ * An owner-only phone preview. It renders Master 4's guest view itself, the
+ * same component `/s/[token]` renders, at a 390px phone width, so it takes the
+ * single-column layout. Never a screenshot or a second implementation.
+ * Tracking belongs to the shared route, so mounting this cannot add a view.
  */
 export function TimelinePhonePreview({
   timeline,
@@ -26,17 +32,15 @@ export function TimelinePhonePreview({
     >
       <header className={styles.previewHeader}>
         <span>{label}</span>
-        <span>Live shared view</span>
+        <span>Guest view</span>
       </header>
       <div className={styles.device}>
-        <span className={styles.speaker} aria-hidden="true" />
         <div className={styles.screen}>
-          <TimelineArtifact timeline={timeline} compact />
+          <M4Timeline dto={timeline} options={GUEST} viewSwitch={<M4Brand />} />
         </div>
-        <span className={styles.homeIndicator} aria-hidden="true" />
       </div>
       <p className={styles.previewNote}>
-        This preview uses the same responsive page your guests receive. Previewing it never adds a view.
+        The same page your guests open, at a phone’s width. Previewing it never adds a view.
       </p>
     </section>
   );

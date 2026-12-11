@@ -1,0 +1,3 @@
+/* One column at Master 4's side-column measure, set low enough to read as a page. */
+.column { max-width: 440px; margin: 0 auto; padding: 14vh 0 96px; }
+@media (max-width: 640px) { .column { padding-top: 48px; } }

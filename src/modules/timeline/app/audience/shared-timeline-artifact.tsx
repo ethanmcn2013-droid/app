@@ -4,7 +4,6 @@ import type { AudienceTimelineDto } from "@/modules/timeline/lib/audience-timeli
 import { useMemo, useState, useSyncExternalStore } from "react";
 import type { GuestTimelineServices } from "../../lib/master3-calendar";
 import { TimelineFollow, TimelineFollowAction } from "../../components/artifact/timeline-follow";
-import type { TimelineShareOutcome } from "@/modules/timeline/components/artifact";
 import { M4Brand, M4Timeline } from "@/modules/timeline/components/m4/m4-timeline";
 import type { M4Options } from "@/modules/timeline/components/m4/m4-model";
 import styles from "@/modules/timeline/components/m4/m4.module.css";
@@ -24,6 +23,8 @@ import { QualifiedViewTracker } from "./qualified-view-tracker";
  * phones this page lives on, and falls back to the clipboard. A dismissed
  * sheet is a decision, not a failure.
  */
+type TimelineShareOutcome = "shared" | "copied" | "dismissed";
+
 async function shareCurrentUrl(label: string): Promise<TimelineShareOutcome> {
   const current = new URL(window.location.href);
   current.search = "";
@@ -108,7 +109,10 @@ export function SharedTimelineArtifact({ timeline, shareToken, services, subscri
   // A signed subscriber URL is a personal capability and is never shareable.
   const shareUrl = shareToken && origin
     ? new URL(`/s/${encodeURIComponent(shareToken)}`, origin).href : undefined;
-  const options = useMemo<M4Options>(() => ({ viewer: "guest", shareUrl: shareUrl ?? null }), [shareUrl]);
+  // A school year subscribes to the page's own feed, so changed dates reach guests.
+  const feedHref = shareToken ? services?.calendar?.feedHref ?? null : null;
+  const feedUrl = feedHref && origin ? new URL(feedHref, origin).href.replace(/^https?:/, "webcal:") : null;
+  const options = useMemo<M4Options>(() => ({ viewer: "guest", shareUrl: shareUrl ?? null, feedUrl }), [shareUrl, feedUrl]);
   const renderFollow = shareToken
     ? () => <TimelineFollow variant="m4" shareToken={shareToken} timeline={timeline} />
     : subscriber

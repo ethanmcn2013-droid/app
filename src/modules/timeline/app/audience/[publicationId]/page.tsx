@@ -1,7 +1,6 @@
 import { isDemoMode } from '@/lib/access-mode';
 import { db } from '../../../server/db/timeline-client';
-import { createOwnerGuestSummaryStore, saveOwnerReferralPreference } from '../../../server/owner-guest-summary';
-import { saveMaster3ReferralAction } from '../../../server/actions/audience-timeline';
+import { createOwnerGuestSummaryStore } from '../../../server/owner-guest-summary';
 import { master3Settings } from '../../../server/master3-settings';
 import { Master3SettingsForm } from '../master3-settings-form';
 import type { Metadata } from "next";
@@ -58,7 +57,6 @@ export default async function TimelineArtifactStudioPage({
   }
   const contextSearch = managerQuery.toString();
   const timelinesHref = `/app/timeline/audience${contextSearch ? `?${contextSearch}` : ""}`;
-  const guestPreviewHref = `/app/timeline/audience/${encodeURIComponent(publication.id)}${contextSearch ? `?${contextSearch}` : ""}#guest-phone-preview`;
   if (publication.projectSlug) managerQuery.set("project", publication.projectSlug);
   const managerSearch = managerQuery.toString();
 
@@ -67,16 +65,8 @@ export default async function TimelineArtifactStudioPage({
   const guestSummary = demo ? {} : await guestSummaryStore.read(userId, workspace.slug, publication.id);
   const settingsAvailable = await master3Settings.available();
   const settings = settingsAvailable ? await master3Settings.publication(publication.id) : undefined;
-  const ownerWorkspaceSlug = workspace.slug, ownerPublicationId = publication.id;
-  async function saveReferralAction(enabled: boolean) {
-    'use server';
-    const actorId = await requireUser();
-    const store = createOwnerGuestSummaryStore(db);
-    await saveOwnerReferralPreference({
-      authorize: () => store.authorized(actorId, ownerWorkspaceSlug, ownerPublicationId),
-      save: form => saveMaster3ReferralAction({}, form),
-    }, { workspaceSlug: ownerWorkspaceSlug, publicationId: ownerPublicationId }, enabled);
-  }
+  // The venue referral toggle lives in the settings form below (Master 4
+  // keeps owner settings out of the page itself).
 
   return (
     <>
@@ -87,8 +77,6 @@ export default async function TimelineArtifactStudioPage({
       followerCount={guestSummary.followerCount}
       settingsAvailable={settingsAvailable}
       timelinesHref={timelinesHref}
-      guestPreviewHref={guestPreviewHref}
-      saveReferralAction={!demo && settingsAvailable ? saveReferralAction : undefined}
       timeline={ownerPublicationToTimelineDto(publication)}
       managerHref={`/app/timeline/audience${managerSearch ? `?${managerSearch}` : ""}`}
     />

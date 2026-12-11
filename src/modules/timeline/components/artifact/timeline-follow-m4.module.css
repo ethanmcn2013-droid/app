@@ -61,7 +61,20 @@
 }
 .following button:hover:not(:disabled), .undo button:hover:not(:disabled) { background: var(--m4-hover); color: var(--m4-ink); }
 .caption { margin: 10px 0 0; font-size: 13px; line-height: 18px; color: var(--m4-ink-2); }
-.confirmation { max-width: 480px; margin: 10vh auto; padding: 24px; color: var(--m4-ink); }
+/* The one-step email pages (M4ActionPage): M4's display type, one solid button. */
+.confirmation { margin: 10px 0 0; color: var(--m4-ink); }
+.confirmation h1 { margin: 0; font-size: 40px; line-height: 1.1; font-weight: 600; letter-spacing: -0.035em; overflow-wrap: anywhere; }
+.confirmation > p { margin: 14px 0 0; font-size: 16px; line-height: 24px; color: var(--m4-ink-2); }
+.confirmation > p:empty { display: none; }
+.confirmation > button {
+  display: inline-flex; align-items: center; height: 48px; margin: 28px 10px 0 0; padding: 0 22px;
+  border: 1px solid transparent; border-radius: 999px; background: var(--m4-btn); color: var(--m4-btn-fg);
+  font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: background 0.15s;
+}
+.confirmation > button:hover:not(:disabled) { background: color-mix(in srgb, var(--m4-btn) 86%, var(--m4-bg)); }
+.confirmation > button + button { background: transparent; border-color: var(--m4-edge); color: var(--m4-ink); }
+.confirmation > button + button:hover:not(:disabled) { background: var(--m4-hover); }
+.confirmation :is(button, [tabindex="-1"]):focus-visible { outline: 2px solid var(--m4-accent); outline-offset: 3px; }
 
 /* Phone column: M4 keeps the button inside a taller field; 16px stops iOS zoom. */
 @container m4 (max-width: 960px) {
