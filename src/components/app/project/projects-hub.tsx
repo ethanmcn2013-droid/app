@@ -238,7 +238,15 @@ export function ProjectsIndex({
   );
 
   const needle = query.trim().toLowerCase();
-  const shownCards = needle ? cards.filter((card) => card.row.name.toLowerCase().includes(needle)) : cards;
+  // Cards follow the console's order (what needs you first, wrapped last),
+  // so switching views never reshuffles the projects (live QA P8).
+  const order = useMemo(() => {
+    const ids = [...consoleGroups(model, "all"), ...consoleGroups(model, "wrapped")].flatMap((group) => group.rows.map((row) => row.id));
+    return new Map(ids.map((id, index) => [id, index]));
+  }, [model]);
+  const rank = (id: string) => order.get(id) ?? Number.MAX_SAFE_INTEGER;
+  const sortedCards = [...cards].sort((a, b) => rank(a.row.id) - rank(b.row.id));
+  const shownCards = needle ? sortedCards.filter((card) => card.row.name.toLowerCase().includes(needle)) : sortedCards;
 
   function go(projectId: string, surface: ConsoleSurface) {
     // Already the active Project: no switch to run, just go.
