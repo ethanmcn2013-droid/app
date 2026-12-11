@@ -81,8 +81,14 @@ export type AnalyticsInput = Readonly<{
 
 export type WeekBucket = Readonly<{ start: CalendarDate; end: CalendarDate; finished: number; added: number }>;
 export type StatusRow = Readonly<{ key: string; name: string; count: number; share: number; isDone: boolean; tone: ColumnTone }>;
+/**
+ * Everyone who has left the Project shares one row: several identical
+ * "Former member" rows could not be told apart (live QA A3).
+ */
+export const FORMER_MEMBERS_ID = "former-members";
+
 export type PersonLoad = Readonly<{
-  /** Null is the "No one assigned" row. */
+  /** Null is the "No one assigned" row; `FORMER_MEMBERS_ID` is everyone who has left. */
   id: string | null;
   name: string;
   open: number;
@@ -370,6 +376,15 @@ export function computeProjectAnalytics(input: AnalyticsInput): ProjectAnalytics
 
   // Who has what.
   const names = new Map(input.people.map((person) => [person.id, person.name]));
+  // A task held by two people who have left counts once on their shared row.
+  const holders = (ids: readonly string[]): (string | null)[] =>
+    ids.length === 0 ? [null] : [...new Set(ids.map((id) => (names.has(id) ? id : FORMER_MEMBERS_ID)))];
+  // Names for a sentence: known people, then the ones who have left, counted once.
+  const ownerNames = (ids: readonly string[]): string[] => {
+    const known = [...new Set(ids.filter((id) => names.has(id)).map((id) => names.get(id)!))];
+    const former = new Set(ids.filter((id) => !names.has(id))).size;
+    return former === 0 ? known : [...known, former === 1 ? "Former member" : `${former} former members`];
+  };
   const loads = new Map<string | null, { open: number; overdue: number; dueSoon: number; finished: number }>();
   const loadFor = (id: string | null) => {
     let load = loads.get(id);
@@ -381,7 +396,7 @@ export function computeProjectAnalytics(input: AnalyticsInput): ProjectAnalytics
   };
   for (const task of open) {
     const due = dueDay(task);
-    const owners = task.assigneeIds.length > 0 ? task.assigneeIds : [null];
+    const owners = holders(task.assigneeIds);
     for (const owner of owners) {
       const load = loadFor(owner);
       load.open += 1;
@@ -390,17 +405,18 @@ export function computeProjectAnalytics(input: AnalyticsInput): ProjectAnalytics
     }
   }
   for (const task of periodFinished) {
-    for (const owner of task.assigneeIds) loadFor(owner).finished += 1;
+    if (task.assigneeIds.length > 0) for (const owner of holders(task.assigneeIds)) loadFor(owner).finished += 1;
   }
   const people: PersonLoad[] = [...loads.entries()]
     .map(([id, load]) => ({
       id,
-      name: id == null ? "No one assigned" : names.get(id) ?? "Former member",
+      name: id == null ? "No one assigned" : id === FORMER_MEMBERS_ID ? "People who have left" : names.get(id) ?? "Former member",
       ...load,
     }))
     .filter((person) => person.open > 0 || person.finished > 0)
     .sort((a, b) => {
-      if ((a.id == null) !== (b.id == null)) return a.id == null ? 1 : -1;
+      const rank = (id: string | null) => (id == null ? 2 : id === FORMER_MEMBERS_ID ? 1 : 0);
+      if (rank(a.id) !== rank(b.id)) return rank(a.id) - rank(b.id);
       return b.open - a.open || b.finished - a.finished || a.name.localeCompare(b.name);
     });
 
@@ -430,7 +446,7 @@ export function computeProjectAnalytics(input: AnalyticsInput): ProjectAnalytics
     title: task.title,
     due: ordinalToDate(dueDay(task)!),
     daysLate: today - dueDay(task)!,
-    owners: task.assigneeIds.map((id) => names.get(id) ?? "Former member"),
+    owners: ownerNames(task.assigneeIds),
     ...(task.project ? { project: task.project } : {}),
   }));
 
@@ -453,7 +469,7 @@ export function computeProjectAnalytics(input: AnalyticsInput): ProjectAnalytics
       due: ordinalToDate(due),
       inDays: due - today,
       priority: task.priority,
-      owners: task.assigneeIds.map((id) => names.get(id) ?? "Former member"),
+      owners: ownerNames(task.assigneeIds),
       ...(task.project ? { project: task.project } : {}),
     })),
   };

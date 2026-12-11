@@ -233,7 +233,7 @@ export function LaunchCard({ launches, hasProjects, targetHref, createProjectHre
           <button type="button" className={styles.hint} onClick={() => go(launches.indexOf(other), 1, true)}>
             <span className={styles.warnDot} aria-hidden />
             <span>
-              Needs a look: <b>{other.name}</b> is {plural(Math.round(-other.diff), "task")} behind · {plural(other.daysLeft, "day")} to go
+              Also behind: <b>{other.name}</b> is {plural(Math.round(-other.diff), "task")} behind · {plural(other.daysLeft, "day")} to go
             </span>
             <ShellIcon.arrowRight />
           </button>

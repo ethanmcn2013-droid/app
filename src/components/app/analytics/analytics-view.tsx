@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import {
   ANALYTICS_RANGES,
   DEFAULT_ANALYTICS_RANGE,
+  FORMER_MEMBERS_ID,
   formatDays,
   plural,
   type AnalyticsRangeKey,
@@ -482,11 +483,12 @@ function AnswerCharts({
             >
               <NextList analytics={a} />
             </Figure>
-          ) : null}
-          <div className={styles.rowTwo}>
+          ) : (
+            // Nothing due this week: the fortnight shows what comes after.
+            // The pair of due and priority cards belongs to the late answer
+            // (live QA A9: this answer repeated it).
             <DueCard analytics={a} />
-            <PriorityCard analytics={a} />
-          </div>
+          )}
         </div>
       );
     case "slip":
@@ -1236,7 +1238,7 @@ function PeopleCard({ people, phrase, caption }: { people: readonly PersonLoad[]
           <ul className={styles.people}>
             {people.map((person) => {
               const rest = person.open - person.overdue - person.dueSoon;
-              const muted = person.id == null;
+              const muted = person.id == null || person.id === FORMER_MEMBERS_ID;
               const meta = [
                 person.dueSoon > 0 ? `${person.dueSoon} due this week` : null,
                 person.finished > 0 ? `${person.finished} finished` : null,

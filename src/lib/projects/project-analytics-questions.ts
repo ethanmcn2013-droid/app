@@ -15,7 +15,7 @@
  * Pure and client-safe; pinned by `project-files-analytics.test.ts`.
  */
 
-import { formatDays, mostInClause, plural, type ProjectAnalytics } from "@/lib/projects/project-analytics";
+import { FORMER_MEMBERS_ID, formatDays, mostInClause, plural, type ProjectAnalytics } from "@/lib/projects/project-analytics";
 import type { WallCard, WallModel } from "@/lib/projects/project-analytics-wall";
 import { daysBetween, formatConsoleDay, formatCountdown } from "@/lib/projects/project-console";
 import { targetDatePassed, type ProjectStatus } from "@/lib/projects/project-hub";
@@ -376,7 +376,8 @@ function whoAnswer(a: ProjectAnalytics): Body {
   if (open === 0) {
     return { parts: [{ text: "Nothing is open", strong: true }, { text: ", so no one is holding anything." }], actions, caption };
   }
-  const named = a.people.filter((person) => person.id != null && person.open > 0);
+  const named = a.people.filter((person) => person.id != null && person.id !== FORMER_MEMBERS_ID && person.open > 0);
+  const former = a.people.find((person) => person.id === FORMER_MEMBERS_ID && person.open > 0);
   const top = named[0];
   if (!top) {
     return {
@@ -392,6 +393,9 @@ function whoAnswer(a: ProjectAnalytics): Body {
   if (named.length > 1) {
     const rest = named.slice(1, 3).map((person, index) => (index === 0 ? `${person.name} has ${person.open}` : `${person.name} ${person.open}`));
     parts.push({ text: ` ${rest.join(" and ")}.` });
+  }
+  if (former) {
+    parts.push({ text: ` ${former.open} ${plural(former.open, "is", "are")} still with people who have left; give ${plural(former.open, "it", "them")} to someone in Tasks.` });
   }
   if (a.open.unassigned > 0) {
     parts.push({ text: " " });
