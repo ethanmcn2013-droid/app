@@ -85,6 +85,8 @@ import {
 } from "@/lib/projects/unsaved-work";
 import { UnsavedWorkProvider } from "@/components/app/unsaved-work-context";
 import { switchActiveProjectAction } from "@/server/actions/active-project";
+import { attemptProjectSwitch } from "@/lib/projects/project-switch-attempt";
+import { ClerkSessionRefresher } from "@/components/app/clerk-session-refresher";
 
 export type { ActiveProjectPending };
 export type { SelectProjectRefusal, SelectProjectResult };
@@ -162,9 +164,16 @@ export const ACTIVE_PROJECT_TRIGGER_SKELETON_WIDTH = 168;
 export function ActiveProjectProvider({
   enabled,
   bootstrapProjectId,
+  clerkSession = false,
   children,
 }: {
   enabled: boolean;
+  /**
+   * True when this tree sits under a ClerkProvider (every non-demo `/app`
+   * document). Must mirror the layout's own condition exactly: Clerk's hooks
+   * throw outside their provider.
+   */
+  clerkSession?: boolean;
   /**
    * Shape-validated cookie value from the server. Cheap by contract: the
    * `/app` shell must not run a membership query to render chrome. Because the
@@ -211,6 +220,17 @@ export function ActiveProjectProvider({
     timeout?: ReturnType<typeof setTimeout>;
   } | null>(null);
   const selectionTokenRef = useRef(0);
+
+  /**
+   * Refreshes the browser's Clerk session token before a switch is retried.
+   * Registered by `ClerkSessionRefresher`, which is mounted only where a
+   * ClerkProvider exists (`clerkSession`); demo mode has none, and the
+   * retry then simply asks again.
+   */
+  const refreshSessionRef = useRef<(() => Promise<unknown>) | null>(null);
+  const registerSessionRefresh = useCallback((refresh: (() => Promise<unknown>) | null) => {
+    refreshSessionRef.current = refresh;
+  }, []);
 
   // A switch is complete only when this exact destination has published a
   // server-verified snapshot. Releasing the synchronous guard on a mere URL
@@ -310,32 +330,30 @@ export function ActiveProjectProvider({
 
       startTransition(() => {
         void (async () => {
-          try {
-            const result = await switchActiveProjectAction({
-              workspaceId: project.id,
-              destination,
-            });
+          // One retry, after a session refresh, on the two outcomes an
+          // expired Clerk token produces (`project-switch-attempt.ts`). The
+          // guard above stays claimed throughout, so no second selection can
+          // start between the attempts.
+          const outcome = await attemptProjectSwitch({
+            run: () => switchActiveProjectAction({ workspaceId: project.id, destination }),
             // A redirect may resolve without a value in some runtimes. Next
-            // 16.3.6 instead rejects with NEXT_REDIRECT; both paths wait for
-            // the exact destination's server-verified route snapshot.
-            if (!result) {
-              awaitVerifiedSnapshot();
-              return;
-            }
-            fail(
-              result.reason === "archived"
-                ? `${project.name} is archived. Open it read-only from Archived.`
-                : `Couldn't open ${project.name}. You're still in the current project.`,
-            );
-          } catch (error) {
-            if (isExpectedProjectSwitchRedirect(error, `${target.pathname}${target.search}`)) {
-              awaitVerifiedSnapshot();
-              return;
-            }
-            fail(
-              `Couldn't open ${project.name}. You're still in the current project.`,
-            );
+            // 16 instead rejects with NEXT_REDIRECT; both paths wait for the
+            // exact destination's server-verified route snapshot.
+            isExpectedRedirect: (error) =>
+              isExpectedProjectSwitchRedirect(error, `${target.pathname}${target.search}`),
+            refreshSession: refreshSessionRef.current ?? undefined,
+            isCurrent: () => pendingRef.current?.token === token,
+          });
+          if (outcome.kind === "superseded") return;
+          if (outcome.kind === "redirected") {
+            awaitVerifiedSnapshot();
+            return;
           }
+          fail(
+            outcome.reason === "archived"
+              ? `${project.name} is archived. Open it read-only from Archived.`
+              : `Couldn't open ${project.name}. You're still in the current project.`,
+          );
         })();
       });
 
@@ -386,6 +404,7 @@ export function ActiveProjectProvider({
         <Suspense fallback={null}>
           <ActiveProjectUrlBridge onRoute={onRoute} />
         </Suspense>
+        {clerkSession ? <ClerkSessionRefresher register={registerSessionRefresh} /> : null}
         {children}
       </UnsavedWorkProvider>
     </ActiveProjectContext.Provider>

@@ -204,7 +204,8 @@ test("the switch action validates, then writes, then redirects outside try/catch
   const archivedAt = action.indexOf('reason: "archived"');
   const membershipAt = action.indexOf("eq(workspaceMembers.userId, actorUserId)");
   const authAt = action.indexOf("await getCurrentUser()");
-  const catchAt = action.indexOf("} catch {");
+  // The catch may bind the error (it logs a stage marker, never content).
+  const catchAt = action.search(/\} catch (\(\w+\) )?\{/);
   const redirectAt = action.indexOf("redirect(target, RedirectType.push)");
 
   const buildAt = action.indexOf("target = buildProjectUrl(");

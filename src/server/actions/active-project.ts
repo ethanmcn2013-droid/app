@@ -42,6 +42,7 @@ import {
   parseProjectDestination,
 } from "@/lib/projects/project-url";
 import { writeActiveProjectCookie } from "@/server/projects/active-project-cookie";
+import { opLog } from "@/server/operational-log";
 
 /**
  * Failure codes. Coarse on purpose: `unavailable` covers "no such Project",
@@ -80,10 +81,13 @@ export async function switchActiveProjectAction(
   if (!projectId) return { ok: false, reason: "invalid-project" };
 
   let target: string | null = null;
+  // Which step threw, for the log line only: never content or identity.
+  let stage: "auth" | "membership" | "cookie" = "auth";
 
   try {
     // 3. Reauthenticate. Never trust an identity carried in the payload.
     const actorUserId = await getCurrentUser();
+    stage = "membership";
 
     // 3. Fresh membership and archive state, membership-first so that "no such
     //    Project" and "not a member" are the same empty result.
@@ -119,10 +123,18 @@ export async function switchActiveProjectAction(
     target = buildProjectUrl(destination, projectId);
 
     // 4. Cookie last, after every check and every fallible computation.
+    stage = "cookie";
     await writeActiveProjectCookie(projectId);
-  } catch {
+  } catch (error) {
     // 8. Nothing committed. A remains active and the caller shows
-    //    "Couldn't open <B>. You're still in <A>."
+    //    "Couldn't open <B>. You're still in <A>." The client retries this
+    //    reason once after refreshing its session (live QA P1); the line
+    //    below is what makes a failure that survives the retry diagnosable,
+    //    since the response itself is an ordinary 200.
+    opLog("warn", "active_project_switch", "Switch failed before redirect", {
+      stage,
+      failureKind: error instanceof Error ? error.name : "unknown",
+    });
     return { ok: false, reason: "unavailable" };
   }
 
