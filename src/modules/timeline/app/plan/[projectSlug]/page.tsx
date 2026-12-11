@@ -74,7 +74,7 @@ async function detailsFor(workspaceSlug: string, projectSlug: string, nodes: rea
   }
   const items = settings?.items ?? {};
   const initialDetails = Object.fromEntries(
-    nodes.map((node) => [node.id, { time: items[node.id]?.time ?? null, place: items[node.id]?.place ?? null, note: items[node.id]?.note ?? null }]),
+    nodes.map((node) => [node.id, { time: items[node.id]?.time ?? null, place: items[node.id]?.place ?? null, note: items[node.id]?.note ?? null, forYou: items[node.id]?.forYou === true }]),
   );
   const flagged = nodes.find((node) => items[node.id]?.final);
   const lastDated = nodes

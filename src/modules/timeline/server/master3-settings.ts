@@ -6,7 +6,7 @@ import { projects, tasks, nodeOverlays, workspaces, timelineProjectPresentation,
 import { validateMaster3ProjectSettings, type Master3ItemPresentation, type Master3ProjectSettings } from '../lib/master3-presentation';
 
 /** The three optional milestone details the plan editor sets. Empty or null clears one. */
-export type MilestoneDetailsPatch = Readonly<{ time?: string | null; place?: string | null; note?: string | null }>;
+export type MilestoneDetailsPatch = Readonly<{ time?: string | null; place?: string | null; note?: string | null; forYou?: boolean | null }>;
 const DETAIL_KEYS = ['time', 'place', 'note'] as const;
 
 /**
@@ -27,6 +27,16 @@ export function mergeMilestoneDetails(settings: Master3ProjectSettings, nodeId: 
             item[key] = trimmed;
         else
             delete item[key];
+    }
+    // "For you": a flag, so it is stored only when on.
+    if ('forYou' in patch) {
+        const value = patch.forYou;
+        if (value !== null && value !== undefined && typeof value !== 'boolean')
+            throw new TypeError('Invalid milestone details');
+        if (value)
+            item.forYou = true;
+        else
+            delete item.forYou;
     }
     const items: Record<string, Master3ItemPresentation> = { ...(settings.items ?? {}) };
     if (Object.keys(item).length)

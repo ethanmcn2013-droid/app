@@ -104,7 +104,7 @@ export function MilestonePanel({
   /** Optional time, place and guest note; omitted where details cannot be stored. */
   details?: MilestoneDetails;
   detailsStatus?: Partial<Record<DetailField, FieldStatus>>;
-  onSaveDetails?: (node: EffectiveNode, field: DetailField, value: string) => void;
+  onSaveDetails?: (node: EffectiveNode, field: DetailField, value: string | boolean) => void;
   /** The milestone the plan builds to. */
   isFinal?: boolean;
   /** Inside a sheet, which carries the title and the close control itself. */

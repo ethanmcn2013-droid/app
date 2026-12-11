@@ -19,6 +19,23 @@ import type { Master3ItemPresentation, Master3Presentation } from "@/modules/tim
 
 export type M4Viewer = "owner" | "guest";
 
+/**
+ * Master 4's presets, picked from the plan's own type: the owner's market
+ * setting first, then the publication's audience kind. Weddings keep their
+ * words; a launch counts to opening day and opens its doors afterwards; a
+ * school year counts to the next date and lists dates, not milestones.
+ */
+export type M4Variant = "wedding" | "launch" | "school" | "plain";
+
+export function m4VariantOf(dto: Pick<AudienceTimelineDto, "audienceKind" | "presentation">): M4Variant {
+  const market = dto.presentation?.market;
+  if (market === "launch") return "launch";
+  if (market === "school") return "school";
+  if (market === "wedding" || dto.audienceKind === "couple") return "wedding";
+  if (market === "event") return "plain";
+  return dto.audienceKind === "class" ? "school" : "plain";
+}
+
 export type M4MarkState = "done" | "passed" | "next" | "today" | "upcoming";
 
 export type M4Mark = Readonly<{
@@ -83,6 +100,15 @@ export type M4CalendarItem = Readonly<{
 
 export type M4Model = Readonly<{
   viewer: M4Viewer;
+  variant: M4Variant;
+  /** Launch, after opening day: the page stays useful as the shop's page. */
+  openAfter: boolean;
+  /** School exams and other windows: the days just after the final date. */
+  during: boolean;
+  /** Phone hero shows the place under the date (not for a school year). */
+  heroPlace: boolean;
+  /** Next year's timeline, shown to guests once this one has ended. */
+  renew: Readonly<{ title: string; href: string; note: string }> | null;
   title: string;
   eyebrow: string;
   empty: boolean;
@@ -132,6 +158,11 @@ export type M4Model = Readonly<{
   updated: string | null;
   calendar: Readonly<{
     label: string;
+    /** School dates: one subscription to every date, so changes reach guests. */
+    subscribe: boolean;
+    /** The webcal:// feed Apple or Outlook subscribes to, when subscribing. */
+    subscribeHref: string | null;
+    flash: Readonly<{ google: string; ics: string; copy: string; googleSay: string; icsSay: string; copySay: string }>;
     eventTitle: string;
     googleHref: string;
     icsText: string;
@@ -142,6 +173,8 @@ export type M4Model = Readonly<{
   }> | null;
   noun: Readonly<{ one: string; many: string }>;
   fyWord: string;
+  /** What a settled mark is called: "Done", or "Passed" for calendar dates. */
+  doneWord: string;
 }>;
 
 export type M4Options = Readonly<{
@@ -156,6 +189,8 @@ export type M4Options = Readonly<{
   shared?: boolean;
   /** The public link, when there is one. */
   shareUrl?: string | null;
+  /** An absolute webcal:// feed of every date (the shared page), for subscribing. */
+  feedUrl?: string | null;
 }>;
 
 const DAY = 86_400_000;
@@ -214,10 +249,11 @@ function itemsOf(dto: AudienceTimelineDto): Item[] {
   );
 }
 
-/** The noun the countdown speaks: "the wedding day", or the final milestone's own name. */
-function unitNounFor(p: Master3Presentation, audienceKind: AudienceTimelineDto["audienceKind"], finalTitle: string): string {
+/** The noun the countdown speaks: "the wedding day", "opening day", or the final milestone's own name. */
+function unitNounFor(p: Master3Presentation, variant: M4Variant, finalTitle: string): string {
   if (p.unitNoun) return p.unitNoun;
-  if (p.market === "wedding" || audienceKind === "couple") return "the wedding day";
+  if (variant === "wedding") return "the wedding day";
+  if (variant === "launch") return "opening day";
   return finalTitle;
 }
 
@@ -229,13 +265,18 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
   const daysTo = (t: number) => Math.round((t - T) / DAY);
   const ty = parts(T).y;
   const yr = (t: number) => (parts(t).y !== ty ? ` ’${String(parts(t).y).slice(2)}` : "");
-  const wedding = p.market === "wedding" || dto.audienceKind === "couple";
-  const calAll = Boolean(p.calAll) || p.market === "school";
-  const noun = p.market === "school" ? { one: "date", many: "dates" } : { one: "milestone", many: "milestones" };
+  const variant = m4VariantOf(dto);
+  const wedding = variant === "wedding";
+  const launch = variant === "launch";
+  const school = variant === "school";
+  const calAll = Boolean(p.calAll) || school;
+  // A school year counts to the next date unless the owner chose otherwise.
+  const countTo = p.countTo ?? (school ? "next" : "final");
+  const noun = school ? { one: "date", many: "dates" } : { one: "milestone", many: "milestones" };
   const nounN = (n: number) => (n === 1 ? noun.one : noun.many);
-  const doneVerb = p.market === "school" ? "passed" : "done";
-  const fyWord = isOwner ? (wedding ? "For guests" : "For everyone") : "For you";
-  const followerNoun = wedding ? ["guest", "guests"] : p.market === "school" ? ["parent", "parents"] : ["person", "people"];
+  const doneVerb = school ? "passed" : "done";
+  const fyWord = isOwner ? (wedding ? "For guests" : school ? "For parents" : "For everyone") : "For you";
+  const followerNoun = wedding ? ["guest", "guests"] : school ? ["parent", "parents"] : ["person", "people"];
 
   const all = itemsOf(dto).filter((item) => item.state !== "cancelled");
   const datedItems = all
@@ -258,11 +299,17 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
   const dayBefore = finT !== null && finT - T === DAY;
   const lastDays = onDay || dayBefore;
 
-  const isDone = (item: Item & { date: string }) => item.state === "covered";
+  // A school year's dates are calendar dates, not tasks: once a date is
+  // behind us it has passed, and that is what "done" means there.
+  const isDone = (item: Item & { date: string }) => item.state === "covered" || (calAll && parseDay(item.date) < T);
   const nextIndex = datedItems.findIndex((item) => !isDone(item) && parseDay(item.date) >= T);
   const many = N > 10;
-  const unitNoun = fin ? unitNounFor(p, dto.audienceKind, fin.title) : "the next milestone";
-  const timeNote = p.market === "launch" ? "Doors open" : wedding ? "Ceremony" : null;
+  const unitNoun = fin ? unitNounFor(p, variant, fin.title) : "the next milestone";
+  const timeNote = launch ? "Doors open" : wedding ? "Ceremony" : null;
+  // Exams and other windows: the owner's "during" heading holds for its days.
+  const during = Boolean(p.during) && finT !== null && after && T - finT < (p.during?.days ?? 0) * DAY;
+  // A launch keeps its page after opening day: the shop is open, here.
+  const openAfter = launch && after;
   const finTime = fin?.presentation.time ?? null;
   // The day's place: the final milestone's own place, else the plan-wide
   // place from the older presentation settings.
@@ -283,7 +330,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
     const d = daysTo(t);
     const when = d === 1 ? "tomorrow" : `in ${d} days`;
     const status =
-      state === "done" ? "Done" : state === "passed" ? (item.presentation.forYou ? "Deadline passed" : "Date passed") : state === "today" ? "Today" : state === "next" ? "Next" : "Upcoming";
+      state === "done" ? (calAll ? "Passed" : "Done") : state === "passed" ? (item.presentation.forYou ? "Deadline passed" : "Date passed") : state === "today" ? "Today" : state === "next" ? "Next" : "Upcoming";
     const sr = dot(
       `${status}${item.presentation.forYou && !done && t >= T ? `, ${fyWord.toLowerCase()}` : ""}${!done && d > 0 && (isNext || item.presentation.forYou) ? `, ${when}` : ""}: ${item.title}, ${fLong(t)}${isFin && !done && finTime && timePhrase ? `, ${timePhrase.toLowerCase()}` : ""}${isFin && !done && dayPlace ? `, at ${dayPlace}` : ""}${!isFin && !done && detail ? `, ${detail}` : ""}${isFin && N > 1 ? ` (the last ${noun.one})` : ""}${note && !done ? `. ${note}` : ""}`,
     );
@@ -332,7 +379,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
       : endedLine;
 
   // Countdown
-  const countNext = p.countTo === "next" && !after && nextIndex > -1 && nextIndex !== finalIndex;
+  const countNext = countTo === "next" && !after && nextIndex > -1 && nextIndex !== finalIndex;
   const target = countNext ? marks[nextIndex] : fin ? marks[finalIndex] : null;
   let big = "";
   let unit1 = "";
@@ -343,11 +390,16 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
     big = "Soon";
     unit1 = undatedCount > 0 ? "dates" : "nothing";
     unit2 = undatedCount > 0 ? "to follow" : "on the line yet";
+  } else if (during && p.during) {
+    isWord = true;
+    big = p.during.word;
+    unit1 = p.during.l1 ?? "";
+    unit2 = p.during.l2 ?? "";
   } else if (after) {
     isWord = true;
-    big = p.after?.word ?? (wedding ? "Married" : allCovered || calAll ? "Done" : "Ended");
-    unit1 = p.after?.l1 ?? (wedding && dayPlace ? `at ${placeName(dayPlace)}` : "on");
-    unit2 = p.after?.l2 ?? fDMY(finT);
+    big = p.after?.word ?? (wedding ? "Married" : launch ? "Open" : allCovered || calAll ? "Done" : "Ended");
+    unit1 = p.after?.l1 ?? (wedding && dayPlace ? `at ${placeName(dayPlace)}` : launch && dayPlace ? "now at" : launch ? "since" : "on");
+    unit2 = p.after?.l2 ?? (launch && dayPlace ? placeName(dayPlace) : fDMY(finT));
   } else {
     const n = target.daysUntil;
     const nounText = countNext ? target.title : unitNoun;
@@ -357,11 +409,13 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
   const heroSr = `${[big, unit1, unit2].filter(Boolean).join(" ")}.${onDay && timePhrase ? ` ${timePhrase}.` : ""}`;
 
   // Panel
-  const panelBase = p.panelLabel ?? (fin ? (wedding ? "The wedding day" : fin.title) : "The plan");
-  const panelLabel = finT !== null && p.countTo !== "next" ? `${panelBase} · ${DAYS[parts(finT).w]}` : panelBase;
+  const panelBase = openAfter
+    ? "Opened"
+    : p.panelLabel ?? (wedding ? "The wedding day" : launch ? "Opening day" : school && countTo === "next" ? "The school year" : fin ? fin.title : "The plan");
+  const panelLabel = finT !== null && countTo !== "next" ? `${panelBase} · ${DAYS[parts(finT).w]}` : panelBase;
   const panelDate =
     finT === null ? (undatedCount > 0 ? "Dates to follow" : "No dates yet")
-      : p.countTo === "next" && N > 1
+      : countTo === "next" && N > 1
         ? `${MON[parts(parseDay(datedItems[0].date)).m]} ${parts(parseDay(datedItems[0].date)).y} – ${MON[parts(finT).m]} ${parts(finT).y}`
         : fDMY(finT);
   const address = finPlace ?? p.address ?? p.place ?? null;
@@ -401,7 +455,9 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
 
   let band: M4Model["band"];
   if (N === 0) band = { kind: "none" };
-  else if (after) {
+  else if (during) {
+    band = { kind: "note", heading: cap(noun.many), text: `${fin!.title} began on ${fLong(finT!)}.` };
+  } else if (after) {
     band = p.afterNote
       ? { kind: "note", heading: `From ${dto.label}`, text: p.afterNote }
       : { kind: "note", heading: isOwner ? "Afterwards" : "Thank you for following", text: completeLine };
@@ -444,7 +500,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
       : after
         ? `${fN === 1 ? followerNoun[0] : followerNoun[1]} followed along`
         : fN === 1 ? `${followerNoun[0]} gets email updates` : fN === 0 ? `${followerNoun[1]} follow so far` : `${followerNoun[1]} get email updates`;
-  const ownerNews = "news when you tick something off";
+  const ownerNews = launch ? "news as you get ready" : school ? "news when you change or add a date" : "news when you tick something off";
   const ownerRule = `${cap(followerNoun[1])} who follow get ${[ownerNews, remPart].filter(Boolean).join(", and ")}.`;
   let line1: string;
   let line2: string | null;
@@ -489,32 +545,76 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
     const esc = (x: string) => x.replace(/([,;\\])/g, "\\$1");
     const tz = p.timezone ?? "Europe/Dublin";
     const when = timed ? [`DTSTART;TZID=${tz}:${startStamp}`, `DTEND;TZID=${tz}:${endStamp}`] : [`DTSTART;VALUE=DATE:${ymd(finT)}`, `DTEND;VALUE=DATE:${ymd(finT + DAY)}`];
+    // A school year adds every date still to come, as all-day events; with
+    // the shared page's feed it subscribes, so later changes reach guests.
+    const future = calAll ? marks.filter((m) => m.state !== "done" && m.state !== "passed") : [];
+    const futureCount = future.length;
+    const feedUrl = calAll ? options.feedUrl ?? null : null;
+    const subscribe = Boolean(feedUrl);
+    const events = calAll && futureCount
+      ? future.map((m) => {
+          const t = parseDay(m.date);
+          return ["BEGIN:VEVENT", `UID:${dto.publicationId}-${m.id}@signalstudio.ie`, `DTSTAMP:${ymd(T)}T090000Z`, `DTSTART;VALUE=DATE:${ymd(t)}`, `DTEND;VALUE=DATE:${ymd(t + DAY)}`, `SUMMARY:${esc(m.title)}`, ...(shareUrl ? [`URL:${shareUrl}`] : []), "END:VEVENT"];
+        }).flat()
+      : ["BEGIN:VEVENT", `UID:${dto.publicationId}-${ymd(finT)}@signalstudio.ie`, `DTSTAMP:${ymd(T)}T090000Z`, ...when,
+          `SUMMARY:${esc(eventTitle)}`, ...(address ? [`LOCATION:${esc(address)}`] : []), ...(detail ? [`DESCRIPTION:${esc(detail)}`] : []), ...(shareUrl ? [`URL:${shareUrl}`] : []),
+          "END:VEVENT"];
     const icsText = [
       "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Signal Studio//Timeline//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
-      "BEGIN:VEVENT", `UID:${dto.publicationId}-${ymd(finT)}@signalstudio.ie`, `DTSTAMP:${ymd(T)}T090000Z`, ...when,
-      `SUMMARY:${esc(eventTitle)}`, ...(address ? [`LOCATION:${esc(address)}`] : []), ...(detail ? [`DESCRIPTION:${esc(detail)}`] : []), ...(shareUrl ? [`URL:${shareUrl}`] : []),
-      "END:VEVENT", "END:VCALENDAR",
+      ...events, "END:VCALENDAR",
     ].join("\r\n") + "\r\n";
-    calendar = {
-      label: "Add to my calendar",
-      eventTitle,
-      googleHref,
-      icsText,
-      icsFile: `${dto.publicationId.replace(/[^a-z0-9-]/gi, "-")}.ics`,
-      copyText: `${fLong(finT)}${finTime ? `, ${fTime(finTime)}` : ""}${address ? `, ${address}` : ""}`,
-      note: `Adds ${eventTitle}, ${fLong(finT)}${timed && finTime ? `, from ${fTime(finTime)} (Irish time).` : ", as an all-day event."}`,
-      items: [
-        { id: "google", label: "Google Calendar", sub: "Opens a new tab. Press Save there" },
-        { id: "ics", label: "Apple or Outlook", sub: "Downloads a calendar file to open" },
-        { id: "copy", label: "Copy the date and place", sub: "To paste anywhere" },
-      ],
-    };
+    const which = futureCount === N ? `all ${N} dates` : futureCount === 1 ? "the last date" : `the ${futureCount} dates to come`;
+    calendar = calAll && futureCount
+      ? {
+          label: futureCount === N ? `Add all ${N} dates` : futureCount === 1 ? "Add the last date" : `Add the ${futureCount} dates to come`,
+          subscribe,
+          subscribeHref: feedUrl,
+          flash: subscribe
+            ? { google: "Opened in a new tab", ics: "Opening your calendar app…", copy: "Dates copied", googleSay: "Google Calendar opened in a new tab. Confirm the subscription there.", icsSay: "Opening your calendar app to subscribe to the dates.", copySay: "Dates copied." }
+            : { google: "Opened in a new tab", ics: "Check your downloads", copy: "Dates copied", googleSay: "Google Calendar opened in a new tab. Press Save there to add the date.", icsSay: "The calendar file is downloading. Open it to add the dates.", copySay: "Dates copied." },
+          eventTitle,
+          googleHref: subscribe ? `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(feedUrl!)}` : googleOf(future[0]!.title, parseDay(future[0]!.date), shareUrl),
+          icsText,
+          icsFile: `${dto.publicationId.replace(/[^a-z0-9-]/gi, "-")}.ics`,
+          copyText: future.map((m) => `${fShort(parseDay(m.date))} ${parts(parseDay(m.date)).y}: ${m.title}`).join("; "),
+          note: subscribe ? `Subscribes to ${which}, so changes reach your calendar.` : `Adds ${which} as all-day events.`,
+          items: [
+            { id: "google", label: "Google Calendar", sub: subscribe ? "Subscribes, so changes reach you" : "Adds the next date. Press Save there" },
+            { id: "ics", label: "Apple or Outlook", sub: subscribe ? "Subscribes, so changes reach you" : "Downloads a calendar file to open" },
+            { id: "copy", label: "Copy the dates", sub: "To paste anywhere" },
+          ],
+        }
+      : {
+          label: "Add to my calendar",
+          subscribe: false,
+          subscribeHref: null,
+          flash: { google: "Opened in a new tab", ics: "Check your downloads", copy: "Date copied", googleSay: "Google Calendar opened in a new tab. Press Save there to add it.", icsSay: "The calendar file is downloading. Open it to add the date.", copySay: "Date and place copied." },
+          eventTitle,
+          googleHref,
+          icsText,
+          icsFile: `${dto.publicationId.replace(/[^a-z0-9-]/gi, "-")}.ics`,
+          copyText: `${fLong(finT)}${finTime ? `, ${fTime(finTime)}` : ""}${address ? `, ${address}` : ""}`,
+          note: `Adds ${eventTitle}, ${fLong(finT)}${timed && finTime ? `, from ${fTime(finTime)} (Irish time).` : ", as an all-day event."}`,
+          items: [
+            { id: "google", label: "Google Calendar", sub: "Opens a new tab. Press Save there" },
+            { id: "ics", label: "Apple or Outlook", sub: "Downloads a calendar file to open" },
+            { id: "copy", label: "Copy the date and place", sub: "To paste anywhere" },
+          ],
+        };
   }
 
-  const eyebrow = p.eyebrow ?? (wedding ? "A shared wedding timeline" : "A shared timeline");
+  const eyebrow = p.eyebrow ?? (wedding ? "A shared wedding timeline" : launch ? "A shared opening timeline" : school ? schoolYear(datedItems.map((i) => i.date)) : "A shared timeline");
+  const renew = !isOwner && after && !during && p.next
+    ? { title: p.next.label, href: p.next.url, note: `Follow it to get next year’s ${noun.many}.` }
+    : null;
 
   return {
     viewer,
+    variant,
+    openAfter,
+    during,
+    heroPlace: !school && (!after || openAfter),
+    renew,
     title: dto.label,
     eyebrow,
     empty: N === 0,
@@ -525,13 +625,13 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
     panel: {
       label: panelLabel,
       date: panelDate,
-      time: !after && p.countTo !== "next" ? timePhrase : null,
-      place: !after && dayPlace ? dayPlace : null,
+      time: !after && countTo !== "next" ? timePhrase : null,
+      place: (!after || openAfter) && dayPlace ? dayPlace : null,
       mapsHref,
       showProgress: N > 0 && !after && !lastDays,
       showCal: N > 0 && !after && !onDay,
-      showDirSolid: onDay && Boolean(mapsHref),
-      showDirOutline: dayBefore && Boolean(mapsHref),
+      showDirSolid: (onDay || openAfter) && Boolean(mapsHref),
+      showDirOutline: dayBefore && !after && Boolean(mapsHref),
     },
     progress: { text: progressText, percent, label: calAll ? "Dates passed" : "Milestones done" },
     counts,
@@ -543,10 +643,10 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
     dayBefore,
     lastDays,
     many,
-    listHeading: p.market === "school" ? "Dates" : "Milestones",
+    listHeading: school ? "Dates" : "Milestones",
     band,
     gettingThere,
-    owner: { heading: wedding ? "Guest updates" : "Updates", followers: options.shared ? fN : null, followersText, line1, line2, notes },
+    owner: { heading: wedding ? "Guest updates" : school ? "Parent updates" : "Updates", followers: options.shared ? fN : null, followersText, line1, line2, notes },
     follow: { heading: "Follow along", pitch, nextEmail },
     forYou,
     completeLine,
@@ -554,7 +654,20 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
     calendar,
     noun,
     fyWord,
+    doneWord: calAll ? "Passed" : "Done",
   };
+}
+
+function googleOf(title: string, t: number, shareUrl: string | null): string {
+  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${ymd(t)}/${ymd(t + DAY)}${shareUrl ? `&details=${encodeURIComponent(`Dates and updates: ${shareUrl}`)}` : ""}`;
+}
+
+/** "School year 2026–27", from the first and last dates. */
+function schoolYear(dates: readonly string[]): string {
+  if (!dates.length) return "A shared school year";
+  const y1 = parts(parseDay(dates[0]!)).y;
+  const y2 = parts(parseDay(dates[dates.length - 1]!)).y;
+  return y1 === y2 ? `School year ${y1}` : `School year ${y1}–${String(y2).slice(2)}`;
 }
 
 function placeName(place: string): string {

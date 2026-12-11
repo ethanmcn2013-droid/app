@@ -205,3 +205,154 @@ test("a custom follow pitch from the old settings is kept", () => {
   const m = buildM4Model(withDetails({}, "2026-07-16", { presentation: { pitch: "Hear when the photos are up." } } as Partial<AudienceTimelineDto>), { viewer: "guest" });
   assert.equal(m.follow.pitch, "Hear when the photos are up.");
 });
+
+// ── Master 4 presets: Launch, Launch open and School ──────────────────────
+
+type Dated = { id: string; title: string; date: string; state?: Item["state"]; presentation?: Presentation & { key?: boolean } };
+
+function plain(items: Dated[], today: string, extra: Partial<AudienceTimelineDto>): AudienceTimelineDto {
+  return {
+    version: AUDIENCE_TIMELINE_DTO_VERSION,
+    audienceKind: "module",
+    publicationId: "preview",
+    label: "Hart & Co.",
+    lastUpdatedAt: `${today}T09:00:00.000Z`,
+    today,
+    sections: [{ state: "later", label: "later", items: items.map((i) => ({ publicId: i.id, title: i.title, date: i.date, state: i.state ?? "later", ...(i.presentation ? { presentation: i.presentation } : {}) })) }],
+    ...extra,
+  } as AudienceTimelineDto;
+}
+
+const launchItems: Dated[] = [
+  { id: "lease", title: "Lease signed", date: "2026-06-20", state: "covered" },
+  { id: "fit", title: "Shop fit-out finished", date: "2026-08-14", presentation: { note: "The shop stays closed until opening day." } },
+  { id: "open", title: "Opening day", date: "2026-09-12", presentation: { time: "10:00", place: "12 Main Street · Ballinvale" } },
+];
+const launchDto = (today: string) => plain(launchItems, today, { presentation: { market: "launch" } } as Partial<AudienceTimelineDto>);
+
+test("variant: picked from the market setting, then the audience kind", async () => {
+  const { m4VariantOf } = await import("./m4-model");
+  assert.equal(m4VariantOf({ audienceKind: "couple" }), "wedding");
+  assert.equal(m4VariantOf({ audienceKind: "module", presentation: { market: "launch" } }), "launch");
+  assert.equal(m4VariantOf({ audienceKind: "module", presentation: { market: "school" } }), "school");
+  assert.equal(m4VariantOf({ audienceKind: "class" }), "school");
+  assert.equal(m4VariantOf({ audienceKind: "class", presentation: { market: "event" } }), "plain");
+  assert.equal(m4VariantOf({ audienceKind: "module" }), "plain");
+  // Weddings stay as they are.
+  assert.equal(buildM4Model(dto(plan), { viewer: "guest" }).variant, "wedding");
+});
+
+test("Launch: counts to opening day, doors open, people follow along", () => {
+  const m = buildM4Model(launchDto("2026-07-16"), { viewer: "guest" });
+  assert.equal(m.variant, "launch");
+  assert.equal(m.eyebrow, "A shared opening timeline");
+  assert.equal(m.hero.big, "58");
+  assert.equal(m.hero.unit2, "opening day");
+  assert.equal(m.panel.label, "Opening day · Saturday");
+  assert.equal(m.panel.date, "12 September 2026");
+  assert.equal(m.panel.time, "Doors open at 10am");
+  assert.equal(m.panel.place, "12 Main Street · Ballinvale");
+  assert.equal(m.panel.showCal, true);
+  assert.equal(m.calendar?.label, "Add to my calendar");
+  assert.equal(m.heroPlace, true);
+  assert.equal(m.openAfter, false);
+  assert.match(m.follow.pitch, /reminders before opening day/);
+  const owner = buildM4Model(launchDto("2026-07-16"), { viewer: "owner", shared: true, followers: 38 });
+  assert.equal(owner.owner.heading, "Updates");
+  assert.equal(owner.owner.followersText, "people get email updates");
+  assert.match(owner.owner.line2 ?? "", /news as you get ready/);
+});
+
+test("Launch open: after opening day the page says where, with directions", () => {
+  const m = buildM4Model(launchDto("2026-09-20"), { viewer: "guest" });
+  assert.equal(m.after, true);
+  assert.equal(m.openAfter, true);
+  assert.equal(m.hero.big, "Open");
+  assert.equal(m.hero.unit1, "now at");
+  assert.equal(m.hero.unit2, "12 Main Street");
+  assert.equal(m.panel.label, "Opened · Saturday");
+  assert.equal(m.panel.place, "12 Main Street · Ballinvale");
+  assert.equal(m.panel.showDirSolid, true);
+  assert.equal(m.panel.showCal, false);
+  assert.equal(m.panel.time, null);
+  assert.equal(m.heroPlace, true);
+  assert.equal(m.band.kind, "note");
+  // A wedding after its day is still closed, never "open".
+  const wed = buildM4Model(dto(plan, "2026-10-10"), { viewer: "guest" });
+  assert.equal(wed.openAfter, false);
+  assert.equal(wed.hero.big, "Married");
+});
+
+const schoolItems: Dated[] = [
+  { id: "back", title: "Back to school", date: "2026-08-27" },
+  { id: "open-day", title: "College open day", date: "2026-09-24" },
+  { id: "ptm", title: "Parent–teacher meeting", date: "2026-10-08", presentation: { key: true } },
+  { id: "midterm", title: "Midterm break", date: "2026-10-26" },
+  { id: "info", title: "Information evening", date: "2026-11-12" },
+  { id: "xmas-exams", title: "Christmas exams", date: "2026-12-07", presentation: { key: true } },
+  { id: "xmas", title: "Christmas holidays", date: "2026-12-18" },
+  { id: "jan", title: "Back after Christmas", date: "2027-01-07" },
+  { id: "cao", title: "CAO closing date", date: "2027-02-01", presentation: { forYou: true, note: "Apply on cao.ie by 5pm." } },
+  { id: "mocks", title: "Mock exams begin", date: "2027-02-09", presentation: { key: true } },
+  { id: "orals", title: "Oral exams", date: "2027-03-15", presentation: { key: true } },
+  { id: "grad", title: "Graduation", date: "2027-05-28", presentation: { key: true } },
+  { id: "exams", title: "Leaving Cert begins", date: "2027-06-09", presentation: { final: true } },
+];
+const schoolDto = (today: string, presentation: Record<string, unknown> = {}) =>
+  plain(schoolItems, today, { audienceKind: "class", label: "Sixth Year · Class of 2027", presentation } as Partial<AudienceTimelineDto>);
+
+test("School: counts to the next date, dates pass on their own, parents follow", () => {
+  const m = buildM4Model(schoolDto("2026-10-12"), { viewer: "guest" });
+  assert.equal(m.variant, "school");
+  assert.equal(m.eyebrow, "School year 2026–27");
+  assert.equal(m.hero.big, "14");
+  assert.equal(m.hero.unit2, "Midterm break");
+  assert.equal(m.panel.label, "The school year");
+  assert.equal(m.panel.date, "Aug 2026 – Jun 2027");
+  assert.equal(m.panel.time, null);
+  assert.equal(m.heroPlace, false);
+  assert.equal(m.listHeading, "Dates");
+  assert.equal(m.counts.done, 3);
+  assert.equal(m.counts.passed, 0);
+  assert.equal(m.progress.text, "3 of 13 dates passed");
+  assert.equal(m.progress.label, "Dates passed");
+  assert.equal(m.doneWord, "Passed");
+  assert.equal(m.many, true);
+  assert.equal(m.band.kind, "rows");
+  if (m.band.kind === "rows") assert.equal(m.band.heading, "After that");
+  assert.match(m.marks.find((x) => x.id === "back")!.sr, /^Passed:/);
+  assert.equal(m.calendar?.label, "Add the 10 dates to come");
+  assert.equal(m.calendar?.subscribe, false);
+  assert.equal(m.calendar?.icsText.match(/BEGIN:VEVENT/g)?.length, 10);
+  const owner = buildM4Model(schoolDto("2026-10-12"), { viewer: "owner", shared: true, followers: 112 });
+  assert.equal(owner.owner.heading, "Parent updates");
+  assert.equal(owner.owner.followersText, "parents get email updates");
+  assert.equal(owner.fyWord, "For parents");
+  assert.equal(owner.owner.notes.length, 0);
+});
+
+test("School: with the shared page's feed, Add subscribes to every date", () => {
+  const feedUrl = "webcal://example.test/api/timeline/share/token/feed.ics";
+  const m = buildM4Model(schoolDto("2026-10-12"), { viewer: "guest", feedUrl });
+  assert.equal(m.calendar?.subscribe, true);
+  assert.equal(m.calendar?.subscribeHref, feedUrl);
+  assert.equal(m.calendar?.googleHref, `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(feedUrl)}`);
+  assert.equal(m.calendar?.items[1]?.sub, "Subscribes, so changes reach you");
+  assert.match(m.calendar?.note ?? "", /^Subscribes to the 10 dates to come/);
+});
+
+test("School: exams under way, then next year's timeline", () => {
+  const next = { label: "Sixth Year · Class of 2028", url: "https://school.example/next" };
+  const duringM = buildM4Model(schoolDto("2027-06-12", { during: { days: 21, word: "Good luck", l1: "Exams", l2: "under way" }, next }), { viewer: "guest" });
+  assert.equal(duringM.during, true);
+  assert.equal(duringM.hero.big, "Good luck");
+  assert.equal(duringM.renew, null);
+  assert.doesNotMatch(JSON.stringify(duringM.band), /complete/);
+  const later = buildM4Model(schoolDto("2027-07-20", { next }), { viewer: "guest" });
+  assert.equal(later.during, false);
+  assert.equal(later.renew?.href, "https://school.example/next");
+  assert.equal(later.renew?.title, "Sixth Year · Class of 2028");
+  assert.equal(later.completeLine, "All 13 dates have passed.");
+  // The owner never sees the guest's next-year link in their own column.
+  assert.equal(buildM4Model(schoolDto("2027-07-20", { next }), { viewer: "owner" }).renew, null);
+});

@@ -45,6 +45,13 @@ export type M4TimelineProps = Readonly<{
   startInPreview?: boolean;
   /** What the guest preview shows: the frozen shared page, or the plan as it stands. */
   previewNote?: string;
+  /** Owner only: Edit opens settings on this page instead of following a link. */
+  onEdit?: (() => void) | null;
+  /**
+   * A private preview of the plan as it stands (never published): no calendar,
+   * no follow signup, no share. Guests reach those on the shared page only.
+   */
+  privatePreview?: boolean;
 }>;
 
 function CalendarIcon() {
@@ -92,7 +99,7 @@ function CalendarMenu({ model, block, announce, icsHref: fileHref }: { model: M4
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();
   const noteId = useId();
-  const icsHref = useMemo(() => fileHref ?? `data:text/calendar;charset=utf-8,${encodeURIComponent(cal.icsText)}`, [fileHref, cal.icsText]);
+  const icsHref = useMemo(() => cal.subscribeHref ?? fileHref ?? `data:text/calendar;charset=utf-8,${encodeURIComponent(cal.icsText)}`, [cal.subscribeHref, fileHref, cal.icsText]);
 
   const items = () => Array.from(wrapRef.current?.querySelectorAll<HTMLElement>("[role='menuitem']") ?? []);
   const focusItem = (index: number) => requestAnimationFrame(() => items()[index]?.focus());
@@ -128,7 +135,7 @@ function CalendarMenu({ model, block, announce, icsHref: fileHref }: { model: M4
   }
 
   const copy = () => {
-    const ok = () => done("Date copied", "Date and place copied.");
+    const ok = () => done(cal.flash.copy, cal.flash.copySay);
     try {
       if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(cal.copyText).then(ok, () => announce(`Couldn’t copy. ${cal.copyText}`));
     } catch {
@@ -155,11 +162,11 @@ function CalendarMenu({ model, block, announce, icsHref: fileHref }: { model: M4
         <div className={styles.menu} style={block ? { position: "static", width: "100%", marginTop: 8 } : undefined}>
           <div id={menuId} role="menu" aria-label={`Add ${cal.eventTitle} to a calendar`} aria-describedby={noteId}>
             <a role="menuitem" tabIndex={-1} className={styles.menuItem} href={cal.googleHref} target="_blank" rel="noopener noreferrer"
-              onClick={() => done("Opened in a new tab", "Google Calendar opened in a new tab. Press Save there to add it.")}>
+              onClick={() => done(cal.flash.google, cal.flash.googleSay)}>
               <span>{cal.items[0].label}</span><span>{cal.items[0].sub}</span>
             </a>
-            <a role="menuitem" tabIndex={-1} className={styles.menuItem} href={icsHref} download={cal.icsFile}
-              onClick={() => done("Check your downloads", "The calendar file is downloading. Open it to add the date.")}>
+            <a role="menuitem" tabIndex={-1} className={styles.menuItem} href={icsHref} download={cal.subscribe ? undefined : cal.icsFile}
+              onClick={() => done(cal.flash.ics, cal.flash.icsSay)}>
               <span>{cal.items[1].label}</span><span>{cal.items[1].sub}</span>
             </a>
             <button role="menuitem" tabIndex={-1} type="button" className={styles.menuItem} onClick={copy}>
@@ -200,7 +207,7 @@ function AllDates({ model, onClose }: { model: M4Model; onClose: () => void }) {
         </div>
         <ol ref={listRef} tabIndex={0} aria-label={`All ${model.marks.length} ${model.noun.many}, in order`} className={styles.allList} style={{ gridTemplateRows: `repeat(${rowsPerCol}, 52px)` }}>
           {model.marks.map((m) => {
-            const status = m.state === "done" ? "Done" : m.state === "passed" ? (m.forYou ? "Deadline passed" : "Passed") : m.isNext ? (m.state === "today" ? "Today" : "Next") : m.isFinal ? "Final" : m.forYou ? model.fyWord : m.key ? "Key date" : "";
+            const status = m.state === "done" ? model.doneWord : m.state === "passed" ? (m.forYou ? "Deadline passed" : "Passed") : m.isNext ? (m.state === "today" ? "Today" : "Next") : m.isFinal ? "Final" : m.forYou ? model.fyWord : m.key ? "Key date" : "";
             const settled = m.state === "done" || m.state === "passed";
             return (
               <li key={m.id} className={styles.allRow}>
@@ -230,7 +237,7 @@ function Hero({ model, stack }: { model: M4Model; stack?: boolean }) {
           <span aria-hidden="true" className={styles.unitsStack}><span>{h.unit1}</span><span>{h.unit2}</span></span>
         </p>
         <p className={styles.heroDate}>{h.heroDate}</p>
-        {model.panel.place ? (
+        {model.heroPlace && model.panel.place ? (
           <p className={styles.heroPlace}>{model.panel.mapsHref ? <a className={styles.link} href={model.panel.mapsHref} target="_blank" rel="noopener noreferrer">{model.panel.place}</a> : model.panel.place}</p>
         ) : null}
       </div>
@@ -371,7 +378,20 @@ function OwnerColumn({ model }: { model: M4Model }) {
   );
 }
 
-function GuestColumn({ model, announce, stack, follow }: { model: M4Model; announce: (msg: string) => void; stack?: boolean; follow?: ReactNode }) {
+/** Next year's timeline, once this one has ended (Master 4's renew state). */
+function Renew({ model, stack }: { model: M4Model; stack?: boolean }) {
+  const r = model.renew;
+  if (!r) return null;
+  return (
+    <section aria-labelledby="m4-renew-h" className={stack ? styles.stackSectionRule : styles.renew}>
+      <h2 id="m4-renew-h" className={styles.label}>Next year</h2>
+      <p className={stack ? styles.renewTitleStack : styles.renewTitle}><a className={styles.link} href={r.href} target="_blank" rel="noopener noreferrer">{r.title}</a></p>
+      <p className={styles.sideSmall}>{r.note}</p>
+    </section>
+  );
+}
+
+function GuestColumn({ model, announce, stack, follow, privatePreview }: { model: M4Model; announce: (msg: string) => void; stack?: boolean; follow?: ReactNode; privatePreview?: boolean }) {
   const emailId = useId();
   if (model.gettingThere) {
     const g = model.gettingThere;
@@ -386,13 +406,24 @@ function GuestColumn({ model, announce, stack, follow }: { model: M4Model; annou
   }
   if (model.after) {
     return (
-      <section aria-labelledby={`${emailId}-h`}>
-        <h2 id={`${emailId}-h`} className={styles.label}>{model.noun.many}</h2>
-        <p className={styles.sideText}>{model.completeLine}</p>
-      </section>
+      <>
+        <section aria-labelledby={`${emailId}-h`}>
+          <h2 id={`${emailId}-h`} className={styles.label}>{model.noun.many}</h2>
+          <p className={styles.sideText}>{model.completeLine}</p>
+        </section>
+        <Renew model={model} stack={stack} />
+      </>
     );
   }
   if (model.lastDays) return <div />;
+  if (privatePreview) {
+    return (
+      <section aria-labelledby={`${emailId}-h`}>
+        <h2 id={`${emailId}-h`} className={styles.label}>Email updates</h2>
+        <p className={styles.sideText}>Once you share this timeline, {model.variant === "wedding" ? "guests" : model.variant === "school" ? "parents" : "people"} can sign up for email updates on the shared page. This preview has no signup.</p>
+      </section>
+    );
+  }
   return (
     <section aria-labelledby={`${emailId}-h`}>
       <h2 id={`${emailId}-h`} className={styles.label}>{model.follow.heading}</h2>
@@ -504,7 +535,7 @@ function StackList({ model }: { model: M4Model }) {
   );
 }
 
-function Stack({ model, announce, icsHref, follow, footerHref }: { model: M4Model; announce: (msg: string) => void; icsHref?: string | null; follow?: ReactNode; footerHref?: string | null }) {
+function Stack({ model, announce, icsHref, follow, footerHref, privatePreview }: { model: M4Model; announce: (msg: string) => void; icsHref?: string | null; follow?: ReactNode; footerHref?: string | null; privatePreview?: boolean }) {
   const owner = model.viewer === "owner";
   const showPlanFirst = model.lastDays && !model.after;
   return (
@@ -550,16 +581,19 @@ function Stack({ model, announce, icsHref, follow, footerHref }: { model: M4Mode
           </ul>
         </section>
       ) : null}
+      {model.openAfter && model.panel.showDirSolid && model.panel.mapsHref ? (
+        <div style={{ marginTop: 24 }}><a className={`${styles.btnSolid} ${styles.btnBlock}`} href={model.panel.mapsHref} target="_blank" rel="noopener noreferrer"><PinIcon />Get directions</a></div>
+      ) : null}
       {model.after && model.band.kind === "note" ? (
         <section className={styles.stackSection}><Band model={model} onSeeAll={() => undefined} /></section>
       ) : null}
-      <div className={styles.stackSectionRule}>{owner ? <OwnerColumn model={model} /> : <GuestColumn model={model} announce={announce} stack follow={follow} />}</div>
+      <div className={styles.stackSectionRule}>{owner ? <OwnerColumn model={model} /> : <GuestColumn model={model} announce={announce} stack follow={follow} privatePreview={privatePreview} />}</div>
       <Footer model={model} stack href={footerHref} />
     </div>
   );
 }
 
-export function M4Timeline({ dto, options, viewSwitch, editHref, shareControl, renderFollow, icsHref, footerHref, startInPreview, previewNote }: M4TimelineProps) {
+export function M4Timeline({ dto, options, viewSwitch, editHref, shareControl, renderFollow, icsHref, footerHref, startInPreview, previewNote, onEdit, privatePreview }: M4TimelineProps) {
   const ownerProp = options.viewer === "owner";
   const [preview, setPreview] = useState(Boolean(startInPreview));
   const [allOpen, setAllOpen] = useState(false);
@@ -567,7 +601,11 @@ export function M4Timeline({ dto, options, viewSwitch, editHref, shareControl, r
   const previewButtonRef = useRef<HTMLButtonElement>(null);
   const backButtonRef = useRef<HTMLButtonElement>(null);
   const viewer = ownerProp && !preview ? "owner" : "guest";
-  const model = useMemo(() => buildM4Model(dto, { ...options, viewer }), [dto, options, viewer]);
+  const model = useMemo(() => {
+    const built = buildM4Model(dto, { ...options, viewer });
+    // A private preview adds nothing to anyone's calendar: it is not published.
+    return privatePreview ? { ...built, calendar: null } : built;
+  }, [dto, options, viewer, privatePreview]);
   const announce = (msg: string) => setLive((prev) => (prev === msg ? `${msg} ` : msg));
   const isOwner = viewer === "owner";
 
@@ -596,7 +634,9 @@ export function M4Timeline({ dto, options, viewSwitch, editHref, shareControl, r
               <EyeIcon /><span>Preview<span className={styles.long}> as a guest</span></span>
             </button>
           ) : null}
-          {isOwner && editHref ? (
+          {isOwner && onEdit ? (
+            <button type="button" onClick={onEdit} className={styles.btnOutline}><PencilIcon /><span>Edit<span className={styles.long}> timeline</span></span></button>
+          ) : isOwner && editHref ? (
             <a href={editHref} className={styles.btnOutline}><PencilIcon /><span>Edit<span className={styles.long}> timeline</span></span></a>
           ) : null}
           {shareControl}
@@ -622,12 +662,12 @@ export function M4Timeline({ dto, options, viewSwitch, editHref, shareControl, r
         )}
         <div className={styles.bottom}>
           <Band model={model} onSeeAll={() => setAllOpen(true)} />
-          <div className={styles.side}>{isOwner ? <OwnerColumn model={model} /> : <GuestColumn model={model} announce={announce} follow={renderFollow?.("stage")} />}</div>
+          <div className={styles.side}>{isOwner ? <OwnerColumn model={model} /> : <GuestColumn model={model} announce={announce} follow={privatePreview ? undefined : renderFollow?.("stage")} privatePreview={privatePreview} />}</div>
         </div>
         <Footer model={model} href={footerHref} />
       </div>
 
-      <Stack model={model} announce={announce} icsHref={icsHref} follow={isOwner ? undefined : renderFollow?.("stack")} footerHref={footerHref} />
+      <Stack model={model} announce={announce} icsHref={icsHref} follow={isOwner || privatePreview ? undefined : renderFollow?.("stack")} footerHref={footerHref} privatePreview={privatePreview} />
 
       {allOpen ? <AllDates model={model} onClose={() => { setAllOpen(false); }} /> : null}
     </div>

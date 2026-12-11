@@ -151,10 +151,10 @@ export async function createWorkspaceAction(
     if (owned.length >= FREE_WORKSPACE_CAP) {
       const message =
         tier === "event"
-          ? "Event is one workspace, event-shaped. Upgrade to Workspace at signalstudio.ie/pricing for more."
+          ? "Event includes one workspace, and you already have it."
           : tier === "wedding"
-            ? "Wedding is one workspace. Upgrade to Workspace at signalstudio.ie/pricing for more."
-            : "Free includes one workspace. Upgrade at signalstudio.ie/pricing to add more.";
+            ? "Wedding includes one workspace, and you already have it."
+            : "Free includes one workspace, and you already have it.";
       return { error: message };
     }
   }
@@ -734,19 +734,21 @@ export async function upsertNodeOverlayAction(
   return { ok: true };
 }
 
-export type MilestoneDetails = { time: string | null; place: string | null; note: string | null };
+export type MilestoneDetails = { time: string | null; place: string | null; note: string | null; forYou: boolean };
 export type SaveMilestoneDetailsResult = { ok: true; details: MilestoneDetails } | { error: string };
 
 /**
  * A milestone's optional time, place and guest note (Master 4's day panel and
  * rows). Stored in the plan's existing presentation settings, keyed by the
  * milestone's id: no new column. Guests see them once the plan is published.
+ * "For you" is the same kind of flag: guests see the tag and, if they follow,
+ * get a reminder a week before.
  */
 export async function saveMilestoneDetailsAction(
   workspaceSlug: string,
   projectSlug: string,
   nodeId: string,
-  details: { time?: string | null; place?: string | null; note?: string | null },
+  details: { time?: string | null; place?: string | null; note?: string | null; forYou?: boolean | null },
 ): Promise<SaveMilestoneDetailsResult> {
   if (isDemoMode()) return { error: "Demo mode is read-only." };
   if (typeof nodeId !== "string" || !nodeId || nodeId.length > 200 || typeof details !== "object" || details === null) {
@@ -770,9 +772,10 @@ export async function saveMilestoneDetailsAction(
       ...("time" in details ? { time: details.time ?? null } : {}),
       ...("place" in details ? { place: details.place ?? null } : {}),
       ...("note" in details ? { note: details.note ?? null } : {}),
+      ...("forYou" in details ? { forYou: details.forYou === true } : {}),
     });
     revalidatePath(`/app/timeline/${projectSlug}`);
-    return { ok: true, details: { time: saved.time ?? null, place: saved.place ?? null, note: saved.note ?? null } };
+    return { ok: true, details: { time: saved.time ?? null, place: saved.place ?? null, note: saved.note ?? null, forYou: saved.forYou === true } };
   } catch (error) {
     if (error instanceof TypeError) return { error: error.message };
     return { error: "Couldn’t save that milestone. Check your connection and try again." };
