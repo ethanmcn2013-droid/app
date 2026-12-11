@@ -105,7 +105,7 @@ export function ProjectList({
                       className={l.name}
                       onClick={go}
                       aria-haspopup={onPeek ? "dialog" : undefined}
-                      aria-label={`${row.name}. ${row.markLabel}. ${onPeek ? "Show a summary" : "Open the project"}${isOpen ? ". Open now" : ""}`}
+                      aria-label={`${row.name}. ${row.markLabel}. ${onPeek ? "Show a summary" : "Open the project"}${isOpen ? ". Your current project" : ""}`}
                     >
                       {name}
                     </a>

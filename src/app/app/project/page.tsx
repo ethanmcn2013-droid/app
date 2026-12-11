@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getProjectOverviewData } from "@/server/actions/project-overview";
 import { ProjectsHub } from "@/components/app/project/projects-hub";
@@ -6,6 +5,7 @@ import { ProjectsFirstRun } from "@/components/app/project/projects-first-run";
 import { parseConsoleFilter, parseConsoleView } from "@/lib/projects/project-console";
 import { loadProjectHub } from "@/server/projects/project-hub";
 import { TasksRuntimePageMount } from "@/components/app/tasks-runtime-mount";
+import { ProjectUnavailable as Unavailable } from "@/components/app/project/project-unavailable";
 import { resolveProjectForRoute } from "@/server/projects/route-authz";
 import { PROJECT_APP_PATH } from "@/lib/product-urls";
 import { withActiveProject } from "@/lib/projects/project-url";
@@ -42,30 +42,6 @@ function canonicalProjectUrl(workspaceId: ProjectId): string {
   // locally to avoid the helper's silent fragment drop; the Wave 2 follow-up
   // (PR 132) fixed it, so this route has no reason to keep its own builder.
   return withActiveProject(PROJECT_APP_PATH, workspaceId);
-}
-
-/**
- * Renders inside the AMBIENT runtime mount — no `searchParams` — in both
- * flag states: the chrome around a refusal shows the Project the caller
- * actually has open, never the one the URL failed to name (D-022).
- */
-function Unavailable() {
-  return (
-    <TasksRuntimePageMount>
-      <div className="flex h-full flex-col items-center justify-center gap-3 px-8 text-center">
-        <div className="text-[16px] font-semibold text-ink">Project unavailable</div>
-        <div className="max-w-[34ch] text-[13px] text-ink-soft">
-          This project may have been deleted, or the link is stale.
-        </div>
-        <Link
-          href="/app/home"
-          className="mt-2 text-[12.5px] text-ink-quiet underline underline-offset-2 transition-colors hover:text-ink-soft"
-        >
-          Go to Home
-        </Link>
-      </div>
-    </TasksRuntimePageMount>
-  );
 }
 
 export default async function ProjectPage({

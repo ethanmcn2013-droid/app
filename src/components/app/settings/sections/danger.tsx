@@ -7,13 +7,28 @@ import { Dialog } from "@/components/primitives/dialog";
 import { clearAllTasksAction, seedDomainAction } from "@/server/actions/seed";
 import { deleteWorkspaceAction } from "@/server/actions/settings";
 import { SectionHeader } from "../settings-app";
-import { DialogBody, SettingsGroup, SettingsRow, cx, ui } from "../settings-ui";
+import { DialogBody, OptionCard, SettingsGroup, SettingsRow, cx, ui } from "../settings-ui";
 import { projectRecoveryPath } from "@/lib/projects/recovery";
+import { DOMAINS, DOMAIN_ORDER, type DomainId } from "@/lib/domains";
+import { updateWorkspaceAction } from "@/server/actions/settings";
 
+const DOMAIN_IDS = new Set<DomainId>(DOMAIN_ORDER);
+function isDomainId(value: string | null | undefined): value is DomainId {
+  return !!value && DOMAIN_IDS.has(value as DomainId);
+}
+
+/**
+ * Danger zone (live QA S5, S6, 11 Dec 2026): every control here removes or
+ * replaces work, so each one, and each confirm, names the Project it acts on.
+ * The Starter pack switch moved here from General because it deletes every
+ * task. The wedding demo is offered only on a wedding Project.
+ */
 export function DangerSection({
   myRole,
   workspaceName,
   projectId,
+  isWeddingProject = false,
+  activeDomain = null,
 }: {
   myRole: "owner" | "member" | "none";
   workspaceName: string;
@@ -25,6 +40,10 @@ export function DangerSection({
    * rendered (ADR 0001 §9).
    */
   projectId: string | null;
+  /** Only a wedding Project is offered the wedding demo. */
+  isWeddingProject?: boolean;
+  /** The Project's starter pack, for the Starter pack switch. */
+  activeDomain?: string | null;
 }) {
   const { toast } = useToast();
   const router = useRouter();
@@ -33,7 +52,32 @@ export function DangerSection({
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [weddingOpen, setWeddingOpen] = useState(false);
   const [confirmText, setConfirmText] = useState("");
+  const [packConfirm, setPackConfirm] = useState<DomainId | null>(null);
+  const [reseeding, setReseeding] = useState<DomainId | null>(null);
   const isOwner = myRole === "owner";
+  const name = workspaceName;
+
+  function applyPack(next: DomainId) {
+    setPackConfirm(null);
+    setReseeding(next);
+    startTransition(async () => {
+      try {
+        await updateWorkspaceAction({ domain: next, projectId: projectId ?? undefined });
+        toast(`${name} now has the ${DOMAINS[next].label} pack`, {
+          tone: "success",
+          body: "Its old tasks are gone and the new starter tasks are in.",
+        });
+        router.refresh();
+      } catch (e) {
+        toast("The pack didn’t change", {
+          tone: "error",
+          body: (e as Error).message,
+        });
+      } finally {
+        setReseeding(null);
+      }
+    });
+  }
 
   function loadWeddingDemo() {
     setWeddingOpen(false);
@@ -42,7 +86,7 @@ export function DangerSection({
         await seedDomainAction("wedding", projectId ?? undefined);
         toast("Wedding demo loaded", {
           tone: "success",
-          body: "This project now holds the wedding sample tasks.",
+          body: `${name} now holds the wedding sample tasks.`,
         });
         router.refresh();
       } catch (e) {
@@ -59,9 +103,9 @@ export function DangerSection({
     startTransition(async () => {
       try {
         await clearAllTasksAction(projectId ?? undefined);
-        toast("Tasks cleared", {
+        toast(`Every task in ${name} is cleared`, {
           tone: "success",
-          body: "The project is back to empty. Members and billing untouched.",
+          body: "Members and billing are untouched.",
         });
       } catch (e) {
         toast("Couldn’t clear", {
@@ -79,7 +123,7 @@ export function DangerSection({
     startTransition(async () => {
       try {
         await deleteWorkspaceAction(projectId ?? undefined);
-        toast("Project deleted", { tone: "success" });
+        toast(`${name} is deleted`, { tone: "success" });
         // Bounce to /app, the layout will re-resolve the active
         // workspace (or punt to /welcome for fresh users).
         router.push("/app/tasks");
@@ -97,7 +141,7 @@ export function DangerSection({
     <div>
       <SectionHeader
         title="Danger zone"
-        description="These change or remove work for everyone in this project. Each one asks you to confirm first."
+        description={<>These change or remove work in <strong className="font-semibold text-[color:var(--v3-text)]">{name}</strong> for everyone in it. Each one asks you to confirm first.</>}
       />
 
       {projectId ? (
@@ -107,12 +151,13 @@ export function DangerSection({
       ) : null}
 
       <SettingsGroup tone="danger">
-        {/* Load the wedding demo */}
+        {/* Load the wedding demo: wedding Projects only (live QA S5) */}
+        {isWeddingProject ? (
         <SettingsRow
           label="Load the wedding demo"
           description={
             <>
-              Replaces this project’s tasks with the wedding sample set (venue,
+              Replaces the tasks in {name} with the wedding sample set (venue,
               vendors, run-of-show). Handy for demos. It clears the current
               tasks first, so treat it like a reset.
               {!isOwner ? <GateNote /> : null}
@@ -128,15 +173,16 @@ export function DangerSection({
             Load wedding demo
           </button>
         </SettingsRow>
+        ) : null}
 
         {/* Clear tasks */}
         <SettingsRow
-          label="Clear all tasks"
+          label={<>Clear every task in {name}</>}
           description={
             <>
-              Deletes every task, comment and activity in this project.
-              Members, billing and the project itself stay. The starter pack
-              stays cleared until you re-seed.
+              Deletes every task, comment and activity in it. Members, billing
+              and the project itself stay. The starter pack stays cleared until
+              you pick one below.
               {!isOwner ? <GateNote /> : null}
             </>
           }
@@ -154,7 +200,7 @@ export function DangerSection({
         {/* Delete project */}
         {isOwner ? (
           <SettingsRow
-            label="Delete this project"
+            label={<>Delete {name}</>}
             labelTone="danger"
             description="Erases the project and everything in it: tasks, comments, members and share links. There is no undo."
           >
@@ -169,11 +215,68 @@ export function DangerSection({
           </SettingsRow>
         ) : (
           <SettingsRow
-            label="Delete this project"
+            label={<>Delete {name}</>}
             description="Only the owner sees the delete control. That’s on purpose."
           />
         )}
       </SettingsGroup>
+
+      {/* Starter pack: moved from General, because switching deletes every task (live QA S6) */}
+      <SettingsGroup
+        bare
+        title="Starter pack"
+        description={<>Switching packs deletes every task in {name} and adds the new starter set. Only do this before real work starts.{!isOwner ? " Only the owner can switch it." : ""}</>}
+      >
+        <div className="grid gap-2 sm:grid-cols-2">
+          {DOMAIN_ORDER.map((id) => {
+            const pack = DOMAINS[id];
+            const current = isDomainId(activeDomain) && activeDomain === id;
+            return (
+              <OptionCard
+                key={id}
+                label={pack.label}
+                description={pack.description}
+                active={current}
+                working={reseeding === id ? "Reseeding…" : null}
+                canEdit={isOwner}
+                disabled={!isOwner || pending || current}
+                onClick={() => setPackConfirm(id)}
+              />
+            );
+          })}
+        </div>
+      </SettingsGroup>
+
+      <Dialog
+        open={packConfirm !== null}
+        onClose={() => setPackConfirm(null)}
+        labelledBy="pack-confirm-title"
+        width={440}
+      >
+        <DialogBody
+          titleId="pack-confirm-title"
+          tone="warning"
+          title={<>Switch {name} to the {packConfirm ? DOMAINS[packConfirm].label : ""} pack?</>}
+          actions={
+            <>
+              <button type="button" onClick={() => setPackConfirm(null)} className={ui.button}>
+                Keep what I have
+              </button>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => packConfirm && applyPack(packConfirm)}
+                className={ui.dangerSolid}
+              >
+                {reseeding ? "Reseeding…" : <>Delete tasks and switch</>}
+              </button>
+            </>
+          }
+        >
+          This deletes every task, comment and activity in {name} and adds the
+          new starter pack. Members and billing are not affected.
+        </DialogBody>
+      </Dialog>
 
       {/* Load-wedding-demo confirmation */}
       <Dialog
@@ -185,7 +288,7 @@ export function DangerSection({
         <DialogBody
           titleId="wedding-demo-title"
           tone="warning"
-          title={<>Load the wedding demo into {workspaceName}?</>}
+          title={<>Load the wedding demo into {name}?</>}
           actions={
             <>
               <button
@@ -201,7 +304,7 @@ export function DangerSection({
                 disabled={pending}
                 className={ui.primary}
               >
-                {pending ? "Loading…" : "Load wedding demo"}
+                {pending ? "Loading…" : <>Clear {name} and load</>}
               </button>
             </>
           }
@@ -221,7 +324,7 @@ export function DangerSection({
         <DialogBody
           titleId="clear-tasks-title"
           tone="warning"
-          title={<>Clear every task in {workspaceName}?</>}
+          title={<>Clear every task in {name}?</>}
           actions={
             <>
               <button
@@ -237,12 +340,12 @@ export function DangerSection({
                 disabled={pending}
                 className={ui.dangerSolid}
               >
-                {pending ? "Clearing…" : "Clear all tasks"}
+                {pending ? "Clearing…" : <>Clear {name}</>}
               </button>
             </>
           }
         >
-          All tasks, comments and activity in this project are deleted.
+          All tasks, comments and activity in {name} are deleted.
           Members and billing are not affected. The starter pack resets so you
           can pick a fresh one.
         </DialogBody>
@@ -261,7 +364,7 @@ export function DangerSection({
         <DialogBody
           titleId="delete-ws-title"
           tone="danger"
-          title={<>Delete {workspaceName}?</>}
+          title={<>Delete {name}?</>}
           actions={
             <>
               <button
@@ -280,7 +383,7 @@ export function DangerSection({
                 disabled={pending || confirmText !== workspaceName}
                 className={ui.dangerSolid}
               >
-                {pending ? "Deleting…" : "Delete forever"}
+                {pending ? "Deleting…" : <>Delete {name}</>}
               </button>
             </>
           }

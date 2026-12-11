@@ -149,7 +149,7 @@ export type ConsoleRow = Readonly<{
   done: ConsoleCell;
   next: ConsoleCell;
   lateCell: ConsoleCell;
-  lead: Readonly<{ initials: string | null; name: string; caption: string }>;
+  lead: Readonly<{ initials: string | null; name: string; caption: string | null }>;
   /** The date the row sorts by, or null. */
   nextDate: string | null;
   nudge: ConsoleFacts["nudge"];
@@ -319,12 +319,21 @@ function buildRow(input: ConsoleProjectInput, today: string): ConsoleRow {
         : status === "paused"
           ? "Paused"
           : !stats ? "Progress unavailable" : stats.total === 0 ? "Ready for tasks" : stats.complete === stats.total ? "All tasks done" : taskCount(Math.max(0, stats.total - stats.complete)) + " open";
+  // The line under the name never repeats the Done cell's count beside it
+  // (live QA P7): with no status set it says that, or that every task is
+  // done and the Project is ready to wrap (P10).
+  const subWord =
+    status !== null || !stats || stats.total === 0
+      ? statusWord
+      : stats.complete === stats.total
+        ? "Ready to wrap"
+        : "No status set";
   const dateLabel = targetDate ? formatConsoleDate(targetDate, today) : null;
   const ownLine = pastDate
     ? status === "at-risk" || status === "paused"
       ? `${statusWord} · past its date, was due ${dateLabel}`
       : `Past its date · was due ${dateLabel}`
-    : [statusWord, dateLabel ? `target ${dateLabel}` : null].filter(Boolean).join(" · ");
+    : [subWord, dateLabel ? `target ${dateLabel}` : null].filter(Boolean).join(" · ");
   const sub = !input.selectable && input.blockedReason ? input.blockedReason : ownLine;
 
   // Done.
@@ -402,10 +411,12 @@ function buildRow(input: ConsoleProjectInput, today: string): ConsoleRow {
   // Lead.
   const ledByYou = input.role === "primary-owner";
   const leadName = ledByYou ? "You" : facts?.lead?.name ?? "Owner not shown";
+  // "You" already says who leads it; the caption only adds the viewer's
+  // part when someone else does (live QA P7: "You · You own this").
   const lead = {
     initials: facts?.lead?.initials || null,
     name: leadName,
-    caption: roleCaption(input.role),
+    caption: ledByYou ? null : roleCaption(input.role),
   };
 
   return {

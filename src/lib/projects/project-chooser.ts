@@ -28,7 +28,7 @@
  *     subset (D-016 R10). The model carries the flag; the control states it.
  */
 
-import { suiteSurfaceFromAppPath } from "@/lib/product-urls";
+import { PROJECT_APP_PATH, PROJECT_PAGE_PATH, SETTINGS_APP_PATH, suiteSurfaceFromAppPath } from "@/lib/product-urls";
 import type { ProjectId, ProjectRole, ProjectSummary } from "@/lib/projects/project-ref";
 import { buildProjectUrl, type ProjectDestination } from "@/lib/projects/project-url";
 import type {
@@ -316,6 +316,11 @@ export function rowFor(catalog: ChooserCatalog, id: ProjectId | null): ChooserRo
  * nothing at all.
  */
 export function switchDestinationFor(pathname: string): ProjectDestination {
+  // Switching from a Project's page, the list or Settings keeps you there, on
+  // the Project you picked, rather than dropping you on its board.
+  if (pathname === PROJECT_PAGE_PATH) return { surface: "project" };
+  if (pathname === PROJECT_APP_PATH) return { surface: "projects" };
+  if (pathname === SETTINGS_APP_PATH) return { surface: "settings" };
   const surface = suiteSurfaceFromAppPath(pathname);
   switch (surface) {
     case "home":

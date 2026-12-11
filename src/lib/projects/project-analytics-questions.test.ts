@@ -130,7 +130,9 @@ test("one open task is singular", () => {
   const model = buildConsole([input("p-a", "Alder", { complete: 3, total: 4 })], TODAY);
   const row = model.rows[0]!;
   assert.equal(row.markLabel, "1 task open");
-  assert.match(row.sub, /^1 task open/);
+  // The line under the name leaves the count to the Done cell (live QA P7).
+  assert.match(row.sub, /^No status set/);
+  assert.equal(row.done.caption, "1 still open");
   const many = buildConsole([input("p-b", "Birch", { complete: 1, total: 4 })], TODAY).rows[0]!;
   assert.equal(many.markLabel, "3 tasks open");
 });

@@ -851,6 +851,13 @@ body::after { content: none; }
   to   { opacity: 1; transform: translateY(0); }
 }
 
+/* The next milestone on a Project's page breathes, once every 2.4s, so the
+   eye finds "now" on the rail. Used under motion-safe only. */
+@keyframes project-next-halo {
+  0%, 100% { opacity: 0.55; transform: scale(0.85); }
+  50%      { opacity: 1;    transform: scale(1.1); }
+}
+
 /* ── RW-5 Dot-morph — cross-origin pre-paint primitive ───────────
    CREATIVE_SPEC §3 · ARCH_SPEC §3
    Canonical block. Copy byte-identical into each repo's globals.css.

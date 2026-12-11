@@ -8,7 +8,6 @@ import {
   unpublishWorkspaceAction,
   updateWorkspaceAction,
 } from "@/server/actions/settings";
-import { DOMAINS, DOMAIN_ORDER, type DomainId } from "@/lib/domains";
 import {
   SEGMENTS,
   SEGMENT_ORDER,
@@ -29,6 +28,7 @@ import type { SettingsWorkspace } from "../settings-app";
 import {
   Badge,
   Callout,
+  OptionCard,
   DialogBody,
   Hint,
   Select,
@@ -39,11 +39,6 @@ import {
 } from "../settings-ui";
 import { APP_LOCALE } from "@/lib/locale";
 
-const DOMAIN_IDS = new Set<DomainId>(DOMAIN_ORDER);
-
-function isDomainId(s: string | null | undefined): s is DomainId {
-  return !!s && DOMAIN_IDS.has(s as DomainId);
-}
 
 const subscribeNever = () => () => {};
 
@@ -74,13 +69,8 @@ export function WorkspaceSection({
   );
   const { toast } = useToast();
   const [pending, startTransition] = useTransition();
-  // Track which pack is actively reseeding so the card itself shows
-  // "Reseeding…" rather than relying on a shared pending flag that
-  // the name-save transition also uses. Cleared on success or error.
-  const [reseedingDomain, setReseedingDomain] = useState<DomainId | null>(null);
   const [name, setName] = useState(workspace?.name ?? "");
   const [previousName, setPreviousName] = useState(workspace?.name);
-  const [domainConfirm, setDomainConfirm] = useState<DomainId | null>(null);
   const [segmentConfirm, setSegmentConfirm] = useState<PrimaryUseCase | null>(
     null,
   );
@@ -141,7 +131,6 @@ export function WorkspaceSection({
       }
     });
   }
-  const currentDomain = workspace?.activeDomain;
   const currentSegment =
     workspace?.primaryUseCase && isPrimaryUseCase(workspace.primaryUseCase)
       ? workspace.primaryUseCase
@@ -194,33 +183,12 @@ export function WorkspaceSection({
     submitSegment({ workspaceId: workspace.id, primaryUseCase: next, secondaryContext: workspace.secondaryContext ?? null, reseed });
   }
 
-  function applyDomain(next: DomainId) {
-    setDomainConfirm(null);
-    setReseedingDomain(next);
-    startTransition(async () => {
-      try {
-        await updateWorkspaceAction({ domain: next, projectId: workspace?.id });
-        toast(`Reseeded with ${DOMAINS[next].label}`, {
-          tone: "success",
-          body: "Board repopulated. Old tasks are gone.",
-        });
-      } catch (e) {
-        toast("Switch failed", {
-          tone: "error",
-          body: (e as Error).message,
-        });
-      } finally {
-        setReseedingDomain(null);
-      }
-    });
-  }
-
   if (!workspace) {
     return (
       <div>
         <SectionHeader
           title="General"
-          description="Name, money and starter content for this project."
+          description="Name, money and what this project is for."
         />
         <Callout>This project could not be loaded. Refresh the page to try again.</Callout>
       </div>
@@ -245,7 +213,7 @@ export function WorkspaceSection({
     <div>
       <SectionHeader
         title="General"
-        description="Name, money and starter content for this project."
+        description="Name, money and what this project is for."
       />
 
       <SettingsGroup>
@@ -383,30 +351,8 @@ export function WorkspaceSection({
         </div>
       </SettingsGroup>
 
-      {/* Domain pack */}
-      <SettingsGroup
-        bare
-        title="Starter pack"
-        description="Switching packs deletes every task in this project and adds the new starter set. Only do this before real work starts."
-      >
-        <div className="grid gap-2 sm:grid-cols-2">
-          {DOMAIN_ORDER.map((id) => {
-            const pack = DOMAINS[id];
-            return (
-              <OptionCard
-                key={id}
-                label={pack.label}
-                description={pack.description}
-                active={isDomainId(currentDomain) && currentDomain === id}
-                working={reseedingDomain === id ? "Reseeding…" : null}
-                canEdit={canEdit}
-                disabled={!canEdit || pending || (isDomainId(currentDomain) && currentDomain === id) || segmentLocked}
-                onClick={() => setDomainConfirm(id)}
-              />
-            );
-          })}
-        </div>
-      </SettingsGroup>
+      {/* The Starter pack switch deletes every task, so it lives in Danger
+          zone now (live QA S6), with the other changes that remove work. */}
 
       {/* Publish */}
       <PublishBlock
@@ -473,98 +419,7 @@ export function WorkspaceSection({
         </DialogBody>
       </Dialog>
 
-      <Dialog
-        open={domainConfirm !== null}
-        onClose={() => setDomainConfirm(null)}
-        labelledBy="domain-confirm-title"
-        width={440}
-      >
-        <DialogBody
-          titleId="domain-confirm-title"
-          tone="warning"
-          title={<>Re-seed with the {domainConfirm ? DOMAINS[domainConfirm].label : ""} pack?</>}
-          actions={
-            <>
-              <button
-                type="button"
-                onClick={() => setDomainConfirm(null)}
-                className={ui.button}
-              >
-                Keep what I have
-              </button>
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() => domainConfirm && applyDomain(domainConfirm)}
-                className={ui.dangerSolid}
-              >
-                {reseedingDomain ? "Reseeding…" : "Re-seed it"}
-              </button>
-            </>
-          }
-        >
-          This deletes every task, comment and activity in this project and
-          adds the new starter pack. Members and billing are not affected.
-        </DialogBody>
-      </Dialog>
     </div>
-  );
-}
-
-function OptionCard({
-  label,
-  description,
-  active,
-  working,
-  canEdit,
-  disabled,
-  onClick,
-}: {
-  label: string;
-  description: string;
-  active: boolean;
-  working: string | null;
-  canEdit: boolean;
-  disabled: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      aria-current={active ? "true" : undefined}
-      onClick={onClick}
-      className={cx(
-        "group flex min-h-[72px] w-full flex-col items-start rounded-[var(--v3-radius-lg)] border px-4 py-3.5 text-left transition-[background-color,border-color,box-shadow] duration-150 disabled:cursor-not-allowed focus-visible:rounded-[var(--v3-radius-lg)]!",
-        working
-          ? "border-[color:color-mix(in_srgb,var(--v3-accent)_55%,transparent)] bg-[var(--v3-accent-soft)]"
-          : active
-            ? "border-[color:var(--v3-accent)] bg-[color-mix(in_srgb,var(--v3-accent)_6%,var(--v3-surface))] shadow-[0_0_0_1px_var(--v3-accent)]"
-            : canEdit
-              ? "border-[color:var(--v3-border)] bg-[var(--v3-surface)] shadow-[var(--v3-shadow-1)] hover:border-[color:var(--v3-border-strong)]"
-              : "border-[color:var(--v3-border)] bg-[var(--v3-sunken)] opacity-70",
-      )}
-    >
-      <span className="flex w-full items-center justify-between gap-2">
-        <span className="text-[13px] font-semibold text-[color:var(--v3-text)]">{label}</span>
-        {working ? (
-          <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[color:var(--v3-accent)]">
-            <span className="block h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--v3-accent)]" />
-            {working}
-          </span>
-        ) : active ? (
-          <Badge tone="accent">
-            <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="m3.5 8.5 3 3 6-7" />
-            </svg>
-            Active
-          </Badge>
-        ) : null}
-      </span>
-      <span className="mt-1 text-[12px] leading-[1.45] text-[color:var(--v3-text-2)]">
-        {description}
-      </span>
-    </button>
   );
 }
 

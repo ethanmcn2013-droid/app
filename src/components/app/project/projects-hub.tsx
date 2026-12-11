@@ -6,9 +6,10 @@
  * Top: every Project the viewer can open. The Console (3 Oct 2026) is the
  * default view: one measured row per Project under the figures that matter
  * this week. The Cards view behind the switcher is the earlier grid, with the
- * same facts each Project's overview shows. Opening a Project from either
- * runs the guarded Active Project switch, so the page reloads on that Project
- * with the URL, chrome and content moving together (ADR 0001, D-022).
+ * same facts each Project's overview shows. Opening a Project from any view
+ * lands on that Project's own page (`/app/project/overview`, 11 Dec 2026)
+ * through the guarded Active Project switch, so the URL, chrome and content
+ * move together (ADR 0001, D-022). "See timeline" opens that Project's plan.
  *
  * The open Project's overview no longer sits below the list (founder, 12 Oct
  * 2026): the list already carries it, and the open Project opens the same
@@ -28,6 +29,7 @@ import { ShellIcon } from "@/components/shell/shell-icons";
 import { CREATE_PROJECT_READY_ATTRIBUTE, focusShellCreate, SHELL_CREATE_PROJECT_EVENT } from "@/lib/shell-create";
 import { MonthlyTemplateChoice } from "@/components/studio-bar/monthly-template-choice";
 import { isDemoMode } from "@/lib/access-mode";
+import { PROJECTS_ARCHIVED_ANCHOR } from "@/lib/product-urls";
 import { useToast } from "@/components/primitives/toast";
 import { sendNudgeAction } from "@/server/actions/nudge";
 import { createProjectAction } from "@/server/actions/planning";
@@ -35,7 +37,7 @@ import type { ProjectOverviewData } from "@/server/actions/project-overview";
 import { monogramOf, type ChooserRow } from "@/lib/projects/project-chooser";
 import { parseProjectId, type ProjectId } from "@/lib/projects/project-ref";
 import { buildConsole, consoleGroups, type ConsoleFilter, type ConsoleRow, type ConsoleView } from "@/lib/projects/project-console";
-import { buildProjectUrl, withActiveProject } from "@/lib/projects/project-url";
+import { buildProjectUrl, projectPageUrl, projectPlanUrl, withActiveProject, type ProjectDestination } from "@/lib/projects/project-url";
 import {
   formatProjectDate,
   openTaskLabel,
@@ -63,7 +65,7 @@ function overviewLinks(workspaceId: string): ProjectOverviewLinks {
   const contextual = (path: string) => (id ? withActiveProject(path, id) : path);
   return {
     tasks: id ? buildProjectUrl({ surface: "tasks" }, id) : "/app/tasks",
-    timeline: id ? buildProjectUrl({ surface: "timeline" }, id) : "/app/timeline",
+    timeline: id ? projectPlanUrl(id) : "/app/timeline",
     addTask: contextual("/app/tasks?create=task"),
     task: (taskId) => contextual(`/app/tasks?task=${encodeURIComponent(taskId)}`),
   };
@@ -124,6 +126,16 @@ export function ProjectsHub({
 }
 
 // ── Index ────────────────────────────────────────────────────────────
+
+/** Where each row action goes: the Project's page, its board, its own plan. */
+function destinationOf(surface: ConsoleSurface): ProjectDestination {
+  return surface === "timeline" ? { surface: "timeline", plan: "primary" } : { surface };
+}
+
+function hrefOf(projectId: string, surface: ConsoleSurface): string {
+  const id = projectId as ProjectId;
+  return surface === "project" ? projectPageUrl(id) : surface === "timeline" ? projectPlanUrl(id) : buildProjectUrl({ surface }, id);
+}
 
 function writeViewToAddress(view: ConsoleView) {
   const url = new URL(window.location.href);
@@ -228,18 +240,14 @@ export function ProjectsIndex({
   const shownCards = needle ? cards.filter((card) => card.row.name.toLowerCase().includes(needle)) : cards;
 
   function go(projectId: string, surface: ConsoleSurface) {
+    // Already the active Project: no switch to run, just go.
     if (projectId === data.workspaceId) {
-      // Already open: show its summary, as any other row does.
-      if (surface === "project") {
-        setPeek({ id: projectId, order: [projectId] });
-      } else {
-        router.push(buildProjectUrl({ surface }, projectId as ProjectId));
-      }
+      router.push(hrefOf(projectId, surface));
       return;
     }
     const row = cards.find((card) => card.row.id === projectId)?.row;
     if (!row || !row.selectable) return;
-    activeProject.selectProject(row.project, { surface });
+    activeProject.selectProject(row.project, destinationOf(surface));
   }
 
   const peekRow = peek ? model.rows.find((row) => row.id === peek.id) ?? null : null;
@@ -260,7 +268,7 @@ export function ProjectsIndex({
         today={today}
         position={peek.order.length > 1 && peekAt >= 0 ? `${peekAt + 1} of ${peek.order.length}` : null}
         isOpenProject={peekRow.id === data.workspaceId}
-        hrefFor={(projectId, surface) => buildProjectUrl({ surface }, projectId as ProjectId)}
+        hrefFor={hrefOf}
         filesHref={withActiveProject("/app/files", peekRow.id as ProjectId)}
         onStep={stepPeek}
         onGo={(projectId, surface) => {
@@ -402,7 +410,7 @@ export function ProjectsIndex({
                 }}
                 openProjectId={data.workspaceId}
                 pendingProjectId={activeProject.pending?.projectId ?? null}
-                hrefFor={(projectId, surface) => buildProjectUrl({ surface }, projectId as ProjectId)}
+                hrefFor={hrefOf}
                 taskHref={(projectId, taskId) => withActiveProject(`/app/tasks?task=${encodeURIComponent(taskId)}`, projectId as ProjectId)}
                 weekHref={weekHref}
                 onGo={go}
@@ -425,7 +433,7 @@ export function ProjectsIndex({
                 statsFor={(projectId) => (projectId === data.workspaceId ? overviewStats(data, declared) : (cards.find((card) => card.row.id === projectId)?.stats ?? null))}
                 today={today}
                 openProjectId={data.workspaceId}
-                hrefFor={(projectId, surface) => buildProjectUrl({ surface }, projectId as ProjectId)}
+                hrefFor={hrefOf}
                 onGo={go}
                 onPeek={(id, order) => setPeek({ id, order })}
               />
@@ -472,7 +480,7 @@ export function ProjectsIndex({
           {hub.truncated ? (
             <p className={styles.footnote}>Showing the first {cards.length + hub.archived.length} projects you belong to.</p>
           ) : null}
-          {hub.archived.length > 0 ? <ArchivedProjects rows={hub.archived} /> : null}
+          <ArchivedProjects rows={hub.archived} />
         </div>
       )}
     </section>
@@ -558,7 +566,7 @@ function ProjectCard({
               onClick={onOpen}
               disabled={!row.selectable}
               aria-current={isOpen ? "true" : undefined}
-              aria-label={isOpen ? `${row.accessibleName} Open now.` : row.accessibleName}
+              aria-label={isOpen ? `${row.accessibleName}. Your current project.` : row.accessibleName}
               title={row.name}
             >
               {row.name}
@@ -601,9 +609,7 @@ function ProjectCard({
           {stats && stats.overdue > 0 ? <span className={styles.overdue}>· {stats.overdue} late</span> : null}
         </span>
         <span className={styles.footEnd}>
-          {isOpen ? (
-            <span className={styles.viewing}>Viewing</span>
-          ) : pending ? (
+          {pending ? (
             <span className={styles.opening} role="status">Opening…</span>
           ) : row.selectable ? (
             <span className={styles.go} aria-hidden="true"><ShellIcon.arrowRight size={14} /></span>
@@ -794,33 +800,54 @@ function NewProjectForm({
 /**
  * Archived Projects open read-only through an explicit link (ADR 0001 §5);
  * the switch refuses them, so these are links, never selections.
+ *
+ * Always on the page, so the sidebar's "Archived projects" link
+ * (`#archived-projects`) always lands somewhere, and opens it: with none
+ * archived it says so and what archiving does.
  */
 function ArchivedProjects({ rows }: { rows: readonly ChooserRow[] }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const reveal = () => {
+      if (window.location.hash !== `#${PROJECTS_ARCHIVED_ANCHOR}` || !ref.current) return;
+      ref.current.open = true;
+      ref.current.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    };
+    reveal();
+    window.addEventListener("hashchange", reveal);
+    return () => window.removeEventListener("hashchange", reveal);
+  }, []);
   return (
-    <details id="archived-projects" className={styles.archived}>
+    <details ref={ref} id={PROJECTS_ARCHIVED_ANCHOR} className={styles.archived}>
       <summary className={styles.archivedSummary}>
         <ShellIcon.chevronRight size={14} className={styles.archivedChevron} />
         <ShellIcon.archive size={14} />
-        {rows.length === 1 ? "1 archived project" : `${rows.length} archived projects`}
+        {rows.length === 0 ? "Archived projects" : rows.length === 1 ? "1 archived project" : `${rows.length} archived projects`}
       </summary>
-      <ul className={styles.archivedList}>
-        {rows.map((row) => (
-          <li key={row.id}>
-            <ProjectContextMenu projectId={row.id} projectName={row.name} role={row.role} archived>
-            <Link href={buildProjectUrl({ surface: "project" }, row.id)} className={styles.archivedRow} aria-label={row.accessibleName}>
-              <span className={styles.monogram} style={{ background: projectColor(row.id) }} aria-hidden="true">
-                {row.monogram}
-              </span>
-              <span className={styles.archivedMain}>
-                <span className={styles.archivedName}>{row.name}</span>
-                <span className={styles.archivedMeta}>{row.subtitle}</span>
-              </span>
-              <ShellIcon.arrowRight size={14} />
-            </Link>
-            </ProjectContextMenu>
-          </li>
-        ))}
-      </ul>
+      {rows.length === 0 ? (
+        <p className={styles.archivedEmpty}>
+          Nothing archived. Archive a project from its menu when the work is over: it leaves this list and the sidebar, and its tasks, files and history are kept here to reopen or restore.
+        </p>
+      ) : (
+        <ul className={styles.archivedList}>
+          {rows.map((row) => (
+            <li key={row.id}>
+              <ProjectContextMenu projectId={row.id} projectName={row.name} role={row.role} archived>
+              <Link href={projectPageUrl(row.id)} className={styles.archivedRow} aria-label={row.accessibleName}>
+                <span className={styles.monogram} style={{ background: projectColor(row.id) }} aria-hidden="true">
+                  {row.monogram}
+                </span>
+                <span className={styles.archivedMain}>
+                  <span className={styles.archivedName}>{row.name}</span>
+                  <span className={styles.archivedMeta}>{row.subtitle}</span>
+                </span>
+                <ShellIcon.arrowRight size={14} />
+              </Link>
+              </ProjectContextMenu>
+            </li>
+          ))}
+        </ul>
+      )}
     </details>
   );
 }

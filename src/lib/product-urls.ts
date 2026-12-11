@@ -98,6 +98,19 @@ export const HOME_APP_URL = `${APP_ORIGIN}${HOME_APP_PATH}`;
  * of hand-written paths is an enum that can drift from the router.
  */
 export const PROJECT_APP_PATH = "/app/project";
+/**
+ * One Project's own page (11 Dec 2026). `PROJECT_APP_PATH` stays the list of
+ * every Project; this page is where opening one lands. It names its Project
+ * the way every other surface does: `?workspaceId=` for identity, plus the
+ * readable `?project=` hint when a name is known.
+ */
+export const PROJECT_PAGE_PATH = `${PROJECT_APP_PATH}/overview`;
+/** The list's archived section. The sidebar and the archive toast link here. */
+export const PROJECTS_ARCHIVED_ANCHOR = "archived-projects";
+/** The plural address people type; it redirects to the list. */
+export const PROJECTS_ALIAS_PATH = "/app/projects";
+/** Settings. Its Project-scoped half acts on the Active Project. */
+export const SETTINGS_APP_PATH = "/app/settings";
 export const YOUR_WORK_APP_PATH = "/app/your-work";
 /** Assigned work within the selected Project (the existing My work page). */
 export const MY_WORK_APP_PATH = "/app/my-tasks";

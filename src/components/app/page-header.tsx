@@ -36,7 +36,9 @@ export function AppPageHeader({
   const pack = useDomain();
   const projectName = pack.workspaceName?.trim() || pack.boardName || shortenTitle(pack.workspaceTitle);
   const title = pageHeaderTitle(pathname, projectName);
-  const subtitle = description ?? (title === "Settings" ? <>Project · {projectName}</> : null);
+  // Settings names the Project it changes in its own scope bar, with a
+  // switcher, at the top of each Project section (live QA S3).
+  const subtitle = description ?? null;
 
   return (
     <header className="mx-auto w-full max-w-[var(--v3-page-w)] px-4 pb-2 pt-6 md:px-8 md:pt-7">

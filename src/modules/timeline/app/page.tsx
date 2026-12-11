@@ -1,3 +1,4 @@
+import { PROJECT_PAGE_PATH } from "@/lib/product-urls";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { TimelineTabs, type SwitcherOption, type TimelineTabProject } from "@/components/app/portfolio/timeline-tabs";
@@ -218,7 +219,7 @@ async function loadOverview(userId: string, requestedWorkspaceId: string | undef
         monogram: monogramOf(workspace.name),
         tileId: suiteId ?? workspace.slug,
         active: Boolean(activeId && suiteId === activeId),
-        overviewHref: suiteId ? `/app/project?${new URLSearchParams({ workspaceId: suiteId })}` : null,
+        overviewHref: suiteId ? `${PROJECT_PAGE_PATH}?${new URLSearchParams({ workspaceId: suiteId })}` : null,
         openHref: null,
         plans: planRows,
       };
@@ -238,7 +239,7 @@ async function loadOverview(userId: string, requestedWorkspaceId: string | undef
             monogram: row.monogram,
             tileId: row.id,
             active: row.id === activeId,
-            overviewHref: `/app/project?${new URLSearchParams({ workspaceId: row.id })}`,
+            overviewHref: `${PROJECT_PAGE_PATH}?${new URLSearchParams({ workspaceId: row.id })}`,
             openHref: `/app/timeline?${new URLSearchParams({ workspaceId: row.id, open: "project" })}`,
             plans: [],
           });

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { PROJECT_APP_PATH } from "@/lib/product-urls";
+import { PROJECT_PAGE_PATH } from "@/lib/product-urls";
 import { withActiveProject } from "@/lib/projects/project-url";
 import { readSponsoredWeddingDate } from "@/server/db/sponsored-wedding-date";
 import { db } from "@/server/db";
@@ -75,7 +75,7 @@ export default async function TasksPage({
               <span aria-hidden="true" className="inline-block h-1.5 w-1.5 rounded-full bg-[color:var(--v3-accent)]" />
               Wedding date{weddingDate.weddingDate ? "" : " not set yet"}
             </span>
-            <Link href={withActiveProject(`${PROJECT_APP_PATH}#wedding-date`, arrival.project.workspaceId)} className="inline-flex min-h-[44px] items-center font-medium text-[color:var(--v3-accent-text)] underline decoration-[color:var(--v3-border-strong)] underline-offset-4 hover:decoration-current">
+            <Link href={withActiveProject(`${PROJECT_PAGE_PATH}#wedding-date`, arrival.project.workspaceId)} className="inline-flex min-h-[44px] items-center font-medium text-[color:var(--v3-accent-text)] underline decoration-[color:var(--v3-border-strong)] underline-offset-4 hover:decoration-current">
               {weddingDate.canManage ? (weddingDate.weddingDate ? "View or update wedding date" : "Add your wedding date") : "View wedding date"}
             </Link>
           </div>

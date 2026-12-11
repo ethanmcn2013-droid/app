@@ -58,7 +58,7 @@ export function ProjectContextMenu({ projectId, projectName, role, colorIndex, a
     run(async () => {
       await archiveProjectAction(projectId);
       // Callback lives in the toast provider, surviving this archived row’s removal.
-      toast("Project archived", { body: `${projectName}. Its tasks and history are kept.`, duration: 10000, action: { label: "Undo archive", onClick: () => {
+      toast("Project archived", { body: `${projectName}. Its tasks and history are kept under Archived on Projects.`, duration: 10000, action: { label: "Undo archive", onClick: () => {
         void restoreProjectAction(projectId).then(() => { refresh(); toast("Project restored"); }).catch(() => toast("Couldn’t restore the project", { body: "Try again from Projects.", tone: "error" }));
       } } });
       refresh();
@@ -69,7 +69,7 @@ export function ProjectContextMenu({ projectId, projectName, role, colorIndex, a
     { label: "Open project", run: () => go({ surface: "project" }) },
     ...(!archived ? [
     { label: "Open Tasks", run: () => go({ surface: "tasks" }) },
-    { label: "Open Timeline", run: () => go({ surface: "timeline" }) },
+    { label: "Open Timeline", run: () => go({ surface: "timeline", plan: "primary" }) },
     { label: "Open Files", run: () => { if (!held()) router.push(`/app/files?workspaceId=${encodeURIComponent(projectId)}`); } },
     ] : []),
     { label: "Copy project link", run: async () => {

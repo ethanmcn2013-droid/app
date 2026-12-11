@@ -12,6 +12,7 @@
  * and its bar.
  */
 
+import { PROJECT_PAGE_PATH } from "@/lib/product-urls";
 import {
   progressPercent,
   projectStatusOption,
@@ -168,7 +169,7 @@ export function assemblePortfolioRows(
       milestoneOverflow: Math.max(0, dated.length - MILESTONES_PER_ROW),
       timelineName: facts.timelineNames?.get(entry.id) ?? null,
       href: openable ? portfolioRowHref(entry.id) : null,
-      overviewHref: `/app/project?${new URLSearchParams({ workspaceId: entry.id }).toString()}`,
+      overviewHref: `${PROJECT_PAGE_PATH}?${new URLSearchParams({ workspaceId: entry.id }).toString()}`,
       sample: false,
     };
   });
