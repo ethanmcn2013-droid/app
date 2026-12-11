@@ -8,6 +8,7 @@
  *   Name              rename, or go back to the name from Tasks
  *   Date              From Tasks (1 Aug) · Set a date · No date, and a
  *                     calendar for the date set here
+ *   Details           Add time, place or a note (optional, guest-visible)
  *   Shared page       a switch, and where guests see it (Automatic by default)
  *   Source            From Tasks, or Added here
  *   Order             Move up and Move down, with its position
@@ -23,6 +24,8 @@ import { DueCalendar } from "@/components/app/detail-panel/due-calendar";
 import { RowMenu, type RowMenuState } from "@/components/app/portfolio/row-menu";
 import { ChevronDown, Kbd } from "@/components/app/portfolio/timeline-ui";
 import { EyeOffIcon } from "./milestone-row";
+import { MilestoneDetailsFields } from "./milestone-details";
+import type { DetailField, MilestoneDetails } from "./use-milestone-details";
 import type { EditField, FieldStatus, MilestoneEdits } from "./use-milestone-edits";
 import styles from "./plan.module.css";
 
@@ -77,6 +80,10 @@ export function MilestonePanel({
   onToggleHidden,
   onMove,
   onUseTasksDate,
+  details,
+  detailsStatus,
+  onSaveDetails,
+  isFinal = false,
   bare = false,
 }: {
   node: EffectiveNode;
@@ -94,6 +101,12 @@ export function MilestonePanel({
   onToggleHidden: (node: EffectiveNode) => void;
   onMove: (node: EffectiveNode, direction: "up" | "down") => void;
   onUseTasksDate: (node: EffectiveNode) => void;
+  /** Optional time, place and guest note; omitted where details cannot be stored. */
+  details?: MilestoneDetails;
+  detailsStatus?: Partial<Record<DetailField, FieldStatus>>;
+  onSaveDetails?: (node: EffectiveNode, field: DetailField, value: string) => void;
+  /** The milestone the plan builds to. */
+  isFinal?: boolean;
   /** Inside a sheet, which carries the title and the close control itself. */
   bare?: boolean;
 }) {
@@ -322,6 +335,18 @@ export function MilestonePanel({
             </p>
           ) : null}
         </div>
+
+        {/* Time, place and note */}
+        {details && onSaveDetails ? (
+          <MilestoneDetailsFields
+            title={node.title}
+            details={details}
+            status={detailsStatus ?? {}}
+            canEdit={canEdit}
+            isFinal={isFinal}
+            onSave={(field, value) => onSaveDetails(node, field, value)}
+          />
+        ) : null}
 
         {/* Shared page */}
         <div className={styles.fieldGroup}>

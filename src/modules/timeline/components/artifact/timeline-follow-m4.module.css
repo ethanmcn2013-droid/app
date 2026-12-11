@@ -1,0 +1,76 @@
+/*
+ * Follow along, Master 4's look. Same class names as timeline-follow.module.css
+ * so one component drives both. Colours are the M4 roles set on `.m4`
+ * (m4.module.css), which map onto the app's v3 tokens.
+ * Field: 48px pill, 18px inset, a chip button inside (M4-Core, guest column).
+ */
+.root { min-width: 0; margin-top: 10px; color: var(--m4-ink); font: inherit; font-size: 15px; line-height: 22px; }
+.root *, .confirmation * { box-sizing: border-box; }
+
+.label { display: block; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--m4-ink); }
+.form {
+  display: grid; grid-template-columns: auto; gap: 6px;
+}
+.form > .label { grid-column: 1 / -1; }
+.form input {
+  width: 100%; min-width: 0; height: 48px; padding: 0 128px 0 18px; border: 1px solid var(--m4-edge); border-radius: 999px;
+  background: var(--m4-bg); color: inherit; font: inherit; font-size: 15px; outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.form input:hover { border-color: var(--m4-ink-3); }
+.form input:focus-visible { border-color: var(--m4-accent); box-shadow: 0 0 0 1px var(--m4-accent), 0 0 0 5px var(--m4-accent-soft); }
+.form input::placeholder { color: var(--m4-ink-3); opacity: 1; }
+.form input[aria-invalid="true"] { border-color: var(--m4-error); }
+.form { position: relative; }
+.form button {
+  position: absolute; right: 5px; bottom: 5px; height: 38px; padding: 0 16px; border: 1px solid transparent; border-radius: 999px;
+  background: var(--m4-chip); color: var(--m4-ink); font: inherit; font-size: 14px; line-height: 20px; font-weight: 600; cursor: pointer;
+  transition: background 0.15s;
+}
+.form button:hover:not(:disabled) { background: color-mix(in srgb, var(--m4-chip) 80%, var(--m4-ink)); }
+
+.root button:disabled, .confirmation button:disabled { cursor: wait; opacity: 0.55; }
+.root :is(input, button, a, [tabindex="-1"]):focus-visible { outline: 2px solid var(--m4-accent); outline-offset: 3px; }
+.root .form input:focus-visible { outline: 2px solid transparent; }
+
+.status { margin: 8px 0 0; font-size: 13px; line-height: 18px; color: var(--m4-ink-2); overflow-wrap: anywhere; }
+.status:empty { display: none; }
+.invitation { margin: 0 0 10px; font-size: 15px; line-height: 22px; color: var(--m4-ink); overflow-wrap: anywhere; }
+.pending { margin: 0; font-size: 15px; line-height: 22px; color: var(--m4-ink); overflow-wrap: anywhere; }
+.help { margin: 8px 0 0; font-size: 13px; line-height: 18px; color: var(--m4-ink-3); overflow-wrap: anywhere; }
+.help a { color: inherit; text-decoration: underline; text-decoration-color: var(--m4-edge); text-underline-offset: 3px; }
+.error { margin: 8px 0 0; font-size: 13px; line-height: 18px; color: var(--m4-error); }
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.actions button, .root > button {
+  height: 36px; padding: 0 14px; border: 1px solid var(--m4-edge); border-radius: 999px; background: var(--m4-bg);
+  color: var(--m4-ink); font: inherit; font-size: 13px; line-height: 18px; cursor: pointer; transition: background 0.15s;
+}
+.actions button:hover:not(:disabled), .root > button:hover:not(:disabled) { background: var(--m4-hover); }
+
+.following, .undo {
+  display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 4px 4px 14px; border-radius: 999px;
+  background: var(--m4-chip); color: var(--m4-ink);
+}
+.following svg { flex: none; color: var(--m4-ink); }
+.following svg path { stroke: var(--m4-bg); }
+.following p, .undo span { flex: 1; min-width: 0; margin: 0; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+.following button, .undo button {
+  flex: none; height: 38px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent;
+  color: var(--m4-ink-2); font: inherit; font-size: 13px; cursor: pointer;
+}
+.following button:hover:not(:disabled), .undo button:hover:not(:disabled) { background: var(--m4-hover); color: var(--m4-ink); }
+.caption { margin: 10px 0 0; font-size: 13px; line-height: 18px; color: var(--m4-ink-2); }
+.confirmation { max-width: 480px; margin: 10vh auto; padding: 24px; color: var(--m4-ink); }
+
+/* Phone column: M4 keeps the button inside a taller field; 16px stops iOS zoom. */
+@container m4 (max-width: 960px) {
+  .form input { height: 52px; font-size: 16px; }
+  .form button { bottom: 7px; }
+}
+
+@media (prefers-reduced-motion: reduce) { .root * { transition: none !important; } }
+@media (forced-colors: active) {
+  .form input, .root button { border: 1px solid ButtonText; }
+  .following, .undo { border: 1px solid CanvasText; }
+}

@@ -36,6 +36,12 @@ export type M4Mark = Readonly<{
   forYou: boolean;
   key: boolean;
   note: string | null;
+  /** "2pm", from the milestone's own time. */
+  time: string | null;
+  /** "The Orchard · Ballinvale", from the milestone's own place. */
+  place: string | null;
+  /** Time and place on one line ("2pm · The Orchard"); null when neither is set. */
+  detail: string | null;
   daysUntil: number;
   /** One spoken sentence for the mark. */
   sr: string;
@@ -49,6 +55,7 @@ export type M4Row = Readonly<{
   isNext: boolean;
   forYou: boolean;
   note: string | null;
+  detail: string | null;
   date: string;
   sr: string;
 }>;
@@ -257,6 +264,10 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
   const unitNoun = fin ? unitNounFor(p, dto.audienceKind, fin.title) : "the next milestone";
   const timeNote = p.market === "launch" ? "Doors open" : wedding ? "Ceremony" : null;
   const finTime = fin?.presentation.time ?? null;
+  // The day's place: the final milestone's own place, else the plan-wide
+  // place from the older presentation settings.
+  const finPlace = fin?.presentation.place ?? null;
+  const dayPlace = finPlace ?? p.place ?? null;
   const timePhrase = finTime ? (timeNote ? `${timeNote} at ${fTime(finTime)}` : `From ${fTime(finTime)}`) : null;
 
   const marks: M4Mark[] = datedItems.map((item, index) => {
@@ -264,13 +275,17 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
     const done = isDone(item);
     const isNext = index === nextIndex;
     const state: M4MarkState = done ? "done" : t < T ? "passed" : isNext ? (t === T ? "today" : "next") : "upcoming";
-    const note = (isOwner ? item.presentation.note : item.presentation.note) ?? null;
+    const note = item.presentation.note ?? null;
+    const time = item.presentation.time ? fTime(item.presentation.time) : null;
+    const place = item.presentation.place ?? null;
+    const detail = [time, place].filter(Boolean).join(" · ") || null;
+    const isFin = index === finalIndex;
     const d = daysTo(t);
     const when = d === 1 ? "tomorrow" : `in ${d} days`;
     const status =
       state === "done" ? "Done" : state === "passed" ? (item.presentation.forYou ? "Deadline passed" : "Date passed") : state === "today" ? "Today" : state === "next" ? "Next" : "Upcoming";
     const sr = dot(
-      `${status}${item.presentation.forYou && !done && t >= T ? `, ${fyWord.toLowerCase()}` : ""}${!done && d > 0 && (isNext || item.presentation.forYou) ? `, ${when}` : ""}: ${item.title}, ${fLong(t)}${index === finalIndex && !done && finTime && timePhrase ? `, ${timePhrase.toLowerCase()}` : ""}${index === finalIndex && N > 1 ? ` (the last ${noun.one})` : ""}${note && !done ? `. ${note}` : ""}`,
+      `${status}${item.presentation.forYou && !done && t >= T ? `, ${fyWord.toLowerCase()}` : ""}${!done && d > 0 && (isNext || item.presentation.forYou) ? `, ${when}` : ""}: ${item.title}, ${fLong(t)}${isFin && !done && finTime && timePhrase ? `, ${timePhrase.toLowerCase()}` : ""}${isFin && !done && dayPlace ? `, at ${dayPlace}` : ""}${!isFin && !done && detail ? `, ${detail}` : ""}${isFin && N > 1 ? ` (the last ${noun.one})` : ""}${note && !done ? `. ${note}` : ""}`,
     );
     return {
       id: item.id,
@@ -285,6 +300,9 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
       forYou: Boolean(item.presentation.forYou),
       key: Boolean(item.presentation.key),
       note,
+      time,
+      place,
+      detail,
       daysUntil: d,
       sr,
     };
@@ -328,7 +346,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
   } else if (after) {
     isWord = true;
     big = p.after?.word ?? (wedding ? "Married" : allCovered || calAll ? "Done" : "Ended");
-    unit1 = p.after?.l1 ?? (wedding && p.place ? `at ${placeName(p.place)}` : "on");
+    unit1 = p.after?.l1 ?? (wedding && dayPlace ? `at ${placeName(dayPlace)}` : "on");
     unit2 = p.after?.l2 ?? fDMY(finT);
   } else {
     const n = target.daysUntil;
@@ -346,7 +364,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
       : p.countTo === "next" && N > 1
         ? `${MON[parts(parseDay(datedItems[0].date)).m]} ${parts(parseDay(datedItems[0].date)).y} – ${MON[parts(finT).m]} ${parts(finT).y}`
         : fDMY(finT);
-  const address = p.address ?? p.place ?? null;
+  const address = finPlace ?? p.address ?? p.place ?? null;
   const mapsHref = address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}` : null;
 
   const percent = N ? Math.round((counts.done / N) * 100) : 0;
@@ -366,8 +384,9 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
     isNext: m.isNext && m.daysUntil !== 0,
     forYou: m.forYou,
     note: m.note,
+    detail: m.detail,
     date: `${fShort(parseDay(m.date))}${yr(parseDay(m.date))}`,
-    sr: dot(`${m.isNext ? (m.daysUntil === 0 ? "Today" : "Next") : "Coming up"}${m.forYou ? `, ${fyWord.toLowerCase()}` : ""}${m.daysUntil > 0 ? `, ${m.daysUntil === 1 ? "tomorrow" : `in ${m.daysUntil} days`}` : ""}: ${m.title}, ${m.dateLong}${m.note ? `. ${m.note}` : ""}`),
+    sr: dot(`${m.isNext ? (m.daysUntil === 0 ? "Today" : "Next") : "Coming up"}${m.forYou ? `, ${fyWord.toLowerCase()}` : ""}${m.daysUntil > 0 ? `, ${m.daysUntil === 1 ? "tomorrow" : `in ${m.daysUntil} days`}` : ""}: ${m.title}, ${m.dateLong}${m.detail ? `, ${m.detail}` : ""}${m.note ? `. ${m.note}` : ""}`),
   }));
 
   const updT = Number.isFinite(Date.parse(dto.lastUpdatedAt)) ? parseDay(new Date(dto.lastUpdatedAt).toISOString().slice(0, 10)) : null;
@@ -396,8 +415,8 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
   } else if (rows.length > 0) band = { kind: "rows", heading: countNext ? "After that" : "Coming up", rows, meta: updated };
   else band = { kind: "doneLine", heading: "Coming up", line: doneLine, meta: updated };
 
-  const gettingThere = lastDays && !after && (p.place || p.address)
-    ? { placeName: placeName(p.place ?? p.address ?? ""), addressLine: p.address ?? null, travelNote: p.venueNote ?? null }
+  const gettingThere = lastDays && !after && (dayPlace || p.address)
+    ? { placeName: placeName(dayPlace ?? p.address ?? ""), addressLine: finPlace ? null : p.address ?? null, travelNote: p.venueNote ?? null }
     : null;
 
   // Emails: a week before anything For you, a month, a week and a day before the final.
@@ -413,7 +432,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
   else if (fyLeft.length > 1) targets.push("anything you need to do");
   if (finLeft) targets.push(unitNoun);
   const remPart = targets.length ? `reminders before ${listJoin(targets)}` : "";
-  const pitch = `Get ${remPart ? `${remPart}, and ` : ""}news as it happens.`;
+  const pitch = p.pitch ?? `Get ${remPart ? `${remPart}, and ` : ""}news as it happens.`;
   const nextEmail = nextRem ? `Next email: ${nextRem.t === T ? "today" : `${fShort(nextRem.t)}${yr(nextRem.t)}`} · ${nextRem.what}` : null;
 
   // Owner column
@@ -452,7 +471,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
       const remind = remT >= T ? (isOwner ? `${cap(followerNoun[1])} who follow get a reminder on ${fShort(remT)}${yr(remT)}.` : "Get a reminder a week before") : null;
       return {
         id: m.id, num: m.daysUntil === 0 ? "Today" : String(m.daysUntil), unit: m.daysUntil === 0 ? "" : m.daysUntil === 1 ? "day" : "days",
-        title: m.title, isNext: m.isNext, forYou: true, note: m.note, date: m.dateShort, dateLong: m.dateLong, sr: m.sr, remind,
+        title: m.title, isNext: m.isNext, forYou: true, note: m.note, detail: m.isFinal ? null : m.detail, date: m.dateShort, dateLong: m.dateLong, sr: m.sr, remind,
       };
     });
 
@@ -507,7 +526,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
       label: panelLabel,
       date: panelDate,
       time: !after && p.countTo !== "next" ? timePhrase : null,
-      place: !after && p.place ? p.place : null,
+      place: !after && dayPlace ? dayPlace : null,
       mapsHref,
       showProgress: N > 0 && !after && !lastDays,
       showCal: N > 0 && !after && !onDay,
@@ -692,7 +711,9 @@ export function phoneRows(model: M4Model, showDone: boolean, showMore: boolean):
     if (visible.has(m.index)) {
       const when = (m.isNext || m.forYou) && m.daysUntil > 0 ? (m.daysUntil === 1 ? "Tomorrow" : `In ${m.daysUntil} days`) : "";
       const note = !(m.forYou && fyBlock) ? m.note : null;
-      out.push({ kind: "row", mark: m, sub: [when, note].filter(Boolean).join(" · ") || null });
+      // The final's time and place live in the hero and the day card.
+      const detail = !m.isFinal && !(m.forYou && fyBlock) ? m.detail : null;
+      out.push({ kind: "row", mark: m, sub: [when, detail, note].filter(Boolean).join(" · ") || null });
       continue;
     }
     const prev = out[out.length - 1];

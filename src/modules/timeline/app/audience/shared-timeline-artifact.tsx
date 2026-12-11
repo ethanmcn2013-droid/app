@@ -1,23 +1,27 @@
 "use client";
 
 import type { AudienceTimelineDto } from "@/modules/timeline/lib/audience-timeline";
-import { useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import type { GuestTimelineServices } from "../../lib/master3-calendar";
 import { TimelineFollow, TimelineFollowAction } from "../../components/artifact/timeline-follow";
-import {
-  TimelineArtifact,
-  type TimelineShareOutcome,
-} from "@/modules/timeline/components/artifact";
+import type { TimelineShareOutcome } from "@/modules/timeline/components/artifact";
+import { M4Brand, M4Timeline } from "@/modules/timeline/components/m4/m4-timeline";
+import type { M4Options } from "@/modules/timeline/components/m4/m4-model";
+import styles from "@/modules/timeline/components/m4/m4.module.css";
+import { PRODUCT_MARKETING_URLS } from "@/lib/product-urls";
 import { QualifiedViewTracker } from "./qualified-view-tracker";
 
 /**
- * The shared-link shell owns the two browser-only behaviours that must never
- * leak into the reusable artifact: sharing the current bearer URL and
- * recording a qualified viewer session. Owner previews render TimelineArtifact
- * directly, so they cannot increment the public counter by accident.
+ * The page a guest opens from a share link: Master 4's guest view, the same
+ * component the owner's in-app Preview renders, so the two cannot drift.
  *
- * Sharing prefers the platform share sheet — the verb guests expect on the
- * phones this page lives on — and falls back to the clipboard. A dismissed
+ * The shared-link shell owns the browser-only behaviours that must never leak
+ * into the reusable page: sharing the current bearer URL, the real Follow
+ * along signup, and recording a qualified viewer session. The owner's Preview
+ * renders M4Timeline directly, so it cannot increment the public counter.
+ *
+ * Sharing prefers the platform share sheet, the verb guests expect on the
+ * phones this page lives on, and falls back to the clipboard. A dismissed
  * sheet is a decision, not a failure.
  */
 async function shareCurrentUrl(label: string): Promise<TimelineShareOutcome> {
@@ -41,6 +45,53 @@ async function shareCurrentUrl(label: string): Promise<TimelineShareOutcome> {
   return "copied";
 }
 
+function ShareIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={styles.icon}>
+      <path d="M12 3v12" /><path d="M7.5 7.5L12 3l4.5 4.5" /><path d="M8 11H6a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 18 11h-2" />
+    </svg>
+  );
+}
+function CheckIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={styles.icon}>
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
+/** Master 4's "Share this timeline" for guests: the share sheet, else copy. */
+function GuestShare({ label }: { label: string }) {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  const [busy, setBusy] = useState(false);
+  async function share() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const outcome = await shareCurrentUrl(label);
+      if (outcome === "copied") {
+        setState("copied");
+        window.setTimeout(() => setState("idle"), 5000);
+      }
+    } catch {
+      setState("failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <button type="button" className={styles.btnOutline} onClick={() => void share()} aria-busy={busy || undefined}>
+        {state === "copied" ? <CheckIcon /> : <ShareIcon />}
+        <span>{state === "copied" ? "Link copied" : <>Share<span className={styles.long}> this timeline</span></>}</span>
+      </button>
+      <span className={styles.sr} role="status" aria-live="polite">
+        {state === "copied" ? "Link copied." : state === "failed" ? "Couldn’t copy the link. Copy it from the address bar." : ""}
+      </span>
+    </>
+  );
+}
+
 // The origin cannot change within this document. The server snapshot keeps
 // hydration deterministic without an effect that immediately schedules a render.
 const subscribeOrigin = () => () => {};
@@ -57,23 +108,28 @@ export function SharedTimelineArtifact({ timeline, shareToken, services, subscri
   // A signed subscriber URL is a personal capability and is never shareable.
   const shareUrl = shareToken && origin
     ? new URL(`/s/${encodeURIComponent(shareToken)}`, origin).href : undefined;
+  const options = useMemo<M4Options>(() => ({ viewer: "guest", shareUrl: shareUrl ?? null }), [shareUrl]);
+  const renderFollow = shareToken
+    ? () => <TimelineFollow variant="m4" shareToken={shareToken} timeline={timeline} />
+    : subscriber
+      ? () => (
+        <TimelineFollowAction variant="m4" inline timeline={timeline}
+          endpoint="/api/timeline/share/subscriber/unsubscribe"
+          undoEndpoint="/api/timeline/share/subscriber/undo"
+          proof={subscriber.unsubscribeProof}
+          label={`Following with ${subscriber.emailHint}`} actionLabel="Unfollow" />
+      )
+      : undefined;
   return (
     <>
-      <TimelineArtifact
-        timeline={timeline}
-        shareLabel="Share this timeline"
-        onShare={shareToken ? () => shareCurrentUrl(timeline.label) : undefined}
-        guestServices={{
-          ...(shareUrl ? { shareUrl } : {}),
-          ...(services?.calendar ? { calendar: services.calendar } : {}),
-          ...(shareToken ? { follow: <TimelineFollow shareToken={shareToken} timeline={timeline} /> } : subscriber ? {
-            follow: <TimelineFollowAction inline timeline={timeline}
-              endpoint="/api/timeline/share/subscriber/unsubscribe"
-              undoEndpoint="/api/timeline/share/subscriber/undo"
-              proof={subscriber.unsubscribeProof}
-              label={`Following with ${subscriber.emailHint}`} actionLabel="Unfollow" />,
-          } : {}),
-        }}
+      <M4Timeline
+        dto={timeline}
+        options={options}
+        viewSwitch={<M4Brand />}
+        shareControl={shareToken ? <GuestShare label={timeline.label} /> : null}
+        renderFollow={renderFollow}
+        icsHref={services?.calendar?.icsHref ?? null}
+        footerHref={`${PRODUCT_MARKETING_URLS.timeline}?src=shared-timeline`}
       />
       {shareToken ? <QualifiedViewTracker publicationId={timeline.publicationId} mode="shared" /> : null}
     </>

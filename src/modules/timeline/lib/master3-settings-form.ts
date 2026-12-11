@@ -43,7 +43,7 @@ export function master3SettingsFromForm(form: FormData, allowedItemIds: readonly
         }
     for (const id of allowedItemIds) {
         const item: Record<string, unknown> = {};
-        for (const k of ['short', 'note', 'time', 'rsvpUrl']) {
+        for (const k of ['short', 'note', 'time', 'place', 'rsvpUrl']) {
             const v = form.get(`item.${id}.${k}`);
             if (typeof v === 'string' && v.trim())
                 item[k] = v.trim();

@@ -22,3 +22,15 @@ Source: `design-refs/timeline-master-4` (M4-Core, M4-System, m4.css). Master 4 r
 
 - Next pulse: 2.4s, two runs, then still. Off under reduced motion.
 - Tips and menus appear without movement. Hover colour changes only.
+
+## Shared page
+
+- `/s/[token]` renders `M4Timeline` as the guest, through `SharedTimelineArtifact`: the same component as the owner's Preview, so the two cannot drift.
+- Only the shared page adds: the "timeline." mark, a guest Share (share sheet, else copy), the real Follow along signup (`TimelineFollow`, `variant="m4"`), the server calendar file, and the view counter. The owner's Preview keeps a stand-in form.
+- The editor's "What guests see" phone frame renders the same component at phone width.
+
+## Milestone details
+
+- Time, place and a note for guests are optional per milestone, stored in the plan's existing presentation settings (`timeline_project_presentation.settings_json`, keyed by milestone id). No new column.
+- The day panel takes the final milestone's time and place, else the plan-wide place from the older settings. Other milestones show "2pm · Place" on their row, before the note.
+- Notes are guest-visible, as Master 4 shows them to guests ("For you"). Publishing copies details only for the selected, shown milestones.

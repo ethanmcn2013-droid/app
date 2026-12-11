@@ -4,7 +4,15 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type 
 import type { AudienceTimelineDto } from "../../lib/audience-timeline";
 import type { GuestTimelineServices } from "../../lib/master3-calendar";
 import { master3FollowCopy, master3FollowEmailError } from "./master3-follow-copy";
-import styles from "./timeline-follow.module.css";
+import m3Styles from "./timeline-follow.module.css";
+import m4Styles from "./timeline-follow-m4.module.css";
+
+/**
+ * Two looks, one behaviour. "m3" is the Master 3 artifact's pill. "m4" sits in
+ * Master 4's Follow along column, which already says the pitch, so the
+ * invitation line is left to the column and the field matches M4's own.
+ */
+export type TimelineFollowVariant = "m3" | "m4";
 
 type State = "idle" | "pending" | "confirmed" | "unsubscribed" | "check_email" | "unknown";
 type Operation = "subscribe" | "resend" | "change_email" | "status" | "unsubscribe" | "undo";
@@ -14,7 +22,7 @@ type Result = {
   undoToken?: string; undoUntil?: string; retryAfterSeconds?: number;
 };
 type Undo = { key: string; until: number };
-type FollowProps = { shareToken?: string | null; timeline?: AudienceTimelineDto; className?: string; compact?: boolean };
+type FollowProps = { shareToken?: string | null; timeline?: AudienceTimelineDto; className?: string; compact?: boolean; variant?: TimelineFollowVariant };
 
 async function post(endpoint: string, body: Record<string, string>): Promise<Result> {
   const response = await fetch(endpoint, {
@@ -60,7 +68,8 @@ export function TimelineFollow(props: FollowProps) {
   return props.shareToken ? <TimelineFollowBody key={props.shareToken} {...props} /> : null;
 }
 
-function TimelineFollowBody({ shareToken, timeline, className = "", compact = false }: FollowProps) {
+function TimelineFollowBody({ shareToken, timeline, className = "", compact = false, variant = "m3" }: FollowProps) {
+  const styles = variant === "m4" ? m4Styles : m3Styles, m4 = variant === "m4";
   const inputId = useId(), helpId = `${inputId}-help`, errorId = `${inputId}-error`;
   const input = useRef<HTMLInputElement>(null), pending = useRef<HTMLParagraphElement>(null);
   const following = useRef<HTMLParagraphElement>(null), undoButton = useRef<HTMLButtonElement>(null);
@@ -162,13 +171,13 @@ function TimelineFollowBody({ shareToken, timeline, className = "", compact = fa
       : available === false && state !== "confirmed" ? <p className={styles.status}>Email updates are unavailable right now.</p>
         : <>
           {showForm ? <>
-            <p className={styles.invitation}>{copy.invitation}</p>
+            {m4 ? null : <p className={styles.invitation}>{copy.invitation}</p>}
             <form onSubmit={submit} noValidate className={styles.form}>
               <label className={styles.label} htmlFor={inputId}>Email address</label>
               <input ref={input} id={inputId} type="email" autoComplete="email" maxLength={254} required
-                value={email} onChange={event => { setEmail(event.target.value); setInvalid(""); }} placeholder="Your email address"
+                value={email} onChange={event => { setEmail(event.target.value); setInvalid(""); }} placeholder={m4 ? "you@example.com" : "Your email address"}
                 aria-invalid={!!invalid} aria-describedby={`${invalid ? `${errorId} ` : ""}${helpId}`} disabled={busy} />
-              <button type="submit" disabled={busy}>{busy ? "Sending..." : change ? "Change email" : copy.buttonLabel}</button>
+              <button type="submit" disabled={busy}>{busy ? "Sending..." : change ? "Change email" : m4 && copy.buttonLabel === "Follow" ? "Email me updates" : copy.buttonLabel}</button>
             </form>
             {invalid ? <p id={errorId} role="alert" className={styles.error}>{invalid}</p> : null}
           </> : null}
@@ -187,20 +196,21 @@ function TimelineFollowBody({ shareToken, timeline, className = "", compact = fa
               <p ref={following} tabIndex={-1}>Following as <strong>{emailHint || "your confirmed email"}</strong></p>
               <button disabled={busy} onClick={() => void act("unsubscribe", management ? { key: management } : {})}>Unfollow</button>
             </div>
-            <p className={styles.caption}>{copy.nextEmail}</p>
+            {m4 ? null : <p className={styles.caption}>{copy.nextEmail}</p>}
           </> : null}
           {activeUndo ? <div className={styles.undo}><span>Unfollowed. No more emails.</span><button ref={undoButton} disabled={busy} onClick={() => void act("undo", { key: undo.key })}>Undo</button></div> : null}
           {state === "unknown" ? <div className={styles.actions}><button disabled={busy} onClick={() => void act("status", managed)}>Check confirmation</button></div> : null}
           {!copy.offer && state !== "confirmed" && !activeUndo && copy.closedText ? <p className={styles.invitation}>{copy.closedText}</p> : null}
         </>}
-    {available && (showForm || state === "pending" || state === "confirmed") ? <p id={helpId} className={styles.help}>Sent via Signal · Unsubscribe anytime · <a href="https://signalstudio.ie/privacy" target="_blank" rel="noopener noreferrer">Privacy</a></p> : null}
+    {available && (showForm || state === "pending" || state === "confirmed") ? <p id={helpId} className={styles.help}>{m4 ? "Emails come from Signal. Unsubscribe in one click. " : "Sent via Signal · Unsubscribe anytime · "}<a href="https://signalstudio.ie/privacy" target="_blank" rel="noopener noreferrer">Privacy</a></p> : null}
     <p ref={resultMessage} tabIndex={-1} role="status" aria-live="polite" aria-atomic="true" className={styles.status}>{message}</p>
   </section>;
 }
 
-export function TimelineFollowAction({ endpoint, undoEndpoint, linkKey, proof, label, actionLabel, inline = false, timeline }: {
-  endpoint: string; undoEndpoint?: string; linkKey?: string; proof?: string; label: string; actionLabel: string; inline?: boolean; timeline?: AudienceTimelineDto;
+export function TimelineFollowAction({ endpoint, undoEndpoint, linkKey, proof, label, actionLabel, inline = false, timeline, variant = "m3" }: {
+  endpoint: string; undoEndpoint?: string; linkKey?: string; proof?: string; label: string; actionLabel: string; inline?: boolean; timeline?: AudienceTimelineDto; variant?: TimelineFollowVariant;
 }) {
+  const styles = variant === "m4" ? m4Styles : m3Styles;
   const [busy, setBusy] = useState(false), [message, setMessage] = useState(""), [done, setDone] = useState(false);
   const [undo, setUndo] = useState<Undo | null>(null), [clock, setClock] = useState(() => Date.now());
   const busyNow = useRef(false), undoButton = useRef<HTMLButtonElement>(null), status = useRef<HTMLParagraphElement>(null), currentLabel = useRef<HTMLParagraphElement>(null);
@@ -241,7 +251,7 @@ export function TimelineFollowAction({ endpoint, undoEndpoint, linkKey, proof, l
     {inline ? !done ? <p ref={currentLabel} tabIndex={-1}>{label}</p> : null : <><h1>{label}</h1>{!done ? <p>Choose the button below to confirm this change.</p> : null}</>}
     {!done ? <button disabled={busy} onClick={() => void submit()}>{busy ? "Saving..." : actionLabel}</button> : null}
     {undo && undoEndpoint && clock < undo.until ? <button ref={undoButton} disabled={busy} onClick={() => void submit(true)}>Undo</button> : null}
-    {inline && !done && timeline ? <p className={styles.caption}>{copy.nextEmail}</p> : null}
+    {inline && !done && timeline && variant !== "m4" ? <p className={styles.caption}>{copy.nextEmail}</p> : null}
     <p ref={status} tabIndex={-1} role="status" aria-live="polite">{message}</p>
   </Tag>;
 }

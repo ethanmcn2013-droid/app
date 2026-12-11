@@ -40,20 +40,46 @@ const dto = {
 
 test("normal public shares render the real share and follow controls", () => {
   const markup = compiled.exports.render(dto, { shareToken: "A".repeat(43) });
-  assert.match(markup, /Share this timeline/);
+  // "Share" with " this timeline" in a span the phone header hides.
+  assert.match(markup, />Share<span class="long"> this timeline<\/span>/);
   assert.match(markup, /Follow along/);
   assert.match(markup, /Checking email updates/);
-  assert.equal((markup.match(/<h1\b/g) ?? []).length, 1);
+  // Master 4 renders the stage and the phone column; CSS shows one. One h1 each.
+  assert.equal((markup.match(/<h1\b/g) ?? []).length, 2);
+  // The real signup, never the owner preview's stand-in form.
+  assert.doesNotMatch(markup, /you@example\.com|This is a preview/);
 });
 
 test("signed subscriber views never offer to share a personal management capability", () => {
   const markup = compiled.exports.render(dto, { subscriber: {
     emailHint: "m***@example.invalid", unsubscribeProof: "synthetic-private-management-proof",
   } });
-  assert.doesNotMatch(markup, /Share this timeline|synthetic-private-management-proof|proof=/);
+  assert.doesNotMatch(markup, />Share<span|Share this timeline|synthetic-private-management-proof|proof=/);
   assert.match(markup, /Following with m\*\*\*@example.invalid/);
   assert.match(markup, /Unfollow/);
-  assert.equal((markup.match(/<h1\b/g) ?? []).length, 1);
+  assert.equal((markup.match(/<h1\b/g) ?? []).length, 2);
+});
+
+test("the shared page is Master 4's guest view, never the owner's", () => {
+  const markup = compiled.exports.render(dto, { shareToken: "A".repeat(43) });
+  assert.match(markup, /data-m4=""/);
+  assert.match(markup, /data-viewer="guest"/);
+  assert.doesNotMatch(markup, /data-master3-artifact/);
+  assert.doesNotMatch(markup, /Edit timeline|Preview as a guest|Guest updates|Your tasks and notes stay private/);
+});
+
+test("time, place and the guest note reach the shared page where Master 4 shows them", () => {
+  const withDetails = { ...dto, sections: [{ state: "next", label: "Upcoming", items: [
+    { publicId: "public-rsvp", title: "Reply to the invitation", state: "next", date: "2026-11-01",
+      presentation: { forYou: true, note: "Use the card in your invitation.", time: "17:00", place: "Town hall" } },
+    { publicId: "public-end", title: "Opening day", state: "next", date: "2026-11-20",
+      presentation: { final: true, time: "14:00", place: "The Orchard · Ballinvale" } },
+  ] }] };
+  const markup = compiled.exports.render(withDetails, { shareToken: "A".repeat(43) });
+  assert.match(markup, /class="panelPlace[^"]*"[^>]*>(<a[^>]*>)?The Orchard · Ballinvale/);
+  assert.match(markup, /From 2pm/);
+  assert.match(markup, /Use the card in your invitation\./);
+  assert.match(markup, /5pm · Town hall · Use the card in your invitation\./);
 });
 
 test("public view counting is composed only for ordinary share tokens", () => {

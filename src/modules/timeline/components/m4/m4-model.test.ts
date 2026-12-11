@@ -119,3 +119,89 @@ test("after the final date with everything ticked off: done and complete agree",
   assert.equal(m.completeLine, "All 5 milestones are complete.");
   assert.match(m.progress.text, /^5 of 5 /);
 });
+
+// ── Optional milestone details: time, place and a note for guests ─────────
+
+type Presentation = { final?: boolean; forYou?: boolean; note?: string; time?: string; place?: string };
+
+function withDetails(details: Record<string, Presentation>, today = "2026-07-16", extra: Partial<AudienceTimelineDto> = {}): AudienceTimelineDto {
+  const base = dto(plan, today, extra);
+  return {
+    ...base,
+    sections: base.sections.map((s) => ({
+      ...s,
+      items: s.items.map((i) => (details[i.publicId] ? { ...i, presentation: details[i.publicId] } : i)),
+    })),
+  } as AudienceTimelineDto;
+}
+
+test("plans without details are unchanged: no time, no place, no detail line", () => {
+  const m = buildM4Model(dto(plan), { viewer: "guest" });
+  assert.equal(m.panel.time, null);
+  assert.equal(m.panel.place, null);
+  assert.ok(m.marks.every((x) => x.time === null && x.place === null && x.detail === null));
+  if (m.band.kind === "rows") assert.ok(m.band.rows.every((r) => r.detail === null));
+});
+
+test("the day panel takes the final milestone's time and place", () => {
+  const m = buildM4Model(withDetails({ e: { time: "14:00", place: "The Orchard · Ballinvale" } }), { viewer: "guest" });
+  assert.equal(m.panel.time, "Ceremony at 2pm");
+  assert.equal(m.panel.place, "The Orchard · Ballinvale");
+  assert.match(m.panel.mapsHref ?? "", /query=The%20Orchard/);
+  assert.match(m.hero.heroDate, /· 2pm$/);
+  assert.match(m.calendar?.copyText ?? "", /2pm, The Orchard · Ballinvale$/);
+  assert.match(m.marks[m.finalIndex]!.sr, /ceremony at 2pm, at The Orchard · Ballinvale/);
+});
+
+test("the final milestone's place wins over the old plan-wide place, which stays the fallback", () => {
+  const old = { presentation: { place: "Old Mill · Kilbride", address: "Old Mill, Kilbride", locationConsent: true } } as Partial<AudienceTimelineDto>;
+  const fallback = buildM4Model(withDetails({}, "2026-07-16", old), { viewer: "guest" });
+  assert.equal(fallback.panel.place, "Old Mill · Kilbride");
+  assert.match(fallback.panel.mapsHref ?? "", /Old%20Mill%2C%20Kilbride/);
+  const own = buildM4Model(withDetails({ e: { place: "The Orchard · Ballinvale" } }, "2026-07-16", old), { viewer: "guest" });
+  assert.equal(own.panel.place, "The Orchard · Ballinvale");
+  assert.match(own.panel.mapsHref ?? "", /The%20Orchard/);
+});
+
+test("a flagged final milestone, not the last dated one, leads the panel", () => {
+  const m = buildM4Model(withDetails({ d: { final: true, time: "18:30", place: "Town hall" }, e: { time: "09:00", place: "Elsewhere" } }), { viewer: "guest" });
+  assert.equal(m.marks[m.finalIndex]?.id, "d");
+  assert.equal(m.panel.time, "Ceremony at 6:30pm");
+  assert.equal(m.panel.place, "Town hall");
+});
+
+test("other milestones carry their time and place on their row, before the note", () => {
+  const m = buildM4Model(withDetails({ c: { time: "12:30", place: "The kitchen", note: "Bring your appetite." } }), { viewer: "guest" });
+  const mark = m.marks.find((x) => x.id === "c")!;
+  assert.equal(mark.time, "12:30pm");
+  assert.equal(mark.detail, "12:30pm · The kitchen");
+  assert.equal(m.band.kind, "rows");
+  if (m.band.kind !== "rows") return;
+  const row = m.band.rows.find((r) => r.id === "c")!;
+  assert.equal(row.detail, "12:30pm · The kitchen");
+  assert.equal(row.note, "Bring your appetite.");
+  assert.match(row.sr, /12:30pm · The kitchen\. Bring your appetite\.$/);
+  const phone = phoneRows(m, false, false).find((r) => r.kind === "row" && r.mark.id === "c");
+  assert.ok(phone && phone.kind === "row" && phone.sub?.includes("12:30pm · The kitchen · Bring your appetite."));
+});
+
+test("a For you note shows where Master 4 shows it, to guests and the owner alike", () => {
+  const details = { d: { forYou: true, note: "Reply using the card in your invitation." } };
+  const guest = buildM4Model(withDetails(details), { viewer: "guest" });
+  const owner = buildM4Model(withDetails(details), { viewer: "owner" });
+  for (const m of [guest, owner]) {
+    assert.equal(m.forYou[0]?.note, "Reply using the card in your invitation.");
+    assert.equal(m.band.kind, "rows");
+    if (m.band.kind === "rows") assert.equal(m.band.rows.find((r) => r.id === "d")?.note, "Reply using the card in your invitation.");
+  }
+  assert.equal(guest.fyWord, "For you");
+  assert.equal(owner.fyWord, "For guests");
+  // A done milestone's note is not repeated in its spoken line.
+  const done = buildM4Model(withDetails({ a: { note: "Old news." } }), { viewer: "guest" });
+  assert.doesNotMatch(done.marks.find((x) => x.id === "a")!.sr, /Old news/);
+});
+
+test("a custom follow pitch from the old settings is kept", () => {
+  const m = buildM4Model(withDetails({}, "2026-07-16", { presentation: { pitch: "Hear when the photos are up." } } as Partial<AudienceTimelineDto>), { viewer: "guest" });
+  assert.equal(m.follow.pitch, "Hear when the photos are up.");
+});

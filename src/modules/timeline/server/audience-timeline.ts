@@ -126,15 +126,24 @@ const DEMO_OWNER_PUBLICATION: AudienceOwnerPublication = {
   qualifiedViewCount: 0,
   lastQualifiedViewAt: null,
   activeShareCount: 1,
-  items: REVIEW_TIMELINE_MILESTONES.map((milestone, sortOrder) => ({
-    publicId: milestone.publicId,
-    sourceRelation: milestone.sourceId,
-    title: milestone.title,
-    calendarDate: milestone.date,
-    state: milestone.state,
-    sortOrder,
-    divergedAt: null,
-  })),
+  // The same frozen presentation the review share serves, so the editor's
+  // phone preview and /s/[token] agree in review mode.
+  ...(DEMO_AUDIENCE_DTO.presentation ? { presentation: DEMO_AUDIENCE_DTO.presentation } : {}),
+  items: REVIEW_TIMELINE_MILESTONES.map((milestone, sortOrder) => {
+    const presentation = DEMO_AUDIENCE_DTO.sections
+      .flatMap((section) => section.items)
+      .find((item) => item.publicId === milestone.publicId)?.presentation;
+    return {
+      publicId: milestone.publicId,
+      sourceRelation: milestone.sourceId,
+      title: milestone.title,
+      calendarDate: milestone.date,
+      state: milestone.state,
+      sortOrder,
+      divergedAt: null,
+      ...(presentation ? { presentation } : {}),
+    };
+  }),
 };
 
 export async function connectSuiteWorkspace(

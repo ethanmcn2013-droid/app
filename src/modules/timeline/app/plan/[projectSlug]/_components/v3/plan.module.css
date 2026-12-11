@@ -1722,6 +1722,80 @@
   font-size: 13px;
 }
 
+/* Add time, place or a note: a quiet disclosure row, open when one is set. */
+.detailsToggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--v3-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.detailsToggle:hover > span:first-child {
+  text-decoration: underline;
+  text-decoration-color: var(--v3-border-strong);
+  text-underline-offset: 3px;
+}
+
+.detailsSummary {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+  color: var(--v3-text-2);
+}
+
+.detailsChevron {
+  flex: none;
+  margin-left: auto;
+  color: var(--v3-text-3);
+  transition: transform 0.15s var(--v3-ease);
+}
+
+.detailsToggle[aria-expanded="true"] .detailsChevron {
+  transform: rotate(180deg);
+}
+
+.detailsBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 2px 0 0 0;
+}
+
+.detailsBody[hidden] {
+  display: none;
+}
+
+.fieldTime {
+  width: 9.5em;
+}
+
+.fieldArea {
+  height: auto;
+  min-height: 60px;
+  padding: 8px 12px;
+  line-height: 1.45;
+  resize: vertical;
+  font-family: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detailsChevron {
+    transition: none;
+  }
+}
+
 .segmented {
   display: flex;
   padding: 2px;

@@ -529,3 +529,72 @@ test("E06.06 · the shared page's social preview carries no concealable value", 
   // Positive statement of the noindex posture, so a widening is loud.
   assert.ok(source.includes("robots: { index: false, follow: false"));
 });
+
+// ------------------------------------------- Master 4 milestone details ---
+
+test("M4 · private · the shared page never carries hidden milestones or private fields, only the shown milestones' details", async () => {
+  // Owner-entered details for three milestones: the shown ceremony, the
+  // hidden hen and the unselected budget. Written straight to the settings
+  // row, as a stale or hand-edited row would be.
+  const settings = {
+    presentation: { market: "wedding" },
+    items: {
+      [NODE_DATED]: { final: true, time: "14:00", place: "The Orchard · Ballinvale", note: "Ceremony starts on time." },
+      [NODE_HIDDEN]: { forYou: true, time: "20:00", place: "Secret cellar bar", note: "Do not tell Finn." },
+      [NODE_PRIVATE]: { place: "Dad's kitchen table", note: "Bring the spreadsheet." },
+    },
+  };
+  await run(`
+    INSERT INTO timeline_project_presentation (workspace_slug, project_slug, settings_json, updated_at)
+    VALUES ('${WORKSPACE_SLUG}', 'our-wedding', '${JSON.stringify(settings).replaceAll("'", "''")}', unixepoch())
+    ON CONFLICT(workspace_slug, project_slug) DO UPDATE SET settings_json = excluded.settings_json
+  `);
+  const publicationId = await audience.createAudiencePublication({
+    workspaceSlug: WORKSPACE_SLUG,
+    projectSlug: "our-wedding",
+    sourceAuthority: SOURCE_AUTHORITY,
+    label: "Our wedding",
+    audienceKind: "couple",
+    ownerDisplayLabel: "Mara and Finn",
+    primaryDateLabel: "The day",
+    primaryDate: "2027-06-19",
+    timezone: "Europe/Dublin",
+    selectedSourceIds: [NODE_DATED, NODE_UNDATED],
+  });
+  const token = await publish(publicationId);
+  const result = await audience.resolveAudienceTimeline(token);
+  assert.equal(result.kind, "ok");
+  if (result.kind !== "ok") return;
+
+  const items = result.dto.sections.flatMap((section) => section.items);
+  assert.deepEqual(items.map((item) => item.title).sort(), ["Find the dress", "The ceremony"]);
+  const ceremony = items.find((item) => item.title === "The ceremony");
+  // The shown milestone's details are public by design (Master 4 shows them).
+  assert.deepEqual(ceremony?.presentation, { final: true, time: "14:00", place: "The Orchard · Ballinvale", note: "Ceremony starts on time." });
+  for (const item of items) {
+    assert.ok(Object.keys(item).every((key) => ["publicId", "title", "date", "state", "presentation"].includes(key)));
+  }
+
+  const serialised = JSON.stringify(result.dto);
+  for (const forbidden of [
+    "The hen", "Secret cellar bar", "Do not tell Finn", "20:00",
+    "Agree the budget with Dad", "Dad's kitchen table", "Bring the spreadsheet",
+    NODE_DATED, NODE_HIDDEN, NODE_PRIVATE, NODE_UNDATED, WORKSPACE_SLUG,
+    "sourceWorkspaceId", "sourceRelation", "sourceDigest", "ownerUserId", "description", "assignee",
+  ]) {
+    assert.ok(!serialised.includes(forbidden), `the shared page leaked "${forbidden}"`);
+  }
+});
+
+test("M4 · the shared route renders the same Master 4 component as the owner's Preview", () => {
+  const page = readFileSync(new URL("../../../app/s/[token]/page.tsx", import.meta.url), "utf8");
+  const shell = readFileSync(new URL("../app/audience/shared-timeline-artifact.tsx", import.meta.url), "utf8");
+  const owner = readFileSync(new URL("../app/plan/[projectSlug]/_components/m4-owner-view.tsx", import.meta.url), "utf8");
+  assert.match(page, /<SharedTimelineArtifact timeline=\{result\.dto\}/);
+  assert.match(shell, /<M4Timeline\b/);
+  assert.match(shell, /viewer: "guest"/);
+  assert.match(owner, /<M4Timeline\b/);
+  // The public route keeps its no-store posture.
+  assert.match(page, /export const dynamic = "force-dynamic"/);
+  assert.match(page, /export const fetchCache = "force-no-store"/);
+});
