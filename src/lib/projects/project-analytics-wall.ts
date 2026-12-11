@@ -18,6 +18,7 @@ import {
   type ConsoleProjectInput,
   type ConsoleRow,
 } from "@/lib/projects/project-console";
+import { mostInClause } from "@/lib/projects/project-analytics";
 
 export type WallSort = "look" | "late" | "date" | "name";
 
@@ -128,9 +129,8 @@ export function buildWall(projects: readonly ConsoleProjectInput[], today: strin
   if (cards.length > 0 && withWeek.length === cards.length) {
     const done = withWeek.reduce((sum, card) => sum + card.week!.done, 0);
     const before = withWeek.reduce((sum, card) => sum + card.week!.before, 0);
-    const busiest = [...withWeek].sort((a, b) => b.week!.done - a.week!.done || a.name.localeCompare(b.name, "en"))[0]!;
     const lead = `${done} ${done === 1 ? "task" : "tasks"} finished across ${cards.length === 1 ? "this project" : "these projects"} in the last 7 days`;
-    const most = cards.length > 1 && busiest.week!.done > 0 ? `, most in ${busiest.name} (${busiest.week!.done})` : "";
+    const most = mostInClause(withWeek.map((card) => ({ name: card.name, count: card.week!.done })));
     weekLine = `${lead}${most}. The week before: ${before}.`;
   }
 
