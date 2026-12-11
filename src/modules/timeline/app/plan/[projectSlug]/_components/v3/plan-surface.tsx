@@ -98,6 +98,8 @@ export type PlanSurfaceProps = Readonly<{
   /** `?mode=edit` (the Milestones deep link) opens the first milestone's panel. */
   openFirstPanel: boolean;
   viewSwitch: ReactNode;
+  /** Back to the plan's Master 4 view. */
+  doneHref?: string;
 }>;
 
 export function PlanSurface(props: PlanSurfaceProps) {
@@ -124,10 +126,10 @@ export function PlanSurface(props: PlanSurfaceProps) {
     localOnly: props.reviewMode,
   });
   const { nodes } = edits;
-  const ordered = displayOrder(nodes);
+  const ordered = displayOrder(nodes, todayIso);
 
   const [selectedId, setSelectedId] = useState<string | null>(() =>
-    props.openFirstPanel ? (displayOrder(initialNodes)[0]?.id ?? null) : null,
+    props.openFirstPanel ? (displayOrder(initialNodes, todayIso)[0]?.id ?? null) : null,
   );
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [hoverId, setHoverId] = useState<string | null>(null);
@@ -358,7 +360,7 @@ export function PlanSurface(props: PlanSurfaceProps) {
       }
       if (isShortcutBlocked(event)) return;
       const inList = (event.target as HTMLElement | null)?.closest?.("[data-row-button]");
-      const list = displayOrder(nodesRef.current);
+      const list = displayOrder(nodesRef.current, todayIso);
       const activeId = selectedId ?? (inList ? inList.getAttribute("data-row-button") : null) ?? rovingId;
       const activeNode = activeId ? list.find((node) => node.id === activeId) : undefined;
       const step = (to: number) => {
@@ -505,7 +507,7 @@ export function PlanSurface(props: PlanSurfaceProps) {
       onRefresh={() => void edits.runAutoSync()}
       driftCount={canEdit ? nodes.filter((node) => node.driftDetected).length : 0}
       onJumpToDrift={() => {
-        const first = displayOrder(nodesRef.current).find((node) => node.driftDetected);
+        const first = displayOrder(nodesRef.current, todayIso).find((node) => node.driftDetected);
         if (first) {
           setCurrentId(first.id);
           focusRow(first.id);
@@ -551,6 +553,7 @@ export function PlanSurface(props: PlanSurfaceProps) {
         <PlanHeader
           planName={props.planName}
           viewSwitch={props.viewSwitch}
+          doneHref={props.doneHref}
           keyNode={key}
           todayIso={todayIso}
           counts={counts}

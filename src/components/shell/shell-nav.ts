@@ -203,8 +203,10 @@ export function crumbsForPath(pathname: string): Crumb[] {
   if (pathname === "/app/import") crumbs.push({ label: "Import" });
   if (pathname.startsWith("/app/task/")) crumbs.push({ label: "Task" });
   if (pathname.startsWith("/app/timeline/") && pathname !== "/app/timeline") {
+    // A plan's own page names it in its H1; a generic "Plan" crumb was a
+    // third name for one thing (founder QA, Dec 2026).
     const rest = pathname.slice("/app/timeline/".length).split("/")[0] ?? "";
-    crumbs.push({ label: rest === "audience" ? "Shared timelines" : "Plan" });
+    if (rest === "audience") crumbs.push({ label: "Shared timelines" });
   }
   return crumbs;
 }

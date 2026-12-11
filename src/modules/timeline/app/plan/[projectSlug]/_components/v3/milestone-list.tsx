@@ -90,7 +90,7 @@ export function MilestoneList({
   const [dropId, setDropId] = useState<string | null>(null);
   const dragId = useRef<string | null>(null);
 
-  const groups = groupPlanNodes(nodes);
+  const groups = groupPlanNodes(nodes, todayIso);
   const shown = nodes.filter((node) => !node.hidden);
   const allHidden = nodes.length > 0 && shown.length === 0;
   const hasError = (id: string) => Object.values(fieldStatus[id] ?? {}).some((status) => status?.kind === "error");
@@ -281,7 +281,7 @@ export function MilestoneList({
           <div key={group.key} className={styles.group}>
             <h3 id={`plan-group-${group.key}`} className={styles.groupHead}>
               {group.label}
-              <span className={styles.groupCount}>· {group.nodes.length}</span>
+              <GroupCount nodes={group.nodes} />
             </h3>
             {renderRows(group)}
             {canEdit && ADDABLE.has(group.key) ? (
@@ -313,7 +313,7 @@ export function MilestoneList({
                   >
                     <ChevronRight size={12} className={styles.foldChevron} />
                     {group.label}
-                    <span className={styles.groupCount}>· {group.nodes.length}</span>
+                    <GroupCount nodes={group.nodes} />
                   </button>
                   {isCollapsed ? null : renderRows(group)}
                 </div>
@@ -337,5 +337,17 @@ export function MilestoneList({
         </div>
       ) : null}
     </section>
+  );
+}
+
+/** A group's count speaks the same set as the header: what guests see, then how many are hidden. */
+function GroupCount({ nodes }: { nodes: readonly { hidden: boolean; audienceState: string }[] }) {
+  const cancelled = nodes.length > 0 && nodes.every((node) => node.audienceState === "cancelled");
+  const hidden = cancelled ? 0 : nodes.filter((node) => node.hidden).length;
+  return (
+    <span className={styles.groupCount}>
+      · {nodes.length - hidden}
+      {hidden > 0 ? ` · ${hidden} hidden` : ""}
+    </span>
   );
 }

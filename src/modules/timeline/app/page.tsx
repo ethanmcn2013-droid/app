@@ -1,9 +1,16 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { PortfolioView } from "@/components/app/portfolio/portfolio-view";
-import type { SwitcherOption, TimelineTabProject } from "@/components/app/portfolio/timeline-tabs";
+import { TimelineTabs, type SwitcherOption, type TimelineTabProject } from "@/components/app/portfolio/timeline-tabs";
 import { monogramOf } from "@/lib/projects/project-chooser";
-import { parseStatusFilter } from "@/lib/projects/project-portfolio";
+import { isDemoMode } from "@/lib/access-mode";
+import { PINNED_REVIEW_CALENDAR_FRAME } from "@/lib/calendar-frame";
+import { M4Overview, type OverviewProject } from "@/modules/timeline/components/m4/m4-overview";
+import { ownerProjectToTimelineDto } from "@/modules/timeline/lib/owner-artifact";
+import { demoProjectPresentation, demoWorkspace, weddingDemoWorkspace } from "@/modules/timeline/lib/roadmap/demo-data";
+import { master3Settings } from "@/modules/timeline/server/master3-settings";
+import type { Workspace } from "@/modules/timeline/server/db/timeline-schema";
+import { loadProjectCatalogAction } from "@/server/actions/project-catalog";
+import { resolveProjectForRoute } from "@/server/projects/route-authz";
 import { CreateProjectForm } from "@/modules/timeline/app/_components/create-project-form";
 import { getProjectEmptyCopy } from "@/modules/timeline/lib/onboarding/personalization";
 import { buildTimelineProjectHref } from "@/modules/timeline/lib/project-switcher-model";
@@ -12,8 +19,11 @@ import {
   requireUser,
   resolveTimelineContext,
 } from "@/modules/timeline/server/auth";
-import { getProjectsForWorkspace } from "@/modules/timeline/server/db/timeline-queries";
-import { loadProjectPortfolio } from "@/server/projects/project-portfolio";
+import {
+  getEffectiveNodesForWorkspace,
+  getProjectsForWorkspace,
+  getWorkspacesForUser,
+} from "@/modules/timeline/server/db/timeline-queries";
 import styles from "./_components/timeline-index.module.css";
 
 export const metadata = { title: "Timeline · Signal Studio" };
@@ -61,32 +71,33 @@ export default async function TimelineOwnerHome({
     requested.mode === "edit";
 
   if (!namesAPlan) {
-    const portfolio = await loadProjectPortfolio();
-    if (portfolio) {
-      const last = await lastPlanFor(userId, requestedWorkspaceId, requested.planningPeriodId?.trim());
-      return (
-        <PortfolioView
-          portfolio={portfolio}
-          openProjectId={requestedWorkspaceId ?? null}
-          tabProject={last?.project ?? null}
-          plans={last?.plans ?? []}
-          allHref={requestedWorkspaceId ? `/app/timeline?${new URLSearchParams({ workspaceId: requestedWorkspaceId })}` : "/app/timeline"}
-          search={{
-            zoom: requested.zoom,
-            group: requested.group,
-            sort: requested.sort,
-            status: parseStatusFilter(requested.status).size > 0 ? requested.status : undefined,
-            with: requested.with,
-          }}
-        />
-      );
-    }
+    const overview = await loadOverview(userId, requestedWorkspaceId);
+    const last = await lastPlanFor(userId, requestedWorkspaceId ?? overview.activeId ?? undefined, requested.planningPeriodId?.trim());
+    return (
+      <M4Overview
+        projects={overview.projects}
+        sample={isDemoMode()}
+        viewSwitch={
+          <TimelineTabs
+            current="all"
+            allHref={requestedWorkspaceId ? `/app/timeline?${new URLSearchParams({ workspaceId: requestedWorkspaceId })}` : "/app/timeline"}
+            project={last?.project ?? null}
+            sections={last ? [{ title: `Timelines in ${last.project.name}`, options: last.plans }] : []}
+          />
+        }
+      />
+    );
   }
 
-  const resolvedContext = requestedWorkspaceId
+  // A bare request names no Project: keep the one the reader has open (the
+  // active-Project cookie, through the same route boundary every page uses)
+  // rather than falling back to whichever Timeline sorts first.
+  const activeId = requestedWorkspaceId ? null : await activeProjectId();
+  const contextId = requestedWorkspaceId ?? activeId;
+  const resolvedContext = contextId
     ? await resolveTimelineContext(
         userId,
-        requestedWorkspaceId,
+        contextId,
         requested.planningPeriodId?.trim(),
       )
     : null;
@@ -143,6 +154,102 @@ export default async function TimelineOwnerHome({
       </div>
     </IndexCard>
   );
+}
+
+/** The Project the reader has open, from the active-Project cookie. Null when there is none or it cannot be proved. */
+async function activeProjectId(): Promise<string | null> {
+  try {
+    const decision = await resolveProjectForRoute(undefined);
+    return decision.kind === "ready" ? decision.workspaceId : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * All timelines: every Timeline the reader owns, each plan read through the
+ * same DTO and model the plan page uses, plus catalog Projects that have no
+ * Timeline yet. Reads only; nothing is provisioned from a render. The open
+ * Project comes first.
+ */
+async function loadOverview(userId: string, requestedWorkspaceId: string | undefined): Promise<{ projects: OverviewProject[]; activeId: string | null }> {
+  const activeId = requestedWorkspaceId ?? (await activeProjectId());
+  const demo = isDemoMode();
+  const now = demo ? new Date(PINNED_REVIEW_CALENDAR_FRAME.nowIso) : new Date();
+  let workspaces: Workspace[] = [];
+  try {
+    workspaces = demo ? [demoWorkspace, weddingDemoWorkspace] : await getWorkspacesForUser(userId);
+  } catch {
+    workspaces = [];
+  }
+  const projects: OverviewProject[] = await Promise.all(
+    workspaces.map(async (workspace) => {
+      const suiteId = workspace.suiteWorkspaceId ?? null;
+      // The review's state-coverage workspace has no suite id; it is addressed by slug.
+      const contextId = suiteId ?? (demo ? workspace.slug : null);
+      const [plans, nodes] = await Promise.all([
+        getProjectsForWorkspace(workspace.slug).catch(() => []),
+        getEffectiveNodesForWorkspace(workspace.slug).catch(() => []),
+      ]);
+      const planRows = await Promise.all(
+        plans.map(async (plan) => {
+          const planNodes = nodes.filter((node) => node.projectSlug === plan.slug);
+          let presentationSettings = demo ? demoProjectPresentation(plan.slug) : undefined;
+          if (!demo) {
+            try {
+              presentationSettings = await master3Settings.project(workspace.slug, plan.slug);
+            } catch {
+              presentationSettings = undefined;
+            }
+          }
+          const shown = planNodes.filter((node) => !node.hidden && node.audienceState !== "cancelled");
+          return {
+            key: `${workspace.slug}:${plan.slug}`,
+            href: buildTimelineProjectHref(plan.slug, { workspaceId: contextId ?? undefined }),
+            dto: ownerProjectToTimelineDto({ project: plan, workspace, nodes: planNodes, now, settings: { ownerDisplayLabel: null }, presentationSettings }),
+            hidden: planNodes.filter((node) => node.hidden && node.audienceState !== "cancelled").length,
+            undated: shown.filter((node) => !node.targetDate).length,
+          };
+        }),
+      );
+      return {
+        key: workspace.slug,
+        name: workspace.name,
+        monogram: monogramOf(workspace.name),
+        tileId: suiteId ?? workspace.slug,
+        active: Boolean(activeId && suiteId === activeId),
+        overviewHref: suiteId ? `/app/project?${new URLSearchParams({ workspaceId: suiteId })}` : null,
+        openHref: null,
+        plans: planRows,
+      };
+    }),
+  );
+  // Catalog Projects with no Timeline yet still appear, with a way in.
+  if (!demo) {
+    try {
+      const catalog = await loadProjectCatalogAction();
+      if (catalog.ok) {
+        const known = new Set(workspaces.map((workspace) => workspace.suiteWorkspaceId).filter(Boolean));
+        for (const row of catalog.catalog.rows) {
+          if (row.archived || !row.selectable || known.has(row.id)) continue;
+          projects.push({
+            key: `catalog:${row.id}`,
+            name: row.name,
+            monogram: row.monogram,
+            tileId: row.id,
+            active: row.id === activeId,
+            overviewHref: `/app/project?${new URLSearchParams({ workspaceId: row.id })}`,
+            openHref: `/app/timeline?${new URLSearchParams({ workspaceId: row.id, open: "project" })}`,
+            plans: [],
+          });
+        }
+      }
+    } catch {
+      // The catalog only adds Projects without a Timeline; a failure leaves the owned ones.
+    }
+  }
+  projects.sort((a, b) => Number(b.active) - Number(a.active));
+  return { projects, activeId };
 }
 
 /**
