@@ -52,7 +52,6 @@ const TIER_META: TierMeta[] = [
     paidTier: "workspace",
     features: [
       "Unlimited projects",
-      "Editing guest limit not yet published",
       "All three products, with one Home across them",
       "Recurring tasks and dates written in plain English",
     ],
