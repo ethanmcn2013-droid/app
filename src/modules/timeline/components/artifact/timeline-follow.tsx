@@ -4,15 +4,15 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type 
 import type { AudienceTimelineDto } from "../../lib/audience-timeline";
 import type { GuestTimelineServices } from "../../lib/master3-calendar";
 import { master3FollowCopy, master3FollowEmailError } from "./master3-follow-copy";
-import m3Styles from "./timeline-follow.module.css";
-import m4Styles from "./timeline-follow-m4.module.css";
+import styles from "./timeline-follow-m4.module.css";
 
 /**
- * Two looks, one behaviour. "m3" is the Master 3 artifact's pill. "m4" sits in
- * Master 4's Follow along column, which already says the pitch, so the
- * invitation line is left to the column and the field matches M4's own.
+ * Follow along, in Master 4's look. It sits in M4's Follow along column, which
+ * already says the pitch, so the invitation line is left to the column and the
+ * field matches M4's own. `variant` stays for callers; "m4" is the only look
+ * (Master 3's pill was removed with the Master 3 artifact).
  */
-export type TimelineFollowVariant = "m3" | "m4";
+export type TimelineFollowVariant = "m4";
 
 type State = "idle" | "pending" | "confirmed" | "unsubscribed" | "check_email" | "unknown";
 type Operation = "subscribe" | "resend" | "change_email" | "status" | "unsubscribe" | "undo";
@@ -68,8 +68,8 @@ export function TimelineFollow(props: FollowProps) {
   return props.shareToken ? <TimelineFollowBody key={props.shareToken} {...props} /> : null;
 }
 
-function TimelineFollowBody({ shareToken, timeline, className = "", compact = false, variant = "m3" }: FollowProps) {
-  const styles = variant === "m4" ? m4Styles : m3Styles, m4 = variant === "m4";
+function TimelineFollowBody({ shareToken, timeline, className = "", compact = false }: FollowProps) {
+  const m4 = true;
   const inputId = useId(), helpId = `${inputId}-help`, errorId = `${inputId}-error`;
   const input = useRef<HTMLInputElement>(null), pending = useRef<HTMLParagraphElement>(null);
   const following = useRef<HTMLParagraphElement>(null), undoButton = useRef<HTMLButtonElement>(null);
@@ -207,15 +207,13 @@ function TimelineFollowBody({ shareToken, timeline, className = "", compact = fa
   </section>;
 }
 
-export function TimelineFollowAction({ endpoint, undoEndpoint, linkKey, proof, label, actionLabel, inline = false, timeline, variant = "m3" }: {
+export function TimelineFollowAction({ endpoint, undoEndpoint, linkKey, proof, label, actionLabel, inline = false }: {
   endpoint: string; undoEndpoint?: string; linkKey?: string; proof?: string; label: string; actionLabel: string; inline?: boolean; timeline?: AudienceTimelineDto; variant?: TimelineFollowVariant;
 }) {
-  const styles = variant === "m4" ? m4Styles : m3Styles;
   const [busy, setBusy] = useState(false), [message, setMessage] = useState(""), [done, setDone] = useState(false);
   const [undo, setUndo] = useState<Undo | null>(null), [clock, setClock] = useState(() => Date.now());
   const busyNow = useRef(false), undoButton = useRef<HTMLButtonElement>(null), status = useRef<HTMLParagraphElement>(null), currentLabel = useRef<HTMLParagraphElement>(null);
   const focusAfterRender = useCommittedFocus();
-  const copy = master3FollowCopy(timeline);
   useEffect(() => {
     if (!undo) return;
     const timer = setInterval(() => {
@@ -251,7 +249,6 @@ export function TimelineFollowAction({ endpoint, undoEndpoint, linkKey, proof, l
     {inline ? !done ? <p ref={currentLabel} tabIndex={-1}>{label}</p> : null : <><h1>{label}</h1>{!done ? <p>Choose the button below to confirm this change.</p> : null}</>}
     {!done ? <button disabled={busy} onClick={() => void submit()}>{busy ? "Saving..." : actionLabel}</button> : null}
     {undo && undoEndpoint && clock < undo.until ? <button ref={undoButton} disabled={busy} onClick={() => void submit(true)}>Undo</button> : null}
-    {inline && !done && timeline && variant !== "m4" ? <p className={styles.caption}>{copy.nextEmail}</p> : null}
     <p ref={status} tabIndex={-1} role="status" aria-live="polite">{message}</p>
   </Tag>;
 }

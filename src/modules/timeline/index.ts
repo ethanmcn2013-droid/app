@@ -7,11 +7,8 @@
  * from outside the module (check-module-boundaries.mjs enforces this).
  */
 export { default as TimelineHome } from "./app/page";
+export { M4Timeline, type M4TimelineProps } from "./components/m4/m4-timeline";
 export {
-  TimelineArtifact,
   TimelinePhonePreview,
-  buildTimelineArtifactModel,
-  buildTimelineCountdown,
-  type TimelineArtifactProps,
   type TimelinePhonePreviewProps,
-} from "./components/artifact";
+} from "./components/artifact/timeline-phone-preview";

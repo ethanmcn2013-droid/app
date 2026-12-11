@@ -1,6 +1,6 @@
 # Master 3 component capture harness
 
-This development-only harness renders the **actual TimelineArtifact**, its model and its styles from the admitted App source. `fixtures.json` contains invented Master 3 design data:16 Final scenarios with144date rows, no real Project IDs, no real account, ambient DB, provider call or publication. The notice sits outside the artifact. No DC code, replacement UI or fabricated following/confirmation result is used.
+This development-only harness renders the **actual M4Timeline** (Master 4), its model and its styles from the admitted App source. `fixtures.json` contains invented Master 3 design data:16 Final scenarios with144date rows, no real Project IDs, no real account, ambient DB, provider call or publication. The notice sits outside the artifact. No DC code, replacement UI or fabricated following/confirmation result is used.
 
 Preparation commands (no browser):
 
