@@ -52,7 +52,7 @@ export function ProjectPeek(props: ProjectPeekProps) {
   return createPortal(<PeekFrame {...props} />, document.body);
 }
 
-function PeekFrame({ row, stats, facts, today, position, isOpenProject, hrefFor, filesHref, onStep, onGo, onClose }: ProjectPeekProps) {
+function PeekFrame({ row, stats, facts, today, position, hrefFor, filesHref, onStep, onGo, onClose }: ProjectPeekProps) {
   const ref = useRef<HTMLElement | null>(null);
   // The latest close, so the effect below runs once per opening and does not
   // pull focus back each time the page re-renders.
@@ -153,7 +153,7 @@ function PeekFrame({ row, stats, facts, today, position, isOpenProject, hrefFor,
           <div className={styles.headActions}>
             {row.selectable ? (
               <a href={hrefFor(row.id, "project")} className={styles.openButton} onClick={go("project")}>
-                {isOpenProject ? "See its overview" : "Open"}
+                Open
               </a>
             ) : null}
             <button type="button" className={styles.close} aria-label="Close" title="Close (Esc)" onClick={onClose}>

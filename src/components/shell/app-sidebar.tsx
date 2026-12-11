@@ -22,7 +22,8 @@ import { useSuiteContext } from "@/components/app/use-suite-context";
 import { withSuiteContext } from "@/lib/suite-context";
 import { loadSidebarProjectsAction } from "@/server/actions/sidebar-projects";
 import type { ChooserRow } from "@/lib/projects/project-chooser";
-import { buildProjectUrl } from "@/lib/projects/project-url";
+import { buildProjectUrl, withActiveProject } from "@/lib/projects/project-url";
+import { PROJECT_APP_PATH, PROJECTS_ARCHIVED_ANCHOR } from "@/lib/product-urls";
 import { SIDEBAR_MARK_LABEL, type SidebarProjectMark } from "@/lib/projects/sidebar-mark";
 import { ShellIcon } from "./shell-icons";
 import { useFaviconBadge } from "./favicon-badge";
@@ -202,11 +203,20 @@ export function AppSidebar({
       // A plain click goes through the guarded switch (it holds unsaved
       // work); a new-tab click follows the link.
       if (!activeProject || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      // Already the active Project: nothing to switch, so the link just
+      // goes to its page.
+      if (row.id === currentProjectId) return;
       event.preventDefault();
       activeProject.selectProject(row.project, { surface: "project" });
     },
-    [activeProject, setMobileOpen],
+    [activeProject, setMobileOpen, currentProjectId],
   );
+
+  // The list's archived section, on the Project already open so the list
+  // does not have to redirect (and drop the anchor) to name one.
+  const archivedHref = currentProjectId
+    ? withActiveProject(`${PROJECT_APP_PATH}#${PROJECTS_ARCHIVED_ANCHOR}`, currentProjectId)
+    : `${PROJECT_APP_PATH}#${PROJECTS_ARCHIVED_ANCHOR}`;
 
   const count = (value: number, noun: string) =>
     value > 0 ? (
@@ -221,7 +231,7 @@ export function AppSidebar({
     const sidebarIcon = SIDEBAR_ICON[destination.icon];
     const projectSurface = destination.id === "tasks" ? { surface: "tasks" as const }
       : destination.id === "timeline" ? { surface: "timeline" as const }
-          : destination.id === "projects" ? { surface: "project" as const }
+          : destination.id === "projects" ? { surface: "projects" as const }
             : null;
     // Keep the V2 emitter intact for its period/filter context. Readable names
     // are added only when the active Project is the verified V3 route target.
@@ -419,7 +429,7 @@ export function AppSidebar({
                 ) : null}
               </>,
               <>
-                <SidebarIntentLink href="/app/project#archived-projects" aria-label="Archived projects" title="Archived projects" onClick={() => setMobileOpen(false)}>
+                <SidebarIntentLink href={archivedHref} aria-label="Archived projects" title="Archived projects" onClick={() => setMobileOpen(false)}>
                   <ShellIcon.archive size={13} />
                 </SidebarIntentLink>
                 <SidebarIntentLink href="/app/project" aria-label="All projects" title="All projects" onClick={() => setMobileOpen(false)}>

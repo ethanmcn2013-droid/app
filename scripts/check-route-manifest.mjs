@@ -42,6 +42,9 @@ const MANIFEST = [
   "app/import",
   "app/inbox",
   "app/my-tasks",
+  // One Project's page, and the plural address that redirects to the list.
+  "app/project/overview",
+  "app/projects",
   "app/settings",
   // The retired briefing's addresses survive only as redirects to Home.
   "app/home/briefing/[[...rest]]",

@@ -34,7 +34,9 @@ import { getCurrentUser } from "@/server/auth";
 import { getUserPreferences } from "@/server/db/preferences";
 import { isDemoMode } from "@/lib/access-mode";
 import { loadProjectCatalogAction } from "@/server/actions/project-catalog";
-import type { ConsoleHubFacts } from "@/lib/projects/project-console";
+import type { ChooserRow } from "@/lib/projects/project-chooser";
+import type { ConsoleFacts, ConsoleHubFacts } from "@/lib/projects/project-console";
+import { parseProjectColorIndex, projectColorMetaKey, type ProjectColorIndex } from "@/lib/projects/project-appearance";
 import { demoConsoleFacts, readConsoleFactsWith, validTimeZone } from "@/server/projects/project-console-facts";
 import {
   projectColumnsMetaKey,
@@ -140,5 +142,45 @@ export async function loadProjectHub(openProjectId: string): Promise<ProjectHub 
     truncated: result.catalog.truncated,
     statsUnavailable,
     console: consoleFacts,
+  };
+}
+
+/**
+ * What one Project's page reads beyond its overview (11 Dec 2026): the
+ * caller's catalog row for it (role, monogram, archived), its dot colour, and
+ * the Console facts for that one id (dated milestones, owner, next big date).
+ *
+ * The id must already be authorized by the route (`resolveProjectForRoute`);
+ * the catalog row is looked up from the caller's own membership list, so a
+ * foreign id finds nothing. Never throws: each part may fail without taking
+ * the page with it, and a part that failed is null, not empty.
+ */
+export type ProjectPageFacts = Readonly<{
+  row: ChooserRow | null;
+  colorIndex: ProjectColorIndex | null;
+  facts: ConsoleFacts | null;
+  /** Today in the reader's time zone, when the facts read said. */
+  today: string | null;
+}>;
+
+export async function loadProjectPageFacts(projectId: string): Promise<ProjectPageFacts> {
+  const [catalogRead, colorRead, factsRead] = await Promise.allSettled([
+    loadProjectCatalogAction(),
+    isDemoMode()
+      ? Promise.resolve(null)
+      : db
+          .select({ value: meta.value })
+          .from(meta)
+          .where(inArray(meta.key, [projectColorMetaKey(projectId)]))
+          .then((rows) => parseProjectColorIndex(rows[0]?.value)),
+    isDemoMode() ? Promise.resolve(demoConsoleFacts(projectId)) : readConsoleFacts([projectId]),
+  ]);
+  const catalog = catalogRead.status === "fulfilled" && catalogRead.value.ok ? catalogRead.value.catalog : null;
+  const hub = factsRead.status === "fulfilled" ? factsRead.value : null;
+  return {
+    row: catalog?.rows.find((row) => row.id === projectId) ?? null,
+    colorIndex: colorRead.status === "fulfilled" ? colorRead.value : null,
+    facts: hub?.byProject[projectId] ?? null,
+    today: hub?.today ?? null,
   };
 }

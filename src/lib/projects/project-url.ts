@@ -20,6 +20,8 @@ import {
   HOME_APP_PATH,
   PRODUCT_APP_PATHS,
   PROJECT_APP_PATH,
+  PROJECT_PAGE_PATH,
+  SETTINGS_APP_PATH,
   TASKS_VIEW_PATHS,
   YOUR_WORK_APP_PATH,
   type TasksViewId,
@@ -56,11 +58,22 @@ const LOCAL_PROJECT_ID_SURFACES: readonly string[] = [YOUR_WORK_APP_PATH];
  * `your-work` is present because `src/app/api/suite-context/route.ts:23` makes
  * it the sole destination of every inbound suite link today. Omitting it would
  * mean the one destination production actually uses could not be expressed.
+ *
+ * `project` is one Project's own page (11 Dec 2026); `projects` is the list of
+ * every Project, which is where it used to point. A Timeline destination with
+ * `plan: "primary"` opens that Project's plan rather than All projects.
+ *
+ * `settings` lands on Settings. Settings reads its Project ambiently, from the
+ * cookie this switch has just written, so its content and the URL's Project
+ * agree by construction; the page refuses (redirects to the bare address) any
+ * `workspaceId` that is not the one it resolved.
  */
 export type ProjectDestination =
   | Readonly<{ surface: "tasks"; view?: TasksViewId }>
-  | Readonly<{ surface: "timeline"; timelineSlug?: string; mode?: "view" | "edit" }>
+  | Readonly<{ surface: "timeline"; timelineSlug?: string; mode?: "view" | "edit"; plan?: "primary" }>
   | Readonly<{ surface: "project" }>
+  | Readonly<{ surface: "projects" }>
+  | Readonly<{ surface: "settings" }>
   | Readonly<{ surface: "home" }>
   | Readonly<{ surface: "your-work" }>;
 
@@ -68,6 +81,8 @@ export const PROJECT_DESTINATION_SURFACES = [
   "tasks",
   "timeline",
   "project",
+  "projects",
+  "settings",
   "home",
   "your-work",
 ] as const;
@@ -102,14 +117,21 @@ export function parseProjectDestination(value: unknown): ProjectDestination | nu
       }
       const mode = input.mode;
       if (mode !== undefined && mode !== "view" && mode !== "edit") return null;
+      const plan = input.plan;
+      if (plan !== undefined && plan !== "primary") return null;
       return {
         surface: "timeline",
         ...(typeof slug === "string" ? { timelineSlug: slug } : {}),
         ...(mode === "view" || mode === "edit" ? { mode } : {}),
+        ...(plan === "primary" ? { plan } : {}),
       };
     }
     case "project":
       return { surface: "project" };
+    case "projects":
+      return { surface: "projects" };
+    case "settings":
+      return { surface: "settings" };
     case "home":
       return { surface: "home" };
     case "your-work":
@@ -128,7 +150,11 @@ function destinationPath(destination: ProjectDestination): string {
         ? `${PRODUCT_APP_PATHS.timeline}/${encodeURIComponent(destination.timelineSlug)}`
         : PRODUCT_APP_PATHS.timeline;
     case "project":
+      return PROJECT_PAGE_PATH;
+    case "projects":
       return PROJECT_APP_PATH;
+    case "settings":
+      return SETTINGS_APP_PATH;
     case "home":
       return HOME_APP_PATH;
     case "your-work":
@@ -140,8 +166,13 @@ function destinationLocalParams(destination: ProjectDestination): [string, strin
   switch (destination.surface) {
     case "timeline":
       // "view" is the default and stays out of the URL, matching the Timeline
-      // product's existing href builder.
-      return destination.mode === "edit" ? [["mode", "edit"]] : [];
+      // product's existing href builder. `open=project` is the Timeline
+      // index's own request for a Project's primary plan (its All projects
+      // rows emit it); a named plan already is one, so it is not repeated.
+      return [
+        ...(destination.mode === "edit" ? [["mode", "edit"] as [string, string]] : []),
+        ...(destination.plan === "primary" && !destination.timelineSlug ? [["open", "project"] as [string, string]] : []),
+      ];
     default:
       return [];
   }
@@ -167,6 +198,16 @@ export function buildProjectUrl(
     params.set(key, value);
   }
   return `${destinationPath(destination)}?${params.toString()}`;
+}
+
+/** One Project's own page. */
+export function projectPageUrl(projectId: ProjectId, projectName?: string): string {
+  return buildProjectUrl({ surface: "project" }, projectId, projectName);
+}
+
+/** One Project's primary plan on Timeline, never All projects. */
+export function projectPlanUrl(projectId: ProjectId): string {
+  return buildProjectUrl({ surface: "timeline", plan: "primary" }, projectId);
 }
 
 export function readableProjectName(name?: string): string {

@@ -1,3 +1,4 @@
+import { PROJECT_PAGE_PATH } from "@/lib/product-urls";
 import { notFound } from "next/navigation";
 import { latestPublicationForProject } from "@/modules/timeline/app/audience/project-publications";
 import { PlanSurface } from "@/modules/timeline/app/plan/[projectSlug]/_components/v3/plan-surface";
@@ -197,7 +198,7 @@ export default async function TimelineProjectPage({
   const editing = requested.mode === "edit" || requested.view === "edit";
   const suiteProjectId = context?.workspaceId ?? workspace.suiteWorkspaceId ?? null;
   const tasksHref = suiteProjectId ? `/app/tasks?${new URLSearchParams({ workspaceId: suiteProjectId })}` : "/app/tasks";
-  const overviewHref = suiteProjectId ? `/app/project?${new URLSearchParams({ workspaceId: suiteProjectId })}` : null;
+  const overviewHref = suiteProjectId ? `${PROJECT_PAGE_PATH}?${new URLSearchParams({ workspaceId: suiteProjectId })}` : null;
   const allHref = suiteProjectId ? `/app/timeline?${new URLSearchParams({ workspaceId: suiteProjectId })}` : "/app/timeline";
 
   // One clock: review reads the pinned suite calendar frame; production reads

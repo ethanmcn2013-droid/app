@@ -428,7 +428,7 @@ function Row({
             : { id: "nudge", label: `Nudge ${row.nudge.who}`, hint: `A reminder about: ${row.nudge.title}`, run: () => onNudge(row) },
       );
     }
-    items.push({ id: "open", label: isOpen ? "Show a summary" : "Open the project", hint: isOpen ? "Open now" : undefined, run: () => onGo(row.id, "project") });
+    items.push({ id: "open", label: "Open the project", hint: isOpen ? "Your current project" : undefined, run: () => onGo(row.id, "project") });
     items.push({ id: "tasks", label: "Open its tasks", hint: row.open === 0 ? "Nothing open" : `${row.open} open`, run: () => onGo(row.id, "tasks") });
     items.push({ id: "timeline", label: "See the timeline", hint: "Big dates and tasks in time", run: () => onGo(row.id, "timeline") });
   }
@@ -466,7 +466,7 @@ function Row({
           onClick={peekOrOpen}
           aria-current={isOpen ? "true" : undefined}
           aria-haspopup={onPeek ? "dialog" : undefined}
-          aria-label={`${row.name}. ${row.markLabel}. ${onPeek ? "Show a summary" : "Open the project"}${isOpen ? ". Open now" : ""}`}
+          aria-label={`${row.name}. ${row.markLabel}. ${onPeek ? "Show a summary" : "Open the project"}${isOpen ? ". Your current project" : ""}`}
         >
           {nameBlock}
         </a>
@@ -488,7 +488,7 @@ function Row({
             <span className={c.cellLabel}>Lead</span>
             <span className={c.leadName}>{row.lead.name}</span>
           </span>
-          <span className={c.leadCaption}>{row.lead.caption}</span>
+          {row.lead.caption ? <span className={c.leadCaption}>{row.lead.caption}</span> : null}
         </span>
       </div>
       <div className={c.actions}>
@@ -499,9 +499,9 @@ function Row({
                 Opening…
               </span>
             ) : (
-              <a href={hrefFor(row.id, "project")} className={c.openBtn} tabIndex={tabIndex} onClick={open} aria-label={isOpen ? `${row.name}, open now: show a summary` : `Open ${row.name}`}>
-                {isOpen ? "Viewing" : "Open"}
-                {isOpen ? null : <Arrow />}
+              <a href={hrefFor(row.id, "project")} className={c.openBtn} tabIndex={tabIndex} onClick={open} aria-label={`Open ${row.name}`}>
+                Open
+                <Arrow />
               </a>
             )}
             <RowMenu items={items} label={`More for ${row.name}`} tabIndex={tabIndex} />

@@ -1,3 +1,4 @@
+import { PROJECT_PAGE_PATH } from "@/lib/product-urls";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -89,7 +90,7 @@ export default async function AudienceTimelineManagerPage({
   const suiteProjectId = context?.workspaceId ?? workspace.suiteWorkspaceId ?? workspace.slug;
   const overviewHref =
     context?.workspaceId ?? workspace.suiteWorkspaceId
-      ? `/app/project?${new URLSearchParams({ workspaceId: suiteProjectId })}`
+      ? `${PROJECT_PAGE_PATH}?${new URLSearchParams({ workspaceId: suiteProjectId })}`
       : null;
   const projectLine = (
     <>

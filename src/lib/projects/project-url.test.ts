@@ -36,7 +36,10 @@ test("every V3 destination carries workspaceId and no V2 vocabulary", () => {
     { surface: "tasks", view: "calendar" },
     { surface: "timeline" },
     { surface: "timeline", timelineSlug: "our-day", mode: "edit" },
+    { surface: "timeline", plan: "primary" },
     { surface: "project" },
+    { surface: "projects" },
+    { surface: "settings" },
     { surface: "home" },
     { surface: "your-work" },
   ];
@@ -77,7 +80,19 @@ test("the canonical routes match the locked URL contract", () => {
     buildProjectUrl({ surface: "timeline", mode: "view" }, A),
     "/app/timeline?workspaceId=ws-a",
   );
-  assert.equal(buildProjectUrl({ surface: "project" }, A), "/app/project?workspaceId=ws-a");
+  // One Project's page, and the list of every Project, are different places.
+  assert.equal(buildProjectUrl({ surface: "project" }, A), "/app/project/overview?workspaceId=ws-a");
+  assert.equal(buildProjectUrl({ surface: "projects" }, A), "/app/project?workspaceId=ws-a");
+  assert.equal(buildProjectUrl({ surface: "settings" }, A), "/app/settings?workspaceId=ws-a");
+  // A Project's own plan, not All projects; a named plan is already one.
+  assert.equal(
+    buildProjectUrl({ surface: "timeline", plan: "primary" }, A),
+    "/app/timeline?workspaceId=ws-a&open=project",
+  );
+  assert.equal(
+    buildProjectUrl({ surface: "timeline", timelineSlug: "our-day", plan: "primary" }, A),
+    "/app/timeline/our-day?workspaceId=ws-a",
+  );
   assert.equal(buildProjectUrl({ surface: "home" }, A), "/app/home?workspaceId=ws-a");
   assert.equal(
     buildProjectUrl({ surface: "your-work" }, A),
@@ -92,6 +107,9 @@ test("the destination allowlist refuses anything it does not name", () => {
   assert.equal(parseProjectDestination({ surface: "tasks", view: "gantt" }), null);
   assert.equal(parseProjectDestination({ surface: "notes", view: "inbox" }), null);
   assert.equal(parseProjectDestination({ surface: "timeline", mode: "delete" }), null);
+  assert.equal(parseProjectDestination({ surface: "timeline", plan: "../evil" }), null);
+  assert.equal(parseProjectDestination({ surface: "settings", tab: "danger" })?.surface, "settings");
+  assert.deepEqual(parseProjectDestination({ surface: "timeline", plan: "primary" }), { surface: "timeline", plan: "primary" });
   // An open-redirect attempt has no shape the allowlist accepts.
   assert.equal(
     parseProjectDestination({ surface: "timeline", timelineSlug: "../../evil" }),

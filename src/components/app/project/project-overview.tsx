@@ -17,6 +17,11 @@
  * Styling is Tailwind over v3 tokens rather than a CSS module: the
  * wedding-date browser check bundles this file standalone with no CSS output.
  *
+ * With `page` set it is one Project's own page (11 Dec 2026): a way back to
+ * the list, the viewer's role said once, a Files view, the next milestone on
+ * a compact rail, a calm prompt to wrap the Project once every task is done,
+ * and an honest first-run state for a Project with nothing in it yet.
+ *
  * Resources block is intentionally absent: resources are per-task in this
  * schema (task_id is NOT NULL on the resources table). There is no
  * project-level resource listing action.
@@ -36,6 +41,8 @@ import {
 } from "@/lib/projects/project-hub";
 import { StatusDot, STATUS_PILL_BASE, STATUS_TONE_CLASS, STATUS_TONE_TEXT } from "./project-status-pill";
 import { WeddingDateForm } from "./wedding-date-form";
+import { ProjectNextMilestone } from "./project-next-milestone";
+import { projectCounts, projectPhase, type ProjectPlan } from "@/lib/projects/project-page";
 import {
   setProjectStatusAction,
   setProjectTargetDateAction,
@@ -285,6 +292,28 @@ export type ProjectOverviewLinks = Readonly<{
   timeline: string;
   addTask: string;
   task: (taskId: string) => string;
+  /** This Project's files. The page view only. */
+  files?: string;
+  /** This Project's members in Settings. */
+  invite?: string;
+}>;
+
+/** What only the Project's own page shows. */
+export type ProjectPageExtras = Readonly<{
+  /** The list of every Project, for the way back. */
+  listHref: string;
+  /** "You own this": the viewer's role, said once. */
+  roleLabel: string | null;
+  /** The owner's name when it is someone else. */
+  ownerName: string | null;
+  /** Dated milestones on Master 4's rules; null when none could be read. */
+  plan: ProjectPlan | null;
+  /** The day the plan was measured against, `YYYY-MM-DD`. */
+  today: string;
+  /** Archived Projects open read-only (ADR 0001 §5). */
+  archived: boolean;
+  /** Told after the Project is wrapped or reopened, for a toast. */
+  onWrapChange?: (wrapped: boolean) => void;
 }>;
 
 const PLAIN_LINKS: ProjectOverviewLinks = {
@@ -301,6 +330,7 @@ export function ProjectOverview({
   monogram,
   links = PLAIN_LINKS,
   onDeclaredChange,
+  page,
 }: {
   data: ProjectOverviewData;
   /** 1 when the overview is the page; 2 below the Projects index. */
@@ -311,6 +341,8 @@ export function ProjectOverview({
   links?: ProjectOverviewLinks;
   /** Lets the index card above mirror a status or date the owner just set. */
   onDeclaredChange?: (next: ProjectDeclaredState) => void;
+  /** Set on the Project's own page; absent where the overview sits elsewhere. */
+  page?: ProjectPageExtras;
 }) {
   const [status, setStatus] = useState<ProjectStatus>(data.declaredStatus);
   const [targetDate, setTargetDate] = useState<string | null>(data.targetDate);
@@ -318,10 +350,18 @@ export function ProjectOverview({
   const [datePending, startDateTransition] = useTransition();
 
   function handleSetStatus(s: ProjectStatus) {
+    const before = status;
     setStatus(s);
     onDeclaredChange?.({ status: s, targetDate });
     startStatusTransition(async () => {
-      await setProjectStatusAction(s, data.workspaceId);
+      try {
+        await setProjectStatusAction(s, data.workspaceId);
+        if ((s === "complete") !== (before === "complete")) page?.onWrapChange?.(s === "complete");
+      } catch {
+        // Nothing was saved: show what is true again.
+        setStatus(before);
+        onDeclaredChange?.({ status: before, targetDate });
+      }
     });
   }
 
@@ -334,7 +374,9 @@ export function ProjectOverview({
   }
 
   // No program views (founder, 24 Sep 2026): Details names the project only.
-  const { taskStats, members, milestones, recentEvents, isOwner } = data;
+  const { taskStats, members, milestones, recentEvents } = data;
+  // An archived Project opens read-only: nothing on it can be changed here.
+  const isOwner = data.isOwner && !page?.archived;
 
   // Mount-stable clock: the React Compiler forbids impure calls in render.
   // Review mode pins it to the fixture's day so every surface agrees.
@@ -346,7 +388,13 @@ export function ProjectOverview({
     { key: "overview", label: "Overview", href: null, icon: <ShellIcon.overview size={14} /> },
     { key: "tasks", label: "Tasks", href: links.tasks, icon: <ShellIcon.tasks size={14} /> },
     { key: "timeline", label: "Timeline", href: links.timeline, icon: <ShellIcon.timeline size={14} /> },
+    ...(links.files ? [{ key: "files", label: "Files", href: links.files, icon: <ShellIcon.files size={14} /> }] : []),
   ];
+  const inviteHref = links.invite ?? "/app/settings";
+  const counts = projectCounts(taskStats);
+  const phase = page
+    ? projectPhase({ total: taskStats.total, complete: taskStats.complete, status, milestones: page.plan?.counts.total ?? milestones.length })
+    : null;
 
   // Owner first, then everyone else in the order the server returned.
   const sortedMembers = [...members].sort((a, b) =>
@@ -367,6 +415,15 @@ export function ProjectOverview({
     <article aria-labelledby={titleId} className="@container min-w-0">
       {/* Header */}
       <header>
+        {page ? (
+          <Link
+            href={page.listHref}
+            className="mb-3 inline-flex items-center gap-1 rounded-[var(--v3-radius-sm)] text-[12.5px] font-medium text-[color:var(--v3-text-3)] transition-colors hover:text-[color:var(--v3-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--v3-accent)]"
+          >
+            <ShellIcon.chevronLeft size={14} />
+            Projects
+          </Link>
+        ) : null}
         {titleLevel === 2 ? (
           <p className="mb-3 text-[12px] font-medium text-[color:var(--v3-text-3)]">Project overview</p>
         ) : null}
@@ -390,6 +447,22 @@ export function ProjectOverview({
             >
               {data.displayName}
             </Title>
+            {page && (page.roleLabel || page.ownerName || page.archived) ? (
+              <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[12.5px] text-[color:var(--v3-text-3)]">
+                {[
+                  page.archived ? "Archived, read-only" : null,
+                  page.roleLabel,
+                  page.ownerName ? `Owner ${page.ownerName}` : null,
+                ]
+                  .filter(Boolean)
+                  .map((part, index) => (
+                    <span key={part} className="inline-flex items-center gap-2">
+                      {index > 0 ? <span aria-hidden="true">·</span> : null}
+                      {part}
+                    </span>
+                  ))}
+              </p>
+            ) : null}
             {data.purpose ? (
               <p className="mt-1 max-w-[72ch] text-[13.5px] leading-relaxed text-[color:var(--v3-text-2)]">
                 {data.purpose}
@@ -446,6 +519,35 @@ export function ProjectOverview({
             />
           ) : null}
 
+          {page && phase === "ready-to-wrap" && !page.archived ? (
+            <WrapPrompt
+              name={data.displayName}
+              total={counts.total}
+              canWrap={isOwner}
+              pending={statusPending}
+              headingLevel={titleLevel === 1 ? 2 : 3}
+              onWrap={() => handleSetStatus("complete")}
+            />
+          ) : null}
+          {page && phase === "wrapped" ? (
+            <WrappedNote
+              canReopen={isOwner}
+              pending={statusPending}
+              onReopen={() => handleSetStatus(null)}
+            />
+          ) : null}
+
+          {page && phase === "empty" ? (
+            <FirstRun
+              name={data.displayName}
+              addTaskHref={links.addTask}
+              timelineHref={links.timeline}
+              inviteHref={inviteHref}
+              canEdit={!page.archived}
+              headingLevel={titleLevel === 1 ? 2 : 3}
+            />
+          ) : (
+          <>
           {/* Progress */}
           <section aria-label="Task progress" className={CARD}>
             <div className={CARD_HEAD}>
@@ -485,8 +587,8 @@ export function ProjectOverview({
               ) : (
                 <dl className="mt-4 grid grid-cols-3 overflow-hidden rounded-[var(--v3-radius)] border border-[color:var(--v3-border)]">
                   <ProgressStat label="Open" value={open} />
-                  <ProgressStat label="Overdue" value={taskStats.overdue} danger={taskStats.overdue > 0} />
-                  <ProgressStat label="No date" value={taskStats.undated} />
+                  <ProgressStat label="Late" value={counts.late} danger={counts.late > 0} />
+                  <ProgressStat label="Done" value={counts.done} />
                 </dl>
               )}
             </div>
@@ -495,7 +597,15 @@ export function ProjectOverview({
             </p>
           </section>
 
-          {/* Milestones */}
+          {/* Milestones: the page shows the next one on a rail */}
+          {page ? (
+            <ProjectNextMilestone
+              plan={page.plan}
+              planHref={links.timeline}
+              taskHref={links.task}
+              headingLevel={titleLevel === 1 ? 2 : 3}
+            />
+          ) : (
           <section aria-label="Milestones" className={CARD}>
             <div className={CARD_HEAD}>
               <CardTitle className={CARD_TITLE}>
@@ -535,6 +645,7 @@ export function ProjectOverview({
               </ul>
             )}
           </section>
+          )}
 
           {/* Recent activity */}
           <section aria-label="Recent activity" className={CARD}>
@@ -562,6 +673,8 @@ export function ProjectOverview({
               </ul>
             )}
           </section>
+          </>
+          )}
         </div>
 
         <aside className="flex min-w-0 flex-col gap-5" aria-label="Team and details">
@@ -577,7 +690,7 @@ export function ProjectOverview({
               <p className={EMPTY}>
                 No members yet.{" "}
                 <Link
-                  href="/app/settings"
+                  href={inviteHref}
                   className="font-medium text-[color:var(--v3-text-2)] underline underline-offset-2 transition-colors hover:text-[color:var(--v3-text)]"
                 >
                   Invite someone
@@ -607,7 +720,7 @@ export function ProjectOverview({
                   ))}
                 </ul>
                 <div className="border-t border-[color:var(--v3-border)] p-1.5">
-                  <Link href="/app/settings" className={`${ROW_LINK} min-h-[40px] text-[13px] font-medium text-[color:var(--v3-text-2)] hover:text-[color:var(--v3-text)]`}>
+                  <Link href={inviteHref} className={`${ROW_LINK} min-h-[40px] text-[13px] font-medium text-[color:var(--v3-text-2)] hover:text-[color:var(--v3-text)]`}>
                     <span className="grid size-[32px] shrink-0 place-items-center rounded-full border border-dashed border-[color:var(--v3-border-strong)] text-[color:var(--v3-text-3)]">
                       <ShellIcon.plus size={14} />
                     </span>
@@ -656,5 +769,160 @@ function ProgressStat({ label, value, danger = false }: { label: string; value: 
         {value}
       </dd>
     </div>
+  );
+}
+
+// ── Page-only states ─────────────────────────────────────────────────
+
+const BUTTON_PRIMARY =
+  "inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-[var(--v3-radius)] bg-[var(--v3-accent)] px-3.5 text-[13px] font-medium text-[color:var(--v3-on-accent)] transition-colors hover:bg-[var(--v3-accent-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--v3-accent)] disabled:opacity-60";
+const BUTTON_QUIET =
+  "inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-[var(--v3-radius)] px-3 text-[13px] font-medium text-[color:var(--v3-text-2)] ring-1 ring-inset ring-[color:var(--v3-border)] transition-colors hover:bg-[var(--v3-hover)] hover:text-[color:var(--v3-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--v3-accent)] disabled:opacity-60";
+
+function DoneMark({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <circle cx="8" cy="8" r="7" fill="currentColor" />
+      <path d="m5.2 8.2 1.9 1.9 3.7-4" stroke="var(--v3-surface)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/**
+ * Every task is done and nobody has called it finished. Calm, not a
+ * celebration: the Tasks board already marks the moment; this is where the
+ * Project is put away. Wrapping is the declared status "Complete", the same
+ * one the status control sets and the list's Wrapped tab reads.
+ */
+function WrapPrompt({
+  name,
+  total,
+  canWrap,
+  pending,
+  headingLevel,
+  onWrap,
+}: {
+  name: string;
+  total: number;
+  canWrap: boolean;
+  pending: boolean;
+  headingLevel: 2 | 3;
+  onWrap: () => void;
+}) {
+  const [dismissed, setDismissed] = useState(false);
+  if (dismissed) return null;
+  const Heading = headingLevel === 2 ? "h2" : "h3";
+  return (
+    <section
+      aria-labelledby="project-wrap-title"
+      className="relative overflow-hidden rounded-[var(--v3-radius-lg)] border border-[color:color-mix(in_srgb,var(--v3-success)_28%,var(--v3-border))] bg-[var(--v3-success-soft)] p-4 motion-safe:animate-[suite-content-arrive_320ms_var(--v3-ease)_both] md:p-5"
+    >
+      <div className="flex items-start gap-3">
+        <span className="mt-px text-[color:var(--v3-success)]">
+          <DoneMark size={20} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <Heading id="project-wrap-title" className="text-[15px] font-semibold text-[color:var(--v3-text)]">
+            {total === 1 ? "The one task is done" : `All ${total} tasks are done`}
+          </Heading>
+          <p className="mt-1 max-w-[60ch] text-[13px] leading-relaxed text-[color:var(--v3-text-2)]">
+            {canWrap
+              ? <>Wrap {name} when you’re ready. It moves to Wrapped on Projects, and its tasks, files and history stay. You can reopen it any time.</>
+              : <>The owner can wrap {name} when they’re ready. Its tasks, files and history stay.</>}
+          </p>
+          {canWrap ? (
+            <div className="mt-3.5 flex flex-wrap items-center gap-2">
+              <button type="button" className={BUTTON_PRIMARY} onClick={onWrap} disabled={pending}>
+                {pending ? "Wrapping…" : "Wrap this project"}
+              </button>
+              <button type="button" className={BUTTON_QUIET} onClick={() => setDismissed(true)} disabled={pending}>
+                Not yet
+              </button>
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function WrappedNote({ canReopen, pending, onReopen }: { canReopen: boolean; pending: boolean; onReopen: () => void }) {
+  return (
+    <div
+      role="status"
+      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[var(--v3-radius-lg)] border border-[color:var(--v3-border)] bg-[var(--v3-sunken)] px-4 py-3"
+    >
+      <span className="text-[color:var(--v3-text-3)]">
+        <DoneMark />
+      </span>
+      <p className="min-w-0 flex-1 text-[13px] leading-snug text-[color:var(--v3-text-2)]">
+        <span className="font-medium text-[color:var(--v3-text)]">Wrapped.</span> This project is complete and rests under Wrapped on Projects.
+      </p>
+      {canReopen ? (
+        <button type="button" className={BUTTON_QUIET} onClick={onReopen} disabled={pending}>
+          {pending ? "Reopening…" : "Reopen"}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * A new Project, with nothing in it. Says so plainly and offers the three
+ * moves that fill the page, instead of three empty cards at zero.
+ */
+function FirstRun({
+  name,
+  addTaskHref,
+  timelineHref,
+  inviteHref,
+  canEdit,
+  headingLevel,
+}: {
+  name: string;
+  addTaskHref: string;
+  timelineHref: string;
+  inviteHref: string;
+  canEdit: boolean;
+  headingLevel: 2 | 3;
+}) {
+  const Heading = headingLevel === 2 ? "h2" : "h3";
+  const steps = [
+    { key: "task", title: "Add the first task", body: "Progress and the late count start from here.", href: addTaskHref, cta: "Add a task" },
+    { key: "date", title: "Mark a big date", body: "Make a task a milestone and date it. It counts down here and on the plan.", href: timelineHref, cta: "Open the plan" },
+    { key: "people", title: "Bring someone in", body: "Members see this page and the work in it.", href: inviteHref, cta: "Invite someone" },
+  ];
+  return (
+    <section aria-labelledby="project-first-run-title" className={CARD}>
+      <div className="px-4 pb-1 pt-4 md:px-5 md:pt-5">
+        <Heading id="project-first-run-title" className="text-[16px] font-semibold tracking-[-0.01em] text-[color:var(--v3-text)]">
+          Nothing in {name} yet
+        </Heading>
+        <p className="mt-1 max-w-[60ch] text-[13px] leading-relaxed text-[color:var(--v3-text-2)]">
+          {canEdit
+            ? "Progress, milestones and activity show up here as the work does. Start with any of these."
+            : "This project is archived and was put away before any work was added."}
+        </p>
+      </div>
+      {canEdit ? (
+        <ol className="grid gap-px p-1.5 @min-[620px]:grid-cols-3">
+          {steps.map((step, index) => (
+            <li key={step.key}>
+              <Link
+                href={step.href}
+                className="group flex h-full flex-col gap-1 rounded-[var(--v3-radius)] p-3 transition-colors hover:bg-[var(--v3-hover)] focus-visible:outline-none focus-visible:[box-shadow:0_0_0_2px_var(--v3-accent)]"
+              >
+                <span className="text-[12px] font-medium tabular-nums text-[color:var(--v3-text-3)]">{index + 1}</span>
+                <span className="text-[13.5px] font-medium text-[color:var(--v3-text)]">{step.title}</span>
+                <span className="text-[12.5px] leading-snug text-[color:var(--v3-text-3)]">{step.body}</span>
+                <span className="mt-auto pt-2 text-[12.5px] font-medium text-[color:var(--v3-accent-text)]">
+                  {step.cta} <span aria-hidden="true" className="inline-block transition-transform group-hover:translate-x-0.5">→</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+    </section>
   );
 }

@@ -6,7 +6,7 @@ import vm from "node:vm";
 import ts from "typescript";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { PROJECT_APP_PATH } from "@/lib/product-urls";
+import { PROJECT_APP_PATH, PROJECT_PAGE_PATH } from "@/lib/product-urls";
 import { withActiveProject } from "@/lib/projects/project-url";
 
 const require = createRequire(import.meta.url);
@@ -22,14 +22,14 @@ function load(file: URL, boundaries: Record<string, unknown>) {
 }
 const welcome = load(new URL("../../../components/welcome/venue-welcome-card.tsx", import.meta.url), {
   "@/lib/use-hydrated": { useHydrated: () => true },
-  "@/lib/product-urls": { PROJECT_APP_PATH }, "@/lib/projects/project-url": { withActiveProject },
+  "@/lib/product-urls": { PROJECT_APP_PATH, PROJECT_PAGE_PATH }, "@/lib/projects/project-url": { withActiveProject },
 });
 
 for (const canManage of [true, false]) for (const weddingDate of [null, "2029-06-01"]) {
   test(`actual Tasks strip and hydrated welcome: manager=${canManage}, date=${weddingDate}`, async () => {
     const actors: string[] = [];
     const boundaries = {
-      "@/lib/product-urls": { PROJECT_APP_PATH }, "@/lib/projects/project-url": { withActiveProject },
+      "@/lib/product-urls": { PROJECT_APP_PATH, PROJECT_PAGE_PATH }, "@/lib/projects/project-url": { withActiveProject },
       "@/server/db/sponsored-wedding-date": { readSponsoredWeddingDate: async (_db: unknown, scope: { actorUserId: string }) => {
         actors.push(`date:${scope.actorUserId}`); return { canManage, weddingDate };
       } },
@@ -49,7 +49,7 @@ for (const canManage of [true, false]) for (const weddingDate of [null, "2029-06
     const tree = await (Page as (props: unknown) => Promise<ReturnType<typeof createElement>>)({ searchParams: Promise.resolve({ welcome: "venue", workspaceId: "project-exact" }) });
     const html = renderToStaticMarkup(tree);
     assert.deepEqual(actors, ["date:mapped-internal-actor", "venue:mapped-internal-actor", "mark:mapped-internal-actor"]);
-    assert.equal((html.match(/href="\/app\/project\?workspaceId=project-exact#wedding-date"/g) ?? []).length, 2);
+    assert.equal((html.match(/href="\/app\/project\/overview\?workspaceId=project-exact#wedding-date"/g) ?? []).length, 2);
     if (canManage) {
       assert.match(html, /Add or update your wedding date/);
       assert.ok(html.includes(weddingDate ? "View or update wedding date" : "Add your wedding date"));
@@ -64,7 +64,7 @@ for (const canManage of [true, false]) for (const weddingDate of [null, "2029-06
 test("Tasks refusal stops before wedding or venue reads", async () => {
   const forbidden = () => { throw Error("refused route crossed a private read"); };
   const { default: Page } = load(new URL("./page.tsx", import.meta.url), {
-    "@/lib/product-urls": { PROJECT_APP_PATH }, "@/lib/projects/project-url": { withActiveProject },
+    "@/lib/product-urls": { PROJECT_APP_PATH, PROJECT_PAGE_PATH }, "@/lib/projects/project-url": { withActiveProject },
     "@/server/db/sponsored-wedding-date": { readSponsoredWeddingDate: forbidden },
     "@/server/db": { db: {} }, "@/server/auth": { getCurrentUser: forbidden },
     "@/lib/access-mode": { isDemoMode: forbidden },
