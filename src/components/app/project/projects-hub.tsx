@@ -20,6 +20,7 @@
  */
 
 import { useEffect, useId, useMemo, useRef, useState, useTransition, type CSSProperties } from "react";
+import { announceProjectRowsChanged } from "@/lib/projects/project-appearance";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActiveProject, type ActiveProjectContextValue } from "@/components/app/active-project-provider";
@@ -725,6 +726,7 @@ function NewProjectForm({
     startTransition(async () => {
       try {
         const result = await createProjectAction(name, null);
+        announceProjectRowsChanged();
         const id = parseProjectId(result.id);
         if (!id) {
           onClose(false);
