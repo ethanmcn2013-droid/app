@@ -8,7 +8,7 @@ import { DriveReloadNotice } from "./drive-reload-notice";
 const states: Record<string, DriveUploadView> = {
   uploading: { phase: "uploading", confirmedBytes: 60, message: "Sending to Google Drive…" },
   paused: { phase: "paused", confirmedBytes: 60, message: "Upload not confirmed. Retry checks the same file in Drive. Keep this task open; do not attach a second copy." },
-  fallback: { phase: "fallback", confirmedBytes: 0, message: "Drive access is incomplete for this board. Use Signal Studio for this file." },
+  fallback: { phase: "fallback", confirmedBytes: 0, message: "Drive access is incomplete for this project. Use Signal Studio for this file." },
   complete: { phase: "complete", confirmedBytes: 100, message: "Attached in Google Drive." },
   cancelled: { phase: "cancelled", confirmedBytes: 0, message: "Cancelled before a file was sent." },
 };
