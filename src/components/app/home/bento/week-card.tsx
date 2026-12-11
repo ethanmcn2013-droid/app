@@ -120,10 +120,15 @@ export function WeekCard({ week, historyKnown, hasProjects, dueThisWeek }: Props
   const max = Math.max(...week.days.map((d) => Math.max(d.lastWeek, d.thisWeek ?? 0)), 4) * 1.28;
   const bar = (value: number | null, series: "this" | "last", delay: number, label: boolean) => {
     if (value === null) return <span className={styles.barCol} />;
+    // Nothing done draws no bar; a stub read as a small value. This week says 0.
     if (value === 0)
       return (
         <span className={styles.barCol}>
-          <span className={styles.bar} data-series={series} data-zero="" />
+          {label ? (
+            <b className={styles.value} data-zero="" style={{ "--d": `${delay}ms` } as React.CSSProperties}>
+              0
+            </b>
+          ) : null}
         </span>
       );
     return (

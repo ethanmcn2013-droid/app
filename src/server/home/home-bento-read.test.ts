@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { freshMemoryDb } from "../db/memory-test-db";
 import { attachments, meta, resources, tasks, users, workspaces } from "../db/schema";
 import { projectColumnsMetaKey } from "@/lib/projects/project-hub";
-import { readFilesAddedWith, readHomeFactsWith } from "./home-bento-read";
+import { countUpcomingDates, readFilesAddedWith, readHomeFactsWith } from "./home-bento-read";
 
 /**
  * Home's reads against the real schema, in a disposable in-memory database:
@@ -86,4 +86,37 @@ test("files added count each file once, on live tasks in the Projects asked abou
   ]);
 
   assert.equal(await readFilesAddedWith(local.db, { projectIds: ["p-a", "p-b"], since: SINCE }), 3);
+});
+
+test("the Timeline card counts open milestones and target dates from today on, in active Projects", () => {
+  const row = (over: Partial<Parameters<typeof countUpcomingDates>[0][number]>) => ({
+    id: "p",
+    name: "p",
+    start: "2026-09-01",
+    target: null,
+    total: 4,
+    complete: 1,
+    status: null,
+    statsKnown: true,
+    milestones: [],
+    href: null,
+    sample: false,
+    archived: false,
+    ...over,
+  }) as Parameters<typeof countUpcomingDates>[0][number];
+  const rows = [
+    row({
+      target: "2026-11-30",
+      milestones: [
+        { id: "m1", title: "Menu tasting", date: "2026-10-25", done: false },
+        { id: "m2", title: "Venue walk", date: "2026-10-26", done: true },
+        { id: "m3", title: "Deposit", date: "2026-10-01", done: false },
+      ],
+    }),
+    row({ id: "wrapped", status: "complete", target: "2026-12-01" }),
+    row({ id: "archived", archived: true, target: "2026-12-01" }),
+    row({ id: "past", target: "2026-10-01" }),
+  ];
+  assert.equal(countUpcomingDates(rows, "2026-10-21"), 2);
+  assert.equal(countUpcomingDates([], "2026-10-21"), 0);
 });

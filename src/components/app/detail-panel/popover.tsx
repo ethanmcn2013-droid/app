@@ -21,6 +21,7 @@ export function Popover({
   width = 220,
   className,
   "aria-label": ariaLabel = "Field editor",
+  defaultOpen = false,
 }: {
   trigger: (props: {
     onClick: () => void;
@@ -40,8 +41,10 @@ export function Popover({
    *  label describing the field being edited (e.g. "Edit assignee").
    *  Defaults to "Field editor" when omitted. */
   "aria-label"?: string;
+  /** Opens on arrival, for a link that names this control (Home's "Set a target date"). */
+  defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const reduceMotion = useReducedMotion();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popRef = useRef<HTMLDivElement>(null);

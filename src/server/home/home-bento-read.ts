@@ -202,6 +202,17 @@ async function routeProjectRows(dayOf: (ms: number) => number): Promise<HomeRow[
   ];
 }
 
+/** Open milestones and target dates from `todayIso` on, across the Projects still under way. */
+export function countUpcomingDates(rows: readonly HomeRow[], todayIso: string): number {
+  return rows
+    .filter((row) => row.status !== "complete" && !row.archived)
+    .reduce(
+      (sum, row) =>
+        sum + row.milestones.filter((m) => !m.done && m.date >= todayIso).length + (row.target && row.target >= todayIso ? 1 : 0),
+      0,
+    );
+}
+
 function launchFact(row: HomeRow, completions: readonly number[], dueThisWeek: number): HomeLaunchFact | null {
   if (!row.target || !row.start || !row.statsKnown || row.status === "complete" || (row.sample && !isDemoMode())) return null;
   if (!isProjectId(row.id)) return null;
@@ -287,6 +298,7 @@ async function demoHomeBento(): Promise<HomeBento | null> {
     finishedProjects: rows.filter((row) => row.status === "complete").length,
     filesThisMonth: 8,
     messages: { available: false, unread: 0, conversations: 0 },
+    upcomingDates: countUpcomingDates(rows, PINNED_REVIEW_CALENDAR_FRAME.today),
   });
 }
 
@@ -353,5 +365,6 @@ export async function loadHomeBento(): Promise<HomeBento | null> {
     finishedProjects: rows.filter((row) => row.status === "complete").length,
     filesThisMonth: files,
     messages,
+    upcomingDates: countUpcomingDates(rows, ordinalToIsoDate(today)),
   });
 }

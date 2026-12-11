@@ -9,7 +9,7 @@
  * back.
  */
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { projectColor } from "@/components/shell/app-sidebar";
 import { useToast } from "@/components/primitives/toast";
 import type { ProjectOverviewData } from "@/server/actions/project-overview";
@@ -40,6 +40,7 @@ export function ProjectPageView({
   archived: boolean;
 }) {
   const router = useRouter();
+  const openTargetDate = useSearchParams()?.get("set") === "target";
   const { toast } = useToast();
   const id = parseProjectId(data.workspaceId);
   const contextual = (path: string) => (id ? withActiveProject(path, id) : path);
@@ -72,6 +73,7 @@ export function ProjectPageView({
               plan: facts ? projectPlan(facts.timeline, today, facts.timelineTruncated ?? false) : null,
               today,
               archived,
+              openTargetDate,
               onWrapChange: (wrapped) => {
                 toast(wrapped ? `${data.displayName} is wrapped` : `${data.displayName} is open again`, {
                   body: wrapped ? "It rests under Wrapped on Projects." : "It’s back with your active projects.",

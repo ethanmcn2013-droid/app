@@ -21,11 +21,12 @@ import styles from "./home-bento.module.css";
 type Props = Readonly<{
   launches: readonly LaunchView[];
   hasProjects: boolean;
-  projectsHref: string;
+  /** Opens the current Project's page with its target date picker open. */
+  targetHref: string;
   createProjectHref: string;
 }>;
 
-export function LaunchCard({ launches, hasProjects, projectsHref, createProjectHref }: Props) {
+export function LaunchCard({ launches, hasProjects, targetHref, createProjectHref }: Props) {
   const [index, setIndex] = useState(0);
   const [dir, setDir] = useState(0);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -63,31 +64,30 @@ export function LaunchCard({ launches, hasProjects, projectsHref, createProjectH
     setIndex((to + launches.length) % launches.length);
   };
 
+  // No countdown yet: a quiet tile, not the hero. The largest thing on Home
+  // should be work, never a prompt to configure something (live QA H3).
   if (!launch) {
     return (
-      <section className={`${styles.tile} ${styles.hero} ${styles.s7}`} aria-labelledby="home-launch-title">
-        <div className={styles.rings} aria-hidden />
-        <div className={styles.heroTop}>
-          <span className={styles.eyebrow}>Next big day</span>
+      <section className={`${styles.tile} ${styles.s7}`} aria-labelledby="home-launch-title">
+        <div className={styles.tileHead}>
+          <h2 id="home-launch-title" className={styles.tileTitle}>
+            Next big day
+          </h2>
         </div>
-        <div className={styles.empty}>
-          <h2 id="home-launch-title">{hasProjects ? "No target dates yet" : "Start with one project"}</h2>
-          <p>
+        <div className={styles.launchEmpty}>
+          <span className={styles.launchEmptyIcon} aria-hidden>
+            <ShellIcon.timeline />
+          </span>
+          <p className={styles.launchEmptyText}>
+            <b>{hasProjects ? "No target dates yet" : "Start with one project"}</b>
             {hasProjects
               ? "Give a project a target date and Home counts down to it, and shows if you are on pace."
               : "Add a project with a target date and Home counts down to it, and shows if you are on pace."}
           </p>
-          <div className={styles.actions}>
-            {hasProjects ? (
-              <Link className={`${styles.btn} ${styles.btnWhite}`} href={projectsHref}>
-                Set a target date
-              </Link>
-            ) : (
-              <Link className={`${styles.btn} ${styles.btnWhite}`} href={createProjectHref}>
-                Set up your first project
-              </Link>
-            )}
-          </div>
+          <Link className={styles.launchEmptyGo} href={hasProjects ? targetHref : createProjectHref}>
+            {hasProjects ? "Set a target date" : "Set up your first project"}
+            <ShellIcon.arrowRight />
+          </Link>
         </div>
       </section>
     );

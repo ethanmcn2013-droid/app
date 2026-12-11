@@ -519,6 +519,64 @@
   color: rgba(255, 255, 255, 0.9);
 }
 
+/* No countdown yet: a quiet tile with one way forward, centred in the
+   row it shares with Done this week. */
+.launchEmpty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 14px;
+  max-width: 48ch;
+  padding: 8px 0;
+}
+
+.launchEmptyIcon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  color: var(--v3-accent-text);
+  background: var(--v3-accent-soft);
+  border-radius: 10px;
+}
+
+.launchEmptyText {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--v3-text-2);
+}
+
+.launchEmptyText b {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--v3-text);
+}
+
+.launchEmptyGo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--v3-accent-text);
+  text-decoration: none;
+  border-radius: 8px;
+  transition: color 150ms;
+}
+
+.launchEmptyGo svg { transition: transform 200ms var(--v3-ease); }
+.launchEmptyGo:active { transform: scale(0.98); }
+
+@media (hover: hover) {
+  .launchEmptyGo:hover svg { transform: translateX(3px); }
+}
+
 /* ── 2 · Done this week ───────────────────────────────────────────── */
 
 .doneBig {
@@ -611,10 +669,9 @@
 .bar[data-series="this"] { background: var(--v3-accent); }
 .bar[data-series="last"] { background: var(--v3-border-strong); }
 
-.bar[data-zero] {
-  height: 3px !important;
-  border-radius: 2px;
-}
+/* A day with nothing done draws no bar: a stub read as a small value
+   (live QA H4). This week's zero still says 0, quietly. */
+.value[data-zero] { color: var(--v3-text-3); font-weight: 500; }
 
 .grow .bar:not([data-zero]) {
   animation: hbGrow 420ms var(--v3-ease) both;
@@ -783,6 +840,8 @@
 }
 
 .pulse { animation: hbPulse 1600ms ease-out 900ms 1; }
+
+.months > [data-end] { justify-self: end; }
 
 .months {
   display: grid;

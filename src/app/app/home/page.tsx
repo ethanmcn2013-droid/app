@@ -3,6 +3,8 @@ import { HomeBentoUnavailable, HomeBentoView } from "@/components/app/home/bento
 import { ActiveProjectRouteSync } from "@/components/app/active-project-route-sync";
 import { resolveProjectForRoute } from "@/server/projects/route-authz";
 import { loadHomeBento } from "@/server/home/home-bento-read";
+import { projectPageUrl } from "@/lib/projects/project-url";
+import { PROJECT_APP_PATH } from "@/lib/product-urls";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Home · Signal Studio" };
@@ -26,11 +28,13 @@ export default async function HomePage({ searchParams }: {
   const requested = typeof params.workspaceId === "string" ? params.workspaceId : null;
   const [model, route] = await Promise.all([loadHomeBento(), resolveProjectForRoute(requested)]);
   const project = route.kind === "ready" || route.kind === "archived" ? route.project : null;
+  // "Set a target date" opens the current Project's own page with its date picker open.
+  const targetHref = route.kind === "ready" ? `${projectPageUrl(route.workspaceId, route.name)}&set=target` : PROJECT_APP_PATH;
 
   return (
     <>
       <ActiveProjectRouteSync project={project} requestedProjectId={requested} />
-      {model ? <HomeBentoView model={model} /> : <HomeBentoUnavailable />}
+      {model ? <HomeBentoView model={model} targetHref={targetHref} /> : <HomeBentoUnavailable />}
     </>
   );
 }

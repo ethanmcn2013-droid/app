@@ -114,11 +114,23 @@ export function ActivityCard({ activity, historyKnown, hasProjects }: Props) {
     const starts = w === 0 || monthOf(activity.cells[(w - 1) * 7]!.date) !== month;
     let run = 0;
     for (let k = w; k < 53 && monthOf(activity.cells[k * 7]!.date) === month; k++) run++;
-    return starts && run >= 2 && w <= 50 ? { date, month } : null;
+    // The month under way is always named, even with a single week shown;
+    // its label then sits flush with the grid's right edge (live QA H6).
+    const current = starts && w > 50;
+    return starts && (current || (run >= 2 && w <= 50)) ? { date, month, current } : null;
   });
   const firstLabelled = months.findIndex((m) => m !== null);
+  const firstMonth = firstLabelled >= 0 ? months[firstLabelled]!.month : null;
   const monthLabels = months.map((m, w) =>
-    !m ? "" : w === firstLabelled || m.month === "Jan" ? `${m.month} ’${String(yearOf(m.date)).slice(2)}` : m.month,
+    !m
+      ? null
+      : {
+          end: m.current,
+          text:
+            w === firstLabelled || m.month === "Jan" || (m.current && m.month === firstMonth)
+              ? `${m.month} ’${String(yearOf(m.date)).slice(2)}`
+              : m.month,
+        },
   );
 
   const note =
@@ -230,7 +242,9 @@ export function ActivityCard({ activity, historyKnown, hasProjects }: Props) {
           </div>
           <div className={styles.months} aria-hidden>
             {monthLabels.map((label, i) => (
-              <span key={i}>{label}</span>
+              <span key={i} data-end={label?.end ? "" : undefined}>
+                {label?.text ?? ""}
+              </span>
             ))}
           </div>
           {empty ? (
