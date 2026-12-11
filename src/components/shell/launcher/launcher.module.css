@@ -624,12 +624,11 @@ a.toolRow:hover {
   color: var(--v3-project-ink);
 }
 
-/* A tool on the way: a soft tint of its hue, never louder than the apps.
+/* A tool: a soft tint of its hue, never louder than the apps.
    The glyph mixes the hue toward the text colour, which darkens it on the
    light theme and lightens it on the dark one, so it holds 3:1 on both. */
 .rowTile[data-tone="tool"],
-.toolPlate,
-.otherPlate {
+.toolPlate {
   background: color-mix(in srgb, var(--tool-hue) 14%, var(--v3-surface));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tool-hue) 24%, transparent);
   color: color-mix(in srgb, var(--tool-hue) 72%, var(--v3-text));
@@ -696,7 +695,7 @@ a.toolRow:hover {
   }
 }
 
-/* Coming soon in the popover: two across, tinted tiles, no chips. */
+/* Tools in the popover: two across, tinted tiles, no chips. */
 .toolRows {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -962,8 +961,7 @@ a.connectedCard:hover {
   height: 36px;
 }
 
-/* Coming soon: four across and compact, the same height as the app cards,
-   so what is not built yet never outweighs what is. */
+/* Tools: four across and compact, the same height as the app cards. */
 .toolGrid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1058,245 +1056,6 @@ a.connectedCard:hover {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
-}
-
-/* ── tool placeholder (/app/tools/[slug]) ────────────────────────── */
-
-.tool {
-  --tool-hue: var(--v3-project-1);
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 20px 32px 64px;
-}
-
-.toolNav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 28px;
-}
-
-.backLink,
-.pagerLink,
-.nextLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 36px;
-  padding: 0 8px;
-  border-radius: var(--v3-radius);
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--v3-text-2);
-  text-decoration: none;
-  transition: background-color 120ms var(--v3-ease), color 120ms var(--v3-ease);
-}
-
-.backLink {
-  margin-left: -8px;
-}
-
-.backLink:hover,
-.pagerLink:hover,
-.nextLink:hover {
-  background: var(--v3-hover);
-  color: var(--v3-text);
-}
-
-.pager {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  margin-right: -8px;
-}
-
-.nextLink {
-  display: none;
-}
-
-.toolHero {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding-bottom: 28px;
-  border-bottom: 1px solid var(--v3-border);
-}
-
-.toolMark {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  border-radius: var(--v3-radius-xl);
-  background: var(--tool-hue);
-  color: var(--v3-project-ink);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, #000 8%, transparent), var(--v3-shadow-1);
-  animation: launcherRise 280ms var(--v3-ease) both;
-}
-
-.toolHeadText {
-  min-width: 0;
-}
-
-.toolHeading {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-}
-
-.toolName {
-  font-size: 22px;
-  line-height: 1.25;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  color: var(--v3-text);
-}
-
-.toolLede {
-  margin-top: 4px;
-  font-size: 15px;
-  line-height: 1.5;
-  color: var(--v3-text-2);
-}
-
-.toolSection {
-  padding-top: 28px;
-}
-
-.toolSectionTitle {
-  margin-bottom: 12px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--v3-text);
-}
-
-.bullets {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  list-style: none;
-}
-
-.bullet {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  font-size: 15px;
-  line-height: 1.6;
-  color: var(--v3-text);
-}
-
-.bulletMark {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: var(--tool-hue);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, #000 12%, transparent);
-  transform: translateY(-2px);
-}
-
-.untilThen {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.untilLink {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 64px;
-  padding: 12px 14px;
-  border: 1px solid var(--v3-border);
-  border-radius: var(--v3-radius-lg);
-  background: var(--v3-surface);
-  color: var(--v3-text);
-  text-decoration: none;
-  transition: border-color 120ms var(--v3-ease), box-shadow 160ms var(--v3-ease);
-}
-
-.untilLink .plate {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--v3-radius);
-}
-
-.untilLink:hover {
-  border-color: var(--v3-border-strong);
-  box-shadow: var(--v3-shadow-1);
-}
-
-.chevron {
-  flex: none;
-  color: var(--v3-text-3);
-  transition: transform 160ms var(--v3-ease), color 120ms var(--v3-ease);
-}
-
-.untilLink:hover .chevron {
-  transform: translateX(2px);
-  color: var(--v3-text-2);
-}
-
-.askButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  margin-top: 16px;
-  padding: 0 18px;
-  border-radius: var(--v3-radius);
-  background: var(--v3-accent);
-  color: var(--v3-on-accent);
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background-color 120ms var(--v3-ease);
-}
-
-.askButton:hover {
-  background: var(--v3-accent-hover);
-}
-
-.otherTools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  list-style: none;
-}
-
-.otherTool {
-  --tool-hue: var(--v3-project-1);
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 14px 0 8px;
-  border: 1px solid var(--v3-border);
-  border-radius: 999px;
-  background: var(--v3-surface);
-  color: var(--v3-text);
-  font-size: 13.5px;
-  font-weight: 500;
-  text-decoration: none;
-  transition: border-color 120ms var(--v3-ease), background-color 120ms var(--v3-ease);
-}
-
-.otherTool:hover {
-  border-color: var(--v3-border-strong);
-  background: var(--v3-hover);
-}
-
-.otherPlate {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
 }
 
 /* ── loading ─────────────────────────────────────────────────────── */
@@ -1412,7 +1171,7 @@ a.connectedCard:hover {
     display: none;
   }
 
-  /* Coming soon becomes full-width 64px rows; the request card stays last. */
+  /* Tools become full-width 64px rows; the request card stays last. */
   .toolGrid {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
@@ -1445,49 +1204,6 @@ a.connectedCard:hover {
   .skeletonTool {
     height: 64px;
   }
-
-  .tool {
-    padding: 12px 16px 40px;
-  }
-
-  .toolNav {
-    margin-bottom: 20px;
-  }
-
-  .pager {
-    display: none;
-  }
-
-  .toolHero {
-    align-items: flex-start;
-    gap: 16px;
-  }
-
-  .toolMark {
-    width: 56px;
-    height: 56px;
-  }
-
-  .untilThen {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .askButton {
-    width: 100%;
-  }
-
-  .nextLink {
-    display: flex;
-    justify-content: space-between;
-    min-height: 52px;
-    margin-top: 28px;
-    padding: 0 16px;
-    border: 1px solid var(--v3-border);
-    border-radius: var(--v3-radius-lg);
-    background: var(--v3-surface);
-    font-size: 14px;
-    color: var(--v3-text);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1495,7 +1211,6 @@ a.connectedCard:hover {
   .tile[data-stagger],
   .sections,
   .results,
-  .toolMark,
   .sheetScrim {
     animation-name: launcherFade;
     animation-duration: 100ms;
@@ -1514,7 +1229,6 @@ a.connectedCard:hover {
   }
 
   .plate,
-  .chevron,
   .appCard,
   .toolCard,
   .planLink svg {
@@ -1536,8 +1250,7 @@ a.connectedCard:hover {
   }
 }
 
-/* "Your apps" is five tiles: one row, not four and an orphan. "More apps"
-   shares the five columns so its tiles sit under the ones above. */
+/* "Your apps" is five tiles: one row, not four and an orphan. */
 .tileGridFeatured {
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }

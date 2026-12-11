@@ -71,7 +71,7 @@ import {
   type View,
 } from "@/lib/automations/graph";
 import { AutoIcon } from "./automation-icons";
-import { AutoMenu, Minimap, Soon, StepCard, StepPicker, type MenuItem } from "./editor-parts";
+import { AutoMenu, Minimap, StepCard, StepPicker, type MenuItem } from "./editor-parts";
 import { initEditor, reduceEditor } from "./editor-state";
 import { StepPanel, type PanelFocus } from "./step-panel";
 import styles from "./automations.module.css";
@@ -891,16 +891,7 @@ function Editor({ initial, kept, onLeave }: { initial: Automation; kept: boolean
           <span className={styles.pill}>Draft</span>
         </nav>
         <div className={styles.barActions}>
-          <div className={styles.mode} role="group" aria-label="Draft or live">
-            <span className={styles.modeOn} aria-current="true">Draft</span>
-            <Soon why="Automations cannot go live yet, so nothing runs." className={styles.modeOff}>Live</Soon>
-          </div>
-          <Soon why="Drafts stay in this browser for now." className={styles.button} label="Share">
-            <AutoIcon name="share" size={14} />
-            <span className={styles.wideOnly}>Share</span>
-          </Soon>
           <AutoMenu label="More" items={menu} className={styles.iconButton} />
-          <Soon why="Nothing runs yet, so there is nothing to publish." className={styles.primary} align="end">Publish</Soon>
         </div>
       </header>
 
@@ -1014,10 +1005,6 @@ function Editor({ initial, kept, onLeave }: { initial: Automation; kept: boolean
 
           {toolbarStyle && single ? (
             <div className={styles.stepBar} style={toolbarStyle} role="toolbar" aria-label={`Actions for ${single.title}`}>
-              <Soon why="Nothing runs yet." className={styles.barButton} label="Run from here" side="top">
-                <AutoIcon name="play" />
-              </Soon>
-              <span className={styles.barRule} aria-hidden="true" />
               <button type="button" className={styles.barButton} aria-label="Split the path after this step" title="Split the path" onClick={() => openPickerAfter(BRANCH_ONLY)}>
                 <AutoIcon name="split" />
               </button>

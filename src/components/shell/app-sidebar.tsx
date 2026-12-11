@@ -8,8 +8,8 @@
  * places of the work. Projects lists every Project the reader can open,
  * each with its own project-coloured identity, an indigo ring on the active
  * Project, and a status dot only when it is late or at risk.
- * Wedding hub is a named group like the others: Guest list, then Seating and
- * Budget, which say they are coming. Every group folds, and the choice is
+ * Wedding hub is a named group like the others, listing only what is built:
+ * the Guest list. Every group folds, and the choice is
  * remembered per browser. One row at a time is the page you are on. The
  * footer is one row: Settings, help and the theme.
  */
@@ -241,12 +241,6 @@ export function AppSidebar({
       >
         {sidebarIcon ? <SidebarIcon name={sidebarIcon} selected={current} /> : <Icon />}
         <span className={styles.itemLabel}>{destination.label}</span>
-        {destination.soon ? (
-          <span className={styles.soonTag}>
-            <span className="sr-only">Coming </span>Soon
-          </span>
-        ) : null}
-        {destination.preview ? <span className={styles.soonTag} data-tone="preview">Preview</span> : null}
         {extra}
       </SidebarIntentLink>
     );
@@ -334,26 +328,13 @@ export function AppSidebar({
     );
   };
 
-  /**
-   * Wedding tools, nested under the open wedding Project. Only what has been
-   * built is a link; the rest says it is coming and goes nowhere.
-   */
+  /** Wedding tools, nested under the open wedding Project. Only built tools are listed. */
   const weddingTools = (row: ChooserRow) => {
     if (collapsed || row.id !== currentProjectId || !weddingIds.has(row.id)) return null;
     return (
       <div key={`${row.id}-wedding`} className={styles.nested} role="group" aria-label={`Wedding tools for ${row.name}`}>
         {WEDDING_DESTINATIONS.map((destination) => {
           const current = destination.owns.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
-          if (destination.soon) {
-            return (
-              <span key={destination.id} className={styles.nestedItem} data-soon="" aria-disabled="true">
-                <span className={styles.itemLabel}>{destination.label}</span>
-                <span className={styles.soonTag}>
-                  <span className="sr-only">Coming </span>Soon
-                </span>
-              </span>
-            );
-          }
           return (
             <SidebarIntentLink
               key={destination.id}
@@ -371,20 +352,6 @@ export function AppSidebar({
   };
 
   const projectLimit = collapsed ? PROJECT_RAIL_LIMIT : PROJECT_LIMIT;
-  /** A row that is coming: the same shape as a link, going nowhere. */
-  const soonRow = (destination: ShellDestination) => {
-    const Icon = ShellIcon[destination.icon];
-    return (
-      <span key={destination.id} className={styles.item} data-soon="" aria-disabled="true" title={collapsed ? `${destination.label}, coming soon` : undefined}>
-        <Icon />
-        <span className={styles.itemLabel}>{destination.label}</span>
-        <span className={styles.soonTag}>
-          <span className="sr-only">Coming </span>Soon
-        </span>
-      </span>
-    );
-  };
-
   return (
     <aside className={styles.sidebar} aria-label="Signal Studio">
       <div className={styles.brandRow}>
@@ -462,7 +429,7 @@ export function AppSidebar({
             )
           : null}
 
-        {group(groupById("wedding-hub"), WEDDING_HUB_ROWS.map((destination) => (destination.soon ? soonRow(destination) : link(destination))))}
+        {group(groupById("wedding-hub"), WEDDING_HUB_ROWS.map((destination) => link(destination)))}
       </div>
 
       <div className={styles.footer}>

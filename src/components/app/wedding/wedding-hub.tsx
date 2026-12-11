@@ -8,7 +8,8 @@ export type WeddingHubProject = Readonly<{
 }>;
 
 /** A directory for the Wedding work that exists today. Guest lists lead to
- * the established, project-authorized guest route; future tools stay static. */
+ * the established, project-authorized guest route. Unbuilt tools are not
+ * listed (founder decision, 11 Dec 2026). */
 export function WeddingHub({
   projects,
   available = true,
@@ -65,15 +66,6 @@ export function WeddingHub({
                 <Link href="/app/project" className={styles.recoveryLink}>Go to Projects</Link>
               </div>
             )}
-          </section>
-
-          <section className={styles.coming} aria-labelledby="wedding-coming-title">
-            <h2 id="wedding-coming-title">More planning tools</h2>
-            <p>The guest list is ready. These tools are still being built.</p>
-            <ul>
-              <li><span>Seating</span><span className={styles.soon}>Coming soon</span></li>
-              <li><span>Budget</span><span className={styles.soon}>Coming soon</span></li>
-            </ul>
           </section>
         </div>
       </div>
