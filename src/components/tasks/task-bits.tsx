@@ -53,7 +53,10 @@ export function usePeople() {
     return (ids: string[]): PresenceMember[] =>
       ids.map((id) => {
         const member = byId.get(id);
-        return { id, name: member?.name ?? "Someone", initials: member?.initials, colour: identityHue(id) };
+        // Someone no longer in the project is named as such, never a vague "Someone" (live QA K3).
+        return member
+          ? { id, name: member.name, initials: member.initials, colour: identityHue(id) }
+          : { id, name: "Former member", initials: "?", colour: identityHue(id) };
       });
   }, [members]);
 }

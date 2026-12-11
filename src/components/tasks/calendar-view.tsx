@@ -320,6 +320,14 @@ export function CalendarView({ onCompose }: { onCompose: (extra: Partial<NewTask
           ) : mode === "agenda" ? (
             <Agenda tasks={dated} from={anchor} today={today} onOpen={(id) => store.openTask(id)} undated={undated} onCompose={onCompose} />
           ) : (
+            <>
+            {/* An empty month is said above the grid, never on top of its days (live QA K7). */}
+            {monthCount === 0 ? (
+              <div className={styles.monthEmpty} role="status">
+                <span>Nothing dated in {MONTHS[parts(anchor).m - 1]}.</span>
+                {undated.length ? <span className={styles.monthEmptyHint}>{undated.length} {undated.length === 1 ? "task has" : "tasks have"} no date. Drag one from the tray onto a day.</span> : null}
+              </div>
+            ) : null}
             <div className={styles.grid} ref={gridRef} role="grid" aria-label={title} onKeyDown={onGridKey} data-weeks={weeks.length}>
               <div className={styles.weekdays} role="row" data-mode={mode}>
                 {mode === "week"
@@ -367,13 +375,8 @@ export function CalendarView({ onCompose }: { onCompose: (extra: Partial<NewTask
                   })}
                 </div>
               ))}
-              {monthCount === 0 ? (
-                <div className={styles.monthEmpty} role="status">
-                  <span>Nothing dated in {MONTHS[parts(anchor).m - 1]}.</span>
-                  {undated.length ? <span className={styles.monthEmptyHint}>{undated.length} {undated.length === 1 ? "task has" : "tasks have"} no date. Drag one from the tray onto a day.</span> : null}
-                </div>
-              ) : null}
             </div>
+            </>
           )}
         </div>
 
