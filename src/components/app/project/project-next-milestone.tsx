@@ -70,7 +70,7 @@ function RailMark({ mark, href }: { mark: PlanMark; href: string }) {
       <Link
         href={href}
         className="group relative flex min-h-[44px] items-start gap-3 rounded-[var(--v3-radius)] px-1 py-1.5 focus-visible:outline-none focus-visible:[box-shadow:0_0_0_2px_var(--v3-accent)] @min-[560px]:flex-col @min-[560px]:items-center @min-[560px]:gap-2 @min-[560px]:px-1.5 @min-[560px]:text-center"
-        aria-label={`${mark.title}, ${mark.dateLabel}. ${STATE_WORD[mark.state]}${mark.isFinal ? ". The final milestone" : ""}`}
+        aria-label={`${mark.title}, ${mark.dateLabel}. ${STATE_WORD[mark.state]}`}
       >
         <span className="relative z-[1] mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-[var(--v3-surface)] @min-[560px]:mt-0">
           <MarkDot state={mark.state} />
@@ -164,7 +164,7 @@ export function ProjectNextMilestone({
                   </Link>
                   <p className="mt-0.5 text-[12.5px] tabular-nums text-[color:var(--v3-text-3)]">
                     {next.dateLabel}
-                    {next.isFinal ? " · the final milestone" : ""}
+                    
                   </p>
                 </div>
               </>
