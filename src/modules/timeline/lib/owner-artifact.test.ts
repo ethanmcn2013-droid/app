@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { defaultAudienceKind } from "./default-audience-kind";
 import type { AudienceOwnerPublication } from "@/modules/timeline/server/audience-timeline";
 import {
   ownerProjectToTimelineDto,
@@ -341,4 +343,35 @@ test("non-couple previews preserve the legacy credit only when not explicitly su
     Object.hasOwn(ownerProjectToTimelineDto({ ...input, workspace: { ...input.workspace, ownerName: null } }), "ownerDisplayLabel"),
     false,
   );
+});
+
+test("a shared page starts in the wording of the Project's current type", () => {
+  const template = "wedding-planning-workspace";
+  // Changed to "Wedding or private event" after it was made from nothing.
+  assert.equal(defaultAudienceKind({ primaryUseCase: "wedding", activeDomain: "wedding", templateId: null }), "couple");
+  // A couple whose Project was made general and then became a wedding.
+  assert.equal(defaultAudienceKind({ primaryUseCase: "other", activeDomain: "wedding", templateId: template }), "couple");
+  for (const primaryUseCase of ["student", "teacher"]) {
+    assert.equal(defaultAudienceKind({ primaryUseCase, activeDomain: "student" }), "class");
+  }
+  // The current type beats the template it was first made from.
+  assert.equal(defaultAudienceKind({ primaryUseCase: "small-business", activeDomain: "marketing", templateId: template }), "module");
+  assert.equal(defaultAudienceKind({ primaryUseCase: "venue", activeDomain: "wedding", templateId: template }), "module");
+  // With no type to read, the template still answers for a wedding.
+  assert.equal(defaultAudienceKind({ templateId: template }), "couple");
+});
+
+test("an unknown Project type is Project wording, never Class", () => {
+  for (const facts of [{}, { templateId: null }, { primaryUseCase: "something-new" }, { activeDomain: "freelance" }]) {
+    assert.equal(defaultAudienceKind(facts), "module");
+  }
+});
+
+test("creating a preview never hands the form to React's reset", () => {
+  const manager = readFileSync(new URL("../app/audience/audience-manager.tsx", import.meta.url), "utf8");
+  assert.match(manager, /<form action=\{createAction\} onSubmit=\{createKeepingForm\}/);
+  const submit = manager.slice(manager.indexOf("const createKeepingForm"), manager.indexOf("return (", manager.indexOf("const createKeepingForm")));
+  assert.match(submit, /event\.preventDefault\(\)/);
+  assert.match(submit, /startTransition\(\(\) => createAction\(formData\)\)/);
+  assert.match(manager, /defaultAudienceKind = "module"/);
 });

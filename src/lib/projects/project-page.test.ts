@@ -15,7 +15,7 @@ const TODAY = "2026-12-11";
 
 const m = (id: string, date: string, done = false) => ({ id, title: `Milestone ${id}`, date, done });
 
-test("marks follow Master 4: done, passed, next, upcoming, and the last dated one is final", () => {
+test("marks follow Master 4: done, passed, next and upcoming", () => {
   const plan = projectPlan(
     [m("c", "2027-01-20"), m("a", "2026-11-02", true), m("b", "2026-12-01"), m("d", "2026-12-18"), m("e", "2027-03-01")],
     TODAY,
@@ -28,7 +28,6 @@ test("marks follow Master 4: done, passed, next, upcoming, and the last dated on
     ["e", "upcoming"],
   ]);
   assert.equal(plan.nextIndex, 2);
-  assert.deepEqual(plan.marks.map((mark) => mark.isFinal), [false, false, false, false, true]);
   assert.deepEqual(plan.counts, { total: 5, done: 1, passed: 1, toCome: 3 });
   assert.equal(plan.next?.id, "d");
   assert.equal(plan.next?.days, 7);

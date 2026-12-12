@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { startTransition, useActionState, type FormEvent } from "react";
 import {
   connectSuiteWorkspaceAction,
   createAudiencePublicationAction,
@@ -57,7 +57,7 @@ export function AudienceManager({
   sourceNodes,
   publications,
   defaultLabel,
-  defaultAudienceKind = "class",
+  defaultAudienceKind = "module",
   projectName,
   projectSlug,
   contextQuery = "",
@@ -69,7 +69,7 @@ export function AudienceManager({
   sourceNodes: readonly SourceNode[];
   publications: readonly AudienceOwnerPublication[];
   defaultLabel?: string;
-  /** Derived from the workspace template — a wedding workspace offers Couple first. */
+  /** Derived from the Project's current type: a wedding offers Couple first. */
   defaultAudienceKind?: AudienceKind;
   projectName?: string;
   projectSlug?: string;
@@ -115,6 +115,15 @@ export function AudienceManager({
   );
   const [primaryDateState, primaryDateAction, primaryDatePending] =
     useActionState(updateAudiencePrimaryDateAction, INITIAL);
+
+  // React empties a form once its `action` settles, which ticked milestones
+  // back on and cleared typed fields. Calling the action from onSubmit leaves
+  // the form as the owner left it, whether it saved or not.
+  const createKeepingForm = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => createAction(formData));
+  };
 
   return (
     <div className="space-y-10">
@@ -172,7 +181,7 @@ export function AudienceManager({
               never appear to viewers.
             </p>
           </div>
-          <form action={createAction} className="mt-5 rounded-xl border border-line-soft bg-bg-elevated p-5">
+          <form action={createAction} onSubmit={createKeepingForm} className="mt-5 rounded-xl border border-line-soft bg-bg-elevated p-5">
             <input type="hidden" name="workspaceSlug" value={workspaceSlug} />
             {projectSlug ? (
               <input type="hidden" name="projectSlug" value={projectSlug} />

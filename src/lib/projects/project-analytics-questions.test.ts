@@ -181,3 +181,57 @@ test("people who have left share one row and are named once in a sentence", () =
   assert.match(who, /^Aoife Kelly holds the most: 2 of the 4 open tasks/);
   assert.match(who, /2 are still with people who have left/);
 });
+
+// ── "Are we on track?" for one Project ─────────────────────────────────────
+
+const NOW = Date.parse(`${TODAY}T11:00:00.000Z`);
+
+function track(
+  open: ReadonlyArray<{ title: string; dueIn: number | null; isMilestone?: boolean }>,
+  standing: { status?: ProjectStatus; targetDate?: string | null } = {},
+): string {
+  const analytics = computeProjectAnalytics({
+    tasks: open.map((task, index) => ({
+      id: `t-${index}`, title: task.title, columnKey: "todo", done: false, archived: false, priority: "p2", assigneeIds: [],
+      createdAt: NOW - 40 * 86_400_000, completedAt: null,
+      dueAt: task.dueIn === null ? null : NOW + task.dueIn * 86_400_000,
+      isMilestone: task.isMilestone,
+    })),
+    columns: [{ key: "todo", name: "To do", isDone: false, tone: "neutral" }],
+    people: [], now: NOW, timeZone: "UTC", range: "12w",
+  });
+  return answerText(answerQuestion("shape", analytics, { kind: "one", standing: { status: standing.status ?? null, targetDate: standing.targetDate ?? null } }));
+}
+
+test("a late milestone is not on track, and is named with its days late", () => {
+  const text = track([
+    { title: "Order the chairs", dueIn: -30 },
+    { title: "Venue walk-through", dueIn: -20, isMilestone: true },
+    { title: "Launch", dueIn: 10, isMilestone: true },
+  ], { status: "on-track" });
+  assert.match(text, /^Not on track\. The milestone Venue walk-through is 20 days late\. 2 tasks are late, the oldest by 30 days\./);
+  assert.match(text, /It is marked on track\.$/);
+});
+
+test("several late milestones name the oldest, and one day is singular", () => {
+  assert.match(
+    track([{ title: "Tasting", dueIn: -1, isMilestone: true }, { title: "Walk-through", dueIn: -9, isMilestone: true }]),
+    /^Not on track\. 2 milestones are late\. The oldest, Walk-through, is 9 days late\. /,
+  );
+  assert.match(track([{ title: "Tasting", dueIn: -1, isMilestone: true }]), /The milestone Tasting is 1 day late\./);
+});
+
+test("the verdict follows the dates and the owner's own status", () => {
+  const ahead = [{ title: "Launch", dueIn: 10, isMilestone: true }];
+  assert.match(track(ahead), /^On track so far\. Nothing is late\./);
+  assert.match(track(ahead, { targetDate: "2026-12-01" }), /^Not on track\. .*has passed\.$/);
+  assert.match(track(ahead, { status: "at-risk" }), /^At risk\. /);
+  assert.match(track([{ title: "Order the chairs", dueIn: -2 }]), /^At risk\. 1 task is late/);
+  assert.match(track(ahead, { status: "paused" }), /^This project is paused\. (?!.*It is marked)/);
+  assert.match(track(ahead, { status: "complete" }), /^This project is marked complete\. (?!.*It is marked)/);
+});
+
+test("with nothing dated or nothing open it says it cannot tell", () => {
+  assert.match(track([{ title: "Someday", dueIn: null }], { targetDate: "2027-03-01" }), /^No open task has a date, so there is no way to tell yet\./);
+  assert.match(track([]), /^There is no open work to judge this by\./);
+});

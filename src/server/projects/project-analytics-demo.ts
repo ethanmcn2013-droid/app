@@ -74,6 +74,7 @@ function liveTasks(now: number): AnalyticsTask[] {
       createdAt: now - ageDays * DAY,
       completedAt: done ? now - Math.max(0, wallClock - task.updatedAt.getTime()) : null,
       dueAt: task.dueAt ? task.dueAt.getTime() : null,
+      isMilestone: task.isMilestone,
     };
   });
 }

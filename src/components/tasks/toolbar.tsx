@@ -23,6 +23,7 @@ import type { TasksViewId } from "@/lib/product-urls";
 import { priorityToLab } from "@/components/hybrid/adapter";
 import { useSurface } from "./surface";
 import { useProjectIdentity } from "./header";
+import { isBareClick } from "./submenu-pointer";
 import { TIcon } from "./icons";
 import { Kbd, PriorityIcon, StatusGlyph } from "./atoms";
 import {
@@ -189,6 +190,7 @@ export function FilterMenu({ compact = false }: { compact?: boolean }) {
     for (const task of surface.all) for (const id of task.labelIds) counts.set(id, (counts.get(id) ?? 0) + 1);
     return counts;
   }, [surface.all]);
+  const [open, setOpen] = useState(false);
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState("");
   const count = tools.activeFilterCount;
@@ -202,7 +204,13 @@ export function FilterMenu({ compact = false }: { compact?: boolean }) {
   };
 
   return (
-    <MenuRoot onOpenChange={(open) => { if (!open) setNaming(false); }}>
+    <MenuRoot
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) setNaming(false);
+      }}
+    >
       <MenuTrigger asChild>
         <Button
           variant={count ? "default" : "ghost"}
@@ -212,6 +220,12 @@ export function FilterMenu({ compact = false }: { compact?: boolean }) {
           aria-keyshortcuts="F"
           className={styles.toolButton}
           data-active={count ? "" : undefined}
+          // Radix opens on a press or a key, not on a bare click, so the F
+          // shortcut (and assistive tech that clicks) opened nothing. A click
+          // with no pointer behind it has detail 0.
+          onClick={(event) => {
+            if (isBareClick(event)) setOpen(true);
+          }}
         >
           {compact && !count ? null : <span className={styles.toolLabel}>Filter</span>}
           {count ? <span className={styles.toolCount}>{count}</span> : null}

@@ -20,7 +20,6 @@
  *     its day);
  *   - one dated before today and not done has `passed`;
  *   - everything after is `upcoming`;
- *   - the last dated milestone is the final one.
  *
  * `project-page.test.ts` pins each rule. If Master 4's rules change, change
  * both.
@@ -77,7 +76,6 @@ export type PlanMark = Readonly<{
   /** "18 Oct" */
   dateLabel: string;
   state: PlanMarkState;
-  isFinal: boolean;
 }>;
 
 export type ProjectPlan = Readonly<{
@@ -94,7 +92,6 @@ export type ProjectPlan = Readonly<{
     days: number;
     /** "in 12 days" */
     countdown: string;
-    isFinal: boolean;
   }> | null;
   counts: Readonly<{ total: number; done: number; passed: number; toCome: number }>;
   /** True when the read stopped at its limit, so the rail is not the whole plan. */
@@ -119,7 +116,6 @@ export function projectPlan(
     .sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order);
   const T = dayNumber(today);
   const nextIndex = dated.findIndex((item) => !item.done && dayNumber(item.date) >= T);
-  const finalIndex = dated.length - 1;
   const marks: PlanMark[] = dated.map((item, index) => {
     const t = dayNumber(item.date);
     const state: PlanMarkState = item.done
@@ -135,7 +131,6 @@ export function projectPlan(
       date: item.date,
       dateLabel: shortDate(item.date, today),
       state,
-      isFinal: index === finalIndex,
     };
   });
   const nextMark = nextIndex >= 0 ? marks[nextIndex]! : null;
@@ -151,7 +146,6 @@ export function projectPlan(
           dateLabel: longDate(nextMark.date, today),
           days,
           countdown: countdownWords(days),
-          isFinal: nextMark.isFinal,
         }
       : null,
     counts: {

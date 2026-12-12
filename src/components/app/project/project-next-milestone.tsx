@@ -96,9 +96,6 @@ function RailMark({ mark, href }: { mark: PlanMark; href: string }) {
           >
             {mark.title}
           </span>
-          {mark.isFinal ? (
-            <span className="text-[11px] font-medium text-[color:var(--v3-text-3)]">Final</span>
-          ) : null}
         </span>
       </Link>
     </li>

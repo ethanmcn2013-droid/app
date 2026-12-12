@@ -55,6 +55,7 @@ export type AnalyticsTask = Readonly<{
   dueAt: number | null;
   /** The task's Project, by name, when the tasks span more than one. */
   project?: string;
+  isMilestone?: boolean;
 }>;
 
 export type AnalyticsColumn = Readonly<{ key: string; name: string; isDone: boolean; tone: ColumnTone }>;
@@ -141,6 +142,10 @@ export type ProjectAnalytics = Readonly<{
   changes: readonly ChangeLine[];
   /** The open tasks furthest past their date, oldest first, at most `LATE_LIST_LIMIT`. */
   late: readonly LateTask[];
+  /** Open milestones past their date, and the one furthest past. */
+  lateMilestones: Readonly<{ count: number; oldest: Readonly<{ id: string; title: string; daysLate: number }> | null }>;
+  /** Open tasks that have a date, late or not: without one there is nothing to judge lateness by. */
+  datedOpen: number;
   /** The last fourteen days, whatever range the charts show. */
   recent: Readonly<{
     days: readonly RecentDay[];
@@ -450,6 +455,9 @@ export function computeProjectAnalytics(input: AnalyticsInput): ProjectAnalytics
     ...(task.project ? { project: task.project } : {}),
   }));
 
+  const lateMilestoneTasks = overdueTasks.filter((task) => task.isMilestone);
+  const oldestMilestone = lateMilestoneTasks[0] ?? null;
+
   // Next: open work due today or in the six days after, soonest and most pressing first.
   const dueNext = open
     .map((task) => ({ task, due: dueDay(task) }))
@@ -564,6 +572,13 @@ export function computeProjectAnalytics(input: AnalyticsInput): ProjectAnalytics
     priorities,
     durations,
     late,
+    lateMilestones: {
+      count: lateMilestoneTasks.length,
+      oldest: oldestMilestone
+        ? { id: oldestMilestone.id, title: oldestMilestone.title, daysLate: today - dueDay(oldestMilestone)! }
+        : null,
+    },
+    datedOpen: open.filter((task) => task.dueAt != null).length,
     recent,
     next,
     moved,

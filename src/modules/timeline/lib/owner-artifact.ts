@@ -8,6 +8,7 @@ import {
   type AudienceKind,
   type AudienceTimelineDto,
 } from "@/modules/timeline/lib/audience-timeline";
+import { defaultAudienceKind } from "@/modules/timeline/lib/default-audience-kind";
 import { MILESTONE_STATE_LABELS } from "@/modules/timeline/lib/vocabulary";
 import type { AudienceOwnerPublication } from "@/modules/timeline/server/audience-timeline";
 import type { EffectiveNode } from "@/modules/timeline/server/db/timeline-queries";
@@ -79,10 +80,6 @@ type OwnerPreviewSettings = Readonly<{
   timezone?: string;
 }>;
 
-function defaultAudienceKind(templateId: string | null): AudienceKind {
-  return templateId?.toLowerCase().includes("wedding") ? "couple" : "module";
-}
-
 /**
  * Projects render through the same strict, allowlisted DTO as a public share.
  * This is deliberately a presentation projection: source ids, workspace ids,
@@ -104,7 +101,7 @@ export function ownerProjectToTimelineDto(input: {
     .sort((left, right) => left.sortOrder - right.sortOrder);
   const audienceKind =
     input.settings?.audienceKind ??
-    defaultAudienceKind(input.workspace.templateId);
+    defaultAudienceKind({ templateId: input.workspace.templateId });
   // An explicit null suppresses the credit. A wedding project must never infer
   // the couple's shared name from a single workspace actor's name.
   const ownerDisplayLabel =
