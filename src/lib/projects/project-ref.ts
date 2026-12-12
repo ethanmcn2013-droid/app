@@ -98,6 +98,7 @@ export type ProjectSummary = Readonly<{
   planningPeriod: ProjectPlanningPeriodRef | null;
   position: number;
   revision: number;
+  /** Unix seconds, as stored. Multiply by 1000 before building a `Date`. */
   archivedAt: number | null;
   /** One count definition: active (not done) top-level tasks. */
   activeRootTaskCount: number;

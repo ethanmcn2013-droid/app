@@ -32,6 +32,7 @@ import { normalizeTaskSnapshotEpoch, TASK_SNAPSHOT_EPOCH_COOKIE } from "@/lib/ta
 import { isDemoMode } from "@/lib/access-mode";
 import { requireAppAccessTasks } from "@/server/app-access";
 import { getCurrentUser } from "@/server/auth";
+import { firstRunSetupPath } from "@/server/projects/first-run-setup";
 import { resolveProjectForRouteWithActor } from "@/server/projects/route-authz";
 import { parseProjectId } from "@/lib/projects/project-ref";
 import { getBoardName, getColumnConfig } from "@/server/actions/board";
@@ -142,7 +143,7 @@ export async function TasksRuntimeShell({
 
   const workspaceId = project.workspaceId;
   if (await isFirstRun(workspaceId)) {
-    redirect("/welcome");
+    redirect(await firstRunSetupPath(workspaceId));
   }
 
   // This request's cookie is an immutable snapshot label for client hydration.

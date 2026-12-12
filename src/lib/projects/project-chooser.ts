@@ -134,7 +134,7 @@ function subtitleFor(
   const count = taskCountLabel(project.activeRootTaskCount);
   if (kind === "archived") {
     const on =
-      project.archivedAt === null ? "" : ARCHIVED_ON.format(new Date(project.archivedAt));
+      project.archivedAt === null ? "" : ARCHIVED_ON.format(new Date(project.archivedAt * 1000));
     return on ? `Archived ${on} · read-only` : "Archived · read-only";
   }
   if (kind === "shared") return `${roleLabel(project.role)} · ${count}`;

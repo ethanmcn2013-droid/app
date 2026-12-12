@@ -7,6 +7,7 @@ import { eq } from "drizzle-orm";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ReactElement } from "react";
 import { freshFileDb } from "./db/memory-test-db";
+import * as seedMaterialization from "./actions/seed-materialization";
 import { tasks, users, workspaceMembers, workspaces } from "./db/schema";
 
 let completion: typeof import("./onboarding-completion");
@@ -56,6 +57,14 @@ async function fixture() {
   return {
     ...f, state,
     actions: loadModule<typeof import("./actions/onboarding")>("./actions/onboarding.ts", boundaries),
+    seed: loadModule<typeof import("./actions/seed")>("./actions/seed.ts", {
+      ...boundaries,
+      "@/server/db/queries": { getTasks: async () => [] },
+      "./seed-materialization": seedMaterialization,
+      "@/server/attachments/native-byte-cleanup": { deleteNativeByteCleanupTargetConfirmed: async () => {} },
+      "@/server/attachments/native-upload-cleanup": { repairExactNativeByteCleanupReceipts: async () => {} },
+    }),
+    setupPath: loadModule<typeof import("./projects/first-run-setup")>("./projects/first-run-setup.ts", { ...boundaries, "server-only": {} }).firstRunSetupPath,
     page: loadModule<typeof import("../app/welcome/page")>("../app/welcome/page.tsx", boundaries).default,
     count: async (workspaceId = "project-a") => (await f.db.select().from(tasks).where(eq(tasks.workspaceId, workspaceId))).length,
   };
@@ -211,5 +220,25 @@ test("welcome lets a member open a completed Project but cannot seed or complete
     await assert.rejects(f.actions.updateSegmentAction({ ...input, reseed: false }), /available/);
     await f.db.update(workspaces).set({ activeDomain: "wedding" }).where(eq(workspaces.id, "project-a"));
     await assert.rejects(f.page({ searchParams: Promise.resolve({ workspaceId: "project-a" }) }), /redirect:\/app\/home\?workspaceId=project-a/);
+  } finally { f.cleanup(); }
+});
+
+test("clearing every task keeps the Project set up, so it still opens", async () => {
+  const f = await fixture();
+  try {
+    await f.actions.completeOnboardingAction(input);
+    assert.equal(await f.count(), 18);
+    await f.seed.clearAllTasksAction("project-a");
+    assert.equal(await f.count(), 0);
+    const [row] = await f.db.select().from(workspaces).where(eq(workspaces.id, "project-a"));
+    assert.equal(row?.activeDomain, "wedding", "a null domain means never set up and locks the owner out");
+  } finally { f.cleanup(); }
+});
+
+test("a Project that needs setup is named unless it is the one already open", async () => {
+  const f = await fixture();
+  try {
+    assert.equal(await f.setupPath("project-b"), "/welcome");
+    assert.equal(await f.setupPath("project-a"), "/welcome?workspaceId=project-a");
   } finally { f.cleanup(); }
 });
