@@ -301,7 +301,7 @@ export async function loadProjectPortfolio(): Promise<ProjectPortfolio | null> {
 
   return {
     kind: "ready",
-    rows: assemblePortfolioRows(shown, { stats, starts, milestones, statsAvailable: !statsUnavailable }),
+    rows: assemblePortfolioRows(shown, { stats, starts, milestones, statsAvailable: !statsUnavailable, today }),
     archived,
     truncated: result.catalog.truncated || active.length > PORTFOLIO_ROW_LIMIT,
     statsUnavailable,

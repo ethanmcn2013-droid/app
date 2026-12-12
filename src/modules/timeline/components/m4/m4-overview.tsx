@@ -1,6 +1,6 @@
 /**
  * All timelines, in Master 4's language: one row per plan, grouped by
- * Project, each with its countdown, its milestones on one line and its
+ * Project, each with its countdown, its dates on one line and its
  * progress. Every figure comes from `buildM4Model`, the same function the
  * plan page uses, so a row and the page it opens always agree.
  *
@@ -43,7 +43,7 @@ function FinalGlyph() {
 }
 
 function nextLine(model: M4Model): string {
-  if (model.empty) return model.counts.undated > 0 ? `${model.counts.undated} ${model.counts.undated === 1 ? "milestone has" : "milestones have"} no date yet` : "No milestones yet";
+  if (model.empty) return model.counts.undated > 0 ? `${model.counts.undated} ${model.counts.undated === 1 ? "item has" : "items have"} no date yet` : "No dates yet";
   if (model.after) return model.completeLine;
   const next = model.nextIndex >= 0 ? model.marks[model.nextIndex] : null;
   if (!next) return "Everything before the final date is done";
@@ -116,7 +116,7 @@ export function M4Overview({ projects, viewSwitch, sample }: { projects: readonl
         <li><span className={styles.dot} data-kind="todo" />Still to come</li>
         <li><span className={styles.dot} data-kind="final"><FinalGlyph /></span>The day it builds to</li>
       </ul>
-      {projects.length === 0 ? <p className={styles.empty}>No timelines yet. Mark tasks as milestones in Tasks and they appear here.</p> : null}
+      {projects.length === 0 ? <p className={styles.empty}>No timelines yet. Dates from your Projects appear here.</p> : null}
       {projects.map((project) => (
         <section key={project.key} className={styles.project} aria-labelledby={`p-${project.key}`}>
           <div className={styles.projectHead}>

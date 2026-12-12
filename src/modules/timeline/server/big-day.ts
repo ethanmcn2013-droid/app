@@ -34,15 +34,19 @@ export function bigDaySettings(
 
 const TITLE_LIMIT = 80;
 
-/** What the big day is called when the owner has not named it. */
+/**
+ * What the big day is called when the owner has not named it. Never the
+ * Project's name: the page already carries it, and "days until the big day"
+ * reads as a sentence. The second argument is kept for callers and unused.
+ */
 export function bigDayTitle(
   kind: BigDayKind | null | undefined,
-  projectName: string,
+  _projectName?: string,
 ): string {
   if (kind === "wedding") return "The wedding day";
   if (kind === "launch") return "Opening day";
   if (kind === "school") return "Last day of term";
-  return projectName.trim().slice(0, TITLE_LIMIT) || "The big day";
+  return "The big day";
 }
 
 export type EnsureBigDayResult = Readonly<{

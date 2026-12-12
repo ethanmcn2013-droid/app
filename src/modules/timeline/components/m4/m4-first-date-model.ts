@@ -47,11 +47,11 @@ export function firstDateQuestion(variant: M4Variant): string {
 }
 
 /** What the big day is called until the saved row arrives. Mirrors the server's names. */
-export function bigDayName(variant: M4Variant, planName: string): string {
+export function bigDayName(variant: M4Variant): string {
   if (variant === "wedding") return "The wedding day";
   if (variant === "launch") return "Opening day";
   if (variant === "school") return "Last day of term";
-  return planName.trim().slice(0, 80) || "The big day";
+  return "The big day";
 }
 
 function realDay(y: number, m: number, d: number): string | null {

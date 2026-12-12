@@ -123,6 +123,7 @@ test("each asked-about project gets its lead, next big date, oldest late task an
     lead: { name: "Orla Byrne", initials: "OB" },
     timeline: [],
     timelineTruncated: false,
+    timelinePartial: false,
     nextDate: null,
     oldestLate: null,
     nudge: null,
@@ -206,6 +207,7 @@ test("the reader's Timeline dates and the target date join the Project's dates, 
     ["manual:big-day:p-a", "2026-11-01"],
   ]);
   assert.equal(a.timelineTruncated, false);
+  assert.equal(a.timelinePartial, false);
   assert.deepEqual(a.nextDate, { title: "Dress fitting", date: "2026-10-07" });
   local.client.close();
 });
@@ -223,5 +225,7 @@ test("a Timeline that cannot be read leaves the Tasks dates, marked partial", as
   const a = facts.byProject["p-a"]!;
   assert.deepEqual(a.timeline!.map((row) => row.id), ["a-big-done", "a-big-next", "a-big-later"]);
   assert.equal(a.timelineTruncated, true);
+  // Said on its own flag too, so the preview can tell it from a list over its limit.
+  assert.equal(a.timelinePartial, true);
   local.client.close();
 });

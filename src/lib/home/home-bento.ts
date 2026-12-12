@@ -50,6 +50,11 @@ export type HomeLaunchFact = Readonly<{
   status?: ProjectStatus;
   /** Open tasks past their due day. Left out, none are counted. */
   lateTasks?: number;
+  /**
+   * Dates not done whose day has passed, over the Project's whole list. Left
+   * out, the late ones among `milestones` are counted.
+   */
+  lateDates?: number;
 }>;
 
 export type HomeMessagesFact = Readonly<{
@@ -230,7 +235,7 @@ function buildLaunch(fact: HomeLaunchFact, today: number, dayOf: (ms: number) =>
     status: fact.status ?? null,
     targetDate: fact.target,
     today: ordinalToIsoDate(today),
-    lateDates: stages.filter((s) => s.state === "late").length,
+    lateDates: fact.lateDates ?? stages.filter((s) => s.state === "late").length,
     lateTasks: fact.lateTasks ?? 0,
     openTasks: fact.total - done,
     // Unread here; the target date ahead is the date the verdict judges by.
@@ -409,6 +414,16 @@ export function launchStatus(l: Pick<LaunchView, "behind" | "diff" | "standing">
   if (l.behind) return `${plural(Math.round(-l.diff), "task")} behind plan`;
   if (ahead >= 1) return `On track · ${plural(ahead, "task")} ahead`;
   return "On track";
+}
+
+/**
+ * How the chip is drawn, so its colour says what its words say: the shared
+ * verdict's tone when it is not "On track", "behind" when the plan is behind,
+ * and null for the calm chip.
+ */
+export function launchStatusTone(l: Pick<LaunchView, "behind" | "standing">): "late" | "risk" | "behind" | null {
+  if (l.standing.kind !== "on-track") return l.standing.tone ?? null;
+  return l.behind ? "behind" : null;
 }
 
 export function launchAction(l: Pick<LaunchView, "behind" | "dueThisWeek" | "total" | "done">): string {

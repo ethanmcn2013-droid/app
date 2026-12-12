@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildHomeBento, launchStatus, type HomeLaunchFact } from "@/lib/home/home-bento";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { buildHomeBento, launchStatus, launchStatusTone, type HomeLaunchFact, type LaunchView } from "@/lib/home/home-bento";
 import { computeProjectAnalytics } from "@/lib/projects/project-analytics";
 import { answerQuestion, answerText } from "@/lib/projects/project-analytics-questions";
 import type { ProjectStatus } from "@/lib/projects/project-hub";
@@ -67,7 +69,7 @@ function analyticsSays({ tasks, targetIn, status = null }: Project): string {
   return answerText(answerQuestion("shape", analytics, { kind: "one", standing: { status, targetDate: iso(targetIn) } }));
 }
 
-function homeSays({ tasks, targetIn, status = null }: Project): string {
+function homeLaunch({ tasks, targetIn, status = null }: Project): LaunchView {
   const open = tasks.filter((t) => !t.done);
   const fact: HomeLaunchFact = {
     id: "p-1", name: "Harbour Cafe opening", href: "/app/timeline", tasksHref: "/app/tasks",
@@ -83,8 +85,10 @@ function homeSays({ tasks, targetIn, status = null }: Project): string {
     openTasks: open.length, activeProjects: 1, finishedProjects: 0, filesThisMonth: 0, messages: null,
   });
   assert.equal(home.launches.length, 1);
-  return launchStatus(home.launches[0]!);
+  return home.launches[0]!;
 }
+
+const homeSays = (project: Project): string => launchStatus(homeLaunch(project));
 
 test("Home chip and Analytics agree, including target date with no dated task", () => {
   const onTrack = /^On track so far\./;
@@ -136,4 +140,28 @@ test("Analytics judges by the Project's one list of dates when it is given their
   // A late Tasks milestone the owner marked done on the Timeline is no longer late.
   assert.match(says(0), /^On track so far\./);
   assert.match(says(), /^On track so far\./);
+});
+
+test("the Home chip is never drawn calm when it says at risk, not on track or behind plan", () => {
+  const done = { title: "Paint", dueIn: null, done: true };
+  const tone = (project: Project) => launchStatusTone(homeLaunch(project));
+  assert.equal(tone({ tasks: [{ title: "Soft opening", dueIn: -3, isMilestone: true }, done], targetIn: 40 }), "late");
+  assert.equal(tone({ tasks: [{ title: "Order chairs", dueIn: -3 }, done], targetIn: 40 }), "risk");
+  assert.equal(tone({ tasks: [{ title: "Order chairs", dueIn: 5 }, done], targetIn: 40, status: "at-risk" }), "risk");
+  assert.equal(tone({ tasks: Array.from({ length: 6 }, (_, i) => ({ title: `Task ${i}`, dueIn: null })), targetIn: 40 }), "behind");
+  // Calm words keep the calm chip, even when the pace alone would be behind.
+  assert.equal(tone({ tasks: [{ title: "Soft opening", dueIn: 9, isMilestone: true }, done], targetIn: 40 }), null);
+  assert.equal(tone({ tasks: Array.from({ length: 6 }, (_, i) => ({ title: `Task ${i}`, dueIn: null })), targetIn: 40, status: "paused" }), null);
+});
+
+test("the launch card draws that tone with the tokens the card already has", () => {
+  const read = (relative: string) => readFileSync(fileURLToPath(new URL(relative, import.meta.url)), "utf8");
+  const card = read("../../components/app/home/bento/launch-card.tsx");
+  assert.match(card, /data-status-tone=\{launchStatusTone\(launch\) \?\? undefined\}/);
+  assert.doesNotMatch(card, /data-behind/);
+  const css = read("../../components/app/home/bento/home-bento.module.css");
+  const rule = css.match(/\.status\[data-status-tone\] \{([^}]*)\}/)?.[1] ?? "";
+  assert.match(rule, /color: var\(--hb-warn-ink\);/);
+  assert.match(rule, /background: var\(--hb-warn\);/);
+  assert.doesNotMatch(css, /\.status\[data-behind\]/);
 });

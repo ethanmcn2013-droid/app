@@ -17,6 +17,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import type { EffectiveNode } from "@/modules/timeline/server/db/timeline-queries";
+import { planHeaderLine } from "@/modules/timeline/lib/plan-view";
 import { formatWeekdayDate, relativeDayPhrase } from "@/lib/projects/project-portfolio-scale";
 import { RowMenu, RowMenuButton, type RowMenuState } from "@/components/app/portfolio/row-menu";
 import { FlagGlyph, Kbd } from "@/components/app/portfolio/timeline-ui";
@@ -49,7 +50,7 @@ export function PlanHeader({
   doneHref?: string;
   keyNode: EffectiveNode | null;
   todayIso: string;
-  counts: { done: number; active: number; hidden: number };
+  counts: { done: number; active: number; hidden: number; undated: number };
   previewHref: string;
   manageHref: string;
   onShare: () => void;
@@ -85,11 +86,7 @@ export function PlanHeader({
             </>
           ) : (
             <span>
-              {counts.active === 0
-                ? counts.hidden > 0
-                  ? `${counts.hidden} hidden from guests`
-                  : "No milestones yet"
-                : `${counts.done} of ${counts.active} ${counts.active === 1 ? "milestone" : "milestones"} done${counts.hidden > 0 ? ` · ${counts.hidden} hidden` : ""}`}
+              {planHeaderLine(counts)}
             </span>
           )}
         </p>

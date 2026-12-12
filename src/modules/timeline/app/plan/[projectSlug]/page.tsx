@@ -35,6 +35,8 @@ import { master3Settings } from "@/modules/timeline/server/master3-settings";
 import { createOwnerGuestSummaryStore } from "@/modules/timeline/server/owner-guest-summary";
 import { db as timelineDb } from "@/modules/timeline/server/db/timeline-client";
 import { shouldAskFirstDate } from "@/modules/timeline/components/m4/m4-first-date-model";
+import { passedIsDoneFor } from "@/modules/timeline/components/m4/m4-model";
+import { defaultAudienceKind } from "@/modules/timeline/lib/default-audience-kind";
 import { M4OwnerView } from "./_components/m4-owner-view";
 
 export async function generateMetadata({
@@ -66,15 +68,17 @@ async function presentationFor(workspaceSlug: string, projectSlug: string) {
  * the settings tables are not there, so the editor never offers a field it
  * cannot save. Review reads its fixture and keeps edits on screen.
  */
-async function detailsFor(workspaceSlug: string, projectSlug: string, nodes: readonly EffectiveNode[]) {
+async function detailsFor(workspaceSlug: string, projectSlug: string, nodes: readonly EffectiveNode[], templateId: string | null) {
+  // How the plan counts, by the one rule its own page uses. Unreadable settings leave the plan's kind to decide.
+  const audienceKind = defaultAudienceKind({ templateId });
   let settings: Master3ProjectSettings | undefined;
   if (isDemoMode()) settings = demoProjectPresentation(projectSlug);
   else {
     try {
-      if (!(await master3Settings.available())) return { initialDetails: null, finalNodeId: null };
+      if (!(await master3Settings.available())) return { initialDetails: null, finalNodeId: null, passedIsDone: passedIsDoneFor({ audienceKind }) };
       settings = await master3Settings.project(workspaceSlug, projectSlug);
     } catch {
-      return { initialDetails: null, finalNodeId: null };
+      return { initialDetails: null, finalNodeId: null, passedIsDone: passedIsDoneFor({ audienceKind }) };
     }
   }
   const items = settings?.items ?? {};
@@ -86,7 +90,11 @@ async function detailsFor(workspaceSlug: string, projectSlug: string, nodes: rea
     .filter((node) => !node.hidden && node.audienceState !== "cancelled" && node.targetDate)
     .sort((a, b) => (a.targetDate! < b.targetDate! ? -1 : a.targetDate! > b.targetDate! ? 1 : 0))
     .at(-1);
-  return { initialDetails, finalNodeId: (flagged ?? lastDated)?.id ?? null };
+  return {
+    initialDetails,
+    finalNodeId: (flagged ?? lastDated)?.id ?? null,
+    passedIsDone: passedIsDoneFor({ audienceKind, presentation: settings?.presentation }),
+  };
 }
 
 /** Confirmed followers of the live link; null when unknown (review, no link, or a failed read). */
@@ -336,7 +344,7 @@ export default async function TimelineProjectPage({
     );
   }
 
-  const { initialDetails, finalNodeId } = await detailsFor(workspace.slug, project.slug, projectNodes);
+  const { initialDetails, finalNodeId, passedIsDone } = await detailsFor(workspace.slug, project.slug, projectNodes, workspace.templateId);
   return (
     <div data-timeline-module className="flex min-h-0 w-full flex-1 flex-col">
       <PlanSurface
@@ -382,6 +390,7 @@ export default async function TimelineProjectPage({
         doneHref={viewHref}
         initialDetails={initialDetails}
         finalNodeId={finalNodeId}
+        passedIsDone={passedIsDone}
       />
     </div>
   );

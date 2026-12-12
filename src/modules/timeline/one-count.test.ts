@@ -15,8 +15,8 @@ import { buildHomeBento } from "@/lib/home/home-bento";
 import { computeProjectAnalytics } from "@/lib/projects/project-analytics";
 import { projectPlan } from "@/lib/projects/project-page";
 import { AUDIENCE_TIMELINE_DTO_VERSION, type AudienceTimelineDto } from "@/modules/timeline/lib/audience-timeline";
-import { planCounts } from "@/modules/timeline/lib/plan-view";
-import { buildM4Model } from "./components/m4/m4-model";
+import { planCounts, planHeaderLine } from "@/modules/timeline/lib/plan-view";
+import { buildM4Model, passedIsDoneFor } from "./components/m4/m4-model";
 
 const TODAY = "2026-07-16";
 const NOW = Date.parse(`${TODAY}T12:00:00.000Z`);
@@ -236,4 +236,56 @@ test("School plan: a date behind today is done on the Timeline, the Project page
   assert.equal(launch.stages.filter((stage) => stage.state === "late").length, 0, "nothing is late in a school year");
   assert.equal(launch.stages.filter((stage) => stage.state === "done").length, timeline.done);
   assert.equal(launch.standing.kind, "on-track");
+});
+
+// ── The editor: its strip and its header line ──────────────────────────────
+
+test("Timeline: the editor strip follows the same passed-is-done rule as Master 4", () => {
+  const nodes = rows.map((row) => ({
+    hidden: Boolean(row.hidden),
+    audienceState: row.cancelled ? "cancelled" : row.done ? "covered" : "later",
+    targetDate: row.date,
+  })) as never;
+  // A school plan: "b" is behind today and not ticked, and counts as done.
+  const school = { audienceKind: "class" as const };
+  assert.equal(passedIsDoneFor(school), true);
+  const counted = countDates(rows, TODAY, { passedIsDone: true });
+  const strip = planCounts(nodes, { todayIso: TODAY, passedIsDone: passedIsDoneFor(school) });
+  assert.deepEqual({ total: strip.active, done: strip.done }, { total: counted.total, done: counted.done });
+  assert.equal(strip.done, expected.done + expected.passed);
+  // Any other plan counts ticked dates only, with or without today.
+  const plain = planCounts(nodes, { todayIso: TODAY, passedIsDone: passedIsDoneFor({ audienceKind: "couple" }) });
+  assert.equal(plain.done, expected.done);
+  // No today, no rule: a date cannot be behind a day nobody gave.
+  assert.equal(planCounts(nodes, { passedIsDone: true }).done, expected.done);
+});
+
+test("Timeline: the editor header never says there are no dates while undated rows exist", () => {
+  const undatedOnly = planCounts([
+    { hidden: false, audienceState: "later", targetDate: null },
+    { hidden: false, audienceState: "later", targetDate: null },
+    { hidden: true, audienceState: "later", targetDate: "2026-09-01" },
+  ] as never);
+  assert.equal(undatedOnly.active, 0);
+  assert.equal(undatedOnly.undated, 2);
+  assert.equal(planHeaderLine(undatedOnly), "2 dates with no day yet · 1 hidden");
+  assert.equal(planHeaderLine({ done: 0, active: 0, hidden: 0, undated: 1 }), "1 date with no day yet");
+  assert.equal(planHeaderLine({ done: 0, active: 0, hidden: 0, undated: 0 }), "No dates yet");
+  assert.equal(planHeaderLine({ done: 0, active: 0, hidden: 3, undated: 0 }), "3 hidden from guests");
+  assert.equal(planHeaderLine({ done: 2, active: 9, hidden: 0, undated: 4 }), "2 of 9 dates done");
+  assert.equal(planHeaderLine({ done: 0, active: 1, hidden: 2, undated: 0 }), "0 of 1 date done · 2 hidden");
+});
+
+test("Timeline: the editor is wired to that rule and that line", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const read = (relative: string) => readFileSync(fileURLToPath(new URL(relative, import.meta.url)), "utf8");
+  const surface = read("./app/plan/[projectSlug]/_components/v3/plan-surface.tsx");
+  assert.match(surface, /planCounts\(nodes, \{ todayIso, passedIsDone: props\.passedIsDone \}\)/);
+  const header = read("./app/plan/[projectSlug]/_components/v3/plan-header.tsx");
+  assert.match(header, /\{planHeaderLine\(counts\)\}/);
+  assert.doesNotMatch(header, /No milestones yet/);
+  const page = read("./app/plan/[projectSlug]/page.tsx");
+  assert.match(page, /passedIsDone: passedIsDoneFor\(\{ audienceKind, presentation: settings\?\.presentation \}\)/);
+  assert.match(page, /passedIsDone=\{passedIsDone\}/);
 });

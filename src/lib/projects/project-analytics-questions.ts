@@ -138,6 +138,11 @@ export type ProjectStanding = Readonly<{
    * Left out, the verdict falls back to late Tasks milestones.
    */
   lateDates?: number;
+  /**
+   * The oldest of those late dates. `id` is the task to open, or null for a
+   * date that lives only on the Timeline.
+   */
+  oldestLateDate?: Readonly<{ id: string | null; title: string; daysLate: number }> | null;
 }>;
 
 export const NO_STANDING: ProjectStanding = { status: null, targetDate: null };
@@ -211,11 +216,15 @@ function trackAnswer(a: ProjectAnalytics, standing: ProjectStanding): Body {
   const verdict = standingOf(a, standing);
   const targetPassed = verdict.targetPassed;
   const parts: AnswerPart[] = [{ text: verdict.sentence, strong: true, tone: verdict.tone }, { text: " " }];
-  const { count: lateMilestones, oldest: milestone } = a.lateMilestones;
-  if (milestone) {
-    parts.push({ text: lateMilestones === 1 ? "The milestone " : `${lateMilestones} milestones are late. The oldest, ` });
-    parts.push({ text: milestone.title, strong: true, taskId: milestone.id });
-    parts.push({ text: `${lateMilestones === 1 ? "" : ","} is ${milestone.daysLate} ${plural(milestone.daysLate, "day")} late. ` });
+  // The Project's one list of dates when it was read; late Tasks milestones otherwise.
+  const fromDates = standing.lateDates !== undefined;
+  const lateDates = fromDates ? standing.lateDates! : a.lateMilestones.count;
+  const oldestDate = fromDates ? standing.oldestLateDate ?? null : a.lateMilestones.oldest;
+  const [one, many] = fromDates ? ["date", "dates"] : ["milestone", "milestones"];
+  if (oldestDate && lateDates > 0) {
+    parts.push({ text: lateDates === 1 ? `The ${one} ` : `${lateDates} ${many} are late. The oldest, ` });
+    parts.push({ text: oldestDate.title, strong: true, ...(oldestDate.id ? { taskId: oldestDate.id } : {}) });
+    parts.push({ text: `${lateDates === 1 ? "" : ","} is ${oldestDate.daysLate} ${plural(oldestDate.daysLate, "day")} late. ` });
   }
   const dueSoon = a.next.count;
 

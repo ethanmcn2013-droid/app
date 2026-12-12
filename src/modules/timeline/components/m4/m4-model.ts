@@ -4,7 +4,7 @@
  * One function turns the allowlisted timeline DTO (the same shape the shared
  * page renders: `ownerProjectToTimelineDto` for the owner's live plan,
  * `ownerPublicationToTimelineDto` for a frozen publication) into everything
- * the Master 4 page says: the countdown, the panel, the milestone marks, the
+ * the Master 4 page says: the countdown, the panel, the date marks, the
  * bottom band for the date, the owner's Guest updates and the phone list.
  *
  * Every count on the page comes from `counts` here, and nowhere else, so the
@@ -24,7 +24,7 @@ export type M4Viewer = "owner" | "guest";
  * Master 4's presets, picked from the plan's own type: the owner's market
  * setting first, then the publication's audience kind. Weddings keep their
  * words; a launch counts to opening day and opens its doors afterwards; a
- * school year counts to the next date and lists dates, not milestones.
+ * school year counts to the next date. Every preset calls its marks dates.
  */
 export type M4Variant = "wedding" | "launch" | "school" | "plain";
 
@@ -63,9 +63,9 @@ export type M4Mark = Readonly<{
   forYou: boolean;
   key: boolean;
   note: string | null;
-  /** "2pm", from the milestone's own time. */
+  /** "2pm", from the date's own time. */
   time: string | null;
-  /** "The Orchard · Ballinvale", from the milestone's own place. */
+  /** "The Orchard · Ballinvale", from the date's own place. */
   place: string | null;
   /** Time and place on one line ("2pm · The Orchard"); null when neither is set. */
   detail: string | null;
@@ -88,7 +88,7 @@ export type M4Row = Readonly<{
 }>;
 
 export type M4Counts = Readonly<{
-  /** Milestones guests see on the line: shown, not cancelled, dated. */
+  /** Dates guests see on the line: shown, not cancelled, dated. */
   total: number;
   /** Marked done by the owner. */
   done: number;
@@ -189,9 +189,9 @@ export type M4Model = Readonly<{
 
 export type M4Options = Readonly<{
   viewer: M4Viewer;
-  /** Owner only: milestones hidden from guests. */
+  /** Owner only: dates hidden from guests. */
   hiddenCount?: number;
-  /** Owner only: shown milestones with no date. */
+  /** Owner only: shown rows with no date. */
   undatedCount?: number;
   /** Owner only: confirmed email followers; null when unknown or not shared. */
   followers?: number | null;
@@ -259,12 +259,18 @@ function itemsOf(dto: AudienceTimelineDto): Item[] {
   );
 }
 
-/** The noun the countdown speaks: "the wedding day", "opening day", or the final milestone's own name. */
+/**
+ * The noun the countdown speaks, mid-sentence ("12 days until …"): "the wedding
+ * day", "opening day", else the final date's own name. The names the big day is
+ * saved under read as a sentence does: "the big day", "the last day of term".
+ */
 function unitNounFor(p: Master3Presentation, variant: M4Variant, finalTitle: string): string {
   if (p.unitNoun) return p.unitNoun;
   if (variant === "wedding") return "the wedding day";
   if (variant === "launch") return "opening day";
-  return finalTitle;
+  if (finalTitle === "Last day of term") return "the last day of term";
+  // "The big day", "The opening": the article is not a name, so it is not capitalised mid-sentence.
+  return finalTitle.replace(/^The (?=\S)/, "the ");
 }
 
 export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Model {
@@ -282,7 +288,8 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
   const calAll = passedIsDoneFor(dto);
   // A school year counts to the next date unless the owner chose otherwise.
   const countTo = p.countTo ?? (school ? "next" : "final");
-  const noun = school ? { one: "date", many: "dates" } : { one: "milestone", many: "milestones" };
+  // The Timeline says "dates", for every preset and every reader.
+  const noun = { one: "date", many: "dates" };
   const nounN = (n: number) => (n === 1 ? noun.one : noun.many);
   const doneVerb = school ? "passed" : "done";
   const fyWord = isOwner ? (wedding ? "For guests" : school ? "For parents" : "For everyone") : "For you";
@@ -294,12 +301,12 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
     .sort((a, b) => parseDay(a.date) - parseDay(b.date) || a.order - b.order);
   const undatedCount = options.undatedCount ?? all.length - datedItems.length;
 
-  // The final milestone: the owner's flag, else the publication's primary
+  // The final date: the owner's flag, else the publication's primary
   // date, else the last dated one.
   const flagged = datedItems.findIndex((item) => item.presentation.final);
   const primary = dto.primaryDate ? datedItems.findIndex((item) => item.date === dto.primaryDate!.date) : -1;
   const finalIndex = flagged >= 0 ? flagged : primary >= 0 ? primary : datedItems.length - 1;
-  // Milestones after the final one stay on the line in date order; the final
+  // Dates after the final one stay on the line in date order; the final
   // keeps its flag wherever it sits.
   const N = datedItems.length;
   const fin = finalIndex >= 0 ? datedItems[finalIndex] : null;
@@ -314,14 +321,14 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
   const isDone = (item: Item & { date: string }) => item.state === "covered" || (calAll && parseDay(item.date) < T);
   const nextIndex = datedItems.findIndex((item) => !isDone(item) && parseDay(item.date) >= T);
   const many = N > 10;
-  const unitNoun = fin ? unitNounFor(p, variant, fin.title) : "the next milestone";
+  const unitNoun = fin ? unitNounFor(p, variant, fin.title) : "the next date";
   const timeNote = launch ? "Doors open" : wedding ? "Ceremony" : null;
   // Exams and other windows: the owner's "during" heading holds for its days.
   const during = Boolean(p.during) && finT !== null && after && T - finT < (p.during?.days ?? 0) * DAY;
   // A launch keeps its page after opening day: the shop is open, here.
   const openAfter = launch && after;
   const finTime = fin?.presentation.time ?? null;
-  // The day's place: the final milestone's own place, else the plan-wide
+  // The day's place: the final date's own place, else the plan-wide
   // place from the older presentation settings.
   const finPlace = fin?.presentation.place ?? null;
   const dayPlace = finPlace ?? p.place ?? null;
@@ -371,8 +378,8 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
     undated: undatedCount,
     hidden: options.hiddenCount ?? 0,
   };
-  // Only say complete when every milestone is ticked off. When the final date
-  // has passed with milestones still open, say when it ended and the counts,
+  // Only say complete when every date is ticked off. When the final date
+  // has passed with dates still open, say when it ended and the counts,
   // the same figures the progress line and the overview use.
   const allCovered = N > 0 && counts.done === N;
   const endedLine = finT === null
@@ -525,7 +532,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
   }
   const notes: string[] = [];
   if (counts.hidden > 0) notes.push(`${counts.hidden} ${nounN(counts.hidden)} ${counts.hidden === 1 ? "is" : "are"} hidden from ${followerNoun[1]}.`);
-  if (counts.undated > 0) notes.push(`${counts.undated} ${counts.undated === 1 ? `${noun.one} has` : `${noun.many} have`} no date yet, so ${counts.undated === 1 ? "it isn’t" : "they aren’t"} on the line.`);
+  if (counts.undated > 0) notes.push(`${counts.undated} ${counts.undated === 1 ? "item has" : "items have"} no date yet, so ${counts.undated === 1 ? "it isn’t" : "they aren’t"} on the line.`);
   if (counts.passed > 0) notes.push(`${counts.passed} ${counts.passed === 1 ? `date has` : "dates have"} passed without being marked done.`);
 
   // Phone: For you block
@@ -612,7 +619,10 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
         };
   }
 
-  const eyebrow = p.eyebrow ?? (wedding ? "A shared wedding timeline" : launch ? "A shared opening timeline" : school ? schoolYear(datedItems.map((i) => i.date)) : "A shared timeline");
+  // The owner's own view never claims to be shared before it is. Guests keep their words.
+  const eyebrow = p.eyebrow ?? (isOwner && !options.shared
+    ? school && N > 0 ? schoolYear(datedItems.map((i) => i.date)) : "Your timeline"
+    : wedding ? "A shared wedding timeline" : launch ? "A shared opening timeline" : school ? schoolYear(datedItems.map((i) => i.date)) : "A shared timeline");
   const renew = !isOwner && after && !during && p.next
     ? { title: p.next.label, href: p.next.url, note: `Follow it to get next year’s ${noun.many}.` }
     : null;
@@ -642,7 +652,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
       showDirSolid: (onDay || openAfter) && Boolean(mapsHref),
       showDirOutline: dayBefore && !after && Boolean(mapsHref),
     },
-    progress: { text: progressText, percent, label: calAll ? "Dates passed" : "Milestones done" },
+    progress: { text: progressText, percent, label: calAll ? "Dates passed" : "Dates done" },
     counts,
     marks,
     nextIndex,
@@ -652,7 +662,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
     dayBefore,
     lastDays,
     many,
-    listHeading: school ? "Dates" : "Milestones",
+    listHeading: "Dates",
     band,
     gettingThere,
     owner: { heading: wedding ? "Guest updates" : school ? "Parent updates" : "Updates", followers: options.shared ? fN : null, followersText, line1, line2, notes },
@@ -808,7 +818,7 @@ export type M4PhoneRow =
   | Readonly<{ kind: "more"; count: number; text: string }>
   | Readonly<{ kind: "row"; mark: M4Mark; sub: string | null }>;
 
-/** Two or more settled milestones fold into one line; long lists keep the next 5, every For you and the final. */
+/** Two or more settled dates fold into one line; long lists keep the next 5, every For you and the final. */
 export function phoneRows(model: M4Model, showDone: boolean, showMore: boolean): M4PhoneRow[] {
   const keepPassed = !model.lastDays && !model.after;
   const settled = model.marks.filter((m) => (m.state === "done" || m.state === "passed") && !(keepPassed && m.forYou));
@@ -820,7 +830,7 @@ export function phoneRows(model: M4Model, showDone: boolean, showMore: boolean):
     toCome.forEach((m) => { if (m.forYou || m.isFinal) visible.add(m.index); });
   } else toCome.forEach((m) => visible.add(m.index));
   const out: M4PhoneRow[] = [];
-  const doneVerb = model.noun.one === "date" ? "passed" : "done";
+  const doneVerb = model.variant === "school" ? "passed" : "done";
   if (canGroup) out.push({ kind: "done", count: settled.length, text: model.after ? model.completeLine : `${settled.length} ${settled.length === 1 ? model.noun.one : model.noun.many} ${doneVerb}` });
   const fyBlock = model.forYou.length > 0 && !model.lastDays && !model.after;
   for (const m of model.marks) {

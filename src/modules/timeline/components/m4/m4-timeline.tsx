@@ -502,7 +502,7 @@ function Footer({ model, stack, href }: { model: M4Model; stack?: boolean; href?
   if (stack) return <footer className={styles.footerStack}><p style={{ margin: 0 }}>{mark}</p></footer>;
   return (
     <footer className={styles.footer}>
-      <p>{model.viewer === "owner" ? <span>Guests see the milestones on this page. Your tasks and notes stay private.</span> : null}</p>
+      <p>{model.viewer === "owner" ? <span>Guests see the dates on this page. Your tasks and notes stay private.</span> : null}</p>
       <p>{updated ? <><span>{updated}</span><span aria-hidden="true">·</span></> : null}{mark}</p>
     </footer>
   );

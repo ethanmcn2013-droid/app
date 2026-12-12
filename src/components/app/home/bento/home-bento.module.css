@@ -275,12 +275,13 @@
   border-radius: 50%;
 }
 
-.status[data-behind] {
+/* Behind plan, at risk or not on track: never the calm chip. */
+.status[data-status-tone] {
   color: var(--hb-warn-ink);
   background: var(--hb-warn);
 }
 
-.status[data-behind] i { background: #b45f00; }
+.status[data-status-tone] i { background: #b45f00; }
 
 .chart {
   position: relative;

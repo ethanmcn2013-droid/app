@@ -195,7 +195,7 @@ async function readMessages(): Promise<HomeMessagesFact | null> {
 /** The slice of a portfolio row Home reads. */
 type HomeRow = Pick<
   PortfolioRow,
-  "id" | "name" | "start" | "target" | "total" | "complete" | "overdue" | "status" | "statsKnown" | "milestones" | "href" | "sample" | "archived"
+  "id" | "name" | "start" | "target" | "total" | "complete" | "overdue" | "status" | "statsKnown" | "milestones" | "lateDates" | "href" | "sample" | "archived"
 >;
 
 /**
@@ -265,6 +265,8 @@ function launchFact(row: HomeRow, completions: readonly number[], dueThisWeek: n
     complete: row.complete,
     completions,
     milestones: row.milestones.map((m) => ({ title: m.title, date: m.date, done: m.done })),
+    // Counted over the whole list, not only the dates drawn on the card.
+    lateDates: row.lateDates,
     dueThisWeek,
     // The same two facts Analytics judges by, so the chip and its answer agree.
     status: row.status,

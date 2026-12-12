@@ -265,8 +265,15 @@ export function driftSentence(node: PlanNode, todayIso: string): string | null {
  * Counts the header and the strip speak from. "Active" leaves out hidden
  * milestones, the ones not going ahead and the ones with no date yet, the
  * same rule as `countDates`: progress is "2 of 9 done".
+ *
+ * With `passedIsDone` (a school year, or the owner's own setting; see
+ * `passedIsDoneFor`) a date behind `todayIso` counts as done, as it does on
+ * Master 4, the Project page and Home.
  */
-export function planCounts(nodes: readonly PlanNode[]): {
+export function planCounts(
+  nodes: readonly PlanNode[],
+  options: Readonly<{ todayIso?: string; passedIsDone?: boolean }> = {},
+): {
   total: number;
   done: number;
   hidden: number;
@@ -279,13 +286,28 @@ export function planCounts(nodes: readonly PlanNode[]): {
   // Undated rows are not on the line, so they are not in "N of M".
   const goingAhead = shown.filter((node) => node.audienceState !== "cancelled");
   const active = goingAhead.filter((node) => Boolean(node.targetDate));
+  const today = options.passedIsDone && options.todayIso ? options.todayIso.slice(0, 10) : null;
   return {
     total: nodes.length,
-    done: active.filter((node) => node.audienceState === "covered").length,
+    done: active.filter(
+      (node) => node.audienceState === "covered" || (today !== null && node.targetDate!.slice(0, 10) < today),
+    ).length,
     // Hidden and not going ahead is counted once, as not going ahead.
     hidden: nodes.filter((node) => node.hidden && node.audienceState !== "cancelled").length,
     shown: shown.length,
     active: active.length,
     undated: goingAhead.length - active.length,
   };
+}
+
+/**
+ * The editor header's line when no date leads the plan. It never says there
+ * are no dates while rows without a day exist.
+ */
+export function planHeaderLine(counts: Readonly<{ done: number; active: number; hidden: number; undated?: number }>): string {
+  const hidden = counts.hidden > 0 ? ` · ${counts.hidden} hidden` : "";
+  if (counts.active > 0) return `${counts.done} of ${counts.active} ${counts.active === 1 ? "date" : "dates"} done${hidden}`;
+  const undated = counts.undated ?? 0;
+  if (undated > 0) return `${undated} ${undated === 1 ? "date" : "dates"} with no day yet${hidden}`;
+  return counts.hidden > 0 ? `${counts.hidden} hidden from guests` : "No dates yet";
 }

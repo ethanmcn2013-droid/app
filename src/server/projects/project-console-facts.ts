@@ -234,6 +234,8 @@ export async function readConsoleFactsWith(database: Database, input: ConsoleFac
       timeline: timelines.get(id) ?? [],
       // A partial list is never counted: a Timeline that could not be read is partial too.
       timelineTruncated: timelineOverflow.has(id) || bigDateRows.length === TASK_ROW_LIMIT || !dates.complete,
+      // Said on its own, so a preview can tell "over the limit" from "partly unread".
+      timelinePartial: !dates.complete,
       nextDate: nextDates.get(id) ?? null,
       oldestLate: oldestLate.get(id) ?? null,
       nudge: nudges.get(id) ?? null,

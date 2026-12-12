@@ -108,6 +108,8 @@ export type PlanSurfaceProps = Readonly<{
   initialDetails: Readonly<Record<string, MilestoneDetails>> | null;
   /** The milestone the plan builds to (flagged final, else the last dated). */
   finalNodeId: string | null;
+  /** The plan counts a date behind today as done (`passedIsDoneFor`), as its own page does. */
+  passedIsDone?: boolean;
 }>;
 
 export function PlanSurface(props: PlanSurfaceProps) {
@@ -170,7 +172,8 @@ export function PlanSurface(props: PlanSurfaceProps) {
   const rovingId = currentId && nodes.some((n) => n.id === currentId) ? currentId : (selectedId ?? ordered[0]?.id ?? null);
   const next = upNext(nodes, todayIso);
   const key = keyDate(nodes);
-  const counts = planCounts(nodes);
+  // The same count as the plan's own page: a date behind today is done where the plan counts that way.
+  const counts = planCounts(nodes, { todayIso, passedIsDone: props.passedIsDone });
 
   // ── Selection and focus ─────────────────────────────────────────────────
   const focusRow = useCallback((id: string) => {
@@ -601,7 +604,7 @@ export function PlanSurface(props: PlanSurfaceProps) {
             onRedate={redate}
           />
         ) : nodes.length > 0 ? (
-          <p className={styles.runwayEmpty}>Give a milestone a date to place it on the line.</p>
+          <p className={styles.runwayEmpty}>Pick a day for one of your dates to place it on the line.</p>
         ) : null}
 
         <div className={styles.body} data-panel-open={selected && !narrow ? "" : undefined}>

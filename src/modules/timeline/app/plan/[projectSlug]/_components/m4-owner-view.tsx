@@ -179,7 +179,7 @@ export function M4OwnerView({ dto, options, viewSwitch, editHref, startInPreview
   }, [said]);
 
   const shownDto = useMemo(
-    () => withSaidDates(dto, said ? { title: bigDayName(variant, dto.label), date: said } : null, added),
+    () => withSaidDates(dto, said ? { title: bigDayName(variant), date: said } : null, added),
     [added, dto, said, variant],
   );
   const chips = useMemo<SuggestedChip[]>(() => {
