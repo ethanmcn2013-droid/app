@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { AUDIENCE_TIMELINE_DTO_VERSION, type AudienceTimelineDto } from "@/modules/timeline/lib/audience-timeline";
 import { groupPlanNodes, planGroupKey, planCounts } from "@/modules/timeline/lib/plan-view";
+import { countDates } from "@/lib/dates/date-count";
 import { buildM4Model, phoneRows } from "./m4-model";
 
 type Item = { id: string; title: string; date?: string; state: "now" | "next" | "later" | "covered" };
@@ -39,6 +40,35 @@ test("counts come from one place and add up", () => {
   assert.equal(m.counts.hidden, 2);
   assert.equal(m.counts.undated, 1);
   assert.match(m.progress.text, /^1 of 5/);
+});
+
+test("counts equal countDates for one fixture", () => {
+  const rows = plan.map((item) => ({ date: item.date, done: item.state === "covered" }));
+  const m = buildM4Model(dto(plan), { viewer: "owner", undatedCount: 1 });
+  const { total, done, passed, toCome } = m.counts;
+  assert.deepEqual({ total, done, passed, toCome }, countDates(rows, "2026-07-16"));
+  // A school year: a date behind us has passed, and that counts as done.
+  const school = buildM4Model(dto(plan, "2026-07-16", { audienceKind: "module", presentation: { calAll: true } } as never), { viewer: "guest" });
+  assert.deepEqual(
+    { total: school.counts.total, done: school.counts.done, passed: school.counts.passed, toCome: school.counts.toCome },
+    countDates(rows, "2026-07-16", { passedIsDone: true }),
+  );
+  assert.equal(school.counts.done, 2);
+});
+
+test("editor counts: a date with no day yet is not in N of M", () => {
+  const counts = planCounts([
+    { hidden: false, audienceState: "covered", targetDate: "2026-01-10" },
+    { hidden: false, audienceState: "later", targetDate: "2026-10-03" },
+    { hidden: false, audienceState: "covered", targetDate: null },
+    { hidden: false, audienceState: "later", targetDate: null },
+    { hidden: true, audienceState: "later", targetDate: "2026-09-01" },
+    { hidden: false, audienceState: "cancelled", targetDate: "2026-09-02" },
+  ] as never);
+  assert.equal(counts.active, 2);
+  assert.equal(counts.done, 1);
+  assert.equal(counts.shown, 5);
+  assert.equal(counts.total, 6);
 });
 
 test("a past, open milestone reads as passed, never upcoming", () => {
@@ -355,4 +385,19 @@ test("School: exams under way, then next year's timeline", () => {
   assert.equal(later.completeLine, "All 13 dates have passed.");
   // The owner never sees the guest's next-year link in their own column.
   assert.equal(buildM4Model(schoolDto("2027-07-20", { next }), { viewer: "owner" }).renew, null);
+});
+
+test("owner no-date copy: Soon, date to follow, and the panel says no date yet", () => {
+  const owner = buildM4Model(dto([]), { viewer: "owner", undatedCount: 0 });
+  assert.equal(owner.empty, true);
+  assert.deepEqual([owner.hero.big, owner.hero.unit1, owner.hero.unit2], ["Soon", "date", "to follow"]);
+  assert.equal(owner.hero.sr, "Soon date to follow.");
+  assert.equal(owner.panel.date, "No date yet");
+  // Dates without a day yet are still to follow, in the plural.
+  const undated = buildM4Model(dto([{ id: "a", title: "Book the venue", state: "later" }]), { viewer: "owner", undatedCount: 1 });
+  assert.deepEqual([undated.hero.unit1, undated.hero.unit2], ["dates", "to follow"]);
+  // The guest's words do not move.
+  const guest = buildM4Model(dto([]), { viewer: "guest" });
+  assert.deepEqual([guest.hero.big, guest.hero.unit1, guest.hero.unit2], ["Soon", "nothing", "on the line yet"]);
+  assert.equal(guest.panel.date, "No dates yet");
 });

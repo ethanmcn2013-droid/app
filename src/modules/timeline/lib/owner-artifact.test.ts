@@ -375,3 +375,127 @@ test("creating a preview never hands the form to React's reset", () => {
   assert.match(submit, /startTransition\(\(\) => createAction\(formData\)\)/);
   assert.match(manager, /defaultAudienceKind = "module"/);
 });
+
+// ── The big day: owner's final flag, else the target date, else the last dated row ──
+
+const bigDayNodes: EffectiveNode[] = (
+  [
+    ["n-tasting", "Menu tasting", "2027-03-01"],
+    ["n-day", "The wedding day", "2027-06-12"],
+    ["n-brunch", "Brunch", "2027-06-13"],
+  ] as const
+).map(([id, title, targetDate], sortOrder) => ({
+  ...effectiveNodes[0],
+  id,
+  title,
+  targetDate,
+  sortOrder,
+  hidden: false,
+  audienceState: "next",
+}));
+
+async function finalTitle(input: { primaryDate?: string | null; finalNodeId?: string }) {
+  const { buildM4Model } = await import("@/modules/timeline/components/m4/m4-model");
+  const dto = ownerProjectToTimelineDto({
+    project: { slug: "plan", name: "Invented plan" },
+    workspace: { ownerName: null, templateId: "wedding-planning-workspace" },
+    nodes: bigDayNodes,
+    now: new Date("2027-01-10T12:00:00.000Z"),
+    settings: {
+      ownerDisplayLabel: null,
+      ...(input.primaryDate ? { primaryDate: input.primaryDate } : {}),
+    },
+    ...(input.finalNodeId
+      ? { presentationSettings: { items: { [input.finalNodeId]: { final: true } } } }
+      : {}),
+  });
+  const model = buildM4Model(dto, { viewer: "owner" });
+  return { dto, title: model.marks.find((mark) => mark.isFinal)?.title };
+}
+
+test("the countdown points at the target date, not the last dated row", async () => {
+  const { dto, title } = await finalTitle({ primaryDate: "2027-06-12" });
+  assert.equal(dto.primaryDate?.date, "2027-06-12");
+  assert.equal(title, "The wedding day");
+});
+
+test("with no target date the last dated row is still the final one", async () => {
+  const { dto, title } = await finalTitle({});
+  assert.equal(dto.primaryDate?.date, "2027-06-13");
+  assert.equal(title, "Brunch");
+});
+
+test("owner final flag still outranks the target date", async () => {
+  const { title } = await finalTitle({ primaryDate: "2027-06-12", finalNodeId: "n-tasting" });
+  assert.equal(title, "Menu tasting");
+});
+
+test("a target date with no row on it falls back to the last dated row", async () => {
+  const { title } = await finalTitle({ primaryDate: "2027-08-01" });
+  assert.equal(title, "Brunch");
+});
+
+// ── The big day is drawn before its row is saved, by the Project page's rule ──
+
+const BIG_DAY = { nodeId: "manual:plan:big-day", title: "The wedding day" };
+
+async function drawn(input: { nodes: EffectiveNode[]; primaryDate: string }) {
+  const { buildM4Model } = await import("@/modules/timeline/components/m4/m4-model");
+  const dto = ownerProjectToTimelineDto({
+    project: { slug: "plan", name: "Invented plan" },
+    workspace: { ownerName: null, templateId: "wedding-planning-workspace" },
+    nodes: input.nodes,
+    now: new Date("2027-01-10T12:00:00.000Z"),
+    settings: { ownerDisplayLabel: null, primaryDate: input.primaryDate, bigDay: BIG_DAY },
+  });
+  const model = buildM4Model(dto, { viewer: "owner" });
+  const items = dto.sections.flatMap((section) => section.items);
+  return {
+    model,
+    titles: items.map((item) => `${item.date}|${item.title}`),
+    drawnOnes: items.filter((item) => item.publicId === "owner-preview-big-day").length,
+  };
+}
+
+test("a target date with no saved row is drawn as the big day on first paint", async () => {
+  const none = await drawn({ nodes: [], primaryDate: "2027-08-01" });
+  assert.deepEqual(none.titles, ["2027-08-01|The wedding day"]);
+  assert.equal(none.drawnOnes, 1);
+  assert.equal(none.model.empty, false);
+  assert.equal(none.model.counts.total, 1);
+  assert.equal(none.model.hero.isWord, false, "a countdown, not Soon");
+
+  const withOthers = await drawn({ nodes: bigDayNodes, primaryDate: "2027-08-01" });
+  assert.equal(withOthers.model.marks.find((mark) => mark.isFinal)?.title, "The wedding day");
+  assert.equal(withOthers.model.counts.total, 4);
+});
+
+test("the big day is not drawn twice, nor against the owner's own call", async () => {
+  // A shown date already sits on the day.
+  assert.equal((await drawn({ nodes: bigDayNodes, primaryDate: "2027-06-12" })).model.counts.total, 3);
+  // The owner has the row and hid it, cancelled it, or moved it.
+  const row = { ...bigDayNodes[0], id: BIG_DAY.nodeId, title: "The wedding day", targetDate: "2027-08-01" };
+  for (const held of [
+    { ...row, hidden: true },
+    { ...row, audienceState: "cancelled" as const },
+    { ...row, targetDate: "2027-08-08" },
+    { ...row, targetDate: null },
+  ]) {
+    assert.equal((await drawn({ nodes: [held], primaryDate: "2027-08-01" })).drawnOnes, 0);
+  }
+});
+
+test("today follows the reader's time zone, as the Project page does", () => {
+  const at = (readerTimeZone?: string) =>
+    ownerProjectToTimelineDto({
+      project: { slug: "plan", name: "Invented plan" },
+      workspace: { ownerName: null, templateId: null },
+      nodes: [],
+      // 19:30 in New York on 11 Dec; already 12 Dec in Dublin.
+      now: new Date("2026-12-12T00:30:00.000Z"),
+      settings: { ownerDisplayLabel: null, ...(readerTimeZone ? { readerTimeZone } : {}) },
+    }).today;
+  assert.equal(at("America/New_York"), "2026-12-11");
+  assert.equal(at("UTC"), "2026-12-12");
+  assert.equal(at(), "2026-12-12", "unchanged when no reader zone is passed");
+});

@@ -263,7 +263,8 @@ export function driftSentence(node: PlanNode, todayIso: string): string | null {
 
 /**
  * Counts the header and the strip speak from. "Active" leaves out hidden
- * milestones and the ones not going ahead: progress is "2 of 9 done".
+ * milestones, the ones not going ahead and the ones with no date yet, the
+ * same rule as `countDates`: progress is "2 of 9 done".
  */
 export function planCounts(nodes: readonly PlanNode[]): {
   total: number;
@@ -271,9 +272,13 @@ export function planCounts(nodes: readonly PlanNode[]): {
   hidden: number;
   shown: number;
   active: number;
+  /** Shown and going ahead, but with no day yet: listed, never in "N of M". */
+  undated: number;
 } {
   const shown = nodes.filter((node) => !node.hidden);
-  const active = shown.filter((node) => node.audienceState !== "cancelled");
+  // Undated rows are not on the line, so they are not in "N of M".
+  const goingAhead = shown.filter((node) => node.audienceState !== "cancelled");
+  const active = goingAhead.filter((node) => Boolean(node.targetDate));
   return {
     total: nodes.length,
     done: active.filter((node) => node.audienceState === "covered").length,
@@ -281,5 +286,6 @@ export function planCounts(nodes: readonly PlanNode[]): {
     hidden: nodes.filter((node) => node.hidden && node.audienceState !== "cancelled").length,
     shown: shown.length,
     active: active.length,
+    undated: goingAhead.length - active.length,
   };
 }

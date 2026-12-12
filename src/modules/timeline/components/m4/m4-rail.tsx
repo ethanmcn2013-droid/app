@@ -35,7 +35,25 @@ export function MarkDot({ mark, after }: { mark: M4Mark; after: boolean }) {
   return <span className={mark.forYou ? styles.dotFy : styles.dotTodo} />;
 }
 
-export function M4Rail({ model, today }: { model: M4Model; today: string }) {
+/** A mark's key by what it says, not its id; the count only tells apart two that say the same. */
+export function arrivalKey(marks: readonly M4Mark[], index: number): string {
+  const m = marks[index];
+  const twins = marks.slice(0, index).filter((o) => o.date === m.date && o.title === m.title).length;
+  return `${m.date}|${m.title}|${twins}`;
+}
+
+/** The key without the twin count: what `fresh` lists. */
+export function sayKey(mark: Pick<M4Mark, "date" | "title">): string {
+  return `${mark.date}|${mark.title}`;
+}
+
+/**
+ * `arrival`: the day was just said, so the line draws out to it and the mark
+ * lands (owner only, and only while it plays). `keyed`: the day was said on
+ * this page, so marks are keyed by what they say. `lone`: the line reaches a
+ * single mark. `fresh`: dates added a moment ago, which pop in once.
+ */
+export function M4Rail({ model, today, arrival, keyed, lone, fresh }: { model: M4Model; today: string; arrival?: boolean; keyed?: boolean; lone?: boolean; fresh?: readonly string[] }) {
   const ref = useRef<HTMLElement>(null);
   const [width, setWidth] = useState(DEFAULT_WIDTH);
   const [tipOpen, setTipOpen] = useState(-1);
@@ -70,7 +88,10 @@ export function M4Rail({ model, today }: { model: M4Model; today: string }) {
   return (
     <section ref={ref} className={styles.railSection} aria-labelledby={hid}>
       <h2 id={hid} className={styles.sr}>{model.listHeading}</h2>
-      {marks.length > 1 ? <div className={styles.rail} aria-hidden="true" style={{ left: xs[0], width: Math.max(0, xs[last] - xs[0]) }} /> : null}
+      {arrival || lone ? (
+        // One element from the arrival on, so adding a date or ending the arrival never draws it again.
+        <div className={`${styles.rail} ${arrival ? styles.railDraw : ""}`} aria-hidden="true" style={marks.length > 1 ? { left: xs[0], width: Math.max(0, xs[last] - xs[0]) } : { left: 0, width: Math.max(0, xs[0]) }} />
+      ) : marks.length > 1 ? <div className={styles.rail} aria-hidden="true" style={{ left: xs[0], width: Math.max(0, xs[last] - xs[0]) }} /> : null}
       {layout.doneEnd > xs[0] ? <div className={styles.railDone} aria-hidden="true" style={{ left: xs[0], width: Math.max(0, layout.doneEnd - xs[0]) }} /> : null}
       <ol className={styles.railList}>
         {marks.map((m, i) => {
@@ -87,7 +108,8 @@ export function M4Rail({ model, today }: { model: M4Model; today: string }) {
           const flagPos = fa === "left" ? { left: 0 } : fa === "right" ? { right: 0 } : { left: "50%", transform: "translateX(-50%)" };
           const tipPos = a === "left" ? { left: -14 } : a === "right" ? { right: -14 } : { left: 0, transform: "translateX(-50%)" };
           return (
-            <li key={m.id} className={styles.node} style={{ left: xs[i] - 14 }}>
+            // Keyed by the date itself, so the saved row taking over from the drawn one is the same mark.
+            <li key={keyed ? arrivalKey(marks, i) : m.id} className={`${styles.node} ${arrival && m.isFinal ? styles.markIn : fresh?.includes(sayKey(m)) ? styles.markAdd : ""}`} style={{ left: xs[i] - 14 }}>
               {a ? <span className={styles.sr}>{m.sr}</span> : null}
               {hasFlag ? (
                 <span aria-hidden="true" className={`${styles.flag} ${m.isNext ? styles.flagNext : ""}`} style={flagPos}>

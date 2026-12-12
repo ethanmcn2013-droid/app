@@ -14,6 +14,7 @@ function check(file, imported) {
     for (const segment of ["notes", "timeline", "signal", "home"]) write(`src/app/app/${segment}/page.tsx`,
       'import { requireAppAccessTasks } from "@/server/app-access"; export default async function Page(){ await requireAppAccessTasks(); return null; }');
     write("src/modules/timeline/server/project-recovery.ts", "export const port = true;");
+    write("src/modules/timeline/server/dates-port.ts", "export const port = true;");
     write(file, `import { port } from ${JSON.stringify(imported)}; export { port };`);
     return spawnSync(process.execPath, [gate], { cwd: root, encoding: "utf8", timeout: 10_000 });
   } finally {
@@ -44,4 +45,20 @@ test("public Timeline HTTP routes may compose only their narrow guest port", () 
   }
   assert.equal(check("src/app/api/timeline/private/route.ts", "@/modules/timeline/server/guest-http").status, 1);
   assert.equal(check("src/app/api/timeline/reminders-neighbor/route.ts", "@/modules/timeline/server/guest-http").status, 1);
+});
+
+test("only the exact project-dates host can compose the Timeline dates port", () => {
+  const result = check("src/server/projects/project-dates.ts", "@/modules/timeline/server/dates-port");
+  assert.equal(result.status, 0, result.stderr); assert.match(result.stdout, /module-boundaries.*ok/);
+});
+
+for (const [name, host, imported] of [
+  ["a second importer", "src/server/projects/project-console-facts.ts", "@/modules/timeline/server/dates-port"],
+  ["a neighbor host", "src/server/projects/project-dates-neighbor.ts", "@/modules/timeline/server/dates-port"],
+  ["the merge itself", "src/server/projects/project-dates.ts", "@/modules/timeline/server/db/timeline-queries"],
+  ["a nested port path", "src/server/projects/project-dates.ts", "@/modules/timeline/server/dates-port/private"],
+  ["a relative alias", "src/server/projects/project-dates.ts", "../../modules/timeline/server/dates-port"],
+]) test(`Timeline dates port refuses ${name}`, () => {
+  const result = check(host, imported);
+  assert.equal(result.status, 1); assert.match(result.stderr, /\[rule-[12]\]/);
 });

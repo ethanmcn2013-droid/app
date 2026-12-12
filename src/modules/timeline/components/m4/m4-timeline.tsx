@@ -15,7 +15,8 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { AudienceTimelineDto } from "@/modules/timeline/lib/audience-timeline";
 import { buildM4Model, phoneRows, type M4Model, type M4Options } from "./m4-model";
-import { M4Rail, MarkDot } from "./m4-rail";
+import { M4Rail, MarkDot, arrivalKey, sayKey } from "./m4-rail";
+import { useCountIn } from "./use-count-in";
 import styles from "./m4.module.css";
 
 export type M4TimelineProps = Readonly<{
@@ -52,6 +53,21 @@ export type M4TimelineProps = Readonly<{
    * no follow signup, no share. Guests reach those on the shared page only.
    */
   privatePreview?: boolean;
+  /**
+   * Owner only, before the day is said: the question, drawn in the hero in
+   * place of the count. The stage and the phone column each draw it.
+   */
+  firstDate?: ReactNode;
+  /** Owner only: a control beside the count ("Set the day"). */
+  heroAction?: ReactNode;
+  /** Owner only: a few dates to add, under the rail. */
+  suggestions?: ReactNode;
+  /** Owner only: the day was just said here, so the count, line and mark arrive. True only while that plays. */
+  arrival?: boolean;
+  /** The day was said on this page: marks keep one key from the drawn date to the saved one. Not motion. */
+  saidHere?: boolean;
+  /** Owner only: dates added a moment ago (`date|title`), which pop in once. */
+  fresh?: readonly string[];
 }>;
 
 function CalendarIcon() {
@@ -224,19 +240,36 @@ function AllDates({ model, onClose }: { model: M4Model; onClose: () => void }) {
   );
 }
 
-function Hero({ model, stack }: { model: M4Model; stack?: boolean }) {
+/** The count as drawn: counting into place on arrival, without moving the words beside it. */
+function BigNumber({ text, shown }: { text: string; shown: number | null }) {
+  if (shown === null || String(shown) === text) return <>{text}</>;
+  return (
+    <span className={styles.countIn}>
+      <span className={styles.countInGhost}>{text}</span>
+      <span className={styles.countInLive}>{shown}</span>
+    </span>
+  );
+}
+
+function Hero({ model, stack, first, action, arrival }: { model: M4Model; stack?: boolean; first?: ReactNode; action?: ReactNode; arrival?: boolean }) {
   const h = model.hero;
+  const shown = useCountIn(!h.isWord && /^\d+$/.test(h.big) ? Number(h.big) : null, Boolean(arrival));
   if (stack) {
     return (
       <div className={styles.stackHero}>
         <p className={styles.label}>{model.eyebrow}</p>
         <h1 className={`${styles.h1Stack} ${model.title.length > 22 ? styles.h1StackLong : ""}`}>{model.title}</h1>
-        <p className={styles.countStack}>
-          <span className={styles.sr}>{h.sr}</span>
-          <span aria-hidden="true" className={`${styles.bigStack} ${h.isWord ? styles.bigStackWord : ""}`}>{h.big}</span>
-          <span aria-hidden="true" className={styles.unitsStack}><span>{h.unit1}</span><span>{h.unit2}</span></span>
-        </p>
-        <p className={styles.heroDate}>{h.heroDate}</p>
+        {first ?? (
+          <>
+            <p className={styles.countStack} tabIndex={-1} data-m4-count="">
+              <span className={styles.sr}>{h.sr}</span>
+              <span aria-hidden="true" className={`${styles.bigStack} ${h.isWord ? styles.bigStackWord : ""}`}><BigNumber text={h.big} shown={shown} /></span>
+              <span aria-hidden="true" className={styles.unitsStack}><span>{h.unit1}</span><span>{h.unit2}</span></span>
+              {action}
+            </p>
+            <p className={styles.heroDate}>{h.heroDate}</p>
+          </>
+        )}
         {model.heroPlace && model.panel.place ? (
           <p className={styles.heroPlace}>{model.panel.mapsHref ? <a className={styles.link} href={model.panel.mapsHref} target="_blank" rel="noopener noreferrer">{model.panel.place}</a> : model.panel.place}</p>
         ) : null}
@@ -251,11 +284,14 @@ function Hero({ model, stack }: { model: M4Model; stack?: boolean }) {
     <div className={styles.hero}>
       <p className={styles.label}>{model.eyebrow}</p>
       <h1 className={`${styles.h1} ${wrap ? styles.h1Wrap : ""}`} style={wrap ? undefined : { fontSize: size }}>{model.title}</h1>
-      <p className={styles.count}>
-        <span className={styles.sr}>{h.sr}</span>
-        <span aria-hidden="true" className={`${styles.big} ${h.isWord ? styles.bigWord : ""}`}>{h.big}</span>
-        <span aria-hidden="true" className={styles.units}><span>{h.unit1}</span><span>{h.unit2}</span></span>
-      </p>
+      {first ?? (
+        <p className={styles.count} tabIndex={-1} data-m4-count="">
+          <span className={styles.sr}>{h.sr}</span>
+          <span aria-hidden="true" className={`${styles.big} ${h.isWord ? styles.bigWord : ""}`}><BigNumber text={h.big} shown={shown} /></span>
+          <span aria-hidden="true" className={styles.units}><span>{h.unit1}</span><span>{h.unit2}</span></span>
+          {action}
+        </p>
+      )}
     </div>
   );
 }
@@ -472,7 +508,7 @@ function Footer({ model, stack, href }: { model: M4Model; stack?: boolean; href?
   );
 }
 
-function StackList({ model }: { model: M4Model }) {
+function StackList({ model, arrival, keyed, fresh }: { model: M4Model; arrival?: boolean; keyed?: boolean; fresh?: readonly string[] }) {
   const [showDone, setShowDone] = useState(false);
   const [showMore, setShowMore] = useState(false);
   const rows = phoneRows(model, showDone, showMore);
@@ -488,13 +524,13 @@ function StackList({ model }: { model: M4Model }) {
         <h2 id="m4-vl-h" className={styles.label}>{model.listHeading}</h2>
         {model.updated ? <p className={styles.meta}>{model.updated}</p> : null}
       </div>
-      {rows.length === 0 ? <p className={styles.bandLine}>{model.viewer === "owner" ? "Give a milestone a date in Edit to put it on the line." : "Dates will appear here."}</p> : null}
+      {rows.length === 0 ? <p className={styles.bandLine}>{model.viewer === "owner" ? "Dates you add will appear here." : "Dates will appear here."}</p> : null}
       <ol id={listId} className={styles.vlist}>
         {rows.map((r, i) => {
           const done = settledRow(i);
           const nextDone = settledRow(i + 1);
           return (
-            <li key={r.kind === "row" ? r.mark.id : `${r.kind}-${i}`} className={styles.vrow}>
+            <li key={r.kind === "row" ? (keyed ? arrivalKey(model.marks, r.mark.index) : r.mark.id) : `${r.kind}-${i}`} className={`${styles.vrow} ${r.kind !== "row" ? "" : arrival && r.mark.isFinal ? styles.vrowIn : fresh?.includes(sayKey(r.mark)) ? styles.vrowAdd : ""}`}>
               <span aria-hidden="true" className={styles.vdate}>{r.kind === "row" ? r.mark.dateShort : ""}</span>
               <span aria-hidden="true" className={styles.vmark}>
                 {i > 0 ? <span className={`${styles.vline} ${done ? styles.vlineDone : ""}`} style={{ top: 0, height: 22 }} /> : null}
@@ -535,12 +571,13 @@ function StackList({ model }: { model: M4Model }) {
   );
 }
 
-function Stack({ model, announce, icsHref, follow, footerHref, privatePreview }: { model: M4Model; announce: (msg: string) => void; icsHref?: string | null; follow?: ReactNode; footerHref?: string | null; privatePreview?: boolean }) {
+function Stack({ model, announce, icsHref, follow, footerHref, privatePreview, first, action, suggestions, arrival, keyed, fresh }: { model: M4Model; announce: (msg: string) => void; icsHref?: string | null; follow?: ReactNode; footerHref?: string | null; privatePreview?: boolean; first?: ReactNode; action?: ReactNode; suggestions?: ReactNode; arrival?: boolean; keyed?: boolean; fresh?: readonly string[] }) {
   const owner = model.viewer === "owner";
   const showPlanFirst = model.lastDays && !model.after;
   return (
     <div className={styles.stack}>
-      <Hero model={model} stack />
+      <Hero model={model} stack first={first} action={action} arrival={arrival} />
+      {suggestions}
       {showPlanFirst ? (
         <section className={styles.card} aria-label="On the day">
           <Band model={model} onSeeAll={() => undefined} />
@@ -555,7 +592,8 @@ function Stack({ model, announce, icsHref, follow, footerHref, privatePreview }:
           {model.panel.showCal && model.calendar ? <div style={{ marginTop: 20 }}><CalendarMenu model={model} block announce={announce} icsHref={icsHref} /></div> : null}
         </section>
       ) : null}
-      <StackList model={model} />
+      {/* The question stands alone: there is nothing to list until the day is said. */}
+      {first && model.empty ? null : <StackList model={model} arrival={arrival} keyed={keyed} fresh={fresh} />}
       {!model.after && !model.lastDays && model.counts.total > 0 ? (
         <section className={styles.card} aria-label="Add the date to your calendar">
           <Progress model={model} />
@@ -593,7 +631,7 @@ function Stack({ model, announce, icsHref, follow, footerHref, privatePreview }:
   );
 }
 
-export function M4Timeline({ dto, options, viewSwitch, editHref, shareControl, renderFollow, icsHref, footerHref, startInPreview, previewNote, onEdit, privatePreview }: M4TimelineProps) {
+export function M4Timeline({ dto, options, viewSwitch, editHref, shareControl, renderFollow, icsHref, footerHref, startInPreview, previewNote, onEdit, privatePreview, firstDate, heroAction, suggestions, arrival, saidHere, fresh }: M4TimelineProps) {
   const ownerProp = options.viewer === "owner";
   const [preview, setPreview] = useState(Boolean(startInPreview));
   const [allOpen, setAllOpen] = useState(false);
@@ -608,6 +646,14 @@ export function M4Timeline({ dto, options, viewSwitch, editHref, shareControl, r
   }, [dto, options, viewer, privatePreview]);
   const announce = (msg: string) => setLive((prev) => (prev === msg ? `${msg} ` : msg));
   const isOwner = viewer === "owner";
+  // Owner only. Preview as a guest shows none of it, and nothing arrives for guests.
+  const first = isOwner && model.empty ? firstDate : undefined;
+  const action = isOwner && model.empty ? heroAction : undefined;
+  const more = isOwner ? suggestions : undefined;
+  const arrive = isOwner && Boolean(arrival);
+  // Keys are not motion, so they hold through the guest preview and nothing remounts on the way back.
+  const keyed = Boolean(saidHere);
+  const freshKeys = isOwner ? fresh : undefined;
 
   const startPreview = () => {
     setPreview(true);
@@ -650,16 +696,18 @@ export function M4Timeline({ dto, options, viewSwitch, editHref, shareControl, r
 
       <div className={styles.stage}>
         <div className={styles.top}>
-          <Hero model={model} />
+          <Hero model={model} first={first} action={action} arrival={arrive} />
           <Panel model={model} announce={announce} icsHref={icsHref} />
         </div>
         {model.empty ? (
-          <p className={styles.railEmpty} style={{ marginTop: 18 }}>
-            {isOwner ? "No dated milestones yet. Add one in Edit timeline, or mark tasks as milestones in Tasks." : "Dates will appear here soon."}
-          </p>
+          // The owner sees the line itself, waiting for its day. Guest words are unchanged.
+          isOwner ? <div className={styles.railBare} aria-hidden="true" /> : (
+            <p className={styles.railEmpty} style={{ marginTop: 18 }}>Dates will appear here soon.</p>
+          )
         ) : (
-          <M4Rail model={model} today={dto.today} />
+          <M4Rail model={model} today={dto.today} arrival={arrive} keyed={keyed} lone={isOwner && keyed} fresh={freshKeys} />
         )}
+        {more}
         <div className={styles.bottom}>
           <Band model={model} onSeeAll={() => setAllOpen(true)} />
           <div className={styles.side}>{isOwner ? <OwnerColumn model={model} /> : <GuestColumn model={model} announce={announce} follow={privatePreview ? undefined : renderFollow?.("stage")} privatePreview={privatePreview} />}</div>
@@ -667,7 +715,7 @@ export function M4Timeline({ dto, options, viewSwitch, editHref, shareControl, r
         <Footer model={model} href={footerHref} />
       </div>
 
-      <Stack model={model} announce={announce} icsHref={icsHref} follow={isOwner || privatePreview ? undefined : renderFollow?.("stack")} footerHref={footerHref} privatePreview={privatePreview} />
+      <Stack model={model} announce={announce} icsHref={icsHref} follow={isOwner || privatePreview ? undefined : renderFollow?.("stack")} footerHref={footerHref} privatePreview={privatePreview} first={first} action={action} suggestions={more} arrival={arrive} keyed={keyed} fresh={freshKeys} />
 
       {allOpen ? <AllDates model={model} onClose={() => { setAllOpen(false); }} /> : null}
     </div>

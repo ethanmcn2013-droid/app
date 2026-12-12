@@ -278,6 +278,66 @@
 .fyNum > span:last-child { font-size: 13px; line-height: 18px; color: var(--m4-ink-3); }
 .footerStack { display: flex; flex-direction: column; gap: 8px; margin-top: 40px; padding: 20px 0 40px; border-top: 1px solid var(--m4-line); font-size: 14px; line-height: 20px; color: var(--m4-ink-2); }
 
+/* ── The first date (owner only): the question, then the arrival ───── */
+.fd { max-width: 640px; margin: 16px 0 0; }
+.fdQ { margin: 0; font-size: 32px; line-height: 38px; font-weight: 600; letter-spacing: -0.035em; color: var(--m4-ink); }
+.fdSub { margin: 6px 0 0; font-size: 15px; line-height: 22px; color: var(--m4-ink-2); }
+.fdForm { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+.fdForm .field { flex: 1 1 220px; margin-top: 0; }
+.fdPick { position: relative; flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: 2px; border-radius: 50%; color: var(--m4-ink-2); transition: background 0.15s, color 0.15s; }
+.fdPick:hover, .fdPick:focus-within { background: var(--m4-hover); color: var(--m4-ink); }
+.fdPickBtn { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+/* The native date input sits unseen over the icon, so a tap opens the phone's own picker. */
+.field .fdPick input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; opacity: 0; cursor: pointer; }
+.field .fdPick input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; cursor: pointer; }
+.m4 .fdGo { flex: none; height: 48px; padding: 0 22px; justify-content: center; }
+.m4 .fdGo[aria-busy="true"] { cursor: default; opacity: 0.72; }
+.fdSkip { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; border: 0; background: none; font-size: 14px; line-height: 20px; color: var(--m4-ink-2); cursor: pointer; }
+.fdSkip:hover { color: var(--m4-ink); }
+.fdEcho { min-height: 18px; margin: 6px 0 0; font-size: 13px; line-height: 18px; color: var(--m4-ink-3); }
+.fdError { margin: 6px 0 0; font-size: 13px; line-height: 18px; color: var(--m4-error); }
+.fdAsk { flex: 1 1 100%; margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: var(--m4-ink); }
+.m4 .fdSet { flex: none; height: 44px; margin: 0 0 4px 6px; }
+.m4 .count:focus-visible, .m4 .countStack:focus-visible { outline: none; }
+.railBare { position: relative; height: 160px; margin-top: 18px; }
+.railBare::before { content: ""; position: absolute; left: 0; right: 0; top: 44px; height: 1px; background: var(--m4-edge-soft); }
+/* The no-plan page: the same question, on its own. */
+.fdSolo { max-width: 640px; padding: 56px 0 64px; }
+.fdSolo .fdSoon { margin: 20px 0 0; }
+
+.countIn { position: relative; display: inline-block; }
+.countInGhost { visibility: hidden; }
+.countInLive { position: absolute; left: 0; top: 0; }
+.railDraw { transform-origin: left; animation: m4grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s backwards; }
+@keyframes m4mark { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+@keyframes m4rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.markIn { transform-origin: 14px 44px; animation: m4mark 0.18s ease-out 0.9s backwards; }
+.markAdd { transform-origin: 14px 44px; animation: m4mark 0.18s ease-out backwards; }
+.vrowIn { animation: m4rise 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) 0.9s backwards; }
+.vrowAdd { animation: m4rise 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.sugIn { animation: m4rise 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) 1s backwards; }
+
+.sug { margin: 0 0 28px; }
+.sugHead { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; }
+.sugTitle { margin: 0; font-size: 15px; line-height: 22px; font-weight: 400; color: var(--m4-ink-2); }
+.sugList { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 0; padding: 0; list-style: none; }
+.m4 .sugChip { gap: 8px; padding: 0 16px 0 12px; }
+.sugChip[aria-disabled="true"] { cursor: default; opacity: 0.6; }
+.sugDate { color: var(--m4-ink-3); }
+.sugError { margin: 10px 0 0; font-size: 13px; line-height: 18px; color: var(--m4-error); }
+
+.stack .fd { margin-top: 20px; }
+.stack .fdQ { font-size: 30px; line-height: 36px; }
+.stack .fdForm { gap: 12px; }
+.stack .fdForm .field { flex-basis: 100%; }
+.stack .fdForm .field input { font-size: 16px; }
+.m4 .stack .fdGo { flex: 1 1 100%; font-size: 16px; }
+.m4 .stack .fdSet { margin: 12px 0 0; }
+.stack .sug { margin: 28px 0 0; }
+.stack .sugList { display: block; margin-top: 4px; border-bottom: 1px solid var(--m4-line); }
+.m4 .stack .sugChip { width: 100%; height: auto; min-height: 52px; padding: 0 2px; border: 0; border-top: 1px solid var(--m4-line); border-radius: 0; background: none; font-size: 16px; line-height: 22px; white-space: normal; text-align: left; }
+.stack .sugDate { margin-left: auto; padding-left: 12px; font-size: 14px; white-space: nowrap; }
+
 @container m4 (max-width: 960px) {
   .stage { display: none; }
   .stack { display: block; }
@@ -288,6 +348,10 @@
   .headerRight { gap: 6px; width: 100%; flex-wrap: nowrap; justify-content: flex-start; }
   .headerRight > * { flex: 1 1 0; min-width: 0; justify-content: center; padding-left: 10px; padding-right: 10px; }
   .long { display: none; }
+  .fdQ { font-size: 30px; line-height: 36px; }
+  .fdForm .field { flex-basis: 100%; }
+  .fdForm .field input { font-size: 16px; }
+  .m4 .fdGo { flex: 1 1 100%; font-size: 16px; }
   .btnOutline, .btnGhost { height: 44px; font-size: 15px; }
   /* The shared page (M4 phone): the mark and Share on one 60px row. */
   .header:has(.brand) { flex-wrap: nowrap; min-height: 60px; padding: 8px 0; }
@@ -297,11 +361,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pulse, .menu, .barFill, .railDone { animation: none; }
+  .pulse, .menu, .barFill, .railDone, .railDraw, .markIn, .markAdd, .vrowIn, .vrowAdd, .sugIn { animation: none; }
   .m4 * { transition: none !important; }
 }
 @media (forced-colors: active) {
   .rail { background: none; border-top: 1px solid CanvasText; }
+  .railBare::before { background: none; border-top: 1px solid CanvasText; }
   .railDone { background: none; border-top: 2px solid Highlight; }
   .vline { background: none; border-left: 1px solid CanvasText; }
   .vlineDone { background: none; border-left: 2px solid Highlight; }

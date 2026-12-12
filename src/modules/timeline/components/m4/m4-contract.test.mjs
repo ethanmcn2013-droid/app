@@ -93,3 +93,83 @@ test("calendar and share copy says what happened, never saved or delivered", () 
   for (const text of [source, model]) assert.doesNotMatch(text, /Calendar added|Successfully followed|Email delivered/);
   assert.doesNotMatch(render(dto()), /Add to my calendar/);
 });
+
+const css = readFileSync(new URL("./m4.module.css", import.meta.url), "utf8");
+const said = dto([item("day", "2027-03-20")]);
+
+test("guest no-date copy unchanged, and the owner's question never reaches a guest", () => {
+  const first = { firstDate: "ASK-THE-DAY", heroAction: "SET-THE-DAY", suggestions: "SUGGESTED-DATES" };
+  const guest = render(dto(), first);
+  assert.match(guest, /Soon/); assert.match(guest, /nothing/); assert.match(guest, /on the line yet/);
+  assert.match(guest, /Dates will appear here soon\./);
+  assert.doesNotMatch(guest, /ASK-THE-DAY|SET-THE-DAY|SUGGESTED-DATES|railBare/);
+  const owner = render(dto(), { ...first, heroAction: undefined, options: { viewer: "owner" } });
+  assert.match(owner, /ASK-THE-DAY/); assert.match(owner, /railBare/); assert.match(owner, /No date yet/);
+  assert.doesNotMatch(owner, /on the line yet|No dated milestones yet|Dates will appear here soon/);
+  // "Not sure yet": the count stays, with the way back beside it.
+  const unsure = render(dto(), { heroAction: "SET-THE-DAY", options: { viewer: "owner" } });
+  assert.match(unsure, /Soon/); assert.match(unsure, /to follow/); assert.match(unsure, /SET-THE-DAY/);
+  // Once a date is on the line the question has no place, whoever passes it.
+  assert.doesNotMatch(render(said, { ...first, options: { viewer: "owner" } }), /ASK-THE-DAY|SET-THE-DAY/);
+});
+
+test("reduced-motion block lists the new classes", () => {
+  const block = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"), css.indexOf("@media (forced-colors: active)"));
+  for (const name of ["railDraw", "markIn", "markAdd", "vrowIn", "vrowAdd", "sugIn"]) {
+    assert.match(css, new RegExp(`\\.${name} \\{[^}]*animation:`), `${name} moves`);
+    assert.match(block, new RegExp(`\\.${name}\\b[^{]*\\{ animation: none; \\}`), `${name} is still under reduced motion`);
+  }
+  // Arrival moves transform and opacity only.
+  for (const frames of css.match(/@keyframes m4(mark|rise|grow) \{[^@]*?\}\s*\}/g) ?? []) assert.doesNotMatch(frames, /width|height|left|top|margin/);
+  // The count-in is script: it reads the same preference and shows the value at once.
+  assert.match(readFileSync(new URL("./use-count-in.ts", import.meta.url), "utf8"), /prefers-reduced-motion: reduce/);
+});
+
+test("no arrival motion for guests", () => {
+  const moving = /railDraw|markIn|markAdd|vrowIn|vrowAdd|countIn/;
+  assert.match(render(said, { arrival: true, options: { viewer: "owner" } }), /railDraw/);
+  assert.match(render(said, { arrival: true, options: { viewer: "owner" } }), /markIn/);
+  assert.doesNotMatch(render(said, { arrival: true }), moving);
+  assert.doesNotMatch(render(said, { options: { viewer: "owner" } }), moving);
+  // The owner's own guest preview is a guest view too.
+  assert.doesNotMatch(render(said, { arrival: true, startInPreview: true, options: { viewer: "owner" } }), moving);
+  // The spoken count holds the real value from the first frame.
+  assert.match(render(said, { arrival: true, options: { viewer: "owner" } }), /152 days until/);
+});
+
+test("the arrival plays once: nothing is left on the page that could play it again", () => {
+  const moving = /railDraw|markIn|markAdd|vrowIn|vrowAdd|countIn/;
+  const two = dto([item("first", "2027-01-10"), item("day", "2027-03-20")]);
+  // After the arrival the day is still "said here": marks keep their keys, and no moving class remains.
+  assert.doesNotMatch(render(two, { saidHere: true, options: { viewer: "owner" } }), moving);
+  // A lone mark keeps its line once the arrival is over, without the drawing class.
+  const settled = render(said, { saidHere: true, options: { viewer: "owner" } });
+  assert.doesNotMatch(settled, moving);
+  assert.ok(settled.split('class="rail ').length > render(said, { options: { viewer: "owner" } }).split('class="rail ').length);
+  // Only a date added a moment ago pops in, and never for a guest.
+  const fresh = ["2027-01-10|Public milestone first"];
+  const added = render(two, { saidHere: true, fresh, options: { viewer: "owner" } });
+  assert.equal(added.split("markAdd").length - 1, 1);
+  assert.equal(added.split("vrowAdd").length - 1, 1);
+  assert.doesNotMatch(render(two, { saidHere: true, fresh, startInPreview: true, options: { viewer: "owner" } }), moving);
+  // The count-in refuses to start again once it has landed.
+  assert.match(readFileSync(new URL("./use-count-in.ts", import.meta.url), "utf8"), /if \(!play \|\| landed\.current \|\| reducedMotion\(\)\) return;/);
+  // The owner view turns the arrival off for good, and the chips only fade up while it plays.
+  const view = readFileSync(new URL("../../app/plan/[projectSlug]/_components/m4-owner-view.tsx", import.meta.url), "utf8");
+  assert.match(view, /arrival=\{entering\}/);
+  assert.match(view, /setTimeout\(\(\) => setEntering\(false\), ARRIVAL_MS\)/);
+  assert.match(readFileSync(new URL("./m4-first-date.tsx", import.meta.url), "utf8"), /className=\{entering \? styles\.sugIn : undefined\}/);
+});
+
+test("the first-date form keeps the keyboard: one stop for the calendar, and focus held while a past date saves", () => {
+  const form = readFileSync(new URL("./m4-first-date.tsx", import.meta.url), "utf8");
+  // The unseen date input is out of the tab order; a real button opens its picker.
+  const hidden = form.slice(form.indexOf('type="date"'), form.indexOf('type="date"') + 120);
+  assert.match(hidden, /tabIndex=\{-1\}/);
+  assert.match(hidden, /aria-hidden="true"/);
+  assert.match(form, /className=\{styles\.fdPickBtn\}\s+aria-label=\{FIRST_DATE_COPY\.pick\}/);
+  assert.match(form, /pickerRef\.current\?\.showPicker\?\.\(\)/);
+  // "Use it" stays mounted while saving, so focus is not dropped to the page.
+  assert.match(form, /say\.phase === "past" \|\| say\.phase === "saving-past"/);
+  assert.match(form, /ref=\{confirmRef\}[^>]*aria-busy=\{using \|\| undefined\}/);
+});

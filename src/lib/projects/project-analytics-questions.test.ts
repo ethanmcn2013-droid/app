@@ -232,6 +232,8 @@ test("the verdict follows the dates and the owner's own status", () => {
 });
 
 test("with nothing dated or nothing open it says it cannot tell", () => {
-  assert.match(track([{ title: "Someday", dueIn: null }], { targetDate: "2027-03-01" }), /^No open task has a date, so there is no way to tell yet\./);
+  assert.match(track([{ title: "Someday", dueIn: null }]), /^Nothing has a date yet, so there is no way to tell\./);
+  // A target date still ahead is a date: Home says "On track" here, so this must too.
+  assert.match(track([{ title: "Someday", dueIn: null }], { targetDate: "2027-03-01" }), /^On track so far\./);
   assert.match(track([]), /^There is no open work to judge this by\./);
 });

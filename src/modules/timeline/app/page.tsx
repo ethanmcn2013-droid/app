@@ -9,12 +9,17 @@ import { M4Overview, type OverviewProject } from "@/modules/timeline/components/
 import { ownerProjectToTimelineDto } from "@/modules/timeline/lib/owner-artifact";
 import { demoProjectPresentation, demoWorkspace, weddingDemoWorkspace } from "@/modules/timeline/lib/roadmap/demo-data";
 import { master3Settings } from "@/modules/timeline/server/master3-settings";
+import { bigDaySettings, primaryPlanSlug } from "@/modules/timeline/server/big-day";
+import { readerTimeZone } from "@/modules/timeline/server/reader-time-zone";
+import { readProjectTargetDates } from "@/modules/timeline/server/sync/tasks-target-date";
 import type { Workspace } from "@/modules/timeline/server/db/timeline-schema";
 import { loadProjectCatalogAction } from "@/server/actions/project-catalog";
 import { resolveProjectForRoute } from "@/server/projects/route-authz";
-import { StartPlanButton } from "@/modules/timeline/app/_components/start-plan-button";
+import { M4FirstDatePage } from "@/modules/timeline/components/m4/m4-first-date";
+import { m4VariantOf } from "@/modules/timeline/components/m4/m4-model";
+import { calendarDateInTimeZone } from "@/modules/timeline/lib/audience-timeline";
+import { defaultAudienceKind } from "@/modules/timeline/lib/default-audience-kind";
 import { getProjectOverviewData } from "@/server/actions/project-overview";
-import { formatLongDay } from "@/lib/home/home-words";
 import { buildTimelineProjectHref } from "@/modules/timeline/lib/project-switcher-model";
 import {
   getCurrentWorkspace,
@@ -144,26 +149,41 @@ export default async function TimelineOwnerHome({
     );
   }
 
-  // No plan yet. The Project already has a name, so it is never asked for
-  // again: one button starts the plan from it (live QA, 11 Dec 2026).
-  const targetDate = resolvedContext ? await projectTargetDate(resolvedContext.workspaceId) : null;
+  // No plan yet. The day belongs to a Project, so a Timeline bound to none
+  // has nothing to count to and is sent to Projects instead.
+  if (!resolvedContext && !workspace.suiteWorkspaceId) {
+    return (
+      <IndexCard
+        title={workspace.name}
+        body="This timeline has no dates yet. Open the project to set its day."
+      >
+        <Link href="/app/project" className={styles.primary}>
+          Open Projects
+        </Link>
+      </IndexCard>
+    );
+  }
 
+  // The same question the plan page asks. Saying the day makes the plan; a
+  // target date the Project already has is offered, never assumed.
+  const projectId = resolvedContext?.workspaceId ?? workspace.suiteWorkspaceId;
+  const [targetDate, timeZone] = await Promise.all([
+    projectId ? projectTargetDate(projectId) : null,
+    // Today in the reader's own zone, as on the Project page; review keeps Dublin.
+    isDemoMode() ? "Europe/Dublin" : readerTimeZone(),
+  ]);
   return (
-    <IndexCard
-      title={workspace.name}
-      body={
-        targetDate
-          ? `This project has no plan yet. Start one and add the milestones on the way to ${formatLongDay(targetDate)}, its target date.`
-          : "This project has no plan yet. Start one and add the milestones that matter, with a date for each."
-      }
-    >
-      <StartPlanButton
+    <div data-timeline-module className="flex min-h-0 w-full flex-1 flex-col">
+      <M4FirstDatePage
         workspaceSlug={workspace.slug}
         projectName={workspace.name}
+        variant={m4VariantOf({ audienceKind: defaultAudienceKind({ templateId: workspace.templateId }) })}
+        today={calendarDateInTimeZone(new Date(), timeZone)}
+        initialDate={targetDate}
         workspaceId={resolvedContext?.workspaceId}
         planningPeriodId={resolvedContext?.planningPeriodId ?? undefined}
       />
-    </IndexCard>
+    </div>
   );
 }
 
@@ -204,6 +224,13 @@ async function loadOverview(userId: string, requestedWorkspaceId: string | undef
   } catch {
     workspaces = [];
   }
+  // Each Project's target date, in one read. Unreadable leaves every plan on
+  // its last dated row, as before.
+  const boundIds = demo ? [] : workspaces.flatMap((workspace) => workspace.suiteWorkspaceId ?? []);
+  const [targetDates, timeZone] = await Promise.all([
+    boundIds.length > 0 ? readProjectTargetDates(userId, boundIds) : null,
+    demo ? null : readerTimeZone(),
+  ]);
   const projects: OverviewProject[] = await Promise.all(
     workspaces.map(async (workspace) => {
       const suiteId = workspace.suiteWorkspaceId ?? null;
@@ -213,6 +240,8 @@ async function loadOverview(userId: string, requestedWorkspaceId: string | undef
         getProjectsForWorkspace(workspace.slug).catch(() => []),
         getEffectiveNodesForWorkspace(workspace.slug).catch(() => []),
       ]);
+      const bigDay = suiteId ? targetDates?.get(suiteId) : null;
+      const bigDayPlan = bigDay ? primaryPlanSlug(plans, suiteId) : null;
       const planRows = await Promise.all(
         plans.map(async (plan) => {
           const planNodes = nodes.filter((node) => node.projectSlug === plan.slug);
@@ -228,7 +257,7 @@ async function loadOverview(userId: string, requestedWorkspaceId: string | undef
           return {
             key: `${workspace.slug}:${plan.slug}`,
             href: buildTimelineProjectHref(plan.slug, { workspaceId: contextId ?? undefined }),
-            dto: ownerProjectToTimelineDto({ project: plan, workspace, nodes: planNodes, now, settings: { ownerDisplayLabel: null }, presentationSettings }),
+            dto: ownerProjectToTimelineDto({ project: plan, workspace, nodes: planNodes, now, settings: { ownerDisplayLabel: null, ...(timeZone ? { readerTimeZone: timeZone } : {}), ...(bigDay && plan.slug === bigDayPlan ? { primaryDate: bigDay, bigDay: bigDaySettings(plan.slug, workspace, presentationSettings?.presentation) } : {}) }, presentationSettings }),
             hidden: planNodes.filter((node) => node.hidden && node.audienceState !== "cancelled").length,
             undated: shown.filter((node) => !node.targetDate).length,
           };

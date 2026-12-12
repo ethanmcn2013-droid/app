@@ -187,6 +187,12 @@ const MODULE_GDPR_IMPORT = {
 const PROJECT_RECOVERY_HOST = path.join(srcDir, "server", "project-recovery.ts");
 const PROJECT_RECOVERY_IMPORT = "@/modules/timeline/server/project-recovery";
 
+// Exact host composition for a Project's dates on the Project page and Home.
+// The port is read-only and owner-only, and returns titles and days: no
+// notes, places, publications or writer.
+const PROJECT_DATES_HOST = path.join(srcDir, "server", "projects", "project-dates.ts");
+const PROJECT_DATES_IMPORT = "@/modules/timeline/server/dates-port";
+
 // Collect all source files outside each module to check their imports.
 const allSrcFiles = walk(srcDir);
 
@@ -242,6 +248,8 @@ for (const mod of MODULES) {
 
       const isProjectRecoveryBridge = mod === "timeline" &&
         file === PROJECT_RECOVERY_HOST && imp === PROJECT_RECOVERY_IMPORT;
+      const isProjectDatesBridge = mod === "timeline" &&
+        file === PROJECT_DATES_HOST && imp === PROJECT_DATES_IMPORT;
       // Public guest HTTP hosts may compose only the dedicated guest port.
       // A neighboring API route or an internal writer is not admitted.
       const isTimelineGuestHost = mod === "timeline" && (
@@ -249,7 +257,7 @@ for (const mod of MODULES) {
         file === path.join(srcDir, "app", "api", "timeline", "reminders", "route.ts")
       ) && imp === "@/modules/timeline/server/guest-http";
 
-      if (!inAllowedDir && !isGdprOrchestratorForThisModule && !isProjectRecoveryBridge && !isTimelineGuestHost) {
+      if (!inAllowedDir && !isGdprOrchestratorForThisModule && !isProjectRecoveryBridge && !isProjectDatesBridge && !isTimelineGuestHost) {
         failures.push(
           `[rule-2] ${rel(file)}: imports from src/modules/${mod} but is not ` +
             `inside src/app/app/${segment}/ or src/modules/${mod}/. ` +

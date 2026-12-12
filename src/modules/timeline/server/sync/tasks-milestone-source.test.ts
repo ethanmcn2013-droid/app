@@ -665,3 +665,234 @@ test("RW-2, parse-markdown module does not exist", async () => {
     "parse-markdown.ts must be deleted, markdown input path is removed (RW-2)",
   );
 });
+
+// ── 7. Truthful mirror: archived, the Project's done rule, one day rule ───────
+//
+// The real source against a real SQLite file, so the SQL itself is under test.
+
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { dayOrdinalIn, ordinalToIsoDate } from "@/lib/projects/project-console";
+import { projectColumnsMetaKey } from "@/lib/projects/project-hub";
+import {
+  makeMilestoneSyncSource,
+  milestoneStatus,
+  readerTimeZoneOf,
+} from "./tasks-milestone-source.js";
+
+const MIRROR_DIR = mkdtempSync(join(tmpdir(), "truthful-mirror-"));
+const MIRROR_PROJECT = "ws_mirror";
+const MIRROR_CLERK_ID = "user_mirror";
+const MIRROR_USER_ID = "u_mirror";
+let mirrorCounter = 0;
+
+type MirrorTask = {
+  id: string;
+  lane?: string;
+  boardColumnKey?: string | null;
+  dueAt?: number | null;
+  archivedAt?: number | null;
+};
+
+/** Seeds one Project and reads it back through the real source. */
+async function readMirror(options: {
+  tasks: MirrorTask[];
+  columnConfig?: string;
+  timeZone?: string | null;
+}) {
+  const url = pathToFileURL(join(MIRROR_DIR, `tasks-${(mirrorCounter += 1)}.db`)).href;
+  const client = createClient({ url });
+  try {
+    await client.executeMultiple(`
+      CREATE TABLE users (id TEXT PRIMARY KEY, clerk_id TEXT);
+      CREATE TABLE workspaces (id TEXT PRIMARY KEY, name TEXT);
+      CREATE TABLE workspace_members (workspace_id TEXT, user_id TEXT);
+      CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+      CREATE TABLE user_preferences (user_id TEXT PRIMARY KEY, time_zone TEXT);
+      CREATE TABLE tasks (
+        id TEXT PRIMARY KEY, title TEXT, lane TEXT, board_column_key TEXT,
+        due_at INTEGER, workspace_id TEXT, is_milestone INTEGER,
+        parent_task_id TEXT, archived_at INTEGER
+      );
+    `);
+    await client.execute({ sql: "INSERT INTO users VALUES (?, ?)", args: [MIRROR_USER_ID, MIRROR_CLERK_ID] });
+    await client.execute({ sql: "INSERT INTO workspaces VALUES (?, ?)", args: [MIRROR_PROJECT, "Mirror"] });
+    await client.execute({ sql: "INSERT INTO workspace_members VALUES (?, ?)", args: [MIRROR_PROJECT, MIRROR_USER_ID] });
+    if (options.columnConfig !== undefined) {
+      await client.execute({
+        sql: "INSERT INTO meta VALUES (?, ?)",
+        args: [projectColumnsMetaKey(MIRROR_PROJECT), options.columnConfig],
+      });
+    }
+    if (options.timeZone !== undefined) {
+      await client.execute({
+        sql: "INSERT INTO user_preferences VALUES (?, ?)",
+        args: [MIRROR_USER_ID, options.timeZone],
+      });
+    }
+    for (const task of options.tasks) {
+      await client.execute({
+        sql: "INSERT INTO tasks VALUES (?, ?, ?, ?, ?, ?, 1, NULL, ?)",
+        args: [
+          task.id,
+          `Date ${task.id}`,
+          task.lane ?? "todo",
+          task.boardColumnKey ?? null,
+          task.dueAt ?? null,
+          MIRROR_PROJECT,
+          task.archivedAt ?? null,
+        ],
+      });
+    }
+  } finally {
+    client.close();
+  }
+
+  const saved = {
+    url: process.env.TASKS_DATABASE_URL,
+    token: process.env.TASKS_AUTH_TOKEN,
+  };
+  process.env.TASKS_DATABASE_URL = url;
+  process.env.TASKS_AUTH_TOKEN = "local-file-needs-no-token";
+  try {
+    const source = makeMilestoneSyncSource();
+    assert.ok(source, "the source must be configured");
+    return await source.getMilestonesForClerkId(MIRROR_CLERK_ID, MIRROR_PROJECT);
+  } finally {
+    if (saved.url === undefined) delete process.env.TASKS_DATABASE_URL;
+    else process.env.TASKS_DATABASE_URL = saved.url;
+    if (saved.token === undefined) delete process.env.TASKS_AUTH_TOKEN;
+    else process.env.TASKS_AUTH_TOKEN = saved.token;
+  }
+}
+
+const NOON_12_JUNE = Date.UTC(2027, 5, 12, 12) / 1000;
+
+test("archived excluded", async () => {
+  const snapshot = await readMirror({
+    tasks: [
+      { id: "kept", dueAt: NOON_12_JUNE },
+      { id: "archived", dueAt: NOON_12_JUNE, archivedAt: NOON_12_JUNE },
+    ],
+  });
+  assert.equal(snapshot.kind, "complete");
+  if (snapshot.kind !== "complete") return;
+  assert.deepEqual(snapshot.items.map((item) => item.id), [`ms-${MIRROR_PROJECT}-kept`]);
+  // The count is the same snapshot as the rows, so an archived row cannot
+  // make a complete read look truncated.
+  assert.equal(snapshot.totalCount, 1);
+});
+
+test("a Project whose only dates are archived is a complete, empty read", async () => {
+  const snapshot = await readMirror({
+    tasks: [{ id: "archived", dueAt: NOON_12_JUNE, archivedAt: NOON_12_JUNE }],
+  });
+  assert.equal(snapshot.kind, "complete");
+  if (snapshot.kind !== "complete") return;
+  assert.equal(snapshot.items.length, 0);
+});
+
+test("custom done column is done", async () => {
+  const snapshot = await readMirror({
+    columnConfig: JSON.stringify({
+      custom: [
+        { key: "signed-off", name: "Signed off" },
+        { key: "with-venue", name: "With venue" },
+      ],
+      doneKeys: ["done", "signed-off"],
+    }),
+    tasks: [
+      // A custom column claims the task while its lane stays "doing".
+      { id: "a-signed-off", lane: "doing", boardColumnKey: "signed-off", dueAt: NOON_12_JUNE },
+      { id: "b-with-venue", lane: "doing", boardColumnKey: "with-venue", dueAt: NOON_12_JUNE },
+      { id: "c-done", lane: "done", dueAt: NOON_12_JUNE },
+      { id: "d-todo", lane: "todo", dueAt: NOON_12_JUNE },
+    ],
+  });
+  assert.equal(snapshot.kind, "complete");
+  if (snapshot.kind !== "complete") return;
+  const status = Object.fromEntries(
+    snapshot.items.map((item) => [item.id.replace(`ms-${MIRROR_PROJECT}-`, ""), item.status]),
+  );
+  assert.deepEqual(status, {
+    "a-signed-off": "shipped",
+    "b-with-venue": "in-flight",
+    "c-done": "shipped",
+    "d-todo": "next",
+  });
+});
+
+test("no column config keeps the plain lane rule", () => {
+  assert.equal(milestoneStatus({ lane: "done" }, null), "shipped");
+  assert.equal(milestoneStatus({ lane: "doing", boardColumnKey: "signed-off" }, null), "in-flight");
+  assert.equal(milestoneStatus({ lane: "review" }, null), "in-flight");
+  assert.equal(milestoneStatus({ lane: "todo" }, null), "next");
+});
+
+test("23:30 local due date lands on the same day as the Project page", async () => {
+  const timeZone = "America/New_York";
+  // 23:30 on 12 June in New York is 03:30 on 13 June in UTC.
+  const dueAt = Date.UTC(2027, 5, 13, 3, 30) / 1000;
+  const snapshot = await readMirror({ timeZone, tasks: [{ id: "late", dueAt }] });
+  assert.equal(snapshot.kind, "complete");
+  if (snapshot.kind !== "complete") return;
+
+  // The Project page's own day rule (project-console-facts.ts).
+  const projectPageDay = ordinalToIsoDate(dayOrdinalIn(timeZone)(dueAt * 1000));
+  assert.equal(projectPageDay, "2027-06-12");
+  assert.equal(snapshot.items[0].targetDate, projectPageDay);
+});
+
+test("an unset or unusable time zone reads as UTC, as the Project page does", async () => {
+  const dueAt = Date.UTC(2027, 5, 13, 3, 30) / 1000;
+  for (const timeZone of [undefined, null, "Not/AZone"]) {
+    const snapshot = await readMirror({ timeZone, tasks: [{ id: "late", dueAt }] });
+    assert.equal(snapshot.kind, "complete");
+    if (snapshot.kind !== "complete") return;
+    assert.equal(snapshot.items[0].targetDate, "2027-06-13", String(timeZone));
+  }
+  assert.equal(readerTimeZoneOf("Europe/Dublin"), "Europe/Dublin");
+  assert.equal(readerTimeZoneOf(""), "UTC");
+});
+
+test("the day follows the given time zone, and UTC stays the default", () => {
+  const dueAt = Date.UTC(2027, 5, 13, 3, 30) / 1000;
+  assert.equal(tasksDueAtToCalendarDate(dueAt), "2027-06-13");
+  assert.equal(tasksDueAtToCalendarDate(dueAt, "America/New_York"), "2027-06-12");
+  // 00:30 on 13 June in Dublin is still 12 June in UTC.
+  const dublin = Date.UTC(2027, 5, 12, 23, 30) / 1000;
+  assert.equal(tasksDueAtToCalendarDate(dublin, "Europe/Dublin"), "2027-06-13");
+});
+
+test("a read that cannot learn the done rule or the time zone proves nothing", async () => {
+  // No meta or user_preferences table: the settings read fails, and a failed
+  // snapshot keeps the previous one rather than guessing states and days.
+  const url = pathToFileURL(join(MIRROR_DIR, `tasks-${(mirrorCounter += 1)}.db`)).href;
+  const client = createClient({ url });
+  await client.executeMultiple(`
+    CREATE TABLE users (id TEXT PRIMARY KEY, clerk_id TEXT);
+    CREATE TABLE workspaces (id TEXT PRIMARY KEY, name TEXT);
+    CREATE TABLE workspace_members (workspace_id TEXT, user_id TEXT);
+    INSERT INTO users VALUES ('${MIRROR_USER_ID}', '${MIRROR_CLERK_ID}');
+    INSERT INTO workspaces VALUES ('${MIRROR_PROJECT}', 'Mirror');
+    INSERT INTO workspace_members VALUES ('${MIRROR_PROJECT}', '${MIRROR_USER_ID}');
+  `);
+  client.close();
+  const saved = { url: process.env.TASKS_DATABASE_URL, token: process.env.TASKS_AUTH_TOKEN };
+  process.env.TASKS_DATABASE_URL = url;
+  process.env.TASKS_AUTH_TOKEN = "local-file-needs-no-token";
+  try {
+    const snapshot = await makeMilestoneSyncSource()!.getMilestonesForClerkId(
+      MIRROR_CLERK_ID,
+      MIRROR_PROJECT,
+    );
+    assert.deepEqual(snapshot, { kind: "error", code: "read_settings_failed" });
+  } finally {
+    if (saved.url === undefined) delete process.env.TASKS_DATABASE_URL;
+    else process.env.TASKS_DATABASE_URL = saved.url;
+    if (saved.token === undefined) delete process.env.TASKS_AUTH_TOKEN;
+    else process.env.TASKS_AUTH_TOKEN = saved.token;
+  }
+});

@@ -39,7 +39,7 @@ import "server-only";
  * the three pages never disagree about whether a date has passed.
  */
 
-import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/server/db";
 import { meta, tasks, workspaces } from "@/server/db/schema";
 import { isDemoMode } from "@/lib/access-mode";
@@ -68,8 +68,9 @@ import { getCurrentUser } from "@/server/auth";
 import { getUserPreferences } from "@/server/db/preferences";
 import { dayOrdinalIn, ordinalToIsoDate } from "@/lib/projects/project-console";
 import { validTimeZone } from "@/server/projects/project-console-facts";
+import { withTimelineDates, type LiveProjectDate } from "@/server/projects/project-dates";
 
-/** At most this many dated milestones are read for the whole page. */
+/** At most this many milestones are read for the whole page. */
 const MILESTONE_READ_LIMIT = 4000;
 
 /** The reader's saved time zone; UTC when it is unset or unreadable. */
@@ -160,7 +161,7 @@ async function readMilestones(
   ids: readonly string[],
   metaRows: readonly MetaRow[],
   dayOf: DayOf,
-): Promise<Map<string, PortfolioMilestone[]>> {
+): Promise<Map<string, LiveProjectDate[]>> {
   const rows = await db
     .select({
       id: tasks.id,
@@ -174,8 +175,8 @@ async function readMilestones(
     .where(
       and(
         inArray(tasks.workspaceId, [...ids]),
+        // Undated ones too: the owner may have dated one on the Timeline.
         eq(tasks.isMilestone, true),
-        isNotNull(tasks.dueAt),
         isNull(tasks.parentTaskId),
         isNull(tasks.archivedAt),
       ),
@@ -193,12 +194,11 @@ async function readMilestones(
     return configs.get(id) ?? null;
   };
 
-  const out = new Map<string, PortfolioMilestone[]>();
+  const out = new Map<string, LiveProjectDate[]>();
   const allowed = new Set(ids);
   for (const row of rows) {
     if (!row.workspaceId || !allowed.has(row.workspaceId)) continue;
     const date = isoDay(row.dueAt, dayOf);
-    if (!date) continue;
     const list = out.get(row.workspaceId) ?? [];
     list.push({
       id: row.id,
@@ -209,6 +209,12 @@ async function readMilestones(
     out.set(row.workspaceId, list);
   }
   return out;
+}
+
+/** The target date straight from meta, for when the stats read failed. */
+function targetFromMeta(metaRows: readonly MetaRow[], id: string): string | null {
+  const key = projectTargetDateMetaKey(id);
+  return metaRows.find((row) => row.key === key)?.value?.trim() || null;
 }
 
 /**
@@ -278,8 +284,19 @@ export async function loadProjectPortfolio(): Promise<ProjectPortfolio | null> {
       readMilestones(ids, metaRows, dayOf!),
     ]);
     if (startResult.status === "fulfilled") starts = startResult.value;
-    if (milestoneResult.status === "fulfilled") milestones = milestoneResult.value;
-    else milestonesUnavailable = true;
+    if (milestoneResult.status === "fulfilled") {
+      // The same dates the Timeline and the Project page show: the reader's
+      // Timeline changes applied, its own dates added, and the big day.
+      try {
+        const targets = new Map(ids.map((id) => [id, stats.get(id)?.targetDate ?? targetFromMeta(metaRows, id)]));
+        const dates = await withTimelineDates(db, ids, await getCurrentUser(), milestoneResult.value, targets, { today });
+        milestones = new Map([...dates.rowsByProject].map(([id, rows]) => [id, [...rows]]));
+        // Rows still draw; a partial read is flagged so nothing counts them.
+        if (!dates.complete) milestonesUnavailable = true;
+      } catch {
+        milestonesUnavailable = true;
+      }
+    } else milestonesUnavailable = true;
   }
 
   return {

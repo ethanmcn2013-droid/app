@@ -216,6 +216,80 @@ test("a revoked share cannot re-open a published Timeline", async () => {
   await run(`UPDATE audience_shares SET state = 'active' WHERE id = 'share-1'`);
 });
 
+/** A fresh bearer on the published copy, for the say-the-day cases below. */
+async function publishedToken(): Promise<string> {
+  const rawToken = generateAudienceToken();
+  await run(
+    `UPDATE audience_shares SET token_hash = '${hashAudienceToken(rawToken)}', state = 'active' WHERE id = 'share-1'`,
+  );
+  await setPublicationState("published");
+  return rawToken;
+}
+
+/** The owner says the day and adds a date, through the real writers. */
+async function sayTheDayOnThePlan(): Promise<string[]> {
+  const queries = await import("./db/timeline-queries");
+  const { ensureBigDayRow } = await import("./big-day");
+  await run(`
+    INSERT OR IGNORE INTO workspaces (slug, name, owner_user_id)
+    VALUES ('${WORKSPACE_SLUG}', 'Mara and Finn', 'user-owner')
+  `);
+  await run(`
+    INSERT OR IGNORE INTO projects (workspace_slug, slug, name, one_liner, accent)
+    VALUES ('${WORKSPACE_SLUG}', 'plan', 'The plan', '', 'default')
+  `);
+  await queries.upsertNodeOverlay(WORKSPACE_SLUG, {
+    nodeId: "manual:plan:cake-tasting",
+    source: "manual",
+    manualTitle: "Cake tasting",
+    manualStatus: "next",
+    manualTargetDate: "2027-02-14",
+    dateOverrideMode: "inherit",
+  });
+  await ensureBigDayRow(WORKSPACE_SLUG, "plan", "2027-06-19", "The wedding day");
+  return (await queries.getEffectiveNodesForWorkspace(WORKSPACE_SLUG)).map((node) => node.title);
+}
+
+test("a Timeline-added date is absent from /s/[token] until published", async () => {
+  const rawToken = await publishedToken();
+
+  const ownerTitles = await sayTheDayOnThePlan();
+  // The owner sees both new dates on the plan, so their absence below is the
+  // boundary holding and not a write that never landed.
+  assert.ok(ownerTitles.includes("Cake tasting"));
+  assert.ok(ownerTitles.includes("The wedding day"));
+
+  const result = await audience.resolveAudienceTimeline(rawToken);
+  assert.equal(result.kind, "ok");
+  if (result.kind !== "ok") return;
+  const titles = result.dto.sections.flatMap((section) => section.items.map((item) => item.title));
+  assert.deepEqual(titles, ["Book the celebrant"]);
+  const serialised = JSON.stringify(result.dto);
+  for (const unpublished of ["Cake tasting", "The wedding day", "2027-02-14", "big-day"]) {
+    assert.ok(!serialised.includes(unpublished), `the guest page carried unpublished "${unpublished}"`);
+  }
+});
+
+test("a token resolves the same items before and after", async () => {
+  const rawToken = await publishedToken();
+  const before = await audience.resolveAudienceTimeline(rawToken);
+  assert.equal(before.kind, "ok");
+  if (before.kind !== "ok") return;
+
+  await sayTheDayOnThePlan();
+  // The published item's milestone is not in the plan's mirror, as when an
+  // archived milestone is reconciled away. The owner is told; guests keep
+  // the copy they were given.
+  const diverged = await audience.refreshAudienceDivergence(PUBLICATION_ID, WORKSPACE_SLUG);
+  assert.equal(diverged, 1, "the owner is told the published date left the plan");
+
+  const after = await audience.resolveAudienceTimeline(rawToken);
+  assert.equal(after.kind, "ok");
+  if (after.kind !== "ok") return;
+  assert.deepEqual(after.dto.sections, before.dto.sections);
+  assert.deepEqual(after.dto, before.dto);
+});
+
 test("no venue-facing egress in this app reads any Timeline table", () => {
   // The one production route a sponsoring venue's data reaches the app
   // through. If a Timeline read ever appears here, the boundary is gone.

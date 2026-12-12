@@ -16,6 +16,8 @@
  *   doing   → status:"in-flight" (display: "In flight")
  *   review  → status:"in-flight" (display: "In flight")
  *   done    → status:"shipped"   (display: "Shipped")
+ *   "Done" is the Project's own rule (`isTaskDone` with its column config),
+ *   so a custom done column ships here exactly as it does on the Project page.
  *   no date → Later (presentational; status:"next" + view-layer grouping, D7)
  *
  * Node id: deterministic `ms-{tasksWorkspaceId}-{tasksTaskId}` (ARCH_SPEC §1.4).
@@ -25,6 +27,10 @@ import { createHash } from "node:crypto";
 import { createClient, type Client } from "@libsql/client";
 import type { SyncedMilestone } from "@/modules/timeline/server/db/timeline-queries";
 import type { Status } from "@/modules/timeline/server/db/timeline-schema";
+import { isTaskDone } from "@/lib/board-columns";
+import { parseColumnConfig, type ColumnConfig } from "@/lib/board-config";
+import { dayOrdinalIn, ordinalToIsoDate } from "@/lib/projects/project-console";
+import { projectColumnsMetaKey } from "@/lib/projects/project-hub";
 import { assertTasksMilestoneQuery } from "./tasks-read-contract";
 
 // ── Auth-error heuristic (mirrors analytics tasks-db-source) ─────────────────
@@ -57,13 +63,53 @@ export function canonicaliseStatus(tasksLane: string): Status {
   }
 }
 
-/** Tasks stores due_at as SQLite timestamp seconds, not JavaScript milliseconds. */
-export function tasksDueAtToCalendarDate(rawDueAt: unknown): string | null {
-  if (rawDueAt == null) return null;
-  const seconds = Number(rawDueAt);
-  if (!Number.isSafeInteger(seconds) || seconds === 0) return null;
-  const date = new Date(seconds * 1000);
-  return Number.isNaN(date.getTime()) ? null : date.toISOString().slice(0, 10);
+/**
+ * Done by the Project's rule, not by lane alone. A custom done column keeps
+ * `lane = 'doing'`, so the lane on its own called a finished date unfinished.
+ */
+export function milestoneStatus(
+  task: { lane: string; boardColumnKey?: string | null },
+  config: ColumnConfig | null,
+): Status {
+  if (isTaskDone(task, config)) return "shipped";
+  // The Project no longer counts its Done lane as done: not shipped here either.
+  if (task.lane === "done") return "in-flight";
+  return canonicaliseStatus(task.lane);
+}
+
+/** A saved time zone, or UTC when it is unset or unusable. The Project page's rule. */
+export function readerTimeZoneOf(value: unknown): string {
+  if (typeof value !== "string" || !value) return "UTC";
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: value }).format(0);
+    return value;
+  } catch {
+    return "UTC";
+  }
+}
+
+/** One formatter per read, not per row. */
+function calendarDateReader(timeZone: string): (rawDueAt: unknown) => string | null {
+  const dayOf = dayOrdinalIn(timeZone);
+  return (rawDueAt) => {
+    if (rawDueAt == null) return null;
+    const seconds = Number(rawDueAt);
+    if (!Number.isSafeInteger(seconds) || seconds === 0) return null;
+    const ms = seconds * 1000;
+    return Number.isNaN(new Date(ms).getTime()) ? null : ordinalToIsoDate(dayOf(ms));
+  };
+}
+
+/**
+ * Tasks stores due_at as SQLite timestamp seconds, not JavaScript milliseconds.
+ * The day is the calendar day in the reader's time zone, the same rule the
+ * Project page and Home use, so one date never lands on two days.
+ */
+export function tasksDueAtToCalendarDate(
+  rawDueAt: unknown,
+  timeZone: string = "UTC",
+): string | null {
+  return calendarDateReader(timeZone)(rawDueAt);
 }
 
 // ── Tagged source result ──────────────────────────────────────────────────────
@@ -263,8 +309,33 @@ export function makeMilestoneSyncSource(): MilestoneSyncSource | null {
           : { kind: "error", code: "membership_check_failed" };
       }
 
-      // Step 2, fetch milestones (is_milestone=1, top-level, workspace-scoped)
-      // Reads: flag, lane, due_at, title, workspace_id, workspace.name
+      // Step 1c, the two settings that decide what a row means: the Project's
+      // column config (which columns count as done) and the reader's time zone
+      // (which day an instant falls on). A failed read is a failed snapshot:
+      // guessing either would rewrite states and days that have not changed.
+      let columnConfig: ColumnConfig | null = null;
+      let timeZone = "UTC";
+      try {
+        const settings = await getClient().execute({
+          sql: `
+            SELECT
+              (SELECT value FROM meta WHERE key = ? LIMIT 1) AS column_config,
+              (SELECT time_zone FROM user_preferences WHERE user_id = ? LIMIT 1) AS time_zone
+          `,
+          args: [projectColumnsMetaKey(canonicalWorkspaceId), tasksUserId],
+        });
+        const raw = settings.rows[0]?.column_config;
+        columnConfig = typeof raw === "string" && raw ? parseColumnConfig(raw) : null;
+        timeZone = readerTimeZoneOf(settings.rows[0]?.time_zone);
+      } catch (err) {
+        dropClientIfAuth(err);
+        return isAuthError(err)
+          ? { kind: "unauthorized", code: "read_settings_unauthorized" }
+          : { kind: "error", code: "read_settings_failed" };
+      }
+
+      // Step 2, fetch milestones (is_milestone=1, top-level, not archived, workspace-scoped)
+      // Reads: flag, lane, board_column_key, due_at, title, workspace_id, workspace.name
       // ARCH_SPEC §1.2 caps this read at 200 rows to defend the engine against
       // a huge Project. We ask for 201 and carry COUNT(*) OVER () — a window
       // function, so it is evaluated over the whole result set BEFORE LIMIT —
@@ -279,6 +350,7 @@ export function makeMilestoneSyncSource(): MilestoneSyncSource | null {
               t.id           AS task_id,
               t.title        AS title,
               t.lane         AS lane,
+              t.board_column_key AS board_column_key,
               t.due_at       AS due_at,
               w.id           AS workspace_id,
               w.name         AS workspace_name,
@@ -288,6 +360,7 @@ export function makeMilestoneSyncSource(): MilestoneSyncSource | null {
             INNER JOIN workspaces w ON w.id = t.workspace_id
             WHERE t.is_milestone = 1
               AND t.parent_task_id IS NULL
+              AND t.archived_at IS NULL
               AND t.workspace_id = ?
               AND EXISTS (
                 SELECT 1 FROM workspace_members wm
@@ -307,10 +380,11 @@ export function makeMilestoneSyncSource(): MilestoneSyncSource | null {
           : { kind: "error", code: "milestone_query_failed" };
       }
 
+      const calendarDate = calendarDateReader(timeZone);
       const items = rows.map((row, i) => {
         const tasksWorkspaceId = String(row.workspace_id);
         const tasksTaskId = String(row.task_id);
-        const targetDate = tasksDueAtToCalendarDate(row.due_at);
+        const targetDate = calendarDate(row.due_at);
 
         return {
           id: `ms-${tasksWorkspaceId}-${tasksTaskId}`,
@@ -318,7 +392,14 @@ export function makeMilestoneSyncSource(): MilestoneSyncSource | null {
           projectSlug: "", // filled in by writeRoadmapNodes caller
           workspaceSlug: "", // filled in by caller
           title: String(row.title),
-          status: canonicaliseStatus(String(row.lane)),
+          status: milestoneStatus(
+            {
+              lane: String(row.lane),
+              boardColumnKey:
+                row.board_column_key == null ? null : String(row.board_column_key),
+            },
+            columnConfig,
+          ),
           targetDate,
           sortOrder: Number(row.sort_order ?? i),
         };

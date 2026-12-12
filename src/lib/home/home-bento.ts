@@ -10,6 +10,8 @@
 
 import { dayOrdinalIn, ordinalToIsoDate } from "@/lib/projects/project-console";
 import { formatLongDay, greetingForHour, hourIn } from "@/lib/home/home-words";
+import type { ProjectStatus } from "@/lib/projects/project-hub";
+import { trackStanding, type TrackStanding } from "@/lib/projects/project-track";
 
 export const ACTIVITY_WEEKS = 53;
 /** The hour grid covers 08:00 to 21:59, one column per hour. */
@@ -44,6 +46,10 @@ export type HomeLaunchFact = Readonly<{
   milestones: readonly HomeMilestoneFact[];
   /** Open tasks due between Monday and Sunday of this week. */
   dueThisWeek: number;
+  /** The status the owner set. Left out, the verdict reads dates alone. */
+  status?: ProjectStatus;
+  /** Open tasks past their due day. Left out, none are counted. */
+  lateTasks?: number;
 }>;
 
 export type HomeMessagesFact = Readonly<{
@@ -99,6 +105,8 @@ export type LaunchView = Readonly<{
   /** done − plan, in tasks. */
   diff: number;
   behind: boolean;
+  /** The one verdict, shared with "Are we on track?" in Analytics. */
+  standing: TrackStanding;
   dueThisWeek: number;
   /** Today on the chart, 0–100. */
   todayX: number;
@@ -218,6 +226,17 @@ function buildLaunch(fact: HomeLaunchFact, today: number, dayOf: (ms: number) =>
       return { title: m.title, date: m.date.slice(0, 10), x: clamp(((day - start) / span) * 100, 0, 100), state };
     });
 
+  const standing = trackStanding({
+    status: fact.status ?? null,
+    targetDate: fact.target,
+    today: ordinalToIsoDate(today),
+    lateDates: stages.filter((s) => s.state === "late").length,
+    lateTasks: fact.lateTasks ?? 0,
+    openTasks: fact.total - done,
+    // Unread here; the target date ahead is the date the verdict judges by.
+    datedOpenTasks: 0,
+  });
+
   return {
     id: fact.id,
     name: fact.name,
@@ -231,6 +250,7 @@ function buildLaunch(fact: HomeLaunchFact, today: number, dayOf: (ms: number) =>
     plan,
     diff,
     behind: diff <= -BEHIND_AT,
+    standing,
     dueThisWeek: fact.dueThisWeek,
     todayX: tx * 100,
     series,
@@ -382,7 +402,9 @@ export function buildHomeBento(input: HomeBentoInput): HomeBento {
 
 // ── Words the view shares ─────────────────────────────────────────────────
 
-export function launchStatus(l: Pick<LaunchView, "behind" | "diff">): string {
+/** "On track" only when the shared verdict says so; otherwise the verdict's own words. */
+export function launchStatus(l: Pick<LaunchView, "behind" | "diff" | "standing">): string {
+  if (l.standing.kind !== "on-track") return l.standing.short;
   const ahead = Math.round(l.diff);
   if (l.behind) return `${plural(Math.round(-l.diff), "task")} behind plan`;
   if (ahead >= 1) return `On track · ${plural(ahead, "task")} ahead`;

@@ -10,6 +10,7 @@ import {
   railWindow,
   shortDate,
 } from "@/lib/projects/project-page";
+import { countDates } from "@/lib/dates/date-count";
 
 const TODAY = "2026-12-11";
 
@@ -34,6 +35,22 @@ test("marks follow Master 4: done, passed, next and upcoming", () => {
   assert.equal(plan.next?.countdown, "in 7 days");
   assert.equal(plan.next?.dateLabel, "Fri 18 Dec");
   assert.equal(plan.known, true);
+});
+
+test("counts equal countDates for one fixture", () => {
+  // The same five dates the Master 4 model test counts, plus rows with no day.
+  const rows = [
+    m("a", "2026-01-10", true),
+    m("b", "2026-03-01"),
+    m("c", "2026-08-01"),
+    m("d", "2026-09-05"),
+    m("e", "2026-10-03"),
+    m("f", ""),
+    m("g", "soon", true),
+  ];
+  const plan = projectPlan(rows, "2026-07-16");
+  assert.deepEqual(plan.counts, countDates(rows, "2026-07-16"));
+  assert.deepEqual(plan.counts, { total: 5, done: 1, passed: 1, toCome: 3 });
 });
 
 test("a milestone dated today is today, and a done one is never next", () => {

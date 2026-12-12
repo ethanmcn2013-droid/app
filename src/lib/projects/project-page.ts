@@ -28,6 +28,7 @@
  */
 
 import type { ProjectRole } from "@/lib/projects/project-ref";
+import { countDates } from "@/lib/dates/date-count";
 import type { ConsoleFacts } from "@/lib/projects/project-console";
 
 // ── Dates ──────────────────────────────────────────────────────────────────
@@ -148,12 +149,8 @@ export function projectPlan(
           countdown: countdownWords(days),
         }
       : null,
-    counts: {
-      total: marks.length,
-      done: marks.filter((mark) => mark.state === "done").length,
-      passed: marks.filter((mark) => mark.state === "passed").length,
-      toCome: marks.filter((mark) => mark.state === "next" || mark.state === "today" || mark.state === "upcoming").length,
-    },
+    // The shared rule, so this page and the Timeline give one count.
+    counts: countDates(dated, today),
     truncated,
     known: true,
   };

@@ -103,8 +103,12 @@ async function seedTasksDatabase(
       due_at INTEGER,
       workspace_id TEXT,
       is_milestone INTEGER,
-      parent_task_id TEXT
+      parent_task_id TEXT,
+      board_column_key TEXT,
+      archived_at INTEGER
     );
+    CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    CREATE TABLE user_preferences (user_id TEXT PRIMARY KEY, time_zone TEXT);
   `);
   if (options.linkSubject !== false) {
     await client.execute({
@@ -124,7 +128,7 @@ async function seedTasksDatabase(
   }
   for (let i = 0; i < options.milestoneCount; i += 1) {
     await client.execute({
-      sql: "INSERT INTO tasks VALUES (?, ?, 'todo', ?, ?, 1, NULL)",
+      sql: "INSERT INTO tasks VALUES (?, ?, 'todo', ?, ?, 1, NULL, NULL, NULL)",
       args: [
         `task_${String(i).padStart(4, "0")}`,
         `Milestone ${i}`,

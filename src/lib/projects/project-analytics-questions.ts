@@ -18,7 +18,8 @@
 import { FORMER_MEMBERS_ID, formatDays, mostInClause, plural, type ProjectAnalytics } from "@/lib/projects/project-analytics";
 import type { WallCard, WallModel } from "@/lib/projects/project-analytics-wall";
 import { daysBetween, formatConsoleDay, formatCountdown } from "@/lib/projects/project-console";
-import { targetDatePassed, type ProjectStatus } from "@/lib/projects/project-hub";
+import type { ProjectStatus } from "@/lib/projects/project-hub";
+import { trackStanding, type TrackStanding } from "@/lib/projects/project-track";
 
 export type QuestionId = "shape" | "week" | "who" | "next" | "slip" | "late" | "where" | "long";
 
@@ -128,7 +129,16 @@ export function parseQuestion(raw: unknown): QuestionId | null {
 // ── Answers ────────────────────────────────────────────────────────────────
 
 /** What the owner set on the Project. Both may be absent. */
-export type ProjectStanding = Readonly<{ status: ProjectStatus; targetDate: string | null }>;
+export type ProjectStanding = Readonly<{
+  status: ProjectStatus;
+  targetDate: string | null;
+  /**
+   * Dates not done whose day has passed, from the Project's one list of dates
+   * (Timeline changes and Timeline-only dates included), as Home counts them.
+   * Left out, the verdict falls back to late Tasks milestones.
+   */
+  lateDates?: number;
+}>;
 
 export const NO_STANDING: ProjectStanding = { status: null, targetDate: null };
 
@@ -180,26 +190,27 @@ function inProject(project: string | undefined): string {
 }
 
 /**
- * The plain verdict "Are we on track?" opens with. It reads dates and the
- * owner's own status, nothing else: a missed milestone or target date is not
- * on track, late tasks or an owner's "at risk" are at risk, and with no
- * dated open work it says it cannot tell.
+ * The plain verdict "Are we on track?" opens with. It is `trackStanding`, the
+ * same verdict Home's chip shows, so the two screens cannot disagree.
  */
-function trackVerdict(a: ProjectAnalytics, standing: ProjectStanding, targetPassed: boolean): AnswerPart {
-  if (standing.status === "complete") return { text: "This project is marked complete.", strong: true };
-  if (standing.status === "paused") return { text: "This project is paused.", strong: true };
-  if (a.lateMilestones.count > 0 || targetPassed) return { text: "Not on track.", strong: true, tone: "late" };
-  if (a.overdue.count > 0 || standing.status === "at-risk") return { text: "At risk.", strong: true, tone: "risk" };
-  if (a.open.count === 0) return { text: "There is no open work to judge this by.", strong: true };
-  if (a.datedOpen === 0) return { text: "No open task has a date, so there is no way to tell yet.", strong: true };
-  return { text: "On track so far.", strong: true };
+function standingOf(a: ProjectAnalytics, standing: ProjectStanding): TrackStanding {
+  return trackStanding({
+    status: standing.status,
+    targetDate: standing.targetDate,
+    today: a.today,
+    lateDates: standing.lateDates ?? a.lateMilestones.count,
+    lateTasks: a.overdue.count,
+    openTasks: a.open.count,
+    datedOpenTasks: a.datedOpen,
+  });
 }
 
 function trackAnswer(a: ProjectAnalytics, standing: ProjectStanding): Body {
   const late = a.overdue.count;
   const target = standing.targetDate?.slice(0, 10) ?? null;
-  const targetPassed = target !== null && targetDatePassed(target, standing.status, a.today);
-  const parts: AnswerPart[] = [trackVerdict(a, standing, targetPassed), { text: " " }];
+  const verdict = standingOf(a, standing);
+  const targetPassed = verdict.targetPassed;
+  const parts: AnswerPart[] = [{ text: verdict.sentence, strong: true, tone: verdict.tone }, { text: " " }];
   const { count: lateMilestones, oldest: milestone } = a.lateMilestones;
   if (milestone) {
     parts.push({ text: lateMilestones === 1 ? "The milestone " : `${lateMilestones} milestones are late. The oldest, ` });

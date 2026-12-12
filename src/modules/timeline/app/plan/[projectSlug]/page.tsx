@@ -18,6 +18,9 @@ import {
 } from "@/modules/timeline/server/auth";
 import { readBoundProjectArchiveState } from "@/modules/timeline/server/archived-project-policy";
 import { readSyncFreshness } from "@/modules/timeline/server/sync/sync-state";
+import { readProjectTargetDate } from "@/modules/timeline/server/sync/tasks-target-date";
+import { bigDaySettings, primaryPlanSlug } from "@/modules/timeline/server/big-day";
+import { readerTimeZone } from "@/modules/timeline/server/reader-time-zone";
 import { getOwnerAudiencePublications } from "@/modules/timeline/server/audience-timeline";
 import {
   getEffectiveNodesForWorkspace,
@@ -31,6 +34,7 @@ import { demoProjectPresentation } from "@/modules/timeline/lib/roadmap/demo-dat
 import { master3Settings } from "@/modules/timeline/server/master3-settings";
 import { createOwnerGuestSummaryStore } from "@/modules/timeline/server/owner-guest-summary";
 import { db as timelineDb } from "@/modules/timeline/server/db/timeline-client";
+import { shouldAskFirstDate } from "@/modules/timeline/components/m4/m4-first-date-model";
 import { M4OwnerView } from "./_components/m4-owner-view";
 
 export async function generateMetadata({
@@ -267,16 +271,27 @@ export default async function TimelineProjectPage({
   );
 
   if (!editing) {
-    const [{ settings: presentationSettings, updatedAt: settingsUpdatedAt }, followers] = await Promise.all([
+    // The Project's target date is the big day. Only the Project's own plan
+    // counts to it; unset or unreadable leaves the last dated row, as before.
+    const bigDayProjectId =
+      !isDemoMode() && primaryPlanSlug(projects, suiteProjectId) === project.slug ? suiteProjectId : null;
+    const [{ settings: presentationSettings, updatedAt: settingsUpdatedAt }, followers, targetDate, timeZone] = await Promise.all([
       presentationFor(workspace.slug, project.slug),
       followersFor(userId, workspace.slug, latestPublication?.state === "published" ? latestPublication.id : null),
+      bigDayProjectId ? readProjectTargetDate(userId, bigDayProjectId) : null,
+      // Review keeps its pinned frame; a real reader gets today in their own zone, as on the Project page.
+      isDemoMode() ? null : readerTimeZone(),
     ]);
     const dto = ownerProjectToTimelineDto({
       project,
       workspace,
       nodes: projectNodes,
       now,
-      settings: { ownerDisplayLabel: null },
+      settings: {
+        ownerDisplayLabel: null,
+        ...(timeZone ? { readerTimeZone: timeZone } : {}),
+        ...(targetDate ? { primaryDate: targetDate, bigDay: bigDaySettings(project.slug, workspace, presentationSettings?.presentation) } : {}),
+      },
       presentationSettings,
       settingsUpdatedAt,
     });
@@ -295,6 +310,11 @@ export default async function TimelineProjectPage({
           }}
           viewSwitch={viewSwitch}
           editHref={archived ? null : editHref}
+          planSlug={project.slug}
+          // Ask only on the Project's own plan, and only when its target date is
+          // known to be unset: an unreadable date (undefined) must never ask.
+          // Review passes nothing and asks on its fixtures.
+          askFirstDate={isDemoMode() ? undefined : shouldAskFirstDate({ ownPlan: bigDayProjectId !== null, targetDate })}
           startInPreview={requested.view === "guest"}
           previewNote={
             shared

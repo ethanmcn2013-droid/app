@@ -14,6 +14,7 @@
  * layout is `railLayout`, a separate pure function of a measured width.
  */
 
+import { countDates } from "@/lib/dates/date-count";
 import type { AudienceItemState, AudienceTimelineDto } from "@/modules/timeline/lib/audience-timeline";
 import type { Master3ItemPresentation, Master3Presentation } from "@/modules/timeline/lib/master3-presentation";
 
@@ -34,6 +35,15 @@ export function m4VariantOf(dto: Pick<AudienceTimelineDto, "audienceKind" | "pre
   if (market === "wedding" || dto.audienceKind === "couple") return "wedding";
   if (market === "event") return "plain";
   return dto.audienceKind === "class" ? "school" : "plain";
+}
+
+/**
+ * "Passed is done": a school year, or a plan the owner set that way. A date
+ * behind today then counts as done. One rule, read by the plan and by the
+ * dates port, so the Project page and Home count as this page does.
+ */
+export function passedIsDoneFor(dto: Pick<AudienceTimelineDto, "audienceKind" | "presentation">): boolean {
+  return Boolean(dto.presentation?.calAll) || m4VariantOf(dto) === "school";
 }
 
 export type M4MarkState = "done" | "passed" | "next" | "today" | "upcoming";
@@ -269,7 +279,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
   const wedding = variant === "wedding";
   const launch = variant === "launch";
   const school = variant === "school";
-  const calAll = Boolean(p.calAll) || school;
+  const calAll = passedIsDoneFor(dto);
   // A school year counts to the next date unless the owner chose otherwise.
   const countTo = p.countTo ?? (school ? "next" : "final");
   const noun = school ? { one: "date", many: "dates" } : { one: "milestone", many: "milestones" };
@@ -356,10 +366,8 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
   });
 
   const counts: M4Counts = {
-    total: N,
-    done: marks.filter((m) => m.state === "done").length,
-    passed: marks.filter((m) => m.state === "passed").length,
-    toCome: marks.filter((m) => m.state !== "done" && m.state !== "passed").length,
+    // The shared rule, so this page and the Project page give one count.
+    ...countDates(datedItems.map((item) => ({ date: item.date, done: item.state === "covered" })), dto.today, { passedIsDone: calAll }),
     undated: undatedCount,
     hidden: options.hiddenCount ?? 0,
   };
@@ -388,8 +396,9 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
   if (!target || finT === null) {
     isWord = true;
     big = "Soon";
-    unit1 = undatedCount > 0 ? "dates" : "nothing";
-    unit2 = undatedCount > 0 ? "to follow" : "on the line yet";
+    // The owner has not said the day yet. Guest words are pinned by the contract test.
+    unit1 = isOwner ? (undatedCount > 0 ? "dates" : "date") : undatedCount > 0 ? "dates" : "nothing";
+    unit2 = isOwner || undatedCount > 0 ? "to follow" : "on the line yet";
   } else if (during && p.during) {
     isWord = true;
     big = p.during.word;
@@ -414,7 +423,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
     : p.panelLabel ?? (wedding ? "The wedding day" : launch ? "Opening day" : school && countTo === "next" ? "The school year" : fin ? fin.title : "The plan");
   const panelLabel = finT !== null && countTo !== "next" ? `${panelBase} · ${DAYS[parts(finT).w]}` : panelBase;
   const panelDate =
-    finT === null ? (undatedCount > 0 ? "Dates to follow" : "No dates yet")
+    finT === null ? (isOwner ? "No date yet" : undatedCount > 0 ? "Dates to follow" : "No dates yet")
       : countTo === "next" && N > 1
         ? `${MON[parts(parseDay(datedItems[0].date)).m]} ${parts(parseDay(datedItems[0].date)).y} – ${MON[parts(finT).m]} ${parts(finT).y}`
         : fDMY(finT);

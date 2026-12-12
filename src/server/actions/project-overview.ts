@@ -61,6 +61,10 @@ import { getBoardName } from "@/server/actions/board";
 import { projectDisplayName } from "@/lib/projects/floor-project-name";
 import { readWorkspaceColumnConfig } from "@/server/db/board-config-read";
 import { isTaskDone } from "@/lib/board-columns";
+import { dayOrdinalIn, ordinalToIsoDate } from "@/lib/projects/project-console";
+import { getUserPreferences } from "@/server/db/preferences";
+import { validTimeZone } from "@/server/projects/project-console-facts";
+import { withTimelineDates } from "@/server/projects/project-dates";
 import {
   DEMO_USER_ID,
   DEMO_WORKSPACE_ID,
@@ -92,6 +96,8 @@ export type ProjectStatus = SharedProjectStatus;
 const statusKey = projectStatusMetaKey;
 const targetDateKey = projectTargetDateMetaKey;
 const purposeKey = projectPurposeMetaKey;
+/** A Project's milestones are read whole, up to this many. */
+const MILESTONE_READ_LIMIT = 2_000;
 
 // ── Member shape ──────────────────────────────────────────────────────
 
@@ -106,9 +112,12 @@ export type ProjectMember = {
 // ── Milestone shape ───────────────────────────────────────────────────
 
 export type ProjectMilestone = {
+  /** A Tasks task id, or a Timeline-only id (`src/lib/projects/project-date-ref.ts`). */
   id: string;
   title: string;
   dueAt: string | null;
+  /** The calendar day in the reader's time zone, `YYYY-MM-DD`. Absent in review. */
+  date?: string;
 };
 
 // ── Event shape ───────────────────────────────────────────────────────
@@ -149,7 +158,12 @@ export type ProjectOverviewData = {
   isOwner: boolean;
   members: ProjectMember[];
   taskStats: ProjectTaskStats;
+  /** The Project's dates still open, in date order. */
   milestones: ProjectMilestone[];
+  /** False when the Timeline could not be read: show the dates, never a count. */
+  datesComplete?: boolean;
+  /** Today in the reader's time zone, `YYYY-MM-DD`: a date is past by its day, never by the hour. Absent in review. */
+  datesToday?: string;
   recentEvents: ProjectEvent[];
   declaredStatus: ProjectStatus;
   targetDate: string | null;
@@ -348,27 +362,51 @@ export async function getProjectOverviewData(projectId?: string): Promise<Projec
   const undated = allTasks.filter((t) => !t.dueAt && !isTaskDone(t, columnConfig)).length;
   const progressPct = total === 0 ? 0 : Math.round((complete / total) * 100);
 
-  // Milestone tasks: is_milestone = true, not done, capped 5, ordered by dueAt.
-  const milestoneRows = await db
-    .select({ id: tasks.id, title: tasks.title, dueAt: tasks.dueAt })
-    .from(tasks)
-    .where(
-      and(
-        eq(tasks.workspaceId, ws),
-        eq(tasks.isMilestone, true),
-        isNull(tasks.parentTaskId),
-        isNull(tasks.archivedAt),
-        sql`${tasks.lane} != 'done'`,
-      ),
-    )
-    .orderBy(asc(tasks.dueAt))
-    .limit(5);
-
-  const milestones: ProjectMilestone[] = milestoneRows.map((r) => ({
-    id: r.id,
-    title: r.title,
-    dueAt: r.dueAt ? r.dueAt.toISOString() : null,
-  }));
+  // The Project's dates, from the one list the Project page and Home share:
+  // Tasks milestones with the reader's Timeline changes, the Timeline's own
+  // dates and the big day. Open ones only here.
+  const [milestoneRows, timeZone] = await Promise.all([
+    db
+      .select({ id: tasks.id, title: tasks.title, dueAt: tasks.dueAt, lane: tasks.lane, boardColumnKey: tasks.boardColumnKey })
+      .from(tasks)
+      .where(
+        and(
+          eq(tasks.workspaceId, ws),
+          eq(tasks.isMilestone, true),
+          isNull(tasks.parentTaskId),
+          isNull(tasks.archivedAt),
+        ),
+      )
+      .orderBy(asc(tasks.dueAt))
+      .limit(MILESTONE_READ_LIMIT),
+    getUserPreferences(me).then(
+      (preferences) => validTimeZone(preferences.timeZone),
+      () => "UTC",
+    ),
+  ]);
+  const dayOf = dayOrdinalIn(timeZone);
+  const dates = await withTimelineDates(
+    db,
+    [ws],
+    me,
+    new Map([
+      [
+        ws,
+        milestoneRows.map((r) => ({
+          id: r.id,
+          title: r.title,
+          date: r.dueAt ? ordinalToIsoDate(dayOf(r.dueAt.getTime())) : null,
+          done: isTaskDone(r, columnConfig),
+        })),
+      ],
+    ]),
+    new Map([[ws, targetDate]]),
+    { today: ordinalToIsoDate(dayOf(nowMs)) },
+  );
+  const milestones: ProjectMilestone[] = (dates.rowsByProject.get(ws) ?? [])
+    .filter((row) => !row.done)
+    // Noon, so the day reads the same in the reader's zone.
+    .map((row) => ({ id: row.id, title: row.title, dueAt: `${row.date}T12:00:00.000Z`, date: row.date }));
 
   // Recent workspace events: latest 8, all kinds.
   const eventRows = await db
@@ -437,6 +475,8 @@ export async function getProjectOverviewData(projectId?: string): Promise<Projec
     members,
     taskStats: { total, complete, overdue, undated, progressPct },
     milestones,
+    datesComplete: dates.complete,
+    datesToday: ordinalToIsoDate(dayOf(nowMs)),
     recentEvents,
     declaredStatus,
     targetDate,

@@ -20,7 +20,7 @@ import "server-only";
  * guessed. Read-only: nothing here inserts, updates or deletes.
  */
 
-import { and, eq, gte, inArray, isNotNull, isNull, lt } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { unstable_rethrow } from "next/navigation";
 import { db } from "@/server/db";
 import { attachments, meta, resources, tasks, users } from "@/server/db/schema";
@@ -68,6 +68,12 @@ export type HomeFactsRead = Readonly<{
   completions: ReadonlyMap<string, readonly number[]>;
   /** projectId → open top-level tasks due between `weekStart` and `weekEnd`. */
   dueThisWeek: ReadonlyMap<string, number>;
+  /**
+   * projectId → open top-level tasks due before the reader's today: late by
+   * the day, the rule Analytics uses, so the chip and its answer agree. Null
+   * when `todayStart` was not given.
+   */
+  lateTasks: ReadonlyMap<string, number> | null;
   truncated: boolean;
 }>;
 
@@ -77,11 +83,19 @@ export type HomeFactsRead = Readonly<{
  */
 export async function readHomeFactsWith(
   database: Database,
-  input: Readonly<{ projectIds: readonly string[]; since: number; weekStart: number; weekEnd: number }>,
+  input: Readonly<{
+    projectIds: readonly string[];
+    since: number;
+    weekStart: number;
+    weekEnd: number;
+    /** The first instant of the reader's today. */
+    todayStart?: number;
+  }>,
 ): Promise<HomeFactsRead> {
   const ids = [...input.projectIds];
-  if (ids.length === 0) return { completions: new Map(), dueThisWeek: new Map(), truncated: false };
-  const [columnRows, finished, due] = await Promise.all([
+  const asksLate = input.todayStart !== undefined;
+  if (ids.length === 0) return { completions: new Map(), dueThisWeek: new Map(), lateTasks: asksLate ? new Map() : null, truncated: false };
+  const [columnRows, finished, due, late] = await Promise.all([
     database.select({ key: meta.key, value: meta.value }).from(meta).where(inArray(meta.key, ids.map(projectColumnsMetaKey))),
     database
       .select({ workspaceId: tasks.workspaceId, lane: tasks.lane, boardColumnKey: tasks.boardColumnKey, completedAt: tasks.completedAt })
@@ -100,6 +114,13 @@ export async function readHomeFactsWith(
           lt(tasks.dueAt, new Date(input.weekEnd)),
         ),
       ),
+    asksLate
+      ? database
+          .select({ workspaceId: tasks.workspaceId, lane: tasks.lane, boardColumnKey: tasks.boardColumnKey, count: sql<number>`count(*)` })
+          .from(tasks)
+          .where(and(inArray(tasks.workspaceId, ids), isNull(tasks.parentTaskId), isNull(tasks.archivedAt), lt(tasks.dueAt, new Date(input.todayStart!))))
+          .groupBy(tasks.workspaceId, tasks.lane, tasks.boardColumnKey)
+      : null,
   ]);
   const configs = new Map<string, ColumnConfig | null>();
   const raw = new Map(columnRows.map((row) => [row.key, row.value]));
@@ -129,7 +150,15 @@ export async function readHomeFactsWith(
     if (!row.workspaceId || !allowed.has(row.workspaceId) || done(row)) continue;
     dueThisWeek.set(row.workspaceId, (dueThisWeek.get(row.workspaceId) ?? 0) + 1);
   }
-  return { completions, dueThisWeek, truncated: finished.length > HOME_COMPLETION_LIMIT };
+  let lateTasks: Map<string, number> | null = null;
+  if (late) {
+    lateTasks = new Map();
+    for (const row of late) {
+      if (!row.workspaceId || !allowed.has(row.workspaceId) || done(row)) continue;
+      lateTasks.set(row.workspaceId, (lateTasks.get(row.workspaceId) ?? 0) + Number(row.count));
+    }
+  }
+  return { completions, dueThisWeek, lateTasks, truncated: finished.length > HOME_COMPLETION_LIMIT };
 }
 
 /** Files added to live tasks in these Projects since `since`, counted once each. */
@@ -166,7 +195,7 @@ async function readMessages(): Promise<HomeMessagesFact | null> {
 /** The slice of a portfolio row Home reads. */
 type HomeRow = Pick<
   PortfolioRow,
-  "id" | "name" | "start" | "target" | "total" | "complete" | "status" | "statsKnown" | "milestones" | "href" | "sample" | "archived"
+  "id" | "name" | "start" | "target" | "total" | "complete" | "overdue" | "status" | "statsKnown" | "milestones" | "href" | "sample" | "archived"
 >;
 
 /**
@@ -175,11 +204,15 @@ type HomeRow = Pick<
  * read through its overview (open milestones only). Null when neither can be
  * read; empty when the reader has no Project yet.
  */
-async function routeProjectRows(dayOf: (ms: number) => number): Promise<HomeRow[] | null> {
+async function routeProjectRows(
+  dayOf: (ms: number) => number,
+  onPartialDates: () => void,
+): Promise<HomeRow[] | null> {
   const decision = await resolveProjectForRoute();
   if (decision.kind === "empty") return [];
   if (decision.kind !== "ready") return null;
   const overview = await getProjectOverviewData(decision.project.id);
+  if (overview.datesComplete === false) onPartialDates();
   const iso = (value: string | null) => (value && !Number.isNaN(Date.parse(value)) ? ordinalToIsoDate(dayOf(Date.parse(value))) : null);
   return [
     {
@@ -189,10 +222,12 @@ async function routeProjectRows(dayOf: (ms: number) => number): Promise<HomeRow[
       target: overview.targetDate ? overview.targetDate.slice(0, 10) : null,
       total: overview.taskStats.total,
       complete: overview.taskStats.complete,
+      overdue: overview.taskStats.overdue,
       status: overview.declaredStatus,
       statsKnown: true,
+      // Already a calendar day in the reader's zone; never shifted again.
       milestones: overview.milestones.flatMap((m) => {
-        const date = iso(m.dueAt);
+        const date = m.date ?? iso(m.dueAt);
         return date ? [{ id: m.id, title: m.title, date, done: false }] : [];
       }),
       href: null,
@@ -202,18 +237,21 @@ async function routeProjectRows(dayOf: (ms: number) => number): Promise<HomeRow[
   ];
 }
 
-/** Open milestones and target dates from `todayIso` on, across the Projects still under way. */
+/**
+ * Open dates from `todayIso` on, across the Projects still under way. The big
+ * day is one of a Project's dates, so the target date is not added again.
+ */
 export function countUpcomingDates(rows: readonly HomeRow[], todayIso: string): number {
   return rows
     .filter((row) => row.status !== "complete" && !row.archived)
     .reduce(
       (sum, row) =>
-        sum + row.milestones.filter((m) => !m.done && m.date >= todayIso).length + (row.target && row.target >= todayIso ? 1 : 0),
+        sum + row.milestones.filter((m) => !m.done && m.date >= todayIso).length,
       0,
     );
 }
 
-function launchFact(row: HomeRow, completions: readonly number[], dueThisWeek: number): HomeLaunchFact | null {
+function launchFact(row: HomeRow, completions: readonly number[], dueThisWeek: number, lateTasks?: number): HomeLaunchFact | null {
   if (!row.target || !row.start || !row.statsKnown || row.status === "complete" || (row.sample && !isDemoMode())) return null;
   if (!isProjectId(row.id)) return null;
   return {
@@ -228,6 +266,10 @@ function launchFact(row: HomeRow, completions: readonly number[], dueThisWeek: n
     completions,
     milestones: row.milestones.map((m) => ({ title: m.title, date: m.date, done: m.done })),
     dueThisWeek,
+    // The same two facts Analytics judges by, so the chip and its answer agree.
+    status: row.status,
+    // Late by the day when that was read; the Project's own count otherwise.
+    lateTasks: lateTasks ?? row.overdue,
   };
 }
 
@@ -319,7 +361,9 @@ export async function loadHomeBento(): Promise<HomeBento | null> {
   const [portfolio, reader] = await Promise.all([loadProjectPortfolio(), readerZoneAndName()]);
   const dayOf = dayOrdinalIn(reader.timeZone);
   if (portfolio?.kind === "unavailable") return null;
-  const listed = portfolio ? portfolio.rows : await routeProjectRows(dayOf).catch((error: unknown) => {
+  // A partial read of the dates is never counted.
+  let datesPartial = portfolio?.kind === "ready" && portfolio.milestonesUnavailable;
+  const listed = portfolio ? portfolio.rows : await routeProjectRows(dayOf, () => { datesPartial = true; }).catch((error: unknown) => {
     unstable_rethrow(error);
     return null;
   });
@@ -343,7 +387,7 @@ export async function loadHomeBento(): Promise<HomeBento | null> {
   const since = Math.min(yearStart, ...launchStarts);
 
   const [facts, files, messages] = await Promise.all([
-    readHomeFactsWith(db, { projectIds: ids, since, weekStart: edge(monday), weekEnd: edge(monday + 7) }).then((v) => v, () => null),
+    readHomeFactsWith(db, { projectIds: ids, since, weekStart: edge(monday), weekEnd: edge(monday + 7), todayStart: edge(today) }).then((v) => v, () => null),
     readFilesAddedWith(db, { projectIds: ids, since: now - FILE_WINDOW_DAYS * DAY_MS }).then((v) => v, () => null),
     readMessages().then((v) => v, () => null),
   ]);
@@ -356,7 +400,7 @@ export async function loadHomeBento(): Promise<HomeBento | null> {
     hasProjects: rows.length > 0,
     // Without the task read the countdown still stands on the Project's own counts.
     launches: rows
-      .map((row) => launchFact(row, facts?.completions.get(row.id) ?? [], facts?.dueThisWeek.get(row.id) ?? 0))
+      .map((row) => launchFact(row, facts?.completions.get(row.id) ?? [], facts?.dueThisWeek.get(row.id) ?? 0, facts?.lateTasks ? facts.lateTasks.get(row.id) ?? 0 : undefined))
       .filter((l): l is HomeLaunchFact => l !== null),
     completions: facts ? [...facts.completions.values()].flat().filter((ms) => ms >= yearStart) : null,
     dueThisWeek: facts ? [...facts.dueThisWeek.values()].reduce((a, n) => a + n, 0) : null,
@@ -365,6 +409,6 @@ export async function loadHomeBento(): Promise<HomeBento | null> {
     finishedProjects: rows.filter((row) => row.status === "complete").length,
     filesThisMonth: files,
     messages,
-    upcomingDates: countUpcomingDates(rows, ordinalToIsoDate(today)),
+    upcomingDates: datesPartial ? null : countUpcomingDates(rows, ordinalToIsoDate(today)),
   });
 }

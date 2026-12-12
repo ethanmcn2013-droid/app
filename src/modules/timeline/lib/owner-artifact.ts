@@ -78,6 +78,18 @@ type OwnerPreviewSettings = Readonly<{
   primaryDateLabel?: string | null;
   primaryDate?: string | null;
   timezone?: string;
+  /**
+   * The reader's own time zone, for "today" only. The Project page and Home
+   * take today from it, so the owner's screens agree on which dates have passed.
+   */
+  readerTimeZone?: string;
+  /**
+   * The plan's big-day row, when `primaryDate` is the Project's target date.
+   * Until that row is saved the day is drawn anyway, by the rule the Project
+   * page uses: not if the owner already has the row (hidden, moved or
+   * cancelled are their calls), and not if a shown date sits on the day.
+   */
+  bigDay?: Readonly<{ nodeId: string; title: string }>;
 }>;
 
 /**
@@ -124,6 +136,13 @@ export function ownerProjectToTimelineDto(input: {
         ? "Wedding day"
         : "Final milestone"
       : input.settings.primaryDateLabel;
+  const bigDay = input.settings?.bigDay;
+  const drawnBigDay =
+    bigDay && input.settings?.primaryDate &&
+    !input.nodes.some((node) => node.id === bigDay.nodeId) &&
+    !visible.some((node) => node.audienceState !== "cancelled" && node.targetDate === input.settings?.primaryDate)
+      ? { publicId: "owner-preview-big-day", title: bigDay.title, date: input.settings.primaryDate, state: "later" as const }
+      : null;
   const latestUpdate = visible.reduce(
     (latest, node) =>
       node.updatedAt.getTime() > latest.getTime() ? node.updatedAt : latest,
@@ -147,19 +166,20 @@ export function ownerProjectToTimelineDto(input: {
         }
       : {}),
     lastUpdatedAt: (input.settingsUpdatedAt && input.settingsUpdatedAt > latestUpdate ? input.settingsUpdatedAt : latestUpdate).toISOString(),
-    today: calendarDateInTimeZone(now, timezone),
+    today: calendarDateInTimeZone(now, input.settings?.readerTimeZone ? validateIanaTimezone(input.settings.readerTimeZone) : timezone),
     sections: AUDIENCE_ITEM_STATES.map((state) => ({
       state,
       label: MILESTONE_STATE_LABELS[state],
-      items: visible
-        .map((node, index) => ({
+      items: [
+        ...visible.map((node, index) => ({
           publicId: `owner-preview-${index + 1}`,
           ...(input.presentationSettings?.items?.[node.id] ? {presentation:input.presentationSettings.items[node.id]} : {}),
           title: node.title,
           ...(node.targetDate ? { date: node.targetDate } : {}),
           state: node.audienceState,
-        }))
-        .filter((item) => item.state === state),
+        })),
+        ...(drawnBigDay ? [drawnBigDay] : []),
+      ].filter((item) => item.state === state),
     })).filter((section) => section.items.length > 0),
   });
 }

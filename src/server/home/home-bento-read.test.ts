@@ -58,6 +58,21 @@ test("finished work and this week's due tasks come only from the Projects asked 
   assert.equal(facts.truncated, false);
 });
 
+test("late tasks are late by the day, as Analytics counts them", async () => {
+  const local = await seeded();
+  const task = (seed: TaskSeed) => local.db.insert(tasks).values({ title: seed.id, lane: "todo", priority: "p2", assignees: [], ...seed });
+  // Today is 22 Oct. Due 09:00 today is not late at any hour; due yesterday is.
+  await task({ id: "a-late", workspaceId: "p-a", dueAt: at("2026-10-21") });
+  await task({ id: "a-late-sub", workspaceId: "p-a", dueAt: at("2026-10-20"), parentTaskId: "a-late" });
+  await task({ id: "b-late-signed-off", workspaceId: "p-b", lane: "doing", boardColumnKey: "signed-off", dueAt: at("2026-10-01") });
+  const todayStart = Date.parse("2026-10-22T00:00:00Z");
+  const facts = await readHomeFactsWith(local.db, { projectIds: ["p-a", "p-b"], since: SINCE, weekStart: WEEK_START, weekEnd: WEEK_END, todayStart });
+  // a-due (22 Oct), done, archived and sub-tasks are out; p-b's only late task is in a done column.
+  assert.deepEqual(Object.fromEntries(facts.lateTasks!), { "p-a": 1 });
+  const unasked = await readHomeFactsWith(local.db, { projectIds: ["p-a"], since: SINCE, weekStart: WEEK_START, weekEnd: WEEK_END });
+  assert.equal(unasked.lateTasks, null);
+});
+
 test("no Projects reads nothing", async () => {
   const local = await seeded();
   const facts = await readHomeFactsWith(local.db, { projectIds: [], since: SINCE, weekStart: WEEK_START, weekEnd: WEEK_END });
@@ -88,7 +103,7 @@ test("files added count each file once, on live tasks in the Projects asked abou
   assert.equal(await readFilesAddedWith(local.db, { projectIds: ["p-a", "p-b"], since: SINCE }), 3);
 });
 
-test("the Timeline card counts open milestones and target dates from today on, in active Projects", () => {
+test("the Timeline card counts open dates from today on, in active Projects, and the big day once", () => {
   const row = (over: Partial<Parameters<typeof countUpcomingDates>[0][number]>) => ({
     id: "p",
     name: "p",
@@ -111,6 +126,8 @@ test("the Timeline card counts open milestones and target dates from today on, i
         { id: "m1", title: "Menu tasting", date: "2026-10-25", done: false },
         { id: "m2", title: "Venue walk", date: "2026-10-26", done: true },
         { id: "m3", title: "Deposit", date: "2026-10-01", done: false },
+        // The big day arrives as one of the Project's dates, not as an extra.
+        { id: "manual:big-day:p", title: "The big day", date: "2026-11-30", done: false },
       ],
     }),
     row({ id: "wrapped", status: "complete", target: "2026-12-01" }),

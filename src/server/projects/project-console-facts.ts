@@ -14,18 +14,20 @@ import "server-only";
  *
  * ── Cost ───────────────────────────────────────────────────────────────────
  *
- * Six selects, run together, whatever the number of Projects. Each task read
- * is bounded. Read-only: nothing here inserts, updates or deletes.
+ * Six selects, run together, whatever the number of Projects, then one
+ * bounded read of the reader's own Timeline for its dates. Each task read is
+ * bounded. Read-only: nothing here inserts, updates or deletes.
  */
 
-import { and, asc, eq, gte, inArray, isNotNull, isNull, lt } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lt } from "drizzle-orm";
 import type { db } from "@/server/db";
 import { meta, tasks, users, workspaceMembers, workspaces } from "@/server/db/schema";
 import { isTaskDone } from "@/lib/board-columns";
 import { parseColumnConfig, type ColumnConfig } from "@/lib/board-config";
 import { userDisplayName } from "@/lib/user-display-name";
 import { REVIEW_SUITE_FIXTURE } from "@/lib/review-suite-fixture";
-import { projectColumnsMetaKey } from "@/lib/projects/project-hub";
+import { projectColumnsMetaKey, projectTargetDateMetaKey } from "@/lib/projects/project-hub";
+import { withTimelineDates, type LiveProjectDate, type TimelineDatesReader } from "@/server/projects/project-dates";
 import { demoTasks } from "@/server/demo/tasks-demo";
 import { demoAnalyticsSource } from "@/server/projects/project-analytics-demo";
 import {
@@ -43,6 +45,8 @@ type Database = typeof db;
 const DAY_MS = 86_400_000;
 /** Each task read is bounded; past it the oldest rows win and the rest go without. */
 const TASK_ROW_LIMIT = 2_000;
+/** Dates sent per Project, the Timeline's own page size; past it the list is marked partial. */
+const DATES_PER_PROJECT = 200;
 
 export function validTimeZone(value: string | null | undefined): string {
   if (!value) return "UTC";
@@ -61,6 +65,8 @@ export type ConsoleFactsInput = Readonly<{
   timeZone: string | Promise<string>;
   /** Epoch milliseconds. */
   now: number;
+  /** The Timeline's side of the dates. Defaults to the real host. */
+  timelineDates?: TimelineDatesReader;
 }>;
 
 export async function readConsoleFactsWith(database: Database, input: ConsoleFactsInput): Promise<ConsoleHubFacts> {
@@ -86,7 +92,7 @@ export async function readConsoleFactsWith(database: Database, input: ConsoleFac
     database
       .select({ key: meta.key, value: meta.value })
       .from(meta)
-      .where(inArray(meta.key, ids.map((id) => projectColumnsMetaKey(id)))),
+      .where(inArray(meta.key, ids.flatMap((id) => [projectColumnsMetaKey(id), projectTargetDateMetaKey(id)]))),
     database
       .select({ id: workspaces.id, name: users.name, handle: users.handle, email: users.email, initials: users.initials })
       .from(workspaces)
@@ -115,7 +121,8 @@ export async function readConsoleFactsWith(database: Database, input: ConsoleFac
     database
       .select(taskColumns)
       .from(tasks)
-      .where(and(topLevelOpen, eq(tasks.isMilestone, true), isNotNull(tasks.dueAt)))
+      // Undated ones too: the owner may have dated one on the Timeline.
+      .where(and(topLevelOpen, eq(tasks.isMilestone, true)))
       .orderBy(asc(tasks.dueAt), asc(tasks.id))
       .limit(TASK_ROW_LIMIT),
     // Finished work counts whether or not it was archived afterwards.
@@ -180,17 +187,35 @@ export async function readConsoleFactsWith(database: Database, input: ConsoleFac
     }
   }
 
+  // One list of dates per Project: Tasks milestones with the reader's
+  // Timeline changes applied, the Timeline's own dates, and the big day.
+  const liveDates = new Map<string, LiveProjectDate[]>();
+  for (const row of bigDateRows) {
+    if (!row.workspaceId) continue;
+    const list = liveDates.get(row.workspaceId) ?? [];
+    list.push({
+      id: row.id,
+      title: row.title,
+      date: row.dueAt ? ordinalToIsoDate(dayOf(row.dueAt.getTime())) : null,
+      done: !isOpen(row),
+    });
+    liveDates.set(row.workspaceId, list);
+  }
+  const targetDates = new Map(ids.map((id) => [id, rawConfig.get(projectTargetDateMetaKey(id)) ?? null]));
+  const readDates: TimelineDatesReader =
+    input.timelineDates ?? ((...args) => withTimelineDates(database, ...args));
+  const dates = await readDates(ids, viewerId, liveDates, targetDates, { today });
+
   const nextDates = new Map<string, ConsoleFacts["nextDate"]>();
   const timelines = new Map<string, NonNullable<ConsoleFacts["timeline"]>[number][]>();
   const timelineOverflow = new Set<string>();
-  for (const row of bigDateRows) {
-    if (!row.workspaceId || !row.dueAt) continue;
-    const milestones = timelines.get(row.workspaceId) ?? [];
-    if (milestones.length < 12) milestones.push({ id: row.id, title: row.title, date: ordinalToIsoDate(dayOf(row.dueAt.getTime())), done: !isOpen(row) });
-    else timelineOverflow.add(row.workspaceId);
-    timelines.set(row.workspaceId, milestones);
-    if (!isOpen(row) || !row.dueAt || nextDates.has(row.workspaceId!)) continue;
-    nextDates.set(row.workspaceId!, { title: row.title, date: ordinalToIsoDate(dayOf(row.dueAt.getTime())) });
+  for (const id of ids) {
+    const rows = dates.rowsByProject.get(id) ?? [];
+    // The whole list, so the Project page counts every date, not the first few.
+    timelines.set(id, rows.slice(0, DATES_PER_PROJECT));
+    if (rows.length > DATES_PER_PROJECT) timelineOverflow.add(id);
+    const next = rows.find((row) => !row.done);
+    if (next) nextDates.set(id, { title: next.title, date: next.date });
   }
 
   const finished = new Map<string, number[]>();
@@ -207,7 +232,8 @@ export async function readConsoleFactsWith(database: Database, input: ConsoleFac
     byProject[id] = {
       lead: leads.get(id) ?? null,
       timeline: timelines.get(id) ?? [],
-      timelineTruncated: timelineOverflow.has(id) || bigDateRows.length === TASK_ROW_LIMIT,
+      // A partial list is never counted: a Timeline that could not be read is partial too.
+      timelineTruncated: timelineOverflow.has(id) || bigDateRows.length === TASK_ROW_LIMIT || !dates.complete,
       nextDate: nextDates.get(id) ?? null,
       oldestLate: oldestLate.get(id) ?? null,
       nudge: nudges.get(id) ?? null,
