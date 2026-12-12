@@ -12,6 +12,9 @@ import {
   audienceTimelineEnabled,
   getOwnerAudiencePublications,
 } from "@/modules/timeline/server/audience-timeline";
+import { getTasksProjectType } from "@/modules/timeline/server/sync/tasks-workspace-prefs";
+import { defaultAudienceKind } from "@/modules/timeline/lib/default-audience-kind";
+import { isDemoMode } from "@/lib/access-mode";
 import { ProjectTile, TimelineTabs } from "@/components/app/portfolio/timeline-tabs";
 import { monogramOf } from "@/lib/projects/project-chooser";
 import { AudienceManager } from "./audience-manager";
@@ -50,10 +53,12 @@ export default async function AudienceTimelineManagerPage({
       }`
     : "";
 
-  const [nodes, projects, publications] = await Promise.all([
+  const tasksProjectId = context?.workspaceId ?? workspace.suiteWorkspaceId;
+  const [nodes, projects, publications, projectType] = await Promise.all([
     getEffectiveNodesForWorkspace(workspace.slug),
     getProjectsForWorkspace(workspace.slug),
     getOwnerAudiencePublications(workspace.slug),
+    tasksProjectId && !isDemoMode() ? getTasksProjectType(userId, tasksProjectId) : null,
   ]);
   const requestedProject = requested.project?.trim();
   const project = requestedProject
@@ -176,9 +181,7 @@ export default async function AudienceTimelineManagerPage({
           }))}
         publications={projectPublications}
         defaultLabel={project?.name}
-        defaultAudienceKind={
-          workspace.templateId?.includes("wedding") ? "couple" : "class"
-        }
+        defaultAudienceKind={defaultAudienceKind(projectType ?? { templateId: workspace.templateId })}
         projectName={project?.name}
         projectSlug={project?.slug}
         contextQuery={contextQuery}

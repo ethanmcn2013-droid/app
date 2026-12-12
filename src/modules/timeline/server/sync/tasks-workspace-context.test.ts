@@ -32,6 +32,7 @@ import {
   getPrimaryTasksWorkspaceForUser,
   getSoleOwnedTasksWorkspaceIdForUser,
 } from "@/modules/timeline/server/sync/tasks-workspace-context";
+import { getTasksProjectType } from "@/modules/timeline/server/sync/tasks-workspace-prefs";
 
 const OWNER_CLERK = "user_owner";
 const OWNER_TASKS_ID = "u_owner";
@@ -372,4 +373,27 @@ test("missing Tasks configuration is unavailable, never a denial", async (t) => 
     result.kind === "unavailable" ? result.code : null,
     "tasks_not_configured",
   );
+});
+
+test("a Project's type is read from that exact Project, for a member only", async () => {
+  const tasks = await makeTasksDatabase();
+  try {
+    // Before the type columns exist the read is null, never an error.
+    await addProject(tasks.client, { id: "ws_first" });
+    assert.equal(await getTasksProjectType(OWNER_CLERK, "ws_first"), null);
+    await tasks.client.executeMultiple(`
+      ALTER TABLE workspaces ADD COLUMN primary_use_case TEXT;
+      ALTER TABLE workspaces ADD COLUMN template_id TEXT;
+    `);
+    await addProject(tasks.client, { id: "ws_wedding", activeDomain: "wedding" });
+    await tasks.client.execute("UPDATE workspaces SET primary_use_case = 'wedding' WHERE id = 'ws_wedding'");
+    assert.deepEqual(await getTasksProjectType(OWNER_CLERK, "ws_wedding"), {
+      primaryUseCase: "wedding",
+      activeDomain: "wedding",
+      templateId: null,
+    });
+    assert.equal(await getTasksProjectType(COOWNER_CLERK, "ws_wedding"), null);
+  } finally {
+    tasks.close();
+  }
 });

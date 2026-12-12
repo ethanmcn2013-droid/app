@@ -603,7 +603,7 @@ try {
         await page.locator("[data-answer='shape']").waitFor();
         assert.equal(
           squash(await page.locator("[data-answer]").innerText()),
-          "4 tasks are late, the oldest by 12 days. 17 tasks are open, 7 due in the next 7 days. In the last 7 days 12 were finished and 14 added. The target date is Sat 17 Oct, in 12 days. It is marked at risk.",
+          "At risk. 4 tasks are late, the oldest by 12 days. 17 tasks are open, 7 due in the next 7 days. In the last 7 days 12 were finished and 14 added. The target date is Sat 17 Oct, in 12 days. It is marked at risk.",
         );
         assert.match(page.url(), /workspaceId=p-mara/, "links stay on the chosen project");
         await noSidewaysScroll(page, label);
@@ -671,7 +671,7 @@ try {
           await page.getByRole("combobox", { name: "Find a question about My first project" }).waitFor();
         }
         if (state === "sparse" && query === "ask=shape") {
-          assert.equal(squash(await page.locator("[data-answer]").innerText()), "1 task is late, the oldest by 1 day. 7 tasks are open, 1 due in the next 7 days. In the last 7 days 2 were finished and 9 added.");
+          assert.equal(squash(await page.locator("[data-answer]").innerText()), "At risk. 1 task is late, the oldest by 1 day. 7 tasks are open, 1 due in the next 7 days. In the last 7 days 2 were finished and 9 added.");
         }
         if (state === "sparse" && query === "view=projects") assert.equal(await page.locator("[data-wall-card]").count(), 1);
         if (state === "no-record") {

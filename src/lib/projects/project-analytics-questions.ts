@@ -179,9 +179,33 @@ function inProject(project: string | undefined): string {
   return project ? ` in ${project}` : "";
 }
 
+/**
+ * The plain verdict "Are we on track?" opens with. It reads dates and the
+ * owner's own status, nothing else: a missed milestone or target date is not
+ * on track, late tasks or an owner's "at risk" are at risk, and with no
+ * dated open work it says it cannot tell.
+ */
+function trackVerdict(a: ProjectAnalytics, standing: ProjectStanding, targetPassed: boolean): AnswerPart {
+  if (standing.status === "complete") return { text: "This project is marked complete.", strong: true };
+  if (standing.status === "paused") return { text: "This project is paused.", strong: true };
+  if (a.lateMilestones.count > 0 || targetPassed) return { text: "Not on track.", strong: true, tone: "late" };
+  if (a.overdue.count > 0 || standing.status === "at-risk") return { text: "At risk.", strong: true, tone: "risk" };
+  if (a.open.count === 0) return { text: "There is no open work to judge this by.", strong: true };
+  if (a.datedOpen === 0) return { text: "No open task has a date, so there is no way to tell yet.", strong: true };
+  return { text: "On track so far.", strong: true };
+}
+
 function trackAnswer(a: ProjectAnalytics, standing: ProjectStanding): Body {
-  const parts: AnswerPart[] = [];
   const late = a.overdue.count;
+  const target = standing.targetDate?.slice(0, 10) ?? null;
+  const targetPassed = target !== null && targetDatePassed(target, standing.status, a.today);
+  const parts: AnswerPart[] = [trackVerdict(a, standing, targetPassed), { text: " " }];
+  const { count: lateMilestones, oldest: milestone } = a.lateMilestones;
+  if (milestone) {
+    parts.push({ text: lateMilestones === 1 ? "The milestone " : `${lateMilestones} milestones are late. The oldest, ` });
+    parts.push({ text: milestone.title, strong: true, taskId: milestone.id });
+    parts.push({ text: `${lateMilestones === 1 ? "" : ","} is ${milestone.daysLate} ${plural(milestone.daysLate, "day")} late. ` });
+  }
   const dueSoon = a.next.count;
 
   if (late > 0) {
@@ -207,9 +231,8 @@ function trackAnswer(a: ProjectAnalytics, standing: ProjectStanding): Body {
         : `In the last 7 days ${finishedThisWeek} ${plural(finishedThisWeek, "was", "were")} finished and ${addedThisWeek} added.`,
   });
 
-  const target = standing.targetDate?.slice(0, 10) ?? null;
   if (target) {
-    if (targetDatePassed(target, standing.status, a.today)) {
+    if (targetPassed) {
       parts.push({ text: " " });
       parts.push({ text: `The target date, ${formatConsoleDay(target, a.today)}, has passed.`, strong: true, tone: "late" });
     } else if (standing.status !== "complete") {
@@ -219,7 +242,8 @@ function trackAnswer(a: ProjectAnalytics, standing: ProjectStanding): Body {
       parts.push({ text: `, ${formatCountdown(days).toLowerCase()}.` });
     }
   }
-  if (standing.status) {
+  // Paused and complete are the verdict itself.
+  if (standing.status === "on-track" || standing.status === "at-risk") {
     parts.push({ text: " It is marked " });
     parts.push({ text: STATUS_WORDS[standing.status], strong: true, tone: standing.status === "at-risk" ? "risk" : undefined });
     parts.push({ text: "." });

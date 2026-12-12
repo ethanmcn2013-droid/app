@@ -124,14 +124,15 @@ export function ListView({ onCompose }: { onCompose: (extra: Partial<NewTaskDefa
   // Assignee shows faces only, Priority its mark, Labels one chip and +N,
   // and Subtasks and Amount step aside before anything clips. Narrower
   // still (~700px) the rows stack, as on a phone. list.module.css picks.
+  // Due holds its longest chip whole ("30 Jul, 133 days late").
   const track = (wide: boolean) =>
     [
       "44px",
-      "minmax(200px, 1fr)",
+      wide ? "minmax(176px, 1fr)" : "minmax(156px, 1fr)",
       showStatus ? (wide ? "136px" : "120px") : null,
-      wide ? "160px" : "44px",
-      wide ? "150px" : "128px",
-      showPriority ? (wide ? "104px" : "44px") : null,
+      wide ? "148px" : "44px",
+      wide ? "180px" : "172px",
+      showPriority ? (wide ? "112px" : "44px") : null,
       showLabels ? (wide ? "150px" : "112px") : null,
       wide && showSubtasks ? "128px" : null,
       wide && showAmount ? "88px" : null,

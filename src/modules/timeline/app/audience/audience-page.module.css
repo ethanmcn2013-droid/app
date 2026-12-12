@@ -1,7 +1,12 @@
 /* Shared pages (v3): the page frame and header around the sharing manager.
    Behaviour lives in audience-manager.tsx and is unchanged. */
 
+/* Positioned, so the screen-reader-only text inside (the link receipt's
+   status, the copied-milestone labels) is placed and clipped by this
+   scroller. Unpositioned, it escaped to the shell and gave that a second
+   scrollbar. */
 .page {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow: auto;

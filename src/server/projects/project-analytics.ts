@@ -120,6 +120,7 @@ export async function loadProjectAnalytics(workspaceId: ProjectId, range: Analyt
         priority: tasks.priority,
         assignees: tasks.assignees,
         dueAt: tasks.dueAt,
+        isMilestone: tasks.isMilestone,
         createdAt: tasks.createdAt,
         completedAt: tasks.completedAt,
         archivedAt: tasks.archivedAt,
@@ -164,6 +165,7 @@ export async function loadProjectAnalytics(workspaceId: ProjectId, range: Analyt
       // A completion moment on a task that is no longer done is stale.
       completedAt: done ? epoch(row.completedAt) : null,
       dueAt: epoch(row.dueAt),
+      isMilestone: row.isMilestone,
     };
   });
 
@@ -249,6 +251,7 @@ export async function readPortfolioInputWith(
         priority: tasks.priority,
         assignees: tasks.assignees,
         dueAt: tasks.dueAt,
+        isMilestone: tasks.isMilestone,
         createdAt: tasks.createdAt,
         completedAt: tasks.completedAt,
         archivedAt: tasks.archivedAt,
@@ -315,6 +318,7 @@ export async function readPortfolioInputWith(
       createdAt: epoch(row.createdAt),
       completedAt: done ? epoch(row.completedAt) : null,
       dueAt: epoch(row.dueAt),
+      isMilestone: row.isMilestone,
       project: projectNames.get(row.workspaceId)!,
     });
   }

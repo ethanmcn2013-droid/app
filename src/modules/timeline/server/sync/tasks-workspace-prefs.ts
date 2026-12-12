@@ -1,61 +1,47 @@
 import "server-only";
-import { createClient, type Client } from "@libsql/client";
+import { createClient } from "@libsql/client";
 import { isAuthError } from "./tasks-milestone-source";
-
-export type TasksWorkspacePrefs = {
-  primaryUseCase: string | null;
-  activeDomain: string | null;
-};
+import type { ProjectTypeFacts } from "@/modules/timeline/lib/default-audience-kind";
 
 /**
- * Read Tasks workspace segment for an immutable suite subject (read-only Turso token).
- * Returns the first owned workspace's onboarding fields.
+ * The current type of one exact Tasks Project, for a member of it (read-only
+ * Turso token). A Timeline row never learns that its Project's type changed,
+ * so the type is read from the Project itself. Null when it cannot be read:
+ * this only picks a starting value, so it must never fail a page.
  */
-export async function getTasksWorkspacePrefsForClerkId(
+export async function getTasksProjectType(
   clerkId: string,
-): Promise<TasksWorkspacePrefs | null> {
+  workspaceId: string,
+): Promise<ProjectTypeFacts | null> {
   const url = process.env.TASKS_DATABASE_URL;
   const authToken = process.env.TASKS_AUTH_TOKEN;
-  if (!url || !authToken) return null;
-  // Capture narrowed (non-undefined) values so the closure below keeps the type.
-  const dbUrl: string = url;
-  const dbToken: string = authToken;
+  if (!url || !authToken || !clerkId.trim() || !workspaceId.trim()) return null;
 
-  let client: Client | null = null;
-  function getClient(): Client {
-    if (!client) client = createClient({ url: dbUrl, authToken: dbToken });
-    return client;
-  }
-
+  const client = createClient({ url, authToken });
   try {
-    const userRow = await getClient().execute({
-      sql: "SELECT id FROM users WHERE clerk_id = ? LIMIT 1",
-      args: [clerkId],
-    });
-    const userId = userRow.rows[0]?.id;
-    if (userId == null) return null;
-
-    const wsRow = await getClient().execute({
+    const result = await client.execute({
       sql: `
-        SELECT primary_use_case, active_domain
-        FROM workspaces
-        WHERE owner_user_id = ?
+        SELECT w.primary_use_case, w.active_domain, w.template_id
+        FROM users u
+        INNER JOIN workspace_members wm ON wm.user_id = u.id
+        INNER JOIN workspaces w ON w.id = wm.workspace_id
+        WHERE u.clerk_id = ? AND w.id = ?
         LIMIT 1
       `,
-      args: [String(userId)],
+      args: [clerkId, workspaceId],
     });
-    const row = wsRow.rows[0];
+    const row = result.rows[0];
     if (!row) return null;
-
+    const text = (value: unknown) => (value == null ? null : String(value));
     return {
-      primaryUseCase:
-        row.primary_use_case != null ? String(row.primary_use_case) : null,
-      activeDomain:
-        row.active_domain != null ? String(row.active_domain) : null,
+      primaryUseCase: text(row.primary_use_case),
+      activeDomain: text(row.active_domain),
+      templateId: text(row.template_id),
     };
-  } catch (err) {
-    if (isAuthError(err)) client = null;
-    console.error("[tasks-workspace-prefs] lookup failed:", String(err));
+  } catch (error) {
+    if (!isAuthError(error)) console.error("[tasks-workspace-prefs] project type lookup failed");
     return null;
+  } finally {
+    client.close();
   }
 }
