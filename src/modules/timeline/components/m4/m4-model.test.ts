@@ -146,7 +146,7 @@ test("after the final date with everything ticked off: done and complete agree",
   assert.equal(m.counts.done, 5);
   assert.equal(m.counts.passed, 0);
   assert.equal(m.hero.big, "Done");
-  assert.equal(m.completeLine, "All 5 milestones are complete.");
+  assert.equal(m.completeLine, "All 5 dates are complete.");
   assert.match(m.progress.text, /^5 of 5 /);
 });
 

@@ -20,7 +20,7 @@ export function AddMilestoneRow({
   todayIso,
   onAdd,
   onClose,
-  placeholder = "Name a milestone, like Florist 12 Nov",
+  placeholder = "Name a date, like Florist 12 Nov",
 }: {
   todayIso: string;
   onAdd: (input: AddMilestoneInput) => Promise<{ ok: true } | { error: string }>;
@@ -43,7 +43,7 @@ export function AddMilestoneRow({
     if (pending) return;
     const name = (chip ? parsed.title : title).trim();
     if (!name) {
-      setError("What’s the milestone?");
+      setError("What’s happening on the day?");
       return;
     }
     setPending(true);
@@ -75,11 +75,11 @@ export function AddMilestoneRow({
             onClose("cancel");
           }
         }}
-        aria-label="Add a milestone"
+        aria-label="Add a date"
       >
         <span className={styles.addDiamond} aria-hidden="true" />
         <label htmlFor={`${id}-title`} className="sr-only">
-          Milestone name, with a date at the end if you like
+          What’s happening, with the day at the end if you like
         </label>
         <input
           id={`${id}-title`}

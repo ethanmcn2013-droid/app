@@ -8,6 +8,7 @@ import {
   type AudienceKind,
   type AudienceTimelineDto,
 } from "@/modules/timeline/lib/audience-timeline";
+import { bigDayOn, redatedBigDay } from "@/modules/timeline/lib/big-day-rows";
 import { defaultAudienceKind } from "@/modules/timeline/lib/default-audience-kind";
 import { MILESTONE_STATE_LABELS } from "@/modules/timeline/lib/vocabulary";
 import type { AudienceOwnerPublication } from "@/modules/timeline/server/audience-timeline";
@@ -108,7 +109,11 @@ export function ownerProjectToTimelineDto(input: {
 }): AudienceTimelineDto {
   const now = input.now ?? new Date();
   const timezone = validateIanaTimezone(input.presentationSettings?.presentation?.timezone ?? input.settings?.timezone ?? "Europe/Dublin");
-  const visible = input.nodes
+  const bigDay = input.settings?.bigDay;
+  const targetDate = input.settings?.primaryDate;
+  // A target date changed since the big-day row was saved is drawn at once, as the next save will leave it.
+  const nodes = bigDay && targetDate ? redatedBigDay(input.nodes, bigDay.nodeId, targetDate) : input.nodes;
+  const visible = nodes
     .filter((node) => !node.hidden)
     .sort((left, right) => left.sortOrder - right.sortOrder);
   const audienceKind =
@@ -129,17 +134,18 @@ export function ownerProjectToTimelineDto(input: {
   const primaryDate =
     input.settings?.primaryDate === undefined
       ? dated.at(-1) ?? null
-      : input.settings.primaryDate;
+      : bigDay && targetDate
+        ? bigDayOn(nodes, bigDay.nodeId, targetDate)
+        : input.settings.primaryDate;
   const primaryDateLabel =
     input.settings?.primaryDateLabel === undefined
       ? audienceKind === "couple"
         ? "Wedding day"
-        : "Final milestone"
+        : "Final date"
       : input.settings.primaryDateLabel;
-  const bigDay = input.settings?.bigDay;
   const drawnBigDay =
     bigDay && input.settings?.primaryDate &&
-    !input.nodes.some((node) => node.id === bigDay.nodeId) &&
+    !nodes.some((node) => node.id === bigDay.nodeId) &&
     !visible.some((node) => node.audienceState !== "cancelled" && node.targetDate === input.settings?.primaryDate)
       ? { publicId: "owner-preview-big-day", title: bigDay.title, date: input.settings.primaryDate, state: "later" as const }
       : null;

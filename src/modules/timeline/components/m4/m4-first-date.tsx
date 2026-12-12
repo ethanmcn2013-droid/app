@@ -4,9 +4,10 @@
  * The first ten seconds: one question, in the Master 4 hero, where the
  * countdown will be. The owner says the day; the page counts to it.
  *
- * `useSayTheDay` holds the answer and talks to the server. The form and the
- * suggestions are drawn twice (the stage and the phone column both exist), so
- * they hold no state of their own and only the one on screen takes focus.
+ * `useSayTheDay` holds the answer and talks to the server. The question is
+ * drawn once, for every width. "Set the day" and the suggestions are drawn in
+ * the stage and in the phone column, where one of the two is always
+ * display: none, so only the one on screen takes focus.
  */
 
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
@@ -141,7 +142,7 @@ export function useSayTheDay(input: {
   };
 }
 
-/** Focus the control the last step asked for, in whichever copy of the form is on screen. */
+/** Focus the control the last step asked for, in whichever copy is on screen. */
 function useAskedFocus(focus: SayTheDay["focus"], target: FocusTarget, ref: { current: HTMLElement | null }) {
   const n = focus?.target === target ? focus.n : 0;
   useEffect(() => {
@@ -175,6 +176,8 @@ export function M4FirstDateForm({ say, variant, today }: { say: SayTheDay; varia
   useAskedFocus(say.focus, "input", inputRef);
   useAskedFocus(say.focus, "use", confirmRef);
   const saving = say.phase === "saving";
+  const question = firstDateQuestion(variant);
+  const questionClass = `${styles.fdQ} ${question.length > 24 ? styles.fdQLong : ""}`;
   const dateLong = say.date ? fLong(parseDay(say.date)) : "";
 
   const onSubmit = (event: FormEvent) => {
@@ -186,7 +189,7 @@ export function M4FirstDateForm({ say, variant, today }: { say: SayTheDay; varia
     const using = say.phase === "saving-past";
     return (
       <div className={styles.fd}>
-        <h2 className={styles.fdQ}>{firstDateQuestion(variant)}</h2>
+        <h2 className={questionClass}>{question}</h2>
         <p className={styles.fdSub}>{dateLong}</p>
         <div className={styles.fdForm} role="group" aria-labelledby={`${id}-ask`}>
           <p id={`${id}-ask`} role="status" className={styles.fdAsk}>{using ? FIRST_DATE_COPY.saving : FIRST_DATE_COPY.pastAsk}</p>
@@ -200,7 +203,7 @@ export function M4FirstDateForm({ say, variant, today }: { say: SayTheDay; varia
 
   return (
     <div className={styles.fd}>
-      <h2 className={styles.fdQ}><label htmlFor={`${id}-date`}>{firstDateQuestion(variant)}</label></h2>
+      <h2 className={questionClass}><label htmlFor={`${id}-date`}>{question}</label></h2>
       <p id={`${id}-sub`} className={styles.fdSub}>{FIRST_DATE_COPY.sub}</p>
       <form className={styles.fdForm} onSubmit={onSubmit} noValidate>
         <div className={styles.field}>
@@ -250,7 +253,8 @@ export function M4FirstDateForm({ say, variant, today }: { say: SayTheDay; varia
         <button type="submit" className={`${styles.btnSolid} ${styles.fdGo}`} aria-busy={saving || undefined} aria-disabled={saving || undefined}>
           {saving ? FIRST_DATE_COPY.saving : FIRST_DATE_COPY.go}
         </button>
-        {saving ? null : <button type="button" className={`${styles.fdSkip} ${styles.link}`} onClick={say.notSure}>{FIRST_DATE_COPY.skip}</button>}
+        {/* Hidden, not removed, while saving: nothing below it moves. */}
+        <button type="button" className={`${styles.fdSkip} ${styles.link}`} style={saving ? { visibility: "hidden" } : undefined} onClick={say.notSure}>{FIRST_DATE_COPY.skip}</button>
       </form>
       {say.error
         ? <p id={`${id}-note`} role="alert" className={styles.fdError}>{say.error}</p>
@@ -353,8 +357,8 @@ export function M4FirstDatePage({ workspaceSlug, projectName, variant, today, in
   return (
     <div className={styles.m4} data-m4="" data-viewer="owner">
       <div className={styles.fdSolo}>
-        <p className={styles.label}>Timeline</p>
-        <h1 className={`${styles.h1Stack} ${projectName.length > 22 ? styles.h1StackLong : ""}`}>{projectName}</h1>
+        <p className={styles.label}>Your timeline</p>
+        <h1 className={`${styles.askName} ${projectName.length > 22 ? styles.askNameLong : ""}`}>{projectName}</h1>
         {say.phase === "not-sure" ? (
           <p className={`${styles.countStack} ${styles.fdSoon}`}>
             <span className={styles.sr}>Soon, date to follow.</span>

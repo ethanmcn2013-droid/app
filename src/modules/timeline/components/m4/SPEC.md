@@ -29,7 +29,14 @@ Source: `design-refs/timeline-master-4` (M4-Core, M4-System, m4.css). Master 4 r
 - Only the shared page adds: the "timeline." mark, a guest Share (share sheet, else copy), the real Follow along signup (`TimelineFollow`, `variant="m4"`), the server calendar file, and the view counter. The owner's Preview keeps a stand-in form.
 - The editor's "What guests see" phone frame renders the same component at phone width.
 
-## Milestone details
+## The first date
+
+- Before the day is said, the owner's question leads the page: the name steps back to 28px and the question takes up to 64px, one line where the column allows. Phones keep the name at 40px and the question at 30px. In the single column the question stands alone; the owner's column and footer come back with the count.
+- The question is drawn once, above the stage and the phone column, so there is one field and one label at every width.
+- On a laptop, name, question and field fill the height of the name and count, so the line does not move when the count arrives. Suggested dates sit beside the owner's column for the same reason.
+- The owner's eyebrow says "Your timeline" until the timeline is shared. Guests keep "A shared timeline".
+
+## Date details
 
 - Time, place and a note for guests are optional per milestone, stored in the plan's existing presentation settings (`timeline_project_presentation.settings_json`, keyed by milestone id). No new column.
 - The day panel takes the final milestone's time and place, else the plan-wide place from the older settings. Other milestones show "2pm · Place" on their row, before the note.

@@ -185,8 +185,10 @@
 .fieldLabel { display: block; margin-top: 10px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--m4-ink); }
 .field { position: relative; display: flex; align-items: center; height: 48px; margin-top: 6px; border: 1px solid var(--m4-edge); border-radius: 999px; background: var(--m4-bg); transition: border-color 0.15s, box-shadow 0.15s; }
 .field:hover { border-color: var(--m4-ink-3); }
-.field:focus-within { border-color: var(--m4-accent); box-shadow: 0 0 0 1px var(--m4-accent), 0 0 0 5px var(--m4-accent-soft); }
-.field input { flex: 1 1 auto; min-width: 0; height: 100%; padding: 0 8px 0 18px; border: 0; border-radius: 999px; background: transparent; font-size: 15px; outline: none; }
+/* One ring: the pill's, when its own text field has focus. A button inside draws its own. */
+.field:has(> input:focus) { border-color: var(--m4-accent); box-shadow: 0 0 0 1px var(--m4-accent), 0 0 0 5px var(--m4-accent-soft); }
+.field input { flex: 1 1 auto; min-width: 0; height: 100%; padding: 0 8px 0 18px; border: 0; border-radius: 999px; background: transparent; font-size: 15px; }
+.m4 .field > input:focus-visible { outline: none; }
 .fieldBtn { flex: none; height: 38px; margin-right: 4px; padding: 0 16px; border: 1px solid transparent; border-radius: 999px; background: var(--m4-chip); font-size: 14px; line-height: 20px; font-weight: 600; cursor: pointer; transition: background 0.15s; }
 .fieldBtn:hover { background: color-mix(in srgb, var(--m4-chip) 80%, var(--m4-ink)); }
 .help { margin: 8px 0 0; font-size: 13px; line-height: 18px; color: var(--m4-ink-3); }
@@ -279,30 +281,40 @@
 .footerStack { display: flex; flex-direction: column; gap: 8px; margin-top: 40px; padding: 20px 0 40px; border-top: 1px solid var(--m4-line); font-size: 14px; line-height: 20px; color: var(--m4-ink-2); }
 
 /* ── The first date (owner only): the question, then the arrival ───── */
-.fd { max-width: 640px; margin: 16px 0 0; }
-.fdQ { margin: 0; font-size: 32px; line-height: 38px; font-weight: 600; letter-spacing: -0.035em; color: var(--m4-ink); }
+/* The name steps back so the question leads. Name, question and field fill the height the count will. */
+.ask { min-height: 298px; }
+.askName { margin: 10px 0 0; font-size: 28px; line-height: 32px; font-weight: 600; letter-spacing: -0.035em; overflow-wrap: anywhere; color: var(--m4-ink-2); }
+.fd { margin: 16px 0 0; }
+/* As large as the column takes on one line, up to the size of the name beside the count. */
+.fdQ { --fd-fit: 10; margin: 0 0 0 -2px; font-size: clamp(40px, min(4.6vw, (100cqi - 452px) / var(--fd-fit)), 64px); line-height: 1; font-weight: 600; letter-spacing: -0.04em; color: var(--m4-ink); }
+.fdQLong { --fd-fit: 14; }
 .fdSub { margin: 6px 0 0; font-size: 15px; line-height: 22px; color: var(--m4-ink-2); }
-.fdForm { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
-.fdForm .field { flex: 1 1 220px; margin-top: 0; }
+.fdForm { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; max-width: 640px; margin-top: 14px; }
+.fdForm .field { flex: 1 1 220px; height: 52px; margin-top: 0; }
+.fdForm .field > input { font-size: 16px; }
 .fdPick { position: relative; flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: 2px; border-radius: 50%; color: var(--m4-ink-2); transition: background 0.15s, color 0.15s; }
 .fdPick:hover, .fdPick:focus-within { background: var(--m4-hover); color: var(--m4-ink); }
 .fdPickBtn { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.m4 .fdPickBtn:focus-visible { outline-offset: -2px; }
 /* The native date input sits unseen over the icon, so a tap opens the phone's own picker. */
 .field .fdPick input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; opacity: 0; cursor: pointer; }
 .field .fdPick input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; cursor: pointer; }
-.m4 .fdGo { flex: none; height: 48px; padding: 0 22px; justify-content: center; }
+.m4 .fdGo { flex: none; height: 52px; padding: 0 22px; justify-content: center; }
+/* As wide as "Start the countdown", so "Starting…" does not move the field. */
+.fdGo[type="submit"] { min-width: 178px; }
 .m4 .fdGo[aria-busy="true"] { cursor: default; opacity: 0.72; }
 .fdSkip { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; border: 0; background: none; font-size: 14px; line-height: 20px; color: var(--m4-ink-2); cursor: pointer; }
 .fdSkip:hover { color: var(--m4-ink); }
 .fdEcho { min-height: 18px; margin: 6px 0 0; font-size: 13px; line-height: 18px; color: var(--m4-ink-3); }
 .fdError { margin: 6px 0 0; font-size: 13px; line-height: 18px; color: var(--m4-error); }
+.fdForm[role="group"] { margin-top: 8px; }
 .fdAsk { flex: 1 1 100%; margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: var(--m4-ink); }
 .m4 .fdSet { flex: none; height: 44px; margin: 0 0 4px 6px; }
 .m4 .count:focus-visible, .m4 .countStack:focus-visible { outline: none; }
 .railBare { position: relative; height: 160px; margin-top: 18px; }
 .railBare::before { content: ""; position: absolute; left: 0; right: 0; top: 44px; height: 1px; background: var(--m4-edge-soft); }
 /* The no-plan page: the same question, on its own. */
-.fdSolo { max-width: 640px; padding: 56px 0 64px; }
+.fdSolo { max-width: 652px; padding: 105px 0 64px; }
 .fdSolo .fdSoon { margin: 20px 0 0; }
 
 .countIn { position: relative; display: inline-block; }
@@ -318,20 +330,16 @@
 .sugIn { animation: m4rise 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) 1s backwards; }
 
 .sug { margin: 0 0 28px; }
+/* The heading sits level with the label beside it. */
+.stage .sug { margin-top: -14px; }
 .sugHead { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; }
 .sugTitle { margin: 0; font-size: 15px; line-height: 22px; font-weight: 400; color: var(--m4-ink-2); }
 .sugList { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 0; padding: 0; list-style: none; }
-.m4 .sugChip { gap: 8px; padding: 0 16px 0 12px; }
+.m4 .sugChip { gap: 8px; height: 44px; padding: 0 16px 0 12px; }
 .sugChip[aria-disabled="true"] { cursor: default; opacity: 0.6; }
 .sugDate { color: var(--m4-ink-3); }
 .sugError { margin: 10px 0 0; font-size: 13px; line-height: 18px; color: var(--m4-error); }
 
-.stack .fd { margin-top: 20px; }
-.stack .fdQ { font-size: 30px; line-height: 36px; }
-.stack .fdForm { gap: 12px; }
-.stack .fdForm .field { flex-basis: 100%; }
-.stack .fdForm .field input { font-size: 16px; }
-.m4 .stack .fdGo { flex: 1 1 100%; font-size: 16px; }
 .m4 .stack .fdSet { margin: 12px 0 0; }
 .stack .sug { margin: 28px 0 0; }
 .stack .sugList { display: block; margin-top: 4px; border-bottom: 1px solid var(--m4-line); }
@@ -341,6 +349,21 @@
 @container m4 (max-width: 960px) {
   .stage { display: none; }
   .stack { display: block; }
+  .ask { display: block; min-height: 0; max-width: 680px; margin: 0 auto; padding: 28px 0 40px; }
+  .askPanel { display: none; }
+  .fdQ { font-size: clamp(40px, 4.6vw, 64px); }
+  .fdQLong { font-size: clamp(40px, 3.6vw, 64px); }
+  .fdSolo { margin: 0 auto; max-width: 680px; padding-top: 93px; }
+}
+/* Phone: the question as a line of its own, then a full-width field and button. */
+@container m4 (max-width: 600px) {
+  .askName { margin-top: 8px; font-size: 40px; line-height: 1.12; color: var(--m4-ink); }
+  .askNameLong { font-size: 30px; }
+  .fd { margin-top: 20px; }
+  .fdQ, .fdQLong { margin-left: 0; font-size: 30px; line-height: 36px; letter-spacing: -0.035em; }
+  .fdForm { gap: 12px; }
+  .fdForm .field { flex-basis: 100%; height: 48px; }
+  .m4 .fdGo { flex: 1 1 100%; height: 48px; font-size: 16px; }
 }
 @media (max-width: 640px) {
   .m4 { padding: 0 20px; }
@@ -348,10 +371,6 @@
   .headerRight { gap: 6px; width: 100%; flex-wrap: nowrap; justify-content: flex-start; }
   .headerRight > * { flex: 1 1 0; min-width: 0; justify-content: center; padding-left: 10px; padding-right: 10px; }
   .long { display: none; }
-  .fdQ { font-size: 30px; line-height: 36px; }
-  .fdForm .field { flex-basis: 100%; }
-  .fdForm .field input { font-size: 16px; }
-  .m4 .fdGo { flex: 1 1 100%; font-size: 16px; }
   .btnOutline, .btnGhost { height: 44px; font-size: 15px; }
   /* The shared page (M4 phone): the mark and Share on one 60px row. */
   .header:has(.brand) { flex-wrap: nowrap; min-height: 60px; padding: 8px 0; }
@@ -373,4 +392,6 @@
   .dotDone, .dotPassed, .dotTodo, .dotFy, .dotFinal, .dotNext { border: 1.5px solid CanvasText; }
   .barFill { forced-color-adjust: none; background: Highlight; }
   .tagNext, .tagFy { border: 1px solid CanvasText; }
+  /* Shadows are dropped here, so the one ring becomes an outline. */
+  .field:has(> input:focus) { outline: 2px solid Highlight; outline-offset: 2px; }
 }

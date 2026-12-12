@@ -196,14 +196,14 @@ test("writes date, binds one plan, one big-day row", async (t) => {
   ]);
 });
 
-test("the big day takes the Project name when the type has no word for it", async (t) => {
+test("the big day is called just that when the type has no word for it, never the Project name", async (t) => {
   const h = await harness(t);
   await h.say(h.deps, TIMELINE, "2027-06-12");
-  assert.equal((await h.stored()).rows[0].manual_title, "Invented wedding");
+  assert.equal((await h.stored()).rows[0].manual_title, "The big day");
 
   const other = await harness(t);
   await other.say(other.deps, TIMELINE, "2027-06-12", { variant: "<b>" as never });
-  assert.equal((await other.stored()).rows[0].manual_title, "Invented wedding");
+  assert.equal((await other.stored()).rows[0].manual_title, "The big day");
 });
 
 test("retry is idempotent", async (t) => {

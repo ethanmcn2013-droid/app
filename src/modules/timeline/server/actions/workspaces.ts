@@ -33,6 +33,7 @@ import type {
   AudienceItemState,
   Status,
 } from "@/modules/timeline/server/db/timeline-schema";
+import type { FollowBigDayOutcome } from "@/modules/timeline/server/big-day-target";
 import { recordSponsoredUse } from "@/lib/account/instrumentation/call-site";
 import { isCurrentSyncTarget } from "@/modules/timeline/server/sync/sync-target";
 
@@ -610,7 +611,15 @@ async function refuseArchivedCuration(
   return state.kind === "archived" ? { error: ARCHIVED_PROJECT_REFUSAL } : null;
 }
 
-export type UpsertOverlayResult = { ok: true } | { error: string };
+export type UpsertOverlayResult =
+  | {
+      ok: true;
+      /** The Project's target date moved with this row. */
+      movedBigDay?: true;
+      /** Saved, with something the owner should know. */
+      notice?: string;
+    }
+  | { error: string };
 
 const AUDIENCE_STATES: readonly AudienceItemState[] = [
   "covered",
@@ -635,7 +644,7 @@ function validateOverlayInput(overlay: NodeOverlayInput): string | null {
     !overlay.nodeId ||
     overlay.nodeId.length > 240
   ) {
-    return "That milestone is not valid.";
+    return "That date is not valid.";
   }
   if (
     overlay.labelOverride !== undefined &&
@@ -643,14 +652,14 @@ function validateOverlayInput(overlay: NodeOverlayInput): string | null {
     (typeof overlay.labelOverride !== "string" ||
       overlay.labelOverride.length > 120)
   ) {
-    return "Milestone labels must be 120 characters or fewer.";
+    return "Date names must be 120 characters or fewer.";
   }
   if (
     overlay.audienceStateOverride !== undefined &&
     overlay.audienceStateOverride !== null &&
     !AUDIENCE_STATES.includes(overlay.audienceStateOverride)
   ) {
-    return "Choose a valid public milestone state.";
+    return "Choose a valid state for guests.";
   }
   if (
     overlay.dateOverrideMode !== undefined &&
@@ -686,6 +695,8 @@ export async function upsertNodeOverlayAction(
   workspaceSlug: string,
   projectSlug: string,
   overlay: NodeOverlayInput,
+  /** Undo of a move that took the target date along: it brings it back. */
+  options: Readonly<{ withBigDay?: boolean }> = {},
 ): Promise<UpsertOverlayResult> {
   const inputError = validateOverlayInput(overlay);
   if (inputError) return { error: inputError };
@@ -703,17 +714,50 @@ export async function upsertNodeOverlayAction(
   }
   const projectNodes = (await getEffectiveNodesForWorkspace(workspaceSlug))
     .filter((node) => node.projectSlug === projectSlug);
-  const isExistingProjectNode = projectNodes.some(
-    (node) => node.id === overlay.nodeId,
-  );
+  const before = projectNodes.find((node) => node.id === overlay.nodeId);
+  const isExistingProjectNode = before !== undefined;
   if (!isExistingProjectNode) {
-    return { error: "That milestone is no longer part of this project." };
+    return { error: "That date is no longer part of this project." };
   }
 
   try {
     await upsertNodeOverlay(workspaceSlug, overlay);
   } catch {
-    return { error: "Couldn’t save that milestone. Check your connection and try again." };
+    return { error: "Couldn’t save that date. Check your connection and try again." };
+  }
+
+  // Moving the big day moves the Project's target date with it.
+  let bigDay: FollowBigDayOutcome = "not-big-day";
+  if (overlay.dateOverrideMode !== undefined) {
+    const [{ followBigDay }, { readProjectTargetDate }, { setProjectTargetDateAction }] = await Promise.all([
+      import("@/modules/timeline/server/big-day-target"),
+      import("@/modules/timeline/server/sync/tasks-target-date"),
+      import("@/server/actions/project-overview"),
+    ]);
+    bigDay = await followBigDay(
+      {
+        getPlans: async () => authorizedProjects,
+        readTargetDate: readProjectTargetDate,
+        setTargetDate: setProjectTargetDateAction,
+        stampRow: (slug, nodeId, targetDate) =>
+          upsertNodeOverlay(slug, { nodeId, source: "manual", manualTargetDate: targetDate }),
+      },
+      { userId, workspace, planSlug: projectSlug, edit: overlay, before: projectNodes, claimed: options?.withBigDay === true },
+    );
+  }
+  if (bigDay === "refused") {
+    // Put the row back as it was: left moved, the next open would add a second big day on the old one.
+    try {
+      await upsertNodeOverlay(workspaceSlug, {
+        nodeId: overlay.nodeId,
+        dateOverrideMode: before!.dateOverrideMode,
+        dateOverride: before!.dateOverride,
+        ...(overlay.labelOverride !== undefined ? { labelOverride: before!.labelOverride } : {}),
+      });
+    } catch {
+      return { error: "Something went wrong. Reload the page and try again." };
+    }
+    return { error: "The project’s target date couldn’t move with this date, so nothing was changed. Try again." };
   }
 
   // The catch above returns on failure, so reaching here proves the write.
@@ -731,7 +775,13 @@ export async function upsertNodeOverlayAction(
   // Revalidate curation view only, public URL not touched until Publish
   revalidatePath(`/app/timeline/${projectSlug}`);
 
-  return { ok: true };
+  return {
+    ok: true,
+    ...(bigDay === "followed" ? { movedBigDay: true as const } : {}),
+    ...(bigDay === "failed" && overlay.dateOverrideMode === "date"
+      ? { notice: "Moved here, but the project’s target date hasn’t changed yet. It will catch up the next time you open this plan." }
+      : {}),
+  };
 }
 
 export type MilestoneDetails = { time: string | null; place: string | null; note: string | null; forYou: boolean };
@@ -764,7 +814,7 @@ export async function saveMilestoneDetailsAction(
   const projectNodes = (await getEffectiveNodesForWorkspace(workspaceSlug))
     .filter((node) => node.projectSlug === projectSlug);
   if (!projectNodes.some((node) => node.id === nodeId)) {
-    return { error: "That milestone is no longer part of this project." };
+    return { error: "That date is no longer part of this project." };
   }
   try {
     const { master3Settings } = await import("@/modules/timeline/server/master3-settings");
@@ -778,7 +828,7 @@ export async function saveMilestoneDetailsAction(
     return { ok: true, details: { time: saved.time ?? null, place: saved.place ?? null, note: saved.note ?? null, forYou: saved.forYou === true } };
   } catch (error) {
     if (error instanceof TypeError) return { error: error.message };
-    return { error: "Couldn’t save that milestone. Check your connection and try again." };
+    return { error: "Couldn’t save that date. Check your connection and try again." };
   }
 }
 
@@ -797,10 +847,10 @@ export async function createManualMilestoneAction(
 ): Promise<CreateManualMilestoneResult> {
   const title = input.title?.trim();
   if (!title || title.length > 80) {
-    return { error: "Milestone titles must be between 1 and 80 characters." };
+    return { error: "Date names must be between 1 and 80 characters." };
   }
   if (!AUDIENCE_STATES.includes(input.state)) {
-    return { error: "Choose a valid public milestone state." };
+    return { error: "Choose a valid state for guests." };
   }
   if (input.date !== null && !isCalendarDate(input.date)) {
     return { error: "Choose a real calendar date." };
@@ -839,7 +889,7 @@ export async function createManualMilestoneAction(
     });
   } catch {
     return {
-      error: "Couldn’t add that milestone. Check your connection and try again.",
+      error: "Couldn’t add that date. Check your connection and try again.",
     };
   }
 
@@ -885,7 +935,7 @@ export async function reorderNodesAction(
     orderedNodeIds.length > 200 ||
     new Set(orderedNodeIds).size !== orderedNodeIds.length
   ) {
-    return { error: "That milestone order is not valid. Reload and try again." };
+    return { error: "That order is not valid. Reload and try again." };
   }
   const allowedNodeIds = new Set(
     (await getEffectiveNodesForWorkspace(workspaceSlug))
@@ -893,7 +943,7 @@ export async function reorderNodesAction(
       .map((node) => node.id),
   );
   if (orderedNodeIds.some((nodeId) => !allowedNodeIds.has(nodeId))) {
-    return { error: "That milestone order includes another project." };
+    return { error: "That order includes another project." };
   }
 
   const entries = orderedNodeIds.map((nodeId, i) => ({ nodeId, sortOverride: i }));

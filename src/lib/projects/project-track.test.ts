@@ -165,3 +165,17 @@ test("the launch card draws that tone with the tokens the card already has", () 
   assert.match(rule, /background: var\(--hb-warn\);/);
   assert.doesNotMatch(css, /\.status\[data-behind\]/);
 });
+
+test("a partial read of the dates claims neither late nor on track, but keeps what is known", () => {
+  assert.equal(kind({ datesPartial: true, lateDates: 2, datedOpenTasks: 2 }), "dates-missing");
+  assert.equal(kind({ datesPartial: true, status: "on-track", datedOpenTasks: 2 }), "dates-missing");
+  assert.equal(kind({ datesPartial: true, lateTasks: 1, datedOpenTasks: 2 }), "at-risk");
+  assert.equal(kind({ datesPartial: true, status: "paused" }), "paused");
+  assert.equal(kind({ datesPartial: true, targetDate: "2020-01-01" }), "not-on-track");
+});
+
+test("Home passes its partial read on to the chip", () => {
+  const source = readFileSync("src/server/home/home-bento-read.ts", "utf8");
+  assert.match(source, /facts\.lateTasks\.get\(row\.id\) \?\? 0 : undefined, datesPartial\)/);
+  assert.match(source, /\.\.\.\(datesPartial \? \{ datesPartial \} : \{\}\)/);
+});

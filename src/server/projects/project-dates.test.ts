@@ -181,6 +181,28 @@ test("a big day the owner moved on the Timeline shows where they put it, on ever
   assert.deepEqual(undated.rowsByProject.get("p-wedding"), []);
 });
 
+test("a target date changed after the owner moved the big day is the newer word", async () => {
+  const port: Port = async () =>
+    new Map([
+      [
+        "p-wedding",
+        {
+          bigDay: "shown" as const,
+          bigDayMoved: true,
+          bigDaySavedFor: "2026-10-03",
+          passedIsDone: false,
+          dates: [{ id: "manual:plan:big-day", taskId: null, title: "The wedding day", date: "2026-10-10", done: false, bigDay: true }],
+        },
+      ],
+    ]);
+  const on = async (target: string | null) =>
+    (await withTimelineDatesWith(deps(port), ["p-wedding"], "orla", LIVE, new Map([["p-wedding", target]]))).rowsByProject.get("p-wedding")!.map((row) => row.date);
+  assert.deepEqual(await on("2026-10-03"), ["2026-10-10"]);
+  assert.deepEqual(await on("2026-10-17"), ["2026-10-17"]);
+  // A cleared target date leaves the row as an ordinary date.
+  assert.deepEqual(await on(null), ["2026-10-10"]);
+});
+
 test("a school plan's dates behind today are done, as on the Timeline", async () => {
   const school = (passedIsDone: boolean): Port => async (_viewer, live) =>
     new Map([

@@ -528,7 +528,7 @@ export function rowMetaLine(row: PortfolioRow, todayIso: string): string {
 /**
  * The row's full accessible name, one sentence a screen reader can read
  * whole: "Kavanagh wedding, at risk, 40% done, target 12 November, 2 tasks
- * late, next milestone Final fitting on 4 October".
+ * late, next date Final fitting on 4 October".
  */
 export function rowAccessibleLabel(row: PortfolioRow, todayIso: string): string {
   const parts = [row.name, projectStatusOption(row.status).label.toLowerCase()];
@@ -550,7 +550,7 @@ export function rowAccessibleLabel(row: PortfolioRow, todayIso: string): string 
   }
   if (row.overdue > 0) parts.push(row.overdue === 1 ? "1 task late" : `${row.overdue} tasks late`);
   const next = nextMilestone(row, todayIso);
-  if (next) parts.push(`next milestone ${next.title} on ${formatLongDay(next.date, todayIso)}`);
+  if (next) parts.push(`next date ${next.title} on ${formatLongDay(next.date, todayIso)}`);
   if (!row.selectable) parts.push(row.blockedReason ?? "cannot be opened from here");
   return parts.join(", ");
 }

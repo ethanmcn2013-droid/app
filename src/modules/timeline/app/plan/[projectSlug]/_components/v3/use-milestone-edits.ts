@@ -38,6 +38,8 @@ import {
   upsertNodeOverlayAction,
   type UpsertOverlayResult,
 } from "@/modules/timeline/server/actions/workspaces";
+import { healBigDayAction } from "@/modules/timeline/server/actions/big-day";
+import type { BigDayKind } from "@/modules/timeline/server/big-day";
 import { buildOwnerKeyboardReorder, type OwnerReorderDirection } from "@/modules/timeline/lib/owner-reorder";
 import { applyRunOrder, displayOrder, moveRun } from "@/modules/timeline/lib/plan-view";
 import { addDays } from "@/lib/projects/project-portfolio-scale";
@@ -61,7 +63,7 @@ function sourceStateForDate(node: EffectiveNode, targetDate: string | null): Aud
 
 const NETWORK_ERROR = "Couldn’t save that change. Check your connection and try again.";
 const SYNC_NETWORK_ERROR =
-  "Timeline couldn’t refresh milestones from Tasks. Check your connection and try again.";
+  "Timeline couldn’t refresh dates from Tasks. Check your connection and try again.";
 
 export type EditField = "name" | "date" | "hidden" | "state" | "order";
 
@@ -84,6 +86,7 @@ export function useMilestoneEdits({
   workspaceSlug,
   projectSlug,
   autoSync,
+  healBigDay = null,
   localOnly = false,
 }: {
   initialNodes: EffectiveNode[];
@@ -91,6 +94,11 @@ export function useMilestoneEdits({
   projectSlug: string;
   /** Off for archived Projects and review, which have no Tasks source to refresh from. */
   autoSync: boolean;
+  /**
+   * The kind of big day to put right on open, as the plan's own page does;
+   * null when this plan carries none (or cannot be changed).
+   */
+  healBigDay?: BigDayKind | null;
   /**
    * Review: edits apply on this screen and nowhere else. No Server Action is
    * called, so the review boundary never reaches for a database (access-mode
@@ -129,6 +137,9 @@ export function useMilestoneEdits({
   const [syncState, setSyncState] = useState<SyncState>({ kind: "idle" });
   const [lastRefreshedMs, setLastRefreshedMs] = useState<number | null>(null);
   const didAutoSync = useRef(false);
+  const didHealBigDay = useRef(false);
+  // Rows whose last date change took the Project's target date along, so Undo can bring it back.
+  const carriedBigDay = useRef(new Set<string>());
 
   // UX-2: router.refresh() instead of window.location.reload()
   const refresh = useCallback(() => {
@@ -192,10 +203,10 @@ export function useMilestoneEdits({
     setErrorFlash(null);
   }, []);
 
-  const flashError = useCallback((message: string) => {
+  const flashError = useCallback((message: string, forMs = 4000) => {
     setErrorFlash({ message, ts: Date.now() });
     if (errorTimer.current) clearTimeout(errorTimer.current);
-    errorTimer.current = setTimeout(() => setErrorFlash(null), 4000);
+    errorTimer.current = setTimeout(() => setErrorFlash(null), forMs);
     if (savedTimer.current) clearTimeout(savedTimer.current);
     setSavedAt(null);
   }, []);
@@ -220,11 +231,12 @@ export function useMilestoneEdits({
       field: EditField,
       optimistic: Partial<EffectiveNode>,
       overlay: Omit<Parameters<typeof upsertNodeOverlayAction>[2], "nodeId">,
+      withBigDay = false,
     ): Promise<boolean> {
       const revert = Object.fromEntries(
         Object.keys(optimistic).map((key) => [key, node[key as keyof EffectiveNode]]),
       ) as Partial<EffectiveNode>;
-      const retry = () => void writeOverlay(node, field, optimistic, overlay);
+      const retry = () => void writeOverlay(node, field, optimistic, overlay, withBigDay);
       patchNode(node.id, optimistic);
       if (localOnly) {
         setStatus(node.id, field, { kind: "saved", at: Date.now() });
@@ -239,7 +251,7 @@ export function useMilestoneEdits({
             const result: UpsertOverlayResult = await upsertNodeOverlayAction(workspaceSlug, projectSlug, {
               nodeId: node.id,
               ...overlay,
-            });
+            }, { withBigDay });
             if ("error" in result) {
               flashError(result.error);
               patchNode(node.id, revert);
@@ -248,7 +260,12 @@ export function useMilestoneEdits({
               return;
             }
             setStatus(node.id, field, { kind: "saved", at: Date.now() });
+            if (field === "date") {
+              if (result.movedBigDay) carriedBigDay.current.add(node.id);
+              else carriedBigDay.current.delete(node.id);
+            }
             flashSaved();
+            if (result.notice) flashError(result.notice, 9000);
             requestRefreshAfterWrite();
             resolve(true);
           } catch {
@@ -284,7 +301,7 @@ export function useMilestoneEdits({
   // ── Date ────────────────────────────────────────────────────────────────
   /** A date, or `""` for "No date". */
   const setDate = useCallback(
-    (node: EffectiveNode, dateStr: string) => {
+    (node: EffectiveNode, dateStr: string, withBigDay = false) => {
       const nextDate = dateStr || null;
       const nextMode = dateStr ? "date" : "undated";
       const nextState = sourceStateForDate(node, nextDate);
@@ -299,6 +316,7 @@ export function useMilestoneEdits({
           lane: laneForAudienceState(nextState, nextDate),
         },
         { dateOverride: nextDate, dateOverrideMode: nextMode },
+        withBigDay,
       );
     },
     [writeOverlay],
@@ -306,7 +324,7 @@ export function useMilestoneEdits({
 
   /** "Use the date from Tasks". */
   const inheritDate = useCallback(
-    (node: EffectiveNode) => {
+    (node: EffectiveNode, withBigDay = false) => {
       const nextState = sourceStateForDate(node, node.sourceTargetDate);
       return writeOverlay(
         node,
@@ -319,6 +337,7 @@ export function useMilestoneEdits({
           lane: laneForAudienceState(nextState, node.sourceTargetDate),
         },
         { dateOverride: null, dateOverrideMode: "inherit" },
+        withBigDay,
       );
     },
     [writeOverlay],
@@ -327,8 +346,10 @@ export function useMilestoneEdits({
   /** Put a date setting back exactly as it was (Undo). */
   const restoreDate = useCallback(
     (node: EffectiveNode, previous: Pick<EffectiveNode, "dateOverrideMode" | "targetDate">) => {
-      if (previous.dateOverrideMode === "inherit") return inheritDate(node);
-      return setDate(node, previous.dateOverrideMode === "undated" ? "" : (previous.targetDate ?? ""));
+      // Only a date from Tasks has a source to go back to. A date added here
+      // is put back by its day, so the big day takes the target date back too.
+      if (previous.dateOverrideMode === "inherit" && node.source === "synced") return inheritDate(node, carriedBigDay.current.has(node.id));
+      return setDate(node, previous.dateOverrideMode === "undated" ? "" : (previous.targetDate ?? ""), carriedBigDay.current.has(node.id));
     },
     [inheritDate, setDate],
   );
@@ -461,7 +482,7 @@ export function useMilestoneEdits({
               setNodes(previousNodes);
               if (movedId) setStatus(movedId, "order", { kind: "error", message: result.error, retry: null });
               if (successAnnouncement) {
-                setReorderAnnouncement("The milestone could not be moved. The previous order was restored.");
+                setReorderAnnouncement("The date could not be moved. The previous order was restored.");
               }
               resolve(false);
               return;
@@ -476,7 +497,7 @@ export function useMilestoneEdits({
             setNodes(previousNodes);
             if (movedId) setStatus(movedId, "order", { kind: "error", message: NETWORK_ERROR, retry: null });
             if (successAnnouncement) {
-              setReorderAnnouncement("The milestone could not be moved. The previous order was restored.");
+              setReorderAnnouncement("The date could not be moved. The previous order was restored.");
             }
             resolve(false);
           } finally {
@@ -527,7 +548,7 @@ export function useMilestoneEdits({
       const ids = [...run];
       ids.splice(from, 1);
       ids.splice(to, 0, sourceId);
-      const title = nodes.find((node) => node.id === sourceId)?.title ?? "Milestone";
+      const title = nodes.find((node) => node.id === sourceId)?.title ?? "Date";
       return persistReorderedNodes(
         applyRunOrder(nodes, ids),
         nodes,
@@ -549,7 +570,7 @@ export function useMilestoneEdits({
   const addMilestone = useCallback(
     async (input: AddMilestoneInput): Promise<{ ok: true } | { error: string }> => {
       const title = input.title.trim();
-      if (!title) return { error: "What’s the milestone?" };
+      if (!title) return { error: "What’s happening on the day?" };
       if (localOnly) {
         const date = input.date || null;
         setNodes((current) => [
@@ -592,7 +613,7 @@ export function useMilestoneEdits({
         requestRefreshAfterWrite();
         return { ok: true };
       } catch {
-        return { error: "Couldn’t add that milestone. Check your connection and try again." };
+        return { error: "Couldn’t add that date. Check your connection and try again." };
       } finally {
         handleWriteEnd();
       }
@@ -635,6 +656,16 @@ export function useMilestoneEdits({
     didAutoSync.current = true;
     void runAutoSync();
   }, [autoSync, runAutoSync]);
+
+  // A target date set on the Project page has no row here yet: put it right
+  // once, as the plan's own page does. The page already draws it.
+  useEffect(() => {
+    if (!healBigDay || didHealBigDay.current) return;
+    didHealBigDay.current = true;
+    healBigDayAction(workspaceSlug, projectSlug, healBigDay)
+      .then((result) => { if ("ok" in result && result.changed) requestRefreshAfterWrite(); })
+      .catch(() => undefined);
+  }, [healBigDay, projectSlug, requestRefreshAfterWrite, workspaceSlug]);
 
   return {
     nodes,

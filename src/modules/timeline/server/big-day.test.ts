@@ -280,14 +280,14 @@ test("a date on another plan does not cover this plan's day", async (t) => {
   assert.equal(result.nodeId, ROW);
 });
 
-test("titles by project type, else the Project name", async () => {
+test("titles by project type, else the big day, never the Project name", async () => {
   const { bigDayTitle, bigDayNodeId } = await load();
   assert.equal(bigDayTitle("wedding", "Invented project"), "The wedding day");
   assert.equal(bigDayTitle("launch", "Invented project"), "Opening day");
   assert.equal(bigDayTitle("school", "Invented project"), "Last day of term");
-  assert.equal(bigDayTitle("plain", "Invented project"), "Invented project");
-  assert.equal(bigDayTitle(undefined, "  "), "The big day");
-  assert.equal(bigDayTitle("plain", "x".repeat(200)).length, 80);
+  assert.equal(bigDayTitle("plain", "Invented project"), "The big day");
+  assert.equal(bigDayTitle(undefined, "Invented project"), "The big day");
+  assert.equal(bigDayTitle(null), "The big day");
   assert.equal(bigDayNodeId("plan"), ROW);
 });
 
@@ -480,4 +480,40 @@ test("heal is rate limited before any read", async () => {
   assert.ok("error" in result && result.reason === "rate-limited");
   assert.equal(reads, 0);
   assert.deepEqual(calls, []);
+});
+
+test("heal finishes a move the target date missed before it looks at the row, and never re-dates over it", async () => {
+  const { healBigDay } = await load();
+  const seen: unknown[] = [];
+  const followed = healDeps({ finishMove: async (input) => { seen.push(input); return "followed"; } });
+  assert.deepEqual(await healBigDay(followed.deps, WS, PLAN), { ok: true, changed: true });
+  assert.deepEqual(seen, [{ workspaceSlug: WS, planSlug: PLAN, tasksWorkspaceId: "tasks-1", targetDate: "2027-06-12" }]);
+  assert.deepEqual(followed.calls, ["revalidate:plan"]);
+
+  const failed = healDeps({ finishMove: async () => "failed" });
+  const result = await healBigDay(failed.deps, WS, PLAN);
+  assert.ok("error" in result && result.reason === "unavailable");
+  assert.deepEqual(failed.calls, []);
+
+  const none = healDeps({ finishMove: async () => "none" });
+  await healBigDay(none.deps, WS, PLAN);
+  assert.equal(none.calls[0], "ensure:plan:2027-06-12:The big day");
+});
+
+test("the row a screen draws before it is saved is the row that gets saved", async (t) => {
+  const h = await harness(t);
+  const { withBigDayRow } = await import("../lib/big-day-rows");
+  const drawn = (nodes: Awaited<ReturnType<typeof h.getEffectiveNodesForWorkspace>>, targetDate: string) =>
+    withBigDayRow(nodes, { nodeId: ROW, title: "The wedding day", targetDate, workspaceSlug: WS, planSlug: PLAN }).map((row) => ({ ...row, updatedAt: null }));
+  const saved = async () => (await h.getEffectiveNodesForWorkspace(WS)).map((row) => ({ ...row, updatedAt: null }));
+
+  const first = drawn(await h.getEffectiveNodesForWorkspace(WS), "2027-06-12");
+  await h.ensureBigDayRow(WS, PLAN, "2027-06-12", "The wedding day");
+  assert.deepEqual(first, await saved());
+
+  // And again when the target date changes after the owner had taken the day off.
+  await h.upsertNodeOverlay(WS, { nodeId: ROW, dateOverrideMode: "undated", dateOverride: null });
+  const second = drawn(await h.getEffectiveNodesForWorkspace(WS), "2027-07-03");
+  await h.ensureBigDayRow(WS, PLAN, "2027-07-03", "The wedding day");
+  assert.deepEqual(second, await saved());
 });

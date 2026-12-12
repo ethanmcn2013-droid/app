@@ -143,6 +143,8 @@ export type ProjectStanding = Readonly<{
    * date that lives only on the Timeline.
    */
   oldestLateDate?: Readonly<{ id: string | null; title: string; daysLate: number }> | null;
+  /** The Timeline could not be read, so the late dates are a partial count and are never shown. */
+  datesPartial?: boolean;
 }>;
 
 export const NO_STANDING: ProjectStanding = { status: null, targetDate: null };
@@ -204,6 +206,7 @@ function standingOf(a: ProjectAnalytics, standing: ProjectStanding): TrackStandi
     targetDate: standing.targetDate,
     today: a.today,
     lateDates: standing.lateDates ?? a.lateMilestones.count,
+    datesPartial: standing.datesPartial,
     lateTasks: a.overdue.count,
     openTasks: a.open.count,
     datedOpenTasks: a.datedOpen,
@@ -218,7 +221,7 @@ function trackAnswer(a: ProjectAnalytics, standing: ProjectStanding): Body {
   const parts: AnswerPart[] = [{ text: verdict.sentence, strong: true, tone: verdict.tone }, { text: " " }];
   // The Project's one list of dates when it was read; late Tasks milestones otherwise.
   const fromDates = standing.lateDates !== undefined;
-  const lateDates = fromDates ? standing.lateDates! : a.lateMilestones.count;
+  const lateDates = standing.datesPartial ? 0 : fromDates ? standing.lateDates! : a.lateMilestones.count;
   const oldestDate = fromDates ? standing.oldestLateDate ?? null : a.lateMilestones.oldest;
   const [one, many] = fromDates ? ["date", "dates"] : ["milestone", "milestones"];
   if (oldestDate && lateDates > 0) {
@@ -227,12 +230,15 @@ function trackAnswer(a: ProjectAnalytics, standing: ProjectStanding): Body {
     parts.push({ text: `${lateDates === 1 ? "" : ","} is ${oldestDate.daysLate} ${plural(oldestDate.daysLate, "day")} late. ` });
   }
   const dueSoon = a.next.count;
+  // The verdict says it when it turns on it; any other verdict still owes the reader the gap.
+  if (standing.datesPartial && verdict.kind !== "dates-missing") parts.push({ text: "Some dates couldn’t be loaded. " });
 
   if (late > 0) {
     parts.push({ text: `${tasks(late)} ${plural(late, "is", "are")} late`, strong: true, tone: "late" });
     parts.push({ text: `, the oldest by ${a.overdue.oldestDays} ${plural(a.overdue.oldestDays, "day")}. ` });
   } else {
-    parts.push({ text: "Nothing is late.", strong: true });
+    // A date can be late with no task behind it, so only the tasks are spoken for then.
+    parts.push({ text: lateDates > 0 || standing.datesPartial ? "No tasks are late." : "Nothing is late.", strong: true });
     parts.push({ text: " " });
   }
 

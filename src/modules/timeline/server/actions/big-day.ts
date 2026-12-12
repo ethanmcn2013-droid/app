@@ -14,11 +14,15 @@ import {
   type BigDayKind,
   type HealBigDayResult,
 } from "@/modules/timeline/server/big-day";
+import { finishBigDayMove } from "@/modules/timeline/server/big-day-target";
 import {
+  getEffectiveNodesForWorkspace,
   getProjectsForWorkspace,
   getWorkspace,
+  upsertNodeOverlay,
 } from "@/modules/timeline/server/db/timeline-queries";
 import { readProjectTargetDate } from "@/modules/timeline/server/sync/tasks-target-date";
+import { setProjectTargetDateAction } from "@/server/actions/project-overview";
 import { syncRevalidationPaths } from "./timeline-revalidation-contracts";
 
 /**
@@ -44,6 +48,16 @@ export async function healBigDayAction(
       archiveState: readBoundProjectArchiveState,
       readTargetDate: readProjectTargetDate,
       ensureBigDayRow,
+      finishMove: (input) =>
+        finishBigDayMove(
+          {
+            getNodes: getEffectiveNodesForWorkspace,
+            setTargetDate: setProjectTargetDateAction,
+            stampRow: (slug, nodeId, targetDate) =>
+              upsertNodeOverlay(slug, { nodeId, source: "manual", manualTargetDate: targetDate }),
+          },
+          input,
+        ),
       archivedRefusal: ARCHIVED_PROJECT_REFUSAL,
       revalidate: (slug) => {
         for (const path of syncRevalidationPaths(slug)) revalidatePath(path);

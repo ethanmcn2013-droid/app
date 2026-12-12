@@ -915,7 +915,7 @@ function FirstRun({
         </Heading>
         <p className="mt-1 max-w-[60ch] text-[13px] leading-relaxed text-[color:var(--v3-text-2)]">
           {canEdit
-            ? "Progress, milestones and activity show up here as the work does. Start with any of these."
+            ? "Progress, dates and activity show up here as the work does. Start with any of these."
             : "This project is archived and was put away before any work was added."}
         </p>
       </div>

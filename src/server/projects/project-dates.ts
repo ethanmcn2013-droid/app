@@ -119,13 +119,19 @@ export async function withTimelineDatesWith(
     const rawTarget = targetDates.get(id)?.trim() ?? "";
     const target = ISO_DAY.test(rawTarget) ? rawTarget.slice(0, 10) : null;
 
+    // The owner's own date for the big day stands until the target date is
+    // changed on the Project page; then that newer day wins.
+    const keepsOwnDay = Boolean(
+      merged?.bigDayMoved && (!merged.bigDaySavedFor || merged.bigDaySavedFor.slice(0, 10) === target),
+    );
+
     const rows: Array<{ id: string; title: string; date: string | null; done: boolean }> = merged
       ? merged.dates.map((row) => ({
           id: row.taskId ?? row.id,
           title: row.title,
           // The big day follows the Project's target date, unless the owner
           // moved it on the Timeline: then every screen shows where they put it.
-          date: row.bigDay && target && !merged.bigDayMoved ? target : row.date,
+          date: row.bigDay && target && !keepsOwnDay ? target : row.date,
           done: row.done,
         }))
       : live.get(id)!.map((row) => ({ ...row }));

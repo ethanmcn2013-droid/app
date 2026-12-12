@@ -202,7 +202,7 @@ export function MilestoneDetailsFields({
         </div>
         <p id={`${id}-note-help`} className={styles.fieldHelp}>
           Guests see these with {title} once you publish.
-          {isFinal ? " As the final milestone, its time and place lead the day panel." : null}
+          {isFinal ? " As the final date, its time and place lead the day panel." : null}
         </p>
       </div>
     </div>

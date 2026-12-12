@@ -55,6 +55,8 @@ export type HomeLaunchFact = Readonly<{
    * out, the late ones among `milestones` are counted.
    */
   lateDates?: number;
+  /** The dates could not all be read: the late ones are not judged by. */
+  datesPartial?: boolean;
 }>;
 
 export type HomeMessagesFact = Readonly<{
@@ -236,6 +238,7 @@ function buildLaunch(fact: HomeLaunchFact, today: number, dayOf: (ms: number) =>
     targetDate: fact.target,
     today: ordinalToIsoDate(today),
     lateDates: fact.lateDates ?? stages.filter((s) => s.state === "late").length,
+    datesPartial: fact.datesPartial,
     lateTasks: fact.lateTasks ?? 0,
     openTasks: fact.total - done,
     // Unread here; the target date ahead is the date the verdict judges by.

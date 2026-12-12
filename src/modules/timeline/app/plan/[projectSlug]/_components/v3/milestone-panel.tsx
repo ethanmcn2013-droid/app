@@ -153,7 +153,7 @@ export function MilestonePanel({
   function commitName() {
     const next = name.trim();
     if (!next) {
-      setNameError("A milestone needs a name.");
+      setNameError("Give this date a name.");
       return;
     }
     setNameError(null);
@@ -185,7 +185,7 @@ export function MilestonePanel({
             {node.title}
           </h2>
         </div>
-        <button type="button" className={styles.panelClose} onClick={onClose} aria-label="Close milestone details">
+        <button type="button" className={styles.panelClose} onClick={onClose} aria-label="Close date details">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
           </svg>
@@ -473,7 +473,7 @@ export function MilestonePanel({
                 </span>
               ) : null}
             </div>
-            <p className={styles.fieldHelp}>Order only matters for milestones on the same day or without a date.</p>
+            <p className={styles.fieldHelp}>Order only matters for dates on the same day or with no day yet.</p>
             <FieldError status={status.order} />
           </div>
         ) : null}

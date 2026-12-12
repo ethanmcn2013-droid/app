@@ -25,7 +25,7 @@ import {
 } from "@/lib/projects/project-analytics";
 import { REVIEW_SUITE_FIXTURE } from "@/lib/review-suite-fixture";
 import { demoAnalyticsSource } from "./project-analytics-demo";
-import { parseProjectStatus, projectColumnsMetaKey, projectStatusMetaKey, projectTargetDateMetaKey } from "@/lib/projects/project-hub";
+import { projectColumnsMetaKey } from "@/lib/projects/project-hub";
 import { NO_STANDING, type ProjectStanding } from "@/lib/projects/project-analytics-questions";
 import { readProjectStandingWith, reviewProjectStanding } from "./project-standing";
 

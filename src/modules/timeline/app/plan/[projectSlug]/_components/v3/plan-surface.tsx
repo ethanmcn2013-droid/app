@@ -21,6 +21,7 @@ import type { EffectiveNode } from "@/modules/timeline/server/db/timeline-querie
 import type { TimelineFreshnessView } from "@/modules/timeline/lib/freshness";
 import { displayOrder, keyDate, moveRun, planCounts, upNext } from "@/modules/timeline/lib/plan-view";
 import { formatShortDay, formatWeekdayDate } from "@/lib/projects/project-portfolio-scale";
+import type { BigDayKind } from "@/modules/timeline/server/big-day";
 import { RowMenu, type RowMenuEntry, type RowMenuState } from "@/components/app/portfolio/row-menu";
 import {
   isShortcutBlocked,
@@ -48,11 +49,11 @@ import styles from "./plan.module.css";
 const READ_KEYS: ShortcutGroup = {
   title: "Moving around",
   keys: [
-    ["Next or previous milestone", ["J", "K"]],
-    ["Next or previous milestone", ["↓", "↑"]],
-    ["First or last milestone", ["Home", "End"]],
-    ["Open the selected milestone", ["Enter"]],
-    ["Milestone actions", ["."]],
+    ["Next or previous date", ["J", "K"]],
+    ["Next or previous date", ["↓", "↑"]],
+    ["First or last date", ["Home", "End"]],
+    ["Open the selected date", ["Enter"]],
+    ["Date actions", ["."]],
     ["Close the panel, a sheet or a menu", ["Esc"]],
     ["Show today on the line", ["T"]],
     ["Preview what guests see", ["P"]],
@@ -62,13 +63,13 @@ const READ_KEYS: ShortcutGroup = {
 };
 
 const EDIT_KEYS: ShortcutGroup = {
-  title: "Changing a milestone",
+  title: "Changing a date",
   keys: [
-    ["Add a milestone", ["N"]],
-    ["Rename the selected milestone", ["E"]],
+    ["Add a date", ["N"]],
+    ["Rename the selected date", ["E"]],
     ["Hide or show it on the shared page", ["H"]],
-    ["Move its date a day", ["←", "→"]],
-    ["Move its date a week", ["Shift", "← →"]],
+    ["Move it a day", ["←", "→"]],
+    ["Move it a week", ["Shift", "← →"]],
     ["Move it up or down", ["Alt", "↑ ↓"]],
   ],
 };
@@ -106,8 +107,15 @@ export type PlanSurfaceProps = Readonly<{
    * when the presentation settings cannot be stored here, which hides the fields.
    */
   initialDetails: Readonly<Record<string, MilestoneDetails>> | null;
-  /** The milestone the plan builds to (flagged final, else the last dated). */
+  /** The date the plan builds to (flagged final, else the target date, else the last dated). */
   finalNodeId: string | null;
+  /**
+   * The row the plan's own page counts down to when something names it (the
+   * final flag, else the Project's target date). Null: the last open date.
+   */
+  countedNodeId?: string | null;
+  /** The kind of big day to put right on open; null when there is nothing to. */
+  healBigDay?: BigDayKind | null;
   /** The plan counts a date behind today as done (`passedIsDoneFor`), as its own page does. */
   passedIsDone?: boolean;
 }>;
@@ -118,6 +126,7 @@ export function PlanSurface(props: PlanSurfaceProps) {
     workspaceSlug,
     projectSlug,
     todayIso,
+    passedIsDone,
     archived,
     canManage,
     canPublish,
@@ -133,10 +142,11 @@ export function PlanSurface(props: PlanSurfaceProps) {
     workspaceSlug,
     projectSlug,
     autoSync: props.autoSync,
+    healBigDay: props.healBigDay,
     localOnly: props.reviewMode,
   });
   const { nodes } = edits;
-  const ordered = displayOrder(nodes, todayIso);
+  const ordered = displayOrder(nodes, todayIso, passedIsDone);
   const details = useMilestoneDetails({
     initial: props.initialDetails ?? {},
     workspaceSlug,
@@ -145,7 +155,7 @@ export function PlanSurface(props: PlanSurfaceProps) {
   });
 
   const [selectedId, setSelectedId] = useState<string | null>(() =>
-    props.openFirstPanel ? (displayOrder(initialNodes, todayIso)[0]?.id ?? null) : null,
+    props.openFirstPanel ? (displayOrder(initialNodes, todayIso, passedIsDone)[0]?.id ?? null) : null,
   );
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [hoverId, setHoverId] = useState<string | null>(null);
@@ -171,9 +181,9 @@ export function PlanSurface(props: PlanSurfaceProps) {
   const selected = selectedId ? (nodes.find((node) => node.id === selectedId) ?? null) : null;
   const rovingId = currentId && nodes.some((n) => n.id === currentId) ? currentId : (selectedId ?? ordered[0]?.id ?? null);
   const next = upNext(nodes, todayIso);
-  const key = keyDate(nodes);
+  const key = keyDate(nodes, props.countedNodeId);
   // The same count as the plan's own page: a date behind today is done where the plan counts that way.
-  const counts = planCounts(nodes, { todayIso, passedIsDone: props.passedIsDone });
+  const counts = planCounts(nodes, { todayIso, passedIsDone });
 
   // ── Selection and focus ─────────────────────────────────────────────────
   const focusRow = useCallback((id: string) => {
@@ -218,7 +228,7 @@ export function PlanSurface(props: PlanSurfaceProps) {
       requestAnimationFrame(() => {
         manualAddTriggerRef.current?.focus();
       });
-      if (reason === "complete") show("Milestone added");
+      if (reason === "complete") show("Date added");
     },
     [show],
   );
@@ -377,7 +387,7 @@ export function PlanSurface(props: PlanSurfaceProps) {
       }
       if (isShortcutBlocked(event)) return;
       const inList = (event.target as HTMLElement | null)?.closest?.("[data-row-button]");
-      const list = displayOrder(nodesRef.current, todayIso);
+      const list = displayOrder(nodesRef.current, todayIso, passedIsDone);
       const activeId = selectedId ?? (inList ? inList.getAttribute("data-row-button") : null) ?? rovingId;
       const activeNode = activeId ? list.find((node) => node.id === activeId) : undefined;
       const step = (to: number) => {
@@ -487,7 +497,7 @@ export function PlanSurface(props: PlanSurfaceProps) {
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [canEdit, closePanel, edits, focusRow, latest, move, openAdd, openMenu, openPanel, previewHref, router, rovingId, selectedId, show, todayIso, toggleHidden]);
+  }, [canEdit, closePanel, edits, focusRow, latest, move, openAdd, openMenu, openPanel, previewHref, router, rovingId, selectedId, show, todayIso, passedIsDone, toggleHidden]);
 
   // ── Pieces ──────────────────────────────────────────────────────────────
   const run = selected ? moveRun(nodes, selected.id) : [];
@@ -528,7 +538,7 @@ export function PlanSurface(props: PlanSurfaceProps) {
       onRefresh={() => void edits.runAutoSync()}
       driftCount={canEdit ? nodes.filter((node) => node.driftDetected).length : 0}
       onJumpToDrift={() => {
-        const first = displayOrder(nodesRef.current, todayIso).find((node) => node.driftDetected);
+        const first = displayOrder(nodesRef.current, todayIso, passedIsDone).find((node) => node.driftDetected);
         if (first) {
           setCurrentId(first.id);
           focusRow(first.id);
@@ -541,6 +551,7 @@ export function PlanSurface(props: PlanSurfaceProps) {
     <MilestoneList
       nodes={nodes}
       todayIso={todayIso}
+      passedIsDone={passedIsDone}
       nextId={next?.id ?? null}
       keyId={key?.id ?? null}
       selectedId={selectedId}
@@ -591,6 +602,7 @@ export function PlanSurface(props: PlanSurfaceProps) {
             ref={runwayRef}
             nodes={nodes}
             todayIso={todayIso}
+            passedIsDone={passedIsDone}
             selectedId={selectedId}
             hoverId={hoverId}
             nextId={next?.id ?? null}
@@ -636,7 +648,7 @@ export function PlanSurface(props: PlanSurfaceProps) {
         <Sheet
           open={selected !== null}
           onClose={closePanel}
-          title={selected?.title ?? "Milestone"}
+          title={selected?.title ?? "Date"}
           subtitle={selected?.targetDate ? formatWeekdayDate(selected.targetDate) : "No date yet"}
           side="right"
           width={420}
@@ -653,7 +665,7 @@ export function PlanSurface(props: PlanSurfaceProps) {
             <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <path d="M8 3.5v9M3.5 8h9" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
             </svg>
-            Add milestone
+            Add a date
           </button>
         </div>
       ) : null}

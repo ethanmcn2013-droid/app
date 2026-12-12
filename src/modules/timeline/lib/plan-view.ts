@@ -69,13 +69,18 @@ export const AUDIENCE_STATE_CHOICES: readonly AudienceItemState[] = ["covered", 
 /**
  * With `todayIso`, an open milestone whose date has passed reads "Date
  * passed", never "Later" or "Coming up": a past date is not in the future,
- * whatever state it was last given.
+ * whatever state it was last given. Where the plan counts a passed date as
+ * done (`passedIsDone`, see `planCounts`) it sits with the done ones.
  */
-export function planGroupKey(node: Pick<PlanNode, "audienceState" | "targetDate">, todayIso?: string): PlanGroupKey {
+export function planGroupKey(
+  node: Pick<PlanNode, "audienceState" | "targetDate">,
+  todayIso?: string,
+  passedIsDone = false,
+): PlanGroupKey {
   if (node.audienceState === "covered") return "done";
   if (node.audienceState === "cancelled") return "cancelled";
   if (!node.targetDate) return "undated";
-  if (todayIso && node.targetDate < todayIso) return "late";
+  if (todayIso && node.targetDate < todayIso) return passedIsDone ? "done" : "late";
   if (node.audienceState === "now") return "now";
   if (node.audienceState === "later") return "later";
   return "next";
@@ -97,18 +102,18 @@ function byDateThenOrder(a: PlanNode, b: PlanNode): number {
 }
 
 /** Groups in reading order, each sorted by date then by the owner's order. Empty groups are dropped. */
-export function groupPlanNodes<T extends PlanNode>(nodes: readonly T[], todayIso?: string): PlanGroup<T>[] {
+export function groupPlanNodes<T extends PlanNode>(nodes: readonly T[], todayIso?: string, passedIsDone = false): PlanGroup<T>[] {
   return PLAN_GROUP_ORDER.map((key) => ({
     key,
     label: PLAN_GROUP_LABELS[key],
-    nodes: nodes.filter((node) => planGroupKey(node, todayIso) === key).sort(byDateThenOrder),
+    nodes: nodes.filter((node) => planGroupKey(node, todayIso, passedIsDone) === key).sort(byDateThenOrder),
     collapsedByDefault: key === "done" || key === "cancelled",
   })).filter((group) => group.nodes.length > 0);
 }
 
 /** Every node in the order the page shows them. */
-export function displayOrder<T extends PlanNode>(nodes: readonly T[], todayIso?: string): T[] {
-  return groupPlanNodes(nodes, todayIso).flatMap((group) => group.nodes);
+export function displayOrder<T extends PlanNode>(nodes: readonly T[], todayIso?: string, passedIsDone = false): T[] {
+  return groupPlanNodes(nodes, todayIso, passedIsDone).flatMap((group) => group.nodes);
 }
 
 /**
@@ -154,8 +159,15 @@ export function upNext<T extends PlanNode>(nodes: readonly T[], todayIso: string
   );
 }
 
-/** The day the plan builds toward (the wedding day, the go-live). */
-export function keyDate<T extends PlanNode>(nodes: readonly T[]): T | null {
+/**
+ * The day the plan builds toward (the wedding day, the go-live): the row the
+ * plan's own page counts down to when one is named, else the last open date.
+ */
+export function keyDate<T extends PlanNode>(nodes: readonly T[], countedId?: string | null): T | null {
+  const counted = countedId
+    ? nodes.find((node) => node.id === countedId && !node.hidden && node.audienceState !== "cancelled" && node.targetDate)
+    : undefined;
+  if (counted) return counted;
   return anchorMilestone(nodes.filter((node) => !node.hidden && node.audienceState !== "cancelled"));
 }
 
@@ -190,11 +202,16 @@ export type RunwayRange<T extends PlanNode> = Readonly<{
  * past the key date. Everything dated before that start is finished work,
  * and folds into the Earlier segment. Unfolded, it is the whole plan.
  */
-export function runwayRange<T extends PlanNode>(nodes: readonly T[], todayIso: string, expanded: boolean): RunwayRange<T> {
+export function runwayRange<T extends PlanNode>(
+  nodes: readonly T[],
+  todayIso: string,
+  expanded: boolean,
+  passedIsDone = false,
+): RunwayRange<T> {
   const dated = nodes.filter((node) => node.targetDate && node.audienceState !== "cancelled");
   const full = stripRange(dated, todayIso);
   const open = dated
-    .filter((node) => node.audienceState !== "covered")
+    .filter((node) => node.audienceState !== "covered" && !(passedIsDone && node.targetDate! < todayIso))
     .map((node) => node.targetDate as string)
     .sort();
   const foldAt = [addDays(todayIso, -7), open[0] ? addDays(open[0], -7) : todayIso].sort()[0];
@@ -219,12 +236,12 @@ export function diamondLabel(node: PlanNode, todayIso: string): string {
   return `${node.title}, ${date}, ${AUDIENCE_STATE_WORDS[node.audienceState].toLowerCase()}${node.hidden ? ", hidden from the shared page" : ""}`;
 }
 
-/** "3 milestones between 8 and 12 August". */
+/** "3 dates between 8 and 12 August". */
 export function clusterLabel(nodes: readonly PlanNode[], todayIso: string): string {
   const dates = nodes.map((node) => node.targetDate).filter((d): d is string => Boolean(d)).sort();
   const from = dates[0];
   const to = dates[dates.length - 1];
-  const count = `${nodes.length} milestones`;
+  const count = `${nodes.length} dates`;
   if (!from || !to) return count;
   if (from === to) return `${count} on ${formatLongDay(from, todayIso)}`;
   const [fromDay, fromMonth] = formatLongDay(from, todayIso).split(" ");
@@ -242,10 +259,11 @@ export function rowDate(node: PlanNode, todayIso: string): { date: string | null
   return { date: formatShortDay(node.targetDate, todayIso), relative };
 }
 
-/** A dated, open milestone whose day has passed. */
-export function isLate(node: PlanNode, todayIso: string): boolean {
+/** A dated, open milestone whose day has passed. Nothing is late where a passed date counts as done. */
+export function isLate(node: PlanNode, todayIso: string, passedIsDone = false): boolean {
   return Boolean(
-    node.targetDate &&
+    !passedIsDone &&
+      node.targetDate &&
       node.targetDate < todayIso &&
       node.audienceState !== "covered" &&
       node.audienceState !== "cancelled",
@@ -258,7 +276,7 @@ export function driftSentence(node: PlanNode, todayIso: string): string | null {
   if (node.dateOverrideMode === "date" && node.sourceTargetDate && node.sourceTargetDate !== node.targetDate) {
     return `Tasks changed this date to ${formatShortDay(node.sourceTargetDate, todayIso)} after you edited it.`;
   }
-  return "Tasks changed this milestone after you edited it.";
+  return "Tasks changed this date after you edited it.";
 }
 
 /**

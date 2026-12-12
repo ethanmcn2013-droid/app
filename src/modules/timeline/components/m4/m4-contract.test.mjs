@@ -106,11 +106,34 @@ test("guest no-date copy unchanged, and the owner's question never reaches a gue
   const owner = render(dto(), { ...first, heroAction: undefined, options: { viewer: "owner" } });
   assert.match(owner, /ASK-THE-DAY/); assert.match(owner, /railBare/); assert.match(owner, /No date yet/);
   assert.doesNotMatch(owner, /on the line yet|No dated milestones yet|Dates will appear here soon/);
+  // One copy of the question, whatever the width, and one name above it.
+  assert.equal(owner.split("ASK-THE-DAY").length - 1, 1);
+  assert.equal(owner.split("<h1").length - 1, 1);
+  assert.doesNotMatch(owner, /data-m4-count/);
   // "Not sure yet": the count stays, with the way back beside it.
   const unsure = render(dto(), { heroAction: "SET-THE-DAY", options: { viewer: "owner" } });
   assert.match(unsure, /Soon/); assert.match(unsure, /to follow/); assert.match(unsure, /SET-THE-DAY/);
   // Once a date is on the line the question has no place, whoever passes it.
   assert.doesNotMatch(render(said, { ...first, options: { viewer: "owner" } }), /ASK-THE-DAY|SET-THE-DAY/);
+});
+
+test("the page says dates, never milestones, to the owner and to guests", () => {
+  const plan = [{ publicId: "a", title: "Tasting", state: "later", date: "2026-10-01" }, { publicId: "b", title: "Invitations", state: "later", date: "2026-11-01" }, { publicId: "c", title: "The big day", state: "later", date: "2027-03-20" }, { publicId: "d", title: "Photographer", state: "later" }];
+  for (const items of [[], [plan[2]], plan]) for (const viewer of ["owner", "guest"]) for (const audienceKind of ["module", "couple", "class"]) {
+    const html = render(dto(items, { audienceKind }), { options: { viewer, hiddenCount: 1 } });
+    assert.doesNotMatch(html, /milestone/i, `${viewer} ${audienceKind} ${items.length}`);
+  }
+  const owner = render(dto([plan[2]]), { options: { viewer: "owner" } });
+  assert.match(owner, /0 of 1 date done/); assert.match(owner, /The big day is the only date\./);
+  assert.match(owner, /Guests see the dates on this page\./); assert.match(owner, /aria-label="Dates done"/);
+});
+
+test("the focused field draws one ring: the pill's, never the input's as well", () => {
+  assert.match(css, /\.m4 \.field > input:focus-visible \{ outline: none; \}/);
+  assert.match(css, /\.field:has\(> input:focus\) \{[^}]*box-shadow/);
+  assert.doesNotMatch(css, /\.field:focus-within/);
+  // High contrast drops shadows, so the ring is an outline there.
+  assert.match(css.slice(css.indexOf("@media (forced-colors: active)")), /\.field:has\(> input:focus\) \{ outline: 2px solid Highlight/);
 });
 
 test("reduced-motion block lists the new classes", () => {

@@ -30,7 +30,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import type { EffectiveNode } from "@/modules/timeline/server/db/timeline-queries";
-import { clusterLabel, diamondLabel, isLate, runwayRange } from "@/modules/timeline/lib/plan-view";
+import { clusterLabel, diamondLabel, isLate, planGroupKey, runwayRange } from "@/modules/timeline/lib/plan-view";
 import { layoutRunway, type RunwayGroup } from "@/modules/timeline/lib/runway-labels";
 import {
   dayToX,
@@ -44,8 +44,8 @@ import styles from "./plan.module.css";
 
 type Tone = "done" | "next" | "late" | "key" | "upcoming";
 
-function toneOf(node: EffectiveNode, todayIso: string, nextId: string | null, keyId: string | null): Tone {
-  if (node.audienceState === "covered") return "done";
+function toneOf(node: EffectiveNode, todayIso: string, nextId: string | null, keyId: string | null, passedIsDone: boolean): Tone {
+  if (planGroupKey(node, todayIso, passedIsDone) === "done") return "done";
   if (node.id === nextId) return "next";
   if (isLate(node, todayIso)) return "late";
   if (node.id === keyId) return "key";
@@ -64,6 +64,8 @@ export const PlanRunway = forwardRef<
   {
     nodes: readonly EffectiveNode[];
     todayIso: string;
+    /** A date behind today counts as done on this plan. */
+    passedIsDone?: boolean;
     selectedId: string | null;
     hoverId: string | null;
     nextId: string | null;
@@ -77,7 +79,7 @@ export const PlanRunway = forwardRef<
     onRedate: (node: EffectiveNode, day: string) => void;
   }
 >(function PlanRunway(
-  { nodes, todayIso, selectedId, hoverId, nextId, keyId, canEdit, phone, counts, next, onSelect, onHover, onRedate },
+  { nodes, todayIso, passedIsDone = false, selectedId, hoverId, nextId, keyId, canEdit, phone, counts, next, onSelect, onHover, onRedate },
   ref,
 ) {
   const canvasRef = useRef<TimelineCanvasHandle>(null);
@@ -89,7 +91,7 @@ export const PlanRunway = forwardRef<
   const [drag, setDrag] = useState<{ id: string; from: string; day: string; startX: number; moved: boolean } | null>(null);
   const suppressClick = useRef(false);
 
-  const { range, folded, foldable } = runwayRange(nodes, todayIso, expanded);
+  const { range, folded, foldable } = runwayRange(nodes, todayIso, expanded, passedIsDone);
   const fit = !phone;
   const ppd = fit ? NOMINAL / range.days : PHONE_PPD;
   const W = range.days * ppd;
@@ -245,7 +247,7 @@ export const PlanRunway = forwardRef<
             type="button"
             className={styles.earlier}
             onClick={() => setExpanded(true)}
-            aria-label={`Show the earlier part of the plan: ${folded.length === 1 ? "1 milestone" : `${folded.length} milestones`} done`}
+            aria-label={`Show the earlier part of the plan: ${folded.length === 1 ? "1 date" : `${folded.length} dates`} done`}
           >
             <span className={styles.earlierMarks} aria-hidden="true">
               {folded.slice(-4).map((node) => (
@@ -296,7 +298,7 @@ export const PlanRunway = forwardRef<
           {groups.map((group) => {
             if (group.kind === "single") {
               const node = group.item;
-              const tone = toneOf(node, todayIso, nextId, keyId);
+              const tone = toneOf(node, todayIso, nextId, keyId, passedIsDone);
               const dragging = drag?.id === node.id && drag.moved;
               return (
                 <button
@@ -339,7 +341,7 @@ export const PlanRunway = forwardRef<
               );
             }
             const key = group.items.map((node) => node.id).join("|");
-            const tones = group.items.map((node) => toneOf(node, todayIso, nextId, keyId));
+            const tones = group.items.map((node) => toneOf(node, todayIso, nextId, keyId, passedIsDone));
             const tone = tones.includes("next") ? "next" : tones.includes("late") ? "late" : tones.every((t) => t === "done") ? "done" : undefined;
             const open = openCluster?.key === key;
             const label = clusterLabel(group.items, todayIso);
@@ -388,7 +390,7 @@ export const PlanRunway = forwardRef<
                           onSelect(node.id);
                         }}
                       >
-                        <span className={styles.clusterDiamond} data-tone={toneOf(node, todayIso, nextId, keyId)} aria-hidden="true" />
+                        <span className={styles.clusterDiamond} data-tone={toneOf(node, todayIso, nextId, keyId, passedIsDone)} aria-hidden="true" />
                         <span className={styles.clusterItemTitle}>{node.title}</span>
                         <span className={styles.clusterItemDate}>{formatShortDay(node.targetDate!, todayIso)}</span>
                       </button>

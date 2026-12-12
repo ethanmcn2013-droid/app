@@ -251,7 +251,7 @@ export function countUpcomingDates(rows: readonly HomeRow[], todayIso: string): 
     );
 }
 
-function launchFact(row: HomeRow, completions: readonly number[], dueThisWeek: number, lateTasks?: number): HomeLaunchFact | null {
+function launchFact(row: HomeRow, completions: readonly number[], dueThisWeek: number, lateTasks?: number, datesPartial = false): HomeLaunchFact | null {
   if (!row.target || !row.start || !row.statsKnown || row.status === "complete" || (row.sample && !isDemoMode())) return null;
   if (!isProjectId(row.id)) return null;
   return {
@@ -267,6 +267,7 @@ function launchFact(row: HomeRow, completions: readonly number[], dueThisWeek: n
     milestones: row.milestones.map((m) => ({ title: m.title, date: m.date, done: m.done })),
     // Counted over the whole list, not only the dates drawn on the card.
     lateDates: row.lateDates,
+    ...(datesPartial ? { datesPartial } : {}),
     dueThisWeek,
     // The same two facts Analytics judges by, so the chip and its answer agree.
     status: row.status,
@@ -402,7 +403,7 @@ export async function loadHomeBento(): Promise<HomeBento | null> {
     hasProjects: rows.length > 0,
     // Without the task read the countdown still stands on the Project's own counts.
     launches: rows
-      .map((row) => launchFact(row, facts?.completions.get(row.id) ?? [], facts?.dueThisWeek.get(row.id) ?? 0, facts?.lateTasks ? facts.lateTasks.get(row.id) ?? 0 : undefined))
+      .map((row) => launchFact(row, facts?.completions.get(row.id) ?? [], facts?.dueThisWeek.get(row.id) ?? 0, facts?.lateTasks ? facts.lateTasks.get(row.id) ?? 0 : undefined, datesPartial))
       .filter((l): l is HomeLaunchFact => l !== null),
     completions: facts ? [...facts.completions.values()].flat().filter((ms) => ms >= yearStart) : null,
     dueThisWeek: facts ? [...facts.dueThisWeek.values()].reduce((a, n) => a + n, 0) : null,

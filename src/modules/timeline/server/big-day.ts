@@ -24,12 +24,12 @@ export function bigDaySettings(
   planSlug: string,
   workspace: Readonly<{ name: string; templateId: string | null }>,
   presentation?: Parameters<typeof m4VariantOf>[0]["presentation"],
-): Readonly<{ nodeId: string; title: string }> {
+): Readonly<{ nodeId: string; title: string; kind: BigDayKind }> {
   const kind = m4VariantOf({
     audienceKind: defaultAudienceKind({ templateId: workspace.templateId }),
     presentation,
   });
-  return { nodeId: bigDayNodeId(planSlug), title: bigDayTitle(kind, workspace.name) };
+  return { nodeId: bigDayNodeId(planSlug), title: bigDayTitle(kind), kind };
 }
 
 const TITLE_LIMIT = 80;
@@ -37,17 +37,17 @@ const TITLE_LIMIT = 80;
 /**
  * What the big day is called when the owner has not named it. Never the
  * Project's name: the page already carries it, and "days until the big day"
- * reads as a sentence. The second argument is kept for callers and unused.
+ * reads as a sentence. Callers may still pass that name; it is ignored.
  */
-export function bigDayTitle(
+export const bigDayTitle: (
   kind: BigDayKind | null | undefined,
-  _projectName?: string,
-): string {
+  projectName?: string,
+) => string = (kind) => {
   if (kind === "wedding") return "The wedding day";
   if (kind === "launch") return "Opening day";
   if (kind === "school") return "Last day of term";
   return "The big day";
-}
+};
 
 export type EnsureBigDayResult = Readonly<{
   nodeId: string;
@@ -168,6 +168,13 @@ export type HealBigDayDeps = Readonly<{
     targetDate: string | null,
     title: string,
   ): Promise<EnsureBigDayResult>;
+  /**
+   * Finish a move of the big day that the target date could not follow when
+   * it was made (`finishBigDayMove`). `none` when there is nothing to finish.
+   */
+  finishMove?(
+    input: Readonly<{ workspaceSlug: string; planSlug: string; tasksWorkspaceId: string; targetDate: string }>,
+  ): Promise<"none" | "followed" | "failed">;
   archivedRefusal: string;
   revalidate(planSlug: string): void;
 }>;
@@ -216,6 +223,18 @@ export async function healBigDay(
   if (targetDate === undefined) return refuse("unavailable");
   if (targetDate === null) return { ok: true, changed: false };
 
+  const finished = await deps.finishMove?.({
+    workspaceSlug: workspace.slug,
+    planSlug,
+    tasksWorkspaceId: workspace.suiteWorkspaceId,
+    targetDate,
+  });
+  if (finished === "failed") return refuse("unavailable");
+  if (finished === "followed") {
+    deps.revalidate(planSlug);
+    return { ok: true, changed: true };
+  }
+
   const kind = KINDS.includes(variant as BigDayKind) ? variant : undefined;
   let result: EnsureBigDayResult;
   try {
@@ -223,7 +242,7 @@ export async function healBigDay(
       workspace.slug,
       planSlug,
       targetDate,
-      bigDayTitle(kind, workspace.name),
+      bigDayTitle(kind),
     );
   } catch {
     return refuse("unavailable");

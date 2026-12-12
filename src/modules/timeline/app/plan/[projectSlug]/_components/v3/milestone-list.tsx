@@ -37,6 +37,7 @@ export type ListRowActions = Readonly<{
 export function MilestoneList({
   nodes,
   todayIso,
+  passedIsDone = false,
   nextId,
   keyId,
   selectedId,
@@ -62,6 +63,8 @@ export function MilestoneList({
 }: {
   nodes: readonly EffectiveNode[];
   todayIso: string;
+  /** A date behind today counts as done on this plan. */
+  passedIsDone?: boolean;
   nextId: string | null;
   keyId: string | null;
   selectedId: string | null;
@@ -90,7 +93,7 @@ export function MilestoneList({
   const [dropId, setDropId] = useState<string | null>(null);
   const dragId = useRef<string | null>(null);
 
-  const groups = groupPlanNodes(nodes, todayIso);
+  const groups = groupPlanNodes(nodes, todayIso, passedIsDone);
   const shown = nodes.filter((node) => !node.hidden);
   const allHidden = nodes.length > 0 && shown.length === 0;
   const hasError = (id: string) => Object.values(fieldStatus[id] ?? {}).some((status) => status?.kind === "error");
@@ -101,7 +104,9 @@ export function MilestoneList({
   // list holds more.
   const cancelledCount = nodes.filter((node) => node.audienceState === "cancelled").length;
   const hiddenCount = nodes.filter((node) => node.hidden && node.audienceState !== "cancelled").length;
-  const activeCount = nodes.length - cancelledCount - hiddenCount;
+  // Not on the line yet, so not in "2 of 9": said on its own, as the header does.
+  const undatedCount = nodes.filter((node) => !node.hidden && !node.targetDate && node.audienceState !== "cancelled").length;
+  const activeCount = nodes.length - cancelledCount - hiddenCount - undatedCount;
 
   function toggle(key: PlanGroupKey) {
     setCollapsed((set) => {
@@ -170,7 +175,7 @@ export function MilestoneList({
             key={node.id}
             node={node}
             todayIso={todayIso}
-            tone={rowTone(node, todayIso, nextId, keyId)}
+            tone={rowTone(node, todayIso, nextId, keyId, passedIsDone)}
             isKey={node.id === keyId}
             selected={node.id === selectedId}
             current={node.id === currentId}
@@ -205,7 +210,8 @@ export function MilestoneList({
     <section className={styles.list} aria-labelledby="plan-milestones-title">
       <div className={styles.listHead}>
         <h2 id="plan-milestones-title" className={styles.listTitle}>
-          Milestones <span className={styles.listCount}>· {activeCount}</span>
+          Dates{activeCount > 0 || undatedCount === 0 ? <span className={styles.listCount}> · {activeCount}</span> : null}
+          {undatedCount > 0 ? <span className={styles.listCountNote}> · {undatedCount} with no day yet</span> : null}
           {hiddenCount > 0 ? <span className={styles.listCountNote}> · {hiddenCount} hidden</span> : null}
           {cancelledCount > 0 ? <span className={styles.listCountNote}> · {cancelledCount} not going ahead</span> : null}
         </h2>
@@ -222,7 +228,7 @@ export function MilestoneList({
               <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                 <path d="M8 3.5v9M3.5 8h9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
               </svg>
-              Add milestone
+              Add a date
               <Kbd className={styles.kbdInline}>N</Kbd>
             </button>
           ) : null}
@@ -267,7 +273,7 @@ export function MilestoneList({
       {allHidden ? (
         <div className={styles.notice}>
           <EyeOffIcon />
-          <p>Every milestone is hidden, so guests see an empty page.</p>
+          <p>Every date is hidden, so guests see an empty page.</p>
           {canEdit ? (
             <button type="button" className={`${styles.button} ${styles.small}`} onClick={onShowAll}>
               Show all
@@ -286,13 +292,13 @@ export function MilestoneList({
             {renderRows(group)}
             {canEdit && ADDABLE.has(group.key) ? (
               addAt === group.key ? (
-                composer(group.key === "undated" ? "Name a milestone" : undefined)
+                composer(group.key === "undated" ? "Name a date" : undefined)
               ) : group.key !== lastAddable ? null : (
                 <button type="button" className={styles.ghostRow} onClick={() => onOpenAdd(group.key)}>
                   <span className={styles.ghostPlus} aria-hidden="true">
                     +
                   </span>
-                  Add a milestone
+                  Add a date
                 </button>
               )
             ) : null}

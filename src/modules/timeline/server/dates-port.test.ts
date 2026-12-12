@@ -125,6 +125,7 @@ test("a big day the owner moved or undated says so; one that follows the target 
     await f.overlay({ nodeId: bigDayNodeId("plan"), source: "manual", manualTitle: "The wedding day", manualStatus: "next", manualTargetDate: "2026-10-03", dateOverride: encodePersistedDateOverride({ mode: "date", date: "2026-10-10" }) });
     const moved = (await effectiveDatesForWith(f.db, "clerk-orla", LIVE)).get("p-wedding")!;
     assert.equal(moved.bigDayMoved, true);
+    assert.equal(moved.bigDaySavedFor, "2026-10-03");
     assert.equal(moved.dates.find((row) => row.bigDay)?.date, "2026-10-10");
   } finally {
     f.close();

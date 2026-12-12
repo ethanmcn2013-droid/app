@@ -88,6 +88,7 @@ function bothVerdicts(standing: ProjectStanding, rows: readonly ProjectDateRow[]
       start: "2026-08-01", target: row.target!, total: row.total, complete: 0, completions: [],
       milestones: row.milestones.map((m) => ({ title: m.title, date: m.date, done: m.done })),
       lateDates: row.lateDates,
+      datesPartial: standing.datesPartial,
       dueThisWeek: 0,
       status: row.status,
       lateTasks: openTasks.filter((task) => task.due !== null && task.due < TODAY).length,
@@ -119,7 +120,7 @@ test("a late date that lives only on the Timeline makes both screens say not on 
   });
   const { answer, chip } = bothVerdicts(standing, rows, [{ id: "t-menu", due: "2026-10-20", isMilestone: true }]);
   assert.equal(chip.kind, "not-on-track");
-  assert.match(answer, /^Not on track\. The date Dress fitting is 5 days late\. Nothing is late\./);
+  assert.match(answer, /^Not on track\. The date Dress fitting is 5 days late\. No tasks are late\./);
 });
 
 test("a milestone the owner moved ahead on the Timeline is not a late date on either screen", async () => {
@@ -167,7 +168,7 @@ test("the reader's time zone decides the day: late in New York only once the day
   assert.equal((await at("America/New_York")).lateDates, 1);
 });
 
-test("a Timeline that cannot be read still counts the Tasks dates, as Home does", async () => {
+test("a Timeline that cannot be read never turns the Tasks dates into a verdict or a count", async () => {
   const local = await seeded([{ id: "t-walk", title: "Venue walk-through", isMilestone: true, dueAt: day("2026-09-15") }]);
   const down: Port = async () => {
     throw new Error("timeline down");
@@ -175,6 +176,19 @@ test("a Timeline that cannot be read still counts the Tasks dates, as Home does"
   const standing = await readProjectStandingWith(local.db, { workspaceId: "p-a", viewerId: "orla", timeZone: "UTC", now: NOW, timelineDates: reader(down) });
   assert.equal(standing.lateDates, 1);
   assert.equal(standing.status, "on-track");
+  // The owner may have ticked or moved that date on the Timeline, so neither screen calls it late.
+  assert.equal(standing.datesPartial, true);
+  const rows: ProjectDateRow[] = [{ id: "t-walk", title: "Venue walk-through", date: "2026-09-15", done: false }];
+  const { answer, chip } = bothVerdicts(standing, rows, [{ id: "t-open", due: "2026-10-20" }]);
+  assert.equal(chip.kind, "dates-missing");
+  assert.match(answer, /^Some dates couldn’t be loaded, so there is no way to tell\. No tasks are late\./);
+  assert.doesNotMatch(answer, /Venue walk-through|Not on track|On track so far/);
+  // What is known for sure is still said, with the gap named.
+  const late = bothVerdicts(standing, rows, [{ id: "t-open", due: "2026-10-01" }]);
+  assert.equal(late.chip.kind, "at-risk");
+  assert.match(late.answer, /^At risk\. Some dates couldn’t be loaded\. 1 task is late/);
+  const read = await readProjectStandingWith(local.db, { workspaceId: "p-a", viewerId: "orla", timeZone: "UTC", now: NOW, timelineDates: reader(noTimeline) });
+  assert.equal("datesPartial" in read, false);
 });
 
 test("a dates read that fails outright leaves the late dates out, never an error", async () => {
@@ -221,6 +235,29 @@ test("review: Analytics counts the same late dates its Home card does", async ()
     assert.equal(standing.lateDates, row.lateDates);
     assert.equal(standing.status, row.status);
     assert.equal(standing.targetDate, row.target);
+  } finally {
+    if (previous === undefined) delete process.env.SIGNAL_ACCESS_MODE;
+    else process.env.SIGNAL_ACCESS_MODE = previous;
+  }
+});
+
+test("review: Home's chip and the Analytics answer are the same verdict, end to end", async () => {
+  const previous = process.env.SIGNAL_ACCESS_MODE;
+  process.env.SIGNAL_ACCESS_MODE = "review";
+  try {
+    const [{ loadHomeBento }, { loadProjectAnalytics, loadProjectStanding }, { DEMO_WORKSPACE_ID }] = await Promise.all([
+      import("../home/home-bento-read"),
+      import("./project-analytics"),
+      import("../demo/tasks-demo"),
+    ]);
+    const home = await loadHomeBento();
+    const launch = home!.launches.find((item) => item.id === DEMO_WORKSPACE_ID)!;
+    assert.ok(launch, "the review Project is on Home");
+    const id = DEMO_WORKSPACE_ID as Parameters<typeof loadProjectStanding>[0];
+    const answer = answerText(
+      answerQuestion("shape", await loadProjectAnalytics(id, "12w"), { kind: "one", standing: await loadProjectStanding(id) }),
+    );
+    assert.ok(answer.startsWith(launch.standing.sentence), `Home says ${launch.standing.sentence} Analytics says ${answer}`);
   } finally {
     if (previous === undefined) delete process.env.SIGNAL_ACCESS_MODE;
     else process.env.SIGNAL_ACCESS_MODE = previous;

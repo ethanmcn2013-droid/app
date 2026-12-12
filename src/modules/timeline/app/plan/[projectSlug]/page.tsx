@@ -20,6 +20,7 @@ import { readBoundProjectArchiveState } from "@/modules/timeline/server/archived
 import { readSyncFreshness } from "@/modules/timeline/server/sync/sync-state";
 import { readProjectTargetDate } from "@/modules/timeline/server/sync/tasks-target-date";
 import { bigDaySettings, primaryPlanSlug } from "@/modules/timeline/server/big-day";
+import { bigDayOn, countedRowId, withBigDayRow } from "@/modules/timeline/lib/big-day-rows";
 import { readerTimeZone } from "@/modules/timeline/server/reader-time-zone";
 import { getOwnerAudiencePublications } from "@/modules/timeline/server/audience-timeline";
 import {
@@ -68,31 +69,52 @@ async function presentationFor(workspaceSlug: string, projectSlug: string) {
  * the settings tables are not there, so the editor never offers a field it
  * cannot save. Review reads its fixture and keeps edits on screen.
  */
-async function detailsFor(workspaceSlug: string, projectSlug: string, nodes: readonly EffectiveNode[], templateId: string | null) {
+async function detailsFor(
+  workspace: Parameters<typeof bigDaySettings>[1] & { slug: string },
+  projectSlug: string,
+  savedNodes: readonly EffectiveNode[],
+  /** The Project's target date, on its own plan only. */
+  targetDate: string | null,
+) {
+  const { slug: workspaceSlug, templateId } = workspace;
+  // The big day as the plan's own page draws it: there from the first paint, saved or not.
+  const planOf = (presentation?: Master3ProjectSettings["presentation"], flagged: (id: string) => boolean = () => false) => {
+    const bigDay = targetDate ? bigDaySettings(projectSlug, workspace, presentation) : null;
+    const nodes = bigDay && targetDate
+      ? withBigDayRow(savedNodes, { ...bigDay, targetDate, workspaceSlug, planSlug: projectSlug })
+      : [...savedNodes];
+    return {
+      nodes,
+      bigDayKind: bigDay?.kind ?? null,
+      countedNodeId: countedRowId(nodes, flagged, bigDay && targetDate ? bigDayOn(nodes, bigDay.nodeId, targetDate) : null),
+    };
+  };
   // How the plan counts, by the one rule its own page uses. Unreadable settings leave the plan's kind to decide.
   const audienceKind = defaultAudienceKind({ templateId });
   let settings: Master3ProjectSettings | undefined;
   if (isDemoMode()) settings = demoProjectPresentation(projectSlug);
   else {
     try {
-      if (!(await master3Settings.available())) return { initialDetails: null, finalNodeId: null, passedIsDone: passedIsDoneFor({ audienceKind }) };
+      if (!(await master3Settings.available())) return { ...planOf(), initialDetails: null, finalNodeId: null, passedIsDone: passedIsDoneFor({ audienceKind }) };
       settings = await master3Settings.project(workspaceSlug, projectSlug);
     } catch {
-      return { initialDetails: null, finalNodeId: null, passedIsDone: passedIsDoneFor({ audienceKind }) };
+      return { ...planOf(), initialDetails: null, finalNodeId: null, passedIsDone: passedIsDoneFor({ audienceKind }) };
     }
   }
   const items = settings?.items ?? {};
+  const plan = planOf(settings?.presentation, (id) => Boolean(items[id]?.final));
+  const { nodes } = plan;
   const initialDetails = Object.fromEntries(
     nodes.map((node) => [node.id, { time: items[node.id]?.time ?? null, place: items[node.id]?.place ?? null, note: items[node.id]?.note ?? null, forYou: items[node.id]?.forYou === true }]),
   );
-  const flagged = nodes.find((node) => items[node.id]?.final);
   const lastDated = nodes
     .filter((node) => !node.hidden && node.audienceState !== "cancelled" && node.targetDate)
     .sort((a, b) => (a.targetDate! < b.targetDate! ? -1 : a.targetDate! > b.targetDate! ? 1 : 0))
     .at(-1);
   return {
+    ...plan,
     initialDetails,
-    finalNodeId: (flagged ?? lastDated)?.id ?? null,
+    finalNodeId: plan.countedNodeId ?? lastDated?.id ?? null,
     passedIsDone: passedIsDoneFor({ audienceKind, presentation: settings?.presentation }),
   };
 }
@@ -216,8 +238,14 @@ export default async function TimelineProjectPage({
   // One clock: review reads the pinned suite calendar frame; production reads
   // the request clock at this boundary only.
   const now = isDemoMode() ? new Date(PINNED_REVIEW_CALENDAR_FRAME.nowIso) : new Date();
-  const todayIso = isDemoMode() ? PINNED_REVIEW_CALENDAR_FRAME.today : now.toISOString().slice(0, 10);
-  const [effectiveNodes, publications, syncFreshness, otherProjects] = await Promise.all([
+  // The Project's target date is the big day. Only the Project's own plan
+  // counts to it; unset or unreadable leaves the last dated row, as before.
+  const bigDayProjectId =
+    !isDemoMode() && primaryPlanSlug(projects, suiteProjectId) === project.slug ? suiteProjectId : null;
+  const [timeZone, targetDate, effectiveNodes, publications, syncFreshness, otherProjects] = await Promise.all([
+    // Review keeps its pinned frame; a real reader gets today in their own zone, as on the Project page.
+    isDemoMode() ? null : readerTimeZone(),
+    bigDayProjectId ? readProjectTargetDate(userId, bigDayProjectId) : null,
     getEffectiveNodesForWorkspace(workspace.slug),
     getOwnerAudiencePublications(workspace.slug),
     // Read-through freshness: the loader READS the persisted state; the
@@ -228,6 +256,7 @@ export default async function TimelineProjectPage({
     }),
     otherProjectsFor(suiteProjectId),
   ]);
+  const todayIso = timeZone ? calendarDateInTimeZone(now, timeZone) : PINNED_REVIEW_CALENDAR_FRAME.today;
   const projectNodes = effectiveNodes.filter((node) => node.projectSlug === project.slug);
   // One selection rule for the whole surface: the header, Preview and Share
   // all mean the same publication.
@@ -279,16 +308,9 @@ export default async function TimelineProjectPage({
   );
 
   if (!editing) {
-    // The Project's target date is the big day. Only the Project's own plan
-    // counts to it; unset or unreadable leaves the last dated row, as before.
-    const bigDayProjectId =
-      !isDemoMode() && primaryPlanSlug(projects, suiteProjectId) === project.slug ? suiteProjectId : null;
-    const [{ settings: presentationSettings, updatedAt: settingsUpdatedAt }, followers, targetDate, timeZone] = await Promise.all([
+    const [{ settings: presentationSettings, updatedAt: settingsUpdatedAt }, followers] = await Promise.all([
       presentationFor(workspace.slug, project.slug),
       followersFor(userId, workspace.slug, latestPublication?.state === "published" ? latestPublication.id : null),
-      bigDayProjectId ? readProjectTargetDate(userId, bigDayProjectId) : null,
-      // Review keeps its pinned frame; a real reader gets today in their own zone, as on the Project page.
-      isDemoMode() ? null : readerTimeZone(),
     ]);
     const dto = ownerProjectToTimelineDto({
       project,
@@ -344,11 +366,16 @@ export default async function TimelineProjectPage({
     );
   }
 
-  const { initialDetails, finalNodeId, passedIsDone } = await detailsFor(workspace.slug, project.slug, projectNodes, workspace.templateId);
+  const { nodes: planNodes, bigDayKind, countedNodeId, initialDetails, finalNodeId, passedIsDone } = await detailsFor(
+    workspace,
+    project.slug,
+    projectNodes,
+    targetDate ?? null,
+  );
   return (
     <div data-timeline-module className="flex min-h-0 w-full flex-1 flex-col">
       <PlanSurface
-        initialNodes={projectNodes}
+        initialNodes={planNodes}
         workspaceSlug={workspace.slug}
         projectSlug={project.slug}
         planName={project.name}
@@ -390,6 +417,8 @@ export default async function TimelineProjectPage({
         doneHref={viewHref}
         initialDetails={initialDetails}
         finalNodeId={finalNodeId}
+        countedNodeId={countedNodeId}
+        healBigDay={!archived && workspace.ownerUserId === userId ? bigDayKind : null}
         passedIsDone={passedIsDone}
       />
     </div>

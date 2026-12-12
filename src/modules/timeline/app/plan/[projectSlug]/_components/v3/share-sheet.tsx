@@ -247,7 +247,7 @@ export function ShareSheet({
   const hero = minted
     ? { title: "Your new link is ready", body: "Copy it now. For your privacy we don’t keep it, so this page can’t show it again." }
     : kind === "private"
-      ? { title: "Only people in this project can see this plan.", body: "Pick which milestones guests see, then publish to make a link." }
+      ? { title: "Only people in this project can see this plan.", body: "Pick which dates guests see, then publish to make a link." }
       : kind === "draft"
         ? { title: "Ready to share, not live yet.", body: "Publishing makes the link in the same step. Copy it when it appears." }
         : kind === "live" && publication

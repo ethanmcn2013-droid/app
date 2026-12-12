@@ -101,7 +101,7 @@ export function PlanStatusLine({
       </button>
       {driftCount > 0 && onJumpToDrift ? (
         <button type="button" className={styles.driftCounter} onClick={onJumpToDrift}>
-          {driftCount === 1 ? "1 milestone changed in Tasks" : `${driftCount} milestones changed in Tasks`}
+          {driftCount === 1 ? "1 date changed in Tasks" : `${driftCount} dates changed in Tasks`}
         </button>
       ) : null}
       {mode === "sync" ? (

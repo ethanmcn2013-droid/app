@@ -128,7 +128,12 @@ export async function readProjectStandingWith(database: Database, input: Project
       new Map([[workspaceId, owned.targetDate]]),
       { today },
     );
-    return { ...owned, ...lateDatesOf(dates.rowsByProject.get(workspaceId) ?? [], today) };
+    return {
+      ...owned,
+      ...lateDatesOf(dates.rowsByProject.get(workspaceId) ?? [], today),
+      // Tasks rows alone can call a date late that the owner has ticked on the Timeline.
+      ...(dates.complete ? {} : { datesPartial: true }),
+    };
   } catch {
     return owned;
   }

@@ -16,7 +16,7 @@
 import Link from "next/link";
 import { memo, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { EffectiveNode } from "@/modules/timeline/server/db/timeline-queries";
-import { isLate, planGroupKey, rowDate } from "@/modules/timeline/lib/plan-view";
+import { planGroupKey, rowDate } from "@/modules/timeline/lib/plan-view";
 import { formatShortDay } from "@/lib/projects/project-portfolio-scale";
 import { RowMenuButton } from "@/components/app/portfolio/row-menu";
 import { FlagGlyph } from "@/components/app/portfolio/timeline-ui";
@@ -24,11 +24,17 @@ import styles from "./plan.module.css";
 
 export type RowTone = "done" | "next" | "late" | "key" | "cancelled" | "upcoming";
 
-export function rowTone(node: EffectiveNode, todayIso: string, nextId: string | null, keyId: string | null): RowTone {
-  if (node.audienceState === "covered") return "done";
-  if (node.audienceState === "cancelled") return "cancelled";
+export function rowTone(
+  node: EffectiveNode,
+  todayIso: string,
+  nextId: string | null,
+  keyId: string | null,
+  passedIsDone = false,
+): RowTone {
+  const group = planGroupKey(node, todayIso, passedIsDone);
+  if (group === "done" || group === "cancelled") return group;
   if (node.id === nextId) return "next";
-  if (isLate(node, todayIso)) return "late";
+  if (group === "late") return "late";
   if (node.id === keyId) return "key";
   return "upcoming";
 }
@@ -118,9 +124,8 @@ export const MilestoneRow = memo(function MilestoneRow({
   taskHref?: string | null;
 }) {
   const { date, relative } = rowDate(node, todayIso);
-  const late = isLate(node, todayIso);
+  const late = tone === "late";
   const dateSetHere = node.dateOverrideMode === "date";
-  const group = planGroupKey(node);
   const dateDrift =
     node.driftDetected && node.dateOverrideMode === "date" && node.sourceTargetDate && node.sourceTargetDate !== node.targetDate;
   const labelBits = [
@@ -142,8 +147,8 @@ export const MilestoneRow = memo(function MilestoneRow({
       data-selected={selected ? "" : undefined}
       data-hovered={hovered ? "" : undefined}
       data-hidden={node.hidden ? "" : undefined}
-      data-settled-state={group === "done" ? "" : undefined}
-      data-cancelled={group === "cancelled" ? "" : undefined}
+      data-settled-state={tone === "done" ? "" : undefined}
+      data-cancelled={tone === "cancelled" ? "" : undefined}
       data-settled={settled ? "" : undefined}
       data-drop={dropTarget ? "" : undefined}
       onPointerEnter={() => onHover(node.id)}

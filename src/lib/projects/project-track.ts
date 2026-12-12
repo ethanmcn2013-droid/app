@@ -19,6 +19,11 @@ export type TrackFacts = Readonly<{
   today: string;
   /** Dates not done whose day has passed. */
   lateDates: number;
+  /**
+   * The Project's dates could not all be read. The late ones are then not
+   * counted, and nothing calmer than what is known for sure is claimed.
+   */
+  datesPartial?: boolean;
   /** Open tasks past their due day. */
   lateTasks: number;
   openTasks: number;
@@ -26,7 +31,7 @@ export type TrackFacts = Readonly<{
   datedOpenTasks: number;
 }>;
 
-export type TrackKind = "complete" | "paused" | "not-on-track" | "at-risk" | "no-open-work" | "no-dates" | "on-track";
+export type TrackKind = "complete" | "paused" | "not-on-track" | "at-risk" | "no-open-work" | "no-dates" | "dates-missing" | "on-track";
 
 export type TrackStanding = Readonly<{
   kind: TrackKind;
@@ -46,14 +51,16 @@ const WORDS: Readonly<Record<TrackKind, Readonly<{ sentence: string; short: stri
   "at-risk": { sentence: "At risk.", short: "At risk", tone: "risk" },
   "no-open-work": { sentence: "There is no open work to judge this by.", short: "No open work" },
   "no-dates": { sentence: "Nothing has a date yet, so there is no way to tell.", short: "No dates yet" },
+  "dates-missing": { sentence: "Some dates couldn’t be loaded, so there is no way to tell.", short: "Some dates missing" },
   "on-track": { sentence: "On track so far.", short: "On track" },
 };
 
 function kindOf(f: TrackFacts, targetPassed: boolean): TrackKind {
   if (f.status === "complete") return "complete";
   if (f.status === "paused") return "paused";
-  if (f.lateDates > 0 || targetPassed) return "not-on-track";
+  if ((f.lateDates > 0 && !f.datesPartial) || targetPassed) return "not-on-track";
   if (f.lateTasks > 0 || f.status === "at-risk") return "at-risk";
+  if (f.datesPartial) return "dates-missing";
   if (f.openTasks <= 0) return "no-open-work";
   // A target date still ahead is a date to judge by, even with no dated task.
   const targetAhead = f.targetDate !== null && !targetPassed;

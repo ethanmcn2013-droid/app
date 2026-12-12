@@ -88,7 +88,7 @@ test("the example in the field is never in the past, and reads back as itself", 
 test("the said day is drawn at once: a countdown, one mark, the final one", () => {
   const before = buildM4Model(empty(), { viewer: "owner" });
   assert.equal(before.empty, true);
-  const dto = withSaidDates(empty(), { title: bigDayName("wedding", "The plan"), date: "2027-06-14" }, []);
+  const dto = withSaidDates(empty(), { title: bigDayName("wedding"), date: "2027-06-14" }, []);
   const model = buildM4Model(dto, { viewer: "owner" });
   assert.equal(model.hero.big, "184");
   assert.equal(model.hero.sr, "184 days until the wedding day.");
@@ -111,11 +111,44 @@ test("drawn dates step aside when the plan carries them, so nothing shows twice"
 });
 
 test("the big day's name matches what the server saves", () => {
-  assert.equal(bigDayName("wedding", "x"), "The wedding day");
-  assert.equal(bigDayName("launch", "x"), "Opening day");
-  assert.equal(bigDayName("school", "x"), "Last day of term");
-  assert.equal(bigDayName("plain", " Two Sisters Coffee Cart "), "Two Sisters Coffee Cart");
-  assert.equal(bigDayName("plain", " "), "The big day");
+  assert.equal(bigDayName("wedding"), "The wedding day");
+  assert.equal(bigDayName("launch"), "Opening day");
+  assert.equal(bigDayName("school"), "Last day of term");
+  assert.equal(bigDayName("plain"), "The big day");
+  // The two lists live apart (one is server only), so hold them to each other.
+  const server = readFileSync(new URL("../../server/big-day.ts", import.meta.url), "utf8");
+  const titles = server.slice(server.indexOf("export const bigDayTitle"), server.indexOf("export type EnsureBigDayResult"));
+  for (const variant of ["wedding", "launch", "school", "plain"] as const) assert.ok(titles.includes(`return "${bigDayName(variant)}";`), variant);
+});
+
+test("the count reads as a sentence for every kind of project", () => {
+  const read = (variant: "wedding" | "launch" | "school" | "plain", date: string) => {
+    const base = empty(variant === "wedding" ? {} : { audienceKind: "module", ...(variant === "plain" ? {} : { presentation: { market: variant } }) });
+    return buildM4Model(withSaidDates(base, { title: bigDayName(variant), date }, []), { viewer: "owner" });
+  };
+  assert.equal(read("wedding", "2027-06-14").hero.sr, "184 days until the wedding day.");
+  assert.equal(read("launch", "2027-06-14").hero.sr, "184 days until opening day.");
+  assert.equal(read("school", "2027-06-14").hero.sr, "184 days until the last day of term.");
+  assert.equal(read("plain", "2027-06-14").hero.sr, "184 days until the big day.");
+  assert.equal(read("plain", "2026-12-13").hero.sr, "1 day until the big day.");
+  assert.equal(read("plain", TODAY).hero.sr, "Today is the big day.");
+  // On its own line it keeps its capital, and the page calls it a date.
+  const plain = read("plain", "2027-06-14");
+  assert.equal(plain.panel.label, "The big day · Monday");
+  assert.equal(plain.progress.text, "0 of 1 date done");
+  assert.equal(plain.band.kind === "doneLine" && plain.band.line, "The big day is the only date.");
+});
+
+test("the owner's page says it is shared only once it is", () => {
+  const eyebrow = (viewer: "owner" | "guest", shared: boolean, extra: Partial<AudienceTimelineDto> = {}) => buildM4Model(empty(extra), { viewer, shared }).eyebrow;
+  const launch: Partial<AudienceTimelineDto> = { audienceKind: "module", presentation: { market: "launch" } };
+  assert.equal(eyebrow("owner", false), "Your timeline");
+  assert.equal(eyebrow("owner", false, launch), "Your timeline");
+  assert.equal(eyebrow("owner", true), "A shared wedding timeline");
+  assert.equal(eyebrow("owner", true, launch), "A shared opening timeline");
+  // Guests never see "Your".
+  assert.equal(eyebrow("guest", false), "A shared wedding timeline");
+  assert.equal(eyebrow("guest", false, { audienceKind: "module" }), "A shared timeline");
 });
 
 test("suggestions leave the list once added, and none are left when all are", () => {

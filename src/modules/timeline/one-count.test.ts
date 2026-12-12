@@ -15,7 +15,7 @@ import { buildHomeBento } from "@/lib/home/home-bento";
 import { computeProjectAnalytics } from "@/lib/projects/project-analytics";
 import { projectPlan } from "@/lib/projects/project-page";
 import { AUDIENCE_TIMELINE_DTO_VERSION, type AudienceTimelineDto } from "@/modules/timeline/lib/audience-timeline";
-import { planCounts, planHeaderLine } from "@/modules/timeline/lib/plan-view";
+import { displayOrder, groupPlanNodes, isLate, planCounts, planHeaderLine, runwayRange } from "@/modules/timeline/lib/plan-view";
 import { buildM4Model, passedIsDoneFor } from "./components/m4/m4-model";
 
 const TODAY = "2026-07-16";
@@ -260,6 +260,24 @@ test("Timeline: the editor strip follows the same passed-is-done rule as Master 
   assert.equal(planCounts(nodes, { passedIsDone: true }).done, expected.done);
 });
 
+test("Timeline: where a passed date counts as done, the editor lists it as done and calls nothing late", () => {
+  const nodes = rows
+    .filter((row) => !row.hidden && !row.cancelled)
+    .map((row, index) => ({ id: row.id, title: row.title, hidden: false, audienceState: row.done ? "covered" : "later", targetDate: row.date, sortOrder: index })) as never as Parameters<typeof displayOrder>[0];
+  const keys = (passedIsDone: boolean) => groupPlanNodes(nodes, TODAY, passedIsDone).map((group) => `${group.key}:${group.nodes.length}`);
+  const passed = nodes.filter((node) => isLate(node, TODAY)).length;
+  assert.equal(passed, expected.passed);
+  assert.ok(keys(false).includes(`late:${expected.passed}`));
+  assert.ok(keys(true).includes(`done:${expected.done + expected.passed}`));
+  assert.ok(!keys(true).some((key) => key.startsWith("late:")));
+  assert.equal(nodes.filter((node) => isLate(node, TODAY, true)).length, 0);
+  assert.equal(displayOrder(nodes, TODAY, true).length, nodes.length);
+  // A finished past folds away; an open one behind today is never folded on other plans.
+  const old = [{ ...nodes[0]!, audienceState: "later", targetDate: "2026-03-01" }, { ...nodes[0]!, id: "ahead", audienceState: "later", targetDate: "2026-09-01" }] as never as typeof nodes;
+  assert.equal(runwayRange(old, TODAY, false).folded.length, 0);
+  assert.equal(runwayRange(old, TODAY, false, true).folded.length, 1);
+});
+
 test("Timeline: the editor header never says there are no dates while undated rows exist", () => {
   const undatedOnly = planCounts([
     { hidden: false, audienceState: "later", targetDate: null },
@@ -281,11 +299,59 @@ test("Timeline: the editor is wired to that rule and that line", async () => {
   const { fileURLToPath } = await import("node:url");
   const read = (relative: string) => readFileSync(fileURLToPath(new URL(relative, import.meta.url)), "utf8");
   const surface = read("./app/plan/[projectSlug]/_components/v3/plan-surface.tsx");
-  assert.match(surface, /planCounts\(nodes, \{ todayIso, passedIsDone: props\.passedIsDone \}\)/);
+  assert.match(surface, /planCounts\(nodes, \{ todayIso, passedIsDone \}\)/);
   const header = read("./app/plan/[projectSlug]/_components/v3/plan-header.tsx");
   assert.match(header, /\{planHeaderLine\(counts\)\}/);
   assert.doesNotMatch(header, /No milestones yet/);
   const page = read("./app/plan/[projectSlug]/page.tsx");
   assert.match(page, /passedIsDone: passedIsDoneFor\(\{ audienceKind, presentation: settings\?\.presentation \}\)/);
   assert.match(page, /passedIsDone=\{passedIsDone\}/);
+});
+
+// ── The editor and the plan's own page: one count and one big day ──────────
+
+test("Timeline: the editor counts and points at the same day as the plan's own page", async () => {
+  const { ownerProjectToTimelineDto } = await import("./lib/owner-artifact");
+  const { bigDayOn, countedRowId, withBigDayRow } = await import("./lib/big-day-rows");
+  const { keyDate } = await import("./lib/plan-view");
+  type Node = import("./server/db/timeline-queries").EffectiveNode;
+  const BIG = "manual:plan:big-day";
+  const node = (id: string, title: string, date: string | null, over: Partial<Node> = {}): Node => ({
+    id, title, projectSlug: "plan", workspaceSlug: "ws", status: "next", targetDate: date, sourceTargetDate: date, sortOrder: 1, lane: "Next",
+    audienceState: "next", sourceAudienceState: "next", audienceStateOverride: null, hidden: false, laneOverride: null, labelOverride: null,
+    dateOverride: null, dateOverrideMode: "inherit", source: "manual", driftDetected: false, updatedAt: new Date(NOW), ...over,
+  });
+  const notes = node("manual:plan:notes", "Thank-you notes", "2026-12-01");
+  const both = (nodes: Node[], target: string, finalId?: string) => {
+    const page = buildM4Model(
+      ownerProjectToTimelineDto({
+        project: { slug: "plan", name: "The plan" }, workspace: { ownerName: null, templateId: null }, nodes, now: new Date(NOW),
+        settings: { ownerDisplayLabel: null, readerTimeZone: "UTC", primaryDate: target, bigDay: { nodeId: BIG, title: "The big day" } },
+        ...(finalId ? { presentationSettings: { items: { [finalId]: { final: true } } } } : {}),
+      }),
+      { viewer: "owner" },
+    );
+    const rowsNow = withBigDayRow(nodes, { nodeId: BIG, title: "The big day", targetDate: target, workspaceSlug: "ws", planSlug: "plan" });
+    const key = keyDate(rowsNow, countedRowId(rowsNow, (id) => id === finalId, bigDayOn(rowsNow, BIG, target)));
+    const counts = planCounts(rowsNow, { todayIso: TODAY });
+    const final = page.marks.find((mark) => mark.isFinal)!;
+    return { page: [final.title, final.date, page.counts.done, page.counts.total], editor: [key?.title, key?.targetDate, counts.done, counts.active] };
+  };
+  const agree = (got: ReturnType<typeof both>, want: unknown[]) => {
+    assert.deepEqual(got.page, want);
+    assert.deepEqual(got.editor, want);
+  };
+  // Opened straight into the editor, before the big day has a row.
+  agree(both([], "2026-10-03"), ["The big day", "2026-10-03", 0, 1]);
+  // The target date, not the last row.
+  agree(both([node("w", "Wedding", "2026-10-03"), notes], "2026-10-03"), ["Wedding", "2026-10-03", 0, 2]);
+  // The target date changed since the row was saved.
+  agree(both([node(BIG, "The big day", "2026-10-03"), notes], "2026-10-10"), ["The big day", "2026-10-10", 0, 2]);
+  // The owner moved it and the target date has not caught up: still the big day, where they put it.
+  agree(
+    both([node(BIG, "The big day", "2026-10-10", { sourceTargetDate: "2026-10-03", dateOverride: "2026-10-10", dateOverrideMode: "date" }), notes], "2026-10-03"),
+    ["The big day", "2026-10-10", 0, 2],
+  );
+  // The owner's own final flag still comes first.
+  agree(both([node("w", "Wedding", "2026-10-03"), notes], "2026-10-03", notes.id), ["Thank-you notes", "2026-12-01", 0, 2]);
 });

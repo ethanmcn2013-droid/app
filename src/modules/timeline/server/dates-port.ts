@@ -55,6 +55,12 @@ export type TimelineDates = Readonly<{
    * row's date is then their word; otherwise it follows the target date.
    */
   bigDayMoved: boolean;
+  /**
+   * The target date that row was last saved against. When the Project's target
+   * date has changed since, the target date is the newer word and wins, which
+   * is also how the row is put right the next time the Timeline opens.
+   */
+  bigDaySavedFor?: string | null;
   /** The plan counts a date behind today as done (a school year, or the owner's setting). */
   passedIsDone: boolean;
 }>;
@@ -183,6 +189,7 @@ export async function effectiveDatesForWith(
       })),
       bigDay: !bigDayNode ? "none" : shown.includes(bigDayNode) ? "shown" : "hidden",
       bigDayMoved: Boolean(bigDayNode && bigDayNode.dateOverrideMode !== "inherit"),
+      bigDaySavedFor: bigDayNode?.sourceTargetDate ?? null,
       passedIsDone: passedIsDoneFor({
         audienceKind: defaultAudienceKind({ templateId: plan.templateId }),
         presentation: countRuleOf(countRules.find((row) => row.workspaceSlug === plan.workspaceSlug && row.planSlug === plan.planSlug)?.settings),
