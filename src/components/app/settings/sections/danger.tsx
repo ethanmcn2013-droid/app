@@ -181,8 +181,7 @@ export function DangerSection({
           description={
             <>
               Deletes every task, comment and activity in it. Members, billing
-              and the project itself stay. The starter pack stays cleared until
-              you pick one below.
+              and the project itself stay, with an empty board to start from.
               {!isOwner ? <GateNote /> : null}
             </>
           }
@@ -346,8 +345,8 @@ export function DangerSection({
           }
         >
           All tasks, comments and activity in {name} are deleted.
-          Members and billing are not affected. The starter pack resets so you
-          can pick a fresh one.
+          Members and billing are not affected. The project stays open, with an
+          empty board.
         </DialogBody>
       </Dialog>
 

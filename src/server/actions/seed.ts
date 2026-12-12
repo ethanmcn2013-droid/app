@@ -112,8 +112,9 @@ async function resolveSeedProject(
 }
 
 /** Delete the workspace task graph with durable attachment-byte custody.
- *  Resets `workspaces.activeDomain` to null but leaves the workspace row
- *  itself + members + entitlements intact. */
+ *  Leaves the workspace row, members and entitlements intact, and keeps
+ *  `workspaces.activeDomain`: a null domain means "never set up", so
+ *  resetting it sent a cleared Project back through /welcome. */
 export async function clearAllTasksAction(projectId?: string): Promise<Task[]> {
   const { projectId: ws, actorUserId } = await resolveSeedProject(
     projectId,
@@ -130,12 +131,7 @@ export async function clearAllTasksAction(projectId?: string): Promise<Task[]> {
       if (!grant.ok) throw new Error("That project isn’t available.");
       return replaceWorkspaceTaskGraphInTransaction(transaction, {
         workspaceId: ws,
-        replace: async (replacementTransaction) => {
-          await replacementTransaction
-            .update(workspaces)
-            .set({ activeDomain: null })
-            .where(eq(workspaces.id, ws));
-        },
+        replace: async () => {},
       });
     },
     { behavior: "immediate" },

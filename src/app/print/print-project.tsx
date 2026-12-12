@@ -37,6 +37,7 @@ import "server-only";
 
 import { redirect } from "next/navigation";
 import { isFirstRun } from "@/server/db/queries";
+import { firstRunSetupPath } from "@/server/projects/first-run-setup";
 import { resolveProjectForRoute } from "@/server/projects/route-authz";
 import { withActiveProject } from "@/lib/projects/project-url";
 import type { ProjectId } from "@/lib/projects/project-ref";
@@ -76,7 +77,7 @@ export async function gatePrintProject(
   // and now against the one actually requested. An uninitialized Project must
   // pick a starter before any view — including print — is meaningful.
   if (await isFirstRun(project.workspaceId)) {
-    redirect("/welcome");
+    redirect(await firstRunSetupPath(project.workspaceId));
   }
 
   return { kind: "ready", workspaceId: project.workspaceId };
