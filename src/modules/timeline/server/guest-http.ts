@@ -38,6 +38,53 @@ export async function handleTimelineGuestRequest(request:Request,token:string,op
  }});
  return createGuestHttpHandler({resolve:resolveAudienceTimeline,follow:service,managementExpiry:async share=>{const [{audienceShares},{eq,and}]=await Promise.all([import('./db/timeline-schema'),import('drizzle-orm')]);const row=(await db.select({expiresAt:audienceShares.expiresAt}).from(audienceShares).where(and(eq(audienceShares.tokenHash,guestDigest(share)),eq(audienceShares.state,'active'))).limit(1))[0];return row?(row.expiresAt??new Date(Date.now()+86400000)):null;},followAvailable:async()=>{if(!ready())return false;try{return await (await import('./master3-settings')).master3SchemaAvailable();}catch{return false;}}})(request,token,operation);
 }
+const photoNotFound = () => error('photo_unavailable', 'This photo is unavailable.', 404);
+/** Photos have their own, larger allowance: one page opens many, often from one shared connection. */
+async function guestPhotoAllowed(): Promise<boolean> {
+  const { checkRateLimit, getClientIp, isRedisConfigured } = await import('../lib/rate-limit');
+  return !isRedisConfigured() || (await checkRateLimit('audience-photo', await getClientIp(), 600, 60)).allowed;
+}
+/**
+ * One photo for a guest. `resolve` checks the link live, exactly as the page
+ * does, and the date must be on that page. Every refusal is the same 404, so
+ * the answer never says whether a private date or an old link exists.
+ */
+async function guestPhotoResponse(request: Request, publicId: string, size: string, resolve: () => Promise<AudienceTimelineDto | null>): Promise<Response> {
+  try {
+    const [{ isDemoMode }, { isPhotoSize }] = await Promise.all([import('@/lib/access-mode'), import('../lib/date-photo')]);
+    if (isDemoMode() || !isPhotoSize(size)) return photoNotFound();
+    if (!await guestPhotoAllowed()) return error('rate_limited', 'Too many requests. Try again later.', 429);
+    const dto = await resolve();
+    if (!dto || !dto.sections.some(section => section.items.some(item => item.publicId === publicId))) return photoNotFound();
+    const [{ findGuestPhoto }, { photoFileResponse }] = await Promise.all([import('./date-photos'), import('./photo-response')]);
+    const photo = await findGuestPhoto(dto.publicationId, publicId);
+    return (photo && await photoFileResponse(request, photo, size)) ?? photoNotFound();
+  } catch { return error('service_unavailable', 'This photo is unavailable right now.', 503); }
+}
+/** Photo for the page at /s/[token]. */
+export async function handleTimelineGuestPhoto(request: Request, token: string, publicId: string, size: string): Promise<Response> {
+  return guestPhotoResponse(request, publicId, size, async () => {
+    const [{ isAudienceTokenShape, hashAudienceToken }, { db }, { audienceShares }, { eq }, { resolveAudienceTimelineDigest }] = await Promise.all([import('../lib/audience-timeline'), import('./db/timeline-client'), import('./db/timeline-schema'), import('drizzle-orm'), import('./audience-timeline')]);
+    if (!isAudienceTokenShape(token)) return null;
+    const tokenHash = hashAudienceToken(token);
+    // Names the page only. Whether the link still works is the resolver's answer.
+    const [share] = await db.select({ publicationId: audienceShares.publicationId }).from(audienceShares).where(eq(audienceShares.tokenHash, tokenHash)).limit(1);
+    if (!share) return null;
+    const resolved = await resolveAudienceTimelineDigest(tokenHash, share.publicationId);
+    return resolved.kind === 'ok' ? resolved.dto : null;
+  });
+}
+/** Photo for the page a follower opens from an email. */
+export async function handleSignedGuestPhoto(request: Request, publicId: string, size: string): Promise<Response> {
+  return guestPhotoResponse(request, publicId, size, async () => {
+    const proof = new URL(request.url).searchParams.get('proof');
+    return proof ? (await resolveGuestSubscriber(proof, 'view'))?.dto ?? null : null;
+  });
+}
+/** Daily photo housekeeping. A storage or database fault here must not stop the reminders. */
+async function cleanupPhotos() {
+  try { return await (await import('./date-photos')).cleanupDatePhotos(); } catch { return null; }
+}
 /** Signed subscriber routes use the same live share policy; no raw share token is persisted. */
 export async function resolveGuestSubscriber(proof:string,purpose:'view'|'unsubscribe',allowUnsubscribed=false){
  if(!verifyGuestSubscriberProof(proof,process.env.TIMELINE_FOLLOW_SIGNING_SECRET,purpose))return null;
@@ -63,13 +110,13 @@ export async function handleGuestReminders(request:Request):Promise<Response>{
  const {createHash,timingSafeEqual}=await import('node:crypto');const expected=createHash('sha256').update('Bearer '+secret).digest(),actual=createHash('sha256').update(authorization).digest();if(!timingSafeEqual(expected,actual))return error('unauthorized','This request is unavailable.',401);
  if(!['GET','POST'].includes(request.method))return error('method_not_allowed','Use GET or POST.',405);
  try{
-  const [{db},{createGuestSubscriberLinks},{TIMELINE_PUBLIC_ORIGIN},{scheduleGuestReminders,dispatchDueGuestNotifications,createGuestNotificationTransport},{resolveAudienceTimelineDigest},{isDemoMode}]=await Promise.all([import('./db/timeline-client'),import('./guest-services'),import('@/lib/product-urls'),import('./guest-notifications'),import('./audience-timeline'),import('@/lib/access-mode')]);
+  const deadline=new Date(Date.now()+240_000);
+  const [{db},{cleanupGuestSubscriptions},{scheduleGuestReminders,drainGuestNotifications},{guestDelivery},{isDemoMode}]=await Promise.all([import('./db/timeline-client'),import('./guest-services'),import('./guest-notifications'),import('./guest-delivery'),import('@/lib/access-mode')]);
   if(isDemoMode())return error('delivery_unavailable','Reminder delivery is unavailable.',503);
-  const {cleanupGuestSubscriptions}=await import('./guest-services');const cleanup=await cleanupGuestSubscriptions(db);
-  if(!guestSigningAvailable(process.env.TIMELINE_FOLLOW_SIGNING_SECRET))return Response.json({ok:true,cleanup,deliveryConfigured:false},{headers});
-  const transport=await createGuestNotificationTransport();if(!transport.configured)return Response.json({ok:true,cleanup,deliveryConfigured:false},{headers});
-  const now=new Date(),scheduled=await scheduleGuestReminders(db,now),delivery=await dispatchDueGuestNotifications({database:db,transport,links:createGuestSubscriberLinks({secret:process.env.TIMELINE_FOLLOW_SIGNING_SECRET,origin:TIMELINE_PUBLIC_ORIGIN}),authorize:async({shareTokenHash,publicationId}:{shareTokenHash:string;publicationId:string})=>(await resolveAudienceTimelineDigest(shareTokenHash,publicationId)).kind==='ok',limit:20});
-  return Response.json({ok:true,cleanup,scheduled,delivery},{headers});
+  const cleanup=await cleanupGuestSubscriptions(db),photos=await cleanupPhotos();
+  const delivering=await guestDelivery();if(!delivering)return Response.json({ok:true,cleanup,photos,deliveryConfigured:false},{headers});
+  const scheduled=await scheduleGuestReminders(db),delivery=await drainGuestNotifications({...delivering,deadline});
+  return Response.json({ok:true,cleanup,photos,scheduled,delivery},{headers});
  }catch{return error('service_unavailable','Reminder delivery is unavailable right now.',503);}
 }
 /** Server composition helper: no network request and no private-preview fallback. */

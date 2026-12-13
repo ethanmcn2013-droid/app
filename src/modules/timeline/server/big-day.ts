@@ -91,6 +91,7 @@ export async function ensureBigDayRow(
       manualTargetDate: targetDate,
       dateOverrideMode: "inherit",
     });
+    await updateSharedPage({ workspaceSlug, projectSlug: planSlug, nodeIds: [nodeId] });
     return { nodeId, outcome: "redated" };
   }
 
@@ -112,7 +113,20 @@ export async function ensureBigDayRow(
     manualTargetDate: targetDate,
     dateOverrideMode: "inherit",
   });
+  await updateSharedPage({ workspaceSlug, projectSlug: planSlug, nodeIds: [nodeId], addToDraft: true });
   return { nodeId, outcome: "created" };
+}
+
+/**
+ * Guests who can see the big day see its new date. One just made also joins a
+ * page that has not been shared yet, and no other. The row is already saved,
+ * so a failure here is logged and the owner is shown the difference.
+ */
+async function updateSharedPage(
+  input: Parameters<typeof import("./shared-page")["sharedPageAfterSave"]>[0],
+): Promise<void> {
+  const { sharedPageAfterSave } = await import("@/modules/timeline/server/shared-page");
+  await sharedPageAfterSave(input);
 }
 
 /**

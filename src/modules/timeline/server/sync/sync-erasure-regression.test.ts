@@ -92,6 +92,15 @@ async function fixture(foreignKeys: boolean, legacy = false) {
   const queries = load<Queries>("../db/timeline-queries.ts", common);
   const sync = load<Sync>("./sync-state.ts", common);
   const target = load<typeof import("./sync-target")>("./sync-target.ts", common);
+  // The shared page is written through the same file, with its real modules.
+  const pageStore = { ...common, "./db/timeline-client": { db }, "./db/timeline-queries": queries };
+  const liveShare = load<typeof import("../live-share-schema")>("../live-share-schema.ts", pageStore);
+  const settings = load<typeof import("../master3-settings")>("../master3-settings.ts", pageStore);
+  const links = load<typeof import("../share-link-box")>("../share-link-box.ts", { ...pageStore, "./live-share-schema": liveShare });
+  const bigDay = load<typeof import("../big-day")>("../big-day.ts", { ...common, "@/modules/timeline/server/db/timeline-queries": queries });
+  const sharedPage = load<typeof import("../shared-page")>("../shared-page.ts", {
+    ...pageStore, "./master3-settings": settings, "./share-link-box": links, "./big-day": bigDay,
+  });
   const gdpr = { async eraseForUser(actor: string) {
     // Each attempt models a fresh request connection. A libSQL connection
     // whose BEGIN failed busy can itself retain a pending native statement;
@@ -116,6 +125,7 @@ async function fixture(foreignKeys: boolean, legacy = false) {
       "@/modules/timeline/server/auth": { requireUser: async () => "clerk-a" },
       "@/modules/timeline/server/db/timeline-queries": { ...queries, bindProjectToTasksWorkspace: options.bind ?? queries.bindProjectToTasksWorkspace },
       "@/modules/timeline/server/sync/sync-target": target,
+      "@/modules/timeline/server/shared-page": sharedPage,
       "@/modules/timeline/server/sync/sync-state": { ...sync, ensureSuiteProjectBinding: options.ensure ?? sync.ensureSuiteProjectBinding, acquireSyncLease: options.acquire ?? sync.acquireSyncLease },
       "@/modules/timeline/server/sync/tasks-workspace-context": { getCurrentTasksWorkspaceContext: async () => ({ kind: "member", context: { archivedAt: null } }) },
       "@/modules/timeline/server/sync/tasks-milestone-source": { makeMilestoneSyncSource: () => ({ getMilestonesForClerkId: async (actor: string, id: string) => {
@@ -362,3 +372,60 @@ for (const foreignKeys of [true, false]) {
     } finally { f.close(); }
   });
 }
+
+/** A page guests can open, holding the mirrored date as Tasks last had it, and one date that is no longer mirrored. */
+async function sharePage(f: Awaited<ReturnType<typeof fixture>>) {
+  await f.client.batch([
+    "INSERT INTO timeline_publications(id,workspace_slug,source_workspace_id,source_object_id,source_digest,label,audience_kind,timezone,state,last_updated_at,updated_at) VALUES ('page','a','tasks-a','plan:plan','digest','Synthetic','module','Europe/Dublin','published',1,1)",
+    "INSERT INTO timeline_publication_items(public_id,publication_id,title,calendar_date,state,source_relation,source_digest,updated_at) VALUES ('shown','page','Synthetic','2027-01-21','next','ms-current','digest',1),('left','page','Already gone','2027-01-02','next','ms-archived','digest',1)",
+  ], "write");
+  return async () => (await f.client.execute("SELECT public_id, title, calendar_date, updated_at FROM timeline_publication_items ORDER BY public_id")).rows.map((row) => ({ ...row }));
+}
+
+test("a refresh moves only the shared dates it changed; an unchanged one writes nothing to the page", async () => {
+  const f = await fixture(true);
+  try {
+    const items = await sharePage(f);
+    assert.ok("ok" in await f.action()("a", "plan"));
+    const [left, shown, ...rest] = await items();
+    assert.deepEqual(rest, [], "a refresh never adds a date to the page");
+    assert.deepEqual(left, { public_id: "left", title: "Already gone", calendar_date: "2027-01-02", updated_at: 1 });
+    assert.equal(shown.title, "Synthetic milestone");
+    assert.equal(shown.calendar_date, "2027-01-22");
+    assert.notEqual(shown.updated_at, 1);
+
+    const before = await f.hashes();
+    await f.client.execute("CREATE TRIGGER reject_page BEFORE UPDATE ON timeline_publications BEGIN SELECT RAISE(ABORT,'unexpected page write'); END");
+    const unchanged = await f.action()("a", "plan");
+    assert.ok("ok" in unchanged && unchanged.changed === false);
+    const after = await f.hashes();
+    for (const table of ["timeline_publications", "timeline_publication_items", "timeline_publication_presentation", "timeline_guest_deliveries"]) {
+      assert.equal(after[table], before[table], `${table} must not be written by an unchanged refresh`);
+    }
+  } finally { f.close(); }
+});
+
+test("a date guests have frozen stays frozen when a refresh does not change it", async () => {
+  const f = await fixture(true);
+  try {
+    const items = await sharePage(f);
+    await f.client.execute("UPDATE tasks SET title='Synthetic milestone', target_date='2027-01-22', status='next' WHERE id='ms-current'");
+    const before = await items();
+    const result = await f.action()("a", "plan");
+    assert.ok("ok" in result && result.changed);
+    assert.deepEqual(await items(), before, "the page still differs from the plan, and only the owner may settle that");
+  } finally { f.close(); }
+});
+
+test("a page that cannot be written never undoes or fails the refresh", async () => {
+  const f = await fixture(true);
+  try {
+    const items = await sharePage(f);
+    const before = await items();
+    await f.client.execute("CREATE TRIGGER reject_page BEFORE UPDATE ON timeline_publications BEGIN SELECT RAISE(ABORT,'synthetic page failure'); END");
+    const result = await f.action()("a", "plan");
+    assert.ok("ok" in result && result.changed);
+    assert.deepEqual(await items(), before, "the page is left whole");
+    assert.equal((await f.client.execute("SELECT target_date FROM tasks WHERE id='ms-current'")).rows[0].target_date, "2027-01-22");
+  } finally { f.close(); }
+});

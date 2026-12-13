@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, win32 } from "node:path";
@@ -11,6 +11,10 @@ import { drizzle } from "drizzle-orm/libsql";
 import { sql } from "drizzle-orm";
 import ts from "typescript";
 import * as schema from "./db/timeline-schema";
+
+// Photo files go to this checkout's git-ignored uploads folder, never a store.
+delete process.env.BLOB_READ_WRITE_TOKEN;
+delete process.env.VERCEL;
 
 const require = createRequire(import.meta.url);
 const { runTimelineMigrations } = require("../../../../scripts/db/timeline-migrate.mjs") as {
@@ -84,6 +88,8 @@ async function fixture(foreignKeys: boolean, legacy = false) {
         { sql: "INSERT INTO timeline_publication_presentation(publication_id,settings_json) VALUES (?,'{}')", args: [`pub-${slug}`] },
         { sql: "INSERT INTO timeline_guest_subscriptions(id,publication_id,share_token_hash,email,email_hash,state) VALUES (?,?,?,'synthetic@example.invalid',?,'confirmed')", args: [`guest-${slug}`, `pub-${slug}`, sha(["synthetic-share", slug]), sha(["synthetic-email", slug])] },
         { sql: "INSERT INTO timeline_guest_deliveries(id,subscription_id,publication_id,kind,dedupe_key,due_at) VALUES (?,?,?,'update',?,2000000000)", args: [`delivery-${slug}`, `guest-${slug}`, `pub-${slug}`, `dedupe-${slug}`] },
+        { sql: "INSERT INTO timeline_share_links(share_id,sealed_token) VALUES (?,'synthetic-sealed-copy')", args: [`share-${slug}`] },
+        { sql: "INSERT INTO timeline_guest_news(id,publication_id,node_id,kind,title) VALUES (?,?,?,'date','Synthetic news')", args: [`news-${slug}`, `pub-${slug}`, `task-${slug}`] },
         { sql: "INSERT INTO suite_project_bindings(tasks_workspace_id,timeline_workspace_slug,primary_timeline_slug,state,provenance) VALUES (?,?,'plan',?,'legacy_exact')", args: [`tasks-${slug}`, slug, state] },
         { sql: "INSERT INTO timeline_source_sync_state(tasks_workspace_id,timeline_workspace_slug,timeline_slug,status) VALUES (?,?,'plan','complete')", args: [`tasks-${slug}`, slug] },
       ] : []),
@@ -112,10 +118,11 @@ async function fixture(foreignKeys: boolean, legacy = false) {
     for (const table of tables) {
       const column = table === "workspaces" ? "slug"
         : ["suite_project_bindings", "timeline_source_sync_state"].includes(table) ? "timeline_workspace_slug"
-        : ["timeline_publication_items", "audience_shares", "audience_view_receipts", "timeline_publication_presentation", "timeline_guest_subscriptions", "timeline_guest_deliveries"].includes(table) ? "publication_id"
+        : ["timeline_publication_items", "audience_shares", "audience_view_receipts", "timeline_publication_presentation", "timeline_guest_subscriptions", "timeline_guest_deliveries", "timeline_guest_news"].includes(table) ? "publication_id"
+        : table === "timeline_share_links" ? "share_id"
         : "workspace_slug";
       const metadata = table === "signal_timeline_schema_migrations";
-      const where = bystanderOnly && !metadata ? ` WHERE ${column}='${column === "publication_id" ? "pub-b" : "b"}'` : "";
+      const where = bystanderOnly && !metadata ? ` WHERE ${column}='${column === "publication_id" ? "pub-b" : column === "share_id" ? "share-b" : "b"}'` : "";
       const rows = (await client.execute(`SELECT * FROM "${table}"${where}`)).rows;
       result[table] = { count: rows.length, sha256: sha(rows.map(r => JSON.stringify(r)).sort()) };
     }
@@ -126,14 +133,38 @@ async function fixture(foreignKeys: boolean, legacy = false) {
   } };
 }
 
+type Fixture = Awaited<ReturnType<typeof fixture>>;
+/** One ready photo for each workspace, with both of its files really on disk. */
+async function photoFiles(f: Fixture) {
+  const ids = new Map<string, string>();
+  const folder = (id: string) => join(process.cwd(), ".data", "uploads", "timeline-photos", id);
+  const path = (id: string, size: "large" | "small") => join(folder(id), `${size}.webp`);
+  for (const slug of ["a-active", "a-orphaned", "a-retired", "b"]) {
+    const id = randomUUID();
+    ids.set(slug, id);
+    mkdirSync(folder(id), { recursive: true });
+    for (const size of ["large", "small"] as const) writeFileSync(path(id, size), `${size} ${slug}`);
+    await f.client.execute({
+      sql: "INSERT INTO timeline_date_photos(id,workspace_slug,project_slug,node_id,state,width,height,bytes_large,bytes_small) VALUES (?,?,'plan',?,'ready',10,10,10,10)",
+      args: [id, slug, `task-${slug}`],
+    });
+  }
+  return {
+    id: (slug: string) => ids.get(slug)!,
+    path,
+    cleanup() { for (const id of ids.values()) rmSync(folder(id), { recursive: true, force: true }); },
+  };
+}
+
 for (const foreignKeys of [true, false]) {
   test(`Timeline erasure removes all owned children and binding states; bystander/idempotence/Clerk identity (FK ${foreignKeys})`, async () => {
     const f = await fixture(foreignKeys);
+    const stored = await photoFiles(f);
     try {
       assert.equal((await f.client.execute("PRAGMA foreign_key_check")).rows.length, 0);
       const before = await f.snapshot();
       const bystander = await f.snapshot(true);
-      assert.equal(Object.keys(before).length, 19, "normalized baseline, Master3 contact custody and owning ledger");
+      assert.equal(Object.keys(before).length, 22, "normalized baseline, Master3 contact custody, live share and owning ledger");
       assert.ok(Object.values(before).every(t => t.count > 0));
       assert.deepEqual(await f.gdpr.eraseForUser("tasks-a-active"), { ok: true });
       assert.deepEqual(await f.snapshot(), before, "a Tasks project id is not Timeline owner identity");
@@ -147,9 +178,10 @@ for (const foreignKeys of [true, false]) {
       if (exportedB.available) {
         assert.equal(exportedB.projectPresentation.length, 1);
         assert.equal(exportedB.publicationPresentation.length, 1);
+        assert.equal(exportedB.datePhotos.length, 1);
       }
       const exportHash = sha(exportedB);
-      assert.doesNotMatch(JSON.stringify(exportedB), /tokenHash|sessionHash|leaseToken|synthetic@example.invalid/);
+      assert.doesNotMatch(JSON.stringify(exportedB), /tokenHash|sessionHash|leaseToken|sealedToken|synthetic-sealed-copy|synthetic@example.invalid/);
       assert.deepEqual(await f.gdpr.eraseForUser("clerk-a"), { ok: true });
       assert.deepEqual(await f.snapshot(), bystander, "every table retains exactly the bystander's rows and migration ledger");
       assert.equal(sha(await f.gdpr.exportForUser("clerk-b")), exportHash);
@@ -158,7 +190,7 @@ for (const foreignKeys of [true, false]) {
       assert.deepEqual(await f.snapshot(), bystander);
       assert.equal((await f.client.execute("PRAGMA foreign_key_check")).rows.length, 0);
       assert.equal((await f.client.execute("PRAGMA integrity_check")).rows[0].integrity_check, "ok");
-    } finally { f.cleanup(); }
+    } finally { stored.cleanup(); f.cleanup(); }
   });
 
   test(`late Timeline delete failure rolls back all prior child sweeps and permits retry (FK ${foreignKeys})`, async () => {
@@ -223,6 +255,108 @@ test("partial normalized schema is not accepted as the pre-0001 compatibility mo
     assert.equal(sha((await f.client.execute("SELECT * FROM workspaces")).rows), before);
     assert.equal(Number((await f.client.execute("SELECT count(*) n FROM subtasks")).rows[0].n), 4);
   } finally { f.cleanup(); }
+});
+
+test("partial live share schema fails closed without deleting any owner data", async () => {
+  const f = await fixture(false);
+  try {
+    await f.client.execute("DROP TABLE timeline_date_photos");
+    const before = sha((await f.client.execute("SELECT * FROM workspaces")).rows);
+    const result = await f.gdpr.eraseForUser("clerk-a");
+    assert.equal(result.ok, false);
+    if (!result.ok) assert.match(result.error, /live share erasure schema is incomplete/);
+    assert.equal(sha((await f.client.execute("SELECT * FROM workspaces")).rows), before);
+    assert.equal(Number((await f.client.execute("SELECT count(*) n FROM timeline_share_links")).rows[0].n), 4);
+  } finally { f.cleanup(); }
+});
+
+test("erasure deletes stored photo files before anything else, keeps another owner's, and can be retried", async () => {
+  const f = await fixture(true);
+  const stored = await photoFiles(f);
+  try {
+    const [active, orphaned] = [stored.id("a-active"), stored.id("a-orphaned")];
+    const before = await f.snapshot();
+    const bystander = await f.snapshot(true);
+    // A folder where a file should be cannot be unlinked: a real storage failure.
+    rmSync(stored.path(orphaned, "large"));
+    mkdirSync(stored.path(orphaned, "large"));
+    const failed = await f.gdpr.eraseForUser("clerk-a");
+    assert.equal(failed.ok, false);
+    const { timeline_date_photos: photosAfter, ...restAfter } = await f.snapshot();
+    const { timeline_date_photos: photosBefore, ...restBefore } = before;
+    assert.deepEqual(restAfter, restBefore, "nothing else is erased while a file remains");
+    assert.equal(photosAfter.count, photosBefore.count, "every row is kept, so every file can still be found");
+    const states = (await f.client.execute("SELECT DISTINCT state FROM timeline_date_photos WHERE workspace_slug<>'b'")).rows;
+    assert.deepEqual(states.map(row => row.state), ["removing"], "none of them can be served any more");
+
+    rmSync(stored.path(orphaned, "large"), { recursive: true });
+    assert.deepEqual(await f.gdpr.eraseForUser("clerk-a"), { ok: true });
+    for (const id of [active, orphaned, stored.id("a-retired")]) {
+      for (const size of ["large", "small"] as const) assert.equal(existsSync(stored.path(id, size)), false);
+    }
+    assert.deepEqual(await f.snapshot(), bystander);
+    for (const size of ["large", "small"] as const) assert.equal(existsSync(stored.path(stored.id("b"), size)), true);
+  } finally { stored.cleanup(); f.cleanup(); }
+});
+
+test("a photo added while its owner is being erased stops the erasure instead of losing its files", async () => {
+  const f = await fixture(true);
+  const stored = await photoFiles(f);
+  try {
+    const before = await f.snapshot();
+    let transactions = 0;
+    const racing = new Proxy(f.db, {
+      get(target, property) {
+        if (property === "transaction") return async (operation: Parameters<Database["transaction"]>[0]) => {
+          // The second transaction is the sweep. Its files have just been deleted.
+          if (++transactions === 2) await f.client.execute({
+            sql: "INSERT INTO timeline_date_photos(id,workspace_slug,project_slug,node_id) VALUES (?,'a-active','plan','late')",
+            args: [randomUUID()],
+          });
+          return target.transaction(operation);
+        };
+        const value = Reflect.get(target, property);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const result = await load<typeof import("./timeline-gdpr")>("./timeline-gdpr.ts", racing).eraseForUser("clerk-a");
+    assert.equal(result.ok, false);
+    if (!result.ok) assert.match(result.error, /photo files must be erased/);
+    assert.equal((await f.snapshot()).workspaces.sha256, before.workspaces.sha256);
+    const bystander = await f.snapshot(true);
+    assert.deepEqual(await f.gdpr.eraseForUser("clerk-a"), { ok: true }, "the retry covers the late photo too");
+    assert.deepEqual(await f.snapshot(), bystander);
+  } finally { stored.cleanup(); f.cleanup(); }
+});
+
+test("an export carries the owner's photos, news and link dates, never a link or another owner's data", async () => {
+  const f = await fixture(true);
+  const stored = await photoFiles(f);
+  try {
+    const exported = await f.gdpr.exportForUser("clerk-a");
+    assert.ok(exported.available);
+    assert.deepEqual(exported.shareLinks.map(link => Object.keys(link).sort()), Array(3).fill(["createdAt", "shareId"]));
+    assert.deepEqual(exported.guestNews.map(news => news.id).sort(), ["news-a-active", "news-a-orphaned", "news-a-retired"]);
+    assert.equal(exported.datePhotos.length, 3);
+    for (const photo of exported.datePhotos) {
+      assert.equal(photo.id, stored.id(photo.workspaceSlug));
+      assert.equal(photo.file?.contentType, "image/webp");
+      assert.equal(Buffer.from(photo.file!.base64, "base64").toString(), `large ${photo.workspaceSlug}`);
+    }
+    assert.doesNotMatch(JSON.stringify(exported), /sealedToken|synthetic-sealed-copy/);
+    // One missing file must not cost the owner the rest of their export.
+    rmSync(stored.path(stored.id("a-active"), "large"));
+    const partial = await f.gdpr.exportForUser("clerk-a");
+    assert.ok(partial.available);
+    assert.deepEqual(partial.datePhotos.filter(photo => photo.file === null).map(photo => photo.workspaceSlug), ["a-active"]);
+
+    await f.client.execute("DROP TABLE timeline_date_photos");
+    assert.deepEqual(await f.gdpr.exportForUser("clerk-a"), { available: false, reason: "Timeline live share export schema is incomplete" });
+    await f.client.executeMultiple("DROP TABLE timeline_share_links; DROP TABLE timeline_guest_news;");
+    const early = await f.gdpr.exportForUser("clerk-a");
+    assert.ok(early.available, "an export still works before the migration");
+    assert.deepEqual([early.shareLinks, early.guestNews, early.datePhotos], [[], [], []]);
+  } finally { stored.cleanup(); f.cleanup(); }
 });
 
 test("partial Master3 schema fails closed without deleting any owner data", async () => {

@@ -1,4 +1,4 @@
-import { master3Settings, queueMaster3PublishedUpdate } from './master3-settings';
+import { master3Settings } from './master3-settings';
 import { validateMaster3ProjectSettings, type Master3Presentation, type Master3ItemPresentation } from '../lib/master3-presentation';
 import "server-only";
 
@@ -15,6 +15,10 @@ import {
   type AudienceKind,
 } from "@/modules/timeline/server/db/timeline-schema";
 import { db } from "@/modules/timeline/server/db/timeline-client";
+import { planPageSource, publicationProjectSlug } from "@/modules/timeline/app/audience/project-publications";
+import { guestPhotosForPublication } from "./date-photos";
+import { recordDateMoves } from "./guest-news";
+import { forgetStoppedLinks, mintShare } from "./share-link-box";
 import { revokeAudienceSharesInTransaction, unpublishAudiencePublicationInTransaction } from "./audience-revocation";
 import {
   assertOwnershipCovers,
@@ -36,7 +40,6 @@ import {
   calendarDateInTimeZone,
   digestSourceFields,
   freezeAudienceItem,
-  generateAudienceToken,
   hashAudienceToken,
   hashesEqual,
   isAudienceTokenShape,
@@ -95,6 +98,8 @@ export type AudienceOwnerPublication = Readonly<{
    * that sentence needs the date it went live, not the date it was touched.
    */
   publishedAt: Date | null;
+  /** When it was made. A plan's page is its newest publication. */
+  createdAt?: Date;
   qualifiedViewCount: number;
   lastQualifiedViewAt: Date | null;
   activeShareCount: number;
@@ -181,6 +186,10 @@ export async function connectSuiteWorkspace(
   return rows.length === 1;
 }
 
+/**
+ * Make a draft. It may start with no dates when it names its plan: nobody can
+ * open a draft, and publishing refuses an empty page.
+ */
 export async function createAudiencePublication(input: {
   workspaceSlug: string;
   projectSlug: string | null;
@@ -200,7 +209,9 @@ export async function createAudiencePublication(input: {
   const nodeMap = new Map(nodes.map((node) => [node.id, node]));
   const projectMap = new Map(projects.map((project) => [project.slug, project]));
   const uniqueIds = [...new Set(input.selectedSourceIds)];
-  if (uniqueIds.length === 0) throw new TypeError("Select at least one milestone");
+  if (uniqueIds.length === 0 && !(input.projectSlug && projectMap.has(input.projectSlug))) {
+    throw new TypeError("Select at least one date");
+  }
   if (uniqueIds.length > 100) throw new TypeError("An Audience Timeline can contain at most 100 items");
 
   const selectedNodes = uniqueIds.map((id) => {
@@ -209,7 +220,7 @@ export async function createAudiencePublication(input: {
     return node;
   });
   const selectedProjectSlugs = new Set(
-    selectedNodes.map((node) => node.projectSlug),
+    selectedNodes.length > 0 ? selectedNodes.map((node) => node.projectSlug) : [input.projectSlug!],
   );
   if (selectedProjectSlugs.size !== 1) {
     throw new TypeError(
@@ -264,7 +275,7 @@ export async function createAudiencePublication(input: {
       id: publicationId,
       workspaceSlug: input.workspaceSlug,
       sourceWorkspaceId: input.sourceAuthority.sourceWorkspaceId,
-      sourceObjectId: `selection:${publicationId}`,
+      sourceObjectId: planPageSource(projectSlug),
       sourceRevision: 1,
       sourceDigest: publicationDigest,
       label: input.label,
@@ -277,7 +288,7 @@ export async function createAudiencePublication(input: {
       lastUpdatedAt: now,
       updatedAt: now,
     });
-    await tx.insert(timelinePublicationItems).values(
+    if (frozen.length > 0) await tx.insert(timelinePublicationItems).values(
       frozen.map((item, index) => ({
         publicId: publicIds[index],
         publicationId,
@@ -318,6 +329,8 @@ export async function getOwnerAudiencePublications(
       state: timelinePublications.state,
       lastUpdatedAt: timelinePublications.lastUpdatedAt,
       publishedAt: timelinePublications.publishedAt,
+      createdAt: timelinePublications.createdAt,
+      sourceObjectId: timelinePublications.sourceObjectId,
       qualifiedViewCount: timelinePublications.qualifiedViewCount,
       lastQualifiedViewAt: timelinePublications.lastQualifiedViewAt,
     })
@@ -358,10 +371,15 @@ export async function getOwnerAudiencePublications(
   ]);
 
   const settingsByPublication=new Map(await Promise.all(publications.map(async publication=>[publication.id,await master3Settings.publication(publication.id)] as const)));
-  return publications.map((publication) => ({
+  const planOfNode = new Map((await getEffectiveNodesForWorkspace(workspaceSlug)).map((node) => [node.id, node.projectSlug]));
+  return publications.map(({ sourceObjectId, ...publication }) => ({
     ...(settingsByPublication.get(publication.id)?.presentation?{presentation:settingsByPublication.get(publication.id)!.presentation}:{}),
     ...publication,
-    projectSlug: null,
+    projectSlug: publicationProjectSlug(
+      sourceObjectId,
+      items.filter((item) => item.publicationId === publication.id).map((item) => item.sourceRelation),
+      planOfNode,
+    ),
     activeShareCount: activeShares.filter(
       (share) => share.publicationId === publication.id,
     ).length,
@@ -418,25 +436,25 @@ export async function publishAudiencePublication(
     throw new TypeError("Publication not found");
   }
   const expiresAt = expiresOn ? endOfCalendarDayInZone(expiresOn, timezone) : null;
-  const rawToken = generateAudienceToken();
-  const tokenHash = hashAudienceToken(rawToken);
   const now = new Date();
 
-  await db.transaction(async (tx) => {
-    const priorVersions = await tx
-      .select({ version: audienceShares.version })
-      .from(audienceShares)
-      .where(eq(audienceShares.publicationId, publicationId));
-    const nextVersion = Math.max(0, ...priorVersions.map((row) => row.version)) + 1;
-    await tx
-      .update(audienceShares)
-      .set({ state: "rotated", rotatedAt: now })
+  return db.transaction(async (tx) => {
+    const [page] = await tx
+      .select({ state: timelinePublications.state, unpublishedAt: timelinePublications.unpublishedAt })
+      .from(timelinePublications)
       .where(
         and(
-          eq(audienceShares.publicationId, publicationId),
-          eq(audienceShares.state, "active"),
+          eq(timelinePublications.id, publicationId),
+          eq(timelinePublications.workspaceSlug, workspaceSlug),
         ),
-      );
+      )
+      .limit(1);
+    const [anyDate] = await tx
+      .select({ publicId: timelinePublicationItems.publicId })
+      .from(timelinePublicationItems)
+      .where(eq(timelinePublicationItems.publicationId, publicationId))
+      .limit(1);
+    if (!anyDate) throw new TypeError("Choose at least one date guests can see, then share.");
     await tx
       .update(timelinePublications)
       .set({
@@ -456,20 +474,18 @@ export async function publishAudiencePublication(
       .update(timelinePublicationItems)
       .set({ publishedAt: now, unpublishedAt: null })
       .where(eq(timelinePublicationItems.publicationId, publicationId));
-    await tx.insert(audienceShares).values({
-      id: randomUUID(),
+    const { rawToken } = await mintShare(tx, {
       publicationId,
-      tokenHash,
-      state: "active",
-      version: nextVersion,
       expiresAt,
-      createdAt: now,
+      now,
+      replace: true,
+      returningSince: page?.state === "unpublished" ? page.unpublishedAt : null,
     });
-    await queueMaster3PublishedUpdate(tx,{publicationId,kind:'update',eventKey:`published:${Math.floor(now.getTime()/1000)}`,now});
-  });
-  return rawToken;
+    return rawToken;
+  }, { behavior: "immediate" });
 }
 
+/** Every earlier link stops, and the people following them move to the new one. */
 export async function rotateAudienceShare(
   publicationId: string,
   workspaceSlug: string,
@@ -480,50 +496,31 @@ export async function rotateAudienceShare(
     throw new TypeError("Publication not found");
   }
   const expiresAt = expiresOn ? endOfCalendarDayInZone(expiresOn, timezone) : null;
-  const rawToken = generateAudienceToken();
-  const tokenHash = hashAudienceToken(rawToken);
   const now = new Date();
-
-  await db.transaction(async (tx) => {
-    const versions = await tx
-      .select({ version: audienceShares.version })
-      .from(audienceShares)
-      .where(eq(audienceShares.publicationId, publicationId));
-    const nextVersion = Math.max(0, ...versions.map((row) => row.version)) + 1;
-    await tx
-      .update(audienceShares)
-      .set({ state: "rotated", rotatedAt: now })
-      .where(
-        and(
-          eq(audienceShares.publicationId, publicationId),
-          eq(audienceShares.state, "active"),
-        ),
-      );
-    await tx.insert(audienceShares).values({
-      id: randomUUID(),
-      publicationId,
-      tokenHash,
-      state: "active",
-      version: nextVersion,
-      expiresAt,
-      createdAt: now,
-    });
-  });
-  return rawToken;
+  return db.transaction(
+    async (tx) => (await mintShare(tx, { publicationId, expiresAt, now, replace: true })).rawToken,
+    { behavior: "immediate" },
+  );
 }
 
 export async function revokeAudienceShares(
   publicationId: string,
   workspaceSlug: string,
 ): Promise<void> {
-  await db.transaction(tx => revokeAudienceSharesInTransaction(tx, publicationId, workspaceSlug), { behavior: "immediate" });
+  await db.transaction(async tx => {
+    await revokeAudienceSharesInTransaction(tx, publicationId, workspaceSlug);
+    await forgetStoppedLinks(tx, publicationId);
+  }, { behavior: "immediate" });
 }
 
 export async function unpublishAudiencePublication(
   publicationId: string,
   workspaceSlug: string,
 ): Promise<void> {
-  await db.transaction(tx => unpublishAudiencePublicationInTransaction(tx, publicationId, workspaceSlug), { behavior: "immediate" });
+  await db.transaction(async tx => {
+    await unpublishAudiencePublicationInTransaction(tx, publicationId, workspaceSlug);
+    await forgetStoppedLinks(tx, publicationId);
+  }, { behavior: "immediate" });
 }
 
 export async function updateAudiencePublicationItem(input: {
@@ -539,7 +536,7 @@ export async function updateAudiencePublicationItem(input: {
   }
   const now = new Date();
   await db.transaction(async (tx) => {
-  const [previous]=await tx.select({title:timelinePublicationItems.title,date:timelinePublicationItems.calendarDate,state:timelinePublicationItems.state}).from(timelinePublicationItems).where(and(eq(timelinePublicationItems.publicId,input.publicId),eq(timelinePublicationItems.publicationId,input.publicationId))).limit(1);
+  const [previous]=await tx.select({nodeId:timelinePublicationItems.sourceRelation,date:timelinePublicationItems.calendarDate}).from(timelinePublicationItems).where(and(eq(timelinePublicationItems.publicId,input.publicId),eq(timelinePublicationItems.publicationId,input.publicationId))).limit(1);
   if(!previous)throw new TypeError('Milestone not found');
     await tx
       .update(timelinePublicationItems)
@@ -564,10 +561,12 @@ export async function updateAudiencePublicationItem(input: {
           eq(timelinePublications.workspaceSlug, input.workspaceSlug),
         ),
       );
-    if(previous.title!==input.title||previous.date!==input.calendarDate||previous.state!==input.state){
-      await queueMaster3PublishedUpdate(tx,{publicationId:input.publicationId,kind:previous.date!==input.calendarDate?'date_change':'update',eventKey:digestSourceFields({title:input.title,date:input.calendarDate,completionState:`${input.publicId}:${input.state}:${Math.floor(now.getTime()/1000)}`}),now});
+    if (previous.date !== input.calendarDate) {
+      await recordDateMoves(tx, input.publicationId, [
+        { nodeId: previous.nodeId, title: input.title, fromDate: previous.date, toDate: input.calendarDate },
+      ], now);
     }
-  });
+  }, { behavior: "immediate" });
 }
 
 /**
@@ -594,7 +593,7 @@ export async function setAudiencePrimaryDate(input: {
   const conceal = !input.primaryDate || !input.primaryDateLabel;
   const now = new Date();
   await db.transaction(async tx=>{
-  const [previous]=await tx.select({label:timelinePublications.primaryDateLabel,date:timelinePublications.primaryDate}).from(timelinePublications).where(and(eq(timelinePublications.id,input.publicationId),eq(timelinePublications.workspaceSlug,input.workspaceSlug))).limit(1);
+  const [previous]=await tx.select({id:timelinePublications.id}).from(timelinePublications).where(and(eq(timelinePublications.id,input.publicationId),eq(timelinePublications.workspaceSlug,input.workspaceSlug))).limit(1);
   if(!previous)throw new TypeError('Publication not found');
   await tx
     .update(timelinePublications)
@@ -610,7 +609,6 @@ export async function setAudiencePrimaryDate(input: {
         eq(timelinePublications.workspaceSlug, input.workspaceSlug),
       ),
     );
-  if(previous?.label!==(conceal?null:input.primaryDateLabel)||previous?.date!==(conceal?null:input.primaryDate))await queueMaster3PublishedUpdate(tx,{publicationId:input.publicationId,kind:'date_change',eventKey:digestSourceFields({title:conceal?'':input.primaryDateLabel!,date:conceal?null:input.primaryDate,completionState:`primary:${Math.floor(now.getTime()/1000)}`}),now});
   });
   return conceal ? "concealed" : "set";
 }
@@ -755,6 +753,7 @@ async function resolveAudienceTimelineByDigest(tokenHash: string, expectedPublic
     .orderBy(asc(timelinePublicationItems.sortOrder));
 
   const presentationSettings=await master3Settings.publication(publication.id);
+  const photos = await guestPhotosForPublication(publication.id);
   const timezone=validateIanaTimezone(presentationSettings?.presentation?.timezone??publication.timezone);
   const hasPresentation=Boolean(presentationSettings?.presentation)||Object.values(presentationSettings?.items??{}).some(item=>Boolean(item.time));
   const candidate = {
@@ -787,6 +786,7 @@ async function resolveAudienceTimelineByDigest(tokenHash: string, expectedPublic
           title: item.title,
           ...(item.date ? { date: item.date } : {}),
           state: item.state,
+          ...(photos.has(item.publicId) ? { photo: photos.get(item.publicId) } : {}),
         })),
     })).filter((section) => section.items.length > 0),
   };

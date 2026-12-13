@@ -250,6 +250,7 @@ export const TENANT_SURFACES = [
       "timelinePublicationItems",
       "audienceShares",
       "audienceViewReceipts",
+      "timelineDatePhotos",
     ],
     globalTables: {},
   },

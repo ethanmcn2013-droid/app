@@ -12,10 +12,11 @@
  * the calendar menu, the phone folds and the All dates dialog.
  */
 
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import type { AudienceTimelineDto } from "@/modules/timeline/lib/audience-timeline";
-import { buildM4Model, phoneRows, type M4Model, type M4Options } from "./m4-model";
-import { M4Rail, MarkDot, arrivalKey, sayKey } from "./m4-rail";
+import { buildM4Model, fDMY, parseDay, phoneRows, type M4Model, type M4Options } from "./m4-model";
+import { CARD_COPY, type OffTheLine } from "./m4-date-card-model";
+import { M4Rail, MarkDot, PrivateMark, RowButton, arrivalKey, sayKey, type OpenDate } from "./m4-rail";
 import { useCountIn } from "./use-count-in";
 import styles from "./m4.module.css";
 
@@ -68,8 +69,31 @@ export type M4TimelineProps = Readonly<{
   saidHere?: boolean;
   /** Owner only: dates added a moment ago (`date|title`), which pop in once. */
   fresh?: readonly string[];
+  /** Owner only: every date opens, from its mark or its row. Left out, the page only reads. */
+  onOpenDate?: ((id: string) => void) | null;
+  /** The date whose card is open. */
+  openDateId?: string | null;
+  /** Owner only: dates guests cannot see, marked with a lock. */
+  privateIds?: ReadonlySet<string>;
+  /** Owner only: "Add a date". Takes the place of Edit. */
+  onAddDate?: (() => void) | null;
+  /** The open card or "Add a date", drawn over the page. */
+  dateCard?: ReactNode;
+  /** Owner only: dates with no day, and removed ones with the way back, at the end of All dates. */
+  offTheLine?: Readonly<{ undated: readonly OffTheLine[]; removed: readonly OffTheLine[]; onPutBack: ((id: string) => void) | null }>;
+  /** What "Preview as a guest" draws: only the dates guests can see. Left out, it draws `dto`. */
+  guestDto?: AudienceTimelineDto;
 }>;
 
+const NO_IDS: ReadonlySet<string> = new Set();
+
+function PlusIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true" className={styles.icon}>
+      <path d="M12 5.5v13" /><path d="M5.5 12h13" />
+    </svg>
+  );
+}
 function CalendarIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={styles.icon}>
@@ -197,44 +221,86 @@ function CalendarMenu({ model, block, announce, icsHref: fileHref }: { model: M4
 }
 
 /** See all N dates: a modal list in date order. Focus starts on Close; Escape closes. */
-function AllDates({ model, onClose }: { model: M4Model; onClose: () => void }) {
+function AllDates({ model, dates, off, onClose }: { model: M4Model; dates?: OpenDate; off?: M4TimelineProps["offTheLine"]; onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
   useEffect(() => { closeRef.current?.focus(); }, []);
   const rowsPerCol = Math.ceil(model.marks.length / 2);
+  const heading = model.marks.length > 0 ? `All ${model.marks.length} ${model.marks.length === 1 ? model.noun.one : model.noun.many}` : "All dates";
+  // Opening a date closes the list: one thing at a time, and the card belongs to the line.
+  const opening = dates && { ...dates, open: (id: string) => { onClose(); dates.open(id); } };
+
+  const onKeyDown = (e: ReactKeyboardEvent) => {
+    if (e.key === "Escape") { e.preventDefault(); onClose(); }
+    if (e.key !== "Tab") return;
+    if (!dates) { e.preventDefault(); (document.activeElement === closeRef.current ? listRef.current : closeRef.current)?.focus(); return; }
+    const stops = [...(boxRef.current?.querySelectorAll<HTMLElement>("button") ?? [])];
+    if (document.activeElement !== (e.shiftKey ? stops[0] : stops.at(-1))) return;
+    e.preventDefault();
+    (e.shiftKey ? stops.at(-1) : stops[0])?.focus();
+  };
+
+  const list = (
+    <ol ref={listRef} tabIndex={dates ? undefined : 0} aria-label={`${heading}, in order`} className={styles.allList} style={{ gridTemplateRows: `repeat(${rowsPerCol}, 52px)` }}>
+      {model.marks.map((m) => {
+        const status = m.state === "done" ? model.doneWord : m.state === "passed" ? (m.forYou ? "Deadline passed" : "Passed") : m.isNext ? (m.state === "today" ? "Today" : "Next") : m.isFinal ? "Final" : m.forYou ? model.fyWord : m.key ? "Key date" : "";
+        const settled = m.state === "done" || m.state === "passed";
+        return (
+          <li key={m.id} className={styles.allRow}>
+            {opening ? <RowButton id={m.id} sr={m.sr} dates={opening} /> : <span className={styles.sr}>{status ? `${status}: ` : ""}{m.title}, {m.dateLong}.</span>}
+            <span aria-hidden="true" className={styles.allDate}>{m.dateLong.split(" ").slice(0, 1).join("").slice(0, 3)} {m.dateShort}</span>
+            <span aria-hidden="true" className={styles.allTitle} style={{ fontWeight: m.isNext || m.isFinal || (m.forYou && !settled) || (m.key && !settled) ? 600 : 400, color: settled ? "var(--m4-ink-2)" : "var(--m4-ink)" }}>{m.title}{dates?.privateIds.has(m.id) ? <PrivateMark /> : null}</span>
+            <span aria-hidden="true" className={styles.allStatus} style={{ color: settled ? "var(--m4-ink-3)" : m.isNext ? "var(--m4-accent)" : "var(--m4-ink)" }}>{status}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+
   return (
     <>
       <div className={styles.scrim} aria-hidden="true" onPointerDown={onClose} />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="m4-all-h"
-        className={styles.dialog}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") { e.preventDefault(); onClose(); }
-          if (e.key === "Tab") { e.preventDefault(); (document.activeElement === closeRef.current ? listRef.current : closeRef.current)?.focus(); }
-        }}
-      >
+      <div ref={boxRef} role="dialog" aria-modal="true" aria-labelledby="m4-all-h" className={styles.dialog} onKeyDown={onKeyDown}>
         <div className={styles.dialogHead}>
-          <h2 id="m4-all-h">All {model.marks.length} {model.noun.many}</h2>
+          <h2 id="m4-all-h">{heading}</h2>
           <button ref={closeRef} type="button" className={styles.close} onClick={onClose} aria-label="Close">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12" /><path d="M18 6L6 18" /></svg>
           </button>
         </div>
-        <ol ref={listRef} tabIndex={0} aria-label={`All ${model.marks.length} ${model.noun.many}, in order`} className={styles.allList} style={{ gridTemplateRows: `repeat(${rowsPerCol}, 52px)` }}>
-          {model.marks.map((m) => {
-            const status = m.state === "done" ? model.doneWord : m.state === "passed" ? (m.forYou ? "Deadline passed" : "Passed") : m.isNext ? (m.state === "today" ? "Today" : "Next") : m.isFinal ? "Final" : m.forYou ? model.fyWord : m.key ? "Key date" : "";
-            const settled = m.state === "done" || m.state === "passed";
-            return (
-              <li key={m.id} className={styles.allRow}>
-                <span className={styles.sr}>{status ? `${status}: ` : ""}{m.title}, {m.dateLong}.</span>
-                <span aria-hidden="true" className={styles.allDate}>{m.dateLong.split(" ").slice(0, 1).join("").slice(0, 3)} {m.dateShort}</span>
-                <span aria-hidden="true" className={styles.allTitle} style={{ fontWeight: m.isNext || m.isFinal || (m.forYou && !settled) || (m.key && !settled) ? 600 : 400, color: settled ? "var(--m4-ink-2)" : "var(--m4-ink)" }}>{m.title}</span>
-                <span aria-hidden="true" className={styles.allStatus} style={{ color: settled ? "var(--m4-ink-3)" : m.isNext ? "var(--m4-accent)" : "var(--m4-ink)" }}>{status}</span>
-              </li>
-            );
-          })}
-        </ol>
+        {dates && opening ? (
+          <div className={styles.allScroll}>
+            {model.marks.length > 0 ? list : null}
+            {off && off.undated.length > 0 ? (
+              <section className={styles.offLine} aria-labelledby="m4-undated-h">
+                <h3 id="m4-undated-h" className={styles.label}>{CARD_COPY.undatedHeading}</h3>
+                <ul>
+                  {off.undated.map((date) => (
+                    <li key={date.id} className={styles.offRow}>
+                      <RowButton id={date.id} sr={`${date.title}, no day yet.`} dates={opening} />
+                      <span aria-hidden="true">{date.title}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+            {off && off.removed.length > 0 ? (
+              <section className={styles.offLine} aria-labelledby="m4-removed-h">
+                <h3 id="m4-removed-h" className={styles.label}>{CARD_COPY.removedHeading}</h3>
+                <ul>
+                  {off.removed.map((date) => (
+                    <li key={date.id} className={styles.offRow}>
+                      <span>{date.title}{date.date ? <small>{fDMY(parseDay(date.date))}</small> : null}</span>
+                      {off.onPutBack ? (
+                        <button type="button" className={`${styles.btnOutline} ${styles.putBack}`} aria-label={`${CARD_COPY.putBack}: ${date.title}`} onClick={() => { off.onPutBack?.(date.id); closeRef.current?.focus(); }}>{CARD_COPY.putBack}</button>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+          </div>
+        ) : list}
       </div>
     </>
   );
@@ -344,7 +410,7 @@ function Progress({ model }: { model: M4Model }) {
   );
 }
 
-function Band({ model, onSeeAll }: { model: M4Model; onSeeAll: () => void }) {
+function Band({ model, onSeeAll, dates }: { model: M4Model; onSeeAll: () => void; dates?: OpenDate }) {
   const b = model.band;
   const hid = useId();
   if (b.kind === "none") return <div />;
@@ -364,13 +430,14 @@ function Band({ model, onSeeAll }: { model: M4Model; onSeeAll: () => void }) {
           <ul className={styles.rows}>
             {b.rows.map((r) => (
               <li key={r.id} className={styles.row}>
-                <span className={styles.sr}>{r.sr}</span>
+                {dates ? <RowButton id={r.id} sr={r.sr} dates={dates} /> : <span className={styles.sr}>{r.sr}</span>}
                 <span aria-hidden="true" className={styles.rowNum}><span>{r.num}</span><span>{r.unit}</span></span>
                 <span aria-hidden="true" style={{ minWidth: 0 }}>
                   <span className={styles.rowTitleLine}>
                     <span className={`${styles.rowTitle} ${r.isNext || r.forYou ? styles.rowStrong : ""}`}>{r.title}</span>
                     {r.isNext ? <span className={styles.tagNext}>Next</span> : null}
                     {r.forYou ? <span className={styles.tagFy}>{model.fyWord}</span> : null}
+                    {dates?.privateIds.has(r.id) ? <PrivateMark /> : null}
                   </span>
                   {r.detail || r.note ? (
                     <span className={styles.rowNote} style={r.forYou ? { color: "var(--m4-ink)" } : undefined}>{[r.detail, r.note].filter(Boolean).join(" · ")}</span>
@@ -397,7 +464,7 @@ function Band({ model, onSeeAll }: { model: M4Model; onSeeAll: () => void }) {
             ))}
           </ul>
         ) : null}
-        {b.dayNote ? <p className={styles.dayNote}>{b.dayNote}</p> : !b.plan.length ? <p className={styles.bandLine}>{model.viewer === "owner" ? "Add the start time and a note for the day in Edit." : "Details for the day will appear here."}</p> : null}
+        {b.dayNote ? <p className={styles.dayNote}>{b.dayNote}</p> : !b.plan.length ? <p className={styles.bandLine}>{model.viewer === "owner" ? "Open the date on the line to add the start time." : "Details for the day will appear here."}</p> : null}
       </section>
     );
   }
@@ -409,7 +476,7 @@ function Band({ model, onSeeAll }: { model: M4Model; onSeeAll: () => void }) {
   );
 }
 
-function OwnerColumn({ model }: { model: M4Model }) {
+function OwnerColumn({ model, off, onSeeAll }: { model: M4Model; off?: M4TimelineProps["offTheLine"]; onSeeAll?: () => void }) {
   const o = model.owner;
   const hid = useId();
   return (
@@ -422,6 +489,11 @@ function OwnerColumn({ model }: { model: M4Model }) {
       <p className={styles.ownerLine1}>{o.line1}</p>
       {o.line2 ? <p className={styles.ownerLine2}>{o.line2}</p> : null}
       {o.notes.length ? <ul className={styles.ownerNotes}>{o.notes.map((n) => <li key={n}>{n}</li>)}</ul> : null}
+      {off && onSeeAll && off.undated.length + off.removed.length > 0 ? (
+        <button type="button" className={`${styles.textButton} ${styles.link} ${styles.ownerOff}`} onClick={onSeeAll} aria-haspopup="dialog">
+          {off.undated.length === 0 ? CARD_COPY.removedHeading : off.removed.length === 0 ? "Dates with no day yet" : "Dates not on the line"}
+        </button>
+      ) : null}
     </section>
   );
 }
@@ -514,13 +586,13 @@ function Footer({ model, stack, href }: { model: M4Model; stack?: boolean; href?
   if (stack) return <footer className={styles.footerStack}><p style={{ margin: 0 }}>{mark}</p></footer>;
   return (
     <footer className={styles.footer}>
-      <p>{model.viewer === "owner" ? <span>Guests see the dates on this page. Your tasks and notes stay private.</span> : null}</p>
+      <p>{model.viewer === "owner" ? <span>Guests see only the dates you choose. Your tasks and notes stay private.</span> : null}</p>
       <p>{updated ? <><span>{updated}</span><span aria-hidden="true">·</span></> : null}{mark}</p>
     </footer>
   );
 }
 
-function StackList({ model, arrival, keyed, fresh }: { model: M4Model; arrival?: boolean; keyed?: boolean; fresh?: readonly string[] }) {
+function StackList({ model, arrival, keyed, fresh, dates }: { model: M4Model; arrival?: boolean; keyed?: boolean; fresh?: readonly string[]; dates?: OpenDate }) {
   const [showDone, setShowDone] = useState(false);
   const [showMore, setShowMore] = useState(false);
   const rows = phoneRows(model, showDone, showMore);
@@ -543,6 +615,7 @@ function StackList({ model, arrival, keyed, fresh }: { model: M4Model; arrival?:
           const nextDone = settledRow(i + 1);
           return (
             <li key={r.kind === "row" ? (keyed ? arrivalKey(model.marks, r.mark.index) : r.mark.id) : `${r.kind}-${i}`} className={`${styles.vrow} ${r.kind !== "row" ? "" : arrival && r.mark.isFinal ? styles.vrowIn : fresh?.includes(sayKey(r.mark)) ? styles.vrowAdd : ""}`}>
+              {dates && r.kind === "row" ? <RowButton id={r.mark.id} sr={r.mark.sr} dates={dates} /> : null}
               <span aria-hidden="true" className={styles.vdate}>{r.kind === "row" ? r.mark.dateShort : ""}</span>
               <span aria-hidden="true" className={styles.vmark}>
                 {i > 0 ? <span className={`${styles.vline} ${done ? styles.vlineDone : ""}`} style={{ top: 0, height: 22 }} /> : null}
@@ -565,16 +638,20 @@ function StackList({ model, arrival, keyed, fresh }: { model: M4Model; arrival?:
                   </span>
                 ) : (
                   <>
-                    <span className={styles.sr}>{r.mark.sr}</span>
+                    {dates ? null : <span className={styles.sr}>{r.mark.sr}</span>}
                     <span aria-hidden="true" className={styles.vtitleLine}>
                       <span className={styles.vtitle} style={{ fontWeight: r.mark.isNext || r.mark.isFinal || (r.mark.forYou && !done) ? 600 : 400, color: done && !r.mark.isFinal ? "var(--m4-ink-2)" : "var(--m4-ink)" }}>{r.mark.title}</span>
                       {r.mark.isNext ? <span className={styles.tagNext}>{r.mark.state === "today" ? "Today" : "Next"}</span> : null}
                       {r.mark.forYou && !done ? <span className={styles.tagFy}>{model.fyWord}</span> : null}
+                      {dates?.privateIds.has(r.mark.id) ? <PrivateMark /> : null}
                     </span>
                     {r.sub ? <span aria-hidden="true" className={styles.vsub} style={r.mark.forYou && !done ? { color: "var(--m4-ink)" } : undefined}>{r.sub}</span> : null}
                   </>
                 )}
               </span>
+              {dates && r.kind === "row" ? (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={styles.vgo}><path d="M9 6l6 6-6 6" /></svg>
+              ) : null}
             </li>
           );
         })}
@@ -583,12 +660,13 @@ function StackList({ model, arrival, keyed, fresh }: { model: M4Model; arrival?:
   );
 }
 
-function Stack({ model, announce, icsHref, follow, footerHref, privatePreview, action, suggestions, arrival, keyed, fresh }: { model: M4Model; announce: (msg: string) => void; icsHref?: string | null; follow?: ReactNode; footerHref?: string | null; privatePreview?: boolean; action?: ReactNode; suggestions?: ReactNode; arrival?: boolean; keyed?: boolean; fresh?: readonly string[] }) {
+function Stack({ model, announce, icsHref, follow, footerHref, privatePreview, action, suggestions, arrival, keyed, fresh, dates, onAddDate, off, onSeeAll }: { model: M4Model; announce: (msg: string) => void; icsHref?: string | null; follow?: ReactNode; footerHref?: string | null; privatePreview?: boolean; action?: ReactNode; suggestions?: ReactNode; arrival?: boolean; keyed?: boolean; fresh?: readonly string[]; dates?: OpenDate; onAddDate?: (() => void) | null; off?: M4TimelineProps["offTheLine"]; onSeeAll: () => void }) {
   const owner = model.viewer === "owner";
   const showPlanFirst = model.lastDays && !model.after;
   return (
     <div className={styles.stack}>
       <Hero model={model} stack action={action} arrival={arrival} />
+      {onAddDate ? <AddButton className={`${styles.btnBlock} ${styles.addBlock}`} onAdd={onAddDate} /> : null}
       {suggestions}
       {showPlanFirst ? (
         <section className={styles.card} aria-label="On the day">
@@ -604,7 +682,7 @@ function Stack({ model, announce, icsHref, follow, footerHref, privatePreview, a
           {model.panel.showCal && model.calendar ? <div style={{ marginTop: 20 }}><CalendarMenu model={model} block announce={announce} icsHref={icsHref} /></div> : null}
         </section>
       ) : null}
-      <StackList model={model} arrival={arrival} keyed={keyed} fresh={fresh} />
+      <StackList model={model} arrival={arrival} keyed={keyed} fresh={fresh} dates={dates} />
       {!model.after && !model.lastDays && model.counts.total > 0 ? (
         <section className={styles.card} aria-label="Add the date to your calendar">
           <Progress model={model} />
@@ -636,13 +714,22 @@ function Stack({ model, announce, icsHref, follow, footerHref, privatePreview, a
       {model.after && model.band.kind === "note" ? (
         <section className={styles.stackSection}><Band model={model} onSeeAll={() => undefined} /></section>
       ) : null}
-      <div className={styles.stackSectionRule}>{owner ? <OwnerColumn model={model} /> : <GuestColumn model={model} announce={announce} stack follow={follow} privatePreview={privatePreview} />}</div>
+      <div className={styles.stackSectionRule}>{owner ? <OwnerColumn model={model} off={off} onSeeAll={onSeeAll} /> : <GuestColumn model={model} announce={announce} stack follow={follow} privatePreview={privatePreview} />}</div>
       <Footer model={model} stack href={footerHref} />
     </div>
   );
 }
 
-export function M4Timeline({ dto, options, viewSwitch, editHref, shareControl, renderFollow, icsHref, footerHref, startInPreview, previewNote, onEdit, privatePreview, firstDate, heroAction, suggestions, arrival, saidHere, fresh }: M4TimelineProps) {
+/** One for each layout; only the one on screen can be reached. */
+function AddButton({ className, onAdd }: { className: string; onAdd: () => void }) {
+  return (
+    <button type="button" className={`${styles.btnOutline} ${className}`} onClick={onAdd} aria-haspopup="dialog" data-m4-opens="add">
+      <PlusIcon /><span>{CARD_COPY.add}</span>
+    </button>
+  );
+}
+
+export function M4Timeline({ dto, options, viewSwitch, editHref, shareControl, renderFollow, icsHref, footerHref, startInPreview, previewNote, onEdit, privatePreview, firstDate, heroAction, suggestions, arrival, saidHere, fresh, onOpenDate, openDateId = null, privateIds = NO_IDS, onAddDate, dateCard, offTheLine, guestDto }: M4TimelineProps) {
   const ownerProp = options.viewer === "owner";
   const [preview, setPreview] = useState(Boolean(startInPreview));
   const [allOpen, setAllOpen] = useState(false);
@@ -650,11 +737,12 @@ export function M4Timeline({ dto, options, viewSwitch, editHref, shareControl, r
   const previewButtonRef = useRef<HTMLButtonElement>(null);
   const backButtonRef = useRef<HTMLButtonElement>(null);
   const viewer = ownerProp && !preview ? "owner" : "guest";
+  const shown = ownerProp && viewer === "guest" ? (guestDto ?? dto) : dto;
   const model = useMemo(() => {
-    const built = buildM4Model(dto, { ...options, viewer });
+    const built = buildM4Model(shown, { ...options, viewer });
     // A private preview adds nothing to anyone's calendar: it is not published.
     return privatePreview ? { ...built, calendar: null } : built;
-  }, [dto, options, viewer, privatePreview]);
+  }, [shown, options, viewer, privatePreview]);
   const announce = (msg: string) => setLive((prev) => (prev === msg ? `${msg} ` : msg));
   const isOwner = viewer === "owner";
   // Owner only. Preview as a guest shows none of it, and nothing arrives for guests.
@@ -665,6 +753,14 @@ export function M4Timeline({ dto, options, viewSwitch, editHref, shareControl, r
   // Keys are not motion, so they hold through the guest preview and nothing remounts on the way back.
   const keyed = Boolean(saidHere);
   const freshKeys = isOwner ? fresh : undefined;
+  const dates = useMemo<OpenDate | undefined>(
+    () => (isOwner && onOpenDate ? { open: onOpenDate, openId: openDateId, privateIds } : undefined),
+    [isOwner, onOpenDate, openDateId, privateIds],
+  );
+  // While the question leads, it is the one thing to do.
+  const addDate = isOwner && !first ? onAddDate : null;
+  const off = isOwner ? offTheLine : undefined;
+  const seeAll = () => setAllOpen(true);
 
   const startPreview = () => {
     setPreview(true);
@@ -696,6 +792,7 @@ export function M4Timeline({ dto, options, viewSwitch, editHref, shareControl, r
           ) : isOwner && editHref ? (
             <a href={editHref} className={styles.btnOutline}><PencilIcon /><span>Edit<span className={styles.long}> timeline</span></span></a>
           ) : null}
+          {addDate ? <span data-m4-stage="" className={styles.addHead}><span data-m4-mark="add"><AddButton className="" onAdd={addDate} /></span></span> : null}
           {shareControl}
         </div>
       </header>
@@ -707,7 +804,7 @@ export function M4Timeline({ dto, options, viewSwitch, editHref, shareControl, r
 
       {first ? <Ask model={model} announce={announce}>{first}</Ask> : null}
       {/* Keyed, so the count's page is new rather than the question's page moved. */}
-      <div key={first ? "ask" : "count"} className={styles.stage}>
+      <div key={first ? "ask" : "count"} className={styles.stage} data-m4-stage="">
         {first ? null : (
           <div className={styles.top}>
             <Hero model={model} action={action} arrival={arrive} />
@@ -720,23 +817,24 @@ export function M4Timeline({ dto, options, viewSwitch, editHref, shareControl, r
             <p className={styles.railEmpty} style={{ marginTop: 18 }}>Dates will appear here soon.</p>
           )
         ) : (
-          <M4Rail model={model} today={dto.today} arrival={arrive} keyed={keyed} lone={isOwner && keyed} fresh={freshKeys} />
+          <M4Rail model={model} today={shown.today} arrival={arrive} keyed={keyed} lone={isOwner && keyed} fresh={freshKeys} dates={dates} />
         )}
         <div className={styles.bottom}>
           {/* Beside the owner's column, so offering dates never pushes it down the page. */}
           <div className={styles.side}>
             {more}
-            <Band model={model} onSeeAll={() => setAllOpen(true)} />
+            <Band model={model} onSeeAll={seeAll} dates={dates} />
           </div>
-          <div className={styles.side}>{isOwner ? <OwnerColumn model={model} /> : <GuestColumn model={model} announce={announce} follow={privatePreview ? undefined : renderFollow?.("stage")} privatePreview={privatePreview} />}</div>
+          <div className={styles.side}>{isOwner ? <OwnerColumn model={model} off={off} onSeeAll={seeAll} /> : <GuestColumn model={model} announce={announce} follow={privatePreview ? undefined : renderFollow?.("stage")} privatePreview={privatePreview} />}</div>
         </div>
         <Footer model={model} href={footerHref} />
       </div>
 
       {/* On a phone the question stands alone: there is nothing to list, and nothing to be pushed away. */}
-      {first ? null : <Stack model={model} announce={announce} icsHref={icsHref} follow={isOwner || privatePreview ? undefined : renderFollow?.("stack")} footerHref={footerHref} privatePreview={privatePreview} action={action} suggestions={more} arrival={arrive} keyed={keyed} fresh={freshKeys} />}
+      {first ? null : <Stack model={model} announce={announce} icsHref={icsHref} follow={isOwner || privatePreview ? undefined : renderFollow?.("stack")} footerHref={footerHref} privatePreview={privatePreview} action={action} suggestions={more} arrival={arrive} keyed={keyed} fresh={freshKeys} dates={dates} onAddDate={addDate} off={off} onSeeAll={seeAll} />}
 
-      {allOpen ? <AllDates model={model} onClose={() => { setAllOpen(false); }} /> : null}
+      {allOpen ? <AllDates model={model} dates={dates} off={off} onClose={() => { setAllOpen(false); }} /> : null}
+      {isOwner ? dateCard : null}
     </div>
   );
 }

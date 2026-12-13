@@ -10,7 +10,7 @@
 
 import { useCallback, useState } from "react";
 import { saveMilestoneDetailsAction, type MilestoneDetails } from "@/modules/timeline/server/actions/workspaces";
-import type { FieldStatus } from "./use-milestone-edits";
+import type { FieldStatus, ReviewWrite } from "./use-milestone-edits";
 
 export type { MilestoneDetails };
 export type DetailField = keyof MilestoneDetails;
@@ -22,7 +22,7 @@ export type MilestoneDetailsApi = Readonly<{
   detailsOf: (nodeId: string) => MilestoneDetails;
   statusOf: (nodeId: string) => Partial<Record<DetailField, FieldStatus>>;
   /** Text fields take a string (empty clears); "For you" takes a boolean. */
-  save: (nodeId: string, field: DetailField, value: string | boolean) => Promise<void>;
+  save: (nodeId: string, field: DetailField, value: string | boolean) => Promise<boolean>;
 }>;
 
 export function useMilestoneDetails({
@@ -30,11 +30,16 @@ export function useMilestoneDetails({
   workspaceSlug,
   projectSlug,
   localOnly = false,
+  onSharedPage,
+  reviewWrite,
 }: {
   initial: Readonly<Record<string, MilestoneDetails>>;
   workspaceSlug: string;
   projectSlug: string;
   localOnly?: boolean;
+  /** As in `useMilestoneEdits`. */
+  onSharedPage?: (nodeId: string, stale: boolean) => void;
+  reviewWrite?: (kind: "save" | "add") => ReviewWrite;
 }): MilestoneDetailsApi {
   const [details, setDetails] = useState<Record<string, MilestoneDetails>>(() => ({ ...initial }));
   const [status, setStatus] = useState<Record<string, Partial<Record<DetailField, FieldStatus>>>>({});
@@ -44,32 +49,41 @@ export function useMilestoneDetails({
   }, []);
 
   const save = useCallback(
-    async function run(nodeId: string, field: DetailField, raw: string | boolean): Promise<void> {
+    async function run(nodeId: string, field: DetailField, raw: string | boolean): Promise<boolean> {
       const value = field === "forYou" ? raw === true : (typeof raw === "string" ? raw.trim() : "") || null;
       const before = details[nodeId] ?? EMPTY_DETAILS;
-      if (before[field] === value) return;
+      if (before[field] === value) return true;
       setDetails((all) => ({ ...all, [nodeId]: { ...(all[nodeId] ?? EMPTY_DETAILS), [field]: value } }));
+      const retry = () => void run(nodeId, field, raw);
+      const refused = (message: string) => {
+        setDetails((all) => ({ ...all, [nodeId]: { ...(all[nodeId] ?? EMPTY_DETAILS), [field]: before[field] } }));
+        mark(nodeId, field, { kind: "error", message, retry });
+        return false;
+      };
       if (localOnly) {
+        const outcome = reviewWrite?.("save") ?? null;
+        if (outcome) {
+          mark(nodeId, field, { kind: "saving" });
+          await new Promise((resolve) => setTimeout(resolve, outcome === "slow" ? 6_000 : 500));
+          if (outcome === "fail") return refused(NETWORK_ERROR);
+        }
         mark(nodeId, field, { kind: "saved", at: Date.now() });
-        return;
+        onSharedPage?.(nodeId, outcome === "stale");
+        return true;
       }
       mark(nodeId, field, { kind: "saving" });
-      const retry = () => void run(nodeId, field, raw);
       try {
         const result = await saveMilestoneDetailsAction(workspaceSlug, projectSlug, nodeId, { [field]: value });
-        if ("error" in result) {
-          setDetails((all) => ({ ...all, [nodeId]: { ...(all[nodeId] ?? EMPTY_DETAILS), [field]: before[field] } }));
-          mark(nodeId, field, { kind: "error", message: result.error, retry });
-          return;
-        }
+        if ("error" in result) return refused(result.error);
         setDetails((all) => ({ ...all, [nodeId]: result.details }));
         mark(nodeId, field, { kind: "saved", at: Date.now() });
+        onSharedPage?.(nodeId, result.sharedPage?.status === "stale");
+        return true;
       } catch {
-        setDetails((all) => ({ ...all, [nodeId]: { ...(all[nodeId] ?? EMPTY_DETAILS), [field]: before[field] } }));
-        mark(nodeId, field, { kind: "error", message: NETWORK_ERROR, retry });
+        return refused(NETWORK_ERROR);
       }
     },
-    [details, localOnly, mark, projectSlug, workspaceSlug],
+    [details, localOnly, mark, onSharedPage, projectSlug, reviewWrite, workspaceSlug],
   );
 
   return {

@@ -1,4 +1,4 @@
-import { eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import {
   activity,
   comments,
@@ -18,8 +18,12 @@ import {
   timelinePublicationPresentation,
   timelineGuestSubscriptions,
   timelineGuestDeliveries,
+  timelineShareLinks,
+  timelineGuestNews,
+  timelineDatePhotos,
 } from "./db/timeline-schema";
 import { db } from "./db/timeline-client";
+import { PHOTO_CONTENT_TYPE, deletePhotoFiles, openPhotoFile } from "./photo-files";
 
 type AudienceShareExport = Pick<
   typeof audienceShares.$inferSelect,
@@ -44,6 +48,39 @@ const audienceShareExportColumns = {
   revokedAt: audienceShares.revokedAt,
 };
 
+type DatePhotoExport = typeof timelineDatePhotos.$inferSelect & {
+  /** The photo itself, or null when its file could not be read. */
+  file: { contentType: string; base64: string } | null;
+};
+
+/** Whether 0003 has run. A partial schema is neither answer, and throws. */
+async function hasLiveShareTables(
+  database: Pick<typeof db, "all">,
+  purpose: "export" | "erasure",
+): Promise<boolean> {
+  const tables = await database.all<{ name: string; type: string }>(sql`
+    SELECT name, type FROM sqlite_schema WHERE name IN (
+      'timeline_share_links', 'timeline_guest_news', 'timeline_date_photos'
+    )
+  `);
+  if (tables.length !== 0 && (
+    tables.length !== 3 || tables.some((object) => object.type !== "table")
+  )) throw new Error(`Timeline live share ${purpose} schema is incomplete`);
+  return tables.length === 3;
+}
+
+/** The larger of the two stored copies. The smaller is the same picture. */
+async function exportPhotoFile(photoId: string): Promise<DatePhotoExport["file"]> {
+  try {
+    const file = await openPhotoFile(photoId, "large");
+    if (!file) return null;
+    const bytes = Buffer.from(await new Response(file.stream).arrayBuffer());
+    return { contentType: PHOTO_CONTENT_TYPE, base64: bytes.toString("base64") };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * GDPR Art. 20 (data portability) — Timeline module.
  *
@@ -53,13 +90,14 @@ const audienceShareExportColumns = {
  * Audience publications, items, and link lifecycle metadata owned by the
  * user's workspaces are included. Token digests and short-lived qualified-
  * view session digests are omitted: neither is portable user content and
- * exposing them would weaken the sharing boundary.
+ * exposing them would weaken the sharing boundary. The encrypted copies of
+ * share links are omitted for the same reason; only when each was made is here.
  *
  * May be called from the GDPR orchestrator in src/server/ via the boundary-
  * approved import path (check-module-boundaries.mjs gdprOrchestrators list).
  */
 export async function exportForUser(clerkId: string): Promise<
-  | { available: true; workspaces: (typeof workspaces.$inferSelect)[]; projects: (typeof projects.$inferSelect)[]; tasks: (typeof tasks.$inferSelect)[]; subtasks: (typeof subtasks.$inferSelect)[]; activity: (typeof activity.$inferSelect)[]; comments: (typeof comments.$inferSelect)[]; projectSources: (typeof projectSources.$inferSelect)[]; nodeOverlays: (typeof nodeOverlays.$inferSelect)[]; publications: (typeof timelinePublications.$inferSelect)[]; publicationItems: (typeof timelinePublicationItems.$inferSelect)[]; audienceShares: AudienceShareExport[]; projectPresentation: (typeof timelineProjectPresentation.$inferSelect)[]; publicationPresentation: (typeof timelinePublicationPresentation.$inferSelect)[] }
+  | { available: true; workspaces: (typeof workspaces.$inferSelect)[]; projects: (typeof projects.$inferSelect)[]; tasks: (typeof tasks.$inferSelect)[]; subtasks: (typeof subtasks.$inferSelect)[]; activity: (typeof activity.$inferSelect)[]; comments: (typeof comments.$inferSelect)[]; projectSources: (typeof projectSources.$inferSelect)[]; nodeOverlays: (typeof nodeOverlays.$inferSelect)[]; publications: (typeof timelinePublications.$inferSelect)[]; publicationItems: (typeof timelinePublicationItems.$inferSelect)[]; audienceShares: AudienceShareExport[]; projectPresentation: (typeof timelineProjectPresentation.$inferSelect)[]; publicationPresentation: (typeof timelinePublicationPresentation.$inferSelect)[]; shareLinks: Pick<typeof timelineShareLinks.$inferSelect, "shareId" | "createdAt">[]; guestNews: (typeof timelineGuestNews.$inferSelect)[]; datePhotos: DatePhotoExport[] }
   | { available: false; reason: string }
 > {
   try {
@@ -86,6 +124,9 @@ export async function exportForUser(clerkId: string): Promise<
         audienceShares: [],
         projectPresentation: [],
         publicationPresentation: [],
+        shareLinks: [],
+        guestNews: [],
+        datePhotos: [],
       };
     }
 
@@ -138,6 +179,27 @@ export async function exportForUser(clerkId: string): Promise<
             .where(inArray(timelinePublicationPresentation.publicationId, pubIds)) : [],
         ])
       : [[], []];
+    const liveShare = await hasLiveShareTables(db, "export");
+    const [shareLinks, guestNews, photoRows] = liveShare
+      ? await Promise.all([
+          pubIds.length ? db
+            .select({ shareId: timelineShareLinks.shareId, createdAt: timelineShareLinks.createdAt })
+            .from(timelineShareLinks)
+            .innerJoin(audienceShares, eq(audienceShares.id, timelineShareLinks.shareId))
+            .where(inArray(audienceShares.publicationId, pubIds)) : [],
+          pubIds.length ? db.select().from(timelineGuestNews)
+            .where(inArray(timelineGuestNews.publicationId, pubIds)) : [],
+          // Only photos the owner can still see: the others are on their way out.
+          db.select().from(timelineDatePhotos).where(and(
+            inArray(timelineDatePhotos.workspaceSlug, slugs),
+            eq(timelineDatePhotos.state, "ready"),
+          )),
+        ])
+      : [[], [], []];
+    const datePhotos: DatePhotoExport[] = [];
+    for (const photo of photoRows) {
+      datePhotos.push({ ...photo, file: await exportPhotoFile(photo.id) });
+    }
     // Another person's subscription address and consent tokens are not the
     // owner's portable content. Owner erasure still explicitly removes them.
     return {
@@ -155,11 +217,32 @@ export async function exportForUser(clerkId: string): Promise<
       audienceShares: shareRows,
       projectPresentation,
       publicationPresentation,
+      shareLinks,
+      guestNews,
+      datePhotos,
     };
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
     return { available: false, reason };
   }
+}
+
+/** Stop serving every photo the owner has, and name the files to delete. */
+async function withdrawPhotosForErasure(clerkId: string): Promise<string[]> {
+  return db.transaction(async (tx) => {
+    if (!(await hasLiveShareTables(tx, "erasure"))) return [];
+    const slugs = (await tx
+      .select({ slug: workspaces.slug })
+      .from(workspaces)
+      .where(eq(workspaces.ownerUserId, clerkId))).map((workspace) => workspace.slug);
+    if (slugs.length === 0) return [];
+    const rows = await tx
+      .update(timelineDatePhotos)
+      .set({ state: "removing" })
+      .where(inArray(timelineDatePhotos.workspaceSlug, slugs))
+      .returning({ id: timelineDatePhotos.id });
+    return rows.map((row) => row.id);
+  });
 }
 
 /**
@@ -178,6 +261,10 @@ export async function exportForUser(clerkId: string): Promise<
  * the orchestrator can attempt every product eraser and then fail closed
  * before identity deletion.
  *
+ * Stored photo files go first, because a photo's row is the only record of
+ * where they are. If storage fails, nothing else is deleted and the rows stay,
+ * already hidden from guests, so a retry can finish.
+ *
  * One local transaction includes ownership selection and every child sweep.
  * Failure rolls back this module; the orchestrator still attempts other stores.
  * Idempotent: retrying a failed or completed erasure is safe.
@@ -186,6 +273,8 @@ export async function eraseForUser(
   clerkId: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
+    const erasedPhotoIds = await withdrawPhotosForErasure(clerkId);
+    for (const photoId of erasedPhotoIds) await deletePhotoFiles(photoId);
     await db.transaction(async (tx) => {
       // Timeline owns by immutable Clerk identity, independently of Tasks membership.
       const ownedWorkspaces = await tx
@@ -244,8 +333,33 @@ export async function eraseForUser(
         await tx.delete(timelineProjectPresentation)
           .where(inArray(timelineProjectPresentation.workspaceSlug, slugs));
       }
+      // Exact pre-0003 absence is supported; a partial schema fails as above.
+      const liveShareTables = await hasLiveShareTables(tx, "erasure");
+      if (liveShareTables) {
+        // Their files were deleted above. A photo added since then is
+        // not on that list, so it stops the erasure rather than losing its files.
+        await tx.delete(timelineDatePhotos).where(and(
+          inArray(timelineDatePhotos.workspaceSlug, slugs),
+          inArray(timelineDatePhotos.id, erasedPhotoIds),
+        ));
+        const [photo] = await tx
+          .select({ id: timelineDatePhotos.id })
+          .from(timelineDatePhotos)
+          .where(inArray(timelineDatePhotos.workspaceSlug, slugs))
+          .limit(1);
+        if (photo) throw new Error("Timeline photo files must be erased before their rows");
+      }
       if (pubRows.length > 0) {
         const pubIds = pubRows.map((p) => p.id);
+        if (liveShareTables) {
+          await tx.delete(timelineGuestNews)
+            .where(inArray(timelineGuestNews.publicationId, pubIds));
+          await tx.delete(timelineShareLinks).where(inArray(
+            timelineShareLinks.shareId,
+            tx.select({ id: audienceShares.id }).from(audienceShares)
+              .where(inArray(audienceShares.publicationId, pubIds)),
+          ));
+        }
         if (master3Tables.length === 4) {
           await tx.delete(timelineGuestDeliveries)
             .where(inArray(timelineGuestDeliveries.publicationId, pubIds));

@@ -62,3 +62,16 @@ for (const [name, host, imported] of [
   const result = check(host, imported);
   assert.equal(result.status, 1); assert.match(result.stderr, /\[rule-[12]\]/);
 });
+
+test("only the two owner photo routes may compose the Timeline photo port", () => {
+  const port = "@/modules/timeline/server/photo-http";
+  for (const host of ["src/app/api/timeline/photos/route.ts", "src/app/api/timeline/photos/[photoId]/[size]/route.ts"]) {
+    assert.equal(check(host, port).status, 0, host);
+    for (const internal of ["date-photos", "photo-files", "photo-http/private", "guest-http"]) {
+      assert.equal(check(host, `@/modules/timeline/server/${internal}`).status, 1, `${host} ${internal}`);
+    }
+  }
+  for (const neighbor of ["src/app/api/timeline/photos/all/route.ts", "src/app/api/timeline/photos-neighbor/route.ts", "src/app/api/timeline/share/[token]/photos/[publicId]/[size]/route.ts"]) {
+    assert.equal(check(neighbor, port).status, 1, neighbor);
+  }
+});

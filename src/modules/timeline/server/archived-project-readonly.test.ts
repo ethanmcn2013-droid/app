@@ -235,6 +235,9 @@ test("publishing is refused on an archived Project, and revoke does not come thr
     "createAudiencePublicationAction",
     "publishAudiencePublicationAction",
     "rotateAudienceShareAction",
+    "sharePlanAction",
+    "copyShareLinkAction",
+    "newShareLinkAction",
   ]) {
     assert.match(
       bodyOf(minting),
@@ -245,6 +248,7 @@ test("publishing is refused on an archived Project, and revoke does not come thr
   for (const reachable of [
     "revokeAudienceShareAction",
     "unpublishAudiencePublicationAction",
+    "turnOffSharingAction",
   ]) {
     assert.ok(
       !bodyOf(reachable).includes("withFreshAudienceMutationAuthority("),

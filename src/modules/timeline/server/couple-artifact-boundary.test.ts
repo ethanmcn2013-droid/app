@@ -372,10 +372,49 @@ test("E06.02 · title-and-date · an undated milestone carries no date key", asy
   ]);
 });
 
-test("E06.02 · image and short-story states have no representation at any layer", () => {
-  // Recorded as a failing capability rather than a passing one. If either
-  // state is ever built, this test goes red and has to be rewritten
-  // deliberately — which is the point.
+test("E06.02 · a photo crosses as a size and a version, and nothing else", () => {
+  // Rewritten deliberately when photos arrived: this used to prove that no
+  // image had any representation. A photo now has exactly one.
+  const photo = { width: 1600, height: 1067, version: "0123456789abcdef" };
+  const page = (item: Record<string, unknown>) => ({
+    version: 1,
+    audienceKind: "couple",
+    publicationId: "page",
+    label: "Our wedding",
+    lastUpdatedAt: "2026-12-12T09:00:00.000Z",
+    today: "2026-12-12",
+    sections: [{
+      state: "next",
+      label: "Next",
+      items: [{ publicId: "ceremony", title: "The ceremony", state: "next", ...item }],
+    }],
+  });
+  const item = (extra: Record<string, unknown>) =>
+    lib.validateAudienceTimelineDto(page(extra)).sections[0].items[0];
+
+  assert.deepEqual(item({ photo }).photo, photo);
+  assert.ok(!("photo" in item({})), "a date without a photo carries no photo key");
+
+  // Anything that could find the file, or name the row behind it, is refused.
+  for (const key of ["id", "photoId", "url", "src", "key", "nodeId", "workspaceSlug", "alt"]) {
+    assert.throws(() => item({ photo: { ...photo, [key]: "synthetic" } }), /not allowlisted/, key);
+  }
+  for (const broken of [
+    null, "https://example.invalid/photo.webp", [],
+    { width: 1600, height: 1067 },
+    { ...photo, width: 0 }, { ...photo, height: 1.5 }, { ...photo, width: "1600" },
+    { ...photo, version: "3f0e8a5c-0000-4000-8000-000000000000" },
+  ]) {
+    assert.throws(() => item({ photo: broken }), TypeError, JSON.stringify(broken));
+  }
+  for (const key of ["image", "imageUrl", "photoUrl", "photoId"]) {
+    assert.throws(() => item({ [key]: "synthetic" }), /not allowlisted/, key);
+  }
+});
+
+test("E06.02 · a short story still has no representation at any layer", () => {
+  // Recorded as a failing capability rather than a passing one. If it is ever
+  // built, this test goes red and has to be rewritten deliberately.
   const libSource = readFileSync(
     new URL("../lib/audience-timeline.ts", import.meta.url),
     "utf8",

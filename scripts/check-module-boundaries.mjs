@@ -193,6 +193,15 @@ const PROJECT_RECOVERY_IMPORT = "@/modules/timeline/server/project-recovery";
 const PROJECT_DATES_HOST = path.join(srcDir, "server", "projects", "project-dates.ts");
 const PROJECT_DATES_IMPORT = "@/modules/timeline/server/dates-port";
 
+// Exact host composition for the owner's photo requests. A file upload cannot
+// be a page, so these two routes sit under /api; the port checks the signed-in
+// owner on every call and is the only Timeline file they may reach.
+const TIMELINE_PHOTO_HOSTS = new Set([
+  path.join(srcDir, "app", "api", "timeline", "photos", "route.ts"),
+  path.join(srcDir, "app", "api", "timeline", "photos", "[photoId]", "[size]", "route.ts"),
+]);
+const TIMELINE_PHOTO_IMPORT = "@/modules/timeline/server/photo-http";
+
 // Collect all source files outside each module to check their imports.
 const allSrcFiles = walk(srcDir);
 
@@ -257,7 +266,10 @@ for (const mod of MODULES) {
         file === path.join(srcDir, "app", "api", "timeline", "reminders", "route.ts")
       ) && imp === "@/modules/timeline/server/guest-http";
 
-      if (!inAllowedDir && !isGdprOrchestratorForThisModule && !isProjectRecoveryBridge && !isProjectDatesBridge && !isTimelineGuestHost) {
+      const isTimelinePhotoHost = mod === "timeline" &&
+        TIMELINE_PHOTO_HOSTS.has(file) && imp === TIMELINE_PHOTO_IMPORT;
+
+      if (!inAllowedDir && !isGdprOrchestratorForThisModule && !isProjectRecoveryBridge && !isProjectDatesBridge && !isTimelineGuestHost && !isTimelinePhotoHost) {
         failures.push(
           `[rule-2] ${rel(file)}: imports from src/modules/${mod} but is not ` +
             `inside src/app/app/${segment}/ or src/modules/${mod}/. ` +

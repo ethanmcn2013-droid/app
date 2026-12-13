@@ -38,6 +38,7 @@ import {
   upsertNodeOverlayAction,
   type UpsertOverlayResult,
 } from "@/modules/timeline/server/actions/workspaces";
+import { setDateVisibilityAction } from "@/modules/timeline/server/actions/audience-timeline";
 import { healBigDayAction } from "@/modules/timeline/server/actions/big-day";
 import type { BigDayKind } from "@/modules/timeline/server/big-day";
 import { buildOwnerKeyboardReorder, type OwnerReorderDirection } from "@/modules/timeline/lib/owner-reorder";
@@ -62,10 +63,43 @@ function sourceStateForDate(node: EffectiveNode, targetDate: string | null): Aud
 }
 
 const NETWORK_ERROR = "Couldn’t save that change. Check your connection and try again.";
+const ADD_ERROR = "Couldn’t add that date. Check your connection and try again.";
 const SYNC_NETWORK_ERROR =
   "Timeline couldn’t refresh dates from Tasks. Check your connection and try again.";
 
-export type EditField = "name" | "date" | "hidden" | "state" | "order";
+export type EditField = "name" | "date" | "hidden" | "state" | "order" | "visible";
+
+/** Review only: what the next write does, so each state can be seen. Null is an ordinary save. */
+export type ReviewWrite = "fail" | "stale" | "slow" | null;
+const REVIEW_WAIT_MS = { fail: 500, stale: 500, slow: 6_000 } as const;
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const NO_IDS: readonly string[] = [];
+
+/** A date the owner has just added, as the plan will hold it. */
+function addedNode(input: { id: string; title: string; date: string | null; state: AudienceItemState; projectSlug: string; workspaceSlug: string; sortOrder: number }): EffectiveNode {
+  return {
+    id: input.id,
+    projectSlug: input.projectSlug,
+    workspaceSlug: input.workspaceSlug,
+    title: input.title,
+    status: "next",
+    targetDate: input.date,
+    sourceTargetDate: input.date,
+    sortOrder: input.sortOrder,
+    lane: laneForAudienceState(input.state, input.date),
+    audienceState: input.state,
+    sourceAudienceState: input.state,
+    audienceStateOverride: input.state,
+    hidden: false,
+    laneOverride: null,
+    labelOverride: null,
+    dateOverride: null,
+    dateOverrideMode: "inherit",
+    source: "manual",
+    driftDetected: false,
+    updatedAt: new Date(),
+  };
+}
 
 export type FieldStatus =
   | { kind: "saving" }
@@ -88,6 +122,9 @@ export function useMilestoneEdits({
   autoSync,
   healBigDay = null,
   localOnly = false,
+  initialVisibleIds = NO_IDS,
+  onSharedPage,
+  reviewWrite,
 }: {
   initialNodes: EffectiveNode[];
   workspaceSlug: string;
@@ -105,6 +142,12 @@ export function useMilestoneEdits({
    * safety invariant), and the page says so in its status line.
    */
   localOnly?: boolean;
+  /** The dates guests can see (before sharing: the ones they will). */
+  initialVisibleIds?: readonly string[];
+  /** After a save: whether the shared page could not be brought up to date with it. */
+  onSharedPage?: (nodeId: string, stale: boolean) => void;
+  /** Review only: how the next write of this kind should go. */
+  reviewWrite?: (kind: "save" | "add") => ReviewWrite;
 }) {
   const router = useRouter();
   const [nodes, setNodes] = useState(initialNodes);
@@ -125,6 +168,14 @@ export function useMilestoneEdits({
     if (pendingWrites === 0) setNodes(initialNodes);
   }
 
+  // Who sees each date, absorbed by the same rule.
+  const [visibleIds, setVisibleIds] = useState<ReadonlySet<string>>(() => new Set(initialVisibleIds));
+  const [absorbedIds, setAbsorbedIds] = useState(initialVisibleIds);
+  if (initialVisibleIds !== absorbedIds) {
+    setAbsorbedIds(initialVisibleIds);
+    if (pendingWrites === 0) setVisibleIds(new Set(initialVisibleIds));
+  }
+
   const [fieldStatus, setFieldStatus] = useState<Record<string, Partial<Record<EditField, FieldStatus>>>>({});
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const [errorFlash, setErrorFlash] = useState<{ message: string; ts: number } | null>(null);
@@ -140,6 +191,10 @@ export function useMilestoneEdits({
   const didHealBigDay = useRef(false);
   // Rows whose last date change took the Project's target date along, so Undo can bring it back.
   const carriedBigDay = useRef(new Set<string>());
+  // Dates whose removal also took them off the shared page, so Undo can show them to guests again.
+  const takenFromGuests = useRef(new Set<string>());
+  // Why the last write was refused, for a caller that says so in its own words.
+  const lastError = useRef<string | null>(null);
 
   // UX-2: router.refresh() instead of window.location.reload()
   const refresh = useCallback(() => {
@@ -183,6 +238,16 @@ export function useMilestoneEdits({
 
   const patchNode = useCallback((nodeId: string, patch: Partial<EffectiveNode>) => {
     setNodes((current) => current.map((node) => (node.id === nodeId ? { ...node, ...patch } : node)));
+  }, []);
+
+  const patchVisible = useCallback((nodeId: string, visible: boolean) => {
+    setVisibleIds((current) => {
+      if (current.has(nodeId) === visible) return current;
+      const next = new Set(current);
+      if (visible) next.add(nodeId);
+      else next.delete(nodeId);
+      return next;
+    });
   }, []);
 
   const setStatus = useCallback((nodeId: string, field: EditField, status: FieldStatus | null) => {
@@ -238,10 +303,35 @@ export function useMilestoneEdits({
       ) as Partial<EffectiveNode>;
       const retry = () => void writeOverlay(node, field, optimistic, overlay, withBigDay);
       patchNode(node.id, optimistic);
+      // Removing a date takes it from guests too; putting it back leaves it just for the owner, unless this is the undo.
+      const showGuests = field === "hidden" && overlay.hidden === false && takenFromGuests.current.has(node.id);
+      const wasVisible = visibleIds.has(node.id);
+      if (field === "hidden") patchVisible(node.id, showGuests);
+      const undo = () => {
+        patchNode(node.id, revert);
+        if (field === "hidden") patchVisible(node.id, wasVisible);
+      };
       if (localOnly) {
-        setStatus(node.id, field, { kind: "saved", at: Date.now() });
-        flashSaved();
-        return Promise.resolve(true);
+        const outcome = reviewWrite?.("save") ?? null;
+        const land = () => {
+          if (outcome === "fail") {
+            undo();
+            lastError.current = NETWORK_ERROR;
+            setStatus(node.id, field, { kind: "error", message: NETWORK_ERROR, retry });
+            return false;
+          }
+          if (field === "hidden") {
+            if (overlay.hidden && wasVisible) takenFromGuests.current.add(node.id);
+            else takenFromGuests.current.delete(node.id);
+          }
+          setStatus(node.id, field, { kind: "saved", at: Date.now() });
+          onSharedPage?.(node.id, outcome === "stale");
+          flashSaved();
+          return true;
+        };
+        if (!outcome) return Promise.resolve(land());
+        setStatus(node.id, field, { kind: "saving" });
+        return wait(REVIEW_WAIT_MS[outcome]).then(land);
       }
       setStatus(node.id, field, { kind: "saving" });
       handleWriteStart();
@@ -251,10 +341,11 @@ export function useMilestoneEdits({
             const result: UpsertOverlayResult = await upsertNodeOverlayAction(workspaceSlug, projectSlug, {
               nodeId: node.id,
               ...overlay,
-            }, { withBigDay });
+            }, { withBigDay, ...(showGuests ? { showGuests } : {}) });
             if ("error" in result) {
               flashError(result.error);
-              patchNode(node.id, revert);
+              undo();
+              lastError.current = result.error;
               setStatus(node.id, field, { kind: "error", message: result.error, retry });
               resolve(false);
               return;
@@ -264,13 +355,20 @@ export function useMilestoneEdits({
               if (result.movedBigDay) carriedBigDay.current.add(node.id);
               else carriedBigDay.current.delete(node.id);
             }
+            if (field === "hidden") {
+              const page = result.sharedPage;
+              if (page && "removed" in page && page.removed.includes(node.id)) takenFromGuests.current.add(node.id);
+              else takenFromGuests.current.delete(node.id);
+            }
+            onSharedPage?.(node.id, result.sharedPage?.status === "stale");
             flashSaved();
             if (result.notice) flashError(result.notice, 9000);
             requestRefreshAfterWrite();
             resolve(true);
           } catch {
             flashError(NETWORK_ERROR);
-            patchNode(node.id, revert);
+            undo();
+            lastError.current = NETWORK_ERROR;
             setStatus(node.id, field, { kind: "error", message: NETWORK_ERROR, retry });
             resolve(false);
           } finally {
@@ -279,7 +377,7 @@ export function useMilestoneEdits({
         });
       });
     },
-    [flashError, flashSaved, handleWriteEnd, handleWriteStart, localOnly, patchNode, projectSlug, requestRefreshAfterWrite, setStatus, workspaceSlug],
+    [flashError, flashSaved, handleWriteEnd, handleWriteStart, localOnly, onSharedPage, patchNode, patchVisible, projectSlug, requestRefreshAfterWrite, reviewWrite, setStatus, visibleIds, workspaceSlug],
   );
 
   // ── Name ────────────────────────────────────────────────────────────────
@@ -428,6 +526,44 @@ export function useMilestoneEdits({
     [writeOverlay],
   );
 
+  /** "Guests can see this" or "Just for you". Hiding is never refused, so it works on an archived plan too. */
+  const setVisible = useCallback(
+    async (node: EffectiveNode, visible: boolean): Promise<boolean> => {
+      const before = visibleIds.has(node.id);
+      patchVisible(node.id, visible);
+      const refused = (message: string) => {
+        patchVisible(node.id, before);
+        lastError.current = message;
+        setStatus(node.id, "visible", { kind: "error", message, retry: null });
+        return false;
+      };
+      if (localOnly) {
+        const outcome = reviewWrite?.("save") ?? null;
+        if (outcome) {
+          setStatus(node.id, "visible", { kind: "saving" });
+          await wait(REVIEW_WAIT_MS[outcome]);
+          if (outcome === "fail") return refused(NETWORK_ERROR);
+        }
+        setStatus(node.id, "visible", { kind: "saved", at: Date.now() });
+        return true;
+      }
+      setStatus(node.id, "visible", { kind: "saving" });
+      handleWriteStart();
+      try {
+        const result = await setDateVisibilityAction(workspaceSlug, projectSlug, node.id, visible);
+        if ("error" in result) return refused(result.error);
+        setStatus(node.id, "visible", { kind: "saved", at: Date.now() });
+        requestRefreshAfterWrite();
+        return true;
+      } catch {
+        return refused(NETWORK_ERROR);
+      } finally {
+        handleWriteEnd();
+      }
+    },
+    [handleWriteEnd, handleWriteStart, localOnly, patchVisible, projectSlug, requestRefreshAfterWrite, reviewWrite, setStatus, visibleIds, workspaceSlug],
+  );
+
   const setPublicState = useCallback(
     (node: EffectiveNode, state: AudienceItemState) =>
       writeOverlay(
@@ -568,38 +704,21 @@ export function useMilestoneEdits({
   // ── Add ─────────────────────────────────────────────────────────────────
   /** C1d: on failure the caller keeps its draft; the error is returned to show inline. */
   const addMilestone = useCallback(
-    async (input: AddMilestoneInput): Promise<{ ok: true } | { error: string }> => {
+    async (input: AddMilestoneInput): Promise<{ ok: true; node: EffectiveNode } | { error: string }> => {
       const title = input.title.trim();
       if (!title) return { error: "What’s happening on the day?" };
+      const rowFor = (id: string) =>
+        addedNode({ id, title, date: input.date || null, state: input.state, projectSlug, workspaceSlug, sortOrder: nodes.length });
+      const place = (node: EffectiveNode) =>
+        setNodes((current) => (current.some((other) => other.id === node.id) ? current : [...current, { ...node, sortOrder: current.length }]));
       if (localOnly) {
-        const date = input.date || null;
-        setNodes((current) => [
-          ...current,
-          {
-            id: `local:${projectSlug}:${current.length}:${title}`,
-            projectSlug,
-            workspaceSlug,
-            title,
-            status: "next",
-            targetDate: date,
-            sourceTargetDate: date,
-            sortOrder: current.length,
-            lane: laneForAudienceState(input.state, date),
-            audienceState: input.state,
-            sourceAudienceState: input.state,
-            audienceStateOverride: input.state,
-            hidden: false,
-            laneOverride: null,
-            labelOverride: null,
-            dateOverride: null,
-            dateOverrideMode: "inherit",
-            source: "manual",
-            driftDetected: false,
-            updatedAt: new Date(),
-          },
-        ]);
+        const outcome = reviewWrite?.("add") ?? null;
+        if (outcome) await wait(REVIEW_WAIT_MS[outcome]);
+        if (outcome === "fail") return { error: ADD_ERROR };
+        const node = rowFor(`local:${projectSlug}:${nodes.length}:${title}`);
+        place(node);
         flashSaved();
-        return { ok: true };
+        return { ok: true, node };
       }
       handleWriteStart();
       try {
@@ -609,16 +728,19 @@ export function useMilestoneEdits({
           date: input.date || null,
         });
         if ("error" in result) return { error: result.error };
+        // On the line at once; the refresh brings the saved row under the same id.
+        const node = rowFor(result.nodeId);
+        place(node);
         flashSaved();
         requestRefreshAfterWrite();
-        return { ok: true };
+        return { ok: true, node };
       } catch {
-        return { error: "Couldn’t add that date. Check your connection and try again." };
+        return { error: ADD_ERROR };
       } finally {
         handleWriteEnd();
       }
     },
-    [flashSaved, handleWriteEnd, handleWriteStart, localOnly, projectSlug, requestRefreshAfterWrite, workspaceSlug],
+    [flashSaved, handleWriteEnd, handleWriteStart, localOnly, nodes.length, projectSlug, requestRefreshAfterWrite, reviewWrite, workspaceSlug],
   );
 
   // ── Refresh from Tasks: the one owner ───────────────────────────────────
@@ -669,6 +791,9 @@ export function useMilestoneEdits({
 
   return {
     nodes,
+    visibleIds,
+    setVisible,
+    lastError,
     fieldStatus,
     savedAt,
     errorFlash,

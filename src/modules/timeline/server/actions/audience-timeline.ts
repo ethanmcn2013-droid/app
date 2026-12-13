@@ -37,6 +37,7 @@ import { getCurrentTasksWorkspaceContext } from "@/modules/timeline/server/sync/
 import { proveTasksProjectOwnership } from "@/modules/timeline/lib/tasks-project-ownership";
 import { withFreshAudienceMutationAuthority } from "@/modules/timeline/server/audience-authority";
 import { isDemoMode } from "@/lib/access-mode";
+import type { SharedPageAfterSave, SharedPageDifference, SharedPageState } from "@/modules/timeline/server/shared-page";
 
 export type AudienceActionState = Readonly<{
   status: "idle" | "success" | "error";
@@ -98,7 +99,7 @@ async function ownerWorkspace(formData: FormData) {
   return { userId, workspace };
 }
 
-async function allowWrite(action: string): Promise<void> {
+async function allowWrite(action: string, perMinute = 12): Promise<void> {
   // Audience mutations are authenticated and ownership-scoped. Keep the
   // distributed limiter optional so first-party sharing remains available on
   // deployments that have not provisioned Upstash; a partial configuration
@@ -106,7 +107,7 @@ async function allowWrite(action: string): Promise<void> {
   if (!isRedisConfigured()) {
     return;
   }
-  const result = await checkRateLimit(action, await getClientIp(), 12, 60);
+  const result = await checkRateLimit(action, await getClientIp(), perMinute, 60);
   if (!result.allowed) {
     throw new TypeError(
       result.reason !== "quota"
@@ -495,4 +496,224 @@ export async function saveMaster3ReferralAction(_previous:{saved?:boolean;error?
   revalidatePath('/app/timeline','layout');
   return {saved:true};
  }catch(error){return {error:error instanceof TypeError?error.message:'Those settings could not be saved. Try again.'};}
+}
+
+// ── The shared page ─────────────────────────────────────────────────────────
+// Plain calls, not forms: the Timeline's own switch, share sheet and toasts
+// use these. A link is only ever a return value. It is never in a page.
+
+type Refused = Readonly<{ error: string }>;
+
+const SHARED_PAGE_READ_ONLY = "Demo mode is read-only.";
+
+/** The signed-in owner's plan, or a refusal that does not say which part was wrong. */
+async function ownedPlan(workspaceSlug: string, projectSlug: string) {
+  const userId = await requireUser();
+  const valid = [workspaceSlug, projectSlug].every((slug) => typeof slug === "string" && slug.length > 0 && slug.length <= 120);
+  const workspace = valid ? await getWorkspace(workspaceSlug) : null;
+  if (!workspace || workspace.ownerUserId !== userId) {
+    throw new TypeError("Something went wrong. Reload the page and try again.");
+  }
+  return { userId, workspace, plan: { workspaceSlug: workspace.slug, projectSlug } };
+}
+
+const refused = (error: unknown): Refused => ({ error: errorState(error).message! });
+
+function revalidateSharedPage(projectSlug: string): void {
+  revalidatePath(`/app/timeline/${projectSlug}`);
+  revalidatePath("/app/timeline/audience");
+}
+
+export type SetDateVisibilityResult = Readonly<{ ok: true; visible: boolean; state: SharedPageState }> | Refused;
+
+/** "Guests can see this" or "Just for you". Hiding always works, even on an archived project. */
+export async function setDateVisibilityAction(
+  workspaceSlug: string,
+  projectSlug: string,
+  nodeId: string,
+  visible: boolean,
+): Promise<SetDateVisibilityResult> {
+  if (isDemoMode()) return { error: SHARED_PAGE_READ_ONLY };
+  try {
+    const { userId, workspace, plan } = await ownedPlan(workspaceSlug, projectSlug);
+    if (typeof nodeId !== "string" || !nodeId || nodeId.length > 200 || typeof visible !== "boolean") {
+      throw new TypeError("Something went wrong. Reload the page and try again.");
+    }
+    if (visible) await allowWrite("audience-visibility", 60);
+    const [{ setDateVisibility }, { sharedPageDefaults, sharedPageTargetDate }] = await Promise.all([
+      import("../shared-page"),
+      import("../shared-page-request"),
+    ]);
+    const [defaults, targetDate] = await Promise.all([
+      sharedPageDefaults(userId, workspace),
+      sharedPageTargetDate(userId, workspace, projectSlug),
+    ]);
+    const input = { ...plan, nodeId, defaults, targetDate };
+    const written = visible
+      ? await withFreshAudienceMutationAuthority(userId, workspace, (authority) =>
+          setDateVisibility({ ...input, visible: true, authority }),
+        )
+      : await setDateVisibility({ ...input, visible: false });
+    revalidateSharedPage(projectSlug);
+    return { ok: true, visible, state: written.state };
+  } catch (error) {
+    return refused(error);
+  }
+}
+
+export type SharePlanActionResult =
+  | Readonly<{
+      ok: true;
+      /** Null when the page was already shared and its link cannot be shown again. */
+      url: string | null;
+      /** False: this is the only time this link can be shown. */
+      canCopyAgain: boolean;
+      dateCount: number;
+    }>
+  | Refused;
+
+/** Turn the shared page on, or back on with the same dates. */
+export async function sharePlanAction(workspaceSlug: string, projectSlug: string): Promise<SharePlanActionResult> {
+  if (isDemoMode()) return { error: SHARED_PAGE_READ_ONLY };
+  try {
+    if (!audienceTimelineEnabled()) throw new TypeError("Sharing is paused right now. Try again later.");
+    const { userId, workspace, plan } = await ownedPlan(workspaceSlug, projectSlug);
+    await allowWrite("audience-publish");
+    const [{ sharePlan }, { sharedPageDefaults, sharedPageTargetDate }] = await Promise.all([
+      import("../shared-page"),
+      import("../shared-page-request"),
+    ]);
+    const [defaults, targetDate] = await Promise.all([
+      sharedPageDefaults(userId, workspace),
+      sharedPageTargetDate(userId, workspace, projectSlug),
+    ]);
+    const { rawToken, canCopyAgain, dateCount } = await withFreshAudienceMutationAuthority(userId, workspace, (authority) =>
+      sharePlan({ ...plan, authority, defaults, targetDate }),
+    );
+    revalidateSharedPage(projectSlug);
+    return { ok: true, url: rawToken ? shareUrl(rawToken) : null, canCopyAgain, dateCount };
+  } catch (error) {
+    return refused(error);
+  }
+}
+
+export type CopyShareLinkResult =
+  | Readonly<{
+      ok: true;
+      url: string;
+      /** Set when this is an extra link, made because the old one cannot be shown. */
+      notice?: string;
+    }>
+  | Readonly<{ error: string; /** Offer "Get a new link". */ needsNewLink?: true }>;
+
+/** "Copy link". Asked for on a press, never sent with the page. */
+export async function copyShareLinkAction(workspaceSlug: string, projectSlug: string): Promise<CopyShareLinkResult> {
+  if (isDemoMode()) return { error: SHARED_PAGE_READ_ONLY };
+  try {
+    const { userId, workspace, plan } = await ownedPlan(workspaceSlug, projectSlug);
+    await allowWrite("audience-copy-link", 30);
+    const { addShareLink, revealShareLink } = await import("../shared-page");
+    const link = await revealShareLink(plan);
+    if (link.status === "link") return { ok: true, url: shareUrl(link.rawToken) };
+    if (link.status === "no-link") return { error: "This page has no working link. Get a new link to share it.", needsNewLink: true };
+    if (link.status === "unavailable") return { error: "That link can’t be shown again. Get a new link to copy one.", needsNewLink: true };
+    const { rawToken } = await withFreshAudienceMutationAuthority(userId, workspace, (authority) =>
+      addShareLink({ ...plan, authority }),
+    );
+    revalidateSharedPage(projectSlug);
+    return {
+      ok: true,
+      url: shareUrl(rawToken),
+      notice: "Your old link still works. This is a new one you can copy any time.",
+    };
+  } catch (error) {
+    return refused(error);
+  }
+}
+
+export type NewShareLinkResult = Readonly<{ ok: true; url: string; canCopyAgain: boolean }> | Refused;
+
+/** "Get a new link": every earlier link to this page stops, and everyone following stays. */
+export async function newShareLinkAction(workspaceSlug: string, projectSlug: string): Promise<NewShareLinkResult> {
+  if (isDemoMode()) return { error: SHARED_PAGE_READ_ONLY };
+  try {
+    const { userId, workspace, plan } = await ownedPlan(workspaceSlug, projectSlug);
+    await allowWrite("audience-rotate");
+    const { replaceShareLink } = await import("../shared-page");
+    const { rawToken, canCopyAgain } = await withFreshAudienceMutationAuthority(userId, workspace, (authority) =>
+      replaceShareLink({ ...plan, authority }),
+    );
+    revalidateSharedPage(projectSlug);
+    return { ok: true, url: shareUrl(rawToken), canCopyAgain };
+  } catch (error) {
+    return refused(error);
+  }
+}
+
+/** "Turn off sharing". Never limited or gated: switching off is always allowed. */
+export async function turnOffSharingAction(
+  workspaceSlug: string,
+  projectSlug: string,
+): Promise<Readonly<{ ok: true }> | Refused> {
+  if (isDemoMode()) return { error: SHARED_PAGE_READ_ONLY };
+  try {
+    const { plan } = await ownedPlan(workspaceSlug, projectSlug);
+    const { turnOffSharing } = await import("../shared-page");
+    await turnOffSharing(plan);
+    revalidateSharedPage(projectSlug);
+    return { ok: true };
+  } catch (error) {
+    return refused(error);
+  }
+}
+
+export type UpdateSharedPageActionResult =
+  | Readonly<{ ok: true; sharedPage: SharedPageAfterSave }>
+  /** The plan changed after the list was drawn. Nothing was written: show this list. */
+  | Readonly<{ ok: false; differences: readonly SharedPageDifference[]; differencesKey: string }>
+  | Refused;
+
+/** "Update the shared page", for the list of differences the owner has just seen. */
+export async function updateSharedPageAction(
+  workspaceSlug: string,
+  projectSlug: string,
+  differencesKey: string,
+): Promise<UpdateSharedPageActionResult> {
+  if (isDemoMode()) return { error: SHARED_PAGE_READ_ONLY };
+  try {
+    const { userId, workspace, plan } = await ownedPlan(workspaceSlug, projectSlug);
+    await allowWrite("audience-update-page");
+    const { updateSharedPage } = await import("../shared-page");
+    const result = await withFreshAudienceMutationAuthority(userId, workspace, (authority) =>
+      updateSharedPage({ ...plan, authority, seenKey: String(differencesKey) }),
+    );
+    if (result.status === "list-changed") {
+      return { ok: false, differences: result.differences, differencesKey: result.differencesKey };
+    }
+    revalidateSharedPage(projectSlug);
+    return { ok: true, sharedPage: result };
+  } catch (error) {
+    return refused(error);
+  }
+}
+
+/** Another try for one saved date whose save came back `stale`. */
+export async function retrySharedPageAction(
+  workspaceSlug: string,
+  projectSlug: string,
+  nodeId: string,
+): Promise<Readonly<{ ok: true; sharedPage: SharedPageAfterSave }> | Refused> {
+  if (isDemoMode()) return { error: SHARED_PAGE_READ_ONLY };
+  try {
+    const { userId, workspace, plan } = await ownedPlan(workspaceSlug, projectSlug);
+    await allowWrite("audience-update-page");
+    const { projectToSharedPage } = await import("../shared-page");
+    const sharedPage = await withFreshAudienceMutationAuthority(userId, workspace, () =>
+      projectToSharedPage({ ...plan, nodeIds: [String(nodeId)], details: "exact" }),
+    );
+    revalidateSharedPage(projectSlug);
+    return { ok: true, sharedPage };
+  } catch (error) {
+    return refused(error);
+  }
 }

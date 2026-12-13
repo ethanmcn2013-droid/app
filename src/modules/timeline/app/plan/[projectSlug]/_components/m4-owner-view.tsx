@@ -1,10 +1,11 @@
 "use client";
 
 /**
- * The plan's default view: Master 4's "couple's view" of the plan as it
- * stands, with Preview as a guest in place (the app shell stays), Edit
- * timeline into the editor, and Share through the existing share sheet,
- * because sharing here publishes a real link.
+ * The plan, for its owner: Master 4's "couple's view" of the plan as it
+ * stands, with Preview as a guest in place (the app shell stays) and Share
+ * through the share sheet, because sharing here publishes a real link. Every
+ * date opens where it stands and "Add a date" adds one, so there is no
+ * separate editor (`useDateCard` makes the changes).
  *
  * It also holds the first ten seconds: the question when the plan has no
  * date, and "just said" (client state only), which makes the count arrive.
@@ -27,18 +28,22 @@ import {
   useSayTheDay,
   type SuggestedChip,
 } from "@/modules/timeline/components/m4/m4-first-date";
-import { bigDayName, isAskingFirstDate, suggestionsLeft, withSaidDates, type SaidDate } from "@/modules/timeline/components/m4/m4-first-date-model";
-import { healBigDayAction } from "@/modules/timeline/server/actions/big-day";
-import { createManualMilestoneAction } from "@/modules/timeline/server/actions/workspaces";
+import { bigDayName, isAskingFirstDate, suggestionsLeft, withSaidDates } from "@/modules/timeline/components/m4/m4-first-date-model";
+import { TimelineToasts, useTimelineKeys } from "@/components/app/portfolio/timeline-ui";
+import { M4AddDate } from "@/modules/timeline/components/m4/m4-add-date";
+import { M4DateCard } from "@/modules/timeline/components/m4/m4-date-card";
+import { useDateCard, type DateCardPlan } from "./use-date-card";
 import { ShareSheet } from "./v3/share-sheet";
 import type { SharePublicationSummary } from "./v3/share-state";
 import styles from "@/modules/timeline/components/m4/m4.module.css";
 
 export type M4OwnerViewProps = Readonly<{
+  /** The server's drawing of the plan. Its dates are redrawn here from `dates` as they change. */
   dto: AudienceTimelineDto;
+  /** The dates themselves, and what may be done to them. */
+  dates: DateCardPlan;
   options: M4Options;
   viewSwitch: ReactNode;
-  editHref: string | null;
   startInPreview: boolean;
   previewNote: string;
   share: Readonly<{
@@ -100,15 +105,14 @@ function ShareIcon() {
   );
 }
 
-export function M4OwnerView({ dto, options, viewSwitch, editHref, startInPreview, previewNote, share, planSlug: planSlugProp, askFirstDate }: M4OwnerViewProps) {
+export function M4OwnerView({ dto: serverDto, dates, options, viewSwitch, startInPreview, previewNote, share, planSlug: planSlugProp, askFirstDate }: M4OwnerViewProps) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const params = useParams<{ projectSlug?: string }>();
   const planSlug = planSlugProp ?? decoded(params?.projectSlug ?? "");
   const demo = isDemoMode();
-  const variant = m4VariantOf(dto);
-  // Review fixtures have no real owner and store nothing, so the flow is always showable there.
-  const canChange = demo || (share.canManage && share.canPublish);
+  const variant = m4VariantOf(serverDto);
+  const canChange = dates.canEdit;
 
   // "Just said": client state only, so the arrival plays once and never from an address.
   const [said, setSaid] = useState<string | null>(null);
@@ -116,7 +120,21 @@ export function M4OwnerView({ dto, options, viewSwitch, editHref, startInPreview
   // for the guest preview or resizing can never play it again.
   const [entering, setEntering] = useState(false);
   const [fresh, setFresh] = useState<readonly string[]>([]);
-  const [added, setAdded] = useState<readonly SaidDate[]>([]);
+  const popIn = useCallback((date: string | null, title: string) => {
+    // Its mark pops in once; the class comes off so nothing can replay it.
+    const key = `${date ?? ""}|${title}`;
+    setFresh((prev) => [...prev, key]);
+    window.setTimeout(() => setFresh((prev) => prev.filter((other) => other !== key)), FRESH_MS);
+  }, []);
+  const card = useDateCard({
+    plan: dates,
+    base: serverDto,
+    workspaceSlug: share.workspaceSlug,
+    planSlug,
+    review: demo,
+    onAdded: (node) => popIn(node.targetDate, node.title),
+  });
+  const { dto, addMilestone } = card;
   const [dismissed, setDismissed] = useState(false);
   const [busy, setBusy] = useState<readonly string[]>([]);
   const [chipFailed, setChipFailed] = useState(false);
@@ -140,7 +158,9 @@ export function M4OwnerView({ dto, options, viewSwitch, editHref, startInPreview
       startTransition(() => {
         setSaid(date);
         setEntering(true);
-        if (!demo) router.refresh();
+        // Review has no server to save the day, so it becomes a date on this screen.
+        if (demo) void addMilestone({ title: bigDayName(variant), state: "next", date });
+        else router.refresh();
       });
     },
   });
@@ -161,16 +181,6 @@ export function M4OwnerView({ dto, options, viewSwitch, editHref, startInPreview
     return () => window.clearTimeout(timer);
   }, [entering]);
 
-  // A target date set on the Project page has no row here yet: put it right once.
-  const healed = useRef(false);
-  useEffect(() => {
-    if (healed.current || demo || !canChange || !planSlug) return;
-    healed.current = true;
-    healBigDayAction(share.workspaceSlug, planSlug, variant)
-      .then((result) => { if ("ok" in result && result.changed) router.refresh(); })
-      .catch(() => undefined);
-  }, [canChange, demo, planSlug, router, share.workspaceSlug, variant]);
-
   // The count is the answer to what the owner just did, so reading starts there.
   useEffect(() => {
     if (!said) return;
@@ -178,14 +188,17 @@ export function M4OwnerView({ dto, options, viewSwitch, editHref, startInPreview
     return () => cancelAnimationFrame(frame);
   }, [said]);
 
+  // Drawn until the plan itself carries the day, then never again: it may be moved from there.
+  const [landed, setLanded] = useState(false);
+  if (said && !landed && dto.sections.some((section) => section.items.some((item) => item.date === said))) setLanded(true);
   const shownDto = useMemo(
-    () => withSaidDates(dto, said ? { title: bigDayName(variant), date: said } : null, added),
-    [added, dto, said, variant],
+    () => withSaidDates(dto, said && !landed ? { title: bigDayName(variant), date: said } : null, []),
+    [dto, landed, said, variant],
   );
   const chips = useMemo<SuggestedChip[]>(() => {
     if (!said || dismissed) return [];
-    return suggestionsLeft(suggestDates(variant, said, dto.today).map((chip, order) => ({ ...chip, order })), dto, added);
-  }, [added, dismissed, dto, said, variant]);
+    return suggestionsLeft(suggestDates(variant, said, dto.today).map((chip, order) => ({ ...chip, order })), dto, []);
+  }, [dismissed, dto, said, variant]);
 
   // When the last suggestion goes, the keyboard goes back to the countdown.
   const chipCount = useRef(0);
@@ -200,38 +213,50 @@ export function M4OwnerView({ dto, options, viewSwitch, editHref, startInPreview
       const key = `${chip.date}|${chip.title}`;
       setChipFailed(false);
       setBusy((prev) => [...prev, key]);
-      let ok = false;
-      try {
-        // Review keeps the date on screen and stores nothing, as the editor does.
-        if (demo) ok = !reviewChipFails(chipFailUsed);
-        else ok = "ok" in (await createManualMilestoneAction(share.workspaceSlug, planSlug, { title: chip.title, state: "next", date: chip.date }));
-      } catch {
-        ok = false;
-      }
+      const result = demo && reviewChipFails(chipFailUsed)
+        ? { error: "review" }
+        : await addMilestone({ title: chip.title, state: "next", date: chip.date });
       setBusy((prev) => prev.filter((other) => other !== key));
-      if (!ok) {
+      if ("error" in result) {
         setChipFailed(true);
         return;
       }
-      setAdded((prev) => [...prev, { title: chip.title, date: chip.date }]);
-      // Its mark pops in once; the class comes off so nothing can replay it.
-      setFresh((prev) => [...prev, key]);
-      window.setTimeout(() => setFresh((prev) => prev.filter((other) => other !== key)), FRESH_MS);
+      popIn(chip.date, chip.title);
       setLive(`${chip.title} added.`);
-      if (!demo) router.refresh();
     },
-    [demo, planSlug, router, share.workspaceSlug],
+    [addMilestone, demo, popIn],
   );
 
   const asking = isAskingFirstDate({ allowed: askFirstDate ?? demo, canChange, said: said !== null, hasPrimaryDate: Boolean(dto.primaryDate) });
+
+  // N adds a date wherever "Add a date" is on screen, which the guest preview and the question are not.
+  useTimelineKeys({
+    n: () => {
+      const button = [...document.querySelectorAll<HTMLElement>('[data-m4-opens="add"]')].find((el) => el.offsetParent !== null);
+      if (!button) return false;
+      button.focus({ preventScroll: true });
+      button.click();
+    },
+  }, canChange && card.openId === null && !card.adding && !open);
+
+  const pageOptions = useMemo<M4Options>(
+    () => ({ ...options, hiddenCount: card.privateIds.size, undatedCount: card.offTheLine.undated.length }),
+    [card.offTheLine, card.privateIds, options],
+  );
   return (
     <>
       <div className={styles.sr} role="status" aria-live="polite">{live}</div>
       <M4Timeline
         dto={shownDto}
-        options={options}
+        guestDto={card.guestDto}
+        options={pageOptions}
         viewSwitch={viewSwitch}
-        editHref={editHref}
+        onOpenDate={card.openDate}
+        openDateId={card.openId}
+        privateIds={card.privateIds}
+        onAddDate={canChange ? card.openAdd : null}
+        offTheLine={{ ...card.offTheLine, onPutBack: canChange ? card.putBack : null }}
+        dateCard={card.date ? <M4DateCard key={card.date.node.id} card={card} open={card.date} /> : card.adding ? <M4AddDate card={card} /> : null}
         startInPreview={startInPreview}
         previewNote={previewNote}
         firstDate={asking && say.phase !== "not-sure" ? <M4FirstDateForm say={say} variant={variant} today={dto.today} /> : undefined}
@@ -247,6 +272,7 @@ export function M4OwnerView({ dto, options, viewSwitch, editHref, startInPreview
           </button>
         }
       />
+      <div data-m4-toasts=""><TimelineToasts toasts={card.toasts} onDismiss={card.dismiss} /></div>
       <ShareSheet open={open} onClose={() => setOpen(false)} {...share} />
     </>
   );

@@ -36,6 +36,7 @@ import type {
 import type { FollowBigDayOutcome } from "@/modules/timeline/server/big-day-target";
 import { recordSponsoredUse } from "@/lib/account/instrumentation/call-site";
 import { isCurrentSyncTarget } from "@/modules/timeline/server/sync/sync-target";
+import type { SharedPageAfterSave } from "@/modules/timeline/server/shared-page";
 
 /** Translate a denied RateLimitResult into the correct user-facing error string. */
 function rateLimitError(result: RateLimitResult & { allowed: false }): string {
@@ -523,6 +524,10 @@ export async function syncMilestonesAction(
     lease.previousDigest !== null &&
     lease.previousDigest === snapshot.digest;
 
+  const { changedNodeIds, readPlanNodes, sharedPageAfterSave } = await import(
+    "@/modules/timeline/server/shared-page"
+  );
+  let changedNodes: string[] = [];
   const committed = await db.transaction(async (tx) => {
     // The source read awaited another store. Revalidate this exact local
     // owner/project/binding even for an unchanged digest or a held lease.
@@ -537,10 +542,12 @@ export async function syncMilestonesAction(
       { kind: "inherits-workspace-binding" }, tx,
     );
     if (unchanged) return "applied";
+    const before = await readPlanNodes(tx, workspaceSlug, targetProject.slug);
     await writeRoadmapNodes(workspaceSlug, targetProject.slug, milestones, {
       reconcile: plan.reconcile,
       executor: tx,
     });
+    changedNodes = changedNodeIds(before, await readPlanNodes(tx, workspaceSlug, targetProject.slug));
     return "applied";
   });
   if (committed === "unavailable") return unavailableTarget;
@@ -552,6 +559,10 @@ export async function syncMilestonesAction(
       superseded: true,
     };
   }
+
+  // A date guests can already see follows its source. A new date stays private,
+  // and one that left Tasks stays until the owner updates the page.
+  await sharedPageAfterSave({ workspaceSlug, projectSlug: targetProject.slug, nodeIds: changedNodes });
 
   // Revalidate private draft only, NOT the public URL (D6 two-gate).
   // Skipped when the digest did not move: nothing was rewritten, so there is
@@ -618,6 +629,12 @@ export type UpsertOverlayResult =
       movedBigDay?: true;
       /** Saved, with something the owner should know. */
       notice?: string;
+      /**
+       * What guests now see, when this date is on the shared page. `stale`:
+       * saved here, but the shared page could not be updated. `removed` names
+       * the date when hiding it took it off, so undo can pass `showGuests`.
+       */
+      sharedPage?: SharedPageAfterSave;
     }
   | { error: string };
 
@@ -695,8 +712,12 @@ export async function upsertNodeOverlayAction(
   workspaceSlug: string,
   projectSlug: string,
   overlay: NodeOverlayInput,
-  /** Undo of a move that took the target date along: it brings it back. */
-  options: Readonly<{ withBigDay?: boolean }> = {},
+  options: Readonly<{
+    /** Undo of a move that took the target date along: it brings it back. */
+    withBigDay?: boolean;
+    /** Undo of a removal that took the date off the shared page: guests see it again. */
+    showGuests?: boolean;
+  }> = {},
 ): Promise<UpsertOverlayResult> {
   const inputError = validateOverlayInput(overlay);
   if (inputError) return { error: inputError };
@@ -760,6 +781,10 @@ export async function upsertNodeOverlayAction(
     return { error: "The project’s target date couldn’t move with this date, so nothing was changed. Try again." };
   }
 
+  const sharedPage = options?.showGuests === true
+    ? await showGuestsAgain(userId, workspace, projectSlug, overlay.nodeId)
+    : await updateSharedPage(workspaceSlug, projectSlug, overlay.nodeId);
+
   // The catch above returns on failure, so reaching here proves the write.
   await recordSponsoredUse(
     {
@@ -781,16 +806,56 @@ export async function upsertNodeOverlayAction(
     ...(bigDay === "failed" && overlay.dateOverrideMode === "date"
       ? { notice: "Moved here, but the project’s target date hasn’t changed yet. It will catch up the next time you open this plan." }
       : {}),
+    ...(sharedPage.status === "none" ? {} : { sharedPage }),
   };
 }
 
+/** Carry a saved date to guests, if they can see it. Never throws: the date is already saved. */
+async function updateSharedPage(
+  workspaceSlug: string,
+  projectSlug: string,
+  nodeId: string,
+  details?: "exact",
+): Promise<SharedPageAfterSave> {
+  const { sharedPageAfterSave } = await import("@/modules/timeline/server/shared-page");
+  return sharedPageAfterSave({ workspaceSlug, projectSlug, nodeIds: [nodeId], details });
+}
+
+/** Undo of a removal. Putting a date in front of guests needs fresh proof, so it can come back `stale`. */
+async function showGuestsAgain(
+  userId: string,
+  workspace: NonNullable<Awaited<ReturnType<typeof getWorkspace>>>,
+  projectSlug: string,
+  nodeId: string,
+): Promise<SharedPageAfterSave> {
+  try {
+    const [{ setDateVisibility }, { sharedPageDefaults, sharedPageTargetDate }, { withFreshAudienceMutationAuthority }] =
+      await Promise.all([
+        import("@/modules/timeline/server/shared-page"),
+        import("@/modules/timeline/server/shared-page-request"),
+        import("@/modules/timeline/server/audience-authority"),
+      ]);
+    const [defaults, targetDate] = await Promise.all([
+      sharedPageDefaults(userId, workspace),
+      sharedPageTargetDate(userId, workspace, projectSlug),
+    ]);
+    return await withFreshAudienceMutationAuthority(userId, workspace, (authority) =>
+      setDateVisibility({ workspaceSlug: workspace.slug, projectSlug, nodeId, visible: true, authority, defaults, targetDate }),
+    );
+  } catch {
+    return { status: "stale" };
+  }
+}
+
 export type MilestoneDetails = { time: string | null; place: string | null; note: string | null; forYou: boolean };
-export type SaveMilestoneDetailsResult = { ok: true; details: MilestoneDetails } | { error: string };
+export type SaveMilestoneDetailsResult =
+  | { ok: true; details: MilestoneDetails; /** As in `UpsertOverlayResult`. */ sharedPage?: SharedPageAfterSave }
+  | { error: string };
 
 /**
  * A milestone's optional time, place and guest note (Master 4's day panel and
  * rows). Stored in the plan's existing presentation settings, keyed by the
- * milestone's id: no new column. Guests see them once the plan is published.
+ * milestone's id: no new column. Guests who can see the date see them at once.
  * "For you" is the same kind of flag: guests see the tag and, if they follow,
  * get a reminder a week before.
  */
@@ -824,8 +889,9 @@ export async function saveMilestoneDetailsAction(
       ...("note" in details ? { note: details.note ?? null } : {}),
       ...("forYou" in details ? { forYou: details.forYou === true } : {}),
     });
+    const sharedPage = await updateSharedPage(workspaceSlug, projectSlug, nodeId, "exact");
     revalidatePath(`/app/timeline/${projectSlug}`);
-    return { ok: true, details: { time: saved.time ?? null, place: saved.place ?? null, note: saved.note ?? null, forYou: saved.forYou === true } };
+    return { ok: true, ...(sharedPage.status === "none" ? {} : { sharedPage }), details: { time: saved.time ?? null, place: saved.place ?? null, note: saved.note ?? null, forYou: saved.forYou === true } };
   } catch (error) {
     if (error instanceof TypeError) return { error: error.message };
     return { error: "Couldn’t save that date. Check your connection and try again." };

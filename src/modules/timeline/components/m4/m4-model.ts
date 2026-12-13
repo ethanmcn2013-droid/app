@@ -98,7 +98,7 @@ export type M4Counts = Readonly<{
   toCome: number;
   /** Shown but with no date yet: not on the line. */
   undated: number;
-  /** Hidden from guests by the owner (owner view only; 0 when unknown). */
+  /** On the owner's line but not the guests' (owner view only; 0 when unknown). */
   hidden: number;
 }>;
 
@@ -189,7 +189,7 @@ export type M4Model = Readonly<{
 
 export type M4Options = Readonly<{
   viewer: M4Viewer;
-  /** Owner only: dates hidden from guests. */
+  /** Owner only: dates guests cannot see. */
   hiddenCount?: number;
   /** Owner only: shown rows with no date. */
   undatedCount?: number;
@@ -524,14 +524,14 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
     line1 = `Share this timeline and ${followerNoun[1]} can follow along by email. Your tasks and notes stay private.`;
     line2 = null;
   } else if (after) {
-    line1 = p.afterNote ? `Your note goes to your ${followerNoun[1]} once, when you publish it.` : `Add a thank-you note in Edit. It goes to your ${followerNoun[1]} once.`;
+    line1 = p.afterNote ? `Your note goes to your ${followerNoun[1]} once, when you publish it.` : `Everyone who followed along can still open this page.`;
     line2 = null;
   } else {
     line1 = nextRem ? `Next email: ${nextRem.what}, ${nextRem.t === T ? "today" : `${fShort(nextRem.t)}${yr(nextRem.t)}`}.` : "No more emails are scheduled.";
     line2 = ownerRule;
   }
   const notes: string[] = [];
-  if (counts.hidden > 0) notes.push(`${counts.hidden} ${nounN(counts.hidden)} ${counts.hidden === 1 ? "is" : "are"} hidden from ${followerNoun[1]}.`);
+  if (counts.hidden > 0) notes.push(`${counts.hidden} ${nounN(counts.hidden)} ${counts.hidden === 1 ? "is" : "are"} just for you.`);
   if (counts.undated > 0) notes.push(`${counts.undated} ${counts.undated === 1 ? "item has" : "items have"} no date yet, so ${counts.undated === 1 ? "it isn’t" : "they aren’t"} on the line.`);
   if (counts.passed > 0) notes.push(`${counts.passed} ${counts.passed === 1 ? `date has` : "dates have"} passed without being marked done.`);
 

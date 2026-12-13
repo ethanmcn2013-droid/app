@@ -69,7 +69,7 @@ Nothing below may run without founder authorization.
 6. Record backup id, adopted-ledger fingerprint, migration hashes, start/end
    times, row counts, postconditions, and the operator manifest's location.
 
-## Current forward migration
+## Forward migrations
 
 `0001_suite_project_bindings.sql` is additive: two new tables
 (`suite_project_bindings`, `timeline_source_sync_state`) and one index on the
@@ -81,3 +81,15 @@ a rollback dual-read resolves the same exact rows.
 The new tables start **empty**. Populating them is the separately-authorized
 exact-only backfill (`scripts/db/timeline-backfill-bindings.mjs`), which is
 dry-run by default and writes only for exact, non-ambiguous evidence.
+
+`0003_live_share_photos.sql` is additive: three new tables
+(`timeline_share_links`, `timeline_guest_news`, `timeline_date_photos`) and
+their indexes. No existing table is altered and no row is read or written. The
+application ships before it runs and checks for the tables through
+`src/modules/timeline/server/live-share-schema.ts`, so deploy order does not
+matter. **It is not yet authorized for production.** Do not drop
+`timeline_date_photos` while it has rows: it is the only record of which stored
+photo files exist.
+
+`meta/0003_snapshot.json` follows `0001_snapshot.json`, because `0002` was
+registered without a snapshot. It describes the whole schema, 0002 included.
