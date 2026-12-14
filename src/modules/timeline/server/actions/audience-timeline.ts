@@ -1,8 +1,4 @@
 "use server";
-import { getOwnerAudiencePublications } from '../audience-timeline';
-import { getEffectiveNodesForWorkspace } from '../db/timeline-queries';
-
-
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/modules/timeline/server/auth";
 import { getWorkspace } from "@/modules/timeline/server/db/timeline-queries";
@@ -22,6 +18,7 @@ import { getCurrentTasksWorkspaceContext } from "@/modules/timeline/server/sync/
 import { proveTasksProjectOwnership } from "@/modules/timeline/lib/tasks-project-ownership";
 import { withFreshAudienceMutationAuthority } from "@/modules/timeline/server/audience-authority";
 import { isDemoMode } from "@/lib/access-mode";
+import type { PageDetailsPatch } from "@/modules/timeline/lib/page-notes";
 import type { SharedPageAfterSave, SharedPageDifference, SharedPageState } from "@/modules/timeline/server/shared-page";
 
 export type AudienceActionState = Readonly<{
@@ -240,30 +237,6 @@ export async function unpublishAudiencePublicationAction(
   }
 }
 
-/** Explicit owner entry; private project settings do not create or publish a shared page. */
-export async function saveMaster3SettingsAction(_previous: {saved?: boolean; error?: string}, formData: FormData): Promise<{saved?: boolean; error?: string}> {
- try {
-  if(isDemoMode()) return {error:'Demo mode is read-only.'};
-  const {userId,workspace}=await ownerWorkspace(formData);
-  await allowWrite('timeline-presentation');
-  const [{master3Settings},{master3SettingsFromForm}]=await Promise.all([import('../master3-settings'),import('../../lib/master3-settings-form')]);
-  await withFreshAudienceMutationAuthority(userId,workspace,async()=>{
-  const publicationId=optionalText(formData,'publicationId',80);
-  if(publicationId){
-   const publication=(await getOwnerAudiencePublications(workspace.slug)).find(p=>p.id===publicationId);
-   if(!publication)throw new TypeError('Timeline not found');
-   await master3Settings.savePublication(userId,workspace.slug,publicationId,master3SettingsFromForm(formData,publication.items.map(item=>item.publicId)));
-  } else {
-   const projectSlug=requiredText(formData,'projectSlug',120);
-   const nodes=(await getEffectiveNodesForWorkspace(workspace.slug)).filter(node=>node.projectSlug===projectSlug&&!node.hidden);
-   await master3Settings.saveProject(userId,workspace.slug,projectSlug,master3SettingsFromForm(formData,nodes.map(node=>node.id)));
-  }
-  });
-  revalidatePath('/app/timeline','layout');
-  return {saved:true};
- }catch(error){return {error:error instanceof TypeError?error.message:'Those settings could not be saved. Try again.'};}
-}
-
 /** Purpose-specific owner patch; the latest public settings are read inside its write transaction. */
 export async function saveMaster3ReferralAction(_previous:{saved?:boolean;error?:string},formData:FormData):Promise<{saved?:boolean;error?:string}>{
  try{
@@ -302,6 +275,27 @@ const refused = (error: unknown): Refused => ({ error: errorState(error).message
 
 function revalidateSharedPage(projectSlug: string): void {
   revalidatePath(`/app/timeline/${projectSlug}`);
+}
+
+/** The notes on a shared page. Only what is named changes, and nothing is emailed. */
+export async function savePageDetailsAction(
+  workspaceSlug: string,
+  publicationId: string,
+  patch: PageDetailsPatch,
+): Promise<Readonly<{ ok: true }> | Refused> {
+  if (isDemoMode()) return { error: SHARED_PAGE_READ_ONLY };
+  try {
+    if (typeof publicationId !== "string" || !publicationId || publicationId.length > 80) throw new TypeError("Something went wrong. Reload the page and try again.");
+    const { userId, workspace } = await ownedPlan(workspaceSlug, publicationId);
+    await allowWrite("timeline-presentation");
+    const { master3Settings } = await import("../master3-settings");
+    await withFreshAudienceMutationAuthority(userId, workspace, () =>
+      master3Settings.setPublicationDetails(userId, workspace.slug, publicationId, patch));
+    revalidatePath("/app/timeline", "layout");
+    return { ok: true };
+  } catch (error) {
+    return refused(error);
+  }
 }
 
 export type SetDateVisibilityResult = Readonly<{ ok: true; visible: boolean; state: SharedPageState }> | Refused;

@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {validateMaster3Presentation,validateMaster3ItemPresentation,validateMaster3ProjectSettings} from './master3-presentation';
 import {validateAudienceTimelineDto,isCoupleDisplayLabel} from './audience-timeline';
-import {master3SettingsFromForm} from './master3-settings-form';
 const dto={version:1,audienceKind:'module',publicationId:'public',label:'Launch',lastUpdatedAt:'2026-10-18T00:00:00Z',today:'2026-10-18',sections:[{state:'next',label:'Next',items:[{publicId:'one',title:'Open',date:'2026-10-20',state:'next'}]}]};
 test('DTOv1 remains unchanged when presentation is absent',()=>assert.deepEqual(validateAudienceTimelineDto(dto),dto));
 test('explicit presentation validates without modifying caller and public item ids remain opaque',()=>{
@@ -18,11 +17,6 @@ test('private settings have bounded keys and one explicit final only',()=>{
  assert.throws(()=>validateMaster3ProjectSettings({items:Object.fromEntries(Array.from({length:101},(_,i)=>['item'+i,{}]))}));
  assert.throws(()=>validateMaster3ProjectSettings({items:{a:{final:true},b:{final:true}}}));assert.throws(()=>validateMaster3ProjectSettings(JSON.parse('{"items":{"__proto__":{}}}')));
 });
-test('owner form only accepts actual allowed milestone keys and detailed card consent is explicit',()=>{
- const form=new FormData();form.set('presentation.market','wedding');form.set('presentation.place','Hall');form.set('presentation.locationConsent','on');form.set('item.allowed.short','Short');
- const result=master3SettingsFromForm(form,['allowed']);assert.equal(result.presentation?.socialDetails,false);assert.equal(result.items?.allowed.short,'Short');form.set('item.foreign.note','private');assert.throws(()=>master3SettingsFromForm(form,['allowed']));
-});
-
 test('the public DTO also rejects multiple final flags across sections',()=>{
  const input={...dto,sections:[{...dto.sections[0],items:[{...dto.sections[0].items[0],presentation:{final:true}},{...dto.sections[0].items[0],publicId:'two',presentation:{final:true}}]}]};
  assert.throws(()=>validateAudienceTimelineDto(input),/one final/);

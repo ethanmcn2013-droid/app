@@ -2,8 +2,6 @@ import { isDemoMode } from '@/lib/access-mode';
 import { db } from '../../../server/db/timeline-client';
 import { createOwnerGuestSummaryStore } from '../../../server/owner-guest-summary';
 import { master3Settings } from '../../../server/master3-settings';
-import { LinkEndForm } from '../link-end-form';
-import { Master3SettingsForm } from '../master3-settings-form';
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
@@ -17,6 +15,9 @@ import { buildTimelineProjectHref } from "@/modules/timeline/lib/project-switche
 import { ownerPublicationToTimelineDto } from "@/modules/timeline/lib/owner-artifact";
 import { presentViewerCount } from "@/modules/timeline/lib/viewer-count";
 import { TimelineArtifactStudio } from "../artifact-studio";
+import { drawnPhoto } from "@/modules/timeline/components/m4/m4-photo-model";
+import { MARA_FINN_DEMO_GUEST_PHOTOS, MARA_FINN_DEMO_SLUG } from "@/modules/timeline/lib/mara-finn-demo";
+import { ownerPhotosForPublication } from "@/modules/timeline/server/date-photos";
 
 export const dynamic = "force-dynamic";
 
@@ -60,27 +61,27 @@ export default async function TimelineArtifactStudioPage({
   const guestSummaryStore = createOwnerGuestSummaryStore(db);
   const demo = isDemoMode();
   const guestSummary = demo ? {} : await guestSummaryStore.read(userId, workspace.slug, publication.id);
-  const settingsAvailable = await master3Settings.available();
-  const settings = settingsAvailable ? await master3Settings.publication(publication.id) : undefined;
-  // Only a page with a working link has an end date to set. Review has no stored link.
-  const link = demo || publication.state !== "published" ? null : await shareLinkEnd(publication.id, publication.timezone);
-  // The venue referral toggle lives in the settings form below (Master 4
-  // keeps owner settings out of the page itself).
+  const settingsAvailable = demo || await master3Settings.available();
+  // Only a page with a working link has an end date to set. Review has no stored link, so it shows an empty one.
+  const link = demo ? { hasWorkingLink: true, endsOn: null } : publication.state !== "published" ? null : await shareLinkEnd(publication.id, publication.timezone);
+  const photos = demo
+    ? publication.projectSlug === MARA_FINN_DEMO_SLUG ? MARA_FINN_DEMO_GUEST_PHOTOS : {}
+    : Object.fromEntries([...await ownerPhotosForPublication(publication.id)].map(([id, photo]) => [id, drawnPhoto(photo)]));
 
   return (
-    <>
     <TimelineArtifactStudio
       publication={{ state: publication.state, activeShareCount: publication.activeShareCount,
         milestoneCount: publication.items.filter(item => item.state !== 'cancelled').length,
         views: presentViewerCount({ count: publication.qualifiedViewCount, lastViewedAt: publication.lastQualifiedViewAt }) }}
+      publicationId={publication.id}
+      workspaceSlug={workspace.slug}
       followerCount={guestSummary.followerCount}
       settingsAvailable={settingsAvailable}
       planHref={buildTimelineProjectHref(plan?.slug ?? null, planContext)}
       timeline={ownerPublicationToTimelineDto(publication)}
+      photos={photos}
+      link={link?.hasWorkingLink ? { endsOn: link.endsOn, timezone: publication.timezone } : null}
       shareHref={buildTimelineProjectHref(plan?.slug ?? null, { ...planContext, share: true })}
     />
-    {link?.hasWorkingLink ? <LinkEndForm workspaceSlug={workspace.slug} publicationId={publication.id} endsOn={link.endsOn} timezone={publication.timezone} /> : null}
-    {settingsAvailable?<Master3SettingsForm workspaceSlug={workspace.slug} publicationId={publication.id} settings={settings} items={publication.items.map(item=>({id:item.publicId,title:item.title}))}/>:null}
-    </>
   );
 }

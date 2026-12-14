@@ -88,6 +88,11 @@ test('atomic referral patch preserves a concurrent details save; authority and r
   assert.equal(Number((await client.execute('SELECT count(*) n FROM timeline_guest_deliveries')).rows[0].n),0);
   await store.setPublicationReferral('owner','owned','public',false);assert.equal(Number((await client.execute('SELECT count(*) n FROM timeline_guest_deliveries')).rows[0].n),0);
   await assert.rejects(store.setPublicationReferral('other','owned','public',true),/not found/);await assert.rejects(store.setPublicationReferral('owner','owned','foreign',true),/not found/);
+  await store.setPublicationDetails('owner','owned','public',{venueNote:'Park by the barn.'});
+  assert.deepEqual(await store.publication('public'),{...latest,presentation:{...latest.presentation,referral:false,venueNote:'Park by the barn.'}},'a note leaves every other setting alone');
+  await store.setPublicationDetails('owner','owned','public',{venueNote:null});assert.deepEqual(await store.publication('public'),{...latest,presentation:{...latest.presentation,referral:false}});
+  await assert.rejects(store.setPublicationDetails('other','owned','public',{venueNote:'No'}),/not found/);await assert.rejects(store.setPublicationDetails('owner','owned','foreign',{venueNote:'No'}),/not found/);
+  assert.equal(Number((await client.execute('SELECT count(*) n FROM timeline_guest_deliveries')).rows[0].n),0);
   const beforeSettings=await store.publication('public'),beforePublication=(await client.execute("SELECT * FROM timeline_publications WHERE id='public'")).rows;
   await client.execute("CREATE TRIGGER reject_referral_page BEFORE UPDATE ON timeline_publications BEGIN SELECT RAISE(ABORT,'synthetic page error'); END");await assert.rejects(store.setPublicationReferral('owner','owned','public',true));
   assert.deepEqual(await store.publication('public'),beforeSettings);assert.deepEqual((await client.execute("SELECT * FROM timeline_publications WHERE id='public'")).rows,beforePublication);assert.equal(Number((await client.execute('SELECT count(*) n FROM timeline_guest_deliveries')).rows[0].n),0);
