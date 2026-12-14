@@ -44,9 +44,15 @@ export function isFloorPath(pathname: string): boolean {
   return TASKS_PATH.test(pathname);
 }
 
+/** `/showcase/*`: the product played by a script, framed by the marketing page. Public, and nothing of the app around it. */
+export function isShowcasePath(pathname: string): boolean {
+  return pathname === "/showcase" || pathname.startsWith("/showcase/");
+}
+
 export function isBareChromePath(pathname: string): boolean {
   // v3 shell: Tasks now lives inside the shared sidebar and top bar.
   // The Timeline owner preview now renders inside the shell (founder QA,
   // Dec 2026): it redirects to the plan's guest view.
-  return isBareArtifactPath(pathname);
+  // The showcase is framed by the marketing page, so the review pill stays off it too.
+  return isBareArtifactPath(pathname) || isShowcasePath(pathname);
 }

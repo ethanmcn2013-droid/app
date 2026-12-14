@@ -11,8 +11,12 @@
  * Deliberately separate from `isBareArtifactPath`, which answers a different
  * question (does this route get the stripped bearer-link runtime) and governs
  * the proxy. Folding the two together would silently change `/p`'s runtime.
+ *
+ * `/showcase` is here for a different reason: it is the product played by a
+ * script inside a frame on the marketing page, on invented people. A view of
+ * it is a view of that marketing page, which counts its own visitors.
  */
-const ANALYTICS_EXCLUDED_ROOTS = ["/p", "/s", "/share", "/embed"] as const;
+const ANALYTICS_EXCLUDED_ROOTS = ["/p", "/s", "/share", "/embed", "/showcase"] as const;
 
 export const PUBLIC_ANALYTICS_EXCLUDED_ROUTES: readonly string[] =
   ANALYTICS_EXCLUDED_ROOTS;

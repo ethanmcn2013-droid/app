@@ -124,6 +124,20 @@ Source: `design-refs/timeline-master-4` (M4-Core, M4-System, m4.css). Master 4 r
 - The names already stand over the day, so a guest's band under "Thank you for following" does not say it again: "The dates and photos are here to look back on." (`LOOKING_BACK_LINE`). The owner's band and a page note written for afterwards are as they were.
 - Without that photo, or before the day, the page is exactly as it was. Launch, school and plain plans are unchanged (`lookingBack` in the model).
 
+## The showcase
+
+- `/showcase/timeline` is this page played by a script, for the marketing site to frame and for films: `M4Timeline` as the guest, on the invented Mara & Finn plan, with nothing redrawn. Public, signed out, never indexed, no analytics. It is given the guest's dates only, so the private date is not in its HTML or its props (`showcase-route.test.ts`).
+- One table of cues on one clock (`showcase/showcase-script.ts`). A drawn pointer moves on eased arcs; photos are held up through `data-peek`; the real controls are clicked; and the day is turned by giving the same mounted page another day's dates. A laptop's script is about 27 seconds and loops. Under 700px there is no hover, so a touch starts Play all, the real player runs through four photos, and a touch closes it.
+- The pointer is a small classic arrow (white, 1px ink edge, soft shadow) and dips on a press. On a phone it is a touch mark, there only around a tap. It stands in the top layer, so it is over the photo viewer.
+- A guest's page has an arrival only for a script (`entrance`): the count runs on the script's clock, the line draws, and each mark lands in turn (dot 0.6 to 1 and opacity, 220ms, 110ms apart; its words fade only). Off under reduced motion. The owner's own arrival is unchanged.
+- What the script's pointer rests on shows it by the same rule a real pointer does: `data-hover` beside `:hover` on the outline button, a mark that opens, and the viewer's round buttons.
+- The day turns from planning to the wedding day as one 400ms fade of the whole page (a view transition: opacity only, and the line does not move because it is the same in both). It becomes the day after while the viewer is over it, so the photo is put down into Looking back.
+- The loop's seam is the page's own white: 400ms out, and 380ms in while the next arrival begins.
+- Any real pointer press, key or touch stops the script at once and leaves the visitor in the page as it stands, with a small "Replay" in the corner. While the script plays, a real pointer cannot hover or press anything.
+- It plays only while at least two fifths in sight and the tab is showing. Under reduced motion nothing plays: the day after is shown, still, with a small "Play" that starts Play all.
+- `?t=<ms>` draws one moment and holds it, `?autoplay=0` waits at the start, `?script=off` is the page by itself. `window.__showcase` (`durationMs`, `seek`, `play`, `pause`, `ready`) is how a film steps it (`scripts/showcase/film-timeline.mjs`).
+- Every photo the script shows is decoded before the first cue.
+
 ## Presets: Launch and School
 
 - Picked by `m4VariantOf`: the plan's market setting first (`launch`, `school`, `wedding`, `event`), then the audience kind (`couple` is a wedding, `class` is a school year, `module` is plain). Weddings are unchanged.

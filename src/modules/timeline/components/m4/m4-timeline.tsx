@@ -88,6 +88,12 @@ export type M4TimelineProps = Readonly<{
   offTheLine?: Readonly<{ undated: readonly OffTheLine[]; removed: readonly OffTheLine[]; onPutBack: ((id: string) => void) | null }>;
   /** What "Preview as a guest" draws: only the dates guests can see. Left out, it draws `dto`. */
   guestDto?: AudienceTimelineDto;
+  /**
+   * A guest's page arriving, for a script that plays it (the showcase): how far
+   * the count has run, 0 to 1, by the script's clock. While it is a number the
+   * line draws and each mark lands in turn. Left out, the page is simply there.
+   */
+  entrance?: number | null;
 }>;
 
 const NO_IDS: ReadonlySet<string> = new Set();
@@ -435,9 +441,9 @@ function Ask({ model, announce, children }: { model: M4Model; announce: (msg: st
   );
 }
 
-function Hero({ model, stack, action, arrival }: { model: M4Model; stack?: boolean; action?: ReactNode; arrival?: boolean }) {
+function Hero({ model, stack, action, arrival, held }: { model: M4Model; stack?: boolean; action?: ReactNode; arrival?: boolean; /** The count on a script's clock, 0 to 1. */ held?: number | null }) {
   const h = model.hero;
-  const shown = useCountIn(!h.isWord && /^\d+$/.test(h.big) ? Number(h.big) : null, Boolean(arrival));
+  const shown = useCountIn(!h.isWord && /^\d+$/.test(h.big) ? Number(h.big) : null, Boolean(arrival), held);
   if (stack) {
     return (
       <div className={styles.stackHero}>
@@ -708,7 +714,7 @@ function Footer({ model, stack, href, stackUpdated }: { model: M4Model; stack?: 
   );
 }
 
-function StackList({ model, arrival, keyed, fresh, dates, play }: { model: M4Model; arrival?: boolean; keyed?: boolean; fresh?: readonly string[]; dates?: OpenDate; play?: Play }) {
+function StackList({ model, arrival, landing, keyed, fresh, dates, play }: { model: M4Model; arrival?: boolean; /** Each row comes in turn. */ landing?: boolean; keyed?: boolean; fresh?: readonly string[]; dates?: OpenDate; play?: Play }) {
   const [showDone, setShowDone] = useState(false);
   const [showMore, setShowMore] = useState(false);
   // A date just added is never left behind a fold.
@@ -739,7 +745,7 @@ function StackList({ model, arrival, keyed, fresh, dates, play }: { model: M4Mod
           const done = settledRow(i);
           const nextDone = settledRow(i + 1);
           return (
-            <li key={r.kind === "row" ? (keyed ? arrivalKey(model.marks, r.mark.index) : r.mark.id) : `${r.kind}-${i}`} className={`${styles.vrow} ${r.kind !== "row" ? "" : arrival && r.mark.isFinal ? styles.vrowIn : fresh?.includes(sayKey(r.mark)) ? styles.vrowAdd : ""} ${r.kind === "row" && r.mark.photo && r.mark.daysUntil >= 0 ? photoStyles.withPrint : ""}`}>
+            <li key={r.kind === "row" ? (keyed ? arrivalKey(model.marks, r.mark.index) : r.mark.id) : `${r.kind}-${i}`} style={landing ? { "--land": i } as CSSProperties : undefined} className={`${styles.vrow} ${landing ? styles.vrowLand : r.kind !== "row" ? "" : arrival && r.mark.isFinal ? styles.vrowIn : fresh?.includes(sayKey(r.mark)) ? styles.vrowAdd : ""} ${r.kind === "row" && r.mark.photo && r.mark.daysUntil >= 0 ? photoStyles.withPrint : ""}`}>
               {dates && r.kind === "row" && openerOf(dates, r.mark.photo) ? <RowButton id={r.mark.id} sr={r.mark.sr} dates={dates} photo={r.mark.photo} count={r.mark.photos.length} /> : null}
               <span aria-hidden="true" className={styles.vdate}>{r.kind === "row" ? r.mark.dateShort : ""}</span>
               <span aria-hidden="true" className={styles.vmark}>
@@ -789,14 +795,14 @@ function StackList({ model, arrival, keyed, fresh, dates, play }: { model: M4Mod
   );
 }
 
-function Stack({ model, announce, icsHref, follow, footerHref, privatePreview, action, suggestions, arrival, keyed, fresh, dates, onAddDate, off, onSeeAll, play }: { model: M4Model; announce: (msg: string) => void; icsHref?: string | null; follow?: ReactNode; footerHref?: string | null; privatePreview?: boolean; action?: ReactNode; suggestions?: ReactNode; arrival?: boolean; keyed?: boolean; fresh?: readonly string[]; dates?: OpenDate; onAddDate?: (() => void) | null; off?: M4TimelineProps["offTheLine"]; onSeeAll: () => void; play?: Play }) {
+function Stack({ model, announce, icsHref, follow, footerHref, privatePreview, action, suggestions, arrival, held, keyed, fresh, dates, onAddDate, off, onSeeAll, play }: { model: M4Model; announce: (msg: string) => void; icsHref?: string | null; follow?: ReactNode; footerHref?: string | null; privatePreview?: boolean; action?: ReactNode; suggestions?: ReactNode; arrival?: boolean; held?: number | null; keyed?: boolean; fresh?: readonly string[]; dates?: OpenDate; onAddDate?: (() => void) | null; off?: M4TimelineProps["offTheLine"]; onSeeAll: () => void; play?: Play }) {
   const owner = model.viewer === "owner";
   // Looking back, Play all is with the names; at any other time it is beside "Dates".
   const listPlay = model.lookingBack ? undefined : play;
   const showPlanFirst = model.lastDays && !model.after;
   return (
     <div className={styles.stack}>
-      {model.lookingBack ? <LookingBack model={model} stack dates={dates} play={play} /> : <Hero model={model} stack action={action} arrival={arrival} />}
+      {model.lookingBack ? <LookingBack model={model} stack dates={dates} play={play} /> : <Hero model={model} stack action={action} arrival={arrival} held={held} />}
       {onAddDate ? <AddButton className={`${styles.btnBlock} ${styles.addBlock}`} onAdd={onAddDate} /> : null}
       {suggestions}
       {showPlanFirst ? (
@@ -813,7 +819,7 @@ function Stack({ model, announce, icsHref, follow, footerHref, privatePreview, a
           {model.panel.showCal && model.calendar ? <div style={{ marginTop: 20 }}><CalendarMenu model={model} block announce={announce} icsHref={icsHref} /></div> : null}
         </section>
       ) : null}
-      <StackList model={model} arrival={arrival} keyed={keyed} fresh={fresh} dates={dates} play={listPlay} />
+      <StackList model={model} arrival={arrival} landing={typeof held === "number"} keyed={keyed} fresh={fresh} dates={dates} play={listPlay} />
       {!model.after && !model.lastDays && model.counts.total > 0 ? (
         model.panel.showProgress ? (
           <section className={styles.card} aria-label="Add the date to your calendar">
@@ -865,7 +871,7 @@ function AddButton({ className, onAdd }: { className: string; onAdd: () => void 
   );
 }
 
-export function M4Timeline({ dto, options, viewSwitch, editHref, shareControl, renderFollow, icsHref, footerHref, startInPreview, previewNote, onEdit, privatePreview, firstDate, heroAction, suggestions, arrival, saidHere, fresh, onOpenDate, openDateId = null, privateIds = NO_IDS, onAddDate, dateCard, offTheLine, guestDto }: M4TimelineProps) {
+export function M4Timeline({ dto, options, viewSwitch, editHref, shareControl, renderFollow, icsHref, footerHref, startInPreview, previewNote, onEdit, privatePreview, firstDate, heroAction, suggestions, arrival, saidHere, fresh, onOpenDate, openDateId = null, privateIds = NO_IDS, onAddDate, dateCard, offTheLine, guestDto, entrance }: M4TimelineProps) {
   const ownerProp = options.viewer === "owner";
   const [preview, setPreview] = useState(Boolean(startInPreview));
   const [allOpen, setAllOpen] = useState(false);
@@ -886,6 +892,9 @@ export function M4Timeline({ dto, options, viewSwitch, editHref, shareControl, r
   const action = isOwner && model.empty ? heroAction : undefined;
   const more = isOwner ? suggestions : undefined;
   const arrive = isOwner && Boolean(arrival);
+  // A guest's page has an arrival only when a script plays it.
+  const held = !isOwner && typeof entrance === "number" ? entrance : null;
+  const landing = held !== null;
   // Keys are not motion, so they hold through the guest preview and nothing remounts on the way back.
   const keyed = Boolean(saidHere);
   const freshKeys = isOwner ? fresh : undefined;
@@ -968,7 +977,7 @@ export function M4Timeline({ dto, options, viewSwitch, editHref, shareControl, r
       <div key={first ? "ask" : "count"} className={styles.stage} data-m4-stage="">
         {first ? null : model.lookingBack ? <LookingBack model={model} dates={dates} play={play} /> : (
           <div className={styles.top}>
-            <Hero model={model} action={action} arrival={arrive} />
+            <Hero model={model} action={action} arrival={arrive} held={held} />
             <Panel model={model} announce={announce} icsHref={icsHref} />
           </div>
         )}
@@ -978,7 +987,7 @@ export function M4Timeline({ dto, options, viewSwitch, editHref, shareControl, r
             <p className={styles.railEmpty} style={{ marginTop: 18 }}>Dates will appear here soon.</p>
           )
         ) : (
-          <M4Rail model={model} today={shown.today} arrival={arrive} keyed={keyed} lone={isOwner && keyed} fresh={freshKeys} dates={dates} />
+          <M4Rail model={model} today={shown.today} arrival={arrive} landing={landing} keyed={keyed} lone={isOwner && keyed} fresh={freshKeys} dates={dates} />
         )}
         <div className={styles.bottom}>
           {/* Beside the owner's column, so offering dates never pushes it down the page. */}
@@ -992,7 +1001,7 @@ export function M4Timeline({ dto, options, viewSwitch, editHref, shareControl, r
       </div>
 
       {/* On a phone the question stands alone: there is nothing to list, and nothing to be pushed away. */}
-      {first ? null : <Stack model={model} announce={announce} icsHref={icsHref} follow={isOwner || privatePreview ? undefined : renderFollow?.("stack")} footerHref={footerHref} privatePreview={privatePreview} action={action} suggestions={more} arrival={arrive} keyed={keyed} fresh={freshKeys} dates={dates} onAddDate={addDate} off={off} onSeeAll={seeAll} play={play} />}
+      {first ? null : <Stack model={model} announce={announce} icsHref={icsHref} follow={isOwner || privatePreview ? undefined : renderFollow?.("stack")} footerHref={footerHref} privatePreview={privatePreview} action={action} suggestions={more} arrival={arrive} held={held} keyed={keyed} fresh={freshKeys} dates={dates} onAddDate={addDate} off={off} onSeeAll={seeAll} play={play} />}
 
       {allOpen ? <AllDates model={model} dates={dates} off={off} onClose={() => { setAllOpen(false); }} /> : null}
       {isOwner ? dateCard : null}

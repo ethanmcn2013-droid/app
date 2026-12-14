@@ -306,6 +306,38 @@ const embedFrameHeaders = [
   ),
 ];
 
+// The showcase (/showcase/*) is the product played by a script on invented
+// people, made to be framed by the marketing site and by nothing else. Like
+// /embed it must carry no X-Frame-Options at all (AD-012: a Report-Only
+// frame-ancestors cannot neutralise one), so the global rule excludes it and
+// this entry carries the rest of the security headers. Unlike /embed its
+// frame-ancestors is a list, not *, and it is also sent ENFORCED (the partial
+// policy below), because the baseline ships Report-Only and a list that only
+// reports would let anyone frame it.
+//
+// Production names the marketing origin alone. A local studio (its dev server
+// and its Playwright server) is named only in development. A preview of the
+// marketing site is named through SIGNAL_SHOWCASE_FRAME_ANCESTORS, a
+// space-separated list of origins: no wildcard host is ever guessed.
+const showcaseFrameAncestors = [
+  "https://signalstudio.ie",
+  ...(isDev ? ["http://localhost:3000", "http://127.0.0.1:4387"] : []),
+  ...(process.env.SIGNAL_SHOWCASE_FRAME_ANCESTORS ?? "")
+    .split(/\s+/)
+    .filter((origin) => /^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(origin)),
+].join(" ");
+const showcaseCsp = buildCsp({ analytics: false, frameAncestors: showcaseFrameAncestors });
+const showcaseFrameHeaders = [
+  { key: enforceCsp ? "Content-Security-Policy" : "Content-Security-Policy-Report-Only", value: showcaseCsp },
+  ...securityHeaders.filter(
+    (h) => h.key !== "X-Frame-Options" && !h.key.startsWith("Content-Security-Policy"),
+  ),
+  // Enforced: who may frame it, and no third-party analytics inside the frame.
+  { key: "Content-Security-Policy", value: noThirdPartyAnalyticsCsp(showcaseFrameAncestors) },
+  // The marketing page that frames it is the page to find.
+  { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive, nosnippet" },
+];
+
 // This optional browser-only diagnostic is compiled into one short-lived Preview.
 // Vercel supplies the deployment URL at build time; no host is guessed.
 const taskAckUntil = Number(process.env.SIGNAL_RELIABILITY_ATTEST_UNTIL_MS);
@@ -372,12 +404,17 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
-      // Global baseline — every route EXCEPT /embed/* (AD-012: embed pages
-      // must not receive X-Frame-Options; the exception entry below carries
-      // the rest of the security headers for them).
+      // Global baseline — every route EXCEPT /embed/* and /showcase/* (AD-012:
+      // framable pages must not receive X-Frame-Options; the exception entries
+      // below carry the rest of the security headers for them).
       {
-        source: "/((?!embed/).*)",
+        source: "/((?!embed/|showcase/).*)",
         headers: securityHeaders,
+      },
+      // The showcase: framable by the marketing site only.
+      {
+        source: "/showcase/:path*",
+        headers: showcaseFrameHeaders,
       },
       // AD-012: embed exception — framable surface: full security header set
       // minus X-Frame-Options, CSP with frame-ancestors *.

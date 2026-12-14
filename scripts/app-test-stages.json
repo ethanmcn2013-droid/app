@@ -212,6 +212,8 @@
     "src/modules/timeline/components/share/share-model.test.ts",
     "src/modules/timeline/lib/plan-view.test.ts",
     "src/modules/timeline/lib/mara-finn-demo.test.ts",
+    "src/modules/timeline/showcase/showcase-script.test.ts",
+    "src/modules/timeline/showcase/showcase-route.test.ts",
     "src/modules/timeline/app/audience/shared-pages-redirect.test.ts",
     "src/modules/timeline/lib/project-switcher-model.test.ts",
     "src/modules/timeline/lib/qualified-view.test.ts",

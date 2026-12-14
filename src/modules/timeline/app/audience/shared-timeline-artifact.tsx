@@ -27,9 +27,9 @@ import { QualifiedViewTracker } from "./qualified-view-tracker";
  */
 type TimelineShareOutcome = "shared" | "copied" | "dismissed";
 
-async function shareCurrentUrl(label: string): Promise<TimelineShareOutcome> {
-  const current = new URL(window.location.href);
-  current.search = "";
+async function shareCurrentUrl(label: string, given?: string): Promise<TimelineShareOutcome> {
+  const current = new URL(given ?? window.location.href);
+  if (!given) current.search = "";
   current.hash = "";
   const url = current.href;
   if (typeof navigator.share === "function") {
@@ -63,15 +63,15 @@ function CheckIcon() {
   );
 }
 
-/** Master 4's "Share this timeline" for guests: the share sheet, else copy. */
-function GuestShare({ label }: { label: string }) {
+/** Master 4's "Share this timeline" for guests: the share sheet, else copy. `url` is shared in place of this page's own (the showcase, which is not a page to pass on). */
+export function GuestShare({ label, url }: { label: string; url?: string }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const [busy, setBusy] = useState(false);
   async function share() {
     if (busy) return;
     setBusy(true);
     try {
-      const outcome = await shareCurrentUrl(label);
+      const outcome = await shareCurrentUrl(label, url);
       if (outcome === "copied") {
         setState("copied");
         window.setTimeout(() => setState("idle"), 5000);

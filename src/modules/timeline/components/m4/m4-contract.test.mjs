@@ -362,6 +362,41 @@ test("no arrival motion for guests", () => {
   assert.match(render(said, { arrival: true, options: { viewer: "owner" } }), /152 days until/);
 });
 
+test("a script may play a guest's page arriving (the showcase), and only a script: it holds the count, the line draws, each mark lands in turn", () => {
+  const moving = /railDraw|markLand|vrowLand|countIn/;
+  // Left out, or null, a guest's page is simply there, as before.
+  assert.doesNotMatch(render(said), moving);
+  assert.doesNotMatch(render(said, { entrance: null }), moving);
+  // Held part-way: the number is wherever the script's clock is, the real one keeps its width, and the spoken count is whole from the first frame.
+  const several = dto([item("one", "2026-11-01"), item("two", "2026-12-01"), item("day", "2027-03-20")]);
+  assert.doesNotMatch(render(several), moving);
+  const half = render(several, { entrance: 0.5 });
+  assert.match(half, /class="countIn"><span class="countInGhost">152<\/span><span class="countInLive">\d+<\/span>/);
+  assert.match(half, /152 days until/);
+  assert.match(render(said, { entrance: 0 }), /class="countInLive">0</);
+  assert.doesNotMatch(render(said, { entrance: 1 }), /countIn/);
+  assert.match(half, /class="rail railDraw"/);
+  const stage = stageOf(half);
+  const lands = [...stage.matchAll(/<li class="node markLand" style="[^"]*--land:(\d+)"/g)].map((match) => Number(match[1]));
+  assert.ok(lands.length > 0 && lands.every((n, i) => n === i), "every mark lands, in the line's order");
+  assert.doesNotMatch(stage, /markIn|markAdd/);
+  assert.match(half.slice(half.indexOf('class="stack"')), /class="vrow vrowLand[^"]*"/);
+  // It is the script's clock, not the page's: nothing here starts a timer.
+  const hook = readFileSync(new URL("./use-count-in.ts", import.meta.url), "utf8");
+  assert.match(hook, /if \(typeof held === "number"\) return;\n\s+if \(!play \|\| landed\.current \|\| reducedMotion\(\)\) return;/);
+  // The owner's page has its own arrival and takes no part in this one.
+  assert.doesNotMatch(render(said, { entrance: 0.5, options: { viewer: "owner" } }), moving);
+  // Words fade and only the dot grows; where less motion is asked for, neither.
+  const css = readFileSync(new URL("./m4.module.css", import.meta.url), "utf8");
+  assert.match(css, /\.markLand > \* \{ animation: m4fade /);
+  assert.match(css, /\.markLand > \.dotBox \{ animation: m4mark /);
+  assert.match(css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)")), /\.markLand > \*, \.vrowLand \{ animation: none; \}/);
+  // What a script's pointer rests on shows it as a real one would (`data-hover`), by the same rule.
+  assert.match(css, /\.btnOutline:is\(:hover, \[data-hover\]\) \{/);
+  assert.match(css, /\.nodeOpens:is\(:hover, \[data-hover\]\) \.nodeTitle/);
+  assert.match(readFileSync(new URL("./m4-photo.module.css", import.meta.url), "utf8"), /\.round:is\(:hover, \[data-hover\]\) \{/);
+});
+
 test("the arrival plays once: nothing is left on the page that could play it again", () => {
   const moving = /railDraw|markIn|markAdd|vrowIn|vrowAdd|countIn/;
   const two = dto([item("first", "2027-01-10"), item("day", "2027-03-20")]);

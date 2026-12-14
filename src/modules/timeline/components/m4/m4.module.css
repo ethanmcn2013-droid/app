@@ -55,7 +55,7 @@
   font-size: 14px; line-height: 20px; color: var(--m4-ink); white-space: nowrap; cursor: pointer;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
-.btnOutline:hover { background: var(--m4-hover); border-color: var(--m4-ink-3); }
+.btnOutline:is(:hover, [data-hover]) { background: var(--m4-hover); border-color: var(--m4-ink-3); }
 .btnGhost { border-color: transparent; background: transparent; color: var(--m4-ink-2); padding: 0 14px; }
 .btnGhost:hover { background: var(--m4-hover); color: var(--m4-ink); }
 .m4 .btnSolid, .m4Sheet .btnSolid { height: 44px; padding: 0 18px 0 20px; border-color: transparent; background: var(--m4-btn); color: var(--m4-btn-fg); font-weight: 600; }
@@ -191,9 +191,9 @@
 .nodeOpens::before { content: ""; position: absolute; left: calc(var(--dot) + 6px - var(--reach) / 2); top: calc(var(--y) - var(--words) - 22px); width: var(--reach); height: 44px; border-radius: 50%; }
 .nodeBtnOpens { cursor: pointer; }
 .nodeBtnOpens::before { content: ""; position: absolute; left: calc(14px - var(--reach) / 2); top: -8px; width: var(--reach); height: 44px; border-radius: 50%; }
-.nodeOpens:hover .nodeTitle, .rowBtn:hover ~ * .rowTitle, .rowBtn:hover ~ * .vtitle { text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--m4-edge); text-underline-offset: 3px; }
+.nodeOpens:is(:hover, [data-hover]) .nodeTitle, .rowBtn:hover ~ * .rowTitle, .rowBtn:hover ~ * .vtitle { text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--m4-edge); text-underline-offset: 3px; }
 .dotBox > * { transition: box-shadow 0.15s; }
-.node:has(.nodeOpens:hover) .dotBox > *, .node:has(.nodeBtnOpens:hover) .dotBox > *, .dotOpen > * { box-shadow: 0 0 0 5px var(--m4-accent-soft); }
+.node:has(.nodeOpens:is(:hover, [data-hover])) .dotBox > *, .node:has(.nodeBtnOpens:hover) .dotBox > *, .dotOpen > * { box-shadow: 0 0 0 5px var(--m4-accent-soft); }
 .lock { display: inline-block; margin-left: 5px; vertical-align: -0.5px; color: var(--m4-ink-3); }
 .rowBtn { position: absolute; inset: 0 -10px; z-index: 1; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer; transition: background 0.12s; }
 .rowBtn:hover { background: color-mix(in srgb, var(--m4-ink) 4%, transparent); }
@@ -403,6 +403,11 @@
 .markAdd { transform-origin: 14px var(--y); animation: m4mark 0.18s ease-out backwards; }
 .vrowIn { animation: m4rise 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) 0.9s backwards; }
 .vrowAdd { animation: m4rise 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+/* A script plays the page's arrival (`entrance`): each mark lands in turn along the line, its words with it, and each row on a phone. Words fade; only the dot grows. */
+@keyframes m4fade { from { opacity: 0; } }
+.markLand > * { animation: m4fade 0.22s ease-out calc(0.45s + var(--land) * 0.11s) backwards; }
+.markLand > .dotBox { animation: m4mark 0.22s ease-out calc(0.45s + var(--land) * 0.11s) backwards; }
+.vrowLand { animation: m4fade 0.3s ease-out calc(0.5s + var(--land) * 0.09s) backwards; }
 /* Where a new date went: a quiet light behind it, which fades. */
 .markAdd::after, .vrowAdd::after { content: ""; position: absolute; z-index: -1; opacity: 0; background: var(--m4-accent-soft); animation: m4fresh 1.9s ease-out 0.15s; pointer-events: none; }
 .markAdd, .vrowAdd { isolation: isolate; }
@@ -472,7 +477,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pulse, .menu, .barFill, .railDone, .railDraw, .markIn, .markAdd, .vrowIn, .vrowAdd, .sugIn { animation: none; }
+  .pulse, .menu, .barFill, .railDone, .railDraw, .markIn, .markAdd, .vrowIn, .vrowAdd, .sugIn, .markLand > *, .vrowLand { animation: none; }
   .markAdd::after, .vrowAdd::after { animation: none; }
   .m4 *, .m4Sheet * { transition: none !important; }
 }

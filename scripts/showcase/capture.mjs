@@ -22,6 +22,8 @@
  * the clock and animations are stepped, so it has the last word on whatever it
  * sets. It may return a promise, but must not wait on setTimeout or rAF (they
  * are on the paused clock); it may await `window.__cap.frames(n)`, real frames.
+ * `window.__showcase.ready`, if there is one, is awaited before the first frame.
+ * The Timeline showcase is filmed with `scripts/showcase/film-timeline.mjs`.
  *
  * Usage (CLI):
  *   node scripts/showcase/capture.mjs --url <url> --name clip --out <dir>
@@ -68,7 +70,9 @@ const RUNTIME = () => {
   const animate = Element.prototype.animate;
   Element.prototype.animate = function (...args) {
     const a = animate.apply(this, args);
-    birth.set(a, performance.now());
+    // Once frames are being stepped, one born in script (a seek pressing a real button) is held at its start
+    // at once: left running it would play out on the real clock while the frame settles (an image decoding).
+    if (cap.started) { birth.set(a, cap.now); a.pause(); a.currentTime = 0; } else birth.set(a, performance.now());
     return a;
   };
   let mutations = 0;
@@ -245,6 +249,8 @@ export async function capture(opts) {
     await page.goto(o.url, { waitUntil: "networkidle" });
     if (o.hideDev) await page.addStyleTag({ content: HIDE_DEV });
     await page.evaluate(() => document.fonts.ready);
+    // A page that plays its own story says when every photo it will show has been decoded.
+    await page.evaluate(() => window.__showcase?.ready);
     for (const a of setup) await act(page, a);
     await page.evaluate(() => window.__cap.settle({ quietFrames: 4 }));
     // Entrances play out on the real clock first, so the film starts from the same resting page every time.
@@ -253,6 +259,14 @@ export async function capture(opts) {
     await page.clock.pauseAt(time + 30_000);
     await page.evaluate((d) => { window.__cap.dt = d; }, dt);
     const driven = await page.evaluate(() => typeof window.__showcase?.seek === "function");
+    // A film of part of the story: the page is put at `from` first (its own seek), and every frame is asked for from there.
+    const from = driven ? (o.from ?? 0) : 0;
+    if (from > 0) {
+      await page.clock.resume();
+      await page.evaluate((ms) => window.__showcase.seek(ms), from);
+      await page.evaluate(() => window.__cap.settle({ quietFrames: 4 }));
+      await page.clock.pauseAt(time + 60_000);
+    }
     const start = await page.evaluate(() => performance.now());
     const cdp = await ctx.newCDPSession(page);
     const queue = [...actions].sort((a, b) => a.at - b.at);
@@ -274,8 +288,8 @@ export async function capture(opts) {
         const ok = await page.evaluate(async (ms) => {
           const seek = Promise.resolve(window.__showcase.seek(ms)).then(() => true);
           return Promise.race([seek, window.__cap.frames(600).then(() => false)]);
-        }, target);
-        if (!ok) throw new Error(`__showcase.seek(${target}) did not settle within 600 real frames. It must not wait on setTimeout or requestAnimationFrame (both are paused); it may await window.__cap.frames(n).`);
+        }, from + target);
+        if (!ok) throw new Error(`__showcase.seek(${from + target}) did not settle within 600 real frames. It must not wait on setTimeout or requestAnimationFrame (both are paused); it may await window.__cap.frames(n).`);
         await page.evaluate((s) => window.__cap.settle(s), o.settle);
       }
       // The clip's scale is what makes it device pixels: without it CDP returns CSS pixels at any deviceScaleFactor.

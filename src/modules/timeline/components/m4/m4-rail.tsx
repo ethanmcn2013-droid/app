@@ -102,8 +102,9 @@ export function sayKey(mark: Pick<M4Mark, "date" | "title">): string {
  * this page, so marks are keyed by what they say. `lone`: the line reaches a
  * single mark. `fresh`: dates added a moment ago, which pop in once. `dates`:
  * every mark opens its date, or for a guest its photo; without it the line only reads.
+ * `landing`: a script is playing the page's arrival, so the line draws and each mark lands in turn.
  */
-export function M4Rail({ model, today, arrival, keyed, lone, fresh, dates }: { model: M4Model; today: string; arrival?: boolean; keyed?: boolean; lone?: boolean; fresh?: readonly string[]; dates?: OpenDate }) {
+export function M4Rail({ model, today, arrival, landing, keyed, lone, fresh, dates }: { model: M4Model; today: string; arrival?: boolean; landing?: boolean; keyed?: boolean; lone?: boolean; fresh?: readonly string[]; dates?: OpenDate }) {
   const ref = useRef<HTMLElement>(null);
   const [measured, setMeasured] = useState<number | null>(null);
   const width = measured ?? DEFAULT_WIDTH;
@@ -183,7 +184,9 @@ export function M4Rail({ model, today, arrival, keyed, lone, fresh, dates }: { m
   return (
     <section ref={ref} className={styles.railSection} data-photos={layout.photos ? "" : undefined} aria-labelledby={hid}>
       <h2 id={hid} className={styles.sr}>{model.listHeading}</h2>
-      {arrival || lone ? (
+      {landing && marks.length > 1 ? (
+        <div className={`${styles.rail} ${styles.railDraw}`} aria-hidden="true" style={places.rail} />
+      ) : arrival || lone ? (
         // One element from the arrival on, so adding a date or ending the arrival never draws it again.
         <div className={`${styles.rail} ${arrival ? styles.railDraw : ""}`} aria-hidden="true" style={marks.length > 1 ? places.rail : { left: 0, width: places.rail.left }} />
       ) : marks.length > 1 ? <div className={styles.rail} aria-hidden="true" style={places.rail} /> : null}
@@ -205,7 +208,7 @@ export function M4Rail({ model, today, arrival, keyed, lone, fresh, dates }: { m
           const tipPos = a === "left" ? { left: -14 } : a === "right" ? { right: -14 } : { left: 0, transform: "translateX(-50%)" };
           return (
             // Keyed by the date itself, so the saved row taking over from the drawn one is the same mark.
-            <li key={keyed ? arrivalKey(marks, i) : m.id} className={`${styles.node} ${arrival && m.isFinal ? styles.markIn : fresh?.includes(sayKey(m)) ? styles.markAdd : ""}`} style={{ left: places.nodes[i].left }}>
+            <li key={keyed ? arrivalKey(marks, i) : m.id} className={`${styles.node} ${landing ? styles.markLand : arrival && m.isFinal ? styles.markIn : fresh?.includes(sayKey(m)) ? styles.markAdd : ""}`} style={landing ? { left: places.nodes[i].left, "--land": i } as CSSProperties : { left: places.nodes[i].left }}>
               {a && !at ? <span className={styles.sr}>{m.sr}</span> : null}
               {hasFlag ? (
                 <span aria-hidden="true" className={`${styles.flag} ${m.isNext ? styles.flagNext : ""}`} style={flagPos}>

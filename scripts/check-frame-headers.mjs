@@ -65,11 +65,31 @@ if (!source.includes("frame-ancestors 'none'")) {
 // The global rule must exclude embed paths via negative lookahead so /embed
 // never receives X-Frame-Options (setting any XFO value would still block
 // cross-origin framing while the CSP is Report-Only).
-if (!source.includes('"/((?!embed/).*)"') && !source.includes("'/((?!embed/).*)'")) {
+// The showcase (/showcase/*) is the one other framable surface, excluded the
+// same way; nothing else may join the lookahead without this gate changing.
+if (!source.includes('"/((?!embed/|showcase/).*)"') && !source.includes("'/((?!embed/|showcase/).*)'")) {
   failures.push(
-    'next.config.ts: global headers source must be "/((?!embed/).*)" so /embed/* ' +
-    "receives no X-Frame-Options at all (AD-012).",
+    'next.config.ts: global headers source must be "/((?!embed/|showcase/).*)" so /embed/* ' +
+    "and /showcase/* receive no X-Frame-Options at all (AD-012), and every other route does.",
   );
+}
+
+/* ── Assertion 3: the showcase is framable by named origins only ──────── */
+
+if (!source.includes('"/showcase/:path*"')) {
+  failures.push('next.config.ts: no /showcase/:path* headers entry found.');
+} else {
+  if (!/showcaseFrameHeaders[\s\S]*?filter[\s\S]*?X-Frame-Options/.test(source)) {
+    failures.push("next.config.ts: showcaseFrameHeaders must filter X-Frame-Options out of the security header set.");
+  }
+  // Enforced, and a list: never the wildcard the embed uses, and never a guessed preview host.
+  if (!source.includes("noThirdPartyAnalyticsCsp(showcaseFrameAncestors)")) {
+    failures.push("next.config.ts: the showcase must send an enforced frame-ancestors (noThirdPartyAnalyticsCsp(showcaseFrameAncestors)).");
+  }
+  const list = source.slice(source.indexOf("const showcaseFrameAncestors"), source.indexOf("const showcaseCsp"));
+  if (!list.includes('"https://signalstudio.ie"') || /["'`]\*["'`]|vercel\.app|\*\./.test(list)) {
+    failures.push("next.config.ts: showcaseFrameAncestors must name https://signalstudio.ie and no wildcard.");
+  }
 }
 
 // A headers entry with source "/embed/:path*" must be present.
@@ -104,4 +124,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log("[frame-headers] ok (global DENY confirmed; /embed exception confirmed)");
+console.log("[frame-headers] ok (global DENY confirmed; /embed exception confirmed; /showcase framable by named origins only)");
