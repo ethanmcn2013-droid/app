@@ -297,7 +297,7 @@ async function auditTimelineContract(
   }
   if (experienceId === "tasks.page.app-timeline-audience-by-publication-id") {
     await expect(page.locator("[data-timeline-phone-preview]")).toBeVisible();
-    await expect(page.locator("[data-master3-artifact]")).toHaveCount(2);
+    await expect(page.locator("[data-master3-artifact]")).toHaveCount(1);
     await expect(page.locator("[data-timeline-phone-preview] [data-master3-artifact]")).toHaveAttribute("data-layout", "stack");
     await expect(page.locator("[data-master3-artifact]").getByRole("button", { name: "Share this timeline" })).toHaveCount(0);
     await expect(page.locator("[data-master3-follow]")).toHaveCount(0);

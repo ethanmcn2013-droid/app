@@ -449,7 +449,7 @@ export function WhoSeesIt({ visible, shared, canShow = true, onChange }: {
   );
 }
 
-function Switch({ label, help, on, onChange }: { label: string; help?: string; on: boolean; onChange: (on: boolean) => void }) {
+export function Switch({ label, help, on, onChange }: { label: string; help?: string; on: boolean; onChange: (on: boolean) => void }) {
   return (
     <label className={styles.switch}>
       <span>{label}{help ? <span className={styles.switchHelp}>{help}</span> : null}</span>

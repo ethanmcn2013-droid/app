@@ -190,7 +190,7 @@ export function crumbsForPath(pathname: string): Crumb[] {
     // A plan's own page names it in its H1; a generic "Plan" crumb was a
     // third name for one thing (founder QA, Dec 2026).
     const rest = pathname.slice("/app/timeline/".length).split("/")[0] ?? "";
-    if (rest === "audience") crumbs.push({ label: "Shared timelines" });
+    if (rest === "audience") crumbs.push({ label: "Page details" });
   }
   return crumbs;
 }

@@ -3,7 +3,8 @@ import { and, asc, eq, sql } from 'drizzle-orm';
 import { db } from './db/timeline-client';
 import { projects, tasks, nodeOverlays, workspaces, timelineProjectPresentation, timelinePublicationPresentation, timelinePublications, timelinePublicationItems } from './db/timeline-schema';
 import { recordPhotoAlbum } from './guest-news';
-import { validateMaster3ProjectSettings, type Master3ItemPresentation, type Master3ProjectSettings } from '../lib/master3-presentation';
+import { validateMaster3ProjectSettings, type Master3ItemPresentation, type Master3Presentation, type Master3ProjectSettings } from '../lib/master3-presentation';
+import { mergePageDetails, type PageDetailsPatch } from '../lib/page-notes';
 
 /** The three optional milestone details the plan editor sets. Empty or null clears one. */
 export type MilestoneDetailsPatch = Readonly<{ time?: string | null; place?: string | null; note?: string | null; forYou?: boolean | null }>;
@@ -220,8 +221,7 @@ export function createMaster3SettingsStore(database: typeof db) {
 
     }
     /** Atomic field patch: never replay a settings snapshot read by the caller. */
-    async function setPublicationReferral(actorId:string,workspaceSlug:string,publicationId:string,enabled:boolean){
-        if(typeof enabled!=='boolean')throw new TypeError('Invalid referral preference');
+    async function changePublication(actorId:string,workspaceSlug:string,publicationId:string,change:(current:Master3Presentation|undefined)=>Master3Presentation|undefined){
         await owner(actorId,workspaceSlug);
         if(!await available())throw new TypeError('Timeline settings are not available yet');
         await database.transaction(async tx=>{
@@ -231,12 +231,21 @@ export function createMaster3SettingsStore(database: typeof db) {
             if(!owned)throw new TypeError('Timeline not found');
             const [snapshot]=await tx.select({settings:timelinePublicationPresentation.settingsJson}).from(timelinePublicationPresentation).where(eq(timelinePublicationPresentation.publicationId,publicationId)).limit(1);
             const current=snapshot?validateMaster3ProjectSettings(snapshot.settings):{};
-            if((current.presentation?.referral??true)===enabled)return;
-            const settings=validateMaster3ProjectSettings({...current,presentation:{...current.presentation,referral:enabled}}),now=new Date();
+            const presentation=change(current.presentation);
+            if(!presentation||JSON.stringify(presentation)===JSON.stringify(current.presentation??{}))return;
+            const settings=validateMaster3ProjectSettings({...current,presentation}),now=new Date();
             await tx.insert(timelinePublicationPresentation).values({publicationId,settingsJson:settings,updatedAt:now})
                 .onConflictDoUpdate({target:timelinePublicationPresentation.publicationId,set:{settingsJson:settings,updatedAt:now}});
             await tx.update(timelinePublications).set({updatedAt:now,lastUpdatedAt:now}).where(eq(timelinePublications.id,publicationId));
         },{behavior:'immediate'});
+    }
+    async function setPublicationReferral(actorId:string,workspaceSlug:string,publicationId:string,enabled:boolean){
+        if(typeof enabled!=='boolean')throw new TypeError('Invalid referral preference');
+        await changePublication(actorId,workspaceSlug,publicationId,current=>(current?.referral??true)===enabled?undefined:{...current,referral:enabled});
+    }
+    /** The notes on a shared page: only the keys in the patch change. */
+    async function setPublicationDetails(actorId:string,workspaceSlug:string,publicationId:string,patch:PageDetailsPatch){
+        await changePublication(actorId,workspaceSlug,publicationId,current=>mergePageDetails(current,patch));
     }
     /**
      * One milestone's time, place and guest note, read and written inside one
@@ -310,7 +319,7 @@ export function createMaster3SettingsStore(database: typeof db) {
         return row?.updatedAt;
     }
     return {
-        available, project, projectUpdatedAt, publication, saveProject, savePublication, setPublicationReferral, setProjectItemDetails
+        available, project, projectUpdatedAt, publication, saveProject, savePublication, setPublicationReferral, setPublicationDetails, setProjectItemDetails
     };
 }
 export const master3Settings = createMaster3SettingsStore(db);

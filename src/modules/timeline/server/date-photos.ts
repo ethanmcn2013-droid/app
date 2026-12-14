@@ -126,6 +126,23 @@ export async function guestPhotosForPublication(
   }
 }
 
+/**
+ * The same photos for the page's owner, who reads them as themselves and not
+ * through the link. Call only for a page the owner has been proved to own.
+ */
+export async function ownerPhotosForPublication(publicationId: string): Promise<ReadonlyMap<string, OwnerDatePhoto>> {
+  if (isDemoMode()) return new Map();
+  try {
+    const result = await withLiveShareSchema(async () => await sharedPagePhotos(publicationId));
+    return result.status === "available"
+      ? new Map(result.value.map((row) => [row.publicId, ownerPhoto(row)]))
+      : new Map();
+  } catch {
+    // The notes beside the pictures still have to be reachable.
+    return new Map();
+  }
+}
+
 /** The photo behind one item of a page whose link has already been checked. */
 export async function findGuestPhoto(
   publicationId: string,

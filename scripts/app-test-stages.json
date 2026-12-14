@@ -200,6 +200,7 @@
     "src/modules/timeline/lib/audience-timeline.test.ts",
     "src/modules/timeline/lib/template-anchor.test.ts",
     "src/modules/timeline/lib/owner-artifact.test.ts",
+    "src/modules/timeline/lib/page-notes.test.ts",
     "src/modules/timeline/lib/first-dates.test.ts",
     "src/modules/timeline/components/m4/m4-first-date-model.test.ts",
     "src/modules/timeline/one-count.test.ts",

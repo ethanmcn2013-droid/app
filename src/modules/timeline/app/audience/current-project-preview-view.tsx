@@ -13,20 +13,12 @@ import styles from "./current-project-preview.module.css";
  * no share, and no view counting (that lives only on the shared route).
  * The page's one h1 is the timeline's own name, inside M4Timeline.
  */
-export function CurrentProjectPreviewView({ timeline, backHref, noBigDay = false, canEdit = false }: { timeline: AudienceTimelineDto; /** The plan has never said which date is its big day. */ noBigDay?: boolean; backHref: string; canEdit?: boolean }) {
+export function CurrentProjectPreviewView({ timeline, backHref, noBigDay = false }: { timeline: AudienceTimelineDto; /** The plan has never said which date is its big day. */ noBigDay?: boolean; backHref: string; }) {
   const options = useMemo<M4Options>(() => ({ viewer: "guest", noBigDay }), [noBigDay]);
-  const edit = () => {
-    const details = document.getElementById("timeline-presentation-settings");
-    if (!(details instanceof HTMLDetailsElement)) return;
-    details.open = true;
-    details.scrollIntoView({ block: "start" });
-    details.querySelector<HTMLElement>('select, input:not([type="hidden"]), textarea')?.focus();
-  };
   return <section data-timeline-module className={styles.page} aria-label="Current private Timeline preview">
     <div className={styles.header} role="note">
       <div><p className={styles.title}>Private preview</p><p>The current plan, as guests would see it. This preview does not publish or change any shared page.</p></div>
       <div className={styles.actions}>
-        {canEdit ? <button type="button" onClick={edit}>Edit page details</button> : null}
         <Link href={backHref}>Back to timeline</Link>
       </div>
     </div>
