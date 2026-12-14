@@ -495,6 +495,7 @@ export function M4DateCard({ card, open }: { card: DateCard; open: NonNullable<D
     }
   };
 
+  const tickUpFront = edit && !plan.passedIsDone && Boolean(node.targetDate && node.targetDate < today);
   return (
     <CardShell
       name={node.title}
@@ -565,6 +566,8 @@ export function M4DateCard({ card, open }: { card: DateCard; open: NonNullable<D
       )}
 
       {plan.canHide ? <WhoSeesIt visible={open.visible} shared={shared} canShow={edit} onChange={open.setVisible} /> : null}
+      {/* A day that has gone by is most often opened to tick it, so that is not folded away. */}
+      {tickUpFront ? <Switch label={CARD_COPY.ticked} on={node.audienceState === "covered"} onChange={open.setTicked} /> : null}
       {plan.archived ? <p className={styles.help}>{CARD_COPY.archived}</p> : null}
 
       {open.problem ? (
@@ -612,7 +615,7 @@ export function M4DateCard({ card, open }: { card: DateCard; open: NonNullable<D
               <div className={styles.switches}>
                 {details ? <Switch label={CARD_COPY.forYou} help={CARD_COPY.forYouHelp} on={details.forYou} onChange={open.setForYou} /> : null}
                 {/* Where a passed date counts as done there is nothing to tick. */}
-                {plan.passedIsDone ? null : <Switch label={CARD_COPY.ticked} on={node.audienceState === "covered"} onChange={open.setTicked} />}
+                {plan.passedIsDone || tickUpFront ? null : <Switch label={CARD_COPY.ticked} on={node.audienceState === "covered"} onChange={open.setTicked} />}
                 {order ? (
                   <div className={styles.switch} role="group" aria-label={CARD_COPY.order}>
                     <span>{CARD_COPY.order}<span className={styles.switchHelp} role="status">{order.at + 1} of {order.of}</span></span>

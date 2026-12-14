@@ -11,6 +11,13 @@ export type ProjectTypeFacts = Readonly<{
   templateId?: string | null;
 }>;
 
+/** The Project's current type when it was read, else what its Timeline was first made from. */
+export function projectTypeOf(
+  workspace: Readonly<{ templateId: string | null; projectType?: ProjectTypeFacts }>,
+): ProjectTypeFacts {
+  return workspace.projectType ?? { templateId: workspace.templateId };
+}
+
 /** Types that share the wedding domain but run events for other people. */
 const EVENT_TRADE = new Set(["venue", "event-management"]);
 

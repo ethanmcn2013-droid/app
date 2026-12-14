@@ -20,7 +20,7 @@ import { effectiveNodesFrom, type EffectiveNodeSourceRow } from "./db/timeline-q
 import { isDemoMode } from "@/lib/access-mode";
 import { bigDayNodeId } from "./big-day";
 import { passedIsDoneFor } from "@/modules/timeline/components/m4/m4-model";
-import { defaultAudienceKind } from "@/modules/timeline/lib/default-audience-kind";
+import { defaultAudienceKind, type ProjectTypeFacts } from "@/modules/timeline/lib/default-audience-kind";
 
 type Database = Pick<typeof db, "select">;
 
@@ -96,6 +96,8 @@ export async function effectiveDatesForWith(
   database: Database,
   viewerClerkId: string,
   liveRowsByTasksWorkspace: ReadonlyMap<string, readonly LiveDateRow[]>,
+  /** Each Project's current type, as the caller read it. It decides how a plan counts. */
+  types: ReadonlyMap<string, ProjectTypeFacts> = new Map(),
 ): Promise<Map<string, TimelineDates>> {
   const out = new Map<string, TimelineDates>();
   const tasksWorkspaceIds = [...liveRowsByTasksWorkspace.keys()];
@@ -191,7 +193,7 @@ export async function effectiveDatesForWith(
       bigDayMoved: Boolean(bigDayNode && bigDayNode.dateOverrideMode !== "inherit"),
       bigDaySavedFor: bigDayNode?.sourceTargetDate ?? null,
       passedIsDone: passedIsDoneFor({
-        audienceKind: defaultAudienceKind({ templateId: plan.templateId }),
+        audienceKind: defaultAudienceKind(types.get(tasksWorkspaceId) ?? { templateId: plan.templateId }),
         presentation: countRuleOf(countRules.find((row) => row.workspaceSlug === plan.workspaceSlug && row.planSlug === plan.planSlug)?.settings),
       }),
     });
@@ -203,8 +205,10 @@ export async function effectiveDatesForWith(
 export async function effectiveDatesFor(
   viewerClerkId: string,
   liveRowsByTasksWorkspace: ReadonlyMap<string, readonly LiveDateRow[]>,
+  /** Each Project's current type, as the caller read it. It decides how a plan counts. */
+  types: ReadonlyMap<string, ProjectTypeFacts> = new Map(),
 ): Promise<Map<string, TimelineDates>> {
   if (isDemoMode()) return new Map();
   const { db: database } = await import("./db/timeline-client");
-  return effectiveDatesForWith(database, viewerClerkId, liveRowsByTasksWorkspace);
+  return effectiveDatesForWith(database, viewerClerkId, liveRowsByTasksWorkspace, types);
 }

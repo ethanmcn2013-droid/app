@@ -236,7 +236,12 @@ test("Timeline: the page hands one passed-is-done rule to the count and the date
   // The date card offers no tick where passing is done.
   assert.match(page, /const \{ bigDayKind, passedIsDone, \.\.\.dates \} = datesFor\(/);
   assert.match(page, /dates=\{\{[\s\S]*?\n\s+passedIsDone,\n[\s\S]*?\}\}/);
-  assert.match(read("./components/m4/m4-date-card.tsx"), /\{plan\.passedIsDone \? null : <Switch label=\{CARD_COPY\.ticked\}/);
+  // The tick stands on the card for a day gone by, and under the fold otherwise. The rule hides both.
+  const card = read("./components/m4/m4-date-card.tsx");
+  assert.match(card, /const tickUpFront = edit && !plan\.passedIsDone && /);
+  assert.match(card, /\{tickUpFront \? <Switch label=\{CARD_COPY\.ticked\}/);
+  assert.match(card, /\{plan\.passedIsDone \|\| tickUpFront \? null : <Switch label=\{CARD_COPY\.ticked\}/);
+  assert.equal(card.match(/<Switch label=\{CARD_COPY\.ticked\}/g)?.length, 2);
 });
 
 test("Timeline: the plan's page points at the day the server names, and counts the same rows", async () => {

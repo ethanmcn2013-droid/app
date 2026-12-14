@@ -17,6 +17,7 @@ import {
   type ProjectBindingAuthority,
 } from "@/modules/timeline/server/db/timeline-queries";
 import { connectSuiteWorkspace } from "@/modules/timeline/server/audience-timeline";
+import { UNNAMED_PLAN } from "@/modules/timeline/server/project-identity";
 import { ensureSuiteProjectBinding } from "@/modules/timeline/server/sync/sync-state";
 import {
   getPrimaryTasksWorkspaceForUser,
@@ -519,7 +520,6 @@ async function collectAdoptionEvidence(
 
 /** The one project a provisioned Timeline opens on. */
 const DEFAULT_PROJECT_SLUG = "plan";
-const DEFAULT_PROJECT_NAME = "The plan";
 
 /**
  * Make sure this Timeline workspace has exactly ONE child bound to this Tasks
@@ -578,7 +578,7 @@ async function ensureBoundProject(
 
   await createProject({
     slug: DEFAULT_PROJECT_SLUG,
-    name: DEFAULT_PROJECT_NAME,
+    name: UNNAMED_PLAN,
     workspaceSlug,
     // Never published on creation. Publishing is the couple's own act.
     publishedAt: null,

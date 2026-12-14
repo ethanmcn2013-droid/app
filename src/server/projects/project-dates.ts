@@ -20,9 +20,9 @@ import "server-only";
  * Read-only.
  */
 
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import type { db } from "@/server/db";
-import { users } from "@/server/db/schema";
+import { users, workspaces } from "@/server/db/schema";
 import { isDemoMode } from "@/lib/access-mode";
 import { bigDayDateId } from "@/lib/projects/project-date-ref";
 import { effectiveDatesFor, type LiveDateRow, type TimelineDates } from "@/modules/timeline/server/dates-port";
@@ -175,7 +175,14 @@ export async function withTimelineDates(
         const [row] = await database.select({ clerkId: users.clerkId }).from(users).where(eq(users.id, id)).limit(1);
         return row?.clerkId ?? null;
       },
-      effectiveDatesFor,
+      // A plan counts by what its Project is now, as the Timeline itself does.
+      async effectiveDatesFor(clerkId, live) {
+        const rows = live.size === 0 ? [] : await database
+          .select({ id: workspaces.id, primaryUseCase: workspaces.primaryUseCase, activeDomain: workspaces.activeDomain, templateId: workspaces.templateId })
+          .from(workspaces)
+          .where(inArray(workspaces.id, [...live.keys()]));
+        return effectiveDatesFor(clerkId, live, new Map(rows.map(({ id, ...type }) => [id, type])));
+      },
     },
     projectIds,
     viewerId,
