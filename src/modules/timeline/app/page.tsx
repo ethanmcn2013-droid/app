@@ -13,14 +13,14 @@ import { getOwnerAudiencePublications } from "@/modules/timeline/server/audience
 import { master3Settings } from "@/modules/timeline/server/master3-settings";
 import { bigDaySettings, primaryPlanSlug } from "@/modules/timeline/server/big-day";
 import { readerTimeZone } from "@/modules/timeline/server/reader-time-zone";
+import { withProjectIdentities, withProjectIdentity, type IdentifiedWorkspace } from "@/modules/timeline/server/project-identity";
 import { readProjectTargetDates } from "@/modules/timeline/server/sync/tasks-target-date";
-import type { Workspace } from "@/modules/timeline/server/db/timeline-schema";
 import { loadProjectCatalogAction } from "@/server/actions/project-catalog";
 import { resolveProjectForRoute } from "@/server/projects/route-authz";
 import { M4FirstDatePage } from "@/modules/timeline/components/m4/m4-first-date";
 import { m4VariantOf } from "@/modules/timeline/components/m4/m4-model";
 import { calendarDateInTimeZone } from "@/modules/timeline/lib/audience-timeline";
-import { defaultAudienceKind } from "@/modules/timeline/lib/default-audience-kind";
+import { defaultAudienceKind, projectTypeOf } from "@/modules/timeline/lib/default-audience-kind";
 import { getProjectOverviewData } from "@/server/actions/project-overview";
 import { buildTimelineProjectHref } from "@/modules/timeline/lib/project-switcher-model";
 import {
@@ -120,8 +120,9 @@ export default async function TimelineOwnerHome({
     return <UnavailableProjectContext />;
   }
 
-  const workspace =
+  const stored =
     resolvedContext?.workspace ?? (await getCurrentWorkspace(userId));
+  const workspace = stored && (await withProjectIdentity(userId, stored));
   if (!workspace) {
     return (
       <IndexCard
@@ -189,7 +190,7 @@ export default async function TimelineOwnerHome({
       <M4FirstDatePage
         workspaceSlug={workspace.slug}
         projectName={workspace.name}
-        variant={m4VariantOf({ audienceKind: defaultAudienceKind({ templateId: workspace.templateId }) })}
+        variant={m4VariantOf({ audienceKind: defaultAudienceKind(projectTypeOf(workspace)) })}
         today={today}
         initialDate={targetDate}
         workspaceId={resolvedContext?.workspaceId}
@@ -247,9 +248,9 @@ async function loadOverview(userId: string, requestedWorkspaceId: string | undef
   const activeId = requestedWorkspaceId ?? (await activeProjectId());
   const demo = isDemoMode();
   const now = demo ? new Date(PINNED_REVIEW_CALENDAR_FRAME.nowIso) : new Date();
-  let workspaces: Workspace[] = [];
+  let workspaces: IdentifiedWorkspace[] = [];
   try {
-    workspaces = demo ? [demoWorkspace, weddingDemoWorkspace] : await listedTimelineWorkspaces(userId);
+    workspaces = demo ? [demoWorkspace, weddingDemoWorkspace] : await withProjectIdentities(userId, await listedTimelineWorkspaces(userId));
   } catch {
     workspaces = [];
   }
@@ -348,8 +349,9 @@ async function lastPlanFor(
 ): Promise<{ project: TimelineTabProject; plans: SwitcherOption[] } | null> {
   try {
     const context = workspaceId ? await resolveTimelineContext(userId, workspaceId, planningPeriodId) : null;
-    const workspace = context?.workspace ?? (await getCurrentWorkspace(userId));
-    if (!workspace) return null;
+    const stored = context?.workspace ?? (await getCurrentWorkspace(userId));
+    if (!stored) return null;
+    const workspace = await withProjectIdentity(userId, stored);
     const plans = await getProjectsForWorkspace(workspace.slug);
     const [first] = plans;
     if (!first) return null;

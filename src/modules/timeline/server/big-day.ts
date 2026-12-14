@@ -2,7 +2,7 @@ import "server-only";
 
 import { isDemoMode } from "@/lib/access-mode";
 import { m4VariantOf } from "@/modules/timeline/components/m4/m4-model";
-import { defaultAudienceKind } from "@/modules/timeline/lib/default-audience-kind";
+import { defaultAudienceKind, projectTypeOf, type ProjectTypeFacts } from "@/modules/timeline/lib/default-audience-kind";
 import {
   getEffectiveNodesForWorkspace,
   getNodeOverlaysForWorkspace,
@@ -22,11 +22,11 @@ export type BigDayKind = "wedding" | "launch" | "school" | "plain";
  */
 export function bigDaySettings(
   planSlug: string,
-  workspace: Readonly<{ name: string; templateId: string | null }>,
+  workspace: Readonly<{ name: string; templateId: string | null; projectType?: ProjectTypeFacts }>,
   presentation?: Parameters<typeof m4VariantOf>[0]["presentation"],
 ): Readonly<{ nodeId: string; title: string; kind: BigDayKind }> {
   const kind = m4VariantOf({
-    audienceKind: defaultAudienceKind({ templateId: workspace.templateId }),
+    audienceKind: defaultAudienceKind(projectTypeOf(workspace)),
     presentation,
   });
   return { nodeId: bigDayNodeId(planSlug), title: bigDayTitle(kind), kind };

@@ -137,6 +137,7 @@ export default async function WelcomePage({
       actorUserId={me}
       pendingTemplate={pendingTemplate}
       preselectedSegment={preselectedSegment}
+      offersPlanSetup={planningFlags.contextualOnboarding}
     />
   );
 }

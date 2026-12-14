@@ -244,6 +244,7 @@
     "src/modules/timeline/server/big-day.test.ts",
     "src/modules/timeline/server/big-day-target.test.ts",
     "src/modules/timeline/server/dates-port.test.ts",
+    "src/modules/timeline/server/project-identity.test.ts",
     "src/modules/timeline/server/db/effective-nodes.test.ts",
     "src/modules/timeline/server/actions/say-the-day.test.ts",
     "src/modules/timeline/server/sync/tasks-target-date.test.ts",

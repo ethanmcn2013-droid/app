@@ -9,7 +9,7 @@ import {
   type AudienceTimelineDto,
 } from "@/modules/timeline/lib/audience-timeline";
 import { bigDayOn, redatedBigDay } from "@/modules/timeline/lib/big-day-rows";
-import { defaultAudienceKind } from "@/modules/timeline/lib/default-audience-kind";
+import { defaultAudienceKind, projectTypeOf, type ProjectTypeFacts } from "@/modules/timeline/lib/default-audience-kind";
 import { MILESTONE_STATE_LABELS } from "@/modules/timeline/lib/vocabulary";
 import type { AudienceOwnerPublication } from "@/modules/timeline/server/audience-timeline";
 import type { EffectiveNode } from "@/modules/timeline/server/db/timeline-queries";
@@ -69,6 +69,7 @@ type OwnerPreviewProject = Readonly<{
 type OwnerPreviewWorkspace = Readonly<{
   ownerName: string | null;
   templateId: string | null;
+  projectType?: ProjectTypeFacts;
 }>;
 
 type OwnerPreviewSettings = Readonly<{
@@ -118,7 +119,7 @@ export function ownerProjectToTimelineDto(input: {
     .sort((left, right) => left.sortOrder - right.sortOrder);
   const audienceKind =
     input.settings?.audienceKind ??
-    defaultAudienceKind({ templateId: input.workspace.templateId });
+    defaultAudienceKind(projectTypeOf(input.workspace));
   // An explicit null suppresses the credit. A wedding project must never infer
   // the couple's shared name from a single workspace actor's name.
   const ownerDisplayLabel =

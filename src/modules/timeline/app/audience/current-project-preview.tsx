@@ -1,3 +1,4 @@
+import { withProjectIdentity } from "@/modules/timeline/server/project-identity";
 import { Master3SettingsForm } from './master3-settings-form';
 import { master3Settings } from '../../server/master3-settings';
 import type { Metadata } from "next";
@@ -30,11 +31,12 @@ export default async function CurrentProjectPreview({ params, searchParams }: {
   // Only the synthetic demo branch uses the demo resolver. Real reads do not call
   // resolveTimelineContext because it can provision a missing Timeline binding.
   const demo = isDemoMode() ? await resolveTimelineContext(userId, workspaceId, planningPeriodId) : null;
-  const workspace = isDemoMode() ? demo?.workspace : selectCurrentPreviewWorkspace(
+  const stored = isDemoMode() ? demo?.workspace : selectCurrentPreviewWorkspace(
     await getWorkspacesForUser(userId), workspaceId, planningPeriodId,
     await getCurrentTasksWorkspaceContext(userId, workspaceId),
   );
-  if (!workspace) notFound();
+  if (!stored) notFound();
+  const workspace = await withProjectIdentity(userId, stored);
   const projects = await getProjectsForWorkspace(workspace.slug);
   const project = projects.find(candidate => candidate.slug === projectSlug);
   if (!project) notFound();

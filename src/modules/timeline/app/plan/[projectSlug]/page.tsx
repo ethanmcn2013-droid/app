@@ -16,6 +16,7 @@ import { readProjectTargetDate } from "@/modules/timeline/server/sync/tasks-targ
 import { bigDaySettings, primaryPlanSlug } from "@/modules/timeline/server/big-day";
 import { bigDayCarrierId, withBigDayRow } from "@/modules/timeline/lib/big-day-rows";
 import { readerTimeZone } from "@/modules/timeline/server/reader-time-zone";
+import { withProjectIdentity } from "@/modules/timeline/server/project-identity";
 import { audienceTimelineEnabled, DEMO_AUDIENCE_TOKEN, getOwnerAudiencePublications } from "@/modules/timeline/server/audience-timeline";
 import {
   getEffectiveNodesForWorkspace,
@@ -39,7 +40,7 @@ import { drawnPhoto, type M4OwnerPhoto } from "@/modules/timeline/components/m4/
 import { datePhotosAvailable, photosForPlan } from "@/modules/timeline/server/date-photos";
 import { readGuestNews } from "@/modules/timeline/server/guest-news";
 import { readSharedPage } from "@/modules/timeline/server/shared-page-request";
-import { defaultAudienceKind } from "@/modules/timeline/lib/default-audience-kind";
+import { defaultAudienceKind, projectTypeOf } from "@/modules/timeline/lib/default-audience-kind";
 import { ConnectProjectForm } from "@/modules/timeline/app/_components/connect-project-form";
 import { M4OwnerView } from "./_components/m4-owner-view";
 
@@ -91,7 +92,7 @@ function datesFor(
     : [...savedNodes];
   const rowId = bigDay && targetDate ? bigDayCarrierId(nodes, bigDay.nodeId, targetDate) : null;
   // How the plan counts, by the one rule its own page uses.
-  const audienceKind = defaultAudienceKind({ templateId: workspace.templateId });
+  const audienceKind = defaultAudienceKind(projectTypeOf(workspace));
   return {
     nodes,
     items,
@@ -210,8 +211,9 @@ export default async function TimelineProjectPage({
       )
     : null;
   if (requestedWorkspaceId && !context) notFound();
-  const workspace = context?.workspace ?? (await getCurrentWorkspace(userId));
-  if (!workspace) notFound();
+  const stored = context?.workspace ?? (await getCurrentWorkspace(userId));
+  if (!stored) notFound();
+  const workspace = await withProjectIdentity(userId, stored);
 
   // ── F6 · AN ARCHIVED PROJECT'S TIMELINE IS READ-ONLY (ADR 0001 §5) ───────
   // A bare entry carries no requested Project, so the archive state is read
