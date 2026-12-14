@@ -2,6 +2,18 @@ import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { exportAccountForUser } from "@/server/account";
 
+/** Streamed, because an export with photos can pass the platform's cap on a whole response body. */
+function streamText(text: string): ReadableStream<Uint8Array> {
+  const bytes = new TextEncoder().encode(text);
+  let sent = 0;
+  return new ReadableStream({
+    pull(controller) {
+      if (sent >= bytes.byteLength) return controller.close();
+      controller.enqueue(bytes.subarray(sent, (sent += 64 * 1024)));
+    },
+  });
+}
+
 /**
  * GET /api/account/export · Signal Studio unified export.
  *
@@ -25,7 +37,7 @@ export async function GET() {
   try {
     const data = await exportAccountForUser(userId);
     const date = new Date().toISOString().slice(0, 10);
-    return new NextResponse(JSON.stringify(data, null, 2), {
+    return new NextResponse(streamText(JSON.stringify(data, null, 2)), {
       status: 200,
       headers: {
         "Content-Type": "application/json; charset=utf-8",

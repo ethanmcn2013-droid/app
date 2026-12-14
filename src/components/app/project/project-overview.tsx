@@ -42,6 +42,7 @@ import {
 import { StatusDot, STATUS_PILL_BASE, STATUS_TONE_CLASS, STATUS_TONE_TEXT } from "./project-status-pill";
 import { WeddingDateForm } from "./wedding-date-form";
 import { ProjectNextMilestone } from "./project-next-milestone";
+import { isTimelineOnlyDateId } from "@/lib/projects/project-date-ref";
 import { projectCounts, projectPhase, type ProjectPlan } from "@/lib/projects/project-page";
 import {
   setProjectStatusAction,
@@ -609,7 +610,7 @@ export function ProjectOverview({
             </p>
           </section>
 
-          {/* Milestones: the page shows the next one on a rail */}
+          {/* Dates: the page shows the next one on a rail */}
           {page ? (
             <ProjectNextMilestone
               plan={page.plan}
@@ -618,26 +619,28 @@ export function ProjectOverview({
               headingLevel={titleLevel === 1 ? 2 : 3}
             />
           ) : (
-          <section aria-label="Milestones" className={CARD}>
+          <section aria-label="Dates" className={CARD}>
             <div className={CARD_HEAD}>
               <CardTitle className={CARD_TITLE}>
-                Milestones
-                {milestones.length > 0 ? <span className={CARD_COUNT}>{milestones.length}</span> : null}
+                Dates
+                {/* A partial read is never counted. */}
+                {milestones.length > 0 && data.datesComplete !== false ? <span className={CARD_COUNT}>{milestones.length}</span> : null}
               </CardTitle>
               <Link href={links.timeline} className={CARD_LINK}>
                 Timeline <span aria-hidden="true">→</span>
               </Link>
             </div>
             {milestones.length === 0 ? (
-              <p className={EMPTY}>Mark a task as a milestone and it appears here and on your plan.</p>
+              <p className={EMPTY}>{data.datesComplete === false ? "Some dates couldn’t be loaded. Try again." : "No dates yet."}</p>
             ) : (
               <ul className="px-1.5 pb-1.5">
-                {milestones.map((m) => {
+                {milestones.slice(0, 5).map((m) => {
                   const due = m.dueAt ? formatProjectDate(m.dueAt) : null;
-                  const isPast = Boolean(m.dueAt && new Date(m.dueAt).getTime() < nowMs);
+                  // By calendar day when the day is known: today is never past, whatever the hour.
+                  const isPast = m.date && data.datesToday ? m.date < data.datesToday : Boolean(m.dueAt && new Date(m.dueAt).getTime() < nowMs);
                   return (
                     <li key={m.id}>
-                      <Link href={links.task(m.id)} className={ROW_LINK}>
+                      <Link href={isTimelineOnlyDateId(m.id) ? links.timeline : links.task(m.id)} className={ROW_LINK}>
                         <span className="grid size-[28px] shrink-0 place-items-center rounded-[var(--v3-radius-sm)] bg-[var(--v3-accent-soft)] text-[color:var(--v3-accent-text)]">
                           <MilestoneGlyph />
                         </span>
@@ -912,7 +915,7 @@ function FirstRun({
         </Heading>
         <p className="mt-1 max-w-[60ch] text-[13px] leading-relaxed text-[color:var(--v3-text-2)]">
           {canEdit
-            ? "Progress, milestones and activity show up here as the work does. Start with any of these."
+            ? "Progress, dates and activity show up here as the work does. Start with any of these."
             : "This project is archived and was put away before any work was added."}
         </p>
       </div>

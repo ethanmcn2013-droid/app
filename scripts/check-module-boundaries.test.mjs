@@ -14,6 +14,7 @@ function check(file, imported) {
     for (const segment of ["notes", "timeline", "signal", "home"]) write(`src/app/app/${segment}/page.tsx`,
       'import { requireAppAccessTasks } from "@/server/app-access"; export default async function Page(){ await requireAppAccessTasks(); return null; }');
     write("src/modules/timeline/server/project-recovery.ts", "export const port = true;");
+    write("src/modules/timeline/server/dates-port.ts", "export const port = true;");
     write(file, `import { port } from ${JSON.stringify(imported)}; export { port };`);
     return spawnSync(process.execPath, [gate], { cwd: root, encoding: "utf8", timeout: 10_000 });
   } finally {
@@ -44,4 +45,45 @@ test("public Timeline HTTP routes may compose only their narrow guest port", () 
   }
   assert.equal(check("src/app/api/timeline/private/route.ts", "@/modules/timeline/server/guest-http").status, 1);
   assert.equal(check("src/app/api/timeline/reminders-neighbor/route.ts", "@/modules/timeline/server/guest-http").status, 1);
+});
+
+test("only the exact project-dates host can compose the Timeline dates port", () => {
+  const result = check("src/server/projects/project-dates.ts", "@/modules/timeline/server/dates-port");
+  assert.equal(result.status, 0, result.stderr); assert.match(result.stdout, /module-boundaries.*ok/);
+});
+
+for (const [name, host, imported] of [
+  ["a second importer", "src/server/projects/project-console-facts.ts", "@/modules/timeline/server/dates-port"],
+  ["a neighbor host", "src/server/projects/project-dates-neighbor.ts", "@/modules/timeline/server/dates-port"],
+  ["the merge itself", "src/server/projects/project-dates.ts", "@/modules/timeline/server/db/timeline-queries"],
+  ["a nested port path", "src/server/projects/project-dates.ts", "@/modules/timeline/server/dates-port/private"],
+  ["a relative alias", "src/server/projects/project-dates.ts", "../../modules/timeline/server/dates-port"],
+]) test(`Timeline dates port refuses ${name}`, () => {
+  const result = check(host, imported);
+  assert.equal(result.status, 1); assert.match(result.stderr, /\[rule-[12]\]/);
+});
+
+test("only the exact project-deletion host can compose the Timeline erasure port", () => {
+  const host = "src/server/projects/project-timeline-erasure.ts", port = "@/modules/timeline/server/project-erasure";
+  assert.equal(check(host, port).status, 0);
+  for (const [other, imported] of [
+    ["src/server/projects/service.ts", port],
+    ["src/server/connections/project-drive-project-deletion.ts", port],
+    [host, "@/modules/timeline/server/timeline-gdpr"],
+    [host, "@/modules/timeline/server/orphan-timelines"],
+    [host, `${port}/private`],
+  ]) assert.equal(check(other, imported).status, 1, `${other} ${imported}`);
+});
+
+test("only the two owner photo routes may compose the Timeline photo port", () => {
+  const port = "@/modules/timeline/server/photo-http";
+  for (const host of ["src/app/api/timeline/photos/route.ts", "src/app/api/timeline/photos/[photoId]/[size]/route.ts"]) {
+    assert.equal(check(host, port).status, 0, host);
+    for (const internal of ["date-photos", "photo-files", "photo-http/private", "guest-http"]) {
+      assert.equal(check(host, `@/modules/timeline/server/${internal}`).status, 1, `${host} ${internal}`);
+    }
+  }
+  for (const neighbor of ["src/app/api/timeline/photos/all/route.ts", "src/app/api/timeline/photos-neighbor/route.ts", "src/app/api/timeline/share/[token]/photos/[publicId]/[size]/route.ts"]) {
+    assert.equal(check(neighbor, port).status, 1, neighbor);
+  }
 });

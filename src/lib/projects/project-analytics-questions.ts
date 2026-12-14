@@ -18,7 +18,8 @@
 import { FORMER_MEMBERS_ID, formatDays, mostInClause, plural, type ProjectAnalytics } from "@/lib/projects/project-analytics";
 import type { WallCard, WallModel } from "@/lib/projects/project-analytics-wall";
 import { daysBetween, formatConsoleDay, formatCountdown } from "@/lib/projects/project-console";
-import { targetDatePassed, type ProjectStatus } from "@/lib/projects/project-hub";
+import type { ProjectStatus } from "@/lib/projects/project-hub";
+import { trackStanding, type TrackStanding } from "@/lib/projects/project-track";
 
 export type QuestionId = "shape" | "week" | "who" | "next" | "slip" | "late" | "where" | "long";
 
@@ -128,7 +129,23 @@ export function parseQuestion(raw: unknown): QuestionId | null {
 // ── Answers ────────────────────────────────────────────────────────────────
 
 /** What the owner set on the Project. Both may be absent. */
-export type ProjectStanding = Readonly<{ status: ProjectStatus; targetDate: string | null }>;
+export type ProjectStanding = Readonly<{
+  status: ProjectStatus;
+  targetDate: string | null;
+  /**
+   * Dates not done whose day has passed, from the Project's one list of dates
+   * (Timeline changes and Timeline-only dates included), as Home counts them.
+   * Left out, the verdict falls back to late Tasks milestones.
+   */
+  lateDates?: number;
+  /**
+   * The oldest of those late dates. `id` is the task to open, or null for a
+   * date that lives only on the Timeline.
+   */
+  oldestLateDate?: Readonly<{ id: string | null; title: string; daysLate: number }> | null;
+  /** The Timeline could not be read, so the late dates are a partial count and are never shown. */
+  datesPartial?: boolean;
+}>;
 
 export const NO_STANDING: ProjectStanding = { status: null, targetDate: null };
 
@@ -180,39 +197,48 @@ function inProject(project: string | undefined): string {
 }
 
 /**
- * The plain verdict "Are we on track?" opens with. It reads dates and the
- * owner's own status, nothing else: a missed milestone or target date is not
- * on track, late tasks or an owner's "at risk" are at risk, and with no
- * dated open work it says it cannot tell.
+ * The plain verdict "Are we on track?" opens with. It is `trackStanding`, the
+ * same verdict Home's chip shows, so the two screens cannot disagree.
  */
-function trackVerdict(a: ProjectAnalytics, standing: ProjectStanding, targetPassed: boolean): AnswerPart {
-  if (standing.status === "complete") return { text: "This project is marked complete.", strong: true };
-  if (standing.status === "paused") return { text: "This project is paused.", strong: true };
-  if (a.lateMilestones.count > 0 || targetPassed) return { text: "Not on track.", strong: true, tone: "late" };
-  if (a.overdue.count > 0 || standing.status === "at-risk") return { text: "At risk.", strong: true, tone: "risk" };
-  if (a.open.count === 0) return { text: "There is no open work to judge this by.", strong: true };
-  if (a.datedOpen === 0) return { text: "No open task has a date, so there is no way to tell yet.", strong: true };
-  return { text: "On track so far.", strong: true };
+function standingOf(a: ProjectAnalytics, standing: ProjectStanding): TrackStanding {
+  return trackStanding({
+    status: standing.status,
+    targetDate: standing.targetDate,
+    today: a.today,
+    lateDates: standing.lateDates ?? a.lateMilestones.count,
+    datesPartial: standing.datesPartial,
+    lateTasks: a.overdue.count,
+    openTasks: a.open.count,
+    datedOpenTasks: a.datedOpen,
+  });
 }
 
 function trackAnswer(a: ProjectAnalytics, standing: ProjectStanding): Body {
   const late = a.overdue.count;
   const target = standing.targetDate?.slice(0, 10) ?? null;
-  const targetPassed = target !== null && targetDatePassed(target, standing.status, a.today);
-  const parts: AnswerPart[] = [trackVerdict(a, standing, targetPassed), { text: " " }];
-  const { count: lateMilestones, oldest: milestone } = a.lateMilestones;
-  if (milestone) {
-    parts.push({ text: lateMilestones === 1 ? "The milestone " : `${lateMilestones} milestones are late. The oldest, ` });
-    parts.push({ text: milestone.title, strong: true, taskId: milestone.id });
-    parts.push({ text: `${lateMilestones === 1 ? "" : ","} is ${milestone.daysLate} ${plural(milestone.daysLate, "day")} late. ` });
+  const verdict = standingOf(a, standing);
+  const targetPassed = verdict.targetPassed;
+  const parts: AnswerPart[] = [{ text: verdict.sentence, strong: true, tone: verdict.tone }, { text: " " }];
+  // The Project's one list of dates when it was read; late Tasks milestones otherwise.
+  const fromDates = standing.lateDates !== undefined;
+  const lateDates = standing.datesPartial ? 0 : fromDates ? standing.lateDates! : a.lateMilestones.count;
+  const oldestDate = fromDates ? standing.oldestLateDate ?? null : a.lateMilestones.oldest;
+  const [one, many] = fromDates ? ["date", "dates"] : ["milestone", "milestones"];
+  if (oldestDate && lateDates > 0) {
+    parts.push({ text: lateDates === 1 ? `The ${one} ` : `${lateDates} ${many} are late. The oldest, ` });
+    parts.push({ text: oldestDate.title, strong: true, ...(oldestDate.id ? { taskId: oldestDate.id } : {}) });
+    parts.push({ text: `${lateDates === 1 ? "" : ","} is ${oldestDate.daysLate} ${plural(oldestDate.daysLate, "day")} late. ` });
   }
   const dueSoon = a.next.count;
+  // The verdict says it when it turns on it; any other verdict still owes the reader the gap.
+  if (standing.datesPartial && verdict.kind !== "dates-missing") parts.push({ text: "Some dates couldn’t be loaded. " });
 
   if (late > 0) {
     parts.push({ text: `${tasks(late)} ${plural(late, "is", "are")} late`, strong: true, tone: "late" });
     parts.push({ text: `, the oldest by ${a.overdue.oldestDays} ${plural(a.overdue.oldestDays, "day")}. ` });
   } else {
-    parts.push({ text: "Nothing is late.", strong: true });
+    // A date can be late with no task behind it, so only the tasks are spoken for then.
+    parts.push({ text: lateDates > 0 || standing.datesPartial ? "No tasks are late." : "Nothing is late.", strong: true });
     parts.push({ text: " " });
   }
 

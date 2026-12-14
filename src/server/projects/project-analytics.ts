@@ -25,8 +25,9 @@ import {
 } from "@/lib/projects/project-analytics";
 import { REVIEW_SUITE_FIXTURE } from "@/lib/review-suite-fixture";
 import { demoAnalyticsSource } from "./project-analytics-demo";
-import { parseProjectStatus, projectColumnsMetaKey, projectStatusMetaKey, projectTargetDateMetaKey } from "@/lib/projects/project-hub";
+import { projectColumnsMetaKey } from "@/lib/projects/project-hub";
 import { NO_STANDING, type ProjectStanding } from "@/lib/projects/project-analytics-questions";
+import { readProjectStandingWith, reviewProjectStanding } from "./project-standing";
 
 /**
  * Analytics: how work moves through one Project, read-only.
@@ -369,27 +370,17 @@ function demoProjectAnalytics(range: AnalyticsRangeKey): ProjectAnalytics {
 }
 
 /**
- * What the owner set on the Project: its status and target date, the two
- * values "Are we on track?" quotes. One read-only select of this Project's
- * own two keys (the keys the overview writes). A failed read is an answer
- * without them, never an error.
+ * What "Are we on track?" quotes about the Project: the status and target
+ * date its owner set, and its late dates from the one list of dates Home and
+ * the Project page read (`readProjectStandingWith`). A failed read is an
+ * answer without them, never an error.
  */
 export async function loadProjectStanding(workspaceId: ProjectId): Promise<ProjectStanding> {
-  // Review shows what its overview shows.
-  if (isDemoMode()) return { status: "on-track", targetDate: REVIEW_SUITE_FIXTURE.primaryDate.date };
+  // Review shows what its overview and its Home card show.
+  if (isDemoMode()) return reviewProjectStanding();
   try {
-    const statusKey = projectStatusMetaKey(workspaceId);
-    const targetKey = projectTargetDateMetaKey(workspaceId);
-    const rows = await db
-      .select({ key: meta.key, value: meta.value })
-      .from(meta)
-      .where(inArray(meta.key, [statusKey, targetKey]));
-    const byKey = new Map(rows.map((row) => [row.key, row.value]));
-    const target = byKey.get(targetKey)?.trim().slice(0, 10) ?? "";
-    return {
-      status: parseProjectStatus(byKey.get(statusKey)),
-      targetDate: /^\d{4}-\d{2}-\d{2}$/.test(target) ? target : null,
-    };
+    const [viewerId, timeZone] = await Promise.all([getCurrentUser(), readerTimeZone()]);
+    return await readProjectStandingWith(db, { workspaceId, viewerId, timeZone, now: Date.now() });
   } catch {
     return NO_STANDING;
   }

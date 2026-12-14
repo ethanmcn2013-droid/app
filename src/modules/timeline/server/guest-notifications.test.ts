@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { before } from "node:test";
 import { readFileSync, mkdirSync, mkdtempSync } from "node:fs";
 import path from "node:path";
 import { tmpdir } from "node:os";
@@ -7,8 +7,17 @@ import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import { eq } from "drizzle-orm";
 import * as schema from "./db/timeline-schema";
-import { createGuestNotificationTransport, dispatchDueGuestNotifications, enqueuePublishedGuestUpdate, scheduleGuestReminders,
-  type GuestNotificationTransport } from "./guest-notifications";
+import type { GuestNotificationTransport } from "./guest-notifications";
+
+process.env.TIMELINE_DATABASE_URL = "file::memory:";
+type Engine = typeof import("./guest-notifications");
+let createGuestNotificationTransport: Engine["createGuestNotificationTransport"], drainGuestNotifications: Engine["drainGuestNotifications"],
+  dispatchDueGuestNotifications: Engine["dispatchDueGuestNotifications"], scheduleGuestReminders: Engine["scheduleGuestReminders"];
+let guestNews: typeof import("./guest-news");
+before(async () => {
+  ({ createGuestNotificationTransport, dispatchDueGuestNotifications, drainGuestNotifications, scheduleGuestReminders } = await import("./guest-notifications"));
+  guestNews = await import("./guest-news");
+});
 
 const now = new Date("2026-11-01T12:00:00Z");
 const links = { deliveryLink: ({ subscriptionId, purpose }: { subscriptionId: string; purpose: string }) =>
@@ -18,17 +27,31 @@ async function fixture() {
   mkdirSync(root, { recursive: true });
   const directory = mkdtempSync(path.join(root, "case-"));
   const client = createClient({ url: `file:${path.join(directory, "timeline.sqlite").replaceAll("\\", "/")}` });
-  for (const file of ["0000_timeline_baseline.sql", "0001_suite_project_bindings.sql", "0002_master3_presentation.sql"])
-    await client.executeMultiple(readFileSync(`drizzle-timeline/${file}`, "utf8"));
+  for (const file of ["0000_timeline_baseline.sql", "0001_suite_project_bindings.sql", "0002_master3_presentation.sql", "0003_live_share_photos.sql"])
+    await client.executeMultiple(readFileSync(`drizzle-timeline/${file}`, "utf8").replace(/^\uFEFF/, ""));
   const db = drizzle(client, { schema });
   await db.insert(schema.timelinePublications).values({ id: "publication", workspaceSlug: "synthetic", sourceWorkspaceId: "tasks-synthetic",
     sourceDigest: "a".repeat(64), label: "Invented event", audienceKind: "couple", timezone: "Europe/Dublin", state: "published", primaryDate: "2026-12-01" });
   await db.insert(schema.audienceShares).values({ id: "share", publicationId: "publication", tokenHash: "b".repeat(64) });
   await db.insert(schema.timelineGuestSubscriptions).values({ id: "subscriber", publicationId: "publication", shareTokenHash: "b".repeat(64),
     email: "invented@example.invalid", emailHash: "c".repeat(64), state: "confirmed", confirmedAt: new Date("2026-10-01Z"), deliveryState: "sent" });
-  return { client, db,
-    enqueue: (eventKey = "revision1", kind: "update" | "date_change" | "photos" = "update") => db.transaction(tx =>
-      enqueuePublishedGuestUpdate(tx, { publicationId: "publication", eventKey, kind, now }), { behavior: "immediate" }),
+  /** The owner's press: an open offer, the email they are shown, then send. Returns how many emails it queued. */
+  const press = async (id = "revision1", kind: "date" | "photos" = "date") => {
+    if (kind === "date") await db.insert(schema.timelinePublicationItems).values({ publicId: "public-day", publicationId: "publication",
+      title: "The wedding day", calendarDate: "2026-12-01", state: "next", sourceRelation: "node-day", sourceDigest: "d".repeat(64) }).onConflictDoNothing();
+    await db.insert(schema.timelineGuestNews).values({ id, publicationId: "publication", nodeId: kind === "date" ? "node-day" : "",
+      kind, title: "stored title", fromDate: kind === "date" ? "2026-11-24" : null, toDate: kind === "date" ? "2026-12-01" : null });
+    const offer = await guestNews.previewNews({ workspaceSlug: "synthetic", newsId: id }, db, now);
+    if (!offer) { await db.delete(schema.timelineGuestNews).where(eq(schema.timelineGuestNews.id, id)); return 0; }
+    const result = await guestNews.sendNews({ workspaceSlug: "synthetic", newsId: id, seenKey: offer.key }, db, now);
+    assert.equal(result.status, "sent");
+    return result.status === "sent" ? result.recipientCount : 0;
+  };
+  return { client, db, press,
+    /** A row from when a save queued email by itself. */
+    legacy: (id: string, kind: "update" | "date_change" | "photos", status: "pending" | "unknown" = "pending") =>
+      db.insert(schema.timelineGuestDeliveries).values({ id, publicationId: "publication", subscriptionId: "subscriber",
+        kind, dedupeKey: `${id}:subscriber`, dueAt: now, createdAt: now, status }),
     rows: () => db.select().from(schema.timelineGuestDeliveries),
     dispatch: (transport: GuestNotificationTransport, time = now, authorize = async () => true) =>
       dispatchDueGuestNotifications({ database: db, transport, links, authorize, now: time }) };
@@ -69,16 +92,66 @@ test("real SQLite future reminders and public ForYou snapshots are durable, exac
   } finally { f.client.close(); }
 });
 
-test("published update fan-out excludes unconfirmed and revoked subscribers, without a 1000-row truncation", async () => {
+test("a press reaches every confirmed follower once, and nobody else", async () => {
   const f = await fixture(); try {
     await f.db.insert(schema.timelineGuestSubscriptions).values({ id: "pending", publicationId: "publication", shareTokenHash: "b".repeat(64), email: "pending@example.invalid", emailHash: "e".repeat(64) });
+    // The same person through a second link is one person, and gets one email.
+    await f.db.insert(schema.audienceShares).values({ id: "share-2", publicationId: "publication", tokenHash: "2".repeat(64), version: 2 });
+    await f.db.insert(schema.timelineGuestSubscriptions).values({ id: "subscriber-again", publicationId: "publication", shareTokenHash: "2".repeat(64),
+      email: "invented@example.invalid", emailHash: "c".repeat(64), state: "confirmed", confirmedAt: new Date("2026-10-02Z"), deliveryState: "sent" });
     await f.client.execute(`WITH RECURSIVE n(i) AS(SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<1001)
       INSERT INTO timeline_guest_subscriptions(id,publication_id,share_token_hash,email,email_hash,state,confirmed_at,delivery_state)
       SELECT 'extra-'||i,'publication','${"b".repeat(64)}','invented'||i||'@example.invalid','hash-'||i,'confirmed',1,'sent' FROM n`);
-    assert.equal(await f.enqueue(), 1002); assert.equal(await f.enqueue(), 0);
+    assert.equal(await f.press(), 1002);
+    const again = await guestNews.sendNews({ workspaceSlug: "synthetic", newsId: "revision1", seenKey: "anything" }, f.db, now);
+    assert.deepEqual(again, { status: "sent", recipientCount: 1002, queued: false });
     await f.db.update(schema.timelinePublications).set({ state: "draft" });
-    assert.equal(await f.enqueue("preview-must-not-notify"), 0);
+    assert.equal(await f.press("preview-must-not-notify"), 0);
     assert.equal((await f.rows()).length, 1002);
+  } finally { f.client.close(); }
+});
+
+test("nothing that was queued without a press is ever sent, before or after the migration", async () => {
+  for (const migrated of [true, false]) {
+    const f = await fixture(); try {
+      // Each of these is otherwise sendable: a wedding that has passed, with its album up.
+      await f.db.update(schema.timelinePublications).set({ primaryDate: "2026-10-31" });
+      await f.db.insert(schema.timelinePublicationPresentation).values({ publicationId: "publication",
+        settingsJson: { presentation: { photosUrl: "https://example.invalid/photos" } } });
+      await f.legacy("old-photos", "photos");
+      await f.legacy("old-update", "update"); await f.legacy("old-date", "date_change");
+      if (!migrated) await f.client.executeMultiple("DROP TABLE timeline_guest_news; DROP TABLE timeline_share_links; DROP TABLE timeline_date_photos;");
+      let calls = 0;
+      const result = await f.dispatch(transport(async () => { calls++; return { state: "sent", providerMessageId: "must-not" }; }));
+      assert.equal(result.suppressed, 3); assert.equal(calls, 0);
+      assert.ok((await f.rows()).every(row => row.status === "suppressed" && row.lastErrorCode === "not_pressed"));
+    } finally { f.client.close(); }
+  }
+});
+
+test("reminders still go out before the migration", async () => {
+  const f = await fixture(); try {
+    await f.client.executeMultiple("DROP TABLE timeline_guest_news; DROP TABLE timeline_share_links; DROP TABLE timeline_date_photos;");
+    await scheduleGuestReminders(f.db, now);
+    assert.equal((await f.dispatch(transport(async () => ({ state: "sent", providerMessageId: "reminder" })))).sent, 1);
+  } finally { f.client.close(); }
+});
+
+test("the daily run keeps going until nothing is due, and stops at its deadline", async () => {
+  const f = await fixture(); try {
+    await f.client.execute(`WITH RECURSIVE n(i) AS(SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<54)
+      INSERT INTO timeline_guest_subscriptions(id,publication_id,share_token_hash,email,email_hash,state,confirmed_at,delivery_state)
+      SELECT 'extra-'||i,'publication','${"b".repeat(64)}','invented'||i||'@example.invalid','hash-'||i,'confirmed',1,'sent' FROM n`);
+    await scheduleGuestReminders(f.db, now);
+    let instant = now; const sent: string[] = [];
+    const run = (deadline: Date, secondsEach = 0) => drainGuestNotifications({ database: f.db, links, authorize: async () => true, clock: () => instant, deadline,
+      transport: transport(async message => { sent.push(message.to); instant = new Date(instant.getTime() + secondsEach * 1000); return { state: "sent", providerMessageId: `p-${sent.length}` }; }) });
+    const first = await run(new Date(now.getTime() + 30_000), 2);
+    assert.deepEqual([first.sent, first.drained], [20, false], "a batch that passes the deadline is the last");
+    const rest = await run(new Date(instant.getTime() + 30_000));
+    assert.deepEqual([rest.sent, rest.drained], [35, true]);
+    assert.equal(new Set(sent).size, 55);
+    assert.equal((await run(new Date(instant.getTime() + 30_000))).sent, 0);
   } finally { f.client.close(); }
 });
 
@@ -95,12 +168,12 @@ test("unsubscribe, original share rotation/expiry, unpublication and source auth
       await f.db.update(schema.timelineGuestSubscriptions).set({ state: "confirmed" });
       await f.db.update(schema.audienceShares).set({ state: "active", expiresAt: null });
       await f.db.update(schema.timelinePublications).set({ state: "published" });
-      await f.enqueue(`check-${index}`); await checks[index]();
+      assert.equal(await f.press(`check-${index}`), 1); await checks[index]();
       assert.equal((await f.dispatch(transport(async () => { calls++; return { state: "sent", providerMessageId: "must-not" }; }))).suppressed, 1);
     }
-    await f.db.update(schema.timelinePublications).set({ state: "published" }); await f.enqueue("source-denied");
+    await f.db.update(schema.timelinePublications).set({ state: "published" }); assert.equal(await f.press("source-denied"), 1);
     assert.equal((await f.dispatch(transport(async () => { calls++; return { state: "sent", providerMessageId: "must-not" }; }), now, async () => false)).suppressed, 1);
-    await f.enqueue("unsubscribe-after-source-check");
+    assert.equal(await f.press("unsubscribe-after-source-check"), 1);
     const staleAuthority = async () => { await f.db.update(schema.timelineGuestSubscriptions).set({ state: "unsubscribed" }); return true; };
     assert.equal((await f.dispatch(transport(async () => { calls++; return { state: "sent", providerMessageId: "must-not" }; }), now, staleAuthority)).suppressed, 1);
     assert.equal(calls, 0);
@@ -111,7 +184,9 @@ test("unconfigured transport is inert; lost replies, dev shim and absent provide
   const f = await fixture(); try {
     // Exercise generic delivery outcomes independently of wedding photo phase gates.
     await f.db.update(schema.timelinePublications).set({ audienceKind: "module" });
-    await f.enqueue("one"); await f.enqueue("two", "date_change"); await f.enqueue("three", "photos");
+    await f.db.insert(schema.timelinePublicationPresentation).values({ publicationId: "publication",
+      settingsJson: { presentation: { photosUrl: "https://example.invalid/photos" } } });
+    assert.deepEqual([await f.press("one"), await f.press("two"), await f.press("three", "photos")], [1, 1, 1]);
     const unavailable = await f.dispatch({ configured: false, send: async () => { throw Error("not configured"); } });
     assert.equal(unavailable.configured, false); assert.ok((await f.rows()).every(row => row.status === "pending"));
     let calls = 0;
@@ -120,13 +195,13 @@ test("unconfigured transport is inert; lost replies, dev shim and absent provide
     assert.equal(result.unknown, 3); assert.equal(calls, 3);
     await f.dispatch(transport(async () => { calls++; return { state: "sent", providerMessageId: "duplicate" }; }));
     assert.equal(calls, 3); assert.ok((await f.rows()).every(row => row.status === "unknown" && row.sentAt === null));
-    await f.enqueue("definite-rejection"); assert.equal((await f.dispatch(transport(async () => ({ state: "failed" })))).failed, 1);
+    await f.press("definite-rejection"); assert.equal((await f.dispatch(transport(async () => ({ state: "failed" })))).failed, 1);
   } finally { f.client.close(); }
 });
 
 test("a receipt transaction failure after physical acceptance retains unknown claim and cannot resend", async () => {
   const f = await fixture(); try {
-    await f.enqueue();
+    assert.equal(await f.press(), 1);
     await f.client.execute("CREATE TRIGGER receipt_failure BEFORE UPDATE ON timeline_guest_deliveries WHEN NEW.status='sent' BEGIN SELECT RAISE(ABORT,'synthetic receipt failure'); END");
     let calls = 0;
     assert.equal((await f.dispatch(transport(async () => { calls++; return { state: "sent", providerMessageId: "accepted-original" }; }))).unknown, 1);
@@ -155,6 +230,20 @@ test("date changes and removal of public ForYou flags suppress stale queued remi
   } finally { f.client.close(); }
 });
 
+test("a wedding or an opening with its own day hidden sends no countdown to another date", async () => {
+  for (const [audienceKind, market, queued] of [["couple", undefined, 0], ["module", "launch", 0], ["class", "school", 3]] as const) {
+    const f = await fixture(); try {
+      // Hidden or taken off, the day is no longer the page's main date. Only the tasting is left on it.
+      await f.db.update(schema.timelinePublications).set({ audienceKind, primaryDate: null });
+      await f.db.insert(schema.timelinePublicationItems).values({ publicId: "tasting", publicationId: "publication", title: "Cake tasting",
+        calendarDate: "2026-12-20", state: "next", sourceRelation: "source-tasting", sourceDigest: "f".repeat(64) });
+      if (market) await f.db.insert(schema.timelinePublicationPresentation).values({ publicationId: "publication", settingsJson: { presentation: { market } } });
+      await scheduleGuestReminders(f.db, now);
+      assert.equal((await f.rows()).filter(row => row.kind.startsWith("final")).length, queued, market ?? audienceKind);
+    } finally { f.client.close(); }
+  }
+});
+
 test("explicit undated final does not borrow primary date; Dublin DST schedules local calendar midnight", async () => {
   const f = await fixture(); try {
     await f.db.insert(schema.timelinePublicationItems).values({ publicId: "final", publicationId: "publication", title: "Explicit undated final",
@@ -170,7 +259,7 @@ test("explicit undated final does not borrow primary date; Dublin DST schedules 
 
 test("expired durable sending claims become unknown and are never replacements; caller bounds are enforced", async () => {
   const f = await fixture(); try {
-    await f.enqueue();
+    assert.equal(await f.press(), 1);
     await f.db.update(schema.timelineGuestDeliveries).set({ status: "sending", claimedAt: new Date(now.getTime() - 11 * 60_000), attemptId: "original-attempt" });
     let calls = 0; await f.dispatch(transport(async () => { calls++; return { state: "sent", providerMessageId: "duplicate" }; }));
     assert.equal(calls, 0); assert.equal((await f.rows())[0].status, "unknown");
@@ -182,7 +271,7 @@ test("expired durable sending claims become unknown and are never replacements; 
 
 test("a share expiring during source authorization is rechecked at physical dispatch", async () => {
   const f = await fixture(); try {
-    await f.enqueue();
+    assert.equal(await f.press(), 1);
     await f.db.update(schema.audienceShares).set({ expiresAt: new Date(now.getTime() + 1000) });
     let instant = now, calls = 0;
     const result = await dispatchDueGuestNotifications({ database: f.db, links, clock: () => instant,
@@ -314,24 +403,22 @@ test("post-final stale dates, market removal and midnight cutoff suppress queued
 });
 
 
-test("post-final wedding updates stop while exactly one photos intent survives URL changes", async () => {
+test("after a wedding, date news stops and its photos can be told once, whatever the album address", async () => {
   const f = await fixture(); try {
-    // Queue a valid pre-final update, then move beyond the actual final day.
-    await f.enqueue("before-final");
+    // Pressed before the final day, then dispatched after it.
+    assert.equal(await f.press("before-final"), 1);
     await f.db.update(schema.timelinePublications).set({ primaryDate: "2026-10-31" });
-    assert.equal(await f.enqueue("after-final"), 0);
-    assert.equal(await f.enqueue("date-after-final", "date_change"), 0);
-    assert.equal(await f.enqueue("missing-photos", "photos"), 0);
+    assert.equal(await f.press("after-final"), 0);
+    assert.equal(await f.press("missing-photos", "photos"), 0);
     let calls = 0;
     assert.equal((await f.dispatch(transport(async () => { calls++; return { state: "sent", providerMessageId: "must-not" }; }))).suppressed, 1);
     assert.equal(calls, 0);
     await f.db.insert(schema.timelinePublicationPresentation).values({ publicationId: "publication",
       settingsJson: { presentation: { photosUrl: "https://example.invalid/album1" } } });
-    assert.equal(await f.enqueue("photos-1", "photos"), 1);
-    await f.db.update(schema.timelinePublicationPresentation).set({ settingsJson: { presentation: { photosUrl: "https://example.invalid/album2" } } });
-    assert.equal(await f.enqueue("photos-2", "photos"), 0);
+    assert.equal(await f.press("photos-1", "photos"), 1);
     assert.equal((await f.dispatch(transport(async () => { calls++; return { state: "unknown" }; }))).unknown, 1);
-    assert.equal(await f.enqueue("photos-3", "photos"), 0);
+    await f.db.update(schema.timelinePublicationPresentation).set({ settingsJson: { presentation: { photosUrl: "https://example.invalid/album2" } } });
+    assert.equal(await f.press("photos-2", "photos"), 0);
     await f.dispatch(transport(async () => { calls++; return { state: "sent", providerMessageId: "repeat" }; }));
     assert.equal(calls, 1);
     assert.equal((await f.rows()).filter(row => row.kind === "photos").length, 1);
@@ -348,9 +435,9 @@ test("post-final wedding policy uses explicit final and actual timezone, not fut
     await f.db.insert(schema.timelinePublicationPresentation).values({ publicationId: "publication",
       settingsJson: { presentation: { market: "wedding" }, items: { final: { final: true } } } });
     // At noon UTC Kiritimati is already November2: actual final day has ended.
-    assert.equal(await f.enqueue("after-explicit-final"), 0);
+    assert.equal(await f.press("after-explicit-final"), 0);
     await f.db.update(schema.timelinePublicationPresentation).set({ settingsJson: { presentation: { market: "launch" }, items: { final: { final: true } } } });
-    assert.equal(await f.enqueue("launch-still-open"), 1);
+    assert.equal(await f.press("launch-still-open"), 1);
   } finally { f.client.close(); }
 });
 
@@ -359,7 +446,7 @@ test("post-final wedding photo removal suppresses pending mail rather than downg
     await f.db.update(schema.timelinePublications).set({ primaryDate: "2026-10-31" });
     await f.db.insert(schema.timelinePublicationPresentation).values({ publicationId: "publication",
       settingsJson: { presentation: { photosUrl: "https://example.invalid/photos" } } });
-    await f.enqueue("photos", "photos");
+    assert.equal(await f.press("photos", "photos"), 1);
     await f.db.update(schema.timelinePublicationPresentation).set({ settingsJson: {} });
     let calls = 0;
     assert.equal((await f.dispatch(transport(async () => { calls++; return { state: "sent", providerMessageId: "no" }; }))).suppressed, 1);
@@ -393,16 +480,17 @@ test("wedding photos wait until after the real final day without consuming the o
   const f = await fixture(); try {
     await f.db.insert(schema.timelinePublicationPresentation).values({ publicationId: "publication",
       settingsJson: { presentation: { photosUrl: "https://example.invalid/early-album" } } });
-    assert.equal(await f.enqueue("early-album", "photos"), 0);
+    assert.equal(await f.press("early-album", "photos"), 0);
     await f.db.update(schema.timelinePublications).set({ primaryDate: "2026-11-01" });
-    assert.equal(await f.enqueue("on-day-album", "photos"), 0);
+    assert.equal(await f.press("on-day-album", "photos"), 0);
     assert.equal((await f.rows()).length, 0);
     await f.db.update(schema.timelinePublications).set({ primaryDate: "2026-10-31" });
-    assert.equal(await f.enqueue("real-after-day", "photos"), 1);
+    assert.equal(await f.press("real-after-day", "photos"), 1);
     await f.db.update(schema.timelinePublicationPresentation).set({ settingsJson: { presentation: { photosUrl: "https://example.invalid/final-album" } } });
-    assert.equal(await f.enqueue("changed-url", "photos"), 0);
+    assert.equal(await f.press("changed-url", "photos"), 0);
     let calls = 0;
     assert.equal((await f.dispatch(transport(async () => { calls++; return { state: "sent", providerMessageId: "actual-after-day" }; }))).sent, 1);
+    assert.equal(await f.press("changed-url-after-send", "photos"), 0);
     assert.equal(calls, 1);
   } finally { f.client.close(); }
 });
@@ -412,13 +500,24 @@ test("wedding photos never invent a final day for missing or explicitly undated 
     await f.db.update(schema.timelinePublications).set({ primaryDate: null });
     await f.db.insert(schema.timelinePublicationPresentation).values({ publicationId: "publication",
       settingsJson: { presentation: { photosUrl: "https://example.invalid/photos" } } });
-    assert.equal(await f.enqueue("no-final", "photos"), 0);
+    assert.equal(await f.press("no-final", "photos"), 0);
     await f.db.update(schema.timelinePublications).set({ primaryDate: "2026-10-01" });
     await f.db.insert(schema.timelinePublicationItems).values({ publicId: "undated-final", publicationId: "publication",
       title: "Undated final", state: "later", sourceRelation: "undated-final", sourceDigest: "f".repeat(64) });
     await f.db.update(schema.timelinePublicationPresentation).set({ settingsJson: {
       presentation: { photosUrl: "https://example.invalid/photos" }, items: { "undated-final": { final: true } } } });
-    assert.equal(await f.enqueue("explicit-undated", "photos"), 0);
+    assert.equal(await f.press("explicit-undated", "photos"), 0);
+  } finally { f.client.close(); }
+});
+
+test("with the wedding day hidden, an earlier date passing does not open the photos news", async () => {
+  const f = await fixture(); try {
+    await f.db.update(schema.timelinePublications).set({ primaryDate: null });
+    await f.db.insert(schema.timelinePublicationItems).values({ publicId: "rehearsal", publicationId: "publication",
+      title: "Rehearsal dinner", state: "later", calendarDate: "2026-10-01", sourceRelation: "rehearsal", sourceDigest: "e".repeat(64) });
+    await f.db.insert(schema.timelinePublicationPresentation).values({ publicationId: "publication",
+      settingsJson: { presentation: { photosUrl: "https://example.invalid/photos" } } });
+    assert.equal(await f.press("photos-too-early", "photos"), 0);
   } finally { f.client.close(); }
 });
 
@@ -432,7 +531,7 @@ test("legacy early wedding photo rows cannot dispatch or occupy the new post-eve
     const send = transport(async () => { calls++; return { state: "sent", providerMessageId: "post-event-only" }; });
     assert.equal((await f.dispatch(send)).suppressed, 1); assert.equal(calls, 0);
     await f.db.update(schema.timelinePublications).set({ primaryDate: "2026-10-31" });
-    assert.equal(await f.enqueue("after-day", "photos"), 1);
+    assert.equal(await f.press("after-day", "photos"), 1);
     assert.equal((await f.dispatch(send)).sent, 1); assert.equal(calls, 1);
     assert.equal((await f.rows()).find(row => row.id === "legacy-early")?.status, "suppressed");
   } finally { f.client.close(); }
@@ -445,7 +544,7 @@ test("legacy unknown wedding photo acceptance permanently prevents a replacement
       settingsJson: { presentation: { photosUrl: "https://example.invalid/photos" } } });
     await f.db.insert(schema.timelineGuestDeliveries).values({ id: "legacy-unknown", publicationId: "publication", subscriptionId: "subscriber",
       kind: "photos", dedupeKey: "legacy-key", dueAt: now, createdAt: now, status: "unknown" });
-    assert.equal(await f.enqueue("replacement-must-not-send", "photos"), 0);
+    assert.equal(await f.press("replacement-must-not-send", "photos"), 0);
     let calls = 0;
     await f.dispatch(transport(async () => { calls++; return { state: "sent", providerMessageId: "no" }; }));
     assert.equal(calls, 0);
@@ -454,36 +553,34 @@ test("legacy unknown wedding photo acceptance permanently prevents a replacement
 });
 
 
-test("no-date publications wait for a real public date before ordinary update intents", async () => {
+test("news is only ever about a date guests can see", async () => {
   const f = await fixture(); try {
-    await f.db.update(schema.timelinePublications).set({ primaryDate: null });
-    assert.equal(await f.enqueue("undated-edit-1"), 0);
-    assert.equal(await f.enqueue("undated-edit-2", "date_change"), 0);
     await f.db.insert(schema.timelinePublicationItems).values([
       { publicId: "cancelled-date", calendarDate: "2026-12-10", state: "cancelled" as const },
       { publicId: "hidden-date", calendarDate: "2026-12-11", state: "later" as const, unpublishedAt: now },
-      { publicId: "undated-final", calendarDate: null, state: "later" as const },
-    ].map(item => ({ ...item, publicationId: "publication", title: item.publicId, sourceRelation: item.publicId, sourceDigest: "f".repeat(64) })));
-    await f.db.insert(schema.timelinePublicationPresentation).values({ publicationId: "publication", settingsJson: { items: { "undated-final": { final: true } } } });
-    assert.equal(await f.enqueue("not-a-public-date"), 0);
-    await f.db.insert(schema.timelinePublicationItems).values({ publicId: "real-date", calendarDate: "2026-12-12", state: "later",
-      publicationId: "publication", title: "Actual dated preparation", sourceRelation: "real-date", sourceDigest: "f".repeat(64) });
-    // An explicitly undated final must not hide a genuinely dated public preparation item.
-    assert.equal(await f.enqueue("first-real-date", "date_change"), 1);
-    assert.equal(await f.enqueue("first-real-date", "date_change"), 0);
-    let calls = 0;
-    assert.equal((await f.dispatch(transport(async () => { calls++; return { state: "sent", providerMessageId: "first-date" }; }))).sent, 1);
-    assert.equal(calls, 1);
+      { publicId: "undated", calendarDate: null, state: "later" as const },
+      { publicId: "real-date", calendarDate: "2026-12-12", state: "later" as const },
+    ].map(item => ({ ...item, publicationId: "publication", title: item.publicId, sourceRelation: `node-${item.publicId}`, sourceDigest: "f".repeat(64) })));
+    for (const node of ["cancelled-date", "hidden-date", "undated", "real-date", "never-on-the-page"])
+      await f.db.insert(schema.timelineGuestNews).values({ id: node, publicationId: "publication", nodeId: `node-${node}`,
+        kind: "date", title: `Private name of ${node}`, fromDate: "2026-12-01", toDate: "2026-12-12" });
+    const offers = await guestNews.listNews({ workspaceSlug: "synthetic", publicationId: "publication" }, f.db, now);
+    assert.deepEqual(offers.map(offer => [offer.nodeId, offer.title]), [["node-real-date", "real-date"]], "and it uses the name on the page");
+    assert.deepEqual(await guestNews.sendNews({ workspaceSlug: "synthetic", newsId: "never-on-the-page", seenKey: "" }, f.db, now), { status: "gone" });
+    assert.equal((await f.rows()).length, 0);
   } finally { f.client.close(); }
 });
 
-test("no-date dispatch rechecks date removal and suppresses stale ordinary update rows", async () => {
-  const f = await fixture(); try {
-    assert.equal(await f.enqueue("previously-dated"), 1);
-    await f.db.update(schema.timelinePublications).set({ primaryDate: null });
-    let calls = 0;
-    assert.equal((await f.dispatch(transport(async () => { calls++; return { state: "sent", providerMessageId: "must-not" }; }))).suppressed, 1);
-    assert.equal(calls, 0);
-    assert.equal((await f.rows())[0].lastErrorCode, "public_dates_unavailable");
-  } finally { f.client.close(); }
+test("a date that moves again or goes private between the press and the send is not told", async () => {
+  for (const change of ["moved", "private", "undated"] as const) {
+    const f = await fixture(); try {
+      assert.equal(await f.press(), 1);
+      if (change === "private") await f.db.delete(schema.timelinePublicationItems);
+      else await f.db.update(schema.timelinePublicationItems).set({ calendarDate: change === "moved" ? "2026-12-02" : null });
+      let calls = 0;
+      assert.equal((await f.dispatch(transport(async () => { calls++; return { state: "sent", providerMessageId: "must-not" }; }))).suppressed, 1);
+      assert.equal(calls, 0);
+      assert.equal((await f.rows())[0].lastErrorCode, "news_out_of_date");
+    } finally { f.client.close(); }
+  }
 });

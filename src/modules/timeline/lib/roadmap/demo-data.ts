@@ -1,6 +1,14 @@
 import type { Project, Task, Workspace } from "@/modules/timeline/server/db/timeline-schema";
 import type { Master3ProjectSettings } from "@/modules/timeline/lib/master3-presentation";
 import {
+  MARA_FINN_DEMO_DATES,
+  MARA_FINN_DEMO_NAME,
+  MARA_FINN_DEMO_ONE_LINER,
+  MARA_FINN_DEMO_SETTINGS,
+  MARA_FINN_DEMO_SLUG,
+  MARA_FINN_DEMO_WORKSPACE_SLUG,
+} from "@/modules/timeline/lib/mara-finn-demo";
+import {
   REVIEW_PRIMARY_PROJECT,
   REVIEW_SUITE_FIXTURE,
   REVIEW_TIMELINE_MILESTONES,
@@ -151,16 +159,17 @@ export function demoEffectiveNodes(workspaceSlug = demoWorkspace.slug) {
  * bakery reopening "Wedding day", counted down "Until wedding day", and
  * introduced both as "A shared wedding timeline".
  *
- * This workspace was never created from that template. It holds eleven plans
+ * This workspace was never created from that template. It holds twelve plans
  * across weddings, schools, small businesses and student work, deliberately,
  * so the redesign can be judged against more than the case it was designed
  * for. Null is what the column means for a workspace assembled from scratch
  * (timeline-schema.ts), and it is what this one is.
  *
- * The consequence is accepted: the two plans in here that ARE weddings now
+ * The consequence is accepted: two of the plans in here that ARE weddings
  * read in the neutral register too, because nothing at project level can tell
  * the artifact otherwise — audience kind is a workspace fact or an explicit
- * publication choice, and there is no project column between them. Generic and
+ * publication choice, and there is no project column between them. The third,
+ * Mara & Finn, says it is a wedding in its own settings. Generic and
  * true beats specific and false. The wedding showcase is `demoWorkspace` (The
  * Orchard, three weddings), which is created from the wedding template and is
  * untouched.
@@ -170,7 +179,7 @@ export const weddingDemoWorkspace: Workspace = {
   name: "Harbour House wedding",
   description:
     "A planning update for a venue, couple, and suppliers who need the next steps in plain English.",
-  ownerUserId: "seed-wedding-demo-user",
+  ownerUserId: DEMO_USER_ID,
   suiteWorkspaceId: null,
   ownerName: "Aoife Murphy",
   ownerEmail: "aoife@harbourhouse.example",
@@ -318,6 +327,17 @@ export const weddingDemoProjects: Project[] = [
     oneLiner: "A long project name and a long milestone, kept for wrap testing.",
     accent: "rgb(190 24 93)", // ds-allow: CSS variables cannot safely cross the serialized fixture boundary.
     sortOrder: 10,
+    publishedAt: createdAt,
+  },
+  // Eight dates with photos, one of them just for the owner (mara-finn-demo.ts).
+  {
+    workspaceSlug: MARA_FINN_DEMO_WORKSPACE_SLUG,
+    sourceTasksWorkspaceId: null,
+    slug: MARA_FINN_DEMO_SLUG,
+    name: MARA_FINN_DEMO_NAME,
+    oneLiner: MARA_FINN_DEMO_ONE_LINER,
+    accent: "rgb(190 24 93)", // ds-allow: CSS variables cannot safely cross the serialized fixture boundary.
+    sortOrder: 11,
     publishedAt: createdAt,
   },
 ];
@@ -931,6 +951,21 @@ export const weddingDemoTasks: Task[] = [
     targetDate: "2026-10-24",
     sortOrder: 3,
   }),
+
+  // mara-and-finn: three dates behind the pinned day, five ahead.
+  ...MARA_FINN_DEMO_DATES.map((date, index) =>
+    makeDemoTask({
+      id: date.nodeId,
+      workspaceSlug: MARA_FINN_DEMO_WORKSPACE_SLUG,
+      projectSlug: MARA_FINN_DEMO_SLUG,
+      title: date.title,
+      description: date.description,
+      status: date.done ? "shipped" : "next",
+      targetDate: date.date,
+      sortOrder: index + 1,
+      completedAt: date.done ? new Date(`${date.date}T09:00:00Z`) : null,
+    }),
+  ),
 ];
 
 export const weddingDemoUpcomingTasks = weddingDemoTasks.filter(
@@ -1041,11 +1076,12 @@ function makeDemoTask(
 }
 
 /**
- * Review-only presentation for the Mara & Finn plan: the owner-entered words
+ * Review-only presentation for the two Mara & Finn plans: the owner-entered words
  * Master 4's panel reads (place, the final milestone's start time). Invented
  * venue details; review never reads the settings table.
  */
 export function demoProjectPresentation(projectSlug: string): Master3ProjectSettings | undefined {
+  if (projectSlug === MARA_FINN_DEMO_SLUG) return MARA_FINN_DEMO_SETTINGS;
   if (projectSlug !== REVIEW_PRIMARY_PROJECT.slug) return undefined;
   return {
     presentation: {

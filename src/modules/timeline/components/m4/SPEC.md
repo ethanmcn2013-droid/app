@@ -9,14 +9,14 @@ Source: `design-refs/timeline-master-4` (M4-Core, M4-System, m4.css). Master 4 r
 - `--m4-btn` uses `--v3-solid`. It is M4's near-black solid button in light mode, and it inverts in dark mode like every other app solid.
 - `--m4-line`, `--m4-edge` and `--m4-edge-soft` use `--v3-border`, `--v3-control-border` and `--v3-border-strong`. They are the closest app hairlines, so M4's own greys are not added.
 - Wordmark "signal." uses app type, not M4's display face. The app loads one family.
-- Share opens the existing share sheet instead of M4's popover, because sharing here publishes a real link and that sheet already owns publish, copy and turn off.
+- Share opens a sheet instead of M4's popover, because sharing here makes a real link. See The share sheet.
 - Header sits under the app top bar at 64px, not M4's 72px. Two stacked bars at 72px crowd 900px heights.
 
 ## Layout
 
 - Stage at content widths over 960px: hero and panel (1fr / 380px, gap 72), rail, then the band the date calls for, with the owner or guest column beside it.
 - Single column at 960px and under (container query), so the shell sidebar never squeezes the stage.
-- Phone header: Preview, Edit and Share shorten to one word each and share one row.
+- Phone header: Preview and Share shorten to one word each and share one row.
 
 ## Motion
 
@@ -29,16 +29,74 @@ Source: `design-refs/timeline-master-4` (M4-Core, M4-System, m4.css). Master 4 r
 - Only the shared page adds: the "timeline." mark, a guest Share (share sheet, else copy), the real Follow along signup (`TimelineFollow`, `variant="m4"`), the server calendar file, and the view counter. The owner's Preview keeps a stand-in form.
 - The editor's "What guests see" phone frame renders the same component at phone width.
 
-## Milestone details
+## The first date
+
+- Before the day is said, the owner's question leads the page: the name steps back to 28px and the question takes up to 64px, one line where the column allows. Phones keep the name at 40px and the question at 30px. In the single column the question stands alone; the owner's column and footer come back with the count.
+- The question is drawn once, above the stage and the phone column, so there is one field and one label at every width.
+- On a laptop, name, question and field fill the height of the name and count, so the line does not move when the count arrives. Suggested dates sit beside the owner's column for the same reason.
+- The owner's eyebrow says "Your timeline" until the timeline is shared. Guests keep "A shared timeline".
+
+## The date card (owner only)
+
+- Every date opens where it stands: its mark and label are one button, and so is its row in Coming up, All dates and the phone list (rows carry a chevron). There is no separate editor.
+- On the stage the card hangs from its mark at 376px: under it, above it when only that fits, else beside it. It follows the mark when the date moves. It is never taller than the screen has room for; what does not fit scrolls inside, so Done is always in sight. Opening one never scrolls or shifts the page. In the single column, or for a date with no mark, it is the app's bottom sheet.
+- The card uses the page's own field, solid button and label sizes. Enter: 160ms, scale 0.97 and opacity. A moved date slides 320ms. Both are off under reduced motion.
+- Every field saves as it is left. The calendar only fills the date in; the day is kept when the calendar or the field is left, and one Undo takes back the whole edit. In the sheet the latest message and its Undo sit in the foot.
+- Hiding or removing the big day is asked once more in the foot (and under its switch in Share), with what guests will see instead (`bigDayLoss`). Escape and the first button keep it.
+- A date just added comes into view with a light behind it that fades (1.9s, opacity only; off under reduced motion).
+- A failed save keeps the typed words; a switch or button that failed goes back and says so.
+- A lock marks a date that is just for the owner, once others have the link. Before sharing there are no locks.
+- The first and last labels narrow and wrap where the next label's words would meet them.
+
+## The big day
+
+- "The wedding day", "opening day" and the rest are said only of the real one: the date flagged final, or the row on the plan's main date. With it hidden, taken off or never named, the page counts to the last date it has, under that date's own name, with no final reminders. The owner's column says so (`noBigDay`, `bigDayPrivate`).
+
+## The line before it is measured
+
+- The server writes every place on the line against the page's width (`railFluidPlaces`, `100cqw`); the browser then works in pixels (`railPlaces`). A test holds the two together at every width, so nothing jumps.
+
+## The share sheet (owner only)
+
+- `components/share`. A 460px dialog on a laptop, the same sheet from the bottom on a phone. One press of Share waits for any switch still saving, puts the page on, makes the link and copies it. It says "copied" only when the browser allowed it.
+- Before: what guests will see, a switch for each date, and Share. After: the link, with the dates folded under one line.
+- The link is never sent with the page. Until Copy link is pressed the field shows only that there is one.
+- A new link and turning off are asked once more in the foot, where the first press was. The keyboard lands on the safe answer, and Escape is that answer too.
+- On an archived project the link can be copied and turned off, and a date can be hidden. Nothing new goes out.
+- The link's end date lives on Page details. The sheet only says it.
+- Review: `?say=share-…` opens each state (`REVIEW_SHARE_STATES`). `?share=open` opens the sheet anywhere.
+
+## The news offer (owner only)
+
+- When a date guests can see has moved, a quiet bar asks whether to tell the people following. Nothing is emailed without a press: the bar opens the email, and only the sheet's "Send to 42 people" sends it.
+- The bar sits where messages sit (bottom right, or clear of the app's bar on a phone), 384px, on the page's surface. It waits for the open card and the save message, so one thing is said at a time, and hides in the guest preview. Enter: 220ms, opacity and 8px. Still under reduced motion.
+- With no followers, on an archived project, or before the page is shared, there is no bar. One offer shows at a time, newest first.
+- The sheet can be closed while emails go; the bar carries on with the progress and the result.
+- The owner's column promises reminders only. News is the owner's choice.
+- Review: `?say=news…` opens each state (`REVIEW_NEWS_STATES`). Moving a date guests can see makes an offer too. The followers and the sending are invented.
+
+## Date details
 
 - Time, place and a note for guests are optional per milestone, stored in the plan's existing presentation settings (`timeline_project_presentation.settings_json`, keyed by milestone id). No new column.
 - The day panel takes the final milestone's time and place, else the plan-wide place from the older settings. Other milestones show "2pm · Place" on their row, before the note.
 - Notes are guest-visible, as Master 4 shows them to guests ("For you"). Publishing copies details only for the selected, shown milestones.
 
+## Photos
+
+- One per date, owner-added. A guest gets a photo only for a date on the published page; addresses are made by `guestPhotos` from the page's own ids.
+- On the line the dot becomes a 44px round picture, and the words and months stand further off (`data-photos`). The ring is its state, 2px off: done and passed grey, next violet with the pulse, the final ink with a small flag. With a fine pointer the picture is held up over its mark; nothing depends on that.
+- On the phone the list keeps the state dot. A date to come has a 60px print on the right; one behind us is a 3:2 picture with "7 months ago". While folded, the earlier ones are one row of square prints; past four, three and a tile that opens the rest.
+- `M4Photo.width` and `height` hold every space before a picture loads. A small one that will not load leaves the plain dot and row; in the folded row it leaves a quiet square.
+- Small crops sit 35% down, where faces are. `FOCUS_Y` in `m4-photo-model.ts` and `.print` must agree, or the lift jumps.
+- `PhotoViewer` is a native modal dialog, dark in both themes. It lifts from the largest copy in sight (380ms) and goes back to it (240ms). Close button, Escape, a press outside, or a drag up or down put it down; sideways or the arrows go along the line. Reduced motion: no movement at all.
+- The owner's card leads with the photo: Add a photo, then Replace and Remove photo ("Delete this photo for good?"). It shows as soon as it is chosen and goes back if it does not save; with the card closed, a message says so.
+- Review: files from `public/demo/mara-finn`; changes stay on the screen. `?say=photo-slow`, `photo-failed`, `photo-large` ask for how the next one goes.
+- The count of dates done is the owner's alone. Guests see neither the bar nor any count of what is behind.
+
 ## Presets: Launch and School
 
 - Picked by `m4VariantOf`: the plan's market setting first (`launch`, `school`, `wedding`, `event`), then the audience kind (`couple` is a wedding, `class` is a school year, `module` is plain). Weddings are unchanged.
-- Launch (M4-Launch): "A shared opening timeline", counts to opening day, "Opening day · Saturday", "Doors open at 10am", people follow along, owner column "Updates" with "news as you get ready".
+- Launch (M4-Launch): "A shared opening timeline", counts to opening day, "Opening day · Saturday", "Doors open at 10am", people follow along, owner column "Updates".
 - Launch open (M4-Launch-Open): after opening day the hero reads "Open now at [place]", the panel is "Opened · [weekday]" with the place and a solid Get directions, and no calendar.
 - School (M4-School, M4-Phone-School): counts to the next date ("After that" band), "The school year", "Aug 2026 – Jun 2027", dates pass on their own ("3 of 13 dates passed", status "Passed"), parents follow, "Parent updates", no place under the phone hero. Add to calendar adds every date to come; on the shared page it subscribes to the page's own feed so changes reach guests. After the last date, guests see "Next year" when the owner set one; an owner "during" window (exams) holds its heading and hides it.
 - Not built from the design: Launch open's "Stay in touch" opt-in to hear from the shop directly. It needs a consent model and sender the backend does not have, so the page keeps the timeline's closing note instead. Opening hours have no field yet.

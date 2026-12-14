@@ -2,14 +2,16 @@
 
 import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
-import type { ConsoleRow } from "@/lib/projects/project-console";
+import { datesPreview, type ConsoleRow } from "@/lib/projects/project-console";
 import styles from "./project-timeline-preview.module.css";
 
 function previewPosition(rect: DOMRect) {
   return { top: Math.min(rect.bottom + 6, Math.max(8, window.innerHeight - 360)), left: Math.max(8, Math.min(rect.left, window.innerWidth - 336)) };
 }
 
-/** The same authorized milestone tasks as the Project timeline. No hover reads. */
+const DAY_FORMAT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+/** The same dates the Project page and the Timeline show, already read. No hover reads. */
 export function ProjectTimelinePreview({ row, href, onGo }: { row: ConsoleRow; href: string; onGo: () => void }) {
   const id = useId();
   const anchor = useRef<HTMLAnchorElement>(null);
@@ -42,15 +44,16 @@ export function ProjectTimelinePreview({ row, href, onGo }: { row: ConsoleRow; h
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault(); close(); onGo();
   };
+  const preview = datesPreview(row);
   return <span className={styles.wrap} onMouseEnter={open} onMouseLeave={leave}>
     <a ref={anchor} className={styles.link} href={href} onClick={go} onFocus={open} onBlur={leave} aria-describedby={position ? id : undefined}>See timeline</a>
     {position ? createPortal(<aside id={id} role="tooltip" className={styles.preview} style={position} onMouseEnter={cancel} onMouseLeave={leave}>
       <strong>{row.name}</strong>
-      <p className={styles.caption}>Project milestones</p>
-      {row.timeline === undefined ? <p className={styles.empty}>Milestones couldn’t be loaded. Open the timeline to try again.</p> : row.timeline.length === 0 ? <p className={styles.empty}>{row.timelineTruncated ? "This preview reached its limit. Open the timeline to see this project’s milestones." : "No dated milestones yet. Add a big date in this project’s tasks."}</p> : <ol className={styles.milestones}>
-        {row.timeline.map(milestone => <li key={milestone.id} data-done={milestone.done || undefined}><time dateTime={milestone.date}>{new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${milestone.date}T12:00:00Z`))}</time><span>{milestone.title}</span><small>{milestone.done ? "Done" : "Open"}</small></li>)}
+      <p className={styles.caption}>Project dates</p>
+      {preview.empty !== null ? <p className={styles.empty}>{preview.empty}</p> : <ol className={styles.dates}>
+        {preview.rows.map(date => <li key={date.id} data-done={date.done || undefined}><time dateTime={date.date}>{DAY_FORMAT.format(new Date(`${date.date}T12:00:00Z`))}</time><span>{date.title}</span><small>{date.done ? "Done" : "Open"}</small></li>)}
       </ol>}
-      {row.timelineTruncated ? <p className={styles.caption}>Preview limited. Open the timeline for more.</p> : null}
+      {preview.note !== null ? <p className={styles.more}>{preview.note}</p> : null}
     </aside>, document.body) : null}
   </span>;
 }

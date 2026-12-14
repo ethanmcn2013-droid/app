@@ -253,6 +253,7 @@ function reviewProjectRow(): PortfolioRow {
       ]),
       timelineNames: new Map([[DEMO_WORKSPACE_ID, REVIEW_PRIMARY_PROJECT.name]]),
       statsAvailable: true,
+      today: PINNED_REVIEW_CALENDAR_FRAME.today,
     },
   );
   return row;

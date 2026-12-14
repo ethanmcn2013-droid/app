@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The next milestone on one Project's page, with a compact rail of the dates
+ * The next date on one Project's page, with a compact rail of the dates
  * around it. States follow Master 4 (see `src/lib/projects/project-page.ts`):
  * done, passed, next (or today), upcoming.
  *
@@ -16,6 +16,7 @@
 
 import Link from "next/link";
 import { railWindow, type PlanMark, type PlanMarkState, type ProjectPlan } from "@/lib/projects/project-page";
+import { isTimelineOnlyDateId } from "@/lib/projects/project-date-ref";
 
 const CARD =
   "overflow-hidden rounded-[var(--v3-radius-lg)] border border-[color:var(--v3-border)] bg-[var(--v3-surface)] [box-shadow:var(--v3-shadow-1)]";
@@ -117,7 +118,11 @@ export function ProjectNextMilestone({
   const next = plan?.next ?? null;
   const window = plan ? railWindow(plan, 6) : null;
   const counts = plan?.counts;
-  const summary = counts
+  // A date that lives only on the plan has no task to open.
+  const dateHref = (id: string) => (isTimelineOnlyDateId(id) ? planHref : taskHref(id));
+  // A partial read is never counted.
+  const partial = Boolean(plan?.truncated);
+  const summary = counts && !partial
     ? [
         counts.done > 0 ? `${counts.done} done` : null,
         counts.passed > 0 ? `${counts.passed} passed` : null,
@@ -129,7 +134,7 @@ export function ProjectNextMilestone({
     <section aria-labelledby="project-next-title" className={CARD}>
       <div className="flex min-h-[48px] items-center justify-between gap-3 px-4 pb-2 pt-3">
         <Heading id="project-next-title" className="flex items-center gap-2 text-[14px] font-semibold text-[color:var(--v3-text)]">
-          Next milestone
+          Next date
         </Heading>
         <Link href={planHref} className={CARD_LINK}>
           Open the plan <span aria-hidden="true">→</span>
@@ -138,11 +143,11 @@ export function ProjectNextMilestone({
 
       {!plan || !plan.known ? (
         <p className="px-4 pb-4 pt-1 text-[13px] leading-relaxed text-[color:var(--v3-text-3)]">
-          Milestones couldn’t load just now. The plan has them all.
+          Dates couldn’t be loaded. Try again.
         </p>
       ) : plan.marks.length === 0 ? (
         <p className="px-4 pb-4 pt-1 text-[13px] leading-relaxed text-[color:var(--v3-text-3)]">
-          No dated milestones yet. Mark a task as a milestone and give it a date, and it counts down here and on the plan.
+          {partial ? "Some dates couldn’t be loaded. Try again." : "No dates yet."}
         </p>
       ) : (
         <>
@@ -154,7 +159,7 @@ export function ProjectNextMilestone({
                 </p>
                 <div className="min-w-0 pb-0.5">
                   <Link
-                    href={taskHref(next.id)}
+                    href={dateHref(next.id)}
                     className="block truncate text-[14px] font-medium text-[color:var(--v3-text)] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--v3-accent)]"
                   >
                     {next.title}
@@ -168,16 +173,19 @@ export function ProjectNextMilestone({
             ) : (
               <div className="pb-0.5">
                 <p className="text-[15px] font-semibold text-[color:var(--v3-text)]">Nothing ahead on the plan</p>
-                <p className="mt-0.5 text-[12.5px] text-[color:var(--v3-text-3)]">
-                  {counts && counts.passed > 0
-                    ? `${counts.passed === 1 ? "One milestone has" : `${counts.passed} milestones have`} passed without being marked done.`
-                    : "Every dated milestone is behind you."}
-                </p>
+                {/* A partial read says so once, below, and counts nothing here. */}
+                {partial ? null : (
+                  <p className="mt-0.5 text-[12.5px] text-[color:var(--v3-text-3)]">
+                    {counts && counts.passed > 0
+                      ? `${counts.passed === 1 ? "One date has" : `${counts.passed} dates have`} passed without being marked done.`
+                      : "Every date is behind you."}
+                  </p>
+                )}
               </div>
             )}
           </div>
 
-          {/* One milestone needs no rail: the line above already says it. */}
+          {/* One date needs no rail: the line above already says it. */}
           {window && window.marks.length > 1 ? (
             <div className="border-t border-[color:var(--v3-border)] px-3 pb-3 pt-3">
               <div className="relative">
@@ -188,30 +196,29 @@ export function ProjectNextMilestone({
                   style={{ ["--rail-n" as string]: window.marks.length }}
                 />
                 <ol
-                  aria-label="Milestones on the plan"
+                  aria-label="Dates on the plan"
                   className="relative grid gap-0.5 @min-[560px]:grid-flow-col @min-[560px]:auto-cols-fr @min-[560px]:gap-1"
                 >
                   {window.marks.map((mark) => (
-                    <RailMark key={mark.id} mark={mark} href={taskHref(mark.id)} />
+                    <RailMark key={mark.id} mark={mark} href={dateHref(mark.id)} />
                   ))}
                 </ol>
               </div>
-              {window.before > 0 || window.after > 0 || summary ? (
+              {window.before > 0 || window.after > 0 || summary || partial ? (
                 <p className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 px-1 text-[12px] tabular-nums text-[color:var(--v3-text-3)]">
-                  <span>{summary}</span>
+                  <span>{partial ? "Some dates couldn’t be loaded. Try again." : summary}</span>
                   {window.before > 0 || window.after > 0 ? (
                     <span>
                       {[window.before > 0 ? `${window.before} earlier` : null, window.after > 0 ? `${window.after} later` : null]
                         .filter(Boolean)
                         .join(" · ")}
-                      {plan.truncated ? " · more on the plan" : ""}
                     </span>
-                  ) : plan.truncated ? (
-                    <span>More on the plan</span>
                   ) : null}
                 </p>
               ) : null}
             </div>
+          ) : partial ? (
+            <p className="px-4 pb-3 text-[12px] text-[color:var(--v3-text-3)]">Some dates couldn’t be loaded. Try again.</p>
           ) : summary && plan.marks.length === 1 && !next ? (
             <p className="px-4 pb-3 text-[12px] tabular-nums text-[color:var(--v3-text-3)]">{summary}</p>
           ) : null}

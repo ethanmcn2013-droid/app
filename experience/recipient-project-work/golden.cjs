@@ -14,7 +14,6 @@ async function runGoldenStory() {
   fs.mkdirSync(output,{recursive:true});
   const check = (name, evidence = {}) => { checks.push({name,...evidence}); console.log('PASS '+name); };
   const sql = async (query,args=[]) => (await f.client.execute({sql:query,args})).rows;
-  const form = values => { const data=new FormData(); for(const [key,value] of Object.entries(values)) for(const item of Array.isArray(value)?value:[value]) data.append(key,item); return data; };
   const initialEnv = {...process.env};
   const urls = { app: pathToFileURL(path.join(f.directory,'app.db')).href };
   async function store(kind, schemaPath, folder) {
@@ -171,11 +170,13 @@ async function runGoldenStory() {
     check('creator initializes exact B Timeline and actual authorized source/lease/transaction sync creates two milestones',{workspace:workspace.slug,project:projects[0].slug,selectedId:selected.id,synced});
 
     const audience=f.load('src/modules/timeline/server/actions/audience-timeline');
-    const draft=await audience.createAudiencePublicationAction({status:'idle'},form({workspaceSlug:workspace.slug,projectSlug:projects[0].slug,audienceKind:'couple',label:'Arrival plan',ownerDisplayLabel:'Mara and Finn',timezone:'Europe/Dublin',sourceId:[selected.id]}));
-    assert.equal(draft.status,'success',JSON.stringify(draft));
-    const published=await audience.publishAudiencePublicationAction({status:'idle'},form({workspaceSlug:workspace.slug,publicationId:draft.publicationId}));
-    assert.equal(published.status,'success',JSON.stringify(published));
-    const token=new URL(published.shareUrl).pathname.split('/').pop();
+    const plan=[workspace.slug,projects[0].slug];
+    // Every date starts private. The creator shows guests one, then shares.
+    const shown=await audience.setDateVisibilityAction(...plan,selected.id,true);
+    assert.equal(shown.ok,true,JSON.stringify(shown));assert.equal(shown.state,'draft','choosing a date shares nothing yet');
+    const published=await audience.sharePlanAction(...plan);
+    assert.equal(published.ok,true,JSON.stringify(published));assert.equal(published.dateCount,1);
+    const token=new URL(published.url).pathname.split('/').pop();
     const resolver=f.load('src/modules/timeline/server/audience-timeline').resolveAudienceTimeline;
     f.state.actor='outsider';
     const publicView=await resolver(token);assert.equal(publicView.kind,'ok');
@@ -183,15 +184,29 @@ async function runGoldenStory() {
     assert.ok(publicJson.includes(approved));
     for(const secret of [privateBody,'12345','private@example.test','Private vendor budget discussion',taskId,'sourceRelation','workspaceId','creator@example.test'])assert.ok(!publicJson.includes(secret),'redacted '+secret);
     fs.writeFileSync(path.join(output,'public-dto.json'),JSON.stringify(publicView.dto,null,2));
-    f.state.actor='creator';await actions.updateTaskAction(taskId,{title:'Changed private working title'});
+    // The page is live: a shared date's new name follows it from Tasks. A date
+    // left private, and everything else about the task, still never does.
+    f.state.actor='creator';await actions.updateTaskAction(taskId,{title:'Ceremony arrival, confirmed',description:'Changed private note 98765'});
+    await actions.updateTaskAction('creator-unselected',{title:'Changed private working title'});
     assert.equal((await sync(workspace.slug,projects[0].slug)).ok,true);
-    f.state.actor='outsider';assert.deepEqual((await resolver(token)).dto,publicView.dto);
-    check('actual narrow publication freezes one selected milestone; outsider DTO excludes private note, omitted milestone and internal relations; later sync cannot change it');
+    f.state.actor='outsider';
+    const renamed=(await resolver(token)).dto;const renamedJson=JSON.stringify(renamed);
+    const names=dto=>dto.sections.flatMap(section=>section.items.map(item=>item.title));
+    assert.deepEqual(names(publicView.dto),[approved]);assert.deepEqual(names(renamed),['Ceremony arrival, confirmed']);
+    for(const secret of [privateBody,'98765','12345','Changed private working title','Private vendor budget discussion',taskId,'sourceRelation','workspaceId'])assert.ok(!renamedJson.includes(secret),'still redacted '+secret);
+    check('actual share shows the one date the creator chose; outsider DTO excludes private note, the date left private and internal relations; a later Tasks sync carries only the new name of that date');
     f.state.actor='creator';
-    const revoked=await audience.revokeAudienceShareAction({status:'idle'},form({workspaceSlug:workspace.slug,publicationId:draft.publicationId}));
-    assert.equal(revoked.status,'success');f.state.actor='outsider';
+    assert.equal((await audience.setDateVisibilityAction(...plan,selected.id,false)).ok,true);
+    f.state.actor='outsider';
+    const hidden=JSON.stringify(await resolver(token));
+    for(const gone of [approved,'Ceremony arrival, confirmed','Changed private working title'])assert.ok(!hidden.includes(gone),'hidden '+gone);
+    check('a date the creator hides again is gone from the outsider page at once');
+    f.state.actor='recipient';
+    const refused=await audience.turnOffSharingAction(...plan);assert.ok(refused.error,'only the owner turns sharing off');
+    f.state.actor='creator';
+    assert.equal((await audience.turnOffSharingAction(...plan)).ok,true);f.state.actor='outsider';
     assert.equal((await resolver(token)).kind,'revoked');
-    check('actual creator revoke makes the outsider token unusable');
+    check('actual creator turning sharing off makes the outsider token unusable, and a member cannot');
 
     f.state.actor='recipient';
     // Home (20 October 2026) reads figures, never task titles, from every
@@ -201,7 +216,7 @@ async function runGoldenStory() {
     fs.writeFileSync(path.join(output,'home.json'),JSON.stringify(bento,null,2));
     assert.ok(bento,'Home reads for a recipient of an authorized project');
     assert.equal(bento.hasProjects,true,JSON.stringify(bento));
-    assert.equal(JSON.stringify(bento).includes('Changed private working title'),false,'Home shows figures, never task titles');
+    for(const title of ['Changed private working title','Ceremony arrival, confirmed'])assert.equal(JSON.stringify(bento).includes(title),false,'Home shows figures, never task titles');
     f.cookies('project-a');
     await assert.rejects(taskFocus({params:Promise.resolve({id:taskId})}),e=>{
       const url=new URL(e.href,'https://fixture.invalid');return url.searchParams.get('task')===taskId&&url.searchParams.get('workspaceId')==='project-b';

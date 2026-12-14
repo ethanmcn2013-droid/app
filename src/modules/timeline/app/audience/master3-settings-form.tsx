@@ -35,7 +35,7 @@ export function Master3SettingsForm({ workspaceSlug, projectSlug, publicationId,
         </label>
  <label>Count down to<select className={fieldClass} name='presentation.countTo' defaultValue={p?.countTo ?? ''}>
         <option value=''>Use the current countdown</option>
-        <option value='final'>The final milestone</option>
+        <option value='final'>The final date</option>
         <option value='next'>The next date</option>
         </select>
         </label>
@@ -73,8 +73,8 @@ export function Master3SettingsForm({ workspaceSlug, projectSlug, publicationId,
         </label>
  </fieldset>
  <details>
-        <summary>Milestone details</summary>
-        <p>These notes are shared with guests. You can set details for up to 100 milestones.</p>{items.map(item => { const v = settings?.items?.[item.id]; return <fieldset key={item.id} disabled={pending}>
+        <summary>Date details</summary>
+        <p>These notes are shared with guests. You can set details for up to 100 dates.</p>{items.map(item => { const v = settings?.items?.[item.id]; return <fieldset key={item.id} disabled={pending}>
         <legend>{item.title}</legend>{([
         'short', 'note', 'time', 'place', 'rsvpUrl'
     ] as const).map(k => <label key={k}>{{
@@ -82,7 +82,7 @@ export function Master3SettingsForm({ workspaceSlug, projectSlug, publicationId,
     }[k]}<input className={fieldClass} name={`item.${item.id}.${k}`} defaultValue={v?.[k] ?? ''} maxLength={k === 'rsvpUrl' ? 2048 : k === 'place' ? 120 : 240} type={k === 'time' ? 'time' : 'text'}/>
         </label>)}{([
         [
-            'final', 'Final milestone'
+            'final', 'Final date'
         ], [
             'forYou', 'Guests need to act'
         ], [

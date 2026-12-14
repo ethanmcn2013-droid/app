@@ -4,6 +4,7 @@ import { freshMemoryDb } from "../db/memory-test-db";
 import { meta, tasks, users, workspaceMembers, workspaces } from "../db/schema";
 import { projectColumnsMetaKey } from "@/lib/projects/project-hub";
 import { readConsoleFactsWith, validTimeZone } from "./project-console-facts";
+import { withTimelineDatesWith, type TimelineDatesReader } from "./project-dates";
 
 /**
  * The Console's extra reads against the real schema, in a disposable
@@ -12,6 +13,10 @@ import { readConsoleFactsWith, validTimeZone } from "./project-console-facts";
  */
 
 const NOW = Date.parse("2026-10-05T10:00:00Z");
+
+/** A reader with no Timeline: these tests never touch the Timeline database. */
+const noTimeline: TimelineDatesReader = (...args) =>
+  withTimelineDatesWith({ clerkIdOf: async () => null, effectiveDatesFor: async () => new Map() }, ...args);
 const day = (iso: string) => new Date(`${iso}T12:00:00Z`);
 
 type TaskSeed = Partial<typeof tasks.$inferInsert> & { id: string; workspaceId: string };
@@ -78,7 +83,7 @@ async function seeded() {
 
 test("each asked-about project gets its lead, next big date, oldest late task and finished days", async () => {
   const local = await seeded();
-  const facts = await readConsoleFactsWith(local.db, { projectIds: ["p-a", "p-b", "p-empty"], viewerId: "orla", timeZone: "Europe/Dublin", now: NOW });
+  const facts = await readConsoleFactsWith(local.db, { projectIds: ["p-a", "p-b", "p-empty"], viewerId: "orla", timeZone: "Europe/Dublin", now: NOW, timelineDates: noTimeline });
 
   assert.equal(facts.today, "2026-10-05");
   assert.deepEqual(Object.keys(facts.byProject).sort(), ["p-a", "p-b", "p-empty"]);
@@ -118,6 +123,7 @@ test("each asked-about project gets its lead, next big date, oldest late task an
     lead: { name: "Orla Byrne", initials: "OB" },
     timeline: [],
     timelineTruncated: false,
+    timelinePartial: false,
     nextDate: null,
     oldestLate: null,
     nudge: null,
@@ -133,8 +139,8 @@ test("days follow the reader's time zone", async () => {
   const local = await seeded();
   // 23:30 UTC on the 4th is already the 5th in Dublin.
   await local.db.insert(tasks).values({ id: "a-night", workspaceId: "p-a", title: "Night finish", lane: "done", priority: "p2", completedAt: new Date("2026-10-04T23:30:00Z") });
-  const dublin = await readConsoleFactsWith(local.db, { projectIds: ["p-a"], viewerId: "orla", timeZone: Promise.resolve("Europe/Dublin"), now: NOW });
-  const utc = await readConsoleFactsWith(local.db, { projectIds: ["p-a"], viewerId: "orla", timeZone: "UTC", now: NOW });
+  const dublin = await readConsoleFactsWith(local.db, { projectIds: ["p-a"], viewerId: "orla", timeZone: Promise.resolve("Europe/Dublin"), now: NOW, timelineDates: noTimeline });
+  const utc = await readConsoleFactsWith(local.db, { projectIds: ["p-a"], viewerId: "orla", timeZone: "UTC", now: NOW, timelineDates: noTimeline });
   // Today already holds one finish from the seed; the night one joins it in Dublin only.
   assert.equal(dublin.byProject["p-a"]!.doneByDay[13], 2);
   assert.equal(dublin.byProject["p-a"]!.doneByDay[12], 0);
@@ -149,5 +155,77 @@ test("no projects means no reads, and a bad time zone falls back", async () => {
   assert.equal(validTimeZone("Not/AZone"), "UTC");
   assert.equal(validTimeZone(null), "UTC");
   assert.equal(validTimeZone("Europe/Dublin"), "Europe/Dublin");
+  local.client.close();
+});
+
+test("the reader's Timeline dates and the target date join the Project's dates, counted in full", async () => {
+  const local = await seeded();
+  await local.db.insert(meta).values({ key: "project-target-date:p-a", value: "2026-11-01" });
+  const facts = await readConsoleFactsWith(local.db, {
+    projectIds: ["p-a"],
+    viewerId: "orla",
+    timeZone: "Europe/Dublin",
+    now: NOW,
+    timelineDates: (...args) =>
+      withTimelineDatesWith(
+        {
+          clerkIdOf: async () => "orla",
+          // The Timeline dated the undated milestone and added one of its own.
+          effectiveDatesFor: async (_viewer, live) =>
+            new Map([
+              [
+                "p-a",
+                {
+                  bigDay: "none" as const,
+                  bigDayMoved: false,
+                  passedIsDone: false,
+                  dates: [
+                    ...live.get("p-a")!.map((row) => ({
+                      id: `ms-p-a-${row.id}`,
+                      taskId: row.id,
+                      title: row.title,
+                      date: row.id === "a-big-undated" ? "2026-10-12" : row.date,
+                      done: row.done,
+                      bigDay: false,
+                    })),
+                    { id: "manual:plan:one", taskId: null, title: "Dress fitting", date: "2026-10-07", done: false, bigDay: false },
+                  ],
+                },
+              ],
+            ]),
+        },
+        ...args,
+      ),
+  });
+  const a = facts.byProject["p-a"]!;
+  assert.deepEqual(a.timeline!.map((row) => [row.id, row.date]), [
+    ["a-big-done", "2026-09-20"],
+    ["manual:plan:one", "2026-10-07"],
+    ["a-big-next", "2026-10-09"],
+    ["a-big-undated", "2026-10-12"],
+    ["a-big-later", "2026-10-17"],
+    ["manual:big-day:p-a", "2026-11-01"],
+  ]);
+  assert.equal(a.timelineTruncated, false);
+  assert.equal(a.timelinePartial, false);
+  assert.deepEqual(a.nextDate, { title: "Dress fitting", date: "2026-10-07" });
+  local.client.close();
+});
+
+test("a Timeline that cannot be read leaves the Tasks dates, marked partial", async () => {
+  const local = await seeded();
+  const facts = await readConsoleFactsWith(local.db, {
+    projectIds: ["p-a"],
+    viewerId: "orla",
+    timeZone: "Europe/Dublin",
+    now: NOW,
+    timelineDates: (...args) =>
+      withTimelineDatesWith({ clerkIdOf: async () => "orla", effectiveDatesFor: async () => { throw new Error("down"); } }, ...args),
+  });
+  const a = facts.byProject["p-a"]!;
+  assert.deepEqual(a.timeline!.map((row) => row.id), ["a-big-done", "a-big-next", "a-big-later"]);
+  assert.equal(a.timelineTruncated, true);
+  // Said on its own flag too, so the preview can tell it from a list over its limit.
+  assert.equal(a.timelinePartial, true);
   local.client.close();
 });

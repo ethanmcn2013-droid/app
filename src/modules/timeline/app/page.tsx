@@ -8,13 +8,20 @@ import { PINNED_REVIEW_CALENDAR_FRAME } from "@/lib/calendar-frame";
 import { M4Overview, type OverviewProject } from "@/modules/timeline/components/m4/m4-overview";
 import { ownerProjectToTimelineDto } from "@/modules/timeline/lib/owner-artifact";
 import { demoProjectPresentation, demoWorkspace, weddingDemoWorkspace } from "@/modules/timeline/lib/roadmap/demo-data";
+import { namesNoBigDay } from "@/modules/timeline/components/m4/m4-date-card-model";
+import { getOwnerAudiencePublications } from "@/modules/timeline/server/audience-timeline";
 import { master3Settings } from "@/modules/timeline/server/master3-settings";
+import { bigDaySettings, primaryPlanSlug } from "@/modules/timeline/server/big-day";
+import { readerTimeZone } from "@/modules/timeline/server/reader-time-zone";
+import { readProjectTargetDates } from "@/modules/timeline/server/sync/tasks-target-date";
 import type { Workspace } from "@/modules/timeline/server/db/timeline-schema";
 import { loadProjectCatalogAction } from "@/server/actions/project-catalog";
 import { resolveProjectForRoute } from "@/server/projects/route-authz";
-import { StartPlanButton } from "@/modules/timeline/app/_components/start-plan-button";
+import { M4FirstDatePage } from "@/modules/timeline/components/m4/m4-first-date";
+import { m4VariantOf } from "@/modules/timeline/components/m4/m4-model";
+import { calendarDateInTimeZone } from "@/modules/timeline/lib/audience-timeline";
+import { defaultAudienceKind } from "@/modules/timeline/lib/default-audience-kind";
 import { getProjectOverviewData } from "@/server/actions/project-overview";
-import { formatLongDay } from "@/lib/home/home-words";
 import { buildTimelineProjectHref } from "@/modules/timeline/lib/project-switcher-model";
 import {
   getCurrentWorkspace,
@@ -24,8 +31,11 @@ import {
 import {
   getEffectiveNodesForWorkspace,
   getProjectsForWorkspace,
-  getWorkspacesForUser,
 } from "@/modules/timeline/server/db/timeline-queries";
+import { ConnectProjectForm } from "./_components/connect-project-form";
+import { LiveLinks, type LiveLink } from "./_components/live-links";
+import { OrphanTimelines } from "./_components/orphan-timelines";
+import { listedTimelineWorkspaces } from "@/modules/timeline/server/orphan-timelines";
 import styles from "./_components/timeline-index.module.css";
 
 export const metadata = { title: "Timeline · Signal Studio" };
@@ -87,7 +97,9 @@ export default async function TimelineOwnerHome({
             sections={last ? [{ title: `Timelines in ${last.project.name}`, options: last.plans }] : []}
           />
         }
-      />
+      >
+        <OrphanTimelines userId={userId} />
+      </M4Overview>
     );
   }
 
@@ -114,7 +126,7 @@ export default async function TimelineOwnerHome({
     return (
       <IndexCard
         title="Your timelines will appear here"
-        body="Create a project first. Tasks you mark as milestones become a private timeline you shape here before anything is shared."
+        body="Create a project, then tell us the big day. Your timeline starts there, and you choose what guests see."
       >
         <Link href="/app/project" className={styles.primary}>
           Open Projects
@@ -144,27 +156,64 @@ export default async function TimelineOwnerHome({
     );
   }
 
-  // No plan yet. The Project already has a name, so it is never asked for
-  // again: one button starts the plan from it (live QA, 11 Dec 2026).
-  const targetDate = resolvedContext ? await projectTargetDate(resolvedContext.workspaceId) : null;
+  const stillShared = workspace.ownerUserId === userId ? await liveLinksFor(workspace.slug) : [];
 
+  // No plan yet. The day belongs to a Project, so a Timeline bound to none
+  // has nothing to count to and is sent to Projects instead.
+  if (!resolvedContext && !workspace.suiteWorkspaceId) {
+    return (
+      <IndexCard
+        title={workspace.name}
+        body="This timeline has no dates yet. Open the project to set its day."
+      >
+        <Link href="/app/project" className={styles.primary}>
+          Open Projects
+        </Link>
+        {workspace.ownerUserId === userId && !isDemoMode() ? <ConnectProjectForm workspaceSlug={workspace.slug} /> : null}
+        {stillShared.length > 0 ? <LiveLinks workspaceSlug={workspace.slug} links={stillShared} today={calendarDateInTimeZone(new Date(), await readerTimeZone())} /> : null}
+      </IndexCard>
+    );
+  }
+
+  // The same question the plan page asks. Saying the day makes the plan; a
+  // target date the Project already has is offered, never assumed.
+  const projectId = resolvedContext?.workspaceId ?? workspace.suiteWorkspaceId;
+  const [targetDate, timeZone] = await Promise.all([
+    projectId ? projectTargetDate(projectId) : null,
+    // Today in the reader's own zone, as on the Project page; review keeps Dublin.
+    isDemoMode() ? "Europe/Dublin" : readerTimeZone(),
+  ]);
+  const today = calendarDateInTimeZone(new Date(), timeZone);
   return (
-    <IndexCard
-      title={workspace.name}
-      body={
-        targetDate
-          ? `This project has no plan yet. Start one and add the milestones on the way to ${formatLongDay(targetDate)}, its target date.`
-          : "This project has no plan yet. Start one and add the milestones that matter, with a date for each."
-      }
-    >
-      <StartPlanButton
+    <div data-timeline-module className="flex min-h-0 w-full flex-1 flex-col">
+      <M4FirstDatePage
         workspaceSlug={workspace.slug}
         projectName={workspace.name}
+        variant={m4VariantOf({ audienceKind: defaultAudienceKind({ templateId: workspace.templateId }) })}
+        today={today}
+        initialDate={targetDate}
         workspaceId={resolvedContext?.workspaceId}
         planningPeriodId={resolvedContext?.planningPeriodId ?? undefined}
+        below={stillShared.length > 0 ? <LiveLinks workspaceSlug={workspace.slug} links={stillShared} today={today} /> : null}
       />
-    </IndexCard>
+    </div>
   );
+}
+
+/**
+ * The shared pages still live in a workspace. Read only where it has no
+ * timeline, because everywhere else a timeline's own Share turns them off.
+ */
+async function liveLinksFor(workspaceSlug: string): Promise<LiveLink[]> {
+  if (isDemoMode()) return [];
+  try {
+    return (await getOwnerAudiencePublications(workspaceSlug))
+      .filter((page) => page.state === "published" && page.activeShareCount > 0)
+      .map((page) => ({ publicationId: page.id, label: page.label, dateCount: page.items.length, sharedOn: page.publishedAt?.toISOString().slice(0, 10) ?? null }));
+  } catch (error) {
+    unstable_rethrow(error);
+    return [];
+  }
 }
 
 /** The Project's target date (`YYYY-MM-DD`), or null when unset or unreadable. */
@@ -200,10 +249,17 @@ async function loadOverview(userId: string, requestedWorkspaceId: string | undef
   const now = demo ? new Date(PINNED_REVIEW_CALENDAR_FRAME.nowIso) : new Date();
   let workspaces: Workspace[] = [];
   try {
-    workspaces = demo ? [demoWorkspace, weddingDemoWorkspace] : await getWorkspacesForUser(userId);
+    workspaces = demo ? [demoWorkspace, weddingDemoWorkspace] : await listedTimelineWorkspaces(userId);
   } catch {
     workspaces = [];
   }
+  // Each Project's target date, in one read. Unreadable leaves every plan on
+  // its last dated row, as before.
+  const boundIds = demo ? [] : workspaces.flatMap((workspace) => workspace.suiteWorkspaceId ?? []);
+  const [targetDates, timeZone] = await Promise.all([
+    boundIds.length > 0 ? readProjectTargetDates(userId, boundIds) : null,
+    demo ? null : readerTimeZone(),
+  ]);
   const projects: OverviewProject[] = await Promise.all(
     workspaces.map(async (workspace) => {
       const suiteId = workspace.suiteWorkspaceId ?? null;
@@ -213,6 +269,8 @@ async function loadOverview(userId: string, requestedWorkspaceId: string | undef
         getProjectsForWorkspace(workspace.slug).catch(() => []),
         getEffectiveNodesForWorkspace(workspace.slug).catch(() => []),
       ]);
+      const bigDay = suiteId ? targetDates?.get(suiteId) : null;
+      const bigDayPlan = bigDay ? primaryPlanSlug(plans, suiteId) : null;
       const planRows = await Promise.all(
         plans.map(async (plan) => {
           const planNodes = nodes.filter((node) => node.projectSlug === plan.slug);
@@ -228,12 +286,14 @@ async function loadOverview(userId: string, requestedWorkspaceId: string | undef
           return {
             key: `${workspace.slug}:${plan.slug}`,
             href: buildTimelineProjectHref(plan.slug, { workspaceId: contextId ?? undefined }),
-            dto: ownerProjectToTimelineDto({ project: plan, workspace, nodes: planNodes, now, settings: { ownerDisplayLabel: null }, presentationSettings }),
+            dto: ownerProjectToTimelineDto({ project: plan, workspace, nodes: planNodes, now, settings: { ownerDisplayLabel: null, ...(timeZone ? { readerTimeZone: timeZone } : {}), ...(bigDay && plan.slug === bigDayPlan ? { primaryDate: bigDay, bigDay: bigDaySettings(plan.slug, workspace, presentationSettings?.presentation) } : {}) }, presentationSettings }),
             hidden: planNodes.filter((node) => node.hidden && node.audienceState !== "cancelled").length,
             undated: shown.filter((node) => !node.targetDate).length,
+            noBigDay: namesNoBigDay(planNodes, presentationSettings?.items ?? {}, bigDay && plan.slug === bigDayPlan ? { rowId: null, targetDate: bigDay } : null),
           };
         }),
       );
+      const stillShared = plans.length === 0 ? await liveLinksFor(workspace.slug) : [];
       return {
         key: workspace.slug,
         name: workspace.name,
@@ -241,7 +301,8 @@ async function loadOverview(userId: string, requestedWorkspaceId: string | undef
         tileId: suiteId ?? workspace.slug,
         active: Boolean(activeId && suiteId === activeId),
         overviewHref: suiteId ? `${PROJECT_PAGE_PATH}?${new URLSearchParams({ workspaceId: suiteId })}` : null,
-        openHref: null,
+        openHref: plans.length === 0 && suiteId ? `/app/timeline?${new URLSearchParams({ workspaceId: suiteId, open: "project" })}` : null,
+        stillShared: stillShared.length > 0 ? <LiveLinks workspaceSlug={workspace.slug} links={stillShared} today={calendarDateInTimeZone(now, timeZone ?? "Europe/Dublin")} /> : null,
         plans: planRows,
       };
     }),

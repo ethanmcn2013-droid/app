@@ -60,9 +60,15 @@ export function parseConsoleFilter(raw: unknown): ConsoleFilter {
 // ── What the server reads beyond the card stats ────────────────────────────
 
 export type ConsoleFacts = Readonly<{
-  /** Dated Project milestones, oldest first; absent on a failed/older read. */
+  /** The Project's dates, oldest first; absent on a failed/older read. */
   timeline?: readonly Readonly<{ id: string; title: string; date: string; done: boolean }>[];
+  /** The list is not the whole list (over its limit, or partly unread): never count it. */
   timelineTruncated?: boolean;
+  /**
+   * The Timeline's side could not be read, so dates added or changed there are
+   * missing. Separate from the limit: the rows shown are real, the rest unknown.
+   */
+  timelinePartial?: boolean;
   /** The Project's owner. Null when the owner could not be read. */
   lead: Readonly<{ name: string; initials: string }> | null;
   /** Earliest unfinished task marked as a big date. `date` is `YYYY-MM-DD`. */
@@ -76,6 +82,61 @@ export type ConsoleFacts = Readonly<{
 }>;
 
 export const CONSOLE_DAYS = 14;
+
+// ── The dates preview ──────────────────────────────────────────────────────
+
+/** Dates listed in the hover preview; the rest are counted, not listed. */
+export const DATES_PREVIEW_LIMIT = 12;
+
+export const DATES_PARTIAL_NOTE = "Some dates couldn’t be loaded. Try again.";
+
+type PreviewDate = NonNullable<ConsoleFacts["timeline"]>[number];
+
+export type DatesPreview = Readonly<{
+  /** At most `DATES_PREVIEW_LIMIT`, oldest first, the next open date among them. */
+  rows: readonly PreviewDate[];
+  /** Said instead of a list. Null when there are rows. */
+  empty: string | null;
+  /** One line under the list. Null when the list is the whole list. */
+  note: string | null;
+}>;
+
+/**
+ * What the hover preview says. It never states a count it cannot stand
+ * behind: "and N more" only when the whole list was read.
+ */
+export function datesPreview(
+  facts: Pick<ConsoleFacts, "timeline" | "timelineTruncated" | "timelinePartial">,
+): DatesPreview {
+  const all = facts.timeline;
+  if (all === undefined) return { rows: [], empty: "Dates couldn’t be loaded. Try again.", note: null };
+  const partial = facts.timelinePartial === true;
+  const truncated = facts.timelineTruncated === true;
+  if (all.length === 0) {
+    return {
+      rows: [],
+      empty: partial
+        ? DATES_PARTIAL_NOTE
+        : truncated
+          ? "There are too many dates to preview. Open the timeline to see them."
+          : "No dates yet. Add one on the timeline.",
+      note: null,
+    };
+  }
+  // Keep the next open date in view, with a little of what came before it.
+  const firstOpen = all.findIndex((row) => !row.done);
+  const start = Math.max(0, Math.min((firstOpen < 0 ? all.length : firstOpen) - 2, all.length - DATES_PREVIEW_LIMIT));
+  const rows = all.slice(start, start + DATES_PREVIEW_LIMIT);
+  const more = all.length - rows.length;
+  const note = partial
+    ? DATES_PARTIAL_NOTE
+    : truncated
+      ? "There are more dates. Open the timeline to see them all."
+      : more > 0
+        ? `and ${more} more`
+        : null;
+  return { rows, empty: null, note };
+}
 
 export type ConsoleHubFacts = Readonly<{
   /** Today in the reader's time zone, `YYYY-MM-DD`. */
@@ -134,6 +195,7 @@ export type ConsoleCell = Readonly<{
 export type ConsoleRow = Readonly<{
   timeline?: ConsoleFacts["timeline"];
   timelineTruncated?: boolean;
+  timelinePartial?: boolean;
   id: string;
   name: string;
   standing: ConsoleStanding;
@@ -430,6 +492,7 @@ function buildRow(input: ConsoleProjectInput, today: string): ConsoleRow {
     markLabel: mark === "unset" ? statusWord : CONSOLE_MARK_LABEL[mark],
     timeline: facts?.timeline,
     timelineTruncated: facts?.timelineTruncated,
+    timelinePartial: facts?.timelinePartial,
     sub,
     ledByYou,
     selectable: input.selectable,

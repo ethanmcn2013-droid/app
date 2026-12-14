@@ -72,13 +72,55 @@ test("school exam window has no complete or Next year assertion", () => {
 
 test("Launch and School render as Master 4 draws them", () => {
   const launch = [item("fit","2026-08-14"),item("open","2026-09-12",{time:"10:00",place:"12 Main Street · Ballinvale"})];
-  const before = render(dto(launch,{today:"2026-07-16",presentation:{market:"launch"}}));
+  const before = render(dto(launch,{today:"2026-07-16",primaryDate:{label:"Opening day",date:"2026-09-12"},presentation:{market:"launch"}}));
   assert.match(before, /A shared opening timeline/); assert.match(before, /Doors open at 10am/); assert.match(before, /Add to my calendar/);
-  const open = render(dto(launch,{today:"2026-09-20",presentation:{market:"launch"}}));
+  const open = render(dto(launch,{today:"2026-09-20",primaryDate:{label:"Opening day",date:"2026-09-12"},presentation:{market:"launch"}}));
   assert.match(open, /Open/); assert.match(open, /now at/); assert.match(open, /Get directions/); assert.doesNotMatch(open, /Add to my calendar/);
   const school = render(dto([item("a","2026-09-01"),item("b","2026-11-01"),item("c","2027-06-09")],{audienceKind:"class",today:"2026-10-12"}));
   assert.match(school, /School year 2026–27/); assert.match(school, /The school year/); assert.match(school, /Add the 2 dates to come/);
-  assert.match(school, /1 of 3 dates passed/);
+  // How far along the plan is belongs to its owner. A guest is never given the count.
+  assert.doesNotMatch(school, /\d+ of \d+|dates passed|dates done|already done|role="progressbar"/);
+  const schoolOwner = render(dto([item("a","2026-09-01"),item("b","2026-11-01"),item("c","2027-06-09")],{audienceKind:"class",today:"2026-10-12"}),{options:{viewer:"owner"}});
+  assert.match(schoolOwner, /1 of 3 dates passed/);
+});
+
+const shot = (id) => ({ large: `/photos/${id}-large`, small: `/photos/${id}-small`, width: 1600, height: 1200 });
+
+test("a date with a photo shows it to a guest on the line, in both lists, and opens it; one without does not open", () => {
+  const value = dto([item("one","2026-09-01"),item("two","2026-11-01"),item("day","2027-03-20")]);
+  const html = render(value, { options: { viewer: "guest", photos: { one: shot("one"), two: shot("two") } } });
+  const stage = html.slice(html.indexOf('class="stage"'), html.indexOf('class="stack"')); const stack = html.slice(html.indexOf('class="stack"'));
+  for (const part of [stage, stack]) for (const id of ["one", "two"]) {
+    assert.match(part, new RegExp(`<button[^>]*data-m4-opens="${id}"`), id); assert.match(part, new RegExp(`<img[^>]*/photos/${id}-small`), id);
+  }
+  assert.doesNotMatch(html, /data-m4-opens="day"/);
+  assert.match(stage, /aria-label="[^"]*Public milestone two[^"]*Open the photo\."/);
+  // Its space is known before it loads, only the small one is asked for, and it waits until it is near.
+  for (const img of html.match(/<img[^>]*>/g)) { assert.match(img, /width="1600"/); assert.match(img, /height="1200"/); assert.match(img, /loading="lazy"/); assert.doesNotMatch(img, /-large/); }
+  // Without photos a guest's page has nothing to open.
+  assert.doesNotMatch(render(value), /data-m4-opens|<img/);
+});
+
+test("a private date's photo never reaches the guest preview, and the owner's line keeps it", () => {
+  const guestDto = dto([item("one","2026-11-01"),item("day","2027-03-20")]);
+  const full = dto([item("one","2026-11-01"),item("two","2026-12-01"),item("day","2027-03-20")]);
+  const options = { viewer: "owner", photos: { one: shot("one"), two: shot("two") } };
+  const props = { options, privateIds: new Set(["two"]), onOpenDate: () => {} };
+  assert.match(render(full, props), /\/photos\/two-small/);
+  assert.match(render(full, props), /aria-label="[^"]*Public milestone two[^"]*Just for you\. Has a photo\."/);
+  const preview = render(full, { ...props, guestDto, startInPreview: true });
+  assert.match(preview, /\/photos\/one-small/); assert.doesNotMatch(preview, /\/photos\/two/);
+});
+
+test("photos: no service calls in the page's own files, and still under reduced motion", () => {
+  for (const file of ["m4-photo.tsx", "m4-photo-viewer.tsx", "m4-photo-model.ts"]) {
+    assert.doesNotMatch(readFileSync(new URL(`./${file}`, import.meta.url), "utf8"), /\bfetch\s*\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|server\/actions/, file);
+  }
+  const viewer = readFileSync(new URL("./m4-photo-viewer.tsx", import.meta.url), "utf8");
+  assert.match(viewer, /prefers-reduced-motion: reduce/); assert.match(viewer, /showModal\(\)/); assert.match(viewer, /"Escape"/);
+  const photoCss = readFileSync(new URL("./m4-photo.module.css", import.meta.url), "utf8");
+  const reduced = photoCss.slice(photoCss.indexOf("@media (prefers-reduced-motion: reduce)"));
+  for (const moving of [".dot", ".peek", ".print", ".large"]) assert.ok(reduced.includes(moving), moving);
 });
 
 test("the phone preview is the same page and never counts a view or calls storage", () => {
@@ -92,4 +134,194 @@ test("calendar and share copy says what happened, never saved or delivered", () 
   assert.match(model, /The calendar file is downloading\. Open it to add the date/);
   for (const text of [source, model]) assert.doesNotMatch(text, /Calendar added|Successfully followed|Email delivered/);
   assert.doesNotMatch(render(dto()), /Add to my calendar/);
+});
+
+const css = readFileSync(new URL("./m4.module.css", import.meta.url), "utf8");
+const said = dto([item("day", "2027-03-20")]);
+
+test("guest no-date copy unchanged, and the owner's question never reaches a guest", () => {
+  const first = { firstDate: "ASK-THE-DAY", heroAction: "SET-THE-DAY", suggestions: "SUGGESTED-DATES" };
+  const guest = render(dto(), first);
+  assert.match(guest, /Soon/); assert.match(guest, /nothing/); assert.match(guest, /on the line yet/);
+  assert.match(guest, /Dates will appear here soon\./);
+  assert.doesNotMatch(guest, /ASK-THE-DAY|SET-THE-DAY|SUGGESTED-DATES|railBare/);
+  const owner = render(dto(), { ...first, heroAction: undefined, options: { viewer: "owner" } });
+  assert.match(owner, /ASK-THE-DAY/); assert.match(owner, /railBare/); assert.match(owner, /No date yet/);
+  assert.doesNotMatch(owner, /on the line yet|No dated milestones yet|Dates will appear here soon/);
+  // One copy of the question, whatever the width, and one name above it.
+  assert.equal(owner.split("ASK-THE-DAY").length - 1, 1);
+  assert.equal(owner.split("<h1").length - 1, 1);
+  assert.doesNotMatch(owner, /data-m4-count/);
+  // "Not sure yet": the count stays, with the way back beside it.
+  const unsure = render(dto(), { heroAction: "SET-THE-DAY", options: { viewer: "owner" } });
+  assert.match(unsure, /Soon/); assert.match(unsure, /to follow/); assert.match(unsure, /SET-THE-DAY/);
+  // Once a date is on the line the question has no place, whoever passes it.
+  assert.doesNotMatch(render(said, { ...first, options: { viewer: "owner" } }), /ASK-THE-DAY|SET-THE-DAY/);
+});
+
+test("the page says dates, never milestones, to the owner and to guests", () => {
+  const plan = [{ publicId: "a", title: "Tasting", state: "later", date: "2026-10-01" }, { publicId: "b", title: "Invitations", state: "later", date: "2026-11-01" }, { publicId: "c", title: "The big day", state: "later", date: "2027-03-20" }, { publicId: "d", title: "Photographer", state: "later" }];
+  for (const items of [[], [plan[2]], plan]) for (const viewer of ["owner", "guest"]) for (const audienceKind of ["module", "couple", "class"]) {
+    const html = render(dto(items, { audienceKind }), { options: { viewer, hiddenCount: 1 } });
+    assert.doesNotMatch(html, /milestone/i, `${viewer} ${audienceKind} ${items.length}`);
+  }
+  const owner = render(dto([plan[2]]), { options: { viewer: "owner" } });
+  assert.match(owner, /0 of 1 date done/); assert.match(owner, /The big day is the only date\./);
+  assert.match(owner, /Guests see only the dates you choose\. Your tasks and notes stay private\./); assert.match(owner, /aria-label="Dates done"/);
+});
+
+test("the focused field draws one ring: the pill's, never the input's as well", () => {
+  assert.match(css, /\.m4 \.field > input:focus-visible \{ outline: none; \}/);
+  assert.match(css, /\.field:has\(> input:focus\) \{[^}]*box-shadow/);
+  assert.doesNotMatch(css, /\.field:focus-within/);
+  // High contrast drops shadows, so the ring is an outline there.
+  assert.match(css.slice(css.indexOf("@media (forced-colors: active)")), /\.field:has\(> input:focus\) \{ outline: 2px solid Highlight/);
+});
+
+test("reduced-motion block lists the new classes", () => {
+  const block = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"), css.indexOf("@media (forced-colors: active)"));
+  for (const name of ["railDraw", "markIn", "markAdd", "vrowIn", "vrowAdd", "sugIn"]) {
+    assert.match(css, new RegExp(`\\.${name} \\{[^}]*animation:`), `${name} moves`);
+    assert.match(block, new RegExp(`\\.${name}\\b[^{]*\\{ animation: none; \\}`), `${name} is still under reduced motion`);
+  }
+  // Arrival moves transform and opacity only.
+  for (const frames of css.match(/@keyframes m4(mark|rise|grow) \{[^@]*?\}\s*\}/g) ?? []) assert.doesNotMatch(frames, /width|height|left|top|margin/);
+  // The count-in is script: it reads the same preference and shows the value at once.
+  assert.match(readFileSync(new URL("./use-count-in.ts", import.meta.url), "utf8"), /prefers-reduced-motion: reduce/);
+});
+
+test("no arrival motion for guests", () => {
+  const moving = /railDraw|markIn|markAdd|vrowIn|vrowAdd|countIn/;
+  assert.match(render(said, { arrival: true, options: { viewer: "owner" } }), /railDraw/);
+  assert.match(render(said, { arrival: true, options: { viewer: "owner" } }), /markIn/);
+  assert.doesNotMatch(render(said, { arrival: true }), moving);
+  assert.doesNotMatch(render(said, { options: { viewer: "owner" } }), moving);
+  // The owner's own guest preview is a guest view too.
+  assert.doesNotMatch(render(said, { arrival: true, startInPreview: true, options: { viewer: "owner" } }), moving);
+  // The spoken count holds the real value from the first frame.
+  assert.match(render(said, { arrival: true, options: { viewer: "owner" } }), /152 days until/);
+});
+
+test("the arrival plays once: nothing is left on the page that could play it again", () => {
+  const moving = /railDraw|markIn|markAdd|vrowIn|vrowAdd|countIn/;
+  const two = dto([item("first", "2027-01-10"), item("day", "2027-03-20")]);
+  // After the arrival the day is still "said here": marks keep their keys, and no moving class remains.
+  assert.doesNotMatch(render(two, { saidHere: true, options: { viewer: "owner" } }), moving);
+  // A lone mark keeps its line once the arrival is over, without the drawing class.
+  const settled = render(said, { saidHere: true, options: { viewer: "owner" } });
+  assert.doesNotMatch(settled, moving);
+  assert.ok(settled.split('class="rail ').length > render(said, { options: { viewer: "owner" } }).split('class="rail ').length);
+  // Only a date added a moment ago pops in, and never for a guest.
+  const fresh = ["2027-01-10|Public milestone first"];
+  const added = render(two, { saidHere: true, fresh, options: { viewer: "owner" } });
+  assert.equal(added.split("markAdd").length - 1, 1);
+  assert.equal(added.split("vrowAdd").length - 1, 1);
+  assert.doesNotMatch(render(two, { saidHere: true, fresh, startInPreview: true, options: { viewer: "owner" } }), moving);
+  // The count-in refuses to start again once it has landed.
+  assert.match(readFileSync(new URL("./use-count-in.ts", import.meta.url), "utf8"), /if \(!play \|\| landed\.current \|\| reducedMotion\(\)\) return;/);
+  // The owner view turns the arrival off for good, and the chips only fade up while it plays.
+  const view = readFileSync(new URL("../../app/plan/[projectSlug]/_components/m4-owner-view.tsx", import.meta.url), "utf8");
+  assert.match(view, /arrival=\{entering\}/);
+  assert.match(view, /setTimeout\(\(\) => setEntering\(false\), ARRIVAL_MS\)/);
+  assert.match(readFileSync(new URL("./m4-first-date.tsx", import.meta.url), "utf8"), /className=\{entering \? styles\.sugIn : undefined\}/);
+});
+
+test("the first-date form keeps the keyboard: one stop for the calendar, and focus held while a past date saves", () => {
+  const form = readFileSync(new URL("./m4-first-date.tsx", import.meta.url), "utf8");
+  // The unseen date input is out of the tab order; a real button opens its picker.
+  const hidden = form.slice(form.indexOf('type="date"'), form.indexOf('type="date"') + 120);
+  assert.match(hidden, /tabIndex=\{-1\}/);
+  assert.match(hidden, /aria-hidden="true"/);
+  assert.match(form, /className=\{styles\.fdPickBtn\}\s+aria-label=\{FIRST_DATE_COPY\.pick\}/);
+  assert.match(form, /pickerRef\.current\?\.showPicker\?\.\(\)/);
+  // "Use it" stays mounted while saving, so focus is not dropped to the page.
+  assert.match(form, /say\.phase === "past" \|\| say\.phase === "saving-past"/);
+  assert.match(form, /ref=\{confirmRef\}[^>]*aria-busy=\{using \|\| undefined\}/);
+});
+
+const tied = dto([item("one", "2026-11-01"), item("two", "2026-12-01"), item("day", "2027-03-20")]);
+const opening = { onOpenDate: () => undefined, onAddDate: () => undefined, privateIds: new Set(["two"]), offTheLine: { undated: [{ id: "u", title: "Photographer", date: null }], removed: [{ id: "r", title: "Old tasting", date: "2026-10-30" }], onPutBack: () => undefined }, dateCard: "THE-OPEN-CARD" };
+
+test("every date opens for the owner, from the line, the list and the phone", () => {
+  const owner = render(tied, { ...opening, options: { viewer: "owner" } });
+  const stage = owner.slice(owner.indexOf('class="stage"'), owner.indexOf('class="stack"'));
+  const stack = owner.slice(owner.indexOf('class="stack"'));
+  for (const id of ["one", "two", "day"]) {
+    assert.match(stage, new RegExp(`<button[^>]*data-m4-opens="${id}"`), `${id} on the line`);
+    assert.match(stack, new RegExp(`<button[^>]*data-m4-opens="${id}"`), `${id} on the phone`);
+  }
+  // The line is one stop for Tab; the arrows do the rest.
+  const rail = stage.slice(stage.indexOf("<ol"), stage.indexOf("</ol>"));
+  assert.equal(rail.split('tabindex="0"').length - 1, 1);
+  assert.equal(rail.split('tabindex="-1"').length - 1, 2);
+  // Each button says its date, and whose it is.
+  assert.match(rail, /aria-label="[^"]*Public milestone two[^"]*Just for you\."/);
+  assert.doesNotMatch(rail, /aria-label="[^"]*Public milestone one[^"]*Just for you/);
+  assert.match(owner, /Add a date/); assert.match(owner, /THE-OPEN-CARD/); assert.doesNotMatch(owner, />Edit</);
+  // Nothing opens without the owner's say so.
+  assert.doesNotMatch(render(tied, { options: { viewer: "owner" } }), /data-m4-opens/);
+});
+
+test("the owner's controls, private marks and removed dates never reach a guest or the guest preview", () => {
+  const guestDto = dto([item("one", "2026-11-01"), item("day", "2027-03-20")]);
+  for (const html of [render(guestDto, opening), render(tied, { ...opening, guestDto, startInPreview: true, options: { viewer: "owner" } })]) {
+    assert.doesNotMatch(html, /data-m4-opens|Add a date|THE-OPEN-CARD|Just for you|Public milestone two|Photographer|Old tasting|Removed dates|class="lock"/i);
+    assert.match(html, /Public milestone one/);
+  }
+});
+
+test("the open card: transform and opacity only, still under reduced motion, and no storage of its own", () => {
+  const card = readFileSync(new URL("./m4-date-card.module.css", import.meta.url), "utf8");
+  const frames = /@keyframes cardIn \{.*\}/.exec(card)?.[0] ?? "";
+  assert.match(frames, /opacity: 0; transform: scale\(0\.97\)/); assert.doesNotMatch(frames, /width|height|left|top|margin/);
+  assert.match(card, /\.cardIn \{ animation: cardIn 0\.16s/);
+  const still = card.slice(card.indexOf("@media (prefers-reduced-motion: reduce)"), card.indexOf("@media (forced-colors: active)"));
+  assert.match(still, /\.cardIn \{ animation: none; \}/);
+  // A row's unseen button covers its own row and no other.
+  for (const row of ["row", "allRow", "offRow", "vrow"]) assert.match(css, new RegExp(`\\.${row} \\{ position: relative;`), row);
+  for (const file of ["m4-date-card.tsx", "m4-add-date.tsx", "m4-rail.tsx"]) {
+    const text = readFileSync(new URL(`./${file}`, import.meta.url), "utf8");
+    assert.doesNotMatch(text, /\bfetch\s*\(|sendBeacon|localStorage|sessionStorage|server\/actions/, file);
+  }
+});
+
+test("folded photos: one row with no gap, and past four a tile that opens the rest", () => {
+  const shot = (id) => ({ small: `/api/${id}/small`, large: `/api/${id}/large`, width: 3, height: 2 });
+  for (let size = 2; size <= 6; size += 1) {
+    const ids = Array.from({ length: size }, (_, i) => `past${i}`);
+    const value = dto([], { sections: [
+      { state: "covered", label: "Done", items: ids.map((id, i) => item(id, `2026-0${i + 1}-10`, undefined, "covered")) },
+      { state: "later", label: "Upcoming", items: [item("day", "2027-03-20")] },
+    ] });
+    const html = render(value, { options: { viewer: "guest", photos: Object.fromEntries(ids.map((id) => [id, shot(id)])) } });
+    const grid = /<ul class="prints" data-count="(\d)"[^>]*>(.*?)<\/ul>/.exec(html);
+    assert.ok(grid, `${size} photos`);
+    assert.equal(Number(grid[1]), Math.min(4, size));
+    // As many places as the row has columns, so none is left empty.
+    assert.equal(grid[2].match(/<li>/g).length, Math.min(4, size));
+    const tile = /aria-label="Show (\d+) more photos?"[^>]*>\+(?:<!-- -->)?(\d+)</.exec(grid[2]);
+    if (size <= 4) assert.equal(tile, null); else assert.deepEqual([Number(tile[1]), Number(tile[2])], [size - 3, size - 3]);
+  }
+  const photoCss = readFileSync(new URL("./m4-photo.module.css", import.meta.url), "utf8");
+  for (const across of [2, 3, 4]) assert.match(photoCss, new RegExp(`\\.prints\\[data-count="${across}"\\] \\{ --across: ${across};`));
+});
+
+test("the line is sent from the server as it will stand: no width is guessed", () => {
+  const html = render(dto([item("one", "2026-11-01"), item("two", "2026-12-01"), item("day", "2027-03-20")]));
+  const rail = html.slice(html.indexOf('class="railSection"'), html.indexOf("</section>", html.indexOf('class="railSection"')));
+  assert.equal(rail.match(/<li [^>]*style="left:calc\([^"]*100cqw[^"]*"/g)?.length, 3);
+  assert.doesNotMatch(rail, /left:\d{3,}/);
+});
+
+test("the card's date: the calendar only fills the field in, and the day is kept when the field is left", () => {
+  const card = readFileSync(new URL("./m4-date-card.tsx", import.meta.url), "utf8");
+  assert.match(card, /onPick=\{\(iso\) => open\.type\("date", fDMY\(parseDay\(iso\)\)\)\}/);
+  const picker = card.slice(card.indexOf('type="date"'), card.indexOf("</span>", card.indexOf('type="date"')));
+  assert.match(picker, /onBlur=\{onLeave\}/); assert.doesNotMatch(picker, /commit/);
+  // The page never scrolls itself to fit the card, and nothing is hung under it.
+  const shell = card.slice(card.indexOf("export function CardShell"), card.indexOf("// ── Its pieces"));
+  assert.doesNotMatch(shell, /scrollIntoView/);
+  assert.match(shell, /maxHeight: room/);
+  // In the sheet the latest message and its Undo are in the foot, not behind it.
+  assert.match(shell, /footer=\{[^\n]*<SaidLine said=\{said\} \/>/);
 });

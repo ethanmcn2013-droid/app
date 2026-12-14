@@ -1,0 +1,128 @@
+{
+  "schemaVersion": "timeline-migration-receipt/1",
+  "id": "live-share-photos-2026-12-12",
+  "authorizedBy": "NOT YET AUTHORIZED FOR PRODUCTION. No founder approval has been given and no timeline-migration-execution/1 receipt exists, so this must not be applied to any remote database. This review receipt covers local, CI and isolated-copy application only.",
+  "reviewedBy": "Claude Code, Timeline rethink package A (schema). Implementation author; independent review pending.",
+  "authorizationSource": "Timeline build plan for steps 3 to 6, section 3: three additive tables in the Timeline database, no change to any existing table or row, production only through timeline-db-migrate-encrypted on the founder's go.",
+  "migrations": [
+    {
+      "id": "0003_live_share_photos",
+      "sha256": "0fbeff0034f1eb47201f4a5cebb51fcedac4f6a74110ff6bb1d702ba22f994e7",
+      "reviewedAt": "2026-12-12T00:00:00.000Z",
+      "risk": "low, and additive by construction. Three CREATE TABLEs and five indexes. No existing table is altered and no row is read or written. The tables start empty, so existing shared links return exactly what they returned before. The application runs with or without them. timeline_share_links will hold encrypted share tokens, never raw ones.",
+      "rollbackPlan": "While empty: DROP TABLE timeline_share_links; DROP TABLE timeline_guest_news; DROP TABLE timeline_date_photos. Once in use, the application can be rolled back without dropping anything, because older releases never read these tables. Dropping timeline_share_links only means links cannot be shown again; they keep working by hash. Never drop timeline_date_photos while it has rows: it is the only record of which stored photo files exist, so delete the files first. Keep timeline_guest_news while any delivery is pending or sending, so a sent offer cannot be offered and sent again.",
+      "postconditions": [
+        "timeline_share_links, timeline_guest_news and timeline_date_photos exist and are empty",
+        "timeline_share_links has one row per share and is removed with its audience_shares row",
+        "timeline_guest_news allows one open offer per page, date and kind, and is removed with its publication",
+        "timeline_guest_news is sent only with a sent time",
+        "timeline_date_photos allows one ready photo per date, and a ready photo has its sizes",
+        "timeline_date_photos has no foreign key, so deleting a plan cannot lose track of stored files",
+        "integrity check passes",
+        "no foreign key violations"
+      ],
+      "proofs": [
+        {
+          "id": "live-share-tables",
+          "sql": "SELECT COUNT(*) AS value FROM sqlite_master WHERE type = 'table' AND name IN ('timeline_share_links', 'timeline_guest_news', 'timeline_date_photos')",
+          "expected": 3
+        },
+        {
+          "id": "share-links-primary-key-is-share-id",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_table_info('timeline_share_links') WHERE name = 'share_id' AND pk = 1",
+          "expected": 1
+        },
+        {
+          "id": "share-links-sealed-token-not-null",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_table_info('timeline_share_links') WHERE name = 'sealed_token' AND \"notnull\" = 1",
+          "expected": 1
+        },
+        {
+          "id": "share-links-fk-cascades",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_foreign_key_list('timeline_share_links') WHERE \"table\" = 'audience_shares' AND on_delete = 'CASCADE'",
+          "expected": 1
+        },
+        {
+          "id": "guest-news-fk-cascades",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_foreign_key_list('timeline_guest_news') WHERE \"table\" = 'timeline_publications' AND on_delete = 'CASCADE'",
+          "expected": 1
+        },
+        {
+          "id": "guest-news-one-open-offer",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_index_list('timeline_guest_news') AS i JOIN sqlite_master AS m ON m.name = i.name WHERE i.name = 'uq_timeline_guest_news_open' AND i.\"unique\" = 1 AND i.partial = 1 AND m.sql LIKE '%WHERE state = ''open''%'",
+          "expected": 1
+        },
+        {
+          "id": "guest-news-kind-check",
+          "sql": "SELECT COUNT(*) AS value FROM sqlite_master WHERE type = 'table' AND name = 'timeline_guest_news' AND sql LIKE '%ck_timeline_guest_news_kind%'",
+          "expected": 1
+        },
+        {
+          "id": "guest-news-state-check",
+          "sql": "SELECT COUNT(*) AS value FROM sqlite_master WHERE type = 'table' AND name = 'timeline_guest_news' AND sql LIKE '%ck_timeline_guest_news_state%'",
+          "expected": 1
+        },
+        {
+          "id": "guest-news-sent-at-check",
+          "sql": "SELECT COUNT(*) AS value FROM sqlite_master WHERE type = 'table' AND name = 'timeline_guest_news' AND sql LIKE '%ck_timeline_guest_news_sent_at%'",
+          "expected": 1
+        },
+        {
+          "id": "guest-news-recipients-check",
+          "sql": "SELECT COUNT(*) AS value FROM sqlite_master WHERE type = 'table' AND name = 'timeline_guest_news' AND sql LIKE '%ck_timeline_guest_news_recipients%'",
+          "expected": 1
+        },
+        {
+          "id": "date-photos-one-ready-photo",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_index_list('timeline_date_photos') AS i JOIN sqlite_master AS m ON m.name = i.name WHERE i.name = 'uq_timeline_date_photos_ready' AND i.\"unique\" = 1 AND i.partial = 1 AND m.sql LIKE '%WHERE state = ''ready''%'",
+          "expected": 1
+        },
+        {
+          "id": "date-photos-state-check",
+          "sql": "SELECT COUNT(*) AS value FROM sqlite_master WHERE type = 'table' AND name = 'timeline_date_photos' AND sql LIKE '%ck_timeline_date_photos_state%'",
+          "expected": 1
+        },
+        {
+          "id": "date-photos-ready-check",
+          "sql": "SELECT COUNT(*) AS value FROM sqlite_master WHERE type = 'table' AND name = 'timeline_date_photos' AND sql LIKE '%ck_timeline_date_photos_ready%'",
+          "expected": 1
+        },
+        {
+          "id": "date-photos-no-cascade",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_foreign_key_list('timeline_date_photos')",
+          "expected": 0
+        },
+        {
+          "id": "live-share-lookup-indexes",
+          "sql": "SELECT COUNT(*) AS value FROM sqlite_master WHERE type = 'index' AND name IN ('idx_timeline_guest_news_publication', 'idx_timeline_date_photos_plan', 'idx_timeline_date_photos_cleanup')",
+          "expected": 3
+        },
+        {
+          "id": "migration-writes-no-share-links",
+          "sql": "SELECT COUNT(*) AS value FROM timeline_share_links",
+          "expected": 0
+        },
+        {
+          "id": "migration-writes-no-guest-news",
+          "sql": "SELECT COUNT(*) AS value FROM timeline_guest_news",
+          "expected": 0
+        },
+        {
+          "id": "migration-writes-no-date-photos",
+          "sql": "SELECT COUNT(*) AS value FROM timeline_date_photos",
+          "expected": 0
+        },
+        {
+          "id": "integrity",
+          "sql": "SELECT integrity_check AS value FROM pragma_integrity_check",
+          "expected": "ok"
+        },
+        {
+          "id": "foreign-keys",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_foreign_key_check",
+          "expected": 0
+        }
+      ]
+    }
+  ]
+}

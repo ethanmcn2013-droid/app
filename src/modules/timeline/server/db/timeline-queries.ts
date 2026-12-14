@@ -1094,6 +1094,26 @@ export const getEffectiveNodesForWorkspace = cache(async (
     getNodeOverlaysForWorkspace(workspaceSlug),
     getProjectsForWorkspace(workspaceSlug),
   ]);
+  return effectiveNodesFrom(workspaceSlug, allMilestoneTasks, allOverlays, workspaceProjects);
+});
+
+/** The fields of a mirrored milestone the merge reads. */
+export type EffectiveNodeSourceRow = Pick<
+  Task,
+  "id" | "projectSlug" | "title" | "status" | "targetDate" | "sortOrder" | "updatedAt"
+>;
+
+/**
+ * The one merge of milestone rows with the owner's Timeline changes. Pure, so
+ * the Project page and Home can run live Tasks rows through the same rules
+ * the Timeline uses on its mirror.
+ */
+export function effectiveNodesFrom(
+  workspaceSlug: string,
+  allMilestoneTasks: readonly EffectiveNodeSourceRow[],
+  allOverlays: readonly NodeOverlay[],
+  workspaceProjects: readonly Pick<Project, "slug">[],
+): EffectiveNode[] {
   const fallbackProjectSlug = workspaceProjects[0]?.slug ?? workspaceSlug;
 
   const overlayMap = new Map<string, NodeOverlay>(
@@ -1211,7 +1231,7 @@ export const getEffectiveNodesForWorkspace = cache(async (
 
   // Merge: synced first, then manual; sort by sortOrder
   return [...syncedNodes, ...manualNodes].sort((a, b) => a.sortOrder - b.sortOrder);
-});
+}
 
 /** Map task status + date to a display lane (D4/D7/D8). Pure. */
 export function statusToLane(

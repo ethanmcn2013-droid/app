@@ -18,11 +18,18 @@
  */
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { before, test } from "node:test";
+import { pathToFileURL } from "node:url";
 
 process.env.SIGNAL_ACCESS_MODE = "development";
-process.env.TIMELINE_DATABASE_URL = ":memory:";
+// A file, not ":memory:": libSQL gives a memory database a new, empty
+// connection after its first transaction, and switching a date on is one.
+process.env.TIMELINE_DATABASE_URL = pathToFileURL(
+  join(mkdtempSync(join(tmpdir(), "timeline-boundary-")), "timeline.db"),
+).href;
 delete process.env.TIMELINE_AUTH_TOKEN;
 delete process.env.NEXT_PUBLIC_DEMO_MODE;
 delete process.env.DEMO_MODE;
@@ -214,6 +221,111 @@ test("a revoked share cannot re-open a published Timeline", async () => {
   assert.ok(!("dto" in result));
 
   await run(`UPDATE audience_shares SET state = 'active' WHERE id = 'share-1'`);
+});
+
+/** A fresh bearer on the published copy, for the say-the-day cases below. */
+async function publishedToken(): Promise<string> {
+  const rawToken = generateAudienceToken();
+  await run(
+    `UPDATE audience_shares SET token_hash = '${hashAudienceToken(rawToken)}', state = 'active' WHERE id = 'share-1'`,
+  );
+  await setPublicationState("published");
+  return rawToken;
+}
+
+/** The owner says the day and adds a date, through the real writers. */
+async function sayTheDayOnThePlan(): Promise<string[]> {
+  const queries = await import("./db/timeline-queries");
+  const { ensureBigDayRow } = await import("./big-day");
+  await run(`
+    INSERT OR IGNORE INTO workspaces (slug, name, owner_user_id)
+    VALUES ('${WORKSPACE_SLUG}', 'Mara and Finn', 'user-owner')
+  `);
+  await run(`
+    INSERT OR IGNORE INTO projects (workspace_slug, slug, name, one_liner, accent)
+    VALUES ('${WORKSPACE_SLUG}', 'plan', 'The plan', '', 'default')
+  `);
+  await queries.upsertNodeOverlay(WORKSPACE_SLUG, {
+    nodeId: "manual:plan:cake-tasting",
+    source: "manual",
+    manualTitle: "Cake tasting",
+    manualStatus: "next",
+    manualTargetDate: "2027-02-14",
+    dateOverrideMode: "inherit",
+  });
+  await ensureBigDayRow(WORKSPACE_SLUG, "plan", "2027-06-19", "The wedding day");
+  return (await queries.getEffectiveNodesForWorkspace(WORKSPACE_SLUG)).map((node) => node.title);
+}
+
+test("a Timeline-added date is absent from /s/[token] until published", async () => {
+  const rawToken = await publishedToken();
+
+  const ownerTitles = await sayTheDayOnThePlan();
+  // The owner sees both new dates on the plan, so their absence below is the
+  // boundary holding and not a write that never landed.
+  assert.ok(ownerTitles.includes("Cake tasting"));
+  assert.ok(ownerTitles.includes("The wedding day"));
+
+  const result = await audience.resolveAudienceTimeline(rawToken);
+  assert.equal(result.kind, "ok");
+  if (result.kind !== "ok") return;
+  const titles = result.dto.sections.flatMap((section) => section.items.map((item) => item.title));
+  assert.deepEqual(titles, ["Book the celebrant"]);
+  const serialised = JSON.stringify(result.dto);
+  for (const unpublished of ["Cake tasting", "The wedding day", "2027-02-14", "big-day"]) {
+    assert.ok(!serialised.includes(unpublished), `the guest page carried unpublished "${unpublished}"`);
+  }
+});
+
+test("a token resolves the same items before and after", async () => {
+  const rawToken = await publishedToken();
+  const before = await audience.resolveAudienceTimeline(rawToken);
+  assert.equal(before.kind, "ok");
+  if (before.kind !== "ok") return;
+
+  await sayTheDayOnThePlan();
+  // The published item's milestone is not in the plan's mirror, as when an
+  // archived milestone is reconciled away. The owner is told; guests keep
+  // the copy they were given.
+  const diverged = await audience.refreshAudienceDivergence(PUBLICATION_ID, WORKSPACE_SLUG);
+  assert.equal(diverged, 1, "the owner is told the published date left the plan");
+
+  const after = await audience.resolveAudienceTimeline(rawToken);
+  assert.equal(after.kind, "ok");
+  if (after.kind !== "ok") return;
+  assert.deepEqual(after.dto.sections, before.dto.sections);
+  assert.deepEqual(after.dto, before.dto);
+});
+
+test("a date opens to guests only while its own switch is on, and undo is exact", async () => {
+  const sharedPage = await import("./shared-page");
+  const rawToken = await publishedToken();
+  await sayTheDayOnThePlan();
+  // This page was made before pages named their plan, and its one milestone
+  // has left the mirror, so say which plan it is for, as a new page does.
+  await run(`UPDATE timeline_publications SET source_object_id = 'plan:plan', source_workspace_id = 'timeline:${WORKSPACE_SLUG}' WHERE id = '${PUBLICATION_ID}'`);
+  const plan = { workspaceSlug: WORKSPACE_SLUG, projectSlug: "plan", nodeId: "manual:plan:cake-tasting" };
+  const defaults = { audienceKind: "couple", timezone: "Europe/Dublin" } as const;
+  const authority = { kind: "manual-local", sourceWorkspaceId: `timeline:${WORKSPACE_SLUG}` } as const;
+  const dates = async () => {
+    const result = await audience.resolveAudienceTimeline(rawToken);
+    assert.equal(result.kind, "ok");
+    return result.kind === "ok" ? result.dto.sections.flatMap((section) => section.items) : [];
+  };
+
+  const before = await dates();
+  await sharedPage.setDateVisibility({ ...plan, visible: true, authority, defaults });
+  const shown = await dates();
+  assert.deepEqual(shown.map((item) => item.title).sort(), ["Book the celebrant", "Cake tasting"]);
+  const added = shown.find((item) => item.title === "Cake tasting")!;
+  assert.deepEqual(Object.keys(added).sort(), ["date", "publicId", "state", "title"]);
+  assert.ok(!JSON.stringify(shown).includes("manual:"), "the private node id never reaches a guest");
+
+  await sharedPage.setDateVisibility({ ...plan, visible: false, defaults });
+  assert.deepEqual(await dates(), before, "hiding it leaves the page as it was");
+  await sharedPage.setDateVisibility({ ...plan, visible: true, authority, defaults });
+  assert.deepEqual(await dates(), shown, "undo puts back the same date, under the same id");
+  await sharedPage.setDateVisibility({ ...plan, visible: false, defaults });
 });
 
 test("no venue-facing egress in this app reads any Timeline table", () => {

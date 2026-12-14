@@ -201,7 +201,7 @@ export function DangerSection({
           <SettingsRow
             label={<>Delete {name}</>}
             labelTone="danger"
-            description="Erases the project and everything in it: tasks, comments, members and share links. There is no undo."
+            description="Erases the project and everything in it: tasks, files, comments, members, timeline and photos. Any shared link stops working. There is no undo."
           >
             <button
               type="button"
@@ -388,7 +388,8 @@ export function DangerSection({
           }
         >
           <p>
-            This deletes the project and everything inside it. Type{" "}
+            This deletes the project and everything inside it, including its
+            timeline and photos. Any shared link stops working. Type{" "}
             <span className={ui.code}>{workspaceName}</span>{" "}
             to confirm.
           </p>

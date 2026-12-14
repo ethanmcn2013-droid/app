@@ -14,7 +14,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ShellIcon } from "@/components/shell/shell-icons";
 import { formatLongDay } from "@/lib/home/home-words";
-import { launchAction, launchStatus, type LaunchView } from "@/lib/home/home-bento";
+import { launchAction, launchStatus, launchStatusTone, type LaunchView } from "@/lib/home/home-bento";
 import { dayMonth, plural, prefersReducedMotion, rollNumber, shortDay, useHoverTips } from "./chart-kit";
 import styles from "./home-bento.module.css";
 
@@ -136,7 +136,7 @@ export function LaunchCard({ launches, hasProjects, targetHref, createProjectHre
               <span>{launch.daysLeft === 1 ? "day" : "days"} to go</span>
               <span>{formatLongDay(launch.target)}</span>
             </p>
-            <span className={`${styles.pill} ${styles.pillMd} ${styles.status}`} data-behind={launch.behind ? "" : undefined}>
+            <span className={`${styles.pill} ${styles.pillMd} ${styles.status}`} data-status-tone={launchStatusTone(launch) ?? undefined}>
               <i aria-hidden />
               {status}
             </span>

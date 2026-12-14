@@ -1,9 +1,11 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
-import { and, asc, eq, gt, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, gte, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
 import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import * as schema from "./db/timeline-schema";
+import { liveShareSchemaAvailable } from "./live-share-schema";
 import { calendarDateInTimeZone, endOfCalendarDayInZone } from "../lib/audience-timeline";
+import { NEWS_VIEW_LABEL } from "../lib/guest-news-message";
 import { validateMaster3ProjectSettings } from "../lib/master3-presentation";
 
 type Database = LibSQLDatabase<typeof schema>;
@@ -22,11 +24,26 @@ export type GuestNotificationAuthorization = (input: {
 }) => Promise<boolean>;
 const { timelineGuestSubscriptions: subscriptions, timelineGuestDeliveries: deliveries,
   timelinePublications: publications, audienceShares: shares, timelinePublicationItems: items,
-  timelinePublicationPresentation: presentations } = schema;
+  timelinePublicationPresentation: presentations, timelineGuestNews: news } = schema;
 const digest = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 const reminderKinds = new Set<Kind>(["final30", "final7", "final1", "foryou7", "postfinal7"]);
+/** Every delivery of one event shares this; only the follower differs. */
+const keyPrefix = (publicationId: string, kind: Kind, event: string) =>
+  `${digest(["timeline.guest.delivery.v1", publicationId, kind, event])}:`;
 const keyFor = (subscriptionId: string, publicationId: string, kind: Kind, event: string) =>
-  `${digest(["timeline.guest.delivery.v1", publicationId, kind, event])}:${subscriptionId}`;
+  `${keyPrefix(publicationId, kind, event)}${subscriptionId}`;
+
+type News = typeof news.$inferSelect;
+type NewsRef = Pick<News, "id" | "publicationId" | "kind">;
+/** `update` has no news behind it, so a row of that kind can never go out. */
+const newsDeliveryKind = (kind: News["kind"]): Kind => kind === "date" ? "date_change" : "photos";
+const newsPrefix = (row: NewsRef) => keyPrefix(row.publicationId, newsDeliveryKind(row.kind), `news:${row.id}`);
+/** The deliveries made for one piece of news. */
+export function newsDeliveries(row: NewsRef) {
+  const prefix = newsPrefix(row);
+  // ";" follows ":", so this is a prefix match the unique index can answer.
+  return and(gte(deliveries.dedupeKey, prefix), lt(deliveries.dedupeKey, `${prefix.slice(0, -1)};`))!;
+}
 
 async function recipients(executor: Executor, now: Date, publicationId: string, subscriptionId: string): Promise<Recipient[]> {
   return executor.select({ subscription: subscriptions, publication: publications }).from(subscriptions)
@@ -39,40 +56,81 @@ async function recipients(executor: Executor, now: Date, publicationId: string, 
 
 // SQL fan-out keeps a large confirmed audience complete without loading emails
 // or silently truncating followers. The unique key makes every rerun inert.
-async function insertForPublication(executor: Executor, input: { publicationId: string; kind: Kind; event: string;
-  dueAt: Date; now: Date; reminder?: boolean; weddingPhotos?: boolean }) {
-  const prefix = `${digest(["timeline.guest.delivery.v1", input.publicationId, input.kind, input.event])}:`;
-  const nowSeconds = Math.floor(input.now.getTime() / 1000), dueSeconds = Math.floor(input.dueAt.getTime() / 1000);
+async function insertReminder(executor: Executor, input: { publicationId: string; kind: Kind; event: string; dueAt: Date; now: Date }) {
+  const prefix = keyPrefix(input.publicationId, input.kind, input.event);
+  const nowSeconds = seconds(input.now), dueSeconds = seconds(input.dueAt);
   const result = await executor.run(sql`INSERT INTO timeline_guest_deliveries
     (id,subscription_id,publication_id,kind,dedupe_key,due_at,status,created_at)
     SELECT lower(hex(randomblob(16))),s.id,s.publication_id,${input.kind},${prefix}||s.id,${dueSeconds},'pending',${nowSeconds}
-    FROM timeline_guest_subscriptions s JOIN timeline_publications p ON p.id=s.publication_id
-    JOIN audience_shares a ON a.publication_id=p.id AND a.token_hash=s.share_token_hash
-    WHERE p.id=${input.publicationId} AND p.state='published' AND s.state='confirmed' AND s.confirmed_at IS NOT NULL
-      AND s.delivery_state='sent' AND a.state='active' AND (a.expires_at IS NULL OR a.expires_at>${nowSeconds})
-      AND (${!input.reminder} OR s.confirmed_at<=${dueSeconds})
-      AND (${!input.weddingPhotos} OR NOT EXISTS (SELECT 1 FROM timeline_guest_deliveries old
-        WHERE old.subscription_id=s.id AND old.publication_id=p.id AND old.kind='photos'
-          AND old.status IN ('sending','sent','unknown'))) ON CONFLICT(dedupe_key) DO NOTHING`);
+    ${confirmedFollowers(input.publicationId, nowSeconds)} AND s.confirmed_at<=${dueSeconds} ON CONFLICT(dedupe_key) DO NOTHING`);
   return result.rowsAffected;
 }
 
-/** Invoke only inside the owner's explicit published mutation transaction. No preview hook. */
-export async function enqueuePublishedGuestUpdate(executor: Executor, input: {
-  publicationId: string; kind: "update" | "date_change" | "photos"; eventKey: string; now?: Date;
-}) {
-  if (!input.eventKey || input.eventKey.length > 512 || !["update", "date_change", "photos"].includes(input.kind))
-    throw new TypeError("Invalid publication notification event");
-  const now = input.now ?? new Date();
-  const [publication] = await executor.select().from(publications).where(eq(publications.id, input.publicationId));
-  if (!publication) return 0;
-  if (input.kind !== "photos" && !await hasPublicDate(executor, publication)) return 0;
+const seconds = (date: Date) => Math.floor(date.getTime() / 1000);
+const confirmedFollowers = (publicationId: string, nowSeconds: number) => sql`
+    FROM timeline_guest_subscriptions s JOIN timeline_publications p ON p.id=s.publication_id
+    JOIN audience_shares a ON a.publication_id=p.id AND a.token_hash=s.share_token_hash
+    WHERE p.id=${publicationId} AND p.state='published' AND s.state='confirmed' AND s.confirmed_at IS NOT NULL
+      AND s.delivery_state='sent' AND a.state='active' AND (a.expires_at IS NULL OR a.expires_at>${nowSeconds})`;
+
+/**
+ * Who a piece of news would reach now: one place per address, even for someone
+ * who followed through two links. A wedding's photos reach each person once, ever.
+ */
+async function newsAudience(executor: Executor, row: Pick<News, "publicationId" | "kind">, now: Date) {
+  const [publication] = await executor.select().from(publications).where(eq(publications.id, row.publicationId));
+  const once = row.kind === "photos" && publication && (await weddingAfterFinal(executor, publication, now)).wedding;
+  return sql`${confirmedFollowers(row.publicationId, seconds(now))}
+      AND (${!once} OR NOT EXISTS (SELECT 1 FROM timeline_guest_deliveries old
+        JOIN timeline_guest_subscriptions told ON told.id=old.subscription_id
+        WHERE told.email_hash=s.email_hash AND old.publication_id=p.id AND old.kind='photos'
+          AND (old.status IN ('sending','sent','unknown') OR (old.status='pending' AND EXISTS (
+            SELECT 1 FROM timeline_guest_news pressed WHERE pressed.publication_id=p.id AND pressed.kind='photos'
+              AND pressed.state='sent' AND pressed.sent_at=old.created_at)))))`;
+}
+
+export async function countNewsRecipients(executor: Executor, row: Pick<News, "publicationId" | "kind">, now: Date): Promise<number> {
+  const { rows } = await executor.run(sql`SELECT count(DISTINCT s.email_hash) AS n ${await newsAudience(executor, row, now)}`);
+  return Number(rows[0]?.n ?? 0);
+}
+
+/** One delivery per follower. Call only from the owner's press, in the transaction that marks the news sent. */
+export async function queueNewsDeliveries(executor: Executor, row: NewsRef, now: Date): Promise<number> {
+  const at = seconds(now);
+  const result = await executor.run(sql`INSERT INTO timeline_guest_deliveries
+    (id,subscription_id,publication_id,kind,dedupe_key,due_at,status,created_at)
+    SELECT lower(hex(randomblob(16))),min(s.id),${row.publicationId},${newsDeliveryKind(row.kind)},${newsPrefix(row)}||min(s.id),${at},'pending',${at}
+    ${await newsAudience(executor, row, now)} GROUP BY s.email_hash ON CONFLICT(dedupe_key) DO NOTHING`);
+  return result.rowsAffected;
+}
+
+/**
+ * What the page says now about a piece of news, or null when guests can no
+ * longer see it or the page has finished sending updates. Read from the page
+ * itself, so news about a date that has gone private is never offered or sent.
+ */
+export async function readNewsSubject(executor: Executor, row: Pick<News, "publicationId" | "kind" | "nodeId">, now: Date):
+  Promise<Readonly<{ title: string; date: string | null; planName: string; today: string }> | null> {
+  const [publication] = await executor.select().from(publications)
+    .where(and(eq(publications.id, row.publicationId), eq(publications.state, "published")));
+  if (!publication) return null;
   const policy = await weddingAfterFinal(executor, publication, now);
-  if (policy.wedding && input.kind === "photos" && (!policy.after || !policy.photos)) return 0;
-  if (policy.after && input.kind !== "photos") return 0;
-  return insertForPublication(executor, { ...input,
-    event: policy.wedding && input.kind === "photos" ? "wedding-post-final-photos-once-v2" : input.eventKey,
-    weddingPhotos: policy.wedding && input.kind === "photos", dueAt: now, now });
+  const base = { planName: publication.label, today: calendarDateInTimeZone(now, publication.timezone) };
+  if (row.kind === "photos")
+    return policy.photos && (!policy.wedding || policy.after) ? { ...base, title: publication.label, date: null } : null;
+  if (policy.after) return null;
+  const [item] = await executor.select().from(items)
+    .where(and(eq(items.publicationId, publication.id), eq(items.sourceRelation, row.nodeId))).limit(1);
+  if (!item?.calendarDate || item.state === "cancelled" || item.unpublishedAt !== null) return null;
+  return { ...base, title: item.title, date: item.calendarDate };
+}
+
+/** The pressed news a delivery belongs to. Without one it was queued before sending became the owner's choice. */
+async function pressedNews(executor: Executor, delivery: typeof deliveries.$inferSelect): Promise<News | null> {
+  if (!await liveShareSchemaAvailable(executor)) return null;
+  const sent = await executor.select().from(news)
+    .where(and(eq(news.publicationId, delivery.publicationId), eq(news.state, "sent")));
+  return sent.find(row => row.subject && row.body && `${newsPrefix(row)}${delivery.subscriptionId}` === delivery.dedupeKey) ?? null;
 }
 
 function dayOffset(day: string, offset: number) {
@@ -81,28 +139,18 @@ function dayOffset(day: string, offset: number) {
   const result = new Date(`${day}T12:00:00Z`); result.setUTCDate(result.getUTCDate() + offset);
   return result.toISOString().slice(0, 10);
 }
-async function hasPublicDate(executor: Executor, publication: Recipient["publication"]) {
-  const valid = (date: string | null) => {
-    if (!date) return false;
-    try { dayOffset(date, 0); return true; } catch { return false; }
-  };
-  if (valid(publication.primaryDate)) return true;
-  const publicItems = await executor.select().from(items).where(eq(items.publicationId, publication.id));
-  return publicItems.some(item => item.state !== "cancelled" && item.unpublishedAt === null && valid(item.calendarDate));
-}
-
 async function weddingAfterFinal(executor: Executor, publication: Recipient["publication"], now: Date) {
   const [snapshot] = await executor.select().from(presentations).where(eq(presentations.publicationId, publication.id));
   const settings = validateMaster3ProjectSettings(snapshot?.settingsJson ?? {});
   const wedding = publication.audienceKind === "couple" || settings.presentation?.market === "wedding";
-  if (!wedding) return { wedding, after: false, photos: false };
+  const photos = Boolean(settings.presentation?.photosUrl);
+  if (!wedding) return { wedding, after: false, photos };
   const publicItems = (await executor.select().from(items).where(eq(items.publicationId, publication.id)))
     .filter(item => item.state !== "cancelled" && item.unpublishedAt === null);
   const explicit = publicItems.find(item => settings.items?.[item.publicId]?.final === true);
-  const final = explicit ? explicit.calendarDate : publication.primaryDate ??
-    publicItems.flatMap(item => item.calendarDate ? [item.calendarDate] : []).sort().at(-1);
-  return { wedding, after: Boolean(final && calendarDateInTimeZone(now, publication.timezone) > final),
-    photos: Boolean(settings.presentation?.photosUrl) };
+  // As in `reminders`: with the wedding day hidden, no other date stands in for it.
+  const final = explicit ? explicit.calendarDate : publication.primaryDate;
+  return { wedding, after: Boolean(final && calendarDateInTimeZone(now, publication.timezone) > final), photos };
 }
 
 type Reminder = { kind: Kind; event: string; day: string; dueAt: Date };
@@ -115,9 +163,12 @@ async function reminders(executor: Executor, publication: Recipient["publication
   if (explicitFinal.length > 1) throw new TypeError("Ambiguous final reminder");
   const dated = publicItems.filter(item => item.calendarDate).sort((a, b) =>
     a.calendarDate!.localeCompare(b.calendarDate!) || a.sortOrder - b.sortOrder || a.publicId.localeCompare(b.publicId));
+  // A wedding or an opening counts down to its own day. Hidden or taken off, nothing stands in for it.
+  const market = settings.presentation?.market;
+  const namesItsDay = publication.audienceKind === "couple" || market === "wedding" || market === "launch";
   const final = explicitFinal.length ? { id: explicitFinal[0].publicId, date: explicitFinal[0].calendarDate }
     : publication.primaryDate ? { id: "primary", date: publication.primaryDate }
-      : dated.length ? { id: dated[dated.length - 1].publicId, date: dated[dated.length - 1].calendarDate } : null;
+      : dated.length && !namesItsDay ? { id: dated[dated.length - 1].publicId, date: dated[dated.length - 1].calendarDate } : null;
   const result: Reminder[] = [];
   const add = (kind: Kind, id: string, date: string, days: number) => {
     const day = dayOffset(date, -days), previous = dayOffset(day, -1);
@@ -125,7 +176,7 @@ async function reminders(executor: Executor, publication: Recipient["publication
       dueAt: new Date(endOfCalendarDayInZone(previous, publication.timezone).getTime() + 1) });
   };
   if (final?.date) for (const days of [30, 7, 1]) add(`final${days}` as Kind, final.id, final.date, days);
-  const postFinalMarket = settings.presentation?.market === "launch" || settings.presentation?.market === "school";
+  const postFinalMarket = market === "launch" || market === "school";
   for (const item of dated) {
     if (item.state === "covered") continue;
     // One week-before reminder per item/date: post-final takes precedence over
@@ -153,27 +204,34 @@ export async function scheduleGuestReminders(database: Database, now = new Date(
       }
       catch { unavailablePublications++; continue; }
       for (const reminder of specs) if (reminder.day >= today)
-        inserted += await insertForPublication(tx, { publicationId: publication.id, kind: reminder.kind,
-          event: reminder.event, dueAt: reminder.dueAt, now, reminder: true });
+        inserted += await insertReminder(tx, { publicationId: publication.id, kind: reminder.kind,
+          event: reminder.event, dueAt: reminder.dueAt, now });
     }
     return { inserted, unavailablePublications };
   }, { behavior: "immediate" });
 }
 
 const escape = (value: string) => value.replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!);
-function message(recipient: Recipient, kind: Kind, links: GuestNotificationLinks, now: Date): GuestNotificationMessage {
+function compose(recipient: Recipient, links: GuestNotificationLinks, now: Date,
+  content: Readonly<{ subject: string; paragraphs: readonly string[]; viewLabel: string }>): GuestNotificationMessage {
   const expiresAt = new Date(now.getTime() + 365 * 86_400_000);
   const view = links.deliveryLink({ subscriptionId: recipient.subscription.id, purpose: "view", expiresAt });
   const unsubscribe = links.deliveryLink({ subscriptionId: recipient.subscription.id, purpose: "unsubscribe", expiresAt });
   for (const link of [view, unsubscribe]) { const url = new URL(link); if (url.protocol !== "https:" || url.username || url.password) throw new Error("guest_link_unavailable"); }
+  return { to: recipient.subscription.email, subject: content.subject,
+    text: `${content.paragraphs.join("\n\n")}\n\n${content.viewLabel}: ${view}\nUnsubscribe: ${unsubscribe}`,
+    html: `${content.paragraphs.map(line => `<p>${escape(line)}</p>`).join("")}<p><a href="${escape(view)}">${escape(content.viewLabel)}</a></p><p><a href="${escape(unsubscribe)}">Unsubscribe</a></p>` };
+}
+/** The words under every news email, and under its preview. */
+/** The subject and body the owner approved, stored at their press. Only the follower's own links are added. */
+const newsMessage = (recipient: Recipient, row: News, links: GuestNotificationLinks, now: Date) =>
+  compose(recipient, links, now, { subject: row.subject!, paragraphs: [row.body!], viewLabel: NEWS_VIEW_LABEL });
+function reminderMessage(recipient: Recipient, kind: Kind, links: GuestNotificationLinks, now: Date) {
   const label = recipient.publication.label.replace(/[\r\n]/g, " ").slice(0, 240);
-  const summary = kind === "date_change" ? "The published date has changed." : kind === "photos" ? "Photos have been added to the published timeline."
-    : kind === "postfinal7" ? "An upcoming timeline event is seven days away."
-    : kind === "foryou7" ? "An item marked For you is seven days away." : kind.startsWith("final") ? `The final date is ${kind.slice(5)} day${kind === "final1" ? "" : "s"} away.`
-      : "The published timeline has been updated.";
-  const text = `${label}\n\n${summary}\n\nView timeline: ${view}\nUnsubscribe: ${unsubscribe}`;
-  return { to: recipient.subscription.email, subject: `${label} · Timeline update`, text,
-    html: `<p>${escape(label)}</p><p>${escape(summary)}</p><p><a href="${escape(view)}">View timeline</a></p><p><a href="${escape(unsubscribe)}">Unsubscribe</a></p>` };
+  const summary = kind === "postfinal7" ? "An upcoming timeline event is seven days away."
+    : kind === "foryou7" ? "An item marked For you is seven days away."
+      : `The final date is ${kind.slice(5)} day${kind === "final1" ? "" : "s"} away.`;
+  return compose(recipient, links, now, { subject: `${label} · Timeline update`, paragraphs: [label, summary], viewLabel: "View timeline" });
 }
 
 /** Required real transport gate: the existing no-key dev shim is never a successful delivery. */
@@ -192,18 +250,25 @@ export async function createGuestNotificationTransport(port?: {
 
 /** Claim commits before any physical send. Sending/unknown rows are never automatically retried. */
 export async function dispatchDueGuestNotifications(input: { database: Database; transport: GuestNotificationTransport;
-  links: GuestNotificationLinks; authorize: GuestNotificationAuthorization; now?: Date; clock?: () => Date; limit?: number }) {
+  links: GuestNotificationLinks; authorize: GuestNotificationAuthorization; now?: Date; clock?: () => Date; limit?: number;
+  /** Only this news. Without it, everything that is due. */ news?: NewsRef;
+  /** Least time between two emails, so a long list stays under the provider's rate. */ gapMs?: number }) {
   const clock = input.clock ?? (input.now ? () => new Date(input.now!.getTime()) : () => new Date());
   const { database, transport, links } = input, now = clock(), limit = input.limit ?? 20;
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 50 || !Number.isFinite(now.getTime())) throw new TypeError("Invalid dispatch bound");
-  const result = { sent: 0, failed: 0, unknown: 0, suppressed: 0, configured: transport.configured };
+  const result = { sent: 0, failed: 0, unknown: 0, suppressed: 0, due: 0, configured: transport.configured };
   if (!transport.configured) return result;
   // A process lost after its durable claim cannot authorize a replacement send.
   await database.update(deliveries).set({ status: "unknown", lastErrorCode: "interrupted_claim" })
     .where(and(eq(deliveries.status, "sending"), lte(deliveries.claimedAt, new Date(now.getTime() - 10 * 60_000))));
   const due = await database.select({ id: deliveries.id }).from(deliveries)
-    .where(and(eq(deliveries.status, "pending"), lte(deliveries.dueAt, now))).orderBy(asc(deliveries.dueAt), asc(deliveries.id)).limit(limit);
+    .where(and(eq(deliveries.status, "pending"), lte(deliveries.dueAt, now),
+      input.news ? newsDeliveries(input.news) : undefined)).orderBy(asc(deliveries.dueAt), asc(deliveries.id)).limit(limit);
+  result.due = due.length;
+  let lastSend = 0;
   for (const row of due) {
+    const wait = lastSend + (input.gapMs ?? 0) - Date.now();
+    if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
     const attemptId = randomUUID();
     const claimed = await database.transaction(tx => tx.update(deliveries).set({ status: "sending", attemptId, claimedAt: clock() })
       .where(and(eq(deliveries.id, row.id), eq(deliveries.status, "pending"))).returning(), { behavior: "immediate" });
@@ -231,24 +296,25 @@ export async function dispatchDueGuestNotifications(input: { database: Database;
           await tx.update(deliveries).set({ status: "suppressed", lastErrorCode: "recipient_unavailable" }).where(eq(deliveries.id, row.id));
           return "suppressed" as const;
         }
-        if ((delivery.kind === "update" || delivery.kind === "date_change") && !await hasPublicDate(tx, recipient.publication)) {
-          await tx.update(deliveries).set({ status: "suppressed", lastErrorCode: "public_dates_unavailable" }).where(eq(deliveries.id, row.id));
+        const pressed = reminderKinds.has(delivery.kind) ? null : await pressedNews(tx, delivery);
+        if (!pressed && !reminderKinds.has(delivery.kind)) {
+          await tx.update(deliveries).set({ status: "suppressed", lastErrorCode: "not_pressed" }).where(eq(deliveries.id, row.id));
           return "suppressed" as const;
         }
-        const weddingPolicy = await weddingAfterFinal(tx, recipient.publication, dispatchNow);
-        const eligibleWeddingPhotos = delivery.kind === "photos" && weddingPolicy.after && weddingPolicy.photos &&
-          delivery.dedupeKey === keyFor(recipient.subscription.id, recipient.publication.id, "photos", "wedding-post-final-photos-once-v2");
-        if ((weddingPolicy.wedding && delivery.kind === "photos" && !eligibleWeddingPhotos) ||
-            (weddingPolicy.after && delivery.kind !== "photos")) {
+        if (pressed) {
+          // The date may have moved again, or gone private, since the press.
+          const subject = await readNewsSubject(tx, pressed, dispatchNow);
+          if (!subject || subject.date !== pressed.toDate) {
+            await tx.update(deliveries).set({ status: "suppressed", lastErrorCode: "news_out_of_date" }).where(eq(deliveries.id, row.id));
+            return "suppressed" as const;
+          }
+        } else if ((await weddingAfterFinal(tx, recipient.publication, dispatchNow)).after) {
           await tx.update(deliveries).set({ status: "suppressed", lastErrorCode: "wedding_updates_finished" }).where(eq(deliveries.id, row.id));
           return "suppressed" as const;
         }
-        let messageKind = delivery.kind;
-        if (messageKind === "photos") {
-          const [snapshot] = await tx.select().from(presentations).where(eq(presentations.publicationId, delivery.publicationId));
-          if (!validateMaster3ProjectSettings(snapshot?.settingsJson ?? {}).presentation?.photosUrl) messageKind = "update";
-        }
-        const payload = message(recipient, messageKind, links, dispatchNow);
+        const payload = pressed ? newsMessage(recipient, pressed, links, dispatchNow)
+          : reminderMessage(recipient, delivery.kind, links, dispatchNow);
+        lastSend = Date.now();
         let outcome: Awaited<ReturnType<GuestNotificationTransport["send"]>>;
         try { outcome = await transport.send(payload); } catch { outcome = { state: "unknown" }; }
         const sent = outcome.state === "sent" && typeof outcome.providerMessageId === "string" &&
@@ -269,4 +335,16 @@ export async function dispatchDueGuestNotifications(input: { database: Database;
     }
   }
   return result;
+}
+
+/** Batches until nothing is due or the deadline passes. What is left stays pending for the next run. */
+export async function drainGuestNotifications(input: Omit<Parameters<typeof dispatchDueGuestNotifications>[0], "now" | "limit"> & { deadline: Date }) {
+  const limit = 20, clock = input.clock ?? (() => new Date());
+  const total = { sent: 0, failed: 0, unknown: 0, suppressed: 0, configured: input.transport.configured, drained: !input.transport.configured };
+  while (!total.drained && clock() < input.deadline) {
+    const batch = await dispatchDueGuestNotifications({ ...input, limit });
+    for (const key of ["sent", "failed", "unknown", "suppressed"] as const) total[key] += batch[key];
+    total.drained = batch.due < limit;
+  }
+  return total;
 }

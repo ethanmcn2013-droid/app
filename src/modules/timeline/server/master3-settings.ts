@@ -1,8 +1,8 @@
-import { createHash } from 'node:crypto';
 import 'server-only';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { db } from './db/timeline-client';
 import { projects, tasks, nodeOverlays, workspaces, timelineProjectPresentation, timelinePublicationPresentation, timelinePublications, timelinePublicationItems } from './db/timeline-schema';
+import { recordPhotoAlbum } from './guest-news';
 import { validateMaster3ProjectSettings, type Master3ItemPresentation, type Master3ProjectSettings } from '../lib/master3-presentation';
 
 /** The three optional milestone details the plan editor sets. Empty or null clears one. */
@@ -185,8 +185,6 @@ export function createMaster3SettingsStore(database: typeof db) {
             throw new TypeError('A milestone is outside this publication');
         const now = new Date();
         await database.transaction(async (tx) => {
-            const [snapshot]=await tx.select({settings:timelinePublicationPresentation.settingsJson}).from(timelinePublicationPresentation).where(eq(timelinePublicationPresentation.publicationId,publicationId)).limit(1);
-            const previous=snapshot?validateMaster3ProjectSettings(snapshot.settings):undefined;
             const [current] = await tx
             .select({
                 id: workspaces.slug
@@ -196,6 +194,10 @@ export function createMaster3SettingsStore(database: typeof db) {
             .limit(1);
             if (!current)
                 throw new TypeError('Timeline not found');
+            const [saved] = await tx.select({ settings: timelinePublicationPresentation.settingsJson }).from(timelinePublicationPresentation)
+                .where(eq(timelinePublicationPresentation.publicationId, publicationId)).limit(1);
+            const album = settings.presentation?.photosUrl;
+            const newAlbum = Boolean(album) && album !== saved?.settings.presentation?.photosUrl;
             await tx.insert(timelinePublicationPresentation)
             .values({
                 publicationId, settingsJson: settings, updatedAt: now
@@ -212,11 +214,8 @@ export function createMaster3SettingsStore(database: typeof db) {
                 } : {})
             })
             .where(eq(timelinePublications.id, publicationId));
-        if(JSON.stringify(previous??{})!==JSON.stringify(settings)){
-            const kind=settings.presentation?.photosUrl && previous?.presentation?.photosUrl!==settings.presentation.photosUrl?'photos':'update';
-            const eventKey=createHash('sha256').update(JSON.stringify([settings,Math.floor(now.getTime()/1000)])).digest('hex');
-            await queueMaster3PublishedUpdate(tx,{publicationId,kind,eventKey,now});
-        }
+            if (newAlbum)
+                await recordPhotoAlbum(tx, publicationId, now);
         }, {behavior:'immediate'});
 
     }
@@ -237,8 +236,6 @@ export function createMaster3SettingsStore(database: typeof db) {
             await tx.insert(timelinePublicationPresentation).values({publicationId,settingsJson:settings,updatedAt:now})
                 .onConflictDoUpdate({target:timelinePublicationPresentation.publicationId,set:{settingsJson:settings,updatedAt:now}});
             await tx.update(timelinePublications).set({updatedAt:now,lastUpdatedAt:now}).where(eq(timelinePublications.id,publicationId));
-            const eventKey=createHash('sha256').update(JSON.stringify(['referral',settings,Math.floor(now.getTime()/1000)])).digest('hex');
-            await queueMaster3PublishedUpdate(tx,{publicationId,kind:'update',eventKey,now});
         },{behavior:'immediate'});
     }
     /**
@@ -321,21 +318,4 @@ export const master3Settings = createMaster3SettingsStore(db);
 export async function master3SchemaAvailable(): Promise<boolean> {
     const result = await db.run(sql `SELECT name FROM sqlite_master WHERE type='table' AND name IN ('timeline_project_presentation','timeline_publication_presentation','timeline_guest_subscriptions','timeline_guest_deliveries')`);
     return result.rows.length === 4;
-}
-
-/** Durable intent is part of the primary transaction. Only the separate worker performs physical mail. */
-export async function queueMaster3PublishedUpdate(
-    executor: Pick<typeof db, 'select'|'insert'|'update'|'run'>,
-    input: {
-        publicationId: string;
-        kind: 'update' | 'date_change' | 'photos';
-        eventKey: string;
-        now?: Date;
-    },
-): Promise<number> {
-    const [publication] = await executor.select({state:timelinePublications.state})
-        .from(timelinePublications).where(eq(timelinePublications.id,input.publicationId)).limit(1);
-    if(publication?.state!=='published')return 0;
-    const {enqueuePublishedGuestUpdate}=await import('./guest-notifications');
-    return enqueuePublishedGuestUpdate(executor,input);
 }

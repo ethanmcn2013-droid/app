@@ -156,3 +156,17 @@ test("an actual Event-facts SQL read failure fails the HTTP export generically i
     assert.doesNotMatch(text, /event_purchase_designations|SELECT|buyer|eci_|stripe:/i);
   } finally { f.close(); }
 });
+
+test("a large export is sent in small pieces and arrives whole", async () => {
+  const data = { timeline: { photo: "é".repeat(300_000) } };
+  const response = await route(async () => data).GET();
+  const reader = response.body!.getReader();
+  const pieces: Uint8Array[] = [];
+  for (;;) {
+    const part = await reader.read();
+    if (part.done) break;
+    pieces.push(part.value);
+  }
+  assert.ok(pieces.length > 5 && pieces.every((piece) => piece.byteLength <= 64 * 1024));
+  assert.deepEqual(JSON.parse(Buffer.concat(pieces).toString("utf8")), data);
+});

@@ -1,0 +1,148 @@
+/*
+ * The date card and "Add a date". Colours are the page's own (`--m4-*`), so
+ * the card belongs inside `.m4`, or inside `.m4Sheet` when it is a sheet.
+ */
+.card {
+  /* Over anything that floats on the page (the development notice is 60), and under messages. */
+  position: absolute; z-index: 70; width: 376px; border-radius: 20px; display: flex; flex-direction: column;
+  background: var(--m4-surface); box-shadow: var(--m4-shadow); color: var(--m4-ink);
+}
+.head, .foot { flex: none; }
+/* Never taller than the screen has room for: what does not fit scrolls here, so Done is always in sight. */
+.scrolls.scrolls { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 6px; scrollbar-width: thin; }
+.scrolls > * { flex: none; }
+/* Messages stand clear of the open card, on the other side of the page. Their own left edge is the page's. */
+@media (min-width: 768px) {
+  [data-m4]:has([data-m4-card][data-right]) ~ .toasts > * { left: auto; right: auto; margin-left: 48px; align-items: flex-start; }
+}
+/* Transform and opacity only, out of the mark it hangs from. */
+.cardIn { animation: cardIn 0.16s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@keyframes cardIn { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
+.notch {
+  position: absolute; top: -6px; width: 12px; height: 12px; margin-left: -6px; transform: rotate(45deg);
+  border-radius: 3px 0 0; background: var(--m4-surface); box-shadow: -1px -1px 0 0 var(--m4-line);
+}
+.card[data-beside] .notch { top: auto; margin: -6px 0 0; }
+.card[data-beside="right"] .notch { left: -6px; border-radius: 0 0 0 3px; box-shadow: -1px 1px 0 0 var(--m4-line); }
+.card[data-beside="left"] .notch { right: -6px; border-radius: 0 3px 0 0; box-shadow: 1px -1px 0 0 var(--m4-line); }
+.card[data-loose] .notch { display: none; }
+.card[data-above] .notch { top: auto; bottom: -6px; border-radius: 0 0 3px; box-shadow: 1px 1px 0 0 var(--m4-line); }
+
+.head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 0 20px; }
+.title { display: flex; align-items: baseline; gap: 10px; font-size: 17px; line-height: 28px; font-weight: 600; letter-spacing: -0.02em; color: var(--m4-ink); }
+.away { display: inline-flex; align-items: baseline; gap: 6px; font-variant-numeric: tabular-nums; }
+.awayNum { font-size: 24px; line-height: 28px; font-weight: 600; letter-spacing: -0.03em; color: var(--m4-ink); }
+.awayWords { font-size: 13px; line-height: 18px; font-weight: 400; letter-spacing: 0; color: var(--m4-ink-2); }
+.title .away { gap: 4px; }
+.title .awayNum { font-size: 13px; line-height: 18px; font-weight: 400; letter-spacing: 0; color: var(--m4-ink-2); }
+
+.body, .form { display: flex; flex-direction: column; gap: 12px; }
+.body { padding: 4px 20px 0; }
+.inSheet { padding: 2px 0 0; gap: 16px; }
+.inSheet .form { gap: 16px; }
+.row { min-width: 0; }
+.labelLine { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 18px; font-size: 13px; line-height: 18px; }
+.labelLine label { font-weight: 600; color: var(--m4-ink); }
+.echo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--m4-ink-3); }
+.field.field { height: 44px; margin-top: 5px; }
+.field.fieldBad { border-color: var(--m4-error); }
+.error { margin: 6px 0 0; font-size: 13px; line-height: 18px; color: var(--m4-error); }
+.help { margin: 8px 0 0; font-size: 13px; line-height: 18px; color: var(--m4-ink-2); }
+
+.tasks, .problem { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; font-size: 13px; line-height: 18px; }
+.tasks { margin: -4px 0 -2px; color: var(--m4-ink-2); }
+.tasks[data-choose] > span { flex: 1 1 100%; }
+.tasks button, .problem button { min-height: 28px; font-weight: 600; }
+.problem { margin: 0; padding: 8px 14px; border-radius: 12px; background: color-mix(in srgb, var(--m4-error) 9%, transparent); color: var(--m4-ink); }
+.problem[data-quiet] { background: var(--m4-chip); }
+
+/* Two answers side by side: the one that holds is raised. */
+.who { min-width: 0; margin: 0; padding: 0; border: 0; }
+.whoPair { display: grid; grid-template-columns: 2fr 3fr; gap: 2px; padding: 3px; border-radius: 999px; background: var(--m4-chip); }
+.whoOption { position: relative; display: block; min-width: 0; cursor: pointer; }
+.whoOption input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.whoOption > span {
+  display: flex; align-items: center; justify-content: center; gap: 7px; height: 38px; padding: 0 8px; border-radius: 999px;
+  font-size: 13.5px; line-height: 18px; white-space: nowrap; color: var(--m4-ink-2); transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.whoOption svg { flex: none; }
+.whoOption:hover > span { color: var(--m4-ink); }
+.whoOption input:checked + span { background: var(--v3-selected); color: var(--m4-ink); font-weight: 600; box-shadow: 0 0 0 1px var(--m4-line), 0 1px 3px rgb(0 0 0 / 0.1); }
+.whoOption input:focus-visible + span { outline: 2px solid var(--m4-accent); outline-offset: 1px; }
+.whoOption:has(input:disabled) { cursor: default; opacity: 0.45; }
+
+.more { margin: 0 -8px; }
+.moreBtn {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 4px 8px;
+  border: 0; border-radius: 12px; background: none; text-align: left; font-size: 14px; line-height: 20px; color: var(--m4-ink); cursor: pointer;
+}
+.moreBtn:hover { background: var(--m4-hover); }
+.moreBtn > span { min-width: 0; }
+.moreHint { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 18px; color: var(--m4-ink-3); }
+.chevron { flex: none; color: var(--m4-ink-3); transition: transform 0.16s; }
+.moreBtn[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+.moreBody { display: flex; flex-direction: column; gap: 12px; padding: 6px 8px 0; }
+.pair { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 10px; }
+.pair .field > input { padding-right: 12px; }
+.note {
+  display: block; width: 100%; min-height: 66px; margin-top: 5px; padding: 10px 18px; resize: none; field-sizing: content;
+  border: 1px solid var(--m4-edge); border-radius: 20px; background: var(--m4-bg); font: inherit; font-size: 15px; line-height: 22px;
+  color: var(--m4-ink); transition: border-color 0.15s, box-shadow 0.15s;
+}
+.note:hover { border-color: var(--m4-ink-3); }
+.note.note:focus-visible { border-color: var(--m4-accent); outline: none; box-shadow: 0 0 0 1px var(--m4-accent), 0 0 0 5px var(--m4-accent-soft); }
+.switches { border-top: 1px solid var(--m4-line); }
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; padding: 6px 0; font-size: 14px; line-height: 20px; color: var(--m4-ink); }
+label.switch { cursor: pointer; }
+.switch + .switch { border-top: 1px solid var(--m4-line); }
+.switchHelp { display: block; font-size: 13px; line-height: 18px; color: var(--m4-ink-3); }
+.switch input { appearance: none; flex: none; position: relative; width: 40px; height: 24px; margin: 0; border-radius: 999px; background: var(--m4-edge); cursor: pointer; transition: background 0.16s; }
+.switch input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--m4-bg); transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.switch input:checked { background: var(--m4-btn); }
+.switch input:checked::after { transform: translateX(16px); }
+.orderBtns { display: flex; gap: 6px; }
+.small { min-height: 36px; padding: 0 14px; border: 1px solid var(--m4-edge); border-radius: 999px; background: var(--m4-bg); font-size: 13px; line-height: 18px; color: var(--m4-ink); cursor: pointer; }
+.small:hover { background: var(--m4-hover); }
+.small[aria-disabled="true"] { cursor: default; opacity: 0.45; }
+
+.footRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+/* Asked where the buttons were, before it happens. */
+.ask p { margin: 0; font-size: 14px; line-height: 20px; text-wrap: pretty; color: var(--m4-ink); }
+.askPair { display: flex; gap: 8px; margin-top: 12px; }
+.ask .askPair > button { flex: 1 1 0; justify-content: center; height: 44px; padding: 0 12px; }
+/* What just happened, and the way back, where a message behind the sheet could not be reached. */
+.said { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -2px 0 12px; padding: 0 14px; min-height: 44px; border-radius: 12px; background: var(--m4-chip); font-size: 14px; line-height: 20px; color: var(--m4-ink); }
+.said > span { padding: 8px 0; }
+.said button { flex: none; min-height: 44px; padding: 0 4px; font-weight: 600; }
+.foot { margin-top: 0; padding: 12px 20px 14px; border-top: 1px solid var(--m4-line); }
+.footEnd { display: flex; align-items: center; gap: 12px; }
+.state { font-size: 13px; line-height: 18px; white-space: nowrap; color: var(--m4-ink-3); }
+.quiet { min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 10px; background: none; font-size: 14px; line-height: 20px; white-space: nowrap; color: var(--m4-ink-2); cursor: pointer; }
+.quiet:hover { background: var(--m4-hover); color: var(--m4-error); }
+.footEnd .done.done { height: 40px; padding: 0 20px; }
+.sheetFoot .done.done { height: 44px; padding: 0 24px; }
+.foot .wide.wide, .sheetFoot .wide.wide { flex: 1; justify-content: center; height: 46px; padding: 0 20px; }
+.wide[aria-busy="true"] { cursor: default; opacity: 0.72; }
+
+.read p { margin: 2px 0 0; font-size: 15px; line-height: 22px; color: var(--m4-ink-2); }
+.read .readName { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; color: var(--m4-ink); overflow-wrap: anywhere; }
+
+/* A phone zooms into smaller fields, and a thumb needs the room. */
+@media (max-width: 767px) {
+  .field.field { height: 48px; }
+  .field.field > input, .note { font-size: 16px; }
+  .whoOption > span { height: 44px; font-size: 14px; }
+  .small, .tasks button, .problem button { min-height: 44px; }
+  .sheetFoot .done.done, .sheetFoot .wide.wide { height: 48px; font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cardIn { animation: none; }
+  .card *, .body *, .sheetFoot * { transition: none !important; }
+}
+@media (forced-colors: active) {
+  .card, .small, .whoPair { border: 1px solid CanvasText; }
+  .whoOption input:checked + span { outline: 2px solid Highlight; }
+  .switch input { border: 1px solid CanvasText; }
+  .switch input::after { background: CanvasText; }
+  .note.note:focus-visible { outline: 2px solid Highlight; }
+}

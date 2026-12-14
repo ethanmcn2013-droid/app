@@ -14,7 +14,9 @@
  *                    (build-manifest rootMainFiles + polyfillFiles)
  *   total_client_js  every emitted client chunk
  *   largest_chunk    the single heaviest chunk
- *   repo_images      the heaviest image checked into the public directory
+ *   repo_images      the heaviest image checked into the public directory, outside
+ *                    the demo photo folder
+ *   demo_photos      the heaviest image in the demo photo folder (demoPhotoRoot)
  *
  * What it does NOT measure, and says so rather than reporting a pass:
  *   LCP / INP / CLS  no RUM provider is wired in either repo (verified
@@ -302,12 +304,21 @@ if (!fs.existsSync(publicDir)) {
     3,
   );
 }
+// Photographs shown as photographs have their own ceiling, so theirs never loosens everyone else's.
+const demoPhotoRoot = contract.demoPhotoRoot ? path.normalize(contract.demoPhotoRoot) + path.sep : null;
 let heaviestImage = { kb: 0, file: null };
 let imageCount = 0;
+let heaviestDemoPhoto = { kb: 0, file: null };
+let demoPhotoCount = 0;
 for (const file of walk(publicDir)) {
   if (!IMAGE_EXTENSIONS.has(path.extname(file).toLowerCase())) continue;
-  imageCount += 1;
   const kb = fs.statSync(file).size / 1024;
+  if (demoPhotoRoot && path.normalize(file).startsWith(demoPhotoRoot)) {
+    demoPhotoCount += 1;
+    if (kb > heaviestDemoPhoto.kb) heaviestDemoPhoto = { kb, file: path.relative(publicDir, file) };
+    continue;
+  }
+  imageCount += 1;
   if (kb > heaviestImage.kb) heaviestImage = { kb, file: path.relative(publicDir, file) };
 }
 
@@ -316,6 +327,7 @@ const measured = {
   total_client_js: round(totalGzip),
   largest_chunk: round(largest.gzipKb),
   repo_images: round(heaviestImage.kb),
+  demo_photos: round(heaviestDemoPhoto.kb),
 };
 
 /**
@@ -327,6 +339,7 @@ const populations = {
   total_client_js: chunks.length,
   largest_chunk: chunks.length,
   repo_images: imageCount,
+  demo_photos: demoPhotoCount,
 };
 
 const detail = {
@@ -335,6 +348,8 @@ const detail = {
   largestChunkFile: largest.file,
   repoImageCount: imageCount,
   heaviestImageFile: heaviestImage.file,
+  demoPhotoCount,
+  heaviestDemoPhotoFile: heaviestDemoPhoto.file,
 };
 
 const { rows, breaches, errors } = evaluate(contract, measured, populations);

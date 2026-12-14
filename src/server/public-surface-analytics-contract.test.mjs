@@ -138,7 +138,6 @@ test("the per-route CSP for /p, /share and /embed carries no analytics host", ()
 test("no owner surface renders a raw qualified view count", () => {
   for (const relative of [
     "src/modules/timeline/app/audience/artifact-studio.tsx",
-    "src/modules/timeline/app/audience/audience-manager.tsx",
   ]) {
     const source = read(relative);
     assert.doesNotMatch(
@@ -173,7 +172,6 @@ test("the suppression floor lives with the value, not with a caller", () => {
   // Surfaces must not pass their own floor in.
   for (const relative of [
     "src/modules/timeline/app/audience/artifact-studio.tsx",
-    "src/modules/timeline/app/audience/audience-manager.tsx",
   ]) {
     assert.doesNotMatch(read(relative), /floor:/);
   }

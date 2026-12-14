@@ -33,8 +33,10 @@ import type {
   AudienceItemState,
   Status,
 } from "@/modules/timeline/server/db/timeline-schema";
+import type { FollowBigDayOutcome } from "@/modules/timeline/server/big-day-target";
 import { recordSponsoredUse } from "@/lib/account/instrumentation/call-site";
 import { isCurrentSyncTarget } from "@/modules/timeline/server/sync/sync-target";
+import type { SharedPageAfterSave } from "@/modules/timeline/server/shared-page";
 
 /** Translate a denied RateLimitResult into the correct user-facing error string. */
 function rateLimitError(result: RateLimitResult & { allowed: false }): string {
@@ -371,7 +373,7 @@ export async function syncMilestonesAction(
     return {
       error:
         "You no longer have access to the Signal Tasks project this plan is " +
-        "connected to. Milestones will not refresh from Tasks.",
+        "connected to. Dates will not refresh from Tasks.",
       retryable: false,
     };
   }
@@ -389,7 +391,7 @@ export async function syncMilestonesAction(
     return {
       error:
         "This Signal Tasks project is archived, so Timeline will not refresh " +
-        "milestones from it.",
+        "dates from it.",
       retryable: false,
     };
   }
@@ -522,6 +524,10 @@ export async function syncMilestonesAction(
     lease.previousDigest !== null &&
     lease.previousDigest === snapshot.digest;
 
+  const { changedNodeIds, readPlanNodes, sharedPageAfterSave } = await import(
+    "@/modules/timeline/server/shared-page"
+  );
+  let changedNodes: string[] = [];
   const committed = await db.transaction(async (tx) => {
     // The source read awaited another store. Revalidate this exact local
     // owner/project/binding even for an unchanged digest or a held lease.
@@ -536,10 +542,12 @@ export async function syncMilestonesAction(
       { kind: "inherits-workspace-binding" }, tx,
     );
     if (unchanged) return "applied";
+    const before = await readPlanNodes(tx, workspaceSlug, targetProject.slug);
     await writeRoadmapNodes(workspaceSlug, targetProject.slug, milestones, {
       reconcile: plan.reconcile,
       executor: tx,
     });
+    changedNodes = changedNodeIds(before, await readPlanNodes(tx, workspaceSlug, targetProject.slug));
     return "applied";
   });
   if (committed === "unavailable") return unavailableTarget;
@@ -551,6 +559,10 @@ export async function syncMilestonesAction(
       superseded: true,
     };
   }
+
+  // A date guests can already see follows its source. A new date stays private,
+  // and one that left Tasks stays until the owner updates the page.
+  await sharedPageAfterSave({ workspaceSlug, projectSlug: targetProject.slug, nodeIds: changedNodes });
 
   // Revalidate private draft only, NOT the public URL (D6 two-gate).
   // Skipped when the digest did not move: nothing was rewritten, so there is
@@ -610,7 +622,21 @@ async function refuseArchivedCuration(
   return state.kind === "archived" ? { error: ARCHIVED_PROJECT_REFUSAL } : null;
 }
 
-export type UpsertOverlayResult = { ok: true } | { error: string };
+export type UpsertOverlayResult =
+  | {
+      ok: true;
+      /** The Project's target date moved with this row. */
+      movedBigDay?: true;
+      /** Saved, with something the owner should know. */
+      notice?: string;
+      /**
+       * What guests now see, when this date is on the shared page. `stale`:
+       * saved here, but the shared page could not be updated. `removed` names
+       * the date when hiding it took it off, so undo can pass `showGuests`.
+       */
+      sharedPage?: SharedPageAfterSave;
+    }
+  | { error: string };
 
 const AUDIENCE_STATES: readonly AudienceItemState[] = [
   "covered",
@@ -635,7 +661,7 @@ function validateOverlayInput(overlay: NodeOverlayInput): string | null {
     !overlay.nodeId ||
     overlay.nodeId.length > 240
   ) {
-    return "That milestone is not valid.";
+    return "That date is not valid.";
   }
   if (
     overlay.labelOverride !== undefined &&
@@ -643,14 +669,14 @@ function validateOverlayInput(overlay: NodeOverlayInput): string | null {
     (typeof overlay.labelOverride !== "string" ||
       overlay.labelOverride.length > 120)
   ) {
-    return "Milestone labels must be 120 characters or fewer.";
+    return "Date names must be 120 characters or fewer.";
   }
   if (
     overlay.audienceStateOverride !== undefined &&
     overlay.audienceStateOverride !== null &&
     !AUDIENCE_STATES.includes(overlay.audienceStateOverride)
   ) {
-    return "Choose a valid public milestone state.";
+    return "Choose a valid state for guests.";
   }
   if (
     overlay.dateOverrideMode !== undefined &&
@@ -686,6 +712,12 @@ export async function upsertNodeOverlayAction(
   workspaceSlug: string,
   projectSlug: string,
   overlay: NodeOverlayInput,
+  options: Readonly<{
+    /** Undo of a move that took the target date along: it brings it back. */
+    withBigDay?: boolean;
+    /** Undo of a removal that took the date off the shared page: guests see it again. */
+    showGuests?: boolean;
+  }> = {},
 ): Promise<UpsertOverlayResult> {
   const inputError = validateOverlayInput(overlay);
   if (inputError) return { error: inputError };
@@ -703,18 +735,55 @@ export async function upsertNodeOverlayAction(
   }
   const projectNodes = (await getEffectiveNodesForWorkspace(workspaceSlug))
     .filter((node) => node.projectSlug === projectSlug);
-  const isExistingProjectNode = projectNodes.some(
-    (node) => node.id === overlay.nodeId,
-  );
+  const before = projectNodes.find((node) => node.id === overlay.nodeId);
+  const isExistingProjectNode = before !== undefined;
   if (!isExistingProjectNode) {
-    return { error: "That milestone is no longer part of this project." };
+    return { error: "That date is no longer part of this project." };
   }
 
   try {
     await upsertNodeOverlay(workspaceSlug, overlay);
   } catch {
-    return { error: "Couldn’t save that milestone. Check your connection and try again." };
+    return { error: "Couldn’t save that date. Check your connection and try again." };
   }
+
+  // Moving the big day moves the Project's target date with it.
+  let bigDay: FollowBigDayOutcome = "not-big-day";
+  if (overlay.dateOverrideMode !== undefined) {
+    const [{ followBigDay }, { readProjectTargetDate }, { setProjectTargetDateAction }] = await Promise.all([
+      import("@/modules/timeline/server/big-day-target"),
+      import("@/modules/timeline/server/sync/tasks-target-date"),
+      import("@/server/actions/project-overview"),
+    ]);
+    bigDay = await followBigDay(
+      {
+        getPlans: async () => authorizedProjects,
+        readTargetDate: readProjectTargetDate,
+        setTargetDate: setProjectTargetDateAction,
+        stampRow: (slug, nodeId, targetDate) =>
+          upsertNodeOverlay(slug, { nodeId, source: "manual", manualTargetDate: targetDate }),
+      },
+      { userId, workspace, planSlug: projectSlug, edit: overlay, before: projectNodes, claimed: options?.withBigDay === true },
+    );
+  }
+  if (bigDay === "refused") {
+    // Put the row back as it was: left moved, the next open would add a second big day on the old one.
+    try {
+      await upsertNodeOverlay(workspaceSlug, {
+        nodeId: overlay.nodeId,
+        dateOverrideMode: before!.dateOverrideMode,
+        dateOverride: before!.dateOverride,
+        ...(overlay.labelOverride !== undefined ? { labelOverride: before!.labelOverride } : {}),
+      });
+    } catch {
+      return { error: "Something went wrong. Reload the page and try again." };
+    }
+    return { error: "The project’s target date couldn’t move with this date, so nothing was changed. Try again." };
+  }
+
+  const sharedPage = options?.showGuests === true
+    ? await showGuestsAgain(userId, workspace, projectSlug, overlay.nodeId)
+    : await updateSharedPage(userId, workspace, projectSlug, overlay.nodeId);
 
   // The catch above returns on failure, so reaching here proves the write.
   await recordSponsoredUse(
@@ -731,16 +800,76 @@ export async function upsertNodeOverlayAction(
   // Revalidate curation view only, public URL not touched until Publish
   revalidatePath(`/app/timeline/${projectSlug}`);
 
-  return { ok: true };
+  return {
+    ok: true,
+    ...(bigDay === "followed" ? { movedBigDay: true as const } : {}),
+    ...(bigDay === "failed" && overlay.dateOverrideMode === "date"
+      ? { notice: "Moved here, but the project’s target date hasn’t changed yet. It will catch up the next time you open this plan." }
+      : {}),
+    ...(sharedPage.status === "none" ? {} : { sharedPage }),
+  };
+}
+
+/**
+ * Carry a saved date to guests, if they can see it. Never throws: the date is
+ * already saved. New words on a live page need the same fresh proof as sharing
+ * did, so without it this is `stale`. Taking a date off never does.
+ */
+async function updateSharedPage(
+  userId: string,
+  workspace: NonNullable<Awaited<ReturnType<typeof getWorkspace>>>,
+  projectSlug: string,
+  nodeId: string,
+  details?: "exact",
+): Promise<SharedPageAfterSave> {
+  const [{ sharedPageAfterSave }, { requireFreshAudienceMutationAuthority }] = await Promise.all([
+    import("@/modules/timeline/server/shared-page"),
+    import("@/modules/timeline/server/audience-authority"),
+  ]);
+  return sharedPageAfterSave({
+    workspaceSlug: workspace.slug,
+    projectSlug,
+    nodeIds: [nodeId],
+    details,
+    proveSource: () => requireFreshAudienceMutationAuthority(userId, workspace),
+  });
+}
+
+/** Undo of a removal. Putting a date in front of guests needs fresh proof, so it can come back `stale`. */
+async function showGuestsAgain(
+  userId: string,
+  workspace: NonNullable<Awaited<ReturnType<typeof getWorkspace>>>,
+  projectSlug: string,
+  nodeId: string,
+): Promise<SharedPageAfterSave> {
+  try {
+    const [{ setDateVisibility }, { sharedPageDefaults, sharedPageTargetDate }, { withFreshAudienceMutationAuthority }] =
+      await Promise.all([
+        import("@/modules/timeline/server/shared-page"),
+        import("@/modules/timeline/server/shared-page-request"),
+        import("@/modules/timeline/server/audience-authority"),
+      ]);
+    const [defaults, targetDate] = await Promise.all([
+      sharedPageDefaults(userId, workspace),
+      sharedPageTargetDate(userId, workspace, projectSlug),
+    ]);
+    return await withFreshAudienceMutationAuthority(userId, workspace, (authority) =>
+      setDateVisibility({ workspaceSlug: workspace.slug, projectSlug, nodeId, visible: true, authority, defaults, targetDate }),
+    );
+  } catch {
+    return { status: "stale" };
+  }
 }
 
 export type MilestoneDetails = { time: string | null; place: string | null; note: string | null; forYou: boolean };
-export type SaveMilestoneDetailsResult = { ok: true; details: MilestoneDetails } | { error: string };
+export type SaveMilestoneDetailsResult =
+  | { ok: true; details: MilestoneDetails; /** As in `UpsertOverlayResult`. */ sharedPage?: SharedPageAfterSave }
+  | { error: string };
 
 /**
  * A milestone's optional time, place and guest note (Master 4's day panel and
  * rows). Stored in the plan's existing presentation settings, keyed by the
- * milestone's id: no new column. Guests see them once the plan is published.
+ * milestone's id: no new column. Guests who can see the date see them at once.
  * "For you" is the same kind of flag: guests see the tag and, if they follow,
  * get a reminder a week before.
  */
@@ -764,7 +893,7 @@ export async function saveMilestoneDetailsAction(
   const projectNodes = (await getEffectiveNodesForWorkspace(workspaceSlug))
     .filter((node) => node.projectSlug === projectSlug);
   if (!projectNodes.some((node) => node.id === nodeId)) {
-    return { error: "That milestone is no longer part of this project." };
+    return { error: "That date is no longer part of this project." };
   }
   try {
     const { master3Settings } = await import("@/modules/timeline/server/master3-settings");
@@ -774,11 +903,12 @@ export async function saveMilestoneDetailsAction(
       ...("note" in details ? { note: details.note ?? null } : {}),
       ...("forYou" in details ? { forYou: details.forYou === true } : {}),
     });
+    const sharedPage = await updateSharedPage(userId, workspace, projectSlug, nodeId, "exact");
     revalidatePath(`/app/timeline/${projectSlug}`);
-    return { ok: true, details: { time: saved.time ?? null, place: saved.place ?? null, note: saved.note ?? null, forYou: saved.forYou === true } };
+    return { ok: true, ...(sharedPage.status === "none" ? {} : { sharedPage }), details: { time: saved.time ?? null, place: saved.place ?? null, note: saved.note ?? null, forYou: saved.forYou === true } };
   } catch (error) {
     if (error instanceof TypeError) return { error: error.message };
-    return { error: "Couldn’t save that milestone. Check your connection and try again." };
+    return { error: "Couldn’t save that date. Check your connection and try again." };
   }
 }
 
@@ -797,10 +927,10 @@ export async function createManualMilestoneAction(
 ): Promise<CreateManualMilestoneResult> {
   const title = input.title?.trim();
   if (!title || title.length > 80) {
-    return { error: "Milestone titles must be between 1 and 80 characters." };
+    return { error: "Date names must be between 1 and 80 characters." };
   }
   if (!AUDIENCE_STATES.includes(input.state)) {
-    return { error: "Choose a valid public milestone state." };
+    return { error: "Choose a valid state for guests." };
   }
   if (input.date !== null && !isCalendarDate(input.date)) {
     return { error: "Choose a real calendar date." };
@@ -839,7 +969,7 @@ export async function createManualMilestoneAction(
     });
   } catch {
     return {
-      error: "Couldn’t add that milestone. Check your connection and try again.",
+      error: "Couldn’t add that date. Check your connection and try again.",
     };
   }
 
@@ -885,7 +1015,7 @@ export async function reorderNodesAction(
     orderedNodeIds.length > 200 ||
     new Set(orderedNodeIds).size !== orderedNodeIds.length
   ) {
-    return { error: "That milestone order is not valid. Reload and try again." };
+    return { error: "That order is not valid. Reload and try again." };
   }
   const allowedNodeIds = new Set(
     (await getEffectiveNodesForWorkspace(workspaceSlug))
@@ -893,7 +1023,7 @@ export async function reorderNodesAction(
       .map((node) => node.id),
   );
   if (orderedNodeIds.some((nodeId) => !allowedNodeIds.has(nodeId))) {
-    return { error: "That milestone order includes another project." };
+    return { error: "That order includes another project." };
   }
 
   const entries = orderedNodeIds.map((nodeId, i) => ({ nodeId, sortOverride: i }));

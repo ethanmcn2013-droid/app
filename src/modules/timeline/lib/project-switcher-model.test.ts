@@ -50,6 +50,12 @@ describe("Timeline project switcher model", () => {
     assert.equal(buildTimelineProjectHref(null, { mode: "edit" }), "/app/timeline");
   });
 
+  it("opens Share on a plan, and the Project's own timeline when no plan is named", () => {
+    assert.equal(buildTimelineProjectHref("spring", { workspaceId: "workspace-1", share: true }), "/app/timeline/spring?workspaceId=workspace-1&share=open");
+    assert.equal(buildTimelineProjectHref("spring", { open: true }), "/app/timeline/spring");
+    assert.equal(buildTimelineProjectHref(null, { workspaceId: "workspace-1", open: true, share: true }), "/app/timeline?workspaceId=workspace-1&open=project");
+  });
+
   it("exposes projects from the authorised workspace only", () => {
     const options = toAuthorizedProjectOptions(
       [

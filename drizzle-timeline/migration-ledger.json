@@ -67,6 +67,37 @@
         "integrity",
         "foreign-keys"
       ]
+    },
+    {
+      "ordinal": 3,
+      "id": "0003_live_share_photos",
+      "file": "drizzle-timeline/0003_live_share_photos.sql",
+      "when": 1797033600003,
+      "sha256": "0fbeff0034f1eb47201f4a5cebb51fcedac4f6a74110ff6bb1d702ba22f994e7",
+      "policy": "forward",
+      "snapshot": "drizzle-timeline/meta/0003_snapshot.json",
+      "snapshotSha256": "bae4d8b12a2f1d76217a32afbc15b252af5d8a448abcd74e12c66a6d6e1cf0ec",
+      "receipt": "drizzle-timeline/receipts/live-share-photos-2026-12-12.json",
+      "receiptSha256": "1c5068dd53976fd816fa89110b1665ff3138debf533343176e7eae1f571ca2ab",
+      "continuousProofIds": [
+        "live-share-tables",
+        "share-links-primary-key-is-share-id",
+        "share-links-sealed-token-not-null",
+        "share-links-fk-cascades",
+        "guest-news-fk-cascades",
+        "guest-news-one-open-offer",
+        "guest-news-kind-check",
+        "guest-news-state-check",
+        "guest-news-sent-at-check",
+        "guest-news-recipients-check",
+        "date-photos-one-ready-photo",
+        "date-photos-state-check",
+        "date-photos-ready-check",
+        "date-photos-no-cascade",
+        "live-share-lookup-indexes",
+        "integrity",
+        "foreign-keys"
+      ]
     }
   ]
 }

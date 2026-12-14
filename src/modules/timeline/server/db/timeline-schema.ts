@@ -829,3 +829,137 @@ export const timelineGuestDeliveries = sqliteTable('timeline_guest_deliveries', 
  createdAt:integer('created_at',{mode:'timestamp'}).notNull().default(sql`(unixepoch())`),claimedAt:integer('claimed_at',{mode:'timestamp'}),sentAt:integer('sent_at',{mode:'timestamp'}),failedAt:integer('failed_at',{mode:'timestamp'}),
  attemptId:text('attempt_id'),lastErrorCode:text('last_error_code'),providerMessageId:text('provider_message_id'),
 },t=>[uniqueIndex('timeline_guest_delivery_dedupe').on(t.dedupeKey),uniqueIndex('timeline_guest_delivery_attempt').on(t.attemptId),index('timeline_guest_delivery_due').on(t.status,t.dueAt),check('timeline_guest_delivery_kind',sql`${t.kind} IN ('update','date_change','photos','final30','final7','final1','foryou7','postfinal7')`),check('timeline_guest_delivery_status',sql`${t.status} IN ('pending','sending','sent','failed','unknown','suppressed')`)]);
+
+/* ── Live share, guest news and date photos (0003_live_share_photos) ─────────
+ * Three tables that may not exist yet. The application ships before the
+ * migration runs, so every query on them goes through
+ * `server/live-share-schema.ts`. They are tables of their own, rather than
+ * columns on existing ones, because a new column would break every `select()`
+ * on that table until the migration had run. */
+
+export type GuestNewsKind = "date" | "photos";
+export type GuestNewsState = "open" | "sent" | "dismissed";
+export type DatePhotoState = "pending" | "ready" | "removing";
+
+/**
+ * An encrypted copy of one share link, so the owner can copy it again.
+ * `audience_shares` keeps only the hash, and guests still resolve by that hash:
+ * losing a row here means a new link has to be made, never a broken page.
+ */
+export const timelineShareLinks = sqliteTable(
+  "timeline_share_links",
+  {
+    shareId: text("share_id")
+      .primaryKey()
+      .references(() => audienceShares.id, { onDelete: "cascade" }),
+    /** Output of `seal` in `src/server/crypto/secret-box.ts`. Never a raw token. */
+    sealedToken: text("sealed_token").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+);
+
+/**
+ * Something guests could be told about a shared page. A row is an offer to the
+ * owner, not a message: `open` sends nothing, and only the owner's press makes
+ * it `sent`.
+ */
+export const timelineGuestNews = sqliteTable(
+  "timeline_guest_news",
+  {
+    id: text("id").primaryKey(),
+    publicationId: text("publication_id")
+      .notNull()
+      .references(() => timelinePublications.id, { onDelete: "cascade" }),
+    /** Internal node id, never sent to guests. News about the whole page uses
+     *  an empty string: NULL would slip past the one-open-offer index. */
+    nodeId: text("node_id").notNull(),
+    kind: text("kind").$type<GuestNewsKind>().notNull(),
+    title: text("title").notNull(),
+    /** Calendar days, YYYY-MM-DD. */
+    fromDate: text("from_date"),
+    toDate: text("to_date"),
+    state: text("state").$type<GuestNewsState>().notNull().default("open"),
+    /** What was sent, kept once the owner presses send. */
+    subject: text("subject"),
+    body: text("body"),
+    recipientCount: integer("recipient_count"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    sentAt: integer("sent_at", { mode: "timestamp" }),
+  },
+  (t) => [
+    uniqueIndex("uq_timeline_guest_news_open")
+      .on(t.publicationId, t.nodeId, t.kind)
+      .where(sql`state = 'open'`),
+    index("idx_timeline_guest_news_publication").on(t.publicationId, t.state),
+    check("ck_timeline_guest_news_kind", sql`${t.kind} IN ('date', 'photos')`),
+    check(
+      "ck_timeline_guest_news_state",
+      sql`${t.state} IN ('open', 'sent', 'dismissed')`,
+    ),
+    check(
+      "ck_timeline_guest_news_sent_at",
+      sql`(${t.state} = 'sent') = (${t.sentAt} IS NOT NULL)`,
+    ),
+    check(
+      "ck_timeline_guest_news_recipients",
+      sql`${t.recipientCount} IS NULL OR ${t.recipientCount} >= 0`,
+    ),
+  ],
+);
+
+/**
+ * One photo on one date. The bytes live in private storage under keys derived
+ * from `id`, so this row is the only way to find them.
+ *
+ * That is why there is deliberately no foreign key to `projects`: a cascade
+ * would drop the row and strand the bytes. Deleting a plan leaves the row for
+ * the cleanup job, which removes the bytes first.
+ */
+export const timelineDatePhotos = sqliteTable(
+  "timeline_date_photos",
+  {
+    id: text("id").primaryKey(),
+    workspaceSlug: text("workspace_slug").notNull(),
+    projectSlug: text("project_slug").notNull(),
+    nodeId: text("node_id").notNull(),
+    /** Only `ready` is ever served. */
+    state: text("state").$type<DatePhotoState>().notNull().default("pending"),
+    /** Pixel size of the large version. */
+    width: integer("width"),
+    height: integer("height"),
+    bytesLarge: integer("bytes_large"),
+    bytesSmall: integer("bytes_small"),
+    /** Set when the date is removed; the cleanup job deletes after this time. */
+    deleteAfter: integer("delete_after", { mode: "timestamp" }),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (t) => [
+    uniqueIndex("uq_timeline_date_photos_ready")
+      .on(t.workspaceSlug, t.nodeId)
+      .where(sql`state = 'ready'`),
+    index("idx_timeline_date_photos_plan").on(t.workspaceSlug, t.projectSlug),
+    index("idx_timeline_date_photos_cleanup").on(t.state, t.deleteAfter),
+    check(
+      "ck_timeline_date_photos_state",
+      sql`${t.state} IN ('pending', 'ready', 'removing')`,
+    ),
+    /** COALESCE, because a CHECK that evaluates to NULL passes. */
+    check(
+      "ck_timeline_date_photos_ready",
+      sql`${t.state} <> 'ready' OR (COALESCE(${t.width}, 0) > 0 AND COALESCE(${t.height}, 0) > 0 AND COALESCE(${t.bytesLarge}, 0) > 0 AND COALESCE(${t.bytesSmall}, 0) > 0)`,
+    ),
+  ],
+);
+
+export type TimelineShareLink = typeof timelineShareLinks.$inferSelect;
+export type TimelineGuestNews = typeof timelineGuestNews.$inferSelect;
+export type TimelineDatePhoto = typeof timelineDatePhotos.$inferSelect;

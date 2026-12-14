@@ -3,7 +3,7 @@
  * Roles from M4's system sheet, mapped onto the app's v3 tokens so light and
  * dark follow the app theme. Departures are listed in SPEC.md.
  */
-.m4 {
+.m4, .m4Sheet {
   --m4-bg: var(--v3-canvas);
   --m4-surface: var(--v3-surface);
   --m4-ink: var(--v3-text);
@@ -22,6 +22,9 @@
   --m4-track: var(--v3-border);
   --m4-scrim: var(--v3-scrim);
   --m4-shadow: var(--v3-shadow-pop);
+}
+/* `.m4Sheet` carries the page's colours and controls into a sheet, which is drawn outside it. */
+.m4 {
   container-type: inline-size;
   container-name: m4;
   position: relative;
@@ -33,11 +36,11 @@
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
-.m4 *, .m4 *::before, .m4 *::after { box-sizing: border-box; }
-.m4 a { color: inherit; text-decoration: none; }
-.m4 button, .m4 input { font-family: inherit; color: inherit; }
-.m4 :focus-visible { outline: 2px solid var(--m4-accent); outline-offset: 3px; }
-.m4 input::placeholder { color: var(--m4-ink-3); opacity: 1; }
+.m4 *, .m4 *::before, .m4 *::after, .m4Sheet *, .m4Sheet *::before, .m4Sheet *::after { box-sizing: border-box; }
+.m4 a, .m4Sheet a { color: inherit; text-decoration: none; }
+.m4 button, .m4 input, .m4Sheet button, .m4Sheet input { font-family: inherit; color: inherit; }
+.m4 :focus-visible, .m4Sheet :focus-visible { outline: 2px solid var(--m4-accent); outline-offset: 3px; }
+.m4 input::placeholder, .m4Sheet input::placeholder { color: var(--m4-ink-3); opacity: 1; }
 .sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* ── Shared pieces ─────────────────────────────────────────────────── */
@@ -55,8 +58,8 @@
 .btnOutline:hover { background: var(--m4-hover); border-color: var(--m4-ink-3); }
 .btnGhost { border-color: transparent; background: transparent; color: var(--m4-ink-2); padding: 0 14px; }
 .btnGhost:hover { background: var(--m4-hover); color: var(--m4-ink); }
-.m4 .btnSolid { height: 44px; padding: 0 18px 0 20px; border-color: transparent; background: var(--m4-btn); color: var(--m4-btn-fg); font-weight: 600; }
-.m4 .btnSolid:hover { background: color-mix(in srgb, var(--m4-btn) 86%, var(--m4-bg)); }
+.m4 .btnSolid, .m4Sheet .btnSolid { height: 44px; padding: 0 18px 0 20px; border-color: transparent; background: var(--m4-btn); color: var(--m4-btn-fg); font-weight: 600; }
+.m4 .btnSolid:hover, .m4Sheet .btnSolid:hover { background: color-mix(in srgb, var(--m4-btn) 86%, var(--m4-bg)); }
 .btnTall { height: 44px; }
 .icon { flex: none; }
 
@@ -114,14 +117,17 @@
 .actions { display: flex; align-items: center; gap: 8px; margin-top: 22px; flex-wrap: wrap; }
 
 /* ── Rail ──────────────────────────────────────────────────────────── */
-.railSection { position: relative; height: 160px; margin-top: 18px; }
-.rail { position: absolute; top: 44px; height: 1px; background: var(--m4-edge-soft); }
-.railDone { position: absolute; top: 43.5px; height: 2px; border-radius: 1px; background: var(--m4-ink-3); transform-origin: left; animation: m4grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+/* `--y` is the line; the words and the months stand off it. With photos the marks are larger, so both stand further off and the space above gives the room. */
+.railSection { --y: 44px; --words: 64px; --months: 132px; position: relative; height: 160px; margin-top: 18px; }
+.railSection[data-photos] { --y: 51px; --words: 84px; --months: 148px; height: 172px; margin-top: 6px; }
+.rail { position: absolute; top: var(--y); height: 1px; background: var(--m4-edge-soft); }
+.railDone { position: absolute; top: calc(var(--y) - 0.5px); height: 2px; border-radius: 1px; background: var(--m4-ink-3); transform-origin: left; animation: m4grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .railList { margin: 0; padding: 0; list-style: none; }
-.node { position: absolute; top: 0; width: 28px; height: 160px; }
+.node { position: absolute; top: 0; width: 28px; height: 100%; }
 .flag { position: absolute; top: 6px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; color: var(--m4-ink); }
 .flagNext { color: var(--m4-accent); }
-.dotBox { position: absolute; left: 0; top: 30px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; }
+.railSection[data-photos] .flag { top: 0; }
+.dotBox { position: absolute; left: 0; top: calc(var(--y) - 14px); width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; }
 .dotDone { display: flex; align-items: center; justify-content: center; width: 14px; height: 14px; border-radius: 50%; background: var(--m4-ink-3); color: var(--m4-bg); }
 .dotPassed { width: 12px; height: 12px; border-radius: 50%; background: var(--m4-ink-3); }
 .dotNext { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--m4-accent); background: var(--m4-bg); }
@@ -133,22 +139,37 @@
 .dotFinalDone { background: var(--m4-ink); color: var(--m4-bg); }
 .pulse { animation: m4pulse 2.4s ease-in-out 2; }
 @keyframes m4pulse { 0%, 100% { box-shadow: 0 0 0 0 var(--m4-accent-soft); } 50% { box-shadow: 0 0 0 6px var(--m4-accent-soft); } }
-.nodeLabel { position: absolute; top: 64px; }
+.nodeLabel { position: absolute; top: var(--words); }
 .nodeTitle {
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-wrap: balance;
   font-size: 14px; line-height: 18px; font-weight: 400; color: var(--m4-ink);
 }
 .nodeTitleStrong { font-weight: 600; }
 .nodeTitleDone { color: var(--m4-ink-2); }
 .nodeDate { display: block; margin-top: 4px; font-size: 13px; line-height: 17px; color: var(--m4-ink-3); }
-.nodeBtn { position: absolute; left: 0; top: 30px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: default; }
+.nodeBtn { position: absolute; left: 0; top: calc(var(--y) - 14px); width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: default; }
 .tip { position: absolute; left: 14px; bottom: 36px; width: 0; height: 0; z-index: 5; opacity: 0; visibility: hidden; transform: translateY(4px); transition: opacity 0.15s, transform 0.15s, visibility 0.15s; }
 .nodeBtn:hover .tip, .nodeBtn:focus-visible .tip, .tipOpen { opacity: 1; visibility: visible; transform: none; }
 .tipOff { opacity: 0 !important; visibility: hidden !important; }
 .tipInner { position: absolute; bottom: 0; padding: 6px 10px; border-radius: 8px; background: var(--m4-btn); color: var(--m4-btn-fg); font-size: 13px; line-height: 18px; white-space: nowrap; }
-.month { position: absolute; top: 132px; text-align: center; font-size: 13px; line-height: 18px; white-space: nowrap; color: var(--m4-ink-3); }
-.monthLine { position: absolute; top: 141px; height: 1px; background: var(--m4-line); }
-.monthBreak { position: absolute; top: 136px; width: 10px; height: 10px; display: block; color: var(--m4-ink-3); }
+/* Where a date opens, its label and dot are one button, and say so under the pointer. */
+.nodeOpens { margin: -4px -6px 0; padding: 4px 6px 6px; border: 0; border-radius: 10px; background: none; box-sizing: content-box !important; cursor: pointer; }
+.nodeOpens::before { content: ""; position: absolute; left: calc(var(--dot) + 6px - var(--reach) / 2); top: calc(var(--y) - var(--words) - 22px); width: var(--reach); height: 44px; border-radius: 50%; }
+.nodeBtnOpens { cursor: pointer; }
+.nodeBtnOpens::before { content: ""; position: absolute; left: calc(14px - var(--reach) / 2); top: -8px; width: var(--reach); height: 44px; border-radius: 50%; }
+.nodeOpens:hover .nodeTitle, .rowBtn:hover ~ * .rowTitle, .rowBtn:hover ~ * .vtitle { text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--m4-edge); text-underline-offset: 3px; }
+.dotBox > * { transition: box-shadow 0.15s; }
+.node:has(.nodeOpens:hover) .dotBox > *, .node:has(.nodeBtnOpens:hover) .dotBox > *, .dotOpen > * { box-shadow: 0 0 0 5px var(--m4-accent-soft); }
+.lock { display: inline-block; margin-left: 5px; vertical-align: -0.5px; color: var(--m4-ink-3); }
+.rowBtn { position: absolute; inset: 0 -10px; z-index: 1; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer; transition: background 0.12s; }
+.rowBtn:hover { background: color-mix(in srgb, var(--m4-ink) 4%, transparent); }
+.m4 .rowBtn:focus-visible { outline-offset: -2px; }
+.rowDate > .go { display: inline-block; margin: 0 -4px 0 8px; vertical-align: -2px; color: var(--m4-ink-3); }
+.rowTitleLine > .lock, .vtitleLine > .lock { margin-left: 0; }
+.railSection[data-photos] .nodeOpens::before { top: calc(var(--y) - var(--words) - 22px); height: 52px; }
+.month { position: absolute; top: var(--months); text-align: center; font-size: 13px; line-height: 18px; white-space: nowrap; color: var(--m4-ink-3); }
+.monthLine { position: absolute; top: calc(var(--months) + 9px); height: 1px; background: var(--m4-line); }
+.monthBreak { position: absolute; top: calc(var(--months) + 4px); width: 10px; height: 10px; display: block; color: var(--m4-ink-3); }
 .railEmpty { margin: 0; padding: 28px 0; border-top: 1px solid var(--m4-line); border-bottom: 1px solid var(--m4-line); font-size: 15px; line-height: 22px; color: var(--m4-ink-2); }
 
 /* ── Bottom band ───────────────────────────────────────────────────── */
@@ -185,8 +206,11 @@
 .fieldLabel { display: block; margin-top: 10px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--m4-ink); }
 .field { position: relative; display: flex; align-items: center; height: 48px; margin-top: 6px; border: 1px solid var(--m4-edge); border-radius: 999px; background: var(--m4-bg); transition: border-color 0.15s, box-shadow 0.15s; }
 .field:hover { border-color: var(--m4-ink-3); }
-.field:focus-within { border-color: var(--m4-accent); box-shadow: 0 0 0 1px var(--m4-accent), 0 0 0 5px var(--m4-accent-soft); }
-.field input { flex: 1 1 auto; min-width: 0; height: 100%; padding: 0 8px 0 18px; border: 0; border-radius: 999px; background: transparent; font-size: 15px; outline: none; }
+/* One ring: the pill's, when its own text field has focus. A button inside draws its own. */
+.field:has(> input:focus) { border-color: var(--m4-accent); box-shadow: 0 0 0 1px var(--m4-accent), 0 0 0 5px var(--m4-accent-soft); }
+.field input { flex: 1 1 auto; min-width: 0; height: 100%; padding: 0 8px 0 18px; border: 0; border-radius: 999px; background: transparent; font-size: 15px; }
+.m4 .field > input:focus-visible { outline: none; }
+.m4Sheet .field > input:focus-visible { outline: none; }
 .fieldBtn { flex: none; height: 38px; margin-right: 4px; padding: 0 16px; border: 1px solid transparent; border-radius: 999px; background: var(--m4-chip); font-size: 14px; line-height: 20px; font-weight: 600; cursor: pointer; transition: background 0.15s; }
 .fieldBtn:hover { background: color-mix(in srgb, var(--m4-chip) 80%, var(--m4-ink)); }
 .help { margin: 8px 0 0; font-size: 13px; line-height: 18px; color: var(--m4-ink-3); }
@@ -235,9 +259,20 @@
 .close { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid transparent; border-radius: 50%; background: transparent; color: var(--m4-ink); cursor: pointer; }
 .close:hover { background: var(--m4-hover); }
 .allList { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; column-gap: 48px; margin: 0; padding: 12px 32px 24px; list-style: none; }
-.allRow { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; align-items: center; column-gap: 12px; min-height: 52px; border-bottom: 1px solid var(--m4-line); }
+.allRow { position: relative; display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; align-items: center; column-gap: 12px; min-height: 52px; border-bottom: 1px solid var(--m4-line); }
 .allDate { font-size: 13px; line-height: 18px; color: var(--m4-ink-3); }
 .allTitle { font-size: 15px; line-height: 20px; }
+/* The owner's list is one scroll: the dates, then what is off the line. */
+.allScroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-bottom: 24px; }
+.allScroll .allList { overflow: visible; padding-bottom: 0; }
+.allList .rowBtn { inset: 0 -12px; }
+.offLine { padding: 24px 32px 0; }
+.offLine ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; margin: 8px 0 0; padding: 0; list-style: none; }
+.offRow { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; border-bottom: 1px solid var(--m4-line); }
+.offRow > span { min-width: 0; font-size: 15px; line-height: 20px; color: var(--m4-ink-2); overflow-wrap: anywhere; }
+.offRow small { display: block; font-size: 13px; line-height: 18px; color: var(--m4-ink-3); }
+.m4 .putBack { flex: none; height: 36px; padding: 0 14px; font-size: 13px; }
+.ownerOff { margin: 10px 0 0; min-height: 32px; }
 .allStatus { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--m4-ink); }
 
 /* ── Stack (phone, or a narrow content area) ───────────────────────── */
@@ -259,13 +294,15 @@
 .stackSectionRule { margin-top: 32px; padding-top: 28px; border-top: 1px solid var(--m4-line); }
 .vlistHead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .vlist { margin: 12px 0 0; padding: 0; list-style: none; }
-.vrow { display: grid; grid-template-columns: 52px 28px minmax(0, 1fr); column-gap: 12px; }
+.vrow { position: relative; display: grid; grid-template-columns: 52px 28px minmax(0, 1fr); column-gap: 12px; }
 .vdate { padding-top: 13px; text-align: right; font-size: 13px; line-height: 18px; white-space: nowrap; color: var(--m4-ink-3); }
 .vmark { position: relative; }
 .vline { position: absolute; left: 13.5px; width: 1px; background: var(--m4-edge-soft); }
 .vlineDone { left: 13px; width: 2px; background: var(--m4-ink-3); }
 .vdot { position: absolute; left: 0; top: 8px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; }
 .vbody { min-width: 0; padding: 11px 0 18px; }
+.vgo { position: absolute; right: 0; top: 15px; color: var(--m4-ink-3); }
+.vbody:has(+ .vgo) { padding-right: 24px; }
 .vtitleLine { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .vtitle { font-size: 16px; line-height: 22px; color: var(--m4-ink); }
 .vsub { display: block; margin-top: 2px; font-size: 14px; line-height: 20px; color: var(--m4-ink-2); }
@@ -278,11 +315,108 @@
 .fyNum > span:last-child { font-size: 13px; line-height: 18px; color: var(--m4-ink-3); }
 .footerStack { display: flex; flex-direction: column; gap: 8px; margin-top: 40px; padding: 20px 0 40px; border-top: 1px solid var(--m4-line); font-size: 14px; line-height: 20px; color: var(--m4-ink-2); }
 
+/* ── The first date (owner only): the question, then the arrival ───── */
+/* The name steps back so the question leads. Name, question and field fill the height the count will. */
+.ask { min-height: 298px; }
+.askName { margin: 10px 0 0; font-size: 28px; line-height: 32px; font-weight: 600; letter-spacing: -0.035em; overflow-wrap: anywhere; color: var(--m4-ink-2); }
+.fd { margin: 16px 0 0; }
+/* As large as the column takes on one line, up to the size of the name beside the count. */
+.fdQ { --fd-fit: 10; margin: 0 0 0 -2px; font-size: clamp(40px, min(4.6vw, (100cqi - 452px) / var(--fd-fit)), 64px); line-height: 1; font-weight: 600; letter-spacing: -0.04em; color: var(--m4-ink); }
+.fdQLong { --fd-fit: 14; }
+.fdSub { margin: 6px 0 0; font-size: 15px; line-height: 22px; color: var(--m4-ink-2); }
+.fdForm { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; max-width: 640px; margin-top: 14px; }
+.fdForm .field { flex: 1 1 220px; height: 52px; margin-top: 0; }
+.fdForm .field > input { font-size: 16px; }
+.fdPick { position: relative; flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: 2px; border-radius: 50%; color: var(--m4-ink-2); transition: background 0.15s, color 0.15s; }
+.fdPick:hover, .fdPick:focus-within { background: var(--m4-hover); color: var(--m4-ink); }
+.fdPickBtn { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.m4 .fdPickBtn:focus-visible, .m4Sheet .fdPickBtn:focus-visible { outline-offset: -2px; }
+/* The native date input sits unseen over the icon, so a tap opens the phone's own picker. */
+.field .fdPick input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; opacity: 0; cursor: pointer; }
+.field .fdPick input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; cursor: pointer; }
+.m4 .fdGo { flex: none; height: 52px; padding: 0 22px; justify-content: center; }
+/* As wide as "Start the countdown", so "Starting…" does not move the field. */
+.fdGo[type="submit"] { min-width: 178px; }
+.m4 .fdGo[aria-busy="true"] { cursor: default; opacity: 0.72; }
+.fdSkip { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; border: 0; background: none; font-size: 14px; line-height: 20px; color: var(--m4-ink-2); cursor: pointer; }
+.fdSkip:hover { color: var(--m4-ink); }
+.fdEcho { min-height: 18px; margin: 6px 0 0; font-size: 13px; line-height: 18px; color: var(--m4-ink-3); }
+.fdError { margin: 6px 0 0; font-size: 13px; line-height: 18px; color: var(--m4-error); }
+.fdForm[role="group"] { margin-top: 8px; }
+.fdAsk { flex: 1 1 100%; margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: var(--m4-ink); }
+.m4 .fdSet { flex: none; height: 44px; margin: 0 0 4px 6px; }
+.m4 .count:focus-visible, .m4 .countStack:focus-visible { outline: none; }
+.railBare { position: relative; height: 160px; margin-top: 18px; }
+.railBare::before { content: ""; position: absolute; left: 0; right: 0; top: 44px; height: 1px; background: var(--m4-edge-soft); }
+/* The no-plan page: the same question, on its own. */
+.fdSolo { max-width: 652px; padding: 105px 0 64px; }
+.fdSolo .fdSoon { margin: 20px 0 0; }
+
+.countIn { position: relative; display: inline-block; }
+.countInGhost { visibility: hidden; }
+.countInLive { position: absolute; left: 0; top: 0; }
+.railDraw { transform-origin: left; animation: m4grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s backwards; }
+@keyframes m4mark { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+@keyframes m4rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.markIn { transform-origin: 14px var(--y); animation: m4mark 0.18s ease-out 0.9s backwards; }
+.markAdd { transform-origin: 14px var(--y); animation: m4mark 0.18s ease-out backwards; }
+.vrowIn { animation: m4rise 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) 0.9s backwards; }
+.vrowAdd { animation: m4rise 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+/* Where a new date went: a quiet light behind it, which fades. */
+.markAdd::after, .vrowAdd::after { content: ""; position: absolute; z-index: -1; opacity: 0; background: var(--m4-accent-soft); animation: m4fresh 1.9s ease-out 0.15s; pointer-events: none; }
+.markAdd, .vrowAdd { isolation: isolate; }
+.markAdd::after { left: -18px; top: calc(var(--y) - 32px); width: 64px; height: 64px; border-radius: 50%; }
+.vrowAdd::after { inset: 0 -10px 4px; border-radius: 14px; }
+@keyframes m4fresh { 0% { opacity: 0; } 20% { opacity: 1; } 60% { opacity: 1; } 100% { opacity: 0; } }
+.sugIn { animation: m4rise 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) 1s backwards; }
+
+.sug { margin: 0 0 28px; }
+/* The heading sits level with the label beside it. */
+.stage .sug { margin-top: -14px; }
+.sugHead { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; }
+.sugTitle { margin: 0; font-size: 15px; line-height: 22px; font-weight: 400; color: var(--m4-ink-2); }
+.sugList { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 0; padding: 0; list-style: none; }
+.m4 .sugChip { gap: 8px; height: 44px; padding: 0 16px 0 12px; }
+.sugChip[aria-disabled="true"] { cursor: default; opacity: 0.6; }
+.sugDate { color: var(--m4-ink-3); }
+.sugError { margin: 10px 0 0; font-size: 13px; line-height: 18px; color: var(--m4-error); }
+
+.m4 .stack .fdSet { margin: 12px 0 0; }
+.stack .sug { margin: 28px 0 0; }
+.stack .sugList { display: block; margin-top: 4px; border-bottom: 1px solid var(--m4-line); }
+.m4 .stack .sugChip { width: 100%; height: auto; min-height: 52px; padding: 0 2px; border: 0; border-top: 1px solid var(--m4-line); border-radius: 0; background: none; font-size: 16px; line-height: 22px; white-space: normal; text-align: left; }
+.stack .sugDate { margin-left: auto; padding-left: 12px; font-size: 14px; white-space: nowrap; }
+
+/* "Add a date" lives in the header beside the line, and under the count on a phone. */
+.m4 .addBlock { margin-top: 24px; }
 @container m4 (max-width: 960px) {
+  .addHead { display: none; }
   .stage { display: none; }
   .stack { display: block; }
+  .ask { display: block; min-height: 0; max-width: 680px; margin: 0 auto; padding: 28px 0 40px; }
+  .askPanel { display: none; }
+  .fdQ { font-size: clamp(40px, 4.6vw, 64px); }
+  .fdQLong { font-size: clamp(40px, 3.6vw, 64px); }
+  .fdSolo { margin: 0 auto; max-width: 680px; padding-top: 93px; }
+}
+/* Phone: the question as a line of its own, then a full-width field and button. */
+@container m4 (max-width: 600px) {
+  .askName { margin-top: 8px; font-size: 40px; line-height: 1.12; color: var(--m4-ink); }
+  .askNameLong { font-size: 30px; }
+  .fd { margin-top: 20px; }
+  .fdQ, .fdQLong { margin-left: 0; font-size: 30px; line-height: 36px; letter-spacing: -0.035em; }
+  .fdForm { gap: 12px; }
+  .fdForm .field { flex-basis: 100%; height: 48px; }
+  .m4 .fdGo { flex: 1 1 100%; height: 48px; font-size: 16px; }
 }
 @media (max-width: 640px) {
+  .dialogHead { height: 64px; padding: 0 10px 0 20px; }
+  .allList, .offLine ul { grid-template-columns: minmax(0, 1fr); }
+  .allList { grid-auto-flow: row; grid-template-rows: none !important; padding: 4px 20px 24px; }
+  .allRow { grid-template-columns: 92px minmax(0, 1fr) auto; }
+  .offLine { padding: 24px 20px 0; }
+  .m4 .putBack { height: 44px; }
+  .ownerOff { min-height: 44px; font-size: 14px; }
   .m4 { padding: 0 20px; }
   .header { flex-wrap: wrap; padding: 10px 0; }
   .headerRight { gap: 6px; width: 100%; flex-wrap: nowrap; justify-content: flex-start; }
@@ -297,15 +431,19 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pulse, .menu, .barFill, .railDone { animation: none; }
-  .m4 * { transition: none !important; }
+  .pulse, .menu, .barFill, .railDone, .railDraw, .markIn, .markAdd, .vrowIn, .vrowAdd, .sugIn { animation: none; }
+  .markAdd::after, .vrowAdd::after { animation: none; }
+  .m4 *, .m4Sheet * { transition: none !important; }
 }
 @media (forced-colors: active) {
   .rail { background: none; border-top: 1px solid CanvasText; }
+  .railBare::before { background: none; border-top: 1px solid CanvasText; }
   .railDone { background: none; border-top: 2px solid Highlight; }
   .vline { background: none; border-left: 1px solid CanvasText; }
   .vlineDone { background: none; border-left: 2px solid Highlight; }
   .dotDone, .dotPassed, .dotTodo, .dotFy, .dotFinal, .dotNext { border: 1.5px solid CanvasText; }
   .barFill { forced-color-adjust: none; background: Highlight; }
   .tagNext, .tagFy { border: 1px solid CanvasText; }
+  /* Shadows are dropped here, so the one ring becomes an outline. */
+  .field:has(> input:focus) { outline: 2px solid Highlight; outline-offset: 2px; }
 }

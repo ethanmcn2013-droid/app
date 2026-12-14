@@ -2,7 +2,7 @@
  * Loading blocks for the shared page, placed on Master 4's own grid
  * (m4.module.css). Chip-coloured, a slow breath, still under reduced motion.
  */
-.block { display: block; border-radius: 8px; background: var(--m4-chip); animation: breathe 1.6s ease-in-out infinite; }
+.block { display: block; border-radius: 8px; background: var(--m4-chip, var(--m4-hover)); animation: breathe 1.6s ease-in-out infinite; }
 .pill { width: 112px; height: 40px; border-radius: 999px; }
 .label { width: 168px; height: 12px; border-radius: 6px; }
 .title { width: min(100%, 460px); height: 56px; margin-top: 16px; }
@@ -23,3 +23,5 @@
 @keyframes breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) { .block { animation: none; } }
 @media (forced-colors: active) { .block { border: 1px solid CanvasText; } }
+
+.tabs { width: min(100%, 300px); height: 44px; border-radius: 12px; }

@@ -121,9 +121,10 @@ test("the ledger registers all Timeline SQL files with receipt and journal parit
     "0000_timeline_baseline",
     "0001_suite_project_bindings",
     "0002_master3_presentation",
+    "0003_live_share_photos",
   ]);
   assert.equal(context.baseline.id, "0000_timeline_baseline");
-  assert.deepEqual(context.forward.map((entry) => entry.id), ["0001_suite_project_bindings", "0002_master3_presentation"]);
+  assert.deepEqual(context.forward.map((entry) => entry.id), ["0001_suite_project_bindings", "0002_master3_presentation", "0003_live_share_photos"]);
   assert.equal(context.ledger.databaseLedgerTable, "signal_timeline_schema_migrations");
   assert.equal(context.ledger.legacyDrizzleTable, "__drizzle_migrations");
 });
@@ -140,8 +141,8 @@ test("a tampered Timeline migration fails the content-addressed contract", () =>
 
 test("a fresh database applies the baseline plus forwards and reruns as a no-op", async () => withClient(async (client) => {
   const first = await runTimelineMigrations({ client, context, releaseSha: "test-release", now: () => 1_786_600_000_000 });
-  assert.deepEqual(first.applied, ["0000_timeline_baseline", "0001_suite_project_bindings", "0002_master3_presentation"]);
-  assert.equal(first.proofs.length, 37);
+  assert.deepEqual(first.applied, ["0000_timeline_baseline", "0001_suite_project_bindings", "0002_master3_presentation", "0003_live_share_photos"]);
+  assert.equal(first.proofs.length, 57);
 
   const second = await runTimelineMigrations({ client, context, releaseSha: "test-release" });
   assert.deepEqual(second, { status: "no-op", applied: [] });
@@ -202,7 +203,7 @@ test("adoption registers the observed fingerprint, is idempotent, and unlocks fo
       environment: "development",
       releaseSha: "forward-release",
     });
-    assert.deepEqual(forward.applied, ["0001_suite_project_bindings", "0002_master3_presentation"]);
+    assert.deepEqual(forward.applied, ["0001_suite_project_bindings", "0002_master3_presentation", "0003_live_share_photos"]);
     assert.equal((await timelineMigrationStatus({ client, context })).state, "current");
 
     // Second run of the forward migration proves no-op (plan §12 step 8).
@@ -347,10 +348,10 @@ test("dry run writes nothing to the target and rehearses on a copy", async () =>
     const dry = await dryRunTimelineMigrations({ client, context, databaseUrl, environment: "development" });
 
     assert.equal(dry.status, "would-apply");
-    assert.deepEqual(dry.wouldApply.map((entry) => entry.id), ["0001_suite_project_bindings", "0002_master3_presentation"]);
+    assert.deepEqual(dry.wouldApply.map((entry) => entry.id), ["0001_suite_project_bindings", "0002_master3_presentation", "0003_live_share_photos"]);
     assert.equal(dry.wouldApply[0].statements, 5);
     assert.equal(dry.rehearsal.status, "passed");
-    assert.deepEqual(dry.rehearsal.applied, ["0001_suite_project_bindings", "0002_master3_presentation"]);
+    assert.deepEqual(dry.rehearsal.applied, ["0001_suite_project_bindings", "0002_master3_presentation", "0003_live_share_photos"]);
     assert.equal(dry.rehearsal.secondRun, "no-op");
     assert.match(dry.rehearsal.databaseSha256, /^[a-f0-9]{64}$/);
 
@@ -474,4 +475,61 @@ test("the binding table refuses the states and shapes the plan forbids", async (
     sql: "INSERT INTO timeline_source_sync_state (tasks_workspace_id, timeline_workspace_slug, timeline_slug) VALUES (?, ?, ?)",
     args: ["ws_unbound", "glenmara-house", "plan"],
   }), /FOREIGN KEY/i);
+}));
+
+test("0003 changes no existing table and no existing row", async () => withClient(async (client) => {
+  const before = { ...context, entries: context.entries.slice(0, 3), forward: context.forward.slice(0, 2) };
+  await runTimelineMigrations({ client, context: before, releaseSha: "test-release" });
+  await client.executeMultiple(`
+    INSERT INTO timeline_publications (id, workspace_slug, source_workspace_id, source_digest, label, audience_kind, timezone, state)
+      VALUES ('page', 'glenmara-house', 'ws_project_a', 'digest', 'The plan', 'couple', 'Europe/Dublin', 'published');
+    INSERT INTO timeline_publication_items (public_id, publication_id, title, calendar_date, state, source_relation, source_digest)
+      VALUES ('item', 'page', 'Reply by', '2030-08-06', 'next', 'node', 'digest');
+    INSERT INTO audience_shares (id, publication_id, token_hash) VALUES ('share', 'page', 'hash');
+  `);
+  const ledgerTable = context.ledger.databaseLedgerTable;
+  const read = async () => {
+    const objects = (await client.execute(
+      "SELECT name, type, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY name",
+    )).rows.map((row) => ({ ...row }));
+    const rows = {};
+    for (const { name, type } of objects) {
+      if (type === "table" && name !== ledgerTable) {
+        rows[name] = (await client.execute(`SELECT * FROM "${name}"`)).rows.map((row) => ({ ...row }));
+      }
+    }
+    return { objects, rows };
+  };
+  const old = await read();
+  const result = await runTimelineMigrations({ client, context, releaseSha: "test-release" });
+  assert.deepEqual(result.applied, ["0003_live_share_photos"]);
+
+  const now = await read();
+  const names = new Set(old.objects.map((object) => object.name));
+  assert.deepEqual(now.objects.filter((object) => names.has(object.name)), old.objects);
+  for (const [name, rows] of Object.entries(old.rows)) assert.deepEqual(now.rows[name], rows, name);
+  assert.deepEqual(now.objects.filter((object) => !names.has(object.name)).map((object) => object.name), [
+    "idx_timeline_date_photos_cleanup",
+    "idx_timeline_date_photos_plan",
+    "idx_timeline_guest_news_publication",
+    "timeline_date_photos",
+    "timeline_guest_news",
+    "timeline_share_links",
+    "uq_timeline_date_photos_ready",
+    "uq_timeline_guest_news_open",
+  ]);
+}));
+
+test("rows in the 0003 tables are not read as production drift", async () => withClient(async (client) => {
+  await runTimelineMigrations({ client, context, releaseSha: "test-release" });
+  await client.executeMultiple(`
+    INSERT INTO timeline_publications (id, workspace_slug, source_workspace_id, source_digest, label, audience_kind, timezone)
+      VALUES ('page', 'glenmara-house', 'ws_project_a', 'digest', 'The plan', 'couple', 'Europe/Dublin');
+    INSERT INTO audience_shares (id, publication_id, token_hash) VALUES ('share', 'page', 'hash');
+    INSERT INTO timeline_share_links (share_id, sealed_token) VALUES ('share', 'sealed');
+    INSERT INTO timeline_guest_news (id, publication_id, node_id, kind, title) VALUES ('news', 'page', 'node', 'date', 'Reply by');
+    INSERT INTO timeline_date_photos (id, workspace_slug, project_slug, node_id) VALUES ('photo', 'glenmara-house', 'plan', 'node');
+  `);
+  assert.equal((await timelineMigrationStatus({ client, context })).state, "current");
+  assert.deepEqual(await runTimelineMigrations({ client, context }), { status: "no-op", applied: [] });
 }));

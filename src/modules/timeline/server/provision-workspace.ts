@@ -591,3 +591,16 @@ async function ensureBoundProject(
   );
   return DEFAULT_PROJECT_SLUG;
 }
+
+/**
+ * The plan a Project's dates live on: the one child bound to this Tasks
+ * Project, made if the Timeline has none. Null when every child belongs to
+ * another Project. Safe to call again; it never makes a second one.
+ */
+export async function ensurePrimaryPlan(
+  workspaceSlug: string,
+  sourceTasksWorkspaceId: string,
+  authority: ProjectBindingAuthority,
+): Promise<string | null> {
+  return ensureBoundProject(workspaceSlug, sourceTasksWorkspaceId, authority);
+}

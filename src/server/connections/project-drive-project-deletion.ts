@@ -21,6 +21,12 @@ import {
 } from "@/server/db/schema";
 import * as schema from "@/server/db/schema";
 import { deleteProjectRowsInTransaction } from "@/server/projects/project-deletion-rows";
+import {
+  runTimelineErasures,
+  stageTimelineErasure,
+  type ProjectTimelinePort,
+} from "@/server/projects/project-timeline-erasure";
+import { opLog, safeError } from "@/server/operational-log";
 import { assertProjectDriveSubfoldersSettled } from "./project-drive-subfolders-lifecycle";
 import { createNativeByteCleanupService } from "@/server/attachments/native-byte-cleanup";
 import {
@@ -50,6 +56,8 @@ const RETRY_AFTER_MS = 1_000;
 export type ProjectDriveProjectDeletionDependencies = Readonly<{
   database: ProjectDeletionDb;
   revokeExactGrant: (receipt: ExactDriveGrantReceipt) => Promise<void>;
+  /** The Project's Timeline, in its own database. */
+  timeline: ProjectTimelinePort;
   randomOperationId?: () => string;
   leaseDurationMs?: number;
   deleteStoredBytes?: (storedPath: string) => Promise<void>;
@@ -69,6 +77,7 @@ export class ProjectDriveProjectDeletionError extends Error {
     | "account-erasure-in-progress"
     | "drive-work-in-progress"
     | "receipt-conflict"
+    | "timeline-unavailable"
     | "upload-in-progress"
     | "workspace-not-found";
 
@@ -79,7 +88,9 @@ export class ProjectDriveProjectDeletionError extends Error {
       "drive-work-in-progress":
         "This board’s Drive access is still being updated. Try again when it finishes.",
       "receipt-conflict":
-        "This board changed while deletion was finishing. Its Google Drive access may already have changed; try deleting it again.",
+        "This board changed while deletion was finishing. Its Google Drive access and shared timeline link may already be off; try deleting it again.",
+      "timeline-unavailable":
+        "This project’s shared timeline link could not be switched off, so the project was not deleted. Try again.",
       "upload-in-progress":
         "Finish or recover this board’s Drive upload before deleting it.",
       "workspace-not-found": "Workspace not found.",
@@ -748,6 +759,7 @@ async function finishDeletion(
   Readonly<{
     result: ProjectDriveProjectDeletionResult;
     nativeByteCleanupReceiptKeys: readonly string[];
+    timelineErasureKey: string;
   }>
 > {
   return deps.database.transaction(
@@ -790,6 +802,10 @@ async function finishDeletion(
           transaction,
           prepared.workspaceId,
         );
+      const timelineErasureKey = await stageTimelineErasure(
+        transaction,
+        prepared.workspaceId,
+      );
       const deleted = await transaction
         .delete(workspaces)
         .where(eq(workspaces.id, prepared.workspaceId))
@@ -808,6 +824,7 @@ async function finishDeletion(
           ).size,
         }),
         nativeByteCleanupReceiptKeys,
+        timelineErasureKey,
       });
     },
     { behavior: "immediate" },
@@ -823,6 +840,10 @@ async function finishDeletion(
  * intent and exact permission snapshot. It then performs only idempotent
  * named-user permission DELETEs outside any database writer transaction before
  * atomically re-proving the snapshot and removing local rows.
+ *
+ * The Timeline is a second database. Its links are switched off just before
+ * the final transaction, which leaves a receipt to erase the rest; see
+ * `project-timeline-erasure.ts`.
  */
 export function createProjectDriveProjectDeletionService(
   deps: ProjectDriveProjectDeletionDependencies,
@@ -853,6 +874,18 @@ export function createProjectDriveProjectDeletionService(
       }
 
       try {
+        // Last before the point of no return: if a link might still work, the
+        // Project stays and the same deletion can be tried again.
+        await deps.timeline.withdraw(workspaceId);
+      } catch (error) {
+        opLog("error", "timeline-project-erasure", "project kept because its timeline could not be withdrawn", {
+          error: safeError(error),
+        });
+        await scheduleRetry(deps, prepared, "provider_unavailable");
+        throw new ProjectDriveProjectDeletionError("timeline-unavailable");
+      }
+
+      try {
         const finished = await finishDeletion(deps, prepared);
         // The transaction above persisted one exact, Project-independent
         // receipt per Signal-owned locator before attachment rows disappeared.
@@ -877,6 +910,11 @@ export function createProjectDriveProjectDeletionService(
             ),
           })
           .catch(() => undefined);
+        // As above: the Project is gone, so a failure here only leaves the
+        // receipt for the daily job. Every link is already off.
+        await runTimelineErasures(deps, {
+          keys: [finished.timelineErasureKey],
+        }).catch(() => undefined);
         return finished.result;
       } catch (error) {
         if (

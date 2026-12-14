@@ -46,3 +46,12 @@ test('primary date binds its real public milestone before last-date inference; e
  const d=dto([{publicId:'main',title:'Real main milestone',date:'2026-07-01',state:'next'},{publicId:'extra',title:'Published brunch',date:'2026-07-02',state:'later'}],{presentation:{},primaryDate:{label:'Primary label',date:'2026-07-01'}});assert.deepEqual(buildMaster3CalendarEvents(d).map(e=>e.publicId),['main','extra']);assert.equal(buildMaster3CalendarEvents(d)[0].title,'Real main milestone');
  const blocked={...d,sections:[{state:'next' as const,label:'Next',items:[...d.sections[0].items,{publicId:'undated-final',title:'Final date to follow',state:'later' as const,presentation:{final:true}}]}]};assert.equal(buildMaster3CalendarEvents(blocked).length,0);
 });
+
+test('with the wedding day hidden, the last date left keeps its own name and never takes the venue',()=>{
+ const presentation={eventTitle:'Mara and Finn’s wedding',place:'Public venue',address:'Approved place',locationConsent:true};
+ const items=[{publicId:'cake',title:'Cake tasting',date:'2026-08-12',state:'next' as const}];
+ const [event]=buildMaster3CalendarEvents(dto(items,{audienceKind:'couple',presentation}));
+ assert.equal(event.title,'Cake tasting');assert.equal(event.location,undefined);
+ const [day]=buildMaster3CalendarEvents(dto(items,{audienceKind:'couple',presentation,primaryDate:{label:'The day',date:'2026-08-12'}}));
+ assert.equal(day.title,'Mara and Finn’s wedding');assert.equal(day.location,'Public venue, Approved place');
+});

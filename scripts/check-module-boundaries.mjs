@@ -187,6 +187,28 @@ const MODULE_GDPR_IMPORT = {
 const PROJECT_RECOVERY_HOST = path.join(srcDir, "server", "project-recovery.ts");
 const PROJECT_RECOVERY_IMPORT = "@/modules/timeline/server/project-recovery";
 
+// Exact host composition for a Project's dates on the Project page and Home.
+// The port is read-only and owner-only, and returns titles and days: no
+// notes, places, publications or writer.
+const PROJECT_DATES_HOST = path.join(srcDir, "server", "projects", "project-dates.ts");
+const PROJECT_DATES_IMPORT = "@/modules/timeline/server/dates-port";
+
+// Exact host composition for deleting a Project, which takes its Timeline with
+// it. The port switches off links and erases; it returns no content and has no
+// other writer. The host runs it only as part of the primary owner's proven
+// delete, or to finish one from the receipt that delete left.
+const PROJECT_TIMELINE_ERASURE_HOST = path.join(srcDir, "server", "projects", "project-timeline-erasure.ts");
+const PROJECT_TIMELINE_ERASURE_IMPORT = "@/modules/timeline/server/project-erasure";
+
+// Exact host composition for the owner's photo requests. A file upload cannot
+// be a page, so these two routes sit under /api; the port checks the signed-in
+// owner on every call and is the only Timeline file they may reach.
+const TIMELINE_PHOTO_HOSTS = new Set([
+  path.join(srcDir, "app", "api", "timeline", "photos", "route.ts"),
+  path.join(srcDir, "app", "api", "timeline", "photos", "[photoId]", "[size]", "route.ts"),
+]);
+const TIMELINE_PHOTO_IMPORT = "@/modules/timeline/server/photo-http";
+
 // Collect all source files outside each module to check their imports.
 const allSrcFiles = walk(srcDir);
 
@@ -242,6 +264,10 @@ for (const mod of MODULES) {
 
       const isProjectRecoveryBridge = mod === "timeline" &&
         file === PROJECT_RECOVERY_HOST && imp === PROJECT_RECOVERY_IMPORT;
+      const isProjectDatesBridge = mod === "timeline" &&
+        file === PROJECT_DATES_HOST && imp === PROJECT_DATES_IMPORT;
+      const isProjectTimelineErasureBridge = mod === "timeline" &&
+        file === PROJECT_TIMELINE_ERASURE_HOST && imp === PROJECT_TIMELINE_ERASURE_IMPORT;
       // Public guest HTTP hosts may compose only the dedicated guest port.
       // A neighboring API route or an internal writer is not admitted.
       const isTimelineGuestHost = mod === "timeline" && (
@@ -249,7 +275,10 @@ for (const mod of MODULES) {
         file === path.join(srcDir, "app", "api", "timeline", "reminders", "route.ts")
       ) && imp === "@/modules/timeline/server/guest-http";
 
-      if (!inAllowedDir && !isGdprOrchestratorForThisModule && !isProjectRecoveryBridge && !isTimelineGuestHost) {
+      const isTimelinePhotoHost = mod === "timeline" &&
+        TIMELINE_PHOTO_HOSTS.has(file) && imp === TIMELINE_PHOTO_IMPORT;
+
+      if (!inAllowedDir && !isGdprOrchestratorForThisModule && !isProjectRecoveryBridge && !isProjectDatesBridge && !isProjectTimelineErasureBridge && !isTimelineGuestHost && !isTimelinePhotoHost) {
         failures.push(
           `[rule-2] ${rel(file)}: imports from src/modules/${mod} but is not ` +
             `inside src/app/app/${segment}/ or src/modules/${mod}/. ` +

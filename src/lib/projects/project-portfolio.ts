@@ -67,6 +67,11 @@ export type PortfolioRow = Readonly<{
   milestones: readonly PortfolioMilestone[];
   /** Dated milestones beyond the per-row cap, counted not drawn. */
   milestoneOverflow: number;
+  /**
+   * Dates not done whose day is behind today, counted over the whole list and
+   * not only the ones drawn. Absent when the caller gave no today.
+   */
+  lateDates?: number;
   /** The Timeline plan this Project opens into, when known. */
   timelineName: string | null;
   /** Opens this Project's timeline. Null for samples and blocked rows. */
@@ -147,8 +152,11 @@ export function assemblePortfolioRows(
     milestones: ReadonlyMap<string, readonly PortfolioMilestone[]>;
     timelineNames?: ReadonlyMap<string, string>;
     statsAvailable: boolean;
+    /** `YYYY-MM-DD` in the reader's zone. With it each row counts its late dates. */
+    today?: string;
   }>,
 ): PortfolioRow[] {
+  const today = isIsoDay(facts.today) ? facts.today.slice(0, 10) : null;
   return catalog.map((entry) => {
     const stats = facts.stats.get(entry.id);
     const status = stats?.status ?? null;
@@ -167,6 +175,7 @@ export function assemblePortfolioRows(
       statsKnown: facts.statsAvailable && stats !== undefined,
       milestones: dated.slice(0, MILESTONES_PER_ROW),
       milestoneOverflow: Math.max(0, dated.length - MILESTONES_PER_ROW),
+      ...(today ? { lateDates: dated.filter((m) => !m.done && m.date.slice(0, 10) < today).length } : {}),
       timelineName: facts.timelineNames?.get(entry.id) ?? null,
       href: openable ? portfolioRowHref(entry.id) : null,
       overviewHref: `${PROJECT_PAGE_PATH}?${new URLSearchParams({ workspaceId: entry.id }).toString()}`,
@@ -519,7 +528,7 @@ export function rowMetaLine(row: PortfolioRow, todayIso: string): string {
 /**
  * The row's full accessible name, one sentence a screen reader can read
  * whole: "Kavanagh wedding, at risk, 40% done, target 12 November, 2 tasks
- * late, next milestone Final fitting on 4 October".
+ * late, next date Final fitting on 4 October".
  */
 export function rowAccessibleLabel(row: PortfolioRow, todayIso: string): string {
   const parts = [row.name, projectStatusOption(row.status).label.toLowerCase()];
@@ -541,7 +550,7 @@ export function rowAccessibleLabel(row: PortfolioRow, todayIso: string): string 
   }
   if (row.overdue > 0) parts.push(row.overdue === 1 ? "1 task late" : `${row.overdue} tasks late`);
   const next = nextMilestone(row, todayIso);
-  if (next) parts.push(`next milestone ${next.title} on ${formatLongDay(next.date, todayIso)}`);
+  if (next) parts.push(`next date ${next.title} on ${formatLongDay(next.date, todayIso)}`);
   if (!row.selectable) parts.push(row.blockedReason ?? "cannot be opened from here");
   return parts.join(", ");
 }

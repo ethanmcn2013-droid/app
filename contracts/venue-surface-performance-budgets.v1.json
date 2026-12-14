@@ -5,6 +5,7 @@
   "setOn": "2026-08-03",
   "setBy": "E08.10",
   "imageRoot": "public",
+  "demoPhotoRoot": "public/demo/mara-finn",
   "note": "Budgets for the venue-sponsored surfaces that live in this repo: the couple workspace (/app/**), the public artifact (/p/[slug], /s, /share, /embed) and Timeline images. The venue portal budget lives in the studio repo's copy of this contract. Every ceiling has a measured basis from a real production build and should be ratcheted down. A raise requires a recorded founder or delegated programme decision with its reason and scope; it is never an unrecorded edit.",
   "measured": {
     "shared_runtime": {
@@ -58,6 +59,17 @@
         "expected": true,
         "reason": "app/public contains five SVGs and one directory and no raster image at all, verified 2026-08-03. Declared so the checker prints 'no data (declared)' rather than 'ok'. An earlier version of this contract described the same fact as 'no image exceeds 200 KB', which is true of an empty set and reads as a passing measurement. That is the failure this declaration exists to prevent."
       }
+    },
+    "demo_photos": {
+      "unit": "KB",
+      "budget": 850,
+      "ceiling": 850,
+      "surfaces": [
+        "timeline_images"
+      ],
+      "what": "The heaviest photograph in demoPhotoRoot: the invented sample wedding's photos, which only the demo loads.",
+      "budgetBasis": "Founder decision, 2026-12-14, asked when the first set breached the 200 KB repo_images ceiling: 'no need to compress the images. We want high quality, high fidelity images for this.' Scoped to this one folder; repo_images keeps its 200 KB for everything else in public.",
+      "ceilingBasis": "Measured 832 KB on 2026-12-14 for the venue photo at its full 1536 by 1024 size, WebP quality 95. The other seven are 213 to 530 KB."
     }
   },
   "unmeasured": [

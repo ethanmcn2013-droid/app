@@ -222,8 +222,8 @@ test("publishing is refused on an archived Project, and revoke does not come thr
     { kind: "tasks", sourceWorkspaceId: ACTIVE_PROJECT },
   );
 
-  // And the refusal reaches exactly the three minting actions. Revoke and
-  // unpublish must not route through this function — an owner has to be able
+  // And the refusal reaches every action that can mint a link or keep one
+  // alive. Turning sharing off must not: an owner has to be able
   // to switch a leaked link off whatever state the Project is in.
   const actions = readRepositoryFile("src/modules/timeline/server/actions/audience-timeline.ts");
   const bodyOf = (name: string) => {
@@ -232,9 +232,10 @@ test("publishing is refused on an archived Project, and revoke does not come thr
     return actions.slice(start, actions.indexOf("\nexport ", start + 1));
   };
   for (const minting of [
-    "createAudiencePublicationAction",
-    "publishAudiencePublicationAction",
-    "rotateAudienceShareAction",
+    "sharePlanAction",
+    "copyShareLinkAction",
+    "newShareLinkAction",
+    "setShareLinkEndAction",
   ]) {
     assert.match(
       bodyOf(minting),
@@ -243,8 +244,8 @@ test("publishing is refused on an archived Project, and revoke does not come thr
     );
   }
   for (const reachable of [
-    "revokeAudienceShareAction",
     "unpublishAudiencePublicationAction",
+    "turnOffSharingAction",
   ]) {
     assert.ok(
       !bodyOf(reachable).includes("withFreshAudienceMutationAuthority("),
@@ -280,35 +281,45 @@ test("the curation actions refuse a proved archive and the page stops offering e
     "only a PROVED archive refuses; an unreachable Tasks database does not",
   );
 
-  // v3: one plan surface, no modes. The page is still the label on the
-  // refusal: a proved archive gets no edit, add, drag or keys, no publish,
-  // and keeps "switch every link off".
+  // One plan page, no modes. The page is still the label on the refusal: a
+  // proved archive gets no edit, add or keys, no publish, and keeps both
+  // "Just for you" and "switch every link off".
   const page = readRepositoryFile("src/modules/timeline/app/plan/[projectSlug]/page.tsx");
-  assert.match(
-    page,
-    /const openFirstPanel = !archived && requested\.mode === "edit";/,
-    "`?mode=edit` is not a permission",
-  );
-  assert.match(page, /canPublish=\{!archived\}/, "publishing is disabled while archived");
-  assert.match(page, /autoSync=\{!archived && !isDemoMode\(\)\}/, "an archived Project does not refresh from Tasks");
+  assert.doesNotMatch(page, /requested\.mode|searchParams[^;]*\bmode\b/, "`?mode=edit` is not a permission: the page never reads it");
+  assert.match(page, /canEdit: !archived && owns,/, "nothing can be changed while archived");
+  assert.match(page, /canHide: owns,/, "taking a date away from guests is never gated on archive state");
+  assert.match(page, /healBigDay: !archived && owns && !isDemoMode\(\) \? bigDayKind : null,/);
+  assert.match(page, /canPublish: !archived,/, "publishing is disabled while archived");
+  assert.match(page, /autoSync: !archived && !isDemoMode\(\),/, "an archived Project does not refresh from Tasks");
+  const ownerView = readRepositoryFile("src/modules/timeline/app/plan/[projectSlug]/_components/m4-owner-view.tsx");
+  assert.match(ownerView, /const canChange = dates\.canEdit;/, "every edit path keys off one flag");
+  assert.match(ownerView, /onAddDate=\{canChange \? card\.openAdd : null\}/);
+  assert.match(ownerView, /onPutBack: canChange \? card\.putBack : null/);
+  assert.match(ownerView, /\}, canChange && card\.openId === null && !card\.adding && !open\);/, "the N key refuses too");
+  const dateCard = readRepositoryFile("src/modules/timeline/components/m4/m4-date-card.tsx");
+  assert.match(dateCard, /const edit = plan\.canEdit;/);
+  assert.match(dateCard, /\{edit \? <button[^>]*onClick=\{open\.remove\}/, "no Remove while archived");
+  assert.match(dateCard, /plan\.canHide \? <WhoSeesIt visible=\{open\.visible\} shared=\{shared\} canShow=\{edit\}/, "hide only, never show");
   assert.ok(
     !/canRevoke/.test(page),
     "revoke is never gated on archive state, so there is no prop for it",
   );
 
-  const surface = readRepositoryFile(
-    "src/modules/timeline/app/plan/[projectSlug]/_components/v3/plan-surface.tsx",
-  );
-  assert.match(surface, /const canEdit = !archived;/, "every edit path keys off one flag");
-  // Keys, add and drag all refuse without it.
-  assert.match(surface, /if \(!canEdit \|\| !activeNode\) return;/);
-  assert.match(surface, /canDrag=\{canEdit && !phone\}/);
-  const sheet = readRepositoryFile(
-    "src/modules/timeline/app/plan/[projectSlug]/_components/v3/share-sheet.tsx",
-  );
-  // Minting is withdrawn when archived; switching links off is not gated.
-  assert.match(sheet, /\{canPublish \? \([\s\S]*?<form action=\{rotateAction\}[\s\S]*?<form action=\{publication\.state === "published" \? rotateAction : publishAction\}/);
-  const revoke = sheet.indexOf("<form action={revokeAction}>");
-  assert.ok(revoke !== -1, "switch every link off stays reachable");
-  assert.ok(!/canPublish/.test(sheet.slice(sheet.lastIndexOf("{publication.state === \"published\" ? (", revoke), revoke)));
+  const sheet = readRepositoryFile("src/modules/timeline/components/share/share-sheet.tsx");
+  // Sharing, a new link and an update are withdrawn when archived; switching links off is not gated.
+  assert.match(sheet, /\{canPublish \? <button[^>]*data-share-asks="new"/, "no new link while archived");
+  assert.match(sheet, /\} else if \(canManage && canPublish && !paused && /, "no Share while archived");
+  assert.match(sheet, /\{canPublish \? \(\s*<button[^>]*onClick=\{\(\) => void sharing\.update\(\)\}/, "no update while archived");
+  assert.equal(sheet.match(/sharing\.(?:turnOn|update)\(/g)?.length, 2, "each is pressed from one place only");
+  assert.match(sheet, /\} else if \(canManage && shared\) \{/, "the quiet row is not gated on archive state");
+  assert.match(sheet, /: null\}\n\s*<button[^>]*data-share-asks="off"/, "turning sharing off stays reachable");
+  assert.match(sheet, /\{canManage && sharing\.olderLinks\.length > 0 \? \(/, "older links can always be turned off");
+  const older = sheet.slice(sheet.indexOf("sharing.olderLinks.length > 0"));
+  assert.ok(older.includes("data-share-asks={`older-") && !/canPublish|paused/.test(older));
+  assert.match(sheet, /disabled=\{!row\.visible && !dates\.canShow\}/, "hide only, never show");
+  assert.match(ownerView, /canShow: canChange,/);
+  // A date just made private can never go out: Share waits for every switch first.
+  const share = readRepositoryFile("src/modules/timeline/components/share/use-share.ts");
+  const settled = share.indexOf("if (!(await settled())) return");
+  assert.ok(settled !== -1 && settled < share.indexOf("await sharePlanAction("));
 });

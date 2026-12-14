@@ -6,6 +6,8 @@ import type { GuestTimelineServices } from "../../lib/master3-calendar";
 import { TimelineFollow, TimelineFollowAction } from "../../components/artifact/timeline-follow";
 import { M4Brand, M4Timeline } from "@/modules/timeline/components/m4/m4-timeline";
 import type { M4Options } from "@/modules/timeline/components/m4/m4-model";
+import { guestPhotos, type M4Photo } from "@/modules/timeline/components/m4/m4-photo-model";
+import { followerPhotoUrl, guestPhotoUrl } from "@/modules/timeline/lib/date-photo";
 import styles from "@/modules/timeline/components/m4/m4.module.css";
 import { PRODUCT_MARKETING_URLS } from "@/lib/product-urls";
 import { QualifiedViewTracker } from "./qualified-view-tracker";
@@ -99,11 +101,13 @@ const subscribeOrigin = () => () => {};
 const getBrowserOrigin = () => window.location.origin;
 const getServerOrigin = () => undefined;
 
-export function SharedTimelineArtifact({ timeline, shareToken, services, subscriber }: {
+export function SharedTimelineArtifact({ timeline, shareToken, services, subscriber, photoFiles }: {
   timeline: AudienceTimelineDto;
   shareToken?: string;
   services?: GuestTimelineServices | null;
-  subscriber?: { emailHint: string; unsubscribeProof: string };
+  subscriber?: { emailHint: string; unsubscribeProof: string; viewProof: string };
+  /** Review only: its photos are files that come with the app. */
+  photoFiles?: Readonly<Record<string, M4Photo>>;
 }) {
   const origin = useSyncExternalStore<string | undefined>(subscribeOrigin, getBrowserOrigin, getServerOrigin);
   // A signed subscriber URL is a personal capability and is never shareable.
@@ -112,7 +116,14 @@ export function SharedTimelineArtifact({ timeline, shareToken, services, subscri
   // A school year subscribes to the page's own feed, so changed dates reach guests.
   const feedHref = shareToken ? services?.calendar?.feedHref ?? null : null;
   const feedUrl = feedHref && origin ? new URL(feedHref, origin).href.replace(/^https?:/, "webcal:") : null;
-  const options = useMemo<M4Options>(() => ({ viewer: "guest", shareUrl: shareUrl ?? null, feedUrl }), [shareUrl, feedUrl]);
+  const viewProof = subscriber?.viewProof;
+  const photos = useMemo(
+    () => photoFiles ?? (shareToken
+      ? guestPhotos(timeline, (id, photo, size) => guestPhotoUrl(shareToken, id, photo, size))
+      : viewProof ? guestPhotos(timeline, (id, photo, size) => followerPhotoUrl(viewProof, id, photo, size)) : {}),
+    [photoFiles, shareToken, timeline, viewProof],
+  );
+  const options = useMemo<M4Options>(() => ({ viewer: "guest", shareUrl: shareUrl ?? null, feedUrl, photos }), [shareUrl, feedUrl, photos]);
   const renderFollow = shareToken
     ? () => <TimelineFollow variant="m4" shareToken={shareToken} timeline={timeline} />
     : subscriber

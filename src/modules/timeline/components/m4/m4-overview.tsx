@@ -1,6 +1,6 @@
 /**
  * All timelines, in Master 4's language: one row per plan, grouped by
- * Project, each with its countdown, its milestones on one line and its
+ * Project, each with its countdown, its dates on one line and its
  * progress. Every figure comes from `buildM4Model`, the same function the
  * plan page uses, so a row and the page it opens always agree.
  *
@@ -14,7 +14,7 @@ import { buildM4Model, fShort, parseDay, type M4Mark, type M4Model } from "./m4-
 import { ProjectTile } from "@/components/app/portfolio/timeline-tabs";
 import styles from "./m4-overview.module.css";
 
-export type OverviewPlan = Readonly<{ key: string; href: string; dto: AudienceTimelineDto; hidden: number; undated: number }>;
+export type OverviewPlan = Readonly<{ key: string; href: string; dto: AudienceTimelineDto; hidden: number; undated: number; /** The plan has never said which date is its big day. */ noBigDay: boolean }>;
 export type OverviewProject = Readonly<{
   key: string;
   name: string;
@@ -23,6 +23,8 @@ export type OverviewProject = Readonly<{
   tileId: string;
   active: boolean;
   overviewHref: string | null;
+  /** Pages still live with no timeline left to turn them off from. */
+  stillShared?: ReactNode;
   openHref: string | null;
   plans: readonly OverviewPlan[];
 }>;
@@ -43,7 +45,7 @@ function FinalGlyph() {
 }
 
 function nextLine(model: M4Model): string {
-  if (model.empty) return model.counts.undated > 0 ? `${model.counts.undated} ${model.counts.undated === 1 ? "milestone has" : "milestones have"} no date yet` : "No milestones yet";
+  if (model.empty) return model.counts.undated > 0 ? `${model.counts.undated} ${model.counts.undated === 1 ? "item has" : "items have"} no date yet` : "No dates yet";
   if (model.after) return model.completeLine;
   const next = model.nextIndex >= 0 ? model.marks[model.nextIndex] : null;
   if (!next) return "Everything before the final date is done";
@@ -52,7 +54,7 @@ function nextLine(model: M4Model): string {
 }
 
 function PlanRow({ plan }: { plan: OverviewPlan }) {
-  const model = buildM4Model(plan.dto, { viewer: "owner", hiddenCount: plan.hidden, undatedCount: plan.undated });
+  const model = buildM4Model(plan.dto, { viewer: "owner", hiddenCount: plan.hidden, undatedCount: plan.undated, noBigDay: plan.noBigDay });
   const n = model.marks.length;
   const pos = (i: number) => (n <= 1 ? 50 : (i / (n - 1)) * 100);
   const next = model.nextIndex >= 0 ? model.marks[model.nextIndex] : null;
@@ -96,7 +98,7 @@ function PlanRow({ plan }: { plan: OverviewPlan }) {
   );
 }
 
-export function M4Overview({ projects, viewSwitch, sample }: { projects: readonly OverviewProject[]; viewSwitch: ReactNode; sample?: boolean }) {
+export function M4Overview({ projects, viewSwitch, sample, children }: { projects: readonly OverviewProject[]; viewSwitch: ReactNode; sample?: boolean; children?: ReactNode }) {
   const planCount = projects.reduce((sum, p) => sum + p.plans.length, 0);
   return (
     <div className={styles.page} data-m4-overview="">
@@ -116,7 +118,7 @@ export function M4Overview({ projects, viewSwitch, sample }: { projects: readonl
         <li><span className={styles.dot} data-kind="todo" />Still to come</li>
         <li><span className={styles.dot} data-kind="final"><FinalGlyph /></span>The day it builds to</li>
       </ul>
-      {projects.length === 0 ? <p className={styles.empty}>No timelines yet. Mark tasks as milestones in Tasks and they appear here.</p> : null}
+      {projects.length === 0 ? <p className={styles.empty}>No timelines yet. Dates from your Projects appear here.</p> : null}
       {projects.map((project) => (
         <section key={project.key} className={styles.project} aria-labelledby={`p-${project.key}`}>
           <div className={styles.projectHead}>
@@ -132,13 +134,17 @@ export function M4Overview({ projects, viewSwitch, sample }: { projects: readonl
           {project.plans.length ? (
             <ul className={styles.plans}>{project.plans.map((plan) => <PlanRow key={plan.key} plan={plan} />)}</ul>
           ) : (
-            <p className={styles.empty}>
-              No timeline in this project yet.{" "}
-              {project.openHref ? <Link href={project.openHref} className={styles.link} prefetch={false}>Start one</Link> : null}
-            </p>
+            <>
+              <p className={styles.empty}>
+                No timeline in this project yet.{" "}
+                {project.openHref ? <Link href={project.openHref} className={styles.link} prefetch={false}>Start one</Link> : null}
+              </p>
+              {project.stillShared}
+            </>
           )}
         </section>
       ))}
+      {children}
     </div>
   );
 }

@@ -8,6 +8,7 @@ import {
   type AudienceKind,
   type AudienceTimelineDto,
 } from "@/modules/timeline/lib/audience-timeline";
+import { bigDayOn, redatedBigDay } from "@/modules/timeline/lib/big-day-rows";
 import { defaultAudienceKind } from "@/modules/timeline/lib/default-audience-kind";
 import { MILESTONE_STATE_LABELS } from "@/modules/timeline/lib/vocabulary";
 import type { AudienceOwnerPublication } from "@/modules/timeline/server/audience-timeline";
@@ -78,6 +79,18 @@ type OwnerPreviewSettings = Readonly<{
   primaryDateLabel?: string | null;
   primaryDate?: string | null;
   timezone?: string;
+  /**
+   * The reader's own time zone, for "today" only. The Project page and Home
+   * take today from it, so the owner's screens agree on which dates have passed.
+   */
+  readerTimeZone?: string;
+  /**
+   * The plan's big-day row, when `primaryDate` is the Project's target date.
+   * Until that row is saved the day is drawn anyway, by the rule the Project
+   * page uses: not if the owner already has the row (hidden, moved or
+   * cancelled are their calls), and not if a shown date sits on the day.
+   */
+  bigDay?: Readonly<{ nodeId: string; title: string }>;
 }>;
 
 /**
@@ -96,7 +109,11 @@ export function ownerProjectToTimelineDto(input: {
 }): AudienceTimelineDto {
   const now = input.now ?? new Date();
   const timezone = validateIanaTimezone(input.presentationSettings?.presentation?.timezone ?? input.settings?.timezone ?? "Europe/Dublin");
-  const visible = input.nodes
+  const bigDay = input.settings?.bigDay;
+  const targetDate = input.settings?.primaryDate;
+  // A target date changed since the big-day row was saved is drawn at once, as the next save will leave it.
+  const nodes = bigDay && targetDate ? redatedBigDay(input.nodes, bigDay.nodeId, targetDate) : input.nodes;
+  const visible = nodes
     .filter((node) => !node.hidden)
     .sort((left, right) => left.sortOrder - right.sortOrder);
   const audienceKind =
@@ -117,13 +134,21 @@ export function ownerProjectToTimelineDto(input: {
   const primaryDate =
     input.settings?.primaryDate === undefined
       ? dated.at(-1) ?? null
-      : input.settings.primaryDate;
+      : bigDay && targetDate
+        ? bigDayOn(nodes, bigDay.nodeId, targetDate)
+        : input.settings.primaryDate;
   const primaryDateLabel =
     input.settings?.primaryDateLabel === undefined
       ? audienceKind === "couple"
         ? "Wedding day"
-        : "Final milestone"
+        : "Final date"
       : input.settings.primaryDateLabel;
+  const drawnBigDay =
+    bigDay && input.settings?.primaryDate &&
+    !nodes.some((node) => node.id === bigDay.nodeId) &&
+    !visible.some((node) => node.audienceState !== "cancelled" && node.targetDate === input.settings?.primaryDate)
+      ? { publicId: "owner-preview-big-day", title: bigDay.title, date: input.settings.primaryDate, state: "later" as const }
+      : null;
   const latestUpdate = visible.reduce(
     (latest, node) =>
       node.updatedAt.getTime() > latest.getTime() ? node.updatedAt : latest,
@@ -147,19 +172,20 @@ export function ownerProjectToTimelineDto(input: {
         }
       : {}),
     lastUpdatedAt: (input.settingsUpdatedAt && input.settingsUpdatedAt > latestUpdate ? input.settingsUpdatedAt : latestUpdate).toISOString(),
-    today: calendarDateInTimeZone(now, timezone),
+    today: calendarDateInTimeZone(now, input.settings?.readerTimeZone ? validateIanaTimezone(input.settings.readerTimeZone) : timezone),
     sections: AUDIENCE_ITEM_STATES.map((state) => ({
       state,
       label: MILESTONE_STATE_LABELS[state],
-      items: visible
-        .map((node, index) => ({
+      items: [
+        ...visible.map((node, index) => ({
           publicId: `owner-preview-${index + 1}`,
           ...(input.presentationSettings?.items?.[node.id] ? {presentation:input.presentationSettings.items[node.id]} : {}),
           title: node.title,
           ...(node.targetDate ? { date: node.targetDate } : {}),
           state: node.audienceState,
-        }))
-        .filter((item) => item.state === state),
+        })),
+        ...(drawnBigDay ? [drawnBigDay] : []),
+      ].filter((item) => item.state === state),
     })).filter((section) => section.items.length > 0),
   });
 }
