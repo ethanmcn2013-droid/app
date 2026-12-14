@@ -283,6 +283,26 @@ test("photos: no service calls in the page's own files, and still under reduced 
   assert.match(strip, /id=\{index === 0 \? id : undefined\}/);
 });
 
+test("going along in the viewer never shows an empty frame: the one before stays beneath, and the photos either side are decoded ahead", () => {
+  const viewer = readFileSync(new URL("./m4-photo-viewer.tsx", import.meta.url), "utf8");
+  const photoCss = readFileSync(new URL("./m4-photo.module.css", import.meta.url), "utf8");
+  // The photo before is kept as the very element it was (keyed by the photo), under the one coming in, and goes only late in the change.
+  assert.match(viewer, /<div key=\{under\.id\} ref=\{underRef\} data-under=""/);
+  assert.match(viewer, /<div key=\{shown\.id\} ref=\{frameRef\} data-viewer-keep=""/);
+  assert.match(viewer, /underRef\.current\?\.animate\(\[\{ opacity: 1 \}, \{ opacity: 1, offset: 0\.55 \}, \{ opacity: 0 \}\]/);
+  assert.match(photoCss, /\.frame\[data-under\] \{ position: absolute; left: 50%; top: 50%; translate: -50% -50%; pointer-events: none; \}/);
+  // Nothing is kept beneath where less motion is asked for: the change is a cut, with no fade to leave a gap.
+  assert.match(viewer, /if \(!still\(\)\) setBefore\(shown \?\? null\);/);
+  // Both sizes of the photo before and the photo after are fetched and decoded while this one is looked at.
+  assert.match(viewer, /for \(const photo of \[earlierPhoto, laterPhoto\]\) \{\s*for \(const src of photo \? \[photo\.small, photo\.large\] : \[\]\)/);
+  assert.match(viewer, /void image\.decode\?\.\(\)\.catch\(\(\) => undefined\);/);
+  // A photo's place on the page is given back even if the page was drawn again while it was held.
+  assert.match(viewer, /for \(const el of \[\.\.\.places, \.\.\.lying\(shownId\)\]\) delete el\.dataset\.lifted;/);
+  // Play all opens dark first, and the photo only once the page behind is covered.
+  assert.match(viewer, /darkRef\.current\?\.animate\(\[\{ opacity: 0 \}, \{ opacity: 1 \}\], \{ duration: PLAY_DARK_MS/);
+  assert.match(viewer, /roomRef\.current\?\.animate\(\[\{ opacity: 0 \}, \{ opacity: 1 \}\], \{ duration: 220, delay: PLAY_DARK_MS, easing: "ease-out", fill: "backwards" \}\)/);
+});
+
 test("the phone preview is the same page and never counts a view or calls storage", () => {
   assert.match(phonePreview, /<M4Timeline dto=\{timeline\}/);
   assert.doesNotMatch(phonePreview, /\bfetch\s*\(|sendBeacon|\/api\//);

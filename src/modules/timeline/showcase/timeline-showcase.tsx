@@ -5,7 +5,9 @@
  * script. Nothing is redrawn. The page is `M4Timeline`, as a share link draws
  * it; the script (`showcase-script.ts`) moves a drawn pointer, holds photos up
  * through `data-peek`, clicks the real controls, and turns the page's day by
- * giving the same mounted page another day's dates.
+ * giving the same mounted page another day's dates. Where a day turns in
+ * sight, what differs is faded out before and in after (opacity only), and the
+ * count and the line run to the day on the script's clock.
  *
  * It is made to be watched inside a frame on the marketing page and to be
  * filmed frame by frame, so everything this file moves is a function of one
@@ -29,7 +31,7 @@ import { GuestShare } from "@/modules/timeline/app/audience/shared-timeline-arti
 import { PRODUCT_MARKETING_URLS } from "@/lib/product-urls";
 import m4 from "@/modules/timeline/components/m4/m4.module.css";
 import {
-  actsBetween, arcPoint, createClock, entranceAt, pointerAt, scriptFor, veilAt,
+  actsBetween, arcPoint, createClock, daysGoneAt, entranceAt, pointerAt, scriptFor, turnAt, veilAt, wordsAt,
   type Act, type Point, type Script, type ShowcaseDay, type Target,
 } from "./showcase-script";
 import css from "./showcase.module.css";
@@ -77,42 +79,56 @@ const reducedOnServer = () => false;
 
 /** The viewer's own times for putting a photo down and for Play all going (`m4-photo-viewer.tsx`), with room to spare. */
 const CLOSES_WITHIN_MS = 320;
+/** How the player's way forward begins what it says aloud ("Next moment: Venue booked"). */
+const PLAY_NEXT = "Next moment";
 
 const inSight = (el: Element) => el.getClientRects().length > 0 && (el as HTMLElement).checkVisibility?.() !== false;
 const middle = (el: Element): Point => { const box = el.getBoundingClientRect(); return { x: box.left + box.width / 2, y: box.top + box.height / 2 }; };
 
 /** Where a target is on the page now, and what a press there clicks. Null while it is not on the page. */
 function find(root: HTMLElement, target: Target, touch: boolean): { point: Point; press: HTMLElement | null; mark: HTMLElement | null } | null {
-  // The pointer's tip stands a little down and right of the middle of what it points at, so the thing itself is not covered.
-  const tip = (el: Element, dx: number, dy: number): Point => { const at = middle(el); return touch ? at : { x: at.x + dx, y: at.y + dy }; };
+  // A round control: the pointer's tip stands on the padding, down and right of the glyph, so the glyph is never covered.
+  const beside = (el: Element): Point => { const at = middle(el); return touch ? at : { x: at.x + 8, y: at.y + 8 }; };
   if (target.startsWith("mark:")) {
     const li = root.querySelectorAll<HTMLElement>(`.${m4.railList} > li`)[Number(target.slice(5))];
     const dot = li?.querySelector("[data-m4-mark]");
     if (!li || !dot || !inSight(dot)) return null;
-    return { point: tip(dot, 7, 9), press: li.querySelector<HTMLElement>("button[data-m4-opens]"), mark: li };
+    // The middle of its photo: never the flag in its corner.
+    return { point: middle(dot), press: li.querySelector<HTMLElement>("button[data-m4-opens]"), mark: li };
+  }
+  if (target === "share" || target === "rest:share") {
+    const button = [...root.querySelectorAll<HTMLElement>(`.${m4.headerRight} button`)].find(inSight);
+    if (!button) return null;
+    const box = button.getBoundingClientRect();
+    // On the padding after its words. It keeps its right edge when the words change, so the tip stays on it.
+    const point = touch ? middle(button) : { x: box.right - 12, y: box.top + box.height / 2 + 3 };
+    if (target === "share") return { point, press: button, mark: null };
+    // Where it comes back into view: over nothing, left of the day's photo and level with its top.
+    const photo = [...root.querySelectorAll<HTMLElement>(`.${m4.backPhoto}`)].find(inSight)?.getBoundingClientRect();
+    return { point: photo ? { x: photo.left - 110, y: photo.top + 10 } : { x: point.x - 600, y: point.y + 80 }, press: null, mark: null };
   }
   if (target === "play:all") {
     const button = [...root.querySelectorAll<HTMLElement>(`button.${m4.playAll}`)].find(inSight);
-    if (!button) return null;
-    const box = button.getBoundingClientRect();
-    return { point: touch ? middle(button) : { x: box.left + box.width * 0.6, y: box.top + box.height / 2 + 4 }, press: button, mark: null };
+    return button ? { point: middle(button), press: button, mark: null } : null;
   }
-  if (target === "play:shut") {
-    const button = root.querySelector<HTMLElement>(`dialog[data-m4-play][open] button[aria-label="${PLAY_COPY.close}"]`);
-    return button ? { point: tip(button, 2, 3), press: button, mark: null } : null;
+  if (target === "play:shut" || target === "play:next") {
+    const button = root.querySelector<HTMLElement>(`dialog[data-m4-play][open] button[aria-label${target === "play:shut" ? `="${PLAY_COPY.close}"` : `^="${PLAY_NEXT}"`}]`);
+    return button ? { point: touch ? middle(button) : beside(button), press: button, mark: null } : null;
   }
-  if (target === "rest:start") return { point: { x: window.innerWidth * 0.3, y: window.innerHeight * 0.74 }, press: null, mark: null };
-  if (target === "rest:play") {
-    const play = find(root, "play:all", touch);
-    return play ? { point: { x: play.point.x + 132, y: play.point.y + 92 }, press: null, mark: null } : null;
+  if (target === "rest:start") {
+    // Over nothing: the white between the count's words and the day's panel.
+    const words = [...root.querySelectorAll<HTMLElement>(`.${m4.units}`)].find(inSight)?.getBoundingClientRect();
+    const panel = [...root.querySelectorAll<HTMLElement>(`.${m4.panel}`)].find(inSight)?.getBoundingClientRect();
+    if (words && panel && panel.left - words.right > 120) return { point: { x: (words.right + panel.left) / 2, y: words.top - 24 }, press: null, mark: null };
+    return { point: { x: window.innerWidth * 0.56, y: window.innerHeight * 0.3 }, press: null, mark: null };
   }
   const viewer = root.querySelector<HTMLDialogElement>("dialog[data-m4-viewer][open]:not([data-m4-play])");
   if (!viewer) return null;
   const back = viewer.querySelector<HTMLElement>(`button[aria-label="${PHOTO_COPY.earlier}"]`);
-  if (target === "viewer:back") return back ? { point: tip(back, 2, 3), press: back, mark: null } : null;
+  if (target === "viewer:back") return back ? { point: beside(back), press: back, mark: null } : null;
   if (target === "viewer:next") {
     const next = viewer.querySelector<HTMLElement>(`button[aria-label="${PHOTO_COPY.later}"]`);
-    return next ? { point: tip(next, 2, 3), press: next, mark: null } : null;
+    return next ? { point: beside(next), press: next, mark: null } : null;
   }
   // The dark beside the photo, under the way back: a press there puts the photo down.
   const frame = viewer.querySelector<HTMLElement>("[data-viewer-keep]");
@@ -134,18 +150,18 @@ function frames(n: number): Promise<void> {
 /** Every photo the script shows, fetched and decoded before the first cue, so nothing arrives late. */
 function photosToDecode(photos: TimelineShowcaseProps["photos"], script: Script): string[] {
   const sets = Object.values(photos);
-  if (script.pointer === "touch") {
-    // The covers on the page, and what Play all shows in its first photos, both sizes.
-    return [...sets.map((set) => set[0]?.small), ...sets.slice(0, 2).flatMap((set) => set.flatMap((photo) => [photo.small, photo.large])), sets.at(-1)?.[0]?.large].filter((src): src is string => Boolean(src));
-  }
+  const day = sets.at(-1) ?? [];
+  // A phone: the covers on the page, and each moment's first photo as Play all shows it, both sizes.
+  if (script.pointer === "touch") return [...sets.flatMap((set) => (set[0] ? [set[0].small, set[0].large] : [])), ...day.map((photo) => photo.large)];
   // Every small one (a photo held up asks for all of its date's), and the wedding day large.
-  return [...sets.flatMap((set) => set.map((photo) => photo.small)), ...(sets.at(-1) ?? []).map((photo) => photo.large)];
+  return [...sets.flatMap((set) => set.map((photo) => photo.small)), ...day.map((photo) => photo.large)];
 }
 
+/** A clean arrow: ink, with a white edge 1.5px wide outside it (the stroke is drawn first, and half of it is under the fill). */
 function Arrow() {
   return (
-    <svg width="13" height="20" viewBox="0 0 13 20" aria-hidden="true">
-      <path d="M1.5 1.5v14.2l3.5-3.3 2.5 5.8 2.3-1-2.5-5.6h4.6z" fill="rgb(255 255 255)" stroke="rgb(18 17 16)" strokeWidth="1" strokeLinejoin="round" />
+    <svg viewBox="0 0 17 24" aria-hidden="true">
+      <path d="M2 2v16.6l4.2-3.9 2.9 6.8 2.7-1.15-2.9-6.65h5.6z" fill="rgb(18 17 16)" stroke="rgb(255 255 255)" strokeWidth="3" strokeLinejoin="round" paintOrder="stroke" />
     </svg>
   );
 }
@@ -167,6 +183,10 @@ export function TimelineShowcase({ days, photos, mode, startAt, autoplay }: Time
   const pointerRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const replayRef = useRef<() => void>(() => undefined);
+  /** While the script is the one pressing, Share shows what a copy shows and sends nothing anywhere. */
+  const scriptedRef = useRef(scripted);
+  useEffect(() => { scriptedRef.current = scripted; }, [scripted]);
+  const pressedByScript = useCallback(() => scriptedRef.current, []);
 
   const options = useMemo<M4Options>(() => ({ viewer: "guest", shareUrl: null, feedUrl: null, photos }), [photos]);
 
@@ -194,10 +214,13 @@ export function TimelineShowcase({ days, photos, mode, startAt, autoplay }: Time
     /** How many jumps are under way. A film's frame-by-frame seek waits for none. */
     let jumping = 0;
     let shownEntrance: number | null = null;
-    let peeked: HTMLElement | null = null;
+    const peeked = new Map<number, HTMLElement>();
     let hovered: HTMLElement | null = null;
     let dialogs = 0;
-    let turning: { skipTransition(): void } | null = null;
+    /** What the script has faded itself, to be given back as it was. */
+    const dressed = new Set<HTMLElement>();
+    /** How far the line had been gone along before the days went by. */
+    let lineFrom: number | null = null;
     const places = new Map<Target, Point>();
     const born = new WeakMap<Animation, number>();
     const held = new Set<Animation>();
@@ -208,24 +231,45 @@ export function TimelineShowcase({ days, photos, mode, startAt, autoplay }: Time
       return places.get(target) ?? { x: window.innerWidth / 2, y: window.innerHeight / 2 };
     };
 
+    /** Opacity on the script's clock, with no transition of the product's own to lag behind it. At 1 it is the page's again. */
+    const dress = (el: HTMLElement, opacity: number, gone = false) => {
+      if (opacity >= 1) {
+        if (!dressed.delete(el)) return;
+        el.style.opacity = "";
+        el.style.transition = "";
+        el.style.visibility = "";
+        return;
+      }
+      dressed.add(el);
+      el.style.transition = "none";
+      el.style.opacity = String(Math.round(opacity * 1000) / 1000);
+      el.style.visibility = gone && opacity <= 0 ? "hidden" : "";
+    };
     const letGo = () => {
-      peeked?.removeAttribute("data-peek");
+      for (const li of peeked.values()) li.removeAttribute("data-peek");
       hovered?.removeAttribute("data-hover");
-      peeked = null;
+      peeked.clear();
       hovered = null;
+      for (const el of [...dressed]) dress(el, 1);
+      // The line is the page's again: as far along as it was, unless the day has turned and the page has said so itself.
+      const done = root.querySelector<HTMLElement>(`.${m4.stage} .${m4.railDone}`);
+      if (done && lineFrom !== null && Number.isFinite(lineFrom) && daysGoneAt(script, Math.max(0, last)) !== null) done.style.width = `${lineFrom}px`;
+      lineFrom = null;
     };
 
-    /** One act, done to the real page. `atOnce` is for playing up to a moment: no fade between days. */
-    const act = (cue: Act, atOnce: boolean) => {
+    /** One act, done to the real page. */
+    const act = (cue: Act) => {
       if (cue.do === "enter") {
         letGo();
         places.clear();
         shownEntrance = 0;
         flushSync(() => { setRun((n) => n + 1); setDay("planning"); setEntrance(0); });
       } else if (cue.do === "peek") {
-        peeked?.removeAttribute("data-peek");
-        peeked = cue.mark === null ? null : find(root, `mark:${cue.mark}`, touch)?.mark ?? null;
-        peeked?.setAttribute("data-peek", "");
+        const li = find(root, `mark:${cue.mark}`, touch)?.mark;
+        if (li) { peeked.set(cue.mark, li); li.setAttribute("data-peek", ""); }
+      } else if (cue.do === "drop") {
+        peeked.get(cue.mark)?.removeAttribute("data-peek");
+        peeked.delete(cue.mark);
       } else if (cue.do === "hover") {
         hovered?.removeAttribute("data-hover");
         hovered = cue.on ? find(root, cue.on, touch)?.press ?? null : null;
@@ -233,16 +277,8 @@ export function TimelineShowcase({ days, photos, mode, startAt, autoplay }: Time
       } else if (cue.do === "press" || cue.do === "tap") {
         find(root, cue.on, touch)?.press?.click();
       } else if (cue.do === "day") {
-        const change = () => flushSync(() => setDay(cue.day));
-        const start = (document as Document & { startViewTransition?: (update: () => void) => { skipTransition(): void; finished: Promise<void> } }).startViewTransition;
-        if (atOnce || cue.fadeMs <= 0 || typeof start !== "function") change();
-        else {
-          // The whole page as it was fades into the whole page as it is: opacity only, and whatever is the same in both does not move.
-          document.documentElement.style.setProperty("--showcase-turn", `${cue.fadeMs}ms`);
-          const made = start.call(document, change);
-          turning = made;
-          void made.finished.then(() => { if (turning === made) turning = null; }, () => undefined);
-        }
+        // The same mounted page, given another day's dates. What is seen of it is `draw`'s to say.
+        flushSync(() => setDay(cue.day));
       }
     };
 
@@ -253,6 +289,26 @@ export function TimelineShowcase({ days, photos, mode, startAt, autoplay }: Time
         shownEntrance = arriving;
         flushSync(() => setEntrance(arriving));
       }
+      for (const el of dressed) if (!el.isConnected) dressed.delete(el);
+      // A day turning in sight: what differs is faded through, the count and what stands with it first, then the blocks under the line.
+      const turn = turnAt(script, ms);
+      if (turn.hero < 1 || turn.lower < 1 || dressed.size > 0) {
+        for (const el of root.querySelectorAll<HTMLElement>(`.${m4.stage} [data-m4-count], .${m4.stage} .${m4.panelFoot}, .${m4.stage} .${m4.flagNext}`)) dress(el, turn.hero);
+        for (const el of root.querySelectorAll<HTMLElement>(`.${m4.stage} > .${m4.bottom}, .${m4.stage} > .${m4.footer}`)) dress(el, turn.lower);
+      }
+      // As the days go by the line is gone along as far as the day, by the count's own motion. The page says the same once the day turns.
+      const gone = daysGoneAt(script, ms);
+      if (gone !== null) {
+        const done = root.querySelector<HTMLElement>(`.${m4.stage} .${m4.railDone}`);
+        const whole = parseFloat(root.querySelector<HTMLElement>(`.${m4.stage} .${m4.rail}`)?.style.width ?? "");
+        if (done && Number.isFinite(whole)) {
+          lineFrom ??= parseFloat(done.style.width);
+          if (Number.isFinite(lineFrom)) done.style.width = `${Math.round((lineFrom + (whole - lineFrom) * gone) * 100) / 100}px`;
+        }
+      }
+      // The viewer's words go before the photo is put down, and are out of the way of the product's own fade.
+      const words = wordsAt(script, ms);
+      if (words < 1) for (const el of document.querySelectorAll<HTMLElement>("dialog[data-m4-viewer][open] [data-viewer-words]")) dress(el, words, true);
       const white = veilAt(script, ms);
       veil.style.opacity = String(Math.round(white * 1000) / 1000);
       veil.style.visibility = white <= 0 ? "hidden" : "visible";
@@ -274,7 +330,7 @@ export function TimelineShowcase({ days, photos, mode, startAt, autoplay }: Time
 
     /** On from the last moment to `ms`: what happens on the way, then the picture. */
     const step = (ms: number) => {
-      for (const cue of actsBetween(script, last, ms)) act(cue, false);
+      for (const cue of actsBetween(script, last, ms)) act(cue);
       last = ms;
       draw(ms);
     };
@@ -310,11 +366,10 @@ export function TimelineShowcase({ days, photos, mode, startAt, autoplay }: Time
       cancelAnimationFrame(loop);
       loop = 0;
       clock.pause();
-      turning?.skipTransition();
       last = -1;
       for (const cue of actsBetween(script, -1, ms)) {
         forward(cue.at);
-        act(cue, true);
+        act(cue);
         // React commits, the photo held up is decoded and says so, and the animations that follow are made.
         await frames(4);
         if (mine !== turn) return;
@@ -379,7 +434,6 @@ export function TimelineShowcase({ days, photos, mode, startAt, autoplay }: Time
       cancelAnimationFrame(loop);
       loop = 0;
       clock.pause();
-      turning?.skipTransition();
       for (const running of held) { if (running.playState === "paused") running.play(); }
       held.clear();
       letGo();
@@ -456,7 +510,6 @@ export function TimelineShowcase({ days, photos, mode, startAt, autoplay }: Time
       gone = true;
       turn += 1;
       cancelAnimationFrame(loop);
-      turning?.skipTransition();
       letGo();
       watcher.disconnect();
       window.removeEventListener("pointerdown", handOver, true);
@@ -486,7 +539,7 @@ export function TimelineShowcase({ days, photos, mode, startAt, autoplay }: Time
           dto={days[shownDay]}
           options={options}
           viewSwitch={<M4Brand />}
-          shareControl={<GuestShare label={days[shownDay].label} url={PRODUCT_MARKETING_URLS.timeline} />}
+          shareControl={<GuestShare label={days[shownDay].label} url={PRODUCT_MARKETING_URLS.timeline} scripted={pressedByScript} />}
           footerHref={`${PRODUCT_MARKETING_URLS.timeline}?src=showcase`}
           entrance={scripted ? entrance : null}
         />

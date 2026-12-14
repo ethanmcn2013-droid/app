@@ -63,15 +63,19 @@ function CheckIcon() {
   );
 }
 
-/** Master 4's "Share this timeline" for guests: the share sheet, else copy. `url` is shared in place of this page's own (the showcase, which is not a page to pass on). */
-export function GuestShare({ label, url }: { label: string; url?: string }) {
+/**
+ * Master 4's "Share this timeline" for guests: the share sheet, else copy. `url` is shared in place of this page's own
+ * (the showcase, which is not a page to pass on). `scripted` says a script is the one pressing (the showcase again):
+ * then it shows what a copy shows, and nothing is shared and nothing is written to the clipboard.
+ */
+export function GuestShare({ label, url, scripted }: { label: string; url?: string; scripted?: () => boolean }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const [busy, setBusy] = useState(false);
   async function share() {
     if (busy) return;
     setBusy(true);
     try {
-      const outcome = await shareCurrentUrl(label, url);
+      const outcome = scripted?.() ? "copied" : await shareCurrentUrl(label, url);
       if (outcome === "copied") {
         setState("copied");
         window.setTimeout(() => setState("idle"), 5000);

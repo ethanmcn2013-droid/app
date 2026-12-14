@@ -79,3 +79,14 @@ test("the showcase may be framed by the marketing site and by nothing else, and 
   const analytics = read("../../../lib/public-analytics-boundary.ts");
   assert.match(analytics, /ANALYTICS_EXCLUDED_ROOTS = \[[^\]]*"\/showcase"/);
 });
+
+test("the script's press on Share shows what a copy shows, and sends nothing: no clipboard, no share sheet", () => {
+  const share = read("../app/audience/shared-timeline-artifact.tsx");
+  // The one place either is called is behind the check that a script is not the one pressing.
+  assert.match(share, /const outcome = scripted\?\.\(\) \? "copied" : await shareCurrentUrl\(label, url\);/);
+  assert.equal(share.match(/shareCurrentUrl\(/g)?.length, 2);
+  const page = read("./timeline-showcase.tsx");
+  assert.match(page, /<GuestShare [^>]*scripted=\{pressedByScript\}/);
+  assert.doesNotMatch(page, /navigator\.(share|clipboard)|execCommand/);
+  assert.doesNotMatch(read("./showcase-script.ts"), /navigator\.|clipboard/);
+});

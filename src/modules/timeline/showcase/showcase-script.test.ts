@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
-  BOW_CAP_PX, DESKTOP_SCRIPT, EASES, PEEK_FULL_CYCLE_MS, PEEK_SECOND_PHOTO_MS, PHONE_SCRIPT, PRESS, SHOWCASE_DAYS,
-  actsBetween, arcPoint, bezier, createClock, ease, entranceAt, momentOf, pointerAt, scriptFor, scriptProblems, targetsOf, veilAt,
+  BOW_CAP_PX, DESKTOP_SCRIPT, EASES, PEEK_COVER_UNTIL_MS, PEEK_FULL_CYCLE_MS, PEEK_HANDS_OVER_MS, PEEK_SECOND_PHOTO_MS, PHONE_SCRIPT, PRESS, SHOWCASE_DAYS, TOUCH,
+  actsBetween, arcPoint, bezier, createClock, daysGoneAt, ease, entranceAt, momentOf, pointerAt, scriptFor, scriptProblems, targetsOf, turnAt, veilAt, wordsAt,
   type Cue, type Script,
 } from "./showcase-script";
 
@@ -16,84 +16,194 @@ test("both scripts hold to their own rules", () => {
 
 test("the rules catch a script that has come apart", () => {
   const broken = (change: (cues: Cue[]) => Cue[]): string[] => scriptProblems({ ...DESKTOP_SCRIPT, cues: change([...DESKTOP_SCRIPT.cues]) });
+  const said = (change: (cues: Cue[]) => Cue[]) => broken(change).join("\n");
   // A press on something the pointer is not resting on.
-  assert.match(broken((cues) => cues.map((cue) => (cue.do === "press" && cue.on === "viewer:outside" ? { ...cue, on: "viewer:next" as const } : cue))).join("\n"), /rests on viewer:outside, not viewer:next/);
+  assert.match(said((cues) => cues.map((cue) => (cue.do === "press" && cue.on === "viewer:outside" ? { ...cue, on: "viewer:next" as const } : cue))), /rests on viewer:outside, not viewer:next/);
   // A move that sets off before the last has landed.
-  assert.match(broken((cues) => cues.map((cue) => (cue.do === "move" && cue.to === "mark:1" ? { ...cue, at: 2000 } : cue))).join("\n"), /out of order|before it has landed/);
-  // A mark let down before its second photo could be seen.
-  assert.match(broken((cues) => cues.map((cue) => (cue.do === "peek" && cue.mark === 3 ? { ...cue, at: cue.at + 900 } : cue))).join("\n"), /before its second photo is up/);
-  // The wedding day pressed after its cover has given way.
-  assert.match(broken((cues) => cues.map((cue) => (cue.do === "peek" && cue.mark === 6 ? { ...cue, at: cue.at - 400 } : cue))).join("\n"), /no longer the cover/);
+  assert.match(said((cues) => cues.map((cue) => (cue.do === "move" && cue.to === "mark:1" ? { ...cue, at: 3100 } : cue))), /out of order|before it has landed/);
+  // A mark let down part-way into its second photo.
+  assert.match(said((cues) => cues.map((cue) => (cue.do === "peek" && cue.mark === 4 ? { ...cue, at: cue.at + 600 } : cue))), /part-way into its second photo/);
+  // A photo left up long after the next has come.
+  assert.match(said((cues) => cues.map((cue) => (cue.do === "drop" && cue.mark === 0 ? { ...cue, at: cue.at + 300 } : cue))), /stays up 410ms after the next is held up/);
+  // The wedding day pressed while its second or third photo is the one held up.
+  assert.match(said((cues) => cues.map((cue) => (cue.do === "peek" && cue.mark === 6 ? { ...cue, at: cue.at + 1500 } : cue))), /not its cover just now/);
   // No veil at the end: the loop would cut.
-  assert.match(broken((cues) => cues.slice(0, -1)).join("\n"), /the loop has a seam/);
+  assert.match(said((cues) => cues.slice(0, -1)), /the loop has a seam/);
   // The days never go back.
-  assert.match(broken((cues) => cues.map((cue) => (cue.do === "day" && cue.day === "after" ? { ...cue, day: "wedding" as const } : cue))).join("\n"), /the days go forward/);
+  assert.match(said((cues) => cues.map((cue) => (cue.do === "day" && cue.day === "after" ? { ...cue, day: "wedding" as const } : cue))), /the days go forward/);
+  // The count still running as the day turns, and a day turned in sight by a cut.
+  assert.match(said((cues) => cues.map((cue) => (cue.do === "count" ? { ...cue, ms: 1200 } : cue))), /still running as the day turns/);
+  assert.match(said((cues) => cues.map((cue) => (cue.do === "day" && cue.day === "wedding" ? { ...cue, out: 0, in: 0, lag: 0 } : cue))), /a cut in plain sight/);
+  // The page changed behind the viewer while its words can still be read: "Today" would become "Yesterday".
+  assert.match(said((cues) => cues.filter((cue) => cue.do !== "hush")), /the viewer's words would change in sight/);
+  assert.match(said((cues) => cues.filter((cue) => cue.do !== "hush")), /still up as the photo is put down/);
 });
 
-test("the laptop's beats: arrive, the first date's three photos, along the line quickening, the day turns, the viewer, the day after, stillness, Play all", () => {
+test("the laptop's beats: read, a quick pass, one date in full, quickening, the day turns, the viewer, the day after, stillness, send it", () => {
   const script = DESKTOP_SCRIPT;
-  const peeks = cuesOf(script, "peek");
-  const up = peeks.filter((cue) => cue.mark !== null);
+  const up = cuesOf(script, "peek");
+  const down = cuesOf(script, "drop");
   assert.deepEqual(up.map((cue) => cue.mark), [0, 1, 2, 3, 4, 5, 6], "every date on the line, left to right");
+  assert.deepEqual(down.map((cue) => cue.mark), [0, 1, 2, 3, 4, 5, 6]);
+  const held = (mark: number) => down[mark].at - up[mark].at;
 
-  // The first date is held up for its whole cycle, cover to cover.
-  const down = (mark: number) => peeks[peeks.indexOf(up[mark]) + 1];
-  assert.ok(down(0).at - up[0].at >= PEEK_FULL_CYCLE_MS, "the first photo held up shows all three and comes back to the cover");
+  // The page as it arrived is left alone until about three seconds: no pointer over anything.
+  const enter = cuesOf(script, "enter")[0];
+  const firstMove = cuesOf(script, "move")[0];
+  assert.ok(firstMove.at >= 2900 && firstMove.at <= 3200);
+  assert.equal(firstMove.to, "mark:0");
+  for (let t = enter.ms; t < firstMove.at; t += 50) assert.ok((pointerAt(script, t)?.to ?? "rest:start") === "rest:start");
+  assert.deepEqual(actsBetween(script, 0, firstMove.at), []);
 
-  // Along the line each stop is shorter than the last, each hop quicker, and none too short for a second photo.
-  const stops = [1, 2, 3, 4, 5].map((mark) => down(mark).at - up[mark].at);
-  for (let i = 1; i < stops.length; i += 1) assert.ok(stops[i] < stops[i - 1], `stop ${i + 1} is shorter than stop ${i}`);
-  assert.ok(Math.min(...stops) >= PEEK_SECOND_PHOTO_MS + 100, "every stop shows its second photo");
-  const hops = cuesOf(script, "move").filter((cue) => /^mark:[1-5]$/.test(cue.to)).map((cue) => cue.ms);
-  for (let i = 1; i < hops.length; i += 1) assert.ok(hops[i] < hops[i - 1], `hop ${i + 1} is quicker than hop ${i}`);
+  // A pass over the first three: the cover only, 650 to 750ms each.
+  for (const mark of [0, 1, 2]) {
+    const until = up[mark + 1].at - up[mark].at;
+    assert.ok(until >= 650 && until <= 750, `mark ${mark} is passed in ${until}ms`);
+    assert.ok(held(mark) < PEEK_COVER_UNTIL_MS, "and never reaches its second photo");
+  }
+  // "Invitations sent" shows all three and comes back to the cover.
+  assert.ok(held(3) >= PEEK_FULL_CYCLE_MS);
+  // Then two that show their second photo whole, the second stop shorter than the first.
+  assert.ok(held(4) >= PEEK_SECOND_PHOTO_MS + 200 && held(5) >= PEEK_SECOND_PHOTO_MS + 200);
+  assert.ok(held(5) < held(4) - 100, "the quickening can be seen");
 
-  // The day turns under a pointer that is not moving, with a fade.
+  // No gap anywhere along the line: the next photo is up about three fifths of the way through the hop, and the last goes just after.
+  const hops = cuesOf(script, "move").filter((cue) => /^mark:[1-6]$/.test(cue.to));
+  hops.forEach((hop, i) => {
+    const share = (up[i + 1].at - hop.at) / hop.ms;
+    assert.ok(share >= 0.55 && share <= 0.65, `the photo over mark ${i + 1} is up ${Math.round(share * 100)}% of the way there`);
+    assert.equal(down[i].at - up[i + 1].at, PEEK_HANDS_OVER_MS);
+  });
+
+  // The days go by under a pointer at rest on the wedding day: the count runs down for about a second, then the page fades through.
+  const count = cuesOf(script, "count")[0];
   const [wedding, after] = cuesOf(script, "day");
+  assert.ok(count.ms >= 900 && count.ms <= 1100);
   assert.equal(wedding.day, "wedding");
-  assert.equal(wedding.fadeMs, 400);
-  const still = pointerAt(script, wedding.at)!;
+  assert.deepEqual([wedding.out, wedding.in, wedding.lag], [160, 240, 80]);
+  assert.equal(count.at + count.ms, wedding.at - wedding.out, "the fade begins as the count lands");
+  const still = pointerAt(script, count.at)!;
   assert.equal(still.to, "mark:6");
   assert.equal(still.along, 1);
-  assert.deepEqual(pointerAt(script, wedding.at + wedding.fadeMs), still);
+  assert.deepEqual(pointerAt(script, wedding.at + wedding.lag + wedding.in), still);
+  assert.ok(up[6].at < count.at && down[6].at > wedding.at, "its photo is held up throughout");
 
-  // The viewer: opened from the wedding day, on twice with the real control, back twice, and put down.
-  assert.deepEqual(cuesOf(script, "press").map((cue) => cue.on), ["mark:6", "viewer:next", "viewer:next", "viewer:back", "viewer:back", "viewer:outside"]);
-  // The page becomes the day after only while the viewer is over it, and as a cut.
+  // The viewer: opened from the wedding day once its cover is back, on once, held, back once, and put down.
   const presses = cuesOf(script, "press");
+  assert.deepEqual(presses.map((cue) => cue.on), ["mark:6", "viewer:next", "viewer:back", "viewer:outside", "share"]);
+  assert.ok(presses[0].at - up[6].at >= PEEK_FULL_CYCLE_MS);
+  const second = presses[2].at - presses[1].at;
+  assert.ok(second >= 1500 && second <= 1750, `the second photo is held ${second}ms`);
+
+  // The words go, then the page becomes the day after as a cut behind the dark, then the photo is put down.
+  const hush = cuesOf(script, "hush")[0];
+  assert.equal(hush.ms, 120);
   assert.equal(after.day, "after");
-  assert.equal(after.fadeMs, 0);
-  assert.ok(after.at > presses[0].at + 600 && after.at < presses.at(-1)!.at);
+  assert.equal(after.out + after.in + after.lag, 0);
+  assert.ok(after.at >= hush.at + hush.ms && after.at < presses[3].at);
+  for (let t = presses[0].at; t < hush.at; t += 50) assert.equal(wordsAt(script, t), 1);
+  assert.equal(wordsAt(script, after.at), 0);
 
-  // Then two full seconds where nothing of the script's moves or acts.
-  const putDown = presses.at(-1)!.at;
-  const hide = cuesOf(script, "hide")[0];
-  const back = cuesOf(script, "show").at(-1)!;
-  assert.ok(back.at - (hide.at + hide.ms) >= 2000, "two seconds with no pointer");
-  assert.deepEqual(actsBetween(script, putDown, back.at), []);
-  for (let t = hide.at + hide.ms; t < back.at; t += 50) assert.equal(pointerAt(script, t)?.opacity ?? 0, 0);
+  // Then a second and a half where nothing of the script's moves or acts.
+  const putDown = presses[3].at + 240;
+  const [, back] = cuesOf(script, "show");
+  const [gone, atEnd] = cuesOf(script, "hide");
+  assert.ok(back.at - putDown >= 1500, "a second and a half of the day after, still");
+  assert.deepEqual(actsBetween(script, presses[3].at, back.at), []);
+  for (let t = gone.at + gone.ms; t < back.at; t += 50) assert.equal(pointerAt(script, t)?.opacity ?? 0, 0);
 
-  // It ends resting on Play all, which shows it.
-  assert.equal(pointerAt(script, script.durationMs - 1)?.to, "play:all");
-  assert.equal(cuesOf(script, "hover").at(-1)?.on, "play:all");
-  assert.ok(script.durationMs >= 22000 && script.durationMs <= 28000, "about 24 seconds, give or take the product's own timings");
+  // It ends on "send it": Share is pressed, held about 1.2s, and the pointer goes with the veil. Play all is never gone to.
+  const veil = cuesOf(script, "veil").at(-1)!;
+  assert.equal(back.on, "rest:share");
+  assert.equal(pointerAt(script, presses[4].at)?.to, "share");
+  assert.ok(veil.at - presses[4].at >= 1100 && veil.at - presses[4].at <= 1300);
+  assert.deepEqual([atEnd.at, atEnd.ms], [veil.at, veil.ms]);
+  assert.ok(!targetsOf(script).includes("play:all"));
+  assert.ok(script.durationMs <= 26000, "no longer than about 26 seconds");
 });
 
-test("the phone's script has no pointer and no hover: it taps Play all, lets it run, taps Close", () => {
+test("the phone's script has no pointer and no hover: it taps Play all, taps on through all seven moments, holds the day, taps Close", () => {
   const script = PHONE_SCRIPT;
   assert.equal(script.pointer, "touch");
-  assert.deepEqual(script.cues.filter((cue) => ["show", "hide", "move", "peek", "hover", "press"].includes(cue.do)), []);
-  const [open, shut] = cuesOf(script, "tap");
-  assert.deepEqual([open.on, shut.on], ["play:all", "play:shut"]);
-  // The player holds its first photo 4.8s and the next ones 4s: the fourth is up before it is closed.
-  assert.ok(shut.at - open.at >= 4800 + 4000 + 4000 + 400);
+  assert.deepEqual(script.cues.filter((cue) => ["show", "hide", "move", "peek", "drop", "hover", "press", "count", "hush"].includes(cue.do)), []);
+  const taps = cuesOf(script, "tap");
+  assert.deepEqual(taps.map((cue) => cue.on), ["play:all", "play:next", "play:next", "play:next", "play:next", "play:next", "play:next", "play:shut"]);
+  // Seven moments, six taps on: each is up about a second and a half.
+  for (let i = 1; i < 7; i += 1) {
+    const gap = taps[i].at - taps[i - 1].at;
+    assert.ok(gap >= 1300 && gap <= 1900, `moment ${i} is up ${gap}ms`);
+  }
+  // The wedding day fades in over 400ms and is held about 1.8s; the day after is then left on show about a second and a half.
+  const day = taps[7].at - taps[6].at - 400;
+  assert.ok(day >= 1700 && day <= 2000);
+  const veil = cuesOf(script, "veil").at(-1)!;
+  assert.ok(veil.at - (taps[7].at + 160) >= 1500);
+  assert.ok(script.durationMs >= 17500 && script.durationMs <= 20000);
   const [after] = cuesOf(script, "day");
-  assert.ok(after.day === "after" && after.fadeMs === 0 && after.at > open.at + 1000 && after.at < shut.at);
-  // A touch is in sight only around its tap.
-  assert.equal(pointerAt(script, open.at - 1000), null);
-  assert.ok(pointerAt(script, open.at)!.opacity > 0.99);
-  assert.equal(pointerAt(script, open.at + 1000), null);
+  assert.ok(after.day === "after" && after.out + after.in === 0 && after.at > taps[0].at + 600 && after.at < taps[7].at);
+  // A touch is in sight only around its tap, and every tap has one.
+  assert.equal(pointerAt(script, taps[0].at - 1000), null);
+  for (const tap of taps) {
+    assert.ok(pointerAt(script, tap.at)!.opacity > 0.99);
+    assert.equal(pointerAt(script, tap.at)!.to, tap.on);
+    assert.equal(pointerAt(script, tap.at + TOUCH.tailMs + 1), null);
+  }
   assert.equal(scriptFor(699).name, "phone");
   assert.equal(scriptFor(700).name, "desktop");
+});
+
+test("the day turns as a fade through: the old is gone before the new comes, the count first, and nothing is ever doubled", () => {
+  const script = DESKTOP_SCRIPT;
+  const wedding = cuesOf(script, "day")[0];
+  assert.deepEqual(turnAt(script, wedding.at - wedding.out - 1), { hero: 1, lower: 1 });
+  assert.deepEqual(turnAt(script, wedding.at), { hero: 0, lower: 0 }, "at the moment the page changes, what differs is not in sight");
+  assert.equal(turnAt(script, wedding.at + wedding.lag).lower, 0);
+  assert.ok(turnAt(script, wedding.at + wedding.lag).hero > 0, "the count comes first");
+  assert.equal(turnAt(script, wedding.at + wedding.in).hero, 1);
+  assert.ok(turnAt(script, wedding.at + wedding.in).lower < 1);
+  assert.deepEqual(turnAt(script, wedding.at + wedding.lag + wedding.in), { hero: 1, lower: 1 });
+  // Down, then up, and never a jump.
+  let before = 1;
+  for (let t = wedding.at - wedding.out; t <= wedding.at + wedding.lag + wedding.in; t += 8) {
+    const now = turnAt(script, t).hero;
+    assert.ok(t <= wedding.at ? now <= before : now >= before);
+    assert.ok(Math.abs(now - before) < 0.12);
+    before = now;
+  }
+  // A cut (the day after, behind the viewer) fades nothing.
+  const after = cuesOf(script, "day")[1];
+  assert.deepEqual(turnAt(script, after.at), { hero: 1, lower: 1 });
+});
+
+test("the count runs down to nothing by the motion it arrived with, and the line goes along with it", () => {
+  const script = DESKTOP_SCRIPT;
+  const enter = cuesOf(script, "enter")[0];
+  const count = cuesOf(script, "count")[0];
+  const wedding = cuesOf(script, "day")[0];
+  // Whole from the arrival until the days go by: the page's arrival is not played twice.
+  for (let t = enter.countFrom + enter.countMs; t < count.at; t += 100) assert.equal(entranceAt(script, t), 1);
+  assert.equal(daysGoneAt(script, count.at - 1), null);
+  // What the page shows of 429 is 429 x its own ease of what it is given: the mirror of the arrival, quick first and settling on 0.
+  const pageEase = (x: number) => bezier(0.2, 0.8, 0.2, 1, x);
+  const shown = (t: number) => Math.round(429 * pageEase(entranceAt(script, t)!));
+  assert.equal(shown(count.at), 429);
+  assert.equal(shown(count.at + count.ms), 0);
+  assert.equal(shown(wedding.at - 1), 0);
+  let before = 429;
+  for (let ms = 0; ms <= count.ms; ms += 16) {
+    const now = shown(count.at + ms);
+    assert.ok(now <= before, "it only goes down");
+    assert.ok(Math.abs(now - Math.round(429 * (1 - pageEase(ms / count.ms)))) <= 1, "by the arrival's own curve");
+    before = now;
+  }
+  assert.ok(shown(count.at + count.ms * 0.25) < 429 * 0.4, "most of it goes in the first quarter");
+  assert.equal(daysGoneAt(script, count.at + count.ms), 1);
+  // Once the day has turned, the page says it for itself.
+  assert.equal(entranceAt(script, wedding.at), null);
+  assert.equal(daysGoneAt(script, wedding.at), null);
+  // A phone has no count-down: its count is the page's own again once it has arrived.
+  assert.equal(entranceAt(PHONE_SCRIPT, 1900), null);
+  assert.equal(daysGoneAt(PHONE_SCRIPT, 9000), null);
 });
 
 test("everything drawn is a function of the clock alone", () => {
@@ -102,6 +212,8 @@ test("everything drawn is a function of the clock alone", () => {
       assert.deepEqual(pointerAt(script, t), pointerAt(script, t));
       assert.equal(veilAt(script, t), veilAt(script, t));
       assert.equal(entranceAt(script, t), entranceAt(script, t));
+      assert.deepEqual(turnAt(script, t), turnAt(script, t));
+      assert.equal(wordsAt(script, t), wordsAt(script, t));
     }
   }
   // And nothing in the script or the page that plays it asks what time it is.
@@ -131,12 +243,11 @@ test("the loop has no seam: it starts and ends under the veil, with the pointer 
   }
 });
 
-test("the count runs from nothing to all of it while the page arrives, then is the page's own again", () => {
+test("the count runs from nothing to all of it while the page arrives", () => {
   const enter = cuesOf(DESKTOP_SCRIPT, "enter")[0];
   assert.equal(entranceAt(DESKTOP_SCRIPT, 0), 0);
   assert.equal(entranceAt(DESKTOP_SCRIPT, enter.countFrom), 0);
   assert.equal(entranceAt(DESKTOP_SCRIPT, enter.countFrom + enter.countMs), 1);
-  assert.equal(entranceAt(DESKTOP_SCRIPT, enter.ms), null);
   let before = 0;
   for (let t = 0; t < enter.ms; t += 16) {
     const now = entranceAt(DESKTOP_SCRIPT, t)!;
@@ -248,7 +359,7 @@ test("?t= is a moment inside the script, or nothing", () => {
 });
 
 test("the script names only places the page can find", () => {
-  assert.deepEqual(targetsOf(DESKTOP_SCRIPT).sort(), ["mark:0", "mark:1", "mark:2", "mark:3", "mark:4", "mark:5", "mark:6", "play:all", "rest:play", "rest:start", "viewer:back", "viewer:next", "viewer:outside"]);
-  assert.deepEqual(targetsOf(PHONE_SCRIPT).sort(), ["play:all", "play:shut"]);
+  assert.deepEqual(targetsOf(DESKTOP_SCRIPT).sort(), ["mark:0", "mark:1", "mark:2", "mark:3", "mark:4", "mark:5", "mark:6", "rest:share", "rest:start", "share", "viewer:back", "viewer:next", "viewer:outside"]);
+  assert.deepEqual(targetsOf(PHONE_SCRIPT).sort(), ["play:all", "play:next", "play:shut"]);
   assert.deepEqual(SHOWCASE_DAYS, { planning: "2026-07-16", wedding: "2027-09-18", after: "2027-09-19" });
 });

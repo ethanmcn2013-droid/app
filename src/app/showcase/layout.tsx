@@ -18,14 +18,8 @@ export const metadata: Metadata = {
   twitter: { card: "summary", title: "Timeline showcase", description: "Signal Timeline, shown on an invented wedding.", images: [] },
 };
 
-/*
- * A day turning is the whole page fading into itself on the next day: opacity
- * only, for as long as the script says (`--showcase-turn`). Inside a frame the
- * page never shows a scrollbar of its own; it still scrolls.
- */
-const SHOWCASE_CSS =
-  "::view-transition-old(root),::view-transition-new(root){animation-duration:var(--showcase-turn,400ms);animation-timing-function:cubic-bezier(0.4,0,0.6,1)}" +
-  "html{scrollbar-width:none}html::-webkit-scrollbar{display:none}";
+/* Inside a frame the page never shows a scrollbar of its own; it still scrolls. */
+const SHOWCASE_CSS = "html{scrollbar-width:none}html::-webkit-scrollbar{display:none}";
 /* Without scripts there is no script to play: the page is simply there, to use. */
 const NO_SCRIPT_CSS = "[data-showcase-veil]{display:none!important}[data-showcase][data-scripted]{pointer-events:auto!important}";
 

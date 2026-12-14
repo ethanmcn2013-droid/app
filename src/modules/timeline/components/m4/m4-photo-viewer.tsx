@@ -46,6 +46,8 @@ export function viewerPhotos(marks: readonly M4Mark[]): ViewerPhoto[] {
 const EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
 const LIFT_MS = 380;
 const DOWN_MS = 240;
+/** Going along: the next one comes in over the one before. */
+const ALONG_MS = 260;
 const still = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
 /** Everywhere this photo lies on the page, behind the viewer. */
@@ -120,6 +122,36 @@ export function PhotoViewer({ photos, openId, onMove, onClose }: {
   const shown = photos[at];
   const earlier = onMove ? photos[at - 1] : undefined;
   const later = onMove ? photos[at + 1] : undefined;
+  /** The one before, which stays whole beneath the one coming in, so the room is never empty. */
+  const [before, setBefore] = useState<ViewerPhoto | null>(null);
+  const underRef = useRef<HTMLDivElement>(null);
+  const under = before && before.id !== shown?.id ? before : null;
+
+  // The photos either side are fetched and decoded while this one is looked at, so going along never shows an empty frame.
+  const ahead = useRef<ReadonlyMap<string, HTMLImageElement>>(new Map());
+  const earlierPhoto = earlier?.photo;
+  const laterPhoto = later?.photo;
+  useEffect(() => {
+    const kept = new Map<string, HTMLImageElement>();
+    for (const photo of [earlierPhoto, laterPhoto]) {
+      for (const src of photo ? [photo.small, photo.large] : []) {
+        let image = ahead.current.get(src);
+        if (!image) {
+          image = new Image();
+          image.src = src;
+          void image.decode?.().catch(() => undefined);
+        }
+        kept.set(src, image);
+      }
+    }
+    ahead.current = kept;
+  }, [earlierPhoto, laterPhoto]);
+  useEffect(() => {
+    if (!before) return;
+    // A clock, not the animation's own end, which a hidden tab never reaches.
+    const timer = window.setTimeout(() => setBefore(null), ALONG_MS);
+    return () => window.clearTimeout(timer);
+  }, [before]);
 
   // Picked up from the page, with the slightest turn of the wrist.
   useLayoutEffect(() => {
@@ -156,7 +188,8 @@ export function PhotoViewer({ photos, openId, onMove, onClose }: {
     if (!shownId) return;
     const places = lying(shownId);
     for (const el of places) el.dataset.lifted = "";
-    return () => { for (const el of places) delete el.dataset.lifted; };
+    // The page may have been drawn again while it was held: whatever lies there now is given back too.
+    return () => { for (const el of [...places, ...lying(shownId)]) delete el.dataset.lifted; };
   }, [shownId]);
 
   const wasAt = useRef(at);
@@ -165,8 +198,13 @@ export function PhotoViewer({ photos, openId, onMove, onClose }: {
     wasAt.current = at;
     const frame = frameRef.current;
     if (!way || !frame) return;
+    // It may be the one that was going a moment ago, come back.
+    for (const running of frame.getAnimations()) running.cancel();
     frame.style.transform = "";
-    if (!still()) frame.animate([{ opacity: 0, transform: `translateX(${way * 56}px)` }, { opacity: 1, transform: "none" }], { duration: 260, easing: EASE });
+    if (still()) return;
+    frame.animate([{ opacity: 0, transform: `translateX(${way * 56}px)` }, { opacity: 1, transform: "none" }], { duration: ALONG_MS, easing: EASE });
+    // The one before is whole until the new one is nearly here, then goes: the picture never dims to the dark.
+    underRef.current?.animate([{ opacity: 1 }, { opacity: 1, offset: 0.55 }, { opacity: 0 }], { duration: ALONG_MS, easing: "linear", fill: "forwards" });
   }, [at]);
 
   const putDown = useCallback(() => {
@@ -175,6 +213,7 @@ export function PhotoViewer({ photos, openId, onMove, onClose }: {
     const frame = frameRef.current;
     const finish = () => onCloseRef.current();
     if (!frame || still()) { finish(); return; }
+    setBefore(null);
     const held = frame.style.transform || "translate(0px, 0px) scale(1)";
     for (const el of shownId ? lying(shownId) : []) delete el.dataset.lifted;
     const to = shownId ? pickFrom(shownId) : null;
@@ -193,7 +232,11 @@ export function PhotoViewer({ photos, openId, onMove, onClose }: {
     window.setTimeout(finish, DOWN_MS);
   }, [shownId]);
 
-  const go = (to: ViewerPhoto | undefined) => { if (to && !leaving.current) onMove?.(to.id); };
+  const go = (to: ViewerPhoto | undefined) => {
+    if (!to || leaving.current || !onMove) return;
+    if (!still()) setBefore(shown ?? null);
+    onMove(to.id);
+  };
 
   const onKeyDown = (event: KeyboardEvent) => {
     // The card and the page have keys of their own, and this is in front of both.
@@ -276,8 +319,14 @@ export function PhotoViewer({ photos, openId, onMove, onClose }: {
       <div ref={veilRef} className={styles.veil} aria-hidden="true" />
       <div className={styles.held} style={{ "--shape": photo.width / photo.height, "--full": `${photo.width}px` } as CSSProperties}>
         <div ref={tiltRef} className={styles.tilt}>
-          <div ref={frameRef} data-viewer-keep="" className={styles.frame} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={letGo}>
-            <Picture key={`${shown.id}|${photo.large}`} title={shown.title} photo={photo} />
+          {/* Keyed by the photo, so the one before is the very picture that was here, not another copy of it to be decoded. */}
+          {under ? (
+            <div key={under.id} ref={underRef} data-under="" aria-hidden="true" className={styles.frame} style={{ "--shape": under.photo.width / under.photo.height, "--full": `${under.photo.width}px` } as CSSProperties}>
+              <Picture key={under.photo.large} title={under.title} photo={under.photo} />
+            </div>
+          ) : null}
+          <div key={shown.id} ref={frameRef} data-viewer-keep="" className={styles.frame} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={letGo}>
+            <Picture key={photo.large} title={shown.title} photo={photo} />
           </div>
         </div>
         <div ref={wordsRef} data-viewer-keep="" data-viewer-words="" className={styles.words} aria-live={onMove ? "polite" : undefined}>
@@ -302,6 +351,8 @@ export function PhotoViewer({ photos, openId, onMove, onClose }: {
 // ── Play all ───────────────────────────────────────────────────────────────
 
 const FADE_OUT_MS = 160;
+/** How long the dark takes to cover the page as Play all opens. */
+const PLAY_DARK_MS = 160;
 /** A photo that has not come by now is not waited for any longer. */
 const WAIT_MS = 8000;
 /** A tab that was held up does not leap ahead when it wakes. */
@@ -422,6 +473,8 @@ export function PlayAllViewer({ timeline: given, closing: givenClosing, onClose,
   const [timeline] = useState(given);
   const [closing] = useState(givenClosing);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const darkRef = useRef<HTMLDivElement>(null);
+  const roomRef = useRef<HTMLDivElement>(null);
   const lineRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const replayRef = useRef<HTMLButtonElement>(null);
@@ -475,7 +528,11 @@ export function PlayAllViewer({ timeline: given, closing: givenClosing, onClose,
     toggleRef.current?.focus({ preventScroll: true });
     const hush = (event: WheelEvent) => { if (!event.ctrlKey) event.preventDefault(); };
     dialog.addEventListener("wheel", hush, { passive: false });
-    if (!still()) dialog.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "ease-out" });
+    if (!still()) {
+      // The dark first, and the photo only once the page behind is gone, so it is never seen through.
+      darkRef.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: PLAY_DARK_MS, easing: "ease-out" });
+      roomRef.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: PLAY_DARK_MS, easing: "ease-out", fill: "backwards" });
+    }
     return () => {
       dialog.removeEventListener("wheel", hush);
       if (dialog.open) dialog.close();
@@ -573,8 +630,8 @@ export function PlayAllViewer({ timeline: given, closing: givenClosing, onClose,
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => event.stopPropagation()}
     >
-      <div className={styles.veil} aria-hidden="true" />
-      <div className={styles.playRoom}>
+      <div ref={darkRef} className={styles.veil} aria-hidden="true" />
+      <div ref={roomRef} className={styles.playRoom}>
         <div className={styles.playTop}>
           <div ref={lineRef} className={styles.playLine} aria-hidden="true">
             {timeline.segments.map((segment, index) => (

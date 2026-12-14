@@ -20,13 +20,14 @@ export const SHOWCASE_DAYS: Readonly<Record<ShowcaseDay, string>> = {
 
 /**
  * Somewhere the pointer can be, named for what is there on the page.
- *   mark:N          the Nth date on the line
+ *   mark:N          the Nth date on the line: the middle of its photo
  *   viewer:next     the photo viewer's way on; viewer:back its way back
  *   viewer:outside  the dark beside the photo, where a press puts it down
- *   play:all        "Play all 7 moments"; play:shut its Close
- *   rest:start      where the pointer comes into view; rest:play where it comes back
+ *   share           "Share this timeline"
+ *   play:all        "Play all 7 moments"; play:next the player's way to the next moment; play:shut its Close
+ *   rest:start      where the pointer comes into view, over nothing; rest:share where it comes back
  */
-export type Target = `mark:${number}` | "viewer:next" | "viewer:back" | "viewer:outside" | "play:all" | "play:shut" | "rest:start" | "rest:play";
+export type Target = `mark:${number}` | "viewer:next" | "viewer:back" | "viewer:outside" | "share" | "play:all" | "play:next" | "play:shut" | "rest:start" | "rest:share";
 
 export type EaseName = "glide" | "step" | "drift" | "fade";
 
@@ -36,7 +37,7 @@ export const EASES: Readonly<Record<EaseName, readonly [number, number, number, 
   glide: [0.45, 0, 0.15, 1],
   /** A short hop along the line. */
   step: [0.3, 0, 0.2, 1],
-  /** Unhurried, at the end. */
+  /** Unhurried: a long way, taken calmly. */
   drift: [0.42, 0, 0.3, 1],
   /** Opacity. */
   fade: [0.4, 0, 0.6, 1],
@@ -52,131 +53,153 @@ export type Cue =
   | Readonly<{ at: number; do: "hide"; ms: number }>
   /** The pointer goes there, on an arc. `bow` is how far the arc stands off the straight line, as a share of its length. */
   | Readonly<{ at: number; do: "move"; to: Target; ms: number; ease: EaseName; bow?: number }>
-  /** The photo is held up over a mark (`data-peek`), or let down. */
-  | Readonly<{ at: number; do: "peek"; mark: number | null }>
+  /** The photo is held up over a mark (`data-peek`), */
+  | Readonly<{ at: number; do: "peek"; mark: number }>
+  /** or let down. The next one is held up a moment before, so one photo hands over to the next. */
+  | Readonly<{ at: number; do: "drop"; mark: number }>
   /** What the pointer rests on shows it (`data-hover`). */
   | Readonly<{ at: number; do: "hover"; on: Target | null }>
   /** A press: the pointer dips, and the real control is clicked. */
   | Readonly<{ at: number; do: "press"; on: Target }>
   /** A phone has no pointer: a touch shows where the finger lands, and the real control is clicked. */
   | Readonly<{ at: number; do: "tap"; on: Target }>
-  /** The same page on another day. `fadeMs` 0 is a cut, for when the page is out of sight. */
-  | Readonly<{ at: number; do: "day"; day: ShowcaseDay; fadeMs: number }>;
+  /** The days go by: the count runs down to nothing, by the motion it arrived with, and the line fills to the day. */
+  | Readonly<{ at: number; do: "count"; ms: number }>
+  /**
+   * The same page on another day, at `at`. What differs fades through: the old goes fully (`out`, ending at `at`)
+   * before the new comes (`in`), the count first and the blocks under the line `lag` later. All 0 is a cut, for
+   * when the page is out of sight.
+   */
+  | Readonly<{ at: number; do: "day"; day: ShowcaseDay; out: number; in: number; lag: number }>
+  /** The photo viewer's words and controls fade, before the photo is put down. */
+  | Readonly<{ at: number; do: "hush"; ms: number }>;
 
 export type Script = Readonly<{ name: "desktop" | "phone"; pointer: "cursor" | "touch"; durationMs: number; cues: readonly Cue[] }>;
 
 /**
- * A laptop, about 27 seconds: slow, quickening, still.
+ * A laptop, about 25 seconds: read, quicken, turn, hold, send.
  *
- *    0.0  the page arrives: 429 counts up, the line draws, the photos land
- *    1.5  the pointer arcs to "We got engaged"; its photo is held up and shows all three
- *    6.3  along the line, each hop quicker; each date shows its second photo before the pointer leaves
- *   16.0  it stops on "The wedding day", and the day turns under it
- *   16.8  a press: the photo lifts into the dark; on to the second and third, back to the first
- *   22.8  put down, into the day after: the names large, and two seconds where nothing moves
- *   25.1  the pointer drifts to "Play all 7 moments" and rests; the page dissolves to its start
+ *    0.0  the page arrives: 429 counts up, the line draws, the photos land. It is left alone to be read
+ *    3.0  the pointer passes over the first three dates, about 0.7s each: the cover only, each handing on to the next
+ *    5.5  it settles on "Invitations sent", clear of the count, and its three photos go by
+ *    9.7  "Cake tasting", then "Rehearsal dinner", each to its second photo, the second stop shorter
+ *   13.0  "The wedding day". The pointer rests; the count runs down to nothing and the line fills
+ *   14.6  what differs fades out, the day turns, and "Today" fades in: nothing is ever doubled
+ *   17.2  a press, once the photo held up is the cover again: it lifts into the dark
+ *   18.3  on to the second photo, held; back to the first
+ *   20.7  the words fade, the page becomes the day after behind the dark, and the photo is put down into it
+ *   21.1  a second and a half where nothing moves
+ *   22.6  the pointer goes to "Share this timeline" and presses it: "Link copied". The page dissolves to its start
  *
- * A held-up photo shows its second at 1350ms (the product's own timing), so no
- * stop along the line is shorter than that. The quickening is in the hops.
+ * A photo held up shows its cover alone until 990ms and its second photo whole from 1350ms (the product's own
+ * timing), so a stop is either a pass, shorter than the first, or longer than the second.
  */
 export const DESKTOP_SCRIPT: Script = {
   name: "desktop",
   pointer: "cursor",
-  durationMs: 27100,
+  durationMs: 25250,
   cues: [
     { at: 0, do: "veil", to: 0, ms: 380 },
     { at: 0, do: "enter", countFrom: 200, countMs: 1200, ms: 1900 },
 
-    { at: 1350, do: "show", on: "rest:start", ms: 260 },
-    { at: 1500, do: "move", to: "mark:0", ms: 780, ease: "glide", bow: 0.1 },
-    { at: 2160, do: "peek", mark: 0 },
-    { at: 2240, do: "hover", on: "mark:0" },
+    // The page as it arrived, with nothing over it.
+    { at: 2650, do: "show", on: "rest:start", ms: 260 },
+    { at: 3000, do: "move", to: "mark:0", ms: 650, ease: "glide", bow: 0.1 },
+    { at: 3390, do: "peek", mark: 0 },
+    { at: 3390, do: "hover", on: "mark:0" },
 
-    { at: 6330, do: "move", to: "mark:1", ms: 440, ease: "step" },
-    { at: 6400, do: "peek", mark: null },
-    { at: 6400, do: "hover", on: null },
-    { at: 6650, do: "peek", mark: 1 },
-    { at: 6730, do: "hover", on: "mark:1" },
+    // A pass: each photo is up three fifths of the way through the hop to it, and the one before goes as it comes.
+    { at: 3860, do: "move", to: "mark:1", ms: 380, ease: "step" },
+    { at: 4090, do: "peek", mark: 1 },
+    { at: 4090, do: "hover", on: "mark:1" },
+    { at: 4200, do: "drop", mark: 0 },
 
-    { at: 8480, do: "move", to: "mark:2", ms: 410, ease: "step" },
-    { at: 8550, do: "peek", mark: null },
-    { at: 8550, do: "hover", on: null },
-    { at: 8770, do: "peek", mark: 2 },
-    { at: 8850, do: "hover", on: "mark:2" },
+    { at: 4560, do: "move", to: "mark:2", ms: 380, ease: "step" },
+    { at: 4790, do: "peek", mark: 2 },
+    { at: 4790, do: "hover", on: "mark:2" },
+    { at: 4900, do: "drop", mark: 1 },
 
-    { at: 10450, do: "move", to: "mark:3", ms: 380, ease: "step" },
-    { at: 10520, do: "peek", mark: null },
-    { at: 10520, do: "hover", on: null },
-    { at: 10710, do: "peek", mark: 3 },
-    { at: 10790, do: "hover", on: "mark:3" },
+    // "Invitations sent": cover, second, third, and the cover again (4070ms).
+    { at: 5260, do: "move", to: "mark:3", ms: 380, ease: "step" },
+    { at: 5490, do: "peek", mark: 3 },
+    { at: 5490, do: "hover", on: "mark:3" },
+    { at: 5600, do: "drop", mark: 2 },
 
-    { at: 12260, do: "move", to: "mark:4", ms: 350, ease: "step" },
-    { at: 12330, do: "peek", mark: null },
-    { at: 12330, do: "hover", on: null },
-    { at: 12490, do: "peek", mark: 4 },
-    { at: 12570, do: "hover", on: "mark:4" },
+    { at: 9480, do: "move", to: "mark:4", ms: 360, ease: "step" },
+    { at: 9700, do: "peek", mark: 4 },
+    { at: 9700, do: "hover", on: "mark:4" },
+    { at: 9810, do: "drop", mark: 3 },
 
-    { at: 13960, do: "move", to: "mark:5", ms: 330, ease: "step" },
-    { at: 14030, do: "peek", mark: null },
-    { at: 14030, do: "hover", on: null },
-    { at: 14170, do: "peek", mark: 5 },
-    { at: 14250, do: "hover", on: "mark:5" },
+    { at: 11240, do: "move", to: "mark:5", ms: 350, ease: "step" },
+    { at: 11450, do: "peek", mark: 5 },
+    { at: 11450, do: "hover", on: "mark:5" },
+    { at: 11560, do: "drop", mark: 4 },
 
-    { at: 15600, do: "move", to: "mark:6", ms: 440, ease: "glide" },
-    { at: 15670, do: "peek", mark: null },
-    { at: 15670, do: "hover", on: null },
-    { at: 15920, do: "peek", mark: 6 },
-    { at: 16000, do: "hover", on: "mark:6" },
-    // The pointer holds still while the day turns under it.
-    { at: 16230, do: "day", day: "wedding", fadeMs: 400 },
-    // While the cover is still the photo held up (it gives way at 990ms), so that is what lifts.
-    { at: 16820, do: "press", on: "mark:6" },
+    { at: 12750, do: "move", to: "mark:6", ms: 420, ease: "glide" },
+    { at: 13000, do: "peek", mark: 6 },
+    { at: 13000, do: "hover", on: "mark:6" },
+    { at: 13110, do: "drop", mark: 5 },
 
-    { at: 17300, do: "peek", mark: null },
-    { at: 17300, do: "hover", on: null },
-    { at: 17400, do: "move", to: "viewer:next", ms: 420, ease: "step" },
-    { at: 17800, do: "hover", on: "viewer:next" },
-    // Out of sight, behind the dark: the page becomes the day after.
-    { at: 18000, do: "day", day: "after", fadeMs: 0 },
-    { at: 18300, do: "press", on: "viewer:next" },
-    { at: 19550, do: "press", on: "viewer:next" },
-    { at: 20500, do: "hover", on: null },
-    { at: 20500, do: "move", to: "viewer:back", ms: 820, ease: "glide", bow: 0.05 },
-    { at: 21300, do: "hover", on: "viewer:back" },
+    // The pointer holds still while the days go by under it.
+    { at: 13550, do: "count", ms: 1000 },
+    { at: 14710, do: "day", day: "wedding", out: 160, in: 240, lag: 80 },
+    // Once the photo held up has gone through its three and is the cover again (4070ms), so that is what lifts.
+    { at: 17200, do: "press", on: "mark:6" },
+
+    { at: 17640, do: "drop", mark: 6 },
+    { at: 17640, do: "hover", on: null },
+    { at: 17650, do: "move", to: "viewer:next", ms: 420, ease: "step" },
+    { at: 17920, do: "hover", on: "viewer:next" },
+    { at: 18250, do: "press", on: "viewer:next" },
+    // The second photo is held while the pointer crosses, calmly, to the way back.
+    { at: 18800, do: "hover", on: null },
+    { at: 18800, do: "move", to: "viewer:back", ms: 950, ease: "drift", bow: 0.03 },
+    { at: 19600, do: "hover", on: "viewer:back" },
     // Back to the first, which is the one with a place on the page to be put down in.
-    { at: 21500, do: "press", on: "viewer:back" },
-    { at: 21950, do: "press", on: "viewer:back" },
-    { at: 22250, do: "hover", on: null },
-    { at: 22250, do: "move", to: "viewer:outside", ms: 300, ease: "step" },
-    { at: 22750, do: "press", on: "viewer:outside" },
-    { at: 22800, do: "hide", ms: 220 },
+    { at: 19900, do: "press", on: "viewer:back" },
+    { at: 20300, do: "hover", on: null },
+    { at: 20300, do: "move", to: "viewer:outside", ms: 300, ease: "step" },
+    // The words go first. Only then, behind the dark, does the page become the day after: "Today" is never "Yesterday".
+    { at: 20650, do: "hush", ms: 120 },
+    { at: 20780, do: "day", day: "after", out: 0, in: 0, lag: 0 },
+    { at: 20900, do: "press", on: "viewer:outside" },
+    { at: 20950, do: "hide", ms: 200 },
 
-    // Two seconds where nothing moves.
-    { at: 25100, do: "show", on: "rest:play", ms: 300 },
-    { at: 25150, do: "move", to: "play:all", ms: 900, ease: "drift", bow: 0.12 },
-    { at: 25950, do: "hover", on: "play:all" },
-    { at: 26700, do: "veil", to: 1, ms: 400 },
+    // A second and a half where nothing moves. Then: send it.
+    { at: 22640, do: "show", on: "rest:share", ms: 260 },
+    { at: 22700, do: "move", to: "share", ms: 800, ease: "drift", bow: 0.1 },
+    { at: 23350, do: "hover", on: "share" },
+    { at: 23650, do: "press", on: "share" },
+    { at: 24850, do: "hide", ms: 400 },
+    { at: 24850, do: "veil", to: 1, ms: 400 },
   ],
 };
 
 /**
- * A phone, about 20 seconds. Nothing hovers there, so the page arrives, a
- * touch starts Play all, the real player runs through the first four photos,
- * a touch closes it, and the day after is left on show.
+ * A phone, about 18 seconds. Nothing hovers there, so the page arrives, a
+ * touch starts Play all, and a touch on the player's own way forward takes it
+ * through all seven moments, a piece of the line filling for each. The
+ * wedding day is held, a touch closes it, and the day after is left on show.
  */
 export const PHONE_SCRIPT: Script = {
   name: "phone",
   pointer: "touch",
-  durationMs: 20400,
+  durationMs: 17900,
   cues: [
     { at: 0, do: "veil", to: 0, ms: 380 },
     { at: 0, do: "enter", countFrom: 200, countMs: 1200, ms: 1900 },
-    { at: 2400, do: "tap", on: "play:all" },
+    { at: 3400, do: "tap", on: "play:all" },
     // Behind the player, the page becomes the day after.
-    { at: 6000, do: "day", day: "after", fadeMs: 0 },
-    // The first photo is held 4.8s and the next two 4s each, so the fourth is on show by now.
-    { at: 17100, do: "tap", on: "play:shut" },
-    { at: 20000, do: "veil", to: 1, ms: 400 },
+    { at: 4400, do: "day", day: "after", out: 0, in: 0, lag: 0 },
+    { at: 5250, do: "tap", on: "play:next" },
+    { at: 6850, do: "tap", on: "play:next" },
+    { at: 8450, do: "tap", on: "play:next" },
+    { at: 10050, do: "tap", on: "play:next" },
+    { at: 11650, do: "tap", on: "play:next" },
+    // The wedding day: its photo is whole 400ms on, and held.
+    { at: 13250, do: "tap", on: "play:next" },
+    { at: 15450, do: "tap", on: "play:shut" },
+    { at: 17500, do: "veil", to: 1, ms: 400 },
   ],
 };
 
@@ -293,16 +316,79 @@ export function veilAt(script: Script, t: number): number {
   return veil;
 }
 
-/** How far the count has run at `t`, 0 to 1, while the page is arriving; null once it has. */
-export function entranceAt(script: Script, t: number): number | null {
-  const enter = script.cues.find((cue): cue is Extract<Cue, { do: "enter" }> => cue.do === "enter");
-  if (!enter || t < enter.at || t >= enter.at + enter.ms) return null;
-  return clamp01((t - enter.at - enter.countFrom) / Math.max(1, enter.countMs));
+type EnterCue = Extract<Cue, { do: "enter" }>;
+type CountCue = Extract<Cue, { do: "count" }>;
+type DayCue = Extract<Cue, { do: "day" }>;
+
+/** The count's own motion (`countInEase`, cubic-bezier(0.2, 0.8, 0.2, 1)), and the same curve read the other way. */
+const countEase = (x: number) => bezier(0.2, 0.8, 0.2, 1, x);
+const countEaseBack = (y: number) => bezier(0.8, 0.2, 1, 0.2, y);
+
+const countOf = (script: Script) => script.cues.find((cue): cue is CountCue => cue.do === "count");
+/** The day the count runs down to: the first one after it. */
+const turnOf = (script: Script, count: CountCue) => script.cues.find((cue): cue is DayCue => cue.do === "day" && cue.at >= count.at);
+
+/**
+ * How far the days have gone by at `t`, 0 to 1, by the count's own motion: quick at first, settling on the day.
+ * Null before the count sets off and once the day has turned, when the page says it for itself.
+ */
+export function daysGoneAt(script: Script, t: number): number | null {
+  const count = countOf(script);
+  if (!count || t < count.at) return null;
+  const turn = turnOf(script, count);
+  if (turn && t >= turn.at) return null;
+  return countEase((t - count.at) / Math.max(1, count.ms));
 }
 
-/** Cues that happen at one moment and are done: everything but the pointer's own movement and the veil. */
-export type Act = Extract<Cue, { do: "enter" | "peek" | "hover" | "press" | "tap" | "day" }>;
-const isAct = (cue: Cue): cue is Act => cue.do === "enter" || cue.do === "peek" || cue.do === "hover" || cue.do === "press" || cue.do === "tap" || cue.do === "day";
+/**
+ * The page's count on the script's clock: how much of it is shown, 0 to 1, which the page eases by its own
+ * curve. It runs up while the page arrives. With no count-down to come it is then the page's own again (null);
+ * with one, it is held whole until the days go by, runs down to nothing, and is the page's own once the day has turned.
+ */
+export function entranceAt(script: Script, t: number): number | null {
+  const enter = script.cues.find((cue): cue is EnterCue => cue.do === "enter");
+  if (!enter || t < enter.at) return null;
+  const count = countOf(script);
+  if (!count) return t >= enter.at + enter.ms ? null : clamp01((t - enter.at - enter.countFrom) / Math.max(1, enter.countMs));
+  if (t < count.at) return clamp01((t - enter.at - enter.countFrom) / Math.max(1, enter.countMs));
+  const gone = daysGoneAt(script, t);
+  // What the page will ease back to the share of the count that is left.
+  return gone === null ? null : gone >= 1 ? 0 : gone <= 0 ? 1 : countEaseBack(1 - gone);
+}
+
+/**
+ * A day turning in sight is a fade through: what differs goes fully before the new comes, so no frame has both.
+ * `hero` is the count and what stands with it, `lower` the blocks under the line; each 0 to 1. A cut is 1 throughout.
+ */
+export function turnAt(script: Script, t: number): Readonly<{ hero: number; lower: number }> {
+  let hero = 1;
+  let lower = 1;
+  for (const cue of script.cues) {
+    if (cue.do !== "day" || cue.out + cue.in <= 0) continue;
+    if (t < cue.at - cue.out || t >= cue.at + cue.lag + cue.in) continue;
+    if (t < cue.at) { hero = 1 - ease("fade", (t - (cue.at - cue.out)) / Math.max(1, cue.out)); lower = hero; }
+    else {
+      hero = ease("fade", (t - cue.at) / Math.max(1, cue.in));
+      lower = ease("fade", (t - cue.at - cue.lag) / Math.max(1, cue.in));
+    }
+  }
+  return { hero, lower };
+}
+
+/** The photo viewer's words and controls at `t`, 1 to 0: they go before the photo is put down, and stay gone. */
+export function wordsAt(script: Script, t: number): number {
+  let words = 1;
+  for (const cue of script.cues) {
+    if (cue.at > t) break;
+    if (cue.do === "enter") words = 1;
+    else if (cue.do === "hush") words = 1 - ease("fade", (t - cue.at) / Math.max(1, cue.ms));
+  }
+  return words;
+}
+
+/** Cues that happen at one moment and are done: everything but what is drawn from the clock (the pointer, the veil, the count, the fades). */
+export type Act = Extract<Cue, { do: "enter" | "peek" | "drop" | "hover" | "press" | "tap" | "day" }>;
+const isAct = (cue: Cue): cue is Act => cue.do === "enter" || cue.do === "peek" || cue.do === "drop" || cue.do === "hover" || cue.do === "press" || cue.do === "tap" || cue.do === "day";
 
 /** The acts after `after` and up to `upTo`, in order. `after` below zero takes those at zero too. */
 export function actsBetween(script: Script, after: number, upTo: number): Act[] {
@@ -320,13 +406,26 @@ export function targetsOf(script: Script): Target[] {
   return [...seen];
 }
 
+/** The product's own timings for the photo held up over a mark (`m4-photo.module.css`), from the moment it opens. */
+export const PEEK_COVER_UNTIL_MS = 990;
+export const PEEK_SECOND_PHOTO_MS = 1350;
+export const PEEK_FULL_CYCLE_MS = 4070;
+/**
+ * A photo held up waits 70ms and then shows over 160ms; one let down goes in 120ms. So the next is asked for
+ * this long before the last is let down: the last goes as the next arrives, and the two are done together.
+ */
+export const PEEK_HANDS_OVER_MS = 110;
+
 /**
  * What is wrong with a script, in words. Empty when it holds together:
  * in order and inside its length; it starts hidden and arriving and ends
  * hidden again, so the loop has no seam; the pointer never sets off before it
  * has landed; a press is on what the pointer rests on, in sight; a photo is
- * held up only where the pointer is going; the days go forward; and the stop
- * along the line is long enough for a second photo to be seen.
+ * held up only where the pointer is going, hands straight over to the next,
+ * and is let down either on its cover or once its second photo is whole;
+ * a mark is pressed only while its cover is the one held up; the days go
+ * forward, and turn in sight only by fading through under a pointer at rest;
+ * and the viewer's words are gone before the page behind it changes.
  */
 export function scriptProblems(script: Script, marks = 7): string[] {
   const problems: string[] = [];
@@ -346,8 +445,11 @@ export function scriptProblems(script: Script, marks = 7): string[] {
   let landsAt = 0;
   let resting: Target | null = null;
   let shown = false;
-  let peeked: Readonly<{ mark: number; at: number }> | null = null;
+  /** The photos held up, and since when. */
+  const up = new Map<number, number>();
   let day: ShowcaseDay = "planning";
+  let hushed: number | null = null;
+  let viewerOpen = false;
   const order: ShowcaseDay[] = ["planning", "wedding", "after"];
   for (const cue of cues) {
     if (cue.do === "show") {
@@ -366,40 +468,60 @@ export function scriptProblems(script: Script, marks = 7): string[] {
       if (!shown) say(cue, "the pointer is out of sight");
       if (resting !== cue.on) say(cue, `the pointer rests on ${resting ?? "nothing"}, not ${cue.on}`);
       if (cue.at - PRESS.leadMs < landsAt) say(cue, "the pointer has not come to rest");
+      if (cue.on.startsWith("mark:")) {
+        const since = up.get(Number(cue.on.slice(5)));
+        const held = since === undefined ? 0 : cue.at - since;
+        if (since !== undefined && held >= PEEK_COVER_UNTIL_MS && held < PEEK_FULL_CYCLE_MS) say(cue, "the photo held up is not its cover just now, so the lift would start with a jump");
+        viewerOpen = true;
+      } else if (cue.on === "viewer:outside") {
+        if (hushed === null || cue.at < hushed) say(cue, "the viewer's words are still up as the photo is put down");
+        viewerOpen = false;
+      }
     } else if (cue.do === "tap") {
       if (script.pointer !== "touch") say(cue, "a laptop presses");
     } else if (cue.do === "peek") {
-      if (cue.mark === null) {
-        if (peeked && cue.at - peeked.at < PEEK_SECOND_PHOTO_MS && !cues.some((other) => other.do === "press" && other.on === `mark:${peeked!.mark}` && other.at > peeked!.at && other.at <= cue.at)) say(cue, `mark ${peeked.mark} is let down after ${cue.at - peeked.at}ms, before its second photo is up`);
-        peeked = null;
-      } else {
-        if (cue.mark < 0 || cue.mark >= marks) say(cue, "there is no such mark");
-        if (peeked) say(cue, `mark ${peeked.mark} is still held up`);
-        if (resting !== `mark:${cue.mark}`) say(cue, "the pointer is not going there");
-        peeked = { mark: cue.mark, at: cue.at };
+      if (cue.mark < 0 || cue.mark >= marks) say(cue, "there is no such mark");
+      if (up.has(cue.mark)) say(cue, "it is held up already");
+      if (up.size > 1) say(cue, "two photos are held up already");
+      if (resting !== `mark:${cue.mark}`) say(cue, "the pointer is not going there");
+      up.set(cue.mark, cue.at);
+    } else if (cue.do === "drop") {
+      const since = up.get(cue.mark);
+      if (since === undefined) say(cue, "it is not held up");
+      else {
+        const held = cue.at - since;
+        const pressed = cues.some((other) => other.do === "press" && other.on === `mark:${cue.mark}` && other.at > since && other.at <= cue.at);
+        if (!pressed && held >= PEEK_COVER_UNTIL_MS && held < PEEK_SECOND_PHOTO_MS + 100) say(cue, `mark ${cue.mark} is let down after ${held}ms, part-way into its second photo`);
+        const next = [...up].find(([mark]) => mark !== cue.mark);
+        if (next && cue.at - next[1] > 2 * PEEK_HANDS_OVER_MS) say(cue, `mark ${cue.mark} stays up ${cue.at - next[1]}ms after the next is held up`);
       }
+      up.delete(cue.mark);
     } else if (cue.do === "hover") {
       if (cue.on && resting !== cue.on) say(cue, "the pointer is not going there");
+    } else if (cue.do === "count") {
+      if (day !== "planning") say(cue, "the count runs down only before the day");
+      if (cue.at < landsAt) say(cue, "the pointer is still moving as the days go by");
+      const turn = turnOf(script, cue);
+      if (!turn) say(cue, "no day follows the count");
+      else if (cue.at + cue.ms > turn.at - turn.out) say(cue, "the count is still running as the day turns");
     } else if (cue.do === "day") {
       if (order.indexOf(cue.day) <= order.indexOf(day)) say(cue, "the days go forward");
       day = cue.day;
+      const cut = cue.out + cue.in <= 0;
+      if (!cut && cue.out <= 0) say(cue, "the old must go before the new comes");
+      if (!cut && cue.at - cue.out < landsAt) say(cue, "the pointer is still moving as the day turns");
+      if (cut && script.pointer === "cursor" && !viewerOpen) say(cue, "a cut in plain sight");
+      if (viewerOpen && (hushed === null || cue.at < hushed)) say(cue, "the viewer's words would change in sight");
+    } else if (cue.do === "hush") {
+      if (!viewerOpen) say(cue, "there are no words to fade");
+      hushed = cue.at + cue.ms;
     } else if (cue.do === "enter") {
       if (cue.countFrom + cue.countMs > cue.ms) say(cue, "the count outlasts the arrival");
     }
   }
-  if (peeked) problems.push(`mark ${peeked.mark} is still held up at the end`);
-  for (const press of cues) {
-    if (press.do !== "press" || !press.on.startsWith("mark:")) continue;
-    const up = cues.filter((cue): cue is Extract<Cue, { do: "peek" }> => cue.do === "peek" && cue.at <= press.at).at(-1);
-    if (up && up.mark !== null && press.at - up.at >= PEEK_COVER_UNTIL_MS) say(press, "the photo held up is no longer the cover, so the lift would start with a jump");
-  }
+  for (const mark of up.keys()) problems.push(`mark ${mark} is still held up at the end`);
   return problems;
 }
-
-/** The product's own timings for the photo held up over a mark (`m4-photo.module.css`), from the moment it opens. */
-export const PEEK_COVER_UNTIL_MS = 990;
-export const PEEK_SECOND_PHOTO_MS = 1350;
-export const PEEK_FULL_CYCLE_MS = 4070;
 
 // ── The clock ───────────────────────────────────────────────────────────────
 
