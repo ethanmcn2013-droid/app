@@ -215,7 +215,7 @@ export function M4Rail({ model, today, arrival, keyed, lone, fresh, dates }: { m
               <span aria-hidden="true" className={`${styles.dotBox} ${dates?.openId === m.id ? styles.dotOpen : ""}`} data-m4-mark={m.id}>
                 {m.photo ? <PhotoDot mark={m} photo={m.photo} after={model.after}><MarkDot mark={m} after={model.after} /></PhotoDot> : <MarkDot mark={m} after={model.after} />}
               </span>
-              {m.photo ? <PhotoPeek id={m.id} photo={m.photo} x={xs[i]} width={width} caption={a ? null : `${m.title} · ${m.dateShort}`} /> : null}
+              {m.photo ? <PhotoPeek id={m.id} photos={m.photos} x={xs[i]} width={width} caption={a ? null : `${m.title} · ${m.dateShort}`} lifts={dates?.photosOnly} /> : null}
               {!a ? (
                 <button
                   type="button"

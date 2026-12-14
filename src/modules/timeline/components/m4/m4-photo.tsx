@@ -69,14 +69,110 @@ function Gone({ tell }: { tell: () => void }) {
 }
 
 const PEEK = 232;
-/** The picture held up over its mark while a pointer rests there. An extra: everything it shows is a press away. */
-export function PhotoPeek({ id, photo, x, width, caption }: { id: string; photo: M4Photo; /** The mark's middle on the line. */ x: number; width: number; caption: string | null }) {
-  const shape = Math.max(0.75, Math.min(1.8, photo.width / photo.height));
+/**
+ * The picture held up over its mark while a pointer rests there, or the
+ * keyboard, or a script that sets `data-peek` on the mark's `li`. An extra:
+ * everything it shows is a press away.
+ *
+ * A date with two or three photos shows them once through: the cover, each of
+ * the others, and the cover again, where it rests. The others are asked for
+ * the first time the peek opens, never with the page, and nothing starts until
+ * they are decoded. The timing is the stylesheet's alone (`peekIn`,
+ * `peekFill`, `peekClear`), so a script can pause it and step through it;
+ * all this does is say when it starts (`data-live`).
+ */
+export function PhotoPeek({ id, photos, x, width, caption, lifts }: { id: string; /** The date's photos, the cover first. Three at most are shown. */ photos: readonly M4Photo[]; /** The mark's middle on the line. */ x: number; width: number; caption: string | null; /** A press opens the photo itself, so it is picked up from here. */ lifts?: boolean }) {
+  const cover = photos[0];
+  const others = photos.slice(1, MAX_PHOTOS_PER_DATE);
+  // Other photos are another peek: nothing of the last one is kept.
+  return <Peek key={others.map((photo) => photo.small).join("|")} id={id} cover={cover} others={others} x={x} width={width} caption={caption} lifts={lifts} />;
+}
+
+function Peek({ id, cover, others, x, width, caption, lifts }: { id: string; cover: M4Photo; others: readonly M4Photo[]; x: number; width: number; caption: string | null; lifts?: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  // Asked for once it first opens; `ready` is those that could be decoded.
+  const [asked, setAsked] = useState(false);
+  const [ready, setReady] = useState<readonly M4Photo[] | null>(null);
+  const turns = useRef({ open: false, ready: false });
+  const cycles = others.length > 0;
+
+  useEffect(() => {
+    const el = ref.current;
+    const li = el?.parentElement;
+    if (!el || !li || !cycles) return;
+    const isOpen = () => li.matches(":hover, [data-peek]") || li.querySelector(":scope > button:focus-visible") !== null;
+    /** From the cover, every time it opens. */
+    const start = () => {
+      el.removeAttribute("data-live");
+      if (!turns.current.ready) return;
+      void el.offsetWidth;
+      el.setAttribute("data-live", "");
+    };
+    // The peek's own rise and fall say when it opens and shuts, however it was asked for. Without motion there is neither, and no cycle.
+    const run = (event: TransitionEvent) => {
+      if (event.target !== el || event.propertyName !== "opacity") return;
+      turns.current.open = isOpen();
+      if (!turns.current.open) return;
+      setAsked(true);
+      start();
+    };
+    const end = (event: TransitionEvent) => {
+      if (event.target === el && !isOpen()) el.removeAttribute("data-live");
+    };
+    el.addEventListener("transitionrun", run);
+    el.addEventListener("transitionend", end);
+    el.addEventListener("transitioncancel", end);
+    return () => {
+      el.removeEventListener("transitionrun", run);
+      el.removeEventListener("transitionend", end);
+      el.removeEventListener("transitioncancel", end);
+    };
+  }, [cycles]);
+
+  // One that will not load is left out, and the others still show.
+  useEffect(() => {
+    const el = ref.current;
+    if (!asked || !el) return;
+    let here = true;
+    const waiting = [...el.querySelectorAll<HTMLImageElement>("img[data-layer]")];
+    void Promise.all(waiting.map((img) => img.decode().then(() => true, () => false))).then((decoded) => {
+      if (here) setReady(others.filter((_, index) => decoded[index]));
+    });
+    return () => { here = false; };
+    // Once, when it is first asked for: other photos are another peek.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !ready?.length) return;
+    turns.current.ready = true;
+    if (turns.current.open && !el.hasAttribute("data-live")) { void el.offsetWidth; el.setAttribute("data-live", ""); }
+  }, [ready]);
+
+  const shape = Math.max(0.75, Math.min(1.8, cover.width / cover.height));
   const w = shape >= 1 ? PEEK : Math.round(PEEK * 0.78);
   const left = Math.max(0, Math.min(x - w / 2, width - w)) - (x - 14);
+  const print = <Print id={id} photo={cover} className={styles.peekPrint} style={{ aspectRatio: String(shape) }} />;
+  const layers = ready ?? (asked ? others : []);
+  const parts = 1 + (ready ?? others).length;
   return (
-    <span aria-hidden="true" className={styles.peek} style={{ left, width: w, transformOrigin: `${14 - left}px 100%` }}>
-      <Print id={id} photo={photo} className={styles.peekPrint} style={{ aspectRatio: String(shape) }} />
+    <span ref={ref} aria-hidden="true" className={styles.peek} data-count={parts > 1 ? parts : undefined} data-lifts={lifts ? "" : undefined} style={{ left, width: w, transformOrigin: `${14 - left}px 100%` }}>
+      {cycles ? (
+        // The cover gives the box its size; the others fill it, cropped as the cover is.
+        <span className={styles.peekFrame}>
+          {print}
+          {layers.map((photo, index) => (
+            // eslint-disable-next-line @next/next/no-img-element -- already the right size, and private
+            <img key={photo.small} src={photo.small} alt="" decoding="async" draggable={false} data-layer={index + 2} className={`${styles.print} ${styles.peekMore}`} />
+          ))}
+          {/* The cover again, over the last of them. */}
+          {ready?.length ? (
+            // eslint-disable-next-line @next/next/no-img-element -- already the right size, and private
+            <img src={cover.small} alt="" decoding="async" draggable={false} data-back="" className={`${styles.print} ${styles.peekMore}`} />
+          ) : null}
+        </span>
+      ) : print}
+      {parts > 1 ? <span className={styles.peekLine}>{Array.from({ length: parts }, (_, index) => <span key={index}><span /></span>)}</span> : null}
       {caption ? <span className={styles.peekWords}>{caption}</span> : null}
     </span>
   );

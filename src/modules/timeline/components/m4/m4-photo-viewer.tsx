@@ -142,6 +142,8 @@ export function PhotoViewer({ photos, openId, onMove, onClose }: {
     }
     return () => {
       dialog.removeEventListener("wheel", hush);
+      // Run twice (development does), the second must measure the frame where it rests, not part-way up.
+      for (const running of frame.getAnimations()) running.cancel();
       if (dialog.open) dialog.close();
     };
     // Once, as it opens. Going along the line is the effect below.

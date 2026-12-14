@@ -30,16 +30,44 @@ span.dot {
 }
 .peekPrint { width: 100%; height: auto; border-radius: 7px; }
 .peekWords { display: block; padding: 7px 6px 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 18px; color: var(--m4-ink); }
+/* `data-peek` on the mark's `li` is the pointer resting there, for a script that has no pointer. */
 @media (hover: hover) and (pointer: fine) {
-  li:hover > .peek {
+  li:is(:hover, [data-peek]) > .peek {
     opacity: 1; visibility: visible; transform: none;
     transition: opacity 0.16s 0.07s, transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) 0.07s, visibility 0.16s 0.07s;
   }
-  li:hover > * > .dot { transform: scale(1.12); }
+  li:is(:hover, [data-peek]) > * > .dot { transform: scale(1.12); }
 }
 li:has(> button:focus-visible) > .peek { opacity: 1; visibility: visible; transform: none; }
-/* The card is under the mark, and has the photo in it. */
-li:has(> button[aria-expanded="true"]) > .peek { display: none; }
+/* The card is under the mark, and has the photo in it. A guest's press opens the photo itself, which is picked up from here (`data-lifts`). */
+li:has(> button[aria-expanded="true"]) > .peek:not([data-lifts]) { display: none; }
+/* While it is held large its place here is empty, and when it is put down the peek starts again from the cover. */
+li:has(> button[aria-expanded="true"]) > .peek :is(.peekMore, .peekLine > span > span) { display: none; }
+/*
+ * Two or three photos, once through, then the cover again: it never loops. Every time is counted from the
+ * moment the peek opens (`data-live`), and the peek is up at 290ms.
+ *   cover held 700ms · 360ms fade · photo 2 held 1000ms · 360ms fade · photo 3 held 1000ms · 360ms fade · cover
+ *   two photos end at 2710ms, three at 4070ms.
+ * The one coming in fades over the one before, which stays whole beneath it, so the picture never dims.
+ */
+.peekFrame { position: relative; display: block; overflow: hidden; border-radius: 7px; }
+.peekMore { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.peek[data-live] .peekMore { animation: peekIn 360ms ease-in-out both; }
+.peek[data-live] .peekMore[data-layer="2"] { animation-delay: 990ms; }
+.peek[data-live] .peekMore[data-layer="3"], .peek[data-live][data-count="2"] .peekMore[data-back] { animation-delay: 2350ms; }
+.peek[data-live][data-count="3"] .peekMore[data-back] { animation-delay: 3710ms; }
+/* Under the photo, one part for each: a part fills while its photo is up. Back on the cover, the first is the one left full. */
+.peekLine { display: flex; gap: 3px; margin: 7px 2px 1px; }
+.peekLine > span { flex: 1 1 0; min-width: 0; height: 2px; overflow: hidden; border-radius: 1px; background: var(--m4-track); }
+.peekLine > span > span { display: block; width: 100%; height: 100%; border-radius: 1px; background: var(--m4-ink-2); transform: scaleX(0); transform-origin: left; }
+.peekLine + .peekWords { padding-top: 6px; }
+.peek[data-live] .peekLine > span:nth-child(1) > span { animation: peekFill 700ms linear 290ms both; }
+.peek[data-live][data-count="2"] .peekLine > span:nth-child(2) > span { animation: peekFill 1360ms linear 990ms both, peekClear 360ms ease-in-out 2350ms both; }
+.peek[data-live][data-count="3"] .peekLine > span:nth-child(2) > span { animation: peekFill 1360ms linear 990ms both, peekClear 360ms ease-in-out 3710ms both; }
+.peek[data-live][data-count="3"] .peekLine > span:nth-child(3) > span { animation: peekFill 1360ms linear 2350ms both, peekClear 360ms ease-in-out 3710ms both; }
+@keyframes peekIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes peekFill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes peekClear { from { opacity: 1; } to { opacity: 0; } }
 
 /* ── In a list ─────────────────────────────────────────────────────── */
 .rowEnd { display: flex; align-items: center; }
@@ -246,6 +274,8 @@ li:has(> button[aria-expanded="true"]) > .peek { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .dot, .peek, .print, .large, .track > span, .add, .quiet, .round, .shot, .playPaused, .playBtn, .tileMake, .tileOff > span { transition: none !important; }
   .playWords, .playWords .playNote, .playEnd { animation: none !important; }
+  /* The cover alone: no other photo, and no line. */
+  .peekMore, .peekLine { display: none !important; }
 }
 @media (forced-colors: active) {
   .dot { outline-color: CanvasText; }
@@ -253,5 +283,7 @@ li:has(> button[aria-expanded="true"]) > .peek { display: none; }
   .round, .add, .playBtn { border: 1px solid CanvasText; }
   .playPiece { border: 1px solid CanvasText; }
   .playPiece > span { forced-color-adjust: none; background: Highlight; }
+  .peekLine > span { background: GrayText; }
+  .peekLine > span > span { forced-color-adjust: none; background: Highlight; }
   .veil { forced-color-adjust: none; }
 }

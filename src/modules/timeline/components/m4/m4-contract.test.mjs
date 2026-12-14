@@ -112,6 +112,56 @@ test("a private date's photo never reaches the guest preview, and the owner's li
   assert.match(preview, /\/photos\/one-small/); assert.doesNotMatch(preview, /\/photos\/two/);
 });
 
+test("the picture held up over a mark: two or three photos once through, from the stylesheet alone, and never asked for with the page", () => {
+  const value = dto([item("one","2026-11-01"),item("two","2026-12-01"),item("three","2026-12-15"),item("day","2027-03-20")]);
+  const photos = { one: [shot("one"), shot("one-b"), shot("one-c")], two: [shot("two")], three: [shot("three"), shot("three-b")] };
+  const html = render(value, { options: { viewer: "guest", photos } });
+  const peeks = html.match(/<span aria-hidden="true" class="peek".*?<\/span>(?=<button|<span class="peekWords"|<\/li>)/g);
+  assert.equal(peeks.length, 3);
+  // In date order: a date with three photos, one with one, one with two.
+  const [trio, single, pair] = peeks;
+  // The page is sent with the cover alone; the others wait for the first time the peek opens.
+  for (const peek of peeks) { assert.equal(peek.match(/<img/g).length, 1); assert.doesNotMatch(peek, /-b-small|-c-small|data-live|data-layer|data-back/); }
+  assert.doesNotMatch(html, /one-b|one-c|three-b/);
+  // One part of the line for each photo, and for one photo the peek as it always was: the picture and nothing else.
+  assert.match(trio, /data-count="3"/); assert.equal(trio.match(/<span><span><\/span><\/span>/g).length, 3); assert.match(trio, /<span class="peekFrame"><img[^>]*data-m4-photo="one"/);
+  assert.match(pair, /data-count="2"/); assert.equal(pair.match(/<span><span><\/span><\/span>/g).length, 2);
+  assert.match(single, /^<span aria-hidden="true" class="peek" data-lifts="" style="[^"]*"><img[^>]*data-m4-photo="two"[^>]*class="print peekPrint"[^>]*\/><\/span>$/);
+  // A guest's press opens the photo, so it is picked up from the peek; the owner's opens the card, and the peek gives way.
+  for (const peek of peeks) assert.match(peek, /data-lifts=""/);
+  assert.doesNotMatch(render(value, { options: { viewer: "owner", photos }, onOpenDate: () => {} }), /data-lifts/);
+
+  const css = readFileSync(new URL("./m4-photo.module.css", import.meta.url), "utf8");
+  // Opacity only, each photo over the last, and the whole pass inside five seconds. Never a loop.
+  assert.match(css, /@keyframes peekIn \{ from \{ opacity: 0; \} to \{ opacity: 1; \} \}/);
+  assert.match(css, /\.peek\[data-live\] \.peekMore \{ animation: peekIn 360ms ease-in-out both; \}/);
+  assert.match(css, /\.peekMore \{[^}]*position: absolute;[^}]*opacity: 0;/);
+  const delays = [...css.matchAll(/\.peekMore\[data-(?:layer="\d"|back)\] \{ animation-delay: (\d+)ms; \}/g)].map((found) => Number(found[1]));
+  assert.deepEqual(delays, [990, 2350, 3710]);
+  // Up at 290ms; the cover 700ms; then a 360ms fade and 1000ms for each of the others.
+  assert.equal(990, 290 + 700); assert.equal(2350, 990 + 360 + 1000); assert.equal(3710, 2350 + 360 + 1000);
+  assert.ok(Math.max(...delays) + 360 < 5000);
+  const cycle = css.slice(css.indexOf(".peekFrame {"), css.indexOf("/* ── In a list"));
+  assert.doesNotMatch(cycle, /infinite|alternate|animation-iteration-count/);
+  // The line: a part fills from when its photo starts to come in until the next one does.
+  assert.match(cycle, /span:nth-child\(1\) > span \{ animation: peekFill 700ms linear 290ms both; \}/);
+  assert.match(cycle, /\[data-count="3"\] \.peekLine > span:nth-child\(2\) > span \{ animation: peekFill 1360ms linear 990ms both, peekClear 360ms ease-in-out 3710ms both; \}/);
+  assert.match(cycle, /\[data-count="3"\] \.peekLine > span:nth-child\(3\) > span \{ animation: peekFill 1360ms linear 2350ms both, peekClear 360ms ease-in-out 3710ms both; \}/);
+  assert.match(cycle, /\[data-count="2"\] \.peekLine > span:nth-child\(2\) > span \{ animation: peekFill 1360ms linear 990ms both, peekClear 360ms ease-in-out 2350ms both; \}/);
+  // `data-peek` is the same rule as the pointer, and so is behind the same fine-pointer test.
+  assert.match(css, /@media \(hover: hover\) and \(pointer: fine\) \{\s*li:is\(:hover, \[data-peek\]\) > \.peek \{[^}]*\}\s*li:is\(:hover, \[data-peek\]\) > \* > \.dot \{[^}]*\}\s*\}/);
+  assert.match(css, /li:has\(> button\[aria-expanded="true"\]\) > \.peek:not\(\[data-lifts\]\) \{ display: none; \}/);
+  // Reduced motion: the cover alone.
+  assert.match(css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)")), /\.peekMore, \.peekLine \{ display: none !important; \}/);
+  // No timer: the page says when the peek opens, waits for the photos to be decoded, and the stylesheet does the rest.
+  const peekSource = readFileSync(new URL("./m4-photo.tsx", import.meta.url), "utf8");
+  const peek = peekSource.slice(peekSource.indexOf("export function PhotoPeek"), peekSource.indexOf("export function Prints"));
+  assert.doesNotMatch(peek, /setTimeout|setInterval|requestAnimationFrame|\.animate\(/);
+  assert.match(peek, /img\.decode\(\)/); assert.match(peek, /"transitionrun"/); assert.match(peek, /setAttribute\("data-live", ""\)/);
+  assert.match(peek, /li\.matches\(":hover, \[data-peek\]"\)/); assert.match(peek, /button:focus-visible/);
+  assert.match(peek, /photos\.slice\(1, MAX_PHOTOS_PER_DATE\)/);
+});
+
 const stageOf = (html) => html.slice(html.indexOf('class="stage"'), html.indexOf('class="stack"'));
 const stackOf = (html) => html.slice(html.indexOf('class="stack"'));
 
