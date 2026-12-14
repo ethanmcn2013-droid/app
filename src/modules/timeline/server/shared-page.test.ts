@@ -625,3 +625,26 @@ test("before the later migrations, sharing works and the link is shown once", as
     early.close();
   }
 });
+
+test("a guest is sent a page note only once it is due", async () => {
+  const { rawToken } = await share();
+  const settings = { presentation: { market: "wedding", place: "Beech Avenue House", locationConsent: true, onDayNote: "Wrap up warmly", venueNote: "Park on the left", afterNote: "Thank you for coming" } };
+  await client.execute({
+    sql: "INSERT INTO timeline_publication_presentation(publication_id,settings_json) SELECT id, ? FROM timeline_publications WHERE true ON CONFLICT(publication_id) DO UPDATE SET settings_json=excluded.settings_json",
+    args: [JSON.stringify(settings)],
+  });
+  const sentWhenDayIs = async (daysAway: number) => {
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Dublin" }).format(new Date());
+    const day = new Date(Date.parse(today) + daysAway * 86_400_000).toISOString().slice(0, 10);
+    await client.execute({ sql: "UPDATE timeline_publications SET primary_date=?", args: [day] });
+    await client.execute({ sql: "UPDATE timeline_publication_items SET calendar_date=?", args: [day] });
+    const { kind, json } = await guests(rawToken);
+    assert.equal(kind, "ok");
+    return ["Wrap up", "Park on", "Thank you for"].filter((words) => json.includes(words));
+  };
+  assert.deepEqual(await sentWhenDayIs(30), []);
+  assert.deepEqual(await sentWhenDayIs(1), ["Wrap up", "Park on"]);
+  assert.deepEqual(await sentWhenDayIs(-1), ["Thank you for"]);
+  // What the owner wrote is still all there.
+  assert.deepEqual(JSON.parse(String((await rows("SELECT settings_json FROM timeline_publication_presentation"))[0].settings_json)), settings);
+});

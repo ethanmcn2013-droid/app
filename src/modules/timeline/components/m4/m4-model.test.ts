@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { AUDIENCE_TIMELINE_DTO_VERSION, type AudienceTimelineDto } from "@/modules/timeline/lib/audience-timeline";
 import { countDates } from "@/lib/dates/date-count";
-import { buildM4Model, phoneRows, railFluidPlaces, railLayout, railPlaces } from "./m4-model";
+import { buildM4Model, phoneRows, railFluidPlaces, railLayout, railPlaces, withNotesDue } from "./m4-model";
 
 type Item = { id: string; title: string; date?: string; state: "now" | "next" | "later" | "covered" };
 
@@ -506,4 +506,30 @@ test("dates that went by unticked are never called done", () => {
   };
   assert.match(line(false), /has passed\.$/);
   assert.match(line(true), /is done\.$/);
+});
+
+test("a guest is sent each page note only while the page shows it", () => {
+  const notes = { onDayNote: "Wrap up warmly.", venueNote: "Park on the left.", afterNote: "Thank you for coming." };
+  const base = { market: "wedding", place: "Beech Avenue House", socialDetails: true } as const;
+  const sent = (today: string, more: object = {}, extra: object = {}) =>
+    withNotesDue(dto(plan, today, { presentation: { ...base, ...notes, ...more }, ...extra } as Partial<AudienceTimelineDto>)).presentation;
+  assert.deepEqual(sent("2026-07-16"), base, "long before");
+  assert.deepEqual(sent("2026-10-01"), base, "two days before");
+  const { afterNote, ...day } = notes;
+  assert.deepEqual(sent("2026-10-02"), { ...base, ...day }, "the day before");
+  assert.deepEqual(sent("2026-10-03"), { ...base, ...day }, "the day");
+  assert.deepEqual(sent("2026-10-04"), { ...base, afterNote }, "the day after");
+  const during = { during: { days: 3, word: "On now" } };
+  assert.deepEqual(sent("2026-10-05", during), { ...base, ...during }, "still running");
+  assert.deepEqual(sent("2026-10-06", during), { ...base, ...during, afterNote }, "over");
+  // With the big day kept private, none of its words belong on the page.
+  for (const today of ["2026-10-02", "2026-10-03", "2026-10-04"]) assert.deepEqual(sent(today, {}, { primaryDate: undefined }), base);
+});
+
+test("leaving a note out never changes what a guest sees", () => {
+  const presentation = { market: "wedding", place: "Beech Avenue House", onDayNote: "Wrap up.", venueNote: "Park left.", afterNote: "Thank you." };
+  for (const today of ["2026-01-01", "2026-07-16", "2026-10-01", "2026-10-02", "2026-10-03", "2026-10-04", "2027-02-01"]) {
+    const full = dto(plan, today, { presentation } as Partial<AudienceTimelineDto>);
+    assert.deepEqual(buildM4Model(withNotesDue(full), { viewer: "guest" }), buildM4Model(full, { viewer: "guest" }), today);
+  }
 });

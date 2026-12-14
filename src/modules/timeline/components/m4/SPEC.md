@@ -65,6 +65,7 @@ Source: `design-refs/timeline-master-4` (M4-Core, M4-System, m4.css). Master 4 r
 - On an archived project the link can be copied and turned off, and a date can be hidden. Nothing new goes out.
 - The link's end date lives on Page details. The sheet only says it.
 - Page details holds only what belongs to the whole page: a note for the day, getting there, a thank you, what a chat shows and the link's last day. Anything about one date is on its card. Writing a note turns the preview to the day it shows on and scrolls to it. Each field saves when it is left, and a save changes only that field.
+- A page note reaches the guest page only while the page shows it (`withNotesDue`). Before then it is not in the page's source either.
 - Review: `?say=share-…` opens each state (`REVIEW_SHARE_STATES`). `?share=open` opens the sheet anywhere.
 
 ## The news offer (owner only)
