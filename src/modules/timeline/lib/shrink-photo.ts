@@ -14,8 +14,8 @@ export function shrunkSize(width: number, height: number, edge: number): Readonl
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
 }
 
-/** Each try is smaller than the last, until one fits in a request. */
-const TRIES = [[PHOTO_BROWSER_MAX_EDGE, 0.88], [PHOTO_BROWSER_MAX_EDGE, 0.75], [1600, 0.8]] as const;
+/** The best that fits in a request: each try gives up a little more than the last. */
+const TRIES = [[PHOTO_BROWSER_MAX_EDGE, 0.95], [PHOTO_BROWSER_MAX_EDGE, 0.9], [2560, 0.92], [2560, 0.85], [1920, 0.85]] as const;
 
 export async function shrinkPhoto(file: Blob): Promise<ShrunkPhoto> {
   // Some phones give no type at all; those are judged by whether they open.

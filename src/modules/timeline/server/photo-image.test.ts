@@ -42,7 +42,7 @@ test("a phone photo loses its location and every other hidden detail, and stands
   }
   assert.deepEqual([image.width, image.height], [1200, 2000]);
   const small = await sharp(image.small).metadata();
-  assert.deepEqual([small.width, small.height], [640, 1067]);
+  assert.deepEqual([small.width, small.height], [960, 1600]);
   // Turned clockwise, the left half is at the top.
   const pixel = async (top: number) => [...await sharp(image.large).extract({ left: 600, top, width: 1, height: 1 }).removeAlpha().raw().toBuffer()];
   const [upper, lower] = [await pixel(100), await pixel(1900)];
@@ -62,11 +62,11 @@ test("GPS written into the fixture is really there before and gone after", async
   assert.equal((await sharp(image.small).metadata()).exif, undefined);
 });
 
-test("large photos become 1600 and 640 wide; small ones are never enlarged", async () => {
+test("large photos become 2560 and 960 wide; small ones are never enlarged", async () => {
   for (const [format, from, large, small] of [
-    ["jpeg", [2400, 1800], [1600, 1200], [640, 480]],
+    ["jpeg", [3200, 2400], [2560, 1920], [960, 720]],
     ["png", [300, 200], [300, 200], [300, 200]],
-    ["webp", [1000, 500], [1000, 500], [640, 320]],
+    ["webp", [1000, 500], [1000, 500], [960, 480]],
   ] as const) {
     const image = await prepared(await plain(from[0], from[1])[format]().toBuffer());
     const size = async (file: Buffer) => { const m = await sharp(file).metadata(); return [m.width, m.height]; };
@@ -78,7 +78,7 @@ test("large photos become 1600 and 640 wide; small ones are never enlarged", asy
 
 test("a very tall picture still fits what WebP allows", async () => {
   const image = await prepared(await plain(400, 20_000).png().toBuffer());
-  assert.equal(image.height, 4000);
+  assert.equal(image.height, 6400);
   assert.ok(image.width >= 1);
 });
 

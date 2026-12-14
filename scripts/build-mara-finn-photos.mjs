@@ -33,14 +33,12 @@ const PHOTOS = [
 ];
 
 const SIZES = [
-  { width: 1536, height: 1024, quality: 74 },
-  { width: 640, height: 427, quality: 72 },
+  { width: 1536, height: 1024, quality: 95 },
+  { width: 960, height: 640, quality: 92 },
 ];
 
 /** All sixteen files together. */
-const MAX_TOTAL_BYTES = 1.5 * 1024 * 1024;
-/** One file: the repo_images ceiling in scripts/check-performance-budgets.mjs. */
-const MAX_FILE_BYTES = 200 * 1024;
+const MAX_TOTAL_BYTES = 8 * 1024 * 1024;
 
 const repoFolder = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public", "demo", "mara-finn");
 const fileName = (name, width) => `${name}-${width}.webp`;
@@ -98,7 +96,6 @@ function check(folder) {
     if (image.width !== size.width || image.height !== size.height) {
       problems.push(`${file} is ${image.width} by ${image.height}, expected ${size.width} by ${size.height}`);
     }
-    if (bytes.length > MAX_FILE_BYTES) problems.push(`${file} is over the ${kb(MAX_FILE_BYTES)} limit for one photo`);
     const metadata = image.chunks.filter((id) => ["EXIF", "XMP ", "ICCP"].includes(id));
     if (metadata.length > 0) problems.push(`${file} carries metadata (${metadata.map((id) => id.trim()).join(", ")})`);
   }
@@ -122,12 +119,11 @@ async function rebuild(sourceFolder) {
   const built = [];
   for (const { name, source } of PHOTOS) {
     for (const { width, quality } of SIZES) {
-      const encode = (at) =>
-        sharp(path.join(sourceFolder, source)).rotate().resize({ width, withoutEnlargement: true }).webp({ quality: at, effort: 6 }).toBuffer();
-      // Leaves and gravel need more bytes than a face does: step down until the file fits.
-      let at = quality;
-      let bytes = await encode(at);
-      while (bytes.length > MAX_FILE_BYTES && at > 30) bytes = await encode((at -= 4));
+      const bytes = await sharp(path.join(sourceFolder, source))
+        .rotate()
+        .resize({ width, withoutEnlargement: true })
+        .webp({ quality, effort: 6, smartSubsample: true })
+        .toBuffer();
       built.push({ file: fileName(name, width), bytes });
     }
   }

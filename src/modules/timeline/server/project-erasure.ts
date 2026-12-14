@@ -80,7 +80,7 @@ async function timelinesOf(
   if (!(await tableExists(reader, "workspaces"))) return { only: [], shared: [] };
   const bound = await reader
     .select({ slug: workspaces.slug })
-    .from(workspaces)
+    .from(workspaces) // isolation-ok: scoped to the one Project whose deletion proved its primary owner; returns slugs, only to erase them.
     .where(eq(workspaces.suiteWorkspaceId, projectId));
   const confirmed = (await tableExists(reader, "suite_project_bindings"))
     ? await reader

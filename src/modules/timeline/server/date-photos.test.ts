@@ -56,7 +56,7 @@ before(async () => {
   guest = await import("./guest-http");
   photos = await import("./date-photos");
   lib = await import("../lib/date-photo");
-  jpeg = await sharp({ create: { width: 1800, height: 1200, channels: 3, background: "#336699" } }).jpeg().toBuffer();
+  jpeg = await sharp({ create: { width: 3000, height: 2000, channels: 3, background: "#336699" } }).jpeg().toBuffer();
 
   for (const [slug, project, who] of [["mara-and-finn", "our-wedding", OWNER], ["neighbours", "our-wedding", "someone-else"]]) {
     await run(`INSERT INTO workspaces(slug,name,owner_user_id) VALUES ('${slug}','Synthetic','${who}')`);
@@ -118,20 +118,20 @@ test("before the migration nothing is offered, nothing breaks and a guest gets t
 test("an owner adds a photo, sees both sizes, and the same date reaches its guests", async () => {
   const photo = await saved();
   assert.deepEqual(Object.keys(photo).sort(), ["height", "id", "version", "width"]);
-  assert.deepEqual([photo.width, photo.height], [1600, 1067]);
+  assert.deepEqual([photo.width, photo.height], [2560, 1707]);
   assert.deepEqual(files(photo.id), ["large.webp", "small.webp"], "only the two made versions are stored");
   assert.deepEqual(await photos.photosForPlan(HOME.workspaceSlug, HOME.projectSlug), new Map([[CEREMONY, photo]]));
 
   const mine = await owner.handleOwnerPhotoRead(get("/p"), photo.id, "small");
   assert.equal(mine.status, 200);
-  assert.equal((await sharp(Buffer.from(await mine.arrayBuffer())).metadata()).width, 640);
+  assert.equal((await sharp(Buffer.from(await mine.arrayBuffer())).metadata()).width, 960);
 
   const shown = await asGuest();
   assert.equal(shown.status, 200);
   assert.equal(shown.headers.get("content-type"), "image/webp");
   assert.equal(shown.headers.get("cache-control"), "private, no-cache");
   assert.equal(shown.headers.get("x-content-type-options"), "nosniff");
-  assert.equal((await sharp(Buffer.from(await shown.arrayBuffer())).metadata()).width, 1600);
+  assert.equal((await sharp(Buffer.from(await shown.arrayBuffer())).metadata()).width, 2560);
   const etag = shown.headers.get("etag")!;
   const again = await asGuest("page-ceremony", TOKEN, "large", { "if-none-match": etag });
   assert.equal(again.status, 304);
@@ -139,7 +139,7 @@ test("an owner adds a photo, sees both sizes, and the same date reaches its gues
 
   // What the page gets, and everything a guest receives with the file.
   const onPage = await photos.guestPhotosForPublication("page");
-  assert.deepEqual(onPage, new Map([["page-ceremony", { width: 1600, height: 1067, version: photo.version }]]));
+  assert.deepEqual(onPage, new Map([["page-ceremony", { width: 2560, height: 1707, version: photo.version }]]));
   const visible = JSON.stringify([[...onPage], [...shown.headers]]);
   for (const secret of [photo.id, CEREMONY, HOME.workspaceSlug, OWNER]) assert.equal(visible.includes(secret), false, secret);
   await clear();

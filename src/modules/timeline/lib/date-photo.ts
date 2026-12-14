@@ -28,7 +28,7 @@ export const PHOTO_VERSION_RE = /^[a-f0-9]{16}$/;
 export const MAX_PHOTO_BYTES = SERVER_ACTION_BODY_LIMIT_BYTES;
 
 /** Shrink to this on the longest side, as a JPEG, before uploading. */
-export const PHOTO_BROWSER_MAX_EDGE = 2400;
+export const PHOTO_BROWSER_MAX_EDGE = 3200;
 
 /** For the file input's `accept`. */
 export const PHOTO_ACCEPT = "image/jpeg,image/png,image/webp";

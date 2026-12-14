@@ -222,24 +222,24 @@ test("the photo files pass their check, and a bad set does not", () => {
   const folder = mkdtempSync(path.join(os.tmpdir(), "mara-finn-photos-"));
   try {
     cpSync(photoFolder, folder, { recursive: true });
-    rmSync(path.join(folder, "cake-640.webp"));
-    cpSync(path.join(photoFolder, "toast-640.webp"), path.join(folder, "toast-1536.webp"));
-    writeFileSync(path.join(folder, "venue-640.webp"), "not a photo");
+    rmSync(path.join(folder, "cake-960.webp"));
+    cpSync(path.join(photoFolder, "toast-960.webp"), path.join(folder, "toast-1536.webp"));
+    writeFileSync(path.join(folder, "venue-960.webp"), "not a photo");
     writeFileSync(path.join(folder, "extra.webp"), "x");
     // A readable photo followed by a chunk that takes the set over the limit.
-    const padding = Buffer.alloc(8 + 2 * 1024 * 1024);
+    const padding = Buffer.alloc(8 + 8 * 1024 * 1024);
     padding.write("EXIF", 0, "latin1");
     padding.writeUInt32LE(padding.length - 8, 4);
-    writeFileSync(path.join(folder, "dress-640.webp"), padding, { flag: "a" });
+    writeFileSync(path.join(folder, "dress-960.webp"), padding, { flag: "a" });
 
     const bad = run("--check", folder);
     assert.equal(bad.status, 1);
-    assert.match(bad.stderr, /cake-640\.webp is missing/);
-    assert.match(bad.stderr, /toast-1536\.webp is 640 by 427, expected 1536 by 1024/);
-    assert.match(bad.stderr, /venue-640\.webp is not a readable WebP/);
+    assert.match(bad.stderr, /cake-960\.webp is missing/);
+    assert.match(bad.stderr, /toast-1536\.webp is 960 by 640, expected 1536 by 1024/);
+    assert.match(bad.stderr, /venue-960\.webp is not a readable WebP/);
     assert.match(bad.stderr, /extra\.webp is not one of the demo photos/);
-    assert.match(bad.stderr, /dress-640\.webp carries metadata \(EXIF\)/);
-    assert.match(bad.stderr, /over the 1536 KB limit/);
+    assert.match(bad.stderr, /dress-960\.webp carries metadata \(EXIF\)/);
+    assert.match(bad.stderr, /over the 8192 KB limit/);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }

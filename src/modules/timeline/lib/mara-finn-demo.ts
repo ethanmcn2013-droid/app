@@ -38,7 +38,7 @@ export const MARA_FINN_DEMO_TOKEN = "DemoMaraAndFinnTimelineToken2027Fixed000000
 export type MaraFinnDemoPhoto = Readonly<{
   large: string;
   small: string;
-  /** Pixel size of the large one. The small one is 640 wide, same shape. */
+  /** Pixel size of the large one. The small one is 960 wide, same shape. */
   width: number;
   height: number;
 }>;
@@ -63,7 +63,7 @@ export type MaraFinnDemoDate = Readonly<{
 function photo(name: string): MaraFinnDemoPhoto {
   return {
     large: `/demo/mara-finn/${name}-1536.webp`,
-    small: `/demo/mara-finn/${name}-640.webp`,
+    small: `/demo/mara-finn/${name}-960.webp`,
     width: 1536,
     height: 1024,
   };
