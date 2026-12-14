@@ -1,7 +1,6 @@
 /**
  * One count. The same dates go through every screen that says "N of M" or
- * marks a date late: the Timeline (Master 4 and the editor strip), the Project
- * page, Home and Analytics. They must all give the same figures.
+ * marks a date late: the Timeline (Master 4), the Project page, Home and Analytics. They must all give the same figures.
  *
  * Run:
  *   node --import tsx --import ./src/test/register-server-only.mjs --test \
@@ -15,7 +14,6 @@ import { buildHomeBento } from "@/lib/home/home-bento";
 import { computeProjectAnalytics } from "@/lib/projects/project-analytics";
 import { projectPlan } from "@/lib/projects/project-page";
 import { AUDIENCE_TIMELINE_DTO_VERSION, type AudienceTimelineDto } from "@/modules/timeline/lib/audience-timeline";
-import { displayOrder, groupPlanNodes, isLate, planCounts, planHeaderLine, runwayRange } from "@/modules/timeline/lib/plan-view";
 import { buildM4Model, passedIsDoneFor } from "./components/m4/m4-model";
 
 const TODAY = "2026-07-16";
@@ -74,19 +72,6 @@ test("the fixture has something in every part of the count", () => {
 test("Timeline: Master 4 gives the count", () => {
   const { total, done, passed, toCome } = masterFour().counts;
   assert.deepEqual({ total, done, passed, toCome }, expected);
-});
-
-test("Timeline: the editor strip gives the same N of M", () => {
-  const counts = planCounts(
-    rows.map((row) => ({
-      hidden: Boolean(row.hidden),
-      audienceState: row.cancelled ? "cancelled" : row.done ? "covered" : "later",
-      targetDate: row.date,
-    })) as never,
-  );
-  assert.deepEqual({ total: counts.active, done: counts.done }, { total: expected.total, done: expected.done });
-  // The row with no day is still known about, so the header need not call the plan empty.
-  assert.equal(counts.undated, 1);
 });
 
 test("Project page: the plan gives the count", () => {
@@ -238,82 +223,25 @@ test("School plan: a date behind today is done on the Timeline, the Project page
   assert.equal(launch.standing.kind, "on-track");
 });
 
-// ── The editor: its strip and its header line ──────────────────────────────
+// ── The plan's page: the rule it is given, and the server's own big day ────
 
-test("Timeline: the editor strip follows the same passed-is-done rule as Master 4", () => {
-  const nodes = rows.map((row) => ({
-    hidden: Boolean(row.hidden),
-    audienceState: row.cancelled ? "cancelled" : row.done ? "covered" : "later",
-    targetDate: row.date,
-  })) as never;
-  // A school plan: "b" is behind today and not ticked, and counts as done.
-  const school = { audienceKind: "class" as const };
-  assert.equal(passedIsDoneFor(school), true);
-  const counted = countDates(rows, TODAY, { passedIsDone: true });
-  const strip = planCounts(nodes, { todayIso: TODAY, passedIsDone: passedIsDoneFor(school) });
-  assert.deepEqual({ total: strip.active, done: strip.done }, { total: counted.total, done: counted.done });
-  assert.equal(strip.done, expected.done + expected.passed);
-  // Any other plan counts ticked dates only, with or without today.
-  const plain = planCounts(nodes, { todayIso: TODAY, passedIsDone: passedIsDoneFor({ audienceKind: "couple" }) });
-  assert.equal(plain.done, expected.done);
-  // No today, no rule: a date cannot be behind a day nobody gave.
-  assert.equal(planCounts(nodes, { passedIsDone: true }).done, expected.done);
-});
-
-test("Timeline: where a passed date counts as done, the editor lists it as done and calls nothing late", () => {
-  const nodes = rows
-    .filter((row) => !row.hidden && !row.cancelled)
-    .map((row, index) => ({ id: row.id, title: row.title, hidden: false, audienceState: row.done ? "covered" : "later", targetDate: row.date, sortOrder: index })) as never as Parameters<typeof displayOrder>[0];
-  const keys = (passedIsDone: boolean) => groupPlanNodes(nodes, TODAY, passedIsDone).map((group) => `${group.key}:${group.nodes.length}`);
-  const passed = nodes.filter((node) => isLate(node, TODAY)).length;
-  assert.equal(passed, expected.passed);
-  assert.ok(keys(false).includes(`late:${expected.passed}`));
-  assert.ok(keys(true).includes(`done:${expected.done + expected.passed}`));
-  assert.ok(!keys(true).some((key) => key.startsWith("late:")));
-  assert.equal(nodes.filter((node) => isLate(node, TODAY, true)).length, 0);
-  assert.equal(displayOrder(nodes, TODAY, true).length, nodes.length);
-  // A finished past folds away; an open one behind today is never folded on other plans.
-  const old = [{ ...nodes[0]!, audienceState: "later", targetDate: "2026-03-01" }, { ...nodes[0]!, id: "ahead", audienceState: "later", targetDate: "2026-09-01" }] as never as typeof nodes;
-  assert.equal(runwayRange(old, TODAY, false).folded.length, 0);
-  assert.equal(runwayRange(old, TODAY, false, true).folded.length, 1);
-});
-
-test("Timeline: the editor header never says there are no dates while undated rows exist", () => {
-  const undatedOnly = planCounts([
-    { hidden: false, audienceState: "later", targetDate: null },
-    { hidden: false, audienceState: "later", targetDate: null },
-    { hidden: true, audienceState: "later", targetDate: "2026-09-01" },
-  ] as never);
-  assert.equal(undatedOnly.active, 0);
-  assert.equal(undatedOnly.undated, 2);
-  assert.equal(planHeaderLine(undatedOnly), "2 dates with no day yet · 1 hidden");
-  assert.equal(planHeaderLine({ done: 0, active: 0, hidden: 0, undated: 1 }), "1 date with no day yet");
-  assert.equal(planHeaderLine({ done: 0, active: 0, hidden: 0, undated: 0 }), "No dates yet");
-  assert.equal(planHeaderLine({ done: 0, active: 0, hidden: 3, undated: 0 }), "3 hidden from guests");
-  assert.equal(planHeaderLine({ done: 2, active: 9, hidden: 0, undated: 4 }), "2 of 9 dates done");
-  assert.equal(planHeaderLine({ done: 0, active: 1, hidden: 2, undated: 0 }), "0 of 1 date done · 2 hidden");
-});
-
-test("Timeline: the editor is wired to that rule and that line", async () => {
+test("Timeline: the page hands one passed-is-done rule to the count and the date card", async () => {
   const { readFileSync } = await import("node:fs");
   const { fileURLToPath } = await import("node:url");
   const read = (relative: string) => readFileSync(fileURLToPath(new URL(relative, import.meta.url)), "utf8");
-  const surface = read("./app/plan/[projectSlug]/_components/v3/plan-surface.tsx");
-  assert.match(surface, /planCounts\(nodes, \{ todayIso, passedIsDone \}\)/);
-  const header = read("./app/plan/[projectSlug]/_components/v3/plan-header.tsx");
-  assert.match(header, /\{planHeaderLine\(counts\)\}/);
-  assert.doesNotMatch(header, /No milestones yet/);
+  assert.equal(passedIsDoneFor({ audienceKind: "class" }), true);
+  assert.equal(passedIsDoneFor({ audienceKind: "couple" }), false);
   const page = read("./app/plan/[projectSlug]/page.tsx");
   assert.match(page, /passedIsDone: passedIsDoneFor\(\{ audienceKind, presentation: settings\?\.presentation \}\)/);
-  assert.match(page, /passedIsDone=\{passedIsDone\}/);
+  // The date card offers no tick where passing is done.
+  assert.match(page, /const \{ bigDayKind, passedIsDone, \.\.\.dates \} = datesFor\(/);
+  assert.match(page, /dates=\{\{[\s\S]*?\n\s+passedIsDone,\n[\s\S]*?\}\}/);
+  assert.match(read("./components/m4/m4-date-card.tsx"), /\{plan\.passedIsDone \? null : <Switch label=\{CARD_COPY\.ticked\}/);
 });
 
-// ── The editor and the plan's own page: one count and one big day ──────────
-
-test("Timeline: the editor counts and points at the same day as the plan's own page", async () => {
+test("Timeline: the plan's page points at the day the server names, and counts the same rows", async () => {
   const { ownerProjectToTimelineDto } = await import("./lib/owner-artifact");
   const { bigDayOn, countedRowId, withBigDayRow } = await import("./lib/big-day-rows");
-  const { keyDate } = await import("./lib/plan-view");
   type Node = import("./server/db/timeline-queries").EffectiveNode;
   const BIG = "manual:plan:big-day";
   const node = (id: string, title: string, date: string | null, over: Partial<Node> = {}): Node => ({
@@ -332,16 +260,18 @@ test("Timeline: the editor counts and points at the same day as the plan's own p
       { viewer: "owner" },
     );
     const rowsNow = withBigDayRow(nodes, { nodeId: BIG, title: "The big day", targetDate: target, workspaceSlug: "ws", planSlug: "plan" });
-    const key = keyDate(rowsNow, countedRowId(rowsNow, (id) => id === finalId, bigDayOn(rowsNow, BIG, target)));
-    const counts = planCounts(rowsNow, { todayIso: TODAY });
+    // The rule the shared page follows on the server (`namedBigDay`).
+    const named = countedRowId(rowsNow, (id) => id === finalId, bigDayOn(rowsNow, BIG, target));
+    const key = rowsNow.find((row) => row.id === named);
+    const counts = countDates(rowsNow.map((row) => ({ date: row.targetDate, done: row.audienceState === "covered", hidden: row.hidden, cancelled: row.audienceState === "cancelled" })), TODAY);
     const final = page.marks.find((mark) => mark.isFinal)!;
-    return { page: [final.title, final.date, page.counts.done, page.counts.total], editor: [key?.title, key?.targetDate, counts.done, counts.active] };
+    return { page: [final.title, final.date, page.counts.done, page.counts.total], server: [key?.title, key?.targetDate, counts.done, counts.total] };
   };
   const agree = (got: ReturnType<typeof both>, want: unknown[]) => {
     assert.deepEqual(got.page, want);
-    assert.deepEqual(got.editor, want);
+    assert.deepEqual(got.server, want);
   };
-  // Opened straight into the editor, before the big day has a row.
+  // Before the big day has a row.
   agree(both([], "2026-10-03"), ["The big day", "2026-10-03", 0, 1]);
   // The target date, not the last row.
   agree(both([node("w", "Wedding", "2026-10-03"), notes], "2026-10-03"), ["Wedding", "2026-10-03", 0, 2]);

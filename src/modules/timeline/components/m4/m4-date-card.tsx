@@ -16,6 +16,8 @@ import { MASTER3_ITEM_NOTE_MAX, MASTER3_ITEM_PLACE_MAX } from "@/modules/timelin
 import { CARD_COPY, DATE_NAME_MAX, daysAway, placeCard, tasksDateNote, type CardPlace } from "./m4-date-card-model";
 import { readTypedDate } from "./m4-first-date-model";
 import { fDMY, fLong, fTime, parseDay } from "./m4-model";
+import { CardPhoto } from "./m4-photo";
+import { howFar } from "./m4-photo-model";
 import m4 from "./m4.module.css";
 import styles from "./m4-date-card.module.css";
 
@@ -151,8 +153,19 @@ export function CardShell({ name, head, mark, onClose, foot, focusField, childre
     if (!ready) return;
     const card = cardRef.current;
     (card?.querySelector<HTMLElement>("[data-card-first]") ?? card)?.focus({ preventScroll: true });
-    card?.scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
-  }, [ready]);
+    if (!card) return;
+    // All of it stays in sight: when it opens, and when a message or "More" makes it taller.
+    let height = 0;
+    const observer = new ResizeObserver(() => {
+      const grew = card.offsetHeight > height;
+      height = card.offsetHeight;
+      if (!grew) return;
+      measure();
+      requestAnimationFrame(() => card.scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" }));
+    });
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, [measure, ready]);
 
   useEffect(() => {
     if (mode !== "card") return;
@@ -205,6 +218,7 @@ export function CardShell({ name, head, mark, onClose, foot, focusField, childre
           tabIndex={-1}
           data-m4-card=""
           data-above={place?.above ? "" : undefined}
+          data-right={place?.right ? "" : undefined}
           className={`${styles.card} ${ready ? styles.cardIn : ""}`}
           style={place
             ? { left: place.left, top: place.top, transformOrigin: `${place.notch}px ${place.above ? "100%" : "0"}` }
@@ -395,7 +409,7 @@ export function M4DateCard({ card, open }: { card: DateCard; open: NonNullable<D
   return (
     <CardShell
       name={node.title}
-      head={<DaysAway date={date} today={today} />}
+      head={<DaysAway date={date ?? node.targetDate} today={today} />}
       mark={node.id}
       onClose={card.close}
       foot={
@@ -408,6 +422,13 @@ export function M4DateCard({ card, open }: { card: DateCard; open: NonNullable<D
         </>
       }
     >
+      <CardPhoto
+        id={node.id}
+        title={node.title}
+        when={node.targetDate ? `${fLong(parseDay(node.targetDate))} · ${howFar(Math.round((parseDay(node.targetDate) - parseDay(today)) / 86_400_000))}` : CARD_COPY.undatedHeading}
+        detail={details ? [details.time ? fTime(details.time) : null, details.place].filter(Boolean).join(" · ") || null : null}
+        photo={open.photo}
+      />
       {edit ? (
         <>
           <div className={styles.row}>
@@ -440,7 +461,7 @@ export function M4DateCard({ card, open }: { card: DateCard; open: NonNullable<D
             onKeyDown={keys("date")}
           />
           {tasks ? (
-            <p className={styles.tasks}>
+            <p className={styles.tasks} data-choose={tasks.choose ? "" : undefined}>
               <span>{tasks.text}</span>
               <button type="button" className={`${m4.textButton} ${m4.link}`} onClick={open.takeTasksDate}>{CARD_COPY.useTasks}</button>
               {tasks.choose ? <button type="button" className={`${m4.textButton} ${m4.link}`} onClick={open.keepMine}>{CARD_COPY.keepMine}</button> : null}
@@ -506,7 +527,7 @@ export function M4DateCard({ card, open }: { card: DateCard; open: NonNullable<D
                 {plan.passedIsDone ? null : <Switch label={CARD_COPY.ticked} on={node.audienceState === "covered"} onChange={open.setTicked} />}
                 {order ? (
                   <div className={styles.switch} role="group" aria-label={CARD_COPY.order}>
-                    <span>{CARD_COPY.order}<span className={styles.switchHelp}>{order.at + 1} of {order.of}</span></span>
+                    <span>{CARD_COPY.order}<span className={styles.switchHelp} role="status">{order.at + 1} of {order.of}</span></span>
                     <span className={styles.orderBtns}>
                       <button type="button" className={styles.small} aria-disabled={order.at === 0 || undefined} onClick={() => { if (order.at > 0) open.move("up"); }}>{CARD_COPY.earlier}</button>
                       <button type="button" className={styles.small} aria-disabled={order.at === order.of - 1 || undefined} onClick={() => { if (order.at < order.of - 1) open.move("down"); }}>{CARD_COPY.later}</button>

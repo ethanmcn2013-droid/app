@@ -1,0 +1,144 @@
+/*
+ * A date's photo: round on the line, a print in a list, at the head of the
+ * owner's card, and large in the viewer. Small ones use the page's own colours
+ * (`--m4-*`); the viewer is dark in both themes, so the picture is the light.
+ */
+
+/* Its place is held, in a quiet tone, before the picture arrives. Cropped a little high, where the faces are (`FOCUS_Y`). */
+.print { display: block; object-fit: cover; object-position: 50% 35%; background: var(--m4-chip); user-select: none; -webkit-touch-callout: none; }
+/* Picked up: its place stays, and it is not in it. */
+.print[data-lifted] { opacity: 0; }
+
+/* ── On the line ───────────────────────────────────────────────────── */
+/* A 28px picture; the ring its state gives it stands 2px off. */
+span.dot {
+  position: relative; flex: none; display: block; width: 32px; height: 32px; margin: -2px; padding: 2px; border-radius: 50%;
+  background: var(--m4-bg); outline: 1.5px solid var(--m4-edge); transition: box-shadow 0.15s, transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.dotPrint { width: 28px; height: 28px; border-radius: 50%; }
+.ringPast { outline-color: var(--m4-ink-3); }
+.ringStrong { outline-color: var(--m4-ink); }
+.ringNext { outline-color: var(--m4-accent); }
+.flag { position: absolute; right: -6px; bottom: -5px; display: flex; align-items: center; justify-content: center; width: 17px; height: 17px; border-radius: 50%; background: var(--m4-ink); color: var(--m4-bg); box-shadow: 0 0 0 2px var(--m4-bg); }
+.ringNext .flag { background: var(--m4-accent); }
+
+/* Held up over its mark while the pointer rests there. */
+.peek {
+  position: absolute; bottom: 141px; z-index: 6; display: block; padding: 6px; border-radius: 12px; background: var(--m4-surface); box-shadow: var(--m4-shadow);
+  opacity: 0; visibility: hidden; transform: translateY(8px) scale(0.94); pointer-events: none;
+  transition: opacity 0.12s, transform 0.12s, visibility 0.12s;
+}
+.peekPrint { width: 100%; height: auto; border-radius: 7px; }
+.peekWords { display: block; padding: 7px 6px 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 18px; color: var(--m4-ink); }
+@media (hover: hover) and (pointer: fine) {
+  li:hover > .peek {
+    opacity: 1; visibility: visible; transform: none;
+    transition: opacity 0.16s 0.07s, transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) 0.07s, visibility 0.16s 0.07s;
+  }
+  li:hover > * > .dot { transform: scale(1.12); }
+}
+li:has(> button:focus-visible) > .peek { opacity: 1; visibility: visible; transform: none; }
+/* The card is under the mark, and has the photo in it. */
+li:has(> button[aria-expanded="true"]) > .peek { display: none; }
+
+/* ── In a list ─────────────────────────────────────────────────────── */
+.rowEnd { display: flex; align-items: center; }
+.rowShot { flex: none; width: 54px; height: 36px; margin-left: 16px; }
+.rowShot > .print { width: 54px; height: 36px; border-radius: 8px; }
+/* The phone's list: a date to come has a print beside it, one behind us is the picture itself. */
+.withPrint.withPrint { grid-template-columns: 52px 28px minmax(0, 1fr) 60px; }
+.rowPrint { width: 60px; height: 60px; margin: 2px 0 12px; border-radius: 14px; }
+.memory { width: 100%; max-width: 360px; height: auto; margin-top: 10px; aspect-ratio: 3 / 2; border-radius: 16px; }
+.prints { flex: 1 1 100%; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; max-width: 420px; margin: 12px 0 0; padding: 0; list-style: none; }
+.prints > li { min-width: 0; }
+.square { width: 100%; height: auto; aspect-ratio: 1; border-radius: 14px; }
+.printBtn { display: block; width: 100%; padding: 0; border: 0; border-radius: 14px; background: none; cursor: pointer; }
+.printBtn > .print, .rowPrint, .memory { transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1); }
+/* It gives under the thumb, before it is picked up. */
+.printBtn:active > .print, button:active ~ .rowPrint, button:active ~ * .memory { transform: scale(0.96); }
+.allShots > li { grid-template-columns: 112px minmax(0, 1fr) auto 48px; }
+.allShot { width: 48px; height: 34px; border-radius: 7px; }
+
+/* ── The owner's card ──────────────────────────────────────────────── */
+.card { display: flex; flex-direction: column; gap: 2px; }
+.picture { position: relative; display: block; width: 100%; padding: 0; overflow: hidden; border: 0; border-radius: 14px; background: var(--m4-chip); cursor: zoom-in; }
+.cover { width: 100%; height: auto; aspect-ratio: 9 / 4; border-radius: 14px; }
+.missing { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; min-height: 120px; font-size: 14px; line-height: 20px; }
+.add {
+  display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 52px; padding: 0 16px; border: 1px dashed var(--m4-edge); border-radius: 14px;
+  background: none; font-size: 14px; line-height: 20px; color: var(--m4-ink-2); cursor: pointer; transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.add:hover { background: var(--m4-hover); border-color: var(--m4-ink-3); color: var(--m4-ink); }
+.add[aria-disabled="true"] { cursor: default; opacity: 0.6; }
+.bar, .progress { display: flex; align-items: center; min-height: 40px; font-size: 13px; line-height: 18px; color: var(--m4-ink-2); }
+.bar { flex-wrap: wrap; gap: 0 4px; margin-left: -8px; }
+.ask { flex: 1 1 auto; padding-left: 8px; color: var(--m4-ink); }
+.quiet { min-height: 40px; padding: 0 8px; border: 0; border-radius: 10px; background: none; font-size: 13px; line-height: 18px; color: var(--m4-ink-2); cursor: pointer; }
+.quiet:hover { background: var(--m4-hover); color: var(--m4-ink); }
+.quiet.yes { font-weight: 600; color: var(--m4-error); }
+.quiet[aria-disabled="true"] { cursor: default; opacity: 0.5; }
+.progress { gap: 12px; }
+.track { flex: 1; height: 4px; overflow: hidden; border-radius: 2px; background: var(--m4-track); }
+.track > span { display: block; height: 100%; border-radius: 2px; background: var(--m4-ink); transform-origin: left; transition: transform 0.2s linear; }
+.problem { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; margin: 4px 0 0; padding: 8px 14px; border-radius: 12px; background: color-mix(in srgb, var(--m4-error) 9%, transparent); font-size: 13px; line-height: 18px; color: var(--m4-ink); }
+.problem button { min-height: 28px; font-weight: 600; }
+
+/* ── Large ─────────────────────────────────────────────────────────── */
+.viewer {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden;
+  background: none; color: rgb(255 255 255); touch-action: pinch-zoom; overscroll-behavior: contain; -webkit-user-select: none; user-select: none;
+}
+.viewer[open] { display: grid; place-items: center; }
+.viewer::backdrop { background: none; }
+.veil { position: absolute; inset: 0; background: rgb(18 17 16); }
+/* The frame has its size before its picture, and the words sit on its left edge. */
+.held {
+  --room-w: calc(100vw - 208px); --room-h: calc(100dvh - 188px);
+  position: relative; display: grid; justify-items: start; gap: 20px;
+}
+.tilt { display: block; }
+.frame {
+  position: relative; width: min(var(--room-w), calc(var(--room-h) * var(--shape)), var(--full)); aspect-ratio: var(--shape); overflow: hidden;
+  border-radius: 6px; background: rgb(255 255 255 / 0.08); touch-action: pinch-zoom; will-change: transform;
+}
+.frame > img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.large { opacity: 0; transition: opacity 0.2s; }
+.large[data-here] { opacity: 1; }
+.words { max-width: 560px; }
+.words h2 { margin: 0; font-size: 24px; line-height: 30px; font-weight: 600; letter-spacing: -0.025em; overflow-wrap: anywhere; color: rgb(255 255 255); }
+.words p { margin: 4px 0 0; font-size: 15px; line-height: 22px; color: rgb(255 255 255 / 0.72); }
+.round {
+  position: absolute; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%;
+  background: rgb(255 255 255 / 0.12); color: rgb(255 255 255); cursor: pointer; transition: background 0.15s, opacity 0.15s;
+}
+.round:hover { background: rgb(255 255 255 / 0.22); }
+.round[aria-disabled="true"] { opacity: 0.3; cursor: default; }
+.viewer .round:focus-visible { outline: 2px solid rgb(255 255 255); outline-offset: 3px; }
+.shut { top: calc(20px + env(safe-area-inset-top)); right: 24px; }
+.back { left: 28px; top: calc(50% - 24px); }
+.on { right: 28px; top: calc(50% - 24px); }
+
+@media (max-width: 767px) {
+  .cover { aspect-ratio: 16 / 9; }
+  .bar, .quiet { min-height: 44px; }
+  .quiet { font-size: 14px; }
+  .problem button { min-height: 44px; }
+  .allShots > li { grid-template-columns: 84px minmax(0, 1fr) auto 48px; }
+  /* Edge to edge, with the arrows where a thumb is. */
+  .held { --room-w: 100vw; --room-h: calc(100dvh - 264px); gap: 18px; margin-bottom: 36px; }
+  .frame { border-radius: 0; }
+  .words { padding: 0 20px; }
+  .shut { top: calc(12px + env(safe-area-inset-top)); right: 12px; }
+  .back, .on { top: auto; bottom: calc(20px + env(safe-area-inset-bottom)); }
+  .back { left: 16px; }
+  .on { right: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dot, .peek, .print, .large, .track > span, .add, .quiet, .round { transition: none !important; }
+}
+@media (forced-colors: active) {
+  .dot { outline-color: CanvasText; }
+  .ringNext { outline-color: Highlight; }
+  .round, .add { border: 1px solid CanvasText; }
+  .veil { forced-color-adjust: none; }
+}

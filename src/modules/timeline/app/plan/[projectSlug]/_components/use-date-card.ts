@@ -32,6 +32,7 @@ import {
 } from "@/modules/timeline/components/m4/m4-date-card-model";
 import { useMilestoneDetails, type MilestoneDetails } from "./v3/use-milestone-details";
 import { useMilestoneEdits } from "./v3/use-milestone-edits";
+import { useDatePhotos, type PhotoPlan } from "./use-date-photos";
 
 /** What the page hands the card, all read on the server. */
 export type DateCardPlan = Readonly<{
@@ -53,6 +54,8 @@ export type DateCardPlan = Readonly<{
   canHide: boolean;
   archived: boolean;
   autoSync: boolean;
+  /** Left out, the plan has no photos and no way to add one. */
+  photos?: PhotoPlan;
 }>;
 
 export type CardField = "name" | "date" | "time" | "place" | "note";
@@ -139,6 +142,18 @@ export function useDateCard({
     reviewWrite: review ? reviewWrite : undefined,
   });
 
+  const photos = useDatePhotos({
+    plan: plan.photos,
+    workspaceSlug,
+    planSlug,
+    review,
+    // The date's own card says it, beside the photo. Anywhere else, a message does.
+    onProblem: useCallback((id: string, problem: CardProblem) => {
+      const at = openRef.current;
+      if (at?.kind !== "date" || at.id !== id) show(problem.message, problem.again ? { label: CARD_COPY.tryAgain, run: problem.again } : undefined);
+    }, [show]),
+  });
+
   // Undo, Try again and the end of a save run later than the render that made
   // them, so they read the hooks as they are by then.
   const now = useRef({ edits, details });
@@ -199,7 +214,7 @@ export function useDateCard({
         settle();
         show(movedCopy(iso, today), {
           label: CARD_COPY.undo,
-          run: () => { const current = nodeOf(id); if (current) void attempt(id, () => now.current.edits.restoreDate(current, before)); },
+          run: () => { const current = nodeOf(id); if (current) void attempt(id, () => now.current.edits.restoreDate(current, before), undefined, CARD_COPY.notSaved); },
         });
       });
     }
@@ -238,17 +253,32 @@ export function useDateCard({
     else close();
   };
 
+  // The one way a date is shown or hidden here. The card says how it went in a toast, the share sheet beside its switch.
+  const switching = useRef(new Map<string, Promise<boolean>>());
+  const setForGuests = (id: string, visible: boolean): Promise<boolean> => {
+    // One after another for the same date, so the last press is the one that stands.
+    const run = (switching.current.get(id) ?? Promise.resolve(true)).then(() => {
+      const node = nodeOf(id);
+      return node ? now.current.edits.setVisible(node, visible) : false;
+    });
+    switching.current.set(id, run);
+    void run.finally(() => { if (switching.current.get(id) === run) switching.current.delete(id); });
+    return run;
+  };
+  /** Waits for every switch still saving. False when one of them did not save. */
+  const guestsSettled = async () => (await Promise.all(switching.current.values())).every(Boolean);
+
   const setVisible = (id: string, visible: boolean) => {
     const node = nodeOf(id);
     if (!node || now.current.edits.visibleIds.has(id) === visible) return;
     void attempt(
       id,
-      () => now.current.edits.setVisible(nodeOf(id) ?? node, visible),
+      () => setForGuests(id, visible),
       () => show(visible ? (shared ? CARD_COPY.shown : `${CARD_COPY.beforeSharing}.`) : CARD_COPY.hidden, {
         label: CARD_COPY.undo,
         run: () => setVisible(id, !visible),
       }),
-      visible || !shared ? CARD_COPY.failed : CARD_COPY.stillShown,
+      !shared ? CARD_COPY.notSaved : visible ? CARD_COPY.stillHidden : CARD_COPY.stillShown,
     );
   };
 
@@ -261,8 +291,9 @@ export function useDateCard({
     void attempt(id, () => now.current.edits.setHidden(nodeOf(id) ?? node, true), () =>
       show(CARD_COPY.removed, {
         label: CARD_COPY.undo,
-        run: () => { const current = nodeOf(id); if (current) void attempt(id, () => now.current.edits.setHidden(current, false)); },
+        run: () => { const current = nodeOf(id); if (current) void attempt(id, () => now.current.edits.setHidden(current, false), undefined, CARD_COPY.notSaved); },
       }),
+      CARD_COPY.stillOn,
     );
   };
 
@@ -276,15 +307,15 @@ export function useDateCard({
       : node.sourceAudienceState === "cancelled"
         ? await setPublicState(node, "next")
         : await inheritPublicState(node);
-    if (!ok) show(CARD_COPY.failed.replace(" Your change is still here.", ""), { label: CARD_COPY.tryAgain, run: () => void putBack(id) });
-    else show(visibleIds.has(id) && !node.hidden ? CARD_COPY.isBack.replace(", just for you", "") : CARD_COPY.isBack);
+    if (!ok) show(CARD_COPY.notSaved, { label: CARD_COPY.tryAgain, run: () => void putBack(id) });
+    else show(visibleIds.has(id) && !node.hidden ? CARD_COPY.isBackShown : CARD_COPY.isBack);
   };
 
   const setTicked = (id: string, ticked: boolean) => {
     const node = nodeOf(id);
     if (!node) return;
     const { setPublicState, inheritPublicState } = now.current.edits;
-    void attempt(id, () => ticked ? setPublicState(node, "covered") : node.sourceAudienceState === "covered" || node.source === "manual" ? setPublicState(node, "next") : inheritPublicState(node));
+    void attempt(id, () => ticked ? setPublicState(node, "covered") : node.sourceAudienceState === "covered" || node.source === "manual" ? setPublicState(node, "next") : inheritPublicState(node), undefined, CARD_COPY.notSaved);
   };
 
   const takeTasksDate = (id: string) => {
@@ -296,9 +327,9 @@ export function useDateCard({
       now.current.edits.patchNode(id, { driftDetected: false });
       if (node.sourceTargetDate) show(movedCopy(node.sourceTargetDate, today), {
         label: CARD_COPY.undo,
-        run: () => { const current = nodeOf(id); if (current) void attempt(id, () => now.current.edits.restoreDate(current, before)); },
+        run: () => { const current = nodeOf(id); if (current) void attempt(id, () => now.current.edits.restoreDate(current, before), undefined, CARD_COPY.notSaved); },
       });
-    });
+    }, CARD_COPY.notSaved);
   };
 
   const retryPage = async (id: string) => {
@@ -341,7 +372,7 @@ export function useDateCard({
 
   const showAdded = (node: EffectiveNode) => {
     onAdded?.(node);
-    show(`Added ${node.title}.`, { label: CARD_COPY.undo, run: () => { const current = nodeOf(node.id) ?? node; void attempt(node.id, () => now.current.edits.setHidden(current, true)); } });
+    show(`Added ${node.title}.`, { label: CARD_COPY.undo, run: () => { const current = nodeOf(node.id) ?? node; void attempt(node.id, () => now.current.edits.setHidden(current, true), undefined, CARD_COPY.stillOn); } });
   };
   const addDate = async () => {
     if (adding) return;
@@ -361,7 +392,7 @@ export function useDateCard({
     setFresh(EMPTY_NEW);
     if (openRef.current?.kind === "add") setOpen(null);
     showAdded(result.node);
-    if (fresh.visible) void attempt(result.node.id, () => now.current.edits.setVisible(result.node, true));
+    if (fresh.visible) void attempt(result.node.id, () => now.current.edits.setVisible(result.node, true), undefined, shared ? CARD_COPY.stillHidden : CARD_COPY.notSaved);
   };
 
   // ── What the page draws ─────────────────────────────────────────────────
@@ -396,6 +427,10 @@ export function useDateCard({
     guestDto,
     privateIds,
     offTheLine: off,
+    /** Every date's picture, by its id. */
+    photos: photos.shown,
+    /** Who sees each date, for the share sheet. */
+    guests: { nodes: edits.nodes, visibleIds: edits.visibleIds, set: setForGuests, settled: guestsSettled },
     toasts,
     dismiss,
     plan,
@@ -415,6 +450,7 @@ export function useDateCard({
           node: openNode,
           visible: edits.visibleIds.has(openNode.id),
           details: plan.details ? detailsOf(openNode.id) : null,
+          photo: photos.of(openNode.id),
           draft: drafts[openNode.id] ?? NO_DETAILS as Partial<Record<CardField, string>>,
           invalidDate: invalid?.id === openNode.id ? invalid.message : null,
           problem: problems[openNode.id] ?? null,
@@ -426,11 +462,11 @@ export function useDateCard({
           type: (field: CardField, text: string | undefined) => { if (field === "date") setInvalid(null); setDraft(openNode.id, field, text); },
           commit: (field: CardField) => commitOnce(openNode.id, field),
           setVisible: (visible: boolean) => setVisible(openNode.id, visible),
-          setForYou: (on: boolean) => void attempt(openNode.id, () => now.current.details.save(openNode.id, "forYou", on)),
+          setForYou: (on: boolean) => void attempt(openNode.id, () => now.current.details.save(openNode.id, "forYou", on), undefined, CARD_COPY.notSaved),
           setTicked: (on: boolean) => setTicked(openNode.id, on),
-          move: (direction: "up" | "down") => void attempt(openNode.id, () => now.current.edits.moveNodeByKeyboard(openNode.id, direction)),
+          move: (direction: "up" | "down") => void attempt(openNode.id, () => now.current.edits.moveNodeByKeyboard(openNode.id, direction), undefined, CARD_COPY.notSaved),
           takeTasksDate: () => takeTasksDate(openNode.id),
-          keepMine: () => { const node = nodeOf(openNode.id); if (node) void attempt(node.id, () => now.current.edits.keepMine(node)); },
+          keepMine: () => { const node = nodeOf(openNode.id); if (node) void attempt(node.id, () => now.current.edits.keepMine(node), undefined, CARD_COPY.notSaved); },
           retryPage: () => void retryPage(openNode.id),
           remove: () => remove(openNode.id),
         }

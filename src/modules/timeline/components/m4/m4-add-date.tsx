@@ -5,7 +5,7 @@
  * A new date starts just for the owner; showing it to guests is their choice.
  */
 
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import type { DateCard } from "@/modules/timeline/app/plan/[projectSlug]/_components/use-date-card";
 import { CARD_COPY, NEW_DATE_NAME_MAX } from "./m4-date-card-model";
 import { CardShell, DateField, DaysAway, WhoSeesIt } from "./m4-date-card";
@@ -21,6 +21,11 @@ export function M4AddDate({ card }: { card: DateCard }) {
   const formId = `${id}-form`;
   const date = readTypedDate(value.date, today);
   const nameless = problem?.field === "name";
+  // Pressed too soon: the keyboard goes to the field that needs something.
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (problem?.field) formRef.current?.querySelector<HTMLElement>("[aria-invalid]")?.focus();
+  }, [problem]);
   return (
     <CardShell
       name={CARD_COPY.add}
@@ -34,7 +39,7 @@ export function M4AddDate({ card }: { card: DateCard }) {
         </button>
       }
     >
-      <form id={formId} noValidate className={styles.form} onSubmit={(event) => { event.preventDefault(); add.submit(); }}>
+      <form ref={formRef} id={formId} noValidate className={styles.form} onSubmit={(event) => { event.preventDefault(); add.submit(); }}>
         <div className={styles.row}>
           <div className={styles.labelLine}><label htmlFor={`${id}-name`}>{CARD_COPY.name}</label></div>
           <div className={`${m4.field} ${styles.field} ${nameless ? styles.fieldBad : ""}`}>

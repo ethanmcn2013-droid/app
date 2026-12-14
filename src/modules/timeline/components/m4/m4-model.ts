@@ -17,6 +17,7 @@
 import { countDates } from "@/lib/dates/date-count";
 import type { AudienceItemState, AudienceTimelineDto } from "@/modules/timeline/lib/audience-timeline";
 import type { Master3ItemPresentation, Master3Presentation } from "@/modules/timeline/lib/master3-presentation";
+import { howFar, type M4Photo } from "./m4-photo-model";
 
 export type M4Viewer = "owner" | "guest";
 
@@ -70,6 +71,7 @@ export type M4Mark = Readonly<{
   /** Time and place on one line ("2pm · The Orchard"); null when neither is set. */
   detail: string | null;
   daysUntil: number;
+  photo: M4Photo | null;
   /** One spoken sentence for the mark. */
   sr: string;
 }>;
@@ -84,6 +86,7 @@ export type M4Row = Readonly<{
   note: string | null;
   detail: string | null;
   date: string;
+  photo: M4Photo | null;
   sr: string;
 }>;
 
@@ -164,6 +167,7 @@ export type M4Model = Readonly<{
   }>;
   follow: Readonly<{ heading: string; pitch: string; nextEmail: string | null }>;
   forYou: readonly (M4Row & { remind: string | null; dateLong: string })[];
+  /** Once the last date has passed. The owner's has the counts; a guest's only says which day it was. */
   completeLine: string;
   updated: string | null;
   calendar: Readonly<{
@@ -201,6 +205,8 @@ export type M4Options = Readonly<{
   shareUrl?: string | null;
   /** An absolute webcal:// feed of every date (the shared page), for subscribing. */
   feedUrl?: string | null;
+  /** The pictures, by the ids `dto` uses. Dates not in `dto` are never drawn. */
+  photos?: Readonly<Record<string, M4Photo>>;
 }>;
 
 const DAY = 86_400_000;
@@ -368,6 +374,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
       place,
       detail,
       daysUntil: d,
+      photo: options.photos?.[item.id] ?? null,
       sr,
     };
   });
@@ -387,7 +394,10 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
     : [`Ended ${fDm(finT)}${yr(finT)}`, `${counts.done} of ${N} done`, counts.passed > 0 ? `${counts.passed} ${counts.passed === 1 ? "date" : "dates"} passed` : null, counts.toCome > 0 ? `${counts.toCome} still to come` : null]
         .filter(Boolean)
         .join(" · ");
-  const completeLine = calAll
+  // How far along the plan is belongs to its owner. A guest is told the day, never a count.
+  const completeLine = !isOwner
+    ? finT === null ? "" : `${unitNoun === fin?.title ? "The last date" : cap(unitNoun)} was ${fLong(finT)}.`
+    : calAll
     ? N === 1 ? `The ${noun.one} has passed.` : `All ${N} ${noun.many} have passed.`
     : allCovered
       ? N === 1 ? `The ${noun.one} is complete.` : `All ${N} ${noun.many} are complete.`
@@ -456,6 +466,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
     note: m.note,
     detail: m.detail,
     date: `${fShort(parseDay(m.date))}${yr(parseDay(m.date))}`,
+    photo: m.photo,
     sr: dot(`${m.isNext ? (m.daysUntil === 0 ? "Today" : "Next") : "Coming up"}${m.forYou ? `, ${fyWord.toLowerCase()}` : ""}${m.daysUntil > 0 ? `, ${m.daysUntil === 1 ? "tomorrow" : `in ${m.daysUntil} days`}` : ""}: ${m.title}, ${m.dateLong}${m.detail ? `, ${m.detail}` : ""}${m.note ? `. ${m.note}` : ""}`),
   }));
 
@@ -465,6 +476,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
   const kBefore = Math.max(0, N - 1);
   const doneLine = kBefore === 0
     ? `${fin ? fin.title : "The plan"} is the only ${noun.one}.`
+    : !isOwner ? `${cap(unitNoun)} is next.`
     : calAll
       ? kBefore === 1 ? `The date before ${unitNoun} has passed.` : `All ${kBefore} dates before ${unitNoun} have passed.`
       : kBefore === 1 ? `The ${noun.one} before ${unitNoun} is done.` : `All ${kBefore} ${noun.many} before ${unitNoun} are done.`;
@@ -516,8 +528,10 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
       : after
         ? `${fN === 1 ? followerNoun[0] : followerNoun[1]} followed along`
         : fN === 1 ? `${followerNoun[0]} gets email updates` : fN === 0 ? `${followerNoun[1]} follow so far` : `${followerNoun[1]} get email updates`;
-  const ownerNews = launch ? "news as you get ready" : school ? "news when you change or add a date" : "news when you tick something off";
-  const ownerRule = `${cap(followerNoun[1])} who follow get ${[ownerNews, remPart].filter(Boolean).join(", and ")}.`;
+  // News goes out only when the owner presses send; reminders go by themselves.
+  const ownerRule = remPart
+    ? `${cap(followerNoun[1])} who follow get ${remPart}. When a date moves, you choose when to tell them.`
+    : `When a date moves, you choose when to tell the ${followerNoun[1]} who follow.`;
   let line1: string;
   let line2: string | null;
   if (!options.shared) {
@@ -543,7 +557,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
       const remind = remT >= T ? (isOwner ? `${cap(followerNoun[1])} who follow get a reminder on ${fShort(remT)}${yr(remT)}.` : "Get a reminder a week before") : null;
       return {
         id: m.id, num: m.daysUntil === 0 ? "Today" : String(m.daysUntil), unit: m.daysUntil === 0 ? "" : m.daysUntil === 1 ? "day" : "days",
-        title: m.title, isNext: m.isNext, forYou: true, note: m.note, detail: m.isFinal ? null : m.detail, date: m.dateShort, dateLong: m.dateLong, sr: m.sr, remind,
+        title: m.title, isNext: m.isNext, forYou: true, note: m.note, detail: m.isFinal ? null : m.detail, photo: m.photo, date: m.dateShort, dateLong: m.dateLong, sr: m.sr, remind,
       };
     });
 
@@ -647,7 +661,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
       time: !after && countTo !== "next" ? timePhrase : null,
       place: (!after || openAfter) && dayPlace ? dayPlace : null,
       mapsHref,
-      showProgress: N > 0 && !after && !lastDays,
+      showProgress: isOwner && N > 0 && !after && !lastDays,
       showCal: N > 0 && !after && !onDay,
       showDirSolid: (onDay || openAfter) && Boolean(mapsHref),
       showDirOutline: dayBefore && !after && Boolean(mapsHref),
@@ -700,6 +714,8 @@ export type RailNode = Readonly<{
   label: "left" | "right" | "center" | null;
   /** Label left offset relative to the node box (28px wide). */
   labelOffset: number;
+  /** Narrower than the rest at either end, where the next label would meet it. */
+  labelWidth: number;
 }>;
 
 export type RailLayout = Readonly<{
@@ -754,10 +770,20 @@ export function railLayout(model: Pick<M4Model, "marks" | "nextIndex" | "after">
     order.forEach(tryAdd);
     marks.forEach((_, i) => tryAdd(i));
   }
+  // The first and last labels start at the line's ends, so they reach further
+  // in than the others. They give way, and wrap, where the next label's words
+  // would meet them.
+  const endWidth = (i: number): number => {
+    const beside = many || N < 3 ? undefined : i === 0 ? marks[1] : i === last ? marks[last - 1] : undefined;
+    if (!beside) return lw;
+    const reach = Math.min(lw, beside.title.length * 6.6) / 2;
+    return Math.max(64, Math.min(lw, Math.floor(spacing + inset - reach - 6)));
+  };
   const nodes: RailNode[] = marks.map((_, i) => {
     const a = labelled[i] ?? null;
     const al = a ?? baseAlign(i);
-    return { x: xs[i], label: a, labelOffset: al === "left" ? 0 : al === "right" ? 28 - lw : 14 - lw / 2 };
+    const w = endWidth(i);
+    return { x: xs[i], label: a, labelWidth: w, labelOffset: al === "left" ? 0 : al === "right" ? 28 - w : 14 - lw / 2 };
   });
 
   // The travelled line runs to today, between the last settled mark and the next.
@@ -814,7 +840,7 @@ export function railLayout(model: Pick<M4Model, "marks" | "nextIndex" | "after">
 // ── Phone list ───────────────────────────────────────────────────────────
 
 export type M4PhoneRow =
-  | Readonly<{ kind: "done"; count: number; text: string }>
+  | Readonly<{ kind: "done"; count: number; text: string; what: string; marks: readonly M4Mark[] }>
   | Readonly<{ kind: "more"; count: number; text: string }>
   | Readonly<{ kind: "row"; mark: M4Mark; sub: string | null }>;
 
@@ -831,13 +857,24 @@ export function phoneRows(model: M4Model, showDone: boolean, showMore: boolean):
   } else toCome.forEach((m) => visible.add(m.index));
   const out: M4PhoneRow[] = [];
   const doneVerb = model.variant === "school" ? "passed" : "done";
-  if (canGroup) out.push({ kind: "done", count: settled.length, text: model.after ? model.completeLine : `${settled.length} ${settled.length === 1 ? model.noun.one : model.noun.many} ${doneVerb}` });
+  // A guest is told which dates are behind them, never how many are done.
+  const owner = model.viewer === "owner";
+  const folded = `${settled.length} ${settled.length === 1 ? model.noun.one : model.noun.many}`;
+  if (canGroup) out.push({
+    kind: "done",
+    count: settled.length,
+    text: !owner ? (toCome.length > 0 ? `${settled.length} earlier ${model.noun.many}` : folded) : model.after ? model.completeLine : `${folded} ${doneVerb}`,
+    what: owner ? `the ${settled.length} already done` : toCome.length > 0 ? "the earlier dates" : "the dates",
+    marks: settled,
+  });
   const fyBlock = model.forYou.length > 0 && !model.lastDays && !model.after;
   for (const m of model.marks) {
     const isSettled = m.state === "done" || m.state === "passed";
     if (isSettled) {
       if (canGroup && !showDone && settled.includes(m)) continue;
-      out.push({ kind: "row", mark: m, sub: m.state === "passed" ? (m.forYou ? "Deadline passed" : "Date passed") : null });
+      // With a photo it is a memory, so it says how long ago. The owner still hears of one that was never ticked.
+      const passed = m.state === "passed" && (owner || !m.photo) ? (m.forYou ? "Deadline passed" : "Date passed") : null;
+      out.push({ kind: "row", mark: m, sub: passed ?? (m.photo ? howFar(m.daysUntil) : null) });
       continue;
     }
     if (visible.has(m.index)) {

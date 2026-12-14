@@ -3,7 +3,7 @@
 /**
  * The plan, for its owner: Master 4's "couple's view" of the plan as it
  * stands, with Preview as a guest in place (the app shell stays) and Share
- * through the share sheet, because sharing here publishes a real link. Every
+ * through the share sheet, because sharing here makes a real link. Every
  * date opens where it stands and "Add a date" adds one, so there is no
  * separate editor (`useDateCard` makes the changes).
  *
@@ -32,10 +32,14 @@ import { bigDayName, isAskingFirstDate, suggestionsLeft, withSaidDates } from "@
 import { TimelineToasts, useTimelineKeys } from "@/components/app/portfolio/timeline-ui";
 import { M4AddDate } from "@/modules/timeline/components/m4/m4-add-date";
 import { M4DateCard } from "@/modules/timeline/components/m4/m4-date-card";
+import { M4NewsOffer } from "@/modules/timeline/components/m4/m4-news-offer";
 import { useDateCard, type DateCardPlan } from "./use-date-card";
-import { ShareSheet } from "./v3/share-sheet";
-import type { SharePublicationSummary } from "./v3/share-state";
+import { useNewsOffer, type NewsPlan } from "./use-news-offer";
+import { shareRows } from "@/modules/timeline/components/share/share-model";
+import { ShareSheet } from "@/modules/timeline/components/share/share-sheet";
+import { useShare, type SharePlan } from "@/modules/timeline/components/share/use-share";
 import styles from "@/modules/timeline/components/m4/m4.module.css";
+import cardStyles from "@/modules/timeline/components/m4/m4-date-card.module.css";
 
 export type M4OwnerViewProps = Readonly<{
   /** The server's drawing of the plan. Its dates are redrawn here from `dates` as they change. */
@@ -45,17 +49,9 @@ export type M4OwnerViewProps = Readonly<{
   options: M4Options;
   viewSwitch: ReactNode;
   startInPreview: boolean;
-  previewNote: string;
-  share: Readonly<{
-    workspaceSlug: string;
-    planName: string;
-    todayIso: string;
-    publication: SharePublicationSummary | null;
-    manageHref: string;
-    previewHref: string;
-    canManage: boolean;
-    canPublish: boolean;
-  }>;
+  share: SharePlan;
+  /** What followers have not been told yet. Nothing is emailed without a press. */
+  news: NewsPlan;
   /** The plan on this page. Left out, it is read from the address. */
   planSlug?: string;
   /**
@@ -65,6 +61,8 @@ export type M4OwnerViewProps = Readonly<{
    * where nothing is stored.
    */
   askFirstDate?: boolean;
+  /** Shown under the hero while the plan is empty: the way to connect a timeline that has no project. */
+  connect?: ReactNode;
 }>;
 
 /** Longer than the whole arrival: count 900ms, mark at 900ms, chips from 1000ms. */
@@ -105,13 +103,14 @@ function ShareIcon() {
   );
 }
 
-export function M4OwnerView({ dto: serverDto, dates, options, viewSwitch, startInPreview, previewNote, share, planSlug: planSlugProp, askFirstDate }: M4OwnerViewProps) {
-  const [open, setOpen] = useState(false);
+export function M4OwnerView({ dto: serverDto, dates, options, viewSwitch, startInPreview, share, news: newsPlan, planSlug: planSlugProp, askFirstDate, connect }: M4OwnerViewProps) {
   const router = useRouter();
   const params = useParams<{ projectSlug?: string }>();
   const planSlug = planSlugProp ?? decoded(params?.projectSlug ?? "");
   const demo = isDemoMode();
   const variant = m4VariantOf(serverDto);
+  const sharing = useShare({ plan: share, planSlug, review: demo });
+  const { open, shared } = sharing;
   const canChange = dates.canEdit;
 
   // "Just said": client state only, so the arrival plays once and never from an address.
@@ -126,8 +125,10 @@ export function M4OwnerView({ dto: serverDto, dates, options, viewSwitch, startI
     setFresh((prev) => [...prev, key]);
     window.setTimeout(() => setFresh((prev) => prev.filter((other) => other !== key)), FRESH_MS);
   }, []);
+  // Sharing turned on or off here changes the page at once, before the server's copy arrives.
+  const cardPlan = useMemo(() => (dates.shared === shared ? dates : { ...dates, shared }), [dates, shared]);
   const card = useDateCard({
-    plan: dates,
+    plan: cardPlan,
     base: serverDto,
     workspaceSlug: share.workspaceSlug,
     planSlug,
@@ -135,6 +136,18 @@ export function M4OwnerView({ dto: serverDto, dates, options, viewSwitch, startI
     onAdded: (node) => popIn(node.targetDate, node.title),
   });
   const { dto, addMilestone } = card;
+  const news = useNewsOffer({
+    news: newsPlan,
+    workspaceSlug: share.workspaceSlug,
+    planName: share.planName,
+    today: dto.today,
+    live: shared && canChange,
+    before: dates.nodes,
+    seenIds: dates.visibleIds,
+    nodes: card.guests.nodes,
+    visibleIds: card.guests.visibleIds,
+    review: demo,
+  });
   const [dismissed, setDismissed] = useState(false);
   const [busy, setBusy] = useState<readonly string[]>([]);
   const [chipFailed, setChipFailed] = useState(false);
@@ -229,6 +242,8 @@ export function M4OwnerView({ dto: serverDto, dates, options, viewSwitch, startI
 
   const asking = isAskingFirstDate({ allowed: askFirstDate ?? demo, canChange, said: said !== null, hasPrimaryDate: Boolean(dto.primaryDate) });
 
+  const noDates = !shownDto.sections.some((section) => section.items.some((item) => item.date));
+
   // N adds a date wherever "Add a date" is on screen, which the guest preview and the question are not.
   useTimelineKeys({
     n: () => {
@@ -240,8 +255,8 @@ export function M4OwnerView({ dto: serverDto, dates, options, viewSwitch, startI
   }, canChange && card.openId === null && !card.adding && !open);
 
   const pageOptions = useMemo<M4Options>(
-    () => ({ ...options, hiddenCount: card.privateIds.size, undatedCount: card.offTheLine.undated.length }),
-    [card.offTheLine, card.privateIds, options],
+    () => ({ ...options, shared, hiddenCount: card.privateIds.size, undatedCount: card.offTheLine.undated.length, photos: card.photos }),
+    [card.offTheLine, card.photos, card.privateIds, options, shared],
   );
   return (
     <>
@@ -258,22 +273,33 @@ export function M4OwnerView({ dto: serverDto, dates, options, viewSwitch, startI
         offTheLine={{ ...card.offTheLine, onPutBack: canChange ? card.putBack : null }}
         dateCard={card.date ? <M4DateCard key={card.date.node.id} card={card} open={card.date} /> : card.adding ? <M4AddDate card={card} /> : null}
         startInPreview={startInPreview}
-        previewNote={previewNote}
+        previewNote={shared ? "This is what guests see. Changes show as soon as you save." : "This is what guests will see once you share."}
         firstDate={asking && say.phase !== "not-sure" ? <M4FirstDateForm say={say} variant={variant} today={dto.today} /> : undefined}
         heroAction={asking && say.phase === "not-sure" ? <M4SetTheDay say={say} /> : undefined}
-        suggestions={chips.length > 0 ? <M4FirstDateChips chips={chips} busy={busy} failed={chipFailed} entering={entering} onAdd={addChip} onDismiss={() => setDismissed(true)} /> : undefined}
+        suggestions={chips.length > 0 ? <M4FirstDateChips chips={chips} busy={busy} failed={chipFailed} entering={entering} onAdd={addChip} onDismiss={() => setDismissed(true)} /> : noDates ? connect : undefined}
         arrival={entering}
         saidHere={said !== null}
         fresh={fresh}
         shareControl={
-          <button type="button" className={styles.btnOutline} onClick={() => setOpen(true)} aria-haspopup="dialog">
+          <button type="button" className={styles.btnOutline} onClick={sharing.show} aria-haspopup="dialog">
             <ShareIcon />
             <span>Share<span className={styles.long}> this timeline</span></span>
           </button>
         }
       />
-      <div data-m4-toasts=""><TimelineToasts toasts={card.toasts} onDismiss={card.dismiss} /></div>
-      <ShareSheet open={open} onClose={() => setOpen(false)} {...share} />
+      <M4NewsOffer news={news} waits={card.toasts.length > 0 || card.openId !== null || card.adding} onAnswered={focusCount} />
+      <div data-m4-toasts="" className={cardStyles.toasts}><TimelineToasts toasts={card.toasts} onDismiss={card.dismiss} /></div>
+      <ShareSheet
+        sharing={sharing}
+        dates={{
+          rows: shareRows(card.guests.nodes, card.guests.visibleIds),
+          today: dto.today,
+          canShow: canChange,
+          set: card.guests.set,
+          settled: card.guests.settled,
+          onAdd: canChange ? card.openAdd : null,
+        }}
+      />
     </>
   );
 }

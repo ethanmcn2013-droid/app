@@ -105,6 +105,16 @@ export function standsForBigDay(
 }
 
 /**
+ * The row the countdown follows as the owner moves it: the big day's own, or
+ * the one date that stands in for it. Null when no row carries the day.
+ */
+export function bigDayCarrierId(nodes: readonly DayRow[], bigDayNodeId: string, targetDate: string): string | null {
+  if (nodes.some((node) => node.id === bigDayNodeId && going(node) && node.targetDate)) return bigDayNodeId;
+  const counted = countedRowId(nodes, () => false, targetDate);
+  return counted && standsForBigDay(nodes, counted, bigDayNodeId, targetDate) ? counted : null;
+}
+
+/**
  * The row the countdown points at when something names it: the owner's final
  * flag, else the first row on the day the plan counts to, in Master 4's order.
  * Null leaves it to the last dated row.

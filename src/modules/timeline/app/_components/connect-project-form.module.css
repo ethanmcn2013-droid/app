@@ -1,0 +1,43 @@
+/* Quiet until it is asked for: most timelines already have their project. */
+.connect {
+  width: 100%;
+  max-width: 360px;
+  margin-top: 16px;
+  font-size: 13.5px;
+  text-align: left;
+  color: var(--v3-text-2);
+}
+
+.connect summary {
+  width: fit-content;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.connect summary:focus-visible {
+  outline: 2px solid var(--x-accent-focus, var(--accent));
+  outline-offset: 2px;
+}
+
+.connect form {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.connect label {
+  width: 100%;
+  display: grid;
+  gap: 4px;
+  font-weight: 500;
+  color: var(--v3-text);
+}
+
+.connect input,
+.connect form button {
+  min-height: 44px;
+}

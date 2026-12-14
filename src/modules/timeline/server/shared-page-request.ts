@@ -78,6 +78,7 @@ export async function readSharedPage(
     bigDayNodeId: null,
     hasWorkingLink: Boolean(page?.activeShareCount),
     canCopyLink: false,
+    linkEndsOn: null,
     publishedAt: page?.publishedAt ?? null,
     lastUpdatedAt: page?.lastUpdatedAt ?? null,
     timezone: page?.timezone ?? null,

@@ -1,0 +1,93 @@
+/*
+ * The share sheet. Colours and controls are the page's own (`.m4Sheet`), and
+ * the switches are the date card's, so the two answer the same way.
+ */
+.body { display: flex; flex-direction: column; gap: 20px; padding-top: 2px; color: var(--m4-ink); }
+.body p, .foot p { margin: 0; }
+.lead { font-size: 17px; line-height: 24px; font-weight: 600; letter-spacing: -0.015em; text-wrap: balance; }
+.under { font-size: 14px; line-height: 20px; color: var(--m4-ink-2); text-wrap: pretty; }
+.lead + .under { margin-top: 4px; }
+
+.said { display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 22px; font-weight: 600; }
+/* It stays in the page while silent, so a screen reader hears it change. */
+.said[data-empty] { height: 0; margin-bottom: -20px; }
+.tick { flex: none; color: var(--m4-accent); }
+.tick path { stroke-dasharray: 1; animation: tick 0.28s 0.12s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@keyframes tick { from { stroke-dashoffset: 1; } }
+
+/* ── The link ─────────────────────────────────────────────────────── */
+.arrives { animation: arrives 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@keyframes arrives { from { opacity: 0; transform: translateY(6px); } }
+.link {
+  display: flex; align-items: center; gap: 8px; height: 52px; margin-bottom: 10px; padding-right: 4px;
+  border: 1px solid var(--m4-edge); border-radius: 999px; background: var(--m4-bg); transition: border-color 0.15s, box-shadow 0.15s;
+}
+.link:has(input:focus) { border-color: var(--m4-accent); box-shadow: 0 0 0 1px var(--m4-accent), 0 0 0 5px var(--m4-accent-soft); }
+.url {
+  flex: 1 1 auto; min-width: 0; height: 100%; padding: 0 0 0 20px; border: 0; border-radius: 999px; background: none;
+  font-size: 15px; line-height: 50px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--m4-ink);
+}
+span.url { color: var(--m4-ink-2); }
+.link .url:focus-visible { outline: none; }
+.link .copy.copy { flex: none; justify-content: center; padding: 0 20px; }
+.either { display: grid; }
+.either > span { grid-area: 1 / 1; text-align: center; opacity: 0; transition: opacity 0.15s; }
+.either > span[data-shown] { opacity: 1; }
+.notice { font-size: 14px; line-height: 20px; color: var(--m4-ink); text-wrap: pretty; }
+.notice + .under { margin-top: 4px; }
+
+/* ── Dates ────────────────────────────────────────────────────────── */
+.listHead { display: flex; justify-content: space-between; gap: 16px; padding-bottom: 6px; font-size: 13px; line-height: 18px; color: var(--m4-ink-3); }
+.date { border-top: 1px solid var(--m4-line); }
+.date > label { min-height: 54px; }
+.date > label[data-off] .dateText { color: var(--m4-ink-2); }
+.date > label:has(input:disabled) { cursor: default; }
+.date input:disabled { cursor: default; opacity: 0.45; }
+.dateText { min-width: 0; overflow-wrap: anywhere; transition: color 0.15s; }
+.body .rowProblem { padding: 0 0 10px; font-size: 13px; line-height: 18px; color: var(--m4-error); }
+.choose { margin: -8px -8px 0; border-top: 1px solid var(--m4-line); padding-top: 8px; }
+.chosen { padding: 8px 8px 0; }
+
+.differs { padding: 14px 16px 16px; border-radius: 16px; background: var(--m4-chip); }
+.differsTitle, .olderTitle { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--m4-ink); }
+.differsList, .olderList { margin: 0; padding: 0; list-style: none; }
+.differsList > li { margin-top: 10px; font-size: 14px; line-height: 20px; }
+.differsList strong { display: block; font-weight: 500; overflow-wrap: anywhere; }
+.differsList span { display: block; color: var(--m4-ink-2); }
+.differs .update { margin-top: 14px; background: var(--m4-surface); }
+.olderList { margin-top: 8px; }
+.olderList > li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 54px; border-top: 1px solid var(--m4-line); font-size: 14px; line-height: 20px; }
+.olderList button { flex: none; }
+
+/* ── The foot ─────────────────────────────────────────────────────── */
+.foot { color: var(--m4-ink); }
+.foot .wide.wide { justify-content: center; width: 100%; height: 48px; }
+.foot [aria-busy="true"], .link [aria-busy="true"], .update[aria-busy="true"] { cursor: default; opacity: 0.72; }
+.quietRow { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; margin: -4px -8px; }
+.quietRow .quiet {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; border: 0; border-radius: 10px; background: none;
+  font-size: 14px; line-height: 20px; white-space: nowrap; color: var(--m4-ink-2); cursor: pointer;
+}
+.quietRow .quiet:hover { background: var(--m4-hover); color: var(--m4-ink); }
+.quietRow .end { margin-left: auto; color: var(--m4-ink-2); }
+.ask { font-size: 14px; line-height: 20px; text-wrap: pretty; }
+.pair { display: flex; gap: 8px; margin-top: 12px; }
+.pair .half.half { flex: 1 1 0; justify-content: center; height: 44px; padding: 0 12px; }
+.problem { padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--m4-error) 9%, transparent); font-size: 13px; line-height: 18px; color: var(--m4-ink); }
+.foot .problem { margin-bottom: 12px; }
+.foot .ask + .problem { margin: 12px 0 0; }
+.body .link + .problem { margin-bottom: 10px; }
+.body .differs .problem { margin-top: 12px; }
+
+@media (max-width: 767px) {
+  .url { font-size: 16px; }
+  .link .copy.copy { padding: 0 16px; }
+  .quietRow .quiet { padding: 0 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arrives, .tick path { animation: none; }
+}
+@media (forced-colors: active) {
+  .differs, .problem { border: 1px solid CanvasText; }
+  .link:has(input:focus) { outline: 2px solid Highlight; outline-offset: 2px; }
+}

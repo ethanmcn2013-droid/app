@@ -16,9 +16,12 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as Reac
 import type { AudienceTimelineDto } from "@/modules/timeline/lib/audience-timeline";
 import { buildM4Model, fDMY, parseDay, phoneRows, type M4Model, type M4Options } from "./m4-model";
 import { CARD_COPY, type OffTheLine } from "./m4-date-card-model";
-import { M4Rail, MarkDot, PrivateMark, RowButton, arrivalKey, sayKey, type OpenDate } from "./m4-rail";
+import { Print, Prints } from "./m4-photo";
+import { PhotoViewer, viewerPhotos } from "./m4-photo-viewer";
+import { M4Rail, MarkDot, PrivateMark, RowButton, arrivalKey, openerOf, sayKey, type OpenDate } from "./m4-rail";
 import { useCountIn } from "./use-count-in";
 import styles from "./m4.module.css";
+import photoStyles from "./m4-photo.module.css";
 
 export type M4TimelineProps = Readonly<{
   dto: AudienceTimelineDto;
@@ -121,6 +124,10 @@ function EyeIcon() {
       <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.8" />
     </svg>
   );
+}
+/** A row that opens. */
+function GoIcon({ className }: { className: string }) {
+  return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}><path d="M9 6l6 6-6 6" /></svg>;
 }
 function Chevron() {
   return (
@@ -229,29 +236,32 @@ function AllDates({ model, dates, off, onClose }: { model: M4Model; dates?: Open
   const rowsPerCol = Math.ceil(model.marks.length / 2);
   const heading = model.marks.length > 0 ? `All ${model.marks.length} ${model.marks.length === 1 ? model.noun.one : model.noun.many}` : "All dates";
   // Opening a date closes the list: one thing at a time, and the card belongs to the line.
-  const opening = dates && { ...dates, open: (id: string) => { onClose(); dates.open(id); } };
+  // A photo stands over the list instead, and gives the keyboard back to it.
+  const opening = dates && (dates.photosOnly ? dates : { ...dates, open: (id: string) => { onClose(); dates.open(id); } });
+  const shots = model.marks.some((m) => m.photo);
 
   const onKeyDown = (e: ReactKeyboardEvent) => {
     if (e.key === "Escape") { e.preventDefault(); onClose(); }
     if (e.key !== "Tab") return;
     if (!dates) { e.preventDefault(); (document.activeElement === closeRef.current ? listRef.current : closeRef.current)?.focus(); return; }
-    const stops = [...(boxRef.current?.querySelectorAll<HTMLElement>("button") ?? [])];
+    const stops = [...(boxRef.current?.querySelectorAll<HTMLElement>("button, ol[tabindex]") ?? [])];
     if (document.activeElement !== (e.shiftKey ? stops[0] : stops.at(-1))) return;
     e.preventDefault();
     (e.shiftKey ? stops.at(-1) : stops[0])?.focus();
   };
 
   const list = (
-    <ol ref={listRef} tabIndex={dates ? undefined : 0} aria-label={`${heading}, in order`} className={styles.allList} style={{ gridTemplateRows: `repeat(${rowsPerCol}, 52px)` }}>
+    <ol ref={listRef} tabIndex={dates && !dates.photosOnly ? undefined : 0} aria-label={`${heading}, in order`} className={`${styles.allList} ${shots ? photoStyles.allShots : ""}`} style={{ gridTemplateRows: `repeat(${rowsPerCol}, 52px)` }}>
       {model.marks.map((m) => {
         const status = m.state === "done" ? model.doneWord : m.state === "passed" ? (m.forYou ? "Deadline passed" : "Passed") : m.isNext ? (m.state === "today" ? "Today" : "Next") : m.isFinal ? "Final" : m.forYou ? model.fyWord : m.key ? "Key date" : "";
         const settled = m.state === "done" || m.state === "passed";
         return (
           <li key={m.id} className={styles.allRow}>
-            {opening ? <RowButton id={m.id} sr={m.sr} dates={opening} /> : <span className={styles.sr}>{status ? `${status}: ` : ""}{m.title}, {m.dateLong}.</span>}
+            {opening && openerOf(opening, m.photo) ? <RowButton id={m.id} sr={m.sr} dates={opening} photo={m.photo} /> : <span className={styles.sr}>{status ? `${status}: ` : ""}{m.title}, {m.dateLong}.</span>}
             <span aria-hidden="true" className={styles.allDate}>{m.dateLong.split(" ").slice(0, 1).join("").slice(0, 3)} {m.dateShort}</span>
             <span aria-hidden="true" className={styles.allTitle} style={{ fontWeight: m.isNext || m.isFinal || (m.forYou && !settled) || (m.key && !settled) ? 600 : 400, color: settled ? "var(--m4-ink-2)" : "var(--m4-ink)" }}>{m.title}{dates?.privateIds.has(m.id) ? <PrivateMark /> : null}</span>
             <span aria-hidden="true" className={styles.allStatus} style={{ color: settled ? "var(--m4-ink-3)" : m.isNext ? "var(--m4-accent)" : "var(--m4-ink)" }}>{status}</span>
+            {m.photo ? <Print id={m.id} photo={m.photo} className={photoStyles.allShot} /> : null}
           </li>
         );
       })}
@@ -413,6 +423,7 @@ function Progress({ model }: { model: M4Model }) {
 function Band({ model, onSeeAll, dates }: { model: M4Model; onSeeAll: () => void; dates?: OpenDate }) {
   const b = model.band;
   const hid = useId();
+  const shots = b.kind === "rows" && b.rows.some((r) => r.photo);
   if (b.kind === "none") return <div />;
   if (b.kind === "rows" || b.kind === "doneLine") {
     return (
@@ -430,7 +441,7 @@ function Band({ model, onSeeAll, dates }: { model: M4Model; onSeeAll: () => void
           <ul className={styles.rows}>
             {b.rows.map((r) => (
               <li key={r.id} className={styles.row}>
-                {dates ? <RowButton id={r.id} sr={r.sr} dates={dates} /> : <span className={styles.sr}>{r.sr}</span>}
+                {dates && openerOf(dates, r.photo) ? <RowButton id={r.id} sr={r.sr} dates={dates} photo={r.photo} /> : <span className={styles.sr}>{r.sr}</span>}
                 <span aria-hidden="true" className={styles.rowNum}><span>{r.num}</span><span>{r.unit}</span></span>
                 <span aria-hidden="true" style={{ minWidth: 0 }}>
                   <span className={styles.rowTitleLine}>
@@ -443,7 +454,11 @@ function Band({ model, onSeeAll, dates }: { model: M4Model; onSeeAll: () => void
                     <span className={styles.rowNote} style={r.forYou ? { color: "var(--m4-ink)" } : undefined}>{[r.detail, r.note].filter(Boolean).join(" · ")}</span>
                   ) : null}
                 </span>
-                <span aria-hidden="true" className={styles.rowDate}>{r.date}</span>
+                <span aria-hidden="true" className={`${styles.rowDate} ${shots ? photoStyles.rowEnd : ""}`}>
+                  {r.date}
+                  {shots ? <span className={photoStyles.rowShot}>{r.photo ? <Print id={r.id} photo={r.photo} /> : null}</span> : null}
+                  {dates && !dates.photosOnly ? <GoIcon className={styles.go} /> : null}
+                </span>
               </li>
             ))}
           </ul>
@@ -511,7 +526,7 @@ function Renew({ model, stack }: { model: M4Model; stack?: boolean }) {
   );
 }
 
-function GuestColumn({ model, announce, stack, follow, privatePreview }: { model: M4Model; announce: (msg: string) => void; stack?: boolean; follow?: ReactNode; privatePreview?: boolean }) {
+function GuestColumn({ model, announce, stack, follow, privatePreview, dates }: { dates?: OpenDate; model: M4Model; announce: (msg: string) => void; stack?: boolean; follow?: ReactNode; privatePreview?: boolean }) {
   const emailId = useId();
   if (model.gettingThere) {
     const g = model.gettingThere;
@@ -527,10 +542,13 @@ function GuestColumn({ model, announce, stack, follow, privatePreview }: { model
   if (model.after) {
     return (
       <>
-        <section aria-labelledby={`${emailId}-h`}>
-          <h2 id={`${emailId}-h`} className={styles.label}>{model.noun.many}</h2>
-          <p className={styles.sideText}>{model.completeLine}</p>
-        </section>
+        {/* On a phone the list above already holds them. */}
+        {!stack && model.marks.some((m) => m.photo) ? (
+          <section aria-labelledby={`${emailId}-h`}>
+            <h2 id={`${emailId}-h`} className={styles.label}>Looking back</h2>
+            <Prints marks={model.marks} label="Photos" onOpen={dates?.open} />
+          </section>
+        ) : null}
         <Renew model={model} stack={stack} />
       </>
     );
@@ -614,8 +632,8 @@ function StackList({ model, arrival, keyed, fresh, dates }: { model: M4Model; ar
           const done = settledRow(i);
           const nextDone = settledRow(i + 1);
           return (
-            <li key={r.kind === "row" ? (keyed ? arrivalKey(model.marks, r.mark.index) : r.mark.id) : `${r.kind}-${i}`} className={`${styles.vrow} ${r.kind !== "row" ? "" : arrival && r.mark.isFinal ? styles.vrowIn : fresh?.includes(sayKey(r.mark)) ? styles.vrowAdd : ""}`}>
-              {dates && r.kind === "row" ? <RowButton id={r.mark.id} sr={r.mark.sr} dates={dates} /> : null}
+            <li key={r.kind === "row" ? (keyed ? arrivalKey(model.marks, r.mark.index) : r.mark.id) : `${r.kind}-${i}`} className={`${styles.vrow} ${r.kind !== "row" ? "" : arrival && r.mark.isFinal ? styles.vrowIn : fresh?.includes(sayKey(r.mark)) ? styles.vrowAdd : ""} ${r.kind === "row" && r.mark.photo && r.mark.daysUntil >= 0 ? photoStyles.withPrint : ""}`}>
+              {dates && r.kind === "row" && openerOf(dates, r.mark.photo) ? <RowButton id={r.mark.id} sr={r.mark.sr} dates={dates} photo={r.mark.photo} /> : null}
               <span aria-hidden="true" className={styles.vdate}>{r.kind === "row" ? r.mark.dateShort : ""}</span>
               <span aria-hidden="true" className={styles.vmark}>
                 {i > 0 ? <span className={`${styles.vline} ${done ? styles.vlineDone : ""}`} style={{ top: 0, height: 22 }} /> : null}
@@ -629,8 +647,10 @@ function StackList({ model, arrival, keyed, fresh, dates }: { model: M4Model; ar
                   <span className={styles.vgroup}>
                     <span>{r.text}</span>
                     <button type="button" className={`${styles.vtoggle} ${styles.link}`} aria-expanded={showDone} aria-controls={listId} onClick={() => setShowDone(!showDone)}>
-                      {showDone ? "Hide" : "Show"}<span className={styles.sr}> the {r.count} already done</span>
+                      {showDone ? "Hide" : "Show"}<span className={styles.sr}> {r.what}</span>
                     </button>
+                    {/* Behind the fold, but not out of sight: these are the memories. */}
+                    {showDone ? null : <Prints marks={r.marks} label="Photos" onOpen={dates?.open} />}
                   </span>
                 ) : r.kind === "more" ? (
                   <span className={styles.vgroup}>
@@ -638,19 +658,21 @@ function StackList({ model, arrival, keyed, fresh, dates }: { model: M4Model; ar
                   </span>
                 ) : (
                   <>
-                    {dates ? null : <span className={styles.sr}>{r.mark.sr}</span>}
+                    {openerOf(dates, r.mark.photo) ? null : <span className={styles.sr}>{r.mark.sr}</span>}
                     <span aria-hidden="true" className={styles.vtitleLine}>
-                      <span className={styles.vtitle} style={{ fontWeight: r.mark.isNext || r.mark.isFinal || (r.mark.forYou && !done) ? 600 : 400, color: done && !r.mark.isFinal ? "var(--m4-ink-2)" : "var(--m4-ink)" }}>{r.mark.title}</span>
+                      <span className={styles.vtitle} style={{ fontWeight: r.mark.isNext || r.mark.isFinal || (r.mark.forYou && !done) ? 600 : 400, color: done && !r.mark.isFinal && !r.mark.photo ? "var(--m4-ink-2)" : "var(--m4-ink)" }}>{r.mark.title}</span>
                       {r.mark.isNext ? <span className={styles.tagNext}>{r.mark.state === "today" ? "Today" : "Next"}</span> : null}
                       {r.mark.forYou && !done ? <span className={styles.tagFy}>{model.fyWord}</span> : null}
                       {dates?.privateIds.has(r.mark.id) ? <PrivateMark /> : null}
                     </span>
                     {r.sub ? <span aria-hidden="true" className={styles.vsub} style={r.mark.forYou && !done ? { color: "var(--m4-ink)" } : undefined}>{r.sub}</span> : null}
+                    {r.mark.photo && r.mark.daysUntil < 0 ? <Print id={r.mark.id} photo={r.mark.photo} className={photoStyles.memory} /> : null}
                   </>
                 )}
               </span>
-              {dates && r.kind === "row" ? (
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={styles.vgo}><path d="M9 6l6 6-6 6" /></svg>
+              {r.kind === "row" && r.mark.photo && r.mark.daysUntil >= 0 ? <Print id={r.mark.id} photo={r.mark.photo} className={photoStyles.rowPrint} /> : null}
+              {dates && !dates.photosOnly && r.kind === "row" && !(r.mark.photo && r.mark.daysUntil >= 0) ? (
+                <GoIcon className={styles.vgo} />
               ) : null}
             </li>
           );
@@ -684,10 +706,15 @@ function Stack({ model, announce, icsHref, follow, footerHref, privatePreview, a
       ) : null}
       <StackList model={model} arrival={arrival} keyed={keyed} fresh={fresh} dates={dates} />
       {!model.after && !model.lastDays && model.counts.total > 0 ? (
-        <section className={styles.card} aria-label="Add the date to your calendar">
-          <Progress model={model} />
-          {model.panel.showCal && model.calendar ? <div style={{ marginTop: 20 }}><CalendarMenu model={model} block announce={announce} icsHref={icsHref} /></div> : null}
-        </section>
+        model.panel.showProgress ? (
+          <section className={styles.card} aria-label="Add the date to your calendar">
+            <Progress model={model} />
+            {model.panel.showCal && model.calendar ? <div style={{ marginTop: 20 }}><CalendarMenu model={model} block announce={announce} icsHref={icsHref} /></div> : null}
+          </section>
+        ) : model.panel.showCal && model.calendar ? (
+          // How far along the plan is belongs to its owner, so a guest has only the button.
+          <section aria-label="Add the date to your calendar"><CalendarMenu model={model} block announce={announce} icsHref={icsHref} /></section>
+        ) : null
       ) : null}
       {model.forYou.length > 0 && !model.after && !model.lastDays ? (
         <section aria-labelledby="m4-fy-h" className={styles.stackSection}>
@@ -714,7 +741,7 @@ function Stack({ model, announce, icsHref, follow, footerHref, privatePreview, a
       {model.after && model.band.kind === "note" ? (
         <section className={styles.stackSection}><Band model={model} onSeeAll={() => undefined} /></section>
       ) : null}
-      <div className={styles.stackSectionRule}>{owner ? <OwnerColumn model={model} off={off} onSeeAll={onSeeAll} /> : <GuestColumn model={model} announce={announce} stack follow={follow} privatePreview={privatePreview} />}</div>
+      {!owner && model.after && !model.renew ? null : <div className={styles.stackSectionRule}>{owner ? <OwnerColumn model={model} off={off} onSeeAll={onSeeAll} /> : <GuestColumn model={model} announce={announce} stack follow={follow} privatePreview={privatePreview} />}</div>}
       <Footer model={model} stack href={footerHref} />
     </div>
   );
@@ -753,9 +780,15 @@ export function M4Timeline({ dto, options, viewSwitch, editHref, shareControl, r
   // Keys are not motion, so they hold through the guest preview and nothing remounts on the way back.
   const keyed = Boolean(saidHere);
   const freshKeys = isOwner ? fresh : undefined;
+  // A guest opens a photo where the owner opens the date.
+  const [photoId, setPhotoId] = useState<string | null>(null);
+  const photos = useMemo(() => (isOwner ? [] : viewerPhotos(model.marks)), [isOwner, model.marks]);
+  const hasPhotos = photos.length > 0;
   const dates = useMemo<OpenDate | undefined>(
-    () => (isOwner && onOpenDate ? { open: onOpenDate, openId: openDateId, privateIds } : undefined),
-    [isOwner, onOpenDate, openDateId, privateIds],
+    () => (isOwner
+      ? onOpenDate ? { open: onOpenDate, openId: openDateId, privateIds } : undefined
+      : hasPhotos ? { open: setPhotoId, openId: photoId, privateIds: NO_IDS, photosOnly: true } : undefined),
+    [hasPhotos, isOwner, onOpenDate, openDateId, photoId, privateIds],
   );
   // While the question leads, it is the one thing to do.
   const addDate = isOwner && !first ? onAddDate : null;
@@ -825,7 +858,7 @@ export function M4Timeline({ dto, options, viewSwitch, editHref, shareControl, r
             {more}
             <Band model={model} onSeeAll={seeAll} dates={dates} />
           </div>
-          <div className={styles.side}>{isOwner ? <OwnerColumn model={model} off={off} onSeeAll={seeAll} /> : <GuestColumn model={model} announce={announce} follow={privatePreview ? undefined : renderFollow?.("stage")} privatePreview={privatePreview} />}</div>
+          <div className={styles.side}>{isOwner ? <OwnerColumn model={model} off={off} onSeeAll={seeAll} /> : <GuestColumn model={model} announce={announce} follow={privatePreview ? undefined : renderFollow?.("stage")} privatePreview={privatePreview} dates={dates} />}</div>
         </div>
         <Footer model={model} href={footerHref} />
       </div>
@@ -835,6 +868,7 @@ export function M4Timeline({ dto, options, viewSwitch, editHref, shareControl, r
 
       {allOpen ? <AllDates model={model} dates={dates} off={off} onClose={() => { setAllOpen(false); }} /> : null}
       {isOwner ? dateCard : null}
+      {photos.some((photo) => photo.id === photoId) ? <PhotoViewer photos={photos} openId={photoId!} onMove={setPhotoId} onClose={() => setPhotoId(null)} /> : null}
     </div>
   );
 }

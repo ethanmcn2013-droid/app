@@ -4,7 +4,7 @@
  * ── WHY THIS IS ITS OWN FILE ───────────────────────────────────────────────
  * `resolveCanonicalTimeline` has two write paths and both are now gated on the
  * Tasks Project's owner. This Server Action is a THIRD way to write the same
- * binding, wired through `useActionState` on /app/timeline/audience, and it
+ * binding, wired through `useActionState` on an empty timeline, and it
  * proved membership and stopped — `currentMembership.ownerClerkId` was read
  * and never used.
  *

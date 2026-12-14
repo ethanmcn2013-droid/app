@@ -18,15 +18,17 @@ import styles from "./artifact-studio.module.css";
 export function TimelineArtifactStudio({
   publication,
   timeline,
-  managerHref,
-  timelinesHref,
+  planHref,
+  shareHref,
   followerCount,
   settingsAvailable,
 }: {
   publication: { state: string; activeShareCount: number; milestoneCount: number; views: ReturnType<typeof presentViewerCount> };
   timeline: AudienceTimelineDto;
-  managerHref: string;
-  timelinesHref: string;
+  /** The plan this page was made from. */
+  planHref: string;
+  /** The same plan, with Share open. */
+  shareHref: string;
   followerCount?: number;
   settingsAvailable: boolean;
 }) {
@@ -48,12 +50,12 @@ export function TimelineArtifactStudio({
   return (
     <div data-timeline-module className={styles.studio}>
       <div className={styles.topline}>
-        <Link className={styles.back} href={timelinesHref}>
+        <Link className={styles.back} href={planHref}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="m12 19-7-7 7-7" />
             <path d="M19 12H5" />
           </svg>
-          Shared pages
+          Back to the timeline
         </Link>
         <div className={styles.toplineRight}>
           <dl className={styles.stats} aria-label="Shared page details">
@@ -66,14 +68,14 @@ export function TimelineArtifactStudio({
               )}
             </div>
             <div>
-              <dt>Milestones shared</dt>
+              <dt>Dates shared</dt>
               <dd>{publication.milestoneCount}</dd>
             </div>
           </dl>
           <span className={styles.status} data-live={live ? "true" : undefined}>
             {publicationStateLabel(effectivePublicationState(publication))}
           </span>
-          <Link className={styles.manage} href={managerHref}>Manage sharing</Link>
+          <Link className={styles.manage} href={shareHref}>Manage sharing</Link>
         </div>
       </div>
 
@@ -83,7 +85,7 @@ export function TimelineArtifactStudio({
           options={options}
           viewSwitch={<M4Brand />}
           onEdit={settingsAvailable ? openSettings : null}
-          editHref={settingsAvailable ? null : managerHref}
+          editHref={settingsAvailable ? null : planHref}
           previewNote="This is the shared page as guests see it. Nothing here can be changed by them."
         />
       </div>

@@ -21,6 +21,6 @@ export default async function Page({ searchParams }: {
   const unsubscribeProof = new URL(unsubscribe).searchParams.get("proof");
   if (!unsubscribeProof) notFound();
   return <SharedTimelineArtifact timeline={current.dto} subscriber={{
-    emailHint: guestEmailHint(current.subscription.email), unsubscribeProof,
+    emailHint: guestEmailHint(current.subscription.email), unsubscribeProof, viewProof: proof,
   }} />;
 }

@@ -18,7 +18,7 @@ import { db } from "@/modules/timeline/server/db/timeline-client";
 import { planPageSource, publicationProjectSlug } from "@/modules/timeline/app/audience/project-publications";
 import { guestPhotosForPublication } from "./date-photos";
 import { recordDateMoves } from "./guest-news";
-import { forgetStoppedLinks, mintShare } from "./share-link-box";
+import { forgetStoppedLinks, linkEndDay, mintShare, workingShares } from "./share-link-box";
 import { revokeAudienceSharesInTransaction, unpublishAudiencePublicationInTransaction } from "./audience-revocation";
 import {
   assertOwnershipCovers,
@@ -60,6 +60,13 @@ import {
   REVIEW_PRIMARY_PROJECT,
   REVIEW_TIMELINE_MILESTONES,
 } from "@/lib/review-suite-fixture";
+import {
+  MARA_FINN_DEMO_DATES,
+  MARA_FINN_DEMO_DTO,
+  MARA_FINN_DEMO_SLUG,
+  MARA_FINN_DEMO_TOKEN,
+  MARA_FINN_DEMO_WORKSPACE_SLUG,
+} from "@/modules/timeline/lib/mara-finn-demo";
 import { demoWorkspace } from "@/modules/timeline/lib/roadmap/demo-data";
 
 export function audienceTimelineEnabled(): boolean {
@@ -150,6 +157,50 @@ const DEMO_OWNER_PUBLICATION: AudienceOwnerPublication = {
     };
   }),
 };
+
+/**
+ * The Mara & Finn demo plan's shared page. Its dates come from what the guest
+ * link serves, so the owner's switches and that page cannot disagree.
+ */
+const MARA_FINN_OWNER_PUBLICATION: AudienceOwnerPublication = {
+  id: MARA_FINN_DEMO_DTO.publicationId,
+  projectSlug: MARA_FINN_DEMO_SLUG,
+  label: MARA_FINN_DEMO_DTO.label,
+  audienceKind: MARA_FINN_DEMO_DTO.audienceKind,
+  ownerDisplayLabel: MARA_FINN_DEMO_DTO.ownerDisplayLabel ?? null,
+  primaryDateLabel: MARA_FINN_DEMO_DTO.primaryDate?.label ?? null,
+  primaryDate: MARA_FINN_DEMO_DTO.primaryDate?.date ?? null,
+  timezone: "Europe/Dublin",
+  state: "published",
+  lastUpdatedAt: new Date(MARA_FINN_DEMO_DTO.lastUpdatedAt),
+  publishedAt: new Date(MARA_FINN_DEMO_DTO.lastUpdatedAt),
+  qualifiedViewCount: 0,
+  lastQualifiedViewAt: null,
+  activeShareCount: 1,
+  presentation: MARA_FINN_DEMO_DTO.presentation,
+  items: MARA_FINN_DEMO_DTO.sections
+    .flatMap((section) => section.items)
+    .flatMap((item, sortOrder) => {
+      const date = MARA_FINN_DEMO_DATES.find((candidate) => candidate.publicId === item.publicId);
+      if (!date) return [];
+      return [{
+        publicId: item.publicId,
+        sourceRelation: date.nodeId,
+        title: item.title,
+        calendarDate: item.date ?? null,
+        state: item.state,
+        sortOrder,
+        divergedAt: null,
+        ...(item.presentation ? { presentation: item.presentation } : {}),
+      }];
+    }),
+};
+
+/** Every guest link that works in demo and review mode, and nowhere else. */
+const DEMO_GUEST_PAGES: ReadonlyMap<string, AudienceTimelineDto> = new Map([
+  [DEMO_AUDIENCE_TOKEN, DEMO_AUDIENCE_DTO],
+  [MARA_FINN_DEMO_TOKEN, MARA_FINN_DEMO_DTO],
+]);
 
 export async function connectSuiteWorkspace(
   workspaceSlug: string,
@@ -312,9 +363,8 @@ export async function getOwnerAudiencePublications(
   workspaceSlug: string,
 ): Promise<AudienceOwnerPublication[]> {
   if (isDemoMode()) {
-    return workspaceSlug === demoWorkspace.slug
-      ? [DEMO_OWNER_PUBLICATION]
-      : [];
+    if (workspaceSlug === demoWorkspace.slug) return [DEMO_OWNER_PUBLICATION];
+    return workspaceSlug === MARA_FINN_DEMO_WORKSPACE_SLUG ? [MARA_FINN_OWNER_PUBLICATION] : [];
   }
 
   const publications = await db
@@ -503,6 +553,36 @@ export async function rotateAudienceShare(
   );
 }
 
+/** The last day the page's link works, in the page's own calendar. Null without an end, or without a link. */
+export async function shareLinkEnd(
+  publicationId: string,
+  timezone: string,
+): Promise<Readonly<{ hasWorkingLink: boolean; endsOn: string | null }>> {
+  const [newest] = await workingShares(db, publicationId, new Date());
+  return { hasWorkingLink: newest !== undefined, endsOn: linkEndDay(newest?.expiresAt, timezone) };
+}
+
+/** Set or clear the last day every working link to this page works. A link that has stopped stays stopped. */
+export async function setShareLinkEnd(
+  publicationId: string,
+  workspaceSlug: string,
+  endsOn: string | null,
+): Promise<void> {
+  const timezone = await ownedPublicationTimezone(publicationId, workspaceSlug);
+  if (timezone === null) throw new TypeError("Publication not found");
+  const expiresAt = endsOn ? endOfCalendarDayInZone(endsOn, timezone) : null;
+  const now = new Date();
+  if (expiresAt && expiresAt <= now) throw new TypeError("Choose today or a later day.");
+  await db.transaction(async (tx) => {
+    const working = await workingShares(tx, publicationId, now);
+    if (working.length === 0) throw new TypeError("This page has no working link. Get a new link first.");
+    await tx
+      .update(audienceShares)
+      .set({ expiresAt })
+      .where(inArray(audienceShares.id, working.map((share) => share.id)));
+  }, { behavior: "immediate" });
+}
+
 export async function revokeAudienceShares(
   publicationId: string,
   workspaceSlug: string,
@@ -673,9 +753,8 @@ export const resolveAudienceTimeline = cache(async (
   rawToken: string,
 ): Promise<AudienceResolution> => {
   if (isDemoMode()) {
-    return rawToken === DEMO_AUDIENCE_TOKEN
-      ? { kind: "ok", dto: DEMO_AUDIENCE_DTO }
-      : { kind: "invalid" };
+    const dto = DEMO_GUEST_PAGES.get(rawToken);
+    return dto ? { kind: "ok", dto } : { kind: "invalid" };
   }
 
   if (!isAudienceTokenShape(rawToken)) return { kind: "invalid" };

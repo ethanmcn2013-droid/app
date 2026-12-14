@@ -87,9 +87,9 @@ export function truncationNotice(
   const imported = freshness.importedCount;
   const source = freshness.sourceCount;
   if (imported === null || source === null || source <= imported) {
-    return "Tasks returned more milestones than this refresh could read, so some are missing here.";
+    return "Tasks returned more dates than this refresh could read, so some are missing here.";
   }
-  return `Showing the first ${imported} of ${source} milestones. Tasks has more than one refresh can read, and nothing here was deleted.`;
+  return `Showing the first ${imported} of ${source} dates. Tasks has more than one refresh can read, and nothing here was deleted.`;
 }
 
 /** What the refresh state means for the reader, in the one word each. */

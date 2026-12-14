@@ -3,6 +3,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { and, desc, eq, gt, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import {
+  calendarDateInTimeZone,
   generateAudienceToken,
   hashAudienceToken,
   hashesEqual,
@@ -59,6 +60,11 @@ export async function workingShares(executor: Pick<ShareExecutor, "select">, pub
       ),
     )
     .orderBy(desc(audienceShares.version));
+}
+
+/** The last whole day a link works. It is stored as the midnight that ends it. */
+export function linkEndDay(expiresAt: Date | null | undefined, timezone: string): string | null {
+  return expiresAt ? calendarDateInTimeZone(new Date(expiresAt.getTime() - 1), timezone) : null;
 }
 
 /**

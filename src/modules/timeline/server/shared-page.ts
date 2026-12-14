@@ -37,6 +37,7 @@ import { recordDateMoves } from "./guest-news";
 import { createMaster3SettingsStore } from "./master3-settings";
 import {
   forgetStoppedLinks,
+  linkEndDay,
   mintShare,
   openShareLink,
   shareLinksCanBeCopied,
@@ -153,7 +154,12 @@ type Publication = typeof timelinePublications.$inferSelect;
 type Item = typeof timelinePublicationItems.$inferSelect;
 
 /** The plan's publications, and which of them is its page. */
-async function readPublications(executor: Reader, plan: PlanRef, nodes: readonly EffectiveNode[]) {
+async function readPublications(
+  executor: Reader,
+  plan: PlanRef,
+  nodes: readonly EffectiveNode[],
+  plans: ReadonlyArray<Readonly<{ slug: string }>>,
+) {
   const all = await executor
     .select()
     .from(timelinePublications)
@@ -165,26 +171,31 @@ async function readPublications(executor: Reader, plan: PlanRef, nodes: readonly
     .where(inArray(timelinePublicationItems.publicationId, all.map((publication) => publication.id)))
     .orderBy(asc(timelinePublicationItems.sortOrder));
   const planOfNode = new Map(nodes.map((node) => [node.id, node.projectSlug]));
-  const mine = all.filter(
-    (publication) =>
-      publicationProjectSlug(
-        publication.sourceObjectId,
-        items.filter((item) => item.publicationId === publication.id).map((item) => item.sourceRelation),
-        planOfNode,
-      ) === plan.projectSlug,
-  );
+  const planOf = (publication: Publication) =>
+    publicationProjectSlug(
+      publication.sourceObjectId,
+      items.filter((item) => item.publicationId === publication.id).map((item) => item.sourceRelation),
+      planOfNode,
+    );
+  const mine = all.filter((publication) => planOf(publication) === plan.projectSlug);
+  // A live page whose plan or dates have gone belongs to no plan, and its link
+  // still works. The first plan lists it, so the owner can always turn it off.
+  const strays =
+    plans[0]?.slug === plan.projectSlug
+      ? all.filter((publication) => !plans.some((candidate) => candidate.slug === planOf(publication)))
+      : [];
   const page = currentPublication(mine) ?? null;
   return {
     page,
     items: items.filter((item) => item.publicationId === page?.id),
-    older: mine.filter((publication) => publication !== page && publication.state === "published"),
+    older: [...mine, ...strays].filter((publication) => publication !== page && publication.state === "published"),
   };
 }
 
 /** The page only, for the link. */
 async function readPage(executor: Reader, plan: PlanRef): Promise<Publication | null> {
-  const { nodes } = await readWorkspaceNodes(executor, plan.workspaceSlug);
-  return (await readPublications(executor, plan, nodes)).page;
+  const { nodes, plans } = await readWorkspaceNodes(executor, plan.workspaceSlug);
+  return (await readPublications(executor, plan, nodes, plans)).page;
 }
 
 type Loaded = Readonly<{
@@ -217,7 +228,7 @@ async function load(executor: ShareExecutor, ref: PlanRef): Promise<Loaded | nul
     plan,
     nodes: every.filter((node) => node.projectSlug === ref.projectSlug),
     settings: (await settingsStore(executor).project(ref.workspaceSlug, ref.projectSlug)) ?? {},
-    ...(await readPublications(executor, ref, every)),
+    ...(await readPublications(executor, ref, every, plans)),
   };
 }
 
@@ -925,6 +936,8 @@ export type SharedPageView = Readonly<{
   hasWorkingLink: boolean;
   /** Whether "Copy link" can be offered. False before the migration, or without a key. */
   canCopyLink: boolean;
+  /** The last day the newest link works, in the page's calendar. Null when it has no end. */
+  linkEndsOn: string | null;
   publishedAt: Date | null;
   lastUpdatedAt: Date | null;
   /** The calendar the page's "today" and expiry follow. */
@@ -932,7 +945,7 @@ export type SharedPageView = Readonly<{
   differences: readonly SharedPageDifference[];
   /** Pass back to `updateSharedPage`, so only the list the owner saw is applied. */
   differencesKey: string;
-  /** Other live pages made from this plan. They stay exactly as they are. */
+  /** Other live pages made from this plan, and on the first plan any that belong to none. They stay exactly as they are. */
   olderLinks: readonly OlderSharedPage[];
 }>;
 
@@ -949,7 +962,8 @@ export async function getSharedPageView(
   const differences = page ? differencesOf(loaded, settings) : [];
   // With no page yet, sharing would show the big day and nothing else.
   const first = page ? undefined : firstDateFor(loaded, input.targetDate);
-  const hasWorkingLink = page?.state === "published" && (await workingShares(database, page.id, now)).length > 0;
+  const [link] = page?.state === "published" ? await workingShares(database, page.id, now) : [];
+  const hasWorkingLink = link !== undefined;
   const olderLinks: OlderSharedPage[] = [];
   for (const publication of older) {
     if ((await workingShares(database, publication.id, now)).length === 0) continue;
@@ -971,6 +985,7 @@ export async function getSharedPageView(
     bigDayNodeId: namedBigDay(loaded, input.targetDate),
     hasWorkingLink,
     canCopyLink: hasWorkingLink && (await shareLinksCanBeCopied(database)),
+    linkEndsOn: page ? linkEndDay(link?.expiresAt, page.timezone) : null,
     publishedAt: page?.publishedAt ?? null,
     lastUpdatedAt: page?.lastUpdatedAt ?? null,
     timezone: page?.timezone ?? null,

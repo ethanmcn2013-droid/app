@@ -11,8 +11,7 @@
  *   - `upsertNodeOverlayAction` for name (a label override), date (inherit /
  *     a date / no date), hidden, and where guests see it (audience override);
  *   - `reorderNodesAction`, writing the WHOLE shown order so a reload is
- *     deterministic (BV-2), with `buildOwnerKeyboardReorder` and the polite
- *     "Position n of m" announcement;
+ *     deterministic (BV-2), with `buildOwnerKeyboardReorder`;
  *   - `createManualMilestoneAction`, which keeps its draft on failure;
  *   - the pending-write gate (C1a/C1c): while a write is settling, a fresh
  *     server tree must not replace optimistic edits with an older one, so the
@@ -42,8 +41,7 @@ import { setDateVisibilityAction } from "@/modules/timeline/server/actions/audie
 import { healBigDayAction } from "@/modules/timeline/server/actions/big-day";
 import type { BigDayKind } from "@/modules/timeline/server/big-day";
 import { buildOwnerKeyboardReorder, type OwnerReorderDirection } from "@/modules/timeline/lib/owner-reorder";
-import { applyRunOrder, displayOrder, moveRun } from "@/modules/timeline/lib/plan-view";
-import { addDays } from "@/lib/projects/project-portfolio-scale";
+import { applyRunOrder, moveRun } from "@/modules/timeline/lib/plan-view";
 
 // ── Lane and state derivation (unchanged from CurationSurface) ─────────────
 
@@ -177,16 +175,10 @@ export function useMilestoneEdits({
   }
 
   const [fieldStatus, setFieldStatus] = useState<Record<string, Partial<Record<EditField, FieldStatus>>>>({});
-  const [savedAt, setSavedAt] = useState<number | null>(null);
   const [errorFlash, setErrorFlash] = useState<{ message: string; ts: number } | null>(null);
-  const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const errorTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [reorderAnnouncement, setReorderAnnouncement] = useState("");
-  const [settledId, setSettledId] = useState<string | null>(null);
-  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [syncState, setSyncState] = useState<SyncState>({ kind: "idle" });
-  const [lastRefreshedMs, setLastRefreshedMs] = useState<number | null>(null);
   const didAutoSync = useRef(false);
   const didHealBigDay = useRef(false);
   // Rows whose last date change took the Project's target date along, so Undo can bring it back.
@@ -229,9 +221,7 @@ export function useMilestoneEdits({
     () => () => {
       pendingWriteCount.current = 0;
       refreshAfterWrites.current = false;
-      for (const timer of [savedTimer.current, errorTimer.current, settleTimer.current]) {
-        if (timer) clearTimeout(timer);
-      }
+      if (errorTimer.current) clearTimeout(errorTimer.current);
     },
     [],
   );
@@ -259,11 +249,8 @@ export function useMilestoneEdits({
     });
   }, []);
 
-  // "Saved" tick, and the error flash it is mutually exclusive with (C2).
+  // A save that lands clears the last refusal.
   const flashSaved = useCallback(() => {
-    setSavedAt(Date.now());
-    if (savedTimer.current) clearTimeout(savedTimer.current);
-    savedTimer.current = setTimeout(() => setSavedAt(null), 1600);
     if (errorTimer.current) clearTimeout(errorTimer.current);
     setErrorFlash(null);
   }, []);
@@ -272,17 +259,6 @@ export function useMilestoneEdits({
     setErrorFlash({ message, ts: Date.now() });
     if (errorTimer.current) clearTimeout(errorTimer.current);
     errorTimer.current = setTimeout(() => setErrorFlash(null), forMs);
-    if (savedTimer.current) clearTimeout(savedTimer.current);
-    setSavedAt(null);
-  }, []);
-
-  const markSettled = useCallback((nodeId: string) => {
-    setSettledId(null);
-    if (settleTimer.current) clearTimeout(settleTimer.current);
-    requestAnimationFrame(() => {
-      setSettledId(nodeId);
-      settleTimer.current = setTimeout(() => setSettledId(null), 450);
-    });
   }, []);
 
   /**
@@ -452,32 +428,6 @@ export function useMilestoneEdits({
     [inheritDate, setDate],
   );
 
-  // Keyboard nudge: ← → move a day, Shift a week, debounced into ONE write.
-  const nudge = useRef<{ node: EffectiveNode; date: string; timer: ReturnType<typeof setTimeout> } | null>(null);
-  const nudgeDate = useCallback(
-    (node: EffectiveNode, days: number, todayIso: string, onCommit?: (from: EffectiveNode, to: string) => void) => {
-      const pending = nudge.current?.node.id === node.id ? nudge.current : null;
-      if (pending) clearTimeout(pending.timer);
-      else if (nudge.current) {
-        clearTimeout(nudge.current.timer);
-        const { node: other, date } = nudge.current;
-        void setDate(other, date);
-      }
-      const original = pending?.node ?? node;
-      const base = pending?.date ?? node.targetDate ?? todayIso;
-      const next = addDays(base, days);
-      patchNode(node.id, { targetDate: next, dateOverride: next, dateOverrideMode: "date" });
-      const timer = setTimeout(() => {
-        nudge.current = null;
-        void setDate(original, next).then((ok) => {
-          if (ok) onCommit?.(original, next);
-        });
-      }, 400);
-      nudge.current = { node: original, date: next, timer };
-    },
-    [patchNode, setDate],
-  );
-
   // ── Drift: Tasks changed something the owner had edited ─────────────────
   /** Keep mine: write the owner's overrides again, so they are newer than Tasks. */
   const keepMine = useCallback(
@@ -495,28 +445,6 @@ export function useMilestoneEdits({
               : {}),
         },
       ),
-    [writeOverlay],
-  );
-
-  /** Use Tasks: drop the owner's name and date overrides. */
-  const takeTasksVersion = useCallback(
-    (node: EffectiveNode) => {
-      const nextState = sourceStateForDate(node, node.sourceTargetDate);
-      return writeOverlay(
-        node,
-        "date",
-        {
-          driftDetected: false,
-          labelOverride: null,
-          targetDate: node.sourceTargetDate,
-          dateOverride: null,
-          dateOverrideMode: "inherit",
-          audienceState: nextState,
-          lane: laneForAudienceState(nextState, node.sourceTargetDate),
-        },
-        { labelOverride: null, dateOverride: null, dateOverrideMode: "inherit" },
-      );
-    },
     [writeOverlay],
   );
 
@@ -594,16 +522,14 @@ export function useMilestoneEdits({
   // ── Order ───────────────────────────────────────────────────────────────
   // Batch-writes EVERY node's order (BV-2), in the order the page shows them.
   const persistReorderedNodes = useCallback(
-    (updated: EffectiveNode[], previousNodes: EffectiveNode[], successAnnouncement?: string, movedId?: string) => {
+    (updated: EffectiveNode[], previousNodes: EffectiveNode[], movedId: string) => {
       setNodes(updated);
-      if (movedId) markSettled(movedId);
       if (localOnly) {
-        if (movedId) setStatus(movedId, "order", { kind: "saved", at: Date.now() });
-        if (successAnnouncement) setReorderAnnouncement(successAnnouncement);
+        setStatus(movedId, "order", { kind: "saved", at: Date.now() });
         flashSaved();
         return Promise.resolve(true);
       }
-      if (movedId) setStatus(movedId, "order", { kind: "saving" });
+      setStatus(movedId, "order", { kind: "saving" });
       handleWriteStart();
       return new Promise<boolean>((resolve) => {
         startTransition(async () => {
@@ -616,25 +542,18 @@ export function useMilestoneEdits({
             if ("error" in result) {
               flashError(result.error);
               setNodes(previousNodes);
-              if (movedId) setStatus(movedId, "order", { kind: "error", message: result.error, retry: null });
-              if (successAnnouncement) {
-                setReorderAnnouncement("The date could not be moved. The previous order was restored.");
-              }
+              setStatus(movedId, "order", { kind: "error", message: result.error, retry: null });
               resolve(false);
               return;
             }
             flashSaved();
-            if (movedId) setStatus(movedId, "order", { kind: "saved", at: Date.now() });
-            if (successAnnouncement) setReorderAnnouncement(successAnnouncement);
+            setStatus(movedId, "order", { kind: "saved", at: Date.now() });
             requestRefreshAfterWrite();
             resolve(true);
           } catch {
             flashError("Couldn’t save that reorder. Check your connection and try again.");
             setNodes(previousNodes);
-            if (movedId) setStatus(movedId, "order", { kind: "error", message: NETWORK_ERROR, retry: null });
-            if (successAnnouncement) {
-              setReorderAnnouncement("The date could not be moved. The previous order was restored.");
-            }
+            setStatus(movedId, "order", { kind: "error", message: NETWORK_ERROR, retry: null });
             resolve(false);
           } finally {
             handleWriteEnd();
@@ -642,12 +561,12 @@ export function useMilestoneEdits({
         });
       });
     },
-    [flashError, flashSaved, handleWriteEnd, handleWriteStart, localOnly, markSettled, projectSlug, requestRefreshAfterWrite, setStatus, workspaceSlug],
+    [flashError, flashSaved, handleWriteEnd, handleWriteStart, localOnly, projectSlug, requestRefreshAfterWrite, setStatus, workspaceSlug],
   );
 
   /**
-   * Move up or down among the milestones it can trade places with (same
-   * group, same day), announcing "Position n of m" politely.
+   * Move up or down among the dates it can trade places with (same state,
+   * same day). The card says its new place.
    */
   const moveNodeByKeyboard = useCallback(
     (sourceId: string, direction: OwnerReorderDirection) => {
@@ -661,43 +580,12 @@ export function useMilestoneEdits({
       );
       if (!result) return Promise.resolve(false);
       const updated = applyRunOrder(nodes, result.orderedIds);
-      const directionLabel = result.direction === "up" ? "up" : "down";
-      setReorderAnnouncement(`Moving ${result.title} ${directionLabel}.`);
       return persistReorderedNodes(
         updated,
         nodes,
-        `Moved ${result.title} ${directionLabel}. Position ${result.position} of ${result.siblingCount}.`,
         sourceId,
       );
     },
-    [nodes, persistReorderedNodes],
-  );
-
-  /** Drag-to-reorder: drop `sourceId` where `targetId` is, within its run. */
-  const applyReorder = useCallback(
-    (sourceId: string, targetId: string) => {
-      if (!sourceId || sourceId === targetId) return Promise.resolve(false);
-      const run = moveRun(nodes, sourceId).map((node) => node.id);
-      const from = run.indexOf(sourceId);
-      const to = run.indexOf(targetId);
-      if (from < 0 || to < 0) return Promise.resolve(false);
-      const ids = [...run];
-      ids.splice(from, 1);
-      ids.splice(to, 0, sourceId);
-      const title = nodes.find((node) => node.id === sourceId)?.title ?? "Date";
-      return persistReorderedNodes(
-        applyRunOrder(nodes, ids),
-        nodes,
-        `Moved ${title}. Position ${to + 1} of ${run.length}.`,
-        sourceId,
-      );
-    },
-    [nodes, persistReorderedNodes],
-  );
-
-  /** Put a whole order back (Undo after a reorder). */
-  const restoreOrder = useCallback(
-    (previous: EffectiveNode[]) => persistReorderedNodes(displayOrder(previous).map((n, i) => ({ ...n, sortOrder: i })), nodes),
     [nodes, persistReorderedNodes],
   );
 
@@ -752,7 +640,6 @@ export function useMilestoneEdits({
         setSyncState({ kind: "failed", message: result.error, retryable: result.retryable });
         return;
       }
-      setLastRefreshedMs(result.refreshedAt ?? Date.now());
       // Truncated, and said so. Rows that did not come back are not proof of
       // absence and nothing was deleted for them.
       if (result.complete === false) {
@@ -795,30 +682,20 @@ export function useMilestoneEdits({
     setVisible,
     lastError,
     fieldStatus,
-    savedAt,
     errorFlash,
-    reorderAnnouncement,
-    settledId,
     syncState,
-    lastRefreshedMs,
     runAutoSync,
     saveTitle,
     setDate,
     inheritDate,
     restoreDate,
-    nudgeDate,
     keepMine,
-    takeTasksVersion,
     setHidden,
     setPublicState,
     inheritPublicState,
     moveNodeByKeyboard,
-    applyReorder,
-    restoreOrder,
     addMilestone,
     patchNode,
     setStatus,
   };
 }
-
-export type MilestoneEdits = ReturnType<typeof useMilestoneEdits>;

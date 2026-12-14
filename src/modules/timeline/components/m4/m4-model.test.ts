@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { AUDIENCE_TIMELINE_DTO_VERSION, type AudienceTimelineDto } from "@/modules/timeline/lib/audience-timeline";
-import { groupPlanNodes, planGroupKey, planCounts } from "@/modules/timeline/lib/plan-view";
 import { countDates } from "@/lib/dates/date-count";
 import { buildM4Model, phoneRows } from "./m4-model";
 
@@ -56,21 +55,6 @@ test("counts equal countDates for one fixture", () => {
   assert.equal(school.counts.done, 2);
 });
 
-test("editor counts: a date with no day yet is not in N of M", () => {
-  const counts = planCounts([
-    { hidden: false, audienceState: "covered", targetDate: "2026-01-10" },
-    { hidden: false, audienceState: "later", targetDate: "2026-10-03" },
-    { hidden: false, audienceState: "covered", targetDate: null },
-    { hidden: false, audienceState: "later", targetDate: null },
-    { hidden: true, audienceState: "later", targetDate: "2026-09-01" },
-    { hidden: false, audienceState: "cancelled", targetDate: "2026-09-02" },
-  ] as never);
-  assert.equal(counts.active, 2);
-  assert.equal(counts.done, 1);
-  assert.equal(counts.shown, 5);
-  assert.equal(counts.total, 6);
-});
-
 test("a past, open milestone reads as passed, never upcoming", () => {
   const m = buildM4Model(dto(plan), { viewer: "guest" });
   const b = m.marks.find((x) => x.id === "b");
@@ -93,30 +77,10 @@ test("an empty plan says so instead of inventing a date", () => {
 test("phone list folds settled rows into one line", () => {
   const m = buildM4Model(dto(plan), { viewer: "guest" });
   const folded = phoneRows(m, false, false);
-  assert.equal(folded[0]?.kind, "done");
+  assert.ok(folded[0]?.kind === "done");
+  assert.match(folded[0].text, /^\d+ earlier /); assert.doesNotMatch(folded[0].text, /done|passed/);
   const open = phoneRows(m, true, false);
   assert.ok(open.filter((r) => r.kind === "row").length >= folded.filter((r) => r.kind === "row").length);
-});
-
-test("editor groups: a past open milestone is never under Later", () => {
-  const node = { audienceState: "later" as const, targetDate: "2026-03-01" };
-  assert.equal(planGroupKey(node), "later");
-  assert.equal(planGroupKey(node, "2026-07-16"), "late");
-  const groups = groupPlanNodes(
-    [{ id: "x", title: "x", sortOrder: 0, hidden: false, ...node }] as never,
-    "2026-07-16",
-  );
-  assert.equal(groups.find((g) => g.key === "later")?.nodes.length ?? 0, 0);
-  assert.equal(groups.find((g) => g.key === "late")?.nodes.length, 1);
-});
-
-test("editor counts: hidden excludes not going ahead", () => {
-  const counts = planCounts([
-    { hidden: true, audienceState: "cancelled" },
-    { hidden: true, audienceState: "later" },
-    { hidden: false, audienceState: "covered" },
-  ] as never);
-  assert.equal(counts.hidden, 1);
 });
 
 const finishedOpen: Item[] = [
@@ -290,7 +254,15 @@ test("Launch: counts to opening day, doors open, people follow along", () => {
   const owner = buildM4Model(launchDto("2026-07-16"), { viewer: "owner", shared: true, followers: 38 });
   assert.equal(owner.owner.heading, "Updates");
   assert.equal(owner.owner.followersText, "people get email updates");
-  assert.match(owner.owner.line2 ?? "", /news as you get ready/);
+  assert.equal(owner.owner.line2, "People who follow get reminders before opening day. When a date moves, you choose when to tell them.");
+});
+
+test("the owner is never told that news goes out by itself", () => {
+  for (const made of [launchDto("2026-07-16"), schoolDto("2026-10-12"), dto(plan, "2026-07-16")]) {
+    const { line1, line2 } = buildM4Model(made, { viewer: "owner", shared: true, followers: 38 }).owner;
+    assert.match(line2 ?? "", /When a date moves, you choose when to tell them\.$/);
+    assert.doesNotMatch(`${line1} ${line2}`, /\bnews\b|automatic/i);
+  }
 });
 
 test("Launch open: after opening day the page says where, with directions", () => {
@@ -382,7 +354,9 @@ test("School: exams under way, then next year's timeline", () => {
   assert.equal(later.during, false);
   assert.equal(later.renew?.href, "https://school.example/next");
   assert.equal(later.renew?.title, "Sixth Year · Class of 2028");
-  assert.equal(later.completeLine, "All 13 dates have passed.");
+  // A guest is told the day; the count is the owner's.
+  assert.equal(later.completeLine, "The last date was Wednesday 9 June 2027.");
+  assert.equal(buildM4Model(schoolDto("2027-07-20", { next }), { viewer: "owner" }).completeLine, "All 13 dates have passed.");
   // The owner never sees the guest's next-year link in their own column.
   assert.equal(buildM4Model(schoolDto("2027-07-20", { next }), { viewer: "owner" }).renew, null);
 });

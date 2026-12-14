@@ -5,10 +5,18 @@
 .card {
   position: absolute; z-index: 30; width: 376px; border-radius: 20px;
   background: var(--m4-surface); box-shadow: var(--m4-shadow); color: var(--m4-ink);
+  /* It is measured while it is still 3% small, so the foot asks for a little more. */
+  scroll-margin: 12px 12px 32px;
+}
+/* Messages stand clear of the open card, on the other side of the page. Their own left edge is the page's. */
+@media (min-width: 768px) {
+  [data-m4]:has([data-m4-card][data-right]) ~ .toasts > * { left: auto; right: auto; margin-left: 48px; align-items: flex-start; }
 }
 /* Transform and opacity only, out of the mark it hangs from. */
 .cardIn { animation: cardIn 0.16s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 @keyframes cardIn { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
+/* Room under a tall card, so it never sits on the edge of the page. */
+.card::after { content: ""; position: absolute; top: 100%; left: 0; width: 1px; height: 16px; }
 .notch {
   position: absolute; top: -6px; width: 12px; height: 12px; margin-left: -6px; transform: rotate(45deg);
   border-radius: 3px 0 0; background: var(--m4-surface); box-shadow: -1px -1px 0 0 var(--m4-line);
@@ -24,7 +32,7 @@
 .title .awayNum { font-size: 13px; line-height: 18px; font-weight: 400; letter-spacing: 0; color: var(--m4-ink-2); }
 
 .body, .form { display: flex; flex-direction: column; gap: 12px; }
-.body { padding: 2px 20px 0; }
+.body { padding: 4px 20px 0; }
 .inSheet { padding: 2px 0 0; gap: 16px; }
 .inSheet .form { gap: 16px; }
 .row { min-width: 0; }
@@ -38,6 +46,7 @@
 
 .tasks, .problem { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; font-size: 13px; line-height: 18px; }
 .tasks { margin: -4px 0 -2px; color: var(--m4-ink-2); }
+.tasks[data-choose] > span { flex: 1 1 100%; }
 .tasks button, .problem button { min-height: 28px; font-weight: 600; }
 .problem { margin: 0; padding: 8px 14px; border-radius: 12px; background: color-mix(in srgb, var(--m4-error) 9%, transparent); color: var(--m4-ink); }
 .problem[data-quiet] { background: var(--m4-chip); }
@@ -53,7 +62,7 @@
 }
 .whoOption svg { flex: none; }
 .whoOption:hover > span { color: var(--m4-ink); }
-.whoOption input:checked + span { background: var(--m4-bg); color: var(--m4-ink); font-weight: 600; box-shadow: 0 0 0 1px var(--m4-line), 0 1px 3px rgb(0 0 0 / 0.1); }
+.whoOption input:checked + span { background: var(--v3-selected); color: var(--m4-ink); font-weight: 600; box-shadow: 0 0 0 1px var(--m4-line), 0 1px 3px rgb(0 0 0 / 0.1); }
 .whoOption input:focus-visible + span { outline: 2px solid var(--m4-accent); outline-offset: 1px; }
 .whoOption:has(input:disabled) { cursor: default; opacity: 0.45; }
 
@@ -92,7 +101,7 @@ label.switch { cursor: pointer; }
 .small[aria-disabled="true"] { cursor: default; opacity: 0.45; }
 
 .foot, .sheetFoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.foot { margin-top: 8px; padding: 12px 16px 14px 20px; border-top: 1px solid var(--m4-line); }
+.foot { margin-top: 6px; padding: 12px 20px 14px; border-top: 1px solid var(--m4-line); }
 .footEnd { display: flex; align-items: center; gap: 12px; }
 .state { font-size: 13px; line-height: 18px; white-space: nowrap; color: var(--m4-ink-3); }
 .quiet { min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 10px; background: none; font-size: 14px; line-height: 20px; white-space: nowrap; color: var(--m4-ink-2); cursor: pointer; }

@@ -12,6 +12,10 @@ export type TimelineQueryContext = Readonly<{
    * is the default and stays out of the URL.
    */
   mode?: "view" | "edit" | null;
+  /** Open the plan with Share open. */
+  share?: boolean;
+  /** With no plan named: go to the Project's own timeline, not All projects. */
+  open?: boolean;
 }>;
 
 export function buildTimelineProjectHref(
@@ -34,6 +38,8 @@ export function buildTimelineProjectHref(
   if (projectSlug && context.mode === "edit") {
     query.set("mode", "edit");
   }
+  if (projectSlug && context.share) query.set("share", "open");
+  if (!projectSlug && context.open) query.set("open", "project");
 
   const value = query.toString();
   return value ? `${path}?${value}` : path;

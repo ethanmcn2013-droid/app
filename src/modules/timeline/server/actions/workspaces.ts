@@ -373,7 +373,7 @@ export async function syncMilestonesAction(
     return {
       error:
         "You no longer have access to the Signal Tasks project this plan is " +
-        "connected to. Milestones will not refresh from Tasks.",
+        "connected to. Dates will not refresh from Tasks.",
       retryable: false,
     };
   }
@@ -391,7 +391,7 @@ export async function syncMilestonesAction(
     return {
       error:
         "This Signal Tasks project is archived, so Timeline will not refresh " +
-        "milestones from it.",
+        "dates from it.",
       retryable: false,
     };
   }

@@ -179,7 +179,7 @@ export const weddingDemoWorkspace: Workspace = {
   name: "Harbour House wedding",
   description:
     "A planning update for a venue, couple, and suppliers who need the next steps in plain English.",
-  ownerUserId: "seed-wedding-demo-user",
+  ownerUserId: DEMO_USER_ID,
   suiteWorkspaceId: null,
   ownerName: "Aoife Murphy",
   ownerEmail: "aoife@harbourhouse.example",

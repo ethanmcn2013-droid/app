@@ -2,6 +2,8 @@
 
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { railLayout, type M4Mark, type M4Model } from "./m4-model";
+import type { M4Photo } from "./m4-photo-model";
+import { PhotoDot, PhotoPeek } from "./m4-photo";
 import styles from "./m4.module.css";
 
 const DEFAULT_WIDTH = 1080;
@@ -38,20 +40,28 @@ export type OpenDate = Readonly<{
   openId: string | null;
   /** Dates guests cannot see. Empty for a guest, and before sharing. */
   privateIds: ReadonlySet<string>;
+  /** A guest, who can open a date only to see its photo. */
+  photosOnly?: boolean;
 }>;
 
-/** What a date's button says aloud: its sentence, and that it is the owner's alone. */
-export function openLabel(sr: string, isPrivate: boolean): string {
-  return isPrivate ? `${sr} Just for you.` : sr;
+/** What opens this date, if anything does. */
+export function openerOf(dates: OpenDate | undefined, photo: M4Photo | null): OpenDate | undefined {
+  return dates?.photosOnly && !photo ? undefined : dates;
 }
 
+/** What a date's button says aloud: its sentence, that it is the owner's alone, and its photo. */
+export function openLabel(sr: string, isPrivate: boolean, photo?: "has" | "opens" | null): string {
+  return `${sr}${isPrivate ? " Just for you." : ""}${photo === "opens" ? " Open the photo." : photo === "has" ? " Has a photo." : ""}`;
+}
+const photoWord = (dates: OpenDate, photo?: M4Photo | null) => (photo ? (dates.photosOnly ? "opens" : "has") : null);
+
 /** The whole row as one button, over words that are already there to be read. */
-export function RowButton({ id, sr, dates }: { id: string; sr: string; dates: OpenDate }) {
+export function RowButton({ id, sr, dates, photo }: { id: string; sr: string; dates: OpenDate; photo?: M4Photo | null }) {
   return (
     <button
       type="button"
       className={styles.rowBtn}
-      aria-label={openLabel(sr, dates.privateIds.has(id))}
+      aria-label={openLabel(sr, dates.privateIds.has(id), photoWord(dates, photo))}
       aria-haspopup="dialog"
       aria-expanded={dates.openId === id}
       data-m4-opens={id}
@@ -89,7 +99,7 @@ export function sayKey(mark: Pick<M4Mark, "date" | "title">): string {
  * lands (owner only, and only while it plays). `keyed`: the day was said on
  * this page, so marks are keyed by what they say. `lone`: the line reaches a
  * single mark. `fresh`: dates added a moment ago, which pop in once. `dates`:
- * every mark opens its date; without it the line only reads.
+ * every mark opens its date, or for a guest its photo; without it the line only reads.
  */
 export function M4Rail({ model, today, arrival, keyed, lone, fresh, dates }: { model: M4Model; today: string; arrival?: boolean; keyed?: boolean; lone?: boolean; fresh?: readonly string[]; dates?: OpenDate }) {
   const ref = useRef<HTMLElement>(null);
@@ -121,7 +131,6 @@ export function M4Rail({ model, today, arrival, keyed, lone, fresh, dates }: { m
   const marks = model.marks;
   const xs = layout.nodes.map((n) => n.x);
   const last = marks.length - 1;
-  const lw = layout.labelWidth;
 
   /** How wide a dot's own target can be before it reaches into the next one. */
   const reachAt = (i: number) => Math.max(20, Math.min(44, ...[xs[i] - (xs[i - 1] ?? -99), (xs[i + 1] ?? 9999) - xs[i]]));
@@ -137,14 +146,15 @@ export function M4Rail({ model, today, arrival, keyed, lone, fresh, dates }: { m
     setStop(marks[to].id);
     listRef.current?.querySelector<HTMLElement>(`[data-m4-opens="${CSS.escape(marks[to].id)}"]`)?.focus();
   };
-  const opens = (m: M4Mark, index: number) => dates && {
-    "aria-label": openLabel(m.sr, dates.privateIds.has(m.id)),
+  const opens = (m: M4Mark, index: number) => openerOf(dates, m.photo) && dates && {
+    "aria-label": openLabel(m.sr, dates.privateIds.has(m.id), photoWord(dates, m.photo)),
     "aria-haspopup": "dialog" as const,
     "aria-expanded": dates.openId === m.id,
     "data-m4-opens": m.id,
-    tabIndex: m.id === stopId ? 0 : -1,
+    // A guest's line has few to stop at, with gaps between, so each is its own stop.
+    tabIndex: dates.photosOnly || m.id === stopId ? 0 : -1,
     onClick: () => { setStop(m.id); setTipOpen(-1); dates.open(m.id); },
-    onKeyDown: (event: KeyboardEvent) => walk(event, index),
+    onKeyDown: (event: KeyboardEvent) => { if (!dates.photosOnly) walk(event, index); },
   };
 
   // A date that has just moved slides to its new place, so the owner sees where it went.
@@ -178,6 +188,7 @@ export function M4Rail({ model, today, arrival, keyed, lone, fresh, dates }: { m
         {marks.map((m, i) => {
           const node = layout.nodes[i];
           const a = node.label;
+          const at = openerOf(dates, m.photo);
           const strong = m.isNext || m.isFinal || (m.forYou && m.state !== "done" && m.state !== "passed");
           const settled = m.state === "done" || m.state === "passed";
           const fyFlag = m.forYou && !settled && !m.isNext;
@@ -191,33 +202,35 @@ export function M4Rail({ model, today, arrival, keyed, lone, fresh, dates }: { m
           return (
             // Keyed by the date itself, so the saved row taking over from the drawn one is the same mark.
             <li key={keyed ? arrivalKey(marks, i) : m.id} className={`${styles.node} ${arrival && m.isFinal ? styles.markIn : fresh?.includes(sayKey(m)) ? styles.markAdd : ""}`} style={{ left: xs[i] - 14 }}>
-              {a && !dates ? <span className={styles.sr}>{m.sr}</span> : null}
+              {a && !at ? <span className={styles.sr}>{m.sr}</span> : null}
               {hasFlag ? (
                 <span aria-hidden="true" className={`${styles.flag} ${m.isNext ? styles.flagNext : ""}`} style={flagPos}>
                   {flagText}
                 </span>
               ) : null}
               <span aria-hidden="true" className={`${styles.dotBox} ${dates?.openId === m.id ? styles.dotOpen : ""}`} data-m4-mark={m.id}>
-                <MarkDot mark={m} after={model.after} />
+                {m.photo ? <PhotoDot mark={m} photo={m.photo} after={model.after}><MarkDot mark={m} after={model.after} /></PhotoDot> : <MarkDot mark={m} after={model.after} />}
               </span>
+              {m.photo ? <PhotoPeek id={m.id} photo={m.photo} x={xs[i]} width={width} caption={a ? null : `${m.title} · ${m.dateShort}`} /> : null}
               {!a ? (
                 <button
                   type="button"
-                  className={`${styles.nodeBtn} ${dates ? styles.nodeBtnOpens : ""}`}
+                  className={`${styles.nodeBtn} ${at ? styles.nodeBtnOpens : ""}`}
                   aria-label={m.sr}
                   data-m4-tip=""
                   onClick={() => { setTipOpen(tipOpen === i ? -1 : i); setTipOff(-1); }}
                   onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); setTipOpen(-1); setTipOff(i); } }}
-                  style={dates ? { "--reach": `${reachAt(i)}px` } as CSSProperties : undefined}
+                  style={at ? { "--reach": `${reachAt(i)}px` } as CSSProperties : undefined}
                   {...opens(m, i)}
                   onBlur={() => { if (tipOpen === i || tipOff === i) { setTipOpen(-1); setTipOff(-1); } }}
                   onMouseLeave={() => { if (tipOff === i) setTipOff(-1); }}
                 >
-                  <span className={`${styles.tip} ${tipOpen === i ? styles.tipOpen : ""} ${tipOff === i ? styles.tipOff : ""}`} aria-hidden="true">
+                  {/* With a photo, the picture over the mark carries the words. */}
+                  {m.photo ? null : <span className={`${styles.tip} ${tipOpen === i ? styles.tipOpen : ""} ${tipOff === i ? styles.tipOff : ""}`} aria-hidden="true">
                     <span className={styles.tipInner} style={tipPos}>
                       {m.title} · {m.dateShort}{m.state === "passed" ? " · date passed" : ""}{dates?.privateIds.has(m.id) ? " · just for you" : ""}
                     </span>
-                  </span>
+                  </span>}
                 </button>
               ) : null}
               {a ? (() => {
@@ -226,16 +239,16 @@ export function M4Rail({ model, today, arrival, keyed, lone, fresh, dates }: { m
                     <span className={`${styles.nodeTitle} ${strong ? styles.nodeTitleStrong : ""} ${settled && !m.isFinal ? styles.nodeTitleDone : ""}`}>{m.title}</span>
                     <span className={styles.nodeDate}>
                       {m.dateShort}
-                      {m.state === "passed" ? (m.forYou ? " · Deadline passed" : " · Date passed") : ""}
+                      {m.state === "passed" && !(m.photo && model.viewer === "guest") ? (m.forYou ? " · Deadline passed" : " · Date passed") : ""}
                       {dates?.privateIds.has(m.id) ? <PrivateMark /> : null}
                     </span>
                   </>
                 );
-                const at = { left: node.labelOffset, width: lw, textAlign: a };
+                const place = { left: node.labelOffset, width: node.labelWidth, textAlign: a };
                 // The label and its dot are one button.
-                return dates
-                  ? <button type="button" className={`${styles.nodeLabel} ${styles.nodeOpens}`} style={{ ...at, "--dot": `${14 - node.labelOffset}px`, "--reach": `${reachAt(i)}px` } as CSSProperties} {...opens(m, i)}>{words}</button>
-                  : <span aria-hidden="true" className={styles.nodeLabel} style={at}>{words}</span>;
+                return at
+                  ? <button type="button" className={`${styles.nodeLabel} ${styles.nodeOpens}`} style={{ ...place, "--dot": `${14 - node.labelOffset}px`, "--reach": `${reachAt(i)}px` } as CSSProperties} {...opens(m, i)}>{words}</button>
+                  : <span aria-hidden="true" className={styles.nodeLabel} style={place}>{words}</span>;
               })() : null}
             </li>
           );

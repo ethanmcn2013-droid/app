@@ -5,6 +5,7 @@ import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import * as schema from "./db/timeline-schema";
 import { liveShareSchemaAvailable } from "./live-share-schema";
 import { calendarDateInTimeZone, endOfCalendarDayInZone } from "../lib/audience-timeline";
+import { NEWS_VIEW_LABEL } from "../lib/guest-news-message";
 import { validateMaster3ProjectSettings } from "../lib/master3-presentation";
 
 type Database = LibSQLDatabase<typeof schema>;
@@ -219,7 +220,6 @@ function compose(recipient: Recipient, links: GuestNotificationLinks, now: Date,
     html: `${content.paragraphs.map(line => `<p>${escape(line)}</p>`).join("")}<p><a href="${escape(view)}">${escape(content.viewLabel)}</a></p><p><a href="${escape(unsubscribe)}">Unsubscribe</a></p>` };
 }
 /** The words under every news email, and under its preview. */
-export const NEWS_VIEW_LABEL = "See the timeline";
 /** The subject and body the owner approved, stored at their press. Only the follower's own links are added. */
 const newsMessage = (recipient: Recipient, row: News, links: GuestNotificationLinks, now: Date) =>
   compose(recipient, links, now, { subject: row.subject!, paragraphs: [row.body!], viewLabel: NEWS_VIEW_LABEL });

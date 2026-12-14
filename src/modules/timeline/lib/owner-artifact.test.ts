@@ -367,15 +367,6 @@ test("an unknown Project type is Project wording, never Class", () => {
   }
 });
 
-test("creating a preview never hands the form to React's reset", () => {
-  const manager = readFileSync(new URL("../app/audience/audience-manager.tsx", import.meta.url), "utf8");
-  assert.match(manager, /<form action=\{createAction\} onSubmit=\{createKeepingForm\}/);
-  const submit = manager.slice(manager.indexOf("const createKeepingForm"), manager.indexOf("return (", manager.indexOf("const createKeepingForm")));
-  assert.match(submit, /event\.preventDefault\(\)/);
-  assert.match(submit, /startTransition\(\(\) => createAction\(formData\)\)/);
-  assert.match(manager, /defaultAudienceKind = "module"/);
-});
-
 // ── The big day: owner's final flag, else the target date, else the last dated row ──
 
 const bigDayNodes: EffectiveNode[] = (

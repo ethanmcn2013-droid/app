@@ -31,6 +31,7 @@ import {
   getProjectsForWorkspace,
   getWorkspacesForUser,
 } from "@/modules/timeline/server/db/timeline-queries";
+import { ConnectProjectForm } from "./_components/connect-project-form";
 import styles from "./_components/timeline-index.module.css";
 
 export const metadata = { title: "Timeline · Signal Studio" };
@@ -160,6 +161,7 @@ export default async function TimelineOwnerHome({
         <Link href="/app/project" className={styles.primary}>
           Open Projects
         </Link>
+        {workspace.ownerUserId === userId && !isDemoMode() ? <ConnectProjectForm workspaceSlug={workspace.slug} /> : null}
       </IndexCard>
     );
   }

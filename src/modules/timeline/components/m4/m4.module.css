@@ -161,7 +161,8 @@
 .rowBtn { position: absolute; inset: 0 -10px; z-index: 1; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer; transition: background 0.12s; }
 .rowBtn:hover { background: color-mix(in srgb, var(--m4-ink) 4%, transparent); }
 .m4 .rowBtn:focus-visible { outline-offset: -2px; }
-.go { flex: none; align-self: center; color: var(--m4-ink-3); }
+.rowDate > .go { display: inline-block; margin: 0 -4px 0 8px; vertical-align: -2px; color: var(--m4-ink-3); }
+.rowTitleLine > .lock, .vtitleLine > .lock { margin-left: 0; }
 .month { position: absolute; top: 132px; text-align: center; font-size: 13px; line-height: 18px; white-space: nowrap; color: var(--m4-ink-3); }
 .monthLine { position: absolute; top: 141px; height: 1px; background: var(--m4-line); }
 .monthBreak { position: absolute; top: 136px; width: 10px; height: 10px; display: block; color: var(--m4-ink-3); }
@@ -254,7 +255,7 @@
 .close { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid transparent; border-radius: 50%; background: transparent; color: var(--m4-ink); cursor: pointer; }
 .close:hover { background: var(--m4-hover); }
 .allList { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; column-gap: 48px; margin: 0; padding: 12px 32px 24px; list-style: none; }
-.allRow { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; align-items: center; column-gap: 12px; min-height: 52px; border-bottom: 1px solid var(--m4-line); }
+.allRow { position: relative; display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; align-items: center; column-gap: 12px; min-height: 52px; border-bottom: 1px solid var(--m4-line); }
 .allDate { font-size: 13px; line-height: 18px; color: var(--m4-ink-3); }
 .allTitle { font-size: 15px; line-height: 20px; }
 /* The owner's list is one scroll: the dates, then what is off the line. */

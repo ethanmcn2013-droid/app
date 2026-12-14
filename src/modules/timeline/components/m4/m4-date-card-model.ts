@@ -41,7 +41,11 @@ export const CARD_COPY = {
   undo: "Undo",
   tryAgain: "Try again",
   failed: "That did not save. Your change is still here.",
+  /** For a change with nothing typed to keep: it has gone back to how it was. */
+  notSaved: "That did not save.",
   stillShown: "That did not save. Guests can still see this.",
+  stillHidden: "That did not save. Guests cannot see this yet.",
+  stillOn: "That did not save. The date is still on your timeline.",
   addFailed: "That did not save. Your date is still here.",
   stale: "Saved. The shared page did not update.",
   useTasks: "Use Tasks’ date",
@@ -52,6 +56,7 @@ export const CARD_COPY = {
   undatedHeading: "No day yet",
   putBack: "Put back",
   isBack: "Back on your timeline, just for you.",
+  isBackShown: "Back on your timeline.",
   pick: "Pick from a calendar",
 } as const;
 
@@ -155,7 +160,8 @@ export function tasksDateNote(
   return node.driftDetected ? { text: `Tasks moved this to ${day}.`, choose: true } : { text: `Tasks has ${day}.`, choose: false };
 }
 
-export type CardPlace = Readonly<{ left: number; top: number; notch: number; above: boolean }>;
+/** `right`: it sits in the right half of the page, so a toast goes to the left. */
+export type CardPlace = Readonly<{ left: number; top: number; notch: number; above: boolean; right: boolean }>;
 
 /**
  * Where the card goes, in the page's own pixels. Under the thing it belongs
@@ -182,6 +188,7 @@ export function placeCard(input: {
     top: Math.round(above ? anchor.top - gap - card.height : anchor.bottom + gap),
     notch: Math.round(Math.max(26, Math.min(anchor.x - left, card.width - 26))),
     above,
+    right: left + card.width / 2 > pageWidth / 2,
   };
 }
 

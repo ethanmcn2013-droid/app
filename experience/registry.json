@@ -2644,8 +2644,8 @@
       "source": "tasks/src/app/app/timeline/audience/page.tsx",
       "parentJourney": "signed-in-work",
       "archetype": "application-shell-and-navigation",
-      "primaryJob": "Open the audience view of the plan from the unified app shell.",
-      "primaryAction": "Open the audience plan.",
+      "primaryJob": "Send an old Shared pages link to the timeline it belongs to, with Share open.",
+      "primaryAction": "None. The page redirects.",
       "roles": [
         "owner",
         "member"
@@ -2782,7 +2782,7 @@
       "lastReviewedAt": "2026-10-15",
       "approvedBaselineReference": null,
       "intentionalExceptions": [],
-      "materialityHash": "dd3e0cb928295ac9"
+      "materialityHash": "1d05a33d4beabb36"
     },
     {
       "id": "tasks.state.s-by-token-loading",
@@ -5246,7 +5246,7 @@
       "lastReviewedAt": "2026-10-18",
       "approvedBaselineReference": null,
       "intentionalExceptions": [],
-      "materialityHash": "df252c0a99dbccd7"
+      "materialityHash": "f8c01faa754f294e"
     }
   ]
 }

@@ -5,6 +5,8 @@ import type { AudienceKind } from "@/modules/timeline/lib/audience-timeline";
 import { resolveAudienceTimeline } from "@/modules/timeline/server/audience-timeline";
 import { master3SocialDetails } from "@/modules/timeline/lib/master3-social";
 import { getTimelineGuestServices } from "@/modules/timeline/server/guest-http";
+import { isDemoMode } from "@/lib/access-mode";
+import { MARA_FINN_DEMO_GUEST_PHOTOS, MARA_FINN_DEMO_TOKEN } from "@/modules/timeline/lib/mara-finn-demo";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -74,6 +76,7 @@ export default async function SharedTimelinePage({
   return (
     <main className="contents">
       <SharedTimelineArtifact timeline={result.dto} shareToken={token}
+        photoFiles={isDemoMode() && token === MARA_FINN_DEMO_TOKEN ? MARA_FINN_DEMO_GUEST_PHOTOS : undefined}
         services={await getTimelineGuestServices(token)} />
     </main>
   );

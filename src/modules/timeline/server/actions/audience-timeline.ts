@@ -14,24 +14,9 @@ import {
 import {
   audienceTimelineEnabled,
   connectSuiteWorkspace,
-  createAudiencePublication,
-  publishAudiencePublication,
-  refreshAudienceDivergence,
-  revokeAudienceShares,
-  rotateAudienceShare,
-  setAudiencePrimaryDate,
+  setShareLinkEnd,
   unpublishAudiencePublication,
-  updateAudiencePublicationItem,
 } from "@/modules/timeline/server/audience-timeline";
-import {
-  AUDIENCE_ITEM_STATES,
-  AUDIENCE_KINDS,
-  COUPLE_DISPLAY_LABEL_REFUSAL,
-  isCoupleDisplayLabel,
-  validateIanaTimezone,
-  type AudienceItemState,
-  type AudienceKind,
-} from "@/modules/timeline/lib/audience-timeline";
 import { TIMELINE_PUBLIC_ORIGIN } from "@/lib/product-urls";
 import { getCurrentTasksWorkspaceContext } from "@/modules/timeline/server/sync/tasks-workspace-context";
 import { proveTasksProjectOwnership } from "@/modules/timeline/lib/tasks-project-ownership";
@@ -201,147 +186,34 @@ export async function connectSuiteWorkspaceAction(
       ownership,
     );
     if (!updated) throw new TypeError("Workspace not found");
-    revalidatePath("/app/timeline/audience");
-    return { status: "success", message: "Canonical workspace connected." };
+    revalidatePath("/app/timeline", "layout");
+    return { status: "success", message: "Connected." };
   } catch (error) {
     return errorState(error);
   }
 }
 
-export async function createAudiencePublicationAction(
+/** The last day the page's links work, or no end. It can keep a link alive, so it passes the same gate as making one. */
+export async function setShareLinkEndAction(
   _previous: AudienceActionState,
   formData: FormData,
 ): Promise<AudienceActionState> {
   const demoState = demoReadOnlyState(formData);
   if (demoState) return demoState;
   try {
-    if (!audienceTimelineEnabled()) throw new TypeError("New Audience Timelines are paused by the feature flag.");
-    await allowWrite("audience-create");
-    const { userId, workspace } = await ownerWorkspace(formData);
-    const publicationId = await withFreshAudienceMutationAuthority(
-      userId,
-      workspace,
-      async (sourceAuthority) => {
-        const kindValue = requiredText(formData, "audienceKind", 20);
-        if (!AUDIENCE_KINDS.includes(kindValue as AudienceKind)) {
-          throw new TypeError("Choose a named audience");
-        }
-        const selectedSourceIds = formData
-          .getAll("sourceId")
-          .filter((value): value is string => typeof value === "string" && value.length <= 200);
-        const ownerDisplayLabel = optionalText(formData, "ownerDisplayLabel", 80);
-        if (ownerDisplayLabel?.includes("@")) {
-          throw new TypeError("Use a public display label, not an email address");
-        }
-        // E06.01. On a couple's artifact the shared name is a name. The same
-        // rule runs again inside validateAudienceTimelineDto, so a row that
-        // predates this check cannot render either.
-        if (
-          ownerDisplayLabel &&
-          kindValue === "couple" &&
-          !isCoupleDisplayLabel(ownerDisplayLabel)
-        ) {
-          throw new TypeError(COUPLE_DISPLAY_LABEL_REFUSAL);
-        }
-        return createAudiencePublication({
-          workspaceSlug: workspace.slug,
-          projectSlug: optionalText(formData, "projectSlug", 120),
-          sourceAuthority,
-          label: requiredText(formData, "label", 120),
-          audienceKind: kindValue as AudienceKind,
-          ownerDisplayLabel,
-          primaryDateLabel: optionalText(formData, "primaryDateLabel", 40),
-          primaryDate: optionalCalendarDate(formData, "primaryDate"),
-          timezone: validateIanaTimezone(requiredText(formData, "timezone", 80)),
-          selectedSourceIds,
-        });
-      },
-    );
-    revalidatePath("/app/timeline/audience");
-    return {
-      status: "success",
-      message: "Draft created. Preview the exact fields below before sharing.",
-      publicationId,
-    };
-  } catch (error) {
-    return errorState(error);
-  }
-}
-
-export async function publishAudiencePublicationAction(
-  _previous: AudienceActionState,
-  formData: FormData,
-): Promise<AudienceActionState> {
-  const demoState = demoReadOnlyState(formData);
-  if (demoState) return demoState;
-  try {
-    await allowWrite("audience-publish");
+    await allowWrite("audience-link-end");
     const { userId, workspace } = await ownerWorkspace(formData);
     const publicationId = requiredText(formData, "publicationId", 80);
-    const rawToken = await withFreshAudienceMutationAuthority(
-      userId,
-      workspace,
-      async () => publishAudiencePublication(
-        publicationId,
-        workspace.slug,
-        optionalCalendarDate(formData, "expiresOn"),
-      ),
+    const endsOn = optionalCalendarDate(formData, "endsOn");
+    await withFreshAudienceMutationAuthority(userId, workspace, async () =>
+      setShareLinkEnd(publicationId, workspace.slug, endsOn),
     );
-    revalidatePath("/app/timeline/audience");
+    revalidatePath("/app/timeline", "layout");
     return {
       status: "success",
-      message: "Published. Copy this link now; it will not be shown again.",
-      shareUrl: shareUrl(rawToken),
+      message: endsOn ? "Saved. The link stops working after that day." : "Saved. The link has no end date.",
       publicationId,
     };
-  } catch (error) {
-    return errorState(error);
-  }
-}
-
-export async function rotateAudienceShareAction(
-  _previous: AudienceActionState,
-  formData: FormData,
-): Promise<AudienceActionState> {
-  const demoState = demoReadOnlyState(formData);
-  if (demoState) return demoState;
-  try {
-    await allowWrite("audience-rotate");
-    const { userId, workspace } = await ownerWorkspace(formData);
-    const publicationId = requiredText(formData, "publicationId", 80);
-    const rawToken = await withFreshAudienceMutationAuthority(
-      userId,
-      workspace,
-      async () => rotateAudienceShare(
-        publicationId,
-        workspace.slug,
-        optionalCalendarDate(formData, "expiresOn"),
-      ),
-    );
-    revalidatePath("/app/timeline/audience");
-    return {
-      status: "success",
-      message: "Link rotated. Every earlier link is inactive immediately.",
-      shareUrl: shareUrl(rawToken),
-      publicationId,
-    };
-  } catch (error) {
-    return errorState(error);
-  }
-}
-
-export async function revokeAudienceShareAction(
-  _previous: AudienceActionState,
-  formData: FormData,
-): Promise<AudienceActionState> {
-  const demoState = demoReadOnlyState(formData);
-  if (demoState) return demoState;
-  try {
-    const { workspace } = await ownerWorkspace(formData);
-    const publicationId = requiredText(formData, "publicationId", 80);
-    await revokeAudienceShares(publicationId, workspace.slug);
-    revalidatePath("/app/timeline/audience");
-    return { status: "success", message: "Every active link is revoked.", publicationId };
   } catch (error) {
     return errorState(error);
   }
@@ -357,101 +229,10 @@ export async function unpublishAudiencePublicationAction(
     const { workspace } = await ownerWorkspace(formData);
     const publicationId = requiredText(formData, "publicationId", 80);
     await unpublishAudiencePublication(publicationId, workspace.slug);
-    revalidatePath("/app/timeline/audience");
+    revalidatePath("/app/timeline", "layout");
     return {
       status: "success",
       message: "Timeline unpublished and every active link revoked.",
-      publicationId,
-    };
-  } catch (error) {
-    return errorState(error);
-  }
-}
-
-export async function updateAudiencePublicationItemAction(
-  _previous: AudienceActionState,
-  formData: FormData,
-): Promise<AudienceActionState> {
-  const demoState = demoReadOnlyState(formData);
-  if (demoState) return demoState;
-  try {
-    const { workspace } = await ownerWorkspace(formData);
-    const publicationId = requiredText(formData, "publicationId", 80);
-    const stateValue = requiredText(formData, "state", 20);
-    if (!AUDIENCE_ITEM_STATES.includes(stateValue as AudienceItemState)) {
-      throw new TypeError("Choose a valid public state");
-    }
-    await updateAudiencePublicationItem({
-      publicationId,
-      publicId: requiredText(formData, "publicId", 80),
-      workspaceSlug: workspace.slug,
-      title: requiredText(formData, "title", 180),
-      calendarDate: optionalCalendarDate(formData, "calendarDate"),
-      state: stateValue as AudienceItemState,
-    });
-    revalidatePath("/app/timeline/audience");
-    return {
-      status: "success",
-      message: "Public item updated. The source was not changed.",
-      publicationId,
-    };
-  } catch (error) {
-    return errorState(error);
-  }
-}
-
-/**
- * E06.06 — set or hide the main date on a shared timeline. `intent=conceal`
- * clears both columns; anything else writes the submitted pair. Owner-gated
- * through `ownerWorkspace`, and the publication ownership is re-checked in
- * `setAudiencePrimaryDate`.
- */
-export async function updateAudiencePrimaryDateAction(
-  _previous: AudienceActionState,
-  formData: FormData,
-): Promise<AudienceActionState> {
-  const demoState = demoReadOnlyState(formData);
-  if (demoState) return demoState;
-  try {
-    const { workspace } = await ownerWorkspace(formData);
-    const publicationId = requiredText(formData, "publicationId", 80);
-    const conceal = formData.get("intent") === "conceal";
-    const outcome = await setAudiencePrimaryDate({
-      publicationId,
-      workspaceSlug: workspace.slug,
-      primaryDateLabel: conceal
-        ? null
-        : optionalText(formData, "primaryDateLabel", 40),
-      primaryDate: conceal ? null : optionalCalendarDate(formData, "primaryDate"),
-    });
-    revalidatePath("/app/timeline/audience");
-    return {
-      status: "success",
-      message:
-        outcome === "concealed"
-          ? "The main date is hidden. The shared page no longer carries it."
-          : "The main date is updated on the shared page.",
-      publicationId,
-    };
-  } catch (error) {
-    return errorState(error);
-  }
-}
-
-export async function refreshAudienceDivergenceAction(
-  _previous: AudienceActionState,
-  formData: FormData,
-): Promise<AudienceActionState> {
-  const demoState = demoReadOnlyState(formData);
-  if (demoState) return demoState;
-  try {
-    const { workspace } = await ownerWorkspace(formData);
-    const publicationId = requiredText(formData, "publicationId", 80);
-    const count = await refreshAudienceDivergence(publicationId, workspace.slug);
-    revalidatePath("/app/timeline/audience");
-    return {
-      status: "success",
-      message: count === 0 ? "No new source changes." : `${count} source change${count === 1 ? "" : "s"} marked. Public fields stayed frozen.`,
       publicationId,
     };
   } catch (error) {
@@ -521,7 +302,6 @@ const refused = (error: unknown): Refused => ({ error: errorState(error).message
 
 function revalidateSharedPage(projectSlug: string): void {
   revalidatePath(`/app/timeline/${projectSlug}`);
-  revalidatePath("/app/timeline/audience");
 }
 
 export type SetDateVisibilityResult = Readonly<{ ok: true; visible: boolean; state: SharedPageState }> | Refused;

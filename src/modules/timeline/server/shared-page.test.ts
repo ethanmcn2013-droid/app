@@ -384,6 +384,22 @@ test("a new link stops the old one, keeps its end date, and everyone following s
   assert.equal(await count("timeline_share_links"), 1, "a stopped link's copy is gone");
 });
 
+test("an end date belongs to the link that works, and can be taken off again", async () => {
+  const { rawToken, publicationId } = await share();
+  assert.equal((await view()).linkEndsOn, null);
+  await audience.setShareLinkEnd(publicationId, PLAN.workspaceSlug, "2090-01-01");
+  assert.equal((await view()).linkEndsOn, "2090-01-01", "the day chosen, not the midnight after it");
+  assert.deepEqual(await audience.shareLinkEnd(publicationId, "Europe/Dublin"), { hasWorkingLink: true, endsOn: "2090-01-01" });
+  assert.equal((await guests(rawToken)).kind, "ok");
+  await assert.rejects(audience.setShareLinkEnd(publicationId, PLAN.workspaceSlug, "2020-01-01"), /today or a later day/);
+  await assert.rejects(audience.setShareLinkEnd(publicationId, "someone-else", null), /not found/);
+  await audience.setShareLinkEnd(publicationId, PLAN.workspaceSlug, null);
+  assert.equal((await view()).linkEndsOn, null);
+  await client.execute("UPDATE audience_shares SET expires_at=1");
+  await assert.rejects(audience.setShareLinkEnd(publicationId, PLAN.workspaceSlug, null), /no working link/, "a link that has stopped is never brought back");
+  assert.notEqual((await guests(rawToken)).kind, "ok");
+});
+
 test("someone following through two links keeps one confirmed place", async () => {
   const { rawToken } = await share();
   process.env.PROVIDER_TOKEN_KEY = newKey();
@@ -440,6 +456,25 @@ test("older pages keep their links and are claimed by the plan their dates came 
     { id: "s1", token_hash: "h1", state: "active" },
     { id: "s2", token_hash: "h2", state: "active" },
   ]);
+});
+
+test("a live page that belongs to no plan any more can still be turned off, from the first one only", async () => {
+  await client.batch([
+    "INSERT INTO timeline_publications(id,workspace_slug,source_workspace_id,source_object_id,source_digest,label,audience_kind,timezone,state,published_at,created_at) VALUES ('gone-dates','mara-and-finn','tasks-1','selection:gone','d','Our first plan','couple','Europe/Dublin','published',100,100),('gone-plan','mara-and-finn','tasks-1','plan:deleted','d','A deleted plan','couple','Europe/Dublin','published',200,200)",
+    "INSERT INTO timeline_publication_items(public_id,publication_id,title,state,source_relation,source_digest) VALUES ('g1','gone-dates','Engagement drinks','next','task-that-left','d')",
+    "INSERT INTO audience_shares(id,publication_id,token_hash,state) VALUES ('g1','gone-dates','g1','active'),('g2','gone-plan','g2','active')",
+  ], "write");
+  const strays = async (projectSlug: string) =>
+    (await page.getSharedPageView({ ...PLAN, projectSlug }))!.olderLinks.map((link) => link.publicationId).sort();
+  assert.deepEqual(await strays("plan"), ["gone-dates", "gone-plan"]);
+  assert.deepEqual(await strays("other"), []);
+  // It is only listed. The plan's own page is still its own, and a switch there leaves it alone.
+  assert.equal((await view()).publicationId, null);
+  await share();
+  assert.deepEqual(await strays("plan"), ["gone-dates", "gone-plan"]);
+  assert.deepEqual(await rows("SELECT title FROM timeline_publication_items WHERE publication_id='gone-dates'"), [{ title: "Engagement drinks" }]);
+  await audience.unpublishAudiencePublication("gone-dates", PLAN.workspaceSlug);
+  assert.deepEqual(await strays("plan"), ["gone-plan"]);
 });
 
 test("nothing internal, private or sealed is in what guests are given", async () => {
