@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { PHOTO_NOT_SAVED, PHOTO_TOO_LARGE } from "@/modules/timeline/lib/date-photo";
 import { shrunkSize } from "@/modules/timeline/lib/shrink-photo";
-import { drawnPhoto, guestPhotos, howFar, liftFrom, photoAlt, reviewPhotoFor } from "./m4-photo-model";
+import { PHOTO_COPY, altOf, drawnPhoto, drawnPhotos, guestPhotos, howFar, liftFrom, photoAlt, photoCountWords, reviewPhotoFor } from "./m4-photo-model";
 
 test("how far off a day is, as a person would say it", () => {
   const said: [number, string][] = [[0, "Today"], [1, "Tomorrow"], [-1, "Yesterday"], [12, "In 12 days"], [-13, "13 days ago"], [-14, "2 weeks ago"], [-59, "8 weeks ago"], [-60, "2 months ago"], [-208, "7 months ago"], [-800, "2 years ago"]];
@@ -17,8 +17,26 @@ test("a guest's photos are keyed by the page's own ids, only where there is one"
   ] }];
   const asked: string[] = [];
   const photos = guestPhotos({ sections }, (id, given, size) => { asked.push(`${id}/${size}/${given.version}`); return `/x/${id}/${size}`; });
-  assert.deepEqual(photos, { a: { large: "/x/a/large", small: "/x/a/small", width: 1600, height: 1200 } });
+  // A page that knows one photo per date has a set of one.
+  assert.deepEqual(photos, { a: [{ large: "/x/a/large", small: "/x/a/small", width: 1600, height: 1200 }] });
   assert.deepEqual(asked, [`a/large/${photo.version}`, `a/small/${photo.version}`]);
+});
+
+test("a guest's date with three photos keeps them in order, the cover first", () => {
+  const set = ["1111111111111111", "2222222222222222", "3333333333333333"].map((version, n) => ({ width: 1600 - n, height: 1200, version }));
+  const sections = [{ state: "later" as const, label: "Upcoming", items: [{ publicId: "a", title: "A", state: "later" as const, photo: set[0], photos: set }] }];
+  const photos = guestPhotos({ sections }, (id, given, size) => `/x/${id}/${size}?frame=${given.version}`);
+  assert.deepEqual(photos.a.map((photo) => [photo.large, photo.width]), set.map((photo) => [`/x/a/large?frame=${photo.version}`, photo.width]));
+});
+
+test("more than one photo is said in words, and one is not counted", () => {
+  assert.deepEqual([0, 1, 2, 3].map(photoCountWords), [null, null, "2 photos", "3 photos"]);
+  assert.equal(altOf({ alt: "Mara laughing at the bar" }, "We got engaged"), "Mara laughing at the bar");
+  assert.equal(altOf({}, "We got engaged"), "Photo for We got engaged");
+  for (const words of Object.values(PHOTO_COPY)) assert.doesNotMatch(words, /!|milestone|Replace/i, words);
+  assert.deepEqual([PHOTO_COPY.cover, PHOTO_COPY.moveEarlier, PHOTO_COPY.moveLater, PHOTO_COPY.confirm], ["Cover", "Move earlier", "Move later", "Delete this photo for good?"]);
+  const drawn = drawnPhotos([{ id: "11111111-1111-4111-8111-111111111111", width: 1200, height: 1600, version: "0123456789abcdef" }, { id: "22222222-2222-4222-8222-222222222222", width: 800, height: 600, version: "fedcba9876543210" }]);
+  assert.deepEqual(drawn.map((photo) => photo.id), ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"]);
 });
 
 test("the owner's record keeps its id, its size and two addresses", () => {

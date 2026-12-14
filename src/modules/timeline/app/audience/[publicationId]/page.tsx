@@ -15,8 +15,8 @@ import { buildTimelineProjectHref } from "@/modules/timeline/lib/project-switche
 import { ownerPublicationToTimelineDto } from "@/modules/timeline/lib/owner-artifact";
 import { presentViewerCount } from "@/modules/timeline/lib/viewer-count";
 import { TimelineArtifactStudio } from "../artifact-studio";
-import { drawnPhoto } from "@/modules/timeline/components/m4/m4-photo-model";
-import { MARA_FINN_DEMO_GUEST_PHOTOS, MARA_FINN_DEMO_SLUG } from "@/modules/timeline/lib/mara-finn-demo";
+import { drawnPhotos } from "@/modules/timeline/components/m4/m4-photo-model";
+import { MARA_FINN_DEMO_SLUG, maraFinnDemoGuestPhotos } from "@/modules/timeline/lib/mara-finn-demo";
 import { ownerPhotosForPublication } from "@/modules/timeline/server/date-photos";
 
 export const dynamic = "force-dynamic";
@@ -65,9 +65,9 @@ export default async function TimelineArtifactStudioPage({
   // Only a page with a working link has an end date to set. Review has no stored link, so it shows an empty one.
   const link = demo ? { hasWorkingLink: true, endsOn: null } : publication.state !== "published" ? null : await shareLinkEnd(publication.id, publication.timezone);
   const photos = demo
-    ? publication.projectSlug === MARA_FINN_DEMO_SLUG ? MARA_FINN_DEMO_GUEST_PHOTOS : {}
-    // Each date's cover: this page draws one photo per date.
-    : Object.fromEntries([...await ownerPhotosForPublication(publication.id)].flatMap(([id, set]) => set[0] ? [[id, drawnPhoto(set[0])]] : []));
+    ? publication.projectSlug === MARA_FINN_DEMO_SLUG ? maraFinnDemoGuestPhotos() : {}
+    // Each date's photos in order, the cover first.
+    : Object.fromEntries([...await ownerPhotosForPublication(publication.id)].flatMap(([id, set]) => set.length ? [[id, drawnPhotos(set)]] : []));
 
   return (
     <TimelineArtifactStudio

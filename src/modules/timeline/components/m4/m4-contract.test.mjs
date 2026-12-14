@@ -88,7 +88,7 @@ const shot = (id) => ({ large: `/photos/${id}-large`, small: `/photos/${id}-smal
 
 test("a date with a photo shows it to a guest on the line, in both lists, and opens it; one without does not open", () => {
   const value = dto([item("one","2026-09-01"),item("two","2026-11-01"),item("day","2027-03-20")]);
-  const html = render(value, { options: { viewer: "guest", photos: { one: shot("one"), two: shot("two") } } });
+  const html = render(value, { options: { viewer: "guest", photos: { one: [shot("one")], two: [shot("two")] } } });
   const stage = html.slice(html.indexOf('class="stage"'), html.indexOf('class="stack"')); const stack = html.slice(html.indexOf('class="stack"'));
   for (const part of [stage, stack]) for (const id of ["one", "two"]) {
     assert.match(part, new RegExp(`<button[^>]*data-m4-opens="${id}"`), id); assert.match(part, new RegExp(`<img[^>]*/photos/${id}-small`), id);
@@ -104,7 +104,7 @@ test("a date with a photo shows it to a guest on the line, in both lists, and op
 test("a private date's photo never reaches the guest preview, and the owner's line keeps it", () => {
   const guestDto = dto([item("one","2026-11-01"),item("day","2027-03-20")]);
   const full = dto([item("one","2026-11-01"),item("two","2026-12-01"),item("day","2027-03-20")]);
-  const options = { viewer: "owner", photos: { one: shot("one"), two: shot("two") } };
+  const options = { viewer: "owner", photos: { one: [shot("one")], two: [shot("two")] } };
   const props = { options, privateIds: new Set(["two"]), onOpenDate: () => {} };
   assert.match(render(full, props), /\/photos\/two-small/);
   assert.match(render(full, props), /aria-label="[^"]*Public milestone two[^"]*Just for you\. Has a photo\."/);
@@ -112,15 +112,109 @@ test("a private date's photo never reaches the guest preview, and the owner's li
   assert.match(preview, /\/photos\/one-small/); assert.doesNotMatch(preview, /\/photos\/two/);
 });
 
+const stageOf = (html) => html.slice(html.indexOf('class="stage"'), html.indexOf('class="stack"'));
+const stackOf = (html) => html.slice(html.indexOf('class="stack"'));
+
+test("up to three photos a date: the page draws the cover alone and says how many in words", () => {
+  const value = dto([item("one","2026-11-01"),item("two","2026-12-01"),item("day","2027-03-20")]);
+  const photos = { one: [shot("one"), shot("one-b"), shot("one-c")], two: [shot("two")] };
+  const html = render(value, { options: { viewer: "guest", photos } });
+  assert.match(html, /\/photos\/one-small/); assert.doesNotMatch(html, /one-b|one-c/);
+  for (const part of [stageOf(html), stackOf(html)]) {
+    assert.match(part, />(?:[^<]* · )?3 photos</); assert.doesNotMatch(part, /1 photos?|2 photos/);
+    assert.match(part, /aria-label="[^"]*Public milestone one[^"]*Open the photos\."/);
+    assert.match(part, /aria-label="[^"]*Public milestone two[^"]*Open the photo\."/);
+  }
+  // No stack glyph and no count on the line itself: its marks are the cover and the words they always had.
+  const rail = html.slice(html.indexOf('class="railSection"'), html.indexOf("</section>", html.indexOf('class="railSection"')));
+  assert.doesNotMatch(rail, />[^<]*\d photos</);
+  const owner = render(value, { options: { viewer: "owner", photos }, onOpenDate: () => {} });
+  assert.match(owner, /aria-label="[^"]*Public milestone one[^"]*Has 3 photos\."/);
+});
+
+test("Play all: offered from two moments, in a row the page already has, and never with one", () => {
+  const value = dto([item("one","2026-11-01"),item("two","2026-12-01"),item("day","2027-03-20")]);
+  const two = render(value, { options: { viewer: "guest", photos: { one: [shot("one"), shot("one-b")], two: [shot("two")] } } });
+  for (const part of [stageOf(two), stackOf(two)]) {
+    assert.equal(part.match(/<button[^>]*aria-haspopup="dialog"[^>]*>(?:<svg.*?<\/svg>)?Play all (?:<!-- -->)?2(?:<!-- -->)? moments<\/button>/g)?.length, 1);
+    assert.doesNotMatch(part, /private dates? included|Play guest view/);
+  }
+  // On the stage it is at the end of the band's own heading; on a phone, beside "Dates".
+  assert.match(stageOf(two), /<div class="bandHead"><h2[^>]*>Coming up<\/h2><div[^>]*><span class="play">/);
+  assert.match(stackOf(two), /<div class="vlistHead"><h2[^>]*>Dates<\/h2><span class="play">/);
+  assert.match(stackOf(two), /<footer class="footerStack"><p[^>]*>Updated 18 October<\/p>/);
+  for (const photos of [{}, { one: [shot("one"), shot("one-b"), shot("one-c")] }]) {
+    const html = render(value, { options: { viewer: "guest", photos } });
+    assert.doesNotMatch(html, /Play all|class="play"/);
+    assert.doesNotMatch(stackOf(html), /<footer class="footerStack"><p[^>]*>Updated/);
+  }
+  // Nothing plays until it is pressed: no dialog is on the page.
+  assert.doesNotMatch(two, /<dialog|data-m4-play/);
+  assert.doesNotMatch(two, /milestones? included|!<|moments!/);
+});
+
+test("Play all, the owner's line: a private date with a photo is counted, and the guests' version is offered", () => {
+  const guestDto = dto([item("one","2026-11-01"),item("three","2026-12-15"),item("day","2027-03-20")]);
+  const full = dto([item("one","2026-11-01"),item("two","2026-12-01"),item("three","2026-12-15"),item("day","2027-03-20")]);
+  const photos = { one: [shot("one")], two: [shot("two"), shot("two-b")], three: [shot("three")] };
+  const props = { options: { viewer: "owner", photos }, privateIds: new Set(["two"]), onOpenDate: () => {}, guestDto };
+  const owner = render(full, props);
+  for (const part of [stageOf(owner), stackOf(owner)]) {
+    assert.match(part, /Play all (?:<!-- -->)?3(?:<!-- -->)? moments/);
+    assert.match(part, /<span>1 private date included<\/span><button[^>]*aria-haspopup="dialog"[^>]*>Play guest view<\/button>/);
+  }
+  // A private date with no photo is not played, so there is no line.
+  const quiet = render(full, { ...props, options: { viewer: "owner", photos: { one: photos.one, three: photos.three } } });
+  assert.match(quiet, /Play all (?:<!-- -->)?2(?:<!-- -->)? moments/); assert.doesNotMatch(quiet, /private dates? included|Play guest view/);
+  // Previewing as a guest: the guests' moments, and nothing of the private date.
+  const preview = render(full, { ...props, startInPreview: true });
+  assert.match(preview, /Play all (?:<!-- -->)?2(?:<!-- -->)? moments/);
+  assert.doesNotMatch(preview, /private dates? included|Play guest view|Public milestone two|\/photos\/two/);
+  // The shared page is made from the guests' page alone.
+  const shared = render(guestDto, { options: { viewer: "guest", photos } });
+  assert.match(shared, /Play all (?:<!-- -->)?2(?:<!-- -->)? moments/);
+  assert.doesNotMatch(shared, /private dates? included|Play guest view|Public milestone two|\/photos\/two/);
+  assert.match(source, /buildM4Model\(guestDto, \{ \.\.\.options, viewer: "guest" \}\)/);
+});
+
+test("looking back: a wedding after its day leads with the names and the day's photo; without that photo it is as it was", () => {
+  const wedding = (today) => dto([item("one","2026-11-01"),item("day","2027-03-20",{place:"Beech Avenue House · Ballinvale"})], { audienceKind: "couple", label: "Mara & Finn", today, primaryDate: { label: "Wedding day", date: "2027-03-20" } });
+  const photos = { one: [shot("one")], day: [shot("day"), shot("day-b")] };
+  const html = render(wedding("2027-03-21"), { options: { viewer: "guest", photos } });
+  for (const part of [stageOf(html), stackOf(html)]) {
+    assert.match(part, /<h1[^>]*>Mara &amp; Finn<\/h1>/);
+    assert.match(part, /<span aria-hidden="true">Married at Beech Avenue House<\/span>/);
+    assert.match(part, />Saturday 20 March 2027</);
+    assert.match(part, /<img[^>]*src="\/photos\/day-large"[^>]*data-m4-photo="day"/);
+    assert.match(part, /<button[^>]*aria-label="[^"]*Open the photos\."[^>]*data-m4-opens="day"/);
+    assert.match(part, /Play all (?:<!-- -->)?2(?:<!-- -->)? moments/);
+    assert.doesNotMatch(part, /class="big |class="bigStack /);
+  }
+  assert.doesNotMatch(stageOf(html), /class="panel"/);
+  // No photo of the day, or the day not yet passed: the count and the panel, as before.
+  const plain = render(wedding("2027-03-21"), { options: { viewer: "guest", photos: { one: photos.one } } });
+  assert.equal(plain, render(wedding("2027-03-21"), { options: { viewer: "guest", photos: { one: photos.one, gone: photos.day } } }));
+  assert.match(stageOf(plain), /class="big bigWord">Married</); assert.match(stageOf(plain), /class="panel"/);
+  assert.doesNotMatch(plain, /class="back"|class="backStack"|day-large/);
+  const before = render(wedding("2027-03-20"), { options: { viewer: "guest", photos } });
+  assert.doesNotMatch(before, /class="back"|class="backStack"|day-large/); assert.match(stageOf(before), /class="panel"/);
+});
+
 test("photos: no service calls in the page's own files, and still under reduced motion", () => {
-  for (const file of ["m4-photo.tsx", "m4-photo-viewer.tsx", "m4-photo-model.ts"]) {
+  for (const file of ["m4-photo.tsx", "m4-photo-viewer.tsx", "m4-photo-model.ts", "m4-play-model.ts"]) {
     assert.doesNotMatch(readFileSync(new URL(`./${file}`, import.meta.url), "utf8"), /\bfetch\s*\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|server\/actions/, file);
   }
   const viewer = readFileSync(new URL("./m4-photo-viewer.tsx", import.meta.url), "utf8");
   assert.match(viewer, /prefers-reduced-motion: reduce/); assert.match(viewer, /showModal\(\)/); assert.match(viewer, /"Escape"/);
   const photoCss = readFileSync(new URL("./m4-photo.module.css", import.meta.url), "utf8");
   const reduced = photoCss.slice(photoCss.indexOf("@media (prefers-reduced-motion: reduce)"));
-  for (const moving of [".dot", ".peek", ".print", ".large"]) assert.ok(reduced.includes(moving), moving);
+  for (const moving of [".dot", ".peek", ".print", ".large", ".shot", ".playWords", ".playNote", ".playEnd"]) assert.ok(reduced.includes(moving), moving);
+  // The owner's strip: real buttons to move and to take away, the cover named, and nothing replaced.
+  const strip = readFileSync(new URL("./m4-photo.tsx", import.meta.url), "utf8");
+  for (const words of ["PHOTO_COPY.cover", "PHOTO_COPY.moveEarlier", "PHOTO_COPY.moveLater", "PHOTO_COPY.confirm", "photo.move(key, by)", "photo.remove(asked.key)"]) assert.ok(strip.includes(words), words);
+  assert.doesNotMatch(strip, /PHOTO_COPY\.replace|Replace/);
+  // Only a date's cover lies where the viewer lifts from.
+  assert.match(strip, /id=\{index === 0 \? id : undefined\}/);
 });
 
 test("the phone preview is the same page and never counts a view or calls storage", () => {
@@ -293,7 +387,7 @@ test("folded photos: one row with no gap, and past four a tile that opens the re
       { state: "covered", label: "Done", items: ids.map((id, i) => item(id, `2026-0${i + 1}-10`, undefined, "covered")) },
       { state: "later", label: "Upcoming", items: [item("day", "2027-03-20")] },
     ] });
-    const html = render(value, { options: { viewer: "guest", photos: Object.fromEntries(ids.map((id) => [id, shot(id)])) } });
+    const html = render(value, { options: { viewer: "guest", photos: Object.fromEntries(ids.map((id) => [id, [shot(id)]])) } });
     const grid = /<ul class="prints" data-count="(\d)"[^>]*>(.*?)<\/ul>/.exec(html);
     assert.ok(grid, `${size} photos`);
     assert.equal(Number(grid[1]), Math.min(4, size));

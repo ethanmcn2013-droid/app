@@ -138,7 +138,7 @@ test("photos follow the dates each reader can see", () => {
     ["The dress"],
   );
   // Seven pictures on the guest's line, each date's own.
-  const marks = buildM4Model(MARA_FINN_DEMO_DTO, { viewer: "guest", photos: MARA_FINN_DEMO_GUEST_PHOTOS }).marks;
+  const marks = buildM4Model(MARA_FINN_DEMO_DTO, { viewer: "guest", photos: maraFinnDemoGuestPhotos() }).marks;
   assert.deepEqual(
     marks.map((mark) => [mark.title, mark.photo?.large]),
     MARA_FINN_DEMO_DATES.filter((date) => date.guestsCanSee).map((date) => [date.title, date.photos[0].large]),

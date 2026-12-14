@@ -106,8 +106,8 @@ export function SharedTimelineArtifact({ timeline, shareToken, services, subscri
   shareToken?: string;
   services?: GuestTimelineServices | null;
   subscriber?: { emailHint: string; unsubscribeProof: string; viewProof: string };
-  /** Review only: its photos are files that come with the app. */
-  photoFiles?: Readonly<Record<string, M4Photo>>;
+  /** Review only: its photos are files that come with the app, each date's in order. */
+  photoFiles?: Readonly<Record<string, readonly M4Photo[]>>;
 }) {
   const origin = useSyncExternalStore<string | undefined>(subscribeOrigin, getBrowserOrigin, getServerOrigin);
   // A signed subscriber URL is a personal capability and is never shareable.

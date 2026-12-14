@@ -5,10 +5,10 @@
  */
 
 import type { AudienceTimelineDto } from "@/modules/timeline/lib/audience-timeline";
-import { PHOTO_NOT_SAVED, PHOTO_TOO_LARGE, ownerPhotoUrl, type GuestDatePhoto, type OwnerDatePhoto, type PhotoSize } from "@/modules/timeline/lib/date-photo";
+import { PHOTO_NOT_SAVED, PHOTO_TOO_LARGE, guestPhotoSet, ownerPhotoUrl, type GuestDatePhoto, type OwnerDatePhoto, type OwnerDatePhotoSet, type PhotoSize } from "@/modules/timeline/lib/date-photo";
 
-/** One picture, ready to draw. `width` and `height` are the large one's, so its space is held before it loads. */
-export type M4Photo = Readonly<{ large: string; small: string; width: number; height: number }>;
+/** One picture, ready to draw. `width` and `height` are the large one's, so its space is held before it loads. Review's files carry their own words; any other is named after its date (`photoAlt`). */
+export type M4Photo = Readonly<{ large: string; small: string; width: number; height: number; alt?: string }>;
 /** The same, with the id its owner removes it by. */
 export type M4OwnerPhoto = M4Photo & Readonly<{ id: string }>;
 
@@ -16,8 +16,13 @@ export const PHOTO_COPY = {
   add: "Add a photo",
   adding: "Adding the photo",
   added: "Photo added.",
-  replace: "Replace",
   remove: "Remove photo",
+  cover: "Cover",
+  moveEarlier: "Move earlier",
+  moveLater: "Move later",
+  movedEarlier: "Photo moved earlier.",
+  movedLater: "Photo moved later.",
+  full: "Three photos is the most a date holds.",
   confirm: "Delete this photo for good?",
   confirmYes: "Delete photo",
   confirmNo: "Keep it",
@@ -31,21 +36,39 @@ export const PHOTO_COPY = {
 } as const;
 
 export const photoAlt = (title: string) => `Photo for ${title}`;
+/** What a picture says aloud: its own words where it has them, else its date's name. */
+export const altOf = (photo: Pick<M4Photo, "alt">, title: string) => photo.alt || photoAlt(title);
 
-/** The pictures on a guest's page, by the page's own ids. `urlFor` is the one thing that differs between a link and an email. */
+/** "3 photos" when a date has more than one, else nothing. Words only, never a glyph. */
+export function photoCountWords(count: number): string | null {
+  return count > 1 ? `${count} photos` : null;
+}
+
+/**
+ * The pictures on a guest's page, by the page's own ids: each date's in
+ * order, the cover first. A page that knows one photo per date has a set of
+ * one. `urlFor` is the one thing that differs between a link and an email.
+ */
 export function guestPhotos(
   dto: Pick<AudienceTimelineDto, "sections">,
   urlFor: (publicId: string, photo: GuestDatePhoto, size: PhotoSize) => string,
-): Readonly<Record<string, M4Photo>> {
+): Readonly<Record<string, readonly M4Photo[]>> {
   return Object.fromEntries(
-    dto.sections.flatMap((section) => section.items).flatMap(({ publicId, photo }) =>
-      photo ? [[publicId, { large: urlFor(publicId, photo, "large"), small: urlFor(publicId, photo, "small"), width: photo.width, height: photo.height }]] : []),
+    dto.sections.flatMap((section) => section.items).flatMap((item) => {
+      const set = guestPhotoSet(item);
+      return set.length ? [[item.publicId, set.map((photo) => ({ large: urlFor(item.publicId, photo, "large"), small: urlFor(item.publicId, photo, "small"), width: photo.width, height: photo.height }))]] : [];
+    }),
   );
 }
 
 /** The server's record of a photo, as the page draws it. */
 export function drawnPhoto(photo: OwnerDatePhoto): M4OwnerPhoto {
   return { id: photo.id, large: ownerPhotoUrl(photo, "large"), small: ownerPhotoUrl(photo, "small"), width: photo.width, height: photo.height };
+}
+
+/** A date's photos as the page draws them, in the server's order. */
+export function drawnPhotos(set: OwnerDatePhotoSet): M4OwnerPhoto[] {
+  return set.map(drawnPhoto);
 }
 
 /** "7 months ago", "In 12 days": how a person would say it, from the days between. */

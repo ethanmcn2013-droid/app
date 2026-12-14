@@ -42,7 +42,7 @@ export function TimelineArtifactStudio({
   publicationId: string;
   workspaceSlug: string;
   timeline: AudienceTimelineDto;
-  photos: Readonly<Record<string, M4Photo>>;
+  photos: Readonly<Record<string, readonly M4Photo[]>>;
   /** The plan this page was made from. */
   planHref: string;
   /** The same plan, with Share open. */

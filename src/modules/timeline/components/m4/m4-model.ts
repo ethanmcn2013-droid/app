@@ -17,7 +17,7 @@
 import { countDates } from "@/lib/dates/date-count";
 import type { AudienceItemState, AudienceTimelineDto } from "@/modules/timeline/lib/audience-timeline";
 import type { Master3ItemPresentation, Master3Presentation } from "@/modules/timeline/lib/master3-presentation";
-import { howFar, type M4Photo } from "./m4-photo-model";
+import { howFar, photoCountWords, type M4Photo } from "./m4-photo-model";
 
 export type M4Viewer = "owner" | "guest";
 
@@ -71,7 +71,10 @@ export type M4Mark = Readonly<{
   /** Time and place on one line ("2pm · The Orchard"); null when neither is set. */
   detail: string | null;
   daysUntil: number;
+  /** The cover: the first of `photos`. What the line and the lists draw. */
   photo: M4Photo | null;
+  /** Every photo this viewer may see, in order. Up to three. */
+  photos: readonly M4Photo[];
   /** One spoken sentence for the mark. */
   sr: string;
 }>;
@@ -87,6 +90,8 @@ export type M4Row = Readonly<{
   detail: string | null;
   date: string;
   photo: M4Photo | null;
+  /** How many photos the date has. Said in words, and only past one. */
+  photoCount: number;
   sr: string;
 }>;
 
@@ -189,6 +194,14 @@ export type M4Model = Readonly<{
   fyWord: string;
   /** What a settled mark is called: "Done", or "Passed" for calendar dates. */
   doneWord: string;
+  /**
+   * Looking back: a wedding whose day has passed and has a photo this viewer
+   * may see. The names lead and the photo stands beside them, in place of the
+   * count. Null at any other time, and the page is then as it always was.
+   */
+  lookingBack: Readonly<{ names: string; line: string; date: string; photo: M4Photo; dateId: string }> | null;
+  /** The last card of Play all: the names, and the count's own words. */
+  closing: Readonly<{ names: string; words: string }>;
 }>;
 
 export type M4Options = Readonly<{
@@ -209,11 +222,12 @@ export type M4Options = Readonly<{
   noBigDay?: boolean;
   /** Owner only: the big day is on their line but guests cannot see it. `instead` is the date guests count to. */
   bigDayPrivate?: Readonly<{ instead: string | null }> | null;
-  /** The pictures, by the ids `dto` uses. Dates not in `dto` are never drawn. */
-  photos?: Readonly<Record<string, M4Photo>>;
+  /** The pictures, by the ids `dto` uses: each date's in order, the cover first. Dates not in `dto` are never drawn. */
+  photos?: Readonly<Record<string, readonly M4Photo[]>>;
 }>;
 
 const DAY = 86_400_000;
+const NO_PHOTOS: readonly M4Photo[] = [];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -364,6 +378,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
     const detail = [time, place].filter(Boolean).join(" · ") || null;
     const isFin = index === finalIndex;
     const d = daysTo(t);
+    const photos = options.photos?.[item.id] ?? NO_PHOTOS;
     const when = d === 1 ? "tomorrow" : `in ${d} days`;
     const status =
       state === "done" ? (calAll ? "Passed" : "Done") : state === "passed" ? (item.presentation.forYou ? "Deadline passed" : "Date passed") : state === "today" ? "Today" : state === "next" ? "Next" : "Upcoming";
@@ -387,7 +402,8 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
       place,
       detail,
       daysUntil: d,
-      photo: options.photos?.[item.id] ?? null,
+      photo: photos[0] ?? null,
+      photos,
       sr,
     };
   });
@@ -480,6 +496,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
     detail: m.detail,
     date: `${fShort(parseDay(m.date))}${yr(parseDay(m.date))}`,
     photo: m.photo,
+    photoCount: m.photos.length,
     sr: dot(`${m.isNext ? (m.daysUntil === 0 ? "Today" : "Next") : "Coming up"}${m.forYou ? `, ${fyWord.toLowerCase()}` : ""}${m.daysUntil > 0 ? `, ${m.daysUntil === 1 ? "tomorrow" : `in ${m.daysUntil} days`}` : ""}: ${m.title}, ${m.dateLong}${m.detail ? `, ${m.detail}` : ""}${m.note ? `. ${m.note}` : ""}`),
   }));
 
@@ -575,7 +592,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
       const remind = remT >= T ? (isOwner ? `${cap(followerNoun[1])} who follow get a reminder on ${fShort(remT)}${yr(remT)}.` : "Get a reminder a week before") : null;
       return {
         id: m.id, num: m.daysUntil === 0 ? "Today" : String(m.daysUntil), unit: m.daysUntil === 0 ? "" : m.daysUntil === 1 ? "day" : "days",
-        title: m.title, isNext: m.isNext, forYou: true, note: m.note, detail: m.isFinal ? null : m.detail, photo: m.photo, date: m.dateShort, dateLong: m.dateLong, sr: m.sr, remind,
+        title: m.title, isNext: m.isNext, forYou: true, note: m.note, detail: m.isFinal ? null : m.detail, photo: m.photo, photoCount: m.photos.length, date: m.dateShort, dateLong: m.dateLong, sr: m.sr, remind,
       };
     });
 
@@ -659,6 +676,15 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
     ? { title: p.next.label, href: p.next.url, note: `Follow it to get next year’s ${noun.many}.` }
     : null;
 
+  // Looking back, and the words Play all ends on. Both are the count's own words, said once more.
+  const afterWords = [big, unit1, unit2].filter(Boolean).join(" ");
+  const marriedAt = theWedding && after && !during && dayPlace && !day.after ? `Married at ${placeName(dayPlace)}` : null;
+  const dayMark = finalIndex >= 0 ? marks[finalIndex] : null;
+  const lookingBack = theWedding && after && !during && finT !== null && dayMark?.photo
+    ? { names: dto.label, line: marriedAt ?? afterWords, date: fLong(finT), photo: dayMark.photo, dateId: dayMark.id }
+    : null;
+  const closing = { names: dto.label, words: marriedAt && finT !== null ? `${marriedAt}, ${fDMY(finT)}` : afterWords };
+
   return {
     viewer,
     variant,
@@ -706,6 +732,8 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
     noun,
     fyWord,
     doneWord: calAll ? "Passed" : "Done",
+    lookingBack,
+    closing,
   };
 }
 
@@ -990,7 +1018,7 @@ export function phoneRows(model: M4Model, showDone: boolean, showMore: boolean):
       if (canGroup && !showDone && settled.includes(m)) continue;
       // With a photo it is a memory, so it says how long ago. The owner still hears of one that was never ticked.
       const passed = m.state === "passed" && (owner || !m.photo) ? (m.forYou ? "Deadline passed" : "Date passed") : null;
-      out.push({ kind: "row", mark: m, sub: passed ?? (m.photo ? howFar(m.daysUntil) : null) });
+      out.push({ kind: "row", mark: m, sub: [passed ?? (m.photo ? howFar(m.daysUntil) : null), photoCountWords(m.photos.length)].filter(Boolean).join(" · ") || null });
       continue;
     }
     if (visible.has(m.index)) {
@@ -998,7 +1026,7 @@ export function phoneRows(model: M4Model, showDone: boolean, showMore: boolean):
       const note = !(m.forYou && fyBlock) ? m.note : null;
       // The final's time and place live in the hero and the day card.
       const detail = !m.isFinal && !(m.forYou && fyBlock) ? m.detail : null;
-      out.push({ kind: "row", mark: m, sub: [when, detail, note].filter(Boolean).join(" · ") || null });
+      out.push({ kind: "row", mark: m, sub: [when, detail, note, photoCountWords(m.photos.length)].filter(Boolean).join(" · ") || null });
       continue;
     }
     const prev = out[out.length - 1];

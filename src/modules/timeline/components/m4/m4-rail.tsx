@@ -50,19 +50,20 @@ export function openerOf(dates: OpenDate | undefined, photo: M4Photo | null): Op
   return dates?.photosOnly && !photo ? undefined : dates;
 }
 
-/** What a date's button says aloud: its sentence, that it is the owner's alone, and its photo. */
-export function openLabel(sr: string, isPrivate: boolean, photo?: "has" | "opens" | null): string {
-  return `${sr}${isPrivate ? " Just for you." : ""}${photo === "opens" ? " Open the photo." : photo === "has" ? " Has a photo." : ""}`;
+/** What a date's button says aloud: its sentence, that it is the owner's alone, and its photo, or how many it has. */
+export function openLabel(sr: string, isPrivate: boolean, photo?: "has" | "opens" | null, count = 1): string {
+  const many = count > 1;
+  return `${sr}${isPrivate ? " Just for you." : ""}${photo === "opens" ? (many ? " Open the photos." : " Open the photo.") : photo === "has" ? (many ? ` Has ${count} photos.` : " Has a photo.") : ""}`;
 }
 const photoWord = (dates: OpenDate, photo?: M4Photo | null) => (photo ? (dates.photosOnly ? "opens" : "has") : null);
 
 /** The whole row as one button, over words that are already there to be read. */
-export function RowButton({ id, sr, dates, photo }: { id: string; sr: string; dates: OpenDate; photo?: M4Photo | null }) {
+export function RowButton({ id, sr, dates, photo, count }: { id: string; sr: string; dates: OpenDate; photo?: M4Photo | null; /** How many photos the date has. */ count?: number }) {
   return (
     <button
       type="button"
       className={styles.rowBtn}
-      aria-label={openLabel(sr, dates.privateIds.has(id), photoWord(dates, photo))}
+      aria-label={openLabel(sr, dates.privateIds.has(id), photoWord(dates, photo), count)}
       aria-haspopup="dialog"
       aria-expanded={dates.openId === id}
       data-m4-opens={id}
@@ -150,7 +151,7 @@ export function M4Rail({ model, today, arrival, keyed, lone, fresh, dates }: { m
     listRef.current?.querySelector<HTMLElement>(`[data-m4-opens="${CSS.escape(marks[to].id)}"]`)?.focus();
   };
   const opens = (m: M4Mark, index: number) => openerOf(dates, m.photo) && dates && {
-    "aria-label": openLabel(m.sr, dates.privateIds.has(m.id), photoWord(dates, m.photo)),
+    "aria-label": openLabel(m.sr, dates.privateIds.has(m.id), photoWord(dates, m.photo), m.photos.length),
     "aria-haspopup": "dialog" as const,
     "aria-expanded": dates.openId === m.id,
     "data-m4-opens": m.id,

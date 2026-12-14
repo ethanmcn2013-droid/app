@@ -85,15 +85,36 @@ Source: `design-refs/timeline-master-4` (M4-Core, M4-System, m4.css). Master 4 r
 
 ## Photos
 
-- One per date, owner-added. A guest gets a photo only for a date on the published page; addresses are made by `guestPhotos` from the page's own ids.
+- Up to three per date, owner-added, in the owner's order. The first is the cover. None, one, two or three all look finished. A guest gets photos only for a date on the published page; addresses are made by `guestPhotos` from the page's own ids.
+- The line, the lists and the folded row draw the cover alone. There is no stack glyph and no count on a picture. Where a row already has words (the phone list, Coming up, the owner's card) it says "3 photos", and only past one (`photoCountWords`). A date's button says it aloud too ("Has 3 photos.", "Open the photos.").
 - On the line the dot becomes a 44px round picture, and the words and months stand further off (`data-photos`). The ring is its state, 2px off: done and passed grey, next violet with the pulse, the final ink with a small flag. With a fine pointer the picture is held up over its mark; nothing depends on that.
 - On the phone the list keeps the state dot. A date to come has a 60px print on the right; one behind us is a 3:2 picture with "7 months ago". While folded, the earlier ones are one row of square prints; past four, three and a tile that opens the rest.
 - `M4Photo.width` and `height` hold every space before a picture loads. A small one that will not load leaves the plain dot and row; in the folded row it leaves a quiet square.
 - Small crops sit 22% down, where faces are. `FOCUS_Y` in `m4-photo-model.ts` and `.print` must agree, or the lift jumps.
-- `PhotoViewer` is a native modal dialog, dark in both themes. It lifts from the largest copy in sight (380ms) and goes back to it (240ms). Close button, Escape, a press outside, or a drag up or down put it down; sideways or the arrows go along the line. Reduced motion: no movement at all.
-- The owner's card leads with the photo: Add a photo, then Replace and Remove photo ("Delete this photo for good?"). On a wide screen at least 840px tall the whole 3:2 picture shows; 9:4 below that, 3:1 below 760px. A date that has passed shows "Already done" on the card itself, not under the fold. It shows as soon as it is chosen and goes back if it does not save; with the card closed, a message says so.
-- Review: files from `public/demo/mara-finn`; changes stay on the screen. `?say=photo-slow`, `photo-failed`, `photo-large` ask for how the next one goes.
+- `PhotoViewer` is a native modal dialog, dark in both themes. It lifts from the largest copy in sight (380ms) and goes back to it (240ms). Close button, Escape, a press outside, or a drag up or down put it down; sideways or the arrows go through a date's own photos, then to the next date ("Photo 2 of 3" beside the day). Only the cover lies on the page, so only the cover is lifted from its place and put back on it; a second or third photo fades. A photo is never cropped there, whatever its shape. Reduced motion: no movement at all.
+- The owner's card leads with the photos. None: Add a photo. One: the picture, with Add a photo and Remove photo under it. Two or three: a strip of square prints in their order, "Cover" under the first, Move earlier and Move later as buttons under each (none at either end), a cross on each to take it away, and the place the next one goes while there is room. Nothing is replaced. Deleting is always asked once more ("Delete this photo for good?"). One thing happens at a time; the other buttons wait in their places. A photo that does not save leaves alone, and a move that does not save goes back and says so. A photo that moves takes the keyboard with it.
+- The one picture on the card: On a wide screen at least 840px tall the whole 3:2 picture shows; 9:4 below that, 3:1 below 760px. A date that has passed shows "Already done" on the card itself, not under the fold. It shows as soon as it is chosen and goes back if it does not save; with the card closed, a message says so.
+- Review: files from `public/demo/mara-finn`; changes stay on the screen. `?say=photo-slow`, `photo-failed`, `photo-large` ask for how the next one goes (an add, a delete or a move). `?say=day-planning`, `day-wedding`, `day-after`, `day-year-later` show the page on another day, and `photos-sparse` gives dates with none, one, two and three photos (`reviewDayOf`; they can be joined with a comma).
 - The count of dates done is the owner's alone. Guests see neither the bar nor any count of what is behind.
+
+## Play all
+
+- "Play all 8 moments" plays every date that has a photo the viewer may see, in date order. A moment is such a date; the word is used for playing only, and the page still says "dates". Fewer than two moments: no control.
+- The control is a quiet outline pill (36px, a 44px target) at the end of a line the page already has, so the count, the line and Coming up never move: the band's heading on the stage, beside "Dates" on a phone ("Updated" then goes to the foot of the page). Looking back, it is under the names.
+- It plays in the photo viewer's own dark dialog (`PlayAllViewer`), never on a white card. What plays, for how long and what each key does is `m4-play-model`, which has no clock and no DOM.
+- At the top, a thin light line with one piece per moment; a piece fills across that moment's photos. There is no other counter.
+- A photo is held 4s; the first of a moment 0.8s longer, or as long as its note takes to read (1.5s and 0.26s a word, 9s at most). Photos change by a 400ms fade of opacity, never a slide or a cut. A photo's time does not start until it has been decoded; one that will not load is passed over.
+- The name, the full day and the date's note stand under the photo. The note fades in half a second after the name. The space for them is fixed, so the photo keeps its place.
+- The way forward is named after the next moment ("Venue booked"), and says "Finish" on the last. Space or a press on the photo pauses; the arrows go one photo; Escape closes. It waits while the tab is out of sight. A polite status says each new moment once, not each photo.
+- It ends on a card: the names, and the count's own words ("278 days until the wedding day", "Married at Beech Avenue House, 18 September 2027"), with Replay and Back to timeline. No loop, no sound, and nothing is remembered for next time. The keyboard goes back to the control that started it.
+- Reduced motion: it opens paused, nothing fades, and it moves only once Play is pressed.
+- The owner's own playing names private dates as usual. When one of them has a photo, the control says "1 private date included" with "Play guest view" beside it. That version is built from the guests' page (`guestDto`) and nothing else, as the shared page's is.
+- Phone: the photo has the whole width, with the controls at the bottom where a thumb is.
+
+## Looking back
+
+- A wedding whose day has passed, with a photo of the day the viewer may see: the count and the day's panel give way to the names in the largest type the column takes, "Married at Beech Avenue House" (the count's own after-words when there is no place), the day, and the day's cover large on the right, which opens as any date does. On a phone they stack.
+- Without that photo, or before the day, the page is exactly as it was. Launch, school and plain plans are unchanged (`lookingBack` in the model).
 
 ## Presets: Launch and School
 

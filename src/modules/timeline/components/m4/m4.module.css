@@ -116,6 +116,40 @@
 @keyframes m4grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .actions { display: flex; align-items: center; gap: 8px; margin-top: 22px; flex-wrap: wrap; }
 
+/* ── Play all ──────────────────────────────────────────────────────── */
+/* It stands at the end of a heading's own line and takes no height, so nothing under it moves. Its target is 44px. */
+.play { display: inline-flex; align-items: center; gap: 14px; min-width: 0; margin: -8px 0; }
+.m4 .playAll { position: relative; flex: none; gap: 8px; height: 36px; padding: 0 16px 0 13px; font-size: 13px; line-height: 18px; font-weight: 600; }
+.playAll::before, .playGuest::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+.playPrivate { display: inline-flex; align-items: center; gap: 10px; min-width: 0; font-size: 13px; line-height: 18px; white-space: nowrap; color: var(--m4-ink-2); }
+.playPrivate > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.playGuest { position: relative; flex: none; }
+/* On a phone the owner's line has a row to itself, under "Dates". */
+.playPrivateRow { display: flex; justify-content: flex-end; margin-top: 10px; }
+.vlistHead:has(.play) { align-items: center; }
+
+/* ── Looking back (a wedding, after the day, with its photo) ───────── */
+.back { display: grid; grid-template-columns: minmax(0, 1fr) minmax(380px, 44%); column-gap: 72px; align-items: center; padding-top: 40px; min-height: 290px; }
+.backWords { min-width: 0; }
+/* The names in the biggest type the column takes on one line. */
+.backNames { margin: 12px 0 0 -3px; font-size: clamp(40px, calc((56cqi - 126px) / var(--fit, 6)), 96px); line-height: 1; font-weight: 600; letter-spacing: -0.045em; overflow-wrap: anywhere; color: var(--m4-ink); }
+.backLine { margin: 22px 0 0; font-size: 28px; line-height: 34px; letter-spacing: -0.025em; color: var(--m4-ink); }
+.m4 .backLine:focus-visible { outline: none; }
+.backDate { margin: 4px 0 0; font-size: 20px; line-height: 28px; letter-spacing: -0.01em; color: var(--m4-ink-2); }
+.backPlay { display: flex; margin-top: 28px; }
+.backPlay > .play { flex-wrap: wrap; row-gap: 8px; margin: 0; flex-direction: row-reverse; justify-content: flex-end; }
+.m4 .backPlay .playAll { height: 40px; padding: 0 18px 0 15px; font-size: 14px; line-height: 20px; }
+.backPhoto { position: relative; min-width: 0; }
+.backPhoto > button { inset: 0; border-radius: 20px; }
+.backPhoto > button:hover { background: none; }
+.backPrint { width: 100%; height: auto; max-height: 420px; aspect-ratio: 3 / 2; border-radius: 20px; }
+.backStack { padding-top: 28px; }
+.backStack .backLine { margin-top: 14px; font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -0.015em; }
+.backStack .backDate { margin-top: 2px; font-size: 16px; line-height: 24px; }
+.backStack .backPhoto { margin-top: 20px; }
+.backStack .backPhoto > button, .backStack .backPrint { border-radius: 16px; }
+.backStack .backPlay { margin-top: 16px; }
+
 /* ── Rail ──────────────────────────────────────────────────────────── */
 /* `--y` is the line; the words and the months stand off it. With photos the marks are larger, so both stand further off and the space above gives the room. */
 .railSection { --y: 44px; --words: 64px; --months: 132px; position: relative; height: 160px; margin-top: 18px; }

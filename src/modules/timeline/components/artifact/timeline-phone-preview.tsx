@@ -10,7 +10,7 @@ import styles from "./timeline-phone-preview.module.css";
 export type TimelinePhonePreviewProps = Readonly<{
   timeline: AudienceTimelineDto;
   /** The pictures, by the ids the page uses. */
-  photos?: Readonly<Record<string, M4Photo>>;
+  photos?: Readonly<Record<string, readonly M4Photo[]>>;
   className?: string;
   label?: string;
 }>;

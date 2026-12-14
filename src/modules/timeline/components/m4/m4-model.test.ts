@@ -461,7 +461,7 @@ test("the server draws the line where the browser will find it, at every width",
   const titles = ["We got engaged", "Venue booked", "Save the dates posted", "The dress", "Invitations sent", "Cake tasting", "Rehearsal dinner", "The wedding day", "Thank-you notes", "Photos"];
   for (const size of [1, 2, 3, 5, 8, 10]) for (const photos of [false, true]) for (const today of ["2026-05-20", "2025-01-01", "2030-01-01"]) {
     const rows: Item[] = titles.slice(0, size).map((title, i) => ({ id: `d${i}`, title, date: new Date(Date.UTC(2026, i * 2, 3 + i)).toISOString().slice(0, 10), state: "later" }));
-    const model = buildM4Model(dto(rows, today), { viewer: "guest", ...(photos ? { photos: { d0: photo } } : {}) });
+    const model = buildM4Model(dto(rows, today), { viewer: "guest", ...(photos ? { photos: { d0: [photo] } } : {}) });
     for (const width of [964, 1012, 1086, 1240, 1600]) {
       const layout = railLayout(model, width, today);
       const px = railPlaces(layout);
@@ -480,7 +480,7 @@ test("the server draws the line where the browser will find it, at every width",
 test("larger photo marks: eight dates clear each other from the narrowest line to the widest", () => {
   const photo = { large: "/l", small: "/s", width: 4, height: 3 };
   const rows: Item[] = Array.from({ length: 8 }, (_, i) => ({ id: `d${i}`, title: `Date number ${i}`, date: `2026-${String(i + 2).padStart(2, "0")}-10`, state: "later" as const }));
-  const model = buildM4Model(dto(rows), { viewer: "guest", photos: Object.fromEntries(rows.map((row) => [row.id, photo])) });
+  const model = buildM4Model(dto(rows), { viewer: "guest", photos: Object.fromEntries(rows.map((row) => [row.id, [photo]])) });
   for (const width of [964, 1086, 1344]) {
     const { nodes } = railLayout(model, width, "2026-07-16");
     for (let i = 1; i < nodes.length; i += 1) {
@@ -532,4 +532,72 @@ test("leaving a note out never changes what a guest sees", () => {
     const full = dto(plan, today, { presentation } as Partial<AudienceTimelineDto>);
     assert.deepEqual(buildM4Model(withNotesDue(full), { viewer: "guest" }), buildM4Model(full, { viewer: "guest" }), today);
   }
+});
+
+// ── Photo sets, looking back, and the words Play all ends on ───────────────
+
+const shot = (name: string) => ({ large: `/${name}-large`, small: `/${name}-small`, width: 1536, height: 1024 });
+
+test("a date's photos: the cover is the first, and more than one is said in words", () => {
+  const photos = { a: [shot("a0")], c: [shot("c0"), shot("c1"), shot("c2")], d: [shot("d0"), shot("d1")], zz: [shot("zz")] };
+  const m = buildM4Model(dto(plan), { viewer: "guest", photos });
+  for (const mark of m.marks) assert.equal(mark.photo, mark.photos[0] ?? null, mark.id);
+  assert.deepEqual(m.marks.map((mark) => mark.photos.length), [1, 0, 3, 2, 0]);
+  assert.equal(m.marks[2].photo?.large, "/c0-large");
+  // Coming up carries the count; the page says it only past one.
+  assert.ok(m.band.kind === "rows");
+  assert.deepEqual(m.band.rows.map((row) => [row.id, row.photoCount]), [["c", 3], ["d", 2]]);
+  const subs = Object.fromEntries(phoneRows(m, true, true).flatMap((row) => (row.kind === "row" ? [[row.mark.id, row.sub]] : [])));
+  assert.match(subs.c ?? "", /(^| · )3 photos$/);
+  assert.match(subs.d ?? "", /(^| · )2 photos$/);
+  assert.doesNotMatch(`${subs.a} ${subs.b} ${subs.e}`, /photos?/);
+  // Without photos nothing about them is said.
+  assert.ok(buildM4Model(dto(plan), { viewer: "guest" }).marks.every((mark) => mark.photo === null && mark.photos.length === 0));
+});
+
+test("looking back: only a wedding, after its day, with a photo of the day this viewer may see", () => {
+  const place = { e: { time: "14:00", place: "Beech Avenue House · Ballinvale" } };
+  const photos = { a: [shot("a0")], e: [shot("e0"), shot("e1")] };
+  const before = buildM4Model(withDetails(place, "2026-10-02"), { viewer: "guest", photos });
+  const onDay = buildM4Model(withDetails(place, "2026-10-03"), { viewer: "guest", photos });
+  assert.deepEqual([before.lookingBack, onDay.lookingBack], [null, null]);
+  for (const today of ["2026-10-04", "2027-10-03"]) for (const viewer of ["guest", "owner"] as const) {
+    const m = buildM4Model(withDetails(place, today), { viewer, photos });
+    assert.deepEqual(m.lookingBack, { names: "Rowan & Ivy", line: "Married at Beech Avenue House", date: "Saturday 3 October 2026", photo: photos.e[0], dateId: "e" }, `${viewer} ${today}`);
+    assert.equal(m.closing.words, "Married at Beech Avenue House, 3 October 2026");
+    // The count's own words are untouched.
+    assert.deepEqual([m.hero.big, m.hero.unit1, m.hero.unit2], ["Married", "at Beech Avenue House", "3 October 2026"]);
+  }
+  // No photo of the day this viewer may see: today's hero, exactly.
+  const bare = buildM4Model(withDetails(place, "2026-10-04"), { viewer: "guest", photos: { a: photos.a } });
+  assert.equal(bare.lookingBack, null);
+  assert.deepEqual(bare.hero, buildM4Model(withDetails(place, "2026-10-04"), { viewer: "guest" }).hero);
+  // No place: the count's own after-words.
+  const nowhere = buildM4Model(withDetails({}, "2026-10-04"), { viewer: "guest", photos });
+  assert.equal(nowhere.lookingBack?.line, "Married on 3 October 2026");
+  assert.equal(nowhere.closing.words, "Married on 3 October 2026");
+});
+
+test("looking back is a wedding's alone: a launch, a school year and a plain plan are as they were", () => {
+  const photos = { a: [shot("a0")], e: [shot("e0")] };
+  const kinds: Partial<AudienceTimelineDto>[] = [
+    { audienceKind: "module", presentation: { market: "launch", place: "Mill Lane" } },
+    { audienceKind: "class" },
+    { audienceKind: "module" },
+    // A wedding whose big day is not on the page counts to its last date, and has nothing to look back on.
+    { primaryDate: { label: "Wedding day", date: "2026-12-12" } },
+  ] as Partial<AudienceTimelineDto>[];
+  for (const extra of kinds) {
+    const m = buildM4Model(dto(plan, "2026-10-10", extra), { viewer: "guest", photos });
+    assert.equal(m.after, true);
+    assert.equal(m.lookingBack, null, JSON.stringify(extra));
+    assert.equal(m.closing.words, [m.hero.big, m.hero.unit1, m.hero.unit2].filter(Boolean).join(" "));
+    assert.doesNotMatch(m.closing.words, /Married/);
+  }
+});
+
+test("the words Play all ends on, before the day: the names and the count", () => {
+  const m = buildM4Model(dto(plan), { viewer: "guest" });
+  assert.deepEqual(m.closing, { names: "Rowan & Ivy", words: "79 days until the wedding day" });
+  assert.equal(buildM4Model(dto(plan, "2026-10-03"), { viewer: "guest" }).closing.words, "Today is the wedding day");
 });

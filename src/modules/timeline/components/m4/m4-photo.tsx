@@ -8,26 +8,31 @@
  * and one that will not load leaves the page as it would be without it.
  */
 
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import type { DatePhoto } from "@/modules/timeline/app/plan/[projectSlug]/_components/use-date-photos";
-import { PHOTO_ACCEPT } from "@/modules/timeline/lib/date-photo";
+import { MAX_PHOTOS_PER_DATE, PHOTO_ACCEPT } from "@/modules/timeline/lib/date-photo";
 import type { M4Mark } from "./m4-model";
-import { PHOTO_COPY, photoAlt, type M4Photo } from "./m4-photo-model";
-import { PhotoViewer } from "./m4-photo-viewer";
+import { PHOTO_COPY, photoAlt, photoCountWords, type M4Photo } from "./m4-photo-model";
+import { PhotoViewer, framesOf } from "./m4-photo-viewer";
 import m4 from "./m4.module.css";
 import styles from "./m4-photo.module.css";
 
-/** One small picture. `data-m4-photo` is where the viewer lifts it from, and puts it back. */
-export function Print({ id, photo, className = "", style, instead = null }: { id: string; photo: M4Photo; className?: string; style?: CSSProperties; instead?: ReactNode }) {
+/**
+ * One small picture. `data-m4-photo` is where the viewer lifts it from, and
+ * puts it back: only a date's cover has that place, so a second or third photo
+ * is given no `id`. `full` draws the large file, where the picture itself is large.
+ */
+export function Print({ id, photo, className = "", style, instead = null, full, alt = "" }: { id?: string; photo: M4Photo; className?: string; style?: CSSProperties; instead?: ReactNode; full?: boolean; alt?: string }) {
   const [broken, setBroken] = useState<string | null>(null);
-  if (broken === photo.small) return <>{instead}</>;
+  const src = full ? photo.large : photo.small;
+  if (broken === src) return <>{instead}</>;
   return (
     // eslint-disable-next-line @next/next/no-img-element -- already the right size, and private: it must not pass through the image optimizer's cache
     <img
       // It may have failed before this page could listen.
-      ref={(el) => { if (el?.complete && el.naturalWidth === 0 && el.currentSrc) setBroken(photo.small); }}
-      src={photo.small}
-      alt=""
+      ref={(el) => { if (el?.complete && el.naturalWidth === 0 && el.currentSrc) setBroken(src); }}
+      src={src}
+      alt={alt}
       width={photo.width}
       height={photo.height}
       loading="lazy"
@@ -36,7 +41,7 @@ export function Print({ id, photo, className = "", style, instead = null }: { id
       data-m4-photo={id}
       className={`${styles.print} ${className}`}
       style={style}
-      onError={() => setBroken(photo.small)}
+      onError={() => setBroken(src)}
     />
   );
 }
@@ -115,40 +120,75 @@ function PictureIcon() {
   );
 }
 
-/** The photo at the head of the owner's card: add one, see it large, change it, or delete it. */
+/**
+ * The photos at the head of the owner's card. None: a place to add one. One:
+ * the picture itself, as large as the card allows. Two or three: a strip in
+ * their order, the cover first, each with its way earlier or later and its
+ * own way off, and the place the next one goes while there is room.
+ *
+ * One thing happens to a date's photos at a time, so while one is being
+ * added, moved or deleted the other buttons wait. A photo that does not save
+ * leaves on its own; the others stay where they are.
+ */
 export function CardPhoto({ id, title, when, detail, photo }: { id: string; title: string; when: string; detail: string | null; photo: DatePhoto }) {
-  const { value, saved, busy, problem } = photo;
-  const [large, setLarge] = useState(false);
-  const [asking, setAsking] = useState(false);
+  const { photos, busy, problem } = photo;
+  const [largeId, setLargeId] = useState<string | null>(null);
+  const [asking, setAsking] = useState<string | null>(null);
   const [said, setSaid] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
-  const had = useRef(saved);
+  const saved = photos.filter((one) => one.state !== "arriving");
+  const had = useRef(saved.length);
+  // While something is saving nothing else may start, but the buttons keep their places.
+  const [could, setCould] = useState({ add: photo.canAdd, move: photo.canMove });
+  if ((photo.canAdd && !could.add) || (photo.canMove && !could.move)) setCould({ add: could.add || photo.canAdd, move: could.move || photo.canMove });
+  const room = photos.length < MAX_PHOTOS_PER_DATE && (photo.canAdd || (busy !== null && could.add));
+  const moves = saved.length > 1 && (photo.canMove || (busy !== null && could.move));
 
   // Adding and deleting swap the button that was pressed for another, so the keyboard is handed on.
   useEffect(() => {
-    if (had.current === saved) return;
-    had.current = saved;
-    setSaid(saved ? PHOTO_COPY.added : PHOTO_COPY.removed);
+    if (had.current === saved.length) return;
+    setSaid(saved.length > had.current ? PHOTO_COPY.added : PHOTO_COPY.removed);
+    had.current = saved.length;
     const lost = !document.activeElement || document.activeElement === document.body;
     if (lost) boxRef.current?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
-  }, [saved]);
+  }, [saved.length]);
   useEffect(() => {
     if (asking) boxRef.current?.querySelector<HTMLElement>("[data-keep-photo]")?.focus({ preventScroll: true });
   }, [asking]);
+  // A photo that moves takes the keyboard with it: the same button if it still has one, else its other.
+  const moved = useRef<Readonly<{ key: string; by: -1 | 1 }> | null>(null);
+  const order = photos.map((one) => one.key).join("|");
+  useLayoutEffect(() => {
+    const went = moved.current;
+    if (!went) return;
+    moved.current = null;
+    const tile = boxRef.current?.querySelector<HTMLElement>(`[data-photo-key="${CSS.escape(went.key)}"]`);
+    (tile?.querySelector<HTMLElement>(`[data-move="${went.by}"]`) ?? tile?.querySelector<HTMLElement>("[data-move]") ?? tile?.querySelector<HTMLElement>("button"))?.focus({ preventScroll: true });
+  }, [order]);
 
-  if (!value && !photo.canAdd) return null;
+  if (photos.length === 0 && !photo.canAdd) return null;
   const adding = busy?.kind === "adding";
   const choose = () => { if (!busy) fileRef.current?.click(); };
   const keep = () => {
-    setAsking(false);
-    requestAnimationFrame(() => boxRef.current?.querySelector<HTMLElement>("[data-remove-photo]")?.focus({ preventScroll: true }));
+    const key = asking;
+    setAsking(null);
+    requestAnimationFrame(() => (boxRef.current?.querySelector<HTMLElement>(`[data-remove-photo="${CSS.escape(key ?? "")}"]`) ?? boxRef.current?.querySelector<HTMLElement>("[data-remove-photo]"))?.focus({ preventScroll: true }));
   };
   const onAskKey = (event: KeyboardEvent) => {
     if (event.key !== "Escape") return;
     event.preventDefault();
     keep();
   };
+  const move = (key: string, by: -1 | 1) => {
+    if (busy) return;
+    moved.current = { key, by };
+    void photo.move(key, by).then((ok) => { if (ok) setSaid(by < 0 ? PHOTO_COPY.movedEarlier : PHOTO_COPY.movedLater); });
+  };
+  const frames = framesOf({ id, title, when, detail }, photos);
+  const frameId = (index: number) => (index === 0 ? id : `${id}/${index}`);
+  const one = photos.length === 1 ? photos[0] : null;
+  const asked = asking ? photos.find((each) => each.key === asking) : undefined;
 
   return (
     <div ref={boxRef} className={styles.card}>
@@ -158,7 +198,7 @@ export function CardPhoto({ id, title, when, detail, photo }: { id: string; titl
         accept={PHOTO_ACCEPT}
         hidden
         tabIndex={-1}
-        aria-label={value ? PHOTO_COPY.replace : PHOTO_COPY.add}
+        aria-label={PHOTO_COPY.add}
         onChange={(event) => {
           const file = event.target.files?.[0];
           // The same file can then be chosen twice running.
@@ -166,33 +206,67 @@ export function CardPhoto({ id, title, when, detail, photo }: { id: string; titl
           if (file) photo.add(file);
         }}
       />
-      {value ? (
-        <button type="button" className={styles.picture} aria-label={`Open the photo for ${title}`} aria-haspopup="dialog" onClick={() => setLarge(true)}>
-          <Print key={value.small} id={id} photo={value} className={styles.cover} instead={<span className={styles.missing}>{PHOTO_COPY.broken}</span>} />
+      {one ? (
+        <button type="button" className={styles.picture} aria-label={`Open the photo for ${title}`} aria-haspopup="dialog" onClick={() => setLargeId(id)}>
+          <Print key={one.small} id={id} photo={one} className={styles.cover} instead={<span className={styles.missing}>{PHOTO_COPY.broken}</span>} />
         </button>
+      ) : photos.length > 1 ? (
+        <ul className={styles.strip} aria-label={`${photoCountWords(photos.length)} for ${title}, in order`}>
+          {photos.map((each, index) => {
+            const settled = each.state === "saved";
+            const at = saved.indexOf(each);
+            return (
+              <li key={each.key} data-photo-key={each.key} data-state={each.state} data-asked={asking === each.key ? "" : undefined}>
+                <button type="button" className={`${styles.picture} ${styles.tile}`} aria-label={`Open photo ${index + 1} of ${photos.length} for ${title}${index === 0 ? ", the cover" : ""}`} aria-haspopup="dialog" onClick={() => setLargeId(frameId(index))}>
+                  <Print key={each.small} id={index === 0 ? id : undefined} photo={each} instead={<span className={styles.missing} />} />
+                </button>
+                {photo.canRemove && settled ? (
+                  <button type="button" className={styles.tileOff} data-remove-photo={each.key} aria-label={`${PHOTO_COPY.remove} ${index + 1}`} aria-disabled={busy ? true : undefined} onClick={() => { if (!busy) setAsking(each.key); }}>
+                    <span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12" /><path d="M18 6L6 18" /></svg></span>
+                  </button>
+                ) : null}
+                <div className={styles.tileBar}>
+                  {index === 0 ? <span className={styles.tileCover}>{PHOTO_COPY.cover}</span> : moves && at > 0 ? (
+                    <button type="button" className={styles.tileMove} data-move="-1" aria-label={`${PHOTO_COPY.moveEarlier}: photo ${index + 1}`} aria-disabled={busy ? true : undefined} onClick={() => move(each.key, -1)}><MoveIcon back /></button>
+                  ) : <span />}
+                  {moves && at > -1 && at < saved.length - 1 ? (
+                    <button type="button" className={styles.tileMove} data-move="1" aria-label={`${PHOTO_COPY.moveLater}: photo ${index + 1}`} aria-disabled={busy ? true : undefined} onClick={() => move(each.key, 1)}><MoveIcon /></button>
+                  ) : null}
+                </div>
+              </li>
+            );
+          })}
+          {room ? (
+            <li>
+              <button type="button" className={`${styles.add} ${styles.addTile}`} aria-disabled={busy ? true : undefined} onClick={choose}><PictureIcon />{PHOTO_COPY.add}</button>
+            </li>
+          ) : null}
+        </ul>
       ) : (
         <button type="button" className={styles.add} aria-disabled={busy ? true : undefined} onClick={choose}>
           <PictureIcon />{adding ? `${PHOTO_COPY.adding}…` : PHOTO_COPY.add}
         </button>
       )}
-      {adding && value ? (
+      {adding && photos.length > 0 ? (
         <div className={styles.progress}>
           <span>{PHOTO_COPY.adding}</span>
           <span className={styles.track} role="progressbar" aria-label={PHOTO_COPY.adding} aria-valuemin={0} aria-valuemax={100} aria-valuenow={busy.percent}>
             <span style={{ transform: `scaleX(${busy.percent / 100})` }} />
           </span>
         </div>
-      ) : value && asking ? (
+      ) : asked ? (
         <div className={styles.bar} role="group" aria-label={PHOTO_COPY.confirm} onKeyDown={onAskKey}>
           <span className={styles.ask}>{busy ? PHOTO_COPY.removing : PHOTO_COPY.confirm}</span>
-          <button type="button" className={`${styles.quiet} ${styles.yes}`} aria-disabled={busy ? true : undefined} onClick={() => { if (!busy) void photo.remove().then(() => setAsking(false)); }}>{PHOTO_COPY.confirmYes}</button>
+          <button type="button" className={`${styles.quiet} ${styles.yes}`} aria-disabled={busy ? true : undefined} onClick={() => { if (!busy) void photo.remove(asked.key).then(() => setAsking(null)); }}>{PHOTO_COPY.confirmYes}</button>
           <button type="button" data-keep-photo="" className={styles.quiet} aria-disabled={busy ? true : undefined} onClick={() => { if (!busy) keep(); }}>{PHOTO_COPY.confirmNo}</button>
         </div>
-      ) : value && (photo.canAdd || photo.canRemove) ? (
+      ) : one && (room || (photo.canRemove && one.state === "saved")) ? (
         <div className={styles.bar}>
-          {photo.canAdd ? <button type="button" className={styles.quiet} onClick={choose}>{PHOTO_COPY.replace}</button> : null}
-          {photo.canRemove ? <button type="button" data-remove-photo="" className={styles.quiet} onClick={() => setAsking(true)}>{PHOTO_COPY.remove}</button> : null}
+          {room ? <button type="button" className={styles.quiet} aria-disabled={busy ? true : undefined} onClick={choose}>{PHOTO_COPY.add}</button> : null}
+          {photo.canRemove && one.state === "saved" ? <button type="button" data-remove-photo={one.key} className={styles.quiet} aria-disabled={busy ? true : undefined} onClick={() => { if (!busy) setAsking(one.key); }}>{PHOTO_COPY.remove}</button> : null}
         </div>
+      ) : photos.length > 1 ? (
+        <p className={styles.count}>{photoCountWords(photos.length)}{photos.length >= MAX_PHOTOS_PER_DATE && could.add ? `. ${PHOTO_COPY.full}` : ""}</p>
       ) : null}
       {problem ? (
         <p role="alert" className={styles.problem}>
@@ -201,7 +275,11 @@ export function CardPhoto({ id, title, when, detail, photo }: { id: string; titl
         </p>
       ) : null}
       <span className={m4.sr} role="status">{said}</span>
-      {large && value ? <PhotoViewer photos={[{ id, title, when, detail, photo: value }]} openId={id} onClose={() => setLarge(false)} /> : null}
+      {largeId && frames.some((frame) => frame.id === largeId) ? <PhotoViewer photos={frames} openId={largeId} onMove={frames.length > 1 ? setLargeId : undefined} onClose={() => setLargeId(null)} /> : null}
     </div>
   );
+}
+
+function MoveIcon({ back }: { back?: boolean }) {
+  return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={back ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} /></svg>;
 }
