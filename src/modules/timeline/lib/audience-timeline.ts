@@ -1,6 +1,6 @@
 import { validateMaster3Presentation, validateMaster3ItemPresentation, type Master3Presentation, type Master3ItemPresentation } from './master3-presentation';
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { validateGuestDatePhoto, type GuestDatePhoto } from "./date-photo";
+import { validateGuestDatePhoto, validateGuestDatePhotoSet, type GuestDatePhoto, type GuestDatePhotoSet } from "./date-photo";
 
 export const AUDIENCE_TIMELINE_DTO_VERSION = 1 as const;
 export const AUDIENCE_KINDS = ["class", "module", "couple"] as const;
@@ -21,8 +21,13 @@ export type AudienceTimelineItemDto = Readonly<{
   title: string;
   date?: string;
   state: AudienceItemState;
-  /** Present only when this date has a photo. Says its size and nothing about where it is kept. */
+  /**
+   * Present only when this date has a photo: its cover, for readers that know
+   * one photo. Says its size and nothing about where it is kept.
+   */
   photo?: GuestDatePhoto;
+  /** Every photo of the date in order, cover first. Present whenever `photo` is, from servers that know sets. */
+  photos?: GuestDatePhotoSet;
 }>;
 
 export type AudienceTimelineSectionDto = Readonly<{
@@ -60,7 +65,7 @@ const TOP_LEVEL_KEYS = new Set([
 ]);
 const PRIMARY_DATE_KEYS = new Set(["label", "date"]);
 const SECTION_KEYS = new Set(["state", "label", "items"]);
-const ITEM_KEYS = new Set(["publicId", "title", "date", "state", "presentation", "photo"]);
+const ITEM_KEYS = new Set(["publicId", "title", "date", "state", "presentation", "photo", "photos"]);
 const FORBIDDEN_KEYS = new Set([
   "workspaceId",
   "workspaceSlug",
@@ -221,7 +226,7 @@ export function validateAudienceTimelineDto(value: unknown): AudienceTimelineDto
         const path = `timeline.sections[${sectionIndex}].items[${itemIndex}]`;
         if (!isRecord(item)) throw new TypeError(`${path} must be an object`);
         exactKeys(item, ITEM_KEYS, path);
-        const mapped: { publicId: string; title: string; date?: string; state: AudienceItemState; presentation?: Master3ItemPresentation; photo?: GuestDatePhoto } = {
+        const mapped: { publicId: string; title: string; date?: string; state: AudienceItemState; presentation?: Master3ItemPresentation; photo?: GuestDatePhoto; photos?: GuestDatePhotoSet } = {
           publicId: requiredString(item.publicId, `${path}.publicId`, 80),
           title: requiredString(item.title, `${path}.title`, 180),
           state: itemState(item.state, `${path}.state`),
@@ -230,6 +235,7 @@ export function validateAudienceTimelineDto(value: unknown): AudienceTimelineDto
         if (item.date !== undefined) mapped.date = calendarDate(item.date, `${path}.date`);
         if(item.presentation !== undefined) mapped.presentation=validateMaster3ItemPresentation(item.presentation);
         if (item.photo !== undefined) mapped.photo = validateGuestDatePhoto(item.photo, `${path}.photo`);
+        if (item.photos !== undefined) mapped.photos = validateGuestDatePhotoSet(item.photos, mapped.photo, `${path}.photos`);
         return mapped;
       }),
     };
