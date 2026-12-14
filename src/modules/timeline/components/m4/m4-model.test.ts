@@ -495,3 +495,15 @@ test("larger photo marks: eight dates clear each other from the narrowest line t
   const { nodes } = railLayout(buildM4Model(dto(rows), { viewer: "guest" }), 1086, "2026-07-16");
   assert.deepEqual([nodes[0]!.x, nodes.at(-1)!.x], [14, 1072]);
 });
+
+test("dates that went by unticked are never called done", () => {
+  const line = (done: boolean) => {
+    const m = buildM4Model(dto([
+      { id: "a", title: "Venue booked", date: "2026-03-14", state: done ? "covered" : "next" },
+      { id: "z", title: "The big day", date: "2026-09-18", state: "later" },
+    ]), { viewer: "owner" });
+    return m.band.kind === "doneLine" ? m.band.line : "";
+  };
+  assert.match(line(false), /has passed\.$/);
+  assert.match(line(true), /is done\.$/);
+});

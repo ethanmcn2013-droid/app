@@ -87,9 +87,9 @@ Source: `design-refs/timeline-master-4` (M4-Core, M4-System, m4.css). Master 4 r
 - On the line the dot becomes a 44px round picture, and the words and months stand further off (`data-photos`). The ring is its state, 2px off: done and passed grey, next violet with the pulse, the final ink with a small flag. With a fine pointer the picture is held up over its mark; nothing depends on that.
 - On the phone the list keeps the state dot. A date to come has a 60px print on the right; one behind us is a 3:2 picture with "7 months ago". While folded, the earlier ones are one row of square prints; past four, three and a tile that opens the rest.
 - `M4Photo.width` and `height` hold every space before a picture loads. A small one that will not load leaves the plain dot and row; in the folded row it leaves a quiet square.
-- Small crops sit 35% down, where faces are. `FOCUS_Y` in `m4-photo-model.ts` and `.print` must agree, or the lift jumps.
+- Small crops sit 22% down, where faces are. `FOCUS_Y` in `m4-photo-model.ts` and `.print` must agree, or the lift jumps.
 - `PhotoViewer` is a native modal dialog, dark in both themes. It lifts from the largest copy in sight (380ms) and goes back to it (240ms). Close button, Escape, a press outside, or a drag up or down put it down; sideways or the arrows go along the line. Reduced motion: no movement at all.
-- The owner's card leads with the photo: Add a photo, then Replace and Remove photo ("Delete this photo for good?"). It shows as soon as it is chosen and goes back if it does not save; with the card closed, a message says so.
+- The owner's card leads with the photo: Add a photo, then Replace and Remove photo ("Delete this photo for good?"). On a wide screen at least 840px tall the whole 3:2 picture shows; 9:4 below that, 3:1 below 760px. A date that has passed shows "Already done" on the card itself, not under the fold. It shows as soon as it is chosen and goes back if it does not save; with the card closed, a message says so.
 - Review: files from `public/demo/mara-finn`; changes stay on the screen. `?say=photo-slow`, `photo-failed`, `photo-large` ask for how the next one goes.
 - The count of dates done is the owner's alone. Guests see neither the bar nor any count of what is behind.
 

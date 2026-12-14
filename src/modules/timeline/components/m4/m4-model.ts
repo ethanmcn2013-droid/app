@@ -490,7 +490,8 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
   const doneLine = kBefore === 0
     ? `${fin ? fin.title : "The plan"} is the only ${noun.one}.`
     : !isOwner ? `${cap(unitNoun)} is next.`
-    : calAll
+    // A day that went by unticked has passed; only a ticked one is done.
+    : calAll || counts.passed > 0
       ? kBefore === 1 ? `The date before ${unitNoun} has passed.` : `All ${kBefore} dates before ${unitNoun} have passed.`
       : kBefore === 1 ? `The ${noun.one} before ${unitNoun} is done.` : `All ${kBefore} ${noun.many} before ${unitNoun} are done.`;
 
