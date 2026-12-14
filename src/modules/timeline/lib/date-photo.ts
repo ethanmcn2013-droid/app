@@ -36,6 +36,9 @@ export const PHOTO_ACCEPT = "image/jpeg,image/png,image/webp";
 export const PHOTO_TOO_LARGE = `That photo is too large. Try one under ${formatUploadLimit(MAX_PHOTO_BYTES)}.`;
 export const PHOTO_WRONG_TYPE = "Use a JPEG, PNG or WebP photo.";
 export const PHOTO_NOT_SAVED = "That photo did not save. Try again.";
+export const PHOTO_BUSY = "Other photos are still saving. Try again in a moment.";
+export const PHOTO_NO_ROOM = "This timeline has all the photos it can hold. Remove one to add another.";
+export const PHOTO_NOT_PROVED = "Guests can see this date, and your access to its project could not be confirmed. Try again in a moment.";
 
 /** POST a form here to add or replace a photo. DELETE `{ photoId }` to remove it. */
 export const OWNER_PHOTOS_ENDPOINT = "/api/timeline/photos";

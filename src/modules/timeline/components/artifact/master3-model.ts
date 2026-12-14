@@ -169,7 +169,9 @@ export function buildMaster3Model(dto: Input, options: {
     if (postFinalReminder) addReminder(day(item.date!), item.publicId, "post-final", 7);
     else if (item.presentation.forYou) addReminder(day(item.date!), item.publicId, "for-you", 7);
   }
-  if (final && !weddingAfterFinal) for (const daysBefore of [30, 7, 1]) addReminder(day(final.date), final.publicId, "final", daysBefore);
+  // As the server sends them: a wedding or an opening counts down to its own day, never to the last date that is left.
+  const namesItsDay = dto.audienceKind === "couple" || p.market === "wedding" || p.market === "launch";
+  if (final && !weddingAfterFinal && (flagged || dto.primaryDate || !namesItsDay)) for (const daysBefore of [30, 7, 1]) addReminder(day(final.date), final.publicId, "final", daysBefore);
   reminders.sort((a, b) => a.date.localeCompare(b.date));
   return { title: master3TimelineTitle(dto), presentation: p, today: dto.today, milestones, undated, final, next, postFinal, hero,
     noDates, after, onDay, dayBefore, duringNow,

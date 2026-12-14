@@ -10,7 +10,7 @@
  * display: none, so only the one on screen takes focus.
  */
 
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { isDemoMode } from "@/lib/access-mode";
 import { buildTimelineProjectHref } from "@/modules/timeline/lib/project-switcher-model";
@@ -334,7 +334,7 @@ export function M4FirstDateChips({ chips, busy, failed, entering, onAdd, onDismi
  * A Project with no plan yet: the same question on its own. Saying the day
  * makes the plan, and the reader lands in it with the count arriving.
  */
-export function M4FirstDatePage({ workspaceSlug, projectName, variant, today, initialDate, workspaceId, planningPeriodId }: {
+export function M4FirstDatePage({ workspaceSlug, projectName, variant, today, initialDate, workspaceId, planningPeriodId, below }: {
   workspaceSlug: string;
   projectName: string;
   variant: M4Variant;
@@ -342,6 +342,8 @@ export function M4FirstDatePage({ workspaceSlug, projectName, variant, today, in
   initialDate?: string | null;
   workspaceId?: string;
   planningPeriodId?: string;
+  /** Anything else the project still needs from its owner. */
+  below?: ReactNode;
 }) {
   const router = useRouter();
   const say = useSayTheDay({
@@ -369,6 +371,7 @@ export function M4FirstDatePage({ workspaceSlug, projectName, variant, today, in
         ) : (
           <M4FirstDateForm say={say} variant={variant} today={today} />
         )}
+        {below}
       </div>
     </div>
   );

@@ -77,12 +77,18 @@ export function PhotoPeek({ id, photo, x, width, caption }: { id: string; photo:
   );
 }
 
-/** The pictures behind a fold, or after the day: small squares, each one to pick up. */
-export function Prints({ marks, label, onOpen }: { marks: readonly M4Mark[]; label: string; onOpen?: (id: string) => void }) {
-  const shown = marks.filter((mark) => mark.photo);
-  if (shown.length === 0) return null;
+/**
+ * The pictures behind a fold: one row of them, each one to pick up, and never
+ * a gap where one is missing. Past four, three and a tile that opens the rest.
+ */
+export function Prints({ marks, label, onOpen, onRest }: { marks: readonly M4Mark[]; label: string; onOpen?: (id: string) => void; /** Left out, the tile opens the fourth, and the viewer goes on from there. */ onRest?: () => void }) {
+  const all = marks.filter((mark) => mark.photo);
+  if (all.length === 0) return null;
+  const more = onRest ?? (onOpen ? () => onOpen(all[3].id) : null);
+  const shown = all.length > 4 && more ? all.slice(0, 3) : all;
+  const rest = all.length - shown.length;
   return (
-    <ul className={styles.prints} aria-label={label}>
+    <ul className={styles.prints} data-count={Math.min(4, all.length)} aria-label={label}>
       {shown.map((mark) => (
         <li key={mark.id}>
           {onOpen ? (
@@ -92,6 +98,11 @@ export function Prints({ marks, label, onOpen }: { marks: readonly M4Mark[]; lab
           ) : <Print id={mark.id} photo={mark.photo!} className={styles.square} />}
         </li>
       ))}
+      {rest > 0 && more ? (
+        <li>
+          <button type="button" className={`${styles.printBtn} ${styles.square} ${styles.rest}`} aria-label={`Show ${rest} more ${rest === 1 ? "photo" : "photos"}`} onClick={more}>+{rest}</button>
+        </li>
+      ) : null}
     </ul>
   );
 }

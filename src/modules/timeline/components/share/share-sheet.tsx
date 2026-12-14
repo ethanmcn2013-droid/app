@@ -15,7 +15,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 import { Sheet } from "@/components/app/portfolio/timeline-ui";
 import { TIMELINE_PUBLIC_ORIGIN } from "@/lib/product-urls";
 import { formatLongDay } from "@/lib/projects/project-portfolio-scale";
-import { CARD_COPY } from "@/modules/timeline/components/m4/m4-date-card-model";
+import { CARD_COPY, type BigDayLoss } from "@/modules/timeline/components/m4/m4-date-card-model";
 import cardStyles from "@/modules/timeline/components/m4/m4-date-card.module.css";
 import m4 from "@/modules/timeline/components/m4/m4.module.css";
 import { countLine, differenceLine, differencesLine, newLinkLine, SHARE_COPY, type ShareRow } from "./share-model";
@@ -33,6 +33,10 @@ export type ShareDates = Readonly<{
   set: (id: string, visible: boolean) => Promise<boolean>;
   /** Resolves once no switch is still saving: true when every one of them saved. */
   settled: () => Promise<boolean>;
+  /** The date everyone is counting to, and what to say before guests stop seeing it. Null when no date here is it. */
+  bigDay: Readonly<{ id: string; loss: BigDayLoss }> | null;
+  /** Why the last switch did not save: the server's own reason, or the plain line given. */
+  refusal: (plain: string) => string;
   /** Open "Add a date"; null when dates cannot be added. */
   onAdd: (() => void) | null;
 }>;
@@ -54,10 +58,27 @@ function Tick() {
 function DateSwitches({ dates, shared }: { dates: ShareDates; shared: boolean }) {
   const id = useId();
   const [failed, setFailed] = useState<Readonly<Record<string, string>>>({});
+  const [asking, setAsking] = useState(false);
+  const askRef = useRef<HTMLDivElement>(null);
+  const bigDay = dates.bigDay;
+  useEffect(() => {
+    if (!asking) return;
+    askRef.current?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+    askRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [asking]);
+  const answered = () => {
+    const back = askRef.current?.parentElement?.querySelector<HTMLElement>("input");
+    setAsking(false);
+    requestAnimationFrame(() => back?.focus({ preventScroll: true }));
+  };
+  const press = (row: ShareRow, visible: boolean) => {
+    if (!visible && bigDay?.id === row.id) setAsking(true);
+    else void change(row, visible);
+  };
   const change = async (row: ShareRow, visible: boolean) => {
     const say = (message: string) => setFailed((all) => ({ ...all, [row.id]: message }));
     say("");
-    if (!(await dates.set(row.id, visible))) say(!shared ? CARD_COPY.notSaved : visible ? CARD_COPY.stillHidden : CARD_COPY.stillShown);
+    if (!(await dates.set(row.id, visible))) say(dates.refusal(!shared ? CARD_COPY.notSaved : visible ? CARD_COPY.stillHidden : CARD_COPY.stillShown));
   };
   return (
     <div role="group" aria-labelledby={`${id}-who`}>
@@ -74,9 +95,29 @@ function DateSwitches({ dates, shared }: { dates: ShareDates; shared: boolean })
               role="switch"
               checked={row.visible}
               disabled={!row.visible && !dates.canShow}
-              onChange={(event) => void change(row, event.target.checked)}
+              onChange={(event) => press(row, event.target.checked)}
             />
           </label>
+          {asking && bigDay?.id === row.id && row.visible ? (
+            <div
+              ref={askRef}
+              data-armed=""
+              role="group"
+              aria-labelledby={`${id}-big`}
+              className={styles.rowAsk}
+              onKeyDown={(event) => {
+                if (event.key !== "Escape") return;
+                event.preventDefault();
+                answered();
+              }}
+            >
+              <p id={`${id}-big`} className={styles.ask}>{bigDay.loss.text}</p>
+              <div className={styles.pair}>
+                <button type="button" className={`${m4.btnOutline} ${styles.half}`} onClick={answered}>{bigDay.loss.keep}</button>
+                <button type="button" className={`${m4.btnSolid} ${styles.half}`} aria-describedby={`${id}-big`} onClick={() => { answered(); void change(row, false); }}>{bigDay.loss.act}</button>
+              </div>
+            </div>
+          ) : null}
           {failed[row.id] ? <p role="alert" className={styles.rowProblem}>{failed[row.id]}</p> : null}
         </div>
       ))}

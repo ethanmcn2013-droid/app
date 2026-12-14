@@ -9,7 +9,7 @@ import type { Master3ItemPresentation } from "@/modules/timeline/lib/master3-pre
 import { MILESTONE_STATE_LABELS } from "@/modules/timeline/lib/vocabulary";
 import type { EffectiveNode } from "@/modules/timeline/server/db/timeline-queries";
 import { formatLongDay } from "@/lib/projects/project-portfolio-scale";
-import { parseDay } from "./m4-model";
+import { bigDayNoun, buildM4Model, m4VariantOf, parseDay } from "./m4-model";
 
 export const CARD_COPY = {
   add: "Add a date",
@@ -83,8 +83,10 @@ export function ownerTimelineDto(
 ): AudienceTimelineDto {
   const shown = nodes.filter((node) => !node.hidden).sort((a, b) => a.sortOrder - b.sortOrder);
   const dated = shown.flatMap((node) => (node.targetDate ? [node.targetDate] : [])).sort();
+  // A day the owner named as the last one and has since taken off is still the day: no other date becomes it.
+  const named = nodes.find((node) => items[node.id]?.final && node.targetDate);
   const carrier = bigDay?.rowId ? shown.find((node) => node.id === bigDay.rowId && going(node)) : undefined;
-  const day = bigDay ? (carrier?.targetDate ?? bigDay.targetDate) : (dated.at(-1) ?? null);
+  const day = bigDay ? (carrier?.targetDate ?? bigDay.targetDate) : ((named && !going(named) ? named.targetDate : dated.at(-1)) ?? null);
   const { primaryDate, ...rest } = base;
   return {
     ...rest,
@@ -107,14 +109,85 @@ export function ownerTimelineDto(
   };
 }
 
-/** The same plan with only the dates a guest is shown, for "Preview as a guest". */
-export function guestTimelineDto(owner: AudienceTimelineDto, visibleIds: ReadonlySet<string>): AudienceTimelineDto {
+/**
+ * The row that is the big day: the one the owner named as the last date, else
+ * the one that carries the Project's. Null when no row on the line is it.
+ */
+export function bigDayIdOf(nodes: readonly EffectiveNode[], items: Readonly<Record<string, Master3ItemPresentation>>, bigDay: CardBigDay | null): string | null {
+  const on = (node: EffectiveNode) => going(node) && Boolean(node.targetDate);
+  return nodes.find((node) => items[node.id]?.final && on(node))?.id ?? nodes.find((node) => node.id === bigDay?.rowId && on(node))?.id ?? null;
+}
+
+/** The plan has never said which date is its big day, so none of them is called that. */
+export function namesNoBigDay(nodes: readonly EffectiveNode[], items: Readonly<Record<string, Master3ItemPresentation>>, bigDay: CardBigDay | null): boolean {
+  return bigDay === null && !nodes.some((node) => items[node.id]?.final);
+}
+
+/**
+ * The same plan with only the dates a guest is shown, for "Preview as a guest".
+ * The main date goes with the big day's own row (`bigDayId`), as it does on the
+ * shared page: another date on the same day does not keep it.
+ */
+export function guestTimelineDto(owner: AudienceTimelineDto, visibleIds: ReadonlySet<string>, bigDayId?: string | null): AudienceTimelineDto {
   const sections = owner.sections
     .map((section) => ({ ...section, items: section.items.filter((item) => visibleIds.has(item.publicId)) }))
     .filter((section) => section.items.length > 0);
   const { primaryDate, ...rest } = owner;
-  const kept = primaryDate && sections.some((section) => section.items.some((item) => item.date === primaryDate.date));
+  const kept = primaryDate && (bigDayId ? visibleIds.has(bigDayId) : true) && sections.some((section) => section.items.some((item) => item.date === primaryDate.date));
   return { ...rest, ...(kept ? { primaryDate } : {}), sections };
+}
+
+/** What happens to the count when the big day is hidden or taken off, said before it happens. */
+export type BigDayLoss = Readonly<{ text: string; keep: string; act: string }>;
+
+export function bigDayLoss({ how, owner, bigDayId, visibleIds, shared }: {
+  how: "hide" | "remove";
+  owner: AudienceTimelineDto;
+  bigDayId: string;
+  visibleIds: ReadonlySet<string>;
+  shared: boolean;
+}): BigDayLoss {
+  const variant = m4VariantOf(owner);
+  const sections = owner.sections.map((section) => ({ ...section, items: section.items.filter((item) => item.publicId !== bigDayId) }));
+  const title = owner.sections.flatMap((section) => section.items).find((item) => item.publicId === bigDayId)?.title ?? "";
+  const noun = bigDayNoun(variant, title);
+  const left = new Set([...visibleIds].filter((id) => id !== bigDayId));
+  /** What a page without it counts to: a date, or nothing. */
+  const countsTo = (dto: AudienceTimelineDto, viewer: "owner" | "guest") => {
+    const model = buildM4Model(dto, { viewer });
+    const mark = model.marks[model.finalIndex];
+    return { empty: model.empty, mark: mark && !model.after ? `${mark.title} on ${formatLongDay(mark.date, owner.today)}` : null };
+  };
+  const { primaryDate: _day, ...rest } = owner;
+  void _day;
+  const guests = countsTo(guestTimelineDto({ ...rest, sections }, left, null), "guest");
+  const page = shared ? "Their page" : "Once you share, their page";
+  const theirs = guests.empty ? `${page} will have no dates on it.` : guests.mark ? `${page} will count down to ${guests.mark} instead.` : `${page} will have no countdown.`;
+  // The server sends these for a wedding or an opening only while its own day is on the page.
+  const emails = shared && (variant === "wedding" || variant === "launch") ? " Their reminder emails for the day stop too." : "";
+  if (how === "hide") return { text: `Guests won’t see ${noun}. ${theirs}${emails}`, keep: "Keep it shown", act: "Hide it" };
+  const yours = countsTo({ ...owner, sections }, "owner");
+  const seen = shared && visibleIds.has(bigDayId);
+  const both = seen && yours.mark !== null && yours.mark === guests.mark;
+  const mine = yours.mark ? `${both ? "Your count and theirs" : "Your count"} will run to ${yours.mark} instead.` : "Your timeline will have no countdown.";
+  return {
+    text: `This takes ${noun} off your timeline${seen ? " and off the page guests see" : ""}. ${mine}${seen && !both ? ` ${theirs}` : ""}${seen ? emails : ""}`,
+    keep: "Keep it",
+    act: "Remove it",
+  };
+}
+
+const RETRYABLE = /\b(try again|check your connection)\b/i;
+/**
+ * A save that did not go through, in words that help. A dropped connection gets
+ * the plain line and Try again. Anything the server refused for a reason of its
+ * own says that reason, with what still stands after it, and Try again only
+ * where trying again could work.
+ */
+export function refusalOf(reason: string | null, plain: string): Readonly<{ message: string; retry: boolean }> {
+  if (!reason || /check your connection/i.test(reason)) return { message: plain, retry: true };
+  const stands = plain.startsWith(`${CARD_COPY.notSaved} `) && plain !== CARD_COPY.failed ? plain.slice(CARD_COPY.notSaved.length) : "";
+  return { message: `${reason.replace(/\s+$/, "")}${stands}`, retry: RETRYABLE.test(reason) && !/\breload\b/i.test(reason) };
 }
 
 export type OffTheLine = Readonly<{ id: string; title: string; date: string | null }>;
@@ -160,32 +233,66 @@ export function tasksDateNote(
   return node.driftDetected ? { text: `Tasks moved this to ${day}.`, choose: true } : { text: `Tasks has ${day}.`, choose: false };
 }
 
-/** `right`: it sits in the right half of the page, so a toast goes to the left. */
-export type CardPlace = Readonly<{ left: number; top: number; notch: number; above: boolean; right: boolean }>;
+/**
+ * `right`: it sits in the right half of the page, so a toast goes to the left.
+ * `beside`: it stands next to its mark, on this side, and `notch` runs down it.
+ */
+export type CardPlace = Readonly<{ left: number; top: number; notch: number; above: boolean; right: boolean; beside?: "left" | "right"; /** Its mark is off the screen, so it points at nothing. */ loose?: boolean }>;
+export type CardSide = "below" | "above" | "beside";
+
+export const cardSideOf = (place: CardPlace): CardSide => (place.beside ? "beside" : place.above ? "above" : "below");
+
+/** How tall the card may be where it stands, so its buttons are always on screen. What does not fit scrolls inside it. */
+export function cardRoom(side: CardSide, anchor: Readonly<{ top: number; bottom: number }>, view: Readonly<{ top: number; bottom: number }>, gap = 12): number {
+  const room = side === "below" ? view.bottom - anchor.bottom - gap : side === "above" ? anchor.top - gap - view.top : view.bottom - view.top;
+  return Math.max(240, Math.floor(room));
+}
 
 /**
  * Where the card goes, in the page's own pixels. Under the thing it belongs
- * to, kept inside the page's margins, and above it only when the screen has
- * no room below and has it above.
+ * to, kept inside the page's margins; above it when the screen has no room
+ * below and has it above; beside it when neither has. It is always wholly on
+ * the part of the page that is on screen, so opening one never moves the page.
  */
 export function placeCard(input: {
   /** The anchor's middle, top and bottom, from the page's top left. */
-  anchor: Readonly<{ x: number; top: number; bottom: number }>;
+  anchor: Readonly<{ x: number; top: number; bottom: number; /** Half its width, for a card beside it. */ half?: number }>;
   card: Readonly<{ width: number; height: number }>;
   pageWidth: number;
   /** The part of the page on screen. */
   view: Readonly<{ top: number; bottom: number }>;
   margin?: number;
   gap?: number;
+  /** The side it opened on, which it keeps while it grows. */
+  keep?: CardSide;
 }): CardPlace {
-  const { anchor, card, pageWidth, view, margin = 48, gap = 12 } = input;
+  const { anchor, card, pageWidth, view, margin = 48, gap = 12, keep } = input;
   const left = Math.round(Math.max(margin, Math.min(anchor.x - card.width / 2, pageWidth - margin - card.width)));
   const roomBelow = view.bottom - anchor.bottom - gap;
   const roomAbove = anchor.top - view.top - gap;
-  const above = card.height > roomBelow && card.height <= roomAbove;
+  const onScreen = anchor.bottom > view.top && anchor.top < view.bottom;
+  const side: CardSide = keep ?? (onScreen && card.height <= roomBelow ? "below" : onScreen && card.height <= roomAbove ? "above" : "beside");
+  if (side === "beside") {
+    const reach = (anchor.half ?? 14) + gap;
+    const fitsRight = anchor.x + reach + card.width <= pageWidth - 16;
+    const at = fitsRight ? anchor.x + reach : Math.max(16, anchor.x - reach - card.width);
+    const middle = (anchor.top + anchor.bottom) / 2;
+    const height = Math.min(card.height, view.bottom - view.top);
+    const top = Math.round(Math.max(view.top, Math.min(middle - height / 2, view.bottom - height)));
+    return {
+      left: Math.round(at),
+      top,
+      notch: Math.round(Math.max(26, Math.min(middle - top, height - 26))),
+      above: false,
+      right: at + card.width / 2 > pageWidth / 2,
+      beside: fitsRight ? "right" : "left",
+      ...(onScreen ? {} : { loose: true }),
+    };
+  }
+  const above = side === "above";
   return {
     left,
-    top: Math.round(above ? anchor.top - gap - card.height : anchor.bottom + gap),
+    top: Math.round(above ? anchor.top - gap - Math.min(card.height, Math.max(0, roomAbove)) : anchor.bottom + gap),
     notch: Math.round(Math.max(26, Math.min(anchor.x - left, card.width - 26))),
     above,
     right: left + card.width / 2 > pageWidth / 2,

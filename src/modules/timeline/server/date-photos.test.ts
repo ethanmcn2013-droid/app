@@ -259,6 +259,81 @@ test("only the owner may add, see or remove, and refusals say what to do", async
   await clear();
 });
 
+test("a photo on a date guests can see needs fresh proof of the Project; on a private one it does not", async () => {
+  // Tasks is not configured here, so membership of a Project cannot be proved.
+  const bind = (id: string) => run(`UPDATE workspaces SET suite_workspace_id=${id} WHERE slug='mara-and-finn'`);
+  await bind("'tasks-1'");
+  try {
+    const response = await upload(jpeg);
+    assert.equal(response.status, 403);
+    assert.equal((await response.json()).message, lib.PHOTO_NOT_PROVED);
+    assert.deepEqual(await rows(), []);
+    const kept = await saved({ nodeId: DRESS });
+    assert.equal((await remove(kept.id)).status, 200, "taking one down never asks");
+    await run("UPDATE timeline_publications SET state='unpublished' WHERE id='page'");
+    await saved();
+  } finally {
+    await bind("NULL");
+    await run("UPDATE timeline_publications SET state='published' WHERE id='page'");
+    await clear();
+  }
+});
+
+test("a timeline holds only so many photos, and replacing one is always possible", async () => {
+  const photo = await saved();
+  const fill = (many: number, bytes: number) => run(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<${many})
+    INSERT INTO timeline_date_photos(id,workspace_slug,project_slug,node_id,state,width,height,bytes_large,bytes_small)
+    SELECT 'filler-'||i,'mara-and-finn','our-wedding','filler-'||i,'ready',1,1,${bytes},1 FROM n`);
+  for (const [many, bytes] of [[photos.MAX_PHOTOS, 1], [1, photos.MAX_STORED_PHOTO_BYTES]] as const) {
+    await run("DELETE FROM timeline_date_photos WHERE id LIKE 'filler-%'");
+    await fill(many, bytes);
+    const refused = await upload(jpeg, { nodeId: DRESS });
+    assert.equal(refused.status, 409);
+    assert.equal((await refused.json()).message, lib.PHOTO_NO_ROOM);
+  }
+  await run("DELETE FROM timeline_date_photos WHERE id LIKE 'filler-%'");
+  await fill(photos.MAX_PHOTOS - 1, 1);
+  assert.notEqual((await saved()).id, photo.id, "a replacement takes the old one's place");
+  await clear();
+});
+
+test("too many uploads at once are refused before they are read, and their places come back", async () => {
+  const answers = await Promise.all(Array.from({ length: 6 }, () => upload(jpeg, { nodeId: DRESS })));
+  assert.ok(answers.some((answer) => answer.status === 429));
+  assert.ok(answers.some((answer) => answer.status === 200));
+  const busy = answers.find((answer) => answer.status === 429)!;
+  assert.equal((await busy.json()).message, lib.PHOTO_BUSY);
+  await saved({ nodeId: DRESS });
+  await clear();
+});
+
+test("the daily job sends reminders first, and stuck storage costs them nothing", async () => {
+  const order: string[] = [];
+  const never = () => new Promise<never>(() => undefined);
+  const soon = () => new Date(Date.now() + 60);
+  const done = await guest.remindersThenHousekeeping(soon(), {
+    remind: async () => { order.push("reminders"); return "sent"; },
+    erasures: () => { order.push("erasures"); return never(); },
+    photos: () => { order.push("photos"); return never(); },
+  });
+  assert.deepEqual(order, ["reminders", "erasures", "photos"]);
+  assert.deepEqual(done, { reminded: "sent", erasures: null, photos: null });
+  // Reminders that fail are still reported, after the housekeeping has run.
+  let tidied = false;
+  await assert.rejects(guest.remindersThenHousekeeping(soon(), {
+    remind: async () => { throw new Error("synthetic"); },
+    erasures: async () => { throw new Error("storage"); },
+    photos: async () => { tidied = true; },
+  }), /synthetic/);
+  assert.equal(tidied, true);
+
+  const photo = await saved();
+  await run("UPDATE timeline_date_photos SET state='removing'");
+  assert.deepEqual(await photos.cleanupDatePhotos(new Date(), new Date(0)), { deleted: 0, waiting: 1 }, "out of time: it waits");
+  assert.deepEqual(await photos.cleanupDatePhotos(), { deleted: 1, waiting: 0 });
+  assert.deepEqual(files(photo.id), []);
+});
+
 test("demo mode never stores, shows or removes a photo", async () => {
   const photo = await saved();
   process.env.SIGNAL_ACCESS_MODE = "demo";

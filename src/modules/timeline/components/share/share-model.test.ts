@@ -75,6 +75,9 @@ test("a difference is said from both sides", () => {
   assert.deepEqual(differenceLine({ ...base, kind: "gone", planTitle: null, planDate: null }, TODAY), {
     title: "Cake tasting", text: "Guests still see this. It is not on your timeline any more.",
   });
+  assert.deepEqual(differenceLine({ nodeId: "", kind: "countdown", pageTitle: "Wedding day", pageDate: "2026-08-05", planTitle: null, planDate: null }, TODAY), {
+    title: "The countdown", text: "Guests count down to 5 August, but no date they can see is on that day. Updating the page stops that count.",
+  });
   assert.equal(differencesLine(1), "1 date differs from the shared page");
   assert.equal(differencesLine(2), "2 dates differ from the shared page");
 });

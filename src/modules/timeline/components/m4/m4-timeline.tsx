@@ -232,7 +232,20 @@ function AllDates({ model, dates, off, onClose }: { model: M4Model; dates?: Open
   const closeRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { closeRef.current?.focus(); }, []);
+  // The keyboard goes back to what opened the list, unless a date's card has taken it.
+  const openerRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    openerRef.current ??= document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    return () => {
+      requestAnimationFrame(() => {
+        const at = document.activeElement;
+        if ((at && at !== document.body) || document.querySelector("[data-m4-card], [data-timeline-sheet]")) return;
+        const opener = openerRef.current;
+        if (opener?.isConnected && opener.offsetParent !== null) opener.focus({ preventScroll: true });
+      });
+    };
+  }, []);
   const rowsPerCol = Math.ceil(model.marks.length / 2);
   const heading = model.marks.length > 0 ? `All ${model.marks.length} ${model.marks.length === 1 ? model.noun.one : model.noun.many}` : "All dates";
   // Opening a date closes the list: one thing at a time, and the card belongs to the line.
@@ -613,7 +626,14 @@ function Footer({ model, stack, href }: { model: M4Model; stack?: boolean; href?
 function StackList({ model, arrival, keyed, fresh, dates }: { model: M4Model; arrival?: boolean; keyed?: boolean; fresh?: readonly string[]; dates?: OpenDate }) {
   const [showDone, setShowDone] = useState(false);
   const [showMore, setShowMore] = useState(false);
+  // A date just added is never left behind a fold.
+  const added = fresh?.length ? model.marks.find((mark) => fresh.includes(sayKey(mark))) : undefined;
+  if (added && !(showDone && showMore) && !phoneRows(model, showDone, showMore).some((row) => row.kind === "row" && row.mark.id === added.id)) {
+    if (added.state === "done" || added.state === "passed") setShowDone(true);
+    else setShowMore(true);
+  }
   const rows = phoneRows(model, showDone, showMore);
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const listId = useId();
   const settledRow = (i: number) => {
     const r = rows[i];
@@ -646,11 +666,11 @@ function StackList({ model, arrival, keyed, fresh, dates }: { model: M4Model; ar
                 {r.kind === "done" ? (
                   <span className={styles.vgroup}>
                     <span>{r.text}</span>
-                    <button type="button" className={`${styles.vtoggle} ${styles.link}`} aria-expanded={showDone} aria-controls={listId} onClick={() => setShowDone(!showDone)}>
+                    <button ref={toggleRef} type="button" className={`${styles.vtoggle} ${styles.link}`} aria-expanded={showDone} aria-controls={listId} onClick={() => setShowDone(!showDone)}>
                       {showDone ? "Hide" : "Show"}<span className={styles.sr}> {r.what}</span>
                     </button>
                     {/* Behind the fold, but not out of sight: these are the memories. */}
-                    {showDone ? null : <Prints marks={r.marks} label="Photos" onOpen={dates?.open} />}
+                    {showDone ? null : <Prints marks={r.marks} label="Photos" onOpen={dates?.open} onRest={() => { setShowDone(true); toggleRef.current?.focus({ preventScroll: true }); }} />}
                   </span>
                 ) : r.kind === "more" ? (
                   <span className={styles.vgroup}>

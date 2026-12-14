@@ -30,6 +30,9 @@ import { ProjectDeletionInProgressError } from "@/server/projects/project-deleti
 import { NATIVE_BYTE_CLEANUP_META_PREFIX } from "@/server/attachments/native-byte-cleanup";
 import { recordNativeUploadClaimInTransaction } from "@/server/attachments/native-upload-custody";
 
+/** These Projects have no Timeline. `project-timeline-erasure.test.ts` covers the ones that do. */
+const noTimeline = { withdraw: async () => {}, erase: async () => {} };
+
 async function seededFixture(withStorage = true) {
   const fixture = await freshProjectDriveCoreDb();
   await seedProjectDriveCore(fixture.client);
@@ -445,6 +448,7 @@ describe("Project Drive-aware Project deletion", () => {
           args: [fixture.operationId],
         });
         await createProjectDriveProjectDeletionService({
+          timeline: noTimeline,
           database: fixture.db,
           revokeExactGrant: async () => {},
         }).delete({
@@ -706,6 +710,7 @@ describe("Project Drive-aware Project deletion", () => {
           );
 
           const deletion = await createProjectDriveProjectDeletionService({
+            timeline: noTimeline,
             database: fixture.db,
             revokeExactGrant: async () => {},
           }).delete({ workspaceId: "ws-a", actorUserId: "owner" });
@@ -731,6 +736,7 @@ describe("Project Drive-aware Project deletion", () => {
       const revoked: ExactDriveGrantReceipt[] = [];
       const deletedStoredPaths: string[] = [];
       const service = createProjectDriveProjectDeletionService({
+        timeline: noTimeline,
         database: fixture.db,
         randomOperationId: () => "delete-operation",
         deleteStoredBytes: async (storedPath) => {
@@ -865,6 +871,7 @@ describe("Project Drive-aware Project deletion", () => {
       await seedProjectChildren(fixture);
       const attempted: string[] = [];
       const result = await createProjectDriveProjectDeletionService({
+        timeline: noTimeline,
         database: fixture.db,
         randomOperationId: () => "delete-byte-failure",
         revokeExactGrant: async () => {},
@@ -904,6 +911,7 @@ describe("Project Drive-aware Project deletion", () => {
       await assert.rejects(
         () =>
           createProjectDriveProjectDeletionService({
+            timeline: noTimeline,
             database: fixture.db,
             randomOperationId: () => "delete-rollback",
             revokeExactGrant: async () => {},
@@ -964,6 +972,7 @@ describe("Project Drive-aware Project deletion", () => {
       await assert.rejects(
         () =>
           createProjectDriveProjectDeletionService({
+            timeline: noTimeline,
             database: fixture.db,
             revokeExactGrant: async () => {
               providerCalls += 1;
@@ -1002,6 +1011,7 @@ describe("Project Drive-aware Project deletion", () => {
       let providerCalls = 0;
       await assert.rejects(
         createProjectDriveProjectDeletionService({
+          timeline: noTimeline,
           database: fixture.db,
           revokeExactGrant: async () => {
             providerCalls += 1;
@@ -1032,6 +1042,7 @@ describe("Project Drive-aware Project deletion", () => {
       await insertGrant(fixture);
       let blocked = false;
       const result = await createProjectDriveProjectDeletionService({
+        timeline: noTimeline,
         database: fixture.db,
         randomOperationId: () => "delete-member-race",
         revokeExactGrant: async () => {
@@ -1062,6 +1073,7 @@ describe("Project Drive-aware Project deletion", () => {
     try {
       await insertGrant(fixture);
       const service = createProjectDriveProjectDeletionService({
+        timeline: noTimeline,
         database: fixture.db,
         randomOperationId: () => "delete-provider-failure",
         revokeExactGrant: async () => {
@@ -1100,6 +1112,7 @@ describe("Project Drive-aware Project deletion", () => {
       let providerCalls = 0;
       await assert.rejects(
         createProjectDriveProjectDeletionService({
+          timeline: noTimeline,
           database: fixture.db,
           revokeExactGrant: async () => {
             providerCalls += 1;
@@ -1130,6 +1143,7 @@ describe("Project Drive-aware Project deletion", () => {
       const revoked: ExactDriveGrantReceipt[] = [];
       let attempts = 0;
       const service = createProjectDriveProjectDeletionService({
+        timeline: noTimeline,
         database: fixture.db,
         randomOperationId: () => "delete-provider-replay",
         revokeExactGrant: async (receipt) => {
@@ -1183,6 +1197,7 @@ describe("Project Drive-aware Project deletion", () => {
       });
       let providerCalls = 0;
       const service = createProjectDriveProjectDeletionService({
+        timeline: noTimeline,
         database: fixture.db,
         revokeExactGrant: async () => {
           providerCalls += 1;
@@ -1218,6 +1233,7 @@ describe("Project Drive-aware Project deletion", () => {
         ) VALUES ('task-upload-race', 'ws-a', 'Upload', 'todo', 'medium', '[]', 10, 10);
       `);
       const service = createProjectDriveProjectDeletionService({
+        timeline: noTimeline,
         database: fixture.db,
         randomOperationId: () => "delete-upload-race",
         revokeExactGrant: async () => {
@@ -1257,6 +1273,7 @@ describe("Project Drive-aware Project deletion", () => {
     try {
       let providerCalls = 0;
       const service = createProjectDriveProjectDeletionService({
+        timeline: noTimeline,
         database: fixture.db,
         randomOperationId: () => "delete-no-drive",
         revokeExactGrant: async () => {
@@ -1293,6 +1310,7 @@ describe("Project Drive-aware Project deletion", () => {
       });
       const revoked: ExactDriveGrantReceipt[] = [];
       await createProjectDriveProjectDeletionService({
+        timeline: noTimeline,
         database: fixture.db,
         randomOperationId: () => "delete-journal-only",
         revokeExactGrant: async (receipt) => {
@@ -1327,6 +1345,7 @@ describe("Project Drive-aware Project deletion", () => {
       assert.notEqual(cancelled.outcome, "conflict");
 
       const result = await createProjectDriveProjectDeletionService({
+        timeline: noTimeline,
         database: fixture.db,
         randomOperationId: () => "delete-rearmed-new",
         revokeExactGrant: async () => undefined,
@@ -1343,6 +1362,7 @@ describe("Project Drive-aware Project deletion", () => {
     try {
       await createPendingOperation(safeFixture, "grant-never-started");
       await createProjectDriveProjectDeletionService({
+        timeline: noTimeline,
         database: safeFixture.db,
         randomOperationId: () => "delete-after-safe-cancel",
         revokeExactGrant: async () => undefined,
@@ -1371,6 +1391,7 @@ describe("Project Drive-aware Project deletion", () => {
       let providerCalls = 0;
       await assert.rejects(
         createProjectDriveProjectDeletionService({
+          timeline: noTimeline,
           database: blockedFixture.db,
           revokeExactGrant: async () => {
             providerCalls += 1;
@@ -1391,6 +1412,7 @@ describe("Project Drive-aware Project deletion", () => {
       try {
         await insertGrant(fixture);
         const service = createProjectDriveProjectDeletionService({
+          timeline: noTimeline,
           database: fixture.db,
           randomOperationId: () => `delete-race-${race}`,
           revokeExactGrant: async () => {
@@ -1462,6 +1484,7 @@ describe("Project Drive-aware Project deletion", () => {
       });
       let providerCalls = 0;
       const service = createProjectDriveProjectDeletionService({
+        timeline: noTimeline,
         database: fixture.db,
         revokeExactGrant: async () => {
           providerCalls += 1;
@@ -1482,6 +1505,7 @@ describe("Project Drive-aware Project deletion", () => {
       await insertGrant(raceFixture);
       await assert.rejects(
         createProjectDriveProjectDeletionService({
+          timeline: noTimeline,
           database: raceFixture.db,
           randomOperationId: () => "delete-fence-race",
           revokeExactGrant: async () => {
@@ -1506,6 +1530,7 @@ describe("Project Drive-aware Project deletion", () => {
       await insertGrant(fixture);
       const calls: Array<keyof ExactDriveGrantReceipt> = [];
       await createProjectDriveProjectDeletionService({
+        timeline: noTimeline,
         database: fixture.db,
         randomOperationId: () => "delete-no-provider-files",
         revokeExactGrant: async (receipt) => {

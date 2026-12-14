@@ -71,6 +71,9 @@ span.url { color: var(--m4-ink-2); }
 .quietRow .quiet:hover { background: var(--m4-hover); color: var(--m4-ink); }
 .quietRow .end { margin-left: auto; color: var(--m4-ink-2); }
 .ask { font-size: 14px; line-height: 20px; text-wrap: pretty; }
+/* Asked under the switch it belongs to. */
+.rowAsk { margin: 0 0 12px; padding: 12px 14px 14px; border-radius: 14px; background: var(--m4-chip); }
+.rowAsk .ask { margin: 0; }
 .pair { display: flex; gap: 8px; margin-top: 12px; }
 .pair .half.half { flex: 1 1 0; justify-content: center; height: 44px; padding: 0 12px; }
 .problem { padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--m4-error) 9%, transparent); font-size: 13px; line-height: 18px; color: var(--m4-ink); }

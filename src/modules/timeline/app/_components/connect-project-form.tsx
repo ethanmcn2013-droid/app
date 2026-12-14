@@ -8,7 +8,7 @@ import styles from "./connect-project-form.module.css";
 const INITIAL: AudienceActionState = { status: "idle" };
 
 /**
- * For an empty timeline that belongs to no project yet. Once connected, the
+ * For a timeline that belongs to no project yet. Once connected, the
  * project's dates come in and its day can be set, so this is never shown again.
  */
 export function ConnectProjectForm({ workspaceSlug }: { workspaceSlug: string }) {

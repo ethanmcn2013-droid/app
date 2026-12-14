@@ -193,6 +193,13 @@ const PROJECT_RECOVERY_IMPORT = "@/modules/timeline/server/project-recovery";
 const PROJECT_DATES_HOST = path.join(srcDir, "server", "projects", "project-dates.ts");
 const PROJECT_DATES_IMPORT = "@/modules/timeline/server/dates-port";
 
+// Exact host composition for deleting a Project, which takes its Timeline with
+// it. The port switches off links and erases; it returns no content and has no
+// other writer. The host runs it only as part of the primary owner's proven
+// delete, or to finish one from the receipt that delete left.
+const PROJECT_TIMELINE_ERASURE_HOST = path.join(srcDir, "server", "projects", "project-timeline-erasure.ts");
+const PROJECT_TIMELINE_ERASURE_IMPORT = "@/modules/timeline/server/project-erasure";
+
 // Exact host composition for the owner's photo requests. A file upload cannot
 // be a page, so these two routes sit under /api; the port checks the signed-in
 // owner on every call and is the only Timeline file they may reach.
@@ -259,6 +266,8 @@ for (const mod of MODULES) {
         file === PROJECT_RECOVERY_HOST && imp === PROJECT_RECOVERY_IMPORT;
       const isProjectDatesBridge = mod === "timeline" &&
         file === PROJECT_DATES_HOST && imp === PROJECT_DATES_IMPORT;
+      const isProjectTimelineErasureBridge = mod === "timeline" &&
+        file === PROJECT_TIMELINE_ERASURE_HOST && imp === PROJECT_TIMELINE_ERASURE_IMPORT;
       // Public guest HTTP hosts may compose only the dedicated guest port.
       // A neighboring API route or an internal writer is not admitted.
       const isTimelineGuestHost = mod === "timeline" && (
@@ -269,7 +278,7 @@ for (const mod of MODULES) {
       const isTimelinePhotoHost = mod === "timeline" &&
         TIMELINE_PHOTO_HOSTS.has(file) && imp === TIMELINE_PHOTO_IMPORT;
 
-      if (!inAllowedDir && !isGdprOrchestratorForThisModule && !isProjectRecoveryBridge && !isProjectDatesBridge && !isTimelineGuestHost && !isTimelinePhotoHost) {
+      if (!inAllowedDir && !isGdprOrchestratorForThisModule && !isProjectRecoveryBridge && !isProjectDatesBridge && !isProjectTimelineErasureBridge && !isTimelineGuestHost && !isTimelinePhotoHost) {
         failures.push(
           `[rule-2] ${rel(file)}: imports from src/modules/${mod} but is not ` +
             `inside src/app/app/${segment}/ or src/modules/${mod}/. ` +

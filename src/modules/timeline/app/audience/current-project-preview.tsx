@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { isDemoMode } from "@/lib/access-mode";
 import { PINNED_REVIEW_CALENDAR_FRAME } from "@/lib/calendar-frame";
 import { ownerProjectToTimelineDto } from "@/modules/timeline/lib/owner-artifact";
+import { namesNoBigDay } from "@/modules/timeline/components/m4/m4-date-card-model";
 import { buildTimelineProjectHref } from "@/modules/timeline/lib/project-switcher-model";
 import { requireUser, resolveTimelineContext } from "@/modules/timeline/server/auth";
 import { getEffectiveNodesForWorkspace, getProjectsForWorkspace, getWorkspacesForUser } from "@/modules/timeline/server/db/timeline-queries";
@@ -55,5 +56,5 @@ export default async function CurrentProjectPreview({ params, searchParams }: {
   });
   const backHref = buildTimelineProjectHref(project.slug, { workspaceId, planningPeriodId });
   const canEdit = workspace.ownerUserId === userId && await master3Settings.available();
-  return <><CurrentProjectPreviewView timeline={timeline} backHref={backHref} canEdit={canEdit} />{canEdit?<Master3SettingsForm workspaceSlug={workspace.slug} projectSlug={project.slug} settings={presentationSettings} items={nodes.filter(node=>!node.hidden).map(node=>({id:node.id,title:node.title}))}/>:null}</>;
+  return <><CurrentProjectPreviewView timeline={timeline} noBigDay={namesNoBigDay(nodes, presentationSettings?.items ?? {}, targetDate ? { rowId: null, targetDate } : null)} backHref={backHref} canEdit={canEdit} />{canEdit?<Master3SettingsForm workspaceSlug={workspace.slug} projectSlug={project.slug} settings={presentationSettings} items={nodes.filter(node=>!node.hidden).map(node=>({id:node.id,title:node.title}))}/>:null}</>;
 }

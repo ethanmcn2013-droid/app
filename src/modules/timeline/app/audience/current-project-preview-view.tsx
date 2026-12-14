@@ -1,12 +1,11 @@
 "use client";
 
+import { useMemo } from "react";
 import Link from "next/link";
 import { M4Brand, M4Timeline } from "@/modules/timeline/components/m4/m4-timeline";
 import type { M4Options } from "@/modules/timeline/components/m4/m4-model";
 import type { AudienceTimelineDto } from "@/modules/timeline/lib/audience-timeline";
 import styles from "./current-project-preview.module.css";
-
-const GUEST: M4Options = { viewer: "guest" };
 
 /**
  * The plan as it stands, in Master 4's guest view, before anything is
@@ -14,7 +13,8 @@ const GUEST: M4Options = { viewer: "guest" };
  * no share, and no view counting (that lives only on the shared route).
  * The page's one h1 is the timeline's own name, inside M4Timeline.
  */
-export function CurrentProjectPreviewView({ timeline, backHref, canEdit = false }: { timeline: AudienceTimelineDto; backHref: string; canEdit?: boolean }) {
+export function CurrentProjectPreviewView({ timeline, backHref, noBigDay = false, canEdit = false }: { timeline: AudienceTimelineDto; /** The plan has never said which date is its big day. */ noBigDay?: boolean; backHref: string; canEdit?: boolean }) {
+  const options = useMemo<M4Options>(() => ({ viewer: "guest", noBigDay }), [noBigDay]);
   const edit = () => {
     const details = document.getElementById("timeline-presentation-settings");
     if (!(details instanceof HTMLDetailsElement)) return;
@@ -30,6 +30,6 @@ export function CurrentProjectPreviewView({ timeline, backHref, canEdit = false 
         <Link href={backHref}>Back to timeline</Link>
       </div>
     </div>
-    <M4Timeline dto={timeline} options={GUEST} viewSwitch={<M4Brand />} privatePreview />
+    <M4Timeline dto={timeline} options={options} viewSwitch={<M4Brand />} privatePreview />
   </section>;
 }

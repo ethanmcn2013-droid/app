@@ -58,13 +58,14 @@ test("Page details goes back to its plan, and to Share on it", () => {
   assert.match(studio, /href=\{shareHref\}>Manage sharing<\/Link>/);
 });
 
-test("an empty timeline with no project can still be connected to one, by its owner only", () => {
+test("a timeline with no project can be connected to one, with dates or without, by its owner only", () => {
   const index = readFileSync(new URL("../page.tsx", import.meta.url), "utf8");
   assert.match(index, /\{workspace\.ownerUserId === userId && !isDemoMode\(\) \? <ConnectProjectForm workspaceSlug=\{workspace\.slug\} \/> : null\}/);
   const plan = readFileSync(new URL("../plan/[projectSlug]/page.tsx", import.meta.url), "utf8");
   assert.match(plan, /connect=\{owns && !archived && !suiteProjectId && !isDemoMode\(\) \? <ConnectProjectForm workspaceSlug=\{workspace\.slug\} \/> : undefined\}/);
   const view = readFileSync(new URL("../plan/[projectSlug]/_components/m4-owner-view.tsx", import.meta.url), "utf8");
-  assert.match(view, / : noDates \? connect : undefined\}/);
+  // Offered whenever the page sends it: having dates already is no reason to hide it.
+  assert.match(view, /suggestions=\{chips\.length > 0 \? <M4FirstDateChips [^\n]* \/> : connect\}/);
   // The page is drawn again afterwards, so a project connected here brings its day and dates with it.
   const actions = readFileSync(new URL("../../server/actions/audience-timeline.ts", import.meta.url), "utf8");
   const connect = actions.slice(actions.indexOf("export async function connectSuiteWorkspaceAction("), actions.indexOf("\nexport ", actions.indexOf("export async function connectSuiteWorkspaceAction(") + 1));

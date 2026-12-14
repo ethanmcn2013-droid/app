@@ -3,11 +3,14 @@
  * the card belongs inside `.m4`, or inside `.m4Sheet` when it is a sheet.
  */
 .card {
-  position: absolute; z-index: 30; width: 376px; border-radius: 20px;
+  /* Over anything that floats on the page (the development notice is 60), and under messages. */
+  position: absolute; z-index: 70; width: 376px; border-radius: 20px; display: flex; flex-direction: column;
   background: var(--m4-surface); box-shadow: var(--m4-shadow); color: var(--m4-ink);
-  /* It is measured while it is still 3% small, so the foot asks for a little more. */
-  scroll-margin: 12px 12px 32px;
 }
+.head, .foot { flex: none; }
+/* Never taller than the screen has room for: what does not fit scrolls here, so Done is always in sight. */
+.scrolls.scrolls { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 6px; scrollbar-width: thin; }
+.scrolls > * { flex: none; }
 /* Messages stand clear of the open card, on the other side of the page. Their own left edge is the page's. */
 @media (min-width: 768px) {
   [data-m4]:has([data-m4-card][data-right]) ~ .toasts > * { left: auto; right: auto; margin-left: 48px; align-items: flex-start; }
@@ -15,12 +18,14 @@
 /* Transform and opacity only, out of the mark it hangs from. */
 .cardIn { animation: cardIn 0.16s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 @keyframes cardIn { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
-/* Room under a tall card, so it never sits on the edge of the page. */
-.card::after { content: ""; position: absolute; top: 100%; left: 0; width: 1px; height: 16px; }
 .notch {
   position: absolute; top: -6px; width: 12px; height: 12px; margin-left: -6px; transform: rotate(45deg);
   border-radius: 3px 0 0; background: var(--m4-surface); box-shadow: -1px -1px 0 0 var(--m4-line);
 }
+.card[data-beside] .notch { top: auto; margin: -6px 0 0; }
+.card[data-beside="right"] .notch { left: -6px; border-radius: 0 0 0 3px; box-shadow: -1px 1px 0 0 var(--m4-line); }
+.card[data-beside="left"] .notch { right: -6px; border-radius: 0 3px 0 0; box-shadow: 1px -1px 0 0 var(--m4-line); }
+.card[data-loose] .notch { display: none; }
 .card[data-above] .notch { top: auto; bottom: -6px; border-radius: 0 0 3px; box-shadow: 1px 1px 0 0 var(--m4-line); }
 
 .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 0 20px; }
@@ -100,8 +105,16 @@ label.switch { cursor: pointer; }
 .small:hover { background: var(--m4-hover); }
 .small[aria-disabled="true"] { cursor: default; opacity: 0.45; }
 
-.foot, .sheetFoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.foot { margin-top: 6px; padding: 12px 20px 14px; border-top: 1px solid var(--m4-line); }
+.footRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+/* Asked where the buttons were, before it happens. */
+.ask p { margin: 0; font-size: 14px; line-height: 20px; text-wrap: pretty; color: var(--m4-ink); }
+.askPair { display: flex; gap: 8px; margin-top: 12px; }
+.ask .askPair > button { flex: 1 1 0; justify-content: center; height: 44px; padding: 0 12px; }
+/* What just happened, and the way back, where a message behind the sheet could not be reached. */
+.said { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -2px 0 12px; padding: 0 14px; min-height: 44px; border-radius: 12px; background: var(--m4-chip); font-size: 14px; line-height: 20px; color: var(--m4-ink); }
+.said > span { padding: 8px 0; }
+.said button { flex: none; min-height: 44px; padding: 0 4px; font-weight: 600; }
+.foot { margin-top: 0; padding: 12px 20px 14px; border-top: 1px solid var(--m4-line); }
 .footEnd { display: flex; align-items: center; gap: 12px; }
 .state { font-size: 13px; line-height: 18px; white-space: nowrap; color: var(--m4-ink-3); }
 .quiet { min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 10px; background: none; font-size: 14px; line-height: 20px; white-space: nowrap; color: var(--m4-ink-2); cursor: pointer; }

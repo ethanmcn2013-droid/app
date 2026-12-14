@@ -42,6 +42,7 @@ import { healBigDayAction } from "@/modules/timeline/server/actions/big-day";
 import type { BigDayKind } from "@/modules/timeline/server/big-day";
 import { buildOwnerKeyboardReorder, type OwnerReorderDirection } from "@/modules/timeline/lib/owner-reorder";
 import { applyRunOrder, moveRun } from "@/modules/timeline/lib/plan-view";
+import { createGuestFollowUp, type PageAnswer } from "./guest-follow-up";
 
 // ── Lane and state derivation (unchanged from CurationSurface) ─────────────
 
@@ -183,8 +184,8 @@ export function useMilestoneEdits({
   const didHealBigDay = useRef(false);
   // Rows whose last date change took the Project's target date along, so Undo can bring it back.
   const carriedBigDay = useRef(new Set<string>());
-  // Dates whose removal also took them off the shared page, so Undo can show them to guests again.
-  const takenFromGuests = useRef(new Set<string>());
+  // What guests are still owed after a removal or its Undo.
+  const [guests] = useState(createGuestFollowUp);
   // Why the last write was refused, for a caller that says so in its own words.
   const lastError = useRef<string | null>(null);
 
@@ -280,7 +281,7 @@ export function useMilestoneEdits({
       const retry = () => void writeOverlay(node, field, optimistic, overlay, withBigDay);
       patchNode(node.id, optimistic);
       // Removing a date takes it from guests too; putting it back leaves it just for the owner, unless this is the undo.
-      const showGuests = field === "hidden" && overlay.hidden === false && takenFromGuests.current.has(node.id);
+      const showGuests = field === "hidden" && overlay.hidden === false && guests.wasTaken(node.id);
       const wasVisible = visibleIds.has(node.id);
       if (field === "hidden") patchVisible(node.id, showGuests);
       const undo = () => {
@@ -297,8 +298,8 @@ export function useMilestoneEdits({
             return false;
           }
           if (field === "hidden") {
-            if (overlay.hidden && wasVisible) takenFromGuests.current.add(node.id);
-            else takenFromGuests.current.delete(node.id);
+            if (overlay.hidden) guests.removed(node.id, { status: "updated", removed: wasVisible ? [node.id] : [] });
+            else guests.putBack(node.id, showGuests, undefined);
           }
           setStatus(node.id, field, { kind: "saved", at: Date.now() });
           onSharedPage?.(node.id, outcome === "stale");
@@ -332,11 +333,11 @@ export function useMilestoneEdits({
               else carriedBigDay.current.delete(node.id);
             }
             if (field === "hidden") {
-              const page = result.sharedPage;
-              if (page && "removed" in page && page.removed.includes(node.id)) takenFromGuests.current.add(node.id);
-              else takenFromGuests.current.delete(node.id);
+              if (overlay.hidden) guests.removed(node.id, result.sharedPage);
+              else guests.putBack(node.id, showGuests, result.sharedPage);
             }
-            onSharedPage?.(node.id, result.sharedPage?.status === "stale");
+            // A later save that lands does not settle what an Undo still owes guests.
+            onSharedPage?.(node.id, result.sharedPage?.status === "stale" || guests.isOwed(node.id));
             flashSaved();
             if (result.notice) flashError(result.notice, 9000);
             requestRefreshAfterWrite();
@@ -353,7 +354,7 @@ export function useMilestoneEdits({
         });
       });
     },
-    [flashError, flashSaved, handleWriteEnd, handleWriteStart, localOnly, onSharedPage, patchNode, patchVisible, projectSlug, requestRefreshAfterWrite, reviewWrite, setStatus, visibleIds, workspaceSlug],
+    [flashError, flashSaved, guests, handleWriteEnd, handleWriteStart, localOnly, onSharedPage, patchNode, patchVisible, projectSlug, requestRefreshAfterWrite, reviewWrite, setStatus, visibleIds, workspaceSlug],
   );
 
   // ── Name ────────────────────────────────────────────────────────────────
@@ -481,6 +482,8 @@ export function useMilestoneEdits({
         const result = await setDateVisibilityAction(workspaceSlug, projectSlug, node.id, visible);
         if ("error" in result) return refused(result.error);
         setStatus(node.id, "visible", { kind: "saved", at: Date.now() });
+        guests.chosen(node.id);
+        onSharedPage?.(node.id, false);
         requestRefreshAfterWrite();
         return true;
       } catch {
@@ -489,7 +492,18 @@ export function useMilestoneEdits({
         handleWriteEnd();
       }
     },
-    [handleWriteEnd, handleWriteStart, localOnly, patchVisible, projectSlug, requestRefreshAfterWrite, reviewWrite, setStatus, visibleIds, workspaceSlug],
+    [guests, handleWriteEnd, handleWriteStart, localOnly, onSharedPage, patchVisible, projectSlug, requestRefreshAfterWrite, reviewWrite, setStatus, visibleIds, workspaceSlug],
+  );
+
+  /** "Try again" reached the shared page: draw what it did. */
+  const pageRetried = useCallback(
+    (nodeId: string, page: PageAnswer) => {
+      if (guests.isOwed(nodeId)) patchVisible(nodeId, true);
+      guests.retried(nodeId, page);
+      if (guests.wasTaken(nodeId)) patchVisible(nodeId, false);
+      requestRefreshAfterWrite();
+    },
+    [guests, patchVisible, requestRefreshAfterWrite],
   );
 
   const setPublicState = useCallback(
@@ -542,6 +556,7 @@ export function useMilestoneEdits({
             if ("error" in result) {
               flashError(result.error);
               setNodes(previousNodes);
+              lastError.current = result.error;
               setStatus(movedId, "order", { kind: "error", message: result.error, retry: null });
               resolve(false);
               return;
@@ -553,6 +568,7 @@ export function useMilestoneEdits({
           } catch {
             flashError("Couldn’t save that reorder. Check your connection and try again.");
             setNodes(previousNodes);
+            lastError.current = NETWORK_ERROR;
             setStatus(movedId, "order", { kind: "error", message: NETWORK_ERROR, retry: null });
             resolve(false);
           } finally {
@@ -680,6 +696,8 @@ export function useMilestoneEdits({
     nodes,
     visibleIds,
     setVisible,
+    isOwedToGuests: guests.isOwed,
+    pageRetried,
     lastError,
     fieldStatus,
     errorFlash,

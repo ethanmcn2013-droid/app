@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PHOTO_COPY, reviewPhotoFor, type M4OwnerPhoto, type M4Photo } from "@/modules/timeline/components/m4/m4-photo-model";
 import {
   OWNER_PHOTOS_ENDPOINT,
+  PHOTO_BUSY,
   PHOTO_NOT_SAVED,
   type PhotoRemoveResponse,
   type PhotoUploadResponse,
@@ -141,7 +142,7 @@ export function useDatePhotos({ plan = NO_PHOTOS, workspaceSlug, planSlug, revie
         form.set("photo", shrunk.blob, "photo.jpg");
         answer = await send(form, percent);
       }
-      if (!answer.ok) { fail(id, answer.message, answer.message === PHOTO_NOT_SAVED ? () => void add(id, file) : null); return; }
+      if (!answer.ok) { fail(id, answer.message, answer.message === PHOTO_NOT_SAVED || answer.message === PHOTO_BUSY ? () => void add(id, file) : null); return; }
       const { photo } = answer;
       // The picture already on screen stays, so nothing flashes as it lands.
       setChanged((all) => ({ ...all, [id]: { ...local, id: photo.id } }));

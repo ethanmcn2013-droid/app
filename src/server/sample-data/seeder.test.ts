@@ -132,6 +132,8 @@ async function fixture() {
           revokeExactGrant: async () => {
             throw new Error("no Drive grant should exist for sample data");
           },
+          // Sample projects have no Timeline until one is opened.
+          timeline: { withdraw: async () => {}, erase: async () => {} },
         })
         .delete({ workspaceId: input.projectId, actorUserId: input.actorUserId });
     },

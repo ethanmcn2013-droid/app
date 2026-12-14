@@ -22,6 +22,7 @@ import {
   timelineGuestNews,
   timelineDatePhotos,
 } from "./db/timeline-schema";
+import { opLog } from "@/server/operational-log";
 import { db } from "./db/timeline-client";
 import { PHOTO_CONTENT_TYPE, deletePhotoFiles, openPhotoFile } from "./photo-files";
 
@@ -49,9 +50,14 @@ const audienceShareExportColumns = {
 };
 
 type DatePhotoExport = typeof timelineDatePhotos.$inferSelect & {
-  /** The photo itself, or null when its file could not be read. */
+  /** The photo itself, or null when its file could not be read. Then `fileMissing` says so in words. */
   file: { contentType: string; base64: string } | null;
+  fileMissing?: string;
 };
+
+const FILE_MISSING = "This photo could not be read, so its picture is not in this export.";
+const photosMissing = (count: number) =>
+  `${count === 1 ? "1 photo" : `${count} photos`} could not be read and ${count === 1 ? "is" : "are"} not in this export. Export again before you delete anything.`;
 
 /** Whether 0003 has run. A partial schema is neither answer, and throws. */
 async function hasLiveShareTables(
@@ -71,14 +77,16 @@ async function hasLiveShareTables(
 
 /** The larger of the two stored copies. The smaller is the same picture. */
 async function exportPhotoFile(photoId: string): Promise<DatePhotoExport["file"]> {
-  try {
-    const file = await openPhotoFile(photoId, "large");
-    if (!file) return null;
-    const bytes = Buffer.from(await new Response(file.stream).arrayBuffer());
-    return { contentType: PHOTO_CONTENT_TYPE, base64: bytes.toString("base64") };
-  } catch {
-    return null;
+  // Storage answers "gone" and "not now" alike, so each photo gets a second try.
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const file = await openPhotoFile(photoId, "large");
+      if (!file) continue;
+      const bytes = Buffer.from(await new Response(file.stream).arrayBuffer());
+      return { contentType: PHOTO_CONTENT_TYPE, base64: bytes.toString("base64") };
+    } catch {}
   }
+  return null;
 }
 
 /**
@@ -97,7 +105,7 @@ async function exportPhotoFile(photoId: string): Promise<DatePhotoExport["file"]
  * approved import path (check-module-boundaries.mjs gdprOrchestrators list).
  */
 export async function exportForUser(clerkId: string): Promise<
-  | { available: true; workspaces: (typeof workspaces.$inferSelect)[]; projects: (typeof projects.$inferSelect)[]; tasks: (typeof tasks.$inferSelect)[]; subtasks: (typeof subtasks.$inferSelect)[]; activity: (typeof activity.$inferSelect)[]; comments: (typeof comments.$inferSelect)[]; projectSources: (typeof projectSources.$inferSelect)[]; nodeOverlays: (typeof nodeOverlays.$inferSelect)[]; publications: (typeof timelinePublications.$inferSelect)[]; publicationItems: (typeof timelinePublicationItems.$inferSelect)[]; audienceShares: AudienceShareExport[]; projectPresentation: (typeof timelineProjectPresentation.$inferSelect)[]; publicationPresentation: (typeof timelinePublicationPresentation.$inferSelect)[]; shareLinks: Pick<typeof timelineShareLinks.$inferSelect, "shareId" | "createdAt">[]; guestNews: (typeof timelineGuestNews.$inferSelect)[]; datePhotos: DatePhotoExport[] }
+  | { available: true; workspaces: (typeof workspaces.$inferSelect)[]; projects: (typeof projects.$inferSelect)[]; tasks: (typeof tasks.$inferSelect)[]; subtasks: (typeof subtasks.$inferSelect)[]; activity: (typeof activity.$inferSelect)[]; comments: (typeof comments.$inferSelect)[]; projectSources: (typeof projectSources.$inferSelect)[]; nodeOverlays: (typeof nodeOverlays.$inferSelect)[]; publications: (typeof timelinePublications.$inferSelect)[]; publicationItems: (typeof timelinePublicationItems.$inferSelect)[]; audienceShares: AudienceShareExport[]; projectPresentation: (typeof timelineProjectPresentation.$inferSelect)[]; publicationPresentation: (typeof timelinePublicationPresentation.$inferSelect)[]; shareLinks: Pick<typeof timelineShareLinks.$inferSelect, "shareId" | "createdAt">[]; guestNews: (typeof timelineGuestNews.$inferSelect)[]; datePhotos: DatePhotoExport[]; /** Set when the export is not complete, and says what is missing. */ incomplete?: string }
   | { available: false; reason: string }
 > {
   try {
@@ -198,12 +206,16 @@ export async function exportForUser(clerkId: string): Promise<
       : [[], [], []];
     const datePhotos: DatePhotoExport[] = [];
     for (const photo of photoRows) {
-      datePhotos.push({ ...photo, file: await exportPhotoFile(photo.id) });
+      const file = await exportPhotoFile(photo.id);
+      datePhotos.push({ ...photo, file, ...(file ? {} : { fileMissing: FILE_MISSING }) });
     }
+    const missing = datePhotos.filter((photo) => photo.file === null).length;
+    if (missing > 0) opLog("error", "timeline-export", "photos missing from an account export", { missing });
     // Another person's subscription address and consent tokens are not the
     // owner's portable content. Owner erasure still explicitly removes them.
     return {
       available: true,
+      ...(missing > 0 ? { incomplete: photosMissing(missing) } : {}),
       workspaces: ownedWorkspaces,
       projects: projectRows,
       tasks: taskRows,
@@ -227,14 +239,19 @@ export async function exportForUser(clerkId: string): Promise<
   }
 }
 
-/** Stop serving every photo the owner has, and name the files to delete. */
-async function withdrawPhotosForErasure(clerkId: string): Promise<string[]> {
+type ErasureTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * Names the workspaces to erase. It runs inside each erasing transaction, so
+ * whatever it proves (an owner, a deleted Project) is true when the rows go.
+ */
+export type TimelineWorkspaceSelector = (tx: ErasureTransaction) => Promise<readonly string[]>;
+
+/** Stop serving every photo in these workspaces, and name the files to delete. */
+async function withdrawPhotosForErasure(select: TimelineWorkspaceSelector): Promise<string[]> {
   return db.transaction(async (tx) => {
     if (!(await hasLiveShareTables(tx, "erasure"))) return [];
-    const slugs = (await tx
-      .select({ slug: workspaces.slug })
-      .from(workspaces)
-      .where(eq(workspaces.ownerUserId, clerkId))).map((workspace) => workspace.slug);
+    const slugs = [...(await select(tx))];
     if (slugs.length === 0) return [];
     const rows = await tx
       .update(timelineDatePhotos)
@@ -272,17 +289,29 @@ async function withdrawPhotosForErasure(clerkId: string): Promise<string[]> {
 export async function eraseForUser(
   clerkId: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
+  // Timeline owns by immutable Clerk identity, independently of Tasks membership.
+  return eraseTimelineWorkspaces(async (tx) => (await tx
+    .select({ slug: workspaces.slug })
+    .from(workspaces)
+    .where(eq(workspaces.ownerUserId, clerkId))).map((workspace) => workspace.slug));
+}
+
+/**
+ * The one erasure of a Timeline workspace: every row in every table, and every
+ * stored photo. Account erasure names an owner's workspaces; deleting a Project
+ * names that Project's. Everything `eraseForUser` promises above is done here.
+ *
+ * Nothing here checks who is asking.
+ */
+export async function eraseTimelineWorkspaces(
+  select: TimelineWorkspaceSelector,
+): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
-    const erasedPhotoIds = await withdrawPhotosForErasure(clerkId);
+    const erasedPhotoIds = await withdrawPhotosForErasure(select);
     for (const photoId of erasedPhotoIds) await deletePhotoFiles(photoId);
     await db.transaction(async (tx) => {
-      // Timeline owns by immutable Clerk identity, independently of Tasks membership.
-      const ownedWorkspaces = await tx
-        .select({ slug: workspaces.slug })
-        .from(workspaces)
-        .where(eq(workspaces.ownerUserId, clerkId));
-      if (ownedWorkspaces.length === 0) return;
-      const slugs = ownedWorkspaces.map((w) => w.slug);
+      const slugs = [...(await select(tx))];
+      if (slugs.length === 0) return;
 
       // Before 0001 BOTH normalized tables are absent. Inspect that exact state
       // instead of catching failed deletes: operational/partial-schema failures

@@ -101,9 +101,13 @@ export type SharedPageWrite = Readonly<{
 
 /** One way the page and the plan disagree. For the owner only. */
 export type SharedPageDifference = Readonly<{
+  /** Empty for `countdown`, which belongs to no date. */
   nodeId: string;
-  /** `gone`: guests still see it, but it is no longer on the plan. */
-  kind: "changed" | "gone";
+  /**
+   * `gone`: guests still see it, but it is no longer on the plan.
+   * `countdown`: the page counts to a day that none of its dates falls on.
+   */
+  kind: "changed" | "gone" | "countdown";
   pageTitle: string;
   pageDate: string | null;
   planTitle: string | null;
@@ -114,6 +118,7 @@ const NOTHING: SharedPageWrite = { status: "none", publicationId: null, state: "
 
 const PLAN_GONE = "That project is no longer available.";
 const DATE_GONE = "That date is no longer part of this project.";
+const NOT_PROVED = "Timeline could not confirm that you still belong to this project.";
 const SHARE_FIRST = "Share this timeline first.";
 
 // ── Reading ────────────────────────────────────────────────────────────────
@@ -380,6 +385,10 @@ function carriesMainDate(draft: Draft, item: Item): boolean {
   );
 }
 
+/** An older page can count to a day that no date on it falls on, which the dates alone would never show. */
+const countsToNoDate = (primaryDate: string | null, items: readonly Item[]) =>
+  primaryDate !== null && !items.some((item) => item.calendarDate === primaryDate && item.state !== "cancelled");
+
 /** Refuse a Tasks date that is not proved to come from this page's own Project. */
 function assertSource(loaded: Loaded, node: EffectiveNode, authority: AudienceSourceAuthority) {
   try {
@@ -469,6 +478,7 @@ function applyPlan(draft: Draft, loaded: Loaded, authority: AudienceSourceAuthor
       rewriteDate(draft, item, node, loaded.settings.items?.[node.id] ?? {}, "exact");
     }
   }
+  if (countsToNoDate(draft.primaryDate, draft.items)) clearMainDate(draft);
 }
 
 /** Take the Project just proved as the page's source. A page never moves from one Project to another. */
@@ -600,11 +610,8 @@ export async function setDateVisibility(
         ? await draftOf(tx, loaded.plan.slug, loaded.page, loaded.items)
         : await createDraft(tx, loaded, input.defaults, now);
       hideDate(draft, input.nodeId);
-      // An older page can name the day without a row for it.
-      const namesIt = draft.primaryDate !== null && draft.primaryDate === node?.targetDate;
-      if (namesIt && node?.id === bigDay && !draft.items.some((item) => item.calendarDate === draft.primaryDate)) {
-        clearMainDate(draft);
-      }
+      // An older page can name the day without a row for it, and the plan's day may have moved since.
+      if (node?.id === bigDay && countsToNoDate(draft.primaryDate, draft.items)) clearMainDate(draft);
       return save(tx, draft, now);
     }
 
@@ -636,6 +643,12 @@ export async function projectToSharedPage(
       details?: "fill" | "exact";
       /** For a big day just made: put it on a page that nobody has been sent yet. */
       addToDraft?: boolean;
+      /**
+       * Proof that the owner still belongs to the Project, asked for only when
+       * this would change what a live page says. Throws when there is none.
+       * Left out by callers that have just proved it. Taking a date off never asks.
+       */
+      proveSource?: () => Promise<AudienceSourceAuthority>;
     }>,
   database: TimelineDatabase = timelineDb,
 ): Promise<SharedPageWrite> {
@@ -647,18 +660,26 @@ export async function projectToSharedPage(
     .from(timelinePublications)
     .where(eq(timelinePublications.workspaceSlug, input.workspaceSlug));
   if (publications.length === 0) return NOTHING;
-  if (!input.addToDraft || !publications.some((publication) => publication.state === "draft")) {
-    const rows = await database
-      .select({ publicId: timelinePublicationItems.publicId })
-      .from(timelinePublicationItems)
-      .where(
-        and(
-          inArray(timelinePublicationItems.publicationId, publications.map((publication) => publication.id)),
-          inArray(timelinePublicationItems.sourceRelation, [...nodeIds]),
-        ),
-      )
-      .limit(1);
-    if (rows.length === 0) return NOTHING;
+  const rows = await database
+    .selectDistinct({ publicationId: timelinePublicationItems.publicationId })
+    .from(timelinePublicationItems)
+    .where(
+      and(
+        inArray(timelinePublicationItems.publicationId, publications.map((publication) => publication.id)),
+        inArray(timelinePublicationItems.sourceRelation, [...nodeIds]),
+      ),
+    );
+  const mayJoinDraft = input.addToDraft && publications.some((publication) => publication.state === "draft");
+  if (rows.length === 0 && !mayJoinDraft) return NOTHING;
+  const live = new Set(publications.filter((publication) => publication.state === "published").map((publication) => publication.id));
+  let proved = input.proveSource === undefined;
+  if (input.proveSource && rows.some((row) => live.has(row.publicationId))) {
+    // Asked before the writer is taken: the answer comes from another database.
+    const nodes = await readPlanNodes(database, input.workspaceSlug, input.projectSlug);
+    if (nodes.some((node) => nodeIds.has(node.id) && !node.hidden)) {
+      await input.proveSource();
+      proved = true;
+    }
   }
 
   return inWriter(database, async (tx) => {
@@ -676,6 +697,7 @@ export async function projectToSharedPage(
       const item = draft.items.find((candidate) => candidate.sourceRelation === node.id);
       if (item && node.hidden) hideDate(draft, node.id);
       else if (item) {
+        if (!proved && loaded.page.state === "published") throw new TypeError(NOT_PROVED);
         assertSource(loaded, node, authority);
         rewriteDate(draft, item, node, loaded.settings.items?.[node.id] ?? {}, input.details ?? "fill");
       } else if (input.addToDraft && loaded.page.state === "draft" && shown(node)) {
@@ -708,6 +730,29 @@ export async function sharedPageAfterSave(
     });
     return { status: "stale" };
   }
+}
+
+/**
+ * Another try at carrying one saved date to guests. `show` is for a date whose
+ * removal was undone while the page could not be reached: its row has gone, so
+ * bringing rows up to the plan would find nothing to do and call that success.
+ */
+export async function retrySharedPage(
+  input: PlanRef &
+    Readonly<{
+      nodeId: string;
+      authority: AudienceSourceAuthority;
+      show: Readonly<{ defaults: SharedPageDefaults; targetDate?: string | null }> | null;
+    }>,
+  database: TimelineDatabase = timelineDb,
+): Promise<SharedPageWrite> {
+  const { workspaceSlug, projectSlug, nodeId, authority, show } = input;
+  const plan = { workspaceSlug, projectSlug };
+  if (show) {
+    const shown = await setDateVisibility({ ...plan, ...show, nodeId, visible: true, authority }, database);
+    if (shown.status === "updated") return shown;
+  }
+  return projectToSharedPage({ ...plan, nodeIds: [nodeId], details: "exact" }, database);
 }
 
 /**
@@ -875,7 +920,7 @@ export async function addShareLink(
 const detailsOf = (value: Master3ItemPresentation | undefined) => DETAILS.map((key) => value?.[key] || null);
 
 function differencesOf(loaded: Loaded, page: Master3ProjectSettings): SharedPageDifference[] {
-  return loaded.items.flatMap((item): SharedPageDifference[] => {
+  const dates = loaded.items.flatMap((item): SharedPageDifference[] => {
     const node = loaded.nodes.find((candidate) => candidate.id === item.sourceRelation);
     const base = { nodeId: item.sourceRelation, pageTitle: item.title, pageDate: item.calendarDate };
     if (!node || node.hidden) return [{ ...base, kind: "gone", planTitle: null, planDate: null }];
@@ -884,6 +929,10 @@ function differencesOf(loaded: Loaded, page: Master3ProjectSettings): SharedPage
       !same(detailsOf(page.items?.[item.publicId]), detailsOf(loaded.settings.items?.[node.id]));
     return differs ? [{ ...base, kind: "changed", planTitle: node.title, planDate: node.targetDate }] : [];
   });
+  const day = loaded.page?.primaryDate ?? null;
+  if (!countsToNoDate(day, loaded.items)) return dates;
+  const pageTitle = loaded.page?.primaryDateLabel ?? "Final date";
+  return [...dates, { nodeId: "", kind: "countdown", pageTitle, pageDate: day, planTitle: null, planDate: null }];
 }
 
 /** Names one exact list, details included, so an update can only apply the list the owner was shown. */

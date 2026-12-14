@@ -63,6 +63,18 @@ for (const [name, host, imported] of [
   assert.equal(result.status, 1); assert.match(result.stderr, /\[rule-[12]\]/);
 });
 
+test("only the exact project-deletion host can compose the Timeline erasure port", () => {
+  const host = "src/server/projects/project-timeline-erasure.ts", port = "@/modules/timeline/server/project-erasure";
+  assert.equal(check(host, port).status, 0);
+  for (const [other, imported] of [
+    ["src/server/projects/service.ts", port],
+    ["src/server/connections/project-drive-project-deletion.ts", port],
+    [host, "@/modules/timeline/server/timeline-gdpr"],
+    [host, "@/modules/timeline/server/orphan-timelines"],
+    [host, `${port}/private`],
+  ]) assert.equal(check(other, imported).status, 1, `${other} ${imported}`);
+});
+
 test("only the two owner photo routes may compose the Timeline photo port", () => {
   const port = "@/modules/timeline/server/photo-http";
   for (const host of ["src/app/api/timeline/photos/route.ts", "src/app/api/timeline/photos/[photoId]/[size]/route.ts"]) {

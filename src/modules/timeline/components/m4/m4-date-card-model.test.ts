@@ -5,13 +5,19 @@ import { ownerProjectToTimelineDto } from "@/modules/timeline/lib/owner-artifact
 import type { EffectiveNode } from "@/modules/timeline/server/db/timeline-queries";
 import { buildM4Model, railLayout } from "./m4-model";
 import {
+  bigDayIdOf,
+  bigDayLoss,
   CARD_COPY,
+  cardRoom,
+  cardSideOf,
   daysAway,
   guestTimelineDto,
   movedCopy,
+  namesNoBigDay,
   offTheLine,
   ownerTimelineDto,
   placeCard,
+  refusalOf,
   reviewTasksChanged,
   reviewWriteFor,
   tasksDateNote,
@@ -149,9 +155,102 @@ test("the card hangs from its mark, inside the page, and above only when it must
   // At each end it stops at the margin and the notch goes to the mark.
   assert.deepEqual(at(62, 300), { left: 48, top: 340, notch: 26, above: false, right: false });
   assert.deepEqual(at(1138, 300), { left: 776, top: 340, notch: 350, above: false, right: true });
-  // No room below and room above: above. No room either way: below, where the page can scroll.
+  // No room below and room above: above. No room either way: beside it.
   assert.deepEqual(at(600, 700), { left: 412, top: 288, notch: 188, above: true, right: false });
   assert.equal(at(600, 200, { top: 0, bottom: 500 }).above, false);
+  assert.equal(at(600, 200, { top: 0, bottom: 500 }).beside, "right");
+  assert.equal(at(1138, 200, { top: 0, bottom: 500 }).beside, "left");
+});
+
+test("wherever it opens, and however tall it grows, the card stays on the screen", () => {
+  for (const view of [{ top: 8, bottom: 826 }, { top: 8, bottom: 577 }]) for (const pageWidth of [1012, 1108, 1182]) {
+    for (const x of [62, 300, 600, pageWidth - 62]) for (const height of [320, 560, 900]) {
+      const anchor = { x, top: 405, bottom: 433, half: 24 };
+      const opened = placeCard({ anchor, card: { width: 376, height }, pageWidth, view });
+      // It keeps the side it opened on as "More" makes it taller.
+      for (const grown of [height, height + 260]) {
+        const side = cardSideOf(opened);
+        const room = cardRoom(side, anchor, view);
+        const place = placeCard({ anchor, card: { width: 376, height: grown }, pageWidth, view, keep: side });
+        assert.equal(cardSideOf(place), side);
+        const bottom = place.top + Math.min(grown, room);
+        assert.ok(place.top >= view.top - 1 && bottom <= view.bottom + 1, `${side} at ${x}, ${grown} tall: ${place.top} to ${bottom}`);
+        assert.ok(place.left >= 16 && place.left + 376 <= pageWidth - 16, `${side} at ${x}: ${place.left}`);
+        if (place.beside) assert.ok(place.left >= x + 24 || place.left + 376 <= x - 24, "it stands clear of its mark");
+      }
+    }
+  }
+  // Opened from the list with its mark scrolled away: on screen, and pointing at nothing.
+  assert.equal(placeCard({ anchor: { x: 600, top: 100, bottom: 128 }, card: { width: 376, height: 500 }, pageWidth: 1108, view: { top: 300, bottom: 870 } }).loose, true);
+});
+
+// ── The big day, hidden or taken off ──────────────────────────────────────
+
+const day = node("day", "Our day", "2026-09-18", { sortOrder: 5 });
+/** A couple's plan as the browser draws it, with its day named by the owner's flag or by the Project. */
+function wedding(named: "flag" | "project" | "none", rows: EffectiveNode[] = [deposit, cake, day]) {
+  const items: Record<string, { final?: true }> = named === "flag" ? { day: { final: true } } : {};
+  const bigDay = named === "project" ? { rowId: "day", targetDate: "2026-09-18" } : null;
+  const server = ownerProjectToTimelineDto({
+    project: { slug: "plan", name: "Mara & Finn" }, workspace: { ownerName: null, templateId: "wedding" }, nodes: rows, now: NOW,
+    settings: { ownerDisplayLabel: null, readerTimeZone: "UTC" }, presentationSettings: { items, presentation: { market: "wedding" } },
+  });
+  return { items, bigDay, owner: ownerTimelineDto(server, rows, items, bigDay), id: bigDayIdOf(rows, items, bigDay), none: namesNoBigDay(rows, items, bigDay) };
+}
+
+test("only a date the plan names is the big day", () => {
+  assert.equal(wedding("flag").id, "day");
+  assert.equal(wedding("project").id, "day");
+  assert.deepEqual([wedding("none").id, wedding("none").none], [null, true]);
+  // Taken off, it is still the day the plan is named for: nothing else becomes it.
+  for (const named of ["flag", "project"] as const) {
+    const off = wedding(named, [deposit, cake, { ...day, hidden: true }]);
+    assert.deepEqual([off.id, off.none], [null, false], named);
+    const model = buildM4Model(off.owner, { viewer: "owner" });
+    assert.equal(model.hero.unit2.includes("wedding day"), false, named);
+    assert.match(model.hero.sr, /Cake tasting/, named);
+  }
+});
+
+test("with the big day hidden, the guest page names the date it counts to and never calls it the wedding day", () => {
+  for (const named of ["flag", "project"] as const) {
+    const { owner, id } = wedding(named);
+    const shown = buildM4Model(guestTimelineDto(owner, new Set(["cake", "day"]), id), { viewer: "guest" });
+    assert.match(JSON.stringify([shown.hero, shown.panel]), /wedding day/i, named);
+    const hidden = buildM4Model(guestTimelineDto(owner, new Set(["deposit", "cake"]), id), { viewer: "guest" });
+    assert.doesNotMatch(JSON.stringify([hidden.hero, hidden.panel, hidden.calendar]), /wedding/i, named);
+    assert.match(hidden.hero.sr, /Cake tasting/, named);
+  }
+  // Another date on the same day does not stand in for it.
+  const twin = wedding("project", [cake, node("twin", "Photos at the park", "2026-09-18", { sortOrder: 4 }), day]);
+  assert.equal(guestTimelineDto(twin.owner, new Set(["cake", "twin"]), twin.id).primaryDate, undefined);
+});
+
+test("hiding or removing the big day says first what guests will see", () => {
+  const { owner, id } = wedding("flag");
+  const said = (how: "hide" | "remove", visible: string[], shared = true) => bigDayLoss({ how, owner, bigDayId: id!, visibleIds: new Set(visible), shared }).text;
+  assert.equal(said("hide", ["cake", "day"]), "Guests won’t see the wedding day. Their page will count down to Cake tasting on 12 August instead. Their reminder emails for the day stop too.");
+  assert.equal(said("hide", ["day"]), "Guests won’t see the wedding day. Their page will have no dates on it. Their reminder emails for the day stop too.");
+  assert.equal(said("hide", ["deposit", "day"]), "Guests won’t see the wedding day. Their page will have no countdown. Their reminder emails for the day stop too.");
+  assert.equal(said("hide", ["cake", "day"], false), "Guests won’t see the wedding day. Once you share, their page will count down to Cake tasting on 12 August instead.");
+  assert.equal(said("remove", ["cake", "day"]), "This takes the wedding day off your timeline and off the page guests see. Your count and theirs will run to Cake tasting on 12 August instead. Their reminder emails for the day stop too.");
+  assert.equal(said("remove", []), "This takes the wedding day off your timeline. Your count will run to Cake tasting on 12 August instead.");
+  for (const how of ["hide", "remove"] as const) {
+    const { keep, act } = bigDayLoss({ how, owner, bigDayId: id!, visibleIds: new Set(["day"]), shared: true });
+    assert.notEqual(keep, act);
+  }
+});
+
+// ── A refused save ────────────────────────────────────────────────────────
+
+test("a refusal says the server's reason, and Try again only where it could work", () => {
+  // No connection, or no reason given: the plain line.
+  for (const reason of [null, "That did not save. Check your connection and try again."]) assert.deepEqual(refusalOf(reason, CARD_COPY.failed), { message: CARD_COPY.failed, retry: true });
+  // Its own reason, with what still stands after it.
+  assert.deepEqual(refusalOf("That date can’t be shared until this plan refreshes from Tasks. Reload and try again.", CARD_COPY.stillHidden),
+    { message: "That date can’t be shared until this plan refreshes from Tasks. Reload and try again. Guests cannot see this yet.", retry: false });
+  assert.equal(refusalOf("This project is archived.", CARD_COPY.stillOn).retry, false);
+  assert.equal(refusalOf("Too many tries. Try again in a minute.", CARD_COPY.notSaved).retry, true);
 });
 
 test("the first and last labels give way to the ones beside them", () => {

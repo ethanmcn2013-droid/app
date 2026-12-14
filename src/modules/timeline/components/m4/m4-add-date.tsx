@@ -32,6 +32,7 @@ export function M4AddDate({ card }: { card: DateCard }) {
       head={<span className={styles.title}><span>{CARD_COPY.add}</span>{date ? <DaysAway date={date} today={today} /> : null}</span>}
       mark="add"
       onClose={card.close}
+      said={card.said}
       focusField
       foot={
         <button type="submit" form={formId} className={`${m4.btnSolid} ${styles.wide}`} aria-busy={saving || undefined} aria-disabled={saving || undefined}>
@@ -68,7 +69,7 @@ export function M4AddDate({ card }: { card: DateCard }) {
           onPick={(iso) => add.set({ date: fDMY(parseDay(iso)) })}
         />
         <WhoSeesIt visible={value.visible} shared={shared} onChange={(visible) => add.set({ visible })} />
-        {problem && !problem.field ? <p role="alert" className={styles.problem}>{problem.message} {CARD_COPY.tryAgain}.</p> : null}
+        {problem && !problem.field ? <p role="alert" className={styles.problem}>{problem.message}{problem.retry && !/try again/i.test(problem.message) ? ` ${CARD_COPY.tryAgain}.` : ""}</p> : null}
       </form>
     </CardShell>
   );

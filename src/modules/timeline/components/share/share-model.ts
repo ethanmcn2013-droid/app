@@ -112,6 +112,9 @@ export function differenceLine(difference: SharedPageDifference, today: string):
   if (kind === "gone") return { title: pageTitle, text: "Guests still see this. It is not on your timeline any more." };
   const title = planTitle ?? pageTitle;
   const day = (date: string | null) => (date ? formatLongDay(date, today) : "no day");
+  if (kind === "countdown") {
+    return { title: "The countdown", text: `Guests count down to ${day(pageDate)}, but no date they can see is on that day. Updating the page stops that count.` };
+  }
   const renamed = pageTitle !== title;
   const moved = pageDate !== planDate;
   if (renamed && moved) return { title, text: `Guests see ${pageTitle}, ${day(pageDate)}. You have ${day(planDate)}.` };

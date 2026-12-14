@@ -310,6 +310,85 @@ test("a save whose page write fails answers stale and leaves the page whole", as
   assert.deepEqual((await guests(rawToken)).titles, ["Renamed"]);
 });
 
+test("new words reach a live page only with fresh proof, and taking a date off never asks", async () => {
+  const { rawToken } = await share();
+  await show(CAKE);
+  let asked = 0;
+  const save = (nodeId: string, proveSource: () => Promise<typeof authority>) =>
+    page.sharedPageAfterSave({ ...PLAN, nodeIds: [nodeId], details: "exact", proveSource });
+  const removed = async () => { asked += 1; throw new TypeError("not a member"); };
+  const member = async () => { asked += 1; return authority; };
+
+  await queries.upsertNodeOverlay(PLAN.workspaceSlug, { nodeId: CAKE, manualTitle: "Cake tasting, moved" });
+  assert.deepEqual(await save(CAKE, removed), { status: "stale" });
+  assert.equal(asked, 1);
+  assert.ok(!(await guests(rawToken)).json.includes("moved"));
+  assert.equal((await save(BAND, removed)).status, "none");
+  assert.equal(asked, 1, "a private date asks nothing");
+  assert.equal((await save(CAKE, member)).status, "updated");
+  assert.ok((await guests(rawToken)).titles.includes("Cake tasting, moved"));
+
+  await queries.upsertNodeOverlay(PLAN.workspaceSlug, { nodeId: CAKE, hidden: true });
+  assert.equal((await save(CAKE, removed)).status, "updated");
+  assert.equal(asked, 2, "only the save that changed words asked");
+  assert.deepEqual((await guests(rawToken)).titles, ["The wedding day"]);
+
+  // Both saves that can carry words to guests go through one helper, which always asks.
+  const actions = readFileSync(new URL("./actions/workspaces.ts", import.meta.url), "utf8");
+  assert.match(actions, /proveSource: \(\) => requireFreshAudienceMutationAuthority\(userId, workspace\)/);
+  assert.equal(actions.match(/await updateSharedPage\(userId, workspace, /g)?.length, 2);
+});
+
+test("a retry after an undo puts the date back in front of guests, and an ordinary one never does", async () => {
+  const { rawToken } = await share();
+  await show(CAKE);
+  await queries.upsertNodeOverlay(PLAN.workspaceSlug, { nodeId: CAKE, hidden: true });
+  await page.projectToSharedPage({ ...PLAN, nodeIds: [CAKE] });
+  await queries.upsertNodeOverlay(PLAN.workspaceSlug, { nodeId: CAKE, hidden: false });
+  const retry = (show: Parameters<typeof page.retrySharedPage>[0]["show"]) =>
+    page.retrySharedPage({ ...PLAN, nodeId: CAKE, authority, show });
+  assert.equal((await retry(null)).status, "none");
+  assert.deepEqual((await guests(rawToken)).titles, ["The wedding day"]);
+  assert.equal((await retry({ defaults, targetDate: DAY })).status, "updated");
+  assert.deepEqual((await guests(rawToken)).titles, ["Cake tasting", "The wedding day"]);
+  // Already there, as after an answer that was lost: it is brought up to the plan.
+  await queries.upsertNodeOverlay(PLAN.workspaceSlug, { nodeId: CAKE, manualTitle: "Cake, again" });
+  assert.equal((await retry({ defaults, targetDate: DAY })).status, "updated");
+  assert.ok((await guests(rawToken)).titles.includes("Cake, again"));
+});
+
+/** A page from before pages followed the plan: it counts to a day, and no date on it is that day. */
+async function olderPageCountingTo(day: string) {
+  const { rawToken, publicationId } = await share();
+  await show(CAKE);
+  await client.execute(`DELETE FROM timeline_publication_items WHERE source_relation='${BIG_DAY}'`);
+  await client.execute(`UPDATE timeline_publications SET primary_date='${day}', primary_date_label='Wedding day' WHERE id='${publicationId}'`);
+  return rawToken;
+}
+
+test("a countdown to a day that no date on the page is on is shown to the owner, and an update ends it", async () => {
+  const rawToken = await olderPageCountingTo("2027-06-01");
+  assert.deepEqual((await guests(rawToken)).primary, { label: "Wedding day", date: "2027-06-01" }, "nothing changes by itself");
+  const seen = await view();
+  assert.deepEqual(seen.differences, [
+    { nodeId: "", kind: "countdown", pageTitle: "Wedding day", pageDate: "2027-06-01", planTitle: null, planDate: null },
+  ]);
+  assert.equal((await page.updateSharedPage({ ...PLAN, authority, seenKey: seen.differencesKey })).status, "updated");
+  const after = await guests(rawToken);
+  assert.equal(after.primary, null);
+  assert.deepEqual(after.titles, ["Cake tasting"]);
+  assert.deepEqual((await view()).differences, []);
+});
+
+test("'Just for you' on the big day ends an older countdown, even once the plan's day has moved", async () => {
+  const rawToken = await olderPageCountingTo("2027-06-01");
+  await hide(CAKE);
+  assert.deepEqual((await guests(rawToken)).primary?.date, "2027-06-01", "hiding another date is not about the countdown");
+  await hide(BIG_DAY);
+  assert.equal((await guests(rawToken)).primary, null);
+  assert.ok(!(await guests(rawToken)).json.includes("2027-06"));
+});
+
 test("a new target date reaches guests, but a big day made later stays private on a live page", async () => {
   const { ensureBigDayRow } = await import("./big-day");
   const { rawToken } = await share();

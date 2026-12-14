@@ -205,6 +205,10 @@ export type M4Options = Readonly<{
   shareUrl?: string | null;
   /** An absolute webcal:// feed of every date (the shared page), for subscribing. */
   feedUrl?: string | null;
+  /** The plan names no big day, so `dto.primaryDate` is only its last date and is called by its own name. */
+  noBigDay?: boolean;
+  /** Owner only: the big day is on their line but guests cannot see it. `instead` is the date guests count to. */
+  bigDayPrivate?: Readonly<{ instead: string | null }> | null;
   /** The pictures, by the ids `dto` uses. Dates not in `dto` are never drawn. */
   photos?: Readonly<Record<string, M4Photo>>;
 }>;
@@ -266,14 +270,18 @@ function itemsOf(dto: AudienceTimelineDto): Item[] {
 }
 
 /**
- * The noun the countdown speaks, mid-sentence ("12 days until …"): "the wedding
- * day", "opening day", else the final date's own name. The names the big day is
- * saved under read as a sentence does: "the big day", "the last day of term".
+ * The big day's own noun, mid-sentence ("12 days until …"): "the wedding day",
+ * "opening day", else its name. Only ever for the real big day.
  */
-function unitNounFor(p: Master3Presentation, variant: M4Variant, finalTitle: string): string {
-  if (p.unitNoun) return p.unitNoun;
-  if (variant === "wedding") return "the wedding day";
-  if (variant === "launch") return "opening day";
+export function bigDayNoun(variant: M4Variant, title: string): string {
+  return variant === "wedding" ? "the wedding day" : variant === "launch" ? "opening day" : dateNoun(title);
+}
+
+/**
+ * Any other date, by its own name. The names the big day is saved under read
+ * as a sentence does: "the big day", "the last day of term".
+ */
+function dateNoun(finalTitle: string): string {
   if (finalTitle === "Last day of term") return "the last day of term";
   // "The big day", "The opening": the article is not a name, so it is not capitalised mid-sentence.
   return finalTitle.replace(/^The (?=\S)/, "the ");
@@ -289,7 +297,6 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
   const yr = (t: number) => (parts(t).y !== ty ? ` ’${String(parts(t).y).slice(2)}` : "");
   const variant = m4VariantOf(dto);
   const wedding = variant === "wedding";
-  const launch = variant === "launch";
   const school = variant === "school";
   const calAll = passedIsDoneFor(dto);
   // A school year counts to the next date unless the owner chose otherwise.
@@ -308,13 +315,19 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
   const undatedCount = options.undatedCount ?? all.length - datedItems.length;
 
   // The final date: the owner's flag, else the publication's primary
-  // date, else the last dated one.
+  // date, else the last dated one. Only the first two are the big day. When it
+  // is not here (hidden, removed or never said), the count still runs to the
+  // last date, but under that date's own name and with none of the day's words.
   const flagged = datedItems.findIndex((item) => item.presentation.final);
-  const primary = dto.primaryDate ? datedItems.findIndex((item) => item.date === dto.primaryDate!.date) : -1;
+  const primary = dto.primaryDate && !options.noBigDay ? datedItems.findIndex((item) => item.date === dto.primaryDate!.date) : -1;
   const finalIndex = flagged >= 0 ? flagged : primary >= 0 ? primary : datedItems.length - 1;
   // Dates after the final one stay on the line in date order; the final
   // keeps its flag wherever it sits.
   const N = datedItems.length;
+  const bigDayHere = N === 0 || flagged >= 0 || primary >= 0;
+  const day: Master3Presentation = bigDayHere ? p : {};
+  const theWedding = wedding && bigDayHere;
+  const opening = variant === "launch" && bigDayHere;
   const fin = finalIndex >= 0 ? datedItems[finalIndex] : null;
   const finT = fin ? parseDay(fin.date) : null;
   const after = finT !== null && finT < T;
@@ -327,17 +340,17 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
   const isDone = (item: Item & { date: string }) => item.state === "covered" || (calAll && parseDay(item.date) < T);
   const nextIndex = datedItems.findIndex((item) => !isDone(item) && parseDay(item.date) >= T);
   const many = N > 10;
-  const unitNoun = fin ? unitNounFor(p, variant, fin.title) : "the next date";
-  const timeNote = launch ? "Doors open" : wedding ? "Ceremony" : null;
+  const unitNoun = fin ? day.unitNoun ?? (bigDayHere ? bigDayNoun(variant, fin.title) : dateNoun(fin.title)) : "the next date";
+  const timeNote = opening ? "Doors open" : theWedding ? "Ceremony" : null;
   // Exams and other windows: the owner's "during" heading holds for its days.
-  const during = Boolean(p.during) && finT !== null && after && T - finT < (p.during?.days ?? 0) * DAY;
+  const during = Boolean(day.during) && finT !== null && after && T - finT < (day.during?.days ?? 0) * DAY;
   // A launch keeps its page after opening day: the shop is open, here.
-  const openAfter = launch && after;
+  const openAfter = opening && after;
   const finTime = fin?.presentation.time ?? null;
   // The day's place: the final date's own place, else the plan-wide
   // place from the older presentation settings.
   const finPlace = fin?.presentation.place ?? null;
-  const dayPlace = finPlace ?? p.place ?? null;
+  const dayPlace = finPlace ?? day.place ?? null;
   const timePhrase = finTime ? (timeNote ? `${timeNote} at ${fTime(finTime)}` : `From ${fTime(finTime)}`) : null;
 
   const marks: M4Mark[] = datedItems.map((item, index) => {
@@ -416,16 +429,16 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
     // The owner has not said the day yet. Guest words are pinned by the contract test.
     unit1 = isOwner ? (undatedCount > 0 ? "dates" : "date") : undatedCount > 0 ? "dates" : "nothing";
     unit2 = isOwner || undatedCount > 0 ? "to follow" : "on the line yet";
-  } else if (during && p.during) {
+  } else if (during && day.during) {
     isWord = true;
-    big = p.during.word;
-    unit1 = p.during.l1 ?? "";
-    unit2 = p.during.l2 ?? "";
+    big = day.during.word;
+    unit1 = day.during.l1 ?? "";
+    unit2 = day.during.l2 ?? "";
   } else if (after) {
     isWord = true;
-    big = p.after?.word ?? (wedding ? "Married" : launch ? "Open" : allCovered || calAll ? "Done" : "Ended");
-    unit1 = p.after?.l1 ?? (wedding && dayPlace ? `at ${placeName(dayPlace)}` : launch && dayPlace ? "now at" : launch ? "since" : "on");
-    unit2 = p.after?.l2 ?? (launch && dayPlace ? placeName(dayPlace) : fDMY(finT));
+    big = day.after?.word ?? (theWedding ? "Married" : opening ? "Open" : allCovered || calAll ? "Done" : "Ended");
+    unit1 = day.after?.l1 ?? (theWedding && dayPlace ? `at ${placeName(dayPlace)}` : opening && dayPlace ? "now at" : opening ? "since" : "on");
+    unit2 = day.after?.l2 ?? (opening && dayPlace ? placeName(dayPlace) : fDMY(finT));
   } else {
     const n = target.daysUntil;
     const nounText = countNext ? target.title : unitNoun;
@@ -437,14 +450,14 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
   // Panel
   const panelBase = openAfter
     ? "Opened"
-    : p.panelLabel ?? (wedding ? "The wedding day" : launch ? "Opening day" : school && countTo === "next" ? "The school year" : fin ? fin.title : "The plan");
+    : day.panelLabel ?? (theWedding ? "The wedding day" : opening ? "Opening day" : school && countTo === "next" ? "The school year" : fin ? fin.title : "The plan");
   const panelLabel = finT !== null && countTo !== "next" ? `${panelBase} · ${DAYS[parts(finT).w]}` : panelBase;
   const panelDate =
     finT === null ? (isOwner ? "No date yet" : undatedCount > 0 ? "Dates to follow" : "No dates yet")
       : countTo === "next" && N > 1
         ? `${MON[parts(parseDay(datedItems[0].date)).m]} ${parts(parseDay(datedItems[0].date)).y} – ${MON[parts(finT).m]} ${parts(finT).y}`
         : fDMY(finT);
-  const address = finPlace ?? p.address ?? p.place ?? null;
+  const address = finPlace ?? day.address ?? day.place ?? null;
   const mapsHref = address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}` : null;
 
   const percent = N ? Math.round((counts.done / N) * 100) : 0;
@@ -486,27 +499,29 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
   else if (during) {
     band = { kind: "note", heading: cap(noun.many), text: `${fin!.title} began on ${fLong(finT!)}.` };
   } else if (after) {
-    band = p.afterNote
-      ? { kind: "note", heading: `From ${dto.label}`, text: p.afterNote }
+    band = day.afterNote
+      ? { kind: "note", heading: `From ${dto.label}`, text: day.afterNote }
       : { kind: "note", heading: isOwner ? "Afterwards" : "Thank you for following", text: completeLine };
   } else if (lastDays) {
     band = {
       kind: "plan",
       heading: "On the day",
       plan: finTime ? [{ time: fTime(finTime), what: timeNote ?? panelBase }] : [],
-      dayNote: p.onDayNote ?? null,
+      dayNote: day.onDayNote ?? null,
     };
   } else if (rows.length > 0) band = { kind: "rows", heading: countNext ? "After that" : "Coming up", rows, meta: updated };
   else band = { kind: "doneLine", heading: "Coming up", line: doneLine, meta: updated };
 
-  const gettingThere = lastDays && !after && (dayPlace || p.address)
-    ? { placeName: placeName(dayPlace ?? p.address ?? ""), addressLine: finPlace ? null : p.address ?? null, travelNote: p.venueNote ?? null }
+  const gettingThere = lastDays && !after && (dayPlace || day.address)
+    ? { placeName: placeName(dayPlace ?? day.address ?? ""), addressLine: finPlace ? null : day.address ?? null, travelNote: day.venueNote ?? null }
     : null;
 
   // Emails: a week before anything For you, a month, a week and a day before the final.
   const reminders: { t: number; what: string; fin?: boolean }[] = [];
   for (const m of marks) if (m.forYou && m.state !== "done" && m.state !== "passed") reminders.push({ t: parseDay(m.date) - 7 * DAY, what: `${m.title} reminder` });
-  if (finT !== null) for (const [days, what] of [[30, "One month to go"], [7, "One week to go"], [1, "One day to go"]] as const) reminders.push({ t: finT - days * DAY, what, fin: true });
+  // The server's rule (`reminders` in guest-notifications): a wedding or an opening counts down by email to its own day only.
+  const finalReminds = !(wedding || variant === "launch") || (bigDayHere && !options.bigDayPrivate);
+  if (finT !== null && finalReminds) for (const [days, what] of [[30, "One month to go"], [7, "One week to go"], [1, "One day to go"]] as const) reminders.push({ t: finT - days * DAY, what, fin: true });
   const upcomingRem = reminders.filter((r) => r.t >= T).sort((a, b) => a.t - b.t);
   const nextRem = upcomingRem[0];
   const fyLeft = marks.filter((m) => m.forYou && parseDay(m.date) - 7 * DAY >= T);
@@ -516,7 +531,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
   else if (fyLeft.length > 1) targets.push("anything you need to do");
   if (finLeft) targets.push(unitNoun);
   const remPart = targets.length ? `reminders before ${listJoin(targets)}` : "";
-  const pitch = p.pitch ?? `Get ${remPart ? `${remPart}, and ` : ""}news as it happens.`;
+  const pitch = p.pitch ?? followPitch(remPart, dto.label, wedding);
   const nextEmail = nextRem ? `Next email: ${nextRem.t === T ? "today" : `${fShort(nextRem.t)}${yr(nextRem.t)}`} · ${nextRem.what}` : null;
 
   // Owner column
@@ -538,13 +553,15 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
     line1 = `Share this timeline and ${followerNoun[1]} can follow along by email. Your tasks and notes stay private.`;
     line2 = null;
   } else if (after) {
-    line1 = p.afterNote ? `Your note goes to your ${followerNoun[1]} once, when you publish it.` : `Everyone who followed along can still open this page.`;
+    line1 = day.afterNote ? `Your note goes to your ${followerNoun[1]} once, when you publish it.` : `Everyone who followed along can still open this page.`;
     line2 = null;
   } else {
     line1 = nextRem ? `Next email: ${nextRem.what}, ${nextRem.t === T ? "today" : `${fShort(nextRem.t)}${yr(nextRem.t)}`}.` : "No more emails are scheduled.";
     line2 = ownerRule;
   }
   const notes: string[] = [];
+  if (isOwner && !bigDayHere && dto.primaryDate && !options.noBigDay) notes.push(`${cap(wedding || variant === "launch" ? bigDayNoun(variant, "") : "the big day")} is not on your timeline, so this counts to ${unitNoun}.`);
+  if (isOwner && bigDayHere && fin && options.bigDayPrivate) notes.push(`${cap(unitNoun)} is just for you. ${options.bigDayPrivate.instead ? `Guests count to ${options.bigDayPrivate.instead} instead.` : "Guests have no countdown."}`);
   if (counts.hidden > 0) notes.push(`${counts.hidden} ${nounN(counts.hidden)} ${counts.hidden === 1 ? "is" : "are"} just for you.`);
   if (counts.undated > 0) notes.push(`${counts.undated} ${counts.undated === 1 ? "item has" : "items have"} no date yet, so ${counts.undated === 1 ? "it isn’t" : "they aren’t"} on the line.`);
   if (counts.passed > 0) notes.push(`${counts.passed} ${counts.passed === 1 ? `date has` : "dates have"} passed without being marked done.`);
@@ -562,7 +579,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
     });
 
   // Calendar
-  const eventTitle = p.eventTitle ?? (wedding ? `${dto.label}’s wedding` : dto.label);
+  const eventTitle = fin && !bigDayHere ? fin.title : p.eventTitle ?? (wedding ? `${dto.label}’s wedding` : dto.label);
   let calendar: M4Model["calendar"] = null;
   if (fin && finT !== null) {
     const shareUrl = options.shareUrl ?? null;
@@ -636,7 +653,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
   // The owner's own view never claims to be shared before it is. Guests keep their words.
   const eyebrow = p.eyebrow ?? (isOwner && !options.shared
     ? school && N > 0 ? schoolYear(datedItems.map((i) => i.date)) : "Your timeline"
-    : wedding ? "A shared wedding timeline" : launch ? "A shared opening timeline" : school ? schoolYear(datedItems.map((i) => i.date)) : "A shared timeline");
+    : wedding ? "A shared wedding timeline" : variant === "launch" ? "A shared opening timeline" : school ? schoolYear(datedItems.map((i) => i.date)) : "A shared timeline");
   const renew = !isOwner && after && !during && p.next
     ? { title: p.next.label, href: p.next.url, note: `Follow it to get next year’s ${noun.many}.` }
     : null;
@@ -691,6 +708,15 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
   };
 }
 
+/**
+ * What following brings, in every place a guest can follow. Reminders go by
+ * themselves; news goes only when it is sent, so it is never promised.
+ */
+export function followPitch(reminders: string, label: string, wedding: boolean): string {
+  const from = wedding && (!/ (&|and) /i.test(label) || /wedding/i.test(label)) ? "the couple" : label;
+  return `Get ${reminders ? `${reminders}, and ` : ""}any news from ${dot(from)} This page always has the latest dates.`;
+}
+
 function googleOf(title: string, t: number, shareUrl: string | null): string {
   return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${ymd(t)}/${ymd(t + DAY)}${shareUrl ? `&details=${encodeURIComponent(`Dates and updates: ${shareUrl}`)}` : ""}`;
 }
@@ -709,9 +735,14 @@ function placeName(place: string): string {
 
 // ── Rail layout ──────────────────────────────────────────────────────────
 
+/** Clear space between the words of neighbouring dates at either end of the line. */
+const LABEL_GAP = 14;
+
 export type RailNode = Readonly<{
   x: number;
   label: "left" | "right" | "center" | null;
+  /** How the mark's words are set, whether or not they are drawn. */
+  align: "left" | "right" | "center";
   /** Label left offset relative to the node box (28px wide). */
   labelOffset: number;
   /** Narrower than the rest at either end, where the next label would meet it. */
@@ -720,9 +751,15 @@ export type RailNode = Readonly<{
 
 export type RailLayout = Readonly<{
   nodes: readonly RailNode[];
+  /** From each end of the line to its first and last mark. */
+  inset: number;
+  /** The line has photos, so its marks are larger. */
+  photos: boolean;
   labelWidth: number;
   doneEnd: number;
-  months: readonly { text: string; left: number; width: number }[];
+  /** The travelled line, as the marks it runs between and how far. Null when nothing is behind us. */
+  done: Readonly<{ from: number; frac: number; stop: number }> | null;
+  months: readonly { text: string; left: number; width: number; /** The mark it names. */ at: number; /** The line after it breaks where months are skipped. */ breaks: boolean }[];
   monthLines: readonly { left: number; width: number }[];
   monthBreaks: readonly number[];
 }>;
@@ -736,7 +773,8 @@ export function railLayout(model: Pick<M4Model, "marks" | "nextIndex" | "after">
   const marks = model.marks;
   const N = marks.length;
   const last = N - 1;
-  const inset = 14;
+  const photos = marks.some((mark) => mark.photo);
+  const inset = photos ? 24 : 14;
   const xs = N >= 2 ? marks.map((_, i) => inset + (i * (width - inset * 2)) / (N - 1)) : [width / 2];
   const spacing = N > 1 ? xs[1] - xs[0] : 300;
   const many = N > 10;
@@ -777,19 +815,22 @@ export function railLayout(model: Pick<M4Model, "marks" | "nextIndex" | "after">
     const beside = many || N < 3 ? undefined : i === 0 ? marks[1] : i === last ? marks[last - 1] : undefined;
     if (!beside) return lw;
     const reach = Math.min(lw, beside.title.length * 6.6) / 2;
-    return Math.max(64, Math.min(lw, Math.floor(spacing + inset - reach - 6)));
+    return Math.max(64, Math.min(lw, Math.floor(spacing + inset - reach - LABEL_GAP)));
   };
   const nodes: RailNode[] = marks.map((_, i) => {
     const a = labelled[i] ?? null;
     const al = a ?? baseAlign(i);
     const w = endWidth(i);
-    return { x: xs[i], label: a, labelWidth: w, labelOffset: al === "left" ? 0 : al === "right" ? 28 - w : 14 - lw / 2 };
+    return { x: xs[i], label: a, align: al, labelWidth: w, labelOffset: al === "left" ? 14 - inset : al === "right" ? 14 + inset - w : 14 - lw / 2 };
   });
 
   // The travelled line runs to today, between the last settled mark and the next.
   const T = parseDay(today);
   let doneEnd = -1;
-  if (model.after) doneEnd = xs[last];
+  let done: RailLayout["done"] = null;
+  // It stops short of the next mark, whose ring stands on the line.
+  const stop = photos ? 28 : 16;
+  if (model.after) { doneEnd = xs[last]; done = { from: last, frac: 0, stop: 0 }; }
   else {
     let lastSettled = -1;
     marks.forEach((m, i) => { if (parseDay(m.date) < T) lastSettled = i; });
@@ -798,8 +839,9 @@ export function railLayout(model: Pick<M4Model, "marks" | "nextIndex" | "after">
       const a = parseDay(marks[lastSettled].date);
       const b = parseDay(marks[nextAt].date);
       const frac = Math.max(0, Math.min(1, (T - a) / Math.max(1, b - a)));
-      doneEnd = Math.min(xs[lastSettled] + frac * (xs[nextAt] - xs[lastSettled]), xs[nextAt] - 16);
-    } else if (lastSettled === last && N > 0) doneEnd = xs[last];
+      doneEnd = Math.min(xs[lastSettled] + frac * (xs[nextAt] - xs[lastSettled]), xs[nextAt] - stop);
+      done = { from: lastSettled, frac, stop };
+    } else if (lastSettled === last && N > 0) { doneEnd = xs[last]; done = { from: last, frac: 0, stop: 0 }; }
   }
 
   // Month line, generated from the dates.
@@ -820,6 +862,7 @@ export function railLayout(model: Pick<M4Model, "marks" | "nextIndex" | "after">
   });
   const monthLines: { left: number; width: number }[] = [];
   const monthBreaks: number[] = [];
+  const broken = new Set<number>();
   const seg = (x1: number, x2: number) => { if (x2 - x1 >= 8) monthLines.push({ left: x1, width: x2 - x1 }); };
   kept.forEach((k, j) => {
     const nk = kept[j + 1];
@@ -831,10 +874,82 @@ export function railLayout(model: Pick<M4Model, "marks" | "nextIndex" | "after">
       const mid = (x1 + x2) / 2;
       seg(x1, mid - 9); seg(mid + 9, x2);
       monthBreaks.push(mid);
+      broken.add(j);
     } else seg(x1, x2);
   });
 
-  return { nodes, labelWidth: lw, doneEnd, months: kept.map((k) => ({ text: k.text, left: k.left, width: k.w })), monthLines, monthBreaks };
+  return { nodes, inset, photos, labelWidth: lw, doneEnd, done, months: kept.map((k, j) => ({ text: k.text, left: k.left, width: k.w, at: k.i, breaks: broken.has(j) })), monthLines, monthBreaks };
+}
+
+type Length = number | string;
+/** Where everything on the line goes, as CSS takes it. */
+export type RailPlaces = Readonly<{
+  nodes: readonly Readonly<{ left: Length; labelLeft: Length; labelWidth: Length }>[];
+  rail: Readonly<{ left: Length; width: Length }>;
+  doneWidth: Length | null;
+  months: readonly Readonly<{ left: Length; width: Length }>[];
+  monthLines: readonly Readonly<{ left: Length; width: Length }>[];
+  monthBreaks: readonly Length[];
+}>;
+
+/** On a measured line: pixels. */
+export function railPlaces(layout: RailLayout): RailPlaces {
+  const xs = layout.nodes.map((node) => node.x);
+  const x0 = xs[0] ?? 0;
+  return {
+    nodes: layout.nodes.map((node) => ({ left: node.x - 14, labelLeft: node.labelOffset, labelWidth: node.labelWidth })),
+    rail: { left: x0, width: Math.max(0, (xs.at(-1) ?? 0) - x0) },
+    doneWidth: layout.doneEnd > x0 ? layout.doneEnd - x0 : null,
+    months: layout.months,
+    monthLines: layout.monthLines,
+    monthBreaks: layout.monthBreaks,
+  };
+}
+
+/**
+ * The same places before the line has been measured, which is how the server
+ * draws it: written against the page's own width (`100cqw`), so the browser
+ * finds them where they are and nothing jumps when the page wakes up. Held to
+ * `railPlaces` by test, at every width the line is drawn.
+ */
+export function railFluidPlaces(model: Pick<M4Model, "marks">, layout: RailLayout): RailPlaces {
+  const N = model.marks.length;
+  const last = N - 1;
+  const { inset } = layout;
+  const many = N > 10;
+  const step = N > 1 ? `((100cqw - ${inset * 2}px) / ${last})` : "300px";
+  const x = (i: number) => (N > 1 ? `(${inset}px + ${step} * ${i})` : "50cqw");
+  const label = many ? "116px" : `max(72px, min(156px, ${step} - 10px))`;
+  const widthAt = (i: number) => {
+    const beside = many || N < 3 ? undefined : i === 0 ? model.marks[1] : i === last ? model.marks[last - 1] : undefined;
+    return beside ? `max(64px, min(${label}, ${step} + ${inset - LABEL_GAP}px - min(${label}, ${(beside.title.length * 6.6).toFixed(1)}px) / 2))` : label;
+  };
+  const monthLeft = layout.months.map((m) => `max(0px, min(100cqw - ${m.width}px, ${x(m.at)} - ${m.width / 2}px))`);
+  const lines: { left: Length; width: Length }[] = [];
+  const breaks: Length[] = [];
+  layout.months.forEach((m, j) => {
+    const from = `(${monthLeft[j]} + ${m.width + 10}px)`;
+    const to = j < layout.months.length - 1 ? `(${monthLeft[j + 1]} - 10px)` : m.at < last ? x(last) : null;
+    if (!to) return;
+    if (!m.breaks) { lines.push({ left: `calc(${from})`, width: `max(0px, ${to} - ${from})` }); return; }
+    const half = `((${to} - ${from}) / 2 - 9px)`;
+    lines.push({ left: `calc(${from})`, width: `max(0px, ${half})` }, { left: `calc((${from} + ${to}) / 2 + 9px)`, width: `max(0px, ${half})` });
+    breaks.push(`calc((${from} + ${to}) / 2)`);
+  });
+  return {
+    nodes: layout.nodes.map((node, i) => ({
+      left: `calc(${x(i)} - 14px)`,
+      labelLeft: node.align === "left" ? 14 - inset : node.align === "right" ? `calc(${14 + inset}px - ${widthAt(i)})` : `calc(14px - ${label} / 2)`,
+      labelWidth: widthAt(i),
+    })),
+    rail: { left: N > 1 ? inset : "50cqw", width: N > 1 ? `calc(${step} * ${last})` : 0 },
+    doneWidth: !layout.done || (layout.done.from === 0 && layout.done.frac === 0) ? null
+      : layout.done.stop === 0 ? `calc(${step} * ${layout.done.from})`
+      : `max(0px, min(${step} * ${+(layout.done.from + layout.done.frac).toFixed(5)}, ${step} * ${layout.done.from + 1} - ${layout.done.stop}px))`,
+    months: layout.months.map((m, j) => ({ left: monthLeft[j]!, width: m.width })),
+    monthLines: lines,
+    monthBreaks: breaks,
+  };
 }
 
 // ── Phone list ───────────────────────────────────────────────────────────

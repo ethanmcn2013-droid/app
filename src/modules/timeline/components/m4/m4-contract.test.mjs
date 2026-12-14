@@ -72,9 +72,9 @@ test("school exam window has no complete or Next year assertion", () => {
 
 test("Launch and School render as Master 4 draws them", () => {
   const launch = [item("fit","2026-08-14"),item("open","2026-09-12",{time:"10:00",place:"12 Main Street · Ballinvale"})];
-  const before = render(dto(launch,{today:"2026-07-16",presentation:{market:"launch"}}));
+  const before = render(dto(launch,{today:"2026-07-16",primaryDate:{label:"Opening day",date:"2026-09-12"},presentation:{market:"launch"}}));
   assert.match(before, /A shared opening timeline/); assert.match(before, /Doors open at 10am/); assert.match(before, /Add to my calendar/);
-  const open = render(dto(launch,{today:"2026-09-20",presentation:{market:"launch"}}));
+  const open = render(dto(launch,{today:"2026-09-20",primaryDate:{label:"Opening day",date:"2026-09-12"},presentation:{market:"launch"}}));
   assert.match(open, /Open/); assert.match(open, /now at/); assert.match(open, /Get directions/); assert.doesNotMatch(open, /Add to my calendar/);
   const school = render(dto([item("a","2026-09-01"),item("b","2026-11-01"),item("c","2027-06-09")],{audienceKind:"class",today:"2026-10-12"}));
   assert.match(school, /School year 2026–27/); assert.match(school, /The school year/); assert.match(school, /Add the 2 dates to come/);
@@ -283,4 +283,45 @@ test("the open card: transform and opacity only, still under reduced motion, and
     const text = readFileSync(new URL(`./${file}`, import.meta.url), "utf8");
     assert.doesNotMatch(text, /\bfetch\s*\(|sendBeacon|localStorage|sessionStorage|server\/actions/, file);
   }
+});
+
+test("folded photos: one row with no gap, and past four a tile that opens the rest", () => {
+  const shot = (id) => ({ small: `/api/${id}/small`, large: `/api/${id}/large`, width: 3, height: 2 });
+  for (let size = 2; size <= 6; size += 1) {
+    const ids = Array.from({ length: size }, (_, i) => `past${i}`);
+    const value = dto([], { sections: [
+      { state: "covered", label: "Done", items: ids.map((id, i) => item(id, `2026-0${i + 1}-10`, undefined, "covered")) },
+      { state: "later", label: "Upcoming", items: [item("day", "2027-03-20")] },
+    ] });
+    const html = render(value, { options: { viewer: "guest", photos: Object.fromEntries(ids.map((id) => [id, shot(id)])) } });
+    const grid = /<ul class="prints" data-count="(\d)"[^>]*>(.*?)<\/ul>/.exec(html);
+    assert.ok(grid, `${size} photos`);
+    assert.equal(Number(grid[1]), Math.min(4, size));
+    // As many places as the row has columns, so none is left empty.
+    assert.equal(grid[2].match(/<li>/g).length, Math.min(4, size));
+    const tile = /aria-label="Show (\d+) more photos?"[^>]*>\+(?:<!-- -->)?(\d+)</.exec(grid[2]);
+    if (size <= 4) assert.equal(tile, null); else assert.deepEqual([Number(tile[1]), Number(tile[2])], [size - 3, size - 3]);
+  }
+  const photoCss = readFileSync(new URL("./m4-photo.module.css", import.meta.url), "utf8");
+  for (const across of [2, 3, 4]) assert.match(photoCss, new RegExp(`\\.prints\\[data-count="${across}"\\] \\{ --across: ${across};`));
+});
+
+test("the line is sent from the server as it will stand: no width is guessed", () => {
+  const html = render(dto([item("one", "2026-11-01"), item("two", "2026-12-01"), item("day", "2027-03-20")]));
+  const rail = html.slice(html.indexOf('class="railSection"'), html.indexOf("</section>", html.indexOf('class="railSection"')));
+  assert.equal(rail.match(/<li [^>]*style="left:calc\([^"]*100cqw[^"]*"/g)?.length, 3);
+  assert.doesNotMatch(rail, /left:\d{3,}/);
+});
+
+test("the card's date: the calendar only fills the field in, and the day is kept when the field is left", () => {
+  const card = readFileSync(new URL("./m4-date-card.tsx", import.meta.url), "utf8");
+  assert.match(card, /onPick=\{\(iso\) => open\.type\("date", fDMY\(parseDay\(iso\)\)\)\}/);
+  const picker = card.slice(card.indexOf('type="date"'), card.indexOf("</span>", card.indexOf('type="date"')));
+  assert.match(picker, /onBlur=\{onLeave\}/); assert.doesNotMatch(picker, /commit/);
+  // The page never scrolls itself to fit the card, and nothing is hung under it.
+  const shell = card.slice(card.indexOf("export function CardShell"), card.indexOf("// ── Its pieces"));
+  assert.doesNotMatch(shell, /scrollIntoView/);
+  assert.match(shell, /maxHeight: room/);
+  // In the sheet the latest message and its Undo are in the foot, not behind it.
+  assert.match(shell, /footer=\{[^\n]*<SaidLine said=\{said\} \/>/);
 });

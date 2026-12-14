@@ -117,14 +117,17 @@
 .actions { display: flex; align-items: center; gap: 8px; margin-top: 22px; flex-wrap: wrap; }
 
 /* ── Rail ──────────────────────────────────────────────────────────── */
-.railSection { position: relative; height: 160px; margin-top: 18px; }
-.rail { position: absolute; top: 44px; height: 1px; background: var(--m4-edge-soft); }
-.railDone { position: absolute; top: 43.5px; height: 2px; border-radius: 1px; background: var(--m4-ink-3); transform-origin: left; animation: m4grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+/* `--y` is the line; the words and the months stand off it. With photos the marks are larger, so both stand further off and the space above gives the room. */
+.railSection { --y: 44px; --words: 64px; --months: 132px; position: relative; height: 160px; margin-top: 18px; }
+.railSection[data-photos] { --y: 51px; --words: 84px; --months: 148px; height: 172px; margin-top: 6px; }
+.rail { position: absolute; top: var(--y); height: 1px; background: var(--m4-edge-soft); }
+.railDone { position: absolute; top: calc(var(--y) - 0.5px); height: 2px; border-radius: 1px; background: var(--m4-ink-3); transform-origin: left; animation: m4grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .railList { margin: 0; padding: 0; list-style: none; }
-.node { position: absolute; top: 0; width: 28px; height: 160px; }
+.node { position: absolute; top: 0; width: 28px; height: 100%; }
 .flag { position: absolute; top: 6px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; color: var(--m4-ink); }
 .flagNext { color: var(--m4-accent); }
-.dotBox { position: absolute; left: 0; top: 30px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; }
+.railSection[data-photos] .flag { top: 0; }
+.dotBox { position: absolute; left: 0; top: calc(var(--y) - 14px); width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; }
 .dotDone { display: flex; align-items: center; justify-content: center; width: 14px; height: 14px; border-radius: 50%; background: var(--m4-ink-3); color: var(--m4-bg); }
 .dotPassed { width: 12px; height: 12px; border-radius: 50%; background: var(--m4-ink-3); }
 .dotNext { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--m4-accent); background: var(--m4-bg); }
@@ -136,22 +139,22 @@
 .dotFinalDone { background: var(--m4-ink); color: var(--m4-bg); }
 .pulse { animation: m4pulse 2.4s ease-in-out 2; }
 @keyframes m4pulse { 0%, 100% { box-shadow: 0 0 0 0 var(--m4-accent-soft); } 50% { box-shadow: 0 0 0 6px var(--m4-accent-soft); } }
-.nodeLabel { position: absolute; top: 64px; }
+.nodeLabel { position: absolute; top: var(--words); }
 .nodeTitle {
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-wrap: balance;
   font-size: 14px; line-height: 18px; font-weight: 400; color: var(--m4-ink);
 }
 .nodeTitleStrong { font-weight: 600; }
 .nodeTitleDone { color: var(--m4-ink-2); }
 .nodeDate { display: block; margin-top: 4px; font-size: 13px; line-height: 17px; color: var(--m4-ink-3); }
-.nodeBtn { position: absolute; left: 0; top: 30px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: default; }
+.nodeBtn { position: absolute; left: 0; top: calc(var(--y) - 14px); width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: default; }
 .tip { position: absolute; left: 14px; bottom: 36px; width: 0; height: 0; z-index: 5; opacity: 0; visibility: hidden; transform: translateY(4px); transition: opacity 0.15s, transform 0.15s, visibility 0.15s; }
 .nodeBtn:hover .tip, .nodeBtn:focus-visible .tip, .tipOpen { opacity: 1; visibility: visible; transform: none; }
 .tipOff { opacity: 0 !important; visibility: hidden !important; }
 .tipInner { position: absolute; bottom: 0; padding: 6px 10px; border-radius: 8px; background: var(--m4-btn); color: var(--m4-btn-fg); font-size: 13px; line-height: 18px; white-space: nowrap; }
 /* Where a date opens, its label and dot are one button, and say so under the pointer. */
 .nodeOpens { margin: -4px -6px 0; padding: 4px 6px 6px; border: 0; border-radius: 10px; background: none; box-sizing: content-box !important; cursor: pointer; }
-.nodeOpens::before { content: ""; position: absolute; left: calc(var(--dot) + 6px - var(--reach) / 2); top: -42px; width: var(--reach); height: 44px; border-radius: 50%; }
+.nodeOpens::before { content: ""; position: absolute; left: calc(var(--dot) + 6px - var(--reach) / 2); top: calc(var(--y) - var(--words) - 22px); width: var(--reach); height: 44px; border-radius: 50%; }
 .nodeBtnOpens { cursor: pointer; }
 .nodeBtnOpens::before { content: ""; position: absolute; left: calc(14px - var(--reach) / 2); top: -8px; width: var(--reach); height: 44px; border-radius: 50%; }
 .nodeOpens:hover .nodeTitle, .rowBtn:hover ~ * .rowTitle, .rowBtn:hover ~ * .vtitle { text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--m4-edge); text-underline-offset: 3px; }
@@ -163,9 +166,10 @@
 .m4 .rowBtn:focus-visible { outline-offset: -2px; }
 .rowDate > .go { display: inline-block; margin: 0 -4px 0 8px; vertical-align: -2px; color: var(--m4-ink-3); }
 .rowTitleLine > .lock, .vtitleLine > .lock { margin-left: 0; }
-.month { position: absolute; top: 132px; text-align: center; font-size: 13px; line-height: 18px; white-space: nowrap; color: var(--m4-ink-3); }
-.monthLine { position: absolute; top: 141px; height: 1px; background: var(--m4-line); }
-.monthBreak { position: absolute; top: 136px; width: 10px; height: 10px; display: block; color: var(--m4-ink-3); }
+.railSection[data-photos] .nodeOpens::before { top: calc(var(--y) - var(--words) - 22px); height: 52px; }
+.month { position: absolute; top: var(--months); text-align: center; font-size: 13px; line-height: 18px; white-space: nowrap; color: var(--m4-ink-3); }
+.monthLine { position: absolute; top: calc(var(--months) + 9px); height: 1px; background: var(--m4-line); }
+.monthBreak { position: absolute; top: calc(var(--months) + 4px); width: 10px; height: 10px; display: block; color: var(--m4-ink-3); }
 .railEmpty { margin: 0; padding: 28px 0; border-top: 1px solid var(--m4-line); border-bottom: 1px solid var(--m4-line); font-size: 15px; line-height: 22px; color: var(--m4-ink-2); }
 
 /* ── Bottom band ───────────────────────────────────────────────────── */
@@ -354,10 +358,16 @@
 .railDraw { transform-origin: left; animation: m4grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s backwards; }
 @keyframes m4mark { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
 @keyframes m4rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.markIn { transform-origin: 14px 44px; animation: m4mark 0.18s ease-out 0.9s backwards; }
-.markAdd { transform-origin: 14px 44px; animation: m4mark 0.18s ease-out backwards; }
+.markIn { transform-origin: 14px var(--y); animation: m4mark 0.18s ease-out 0.9s backwards; }
+.markAdd { transform-origin: 14px var(--y); animation: m4mark 0.18s ease-out backwards; }
 .vrowIn { animation: m4rise 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) 0.9s backwards; }
 .vrowAdd { animation: m4rise 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+/* Where a new date went: a quiet light behind it, which fades. */
+.markAdd::after, .vrowAdd::after { content: ""; position: absolute; z-index: -1; opacity: 0; background: var(--m4-accent-soft); animation: m4fresh 1.9s ease-out 0.15s; pointer-events: none; }
+.markAdd, .vrowAdd { isolation: isolate; }
+.markAdd::after { left: -18px; top: calc(var(--y) - 32px); width: 64px; height: 64px; border-radius: 50%; }
+.vrowAdd::after { inset: 0 -10px 4px; border-radius: 14px; }
+@keyframes m4fresh { 0% { opacity: 0; } 20% { opacity: 1; } 60% { opacity: 1; } 100% { opacity: 0; } }
 .sugIn { animation: m4rise 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) 1s backwards; }
 
 .sug { margin: 0 0 28px; }
@@ -422,6 +432,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pulse, .menu, .barFill, .railDone, .railDraw, .markIn, .markAdd, .vrowIn, .vrowAdd, .sugIn { animation: none; }
+  .markAdd::after, .vrowAdd::after { animation: none; }
   .m4 *, .m4Sheet * { transition: none !important; }
 }
 @media (forced-colors: active) {

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { validateAudienceTimelineDto, type AudienceTimelineDto } from "../../lib/audience-timeline";
@@ -21,8 +22,8 @@ test("confirmation subject matches the actual sender helper, including explicit 
 test("no dates invites the first date announcement without inventing a reminder date", () => {
   const copy = master3FollowCopy(dto({ sections: [] }));
   assert.equal(copy.offer, "updates");
-  assert.equal(copy.invitation, "Get an email when Alex & Sam add the dates.");
-  assert.equal(copy.nextEmail, "Next email: when Alex & Sam add the dates.");
+  assert.equal(copy.invitation, "Get any news Alex & Sam send by email, such as the dates.");
+  assert.equal(copy.nextEmail, "Next email: when Alex & Sam send news.");
   assert.doesNotMatch(copy.nextEmail, /2026|month|week|day before/);
 });
 
@@ -31,7 +32,7 @@ test("the next email uses chronological remaining reminders rather than an expir
     item("expired-reminder", "2026-10-18", { forYou: true }), item("final", "2026-11-20", { final: true }),
   ] }] }));
   assert.equal(copy.nextEmail, "Next email: One month to go, Wed 21 Oct.");
-  assert.equal(copy.invitation, "Get an email when there’s news.");
+  assert.equal(copy.invitation, "Get any news Alex & Sam send by email.");
   assert.doesNotMatch(copy.nextEmail, /expired-reminder/);
 });
 
@@ -52,6 +53,8 @@ test("a remaining For you reminder is named and a covered one is not promised", 
     item("reply", "2026-10-22", { forYou: true }), item("final", "2026-11-20", { final: true }),
   ] }] }));
   assert.match(pending.invitation, /anything you need to do/);
+  // News is sent by hand, so it is never promised as it happens.
+  assert.doesNotMatch(pending.invitation, /as it happens|automatic/);
   assert.equal(pending.nextEmail, "Next email: Public reply reminder, Thu 15 Oct.");
   const covered = master3FollowCopy(dto({ sections: [
     { state: "covered", label: "Done", items: [item("reply", "2026-10-22", { forYou: true }, "covered")] },
@@ -69,8 +72,8 @@ test("photo opt-in is specific and appears only after the actual wedding date", 
   assert.notEqual(onDay.offer, "photos");
   const after = master3FollowCopy(dto({ today: "2026-11-21", presentation: { afterFollow: true } }));
   assert.equal(after.offer, "photos"); assert.equal(after.buttonLabel, "Email me the photos");
-  assert.equal(after.invitation, "Get one email when Alex & Sam add the photos. Nothing else after that.");
-  assert.equal(after.nextEmail, "Next email: when the photos are up.");
+  assert.equal(after.invitation, "Get one email when Alex & Sam send the photos. Nothing else after that.");
+  assert.equal(after.nextEmail, "Next email: when Alex & Sam send the photos.");
 });
 
 test("an existing album closes the photo invitation without claiming a message was sent", () => {
@@ -85,7 +88,7 @@ test("post-wedding For you dates never reopen ordinary updates or invent a later
       { state: "later", label: "Dates", items: [item("final", "2026-11-20", { final: true }), item("later-reply", "2026-12-20", { forYou: true })] },
     ] }));
     assert.equal(copy.offer, afterFollow ? "photos" : null);
-    assert.equal(copy.nextEmail, afterFollow ? "Next email: when the photos are up." : "No more emails are scheduled.");
+    assert.equal(copy.nextEmail, afterFollow ? "Next email: when Alex & Sam send the photos." : "No more emails are scheduled.");
   }
 });
 
@@ -94,7 +97,7 @@ test("school post-final dates stay open but a passed seven-day reminder is not p
     { state: "later", label: "Dates", items: [item("final", "2026-11-20", { final: true }), item("trip", "2026-11-25")] },
   ] });
   const copy = master3FollowCopy(timeline);
-  assert.equal(copy.offer, "updates"); assert.equal(copy.invitation, "Get an email when the remaining dates change.");
+  assert.equal(copy.offer, "updates"); assert.equal(copy.invitation, "Get any news about the remaining dates by email.");
   assert.equal(copy.nextEmail, "No more emails are scheduled.");
 });
 
@@ -130,4 +133,9 @@ test("email validation gives a specific empty error and rejects server-invalid s
     assert.equal(master3FollowEmailError(value), "Enter a valid email address.");
   }
   assert.equal(master3FollowEmailError(" Person+test@example.invalid "), null);
+});
+
+test("nothing a guest reads promises an email that only the owner's press can send", () => {
+  const source = readFileSync(new URL("./master3-follow-copy.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /when [^`"]*\b(add|change|are up)\b|Updates follow/i);
 });

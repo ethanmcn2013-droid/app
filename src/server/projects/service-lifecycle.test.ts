@@ -194,6 +194,8 @@ seed("@/server/email", {
 seed("@/server/actions/seed", {
   seedDomainAction: async () => ({ ok: true }),
 });
+/** What the delete path asks of the Timeline, a database of its own. */
+let timelineCalls: string[] = [];
 seed("@/server/connections/project-drive-folder-operation-executor", {
   executeProjectDriveFolderOperation: async (
     input: Record<string, unknown>,
@@ -334,6 +336,12 @@ before(async () => {
   const moduleLoadDb = await freshFileDb();
   planDb(moduleLoadDb.db);
   service = await import("@/server/projects/service");
+  const bridge = req("@/server/projects/project-timeline-erasure") as
+    typeof import("@/server/projects/project-timeline-erasure");
+  Object.assign(bridge.projectTimeline, {
+    withdraw: async (projectId: string) => { timelineCalls.push(`withdraw ${projectId}`); },
+    erase: async (projectId: string) => { timelineCalls.push(`erase ${projectId}`); },
+  });
   planning = await import("@/server/actions/planning");
   settings = await import("@/server/actions/settings");
 });
@@ -342,6 +350,7 @@ beforeEach(async () => {
   revalidated = [];
   emitted = [];
   driveExecutions = [];
+  timelineCalls = [];
   cookieJar.clear();
   currentActor = PRIMARY;
   currentAmbient = null;
@@ -907,6 +916,7 @@ describe("deleteProject", () => {
     assert.equal(await count(full.client, `SELECT COUNT(*) AS n FROM tasks`), 0);
     assert.equal(await count(full.client, `SELECT COUNT(*) AS n FROM share_links`), 0);
     assert.equal(await count(full.client, `SELECT COUNT(*) AS n FROM share_link_visits`), 0);
+    assert.deepEqual(timelineCalls, [`withdraw ${WS}`, `erase ${WS}`]);
     assert.ok(
       revalidated.includes(`/p/${SLUG}`),
       "the ISR page must be dropped (E06.12)",
@@ -926,6 +936,7 @@ describe("deleteProject", () => {
       new RegExp(REFUSAL),
     );
     assert.ok(await workspaceRow(full.client), "the workspace must survive");
+    assert.deepEqual(timelineCalls, [], "a refused delete never reaches the timeline");
   });
 
   it("refuses a member, a non-member, and a missing candidate alike", async () => {
@@ -941,6 +952,7 @@ describe("deleteProject", () => {
       new RegExp(REFUSAL),
     );
     assert.ok(await workspaceRow(full.client));
+    assert.deepEqual(timelineCalls, []);
   });
 
   it("throws the receipt when the row vanishes between proof and cascade", async () => {

@@ -1,11 +1,12 @@
 "use client";
 
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { railLayout, type M4Mark, type M4Model } from "./m4-model";
+import { railFluidPlaces, railLayout, railPlaces, type M4Mark, type M4Model } from "./m4-model";
 import type { M4Photo } from "./m4-photo-model";
 import { PhotoDot, PhotoPeek } from "./m4-photo";
 import styles from "./m4.module.css";
 
+/** Until the line is measured: what decides which words fit. Where they go is written against the page itself. */
 const DEFAULT_WIDTH = 1080;
 
 export function Tick({ size = 8 }: { size?: number }) {
@@ -103,7 +104,8 @@ export function sayKey(mark: Pick<M4Mark, "date" | "title">): string {
  */
 export function M4Rail({ model, today, arrival, keyed, lone, fresh, dates }: { model: M4Model; today: string; arrival?: boolean; keyed?: boolean; lone?: boolean; fresh?: readonly string[]; dates?: OpenDate }) {
   const ref = useRef<HTMLElement>(null);
-  const [width, setWidth] = useState(DEFAULT_WIDTH);
+  const [measured, setMeasured] = useState<number | null>(null);
+  const width = measured ?? DEFAULT_WIDTH;
   const [tipOpen, setTipOpen] = useState(-1);
   const [tipOff, setTipOff] = useState(-1);
   const hid = useId();
@@ -111,7 +113,7 @@ export function M4Rail({ model, today, arrival, keyed, lone, fresh, dates }: { m
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const measure = () => setWidth(Math.max(320, Math.round(el.getBoundingClientRect().width)));
+    const measure = () => setMeasured(Math.max(320, Math.round(el.getBoundingClientRect().width)));
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
@@ -128,12 +130,13 @@ export function M4Rail({ model, today, arrival, keyed, lone, fresh, dates }: { m
   }, [tipOpen]);
 
   const layout = railLayout(model, width, today);
+  const places = measured === null ? railFluidPlaces(model, layout) : railPlaces(layout);
   const marks = model.marks;
   const xs = layout.nodes.map((n) => n.x);
   const last = marks.length - 1;
 
   /** How wide a dot's own target can be before it reaches into the next one. */
-  const reachAt = (i: number) => Math.max(20, Math.min(44, ...[xs[i] - (xs[i - 1] ?? -99), (xs[i + 1] ?? 9999) - xs[i]]));
+  const reachAt = (i: number) => Math.max(20, Math.min(layout.photos ? 52 : 44, ...[xs[i] - (xs[i - 1] ?? -99), (xs[i + 1] ?? 9999) - xs[i]]));
 
   // The line is one stop for Tab; the arrows walk along it.
   const listRef = useRef<HTMLOListElement>(null);
@@ -177,13 +180,13 @@ export function M4Rail({ model, today, arrival, keyed, lone, fresh, dates }: { m
   });
 
   return (
-    <section ref={ref} className={styles.railSection} aria-labelledby={hid}>
+    <section ref={ref} className={styles.railSection} data-photos={layout.photos ? "" : undefined} aria-labelledby={hid}>
       <h2 id={hid} className={styles.sr}>{model.listHeading}</h2>
       {arrival || lone ? (
         // One element from the arrival on, so adding a date or ending the arrival never draws it again.
-        <div className={`${styles.rail} ${arrival ? styles.railDraw : ""}`} aria-hidden="true" style={marks.length > 1 ? { left: xs[0], width: Math.max(0, xs[last] - xs[0]) } : { left: 0, width: Math.max(0, xs[0]) }} />
-      ) : marks.length > 1 ? <div className={styles.rail} aria-hidden="true" style={{ left: xs[0], width: Math.max(0, xs[last] - xs[0]) }} /> : null}
-      {layout.doneEnd > xs[0] ? <div className={styles.railDone} aria-hidden="true" style={{ left: xs[0], width: Math.max(0, layout.doneEnd - xs[0]) }} /> : null}
+        <div className={`${styles.rail} ${arrival ? styles.railDraw : ""}`} aria-hidden="true" style={marks.length > 1 ? places.rail : { left: 0, width: places.rail.left }} />
+      ) : marks.length > 1 ? <div className={styles.rail} aria-hidden="true" style={places.rail} /> : null}
+      {places.doneWidth !== null ? <div className={styles.railDone} aria-hidden="true" style={{ left: places.rail.left, width: places.doneWidth }} /> : null}
       <ol ref={listRef} className={styles.railList}>
         {marks.map((m, i) => {
           const node = layout.nodes[i];
@@ -201,7 +204,7 @@ export function M4Rail({ model, today, arrival, keyed, lone, fresh, dates }: { m
           const tipPos = a === "left" ? { left: -14 } : a === "right" ? { right: -14 } : { left: 0, transform: "translateX(-50%)" };
           return (
             // Keyed by the date itself, so the saved row taking over from the drawn one is the same mark.
-            <li key={keyed ? arrivalKey(marks, i) : m.id} className={`${styles.node} ${arrival && m.isFinal ? styles.markIn : fresh?.includes(sayKey(m)) ? styles.markAdd : ""}`} style={{ left: xs[i] - 14 }}>
+            <li key={keyed ? arrivalKey(marks, i) : m.id} className={`${styles.node} ${arrival && m.isFinal ? styles.markIn : fresh?.includes(sayKey(m)) ? styles.markAdd : ""}`} style={{ left: places.nodes[i].left }}>
               {a && !at ? <span className={styles.sr}>{m.sr}</span> : null}
               {hasFlag ? (
                 <span aria-hidden="true" className={`${styles.flag} ${m.isNext ? styles.flagNext : ""}`} style={flagPos}>
@@ -244,10 +247,10 @@ export function M4Rail({ model, today, arrival, keyed, lone, fresh, dates }: { m
                     </span>
                   </>
                 );
-                const place = { left: node.labelOffset, width: node.labelWidth, textAlign: a };
+                const place = { left: places.nodes[i].labelLeft, width: places.nodes[i].labelWidth, textAlign: a };
                 // The label and its dot are one button.
                 return at
-                  ? <button type="button" className={`${styles.nodeLabel} ${styles.nodeOpens}`} style={{ ...place, "--dot": `${14 - node.labelOffset}px`, "--reach": `${reachAt(i)}px` } as CSSProperties} {...opens(m, i)}>{words}</button>
+                  ? <button type="button" className={`${styles.nodeLabel} ${styles.nodeOpens}`} style={{ ...place, "--dot": `calc(14px - (${typeof place.left === "number" ? `${place.left}px` : place.left}))`, "--reach": `${reachAt(i)}px` } as CSSProperties} {...opens(m, i)}>{words}</button>
                   : <span aria-hidden="true" className={styles.nodeLabel} style={place}>{words}</span>;
               })() : null}
             </li>
@@ -255,13 +258,13 @@ export function M4Rail({ model, today, arrival, keyed, lone, fresh, dates }: { m
         })}
       </ol>
       <div aria-hidden="true">
-        {layout.monthLines.map((l, i) => <span key={`l${i}`} className={styles.monthLine} style={{ left: l.left, width: l.width }} />)}
-        {layout.monthBreaks.map((x, i) => (
-          <span key={`b${i}`} className={styles.monthBreak} style={{ left: x - 5 }}>
+        {places.monthLines.map((l, i) => <span key={`l${i}`} className={styles.monthLine} style={{ left: l.left, width: l.width }} />)}
+        {places.monthBreaks.map((x, i) => (
+          <span key={`b${i}`} className={styles.monthBreak} style={{ left: x, marginLeft: -5 }}>
             <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"><path d="M2 9L5 1" /><path d="M5 9L8 1" /></svg>
           </span>
         ))}
-        {layout.months.map((m, i) => <span key={`m${i}`} className={styles.month} style={{ left: m.left, width: m.width }}>{m.text}</span>)}
+        {layout.months.map((m, i) => <span key={`m${i}`} className={styles.month} style={places.months[i]}>{m.text}</span>)}
       </div>
     </section>
   );

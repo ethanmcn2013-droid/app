@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
-import { and, asc, eq, isNotNull, isNull, lt, lte, not, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, lt, lte, ne, not, sql } from "drizzle-orm";
 import { isDemoMode } from "@/lib/access-mode";
 import type { GuestDatePhoto, OwnerDatePhoto } from "../lib/date-photo";
 import { db } from "./db/timeline-client";
@@ -31,6 +31,9 @@ const STALE_UPLOAD_MS = 60 * 60 * 1000;
 /** A removed date can be put back for this long with its photo. */
 const REMOVED_DATE_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 const CLEANUP_BATCH = 200;
+/** What one timeline may keep. Far more than any plan needs; it stops an account filling the store. */
+export const MAX_PHOTOS = 200;
+export const MAX_STORED_PHOTO_BYTES = 200 * 1024 * 1024;
 
 /** Changes whenever the photo does, and cannot be turned back into its id. */
 export function photoVersion(photoId: string): string {
@@ -174,6 +177,41 @@ async function finishRemoval(workspaceSlug: string, photoId: string): Promise<bo
   }
 }
 
+/** Whether one more photo fits. The one it would replace does not count; one still uploading does. */
+export async function hasRoomForPhoto(workspaceSlug: string, nodeId: string): Promise<boolean> {
+  const [kept] = await db
+    .select({
+      photos: sql<number>`count(*)`,
+      bytes: sql<number>`coalesce(sum(coalesce(${timelineDatePhotos.bytesLarge}, 0) + coalesce(${timelineDatePhotos.bytesSmall}, 0)), 0)`,
+    })
+    .from(timelineDatePhotos)
+    .where(
+      and(
+        eq(timelineDatePhotos.workspaceSlug, workspaceSlug),
+        inArray(timelineDatePhotos.state, ["pending", "ready"]),
+        ne(timelineDatePhotos.nodeId, nodeId),
+      ),
+    );
+  return Number(kept?.photos ?? 0) < MAX_PHOTOS && Number(kept?.bytes ?? 0) < MAX_STORED_PHOTO_BYTES;
+}
+
+/** Whether a page that is switched on shows this date, so a photo put on it is seen at once. */
+export async function dateIsOnLivePage(workspaceSlug: string, nodeId: string): Promise<boolean> {
+  const rows = await db
+    .select({ publicId: timelinePublicationItems.publicId })
+    .from(timelinePublicationItems)
+    .innerJoin(timelinePublications, eq(timelinePublications.id, timelinePublicationItems.publicationId))
+    .where(
+      and(
+        eq(timelinePublications.workspaceSlug, workspaceSlug),
+        eq(timelinePublications.state, "published"),
+        eq(timelinePublicationItems.sourceRelation, nodeId),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
 export type StoreDatePhotoResult =
   | Readonly<{ status: "saved"; photo: OwnerDatePhoto }>
   | Readonly<{ status: "unavailable" | "failed" }>;
@@ -301,9 +339,10 @@ export type PhotoCleanup = Readonly<{ deleted: number; waiting: number }>;
 /**
  * The daily job. Clears abandoned uploads, photos whose files could not be
  * deleted at the time, and photos of dates removed over seven days ago.
- * A removed date that was put back keeps its photo.
+ * A removed date that was put back keeps its photo. Past `deadline` it starts
+ * no more deletions; what is left waits for tomorrow.
  */
-export async function cleanupDatePhotos(now = new Date()): Promise<PhotoCleanup> {
+export async function cleanupDatePhotos(now = new Date(), deadline?: Date): Promise<PhotoCleanup> {
   const result = await withLiveShareSchema(async () => {
     // isolation-ok: every write below is housekeeping across all workspaces, and returns no content.
     const removing = { state: "removing" as const, updatedAt: now };
@@ -341,7 +380,10 @@ export async function cleanupDatePhotos(now = new Date()): Promise<PhotoCleanup>
       .orderBy(asc(timelineDatePhotos.updatedAt))
       .limit(CLEANUP_BATCH);
     let deleted = 0;
-    for (const row of rows) if (await finishRemoval(row.workspaceSlug, row.id)) deleted++;
+    for (const row of rows) {
+      if (deadline && new Date() >= deadline) break;
+      if (await finishRemoval(row.workspaceSlug, row.id)) deleted++;
+    }
     return { deleted, waiting: rows.length - deleted };
   });
   return result.status === "available" ? result.value : { deleted: 0, waiting: 0 };

@@ -148,8 +148,8 @@ async function weddingAfterFinal(executor: Executor, publication: Recipient["pub
   const publicItems = (await executor.select().from(items).where(eq(items.publicationId, publication.id)))
     .filter(item => item.state !== "cancelled" && item.unpublishedAt === null);
   const explicit = publicItems.find(item => settings.items?.[item.publicId]?.final === true);
-  const final = explicit ? explicit.calendarDate : publication.primaryDate ??
-    publicItems.flatMap(item => item.calendarDate ? [item.calendarDate] : []).sort().at(-1);
+  // As in `reminders`: with the wedding day hidden, no other date stands in for it.
+  const final = explicit ? explicit.calendarDate : publication.primaryDate;
   return { wedding, after: Boolean(final && calendarDateInTimeZone(now, publication.timezone) > final), photos };
 }
 
@@ -163,9 +163,12 @@ async function reminders(executor: Executor, publication: Recipient["publication
   if (explicitFinal.length > 1) throw new TypeError("Ambiguous final reminder");
   const dated = publicItems.filter(item => item.calendarDate).sort((a, b) =>
     a.calendarDate!.localeCompare(b.calendarDate!) || a.sortOrder - b.sortOrder || a.publicId.localeCompare(b.publicId));
+  // A wedding or an opening counts down to its own day. Hidden or taken off, nothing stands in for it.
+  const market = settings.presentation?.market;
+  const namesItsDay = publication.audienceKind === "couple" || market === "wedding" || market === "launch";
   const final = explicitFinal.length ? { id: explicitFinal[0].publicId, date: explicitFinal[0].calendarDate }
     : publication.primaryDate ? { id: "primary", date: publication.primaryDate }
-      : dated.length ? { id: dated[dated.length - 1].publicId, date: dated[dated.length - 1].calendarDate } : null;
+      : dated.length && !namesItsDay ? { id: dated[dated.length - 1].publicId, date: dated[dated.length - 1].calendarDate } : null;
   const result: Reminder[] = [];
   const add = (kind: Kind, id: string, date: string, days: number) => {
     const day = dayOffset(date, -days), previous = dayOffset(day, -1);
@@ -173,7 +176,7 @@ async function reminders(executor: Executor, publication: Recipient["publication
       dueAt: new Date(endOfCalendarDayInZone(previous, publication.timezone).getTime() + 1) });
   };
   if (final?.date) for (const days of [30, 7, 1]) add(`final${days}` as Kind, final.id, final.date, days);
-  const postFinalMarket = settings.presentation?.market === "launch" || settings.presentation?.market === "school";
+  const postFinalMarket = market === "launch" || market === "school";
   for (const item of dated) {
     if (item.state === "covered") continue;
     // One week-before reminder per item/date: post-final takes precedence over

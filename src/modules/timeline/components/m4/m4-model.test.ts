@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { AUDIENCE_TIMELINE_DTO_VERSION, type AudienceTimelineDto } from "@/modules/timeline/lib/audience-timeline";
 import { countDates } from "@/lib/dates/date-count";
-import { buildM4Model, phoneRows } from "./m4-model";
+import { buildM4Model, phoneRows, railFluidPlaces, railLayout, railPlaces } from "./m4-model";
 
 type Item = { id: string; title: string; date?: string; state: "now" | "next" | "later" | "covered" };
 
@@ -18,6 +18,8 @@ function dto(items: Item[], today = "2026-07-16", extra: Partial<AudienceTimelin
     sections: states
       .map((state) => ({ state, label: state, items: items.filter((i) => i.state === state).map((i) => ({ publicId: i.id, title: i.title, date: i.date, state: i.state })) }))
       .filter((s) => s.items.length > 0),
+    // The last of these is the wedding itself. A page that shows its big day always names it like this.
+    ...(items.some((i) => i.date) ? { primaryDate: { label: "Wedding day", date: items.flatMap((i) => i.date ?? []).sort().at(-1)! } } : {}),
     ...extra,
   } as AudienceTimelineDto;
 }
@@ -222,7 +224,7 @@ const launchItems: Dated[] = [
   { id: "fit", title: "Shop fit-out finished", date: "2026-08-14", presentation: { note: "The shop stays closed until opening day." } },
   { id: "open", title: "Opening day", date: "2026-09-12", presentation: { time: "10:00", place: "12 Main Street · Ballinvale" } },
 ];
-const launchDto = (today: string) => plain(launchItems, today, { presentation: { market: "launch" } } as Partial<AudienceTimelineDto>);
+const launchDto = (today: string) => plain(launchItems, today, { primaryDate: { label: "Opening day", date: "2026-09-12" }, presentation: { market: "launch" } } as Partial<AudienceTimelineDto>);
 
 test("variant: picked from the market setting, then the audience kind", async () => {
   const { m4VariantOf } = await import("./m4-model");
@@ -374,4 +376,122 @@ test("owner no-date copy: Soon, date to follow, and the panel says no date yet",
   const guest = buildM4Model(dto([]), { viewer: "guest" });
   assert.deepEqual([guest.hero.big, guest.hero.unit1, guest.hero.unit2], ["Soon", "nothing", "on the line yet"]);
   assert.equal(guest.panel.date, "No dates yet");
+});
+
+// ── The big day, hidden or taken off ──────────────────────────────────────
+
+/** The same page with its big day gone, as a guest is sent it: no main date and no row for it. */
+const withoutTheDay = (value: AudienceTimelineDto, id: string): AudienceTimelineDto => {
+  const { primaryDate: _gone, ...rest } = value;
+  void _gone;
+  return { ...rest, sections: value.sections.map((s) => ({ ...s, items: s.items.filter((i) => i.publicId !== id) })).filter((s) => s.items.length > 0) } as AudienceTimelineDto;
+};
+const everyWord = (m: ReturnType<typeof buildM4Model>) => JSON.stringify(m);
+
+test("a wedding whose big day is hidden never calls another date the wedding day", () => {
+  const settings = { presentation: { place: "Old Mill · Kilbride", address: "Old Mill, Kilbride", locationConsent: true, eventTitle: "Rowan & Ivy’s wedding", panelLabel: "The wedding day", unitNoun: "the wedding day", afterNote: "Thank you for coming." } } as Partial<AudienceTimelineDto>;
+  for (const extra of [{}, settings]) for (const today of ["2026-07-16", "2026-09-04", "2026-09-05", "2026-09-20"]) {
+    const m = buildM4Model(withoutTheDay(dto(plan, today, extra), "e"), { viewer: "guest" });
+    assert.equal(m.marks[m.finalIndex]?.title, "Final numbers");
+    assert.doesNotMatch(everyWord(m), /wedding day|’s wedding|Ceremony|Married|Old Mill|Thank you for coming|month to go|week to go/i, today);
+  }
+  const m = buildM4Model(withoutTheDay(dto(plan), "e"), { viewer: "guest" });
+  assert.deepEqual([m.hero.big, m.hero.unit1, m.hero.unit2], ["51", "days until", "Final numbers"]);
+  assert.equal(m.panel.label, "Final numbers · Saturday");
+  assert.equal(m.calendar?.eventTitle, "Final numbers");
+  assert.match(m.calendar?.icsText ?? "", /SUMMARY:Final numbers/);
+  assert.equal(m.follow.nextEmail, null);
+  // With the day back, its words are back.
+  assert.equal(buildM4Model(dto(plan), { viewer: "guest" }).hero.unit2, "the wedding day");
+});
+
+test("a launch whose opening day is hidden never opens its doors on another date", () => {
+  for (const today of ["2026-07-16", "2026-08-20"]) {
+    const m = buildM4Model(withoutTheDay(launchDto(today), "open"), { viewer: "guest" });
+    assert.equal(m.openAfter, false);
+    assert.doesNotMatch(everyWord(m), /opening day"|Opening day|Doors open|"Open"/);
+  }
+});
+
+test("the owner is told when the big day is not on the timeline, and when guests cannot see it", () => {
+  // Taken off: the Project still has its date, and no row is on it.
+  const taken = { ...withoutTheDay(dto(plan), "e"), primaryDate: { label: "Wedding day", date: "2026-10-03" } };
+  const off = buildM4Model(taken, { viewer: "owner" });
+  assert.equal(off.hero.unit2, "Final numbers");
+  assert.ok(off.owner.notes.includes("The wedding day is not on your timeline, so this counts to Final numbers."));
+  // Just for the owner: their count stays, and they read what guests count to.
+  const own = buildM4Model(dto(plan), { viewer: "owner", shared: true, followers: 4, bigDayPrivate: { instead: "Final numbers" } });
+  assert.equal(own.hero.unit2, "the wedding day");
+  assert.ok(own.owner.notes.includes("The wedding day is just for you. Guests count to Final numbers instead."));
+  assert.doesNotMatch(`${own.owner.line1} ${own.owner.line2}`, /to go|reminders before the wedding day/);
+  // A plan that never said its big day counts to its last date, by name, and is not told one is missing.
+  const never = buildM4Model(dto(plan), { viewer: "owner", noBigDay: true });
+  assert.equal(never.hero.unit2, "the day");
+  assert.equal(never.panel.label, "The day · Saturday");
+  assert.ok(never.owner.notes.every((note) => !/not on your timeline/.test(note)));
+});
+
+test("a school that hides its big day still lists the emails its guests get", () => {
+  const school: AudienceTimelineDto = { ...dto(plan), audienceKind: "module", presentation: { market: "school" }, primaryDate: undefined };
+  const own = buildM4Model(school, { viewer: "owner", shared: true, followers: 4, bigDayPrivate: { instead: "Final numbers" } });
+  assert.match(own.owner.line1, /^Next email: One (month|week|day) to go/);
+});
+
+test("following promises reminders and the news that is sent, never news by itself", () => {
+  const pitch = (value: AudienceTimelineDto) => buildM4Model(value, { viewer: "guest" }).follow.pitch;
+  assert.equal(pitch(dto(plan)), "Get reminders before the wedding day, and any news from Rowan & Ivy. This page always has the latest dates.");
+  assert.equal(pitch(dto(plan, "2026-07-16", { label: "Our wedding" })), "Get reminders before the wedding day, and any news from the couple. This page always has the latest dates.");
+  assert.equal(pitch(launchDto("2026-07-16")), "Get reminders before opening day, and any news from Hart & Co. This page always has the latest dates.");
+  assert.equal(pitch(withoutTheDay(dto(plan), "e")), "Get any news from Rowan & Ivy. This page always has the latest dates.");
+  for (const value of [dto(plan), launchDto("2026-07-16"), schoolDto("2026-10-12")]) assert.doesNotMatch(pitch(value), /as it happens|automatic|!/);
+});
+
+// ── The line, before and after it is measured ─────────────────────────────
+
+/** The CSS lengths the server writes, worked out for one page width. */
+function worked(value: number | string, page: number): number {
+  if (typeof value === "number") return value;
+  const sum = value.replace(/100cqw/g, String(page)).replace(/50cqw/g, String(page / 2)).replace(/calc/g, "").replace(/px/g, "").replace(/max/g, "Math.max").replace(/min/g, "Math.min");
+  assert.match(sum, /^[\d\s.+\-*/(),]*$|Math\.(max|min)/);
+  return Number(new Function(`return (${sum});`)());
+}
+
+test("the server draws the line where the browser will find it, at every width", () => {
+  const photo = { large: "/l", small: "/s", width: 4, height: 3 };
+  const titles = ["We got engaged", "Venue booked", "Save the dates posted", "The dress", "Invitations sent", "Cake tasting", "Rehearsal dinner", "The wedding day", "Thank-you notes", "Photos"];
+  for (const size of [1, 2, 3, 5, 8, 10]) for (const photos of [false, true]) for (const today of ["2026-05-20", "2025-01-01", "2030-01-01"]) {
+    const rows: Item[] = titles.slice(0, size).map((title, i) => ({ id: `d${i}`, title, date: new Date(Date.UTC(2026, i * 2, 3 + i)).toISOString().slice(0, 10), state: "later" }));
+    const model = buildM4Model(dto(rows, today), { viewer: "guest", ...(photos ? { photos: { d0: photo } } : {}) });
+    for (const width of [964, 1012, 1086, 1240, 1600]) {
+      const layout = railLayout(model, width, today);
+      const px = railPlaces(layout);
+      const css = railFluidPlaces(model, layout);
+      const near = (a: number | string, b: number | string, what: string) => assert.ok(Math.abs(worked(a, width) - worked(b, width)) <= 1.5, `${what}, ${size} dates at ${width}: ${worked(a, width)} and ${worked(b, width)}`);
+      px.nodes.forEach((node, i) => { near(css.nodes[i]!.left, node.left, "mark"); near(css.nodes[i]!.labelLeft, node.labelLeft, "words"); near(css.nodes[i]!.labelWidth, node.labelWidth, "words’ width"); });
+      near(css.rail.left, px.rail.left, "line"); near(css.rail.width, px.rail.width, "line’s length");
+      near(css.doneWidth ?? 0, Math.max(0, worked(px.doneWidth ?? 0, width)), "travelled line");
+      px.months.forEach((m, i) => near(css.months[i]!.left, m.left, "month"));
+      assert.equal(css.monthBreaks.length, px.monthBreaks.length);
+      px.monthBreaks.forEach((b, i) => near(css.monthBreaks[i]!, b, "break"));
+    }
+  }
+});
+
+test("larger photo marks: eight dates clear each other from the narrowest line to the widest", () => {
+  const photo = { large: "/l", small: "/s", width: 4, height: 3 };
+  const rows: Item[] = Array.from({ length: 8 }, (_, i) => ({ id: `d${i}`, title: `Date number ${i}`, date: `2026-${String(i + 2).padStart(2, "0")}-10`, state: "later" as const }));
+  const model = buildM4Model(dto(rows), { viewer: "guest", photos: Object.fromEntries(rows.map((row) => [row.id, photo])) });
+  for (const width of [964, 1086, 1344]) {
+    const { nodes } = railLayout(model, width, "2026-07-16");
+    for (let i = 1; i < nodes.length; i += 1) {
+      const [a, b] = [nodes[i - 1]!, nodes[i]!];
+      assert.ok(b.x - a.x >= 60, "marks");
+      assert.ok(a.x - 14 + a.labelOffset + a.labelWidth <= b.x - 14 + b.labelOffset + 34, `words at ${width}`);
+    }
+    // The first and last marks stand wholly on the line.
+    assert.ok(nodes[0]!.x >= 24 && nodes.at(-1)!.x <= width - 24);
+  }
+  // Without photos the line is as it was.
+  const { nodes } = railLayout(buildM4Model(dto(rows), { viewer: "guest" }), 1086, "2026-07-16");
+  assert.deepEqual([nodes[0]!.x, nodes.at(-1)!.x], [14, 1072]);
 });

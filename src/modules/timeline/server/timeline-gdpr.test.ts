@@ -344,11 +344,16 @@ test("an export carries the owner's photos, news and link dates, never a link or
       assert.equal(Buffer.from(photo.file!.base64, "base64").toString(), `large ${photo.workspaceSlug}`);
     }
     assert.doesNotMatch(JSON.stringify(exported), /sealedToken|synthetic-sealed-copy/);
+    assert.equal("incomplete" in exported, false);
+    assert.ok(exported.datePhotos.every(photo => !("fileMissing" in photo)));
     // One missing file must not cost the owner the rest of their export.
     rmSync(stored.path(stored.id("a-active"), "large"));
     const partial = await f.gdpr.exportForUser("clerk-a");
     assert.ok(partial.available);
     assert.deepEqual(partial.datePhotos.filter(photo => photo.file === null).map(photo => photo.workspaceSlug), ["a-active"]);
+    // Nor may the gap pass for a complete export.
+    assert.match(partial.incomplete ?? "", /^1 photo could not be read/);
+    assert.deepEqual(partial.datePhotos.filter(photo => photo.fileMissing).map(photo => photo.workspaceSlug), ["a-active"]);
 
     await f.client.execute("DROP TABLE timeline_date_photos");
     assert.deepEqual(await f.gdpr.exportForUser("clerk-a"), { available: false, reason: "Timeline live share export schema is incomplete" });

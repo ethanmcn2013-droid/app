@@ -477,19 +477,32 @@ export async function updateSharedPageAction(
   }
 }
 
-/** Another try for one saved date whose save came back `stale`. */
+/**
+ * Another try for one saved date whose save came back `stale`. `show`: that
+ * save was the undo of a removal, so guests should be seeing the date again.
+ */
 export async function retrySharedPageAction(
   workspaceSlug: string,
   projectSlug: string,
   nodeId: string,
+  options: Readonly<{ show?: boolean }> = {},
 ): Promise<Readonly<{ ok: true; sharedPage: SharedPageAfterSave }> | Refused> {
   if (isDemoMode()) return { error: SHARED_PAGE_READ_ONLY };
   try {
     const { userId, workspace, plan } = await ownedPlan(workspaceSlug, projectSlug);
     await allowWrite("audience-update-page");
-    const { projectToSharedPage } = await import("../shared-page");
-    const sharedPage = await withFreshAudienceMutationAuthority(userId, workspace, () =>
-      projectToSharedPage({ ...plan, nodeIds: [String(nodeId)], details: "exact" }),
+    const [{ retrySharedPage }, { sharedPageDefaults, sharedPageTargetDate }] = await Promise.all([
+      import("../shared-page"),
+      import("../shared-page-request"),
+    ]);
+    const show = options?.show === true
+      ? {
+          defaults: await sharedPageDefaults(userId, workspace),
+          targetDate: await sharedPageTargetDate(userId, workspace, projectSlug),
+        }
+      : null;
+    const sharedPage = await withFreshAudienceMutationAuthority(userId, workspace, (authority) =>
+      retrySharedPage({ ...plan, nodeId: String(nodeId), authority, show }),
     );
     revalidateSharedPage(projectSlug);
     return { ok: true, sharedPage };

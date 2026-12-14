@@ -1,0 +1,83 @@
+/* Housekeeping, so it stays quieter than any timeline above it. */
+.notice {
+  margin-top: 40px;
+  padding-top: 12px;
+  border-top: 1px solid var(--v3-border);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--v3-text-2);
+}
+
+.text {
+  margin: 0;
+}
+
+.question {
+  margin: 0;
+  width: fit-content;
+  font-weight: 600;
+  color: var(--v3-text);
+}
+
+.names {
+  margin: 8px 0;
+  padding-left: 18px;
+  list-style: disc;
+  color: var(--v3-text);
+  overflow-wrap: anywhere;
+}
+
+.link,
+.button {
+  min-height: 44px;
+  font: inherit;
+  color: var(--v3-text);
+  cursor: pointer;
+}
+
+.link {
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.button {
+  padding: 0 16px;
+  border: 1px solid var(--v3-control-border);
+  border-radius: 8px;
+  background: none;
+  font-weight: 500;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--v3-hover);
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.danger {
+  color: var(--v3-danger-text);
+}
+
+.error {
+  margin: 8px 0 0;
+  color: var(--v3-danger-text);
+}
+
+.notice :focus-visible {
+  outline: 2px solid var(--v3-accent);
+  outline-offset: 2px;
+}

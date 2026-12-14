@@ -10,10 +10,10 @@
  */
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { Sheet } from "@/components/app/portfolio/timeline-ui";
+import { Sheet, type TimelineToast } from "@/components/app/portfolio/timeline-ui";
 import type { DateCard } from "@/modules/timeline/app/plan/[projectSlug]/_components/use-date-card";
 import { MASTER3_ITEM_NOTE_MAX, MASTER3_ITEM_PLACE_MAX } from "@/modules/timeline/lib/master3-presentation";
-import { CARD_COPY, DATE_NAME_MAX, daysAway, placeCard, tasksDateNote, type CardPlace } from "./m4-date-card-model";
+import { CARD_COPY, cardRoom, cardSideOf, DATE_NAME_MAX, daysAway, placeCard, tasksDateNote, type CardPlace } from "./m4-date-card-model";
 import { readTypedDate } from "./m4-first-date-model";
 import { fDMY, fLong, fTime, parseDay } from "./m4-model";
 import { CardPhoto } from "./m4-photo";
@@ -33,7 +33,7 @@ function restingBox(el: HTMLElement, root: HTMLElement) {
     left += at.offsetLeft;
     top += at.offsetTop;
   }
-  return { x: left + el.offsetWidth / 2, top, bottom: top + el.offsetHeight };
+  return { x: left + el.offsetWidth / 2, top, bottom: top + el.offsetHeight, half: el.offsetWidth / 2 };
 }
 
 /** The part of the page on screen, in the page's own pixels. */
@@ -71,7 +71,67 @@ function useKeyboardInset(): number {
 
 const onScreen = (el: HTMLElement | null | undefined) => (el && el.isConnected && el.offsetParent !== null ? el : null);
 
-export function CardShell({ name, head, mark, onClose, foot, focusField, children }: {
+/** What the foot asks before something that cannot go by unsaid. Two plain answers, and Escape is the safe one. */
+export type CardAsk = Readonly<{ text: string; keep: string; act: string; no: () => void; yes: () => void }>;
+
+function AskFoot({ ask }: { ask: CardAsk }) {
+  const id = useId();
+  const keepRef = useRef<HTMLButtonElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const opener = (openerRef.current ??= document.activeElement as HTMLElement | null);
+    keepRef.current?.focus({ preventScroll: true });
+    return () => {
+      // Back to what asked, if it is still there.
+      requestAnimationFrame(() => {
+        const at = document.activeElement;
+        if (at && at !== document.body) return;
+        (onScreen(opener) ?? onScreen(document.querySelector<HTMLElement>("[data-card-done]")))?.focus({ preventScroll: true });
+      });
+    };
+  }, []);
+  return (
+    <div
+      data-armed=""
+      data-card-ask=""
+      role="alertdialog"
+      aria-labelledby={`${id}-ask`}
+      className={styles.ask}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape") return;
+        event.preventDefault();
+        ask.no();
+      }}
+    >
+      <p id={`${id}-ask`}>{ask.text}</p>
+      <div className={styles.askPair}>
+        <button ref={keepRef} type="button" className={m4.btnOutline} onClick={ask.no}>{ask.keep}</button>
+        <button type="button" className={m4.btnSolid} aria-describedby={`${id}-ask`} onClick={ask.yes}>{ask.act}</button>
+      </div>
+    </div>
+  );
+}
+
+/** The latest message, in the sheet that would otherwise cover it. */
+export type CardSaid = Readonly<{ toast: TimelineToast | null; dismiss: (id: number) => void; onSheet: (on: boolean) => void }>;
+
+function SaidLine({ said }: { said: CardSaid }) {
+  const { toast } = said;
+  return (
+    <div role="status" aria-live="polite" aria-atomic="true">
+      {toast ? (
+        <p key={toast.id} className={styles.said}>
+          <span>{toast.message}</span>
+          {toast.actionLabel && toast.onAction ? (
+            <button type="button" className={`${m4.textButton} ${m4.link}`} onClick={() => { toast.onAction?.(); said.dismiss(toast.id); }}>{toast.actionLabel}</button>
+          ) : null}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export function CardShell({ name, head, mark, onClose, foot, focusField, ask = null, said, children }: {
   /** The dialog's name. */
   name: string;
   head: ReactNode;
@@ -81,13 +141,21 @@ export function CardShell({ name, head, mark, onClose, foot, focusField, childre
   foot: ReactNode;
   /** Put the keyboard in the first field, on a phone too. */
   focusField?: boolean;
+  /** Asked in the foot, in place of its buttons. */
+  ask?: CardAsk | null;
+  said: CardSaid;
   children: ReactNode;
 }) {
   const holdRef = useRef<HTMLSpanElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<"card" | "sheet" | null>(null);
   const [place, setPlace] = useState<CardPlace | null>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState<number | null>(null);
   const shownAt = useRef<CardPlace | null>(null);
+  /** The part of the page on screen when it opened. Scrolling the page afterwards carries the card with it. */
+  const viewRef = useRef<ReturnType<typeof viewOf> | null>(null);
+  const sideRef = useRef<ReturnType<typeof cardSideOf> | null>(null);
   const inset = useKeyboardInset();
   const closeRef = useRef(onClose);
   useEffect(() => {
@@ -102,19 +170,17 @@ export function CardShell({ name, head, mark, onClose, foot, focusField, childre
     setMode((was) => (was === "sheet" ? was : anchor ? "card" : "sheet"));
     const card = cardRef.current;
     if (!anchor || !card) return;
-    const next = placeCard({
-      anchor: restingBox(anchor, root),
-      card: { width: card.offsetWidth, height: card.offsetHeight },
-      pageWidth: root.clientWidth,
-      view: viewOf(root),
-    });
-    setPlace((was) => {
-      if (!was) return next;
-      // It opens on one side and stays there while it grows; only its mark moves it.
-      const top = was.above === next.above ? next.top : was.top;
-      const settled = { ...next, above: was.above, top };
-      return was.left === settled.left && was.top === settled.top && was.notch === settled.notch ? was : settled;
-    });
+    const body = bodyRef.current;
+    const view = (viewRef.current ??= viewOf(root));
+    const box = restingBox(anchor, root);
+    const at = { ...box, half: Math.max(box.half, 24) };
+    // As tall as everything in it, not as tall as it is being held to.
+    const height = card.offsetHeight + (body ? body.scrollHeight - body.clientHeight : 0);
+    // It opens on one side and stays there while it grows; only its mark moves it.
+    const next = placeCard({ anchor: at, card: { width: card.offsetWidth, height }, pageWidth: root.clientWidth, view, keep: sideRef.current ?? undefined });
+    sideRef.current = cardSideOf(next);
+    setRoom(cardRoom(sideRef.current, at, view));
+    setPlace((was) => (was && was.left === next.left && was.top === next.top && was.notch === next.notch && was.beside === next.beside && was.above === next.above && was.loose === next.loose ? was : next));
   }, [mark]);
 
   // After every draw, because the mark may have moved along the line.
@@ -125,8 +191,12 @@ export function CardShell({ name, head, mark, onClose, foot, focusField, childre
     const root = holdRef.current?.closest<HTMLElement>("[data-m4]");
     const observer = new ResizeObserver(() => measure());
     if (root) observer.observe(root);
+    // A new window size is a new screen to fit; scrolling is not.
+    const resized = () => { viewRef.current = null; sideRef.current = null; measure(); };
+    window.addEventListener("resize", resized);
     return () => {
       observer.disconnect();
+      window.removeEventListener("resize", resized);
       // Back to what opened it, or to the same date where it now stands.
       requestAnimationFrame(() => {
         if (document.querySelector("[data-m4-card], [data-timeline-sheet]")) return;
@@ -148,22 +218,22 @@ export function CardShell({ name, head, mark, onClose, foot, focusField, childre
     );
   }, [place]);
 
+  const { onSheet } = said;
+  useEffect(() => {
+    onSheet(mode === "sheet");
+    return () => onSheet(false);
+  }, [mode, onSheet]);
+
   const ready = mode === "card" && place !== null;
   useEffect(() => {
     if (!ready) return;
     const card = cardRef.current;
     (card?.querySelector<HTMLElement>("[data-card-first]") ?? card)?.focus({ preventScroll: true });
     if (!card) return;
-    // All of it stays in sight: when it opens, and when a message or "More" makes it taller.
-    let height = 0;
-    const observer = new ResizeObserver(() => {
-      const grew = card.offsetHeight > height;
-      height = card.offsetHeight;
-      if (!grew) return;
-      measure();
-      requestAnimationFrame(() => card.scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" }));
-    });
+    // All of it stays in sight: when it opens, and when a message or "More" makes it taller. The page itself never moves.
+    const observer = new ResizeObserver(() => measure());
     observer.observe(card);
+    for (const part of bodyRef.current?.children ?? []) observer.observe(part);
     return () => observer.disconnect();
   }, [measure, ready]);
 
@@ -205,7 +275,7 @@ export function CardShell({ name, head, mark, onClose, foot, focusField, childre
           width={440}
           initialFocus={focusField ? "[data-card-first]" : undefined}
           title={<span className={m4.m4Sheet}><span className={m4.sr}>{name}. </span>{head}</span>}
-          footer={<div className={`${m4.m4Sheet} ${styles.sheetFoot}`} style={inset ? { paddingBottom: inset } : undefined}>{foot}</div>}
+          footer={<div className={`${m4.m4Sheet} ${styles.sheetFoot}`} style={inset ? { paddingBottom: inset } : undefined}><SaidLine said={said} />{ask ? <AskFoot ask={ask} /> : <div className={styles.footRow}>{foot}</div>}</div>}
         >
           <div className={`${m4.m4Sheet} ${styles.body} ${styles.inSheet}`}>{children}</div>
         </Sheet>
@@ -218,22 +288,24 @@ export function CardShell({ name, head, mark, onClose, foot, focusField, childre
           tabIndex={-1}
           data-m4-card=""
           data-above={place?.above ? "" : undefined}
+          data-beside={place?.beside}
+          data-loose={place?.loose ? "" : undefined}
           data-right={place?.right ? "" : undefined}
           className={`${styles.card} ${ready ? styles.cardIn : ""}`}
           style={place
-            ? { left: place.left, top: place.top, transformOrigin: `${place.notch}px ${place.above ? "100%" : "0"}` }
+            ? { left: place.left, top: place.top, maxHeight: room ?? undefined, transformOrigin: place.beside ? `${place.beside === "right" ? "0" : "100%"} ${place.notch}px` : `${place.notch}px ${place.above ? "100%" : "0"}` }
             : { left: 0, top: 0, visibility: "hidden" }}
           onKeyDown={onKeyDown}
         >
-          <span aria-hidden="true" className={styles.notch} style={{ left: place?.notch ?? 0 }} />
+          <span aria-hidden="true" className={styles.notch} style={place?.beside ? { top: place.notch } : { left: place?.notch ?? 0 }} />
           <div className={styles.head}>
             {head}
             <button type="button" className={m4.close} onClick={onClose} aria-label="Close">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12" /><path d="M18 6L6 18" /></svg>
             </button>
           </div>
-          <div className={styles.body}>{children}</div>
-          <div className={styles.foot}>{foot}</div>
+          <div ref={bodyRef} className={`${styles.body} ${styles.scrolls}`}>{children}</div>
+          <div className={styles.foot}>{ask ? <AskFoot ask={ask} /> : <div className={styles.footRow}>{foot}</div>}</div>
         </div>
       ) : null}
     </>
@@ -261,13 +333,16 @@ export function DateField({ value, date, error, onText, onPick, onLeave, onKeyDo
   date: string | null;
   error: string | null;
   onText: (text: string) => void;
+  /** A day chosen in the calendar. A phone says so on every turn of its wheel, so this only fills the field in. */
   onPick: (iso: string) => void;
+  /** The field, or the calendar, has been left: now the day can be kept. */
   onLeave?: () => void;
   onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
   placeholder?: string;
 }) {
   const id = useId();
   const pickerRef = useRef<HTMLInputElement>(null);
+  const textRef = useRef<HTMLInputElement>(null);
   return (
     <div className={styles.row}>
       <div className={styles.labelLine}>
@@ -276,6 +351,7 @@ export function DateField({ value, date, error, onText, onPick, onLeave, onKeyDo
       </div>
       <div className={`${m4.field} ${styles.field} ${error ? styles.fieldBad : ""}`}>
         <input
+          ref={textRef}
           id={id}
           type="text"
           autoComplete="off"
@@ -308,7 +384,13 @@ export function DateField({ value, date, error, onText, onPick, onLeave, onKeyDo
             tabIndex={-1}
             aria-hidden="true"
             value={date ?? ""}
-            onChange={(event) => { if (event.target.value) onPick(event.target.value); }}
+            onChange={(event) => {
+              if (!event.target.value) return;
+              onPick(event.target.value);
+              // Opened from the button, the calendar never had the keyboard. The words take it, and keep the day when they are left.
+              if (document.activeElement !== event.currentTarget) textRef.current?.focus({ preventScroll: true });
+            }}
+            onBlur={onLeave}
             onClick={(event) => {
               try { event.currentTarget.showPicker?.(); } catch { /* its own control still works */ }
             }}
@@ -386,6 +468,13 @@ export function M4DateCard({ card, open }: { card: DateCard; open: NonNullable<D
   const { today, shared, plan } = card;
   const id = useId();
   const [more, setMore] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+  // What was just unfolded is brought into sight, inside the card.
+  useEffect(() => {
+    if (!more) return;
+    const frame = requestAnimationFrame(() => requestAnimationFrame(() => moreRef.current?.scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" })));
+    return () => cancelAnimationFrame(frame);
+  }, [more]);
   const edit = plan.canEdit;
 
   const typedDate = draft.date ?? (node.targetDate ? fDMY(parseDay(node.targetDate)) : "");
@@ -412,12 +501,14 @@ export function M4DateCard({ card, open }: { card: DateCard; open: NonNullable<D
       head={<DaysAway date={date ?? node.targetDate} today={today} />}
       mark={node.id}
       onClose={card.close}
+      ask={open.ask}
+      said={card.said}
       foot={
         <>
           {edit ? <button type="button" className={styles.quiet} onClick={open.remove}>{CARD_COPY.remove}</button> : <span />}
           <span className={styles.footEnd}>
             <span className={styles.state} role="status">{state}</span>
-            <button type="button" className={`${m4.btnSolid} ${styles.done}`} onClick={card.finish}>{CARD_COPY.done}</button>
+            <button type="button" data-card-done="" className={`${m4.btnSolid} ${styles.done}`} onClick={card.finish}>{CARD_COPY.done}</button>
           </span>
         </>
       }
@@ -453,10 +544,7 @@ export function M4DateCard({ card, open }: { card: DateCard; open: NonNullable<D
             date={date}
             error={open.invalidDate}
             onText={(text) => open.type("date", text)}
-            onPick={(iso) => {
-              open.type("date", fDMY(parseDay(iso)));
-              open.commit("date");
-            }}
+            onPick={(iso) => open.type("date", fDMY(parseDay(iso)))}
             onLeave={() => open.commit("date")}
             onKeyDown={keys("date")}
           />
@@ -492,7 +580,7 @@ export function M4DateCard({ card, open }: { card: DateCard; open: NonNullable<D
       ) : null}
 
       {edit ? (
-        <div className={styles.more}>
+        <div ref={moreRef} className={styles.more}>
           <button type="button" className={styles.moreBtn} aria-expanded={more} aria-controls={more ? `${id}-more` : undefined} onClick={() => setMore(!more)}>
             <span>{details ? CARD_COPY.more : CARD_COPY.moreOnly}{summary && !more ? <span className={styles.moreHint}>{summary}</span> : null}</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={styles.chevron}><path d="M6 9l6 6 6-6" /></svg>

@@ -7,12 +7,15 @@ import sk from "./m4-skeleton.module.css";
  * quiet blocks in the same places, so nothing jumps when the page arrives.
  * The phone column gets its own single-column blocks by the same container
  * query the page uses. No data: this renders before the link is resolved.
+ * The owner's page has its tabs and actions where a guest sees the mark.
  */
-export function M4Skeleton() {
+export function M4Skeleton({ viewer = "guest" }: { viewer?: "guest" | "owner" }) {
   return (
-    <div className={styles.m4} data-m4-skeleton="">
+    <div className={styles.m4} data-m4-skeleton="" data-viewer={viewer}>
       <header className={styles.header}>
-        <div className={styles.headerLeft}><span className={styles.brand}>timeline<span>.</span></span></div>
+        <div className={styles.headerLeft}>
+          {viewer === "owner" ? <span className={`${sk.block} ${sk.tabs}`} /> : <span className={styles.brand}>timeline<span>.</span></span>}
+        </div>
         <div className={styles.headerRight}><span className={`${sk.block} ${sk.pill}`} /></div>
       </header>
       <div className={styles.stage} aria-hidden="true">

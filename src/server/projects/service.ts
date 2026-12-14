@@ -110,6 +110,7 @@ import { readWorkspaceColumnConfig } from "@/server/db/board-config-read";
 import { executeProjectDriveFolderOperation } from "@/server/connections/project-drive-folder-operation-executor";
 import { prepareAccountFencedProjectDriveOperationInTransaction } from "@/server/connections/project-drive-operation-orchestrator";
 import { assertProjectNotDeleting } from "@/server/projects/project-deletion-fence";
+import { projectTimeline } from "@/server/projects/project-timeline-erasure";
 import {
   insertOwnedProjectInTransaction,
   nextOwnedProjectPositionInTransaction,
@@ -754,6 +755,7 @@ export async function deleteProject(input: {
   const removed = await projectDeletion.createProjectDriveProjectDeletionService({
     database: db,
     revokeExactGrant: driveErasureGrants.revokeExactDriveFolderGrant,
+    timeline: projectTimeline,
   }).delete({
     workspaceId: grant.projectId,
     actorUserId: input.actorUserId,
@@ -761,6 +763,8 @@ export async function deleteProject(input: {
   // Drop the public page immediately rather than at the end of the ISR
   // window (E06.12).
   revalidatePath(`/p/${removed.slug}`);
+  // Its timeline's shared pages went with it.
+  revalidatePath("/s/[token]", "page");
   revalidatePath("/app", "layout");
   emitTasksChanged({ kind: "seed" });
   return {

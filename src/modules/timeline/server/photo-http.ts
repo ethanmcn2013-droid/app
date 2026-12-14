@@ -2,6 +2,9 @@ import "server-only";
 import { isDemoMode } from "@/lib/access-mode";
 import {
   MAX_PHOTO_BYTES,
+  PHOTO_BUSY,
+  PHOTO_NO_ROOM,
+  PHOTO_NOT_PROVED,
   PHOTO_NOT_SAVED,
   PHOTO_TOO_LARGE,
   PHOTO_WRONG_TYPE,
@@ -11,14 +14,18 @@ import {
 } from "../lib/date-photo";
 import { checkRateLimit } from "../lib/rate-limit";
 import { ARCHIVED_PROJECT_REFUSAL, readBoundProjectArchiveState } from "./archived-project-policy";
+import { requireFreshAudienceMutationAuthority } from "./audience-authority";
 import { UnauthorizedError, requireUser } from "./auth";
 import {
+  dateIsOnLivePage,
   datePhotosAvailable,
   findOwnerPhoto,
+  hasRoomForPhoto,
   removeDatePhoto,
   storeDatePhoto,
 } from "./date-photos";
 import { getEffectiveNodesForWorkspace, getWorkspace } from "./db/timeline-queries";
+import { photoGate } from "./photo-gate";
 import { preparePhoto } from "./photo-image";
 import { photoFileResponse } from "./photo-response";
 
@@ -89,8 +96,12 @@ function failure(error: unknown, code: string, message: string): Response {
 export async function handleOwnerPhotoUpload(request: Request): Promise<Response> {
   if (isDemoMode()) return demo();
   if (crossOrigin(request)) return refuse("origin_invalid", "This request could not be verified.", 403);
+  let leave: (() => void) | null = null;
   try {
     const userId = await requireUser();
+    // Before the body is read, so a flood of photos never sits in memory.
+    leave = photoGate.enter(userId);
+    if (!leave) return refuse("busy", PHOTO_BUSY, 429);
     if (!(await datePhotosAvailable())) {
       return refuse("photos_unavailable", "Photos are not available yet.", 503);
     }
@@ -128,7 +139,17 @@ export async function handleOwnerPhotoUpload(request: Request): Promise<Response
       return refuse("archived", ARCHIVED_PROJECT_REFUSAL, 409);
     }
 
-    const prepared = await preparePhoto(new Uint8Array(await photo.arrayBuffer()));
+    // A new photo on a date guests can see is published as it lands, so it needs the proof sharing does.
+    if (await dateIsOnLivePage(workspace.slug, nodeId)) {
+      try {
+        await requireFreshAudienceMutationAuthority(userId, workspace);
+      } catch {
+        return refuse("not_proved", PHOTO_NOT_PROVED, 403);
+      }
+    }
+    if (!(await hasRoomForPhoto(workspace.slug, nodeId))) return refuse("no_room", PHOTO_NO_ROOM, 409);
+
+    const prepared = await photoGate.decode(async () => preparePhoto(new Uint8Array(await photo.arrayBuffer())));
     if (!prepared.ok) {
       return prepared.reason === "too-large"
         ? refuse("too_large", PHOTO_TOO_LARGE, 413)
@@ -140,6 +161,8 @@ export async function handleOwnerPhotoUpload(request: Request): Promise<Response
       : refuse("not_saved", PHOTO_NOT_SAVED, 503);
   } catch (error) {
     return failure(error, "not_saved", PHOTO_NOT_SAVED);
+  } finally {
+    leave?.();
   }
 }
 

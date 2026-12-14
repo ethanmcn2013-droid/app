@@ -352,7 +352,7 @@ export default async function TimelineProjectPage({
         // known to be unset: an unreadable date (undefined) must never ask.
         // Review passes nothing and asks on its fixtures.
         askFirstDate={isDemoMode() ? undefined : shouldAskFirstDate({ ownPlan: bigDayProjectId !== null, targetDate })}
-        // A timeline that belongs to no project has no day to ask for; an empty one can be connected.
+        // A timeline that belongs to no project has no day to ask for; it can be connected, with dates or without.
         connect={owns && !archived && !suiteProjectId && !isDemoMode() ? <ConnectProjectForm workspaceSlug={workspace.slug} /> : undefined}
         startInPreview={requested.view === "guest"}
         share={{

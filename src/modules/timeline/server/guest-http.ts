@@ -81,9 +81,32 @@ export async function handleSignedGuestPhoto(request: Request, publicId: string,
     return proof ? (await resolveGuestSubscriber(proof, 'view'))?.dto ?? null : null;
   });
 }
-/** Daily photo housekeeping. A storage or database fault here must not stop the reminders. */
-async function cleanupPhotos() {
-  try { return await (await import('./date-photos')).cleanupDatePhotos(); } catch { return null; }
+/** Daily photo housekeeping. */
+async function cleanupPhotos(deadline: Date) {
+  return (await import('./date-photos')).cleanupDatePhotos(new Date(), deadline);
+}
+/** Timelines of deleted projects that could not be erased at the time. */
+async function finishErasures() {
+  return (await import('@/server/projects/project-timeline-erasure')).finishPendingTimelineErasures();
+}
+/** A piece of housekeeping's answer, or null if it failed or was still going at `deadline`. */
+async function by<T>(deadline: Date, work: () => Promise<T>): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), Math.max(0, deadline.getTime() - Date.now())); });
+  try { return await Promise.race([work(), late]); } catch { return null; } finally { clearTimeout(timer); }
+}
+/**
+ * A reminder can only go out on its own day, so it goes first and nothing that
+ * waits on storage can hold it up. Housekeeping can wait for tomorrow: it has
+ * what is left until `endsAt`, and runs even when the reminders fail.
+ */
+export async function remindersThenHousekeeping<R, E, P>(endsAt: Date, ports: Readonly<{ remind: () => Promise<R>; erasures: () => Promise<E>; photos: (deadline: Date) => Promise<P> }>) {
+  const reminded = await ports.remind().then(value => ({ ok: true as const, value }), (cause: unknown) => ({ ok: false as const, cause }));
+  // Half of what is left each, so a stuck erasure cannot use up the photos' turn.
+  const erasures = await by(new Date((Date.now() + endsAt.getTime()) / 2), ports.erasures);
+  const photos = await by(endsAt, () => ports.photos(endsAt));
+  if (!reminded.ok) throw reminded.cause;
+  return { reminded: reminded.value, erasures, photos };
 }
 /** Signed subscriber routes use the same live share policy; no raw share token is persisted. */
 export async function resolveGuestSubscriber(proof:string,purpose:'view'|'unsubscribe',allowUnsubscribed=false){
@@ -110,13 +133,17 @@ export async function handleGuestReminders(request:Request):Promise<Response>{
  const {createHash,timingSafeEqual}=await import('node:crypto');const expected=createHash('sha256').update('Bearer '+secret).digest(),actual=createHash('sha256').update(authorization).digest();if(!timingSafeEqual(expected,actual))return error('unauthorized','This request is unavailable.',401);
  if(!['GET','POST'].includes(request.method))return error('method_not_allowed','Use GET or POST.',405);
  try{
-  const deadline=new Date(Date.now()+240_000);
+  // The function has 300 seconds.
+  const started=Date.now(),deadline=new Date(started+240_000),endsAt=new Date(started+285_000);
   const [{db},{cleanupGuestSubscriptions},{scheduleGuestReminders,drainGuestNotifications},{guestDelivery},{isDemoMode}]=await Promise.all([import('./db/timeline-client'),import('./guest-services'),import('./guest-notifications'),import('./guest-delivery'),import('@/lib/access-mode')]);
   if(isDemoMode())return error('delivery_unavailable','Reminder delivery is unavailable.',503);
-  const cleanup=await cleanupGuestSubscriptions(db),photos=await cleanupPhotos();
-  const delivering=await guestDelivery();if(!delivering)return Response.json({ok:true,cleanup,photos,deliveryConfigured:false},{headers});
-  const scheduled=await scheduleGuestReminders(db),delivery=await drainGuestNotifications({...delivering,deadline});
-  return Response.json({ok:true,cleanup,photos,scheduled,delivery},{headers});
+  const {reminded,erasures,photos}=await remindersThenHousekeeping(endsAt,{erasures:finishErasures,photos:cleanupPhotos,remind:async()=>{
+   const cleanup=await cleanupGuestSubscriptions(db),delivering=await guestDelivery();
+   if(!delivering)return {cleanup,deliveryConfigured:false};
+   const scheduled=await scheduleGuestReminders(db);
+   return {cleanup,scheduled,delivery:await drainGuestNotifications({...delivering,deadline})};
+  }});
+  return Response.json({ok:true,erasures,photos,...reminded},{headers});
  }catch{return error('service_unavailable','Reminder delivery is unavailable right now.',503);}
 }
 /** Server composition helper: no network request and no private-preview fallback. */

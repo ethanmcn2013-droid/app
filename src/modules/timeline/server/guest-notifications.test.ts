@@ -230,6 +230,20 @@ test("date changes and removal of public ForYou flags suppress stale queued remi
   } finally { f.client.close(); }
 });
 
+test("a wedding or an opening with its own day hidden sends no countdown to another date", async () => {
+  for (const [audienceKind, market, queued] of [["couple", undefined, 0], ["module", "launch", 0], ["class", "school", 3]] as const) {
+    const f = await fixture(); try {
+      // Hidden or taken off, the day is no longer the page's main date. Only the tasting is left on it.
+      await f.db.update(schema.timelinePublications).set({ audienceKind, primaryDate: null });
+      await f.db.insert(schema.timelinePublicationItems).values({ publicId: "tasting", publicationId: "publication", title: "Cake tasting",
+        calendarDate: "2026-12-20", state: "next", sourceRelation: "source-tasting", sourceDigest: "f".repeat(64) });
+      if (market) await f.db.insert(schema.timelinePublicationPresentation).values({ publicationId: "publication", settingsJson: { presentation: { market } } });
+      await scheduleGuestReminders(f.db, now);
+      assert.equal((await f.rows()).filter(row => row.kind.startsWith("final")).length, queued, market ?? audienceKind);
+    } finally { f.client.close(); }
+  }
+});
+
 test("explicit undated final does not borrow primary date; Dublin DST schedules local calendar midnight", async () => {
   const f = await fixture(); try {
     await f.db.insert(schema.timelinePublicationItems).values({ publicId: "final", publicationId: "publication", title: "Explicit undated final",
@@ -493,6 +507,17 @@ test("wedding photos never invent a final day for missing or explicitly undated 
     await f.db.update(schema.timelinePublicationPresentation).set({ settingsJson: {
       presentation: { photosUrl: "https://example.invalid/photos" }, items: { "undated-final": { final: true } } } });
     assert.equal(await f.press("explicit-undated", "photos"), 0);
+  } finally { f.client.close(); }
+});
+
+test("with the wedding day hidden, an earlier date passing does not open the photos news", async () => {
+  const f = await fixture(); try {
+    await f.db.update(schema.timelinePublications).set({ primaryDate: null });
+    await f.db.insert(schema.timelinePublicationItems).values({ publicId: "rehearsal", publicationId: "publication",
+      title: "Rehearsal dinner", state: "later", calendarDate: "2026-10-01", sourceRelation: "rehearsal", sourceDigest: "e".repeat(64) });
+    await f.db.insert(schema.timelinePublicationPresentation).values({ publicationId: "publication",
+      settingsJson: { presentation: { photosUrl: "https://example.invalid/photos" } } });
+    assert.equal(await f.press("photos-too-early", "photos"), 0);
   } finally { f.client.close(); }
 });
 

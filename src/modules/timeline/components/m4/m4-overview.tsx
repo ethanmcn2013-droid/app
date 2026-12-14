@@ -14,7 +14,7 @@ import { buildM4Model, fShort, parseDay, type M4Mark, type M4Model } from "./m4-
 import { ProjectTile } from "@/components/app/portfolio/timeline-tabs";
 import styles from "./m4-overview.module.css";
 
-export type OverviewPlan = Readonly<{ key: string; href: string; dto: AudienceTimelineDto; hidden: number; undated: number }>;
+export type OverviewPlan = Readonly<{ key: string; href: string; dto: AudienceTimelineDto; hidden: number; undated: number; /** The plan has never said which date is its big day. */ noBigDay: boolean }>;
 export type OverviewProject = Readonly<{
   key: string;
   name: string;
@@ -23,6 +23,8 @@ export type OverviewProject = Readonly<{
   tileId: string;
   active: boolean;
   overviewHref: string | null;
+  /** Pages still live with no timeline left to turn them off from. */
+  stillShared?: ReactNode;
   openHref: string | null;
   plans: readonly OverviewPlan[];
 }>;
@@ -52,7 +54,7 @@ function nextLine(model: M4Model): string {
 }
 
 function PlanRow({ plan }: { plan: OverviewPlan }) {
-  const model = buildM4Model(plan.dto, { viewer: "owner", hiddenCount: plan.hidden, undatedCount: plan.undated });
+  const model = buildM4Model(plan.dto, { viewer: "owner", hiddenCount: plan.hidden, undatedCount: plan.undated, noBigDay: plan.noBigDay });
   const n = model.marks.length;
   const pos = (i: number) => (n <= 1 ? 50 : (i / (n - 1)) * 100);
   const next = model.nextIndex >= 0 ? model.marks[model.nextIndex] : null;
@@ -96,7 +98,7 @@ function PlanRow({ plan }: { plan: OverviewPlan }) {
   );
 }
 
-export function M4Overview({ projects, viewSwitch, sample }: { projects: readonly OverviewProject[]; viewSwitch: ReactNode; sample?: boolean }) {
+export function M4Overview({ projects, viewSwitch, sample, children }: { projects: readonly OverviewProject[]; viewSwitch: ReactNode; sample?: boolean; children?: ReactNode }) {
   const planCount = projects.reduce((sum, p) => sum + p.plans.length, 0);
   return (
     <div className={styles.page} data-m4-overview="">
@@ -132,13 +134,17 @@ export function M4Overview({ projects, viewSwitch, sample }: { projects: readonl
           {project.plans.length ? (
             <ul className={styles.plans}>{project.plans.map((plan) => <PlanRow key={plan.key} plan={plan} />)}</ul>
           ) : (
-            <p className={styles.empty}>
-              No timeline in this project yet.{" "}
-              {project.openHref ? <Link href={project.openHref} className={styles.link} prefetch={false}>Start one</Link> : null}
-            </p>
+            <>
+              <p className={styles.empty}>
+                No timeline in this project yet.{" "}
+                {project.openHref ? <Link href={project.openHref} className={styles.link} prefetch={false}>Start one</Link> : null}
+              </p>
+              {project.stillShared}
+            </>
           )}
         </section>
       ))}
+      {children}
     </div>
   );
 }

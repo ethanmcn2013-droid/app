@@ -10,21 +10,21 @@
 .print[data-lifted] { opacity: 0; }
 
 /* ── On the line ───────────────────────────────────────────────────── */
-/* A 28px picture; the ring its state gives it stands 2px off. */
+/* A 44px picture; the ring its state gives it stands 2px off. */
 span.dot {
-  position: relative; flex: none; display: block; width: 32px; height: 32px; margin: -2px; padding: 2px; border-radius: 50%;
+  position: relative; flex: none; display: block; width: 48px; height: 48px; margin: -10px; padding: 2px; border-radius: 50%;
   background: var(--m4-bg); outline: 1.5px solid var(--m4-edge); transition: box-shadow 0.15s, transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.dotPrint { width: 28px; height: 28px; border-radius: 50%; }
+.dotPrint { width: 44px; height: 44px; border-radius: 50%; }
 .ringPast { outline-color: var(--m4-ink-3); }
 .ringStrong { outline-color: var(--m4-ink); }
 .ringNext { outline-color: var(--m4-accent); }
-.flag { position: absolute; right: -6px; bottom: -5px; display: flex; align-items: center; justify-content: center; width: 17px; height: 17px; border-radius: 50%; background: var(--m4-ink); color: var(--m4-bg); box-shadow: 0 0 0 2px var(--m4-bg); }
+.flag { position: absolute; right: -4px; bottom: -3px; display: flex; align-items: center; justify-content: center; width: 19px; height: 19px; border-radius: 50%; background: var(--m4-ink); color: var(--m4-bg); box-shadow: 0 0 0 2px var(--m4-bg); }
 .ringNext .flag { background: var(--m4-accent); }
 
 /* Held up over its mark while the pointer rests there. */
 .peek {
-  position: absolute; bottom: 141px; z-index: 6; display: block; padding: 6px; border-radius: 12px; background: var(--m4-surface); box-shadow: var(--m4-shadow);
+  position: absolute; bottom: calc(100% - var(--y) + 30px); z-index: 6; display: block; padding: 6px; border-radius: 12px; background: var(--m4-surface); box-shadow: var(--m4-shadow);
   opacity: 0; visibility: hidden; transform: translateY(8px) scale(0.94); pointer-events: none;
   transition: opacity 0.12s, transform 0.12s, visibility 0.12s;
 }
@@ -49,10 +49,18 @@ li:has(> button[aria-expanded="true"]) > .peek { display: none; }
 .withPrint.withPrint { grid-template-columns: 52px 28px minmax(0, 1fr) 60px; }
 .rowPrint { width: 60px; height: 60px; margin: 2px 0 12px; border-radius: 14px; }
 .memory { width: 100%; max-width: 360px; height: auto; margin-top: 10px; aspect-ratio: 3 / 2; border-radius: 16px; }
-.prints { flex: 1 1 100%; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; max-width: 420px; margin: 12px 0 0; padding: 0; list-style: none; }
+.prints { flex: 1 1 100%; min-width: 0; display: grid; grid-template-columns: repeat(var(--across, 1), minmax(0, var(--tile, 136px))); gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.prints[data-count="2"] { --across: 2; }
+.prints[data-count="3"] { --across: 3; }
+.prints[data-count="4"] { --across: 4; --tile: 100px; }
+/* One on its own is a picture, not a tile. */
+.prints[data-count="1"] { --tile: 220px; }
+.prints[data-count="1"] .square { aspect-ratio: 3 / 2; }
 .prints > li { min-width: 0; }
 .square { width: 100%; height: auto; aspect-ratio: 1; border-radius: 14px; }
 .printBtn { display: block; width: 100%; padding: 0; border: 0; border-radius: 14px; background: none; cursor: pointer; }
+.rest.rest { display: flex; align-items: center; justify-content: center; background: var(--m4-chip); font-size: 16px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--m4-ink); }
+.rest:hover { background: var(--m4-hover); }
 .printBtn > .print, .rowPrint, .memory { transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1); }
 /* It gives under the thumb, before it is picked up. */
 .printBtn:active > .print, button:active ~ .rowPrint, button:active ~ * .memory { transform: scale(0.96); }
@@ -63,6 +71,9 @@ li:has(> button[aria-expanded="true"]) > .peek { display: none; }
 .card { display: flex; flex-direction: column; gap: 2px; }
 .picture { position: relative; display: block; width: 100%; padding: 0; overflow: hidden; border: 0; border-radius: 14px; background: var(--m4-chip); cursor: zoom-in; }
 .cover { width: 100%; height: auto; aspect-ratio: 9 / 4; border-radius: 14px; }
+/* On a laptop the card hangs inside the screen, so the picture is a strip. */
+[data-m4-card] .cover { aspect-ratio: 3 / 1; }
+[data-m4-card] .missing { min-height: 100px; }
 .missing { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; min-height: 120px; font-size: 14px; line-height: 20px; }
 .add {
   display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 52px; padding: 0 16px; border: 1px dashed var(--m4-edge); border-radius: 14px;

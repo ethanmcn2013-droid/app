@@ -783,7 +783,7 @@ export async function upsertNodeOverlayAction(
 
   const sharedPage = options?.showGuests === true
     ? await showGuestsAgain(userId, workspace, projectSlug, overlay.nodeId)
-    : await updateSharedPage(workspaceSlug, projectSlug, overlay.nodeId);
+    : await updateSharedPage(userId, workspace, projectSlug, overlay.nodeId);
 
   // The catch above returns on failure, so reaching here proves the write.
   await recordSponsoredUse(
@@ -810,15 +810,29 @@ export async function upsertNodeOverlayAction(
   };
 }
 
-/** Carry a saved date to guests, if they can see it. Never throws: the date is already saved. */
+/**
+ * Carry a saved date to guests, if they can see it. Never throws: the date is
+ * already saved. New words on a live page need the same fresh proof as sharing
+ * did, so without it this is `stale`. Taking a date off never does.
+ */
 async function updateSharedPage(
-  workspaceSlug: string,
+  userId: string,
+  workspace: NonNullable<Awaited<ReturnType<typeof getWorkspace>>>,
   projectSlug: string,
   nodeId: string,
   details?: "exact",
 ): Promise<SharedPageAfterSave> {
-  const { sharedPageAfterSave } = await import("@/modules/timeline/server/shared-page");
-  return sharedPageAfterSave({ workspaceSlug, projectSlug, nodeIds: [nodeId], details });
+  const [{ sharedPageAfterSave }, { requireFreshAudienceMutationAuthority }] = await Promise.all([
+    import("@/modules/timeline/server/shared-page"),
+    import("@/modules/timeline/server/audience-authority"),
+  ]);
+  return sharedPageAfterSave({
+    workspaceSlug: workspace.slug,
+    projectSlug,
+    nodeIds: [nodeId],
+    details,
+    proveSource: () => requireFreshAudienceMutationAuthority(userId, workspace),
+  });
 }
 
 /** Undo of a removal. Putting a date in front of guests needs fresh proof, so it can come back `stale`. */
@@ -889,7 +903,7 @@ export async function saveMilestoneDetailsAction(
       ...("note" in details ? { note: details.note ?? null } : {}),
       ...("forYou" in details ? { forYou: details.forYou === true } : {}),
     });
-    const sharedPage = await updateSharedPage(workspaceSlug, projectSlug, nodeId, "exact");
+    const sharedPage = await updateSharedPage(userId, workspace, projectSlug, nodeId, "exact");
     revalidatePath(`/app/timeline/${projectSlug}`);
     return { ok: true, ...(sharedPage.status === "none" ? {} : { sharedPage }), details: { time: saved.time ?? null, place: saved.place ?? null, note: saved.note ?? null, forYou: saved.forYou === true } };
   } catch (error) {

@@ -61,14 +61,24 @@ export type M4OwnerViewProps = Readonly<{
    * where nothing is stored.
    */
   askFirstDate?: boolean;
-  /** Shown under the hero while the plan is empty: the way to connect a timeline that has no project. */
+  /** The way to connect a timeline that has no project: under the hero, whether or not it has dates yet. */
   connect?: ReactNode;
 }>;
 
+/** Bring a date just added into view, on the line or in the phone's list, once the card has gone. */
+function showDate(id: string) {
+  window.setTimeout(() => {
+    const at = [...document.querySelectorAll<HTMLElement>(`[data-m4-mark="${CSS.escape(id)}"], [data-m4-opens="${CSS.escape(id)}"]`)].find((el) => el.offsetParent !== null);
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const onLine = at?.closest("[data-m4-stage]");
+    at?.scrollIntoView({ block: onLine ? "nearest" : "center", behavior: still ? "auto" : "smooth" });
+  }, 120);
+}
+
 /** Longer than the whole arrival: count 900ms, mark at 900ms, chips from 1000ms. */
 const ARRIVAL_MS = 2_000;
-/** Longer than a new mark's pop. */
-const FRESH_MS = 700;
+/** As long as a new mark's pop and the light behind it. */
+const FRESH_MS = 2_200;
 
 function decoded(value: string): string {
   try {
@@ -133,8 +143,28 @@ export function M4OwnerView({ dto: serverDto, dates, options, viewSwitch, startI
     workspaceSlug: share.workspaceSlug,
     planSlug,
     review: demo,
-    onAdded: (node) => popIn(node.targetDate, node.title),
+    onAdded: (node) => { popIn(node.targetDate, node.title); showDate(node.id); },
+    // What opened the card went with the date, so the keyboard goes to the way back.
+    onRemoved: () => {
+      window.setTimeout(() => {
+        const at = document.activeElement;
+        if (at && at !== document.body) return;
+        const undo = document.querySelector<HTMLElement>("[data-m4-toasts] button");
+        onUndo.current = Boolean(undo);
+        if (undo) undo.focus({ preventScroll: true });
+        else focusCount();
+      }, 80);
+    },
   });
+  // When that message goes, the keyboard goes on to the countdown.
+  const onUndo = useRef(false);
+  const messages = card.toasts.length;
+  useEffect(() => {
+    if (messages > 0 || !onUndo.current) return;
+    onUndo.current = false;
+    const at = document.activeElement;
+    if (!at || at === document.body) focusCount();
+  }, [messages]);
   const { dto, addMilestone } = card;
   const news = useNewsOffer({
     news: newsPlan,
@@ -242,8 +272,6 @@ export function M4OwnerView({ dto: serverDto, dates, options, viewSwitch, startI
 
   const asking = isAskingFirstDate({ allowed: askFirstDate ?? demo, canChange, said: said !== null, hasPrimaryDate: Boolean(dto.primaryDate) });
 
-  const noDates = !shownDto.sections.some((section) => section.items.some((item) => item.date));
-
   // N adds a date wherever "Add a date" is on screen, which the guest preview and the question are not.
   useTimelineKeys({
     n: () => {
@@ -255,8 +283,8 @@ export function M4OwnerView({ dto: serverDto, dates, options, viewSwitch, startI
   }, canChange && card.openId === null && !card.adding && !open);
 
   const pageOptions = useMemo<M4Options>(
-    () => ({ ...options, shared, hiddenCount: card.privateIds.size, undatedCount: card.offTheLine.undated.length, photos: card.photos }),
-    [card.offTheLine, card.photos, card.privateIds, options, shared],
+    () => ({ ...options, shared, hiddenCount: card.privateIds.size, undatedCount: card.offTheLine.undated.length, photos: card.photos, noBigDay: card.bigDay.none, bigDayPrivate: card.bigDay.private }),
+    [card.bigDay.none, card.bigDay.private, card.offTheLine, card.photos, card.privateIds, options, shared],
   );
   return (
     <>
@@ -276,7 +304,7 @@ export function M4OwnerView({ dto: serverDto, dates, options, viewSwitch, startI
         previewNote={shared ? "This is what guests see. Changes show as soon as you save." : "This is what guests will see once you share."}
         firstDate={asking && say.phase !== "not-sure" ? <M4FirstDateForm say={say} variant={variant} today={dto.today} /> : undefined}
         heroAction={asking && say.phase === "not-sure" ? <M4SetTheDay say={say} /> : undefined}
-        suggestions={chips.length > 0 ? <M4FirstDateChips chips={chips} busy={busy} failed={chipFailed} entering={entering} onAdd={addChip} onDismiss={() => setDismissed(true)} /> : noDates ? connect : undefined}
+        suggestions={chips.length > 0 ? <M4FirstDateChips chips={chips} busy={busy} failed={chipFailed} entering={entering} onAdd={addChip} onDismiss={() => setDismissed(true)} /> : connect}
         arrival={entering}
         saidHere={said !== null}
         fresh={fresh}
@@ -288,7 +316,7 @@ export function M4OwnerView({ dto: serverDto, dates, options, viewSwitch, startI
         }
       />
       <M4NewsOffer news={news} waits={card.toasts.length > 0 || card.openId !== null || card.adding} onAnswered={focusCount} />
-      <div data-m4-toasts="" className={cardStyles.toasts}><TimelineToasts toasts={card.toasts} onDismiss={card.dismiss} /></div>
+      <div data-m4-toasts="" className={cardStyles.toasts}><TimelineToasts toasts={card.inSheet ? [] : card.toasts} onDismiss={card.dismiss} /></div>
       <ShareSheet
         sharing={sharing}
         dates={{
@@ -297,6 +325,8 @@ export function M4OwnerView({ dto: serverDto, dates, options, viewSwitch, startI
           canShow: canChange,
           set: card.guests.set,
           settled: card.guests.settled,
+          bigDay: card.guests.bigDay,
+          refusal: card.guests.refusal,
           onAdd: canChange ? card.openAdd : null,
         }}
       />

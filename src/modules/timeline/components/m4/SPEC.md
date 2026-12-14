@@ -39,11 +39,22 @@ Source: `design-refs/timeline-master-4` (M4-Core, M4-System, m4.css). Master 4 r
 ## The date card (owner only)
 
 - Every date opens where it stands: its mark and label are one button, and so is its row in Coming up, All dates and the phone list (rows carry a chevron). There is no separate editor.
-- On the stage the card hangs from its mark at 376px, flips above only when there is no room below, and follows the mark when the date moves. In the single column, or for a date with no mark, it is the app's bottom sheet.
+- On the stage the card hangs from its mark at 376px: under it, above it when only that fits, else beside it. It follows the mark when the date moves. It is never taller than the screen has room for; what does not fit scrolls inside, so Done is always in sight. Opening one never scrolls or shifts the page. In the single column, or for a date with no mark, it is the app's bottom sheet.
 - The card uses the page's own field, solid button and label sizes. Enter: 160ms, scale 0.97 and opacity. A moved date slides 320ms. Both are off under reduced motion.
-- Every field saves as it is left. A failed save keeps the typed words; a switch or button that failed goes back and says so.
+- Every field saves as it is left. The calendar only fills the date in; the day is kept when the calendar or the field is left, and one Undo takes back the whole edit. In the sheet the latest message and its Undo sit in the foot.
+- Hiding or removing the big day is asked once more in the foot (and under its switch in Share), with what guests will see instead (`bigDayLoss`). Escape and the first button keep it.
+- A date just added comes into view with a light behind it that fades (1.9s, opacity only; off under reduced motion).
+- A failed save keeps the typed words; a switch or button that failed goes back and says so.
 - A lock marks a date that is just for the owner, once others have the link. Before sharing there are no locks.
 - The first and last labels narrow and wrap where the next label's words would meet them.
+
+## The big day
+
+- "The wedding day", "opening day" and the rest are said only of the real one: the date flagged final, or the row on the plan's main date. With it hidden, taken off or never named, the page counts to the last date it has, under that date's own name, with no final reminders. The owner's column says so (`noBigDay`, `bigDayPrivate`).
+
+## The line before it is measured
+
+- The server writes every place on the line against the page's width (`railFluidPlaces`, `100cqw`); the browser then works in pixels (`railPlaces`). A test holds the two together at every width, so nothing jumps.
 
 ## The share sheet (owner only)
 
@@ -73,8 +84,8 @@ Source: `design-refs/timeline-master-4` (M4-Core, M4-System, m4.css). Master 4 r
 ## Photos
 
 - One per date, owner-added. A guest gets a photo only for a date on the published page; addresses are made by `guestPhotos` from the page's own ids.
-- On the line the dot becomes a 28px round picture. The ring is its state, 2px off: done and passed grey, next violet with the pulse, the final ink with a small flag. With a fine pointer the picture is held up over its mark; nothing depends on that.
-- On the phone the list keeps the state dot. A date to come has a 60px print on the right; one behind us is a 3:2 picture with "7 months ago". While folded, the earlier ones are a row of square prints.
+- On the line the dot becomes a 44px round picture, and the words and months stand further off (`data-photos`). The ring is its state, 2px off: done and passed grey, next violet with the pulse, the final ink with a small flag. With a fine pointer the picture is held up over its mark; nothing depends on that.
+- On the phone the list keeps the state dot. A date to come has a 60px print on the right; one behind us is a 3:2 picture with "7 months ago". While folded, the earlier ones are one row of square prints; past four, three and a tile that opens the rest.
 - `M4Photo.width` and `height` hold every space before a picture loads. A small one that will not load leaves the plain dot and row; in the folded row it leaves a quiet square.
 - Small crops sit 35% down, where faces are. `FOCUS_Y` in `m4-photo-model.ts` and `.print` must agree, or the lift jumps.
 - `PhotoViewer` is a native modal dialog, dark in both themes. It lifts from the largest copy in sight (380ms) and goes back to it (240ms). Close button, Escape, a press outside, or a drag up or down put it down; sideways or the arrows go along the line. Reduced motion: no movement at all.

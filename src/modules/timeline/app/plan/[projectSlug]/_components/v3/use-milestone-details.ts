@@ -32,6 +32,7 @@ export function useMilestoneDetails({
   localOnly = false,
   onSharedPage,
   reviewWrite,
+  lastError,
 }: {
   initial: Readonly<Record<string, MilestoneDetails>>;
   workspaceSlug: string;
@@ -40,6 +41,8 @@ export function useMilestoneDetails({
   /** As in `useMilestoneEdits`. */
   onSharedPage?: (nodeId: string, stale: boolean) => void;
   reviewWrite?: (kind: "save" | "add") => ReviewWrite;
+  /** Where the reason for a refused save is left, for a caller that says it in its own words. */
+  lastError?: { current: string | null };
 }): MilestoneDetailsApi {
   const [details, setDetails] = useState<Record<string, MilestoneDetails>>(() => ({ ...initial }));
   const [status, setStatus] = useState<Record<string, Partial<Record<DetailField, FieldStatus>>>>({});
@@ -57,6 +60,7 @@ export function useMilestoneDetails({
       const retry = () => void run(nodeId, field, raw);
       const refused = (message: string) => {
         setDetails((all) => ({ ...all, [nodeId]: { ...(all[nodeId] ?? EMPTY_DETAILS), [field]: before[field] } }));
+        if (lastError) lastError.current = message;
         mark(nodeId, field, { kind: "error", message, retry });
         return false;
       };
@@ -83,7 +87,7 @@ export function useMilestoneDetails({
         return refused(NETWORK_ERROR);
       }
     },
-    [details, localOnly, mark, onSharedPage, projectSlug, reviewWrite, workspaceSlug],
+    [details, lastError, localOnly, mark, onSharedPage, projectSlug, reviewWrite, workspaceSlug],
   );
 
   return {

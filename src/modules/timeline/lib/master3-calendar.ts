@@ -23,6 +23,8 @@ export function buildMaster3CalendarEvents(dto:Master3CalendarTimeline):Master3C
  const primaryDate=dto.primaryDate&&validDate(dto.primaryDate.date)?dto.primaryDate:undefined;
  const final=flagged.length?(flagged[0].date&&validDate(flagged[0].date)?flagged[0]:undefined):primaryDate?dated.find(entry=>entry.item.date===primaryDate.date)?.item:!dto.primaryDate?dated.at(-1)?.item:undefined;
  const primary=!flagged.length&&!final?primaryDate:undefined;
+ // With no flag and no main date the last date is only the last date: it keeps its own name, and the day's place stays off it.
+ const isTheDay=Boolean(flagged.length||primaryDate);
  const anchor=final??(primary?{publicId:'__calendar_primary__',title:primary.label,date:primary.date,state:'next' as const,presentation:{final:true}}:undefined);
  const finalDate=anchor?.date,zone=p?.timezone;
  if(final?.presentation?.time&&!zone)throw new TypeError('A timezone is required for timed calendar events');
@@ -35,8 +37,8 @@ export function buildMaster3CalendarEvents(dto:Master3CalendarTimeline):Master3C
   const afterFinal=finalDate&&(date>finalDate||(start&&finalStart&&start>finalStart));
   const hours=isFinal?6:afterFinal?3:undefined;
   const end=start&&hours?new Date(Math.min(start.getTime()+hours*3600000,master3WallTime(date,'23:59',zone!).getTime())):undefined;
-  const location=p?.locationConsent&&(dto.audienceKind!=='couple'||isFinal)?[p.place,p.address].filter(Boolean).join(', '):undefined;
-  return {uid:`${encodeURIComponent(dto.publicationId)}.${encodeURIComponent(item.publicId)}@timeline.signalstudio.ie`,publicId:item.publicId,title:isFinal&&!primary&&p?.eventTitle?p.eventTitle:item.title,date,...(start?{start,...(end?{end}:{})}:{}),...(location?{location}:{}),...(item.presentation?.note?{description:item.presentation.note}:{}),cancelled:item.state==='cancelled'};
+  const location=p?.locationConsent&&(dto.audienceKind!=='couple'||(isFinal&&isTheDay))?[p.place,p.address].filter(Boolean).join(', '):undefined;
+  return {uid:`${encodeURIComponent(dto.publicationId)}.${encodeURIComponent(item.publicId)}@timeline.signalstudio.ie`,publicId:item.publicId,title:isFinal&&isTheDay&&!primary&&p?.eventTitle?p.eventTitle:item.title,date,...(start?{start,...(end?{end}:{})}:{}),...(location?{location}:{}),...(item.presentation?.note?{description:item.presentation.note}:{}),cancelled:item.state==='cancelled'};
  });
 }
 export const escapeIcsText=(s:string)=>s.replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');

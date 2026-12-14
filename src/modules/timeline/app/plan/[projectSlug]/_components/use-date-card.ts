@@ -22,14 +22,19 @@ import type { EffectiveNode } from "@/modules/timeline/server/db/timeline-querie
 import { retrySharedPageAction } from "@/modules/timeline/server/actions/audience-timeline";
 import { readTypedDate, unreadableDateCopy } from "@/modules/timeline/components/m4/m4-first-date-model";
 import {
+  bigDayIdOf,
+  bigDayLoss,
   CARD_COPY,
   guestTimelineDto,
   movedCopy,
+  namesNoBigDay,
   offTheLine,
   ownerTimelineDto,
+  refusalOf,
   reviewWriteFor,
   type CardBigDay,
 } from "@/modules/timeline/components/m4/m4-date-card-model";
+import { buildM4Model } from "@/modules/timeline/components/m4/m4-model";
 import { useMilestoneDetails, type MilestoneDetails } from "./v3/use-milestone-details";
 import { useMilestoneEdits } from "./v3/use-milestone-edits";
 import { useDatePhotos, type PhotoPlan } from "./use-date-photos";
@@ -74,6 +79,7 @@ export function useDateCard({
   planSlug,
   review,
   onAdded,
+  onRemoved,
 }: {
   plan: DateCardPlan;
   /** The server's drawing of the plan: its name, its wording and today. */
@@ -84,16 +90,26 @@ export function useDateCard({
   review: boolean;
   /** A date was added here, so its mark can arrive. */
   onAdded?: (node: EffectiveNode) => void;
+  /** A date has just left the line, and what opened its card with it. */
+  onRemoved?: () => void;
 }) {
   const today = base.today;
   const { shared } = plan;
   const { toasts, show, dismiss } = useTimelineToasts();
   const [open, setOpenState] = useState<Open | null>(null);
   const openRef = useRef<Open | null>(null);
+  // The big day is about to be hidden or taken off: what that does is said first.
+  const [asking, setAsking] = useState<Readonly<{ id: string; how: "hide" | "remove" }> | null>(null);
+  // Where the date was when this card opened, so one Undo takes back the whole edit.
+  const dateBeforeRef = useRef<Readonly<{ id: string } & Pick<EffectiveNode, "dateOverrideMode" | "targetDate">> | null>(null);
   const setOpen = useCallback((next: Open | null) => {
     openRef.current = next;
     setOpenState(next);
+    setAsking(null);
+    dateBeforeRef.current = null;
   }, []);
+  // The card is a sheet over the page, so what there is to say is said in it.
+  const [inSheet, setInSheet] = useState(false);
 
   const [stale, setStale] = useState<string | null>(null);
   const [problems, setProblems] = useState<Readonly<Record<string, CardProblem>>>({});
@@ -133,13 +149,15 @@ export function useDateCard({
     onSharedPage,
     reviewWrite: review ? reviewWrite : undefined,
   });
+  const { isOwedToGuests } = edits;
   const details = useMilestoneDetails({
     initial: plan.details ?? NO_DETAILS,
     workspaceSlug,
     projectSlug: planSlug,
     localOnly: review,
-    onSharedPage,
+    onSharedPage: useCallback((id: string, isStale: boolean) => onSharedPage(id, isStale || isOwedToGuests(id)), [isOwedToGuests, onSharedPage]),
     reviewWrite: review ? reviewWrite : undefined,
+    lastError: edits.lastError,
   });
 
   const photos = useDatePhotos({
@@ -175,14 +193,18 @@ export function useDateCard({
   /** One write, with its failure kept beside the change it belongs to. */
   const attempt = async (id: string, run: () => Promise<boolean>, landed?: () => void, failed: string = CARD_COPY.failed): Promise<boolean> => {
     setProblem(id, null);
+    // An older refusal must not explain this failure.
+    now.current.edits.lastError.current = null;
     if (await run()) {
       landed?.();
       return true;
     }
-    setProblem(id, { message: failed, again: () => void attempt(id, run, landed, failed) });
+    const { message, retry } = refusalOf(now.current.edits.lastError.current, failed);
+    const again = retry ? () => void attempt(id, run, landed, failed) : null;
+    setProblem(id, { message, again });
     // The card may have closed on the way. Bring it back, unless the owner has moved on to another.
     if (openRef.current === null) setOpen({ kind: "date", id });
-    else if (!("id" in openRef.current) || openRef.current.id !== id) show(failed, { label: CARD_COPY.tryAgain, run: () => void attempt(id, run, landed, failed) });
+    else if (!("id" in openRef.current) || openRef.current.id !== id) show(message, again ? { label: CARD_COPY.tryAgain, run: again } : undefined);
     return false;
   };
 
@@ -209,12 +231,13 @@ export function useDateCard({
       }
       setInvalid(null);
       if (!iso || iso === node.targetDate) { settle(); return true; }
-      const before = { dateOverrideMode: node.dateOverrideMode, targetDate: node.targetDate };
+      const before = dateBeforeRef.current?.id === id ? dateBeforeRef.current : { id, dateOverrideMode: node.dateOverrideMode, targetDate: node.targetDate };
+      if (openRef.current?.kind === "date" && openRef.current.id === id) dateBeforeRef.current = before;
       return attempt(id, () => now.current.edits.setDate(nodeOf(id) ?? node, iso), () => {
         settle();
         show(movedCopy(iso, today), {
           label: CARD_COPY.undo,
-          run: () => { const current = nodeOf(id); if (current) void attempt(id, () => now.current.edits.restoreDate(current, before), undefined, CARD_COPY.notSaved); },
+          run: () => { dateBeforeRef.current = null; const current = nodeOf(id); if (current) void attempt(id, () => now.current.edits.restoreDate(current, before), undefined, CARD_COPY.notSaved); },
         });
       });
     }
@@ -288,13 +311,13 @@ export function useDateCard({
     draftsRef.current = { ...draftsRef.current, [id]: {} };
     setDraftState(draftsRef.current);
     setOpen(null);
-    void attempt(id, () => now.current.edits.setHidden(nodeOf(id) ?? node, true), () =>
+    void attempt(id, () => now.current.edits.setHidden(nodeOf(id) ?? node, true), () => {
       show(CARD_COPY.removed, {
         label: CARD_COPY.undo,
         run: () => { const current = nodeOf(id); if (current) void attempt(id, () => now.current.edits.setHidden(current, false), undefined, CARD_COPY.notSaved); },
-      }),
-      CARD_COPY.stillOn,
-    );
+      });
+      onRemoved?.();
+    }, CARD_COPY.stillOn);
   };
 
   /** From "Removed dates". It comes back for the owner only; showing it to guests is a fresh choice. */
@@ -302,12 +325,16 @@ export function useDateCard({
     const node = nodeOf(id);
     if (!node) return;
     const { setHidden, setPublicState, inheritPublicState, visibleIds } = now.current.edits;
+    now.current.edits.lastError.current = null;
     const ok = node.hidden
       ? await setHidden(node, false)
       : node.sourceAudienceState === "cancelled"
         ? await setPublicState(node, "next")
         : await inheritPublicState(node);
-    if (!ok) show(CARD_COPY.notSaved, { label: CARD_COPY.tryAgain, run: () => void putBack(id) });
+    if (!ok) {
+      const { message, retry } = refusalOf(now.current.edits.lastError.current, CARD_COPY.notSaved);
+      show(message, retry ? { label: CARD_COPY.tryAgain, run: () => void putBack(id) } : undefined);
+    }
     else show(visibleIds.has(id) && !node.hidden ? CARD_COPY.isBackShown : CARD_COPY.isBack);
   };
 
@@ -322,6 +349,7 @@ export function useDateCard({
     const node = nodeOf(id);
     if (!node) return;
     const before = { dateOverrideMode: node.dateOverrideMode, targetDate: node.targetDate };
+    dateBeforeRef.current = null;
     setDraft(id, "date", undefined);
     void attempt(id, () => now.current.edits.inheritDate(node), () => {
       now.current.edits.patchNode(id, { driftDetected: false });
@@ -336,8 +364,11 @@ export function useDateCard({
     setStale(null);
     if (review) return;
     try {
-      const result = await retrySharedPageAction(workspaceSlug, planSlug, id);
-      if ("ok" in result && result.sharedPage.status !== "stale") return;
+      const result = await retrySharedPageAction(workspaceSlug, planSlug, id, { show: now.current.edits.isOwedToGuests(id) });
+      if ("ok" in result && result.sharedPage.status !== "stale") {
+        now.current.edits.pageRetried(id, result.sharedPage);
+        return;
+      }
     } catch {
       // Said again below.
     }
@@ -368,7 +399,7 @@ export function useDateCard({
   // ── Add a date ──────────────────────────────────────────────────────────
   const [fresh, setFresh] = useState<NewDate>(EMPTY_NEW);
   const [adding, setAdding] = useState(false);
-  const [addProblem, setAddProblem] = useState<Readonly<{ field: "name" | "date" | null; message: string }> | null>(null);
+  const [addProblem, setAddProblem] = useState<Readonly<{ field: "name" | "date" | null; message: string; retry?: boolean }> | null>(null);
 
   const showAdded = (node: EffectiveNode) => {
     onAdded?.(node);
@@ -385,7 +416,7 @@ export function useDateCard({
     const result = await edits.addMilestone({ title, state: "next", date: iso });
     setAdding(false);
     if ("error" in result) {
-      setAddProblem({ field: null, message: CARD_COPY.addFailed });
+      setAddProblem({ field: null, ...refusalOf(result.error, CARD_COPY.addFailed) });
       if (openRef.current === null) setOpen({ kind: "add" });
       return;
     }
@@ -397,7 +428,7 @@ export function useDateCard({
 
   // ── What the page draws ─────────────────────────────────────────────────
   const { detailsOf } = details;
-  const dto = useMemo(() => {
+  const items = useMemo(() => {
     const items: Record<string, Master3ItemPresentation> = {};
     for (const node of edits.nodes) {
       const saved = plan.items[node.id];
@@ -406,9 +437,20 @@ export function useDateCard({
       const next: Master3ItemPresentation = { ...saved, time: time ?? undefined, place: place ?? undefined, note: note ?? undefined, forYou: forYou || undefined };
       if (Object.values(next).some((value) => value !== undefined)) items[node.id] = next;
     }
-    return ownerTimelineDto(base, edits.nodes, items, plan.bigDay);
-  }, [base, detailsOf, edits.nodes, plan.bigDay, plan.details, plan.items]);
-  const guestDto = useMemo(() => guestTimelineDto(dto, edits.visibleIds), [dto, edits.visibleIds]);
+    return items;
+  }, [detailsOf, edits.nodes, plan.details, plan.items]);
+  const dto = useMemo(() => ownerTimelineDto(base, edits.nodes, items, plan.bigDay), [base, edits.nodes, items, plan.bigDay]);
+  // Which of these is the big day, if the plan says. Nothing else is ever called it.
+  const bigDayId = useMemo(() => bigDayIdOf(edits.nodes, items, plan.bigDay), [edits.nodes, items, plan.bigDay]);
+  const noBigDay = useMemo(() => namesNoBigDay(edits.nodes, items, plan.bigDay), [edits.nodes, items, plan.bigDay]);
+  const guestDto = useMemo(() => guestTimelineDto(dto, edits.visibleIds, bigDayId), [bigDayId, dto, edits.visibleIds]);
+  const bigDayPrivate = useMemo(() => {
+    if (!shared || !bigDayId || edits.visibleIds.has(bigDayId)) return null;
+    const theirs = buildM4Model(guestDto, { viewer: "guest", noBigDay });
+    return { instead: theirs.empty || theirs.after ? null : (theirs.marks[theirs.finalIndex]?.title ?? null) };
+  }, [bigDayId, edits.visibleIds, guestDto, noBigDay, shared]);
+  /** What hiding it or taking it off does, when this date is the big day; null for any other. */
+  const lossOf = (id: string, how: "hide" | "remove") => (id === bigDayId ? bigDayLoss({ how, owner: dto, bigDayId: id, visibleIds: edits.visibleIds, shared }) : null);
   const off = useMemo(() => offTheLine(edits.nodes), [edits.nodes]);
   const onTheLine = useMemo(() => dto.sections.flatMap((section) => (section.state === "cancelled" ? [] : section.items.filter((item) => item.date).map((item) => item.publicId))), [dto]);
   const privateIds = useMemo(
@@ -425,12 +467,23 @@ export function useDateCard({
   return {
     dto,
     guestDto,
+    /** What the page needs to say about the big day: whether there is one, and whether guests see it. */
+    bigDay: { none: noBigDay, private: bigDayPrivate },
+    /** Set by the card: it is a sheet, and shows the latest message itself. */
+    inSheet,
+    said: { toast: inSheet ? toasts.at(-1) ?? null : null, dismiss, onSheet: setInSheet },
     privateIds,
     offTheLine: off,
     /** Every date's picture, by its id. */
     photos: photos.shown,
     /** Who sees each date, for the share sheet. */
-    guests: { nodes: edits.nodes, visibleIds: edits.visibleIds, set: setForGuests, settled: guestsSettled },
+    guests: {
+      nodes: edits.nodes, visibleIds: edits.visibleIds, set: setForGuests, settled: guestsSettled,
+      /** The big day, and what to say before its switch goes off. */
+      bigDay: bigDayId ? { id: bigDayId, loss: lossOf(bigDayId, "hide")! } : null,
+      /** Why the last switch did not save. */
+      refusal: (plain: string) => refusalOf(now.current.edits.lastError.current, plain).message,
+    },
     toasts,
     dismiss,
     plan,
@@ -461,14 +514,23 @@ export function useDateCard({
           order: run.length > 1 ? { at: run.findIndex((node) => node.id === openNode.id), of: run.length } : null,
           type: (field: CardField, text: string | undefined) => { if (field === "date") setInvalid(null); setDraft(openNode.id, field, text); },
           commit: (field: CardField) => commitOnce(openNode.id, field),
-          setVisible: (visible: boolean) => setVisible(openNode.id, visible),
+          setVisible: (visible: boolean) => { if (!visible && openNode.id === bigDayId) setAsking({ id: openNode.id, how: "hide" }); else { setAsking(null); setVisible(openNode.id, visible); } },
+          /** The big day is about to go: what that does, and the two answers. */
+          ask: asking?.id === openNode.id && lossOf(openNode.id, asking.how)
+            ? {
+                ...lossOf(openNode.id, asking.how)!,
+                how: asking.how,
+                no: () => setAsking(null),
+                yes: () => { setAsking(null); if (asking.how === "hide") setVisible(openNode.id, false); else remove(openNode.id); },
+              }
+            : null,
           setForYou: (on: boolean) => void attempt(openNode.id, () => now.current.details.save(openNode.id, "forYou", on), undefined, CARD_COPY.notSaved),
           setTicked: (on: boolean) => setTicked(openNode.id, on),
           move: (direction: "up" | "down") => void attempt(openNode.id, () => now.current.edits.moveNodeByKeyboard(openNode.id, direction), undefined, CARD_COPY.notSaved),
           takeTasksDate: () => takeTasksDate(openNode.id),
           keepMine: () => { const node = nodeOf(openNode.id); if (node) void attempt(node.id, () => now.current.edits.keepMine(node), undefined, CARD_COPY.notSaved); },
           retryPage: () => void retryPage(openNode.id),
-          remove: () => remove(openNode.id),
+          remove: () => { if (openNode.id === bigDayId) setAsking({ id: openNode.id, how: "remove" }); else remove(openNode.id); },
         }
       : null,
     add: {

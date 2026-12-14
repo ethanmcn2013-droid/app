@@ -10,8 +10,6 @@
 @keyframes newsIn { from { opacity: 0; transform: translateY(8px); } }
 /* A guest never sees it, and neither does the owner while looking as one. */
 [data-m4][data-viewer="guest"] ~ .bar { display: none; }
-/* Room to scroll the end of the page clear of it. In the flow, because the page can be taller than its own box. */
-[data-m4][data-viewer="owner"]:has(~ .bar)::after { content: ""; display: block; height: 152px; }
 
 .bar p, .body p, .foot p { margin: 0; }
 .now { font-size: 14px; line-height: 20px; color: var(--m4-ink-2); overflow-wrap: anywhere; text-wrap: pretty; }
@@ -53,7 +51,8 @@
 @media (max-width: 767px) {
   /* Clear of the app's own bar along the bottom, as messages are. */
   .bar { left: 16px; right: 16px; width: auto; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
-  [data-m4][data-viewer="owner"]:has(~ .bar)::after { height: 232px; }
+  /* Room to scroll the end of the page clear of it. Phones only: there the scrollbar takes no width, so nothing shifts. */
+  [data-m4][data-viewer="owner"]:has(~ .bar)::after { content: ""; display: block; height: 232px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .bar { animation: none; }
