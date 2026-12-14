@@ -20,7 +20,9 @@ import { withProjectIdentity } from "@/modules/timeline/server/project-identity"
 import { audienceTimelineEnabled, DEMO_AUDIENCE_TOKEN, getOwnerAudiencePublications } from "@/modules/timeline/server/audience-timeline";
 import {
   getEffectiveNodesForWorkspace,
+  getProject,
   getProjectsForWorkspace,
+  getWorkspacesForUser,
   type EffectiveNode,
 } from "@/modules/timeline/server/db/timeline-queries";
 import type { Master3ProjectSettings } from "@/modules/timeline/lib/master3-presentation";
@@ -44,13 +46,29 @@ import { defaultAudienceKind, projectTypeOf } from "@/modules/timeline/lib/defau
 import { ConnectProjectForm } from "@/modules/timeline/app/_components/connect-project-form";
 import { M4OwnerView } from "./_components/m4-owner-view";
 
+/** The tab says the timeline's name. Only the reader's own timelines are looked at; anything else is just "Timeline". */
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ projectSlug: string }>;
+  searchParams: Promise<{ workspaceId?: string }>;
 }) {
-  const { projectSlug } = await params;
-  return { title: `${decodeURIComponent(projectSlug)} · Timeline · Signal Studio` };
+  const [{ projectSlug }, requested] = await Promise.all([params, searchParams]);
+  const plain = { title: "Timeline · Signal Studio" };
+  try {
+    const userId = await requireUser();
+    const id = requested.workspaceId?.trim();
+    // Review finds its projects its own way. A real read never does, because that can set one up.
+    const own = isDemoMode() ? [] : await getWorkspacesForUser(userId);
+    const workspace = isDemoMode()
+      ? id ? (await resolveTimelineContext(userId, id))?.workspace : null
+      : id ? own.find((candidate) => candidate.suiteWorkspaceId === id) : own.length === 1 ? own[0] : null;
+    const plan = workspace ? await getProject(workspace.slug, projectSlug) : null;
+    return plan ? { title: `${plan.name} · Timeline · Signal Studio` } : plain;
+  } catch {
+    return plain;
+  }
 }
 
 /**

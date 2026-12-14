@@ -36,9 +36,9 @@
 .help { margin: 6px 0 0; font-size: 13px; line-height: 18px; color: var(--m4-ink-2); }
 .saved { font-size: 13px; line-height: 18px; text-align: right; color: var(--m4-ink-2); }
 .saved[data-error] { color: var(--m4-error); }
-.saved:empty { display: none; }
 .link { display: flex; flex-direction: column; gap: 8px; padding-top: 24px; border-top: 1px solid var(--m4-line); }
 .link > .saved { text-align: left; }
+.link > .saved:empty { margin-top: -8px; }
 .formHeading { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; letter-spacing: -0.015em; }
 .end { margin-top: 8px; }
 .endRow { display: flex; align-items: center; gap: 16px; }

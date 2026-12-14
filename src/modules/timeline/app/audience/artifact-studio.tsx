@@ -58,7 +58,7 @@ export function TimelineArtifactStudio({
   const [notes, setNotes] = useState(saved);
   const [moment, setMoment] = useState<PageMoment>("now");
   const [writing, setWriting] = useState<PageNote | null>(null);
-  const phoneRef = useRef<HTMLElement>(null);
+  const phoneRef = useRef<HTMLDivElement>(null);
   const typed = useDeferredValue(notes);
   const day = useMemo(() => pageDay(timeline), [timeline]);
   const shown = useMemo(() => {
@@ -81,7 +81,7 @@ export function TimelineArtifactStudio({
     ? Object.fromEntries(PAGE_NOTES.map((key) => [key, "Shows once the page has a date."]))
     : !day.named
       ? Object.fromEntries(PAGE_NOTES.map((key) => [key, "Shows once guests can see the big day."]))
-      : day.place ? {} : { venueNote: `Add a place to ${day.title} and this shows under it.` };
+      : day.hasPlace ? {} : { venueNote: `Add a place to ${day.title} and this shows under it.` };
   // Already floor/coarsen the aggregate on the server; do not serialize raw view counts.
   const views = publication.views;
   const live = publication.state === "published" && publication.activeShareCount > 0;
@@ -129,7 +129,7 @@ export function TimelineArtifactStudio({
           ) : null}
         </div>
 
-        <section ref={phoneRef} id="guest-phone-preview" className={styles.phone} aria-label="What guests see">
+        <div ref={phoneRef} id="guest-phone-preview" className={styles.phone}>
           {day ? (
             <fieldset className={`${cardStyles.who} ${styles.moments}`}>
               <legend className={m4.sr}>Show the page</legend>
@@ -142,7 +142,7 @@ export function TimelineArtifactStudio({
             </fieldset>
           ) : null}
           <TimelinePhonePreview timeline={shown} photos={photos} label="What guests see" />
-        </section>
+        </div>
       </div>
     </div>
   );

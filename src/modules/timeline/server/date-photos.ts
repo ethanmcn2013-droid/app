@@ -132,10 +132,15 @@ export async function guestPhotosForPublication(
  */
 export async function ownerPhotosForPublication(publicationId: string): Promise<ReadonlyMap<string, OwnerDatePhoto>> {
   if (isDemoMode()) return new Map();
-  const result = await withLiveShareSchema(async () => await sharedPagePhotos(publicationId));
-  return result.status === "available"
-    ? new Map(result.value.map((row) => [row.publicId, ownerPhoto(row)]))
-    : new Map();
+  try {
+    const result = await withLiveShareSchema(async () => await sharedPagePhotos(publicationId));
+    return result.status === "available"
+      ? new Map(result.value.map((row) => [row.publicId, ownerPhoto(row)]))
+      : new Map();
+  } catch {
+    // The notes beside the pictures still have to be reachable.
+    return new Map();
+  }
 }
 
 /** The photo behind one item of a page whose link has already been checked. */

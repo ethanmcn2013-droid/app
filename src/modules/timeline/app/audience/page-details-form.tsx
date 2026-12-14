@@ -59,18 +59,20 @@ export function PageDetailsForm({ workspaceSlug, publicationId, notes, saved, on
 }) {
   const id = useId();
   const { said, save, quiet } = useSave();
-  const kept = useRef<Record<PageNote, string>>({ ...saved });
+  // What was last sent, saved yet or not, so a second thought during a save is never taken for no change. Null sends again.
+  const sent = useRef<Record<PageNote, string | null>>({ ...saved });
   const [social, setSocial] = useState(socialDetails);
   const [endsOn, setEndsOn] = useState(link?.endsOn ?? "");
-  const keptEnd = useRef(link?.endsOn ?? "");
+  const sentEnd = useRef<string | null>(link?.endsOn ?? "");
 
   async function keepNote(key: PageNote) {
     const value = notes[key].trim();
-    if (value === kept.current[key].trim()) return;
-    if (await save(key, async () => {
+    if (value === sent.current[key]?.trim()) return;
+    sent.current[key] = value;
+    if (!await save(key, async () => {
       const result = await savePageDetailsAction(workspaceSlug, publicationId, { [key]: value || null });
       return "error" in result ? result : {};
-    }, value ? "Saved" : "Removed")) kept.current[key] = value;
+    }, value ? "Saved" : "Removed") && sent.current[key] === value) sent.current[key] = null;
   }
 
   async function keepSocial(on: boolean) {
@@ -83,15 +85,16 @@ export function PageDetailsForm({ workspaceSlug, publicationId, notes, saved, on
   }
 
   async function keepEnd(day: string) {
-    if (day === keptEnd.current) return;
+    if (day === sentEnd.current) return;
+    sentEnd.current = day;
     const form = new FormData();
     form.set("workspaceSlug", workspaceSlug);
     form.set("publicationId", publicationId);
     form.set("endsOn", day);
-    if (await save("end", async () => {
+    if (!await save("end", async () => {
       const result = await setShareLinkEndAction({ status: "idle" }, form);
       return result.status === "error" ? { error: result.message ?? FAILED } : {};
-    }, day ? "Saved" : "No end date")) keptEnd.current = day;
+    }, day ? "Saved" : "No end date") && sentEnd.current === day) sentEnd.current = null;
   }
 
   return (

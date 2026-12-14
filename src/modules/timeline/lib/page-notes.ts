@@ -30,7 +30,7 @@ export function mergePageDetails(current: Master3Presentation | undefined, patch
 export type PageMoment = "now" | "day" | "after";
 
 /** The date guests count to, chosen as the page chooses it. `named` is false when the plan's big day is not on the page. */
-export function pageDay(dto: AudienceTimelineDto): Readonly<{ date: string; title: string; place: string | null; named: boolean }> | null {
+export function pageDay(dto: AudienceTimelineDto): Readonly<{ date: string; title: string; hasPlace: boolean; named: boolean }> | null {
   const dated = dto.sections
     .filter((section) => section.state !== "cancelled")
     .flatMap((section) => section.items)
@@ -39,7 +39,7 @@ export function pageDay(dto: AudienceTimelineDto): Readonly<{ date: string; titl
   const big = dated.find((item) => item.presentation?.final) ?? dated.find((item) => item.date === dto.primaryDate?.date);
   const last = big ?? dated.at(-1);
   if (!last) return null;
-  return { date: last.date, title: last.title, place: last.presentation?.place ?? dto.presentation?.place ?? null, named: Boolean(big) };
+  return { date: last.date, title: last.title, hasPlace: Boolean(last.presentation?.place ?? dto.presentation?.place ?? dto.presentation?.address), named: Boolean(big) };
 }
 
 /** The same page, opened on another day. */
@@ -48,6 +48,7 @@ export function pageAt(dto: AudienceTimelineDto, moment: PageMoment): AudienceTi
   if (!day) return dto;
   if (moment === "day") return { ...dto, today: day.date };
   const next = new Date(`${day.date}T00:00:00Z`);
-  next.setUTCDate(next.getUTCDate() + 1);
+  // A page that says the day is still going on says so for that long first.
+  next.setUTCDate(next.getUTCDate() + Math.max(1, day.named ? dto.presentation?.during?.days ?? 1 : 1));
   return { ...dto, today: next.toISOString().slice(0, 10) };
 }
