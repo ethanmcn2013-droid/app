@@ -209,6 +209,13 @@
 /* ── Bottom band ───────────────────────────────────────────────────── */
 .bottom { display: grid; grid-template-columns: minmax(0, 1fr) 380px; column-gap: 72px; margin-top: 12px; padding-bottom: 32px; }
 .bandHead { display: flex; justify-content: space-between; align-items: center; gap: 24px; min-height: 20px; }
+.bandHead > h2 { flex: none; white-space: nowrap; }
+/* A second, quiet line under the heading: "Updated" at its start, the owner's words about private dates at its end, under Play all. Neither is ever cut short. */
+.bandFoot { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 18px; margin-top: 12px; }
+.bandFoot > * { flex: none; }
+.bandFoot + .rows { margin-top: 8px; }
+/* The band gives back some of that line's height, so the list is one small line lower and no more. */
+.bottom:has(.bandFoot) { margin-top: 6px; }
 .meta { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 18px; color: var(--m4-ink-3); }
 .rows { margin: 12px 0 0; padding: 0; list-style: none; }
 .row { position: relative; display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; align-items: center; column-gap: 16px; min-height: 52px; border-top: 1px solid var(--m4-line); }

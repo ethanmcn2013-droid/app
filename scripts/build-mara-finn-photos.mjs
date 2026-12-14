@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * The photos on the Mara & Finn demo timeline: a cover on each of the eight
- * dates, and on some dates two more.
+ * The photos on the Mara & Finn demo timeline: three on each of the eight
+ * dates, a cover and two more.
  *
  * Mara and Finn are invented and the photos are AI-generated. Each one is
  * stored twice in public/demo/mara-finn, as WebP: 1536 wide to open large, and
@@ -40,14 +40,25 @@ const PHOTOS = [
  * master from the V2 archive, by its key in that archive's `frames.tsv`, and
  * is stored as `${name}-${letter}-${width}.webp`.
  *
- * Only dates whose cover was checked to be the same picture as that archive's
- * cover are here, so a date never shows its cover twice.
+ * Every date takes that archive's A and C frames. Three covers are the
+ * archive's own B frame; the other five are pictures of the same day that the
+ * archive does not hold, so no date shows a picture twice.
  */
 const FRAMES = [
   { name: "engaged", letter: "a", source: "01-A.png" },
   { name: "engaged", letter: "c", source: "01-C.png" },
+  { name: "venue", letter: "a", source: "02-A.png" },
+  { name: "venue", letter: "c", source: "02-C.png" },
+  { name: "save-the-dates", letter: "a", source: "03-A.png" },
+  { name: "save-the-dates", letter: "c", source: "03-C.png" },
+  { name: "dress", letter: "a", source: "04-A.png" },
+  { name: "dress", letter: "c", source: "04-C.png" },
   { name: "invitations", letter: "a", source: "05-A.png" },
   { name: "invitations", letter: "c", source: "05-C.png" },
+  { name: "cake", letter: "a", source: "06-A.png" },
+  { name: "cake", letter: "c", source: "06-C.png" },
+  { name: "toast", letter: "a", source: "07-A.png" },
+  { name: "toast", letter: "c", source: "07-C.png" },
   { name: "wedding-day", letter: "a", source: "08-A.png" },
   { name: "wedding-day", letter: "c", source: "08-C.png" },
 ];

@@ -225,13 +225,17 @@ export function CardPhoto({ id, title, when, detail, photo }: { id: string; titl
                     <span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12" /><path d="M18 6L6 18" /></svg></span>
                   </button>
                 ) : null}
+                {/* This photo's own two ways to move, under its middle; then, under the first, its name. */}
                 <div className={styles.tileBar}>
-                  {index === 0 ? <span className={styles.tileCover}>{PHOTO_COPY.cover}</span> : moves && at > 0 ? (
-                    <button type="button" className={styles.tileMove} data-move="-1" aria-label={`${PHOTO_COPY.moveEarlier}: photo ${index + 1}`} aria-disabled={busy ? true : undefined} onClick={() => move(each.key, -1)}><MoveIcon back /></button>
-                  ) : <span />}
-                  {moves && at > -1 && at < saved.length - 1 ? (
-                    <button type="button" className={styles.tileMove} data-move="1" aria-label={`${PHOTO_COPY.moveLater}: photo ${index + 1}`} aria-disabled={busy ? true : undefined} onClick={() => move(each.key, 1)}><MoveIcon /></button>
-                  ) : null}
+                  <span className={styles.tileMoves}>
+                    {moves && at > 0 ? (
+                      <button type="button" className={styles.tileMove} data-move="-1" aria-label={`${PHOTO_COPY.moveEarlier}: photo ${index + 1}`} title={PHOTO_COPY.moveEarlier} aria-disabled={busy ? true : undefined} onClick={() => move(each.key, -1)}><span><MoveIcon back /></span></button>
+                    ) : <span className={styles.tileGap} aria-hidden="true" />}
+                    {moves && at > -1 && at < saved.length - 1 ? (
+                      <button type="button" className={styles.tileMove} data-move="1" aria-label={`${PHOTO_COPY.moveLater}: photo ${index + 1}`} title={PHOTO_COPY.moveLater} aria-disabled={busy ? true : undefined} onClick={() => move(each.key, 1)}><span><MoveIcon /></span></button>
+                    ) : <span className={styles.tileGap} aria-hidden="true" />}
+                  </span>
+                  {index === 0 ? <span className={styles.tileCover}>{PHOTO_COPY.cover}</span> : null}
                 </div>
               </li>
             );
@@ -281,5 +285,5 @@ export function CardPhoto({ id, title, when, detail, photo }: { id: string; titl
 }
 
 function MoveIcon({ back }: { back?: boolean }) {
-  return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={back ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} /></svg>;
+  return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d={back ? "M11 6l-6 6 6 6" : "M13 6l6 6-6 6"} /></svg>;
 }

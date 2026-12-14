@@ -133,7 +133,7 @@ li:has(> button[aria-expanded="true"]) > .peek { display: none; }
 /* ── Play all ──────────────────────────────────────────────────────── */
 /* The same dark room. The photo has all the space the words and the controls do not need, and is never cropped. */
 .play[open] { display: block; }
-.playRoom { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; width: 100%; height: 100%; padding: 0 0 calc(20px + env(safe-area-inset-bottom)); }
+.playRoom { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr); width: 100%; height: 100%; padding: 0 0 calc(20px + env(safe-area-inset-bottom)); }
 .playTop { padding: calc(14px + env(safe-area-inset-top)) 24px 0; }
 /* One piece for each moment. A piece fills across that moment's photos. */
 .playLine { display: flex; gap: 4px; }
@@ -143,22 +143,35 @@ li:has(> button[aria-expanded="true"]) > .peek { display: none; }
 .playPaused { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: rgb(255 255 255 / 0.72); opacity: 0; transition: opacity 0.2s; }
 .playPaused[data-on] { opacity: 1; }
 .playShut { position: static; margin-right: -4px; }
-/* Both photos of a fade stand in the one place, each as large as the room and its own shape allow. */
-.playStage { position: relative; container-type: size; display: grid; place-items: center; min-height: 0; margin: 0 104px; cursor: pointer; }
+/*
+ * The photo is as large as the room and its own shape allow, once the words and the controls have their
+ * space (`--photo`). The words and the controls are a column of that same width (`--col`), so the three
+ * share a left and a right edge. The photo and its words are centred together; the controls keep the foot.
+ */
+.playBody {
+  --side: 104px; --gap: 20px; --words: 140px; --bar: 64px;
+  --photo: min(100cqw - 2 * var(--side), (100cqh - var(--gap) - var(--words) - var(--bar)) * var(--shape), var(--full));
+  --col: max(var(--photo), min(100cqw - 2 * var(--side), 360px));
+  container-type: size; display: flex; flex-direction: column; align-items: center; min-width: 0; min-height: 0;
+}
+.playGroup { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; width: var(--col); min-height: 0; }
+.playStage { position: relative; flex: none; display: grid; place-items: center; cursor: pointer; }
 .shot {
-  position: relative; grid-area: 1 / 1; width: min(100cqw, calc(100cqh * var(--shape)), var(--full)); aspect-ratio: var(--shape); overflow: hidden;
+  position: relative; grid-area: 1 / 1; width: min(100cqw - 2 * var(--side), (100cqh - var(--gap) - var(--words) - var(--bar)) * var(--shape), var(--full)); aspect-ratio: var(--shape); overflow: hidden;
   border-radius: 6px; background: rgb(255 255 255 / 0.08); opacity: 0; transition: opacity 0.4s ease-in-out; will-change: opacity;
 }
+/* The one before fades about the same centre, and holds no place: the words stay under the photo that is here. */
+.shot[data-under] { position: absolute; top: 50%; left: 50%; translate: -50% -50%; }
 .shot[data-state="here"] { opacity: 1; }
 .shot > img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
-/* Tall enough for a name, a day and a note, so the photo keeps its place from one moment to the next. */
-.playWords { width: min(100% - 208px, 720px); min-height: 140px; margin: 20px auto 0; animation: playIn 0.4s ease-out both; }
+/* Tall enough for a name, a day and a note, so the photo keeps its place from one moment to the next and when the note comes. */
+.playWords { flex: none; min-height: var(--words); margin-top: var(--gap); animation: playIn 0.4s ease-out both; }
 .playWords h2 { margin: 0; font-size: 24px; line-height: 30px; font-weight: 600; letter-spacing: -0.025em; overflow-wrap: anywhere; color: rgb(255 255 255); }
 .playWords p { margin: 4px 0 0; font-size: 15px; line-height: 22px; color: rgb(255 255 255 / 0.72); }
 /* The note comes a beat after the name, and is read without a press. Three lines hold what the longest hold gives time for. */
-.playWords .playNote { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-top: 8px; font-size: 16px; line-height: 24px; color: rgb(255 255 255 / 0.92); animation: playIn 0.4s ease-out 0.5s both; }
+.playWords .playNote { max-width: 640px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-top: 8px; font-size: 16px; line-height: 24px; color: rgb(255 255 255 / 0.92); animation: playIn 0.4s ease-out 0.5s both; }
 @keyframes playIn { from { opacity: 0; } to { opacity: 1; } }
-.playBar { display: flex; align-items: center; gap: 12px; width: min(100% - 208px, 720px); margin: 16px auto 0; }
+.playBar { flex: none; display: flex; align-items: center; gap: 12px; width: var(--col); height: 48px; margin-top: calc(var(--bar) - 48px); }
 .playBar > .round { position: static; flex: none; }
 .playBtn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; height: 48px; padding: 0 22px; border: 1px solid rgb(255 255 255 / 0.36); border-radius: 999px;
@@ -166,8 +179,9 @@ li:has(> button[aria-expanded="true"]) > .peek { display: none; }
 }
 .playBtn:hover { background: rgb(255 255 255 / 0.12); border-color: rgb(255 255 255 / 0.6); }
 .viewer .playBtn:focus-visible { outline: 2px solid rgb(255 255 255); outline-offset: 3px; }
-.playBtnSolid { border-color: rgb(255 255 255); background: rgb(255 255 255); color: rgb(18 17 16); }
-.playBtnSolid:hover { background: rgb(255 255 255 / 0.88); border-color: transparent; }
+/* White with ink words, whatever a button's own colour is on the page behind. */
+.viewer .playBtnSolid, .viewer .playBtnSolid:hover, .viewer .playBtnSolid:focus-visible { border-color: rgb(255 255 255); background: rgb(255 255 255); color: rgb(18 17 16); }
+.viewer .playBtnSolid:hover { background: rgb(255 255 255 / 0.88); border-color: transparent; }
 /* The way forward says where it goes, and gives way when the name is long. */
 .playOn { margin-left: auto; padding: 0 14px 0 20px; }
 .playOn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -190,14 +204,19 @@ li:has(> button[aria-expanded="true"]) > .peek { display: none; }
 .tileOff { position: absolute; top: 0; right: 0; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: none; color: rgb(255 255 255); cursor: pointer; }
 .tileOff > span { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: rgb(18 17 16 / 0.62); transition: background 0.15s; }
 .tileOff:hover > span { background: rgb(18 17 16 / 0.86); }
-/* Under each: which is the cover, and the way earlier or later. */
-.tileBar { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
-.tileCover { padding-left: 2px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--m4-ink-2); }
-.tileMove { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--m4-ink-2); cursor: pointer; transition: background 0.15s, color 0.15s; }
-.tileMove:hover { background: var(--m4-hover); color: var(--m4-ink); }
+/* Under each, in its middle: the way earlier and the way later, side by side. An end keeps the place of the one it lacks, so the pair stays centred. */
+.tileBar { display: flex; flex-direction: column; align-items: center; }
+.tileMoves { display: flex; justify-content: center; gap: 4px; min-height: 40px; }
+.tileMove, .tileGap { flex: none; width: 36px; height: 40px; }
+.tileMove { display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--m4-ink-2); cursor: pointer; }
+.tileMove > span { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--m4-chip); transition: background 0.15s, color 0.15s; }
+.tileMove:hover { color: var(--m4-ink); }
+.tileMove:hover > span { background: var(--m4-hover); }
+/* The first one's name, under it. */
+.tileCover { margin-top: -2px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--m4-ink-2); }
 .tileMove[aria-disabled="true"], .tileOff[aria-disabled="true"] { cursor: default; opacity: 0.5; }
 .addTile { flex-direction: column; gap: 6px; aspect-ratio: 1; min-height: 0; padding: 0 6px; border-radius: 12px; font-size: 13px; line-height: 17px; text-align: center; }
-.count { margin: 0; padding-left: 2px; font-size: 13px; line-height: 18px; color: var(--m4-ink-2); }
+.count { margin: 6px 0 0; padding-left: 2px; font-size: 13px; line-height: 18px; color: var(--m4-ink-2); }
 
 @media (max-width: 767px) {
   .cover { aspect-ratio: 16 / 9; }
@@ -216,16 +235,17 @@ li:has(> button[aria-expanded="true"]) > .peek { display: none; }
   /* Playing: the photo has the whole width, and the controls are where a thumb is. */
   .playTop { padding-left: 12px; padding-right: 12px; }
   .playHead { min-height: 56px; }
-  .playStage { margin: 0; }
+  .playBody { --side: 0px; --gap: 16px; --col: 100cqw; }
   .shot { border-radius: 0; }
-  .playWords, .playBar { width: auto; margin-left: 20px; margin-right: 20px; }
-  .playWords { margin-top: 16px; }
+  .playWords { padding: 0 20px; }
+  .playBar { width: calc(100cqw - 40px); }
   .playWords h2 { font-size: 22px; line-height: 28px; }
-  .tileBar, .tileMove, .tileOff { min-height: 44px; }
-  .tileMove, .tileOff { width: 44px; height: 44px; }
+  .tileMoves { gap: 0; min-height: 44px; }
+  .tileMove, .tileGap, .tileOff { width: 44px; height: 44px; }
+  .tileMove > span { width: 32px; height: 32px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dot, .peek, .print, .large, .track > span, .add, .quiet, .round, .shot, .playPaused, .playBtn, .tileMove, .tileOff > span { transition: none !important; }
+  .dot, .peek, .print, .large, .track > span, .add, .quiet, .round, .shot, .playPaused, .playBtn, .tileMove > span, .tileOff > span { transition: none !important; }
   .playWords, .playWords .playNote, .playEnd { animation: none !important; }
 }
 @media (forced-colors: active) {

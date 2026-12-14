@@ -10,8 +10,7 @@ import type { Master3ItemPresentation, Master3ProjectSettings } from "@/modules/
 import { MILESTONE_STATE_LABELS } from "@/modules/timeline/lib/vocabulary";
 
 /**
- * The Mara & Finn demo plan: eight dates, each with a photo, and some with
- * three.
+ * The Mara & Finn demo plan: eight dates, each with three photos.
  *
  * Invented people, places and dates, reachable only in demo and review mode.
  * It is separate from the suite-wide Mara & Finn story in
@@ -103,7 +102,11 @@ export const MARA_FINN_DEMO_DATES: readonly MaraFinnDemoDate[] = [
     date: "2026-03-14",
     done: true,
     guestsCanSee: true,
-    photos: [photo("venue", "Mara and Finn walk up the avenue to the house")],
+    photos: [
+      photo("venue", "Mara and Finn walk up the avenue to the house"),
+      photo("venue", "Getting the house in the frame", "a"),
+      photo("venue", "A kiss on the cheek", "c"),
+    ],
   },
   {
     nodeId: "mara-finn-demo-date-3",
@@ -113,7 +116,11 @@ export const MARA_FINN_DEMO_DATES: readonly MaraFinnDemoDate[] = [
     date: "2026-07-04",
     done: true,
     guestsCanSee: true,
-    photos: [photo("save-the-dates", "Mara posts the save the dates while Finn looks on")],
+    photos: [
+      photo("save-the-dates", "Mara posts the save the dates while Finn looks on"),
+      photo("save-the-dates", "Mara posts an envelope", "a"),
+      photo("save-the-dates", "Mara lifts the last two envelopes", "c"),
+    ],
   },
   {
     nodeId: "mara-finn-demo-date-4",
@@ -124,7 +131,11 @@ export const MARA_FINN_DEMO_DATES: readonly MaraFinnDemoDate[] = [
     done: false,
     // Finn reads the guest page too. Change this one flag to show guests all eight.
     guestsCanSee: false,
-    photos: [photo("dress", "Mara laughs in the dress as her mother wipes a tear")],
+    photos: [
+      photo("dress", "Mara laughs in the dress as her mother wipes a tear"),
+      photo("dress", "Mara looks up in the mirror", "a"),
+      photo("dress", "They share a laugh", "c"),
+    ],
   },
   {
     nodeId: "mara-finn-demo-date-5",
@@ -149,7 +160,11 @@ export const MARA_FINN_DEMO_DATES: readonly MaraFinnDemoDate[] = [
     date: "2027-06-12",
     done: false,
     guestsCanSee: true,
-    photos: [photo("cake", "Finn savours the cake")],
+    photos: [
+      photo("cake", "Finn savours the cake"),
+      photo("cake", "A very serious inspection", "a"),
+      photo("cake", "They both burst out laughing", "c"),
+    ],
   },
   {
     nodeId: "mara-finn-demo-date-7",
@@ -160,7 +175,11 @@ export const MARA_FINN_DEMO_DATES: readonly MaraFinnDemoDate[] = [
     done: false,
     guestsCanSee: true,
     details: { time: "19:00", place: "The Long Room · Ballinvale" },
-    photos: [photo("toast", "Mara and Finn laugh through the toast")],
+    photos: [
+      photo("toast", "Mara and Finn laugh through the toast"),
+      photo("toast", "Listening to the speech", "a"),
+      photo("toast", "A quiet glance", "c"),
+    ],
   },
   {
     nodeId: "mara-finn-demo-date-8",

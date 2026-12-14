@@ -308,7 +308,7 @@ const LONGEST_TICK_MS = 100;
  * until the large one has been decoded, and only then is it `ready`: the
  * clock for a photo does not start before the photo is there to be seen.
  */
-function Playing({ photo, title, state, onReady, onBroken }: { photo: M4Photo; title: string; state: "coming" | "here" | "leaving"; onReady: () => void; onBroken: () => void }) {
+function Playing({ photo, title, state, under, onReady, onBroken }: { photo: M4Photo; title: string; state: "coming" | "here" | "leaving"; /** The one before, which holds no place of its own. */ under?: boolean; onReady: () => void; onBroken: () => void }) {
   const [small, setSmall] = useState<"coming" | "here" | "broken">("coming");
   const [large, setLarge] = useState<"coming" | "here" | "broken">("coming");
   const told = useRef(false);
@@ -337,7 +337,7 @@ function Playing({ photo, title, state, onReady, onBroken }: { photo: M4Photo; t
 
   const decoded = (el: HTMLImageElement, done: () => void) => { void (el.decode ? el.decode().catch(() => undefined) : Promise.resolve()).then(done); };
   return (
-    <div className={styles.shot} data-state={state} style={{ "--shape": photo.width / photo.height, "--full": `${photo.width}px` } as CSSProperties}>
+    <div className={styles.shot} data-state={state} data-under={under ? "" : undefined} style={{ "--shape": photo.width / photo.height, "--full": `${photo.width}px` } as CSSProperties}>
       {small === "broken" ? null : (
         // eslint-disable-next-line @next/next/no-img-element -- private, and already sized
         <img
@@ -567,11 +567,13 @@ export function PlayAllViewer({ timeline, closing, onClose, returnFocusTo }: {
             </div>
           </div>
         ) : (
-          <>
+          // The photo, its words and the controls are one column, as wide as the photo.
+          <div className={styles.playBody} style={{ "--shape": step.photo.width / step.photo.height, "--full": `${step.photo.width}px` } as CSSProperties}>
+            <div className={styles.playGroup}>
             {/* A press on the photo pauses it. Space and the Pause button are the keyboard's way to the same. */}
             <div className={styles.playStage} onClick={() => send({ type: "toggle" })}>
               {before !== null && timeline.steps[before.step] ? (
-                <Playing key={`visit-${before.visit}`} photo={timeline.steps[before.step].photo} title={timeline.moments[timeline.steps[before.step].moment].title} state={shown ? "leaving" : "here"} onReady={() => undefined} onBroken={() => undefined} />
+                <Playing key={`visit-${before.visit}`} photo={timeline.steps[before.step].photo} title={timeline.moments[timeline.steps[before.step].moment].title} state={shown ? "leaving" : "here"} under onReady={() => undefined} onBroken={() => undefined} />
               ) : null}
               <Playing
                 key={`visit-${visit}`}
@@ -589,6 +591,7 @@ export function PlayAllViewer({ timeline, closing, onClose, returnFocusTo }: {
               <p>{moment.dateLong}</p>
               {moment.note ? <p className={styles.playNote}>{moment.note}</p> : null}
             </div>
+            </div>
             <div className={styles.playBar}>
               <button type="button" className={styles.round} aria-label={PLAY_COPY.previous} aria-disabled={view.step === 0 ? true : undefined} onClick={() => send({ type: "previous" })}><Arrow back /></button>
               <button ref={toggleRef} type="button" className={styles.round} aria-label={paused ? PLAY_COPY.play : PLAY_COPY.pause} onClick={() => send({ type: "toggle" })}><PlayIcon paused={paused} /></button>
@@ -596,7 +599,7 @@ export function PlayAllViewer({ timeline, closing, onClose, returnFocusTo }: {
                 <span>{nextTitle ?? PLAY_COPY.finish}</span><Arrow />
               </button>
             </div>
-          </>
+          </div>
         )}
       </div>
       {/* A new moment is said once. The line's filling is not. */}

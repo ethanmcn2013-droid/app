@@ -223,7 +223,7 @@ test("the photo files pass their check, and a bad set does not", () => {
   const run = (...args: string[]) => spawnSync(process.execPath, [photoScript, ...args], { encoding: "utf8" });
   const good = run();
   assert.equal(good.status, 0, good.stderr);
-  assert.match(good.stdout, /28 files/);
+  assert.match(good.stdout, /48 files/);
 
   const folder = mkdtempSync(path.join(os.tmpdir(), "mara-finn-photos-"));
   try {
@@ -252,7 +252,7 @@ test("the photo files pass their check, and a bad set does not", () => {
   }
 });
 
-test("some dates have three photos, cover first; the eight covers are the files they always were", () => {
+test("every date has three photos, cover first; the eight covers are the files they always were", () => {
   assert.deepEqual(
     MARA_FINN_DEMO_DATES.map((date) => [date.title, date.photos[0].large]),
     [
@@ -266,7 +266,12 @@ test("some dates have three photos, cover first; the eight covers are the files 
       ["The wedding day", "/demo/mara-finn/wedding-day-1536.webp"],
     ],
   );
-  assert.deepEqual(MARA_FINN_DEMO_DATES.map((date) => date.photos.length), [3, 1, 1, 1, 3, 1, 1, 3]);
+  assert.deepEqual(MARA_FINN_DEMO_DATES.map((date) => date.photos.length), [3, 3, 3, 3, 3, 3, 3, 3]);
+  // After each cover, the A and C frames of its own date.
+  for (const date of MARA_FINN_DEMO_DATES) {
+    const name = date.photos[0].large.replace(/^\/demo\/mara-finn\/(.+)-1536\.webp$/, "$1");
+    assert.deepEqual(date.photos.map((photo) => photo.large), ["", "-a", "-c"].map((letter) => `/demo/mara-finn/${name}${letter}-1536.webp`), date.title);
+  }
   assert.deepEqual(
     MARA_FINN_DEMO_DATES.find((date) => date.title === "The wedding day")!.photos.map((photo) => photo.small),
     ["/demo/mara-finn/wedding-day-960.webp", "/demo/mara-finn/wedding-day-a-960.webp", "/demo/mara-finn/wedding-day-c-960.webp"],
@@ -283,11 +288,19 @@ test("some dates have three photos, cover first; the eight covers are the files 
 
 test("the guest page's photos leave out every frame of the dress", () => {
   const dress = MARA_FINN_DEMO_DATES.find((date) => date.title === "The dress")!;
+  assert.equal(dress.guestsCanSee, false);
+  assert.deepEqual(dress.photos.map((photo) => photo.small), ["/demo/mara-finn/dress-960.webp", "/demo/mara-finn/dress-a-960.webp", "/demo/mara-finn/dress-c-960.webp"]);
   for (const review of [null, reviewDayOf("photos-sparse"), reviewDayOf("day-after")]) {
     const sent = JSON.stringify([maraFinnDemoDto(review), maraFinnDemoGuestPhotos(review)]);
     for (const photo of dress.photos) {
       assert.ok(!sent.includes(photo.large) && !sent.includes(photo.small) && !sent.includes(photo.alt), photo.large);
     }
+    assert.doesNotMatch(sent, /\/dress-/, "no file of the dress, whatever its frame");
+    // Seven dates, and every photo there belongs to one of them.
+    const guestSet = Object.values(maraFinnDemoGuestPhotos(review)).flat();
+    const shared = MARA_FINN_DEMO_DATES.filter((date) => date.guestsCanSee).flatMap((date) => date.photos);
+    assert.ok(guestSet.every((photo) => shared.includes(photo)));
+    if (!review?.sparse) assert.equal(guestSet.length, 21);
     assert.doesNotMatch(sent, /\bdress\b|2026-10-24/i);
     assert.ok(!(dress.publicId in maraFinnDemoGuestPhotos(review)));
   }
@@ -306,11 +319,10 @@ test("review can read the plan on another day, and with every count of photos fr
 
   assert.deepEqual(MARA_FINN_SPARSE_LENGTHS, [3, 1, 0, 3, 2, 1, 2, 3]);
   const sparse = maraFinnDemoOwnerPhotos(reviewDayOf("photos-sparse"));
-  // Each date keeps the sparse count where it has that many photos.
-  assert.deepEqual(
-    MARA_FINN_DEMO_DATES.map((date) => sparse[date.nodeId]?.length ?? 0),
-    MARA_FINN_DEMO_DATES.map((date, index) => Math.min(MARA_FINN_SPARSE_LENGTHS[index], date.photos.length)),
-  );
+  // Every date has three to give, so each keeps exactly the sparse count.
+  assert.deepEqual(MARA_FINN_DEMO_DATES.map((date) => sparse[date.nodeId]?.length ?? 0), [3, 1, 0, 3, 2, 1, 2, 3]);
+  const sparseGuests = maraFinnDemoGuestPhotos(reviewDayOf("photos-sparse"));
+  assert.deepEqual(MARA_FINN_DEMO_DATES.filter((date) => date.guestsCanSee).map((date) => sparseGuests[date.publicId]?.length ?? 0), [3, 1, 0, 2, 1, 2, 3]);
   assert.ok(Object.values(sparse).every((set) => set.length > 0), "a date with none is left out");
   assert.ok(new Set(MARA_FINN_DEMO_DATES.map((date) => sparse[date.nodeId]?.length ?? 0)).has(0));
 

@@ -514,6 +514,7 @@ function Band({ model, onSeeAll, dates, play }: { model: M4Model; onSeeAll: () =
   const b = model.band;
   const hid = useId();
   const shots = b.kind === "rows" && b.rows.some((r) => r.photo);
+  const split = Boolean(play?.privacy);
   if (b.kind === "none") return <div />;
   if (b.kind === "rows" || b.kind === "doneLine") {
     return (
@@ -521,13 +522,15 @@ function Band({ model, onSeeAll, dates, play }: { model: M4Model; onSeeAll: () =
         <div className={styles.bandHead}>
           <h2 id={hid} className={styles.label}>{b.heading}</h2>
           <div style={{ display: "flex", alignItems: "center", gap: 16, minWidth: 0 }}>
-            {play ? <PlayControl play={play} /> : null}
-            {b.meta ? <p className={styles.meta}>{b.meta}</p> : null}
+            {play ? <PlayControl play={play} alone /> : null}
+            {b.meta && !split ? <p className={styles.meta}>{b.meta}</p> : null}
             {model.many && !model.after ? (
               <button type="button" className={`${styles.textButton} ${styles.link}`} onClick={onSeeAll} aria-haspopup="dialog">See all {model.marks.length} {model.noun.many}</button>
             ) : null}
           </div>
         </div>
+        {/* The owner's line about private dates has a quiet line of its own, under the control, and "Updated" starts it. */}
+        {play && split ? <div className={styles.bandFoot}>{b.meta ? <p className={styles.meta}>{b.meta}</p> : <span />}<PlayPrivacy play={play} /></div> : null}
         {b.kind === "rows" ? (
           <ul className={styles.rows}>
             {b.rows.map((r) => (
@@ -561,7 +564,7 @@ function Band({ model, onSeeAll, dates, play }: { model: M4Model; onSeeAll: () =
   }
   // Where the band has only its heading, Play all stands at the end of that line.
   const head = play
-    ? <div className={styles.bandHead}><h2 id={hid} className={styles.label}>{b.heading}</h2><PlayControl play={play} /></div>
+    ? <><div className={styles.bandHead}><h2 id={hid} className={styles.label}>{b.heading}</h2><PlayControl play={play} alone /></div>{split ? <div className={styles.bandFoot}><span /><PlayPrivacy play={play} /></div> : null}</>
     : <h2 id={hid} className={styles.label}>{b.heading}</h2>;
   if (b.kind === "plan") {
     return (
