@@ -141,6 +141,54 @@ export async function markVenueEntitlementReached(
   }
 }
 
+/**
+ * The display name of the venue gifting this Project right now, for the
+ * "A gift from …" line on its published guest page. Nothing else about the
+ * grant leaves this function: no code, slug, user, notes or term dates.
+ *
+ * "Right now" is the welcome card's rule, applied to the Project rather than
+ * one member: a wedding comp entitlement on this Project that has started and
+ * has not expired (a revoked grant carries the epoch-zero expiry, so it is
+ * past), whose comp code carries venue-edition sponsor JSON. The newest such
+ * grant wins. One read: the entitlement joined to its code, as
+ * `sponsoredGrants` in `sponsored-wedding-date.ts` does.
+ */
+export async function readCurrentVenueGiftName(
+  projectId: string,
+  database: Pick<typeof db, "select"> = db,
+  now = new Date(),
+): Promise<string | null> {
+  if (!projectId) return null;
+  const rows = await database
+    .select({ sponsorNotes: compCodes.notes })
+    .from(entitlements)
+    .innerJoin(compCodes, eq(entitlements.notes, sql`'comp:' || ${compCodes.code}`))
+    .where(
+      and(
+        eq(entitlements.workspaceId, projectId),
+        lte(entitlements.startedAt, now),
+        eq(entitlements.tier, "wedding"),
+        eq(entitlements.source, "comp"),
+        or(isNull(entitlements.expiresAt), gt(entitlements.expiresAt, now)),
+        like(entitlements.notes, "comp:%"),
+      ),
+    )
+    .orderBy(desc(entitlements.startedAt));
+  for (const row of rows) {
+    if (!row.sponsorNotes) continue;
+    let parsed: CompNotes;
+    try {
+      parsed = JSON.parse(row.sponsorNotes) as CompNotes;
+    } catch {
+      continue;
+    }
+    if (parsed?.sponsor_slug && typeof parsed.sponsor_name === "string" && parsed.sponsor_name && parsed.source_type === "venue_edition") {
+      return parsed.sponsor_name;
+    }
+  }
+  return null;
+}
+
 export type SponsorInfo = {
   sponsorName: string;
   sponsorSlug: string;

@@ -12,6 +12,9 @@
  *           without a date carries no `date` key at all.
  *   E06.06  the couple can take the main date off an already published page,
  *           and the key genuinely disappears from the payload.
+ *   Gift    since 14 Dec 2026 a published page of a venue-gifted Project
+ *           names the venue in `giftedBy`, by display name only; an ungifted,
+ *           ended, invalid or unreadable gift leaves the key off.
  *
  * Behavioural, like `unpublished-timeline-boundary.test.ts`: the real
  * `createAudiencePublication` and `resolveAudienceTimeline` run against a real
@@ -55,6 +58,11 @@ type LibModule = typeof import("../lib/audience-timeline");
 let audience: TimelineModule;
 let dbModule: ClientModule;
 let lib: LibModule;
+let gifts: typeof import("./gifted-by");
+
+/** What the stand-in Tasks read answers, by Project id. An Error is thrown. */
+const giftAnswers = new Map<string, string | null | Error>();
+const giftReads: string[] = [];
 
 const WORKSPACE_SLUG = "mara-and-finn";
 /** Manual nodes need no Tasks provenance, so the whole fixture lives in
@@ -103,6 +111,14 @@ before(async () => {
   dbModule = await import("./db/timeline-client");
   audience = await import("./audience-timeline");
   lib = await import("../lib/audience-timeline");
+  gifts = await import("./gifted-by");
+  // Stands in for `readCurrentVenueGiftName`: no Tasks database is opened.
+  gifts.setGiftNameReaderForTests(async (projectId) => {
+    giftReads.push(projectId);
+    const answer = giftAnswers.get(projectId) ?? null;
+    if (answer instanceof Error) throw answer;
+    return answer;
+  });
 
   const baseline = readFileSync(
     new URL("../../../../drizzle-timeline/0000_timeline_baseline.sql", import.meta.url),
@@ -209,6 +225,9 @@ test("E06.01 · the published DTO carries only the allowlisted top-level keys", 
     "today",
     "version",
   ]);
+
+  // A Timeline-only page has no Tasks Project, so no gift is even asked for.
+  assert.deepEqual(giftReads, []);
 
   // Nothing that identifies the private plan, its source or the venue.
   const serialised = JSON.stringify(result.dto);
@@ -636,4 +655,108 @@ test("M4 · the shared route renders the same Master 4 component as the owner's 
   // The public route keeps its no-store posture.
   assert.match(page, /export const dynamic = "force-dynamic"/);
   assert.match(page, /export const fetchCache = "force-no-store"/);
+});
+
+// ------------------------------------------------------------------ gift ---
+
+/** A published page whose source is the Tasks Project `projectId`. */
+async function giftedPage(projectId: string): Promise<string> {
+  const publicationId = await audience.createAudiencePublication({
+    workspaceSlug: WORKSPACE_SLUG,
+    projectSlug: "our-wedding",
+    sourceAuthority: SOURCE_AUTHORITY,
+    label: "Our wedding",
+    audienceKind: "couple",
+    ownerDisplayLabel: "Mara and Finn",
+    primaryDateLabel: "The day",
+    primaryDate: "2027-06-19",
+    timezone: "Europe/Dublin",
+    selectedSourceIds: [NODE_DATED],
+  });
+  // As a Tasks-connected page stores it: the Project id is the source.
+  await run(`UPDATE timeline_publications SET source_workspace_id = '${projectId}' WHERE id = '${publicationId}'`);
+  return publish(publicationId);
+}
+
+async function guestDto(token: string) {
+  const result = await audience.resolveAudienceTimeline(token);
+  assert.equal(result.kind, "ok", "the page must render whatever the gift read does");
+  if (result.kind !== "ok") throw new Error("unreachable");
+  return result.dto;
+}
+
+test("gift · a gifted Project's page says who gave it, by display name and nothing else", async () => {
+  // Everything the Tasks side knows about the grant. Only the name may cross.
+  const grant = {
+    code: "BEECHAVE-K7Q2M",
+    slug: "beech-avenue-house",
+    name: "Beech Avenue House",
+    notes: '{"source_type":"venue_edition"}',
+    contact: "events@beechavenue.example",
+    expiresAt: "2028-09-01T00:00:00.000Z",
+  };
+  giftAnswers.set("tasks-gifted", grant.name);
+  giftReads.length = 0;
+  const dto = await guestDto(await giftedPage("tasks-gifted"));
+
+  assert.deepEqual(giftReads, ["tasks-gifted"], "one read, for this page's own Project");
+  assert.equal(dto.giftedBy, "Beech Avenue House");
+  assert.ok(!("sponsor" in dto));
+  const serialised = JSON.stringify(dto);
+  assert.equal(serialised.split(grant.name).length - 1, 1, "the name appears once, as giftedBy");
+  for (const detail of [grant.code, grant.slug, grant.notes, "venue_edition", grant.contact, grant.expiresAt, "2028-09-01", "tasks-gifted"]) {
+    assert.ok(!serialised.includes(detail), `the guest DTO leaked "${detail}"`);
+  }
+  // The private dates the couple left out stay out of a gifted page too.
+  for (const title of ["Agree the budget with Dad", "The hen", "Find the dress"]) {
+    assert.ok(!serialised.includes(title), `a gifted page carried private "${title}"`);
+  }
+});
+
+test("gift · an ungifted Project, or one whose grant has ended, shows no line", async () => {
+  // `readCurrentVenueGiftName` answers null for both: no venue grant, or one
+  // that is revoked, expired or not yet started (venue-welcome.test.ts).
+  for (const projectId of ["tasks-ungifted", "tasks-ended"]) {
+    giftAnswers.set(projectId, null);
+    const dto = await guestDto(await giftedPage(projectId));
+    assert.ok(!("giftedBy" in dto), `${projectId} must carry no giftedBy key`);
+  }
+});
+
+test("gift · a name that fails the giftedBy rule is left off, never cut down", async () => {
+  const refused = [
+    "B".repeat(81),
+    "Beech Avenue House, see www.beechavenue.example",
+    "Beech Avenue House https://beechavenue.example",
+    "events@beechavenue.example",
+    "Beech <b>Avenue</b>",
+    "Beech\nAvenue",
+    "   ",
+  ];
+  for (const [index, name] of refused.entries()) {
+    const projectId = `tasks-refused-${index}`;
+    giftAnswers.set(projectId, name);
+    const dto = await guestDto(await giftedPage(projectId));
+    assert.ok(!("giftedBy" in dto), `refused name ${index} must leave no key`);
+  }
+  giftAnswers.set("tasks-padded", "  The Old Rectory  ");
+  assert.equal((await guestDto(await giftedPage("tasks-padded"))).giftedBy, "The Old Rectory", "trimmed, not refused");
+  giftAnswers.set("tasks-eighty", "C".repeat(80));
+  assert.equal((await guestDto(await giftedPage("tasks-eighty"))).giftedBy, "C".repeat(80));
+});
+
+test("gift · a failing read still renders the page, without the line", async () => {
+  giftAnswers.set("tasks-unreadable", new Error("SQLITE_BUSY: Beech Avenue House BEECHAVE-K7Q2M"));
+  const warn = console.warn;
+  const warned: unknown[][] = [];
+  console.warn = (...args: unknown[]) => { warned.push(args); };
+  try {
+    const dto = await guestDto(await giftedPage("tasks-unreadable"));
+    assert.ok(!("giftedBy" in dto));
+    assert.ok(!JSON.stringify(dto).includes("Beech"));
+  } finally {
+    console.warn = warn;
+  }
+  // The log line names nothing about the venue, the grant or the error.
+  assert.ok(!JSON.stringify(warned).includes("Beech") && !JSON.stringify(warned).includes("BEECHAVE"));
 });

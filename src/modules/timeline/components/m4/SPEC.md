@@ -29,6 +29,12 @@ Source: `design-refs/timeline-master-4` (M4-Core, M4-System, m4.css). Master 4 r
 - Only the shared page adds: the "timeline." mark, a guest Share (share sheet, else copy), the real Follow along signup (`TimelineFollow`, `variant="m4"`), the server calendar file, and the view counter. The owner's Preview keeps a stand-in form.
 - The editor's "What guests see" phone frame renders the same component at phone width.
 
+## The gift line
+
+- "A gift from Beech Avenue House" at the foot, only when the page's data names the venue (`giftedBy`: a name and nothing else, see `audience-timeline.ts`).
+- Where the name comes from (founder's call, 14 Dec 2026): on a published page, the server reads the Project's current venue grant (`readCurrentVenueGiftName` in `src/server/db/venue-welcome.ts`: a wedding comp on the Project that has started and not expired or been revoked, whose code carries venue-edition sponsor JSON) and sets `giftedBy` to its `sponsor_name`, trimmed.
+- No grant, an ended one, a name that fails the `giftedBy` rule, or a failed read: no line, and the page renders as normal. Unpublished pages read nothing. Only the display name crosses; the two boundary tests hold that every other sponsor detail stays off. The Mara & Finn demo keeps its own invented venue.
+
 ## The first date
 
 - Before the day is said, the owner's question leads the page: the name steps back to 28px and the question takes up to 64px, one line where the column allows. Phones keep the name at 40px and the question at 30px. In the single column the question stands alone; the owner's column and footer come back with the count.
