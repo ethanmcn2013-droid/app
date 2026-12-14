@@ -474,8 +474,10 @@ export function useDateCard({
     said: { toast: inSheet ? toasts.at(-1) ?? null : null, dismiss, onSheet: setInSheet },
     privateIds,
     offTheLine: off,
-    /** Every date's picture, by its id. */
+    /** Every date's first picture, by its id, for screens that draw one per date. */
     photos: photos.shown,
+    /** Every date's pictures in order, cover first, the one arriving last. */
+    photoSets: photos.sets,
     /** Who sees each date, for the share sheet. */
     guests: {
       nodes: edits.nodes, visibleIds: edits.visibleIds, set: setForGuests, settled: guestsSettled,

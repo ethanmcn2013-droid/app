@@ -28,10 +28,10 @@ import { shouldAskFirstDate } from "@/modules/timeline/components/m4/m4-first-da
 import { passedIsDoneFor } from "@/modules/timeline/components/m4/m4-model";
 import { reviewTasksChanged } from "@/modules/timeline/components/m4/m4-date-card-model";
 import { reviewShareState, reviewSharedPage } from "@/modules/timeline/components/share/share-model";
-import { MARA_FINN_DEMO_OWNER_PHOTOS, MARA_FINN_DEMO_SLUG, MARA_FINN_DEMO_TOKEN } from "@/modules/timeline/lib/mara-finn-demo";
+import { MARA_FINN_DEMO_SLUG, MARA_FINN_DEMO_TOKEN, maraFinnDemoOwnerPhotos, reviewDayOf, type ReviewDay } from "@/modules/timeline/lib/mara-finn-demo";
 import { reviewFollowers, reviewNewsOffers } from "@/modules/timeline/components/m4/m4-news-model";
 import { drawnPhoto, type M4OwnerPhoto } from "@/modules/timeline/components/m4/m4-photo-model";
-import { datePhotosAvailable, photosForPlan } from "@/modules/timeline/server/date-photos";
+import { datePhotosAvailable, photosForPlan, photosPerDate } from "@/modules/timeline/server/date-photos";
 import { readGuestNews } from "@/modules/timeline/server/guest-news";
 import { readSharedPage } from "@/modules/timeline/server/shared-page-request";
 import { defaultAudienceKind, projectTypeOf } from "@/modules/timeline/lib/default-audience-kind";
@@ -90,18 +90,29 @@ function datesFor(
   };
 }
 
-/** The plan's photos, and whether one can be added. None, and no button, before the photo tables or their storage exist. */
-async function photosFor(workspaceSlug: string, projectSlug: string): Promise<{ byDate: Record<string, M4OwnerPhoto>; available: boolean }> {
+type PlanPhotos = { byDate: Record<string, readonly M4OwnerPhoto[]>; available: boolean; perDate: number };
+const NO_PLAN_PHOTOS: PlanPhotos = { byDate: {}, available: false, perDate: 1 };
+
+/**
+ * The plan's photos, each date's in order, whether one can be added, and how
+ * many a date may hold. None, and no button, before the photo tables or their
+ * storage exist; one a date before the database knows sets.
+ */
+async function photosFor(workspaceSlug: string, projectSlug: string, review: ReviewDay | null): Promise<PlanPhotos> {
   if (isDemoMode()) {
     // Review's are files that come with the app. Any other plan starts without.
-    const files = projectSlug === MARA_FINN_DEMO_SLUG ? Object.entries(MARA_FINN_DEMO_OWNER_PHOTOS) : [];
-    return { byDate: Object.fromEntries(files.map(([id, photo]) => [id, { ...photo, id }])), available: true };
+    const sets = projectSlug === MARA_FINN_DEMO_SLUG ? Object.entries(maraFinnDemoOwnerPhotos(review)) : [];
+    return {
+      byDate: Object.fromEntries(sets.map(([id, set]) => [id, set.map((photo, index) => ({ ...photo, id: `${id}:${index}` }))])),
+      available: true,
+      perDate: 3,
+    };
   }
   try {
-    const [available, photos] = await Promise.all([datePhotosAvailable(), photosForPlan(workspaceSlug, projectSlug)]);
-    return { byDate: Object.fromEntries([...photos].map(([id, photo]) => [id, drawnPhoto(photo)])), available };
+    const [available, photos, perDate] = await Promise.all([datePhotosAvailable(), photosForPlan(workspaceSlug, projectSlug), photosPerDate()]);
+    return { byDate: Object.fromEntries([...photos].map(([id, set]) => [id, set.map(drawnPhoto)])), available, perDate };
   } catch {
-    return { byDate: {}, available: false };
+    return NO_PLAN_PHOTOS;
   }
 }
 
@@ -185,9 +196,12 @@ export async function TimelinePlan({ wedding, timeline, planSlug, query }: {
   const hrefFor = linksTo(wedding, timeline);
   const suiteProjectId = workspace.suiteWorkspaceId ?? null;
 
-  // One clock: review reads the pinned suite calendar frame; production reads
-  // the request clock at this boundary only.
-  const now = isDemoMode() ? new Date(PINNED_REVIEW_CALENDAR_FRAME.nowIso) : new Date();
+  // One clock: review reads the pinned suite calendar frame, or the day
+  // `?say=` asks for; production reads the request clock at this boundary only.
+  const reviewDay = isDemoMode() ? reviewDayOf(requested.say) : null;
+  const now = isDemoMode()
+    ? new Date(reviewDay ? `${reviewDay.today}${PINNED_REVIEW_CALENDAR_FRAME.nowIso.slice(10)}` : PINNED_REVIEW_CALENDAR_FRAME.nowIso)
+    : new Date();
   // The Project's target date is the big day. Only the Project's own plan
   // counts to it; unset or unreadable leaves the last dated row, as before.
   const bigDayProjectId =
@@ -240,7 +254,7 @@ export async function TimelinePlan({ wedding, timeline, planSlug, query }: {
     followersFor(userId, workspace.slug, latestPublication?.state === "published" ? latestPublication.id : null),
     readSharedPage(workspace.slug, project.slug, targetDate),
     // Another member's page shows the dates alone: photos are served to the owner only.
-    owns ? photosFor(workspace.slug, project.slug) : { byDate: {}, available: false },
+    owns ? photosFor(workspace.slug, project.slug, reviewDay) : NO_PLAN_PHOTOS,
   ]);
   const dto = ownerProjectToTimelineDto({
     project,
@@ -289,7 +303,7 @@ export async function TimelinePlan({ wedding, timeline, planSlug, query }: {
           canEdit: !archived && owns,
           canHide: owns,
           archived,
-          photos: { byDate: photos.byDate, canAdd: photos.available && !archived && owns, canRemove: owns },
+          photos: { byDate: photos.byDate, canAdd: photos.available && !archived && owns, canRemove: owns, perDate: photos.perDate },
           // Archived Projects do not refresh from Tasks, and review is a
           // read-only fixture boundary with no Tasks source behind it.
           autoSync: !archived && !isDemoMode(),

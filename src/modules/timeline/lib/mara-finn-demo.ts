@@ -10,7 +10,8 @@ import type { Master3ItemPresentation, Master3ProjectSettings } from "@/modules/
 import { MILESTONE_STATE_LABELS } from "@/modules/timeline/lib/vocabulary";
 
 /**
- * The Mara & Finn demo plan: eight dates, each with a photo.
+ * The Mara & Finn demo plan: eight dates, each with a photo, and some with
+ * three.
  *
  * Invented people, places and dates, reachable only in demo and review mode.
  * It is separate from the suite-wide Mara & Finn story in
@@ -18,7 +19,8 @@ import { MILESTONE_STATE_LABELS } from "@/modules/timeline/lib/vocabulary";
  * which other products pin. This plan lives in the second demo workspace.
  *
  * Read against the pinned review day, 16 July 2026: three dates are behind us
- * and five are ahead.
+ * and five are ahead. Review can read it on other days, and with fewer
+ * photos, through `?say=` (see `reviewDayOf`).
  *
  * Server only in practice: it reaches node:crypto through the DTO validator.
  * Pass photos to client components as props.
@@ -41,6 +43,8 @@ export type MaraFinnDemoPhoto = Readonly<{
   /** Pixel size of the large one. The small one is 960 wide, same shape. */
   width: number;
   height: number;
+  /** What the photo shows, for anyone who cannot see it. */
+  alt: string;
 }>;
 
 export type MaraFinnDemoDate = Readonly<{
@@ -56,16 +60,23 @@ export type MaraFinnDemoDate = Readonly<{
   /** False means "Just for you": the date is absent from the guest page. */
   guestsCanSee: boolean;
   details?: Master3ItemPresentation;
-  photo: MaraFinnDemoPhoto;
+  /** In order, the cover first. */
+  photos: readonly MaraFinnDemoPhoto[];
 }>;
 
-/** Files are checked by `scripts/build-mara-finn-photos.mjs`. */
-function photo(name: string): MaraFinnDemoPhoto {
+/**
+ * Files are checked by `scripts/build-mara-finn-photos.mjs`. A cover is
+ * `${name}-${width}.webp`; a date's other photos add their letter from the V2
+ * archive, `${name}-a-${width}.webp`.
+ */
+function photo(name: string, alt: string, letter?: string): MaraFinnDemoPhoto {
+  const file = letter ? `${name}-${letter}` : name;
   return {
-    large: `/demo/mara-finn/${name}-1536.webp`,
-    small: `/demo/mara-finn/${name}-960.webp`,
+    large: `/demo/mara-finn/${file}-1536.webp`,
+    small: `/demo/mara-finn/${file}-960.webp`,
     width: 1536,
     height: 1024,
+    alt,
   };
 }
 
@@ -78,7 +89,11 @@ export const MARA_FINN_DEMO_DATES: readonly MaraFinnDemoDate[] = [
     date: "2025-12-20",
     done: true,
     guestsCanSee: true,
-    photo: photo("engaged"),
+    photos: [
+      photo("engaged", "Mara laughs over the pub table"),
+      photo("engaged", "Mara studies the emerald", "a"),
+      photo("engaged", "Mara looks up at Finn", "c"),
+    ],
   },
   {
     nodeId: "mara-finn-demo-date-2",
@@ -88,7 +103,7 @@ export const MARA_FINN_DEMO_DATES: readonly MaraFinnDemoDate[] = [
     date: "2026-03-14",
     done: true,
     guestsCanSee: true,
-    photo: photo("venue"),
+    photos: [photo("venue", "Mara and Finn walk up the avenue to the house")],
   },
   {
     nodeId: "mara-finn-demo-date-3",
@@ -98,7 +113,7 @@ export const MARA_FINN_DEMO_DATES: readonly MaraFinnDemoDate[] = [
     date: "2026-07-04",
     done: true,
     guestsCanSee: true,
-    photo: photo("save-the-dates"),
+    photos: [photo("save-the-dates", "Mara posts the save the dates while Finn looks on")],
   },
   {
     nodeId: "mara-finn-demo-date-4",
@@ -109,7 +124,7 @@ export const MARA_FINN_DEMO_DATES: readonly MaraFinnDemoDate[] = [
     done: false,
     // Finn reads the guest page too. Change this one flag to show guests all eight.
     guestsCanSee: false,
-    photo: photo("dress"),
+    photos: [photo("dress", "Mara laughs in the dress as her mother wipes a tear")],
   },
   {
     nodeId: "mara-finn-demo-date-5",
@@ -120,7 +135,11 @@ export const MARA_FINN_DEMO_DATES: readonly MaraFinnDemoDate[] = [
     done: false,
     guestsCanSee: true,
     details: { note: "Keep an eye on your post." },
-    photo: photo("invitations"),
+    photos: [
+      photo("invitations", "He presses it into place"),
+      photo("invitations", "Finn separates a stamp", "a"),
+      photo("invitations", "He catches Mara watching", "c"),
+    ],
   },
   {
     nodeId: "mara-finn-demo-date-6",
@@ -130,7 +149,7 @@ export const MARA_FINN_DEMO_DATES: readonly MaraFinnDemoDate[] = [
     date: "2027-06-12",
     done: false,
     guestsCanSee: true,
-    photo: photo("cake"),
+    photos: [photo("cake", "Finn savours the cake")],
   },
   {
     nodeId: "mara-finn-demo-date-7",
@@ -141,7 +160,7 @@ export const MARA_FINN_DEMO_DATES: readonly MaraFinnDemoDate[] = [
     done: false,
     guestsCanSee: true,
     details: { time: "19:00", place: "The Long Room · Ballinvale" },
-    photo: photo("toast"),
+    photos: [photo("toast", "Mara and Finn laugh through the toast")],
   },
   {
     nodeId: "mara-finn-demo-date-8",
@@ -152,7 +171,11 @@ export const MARA_FINN_DEMO_DATES: readonly MaraFinnDemoDate[] = [
     done: false,
     guestsCanSee: true,
     details: { final: true, time: "14:00", place: "Beech Avenue House · Ballinvale" },
-    photo: photo("wedding-day"),
+    photos: [
+      photo("wedding-day", "Petals in the air"),
+      photo("wedding-day", "Emerging from the doorway", "a"),
+      photo("wedding-day", "Through the confetti", "c"),
+    ],
   },
 ];
 
@@ -176,43 +199,98 @@ export const MARA_FINN_DEMO_SETTINGS: Master3ProjectSettings = {
 /** Dates guests can see, by the owner's node id. For the owner's view only. */
 export const MARA_FINN_DEMO_GUEST_NODE_IDS: ReadonlySet<string> = new Set(guestDates.map((date) => date.nodeId));
 
-/** All eight photos, by node id. For the owner's view only. */
+/** All eight covers, by node id. For the owner's view only, on screens that draw one photo per date. */
 export const MARA_FINN_DEMO_OWNER_PHOTOS: Readonly<Record<string, MaraFinnDemoPhoto>> = Object.fromEntries(
-  MARA_FINN_DEMO_DATES.map((date) => [date.nodeId, date.photo]),
+  MARA_FINN_DEMO_DATES.map((date) => [date.nodeId, date.photos[0]]),
 );
 
-/** Photos for the guest page, by public id. Only dates guests can see are here. */
+/** Covers for the guest page, by public id. Only dates guests can see are here. */
 export const MARA_FINN_DEMO_GUEST_PHOTOS: Readonly<Record<string, MaraFinnDemoPhoto>> = Object.fromEntries(
-  guestDates.map((date) => [date.publicId, date.photo]),
+  guestDates.map((date) => [date.publicId, date.photos[0]]),
 );
 
-const stateOf = (date: MaraFinnDemoDate): AudienceItemState => (date.done ? "covered" : "next");
+// ── Review: another day, fewer photos ───────────────────────────────────────
+
+/** Which day review reads the plan on, and whether with the sparse photos. */
+export type ReviewDay = Readonly<{ today: string; sparse: boolean }>;
+
+const REVIEW_DAYS: Readonly<Record<string, string>> = {
+  "day-planning": REVIEW_SUITE_FIXTURE.reviewToday,
+  "day-wedding": "2027-09-18",
+  "day-after": "2027-09-19",
+  "day-year-later": "2028-09-18",
+};
+
+/** `photos-sparse`: how many photos each date keeps, in date order. Every count from none to three. */
+export const MARA_FINN_SPARSE_LENGTHS: readonly number[] = [3, 1, 0, 3, 2, 1, 2, 3];
 
 /**
- * What the guest link shows. Built through the production validator, so it can
- * hold no field a real guest page could not.
+ * `?say=` tokens, comma separated: `day-planning` (16 July 2026),
+ * `day-wedding`, `day-after`, `day-year-later`, and `photos-sparse`. Null when
+ * none is asked. Callers honour it only when `isDemoMode()`.
  */
-export const MARA_FINN_DEMO_DTO: AudienceTimelineDto = validateAudienceTimelineDto({
-  version: AUDIENCE_TIMELINE_DTO_VERSION,
-  audienceKind: "couple",
-  publicationId: "demo-mara-and-finn-page",
-  label: MARA_FINN_DEMO_NAME,
-  ownerDisplayLabel: `Shared by ${MARA_FINN_DEMO_NAME}`,
-  primaryDate: { label: "The wedding day", date: "2027-09-18" },
-  lastUpdatedAt: REVIEW_SUITE_FIXTURE.lastUpdatedAt,
-  today: REVIEW_SUITE_FIXTURE.reviewToday,
-  presentation: { ...MARA_FINN_DEMO_SETTINGS.presentation, timezone: "Europe/Dublin" },
-  sections: AUDIENCE_ITEM_STATES.map((state) => ({
-    state,
-    label: MILESTONE_STATE_LABELS[state],
-    items: guestDates
-      .filter((date) => stateOf(date) === state)
-      .map((date) => ({
-        publicId: date.publicId,
-        title: date.title,
-        date: date.date,
-        state,
-        ...(date.details ? { presentation: date.details } : {}),
-      })),
-  })).filter((section) => section.items.length > 0),
-});
+export function reviewDayOf(say: string | null | undefined): ReviewDay | null {
+  const tokens = (say ?? "").split(",").map((token) => token.trim());
+  const day = tokens.map((token) => REVIEW_DAYS[token]).find(Boolean);
+  const sparse = tokens.includes("photos-sparse");
+  if (!day && !sparse) return null;
+  return { today: day ?? REVIEW_SUITE_FIXTURE.reviewToday, sparse };
+}
+
+/** A date's photos as review shows them: all of them, or the sparse count where it has that many. */
+function photosOf(date: MaraFinnDemoDate, review: ReviewDay | null | undefined): readonly MaraFinnDemoPhoto[] {
+  if (!review?.sparse) return date.photos;
+  return date.photos.slice(0, MARA_FINN_SPARSE_LENGTHS[MARA_FINN_DEMO_DATES.indexOf(date)] ?? date.photos.length);
+}
+
+/** Every date's photos, in order, by node id. For the owner's view only. A date with none is left out. */
+export function maraFinnDemoOwnerPhotos(review?: ReviewDay | null): Readonly<Record<string, readonly MaraFinnDemoPhoto[]>> {
+  return Object.fromEntries(
+    MARA_FINN_DEMO_DATES.map((date) => [date.nodeId, photosOf(date, review)] as const).filter(([, set]) => set.length > 0),
+  );
+}
+
+/** Photos for the guest page, in order, by public id. Only dates guests can see are here. */
+export function maraFinnDemoGuestPhotos(review?: ReviewDay | null): Readonly<Record<string, readonly MaraFinnDemoPhoto[]>> {
+  return Object.fromEntries(
+    guestDates.map((date) => [date.publicId, photosOf(date, review)] as const).filter(([, set]) => set.length > 0),
+  );
+}
+
+/** On another review day, a date is behind us once its day has passed. */
+const stateOf = (date: MaraFinnDemoDate, review: ReviewDay | null | undefined): AudienceItemState =>
+  (review ? date.date < review.today : date.done) ? "covered" : "next";
+
+/**
+ * What the guest link shows, on the pinned review day or another. Built
+ * through the production validator, so it can hold no field a real guest page
+ * could not.
+ */
+export function maraFinnDemoDto(review?: ReviewDay | null): AudienceTimelineDto {
+  return validateAudienceTimelineDto({
+    version: AUDIENCE_TIMELINE_DTO_VERSION,
+    audienceKind: "couple",
+    publicationId: "demo-mara-and-finn-page",
+    label: MARA_FINN_DEMO_NAME,
+    ownerDisplayLabel: `Shared by ${MARA_FINN_DEMO_NAME}`,
+    primaryDate: { label: "The wedding day", date: "2027-09-18" },
+    lastUpdatedAt: REVIEW_SUITE_FIXTURE.lastUpdatedAt,
+    today: review?.today ?? REVIEW_SUITE_FIXTURE.reviewToday,
+    presentation: { ...MARA_FINN_DEMO_SETTINGS.presentation, timezone: "Europe/Dublin" },
+    sections: AUDIENCE_ITEM_STATES.map((state) => ({
+      state,
+      label: MILESTONE_STATE_LABELS[state],
+      items: guestDates
+        .filter((date) => stateOf(date, review) === state)
+        .map((date) => ({
+          publicId: date.publicId,
+          title: date.title,
+          date: date.date,
+          state,
+          ...(date.details ? { presentation: date.details } : {}),
+        })),
+    })).filter((section) => section.items.length > 0),
+  });
+}
+
+export const MARA_FINN_DEMO_DTO: AudienceTimelineDto = maraFinnDemoDto();

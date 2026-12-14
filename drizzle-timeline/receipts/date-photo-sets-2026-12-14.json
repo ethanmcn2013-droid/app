@@ -1,0 +1,73 @@
+{
+  "schemaVersion": "timeline-migration-receipt/1",
+  "id": "date-photo-sets-2026-12-14",
+  "authorizedBy": "NOT YET AUTHORIZED FOR PRODUCTION. No founder approval has been given and no timeline-migration-execution/1 receipt exists, so this must not be applied to any remote database. This review receipt covers local, CI and isolated-copy application only.",
+  "reviewedBy": "Claude Code, Timeline play all package (data). Implementation author; independent review pending.",
+  "authorizationSource": "Timeline play all build contract, section 4: up to three photos a date, kept apart by a storage slot and shown by a display order, in the Timeline database. Production only through timeline-db-migrate-encrypted on the founder's go.",
+  "migrations": [
+    {
+      "id": "0004_date_photo_sets",
+      "sha256": "3660feb429475c235223c67dfec335823217bb750103e6aa5b669b4803949543",
+      "reviewedAt": "2026-12-14T00:00:00.000Z",
+      "risk": "low for the schema, and it changes what an older release may do. Two columns are added to timeline_date_photos with defaults, so every existing row becomes slot 0, sort order 0: the one photo its date had becomes a set of one and its cover. The old one-ready-photo-per-date index is dropped and a one-ready-photo-per-slot index takes its place; the old index allowed at most one ready row per date, so the new one cannot fail on existing data. No row is read or rewritten beyond the column defaults. The release that knows sets must be serving before this runs, and no older release may serve after it: an older release replaces a date's photo by marking every ready photo on the date for removal, and reads an arbitrary one of several.",
+      "rollbackPlan": "While no date has more than one ready photo: DROP INDEX uq_timeline_date_photos_slot; DROP INDEX idx_timeline_date_photos_date; CREATE UNIQUE INDEX uq_timeline_date_photos_ready ON timeline_date_photos (workspace_slug, node_id) WHERE state = 'ready'; and leave both columns in place, which older releases never name. Once sets are in use, first mark every photo that is not its date's cover (the lowest sort_order, then created_at, then id) as 'removing' and let the daily cleanup delete its files and rows; only then recreate the old index. Never drop timeline_date_photos or delete its rows directly: a row is the only record of which stored photo files exist.",
+      "postconditions": [
+        "timeline_date_photos has slot, an integer that is not null, defaults to 0 and is checked to be 0, 1 or 2",
+        "timeline_date_photos has sort_order, an integer that is not null and defaults to 0",
+        "a date holds one ready photo per slot, so at most three",
+        "a date's photos are found and ordered through idx_timeline_date_photos_date",
+        "the one-ready-photo-per-date index is gone",
+        "every photo that existed before is slot 0 and sort order 0, the cover of a set of one",
+        "integrity check passes",
+        "no foreign key violations"
+      ],
+      "proofs": [
+        {
+          "id": "date-photos-slot-column",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_table_info('timeline_date_photos') WHERE name = 'slot' AND upper(type) = 'INTEGER' AND \"notnull\" = 1 AND dflt_value = '0'",
+          "expected": 1
+        },
+        {
+          "id": "date-photos-sort-order-column",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_table_info('timeline_date_photos') WHERE name = 'sort_order' AND upper(type) = 'INTEGER' AND \"notnull\" = 1 AND dflt_value = '0'",
+          "expected": 1
+        },
+        {
+          "id": "date-photos-slot-check",
+          "sql": "SELECT COUNT(*) AS value FROM sqlite_master WHERE type = 'table' AND name = 'timeline_date_photos' AND sql LIKE '%ck_timeline_date_photos_slot%' AND sql LIKE '%BETWEEN 0 AND 2%'",
+          "expected": 1
+        },
+        {
+          "id": "date-photos-one-ready-per-slot",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_index_list('timeline_date_photos') AS i JOIN sqlite_master AS m ON m.name = i.name WHERE i.name = 'uq_timeline_date_photos_slot' AND i.\"unique\" = 1 AND i.partial = 1 AND m.sql LIKE '%WHERE state = ''ready''%' AND (SELECT group_concat(name, ',') FROM (SELECT name FROM pragma_index_info('uq_timeline_date_photos_slot') ORDER BY seqno)) = 'workspace_slug,node_id,slot'",
+          "expected": 1
+        },
+        {
+          "id": "date-photos-date-index",
+          "sql": "SELECT COUNT(*) AS value FROM sqlite_master WHERE type = 'index' AND name = 'idx_timeline_date_photos_date' AND (SELECT group_concat(name, ',') FROM (SELECT name FROM pragma_index_info('idx_timeline_date_photos_date') ORDER BY seqno)) = 'workspace_slug,node_id,state,sort_order'",
+          "expected": 1
+        },
+        {
+          "id": "date-photos-old-index-gone",
+          "sql": "SELECT COUNT(*) AS value FROM sqlite_master WHERE type = 'index' AND name = 'uq_timeline_date_photos_ready'",
+          "expected": 0
+        },
+        {
+          "id": "migration-keeps-every-photo-a-cover",
+          "sql": "SELECT COUNT(*) AS value FROM timeline_date_photos WHERE slot <> 0 OR sort_order <> 0",
+          "expected": 0
+        },
+        {
+          "id": "integrity",
+          "sql": "SELECT integrity_check AS value FROM pragma_integrity_check",
+          "expected": "ok"
+        },
+        {
+          "id": "foreign-keys",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_foreign_key_check",
+          "expected": 0
+        }
+      ]
+    }
+  ]
+}
