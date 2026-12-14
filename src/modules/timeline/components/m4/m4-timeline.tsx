@@ -21,6 +21,7 @@ import { altOf, photoCountWords } from "./m4-photo-model";
 import { PlayAllViewer, PhotoViewer, viewerPhotos } from "./m4-photo-viewer";
 import { PLAY_COPY, PLAY_FROM, playMoments, playTimeline, privateWords } from "./m4-play-model";
 import { M4Rail, MarkDot, PrivateMark, RowButton, arrivalKey, openerOf, sayKey, type OpenDate } from "./m4-rail";
+import { M4Brand, M4Lockup } from "./m4-brand";
 import { useCountIn } from "./use-count-in";
 import styles from "./m4.module.css";
 import photoStyles from "./m4-photo.module.css";
@@ -46,7 +47,7 @@ export type M4TimelineProps = Readonly<{
   renderFollow?: (layout: "stage" | "stack") => ReactNode;
   /** A same-origin calendar file for Apple or Outlook, when the page has one. */
   icsHref?: string | null;
-  /** Where "Made with signal." goes (the shared page); plain text otherwise. */
+  /** Where the Signal Studio mark in the footer goes (the shared page); not a link otherwise. */
   footerHref?: string | null;
   /** Start in the guest preview (the `?view=guest` address). */
   startInPreview?: boolean;
@@ -176,8 +177,10 @@ function PlayPrivacy({ play, className = "" }: { play: Play; className?: string 
 }
 
 /**
- * "Play all 8 moments". It stands in a row the page already has, so nothing
- * under it moves. `alone` leaves the owner's line to be drawn elsewhere.
+ * "Play all 8 moments", as the owner's band, the phone's list and Looking back
+ * draw it: in a row the page already has, so nothing under it moves. `alone`
+ * leaves the owner's line to be drawn elsewhere. A guest's on the stage is in
+ * the header, beside Share.
  */
 function PlayControl({ play, alone }: { play: Play; alone?: boolean }) {
   return (
@@ -529,7 +532,7 @@ function Band({ model, onSeeAll, dates, play }: { model: M4Model; onSeeAll: () =
           <h2 id={hid} className={styles.label}>{b.heading}</h2>
           <div style={{ display: "flex", alignItems: "center", gap: 16, minWidth: 0 }}>
             {play ? <PlayControl play={play} alone /> : null}
-            {b.meta && !split ? <p className={styles.meta}>{b.meta}</p> : null}
+            {b.meta && !split && model.viewer === "owner" ? <p className={styles.meta}>{b.meta}</p> : null}
             {model.many && !model.after ? (
               <button type="button" className={`${styles.textButton} ${styles.link}`} onClick={onSeeAll} aria-haspopup="dialog">See all {model.marks.length} {model.noun.many}</button>
             ) : null}
@@ -685,31 +688,37 @@ function GuestColumn({ model, announce, stack, follow, privatePreview, dates }: 
         <input id={emailId} type="email" autoComplete="off" placeholder="you@example.com" aria-describedby={`${emailId}-help`} style={stack ? { fontSize: 16 } : undefined} />
         <button type="submit" className={styles.fieldBtn}>Email me updates</button>
       </form>
-      <p id={`${emailId}-help`} className={styles.help}>Emails come from Signal. Unsubscribe in one click. <a className={styles.link} href="https://signalstudio.ie/privacy" target="_blank" rel="noopener noreferrer">Privacy</a></p>
+      <p id={`${emailId}-help`} className={styles.help}>Emails come from Signal Studio. Unsubscribe in one click. <a className={styles.link} href="https://signalstudio.ie/privacy" target="_blank" rel="noopener noreferrer">Privacy</a></p>
       {model.follow.nextEmail ? <p className={styles.sideSmall}>{model.follow.nextEmail}</p> : null}
       </>}
     </section>
   );
 }
 
-/** Master 4's header mark for the shared page: "timeline." */
-export function M4Brand() {
-  return <span className={styles.brand}>timeline<span>.</span></span>;
-}
+export { M4Brand };
 
-function Footer({ model, stack, href, stackUpdated }: { model: M4Model; stack?: boolean; href?: string | null; /** On a phone, when Play all has its place beside "Dates". */ stackUpdated?: string | null }) {
-  const updated = model.updated && !(model.band.kind === "rows" || model.band.kind === "doneLine") ? model.updated : null;
-  const inner = <>Made with <span className={styles.wordmark}>signal<span>.</span></span></>;
-  const mark = href ? (
-    <a href={href} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "baseline", gap: 5 }}>{inner}</a>
-  ) : (
-    <span style={{ display: "inline-flex", alignItems: "baseline", gap: 5 }}>{inner}</span>
-  );
-  if (stack) return <footer className={styles.footerStack}>{stackUpdated ? <p style={{ margin: 0 }}>{stackUpdated}</p> : null}<p style={{ margin: 0 }}>{mark}</p></footer>;
+/**
+ * The foot of the page. Left: who gave the timeline, when a venue did, and the
+ * owner's own note. Right: when it last changed, and the Signal Studio mark.
+ * On a phone the gift has the first line, and the mark the next.
+ */
+function Footer({ model, gift, stack, href, stackUpdated }: { model: M4Model; /** The venue that gave this timeline, by its own name. */ gift?: string | null; stack?: boolean; href?: string | null; /** On a phone, when Play all has its place beside "Dates". */ stackUpdated?: string | null }) {
+  const owner = model.viewer === "owner";
+  // A guest's "Updated" is always here. The owner's is in the band when the band has a list.
+  const updated = model.updated && (!owner || !(model.band.kind === "rows" || model.band.kind === "doneLine")) ? model.updated : null;
+  const given = gift ? <span className={styles.gift}>A gift from <span>{gift}</span></span> : null;
+  if (stack) {
+    return (
+      <footer className={styles.footerStack}>
+        {given ? <p>{given}</p> : null}
+        <p className={styles.footEnd}><M4Lockup href={href} />{stackUpdated ? <span className={styles.footUpdated}>{stackUpdated}</span> : null}</p>
+      </footer>
+    );
+  }
   return (
     <footer className={styles.footer}>
-      <p>{model.viewer === "owner" ? <span>Guests see only the dates you choose. Your tasks and notes stay private.</span> : null}</p>
-      <p>{updated ? <><span>{updated}</span><span aria-hidden="true">·</span></> : null}{mark}</p>
+      <p>{given}{given && owner ? <span aria-hidden="true">·</span> : null}{owner ? <span>Guests see only the dates you choose. Your tasks and notes stay private.</span> : null}</p>
+      <p className={styles.footEnd}>{updated ? <span className={styles.footUpdated}>{updated}</span> : null}<M4Lockup href={href} /></p>
     </footer>
   );
 }
@@ -795,7 +804,7 @@ function StackList({ model, arrival, landing, keyed, fresh, dates, play }: { mod
   );
 }
 
-function Stack({ model, announce, icsHref, follow, footerHref, privatePreview, action, suggestions, arrival, held, keyed, fresh, dates, onAddDate, off, onSeeAll, play }: { model: M4Model; announce: (msg: string) => void; icsHref?: string | null; follow?: ReactNode; footerHref?: string | null; privatePreview?: boolean; action?: ReactNode; suggestions?: ReactNode; arrival?: boolean; held?: number | null; keyed?: boolean; fresh?: readonly string[]; dates?: OpenDate; onAddDate?: (() => void) | null; off?: M4TimelineProps["offTheLine"]; onSeeAll: () => void; play?: Play }) {
+function Stack({ model, gift, announce, icsHref, follow, footerHref, privatePreview, action, suggestions, arrival, held, keyed, fresh, dates, onAddDate, off, onSeeAll, play }: { model: M4Model; gift?: string | null; announce: (msg: string) => void; icsHref?: string | null; follow?: ReactNode; footerHref?: string | null; privatePreview?: boolean; action?: ReactNode; suggestions?: ReactNode; arrival?: boolean; held?: number | null; keyed?: boolean; fresh?: readonly string[]; dates?: OpenDate; onAddDate?: (() => void) | null; off?: M4TimelineProps["offTheLine"]; onSeeAll: () => void; play?: Play }) {
   const owner = model.viewer === "owner";
   // Looking back, Play all is with the names; at any other time it is beside "Dates".
   const listPlay = model.lookingBack ? undefined : play;
@@ -857,7 +866,7 @@ function Stack({ model, announce, icsHref, follow, footerHref, privatePreview, a
         <section className={styles.stackSection}><Band model={model} onSeeAll={() => undefined} /></section>
       ) : null}
       {!owner && model.after && !model.renew ? null : <div className={styles.stackSectionRule}>{owner ? <OwnerColumn model={model} off={off} onSeeAll={onSeeAll} /> : <GuestColumn model={model} announce={announce} stack follow={follow} privatePreview={privatePreview} />}</div>}
-      <Footer model={model} stack href={footerHref} stackUpdated={listPlay ? model.updated : null} />
+      <Footer model={model} gift={gift} stack href={footerHref} stackUpdated={listPlay ? model.updated : null} />
     </div>
   );
 }
@@ -925,8 +934,10 @@ export function M4Timeline({ dto, options, viewSwitch, editHref, shareControl, r
   }), [guestMoments.length, moments.length, privacy]);
   const played = playing?.what === "guests" && guestModel ? { moments: guestMoments, closing: guestModel.closing } : { moments, closing: model.closing };
   const playingTimeline = useMemo(() => (playing ? playTimeline(played.moments) : null), [played.moments, playing]);
-  // Looking back, it is with the names. At any other time it is at the head of the band.
-  const bandPlay = model.lookingBack ? undefined : play;
+  // Looking back, it is with the names. At any other time a guest's is in the header, beside Share,
+  // and the owner's is at the head of the band, with the line about private dates.
+  const bandPlay = model.lookingBack || !isOwner ? undefined : play;
+  const headPlay = model.lookingBack || isOwner ? undefined : play;
   // While the question leads, it is the one thing to do.
   const addDate = isOwner && !first ? onAddDate : null;
   const off = isOwner ? offTheLine : undefined;
@@ -963,6 +974,11 @@ export function M4Timeline({ dto, options, viewSwitch, editHref, shareControl, r
             <a href={editHref} className={styles.btnOutline}><PencilIcon /><span>Edit<span className={styles.long}> timeline</span></span></a>
           ) : null}
           {addDate ? <span data-m4-stage="" className={styles.addHead}><span data-m4-mark="add"><AddButton className="" onAdd={addDate} /></span></span> : null}
+          {headPlay ? (
+            <button type="button" className={`${styles.btnOutline} ${styles.headPlay}`} aria-haspopup="dialog" onClick={(event) => headPlay.start(event.currentTarget)}>
+              <PlayGlyph /><span>{PLAY_COPY.playAll(headPlay.count)}</span>
+            </button>
+          ) : null}
           {shareControl}
         </div>
       </header>
@@ -997,11 +1013,11 @@ export function M4Timeline({ dto, options, viewSwitch, editHref, shareControl, r
           </div>
           <div className={styles.side}>{isOwner ? <OwnerColumn model={model} off={off} onSeeAll={seeAll} /> : <GuestColumn model={model} announce={announce} follow={privatePreview ? undefined : renderFollow?.("stage")} privatePreview={privatePreview} dates={dates} />}</div>
         </div>
-        <Footer model={model} href={footerHref} />
+        <Footer model={model} gift={shown.giftedBy} href={footerHref} />
       </div>
 
       {/* On a phone the question stands alone: there is nothing to list, and nothing to be pushed away. */}
-      {first ? null : <Stack model={model} announce={announce} icsHref={icsHref} follow={isOwner || privatePreview ? undefined : renderFollow?.("stack")} footerHref={footerHref} privatePreview={privatePreview} action={action} suggestions={more} arrival={arrive} held={held} keyed={keyed} fresh={freshKeys} dates={dates} onAddDate={addDate} off={off} onSeeAll={seeAll} play={play} />}
+      {first ? null : <Stack model={model} gift={shown.giftedBy} announce={announce} icsHref={icsHref} follow={isOwner || privatePreview ? undefined : renderFollow?.("stack")} footerHref={footerHref} privatePreview={privatePreview} action={action} suggestions={more} arrival={arrive} held={held} keyed={keyed} fresh={freshKeys} dates={dates} onAddDate={addDate} off={off} onSeeAll={seeAll} play={play} />}
 
       {allOpen ? <AllDates model={model} dates={dates} off={off} onClose={() => { setAllOpen(false); }} /> : null}
       {isOwner ? dateCard : null}

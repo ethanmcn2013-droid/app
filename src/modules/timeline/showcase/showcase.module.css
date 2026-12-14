@@ -37,7 +37,7 @@
 }
 
 /* "Replay", and "Play" where less motion is asked for: small and quiet, in the corner. */
-/* Room under the page for the pill, so it never stands on the "Made with" line. */
+/* Room under the page for the pill, so it never stands on the Signal Studio mark. */
 .page[data-pill] { padding-bottom: 52px; }
 .pillPlace { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 30; }
 .pillPlace .pill { gap: 7px; height: 34px; padding: 0 14px 0 11px; font-size: 13px; line-height: 18px; font-weight: 600; box-shadow: var(--m4-shadow); animation: pillIn 0.24s ease-out both; }

@@ -20,6 +20,7 @@ import {
   MARA_FINN_DEMO_SETTINGS,
   MARA_FINN_DEMO_SLUG,
   MARA_FINN_DEMO_TOKEN,
+  MARA_FINN_DEMO_VENUE,
   MARA_FINN_SPARSE_LENGTHS,
   maraFinnDemoDto,
   maraFinnDemoGuestPhotos,
@@ -128,6 +129,22 @@ test("guests get seven dates and nothing about the dress", () => {
   const model = buildM4Model(MARA_FINN_DEMO_DTO, { viewer: "guest" });
   assert.equal(model.hero.big, "429");
   assert.equal(model.marks.find((mark) => mark.isNext)?.title, "Invitations sent");
+});
+
+test("the guest page says who gave the timeline, and nothing else is new", () => {
+  // On the pinned day and on every review day.
+  for (const dto of [MARA_FINN_DEMO_DTO, ...["day-planning", "day-wedding", "day-after", "day-year-later", "photos-sparse"].map((say) => maraFinnDemoDto(reviewDayOf(say)))]) {
+    assert.equal(dto.giftedBy, MARA_FINN_DEMO_VENUE);
+    assert.deepEqual(validateAudienceTimelineDto(dto), dto, "it passes the production validator as it stands");
+    assert.deepEqual(
+      Object.keys(dto).sort(),
+      ["audienceKind", "giftedBy", "label", "lastUpdatedAt", "ownerDisplayLabel", "presentation", "primaryDate", "publicationId", "sections", "today", "version"],
+    );
+  }
+  assert.equal(MARA_FINN_DEMO_VENUE, "Beech Avenue House");
+  // The venue's name is all a guest gets of the gift: no code, no slug, no contact, no private date.
+  const sent = JSON.stringify(MARA_FINN_DEMO_DTO);
+  assert.doesNotMatch(sent, /sponsor|comp:|venue_edition|@|\bdress\b|2026-10-24/i);
 });
 
 test("photos follow the dates each reader can see", () => {

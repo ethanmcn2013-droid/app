@@ -46,6 +46,12 @@ export type AudienceTimelineDto = Readonly<{
   lastUpdatedAt: string;
   today: string;
   presentation?: Master3Presentation;
+  /**
+   * The venue that gave this timeline, by the name it goes by ("Beech Avenue
+   * House"). Present only on a gifted timeline, and only a name: the page says
+   * "A gift from …" and nothing more about the venue or the gift.
+   */
+  giftedBy?: string;
   sections: readonly AudienceTimelineSectionDto[];
 }>;
 
@@ -62,6 +68,7 @@ const TOP_LEVEL_KEYS = new Set([
   "today",
   "sections",
   "presentation",
+  "giftedBy",
 ]);
 const PRIMARY_DATE_KEYS = new Set(["label", "date"]);
 const SECTION_KEYS = new Set(["state", "label", "items"]);
@@ -112,6 +119,20 @@ export const COUPLE_DISPLAY_LABEL_REFUSAL =
 
 export function isCoupleDisplayLabel(value: string): boolean {
   return COUPLE_DISPLAY_LABEL_RE.test(value);
+}
+
+/**
+ * `giftedBy` is a venue's display name and nothing else: one short line, no
+ * control characters, and nothing that reads as an address to write to or a
+ * link to follow. Optional, so every page made before it is still valid.
+ */
+const GIFTED_BY_MAX = 80;
+const GIFTED_BY_REFUSED = /[\u0000-\u001f\u007f<>@]|:\/\/|\bwww\./i;
+
+function giftedByName(value: unknown, path: string): string {
+  const name = requiredString(value, path, GIFTED_BY_MAX);
+  if (name !== name.trim() || GIFTED_BY_REFUSED.test(name)) throw new TypeError(`${path} must be a venue's name and nothing else`);
+  return name;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -174,6 +195,7 @@ export function validateAudienceTimelineDto(value: unknown): AudienceTimelineDto
     lastUpdatedAt: string;
     today: string;
     presentation?: Master3Presentation;
+    giftedBy?: string;
     sections: AudienceTimelineSectionDto[];
   } = {
     version: AUDIENCE_TIMELINE_DTO_VERSION,
@@ -202,6 +224,7 @@ export function validateAudienceTimelineDto(value: unknown): AudienceTimelineDto
     }
     dto.ownerDisplayLabel = ownerDisplayLabel;
   }
+  if (value.giftedBy !== undefined) dto.giftedBy = giftedByName(value.giftedBy, "timeline.giftedBy");
   if (value.primaryDate !== undefined) {
     if (!isRecord(value.primaryDate)) throw new TypeError("timeline.primaryDate must be an object");
     exactKeys(value.primaryDate, PRIMARY_DATE_KEYS, "timeline.primaryDate");

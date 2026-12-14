@@ -202,7 +202,7 @@ function TimelineFollowBody({ shareToken, timeline, className = "", compact = fa
           {state === "unknown" ? <div className={styles.actions}><button disabled={busy} onClick={() => void act("status", managed)}>Check confirmation</button></div> : null}
           {!copy.offer && state !== "confirmed" && !activeUndo && copy.closedText ? <p className={styles.invitation}>{copy.closedText}</p> : null}
         </>}
-    {available && (showForm || state === "pending" || state === "confirmed") ? <p id={helpId} className={styles.help}>{m4 ? "Emails come from Signal. Unsubscribe in one click. " : "Sent via Signal · Unsubscribe anytime · "}<a href="https://signalstudio.ie/privacy" target="_blank" rel="noopener noreferrer">Privacy</a></p> : null}
+    {available && (showForm || state === "pending" || state === "confirmed") ? <p id={helpId} className={styles.help}>{m4 ? "Emails come from Signal Studio. Unsubscribe in one click. " : "Sent via Signal Studio · Unsubscribe anytime · "}<a href="https://signalstudio.ie/privacy" target="_blank" rel="noopener noreferrer">Privacy</a></p> : null}
     <p ref={resultMessage} tabIndex={-1} role="status" aria-live="polite" aria-atomic="true" className={styles.status}>{message}</p>
   </section>;
 }

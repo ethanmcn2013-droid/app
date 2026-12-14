@@ -88,7 +88,7 @@ export function GuestShare({ label, url, scripted }: { label: string; url?: stri
   }
   return (
     <>
-      <button type="button" className={styles.btnOutline} onClick={() => void share()} aria-busy={busy || undefined}>
+      <button type="button" className={styles.btnOutline} data-m4-share="" onClick={() => void share()} aria-busy={busy || undefined}>
         {state === "copied" ? <CheckIcon /> : <ShareIcon />}
         <span>{state === "copied" ? "Link copied" : <>Share<span className={styles.long}> this timeline</span></>}</span>
       </button>

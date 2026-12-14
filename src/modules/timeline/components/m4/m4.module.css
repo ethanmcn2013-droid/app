@@ -127,6 +127,8 @@
 /* On a phone the owner's line has a row to itself, under "Dates". */
 .playPrivateRow { display: flex; justify-content: flex-end; margin-top: 10px; }
 .vlistHead:has(.play) { align-items: center; }
+/* A guest's Play all on the stage: in the header, left of Share, the same pill. On a phone it is beside "Dates". */
+.m4 .headPlay { gap: 8px; padding-left: 14px; font-weight: 600; }
 
 /* ── Looking back (a wedding, after the day, with its photo) ───────── */
 .back { display: grid; grid-template-columns: minmax(0, 1fr) minmax(380px, 44%); column-gap: 72px; align-items: center; padding-top: 40px; min-height: 290px; }
@@ -268,11 +270,22 @@
   display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 58px;
   border-top: 1px solid var(--m4-line); font-size: 13px; line-height: 18px; color: var(--m4-ink-2);
 }
-.footer p { display: flex; align-items: baseline; gap: 8px; margin: 0; }
-.wordmark { font-size: 14px; font-weight: 600; letter-spacing: -0.04em; color: var(--m4-ink); }
-.wordmark > span { color: var(--m4-ink-3); }
-.brand { font-size: 20px; line-height: 24px; font-weight: 600; letter-spacing: -0.045em; color: var(--m4-ink); white-space: nowrap; }
-.brand > span { color: var(--m4-accent); }
+.footer p { display: flex; align-items: baseline; gap: 8px; margin: 0; min-width: 0; }
+.footer p:first-child > span { min-width: 0; }
+/* Who gave the timeline: one quiet line, the venue's name in ink. */
+.gift { white-space: nowrap; }
+.gift > span { font-weight: 500; color: var(--m4-ink); }
+.footEnd { flex: none; }
+.footer .footEnd { gap: 20px; }
+.footUpdated { white-space: nowrap; color: var(--m4-ink-3); }
+/* The Signal Studio lockup: the ring and dot, then the name at 600. The name keeps the line's baseline; the mark sits on the line's middle. */
+.mark { flex: none; display: block; align-self: center; }
+.lockup { display: inline-flex; align-items: baseline; gap: 7px; font-size: 14px; line-height: 18px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; color: var(--m4-ink); }
+.m4 a.lockup { position: relative; border-radius: 6px; color: var(--m4-ink); }
+/* A 44px target on a quiet line. */
+a.lockup::before { content: ""; position: absolute; inset: -13px -8px; }
+/* The header of a guest's page: the mark, then "Timeline". */
+.brand { display: inline-flex; align-items: baseline; gap: 9px; font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: -0.02em; color: var(--m4-ink); white-space: nowrap; }
 
 /* ── Menus and dialogs ─────────────────────────────────────────────── */
 .menuWrap { position: relative; }
@@ -354,7 +367,11 @@
 .fyNum { display: flex; flex-direction: column; }
 .fyNum > span:first-child { font-size: 24px; line-height: 28px; letter-spacing: -0.03em; }
 .fyNum > span:last-child { font-size: 13px; line-height: 18px; color: var(--m4-ink-3); }
-.footerStack { display: flex; flex-direction: column; gap: 8px; margin-top: 40px; padding: 20px 0 40px; border-top: 1px solid var(--m4-line); font-size: 14px; line-height: 20px; color: var(--m4-ink-2); }
+.footerStack { display: flex; flex-direction: column; gap: 12px; margin-top: 40px; padding: 20px 0 40px; border-top: 1px solid var(--m4-line); font-size: 14px; line-height: 20px; color: var(--m4-ink-2); }
+.footerStack p { margin: 0; }
+.footerStack .gift { white-space: normal; }
+.footerStack .footEnd { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; min-height: 24px; }
+.footerStack .footUpdated { font-size: 13px; line-height: 18px; }
 
 /* ── The first date (owner only): the question, then the arrival ───── */
 /* The name steps back so the question leads. Name, question and field fill the height the count will. */
@@ -437,6 +454,7 @@
 .m4 .addBlock { margin-top: 24px; }
 @container m4 (max-width: 960px) {
   .addHead { display: none; }
+  .m4 .headPlay { display: none; }
   .stage { display: none; }
   .stack { display: block; }
   .ask { display: block; min-height: 0; max-width: 680px; margin: 0 auto; padding: 28px 0 40px; }
@@ -473,7 +491,7 @@
   .header:has(.brand) { flex-wrap: nowrap; min-height: 60px; padding: 8px 0; }
   .header:has(.brand) .headerRight { width: auto; }
   .header:has(.brand) .headerRight > * { flex: none; padding-left: 14px; padding-right: 16px; }
-  .brand { font-size: 18px; }
+  .brand { font-size: 17px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

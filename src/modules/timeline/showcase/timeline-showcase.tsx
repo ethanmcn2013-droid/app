@@ -97,7 +97,8 @@ function find(root: HTMLElement, target: Target, touch: boolean): { point: Point
     return { point: middle(dot), press: li.querySelector<HTMLElement>("button[data-m4-opens]"), mark: li };
   }
   if (target === "share" || target === "rest:share") {
-    const button = [...root.querySelectorAll<HTMLElement>(`.${m4.headerRight} button`)].find(inSight);
+    // Share by its own name: Play all stands beside it in the header.
+    const button = [...root.querySelectorAll<HTMLElement>(`.${m4.headerRight} button[data-m4-share]`)].find(inSight);
     if (!button) return null;
     const box = button.getBoundingClientRect();
     // On the padding after its words. It keeps its right edge when the words change, so the tip stays on it.

@@ -33,6 +33,8 @@ export const MARA_FINN_DEMO_ONE_LINER = "From the proposal to the wedding day, o
  * The guest link's token. Same shape as a real one, public on purpose, and to
  * be honoured only while demo or review mode is on.
  */
+/** The invented venue that gave Mara and Finn their timeline. The guest page says "A gift from Beech Avenue House". */
+export const MARA_FINN_DEMO_VENUE = "Beech Avenue House";
 export const MARA_FINN_DEMO_TOKEN = "DemoMaraAndFinnTimelineToken2027Fixed000000";
 
 /** Two sizes of one photo, as paths under `public/`. */
@@ -296,6 +298,7 @@ export function maraFinnDemoDto(review?: ReviewDay | null): AudienceTimelineDto 
     lastUpdatedAt: REVIEW_SUITE_FIXTURE.lastUpdatedAt,
     today: review?.today ?? REVIEW_SUITE_FIXTURE.reviewToday,
     presentation: { ...MARA_FINN_DEMO_SETTINGS.presentation, timezone: "Europe/Dublin" },
+    giftedBy: MARA_FINN_DEMO_VENUE,
     sections: AUDIENCE_ITEM_STATES.map((state) => ({
       state,
       label: MILESTONE_STATE_LABELS[state],

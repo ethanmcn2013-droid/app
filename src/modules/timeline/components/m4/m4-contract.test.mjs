@@ -36,7 +36,9 @@ test("the no-date contract: no sentinel date, no invented wedding, no calendar",
   const html = render(dto());
   assert.match(html, /data-m4=""/); assert.match(html, /Soon/); assert.match(html, /dates to follow|on the line yet/i);
   assert.doesNotMatch(html, /2099|Married|Add to my calendar|Calendar added|Following as/);
-  assert.match(html, /timeline<span>\.<\/span>|signal<span>\.<\/span>/);
+  // The Signal Studio lockup: the ring and dot, then the name. No typed mark, and no "Made with".
+  assert.match(html, /<footer class="footer">.*<span class="lockup"><svg[^>]*aria-hidden="true"[^>]*><circle[^>]*><\/circle><circle[^>]*><\/circle><\/svg><span>Signal Studio<\/span><\/span>/);
+  assert.doesNotMatch(html, /Made with|signal<span>|timeline<span>|A gift from/);
 });
 
 test("validated optional presentation reaches the page, never arbitrary private fields", () => {
@@ -185,18 +187,26 @@ test("up to three photos a date: the page draws the cover alone and says how man
 test("Play all: offered from two moments, in a row the page already has, and never with one", () => {
   const value = dto([item("one","2026-11-01"),item("two","2026-12-01"),item("day","2027-03-20")]);
   const two = render(value, { options: { viewer: "guest", photos: { one: [shot("one"), shot("one-b")], two: [shot("two")] } } });
-  for (const part of [stageOf(two), stackOf(two)]) {
-    assert.equal(part.match(/<button[^>]*aria-haspopup="dialog"[^>]*>(?:<svg.*?<\/svg>)?Play all (?:<!-- -->)?2(?:<!-- -->)? moments<\/button>/g)?.length, 1);
-    assert.doesNotMatch(part, /private dates? included|Play guest view/);
-  }
-  // On the stage it is at the end of the band's own heading; on a phone, beside "Dates".
-  assert.match(stageOf(two), /<div class="bandHead"><h2[^>]*>Coming up<\/h2><div[^>]*><span class="play">/);
+  const playButton = /<button[^>]*aria-haspopup="dialog"[^>]*>(?:<svg.*?<\/svg>)?(?:<span>)?Play all (?:<!-- -->)?2(?:<!-- -->)? moments(?:<\/span>)?<\/button>/g;
+  // A guest's has two places and no more: the header for the stage, beside "Dates" on a phone.
+  assert.equal(two.match(playButton)?.length, 2);
+  assert.equal(stackOf(two).match(playButton)?.length, 1);
+  assert.doesNotMatch(two, /private dates? included|Play guest view/);
+  // On the stage it is in the header, immediately left of Share, and nowhere in the page under it.
+  const withShare = render(value, { options: { viewer: "guest", photos: { one: [shot("one"), shot("one-b")], two: [shot("two")] } }, shareControl: "SHARE-HERE" });
+  assert.match(withShare, /<div class="headerRight"><button type="button" class="btnOutline headPlay" aria-haspopup="dialog">.*?Play all[^<]*(?:<!-- -->[^<]*)*<\/span><\/button>SHARE-HERE<\/div><\/header>/);
+  assert.doesNotMatch(stageOf(two), /Play all|class="play"/);
+  // "Updated" is at the foot of a guest's page, before the mark, and not in the band.
+  assert.match(stageOf(two), /<div class="bandHead"><h2[^>]*>Coming up<\/h2><div[^>]*><\/div><\/div>/);
+  assert.match(stageOf(two), /<p class="footEnd"><span class="footUpdated">Updated 18 October<\/span><span class="lockup">/);
+  // The phone keeps the header for the mark and Share: the header's own is hidden there.
+  assert.match(readFileSync(new URL("./m4.module.css", import.meta.url), "utf8"), /@container m4 \(max-width: 960px\) \{[^}]*\}\s*\.m4 \.headPlay \{ display: none; \}/);
   assert.match(stackOf(two), /<div class="vlistHead"><h2[^>]*>Dates<\/h2><span class="play">/);
-  assert.match(stackOf(two), /<footer class="footerStack"><p[^>]*>Updated 18 October<\/p>/);
+  assert.match(stackOf(two), /<footer class="footerStack"><p class="footEnd"><span class="lockup">.*?<\/span><span class="footUpdated">Updated 18 October<\/span><\/p>/);
   for (const photos of [{}, { one: [shot("one"), shot("one-b"), shot("one-c")] }]) {
     const html = render(value, { options: { viewer: "guest", photos } });
-    assert.doesNotMatch(html, /Play all|class="play"/);
-    assert.doesNotMatch(stackOf(html), /<footer class="footerStack"><p[^>]*>Updated/);
+    assert.doesNotMatch(html, /Play all|class="play"|headPlay/);
+    assert.doesNotMatch(stackOf(html), /<footer class="footerStack">.*Updated/);
   }
   // Nothing plays until it is pressed: no dialog is on the page.
   assert.doesNotMatch(two, /<dialog|data-m4-play/);
@@ -539,4 +549,33 @@ test("the card's date: the calendar only fills the field in, and the day is kept
   assert.match(shell, /maxHeight: room/);
   // In the sheet the latest message and its Undo are in the foot, not behind it.
   assert.match(shell, /footer=\{[^\n]*<SaidLine said=\{said\} \/>/);
+});
+
+test("the gift line: only a gifted timeline says who gave it, far left of the foot, and a phone stacks it over the mark", () => {
+  const value = dto([item("one","2026-11-01"),item("day","2027-03-20")], { giftedBy: "Beech Avenue House" });
+  const guest = render(value, { footerHref: "https://example.test/timeline" });
+  assert.match(stageOf(guest), /<footer class="footer"><p><span class="gift">A gift from <span>Beech Avenue House<\/span><\/span><\/p><p class="footEnd">.*?<a href="https:\/\/example\.test\/timeline"[^>]*aria-label="Signal Studio" class="lockup">/);
+  assert.match(stackOf(guest), /<footer class="footerStack"><p><span class="gift">A gift from <span>Beech Avenue House<\/span><\/span><\/p><p class="footEnd"><a [^>]*class="lockup">/);
+  // The owner's own note stays, after it.
+  const owner = render(value, { options: { viewer: "owner" } });
+  assert.match(stageOf(owner), /<footer class="footer"><p><span class="gift">A gift from <span>Beech Avenue House<\/span><\/span><span aria-hidden="true">·<\/span><span>Guests see only the dates you choose\. Your tasks and notes stay private\.<\/span><\/p>/);
+  // Not gifted: no line, and no empty words.
+  assert.doesNotMatch(render(dto([item("one","2026-11-01")])), /A gift from|class="gift"/);
+  // The name is a name: nothing to write to, nothing to follow, nothing hidden in it.
+  for (const bad of ["", "  Beech Avenue House", "hello@beech.example", "https://beech.example", "www.beech.example", "<b>Beech</b>", "Beech\nHouse", "B".repeat(81), 7, null]) {
+    assert.throws(() => render(dto([], { giftedBy: bad })), /giftedBy/, `refused: ${JSON.stringify(bad)}`);
+  }
+  for (const key of ["sponsor", "venue", "giftedByEmail"]) assert.throws(() => render(dto([], { [key]: "Beech Avenue House" })), /forbidden|not allowlisted/);
+});
+
+test("the header of a guest's page: the Signal Studio mark, then Timeline, read as one name", async () => {
+  const brand = readFileSync(new URL("./m4-brand.tsx", import.meta.url), "utf8");
+  assert.match(brand, /import \{ SIGNAL_INDIGO, suiteMarkMetrics \} from "@\/lib\/brand\/suite-mark";/);
+  assert.match(brand, /const MARK = suiteMarkMetrics\(24\);/);
+  assert.match(brand, /<span className=\{styles\.sr\}>Signal Studio <\/span>Timeline/);
+  assert.match(brand, /<span>Signal Studio<\/span>/);
+  for (const file of ["./m4-timeline.tsx", "./m4-brand.tsx", "./m4-skeleton.tsx", "./m4-action-page.tsx", "../../app/audience/shared-timeline-artifact.tsx", "../artifact/timeline-follow.tsx", "../../../../app/s/[token]/opengraph-image.tsx"]) {
+    const text = readFileSync(new URL(file, import.meta.url), "utf8");
+    assert.doesNotMatch(text, /Made with|signal<span|timeline<span|from Signal\.|via Signal ·/, file);
+  }
 });

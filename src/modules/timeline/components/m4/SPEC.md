@@ -8,7 +8,7 @@ Source: `design-refs/timeline-master-4` (M4-Core, M4-System, m4.css). Master 4 r
 - `--m4-accent` uses `--v3-accent` (app violet), not M4's blue. One accent across the app.
 - `--m4-btn` uses `--v3-solid`. It is M4's near-black solid button in light mode, and it inverts in dark mode like every other app solid.
 - `--m4-line`, `--m4-edge` and `--m4-edge-soft` use `--v3-border`, `--v3-control-border` and `--v3-border-strong`. They are the closest app hairlines, so M4's own greys are not added.
-- Wordmark "signal." uses app type, not M4's display face. The app loads one family.
+- No typed wordmark. M4's "timeline." and "Made with signal." are retired with the lowercase marks: the page carries the Signal Studio ring and dot instead. See The mark and the foot.
 - Share opens a sheet instead of M4's popover, because sharing here makes a real link. See The share sheet.
 - Header sits under the app top bar at 64px, not M4's 72px. Two stacked bars at 72px crowd 900px heights.
 
@@ -26,8 +26,17 @@ Source: `design-refs/timeline-master-4` (M4-Core, M4-System, m4.css). Master 4 r
 ## Shared page
 
 - `/s/[token]` renders `M4Timeline` as the guest, through `SharedTimelineArtifact`: the same component as the owner's Preview, so the two cannot drift.
-- Only the shared page adds: the "timeline." mark, a guest Share (share sheet, else copy), the real Follow along signup (`TimelineFollow`, `variant="m4"`), the server calendar file, and the view counter. The owner's Preview keeps a stand-in form.
+- Only the shared page adds: the Signal Studio mark and "Timeline" in the header, a guest Share (share sheet, else copy), the real Follow along signup (`TimelineFollow`, `variant="m4"`), the server calendar file, and the view counter. The owner's Preview keeps a stand-in form.
 - The editor's "What guests see" phone frame renders the same component at phone width.
+
+## The mark and the foot
+
+- The mark is the Signal Studio ring and dot, drawn from the geometry the app's sidebar uses (`suiteMarkMetrics(24)`, `SIGNAL_INDIGO`), in `m4-brand.tsx`. It is never typed and has no full stop.
+- Header of a guest's page (shared page, loading, follow and unsubscribe pages, the showcase): the mark at 22px, then "Timeline" at 600, the section's name as the app says it. Read aloud as "Signal Studio Timeline".
+- Foot, right: the lockup, the mark at 16px and "Signal Studio" at 600, 14px. No "Made with". On the shared page it links to the product page; elsewhere it is not a link. A guest's "Updated 15 July" stands quietly before it.
+- Foot, far left: "A gift from Beech Avenue House", only when the page's data names the venue that gave the timeline (`giftedBy`, optional, a name and nothing else; see `audience-timeline.ts`). The owner's own note follows it after a middle dot.
+- Phone: the gift line, then the mark on the next line, with "Updated" at that line's end when Play all has its place beside "Dates".
+- Today only the invented Mara & Finn page carries `giftedBy`. A real gifted page does not yet: naming the venue on a couple's public page is a choice the couple has not been asked about, and two boundary tests hold that nothing identifying the venue reaches a guest.
 
 ## The first date
 
@@ -106,7 +115,10 @@ Source: `design-refs/timeline-master-4` (M4-Core, M4-System, m4.css). Master 4 r
 ## Play all
 
 - "Play all 8 moments" plays every date that has a photo the viewer may see, in date order. A moment is such a date; the word is used for playing only, and the page still says "dates". Fewer than two moments: no control.
-- The control is a quiet outline pill (36px, a 44px target) at the end of a line the page already has, so the count, the line and Coming up never move: the band's heading on the stage, beside "Dates" on a phone ("Updated" then goes to the foot of the page). Looking back, it is under the names.
+- A guest's control on the stage is in the header, immediately left of "Share this timeline": the same 40px outline pill, its words at 600. It is there in every state before the day has passed, the photos held up over the line never cover it, and nothing under the header moves. "Updated" is at the foot of the page. Looking back, it is the hero's own action under the names and is not said again in the header.
+- On a phone it is a quiet outline pill (36px, a 44px target) beside "Dates" ("Updated" then goes to the foot of the page), and the header keeps the mark and Share.
+- The owner's own stays at the end of the band's heading, because its line about private dates stands with it (below). Previewing as a guest shows the guest's place.
+- Tried and not kept: under the calendar button in the day's panel. It made the panel taller, so the line moved down 28px, it sat where the held-up photos rise, and it had no place on the wedding day's panel beside Get directions or once the panel gives way to Looking back.
 - It plays in the photo viewer's own dark dialog (`PlayAllViewer`), never on a white card. It opens dark first (160ms), and the photo, words and controls come only once the page behind is covered (220ms), so a photo is never seen through to the page. What plays, for how long and what each key does is `m4-play-model`, which has no clock and no DOM.
 - What plays is fixed as it starts: a photo added, moved or taken away on the page behind is in the next playing, never this one. The model is safe all the same: a step that is not there is the end, never an error.
 - At the top, a thin light line with one piece per moment; a piece fills across that moment's photos. There is no other counter.
@@ -127,7 +139,7 @@ Source: `design-refs/timeline-master-4` (M4-Core, M4-System, m4.css). Master 4 r
 ## The showcase
 
 - `/showcase/timeline` is this page played by a script, for the marketing site to frame and for films: `M4Timeline` as the guest, on the invented Mara & Finn plan, with nothing redrawn. Public, signed out, never indexed, no analytics. It is given the guest's dates only, so the private date is not in its HTML or its props (`showcase-route.test.ts`).
-- One table of cues on one clock (`showcase/showcase-script.ts`). A drawn pointer moves on eased arcs; photos are held up through `data-peek`; the real controls are clicked; and the day is turned by giving the same mounted page another day's dates. A laptop's script is about 25 seconds and loops: the page is left to be read for three seconds; the pointer passes over the first three dates (the cover only, about 0.7s each), settles on "Invitations sent" for its three photos, shows the next two dates' second photos, and rests on the wedding day while the day turns; it opens that photo, goes on one and back one, puts it down into Looking back, and after a second and a half of stillness presses "Share this timeline". Under 700px there is no hover, so a touch starts Play all, touches on the player's own way forward take it through all seven moments (about 1.6s each), the wedding day is held, and a touch closes it into Looking back: about 18 seconds.
+- One table of cues on one clock (`showcase/showcase-script.ts`). A drawn pointer moves on eased arcs; photos are held up through `data-peek`; the real controls are clicked; and the day is turned by giving the same mounted page another day's dates. A laptop's script is about 25 seconds and loops: the page is left to be read for three seconds; the pointer passes over the first three dates (the cover only, about 0.7s each), settles on "Invitations sent" for its three photos, shows the next two dates' second photos, and rests on the wedding day while the day turns; it opens that photo, goes on one and back one, puts it down into Looking back, and after a second and a half of stillness presses "Share this timeline" (found by `data-m4-share`, since Play all stands beside it before the day). Under 700px there is no hover, so a touch starts Play all, touches on the player's own way forward take it through all seven moments (about 1.6s each), the wedding day is held, and a touch closes it into Looking back: about 18 seconds.
 - Along the line one photo hands over to the next: the next is held up three fifths of the way through the pointer's hop, 110ms before the last is let down, so there is never a moment with neither.
 - The pointer is a clean arrow, about 23px tall in a frame 1440 wide (ink, a 1.5px white edge, a soft shadow) and dips on a press. Its tip goes to the middle of a date's photo, never its flag, and beside a control's glyph or after its words, never over them. It fades with the veil at the loop. On a phone it is a touch mark, there only around a tap. It stands in the top layer, so it is over the photo viewer.
 - A guest's page has an arrival only for a script (`entrance`): the count runs on the script's clock, the line draws, and each mark lands in turn (dot 0.6 to 1 and opacity, 220ms, 110ms apart; its words fade only). Off under reduced motion. The owner's own arrival is unchanged.

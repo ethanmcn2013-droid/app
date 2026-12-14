@@ -244,3 +244,20 @@ test("an owner never sees 'Link live' for a publication with no active links", a
   assert.equal(label("draft", 0), "Private draft");
   assert.equal(label("unpublished", 0), "Unpublished");
 });
+
+test("giftedBy is optional, and only ever a venue's name", () => {
+  // Every page made before the field is still valid, and gains nothing.
+  assert.equal("giftedBy" in validateAudienceTimelineDto(validDto()), false);
+  assert.equal(validateAudienceTimelineDto({ ...validDto(), giftedBy: "Beech Avenue House" }).giftedBy, "Beech Avenue House");
+  assert.equal(validateAudienceTimelineDto({ ...validDto(), giftedBy: "Tigh Uí Bhriain & Sons, Co. Clare" }).giftedBy, "Tigh Uí Bhriain & Sons, Co. Clare");
+  // The version is unchanged: the field is an addition old readers ignore.
+  assert.equal(AUDIENCE_TIMELINE_DTO_VERSION, 1);
+
+  for (const bad of ["", "   ", " Beech Avenue House", "Beech Avenue House ", "events@beech.example", "https://beech.example", "www.beech.example", "<b>Beech</b>", "Beech\nAvenue", "Beech\u0000", "B".repeat(81), 7, null, ["Beech Avenue House"], { name: "Beech Avenue House" }]) {
+    assert.throws(() => validateAudienceTimelineDto({ ...validDto(), giftedBy: bad }), /timeline\.giftedBy/, `refused: ${JSON.stringify(bad)}`);
+  }
+  // Nothing else about the venue or the gift has a way in.
+  for (const key of ["sponsor", "venue", "venueSlug", "giftCode", "giftedByEmail"]) {
+    assert.throws(() => validateAudienceTimelineDto({ ...validDto(), giftedBy: "Beech Avenue House", [key]: "x" }), /forbidden|not allowlisted/, key);
+  }
+});

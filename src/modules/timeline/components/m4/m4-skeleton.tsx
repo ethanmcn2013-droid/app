@@ -1,3 +1,4 @@
+import { M4Brand } from "./m4-brand";
 import styles from "./m4.module.css";
 import sk from "./m4-skeleton.module.css";
 
@@ -14,7 +15,7 @@ export function M4Skeleton({ viewer = "guest" }: { viewer?: "guest" | "owner" })
     <div className={styles.m4} data-m4-skeleton="" data-viewer={viewer}>
       <header className={styles.header}>
         <div className={styles.headerLeft}>
-          {viewer === "owner" ? <span className={`${sk.block} ${sk.tabs}`} /> : <span className={styles.brand}>timeline<span>.</span></span>}
+          {viewer === "owner" ? <span className={`${sk.block} ${sk.tabs}`} /> : <M4Brand />}
         </div>
         <div className={styles.headerRight}><span className={`${sk.block} ${sk.pill}`} /></div>
       </header>
