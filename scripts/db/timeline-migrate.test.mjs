@@ -122,9 +122,10 @@ test("the ledger registers all Timeline SQL files with receipt and journal parit
     "0001_suite_project_bindings",
     "0002_master3_presentation",
     "0003_live_share_photos",
+    "0004_date_photo_sets",
   ]);
   assert.equal(context.baseline.id, "0000_timeline_baseline");
-  assert.deepEqual(context.forward.map((entry) => entry.id), ["0001_suite_project_bindings", "0002_master3_presentation", "0003_live_share_photos"]);
+  assert.deepEqual(context.forward.map((entry) => entry.id), ["0001_suite_project_bindings", "0002_master3_presentation", "0003_live_share_photos", "0004_date_photo_sets"]);
   assert.equal(context.ledger.databaseLedgerTable, "signal_timeline_schema_migrations");
   assert.equal(context.ledger.legacyDrizzleTable, "__drizzle_migrations");
 });
@@ -141,8 +142,8 @@ test("a tampered Timeline migration fails the content-addressed contract", () =>
 
 test("a fresh database applies the baseline plus forwards and reruns as a no-op", async () => withClient(async (client) => {
   const first = await runTimelineMigrations({ client, context, releaseSha: "test-release", now: () => 1_786_600_000_000 });
-  assert.deepEqual(first.applied, ["0000_timeline_baseline", "0001_suite_project_bindings", "0002_master3_presentation", "0003_live_share_photos"]);
-  assert.equal(first.proofs.length, 57);
+  assert.deepEqual(first.applied, ["0000_timeline_baseline", "0001_suite_project_bindings", "0002_master3_presentation", "0003_live_share_photos", "0004_date_photo_sets"]);
+  assert.equal(first.proofs.length, 66);
 
   const second = await runTimelineMigrations({ client, context, releaseSha: "test-release" });
   assert.deepEqual(second, { status: "no-op", applied: [] });
@@ -203,7 +204,7 @@ test("adoption registers the observed fingerprint, is idempotent, and unlocks fo
       environment: "development",
       releaseSha: "forward-release",
     });
-    assert.deepEqual(forward.applied, ["0001_suite_project_bindings", "0002_master3_presentation", "0003_live_share_photos"]);
+    assert.deepEqual(forward.applied, ["0001_suite_project_bindings", "0002_master3_presentation", "0003_live_share_photos", "0004_date_photo_sets"]);
     assert.equal((await timelineMigrationStatus({ client, context })).state, "current");
 
     // Second run of the forward migration proves no-op (plan §12 step 8).
@@ -348,10 +349,10 @@ test("dry run writes nothing to the target and rehearses on a copy", async () =>
     const dry = await dryRunTimelineMigrations({ client, context, databaseUrl, environment: "development" });
 
     assert.equal(dry.status, "would-apply");
-    assert.deepEqual(dry.wouldApply.map((entry) => entry.id), ["0001_suite_project_bindings", "0002_master3_presentation", "0003_live_share_photos"]);
+    assert.deepEqual(dry.wouldApply.map((entry) => entry.id), ["0001_suite_project_bindings", "0002_master3_presentation", "0003_live_share_photos", "0004_date_photo_sets"]);
     assert.equal(dry.wouldApply[0].statements, 5);
     assert.equal(dry.rehearsal.status, "passed");
-    assert.deepEqual(dry.rehearsal.applied, ["0001_suite_project_bindings", "0002_master3_presentation", "0003_live_share_photos"]);
+    assert.deepEqual(dry.rehearsal.applied, ["0001_suite_project_bindings", "0002_master3_presentation", "0003_live_share_photos", "0004_date_photo_sets"]);
     assert.equal(dry.rehearsal.secondRun, "no-op");
     assert.match(dry.rehearsal.databaseSha256, /^[a-f0-9]{64}$/);
 
@@ -479,6 +480,7 @@ test("the binding table refuses the states and shapes the plan forbids", async (
 
 test("0003 changes no existing table and no existing row", async () => withClient(async (client) => {
   const before = { ...context, entries: context.entries.slice(0, 3), forward: context.forward.slice(0, 2) };
+  const through0003 = { ...context, entries: context.entries.slice(0, 4), forward: context.forward.slice(0, 3) };
   await runTimelineMigrations({ client, context: before, releaseSha: "test-release" });
   await client.executeMultiple(`
     INSERT INTO timeline_publications (id, workspace_slug, source_workspace_id, source_digest, label, audience_kind, timezone, state)
@@ -501,7 +503,7 @@ test("0003 changes no existing table and no existing row", async () => withClien
     return { objects, rows };
   };
   const old = await read();
-  const result = await runTimelineMigrations({ client, context, releaseSha: "test-release" });
+  const result = await runTimelineMigrations({ client, context: through0003, releaseSha: "test-release" });
   assert.deepEqual(result.applied, ["0003_live_share_photos"]);
 
   const now = await read();
@@ -518,6 +520,28 @@ test("0003 changes no existing table and no existing row", async () => withClien
     "uq_timeline_date_photos_ready",
     "uq_timeline_guest_news_open",
   ]);
+}));
+
+test("0004 turns each date's one photo into the cover of a set, and a date then holds three", async () => withClient(async (client) => {
+  const through0003 = { ...context, entries: context.entries.slice(0, 4), forward: context.forward.slice(0, 3) };
+  await runTimelineMigrations({ client, context: through0003, releaseSha: "test-release" });
+  const photo = (id, node, state = "ready") => `INSERT INTO timeline_date_photos (id, workspace_slug, project_slug, node_id, state, width, height, bytes_large, bytes_small) VALUES ('${id}', 'glenmara-house', 'plan', '${node}', '${state}', 10, 10, 1, 1)`;
+  await client.executeMultiple(`${photo("ready-one", "ceremony")}; ${photo("waiting", "ceremony", "pending")}; ${photo("other", "dress")};`);
+  const before = (await client.execute("SELECT * FROM timeline_date_photos ORDER BY id")).rows.map((row) => ({ ...row }));
+
+  const result = await runTimelineMigrations({ client, context, releaseSha: "test-release" });
+  assert.deepEqual(result.applied, ["0004_date_photo_sets"]);
+  const after = (await client.execute("SELECT * FROM timeline_date_photos ORDER BY id")).rows.map((row) => ({ ...row }));
+  assert.deepEqual(after, before.map((row) => ({ ...row, slot: 0, sort_order: 0 })), "every row kept, each a set of one");
+  assert.equal((await timelineMigrationStatus({ client, context })).state, "current");
+
+  // Three places a date, each once; a fourth is refused by the database itself.
+  await client.execute("UPDATE timeline_date_photos SET state = 'removing' WHERE id = 'waiting'");
+  await client.execute(`${photo("two", "ceremony").replace("bytes_small)", "bytes_small, slot)").replace("1, 1)", "1, 1, 1)")}`);
+  await client.execute(`${photo("three", "ceremony").replace("bytes_small)", "bytes_small, slot)").replace("1, 1)", "1, 1, 2)")}`);
+  await assert.rejects(() => client.execute(`${photo("again", "ceremony").replace("bytes_small)", "bytes_small, slot)").replace("1, 1)", "1, 1, 2)")}`), /UNIQUE/i);
+  await assert.rejects(() => client.execute(`${photo("fourth", "ceremony").replace("bytes_small)", "bytes_small, slot)").replace("1, 1)", "1, 1, 3)")}`), /CHECK/i);
+  assert.deepEqual(await runTimelineMigrations({ client, context }), { status: "no-op", applied: [] });
 }));
 
 test("rows in the 0003 tables are not read as production drift", async () => withClient(async (client) => {

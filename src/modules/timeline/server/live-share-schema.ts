@@ -40,3 +40,18 @@ export async function withLiveShareSchema<T>(
   if (!(await liveShareSchemaAvailable(database))) return { status: "unavailable" };
   return { status: "available", value: await operation() };
 }
+
+/**
+ * Whether 0004_date_photo_sets has run: `slot` and `sort_order` exist on
+ * `timeline_date_photos`. Before it a date holds one photo, and nothing may
+ * name either column. Asked every time, like the 0003 check, and false before
+ * 0003 too.
+ */
+export async function datePhotoSetsAvailable(
+  database: LiveShareDatabase = db,
+): Promise<boolean> {
+  const { rows } = await database.run(sql`
+    SELECT name FROM pragma_table_info('timeline_date_photos') WHERE name IN ('slot', 'sort_order')
+  `);
+  return rows.length === 2;
+}

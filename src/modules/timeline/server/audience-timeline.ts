@@ -866,7 +866,8 @@ async function resolveAudienceTimelineByDigest(tokenHash: string, expectedPublic
           title: item.title,
           ...(item.date ? { date: item.date } : {}),
           state: item.state,
-          ...(photos.has(item.publicId) ? { photo: photos.get(item.publicId) } : {}),
+          // The cover alone for readers that know one photo, and the whole set in order.
+          ...(photos.get(item.publicId)?.length ? { photo: photos.get(item.publicId)![0], photos: photos.get(item.publicId) } : {}),
         })),
     })).filter((section) => section.items.length > 0),
   };

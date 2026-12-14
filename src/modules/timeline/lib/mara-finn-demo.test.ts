@@ -20,7 +20,13 @@ import {
   MARA_FINN_DEMO_SETTINGS,
   MARA_FINN_DEMO_SLUG,
   MARA_FINN_DEMO_TOKEN,
+  MARA_FINN_SPARSE_LENGTHS,
+  maraFinnDemoDto,
+  maraFinnDemoGuestPhotos,
+  maraFinnDemoOwnerPhotos,
+  reviewDayOf,
 } from "@/modules/timeline/lib/mara-finn-demo";
+import { validateAudienceTimelineDto } from "@/modules/timeline/lib/audience-timeline";
 import {
   demoEffectiveNodes,
   demoProjectPresentation,
@@ -135,7 +141,7 @@ test("photos follow the dates each reader can see", () => {
   const marks = buildM4Model(MARA_FINN_DEMO_DTO, { viewer: "guest", photos: MARA_FINN_DEMO_GUEST_PHOTOS }).marks;
   assert.deepEqual(
     marks.map((mark) => [mark.title, mark.photo?.large]),
-    MARA_FINN_DEMO_DATES.filter((date) => date.guestsCanSee).map((date) => [date.title, date.photo.large]),
+    MARA_FINN_DEMO_DATES.filter((date) => date.guestsCanSee).map((date) => [date.title, date.photos[0].large]),
   );
   for (const photo of Object.values(MARA_FINN_DEMO_OWNER_PHOTOS)) {
     assert.ok(existsSync(path.join(root, "public", photo.large)), photo.large);
@@ -217,7 +223,7 @@ test("the photo files pass their check, and a bad set does not", () => {
   const run = (...args: string[]) => spawnSync(process.execPath, [photoScript, ...args], { encoding: "utf8" });
   const good = run();
   assert.equal(good.status, 0, good.stderr);
-  assert.match(good.stdout, /16 files/);
+  assert.match(good.stdout, /28 files/);
 
   const folder = mkdtempSync(path.join(os.tmpdir(), "mara-finn-photos-"));
   try {
@@ -226,8 +232,8 @@ test("the photo files pass their check, and a bad set does not", () => {
     cpSync(path.join(photoFolder, "toast-960.webp"), path.join(folder, "toast-1536.webp"));
     writeFileSync(path.join(folder, "venue-960.webp"), "not a photo");
     writeFileSync(path.join(folder, "extra.webp"), "x");
-    // A readable photo followed by a chunk that takes the set over the limit.
-    const padding = Buffer.alloc(8 + 8 * 1024 * 1024);
+    // A readable photo followed by a chunk that takes it, and the set, over their limits.
+    const padding = Buffer.alloc(8 + 25 * 1024 * 1024);
     padding.write("EXIF", 0, "latin1");
     padding.writeUInt32LE(padding.length - 8, 4);
     writeFileSync(path.join(folder, "dress-960.webp"), padding, { flag: "a" });
@@ -239,8 +245,82 @@ test("the photo files pass their check, and a bad set does not", () => {
     assert.match(bad.stderr, /venue-960\.webp is not a readable WebP/);
     assert.match(bad.stderr, /extra\.webp is not one of the demo photos/);
     assert.match(bad.stderr, /dress-960\.webp carries metadata \(EXIF\)/);
-    assert.match(bad.stderr, /over the 8192 KB limit/);
+    assert.match(bad.stderr, /dress-960\.webp is \d+ KB, over the 1024 KB limit for one photo/);
+    assert.match(bad.stderr, /over the 24576 KB limit/);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
+});
+
+test("some dates have three photos, cover first; the eight covers are the files they always were", () => {
+  assert.deepEqual(
+    MARA_FINN_DEMO_DATES.map((date) => [date.title, date.photos[0].large]),
+    [
+      ["We got engaged", "/demo/mara-finn/engaged-1536.webp"],
+      ["Venue booked", "/demo/mara-finn/venue-1536.webp"],
+      ["Save the dates posted", "/demo/mara-finn/save-the-dates-1536.webp"],
+      ["The dress", "/demo/mara-finn/dress-1536.webp"],
+      ["Invitations sent", "/demo/mara-finn/invitations-1536.webp"],
+      ["Cake tasting", "/demo/mara-finn/cake-1536.webp"],
+      ["Rehearsal dinner", "/demo/mara-finn/toast-1536.webp"],
+      ["The wedding day", "/demo/mara-finn/wedding-day-1536.webp"],
+    ],
+  );
+  assert.deepEqual(MARA_FINN_DEMO_DATES.map((date) => date.photos.length), [3, 1, 1, 1, 3, 1, 1, 3]);
+  assert.deepEqual(
+    MARA_FINN_DEMO_DATES.find((date) => date.title === "The wedding day")!.photos.map((photo) => photo.small),
+    ["/demo/mara-finn/wedding-day-960.webp", "/demo/mara-finn/wedding-day-a-960.webp", "/demo/mara-finn/wedding-day-c-960.webp"],
+  );
+  const every = MARA_FINN_DEMO_DATES.flatMap((date) => date.photos);
+  for (const photo of every) {
+    assert.ok(photo.alt.trim().length > 0 && !/[!]/.test(photo.alt), photo.large);
+    assert.ok(existsSync(path.join(root, "public", photo.large)), photo.large);
+    assert.ok(existsSync(path.join(root, "public", photo.small)), photo.small);
+  }
+  assert.equal(new Set(every.map((photo) => photo.large)).size, every.length, "no photo twice");
+  assert.deepEqual(maraFinnDemoOwnerPhotos(), Object.fromEntries(MARA_FINN_DEMO_DATES.map((date) => [date.nodeId, date.photos])));
+});
+
+test("the guest page's photos leave out every frame of the dress", () => {
+  const dress = MARA_FINN_DEMO_DATES.find((date) => date.title === "The dress")!;
+  for (const review of [null, reviewDayOf("photos-sparse"), reviewDayOf("day-after")]) {
+    const sent = JSON.stringify([maraFinnDemoDto(review), maraFinnDemoGuestPhotos(review)]);
+    for (const photo of dress.photos) {
+      assert.ok(!sent.includes(photo.large) && !sent.includes(photo.small) && !sent.includes(photo.alt), photo.large);
+    }
+    assert.doesNotMatch(sent, /\bdress\b|2026-10-24/i);
+    assert.ok(!(dress.publicId in maraFinnDemoGuestPhotos(review)));
+  }
+});
+
+test("review can read the plan on another day, and with every count of photos from none to three", () => {
+  assert.equal(reviewDayOf(null), null);
+  assert.equal(reviewDayOf(""), null);
+  assert.equal(reviewDayOf("photo-slow"), null, "other review switches are not days");
+  assert.deepEqual(reviewDayOf("day-planning"), { today: "2026-07-16", sparse: false });
+  assert.deepEqual(reviewDayOf("day-wedding"), { today: "2027-09-18", sparse: false });
+  assert.deepEqual(reviewDayOf("day-after"), { today: "2027-09-19", sparse: false });
+  assert.deepEqual(reviewDayOf("day-year-later"), { today: "2028-09-18", sparse: false });
+  assert.deepEqual(reviewDayOf("photos-sparse"), { today: "2026-07-16", sparse: true });
+  assert.deepEqual(reviewDayOf("day-after,photos-sparse"), { today: "2027-09-19", sparse: true });
+
+  assert.deepEqual(MARA_FINN_SPARSE_LENGTHS, [3, 1, 0, 3, 2, 1, 2, 3]);
+  const sparse = maraFinnDemoOwnerPhotos(reviewDayOf("photos-sparse"));
+  // Each date keeps the sparse count where it has that many photos.
+  assert.deepEqual(
+    MARA_FINN_DEMO_DATES.map((date) => sparse[date.nodeId]?.length ?? 0),
+    MARA_FINN_DEMO_DATES.map((date, index) => Math.min(MARA_FINN_SPARSE_LENGTHS[index], date.photos.length)),
+  );
+  assert.ok(Object.values(sparse).every((set) => set.length > 0), "a date with none is left out");
+  assert.ok(new Set(MARA_FINN_DEMO_DATES.map((date) => sparse[date.nodeId]?.length ?? 0)).has(0));
+
+  // The guest page on each day is a valid page, with the dates behind it covered.
+  for (const [say, covered] of [["day-planning", 3], ["day-wedding", 6], ["day-after", 7], ["day-year-later", 7]] as const) {
+    const dto = maraFinnDemoDto(reviewDayOf(say));
+    assert.deepEqual(validateAudienceTimelineDto(JSON.parse(JSON.stringify(dto))), dto, say);
+    assert.equal(dto.today, reviewDayOf(say)!.today);
+    assert.equal(dto.sections.find((section) => section.state === "covered")?.items.length ?? 0, covered, say);
+  }
+  assert.deepEqual(maraFinnDemoDto(), MARA_FINN_DEMO_DTO);
+  assert.deepEqual(maraFinnDemoDto(reviewDayOf("day-planning")), MARA_FINN_DEMO_DTO, "the planning day is the pinned day");
 });

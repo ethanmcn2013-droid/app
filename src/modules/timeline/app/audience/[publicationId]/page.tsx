@@ -66,7 +66,8 @@ export default async function TimelineArtifactStudioPage({
   const link = demo ? { hasWorkingLink: true, endsOn: null } : publication.state !== "published" ? null : await shareLinkEnd(publication.id, publication.timezone);
   const photos = demo
     ? publication.projectSlug === MARA_FINN_DEMO_SLUG ? MARA_FINN_DEMO_GUEST_PHOTOS : {}
-    : Object.fromEntries([...await ownerPhotosForPublication(publication.id)].map(([id, photo]) => [id, drawnPhoto(photo)]));
+    // Each date's cover: this page draws one photo per date.
+    : Object.fromEntries([...await ownerPhotosForPublication(publication.id)].flatMap(([id, set]) => set[0] ? [[id, drawnPhoto(set[0])]] : []));
 
   return (
     <TimelineArtifactStudio

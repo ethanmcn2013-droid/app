@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import {
   activity,
   comments,
@@ -24,6 +24,7 @@ import {
 } from "./db/timeline-schema";
 import { opLog } from "@/server/operational-log";
 import { db } from "./db/timeline-client";
+import { datePhotoSetsAvailable } from "./live-share-schema";
 import { PHOTO_CONTENT_TYPE, deletePhotoFiles, openPhotoFile } from "./photo-files";
 
 type AudienceShareExport = Pick<
@@ -49,7 +50,9 @@ const audienceShareExportColumns = {
   revokedAt: audienceShares.revokedAt,
 };
 
-type DatePhotoExport = typeof timelineDatePhotos.$inferSelect & {
+type DatePhotoRow = typeof timelineDatePhotos.$inferSelect;
+/** Every photo of every date. `slot` and `sortOrder` are there once 0004 has run; before it a date has one photo. */
+type DatePhotoExport = Omit<DatePhotoRow, "slot" | "sortOrder"> & Partial<Pick<DatePhotoRow, "slot" | "sortOrder">> & {
   /** The photo itself, or null when its file could not be read. Then `fileMissing` says so in words. */
   file: { contentType: string; base64: string } | null;
   fileMissing?: string;
@@ -188,6 +191,9 @@ export async function exportForUser(clerkId: string): Promise<
         ])
       : [[], []];
     const liveShare = await hasLiveShareTables(db, "export");
+    // Before 0004 the photo table has no slot or sort order to name.
+    const { slot: _slot, sortOrder: _sortOrder, ...before0004 } = getTableColumns(timelineDatePhotos);
+    const photoColumns = liveShare && (await datePhotoSetsAvailable(db)) ? getTableColumns(timelineDatePhotos) : before0004;
     const [shareLinks, guestNews, photoRows] = liveShare
       ? await Promise.all([
           pubIds.length ? db
@@ -198,10 +204,11 @@ export async function exportForUser(clerkId: string): Promise<
           pubIds.length ? db.select().from(timelineGuestNews)
             .where(inArray(timelineGuestNews.publicationId, pubIds)) : [],
           // Only photos the owner can still see: the others are on their way out.
-          db.select().from(timelineDatePhotos).where(and(
+          // Every photo of a date is its own row, so all three come.
+          db.select(photoColumns).from(timelineDatePhotos).where(and(
             inArray(timelineDatePhotos.workspaceSlug, slugs),
             eq(timelineDatePhotos.state, "ready"),
-          )),
+          )).orderBy(asc(timelineDatePhotos.nodeId), asc(timelineDatePhotos.createdAt), asc(timelineDatePhotos.id)) as Promise<Omit<DatePhotoExport, "file" | "fileMissing">[]>,
         ])
       : [[], [], []];
     const datePhotos: DatePhotoExport[] = [];
