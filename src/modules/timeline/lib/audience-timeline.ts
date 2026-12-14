@@ -135,6 +135,18 @@ function giftedByName(value: unknown, path: string): string {
   return name;
 }
 
+/**
+ * A stored venue name, made fit for `giftedBy`, or null. Trims, and never
+ * shortens: a name that is too long or carries a refused sequence is left off
+ * the page rather than cut into something the venue did not write.
+ */
+export function guestGiftName(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const name = value.trim();
+  if (!name || name.length > GIFTED_BY_MAX || GIFTED_BY_REFUSED.test(name)) return null;
+  return name;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }

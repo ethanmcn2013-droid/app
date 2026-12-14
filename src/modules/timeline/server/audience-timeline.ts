@@ -18,6 +18,7 @@ import { db } from "@/modules/timeline/server/db/timeline-client";
 import { planPageSource, publicationProjectSlug } from "@/modules/timeline/app/audience/project-publications";
 import { withNotesDue } from "@/modules/timeline/components/m4/m4-model";
 import { guestPhotosForPublication } from "./date-photos";
+import { giftedByForSource } from "./gifted-by";
 import { recordDateMoves } from "./guest-news";
 import { forgetStoppedLinks, linkEndDay, mintShare, workingShares } from "./share-link-box";
 import { revokeAudienceSharesInTransaction, unpublishAudiencePublicationInTransaction } from "./audience-revocation";
@@ -776,7 +777,9 @@ export const resolveAudienceTimeline = cache(async (
     if (!rateLimit.allowed) return { kind: "invalid" };
   }
 
-  return resolveAudienceTimelineByDigest(hashAudienceToken(rawToken));
+  // Only the guest page asks for the gift line; the subscriber port below
+  // checks a link is live and has no use for it.
+  return resolveAudienceTimelineByDigest(hashAudienceToken(rawToken), undefined, true);
 });
 
 /** Server-only confirmed-subscriber port. Never returns raw tokens or recipient information. */
@@ -785,7 +788,7 @@ export async function resolveAudienceTimelineDigest(tokenHash: string, publicati
   return resolveAudienceTimelineByDigest(tokenHash, publicationId);
 }
 
-async function resolveAudienceTimelineByDigest(tokenHash: string, expectedPublicationId?: string): Promise<AudienceResolution> {
+async function resolveAudienceTimelineByDigest(tokenHash: string, expectedPublicationId?: string, withGift = false): Promise<AudienceResolution> {
   const [share] = await db
     .select({
       publicationId: audienceShares.publicationId,
@@ -812,6 +815,8 @@ async function resolveAudienceTimelineByDigest(tokenHash: string, expectedPublic
       primaryDate: timelinePublications.primaryDate,
       lastUpdatedAt: timelinePublications.lastUpdatedAt,
       state: timelinePublications.state,
+      // Server only: the Tasks Project to read the gift from. Never on the DTO.
+      sourceWorkspaceId: timelinePublications.sourceWorkspaceId,
     })
     .from(timelinePublications)
     .where(eq(timelinePublications.id, share.publicationId))
@@ -834,6 +839,9 @@ async function resolveAudienceTimelineByDigest(tokenHash: string, expectedPublic
 
   const presentationSettings=await master3Settings.publication(publication.id);
   const photos = await guestPhotosForPublication(publication.id);
+  // Published pages only (the unpublished return is above): the venue's
+  // display name and nothing else, or no key at all.
+  const giftedBy = withGift ? await giftedByForSource(publication.sourceWorkspaceId) : undefined;
   const timezone=validateIanaTimezone(presentationSettings?.presentation?.timezone??publication.timezone);
   const hasPresentation=Boolean(presentationSettings?.presentation)||Object.values(presentationSettings?.items??{}).some(item=>Boolean(item.time));
   const candidate = {
@@ -855,6 +863,7 @@ async function resolveAudienceTimelineByDigest(tokenHash: string, expectedPublic
       : {}),
     lastUpdatedAt: publication.lastUpdatedAt.toISOString(),
     today: calendarDateInTimeZone(new Date(), timezone),
+    ...(giftedBy ? { giftedBy } : {}),
     sections: AUDIENCE_ITEM_STATES.map((state) => ({
       state,
       label: MILESTONE_STATE_LABELS[state],

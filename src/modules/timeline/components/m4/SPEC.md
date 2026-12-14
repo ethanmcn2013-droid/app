@@ -36,7 +36,8 @@ Source: `design-refs/timeline-master-4` (M4-Core, M4-System, m4.css). Master 4 r
 - Foot, right: the lockup, the mark at 16px and "Signal Studio" at 600, 14px. No "Made with". On the shared page it links to the product page; elsewhere it is not a link. A guest's "Updated 15 July" stands quietly before it.
 - Foot, far left: "A gift from Beech Avenue House", only when the page's data names the venue that gave the timeline (`giftedBy`, optional, a name and nothing else; see `audience-timeline.ts`). The owner's own note follows it after a middle dot.
 - Phone: the gift line, then the mark on the next line, with "Updated" at that line's end when Play all has its place beside "Dates".
-- Today only the invented Mara & Finn page carries `giftedBy`. A real gifted page does not yet: naming the venue on a couple's public page is a choice the couple has not been asked about, and two boundary tests hold that nothing identifying the venue reaches a guest.
+- Where the name comes from (founder's call, 14 Dec 2026): on a published page, the server reads the Project's current venue grant (`readCurrentVenueGiftName` in `src/server/db/venue-welcome.ts`: a wedding comp on the Project that has started and not expired or been revoked, whose code carries venue-edition sponsor JSON) and sets `giftedBy` to its `sponsor_name`, trimmed.
+- No grant, an ended one, a name that fails the `giftedBy` rule, or a failed read: no line, and the page renders as normal. Unpublished pages read nothing. Only the display name crosses; the two boundary tests hold that every other sponsor detail stays off. The Mara & Finn demo keeps its own invented venue.
 
 ## The first date
 
