@@ -62,7 +62,7 @@ export function howFar(daysUntil: number): string {
 }
 
 /** Small pictures are cropped this far down, because faces are seldom in the middle. The same as `.print` in the stylesheet. */
-const FOCUS_Y = 0.35;
+const FOCUS_Y = 0.22;
 
 type Box = Readonly<{ left: number; top: number; width: number; height: number }>;
 
