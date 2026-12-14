@@ -16,6 +16,7 @@ import {
 } from "@/modules/timeline/server/db/timeline-schema";
 import { db } from "@/modules/timeline/server/db/timeline-client";
 import { planPageSource, publicationProjectSlug } from "@/modules/timeline/app/audience/project-publications";
+import { withNotesDue } from "@/modules/timeline/components/m4/m4-model";
 import { guestPhotosForPublication } from "./date-photos";
 import { recordDateMoves } from "./guest-news";
 import { forgetStoppedLinks, linkEndDay, mintShare, workingShares } from "./share-link-box";
@@ -869,5 +870,5 @@ async function resolveAudienceTimelineByDigest(tokenHash: string, expectedPublic
         })),
     })).filter((section) => section.items.length > 0),
   };
-  return { kind: "ok", dto: validateAudienceTimelineDto(candidate) };
+  return { kind: "ok", dto: withNotesDue(validateAudienceTimelineDto(candidate)) };
 }

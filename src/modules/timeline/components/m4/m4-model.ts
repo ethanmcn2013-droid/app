@@ -1007,3 +1007,24 @@ export function phoneRows(model: M4Model, showDone: boolean, showMore: boolean):
   }
   return out.map((r) => (r.kind === "more" ? { ...r, text: `Show ${r.count} more ${r.count === 1 ? model.noun.one : model.noun.many}` } : r));
 }
+
+/**
+ * The guest page with only the page notes it shows today. The rest are left
+ * out, so nothing written ahead can be read early in the page's source.
+ * The model decides, so what is sent and what is drawn cannot disagree.
+ */
+export function withNotesDue(dto: AudienceTimelineDto): AudienceTimelineDto {
+  if (!dto.presentation) return dto;
+  const { onDayNote, venueNote, afterNote, ...presentation } = dto.presentation;
+  if (!onDayNote && !venueNote && !afterNote) return dto;
+  const { band, gettingThere } = buildM4Model(dto, { viewer: "guest" });
+  return {
+    ...dto,
+    presentation: {
+      ...presentation,
+      ...(onDayNote && band.kind === "plan" && band.dayNote === onDayNote ? { onDayNote } : {}),
+      ...(venueNote && gettingThere?.travelNote === venueNote ? { venueNote } : {}),
+      ...(afterNote && band.kind === "note" && band.text === afterNote ? { afterNote } : {}),
+    },
+  };
+}
