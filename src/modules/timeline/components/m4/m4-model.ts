@@ -227,6 +227,8 @@ export type M4Options = Readonly<{
 }>;
 
 const DAY = 86_400_000;
+/** A guest's line under "Thank you for following" when the page looks back. It never says the day: the names above it do. */
+export const LOOKING_BACK_LINE = "The dates and photos are here to look back on.";
 const NO_PHOTOS: readonly M4Photo[] = [];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -512,6 +514,8 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
       ? kBefore === 1 ? `The date before ${unitNoun} has passed.` : `All ${kBefore} dates before ${unitNoun} have passed.`
       : kBefore === 1 ? `The ${noun.one} before ${unitNoun} is done.` : `All ${kBefore} ${noun.many} before ${unitNoun} are done.`;
 
+  // A wedding whose day has passed, with a photo of the day this viewer may see (`lookingBack`, below).
+  const looksBack = theWedding && after && !during && finT !== null && Boolean(marks[finalIndex]?.photo);
   let band: M4Model["band"];
   if (N === 0) band = { kind: "none" };
   else if (during) {
@@ -519,7 +523,8 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
   } else if (after) {
     band = day.afterNote
       ? { kind: "note", heading: `From ${dto.label}`, text: day.afterNote }
-      : { kind: "note", heading: isOwner ? "Afterwards" : "Thank you for following", text: completeLine };
+      // Looking back, the names already stand over the day, so a guest is not told it twice.
+      : { kind: "note", heading: isOwner ? "Afterwards" : "Thank you for following", text: !isOwner && looksBack ? LOOKING_BACK_LINE : completeLine };
   } else if (lastDays) {
     band = {
       kind: "plan",
@@ -680,7 +685,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
   const afterWords = [big, unit1, unit2].filter(Boolean).join(" ");
   const marriedAt = theWedding && after && !during && dayPlace && !day.after ? `Married at ${placeName(dayPlace)}` : null;
   const dayMark = finalIndex >= 0 ? marks[finalIndex] : null;
-  const lookingBack = theWedding && after && !during && finT !== null && dayMark?.photo
+  const lookingBack = looksBack && finT !== null && dayMark?.photo
     ? { names: dto.label, line: marriedAt ?? afterWords, date: fLong(finT), photo: dayMark.photo, dateId: dayMark.id }
     : null;
   const closing = { names: dto.label, words: marriedAt && finT !== null ? `${marriedAt}, ${fDMY(finT)}` : afterWords };
@@ -1026,7 +1031,7 @@ export function phoneRows(model: M4Model, showDone: boolean, showMore: boolean):
       const note = !(m.forYou && fyBlock) ? m.note : null;
       // The final's time and place live in the hero and the day card.
       const detail = !m.isFinal && !(m.forYou && fyBlock) ? m.detail : null;
-      out.push({ kind: "row", mark: m, sub: [when, detail, note, photoCountWords(m.photos.length)].filter(Boolean).join(" · ") || null });
+      out.push({ kind: "row", mark: m, sub: subLine([when, detail, note, photoCountWords(m.photos.length)]) });
       continue;
     }
     const prev = out[out.length - 1];
@@ -1034,6 +1039,16 @@ export function phoneRows(model: M4Model, showDone: boolean, showMore: boolean):
     else out.push({ kind: "more", count: 1, text: "" });
   }
   return out.map((r) => (r.kind === "more" ? { ...r, text: `Show ${r.count} more ${r.count === 1 ? model.noun.one : model.noun.many}` } : r));
+}
+
+/**
+ * A row's small line: its parts joined by " · ". A part that ends in one full
+ * stop loses it when another part follows, so a note never reads ". · 3 photos".
+ * The last part is left as it was written.
+ */
+export function subLine(parts: readonly (string | null | undefined | false)[]): string | null {
+  const said = parts.filter((part): part is string => Boolean(part));
+  return said.map((part, index) => (index < said.length - 1 ? part.replace(/(?<!\.)\.$/, "") : part)).join(" · ") || null;
 }
 
 /**

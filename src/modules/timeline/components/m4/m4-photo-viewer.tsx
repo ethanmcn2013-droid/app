@@ -256,6 +256,8 @@ export function PhotoViewer({ photos, openId, onMove, onClose }: {
     <dialog
       ref={dialogRef}
       data-m4-viewer=""
+      // A press on the photo or the dark leaves the keyboard here, in the dialog, so the arrows and Escape go on working.
+      tabIndex={-1}
       aria-labelledby={titleId}
       className={styles.viewer}
       onKeyDown={onKeyDown}
@@ -308,7 +310,7 @@ const LONGEST_TICK_MS = 100;
  * until the large one has been decoded, and only then is it `ready`: the
  * clock for a photo does not start before the photo is there to be seen.
  */
-function Playing({ photo, title, state, under, onReady, onBroken }: { photo: M4Photo; title: string; state: "coming" | "here" | "leaving"; /** The one before, which holds no place of its own. */ under?: boolean; onReady: () => void; onBroken: () => void }) {
+function Playing({ photo, title, state, under, waiting, onReady, onBroken }: { photo: M4Photo; title: string; state: "coming" | "here" | "leaving"; /** The one before, which holds no place of its own. */ under?: boolean; /** It is playing, so a slow photo's wait is counted. */ waiting: boolean; onReady: () => void; onBroken: () => void }) {
   const [small, setSmall] = useState<"coming" | "here" | "broken">("coming");
   const [large, setLarge] = useState<"coming" | "here" | "broken">("coming");
   const told = useRef(false);
@@ -326,14 +328,36 @@ function Playing({ photo, title, state, under, onReady, onBroken }: { photo: M4P
     if (ready) tell.current.onReady(); else tell.current.onBroken();
   }, [large, small]);
   // Slow is not broken: after a fair wait the small one will do, and with nothing at all it is passed over.
+  // Only time spent playing and in sight is counted, so a pause or a hidden tab never moves it on.
+  const waited = useRef(0);
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      if (told.current) return;
-      told.current = true;
-      if (smallHere.current) tell.current.onReady(); else tell.current.onBroken();
-    }, WAIT_MS);
-    return () => window.clearTimeout(timer);
-  }, []);
+    if (!waiting) return;
+    let timer = 0;
+    let since = 0;
+    const stop = () => {
+      if (!timer) return;
+      window.clearTimeout(timer);
+      timer = 0;
+      waited.current += performance.now() - since;
+    };
+    const start = () => {
+      if (timer || told.current || document.hidden) return;
+      since = performance.now();
+      timer = window.setTimeout(() => {
+        timer = 0;
+        if (told.current) return;
+        told.current = true;
+        if (smallHere.current) tell.current.onReady(); else tell.current.onBroken();
+      }, Math.max(0, WAIT_MS - waited.current));
+    };
+    const seen = () => { if (document.hidden) stop(); else start(); };
+    start();
+    document.addEventListener("visibilitychange", seen);
+    return () => {
+      document.removeEventListener("visibilitychange", seen);
+      stop();
+    };
+  }, [waiting]);
 
   const decoded = (el: HTMLImageElement, done: () => void) => { void (el.decode ? el.decode().catch(() => undefined) : Promise.resolve()).then(done); };
   return (
@@ -383,7 +407,7 @@ function PlayIcon({ paused }: { paused: boolean }) {
  * and Escape closes. Out of sight, it waits. Where less motion is asked for
  * it opens paused, nothing fades, and it moves only once Play is pressed.
  */
-export function PlayAllViewer({ timeline, closing, onClose, returnFocusTo }: {
+export function PlayAllViewer({ timeline: given, closing: givenClosing, onClose, returnFocusTo }: {
   timeline: PlayTimeline;
   /** The last card: the names, and the count's own words. */
   closing: Readonly<{ names: string; words: string }>;
@@ -391,6 +415,10 @@ export function PlayAllViewer({ timeline, closing, onClose, returnFocusTo }: {
   /** The control that started it, which has the keyboard again afterwards. */
   returnFocusTo?: HTMLElement | null;
 }) {
+  // What plays is fixed as it starts. A photo added, moved or taken away on the page behind
+  // is in the next playing, never this one, so a step is always a photo that is there.
+  const [timeline] = useState(given);
+  const [closing] = useState(givenClosing);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const lineRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -531,6 +559,8 @@ export function PlayAllViewer({ timeline, closing, onClose, returnFocusTo }: {
       ref={dialogRef}
       data-m4-viewer=""
       data-m4-play={view.status}
+      // A press on the photo leaves the keyboard here, in the dialog, so Space and the arrows go on working.
+      tabIndex={-1}
       aria-label={PLAY_COPY.label}
       className={`${styles.viewer} ${styles.play}`}
       onKeyDown={onKeyDown}
@@ -573,7 +603,7 @@ export function PlayAllViewer({ timeline, closing, onClose, returnFocusTo }: {
             {/* A press on the photo pauses it. Space and the Pause button are the keyboard's way to the same. */}
             <div className={styles.playStage} onClick={() => send({ type: "toggle" })}>
               {before !== null && timeline.steps[before.step] ? (
-                <Playing key={`visit-${before.visit}`} photo={timeline.steps[before.step].photo} title={timeline.moments[timeline.steps[before.step].moment].title} state={shown ? "leaving" : "here"} under onReady={() => undefined} onBroken={() => undefined} />
+                <Playing key={`visit-${before.visit}`} photo={timeline.steps[before.step].photo} title={timeline.moments[timeline.steps[before.step].moment].title} state={shown ? "leaving" : "here"} under waiting={false} onReady={() => undefined} onBroken={() => undefined} />
               ) : null}
               <Playing
                 key={`visit-${visit}`}
@@ -581,6 +611,7 @@ export function PlayAllViewer({ timeline, closing, onClose, returnFocusTo }: {
                 title={moment.title}
                 // The very first has nothing behind it, so its place is held from the start.
                 state={shown || first ? "here" : "coming"}
+                waiting={playing}
                 onReady={() => { ready.current = true; setShown(true); }}
                 // One that will not load is passed over, and nothing stalls.
                 onBroken={() => send({ type: "next" })}

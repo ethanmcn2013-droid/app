@@ -140,6 +140,9 @@ export function playReducer(timeline: PlayTimeline, state: PlayState, action: Pl
   if (last < 0) return state.status === "ended" ? state : { ...state, status: "ended", step: 0, elapsedMs: 0, hiddenPaused: false };
   const ended = (): PlayState => ({ ...state, status: "ended", step: last, elapsedMs: timeline.steps[last].holdMs, hiddenPaused: false });
   const at = (step: number): PlayState => ({ ...state, step, elapsedMs: 0 });
+  // A photo that is not there cannot be played or stepped from: that is the end, and never an error. Replay still starts again.
+  const within = Number.isInteger(state.step) && state.step >= 0 && state.step <= last;
+  if (!within && state.status !== "ended" && action.type !== "replay") return ended();
 
   switch (action.type) {
     case "tick": {

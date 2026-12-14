@@ -34,7 +34,7 @@ test("more than one photo is said in words, and one is not counted", () => {
   assert.equal(altOf({ alt: "Mara laughing at the bar" }, "We got engaged"), "Mara laughing at the bar");
   assert.equal(altOf({}, "We got engaged"), "Photo for We got engaged");
   for (const words of Object.values(PHOTO_COPY)) assert.doesNotMatch(words, /!|milestone|Replace/i, words);
-  assert.deepEqual([PHOTO_COPY.cover, PHOTO_COPY.moveEarlier, PHOTO_COPY.moveLater, PHOTO_COPY.confirm], ["Cover", "Move earlier", "Move later", "Delete this photo for good?"]);
+  assert.deepEqual([PHOTO_COPY.cover, PHOTO_COPY.makeCover, PHOTO_COPY.madeCover, PHOTO_COPY.confirm], ["Cover", "Make cover", "That photo is now the cover.", "Delete this photo for good?"]);
   const drawn = drawnPhotos([{ id: "11111111-1111-4111-8111-111111111111", width: 1200, height: 1600, version: "0123456789abcdef" }, { id: "22222222-2222-4222-8222-222222222222", width: 800, height: 600, version: "fedcba9876543210" }]);
   assert.deepEqual(drawn.map((photo) => photo.id), ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"]);
 });

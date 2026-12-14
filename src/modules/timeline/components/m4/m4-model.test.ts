@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { AUDIENCE_TIMELINE_DTO_VERSION, type AudienceTimelineDto } from "@/modules/timeline/lib/audience-timeline";
 import { countDates } from "@/lib/dates/date-count";
-import { buildM4Model, phoneRows, railFluidPlaces, railLayout, railPlaces, withNotesDue } from "./m4-model";
+import { LOOKING_BACK_LINE, buildM4Model, phoneRows, railFluidPlaces, railLayout, railPlaces, subLine, withNotesDue } from "./m4-model";
 
 type Item = { id: string; title: string; date?: string; state: "now" | "next" | "later" | "covered" };
 
@@ -576,6 +576,47 @@ test("looking back: only a wedding, after its day, with a photo of the day this 
   const nowhere = buildM4Model(withDetails({}, "2026-10-04"), { viewer: "guest", photos });
   assert.equal(nowhere.lookingBack?.line, "Married on 3 October 2026");
   assert.equal(nowhere.closing.words, "Married on 3 October 2026");
+});
+
+test("looking back, a guest's band does not say the day again; without it, nothing changes", () => {
+  const place = { e: { time: "14:00", place: "Beech Avenue House · Ballinvale" } };
+  const photos = { a: [shot("a0")], e: [shot("e0")] };
+  const band = (viewer: "guest" | "owner", given: typeof photos | { a: typeof photos.a }, extra: Partial<AudienceTimelineDto> = {}) => {
+    const m = buildM4Model({ ...withDetails(place, "2026-10-04"), ...extra }, { viewer, photos: given });
+    assert.ok(m.band.kind === "note");
+    return { looking: m.lookingBack !== null, heading: m.band.heading, text: m.band.text, complete: m.completeLine };
+  };
+  // The names stand over "Saturday 3 October 2026" already, so the band adds something else.
+  const back = band("guest", photos);
+  assert.deepEqual([back.looking, back.heading, back.text], [true, "Thank you for following", LOOKING_BACK_LINE]);
+  assert.equal(LOOKING_BACK_LINE, "The dates and photos are here to look back on.");
+  assert.doesNotMatch(back.text, /\d|October|Saturday|!/);
+  // The line itself is unchanged for whoever else reads it.
+  assert.match(back.complete, /was Saturday 3 October 2026\.$/);
+  // No photo of the day: today's page, with the day in the band as before.
+  const bare = band("guest", { a: photos.a });
+  assert.deepEqual([bare.looking, bare.heading, bare.text], [false, "Thank you for following", bare.complete]);
+  assert.match(bare.text, /was Saturday 3 October 2026\.$/);
+  // The owner's band never said the day, and is as it was.
+  const owner = band("owner", photos);
+  assert.deepEqual([owner.looking, owner.heading, owner.text], [true, "Afterwards", owner.complete]);
+  assert.doesNotMatch(owner.text, /October/);
+});
+
+test("a row's small line: a note loses one closing full stop only when something follows it", () => {
+  assert.equal(subLine(["Keep an eye on your post.", "3 photos"]), "Keep an eye on your post · 3 photos");
+  assert.equal(subLine(["2pm · The kitchen", "Bring your appetite.", null]), "2pm · The kitchen · Bring your appetite.");
+  assert.equal(subLine(["In 3 days", null, "Keep an eye on your post.", "2 photos"]), "In 3 days · Keep an eye on your post · 2 photos");
+  // An ellipsis, a question and a stop inside the words are left alone.
+  assert.equal(subLine(["More soon...", "Is it on?", "St. Anne’s", "2 photos"]), "More soon... · Is it on? · St. Anne’s · 2 photos");
+  assert.equal(subLine([null, "", false, undefined]), null);
+  // On the page: a note before the count, in the phone's list.
+  const noted = withDetails({ c: { note: "Keep an eye on your post." } });
+  const rows = phoneRows(buildM4Model(noted, { viewer: "guest", photos: { c: [shot("c0"), shot("c1"), shot("c2")] } }), true, true);
+  const c = rows.find((row) => row.kind === "row" && row.mark.id === "c");
+  assert.ok(c && c.kind === "row" && c.sub?.endsWith("Keep an eye on your post · 3 photos"), JSON.stringify(c));
+  const alone = phoneRows(buildM4Model(noted, { viewer: "guest" }), true, true).find((row) => row.kind === "row" && row.mark.id === "c");
+  assert.ok(alone && alone.kind === "row" && alone.sub?.endsWith("Keep an eye on your post."), JSON.stringify(alone));
 });
 
 test("looking back is a wedding's alone: a launch, a school year and a plain plan are as they were", () => {

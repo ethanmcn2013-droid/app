@@ -14,7 +14,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import type { AudienceTimelineDto } from "@/modules/timeline/lib/audience-timeline";
-import { buildM4Model, fDMY, parseDay, phoneRows, type M4Model, type M4Options } from "./m4-model";
+import { buildM4Model, fDMY, parseDay, phoneRows, subLine, type M4Model, type M4Options } from "./m4-model";
 import { CARD_COPY, type OffTheLine } from "./m4-date-card-model";
 import { Print, Prints } from "./m4-photo";
 import { altOf, photoCountWords } from "./m4-photo-model";
@@ -545,7 +545,7 @@ function Band({ model, onSeeAll, dates, play }: { model: M4Model; onSeeAll: () =
                     {dates?.privateIds.has(r.id) ? <PrivateMark /> : null}
                   </span>
                   {r.detail || r.note || r.photoCount > 1 ? (
-                    <span className={styles.rowNote} style={r.forYou ? { color: "var(--m4-ink)" } : undefined}>{[r.detail, r.note, photoCountWords(r.photoCount)].filter(Boolean).join(" · ")}</span>
+                    <span className={styles.rowNote} style={r.forYou ? { color: "var(--m4-ink)" } : undefined}>{subLine([r.detail, r.note, photoCountWords(r.photoCount)])}</span>
                   ) : null}
                 </span>
                 <span aria-hidden="true" className={`${styles.rowDate} ${shots ? photoStyles.rowEnd : ""}`}>

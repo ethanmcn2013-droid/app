@@ -101,6 +101,8 @@ li:has(> button[aria-expanded="true"]) > .peek { display: none; }
   background: none; color: rgb(255 255 255); touch-action: pinch-zoom; overscroll-behavior: contain; -webkit-user-select: none; user-select: none;
 }
 .viewer[open] { display: grid; place-items: center; }
+/* It can hold the keyboard itself, after a press on the photo. It fills the screen, so it has no ring of its own. */
+.viewer:focus { outline: none; }
 .viewer::backdrop { background: none; }
 .veil { position: absolute; inset: 0; background: rgb(18 17 16); }
 /* The frame has its size before its picture, and the words sit on its left edge. */
@@ -204,17 +206,15 @@ li:has(> button[aria-expanded="true"]) > .peek { display: none; }
 .tileOff { position: absolute; top: 0; right: 0; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: none; color: rgb(255 255 255); cursor: pointer; }
 .tileOff > span { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: rgb(18 17 16 / 0.62); transition: background 0.15s; }
 .tileOff:hover > span { background: rgb(18 17 16 / 0.86); }
-/* Under each, in its middle: the way earlier and the way later, side by side. An end keeps the place of the one it lacks, so the pair stays centred. */
-.tileBar { display: flex; flex-direction: column; align-items: center; }
-.tileMoves { display: flex; justify-content: center; gap: 4px; min-height: 40px; }
-.tileMove, .tileGap { flex: none; width: 36px; height: 40px; }
-.tileMove { display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--m4-ink-2); cursor: pointer; }
-.tileMove > span { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--m4-chip); transition: background 0.15s, color 0.15s; }
-.tileMove:hover { color: var(--m4-ink); }
-.tileMove:hover > span { background: var(--m4-hover); }
-/* The first one's name, under it. */
-.tileCover { margin-top: -2px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--m4-ink-2); }
-.tileMove[aria-disabled="true"], .tileOff[aria-disabled="true"] { cursor: default; opacity: 0.5; }
+/* The first one's name, on the photo: a small dark chip in its bottom left corner, so it reads over any picture. */
+.tileCover { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: 7px; background: rgb(18 17 16 / 0.72); font-size: 12px; line-height: 18px; font-weight: 600; color: rgb(255 255 255); pointer-events: none; }
+/* Picked up, the photo takes its name with it. */
+.print[data-lifted] ~ .tileCover { opacity: 0; }
+/* Under each of the others: "Make cover", in words, across the photo's own width. The cover's space stays empty, so the row is level. */
+.tileBar { display: flex; justify-content: center; min-height: 40px; }
+.tileMake { width: 100%; min-height: 40px; padding: 0 2px; border: 0; border-radius: 10px; background: none; font-family: inherit; font-size: 13px; line-height: 18px; white-space: nowrap; color: var(--m4-ink-2); cursor: pointer; transition: background 0.15s, color 0.15s; }
+.tileMake:hover { background: var(--m4-hover); color: var(--m4-ink); }
+.tileMake[aria-disabled="true"], .tileOff[aria-disabled="true"] { cursor: default; opacity: 0.5; }
 .addTile { flex-direction: column; gap: 6px; aspect-ratio: 1; min-height: 0; padding: 0 6px; border-radius: 12px; font-size: 13px; line-height: 17px; text-align: center; }
 .count { margin: 6px 0 0; padding-left: 2px; font-size: 13px; line-height: 18px; color: var(--m4-ink-2); }
 
@@ -240,12 +240,11 @@ li:has(> button[aria-expanded="true"]) > .peek { display: none; }
   .playWords { padding: 0 20px; }
   .playBar { width: calc(100cqw - 40px); }
   .playWords h2 { font-size: 22px; line-height: 28px; }
-  .tileMoves { gap: 0; min-height: 44px; }
-  .tileMove, .tileGap, .tileOff { width: 44px; height: 44px; }
-  .tileMove > span { width: 32px; height: 32px; }
+  .tileBar, .tileMake { min-height: 44px; }
+  .tileOff { width: 44px; height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dot, .peek, .print, .large, .track > span, .add, .quiet, .round, .shot, .playPaused, .playBtn, .tileMove > span, .tileOff > span { transition: none !important; }
+  .dot, .peek, .print, .large, .track > span, .add, .quiet, .round, .shot, .playPaused, .playBtn, .tileMake, .tileOff > span { transition: none !important; }
   .playWords, .playWords .playNote, .playEnd { animation: none !important; }
 }
 @media (forced-colors: active) {

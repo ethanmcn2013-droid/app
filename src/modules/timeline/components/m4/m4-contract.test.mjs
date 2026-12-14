@@ -216,12 +216,19 @@ test("photos: no service calls in the page's own files, and still under reduced 
   // Replay is ink on white in every state, and the words and controls are the photo's own column.
   assert.match(photoCss, /\.viewer \.playBtnSolid, \.viewer \.playBtnSolid:hover, \.viewer \.playBtnSolid:focus-visible \{[^}]*color: rgb\(18 17 16\)/);
   assert.match(photoCss, /\.playGroup \{[^}]*width: var\(--col\)/); assert.match(photoCss, /\.playBar \{[^}]*width: var\(--col\)/);
-  // The owner's strip: real buttons to move and to take away, the cover named, and nothing replaced.
+  // The owner's strip: the cover named on the photo, "Make cover" in words under the others, a real button to take one away, and nothing replaced.
   const strip = readFileSync(new URL("./m4-photo.tsx", import.meta.url), "utf8");
-  for (const words of ["PHOTO_COPY.cover", "PHOTO_COPY.moveEarlier", "PHOTO_COPY.moveLater", "PHOTO_COPY.confirm", "photo.move(key, by)", "photo.remove(asked.key)"]) assert.ok(strip.includes(words), words);
+  for (const words of ["PHOTO_COPY.cover", "PHOTO_COPY.makeCover", "PHOTO_COPY.confirm", "photo.move(key, -1)", "photo.remove(asked.key)"]) assert.ok(strip.includes(words), words);
   assert.doesNotMatch(strip, /PHOTO_COPY\.replace|Replace/);
-  // Each photo's pair of arrows keeps its two places, so it stays centred under its photo.
-  assert.equal(strip.match(/className=\{styles\.tileGap\}/g)?.length, 2);
+  // No bare arrows, which read as "next photo": the one move is said in words, and the cover's name is a chip on the photo.
+  assert.doesNotMatch(strip, /MoveIcon|tileMove\b|moveEarlier|moveLater/);
+  assert.match(photoCss, /\.tileCover \{[^}]*position: absolute;[^}]*bottom: 6px/);
+  assert.match(photoCss.slice(photoCss.indexOf("@media (max-width: 767px)")), /\.tileBar, \.tileMake \{ min-height: 44px; \}/);
+  // A press on the photo leaves the keyboard in the dialog, and a slow photo's wait is counted only while it plays in sight.
+  assert.equal(viewer.match(/tabIndex=\{-1\}/g)?.length, 2);
+  assert.match(viewer, /if \(timer \|\| told\.current \|\| document\.hidden\) return;/); assert.match(viewer, /waiting=\{playing\}/);
+  // What plays is fixed as it starts.
+  assert.match(viewer, /const \[timeline\] = useState\(given\);/);
   // Only a date's cover lies where the viewer lifts from.
   assert.match(strip, /id=\{index === 0 \? id : undefined\}/);
 });

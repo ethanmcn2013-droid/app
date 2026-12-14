@@ -184,6 +184,33 @@ test("one moment, one photo, and none", () => {
   assert.equal(playReducer(none, initialPlayState(false), { type: "tick", ms: 16 }).status, "ended");
 });
 
+test("a step that is not there is the end, never an error: the photos changed under a playing", () => {
+  const long = playTimeline([moment("a", 3), moment("b", 3)]);
+  const short = playTimeline([moment("a", 1), moment("b", 1)]);
+  const every: readonly PlayAction[] = [{ type: "tick", ms: 16 }, { type: "tick", ms: 99_999 }, { type: "toggle" }, { type: "play" }, { type: "pause" }, { type: "next" }, { type: "previous" }, { type: "nextMoment" }, { type: "hidden" }, { type: "visible" }];
+  // Playing or paused on the fifth photo of a line that now has two.
+  for (const status of ["playing", "paused"] as const) {
+    const lost: PlayState = { ...run(long, initialPlayState(false), [{ type: "next" }, { type: "next" }, { type: "next" }, { type: "next" }]), status };
+    assert.equal(lost.step, 4);
+    for (const action of every) {
+      const next = playReducer(short, lost, action);
+      assert.deepEqual([next.status, next.step, next.elapsedMs, next.hiddenPaused], ["ended", 1, short.steps[1].holdMs, false], `${status} ${action.type}`);
+      assert.deepEqual(segmentFills(short, next.step, next.elapsedMs), [1, 1]);
+    }
+    // Replay still starts again, on a photo that is there.
+    assert.deepEqual(playReducer(short, lost, { type: "replay" }), initialPlayState(false));
+  }
+  // A step below the first, or one that is not a whole number, is no photo either.
+  for (const step of [-1, 0.5, Number.NaN]) assert.equal(playReducer(short, { ...initialPlayState(false), step }, { type: "tick", ms: 16 }).status, "ended", String(step));
+  // Ended on the longer line: it stays ended, back is the last photo that is there, and Replay starts again.
+  const over: PlayState = { ...initialPlayState(false), status: "ended", step: 5, elapsedMs: 4000 };
+  for (const action of [{ type: "tick", ms: 16 }, { type: "toggle" }, { type: "next" }, { type: "nextMoment" }] as const) assert.equal(playReducer(short, over, action), over);
+  assert.deepEqual(playReducer(short, over, { type: "previous" }), { ...over, status: "paused", step: 1, elapsedMs: 0 });
+  assert.deepEqual(playReducer(short, over, { type: "replay" }), initialPlayState(false));
+  // A step that is there is untouched by any of this.
+  assert.deepEqual(run(short, initialPlayState(false), [{ type: "tick", ms: 100 }]), { ...initialPlayState(false), elapsedMs: 100 });
+});
+
 test("the words: plain, sentence case, dates and moments, never milestones", () => {
   assert.equal(PLAY_COPY.playAll(8), "Play all 8 moments");
   assert.equal(PLAY_COPY.guestView, "Play guest view");

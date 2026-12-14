@@ -123,8 +123,9 @@ function PictureIcon() {
 /**
  * The photos at the head of the owner's card. None: a place to add one. One:
  * the picture itself, as large as the card allows. Two or three: a strip in
- * their order, the cover first, each with its way earlier or later and its
- * own way off, and the place the next one goes while there is room.
+ * their order, the cover first and named on the photo itself, "Make cover"
+ * under each of the others, each with its own way off, and the place the next
+ * one goes while there is room.
  *
  * One thing happens to a date's photos at a time, so while one is being
  * added, moved or deleted the other buttons wait. A photo that does not save
@@ -156,15 +157,14 @@ export function CardPhoto({ id, title, when, detail, photo }: { id: string; titl
   useEffect(() => {
     if (asking) boxRef.current?.querySelector<HTMLElement>("[data-keep-photo]")?.focus({ preventScroll: true });
   }, [asking]);
-  // A photo that moves takes the keyboard with it: the same button if it still has one, else its other.
-  const moved = useRef<Readonly<{ key: string; by: -1 | 1 }> | null>(null);
+  // A photo that moves takes the keyboard with it: to the photo itself once it is the cover, or back to its button if it is not.
+  const moved = useRef<string | null>(null);
   const order = photos.map((one) => one.key).join("|");
   useLayoutEffect(() => {
-    const went = moved.current;
-    if (!went) return;
-    moved.current = null;
-    const tile = boxRef.current?.querySelector<HTMLElement>(`[data-photo-key="${CSS.escape(went.key)}"]`);
-    (tile?.querySelector<HTMLElement>(`[data-move="${went.by}"]`) ?? tile?.querySelector<HTMLElement>("[data-move]") ?? tile?.querySelector<HTMLElement>("button"))?.focus({ preventScroll: true });
+    const key = moved.current;
+    if (!key) return;
+    const tile = boxRef.current?.querySelector<HTMLElement>(`[data-photo-key="${CSS.escape(key)}"]`);
+    (tile?.querySelector<HTMLElement>("[data-make-cover]") ?? tile?.querySelector<HTMLElement>("button"))?.focus({ preventScroll: true });
   }, [order]);
 
   if (photos.length === 0 && !photo.canAdd) return null;
@@ -180,10 +180,14 @@ export function CardPhoto({ id, title, when, detail, photo }: { id: string; titl
     event.preventDefault();
     keep();
   };
-  const move = (key: string, by: -1 | 1) => {
-    if (busy) return;
-    moved.current = { key, by };
-    void photo.move(key, by).then((ok) => { if (ok) setSaid(by < 0 ? PHOTO_COPY.movedEarlier : PHOTO_COPY.movedLater); });
+  /** To the front, one place at a time: each place is saved, and one that does not save stops it there and says so. */
+  const makeCover = async (key: string, places: number) => {
+    if (busy || places < 1) return;
+    moved.current = key;
+    let ok = true;
+    for (let n = 0; ok && n < places; n += 1) ok = await photo.move(key, -1);
+    moved.current = null;
+    if (ok) setSaid(PHOTO_COPY.madeCover);
   };
   const frames = framesOf({ id, title, when, detail }, photos);
   const frameId = (index: number) => (index === 0 ? id : `${id}/${index}`);
@@ -219,24 +223,22 @@ export function CardPhoto({ id, title, when, detail, photo }: { id: string; titl
               <li key={each.key} data-photo-key={each.key} data-state={each.state} data-asked={asking === each.key ? "" : undefined}>
                 <button type="button" className={`${styles.picture} ${styles.tile}`} aria-label={`Open photo ${index + 1} of ${photos.length} for ${title}${index === 0 ? ", the cover" : ""}`} aria-haspopup="dialog" onClick={() => setLargeId(frameId(index))}>
                   <Print key={each.small} id={index === 0 ? id : undefined} photo={each} instead={<span className={styles.missing} />} />
+                  {/* The first one's name, on the photo itself. */}
+                  {index === 0 ? <span className={styles.tileCover} aria-hidden="true">{PHOTO_COPY.cover}</span> : null}
                 </button>
                 {photo.canRemove && settled ? (
                   <button type="button" className={styles.tileOff} data-remove-photo={each.key} aria-label={`${PHOTO_COPY.remove} ${index + 1}`} aria-disabled={busy ? true : undefined} onClick={() => { if (!busy) setAsking(each.key); }}>
                     <span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12" /><path d="M18 6L6 18" /></svg></span>
                   </button>
                 ) : null}
-                {/* This photo's own two ways to move, under its middle; then, under the first, its name. */}
-                <div className={styles.tileBar}>
-                  <span className={styles.tileMoves}>
-                    {moves && at > 0 ? (
-                      <button type="button" className={styles.tileMove} data-move="-1" aria-label={`${PHOTO_COPY.moveEarlier}: photo ${index + 1}`} title={PHOTO_COPY.moveEarlier} aria-disabled={busy ? true : undefined} onClick={() => move(each.key, -1)}><span><MoveIcon back /></span></button>
-                    ) : <span className={styles.tileGap} aria-hidden="true" />}
-                    {moves && at > -1 && at < saved.length - 1 ? (
-                      <button type="button" className={styles.tileMove} data-move="1" aria-label={`${PHOTO_COPY.moveLater}: photo ${index + 1}`} title={PHOTO_COPY.moveLater} aria-disabled={busy ? true : undefined} onClick={() => move(each.key, 1)}><span><MoveIcon /></span></button>
-                    ) : <span className={styles.tileGap} aria-hidden="true" />}
-                  </span>
-                  {index === 0 ? <span className={styles.tileCover}>{PHOTO_COPY.cover}</span> : null}
-                </div>
+                {/* Under each of the others, the one move there is: to the front. The cover keeps the same space, empty. */}
+                {moves ? (
+                  <div className={styles.tileBar}>
+                    {at > 0 ? (
+                      <button type="button" className={styles.tileMake} data-make-cover="" aria-label={`${PHOTO_COPY.makeCover}: photo ${index + 1}`} aria-disabled={busy ? true : undefined} onClick={() => void makeCover(each.key, at)}>{PHOTO_COPY.makeCover}</button>
+                    ) : null}
+                  </div>
+                ) : null}
               </li>
             );
           })}
@@ -282,8 +284,4 @@ export function CardPhoto({ id, title, when, detail, photo }: { id: string; titl
       {largeId && frames.some((frame) => frame.id === largeId) ? <PhotoViewer photos={frames} openId={largeId} onMove={frames.length > 1 ? setLargeId : undefined} onClose={() => setLargeId(null)} /> : null}
     </div>
   );
-}
-
-function MoveIcon({ back }: { back?: boolean }) {
-  return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d={back ? "M11 6l-6 6 6 6" : "M13 6l6 6-6 6"} /></svg>;
 }
