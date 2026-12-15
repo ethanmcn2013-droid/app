@@ -1,0 +1,1495 @@
+/* Guests (design pass, 14 Dec 2026). Shared pieces live in suite.module.css. */
+
+/* ── Adding people ────────────────────────────────────────────────────── */
+
+.addWrap {
+  position: relative;
+}
+
+.addPop {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  width: min(440px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid var(--v3-border);
+  border-radius: var(--v3-radius-xl);
+  background: var(--v3-surface);
+  box-shadow: var(--v3-shadow-pop);
+  animation: pop-in 160ms var(--v3-ease);
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.quickAdd {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.quickAdd > label {
+  flex: 1;
+  min-width: 0;
+}
+
+.quickAdd > button {
+  min-height: 40px;
+}
+
+.hint {
+  margin-top: 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--v3-text-3);
+}
+
+.firstWide {
+  width: 100%;
+}
+
+.paste {
+  min-height: 132px;
+  resize: vertical;
+  font-family: inherit;
+  line-height: 1.5;
+}
+
+.pasteFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--v3-text-3);
+}
+
+.exampleRow,
+.addedRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 60px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--v3-border);
+}
+
+.exampleRow {
+  opacity: 0.55;
+}
+
+.addedRow {
+  animation: row-in 220ms var(--v3-ease);
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.placesLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--v3-text-2);
+}
+
+.placesInput {
+  width: 76px;
+  min-height: 36px;
+  padding: 4px 10px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── List ─────────────────────────────────────────────────────────────── */
+
+.houseRow {
+  grid-template-columns: minmax(170px, 1.1fr) minmax(0, 1.7fr) minmax(150px, 1fr) minmax(120px, 0.9fr) 16px;
+}
+
+.houseName {
+  display: block;
+  min-width: 0;
+}
+
+.houseName > span {
+  display: block;
+}
+
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  min-width: 0;
+  font-size: 14px;
+}
+
+.name[data-rsvp="awaiting"] {
+  color: var(--v3-text-3);
+}
+
+.name[data-rsvp="not_attending"] {
+  color: var(--v3-text-3);
+  text-decoration: line-through;
+  text-decoration-color: var(--v3-border-strong);
+}
+
+.state {
+  min-width: 0;
+}
+
+.state > span {
+  white-space: normal;
+}
+
+.step {
+  font-size: 13px;
+  color: var(--v3-text-3);
+}
+
+.stepDo {
+  font-weight: 550;
+  color: var(--v3-accent-text);
+}
+
+.chev {
+  color: var(--v3-text-3);
+  opacity: 0;
+  transition: opacity 140ms var(--v3-ease);
+}
+
+.houseRow:hover .chev,
+.houseRow:focus-visible .chev,
+.houseRow[aria-expanded="true"] .chev {
+  opacity: 1;
+}
+
+.noMatch,
+.allIn {
+  padding: 40px 12px;
+  font-size: 14.5px;
+  color: var(--v3-text-2);
+}
+
+/* With the panel open, or on a narrow screen, a row keeps what matters. */
+@container suite (max-width: 1100px) {
+  .houseRow {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 16px;
+    row-gap: 4px;
+  }
+
+  .names {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: 13px;
+  }
+
+  .state {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .step {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .chev {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+}
+
+@container suite (max-width: 560px) {
+  .houseRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 4px;
+    padding: 12px 4px;
+  }
+
+  .houseName {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .state {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    max-width: 150px;
+    padding-top: 2px;
+    text-align: right;
+  }
+
+  .names {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    font-size: 14px;
+  }
+
+  .step {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+
+  .step:not(:has(.stepDo)),
+  .chev {
+    display: none;
+  }
+}
+
+/* ── Household panel ──────────────────────────────────────────────────── */
+
+.panelTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.summary {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--v3-text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.summary strong {
+  font-weight: 600;
+  color: var(--v3-text);
+}
+
+.people {
+  margin-top: 12px;
+  border-top: 1px solid var(--v3-border);
+}
+
+.person {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--v3-border);
+}
+
+.personTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.personName {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 14.5px;
+  font-weight: 550;
+}
+
+.plusOne {
+  min-height: 34px;
+  padding: 4px 10px;
+  font-size: 14px;
+}
+
+.personMore {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  animation: row-in 180ms var(--v3-ease);
+}
+
+.personMore > select {
+  flex: none;
+  max-width: 46%;
+}
+
+.dietary {
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: 13.5px;
+}
+
+.saved {
+  min-height: 20px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--v3-text-3);
+}
+
+.linkActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 0 0 -10px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 16px;
+  font-size: 13.5px;
+}
+
+.facts dt {
+  color: var(--v3-text-3);
+}
+
+.facts dd {
+  overflow-wrap: anywhere;
+  color: var(--v3-text-2);
+}
+
+/* ── Replies ──────────────────────────────────────────────────────────── */
+
+.repliesHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.sectionTitle {
+  font-size: 20px;
+  line-height: 1.25;
+  font-weight: 640;
+  letter-spacing: -0.015em;
+}
+
+.sectionSub {
+  max-width: 62ch;
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--v3-text-2);
+}
+
+.chaseRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) 110px minmax(120px, 0.8fr) 290px;
+  align-items: center;
+  gap: 16px;
+  min-height: 64px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--v3-border);
+  transition: background-color 140ms var(--v3-ease);
+}
+
+.chaseRow:hover {
+  background: var(--v3-hover);
+}
+
+.chaseRow[data-current="true"] {
+  background: var(--v3-row-selected);
+}
+
+.chaseName {
+  display: block;
+  min-width: 0;
+  padding: 4px 0;
+  border-radius: 6px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chaseName > span {
+  display: block;
+}
+
+.chaseName:focus-visible {
+  outline: 2px solid var(--v3-accent);
+  outline-offset: 2px;
+}
+
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--v3-text-2);
+}
+
+.reminded {
+  font-size: 13px;
+  color: var(--v3-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.rowActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.linkNote {
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 28px;
+}
+
+@container suite (max-width: 900px) {
+  .chaseRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 6px;
+    padding: 12px 4px;
+  }
+
+  .who {
+    justify-self: end;
+  }
+
+  .reminded {
+    grid-column: 1;
+  }
+
+  .rowActions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+
+  .linkNote {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* ── Numbers ──────────────────────────────────────────────────────────── */
+
+.numbers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 40px;
+  align-items: start;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--v3-border);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table th:first-child {
+  text-align: left;
+}
+
+.table thead th {
+  padding-top: 0;
+  padding-bottom: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--v3-text-3);
+}
+
+.table tbody th {
+  font-size: 14.5px;
+  font-weight: 550;
+}
+
+.table tbody td {
+  font-size: 22px;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+}
+
+.table tbody td:last-child {
+  color: var(--v3-text);
+}
+
+.of {
+  margin-left: 2px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--v3-text-3);
+}
+
+.totalRow th,
+.totalRow td {
+  border-bottom: 0;
+  color: var(--v3-text-2);
+}
+
+.tableNote {
+  max-width: 62ch;
+  margin: 10px 12px 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--v3-text-3);
+}
+
+.tableNote strong {
+  font-weight: 600;
+  color: var(--v3-warning-text);
+}
+
+.numbers .placesLine {
+  margin: 0 12px;
+}
+
+.twoUp {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  margin-top: 36px;
+  padding: 0 12px;
+}
+
+.blockHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+  margin-bottom: 8px;
+}
+
+.blockTitle {
+  font-size: 15px;
+  font-weight: 620;
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--v3-text-2);
+  cursor: pointer;
+}
+
+.switch input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--v3-accent);
+}
+
+.kv li,
+.dietList li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--v3-border);
+  font-size: 14px;
+}
+
+.kv b {
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
+}
+
+.kvWarn {
+  color: var(--v3-warning-text);
+}
+
+.kv + button {
+  margin-top: 10px;
+  font-size: 13.5px;
+}
+
+.dietList span {
+  color: var(--v3-text-2);
+  text-align: right;
+}
+
+.quiet {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--v3-text-3);
+}
+
+.share {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid var(--v3-border);
+  border-radius: var(--v3-radius-xl);
+  background: var(--v3-surface);
+}
+
+.checks {
+  display: grid;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--v3-text-2);
+}
+
+.checks li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.checks svg {
+  flex: none;
+  color: var(--v3-success-text);
+}
+
+.checks li[data-off="true"] svg {
+  color: var(--v3-text-3);
+}
+
+@container suite (max-width: 900px) {
+  .numbers {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .twoUp {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
+  }
+
+  .table th,
+  .table td {
+    padding: 12px 6px;
+  }
+
+  .table tbody td {
+    font-size: 19px;
+  }
+
+  .of {
+    display: block;
+    margin: 0;
+    font-size: 12px;
+  }
+
+  .tableNote,
+  .numbers .placesLine {
+    margin-left: 6px;
+    margin-right: 6px;
+  }
+}
+
+/* ── Venue and caterer list ───────────────────────────────────────────── */
+
+
+
+
+.venueTable th,
+.venueTable td {
+  padding: 9px 12px;
+  text-align: left;
+  white-space: normal;
+}
+
+.venueTable tbody td {
+  font-size: 13.5px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--v3-text-2);
+}
+
+.venueTable tbody th {
+  font-size: 13.5px;
+}
+
+
+/* ── What a guest sees. Their page, so calmer and larger than the app. ── */
+
+
+
+.replyPage {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 32px 28px 28px;
+}
+
+.replyEyebrow {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--v3-accent-text);
+}
+
+.replyTitle {
+  margin-top: 6px;
+  font-size: 30px;
+  line-height: 1.1;
+  font-weight: 640;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.replyBody {
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--v3-text-2);
+}
+
+.replyPeople {
+  margin: 24px 0 20px;
+  border-top: 1px solid var(--v3-border);
+}
+
+.replyPeople li {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--v3-border);
+}
+
+.replyRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.replyRow > input {
+  flex: 1 1 160px;
+  width: auto;
+}
+
+.replyName {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.replyRow button {
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+.replyMore {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  animation: row-in 180ms var(--v3-ease);
+}
+
+.replyMore select {
+  height: 40px;
+}
+
+.replyNote {
+  min-height: 72px;
+  resize: vertical;
+  font-family: inherit;
+}
+
+.replySend {
+  width: 100%;
+  min-height: 46px;
+  font-size: 15px;
+}
+
+.replyFine {
+  font-size: 12.5px;
+  text-align: center;
+  color: var(--v3-text-3);
+}
+
+.replyThanks {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 36px 0 20px;
+  text-align: center;
+}
+
+.replyThanks button {
+  margin-top: 20px;
+}
+
+.replyTick {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 10px;
+  border-radius: 999px;
+  background: var(--v3-success-soft);
+  color: var(--v3-success-text);
+  animation: tick-in 320ms var(--v3-ease);
+}
+
+@keyframes tick-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+@media (max-width: 640px) {
+  .personMore {
+    flex-direction: column;
+  }
+
+  .personMore > select {
+    max-width: none;
+  }
+
+  .quickAdd > button,
+  .rowActions button {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .addPop,
+  .addedRow,
+  .personMore,
+  .replyMore,
+  .replyTick {
+    animation: none;
+  }
+}
+
+/* Review fixes, 14 Dec 2026 */
+
+/* With the panel open the list is narrow: the group filter steps aside. */
+@container suite (min-width: 861px) {
+  .hideWhenOpen {
+    display: none;
+  }
+}
+
+/* The guest's page on a phone: answers always sit under the name. */
+@media (max-width: 640px) {
+  .replyRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .replyRow > span[role="group"] {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .replyRow button {
+    min-height: 44px;
+  }
+
+  .replyPage {
+    padding: 24px 18px 20px;
+  }
+}
+
+/* Round one, 14 Dec 2026: trust, phone, access */
+
+.venueLine {
+  max-width: 62ch;
+  margin: 0 12px 22px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--v3-text-2);
+}
+
+.venueLine strong {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 640;
+  letter-spacing: -0.015em;
+  color: var(--v3-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.houseRow[aria-expanded="true"] .name[data-rsvp="awaiting"],
+.houseRow[aria-expanded="true"] .name[data-rsvp="not_attending"],
+.houseRow[aria-expanded="true"] .step {
+  color: var(--v3-text-2);
+}
+
+@container suite (max-width: 900px) {
+  .venueLine {
+    margin-left: 6px;
+    margin-right: 6px;
+  }
+
+  /* All four columns fit a phone: labels may wrap, numbers never clip. */
+  .table th,
+  .table td {
+    white-space: normal;
+  }
+
+  .table td {
+    white-space: nowrap;
+  }
+
+  .table thead th {
+    font-size: 12px;
+    vertical-align: bottom;
+  }
+
+  .tableWrap {
+    overflow-x: visible;
+  }
+
+  .blockHead {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 640px) {
+  /* The add box opens under its button and stays on screen. */
+  .addPop {
+    left: 0;
+    right: auto;
+    width: calc(100vw - 32px);
+  }
+
+  .linkActions button,
+  .chaseName {
+    min-height: 44px;
+  }
+
+  .placesInput,
+  .dietary,
+  .plusOne {
+    min-height: 44px;
+  }
+
+  .switch {
+    min-height: 44px;
+  }
+}
+
+/* Round two, 14 Dec 2026 */
+
+.filterRow {
+  display: contents;
+}
+
+.saved:empty {
+  display: none;
+}
+
+.saved {
+  margin: 0 0 12px;
+}
+
+.replyFoot {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column-reverse;
+  gap: 8px;
+}
+
+.footNote {
+  margin-right: auto;
+  font-size: 12.5px;
+  color: var(--v3-text-3);
+}
+
+.sheetBasis {
+  margin: 0 2px 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--v3-text-2);
+  text-wrap: pretty;
+}
+
+@media (max-width: 640px) {
+  /* Search on its own line, then one row of filters that scrolls sideways. */
+  .filterRow {
+    display: flex;
+    flex: 1 1 100%;
+    gap: 8px;
+    margin: 0 -16px;
+    padding: 0 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    /* The fade at the right edge says there is more to scroll to. */
+    mask-image: linear-gradient(90deg, #000 86%, transparent);
+  }
+
+  .filterRow > * {
+    flex: none;
+  }
+}
+
+/* Round three, 14 Dec 2026: what a guest sees is an invitation, on the same
+   ivory paper and serif as the Classic table sign. Its colours are the
+   paper's own, not the app's, so the page looks the same in either theme. */
+
+.replyPage {
+  --paper: #ffffff;
+  --ink: #30332c;
+  --soft: #666b5a;
+  --rule: #6f7a55;
+  --v3-text: var(--ink);
+  --v3-text-2: #474b40;
+  --v3-text-3: var(--soft);
+  --v3-border: #e2e6d9;
+  --v3-border-strong: #cdd3c0;
+  --v3-control-border: #aab39a;
+  --v3-surface: #ffffff;
+  --v3-sunken: #f3f5ee;
+  --v3-fill: #eef1e6;
+  --v3-hover: #e6eadc;
+  --v3-accent: var(--ink);
+  --v3-accent-text: var(--ink);
+  --v3-on-accent: var(--paper);
+  --v3-success-soft: #dfe8d6;
+  --v3-success-text: #2f5131;
+  position: relative;
+  overflow: visible;
+  padding: 36px 28px 0;
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.replyPage > :not([data-sprig]) {
+  position: relative;
+}
+
+.replyHead {
+  text-align: center;
+}
+
+.replyEyebrow,
+.replyAsk {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+
+.replyTitle {
+  margin-top: 10px;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  font-size: 40px;
+  line-height: 1.05;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.replyTitle i {
+  font-style: italic;
+  color: var(--rule);
+}
+
+.replyRule {
+  display: block;
+  width: 44px;
+  height: 1px;
+  margin: 18px auto 16px;
+  background: var(--rule);
+}
+
+.replyWhen {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  font-size: 19px;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.replyWhere {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--v3-text-2);
+  text-wrap: balance;
+}
+
+.replyAsk {
+  margin-top: 18px;
+}
+
+.replyPeople {
+  margin: 24px 0 20px;
+}
+
+.replyName {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  font-size: 19px;
+  font-weight: 400;
+}
+
+.replyPage .replyRow button {
+  min-height: 44px;
+}
+
+.replyFoot {
+  position: sticky;
+  bottom: 0;
+  flex-direction: column;
+  margin: 20px -28px 0;
+  padding: 14px 28px 18px;
+  border-top: 1px solid var(--v3-border);
+  border-radius: 0 0 14px 14px;
+  background: var(--paper);
+}
+
+.replySend {
+  min-height: 48px;
+  border-radius: 999px;
+  letter-spacing: 0.01em;
+}
+
+.replyThanks {
+  gap: 0;
+  padding: 20px 0 40px;
+  animation: thanks-in 420ms var(--v3-ease);
+}
+
+.replyThanksLine {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  font-size: 22px;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.replyThanks .replyBody {
+  max-width: 320px;
+  margin-top: 10px;
+}
+
+.replyBack {
+  margin-top: 24px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--v3-control-border);
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 560;
+  color: var(--ink);
+}
+
+.replyBack:hover {
+  background: var(--v3-hover);
+}
+
+@keyframes thanks-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .replyThanks {
+    animation: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .replyPage {
+    padding: 28px 20px 0;
+  }
+
+  .replyFoot {
+    margin: 20px -20px 0;
+    padding: 14px 20px 18px;
+  }
+
+  .replyTitle {
+    font-size: 34px;
+  }
+}
+
+/* Round four */
+
+.replyFoot {
+  /* Flush with the foot of the dialog, so nothing shows under Send reply. */
+  bottom: -20px;
+}
+
+.replyWhere span {
+  display: block;
+}
+
+.replyTitle i {
+  color: #6f7a55;
+}
+
+.replyRule {
+  background: #6f7a55;
+}
+
+.blockTitle {
+  font-size: 16px;
+  font-weight: 640;
+}
+
+.venueLine strong {
+  font-size: 20px;
+}
+
+@media (max-width: 640px) {
+  .replyFoot {
+    bottom: calc(-24px - env(safe-area-inset-bottom));
+  }
+}
+
+/* Round five: phone filters wrap onto full rows so nothing runs off the edge. */
+@media (max-width: 640px) {
+  .filterRow {
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    mask-image: none;
+  }
+
+  /* One row: who is invited to what, then the reply filter. Groups are found by search on a phone. */
+  .filterRow {
+    flex-wrap: nowrap;
+  }
+
+  .filterRow > :first-child {
+    flex: none;
+  }
+
+  .filterRow {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .filterRow > select {
+    flex: 1 1 0;
+    width: 0;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .filterRow > select:last-child {
+    display: none;
+  }
+
+  .table thead th {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+}
+
+/* Round six: the venue list is a document, on the same paper as the other copies. */
+
+.sheet {
+  --paper: #ffffff;
+  --ink: #30332c;
+  --soft: #666b5a;
+  --rule: #6f7a55;
+  --v3-text: var(--ink);
+  --v3-text-2: #474b40;
+  --v3-text-3: var(--soft);
+  --v3-border: #e2e6d9;
+  margin: 4px 0 0;
+  padding: 72px 40px 156px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.sheetNames,
+.sheetWhen,
+.sheet .sheetBasis,
+.sheetNeeds li,
+.sheet .venueTable tbody {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+}
+
+.sheetHead {
+  text-align: center;
+}
+
+.sheetEyebrow,
+.sheetNeeds h3,
+.sheet .venueTable thead th {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+
+.sheetNames {
+  margin-top: 10px;
+  font-size: 36px;
+  line-height: 1.05;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.sheetNames span {
+  font-style: italic;
+  color: var(--rule);
+}
+
+.sheetRule {
+  display: block;
+  width: 44px;
+  height: 1px;
+  margin: 16px auto 14px;
+  background: var(--rule);
+}
+
+.sheetWhen {
+  font-size: 17px;
+}
+
+.sheet .sheetBasis {
+  margin: 26px 0 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+.sheetNeeds {
+  margin-top: 22px;
+  padding: 14px 0 4px;
+  border-top: 1px solid var(--rule);
+}
+
+.sheetNeeds ul {
+  margin-top: 8px;
+}
+
+.sheetNeeds li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  padding: 5px 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.sheetNeeds strong {
+  min-width: 190px;
+  font-weight: 600;
+}
+
+.sheet .venueTable {
+  margin-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+
+.sheet .venueTable th,
+.sheet .venueTable td {
+  padding: 8px 0;
+  padding-right: 14px;
+  border-bottom-color: var(--v3-border);
+}
+
+.sheet .venueTable tbody th,
+.sheet .venueTable tbody td {
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--ink);
+}
+
+.sheet .venueTable tbody th {
+  font-weight: 600;
+}
+
+/* The totals row is the answer, so it reads at full strength. */
+.totalRow th,
+.totalRow td {
+  border-top: 1px solid var(--v3-border-strong);
+  color: var(--v3-text);
+}
+
+.headPreview {
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .sheet {
+    padding: 28px 20px 24px;
+  }
+
+  .sheetNames {
+    font-size: 30px;
+  }
+
+  .sheetNeeds strong {
+    min-width: 100%;
+  }
+
+  .headPreview {
+    display: none;
+  }
+}
+
+/* The header keeps to one line: the preview button gives way on narrower screens (it is also on Replies). */
+@media (max-width: 1400px) {
+  .headPreview {
+    display: none;
+  }
+}
+
+/* The venue list on a phone: each guest is two lines, so nothing runs off the paper. */
+@media (max-width: 640px) {
+  .sheet .venueTable thead {
+    display: none;
+  }
+
+  .sheet .venueTable tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--v3-border);
+  }
+
+  .sheet .venueTable tbody th,
+  .sheet .venueTable tbody td {
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .sheet .venueTable tbody th {
+    flex: 1 1 100%;
+  }
+
+  .sheet .venueTable tbody td:empty {
+    display: none;
+  }
+}
+
+/* The venue list sits like the other documents: centred, with the same inner frame. */
+.sheet {
+  position: relative;
+  max-width: 620px;
+  margin-inline: auto;
+}
+
+.sheet > :not([data-sprig]) {
+  position: relative;
+}
+
+@media (max-width: 640px) {
+  .sheet {
+    padding-top: 84px;
+    padding-bottom: 116px;
+  }
+}

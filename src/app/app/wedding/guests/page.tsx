@@ -7,12 +7,13 @@ import { dayOrdinalIn, ordinalToIsoDate } from "@/lib/projects/project-console";
 import { loadGuestList, loadWeddingProject } from "@/server/wedding/guests";
 import { ActiveProjectRouteSync } from "@/components/app/active-project-route-sync";
 import { GuestList } from "@/components/app/wedding/guest-list";
+import { GuestsSuite } from "@/components/app/wedding/suite/guests-suite";
 import { WeddingUnavailable } from "@/components/app/wedding/wedding-states";
 import { isDemoMode } from "@/lib/access-mode";
 import { REVIEW_SUITE_FIXTURE } from "@/lib/review-suite-fixture";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Guest list · Signal Studio" };
+export const metadata = { title: "Guests · Signal Studio" };
 
 /**
  * /app/wedding/guests: the guest list of the active wedding Project (Wedding
@@ -44,14 +45,14 @@ export default async function WeddingGuestsPage({ searchParams }: {
   const [read, today] = await Promise.all([loadGuestList(decision.workspaceId), readerToday(sample)]);
   return <>
     <ActiveProjectRouteSync project={decision.project} requestedProjectId={requested} />
-    <GuestList
+    {sample ? <GuestsSuite projectName={decision.name} weddingDate={wedding.date} today={today} households={read.households} /> : <GuestList
       projectId={decision.workspaceId}
       projectName={decision.name}
       households={read.households}
       weddingDate={wedding.date}
       today={today}
       sample={sample}
-    />
+    />}
   </>;
 }
 

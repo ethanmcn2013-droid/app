@@ -1,5 +1,6 @@
 "use client";
 
+import { isDemoMode } from "@/lib/access-mode";
 /**
  * v3 sidebar: the one persistent navigation for the whole suite.
  *
@@ -353,7 +354,7 @@ export function AppSidebar({
     if (collapsed || row.id !== currentProjectId || !weddingIds.has(row.id)) return null;
     return (
       <div key={`${row.id}-wedding`} className={styles.nested} role="group" aria-label={`Wedding tools for ${row.name}`}>
-        {WEDDING_DESTINATIONS.map((destination) => {
+        {WEDDING_DESTINATIONS.filter((destination) => destination.id === "wedding-guests" || isDemoMode()).map((destination) => {
           const current = destination.owns.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
           return (
             <SidebarIntentLink
@@ -444,7 +445,10 @@ export function AppSidebar({
             )
           : null}
 
-        {group(groupById("wedding-hub"), WEDDING_HUB_ROWS.map((destination) => link(destination)))}
+        {group(groupById("wedding-hub"), (isDemoMode()
+          ? WEDDING_DESTINATIONS
+          : WEDDING_HUB_ROWS
+        ).map((destination) => link(destination)))}
       </div>
 
       <div className={styles.footer}>

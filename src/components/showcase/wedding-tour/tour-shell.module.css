@@ -1,0 +1,144 @@
+/* The walkthrough's frame: one viewport tall, a column, so SuitePage fills it
+   and scrolls inside itself exactly as it does under the app shell. */
+.shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--v3-canvas);
+  color: var(--v3-text);
+}
+
+/* The review pill belongs to the app, not to a page somebody else frames. */
+.shell ~ :global(.signal-devbanner) {
+  display: none;
+}
+
+/* Nor does the link at the foot of each tool that swaps the sample for the first visit: the tour has one story to tell. */
+.shell :global([class*="stateSwitch"]) {
+  display: none;
+}
+
+/* The product's confirmation line is seen for its beat. The tour fades it; the product then takes it away. */
+.shell ~ :global([role="status"]:not(.signal-devbanner)) {
+  transition: opacity calc(200ms * var(--tour-slow-foot, 1)) ease-out;
+}
+
+.shell[data-tour-foot="leaving"] ~ :global([role="status"]:not(.signal-devbanner)) {
+  opacity: 0;
+}
+
+/* One tool at a time fills the stage. At a hand-off the next tool is laid over
+   the last and fades in: opacity only, nothing moves. */
+.layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--v3-canvas);
+}
+
+/* Mounted ahead of its dissolve, unseen, so it is at rest by the time it shows. */
+.layer[data-tour-waiting] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.layer[data-tour-entering] {
+  animation: tour-dissolve calc(300ms * var(--tour-slow, 1)) ease-in-out both;
+}
+
+@keyframes tour-dissolve {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The tour's own marks. They sit over the page from outside the tools, so
+   nothing in the product moves for them. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 399;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.overlay > i[data-tour-underline] {
+  position: absolute;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--v3-accent);
+  transform-origin: 0 50%;
+  transition: opacity 200ms ease-out;
+}
+
+/* The line takes its colour from the surface under it, not from the theme: a white document sits on a dark
+   page in the dark theme. These are the accent's two values (src/ds/v3.css), each 3:1 or better on its ground. */
+.overlay > i[data-tour-underline][data-ground="light"] {
+  background: #4f46e5;
+}
+
+.overlay > i[data-tour-underline][data-ground="dark"] {
+  background: #8b87f8;
+}
+
+/* A finger's press on a phone-width stage. */
+.overlay > i[data-tour-ring] {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border: 2px solid var(--v3-accent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--v3-accent) 14%, transparent);
+}
+
+/* One unlabelled cursor. The frame is shown at about three quarters of its
+   size, so the arrow is drawn a little large to read as an ordinary one there. */
+.cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 400;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+  transition: opacity 150ms ease-out;
+}
+
+.cursor > span {
+  display: block;
+  /* The arrow's tip is the hot spot. */
+  margin: -4px 0 0 -6px;
+  transform-origin: 6px 4px;
+  transition: transform 80ms ease-out;
+}
+
+.cursor > span > svg {
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+
+/* On the dark theme the arrow is light with a dark edge, so it reads on the page and still on a white document. */
+:global(html[data-theme="dark"]) .cursor > span > svg path {
+  fill: #f4f4f5;
+  stroke: #141414;
+}
+
+.cursor[data-pressed="true"] > span {
+  transform: scale(0.94);
+}
+
+/* Nobody is at the keyboard inside the tour: the frame is inert, and the tour's own presses should not leave a focus
+   ring on the picture. Dialogs portal to the body, so this reaches them as siblings of the shell. */
+.shell :global(*:focus-visible),
+.shell ~ :global(*) :global(*:focus-visible) {
+  outline: none !important;
+  box-shadow: none !important;
+}

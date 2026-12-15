@@ -1,0 +1,2161 @@
+/* Money (design pass, 14 Dec 2026). Sits on the shared suite styles; tokens
+   only from src/ds/v3.css. Green means paid, indigo means agreed, striped
+   indigo means a guess, grey is set aside, and the empty track is what is
+   still under budget. Red is kept for late dates and an overrun. */
+
+/* ── The bar ──────────────────────────────────────────────────────────── */
+
+.barWrap {
+  margin-bottom: 4px;
+}
+
+.barTrack {
+  position: relative;
+}
+
+.bar {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 6px;
+  animation: bar-in 220ms var(--v3-ease) both;
+}
+
+.bar i {
+  flex: 0 0 0;
+  min-width: 3px;
+  /* Marking a payment as paid: the green grows into the indigo, slowly enough to see. */
+  transition: flex-grow 400ms var(--v3-ease);
+}
+
+.bar i[data-part="paid"],
+.legend i[data-part="paid"],
+.firstPreviewKey i[data-part="paid"] {
+  background: var(--v3-success);
+}
+
+.bar i[data-part="booked"],
+.legend i[data-part="booked"],
+.firstPreviewKey i[data-part="booked"] {
+  background: var(--v3-accent);
+}
+
+.bar i[data-part="estimates"],
+.legend i[data-part="estimates"],
+.firstPreviewKey i[data-part="estimates"] {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--v3-accent) 0 2px,
+    color-mix(in srgb, var(--v3-accent) 30%, transparent) 2px 5px
+  );
+  /* The pale stripe alone is under 3:1 on white; the line round it is not. */
+  box-shadow: inset 0 0 0 1px var(--v3-accent);
+}
+
+.bar i[data-part="aside"],
+.legend i[data-part="aside"],
+.firstPreviewKey i[data-part="aside"] {
+  background: var(--v3-text-3);
+}
+
+/* What is left is an open box: a line round it and a light hatch inside, both in the
+   green of good news, which holds 3:1 against the page in both themes. */
+.bar i[data-part="under"],
+.legend i[data-part="under"],
+.firstPreviewKey i[data-part="under"] {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--v3-success-text) 0 1px,
+    transparent 1px 4px
+  );
+  box-shadow: inset 0 0 0 1.5px var(--v3-success-text);
+}
+
+.bar i[data-part="under"] {
+  min-width: 10px;
+  border-radius: 0 6px 6px 0;
+}
+
+.legend i[data-part="over"],
+.barOver {
+  background: var(--v3-danger);
+}
+
+.barOver {
+  position: absolute;
+  top: calc(100% + 3px);
+  right: 0;
+  height: 2px;
+  border-radius: 2px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--v3-text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Room left is the good news: it sits at the end, under its own part of the bar, in the colour of good news. */
+.legend li[data-part="under"] {
+  margin-left: auto;
+  color: var(--v3-success-text);
+}
+
+.legend li[data-part="under"] b {
+  color: inherit;
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.legend i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.legend b {
+  font-weight: 550;
+  color: var(--v3-text);
+}
+
+/* ── Is the money there: a few words in the line under the headline ───── */
+
+.basisWarn {
+  color: var(--v3-warning-text);
+  text-wrap: pretty;
+}
+
+.legendBrief,
+.basisBrief {
+  display: none;
+}
+
+/* The budget can be changed from here, quietly: the one accent link in the line is the next payment. */
+.quietLink.quietLink {
+  font-weight: 500;
+  color: var(--v3-text-2);
+}
+
+.quietLink.quietLink:hover {
+  color: var(--v3-text);
+}
+
+/* What is in the account, as the tab's heading, with how the figure is reached under it. */
+.whoTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px 24px;
+  padding: 0 12px 22px;
+}
+
+.whoHand {
+  min-width: 0;
+  border-radius: 4px;
+  outline: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.whoHand:focus-visible {
+  outline: 2px solid var(--v3-accent);
+  outline-offset: 4px;
+}
+
+.whoTitle {
+  font-size: 20px;
+  line-height: 1.25;
+  font-weight: 640;
+  letter-spacing: -0.015em;
+}
+
+.whoSub {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--v3-text-2);
+  text-wrap: pretty;
+}
+
+.arriveBtn {
+  margin-top: 8px;
+}
+
+/* ── The tick: drawn in once when a payment has just been marked ──────── */
+
+.tick {
+  flex: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tickDraw circle,
+.tickDraw path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 380ms var(--v3-ease) forwards;
+}
+
+.tickDraw path {
+  animation-duration: 260ms;
+  animation-delay: 240ms;
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes bar-in {
+  from {
+    clip-path: inset(0 100% 0 0 round 6px);
+  }
+
+  to {
+    clip-path: inset(0 0 0 0 round 6px);
+  }
+}
+
+/* ── Small shared pieces ──────────────────────────────────────────────── */
+
+.late {
+  color: var(--v3-danger-text);
+}
+
+.dot {
+  margin: 0 6px;
+  color: var(--v3-text-3);
+}
+
+.quiet {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--v3-text-3);
+}
+
+.paidMark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--v3-success-text);
+}
+
+.meter {
+  display: block;
+  flex: none;
+  width: 56px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--v3-border-strong);
+}
+
+.meter i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  /* The darker green holds 3:1 against the track in both themes. */
+  background: var(--v3-success-text);
+  transition: width 220ms var(--v3-ease);
+}
+
+.group {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.groupTotal {
+  padding: 22px 12px 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--v3-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  max-width: 520px;
+  padding: 28px 12px 12px;
+}
+
+.emptyTitle {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.empty button {
+  margin-top: 8px;
+}
+
+.noteGap {
+  margin-top: 18px;
+}
+
+/* The bottom padding keeps the last row and any total clear of the fixed
+   "In development" pill at the foot of the page. */
+.switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  padding-bottom: 40px;
+}
+
+/* "Change", beside the budget figure: a plain small link. */
+.budgetBtn {
+  margin-left: 2px;
+  font-size: 13px;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 3px;
+}
+
+.panelHeading {
+  border-radius: 4px;
+  outline: none;
+}
+
+.panelHeading:focus-visible {
+  outline: 2px solid var(--v3-accent);
+  outline-offset: 4px;
+}
+
+.ph::placeholder {
+  color: var(--v3-text-3);
+  opacity: 1;
+}
+
+.missing {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--v3-danger-text);
+}
+
+/* The live region stays in the page while empty; this takes back the form's row gap. */
+.missing:empty {
+  margin-top: -14px;
+}
+
+.budgetBtn:focus-visible,
+.payName:focus-visible,
+.tel:focus-visible,
+.select:focus-visible {
+  outline: 2px solid var(--v3-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.budgetEditor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+  animation: rise 180ms var(--v3-ease);
+}
+
+.budgetEditor label {
+  width: 220px;
+  max-width: 100%;
+}
+
+.budgetEditor button {
+  min-height: 40px;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* ── Budget tab ───────────────────────────────────────────────────────── */
+
+.budget,
+.payments {
+  container-type: inline-size;
+  container-name: money;
+}
+
+/* The quiet second line and its middot keep 4.5:1 on a hovered or open row, in either theme. */
+.cost:hover .standPaid,
+.cost:hover .dot,
+.cost[aria-current="true"] .standPaid,
+.cost[aria-current="true"] .dot {
+  color: var(--v3-text-2);
+}
+
+/* What "Held back for surprises" means, under the key where it is first named. */
+.asideAbout {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin-top: 8px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--v3-text-3);
+  text-wrap: pretty;
+}
+
+.asideAbout i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--v3-text-3);
+  transform: translateY(1px);
+}
+
+.asideChange.asideChange {
+  font-weight: 500;
+  color: var(--v3-text-2);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 3px;
+}
+
+.asideChange.asideChange:hover {
+  color: var(--v3-text);
+}
+
+.asideChange:focus-visible {
+  outline: 2px solid var(--v3-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.overNote {
+  margin-bottom: 22px;
+}
+
+.cost {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) 128px 16px;
+  font: inherit;
+  color: inherit;
+}
+
+.costName,
+.costStand {
+  display: grid;
+  min-width: 0;
+}
+
+.costStand {
+  /* Two lines of standing fit the family's 60px row, so every row in the list is the same height. */
+  gap: 2px;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--v3-text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.standLine {
+  min-width: 0;
+}
+
+.standAbout,
+.standPaid,
+.working dt {
+  text-wrap: pretty;
+}
+
+.standPaid {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--v3-text-3);
+}
+
+/* Someone else is paying for this one: said on the row, quietly. */
+.standCover {
+  font-size: 12.5px;
+  color: var(--v3-text-2);
+}
+
+.covering {
+  margin-top: 12px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--v3-text-2);
+  font-variant-numeric: tabular-nums;
+  text-wrap: pretty;
+}
+
+.costAmount {
+  font-size: 14.5px;
+}
+
+.costAmount em,
+.heroAmount em {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--v3-text-2);
+}
+
+.costChevron {
+  display: grid;
+  place-items: center;
+  color: var(--v3-text-3);
+  opacity: 0.6;
+  transition: opacity 140ms var(--v3-ease), transform 140ms var(--v3-ease);
+}
+
+.cost:hover .costChevron,
+.cost[aria-current="true"] .costChevron {
+  opacity: 1;
+  transform: translateX(2px);
+}
+
+@container money (max-width: 600px) {
+  /* Three tight lines: the name and its amount, who it is with and how much is paid, then where it stands. */
+  .cost.cost {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "name amount" "name paid" "stand stand" "more more";
+    gap: 0 12px;
+    padding-top: 7px;
+    padding-bottom: 7px;
+  }
+
+  .costName {
+    grid-area: name;
+    align-self: start;
+  }
+
+  .costAmount {
+    grid-area: amount;
+    align-self: start;
+  }
+
+  .costStand {
+    display: contents;
+  }
+
+  .standLine {
+    grid-area: stand;
+    margin-top: 4px;
+  }
+
+  .standMeter {
+    grid-area: paid;
+    align-self: end;
+    justify-self: end;
+    line-height: 1.4;
+  }
+
+  .standMeter .meter {
+    width: 32px;
+  }
+
+  .standOf {
+    display: none;
+  }
+
+  .standPaid:not(.standMeter),
+  .standCover,
+  .standAbout {
+    grid-area: more;
+    margin-top: 2px;
+  }
+
+  .standLine + .standAbout,
+  .standAbout:first-child {
+    margin-top: 4px;
+  }
+
+  .costChevron {
+    display: none;
+  }
+}
+
+/* Beside an open panel the key keeps to one line by using its short names. */
+@container money (max-width: 760px) {
+  .legend {
+    gap: 6px 12px;
+    font-size: 12.5px;
+  }
+
+  .legendLong {
+    display: none;
+  }
+
+  .legendBrief {
+    display: inline;
+  }
+}
+
+/* ── Fields ───────────────────────────────────────────────────────────── */
+
+.money {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 13px;
+  /* The line is drawn inside, so the field and the input in it are the same height. */
+  box-shadow: inset 0 0 0 1px var(--v3-control-border);
+  border-radius: 10px;
+  background: var(--v3-surface);
+  font-size: 14.5px;
+  font-weight: 400;
+  color: var(--v3-text-3);
+}
+
+.money input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--v3-text);
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.money input::placeholder {
+  color: var(--v3-text-3);
+  opacity: 1;
+}
+
+.money:focus-within {
+  outline: 2px solid var(--v3-accent);
+  outline-offset: 1px;
+}
+
+/* The first-visit question: the family's field, at the family's height. */
+.moneyFirst {
+  min-height: 44px;
+  font-size: 17px;
+}
+
+.moneyLarge {
+  max-width: 300px;
+  min-height: 60px;
+  padding: 0 16px;
+  border-radius: var(--v3-radius-lg);
+  font-size: 28px;
+  font-weight: 620;
+  letter-spacing: -0.02em;
+}
+
+.form {
+  display: grid;
+  gap: 14px;
+}
+
+.formActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.select {
+  width: 100%;
+  height: 40px;
+  font-family: inherit;
+}
+
+.hint {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--v3-text-3);
+}
+
+.inlineForm {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: var(--v3-radius-lg);
+  background: var(--v3-sunken);
+  animation: rise 180ms var(--v3-ease);
+}
+
+.addLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  margin-top: 8px;
+  font-size: 13.5px;
+}
+
+.note {
+  display: block;
+  min-height: 64px;
+  font-family: inherit;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.block {
+  display: block;
+}
+
+/* ── Cost detail ──────────────────────────────────────────────────────── */
+
+.detail {
+  outline: none;
+}
+
+.hero {
+  display: grid;
+  gap: 6px;
+}
+
+.heroLabel {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--v3-text-3);
+}
+
+.heroAmount {
+  font-size: 30px;
+  line-height: 1.1;
+  font-weight: 640;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero .meter {
+  width: 100%;
+  height: 4px;
+  margin-top: 6px;
+}
+
+.heroSub {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--v3-text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.quotes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.quote {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  border: 1px solid var(--v3-border);
+  border-radius: var(--v3-radius-lg);
+}
+
+.quoteName {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.quotePrice {
+  font-size: 20px;
+  line-height: 1.25;
+  font-weight: 640;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.quoteGap {
+  font-size: 12.5px;
+  color: var(--v3-text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.quoteOffer {
+  margin-top: 4px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  font-weight: 550;
+  color: var(--v3-text);
+  font-variant-numeric: tabular-nums;
+  text-wrap: pretty;
+}
+
+.quoteIncludes {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 12px;
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--v3-text-2);
+}
+
+.quote > .quoteGap:has(+ .quoteOffer),
+.quote > .quoteOffer:has(+ .quoteNote),
+.quote > .quoteOffer:has(+ .quoteIncludes),
+.quote > .quoteGap:has(+ .quoteIncludes) {
+  margin-bottom: 0;
+}
+
+.quoteNote {
+  margin-top: 6px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--v3-text-3);
+}
+
+.quote > .quoteChoose {
+  margin-top: auto;
+}
+
+.quote > .quoteGap,
+.quote > .quoteOffer,
+.quote > .quoteNote {
+  margin-bottom: 12px;
+}
+
+.quote > .quoteGap:has(+ .quoteNote) {
+  margin-bottom: 0;
+}
+
+.working {
+  display: grid;
+  margin-bottom: 10px;
+  border-top: 1px solid var(--v3-border);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.working > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--v3-border);
+}
+
+.working dt {
+  color: var(--v3-text-2);
+}
+
+.working dd {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dates {
+  border-top: 1px solid var(--v3-border);
+}
+
+.date {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--v3-border);
+}
+
+.dateLabel {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.dateWhen {
+  margin-top: 1px;
+  font-size: 12.5px;
+  color: var(--v3-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.dateAmount {
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.date[data-paid="true"] .dateAmount {
+  color: var(--v3-text-2);
+}
+
+.dateDone {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  color: var(--v3-success);
+}
+
+.dates + .quiet,
+.dates + .addLink {
+  margin-top: 10px;
+}
+
+.facts > div {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 38px;
+  font-size: 14px;
+}
+
+.facts dt {
+  color: var(--v3-text-3);
+  font-size: 13.5px;
+}
+
+.facts dd {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.wrap {
+  overflow-wrap: anywhere;
+}
+
+.tel {
+  display: inline-flex;
+  align-items: center;
+  color: var(--v3-accent-text);
+  font-weight: 550;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--v3-accent-text) 40%, transparent);
+  text-underline-offset: 3px;
+}
+
+.tel:hover {
+  text-decoration-color: currentColor;
+}
+
+/* ── Payments tab ─────────────────────────────────────────────────────── */
+
+/* The tab's heading area: what is due soon on the left, how far the paying has got on the right. */
+.soon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 6px 24px;
+  padding: 0 12px 6px;
+}
+
+.soonMain {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.soonSub {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--v3-text-2);
+}
+
+.reviewNote {
+  margin-bottom: 20px;
+  border: 1px dashed var(--v3-border-strong);
+  background: transparent;
+}
+
+.payHead,
+.pay {
+  display: grid;
+  /* When, who to and who is handling it sit together on the left; the amount and its button sit together on the right. */
+  grid-template-columns: 140px minmax(0, 1.6fr) minmax(180px, 1fr) 120px 148px;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 12px;
+}
+
+/* The column names are a row of their own, with a hairline under them. */
+.payHead {
+  padding-top: 18px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--v3-border);
+  font-size: 12.5px;
+  color: var(--v3-text-3);
+}
+
+@container money (min-width: 641px) {
+  /* 12px between a hairline and the month under it. */
+  .payments .group > * {
+    padding-top: 12px;
+  }
+}
+
+/* Beside an open panel the columns close up so the supplier's name keeps its room. */
+@container money (min-width: 641px) and (max-width: 860px) {
+  .payHead,
+  .pay {
+    grid-template-columns: 112px minmax(0, 1fr) 132px 84px 148px;
+    gap: 12px;
+  }
+
+  .payments .groupTotal.groupTotal {
+    padding-right: 172px;
+  }
+}
+
+.payHead span:nth-child(4) {
+  text-align: right;
+}
+
+.payList {
+  border-top: 1px solid var(--v3-border);
+}
+
+.pay {
+  min-height: 60px;
+  border-bottom: 1px solid var(--v3-border);
+}
+
+.payDate {
+  display: grid;
+  gap: 1px;
+  font-size: 14.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.payRel {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--v3-text-3);
+}
+
+.payRel.late {
+  color: var(--v3-danger-text);
+}
+
+.payTo {
+  min-width: 0;
+}
+
+.payName {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.payName:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--v3-text-3);
+  text-underline-offset: 3px;
+}
+
+.payWho {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13.5px;
+  color: var(--v3-text-2);
+}
+
+.payAmount {
+  font-size: 14.5px;
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.payAction {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* "Paid" takes the place Mark as paid had, so a second click lands on words and nothing happens. */
+.payAction button,
+.paidHere {
+  min-width: 102px;
+}
+
+.paidHere {
+  justify-content: center;
+  min-height: 32px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  outline: none;
+}
+
+.paidHere:focus-visible {
+  outline: 2px solid var(--v3-accent);
+  outline-offset: 2px;
+}
+
+/* Just paid: "Paid", and under it the way back, in the room the row already has. */
+.paidJust {
+  display: grid;
+  justify-items: end;
+  margin: -6px 0;
+}
+
+.paidJust .paidHere {
+  min-width: 0;
+  min-height: 26px;
+  padding: 0 2px;
+}
+
+/* A twin's longer name breaks between its two halves, and nowhere else. */
+.payAction .notPaid.notPaid {
+  min-width: 0;
+  text-align: right;
+  white-space: normal;
+}
+
+.payAction .notPaid span {
+  white-space: nowrap;
+}
+
+/* Reversing an older payment: there on every paid line, and quiet. */
+.notPaid.notPaid {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--v3-text-3);
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 3px;
+}
+
+.notPaid.notPaid:hover {
+  color: var(--v3-text);
+}
+
+.notPaid:focus-visible {
+  outline: 2px solid var(--v3-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.dateText .notPaid {
+  margin-top: 3px;
+}
+
+.payments .groupTotal {
+  padding-right: 176px;
+}
+
+.paidSection {
+  margin-top: 10px;
+}
+
+.pay[data-paid="true"] .payDate,
+.pay[data-paid="true"] .payName {
+  font-weight: 500;
+}
+
+.pay[data-paid="true"] .payAmount {
+  color: var(--v3-text-2);
+}
+
+.pay[data-paid="true"] .payWho {
+  color: var(--v3-text-3);
+}
+
+.pay[data-fresh="true"] {
+  animation: settle 220ms var(--v3-ease), glow 1600ms var(--v3-ease);
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes glow {
+  from {
+    background: var(--v3-success-soft);
+  }
+}
+
+@container money (max-width: 640px) {
+  .payHead {
+    display: none;
+  }
+
+  .pay {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "date amount" "to to" "who action";
+    gap: 4px 12px;
+    padding: 14px 12px;
+  }
+
+  .payDate {
+    grid-area: date;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .payAmount {
+    grid-area: amount;
+  }
+
+  .payTo {
+    grid-area: to;
+  }
+
+  .payWho {
+    grid-area: who;
+    min-height: 24px;
+  }
+
+  .payAction {
+    grid-area: action;
+  }
+
+  .pay:not([data-paid]) .payWho {
+    margin-top: 8px;
+  }
+
+  .pay .payAction {
+    margin-top: 8px;
+  }
+
+  .pay[data-paid="true"]:not([data-held]) .payAction {
+    margin-top: 0;
+  }
+
+  .paidHere {
+    min-width: 0;
+    min-height: 44px;
+    justify-content: flex-end;
+  }
+
+  /* On a phone the two sit side by side: "Paid", then the way back, each a full tap high. */
+  .paidJust {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0;
+  }
+
+  .paidJust .paidHere {
+    min-height: 44px;
+  }
+
+  .notPaid {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: center;
+    justify-content: flex-end;
+    gap: 0 0.28em;
+    min-height: 44px;
+  }
+
+  .payments .groupTotal {
+    padding-right: 12px;
+  }
+}
+
+/* ── Who's paying ─────────────────────────────────────────────────────── */
+
+/* The table runs the width of the list above it, figures to the right edge. */
+.who {
+  max-width: none;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: 14px 12px;
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+
+.table thead th {
+  padding-top: 0;
+  padding-bottom: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--v3-text-3);
+}
+
+.table tbody tr,
+.table tfoot tr {
+  border-top: 1px solid var(--v3-border);
+}
+
+.table tbody th {
+  font-weight: 600;
+}
+
+.table tfoot tr {
+  border-top-color: var(--v3-border-strong);
+}
+
+.table tfoot th,
+.table tfoot td {
+  font-weight: 650;
+}
+
+.table .num {
+  width: 20%;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.cellSub {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--v3-text-3);
+  white-space: normal;
+}
+
+/* A loose line under the table keeps the table's own left edge. */
+.inset {
+  padding: 0 12px;
+}
+
+/* What the last column means, said once, under it. */
+.tableAbout {
+  margin-top: 10px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-align: right;
+  color: var(--v3-text-3);
+  text-wrap: balance;
+}
+
+/* ── First visit ──────────────────────────────────────────────────────── */
+
+.firstForm {
+  width: 100%;
+  animation: rise 180ms var(--v3-ease);
+}
+
+.firstStart {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+.starters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.startersLabel {
+  flex-basis: 100%;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--v3-text-2);
+}
+
+.inlineLink {
+  white-space: nowrap;
+}
+
+/* The question's field and its button on one line, as in Guests. */
+.firstAsk {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  /* The row never asks for more room than the column has. */
+  min-width: 0;
+}
+
+.firstAsk .money {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+.firstGo {
+  flex: none;
+  min-height: 44px;
+  padding: 0 22px;
+  font-size: 14.5px;
+}
+
+/* With nothing typed it is plainly not ready: grey, outlined, no colour. A number fills it with the accent. */
+.firstGo.firstGo:disabled {
+  opacity: 1;
+  background: var(--v3-fill);
+  box-shadow: inset 0 0 0 1px var(--v3-border-strong);
+  color: var(--v3-text-3);
+}
+
+.firstSkip {
+  margin: -8px 0 0 -10px;
+}
+
+/* ── Round two: one family ────────────────────────────────────────────── */
+
+/* The next payment, in the basis line: a link that opens that payment. */
+.nextBtn {
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 3px;
+}
+
+.nextBtn.late {
+  color: var(--v3-danger-text);
+}
+
+.nextBtn:focus-visible {
+  outline: 2px solid var(--v3-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@container suite (min-width: 641px) {
+  /* The line under the headline wraps inside its own column; it never pushes Add a cost onto a row of its own. */
+  header:has(.budgetBtn) > div:first-child {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+@container suite (min-width: 641px) and (max-width: 1050px) {
+  /* Where the whole line cannot be relied on to fit, the next payment has a line to itself, so marking one paid never moves the page. */
+  span:has(> .nextBtn) {
+    flex-basis: 100%;
+  }
+
+  span:has(+ span > .nextBtn.nextBtn.nextBtn)::after {
+    content: none;
+  }
+}
+
+.quotesAbout {
+  margin-top: 10px;
+}
+
+/* A person is never a status: both partners wear the same quiet avatar, and green stays for Paid. */
+.people [data-partner][data-partner],
+.payWho [data-partner][data-partner] {
+  background: var(--v3-accent-soft);
+  color: var(--v3-accent-text);
+}
+
+/* ── Phone widths: 44px tap targets, a legend that reads as a ledger ──── */
+
+@container suite (max-width: 640px) {
+  .tap.tap {
+    min-height: 44px;
+  }
+
+  .whoTop {
+    padding-right: 4px;
+    padding-left: 4px;
+  }
+
+  /* Text links keep their place in the line; the padding and the equal
+     negative margin give a 44px target without moving anything. */
+  .budgetBtn,
+  .nextBtn,
+  .payName,
+  .tapInline {
+    display: inline-block;
+    min-width: 44px;
+    min-height: 44px;
+    margin-top: -12px;
+    margin-bottom: -12px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .money input {
+    align-self: stretch;
+    min-height: 44px;
+    padding: 0;
+  }
+
+  .tapField.tapField {
+    min-height: 44px;
+  }
+
+  .tel {
+    min-height: 44px;
+  }
+
+  .money,
+  .select {
+    min-height: 44px;
+  }
+
+  .select {
+    height: 44px;
+  }
+
+  .addLink {
+    min-height: 44px;
+  }
+
+  .table th,
+  .table td {
+    padding-right: 4px;
+    padding-left: 4px;
+  }
+
+  .table .num {
+    width: auto;
+  }
+
+  /* One left edge: rows, group names and figures take the 4px inset Guests' rows have on a phone. */
+  .cost.cost,
+  .pay,
+  .payHead,
+  .soon,
+  .empty,
+  .groupName.groupName,
+  .groupTotal,
+  .payments .groupTotal {
+    padding-right: 4px;
+    padding-left: 4px;
+  }
+
+  .table th:first-child,
+  .table td:first-child {
+    padding-left: 4px;
+  }
+
+  .table th:last-child,
+  .table td:last-child {
+    padding-right: 4px;
+  }
+
+  /* A finger does not hover; a row is only tinted while its panel is open. */
+  .cost.cost:hover:not([aria-current="true"]) {
+    background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar,
+  .budgetEditor,
+  .inlineForm,
+  .firstForm,
+  .pay[data-fresh="true"] {
+    animation: none;
+  }
+
+  .tickDraw circle,
+  .tickDraw path {
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+
+  .bar i,
+  .meter i,
+  .costChevron {
+    transition: none;
+  }
+}
+
+/* ── Round four: the paid line, a shorter phone header, one page to send ─ */
+
+/* How far the paying has got, in the Payments heading area. */
+.paidLine {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--v3-text-2);
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+}
+
+/* A payment has just been marked: the words take the colour of Paid for a moment, then settle. */
+.paidLit {
+  animation: paid-settle 1800ms var(--v3-ease);
+}
+
+@keyframes paid-settle {
+  from,
+  40% {
+    color: var(--v3-success-text);
+  }
+}
+
+.onePageBtn {
+  flex: none;
+}
+
+/* First visit: a quiet look at what the answer turns into. */
+.firstPreview {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  margin-top: 10px;
+  padding-top: 20px;
+  border-top: 1px solid var(--v3-border);
+}
+
+.firstPreviewLabel {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--v3-text-3);
+}
+
+.firstPreviewBar {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--v3-fill);
+  box-shadow: inset 0 0 0 1px var(--v3-border-strong);
+}
+
+.firstPreviewKey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--v3-text-3);
+}
+
+.firstPreviewKey li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The bar's own swatches, faint: nothing is in them yet, and they are not boxes to tick. */
+.firstPreviewKey i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  opacity: 0.35;
+}
+
+@container suite (max-width: 640px) {
+  /* The key names every part of the bar: three across, two rows, each with its amount. */
+  .legend {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+    gap: 4px 10px;
+    margin-top: 8px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
+  .legend li {
+    gap: 5px;
+  }
+
+  .legend li[data-part="aside"] {
+    grid-column: span 2;
+  }
+
+  .legend li[data-part="under"] {
+    margin-left: 0;
+  }
+
+  .barWrap {
+    margin-bottom: 0;
+  }
+
+  /* The tabs and what is under them sit a little closer, so the first row is on the first screen. */
+  .budget,
+  .payments,
+  .who {
+    margin-top: -10px;
+  }
+
+  .budget {
+    margin-top: -14px;
+  }
+
+  /* 24px of air between the key and the first group. */
+  .budget .group > * {
+    padding-top: 24px;
+  }
+
+  /* The header keeps to the family's height: how long the money lasts is said in full on a wider screen. */
+  .basisFull {
+    display: none;
+  }
+
+  .basisBrief {
+    display: inline;
+  }
+
+  .asideAbout {
+    margin-top: 6px;
+  }
+
+  .tableAbout,
+  .inset {
+    padding: 0 4px;
+  }
+
+  .tableAbout {
+    text-align: left;
+  }
+
+  /* What is due soon, in one row: the words on the left, the figure on the right.
+     The line about the first date is left to the list, which starts just below. */
+  .soon {
+    display: block;
+    padding-bottom: 0;
+  }
+
+  .paidLine {
+    margin-top: 4px;
+    font-size: 13px;
+  }
+
+  .soonSub {
+    display: none;
+  }
+
+  /* 20px between the summary and the first month. */
+  .payHead + section .group > * {
+    padding-top: 20px;
+  }
+
+  /* "Change" and the next payment are both 44px targets that never share a pixel: the next payment
+     takes its own line, Change reaches up into the headline's space and the next payment reaches down. */
+  span:has(> .nextBtn) {
+    flex-basis: 100%;
+    margin-top: 8px;
+  }
+
+  span:has(+ span > .nextBtn.nextBtn.nextBtn)::after {
+    content: none;
+  }
+
+  .budgetBtn.budgetBtn {
+    margin-top: -23px;
+    margin-bottom: 0;
+    padding-top: 23px;
+    padding-bottom: 0;
+  }
+
+  .nextBtn.nextBtn {
+    margin-top: -7px;
+    margin-bottom: -16px;
+    padding-top: 7px;
+    padding-bottom: 16px;
+  }
+
+  .onePageBtn {
+    width: 100%;
+  }
+}
+
+/* The money, on one page. Like the invitation and the Classic table sign it
+   is on ivory paper in an old-style serif, and its colours are the paper's
+   own, not the app's, so it looks the same in either theme. */
+
+.statement {
+  --paper: #ffffff;
+  --ink: #30332c;
+  --ink-2: #474b40;
+  --soft: #666b5a;
+  /* The stationery's olive, deep enough to hold 3:1 on the card. */
+  --rule: #6f7a55;
+  --rule-deep: #586243;
+  --line: #e2e6d9;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  position: relative;
+  /* The family's document: 620px at most, centred in the dialog's 20px padding, as the venue list and the seating copies are. */
+  max-width: 620px;
+  margin: 4px auto 0;
+  padding: 76px 56px 160px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper);
+  box-shadow: var(--v3-shadow-1);
+  color: var(--ink);
+  font-size: 16.5px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* The leaves sit behind the page's words. */
+.statement > :not([data-sprig]) {
+  position: relative;
+}
+
+@media (max-width: 640px) {
+  .statement {
+    padding-top: 100px;
+    padding-bottom: 116px;
+  }
+}
+
+/* Above the sheet, in the app's own type: who the page is for. */
+.stFor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  max-width: 620px;
+  margin: 0 auto 20px;
+}
+
+.stForLabel {
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--v3-text-2);
+}
+
+.readers button[aria-checked="true"] {
+  background: var(--v3-surface);
+  color: var(--v3-text);
+  box-shadow: var(--v3-shadow-1);
+}
+
+.stHead {
+  text-align: center;
+}
+
+.stPrepared {
+  margin-top: 12px;
+  font-family: var(--serif);
+  font-size: 15.5px;
+  color: var(--ink-2);
+}
+
+/* Serif for everything that is read; the small labels stay in the app's own sans. */
+.stTitle,
+.stWhen,
+.stAsOf,
+.stTable,
+.stNext,
+.stClose,
+.stFootnote {
+  font-family: var(--serif);
+}
+
+.stEyebrow,
+.stLabel {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+
+.stTitle {
+  margin-top: 12px;
+  font-size: 42px;
+  line-height: 1.05;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.stTitle i,
+.stSign i {
+  font-style: italic;
+  color: var(--rule);
+}
+
+.stSign i {
+  color: var(--rule-deep);
+}
+
+.stRule {
+  display: block;
+  width: 44px;
+  height: 1px;
+  margin: 18px auto 16px;
+  background: var(--rule);
+}
+
+.stWhen {
+  font-size: 19px;
+  line-height: 1.3;
+}
+
+.stAsOf {
+  margin-top: 4px;
+  font-size: 14px;
+  font-style: italic;
+  color: var(--soft);
+}
+
+.stSection {
+  margin-top: 34px;
+}
+
+.stLabel {
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.stTable {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.stTable th,
+.stTable td {
+  padding: 10px 0;
+  font-weight: 400;
+  text-align: left;
+  vertical-align: baseline;
+}
+
+.stTable tbody tr + tr {
+  border-top: 1px solid var(--line);
+}
+
+.stTable .stNum {
+  padding-left: 16px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.stNum em {
+  font-size: 0.88em;
+  font-style: italic;
+  color: var(--soft);
+}
+
+/* The parts of a figure sit under it, set in and a size down, with no line between. */
+.stTable tr.stPart {
+  border-top: 0;
+  font-size: 15px;
+  color: var(--ink-2);
+}
+
+.stTable tr.stPart th,
+.stTable tr.stPart td {
+  padding-top: 0;
+  padding-bottom: 7px;
+}
+
+.stTable tr.stPart th {
+  padding-left: 18px;
+}
+
+.stTable tr.stPart:has(+ tr.stLead) th,
+.stTable tr.stPart:has(+ tr.stLead) td,
+.stTable tr.stPart:last-child th,
+.stTable tr.stPart:last-child td {
+  padding-bottom: 12px;
+}
+
+.stLead .stNum {
+  font-size: 18px;
+}
+
+.stSub {
+  display: block;
+  margin-top: 1px;
+  font-size: 14px;
+  font-style: italic;
+  color: var(--soft);
+}
+
+.stNext {
+  margin-top: 6px;
+  padding: 10px 0 2px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  font-style: italic;
+  color: var(--soft);
+}
+
+.stDates th,
+.stDates td,
+.stWho th,
+.stWho td {
+  padding: 8px 0;
+  font-size: 15.5px;
+}
+
+.stDates tbody tr:first-child,
+.stDates tbody tr + tr {
+  border-top: 0;
+}
+
+.stDates .stDay {
+  width: 31%;
+  padding-right: 12px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.stWho thead th {
+  padding: 12px 0 0;
+  font-size: 14px;
+  font-style: italic;
+  color: var(--soft);
+}
+
+.stWho .stNum {
+  width: 22%;
+}
+
+.stWho tfoot tr {
+  border-top: 1px solid var(--ink);
+}
+
+.stWho tfoot th,
+.stWho tfoot td {
+  padding-top: 10px;
+  font-size: 16.5px;
+}
+
+.stClose {
+  margin-top: 30px;
+  text-align: center;
+}
+
+.stClose .stRule {
+  margin: 0 auto 22px;
+}
+
+.stSentence {
+  max-width: 400px;
+  margin: 0 auto;
+  font-size: 20px;
+  line-height: 1.4;
+  font-style: italic;
+  text-wrap: balance;
+}
+
+/* On a contributor's page, one plain line of thanks before the names. */
+.stThanks {
+  margin-top: 14px;
+  font-size: 17px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.stSign {
+  margin-top: 16px;
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+.stFootnote {
+  margin-top: 26px;
+  font-size: 13px;
+  font-style: italic;
+  text-align: center;
+  color: var(--soft);
+  text-wrap: balance;
+}
+
+.stCopy {
+  min-width: 124px;
+}
+
+@media (max-width: 640px) {
+  .statement {
+    padding: 38px 24px 30px;
+    font-size: 15.5px;
+  }
+
+  .stFor {
+    display: grid;
+    justify-content: stretch;
+    gap: 6px;
+  }
+
+  .readers {
+    display: flex;
+  }
+
+  .readers button {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 0 8px;
+  }
+
+  .stTitle {
+    font-size: 36px;
+  }
+
+  .stSection {
+    margin-top: 28px;
+  }
+
+  .stLead .stNum {
+    font-size: 16.5px;
+  }
+
+  .stTable tr.stPart,
+  .stDates th,
+  .stDates td,
+  .stWho th,
+  .stWho td {
+    font-size: 14.5px;
+  }
+
+  .stDates .stDay {
+    width: auto;
+  }
+
+  .stWho .stNum {
+    width: auto;
+  }
+
+  .stSentence {
+    font-size: 18px;
+  }
+
+  /* A button that cannot be pressed earns no room on a phone; the note beside it stays. */
+  .stDownload.stDownload {
+    display: none;
+  }
+}
+
+/* What marking a payment does and does not do, said once under the dates. */
+.dates + .paidAbout {
+  margin-top: 10px;
+  font-size: 12.5px;
+}
+
+@media (max-width: 640px) {
+  /* While a Money sheet is open, a confirmation shows at the top so it never covers the sheet's buttons. */
+  :global(body):has(:global(aside) .detail, :global(aside) .form) > :global(div[class*="confirmWrap"]) {
+    top: calc(12px + env(safe-area-inset-top));
+    bottom: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paidLit {
+    animation: none;
+  }
+}

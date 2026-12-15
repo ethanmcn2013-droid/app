@@ -4,7 +4,7 @@
  */
 import type { ShellIconName } from "./shell-icons";
 import { LAUNCHER_NAME, toolBySlug } from "./launcher/launcher-catalog";
-import { AUTOMATIONS_APP_PATH, AUTOMATIONS_LABEL } from "@/lib/product-urls";
+import { AUTOMATIONS_APP_PATH, AUTOMATIONS_LABEL, WEDDING_GUESTS_APP_PATH, WEDDING_MONEY_APP_PATH, WEDDING_SEATING_APP_PATH } from "@/lib/product-urls";
 
 export type ShellDestination = Readonly<{
   id: string;
@@ -108,11 +108,13 @@ export const TOOL_DESTINATIONS: readonly ShellDestination[] = [
 
 /**
  * Wedding tools (12 Oct 2026): nested under the open Project's row when that
- * Project is a wedding, never a group of their own. Only the guest list is
- * built, so it is the only row.
+ * Project is a wedding, never a group of their own. Guests is built; Money
+ * and Seating are a design pass (14 Dec 2026) and show in review mode only.
  */
 export const WEDDING_DESTINATIONS: readonly ShellDestination[] = [
-  { id: "wedding-guests", label: "Guest list", href: "/app/wedding/guests", icon: "projects", owns: ["/app/wedding/guests"] },
+  { id: "wedding-guests", label: "Guests", href: WEDDING_GUESTS_APP_PATH, icon: "guests", owns: [WEDDING_GUESTS_APP_PATH] },
+  { id: "wedding-money", label: "Money", href: WEDDING_MONEY_APP_PATH, icon: "budget", owns: [WEDDING_MONEY_APP_PATH] },
+  { id: "wedding-seating", label: "Seating", href: WEDDING_SEATING_APP_PATH, icon: "seating", owns: [WEDDING_SEATING_APP_PATH] },
 ];
 
 export const FOOTER_DESTINATIONS: readonly ShellDestination[] = [

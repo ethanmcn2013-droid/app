@@ -1,0 +1,3058 @@
+/* Seating (design pass, 14 Dec 2026). Tokens only from src/ds/v3.css, with one
+   exception at the foot of this file: the guest sign is a printed object, so
+   its paper and ink are its own and are scoped to .sign and .signSwatch. */
+
+.work {
+  /* The rail and the room end just above the foot of the window. */
+  --seat-h: clamp(476px, calc(100dvh - 376px), 640px);
+
+  position: relative;
+  display: grid;
+  grid-template-columns: 256px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+/* A table's panel is a column beside the room, as it is beside the lists in Guests and Money. */
+.work[data-panel="true"] {
+  grid-template-columns: 256px minmax(0, 1fr) 348px;
+}
+
+.main {
+  min-width: 0;
+}
+
+.panelSlot {
+  min-width: 0;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Marks: no reply yet, an allergy, and any other dietary or access need ── */
+
+.q {
+  color: var(--v3-warning-text);
+  font-weight: 650;
+}
+
+.need {
+  display: inline-flex;
+  margin-left: 4px;
+  vertical-align: -1px;
+  color: var(--v3-accent-text);
+}
+
+/* An allergy is the stronger mark: a solid diamond, a size up, in the danger ink. Over 3:1 on every surface a name sits on, in both themes. */
+.need[data-need="allergy"] {
+  vertical-align: -2px;
+  color: var(--v3-danger-text);
+}
+
+.grip {
+  flex: none;
+  color: var(--v3-text-3);
+  opacity: 0.45;
+  transition: opacity 140ms var(--v3-ease);
+}
+
+/* ── Move to ──────────────────────────────────────────────────────────── */
+
+.moveBtn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  min-height: 28px;
+  padding: 0 7px;
+  border-radius: var(--v3-radius);
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--v3-text-2);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms var(--v3-ease), color 140ms var(--v3-ease);
+}
+
+/* The wrapper only scopes keys and focus; the button stays the flex item. */
+.moveWrap {
+  display: contents;
+}
+
+.moveBtn:hover,
+.moveBtn[data-state="open"] {
+  background: var(--v3-hover);
+  color: var(--v3-text);
+}
+
+.moveBtn:focus-visible,
+.hhMain:focus-visible,
+.disc:focus-visible,
+.stepBtn:focus-visible,
+.switch:focus-visible,
+.cardTitle:focus-visible,
+.signChoice:focus-visible,
+.found:focus-visible,
+.signStyle:focus-visible {
+  outline: 2px solid var(--v3-accent);
+  outline-offset: 2px;
+}
+
+/* ── The picked-up chip ───────────────────────────────────────────────── */
+
+.ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 300;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.ghostChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 260px;
+  padding: 8px 12px;
+  border: 1px solid var(--v3-accent);
+  border-radius: 10px;
+  background: var(--v3-surface);
+  box-shadow: var(--v3-shadow-pop);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--v3-text);
+  white-space: nowrap;
+  translate: 12px 14px;
+  rotate: -1.5deg;
+  transform-origin: 0 0;
+  animation: chip-lift 140ms var(--v3-ease) both;
+}
+
+.ghostLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ghostCount {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--v3-accent);
+  font-size: 12px;
+  font-weight: 650;
+  text-align: center;
+  color: var(--v3-on-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes chip-lift {
+  from {
+    opacity: 0.6;
+    scale: 0.96;
+    rotate: 0deg;
+  }
+}
+
+:global(html[data-seat-drag]),
+:global(html[data-seat-drag]) * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+/* ── Still to seat ────────────────────────────────────────────────────── */
+
+/* A plain column like the lists in Guests and Money: a heading, a search,
+   group labels and hairline rows. No box of its own. */
+.rail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: var(--seat-h);
+  border-radius: 10px;
+  outline: 1px dashed transparent;
+  outline-offset: 6px;
+  transition: outline-color 140ms var(--v3-ease), background-color 140ms var(--v3-ease);
+}
+
+.work[data-view="list"] .rail {
+  position: sticky;
+  top: 0;
+  height: auto;
+  max-height: calc(100dvh - 96px);
+}
+
+.rail[data-returning="true"] {
+  outline-color: var(--v3-accent);
+}
+
+.rail[data-over="true"] {
+  background: var(--v3-accent-soft);
+}
+
+.railHead {
+  padding: 0;
+}
+
+.railTitle {
+  font-size: 15px;
+  font-weight: 640;
+  line-height: 1.3;
+}
+
+.railHint {
+  margin-top: 2px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--v3-text-3);
+}
+
+.rail .railSearch {
+  flex: none;
+  max-width: none;
+  height: 36px;
+  margin: 12px 0 4px;
+}
+
+/* The field fills the box, so the whole box takes a tap. */
+.rail .railSearch input {
+  align-self: stretch;
+  margin-block: -1px;
+}
+
+/* The prompt says what a search is for, and fits the rail on one line. */
+.rail .railSearch {
+  padding: 0 10px;
+}
+
+.rail .railSearch input::placeholder {
+  font-size: 13px;
+}
+
+.railBody {
+  flex: 1;
+  min-height: 0;
+  padding: 0 0 10px;
+  overflow-y: auto;
+}
+
+.railGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  padding: 16px 12px 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--v3-text-3);
+}
+
+.railGroup span {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+/* Said once for the whole group, in words. */
+.railNote {
+  padding: 0 12px 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--v3-text-2);
+}
+
+.railEmpty {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px 12px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--v3-text-2);
+}
+
+.railEmpty svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--v3-success);
+}
+
+/* A search also says where seated guests are. Each line opens that table. */
+.foundList {
+  border-top: 1px solid var(--v3-border);
+  list-style: none;
+}
+
+.foundList li {
+  border-bottom: 1px solid var(--v3-border);
+}
+
+.found {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px 6px 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+  color: var(--v3-text-2);
+  cursor: pointer;
+  transition: background-color 140ms var(--v3-ease);
+}
+
+.found b {
+  font-weight: 600;
+  color: var(--v3-text);
+}
+
+.found svg {
+  flex: none;
+  color: var(--v3-text-3);
+}
+
+.found:hover {
+  background: var(--v3-hover);
+}
+
+.foundMore {
+  padding: 6px 12px;
+  font-size: 12.5px;
+  color: var(--v3-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.railDrop {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: start center;
+  padding: 72px 24px 24px;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--v3-canvas) 88%, transparent);
+  font-size: 13.5px;
+  font-weight: 550;
+  text-align: center;
+  color: var(--v3-accent-text);
+  pointer-events: none;
+  animation: fade-in 140ms var(--v3-ease);
+}
+
+.hhList,
+.hhPeople {
+  list-style: none;
+}
+
+.hhList {
+  border-top: 1px solid var(--v3-border);
+}
+
+.hh {
+  border-bottom: 1px solid var(--v3-border);
+  transition: opacity 140ms var(--v3-ease);
+}
+
+.hh[data-lifted="true"],
+.hhPerson[data-lifted="true"] {
+  opacity: 0.35;
+}
+
+.hhRow,
+.hhPerson {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 5px;
+  transition: background-color 140ms var(--v3-ease);
+}
+
+.hhRow:hover,
+.hhPerson:hover {
+  background: var(--v3-hover);
+}
+
+.hhRow:hover .grip,
+.hhPerson:hover .grip {
+  opacity: 1;
+}
+
+.hhMain,
+.hhPersonName {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  border-radius: var(--v3-radius-sm);
+  text-align: left;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: pan-y;
+}
+
+/* The same row as the lists in Guests and Money: a 12px inset, a 14.5px title and a 13px second line. */
+.hhMain {
+  position: relative;
+  min-height: 60px;
+  padding: 10px 4px 10px 12px;
+}
+
+/* The handle sits in the row's inset and shows when the row is pointed at, so the title keeps the shared left edge. */
+.hhMain > .grip {
+  position: absolute;
+  top: 50%;
+  left: 1px;
+  width: 8px;
+  height: 13px;
+  opacity: 0;
+  translate: 0 -50%;
+}
+
+.hhMain:focus-visible > .grip {
+  opacity: 1;
+}
+
+.hhText {
+  display: grid;
+  min-width: 0;
+}
+
+.hhName {
+  min-width: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.hhChevron {
+  display: inline-flex;
+  flex: none;
+  vertical-align: -2px;
+  transition: rotate 140ms var(--v3-ease);
+}
+
+.hhChevron[data-open="true"] {
+  rotate: 90deg;
+}
+
+.hhSub {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--v3-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.hhPeople {
+  margin: 0 0 8px 12px;
+  padding-left: 10px;
+  border-left: 1px solid var(--v3-border);
+}
+
+.hhPersonName {
+  min-height: 34px;
+  padding: 4px 4px 4px 0;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* ── The room ─────────────────────────────────────────────────────────── */
+
+/* The frame holds the room and, in its corner, the legend. */
+.roomWrap {
+  position: relative;
+  height: var(--seat-h);
+}
+
+.room {
+  height: 100%;
+  overflow: auto;
+  /* The floor is a step deeper than the page's sunken tone, so a table's own surface stands off it.
+     Its dots are quieter than anything on it. */
+  --floor: color-mix(in srgb, var(--v3-sunken) 97%, var(--v3-chrome));
+
+  border: 1px solid var(--v3-border);
+  border-radius: var(--v3-radius-xl);
+  background-color: var(--floor);
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--v3-border-strong) 55%, transparent) 1px, transparent 1.3px);
+  background-size: 28px 28px;
+  background-position: 14px 14px;
+  background-attachment: local;
+}
+
+/* As large as the frame, or larger once the tables no longer fit at a readable size.
+   Each table is placed and scaled inside it by the fit. */
+.roomArea {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.roomArea[data-ready="false"] {
+  visibility: hidden;
+}
+
+/* Inside the room, in its corner, where nothing can cover it. */
+.roomLegend {
+  position: absolute;
+  bottom: 12px;
+  left: 16px;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  max-width: calc(100% - 32px);
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--v3-sunken) 97%, var(--v3-chrome));
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--v3-text-2);
+  pointer-events: none;
+}
+
+.roomLegend .need {
+  margin: 0 5px 0 0;
+}
+
+.roomLegend > span {
+  white-space: nowrap;
+}
+
+.roomLegend .q {
+  margin-right: 5px;
+}
+
+.table {
+  position: absolute;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  transition: opacity 140ms var(--v3-ease);
+}
+
+.table[data-selected="true"],
+.table[data-over="true"] {
+  z-index: 2;
+}
+
+.table[data-asking="true"] {
+  z-index: 5;
+}
+
+.table[data-state="short"] {
+  opacity: 0.36;
+}
+
+.table[data-state="short"][data-over="true"] {
+  opacity: 0.9;
+}
+
+.disc {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 10px;
+  /* The edge is the control border a step stronger: over 3:1 on the floor in both themes.
+     The top is a raised surface: white in light, a lifted grey in dark. */
+  border: 1.5px solid color-mix(in srgb, var(--v3-control-border) 85%, var(--v3-text));
+  border-radius: 999px;
+  background: linear-gradient(var(--v3-selected), var(--v3-selected)), var(--v3-surface);
+  box-shadow: var(--v3-shadow-1), 0 6px 16px -10px var(--v3-scrim);
+  translate: -50% -50%;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  transition: border-color 140ms var(--v3-ease), background-color 140ms var(--v3-ease), box-shadow 140ms var(--v3-ease), scale 140ms var(--v3-ease);
+}
+
+.table[data-shape="long"] .disc {
+  border-radius: 16px;
+}
+
+.disc:hover {
+  border-color: var(--v3-text-2);
+}
+
+/* The open table: a solid accent edge and a soft ring, so it is found at a glance. */
+.table[data-selected="true"] .disc {
+  border-color: var(--v3-accent);
+  box-shadow: 0 0 0 1px var(--v3-accent), 0 0 0 5px var(--v3-accent-soft);
+}
+
+/* A room laid out again for its frame is not arranged by hand: its tables open, they do not lift. */
+.table[data-arrange="false"] .disc {
+  cursor: pointer;
+}
+
+/* A new layout is moved to, briefly: the tables, their size, their seats and their names. */
+.roomArea[data-animate="true"] .table {
+  transition: left 240ms var(--v3-ease), top 240ms var(--v3-ease), transform 240ms var(--v3-ease), opacity 140ms var(--v3-ease);
+}
+
+.roomArea[data-animate="true"] .table[data-moving="true"] {
+  transition: opacity 140ms var(--v3-ease);
+}
+
+.roomArea[data-animate="true"] .disc {
+  transition: border-color 140ms var(--v3-ease), background-color 140ms var(--v3-ease), box-shadow 140ms var(--v3-ease), scale 140ms var(--v3-ease), width 240ms var(--v3-ease), height 240ms var(--v3-ease);
+}
+
+.roomArea[data-animate="true"] .seat {
+  transition: left 240ms var(--v3-ease), top 240ms var(--v3-ease), border-color 140ms var(--v3-ease), background-color 140ms var(--v3-ease), opacity 140ms var(--v3-ease);
+}
+
+.roomArea[data-animate="true"] .seatName {
+  transition: left 240ms var(--v3-ease), top 240ms var(--v3-ease), background-color 140ms var(--v3-ease), opacity 140ms var(--v3-ease), color 140ms var(--v3-ease);
+}
+
+
+.table[data-state="fit"] .disc {
+  border-color: var(--v3-accent);
+  background: color-mix(in srgb, var(--v3-accent) 12%, var(--v3-surface));
+}
+
+.table[data-state="fit"][data-over="true"] .disc {
+  background: color-mix(in srgb, var(--v3-accent) 22%, var(--v3-surface));
+  box-shadow: 0 0 0 5px var(--v3-accent-soft);
+  scale: 1.05;
+}
+
+.table[data-state="short"][data-over="true"] .disc {
+  border-color: var(--v3-warning-stroke);
+}
+
+.discNumber {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--v3-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.discName {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--v3-text);
+}
+
+.discCount {
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--v3-text-2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.discCount[data-free="true"] {
+  font-weight: 650;
+  color: var(--v3-accent-text);
+}
+
+.table[data-state="short"] .discCount[data-free="true"] {
+  color: var(--v3-warning-text);
+}
+
+.seatName,
+.seat {
+  position: absolute;
+}
+
+.seatName[data-anchor="right"] { translate: 0 -50%; }
+.seatName[data-anchor="left"] { translate: -100% -50%; }
+.seatName[data-anchor="above"] { translate: -50% -100%; }
+.seatName[data-anchor="below"] { translate: -50% 0; }
+
+.seatName {
+  padding: 1px 4px;
+  border-radius: var(--v3-radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--v3-text);
+  white-space: nowrap;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+  transition: background-color 140ms var(--v3-ease), opacity 140ms var(--v3-ease), color 140ms var(--v3-ease);
+}
+
+.seatName:hover {
+  background: var(--v3-hover);
+}
+
+.seatName[data-couple="true"] {
+  font-weight: 650;
+  cursor: default;
+}
+
+.seatName[data-couple="true"]:hover {
+  background: transparent;
+}
+
+.seatName[data-lifted="true"] {
+  opacity: 0.3;
+}
+
+.seatName[data-match="true"] {
+  background: var(--v3-accent-soft);
+  color: var(--v3-accent-text);
+}
+
+.seatName[data-match="false"] {
+  opacity: 0.35;
+}
+
+.seatName[data-landed="true"] {
+  animation: seat-in 220ms var(--v3-ease) both, seat-tint 700ms var(--v3-ease) both;
+}
+
+@keyframes seat-in {
+  from {
+    opacity: 0;
+    scale: 0.82;
+  }
+}
+
+@keyframes seat-tint {
+  from,
+  40% {
+    color: var(--v3-accent-text);
+  }
+}
+
+/* One seat for every place, on a ring tight to the table. Dashed while it is free, filled once someone sits there. */
+.seat {
+  width: 11px;
+  height: 11px;
+  box-sizing: border-box;
+  /* A step stronger than the control border, at full strength: over 3:1 on the floor in both themes. */
+  border: 1px dashed color-mix(in srgb, var(--v3-text-3) 50%, var(--v3-control-border));
+  border-radius: 999px;
+  translate: -50% -50%;
+  transition: border-color 140ms var(--v3-ease), background-color 140ms var(--v3-ease), opacity 140ms var(--v3-ease);
+}
+
+.seat[data-taken="true"] {
+  width: 9px;
+  height: 9px;
+  border: 0;
+  background: color-mix(in srgb, var(--v3-text-3) 50%, var(--v3-control-border));
+}
+
+.table[data-state="fit"] .seat[data-taken="false"] {
+  border-style: solid;
+  border-color: var(--v3-accent);
+  background: var(--v3-accent-soft);
+  opacity: 1;
+}
+
+.tableWarn,
+.tableOver {
+  position: absolute;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 18px;
+  white-space: nowrap;
+  translate: -50% 0;
+}
+
+.tableWarn {
+  padding: 1px 8px 1px 6px;
+  border-radius: 999px;
+  background: var(--v3-warning-soft);
+  color: var(--v3-warning-text);
+}
+
+.tableOver {
+  color: var(--v3-text-3);
+}
+
+/* ── Short of places ──────────────────────────────────────────────────── */
+
+.pop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 6;
+  display: grid;
+  gap: 8px;
+  width: 248px;
+  padding: 14px;
+  border-radius: var(--v3-radius-lg);
+  background: var(--v3-surface);
+  box-shadow: var(--v3-shadow-pop);
+  translate: -50% -50%;
+  animation: pop-in 140ms var(--v3-ease);
+}
+
+.card .pop {
+  top: 50%;
+  left: 50%;
+}
+
+.popText {
+  margin-bottom: 2px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--v3-text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.popText strong {
+  font-weight: 600;
+  color: var(--v3-text);
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ── The table panel ──────────────────────────────────────────────────── */
+
+.nameField {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: 8px;
+}
+
+.nameField .nameInput {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 14px;
+}
+
+.sidesRow {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.panelControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 10px;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.stepperLabel {
+  margin-right: 6px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--v3-text-2);
+}
+
+.stepBtn {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--v3-border-strong);
+  border-radius: var(--v3-radius);
+  background: var(--v3-surface);
+  color: var(--v3-text);
+  cursor: pointer;
+  transition: background-color 140ms var(--v3-ease), border-color 140ms var(--v3-ease);
+}
+
+.stepBtn:hover:not(:disabled) {
+  border-color: var(--v3-control-border);
+  background: var(--v3-hover);
+}
+
+.stepBtn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.stepValue {
+  min-width: 30px;
+  font-size: 15px;
+  font-weight: 640;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.panelNote {
+  margin-top: 14px;
+}
+
+.panelNote svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+.panelEmpty,
+.panelFree,
+.panelFootNote {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--v3-text-3);
+}
+
+.panelFree {
+  margin-top: 8px;
+  padding-left: 32px;
+  font-variant-numeric: tabular-nums;
+}
+
+.order {
+  gap: 2px;
+  margin-left: -6px;
+  list-style: none;
+}
+
+.orderRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 4px 0;
+}
+
+.orderText {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  min-width: 0;
+}
+
+.orderName {
+  flex: 1 0 100%;
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.35;
+  color: var(--v3-text);
+}
+
+.orderSub {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--v3-text-3);
+}
+
+/* The need in words, on its own line under the name. An allergy is said at full strength. */
+.orderNeed {
+  flex: 1 0 100%;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--v3-text-2);
+}
+
+.orderNeed[data-need="allergy"] {
+  font-weight: 650;
+  color: var(--v3-text);
+}
+
+.panelFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.panelFoot button:first-child {
+  margin-left: -10px;
+}
+
+/* ── List view: a heading row and hairline rows for each table ────────── */
+
+/* Two columns of one width, out to the page edge; one beside an open panel. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 40px;
+  align-items: start;
+}
+
+.work[data-panel="true"] .cards {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cardsEmpty {
+  padding: 32px 12px;
+  font-size: 14px;
+  color: var(--v3-text-2);
+}
+
+.card {
+  position: relative;
+  min-width: 0;
+  margin-bottom: 28px;
+  border-radius: 10px;
+  transition: background-color 140ms var(--v3-ease), box-shadow 140ms var(--v3-ease), opacity 140ms var(--v3-ease);
+}
+
+.card[data-state="fit"] {
+  background: color-mix(in srgb, var(--v3-accent) 7%, transparent);
+}
+
+.card[data-state="fit"][data-over="true"] {
+  box-shadow: 0 0 0 2px var(--v3-accent);
+}
+
+.card[data-state="short"] {
+  opacity: 0.4;
+}
+
+.card[data-state="short"][data-over="true"] {
+  opacity: 0.9;
+}
+
+.cardHead {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 34px;
+  padding: 6px 12px 0;
+}
+
+.cardTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  border-radius: var(--v3-radius-sm);
+  font-size: 15px;
+  font-weight: 640;
+  letter-spacing: -0.01em;
+  color: var(--v3-text);
+  cursor: pointer;
+}
+
+/* The heading is the text colour everywhere; the chevron answers hover and the open table. */
+.cardTitle svg {
+  color: var(--v3-text-3);
+  transition: color 140ms var(--v3-ease), translate 140ms var(--v3-ease);
+}
+
+.card[data-selected="true"] .cardTitle svg {
+  color: var(--v3-accent-text);
+}
+
+@media (hover: hover) {
+  .cardTitle:hover svg {
+    color: var(--v3-text);
+    translate: 2px 0;
+  }
+}
+
+.cardCount {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--v3-text-2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.cardCount[data-free="true"] {
+  font-weight: 650;
+  color: var(--v3-accent-text);
+}
+
+.cardList {
+  border-top: 1px solid var(--v3-border);
+  list-style: none;
+}
+
+/* The same three columns in every row of every table: name, meal, Move to. */
+.cardRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 132px 84px;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 4px 0 12px;
+  border-bottom: 1px solid var(--v3-border);
+  transition: opacity 140ms var(--v3-ease);
+}
+
+.cardRow[data-lifted="true"] {
+  opacity: 0.3;
+}
+
+.cardRow[data-landed="true"] .cardName {
+  animation: seat-in 220ms var(--v3-ease) both, seat-tint 700ms var(--v3-ease) both;
+  transform-origin: left center;
+}
+
+.cardName {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: pan-y;
+}
+
+.cardName[data-couple="true"] {
+  cursor: default;
+}
+
+.cardMeal {
+  font-size: 12.5px;
+  color: var(--v3-text-3);
+  white-space: nowrap;
+}
+
+.cardMove {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.cardEmpty {
+  padding: 10px 12px;
+  border-top: 1px solid var(--v3-border);
+  border-bottom: 1px solid var(--v3-border);
+  font-size: 13.5px;
+  color: var(--v3-text-3);
+}
+
+.cardWarn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border-radius: var(--v3-radius);
+  background: var(--v3-warning-soft);
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--v3-warning-text);
+}
+
+/* The same summary row under every table heading: where it is and what is free, then the meals. */
+.cardSum {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 0 12px 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--v3-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (hover: hover) {
+  .cardRow .moveBtn {
+    opacity: 0;
+  }
+
+  .cardRow:hover .moveBtn,
+  .cardRow .moveBtn:focus-visible,
+  .cardRow .moveBtn[data-state="open"] {
+    opacity: 1;
+  }
+}
+
+/* ── First visit: the shared centred column, plus these inputs ────────── */
+
+.firstFields {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+}
+
+.firstSteppers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  padding: 16px 0;
+  border-top: 1px solid var(--v3-border);
+  border-bottom: 1px solid var(--v3-border);
+}
+
+.firstRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 36px;
+}
+
+.firstRowLabel {
+  font-size: 14px;
+  font-weight: 550;
+}
+
+/* The switch is a 44px target; the track drawn inside it keeps its size. */
+.switch {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -10px -2px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.switch::before,
+.switchTrack {
+  width: 40px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--v3-control-border);
+  transition: background-color 140ms var(--v3-ease);
+}
+
+.switch::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: 2px;
+}
+
+.switchTrack {
+  position: relative;
+  flex: none;
+}
+
+.switch i,
+.switchTrack i {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--v3-surface);
+  box-shadow: var(--v3-shadow-1);
+  transition: translate 140ms var(--v3-ease);
+}
+
+.switch i {
+  top: 13px;
+  left: 5px;
+}
+
+.switch[aria-checked="true"]::before,
+.signChoice[aria-checked="true"] .switchTrack {
+  background: var(--v3-accent);
+}
+
+.switch[aria-checked="true"] i,
+.signChoice[aria-checked="true"] .switchTrack i {
+  translate: 16px 0;
+}
+
+.firstSum {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--v3-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.firstSum[data-warn="true"] {
+  color: var(--v3-warning-text);
+}
+
+/* Clear of the fixed "In development" pill at the foot of the page. */
+.pageEnd {
+  padding-bottom: 40px;
+}
+
+/* ── Finish and share ─────────────────────────────────────────────────── */
+
+/* The dialog itself is the shared one; these are only its contents. */
+
+/* Two sections, each under a small heading: the copies, then the check. */
+.shareHeading {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--v3-text-3);
+}
+
+.shareHeading[data-share-section="checks"] {
+  margin-top: 22px;
+  margin-bottom: 4px;
+}
+
+.shareLead {
+  margin-bottom: 4px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--v3-text-2);
+}
+
+.checks,
+.copies {
+  list-style: none;
+}
+
+/* The check is quiet: a small neutral mark and a plain line each. Nothing here stops a copy going out. */
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 0;
+}
+
+.checkIcon {
+  display: inline-flex;
+  flex: none;
+  margin-top: 2px;
+  color: var(--v3-text-3);
+}
+
+/* Only a plan that is wrong keeps the warning tone, with the warning sign: never colour alone. */
+.check[data-tone="problem"] .checkIcon,
+.check[data-tone="problem"] .checkTitle {
+  color: var(--v3-warning-text);
+}
+
+.checkTitle {
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--v3-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.checkBody {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--v3-text-2);
+}
+
+.copies {
+  border-top: 1px solid var(--v3-border);
+}
+
+/* A hairline row for each copy: what it is, a preview, and the download the real product has. */
+.copyRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 60px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--v3-border);
+}
+
+.copyText {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.copyActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Email it is a link and Download is off in the sample: both wear the same outlined button as the two before them. */
+.copyActions > a {
+  text-decoration: none;
+}
+
+.copyTitle,
+.copyBody {
+  display: block;
+}
+
+.copyTitle {
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.copyBody {
+  margin-top: 1px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--v3-text-3);
+}
+
+/* One choice for the guest sign, in the same row shape as the copies above it. */
+.signChoice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 60px;
+  margin-top: 16px;
+  padding: 10px 14px 10px 16px;
+  border: 1px solid var(--v3-border);
+  border-radius: var(--v3-radius-lg);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms var(--v3-ease), border-color 140ms var(--v3-ease);
+}
+
+.signChoice:hover {
+  border-color: var(--v3-border-strong);
+  background: var(--v3-hover);
+}
+
+.shareNote {
+  margin-top: 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--v3-text-3);
+}
+
+/* The caterer and venue copies: printed sheets, set the way Money's one-page
+   statement is. Ivory paper with a fine line inside its edge, everything that
+   is read in the serif at 15px regular, figures in tabular numerals, small
+   capital labels over a hairline in the paper's rule colour. Like the sign,
+   the colours are the paper's own, so a copy looks the same in either theme. */
+
+.paper {
+  --paper: #ffffff;
+  --ink: #30332c;
+  --ink-2: #474b40;
+  --soft: #666b5a;
+  /* The stationery's olive, deep enough to hold 3:1 on the card. */
+  --rule: #6f7a55;
+  --rule-deep: #586243;
+  --line: #e2e6d9;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --v3-text: var(--ink);
+  --v3-text-2: var(--ink-2);
+  --v3-text-3: var(--soft);
+  --v3-border: var(--line);
+  --v3-border-strong: var(--line);
+  --v3-surface: #ffffff;
+  --v3-sunken: #f3f5ee;
+
+  position: relative;
+  max-width: 620px;
+  margin: 4px auto 0;
+  padding: 52px 56px 44px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper);
+  box-shadow: var(--v3-shadow-1);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* A fine line inside the edge, as on printed stationery. */
+.paper::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* The caterer's copy in the couple's stationery: white card, charcoal type,
+   olive for the rules and the ampersand, a spray of leaves in two corners.
+   The fine gold line gives way to the leaves. */
+.paper[data-dress="garden"] {
+  --paper: #ffffff;
+  --ink: #30332c;
+  --ink-2: #474b40;
+  --soft: #666b5a;
+  --rule: #6f7a55;
+  --rule-deep: #586243;
+  --line: #e2e6d9;
+  --v3-surface: #ffffff;
+  --v3-sunken: #f3f5ee;
+  padding-top: 76px;
+  padding-bottom: 168px;
+  overflow: hidden;
+}
+
+.paper[data-dress="garden"]::before {
+  content: none;
+}
+
+.paper[data-dress="garden"] > :not([data-sprig]) {
+  position: relative;
+}
+
+@media (max-width: 640px) {
+  .paper[data-dress="garden"] {
+    padding-top: 84px;
+    padding-bottom: 116px;
+  }
+}
+
+.paperHead {
+  margin-bottom: 30px;
+  text-align: center;
+}
+
+/* The small labels stay in the app's own sans, as they do on the statement. */
+.paperEyebrow,
+.sheetLabel {
+  font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+
+.paperNames {
+  margin-top: 12px;
+  font-size: 42px;
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+
+.paperNames i {
+  font-style: italic;
+  color: var(--rule);
+}
+
+.paperRule {
+  display: block;
+  width: 44px;
+  height: 1px;
+  margin: 18px auto 16px;
+  background: var(--rule);
+}
+
+.paperWhen {
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+.sheet {
+  display: block;
+}
+
+/* The one sentence a copy opens with: what to plan for, and what it is out of. */
+.sheetSummary {
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+.sheetSummary[data-second] {
+  margin-top: 6px;
+  color: var(--ink-2);
+}
+
+.sheetSection {
+  margin-top: 30px;
+}
+
+.sheetLabel {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--rule);
+}
+
+/* What the section comes to, at the right of its label: read, so in the serif. */
+.sheetLabel em {
+  font-family: var(--serif);
+  font-size: 14px;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--soft);
+  white-space: nowrap;
+}
+
+.sheetFigures,
+.sheetPeople,
+.sheetGrid {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.sheetFigures th,
+.sheetFigures td,
+.sheetPeople th,
+.sheetPeople td,
+.sheetGrid th,
+.sheetGrid td {
+  padding: 8px 16px 8px 0;
+  font-weight: 400;
+  text-align: left;
+  vertical-align: baseline;
+}
+
+.sheetFigures tbody tr + tr,
+.sheetPeople tbody tr + tr,
+.sheetGrid tbody tr + tr,
+.sheetList li + li {
+  border-top: 1px solid var(--line);
+}
+
+/* Figures sit right, in tabular numerals, as they do on the statement. */
+.sheetFigures td,
+.sheetGrid [data-num] {
+  padding-right: 0;
+  padding-left: 16px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.sheetFigures th span,
+.sheetPeople th span,
+.sheetGrid small {
+  display: block;
+  margin-top: 1px;
+  font-size: 14px;
+  font-style: italic;
+  color: var(--soft);
+}
+
+.sheetFigures tfoot tr,
+.sheetGrid tfoot tr {
+  border-top: 1px solid var(--ink);
+}
+
+.sheetFigures tfoot th,
+.sheetFigures tfoot td,
+.sheetGrid tfoot th,
+.sheetGrid tfoot td {
+  padding-top: 10px;
+  font-size: 16.5px;
+}
+
+/* Who gets which meal: a name, the meal, and any dietary need, in the same columns at every table. */
+.sheetPeople {
+  table-layout: fixed;
+}
+
+.sheetPeople thead th,
+.sheetGrid thead th {
+  padding: 12px 16px 0 0;
+  font-size: 14px;
+  font-style: italic;
+  color: var(--soft);
+}
+
+.sheetPeople th {
+  width: 38%;
+}
+
+.sheetPeople td {
+  color: var(--ink-2);
+}
+
+.sheetPeople td:nth-child(2) {
+  width: 27%;
+}
+
+.sheetPeople td:last-child {
+  padding-right: 0;
+}
+
+.sheetPeople tr[data-waiting="true"] th,
+.sheetPeople tr[data-waiting="true"] td {
+  color: var(--soft);
+}
+
+.sheetList {
+  list-style: none;
+}
+
+.sheetList li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 8px 0;
+}
+
+.sheetList b {
+  font-weight: 400;
+}
+
+.sheetList span {
+  color: var(--ink-2);
+  text-align: right;
+}
+
+.sheetQuiet {
+  padding-top: 10px;
+  font-size: 14px;
+  font-style: italic;
+  color: var(--soft);
+}
+
+/* The room as the venue sets it: each table by its number, where it stands. */
+.layout {
+  position: relative;
+  aspect-ratio: 5 / 2;
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--v3-sunken);
+}
+
+.layoutTable {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--ink-2);
+  border-radius: 999px;
+  background: var(--paper);
+  font-size: 15px;
+  translate: -50% -50%;
+}
+
+.layoutTable b {
+  font-weight: 400;
+}
+
+.layoutTable[data-shape="long"] {
+  width: 128px;
+  height: 28px;
+  border-radius: 3px;
+}
+
+.sheetGrid td {
+  color: var(--ink-2);
+}
+
+.sheetGrid tfoot td {
+  color: var(--ink);
+}
+
+.sheetNo {
+  display: inline-block;
+  min-width: 24px;
+  color: var(--soft);
+}
+
+/* Who else is counted at a table, under its name: never a bare figure. */
+.sheetGrid small {
+  padding-left: 24px;
+}
+
+/* The guest sign: controls beside the sheet. */
+
+.signWrap {
+  display: grid;
+  grid-template-columns: 212px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.signControls {
+  display: grid;
+  gap: 20px;
+}
+
+.signLabel {
+  margin-bottom: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--v3-text-3);
+}
+
+.signStyles {
+  display: grid;
+  gap: 6px;
+}
+
+.signStyle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 10px 6px 6px;
+  border: 1px solid var(--v3-border);
+  border-radius: var(--v3-radius-lg);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms var(--v3-ease), background-color 140ms var(--v3-ease);
+}
+
+.signStyle:hover {
+  border-color: var(--v3-border-strong);
+}
+
+.signStyle[aria-pressed="true"] {
+  border-color: var(--v3-accent);
+  background: var(--v3-row-selected);
+}
+
+.signStyleName,
+.signStyleNote {
+  display: block;
+}
+
+.signStyleName {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.signStyleNote {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--v3-text-3);
+}
+
+.signStyle[aria-pressed="true"] .signStyleNote {
+  color: var(--v3-text-2);
+}
+
+.signDims,
+.signHonest,
+.signSize {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--v3-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.signDims {
+  margin-top: 8px;
+}
+
+.signSizes button {
+  justify-content: center;
+  min-width: 48px;
+}
+
+/* Room under the sign, so its foot and its size line stand clear of the dialog's footer. */
+.signStage {
+  min-width: 0;
+  padding: 4px 4px 28px;
+}
+
+/* The easel is as wide as the space it is given and no taller than the
+   dialog allows. The sign inside is sized in container units, so it scales
+   with the easel at every width. */
+.signEasel {
+  width: min(100%, max(220px, calc((min(72dvh, 760px) - 234px) * 1.414)));
+  margin: 0 auto;
+}
+
+.signSize {
+  margin-top: 10px;
+  text-align: center;
+}
+
+/* ── The printed sign. Its paper and ink are its own, not the app's. ──── */
+
+.sign {
+  --paper: #fbf7ee;
+  --ink: #2c2721;
+  --soft: #6f6557;
+  --rule: #b2925c;
+  --k: 1;
+
+  container-type: inline-size;
+  display: flex;
+  width: 100%;
+  aspect-ratio: 1.414 / 1;
+  border-radius: 2px;
+  background: var(--paper);
+  box-shadow: var(--v3-shadow-pop);
+  color: var(--ink);
+  text-align: center;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  font-variant-numeric: normal;
+  transition: background-color 220ms var(--v3-ease), color 220ms var(--v3-ease);
+}
+
+/* The head and the tables sit together in the middle of the sheet, at a type size set to fill it. */
+.signInner {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  margin: 2.2cqw;
+  padding: 3.6cqw 4.4cqw 3.4cqw;
+  border: 1px solid var(--rule);
+}
+
+.signKicker {
+  font-size: 1.3cqw;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+
+.signNames {
+  margin-top: 1cqw;
+  font-size: 6.2cqw;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+}
+
+/* Deeper than the rule: the ampersand is read, so it holds over 3:1 on the paper (4.3:1). */
+.signNames span {
+  color: #8f6f3a;
+}
+
+.sign[data-style="evening"] .signNames span {
+  color: var(--rule);
+}
+
+.signDate {
+  margin-top: 1.3cqw;
+  font-size: 1.4cqw;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+
+.signTop::after {
+  content: "";
+  display: block;
+  width: 7cqw;
+  height: 1px;
+  margin: 2.4cqw auto 0;
+  background: var(--rule);
+}
+
+.signTables {
+  display: grid;
+  align-items: start;
+  gap: 3cqw 2.6cqw;
+  padding: 3.6cqw 0 0;
+}
+
+/* Modern is a poster set from the top left: its head stays at the top and the tables fill the sheet beneath it. */
+.sign[data-style="modern"] .signInner {
+  justify-content: flex-start;
+}
+
+.signTable ul {
+  margin-top: calc(0.9cqw * var(--k));
+  list-style: none;
+}
+
+.signTable li {
+  font-size: calc(1.72cqw * var(--k));
+  line-height: 1.62;
+}
+
+/* Modern's large numeral. The other styles print the number in words, under the name. */
+.signNum {
+  display: none;
+}
+
+.signTableHead {
+  padding-bottom: calc(0.8cqw * var(--k));
+  border-bottom: 1px solid color-mix(in srgb, var(--rule) 55%, transparent);
+}
+
+/* "Table 2" in small capitals: the number guests look for on the table itself. */
+.signNo {
+  margin-top: calc(0.3cqw * var(--k));
+  font-size: calc(1.3cqw * var(--k));
+  font-variant-caps: all-small-caps;
+  line-height: 1.3;
+  letter-spacing: 0.14em;
+  color: var(--soft);
+}
+
+.signTableName {
+  font-size: calc(1.5cqw * var(--k));
+  font-weight: 400;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+.signEmpty {
+  margin-top: 6cqw;
+  font-size: 1.8cqw;
+  font-style: italic;
+  color: var(--soft);
+}
+
+/* Modern: white, left-aligned, numbered. */
+
+.sign[data-style="modern"] {
+  --paper: #ffffff;
+  --ink: #111111;
+  --soft: #707070;
+  --rule: #111111;
+
+  text-align: left;
+  font-family: "Helvetica Neue", Helvetica, Arial, "Segoe UI", sans-serif;
+}
+
+.sign[data-style="modern"] .signInner {
+  margin: 0;
+  padding: 5.4cqw 6cqw 4.6cqw;
+  border: 0;
+}
+
+.sign[data-style="modern"] .signTop {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 0 3cqw;
+}
+
+.sign[data-style="modern"] .signKicker {
+  grid-column: 1 / -1;
+  font-size: 1.2cqw;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--ink);
+}
+
+.sign[data-style="modern"] .signNames {
+  margin-top: 1.6cqw;
+  font-size: 7.2cqw;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+}
+
+.sign[data-style="modern"] .signNames span {
+  font-weight: 300;
+  color: var(--soft);
+}
+
+.sign[data-style="modern"] .signDate {
+  margin: 0 0 0.8cqw;
+  font-size: 1.3cqw;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.sign[data-style="modern"] .signTop::after {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 0.45cqw;
+  margin: 2.6cqw 0 0;
+}
+
+.sign[data-style="modern"] .signNum {
+  display: block;
+  font-size: calc(3.2cqw * var(--k));
+  font-weight: 300;
+  line-height: 1;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.sign[data-style="modern"] .signNo {
+  display: none;
+}
+
+.sign[data-style="modern"] .signTableHead {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.sign[data-style="modern"] .signTableName {
+  margin-top: calc(0.7cqw * var(--k));
+  font-size: calc(1.85cqw * var(--k));
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+.sign[data-style="modern"] .signTable li {
+  font-size: calc(1.6cqw * var(--k));
+  line-height: 1.66;
+  color: #333333;
+}
+
+/* Evening: deep green and cream. */
+
+.sign[data-style="evening"] {
+  --paper: #1d2a26;
+  --ink: #f1e8d7;
+  --soft: #b4ad9b;
+  --rule: #c9aa6f;
+
+  font-family: Baskerville, "Baskerville Old Face", "Hoefler Text", Garamond, "Times New Roman", serif;
+}
+
+.sign[data-style="evening"] .signInner {
+  border-color: color-mix(in srgb, var(--rule) 60%, transparent);
+}
+
+.sign[data-style="evening"] .signKicker {
+  font-size: 1.75cqw;
+  font-style: italic;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--rule);
+}
+
+.sign[data-style="evening"] .signNames {
+  margin-top: 1.5cqw;
+  font-size: 4.5cqw;
+  font-style: normal;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+.sign[data-style="evening"] .signNames span {
+  font-style: italic;
+  letter-spacing: 0;
+}
+
+.sign[data-style="evening"] .signTableHead {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.sign[data-style="evening"] .signTableName {
+  font-size: calc(2.3cqw * var(--k));
+  font-style: italic;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--rule);
+}
+
+.sign[data-style="evening"] .signTable ul {
+  margin-top: 0.5cqw;
+}
+
+.signSwatch {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--v3-radius);
+  border: 1px solid var(--v3-border-strong);
+  background: #fbf7ee;
+  color: #2c2721;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: 16px;
+  font-style: italic;
+}
+
+.signSwatch[data-style="modern"] {
+  background: #ffffff;
+  color: #111111;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+.signSwatch[data-style="evening"] {
+  background: #1d2a26;
+  color: #f1e8d7;
+  font-family: Baskerville, "Baskerville Old Face", Garamond, "Times New Roman", serif;
+  font-style: normal;
+}
+
+/* ── Round three, 14 Dec 2026: delight, and the last trust and craft gaps ─ */
+
+/* The open table keeps the eye: the others stay readable, a step quieter. */
+.room[data-open="true"][data-dragging="false"] .table[data-selected="false"] .seatName:not([data-match="true"]),
+.room[data-open="true"][data-dragging="false"] .table[data-selected="false"]:not([data-one-side="true"]) .discName {
+  color: var(--v3-text-3);
+}
+
+.room[data-open="true"][data-dragging="false"] .table[data-selected="true"] .seatName {
+  font-weight: 600;
+}
+
+/* A full table is complete, not a warning: a tick, a calmer green edge, and one soft ring as it fills. */
+.fullTick {
+  display: inline-block;
+  margin-right: 3px;
+  vertical-align: -1px;
+}
+
+.discCount[data-full="true"],
+.cardCount[data-full="true"] {
+  font-weight: 600;
+  color: var(--v3-success-text);
+}
+
+.table[data-full="true"]:not([data-selected="true"]):not([data-over="true"]) .disc {
+  border-color: color-mix(in srgb, var(--v3-success-text) 60%, var(--v3-control-border));
+}
+
+.table[data-full="true"] .disc {
+  animation: table-full 420ms var(--v3-ease);
+}
+
+@keyframes table-full {
+  from {
+    box-shadow: 0 0 0 7px var(--v3-success-soft);
+  }
+}
+
+/* The finished moment: the headline and its basis arrive once, calmly. */
+.settle {
+  display: inline-block;
+  animation: settle 420ms var(--v3-ease) both;
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
+/* The header button stays inside the content edge: no ring. The finished plan has its own card. */
+.shareBtn {
+  flex: none;
+}
+
+/* On a laptop the button holds the right of the header and the words wrap beside it. */
+@container suite (min-width: 861px) {
+  .headWrap > header {
+    flex-wrap: nowrap;
+  }
+
+  .headWrap > header > div:first-child {
+    flex: 1 1 0;
+  }
+}
+
+/* The row the header's next step points at, marked for a moment. */
+.hh[data-pointed="true"] {
+  background: var(--v3-accent-soft);
+}
+
+.hh {
+  transition: opacity 140ms var(--v3-ease), background-color 420ms var(--v3-ease);
+}
+
+.hh[data-pointed="true"] .hhRow :focus {
+  outline: 2px solid var(--v3-accent);
+  outline-offset: 2px;
+}
+
+/* Said once, quietly, where a phone would have had the room. */
+.phoneNote {
+  margin: 18px 0 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--v3-text-3);
+}
+
+/* Copy a link keeps its width when it says "Link copied". */
+.linkBtn {
+  min-width: 98px;
+}
+
+/* First visit: a small live drawing of the tables as chosen, on the room's own floor. */
+.sketch {
+  margin: 2px 0 0;
+  padding: 12px 12px 10px;
+  border: 1px solid var(--v3-border);
+  border-radius: var(--v3-radius-lg);
+  background: var(--v3-sunken);
+}
+
+.sketch svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.sketchTable {
+  fill: var(--v3-surface);
+  stroke: var(--v3-control-border);
+  stroke-width: 1.25;
+}
+
+.sketchDot {
+  fill: color-mix(in srgb, var(--v3-text-3) 50%, var(--v3-control-border));
+}
+
+.sketchDot[data-us="true"] {
+  fill: var(--v3-accent);
+}
+
+.sketch figcaption {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--v3-text-2);
+}
+
+.firstNext {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--v3-text-2);
+}
+
+/* Round four, 14 Dec 2026: the rail says what the headline leaves out, and folds away when the plan is done. */
+
+.railTitle[data-done="true"] {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  animation: settle 420ms var(--v3-ease) both;
+}
+
+.railTitle[data-done="true"] svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--v3-success);
+}
+
+/* People who have not said yes yet, folded under one heading once everyone coming is seated. */
+.railFold {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 60px;
+  margin-top: 12px;
+  padding: 10px 8px 10px 12px;
+  border-top: 1px solid var(--v3-border);
+  border-bottom: 1px solid var(--v3-border);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms var(--v3-ease);
+}
+
+.railFold:hover {
+  background: var(--v3-hover);
+}
+
+.railFold:focus-visible {
+  outline: 2px solid var(--v3-accent);
+  outline-offset: 2px;
+}
+
+.railFold > span:first-child {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.railFold svg {
+  flex: none;
+  color: var(--v3-text-3);
+  transition: rotate 140ms var(--v3-ease);
+}
+
+.railFold[aria-expanded="true"] svg {
+  rotate: 90deg;
+}
+
+/* ── Round five, 14 Dec 2026: finish ──────────────────────────────────── */
+
+/* A group's count is its own line under its name: "Coming", then "3 of 18 still to seat". */
+.railGroup {
+  display: grid;
+  gap: 1px;
+  color: var(--v3-text-2);
+}
+
+.railGroup span {
+  font-weight: 450;
+  color: var(--v3-text-3);
+}
+
+/* Said on a phone only, where there is no dragging to discover. */
+.railTap {
+  display: none;
+}
+
+/* A table's own way back, under its people: quiet, and gone once it can no longer be undone. */
+.panelUndo {
+  margin-top: 10px;
+  padding-left: 32px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* First visit: the sum under the help, and what a top table is, beside its switch. */
+.firstSum span {
+  color: var(--v3-text-3);
+}
+
+.firstEnd {
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.firstRowText {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.firstRowHint {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--v3-text-3);
+}
+
+/* The finished plan: every table's edge settles into the accent, once. */
+.room[data-finished="true"] .table:not([data-over="true"]):not([data-state="short"]) .disc {
+  border-color: var(--v3-accent);
+  transition: border-color 420ms var(--v3-ease), background-color 140ms var(--v3-ease), box-shadow 140ms var(--v3-ease), scale 140ms var(--v3-ease), width 240ms var(--v3-ease), height 240ms var(--v3-ease);
+}
+
+/* The row people were put back in shows where focus is, whatever pressed Undo. */
+.hh[data-pointed="true"] .hhMain:focus,
+.hh[data-pointed="true"] .moveBtn:focus {
+  outline: 2px solid var(--v3-accent);
+  outline-offset: -2px;
+}
+
+/* On a smaller laptop the rail gives the room a little of its width, so the whole room still fits. */
+@container suite (min-width: 861px) and (max-width: 1040px) {
+  .work {
+    grid-template-columns: 244px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  /* With a table open the panel gives a little too: the room keeps enough to show every table, and the rail stays where it was. */
+  .work[data-panel="true"] {
+    grid-template-columns: 244px minmax(0, 1fr) 300px;
+  }
+
+  .rail .railSearch input::placeholder {
+    font-size: 12.5px;
+  }
+}
+
+/* A finger holds a row to pick it up, so a phone shows no drag handles. */
+@media (max-width: 640px) {
+  .grip {
+    display: none;
+  }
+}
+
+/* ── Narrow: the plan as lists, 44px targets ──────────────────────────── */
+
+@container suite (max-width: 860px) {
+  .work,
+  .work[data-panel="true"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Everything starts at the page's own 16px inset: headings, search, rows and names. */
+  .rail,
+  .work[data-view="list"] .rail {
+    position: static;
+    height: auto;
+    max-height: none;
+  }
+
+  .rail .railSearch {
+    height: 44px;
+    margin: 12px 0 0;
+  }
+
+  .railBody {
+    padding: 0;
+    overflow: visible;
+  }
+
+  .railHint {
+    display: none;
+  }
+
+  .railTap {
+    display: block;
+    padding: 4px 12px 0;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--v3-text-3);
+  }
+
+  .railGroup {
+    padding: 22px 12px 8px;
+  }
+
+  .hhRow {
+    min-height: 56px;
+  }
+
+  .cards,
+  .work[data-panel="true"] .cards {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 8px;
+  }
+
+  .moveBtn {
+    min-height: 44px;
+    padding: 0 6px 0 12px;
+    font-size: 13.5px;
+  }
+
+  .hhPersonName,
+  .cardRow {
+    min-height: 44px;
+  }
+
+  .cardRow {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 104px) 88px;
+  }
+
+  .cardHead {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .cardRow .moveBtn {
+    opacity: 1;
+  }
+
+  .cardName {
+    overflow: visible;
+    white-space: normal;
+  }
+
+  .cardMeal {
+    white-space: normal;
+  }
+
+  .stepBtn {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* Round one, 14 Dec 2026: every tappable thing is at least 44px on a phone. */
+  .cardTitle {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .nameField .nameInput {
+    min-height: 44px;
+  }
+
+  .order :global([data-reorder-grip]) {
+    width: 44px;
+    height: 44px;
+  }
+
+  .pageEnd button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-left: 0;
+    padding-left: 0;
+  }
+
+  .found {
+    min-height: 44px;
+    font-size: 13.5px;
+  }
+
+  .foundMore {
+    padding: 8px 0;
+  }
+
+  .firstSteppers .stepper {
+    width: 100%;
+  }
+
+  .firstSteppers .stepperLabel {
+    margin-right: auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .sheetGrid th,
+  .sheetGrid td {
+    padding-right: 8px;
+  }
+
+  .signControls {
+    gap: 14px;
+  }
+
+  .signWrap {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .signStyles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .signStyle {
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    min-height: 44px;
+  }
+
+  .signStyleNote,
+  .signHonest {
+    display: none;
+  }
+
+  .signChoice {
+    min-height: 64px;
+  }
+
+  .copyActions {
+    flex: 1 1 100%;
+  }
+
+  .copyActions > button,
+  .copyActions > a {
+    flex: 1 1 40%;
+    justify-content: center;
+  }
+
+  /* On a phone each person is a short block: the name, then the meal and any need on one line. */
+  .paper {
+    padding: 36px 24px 30px;
+  }
+
+  .paper::before {
+    inset: 8px;
+  }
+
+  .paperNames {
+    font-size: 32px;
+  }
+
+  .sheetSection {
+    margin-top: 26px;
+  }
+
+  .sheetPeople thead {
+    display: none;
+  }
+
+  .sheetPeople,
+  .sheetPeople tbody,
+  .sheetPeople tr,
+  .sheetPeople th {
+    display: block;
+    width: auto;
+  }
+
+  .sheetPeople tr {
+    padding: 7px 0;
+    border-top: 1px solid var(--v3-border);
+  }
+
+  .sheetPeople tbody tr:first-child {
+    border-top-color: var(--v3-border-strong);
+  }
+
+  .sheetPeople th,
+  .sheetPeople td,
+  .sheetPeople tbody tr:first-child th,
+  .sheetPeople tbody tr:first-child td {
+    padding: 0;
+    border: 0;
+  }
+
+  .sheetPeople td,
+  .sheetPeople td:nth-child(2) {
+    display: inline;
+    width: auto;
+  }
+
+  .sheetPeople td:empty {
+    display: none;
+  }
+
+  .sheetPeople td:last-child:not(:empty)::before {
+    content: " · ";
+  }
+
+  .copyActions {
+    flex-wrap: wrap;
+  }
+}
+
+/* The Move to menu opens outside this tool's box, so it is reached from the
+   page: 44px targets on a phone while Seating is open. */
+@media (max-width: 640px) {
+  :global(html):has(.work) :global([role="menu"]) :global([role="menuitem"]) {
+    min-height: 44px;
+  }
+}
+
+/* ── Round six, 14 Dec 2026 ───────────────────────────────────────────── */
+
+/* A smaller laptop with a table open: Still to seat folds to a strip, so the room keeps a comfortable layout. */
+.work[data-panel="true"][data-rail="strip"] {
+  grid-template-columns: 56px minmax(0, 1fr) 348px;
+}
+
+@container suite (min-width: 861px) and (max-width: 1040px) {
+  .work[data-panel="true"][data-rail="strip"] {
+    grid-template-columns: 56px minmax(0, 1fr) 300px;
+    gap: 16px;
+  }
+}
+
+.work[data-view="list"] .rail[data-strip="true"] {
+  height: min(var(--seat-h), calc(100dvh - 96px));
+}
+
+.railStrip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  padding: 14px 0;
+  border: 1px solid var(--v3-border);
+  border-radius: var(--v3-radius-xl);
+  color: var(--v3-text-2);
+  cursor: pointer;
+  transition: background-color 140ms var(--v3-ease), border-color 140ms var(--v3-ease), color 140ms var(--v3-ease);
+}
+
+.railStrip:hover {
+  border-color: var(--v3-border-strong);
+  background: var(--v3-hover);
+  color: var(--v3-text);
+}
+
+.railStrip:focus-visible {
+  outline: 2px solid var(--v3-accent);
+  outline-offset: 2px;
+}
+
+.railBadge {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--v3-accent-soft);
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--v3-accent-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.railBadge[data-done="true"] {
+  padding: 0;
+  background: transparent;
+  color: var(--v3-success);
+}
+
+.railStripLabel {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+}
+
+.rail[data-strip="true"] .railDrop {
+  padding: 96px 4px 12px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+/* The way back to the strip, beside the rail's heading. */
+.railHead {
+  position: relative;
+}
+
+.railFoldBtn {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+}
+
+/* The finished plan, as a thing made: the same paper as the copies and Money's statement, kept to one short band
+   so the top table and the first row of tables stay in view under it. Sharing is the header's button. */
+.planCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+  gap: 0 32px;
+  align-items: center;
+  max-width: 760px;
+  margin: 14px 0 0;
+  padding: 20px 36px;
+  text-align: center;
+  --v3-border-strong: #cdd3c0;
+  --v3-control-border: #aab39a;
+  --v3-hover: #f3f5ee;
+}
+
+.planCard::before {
+  inset: 7px;
+}
+
+.planCard .paperNames {
+  margin-top: 4px;
+  font-size: 30px;
+}
+
+.planCard .paperWhen {
+  margin-top: 4px;
+  font-size: 15px;
+  color: var(--ink-2);
+}
+
+.planRule {
+  align-self: stretch;
+  background: var(--rule);
+  opacity: 0.55;
+}
+
+.planDo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 20px;
+}
+
+.planDone {
+  font-size: 19px;
+  font-style: italic;
+  line-height: 1.3;
+}
+
+.planActions {
+  display: flex;
+  justify-content: center;
+  font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
+}
+
+/* With the card above it the room gives up a little height, and never less than it needs. */
+.work[data-finished="true"] {
+  --seat-h: clamp(476px, calc(100dvh - 500px), 640px);
+}
+
+/* The folded group in the finished rail: its sub-line holds 4.5:1 on the page in the dark theme too. */
+.railFold .hhSub {
+  color: var(--v3-text-2);
+}
+
+/* The caterer's first list: every dietary need in one place, allergies first and marked. */
+.sheetNeeds {
+  list-style: none;
+}
+
+.sheetNeeds li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 38% minmax(0, 1fr) auto;
+  gap: 2px 16px;
+  align-items: baseline;
+  padding: 8px 0;
+}
+
+.sheetNeeds li + li {
+  border-top: 1px solid var(--line);
+}
+
+.sheetNeeds b {
+  font-weight: 400;
+}
+
+.sheetNeeds span {
+  color: var(--ink-2);
+}
+
+.sheetNeeds span:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* An allergy: the name and the need in bold, and a solid rule in the margin that survives a black and white print. */
+.sheetNeeds li[data-allergy="true"]::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: -14px;
+  width: 3px;
+  background: var(--ink);
+}
+
+.sheetNeeds li[data-allergy="true"] b,
+.sheetNeeds li[data-allergy="true"] b + span {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+@container suite (max-width: 860px) {
+  /* The first household is in view without scrolling: the note, the search and the group label sit closer. */
+  .work {
+    margin-top: 16px;
+  }
+
+  .phoneNote {
+    margin: 4px 0 0;
+  }
+
+  .rail .railSearch {
+    margin-top: 8px;
+  }
+
+  .railTap {
+    padding-top: 8px;
+  }
+
+  .railGroup {
+    padding: 14px 12px 6px;
+  }
+
+  /* A table's sheet keeps room at its foot for the confirmation line while one shows, so its last buttons are never under it. */
+  .panelSlot > aside {
+    padding-bottom: var(--foot-line, 0px);
+    scroll-padding-bottom: var(--foot-line, 0px);
+  }
+
+  .planCard {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin: 16px 0 0;
+    padding: 24px 22px 22px;
+  }
+
+  .planRule {
+    width: 44px;
+    height: 1px;
+    margin: 0 auto;
+    opacity: 1;
+  }
+
+  .planActions > button {
+    flex: 1 1 100%;
+  }
+
+  .work[data-finished="true"] {
+    --seat-h: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  /* The way to a table from a check is a full-size target on a phone. */
+  .checkLink {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 760px) {
+  /* On a phone a need is two lines: who and where, then what. */
+  .sheetNeeds li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .sheetNeeds li b + span {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .sheetNeeds li[data-allergy="true"]::before {
+    left: -10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settle,
+  .railStrip,
+  .hh,
+  .table[data-full="true"] .disc,
+  .ghostChip,
+  .seatName,
+  .seatName[data-landed="true"],
+  .cardRow[data-landed="true"] .cardName,
+  .pop,
+  .railDrop,
+  .disc,
+  .table,
+  .card,
+  .seat,
+  .switch::before,
+  .switch i,
+  .switchTrack,
+  .switchTrack i,
+  .found,
+  .hhChevron,
+  .rail,
+  .cardTitle svg,
+  .sign,
+  .roomArea[data-animate="true"] .table,
+  .roomArea[data-animate="true"] .disc,
+  .roomArea[data-animate="true"] .seat,
+  .roomArea[data-animate="true"] .seatName,
+  .room[data-finished="true"] .table .disc {
+    animation: none;
+    transition: none;
+  }
+
+  .table[data-state="fit"][data-over="true"] .disc {
+    scale: 1;
+  }
+}
