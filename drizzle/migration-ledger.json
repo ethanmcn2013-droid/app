@@ -615,6 +615,30 @@
       "policy": "forward",
       "receipt": "drizzle/receipts/conversation-chat-attachments-2026-10-23.json",
       "receiptSha256": "ae2c72e1e4ff4c4b764c260a904bf2b8876e6c61fec3ada841bdfe4541831f88"
+    },
+    {
+      "ordinal": 48,
+      "id": "0048_venue_console",
+      "file": "drizzle/0048_venue_console.sql",
+      "when": 1796169600000,
+      "sha256": "d8a2ec7b3007318f5200ecf765cc3b3814d5450755b78ac702b75500de9dbd29",
+      "policy": "forward",
+      "receipt": "drizzle/receipts/venue-console-2026-12-02.json",
+      "receiptSha256": "57a89b9124180cc447dea96ec852c949e142b817e56739f3623d1fd9aed9602e",
+      "continuousProofIds": [
+        "tables",
+        "allowance-required",
+        "request-key-unique",
+        "one-venue-per-person",
+        "no-user-foreign-keys",
+        "no-cascade",
+        "no-triggers",
+        "token-hash-check",
+        "plan-checks",
+        "event-checks",
+        "integrity",
+        "foreign-key-check"
+      ]
     }
   ]
 }

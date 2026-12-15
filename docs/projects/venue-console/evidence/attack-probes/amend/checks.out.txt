@@ -1,0 +1,27 @@
+slug | -bad--slug | refused
+slug | a- | refused
+slug | a--b | refused
+slug | -a | refused
+slug | the-orchard | accepted
+slug | a | accepted
+label | venue-abcde-fghjk | refused
+label | Venue-AbCdE-FgHjK | refused
+label | VENUE-ABCDE-FGHJK | refused
+label | Ciara and Dónal, Venue hall | accepted
+label | Aoife and Liam | accepted
+label-ligature-sql | veﬀue? n/a | see policy test
+payload | bareString66 len=66 | refused
+payload | obj68 len=67 | accepted
+payload | obj70 len=69 | accepted
+payload | obj71 len=70 | refused
+payload | objWithHash len=72 | refused
+payload | writerMax67 len=67 | accepted
+payload | lowerVenue len=15 | refused
+payload | array len=5 | refused
+window | 1,2,1 | accepted
+window | 1.5,2,1 | refused
+window | 1,8000000000000001,1 | refused
+window | 1,2,0 | refused
+window | 1,2,2147483648 | refused
+window | 1,2,1.5 | refused
+window | 1,2,1 | accepted

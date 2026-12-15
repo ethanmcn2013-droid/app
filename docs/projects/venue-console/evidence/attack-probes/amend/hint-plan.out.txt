@@ -1,0 +1,5 @@
+cross, unanalysed: SCAN c | SEARCH p USING INDEX organisation_plans_licence_code_unique (licence_code_id=?) | USE TEMP B-TREE FOR ORDER BY
+inner, unanalysed: SEARCH p USING INDEX idx_organisation_plans_organisation (organisation_id=?) | SCAN c | USE TEMP B-TREE FOR RIGHT PART OF ORDER BY
+cross, analysed:   SCAN c | SEARCH p USING INDEX organisation_plans_licence_code_unique (licence_code_id=?) | USE TEMP B-TREE FOR ORDER BY
+inner, analysed:   SCAN c | SEARCH p USING INDEX organisation_plans_licence_code_unique (licence_code_id=?) | USE TEMP B-TREE FOR ORDER BY
+hint ran with a free-text note present: ok

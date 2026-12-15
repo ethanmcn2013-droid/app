@@ -1,0 +1,14 @@
+applied chunks: 19
+child FKs before: organisation_events->organisation_plans, organisation_events->organisation_plans, organisation_events->organisations, organisation_invitations->organisations, organisation_members->organisations, organisation_plans->organisations
+A batch(write), FK on: FAILED -> SQLITE_CONSTRAINT: SQLITE_CONSTRAINT: FOREIGN KEY constraint failed
+B client.migrate (FK-safe envelope): OK
+child FKs after:  organisation_events->organisation_plans, organisation_events->organisation_plans, organisation_events->organisations, organisation_invitations->organisations, organisation_members->organisations, organisation_plans->organisations
+child FKs unchanged: true
+foreign_key_check rows: 0
+member still joins its venue: 1
+foreign_keys pragma after: 1
+ACCEPTED after rebuild: standing 'trial'
+ACCEPTED after rebuild: allowance NULL
+ACCEPTED after rebuild: eligibility_kind 'founding_25'
+tables now: organisation_events, organisation_invitations, organisation_members, organisation_plans, organisations
+[cut: the probe's final rmSync of its temporary folder then failed with EBUSY on Windows; that cleanup stack trace is not part of the result]
