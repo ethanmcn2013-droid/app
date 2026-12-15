@@ -182,3 +182,12 @@ export const AUTOMATIONS_LABEL = "Automations";
 export function automationPath(automationId: string): string {
   return `${AUTOMATIONS_APP_PATH}/${encodeURIComponent(automationId)}`;
 }
+
+/**
+ * Wedding tools (design pass, 14 Dec 2026): in-app tools under one wedding
+ * Project, never a product of their own. Guests is built; Money and Seating
+ * render in review and demo mode only until each gets its own go.
+ */
+export const WEDDING_GUESTS_APP_PATH = "/app/wedding/guests";
+export const WEDDING_MONEY_APP_PATH = "/app/wedding/money";
+export const WEDDING_SEATING_APP_PATH = "/app/wedding/seating";
