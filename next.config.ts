@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { SERVER_ACTION_BODY_LIMIT } from "./src/lib/upload-limit";
+import { showcaseFrameOrigins } from "./src/modules/timeline/showcase/showcase-embed";
 
 /**
  * ── Security headers ───────────────────────────────────────────────
@@ -319,13 +320,12 @@ const embedFrameHeaders = [
 // and its Playwright server) is named only in development. A preview of the
 // marketing site is named through SIGNAL_SHOWCASE_FRAME_ANCESTORS, a
 // space-separated list of origins: no wildcard host is ever guessed.
-const showcaseFrameAncestors = [
-  "https://signalstudio.ie",
-  ...(isDev ? ["http://localhost:3000", "http://127.0.0.1:4387"] : []),
-  ...(process.env.SIGNAL_SHOWCASE_FRAME_ANCESTORS ?? "")
-    .split(/\s+/)
-    .filter((origin) => /^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(origin)),
-].join(" ");
+// The list itself is `showcaseFrameOrigins`, which the page also uses to say
+// who it will post a message to and take one from.
+const showcaseFrameAncestors = showcaseFrameOrigins({
+  dev: isDev,
+  extra: process.env.SIGNAL_SHOWCASE_FRAME_ANCESTORS,
+}).join(" ");
 const showcaseCsp = buildCsp({ analytics: false, frameAncestors: showcaseFrameAncestors });
 const showcaseFrameHeaders = [
   { key: enforceCsp ? "Content-Security-Policy" : "Content-Security-Policy-Report-Only", value: showcaseCsp },

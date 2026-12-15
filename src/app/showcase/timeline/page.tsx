@@ -1,5 +1,6 @@
 import { TimelineShowcase } from "@/modules/timeline/showcase/timeline-showcase";
 import { timelineShowcaseData } from "@/modules/timeline/showcase/showcase-data";
+import { showcaseFrameOrigins } from "@/modules/timeline/showcase/showcase-embed";
 import { DESKTOP_SCRIPT, momentOf } from "@/modules/timeline/showcase/showcase-script";
 
 /**
@@ -21,6 +22,7 @@ export default async function TimelineShowcasePage({ searchParams }: { searchPar
       mode={one(asked.script) === "off" ? "off" : "script"}
       startAt={momentOf(one(asked.t), DESKTOP_SCRIPT.durationMs)}
       autoplay={one(asked.autoplay) !== "0"}
+      frameOrigins={showcaseFrameOrigins({ dev: process.env.NODE_ENV === "development", extra: process.env.SIGNAL_SHOWCASE_FRAME_ANCESTORS })}
     />
   );
 }

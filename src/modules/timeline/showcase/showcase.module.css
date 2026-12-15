@@ -36,10 +36,22 @@
   background: rgb(128 128 128 / 0.34); border: 1.5px solid rgb(255 255 255 / 0.9); box-shadow: 0 0 0 1px rgb(18 17 16 / 0.16), 0 2px 8px rgb(18 17 16 / 0.18);
 }
 
-/* "Replay", and "Play" where less motion is asked for: small and quiet, in the corner. */
-/* Room under the page for the pill, so it never stands on the Signal Studio mark. */
-.page[data-pill] { padding-bottom: 52px; }
-.pillPlace { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 30; }
-.pillPlace .pill { gap: 7px; height: 34px; padding: 0 14px 0 11px; font-size: 13px; line-height: 18px; font-weight: 600; box-shadow: var(--m4-shadow); animation: pillIn 0.24s ease-out both; }
+/*
+ * "Replay", and "Play" where less motion is asked for: small and quiet, in the middle of the page's own header, between
+ * the name on its left and the controls on its right, where the page keeps nothing. It is part of the page, not pinned
+ * to the frame, so it goes with the header when the page is scrolled and never stands on anything, at any width or day.
+ */
+.pillPlace { position: absolute; top: 15px; left: 50%; transform: translateX(-50%); z-index: 30; }
+.pillPlace .pill { position: relative; gap: 7px; height: 34px; padding: 0 14px 0 11px; font-size: 13px; line-height: 18px; font-weight: 600; box-shadow: var(--m4-shadow); animation: pillIn 0.24s ease-out both; }
+/* A phone's header is 61px, and a finger wants 44: the pill keeps its size and is pressed from a little outside it. */
+@media (max-width: 640px) {
+  .pillPlace { top: 13px; }
+  .pillPlace .pill::before { content: ""; position: absolute; inset: -5px -4px; }
+}
+/* Narrower than any phone the page is framed at: the arrow alone, so it still clears the name and Share. */
+@media (max-width: 349px) {
+  .pillPlace .pill { padding: 0 10px; }
+  .pillPlace .pill > span { display: none; }
+}
 @keyframes pillIn { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .pillPlace .pill { animation: none; } }

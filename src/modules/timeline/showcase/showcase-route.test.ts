@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { MARA_FINN_DEMO_DATES } from "@/modules/timeline/lib/mara-finn-demo";
 import { timelineShowcaseData } from "./showcase-data";
+import { isShowcaseHostHandover, showcaseFrameOrigins, showcaseMessage, showcasePostTargets } from "./showcase-embed";
 import { DESKTOP_SCRIPT, SHOWCASE_DAYS } from "./showcase-script";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -73,9 +74,18 @@ test("the showcase may be framed by the marketing site and by nothing else, and 
   assert.match(config, /source: "\/\(\(\?!embed\/\|showcase\/\)\.\*\)"/);
   assert.match(config, /source: "\/showcase\/:path\*"/);
   assert.match(config, /showcaseFrameHeaders[\s\S]*?filter[\s\S]*?X-Frame-Options/);
-  assert.match(config, /const showcaseFrameAncestors = \[\s*"https:\/\/signalstudio\.ie"/);
+  // The list is one function's, which the page uses too: the config only joins it.
+  assert.match(config, /const showcaseFrameAncestors = showcaseFrameOrigins\(\{\s*dev: isDev,\s*extra: process\.env\.SIGNAL_SHOWCASE_FRAME_ANCESTORS,?\s*\}\)\.join\(" "\);/);
   assert.match(config, /noThirdPartyAnalyticsCsp\(showcaseFrameAncestors\)/);
   assert.doesNotMatch(config.slice(config.indexOf("const showcaseFrameAncestors"), config.indexOf("const showcaseFrameHeaders")), /frame-ancestors \*|vercel\.app/);
+  // Production: the marketing origin alone. A local studio only in development. A preview only by name, and never a wildcard.
+  assert.deepEqual(showcaseFrameOrigins({ dev: false }), ["https://signalstudio.ie"]);
+  assert.deepEqual(showcaseFrameOrigins({ dev: true }), ["https://signalstudio.ie", "http://localhost:3000", "http://127.0.0.1:4387"]);
+  assert.deepEqual(
+    showcaseFrameOrigins({ dev: false, extra: " https://studio-git-landing.vercel.app  http://plain.example https://*.vercel.app * https://a.example/path https://b.example:8443 " }),
+    ["https://signalstudio.ie", "https://studio-git-landing.vercel.app", "https://b.example:8443"],
+  );
+  assert.doesNotMatch(read("./showcase-embed.ts"), /^import /m, "the config reads it, so it imports nothing");
   const analytics = read("../../../lib/public-analytics-boundary.ts");
   assert.match(analytics, /ANALYTICS_EXCLUDED_ROOTS = \[[^\]]*"\/showcase"/);
 });
@@ -89,4 +99,59 @@ test("the script's press on Share shows what a copy shows, and sends nothing: no
   assert.match(page, /<GuestShare [^>]*scripted=\{pressedByScript\}/);
   assert.doesNotMatch(page, /navigator\.(share|clipboard)|execCommand/);
   assert.doesNotMatch(read("./showcase-script.ts"), /navigator\.|clipboard/);
+});
+
+const LIST = showcaseFrameOrigins({ dev: false, extra: "https://preview.example" });
+const HOST_HANDOVER = { source: "signal-timeline-showcase-host", type: "handover" };
+
+test("it tells the page that frames it only by name, and only an origin on the frame-ancestors list", () => {
+  assert.deepEqual(showcaseMessage("ready"), { source: "signal-timeline-showcase", type: "ready" });
+  assert.deepEqual(showcaseMessage("handover"), { source: "signal-timeline-showcase", type: "handover" });
+  // The browser says who frames it, and they are on the list: that origin and no other.
+  assert.deepEqual(showcasePostTargets(LIST, { ancestorOrigin: "https://signalstudio.ie", referrer: "" }), ["https://signalstudio.ie"]);
+  assert.deepEqual(showcasePostTargets(LIST, { ancestorOrigin: "https://preview.example" }), ["https://preview.example"]);
+  // Where there is no `ancestorOrigins`, the frame's referrer says: its origin, whatever the page.
+  assert.deepEqual(showcasePostTargets(LIST, { ancestorOrigin: undefined, referrer: "https://signalstudio.ie/timeline?x=1" }), ["https://signalstudio.ie"]);
+  // Known, and not on the list: nothing is posted at all. Near misses are misses.
+  for (const origin of ["https://evil.example", "http://signalstudio.ie", "https://signalstudio.ie.evil.example", "https://www.signalstudio.ie", "https://signalstudio.ie:8443", "http://localhost:3000"]) {
+    assert.deepEqual(showcasePostTargets(LIST, { ancestorOrigin: origin }), [], origin);
+    assert.deepEqual(showcasePostTargets(LIST, { referrer: `${origin}/` }), [], origin);
+  }
+  // What frames it comes before what linked to it: a referrer on the list does not vouch for another ancestor.
+  assert.deepEqual(showcasePostTargets(LIST, { ancestorOrigin: "https://evil.example", referrer: "https://signalstudio.ie/" }), []);
+  // Not known (no referrer sent, or one that is no origin): each origin on the list by name, which only the right page receives.
+  assert.deepEqual(showcasePostTargets(LIST, {}), LIST);
+  assert.deepEqual(showcasePostTargets(LIST, { ancestorOrigin: "null", referrer: "about:blank" }), LIST);
+  // Never the wildcard, even if a list were to hold one.
+  for (const seen of [{}, { ancestorOrigin: "*" }, { ancestorOrigin: "https://signalstudio.ie" }]) {
+    assert.ok(!showcasePostTargets(["*", ...LIST], seen).includes("*"));
+  }
+  const page = read("./timeline-showcase.tsx");
+  // One place posts, and its target is an origin from that function.
+  assert.equal(page.match(/postMessage\(/g)?.length, 1);
+  assert.match(page, /for \(const origin of targets\) window\.parent\.postMessage\(showcaseMessage\(type\), origin\);/);
+  assert.doesNotMatch(page, /postMessage\([^)]*["'`]\*["'`]/);
+  assert.match(read("../../../app/showcase/timeline/page.tsx"), /frameOrigins=\{showcaseFrameOrigins\(\{ dev: process\.env\.NODE_ENV === "development", extra: process\.env\.SIGNAL_SHOWCASE_FRAME_ANCESTORS \}\)\}/);
+});
+
+test("it takes a handover only from the page that frames it, from an origin on the list, in the agreed words", () => {
+  const from = (origin: string, data: unknown = HOST_HANDOVER, fromParent = true) => isShowcaseHostHandover(LIST, { origin, fromParent, data });
+  assert.equal(from("https://signalstudio.ie"), true);
+  assert.equal(from("https://preview.example"), true);
+  // Another origin, however like the real one.
+  for (const origin of ["https://evil.example", "http://signalstudio.ie", "https://signalstudio.ie.evil.example", "https://www.signalstudio.ie", "https://signalstudio.ie:8443", "http://localhost:3000", "null", "", "*"]) {
+    assert.equal(from(origin), false, origin);
+  }
+  assert.equal(isShowcaseHostHandover(["*"], { origin: "*", fromParent: true, data: HOST_HANDOVER }), false);
+  // The right origin, but not the window that frames it (another frame, a window it opened, the page itself).
+  assert.equal(from("https://signalstudio.ie", HOST_HANDOVER, false), false);
+  // Other words.
+  for (const data of [null, undefined, "handover", 1, [], {}, { type: "handover" }, { source: "signal-timeline-showcase", type: "handover" }, { source: "signal-timeline-showcase-host", type: "ready" }, { source: "signal-timeline-showcase-host", type: "replay" }, { source: "signal-timeline-showcase-host" }]) {
+    assert.equal(isShowcaseHostHandover(LIST, { origin: "https://signalstudio.ie", fromParent: true, data }), false, JSON.stringify(data));
+  }
+  // In development the local studio is on the list, and only then.
+  assert.equal(isShowcaseHostHandover(showcaseFrameOrigins({ dev: true }), { origin: "http://localhost:3000", fromParent: true, data: HOST_HANDOVER }), true);
+  const page = read("./timeline-showcase.tsx");
+  assert.match(page, /isShowcaseHostHandover\(frameOrigins, \{ origin: event\.origin, fromParent: framed\(\) && event\.source === window\.parent, data: event\.data \}\)/);
+  assert.equal(page.match(/addEventListener\("message"/g)?.length, 1);
 });

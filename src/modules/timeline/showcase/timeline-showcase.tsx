@@ -18,6 +18,10 @@
  * The first real pointer, key or touch stops the script where it is and leaves
  * the visitor in the page itself, with a quiet "Replay". Where less motion is
  * asked for, nothing plays: the day after is shown, still.
+ *
+ * Inside a frame it keeps to itself. The script's presses never take the
+ * keyboard from the page that frames it (`quietFocus`), and that page is told
+ * two things and may say one, by name and never to `*` (`showcase-embed.ts`).
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -34,6 +38,7 @@ import {
   actsBetween, arcPoint, createClock, daysGoneAt, entranceAt, pointerAt, scriptFor, turnAt, veilAt, wordsAt,
   type Act, type Point, type Script, type ShowcaseDay, type Target,
 } from "./showcase-script";
+import { isShowcaseHostHandover, showcaseMessage, showcasePostTargets, type ShowcaseMessage } from "./showcase-embed";
 import css from "./showcase.module.css";
 
 export type TimelineShowcaseProps = Readonly<{
@@ -45,6 +50,8 @@ export type TimelineShowcaseProps = Readonly<{
   startAt: number | null;
   /** False (`?autoplay=0`): wait at the start for `play()` or `seek()`. */
   autoplay: boolean;
+  /** The origins that may frame this page (the route's `frame-ancestors`): the only ones it posts to or hears. */
+  frameOrigins: readonly string[];
 }>;
 
 /** What a film or a test holds the showcase by. */
@@ -158,6 +165,64 @@ function photosToDecode(photos: TimelineShowcaseProps["photos"], script: Script)
   return [...sets.flatMap((set) => set.map((photo) => photo.small)), ...day.map((photo) => photo.large)];
 }
 
+const framed = () => window.parent !== window;
+
+/** Tell the page that frames this one, if one does and it is on the list. Each post names its origin. */
+function tellHost(allowed: readonly string[], type: ShowcaseMessage["type"]) {
+  if (!framed()) return;
+  const targets = showcasePostTargets(allowed, { ancestorOrigin: window.location.ancestorOrigins?.[0], referrer: document.referrer });
+  for (const origin of targets) window.parent.postMessage(showcaseMessage(type), origin);
+}
+
+/**
+ * Inside a frame, while the script is the one pressing, nothing it opens takes
+ * the keyboard: a frame that focuses something pulls focus out of the page
+ * around it, and nobody asked for that. The page's own `focus()` calls are
+ * kept back, and a dialog is opened with nothing in it to land on. What would
+ * have been focused is remembered, and `release(true)`, on the visitor's own
+ * press or key, puts the keyboard there if a dialog is open: so Space, the
+ * arrows and Escape are where the product means them to be.
+ *
+ * A page that is not framed is left alone, and so is every frame of a film.
+ */
+function quietFocus(): { release(giveFocus: boolean): void } {
+  if (!framed()) return { release: () => undefined };
+  let wanted: HTMLElement | null = null;
+  const protos = [HTMLElement.prototype, SVGElement.prototype] as const;
+  const kept = protos.map((proto) => proto.focus);
+  const note = (el: Element) => { if (el instanceof HTMLElement) wanted = el; };
+  protos.forEach((proto) => {
+    proto.focus = function quiet(this: HTMLElement | SVGElement) { note(this); };
+  });
+  const showModal = HTMLDialogElement.prototype.showModal;
+  HTMLDialogElement.prototype.showModal = function quiet(this: HTMLDialogElement) {
+    const was = this.inert;
+    wanted = this.querySelector<HTMLElement>("[autofocus]") ?? this.querySelector<HTMLElement>("button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex='-1'])") ?? this;
+    // Inert for the length of the call: the dialog opens, and its focusing steps find nowhere to go.
+    this.inert = true;
+    try { showModal.call(this); } finally { this.inert = was; }
+  };
+  let released = false;
+  return {
+    release(giveFocus) {
+      if (released) return;
+      released = true;
+      protos.forEach((proto, i) => { proto.focus = kept[i]; });
+      HTMLDialogElement.prototype.showModal = showModal;
+      const to = wanted;
+      wanted = null;
+      if (!giveFocus || !to) return;
+      const give = () => {
+        const dialog = to.isConnected ? to.closest<HTMLDialogElement>("dialog[open]") : null;
+        if (dialog && !dialog.contains(document.activeElement)) to.focus({ preventScroll: true });
+      };
+      // Now, for a key. And once more a frame on: a press that landed on the page under the script leaves focus on nothing.
+      give();
+      requestAnimationFrame(give);
+    },
+  };
+}
+
 /** A clean arrow: ink, with a white edge 1.5px wide outside it (the stroke is drawn first, and half of it is under the fill). */
 function Arrow() {
   return (
@@ -167,7 +232,7 @@ function Arrow() {
   );
 }
 
-export function TimelineShowcase({ days, photos, mode, startAt, autoplay }: TimelineShowcaseProps) {
+export function TimelineShowcase({ days, photos, mode, startAt, autoplay, frameOrigins }: TimelineShowcaseProps) {
   const reduced = useSyncExternalStore(subscribeReduced, reducedNow, reducedOnServer);
   // Less motion: no script at all, and the page that is left on show at the end.
   const still = mode === "script" && reduced;
@@ -190,6 +255,16 @@ export function TimelineShowcase({ days, photos, mode, startAt, autoplay }: Time
   const pressedByScript = useCallback(() => scriptedRef.current, []);
 
   const options = useMemo<M4Options>(() => ({ viewer: "guest", shareUrl: null, feedUrl: null, photos }), [photos]);
+
+  // With no script to wait for (less motion, or the page by itself), the first frame is ready once its type is.
+  useEffect(() => {
+    if (mode === "script" && !still) return;
+    let gone = false;
+    void document.fonts.ready.then(() => { if (!gone) tellHost(frameOrigins, "ready"); });
+    return () => { gone = true; };
+    // The list is the route's, and does not change under the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, still]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -225,6 +300,8 @@ export function TimelineShowcase({ days, photos, mode, startAt, autoplay }: Time
     const places = new Map<Target, Point>();
     const born = new WeakMap<Animation, number>();
     const held = new Set<Animation>();
+    /** In a frame, the script's presses leave the keyboard where it is. */
+    let quiet = quietFocus();
 
     const place = (target: Target): Point => {
       const found = find(root, target, touch);
@@ -428,9 +505,11 @@ export function TimelineShowcase({ days, photos, mode, startAt, autoplay }: Time
     };
 
     // ── The visitor takes over ───────────────────────────────────────────────
-    const handOver = (event: Event) => {
-      if (over || !event.isTrusted) return;
+    /** `byHand`: the visitor's own press or key in this page, which may be given the keyboard. The framing page's word may not. */
+    const takeOver = (byHand: boolean) => {
+      if (over) return;
       over = true;
+      quiet.release(byHand);
       turn += 1;
       cancelAnimationFrame(loop);
       loop = 0;
@@ -444,8 +523,17 @@ export function TimelineShowcase({ days, photos, mode, startAt, autoplay }: Time
       shownEntrance = null;
       setEntrance(null);
       setHanded(true);
+      tellHost(frameOrigins, "handover");
     };
+    const handOver = (event: Event) => { if (event.isTrusted) takeOver(true); };
+    /** The page that frames this one may say the visitor has taken over (a press on its own "use it yourself", say). */
+    const onMessage = (event: MessageEvent) => {
+      if (isShowcaseHostHandover(frameOrigins, { origin: event.origin, fromParent: framed() && event.source === window.parent, data: event.data })) takeOver(false);
+    };
+    window.addEventListener("message", onMessage);
     replayRef.current = () => {
+      quiet.release(false);
+      quiet = quietFocus();
       over = false;
       wanted = true;
       last = -1;
@@ -481,6 +569,7 @@ export function TimelineShowcase({ days, photos, mode, startAt, autoplay }: Time
       else draw(0);
       ready = true;
       settle();
+      tellHost(frameOrigins, "ready");
     });
 
     window.__showcase = {
@@ -499,10 +588,10 @@ export function TimelineShowcase({ days, photos, mode, startAt, autoplay }: Time
           return;
         }
         wanted = false;
-        over = false;
+        if (over) { over = false; quiet = quietFocus(); }
         return jump(to);
       },
-      play() { wanted = true; over = false; settle(); },
+      play() { wanted = true; if (over) { over = false; quiet = quietFocus(); } settle(); },
       pause() { wanted = false; settle(); },
       ready: whenReady,
     };
@@ -513,6 +602,8 @@ export function TimelineShowcase({ days, photos, mode, startAt, autoplay }: Time
       cancelAnimationFrame(loop);
       letGo();
       watcher.disconnect();
+      quiet.release(false);
+      window.removeEventListener("message", onMessage);
       window.removeEventListener("pointerdown", handOver, true);
       window.removeEventListener("keydown", handOver, true);
       window.removeEventListener("touchstart", handOver, true);
@@ -533,7 +624,19 @@ export function TimelineShowcase({ days, photos, mode, startAt, autoplay }: Time
 
   const shownDay = still ? "after" : day;
   return (
-    <div ref={rootRef} className={css.page} data-showcase="" data-scripted={scripted ? "" : undefined} data-pill={mode === "script" && (handed || still) ? "" : undefined}>
+    <div ref={rootRef} className={css.page} data-showcase="" data-scripted={scripted ? "" : undefined}>
+      {mode === "script" && (handed || still) ? (
+        <div className={`${m4.m4Sheet} ${css.pillPlace}`}>
+          <button type="button" className={`${m4.btnOutline} ${css.pill}`} aria-label={still ? "Play" : "Replay"} aria-haspopup={still ? "dialog" : undefined} onClick={still ? playAll : () => replayRef.current()}>
+            {still ? (
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.4v15.2a1 1 0 0 0 1.52.85l12.4-7.6a1 1 0 0 0 0-1.7L8.52 3.55A1 1 0 0 0 7 4.4z" /></svg>
+            ) : (
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9" /><path d="M4 4.5V9h4.5" /></svg>
+            )}
+            <span>{still ? "Play" : "Replay"}</span>
+          </button>
+        </div>
+      ) : null}
       <main className="contents">
         <M4Timeline
           key={run}
@@ -550,18 +653,6 @@ export function TimelineShowcase({ days, photos, mode, startAt, autoplay }: Time
           <div ref={sentinelRef} className={css.sentinel} aria-hidden="true" />
           <div ref={veilRef} className={css.veil} data-showcase-veil="" aria-hidden="true" style={still || handed ? { opacity: 0, visibility: "hidden" } : undefined} />
           <div ref={pointerRef} popover="manual" className={css.pointer} aria-hidden="true"><Arrow /><span /></div>
-          {handed || still ? (
-            <div className={`${m4.m4Sheet} ${css.pillPlace}`}>
-              <button type="button" className={`${m4.btnOutline} ${css.pill}`} aria-haspopup={still ? "dialog" : undefined} onClick={still ? playAll : () => replayRef.current()}>
-                {still ? (
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.4v15.2a1 1 0 0 0 1.52.85l12.4-7.6a1 1 0 0 0 0-1.7L8.52 3.55A1 1 0 0 0 7 4.4z" /></svg>
-                ) : (
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9" /><path d="M4 4.5V9h4.5" /></svg>
-                )}
-                {still ? "Play" : "Replay"}
-              </button>
-            </div>
-          ) : null}
         </>
       ) : null}
     </div>
