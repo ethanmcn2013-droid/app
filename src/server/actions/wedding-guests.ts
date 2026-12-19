@@ -4,17 +4,17 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/server/db";
 import { getCurrentUser } from "@/server/auth";
 import { isDemoMode } from "@/lib/access-mode";
-import { opLog } from "@/server/operational-log";
-import { authorizeStoredProject } from "@/server/actions/project-authz";
-import { assertProjectNotDeleting } from "@/server/projects/project-deletion-fence";
+import { runWeddingWrite, type WeddingTx } from "@/server/wedding/write-guard";
+import { applyGuestOpsWith } from "@/server/wedding/guest-sync";
+import { readWeddingPartnersWith, saveWeddingSettingsWith } from "@/server/wedding/settings";
+import type { GuestOp } from "@/lib/wedding/guest-sync";
+import type { WeddingSettings, WeddingSettingsPatch } from "@/lib/wedding/settings";
 import {
-  GuestListError,
   addGuestWith,
   addHouseholdWith,
   deleteGuestWith,
   deleteHouseholdWith,
   importHouseholdsWith,
-  readWeddingProjectWith,
   setHouseholdRsvpWith,
   updateGuestWith,
   updateHouseholdWith,
@@ -27,9 +27,10 @@ import { groupImport, parseGuestImport, type NewHouseholdInput, type Rsvp } from
  * Wedding tools: guest list writes (12 Oct 2026).
  *
  * Every action takes the Project id the page rendered and proves it inside
- * the writer transaction (ADR 0001 §9, object operation): membership, the
- * `createOrEditTasks` capability, an archived Project refused, a Project
- * being deleted refused, and the Project must be a wedding. Every statement
+ * the writer transaction through `runWeddingWrite` (ADR 0001 §9, object
+ * operation): membership, the `createOrEditTasks` capability, an archived
+ * Project refused, a Project being deleted refused, and the Project must be
+ * a wedding. Every statement
  * inside also carries the Project id, so an id from another Project matches
  * nothing. Demo and Review touch no database and answer `preview` first.
  */
@@ -38,41 +39,39 @@ export type WeddingGuestResult<T = undefined> =
   | Readonly<{ ok: true; value: T }>
   | Readonly<{ ok: false; reason: "preview" | "unavailable" | "invalid" | "not-found" | "limit"; message: string }>;
 
-const UNAVAILABLE = "This guest list isn’t available.";
 const PREVIEW = "This is a sample guest list, so changes aren’t saved.";
 
-async function withGuestListWrite<T>(projectId: string, write: (workspaceId: string, actorUserId: string, tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) => Promise<T>): Promise<WeddingGuestResult<T>> {
+async function withGuestListWrite<T>(projectId: string, write: (workspaceId: string, actorUserId: string, tx: WeddingTx) => Promise<T>): Promise<WeddingGuestResult<T>> {
   if (isDemoMode()) return { ok: false, reason: "preview", message: PREVIEW };
+  let actorUserId: string;
   try {
-    const actorUserId = await getCurrentUser();
-    const value = await db.transaction(async (tx) => {
-      const grant = await authorizeStoredProject({
-        storedProjectId: projectId,
-        capability: "createOrEditTasks",
-        actorUserId,
-        archivePolicy: "enforce",
-        executor: tx,
-      });
-      if (!grant.ok) throw new GuestListError("not-found", UNAVAILABLE);
-      await assertProjectNotDeleting(tx, grant.projectId);
-      const project = await readWeddingProjectWith(tx, grant.projectId);
-      if (!project.isWedding) throw new GuestListError("not-found", UNAVAILABLE);
-      return write(grant.projectId, actorUserId, tx);
-    }, { behavior: "immediate" });
+    actorUserId = await getCurrentUser();
+  } catch {
+    return { ok: false, reason: "unavailable", message: "That didn’t save. Nothing was changed. Try again." };
+  }
+  const result = await runWeddingWrite(db, actorUserId, projectId, (ws, tx) => write(ws, actorUserId, tx));
+  if (result.ok) {
     try {
-      revalidatePath("/app/wedding/guests");
+      revalidatePath("/app/wedding", "layout");
+      revalidatePath("/app/home");
     } catch {
       // Outside a request (tests), there is no cache to refresh.
     }
-    return { ok: true, value };
-  } catch (error) {
-    if (error instanceof GuestListError) {
-      return { ok: false, reason: error.code === "not-found" ? "not-found" : error.code, message: error.message };
-    }
-    // The error's name only: a message can carry the names people typed.
-    opLog("error", "wedding_list", "Write failed", { failureKind: error instanceof Error ? error.name : "unknown" });
-    return { ok: false, reason: "unavailable", message: "That didn’t save. Nothing was changed. Try again." };
   }
+  return result;
+}
+
+/** Saves one change from the Guests screen, or its Undo, all or nothing. */
+export async function syncGuestListAction(projectId: string, ops: readonly GuestOp[]): Promise<WeddingGuestResult<{ applied: number }>> {
+  return withGuestListWrite(projectId, async (ws, actor, tx) => {
+    const partners = await readWeddingPartnersWith(tx, ws);
+    return applyGuestOpsWith(tx, { workspaceId: ws, actorUserId: actor, memberIds: new Set(partners.map((p) => p.id)) }, ops);
+  });
+}
+
+/** Meal choices, dinner places, the reply-by date, the day's details, currency and budget. */
+export async function saveWeddingSettingsAction(projectId: string, patch: WeddingSettingsPatch): Promise<WeddingGuestResult<WeddingSettings>> {
+  return withGuestListWrite(projectId, (ws, _actor, tx) => saveWeddingSettingsWith(tx, ws, patch));
 }
 
 export async function addHouseholdAction(projectId: string, input: NewHouseholdInput): Promise<WeddingGuestResult<string>> {

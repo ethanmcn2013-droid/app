@@ -131,6 +131,7 @@ export async function readGuestListWith(database: Executor, workspaceId: string)
     invitedTo: pick(INVITED_TO_VALUES, row.invitedTo, "day"),
     invitation: row.invitation === "sent" ? "sent" : "not_sent",
     notes: row.notes,
+    meta: { lookingAfter: row.lookingAfter, lastReminder: row.lastReminder, replyVia: row.replyVia, replyCode: row.replyCode },
     // A guest whose household row is missing is not shown anywhere: it has no invitation.
     guests: byHousehold.get(row.id) ?? [],
   }));
@@ -150,6 +151,13 @@ export class GuestListError extends Error {
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 const householdId = () => `wh-${randomUUID()}`;
+const CODE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
+/** A household's private reply code: 12 characters from a 31-letter alphabet, about 59 bits. */
+export function newReplyCode(): string {
+  const bytes = new Uint8Array(12);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join("");
+}
 const guestId = () => `wg-${randomUUID()}`;
 
 async function guestCount(ex: Executor, workspaceId: string): Promise<number> {
@@ -204,6 +212,7 @@ export async function addHouseholdWith(
     invitedTo: fields.invitedTo ?? "day",
     invitation: "not_sent",
     notes: null,
+    replyCode: newReplyCode(),
     createdBy: actorUserId,
     createdAt: now,
     updatedAt: now,

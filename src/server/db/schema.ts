@@ -1961,8 +1961,18 @@ export const weddingHouseholds = sqliteTable("wedding_households", {
   createdBy: text("created_by").notNull(),
   createdAt: integer("created_at").notNull(),
   updatedAt: integer("updated_at").notNull(),
+  /** 0049: the partner (a member's user id) who chases this household. */
+  lookingAfter: text("looking_after"),
+  /** 0049: ISO date of the last reminder the couple copied. */
+  lastReminder: text("last_reminder"),
+  /** 0049: how the reply arrived: 'link', or the member who recorded it. */
+  replyVia: text("reply_via"),
+  /** 0049: the private code in the household's reply link. */
+  replyCode: text("reply_code"),
+  repliedAt: integer("replied_at"),
 }, table => [
   index("idx_wedding_households_workspace").on(table.workspaceId),
+  uniqueIndex("idx_wedding_households_reply_code").on(table.replyCode),
   check("wedding_household_invited_to", sql`${table.invitedTo} IN ('day', 'evening')`),
   check("wedding_household_invitation", sql`${table.invitation} IN ('not_sent', 'sent')`),
   check("wedding_household_name", sql`length(${table.name}) BETWEEN 1 AND 120`),
@@ -1988,6 +1998,135 @@ export const weddingGuests = sqliteTable("wedding_guests", {
   check("wedding_guest_rsvp", sql`${table.rsvp} IN ('awaiting', 'attending', 'not_attending')`),
   check("wedding_guest_meal", sql`${table.meal} IN ('not_provided', 'no_preference', 'vegetarian', 'vegan', 'pescatarian', 'child')`),
   check("wedding_guest_named", sql`${table.firstName} IS NOT NULL OR ${table.plusOneOf} IS NOT NULL`),
+]);
+
+// ── Wedding tools: settings, money and seating (19 Dec 2026, 0049) ──────
+// Every table belongs to one wedding Project and goes with it on deletion.
+// Money is integer cents in the Project's currency (EUR or GBP).
+export const weddingSettings = sqliteTable("wedding_settings", {
+  workspaceId: text("workspace_id").primaryKey().references(() => workspaces.id, { onDelete: "cascade" }),
+  currency: text("currency").notNull().default("EUR"),
+  mealsOn: integer("meals_on", { mode: "boolean" }).notNull().default(false),
+  dinnerPlaces: integer("dinner_places"),
+  replyBy: text("reply_by"),
+  venue: text("venue"),
+  place: text("place"),
+  ceremonyTime: text("ceremony_time"),
+  eveningTime: text("evening_time"),
+  budgetCents: integer("budget_cents"),
+  updatedAt: integer("updated_at").notNull(),
+}, table => [
+  check("wedding_settings_currency", sql`${table.currency} IN ('EUR', 'GBP')`),
+  check("wedding_settings_places", sql`${table.dinnerPlaces} IS NULL OR ${table.dinnerPlaces} BETWEEN 1 AND 2000`),
+  check("wedding_settings_budget", sql`${table.budgetCents} IS NULL OR ${table.budgetCents} BETWEEN 0 AND 100000000000`),
+]);
+
+export const weddingCosts = sqliteTable("wedding_costs", {
+  id: text("id").primaryKey(),
+  workspaceId: text("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  category: text("category").notNull(),
+  state: text("state").notNull().default("estimate"),
+  amountCents: integer("amount_cents").notNull().default(0),
+  supplier: text("supplier"),
+  phone: text("phone"),
+  email: text("email"),
+  lookingAfter: text("looking_after"),
+  hours: text("hours"),
+  note: text("note"),
+  perAdultCents: integer("per_adult_cents"),
+  perChildCents: integer("per_child_cents"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+}, table => [
+  index("idx_wedding_costs_workspace").on(table.workspaceId),
+  check("wedding_cost_state", sql`${table.state} IN ('estimate', 'booked', 'set_aside')`),
+  check("wedding_cost_name", sql`length(${table.name}) BETWEEN 1 AND 120`),
+  check("wedding_cost_amount", sql`${table.amountCents} BETWEEN 0 AND 100000000000`),
+]);
+
+export const weddingPayments = sqliteTable("wedding_payments", {
+  id: text("id").primaryKey(),
+  workspaceId: text("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  costId: text("cost_id").notNull().references(() => weddingCosts.id, { onDelete: "cascade" }),
+  label: text("label").notNull(),
+  amountCents: integer("amount_cents").notNull(),
+  due: text("due"),
+  paid: text("paid"),
+  recordedBy: text("recorded_by"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+}, table => [
+  index("idx_wedding_payments_workspace").on(table.workspaceId),
+  index("idx_wedding_payments_cost").on(table.costId),
+  check("wedding_payment_amount", sql`${table.amountCents} BETWEEN 0 AND 100000000000`),
+]);
+
+export const weddingQuotes = sqliteTable("wedding_quotes", {
+  id: text("id").primaryKey(),
+  workspaceId: text("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  costId: text("cost_id").notNull().references(() => weddingCosts.id, { onDelete: "cascade" }),
+  supplier: text("supplier").notNull(),
+  amountCents: integer("amount_cents").notNull(),
+  note: text("note"),
+  createdAt: integer("created_at").notNull(),
+}, table => [
+  index("idx_wedding_quotes_workspace").on(table.workspaceId),
+  check("wedding_quote_amount", sql`${table.amountCents} BETWEEN 0 AND 100000000000`),
+]);
+
+export const weddingSources = sqliteTable("wedding_sources", {
+  id: text("id").primaryKey(),
+  workspaceId: text("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  promisedCents: integer("promised_cents").notNull().default(0),
+  arrivedCents: integer("arrived_cents").notNull().default(0),
+  arrives: text("arrives"),
+  covers: text("covers"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+}, table => [
+  index("idx_wedding_sources_workspace").on(table.workspaceId),
+  check("wedding_source_amounts", sql`${table.promisedCents} BETWEEN 0 AND 100000000000 AND ${table.arrivedCents} BETWEEN 0 AND 100000000000`),
+]);
+
+export const weddingTables = sqliteTable("wedding_tables", {
+  id: text("id").primaryKey(),
+  workspaceId: text("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  number: integer("number").notNull(),
+  name: text("name").notNull(),
+  shape: text("shape").notNull().default("round"),
+  places: integer("places").notNull(),
+  x: real("x").notNull().default(0.5),
+  y: real("y").notNull().default(0.5),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+}, table => [
+  index("idx_wedding_tables_workspace").on(table.workspaceId),
+  check("wedding_table_shape", sql`${table.shape} IN ('round', 'long')`),
+  check("wedding_table_places", sql`${table.places} BETWEEN 1 AND 60`),
+]);
+
+export const weddingSeats = sqliteTable("wedding_seats", {
+  guestId: text("guest_id").primaryKey().references(() => weddingGuests.id, { onDelete: "cascade" }),
+  workspaceId: text("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  tableId: text("table_id").notNull().references(() => weddingTables.id, { onDelete: "cascade" }),
+}, table => [index("idx_wedding_seats_workspace").on(table.workspaceId)]);
+
+export const weddingSeatRules = sqliteTable("wedding_seat_rules", {
+  id: text("id").primaryKey(),
+  workspaceId: text("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(),
+  guestA: text("guest_a").notNull(),
+  guestB: text("guest_b").notNull(),
+  createdAt: integer("created_at").notNull(),
+}, table => [
+  index("idx_wedding_seat_rules_workspace").on(table.workspaceId),
+  check("wedding_seat_rule_kind", sql`${table.kind} IN ('together', 'apart')`),
+  check("wedding_seat_rule_pair", sql`${table.guestA} <> ${table.guestB}`),
 ]);
 
 /** Private self-chat rows; no Project membership or shared-conversation link. */

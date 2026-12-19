@@ -65,6 +65,19 @@ export type Household = Readonly<{
   invitation: "not_sent" | "sent";
   notes: string | null;
   guests: readonly Guest[];
+  /** Who chases it, the last reminder and how the reply came (0049). Absent on the sample. */
+  meta?: HouseholdMeta;
+}>;
+
+export type HouseholdMeta = Readonly<{
+  /** A member's user id, or null when nobody has picked it up. */
+  lookingAfter: string | null;
+  /** ISO date of the last reminder copied for this household. */
+  lastReminder: string | null;
+  /** "link" when the guest replied themselves, else the member who recorded it. */
+  replyVia: string | null;
+  /** The private code in the household's reply link. */
+  replyCode: string | null;
 }>;
 
 export type GuestListRead = Readonly<{ households: readonly Household[] }>;

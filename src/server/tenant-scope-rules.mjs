@@ -202,6 +202,15 @@ export const TENANT_SURFACES = [
       // Wedding tools (12 Oct 2026): the guest list is Project content.
       "weddingHouseholds",
       "weddingGuests",
+      // Wedding tools (19 Dec 2026): settings, money and seating.
+      "weddingSettings",
+      "weddingCosts",
+      "weddingPayments",
+      "weddingQuotes",
+      "weddingSources",
+      "weddingTables",
+      "weddingSeats",
+      "weddingSeatRules",
     ],
     /**
      * Tables in schema.ts that are genuinely global and are excluded from
