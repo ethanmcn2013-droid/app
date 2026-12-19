@@ -14,6 +14,7 @@ import { requireAppAccessTasks } from "@/server/app-access";
 import { ActiveProjectProvider } from "@/components/app/active-project-provider";
 import { ConversationSessionRuntime } from "@/components/app/conversation-session-runtime";
 import { ToastRoot } from "@/components/primitives/toast";
+import { SignedOutGate } from "@/components/system/signed-out-sheet";
 import { isActiveProjectV3Enabled } from "@/lib/projects/flags";
 import { readActiveProjectCookies } from "@/server/projects/active-project-cookie";
 import { APP_BAR_DARK } from "@/lib/document-paper";
@@ -145,6 +146,9 @@ export default function AppLayout({
           <SuiteChromeGate>
             <SuiteCommandRoot />
           </SuiteChromeGate>
+          <Suspense fallback={null}>
+            <SignedOutGate clerk={!isDemoMode()} />
+          </Suspense>
         </SuiteScrollFrame>
       </ActiveProjectRuntime>
     </StudioChromeProvider>
