@@ -161,6 +161,8 @@ async function signedWebhook(
     "@/server/stripe": { stripe: { ...provider, webhooks: sdk.webhooks }, WEBHOOK_SECRET: secret },
     "@/lib/access-mode": { isDemoMode: () => false },
     "@/server/stripe-lifecycle": { handleStripeLifecycle: (input: Stripe.Event) => lifecycle.handleStripeLifecycle(input, provider, writers) },
+    // Invoices are off by default (SIGNAL_INVOICES_ENABLED); the lifecycle contract is unchanged.
+    "@/server/invoices/from-stripe": { recordInvoiceEvent: async () => {} },
     "@/server/operational-log": { opLog: () => {} },
     "@/lib/entitlements-shared/client": { entitlementsDb: () => f.shared },
     "@/lib/entitlements-shared/schema": sharedSchema,
@@ -626,6 +628,7 @@ test("billing renders available offers and preserves the current Event holder wi
       "react": React, "react/jsx-runtime": await import("react/jsx-runtime"),
       "@/lib/billing-availability": { ...billingAvailability, IN_APP_UPGRADE_ENABLED: upgradeEnabled },
       "@/lib/locale": await import("../lib/locale"),
+      "@/lib/invoices/model": await import("../lib/invoices/model"),
       "@/components/redeem/redeem-copy": redeemCopy,
       "@/components/primitives/toast": { useToast: () => ({ toast: () => { throw new Error("Unexpected toast during render"); } }) },
       "@/server/actions/billing": {}, "@/server/actions/plan": {}, "@/server/actions/comp": {},
