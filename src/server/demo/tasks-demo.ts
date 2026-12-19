@@ -30,6 +30,8 @@ export const DEMO_SPONSOR_NAME = "The Orchard";
 export const DEMO_PRIMARY_USE_CASE = "venue";
 export const DEMO_DOMAIN: DomainId = "wedding";
 export const DEMO_SHARE_TOKEN = "review-the-orchard";
+/** A demo share link that has been used up, for reviewing the link-ended page. */
+export const DEMO_ENDED_SHARE_TOKEN = "review-ended";
 export const DEMO_PRIMARY_PROJECT_ID = REVIEW_PRIMARY_PROJECT.id;
 export const DEMO_PRIMARY_PROJECT_SLUG = REVIEW_PRIMARY_PROJECT.slug;
 export const DEMO_PRIMARY_PROJECT_NAME = REVIEW_PRIMARY_PROJECT.name;

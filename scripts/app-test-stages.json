@@ -410,5 +410,12 @@
     "tsx",
     "--test",
     "experience/materiality-source-fixtures/contract.test.mjs"
+  ],
+  [
+    "node",
+    "--import",
+    "tsx",
+    "--test",
+    "src/lib/connection/connection-model.test.ts"
   ]
 ]

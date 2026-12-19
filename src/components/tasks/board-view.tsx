@@ -685,6 +685,7 @@ function TaskCard({
     >
       <div className={styles.cardMain}>
         <CompleteToggle
+          taskId={task.id}
           title={task.title}
           done={done}
           column={column}

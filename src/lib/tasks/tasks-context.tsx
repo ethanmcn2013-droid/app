@@ -42,6 +42,7 @@ import {
 } from "@/server/actions/tasks";
 import { moveTaskToColumnAction } from "@/server/actions/board";
 import { isDemoMode } from "@/lib/access-mode";
+import { connection, isOfflineNow } from "@/lib/connection/connection";
 import { setParentAction } from "@/server/actions/set-parent";
 import { useRealtimeSync } from "./use-realtime-sync";
 import { beginTaskSync, type TaskAckOperation } from "./delight-events";
@@ -178,6 +179,20 @@ function commitTasksState(
   return nextState;
 }
 
+/** A change kept while offline tells the connection store when it lands, or is refused. */
+function keptFinish(finish: ReturnType<typeof beginTaskSync>, keptId: string | null): ReturnType<typeof beginTaskSync> {
+  if (!keptId) return finish;
+  const wrapped = ((error?: unknown, rejected?: boolean, uncertain?: boolean) => {
+    finish(error, rejected, uncertain);
+    connection().release(keptId, !error);
+  }) as ReturnType<typeof beginTaskSync>;
+  wrapped.cancel = () => {
+    finish.cancel();
+    connection().release(keptId, false);
+  };
+  return wrapped;
+}
+
 type TaskIntent = {
   generation: number;
   status: "queued" | "sent" | "uncertain";
@@ -290,6 +305,7 @@ export function TasksProvider({
   }, []);
 
   const publishBase = useCallback((fresh: Task[], settledAction: TasksAction | null = null) => {
+    if (typeof window !== "undefined") connection().markSaved();
     const advanced = settledAction ? tasksReducer(baseRef.current, settledAction) : baseRef.current;
     baseRef.current = { tasks: fresh.map((task) => ({ ...task })), previousLane: advanced.previousLane };
     const versions = reconcileAuthoritativeTasks(authoritativeVersionsRef.current, fresh);
@@ -440,6 +456,9 @@ export function TasksProvider({
 
   const pump = useCallback(() => {
     if (!mounted.current || pumpingRef.current || quarantinedRef.current || !seedAcceptedRef.current) return;
+    // Offline, the queue holds: nothing is sent into a dead line, and the
+    // 'online' listener below starts the pump again.
+    if (isOfflineNow()) return;
     const head = pendingRef.current[0];
     if (!head) {
       if (refreshNeededRef.current) {
@@ -557,9 +576,24 @@ export function TasksProvider({
     pumpRef.current = pump;
     pumpRef.current();
   }, [pump]);
+  useEffect(() => {
+    const resume = () => pumpRef.current();
+    window.addEventListener("online", resume);
+    return () => window.removeEventListener("online", resume);
+  }, []);
 
   const enqueue = useCallback((intent: Omit<TaskIntent, "generation" | "finish" | "status">) => {
     if (intent.targetId && !stateRef.current.tasks.some((task) => task.id === intent.targetId)) return;
+    // Offline: the change applies here at once and is kept until it can send.
+    // A tick counts once (ticking it back takes it out); any other change to
+    // the same task joins it.
+    const keptId = isOfflineNow() ? intent.targetId ?? null : null;
+    if (keptId) {
+      const store = connection();
+      const demo = isDemoMode();
+      if (intent.operation === "complete") store.keep(keptId, { demo });
+      else store.note(keptId, { demo });
+    }
     if (isDemoMode()) {
       const action = intent.makeAction(stateRef.current);
       if (action) dispatch(action);
@@ -575,7 +609,7 @@ export function TasksProvider({
       ...intent,
       generation: generationRef.current,
       status: "queued",
-      finish: beginTaskSync(intent.operation, intent.startedAt),
+      finish: keptFinish(beginTaskSync(intent.operation, intent.startedAt), keptId),
     };
     pendingRef.current.push(queued);
     rebuild();

@@ -1,0 +1,290 @@
+[
+  {
+    "name": "slow-line",
+    "size": "desktop",
+    "text": "Slow to answer · trying every 30 s\nTry again"
+  },
+  {
+    "name": "slow",
+    "size": "desktop",
+    "reduced": false,
+    "shots": [
+      "slow-waiting-desktop.png",
+      "slow-held-desktop.png"
+    ],
+    "consoleErrors": [],
+    "clean": true
+  },
+  {
+    "name": "slowline-hint",
+    "size": "desktop",
+    "hint": {
+      "type": "2g",
+      "rtt": 1550
+    }
+  },
+  {
+    "name": "slowline-line",
+    "size": "desktop",
+    "text": "Slow connection · trying every 30 s\nTry again"
+  },
+  {
+    "name": "slowline",
+    "size": "desktop",
+    "reduced": false,
+    "shots": [
+      "slowline-held-desktop.png"
+    ],
+    "consoleErrors": [],
+    "clean": true
+  },
+  {
+    "name": "offline-line",
+    "size": "desktop",
+    "text": "Offline · 2 changes kept here",
+    "keptRings": 2
+  },
+  {
+    "name": "offline-after",
+    "size": "desktop",
+    "text": "2 changes sent at 17:10",
+    "keptRings": 0
+  },
+  {
+    "name": "offline",
+    "size": "desktop",
+    "reduced": false,
+    "shots": [
+      "offline-kept-desktop.png",
+      "offline-sending-desktop.png",
+      "offline-sent-desktop.png"
+    ],
+    "consoleErrors": [],
+    "clean": true
+  },
+  {
+    "name": "signedout",
+    "size": "desktop",
+    "reduced": false,
+    "shots": [
+      "signedout-sheet-desktop.png"
+    ],
+    "consoleErrors": [],
+    "clean": true
+  },
+  {
+    "name": "notfound",
+    "size": "desktop",
+    "reduced": false,
+    "shots": [
+      "notfound-rest-desktop.png"
+    ],
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "clean": false
+  },
+  {
+    "name": "notfound-page",
+    "size": "desktop",
+    "reduced": false,
+    "shots": [
+      "notfound-page-rest-desktop.png"
+    ],
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "clean": false
+  },
+  {
+    "name": "ended",
+    "size": "desktop",
+    "reduced": false,
+    "shots": [
+      "ended-rest-desktop.png"
+    ],
+    "consoleErrors": [],
+    "clean": true
+  },
+  {
+    "name": "crash",
+    "size": "desktop",
+    "reduced": false,
+    "shots": [
+      "crash-rest-desktop.png"
+    ],
+    "consoleErrors": [],
+    "clean": true
+  },
+  {
+    "name": "broke",
+    "size": "desktop",
+    "reduced": false,
+    "shots": [
+      "broke-rest-desktop.png"
+    ],
+    "consoleErrors": [
+      "Error: Minified React error #441; visit https://react.dev/errors/441 for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+    ],
+    "clean": true
+  },
+  {
+    "name": "slow-line",
+    "size": "phone",
+    "text": "Slow to answer\ntrying every 30 s\nTry again"
+  },
+  {
+    "name": "slow",
+    "size": "phone",
+    "reduced": false,
+    "shots": [
+      "slow-waiting-phone.png",
+      "slow-held-phone.png"
+    ],
+    "consoleErrors": [],
+    "clean": true
+  },
+  {
+    "name": "slowline-hint",
+    "size": "phone",
+    "hint": {
+      "type": "2g",
+      "rtt": 1350
+    }
+  },
+  {
+    "name": "slowline-line",
+    "size": "phone",
+    "text": "Slow connection\ntrying every 30 s\nTry again"
+  },
+  {
+    "name": "slowline",
+    "size": "phone",
+    "reduced": false,
+    "shots": [
+      "slowline-held-phone.png"
+    ],
+    "consoleErrors": [],
+    "clean": true
+  },
+  {
+    "name": "offline-line",
+    "size": "phone",
+    "text": "Offline\n2 changes kept here",
+    "keptRings": 2
+  },
+  {
+    "name": "offline-after",
+    "size": "phone",
+    "text": "2 changes sent at 17:11",
+    "keptRings": 0
+  },
+  {
+    "name": "offline",
+    "size": "phone",
+    "reduced": false,
+    "shots": [
+      "offline-kept-phone.png",
+      "offline-sending-phone.png",
+      "offline-sent-phone.png"
+    ],
+    "consoleErrors": [],
+    "clean": true
+  },
+  {
+    "name": "signedout",
+    "size": "phone",
+    "reduced": false,
+    "shots": [
+      "signedout-sheet-phone.png"
+    ],
+    "consoleErrors": [],
+    "clean": true
+  },
+  {
+    "name": "notfound",
+    "size": "phone",
+    "reduced": false,
+    "shots": [
+      "notfound-rest-phone.png"
+    ],
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "clean": false
+  },
+  {
+    "name": "notfound-page",
+    "size": "phone",
+    "reduced": false,
+    "shots": [
+      "notfound-page-rest-phone.png"
+    ],
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "clean": false
+  },
+  {
+    "name": "ended",
+    "size": "phone",
+    "reduced": false,
+    "shots": [
+      "ended-rest-phone.png"
+    ],
+    "consoleErrors": [],
+    "clean": true
+  },
+  {
+    "name": "crash",
+    "size": "phone",
+    "reduced": false,
+    "shots": [
+      "crash-rest-phone.png"
+    ],
+    "consoleErrors": [],
+    "clean": true
+  },
+  {
+    "name": "broke",
+    "size": "phone",
+    "reduced": false,
+    "shots": [
+      "broke-rest-phone.png"
+    ],
+    "consoleErrors": [
+      "Error: Minified React error #441; visit https://react.dev/errors/441 for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+    ],
+    "clean": true
+  },
+  {
+    "name": "reduced-running-animations",
+    "running": 0
+  },
+  {
+    "name": "reduced-slow",
+    "size": "desktop",
+    "reduced": true,
+    "shots": [
+      "reduced-slow-waiting-desktop.png"
+    ],
+    "consoleErrors": [],
+    "clean": true
+  },
+  {
+    "name": "reduced-notfound-running-animations",
+    "running": 0
+  },
+  {
+    "name": "reduced-notfound",
+    "size": "desktop",
+    "reduced": true,
+    "shots": [
+      "reduced-notfound-rest-desktop.png"
+    ],
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "clean": false
+  }
+]

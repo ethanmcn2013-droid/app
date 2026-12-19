@@ -28,7 +28,7 @@ import { PROJECT_APP_PATH, PROJECTS_ARCHIVED_ANCHOR } from "@/lib/product-urls";
 import { SIDEBAR_MARK_LABEL, type SidebarProjectMark } from "@/lib/projects/sidebar-mark";
 import { ShellIcon } from "./shell-icons";
 import { useFaviconBadge } from "./favicon-badge";
-import { SIGNAL_INDIGO, suiteMarkMetrics } from "@/lib/brand/suite-mark";
+import { LockupMark } from "@/components/system/connection-status";
 import { ThemeCycleButton, useShell } from "./app-shell";
 import { SidebarIcon, type SidebarIconName } from "./sidebar-icon";
 import { ProjectContextMenu } from "./project-context-menu";
@@ -75,7 +75,6 @@ export function projectColor(id: string): string {
 /** Rows listed before "All projects" takes over; the rail shows fewer. */
 const PROJECT_LIMIT = 8;
 const PROJECT_RAIL_LIMIT = 5;
-const BRAND_MARK = suiteMarkMetrics(24);
 
 type SidebarGroup = (typeof SIDEBAR_GROUPS)[number];
 function groupById(id: SidebarGroup["id"]): SidebarGroup {
@@ -391,12 +390,10 @@ export function AppSidebar({
       <div className={styles.brandRow}>
         <SidebarIntentLink href="/app/home" className={styles.brand} aria-label="Signal Studio home">
           <span className={styles.brandMark} aria-hidden="true">
-            {/* The Signal Studio mark, the same backgroundless ring and dot as
-                the tab icon, from the same geometry. */}
-            <svg width="24" height="24" viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r={BRAND_MARK.ring} fill="none" stroke={SIGNAL_INDIGO} strokeWidth={BRAND_MARK.stroke} />
-              <circle cx="12" cy="12" r={BRAND_MARK.dot} fill={SIGNAL_INDIGO} />
-            </svg>
+            {/* The Signal Studio mark, the same ring and dot as the tab icon.
+                It holds the page's state: drawing while a wait runs, apart
+                while offline, whole only when the page is. */}
+            <LockupMark />
           </span>
           <span className={styles.brandName}>Signal Studio</span>
         </SidebarIntentLink>

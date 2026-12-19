@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
+import { useVisibleWait } from "@/lib/connection/connection";
 import { forwardRef, useState, type ComponentPropsWithoutRef } from "react";
 
 type LinkProps = ComponentPropsWithoutRef<typeof Link>;
@@ -14,9 +15,16 @@ function destinationKey(href: LinkProps["href"]): string {
 }
 
 /** Same anchor and navigation contract as Link; only speculative work changes. */
+/** While this link's navigation is pending, the lockup holds the wait. */
+function LinkWait() {
+  const { pending } = useLinkStatus();
+  useVisibleWait(pending);
+  return null;
+}
+
 export const SidebarIntentLink = forwardRef<HTMLAnchorElement, Props>(
   function SidebarIntentLink(
-    { href, onPointerEnter, onPointerLeave, onFocus, onBlur, ...props },
+    { href, onPointerEnter, onPointerLeave, onFocus, onBlur, children, ...props },
     ref,
   ) {
     const destination = destinationKey(href);
@@ -72,7 +80,10 @@ export const SidebarIntentLink = forwardRef<HTMLAnchorElement, Props>(
           onBlur?.(event);
           update("keyboard", false);
         }}
-      />
+      >
+        {children}
+        <LinkWait />
+      </Link>
     );
   },
 );
