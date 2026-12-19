@@ -28,7 +28,7 @@ async function open(route, { w = 1920, h = 1080, rm = false } = {}) {
   p.on("console", (m) => { if (m.type() === "error") errs.push(`${route} ${w}: ${m.text().slice(0, 200)}`); });
   p.on("pageerror", (e) => errs.push(`${route} ${w}: ${String(e).slice(0, 200)}`));
   await p.goto(base + route, { waitUntil: "networkidle", timeout: 120000 });
-  await p.waitForSelector("[data-act='tick']", { timeout: 60000 });
+  await p.waitForSelector("[data-act='tick'], [data-completed-bar]", { timeout: 60000 }); // a completed board is read-only, with no ticks
   await p.waitForTimeout(600);
   return p;
 }
@@ -54,7 +54,11 @@ async function strip(p, prefix, times, act) {
 }
 async function reopenIfCompleted(p) {
   const btn = p.getByRole("button", { name: "Reopen project" });
-  if (await btn.count()) { await btn.click(); await p.waitForTimeout(800); }
+  if (await btn.count()) {
+    await btn.click();
+    await p.waitForSelector("[data-act='tick']", { timeout: 20000 }).catch(() => {});
+    await p.waitForTimeout(600);
+  }
 }
 
 for (const [w, h, tag] of [[1920, 1080, "desktop"], [390, 844, "phone"]]) {

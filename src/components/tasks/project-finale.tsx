@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useActiveWorkspace } from "@/lib/domain-context";
+import { projectSummaryUrl } from "@/lib/projects/project-url";
 import { completionHistoryLine } from "@/lib/projects/completion-metrics";
 import { eligibilityFingerprint } from "@/lib/projects/completion-eligibility";
 import { completeProjectAction, listProjectCompletionsAction, reopenProjectAction } from "@/server/actions/project-completion";
@@ -27,9 +28,7 @@ import styles from "./finished-bar.module.css";
 
 const newKey = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `k${Date.now()}${Math.random().toString(36).slice(2)}`);
 
-export function summaryHref(projectId: string) {
-  return `/app/projects/${encodeURIComponent(projectId)}/summary`;
-}
+export const summaryHref = projectSummaryUrl;
 
 export function ProjectFinale() {
   const surface = useSurface();
