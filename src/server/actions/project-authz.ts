@@ -167,6 +167,7 @@ export async function proveProjectCapability(
       workspaceOwnerUserId: workspaces.ownerUserId,
       planningPeriodOwnerUserId: planningPeriods.ownerUserId,
       archivedAt: sql<number | null>`${workspaces.archivedAt}`,
+      completedAt: sql<number | null>`${workspaces.completedAt}`,
     })
     .from(workspaceMembers)
     .innerJoin(workspaces, eq(workspaces.id, workspaceMembers.workspaceId))
@@ -188,7 +189,7 @@ export function evaluateProjectCapability(
   projectId: ProjectId,
   capability: ProjectCapabilityKey,
   archivePolicy: ArchivePolicy,
-  row: {membershipRole: string | null; workspaceOwnerUserId: string | null; planningPeriodOwnerUserId: string | null; archivedAt: number | null} | undefined,
+  row: {membershipRole: string | null; workspaceOwnerUserId: string | null; planningPeriodOwnerUserId: string | null; archivedAt: number | null; completedAt?: number | null} | undefined,
 ): ProjectAuthorization {
   if (!row) return { ok: false, reason: "not-a-member" };
 
@@ -201,14 +202,19 @@ export function evaluateProjectCapability(
   const ownsPlanningPeriod = row.planningPeriodOwnerUserId === actorUserId;
 
   // Reported truthfully, always: downstream should see the real capability set.
+  const completed = row.completedAt != null;
   const capabilities = projectCapabilities({
     role,
     archived,
     ownsPlanningPeriod,
+    completed,
   });
   // Gated on, per policy. See ArchivePolicy for why the default defers.
+  // Completion is always enforced: completing is an explicit owner act, the
+  // board renders a completed Project read-only and says so, so the "looks
+  // fine, changes nothing" failure ArchivePolicy guards against cannot occur.
   const gate =
-    archivePolicy === "enforce"
+    archivePolicy === "enforce" || completed
       ? capabilities
       : projectCapabilities({ role, archived: false, ownsPlanningPeriod });
 

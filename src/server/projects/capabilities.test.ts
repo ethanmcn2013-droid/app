@@ -143,3 +143,15 @@ test("an archived Project can still revoke a live bearer link, but not publish a
   assert.equal(member.publishTimeline, false);
   assert.equal(member.revokeTimeline, false);
 });
+
+test("a completed Project takes the archived policy and keeps reopen with owners", () => {
+  for (const role of ["primary-owner", "owner", "member"] as const) {
+    const done = projectCapabilities({ role, archived: false, ownsPlanningPeriod: true, completed: true });
+    const archived = projectCapabilities({ role, archived: true, ownsPlanningPeriod: true });
+    assert.deepEqual(done, archived);
+    assert.equal(done.open, true);
+    assert.equal(done.createOrEditTasks, false);
+    assert.equal(done.publishTimeline, false);
+    assert.equal(done.manageProject, role !== "member");
+  }
+});

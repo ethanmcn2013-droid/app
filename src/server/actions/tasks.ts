@@ -171,6 +171,7 @@ async function taskWriterProjectProof(executor: Pick<typeof db, "select">, candi
     workspaceOwnerUserId: workspaces.ownerUserId,
     planningPeriodOwnerUserId: planningPeriods.ownerUserId,
     archivedAt: sql<number | null>`${workspaces.archivedAt}`,
+    completedAt: sql<number | null>`${workspaces.completedAt}`,
     projectDeleting: projectDeletionInProgress(ws),
     actorClerkId: users.clerkId, actorId: users.id,
     ownerId: taskOwnerUser.id, ownerClerkId: taskOwnerUser.clerkId,
