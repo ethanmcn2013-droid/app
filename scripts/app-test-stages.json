@@ -123,7 +123,7 @@
     "src/components/redeem/redeem-expiry-date.test.ts",
     "src/components/tasks/column-config-state.test.mjs",
     "src/components/tasks/column-order.test.ts",
-    "src/components/tasks/project-completion-model.test.ts",
+    "src/lib/projects/completion-eligibility.test.ts",
     "src/components/primitives/toast-model.test.ts",
     "src/components/moments/completion-moment-model.test.ts",
     "src/components/tasks/board-ladder-model.test.ts",

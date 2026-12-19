@@ -86,3 +86,15 @@ test("the latest completion time wins", () => {
   assert.deepEqual(lastDoneAt(["2027-08-18T10:00:00Z", undefined, "2027-08-19T10:00:00Z", "nope"]), new Date("2027-08-19T10:00:00Z"));
   assert.equal(lastDoneAt([]), null);
 });
+
+test("a project name that would read badly is never put in the sentence", async () => {
+  const { nameForSentence } = await import("./completion-moment-model");
+  const at = new Date(2027, 5, 3, 16, 42);
+  const copy = (projectName: string) => momentCopy({ scope: "project", projectName, total: 3, at, now: at, live: false }).headline;
+  assert.equal(copy("The Orchard, events"), "Every task in this project is done.");
+  assert.equal(copy("Q3: venue"), "Every task in this project is done.");
+  assert.equal(copy("   "), "Every task in this project is done.");
+  assert.equal(copy("A".repeat(60)), "Every task in this project is done.");
+  assert.equal(copy("Aoife and Orla"), "Everything for Aoife and Orla is done.");
+  assert.equal(nameForSentence("  The   Orchard "), "The Orchard");
+});
