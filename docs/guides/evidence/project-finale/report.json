@@ -1,0 +1,138 @@
+{
+  "base": "http://localhost:3417",
+  "at": "2026-12-19T18:32:44.965Z",
+  "fails": 0,
+  "report": [
+    {
+      "name": "desktop: board has two tasks left",
+      "ok": true,
+      "extra": "2 open"
+    },
+    {
+      "name": "desktop: no bar while a task is open",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "desktop: the bar appears when the last task is done",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "desktop: bar copy",
+      "ok": true,
+      "extra": "You’ve done it. Every task in this project is complete. Complete project"
+    },
+    {
+      "name": "desktop: unticking takes the bar away",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "desktop: the finale reaches act two",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "desktop: the dialog is named by its headline",
+      "ok": true,
+      "extra": "You made it happen."
+    },
+    {
+      "name": "desktop: focus is on the headline",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "desktop: metrics come from the record, none zero",
+      "ok": true,
+      "extra": "13 tasks completed 13 tasks completed | 1 milestone reached 1 milestone reached | 213 days, start to finish 213 days, start to finish | 3 people involved 3 people involved"
+    },
+    {
+      "name": "desktop: Escape exits",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "desktop: completed line with reopen",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "desktop: reopen returns to the open project",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "phone: board has two tasks left",
+      "ok": true,
+      "extra": "2 open"
+    },
+    {
+      "name": "phone: no bar while a task is open",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "phone: the bar appears when the last task is done",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "phone: bar copy",
+      "ok": true,
+      "extra": "You’ve done it. Every task in this project is complete. Complete project"
+    },
+    {
+      "name": "phone: unticking takes the bar away",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "phone: the finale reaches act two",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "phone: the dialog is named by its headline",
+      "ok": true,
+      "extra": "You made it happen."
+    },
+    {
+      "name": "phone: focus is on the headline",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "phone: metrics come from the record, none zero",
+      "ok": true,
+      "extra": "13 tasks completed 13 tasks completed | 1 milestone reached 1 milestone reached | 213 days, start to finish 213 days, start to finish | 3 people involved 3 people involved"
+    },
+    {
+      "name": "phone: Escape exits",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "phone: completed line with reopen",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "phone: reopen returns to the open project",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "reduced: act two shows at once",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "console is clean",
+      "ok": true,
+      "extra": ""
+    }
+  ],
+  "errors": []
+}
