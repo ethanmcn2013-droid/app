@@ -70,6 +70,19 @@ export function whenWords(at: Date, now: Date): string {
 }
 
 /**
+ * A project name that can sit inside a sentence, or null when it would read
+ * badly there: empty, too long, or carrying its own punctuation ("The
+ * Orchard, events", "Q3: venue", "Done!"). The caller then names the project
+ * without using its name.
+ */
+export function nameForSentence(projectName: string, max = 40): string | null {
+  const name = projectName.replace(/\s+/g, " ").trim();
+  if (!name || name.length > max) return null;
+  if (/[,.;:!?()[\]{}"\u201c\u201d\u2014\u2013/\\|]/.test(name)) return null;
+  return name;
+}
+
+/**
  * What the headline, sub-line and next step say once a scope is done.
  * live: you just ticked the last one. Otherwise it was done before you came.
  */
@@ -88,8 +101,8 @@ export function momentCopy({
   now: Date;
   live: boolean;
 }): MomentCopy {
-  const name = projectName.trim() || "this project";
-  const headline = scope === "project" ? `Everything for ${name} is done.` : "Everything in this view is done.";
+  const name = nameForSentence(projectName);
+  const headline = scope === "view" ? "Everything in this view is done." : name ? `Everything for ${name} is done.` : "Every task in this project is done.";
   const count = total === 1 ? "The one task" : `All ${total} tasks`;
   const when = at ? whenWords(at, now) : null;
   let sub: string;

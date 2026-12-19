@@ -41,7 +41,10 @@ export default async function TasksPage({
   const capabilities = (arrival.project as { project?: { capabilities?: Capabilities } }).project?.capabilities;
   const previewViewOnly = isDemoMode() && sp.preview === "view-only";
   const canEdit = !previewViewOnly && capabilities?.createOrEditTasks !== false;
-  const canManage = canEdit && capabilities?.manageProject !== false;
+  // A completed Project is read-only for tasks, but its owners still manage
+  // it: reopening is how they get the board back (Project Finale).
+  const completed = (arrival.project as { project?: { completedAt?: number | null } }).project?.completedAt != null;
+  const canManage = !previewViewOnly && (canEdit || completed) && capabilities?.manageProject !== false;
 
   let venue: { sponsorName: string; sponsorSlug: string } | null = null;
   const weddingDate = isDemoMode() ? null : await readSponsoredWeddingDate(db, {

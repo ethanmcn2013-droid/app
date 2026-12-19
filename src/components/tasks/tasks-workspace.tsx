@@ -38,7 +38,7 @@ import { DeleteConfirm } from "./delete-confirm";
 import { ShortcutsSheet } from "./shortcuts-sheet";
 import { TasksColumnsProvider } from "./column-config";
 import { TasksViewNavigation, useTasksViewNavigation } from "./view-navigation";
-import { ProjectCompletion } from "./project-completion";
+import { ProjectFinale } from "./project-finale";
 import { BoardSkeleton, CalendarSkeleton, ListSkeleton } from "./skeletons";
 import styles from "./workspace.module.css";
 
@@ -73,7 +73,6 @@ function WorkspaceData({ readOnly, canManage }: TasksWorkspaceProps) {
   return (
     <TasksSurfaceProvider view={view} readOnly={readOnly || store.readOnly} canManage={canManage} all={all} visible={visible} filtering={filtering}>
       <Workspace />
-      <ProjectCompletion />
     </TasksSurfaceProvider>
   );
 }
@@ -298,6 +297,7 @@ function Workspace() {
         <div className={styles.headZone}>
           <div className={styles.column}>
             <TasksHeader />
+            <ProjectFinale />
           </div>
         </div>
         {/* The tools stay in reach while a long list or month scrolls. */}

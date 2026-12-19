@@ -366,6 +366,14 @@ export const workspaces = sqliteTable("workspaces", {
   primaryDateLabel: text("primary_date_label"),
   position: real("position").notNull().default(1000),
   archivedAt: integer("archived_at", { mode: "timestamp" }),
+  /** Project Finale: set while the project is completed, cleared on reopen.
+   *  Completion reuses the archived-project capability withdrawal (task
+   *  writes and publishing pause; reads continue). Each completion's frozen
+   *  record lives in `project_completions`.
+   *
+   *  MIGRATION REQUIRED before this column is readable from prod:
+   *  see drizzle/0048_project_completions.sql. */
+  completedAt: integer("completed_at", { mode: "timestamp" }),
   revision: integer("revision").notNull().default(1),
   /** Replaces meta.activeDomain. Marketing / Student / Freelance / Wedding. */
   activeDomain: text("active_domain"),
@@ -401,6 +409,32 @@ export const workspaces = sqliteTable("workspaces", {
     t.position,
   ),
 ]);
+
+/**
+ * Project Finale: one row per completion event. Immutable once written,
+ * except that a reopen stamps `reopenedAt`/`reopenedBy` on the latest row.
+ * `metrics` is the frozen JSON snapshot the finale and the summary both read
+ * (see src/lib/projects/completion-metrics.ts). A retry carrying the same
+ * `idempotencyKey` returns the existing row instead of writing another.
+ *
+ * MIGRATION REQUIRED: drizzle/0048_project_completions.sql.
+ */
+export const projectCompletions = sqliteTable("project_completions", {
+  id: text("id").primaryKey(),
+  workspaceId: text("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  sequence: integer("sequence").notNull(),
+  completedAt: integer("completed_at", { mode: "timestamp" }).notNull(),
+  completedBy: text("completed_by").notNull(),
+  metrics: text("metrics").notNull(),
+  idempotencyKey: text("idempotency_key").notNull(),
+  reopenedAt: integer("reopened_at", { mode: "timestamp" }),
+  reopenedBy: text("reopened_by"),
+}, (t) => [
+  uniqueIndex("idx_project_completions_sequence").on(t.workspaceId, t.sequence),
+  uniqueIndex("idx_project_completions_idempotency").on(t.idempotencyKey),
+]);
+
+export type ProjectCompletionRow = typeof projectCompletions.$inferSelect;
 
 export type ConsentedActivationMetadata = Readonly<{
   activationLabel?: string;

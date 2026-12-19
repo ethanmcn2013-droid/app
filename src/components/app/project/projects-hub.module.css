@@ -894,6 +894,104 @@
   color: var(--v3-text-3);
 }
 
+/* ── Completed (Project Finale) ─────────────────────────────────── */
+
+.completed {
+  margin-top: 24px;
+  border: 1px solid var(--v3-border);
+  border-radius: var(--v3-radius-lg);
+  background: var(--v3-surface);
+}
+
+.completedHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 16px;
+  font-family: var(--font-geist-mono, ui-monospace, monospace);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--v3-text-2);
+}
+
+.completedCount {
+  color: var(--v3-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.completedRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--v3-radius);
+}
+
+.completedRow:hover {
+  background: var(--v3-hover);
+}
+
+.completedOpen {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: var(--v3-radius);
+  color: var(--v3-text);
+}
+
+.completedOpen .monogram {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-size: 11px;
+}
+
+.completedAction {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--v3-radius);
+  background: transparent;
+  color: var(--v3-text-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.completedAction:hover {
+  color: var(--v3-text);
+}
+
+.completedAction:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.completedOpen:focus-visible,
+.completedAction:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--v3-accent);
+}
+
+@media (max-width: 767px) {
+  .completedRow { flex-wrap: wrap; padding-bottom: 4px; }
+  .completedOpen { flex-basis: 100%; }
+  .completedAction { padding: 0 10px; }
+}
+
 /* ── Overview below the index ───────────────────────────────────── */
 
 .divider {

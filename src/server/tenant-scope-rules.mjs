@@ -211,6 +211,9 @@ export const TENANT_SURFACES = [
       "weddingTables",
       "weddingSeats",
       "weddingSeatRules",
+      // Project Finale (19 Dec 2026): each completion record is Project
+      // content keyed by workspace_id.
+      "projectCompletions",
     ],
     /**
      * Tables in schema.ts that are genuinely global and are excluded from

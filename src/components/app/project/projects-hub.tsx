@@ -38,7 +38,9 @@ import type { ProjectOverviewData } from "@/server/actions/project-overview";
 import { monogramOf, type ChooserRow } from "@/lib/projects/project-chooser";
 import { parseProjectId, type ProjectId } from "@/lib/projects/project-ref";
 import { buildConsole, consoleGroups, type ConsoleFilter, type ConsoleRow, type ConsoleView } from "@/lib/projects/project-console";
-import { buildProjectUrl, projectPageUrl, projectPlanUrl, withActiveProject, type ProjectDestination } from "@/lib/projects/project-url";
+import { buildProjectUrl, projectPageUrl, projectPlanUrl, projectSummaryUrl, withActiveProject, type ProjectDestination } from "@/lib/projects/project-url";
+import { longDate } from "@/lib/projects/completion-metrics";
+import { reopenProjectAction } from "@/server/actions/project-completion";
 import {
   formatProjectDate,
   openTaskLabel,
@@ -215,7 +217,14 @@ export function ProjectsIndex({
   };
 
   const ready = hub.kind === "ready";
-  const cards = ready ? hub.cards : EMPTY_CARDS;
+  const allCards = ready ? hub.cards : EMPTY_CARDS;
+  // Project Finale: a completed Project leaves the active work and rests in
+  // its own Completed group below, until an owner reopens it.
+  const cards = useMemo(() => allCards.filter((card) => card.row.project.completedAt == null), [allCards]);
+  const completedRows = useMemo(
+    () => allCards.filter((card) => card.row.project.completedAt != null).map((card) => card.row),
+    [allCards],
+  );
   const facts = ready ? hub.console : null;
   const today = facts?.today ?? data.todayIso ?? clientToday;
 
@@ -489,6 +498,7 @@ export function ProjectsIndex({
           {hub.truncated ? (
             <p className={styles.footnote}>Showing the first {cards.length + hub.archived.length} projects you belong to.</p>
           ) : null}
+          <CompletedProjects rows={completedRows} />
           <ArchivedProjects rows={hub.archived} />
         </div>
       )}
@@ -802,6 +812,74 @@ function NewProjectForm({
         />
       ) : null}
     </form>
+  );
+}
+
+// ── Completed ────────────────────────────────────────────────────────
+
+/**
+ * Project Finale: Projects an owner has completed. Each stays open and
+ * readable, keeps its summary, and an owner can reopen it from here; every
+ * earlier completion record is kept. Shown only when there is one.
+ */
+function CompletedProjects({ rows }: { rows: readonly ChooserRow[] }) {
+  const router = useRouter();
+  const { toast } = useToast();
+  const [pending, start] = useTransition();
+  const [busy, setBusy] = useState<string | null>(null);
+  if (rows.length === 0) return null;
+  const reopen = (row: ChooserRow) => {
+    if (pending) return;
+    setBusy(row.id);
+    start(async () => {
+      const result = await reopenProjectAction(row.id);
+      setBusy(null);
+      if (!result.ok) {
+        toast(result.message, { tone: "error" });
+        return;
+      }
+      toast(`${row.name} reopened. Its completion record is kept.`);
+      router.refresh();
+    });
+  };
+  return (
+    <section className={styles.completed} aria-labelledby="projects-completed" data-completed-group="">
+      <h2 id="projects-completed" className={styles.completedHead}>
+        Completed <span className={styles.completedCount}>{rows.length}</span>
+      </h2>
+      <ul className={styles.archivedList}>
+        {rows.map((row) => {
+          const at = row.project.completedAt ? longDate(new Date(row.project.completedAt * 1000).toISOString()) : null;
+          return (
+            <li key={row.id} className={styles.completedRow} data-completed-project={row.id}>
+              <Link href={projectPageUrl(row.id)} className={styles.completedOpen} aria-label={`${row.name}. Completed${at ? ` on ${at}` : ""}.`}>
+                <span className={styles.monogram} style={{ background: projectColor(row.id) }} aria-hidden="true">
+                  {row.monogram}
+                </span>
+                <span className={styles.archivedMain}>
+                  <span className={styles.archivedName}>{row.name}</span>
+                  <span className={styles.archivedMeta}>{at ? `Completed on ${at}` : "Completed"}</span>
+                </span>
+              </Link>
+              <Link href={projectSummaryUrl(row.id)} className={styles.completedAction}>
+                See the summary
+              </Link>
+              {row.project.capabilities.manageProject ? (
+                <button
+                  type="button"
+                  className={styles.completedAction}
+                  onClick={() => reopen(row)}
+                  disabled={pending}
+                  data-act="reopen-from-group"
+                >
+                  {busy === row.id ? "Reopening…" : "Reopen"}
+                </button>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 

@@ -20,7 +20,7 @@ import { useLabStore } from "@/components/hybrid/store";
 import { useCalendarFrame } from "@/components/app/room/room-brief-context";
 import { useRoomTools } from "@/components/app/room/room-tools-context";
 import { useFitColumns, useShowStatusDescriptions } from "@/components/hybrid/view-prefs";
-import { usePersonalization } from "@/lib/domain-context";
+import { useActiveWorkspace, usePersonalization } from "@/lib/domain-context";
 import type { BoardColumn } from "@/lib/board-columns";
 import type { LabTask } from "@/components/hybrid/types";
 import { AvatarStack } from "@/components/app/presence/avatar-stack";
@@ -31,6 +31,7 @@ import { BlockedMark, CompleteToggle, CountMeta, DueChip, LabelChips, PriorityIc
 import { Highlight, describeTask, labelsOf, usePeople, useTaskNumberOf } from "./task-bits";
 import { useTasksPlace } from "./use-tasks-place";
 import { useTasksFlight } from "./use-tasks-flight";
+import { useBoardLadder } from "./board-ladder";
 import { useBoardDrag, type DropTarget } from "./use-board-drag";
 import { useCollapsedLanes, useDoneMode, useTaskNumbers } from "./display-prefs";
 import { AddColumnButton, ColumnMenu } from "./column-menu";
@@ -124,6 +125,8 @@ export function BoardView({ onCompose }: { onCompose: (columnKey: string, anchor
   const version = `${surface.visible.map((t) => `${t.id}:${t.status}:${t.order}:${t.completed ? 1 : 0}`).join()}|${carriedId}|${composing}|${doneMode}|${expandedDone}|${JSON.stringify(collapsed)}`;
   const place = useTasksPlace(rootRef, version);
   const flight = useTasksFlight(rootRef, styles.flightGhost, version);
+  const workspace = useActiveWorkspace();
+  const ladder = useBoardLadder(rootRef, workspace?.id ?? "project");
 
   const { setMotion } = surface;
   useEffect(() => {
@@ -433,6 +436,7 @@ export function BoardView({ onCompose }: { onCompose: (columnKey: string, anchor
                 className={styles.collapsed}
                 data-lane={column.key}
                 data-collapsed=""
+                data-done-lane={column.isDone ? "" : undefined}
                 {...columnDropProps(column.key)}
                 aria-label={`${column.name}, ${rows.length} ${rows.length === 1 ? "task" : "tasks"}, folded`}
               >
@@ -484,12 +488,15 @@ export function BoardView({ onCompose }: { onCompose: (columnKey: string, anchor
                       <svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M3 4h.01M7 4h.01M3 8h.01M7 8h.01M3 12h.01M7 12h.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
                     </button>
                   ) : null}
-                  <StatusGlyph column={column} size={15} />
+                  <span className={styles.laneGlyph} data-lane-glyph=""><StatusGlyph column={column} size={15} /></span>
                   <h2 className={styles.laneName} id={`lane-${column.key}`}>{column.name}</h2>
-                  <span className={styles.laneCount} data-over={over ? "" : undefined} title={over ? `Over the limit of ${column.limit}` : undefined}>
+                  <span className={styles.laneCount} data-lane-count="" data-over={over ? "" : undefined} title={over ? `Over the limit of ${column.limit}` : undefined}>
                     {surface.filtering ? `${rows.length} of ${total}` : column.limit !== undefined ? `${rows.length} / ${column.limit}` : rows.length}
                     <span className={srOnly}> {rows.length === 1 ? "task" : "tasks"}</span>
                   </span>
+                  {ladder.line?.column === column.key ? (
+                    <span key={ladder.line.key} className={styles.laneBatch} role="status">{ladder.line.text}</span>
+                  ) : null}
                   <span className={styles.laneTools}>
                     {surface.readOnly ? null : (
                       <button
@@ -818,6 +825,7 @@ function DoneRow({
     <article
       className={styles.doneRow}
       data-id={task.id}
+      data-done-row=""
       tabIndex={stop ? 0 : -1}
       aria-label={task.title}
       aria-describedby={`card-d-${task.id}`}
