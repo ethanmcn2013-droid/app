@@ -16,9 +16,10 @@ import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import { eq } from "drizzle-orm";
 import * as schema from "@/server/db/schema";
-import { projectCompletions, tasks, users, workspaceMembers, workspaces } from "@/server/db/schema";
+import { activities, projectCompletions, tasks, users, workspaceMembers, workspaces } from "@/server/db/schema";
 import { completeProject, listProjectCompletions, readEligibilityTasks, reopenProject } from "./completion";
 import { proveProjectCapability } from "@/server/actions/project-authz";
+import { readCompletionSummary } from "./completion-summary";
 import { eligibilityFingerprint } from "@/lib/projects/completion-eligibility";
 import { runMigrations } from "../../../scripts/db/migrate.mjs";
 
@@ -159,5 +160,59 @@ test("a malformed key or project id is refused before any read", async () => {
   try {
     assert.deepEqual(await completeProject({ actorUserId: OWNER, projectId: P, idempotencyKey: "x", fingerprint: "" }, f.database), { ok: false, reason: "refused" });
     assert.deepEqual(await completeProject({ actorUserId: OWNER, projectId: "", idempotencyKey: "key-valid-0001", fingerprint: "" }, f.database), { ok: false, reason: "refused" });
+  } finally { f.client.close(); }
+});
+
+test("the whole path, read back through the Summary: last tick, complete, member refused, reopen, complete again, two records", async () => {
+  const f = await fresh();
+  try {
+    for (const [id, name] of [[OWNER, "Mara"], [MEMBER, "Aoife"]] as const) await f.database.update(users).set({ name } as never).where(eq(users.id, id));
+    await f.task("t1", "done");
+    await f.task("menu", "done", { isMilestone: true, dueAt: new Date("2026-08-01T09:00:00Z") });
+    await f.task("last", "doing");
+    await f.database.insert(activities).values({ id: "a1", workspaceId: P, taskId: "t1", userId: MEMBER, kind: "toggleComplete", payload: { completed: true } } as never);
+
+    // Not yet: one task is open, so nothing completes.
+    const early = await completeProject({ actorUserId: OWNER, projectId: P, idempotencyKey: "key-journey-00", fingerprint: await keyFor(f.database) }, f.database);
+    assert.deepEqual(early, { ok: false, reason: "open" });
+
+    // Tick the last task. Now the owner can complete.
+    await f.database.update(tasks).set({ lane: "done" } as never).where(eq(tasks.id, "last"));
+    const fingerprint = await keyFor(f.database);
+
+    // A member's direct call is refused, and writes nothing.
+    const refused = await completeProject({ actorUserId: MEMBER, projectId: P, idempotencyKey: "key-journey-m1", fingerprint }, f.database);
+    assert.deepEqual(refused, { ok: false, reason: "refused" });
+    assert.equal((await f.database.select().from(projectCompletions)).length, 0);
+
+    const first = await completeProject({ actorUserId: OWNER, projectId: P, idempotencyKey: "key-journey-01", fingerprint }, f.database);
+    assert.ok(first.ok);
+
+    // The Summary reads the frozen record; a member may read it too.
+    const summary = await readCompletionSummary(MEMBER, P, f.database);
+    assert.ok(summary);
+    assert.equal(summary.completed, true);
+    assert.equal(summary.completions.length, 1);
+    assert.equal(summary.completions[0]!.completedByName, "Mara");
+    assert.equal(summary.completions[0]!.metrics.tasks, 3);
+    assert.equal(summary.completions[0]!.metrics.milestones, 1);
+    assert.deepEqual(summary.milestones.map((m) => [m.title, m.date?.slice(0, 10)]), [["menu", "2026-08-01"]]);
+    assert.deepEqual(summary.people.map((p) => p.name), ["Aoife", "Mara"]);
+    assert.equal(await readCompletionSummary(STRANGER, P, f.database), null, "a stranger gets the neutral answer");
+
+    // A member cannot reopen; the owner can.
+    assert.deepEqual(await reopenProject({ actorUserId: MEMBER, projectId: P }, f.database), { ok: false, reason: "refused" });
+    assert.deepEqual(await reopenProject({ actorUserId: OWNER, projectId: P }, f.database), { ok: true, reopened: true });
+    assert.equal((await readCompletionSummary(OWNER, P, f.database))?.completed, false);
+
+    // Complete again: a second record, and the first is kept as it was.
+    const second = await completeProject({ actorUserId: OWNER, projectId: P, idempotencyKey: "key-journey-02", fingerprint: await keyFor(f.database) }, f.database);
+    assert.ok(second.ok);
+    const after = await readCompletionSummary(OWNER, P, f.database);
+    assert.deepEqual(after?.completions.map((r) => r.sequence), [2, 1]);
+    assert.equal((await f.database.select().from(projectCompletions).where(eq(projectCompletions.workspaceId, P))).length, 2);
+    assert.ok(after?.completions[1]!.reopenedAt);
+    assert.equal(after?.completions[0]!.reopenedAt, null);
+    if (first.ok) assert.deepEqual(after?.completions[1]!.metrics, first.record.metrics);
   } finally { f.client.close(); }
 });
