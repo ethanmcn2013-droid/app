@@ -71,12 +71,32 @@
     flex: 1;
     min-width: 0;
     justify-content: flex-start;
-    overflow: hidden;
+    flex-wrap: wrap;
+    white-space: normal;
+    font-size: 13px;
+    line-height: 16px;
   }
   .line:not([data-on]) {
     display: none;
   }
-  .line > span {
+  .link {
+    padding: 13px 0;
+  }
+  /* two short lines in the bar: the state, then what it means; the verb beside them */
+  .line[data-on] {
+    flex-wrap: nowrap;
+    gap: 12px;
+  }
+  .arrive {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .dot {
+    display: none;
+  }
+  .arrive > span {
     overflow: hidden;
     text-overflow: ellipsis;
   }

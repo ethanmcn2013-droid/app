@@ -27,6 +27,9 @@ export function connection(): ConnectionStore {
   const store = singleton;
   window.addEventListener("online", () => store.setOnline(true));
   window.addEventListener("offline", () => store.setOnline(false));
+  // The page's data arrived with the page; the tasks provider moves this on
+  // each time a fresh snapshot lands.
+  store.markSaved();
   if (navigator.onLine === false) store.setOnline(false);
   return store;
 }

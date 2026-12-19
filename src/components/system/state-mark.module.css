@@ -32,8 +32,13 @@
 
 .ring {
   transform: rotate(-90deg);
-  stroke-dasharray: 100;
+  stroke-dasharray: none; /* a whole ring has no seam */
   stroke-dashoffset: 0;
+}
+
+.mark[data-s="waiting"] .ring,
+.mark[data-s="stalled"] .ring {
+  stroke-dasharray: 100;
 }
 
 .dot {

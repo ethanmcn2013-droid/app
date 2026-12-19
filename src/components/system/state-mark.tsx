@@ -90,7 +90,10 @@ export function StateMark({
 
     stop();
     if (state === "whole" && (from === "waiting" || from === "stalled")) {
-      ring.animate([{ strokeDashoffset: seen ?? 40 }, { strokeDashoffset: 0 }], { duration: 220, easing: EASE });
+      ring.animate(
+        [{ strokeDasharray: "100", strokeDashoffset: seen ?? 40 }, { strokeDasharray: "100", strokeDashoffset: 0 }],
+        { duration: 220, easing: EASE },
+      );
       dot.animate([{ transform: "scale(0)" }, { transform: "scale(1)" }], {
         duration: 360, delay: 140, easing: EASE, fill: "backwards",
       });

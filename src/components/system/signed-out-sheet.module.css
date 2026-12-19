@@ -109,7 +109,7 @@
 }
 
 /* Nothing private is readable behind the sheet: text becomes fills, pictures go. */
-:global(html[data-veiled]) :global([data-shell]) :is(span, p, a, h1, h2, h3, li, dd, dt, td, th, b, strong, small, label, time) {
+:global(html[data-veiled]) :global([data-shell]) * {
   color: transparent !important;
   text-shadow: none !important;
 }

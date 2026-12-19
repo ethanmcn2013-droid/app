@@ -51,7 +51,7 @@ export function ConnectionLine() {
         {line ? (
           <span key={line.title + (line.detail ?? "")} className={styles.arrive}>
             <b>{line.title}</b>
-            {line.detail ? <span> · {line.detail}</span> : null}
+            {line.detail ? <span><span className={styles.dot}> · </span>{line.detail}</span> : null}
           </span>
         ) : null}
         {line?.retry ? (
