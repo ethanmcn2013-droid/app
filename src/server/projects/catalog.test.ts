@@ -576,3 +576,21 @@ test("a caller with no membership gets null, not a guess", async () => {
   // Owning the workspaces row is not membership of it.
   assert.equal(await firstMembershipByCatalogOrder(db, "nobody"), null);
 });
+
+test("Project Finale: a completed Project carries its stamp and takes the read-only policy", () => {
+  const catalog = buildProjectCatalog(
+    [row({ id: "done-one", completedAt: 1766150000 }), row({ id: "open-one" })],
+    "me",
+  );
+  const done = catalog.allProjects.find((p) => p.id === "done-one")!;
+  const open = catalog.allProjects.find((p) => p.id === "open-one")!;
+  assert.equal(done.completedAt, 1766150000);
+  assert.equal(done.capabilities.createOrEditTasks, false);
+  assert.equal(done.capabilities.publishTimeline, false);
+  // Reopening is the inverse of completing, so owners keep manageProject.
+  assert.equal(done.capabilities.manageProject, true);
+  assert.equal(open.completedAt, null);
+  assert.equal(open.capabilities.createOrEditTasks, true);
+  // It stays in its ordinary group; the Projects page files it under Completed.
+  assert.equal(catalog.groups.find((g) => g.projects.some((p) => p.id === "done-one"))?.kind, "loose");
+});

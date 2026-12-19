@@ -63,6 +63,7 @@ import {
   DEMO_WORKSPACE_SLUG,
   demoTasks,
 } from "@/server/demo/tasks-demo";
+import { demoCompletedAt } from "@/server/demo/completion-demo";
 
 /**
  * What a route may know. `unavailable` deliberately collapses missing,
@@ -118,6 +119,8 @@ export type RouteProjectDecision =
  */
 export function demoProjectSummary(): ProjectSummary {
   const id = assertProjectId(DEMO_WORKSPACE_ID);
+  const stamp = demoCompletedAt();
+  const completedAt = stamp ? Math.floor(stamp.getTime() / 1000) : null;
   return Object.freeze({
     id,
     slug: DEMO_WORKSPACE_SLUG,
@@ -126,12 +129,14 @@ export function demoProjectSummary(): ProjectSummary {
     capabilities: projectCapabilities({
       role: "primary-owner",
       archived: false,
+      completed: completedAt !== null,
       ownsPlanningPeriod: true,
     }),
     planningPeriod: null,
     position: 0,
     revision: 1,
     archivedAt: null,
+    completedAt,
     // Counted from the fixture rather than written down, so the chooser's
     // "8 open tasks" cannot drift away from the board's "5 of 13 complete"
     // sitting a few pixels below it. Same definition the board column uses: a

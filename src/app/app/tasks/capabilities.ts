@@ -18,5 +18,8 @@ export async function tasksViewCapabilities(
     decision.kind === "ready" || decision.kind === "archived" ? decision.project.capabilities : null;
   const previewViewOnly = isDemoMode() && preview === "view-only";
   const canEdit = !previewViewOnly && capabilities?.createOrEditTasks !== false;
-  return { canEdit, canManage: canEdit && capabilities?.manageProject !== false };
+  // A completed Project is read-only for tasks, but its owners still manage
+  // it: reopening is how they get the board back (Project Finale).
+  const completed = decision.kind === "ready" && decision.project.completedAt != null;
+  return { canEdit, canManage: !previewViewOnly && (canEdit || completed) && capabilities?.manageProject !== false };
 }

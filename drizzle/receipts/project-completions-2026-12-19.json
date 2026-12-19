@@ -1,0 +1,53 @@
+{
+  "schemaVersion": "tasks-migration-receipt/1",
+  "reviewedBy": "Implementation self-check; independent revision-bound review required before release.",
+  "authorizedBy": "Project Finale plan (file-share/finale/PLAN.md), coordinator-admitted isolated implementation 19 December 2026.",
+  "authorizationSource": "Project Finale brief and plan; local apply only, no production apply.",
+  "id": "project-completions-2026-12-19",
+  "migrations": [
+    {
+      "risk": "Additive: one nullable workspaces column and one new table. No existing rows change. Completed projects reuse the archived-project capability withdrawal, so task writes and publishing pause while reads continue.",
+      "proofs": [
+        {
+          "id": "workspaces-completed-at",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_table_info('workspaces') WHERE name='completed_at' AND \"notnull\"=0",
+          "expected": 1
+        },
+        {
+          "id": "project-completions-columns",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_table_info('project_completions') WHERE name IN ('id','workspace_id','sequence','completed_at','completed_by','metrics','idempotency_key') AND \"notnull\"=1",
+          "expected": 7
+        },
+        {
+          "id": "project-completions-indexes",
+          "sql": "SELECT COUNT(*) AS value FROM sqlite_master WHERE type='index' AND name IN ('idx_project_completions_sequence','idx_project_completions_idempotency')",
+          "expected": 2
+        },
+        {
+          "id": "no-project-completed-yet",
+          "sql": "SELECT COUNT(*) AS value FROM workspaces WHERE completed_at IS NOT NULL",
+          "expected": 0
+        },
+        {
+          "id": "integrity",
+          "sql": "SELECT integrity_check AS value FROM pragma_integrity_check",
+          "expected": "ok"
+        },
+        {
+          "id": "foreign-keys",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_foreign_key_check",
+          "expected": 0
+        }
+      ],
+      "postconditions": [
+        "Every existing workspace has completed_at NULL; nothing is completed by the migration.",
+        "One record per (workspace, sequence) and per idempotency key, so a retry cannot duplicate a completion.",
+        "Reopening clears workspaces.completed_at and stamps reopened_at/reopened_by on the latest record; no record is deleted or rewritten."
+      ],
+      "rollbackPlan": "Hide the Complete project action; the column and table are inert when unused. Apply only through the mandatory verified backup and receipt-backed migration flow.",
+      "sha256": "0daa8aa0ed310ec322cdb1be1151b09239636b0fad57b6d1d3d9766b73ce3d3e",
+      "id": "0048_project_completions",
+      "reviewedAt": "2026-12-19T00:00:00.000Z"
+    }
+  ]
+}

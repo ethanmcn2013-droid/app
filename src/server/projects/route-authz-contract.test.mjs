@@ -83,7 +83,7 @@ test("actor-bearing resolver shares the freshly mapped actor with the exact auth
       seen.push(scope);
       return { state: { kind: "ready", project: ready, source: "url" }, redirectTo: null };
     } },
-    "@/server/demo/tasks-demo": { DEMO_USER_ID: "demo_actor", DEMO_WORKSPACE_ID: "demo_ws",
+    "@/server/demo/completion-demo": { demoCompletedAt: () => null }, "@/server/demo/tasks-demo": { DEMO_USER_ID: "demo_actor", DEMO_WORKSPACE_ID: "demo_ws",
       DEMO_WORKSPACE_NAME: "Demo", DEMO_WORKSPACE_SLUG: "demo", demoTasks: () => [] },
   });
   const withActor = await route.resolveProjectForRouteWithActor("project-b");
@@ -128,7 +128,7 @@ test("route actor is the mapped persisted user, not the Clerk subject, and provi
       "@/server/db/ensure-user": { resolveProvisionedUserId: async () => { provisionCalls++; return "mapped_internal"; } },
       "@/lib/access-mode": { isDemoMode: () => false },
       "@/server/projects/catalog": { firstMembershipByCatalogOrder: async () => null },
-      "@/server/demo/tasks-demo": { DEMO_USER_ID: "demo_user", DEMO_WORKSPACE_ID: "demo_ws" },
+      "@/server/demo/completion-demo": { demoCompletedAt: () => null }, "@/server/demo/tasks-demo": { DEMO_USER_ID: "demo_user", DEMO_WORKSPACE_ID: "demo_ws" },
       "@/server/diagnostics/identity-timing": { beginIdentityTiming: () => ({ measure: (_name, work) => work(), finish() {} }) },
       "@/server/diagnostics/identity-outbound": { observeCurrentUserOutbound: (work) => work() },
       "@/server/projects/member-workspaces": { demoMemberWorkspaces: () => [], listMyWorkspacesForUser: async () => [] },
@@ -146,7 +146,7 @@ test("route actor is the mapped persisted user, not the Clerk subject, and provi
         scopes.push(scope);
         return { state: { kind: "ready", project: { id: "project-b", name: "B" }, source: "url" }, redirectTo: null };
       } },
-      "@/server/demo/tasks-demo": { DEMO_USER_ID: "demo_user", DEMO_WORKSPACE_ID: "demo_ws",
+      "@/server/demo/completion-demo": { demoCompletedAt: () => null }, "@/server/demo/tasks-demo": { DEMO_USER_ID: "demo_user", DEMO_WORKSPACE_ID: "demo_ws",
         DEMO_WORKSPACE_NAME: "Demo", DEMO_WORKSPACE_SLUG: "demo", demoTasks: () => [] },
     });
     const result = await route.resolveProjectForRouteWithActor("project-b");

@@ -205,6 +205,11 @@ export function projectPageUrl(projectId: ProjectId, projectName?: string): stri
   return buildProjectUrl({ surface: "project" }, projectId, projectName);
 }
 
+/** Project Finale: the permanent summary of a Project's completions. */
+export function projectSummaryUrl(projectId: string): string {
+  return `/app/projects/${encodeURIComponent(projectId)}/summary`;
+}
+
 /** One Project's primary plan on Timeline, never All projects. */
 export function projectPlanUrl(projectId: ProjectId): string {
   return buildProjectUrl({ surface: "timeline", plan: "primary" }, projectId);
