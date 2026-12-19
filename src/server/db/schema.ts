@@ -2024,3 +2024,67 @@ export const personalChatAttachments = sqliteTable("personal_chat_attachments", 
   check("personal_chat_attachment_hash", sql`length(${table.requestHash})=64`),
   check("personal_chat_attachment_binding", sql`(${table.state}='bound' AND ${table.messageId} IS NOT NULL AND ${table.position} IS NOT NULL) OR ${table.state}!='bound'`),
 ]);
+
+/**
+ * Invoices and credit notes (DECISIONS.md, file-share/invoices). One row per
+ * issued document. Money is integer cents in EUR; the totals are stored as
+ * issued so a later price or rate change never rewrites a sent document. The
+ * seller and buyer are snapshots at the date of issue. `test` is 1 while the
+ * seller details were placeholders; test documents number in their own
+ * series so the live sequence starts clean.
+ */
+export const invoices = sqliteTable("invoices", {
+  id: text("id").primaryKey(),
+  kind: text("kind").$type<"invoice" | "credit_note">().notNull(),
+  number: text("number").notNull(),
+  test: integer("test").notNull().default(0),
+  token: text("token").notNull(),
+  workspaceId: text("workspace_id"),
+  userId: text("user_id"),
+  stripeInvoiceId: text("stripe_invoice_id"),
+  stripeCreditNoteId: text("stripe_credit_note_id"),
+  creditsInvoiceId: text("credits_invoice_id"),
+  reason: text("reason"),
+  issuedOn: text("issued_on").notNull(),
+  periodStart: text("period_start").notNull(),
+  periodEnd: text("period_end").notNull(),
+  dueOn: text("due_on"),
+  currency: text("currency").notNull().default("EUR"),
+  vatTreatment: text("vat_treatment").$type<"standard" | "reverse_charge">().notNull(),
+  vatRatePercent: integer("vat_rate_percent").notNull(),
+  subtotalCents: integer("subtotal_cents").notNull(),
+  vatCents: integer("vat_cents").notNull(),
+  totalCents: integer("total_cents").notNull(),
+  status: text("status").$type<"due" | "transfer_on_its_way" | "paid" | "refunded">().notNull(),
+  buyerJson: text("buyer_json").notNull(),
+  linesJson: text("lines_json").notNull(),
+  sellerJson: text("seller_json").notNull(),
+  wordsJson: text("words_json").notNull(),
+  paidOn: text("paid_on"),
+  paidBy: text("paid_by"),
+  paidHow: text("paid_how").$type<"card" | "debit" | "transfer">(),
+  receiptNumber: text("receipt_number"),
+  transferToldOn: text("transfer_told_on"),
+  transferExpectedOn: text("transfer_expected_on"),
+  remindersSent: integer("reminders_sent").notNull().default(0),
+  personalFlaggedAt: integer("personal_flagged_at"),
+  createdAt: integer("created_at").notNull(),
+}, (t) => [
+  uniqueIndex("idx_invoices_number").on(t.number, t.test),
+  uniqueIndex("idx_invoices_token").on(t.token),
+  uniqueIndex("idx_invoices_stripe_invoice").on(t.stripeInvoiceId),
+  uniqueIndex("idx_invoices_stripe_credit_note").on(t.stripeCreditNoteId),
+  index("idx_invoices_workspace").on(t.workspaceId, t.issuedOn),
+  index("idx_invoices_due").on(t.status, t.dueOn),
+  check("invoices_kind", sql`${t.kind} IN ('invoice','credit_note')`),
+  check("invoices_status", sql`${t.status} IN ('due','transfer_on_its_way','paid','refunded')`),
+  check("invoices_vat", sql`${t.vatTreatment} IN ('standard','reverse_charge')`),
+  check("invoices_currency", sql`${t.currency} = 'EUR'`),
+  check("invoices_sum", sql`${t.subtotalCents} + ${t.vatCents} = ${t.totalCents}`),
+]);
+
+/** Gapless document sequences: SS, CN and RC, each live and test. */
+export const invoiceSequences = sqliteTable("invoice_sequences", {
+  series: text("series").primaryKey(),
+  lastValue: integer("last_value").notNull().default(0),
+});

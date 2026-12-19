@@ -1,0 +1,53 @@
+{
+  "schemaVersion": "tasks-migration-receipt/1",
+  "reviewedBy": "Implementation self-check; independent revision-bound review required before release.",
+  "authorizedBy": "Founder invoice brief, 19 December 2026: migration files only, run against local or demo databases only.",
+  "authorizationSource": "Delegated invoices build (file-share/invoices DECISIONS.md); no production apply.",
+  "id": "invoices-2026-12-19",
+  "migrations": [
+    {
+      "risk": "Additive invoices and invoice_sequences tables. No existing table, index or row changes. Writes are behind SIGNAL_INVOICES_ENABLED, default off.",
+      "proofs": [
+        {
+          "id": "invoice-columns",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_table_info('invoices') WHERE name IN ('id','kind','number','test','token','issued_on','period_start','period_end','currency','vat_treatment','vat_rate_percent','subtotal_cents','vat_cents','total_cents','status','buyer_json','lines_json','seller_json','words_json','reminders_sent','created_at') AND \"notnull\"=1",
+          "expected": 21
+        },
+        {
+          "id": "invoice-indexes",
+          "sql": "SELECT COUNT(*) AS value FROM sqlite_master WHERE type='index' AND name IN ('idx_invoices_number','idx_invoices_token','idx_invoices_stripe_invoice','idx_invoices_stripe_credit_note','idx_invoices_workspace','idx_invoices_due')",
+          "expected": 6
+        },
+        {
+          "id": "invoice-sequences",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_table_info('invoice_sequences') WHERE name IN ('series','last_value')",
+          "expected": 2
+        },
+        {
+          "id": "invoice-no-foreign-keys",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_foreign_key_list('invoices')",
+          "expected": 0
+        },
+        {
+          "id": "integrity",
+          "sql": "SELECT integrity_check AS value FROM pragma_integrity_check",
+          "expected": "ok"
+        },
+        {
+          "id": "foreign-keys",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_foreign_key_check",
+          "expected": 0
+        }
+      ],
+      "postconditions": [
+        "Issued documents keep their totals, seller and buyer as issued; subtotal plus VAT equals total by constraint.",
+        "Document numbers are unique per series and per test flag; tokens are unique.",
+        "No foreign keys: an issued invoice survives workspace or account deletion, as tax records must."
+      ],
+      "rollbackPlan": "Leave SIGNAL_INVOICES_ENABLED unset; the tables are then never read or written. Apply only through the mandatory verified backup and encrypted migration flow.",
+      "sha256": "c0c9eec1823b0bf3cef09cf7ea803be34586c6838cc010bcf1933d9b76db752f",
+      "id": "0048_invoices",
+      "reviewedAt": "2026-12-19T00:00:00.000Z"
+    }
+  ]
+}

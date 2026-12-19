@@ -615,6 +615,16 @@
       "policy": "forward",
       "receipt": "drizzle/receipts/conversation-chat-attachments-2026-10-23.json",
       "receiptSha256": "ae2c72e1e4ff4c4b764c260a904bf2b8876e6c61fec3ada841bdfe4541831f88"
+    },
+    {
+      "ordinal": 48,
+      "id": "0048_invoices",
+      "file": "drizzle/0048_invoices.sql",
+      "when": 1797638400000,
+      "sha256": "c0c9eec1823b0bf3cef09cf7ea803be34586c6838cc010bcf1933d9b76db752f",
+      "policy": "forward",
+      "receipt": "drizzle/receipts/invoices-2026-12-19.json",
+      "receiptSha256": "815ce3781f3c726f02ca97dcb84b8b75318cc3bd1a53aa7d3f6d456e7affa286"
     }
   ]
 }

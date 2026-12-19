@@ -403,5 +403,12 @@
     "tsx",
     "--test",
     "experience/materiality-source-fixtures/contract.test.mjs"
+  ],
+  [
+    "node",
+    "--import",
+    "tsx",
+    "--test",
+    "src/lib/invoices/model.test.ts"
   ]
 ]
