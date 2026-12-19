@@ -238,15 +238,42 @@
 
 /* How much of the project is finished, as a ring. Neutral ink: finished is
    calm, and only trouble takes colour. */
-.ring {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  margin-right: 2px;
-  border-radius: 50%;
-  background: conic-gradient(var(--v3-text-2) var(--p), var(--v3-border-strong) 0);
-  -webkit-mask: radial-gradient(circle, transparent 4px, var(--v3-solid) 4.5px);
-  mask: radial-gradient(circle, transparent 4px, var(--v3-solid) 4.5px);
+/* The completion mark heads the page over the tick column: a progress ring
+   while work is open, whole once the scope is done (components/moments). */
+.header[data-has-mark] {
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+}
+.markSlot {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  align-self: start;
+  width: 56px;
+  height: 56px;
+  color: var(--v3-text);
+}
+.header[data-has-mark] .titleRow {
+  grid-column: 2;
+}
+.header[data-has-mark] .headerActions {
+  grid-column: 3;
+}
+.header[data-has-mark] .summarySlot,
+.header[data-has-mark] .health {
+  grid-column: 2 / -1;
+}
+.summarySlot {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.summarySlot > .summary,
+.summarySlot .summary {
+  white-space: normal;
+}
+.nextSlot:empty {
+  display: none;
+}
+.header[data-moment="done"] .title {
+  text-wrap: balance;
 }
 
 .fact {
@@ -1036,6 +1063,13 @@
 }
 
 @media (max-width: 767px) {
+  .header[data-has-mark] {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+  }
+  .markSlot {
+    width: 40px;
+    height: 40px;
+  }
   .workspace {
     --gutter: 16px;
   }

@@ -289,7 +289,11 @@ function ToastProvider({ children }: { children: ReactNode }) {
         if (node && list) {
           e.preventDefault();
           if (!list.contains(document.activeElement)) back.current = document.activeElement as HTMLElement | null;
-          (node.querySelector<HTMLElement>("button, a") ?? node).focus();
+          // Reached from the keyboard: always draw the ring, whatever the last press was.
+          const to = node.querySelector<HTMLElement>("button, a") ?? node;
+          to.dataset.reached = "";
+          to.addEventListener("blur", () => delete to.dataset.reached, { once: true });
+          to.focus();
         }
         return;
       }

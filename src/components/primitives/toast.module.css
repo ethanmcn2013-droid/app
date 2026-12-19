@@ -152,12 +152,14 @@
 }
 
 .toast:focus-visible,
-.toast :focus-visible {
+.toast :focus-visible,
+.toast[data-reached]:focus,
+.toast [data-reached]:focus {
   outline: 2px solid #fff;
   outline-offset: 3px;
 }
 
-.toast[tabindex="-1"]:focus:not(:focus-visible) {
+.toast[tabindex="-1"]:not([data-reached]):focus:not(:focus-visible) {
   outline: none;
 }
 

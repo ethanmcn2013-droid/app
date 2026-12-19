@@ -12,7 +12,7 @@
  * top right of the page.
  */
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useActiveWorkspace, useColumnConfig, useDomain, useWorkspaceMembers } from "@/lib/domain-context";
 import { useTasksState } from "@/lib/tasks/tasks-context";
@@ -28,7 +28,9 @@ import { withActiveProject } from "@/lib/projects/project-url";
 import { floorProjectName } from "@/lib/projects/floor-project-name";
 import { useTaskPanel } from "@/lib/tasks/use-task-panel";
 import { useSurface } from "./surface";
-import { dayWords, donePercent } from "./tasks-pulse";
+import { useTasksMoment } from "./completion-head";
+import { CompletionMark, SwapText } from "@/components/moments/completion-moment";
+import { dayWords } from "./tasks-pulse";
 import { identityHue } from "./identity-hue";
 import { TIcon } from "./icons";
 import { Kbd } from "./atoms";
@@ -57,14 +59,47 @@ export function useProjectIdentity() {
 export function TasksHeader() {
   const surface = useSurface();
   const project = useProjectIdentity();
+  const { markRef, ...moment } = useTasksMoment(project.name);
+  const done = moment.phase === "done";
+  const headRef = useRef<HTMLElement | null>(null);
+  const hasTasks = surface.pulse.total > 0 || surface.visible.length > 0;
+
+  // Focus stays on the row. If the row has left the view (grouped away under
+  // Done), focus goes to the headline that now says what is done, never to the page.
+  useEffect(() => {
+    if (!done || !moment.live) return;
+    const t = window.setTimeout(() => {
+      const a = document.activeElement;
+      if (!a || a === document.body) headRef.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [done, moment.live]);
+
+  // A later visit to work that was already done gets a 140 fade, not the moment.
+  useEffect(() => {
+    if (!done || moment.live || moment.reduced()) return;
+    headRef.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
+  }, [done, moment.live, moment]);
+
   return (
-    <header className={styles.header} data-floor-head="">
+    <header className={styles.header} data-floor-head="" data-moment={done ? "done" : "open"} data-has-mark={hasTasks ? "" : undefined} ref={headRef}>
+      {hasTasks ? (
+        <span className={styles.markSlot}>
+          <CompletionMark ref={markRef} clock={moment.clock} fraction={moment.fraction} label={moment.label} />
+        </span>
+      ) : null}
       <div className={styles.titleRow}>
-        <h1 className={styles.title}>Tasks</h1>
-        <Link href={project.href} className={styles.projectPill} title={`Open ${project.name}`}>
-          <span className={styles.projectDot} style={{ background: project.colour }} aria-hidden="true" />
-          <span className={styles.projectName}>{project.name}</span>
-        </Link>
+        <h1 className={styles.title} tabIndex={-1} data-moment-headline="">
+          <SwapText swapKey={moment.phase} clock={moment.clock}>
+            {done ? moment.copy.headline : "Tasks"}
+          </SwapText>
+        </h1>
+        {done ? null : (
+          <Link href={project.href} className={styles.projectPill} title={`Open ${project.name}`}>
+            <span className={styles.projectDot} style={{ background: project.colour }} aria-hidden="true" />
+            <span className={styles.projectName}>{project.name}</span>
+          </Link>
+        )}
         {surface.readOnly ? (
           <span className={styles.viewOnly} title="You can see this project but not change it. Ask an owner for edit access.">
             View only
@@ -72,14 +107,22 @@ export function TasksHeader() {
         ) : null}
       </div>
       <div className={styles.headerActions} data-new-task-anchor="">
+        <SwapText swapKey={moment.phase} delay={160} clock={moment.clock} className={styles.nextSlot}>
+          {done && !surface.readOnly ? (
+            <Button onClick={moment.next} data-moment-next="">{moment.copy.next}</Button>
+          ) : null}
+        </SwapText>
         <TaskCollaborators />
         <span className={styles.shareSlot}>
           <ShareButton view={surface.view} variant="band" />
         </span>
         <OverflowMenu />
       </div>
-      <SummaryLine />
+      <SwapText as="div" swapKey={moment.phase} delay={80} clock={moment.clock} className={styles.summarySlot}>
+        {done ? <p className={styles.summary} data-moment-sub="">{moment.copy.sub}</p> : <SummaryLine />}
+      </SwapText>
       <StuckSentence />
+      <span className={styles.srOnly} aria-live="polite" data-moment-live="">{moment.said}</span>
     </header>
   );
 }
@@ -221,13 +264,6 @@ function SummaryLine() {
   const allDone = pulse.done === pulse.total;
   return (
     <p className={styles.summary}>
-      <span
-        className={styles.ring}
-        style={{ "--p": `${donePercent(pulse)}%` } as React.CSSProperties}
-        role="img"
-        aria-label={`${pulse.done} of ${pulse.total} tasks done`}
-        title={`${pulse.done} of ${pulse.total} tasks done`}
-      />
       {allDone ? (
         <span>
           All <strong className={styles.strong}>{pulse.total}</strong> done
