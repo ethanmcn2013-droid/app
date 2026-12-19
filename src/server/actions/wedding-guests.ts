@@ -12,6 +12,9 @@ import type { MoneyOp } from "@/lib/wedding/money-sync";
 import { applyMoneyOpsWith } from "@/server/wedding/money";
 import { mintReplyLinkWith, turnOffReplyLinkWith } from "@/server/wedding/reply";
 import { saveSeatingWith } from "@/server/wedding/seating";
+import { readCalendarPaymentsWith } from "@/server/wedding/calendar";
+import { calendarPayments, type CalendarPayment } from "@/lib/wedding/calendar-payments";
+import { MONEY_SAMPLE } from "@/lib/wedding/suite-demo";
 import type { SavedPlan } from "@/lib/wedding/seating";
 import type { WeddingSettings, WeddingSettingsPatch } from "@/lib/wedding/settings";
 import {
@@ -148,4 +151,20 @@ export async function saveSeatingAction(projectId: string, plan: SavedPlan): Pro
     const partners = await readWeddingPartnersWith(tx, ws);
     return saveSeatingWith(tx, { workspaceId: ws, memberIds: new Set(partners.map((p) => p.id)) }, plan);
   });
+}
+
+/**
+ * The Calendar's payment entries: each unpaid payment's due date, read-only,
+ * derived from the payments (no table of its own). Demo shows the sample
+ * couple's. Anything that cannot be read is no entries, never an error.
+ */
+export async function loadCalendarPaymentsAction(projectId: string): Promise<readonly CalendarPayment[]> {
+  if (isDemoMode()) {
+    return calendarPayments(projectId, "EUR", MONEY_SAMPLE.costs.flatMap((cost) => cost.payments.map((p) => ({ id: p.id, costId: cost.id, cost: cost.name, label: p.label, amount: p.amount, due: p.due, paid: p.paid }))));
+  }
+  try {
+    return await readCalendarPaymentsWith(db, await getCurrentUser(), projectId);
+  } catch {
+    return [];
+  }
 }

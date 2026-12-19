@@ -22,7 +22,7 @@ export const SET_ASIDE_LABEL = "Held back for surprises";
 /** What that means, said once in the row and once in its panel, never left to a tooltip. */
 export const SET_ASIDE_ABOUT = "A buffer for things nobody quoted for. It counts towards your budget.";
 
-export { BUDGET_CATEGORIES as CATEGORIES, budgetGroups, paidOf, totals, type Totals } from "@/lib/wedding/budget";
+export { BUDGET_CATEGORIES as CATEGORIES, budgetGroups, paidOf, paymentLabel, totals, type Totals } from "@/lib/wedding/budget";
 
 export const otherPartner = (partner: PartnerId): PartnerId => (partner === "mara" ? "finn" : "mara");
 export const partnerName = (partner: PartnerId): string => PARTNERS[partner].name;
@@ -202,7 +202,6 @@ export function paidMeaning(eur: Money, after: MoneyData, costId: string, today:
 }
 
 /** The sample's older words for a payment, said the way the tool says them now. */
-export const paymentLabel = (label: string): string => (label === "Balance" ? "Last payment" : label === "Instalment" ? "Part payment" : label);
 
 /** A tick in a circle. With `draw` the circle and the tick are drawn in once, when a payment has just been marked. */
 export function PaidTick({ size = 16, draw = false }: { size?: number; draw?: boolean }) {

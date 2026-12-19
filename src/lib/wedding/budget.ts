@@ -48,3 +48,6 @@ export function totals(data: Readonly<{ budget: number | null; costs: readonly C
     under: Math.max(0, gap), over: Math.max(0, -gap), mostlyEstimates: planned > 0 && estimates > planned / 2,
   };
 }
+
+/** A payment's name as the screens say it. */
+export const paymentLabel = (label: string): string => (label === "Balance" ? "Last payment" : label === "Instalment" ? "Part payment" : label);

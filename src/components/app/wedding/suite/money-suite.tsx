@@ -26,7 +26,7 @@ import m from "./money.module.css";
  * change lands in local state with Undo and nothing is sent anywhere.
  */
 
-export type MoneySuiteProps = Readonly<{ projectName: string; weddingDate: string | null; today: string; households: readonly Household[]; /** The wedding's saved money; absent on the sample. */ initial?: MoneyState }>;
+export type MoneySuiteProps = Readonly<{ projectName: string; weddingDate: string | null; today: string; households: readonly Household[]; /** The wedding's saved money; absent on the sample. */ initial?: MoneyState; /** A cost to open on arrival, from a Calendar payment. */ openCost?: string | null }>;
 
 type TabId = "budget" | "payments" | "who";
 const TABS: readonly SuiteTab<TabId>[] = [
@@ -432,7 +432,7 @@ Next, add what you expect to pay for, one cost at a time. A rough amount is enou
 
 // ── The page ────────────────────────────────────────────────────────────
 
-export function MoneySuite({ projectName, weddingDate, today, households, initial }: MoneySuiteProps) {
+export function MoneySuite({ projectName, weddingDate, today, households, initial, openCost = null }: MoneySuiteProps) {
   const { eur, partnerName } = useMoneyView();
   const { sample, projectId } = useWedding();
   const router = useRouter();
@@ -459,7 +459,7 @@ export function MoneySuite({ projectName, weddingDate, today, households, initia
   const [onSample, setOnSample] = useState(sample);
   const [tab, setTab] = useState<TabId>("budget");
   /** A cost id, or "new" while adding one. */
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(() => (openCost && stored.costs.some((c) => c.id === openCost) ? openCost : null));
   const [editingBudget, setEditingBudget] = useState(false);
   /** A payment the other partner recorded on their own phone, which this page has not caught up with. */
   const [elsewhere, setElsewhere] = useState<string | null>(null);

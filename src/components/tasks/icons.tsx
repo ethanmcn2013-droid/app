@@ -82,6 +82,9 @@ export const TIcon = {
   blocked: (p: IconProps) => (
     <Svg {...p}><circle cx="8" cy="8" r="5.25" /><path d="m4.5 11.5 7-7" /></Svg>
   ),
+  payment: (p: IconProps) => (
+    <Svg {...p}><rect x="1.75" y="4" width="12.5" height="8" rx="1.5" /><circle cx="8" cy="8" r="1.75" /></Svg>
+  ),
   diamond: (p: IconProps) => (
     <Svg {...p}><path d="M8 2.5 13.5 8 8 13.5 2.5 8Z" /></Svg>
   ),

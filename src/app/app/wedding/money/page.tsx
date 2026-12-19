@@ -29,6 +29,8 @@ export default async function WeddingMoneyPage({ searchParams }: {
   await requireAppAccessTasks();
   const params = await searchParams ?? {};
   const requested = typeof params.workspaceId === "string" ? params.workspaceId : null;
+  // A Calendar payment opens its cost line.
+  const openCost = typeof params.cost === "string" ? params.cost : null;
   const decision = await resolveProjectForRoute(requested);
   if (decision.kind === "unavailable" || decision.kind === "empty") {
     return <>
@@ -48,14 +50,14 @@ export default async function WeddingMoneyPage({ searchParams }: {
   if (sample) {
     return <>
       <ActiveProjectRouteSync project={decision.project} requestedProjectId={requested} />
-      <MoneySuite projectName={decision.name} weddingDate={wedding.date} today={REVIEW_SUITE_FIXTURE.reviewToday} households={read.households} />
+      <MoneySuite projectName={decision.name} weddingDate={wedding.date} today={REVIEW_SUITE_FIXTURE.reviewToday} households={read.households} openCost={openCost} />
     </>;
   }
   const [money, view, today] = await Promise.all([loadMoney(decision.workspaceId), loadWeddingView(decision.workspaceId), readerToday()]);
   return <>
     <ActiveProjectRouteSync project={decision.project} requestedProjectId={requested} />
     <WeddingProvider projectId={decision.workspaceId} {...view}>
-      <MoneySuite projectName={decision.name} weddingDate={wedding.date} today={today} households={read.households} initial={money} />
+      <MoneySuite projectName={decision.name} weddingDate={wedding.date} today={today} households={read.households} initial={money} openCost={openCost} />
     </WeddingProvider>
   </>;
 }
