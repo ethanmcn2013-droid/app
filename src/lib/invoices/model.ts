@@ -339,3 +339,6 @@ export function addWorkingDays(iso: string, n: number): string {
   }
   return d;
 }
+
+/** One row of the Settings list. */
+export type InvoiceListItem = { number: string; kind: InvoiceKind; issued: string; totalCents: number; status: InvoiceStatus; overdue: boolean; test: boolean; link: string; token: string };

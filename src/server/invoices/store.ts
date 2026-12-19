@@ -2,7 +2,7 @@ import "server-only";
 import { randomBytes, randomUUID } from "node:crypto";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/server/db";
-import { invoices, invoiceSequences } from "@/server/db/schema";
+import { invoices } from "@/server/db/schema";
 import { isDemoMode } from "@/lib/access-mode";
 import { APP_ORIGIN } from "@/lib/product-urls";
 import { DEMO_TOKENS, demoInvoices, type DemoCase } from "@/lib/invoices/fixtures";
@@ -75,7 +75,8 @@ export async function getInvoiceByToken(token: string): Promise<Invoice | null> 
   return row ? rowToInvoice(row) : null;
 }
 
-export type InvoiceListItem = { number: string; kind: InvoiceKind; issued: string; totalCents: number; status: ReturnType<typeof statusOf>; overdue: boolean; test: boolean; link: string; token: string };
+export type { InvoiceListItem } from "@/lib/invoices/model";
+import type { InvoiceListItem } from "@/lib/invoices/model";
 
 export async function listInvoicesForWorkspace(workspaceId: string, today: string): Promise<InvoiceListItem[]> {
   const toItem = (inv: Invoice): InvoiceListItem => {
