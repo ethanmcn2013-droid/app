@@ -23,6 +23,8 @@
  */
 
 import { inArray } from "drizzle-orm";
+import { unstable_rethrow } from "next/navigation";
+import { resolveProjectForRoute } from "@/server/projects/route-authz";
 import { db } from "@/server/db";
 import { meta } from "@/server/db/schema";
 import { getCurrentUser } from "@/server/auth";
@@ -98,4 +100,28 @@ export async function loadSidebarProjectsAction(): Promise<LoadSidebarProjectsRe
     seatingIds = [];
   }
   return { ok: true, rows, marks, weddingIds, seatingIds, colors };
+}
+
+export type SidebarWedding = Readonly<{ id: string; hasGuests: boolean }> | null;
+
+/**
+ * The wedding the sidebar's Wedding hub opens, when the Project list above is
+ * not available (the active-Project flag off). The Project is the one the
+ * route boundary proves for this reader (the address's Project, else their
+ * current one), exactly as the wedding pages resolve it; it must be a
+ * wedding. Anything else, or any failure, is no wedding. Read-only.
+ */
+export async function loadSidebarWeddingAction(requestedProjectId: string | null): Promise<SidebarWedding> {
+  if (isDemoMode()) return null;
+  try {
+    const decision = await resolveProjectForRoute(requestedProjectId);
+    if (decision.kind !== "ready") return null;
+    const ids = await readWeddingIdsWith(db, [decision.workspaceId]);
+    if (!ids.length) return null;
+    const withGuests = await readWeddingsWithGuestsWith(db, ids);
+    return { id: decision.workspaceId, hasGuests: withGuests.length > 0 };
+  } catch (error) {
+    unstable_rethrow(error);
+    return null;
+  }
 }
