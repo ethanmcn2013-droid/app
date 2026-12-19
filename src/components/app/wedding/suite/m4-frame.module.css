@@ -1,0 +1,85 @@
+/*
+ * The Master 4 frame the reply page and its preview sheet wear.
+ * The wedding tools may not import the Timeline module (module boundary
+ * rule 2), so the few M4 pieces they use are carried here with the same
+ * selectors and values as src/modules/timeline/components/m4/m4.module.css.
+ * Keep the two in step when M4's roles change.
+ */
+.m4, .m4Sheet {
+  --m4-bg: var(--v3-canvas);
+  --m4-surface: var(--v3-surface);
+  --m4-ink: var(--v3-text);
+  --m4-ink-2: var(--v3-text-2);
+  --m4-ink-3: var(--v3-text-3);
+  --m4-line: var(--v3-border);
+  --m4-edge: var(--v3-control-border);
+  --m4-edge-soft: var(--v3-border-strong);
+  --m4-accent: var(--v3-accent);
+  --m4-accent-soft: var(--v3-accent-soft);
+  --m4-chip: var(--v3-fill);
+  --m4-hover: var(--v3-hover);
+  --m4-btn: var(--v3-solid);
+  --m4-btn-fg: var(--v3-on-solid);
+  --m4-error: var(--v3-danger-text);
+  --m4-track: var(--v3-border);
+  --m4-scrim: var(--v3-scrim);
+  --m4-shadow: var(--v3-shadow-pop);
+}
+.m4 {
+  container-type: inline-size;
+  container-name: m4;
+  position: relative;
+  width: 100%;
+  min-height: 100%;
+  padding: 0 48px 0;
+  background: var(--m4-bg);
+  color: var(--m4-ink);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+.m4 *, .m4 *::before, .m4 *::after, .m4Sheet *, .m4Sheet *::before, .m4Sheet *::after { box-sizing: border-box; }
+.m4 a, .m4Sheet a { color: inherit; text-decoration: none; }
+.m4 button, .m4 input, .m4Sheet button, .m4Sheet input { font-family: inherit; color: inherit; }
+.m4 :focus-visible, .m4Sheet :focus-visible { outline: 2px solid var(--m4-accent); outline-offset: 3px; }
+.m4 input::placeholder, .m4Sheet input::placeholder { color: var(--m4-ink-3); opacity: 1; }
+
+.label { margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--m4-ink-2); }
+
+.btnOutline, .btnSolid, .btnGhost {
+  display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 18px 0 16px;
+  border: 1px solid var(--m4-edge); border-radius: 999px; background: var(--m4-bg);
+  font-size: 14px; line-height: 20px; color: var(--m4-ink); white-space: nowrap; cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.btnOutline:hover { background: var(--m4-hover); border-color: var(--m4-ink-3); }
+.btnGhost { border-color: transparent; background: transparent; color: var(--m4-ink-2); padding: 0 14px; }
+.btnGhost:hover { background: var(--m4-hover); color: var(--m4-ink); }
+.m4 .btnSolid, .m4Sheet .btnSolid { height: 44px; padding: 0 18px 0 20px; border-color: transparent; background: var(--m4-btn); color: var(--m4-btn-fg); font-weight: 600; }
+.m4 .btnSolid:hover, .m4Sheet .btnSolid:hover { background: color-mix(in srgb, var(--m4-btn) 86%, var(--m4-bg)); }
+
+.header {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  min-height: 64px; border-bottom: 1px solid var(--m4-line);
+}
+.headerLeft { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.headerRight { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.wordmark { font-size: 14px; font-weight: 600; letter-spacing: -0.04em; color: var(--m4-ink); }
+.wordmark > span { color: var(--m4-ink-3); }
+.brand { font-size: 20px; line-height: 24px; font-weight: 600; letter-spacing: -0.045em; color: var(--m4-ink); white-space: nowrap; }
+.brand > span { color: var(--m4-accent); }
+
+@media (max-width: 640px) {
+  .m4 { padding: 0 20px; }
+  .header { flex-wrap: wrap; padding: 10px 0; }
+  .headerRight { gap: 6px; width: 100%; flex-wrap: nowrap; justify-content: flex-start; }
+  .headerRight > * { flex: 1 1 0; min-width: 0; justify-content: center; padding-left: 10px; padding-right: 10px; }
+  .btnOutline, .btnGhost { height: 44px; font-size: 15px; }
+  .header:has(.brand) { flex-wrap: nowrap; min-height: 60px; padding: 8px 0; }
+  .header:has(.brand) .headerRight { width: auto; }
+  .header:has(.brand) .headerRight > * { flex: none; padding-left: 14px; padding-right: 16px; }
+  .brand { font-size: 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m4 *, .m4Sheet * { transition: none !important; }
+}

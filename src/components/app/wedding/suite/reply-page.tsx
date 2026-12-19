@@ -3,7 +3,7 @@
 import { useId, useRef, useState, type ReactNode } from "react";
 import { MEAL_LABEL, MEAL_VALUES, type Meal, type Rsvp } from "@/lib/wedding/guests";
 import { replyDateLine, type ReplyGuest, type ReplyPageData, type ReplyResult, type ReplySubmission } from "@/lib/wedding/reply";
-import m4 from "@/modules/timeline/components/m4/m4.module.css";
+import m4 from "./m4-frame.module.css";
 import styles from "./reply.module.css";
 
 /**

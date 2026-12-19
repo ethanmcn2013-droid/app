@@ -17,7 +17,7 @@ import { makeReplyLinkAction, saveWeddingSettingsAction, syncGuestListAction, tu
 import { replyDataFromHousehold } from "@/lib/wedding/reply";
 import { ReplyPage } from "./reply-page";
 import replyStyles from "./reply.module.css";
-import m4Styles from "@/modules/timeline/components/m4/m4.module.css";
+import m4Styles from "./m4-frame.module.css";
 
 const m4Sheet = m4Styles.m4Sheet;
 import { useWedding } from "./wedding-context";
