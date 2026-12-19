@@ -172,6 +172,8 @@ export type HomeBento = Readonly<{
   hasProjects: boolean;
   launches: readonly LaunchView[];
   nextBigDay: NextBigDay | null;
+  /** Every dated Project ahead, soonest first (at most LAUNCH_LIMIT). */
+  bigDays: readonly NextBigDay[];
   week: WeekView;
   activity: ActivityView;
   dueThisWeekTotal: number;
@@ -383,10 +385,12 @@ export function buildHomeBento(input: HomeBentoInput): HomeBento {
     .sort((a, b) => a.target.localeCompare(b.target) || a.name.localeCompare(b.name))
     .slice(0, LAUNCH_LIMIT);
 
-  const nextBigDay = (input.bigDays ?? [])
+  const bigDays = (input.bigDays ?? [])
     .filter((day) => /^\d{4}-\d{2}-\d{2}/.test(day.date) && ordinalOfIso(day.date) >= today)
     .map((day) => ({ id: day.id, name: day.name, date: day.date.slice(0, 10), daysLeft: ordinalOfIso(day.date) - today, href: day.href }))
-    .sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name))[0] ?? null;
+    .sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name))
+    .slice(0, LAUNCH_LIMIT);
+  const nextBigDay = bigDays[0] ?? null;
 
   const byDay = new Map<number, number>();
   const history = input.completions ?? [];
@@ -402,6 +406,7 @@ export function buildHomeBento(input: HomeBentoInput): HomeBento {
     hasProjects: input.hasProjects,
     launches,
     nextBigDay,
+    bigDays,
     week: buildWeek(byDay, today),
     activity: buildActivity(history, today, dayOf, input.timeZone),
     historyKnown: input.completions !== null,
@@ -454,3 +459,15 @@ export function launchAction(l: Pick<LaunchView, "behind" | "dueThisWeek" | "tot
 }
 
 export { WEEKDAY_LONG, WEEKDAY_SHORT, weekdayOfOrdinal as weekdayIndexOf };
+
+/**
+ * Next big day beside the Home wedding card. There is one countdown on Home:
+ * with no chart to draw, the wedding card already counts down to the
+ * wedding, so the tile names the next other dated Project, or is hidden
+ * when the wedding is the only one.
+ */
+export function bigDayBesideWedding(model: Pick<HomeBento, "launches" | "nextBigDay" | "bigDays">, weddingProjectId: string | null): Readonly<{ show: boolean; day: NextBigDay | null }> {
+  if (!weddingProjectId) return { show: true, day: model.nextBigDay };
+  const day = model.bigDays.find((d) => d.id !== weddingProjectId) ?? null;
+  return { show: model.launches.length > 0 || day !== null || model.nextBigDay === null, day };
+}

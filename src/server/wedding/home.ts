@@ -20,7 +20,7 @@ import { readWeddingSettingsWith } from "@/server/wedding/settings";
 type Executor = Pick<LibSQLDatabase<typeof schema>, "select" | "insert" | "update" | "delete">;
 
 export type HomeWeddingStep = Readonly<{ text: string; href: string }>;
-export type HomeWedding = Readonly<{ projectName: string; date: string | null; daysToGo: number | null; steps: readonly HomeWeddingStep[] }>;
+export type HomeWedding = Readonly<{ projectId: string; projectName: string; date: string | null; daysToGo: number | null; steps: readonly HomeWeddingStep[] }>;
 
 const DAY = 86_400_000;
 const shortDate = (iso: string) => new Intl.DateTimeFormat("en-IE", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`)).replace(" ", "\u00a0");
@@ -70,6 +70,7 @@ export async function readHomeWeddingWith(ex: Executor, workspaceId: string, pro
   ]);
   const seated = anyTable ? new Set(Object.values((await readSeatingWith(ex, workspaceId)).at).flat()) : null;
   return {
+    projectId: workspaceId,
     projectName,
     date: project.date,
     daysToGo: project.date ? daysBetween(today, project.date) : null,

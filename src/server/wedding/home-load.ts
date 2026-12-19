@@ -12,7 +12,7 @@ export async function loadHomeWedding(workspaceId: string, projectName: string):
     const today = REVIEW_SUITE_FIXTURE.reviewToday;
     const date = REVIEW_SUITE_FIXTURE.primaryDate.date;
     return {
-      projectName, date, daysToGo: daysBetween(today, date),
+      projectId: workspaceId, projectName, date, daysToGo: daysBetween(today, date),
       steps: weddingSteps({ workspaceId, today, households: DEMO_GUEST_LIST.households, currency: "EUR", seated: null, payment: { label: "Balance", cost: "The Orchard", amountCents: 450_000, due: "2026-08-01" } }),
     };
   }

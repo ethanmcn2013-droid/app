@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { freshMemoryDb } from "../db/memory-test-db";
 import { attachments, meta, resources, tasks, users, workspaces } from "../db/schema";
 import { projectColumnsMetaKey } from "@/lib/projects/project-hub";
-import { buildHomeBento } from "@/lib/home/home-bento";
+import { bigDayBesideWedding, buildHomeBento } from "@/lib/home/home-bento";
 import { bigDayFacts, countUpcomingDates, readFilesAddedWith, readHomeFactsWith, readPrimaryDatesWith, withPrimaryDates } from "./home-bento-read";
 
 /**
@@ -166,4 +166,16 @@ test("Next big day uses the wedding date when a Project has no target date", asy
   assert.deepEqual(model.nextBigDay, { id: "p-wedding", name: "Nell & Ronan", date: "2027-06-12", daysLeft: 175, href: "/app/timeline?workspaceId=p-wedding" });
   // A day already gone is not the next one.
   assert.equal(buildHomeBento({ ...base, now: Date.parse("2027-06-13T09:00:00Z"), bigDays: bigDayFacts(wedding) }).nextBigDay, null);
+});
+
+test("Home keeps one countdown: Next big day steps aside for a wedding that is the only big day", () => {
+  const base = { timeZone: "UTC", firstName: null, hasProjects: true, launches: [], completions: [], dueThisWeek: 0, openTasks: 0, activeProjects: 1, finishedProjects: 0, filesThisMonth: 0, messages: null, now: Date.parse("2026-12-19T09:00:00Z") };
+  const day = (id: string, date: string) => ({ id, name: id, date, href: `/app/timeline?workspaceId=${id}` });
+  const only = buildHomeBento({ ...base, bigDays: [day("p-wedding", "2027-06-12")] });
+  assert.deepEqual(bigDayBesideWedding(only, "p-wedding"), { show: false, day: null }, "the wedding card already counts down");
+  assert.equal(bigDayBesideWedding(only, null).day?.id, "p-wedding", "no wedding card: the tile counts down");
+  const two = buildHomeBento({ ...base, bigDays: [day("p-wedding", "2027-06-12"), day("p-launch", "2027-08-01")] });
+  assert.deepEqual(bigDayBesideWedding(two, "p-wedding"), { show: true, day: two.bigDays[1]! }, "names the next other dated Project");
+  const none = buildHomeBento({ ...base, bigDays: [] });
+  assert.deepEqual(bigDayBesideWedding(none, "p-wedding"), { show: true, day: null }, "nothing dated: the usual empty tile");
 });
