@@ -169,7 +169,7 @@ const withSync = (households: readonly Household[], extras: Extras): SyncHouseho
     return extra ? { ...h, sync: { lookingAfter: extra.lookingAfter, lastReminder: extra.lastReminder, replyVia: extra.via } } : h;
   });
 
-export function GuestsSuite({ projectName, weddingDate, today, households: initial, onHouseholdsChange }: GuestsSuiteProps) {
+export function GuestsSuite({ projectName, weddingDate, today, households: initial, onHouseholdsChange, initialTab = "list" }: GuestsSuiteProps & { initialTab?: TabId }) {
   const wedding = useWedding();
   const { PARTNERS, OTHER, SAMPLE_VIEWER, GUESTS_SAMPLE, PARTNER_IDS, sample, projectId } = wedding;
   const router = useRouter();
@@ -177,7 +177,7 @@ export function GuestsSuite({ projectName, weddingDate, today, households: initi
   useEffect(() => { onHouseholdsChange?.(households); }, [households, onHouseholdsChange]);
   const [extras, setExtras] = useState<Extras>(() => sample ? HOUSEHOLD_EXTRAS : extrasFrom(initial, PARTNER_IDS[0] ?? SAMPLE_VIEWER));
   const FALLBACK_EXTRA: HouseholdExtra = { lookingAfter: PARTNER_IDS[0] ?? SAMPLE_VIEWER, lastReminder: null, via: null, linkCode: "" };
-  const [tab, setTab] = useState<TabId>("list");
+  const [tab, setTab] = useState<TabId>(initialTab);
   const [openId, setOpenId] = useState<string | null>(null);
   // A real wedding with nobody on the list yet starts on the first visit; the sample starts on its list.
   const [firstVisit, setFirstVisit] = useState(!sample && initial.length === 0);

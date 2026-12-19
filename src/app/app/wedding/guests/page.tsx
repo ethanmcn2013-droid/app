@@ -44,7 +44,8 @@ export default async function WeddingGuestsPage({ searchParams }: {
   }
   const sample = isDemoMode();
   const [read, today, view] = await Promise.all([loadGuestList(decision.workspaceId), readerToday(sample), sample ? null : loadWeddingView(decision.workspaceId)]);
-  const suite = <GuestsSuite projectName={decision.name} weddingDate={wedding.date} today={today} households={read.households} />;
+  const tab = params.tab === "replies" || params.tab === "numbers" ? params.tab : "list";
+  const suite = <GuestsSuite projectName={decision.name} weddingDate={wedding.date} today={today} households={read.households} initialTab={tab} />;
   return <>
     <ActiveProjectRouteSync project={decision.project} requestedProjectId={requested} />
     {view ? <WeddingProvider projectId={decision.workspaceId} {...view}>{suite}</WeddingProvider> : suite}

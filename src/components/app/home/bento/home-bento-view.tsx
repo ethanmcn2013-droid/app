@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { WeddingCard } from "./wedding-card";
+import type { HomeWedding } from "@/server/wedding/home";
 import { ShellIcon } from "@/components/shell/shell-icons";
 import { CREATE_PROJECT_HREF } from "@/lib/shell-create";
 import { PRODUCT_APP_PATHS, PROJECT_APP_PATH } from "@/lib/product-urls";
@@ -17,7 +19,7 @@ import styles from "./home-bento.module.css";
  * Every figure comes from one model (`buildHomeBento`), so no two sections
  * can disagree. Server component; the charts are client islands.
  */
-export function HomeBentoView({ model, targetHref = PROJECT_APP_PATH }: { model: HomeBento; targetHref?: string }) {
+export function HomeBentoView({ model, targetHref = PROJECT_APP_PATH, wedding = null }: { model: HomeBento; targetHref?: string; wedding?: HomeWedding | null }) {
   const newUser = !model.hasProjects;
   return (
     <div className={`${styles.page} thin-scroll`}>
@@ -30,6 +32,7 @@ export function HomeBentoView({ model, targetHref = PROJECT_APP_PATH }: { model:
             <p className={styles.date}>{model.dateLabel}</p>
           )}
         </header>
+        {wedding ? <WeddingCard wedding={wedding} /> : null}
         <div className={styles.bento}>
           <LaunchCard launches={model.launches} hasProjects={model.hasProjects} targetHref={targetHref} createProjectHref="/welcome" />
           <WeekCard week={model.week} historyKnown={model.historyKnown} hasProjects={model.hasProjects} dueThisWeek={model.dueThisWeekTotal} />
