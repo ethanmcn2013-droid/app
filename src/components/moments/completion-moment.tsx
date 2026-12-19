@@ -154,6 +154,9 @@ export const CompletionMark = forwardRef<CompletionMarkHandle, { clock: MomentCl
     const ring = useRef<SVGCircleElement>(null);
     const dot = useRef<SVGCircleElement>(null);
     const f = useRef(fraction);
+    // Only the first render paints from props; after that the moment owns the
+    // ring and the dot, or a re-render would shut the ring before the dot lands.
+    const [initial] = useState(() => fraction);
     const off = (x: number) => 100 * (1 - x);
 
     useImperativeHandle(ref, () => ({
@@ -204,11 +207,11 @@ export const CompletionMark = forwardRef<CompletionMarkHandle, { clock: MomentCl
         aria-label={label}
         aria-hidden={label ? undefined : true}
         focusable="false"
-        data-s={fraction >= 1 ? "whole" : "open"}
+        data-s={initial >= 1 ? "whole" : "open"}
         data-completion-mark=""
       >
         <circle className={styles.track} cx="120" cy="120" r="105" />
-        <circle ref={ring} className={styles.ring} cx="120" cy="120" r="105" pathLength={100} style={{ strokeDashoffset: 100 * (1 - fraction) }} />
+        <circle ref={ring} className={styles.ring} cx="120" cy="120" r="105" pathLength={100} style={{ strokeDashoffset: 100 * (1 - initial) }} />
         <circle ref={dot} className={styles.dot} cx="120" cy="120" r="47" />
       </svg>
     );

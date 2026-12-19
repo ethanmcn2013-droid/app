@@ -1067,8 +1067,26 @@
     grid-template-columns: 40px minmax(0, 1fr) auto;
   }
   .markSlot {
+    grid-row: 1;
+    align-self: center;
     width: 40px;
     height: 40px;
+  }
+  .header[data-has-mark] .title {
+    grid-column: 2;
+  }
+  .header[data-has-mark] .projectPill,
+  .header[data-has-mark] .viewOnly,
+  .header[data-has-mark] .summarySlot,
+  .header[data-has-mark] .health {
+    grid-column: 1 / -1;
+  }
+  /* Done on a phone: the mark keeps the first row with the team; the
+     headline takes the full width under it, so the words never squeeze. */
+  .header[data-moment="done"] .title {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-top: 12px;
   }
   .workspace {
     --gutter: 16px;

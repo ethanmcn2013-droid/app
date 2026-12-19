@@ -99,16 +99,17 @@ for (const [w, h, tag] of [[1920, 1080, "desktop"], [390, 844, "phone"]]) {
     for (const at of [0, 160, 320, 480, 640, 800, 1000, 1400]) {
       const wait = at - (Date.now() - t0);
       if (wait > 0) await p.waitForTimeout(wait);
-      const buf = await p.screenshot({ clip: { x: 256, y: 40, width: 1100, height: 420 } });
+      const buf = await p.screenshot({ clip: { x: 264, y: 64, width: 840, height: 132 } });
       frames.push({ at: Date.now() - t0, src: "data:image/png;base64," + buf.toString("base64") });
     }
-    const sp = await browser.newPage({ viewport: { width: 2240, height: 900 } });
-    await sp.setContent(`<body style="margin:0;background:#111;font:600 15px Geist,system-ui;color:#fff;display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:24px">${frames.map((f) => `<figure style="margin:0"><img src="${f.src}" style="width:100%;display:block;border-radius:6px"><figcaption style="margin-top:8px;font:400 12px/16px ui-monospace,monospace;letter-spacing:.08em;color:rgba(255,255,255,.72)">${f.at} MS</figcaption></figure>`).join("")}</body>`);
+    const sp = await browser.newPage({ viewport: { width: 1760, height: 600 } });
+    await sp.setContent(`<body style="margin:0;background:#111;font:600 15px Geist,system-ui;color:#fff;display:grid;grid-template-columns:repeat(2,1fr);gap:16px;padding:24px">${frames.map((f) => `<figure style="margin:0"><img src="${f.src}" style="width:100%;display:block;border-radius:6px"><figcaption style="margin-top:8px;font:400 12px/16px ui-monospace,monospace;letter-spacing:.08em;color:rgba(255,255,255,.72)">${f.at} MS</figcaption></figure>`).join("")}</body>`);
     await sp.screenshot({ path: path.join(out, "moment-strip-desktop.png"), fullPage: true });
     await sp.close();
   } else {
     await p.waitForTimeout(380);
     ok(`${tag}: one carried object in flight`, (await p.locator("[data-flyer]").count()) === 1);
+    ok(`${tag}: never doubled: no dot in the mark while it flies`, (await markState(p)) === "open");
   }
   await p.waitForTimeout(Math.max(0, 1800 - (Date.now() - t0)));
   ok(`${tag}: mark whole after the last tick`, (await markState(p)) === "whole");
