@@ -63,6 +63,8 @@ export type ProjectCatalogRow = Readonly<{
   position: number;
   revision: number;
   archivedAt: number | null;
+  /** Project Finale: set while the Project is completed. */
+  completedAt?: number | null;
   createdAt: number;
   activeRootTaskCount: number;
 }>;
@@ -345,6 +347,7 @@ function toSummary(
     capabilities: projectCapabilities({
       role,
       archived: row.archivedAt !== null,
+      completed: row.completedAt != null,
       ownsPlanningPeriod: owns,
     }),
     planningPeriod:
@@ -360,6 +363,7 @@ function toSummary(
     position: row.position,
     revision: row.revision,
     archivedAt: row.archivedAt,
+    completedAt: row.completedAt ?? null,
     activeRootTaskCount: row.activeRootTaskCount,
     disambiguator,
   });
@@ -566,6 +570,7 @@ export async function listProjectCatalogPage(
       position: workspaces.position,
       revision: workspaces.revision,
       archivedAt: sql<number | null>`${workspaces.archivedAt}`,
+      completedAt: sql<number | null>`${workspaces.completedAt}`,
       createdAt: sql<number>`${workspaces.createdAt}`,
       activeRootTaskCount: sql<number>`(
         SELECT COUNT(*) FROM tasks counted
@@ -607,6 +612,7 @@ export async function listProjectCatalogPage(
       position: Number(row.position),
       revision: Number(row.revision),
       archivedAt: row.archivedAt === null ? null : Number(row.archivedAt),
+      completedAt: row.completedAt == null ? null : Number(row.completedAt),
       createdAt: Number(row.createdAt),
       activeRootTaskCount: Number(row.activeRootTaskCount),
     })),

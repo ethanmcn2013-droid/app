@@ -618,6 +618,16 @@
     },
     {
       "ordinal": 48,
+      "id": "0048_project_completions",
+      "file": "drizzle/0048_project_completions.sql",
+      "when": 1792713600002,
+      "sha256": "0daa8aa0ed310ec322cdb1be1151b09239636b0fad57b6d1d3d9766b73ce3d3e",
+      "policy": "forward",
+      "receipt": "drizzle/receipts/project-completions-2026-12-19.json",
+      "receiptSha256": "f7d5a4042d3db1db9e53825c4c0d9cf8b3a4b08dfe032a3299caf5c114579297"
+    },
+    {
+      "ordinal": 49,
       "id": "0048_invoices",
       "file": "drizzle/0048_invoices.sql",
       "when": 1797638400000,

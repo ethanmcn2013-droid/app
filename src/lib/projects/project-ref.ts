@@ -100,6 +100,11 @@ export type ProjectSummary = Readonly<{
   revision: number;
   /** Unix seconds, as stored. Multiply by 1000 before building a `Date`. */
   archivedAt: number | null;
+  /**
+   * Project Finale: Unix seconds when an owner completed the Project, or null
+   * while it is open (or reopened). Optional so older fixtures stay valid.
+   */
+  completedAt?: number | null;
   /** One count definition: active (not done) top-level tasks. */
   activeRootTaskCount: number;
   /** Permission-safe, server-provided. Never a raw or internal id. */

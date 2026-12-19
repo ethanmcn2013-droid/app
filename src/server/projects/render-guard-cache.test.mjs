@@ -96,7 +96,7 @@ if (process.env.SIGNAL_RENDER_CACHE_CHILD !== "1") {
       if (id === "archived") return { state: { kind: "archived", project: project(id) }, redirectTo: null };
       return { state: { kind: "ready", project: project(id), source: raw ? "url" : "fallback" }, redirectTo: null };
     } },
-    "@/server/demo/tasks-demo": { DEMO_USER_ID: "demo", DEMO_WORKSPACE_ID: "demo-ws", DEMO_WORKSPACE_NAME: "Demo",
+    "@/server/demo/completion-demo": { demoCompletedAt: () => null }, "@/server/demo/tasks-demo": { DEMO_USER_ID: "demo", DEMO_WORKSPACE_ID: "demo-ws", DEMO_WORKSPACE_NAME: "Demo",
       DEMO_WORKSPACE_SLUG: "demo", demoTasks: () => [] },
   });
 
