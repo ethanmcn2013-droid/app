@@ -202,6 +202,9 @@ export const TENANT_SURFACES = [
       // Wedding tools (12 Oct 2026): the guest list is Project content.
       "weddingHouseholds",
       "weddingGuests",
+      // Project Finale (19 Dec 2026): each completion record is Project
+      // content keyed by workspace_id.
+      "projectCompletions",
     ],
     /**
      * Tables in schema.ts that are genuinely global and are excluded from

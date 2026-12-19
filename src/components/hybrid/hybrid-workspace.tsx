@@ -23,7 +23,11 @@ export type HybridWorkspaceProps = {
   view: TasksViewId;
   /** False when the verified project does not let this person edit tasks. */
   canEdit?: boolean;
-  /** True when this person manages the project (columns, invites). */
+  /**
+   * True when this person manages the project (columns, invites). Callers
+   * gate it on canEdit; a completed Project is the one exception, so its
+   * owners can reopen it. Column and invite controls also check readOnly.
+   */
   canManage?: boolean;
   people?: LabPerson[];
   labels?: LabLabel[];
@@ -63,7 +67,9 @@ export function HybridWorkspace({ view, canEdit = true, canManage = true, people
 
   return (
     <HybridStoreProvider readOnly={!canEdit}>
-      <TasksWorkspace view={view} readOnly={!canEdit} canManage={canManage && canEdit} />
+      {/* canManage arrives already gated on canEdit, except for a completed
+          Project, whose owners keep Reopen while its tasks are read-only. */}
+      <TasksWorkspace view={view} readOnly={!canEdit} canManage={canManage} />
     </HybridStoreProvider>
   );
 }

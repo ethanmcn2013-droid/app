@@ -65,8 +65,16 @@ export function projectCapabilities(input: {
   role: ProjectRole;
   archived: boolean;
   ownsPlanningPeriod: boolean;
+  /**
+   * Project Finale: a completed Project takes the archived policy. It stays
+   * open and readable, task writes and new publishing pause, revocation stays
+   * reachable, and `manageProject` stays with owners because reopening is the
+   * inverse of completing, just as restore is the inverse of archive.
+   */
+  completed?: boolean;
 }): ProjectCapabilities {
-  const { role, archived, ownsPlanningPeriod } = input;
+  const { role, ownsPlanningPeriod } = input;
+  const archived = input.archived || input.completed === true;
 
   const isPrimaryOwner = role === "primary-owner";
   const isCoOwner = role === "owner";
