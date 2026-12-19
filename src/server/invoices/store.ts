@@ -71,6 +71,8 @@ export async function getInvoiceByToken(token: string): Promise<Invoice | null> 
     return c ? demoInvoices(APP_ORIGIN, currentSeller())[c] : null;
   }
   if (!invoicesEnabled() || !TOKEN_SHAPE.test(token)) return null;
+  // isolation-ok: the hosted invoice link is a capability URL. The unguessable
+  // token (shape-checked above) is the grant, as with share links; no session.
   const [row] = await db.select().from(invoices).where(eq(invoices.token, token)).limit(1);
   return row ? rowToInvoice(row) : null;
 }
@@ -150,10 +152,14 @@ export async function issueInvoice(input: IssueInput): Promise<Invoice> {
 }
 
 export async function findByStripeInvoice(stripeInvoiceId: string): Promise<{ id: string; invoice: Invoice } | null> {
+  // isolation-ok: Stripe webhook path only (from-stripe.ts). The provider id
+  // arrives in a signature-verified event and keys exactly one document.
   const [row] = await db.select().from(invoices).where(eq(invoices.stripeInvoiceId, stripeInvoiceId)).limit(1);
   return row ? { id: row.id, invoice: rowToInvoice(row) } : null;
 }
 export async function findByStripeCreditNote(id: string): Promise<boolean> {
+  // isolation-ok: Stripe webhook idempotency check on a provider-keyed id;
+  // returns a boolean and projects no document content.
   const [row] = await db.select({ id: invoices.id }).from(invoices).where(eq(invoices.stripeCreditNoteId, id)).limit(1);
   return Boolean(row);
 }
@@ -161,6 +167,8 @@ export async function findByStripeCreditNote(id: string): Promise<boolean> {
 /** Settle an invoice once; a second call is a no-op. Returns the paid copy, or null if it was already settled. */
 export async function markPaid(id: string, payment: Payment): Promise<Invoice | null> {
   return db.transaction(async (tx) => {
+    // isolation-ok: settles the row findByStripeInvoice resolved from a
+    // verified webhook in the same flow; no user-supplied id reaches here.
     const [row] = await tx.select().from(invoices).where(eq(invoices.id, id)).limit(1);
     if (!row || row.status === "paid" || row.kind !== "invoice") return null;
     const receipt = await allocate(tx, "RC", row.test === 1);
@@ -172,6 +180,8 @@ export async function markPaid(id: string, payment: Payment): Promise<Invoice | 
 /** The buyer says a bank transfer is on its way. Reminders stop until it lands. */
 export async function markTransferTold(token: string, told: string, expected: string): Promise<Invoice | null> {
   if (isDemoMode() || !invoicesEnabled() || !TOKEN_SHAPE.test(token)) return null;
+  // isolation-ok: capability-token read for the buyer on the hosted invoice
+  // link; the shape-checked token is the grant.
   const [row] = await db.select().from(invoices).where(and(eq(invoices.token, token), eq(invoices.status, "due"))).limit(1);
   if (!row) return null;
   await db.update(invoices).set({ status: "transfer_on_its_way", transferToldOn: told, transferExpectedOn: expected }).where(eq(invoices.id, row.id));
@@ -188,11 +198,15 @@ export async function clearTransferTold(token: string): Promise<boolean> {
 /** The provider invoice behind a hosted link, for the pay redirect. */
 export async function stripeInvoiceIdForToken(token: string): Promise<string | null> {
   if (isDemoMode() || !invoicesEnabled() || !TOKEN_SHAPE.test(token)) return null;
+  // isolation-ok: capability-token read for the hosted pay redirect; projects
+  // only the provider invoice id.
   const [row] = await db.select({ id: invoices.stripeInvoiceId }).from(invoices).where(and(eq(invoices.token, token), eq(invoices.status, "due"))).limit(1);
   return row?.id ?? null;
 }
 
 export async function dueInvoices(): Promise<Array<{ id: string; remindersSent: number; personalFlagged: boolean; invoice: Invoice }>> {
+  // isolation-ok: reminder cron (api/cron/invoice-reminders) scans every due
+  // document by design; results go to the billing mailer, never to a user.
   const rows = await db.select().from(invoices).where(eq(invoices.status, "due")).limit(500);
   return rows.map((r) => ({ id: r.id, remindersSent: r.remindersSent, personalFlagged: r.personalFlaggedAt !== null, invoice: rowToInvoice(r) }));
 }
