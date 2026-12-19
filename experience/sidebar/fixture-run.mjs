@@ -43,6 +43,8 @@ const stubs = new Map([
 const ACTION_ANSWERS = {
   // Unanswered on purpose for `loading`: the promise never settles.
   loadSidebarProjectsAction: `()=>window.sidebarFixture.answer===null?new Promise(()=>{}):Promise.resolve(window.sidebarFixture.answer)`,
+  // The fixture always has an active Project, so the sidebar never asks; answered in case.
+  loadSidebarWeddingAction: `()=>Promise.resolve(null)`,
 };
 
 const plugin = {
@@ -147,43 +149,12 @@ try {
 
         // Groups in order, every reader.
         const groups = await aside.locator("nav[data-group]").evaluateAll((navs) => navs.map((nav) => nav.dataset.group));
-        assert.deepEqual(groups, ["primary", "workspace", "projects", "more", "chat"], `${label}: groups`);
+        assert.deepEqual(groups, ["primary", "workspace", "projects", "wedding-hub"], `${label}: groups`);
         run.checks += 1;
 
-        if (state !== "none" && state !== "no-chat") {
-          const chat = aside.locator('nav[aria-label="Chat"]');
-          // DIRECTORY deliberately retains a typed task discussion. The actual
-          // sidebar must filter that row while keeping both channels and DMs.
-          assert.deepEqual(await chat.locator('a[data-chat-row]').evaluateAll((rows) => rows.map((row) => row.getAttribute("href"))), [
-            "/app/messages?c=c-orchard", "/app/messages?c=c-logistics", "/app/messages?c=d-niamh", "/app/messages?c=d-dara", "/app/messages?c=d-ciaran",
-          ], `${label}: only channel and direct-message rows`);
-          assert.equal(await chat.locator('a[href="/app/messages?c=c-runsheet"]').count(), 0, `${label}: task discussions stay in the full view`);
-          const ordinaryUnread = chat.locator('a[href="/app/messages?c=c-logistics"]');
-          assert.notEqual(await ordinaryUnread.getAttribute("data-unread"), null, `${label}: channel unread does not require a mention count`);
-          const unreadDot = await ordinaryUnread.locator(':scope > span[aria-hidden="true"]').evaluate((dot) => {
-            const style = getComputedStyle(dot);
-            return { width: style.width, height: style.height, color: style.backgroundColor };
-          });
-          const dmDotColor = await chat.locator('a[href="/app/messages?c=d-niamh"] > span[aria-hidden="true"]').last().evaluate((dot) => getComputedStyle(dot).backgroundColor);
-          assert.deepEqual(unreadDot, { width: "6px", height: "6px", color: dmDotColor }, `${label}: ordinary unread channel retains its indigo dot`);
-          assert.doesNotMatch(await ordinaryUnread.innerText(), /\d/, `${label}: ordinary unread has no invented count`);
-          assert.equal(await chat.getByRole("link", { name: /The Orchard, events.*1 mention/ }).count(), 1, `${label}: channel mention count remains accessible`);
-          for (const id of ["d-niamh", "d-dara", "d-ciaran"]) {
-            const avatar = await chat.locator(`a[href="/app/messages?c=${id}"] > span[aria-hidden="true"]`).first().evaluate((wrap) => {
-              const style = getComputedStyle(wrap.firstElementChild);
-              return { width: style.width, height: style.height, shadow: style.boxShadow, outline: style.outlineStyle,
-                border: [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth] };
-            });
-            assert.deepEqual(avatar, { width: "22px", height: "22px", shadow: "none", outline: "none", border: ["0px", "0px", "0px", "0px"] }, `${label}: ${id} avatar is 22px without an outline`);
-          }
-          const presence = await chat.locator('a[href="/app/messages?c=d-niamh"] > span[aria-hidden="true"]').first().evaluate((wrap) => {
-            const dot = wrap.lastElementChild;
-            const style = getComputedStyle(dot);
-            return { parts: wrap.children.length, position: style.position, width: style.width, height: style.height, visible: style.visibility };
-          });
-          assert.deepEqual(presence, { parts: 2, position: "absolute", width: "8px", height: "8px", visible: "visible" }, `${label}: existing online presence remains`);
-          run.checks += 10;
-        }
+        // Chat was removed from the sidebar on 9 December 2026.
+        assert.equal(await aside.locator('nav[aria-label="Chat"]').count(), 0, `${label}: no Chat group`);
+        run.checks += 1;
 
         if (state === "many") {
           await projectRows(aside).first().waitFor();
@@ -211,15 +182,12 @@ try {
         if (state === "none") {
           await projectsNav(aside).getByText("No projects yet", { exact: true }).waitFor();
           assert.equal(await projectsNav(aside).getByRole("link", { name: "Start one", exact: true }).getAttribute("href"), "/app/project");
-          await aside.locator('nav[aria-label="Chat"]').getByText("No conversations yet", { exact: true }).waitFor();
-          run.checks += 2;
+          run.checks += 1;
         }
         if (state === "no-chat") {
-          const chat = aside.locator('nav[aria-label="Chat"]');
-          await chat.getByText("Coming soon", { exact: true }).waitFor();
-          assert.equal(await chat.locator("a").count(), 0, `${label}: nowhere to go yet, so no link`);
+          await projectRows(aside).first().waitFor();
           assert.equal(await projectsNav(aside).locator("[data-tone]").count(), 1);
-          run.checks += 2;
+          run.checks += 1;
         }
         if (state === "failed") {
           await projectsNav(aside).getByText("Projects are unavailable right now.", { exact: true }).waitFor();
@@ -230,20 +198,26 @@ try {
           await projectsNav(aside).locator('[role="status"]', { hasText: "Loading projects…" }).waitFor();
           run.checks += 1;
         }
+        const hub = aside.locator('nav[data-group="wedding-hub"]');
         if (state === "wedding") {
-          const tools = projectsNav(aside).locator('[role="group"][aria-label="Wedding tools for The Orchard, events"]');
-          await tools.waitFor();
-          const guests = tools.getByRole("link", { name: "Guest list", exact: true });
-          assert.equal(await guests.getAttribute("href"), "/app/wedding/guests?workspaceId=p-orchard", `${label}: guest list keeps the Project`);
-          assert.equal(await guests.getAttribute("aria-current"), "page", `${label}: the page you are on`);
-          assert.equal(await tools.locator("a").count(), 1, `${label}: the guest list is the only Wedding tool`);
-          assert.equal(await tools.locator('[aria-disabled="true"]').count(), 0, `${label}: no Coming soon rows (removed 11 Dec 2026)`);
-          assert.equal(await projectsNav(aside).locator('[role="group"]').count(), 1, `${label}: only the open wedding nests`);
+          // Listed once: in the Wedding hub, with the demo's names, never nested under the Project row too.
+          await hub.getByRole("link", { name: "Money", exact: true }).waitFor();
+          assert.deepEqual(await hub.locator("a").allInnerTexts(), ["Guests", "Money", "Seating"], `${label}: the three tools, demo names`);
+          assert.deepEqual(await hub.locator("a").evaluateAll((links) => links.map((a) => a.getAttribute("href"))), [
+            "/app/wedding/guests?workspaceId=p-orchard", "/app/wedding/money?workspaceId=p-orchard", "/app/wedding/seating?workspaceId=p-orchard",
+          ], `${label}: each keeps the Project`);
+          assert.equal(await hub.getByRole("link", { name: "Guests", exact: true }).getAttribute("aria-current"), "page", `${label}: the page you are on`);
+          assert.equal(await projectsNav(aside).locator('[role="group"]').count(), 0, `${label}: not nested under the Project as well`);
+          assert.equal(await aside.getByRole("link", { name: "Money", exact: true }).count(), 1, `${label}: Money appears once`);
           run.checks += 5;
+        } else if (state !== "loading") {
+          // No wedding: one Guests row to the hub page.
+          await hub.getByRole("link", { name: "Guests", exact: true }).waitFor();
+          assert.equal(await hub.locator("a").count(), 1, `${label}: one hub row`);
+          assert.equal(await hub.locator("a").first().getAttribute("href"), "/app/tools/wedding-planner", `${label}: to the hub`);
+          run.checks += 2;
         }
         if (state === "one") {
-          assert.equal(await projectsNav(aside).locator('[role="group"]').count(), 0, `${label}: not a wedding, no Wedding tools`);
-          run.checks += 1;
           await projectRows(aside).first().waitFor();
           assert.equal(await projectRows(aside).count(), 1);
           assert.equal(await projectsNav(aside).locator("[data-tone]").count(), 0, `${label}: no status, no dot`);
