@@ -35,6 +35,9 @@ test("actual signed webhook keeps paid-undesignated and mirror-failed events ret
             await access.reconcileSharedStripeAccess(write, f.shared);
           } }),
         }) },
+        // Invoices sit behind SIGNAL_INVOICES_ENABLED (default off); declared as
+        // in stripe-lifecycle.test.ts so the route loads with its real imports.
+        "@/server/invoices/from-stripe": { recordInvoiceEvent: async () => {} },
         "@/server/operational-log": { opLog: () => {} },
         "@/lib/entitlements-shared/client": { entitlementsDb: () => f.shared },
         "@/lib/entitlements-shared/schema": await import("@/lib/entitlements-shared/schema"),

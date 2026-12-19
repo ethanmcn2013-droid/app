@@ -1,5 +1,11 @@
 # Signal Tasks · the dispatch
 
+## 2026-12-19 · Invoices
+
+Every payment can now carry a real invoice. Each one has its own page at a private link, with the amount due, the date, and three ways to pay: card, Apple Pay or Google Pay, or bank transfer. The page also says when an invoice is overdue, when a transfer is on its way, and when it is paid. Each invoice prints as A4 pages, downloads as markdown, and sends as an email with a plain-text copy. The invoice, reminder, transfer, receipt and credit note emails all read the same way. Owners find every invoice under Settings, Billing.
+
+Invoices stay off until `SIGNAL_INVOICES_ENABLED=1` and migration 0050 is applied. While the seller details are placeholders, every invoice is marked Test.
+
 ## 2026-11-30 · Design council fixes
 
 Desktop pages no longer scroll past the app into an empty band. In the dark theme, Files folder cards now match the rest of the page instead of showing as flat grey blocks. Busy task cards keep the assignee beside the date and labels instead of on a line of its own. List view selection boxes sit inside their column. The calendar's Today tag steps aside when a day column is too narrow for it. My tasks no longer reports a mismatch on load for people who reduce motion.

@@ -199,6 +199,8 @@ export const TENANT_SURFACES = [
       "conversationOutbox",
       "workLinks",
       "workOperationReceipts",
+      // Invoices (Dec 2026): billing documents belong to the workspace that paid.
+      "invoices",
       // Wedding tools (12 Oct 2026): the guest list is Project content.
       "weddingHouseholds",
       "weddingGuests",

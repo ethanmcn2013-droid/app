@@ -635,6 +635,16 @@
       "policy": "forward",
       "receipt": "drizzle/receipts/wedding-tools-2026-12-19.json",
       "receiptSha256": "95381757075c43fe4958469b49ee865b3378cc45a0603fc7a94a7786d7fd8fdf"
+    },
+    {
+      "ordinal": 50,
+      "id": "0050_invoices",
+      "file": "drizzle/0050_invoices.sql",
+      "when": 1797638400001,
+      "sha256": "c0c9eec1823b0bf3cef09cf7ea803be34586c6838cc010bcf1933d9b76db752f",
+      "policy": "forward",
+      "receipt": "drizzle/receipts/invoices-2026-12-19.json",
+      "receiptSha256": "eb7ff20b96d7a9bf7bd0601866f0483f2d6173b8754b6c51d57681d9c097674e"
     }
   ]
 }

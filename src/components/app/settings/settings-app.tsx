@@ -9,6 +9,7 @@ import { CONTEXT_TERMINOLOGY } from "@/lib/planning/context";
 import { WorkspaceSection } from "./sections/workspace";
 import { MembersSection } from "./sections/members";
 import { BillingSection } from "./sections/billing";
+import type { InvoiceListItem } from "@/lib/invoices/model";
 import { NotificationsSection } from "./sections/notifications";
 import { SecuritySection } from "./sections/security";
 import { AppearanceSection } from "./sections/appearance";
@@ -249,6 +250,7 @@ export function SettingsApp({
   storageUsageBytes,
   initialPersonalityPrefs,
   sampleData = null,
+  invoices = [],
   readOnly = false,
   isWeddingProject = false,
 }: {
@@ -290,6 +292,8 @@ export function SettingsApp({
    * action behind the section re-checks the operator gate on the server.
    */
   sampleData?: SampleDataView | null;
+  /** Issued invoices and credit notes for this workspace, newest first. */
+  invoices?: InvoiceListItem[];
   /**
    * Review/demo mode: the sections are for looking at, not for writing to.
    * The inert boundary lives HERE, around the section content only, because
@@ -427,7 +431,7 @@ export function SettingsApp({
             </div>
           ) : null}
           {tab === "billing" ? (
-            <BillingSection tier={tier} />
+            <BillingSection tier={tier} invoices={invoices} />
           ) : null}
           {tab === "privacy" ? (
             <PrivacySection userEmail={currentUserEmail} />

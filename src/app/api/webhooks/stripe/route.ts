@@ -5,6 +5,7 @@ import { processedWebhooks } from "@/server/db/schema";
 import { stripe, WEBHOOK_SECRET } from "@/server/stripe";
 import { isDemoMode } from "@/lib/access-mode";
 import { handleStripeLifecycle } from "@/server/stripe-lifecycle";
+import { recordInvoiceEvent } from "@/server/invoices/from-stripe";
 import { opLog } from "@/server/operational-log";
 import { entitlementsDb } from "@/lib/entitlements-shared/client";
 import { processedWebhooks as sharedProcessedWebhooks } from "@/lib/entitlements-shared/schema";
@@ -64,6 +65,9 @@ export async function POST(req: Request) {
   try {
     if (await alreadyProcessed(event.id)) return NextResponse.json({ ok: true, deduped: true });
     await handleStripeLifecycle(event, stripe);
+    // Invoices are built from the same verified events, behind
+    // SIGNAL_INVOICES_ENABLED (default off). Idempotent on the Stripe id.
+    await recordInvoiceEvent(event, stripe);
     // Never acknowledge an event before both entitlement ledgers reconcile.
     await recordProcessed(event.id, event.type);
   } catch {

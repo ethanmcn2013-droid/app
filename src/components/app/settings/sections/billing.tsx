@@ -12,6 +12,46 @@ import { SectionHeader } from "../settings-app";
 import { Badge, SettingsGroup, SettingsRow, cx, ui } from "../settings-ui";
 import { REDEEM_FAILURE_COPY, REDEEM_TIER_LABELS } from "@/components/redeem/redeem-copy";
 import { formatShortDate } from "@/lib/locale";
+import { dlong, eur, type InvoiceListItem } from "@/lib/invoices/model";
+
+const STATUS_WORD: Record<InvoiceListItem["status"], string> = { due: "Due", transfer_on_its_way: "On its way", paid: "Paid", refunded: "Refunded" };
+
+/** Invoices and credit notes, newest first: number, date, amount, state, and the two ways to keep one. */
+function InvoicesGroup({ invoices }: { invoices: InvoiceListItem[] }) {
+  return (
+    <SettingsGroup title="Invoices" description="Every invoice and credit note for this project, with its PDF.">
+      {invoices.length === 0 ? (
+        <p className="px-4 py-5 text-[13px] leading-[1.55] text-[color:var(--v3-text-2)] md:px-5">
+          No invoices yet. Each payment adds one here.
+        </p>
+      ) : (
+        <ul className="divide-y divide-[color:var(--v3-border)]">
+          {invoices.map((inv) => {
+            const state = inv.overdue ? "Overdue" : STATUS_WORD[inv.status];
+            const amount = inv.kind === "credit_note" ? eur(-inv.totalCents) : eur(inv.totalCents);
+            return (
+              <li key={inv.number + inv.token} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5 px-4 py-3 md:flex md:px-5">
+                <span className="flex items-baseline gap-2 md:w-[124px] md:shrink-0">
+                  <span className="font-mono text-[13px] tabular-nums text-[color:var(--v3-text)]">{inv.number}</span>
+                  {inv.test ? <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[color:var(--v3-text-3)]">Test</span> : null}
+                </span>
+                <span className="text-right text-[13px] font-semibold tabular-nums text-[color:var(--v3-text)] md:order-3 md:w-[96px] md:shrink-0">{amount}</span>
+                <span className="min-w-0 text-[13px] text-[color:var(--v3-text-2)] md:order-2 md:flex-1">
+                  {inv.kind === "credit_note" ? "Credit note" : "Invoice"} of {dlong(inv.issued)}
+                </span>
+                <span className="flex items-center justify-end gap-3 text-[13px] md:order-4 md:shrink-0">
+                  <span className="md:w-[84px]"><Badge tone={state === "Due" || state === "Overdue" ? "accent" : undefined}>{state}</Badge></span>
+                  <a className={ui.link} href={inv.link.replace(/^https?:\/\/[^/]+/, "")}>{inv.status === "due" ? "View and pay" : "View"}<span className="sr-only"> {inv.number}</span></a>
+                  <a className={ui.link} href={`${inv.link.replace(/^https?:\/\/[^/]+/, "")}/pdf`}>PDF<span className="sr-only"> of {inv.number}</span></a>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </SettingsGroup>
+  );
+}
 
 type TierMeta = {
   id: EntitlementTier;
@@ -121,7 +161,7 @@ const TIER_RANK: Record<EntitlementTier, number> = {
   studio: 4,
 };
 
-export function BillingSection({ tier }: { tier: EntitlementTier }) {
+export function BillingSection({ tier, invoices = [] }: { tier: EntitlementTier; invoices?: InvoiceListItem[] }) {
   const { toast } = useToast();
   const [pending, startTransition] = useTransition();
   const [code, setCode] = useState("");
@@ -322,6 +362,8 @@ export function BillingSection({ tier }: { tier: EntitlementTier }) {
           })}
         </div>
       </SettingsGroup>
+
+      <InvoicesGroup invoices={invoices} />
 
       {/* Comp code */}
       <SettingsGroup title="Access code">
