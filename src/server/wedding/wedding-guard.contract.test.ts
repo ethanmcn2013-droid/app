@@ -8,6 +8,9 @@ import { runWeddingWrite } from "./write-guard";
 import { applyGuestOpsWith } from "./guest-sync";
 import { readGuestListWith } from "./guests";
 import { readWeddingPartnersWith, readWeddingSettingsWith, saveWeddingSettingsWith } from "./settings";
+import { applyMoneyOpsWith, readMoneyWith } from "./money";
+import { diffMoney, newMoneyId, type MoneyState } from "@/lib/wedding/money-sync";
+import type { Cost } from "@/lib/wedding/suite-demo";
 import { diffGuestLists, newGuestId, newHouseholdId, type SyncHousehold } from "@/lib/wedding/guest-sync";
 import type { Household } from "@/lib/wedding/guests";
 
@@ -153,4 +156,66 @@ test("the partners are the Project's own members, owner first, first names only"
     { id: "mara", name: "Mara", initial: "M" },
     { id: "finn", name: "Finn", initial: "F" },
   ]);
+});
+
+async function money(database: Parameters<typeof runWeddingWrite>[0], actor: string, project: string, before: MoneyState, after: MoneyState) {
+  return runWeddingWrite(database, actor, project, async (ws, tx) => {
+    const partners = await readWeddingPartnersWith(tx, ws);
+    return applyMoneyOpsWith(tx, { workspaceId: ws, memberIds: new Set(partners.map((p) => p.id)) }, diffMoney(before, after));
+  });
+}
+
+const EMPTY: MoneyState = { budget: null, costs: [], sources: [] };
+const venue = (): Cost => ({
+  id: newMoneyId("wc"), name: "Venue hire", category: "Venue and food", state: "booked", amount: 4500, supplier: "The Orchard",
+  phone: null, email: "events@theorchard.example", lookingAfter: "mara", hours: null, note: null, quotes: [], perPerson: null,
+  payments: [{ id: newMoneyId("wp"), label: "Deposit", amount: 1500, due: "2027-03-12", paid: null, recordedBy: null }],
+});
+
+test("a member saves a budget, a cost with its payment, and who's paying; Undo reverses it", async () => {
+  const { db } = await seeded();
+  const cost = venue();
+  const aside: Cost = { ...venue(), name: "Set aside for surprises", state: "set_aside", amount: 1000, supplier: null, email: null, payments: [] };
+  const after: MoneyState = { budget: 24500.5, costs: [cost, aside], sources: [{ id: newMoneyId("ws"), name: "Our savings", promised: 17500, arrived: 9000, arrives: null, covers: null, coversCost: null }] };
+  assert.equal((await money(db, "finn", P1, EMPTY, after)).ok, true);
+  const read = await readMoneyWith(db, P1);
+  assert.equal(read.budget, 24500.5);
+  assert.deepEqual(read.costs.map((c) => [c.name, c.state, c.amount]), [["Venue hire", "booked", 4500], ["Set aside for surprises", "set_aside", 1000]]);
+  assert.equal(read.costs[0]!.payments[0]!.amount, 1500);
+  assert.equal(read.sources[0]!.arrived, 9000);
+
+  const paid: MoneyState = { ...read, costs: read.costs.map((c, i) => (i ? c : { ...c, payments: c.payments.map((p) => ({ ...p, paid: "2027-03-01", recordedBy: "finn" })) })) };
+  assert.equal((await money(db, "finn", P1, read, paid)).ok, true);
+  assert.equal((await readMoneyWith(db, P1)).costs[0]!.payments[0]!.paid, "2027-03-01");
+  assert.equal((await money(db, "finn", P1, paid, read)).ok, true);
+  assert.equal((await readMoneyWith(db, P1)).costs[0]!.payments[0]!.paid, null);
+
+  // Deleting a cost takes its payments with it, and its Undo brings both back.
+  const without: MoneyState = { ...read, costs: read.costs.slice(1) };
+  assert.equal((await money(db, "mara", P1, read, without)).ok, true);
+  assert.equal((await readMoneyWith(db, P1)).costs.length, 1);
+  assert.equal((await money(db, "mara", P1, without, read)).ok, true);
+  assert.equal((await readMoneyWith(db, P1)).costs[0]!.payments.length, 1);
+});
+
+test("a stranger cannot write money, and another wedding's cost cannot be changed", async () => {
+  const { db } = await seeded();
+  assert.equal((await money(db, "aoife", P1, EMPTY, { ...EMPTY, budget: 10 })).ok, false);
+  assert.equal((await readMoneyWith(db, P1)).budget, null);
+  const theirs = { ...venue(), lookingAfter: "aoife" };
+  assert.equal((await money(db, "aoife", P2, EMPTY, { ...EMPTY, costs: [theirs] })).ok, true);
+  // Mara forges Aoife's cost id into her own wedding.
+  const forged: MoneyState = { ...EMPTY, costs: [{ ...theirs, lookingAfter: null, amount: 1 }] };
+  assert.equal((await money(db, "mara", P1, { ...EMPTY, costs: [theirs] }, forged)).ok, false);
+  assert.equal((await readMoneyWith(db, P2)).costs[0]!.amount, 4500);
+  assert.equal((await readMoneyWith(db, P1)).costs.length, 0);
+});
+
+test("money refuses negative amounts, bad dates and people who are not planning", async () => {
+  const { db } = await seeded();
+  assert.equal((await money(db, "mara", P1, EMPTY, { ...EMPTY, costs: [{ ...venue(), amount: -5 }] })).ok, false);
+  assert.equal((await money(db, "mara", P1, EMPTY, { ...EMPTY, costs: [{ ...venue(), lookingAfter: "aoife" }] })).ok, false);
+  const badDate = venue();
+  assert.equal((await money(db, "mara", P1, EMPTY, { ...EMPTY, costs: [{ ...badDate, payments: [{ ...badDate.payments[0]!, due: "soon" }] }] })).ok, false);
+  assert.equal((await readMoneyWith(db, P1)).costs.length, 0);
 });

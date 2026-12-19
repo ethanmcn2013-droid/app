@@ -8,6 +8,8 @@ import { runWeddingWrite, type WeddingTx } from "@/server/wedding/write-guard";
 import { applyGuestOpsWith } from "@/server/wedding/guest-sync";
 import { readWeddingPartnersWith, saveWeddingSettingsWith } from "@/server/wedding/settings";
 import type { GuestOp } from "@/lib/wedding/guest-sync";
+import type { MoneyOp } from "@/lib/wedding/money-sync";
+import { applyMoneyOpsWith } from "@/server/wedding/money";
 import type { WeddingSettings, WeddingSettingsPatch } from "@/lib/wedding/settings";
 import {
   addGuestWith,
@@ -66,6 +68,14 @@ export async function syncGuestListAction(projectId: string, ops: readonly Guest
   return withGuestListWrite(projectId, async (ws, actor, tx) => {
     const partners = await readWeddingPartnersWith(tx, ws);
     return applyGuestOpsWith(tx, { workspaceId: ws, actorUserId: actor, memberIds: new Set(partners.map((p) => p.id)) }, ops);
+  });
+}
+
+/** Saves one change on the Money screen, or its Undo, all or nothing. */
+export async function syncMoneyAction(projectId: string, ops: readonly MoneyOp[]): Promise<WeddingGuestResult<{ applied: number }>> {
+  return withGuestListWrite(projectId, async (ws, _actor, tx) => {
+    const partners = await readWeddingPartnersWith(tx, ws);
+    return applyMoneyOpsWith(tx, { workspaceId: ws, memberIds: new Set(partners.map((p) => p.id)) }, ops);
   });
 }
 

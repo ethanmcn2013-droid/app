@@ -7,7 +7,7 @@
   "migrations": [
     {
       "id": "0049_wedding_tools",
-      "sha256": "2f04cd51490658de10470f9361d199eda0f1673d6c95d22912ab0fc3e1330452",
+      "sha256": "b231b992546d020fada434e9748ec30d6fb4c41c1b87b07ad590bb22edf8d7cf",
       "reviewedAt": "2026-12-19T16:00:00.000Z",
       "risk": "Additive: eight new tables, five nullable columns on wedding_households and ten indexes, one of them unique on the new, all-null reply_code column. No existing row is rewritten. Every new table cascades with its Project (workspaces), so project deletion and account erasure remove it. Money amounts are integer cents in the Project's chosen currency (EUR or GBP). The reply code is a random bearer token for a household's public reply page and exposes only that household.",
       "rollbackPlan": "DROP the eight new tables and the unique reply-code index, then drop the five household columns (SQLite 3.35+ ALTER TABLE DROP COLUMN). Safe while empty; once used, export the Project first, because dropping discards budgets, payments, seating and reply links.",

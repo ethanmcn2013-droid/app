@@ -2085,6 +2085,8 @@ export const weddingSources = sqliteTable("wedding_sources", {
   arrivedCents: integer("arrived_cents").notNull().default(0),
   arrives: text("arrives"),
   covers: text("covers"),
+  /** The one cost this money is for, when it is for one thing. */
+  coversCostId: text("covers_cost_id"),
   sortOrder: integer("sort_order").notNull().default(0),
   createdAt: integer("created_at").notNull(),
   updatedAt: integer("updated_at").notNull(),

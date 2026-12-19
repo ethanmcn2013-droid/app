@@ -1,4 +1,5 @@
-import { COUPLE_SIZE, PARTNERS, daysBetween, dinnerCount, eur, longDate, type Cost, type PartnerId, type Payment } from "@/lib/wedding/suite-demo";
+import type { Money } from "./wedding-context";
+import { COUPLE_SIZE, PARTNERS, daysBetween, dinnerCount, eur as euro, longDate, type Cost, type PartnerId, type Payment } from "@/lib/wedding/suite-demo";
 import m from "./money.module.css";
 
 /**
@@ -142,7 +143,7 @@ export type InHand = Readonly<{
  * With `nameWho` off it is a contributor's own page: it never names whose
  * money is still to come, and nothing on it is said to be due.
  */
-export function inHand(data: MoneyData, today: string, voice: "You" | "We" = "You", nameWho = true): InHand | null {
+export function inHand(eur: Money, data: MoneyData, today: string, voice: "You" | "We" = "You", nameWho = true): InHand | null {
   if (!data.sources.length) return null;
   const amount = arrivedTotal(data) - paidTotal(data);
   const owed = owedList(data.costs);
@@ -176,7 +177,7 @@ export function inHand(data: MoneyData, today: string, voice: "You" | "We" = "Yo
 }
 
 /** How far the paying has got: "€6,030 of €20,000 paid. 3 of 9 suppliers paid in full." */
-export function paidLine(data: MoneyData): Readonly<{ paid: number; of: number; settled: number; suppliers: number; text: string }> {
+export function paidLine(eur: Money, data: MoneyData): Readonly<{ paid: number; of: number; settled: number; suppliers: number; text: string }> {
   const t = totals(data);
   const booked = data.costs.filter((c) => c.state === "booked");
   const settled = booked.filter(isPaid).length;
@@ -195,7 +196,7 @@ export const coveringSource = (data: MoneyData, costId: string): Source | null =
  * How a price sits against what was offered for it. `it` is "this" on a quote and "it" in a sentence about the cost.
  * A quote card stands on its own, so there the giver is named; after a sentence that names them, "Their" is enough.
  */
-export function againstOffer(price: number, offered: number, it: "this" | "it" = "this", giver?: string): string {
+export function againstOffer(eur: Money, price: number, offered: number, it: "this" | "it" = "this", giver?: string): string {
   const whose = giver ? possessive(giver) : "Their";
   if (price > offered) return `${eur(price - offered)} more than ${giver ?? "they"} offered`;
   if (price === offered) return `${whose} ${eur(offered)} covers ${it} exactly`;
@@ -215,7 +216,7 @@ export function sameToAndAmount(costs: readonly Cost[]): ReadonlySet<string> {
 }
 
 /** What a payment just marked as paid means: the supplier is settled, or what comes next. `after` is the data with it paid. */
-export function paidMeaning(after: MoneyData, costId: string, today: string): string {
+export function paidMeaning(eur: Money, after: MoneyData, costId: string, today: string): string {
   const owed = owedList(after.costs);
   if (!owed.length) return "Everything is paid.";
   const cost = after.costs.find((c) => c.id === costId);
@@ -245,8 +246,9 @@ export function parseAmount(text: string): number {
 }
 
 /** "2,200" for an input that sits beside its own currency sign. */
-export const plainAmount = (amount: number): string => eur(amount).replace(/[^\d.,]/g, "");
-export const CURRENCY_SIGN = eur(0).replace(/[\d.,\s]/g, "") || "€";
+/** Digits only, which read the same in euro and pound. */
+export const plainAmount = (amount: number): string => euro(amount).replace(/[^\d.,]/g, "");
+export const CURRENCY_SIGN = euro(0).replace(/[\d.,\s]/g, "") || "€";
 
 const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
 export const countWord = (count: number): string => WORDS[count] ?? String(count);

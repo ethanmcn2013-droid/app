@@ -94,6 +94,7 @@ CREATE TABLE `wedding_sources` (
   `arrived_cents` integer DEFAULT 0 NOT NULL,
   `arrives` text,
   `covers` text,
+  `covers_cost_id` text,
   `sort_order` integer DEFAULT 0 NOT NULL,
   `created_at` integer NOT NULL,
   `updated_at` integer NOT NULL,

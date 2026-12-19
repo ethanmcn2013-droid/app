@@ -1,9 +1,15 @@
-import { notFound } from "next/navigation";
 import { requireAppAccessTasks } from "@/server/app-access";
 import { resolveProjectForRoute } from "@/server/projects/route-authz";
+import { getCurrentUser } from "@/server/auth";
+import { getUserPreferences } from "@/server/db/preferences";
+import { validTimeZone } from "@/server/projects/project-console-facts";
+import { dayOrdinalIn, ordinalToIsoDate } from "@/lib/projects/project-console";
 import { loadGuestList, loadWeddingProject } from "@/server/wedding/guests";
+import { loadMoney } from "@/server/wedding/money";
+import { loadWeddingView } from "@/server/wedding/view";
 import { ActiveProjectRouteSync } from "@/components/app/active-project-route-sync";
 import { MoneySuite } from "@/components/app/wedding/suite/money-suite";
+import { WeddingProvider } from "@/components/app/wedding/suite/wedding-context";
 import { WeddingUnavailable } from "@/components/app/wedding/wedding-states";
 import { isDemoMode } from "@/lib/access-mode";
 import { REVIEW_SUITE_FIXTURE } from "@/lib/review-suite-fixture";
@@ -12,15 +18,15 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Money · Signal Studio" };
 
 /**
- * /app/wedding/money (design pass, 14 Dec 2026). A sample only: it renders in
- * review and demo mode from in-memory data and is not found anywhere else,
- * so nothing here reads or writes a real wedding.
+ * /app/wedding/money: the wedding's budget, payments and who's paying
+ * (live since 19 Dec 2026). Demo and review show the sample couple from
+ * memory; a real wedding reads and saves its own money through the guarded
+ * wedding actions. The Project comes from the same route boundary as Tasks.
  */
-export default async function WeddingMoneySuitePage({ searchParams }: {
+export default async function WeddingMoneyPage({ searchParams }: {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await requireAppAccessTasks();
-  if (!isDemoMode()) notFound();
   const params = await searchParams ?? {};
   const requested = typeof params.workspaceId === "string" ? params.workspaceId : null;
   const decision = await resolveProjectForRoute(requested);
@@ -30,14 +36,34 @@ export default async function WeddingMoneySuitePage({ searchParams }: {
       <WeddingUnavailable kind="no-project" />
     </>;
   }
-  const [wedding, read] = await Promise.all([loadWeddingProject(decision.workspaceId), loadGuestList(decision.workspaceId)]);
+  const wedding = await loadWeddingProject(decision.workspaceId);
+  if (!wedding.isWedding) {
+    return <>
+      <ActiveProjectRouteSync project={decision.project} requestedProjectId={requested} />
+      <WeddingUnavailable kind="not-wedding" projectName={decision.name} />
+    </>;
+  }
+  const sample = isDemoMode();
+  const read = await loadGuestList(decision.workspaceId);
+  if (sample) {
+    return <>
+      <ActiveProjectRouteSync project={decision.project} requestedProjectId={requested} />
+      <MoneySuite projectName={decision.name} weddingDate={wedding.date} today={REVIEW_SUITE_FIXTURE.reviewToday} households={read.households} />
+    </>;
+  }
+  const [money, view, today] = await Promise.all([loadMoney(decision.workspaceId), loadWeddingView(decision.workspaceId), readerToday()]);
   return <>
     <ActiveProjectRouteSync project={decision.project} requestedProjectId={requested} />
-    <MoneySuite
-      projectName={decision.name}
-      weddingDate={wedding.date}
-      today={REVIEW_SUITE_FIXTURE.reviewToday}
-      households={read.households}
-    />
+    <WeddingProvider projectId={decision.workspaceId} {...view}>
+      <MoneySuite projectName={decision.name} weddingDate={wedding.date} today={today} households={read.households} initial={money} />
+    </WeddingProvider>
   </>;
+}
+
+/** Today as a calendar date in the reader's own time zone. */
+async function readerToday(): Promise<string> {
+  const timeZone = await getCurrentUser()
+    .then((id) => getUserPreferences(id))
+    .then((preferences) => validTimeZone(preferences.timeZone), () => "UTC");
+  return ordinalToIsoDate(dayOrdinalIn(timeZone)(Date.now()));
 }

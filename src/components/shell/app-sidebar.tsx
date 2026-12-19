@@ -354,7 +354,7 @@ export function AppSidebar({
     if (collapsed || row.id !== currentProjectId || !weddingIds.has(row.id)) return null;
     return (
       <div key={`${row.id}-wedding`} className={styles.nested} role="group" aria-label={`Wedding tools for ${row.name}`}>
-        {WEDDING_DESTINATIONS.filter((destination) => destination.id === "wedding-guests" || isDemoMode()).map((destination) => {
+        {WEDDING_DESTINATIONS.filter((destination) => destination.id !== "wedding-seating" || isDemoMode()).map((destination) => {
           const current = destination.owns.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
           return (
             <SidebarIntentLink

@@ -108,8 +108,8 @@ export const TOOL_DESTINATIONS: readonly ShellDestination[] = [
 
 /**
  * Wedding tools (12 Oct 2026): nested under the open Project's row when that
- * Project is a wedding, never a group of their own. Guests is built; Money
- * and Seating are a design pass (14 Dec 2026) and show in review mode only.
+ * Project is a wedding, never a group of their own. Guests and Money are
+ * live (19 Dec 2026); Seating shows in review mode until it is built.
  */
 export const WEDDING_DESTINATIONS: readonly ShellDestination[] = [
   { id: "wedding-guests", label: "Guests", href: WEDDING_GUESTS_APP_PATH, icon: "guests", owns: [WEDDING_GUESTS_APP_PATH] },

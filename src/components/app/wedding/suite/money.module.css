@@ -2398,3 +2398,22 @@ div:has(> .headSide) {
     font-size: 14px;
   }
 }
+
+/* Who's paying: add a name and what they promised (live tools, 19 Dec 2026). */
+.addSource {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+  margin-top: 24px;
+  max-width: 560px;
+}
+
+@media (max-width: 560px) {
+  .addSource {
+    grid-template-columns: 1fr 1fr;
+  }
+  .addSource button {
+    grid-column: 1 / -1;
+  }
+}

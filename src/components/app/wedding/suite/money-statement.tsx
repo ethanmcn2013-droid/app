@@ -1,7 +1,8 @@
 "use client";
+import { useMoneyView, type Money } from "./wedding-context";
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { PARTNERS, eur } from "@/lib/wedding/suite-demo";
+
 import { SET_ASIDE_LABEL, arrivedTotal, dayWords, inHand, isOwnMoney, owedList, paidLine, totals, type MoneyData, type Source } from "./money-model";
 import { PaperSprig, SuiteDialog, useCopy, useOutboundLink } from "./suite-ui";
 import ui from "./suite.module.css";
@@ -35,7 +36,7 @@ const isDate = (iso: string | null): iso is string => Boolean(iso && /^\d{4}-\d{
 const format = (iso: string, how: Intl.DateTimeFormat): string => how.format(new Date(`${iso.slice(0, 10)}T00:00:00Z`)).replace(",", "");
 
 /** What one person is giving, said to them: what it is towards and roughly when, or thanks once it has come. */
-function giftWords(source: Source, year: string): string {
+function giftWords(eur: Money, source: Source, year: string): string {
   const rest = source.promised - source.arrived;
   if (rest <= 0) return `${eur(source.promised)}, received with thanks`;
   const towards = source.covers ? ` towards ${source.covers.charAt(0).toLowerCase()}${source.covers.slice(1)}` : "";
@@ -46,12 +47,14 @@ function giftWords(source: Source, year: string): string {
 
 /** A figure, with "about" in front when any of it is an estimate. */
 function Figure({ amount, about = false, name }: { amount: number; about?: boolean; name?: string }) {
+  const { eur } = useMoneyView();
   return <td className={m.stNum} data-statement={name}>{about ? <em>about </em> : null}{eur(amount)}</td>;
 }
 
 export function MoneyStatement({
   open, onClose, data, today, weddingDate,
 }: { open: boolean; onClose: () => void; data: MoneyData; today: string; weddingDate: string | null }) {
+  const { eur, PARTNERS } = useMoneyView();
   const copy = useCopy();
   const outbound = useOutboundLink();
   const forId = useId();
@@ -83,7 +86,7 @@ export function MoneyStatement({
   };
 
   const t = totals(data);
-  const line = paidLine(data);
+  const line = paidLine(eur, data);
   const rough = t.estimates > 0;
   /** What is still to go out to suppliers. Money held back is not owed to anyone, so it has its own line. */
   const toPay = t.bookedLeft + t.estimates;
@@ -93,7 +96,7 @@ export function MoneyStatement({
   const promised = data.sources.reduce((total, s) => total + s.promised, 0);
   const arrived = arrivedTotal(data);
   /** A contributor's page never names whose money is late. */
-  const hand = inHand(data, today, "We", reader === null);
+  const hand = inHand(eur, data, today, "We", reader === null);
   const others = reader ? data.sources.filter((s) => s.id !== reader.id) : [];
   const shown = reader ? [reader] : data.sources;
   const [one, two] = Object.values(PARTNERS).map((p) => p.name);
@@ -218,7 +221,7 @@ export function MoneyStatement({
                       <th scope="row">
                         {s.name}
                         {reader
-                          ? <span className={m.stSub} data-statement="gift">{giftWords(s, year)}</span>
+                          ? <span className={m.stSub} data-statement="gift">{giftWords(eur, s, year)}</span>
                           : rest > 0 ? <span className={m.stSub}>{eur(rest)} {s.arrives ? `due ${dayWords(s.arrives, year)}` : "still to come"}</span> : null}
                       </th>
                       <Figure amount={s.promised} />

@@ -621,10 +621,10 @@
       "id": "0049_wedding_tools",
       "file": "drizzle/0049_wedding_tools.sql",
       "when": 1797638400000,
-      "sha256": "2f04cd51490658de10470f9361d199eda0f1673d6c95d22912ab0fc3e1330452",
+      "sha256": "b231b992546d020fada434e9748ec30d6fb4c41c1b87b07ad590bb22edf8d7cf",
       "policy": "forward",
       "receipt": "drizzle/receipts/wedding-tools-2026-12-19.json",
-      "receiptSha256": "3b9b0c5c9c55066c790bdb0dee96338ca4fb23ff8a9d4b0fb9b8c5fdc31c90c6"
+      "receiptSha256": "a515f43db4a322e6fa6614f906fe177e2336b38ce0e8e1d9b27c790bad66e611"
     }
   ]
 }
