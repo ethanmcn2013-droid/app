@@ -2159,3 +2159,242 @@
     animation: none;
   }
 }
+
+/* ── The ring (16 Dec 2026): the header's top right ──────────────────────
+   The bar's five parts as arcs of one circle, same colours, from twelve o'clock.
+   It draws in once, and a payment marked as paid grows the green round the ring.
+   192px: the budget's picture, not a badge. Add a cost lives on the tabs' line. */
+
+/* The header's right side centres on the headline instead of sitting on its baseline. */
+div:has(> .headSide) {
+  align-self: center;
+}
+
+.headSide {
+  display: flex;
+  align-items: center;
+}
+
+.ring {
+  position: relative;
+  flex: none;
+  width: 192px;
+  height: 192px;
+  margin: -8px 0 -4px;
+}
+
+.ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  shape-rendering: geometricPrecision;
+}
+
+.ring circle {
+  fill: none;
+  transition: stroke-dasharray 400ms var(--v3-ease), stroke-dashoffset 400ms var(--v3-ease);
+}
+
+.ring circle[data-part] {
+  transform-origin: 96px 96px;
+  animation: ring-in 720ms var(--v3-ease) both;
+}
+
+.ringTrack {
+  stroke: var(--v3-border);
+}
+
+.ring circle[data-part="paid"] { stroke: var(--v3-success); }
+.ring circle[data-part="booked"] { stroke: var(--v3-accent); }
+.ring circle[data-part="aside"] { stroke: var(--v3-text-3); }
+.ring circle[data-part="over"] { stroke: var(--v3-danger); stroke-linecap: round; }
+
+.ringEstBack { fill: color-mix(in srgb, var(--v3-accent) 30%, transparent); }
+.ringEstLine { fill: var(--v3-accent); }
+.ringUnderLine { fill: var(--v3-success-text); }
+
+.ringMid {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.ringMid b {
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--v3-text);
+}
+
+.ringMid span {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--v3-text-3);
+}
+
+@keyframes ring-in {
+  from { opacity: 0; transform: rotate(-24deg); }
+  to { opacity: 1; transform: rotate(0deg); }
+}
+
+/* The tabs and Add a cost on one line, over one hairline. */
+.tabsRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 28px 0 24px;
+  border-bottom: 1px solid var(--v3-border);
+}
+
+.tabsRow > [role="tablist"] {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  border-bottom: 0;
+}
+
+.tabsAdd {
+  flex: none;
+  margin-bottom: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring circle,
+  .ring circle[data-part] { animation: none; transition: none; }
+}
+
+@media (max-width: 699px) {
+  .ring { width: 128px; height: 128px; margin: 0; }
+  .ring circle[data-part] { transform-origin: 64px 64px; }
+  .ringMid b { font-size: 28px; }
+  .ringMid span { font-size: 12px; margin-top: 4px; }
+  /* On a phone the button keeps its plus and its name moves to its label. */
+  .tabsAddWord { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .tabsAdd { padding-inline: 12px; }
+}
+
+/* ── The wide desk (16 Dec 2026): a window of 1800px and up (suite.module.css) ──
+   The ring grows in proportion (192 to 240, its figure with it) and stays the
+   header's picture; Add a cost stays on the tabs' line. The rows, the legend
+   and the payments step up with the family's rows. */
+@media (min-width: 1800px) {
+  .ring {
+    width: 240px;
+    height: 240px;
+    margin: -12px 0 -8px;
+  }
+
+  .ringMid b {
+    font-size: 50px;
+  }
+
+  .ringMid span {
+    margin-top: 8px;
+    font-size: 16px;
+  }
+
+  .tabsRow {
+    gap: 20px;
+    margin: 32px 0 32px;
+  }
+
+  .tabsAdd {
+    margin-bottom: 8px;
+  }
+
+  .legend {
+    gap: 8px 28px;
+    margin-top: 14px;
+    font-size: 14.5px;
+  }
+
+  .legend i {
+    width: 11px;
+    height: 11px;
+  }
+
+  .cost {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) 160px 16px;
+  }
+
+  .costStand {
+    font-size: 14.5px;
+  }
+
+  .standPaid,
+  .standCover {
+    font-size: 13.5px;
+  }
+
+  .covering {
+    font-size: 14.5px;
+  }
+
+  .costAmount {
+    font-size: 16px;
+  }
+
+  .groupTotal {
+    padding: 30px 18px 10px;
+    font-size: 14px;
+  }
+
+  /* Over the amounts: the button's column, the gap and the row's own inset. */
+  .payments .groupTotal {
+    padding-right: 190px;
+  }
+
+  .pay {
+    grid-template-columns: 168px minmax(0, 1.6fr) minmax(200px, 1fr) 140px 148px;
+    gap: 24px;
+    padding: 14px 18px;
+  }
+
+  .pay:not(.payHead) {
+    min-height: 74px;
+  }
+
+  .payHead {
+    padding-top: 22px;
+    padding-bottom: 10px;
+    font-size: 13.5px;
+  }
+
+  .payDate,
+  .payName,
+  .payAmount {
+    font-size: 16px;
+  }
+
+  .payRel {
+    font-size: 13.5px;
+  }
+
+  .payWho {
+    font-size: 14.5px;
+  }
+
+  .table {
+    font-size: 16px;
+  }
+
+  .table th,
+  .table td {
+    padding: 16px 16px;
+  }
+
+  .table thead th {
+    font-size: 13.5px;
+  }
+
+  .cellSub {
+    font-size: 14px;
+  }
+}

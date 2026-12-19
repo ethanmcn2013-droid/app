@@ -327,7 +327,7 @@ export function GuestsSuite({ projectName, weddingDate, today, households: initi
           ) : null}
         </div>
       </TabPanel>
-      <p className={ui.stateSwitch}>
+      <p className={ui.stateSwitch} data-state-switch="">
         <button type="button" className={ui.linkBtn} onClick={() => { setOpenId(null); setFirstVisit(true); }}>See the first visit</button>
       </p>
 
@@ -474,7 +474,7 @@ function FirstVisit({
           placeholder="e.g. 32"
         />
       </label>
-      <p className={ui.stateSwitch}>
+      <p className={ui.stateSwitch} data-state-switch="">
         <button type="button" className={ui.linkBtn} onClick={onLeave}>{added.length ? "See your list" : "Back to the sample"}</button>
       </p>
     </div>

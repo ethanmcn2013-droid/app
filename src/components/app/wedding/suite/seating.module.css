@@ -3056,3 +3056,102 @@
     scale: 1;
   }
 }
+
+/* ── The wide desk (16 Dec 2026): a window of 1800px and up (suite.module.css) ──
+   The rail and the table's panel take the width a 1920 screen gives, the room
+   is taller, and the rail and the plan card step up with the family's rows. */
+@media (min-width: 1800px) {
+  .work {
+    --seat-h: clamp(476px, calc(100dvh - 360px), 760px);
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .work[data-panel="true"] {
+    grid-template-columns: 300px minmax(0, 1fr) 400px;
+  }
+
+  .work[data-finished="true"] {
+    --seat-h: clamp(476px, calc(100dvh - 500px), 760px);
+  }
+
+  .railTitle {
+    font-size: 17px;
+  }
+
+  .railHint {
+    margin-top: 4px;
+    font-size: 14px;
+  }
+
+  .rail .railSearch {
+    height: 42px;
+    margin: 14px 0 6px;
+  }
+
+  .rail .railSearch input::placeholder {
+    font-size: 14.5px;
+  }
+
+  .railGroup {
+    padding: 18px 14px 8px;
+    font-size: 13.5px;
+  }
+
+  .railNote {
+    padding: 0 14px 10px;
+    font-size: 13.5px;
+  }
+
+  /* The rail's households are the family's rows, a step up with them. */
+  .hhMain {
+    min-height: 72px;
+    padding: 12px 6px 12px 14px;
+  }
+
+  .hhName {
+    font-size: 16px;
+  }
+
+  .hhSub {
+    margin-top: 3px;
+    font-size: 14px;
+  }
+
+  .hhPersonName {
+    min-height: 38px;
+    font-size: 14px;
+  }
+
+  .moveBtn {
+    min-height: 32px;
+    padding: 0 9px;
+    font-size: 13.5px;
+  }
+
+  .roomLegend {
+    bottom: 14px;
+    left: 18px;
+    gap: 2px 20px;
+    padding: 4px 12px;
+    font-size: 13.5px;
+  }
+
+  .planCard {
+    max-width: 880px;
+    margin-top: 18px;
+    padding: 24px 44px;
+  }
+
+  .planCard .paperNames {
+    font-size: 36px;
+  }
+
+  .planCard .paperWhen {
+    font-size: 16.5px;
+  }
+
+  .planDone {
+    font-size: 22px;
+  }
+}

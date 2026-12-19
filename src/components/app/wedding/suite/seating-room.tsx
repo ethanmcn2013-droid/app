@@ -68,6 +68,12 @@ const PLACE_MIN = 36;
 /** The sizes a fitted room tries for its tables, and the sizes it tries for its names. */
 const SIZES = [1, 0.9, 0.8, 0.72] as const;
 const SCALES = [1, 0.96, MIN_SCALE] as const;
+/**
+ * A room this wide (a 1920 screen, the panel closed) draws its tables and names up to this much larger
+ * when they still fit: a plan made for the width it has, not a 1440 plan floating in it. Names reach 15px.
+ */
+const WIDE_FRAME = 1000;
+const WIDE_SCALE = 1.16;
 /** The most a fitted room opens the gap between two rows or two tables to use spare room. */
 const SPREAD_MAX = 44;
 
@@ -403,13 +409,13 @@ function evenly(span: number, free: number, count: number, extent: number): numb
 }
 
 /** The couple's own arrangement, spread to the frame: fitted when it can be read, larger than the frame when it cannot. */
-function fitRoom(items: readonly Item[], availW: number, frameH: number, cap: { width: number; height: number }): Fit {
+function fitRoom(items: readonly Item[], availW: number, frameH: number, cap: { width: number; height: number }, most = 1): Fit {
   const availH = Math.max(160, frameH - LEGEND);
   const least = leastSpan(items, availW, availH, cap);
   const natural = boxOf(items, least.kx, least.ky, 1);
   const boxW = natural.r - natural.l;
   const boxH = natural.b - natural.t;
-  const roomy = Math.min(1, (availW - FIT_PAD * 2) / boxW, (availH - FIT_PAD * 2) / boxH);
+  const roomy = Math.min(most, (availW - FIT_PAD * 2) / boxW, (availH - FIT_PAD * 2) / boxH);
   const tight = Math.min((availW - FIT_PAD_MIN * 2) / boxW, (availH - FIT_PAD_MIN * 2) / boxH);
   // Everything fits at a readable size, giving up some of the margin first if it must.
   const fitted = roomy >= MIN_SCALE ? roomy : tight >= MIN_SCALE ? MIN_SCALE : 0;
@@ -580,7 +586,7 @@ export function Room({ api, finished, onMoveTable }: {
     const persons = new Map(tables.map((table) => [table.id, (seated[table.id] ?? []).map((id) => people.get(id)).filter((p): p is Person => Boolean(p))]));
     const reachAt = (table: PlanTable, draw: Draw, keep: boolean) => reachFor(table, draw, persons.get(table.id) ?? [], widths, under.get(table.id) ?? [], keep);
     const own = tables.map((table) => reachAt(table, FULL, true));
-    const fit = fitRoom(tables.map((table, index) => ({ u: table.x, v: table.y, full: own[index]! })), Math.max(200, frame.clientWidth), frame.clientHeight, { width: size.width * 2.4, height: size.height * 2.4 });
+    const fit = fitRoom(tables.map((table, index) => ({ u: table.x, v: table.y, full: own[index]! })), Math.max(200, frame.clientWidth), frame.clientHeight, { width: size.width * 2.4, height: size.height * 2.4 }, frame.clientWidth >= WIDE_FRAME ? WIDE_SCALE : 1);
     const asDrawn = (): Layout => ({
       ...fit,
       draw: FULL,
