@@ -38,7 +38,7 @@ for (let h = 0; h < 52; h++) {
       [`wg-${g}`, ws, id, firsts[g % firsts.length]!, last, replied ? "attending" : "awaiting", replied ? "no_preference" : "not_provided", g % 23 === 0 ? "Coeliac" : null, i === 2 && h % 4 === 0 ? 1 : 0, i, now, now]);
   }
 }
-await run("INSERT INTO wedding_costs (id, workspace_id, name, category, state, amount_cents, supplier, sort_order, created_at, updated_at) VALUES ('wc-venue', ?, 'Venue', 'venue', 'booked', 1200000, 'Glenmore House', 0, ?, ?)", [ws, now, now]);
+await run("INSERT INTO wedding_costs (id, workspace_id, name, category, state, amount_cents, supplier, sort_order, created_at, updated_at) VALUES ('wc-venue', ?, 'Venue', 'Venue and food', 'booked', 1200000, 'Glenmore House', 0, ?, ?)", [ws, now, now]);
 await run("INSERT INTO wedding_payments (id, workspace_id, cost_id, label, amount_cents, due, sort_order, created_at, updated_at) VALUES ('wp-1', ?, 'wc-venue', 'Second payment', 400000, '2027-01-15', 0, ?, ?)", [ws, now, now]);
 const secret = randomBytes(32).toString("base64url");
 await run("UPDATE wedding_households SET reply_token_hash = ?, reply_link_at = ? WHERE id = 'wh-41'", [createHash("sha256").update(secret, "utf8").digest("hex"), now]);

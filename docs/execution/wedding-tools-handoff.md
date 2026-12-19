@@ -23,7 +23,7 @@ The Calendar (`src/components/tasks/calendar-view.tsx`) renders only tasks from 
 
 ## Not done yet
 
-- Rendered checks are partial: only the reply page was captured (real database, 1920x1080 and 390x844). The app pages never reached "networkidle" in the dev server (they answered 200), so the script now waits for "load"; rerun it for Replies, Seating, Home and the flows, and in demo mode. Run `shoot-slices.mjs demo <base> <out>` against a dev server started with `SIGNAL_ACCESS_MODE=demo`.
+- Rendered checks are done (19 Dec 2026): `docs/guides/evidence/wedding-tools/rendered-checks.txt` and the captures beside it. App pages timed out because the scripts waited for `networkidle`, which never comes in dev (HMR websocket, hanging Clerk bot-protect requests); they now wait for `load` and a visible element. Demo mode needs both `SIGNAL_ACCESS_MODE=demo` and `NEXT_PUBLIC_SIGNAL_ACCESS_MODE=demo`, or the client shell throws a Clerk `useUser` error. Demo data is the Orchard events project (58 dinner guests), so the 150-guest Seating capture is from the local database.
 - Seating saves the whole plan, so if two partners edit the plan at the same moment, the last save wins.
 - Old `guest-list.tsx` and `guest-dialogs.tsx` stay until a fixture refresh; the sidebar's "Wedding hub, Guest list" label is unchanged.
 - `pnpm db:seed` still fails on main (`incomplete_task_comment`). Local checks use `docs/guides/evidence/wedding-tools/seed-local.mts`.

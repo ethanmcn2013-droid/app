@@ -13,13 +13,22 @@ async function page(w, h, reduced = false) {
   p.on("pageerror", (e) => errors.push(`pageerror: ${e.message.slice(0, 200)}`));
   return { ctx, p, errors };
 }
-const go = async (p, tool) => { await p.goto(`${base}/app/wedding/${tool}?workspaceId=${ws}`, { waitUntil: "networkidle", timeout: 180000 }); await p.waitForTimeout(800); };
+// Never wait for "networkidle": the dev server holds its HMR websocket open and
+// Clerk's bot-protect requests hang on odd ports, so the network is never idle.
+// Wait for "load", then for a visible element that proves the page drew.
+const ready = { guests: "#guests-quick-add, [data-household]", money: "[data-money-focus]", seating: "[data-drop], button:has-text('Set up tables')", home: "section[aria-labelledby='home-wedding-title'], main" };
+const go = async (p, tool) => {
+  const path = tool === "home" ? `/app/home?workspaceId=${ws}` : `/app/wedding/${tool}?workspaceId=${ws}`;
+  await p.goto(`${base}${path}`, { waitUntil: "load", timeout: 240000 });
+  await p.locator(ready[tool]).first().waitFor({ state: "visible", timeout: 120000 });
+  await p.waitForTimeout(1200);
+};
 
 if (mode === "real") {
   // Flow: add two households, mark one coming, set a budget, add a cost; reload and read them back.
   const { ctx, p, errors } = await page(1920, 1080);
   await go(p, "guests");
-  await p.screenshot({ path: `${out}/real-guests-first-visit-desktop.png` });
+  await p.getByRole("button", { name: "Add a household" }).first().click();
   const quick = p.locator("#guests-quick-add");
   for (const line of ["Aoife and Ciarán Byrne", "Tadhg Lynch"]) { await quick.fill(line); await quick.press("Enter"); await p.waitForTimeout(700); }
   await p.waitForTimeout(1500);
@@ -29,7 +38,8 @@ if (mode === "real") {
   await p.screenshot({ path: `${out}/real-guests-list-desktop.png` });
   await go(p, "money");
   await p.screenshot({ path: `${out}/real-money-first-visit-desktop.png` });
-  const budget = p.locator("input").first();
+  await p.locator("[data-money-focus=budget]").first().click();
+  const budget = p.locator("main input, #app-main-content input").first();
   await budget.fill("18000");
   await budget.press("Enter");
   await p.waitForTimeout(1500);
@@ -40,7 +50,7 @@ if (mode === "real") {
   report.push(`real flow console errors: ${errors.length ? errors.join(" | ") : "none"}`);
   await ctx.close();
 }
-for (const tool of ["guests", "money"]) {
+for (const tool of ["guests", "money", "seating", "home"]) {
   for (const [name, w, h] of sizes) {
     const { ctx, p, errors } = await page(w, h, name === "phone");
     await go(p, tool);

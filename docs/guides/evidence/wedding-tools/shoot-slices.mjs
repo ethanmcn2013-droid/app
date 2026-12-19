@@ -15,7 +15,13 @@ async function open(w, h, reduced = false) {
   p.on("pageerror", (e) => errors.push(`pageerror: ${e.message.slice(0, 160)}`));
   return { ctx, p, errors };
 }
-const go = async (p, path) => { await p.goto(`${base}${path}`, { waitUntil: "load", timeout: 240000 }); await p.waitForTimeout(2500); };
+// Wait for "load" and then a visible element, never "networkidle": the dev
+// server's HMR websocket and Clerk's hanging bot-protect requests keep the network busy.
+const go = async (p, path) => {
+  await p.goto(`${base}${path}`, { waitUntil: "load", timeout: 240000 });
+  await p.locator("h1, h2, main").first().waitFor({ state: "visible", timeout: 120000 });
+  await p.waitForTimeout(2500);
+};
 const q = `?workspaceId=${ws}`;
 const replyPath = mode === "real" ? `/reply/${secret}` : "/reply/d9q4-lynch";
 const pages = [
@@ -76,7 +82,7 @@ if (mode === "real") {
   const a = await hh.boundingBox(), b = await target.boundingBox();
   if (a && b) { await p.mouse.move(a.x + 20, a.y + a.height / 2); await p.mouse.down(); await p.mouse.move(a.x + 60, a.y + 40, { steps: 6 }); await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 }); await p.mouse.up(); await p.waitForTimeout(900); }
   await p.screenshot({ path: `${out}/real-seating-seated-desktop.png` });
-  const headline = async () => (await p.locator("h1, h2").filter({ hasText: /seated|place/ }).first().innerText().catch(() => "")).replace(/\s+/g, " ");
+  const headline = async () => (await p.getByText(/\d+ seated of/).first().innerText().catch(() => "")).replace(/\s+/g, " ");
   const before = await headline();
   await p.waitForTimeout(1500);
   await go(p, `/app/wedding/seating${q}`);
@@ -89,9 +95,8 @@ if (mode === "real") {
     await rules.click();
     await p.getByRole("menuitem", { name: "Keep apart from someone" }).click();
     await p.waitForTimeout(400);
-    const second = await p.locator("[data-panel-slot] [data-person]").nth(1).getAttribute("data-person");
-    const name = await p.locator(`[data-panel-slot] [data-person="${second}"]`).locator("span").first().innerText();
-    await p.getByRole("dialog").getByRole("button", { name: new RegExp(`^${name.split(/\s/)[0]}`) }).first().click();
+    // The picker lists everyone with their table; choose someone else at table 3.
+    await p.locator("[class*=ruleChoice]").filter({ hasText: "Table 3" }).first().click();
     await p.waitForTimeout(900);
     await p.screenshot({ path: `${out}/real-seating-keep-apart-warning-desktop.png` });
     report.push(`real keep apart: warning shown ${await p.getByText("You asked to keep them apart").count() > 0}`);
