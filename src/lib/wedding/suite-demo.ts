@@ -10,7 +10,8 @@
 
 // ── The two partners ────────────────────────────────────────────────────
 
-export type PartnerId = "mara" | "finn";
+/** A partner is a member's user id in a real wedding; the sample uses "mara" and "finn". */
+export type PartnerId = string;
 export const PARTNERS: Readonly<Record<PartnerId, { id: PartnerId; name: string; initial: string }>> = {
   mara: { id: "mara", name: "Mara", initial: "M" },
   finn: { id: "finn", name: "Finn", initial: "F" },

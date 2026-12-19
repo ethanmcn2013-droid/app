@@ -662,7 +662,7 @@
   color: var(--v3-accent-text);
 }
 
-.avatar[data-partner="finn"] {
+.avatar[data-partner="two"] {
   background: var(--v3-success-soft);
   color: var(--v3-success-text);
 }
