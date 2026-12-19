@@ -9,7 +9,12 @@ import "server-only";
 
 import { buildCompletionMetrics } from "@/lib/projects/completion-metrics";
 import type { CompletionRecord } from "@/server/projects/completion";
+import type { CompletionSummaryView } from "@/server/projects/completion-summary";
+import { REVIEW_SUITE_FIXTURE } from "@/lib/review-suite-fixture";
 import { DEMO_USER_ID, DEMO_WORKSPACE_ID, DEMO_WORKSPACE_NAME, demoTasks } from "./tasks-demo";
+
+/** The people the demo's activity shows finishing work: Orla (the reviewer) and Aoife. */
+const DEMO_AOIFE = { id: "demo-aoife", name: "Aoife", initials: "A" } as const;
 
 type DemoState = { completedAt: Date | null; records: CompletionRecord[]; keys: Map<string, string> };
 const g = globalThis as unknown as { __signalDemoCompletion?: DemoState };
@@ -43,7 +48,7 @@ export function demoComplete(idempotencyKey: string, taskCount: number): { recor
     tasks: tasks.slice(0, Math.max(taskCount, 1)),
     createdAt: created,
     completedAt: now,
-    contributorIds: [DEMO_USER_ID, "demo-aoife", "demo-orla"],
+    contributorIds: [DEMO_USER_ID, DEMO_AOIFE.id],
   });
   const record: CompletionRecord = Object.freeze({
     id: `demo-completion-${s.records.length + 1}`,
@@ -67,4 +72,23 @@ export function demoReopen(): boolean {
   s.records = s.records.map((r) => (r.reopenedAt ? r : Object.freeze({ ...r, reopenedAt: now })));
   s.completedAt = null;
   return true;
+}
+
+/** What the Summary page reads in demo and review mode. */
+export function demoCompletionSummary(): CompletionSummaryView {
+  const s = state();
+  const records = demoCompletions();
+  const orla = { id: DEMO_USER_ID as string, name: REVIEW_SUITE_FIXTURE.user.name, initials: "O" };
+  const reached = s.completedAt ? s.completedAt.toISOString() : records.find((r) => !r.reopenedAt)?.completedAt ?? null;
+  return Object.freeze({
+    projectId: DEMO_WORKSPACE_ID,
+    projectName: DEMO_WORKSPACE_NAME,
+    contextType: "wedding",
+    completed: s.completedAt !== null,
+    completions: records.map((r) => Object.freeze({ ...r, completedByName: r.completedBy === DEMO_USER_ID ? orla.name : null })),
+    milestones: demoTasks()
+      .filter((t) => t.isMilestone)
+      .map((t) => Object.freeze({ id: t.id, title: t.title, date: t.dueAt ? t.dueAt.toISOString() : null, doneAt: reached })),
+    people: records.length ? [Object.freeze({ ...DEMO_AOIFE }), Object.freeze(orla)] : [],
+  });
 }

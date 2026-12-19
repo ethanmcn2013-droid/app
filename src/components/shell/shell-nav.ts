@@ -41,7 +41,7 @@ const FILES_DESTINATION: ShellDestination = {
 export const PRIMARY_DESTINATIONS: readonly ShellDestination[] = [HOME_DESTINATION, ANALYTICS_DESTINATION, FILES_DESTINATION];
 
 export const WORKSPACE_DESTINATIONS: readonly ShellDestination[] = [
-  { id: "projects", label: "Projects", href: "/app/project", icon: "projects", owns: ["/app/project", "/app/archived"] },
+  { id: "projects", label: "Projects", href: "/app/project", icon: "projects", owns: ["/app/project", "/app/projects", "/app/archived"] },
   { id: "tasks", label: "Tasks", href: "/app/tasks", icon: "tasks", owns: ["/app/tasks", "/app/task"] },
   { id: "timeline", label: "Timeline", href: "/app/timeline", icon: "timeline", owns: ["/app/timeline"] },
 ];
@@ -188,6 +188,7 @@ export function crumbsForPath(pathname: string): Crumb[] {
   if (pathname === "/app/archived") crumbs.push({ label: "Archive" });
   if (pathname === "/app/import") crumbs.push({ label: "Import" });
   if (pathname.startsWith("/app/task/")) crumbs.push({ label: "Task" });
+  if (/^\/app\/projects\/[^/]+\/summary$/.test(pathname)) crumbs.push({ label: "Summary" });
   if (pathname.startsWith("/app/timeline/") && pathname !== "/app/timeline") {
     // A plan's own page names it in its H1; a generic "Plan" crumb was a
     // third name for one thing (founder QA, Dec 2026).
