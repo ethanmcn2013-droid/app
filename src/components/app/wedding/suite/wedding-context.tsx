@@ -90,3 +90,17 @@ export function useMoneyView() {
     CURRENCY_SIGN: currencySymbol(w.settings.currency),
   }), [w]);
 }
+
+/**
+ * The couple's two first names for Seating's copies and signs. The sample
+ * reads them from the Project name; a real wedding uses its partners.
+ */
+export function useCoupleNames(projectName: string): [string, string] {
+  const w = useWedding();
+  if (w.sample) {
+    const parts = projectName.replace(/\b(wedding|the)\b/gi, "").split(/\s*(?:&|\band\b|\+)\s*/i).map((part) => part.trim()).filter(Boolean);
+    return parts.length === 2 ? [parts[0]!, parts[1]!] : ["Mara", "Finn"];
+  }
+  const [one, two] = w.PARTNER_IDS.map((id) => w.PARTNERS[id]?.name ?? "");
+  return [one || "You", two || "your partner"];
+}

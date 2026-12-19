@@ -2110,6 +2110,8 @@ export const weddingTables = sqliteTable("wedding_tables", {
   places: integer("places").notNull(),
   x: real("x").notNull().default(0.5),
   y: real("y").notNull().default(0.5),
+  /** A long table seated along one side, facing the room, as a top table is. */
+  oneSide: integer("one_side", { mode: "boolean" }).notNull().default(false),
   createdAt: integer("created_at").notNull(),
   updatedAt: integer("updated_at").notNull(),
 }, table => [
@@ -2118,11 +2120,14 @@ export const weddingTables = sqliteTable("wedding_tables", {
   check("wedding_table_places", sql`${table.places} BETWEEN 1 AND 60`),
 ]);
 
+/** A guest id, or `couple:<user id>` for one of the couple; no reference, so reads drop a seat whose person has gone. */
 export const weddingSeats = sqliteTable("wedding_seats", {
-  guestId: text("guest_id").primaryKey().references(() => weddingGuests.id, { onDelete: "cascade" }),
   workspaceId: text("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  personId: text("person_id").notNull(),
   tableId: text("table_id").notNull().references(() => weddingTables.id, { onDelete: "cascade" }),
-}, table => [index("idx_wedding_seats_workspace").on(table.workspaceId)]);
+  /** Order around the table, from 0. */
+  position: integer("position").notNull().default(0),
+}, table => [primaryKey({ columns: [table.workspaceId, table.personId] }), index("idx_wedding_seats_workspace").on(table.workspaceId)]);
 
 export const weddingSeatRules = sqliteTable("wedding_seat_rules", {
   id: text("id").primaryKey(),

@@ -137,6 +137,7 @@ function useProjectRows(enabled: boolean) {
   const [rows, setRows] = useState<readonly ChooserRow[] | null>(null);
   const [marks, setMarks] = useState<Readonly<Record<string, SidebarProjectMark>>>({});
   const [weddingIds, setWeddingIds] = useState<ReadonlySet<string>>(EMPTY_IDS);
+  const [seatingIds, setSeatingIds] = useState<ReadonlySet<string>>(EMPTY_IDS);
   const [failed, setFailed] = useState(false);
   const [colors, setColors] = useState<Readonly<Record<string, ProjectColorIndex>>>({});
   useEffect(() => {
@@ -154,6 +155,7 @@ function useProjectRows(enabled: boolean) {
           setRows(result.rows);
           setMarks(result.marks);
           setWeddingIds(new Set(result.weddingIds));
+          setSeatingIds(new Set(result.seatingIds ?? []));
         } else setFailed(true);
       } catch { if (!cancelled && reading === revision) setFailed(true); }
     };
@@ -168,7 +170,7 @@ function useProjectRows(enabled: boolean) {
     window.addEventListener(PROJECT_COLOR_CHANGED_EVENT, colorChanged);
     return () => { cancelled = true; window.removeEventListener(PROJECT_ROWS_CHANGED_EVENT, changed); window.removeEventListener(PROJECT_COLOR_CHANGED_EVENT, colorChanged); };
   }, [enabled]);
-  return { rows, marks, weddingIds, failed, colors };
+  return { rows, marks, weddingIds, seatingIds, failed, colors };
 }
 
 export function AppSidebar({
@@ -188,7 +190,7 @@ export function AppSidebar({
     ? activeProject.chrome.project.name
     : undefined;
   const { collapsed, toggleCollapsed, setMobileOpen } = useShell();
-  const { rows, marks, weddingIds, failed, colors } = useProjectRows(Boolean(activeProject));
+  const { rows, marks, weddingIds, seatingIds, failed, colors } = useProjectRows(Boolean(activeProject));
   const foldedSections = useFolded();
   const currentProjectId =
     activeProject?.chrome.kind === "verified"
@@ -354,7 +356,7 @@ export function AppSidebar({
     if (collapsed || row.id !== currentProjectId || !weddingIds.has(row.id)) return null;
     return (
       <div key={`${row.id}-wedding`} className={styles.nested} role="group" aria-label={`Wedding tools for ${row.name}`}>
-        {WEDDING_DESTINATIONS.filter((destination) => destination.id !== "wedding-seating" || isDemoMode()).map((destination) => {
+        {WEDDING_DESTINATIONS.filter((destination) => destination.id !== "wedding-seating" || seatingIds.has(row.id)).map((destination) => {
           const current = destination.owns.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
           return (
             <SidebarIntentLink

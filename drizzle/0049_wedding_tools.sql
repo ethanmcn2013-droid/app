@@ -116,6 +116,7 @@ CREATE TABLE `wedding_tables` (
   `places` integer NOT NULL,
   `x` real DEFAULT 0.5 NOT NULL,
   `y` real DEFAULT 0.5 NOT NULL,
+  `one_side` integer DEFAULT false NOT NULL,
   `created_at` integer NOT NULL,
   `updated_at` integer NOT NULL,
   CONSTRAINT "wedding_table_shape" CHECK("shape" IN ('round', 'long')),
@@ -124,10 +125,15 @@ CREATE TABLE `wedding_tables` (
 --> statement-breakpoint
 CREATE INDEX `idx_wedding_tables_workspace` ON `wedding_tables` (`workspace_id`);
 --> statement-breakpoint
+-- A seat holds a guest id, or `couple:<user id>` for one of the couple, who
+-- are members rather than guests. So it carries no reference to
+-- wedding_guests: reads drop a seat whose person has left the list.
 CREATE TABLE `wedding_seats` (
-  `guest_id` text PRIMARY KEY NOT NULL REFERENCES `wedding_guests`(`id`) ON DELETE CASCADE,
   `workspace_id` text NOT NULL REFERENCES `workspaces`(`id`) ON DELETE CASCADE,
-  `table_id` text NOT NULL REFERENCES `wedding_tables`(`id`) ON DELETE CASCADE
+  `person_id` text NOT NULL,
+  `table_id` text NOT NULL REFERENCES `wedding_tables`(`id`) ON DELETE CASCADE,
+  `position` integer DEFAULT 0 NOT NULL,
+  PRIMARY KEY(`workspace_id`, `person_id`)
 );
 --> statement-breakpoint
 CREATE INDEX `idx_wedding_seats_workspace` ON `wedding_seats` (`workspace_id`);

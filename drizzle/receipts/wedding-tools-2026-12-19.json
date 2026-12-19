@@ -7,9 +7,9 @@
   "migrations": [
     {
       "id": "0049_wedding_tools",
-      "sha256": "ada0c8f22546392fa952d3e8267e0960259e1acf2cd2cad05eedcfd222aba2de",
+      "sha256": "3aa38f791ff56ba60ef9ce43655cc511946752ab03f424da1d58a08099780781",
       "reviewedAt": "2026-12-19T16:00:00.000Z",
-      "risk": "Additive: eight new tables, seven nullable columns on wedding_households and ten indexes, one of them unique on the new, all-null reply_token_hash column. No existing row is rewritten. Every new table cascades with its Project (workspaces), so project deletion and account erasure remove it. Money amounts are integer cents in the Project's chosen currency (EUR or GBP). A household's reply link is a 256-bit bearer secret that is never stored: only its sha256 is, as share links are. It opens that household's public reply page and nothing else.",
+      "risk": "Additive: eight new tables, seven nullable columns on wedding_households and ten indexes, one of them unique on the new, all-null reply_token_hash column. No existing row is rewritten. Every new table cascades with its Project (workspaces), so project deletion and account erasure remove it. Money amounts are integer cents in the Project's chosen currency (EUR or GBP). A household's reply link is a 256-bit bearer secret that is never stored: only its sha256 is, as share links are. It opens that household's public reply page and nothing else. A seat names a guest, or one of the couple as couple:<user id>, so wedding_seats has no reference to wedding_guests; reads drop a seat whose person has left the list, and the table and Project references still cascade.",
       "rollbackPlan": "DROP the eight new tables and the unique reply-token index, then drop the seven household columns (SQLite 3.35+ ALTER TABLE DROP COLUMN). Safe while empty; once used, export the Project first, because dropping discards budgets, payments, seating and reply links.",
       "postconditions": [
         "wedding_settings, wedding_costs, wedding_payments, wedding_quotes, wedding_sources, wedding_tables, wedding_seats and wedding_seat_rules exist with their CHECK constraints",

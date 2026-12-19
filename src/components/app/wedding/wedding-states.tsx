@@ -52,6 +52,21 @@ export function WeddingUnavailable({ kind, projectName }: { kind: "no-project" |
   );
 }
 
+/** Seating with nobody on the list yet: the next step is Guests. */
+export function SeatingNeedsGuests({ guestsHref }: { guestsHref: string }) {
+  return (
+    <Frame summary="Seating starts from your guest list.">
+      <section className={styles.empty}>
+        <h2 className={styles.emptyTitle}>Add your guests first</h2>
+        <p className={styles.emptyBody}>Tables are filled from the guest list, a household at a time. Once someone is on it, you can set up your tables here.</p>
+        <div className={styles.emptyActions}>
+          <Link href={guestsHref} className={styles.btnPrimary}>Go to Guests</Link>
+        </div>
+      </section>
+    </Frame>
+  );
+}
+
 export function GuestListSkeleton() {
   return (
     <div className={`${styles.page} thin-scroll`} aria-busy="true" aria-label="Loading the guest list">

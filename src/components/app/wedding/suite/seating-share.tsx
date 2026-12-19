@@ -2,12 +2,15 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ShellIcon } from "@/components/shell/shell-icons";
-import { DAY_SAMPLE, type DinnerCount } from "@/lib/wedding/suite-demo";
+import type { DinnerCount } from "@/lib/wedding/suite-demo";
+import { useCoupleNames, useWedding } from "./wedding-context";
 import {
   brokenLine, byNeed, coupleNames, guestCount, guestsOnly, hasKeepApart, isAllergy, isOneSide, listNames, mealCounts, mealLabel, nearlyEmpty, numberLabel, occupants,
-  planFaults, seatMap, signDate, tableInSentence, tableWhere,
-  type BrokenPair, type Person, type Plan,
+  planFaults, seatMap, signDate, splitLine, tableInSentence, tableWhere,
+  type BrokenPair, type Person, type Plan, type SplitPair,
 } from "./seating-model";
+import type { SeatRule } from "@/lib/wedding/seating";
+import { downloadCaterer, downloadSign, downloadVenue } from "./seating-downloads";
 import { focusSoon } from "./seating-parts";
 import { PaperSprig, SuiteDialog, useCopy, useOutboundLink } from "./suite-ui";
 import ui from "./suite.module.css";
@@ -78,7 +81,7 @@ const dinnerBasis = (dinner: DinnerCount, couple: Couple): string =>
   `Up to ${dinner.places} for dinner: ${guestCount(dinner.coming)} confirmed, plus ${couple[0]} and ${couple[1]}${dinner.noReply ? `, and ${dinner.noReply} more who may yet say yes` : ""}.`;
 
 /** What the check found, worked out once for the list and for the line the dialog ends on. */
-function shareState(plan: Plan, people: Map<string, Person>, broken: readonly BrokenPair[], leaveOff: boolean) {
+function shareState(plan: Plan, people: Map<string, Person>, broken: readonly BrokenPair[], split: readonly SplitPair[], leaveOff: boolean) {
   const seats = seatMap(plan);
   const guests = guestsOnly(people);
   const comingLeft = guests.filter((p) => !p.waiting && !seats.has(p.id));
@@ -90,6 +93,7 @@ function shareState(plan: Plan, people: Map<string, Person>, broken: readonly Br
     seatedWaiting.length ? `${seatedWaiting.length === 1 ? "1 seated guest still has" : `${seatedWaiting.length} seated guests still have`} to reply` : null,
     unnamed.length ? `${guestCount(unnamed.length)} ${unnamed.length === 1 ? "needs" : "need"} a name` : null,
     broken.length ? `${broken.length === 1 ? "1 pair" : `${broken.length} pairs`} you wanted kept apart share a table` : null,
+    split.length ? `${split.length === 1 ? "1 pair" : `${split.length} pairs`} you wanted together are at different tables` : null,
   ].filter((part): part is string => part !== null);
   return { comingLeft, seatedWaiting, unnamed, end: left.length === 0 ? "This is ready to send." : `Before you send: ${listNames(left)}.`, ready: left.length === 0 };
 }
@@ -120,8 +124,10 @@ function Check({ tone, title, children }: { tone: Tone; title: string; children?
 }
 
 export function ShareDialog({
-  open, onClose, copy, onCopy: setCopy, plan, people, broken, dinner, projectName, weddingDate, onOpenTable,
+  open, onClose, copy, onCopy: setCopy, plan, people, broken, split = [], rules, dinner, projectName, weddingDate, onOpenTable,
 }: {
+  split?: readonly SplitPair[];
+  rules?: readonly SeatRule[];
   open: boolean;
   onClose: () => void;
   /** The copy being previewed, or null for the check. Held by the page, so the finished plan can open straight at the sign. */
@@ -155,9 +161,17 @@ export function ShareDialog({
     window.clearTimeout(copiedTimer.current);
     copiedTimer.current = window.setTimeout(() => setCopied(null), 2400);
   };
-  const state = shareState(plan, people, broken, leaveOff);
-  const couple: Couple = coupleNames(projectName) ?? ["Mara", "Finn"];
-  const when = [signDate(weddingDate), `${DAY_SAMPLE.venue}, ${DAY_SAMPLE.place}`].filter(Boolean).join(" · ");
+  const state = shareState(plan, people, broken, split, leaveOff);
+  const { sample } = useWedding();
+  const couple: Couple = useCoupleNames(projectName);
+  const day = useWedding().DAY_SAMPLE;
+  const when = [signDate(weddingDate), [day.venue, day.place].filter(Boolean).join(", ")].filter(Boolean).join(" · ");
+
+  const download = (which: Copy) => {
+    if (which === "caterer") downloadCaterer(plan, people, couple);
+    else if (which === "venue") downloadVenue(plan, people, couple, dinnerBasis(dinner, couple));
+    else downloadSign(plan, people, couple, when, leaveOff);
+  };
 
   /** A preview is a second step in the same dialog: focus moves to Back, and comes home to the Preview button. */
   const openCopy = (next: Copy) => { setCopy(next); focusSoon(backButton); };
@@ -193,15 +207,15 @@ export function ShareDialog({
         </>
       ) : (
         <>
-          <p className={ui.dialogNote}>Downloads are switched off in this sample.</p>
-          <button type="button" className={ui.btn} disabled>Download PDF</button>
-          <a className={ui.btn} href={emailHref(copy, couple)} onClick={outbound}>Email it</a>
-          <button type="button" className={`${ui.btnPrimary} ${s.linkBtn}`} onClick={() => copyLink(copy)}>{copied === copy ? "Link copied" : "Copy a link"}</button>
+          <p className={ui.dialogNote}>{copy === "sign" ? "Opens in your browser to print, or save as a PDF." : "A spreadsheet for Excel, Numbers or Google Sheets."}</p>
+          {sample ? <a className={ui.btn} href={emailHref(copy, couple)} onClick={outbound}>Email it</a> : null}
+          {sample ? <button type="button" className={`${ui.btn} ${s.linkBtn}`} onClick={() => copyLink(copy)}>{copied === copy ? "Link copied" : "Copy a link"}</button> : null}
+          <button type="button" className={ui.btnPrimary} onClick={() => download(copy)}>Download</button>
         </>
       )}
     >
       {copy === null ? (
-        <Overview plan={plan} people={people} broken={broken} dinner={dinner} state={state} onOpen={openCopy} onOpenTable={onOpenTable} onLink={copyLink} copied={copied} couple={couple} leaveOff={leaveOff} onLeaveOff={setLeaveOff} />
+        <Overview plan={plan} people={people} broken={broken} split={split} rules={rules} sample={sample} onDownload={download} dinner={dinner} state={state} onOpen={openCopy} onOpenTable={onOpenTable} onLink={copyLink} copied={copied} couple={couple} leaveOff={leaveOff} onLeaveOff={setLeaveOff} />
       ) : null}
       {copy === "caterer" ? <CatererCopy plan={plan} people={people} dinner={dinner} couple={couple} when={when} /> : null}
       {copy === "venue" ? <VenueCopy plan={plan} people={people} dinner={dinner} couple={couple} when={when} /> : null}
@@ -211,8 +225,12 @@ export function ShareDialog({
 }
 
 function Overview({
-  plan, people, broken, dinner, state, onOpen, onOpenTable, onLink, copied, couple, leaveOff, onLeaveOff,
+  plan, people, broken, split, rules, sample, onDownload, dinner, state, onOpen, onOpenTable, onLink, copied, couple, leaveOff, onLeaveOff,
 }: {
+  split: readonly SplitPair[];
+  rules?: readonly SeatRule[];
+  sample: boolean;
+  onDownload: (copy: Copy) => void;
   couple: Couple;
   plan: Plan;
   people: Map<string, Person>;
@@ -229,7 +247,7 @@ function Overview({
   const noteId = useId();
   const outbound = useOutboundLink();
   const { comingLeft, seatedWaiting, unnamed } = state;
-  const keepApart = hasKeepApart(people);
+  const keepApart = hasKeepApart(people, rules);
   const coupleTable = plan.tables.find((table) => occupants(plan, table.id).some((id) => people.get(id)?.couple));
   const faults = planFaults(plan, people);
   const lonely = nearlyEmpty(plan, people);
@@ -249,11 +267,13 @@ function Overview({
               <button type="button" className={`${ui.btn} ${ui.btnSmall}`} data-copy-preview={entry.id} aria-label={`Preview: ${entry.title.toLowerCase()}`} onClick={() => onOpen(entry.id)}>
                 Preview
               </button>
-              <button type="button" className={`${ui.btn} ${ui.btnSmall} ${s.linkBtn}`} aria-label={`Copy a link: ${entry.title.toLowerCase()}`} onClick={() => onLink(entry.id)}>
-                {copied === entry.id ? "Link copied" : "Copy a link"}
-              </button>
-              <a className={`${ui.btn} ${ui.btnSmall}`} href={emailHref(entry.id, couple)} onClick={outbound} aria-label={`Email it: ${entry.title.toLowerCase()}`}>Email it</a>
-              <button type="button" className={`${ui.btn} ${ui.btnSmall}`} disabled aria-label={`Download PDF: ${entry.title.toLowerCase()}`} aria-describedby={noteId}>Download</button>
+              {sample ? (
+                <button type="button" className={`${ui.btn} ${ui.btnSmall} ${s.linkBtn}`} aria-label={`Copy a link: ${entry.title.toLowerCase()}`} onClick={() => onLink(entry.id)}>
+                  {copied === entry.id ? "Link copied" : "Copy a link"}
+                </button>
+              ) : null}
+              {sample ? <a className={`${ui.btn} ${ui.btnSmall}`} href={emailHref(entry.id, couple)} onClick={outbound} aria-label={`Email it: ${entry.title.toLowerCase()}`}>Email it</a> : null}
+              <button type="button" className={`${ui.btn} ${ui.btnSmall}`} data-download={entry.id} aria-label={`Download: ${entry.title.toLowerCase()}`} aria-describedby={noteId} onClick={() => onDownload(entry.id)}>Download</button>
             </span>
           </li>
         ))}
@@ -269,7 +289,7 @@ function Overview({
         </span>
         <span className={s.switchTrack} aria-hidden="true"><i /></span>
       </button>
-      <p className={s.shareNote}>Private notes and contact details are never included in a copy. <span id={noteId}>Downloads are switched off in this sample.</span></p>
+      <p className={s.shareNote}>Private notes and contact details are never included in a copy. <span id={noteId}>The caterer and venue copies download as spreadsheets; the sign opens to print or save as a PDF.</span></p>
 
       <h3 className={s.shareHeading} data-share-section="checks">Before you send</h3>
       <p className={`${s.shareLead} ${s.tabular}`}>
@@ -315,6 +335,9 @@ function Overview({
             <Check key={`${pair.a.id}-${pair.b.id}`} tone="note" title={brokenLine(pair)}>You asked to keep them apart. It is your call.</Check>
           ))
         )}
+        {split.map((pair) => (
+          <Check key={`split-${pair.a.id}-${pair.b.id}`} tone="note" title={splitLine(pair)}>You asked to seat them together. It is your call.</Check>
+        ))}
         {/* A big table with one or two people at it: said by name, with the way to it. */}
         {lonely.map(({ table, persons }) => (
           <Check key={`lonely-${table.id}`} tone="note" title={`${listNames(persons.map((p) => p.first))} ${persons.length === 1 ? "is alone" : "are on their own"} at ${table.name}, a table for ${table.places}.`}>
@@ -558,7 +581,7 @@ function SignCopy({
       persons: entry.persons.filter((p) => !p.couple && !(leaveOff && p.waiting)),
     }))
     .filter((entry) => entry.persons.length > 0 || entry.us);
-  const couple = coupleNames(projectName) ?? ["Mara", "Finn"];
+  const couple = useCoupleNames(projectName);
   const date = signDate(weddingDate);
   const columns = tables.length <= 4 ? Math.max(tables.length, 1) : tables.length <= 8 ? 4 : 5;
   // The type is set to fill the sheet: as large as the longest table and the longest name allow, within sensible limits.

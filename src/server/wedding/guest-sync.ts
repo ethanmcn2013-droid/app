@@ -148,7 +148,7 @@ export async function applyGuestOpsWith(ex: Executor, ctx: Context, ops: readonl
         const done = await ex.delete(weddingHouseholds)
           .where(and(eq(weddingHouseholds.id, id), eq(weddingHouseholds.workspaceId, ws))).returning({ id: weddingHouseholds.id });
         if (done.length === 0) throw new GuestListError("not-found", "That household isn’t on this list.");
-        if (guests.length) await ex.delete(weddingSeats).where(and(inArray(weddingSeats.guestId, guests.map((g) => g.id)), eq(weddingSeats.workspaceId, ws)));
+        if (guests.length) await ex.delete(weddingSeats).where(and(inArray(weddingSeats.personId, guests.map((g) => g.id)), eq(weddingSeats.workspaceId, ws)));
         await ex.delete(weddingGuests).where(and(eq(weddingGuests.householdId, id), eq(weddingGuests.workspaceId, ws)));
         break;
       }
@@ -177,7 +177,7 @@ export async function applyGuestOpsWith(ex: Executor, ctx: Context, ops: readonl
         const done = await ex.delete(weddingGuests)
           .where(and(eq(weddingGuests.id, id), eq(weddingGuests.workspaceId, ws))).returning({ id: weddingGuests.id });
         if (done.length === 0) throw new GuestListError("not-found", "That guest isn’t on this list.");
-        await ex.delete(weddingSeats).where(and(eq(weddingSeats.guestId, id), eq(weddingSeats.workspaceId, ws)));
+        await ex.delete(weddingSeats).where(and(eq(weddingSeats.personId, id), eq(weddingSeats.workspaceId, ws)));
         await ex.update(weddingGuests).set({ plusOneOf: null }).where(and(eq(weddingGuests.plusOneOf, id), eq(weddingGuests.workspaceId, ws)));
         break;
       }

@@ -11,6 +11,8 @@ import type { GuestOp } from "@/lib/wedding/guest-sync";
 import type { MoneyOp } from "@/lib/wedding/money-sync";
 import { applyMoneyOpsWith } from "@/server/wedding/money";
 import { mintReplyLinkWith, turnOffReplyLinkWith } from "@/server/wedding/reply";
+import { saveSeatingWith } from "@/server/wedding/seating";
+import type { SavedPlan } from "@/lib/wedding/seating";
 import type { WeddingSettings, WeddingSettingsPatch } from "@/lib/wedding/settings";
 import {
   addGuestWith,
@@ -138,4 +140,12 @@ export async function makeReplyLinkAction(projectId: string, householdId: string
 /** Turns a household's reply link off. Anyone holding it then sees "This link isn’t working". */
 export async function turnOffReplyLinkAction(projectId: string, householdId: string): Promise<WeddingGuestResult<null>> {
   return withGuestListWrite(projectId, async (ws, _actor, tx) => { await turnOffReplyLinkWith(tx, ws, String(householdId)); return null; });
+}
+
+/** Saves the whole seating plan, replacing what was there. */
+export async function saveSeatingAction(projectId: string, plan: SavedPlan): Promise<WeddingGuestResult<{ tables: number; seats: number; rules: number }>> {
+  return withGuestListWrite(projectId, async (ws, _actor, tx) => {
+    const partners = await readWeddingPartnersWith(tx, ws);
+    return saveSeatingWith(tx, { workspaceId: ws, memberIds: new Set(partners.map((p) => p.id)) }, plan);
+  });
 }

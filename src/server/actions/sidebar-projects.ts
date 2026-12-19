@@ -33,7 +33,7 @@ import { validTimeZone } from "@/server/projects/project-console-facts";
 import type { ChooserRow } from "@/lib/projects/project-chooser";
 import { dayOrdinalIn, ordinalToIsoDate } from "@/lib/projects/project-console";
 import { projectStatusMetaKey, projectTargetDateMetaKey } from "@/lib/projects/project-hub";
-import { readWeddingIdsWith } from "@/server/wedding/guests";
+import { readWeddingIdsWith, readWeddingsWithGuestsWith } from "@/server/wedding/guests";
 import { sidebarProjectMarks, type SidebarProjectMark } from "@/lib/projects/sidebar-projects";
 import { parseProjectColorIndex, projectColorMetaKey, type ProjectColorIndex } from "@/lib/projects/project-appearance";
 
@@ -48,6 +48,8 @@ export type LoadSidebarProjectsResult =
       colors?: Readonly<Record<string, ProjectColorIndex>>;
       /** Projects made for a wedding: their row carries the Wedding tools. */
       weddingIds: readonly string[];
+      /** Weddings with at least one guest: Seating shows for these only. */
+      seatingIds?: readonly string[];
     }>
   | Readonly<{ ok: false; reason: "disabled" | "unavailable" }>;
 
@@ -56,7 +58,7 @@ export async function loadSidebarProjectsAction(): Promise<LoadSidebarProjectsRe
   if (!result.ok) return result;
   const rows = result.catalog.rows.filter((row) => !row.archived);
   // The sample suite is a wedding venue's: every sample Project is a wedding.
-  if (isDemoMode()) return { ok: true, rows, marks: {}, weddingIds: rows.map((row) => row.id as string) };
+  if (isDemoMode()) return { ok: true, rows, marks: {}, weddingIds: rows.map((row) => row.id as string), seatingIds: rows.map((row) => row.id as string) };
   if (rows.length === 0) return { ok: true, rows, marks: {}, weddingIds: [] };
 
   let marks: Record<string, SidebarProjectMark> = {};
@@ -89,5 +91,11 @@ export async function loadSidebarProjectsAction(): Promise<LoadSidebarProjectsRe
   } catch {
     weddingIds = [];
   }
-  return { ok: true, rows, marks, weddingIds, colors };
+  let seatingIds: string[] = [];
+  try {
+    seatingIds = await readWeddingsWithGuestsWith(db, weddingIds);
+  } catch {
+    seatingIds = [];
+  }
+  return { ok: true, rows, marks, weddingIds, seatingIds, colors };
 }

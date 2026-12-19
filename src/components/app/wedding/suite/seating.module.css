@@ -3155,3 +3155,62 @@
     font-size: 22px;
   }
 }
+
+/* Rules and Move to sit side by side on a guest's row. */
+.rowMenus {
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+}
+
+.rulePick {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ruleList {
+  display: flex;
+  flex-direction: column;
+  max-height: min(52vh, 420px);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.ruleList li + li {
+  border-top: 1px solid var(--v3-border);
+}
+
+.ruleChoice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--v3-text);
+  cursor: pointer;
+}
+
+.ruleChoice:hover {
+  background: var(--v3-hover);
+}
+
+.ruleChoice[aria-pressed="true"] {
+  font-weight: 600;
+}
+
+.ruleChoice span:last-child {
+  flex: none;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--v3-text-3);
+}
