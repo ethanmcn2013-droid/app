@@ -7,7 +7,7 @@ import {
   shareLinkEndedAt,
   viewerIsWorkspaceMember,
 } from "@/server/db/queries";
-import { LinkEnded } from "@/components/system/link-ended";
+import { LinkEnded } from "./link-ended";
 import { ShareBoard } from "@/components/app/share/share-board";
 import { Wordmark } from "@/components/brand/wordmark";
 

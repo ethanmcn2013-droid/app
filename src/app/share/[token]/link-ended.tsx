@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { DeadEnd, deadEndButton } from "./dead-end";
+import { DeadEnd, deadEndButton } from "@/components/system/dead-end";
 
 const DAY = new Intl.DateTimeFormat("en-IE", { day: "numeric", month: "long", timeZone: "Europe/Dublin" });
 
