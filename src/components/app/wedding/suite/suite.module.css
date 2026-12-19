@@ -1217,3 +1217,177 @@
     height: 104px;
   }
 }
+
+/* ── The wide desk (16 Dec 2026) ─────────────────────────────────────────
+   A 1920 x 1080 screen: the sheet beside the sidebar is about 1660px. The
+   tools use that width instead of standing a 1240px page in the middle of
+   it: a wider measure, more room in a row, and one step up the type for the
+   header, the tabs and the rows, so a 1920 screen reads as made for it.
+   Keyed to the window (1800px and up), the same in every tool's file, so the
+   header, the rows and a panel opened beside them all change together; a
+   container name cannot be shared between the tools' files once they are
+   bundled. At 1440 and on a phone nothing here applies. */
+@media (min-width: 1800px) {
+  .inner {
+    max-width: 1600px;
+    padding: 40px 64px 128px;
+  }
+
+  .innerWide {
+    max-width: none;
+  }
+
+  .head {
+    gap: 20px 40px;
+  }
+
+  .title {
+    font-size: 17px;
+  }
+
+  .titleRow {
+    gap: 10px 12px;
+  }
+
+  .scope,
+  .countdown,
+  .sample {
+    height: 28px;
+    padding: 0 12px;
+    font-size: 13.5px;
+  }
+
+  .headline {
+    margin-top: 14px;
+    font-size: 56px;
+    letter-spacing: -0.035em;
+  }
+
+  .basis {
+    margin-top: 12px;
+    font-size: 16px;
+  }
+
+  .tabs {
+    gap: 8px;
+    margin: 32px 0 32px;
+  }
+
+  .tab {
+    min-height: 50px;
+    padding: 0 14px;
+    font-size: 15.5px;
+  }
+
+  .tabCount {
+    font-size: 12.5px;
+  }
+
+  .btn,
+  .btnPrimary {
+    min-height: 42px;
+    padding: 0 18px;
+    border-radius: 11px;
+    font-size: 15px;
+  }
+
+  .btnSmall {
+    min-height: 34px;
+    padding: 0 12px;
+    font-size: 14px;
+  }
+
+  .ghostBtn {
+    min-height: 34px;
+    font-size: 14px;
+  }
+
+  .row {
+    gap: 24px;
+    min-height: 74px;
+    padding: 14px 18px;
+  }
+
+  .rowTitle {
+    font-size: 16px;
+  }
+
+  .rowSub {
+    margin-top: 3px;
+    font-size: 14px;
+  }
+
+  .groupLabel {
+    padding: 30px 18px 10px;
+    font-size: 14px;
+  }
+
+  .amount {
+    font-size: 16px;
+  }
+
+  .pill {
+    gap: 8px;
+    font-size: 14px;
+  }
+
+  .pill i {
+    width: 10px;
+    height: 10px;
+  }
+
+  .tag {
+    height: 22px;
+    font-size: 12.5px;
+  }
+
+  .toolbar {
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .search {
+    flex-basis: 320px;
+    max-width: 460px;
+    height: 42px;
+  }
+
+  .search input {
+    font-size: 15px;
+  }
+
+  .segmented button {
+    min-height: 36px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+
+  .select {
+    height: 42px;
+    font-size: 14.5px;
+  }
+
+  .split {
+    gap: 36px;
+  }
+
+  .split[data-open="true"] {
+    grid-template-columns: minmax(0, 1fr) minmax(400px, 460px);
+  }
+
+  .panelTitle {
+    font-size: 20px;
+  }
+
+  .panelSub {
+    font-size: 14px;
+  }
+
+  .panelHead {
+    padding: 22px 14px 0 24px;
+  }
+
+  .panelBody {
+    padding: 18px 24px 24px;
+  }
+}

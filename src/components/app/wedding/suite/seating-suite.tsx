@@ -465,7 +465,7 @@ export function SeatingSuite({ projectName, weddingDate, today, households }: Se
         </>
       )}
 
-      <p className={`${ui.stateSwitch} ${s.pageEnd}`}>
+      <p className={`${ui.stateSwitch} ${s.pageEnd}`} data-state-switch="">
         {stage === "sample"
           ? <button type="button" className={ui.linkBtn} onClick={() => { setStage("first"); setSelected(null); setAsk(null); }}>See the first visit</button>
           : <button type="button" className={ui.linkBtn} onClick={() => leaveFirstVisit(null)}>Back to the sample</button>}
@@ -676,7 +676,7 @@ function FirstVisit({ dinner, projectName, onSetUp, onLeave }: { dinner: DinnerC
         <button type="button" className={ui.btnPrimary} onClick={() => onSetUp(sketch)}>Set up tables</button>
         <p className={s.firstNext}>Next you give each household a table.</p>
       </div>
-      <p className={`${ui.stateSwitch} ${s.pageEnd}`}>
+      <p className={`${ui.stateSwitch} ${s.pageEnd}`} data-state-switch="">
         <button type="button" className={ui.linkBtn} onClick={onLeave}>Back to the sample</button>
       </p>
     </div>
