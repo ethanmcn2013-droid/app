@@ -1,0 +1,98 @@
+/* One small wedding card on Home: a countdown and up to three next steps. */
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+  margin: 0 0 16px;
+  padding: 20px 24px;
+  border: 1px solid var(--v3-border);
+  border-radius: 12px;
+  background: var(--v3-surface);
+  color: var(--v3-text);
+}
+
+.label {
+  margin: 0;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--v3-text-2);
+  overflow-wrap: anywhere;
+}
+
+.figure {
+  margin: 4px 0 0;
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li + li {
+  border-top: 1px solid var(--v3-border);
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--v3-text);
+  text-decoration: none;
+  transition: color 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.step::after {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  border-top: 1.5px solid currentColor;
+  border-right: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  opacity: 0.5;
+}
+
+.step:hover {
+  color: var(--v3-text-2);
+}
+
+.step:focus-visible {
+  outline: 2px solid var(--v3-text);
+  outline-offset: 3px;
+}
+
+.calm {
+  margin: 0;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--v3-text-2);
+}
+
+@media (max-width: 640px) {
+  .card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step {
+    transition: none;
+  }
+}

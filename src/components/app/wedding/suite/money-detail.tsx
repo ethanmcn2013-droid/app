@@ -1,10 +1,12 @@
 "use client";
+import { useMoneyView, type Money } from "./wedding-context";
+import { newMoneyId } from "@/lib/wedding/money-sync";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { ShellIcon } from "@/components/shell/shell-icons";
-import { PARTNERS, eur, type Cost, type PartnerId, type Quote } from "@/lib/wedding/suite-demo";
+import { type Cost, type PartnerId, type Quote } from "@/lib/wedding/suite-demo";
 import {
-  CATEGORIES, CURRENCY_SIGN, PaidTick, SET_ASIDE_ABOUT, SET_ASIDE_LABEL, againstOffer, dayWords, focusSoon, freshId, isPaid, nameIs, paidOf, parseAmount, partnerName, perPersonSum, plainAmount, relativeDay,
+  CATEGORIES, PaidTick, SET_ASIDE_ABOUT, SET_ASIDE_LABEL, againstOffer, dayWords, focusSoon, isPaid, nameIs, paidOf, parseAmount, perPersonSum, plainAmount, relativeDay,
   scheduledOf,
   type DinnerHeads, type Source,
 } from "./money-model";
@@ -30,6 +32,7 @@ export function MoneyInput({
   placeholder?: string;
   inputRef?: React.Ref<HTMLInputElement>;
 }) {
+  const { CURRENCY_SIGN } = useMoneyView();
   return (
     <span className={size === "hero" ? `${m.money} ${m.moneyLarge}` : size === "first" ? `${m.money} ${m.moneyFirst}` : m.money}>
       <span aria-hidden="true">{CURRENCY_SIGN}</span>
@@ -130,6 +133,7 @@ export function AddCostForm({
 type ChangeCost = (next: Cost, message: string, back?: string) => void;
 
 function EstimateAmount({ cost, onChange }: { cost: Cost; onChange: ChangeCost }) {
+  const { eur } = useMoneyView();
   const id = useId();
   const [text, setText] = useState(plainAmount(cost.amount));
   const commit = () => {
@@ -168,7 +172,7 @@ function NoteField({ cost, onChange }: { cost: Cost; onChange: ChangeCost }) {
   );
 }
 
-function quoteDifference(quote: Quote, estimate: number): string {
+function quoteDifference(eur: Money, quote: Quote, estimate: number): string {
   const gap = quote.amount - estimate;
   if (gap > 0) return `${eur(gap)} over your estimate`;
   if (gap < 0) return `${eur(-gap)} under your estimate`;
@@ -198,6 +202,7 @@ function QuoteIncludes({ quote, onSave }: { quote: Quote; onSave: (text: string)
 }
 
 function Quotes({ cost, viewer, coveredBy, onChange }: { cost: Cost; viewer: PartnerId; coveredBy: Source | null; onChange: ChangeCost }) {
+  const { eur } = useMoneyView();
   const id = useId();
   const [adding, setAdding] = useState(false);
   const [supplier, setSupplier] = useState("");
@@ -216,7 +221,7 @@ function Quotes({ cost, viewer, coveredBy, onChange }: { cost: Cost; viewer: Par
   const add = (event: FormEvent) => {
     event.preventDefault();
     if (!ready) return;
-    const quote: Quote = { id: freshId(`${cost.id}-q${cost.quotes.length + 1}`, cost.quotes), supplier: supplier.trim(), amount: parseAmount(price), note: "" };
+    const quote: Quote = { id: newMoneyId("wq"), supplier: supplier.trim(), amount: parseAmount(price), note: "" };
     onChange({ ...cost, quotes: [...cost.quotes, quote] }, `Quote from ${quote.supplier} added`, "add-quote");
     setSupplier(""); setPrice(""); setAdding(false);
     focusSoon("add-quote");
@@ -231,8 +236,8 @@ function Quotes({ cost, viewer, coveredBy, onChange }: { cost: Cost; viewer: Par
             <li key={quote.id} className={m.quote}>
               <p className={m.quoteName}>{quote.supplier}</p>
               <p className={m.quotePrice}>{eur(quote.amount)}</p>
-              <p className={m.quoteGap}>{quoteDifference(quote, cost.amount)}</p>
-              {coveredBy ? <p className={m.quoteOffer}>{againstOffer(quote.amount, coveredBy.promised, "this", coveredBy.name)}.</p> : null}
+              <p className={m.quoteGap}>{quoteDifference(eur, quote, cost.amount)}</p>
+              {coveredBy ? <p className={m.quoteOffer}>{againstOffer(eur, quote.amount, coveredBy.promised, "this", coveredBy.name)}.</p> : null}
               {quote.note
                 ? <p className={m.quoteNote}>{quote.note}</p>
                 : (
@@ -276,6 +281,7 @@ function Quotes({ cost, viewer, coveredBy, onChange }: { cost: Cost; viewer: Par
 }
 
 function PerPersonWorking({ cost, heads }: { cost: Cost; heads: DinnerHeads }) {
+  const { eur } = useMoneyView();
   if (!cost.perPerson) return null;
   const price = cost.perPerson;
   const soFar = perPersonSum(price, heads.adultsSoFar, heads.childrenSoFar);
@@ -309,6 +315,7 @@ function PerPersonWorking({ cost, heads }: { cost: Cost; heads: DinnerHeads }) {
 function PaymentDates({
   cost, today, onChange, onMarkPaid, onNotPaid,
 }: { cost: Cost; today: string; onChange: ChangeCost; onMarkPaid: (paymentId: string) => boolean; onNotPaid: (paymentId: string) => void }) {
+  const { eur, partnerName } = useMoneyView();
   const id = useId();
   /** The payment marked as paid in this panel just now, so only its tick draws in. */
   const [justPaid, setJustPaid] = useState<string | null>(null);
@@ -323,7 +330,7 @@ function PaymentDates({
     event.preventDefault();
     if (!ready) return;
     const label = value >= unscheduled ? (cost.payments.length ? "Last payment" : "Payment") : cost.payments.length ? "Part payment" : "Deposit";
-    const payments = [...cost.payments, { id: freshId(`${cost.id}-p${cost.payments.length + 1}`, cost.payments), label, amount: value, due, paid: null, recordedBy: null }]
+    const payments = [...cost.payments, { id: newMoneyId("wp"), label, amount: value, due, paid: null, recordedBy: null }]
       .sort((a, b) => a.due.localeCompare(b.due));
     // The first date on a cost is said as what it is; later ones say what is due and when.
     const to = cost.supplier ?? cost.name;
@@ -415,9 +422,10 @@ function PaymentDates({
 }
 
 function LookingAfter({ cost, onChange }: { cost: Cost; onChange: ChangeCost }) {
+  const { PARTNER_IDS, partnerName } = useMoneyView();
   return (
     <div className={`${ui.segmented} ${m.people}`} role="group" aria-label="Who’s handling this">
-      {(Object.keys(PARTNERS) as PartnerId[]).map((partner) => (
+      {PARTNER_IDS.map((partner) => (
         <button
           key={partner}
           type="button"
@@ -449,6 +457,7 @@ export function CostDetail({
   onMarkPaid: (paymentId: string) => boolean;
   onNotPaid: (paymentId: string) => void;
 }) {
+  const { eur } = useMoneyView();
   const outbound = useOutboundLink();
   const paid = Math.min(paidOf(cost), cost.amount);
   const left = cost.amount - paid;
@@ -456,7 +465,7 @@ export function CostDetail({
   const covering = coveredBy ? (
     <p className={m.covering}>
       {nameIs(coveredBy.name)} covering this.{" "}
-      {booked ? `${againstOffer(cost.amount, coveredBy.promised, "it")}.` : `They have offered ${eur(coveredBy.promised)}.`}
+      {booked ? `${againstOffer(eur, cost.amount, coveredBy.promised, "it")}.` : `They have offered ${eur(coveredBy.promised)}.`}
     </p>
   ) : null;
 

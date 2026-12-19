@@ -1,0 +1,186 @@
+import assert from "node:assert/strict";
+import { after, test } from "node:test";
+import { eq } from "drizzle-orm";
+import { freshFileDb } from "../db/memory-test-db";
+import { users, weddingCosts, weddingGuests, weddingHouseholds, weddingSettings, workspaceMembers, workspaces } from "../db/schema";
+import { generateShareSecret, hashShareToken } from "../share-token";
+import { mintReplyLinkWith, readReplyPageWith, submitReplyWith, turnOffReplyLinkWith, type ReplyLimiter } from "./reply";
+import { runWeddingWrite } from "./write-guard";
+
+/**
+ * Contract: the guest reply link. A forged link, a turned-off link and a
+ * replaced link open nothing; a link changes only its own household; an id
+ * from another household refuses the whole reply; the page holds no other
+ * household's names and no money; sending twice is harmless; and the limiter
+ * runs before any lookup.
+ *
+ * Run with: node --import tsx --import ./src/test/register-server-only.mjs --test src/server/wedding/reply.contract.test.ts
+ */
+
+const P1 = "p-0000000000000000000011";
+const P2 = "p-0000000000000000000012";
+const open: ReplyLimiter = async () => true;
+const now = Math.floor(Date.now() / 1000);
+
+async function seeded() {
+  const local = await freshFileDb();
+  after(() => local.cleanup());
+  const { db } = local;
+  await db.insert(users).values([
+    { id: "mara", clerkId: "mara", handle: "mara", name: "Mara Byrne", email: "mara@example.test", initials: "MB", color: "fixture" },
+    { id: "finn", clerkId: "finn", handle: "finn", name: "Finn Doyle", email: "finn@example.test", initials: "FD", color: "fixture" },
+    { id: "aoife", clerkId: "aoife", handle: "aoife", name: "Aoife Kelly", email: "aoife@example.test", initials: "AK", color: "fixture" },
+  ]);
+  await db.insert(workspaces).values([
+    { id: P1, slug: "mara-finn", name: "Mara & Finn", ownerUserId: "mara", activeDomain: "wedding", primaryDate: "2027-06-12" },
+    { id: P2, slug: "aoife-wedding", name: "Aoife’s wedding", ownerUserId: "aoife", activeDomain: "wedding" },
+  ]);
+  await db.insert(workspaceMembers).values([
+    { workspaceId: P1, userId: "mara", role: "owner" },
+    { workspaceId: P1, userId: "finn", role: "member" },
+    { workspaceId: P2, userId: "aoife", role: "owner" },
+  ]);
+  await db.insert(weddingSettings).values({ workspaceId: P1, mealsOn: true, venue: "The Orchard", place: "Co. Wicklow", ceremonyTime: "2 o’clock", replyBy: "2027-04-30", budgetCents: 2_450_000, updatedAt: now });
+  await db.insert(weddingCosts).values({ id: "wc-venue", workspaceId: P1, name: "Marquee hire", category: "venue", state: "booked", amountCents: 1_200_000, createdAt: now, updatedAt: now });
+  const house = (id: string, ws: string, name: string) => ({ id, workspaceId: ws, name, createdBy: "mara", createdAt: now, updatedAt: now });
+  await db.insert(weddingHouseholds).values([house("wh-a", P1, "Quinlan household"), house("wh-b", P1, "Ferris household"), house("wh-c", P2, "Tolan household")]);
+  const guest = (id: string, ws: string, hh: string, firstName: string | null, lastName: string | null, extra: Partial<typeof weddingGuests.$inferInsert> = {}) =>
+    ({ id, workspaceId: ws, householdId: hh, firstName, lastName, createdAt: now, updatedAt: now, ...extra });
+  await db.insert(weddingGuests).values([
+    guest("wg-a1", P1, "wh-a", "Orla", "Quinlan"),
+    guest("wg-a2", P1, "wh-a", null, null, { plusOneOf: "wg-a1" }),
+    guest("wg-b1", P1, "wh-b", "Tadhg", "Ferris"),
+    guest("wg-c1", P2, "wh-c", "Ríona", "Tolan"),
+  ]);
+  // The couple make two links through the guard, as the app does.
+  const mint = (ws: string, hh: string, actor: string) => runWeddingWrite(db, actor, ws, (proven, tx) => mintReplyLinkWith(tx, proven, hh));
+  const a = await mint(P1, "wh-a", "finn");
+  const b = await mint(P1, "wh-b", "mara");
+  const c = await mint(P2, "wh-c", "aoife");
+  assert.ok(a.ok && b.ok && c.ok);
+  return { db, a: a.value, b: b.value, c: c.value };
+}
+
+const guestRow = async (db: Awaited<ReturnType<typeof seeded>>["db"], id: string) => (await db.select().from(weddingGuests).where(eq(weddingGuests.id, id)))[0]!;
+
+test("only the hash is stored, and the page shows one household with no money and no other names", async () => {
+  const { db, a } = await seeded();
+  const [row] = await db.select().from(weddingHouseholds).where(eq(weddingHouseholds.id, "wh-a"));
+  assert.equal(row!.replyTokenHash, hashShareToken(a));
+  assert.ok(!JSON.stringify(await db.select().from(weddingHouseholds)).includes(a), "the secret is never written");
+
+  const page = await readReplyPageWith(db, a);
+  assert.ok(page);
+  assert.deepEqual(page.couple, ["Mara", "Finn"]);
+  assert.equal(page.household.name, "Quinlan household");
+  assert.deepEqual(page.guests.map((g) => g.id), ["wg-a1", "wg-a2"]);
+  assert.equal(page.guests[1]!.guestOf, "Orla");
+  const html = JSON.stringify(page);
+  for (const other of ["Ferris", "Tadhg", "Tolan", "Ríona", "wg-b1", "wh-b"]) assert.ok(!html.includes(other), `${other} must not reach the page`);
+  for (const money of ["2450000", "1200000", "budget", "amount", "cents", "Marquee"]) assert.ok(!html.toLowerCase().includes(money.toLowerCase()), `${money} must not reach the page`);
+  assert.ok(!html.includes("@example.test"), "no contact details");
+});
+
+test("a forged link opens nothing and writes nothing", async () => {
+  const { db } = await seeded();
+  const forged = generateShareSecret();
+  assert.equal(await readReplyPageWith(db, forged), null);
+  assert.equal(await readReplyPageWith(db, "not a token"), null);
+  assert.equal(await readReplyPageWith(db, hashShareToken(forged)), null, "a stored hash is not a credential");
+  const sent = await submitReplyWith(db, open, "1.1.1.1", forged, { answers: [{ guestId: "wg-a1", rsvp: "attending" }] });
+  assert.equal(sent.ok, false);
+  assert.equal(sent.ok ? null : sent.reason, "not-found");
+  assert.equal((await guestRow(db, "wg-a1")).rsvp, "awaiting");
+});
+
+test("a turned-off link and a replaced link open nothing", async () => {
+  const { db, a, b } = await seeded();
+  const off = await runWeddingWrite(db, "mara", P1, (ws, tx) => turnOffReplyLinkWith(tx, ws, "wh-a"));
+  assert.ok(off.ok);
+  assert.equal(await readReplyPageWith(db, a), null);
+  const sent = await submitReplyWith(db, open, "1.1.1.1", a, { answers: [{ guestId: "wg-a1", rsvp: "attending" }] });
+  assert.equal(sent.ok ? null : sent.reason, "not-found");
+  assert.equal((await guestRow(db, "wg-a1")).rsvp, "awaiting");
+
+  const fresh = await runWeddingWrite(db, "mara", P1, (ws, tx) => mintReplyLinkWith(tx, ws, "wh-b"));
+  assert.ok(fresh.ok);
+  assert.equal(await readReplyPageWith(db, b), null, "the old link stops working");
+  assert.ok(await readReplyPageWith(db, fresh.value));
+});
+
+test("a stranger can't make or turn off a link for someone else's household", async () => {
+  const { db, a } = await seeded();
+  const made = await runWeddingWrite(db, "aoife", P1, (ws, tx) => mintReplyLinkWith(tx, ws, "wh-a"));
+  assert.equal(made.ok, false);
+  // Aoife's own wedding, Mara's household id: matches nothing.
+  const crossed = await runWeddingWrite(db, "aoife", P2, (ws, tx) => mintReplyLinkWith(tx, ws, "wh-a"));
+  assert.equal(crossed.ok ? null : crossed.reason, "not-found");
+  await runWeddingWrite(db, "aoife", P2, (ws, tx) => turnOffReplyLinkWith(tx, ws, "wh-a"));
+  assert.ok(await readReplyPageWith(db, a), "Mara's link still opens");
+});
+
+test("a link changes only its household, and another household's ids refuse the whole reply", async () => {
+  const { db, a } = await seeded();
+  for (const foreign of ["wg-b1", "wg-c1"]) {
+    const sent = await submitReplyWith(db, open, "1.1.1.1", a, { answers: [{ guestId: "wg-a1", rsvp: "attending" }, { guestId: foreign, rsvp: "not_attending" }] });
+    assert.equal(sent.ok ? null : sent.reason, "invalid");
+  }
+  assert.equal((await guestRow(db, "wg-a1")).rsvp, "awaiting", "nothing from the refused reply was kept");
+  assert.equal((await guestRow(db, "wg-b1")).rsvp, "awaiting");
+  assert.equal((await guestRow(db, "wg-c1")).rsvp, "awaiting");
+
+  const sent = await submitReplyWith(db, open, "1.1.1.1", a, {
+    answers: [
+      { guestId: "wg-a1", rsvp: "attending", meal: "vegetarian", dietary: "  No nuts  " },
+      { guestId: "wg-a2", rsvp: "attending", name: "Ciarán Moss" },
+    ],
+    note: "See you there.",
+  });
+  assert.deepEqual(sent, { ok: true, changed: true });
+  const orla = await guestRow(db, "wg-a1");
+  assert.equal(orla.rsvp, "attending");
+  assert.equal(orla.meal, "vegetarian");
+  assert.equal(orla.dietary, "No nuts");
+  const plusOne = await guestRow(db, "wg-a2");
+  assert.equal(plusOne.firstName, "Ciarán");
+  assert.equal(plusOne.lastName, "Moss");
+  const [house] = await db.select().from(weddingHouseholds).where(eq(weddingHouseholds.id, "wh-a"));
+  assert.equal(house!.replyVia, "link");
+  assert.equal(house!.replyNote, "See you there.");
+  assert.equal(house!.invitation, "sent");
+  assert.ok(house!.repliedAt);
+  assert.equal((await guestRow(db, "wg-b1")).rsvp, "awaiting", "the other household is untouched");
+});
+
+test("sending the same reply twice changes nothing the second time", async () => {
+  const { db, a } = await seeded();
+  const reply = { answers: [{ guestId: "wg-a1", rsvp: "not_attending" as const }, { guestId: "wg-a2", rsvp: "not_attending" as const }] };
+  assert.deepEqual(await submitReplyWith(db, open, "1.1.1.1", a, reply), { ok: true, changed: true });
+  const [first] = await db.select().from(weddingHouseholds).where(eq(weddingHouseholds.id, "wh-a"));
+  await db.update(weddingHouseholds).set({ repliedAt: 1 }).where(eq(weddingHouseholds.id, "wh-a"));
+  assert.deepEqual(await submitReplyWith(db, open, "1.1.1.1", a, reply), { ok: true, changed: false });
+  const [second] = await db.select().from(weddingHouseholds).where(eq(weddingHouseholds.id, "wh-a"));
+  assert.ok(first!.repliedAt);
+  assert.equal(second!.repliedAt, 1, "an unchanged reply writes nothing");
+  const dup = await submitReplyWith(db, open, "1.1.1.1", a, { answers: [{ guestId: "wg-a1", rsvp: "attending" }, { guestId: "wg-a1", rsvp: "not_attending" }] });
+  assert.equal(dup.ok ? null : dup.reason, "invalid");
+});
+
+test("the limiter runs first, per address and per link", async () => {
+  const { db, a } = await seeded();
+  const seen: string[] = [];
+  const shut: ReplyLimiter = async (bucket, key) => { seen.push(`${bucket}:${key.split(":")[0]}`); return !key.startsWith("link:"); };
+  const sent = await submitReplyWith(db, shut, "1.1.1.1", a, { answers: [{ guestId: "wg-a1", rsvp: "attending" }] });
+  assert.equal(sent.ok ? null : sent.reason, "limit");
+  assert.deepEqual(seen, ["send:ip", "send:link"]);
+  assert.equal((await guestRow(db, "wg-a1")).rsvp, "awaiting");
+});
+
+test("meals are ignored while the couple hasn't turned them on, and an archived wedding closes its links", async () => {
+  const { db, c } = await seeded();
+  const sent = await submitReplyWith(db, open, "1.1.1.1", c, { answers: [{ guestId: "wg-c1", rsvp: "attending", meal: "vegan" }] });
+  assert.deepEqual(sent, { ok: true, changed: true });
+  assert.equal((await guestRow(db, "wg-c1")).meal, "not_provided");
+  await db.update(workspaces).set({ archivedAt: new Date() }).where(eq(workspaces.id, P2));
+  assert.equal(await readReplyPageWith(db, c), null);
+});

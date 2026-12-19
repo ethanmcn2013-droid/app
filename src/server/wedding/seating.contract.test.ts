@@ -1,0 +1,123 @@
+import assert from "node:assert/strict";
+import { after, test } from "node:test";
+import { freshFileDb } from "../db/memory-test-db";
+import { users, weddingGuests, weddingHouseholds, workspaceMembers, workspaces } from "../db/schema";
+import { readSeatingWith, saveSeatingWith } from "./seating";
+import { readWeddingPartnersWith } from "./settings";
+import { runWeddingWrite } from "./write-guard";
+import { brokenRules, coupleSeatId, type SavedPlan, type SeatRule } from "@/lib/wedding/seating";
+
+/**
+ * Contract: the seating plan saves and reads back whole, in order, through
+ * the guard; only this wedding's guests and members can be seated; and a
+ * wedding of 150 dinner guests saves, reads and checks its rules quickly.
+ *
+ * Run with: node --import tsx --import ./src/test/register-server-only.mjs --test src/server/wedding/seating.contract.test.ts
+ */
+
+const P1 = "p-0000000000000000000021";
+const P2 = "p-0000000000000000000022";
+const now = Math.floor(Date.now() / 1000);
+
+async function seeded(guestCount: number) {
+  const local = await freshFileDb();
+  after(() => local.cleanup());
+  const { db } = local;
+  await db.insert(users).values([
+    { id: "mara", clerkId: "mara", handle: "mara", name: "Mara Byrne", email: "mara@example.test", initials: "MB", color: "fixture" },
+    { id: "finn", clerkId: "finn", handle: "finn", name: "Finn Doyle", email: "finn@example.test", initials: "FD", color: "fixture" },
+    { id: "aoife", clerkId: "aoife", handle: "aoife", name: "Aoife Kelly", email: "aoife@example.test", initials: "AK", color: "fixture" },
+  ]);
+  await db.insert(workspaces).values([
+    { id: P1, slug: "mara-finn", name: "Mara & Finn", ownerUserId: "mara", activeDomain: "wedding" },
+    { id: P2, slug: "aoife", name: "Aoife’s wedding", ownerUserId: "aoife", activeDomain: "wedding" },
+  ]);
+  await db.insert(workspaceMembers).values([
+    { workspaceId: P1, userId: "mara", role: "owner" },
+    { workspaceId: P1, userId: "finn", role: "member" },
+    { workspaceId: P2, userId: "aoife", role: "owner" },
+  ]);
+  const households = Array.from({ length: Math.ceil(guestCount / 3) }, (_, i) => ({ id: `wh-${i}`, workspaceId: P1, name: `Household ${i}`, createdBy: "mara", createdAt: now, updatedAt: now }));
+  await db.insert(weddingHouseholds).values([...households, { id: "wh-other", workspaceId: P2, name: "Tolan household", createdBy: "aoife", createdAt: now, updatedAt: now }]);
+  const guests = Array.from({ length: guestCount }, (_, i) => ({ id: `wg-${i}`, workspaceId: P1, householdId: `wh-${Math.floor(i / 3)}`, firstName: `Guest${i}`, lastName: "Invented", rsvp: "attending", createdAt: now, updatedAt: now }));
+  for (let i = 0; i < guests.length; i += 100) await db.insert(weddingGuests).values(guests.slice(i, i + 100));
+  await db.insert(weddingGuests).values({ id: "wg-other", workspaceId: P2, householdId: "wh-other", firstName: "Ríona", lastName: "Tolan", createdAt: now, updatedAt: now });
+  return { db, guestIds: guests.map((g) => g.id) };
+}
+
+function planFor(guestIds: readonly string[], perTable: number, rules: readonly SeatRule[] = []): SavedPlan {
+  const people = [coupleSeatId("mara"), coupleSeatId("finn"), ...guestIds];
+  const count = Math.ceil(people.length / perTable);
+  const tables = Array.from({ length: count }, (_, i) => ({
+    id: `t${i + 1}`, number: i + 1, name: i === 0 ? "Top table" : `Table ${i + 1}`, shape: i === 0 ? "long" as const : "round" as const,
+    places: perTable, x: (i % 5 + 0.5) / 5, y: (Math.floor(i / 5) + 0.5) / Math.ceil(count / 5), oneSide: i === 0,
+  }));
+  const at: Record<string, string[]> = {};
+  tables.forEach((t, i) => { at[t.id] = people.slice(i * perTable, (i + 1) * perTable); });
+  return { tables, at, rules };
+}
+
+const save = (db: Awaited<ReturnType<typeof seeded>>["db"], actor: string, project: string, plan: SavedPlan) =>
+  runWeddingWrite(db, actor, project, async (ws, tx) => {
+    const partners = await readWeddingPartnersWith(tx, ws);
+    return saveSeatingWith(tx, { workspaceId: ws, memberIds: new Set(partners.map((p) => p.id)) }, plan);
+  });
+
+test("a plan saves and reads back whole, in order, and a second save replaces it", async () => {
+  const { db, guestIds } = await seeded(12);
+  const rules: SeatRule[] = [{ id: "r1", kind: "apart", a: "wg-0", b: "wg-5" }, { id: "r2", kind: "together", a: "wg-1", b: "wg-11" }];
+  const plan = planFor(guestIds, 7, rules);
+  const saved = await save(db, "finn", P1, plan);
+  assert.deepEqual(saved, { ok: true, value: { tables: 2, seats: 14, rules: 2 } });
+  const read = await readSeatingWith(db, P1);
+  assert.deepEqual(read.tables.map((t) => t.id), ["t1", "t2"]);
+  assert.deepEqual(read.at, plan.at, "every seat, in order around its table");
+  assert.equal(read.tables[0]!.oneSide, true);
+  assert.deepEqual(read.rules.map((r) => [r.kind, r.a, r.b]), [["apart", "wg-0", "wg-5"], ["together", "wg-1", "wg-11"]]);
+
+  const smaller = planFor(guestIds.slice(0, 4), 10);
+  assert.ok((await save(db, "mara", P1, smaller)).ok);
+  const again = await readSeatingWith(db, P1);
+  assert.equal(again.tables.length, 1);
+  assert.equal(again.rules.length, 0);
+  assert.deepEqual(await readSeatingWith(db, P2), { tables: [], at: {}, rules: [] }, "another wedding is untouched");
+});
+
+test("only this wedding's guests and members can be seated, and a stranger can't save", async () => {
+  const { db, guestIds } = await seeded(6);
+  const foreign = planFor([...guestIds, "wg-other"], 10);
+  const refused = await save(db, "mara", P1, foreign);
+  assert.equal(refused.ok ? null : refused.reason, "invalid");
+  const notMember = planFor(guestIds, 10);
+  (notMember.at as Record<string, string[]>).t1![0] = coupleSeatId("aoife");
+  assert.equal((await save(db, "mara", P1, notMember)).ok, false);
+  const twice = planFor(guestIds, 10);
+  (twice.at as Record<string, string[]>).t1!.push("wg-0");
+  assert.equal((await save(db, "mara", P1, twice)).ok, false, "someone seated twice is refused");
+  assert.equal((await save(db, "aoife", P1, planFor(guestIds, 10))).ok, false, "a stranger can't save");
+  assert.equal((await save(db, "mara", P1, planFor(guestIds, 10, [{ id: "x", kind: "apart", a: "wg-0", b: "wg-other" }]))).ok, false, "a rule naming another wedding's guest is refused");
+  assert.equal((await readSeatingWith(db, P1)).tables.length, 0, "nothing from a refused save was kept");
+});
+
+test("150 dinner guests: save, read and the rule check stay quick", async () => {
+  const { db, guestIds } = await seeded(150);
+  const rules: SeatRule[] = Array.from({ length: 75 }, (_, i) => ({ id: `r${i}`, kind: i % 2 ? "together" : "apart", a: guestIds[i]!, b: guestIds[149 - i]! }));
+  const plan = planFor(guestIds, 10, rules);
+  assert.equal(plan.tables.length, 16);
+  let started = performance.now();
+  const saved = await save(db, "mara", P1, plan);
+  const saveMs = performance.now() - started;
+  assert.deepEqual(saved, { ok: true, value: { tables: 16, seats: 152, rules: 75 } });
+  started = performance.now();
+  const read = await readSeatingWith(db, P1);
+  const readMs = performance.now() - started;
+  assert.equal(Object.values(read.at).flat().length, 152);
+  started = performance.now();
+  const seats = new Map(Object.entries(read.at).flatMap(([t, ids]) => ids.map((id) => [id, t] as const)));
+  for (let i = 0; i < 100; i++) brokenRules(read.rules, seats);
+  const checkMs = (performance.now() - started) / 100;
+  console.log(`150 guests: save ${saveMs.toFixed(0)} ms, read ${readMs.toFixed(0)} ms, rule check ${checkMs.toFixed(3)} ms`);
+  assert.ok(saveMs < 2000, `save took ${saveMs} ms`);
+  assert.ok(readMs < 1000, `read took ${readMs} ms`);
+  assert.ok(checkMs < 5, `rule check took ${checkMs} ms`);
+});

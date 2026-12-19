@@ -1,9 +1,10 @@
 "use client";
+import { useMoneyView } from "./wedding-context";
 
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { daysBetween, eur, type PartnerId } from "@/lib/wedding/suite-demo";
+import { daysBetween, type PartnerId } from "@/lib/wedding/suite-demo";
 import {
-  PaidTick, arrivedTotal, countWord, dayWords, dueList, focusSoon, inHand, isOwnMoney, monthLabel, owedList, paidLine, paidList, paidTotal, partnerName, possessive, relativeDay, sameToAndAmount, totals,
+  PaidTick, parseAmount, arrivedTotal, countWord, dayWords, dueList, focusSoon, inHand, isOwnMoney, monthLabel, owedList, paidLine, paidList, paidTotal, possessive, relativeDay, sameToAndAmount, totals,
   type Due, type MoneyData,
 } from "./money-model";
 import { PartnerAvatar } from "./suite-ui";
@@ -20,7 +21,8 @@ const HOLD_MOST_MS = 8000;
 
 /** Under Payments the money in hand only speaks up when it will not stretch. */
 function ShortNote({ data, today }: { data: MoneyData; today: string }) {
-  const hand = inHand(data, today);
+  const { eur } = useMoneyView();
+  const hand = inHand(eur, data, today);
   if (!hand || hand.covered) return null;
   return <p className={`${ui.note} ${ui.noteWarn} ${m.noteGap}`}><span>{hand.text}</span></p>;
 }
@@ -36,6 +38,7 @@ function PayRow({
   onOpen: (costId: string) => void;
   action?: ReactNode;
 }) {
+  const { eur, partnerName } = useMoneyView();
   const { payment, cost } = due;
   const late = !payment.paid && payment.due < today;
   const rel = payment.paid ? null : relativeDay(today, payment.due);
@@ -76,6 +79,7 @@ export function PaymentsTab({
   onNotPaid: (costId: string, paymentId: string) => void;
   onOpen: (costId: string) => void;
 }) {
+  const { eur } = useMoneyView();
   /** Payments just marked as paid that have not moved to the Paid list yet. */
   const [held, setHeld] = useState<readonly string[]>([]);
   /** The payment that has just moved, so its row can settle into Paid. */
@@ -155,7 +159,7 @@ export function PaymentsTab({
   const paid = paidList(data.costs).filter((d) => !isHeld(d));
   const t = totals(data);
   /** How far the paying has got. It changes in place, with a brief highlight, the moment a payment is marked here. */
-  const progress = t.paid + t.bookedLeft > 0 ? paidLine(data) : null;
+  const progress = t.paid + t.bookedLeft > 0 ? paidLine(eur, data) : null;
   /** The line is lit only when it changes while it is on show, never just for opening the tab. */
   const progressText = progress?.text ?? null;
   const [seenProgress, setSeenProgress] = useState(progressText);
@@ -300,18 +304,40 @@ export function PaymentsTab({
 
 const lowerFirst = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
 
+/** Adds who's paying: a name and what they promised. */
+function AddSource({ onAdd }: { onAdd?: (name: string, promised: number) => void }) {
+  const [name, setName] = useState("");
+  const [amount, setAmount] = useState("");
+  if (!onAdd) return null;
+  const value = parseAmount(amount);
+  const ready = name.trim().length > 0 && value > 0;
+  return (
+    <form className={m.addSource} onSubmit={(event) => { event.preventDefault(); if (!ready) return; onAdd(name.trim(), value); setName(""); setAmount(""); }}>
+      <label className={ui.field}>Who
+        <input className={ui.input} data-money-focus="add-source" value={name} onChange={(event) => setName(event.target.value)} placeholder="Aoife’s parents" autoComplete="off" />
+      </label>
+      <label className={ui.field}>Promised
+        <input className={ui.input} inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="2,000" autoComplete="off" />
+      </label>
+      <button type="submit" className={ui.btnPrimary} disabled={!ready}>Add</button>
+    </form>
+  );
+}
+
 export function WhoTab({
-  data, today, onArrived, onOnePage,
-}: { data: MoneyData; today: string; onArrived: (sourceId: string) => void; onOnePage: () => void }) {
+  data, today, onArrived, onOnePage, onAdd,
+}: { data: MoneyData; today: string; onArrived: (sourceId: string) => void; onOnePage: () => void; onAdd?: (name: string, promised: number) => void }) {
+  const { eur } = useMoneyView();
   const promised = data.sources.reduce((total, s) => total + s.promised, 0);
   const arrived = arrivedTotal(data);
-  const hand = inHand(data, today);
+  const hand = inHand(eur, data, today);
 
   if (!data.sources.length) {
     return (
       <div className={m.empty}>
         <p className={m.emptyTitle}>Nobody else is listed</p>
         <p className={m.quiet}>This tab is for money from savings, parents or anyone else helping. If you’re paying for everything yourselves, you can ignore it.</p>
+        <AddSource onAdd={onAdd} />
       </div>
     );
   }
@@ -365,6 +391,7 @@ export function WhoTab({
         </tfoot>
       </table>
       <p className={m.tableAbout}>Arrived means the money is in your account.</p>
+      <AddSource onAdd={onAdd} />
 
       {gap > 0 ? <p className={`${ui.note} ${m.noteGap}`}><span>What’s promised is <strong>{eur(gap)} less</strong> than your budget of {eur(data.budget ?? 0)}.</span></p> : null}
       {gap < 0 ? <p className={`${ui.note} ${m.noteGap}`}><span>What’s promised is {eur(-gap)} more than your budget of {eur(data.budget ?? 0)}.</span></p> : null}

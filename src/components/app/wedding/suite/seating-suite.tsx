@@ -3,17 +3,21 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { ShellIcon } from "@/components/shell/shell-icons";
 import type { Household } from "@/lib/wedding/guests";
-import { GUESTS_SAMPLE, dinnerCount, type DinnerCount, type SeatTable } from "@/lib/wedding/suite-demo";
+import { SEATING_SAMPLE, dinnerCount, type DinnerCount, type SeatTable } from "@/lib/wedding/suite-demo";
+import { coupleSeatId, ruleFor, type SavedPlan, type SeatRule } from "@/lib/wedding/seating";
+import { saveSeatingAction } from "@/server/actions/wedding-guests";
+import { useCoupleNames, useWedding } from "./wedding-context";
 import { useSeatDrag, type DragInfo, type DropResult } from "./seating-drag";
 import {
-  brokenPairs, buildPeople, coupleNames, freePlaces, guestCount, guestsOnly, isOneSide, listNames, movePeople, occupants, peopleCount, railHouseholds, samplePlan, seatMap,
-  setUpPlan, signDate, tableInSentence, undoMove,
+  SAMPLE_RULES, brokenPairs, buildPeople, freePlaces, guestCount, guestsOnly, isOneSide, listNames, matches, movePeople, occupants, peopleCount, railHouseholds, samplePlan, seatMap,
+  setUpPlan, signDate, splitPairs, tableInSentence, undoMove,
+  type Person,
   type MoveRecord, type Plan, type PlanTable,
 } from "./seating-model";
 import { ListView, Rail, TablePanel, focusSoon, householdButton, panelCloseButton, panelHeading, panelRow, railToggle, tableButton, type Ask, type SeatingApi } from "./seating-parts";
 import { Room } from "./seating-room";
 import { ShareDialog, type Copy } from "./seating-share";
-import { SuiteHead, SuitePage, SuiteTabs, TabPanel, clearConfirmation, useUndo } from "./suite-ui";
+import { SuiteDialog, SuiteHead, SuitePage, SuiteTabs, TabPanel, clearConfirmation, showProblem, useUndo } from "./suite-ui";
 import ui from "./suite.module.css";
 import s from "./seating.module.css";
 
@@ -24,7 +28,17 @@ import s from "./seating.module.css";
  * A sample: the plan lives in this component and nothing is stored.
  */
 
-export type SeatingSuiteProps = Readonly<{ projectName: string; weddingDate: string | null; today: string; households: readonly Household[] }>;
+export type SeatingSuiteProps = Readonly<{ projectName: string; weddingDate: string | null; today: string; households: readonly Household[]; saved?: SavedPlan | null }>;
+
+/** A saved plan, with anyone who has since left the list (or isn't coming to dinner) let go. */
+function hydrate(saved: SavedPlan, people: Map<string, Person>): Plan {
+  const at: Record<string, string[]> = {};
+  for (const table of saved.tables) at[table.id] = (saved.at[table.id] ?? []).filter((id) => people.has(id));
+  return { tables: saved.tables, at };
+}
+
+/** How long the screen waits after a change before it saves the plan. */
+const SAVE_AFTER_MS = 450;
 
 type Stage = "sample" | "first" | "own";
 type View = "room" | "list";
@@ -72,11 +86,30 @@ function useFootLine(active: boolean, slot: RefObject<HTMLDivElement | null>) {
   }, [active, slot]);
 }
 
-export function SeatingSuite({ projectName, weddingDate, today, households }: SeatingSuiteProps) {
-  const people = useMemo(() => buildPeople(households), [households]);
+export function SeatingSuite({ projectName, weddingDate, today, households, saved = null }: SeatingSuiteProps) {
+  const { sample, projectId, PARTNERS, PARTNER_IDS } = useWedding();
+  const couple = useMemo(() => (sample ? SEATING_SAMPLE.couple : PARTNER_IDS.map((id) => ({ id: coupleSeatId(id), firstName: PARTNERS[id]?.name ?? "You" }))), [sample, PARTNERS, PARTNER_IDS]);
+  const people = useMemo(() => buildPeople(households, couple), [households, couple]);
   const guests = useMemo(() => guestsOnly(people), [people]);
-  const [stage, setStage] = useState<Stage>("sample");
-  const [plan, setPlan] = useState<Plan>(() => samplePlan(people));
+  const [stage, setStage] = useState<Stage>(sample ? "sample" : saved?.tables.length ? "own" : "first");
+  const [plan, setPlan] = useState<Plan>(() => (sample ? samplePlan(people) : saved ? hydrate(saved, people) : { tables: [], at: {} }));
+  const [rules, setRules] = useState<readonly SeatRule[]>(() => (sample ? SAMPLE_RULES : (saved?.rules ?? []).filter((rule) => people.has(rule.a) && people.has(rule.b))));
+  const [rulePick, setRulePick] = useState<Readonly<{ personId: string; kind: SeatRule["kind"] }> | null>(null);
+  // Every change saves the whole plan a moment later; an Undo is a change too.
+  const firstSave = useRef(true);
+  useEffect(() => {
+    if (sample || !projectId || stage !== "own") return;
+    if (firstSave.current) { firstSave.current = false; return; }
+    // A name being typed can be blank for a moment; the table gets its number back on blur, and that saves.
+    if (plan.tables.some((t) => !t.name.trim())) return;
+    const timer = window.setTimeout(() => {
+      void saveSeatingAction(projectId, { tables: plan.tables, at: plan.at, rules }).then(
+        (result) => { if (!result.ok) showProblem(result.message); },
+        () => showProblem("The plan didn’t save. Check your connection; your next change will try again."),
+      );
+    }, SAVE_AFTER_MS);
+    return () => window.clearTimeout(timer);
+  }, [plan, rules, sample, projectId, stage]);
   const [chosenView, setChosenView] = useState<View>("room");
   const [selected, setSelectedId] = useState<string | null>(null);
   // On a smaller laptop the rail folds to a strip while a table is open. The couple can bring it back; it folds again with the next table.
@@ -118,7 +151,8 @@ export function SeatingSuite({ projectName, weddingDate, today, households }: Se
   };
 
   const seats = useMemo(() => seatMap(plan), [plan]);
-  const broken = useMemo(() => brokenPairs(plan, people), [plan, people]);
+  const broken = useMemo(() => brokenPairs(plan, people, rules), [plan, people, rules]);
+  const split = useMemo(() => splitPairs(plan, people, rules), [plan, people, rules]);
   const rail = useMemo(() => railHouseholds(households, people, seats), [households, people, seats]);
   // One count of dinner, shared with Guests and Money. Seating adds only who has a place.
   const dinner = useMemo(() => dinnerCount(households), [households]);
@@ -228,13 +262,37 @@ export function SeatingSuite({ projectName, weddingDate, today, households }: Se
   const { drag, begin, wasDrag, ghost } = useSeatDrag(onDrop);
 
   const api: SeatingApi = {
-    plan, people, drag, begin, wasDrag, ask, answerAsk, landed, query, broken, selected,
+    plan, people, drag, begin, wasDrag, ask, answerAsk, landed, query, broken, split, rules, selected,
+    pickRule: (personId, kind) => setRulePick({ personId, kind }),
+    removeRule: (rule) => {
+      const a = people.get(rule.a)?.first ?? "They", b = people.get(rule.b)?.first ?? "them";
+      setRules((list) => list.filter((r) => r.id !== rule.id));
+      const message = rule.kind === "together" ? `${a} and ${b} no longer need to sit together` : `${a} and ${b} no longer need to be kept apart`;
+      setLive(`${message}.`);
+      done(message, () => setRules((list) => [...list, rule]));
+    },
     move: (ids, label, to, fromTable, addPlaces = 0) => commit(ids, label, to, fromTable, addPlaces),
     select: setSelected,
   };
 
   const editTable = (id: string, patch: Partial<PlanTable>) =>
     setPlan((current) => ({ ...current, tables: current.tables.map((t) => (t.id === id ? { ...t, ...patch } : t)) }));
+
+  /** A new round table at the foot of the room, the size most tables already are. Drag it where it goes. */
+  const addTable = () => {
+    const number = Math.max(0, ...plan.tables.map((t) => t.number)) + 1;
+    const sizes = plan.tables.filter((t) => !isOneSide(t)).map((t) => t.places);
+    const places = sizes.sort((a, b) => sizes.filter((n) => n === b).length - sizes.filter((n) => n === a).length)[0] ?? 8;
+    const id = `t${number}-${Date.now().toString(36)}`;
+    const table: PlanTable = { id, number, name: `Table ${number}`, shape: "round", places, x: 0.5, y: 0.94 };
+    const before = plan;
+    setPlan({ tables: [...plan.tables, table], at: { ...plan.at, [id]: [] } });
+    setSelected(id);
+    const message = `Table ${number} added`;
+    setLive(`${message}, with ${places} places.`);
+    done(message, () => { setPlan(before); setSelected(null); focusSoon(() => shareButton.current); }, `${places} places. Drag it where it goes in the room.`);
+    focusSoon(() => panelHeading() ?? tableButton(id));
+  };
 
   const removeTable = (table: PlanTable) => {
     const before = plan;
@@ -340,7 +398,28 @@ export function SeatingSuite({ projectName, weddingDate, today, households }: Se
     });
   };
 
+  /** Adds a rule and says at once if the plan already breaks it. The couple decide; nothing is moved for them. */
+  const addRule = (personId: string, otherId: string, kind: SeatRule["kind"]) => {
+    const a = people.get(personId), b = people.get(otherId);
+    setRulePick(null);
+    if (!a || !b) return;
+    const existing = ruleFor(rules, personId, otherId);
+    const rule: SeatRule = { id: `rule-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`, kind, a: personId, b: otherId };
+    setRules((list) => [...list.filter((r) => r !== existing), rule]);
+    const ta = seats.get(personId), tb = seats.get(otherId);
+    const tableA = plan.tables.find((t) => t.id === ta), tableB = plan.tables.find((t) => t.id === tb);
+    const message = kind === "together" ? `${a.first} and ${b.first} will sit together` : `${a.first} and ${b.first} will be kept apart`;
+    const warning = kind === "apart" && tableA && ta === tb ? `They are both at ${tableA.name} now. Move one of them, or leave it: it is your call.`
+      : kind === "together" && tableA && tableB && ta !== tb ? `${a.first} is at ${tableA.name} and ${b.first} at ${tableB.name}. Move one of them to sit together.`
+      : existing && existing.kind !== kind ? `This replaces the rule to ${existing.kind === "together" ? "seat them together" : "keep them apart"}.`
+      : undefined;
+    setLive(`${message}.${warning ? ` ${warning}` : ""}`);
+    done(message, () => setRules((list) => [...list.filter((r) => r.id !== rule.id), ...(existing ? [existing] : [])]), warning);
+    focusSoon(() => panelHeading() ?? shareButton.current);
+  };
+
   const leaveFirstVisit = (next: Plan | null) => {
+    if (!next && !sample) return;
     setPlan(next ?? samplePlan(people));
     setStage(next ? "own" : "sample");
     setChosenView("room");
@@ -354,7 +433,7 @@ export function SeatingSuite({ projectName, weddingDate, today, households }: Se
   if (stage === "first") {
     return (
       <SuitePage>
-        <FirstVisit dinner={dinner} projectName={projectName} onSetUp={leaveFirstVisit} onLeave={() => leaveFirstVisit(null)} />
+        <FirstVisit dinner={dinner} projectName={projectName} coupleIds={couple.map((c) => c.id)} onSetUp={leaveFirstVisit} onLeave={sample ? () => leaveFirstVisit(null) : null} />
       </SuitePage>
     );
   }
@@ -440,8 +519,8 @@ export function SeatingSuite({ projectName, weddingDate, today, households }: Se
           today={today}
           headline={headline}
           basis={basis}
-          sample
-          actions={<button ref={shareButton} type="button" className={`${ui.btnPrimary} ${s.shareBtn}`} data-share-open data-ready={finished} onClick={(event) => openShare(null, event.currentTarget)}>Share the plan</button>}
+          sample={sample}
+          actions={<button ref={shareButton} type="button" className={`${ui.btnPrimary} ${s.shareBtn}`} data-share-open data-ready={finished} onClick={(event) => openShare(null, event.currentTarget)}>Finish and share</button>}
         />
       </div>
       {finished ? <PlanCard projectName={projectName} weddingDate={weddingDate} onPrint={(from) => openShare("sign", from)} /> : null}
@@ -465,11 +544,28 @@ export function SeatingSuite({ projectName, weddingDate, today, households }: Se
         </>
       )}
 
-      <p className={`${ui.stateSwitch} ${s.pageEnd}`}>
-        {stage === "sample"
-          ? <button type="button" className={ui.linkBtn} onClick={() => { setStage("first"); setSelected(null); setAsk(null); }}>See the first visit</button>
-          : <button type="button" className={ui.linkBtn} onClick={() => leaveFirstVisit(null)}>Back to the sample</button>}
+      <p className={s.pageEnd}>
+        <button type="button" className={ui.btn} onClick={addTable} disabled={plan.tables.length >= 80}>Add a table</button>
       </p>
+      {sample ? (
+        <p className={`${ui.stateSwitch} ${s.pageEnd}`} data-state-switch="">
+          {stage === "sample"
+            ? <button type="button" className={ui.linkBtn} onClick={() => { setStage("first"); setSelected(null); setAsk(null); }}>See the first visit</button>
+            : <button type="button" className={ui.linkBtn} onClick={() => leaveFirstVisit(null)}>Back to the sample</button>}
+        </p>
+      ) : null}
+      {rulePick ? (
+        <RulePicker
+          person={people.get(rulePick.personId) ?? null}
+          kind={rulePick.kind}
+          people={guests}
+          seats={seats}
+          plan={plan}
+          rules={rules}
+          onPick={(otherId) => addRule(rulePick.personId, otherId, rulePick.kind)}
+          onClose={() => { setRulePick(null); focusSoon(() => panelHeading() ?? shareButton.current); }}
+        />
+      ) : null}
 
       <p className={ui.srOnly} aria-live="polite">{live}</p>
       {ghost}
@@ -481,6 +577,8 @@ export function SeatingSuite({ projectName, weddingDate, today, households }: Se
         plan={plan}
         people={people}
         broken={broken}
+        split={split}
+        rules={rules}
         dinner={dinner}
         projectName={projectName}
         weddingDate={weddingDate}
@@ -509,7 +607,7 @@ function PlanCard({ projectName, weddingDate, onPrint }: {
   weddingDate: string | null;
   onPrint: (from: HTMLElement) => void;
 }) {
-  const couple = coupleNames(projectName) ?? ["Mara", "Finn"];
+  const couple = useCoupleNames(projectName);
   const date = signDate(weddingDate);
   return (
     <section className={`${s.paper} ${s.planCard} ${s.settle}`} data-plan-card aria-label="The finished table plan">
@@ -615,23 +713,23 @@ function Sketch({ plan, caption }: { plan: Plan; caption: string }) {
   );
 }
 
-function FirstVisit({ dinner, projectName, onSetUp, onLeave }: { dinner: DinnerCount; projectName: string; onSetUp: (plan: Plan) => void; onLeave: () => void }) {
+function FirstVisit({ dinner, projectName, coupleIds, onSetUp, onLeave }: { dinner: DinnerCount; projectName: string; coupleIds: readonly string[]; onSetUp: (plan: Plan) => void; onLeave: (() => void) | null }) {
   const [each, setEach] = useState(8);
   const [chosenCount, setChosenCount] = useState<number | null>(null);
   const [shape, setShape] = useState<SeatTable["shape"]>("round");
   const [topTable, setTopTable] = useState(true);
   // The same sum Guests shows: every guest who might come, plus the couple, against what the venue seats.
   const everyone = dinner.places;
-  const venue = GUESTS_SAMPLE.dinnerPlaces;
+  const venue = useWedding().GUESTS_SAMPLE.dinnerPlaces;
   const suggested = Math.max(1, Math.ceil(everyone / each));
   const count = chosenCount ?? suggested;
   const places = count * each;
   const short = everyone - places;
-  const over = places - venue;
+  const over = venue === null ? 0 : places - venue;
   const tablesOf = `${count} ${count === 1 ? "table" : "tables"} of ${each} is ${places} places.`;
-  const sketch = useMemo(() => setUpPlan(count, each, shape, topTable), [count, each, shape, topTable]);
+  const sketch = useMemo(() => setUpPlan(count, each, shape, topTable, coupleIds), [count, each, shape, topTable, coupleIds]);
   // The same names the guest sign prints.
-  const couple = coupleNames(projectName) ?? ["Mara", "Finn"];
+  const couple = useCoupleNames(projectName);
   return (
     <div className={ui.first}>
       <p className={ui.firstEyebrow}>For {couple[0]} and {couple[1]}’s wedding</p>
@@ -663,7 +761,7 @@ function FirstVisit({ dinner, projectName, onSetUp, onLeave }: { dinner: DinnerC
         </div>
         {/* The sum, said once: who there may be to seat, then what these tables come to. */}
         <p className={s.firstSum} data-warn={short > 0 || over > 0} aria-live="polite">
-          <span>{dinner.atMost} {dinner.atMost === 1 ? "guest" : "guests"} at most, plus the two of you, is {everyone}. The venue seats {venue}.</span>{" "}
+          <span>{dinner.atMost} {dinner.atMost === 1 ? "guest" : "guests"} at most, plus the two of you, is {everyone}.{venue === null ? "" : ` The venue seats ${venue}.`}</span>{" "}
           {short > 0
             ? `${tablesOf} That is ${short} fewer than the ${everyone} you may need. You can add tables later.`
             : over > 0
@@ -676,9 +774,59 @@ function FirstVisit({ dinner, projectName, onSetUp, onLeave }: { dinner: DinnerC
         <button type="button" className={ui.btnPrimary} onClick={() => onSetUp(sketch)}>Set up tables</button>
         <p className={s.firstNext}>Next you give each household a table.</p>
       </div>
-      <p className={`${ui.stateSwitch} ${s.pageEnd}`}>
-        <button type="button" className={ui.linkBtn} onClick={onLeave}>Back to the sample</button>
-      </p>
+      {onLeave ? (
+        <p className={`${ui.stateSwitch} ${s.pageEnd}`} data-state-switch="">
+          <button type="button" className={ui.linkBtn} onClick={onLeave}>Back to the sample</button>
+        </p>
+      ) : null}
     </div>
+  );
+}
+
+// ── Seat with, keep apart: choosing the other person ─────────────────────
+
+function RulePicker({ person, kind, people, seats, plan, rules, onPick, onClose }: {
+  person: Person | null;
+  kind: SeatRule["kind"];
+  people: readonly Person[];
+  seats: ReadonlyMap<string, string>;
+  plan: Plan;
+  rules: readonly SeatRule[];
+  onPick: (personId: string) => void;
+  onClose: () => void;
+}) {
+  const [query, setQuery] = useState("");
+  if (!person) return null;
+  const others = people.filter((p) => p.id !== person.id && (!query.trim() || matches(p, query))).sort((a, b) => a.first.localeCompare(b.first, "en-IE"));
+  const shown = others.slice(0, 60);
+  const tableName = (id: string) => plan.tables.find((t) => t.id === seats.get(id))?.name ?? "Still to seat";
+  return (
+    <SuiteDialog
+      open
+      onClose={onClose}
+      width={480}
+      title={kind === "together" ? `Seat ${person.first} with` : `Keep ${person.first} apart from`}
+      sub={kind === "together" ? "Choose someone. If they are at different tables, you will see it straight away." : "Choose someone. If they share a table now, you will see it straight away."}
+    >
+      <div className={s.rulePick}>
+        <input className={ui.input} type="search" autoFocus placeholder="Find a guest" aria-label="Find a guest" value={query} onChange={(event) => setQuery(event.target.value)} />
+        {shown.length ? (
+          <ul className={s.ruleList}>
+            {shown.map((p) => {
+              const rule = ruleFor(rules, person.id, p.id);
+              return (
+                <li key={p.id}>
+                  <button type="button" className={s.ruleChoice} onClick={() => onPick(p.id)} aria-pressed={rule?.kind === kind}>
+                    <span>{p.full}</span>
+                    <span>{rule ? (rule.kind === "together" ? "Sitting together" : "Kept apart") : tableName(p.id)}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        ) : <p className={s.panelEmpty}>No guest matches that.</p>}
+        {others.length > shown.length ? <p className={s.panelEmpty}>{others.length - shown.length} more. Type a name to find them.</p> : null}
+      </div>
+    </SuiteDialog>
   );
 }

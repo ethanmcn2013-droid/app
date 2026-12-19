@@ -9,8 +9,8 @@ import { isDemoMode } from "@/lib/access-mode";
  * places of the work. Projects lists every Project the reader can open,
  * each with its own project-coloured identity, an indigo ring on the active
  * Project, and a status dot only when it is late or at risk.
- * Wedding hub is a named group like the others, listing only what is built:
- * the Guest list. Every group folds, and the choice is
+ * Wedding hub is a named group like the others: Guests, Money and Seating
+ * for the open wedding, the same names in demo and real. Every group folds, and the choice is
  * remembered per browser. One row at a time is the page you are on. The
  * footer is one row: Settings, help and the theme.
  */
@@ -21,7 +21,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useActiveProject } from "@/components/app/active-project-provider";
 import { useSuiteContext } from "@/components/app/use-suite-context";
 import { withSuiteContext } from "@/lib/suite-context";
-import { loadSidebarProjectsAction } from "@/server/actions/sidebar-projects";
+import { loadSidebarProjectsAction, loadSidebarWeddingAction, type SidebarWedding } from "@/server/actions/sidebar-projects";
 import type { ChooserRow } from "@/lib/projects/project-chooser";
 import { buildProjectUrl, withActiveProject } from "@/lib/projects/project-url";
 import { PROJECT_APP_PATH, PROJECTS_ARCHIVED_ANCHOR } from "@/lib/product-urls";
@@ -40,8 +40,7 @@ import {
   sectionIsOpen,
   sectionStoreKey,
   SIDEBAR_GROUPS,
-  WEDDING_DESTINATIONS,
-  WEDDING_HUB_ROWS,
+  weddingHubRows,
   WORKSPACE_DESTINATIONS,
   type ShellDestination,
 } from "./shell-nav";
@@ -137,6 +136,7 @@ function useProjectRows(enabled: boolean) {
   const [rows, setRows] = useState<readonly ChooserRow[] | null>(null);
   const [marks, setMarks] = useState<Readonly<Record<string, SidebarProjectMark>>>({});
   const [weddingIds, setWeddingIds] = useState<ReadonlySet<string>>(EMPTY_IDS);
+  const [seatingIds, setSeatingIds] = useState<ReadonlySet<string>>(EMPTY_IDS);
   const [failed, setFailed] = useState(false);
   const [colors, setColors] = useState<Readonly<Record<string, ProjectColorIndex>>>({});
   useEffect(() => {
@@ -154,6 +154,7 @@ function useProjectRows(enabled: boolean) {
           setRows(result.rows);
           setMarks(result.marks);
           setWeddingIds(new Set(result.weddingIds));
+          setSeatingIds(new Set(result.seatingIds ?? []));
         } else setFailed(true);
       } catch { if (!cancelled && reading === revision) setFailed(true); }
     };
@@ -168,7 +169,26 @@ function useProjectRows(enabled: boolean) {
     window.addEventListener(PROJECT_COLOR_CHANGED_EVENT, colorChanged);
     return () => { cancelled = true; window.removeEventListener(PROJECT_ROWS_CHANGED_EVENT, changed); window.removeEventListener(PROJECT_COLOR_CHANGED_EVENT, colorChanged); };
   }, [enabled]);
-  return { rows, marks, weddingIds, failed, colors };
+  return { rows, marks, weddingIds, seatingIds, failed, colors };
+}
+
+/**
+ * The wedding the route boundary proves for this reader, for the Wedding hub
+ * when the Project list cannot say (the active-Project flag off). Read again
+ * when the address names another Project.
+ */
+function useRouteWedding(requested: string | null, skip: boolean): SidebarWedding {
+  const [read, setRead] = useState<{ key: string | null; wedding: SidebarWedding } | null>(null);
+  useEffect(() => {
+    if (skip) return;
+    let live = true;
+    loadSidebarWeddingAction(requested).then(
+      (wedding) => { if (live) setRead({ key: requested, wedding }); },
+      () => { if (live) setRead({ key: requested, wedding: null }); },
+    );
+    return () => { live = false; };
+  }, [requested, skip]);
+  return read && read.key === requested ? read.wedding : null;
 }
 
 export function AppSidebar({
@@ -188,7 +208,7 @@ export function AppSidebar({
     ? activeProject.chrome.project.name
     : undefined;
   const { collapsed, toggleCollapsed, setMobileOpen } = useShell();
-  const { rows, marks, weddingIds, failed, colors } = useProjectRows(Boolean(activeProject));
+  const { rows, marks, weddingIds, seatingIds, failed, colors } = useProjectRows(Boolean(activeProject));
   const foldedSections = useFolded();
   const currentProjectId =
     activeProject?.chrome.kind === "verified"
@@ -349,28 +369,21 @@ export function AppSidebar({
     );
   };
 
-  /** Wedding tools, nested under the open wedding Project. Only built tools are listed. */
-  const weddingTools = (row: ChooserRow) => {
-    if (collapsed || row.id !== currentProjectId || !weddingIds.has(row.id)) return null;
-    return (
-      <div key={`${row.id}-wedding`} className={styles.nested} role="group" aria-label={`Wedding tools for ${row.name}`}>
-        {WEDDING_DESTINATIONS.filter((destination) => destination.id === "wedding-guests" || isDemoMode()).map((destination) => {
-          const current = destination.owns.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
-          return (
-            <SidebarIntentLink
-              key={destination.id}
-              href={`${destination.href}?workspaceId=${encodeURIComponent(row.id)}`}
-              className={styles.nestedItem}
-              aria-current={current ? "page" : undefined}
-              onClick={() => setMobileOpen(false)}
-            >
-              <span className={styles.itemLabel}>{destination.label}</span>
-            </SidebarIntentLink>
-          );
-        })}
-      </div>
-    );
-  };
+  // The wedding the hub's tools open: the open Project when it is one, then
+  // the Project in the address, otherwise the first wedding in the list.
+  const routeProjectId = suiteContext?.workspaceId ?? searchParams?.get("workspaceId") ?? null;
+  // With the Project list available it already says which are weddings.
+  const routeWedding = useRouteWedding(routeProjectId, isDemoMode() || Boolean(activeProject));
+  const listedWeddingId = currentProjectId && weddingIds.has(currentProjectId)
+    ? currentProjectId
+    : routeProjectId && weddingIds.has(routeProjectId)
+      ? routeProjectId
+      : null;
+  const hubWeddingId = listedWeddingId
+    ?? routeWedding?.id
+    ?? rows?.find((row) => weddingIds.has(row.id))?.id
+    ?? null;
+  const hubHasGuests = hubWeddingId !== null && (seatingIds.has(hubWeddingId) || (routeWedding?.id === hubWeddingId && routeWedding.hasGuests));
 
   const projectLimit = collapsed ? PROJECT_RAIL_LIMIT : PROJECT_LIMIT;
   return (
@@ -421,7 +434,8 @@ export function AppSidebar({
                     <SidebarIntentLink href="/app/project" onClick={() => setMobileOpen(false)}>Start one</SidebarIntentLink>
                   </div>
                 ) : null}
-                {rows?.slice(0, projectLimit).flatMap((row) => [projectRow(row), weddingTools(row)])}
+                {/* Wedding tools are listed once, in the Wedding hub group, not nested here. */}
+                {rows?.slice(0, projectLimit).map((row) => projectRow(row))}
                 {rows && rows.length > projectLimit ? (
                   <SidebarIntentLink
                     href="/app/project"
@@ -445,10 +459,11 @@ export function AppSidebar({
             )
           : null}
 
-        {group(groupById("wedding-hub"), (isDemoMode()
-          ? WEDDING_DESTINATIONS
-          : WEDDING_HUB_ROWS
-        ).map((destination) => link(destination)))}
+        {group(groupById("wedding-hub"), weddingHubRows({
+          demo: isDemoMode(),
+          weddingId: hubWeddingId,
+          hasGuests: hubHasGuests,
+        }).map((destination) => link(destination)))}
       </div>
 
       <div className={styles.footer}>

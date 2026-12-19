@@ -20,9 +20,16 @@
  *   screen; on a phone the calendar opens as an agenda with the tray folded
  *   at the top (decided after mount, behind a skeleton CSS picks by width,
  *   so the week never flashes first).
+ * - A wedding's unpaid payments sit on their due days as read-only entries
+ *   (dashed, with a note icon), derived from Money's payments, never stored
+ *   as tasks. They do not count as due work, cannot be dragged, and open
+ *   their cost line in Money.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
+import { loadCalendarPaymentsAction } from "@/server/actions/wedding-guests";
+import type { CalendarPayment } from "@/lib/wedding/calendar-payments";
 import { useLabStore } from "@/components/hybrid/store";
 import { useCalendarFrame } from "@/components/app/room/room-brief-context";
 import { useActiveWorkspace } from "@/lib/domain-context";
@@ -106,6 +113,25 @@ function subscribePhone(listener: () => void) {
   return () => media.removeEventListener("change", listener);
 }
 
+/** The open Project's payment entries; none until read, and none if the read fails. */
+function useCalendarPayments(): readonly CalendarPayment[] {
+  const workspace = useActiveWorkspace();
+  const id = workspace?.id ?? null;
+  const [read, setRead] = useState<{ id: string; entries: readonly CalendarPayment[] } | null>(null);
+  useEffect(() => {
+    if (!id) return;
+    let live = true;
+    loadCalendarPaymentsAction(id).then(
+      (entries) => { if (live) setRead({ id, entries }); },
+      () => { if (live) setRead({ id, entries: [] }); },
+    );
+    return () => { live = false; };
+  }, [id]);
+  return read && read.id === id ? read.entries : NO_PAYMENTS;
+}
+
+const NO_PAYMENTS: readonly CalendarPayment[] = [];
+
 export function CalendarView({ onCompose }: { onCompose: (extra: Partial<NewTaskDefaults>, anchor: HTMLElement | null) => void }) {
   const surface = useSurface();
   const store = useLabStore();
@@ -161,6 +187,8 @@ export function CalendarView({ onCompose }: { onCompose: (extra: Partial<NewTask
     () => surface.all.filter((t) => t.schedule.kind === "milestone" && !surface.isDone(t)).sort((a, b) => (taskEnd(a) ?? "").localeCompare(taskEnd(b) ?? "")),
     [surface],
   );
+  const payments = useCalendarPayments();
+  const paymentsOn = useCallback((date: CalendarDate) => payments.filter((p) => p.date === date), [payments]);
   const onDay = useCallback(
     (date: CalendarDate) =>
       dated
@@ -236,7 +264,9 @@ export function CalendarView({ onCompose }: { onCompose: (extra: Partial<NewTask
 
   const weeks = mode === "month" ? monthWeeks(anchor) : [Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(anchor), i))];
   const visibleDays = (week: CalendarDate[]) => (weekends === "on" ? week : week.slice(0, 5));
-  const monthCount = mode === "month" ? dated.filter((t) => (taskEnd(t) ?? "").slice(0, 7) === anchor.slice(0, 7)).length : null;
+  const monthCount = mode === "month"
+    ? dated.filter((t) => (taskEnd(t) ?? "").slice(0, 7) === anchor.slice(0, 7)).length + payments.filter((p) => p.date.slice(0, 7) === anchor.slice(0, 7)).length
+    : null;
   /* The plain line beside the period: what is due in it and what is late. */
   const periodLine = (() => {
     if (mode !== "week" && mode !== "month") return null;
@@ -318,7 +348,7 @@ export function CalendarView({ onCompose }: { onCompose: (extra: Partial<NewTask
               <div className={styles.skeletonPhone}><AgendaSkeleton /></div>
             </>
           ) : mode === "agenda" ? (
-            <Agenda tasks={dated} from={anchor} today={today} onOpen={(id) => store.openTask(id)} undated={undated} onCompose={onCompose} />
+            <Agenda tasks={dated} payments={payments} from={anchor} today={today} onOpen={(id) => store.openTask(id)} undated={undated} onCompose={onCompose} />
           ) : (
             <>
             {/* An empty month is said above the grid, never on top of its days (live QA K7). */}
@@ -353,7 +383,9 @@ export function CalendarView({ onCompose }: { onCompose: (extra: Partial<NewTask
                 <div key={week[0]} role="row" className={styles.week} data-mode={mode}>
                   {visibleDays(week).map((date, index) => {
                     const items = onDay(date);
-                    const limit = mode === "week" ? items.length : 3;
+                    const due = paymentsOn(date);
+                    // Payments come first; in the month they share the three places.
+                    const limit = mode === "week" ? items.length : Math.max(0, 3 - due.length);
                     const outside = mode === "month" && date.slice(0, 7) !== anchor.slice(0, 7);
                     return (
                       <DayCell
@@ -366,6 +398,7 @@ export function CalendarView({ onCompose }: { onCompose: (extra: Partial<NewTask
                         // belongs to the one before: "29 Jun".
                         withMonth={outside && week === weeks[0] && index === 0}
                         items={items}
+                        payments={due}
                         limit={limit}
                         onSelect={() => setSelected(date)}
                         onDrop={(id) => dropOn(id, date)}
@@ -450,10 +483,15 @@ export function CalendarView({ onCompose }: { onCompose: (extra: Partial<NewTask
                 {selected === today ? "Today, " : ""}
                 {longDay(selected)}
               </h3>
-              {onDay(selected).length === 0 ? (
+              {onDay(selected).length === 0 && paymentsOn(selected).length === 0 ? (
                 <p className={styles.paneEmpty}>Nothing due this day.</p>
               ) : (
                 <ul className={styles.paneList}>
+                  {paymentsOn(selected).map((payment) => (
+                    <li key={payment.id}>
+                      <PaymentEntry payment={payment} variant="row" today={today} />
+                    </li>
+                  ))}
                   {onDay(selected).map((task) => (
                     <li key={task.id}>
                       <Chip task={task} variant="row" />
@@ -526,6 +564,7 @@ function DayCell({
   outside,
   withMonth = false,
   items,
+  payments,
   limit,
   onSelect,
   onDrop,
@@ -537,12 +576,14 @@ function DayCell({
   outside: boolean;
   withMonth?: boolean;
   items: LabTask[];
+  payments: readonly CalendarPayment[];
   limit: number;
   onSelect: () => void;
   onDrop: (id: string) => void;
   onCompose: (el: HTMLElement) => void;
 }) {
   const surface = useSurface();
+  const frame = useCalendarFrame();
   const [over, setOver] = useState(false);
   const shown = items.slice(0, limit);
   const rest = items.length - shown.length;
@@ -557,7 +598,7 @@ function DayCell({
       data-outside={outside ? "" : undefined}
       data-over={over ? "" : undefined}
       aria-selected={selected}
-      aria-label={`${longDay(date)}, ${items.length} ${items.length === 1 ? "task" : "tasks"}`}
+      aria-label={`${longDay(date)}, ${items.length} ${items.length === 1 ? "task" : "tasks"}${payments.length ? `, ${payments.length} ${payments.length === 1 ? "payment" : "payments"} due` : ""}`}
       tabIndex={selected ? 0 : -1}
       onClick={(event) => {
         if ((event.target as HTMLElement).closest("[data-chip], button")) return;
@@ -588,6 +629,9 @@ function DayCell({
         )}
       </div>
       <div className={styles.dayItems}>
+        {payments.map((payment) => (
+          <PaymentEntry key={payment.id} payment={payment} variant="chip" today={frame.today} />
+        ))}
         {shown.map((task) => (
           <Chip key={task.id} task={task} date={date} />
         ))}
@@ -660,8 +704,35 @@ function Chip({ task, date, variant = "chip" }: { task: LabTask; date?: Calendar
   );
 }
 
+/**
+ * One payment due, read-only: a link to its cost line in Money. Dashed and
+ * with a note icon so it never reads as a task; late when its day has gone.
+ */
+function PaymentEntry({ payment, variant, today }: { payment: CalendarPayment; variant: "chip" | "row" | "agenda"; today: string }) {
+  const late = compareDates(payment.date as CalendarDate, today as CalendarDate) < 0;
+  const label = `Payment${late ? " overdue" : " due"}: ${payment.title}, ${payment.amount}. Opens in Money.`;
+  return (
+    <Link
+      href={payment.href}
+      data-chip=""
+      data-payment=""
+      data-late={late ? "" : undefined}
+      className={variant === "agenda" ? styles.agendaRow : variant === "row" ? styles.rowChip : styles.chip}
+      aria-label={label}
+      title={label}
+      draggable={false}
+      onClick={(event) => event.stopPropagation()}
+    >
+      <TIcon.payment size={variant === "agenda" ? 14 : 12} />
+      <span className={variant === "agenda" ? styles.agendaTitle : styles.chipTitle}>{payment.title}</span>
+      <span className={variant === "agenda" ? styles.agendaStatus : styles.paymentAmount}>{payment.amount}</span>
+    </Link>
+  );
+}
+
 function Agenda({
   tasks,
+  payments,
   from,
   today,
   onOpen,
@@ -669,6 +740,7 @@ function Agenda({
   onCompose,
 }: {
   tasks: LabTask[];
+  payments: readonly CalendarPayment[];
   from: CalendarDate;
   today: CalendarDate;
   onOpen: (id: string) => void;
@@ -680,8 +752,8 @@ function Agenda({
   const overdue = tasks.filter((t) => !surface.isDone(t) && compareDates(taskEnd(t)!, today) < 0);
   const days = eachDate(from, addDays(from, 27));
   const groups = days
-    .map((date) => ({ date, items: tasks.filter((t) => scheduleIncludes(t.schedule, date) && !(overdue.includes(t) && date !== taskEnd(t))) }))
-    .filter((g) => g.items.length > 0 || g.date === today);
+    .map((date) => ({ date, items: tasks.filter((t) => scheduleIncludes(t.schedule, date) && !(overdue.includes(t) && date !== taskEnd(t))), due: payments.filter((p) => p.date === date) }))
+    .filter((g) => g.items.length > 0 || g.due.length > 0 || g.date === today);
   return (
     <div className={styles.agenda}>
       <section className={styles.agendaTray}>
@@ -715,7 +787,10 @@ function Agenda({
             {group.date === today ? "Today, " : group.date === addDays(today, 1) ? "Tomorrow, " : ""}
             {longDay(group.date)}
           </h3>
-          {group.items.length === 0 ? <p className={styles.paneEmpty}>Nothing due today.</p> : null}
+          {group.items.length === 0 && group.due.length === 0 ? <p className={styles.paneEmpty}>Nothing due today.</p> : null}
+          {group.due.map((payment) => (
+            <PaymentEntry key={payment.id} payment={payment} variant="agenda" today={today} />
+          ))}
           {group.items.map((task) => (
             <AgendaRow key={task.id} task={task} onOpen={onOpen} />
           ))}

@@ -30,6 +30,14 @@ import {
   workspaces,
   weddingGuests,
   weddingHouseholds,
+  weddingSettings,
+  weddingCosts,
+  weddingPayments,
+  weddingQuotes,
+  weddingSources,
+  weddingTables,
+  weddingSeats,
+  weddingSeatRules,
 } from "./db/schema";
 import * as schema from "./db/schema";
 import type {
@@ -267,12 +275,22 @@ export async function exportAccountData(database: ExportDb, clerkId: string) {
   ]);
 
   // The guest lists of the Projects this person owns (Wedding tools).
-  const [ownedWeddingHouseholds, ownedWeddingGuests] = slugs.length
+  const [ownedWeddingHouseholdRows, ownedWeddingGuests] = slugs.length
     ? await Promise.all([
         database.select().from(weddingHouseholds).where(inArray(weddingHouseholds.workspaceId, slugs)),
         database.select().from(weddingGuests).where(inArray(weddingGuests.workspaceId, slugs)),
       ])
     : [[], []];
+  // A reply code is a bearer link for one household; the export never carries it.
+  const ownedWeddingHouseholds = ownedWeddingHouseholdRows.map(({ replyTokenHash: _hash, ...row }) => row);
+  // Settings, money and seating of the same Projects (Wedding tools, 0049).
+  const ownedWeddingTools = slugs.length
+    ? Object.fromEntries(await Promise.all(([
+        ["weddingSettings", weddingSettings], ["weddingCosts", weddingCosts], ["weddingPayments", weddingPayments],
+        ["weddingQuotes", weddingQuotes], ["weddingSources", weddingSources], ["weddingTables", weddingTables],
+        ["weddingSeats", weddingSeats], ["weddingSeatRules", weddingSeatRules],
+      ] as const).map(async ([key, table]) => [key, await database.select().from(table).where(inArray(table.workspaceId, slugs))] as const)))
+    : {};
 
   const myProviderConnections = await database
     .select(providerConnectionMeta)
@@ -464,6 +482,7 @@ export async function exportAccountData(database: ExportDb, clerkId: string) {
       driveFolderGrants: ownedDriveFolderGrants,
       weddingHouseholds: ownedWeddingHouseholds,
       weddingGuests: ownedWeddingGuests,
+      ...ownedWeddingTools,
       googleDriveActivity: ownedGoogleDriveActivityRows.map((activity) =>
         describeGoogleDriveActivity(activity),
       ),

@@ -1,0 +1,60 @@
+{
+  "schemaVersion": "tasks-migration-receipt/1",
+  "id": "wedding-tools-2026-12-19",
+  "authorizedBy": "Founder (Ethan McNamara), 14 Dec 2026: agreed every wedding tools recommendation and the build order; the coordinator session of 19 Dec 2026 delegated the build of the live tools. Local and CI application only; production requires a separate backup and a tasks-migration-execution/1 receipt run from the PC.",
+  "reviewedBy": "Claude Code (builder session), candidate author; independent exact review required before production.",
+  "authorizationSource": "2026-12-14 wedding tools strategy decisions and the 2026-12-19 build brief (feat/wedding-tools-live)",
+  "migrations": [
+    {
+      "id": "0049_wedding_tools",
+      "sha256": "3aa38f791ff56ba60ef9ce43655cc511946752ab03f424da1d58a08099780781",
+      "reviewedAt": "2026-12-19T16:00:00.000Z",
+      "risk": "Additive: eight new tables, seven nullable columns on wedding_households and ten indexes, one of them unique on the new, all-null reply_token_hash column. No existing row is rewritten. Every new table cascades with its Project (workspaces), so project deletion and account erasure remove it. Money amounts are integer cents in the Project's chosen currency (EUR or GBP). A household's reply link is a 256-bit bearer secret that is never stored: only its sha256 is, as share links are. It opens that household's public reply page and nothing else. A seat names a guest, or one of the couple as couple:<user id>, so wedding_seats has no reference to wedding_guests; reads drop a seat whose person has left the list, and the table and Project references still cascade.",
+      "rollbackPlan": "DROP the eight new tables and the unique reply-token index, then drop the seven household columns (SQLite 3.35+ ALTER TABLE DROP COLUMN). Safe while empty; once used, export the Project first, because dropping discards budgets, payments, seating and reply links.",
+      "postconditions": [
+        "wedding_settings, wedding_costs, wedding_payments, wedding_quotes, wedding_sources, wedding_tables, wedding_seats and wedding_seat_rules exist with their CHECK constraints",
+        "Every new table references workspaces with ON DELETE CASCADE",
+        "wedding_households carries looking_after, last_reminder, reply_via, reply_token_hash, reply_link_at, reply_note and replied_at, all nullable",
+        "The reply token hash index is unique",
+        "Integrity and foreign-key checks pass"
+      ],
+      "proofs": [
+        {
+          "id": "new-tables",
+          "sql": "SELECT COUNT(*) AS value FROM sqlite_master WHERE type='table' AND name IN ('wedding_settings','wedding_costs','wedding_payments','wedding_quotes','wedding_sources','wedding_tables','wedding_seats','wedding_seat_rules')",
+          "expected": 8
+        },
+        {
+          "id": "household-columns",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_table_info('wedding_households') WHERE name IN ('looking_after','last_reminder','reply_via','reply_token_hash','reply_link_at','reply_note','replied_at') AND \"notnull\"=0",
+          "expected": 7
+        },
+        {
+          "id": "workspace-cascades",
+          "sql": "SELECT (SELECT COUNT(*) FROM pragma_foreign_key_list('wedding_settings') WHERE \"table\"='workspaces' AND on_delete='CASCADE') + (SELECT COUNT(*) FROM pragma_foreign_key_list('wedding_costs') WHERE \"table\"='workspaces' AND on_delete='CASCADE') + (SELECT COUNT(*) FROM pragma_foreign_key_list('wedding_payments') WHERE \"table\"='workspaces' AND on_delete='CASCADE') + (SELECT COUNT(*) FROM pragma_foreign_key_list('wedding_quotes') WHERE \"table\"='workspaces' AND on_delete='CASCADE') + (SELECT COUNT(*) FROM pragma_foreign_key_list('wedding_sources') WHERE \"table\"='workspaces' AND on_delete='CASCADE') + (SELECT COUNT(*) FROM pragma_foreign_key_list('wedding_tables') WHERE \"table\"='workspaces' AND on_delete='CASCADE') + (SELECT COUNT(*) FROM pragma_foreign_key_list('wedding_seats') WHERE \"table\"='workspaces' AND on_delete='CASCADE') + (SELECT COUNT(*) FROM pragma_foreign_key_list('wedding_seat_rules') WHERE \"table\"='workspaces' AND on_delete='CASCADE') AS value",
+          "expected": 8
+        },
+        {
+          "id": "reply-token-unique",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_index_list('wedding_households') WHERE name='idx_wedding_households_reply_token' AND \"unique\"=1",
+          "expected": 1
+        },
+        {
+          "id": "currency-check",
+          "sql": "SELECT COUNT(*) AS value FROM sqlite_master WHERE type='table' AND name='wedding_settings' AND sql LIKE '%wedding_settings_currency%'",
+          "expected": 1
+        },
+        {
+          "id": "integrity",
+          "sql": "SELECT integrity_check AS value FROM pragma_integrity_check",
+          "expected": "ok"
+        },
+        {
+          "id": "foreign-keys",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_foreign_key_check",
+          "expected": 0
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,12 @@
 import { MEAL_LABEL, type Household, type Meal } from "@/lib/wedding/guests";
 import { SEATING_SAMPLE, personFirstName, personName, type SeatTable } from "@/lib/wedding/suite-demo";
+import type { SeatRule } from "@/lib/wedding/seating";
+
+/** The couple as Seating places them: never on the guest list. */
+export type CouplePerson = Readonly<{ id: string; firstName: string }>;
+
+/** The sample's keep-apart pair, as a rule. */
+export const SAMPLE_RULES: readonly SeatRule[] = SEATING_SAMPLE.keepApart.map(([a, b], i) => ({ id: `sample-rule-${i}`, kind: "apart", a, b }));
 
 /**
  * Seating (design pass, 14 Dec 2026): the plan and everything read from it.
@@ -54,9 +61,9 @@ export type RailHousehold = Readonly<{
 const COUPLE_HOUSEHOLD = "couple";
 
 /** Dinner guests only: whole-day households, minus anyone who is not coming. Plus the couple. */
-export function buildPeople(households: readonly Household[]): Map<string, Person> {
+export function buildPeople(households: readonly Household[], couple: readonly CouplePerson[] = SEATING_SAMPLE.couple): Map<string, Person> {
   const people = new Map<string, Person>();
-  for (const partner of SEATING_SAMPLE.couple) {
+  for (const partner of couple) {
     people.set(partner.id, {
       id: partner.id, householdId: COUPLE_HOUSEHOLD, householdName: "The couple", first: partner.firstName, full: partner.firstName, surname: partner.firstName,
       waiting: false, notInvited: false, meal: "not_provided", dietary: null, isChild: false, need: null, unnamedPlusOne: false, couple: true,
@@ -126,7 +133,7 @@ function gridFor(count: number): { cols: number; rows: number } {
 }
 
 /** Numbered, empty tables from the first visit card. The couple take two places at table 1. */
-export function setUpPlan(count: number, places: number, shape: SeatTable["shape"], topTable: boolean): Plan {
+export function setUpPlan(count: number, places: number, shape: SeatTable["shape"], topTable: boolean, coupleIds: readonly string[] = SEATING_SAMPLE.couple.map((c) => c.id)): Plan {
   const tables: PlanTable[] = [];
   const rest = topTable ? count - 1 : count;
   const { cols, rows } = gridFor(rest);
@@ -145,7 +152,7 @@ export function setUpPlan(count: number, places: number, shape: SeatTable["shape
   }
   const at: Record<string, string[]> = {};
   for (const table of tables) at[table.id] = [];
-  if (tables[0]) at[tables[0].id] = SEATING_SAMPLE.couple.map((c) => c.id);
+  if (tables[0]) at[tables[0].id] = [...coupleIds];
   return { tables, at };
 }
 
@@ -234,10 +241,10 @@ export function undoMove(plan: Plan, record: MoveRecord): Plan {
 
 export type BrokenPair = Readonly<{ a: Person; b: Person; table: PlanTable }>;
 
-export function brokenPairs(plan: Plan, people: Map<string, Person>): BrokenPair[] {
+export function brokenPairs(plan: Plan, people: Map<string, Person>, rules: readonly SeatRule[] = SAMPLE_RULES): BrokenPair[] {
   const seats = seatMap(plan);
   const out: BrokenPair[] = [];
-  for (const [first, second] of SEATING_SAMPLE.keepApart) {
+  for (const { a: first, b: second } of rules.filter((rule) => rule.kind === "apart")) {
     const tableId = seats.get(first);
     const a = people.get(first);
     const b = people.get(second);
@@ -248,8 +255,26 @@ export function brokenPairs(plan: Plan, people: Map<string, Person>): BrokenPair
 }
 
 /** True when the couple have asked for at least one pair to be kept apart. */
-export const hasKeepApart = (people: Map<string, Person>): boolean =>
-  SEATING_SAMPLE.keepApart.some(([first, second]) => people.has(first) && people.has(second));
+export const hasKeepApart = (people: Map<string, Person>, rules: readonly SeatRule[] = SAMPLE_RULES): boolean =>
+  rules.some((rule) => rule.kind === "apart" && people.has(rule.a) && people.has(rule.b));
+
+/** A pair the couple want together, seated at two different tables. */
+export type SplitPair = Readonly<{ a: Person; b: Person; tableA: PlanTable; tableB: PlanTable }>;
+
+export function splitPairs(plan: Plan, people: Map<string, Person>, rules: readonly SeatRule[]): SplitPair[] {
+  const seats = seatMap(plan);
+  const out: SplitPair[] = [];
+  for (const rule of rules) {
+    if (rule.kind !== "together") continue;
+    const a = people.get(rule.a), b = people.get(rule.b);
+    const tableA = plan.tables.find((t) => t.id === seats.get(rule.a));
+    const tableB = plan.tables.find((t) => t.id === seats.get(rule.b));
+    if (a && b && tableA && tableB && tableA !== tableB) out.push({ a, b, tableA, tableB });
+  }
+  return out;
+}
+
+export const splitLine = (pair: SplitPair): string => `${pair.a.first} is at ${pair.tableA.name} and ${pair.b.first} at ${pair.tableB.name}.`;
 
 export const brokenLine = (pair: BrokenPair): string => `${pair.a.first} and ${pair.b.first} are both at ${pair.table.name}.`;
 
