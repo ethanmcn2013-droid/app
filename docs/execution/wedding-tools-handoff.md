@@ -17,15 +17,20 @@ Branch `feat/wedding-tools-live`, worktree `worktrees/app/feat-wedding-tools-liv
 
 Migration **0049_wedding_tools** is amended in place (not merged anywhere): `reply_token_hash`, `reply_link_at`, `reply_note` replace `reply_code`; `wedding_seats` is keyed by `(workspace_id, person_id)` with `position` and no guest reference (the couple sit as `couple:<user id>`); `wedding_tables.one_side`. Ledger and receipt hashes updated. Run locally only.
 
-## Payment reminders in Calendar: not built, and why
+## Last gaps closed (19 Dec 2026)
 
-The Calendar (`src/components/tasks/calendar-view.tsx`) renders only tasks from the hybrid task store. A payment would need either a new entry kind threaded through the store, adapter, week, month, agenda, tray counts, drag rules and print, or payments copied into real tasks with a sync to keep them in step. Both are a new system, so per the brief it is left. The Home line is built: the card's first step is the next unpaid payment with a due date.
+6. **Sidebar.** The Wedding hub group lists Guests, Money and Seating in real mode too, the same names as demo (`weddingHubRows` in `shell-nav.ts`, tested in `shell-nav.test.ts`). The wedding is the open Project, else the Project the route boundary proves (`loadSidebarWeddingAction`, for when the active-Project flag is off and the Projects list is not read), else the first wedding listed. Seating still waits for the first guest (14 Dec decision). With no wedding the group is one "Guests" row to the hub.
+7. **Home "Next big day".** A Project with no target date counts down to its primary date (the wedding date). With no tasks to chart yet, the tile shows the plain countdown instead of "No target dates yet" (`withPrimaryDates`, `bigDayFacts`, `nextBigDay`; test in `home-bento-read.test.ts`).
+8. **Budget.** Costs are grouped by `budgetGroups` (`src/lib/wedding/budget.ts`); any category outside the five lists under "Other". `totals` moved there too; `budget.test.ts` proves the list adds up to what the totals count.
+9. **Payment reminders on the Calendar.** Each unpaid, dated payment is a read-only entry on its day (week, month, day pane, agenda), derived from `wedding_payments`: no table, no tasks, no reminder system (`src/server/wedding/calendar.ts`, `src/lib/wedding/calendar-payments.ts`, `loadCalendarPaymentsAction`). Dashed with a note icon, not counted as due work, not draggable; it links to `/app/wedding/money?cost=<id>`, which opens that cost. The read proves the `open` capability and that the Project is a wedding first; `calendar.contract.test.ts` covers member, stranger, another couple, malformed id and a Project that is not a wedding.
 
 ## Not done yet
 
 - Rendered checks are done (19 Dec 2026): `docs/guides/evidence/wedding-tools/rendered-checks.txt` and the captures beside it. App pages timed out because the scripts waited for `networkidle`, which never comes in dev (HMR websocket, hanging Clerk bot-protect requests); they now wait for `load` and a visible element. Demo mode needs both `SIGNAL_ACCESS_MODE=demo` and `NEXT_PUBLIC_SIGNAL_ACCESS_MODE=demo`, or the client shell throws a Clerk `useUser` error. Demo data is the Orchard events project (58 dinner guests), so the 150-guest Seating capture is from the local database.
 - Seating saves the whole plan, so if two partners edit the plan at the same moment, the last save wins.
-- Old `guest-list.tsx` and `guest-dialogs.tsx` stay until a fixture refresh; the sidebar's "Wedding hub, Guest list" label is unchanged.
+- Old `guest-list.tsx` and `guest-dialogs.tsx` stay until a fixture refresh. `experience/sidebar/fixture-run.mjs` still expects the old "Guest list" nested row and needs refreshing.
+- When a wedding Project is open with the active-Project flag on, its tools show twice: nested under the Project row and in the Wedding hub group.
+- Home shows the countdown twice for a wedding with no tasks: the wedding card and Next big day.
 - `pnpm db:seed` still fails on main (`incomplete_task_comment`). Local checks use `docs/guides/evidence/wedding-tools/seed-local.mts`.
 
 ## How to check locally

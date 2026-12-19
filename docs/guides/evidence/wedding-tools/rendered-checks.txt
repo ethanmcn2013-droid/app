@@ -47,3 +47,17 @@ demo seating desktop: console errors none; horizontal overflow false; tab stops 
 demo seating phone: console errors none; horizontal overflow false; tab stops a:Skip to main content > a:Signal Studio > a:Home > a:Analytics > a:Files > button:Workspace; focus style solid 3px / none
 demo home desktop: console errors none; horizontal overflow false; tab stops a:Skip to main content > a:Signal Studio > button:Collapse sidebar > a:Home > a:Analytics > a:Files; focus style solid 2px / none
 demo home phone: console errors none; horizontal overflow false; tab stops a:Skip to main content > a:Signal Studio > a:Home > a:Analytics > a:Files > button:Workspace; focus style solid 3px / none
+
+== last gaps, 19 Dec 2026 (real database, seed-local.mts, dev server, 1920x1080 and 390x844 phone with reduced motion) ==
+real sidebar: Wedding hub lists Guests, Money, Seating -> /app/wedding/{guests,money,seating}?workspaceId=p-mara-finn-wedding (desktop and phone drawer); was "Guest list" only
+real home desktop: Next big day "Mara & Finn, 175 days to go, Saturday 12 June." (wedding primary date, no target date set); was "No target dates yet"
+real home desktop: console errors none; horizontal overflow false; focus style solid 2px
+real home phone: console errors none; horizontal overflow false; focus style solid 3px
+real money desktop: 2 rows; groups Venue and food, Other ("Boat trip" category lists under Other); planned EUR 12,600 = 12,000 + 600
+real money desktop: console errors none; horizontal overflow false; focus style solid 2px
+real money phone: console errors none; horizontal overflow false; focus style solid 3px
+real calendar desktop (week): "Payment due: Boat to the island, deposit, EUR 150. Opens in Money." on today, dashed entry, not counted as due ("Nothing due this week")
+real calendar phone (agenda): Boat to the island, deposit, EUR 150 (today); Venue, second payment, EUR 4,000 (15 Jan)
+real calendar desktop: console errors none; horizontal overflow false; focus style solid 2px
+real calendar phone: console errors none; horizontal overflow false; focus style solid 3px
+real calendar payment click: /app/wedding/money?workspaceId=p-mara-finn-wedding&cost=wc-boat; cost panel open, focus on "Boat to the island"; console errors none

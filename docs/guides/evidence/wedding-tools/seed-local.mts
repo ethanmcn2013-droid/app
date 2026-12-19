@@ -40,6 +40,11 @@ for (let h = 0; h < 52; h++) {
 }
 await run("INSERT INTO wedding_costs (id, workspace_id, name, category, state, amount_cents, supplier, sort_order, created_at, updated_at) VALUES ('wc-venue', ?, 'Venue', 'Venue and food', 'booked', 1200000, 'Glenmore House', 0, ?, ?)", [ws, now, now]);
 await run("INSERT INTO wedding_payments (id, workspace_id, cost_id, label, amount_cents, due, sort_order, created_at, updated_at) VALUES ('wp-1', ?, 'wc-venue', 'Second payment', 400000, '2027-01-15', 0, ?, ?)", [ws, now, now]);
+// A cost whose category is none of the five groups (it lists under "Other"),
+// with a payment due today so the Calendar shows it in this week.
+const today = new Date().toISOString().slice(0, 10);
+await run("INSERT INTO wedding_costs (id, workspace_id, name, category, state, amount_cents, supplier, sort_order, created_at, updated_at) VALUES ('wc-boat', ?, 'Boat to the island', 'Boat trip', 'booked', 60000, 'Inis Ferries', 1, ?, ?)", [ws, now, now]);
+await run("INSERT INTO wedding_payments (id, workspace_id, cost_id, label, amount_cents, due, sort_order, created_at, updated_at) VALUES ('wp-2', ?, 'wc-boat', 'Deposit', 15000, ?, 0, ?, ?)", [ws, today, now, now]);
 const secret = randomBytes(32).toString("base64url");
 await run("UPDATE wedding_households SET reply_token_hash = ?, reply_link_at = ? WHERE id = 'wh-41'", [createHash("sha256").update(secret, "utf8").digest("hex"), now]);
 console.log(JSON.stringify({ file, workspace: ws, guests: g, replySecret: secret }));
