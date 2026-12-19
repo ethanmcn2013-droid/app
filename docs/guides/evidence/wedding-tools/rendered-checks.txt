@@ -61,3 +61,11 @@ real calendar phone (agenda): Boat to the island, deposit, EUR 150 (today); Venu
 real calendar desktop: console errors none; horizontal overflow false; focus style solid 2px
 real calendar phone: console errors none; horizontal overflow false; focus style solid 3px
 real calendar payment click: /app/wedding/money?workspaceId=p-mara-finn-wedding&cost=wc-boat; cost panel open, focus on "Boat to the island"; console errors none
+
+== loose ends, 19 Dec 2026 (real database; captures named -flag-on and -flag-off, 1920x1080 and 390x844) ==
+flag on, before the fix: Money links in the sidebar on /app/wedding/money = 2 (nested under the Project row and in the Wedding hub)
+flag on, after: Money links = 1; Projects row "Mara & Finn" shown, no nested group; Wedding hub Guests, Money, Seating with workspaceId
+flag off, after: Money links = 1; no Projects group; Wedding hub Guests, Money, Seating with workspaceId
+home, flag on and off: one countdown ("175 days to go" on the wedding card); Next big day hidden because the wedding is the only big day; Done this week takes the row
+console errors none on home, money and calendar, both flags, both sizes; horizontal overflow false
+experience/sidebar/fixture-run.mjs: PASS, 822 checks across 4 sizes, dark and light, seven readers and the rail

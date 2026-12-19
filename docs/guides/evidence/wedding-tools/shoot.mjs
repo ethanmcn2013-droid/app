@@ -71,8 +71,8 @@ for (const tool of tools) {
     }
     const facts = await p.evaluate((t) => {
       const text = (sel) => [...document.querySelectorAll(sel)].map((n) => (n.textContent || "").trim().replace(/\s+/g, " "));
-      if (t === "home") return { hub: text("nav[data-group='wedding-hub'] a").join(", "), hubHrefs: [...document.querySelectorAll("nav[data-group='wedding-hub'] a")].map((a) => a.getAttribute("href")).join(" "), bigDay: text("[aria-labelledby='home-launch-title']")[0]?.slice(0, 120) ?? "" };
-      if (t === "money") return { groups: text("[data-money-focus^='row:']").length + " rows; groups " + [...document.querySelectorAll("section[aria-label] h3")].map((h) => h.textContent).join(", ") };
+      if (t === "home") return { moneyLinksInSidebar: [...document.querySelectorAll("aside a")].filter((a) => a.textContent.trim() === "Money").length, projectRows: document.querySelectorAll("aside a[data-project-row]").length, hub: text("nav[data-group='wedding-hub'] a").join(", "), hubHrefs: [...document.querySelectorAll("nav[data-group='wedding-hub'] a")].map((a) => a.getAttribute("href")).join(" "), bigDay: text("[aria-labelledby='home-launch-title']")[0]?.slice(0, 120) ?? "" };
+      if (t === "money") return { moneyLinksInSidebar: [...document.querySelectorAll("aside a")].filter((a) => a.textContent.trim() === "Money").length, groups: text("[data-money-focus^='row:']").length + " rows; groups " + [...document.querySelectorAll("section[aria-label] h3")].map((h) => h.textContent).join(", ") };
       if (t === "calendar") return { payments: [...document.querySelectorAll("[data-payment]")].map((a) => `${a.getAttribute("aria-label")} -> ${a.getAttribute("href")}`).join(" | ") };
       return {};
     }, tool);

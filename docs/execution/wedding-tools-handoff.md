@@ -28,9 +28,10 @@ Migration **0049_wedding_tools** is amended in place (not merged anywhere): `rep
 
 - Rendered checks are done (19 Dec 2026): `docs/guides/evidence/wedding-tools/rendered-checks.txt` and the captures beside it. App pages timed out because the scripts waited for `networkidle`, which never comes in dev (HMR websocket, hanging Clerk bot-protect requests); they now wait for `load` and a visible element. Demo mode needs both `SIGNAL_ACCESS_MODE=demo` and `NEXT_PUBLIC_SIGNAL_ACCESS_MODE=demo`, or the client shell throws a Clerk `useUser` error. Demo data is the Orchard events project (58 dinner guests), so the 150-guest Seating capture is from the local database.
 - Seating saves the whole plan, so if two partners edit the plan at the same moment, the last save wins.
-- Old `guest-list.tsx` and `guest-dialogs.tsx` stay until a fixture refresh. `experience/sidebar/fixture-run.mjs` still expects the old "Guest list" nested row and needs refreshing.
-- When a wedding Project is open with the active-Project flag on, its tools show twice: nested under the Project row and in the Wedding hub group.
-- Home shows the countdown twice for a wedding with no tasks: the wedding card and Next big day.
+- Old `guest-list.tsx` and `guest-dialogs.tsx` stay until a fixture refresh.
+- Wedding tools are listed once, in the Wedding hub group; the nested list under the Project row is gone (it doubled them with the active-Project flag on). The sidebar fixture checks this.
+- Home keeps one countdown: when the wedding is the only big day and there is no chart, Next big day is hidden (`bigDayBesideWedding`). A wedding with tasks still shows its burn-up chart, which also counts down.
+- The repo's Playwright (1.61) wants browser build 1228; this machine has 1248. The sidebar fixture ran with `PLAYWRIGHT_BROWSERS_PATH` pointing at junctions to the 1248 builds, nothing downloaded.
 - `pnpm db:seed` still fails on main (`incomplete_task_comment`). Local checks use `docs/guides/evidence/wedding-tools/seed-local.mts`.
 
 ## How to check locally
