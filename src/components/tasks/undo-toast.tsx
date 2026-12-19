@@ -1,18 +1,25 @@
 "use client";
 
 /**
- * The way back, on screen: "Marked done · Undo", "Moved to Review · Undo",
- * "Added to To do · Open · Undo". It lives six seconds, waits while it is
- * hovered or focused, and Cmd/Ctrl+Z keeps working after it has gone.
+ * The way back, on screen: "Moved to Review · Undo", "Added to To do · Undo".
+ *
+ * This used to draw its own strip at the foot of the board, a second toast
+ * system beside the app's. It now hands each act to the one toast system
+ * (primitives/toast.tsx), keyed so a newer act replaces the older one in
+ * place. The strip's time and the record's lifetime stay with useTasksUndo:
+ * hovering or focusing the toast holds both, and Cmd/Ctrl+Z keeps working
+ * after it has gone because the workspace's own key map handles it.
+ *
+ * Ticking a task never makes a toast (the tick and the row say it, and the
+ * completion moment says the rest), so "done" acts are recorded for Ctrl Z
+ * but not shown.
  */
 
-import { useRef } from "react";
+import { useEffect } from "react";
+import { useToast } from "@/components/primitives/toast";
 import { useSurface } from "./surface";
-import { Kbd } from "./atoms";
-import { TIcon } from "./icons";
-import styles from "./workspace.module.css";
 
-const MOD = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "⌘" : "Ctrl";
+const KEY = "tasks-undo";
 
 function shortTitle(title: string): string {
   if (title.length <= 42) return title;
@@ -21,47 +28,34 @@ function shortTitle(title: string): string {
   return `${words.join(" ")}…`;
 }
 
-export function UndoToast({ onOpen }: { onOpen: (id: string) => void }) {
+export function UndoToast() {
   const surface = useSurface();
-  const hovered = useRef(false);
-  const focused = useRef(false);
-  const act = surface.undo.showing;
-  if (!act) return null;
-  const columnName = (key: string) => surface.columnOf(key)?.name ?? "another column";
-  const what =
-    act.kind === "done" ? "Marked done" : act.kind === "add" ? `Added to ${columnName(act.toLane)}` : `Moved to ${columnName(act.toLane)}`;
-  return (
-    <div
-      className={styles.toast}
-      role="status"
-      aria-live="polite"
-      onMouseEnter={() => { hovered.current = true; surface.undo.hold(); }}
-      onMouseLeave={() => {
-        hovered.current = false;
-        if (!focused.current) surface.undo.release();
-      }}
-      onFocusCapture={() => { focused.current = true; surface.undo.hold(); }}
-      onBlurCapture={(event) => {
-        if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
-        focused.current = false;
-        if (!hovered.current) surface.undo.release();
-      }}
-    >
-      <span className={styles.toastIcon} aria-hidden="true">
-        {act.kind === "done" ? <TIcon.check size={14} /> : act.kind === "add" ? <TIcon.plus size={14} /> : <TIcon.arrowRight size={14} />}
-      </span>
-      <span className={styles.toastText}>
-        <b>{what}</b>
-        <span className={styles.toastTitle}>{shortTitle(act.title)}</span>
-      </span>
-      {act.kind === "add" ? (
-        <button type="button" className={styles.toastAction} style={{ minHeight: 44 }} onClick={() => onOpen(act.id)}>Open</button>
-      ) : null}
-      <button type="button" className={styles.toastAction} style={{ minHeight: 44 }} onClick={surface.undo.undo}>
-        Undo
-        <Kbd>{MOD === "⌘" ? "⌘Z" : "Ctrl Z"}</Kbd>
-      </button>
-      {surface.undo.depth > 1 ? <span className={styles.toastDepth}>{surface.undo.depth - 1} more</span> : null}
-    </div>
-  );
+  const { toast, dismiss } = useToast();
+  const { showing, undo, hold, release, clear } = surface.undo;
+  const columnOf = surface.columnOf;
+
+  useEffect(() => {
+    if (!showing || showing.kind === "done") {
+      dismiss(KEY);
+      return;
+    }
+    const column = columnOf(showing.toLane)?.name ?? "another column";
+    toast(showing.kind === "add" ? `Added to ${column}` : `Moved to ${column}`, {
+      key: KEY,
+      kind: "saved",
+      body: shortTitle(showing.title),
+      undo: true,
+      undoKeyHandled: true,
+      action: { label: "Undo", onClick: undo, keep: true },
+      onPause: hold,
+      onResume: release,
+      onLeave: clear,
+    });
+    // The act is the trigger; the callbacks are stable for its life.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showing]);
+
+  useEffect(() => () => dismiss(KEY), [dismiss]);
+
+  return null;
 }
