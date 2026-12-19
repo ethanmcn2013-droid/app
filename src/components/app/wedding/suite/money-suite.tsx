@@ -10,7 +10,7 @@ import type { Household } from "@/lib/wedding/guests";
 import { MONEY_SAMPLE, type Cost } from "@/lib/wedding/suite-demo";
 import { AddCostForm, CostDetail, MoneyInput, type NewCost, type Starter } from "./money-detail";
 import {
-  CATEGORIES, PaidTick, SET_ASIDE_ABOUT, SET_ASIDE_LABEL, coveringSource, dayWords, dinnerHeads, focusInView, focusSoon, headlineIsAbout, headsWords, inHand, isPaid, nameIs, nextPayment, owedList,
+  PaidTick, budgetGroups, SET_ASIDE_ABOUT, SET_ASIDE_LABEL, coveringSource, dayWords, dinnerHeads, focusInView, focusSoon, headlineIsAbout, headsWords, inHand, isPaid, nameIs, nextPayment, owedList,
   paidMeaning, paidOf, parseAmount, paymentLabel, plainAmount, possessive, revertCost, totals, withLiveDinner,
   type DinnerHeads, type MoneyData, type Source, type Totals,
 } from "./money-model";
@@ -276,9 +276,7 @@ function BudgetTab({
           </span>
         </p>
       ) : null}
-      {CATEGORIES.map((category) => {
-        const rows = data.costs.filter((c) => c.category === category);
-        if (!rows.length) return null;
+      {budgetGroups(data.costs).map(({ name: category, costs: rows }) => {
         return (
           <section key={category} aria-label={category}>
             <div className={m.group}>

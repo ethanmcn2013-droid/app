@@ -1,5 +1,6 @@
 import type { Money } from "./wedding-context";
 import { COUPLE_SIZE, PARTNERS, daysBetween, dinnerCount, eur as euro, longDate, type Cost, type PartnerId, type Payment } from "@/lib/wedding/suite-demo";
+import { paidOf, totals, type Totals } from "@/lib/wedding/budget";
 import m from "./money.module.css";
 
 /**
@@ -21,42 +22,17 @@ export const SET_ASIDE_LABEL = "Held back for surprises";
 /** What that means, said once in the row and once in its panel, never left to a tooltip. */
 export const SET_ASIDE_ABOUT = "A buffer for things nobody quoted for. It counts towards your budget.";
 
-export const CATEGORIES: readonly Cost["category"][] = ["Venue and food", "Photos and music", "Look and feel", "Ceremony and extras", "Just in case"];
+export { BUDGET_CATEGORIES as CATEGORIES, budgetGroups, paidOf, totals, type Totals } from "@/lib/wedding/budget";
 
 export const otherPartner = (partner: PartnerId): PartnerId => (partner === "mara" ? "finn" : "mara");
 export const partnerName = (partner: PartnerId): string => PARTNERS[partner].name;
 
-export const paidOf = (cost: Cost): number => cost.payments.reduce((total, p) => (p.paid ? total + p.amount : total), 0);
 export const scheduledOf = (cost: Cost): number => cost.payments.reduce((total, p) => total + p.amount, 0);
 /** Paid is never set by hand: it is booked, with every payment recorded and nothing left. */
 export const isPaid = (cost: Cost): boolean =>
   cost.state === "booked" && cost.payments.length > 0 && cost.payments.every((p) => p.paid) && paidOf(cost) >= cost.amount;
 export const nextPayment = (cost: Cost): Payment | null =>
   cost.payments.filter((p) => !p.paid).sort((a, b) => a.due.localeCompare(b.due))[0] ?? null;
-
-export type Totals = Readonly<{
-  planned: number; paid: number; bookedLeft: number; estimates: number; aside: number;
-  estimateCount: number; budget: number | null; under: number; over: number; mostlyEstimates: boolean;
-}>;
-
-export function totals(data: MoneyData): Totals {
-  let paid = 0, bookedLeft = 0, estimates = 0, aside = 0, estimateCount = 0;
-  for (const cost of data.costs) {
-    if (cost.state === "estimate") { estimates += cost.amount; estimateCount += 1; }
-    else if (cost.state === "set_aside") aside += cost.amount;
-    else {
-      const p = Math.min(paidOf(cost), cost.amount);
-      paid += p;
-      bookedLeft += cost.amount - p;
-    }
-  }
-  const planned = paid + bookedLeft + estimates + aside;
-  const gap = data.budget === null ? 0 : data.budget - planned;
-  return {
-    planned, paid, bookedLeft, estimates, aside, estimateCount, budget: data.budget,
-    under: Math.max(0, gap), over: Math.max(0, -gap), mostlyEstimates: planned > 0 && estimates > planned / 2,
-  };
-}
 
 const flat = (costs: readonly Cost[]): Due[] => costs.flatMap((cost) => cost.payments.map((payment) => ({ payment, cost })));
 /** Everything still owed, soonest first. */

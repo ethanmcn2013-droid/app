@@ -346,7 +346,7 @@
     "src/components/app/files-shelf/shelf-model.test.ts",
     "src/server/wedding/guests.test.ts", "src/components/shell/shell-nav.test.ts",
     "src/server/wedding/wedding-guard.contract.test.ts",
-    "src/lib/wedding/guests.test.ts",
+    "src/lib/wedding/guests.test.ts", "src/lib/wedding/budget.test.ts",
     "src/server/projects/project-analytics-portfolio.test.ts",
     "src/server/actions/nudge.test.ts",
     "src/server/home/home-bento-read.test.ts"
