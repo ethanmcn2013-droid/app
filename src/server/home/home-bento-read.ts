@@ -23,7 +23,7 @@ import "server-only";
 import { and, eq, gte, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { unstable_rethrow } from "next/navigation";
 import { db } from "@/server/db";
-import { attachments, meta, resources, tasks, users } from "@/server/db/schema";
+import { attachments, meta, resources, tasks, users, workspaces } from "@/server/db/schema";
 import { isDemoMode } from "@/lib/access-mode";
 import { isDoneColumnKey } from "@/lib/board-columns";
 import { parseColumnConfig, type ColumnConfig } from "@/lib/board-config";
@@ -40,6 +40,7 @@ import {
   buildHomeBento,
   weekdayOfOrdinal,
   type HomeBento,
+  type HomeBigDayFact,
   type HomeLaunchFact,
   type HomeMessagesFact,
 } from "@/lib/home/home-bento";
@@ -251,6 +252,36 @@ export function countUpcomingDates(rows: readonly HomeRow[], todayIso: string): 
     );
 }
 
+/**
+ * Each Project's projectId → primary date (a wedding's date), for the ids the
+ * caller already authorized. Calendar days only; anything else is left out.
+ */
+export async function readPrimaryDatesWith(database: Database, projectIds: readonly string[]): Promise<ReadonlyMap<string, string>> {
+  if (projectIds.length === 0) return new Map();
+  const found = await database
+    .select({ id: workspaces.id, primaryDate: workspaces.primaryDate })
+    .from(workspaces)
+    .where(inArray(workspaces.id, [...projectIds]));
+  return new Map(found.flatMap((row) => (row.primaryDate && /^\d{4}-\d{2}-\d{2}$/.test(row.primaryDate) ? [[row.id, row.primaryDate] as const] : [])));
+}
+
+/**
+ * The big day Home counts down to: the Project's target date, or its primary
+ * date when no target is set. A target always wins.
+ */
+export function withPrimaryDates<T extends Pick<HomeRow, "id" | "target">>(rows: readonly T[], primaryDates: ReadonlyMap<string, string>): T[] {
+  return rows.map((row) => (row.target ? row : { ...row, target: primaryDates.get(row.id) ?? null }));
+}
+
+/** Every dated, unfinished Project, for the countdown with no chart. */
+export function bigDayFacts(rows: readonly HomeRow[]): HomeBigDayFact[] {
+  return rows.flatMap((row) =>
+    row.target && row.status !== "complete" && !row.archived && !(row.sample && !isDemoMode()) && isProjectId(row.id)
+      ? [{ id: row.id, name: row.name, date: row.target, href: row.href ?? buildProjectUrl({ surface: "timeline" }, row.id, row.name) }]
+      : [],
+  );
+}
+
 function launchFact(row: HomeRow, completions: readonly number[], dueThisWeek: number, lateTasks?: number, datesPartial = false): HomeLaunchFact | null {
   if (!row.target || !row.start || !row.statsKnown || row.status === "complete" || (row.sample && !isDemoMode())) return null;
   if (!isProjectId(row.id)) return null;
@@ -344,6 +375,7 @@ async function demoHomeBento(): Promise<HomeBento | null> {
     filesThisMonth: 8,
     messages: { available: false, unread: 0, conversations: 0 },
     upcomingDates: countUpcomingDates(rows, PINNED_REVIEW_CALENDAR_FRAME.today),
+    bigDays: bigDayFacts(rows),
   });
 }
 
@@ -371,8 +403,11 @@ export async function loadHomeBento(): Promise<HomeBento | null> {
     return null;
   });
   if (!listed) return null;
-  const rows = listed.filter((row) => !row.archived);
-  const ids = rows.map((row) => row.id);
+  const active = listed.filter((row) => !row.archived);
+  const ids = active.map((row) => row.id);
+  // A wedding's date is its big day when no target date is set. A failed
+  // read leaves the targets as they are.
+  const rows = withPrimaryDates(active, await readPrimaryDatesWith(db, ids).catch(() => new Map<string, string>()));
   const statsUnavailable = portfolio ? portfolio.statsUnavailable : false;
 
   const now = Date.now();
@@ -413,5 +448,6 @@ export async function loadHomeBento(): Promise<HomeBento | null> {
     filesThisMonth: files,
     messages,
     upcomingDates: datesPartial ? null : countUpcomingDates(rows, ordinalToIsoDate(today)),
+    bigDays: bigDayFacts(rows),
   });
 }

@@ -6,8 +6,9 @@ import { validTimeZone } from "@/server/projects/project-console-facts";
 import { dayOrdinalIn, ordinalToIsoDate } from "@/lib/projects/project-console";
 import { loadGuestList, loadWeddingProject } from "@/server/wedding/guests";
 import { ActiveProjectRouteSync } from "@/components/app/active-project-route-sync";
-import { GuestList } from "@/components/app/wedding/guest-list";
 import { GuestsSuite } from "@/components/app/wedding/suite/guests-suite";
+import { WeddingProvider } from "@/components/app/wedding/suite/wedding-context";
+import { loadWeddingView } from "@/server/wedding/view";
 import { WeddingUnavailable } from "@/components/app/wedding/wedding-states";
 import { isDemoMode } from "@/lib/access-mode";
 import { REVIEW_SUITE_FIXTURE } from "@/lib/review-suite-fixture";
@@ -42,17 +43,12 @@ export default async function WeddingGuestsPage({ searchParams }: {
     </>;
   }
   const sample = isDemoMode();
-  const [read, today] = await Promise.all([loadGuestList(decision.workspaceId), readerToday(sample)]);
+  const [read, today, view] = await Promise.all([loadGuestList(decision.workspaceId), readerToday(sample), sample ? null : loadWeddingView(decision.workspaceId)]);
+  const tab = params.tab === "replies" || params.tab === "numbers" ? params.tab : "list";
+  const suite = <GuestsSuite projectName={decision.name} weddingDate={wedding.date} today={today} households={read.households} initialTab={tab} />;
   return <>
     <ActiveProjectRouteSync project={decision.project} requestedProjectId={requested} />
-    {sample ? <GuestsSuite projectName={decision.name} weddingDate={wedding.date} today={today} households={read.households} /> : <GuestList
-      projectId={decision.workspaceId}
-      projectName={decision.name}
-      households={read.households}
-      weddingDate={wedding.date}
-      today={today}
-      sample={sample}
-    />}
+    {view ? <WeddingProvider projectId={decision.workspaceId} {...view}>{suite}</WeddingProvider> : suite}
   </>;
 }
 

@@ -4,7 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useId, useRef, useSt
 import { createPortal } from "react-dom";
 import { Dialog } from "@/components/primitives/dialog";
 import { ShellIcon } from "@/components/shell/shell-icons";
-import { PARTNERS, daysBetween, type PartnerId } from "@/lib/wedding/suite-demo";
+import { daysBetween, type PartnerId } from "@/lib/wedding/suite-demo";
+import { useWedding } from "./wedding-context";
 import ui from "./suite.module.css";
 
 /**
@@ -138,7 +139,9 @@ export function Pill({ tone, children }: { tone: ReplyTone; children: ReactNode 
 }
 
 export function PartnerAvatar({ partner }: { partner: PartnerId }) {
-  return <span className={ui.avatar} data-partner={partner} aria-hidden="true">{PARTNERS[partner].initial}</span>;
+  const { PARTNERS } = useWedding();
+  const person = PARTNERS[partner];
+  return <span className={ui.avatar} data-partner={person?.slot ?? "one"} aria-hidden="true">{person?.initial ?? "?"}</span>;
 }
 
 /** A side panel that opens beside the list, or as a bottom sheet when narrow. */
@@ -186,6 +189,10 @@ function showConfirmation(next: Omit<Confirmation, "id"> | null) {
 }
 
 /** Removes the confirmation line, for when the change it describes was reversed somewhere else. */
+export function showProblem(message: string) {
+  showConfirmation({ message, duration: 9000 });
+}
+
 export function clearConfirmation() {
   showConfirmation(null);
 }

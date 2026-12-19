@@ -1,0 +1,71 @@
+Rendered checks, 19 Dec 2026. Dev server, Playwright, 1920x1080 and 390x844 (phone with reduced motion).
+
+== real database, flows and pages ==
+real reply desktop: console errors none; sideways scroll false; animations running after load n/a; focus solid 2px; tab button:Coming > button:Can’t come > button:Coming > button:Can’t come > button:Coming
+real reply phone: console errors none; sideways scroll false; animations running after load 0; focus solid 2px; tab button:Coming > button:Can’t come > button:Coming > button:Can’t come > button:Coming
+real guests-replies desktop: console errors none; sideways scroll false; animations running after load n/a; focus solid 2px; tab a:Skip to main content > a:Signal Studio home > button:Collapse sidebar > a:Home > a:Analytics
+real guests-replies phone: console errors none; sideways scroll false; animations running after load 0; focus solid 2px; tab a:Skip to main content > a:Signal Studio home > a:Home > a:Analytics > a:Files
+real seating desktop: console errors none; sideways scroll false; animations running after load n/a; focus solid 2px; tab a:Skip to main content > a:Signal Studio home > button:Collapse sidebar > a:Home > a:Analytics
+real seating phone: console errors none; sideways scroll false; animations running after load 0; focus solid 2px; tab a:Skip to main content > a:Signal Studio home > a:Home > a:Analytics > a:Files
+real home desktop: console errors none; sideways scroll false; animations running after load n/a; focus solid 2px; tab a:Skip to main content > a:Signal Studio home > button:Collapse sidebar > a:Home > a:Analytics
+real home phone: console errors none; sideways scroll false; animations running after load 0; focus solid 2px; tab a:Skip to main content > a:Signal Studio home > a:Home > a:Analytics > a:Files
+real forged link: This link isn’t working
+real reply page holds another household's name: false; holds money: false
+real reply sent: Thank you, Cathal, Saoirse and Donnacha.
+real guests after the reply: Hegarty Beag household No group yet Cathal Saoirse Donnacha Coming Choose 3 meal
+real seating before reload "", after reload ""
+real keep apart: warning shown true
+real downloads: mara-finn-caterer.csv, mara-finn-venue.csv, mara-finn-table-plan.html
+real home card: MARA & FINN 175 days to go €4,000 for Venue is due 15 Jan 7 households still to reply 4 households not invited yet
+real flows console errors: none
+real guests: households after reload = 54
+real money: budget saved and read back = true
+real flow console errors: none
+real guests desktop: console errors none; horizontal overflow false; tab stops a:Skip to main content > a:Signal Studio > button:Collapse sidebar > a:Home > a:Analytics > a:Files; focus style solid 2px / none
+real guests phone: console errors none; horizontal overflow false; tab stops a:Skip to main content > a:Signal Studio > a:Home > a:Analytics > a:Files > button:Workspace; focus style solid 3px / none
+real money desktop: console errors none; horizontal overflow false; tab stops a:Skip to main content > a:Signal Studio > button:Collapse sidebar > a:Home > a:Analytics > a:Files; focus style solid 2px / none
+real money phone: console errors none; horizontal overflow false; tab stops a:Skip to main content > a:Signal Studio > a:Home > a:Analytics > a:Files > button:Workspace; focus style solid 3px / none
+real seating desktop: console errors none; horizontal overflow false; tab stops a:Skip to main content > a:Signal Studio > button:Collapse sidebar > a:Home > a:Analytics > a:Files; focus style solid 2px / none
+real seating phone: console errors none; horizontal overflow false; tab stops a:Skip to main content > a:Signal Studio > a:Home > a:Analytics > a:Files > button:Workspace; focus style solid 3px / none
+real home desktop: console errors none; horizontal overflow false; tab stops a:Skip to main content > a:Signal Studio > button:Collapse sidebar > a:Home > a:Analytics > a:Files; focus style solid 2px / none
+real home phone: console errors none; horizontal overflow false; tab stops a:Skip to main content > a:Signal Studio > a:Home > a:Analytics > a:Files > button:Workspace; focus style solid 3px / none
+
+== demo mode ==
+demo reply desktop: console errors none; sideways scroll false; animations running after load n/a; focus solid 2px; tab button:Coming > button:Can’t come > button:Coming > button:Can’t come > button:Coming
+demo reply phone: console errors none; sideways scroll false; animations running after load 0; focus solid 2px; tab button:Coming > button:Can’t come > button:Coming > button:Can’t come > button:Coming
+demo guests-replies desktop: console errors none; sideways scroll false; animations running after load n/a; focus solid 2px; tab a:Skip to main content > a:Signal Studio home > button:Collapse sidebar > a:Home > a:Analytics
+demo guests-replies phone: console errors none; sideways scroll false; animations running after load 0; focus solid 2px; tab a:Skip to main content > a:Signal Studio home > a:Home > a:Analytics > a:Files
+demo seating desktop: console errors none; sideways scroll false; animations running after load n/a; focus solid 2px; tab a:Skip to main content > a:Signal Studio home > button:Collapse sidebar > a:Home > a:Analytics
+demo seating phone: console errors none; sideways scroll false; animations running after load 0; focus solid 2px; tab a:Skip to main content > a:Signal Studio home > a:Home > a:Analytics > a:Files
+demo home desktop: console errors none; sideways scroll false; animations running after load n/a; focus solid 2px; tab a:Skip to main content > a:Signal Studio home > button:Collapse sidebar > a:Home > a:Analytics
+demo home phone: console errors none; sideways scroll false; animations running after load 0; focus solid 2px; tab a:Skip to main content > a:Signal Studio home > a:Home > a:Analytics > a:Files
+demo guests desktop: console errors none; horizontal overflow false; tab stops a:Skip to main content > a:Signal Studio > button:Collapse sidebar > a:Home > a:Analytics > a:Files; focus style solid 2px / none
+demo guests phone: console errors none; horizontal overflow false; tab stops a:Skip to main content > a:Signal Studio > a:Home > a:Analytics > a:Files > button:Workspace; focus style solid 3px / none
+demo money desktop: console errors none; horizontal overflow false; tab stops a:Skip to main content > a:Signal Studio > button:Collapse sidebar > a:Home > a:Analytics > a:Files; focus style solid 2px / none
+demo money phone: console errors none; horizontal overflow false; tab stops a:Skip to main content > a:Signal Studio > a:Home > a:Analytics > a:Files > button:Workspace; focus style solid 3px / none
+demo seating desktop: console errors none; horizontal overflow false; tab stops a:Skip to main content > a:Signal Studio > button:Collapse sidebar > a:Home > a:Analytics > a:Files; focus style solid 2px / none
+demo seating phone: console errors none; horizontal overflow false; tab stops a:Skip to main content > a:Signal Studio > a:Home > a:Analytics > a:Files > button:Workspace; focus style solid 3px / none
+demo home desktop: console errors none; horizontal overflow false; tab stops a:Skip to main content > a:Signal Studio > button:Collapse sidebar > a:Home > a:Analytics > a:Files; focus style solid 2px / none
+demo home phone: console errors none; horizontal overflow false; tab stops a:Skip to main content > a:Signal Studio > a:Home > a:Analytics > a:Files > button:Workspace; focus style solid 3px / none
+
+== last gaps, 19 Dec 2026 (real database, seed-local.mts, dev server, 1920x1080 and 390x844 phone with reduced motion) ==
+real sidebar: Wedding hub lists Guests, Money, Seating -> /app/wedding/{guests,money,seating}?workspaceId=p-mara-finn-wedding (desktop and phone drawer); was "Guest list" only
+real home desktop: Next big day "Mara & Finn, 175 days to go, Saturday 12 June." (wedding primary date, no target date set); was "No target dates yet"
+real home desktop: console errors none; horizontal overflow false; focus style solid 2px
+real home phone: console errors none; horizontal overflow false; focus style solid 3px
+real money desktop: 2 rows; groups Venue and food, Other ("Boat trip" category lists under Other); planned EUR 12,600 = 12,000 + 600
+real money desktop: console errors none; horizontal overflow false; focus style solid 2px
+real money phone: console errors none; horizontal overflow false; focus style solid 3px
+real calendar desktop (week): "Payment due: Boat to the island, deposit, EUR 150. Opens in Money." on today, dashed entry, not counted as due ("Nothing due this week")
+real calendar phone (agenda): Boat to the island, deposit, EUR 150 (today); Venue, second payment, EUR 4,000 (15 Jan)
+real calendar desktop: console errors none; horizontal overflow false; focus style solid 2px
+real calendar phone: console errors none; horizontal overflow false; focus style solid 3px
+real calendar payment click: /app/wedding/money?workspaceId=p-mara-finn-wedding&cost=wc-boat; cost panel open, focus on "Boat to the island"; console errors none
+
+== loose ends, 19 Dec 2026 (real database; captures named -flag-on and -flag-off, 1920x1080 and 390x844) ==
+flag on, before the fix: Money links in the sidebar on /app/wedding/money = 2 (nested under the Project row and in the Wedding hub)
+flag on, after: Money links = 1; Projects row "Mara & Finn" shown, no nested group; Wedding hub Guests, Money, Seating with workspaceId
+flag off, after: Money links = 1; no Projects group; Wedding hub Guests, Money, Seating with workspaceId
+home, flag on and off: one countdown ("175 days to go" on the wedding card); Next big day hidden because the wedding is the only big day; Done this week takes the row
+console errors none on home, money and calendar, both flags, both sizes; horizontal overflow false
+experience/sidebar/fixture-run.mjs: PASS, 822 checks across 4 sizes, dark and light, seven readers and the rail

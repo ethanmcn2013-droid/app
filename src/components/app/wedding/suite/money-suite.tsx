@@ -1,18 +1,22 @@
 "use client";
+import { useRouter } from "next/navigation";
+import { diffMoney, newMoneyId, type MoneyState } from "@/lib/wedding/money-sync";
+import { syncMoneyAction } from "@/server/actions/wedding-guests";
+import { useMoneyView, useWedding } from "./wedding-context";
 
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { ShellIcon } from "@/components/shell/shell-icons";
 import type { Household } from "@/lib/wedding/guests";
-import { MONEY_SAMPLE, PARTNERS, SAMPLE_VIEWER, eur, type Cost } from "@/lib/wedding/suite-demo";
+import { MONEY_SAMPLE, type Cost } from "@/lib/wedding/suite-demo";
 import { AddCostForm, CostDetail, MoneyInput, type NewCost, type Starter } from "./money-detail";
 import {
-  CATEGORIES, PaidTick, SET_ASIDE_ABOUT, SET_ASIDE_LABEL, coveringSource, dayWords, dinnerHeads, focusInView, focusSoon, freshId, headlineIsAbout, headsWords, inHand, isPaid, nameIs, nextPayment, otherPartner, owedList,
-  paidMeaning, paidOf, parseAmount, partnerName, paymentLabel, plainAmount, possessive, revertCost, totals, withLiveDinner,
+  PaidTick, budgetGroups, SET_ASIDE_ABOUT, SET_ASIDE_LABEL, coveringSource, dayWords, dinnerHeads, focusInView, focusSoon, headlineIsAbout, headsWords, inHand, isPaid, nameIs, nextPayment, owedList,
+  paidMeaning, paidOf, parseAmount, paymentLabel, plainAmount, possessive, revertCost, totals, withLiveDinner,
   type DinnerHeads, type MoneyData, type Source, type Totals,
 } from "./money-model";
 import { MoneyStatement } from "./money-statement";
 import { PaymentsTab, WhoTab } from "./money-tabs";
-import { SidePanel, SuiteHead, SuitePage, SuiteTabs, TabPanel, clearConfirmation, useUndo, type SuiteTab } from "./suite-ui";
+import { SidePanel, SuiteHead, SuitePage, SuiteTabs, TabPanel, clearConfirmation, showProblem, useUndo, type SuiteTab } from "./suite-ui";
 import ui from "./suite.module.css";
 import m from "./money.module.css";
 
@@ -22,7 +26,7 @@ import m from "./money.module.css";
  * change lands in local state with Undo and nothing is sent anywhere.
  */
 
-export type MoneySuiteProps = Readonly<{ projectName: string; weddingDate: string | null; today: string; households: readonly Household[] }>;
+export type MoneySuiteProps = Readonly<{ projectName: string; weddingDate: string | null; today: string; households: readonly Household[]; /** The wedding's saved money; absent on the sample. */ initial?: MoneyState; /** A cost to open on arrival, from a Calendar payment. */ openCost?: string | null }>;
 
 type TabId = "budget" | "payments" | "who";
 const TABS: readonly SuiteTab<TabId>[] = [
@@ -43,7 +47,6 @@ const SAMPLE: MoneyData = {
 };
 
 /** "Mara and Finn", once, where the tool first speaks to them. */
-const COUPLE = Object.values(PARTNERS).map((p) => p.name).join(" and ");
 
 /** Three things nearly every couple pays for, each one tap from a filled-in form. */
 const STARTERS: readonly Starter[] = [
@@ -61,30 +64,92 @@ const PREVIEW_PARTS = [
   { key: "under", label: "Under budget" },
 ] as const;
 
-// ── The bar: five parts that always add up to the budget ────────────────
+// ── The ring: five parts that always add up to the budget ───────────────
 
-/** The Budget tab's own hero: where the budget has gone, in one bar, with its key in one line under it. */
-function BudgetBar({ t, onChangeAside }: { t: Totals; onChangeAside: (() => void) | null }) {
-  const parts = [
+function budgetParts(t: Totals) {
+  return [
     { key: "paid", label: "Paid", brief: null, amount: t.paid },
     { key: "booked", label: "Booked, left to pay", brief: "Booked", amount: t.bookedLeft },
     { key: "estimates", label: "Estimates", brief: null, amount: t.estimates },
     { key: "aside", label: SET_ASIDE_LABEL, brief: null, amount: t.aside },
     { key: "under", label: "Under budget", brief: null, amount: t.under },
   ].filter((part) => part.amount > 0);
-  const spoken = `${t.budget === null ? `${eur(t.planned)} planned` : `Budget of ${eur(t.budget)}`}: ${[
+}
+
+const RING = { size: 192, r: 80, stroke: 18, gap: 4 } as const;
+
+/**
+ * The header's top right: where the budget has gone, as one ring, with what is paid in its middle.
+ * Each part is an arc of the same circle, in the order money moves (paid, booked, estimates, held back,
+ * under), from twelve o'clock. An overrun is a red arc on a thin outer ring. Marking a payment as paid
+ * grows the green into the indigo, as the bar did. The key is under the tabs, on the Budget tab.
+ */
+function BudgetRing({ t }: { t: Totals }) {
+  const { eur } = useMoneyView();
+  const hatch = useId().replace(/:/g, "");
+  const parts = budgetParts(t);
+  const whole = parts.reduce((sum, part) => sum + part.amount, 0);
+  if (!whole) return null;
+  const c = 2 * Math.PI * RING.r;
+  const gap = parts.length > 1 ? RING.gap : 0;
+  const arcs = parts.map((part, i) => {
+    const before = parts.slice(0, i).reduce((sum, p) => sum + p.amount, 0);
+    const len = (part.amount / whole) * c;
+    return { key: part.key, dash: `${Math.max(1.5, len - gap)} ${c}`, offset: -(before / whole) * c };
+  });
+  const paidShare = Math.round((t.paid / whole) * 100);
+  const outer = RING.r + RING.stroke / 2 + 6;
+  const overLen = t.over ? Math.min(1, t.over / t.planned) * 2 * Math.PI * outer : 0;
+  const spoken = `${t.budget === null ? `${eur(t.planned)} planned` : `Budget of ${eur(t.budget)}`}, ${paidShare}% paid: ${[
     ...parts.map((part) => `${part.label} ${eur(part.amount)}`),
     ...(t.over ? [`Over budget ${eur(t.over)}`] : []),
   ].join("; ")}`;
+  const mid = RING.size / 2;
   return (
-    <div className={m.barWrap} data-budget-bar>
-      <div className={m.barTrack} role="img" aria-label={spoken}>
-        <div className={m.bar}>
-          {parts.map((part) => <i key={part.key} data-part={part.key} style={{ flexGrow: part.amount }} />)}
-        </div>
-        {t.over ? <i className={m.barOver} style={{ width: `${(t.over / t.planned) * 100}%` }} /> : null}
-      </div>
-      {/* Every part of the bar is named with its amount: one line on a laptop, a small grid on a phone. */}
+    <div className={m.ring} role="img" aria-label={spoken} data-budget-ring>
+      <svg viewBox={`0 0 ${RING.size} ${RING.size}`} aria-hidden="true">
+        <defs>
+          <pattern id={`est-${hatch}`} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="8" height="8" className={m.ringEstBack} />
+            <rect width="3" height="8" className={m.ringEstLine} />
+          </pattern>
+          <pattern id={`under-${hatch}`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="2" height="6" className={m.ringUnderLine} />
+          </pattern>
+        </defs>
+        <g transform={`rotate(-90 ${mid} ${mid})`}>
+          <circle cx={mid} cy={mid} r={RING.r} className={m.ringTrack} strokeWidth={RING.stroke} />
+          {arcs.map((arc) => (
+            <circle
+              key={arc.key}
+              data-part={arc.key}
+              cx={mid}
+              cy={mid}
+              r={RING.r}
+              strokeWidth={RING.stroke}
+              strokeDasharray={arc.dash}
+              strokeDashoffset={arc.offset}
+              style={arc.key === "estimates" ? { stroke: `url(#est-${hatch})` } : arc.key === "under" ? { stroke: `url(#under-${hatch})` } : undefined}
+            />
+          ))}
+          {overLen ? <circle data-part="over" cx={mid} cy={mid} r={outer} strokeWidth={4} strokeDasharray={`${overLen} ${2 * Math.PI * outer}`} /> : null}
+        </g>
+      </svg>
+      <span className={m.ringMid} aria-hidden="true">
+        <b>{paidShare}%</b>
+        <span>paid</span>
+      </span>
+    </div>
+  );
+}
+
+/** The Budget tab's key to the ring: every part named with its amount, in one line under the tabs. */
+function BudgetKey({ t, onChangeAside }: { t: Totals; onChangeAside: (() => void) | null }) {
+  const { eur } = useMoneyView();
+  const parts = budgetParts(t);
+  return (
+    <div className={m.barWrap} data-budget-key>
+      {/* Every part of the ring is named with its amount: one line on a laptop, a small grid on a phone. */}
       <ul className={m.legend} data-legend>
         {parts.map((part) => (
           <li key={part.key} data-part={part.key}>
@@ -95,7 +160,7 @@ function BudgetBar({ t, onChangeAside }: { t: Totals; onChangeAside: (() => void
         ))}
         {t.over ? <li data-part="over"><i data-part="over" aria-hidden="true" /><span>Over budget</span><b>{eur(t.over)}</b></li> : null}
       </ul>
-      {/* The one part of the bar that needs a word of explanation gets it here, where it is first named. */}
+      {/* The one part of the ring that needs a word of explanation gets it here, where it is first named. */}
       {t.aside > 0 ? (
         <p className={m.asideAbout} data-aside-about>
           <i data-part="aside" aria-hidden="true" />
@@ -115,6 +180,7 @@ function BudgetBar({ t, onChangeAside }: { t: Totals; onChangeAside: (() => void
 // ── Budget tab: every cost in one hairline list ─────────────────────────
 
 function Standing({ cost, today, heads, coveredBy }: { cost: Cost; today: string; heads: DinnerHeads; coveredBy: Source | null }) {
+  const { eur } = useMoneyView();
   const covering = coveredBy ? <span className={m.standCover}>{nameIs(coveredBy.name)} covering this</span> : null;
   // A line already named "Held back for surprises" does not need telling twice.
   if (cost.state === "set_aside") {
@@ -185,6 +251,7 @@ function BudgetTab({
   onAdd: () => void;
   rowRefs: React.RefObject<Record<string, HTMLButtonElement | null>>;
 }) {
+  const { eur } = useMoneyView();
   if (!data.costs.length) {
     return (
       <div className={m.empty}>
@@ -198,7 +265,7 @@ function BudgetTab({
   const aside = data.costs.find((c) => c.state === "set_aside") ?? null;
   return (
     <div className={m.budget}>
-      <BudgetBar t={t} onChangeAside={aside ? () => onOpen(aside.id) : null} />
+      <BudgetKey t={t} onChangeAside={aside ? () => onOpen(aside.id) : null} />
       {t.over ? (
         <p className={`${ui.note} ${m.overNote}`}>
           <span>
@@ -209,9 +276,7 @@ function BudgetTab({
           </span>
         </p>
       ) : null}
-      {CATEGORIES.map((category) => {
-        const rows = data.costs.filter((c) => c.category === category);
-        if (!rows.length) return null;
+      {budgetGroups(data.costs).map(({ name: category, costs: rows }) => {
         return (
           <section key={category} aria-label={category}>
             <div className={m.group}>
@@ -287,6 +352,7 @@ function FirstVisit({
   onBack: () => void;
   onAdd: (cost: NewCost) => void;
 }) {
+  const { eur, COUPLE } = useMoneyView();
   const id = useId();
   const ref = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(budget === null ? "" : plainAmount(budget));
@@ -366,16 +432,34 @@ Next, add what you expect to pay for, one cost at a time. A rough amount is enou
 
 // ── The page ────────────────────────────────────────────────────────────
 
-export function MoneySuite({ projectName, weddingDate, today, households }: MoneySuiteProps) {
-  const [stored, setData] = useState<MoneyData>(SAMPLE);
+export function MoneySuite({ projectName, weddingDate, today, households, initial, openCost = null }: MoneySuiteProps) {
+  const { eur, partnerName } = useMoneyView();
+  const { sample, projectId } = useWedding();
+  const router = useRouter();
+  const [stored, setDataRaw] = useState<MoneyData>(() => (sample ? SAMPLE : initial ?? BLANK));
+  const storedRef = useRef(stored);
+  /** Every change goes through here: shown at once, then saved as a diff. Undo is a change like any other. */
+  const setData = (update: MoneyData | ((current: MoneyData) => MoneyData)) => {
+    const before = storedRef.current;
+    const next = typeof update === "function" ? update(before) : update;
+    storedRef.current = next;
+    setDataRaw(next);
+    if (sample || !projectId) return;
+    const ops = diffMoney(before, next);
+    if (!ops.length) return;
+    void syncMoneyAction(projectId, ops).then((result) => {
+      if (!result.ok) { showProblem(result.message); router.refresh(); }
+    }, () => { showProblem("That didn’t save. Check your connection and try again."); router.refresh(); });
+  };
   /** Dinner is priced from the guest list, the couple included, so every total below already has it. */
   const heads = useMemo(() => dinnerHeads(households), [households]);
   const data = useMemo(() => withLiveDinner(stored, heads), [stored, heads]);
-  const [first, setFirst] = useState<null | "total" | "cost">(null);
-  const [onSample, setOnSample] = useState(true);
+  // A real wedding with no budget and no costs starts on the first visit.
+  const [first, setFirst] = useState<null | "total" | "cost">(() => (!sample && !stored.costs.length && stored.budget === null ? "total" : null));
+  const [onSample, setOnSample] = useState(sample);
   const [tab, setTab] = useState<TabId>("budget");
   /** A cost id, or "new" while adding one. */
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(() => (openCost && stored.costs.some((c) => c.id === openCost) ? openCost : null));
   const [editingBudget, setEditingBudget] = useState(false);
   /** A payment the other partner recorded on their own phone, which this page has not caught up with. */
   const [elsewhere, setElsewhere] = useState<string | null>(null);
@@ -386,8 +470,8 @@ export function MoneySuite({ projectName, weddingDate, today, households }: Mone
   const heading = useRef<HTMLSpanElement>(null);
   const done = useUndo();
 
-  const viewer = SAMPLE_VIEWER;
-  const other = otherPartner(viewer);
+  const { SAMPLE_VIEWER: viewer, OTHER } = useWedding();
+  const other = OTHER[viewer] ?? viewer;
   const t = totals(data);
   const owed = owedList(data.costs);
   const selected = open && open !== "new" ? data.costs.find((c) => c.id === open) ?? null : null;
@@ -427,8 +511,14 @@ export function MoneySuite({ projectName, weddingDate, today, households }: Mone
     );
   };
 
+  /** Who's paying: a name and what they promised. It arrives later, by Mark as arrived. */
+  const addSource = (name: string, promised: number) => {
+    const id = newMoneyId("ws");
+    apply({ ...stored, sources: [...stored.sources, { id, name, promised, arrived: 0, arrives: null, covers: null, coversCost: null }] }, `${name} added`, (d) => ({ ...d, sources: d.sources.filter((s) => s.id !== id) }), ["add-source"]);
+  };
+
   const addCost = (entry: NewCost) => {
-    const id = freshId(`cost-${entry.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, stored.costs);
+    const id = newMoneyId("wc");
     const cost: Cost = {
       id, name: entry.name, category: entry.category, state: entry.category === "Just in case" ? "set_aside" : "estimate", amount: entry.amount,
       supplier: null, phone: null, email: null, lookingAfter: viewer, hours: null, note: null, payments: [], quotes: [], perPerson: null,
@@ -470,7 +560,7 @@ export function MoneySuite({ projectName, weddingDate, today, households }: Mone
         setData(recordPaid(costId, paymentId, null, null));
         unpaidAgain(payment.amount, to);
         focusSoon(`date:${paymentId}`, `pay:${paymentId}`, `row:${costId}`, "add-cost");
-      }, paidMeaning(next, costId, today));
+      }, paidMeaning(eur, next, costId, today));
     }
     return true;
   };
@@ -514,8 +604,8 @@ export function MoneySuite({ projectName, weddingDate, today, households }: Mone
   const guardCandidate = onSample ? owed.find((d) => d.cost.lookingAfter === other) ?? null : null;
   const guardPending = elsewhere ? owed.find((d) => d.payment.id === elsewhere) ?? null : null;
 
-  const stateSwitch = (
-    <p className={`${ui.stateSwitch} ${m.switches}`}>
+  const stateSwitch = !sample ? null : (
+    <p className={`${ui.stateSwitch} ${m.switches}`} data-state-switch="">
       <button type="button" className={`${ui.linkBtn} ${m.tap}`} data-money-focus="switch" onClick={onSample ? startFirstVisit : backToSample}>
         {onSample ? "See the first visit" : "Back to the sample"}
       </button>
@@ -576,7 +666,7 @@ export function MoneySuite({ projectName, weddingDate, today, households }: Mone
     );
     focusSoon("in-hand");
   };
-  const hand = t.planned > 0 ? inHand(data, today) : null;
+  const hand = t.planned > 0 ? inHand(eur, data, today) : null;
   const addFromHead = () => { setTab("budget"); openPanel("new"); };
   /** Is the money there: a few words when it is, the whole sentence in the colour of a warning when it is not. */
   const handLine: ReactNode = hand
@@ -617,11 +707,7 @@ export function MoneySuite({ projectName, weddingDate, today, households }: Mone
         headline={headline}
         basis={basis.filter((part) => part !== null && part !== undefined)}
         sample={onSample}
-        actions={
-          <button type="button" className={`${ui.btnPrimary} ${m.tap}`} data-money-focus="add-cost" onClick={addFromHead}>
-            <ShellIcon.plus />Add a cost
-          </button>
-        }
+        actions={t.planned > 0 ? <div className={m.headSide}><BudgetRing t={t} /></div> : undefined}
       />
 
       {editingBudget ? (
@@ -632,7 +718,13 @@ export function MoneySuite({ projectName, weddingDate, today, households }: Mone
         />
       ) : null}
 
-      <SuiteTabs tabs={TABS} value={tab} onChange={setTab} label="Money" idBase="money" />
+      {/* The tabs and the one thing to add share a line, as a list's toolbar does. */}
+      <div className={m.tabsRow}>
+        <SuiteTabs tabs={TABS} value={tab} onChange={setTab} label="Money" idBase="money" />
+        <button type="button" className={`${ui.btnPrimary} ${m.tap} ${m.tabsAdd}`} data-money-focus="add-cost" onClick={addFromHead} aria-label="Add a cost">
+          <ShellIcon.plus /><span className={m.tabsAddWord}>Add a cost</span>
+        </button>
+      </div>
 
       <div className={ui.split} data-open={panelOpen ? "true" : "false"}>
         <TabPanel idBase="money" tab={tab}>
@@ -655,7 +747,7 @@ export function MoneySuite({ projectName, weddingDate, today, households }: Mone
               ) : null}
             />
           ) : (
-            <WhoTab data={data} today={today} onArrived={markArrived} onOnePage={() => setOnePage(true)} />
+            <WhoTab data={data} today={today} onArrived={markArrived} onOnePage={() => setOnePage(true)} onAdd={addSource} />
           )}
         </TabPanel>
 

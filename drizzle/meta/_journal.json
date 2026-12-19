@@ -344,6 +344,13 @@
       "when": 1792713600002,
       "tag": "0048_project_completions",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "6",
+      "when": 1797638400000,
+      "tag": "0049_wedding_tools",
+      "breakpoints": true
     }
   ]
 }

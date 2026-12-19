@@ -128,7 +128,7 @@ export const TOUR_BEATS: readonly TourBeat[] = [
   {
     id: "money-dinner",
     tool: "money",
-    caption: "The same 30, now with a price.",
+    caption: "The same 80, now with a price.",
     run: async (d) => {
       await d.find(HEADLINE);
       await read(d, 450, 600);
@@ -247,7 +247,7 @@ export const TOUR_BEATS: readonly TourBeat[] = [
   {
     id: "seating-caterer",
     tool: "seating",
-    caption: "And the caterer has the same 30.",
+    caption: "And the caterer has the same 80.",
     run: async (d) => {
       await d.click({ css: "[data-share-open]" });
       if (d.phone) await d.wait(600);

@@ -6,9 +6,10 @@ import { ShellIcon } from "@/components/shell/shell-icons";
 import { ReorderList } from "@/components/ui/reorder-list";
 import type { DragInfo, DragState } from "./seating-drag";
 import {
-  brokenLine, freePlaces, isOneSide, listNames, matches, mealLabel, mealsAtAGlance, needNote, numberLabel, occupants, peopleCount, placesFree, tableWhere,
-  type BrokenPair, type Person, type Plan, type PlanTable, type RailHousehold,
+  brokenLine, freePlaces, isOneSide, listNames, matches, mealLabel, mealsAtAGlance, needNote, numberLabel, occupants, peopleCount, placesFree, splitLine, tableWhere,
+  type BrokenPair, type Person, type Plan, type PlanTable, type RailHousehold, type SplitPair,
 } from "./seating-model";
+import type { SeatRule } from "@/lib/wedding/seating";
 import { SidePanel } from "./suite-ui";
 import ui from "./suite.module.css";
 import s from "./seating.module.css";
@@ -31,9 +32,39 @@ export type SeatingApi = Readonly<{
   landed: ReadonlySet<string>;
   query: string;
   broken: readonly BrokenPair[];
+  /** Pairs the couple want together who are at two tables. */
+  split: readonly SplitPair[];
+  rules: readonly SeatRule[];
+  /** Opens the picker to seat this person with someone, or keep them apart. */
+  pickRule: (personId: string, kind: SeatRule["kind"]) => void;
+  removeRule: (rule: SeatRule) => void;
   selected: string | null;
   select: (tableId: string | null) => void;
 }>;
+
+// ── Seat with, keep apart: the couple's own rules ────────────────────────
+
+export function RuleMenu({ api, person }: { api: SeatingApi; person: Person }) {
+  const mine = api.rules.filter((rule) => rule.a === person.id || rule.b === person.id);
+  const items: ActionItem[] = [
+    { id: "with", label: "Seat with someone", group: "open", onSelect: () => api.pickRule(person.id, "together") },
+    { id: "apart", label: "Keep apart from someone", group: "open", onSelect: () => api.pickRule(person.id, "apart") },
+    ...mine.map((rule): ActionItem => {
+      const other = api.people.get(rule.a === person.id ? rule.b : rule.a);
+      return { id: `rm-${rule.id}`, label: `${rule.kind === "together" ? "Stop seating with" : "Stop keeping apart from"} ${other?.first ?? "them"}`, group: "organisation", onSelect: () => api.removeRule(rule) };
+    }),
+  ];
+  return (
+    <span className={s.moveWrap} onKeyDown={(event) => { if (event.key === "Escape" && (event.target as Element).closest?.('[role="menu"]')) event.stopPropagation(); }}>
+      <ActionsDropdown
+        items={items}
+        triggerLabel={`Seat ${person.full} with someone, or keep them apart`}
+        triggerClassName={s.moveBtn}
+        trigger={<>{mine.length ? `Rules · ${mine.length}` : "Rules"}<ShellIcon.chevronDown size={14} /></>}
+      />
+    </span>
+  );
+}
 
 // ── Focus: never left on the page body after a change ────────────────────
 
@@ -483,6 +514,7 @@ export function TablePanel({
   const free = freePlaces(api.plan, table);
   const hasCouple = persons.some((p) => p.couple);
   const broken = api.broken.filter((pair) => pair.table.id === table.id);
+  const split = api.split.filter((pair) => pair.tableA.id === table.id || pair.tableB.id === table.id);
   const number = `Table ${table.number}`;
   const oneSide = isOneSide(table);
   return (
@@ -515,7 +547,7 @@ export function TablePanel({
             <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="M3.5 8h9" /></svg>
           </button>
           <output className={s.stepValue} aria-live="polite">{table.places}</output>
-          <button type="button" className={s.stepBtn} onClick={() => onPlaces(table.places + 1)} disabled={table.places >= 16} aria-label="One more place">
+          <button type="button" className={s.stepBtn} onClick={() => onPlaces(table.places + 1)} disabled={table.places >= (table.shape === "long" ? 40 : 16)} aria-label="One more place">
             <ShellIcon.plus size={14} />
           </button>
         </div>
@@ -535,7 +567,10 @@ export function TablePanel({
       </div>
 
       {broken.map((pair) => (
-        <p key={`${pair.a.id}-${pair.b.id}`} className={`${ui.note} ${ui.noteWarn} ${s.panelNote}`}><ShellIcon.alert />{brokenLine(pair)}</p>
+        <p key={`${pair.a.id}-${pair.b.id}`} className={`${ui.note} ${ui.noteWarn} ${s.panelNote}`}><ShellIcon.alert />{brokenLine(pair)} You asked to keep them apart.</p>
+      ))}
+      {split.map((pair) => (
+        <p key={`split-${pair.a.id}-${pair.b.id}`} className={`${ui.note} ${ui.noteWarn} ${s.panelNote}`}><ShellIcon.alert />{splitLine(pair)} You asked to seat them together.</p>
       ))}
 
       <div className={ui.panelSection} data-move-scope>
@@ -563,7 +598,7 @@ export function TablePanel({
                     {/* The need in words, under the name: an allergy at full strength. */}
                     {note ? <span className={s.orderNeed} data-need={note.kind}>{note.text}</span> : null}
                   </div>
-                  {person.couple ? null : <MoveMenu api={api} ids={[person.id]} label={person.full} fromTable={table.id} />}
+                  {person.couple ? null : <span className={s.rowMenus}><RuleMenu api={api} person={person} /><MoveMenu api={api} ids={[person.id]} label={person.full} fromTable={table.id} /></span>}
                 </div>
               );
             }}
