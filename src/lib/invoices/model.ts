@@ -328,3 +328,14 @@ export function describe(input: {
     : `Here is your invoice for ${forWhat}.`;
   return { lead, intro, forWhat };
 }
+
+/** A bank transfer usually lands in two working days. */
+export function addWorkingDays(iso: string, n: number): string {
+  let d = iso, left = n;
+  while (left > 0) {
+    d = addDays(d, 1);
+    const dow = new Date(d + "T00:00:00Z").getUTCDay();
+    if (dow !== 0 && dow !== 6) left--;
+  }
+  return d;
+}
