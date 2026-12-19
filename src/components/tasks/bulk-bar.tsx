@@ -25,7 +25,7 @@ export function BulkBar() {
     return task ? surface.isDone(task) : false;
   });
   return (
-    <div className={styles.bulk} role="toolbar" aria-label={`${ids.length} selected`} ref={setAnchor}>
+    <div className={styles.bulk} data-toast-avoid="" role="toolbar" aria-label={`${ids.length} selected`} ref={setAnchor}>
       <span className={styles.bulkCount}>
         <b>{ids.length}</b>
         <span className={styles.bulkWord}> selected</span>

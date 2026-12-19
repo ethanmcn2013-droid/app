@@ -1,0 +1,286 @@
+{
+  "base": "http://localhost:3517",
+  "at": "2026-12-19T17:42:07.481Z",
+  "report": [
+    {
+      "name": "desktop: one task left to tick",
+      "ok": true,
+      "extra": "1 open"
+    },
+    {
+      "name": "desktop: starts open, no dot",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "desktop: mark whole after the last tick",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "desktop: no flyer left",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "desktop: says what is done",
+      "ok": true,
+      "extra": "Everything for The Orchard, events is done."
+    },
+    {
+      "name": "desktop: sub says when and who",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "desktop: one next step",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "desktop: announced",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "desktop: no toast for ticking",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "desktop: focus stays on the row",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "desktop: the completion headline is never empty while it changes",
+      "ok": true,
+      "extra": "0 ms empty"
+    },
+    {
+      "name": "desktop: unticking reopens it",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "desktop: ticking again completes again",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "desktop: one toast system, no legacy layer",
+      "ok": true,
+      "extra": "{\"systems\":1,\"legacy\":0,\"count\":3,\"pill\":true,\"overlap\":false,\"offscreen\":false}"
+    },
+    {
+      "name": "desktop: toasts never cover the In development pill",
+      "ok": true,
+      "extra": "{\"systems\":1,\"legacy\":0,\"count\":3,\"pill\":true,\"overlap\":false,\"offscreen\":false}"
+    },
+    {
+      "name": "desktop: three at most",
+      "ok": true,
+      "extra": "3"
+    },
+    {
+      "name": "desktop: failure kept",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "desktop: same key replaced, not stacked",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "desktop: failure announced loudly",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "desktop: toast did not take focus",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "desktop: Alt T reaches the toast",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "desktop: focus is visible",
+      "ok": true,
+      "extra": "{\"tag\":\"LI\",\"text\":\"Due date moved to 15 Aug\",\"style\":\"solid\",\"width\":\"2px\",\"fv\":false}"
+    },
+    {
+      "name": "phone: one task left to tick",
+      "ok": true,
+      "extra": "1 open"
+    },
+    {
+      "name": "phone: starts open, no dot",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "phone: one carried object in flight",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "phone: never doubled: no dot in the mark while it flies",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "phone: mark whole after the last tick",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "phone: no flyer left",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "phone: says what is done",
+      "ok": true,
+      "extra": "Everything for The Orchard, events is done."
+    },
+    {
+      "name": "phone: sub says when and who",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "phone: one next step",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "phone: announced",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "phone: no toast for ticking",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "phone: focus stays on the row",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "phone: the completion headline is never empty while it changes",
+      "ok": true,
+      "extra": "0 ms empty"
+    },
+    {
+      "name": "phone: unticking reopens it",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "phone: ticking again completes again",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "phone: one toast system, no legacy layer",
+      "ok": true,
+      "extra": "{\"systems\":1,\"legacy\":0,\"count\":2,\"pill\":true,\"overlap\":false,\"offscreen\":false}"
+    },
+    {
+      "name": "phone: toasts never cover the In development pill",
+      "ok": true,
+      "extra": "{\"systems\":1,\"legacy\":0,\"count\":2,\"pill\":true,\"overlap\":false,\"offscreen\":false}"
+    },
+    {
+      "name": "phone: two at most",
+      "ok": true,
+      "extra": "2"
+    },
+    {
+      "name": "phone: failure kept",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "phone: same key replaced, not stacked",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "phone: failure announced loudly",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "phone: toast did not take focus",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "phone: Alt T reaches the toast",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "phone: focus is visible",
+      "ok": true,
+      "extra": "{\"tag\":\"LI\",\"text\":\"Due date moved to 15 Aug\",\"style\":\"solid\",\"width\":\"2px\",\"fv\":false}"
+    },
+    {
+      "name": "a key lands the moment at once",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "reduced motion desktop: no flyer, settled frame",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "reduced motion desktop: toast arrives without moving",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "reduced motion phone: no flyer, settled frame",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "reduced motion phone: toast arrives without moving",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "first completion is a toast in the one system",
+      "ok": true,
+      "extra": "{\"systems\":1,\"legacy\":0,\"count\":1,\"pill\":true,\"overlap\":false,\"offscreen\":false}"
+    },
+    {
+      "name": "first completion toast clears the pill",
+      "ok": true,
+      "extra": "{\"systems\":1,\"legacy\":0,\"count\":1,\"pill\":true,\"overlap\":false,\"offscreen\":false}"
+    },
+    {
+      "name": "offline: one toast says changes are kept",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "reconnect replaces it in place",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "console clean",
+      "ok": true,
+      "extra": ""
+    }
+  ]
+}

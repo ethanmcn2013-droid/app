@@ -326,7 +326,7 @@ function Workspace() {
         hidden={!docked}
       />
       <BulkBar />
-      <UndoToast onOpen={(id) => openTask(id)} />
+      <UndoToast />
       <TaskMenu />
       <PropertyPicker />
       <DeleteConfirm />

@@ -238,15 +238,42 @@
 
 /* How much of the project is finished, as a ring. Neutral ink: finished is
    calm, and only trouble takes colour. */
-.ring {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  margin-right: 2px;
-  border-radius: 50%;
-  background: conic-gradient(var(--v3-text-2) var(--p), var(--v3-border-strong) 0);
-  -webkit-mask: radial-gradient(circle, transparent 4px, var(--v3-solid) 4.5px);
-  mask: radial-gradient(circle, transparent 4px, var(--v3-solid) 4.5px);
+/* The completion mark heads the page over the tick column: a progress ring
+   while work is open, whole once the scope is done (components/moments). */
+.header[data-has-mark] {
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+}
+.markSlot {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  align-self: start;
+  width: 56px;
+  height: 56px;
+  color: var(--v3-text);
+}
+.header[data-has-mark] .titleRow {
+  grid-column: 2;
+}
+.header[data-has-mark] .headerActions {
+  grid-column: 3;
+}
+.header[data-has-mark] .summarySlot,
+.header[data-has-mark] .health {
+  grid-column: 2 / -1;
+}
+.summarySlot {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.summarySlot > .summary,
+.summarySlot .summary {
+  white-space: normal;
+}
+.nextSlot:empty {
+  display: none;
+}
+.header[data-moment="done"] .title {
+  text-wrap: balance;
 }
 
 .fact {
@@ -871,102 +898,17 @@
   }
 }
 
-@keyframes riseLeft {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.toast {
-  position: fixed;
-  left: calc(var(--v3-sidebar-w, 248px) + 28px);
-  bottom: calc(var(--bulk-bottom, 20px) + var(--toast-lift, 0px) + env(safe-area-inset-bottom));
-  z-index: 63;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  max-width: min(460px, calc(100vw - 32px));
-  padding: 6px 6px 6px 10px;
-  border-radius: var(--v3-radius-lg);
-  background: var(--v3-solid);
-  color: var(--v3-on-solid);
-  box-shadow: var(--v3-shadow-pop);
-  animation: riseLeft 160ms var(--v3-ease);
-}
-
-.toastIcon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--v3-on-solid) 14%, transparent);
-}
-
-.toastText {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  font-size: 12.5px;
-  line-height: 1.3;
-}
-
-.toastText b {
-  font-weight: 600;
-}
-
-.toastTitle {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  opacity: 0.72;
-}
-
-.toastAction {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  height: 30px;
-  padding: 0 10px;
-  border-radius: var(--v3-radius);
-  color: var(--v3-on-solid);
-  font-size: 12.5px;
-  font-weight: 600;
-}
-
-.toastAction:hover {
-  background: color-mix(in srgb, var(--v3-on-solid) 12%, transparent);
-}
-
-.toastDepth {
-  padding-right: 6px;
-  font-size: 12px;
-  opacity: 0.6;
-  white-space: nowrap;
-}
-
 /* The floating layers share the foot of the screen with the shell's
    "In development" pill (.signal-devbanner, fixed at bottom 18px, about
-   32px tall, centred). While it shows, the bulk bar sits above it, and the
-   undo toast stacks above the bulk bar when both are up, so no action is
-   ever covered. */
+   32px tall, centred). While it shows, the bulk bar sits above it. The
+   app's toast stack (primitives/toast.tsx) measures both and climbs above
+   them, so no action is ever covered. */
 .workspace {
   --bulk-bottom: 20px;
 }
 
 :global(body:has(.signal-devbanner)) .workspace {
   --bulk-bottom: 64px;
-}
-
-.workspace:has(.bulk) {
-  --toast-lift: 56px;
 }
 
 /* ── Confirm dialogs and shortcuts ────────────────────────────────── */
@@ -1121,6 +1063,31 @@
 }
 
 @media (max-width: 767px) {
+  .header[data-has-mark] {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+  }
+  .markSlot {
+    grid-row: 1;
+    align-self: center;
+    width: 40px;
+    height: 40px;
+  }
+  .header[data-has-mark] .title {
+    grid-column: 2;
+  }
+  .header[data-has-mark] .projectPill,
+  .header[data-has-mark] .viewOnly,
+  .header[data-has-mark] .summarySlot,
+  .header[data-has-mark] .health {
+    grid-column: 1 / -1;
+  }
+  /* Done on a phone: the mark keeps the first row with the team; the
+     headline takes the full width under it, so the words never squeeze. */
+  .header[data-moment="done"] .title {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-top: 12px;
+  }
   .workspace {
     --gutter: 16px;
   }
@@ -1293,11 +1260,6 @@
     padding: 0;
     justify-content: center;
   }
-  .toast {
-    left: 16px;
-    right: 16px;
-    max-width: none;
-  }
   .shortcutsGrid {
     grid-template-columns: 1fr;
   }
@@ -1314,7 +1276,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .bulk,
-  .toast,
   .confirm,
   .shortcuts,
   .confirmScrim {
