@@ -126,9 +126,9 @@ export const TOOL_DESTINATIONS: readonly ShellDestination[] = [
 ];
 
 /**
- * Wedding tools (12 Oct 2026): nested under the open Project's row when that
- * Project is a wedding, never a group of their own. All three are live
- * (19 Dec 2026); Seating shows once the wedding has a guest.
+ * Wedding tools: Guests, Money and Seating, all live (19 Dec 2026). They are
+ * listed once, in the Wedding hub group (no longer nested under the Project
+ * row, which showed them twice); Seating shows once the wedding has a guest.
  */
 export const WEDDING_DESTINATIONS: readonly ShellDestination[] = [
   { id: "wedding-guests", label: "Guests", href: WEDDING_GUESTS_APP_PATH, icon: "guests", owns: [WEDDING_GUESTS_APP_PATH] },

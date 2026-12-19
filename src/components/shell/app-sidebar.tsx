@@ -40,7 +40,6 @@ import {
   sectionIsOpen,
   sectionStoreKey,
   SIDEBAR_GROUPS,
-  WEDDING_DESTINATIONS,
   weddingHubRows,
   WORKSPACE_DESTINATIONS,
   type ShellDestination,
@@ -370,29 +369,6 @@ export function AppSidebar({
     );
   };
 
-  /** Wedding tools, nested under the open wedding Project. Only built tools are listed. */
-  const weddingTools = (row: ChooserRow) => {
-    if (collapsed || row.id !== currentProjectId || !weddingIds.has(row.id)) return null;
-    return (
-      <div key={`${row.id}-wedding`} className={styles.nested} role="group" aria-label={`Wedding tools for ${row.name}`}>
-        {WEDDING_DESTINATIONS.filter((destination) => destination.id !== "wedding-seating" || seatingIds.has(row.id)).map((destination) => {
-          const current = destination.owns.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
-          return (
-            <SidebarIntentLink
-              key={destination.id}
-              href={`${destination.href}?workspaceId=${encodeURIComponent(row.id)}`}
-              className={styles.nestedItem}
-              aria-current={current ? "page" : undefined}
-              onClick={() => setMobileOpen(false)}
-            >
-              <span className={styles.itemLabel}>{destination.label}</span>
-            </SidebarIntentLink>
-          );
-        })}
-      </div>
-    );
-  };
-
   // The wedding the hub's tools open: the open Project when it is one, then
   // the Project in the address, otherwise the first wedding in the list.
   const routeProjectId = suiteContext?.workspaceId ?? searchParams?.get("workspaceId") ?? null;
@@ -458,7 +434,8 @@ export function AppSidebar({
                     <SidebarIntentLink href="/app/project" onClick={() => setMobileOpen(false)}>Start one</SidebarIntentLink>
                   </div>
                 ) : null}
-                {rows?.slice(0, projectLimit).flatMap((row) => [projectRow(row), weddingTools(row)])}
+                {/* Wedding tools are listed once, in the Wedding hub group, not nested here. */}
+                {rows?.slice(0, projectLimit).map((row) => projectRow(row))}
                 {rows && rows.length > projectLimit ? (
                   <SidebarIntentLink
                     href="/app/project"
