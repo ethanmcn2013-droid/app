@@ -3,7 +3,8 @@ import { test } from "node:test";
 import { freshMemoryDb } from "../db/memory-test-db";
 import { attachments, meta, resources, tasks, users, workspaces } from "../db/schema";
 import { projectColumnsMetaKey } from "@/lib/projects/project-hub";
-import { countUpcomingDates, readFilesAddedWith, readHomeFactsWith } from "./home-bento-read";
+import { buildHomeBento } from "@/lib/home/home-bento";
+import { bigDayFacts, countUpcomingDates, readFilesAddedWith, readHomeFactsWith, readPrimaryDatesWith, withPrimaryDates } from "./home-bento-read";
 
 /**
  * Home's reads against the real schema, in a disposable in-memory database:
@@ -136,4 +137,33 @@ test("the Timeline card counts open dates from today on, in active Projects, and
   ];
   assert.equal(countUpcomingDates(rows, "2026-10-21"), 2);
   assert.equal(countUpcomingDates([], "2026-10-21"), 0);
+});
+
+test("Next big day uses the wedding date when a Project has no target date", async () => {
+  const local = await freshMemoryDb();
+  await local.db.insert(users).values({ id: "aoife", clerkId: "aoife", handle: "aoife", name: "Aoife Lyons", email: "aoife@example.test", initials: "AL", color: "fixture" });
+  await local.db.insert(workspaces).values([
+    { id: "p-wedding", slug: "p-wedding", name: "Nell & Ronan", ownerUserId: "aoife", activeDomain: "wedding", primaryDate: "2027-06-12" },
+    { id: "p-other", slug: "p-other", name: "Other", ownerUserId: "aoife", primaryDate: "2027-01-02" },
+    { id: "p-none", slug: "p-none", name: "No date", ownerUserId: "aoife" },
+  ]);
+  // p-other is not asked about, so its date is never read.
+  const dates = await readPrimaryDatesWith(local.db as never, ["p-wedding", "p-none"]);
+  assert.deepEqual([...dates], [["p-wedding", "2027-06-12"]]);
+
+  const row = (id: string, name: string, target: string | null) => ({
+    id, name, target, start: null, total: 0, complete: 0, overdue: 0, status: null, statsKnown: true,
+    milestones: [], href: `/app/timeline?workspaceId=${id}`, sample: false, archived: false,
+  });
+  // A target date always wins over the primary date.
+  const rows = withPrimaryDates([row("p-wedding", "Nell & Ronan", null), row("p-none", "No date", null), row("p-set", "Set", "2027-03-01")], new Map([...dates, ["p-set", "2027-09-09"]]));
+  assert.deepEqual(rows.map((r) => r.target), ["2027-06-12", null, "2027-03-01"]);
+
+  const base = { timeZone: "UTC", firstName: null, hasProjects: true, launches: [], completions: [], dueThisWeek: 0, openTasks: 0, activeProjects: 1, finishedProjects: 0, filesThisMonth: 0, messages: null };
+  const wedding = rows.slice(0, 1) as never;
+  const model = buildHomeBento({ ...base, now: Date.parse("2026-12-19T09:00:00Z"), bigDays: bigDayFacts(wedding) });
+  assert.equal(model.launches.length, 0, "no tasks yet, so no chart");
+  assert.deepEqual(model.nextBigDay, { id: "p-wedding", name: "Nell & Ronan", date: "2027-06-12", daysLeft: 175, href: "/app/timeline?workspaceId=p-wedding" });
+  // A day already gone is not the next one.
+  assert.equal(buildHomeBento({ ...base, now: Date.parse("2027-06-13T09:00:00Z"), bigDays: bigDayFacts(wedding) }).nextBigDay, null);
 });

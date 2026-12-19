@@ -89,7 +89,15 @@ export type HomeBentoInput = Readonly<{
   messages: HomeMessagesFact | null;
   /** Open milestones and target dates from today on, across active Projects. Null when unread. */
   upcomingDates?: number | null;
+  /**
+   * Each Project's big day: its target date, or its primary date (a wedding's
+   * date) when it has no target. When no countdown can be drawn (no tasks to
+   * chart yet), Home still counts down to the soonest of these.
+   */
+  bigDays?: readonly HomeBigDayFact[];
 }>;
+
+export type HomeBigDayFact = Readonly<{ id: string; name: string; date: string; href: string }>;
 
 // ── Output ────────────────────────────────────────────────────────────────
 
@@ -155,11 +163,15 @@ export type ActivityView = Readonly<{
 
 export type StartFigure = Readonly<{ value: number; caption: string }> | null;
 
+/** The soonest big day ahead, for when no countdown chart can be drawn. */
+export type NextBigDay = Readonly<{ id: string; name: string; date: string; daysLeft: number; href: string }>;
+
 export type HomeBento = Readonly<{
   greeting: string;
   dateLabel: string;
   hasProjects: boolean;
   launches: readonly LaunchView[];
+  nextBigDay: NextBigDay | null;
   week: WeekView;
   activity: ActivityView;
   dueThisWeekTotal: number;
@@ -371,6 +383,11 @@ export function buildHomeBento(input: HomeBentoInput): HomeBento {
     .sort((a, b) => a.target.localeCompare(b.target) || a.name.localeCompare(b.name))
     .slice(0, LAUNCH_LIMIT);
 
+  const nextBigDay = (input.bigDays ?? [])
+    .filter((day) => /^\d{4}-\d{2}-\d{2}/.test(day.date) && ordinalOfIso(day.date) >= today)
+    .map((day) => ({ id: day.id, name: day.name, date: day.date.slice(0, 10), daysLeft: ordinalOfIso(day.date) - today, href: day.href }))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name))[0] ?? null;
+
   const byDay = new Map<number, number>();
   const history = input.completions ?? [];
   for (const ms of history) {
@@ -384,6 +401,7 @@ export function buildHomeBento(input: HomeBentoInput): HomeBento {
     dateLabel: formatLongDay(ordinalToIsoDate(today)),
     hasProjects: input.hasProjects,
     launches,
+    nextBigDay,
     week: buildWeek(byDay, today),
     activity: buildActivity(history, today, dayOf, input.timeZone),
     historyKnown: input.completions !== null,
