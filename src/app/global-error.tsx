@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import * as Sentry from "@sentry/nextjs";
-import { DeadEnd, deadEndButton } from "@/components/system/dead-end";
-import { CopyReference, HappenedAt } from "@/components/system/dead-end-parts";
+import { CrashDeadEnd } from "@/components/system/crash-dead-end";
 
 /**
  * The last boundary: the root layout itself failed, so this page brings its
@@ -19,22 +18,7 @@ export default function GlobalError({ error }: { error: unknown; retry: () => vo
   return (
     <html lang="en">
       <body style={{ margin: 0, background: "#0f0f10" }}>
-        <DeadEnd
-          motion={false}
-          kicker="Stopped"
-          headline={["Signal Studio", "has stopped."]}
-          lead="Reloading usually fixes it."
-          safe="Everything you saved is safe."
-          mark="sunk"
-          actions={
-            <button type="button" className={deadEndButton} onClick={() => window.location.reload()}>Reload</button>
-          }
-          facts={[
-            { label: "When", value: <HappenedAt /> },
-            ...(digest ? [{ label: "Reference", value: digest, action: <CopyReference value={digest} /> }] : []),
-          ]}
-          footLeft="app.signalstudio.ie"
-        />
+        <CrashDeadEnd reference={digest} />
       </body>
     </html>
   );
