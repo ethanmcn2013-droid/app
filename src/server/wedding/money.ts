@@ -76,7 +76,8 @@ export async function loadMoney(workspaceId: string): Promise<MoneyState> {
 
 /** Updates a row this Project owns, or inserts it; an id another Project owns fails on its primary key. */
 async function put(ex: Executor, table: typeof weddingCosts | typeof weddingPayments | typeof weddingQuotes | typeof weddingSources, rowId: string, ws: string, values: Record<string, unknown>) {
-  const { createdAt: _created, ...set } = values;
+  const set = { ...values };
+  delete set.createdAt;
   const done = await ex.update(table).set(set).where(and(eq(table.id, rowId), eq(table.workspaceId, ws))).returning({ id: table.id });
   if (done.length === 0) await ex.insert(table).values({ id: rowId, workspaceId: ws, ...values } as never);
 }

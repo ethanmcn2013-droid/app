@@ -35,7 +35,12 @@ export const MONEY_ID = { cost: new RegExp(`^wc-${UUID}$`), payment: new RegExp(
 export const MAX_MONEY_OPS = 400;
 export const newMoneyId = (kind: "wc" | "wp" | "wq" | "ws"): string => `${kind}-${crypto.randomUUID()}`;
 
-const costRow = ({ payments: _p, quotes: _q, ...rest }: Cost, sortOrder: number): CostRow => ({ ...rest, sortOrder });
+function costRow(cost: Cost, sortOrder: number): CostRow {
+  const row: Record<string, unknown> = { ...cost, sortOrder };
+  delete row.payments;
+  delete row.quotes;
+  return row as CostRow;
+}
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 export function diffMoney(before: MoneyState, after: MoneyState): MoneyOp[] {
