@@ -5,7 +5,7 @@ import { ShellIcon } from "@/components/shell/shell-icons";
 import type { DinnerCount } from "@/lib/wedding/suite-demo";
 import { useCoupleNames, useWedding } from "./wedding-context";
 import {
-  brokenLine, byNeed, coupleNames, guestCount, guestsOnly, hasKeepApart, isAllergy, isOneSide, listNames, mealCounts, mealLabel, nearlyEmpty, numberLabel, occupants,
+  brokenLine, byNeed, guestCount, guestsOnly, hasKeepApart, isAllergy, isOneSide, listNames, mealCounts, mealLabel, nearlyEmpty, numberLabel, occupants,
   planFaults, seatMap, signDate, splitLine, tableInSentence, tableWhere,
   type BrokenPair, type Person, type Plan, type SplitPair,
 } from "./seating-model";
