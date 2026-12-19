@@ -62,7 +62,7 @@ async function realtimeFixture() {
       if(spec.startsWith('.'))return f.load(path.posix.normalize(path.posix.join(path.posix.dirname(file),spec)));
       return dep(spec);
     };
-    new Function('require','module','exports','window','EventSource','setTimeout','clearTimeout','process','fetch','console',js)(requireSource,mod,mod.exports,{},Stream,clock.setTimeout,clock.clearTimeout,{env:{NODE_ENV:'production',...environment}},()=>{throw Error('Provider network forbidden');},{...console,warn:(...args)=>warnings.push(args)});
+    new Function('require','module','exports','window','EventSource','setTimeout','clearTimeout','process','fetch','console',js)(requireSource,mod,mod.exports,new EventTarget(),Stream,clock.setTimeout,clock.clearTimeout,{env:{NODE_ENV:'production',...environment}},()=>{throw Error('Provider network forbidden');},{...console,warn:(...args)=>warnings.push(args)});
     return mod.exports;
   }
   const actions=compile('src/server/actions/tasks.ts');
@@ -79,6 +79,9 @@ async function realtimeFixture() {
     '@/lib/tasks/delight-events':{beginTaskSync:finish},
     'next/navigation':{useRouter:()=>({refresh:()=>refreshes.push('refresh')})},
     '@/components/app/done-dopamine/first-completion-moment':{maybeFireFirstCompletion(){}},
+    // The browser connection store, online throughout. Its own wait timers stay
+    // off the provider clock so they never count as provider work.
+    '@/lib/connection/connection':(()=>{const store=f.load('src/lib/connection/connection-store').createConnectionStore({now:()=>Date.now(),setTimeout:()=>0,clearTimeout(){}});return{connection:()=>store,isOfflineNow:()=>false};})(),
   }).TasksProvider;
   const {tasksReducer,initialTasksState}=f.load('src/lib/tasks/tasks-reducer');
   let state=initialTasksState(await actions.getTasksAction('project-b'));

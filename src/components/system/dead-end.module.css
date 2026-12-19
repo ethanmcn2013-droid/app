@@ -1,0 +1,353 @@
+/*
+ * Dead ends: one composition. The headline and the mark stand on one floor;
+ * below it, what happened and what to do, with the facts beside it.
+ * Whole pages sit on ink (shared links, signed out, crash). Signed-in
+ * errors stay inside the app, on the work panel's own ground.
+ */
+.page {
+  --fg: #ffffff;
+  --fg2: rgba(255, 255, 255, 0.72);
+  --fg3: rgba(255, 255, 255, 0.6);
+  --rule: rgba(255, 255, 255, 0.16);
+  --rule2: rgba(255, 255, 255, 0.36);
+  --on-fg: #111111;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --LH: 92px;
+  --S: calc(var(--LH) * 2 + 64px);
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  padding: clamp(72px, 10vh, 112px) 72px 0;
+  background: #0f0f10;
+  color: var(--fg);
+  font: 400 17px/24px var(--font-geist-sans), "Geist", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.page[data-inapp] {
+  --fg: var(--v3-text, #141414);
+  --fg2: color-mix(in srgb, var(--v3-text, #141414) 72%, transparent);
+  --fg3: color-mix(in srgb, var(--v3-text, #141414) 62%, transparent);
+  --rule: color-mix(in srgb, var(--v3-text, #141414) 12%, transparent);
+  --rule2: color-mix(in srgb, var(--v3-text, #141414) 34%, transparent);
+  --on-fg: var(--v3-canvas, #ffffff);
+  --LH: 64px;
+  min-height: 100%;
+  height: 100%;
+  padding: 48px 48px 0;
+  background: var(--v3-canvas, #ffffff);
+}
+
+.top {
+  position: absolute;
+  left: 20px;
+  top: 20px;
+}
+
+.lock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 600 17px/24px var(--font-geist-sans), "Geist", system-ui, sans-serif;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.slot {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  color: var(--fg);
+}
+
+.stage {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 48px;
+  padding-top: clamp(16px, calc(22vh - 80px), 170px);
+}
+
+.page[data-inapp] .stage {
+  padding-top: clamp(8px, calc(16vh - 88px), 88px);
+}
+
+.head {
+  padding-bottom: 28px;
+  min-width: 0;
+}
+
+.lab {
+  display: block;
+  font: 400 12px/16px var(--font-geist-mono), "Geist Mono", ui-monospace, monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg3);
+}
+
+.h1 {
+  font: 600 96px/92px var(--font-geist-sans), "Geist", system-ui, sans-serif;
+  letter-spacing: -0.05em;
+  margin: 20px 0 0 -0.04em;
+  white-space: nowrap;
+}
+
+.h1:focus {
+  outline: none;
+}
+
+.page[data-inapp] .h1 {
+  font-size: 64px;
+  line-height: 64px;
+  letter-spacing: -0.04em;
+  margin-left: -0.03em;
+}
+
+.mark {
+  position: relative;
+  flex: none;
+  width: calc(var(--S) * 1.56);
+  height: var(--S);
+  color: var(--fg);
+}
+
+.markBox {
+  position: absolute;
+  left: 0;
+  top: calc(var(--S) * 0.0208);
+  width: var(--S);
+  height: var(--S);
+}
+
+.mark[data-solo] .markBox {
+  left: auto;
+  right: 0;
+}
+
+.floor {
+  height: 1px;
+  background: var(--rule2);
+}
+
+.lower {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, calc(var(--S) * 1.56));
+  gap: 48px;
+  padding-top: 44px;
+  align-content: start;
+  min-height: 0;
+}
+
+.lead {
+  font: 400 20px/30px var(--font-geist-sans), "Geist", system-ui, sans-serif;
+  color: var(--fg2);
+  max-width: 620px;
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.lead span {
+  color: var(--fg);
+}
+
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 36px;
+  align-items: center;
+}
+
+.btn {
+  height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 8px;
+  font: 600 15px/20px var(--font-geist-sans), "Geist", system-ui, sans-serif;
+  background: var(--fg);
+  color: var(--on-fg);
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn[data-ghost] {
+  background: transparent;
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1px var(--rule2);
+}
+
+.btn:focus-visible,
+.link:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 3px;
+}
+
+.facts {
+  margin: 0;
+}
+
+.facts > div {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  min-height: 44px;
+  box-shadow: 0 1px 0 var(--rule);
+}
+
+.facts dd {
+  margin: 0;
+  font: 400 15px/20px var(--font-geist-sans), "Geist", system-ui, sans-serif;
+  padding: 12px 0;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.link {
+  border: 0;
+  background: none;
+  padding: 13px 0;
+  margin: -13px 0;
+  font: 600 13px/18px var(--font-geist-sans), "Geist", system-ui, sans-serif;
+  color: var(--fg);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.foot {
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 -1px 0 var(--rule);
+  margin-top: 48px;
+}
+
+.page[data-inapp] .foot {
+  height: 56px;
+}
+
+/* the headline is fully in by 400; the copy follows in fragments */
+@media (prefers-reduced-motion: no-preference) {
+  .page[data-motion] .rise {
+    animation: rise 360ms var(--ease) both;
+    animation-delay: var(--d, 0ms);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (min-width: 1680px) and (min-height: 960px) {
+  .page:not([data-inapp]) {
+    --LH: 112px;
+    --S: calc((var(--LH) * 2 + 64px) * 1.2);
+  }
+  .page:not([data-inapp]) .h1 {
+    font-size: 128px;
+    line-height: 112px;
+    letter-spacing: -0.055em;
+    margin-left: -0.045em;
+  }
+  .page:not([data-inapp]) .lead {
+    font-size: 28px;
+    line-height: 36px;
+    letter-spacing: -0.015em;
+    max-width: 780px;
+  }
+}
+
+@media (max-width: 1279px), (max-height: 759px) {
+  .page {
+    --LH: 64px;
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+  .h1 {
+    font-size: 64px;
+    line-height: 64px;
+    letter-spacing: -0.04em;
+    margin-left: -0.03em;
+  }
+  .lower {
+    padding-top: 28px;
+    gap: 32px;
+  }
+  .acts {
+    margin-top: 28px;
+  }
+}
+
+@media (max-width: 760px) {
+  .page,
+  .page[data-inapp] {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 100%;
+    padding: 64px 16px 24px;
+    --S: 168px;
+  }
+  .page[data-inapp] {
+    padding: 24px 16px;
+  }
+  .top {
+    left: 16px;
+    top: 12px;
+  }
+  .stage {
+    display: contents;
+  }
+  .mark {
+    order: 1;
+    margin-top: 8px;
+  }
+  .floor {
+    order: 2;
+  }
+  .head {
+    order: 3;
+    padding: 28px 0 0;
+  }
+  .lower {
+    order: 4;
+    display: block;
+    padding-top: 16px;
+  }
+  .foot {
+    order: 5;
+    margin-top: auto;
+    padding-top: 24px;
+    height: 56px;
+    box-shadow: none;
+  }
+  .h1,
+  .page[data-inapp] .h1 {
+    font-size: 38px;
+    line-height: 40px;
+    letter-spacing: -0.03em;
+    margin: 12px 0 0 -0.02em;
+    white-space: normal;
+  }
+  .lead {
+    font-size: 17px;
+    line-height: 24px;
+  }
+  .acts {
+    margin-top: 24px;
+  }
+  .side {
+    margin-top: 32px;
+  }
+}

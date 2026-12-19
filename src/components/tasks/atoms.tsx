@@ -14,6 +14,7 @@ import { glyphFor, glyphWords, type GlyphColumn, type StatusGlyphSpec } from "./
 import type { TimeFact } from "./time";
 import { TIcon } from "./icons";
 import { identityHue } from "./identity-hue";
+import { useKept } from "@/lib/connection/connection";
 import styles from "./atoms.module.css";
 
 /* ── StatusGlyph ──────────────────────────────────────────────────── */
@@ -76,8 +77,11 @@ export function CompleteToggle({
   onToggle,
   tabIndex,
   size = "md",
+  taskId,
 }: {
   title: string;
+  /** When given, a change kept offline shows as an amber ring where the tick goes. */
+  taskId?: string;
   done: boolean;
   column?: GlyphColumn;
   readOnly?: boolean;
@@ -86,6 +90,7 @@ export function CompleteToggle({
   size?: "sm" | "md";
 }) {
   const spec = glyphFor(done ? { key: "done", isDone: true, isSystem: true, color: "emerald" } : column);
+  const kept = useKept(taskId ?? "");
   if (readOnly) {
     return (
       <span className={styles.toggle} data-size={size} data-readonly="" title={glyphWords(spec.shape)}>
@@ -99,8 +104,9 @@ export function CompleteToggle({
       className={styles.toggle}
       data-size={size}
       data-act="tick"
+      data-kept={kept ? "" : undefined}
       aria-pressed={done}
-      aria-label={done ? `Mark "${title}" not done` : `Mark "${title}" done`}
+      aria-label={`${done ? `Mark "${title}" not done` : `Mark "${title}" done`}${kept ? ", waiting to send" : ""}`}
       tabIndex={tabIndex}
       onClick={(event) => {
         event.stopPropagation();

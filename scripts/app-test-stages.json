@@ -416,6 +416,13 @@
     "--import",
     "tsx",
     "--test",
+    "src/lib/connection/connection-model.test.ts"
+  ],
+  [
+    "node",
+    "--import",
+    "tsx",
+    "--test",
     "src/lib/invoices/model.test.ts"
   ]
 ]

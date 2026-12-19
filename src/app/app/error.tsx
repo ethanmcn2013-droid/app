@@ -1,60 +1,42 @@
 "use client";
 
-import { useEffect } from "react";
+import { useState } from "react";
 import * as Sentry from "@sentry/nextjs";
 import Link from "next/link";
+import { DeadEnd, deadEndButton } from "@/components/system/dead-end";
+import { CopyReference, CurrentAddress, HappenedAt } from "@/components/system/dead-end-parts";
 
 /**
- * Error boundary for the protected `/app/*` routes. Catches any
- * uncaught error in a server component or client effect and shows a
- * friendly fallback while logging to Sentry. The "try again" button
- * resets the boundary's error state and re-renders the failed segment.
+ * Error boundary for the signed-in `/app/*` routes. It stays inside the app:
+ * the shell and the sidebar are still there, and a piece of the mark is
+ * down. The failure goes to Sentry; Try again re-fetches the segment.
  */
-export default function AppError({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
-  useEffect(() => {
-    Sentry.captureException(error);
-  }, [error]);
+export default function AppError({ error, retry }: { error: unknown; retry: () => void }) {
+  // Reported once, as the boundary mounts; the reference is what support can look up.
+  const [eventId] = useState(() => Sentry.captureException(error));
+  const digest = (error instanceof Error ? (error as Error & { digest?: string }).digest : undefined)
+    ?? (eventId ? eventId.slice(0, 8).toUpperCase() : undefined);
 
   return (
-    <div className="flex min-h-[60vh] flex-1 items-center justify-center px-6">
-      <div className="w-full max-w-[460px] rounded-2xl border border-line-soft bg-bg-elevated p-7 text-center shadow-[0_24px_60px_-24px_rgba(20,21,26,0.18)]">
-        <div className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-rose-700">
-          Something snapped
-        </div>
-        <h2 className="mt-2 text-balance text-[20px] font-semibold leading-snug tracking-[-0.01em] text-ink">
-          The workspace took a wrong turn.
-        </h2>
-        <p className="mx-auto mt-2 max-w-[40ch] text-[12.5px] leading-[1.55] text-ink-soft">
-          We logged the failure and our team will see it. Try again, or
-          duck back to the home view while we sort it out.
-        </p>
-        {error.digest ? (
-          <p className="mt-3 font-mono text-[10.5px] tabular-nums text-ink-quiet">
-            ref · {error.digest}
-          </p>
-        ) : null}
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-          <button
-            type="button"
-            onClick={reset}
-            className="inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-[13px] font-medium text-white transition-transform hover:-translate-y-px"
-          >
-            Try again
-          </button>
-          <Link
-            href="/app/tasks"
-            className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-4 py-2 text-[13px] font-medium text-ink-soft transition-colors hover:border-ink-soft/30 hover:text-ink"
-          >
-            Back to board
-          </Link>
-        </div>
-      </div>
-    </div>
+    <DeadEnd
+      inApp
+      kicker="Our fault"
+      headline={["Something broke", "on our side."]}
+      lead="We have been told about it, and trying again usually works."
+      safe="Everything you saved is safe."
+      mark="broke"
+      actions={
+        <>
+          <button type="button" className={deadEndButton} onClick={() => retry()}>Try again</button>
+          <Link className={deadEndButton} data-ghost="" href="/app/home">Go home</Link>
+        </>
+      }
+      facts={[
+        { label: "You were on", value: <CurrentAddress fallback="This page" /> },
+        { label: "When", value: <HappenedAt /> },
+        ...(digest ? [{ label: "Reference", value: digest, action: <CopyReference value={digest} /> }] : []),
+      ]}
+      footLeft="Something broke"
+    />
   );
 }

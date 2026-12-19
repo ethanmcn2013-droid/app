@@ -51,6 +51,7 @@ import { PINNED_REVIEW_CALENDAR_FRAME } from "@/lib/calendar-frame";
 import {
   DEMO_DOMAIN,
   DEMO_SHARE_TOKEN,
+  DEMO_ENDED_SHARE_TOKEN,
   DEMO_WORKSPACE_ID,
   DEMO_WORKSPACE_NAME,
   DEMO_WORKSPACE_SLUG,
@@ -681,6 +682,22 @@ export async function getShareLinkVisitAnalytics(
 /** Resolve a share token to its read-only payload. Returns `null`
  *  when the token is unknown, revoked, past its expiry, or scoped
  *  to a workspace that no longer exists. Callers render a 404. */
+/**
+ * When a share link that once existed has ended (revoked or expired), the
+ * date it ended; otherwise null. Lets the share route say "This link has
+ * ended" instead of "not found", without revealing anything else about it.
+ */
+export async function shareLinkEndedAt(token: string): Promise<Date | null> {
+  if (isDemoMode()) {
+    return token === DEMO_ENDED_SHARE_TOKEN ? new Date(PINNED_REVIEW_CALENDAR_FRAME.nowIso) : null;
+  }
+  const row = await resolveShareLinkRowWith(db, token);
+  if (!row) return null;
+  if (row.revokedAt) return row.revokedAt;
+  if (row.expiresAt && row.expiresAt.getTime() < Date.now()) return row.expiresAt;
+  return null;
+}
+
 export async function resolveShareLink(
   token: string,
 ): Promise<ShareData | null> {

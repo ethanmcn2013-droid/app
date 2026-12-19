@@ -1,4 +1,5 @@
-import { LongWaitStatus } from "@/components/system/long-wait-status";
+import { PendingWait } from "@/components/system/pending-wait";
+import { GhostRows } from "@/components/tasks/skeletons";
 
 /**
  * Product-neutral fallback for the shared authenticated frame. Product route
@@ -6,24 +7,17 @@ import { LongWaitStatus } from "@/components/system/long-wait-status";
  * sibling product incorrectly while the common access check resolves.
  */
 export function SuiteLoading() {
+  // Loading-error v2: ghost rows in the page's geometry, while the sidebar's
+  // lockup holds the wait. No pulsing dot: nothing loops.
   return (
     <main
       id="app-main-content"
       tabIndex={-1}
       aria-busy="true"
-      className="grid min-h-0 min-w-0 flex-1 place-items-center bg-[var(--paper)]"
+      className="min-h-0 min-w-0 flex-1 bg-[color:var(--v3-canvas)]"
     >
-      <div
-        aria-label="Opening Signal Studio"
-        className="flex flex-col items-center gap-4"
-        role="status"
-      >
-        <span
-          aria-hidden="true"
-          className="h-2.5 w-2.5 animate-pulse rounded-full bg-[var(--accent)] motion-reduce:animate-none"
-        />
-        <LongWaitStatus line="Opening Signal Studio" />
-      </div>
+      <PendingWait label="Opening Signal Studio" />
+      <GhostRows heading />
     </main>
   );
 }

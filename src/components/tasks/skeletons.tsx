@@ -170,3 +170,40 @@ export function SheetSkeleton() {
     </div>
   );
 }
+
+const GHOST_TITLE = [62, 48, 40, 55, 44, 50, 38, 58];
+const GHOST_FOR = [52, 52, 52, 52, 30, 46, 46, 60];
+const GHOST_DUE = [44, 56, 44, 44, 44, 44, 44, 36];
+
+/**
+ * A page that is on its way: kicker, headline and a list whose ghost rows
+ * fill every column (status ring, task, who it is for, due), so the first
+ * visit says what is coming and nothing moves when the real rows land.
+ */
+export function GhostRows({ heading = false, rows = 8 }: { heading?: boolean; rows?: number }) {
+  return (
+    <div className={styles.ghostPage} aria-hidden="true">
+      {heading ? (
+        <>
+          <Bar w={132} h={12} />
+          <Bar w={280} h={32} r={6} />
+          <span className={styles.ghostCount} />
+        </>
+      ) : null}
+      <div className={styles.ghostHead}>
+        <span />
+        <Bar w={44} h={10} />
+        <Bar w={36} h={10} />
+        <Bar w={32} h={10} />
+      </div>
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className={styles.ghostRow}>
+          <span className={styles.ghostRing} />
+          <Bar w={`${GHOST_TITLE[i % 8]}%`} h={10} r={5} />
+          <Bar w={`${GHOST_FOR[i % 8]}%`} h={10} r={5} />
+          <Bar w={`${GHOST_DUE[i % 8]}%`} h={10} r={5} />
+        </div>
+      ))}
+    </div>
+  );
+}

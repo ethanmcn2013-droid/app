@@ -1,0 +1,207 @@
+/*
+ * The state mark: the Signal Studio ring and dot, one verb per state.
+ * Geometry is the suite mark's (lib/brand/suite-mark.tsx) on a 240 box.
+ * Motion: transform, opacity and dash offset only, on the two brand curves.
+ * Reduced motion shows the settled frame of every state.
+ */
+.mark {
+  --mark-indigo: #6860ff;
+  --mark-grey: currentColor;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --travel: cubic-bezier(0.77, 0, 0.175, 1);
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.mark * {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+}
+
+.ring,
+.hl,
+.hr,
+.arc,
+.piece {
+  fill: none;
+  stroke: var(--mark-indigo);
+  stroke-width: 20;
+}
+
+.ring {
+  transform: rotate(-90deg);
+  stroke-dasharray: none; /* a whole ring has no seam */
+  stroke-dashoffset: 0;
+}
+
+.mark[data-s="waiting"] .ring,
+.mark[data-s="stalled"] .ring {
+  stroke-dasharray: 100;
+}
+
+.dot {
+  fill: var(--mark-indigo);
+}
+
+.hl,
+.hr,
+.arc,
+.piece,
+.ghost {
+  opacity: 0;
+}
+
+.thin {
+  fill: none;
+  stroke: currentColor;
+  stroke-opacity: 0.36;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+/* waiting: the ring draws and the dot is missing (no grey track: it is not a meter) */
+.mark[data-s="waiting"] .ring {
+  stroke-dashoffset: 55;
+}
+.mark[data-s="waiting"] .dot,
+.mark[data-s="stalled"] .dot {
+  transform: scale(0);
+}
+
+/* held: the colour is out of the arc, so a stuck wait never reads as on its way */
+.mark[data-s="stalled"] .ring {
+  stroke: var(--mark-grey);
+  stroke-opacity: 0.6;
+  stroke-dashoffset: 40;
+}
+
+/* offline: the ring comes apart; the dot stays, quieter */
+.mark[data-s="apart"] .ring {
+  opacity: 0;
+}
+.mark[data-s="apart"] .hl,
+.mark[data-s="apart"] .hr {
+  opacity: 1;
+}
+.mark[data-s="apart"] .hl {
+  transform: translateX(-26px);
+}
+.mark[data-s="apart"] .hr {
+  transform: translateX(26px);
+}
+.mark[data-s="apart"] .dot {
+  opacity: 0.4;
+}
+/* at 24 px the halves need further to go to be seen apart */
+.mark[data-size="small"][data-s="apart"] .hl {
+  transform: translateX(-40px);
+}
+.mark[data-size="small"][data-s="apart"] .hr {
+  transform: translateX(40px);
+}
+
+/* not found: the dot is out of the ring */
+.mark[data-s="notfound"] .dot {
+  transform: translate(142px, 68px);
+}
+.mark[data-size="small"][data-s="notfound"] .ring {
+  transform: translateX(-26px) rotate(-90deg) scale(0.56);
+}
+.mark[data-size="small"][data-s="notfound"] .dot {
+  transform: translate(84px, 0) scale(0.36);
+}
+
+/* broke: a piece of the ring is down */
+.mark[data-s="broke"] .ring {
+  opacity: 0;
+}
+.mark[data-s="broke"] .arc,
+.mark[data-s="broke"] .piece {
+  opacity: 1;
+}
+.mark[data-s="broke"] .piece {
+  transform-origin: 194.3px 45.7px;
+  transform: translate(96px, 172px) rotate(135deg);
+}
+.mark[data-size="small"][data-s="broke"] .piece {
+  transform: translate(34px, -34px);
+}
+
+/* link ended: a grey ring that has run out */
+.mark[data-s="spent"] .ring {
+  stroke: var(--mark-grey);
+  stroke-opacity: 0.6;
+}
+.mark[data-s="spent"] .dot {
+  opacity: 0;
+}
+
+/* signed out: unlit */
+.mark[data-s="unlit"] .ring {
+  stroke: var(--mark-grey);
+  stroke-opacity: 0.36;
+}
+.mark[data-s="unlit"] .dot {
+  opacity: 0;
+}
+.mark[data-s="unlit"] .ghost {
+  opacity: 1;
+}
+
+/* stopped: the dot has settled at the bottom */
+.mark[data-s="sunk"] .dot {
+  transform: translateY(48px);
+}
+
+/* private: the dot is a bar across the ring */
+.mark[data-s="barred"] .dot {
+  transform: scale(1.66, 0.38);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hl,
+  .hr {
+    transition: transform 560ms var(--travel), opacity 220ms var(--ease);
+  }
+  .dot {
+    transition: transform 360ms var(--ease), opacity 220ms var(--ease);
+  }
+
+  /* the dead-end forms tell what happened once, after the headline is in */
+  .mark[data-tell][data-s="notfound"] .dot,
+  .mark[data-tell][data-s="sunk"] .dot {
+    animation: from-home 560ms var(--travel) 520ms both;
+  }
+  .mark[data-tell][data-s="broke"] .piece {
+    animation: from-home 560ms var(--travel) 520ms both;
+  }
+  .mark[data-tell][data-s="broke"] .ring {
+    animation: hold-shown 1ms var(--ease) 520ms both;
+  }
+  .mark[data-tell][data-s="broke"] .arc {
+    animation: hold-hidden 1ms var(--ease) 520ms both;
+  }
+  .mark[data-tell][data-s="spent"] .dot {
+    animation: dot-gone 360ms var(--ease) 520ms both;
+  }
+  .mark[data-tell][data-s="spent"] .ring {
+    animation: hold-hidden 560ms var(--ease) 520ms both;
+  }
+}
+
+@keyframes from-home {
+  from { transform: none; opacity: 1; }
+}
+@keyframes hold-shown {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes hold-hidden {
+  from { opacity: 0; }
+}
+@keyframes dot-gone {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0); }
+}

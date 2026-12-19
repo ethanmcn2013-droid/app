@@ -23,6 +23,7 @@ import { PRIORITY_LABELS, TASK_PRIORITIES, type LabTask, type TaskPriority } fro
 import type { BoardColumn } from "@/lib/board-columns";
 import { useSurface } from "./surface";
 import { timeOf, type TimeFact } from "./time";
+import { useSavedHead } from "@/lib/connection/connection";
 import { CompleteToggle, DueChip, LabelChips, PriorityMark, StatusGlyph, srOnly } from "./atoms";
 import { Highlight, describeTask, labelsOf, usePeople, useTaskNumberOf } from "./task-bits";
 import { useListColumns, useListGroup, useTaskNumbers, type ListGroup } from "./display-prefs";
@@ -54,6 +55,7 @@ function dueKey(task: LabTask): string {
 export function ListView({ onCompose }: { onCompose: (extra: Partial<NewTaskDefaults>, anchor: HTMLElement | null) => void }) {
   const surface = useSurface();
   const store = useLabStore();
+  const savedHeadLine = useSavedHead("Tasks");
   const calendar = useCalendarFrame();
   const tools = useRoomTools();
   const members = useWorkspaceMembers();
@@ -176,7 +178,8 @@ export function ListView({ onCompose }: { onCompose: (extra: Partial<NewTaskDefa
   }
 
   return (
-    <div className={styles.wrap} data-selecting={selecting ? "" : undefined}>
+    <div className={styles.wrap} data-selecting={selecting ? "" : undefined} data-stale={savedHeadLine ? "" : undefined}>
+      {savedHeadLine ? <p className={styles.savedHead}>{savedHeadLine}</p> : null}
       <div className={styles.grid} role="grid" aria-label="Tasks" aria-rowcount={sorted.length + 1} ref={gridRef} onKeyDown={onKeyDown} style={{ "--cols": template, "--cols-mid": templateMid } as React.CSSProperties}>
         <div className={styles.headRow} role="row">
           <span role="columnheader" className={styles.checkHead}>
@@ -463,7 +466,7 @@ function ListRow({
         )}
       </span>
       <span role="gridcell" className={styles.titleCell}>
-        <CompleteToggle title={task.title} done={done} column={column} readOnly={ro} tabIndex={-1} onToggle={() => surface.complete(task.id)} />
+        <CompleteToggle taskId={task.id} title={task.title} done={done} column={column} readOnly={ro} tabIndex={-1} onToggle={() => surface.complete(task.id)} />
         <span className={styles.titleText}>
           <span className={styles.title}>
             {number ? <span className={styles.number}>{number}</span> : null}
