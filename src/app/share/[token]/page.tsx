@@ -4,8 +4,10 @@ import { parseProjectId } from "@/lib/projects/project-ref";
 import { notFound } from "next/navigation";
 import {
   resolveShareLink,
+  shareLinkEndedAt,
   viewerIsWorkspaceMember,
 } from "@/server/db/queries";
+import { LinkEnded } from "@/components/system/link-ended";
 import { ShareBoard } from "@/components/app/share/share-board";
 import { Wordmark } from "@/components/brand/wordmark";
 
@@ -28,7 +30,12 @@ export default async function SharePage({
   } catch {
     notFound();
   }
-  if (!data) notFound();
+  if (!data) {
+    // A link that existed and has run out says so; anything else is not found.
+    const endedAt = await shareLinkEndedAt(token).catch(() => null);
+    if (endedAt) return <LinkEnded endedAt={endedAt} />;
+    notFound();
+  }
 
   // Owner-preview affordance only; never rendered for ordinary recipients.
   // The check never throws for anonymous visitors.
