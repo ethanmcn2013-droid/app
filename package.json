@@ -61,6 +61,7 @@
     "test:settings-hydration": "node scripts/check-v3-tokens.mjs --built && playwright test --config experience/settings-hydration.playwright.config.ts",
     "check:v3-tokens": "node scripts/check-v3-tokens.mjs",
     "test:venue-issuance": "node --import tsx --import ./src/test/register-server-only.mjs --test --test-concurrency=1 src/server/venue-issuance/canonical.test.ts src/server/venue-issuance/store.test.ts src/server/venue-issuance/erasure.test.ts",
+    "test:venue-console": "node --import tsx --import ./src/test/register-server-only.mjs --test src/lib/venue-console/model.test.ts src/lib/venue-console/flags.test.ts src/lib/venue-console/review-fixture.test.ts",
     "test:sponsored-use": "node --import tsx --import ./src/test/register-server-only.mjs --test --test-concurrency=1 src/lib/sponsored-use/service-auth.test.ts src/server/sponsored-use/action.test.cjs src/server/sponsored-use/provenance.test.cjs",
     "test:venue-rehearsal": "node scripts/sponsored-use/run-venue-rehearsal.mjs",
     "test:sponsored-use:paired": "node scripts/sponsored-use/acceptance-clocks.mjs",
