@@ -1,6 +1,6 @@
 {
-  "base": "http://localhost:3417",
-  "at": "2026-12-19T18:32:44.965Z",
+  "base": "http://localhost:3217",
+  "at": "2026-12-19T19:06:12.161Z",
   "fails": 0,
   "report": [
     {
@@ -46,7 +46,7 @@
     {
       "name": "desktop: metrics come from the record, none zero",
       "ok": true,
-      "extra": "13 tasks completed 13 tasks completed | 1 milestone reached 1 milestone reached | 213 days, start to finish 213 days, start to finish | 3 people involved 3 people involved"
+      "extra": "13 tasks completed 13 tasks completed | 1 milestone reached 1 milestone reached | 213 days, start to finish 213 days, start to finish | 2 people involved 2 people involved"
     },
     {
       "name": "desktop: Escape exits",
@@ -106,7 +106,7 @@
     {
       "name": "phone: metrics come from the record, none zero",
       "ok": true,
-      "extra": "13 tasks completed 13 tasks completed | 1 milestone reached 1 milestone reached | 213 days, start to finish 213 days, start to finish | 3 people involved 3 people involved"
+      "extra": "13 tasks completed 13 tasks completed | 1 milestone reached 1 milestone reached | 213 days, start to finish 213 days, start to finish | 2 people involved 2 people involved"
     },
     {
       "name": "phone: Escape exits",
