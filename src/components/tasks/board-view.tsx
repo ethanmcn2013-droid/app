@@ -436,6 +436,7 @@ export function BoardView({ onCompose }: { onCompose: (columnKey: string, anchor
                 className={styles.collapsed}
                 data-lane={column.key}
                 data-collapsed=""
+                data-done-lane={column.isDone ? "" : undefined}
                 {...columnDropProps(column.key)}
                 aria-label={`${column.name}, ${rows.length} ${rows.length === 1 ? "task" : "tasks"}, folded`}
               >
@@ -824,6 +825,7 @@ function DoneRow({
     <article
       className={styles.doneRow}
       data-id={task.id}
+      data-done-row=""
       tabIndex={stop ? 0 : -1}
       aria-label={task.title}
       aria-describedby={`card-d-${task.id}`}

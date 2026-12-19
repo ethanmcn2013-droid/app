@@ -61,14 +61,25 @@
   text-align: center;
 }
 
-/* The mark sits where the dots meet (32% down the viewport). */
+/* The mark sits where the dots meet; the overlay measures it after layout. */
 .mark {
   width: 80px;
   height: 80px;
-  margin-top: calc(32dvh - 40px - 24px);
+  margin-top: 0;
   margin-bottom: 32px;
   flex: none;
 }
+
+/* Act two's record is laid out from the first frame, hidden, so the mark
+   holds its place and the dots can aim at its exact centre. */
+.record {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.record[data-hidden] { visibility: hidden; }
 
 .ring {
   fill: none;
@@ -206,7 +217,7 @@
 }
 
 @media (max-width: 767px) {
-  .mark { margin-top: calc(24dvh - 40px - 24px); margin-bottom: 24px; }
+  .mark { margin-bottom: 24px; }
   .headline { font-size: 38px; line-height: 40px; letter-spacing: -0.03em; }
   .lead { font-size: 17px; line-height: 24px; }
   .metrics { gap: 20px 24px; margin-top: 32px; }
