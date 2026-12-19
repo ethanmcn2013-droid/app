@@ -8,7 +8,7 @@ import {
   cleanEmail, cleanText,
 } from "@/lib/wedding/guests";
 import { MAX_SYNC_OPS, SYNC_ID, type GuestFields, type GuestOp, type HouseholdFields } from "@/lib/wedding/guest-sync";
-import { GuestListError, newReplyCode } from "@/server/wedding/guests";
+import { GuestListError } from "@/server/wedding/guests";
 
 /**
  * Applies the Guests screen's operations inside the guarded transaction
@@ -126,7 +126,7 @@ export async function applyGuestOpsWith(ex: Executor, ctx: Context, ops: readonl
           id, workspaceId: ws, name: fields.name, email: fields.email ?? null, phone: fields.phone ?? null, address: fields.address ?? null,
           groupLabel: fields.groupLabel ?? null, invitedTo: fields.invitedTo ?? "day", invitation: fields.invitation ?? "not_sent",
           notes: fields.notes ?? null, lookingAfter: fields.lookingAfter ?? null, lastReminder: fields.lastReminder ?? null,
-          replyVia: fields.replyVia ?? null, replyCode: newReplyCode(), createdBy: ctx.actorUserId, createdAt: now, updatedAt: now,
+          replyVia: fields.replyVia ?? null, createdBy: ctx.actorUserId, createdAt: now, updatedAt: now,
         });
         // Named people first, so an unnamed plus-one can point at its host.
         const ordered = [...op.guests].sort((a, b) => Number(Boolean(a.plusOneOf)) - Number(Boolean(b.plusOneOf)));

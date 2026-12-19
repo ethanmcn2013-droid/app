@@ -157,6 +157,8 @@ const isPublicRoute = createRouteMatcher([
   "/embed/(.*)",
   "/p/(.*)",
   "/share/(.*)",
+  // A wedding guest's reply link proves itself: only the hash of its secret is stored.
+  "/reply/(.*)",
   "/s/(.*)",
   "/the-wedding",
   "/redeem/(.*)",

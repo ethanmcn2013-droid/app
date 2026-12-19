@@ -282,7 +282,7 @@ export async function exportAccountData(database: ExportDb, clerkId: string) {
       ])
     : [[], []];
   // A reply code is a bearer link for one household; the export never carries it.
-  const ownedWeddingHouseholds = ownedWeddingHouseholdRows.map(({ replyCode: _code, ...row }) => row);
+  const ownedWeddingHouseholds = ownedWeddingHouseholdRows.map(({ replyTokenHash: _hash, ...row }) => row);
   // Settings, money and seating of the same Projects (Wedding tools, 0049).
   const ownedWeddingTools = slugs.length
     ? Object.fromEntries(await Promise.all(([

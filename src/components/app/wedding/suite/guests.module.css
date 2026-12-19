@@ -1600,3 +1600,32 @@
     gap: 48px;
   }
 }
+
+/* Reply links are kept as a hash: once made, a link is shown only on the visit it was made. */
+.linkState p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--v3-text-2);
+}
+
+.linkStateActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.linkState .linkFine {
+  margin-top: 8px;
+  color: var(--v3-text-3);
+}
+
+.replyNoteRead {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--v3-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

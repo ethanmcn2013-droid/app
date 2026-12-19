@@ -76,8 +76,12 @@ export type HouseholdMeta = Readonly<{
   lastReminder: string | null;
   /** "link" when the guest replied themselves, else the member who recorded it. */
   replyVia: string | null;
-  /** The private code in the household's reply link. */
-  replyCode: string | null;
+  /** When the live reply link was made (unix seconds), or null when there is none. */
+  linkMadeAt: number | null;
+  /** The note the household left with their reply. */
+  replyNote: string | null;
+  /** When they last replied on their link (unix seconds). */
+  repliedAt: number | null;
 }>;
 
 export type GuestListRead = Readonly<{ households: readonly Household[] }>;

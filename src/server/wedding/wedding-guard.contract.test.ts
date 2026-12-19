@@ -71,7 +71,7 @@ test("a member saves a change and its Undo through the guard", async () => {
   let read = await readGuestListWith(db, P1);
   assert.equal(read.households.length, 1);
   assert.equal(read.households[0]!.guests.length, 2);
-  assert.match(read.households[0]!.meta!.replyCode!, /^[a-z2-9]{12}$/);
+  assert.equal(read.households[0]!.meta!.linkMadeAt, null, "no reply link until the couple makes one");
 
   const replied: SyncHousehold = { ...byrnes, guests: byrnes.guests.map((g) => ({ ...g, rsvp: "attending", dietary: "No nuts" })), sync: { lookingAfter: "mara", lastReminder: null, replyVia: "finn" } };
   assert.equal((await sync(db, "finn", P1, [byrnes], [replied])).ok, true);

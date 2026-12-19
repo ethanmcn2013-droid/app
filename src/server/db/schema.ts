@@ -1967,12 +1967,18 @@ export const weddingHouseholds = sqliteTable("wedding_households", {
   lastReminder: text("last_reminder"),
   /** 0049: how the reply arrived: 'link', or the member who recorded it. */
   replyVia: text("reply_via"),
-  /** 0049: the private code in the household's reply link. */
-  replyCode: text("reply_code"),
+  /** 0049: sha256 of the household's reply-link secret, never the secret
+   *  itself (the share-link scheme, `src/server/share-token.ts`). Null when
+   *  no link is live: never made, or turned off. */
+  replyTokenHash: text("reply_token_hash"),
+  /** 0049: when the live reply link was made. */
+  replyLinkAt: integer("reply_link_at"),
+  /** 0049: the note a guest left with their reply. */
+  replyNote: text("reply_note"),
   repliedAt: integer("replied_at"),
 }, table => [
   index("idx_wedding_households_workspace").on(table.workspaceId),
-  uniqueIndex("idx_wedding_households_reply_code").on(table.replyCode),
+  uniqueIndex("idx_wedding_households_reply_token").on(table.replyTokenHash),
   check("wedding_household_invited_to", sql`${table.invitedTo} IN ('day', 'evening')`),
   check("wedding_household_invitation", sql`${table.invitation} IN ('not_sent', 'sent')`),
   check("wedding_household_name", sql`length(${table.name}) BETWEEN 1 AND 120`),

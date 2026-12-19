@@ -23,11 +23,15 @@ ALTER TABLE `wedding_households` ADD `last_reminder` text;
 --> statement-breakpoint
 ALTER TABLE `wedding_households` ADD `reply_via` text;
 --> statement-breakpoint
-ALTER TABLE `wedding_households` ADD `reply_code` text;
+ALTER TABLE `wedding_households` ADD `reply_token_hash` text;
+--> statement-breakpoint
+ALTER TABLE `wedding_households` ADD `reply_link_at` integer;
+--> statement-breakpoint
+ALTER TABLE `wedding_households` ADD `reply_note` text;
 --> statement-breakpoint
 ALTER TABLE `wedding_households` ADD `replied_at` integer;
 --> statement-breakpoint
-CREATE UNIQUE INDEX `idx_wedding_households_reply_code` ON `wedding_households` (`reply_code`);
+CREATE UNIQUE INDEX `idx_wedding_households_reply_token` ON `wedding_households` (`reply_token_hash`);
 --> statement-breakpoint
 CREATE TABLE `wedding_costs` (
   `id` text PRIMARY KEY NOT NULL,

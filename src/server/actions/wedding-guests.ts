@@ -10,6 +10,7 @@ import { readWeddingPartnersWith, saveWeddingSettingsWith } from "@/server/weddi
 import type { GuestOp } from "@/lib/wedding/guest-sync";
 import type { MoneyOp } from "@/lib/wedding/money-sync";
 import { applyMoneyOpsWith } from "@/server/wedding/money";
+import { mintReplyLinkWith, turnOffReplyLinkWith } from "@/server/wedding/reply";
 import type { WeddingSettings, WeddingSettingsPatch } from "@/lib/wedding/settings";
 import {
   addGuestWith,
@@ -123,4 +124,18 @@ export async function importGuestsAction(projectId: string, text: string): Promi
   }
   const groups = groupImport(parseGuestImport(text).rows);
   return withGuestListWrite(projectId, (ws, actor, tx) => importHouseholdsWith(tx, ws, actor, groups));
+}
+
+/**
+ * Makes a household's reply link and hands its secret back once, for the
+ * couple to send. Only a hash is kept, so the link can't be shown again;
+ * making a new one turns the old one off.
+ */
+export async function makeReplyLinkAction(projectId: string, householdId: string): Promise<WeddingGuestResult<{ secret: string }>> {
+  return withGuestListWrite(projectId, async (ws, _actor, tx) => ({ secret: await mintReplyLinkWith(tx, ws, String(householdId)) }));
+}
+
+/** Turns a household's reply link off. Anyone holding it then sees "This link isn’t working". */
+export async function turnOffReplyLinkAction(projectId: string, householdId: string): Promise<WeddingGuestResult<null>> {
+  return withGuestListWrite(projectId, async (ws, _actor, tx) => { await turnOffReplyLinkWith(tx, ws, String(householdId)); return null; });
 }
