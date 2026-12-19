@@ -177,6 +177,20 @@ export async function markTransferTold(token: string, told: string, expected: st
   return rowToInvoice({ ...row, status: "transfer_on_its_way", transferToldOn: told, transferExpectedOn: expected });
 }
 
+/** "Not sent yet": the transfer note is withdrawn and the invoice is due again. */
+export async function clearTransferTold(token: string): Promise<boolean> {
+  if (isDemoMode() || !invoicesEnabled() || !TOKEN_SHAPE.test(token)) return false;
+  await db.update(invoices).set({ status: "due", transferToldOn: null, transferExpectedOn: null }).where(and(eq(invoices.token, token), eq(invoices.status, "transfer_on_its_way")));
+  return true;
+}
+
+/** The provider invoice behind a hosted link, for the pay redirect. */
+export async function stripeInvoiceIdForToken(token: string): Promise<string | null> {
+  if (isDemoMode() || !invoicesEnabled() || !TOKEN_SHAPE.test(token)) return null;
+  const [row] = await db.select({ id: invoices.stripeInvoiceId }).from(invoices).where(and(eq(invoices.token, token), eq(invoices.status, "due"))).limit(1);
+  return row?.id ?? null;
+}
+
 export async function dueInvoices(): Promise<Array<{ id: string; remindersSent: number; personalFlagged: boolean; invoice: Invoice }>> {
   const rows = await db.select().from(invoices).where(eq(invoices.status, "due")).limit(500);
   return rows.map((r) => ({ id: r.id, remindersSent: r.remindersSent, personalFlagged: r.personalFlaggedAt !== null, invoice: rowToInvoice(r) }));
