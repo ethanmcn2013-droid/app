@@ -541,6 +541,46 @@
   flex: none;
 }
 
+/* A payment due: read-only, from Money. Dashed so it never reads as a task. */
+.chip[data-payment],
+.rowChip[data-payment],
+.agendaRow[data-payment] {
+  cursor: pointer;
+  text-decoration: none;
+  color: var(--v3-text);
+}
+
+.chip[data-payment] {
+  padding: 3px 5px;
+  border: 1px dashed var(--v3-border-strong);
+  background: var(--v3-surface);
+}
+
+.chip[data-payment][data-late] {
+  border-color: currentColor;
+  background: var(--v3-danger-soft);
+  color: var(--v3-danger-text);
+}
+
+.rowChip[data-payment][data-late],
+.agendaRow[data-payment][data-late] {
+  color: var(--v3-danger-text);
+}
+
+.agendaRow[data-payment]:focus-visible {
+  outline: 2px solid var(--v3-accent);
+  outline-offset: 1px;
+}
+
+.paymentAmount {
+  flex: none;
+  margin-left: auto;
+  padding-left: 4px;
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
 /* Two lines in a month cell, so a title reads as words, not a stub. */
 .chipTitle {
   min-width: 0;

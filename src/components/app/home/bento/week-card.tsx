@@ -11,7 +11,7 @@ import type { WeekView } from "@/lib/home/home-bento";
 import { plural, prefersReducedMotion, rollNumber, useHoverTips, useRove } from "./chart-kit";
 import styles from "./home-bento.module.css";
 
-type Props = Readonly<{ week: WeekView; historyKnown: boolean; hasProjects: boolean; dueThisWeek: number }>;
+type Props = Readonly<{ week: WeekView; historyKnown: boolean; hasProjects: boolean; dueThisWeek: number; /** The whole row, when Next big day is not shown. */ wide?: boolean }>;
 
 function pace(week: WeekView, dueThisWeek: number): { tone: "good" | "neutral" | "warn" | "accent"; chip: string; text: React.ReactNode } {
   const day = week.days[week.todayIndex]!.long;
@@ -71,7 +71,7 @@ function pace(week: WeekView, dueThisWeek: number): { tone: "good" | "neutral" |
   }
 }
 
-export function WeekCard({ week, historyKnown, hasProjects, dueThisWeek }: Props) {
+export function WeekCard({ week, historyKnown, hasProjects, dueThisWeek, wide = false }: Props) {
   const tipsRef = useHoverTips<HTMLElement>();
   const numRef = useRef<HTMLElement>(null);
   const weekRef = useRef<HTMLDivElement>(null);
@@ -97,7 +97,7 @@ export function WeekCard({ week, historyKnown, hasProjects, dueThisWeek }: Props
 
   if (!hasProjects || !historyKnown) {
     return (
-      <section className={`${styles.tile} ${styles.s5}`} aria-labelledby="home-week-title">
+      <section className={`${styles.tile} ${wide ? styles.s12 : styles.s5}`} aria-labelledby="home-week-title">
         <div className={styles.tileHead}>
           <h2 id="home-week-title" className={styles.tileTitle}>
             Done this week
@@ -144,7 +144,7 @@ export function WeekCard({ week, historyKnown, hasProjects, dueThisWeek }: Props
   };
 
   return (
-    <section ref={tipsRef} className={`${styles.tile} ${styles.s5}`} aria-labelledby="home-week-title">
+    <section ref={tipsRef} className={`${styles.tile} ${wide ? styles.s12 : styles.s5}`} aria-labelledby="home-week-title">
       <div className={styles.tileHead}>
         <h2 id="home-week-title" className={styles.tileTitle}>
           Done this week

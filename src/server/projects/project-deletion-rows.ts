@@ -17,6 +17,14 @@ import {
   resources,
   weddingGuests,
   weddingHouseholds,
+  weddingSettings,
+  weddingCosts,
+  weddingPayments,
+  weddingQuotes,
+  weddingSources,
+  weddingTables,
+  weddingSeats,
+  weddingSeatRules,
   shareLinkVisits,
   shareLinks,
   suiteOutbox,
@@ -106,6 +114,14 @@ export async function deleteProjectRowsInTransaction(
     .delete(resources)
     .where(byTaskOrWorkspace(resources.taskId, resources.workspaceId));
   // The guest list: people before their invitations, no cascade relied on.
+  await transaction.delete(weddingSeats).where(eq(weddingSeats.workspaceId, workspaceId));
+  await transaction.delete(weddingSeatRules).where(eq(weddingSeatRules.workspaceId, workspaceId));
+  await transaction.delete(weddingTables).where(eq(weddingTables.workspaceId, workspaceId));
+  await transaction.delete(weddingPayments).where(eq(weddingPayments.workspaceId, workspaceId));
+  await transaction.delete(weddingQuotes).where(eq(weddingQuotes.workspaceId, workspaceId));
+  await transaction.delete(weddingCosts).where(eq(weddingCosts.workspaceId, workspaceId));
+  await transaction.delete(weddingSources).where(eq(weddingSources.workspaceId, workspaceId));
+  await transaction.delete(weddingSettings).where(eq(weddingSettings.workspaceId, workspaceId));
   await transaction.delete(weddingGuests).where(eq(weddingGuests.workspaceId, workspaceId));
   await transaction.delete(weddingHouseholds).where(eq(weddingHouseholds.workspaceId, workspaceId));
   await transaction.delete(tasks).where(eq(tasks.workspaceId, workspaceId));

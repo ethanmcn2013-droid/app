@@ -1,16 +1,27 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { ShellIcon } from "@/components/shell/shell-icons";
 import {
-  MEAL_LABEL, MEAL_VALUES, defaultHouseholdName, groupImport, parseGuestImport,
+  MEAL_LABEL, MEAL_VALUES, catererCsv, defaultHouseholdName, groupImport, parseGuestImport,
   type Guest, type Household, type Meal, type NewHouseholdInput, type Rsvp,
 } from "@/lib/wedding/guests";
 import {
-  COUPLE_SIZE, GUESTS_SAMPLE, HOUSEHOLD_EXTRAS, PARTNERS, SAMPLE_VIEWER, DAY_SAMPLE, daysBetween, dinnerCount, longDate, personFirstName, personName, shortDate,
+  COUPLE_SIZE, HOUSEHOLD_EXTRAS, daysBetween, dinnerCount, longDate, personFirstName, personName, shortDate,
   type HouseholdExtra, type PartnerId,
 } from "@/lib/wedding/suite-demo";
-import { clearConfirmation, PaperSprig, PartnerAvatar, Pill, SidePanel, SuiteDialog, SuiteHead, SuitePage, SuiteTabs, TabPanel, useCopy, useUndo, type ReplyTone } from "./suite-ui";
+import { diffGuestLists, newGuestId, newHouseholdId, type SyncHousehold } from "@/lib/wedding/guest-sync";
+import type { WeddingSettingsPatch } from "@/lib/wedding/settings";
+import { makeReplyLinkAction, saveWeddingSettingsAction, syncGuestListAction, turnOffReplyLinkAction } from "@/server/actions/wedding-guests";
+import { replyDataFromHousehold } from "@/lib/wedding/reply";
+import { ReplyPage } from "./reply-page";
+import replyStyles from "./reply.module.css";
+import m4Styles from "./m4-frame.module.css";
+
+const m4Sheet = m4Styles.m4Sheet;
+import { useWedding } from "./wedding-context";
+import { clearConfirmation, showProblem, PaperSprig, PartnerAvatar, Pill, SidePanel, SuiteDialog, SuiteHead, SuitePage, SuiteTabs, TabPanel, useCopy, useUndo, type ReplyTone } from "./suite-ui";
 import ui from "./suite.module.css";
 import styles from "./guests.module.css";
 
@@ -33,11 +44,6 @@ type Scope = "everyone" | "day" | "evening";
 type ReplyFilter = "all" | Rsvp | "not_invited";
 type Saved = { label: string; undo: () => void } | null;
 
-const OTHER: Record<PartnerId, PartnerId> = { mara: "finn", finn: "mara" };
-const PARTNER_IDS = Object.keys(PARTNERS) as PartnerId[];
-const FALLBACK_EXTRA: HouseholdExtra = { lookingAfter: SAMPLE_VIEWER, lastReminder: null, via: null, linkCode: "new-household" };
-/** The reply page speaks in the couple's names, not the project's. */
-const COUPLE = PARTNER_IDS.map((id) => PARTNERS[id].name).join(" and ");
 const MEAL_WORD: Record<Meal, string> = { ...MEAL_LABEL, not_provided: "Still to choose" };
 
 // ── One calculation behind every figure on the page ─────────────────────
@@ -122,39 +128,119 @@ function parseQuickAdd(line: string): NewHouseholdInput | null {
   return { guests };
 }
 
-let localId = 0;
+/** Households added on this visit, so the first-visit screen can list them back. */
+const addedHere = new Set<string>();
 function toHousehold(input: NewHouseholdInput): Household {
-  const id = `local-wh-${++localId}`;
+  const id = newHouseholdId();
+  addedHere.add(id);
   return {
     id, name: input.name ?? defaultHouseholdName(input.guests), email: input.email ?? null, phone: null, address: null,
     groupLabel: null, invitedTo: input.invitedTo ?? "day", invitation: "not_sent", notes: null,
-    guests: input.guests.map((g, i) => ({
-      id: `${id}-g${i + 1}`, householdId: id, firstName: g.firstName, lastName: g.lastName ?? null,
+    guests: input.guests.map((g) => ({
+      id: newGuestId(), householdId: id, firstName: g.firstName, lastName: g.lastName ?? null,
       rsvp: "awaiting", meal: "not_provided", dietary: null, isChild: g.isChild === true, plusOneOf: null,
     })),
   };
 }
 
-const reminderFor = (household: Household, link: string) => {
+const reminderFor = (household: Household, link: string, replyBy: string | null) => {
   const first = household.guests.find((g) => g.firstName)?.firstName ?? "there";
-  return `Hi ${first}, could you let us know by ${longDate(GUESTS_SAMPLE.replyBy)} if you can make it? It takes a minute: ${link}`;
+  return `Hi ${first}, could you let us know${replyBy ? ` by ${longDate(replyBy)}` : ""} if you can make it? It takes a minute: ${link}`;
 };
 
-export function GuestsSuite({ projectName, weddingDate, today, households: initial, onHouseholdsChange }: GuestsSuiteProps) {
+/** The real list's extras come from each household's saved details. */
+function extrasFrom(households: readonly Household[], fallbackPartner: string): Extras {
+  const out: Record<string, HouseholdExtra> = {};
+  for (const h of households) {
+    if (!h.meta) continue;
+    out[h.id] = {
+      lookingAfter: h.meta.lookingAfter ?? fallbackPartner,
+      lastReminder: h.meta.lastReminder,
+      via: h.meta.replyVia,
+      linkCode: "",
+    };
+  }
+  return out;
+}
+
+const withSync = (households: readonly Household[], extras: Extras): SyncHousehold[] =>
+  households.map((h) => {
+    const extra = extras[h.id];
+    return extra ? { ...h, sync: { lookingAfter: extra.lookingAfter, lastReminder: extra.lastReminder, replyVia: extra.via } } : h;
+  });
+
+export function GuestsSuite({ projectName, weddingDate, today, households: initial, onHouseholdsChange, initialTab = "list" }: GuestsSuiteProps & { initialTab?: TabId }) {
+  const wedding = useWedding();
+  const { PARTNERS, OTHER, SAMPLE_VIEWER, GUESTS_SAMPLE, PARTNER_IDS, sample, projectId } = wedding;
+  const router = useRouter();
   const [households, setHouseholds] = useState<readonly Household[]>(initial);
   useEffect(() => { onHouseholdsChange?.(households); }, [households, onHouseholdsChange]);
-  const [extras, setExtras] = useState<Extras>(HOUSEHOLD_EXTRAS);
-  const [tab, setTab] = useState<TabId>("list");
+  const [extras, setExtras] = useState<Extras>(() => sample ? HOUSEHOLD_EXTRAS : extrasFrom(initial, PARTNER_IDS[0] ?? SAMPLE_VIEWER));
+  const FALLBACK_EXTRA: HouseholdExtra = { lookingAfter: PARTNER_IDS[0] ?? SAMPLE_VIEWER, lastReminder: null, via: null, linkCode: "" };
+  const [tab, setTab] = useState<TabId>(initialTab);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [firstVisit, setFirstVisit] = useState(false);
-  const [mealsOn, setMealsOn] = useState(true);
-  const [dinnerPlaces, setDinnerPlaces] = useState<number | null>(GUESTS_SAMPLE.dinnerPlaces);
+  // A real wedding with nobody on the list yet starts on the first visit; the sample starts on its list.
+  const [firstVisit, setFirstVisit] = useState(!sample && initial.length === 0);
+  const [mealsOn, setMealsOnState] = useState(wedding.settings.mealsOn);
+  const [dinnerPlaces, setDinnerPlacesState] = useState<number | null>(GUESTS_SAMPLE.dinnerPlaces);
+  /** Saves one change, or its Undo. A refusal says so and reloads the list as it is saved. */
+  const persist = useCallback((before: readonly Household[], beforeExtras: Extras, after: readonly Household[], afterExtras: Extras) => {
+    if (sample || !projectId) return;
+    const ops = diffGuestLists(withSync(before, beforeExtras), withSync(after, afterExtras));
+    if (!ops.length) return;
+    void syncGuestListAction(projectId, ops).then((result) => {
+      if (!result.ok) { showProblem(result.message); router.refresh(); }
+    }, () => { showProblem("That didn’t save. Check your connection and try again."); router.refresh(); });
+  }, [sample, projectId, router]);
+  const saveSetting = useCallback((patch: WeddingSettingsPatch) => {
+    if (sample || !projectId) return;
+    void saveWeddingSettingsAction(projectId, patch).then((result) => { if (!result.ok) showProblem(result.message); }, () => showProblem("That didn’t save. Check your connection and try again."));
+  }, [sample, projectId]);
+  const setMealsOn = (value: boolean) => { setMealsOnState(value); saveSetting({ mealsOn: value }); };
+  const setDinnerPlaces = (value: number | null) => { setDinnerPlacesState(value); saveSetting({ dinnerPlaces: value }); };
+  const [day, setDayState] = useState<Day>(() => ({ replyBy: GUESTS_SAMPLE.replyBy, venue: wedding.DAY_SAMPLE.venue, place: wedding.DAY_SAMPLE.place, ceremony: wedding.DAY_SAMPLE.ceremony, evening: wedding.DAY_SAMPLE.evening }));
+  const setDay = (key: keyof Day, value: string | null) => {
+    if ((day[key] ?? null) === value) return;
+    setDayState((d) => ({ ...d, [key]: value }));
+    saveSetting(key === "replyBy" ? { replyBy: value } : key === "ceremony" ? { ceremonyTime: value } : key === "evening" ? { eveningTime: value } : { [key]: value });
+  };
   const [replyPreview, setReplyPreview] = useState<string | null>(null);
   const [listPreview, setListPreview] = useState(false);
   // Each household keeps its own last confirmation, so a panel never offers another household's Undo.
   const [savedBy, setSavedBy] = useState<Record<string, Saved>>({});
   const replyOpener = useRef<HTMLElement | null>(null);
   const done = useUndo();
+  // A link's secret is handed back once, so it lives here for this visit only.
+  const [freshLinks, setFreshLinks] = useState<Readonly<Record<string, string>>>({});
+  const [linkMade, setLinkMade] = useState<Readonly<Record<string, number | null>>>(() => Object.fromEntries(initial.map((h) => [h.id, h.meta?.linkMadeAt ?? null])));
+  /** The household's link: the one made on this visit, or a new one (which turns the old one off). */
+  const linkFor = async (h: Household): Promise<Readonly<{ url: string; replaced: boolean }> | null> => {
+    if (sample || !projectId) return { url: `${GUESTS_SAMPLE.linkBase}${extraOf(h.id).linkCode}`, replaced: false };
+    const kept = freshLinks[h.id];
+    if (kept) return { url: kept, replaced: false };
+    const result = await makeReplyLinkAction(projectId, h.id).catch(() => null);
+    if (!result?.ok) { showProblem(result?.message ?? "That link wasn’t made. Check your connection and try again."); return null; }
+    const url = `${window.location.origin}/reply/${result.value.secret}`;
+    const replaced = Boolean(linkMade[h.id]);
+    setFreshLinks((m) => ({ ...m, [h.id]: url }));
+    setLinkMade((m) => ({ ...m, [h.id]: Math.floor(Date.now() / 1000) }));
+    return { url, replaced };
+  };
+  const copyText = (text: string) => navigator.clipboard?.writeText(text).catch(() => undefined);
+  const copyLink = async (h: Household) => {
+    const link = await linkFor(h);
+    if (!link) return;
+    void copyText(link.url);
+    done(link.replaced ? `New link for ${h.name} copied. The old one no longer works.` : `Link for ${h.name} copied. Send it however you like.`);
+  };
+  const turnOffLink = async (h: Household) => {
+    if (sample || !projectId) return;
+    const result = await turnOffReplyLinkAction(projectId, h.id).catch(() => null);
+    if (!result?.ok) { showProblem(result?.message ?? "That didn’t save. Try again."); return; }
+    setFreshLinks((m) => { const next = { ...m }; delete next[h.id]; return next; });
+    setLinkMade((m) => ({ ...m, [h.id]: null }));
+    done(`The link for ${h.name} is off. Make a new one when you need it.`);
+  };
 
   const totals = useMemo(() => tally(households), [households]);
   const open = households.find((h) => h.id === openId) ?? null;
@@ -172,9 +258,11 @@ export function GuestsSuite({ projectName, weddingDate, today, households: initi
   const toInvite = households.filter(notInvited);
 
   /** Copies the reminder and notes that it went, in one step. Undo takes the note back. */
-  const remind = (h: Household) => {
-    void navigator.clipboard?.writeText(reminderFor(h, `${GUESTS_SAMPLE.linkBase}${extraOf(h.id).linkCode}`)).catch(() => undefined);
-    change(`Reminder for ${h.name} copied. Paste it into a text or WhatsApp.`, households, { ...extras, [h.id]: { ...extraOf(h.id), lastReminder: today } }, true);
+  const remind = async (h: Household) => {
+    const link = await linkFor(h);
+    if (!link) return;
+    void copyText(reminderFor(h, link.url, GUESTS_SAMPLE.replyBy));
+    change(`Reminder for ${h.name} copied${link.replaced ? " with a new link" : ""}. Paste it into a text or WhatsApp.`, households, { ...extras, [h.id]: { ...extraOf(h.id), lastReminder: today } }, true);
   };
 
   /** Applies a change at once and keeps the way back. */
@@ -185,6 +273,7 @@ export function GuestsSuite({ projectName, weddingDate, today, households: initi
       ?? Object.keys(nextExtras).find((key) => nextExtras[key] !== beforeExtras[key])
       ?? "";
     const undo = () => {
+      persist(next, nextExtras, before, beforeExtras);
       setHouseholds((current) => {
         const was = new Map(before.map((h) => [h.id, h]));
         const became = new Map(next.map((h) => [h.id, h]));
@@ -206,6 +295,7 @@ export function GuestsSuite({ projectName, weddingDate, today, households: initi
     };
     setHouseholds(next);
     setExtras(nextExtras);
+    persist(before, beforeExtras, next, nextExtras);
     setSavedBy((map) => ({ ...map, [touched]: { label, undo } }));
     // One way back at a time on the foot line: a quieter change after it clears it, so its Undo never reverts two things.
     if (loud) done(label, undo); else clearConfirmation();
@@ -214,7 +304,8 @@ export function GuestsSuite({ projectName, weddingDate, today, households: initi
   const patchGuest = (hid: string, gid: string, patch: Partial<Guest>) => {
     const next = households.map((h) => h.id !== hid ? h : { ...h, guests: h.guests.map((g) => g.id === gid ? { ...g, ...patch } : g) });
     const nextExtras = patch.rsvp ? { ...extras, [hid]: { ...extraOf(hid), via: SAMPLE_VIEWER } } : extras;
-    change(`Saved. ${PARTNERS[OTHER[SAMPLE_VIEWER]].name} will see it.`, next, nextExtras);
+    const other = OTHER[SAMPLE_VIEWER];
+    change(other && other !== SAMPLE_VIEWER ? `Saved. ${PARTNERS[other]!.name} will see it.` : "Saved.", next, nextExtras);
   };
 
   const addHouseholds = (inputs: readonly NewHouseholdInput[]) => {
@@ -229,7 +320,7 @@ export function GuestsSuite({ projectName, weddingDate, today, households: initi
       <SuitePage>
         <FirstVisit
           onAdd={addHouseholds}
-          added={households.filter((h) => h.id.startsWith("local-"))}
+          added={households.filter((h) => addedHere.has(h.id))}
           dinnerPlaces={dinnerPlaces}
           onDinnerPlaces={setDinnerPlaces}
           onLeave={() => setFirstVisit(false)}
@@ -255,11 +346,11 @@ export function GuestsSuite({ projectName, weddingDate, today, households: initi
         projectName={projectName}
         weddingDate={weddingDate}
         today={today}
-        sample
+        sample={sample}
         headline={<>{totals.coming} coming <em>of {totals.people} on your list</em></>}
         basis={basis}
         actions={<>
-          <button type="button" className={`${ui.btn} ${styles.headPreview}`} onClick={() => { replyOpener.current = document.activeElement as HTMLElement | null; setReplyPreview((households.find((h) => h.guests.some((g) => g.rsvp === "awaiting") && h.invitation !== "not_sent") ?? households[0]).id); }}>What guests see</button>
+          <button type="button" className={`${ui.btn} ${styles.headPreview}`} onClick={() => { replyOpener.current = document.activeElement as HTMLElement | null; const pick = households.find((h) => h.guests.some((g) => g.rsvp === "awaiting") && h.invitation !== "not_sent") ?? households[0]; if (pick) setReplyPreview(pick.id); }} disabled={!households.length}>What guests see</button>
           <QuickAddButton onAdd={addHouseholds} />
         </>}
       />
@@ -289,7 +380,8 @@ export function GuestsSuite({ projectName, weddingDate, today, households: initi
                 openId={openId}
                 onPreview={(id) => { replyOpener.current = document.activeElement as HTMLElement | null; setReplyPreview(id); }}
                 onInvited={(h) => change(`${h.name} marked as invited`, households.map((x) => x.id === h.id ? { ...x, invitation: "sent" as const } : x), extras, true)}
-                onReminded={remind}
+                onReminded={(h) => void remind(h)}
+                onCopyLink={(h) => void copyLink(h)}
               />
             ) : (
               <NumbersTab
@@ -301,6 +393,8 @@ export function GuestsSuite({ projectName, weddingDate, today, households: initi
                 onDinnerPlaces={setDinnerPlaces}
                 onOpen={(id) => { setTab("list"); setOpenId(id); }}
                 onPreview={() => setListPreview(true)}
+                day={day}
+                onDay={setDay}
               />
             )}
           </div>
@@ -320,16 +414,20 @@ export function GuestsSuite({ projectName, weddingDate, today, households: initi
                 { ...extras, [open.id]: { ...extraOf(open.id), via: SAMPLE_VIEWER } },
                 true,
               ); }}
-              onLookingAfter={(partner) => change(`${PARTNERS[partner].name} is looking after them.`, households, { ...extras, [open.id]: { ...extraOf(open.id), lookingAfter: partner } })}
+              onLookingAfter={(partner) => change(partner === SAMPLE_VIEWER ? "You are looking after them." : `${PARTNERS[partner]?.name ?? "They"} is looking after them.`, households, { ...extras, [open.id]: { ...extraOf(open.id), lookingAfter: partner } })}
               onPreview={() => { replyOpener.current = document.activeElement as HTMLElement | null; setReplyPreview(open.id); }}
-              onRemind={() => remind(open)}
+              onRemind={() => void remind(open)}
+              link={sample ? `${GUESTS_SAMPLE.linkBase}${extraOf(open.id).linkCode}` : freshLinks[open.id] ?? null}
+              linkMadeAt={linkMade[open.id] ?? null}
+              onCopyLink={() => void copyLink(open)}
+              onTurnOff={sample ? null : () => void turnOffLink(open)}
             />
           ) : null}
         </div>
       </TabPanel>
-      <p className={ui.stateSwitch}>
+      {sample ? <p className={ui.stateSwitch} data-state-switch="">
         <button type="button" className={ui.linkBtn} onClick={() => { setOpenId(null); setFirstVisit(true); }}>See the first visit</button>
-      </p>
+      </p> : null}
 
       {previewed ? (
         <GuestReplyDialog
@@ -337,8 +435,9 @@ export function GuestsSuite({ projectName, weddingDate, today, households: initi
           household={previewed}
           weddingDate={weddingDate}
           mealsOn={mealsOn}
+          day={day}
           onClose={() => { setReplyPreview(null); const opener = replyOpener.current; requestAnimationFrame(() => opener?.focus()); }}
-          onSend={(guests) => change(
+          onSend={(guests) => sample && change(
             `${previewed.name} replied on their link`,
             households.map((h) => h.id !== previewed.id ? h : { ...h, invitation: "sent" as const, guests }),
             { ...extras, [previewed.id]: { ...extraOf(previewed.id), via: "link" } },
@@ -417,6 +516,7 @@ function FirstVisit({
   onDinnerPlaces: (value: number | null) => void;
   onLeave: () => void;
 }) {
+  const { COUPLE, sample } = useWedding();
   const [mode, setMode] = useState<"type" | "paste">("type");
   const [pasted, setPasted] = useState("");
   const found = useMemo(() => groupImport(parseGuestImport(pasted).rows), [pasted]);
@@ -474,8 +574,8 @@ function FirstVisit({
           placeholder="e.g. 32"
         />
       </label>
-      <p className={ui.stateSwitch}>
-        <button type="button" className={ui.linkBtn} onClick={onLeave}>{added.length ? "See your list" : "Back to the sample"}</button>
+      <p className={ui.stateSwitch} data-state-switch="">
+        <button type="button" className={ui.linkBtn} onClick={onLeave} disabled={!sample && !added.length}>{added.length ? "See your list" : sample ? "Back to the sample" : "Add someone to see your list"}</button>
       </p>
     </div>
   );
@@ -486,6 +586,7 @@ function FirstVisit({
 function ListTab({
   households, extras, mealsOn, openId, onOpen,
 }: { households: readonly Household[]; extras: Extras; mealsOn: boolean; openId: string | null; onOpen: (id: string | null) => void }) {
+  const { PARTNERS } = useWedding();
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<Scope>("everyone");
   const [reply, setReply] = useState<ReplyFilter>("all");
@@ -575,7 +676,7 @@ function ListTab({
 // ── Household panel: a whole household's reply in a few taps ────────────
 
 function HouseholdPanel({
-  household, extra, mealsOn, comingTotal, saved, onClose, onGuest, onAllComing, onLookingAfter, onPreview, onRemind,
+  household, extra, mealsOn, comingTotal, saved, onClose, onGuest, onAllComing, onLookingAfter, onPreview, onRemind, link, linkMadeAt, onCopyLink, onTurnOff,
 }: {
   household: Household;
   extra: HouseholdExtra;
@@ -588,12 +689,15 @@ function HouseholdPanel({
   onLookingAfter: (partner: PartnerId) => void;
   onPreview: () => void;
   onRemind: () => void;
+  link: string | null;
+  linkMadeAt: number | null;
+  onCopyLink: () => void;
+  onTurnOff: (() => void) | null;
 }) {
-  const copy = useCopy();
+  const { PARTNERS, PARTNER_IDS } = useWedding();
   const coming = household.guests.filter((g) => g.rsvp === "attending").length;
   const not = household.guests.filter((g) => g.rsvp === "not_attending").length;
   const waiting = household.guests.length - coming - not;
-  const link = `${GUESTS_SAMPLE.linkBase}${extra.linkCode}`;
   const summary = [coming ? `${coming} coming` : null, not ? `${not} not coming` : null, waiting ? `${waiting} no reply yet` : null].filter(Boolean).join(", ");
   return (
     <SidePanel
@@ -660,10 +764,25 @@ function HouseholdPanel({
 
       <section className={ui.panelSection}>
         <h3 className={ui.panelLabel}>Their reply link</h3>
-        <div className={ui.copyRow}>
-          <span>{link}</span>
-          <button type="button" className={`${ui.btn} ${ui.btnSmall}`} onClick={() => copy(link, "Link copied")}>Copy link</button>
-        </div>
+        {link ? (
+          <div className={ui.copyRow}>
+            <span>{link.replace(/^https?:\/\//, "")}</span>
+            <button type="button" className={`${ui.btn} ${ui.btnSmall}`} onClick={onCopyLink}>Copy link</button>
+          </div>
+        ) : (
+          <div className={styles.linkState}>
+            <p>
+              {linkMadeAt
+                ? `Made ${shortDate(new Date(linkMadeAt * 1000).toISOString().slice(0, 10))}. For their privacy only a scrambled copy is kept, so it can’t be shown again.`
+                : "No link yet. Make one to send by text, WhatsApp or email."}
+            </p>
+            <span className={styles.linkStateActions}>
+              <button type="button" className={`${ui.btn} ${ui.btnSmall}`} onClick={onCopyLink}>{linkMadeAt ? "Make a new link" : "Make their link"}</button>
+              {linkMadeAt && onTurnOff ? <button type="button" className={ui.ghostBtn} onClick={onTurnOff}>Turn the link off</button> : null}
+            </span>
+            {linkMadeAt ? <p className={styles.linkFine}>A new link turns the old one off.</p> : null}
+          </div>
+        )}
         <div className={styles.linkActions}>
           <button type="button" className={ui.ghostBtn} onClick={onRemind}>Copy a reminder</button>
           <button type="button" className={ui.ghostBtn} onClick={onPreview}>See what they see</button>
@@ -680,6 +799,13 @@ function HouseholdPanel({
           ))}
         </div>
       </section>
+
+      {household.meta?.replyNote ? (
+        <section className={ui.panelSection}>
+          <h3 className={ui.panelLabel}>Their note</h3>
+          <p className={styles.replyNoteRead}>{household.meta.replyNote}</p>
+        </section>
+      ) : null}
 
       {household.email || household.phone || household.address || household.notes ? (
         <section className={ui.panelSection}>
@@ -699,7 +825,7 @@ function HouseholdPanel({
 // ── Replies: from "not invited yet" to "replied" ────────────────────────
 
 function RepliesTab({
-  toInvite, toChase, extraOf, today, openId, onOpen, onPreview, onInvited, onReminded,
+  toInvite, toChase, extraOf, today, openId, onOpen, onPreview, onInvited, onReminded, onCopyLink,
 }: {
   toInvite: readonly Household[];
   toChase: readonly Household[];
@@ -710,14 +836,14 @@ function RepliesTab({
   onPreview: (id: string) => void;
   onInvited: (household: Household) => void;
   onReminded: (household: Household) => void;
+  onCopyLink: (household: Household) => void;
 }) {
+  const { PARTNERS, PARTNER_IDS, GUESTS_SAMPLE } = useWedding();
   const [who, setWho] = useState<"both" | PartnerId>("both");
-  const copy = useCopy();
   const mine = (list: readonly Household[]) => who === "both" ? list : list.filter((h) => extraOf(h.id).lookingAfter === who);
   const count = (partner: PartnerId) => [...toInvite, ...toChase].filter((h) => extraOf(h.id).lookingAfter === partner).length;
   const waitingPeople = toChase.reduce((n, h) => n + h.guests.filter((g) => g.rsvp === "awaiting").length, 0);
-  const daysLeft = daysBetween(today, GUESTS_SAMPLE.replyBy);
-  const linkOf = (h: Household) => `${GUESTS_SAMPLE.linkBase}${extraOf(h.id).linkCode}`;
+  const daysLeft = GUESTS_SAMPLE.replyBy ? daysBetween(today, GUESTS_SAMPLE.replyBy) : null;
   const chase = mine(toChase), invite = mine(toInvite);
   const example = toChase[0] ?? toInvite[0];
 
@@ -727,11 +853,11 @@ function RepliesTab({
       <div className={styles.repliesHead}>
         <div>
           <h2 className={styles.sectionTitle}>
-            {daysLeft < 0 ? `${people(toChase.length, "household is", "households are")} past the reply-by date` : "Who still needs to reply?"}
+            {daysLeft !== null && daysLeft < 0 ? `${people(toChase.length, "household is", "households are")} past the reply-by date` : "Who still needs to reply?"}
           </h2>
           <p className={styles.sectionSub}>
             {people(waitingPeople)} in {people(toChase.length, "household", "households")} {waitingPeople === 1 ? "has" : "have"} been invited and {waitingPeople === 1 ? "hasn’t" : "haven’t"} replied.
-            {" "}Reply by {longDate(GUESTS_SAMPLE.replyBy)}{daysLeft >= 0 ? `, ${people(daysLeft, "day", "days").replace(" ", "\u00a0")}\u00a0away.` : "."}
+            {GUESTS_SAMPLE.replyBy && daysLeft !== null ? <>{" "}Reply by {longDate(GUESTS_SAMPLE.replyBy)}{daysLeft >= 0 ? `, ${people(daysLeft, "day", "days").replace(" ", "\u00a0")}\u00a0away.` : "."}</> : null}
           </p>
         </div>
         <div className={ui.segmented} role="group" aria-label="Whose to chase">
@@ -784,7 +910,7 @@ function RepliesTab({
                   <span className={styles.who}><PartnerAvatar partner={extra.lookingAfter} /> {PARTNERS[extra.lookingAfter].name}</span>
                   <span className={styles.reminded}>Link not sent</span>
                   <span className={styles.rowActions}>
-                    <button type="button" className={`${ui.btn} ${ui.btnSmall}`} onClick={() => copy(linkOf(household), "Link copied. Send it however you like.")}>Copy link</button>
+                    <button type="button" className={`${ui.btn} ${ui.btnSmall}`} onClick={() => onCopyLink(household)}>Copy link</button>
                     <button type="button" className={ui.ghostBtn} onClick={() => onInvited(household)}>Mark as invited</button>
                   </span>
                 </div>
@@ -808,9 +934,43 @@ function RepliesTab({
 
 // ── Numbers: what the venue and caterer need ────────────────────────────
 
+/** The day as guests read it on their link. */
+type Day = Readonly<{ replyBy: string | null; venue: string | null; place: string | null; ceremony: string | null; evening: string | null }>;
+
+function DayForm({ day, onDay }: Readonly<{ day: Day; onDay: (key: keyof Day, value: string | null) => void }>) {
+  const field = (key: keyof Day, label: string, placeholder: string, type: "text" | "date" = "text") => (
+    <label className={ui.field} key={key}>
+      {label}
+      <input
+        className={ui.input}
+        type={type}
+        placeholder={placeholder}
+        defaultValue={day[key] ?? ""}
+        maxLength={80}
+        onBlur={(event) => onDay(key, event.target.value.trim() || null)}
+      />
+    </label>
+  );
+  return (
+    <section className={styles.dayForm} aria-labelledby="guests-day-title">
+      <h3 id="guests-day-title" className={styles.blockTitle}>What their link says</h3>
+      <p className={styles.quiet}>Guests see these on their reply page. Leave any blank.</p>
+      {field("venue", "Venue", "The Orchard")}
+      {field("place", "Where", "Co. Wicklow")}
+      <div className={styles.dayPair}>
+        {field("ceremony", "Ceremony", "2 o’clock")}
+        {field("evening", "Evening", "8 o’clock")}
+      </div>
+      {field("replyBy", "Reply by", "", "date")}
+    </section>
+  );
+}
+
 function NumbersTab({
-  households, totals, mealsOn, onMealsOn, dinnerPlaces, onDinnerPlaces, onOpen, onPreview,
+  households, totals, mealsOn, onMealsOn, dinnerPlaces, onDinnerPlaces, onOpen, onPreview, day, onDay,
 }: {
+  day: Day;
+  onDay: (key: keyof Day, value: string | null) => void;
   households: readonly Household[];
   totals: Tally;
   mealsOn: boolean;
@@ -919,12 +1079,14 @@ function NumbersTab({
           <li data-off="true"><ShellIcon.close /> Never contact details or your notes</li>
         </ul>
         <button type="button" className={ui.btn} onClick={onPreview}>Preview the list</button>
+        <DayForm day={day} onDay={onDay} />
       </aside>
     </div>
   );
 }
 
 function VenueList({ open, households, mealsOn, projectName, weddingDate, onClose }: { open: boolean; households: readonly Household[]; mealsOn: boolean; projectName: string; weddingDate: string | null; onClose: () => void }) {
+  const { COUPLE, DAY_SAMPLE, sample } = useWedding();
   const rows = households
     .flatMap((h) => h.guests.filter((g) => g.rsvp === "attending").map((g) => ({ guest: g, household: h })))
     .sort((a, b) => (a.guest.lastName ?? a.household.name).localeCompare(b.guest.lastName ?? b.household.name, "en-IE"));
@@ -940,9 +1102,14 @@ function VenueList({ open, households, mealsOn, projectName, weddingDate, onClos
       title="Venue and caterer list"
       sub={`${projectName} · This is everything they will see.`}
       footer={<>
-        <span className={ui.dialogNote}>Downloads are switched off in this sample.</span>
-        <button type="button" className={ui.btn} disabled>Download PDF</button>
-        <button type="button" className={ui.btnPrimary} onClick={() => copy("https://signalstudio.ie/list/mara-finn-7f3k", "Link copied. Anyone with it sees the latest list.")}>Copy a link</button>
+        {sample ? <>
+          <span className={ui.dialogNote}>Downloads are switched off in this sample.</span>
+          <button type="button" className={ui.btn} disabled>Download PDF</button>
+          <button type="button" className={ui.btnPrimary} onClick={() => copy("https://signalstudio.ie/list/mara-finn-7f3k", "Link copied. Anyone with it sees the latest list.")}>Copy a link</button>
+        </> : <>
+          <span className={ui.dialogNote}>Only guests who are coming. No contact details.</span>
+          <button type="button" className={ui.btnPrimary} onClick={() => downloadCaterer(households, mealsOn, projectName)}>Download spreadsheet</button>
+        </>}
       </>}
     >
       <div className={styles.sheet}>
@@ -950,9 +1117,9 @@ function VenueList({ open, households, mealsOn, projectName, weddingDate, onClos
       <PaperSprig corner="foot" />
       <header className={styles.sheetHead}>
         <p className={styles.sheetEyebrow}>The guest list for the wedding of</p>
-        <p className={styles.sheetNames}>{PARTNERS.mara.name} <span>&amp;</span> {PARTNERS.finn.name}</p>
+        <p className={styles.sheetNames}><CoupleNames joiner={<span>&amp;</span>} /></p>
         <span className={styles.sheetRule} aria-hidden />
-        {weddingDate ? <p className={styles.sheetWhen}>{new Intl.DateTimeFormat("en-IE", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${weddingDate}T00:00:00Z`)).replace(",", "")} · {DAY_SAMPLE.venue}, {DAY_SAMPLE.place}</p> : null}
+        {weddingDate ? <p className={styles.sheetWhen}>{new Intl.DateTimeFormat("en-IE", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${weddingDate}T00:00:00Z`)).replace(",", "")}{where(DAY_SAMPLE) ? ` · ${where(DAY_SAMPLE)}` : ""}</p> : null}
       </header>
       <p className={styles.sheetBasis}>
         Up to {dinner.places} for dinner: {dinner.coming} guests confirmed, plus {COUPLE}, and {dinner.noReply} more who may yet say yes. {rows.length} guests confirmed in all, with the evening.
@@ -984,113 +1151,67 @@ function VenueList({ open, households, mealsOn, projectName, weddingDate, onClos
 // ── What a guest sees on their link ─────────────────────────────────────
 
 /** "Seán and Holly", "Gráinne, Tadhg, Rían and Saoirse". */
-function listNames(names: readonly string[]): string {
-  if (names.length <= 1) return names[0] ?? "all of you";
-  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+/** "The Orchard, Co. Wicklow", or whichever half is known, or nothing. */
+const where = (day: Readonly<{ venue: string | null; place: string | null }>): string => [day.venue, day.place].filter(Boolean).join(", ");
+
+/** "Mara & Finn", or one name while a partner hasn't joined yet. */
+function CoupleNames({ joiner = <i>&amp;</i> }: { joiner?: ReactNode }) {
+  const { PARTNERS, PARTNER_IDS } = useWedding();
+  const [one, two] = PARTNER_IDS;
+  return <>{PARTNERS[one!]?.name}{two ? <> {joiner} {PARTNERS[two]?.name}</> : null}</>;
+}
+
+/** The caterer's spreadsheet: attending guests, meals when asked, dietary needs, never contact details. */
+function downloadCaterer(households: readonly Household[], mealsOn: boolean, projectName: string) {
+  const csv = catererCsv(households, { meal: mealsOn, dietary: true, household: true });
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${projectName.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "wedding"}-guest-list.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function GuestReplyDialog({
-  household, weddingDate, mealsOn, onSend, onClose,
+  household, weddingDate, mealsOn, day, onSend, onClose,
 }: {
   household: Household;
   weddingDate: string | null;
   mealsOn: boolean;
+  day: Day;
   onSend: (guests: readonly Guest[]) => void;
   onClose: () => void;
 }) {
-  const [guests, setGuests] = useState<readonly Guest[]>(household.guests);
-  const [sent, setSent] = useState(false);
-  const answered = guests.every((g) => g.rsvp !== "awaiting");
-  const set = (id: string, patch: Partial<Guest>) => setGuests((list) => list.map((g) => g.id === id ? { ...g, ...patch } : g));
-  const when = weddingDate
-    ? new Intl.DateTimeFormat("en-IE", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${weddingDate}T00:00:00Z`))
-    : null;
+  const { PARTNERS, PARTNER_IDS } = useWedding();
+  const data = replyDataFromHousehold(household, {
+    couple: PARTNER_IDS.map((id) => PARTNERS[id]?.name ?? "").filter(Boolean), date: weddingDate,
+    venue: day.venue, place: day.place, ceremonyTime: day.ceremony, eveningTime: day.evening,
+    replyBy: day.replyBy, mealsOn,
+  });
   return (
     <SuiteDialog
       open
       onClose={onClose}
-      width={460}
+      width={560}
       title="What guests see"
       sub={`${household.name}, on their own link. A preview: nothing is sent to them.`}
     >
-      <div className={styles.replyPage}>
-        <PaperSprig corner="top" small />
-        {sent ? (
-          <div className={styles.replyThanks}>
-            <p className={styles.replyEyebrow}>With love from</p>
-            <h2 className={styles.replyTitle}>{PARTNERS[PARTNER_IDS[0]!].name} <i>&amp;</i> {PARTNERS[PARTNER_IDS[1]!].name}</h2>
-            <span className={styles.replyRule} aria-hidden="true" />
-            <p className={styles.replyThanksLine}>Thank you, {listNames(guests.filter((g) => g.firstName).map((g) => g.firstName!))}.</p>
-            <p className={styles.replyBody}>
-              {guests.some((g) => g.rsvp === "attending") ? "We’ll see this straight away, and we can’t wait to celebrate with you." : "Thank you for letting us know. We’ll see this straight away."}
-              {" "}You can change your answer on this link until {longDate(GUESTS_SAMPLE.replyBy)}.
-            </p>
-            <button type="button" className={styles.replyBack} onClick={onClose}>Close the preview</button>
-          </div>
-        ) : (
-          <>
-            <header className={styles.replyHead}>
-              <p className={styles.replyEyebrow}>Please join us</p>
-              <h2 className={styles.replyTitle}>{PARTNERS[PARTNER_IDS[0]!].name} <i>&amp;</i> {PARTNERS[PARTNER_IDS[1]!].name}</h2>
-              <span className={styles.replyRule} aria-hidden="true" />
-              {when ? <p className={styles.replyWhen}>{when}</p> : null}
-              <p className={styles.replyWhere}>
-                <span>{DAY_SAMPLE.venue}, {DAY_SAMPLE.place}</span>
-                <span>{household.invitedTo === "evening" ? `Evening party from ${DAY_SAMPLE.evening}` : `Ceremony at ${DAY_SAMPLE.ceremony}`}</span>
-              </p>
-              <p className={styles.replyAsk}>Kindly reply by {longDate(GUESTS_SAMPLE.replyBy)}</p>
-            </header>
-            <ul className={styles.replyPeople}>
-              {guests.map((guest) => {
-                const name = personName(guest, guests);
-                return (
-                  <li key={guest.id}>
-                    <div className={styles.replyRow}>
-                      {guest.firstName ? <span className={styles.replyName}>{name}</span> : (
-                        <input className={ui.input} aria-label="Your guest’s name" placeholder="Your guest’s name" onChange={(event) => set(guest.id, { lastName: event.target.value.trim() || null })} />
-                      )}
-                      <span className={ui.choice} role="group" aria-label={`Reply for ${name}`}>
-                        <button type="button" data-tone="yes" aria-pressed={guest.rsvp === "attending"} onClick={() => set(guest.id, { rsvp: "attending" })}>Coming</button>
-                        <button type="button" aria-pressed={guest.rsvp === "not_attending"} onClick={() => set(guest.id, { rsvp: "not_attending" })}>Can’t come</button>
-                      </span>
-                    </div>
-                    {guest.rsvp === "attending" ? (
-                      <div className={styles.replyMore}>
-                        {mealsOn && household.invitedTo === "day" ? (
-                          <select className={ui.select} aria-label={`Meal for ${name}`} value={guest.meal} onChange={(event) => set(guest.id, { meal: event.target.value as Meal })}>
-                            {MEAL_VALUES.map((meal) => <option key={meal} value={meal}>{meal === "not_provided" ? "Choose a meal" : MEAL_LABEL[meal]}</option>)}
-                          </select>
-                        ) : null}
-                        <input className={ui.input} aria-label={`Dietary needs for ${name}`} placeholder="Any dietary needs" defaultValue={guest.dietary ?? ""} onBlur={(event) => set(guest.id, { dietary: event.target.value.trim() || null })} />
-                      </div>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-            <label className={ui.field} htmlFor="guest-reply-note">
-              A note for the two of them, if you like
-              <textarea id="guest-reply-note" className={`${ui.input} ${styles.replyNote}`} />
-            </label>
-            <div className={styles.replyFoot}>
-        <button
-          type="button"
-          className={`${ui.btnPrimary} ${styles.replySend}`}
-          disabled={!answered}
-          onClick={() => {
-            // A plus-one's name is typed as one field: the first word is their first name.
-            onSend(guests.map((g) => {
-              if (g.firstName || !g.lastName) return g;
-              const [firstName, ...rest] = g.lastName.split(/\s+/);
-              return { ...g, firstName: firstName!, lastName: rest.join(" ") || null };
+      <div className={`${m4Sheet} ${replyStyles.preview}`}>
+        <ReplyPage
+          data={data}
+          mode="preview"
+          onClose={onClose}
+          onSend={async (submission) => {
+            const byId = new Map(submission.answers.map((a) => [a.guestId, a]));
+            onSend(household.guests.map((g) => {
+              const a = byId.get(g.id);
+              if (!a) return g;
+              const [first, ...rest] = (a.name ?? "").split(/\s+/);
+              return { ...g, rsvp: a.rsvp, meal: a.meal ?? g.meal, dietary: a.dietary ?? null, ...(!g.firstName && first ? { firstName: first, lastName: rest.join(" ") || null } : {}) };
             }));
-            setSent(true);
+            return { ok: true, changed: true };
           }}
-        >Send reply</button>
-              <p className={styles.replyFine}>{answered ? `Only ${COUPLE} see your answers.` : "Choose an answer for everyone to send."}</p>
-            </div>
-          </>
-        )}
+        />
       </div>
     </SuiteDialog>
   );

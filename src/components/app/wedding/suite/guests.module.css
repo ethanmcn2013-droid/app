@@ -1493,3 +1493,154 @@
     padding-bottom: 116px;
   }
 }
+
+/* ── The wide desk (16 Dec 2026): a window of 1800px and up (suite.module.css) ──
+   The list gives its names and its state more room, one step up; Replies and
+   Numbers keep their columns and grow with it. */
+@media (min-width: 1800px) {
+  :global([data-open="false"]) .houseRow {
+    grid-template-columns: minmax(220px, 1fr) minmax(0, 1.8fr) minmax(170px, 0.9fr) minmax(170px, 0.9fr) 16px;
+  }
+
+  /* With a household open beside it the list keeps what matters, as it does under 1100px. Said here as well
+     as in the container rule, which a bundled copy of these styles cannot reach (suite.module.css). */
+  :global([data-open="true"]) .houseRow {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 16px;
+    row-gap: 4px;
+  }
+
+  :global([data-open="true"]) .houseRow .names {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: 14.5px;
+  }
+
+  :global([data-open="true"]) .houseRow .state {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  :global([data-open="true"]) .houseRow .step {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  :global([data-open="true"]) .houseRow .chev {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+
+  .names {
+    gap: 2px 16px;
+    font-size: 15.5px;
+  }
+
+  .step {
+    font-size: 14px;
+  }
+
+  .sectionTitle {
+    font-size: 23px;
+  }
+
+  .sectionSub {
+    font-size: 15px;
+  }
+
+  .chaseRow {
+    grid-template-columns: minmax(0, 1.5fr) 130px minmax(140px, 0.8fr) 320px;
+    gap: 24px;
+    min-height: 74px;
+    padding: 10px 18px;
+  }
+
+  .who {
+    font-size: 14.5px;
+  }
+
+  .reminded {
+    font-size: 14px;
+  }
+
+  .numbers {
+    grid-template-columns: minmax(0, 1fr) 380px;
+    gap: 56px;
+  }
+
+  .table th,
+  .table td {
+    padding: 16px 16px;
+  }
+
+  .table thead th {
+    font-size: 13.5px;
+  }
+
+  .table tbody th {
+    font-size: 16px;
+  }
+
+  .table tbody td {
+    font-size: 26px;
+  }
+
+  .of {
+    font-size: 14px;
+  }
+
+  .tableNote {
+    font-size: 14px;
+  }
+
+  .blockTitle {
+    font-size: 16.5px;
+  }
+
+  .twoUp {
+    gap: 48px;
+  }
+}
+
+/* Reply links are kept as a hash: once made, a link is shown only on the visit it was made. */
+.linkState p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--v3-text-2);
+}
+
+.linkStateActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.linkState .linkFine {
+  margin-top: 8px;
+  color: var(--v3-text-3);
+}
+
+.replyNoteRead {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--v3-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.dayForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--v3-border);
+}
+
+.dayPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}

@@ -12,7 +12,7 @@ import { currentSeller } from "@/lib/invoices/seller";
 /**
  * Invoice records. Demo and review never touch the database: they serve the
  * prototype's six fixtures. Production writes are behind
- * SIGNAL_INVOICES_ENABLED, default off, until migration 0048 is applied.
+ * SIGNAL_INVOICES_ENABLED, default off, until migration 0050 is applied.
  */
 export const invoicesEnabled = () => process.env.SIGNAL_INVOICES_ENABLED === "1";
 

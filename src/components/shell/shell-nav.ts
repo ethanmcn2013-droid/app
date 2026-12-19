@@ -70,13 +70,32 @@ export const MORE_DESTINATIONS: readonly ShellDestination[] = [
 ];
 
 /**
- * The Wedding hub group. Guest list opens the hub, so it shares the hub's id
- * and lights up on its path. Only built tools are listed: Seating and Budget
- * were removed on 11 Dec 2026 and their paths are not found.
+ * The Wedding hub group with no wedding to open: one row to the hub, which
+ * lists the wedding Projects or says there are none yet. It uses the tool
+ * name the wedding rows use, so demo and real read the same.
  */
 export const WEDDING_HUB_ROWS: readonly ShellDestination[] = [
-  { ...WEDDING_HUB_DESTINATION, label: "Guest list", icon: "guests" },
+  { ...WEDDING_HUB_DESTINATION, label: "Guests", icon: "guests" },
 ];
+
+/**
+ * The Wedding hub group's rows. Demo lists the three tools on the sample
+ * wedding. Real data lists the same three, with the same names, on the open
+ * wedding Project (or the first wedding the reader can open). Seating stays
+ * hidden until that wedding has a guest (14 Dec 2026 decision). With no
+ * wedding, the group is the one hub row.
+ */
+export function weddingHubRows({
+  demo,
+  weddingId,
+  hasGuests,
+}: Readonly<{ demo: boolean; weddingId: string | null; hasGuests: boolean }>): readonly ShellDestination[] {
+  if (demo) return WEDDING_DESTINATIONS;
+  if (!weddingId) return WEDDING_HUB_ROWS;
+  return WEDDING_DESTINATIONS
+    .filter((destination) => destination.id !== "wedding-seating" || hasGuests)
+    .map((destination) => ({ ...destination, href: `${destination.href}?workspaceId=${encodeURIComponent(weddingId)}` }));
+}
 
 /** The named groups, in order. Every group can be folded from its heading. */
 export const SIDEBAR_GROUPS = [
@@ -107,9 +126,9 @@ export const TOOL_DESTINATIONS: readonly ShellDestination[] = [
 ];
 
 /**
- * Wedding tools (12 Oct 2026): nested under the open Project's row when that
- * Project is a wedding, never a group of their own. Guests is built; Money
- * and Seating are a design pass (14 Dec 2026) and show in review mode only.
+ * Wedding tools: Guests, Money and Seating, all live (19 Dec 2026). They are
+ * listed once, in the Wedding hub group (no longer nested under the Project
+ * row, which showed them twice); Seating shows once the wedding has a guest.
  */
 export const WEDDING_DESTINATIONS: readonly ShellDestination[] = [
   { id: "wedding-guests", label: "Guests", href: WEDDING_GUESTS_APP_PATH, icon: "guests", owns: [WEDDING_GUESTS_APP_PATH] },

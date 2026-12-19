@@ -14,19 +14,21 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ShellIcon } from "@/components/shell/shell-icons";
 import { formatLongDay } from "@/lib/home/home-words";
-import { launchAction, launchStatus, launchStatusTone, type LaunchView } from "@/lib/home/home-bento";
+import { launchAction, launchStatus, launchStatusTone, type LaunchView, type NextBigDay } from "@/lib/home/home-bento";
 import { dayMonth, plural, prefersReducedMotion, rollNumber, shortDay, useHoverTips } from "./chart-kit";
 import styles from "./home-bento.module.css";
 
 type Props = Readonly<{
   launches: readonly LaunchView[];
+  /** The soonest dated Project when no countdown chart can be drawn yet. */
+  nextBigDay?: NextBigDay | null;
   hasProjects: boolean;
   /** Opens the current Project's page with its target date picker open. */
   targetHref: string;
   createProjectHref: string;
 }>;
 
-export function LaunchCard({ launches, hasProjects, targetHref, createProjectHref }: Props) {
+export function LaunchCard({ launches, nextBigDay = null, hasProjects, targetHref, createProjectHref }: Props) {
   const [index, setIndex] = useState(0);
   const [dir, setDir] = useState(0);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -66,6 +68,35 @@ export function LaunchCard({ launches, hasProjects, targetHref, createProjectHre
 
   // No countdown yet: a quiet tile, not the hero. The largest thing on Home
   // should be work, never a prompt to configure something (live QA H3).
+  // A date but no tasks to chart yet (a wedding with only its date): count
+  // down to it plainly, in the same quiet tile.
+  if (!launch && nextBigDay) {
+    return (
+      <section className={`${styles.tile} ${styles.s7}`} aria-labelledby="home-launch-title">
+        <div className={styles.tileHead}>
+          <h2 id="home-launch-title" className={styles.tileTitle}>
+            Next big day
+          </h2>
+        </div>
+        <div className={styles.launchEmpty}>
+          <span className={styles.launchEmptyIcon} aria-hidden>
+            <ShellIcon.timeline />
+          </span>
+          <p className={styles.launchEmptyText}>
+            <b>{nextBigDay.name}</b>
+            {nextBigDay.daysLeft === 0
+              ? `Today, ${formatLongDay(nextBigDay.date)}.`
+              : `${plural(nextBigDay.daysLeft, "day")} to go, ${formatLongDay(nextBigDay.date)}.`}
+          </p>
+          <Link className={styles.launchEmptyGo} href={nextBigDay.href}>
+            Open timeline
+            <ShellIcon.arrowRight />
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
   if (!launch) {
     return (
       <section className={`${styles.tile} ${styles.s7}`} aria-labelledby="home-launch-title">

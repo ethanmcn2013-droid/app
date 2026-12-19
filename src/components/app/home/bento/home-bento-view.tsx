@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { WeddingCard } from "./wedding-card";
+import type { HomeWedding } from "@/server/wedding/home";
 import { ShellIcon } from "@/components/shell/shell-icons";
 import { CREATE_PROJECT_HREF } from "@/lib/shell-create";
 import { PRODUCT_APP_PATHS, PROJECT_APP_PATH } from "@/lib/product-urls";
-import type { HomeBento, StartFigure } from "@/lib/home/home-bento";
+import { bigDayBesideWedding, type HomeBento, type StartFigure } from "@/lib/home/home-bento";
 import { ActivityCard } from "./activity-card";
 import { EnterOnce } from "./enter-once";
 import { LaunchCard } from "./launch-card";
@@ -17,8 +19,9 @@ import styles from "./home-bento.module.css";
  * Every figure comes from one model (`buildHomeBento`), so no two sections
  * can disagree. Server component; the charts are client islands.
  */
-export function HomeBentoView({ model, targetHref = PROJECT_APP_PATH }: { model: HomeBento; targetHref?: string }) {
+export function HomeBentoView({ model, targetHref = PROJECT_APP_PATH, wedding = null }: { model: HomeBento; targetHref?: string; wedding?: HomeWedding | null }) {
   const newUser = !model.hasProjects;
+  const beside = bigDayBesideWedding(model, wedding?.projectId ?? null);
   return (
     <div className={`${styles.page} thin-scroll`}>
       <EnterOnce className={styles.inner} enterClass={styles.enter}>
@@ -30,9 +33,12 @@ export function HomeBentoView({ model, targetHref = PROJECT_APP_PATH }: { model:
             <p className={styles.date}>{model.dateLabel}</p>
           )}
         </header>
+        {wedding ? <WeddingCard wedding={wedding} /> : null}
         <div className={styles.bento}>
-          <LaunchCard launches={model.launches} hasProjects={model.hasProjects} targetHref={targetHref} createProjectHref="/welcome" />
-          <WeekCard week={model.week} historyKnown={model.historyKnown} hasProjects={model.hasProjects} dueThisWeek={model.dueThisWeekTotal} />
+          {!beside.show ? null : (
+            <LaunchCard launches={model.launches} nextBigDay={beside.day} hasProjects={model.hasProjects} targetHref={targetHref} createProjectHref="/welcome" />
+          )}
+          <WeekCard week={model.week} historyKnown={model.historyKnown} hasProjects={model.hasProjects} dueThisWeek={model.dueThisWeekTotal} wide={!beside.show} />
           <section className={styles.cards} aria-label="Start something">
             <StartCard
               icon={<ShellIcon.tasks />}

@@ -1,0 +1,299 @@
+/* The guest reply page (19 Dec 2026), drawn in the Timeline page's frame
+   (Master 4). Colours are M4's roles, so the page follows the same light
+   and dark the Timeline page does. One accent moment: the chosen answer. */
+
+.frame {
+  --reply-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.frame :focus-visible,
+.form :focus-visible,
+.thanks :focus-visible {
+  outline: 2px solid var(--m4-ink);
+  outline-offset: 3px;
+}
+
+.main {
+  flex: 1;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 56px 0 72px;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 58px;
+  border-top: 1px solid var(--m4-line);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--m4-ink-2);
+}
+
+.form,
+.thanks {
+  color: var(--m4-ink);
+  animation: replyIn 360ms var(--reply-ease, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+
+@keyframes replyIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+.head {
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--m4-line);
+}
+
+.title {
+  margin: 10px 0 0;
+  font-size: 64px;
+  line-height: 64px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.title:focus {
+  outline: none;
+}
+
+.amp {
+  color: var(--m4-ink-3);
+  font-weight: 400;
+}
+
+.lead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 18px 0 0;
+  font-size: 17px;
+  line-height: 24px;
+  color: var(--m4-ink-2);
+  text-wrap: pretty;
+}
+
+.ask {
+  margin: 18px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--m4-ink);
+}
+
+.people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.person {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--m4-line);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+}
+
+.name {
+  min-width: 0;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.choice {
+  display: inline-flex;
+  flex: none;
+  gap: 8px;
+}
+
+.choice button {
+  min-width: 112px;
+  height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--m4-edge);
+  border-radius: 999px;
+  background: var(--m4-bg);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--m4-ink);
+  cursor: pointer;
+  transition: background-color 140ms var(--reply-ease), border-color 140ms var(--reply-ease), transform 80ms var(--reply-ease);
+}
+
+.choice button:hover {
+  background: var(--m4-hover);
+}
+
+.choice button:active {
+  transform: scale(0.97);
+}
+
+.choice button[aria-pressed="true"] {
+  border-color: var(--m4-btn);
+  background: var(--m4-btn);
+  color: var(--m4-btn-fg);
+}
+
+.more {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--m4-edge);
+  border-radius: 8px;
+  background: var(--m4-surface);
+  font: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--m4-ink);
+}
+
+.row > .input {
+  max-width: 280px;
+}
+
+.noteField {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 24px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--m4-ink-2);
+}
+
+.note {
+  resize: vertical;
+  min-height: 88px;
+}
+
+.foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 24px;
+  padding: 16px 0;
+  background: var(--m4-bg);
+}
+
+.send {
+  flex: none;
+  justify-content: center;
+  min-width: 160px;
+}
+
+.send[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.fine {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--m4-ink-2);
+}
+
+.thanks .lead {
+  max-width: 520px;
+}
+
+.thanks .fine {
+  margin-top: 12px;
+}
+
+.thanksActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 28px;
+}
+
+.thanksActions button {
+  height: 44px;
+}
+
+/* In the couple's preview the page sits in a dialog: no frame, smaller title. */
+.preview {
+  padding: 8px 0 0;
+}
+
+.preview .title {
+  font-size: 38px;
+  line-height: 40px;
+  letter-spacing: -0.03em;
+}
+
+.preview .foot {
+  padding-bottom: 4px;
+}
+
+@container m4 (max-width: 600px) {
+  .main {
+    padding: 32px 0 40px;
+  }
+
+  .title {
+    font-size: 38px;
+    line-height: 40px;
+    letter-spacing: -0.03em;
+  }
+
+  .row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .row > .input {
+    max-width: none;
+  }
+
+  .choice button {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .foot {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .form,
+  .thanks {
+    animation: none;
+  }
+
+  .choice button {
+    transition: none;
+  }
+}

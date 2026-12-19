@@ -46,7 +46,7 @@
       ],
       "rollbackPlan": "Leave SIGNAL_INVOICES_ENABLED unset; the tables are then never read or written. Apply only through the mandatory verified backup and encrypted migration flow.",
       "sha256": "c0c9eec1823b0bf3cef09cf7ea803be34586c6838cc010bcf1933d9b76db752f",
-      "id": "0048_invoices",
+      "id": "0050_invoices",
       "reviewedAt": "2026-12-19T00:00:00.000Z"
     }
   ]

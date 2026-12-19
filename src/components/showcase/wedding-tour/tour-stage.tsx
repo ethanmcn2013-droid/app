@@ -11,6 +11,8 @@ import { SUITE_TOUR_FIXTURE } from "@/lib/wedding/suite-tour-fixture";
 import { CursorSvg } from "../cursor-svg";
 import { TourDriver, isTourAborted } from "./driver";
 import { TOUR_BEATS, TOUR_TOTAL, firstBeatOf, readTourCommand, type TourEvent, type TourOutMessage, type TourTool } from "./script";
+import { TourSidebar } from "./tour-sidebar";
+import appShell from "@/components/shell/shell.module.css";
 import shell from "./tour-shell.module.css";
 
 /**
@@ -22,8 +24,9 @@ import shell from "./tour-shell.module.css";
  * people. Every figure on screen is the tools' own.
  *
  * The page that frames it hears each beat through `postMessage` and can say
- * play, pause, replay or seek. The stage draws no chrome of its own: captions
- * and the chapter rail belong to the host.
+ * play, pause, replay or seek. The stage draws the app's own frame (its
+ * sidebar, the tools on the sheet beside it, the row for the tool on screen
+ * lit) and nothing else: captions and the chapter rail belong to the host.
  */
 
 const NO_SIDE_EFFECTS: SuiteEnv = { sideEffects: false };
@@ -264,32 +267,38 @@ export function TourStage({ tool: firstTool, autoplay, slow, holdAfter, reduced 
   const runId = run?.id ?? 0;
   const layers = view.leaving ? [view.leaving, view.tool] : [view.tool];
   return (
-    <div ref={rootRef} className={shell.shell} data-tour-stage data-tour-tool={view.tool} style={{ "--tour-slow": slow } as CSSProperties}>
-      <SuiteEnvProvider value={NO_SIDE_EFFECTS}>
-        {layers.map((tool) => {
-          const going = tool === view.leaving;
-          return (
-            <div
-              key={`${tool}-${runId}`}
-              className={shell.layer}
-              data-tour-layer={tool}
-              data-tour-leaving={going ? "" : undefined}
-              data-tour-entering={!going && view.leaving && !view.waiting ? "" : undefined}
-              data-tour-waiting={!going && view.waiting ? "" : undefined}
-              inert={going || (view.waiting === true && !going)}
-            >
-              {tool === "guests"
-                ? <GuestsSuite {...SUITE_TOUR_FIXTURE} onHouseholdsChange={setHouseholds} />
-                : tool === "money"
-                  ? <MoneySuite {...SUITE_TOUR_FIXTURE} households={households} />
-                  : <SeatingSuite {...SUITE_TOUR_FIXTURE} households={households} />}
-            </div>
-          );
-        })}
-      </SuiteEnvProvider>
-      <div ref={overlayRef} className={shell.overlay} aria-hidden="true" />
-      <div ref={cursorRef} className={shell.cursor} aria-hidden="true" data-pressed="false">
-        <span><CursorSvg color="#141414" /></span>
+    // The app's frame: its sidebar, and the tools on the rounded sheet beside it, as /app draws them.
+    <div className={`${appShell.shell} ${shell.frame}`} data-shell="v3">
+      <TourSidebar tool={view.tool} />
+      <div className={`${appShell.main} ${shell.sheet}`}>
+        <div ref={rootRef} className={shell.shell} data-tour-stage data-tour-tool={view.tool} style={{ "--tour-slow": slow } as CSSProperties}>
+          <SuiteEnvProvider value={NO_SIDE_EFFECTS}>
+            {layers.map((tool) => {
+              const going = tool === view.leaving;
+              return (
+                <div
+                  key={`${tool}-${runId}`}
+                  className={shell.layer}
+                  data-tour-layer={tool}
+                  data-tour-leaving={going ? "" : undefined}
+                  data-tour-entering={!going && view.leaving && !view.waiting ? "" : undefined}
+                  data-tour-waiting={!going && view.waiting ? "" : undefined}
+                  inert={going || (view.waiting === true && !going)}
+                >
+                  {tool === "guests"
+                    ? <GuestsSuite {...SUITE_TOUR_FIXTURE} onHouseholdsChange={setHouseholds} />
+                    : tool === "money"
+                      ? <MoneySuite {...SUITE_TOUR_FIXTURE} households={households} />
+                      : <SeatingSuite {...SUITE_TOUR_FIXTURE} households={households} />}
+                </div>
+              );
+            })}
+          </SuiteEnvProvider>
+          <div ref={overlayRef} className={shell.overlay} aria-hidden="true" />
+          <div ref={cursorRef} className={shell.cursor} aria-hidden="true" data-pressed="false">
+            <span><CursorSvg color="#141414" /></span>
+          </div>
+        </div>
       </div>
     </div>
   );

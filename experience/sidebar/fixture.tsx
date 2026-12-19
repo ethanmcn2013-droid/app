@@ -27,7 +27,7 @@ import "../project-console/fixture.css";
 import "./fixture.css";
 
 type SidebarAnswer =
-  | { ok: true; rows: readonly ChooserRow[]; marks: Readonly<Record<string, SidebarProjectMark>>; weddingIds: readonly string[] }
+  | { ok: true; rows: readonly ChooserRow[]; marks: Readonly<Record<string, SidebarProjectMark>>; weddingIds: readonly string[]; seatingIds?: readonly string[] }
   | { ok: false; reason: "unavailable" };
 
 declare global {
@@ -87,8 +87,8 @@ const answers: Record<string, SidebarAnswer | null> = {
   many: { ok: true, rows: MANY, marks: { "p-kitchen": "late", "p-launch": "risk" }, weddingIds: [] },
   none: { ok: true, rows: [], marks: {}, weddingIds: [] },
   "no-chat": { ok: true, rows: [ORCHARD, MANY[1]!, MANY[2]!], marks: { "p-kitchen": "late" }, weddingIds: [] },
-  // The Orchard is a wedding: Wedding tools nest under its row.
-  wedding: { ok: true, rows: [ORCHARD, MANY[1]!], marks: {}, weddingIds: ["p-orchard"] },
+  // The Orchard is a wedding with guests: the Wedding hub lists its three tools.
+  wedding: { ok: true, rows: [ORCHARD, MANY[1]!], marks: {}, weddingIds: ["p-orchard"], seatingIds: ["p-orchard"] },
   failed: { ok: false, reason: "unavailable" },
   loading: null,
 };

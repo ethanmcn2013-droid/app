@@ -1,0 +1,62 @@
+import "server-only";
+
+import { authorizeStoredProject } from "@/server/actions/project-authz";
+import { assertProjectNotDeleting } from "@/server/projects/project-deletion-fence";
+import { db } from "@/server/db";
+import { opLog } from "@/server/operational-log";
+import { GuestListError, readWeddingProjectWith } from "@/server/wedding/guests";
+
+/**
+ * Wedding tools: the one guard every wedding write goes through (19 Dec 2026).
+ *
+ * The action passes the Project id the page rendered and the signed-in
+ * person. Inside one immediate writer transaction this proves, in order:
+ * membership with the `createOrEditTasks` capability (ADR 0001 §9, object
+ * operation), an archived Project refused, a Project being deleted refused,
+ * and the Project must be a wedding. Only then does the write run, with the
+ * proven Project id; every statement it makes carries that id, so an id from
+ * another Project matches nothing.
+ *
+ * It takes the database as an argument so the contract tests can call it as
+ * a member and as a stranger against a real schema.
+ */
+
+type Database = typeof db;
+export type WeddingTx = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+export type WeddingWriteFailure = "unavailable" | "invalid" | "not-found" | "limit";
+export type WeddingWriteResult<T> =
+  | Readonly<{ ok: true; value: T }>
+  | Readonly<{ ok: false; reason: WeddingWriteFailure; message: string }>;
+
+export const WEDDING_UNAVAILABLE = "This wedding isn’t available.";
+
+export async function runWeddingWrite<T>(
+  database: Pick<Database, "transaction">,
+  actorUserId: string,
+  projectId: string,
+  write: (workspaceId: string, tx: WeddingTx) => Promise<T>,
+): Promise<WeddingWriteResult<T>> {
+  try {
+    const value = await database.transaction(async (tx) => {
+      const grant = await authorizeStoredProject({
+        storedProjectId: projectId,
+        capability: "createOrEditTasks",
+        actorUserId,
+        archivePolicy: "enforce",
+        executor: tx,
+      });
+      if (!grant.ok) throw new GuestListError("not-found", WEDDING_UNAVAILABLE);
+      await assertProjectNotDeleting(tx, grant.projectId);
+      const project = await readWeddingProjectWith(tx, grant.projectId);
+      if (!project.isWedding) throw new GuestListError("not-found", WEDDING_UNAVAILABLE);
+      return write(grant.projectId, tx);
+    }, { behavior: "immediate" });
+    return { ok: true, value };
+  } catch (error) {
+    if (error instanceof GuestListError) return { ok: false, reason: error.code, message: error.message };
+    // The error's name only: a message can carry names people typed.
+    opLog("error", "wedding_list", "Write failed", { failureKind: error instanceof Error ? error.name : "unknown" });
+    return { ok: false, reason: "unavailable", message: "That didn’t save. Nothing was changed. Try again." };
+  }
+}

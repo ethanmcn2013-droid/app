@@ -5,6 +5,7 @@ import { resolveProjectForRoute } from "@/server/projects/route-authz";
 import { loadHomeBento } from "@/server/home/home-bento-read";
 import { projectPageUrl } from "@/lib/projects/project-url";
 import { PROJECT_APP_PATH } from "@/lib/product-urls";
+import { loadHomeWedding } from "@/server/wedding/home-load";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Home · Signal Studio" };
@@ -30,11 +31,13 @@ export default async function HomePage({ searchParams }: {
   const project = route.kind === "ready" || route.kind === "archived" ? route.project : null;
   // "Set a target date" opens the current Project's own page with its date picker open.
   const targetHref = route.kind === "ready" ? `${projectPageUrl(route.workspaceId, route.name)}&set=target` : PROJECT_APP_PATH;
+  // The open Project's wedding card, when it is a wedding. A failed read leaves Home as it was.
+  const wedding = route.kind === "ready" ? await loadHomeWedding(route.workspaceId, route.name).catch(() => null) : null;
 
   return (
     <>
       <ActiveProjectRouteSync project={project} requestedProjectId={requested} />
-      {model ? <HomeBentoView model={model} targetHref={targetHref} /> : <HomeBentoUnavailable />}
+      {model ? <HomeBentoView model={model} targetHref={targetHref} wedding={wedding} /> : <HomeBentoUnavailable />}
     </>
   );
 }
