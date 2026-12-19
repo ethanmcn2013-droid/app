@@ -182,7 +182,7 @@ export function AppShell({
       >
         {sidebar}
         <div className={styles.scrim} onClick={() => setMobileOpen(false)} aria-hidden="true" />
-        <div className={styles.main}>
+        <div className={styles.main} data-work-panel="">
           <Topbar />
           <div className={styles.content} data-shell-content="">
             {children}
