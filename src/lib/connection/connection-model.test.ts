@@ -119,6 +119,7 @@ test("store: offline keeps changes, each task once, and demo sends them on recon
   const clock = fakeClock();
   const s = createConnectionStore(clock);
   s.setOnline(false);
+  assert.equal(s.getSnapshot().staleAt, NOW, "the copy is stale from the moment the line drops");
   s.keep("a", { demo: true });
   s.keep("b", { demo: true });
   s.keep("c", { demo: true });
@@ -129,6 +130,7 @@ test("store: offline keeps changes, each task once, and demo sends them on recon
 
   s.setOnline(true);
   assert.equal(s.getSnapshot().sending, 2);
+  assert.equal(s.getSnapshot().staleAt, null);
   clock.advance(DEMO_SEND_STEP_MS);
   assert.equal(s.getSnapshot().sending, 1);
   assert.equal(s.isKept("a"), false);
@@ -177,6 +179,7 @@ test("store: the slowest visible wait sets the phase, and its cause is read when
   clock.advance(10000);
   assert.equal(s.getSnapshot().wait, "stalled");
   assert.equal(s.getSnapshot().cause, "line");
+  assert.equal(s.getSnapshot().staleAt, NOW + 15000);
   end();
   assert.equal(s.getSnapshot().wait, "still", "the later wait is younger");
   endLater();

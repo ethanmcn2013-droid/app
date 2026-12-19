@@ -60,7 +60,8 @@ export function createConnectionStore(clock: Clock) {
     waitTimers = [];
     const phase = phaseNow();
     const patch: Partial<ConnectionSnapshot> = { wait: phase };
-    if (phase === "stalled") patch.cause = slowCause(clock.hint?.());
+    if (phase === "stalled" && snap.wait !== "stalled") patch.cause = slowCause(clock.hint?.());
+    patch.staleAt = staleAtFor(snap.online, phase);
     emit(patch);
     if (!waits.size) return;
     const elapsed = clock.now() - Math.min(...waits.values());
@@ -68,6 +69,9 @@ export function createConnectionStore(clock: Clock) {
       if (at > elapsed) waitTimers.push(clock.setTimeout(rescheduleWait, at - elapsed));
     }
   };
+
+  const staleAtFor = (online: boolean, phase: ConnectionSnapshot["wait"]) =>
+    !online || phase === "stalled" ? snap.staleAt ?? clock.now() : null;
 
   const finishSending = () => {
     if (snap.sending > 0) return;
@@ -99,12 +103,12 @@ export function createConnectionStore(clock: Clock) {
       if (!online) {
         if (sendTimer) clock.clearTimeout(sendTimer);
         sendTimer = null;
-        emit({ online: false, sending: 0, sent: null, backAt: null });
+        emit({ online: false, sending: 0, sent: null, backAt: null, staleAt: staleAtFor(false, snap.wait) });
         return;
       }
       const n = kept.size;
       sentCount = 0;
-      emit({ online: true, kept: 0, sending: n, sent: null, backAt: n ? null : clock.now() });
+      emit({ online: true, kept: 0, sending: n, sent: null, backAt: n ? null : clock.now(), staleAt: snap.wait === "stalled" ? snap.staleAt : null });
       if ([...kept.values()].some(Boolean)) sendTimer = clock.setTimeout(releaseDemoStep, DEMO_SEND_STEP_MS);
     },
 
@@ -115,6 +119,13 @@ export function createConnectionStore(clock: Clock) {
     keep(id: string, { demo = false }: { demo?: boolean } = {}) {
       if (kept.has(id)) kept.delete(id);
       else kept.set(id, demo);
+      emit({ kept: snap.online ? snap.kept : kept.size, sent: null });
+    },
+
+    /** Any other change to a task made while offline: it counts once, and stays kept. */
+    note(id: string, { demo = false }: { demo?: boolean } = {}) {
+      if (kept.has(id)) return;
+      kept.set(id, demo);
       emit({ kept: snap.online ? snap.kept : kept.size, sent: null });
     },
 

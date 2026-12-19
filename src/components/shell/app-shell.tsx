@@ -48,6 +48,7 @@ import { updateUserPreferencesAction } from "@/server/actions/preferences";
 import { ShellIcon } from "./shell-icons";
 import { crumbsForPath } from "./shell-nav";
 import { AppsLauncher } from "./launcher/apps-launcher";
+import { ConnectionLine } from "@/components/system/connection-status";
 import styles from "./shell.module.css";
 
 type ShellState = {
@@ -245,6 +246,7 @@ function Topbar() {
           );
         })}
       </nav>
+      <ConnectionLine />
       <div className={styles.topActions}>
         <button type="button" className={styles.topSearch} onClick={() => openPalette()} aria-label="Search or jump to">
           <ShellIcon.search />

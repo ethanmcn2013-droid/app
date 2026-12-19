@@ -78,6 +78,8 @@ export type ConnectionSnapshot = {
   cause: SlowCause;
   /** When the data on screen last came from the server (epoch ms). */
   savedAt: number | null;
+  /** When the copy on screen stopped being today's answer (offline or held). */
+  staleAt: number | null;
 };
 
 export const INITIAL_SNAPSHOT: ConnectionSnapshot = {
@@ -89,6 +91,7 @@ export const INITIAL_SNAPSHOT: ConnectionSnapshot = {
   wait: "none",
   cause: "ours",
   savedAt: null,
+  staleAt: null,
 };
 
 export const changes = (n: number) => `${n} ${n === 1 ? "change" : "changes"}`;

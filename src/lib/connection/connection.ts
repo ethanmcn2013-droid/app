@@ -6,7 +6,7 @@
  */
 import { useEffect, useSyncExternalStore } from "react";
 import { createConnectionStore, type ConnectionStore } from "./connection-store";
-import { INITIAL_SNAPSHOT, type ConnectionHint, type ConnectionSnapshot } from "./connection-model";
+import { INITIAL_SNAPSHOT, isStale, savedHead, type ConnectionHint, type ConnectionSnapshot } from "./connection-model";
 
 let singleton: ConnectionStore | null = null;
 
@@ -60,3 +60,13 @@ export function useVisibleWait(active = true) {
 
 /** Device is offline right now (read at call time, for event handlers). */
 export const isOfflineNow = () => typeof navigator !== "undefined" && navigator.onLine === false;
+
+/**
+ * A saved copy's list head ("Tasks, as saved 17:40 yesterday") while the copy
+ * on screen is not today's answer, or null while it is.
+ */
+export function useSavedHead(head: string): string | null {
+  const snap = useConnection();
+  if (!isStale(snap) || snap.savedAt === null || snap.staleAt === null) return null;
+  return savedHead(head, snap.savedAt, snap.staleAt);
+}

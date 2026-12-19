@@ -269,6 +269,7 @@
   padding: 0 12px 0 16px;
   border-bottom: 1px solid var(--v3-border);
   background: var(--v3-canvas);
+  position: relative; /* the connection line centres on the bar */
 }
 .menuButton { display: none; }
 .crumbs {
@@ -1100,3 +1101,8 @@ a.nestedItem:hover { background: var(--v3-hover); color: var(--v3-text); }
   box-shadow: none;
 }
 
+
+/* phone: a connection line takes the breadcrumb's place */
+@media (max-width: 760px) {
+  .topbar:has([data-connection-line][data-on]) .crumbs { display: none; }
+}
