@@ -31,6 +31,8 @@ import { readPersonalityPrefs } from "@/server/personality-read";
 import { PERSONALITY_DEFAULTS } from "@/lib/personality-prefs";
 import { readWeddingIdsWith } from "@/server/wedding/guests";
 import { SETTINGS_APP_PATH } from "@/lib/product-urls";
+import { listInvoicesForWorkspace } from "@/server/invoices/store";
+import { todayInDublin } from "@/lib/invoices/model";
 
 export const dynamic = "force-dynamic";
 
@@ -80,6 +82,7 @@ export default async function SettingsPage({
         />
         <SettingsApp
             readOnly
+            invoices={await listInvoicesForWorkspace(DEMO_WORKSPACE_ID, todayInDublin())}
             isWeddingProject
             currentUserId={DEMO_USER_ID}
             currentUserEmail="you@theorchard.example"
@@ -184,6 +187,7 @@ export default async function SettingsPage({
     personalityPrefs,
     sampleData,
     weddingIds,
+    invoiceList,
   ] = await Promise.all([
     // The gate and the surface it gates now name the same Project. This used
     // to resolve one ambiently of its own accord, so the role shown could in
@@ -204,6 +208,8 @@ export default async function SettingsPage({
     // Danger zone offers the wedding demo only on a wedding Project, by the
     // same rule the sidebar uses for its wedding tools.
     readWeddingIdsWith(db, [ws]).catch(() => [] as string[]),
+    // Owners see the workspace's invoices under Billing; nobody else does.
+    getMyRoleInProject(ws, me).then((role) => role === "owner" ? listInvoicesForWorkspace(ws, todayInDublin()) : []).catch(() => []),
   ]);
 
   // Resolve the current user's email from the member rows (already fetched).
@@ -259,6 +265,7 @@ export default async function SettingsPage({
         storageUsageBytes={storageUsageBytes}
         initialPersonalityPrefs={personalityPrefs}
         sampleData={sampleData}
+        invoices={invoiceList}
       />
     </TasksRuntimePageMount>
   );
