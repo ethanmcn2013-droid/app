@@ -1,0 +1,86 @@
+/* The completion mark: the lockup's ring and dot on its 240 box, holding
+   progress. Indigo is the view's one accent moment and means "this scope
+   is done". The track is ink or white at an alpha, never a new grey. */
+.mark {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  --mark-indigo: var(--x-accent-ink, #4f46e5);
+}
+
+.mark * {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+}
+
+.track,
+.ring {
+  fill: none;
+  stroke-width: 20;
+}
+
+.track {
+  stroke: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.ring {
+  stroke: var(--mark-indigo);
+  stroke-dasharray: 100;
+  transform: rotate(-90deg);
+}
+
+.dot {
+  fill: var(--mark-indigo);
+}
+
+/* Open: the ring draws as the work is done, and the dot is missing until
+   the last task carries it in. */
+.mark[data-s="open"] .dot {
+  opacity: 0;
+}
+
+/* The one carried object. */
+.flyer {
+  position: fixed;
+  z-index: 90;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.fy,
+.fs {
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+}
+
+.fs {
+  position: relative;
+}
+
+.ind,
+.ink {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+}
+
+.ind {
+  background: var(--x-accent-ink, #4f46e5);
+}
+
+.ink {
+  background: var(--v3-text, #111);
+}
+
+.swap {
+  display: inline-block;
+  max-width: 100%;
+}
+
+@media print {
+  .flyer {
+    display: none;
+  }
+}
