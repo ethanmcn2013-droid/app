@@ -198,6 +198,12 @@ export function GuestsSuite({ projectName, weddingDate, today, households: initi
   }, [sample, projectId]);
   const setMealsOn = (value: boolean) => { setMealsOnState(value); saveSetting({ mealsOn: value }); };
   const setDinnerPlaces = (value: number | null) => { setDinnerPlacesState(value); saveSetting({ dinnerPlaces: value }); };
+  const [day, setDayState] = useState<Day>(() => ({ replyBy: GUESTS_SAMPLE.replyBy, venue: wedding.DAY_SAMPLE.venue, place: wedding.DAY_SAMPLE.place, ceremony: wedding.DAY_SAMPLE.ceremony, evening: wedding.DAY_SAMPLE.evening }));
+  const setDay = (key: keyof Day, value: string | null) => {
+    if ((day[key] ?? null) === value) return;
+    setDayState((d) => ({ ...d, [key]: value }));
+    saveSetting(key === "replyBy" ? { replyBy: value } : key === "ceremony" ? { ceremonyTime: value } : key === "evening" ? { eveningTime: value } : { [key]: value });
+  };
   const [replyPreview, setReplyPreview] = useState<string | null>(null);
   const [listPreview, setListPreview] = useState(false);
   // Each household keeps its own last confirmation, so a panel never offers another household's Undo.
@@ -387,6 +393,8 @@ export function GuestsSuite({ projectName, weddingDate, today, households: initi
                 onDinnerPlaces={setDinnerPlaces}
                 onOpen={(id) => { setTab("list"); setOpenId(id); }}
                 onPreview={() => setListPreview(true)}
+                day={day}
+                onDay={setDay}
               />
             )}
           </div>
@@ -427,6 +435,7 @@ export function GuestsSuite({ projectName, weddingDate, today, households: initi
           household={previewed}
           weddingDate={weddingDate}
           mealsOn={mealsOn}
+          day={day}
           onClose={() => { setReplyPreview(null); const opener = replyOpener.current; requestAnimationFrame(() => opener?.focus()); }}
           onSend={(guests) => sample && change(
             `${previewed.name} replied on their link`,
@@ -925,9 +934,43 @@ function RepliesTab({
 
 // ── Numbers: what the venue and caterer need ────────────────────────────
 
+/** The day as guests read it on their link. */
+type Day = Readonly<{ replyBy: string | null; venue: string | null; place: string | null; ceremony: string | null; evening: string | null }>;
+
+function DayForm({ day, onDay }: Readonly<{ day: Day; onDay: (key: keyof Day, value: string | null) => void }>) {
+  const field = (key: keyof Day, label: string, placeholder: string, type: "text" | "date" = "text") => (
+    <label className={ui.field} key={key}>
+      {label}
+      <input
+        className={ui.input}
+        type={type}
+        placeholder={placeholder}
+        defaultValue={day[key] ?? ""}
+        maxLength={80}
+        onBlur={(event) => onDay(key, event.target.value.trim() || null)}
+      />
+    </label>
+  );
+  return (
+    <section className={styles.dayForm} aria-labelledby="guests-day-title">
+      <h3 id="guests-day-title" className={styles.blockTitle}>What their link says</h3>
+      <p className={styles.quiet}>Guests see these on their reply page. Leave any blank.</p>
+      {field("venue", "Venue", "The Orchard")}
+      {field("place", "Where", "Co. Wicklow")}
+      <div className={styles.dayPair}>
+        {field("ceremony", "Ceremony", "2 o’clock")}
+        {field("evening", "Evening", "8 o’clock")}
+      </div>
+      {field("replyBy", "Reply by", "", "date")}
+    </section>
+  );
+}
+
 function NumbersTab({
-  households, totals, mealsOn, onMealsOn, dinnerPlaces, onDinnerPlaces, onOpen, onPreview,
+  households, totals, mealsOn, onMealsOn, dinnerPlaces, onDinnerPlaces, onOpen, onPreview, day, onDay,
 }: {
+  day: Day;
+  onDay: (key: keyof Day, value: string | null) => void;
   households: readonly Household[];
   totals: Tally;
   mealsOn: boolean;
@@ -1036,6 +1079,7 @@ function NumbersTab({
           <li data-off="true"><ShellIcon.close /> Never contact details or your notes</li>
         </ul>
         <button type="button" className={ui.btn} onClick={onPreview}>Preview the list</button>
+        <DayForm day={day} onDay={onDay} />
       </aside>
     </div>
   );
@@ -1129,19 +1173,20 @@ function downloadCaterer(households: readonly Household[], mealsOn: boolean, pro
 }
 
 function GuestReplyDialog({
-  household, weddingDate, mealsOn, onSend, onClose,
+  household, weddingDate, mealsOn, day, onSend, onClose,
 }: {
   household: Household;
   weddingDate: string | null;
   mealsOn: boolean;
+  day: Day;
   onSend: (guests: readonly Guest[]) => void;
   onClose: () => void;
 }) {
-  const { PARTNERS, PARTNER_IDS, GUESTS_SAMPLE, DAY_SAMPLE } = useWedding();
+  const { PARTNERS, PARTNER_IDS } = useWedding();
   const data = replyDataFromHousehold(household, {
     couple: PARTNER_IDS.map((id) => PARTNERS[id]?.name ?? "").filter(Boolean), date: weddingDate,
-    venue: DAY_SAMPLE.venue, place: DAY_SAMPLE.place, ceremonyTime: DAY_SAMPLE.ceremony, eveningTime: DAY_SAMPLE.evening,
-    replyBy: GUESTS_SAMPLE.replyBy, mealsOn,
+    venue: day.venue, place: day.place, ceremonyTime: day.ceremony, eveningTime: day.evening,
+    replyBy: day.replyBy, mealsOn,
   });
   return (
     <SuiteDialog
