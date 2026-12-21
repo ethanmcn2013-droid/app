@@ -1,10 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// v3: Timeline opens on the chosen project's plan under two tabs, "All
-// projects" (the portfolio Gantt) and the project itself. The chevron beside
-// the project tab ("Switch project") opens a roving-focus menu of every
-// project. This spec guards switching through it, browser history, reload,
-// the keyboard path and the phone layout.
+// Master 4: the bare Timeline entry is "All projects" (every Project on one
+// time scale) and stays at its own address. The second tab opens the
+// Project's plan at its canonical path. The chevron beside that tab ("Switch
+// project") opens a roving-focus menu of every plan. This spec guards the two
+// tabs, switching through the menu, browser history, reload, the keyboard
+// path and the phone layout.
 
 const PLAN = (slug: string) =>
   new RegExp(`/app/timeline/${slug}\\?workspaceId=demo-ws(&[^#]*)?$`);
@@ -23,10 +24,21 @@ test.describe("Timeline project switcher", () => {
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/app/timeline?workspaceId=demo-ws");
-    // The bare entry replace-redirects to the canonical project path.
+    // The bare entry is All projects and does not redirect into a plan.
+    await expect(page.getByRole("tab", { name: "All projects" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+      { timeout: 20_000 },
+    );
+    await expect(page).toHaveURL(/\/app\/timeline\?workspaceId=demo-ws$/);
+    // The second tab is the Project; it opens the plan at its canonical path.
+    await page.locator('[data-timeline-tab="project"]').click();
     await expect(page).toHaveURL(PLAN("mara-finn"));
     await expectProject(page, "Mara & Finn");
-    await expect(page.getByRole("tab", { name: "All projects" })).toBeVisible();
+    await expect(page.locator('[data-timeline-tab="project"]')).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     await expect(switcher(page)).toBeVisible();
   });
 
@@ -50,7 +62,7 @@ test.describe("Timeline project switcher", () => {
     await page.goBack();
     await expect(page).toHaveURL(PLAN("nora-cian"));
     await page.goBack();
-    // Back lands on the first project page, never the bare entry URL.
+    // Back lands on the first plan, one step short of the All projects entry.
     await expect(page).toHaveURL(PLAN("mara-finn"));
     await page.goForward();
     await expect(page).toHaveURL(PLAN("nora-cian"));
