@@ -123,3 +123,44 @@ svg {
     border-radius: 0;
   }
 }
+
+/* The top bar the shell draws, just enough to hold the Tasks slots. */
+.fixture-topbar {
+  position: fixed;
+  top: 0;
+  right: 8px;
+  left: calc(var(--v3-sidebar-w) + 8px);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: calc(var(--v3-topbar-h) + 8px);
+  padding: 0 12px 0 16px;
+  overflow: hidden;
+  color: var(--v3-text);
+  font-size: 13px;
+}
+
+.fixture-crumbs {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.fixture-slot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+@media (max-width: 767px) {
+  .fixture-topbar {
+    left: 0;
+    right: 0;
+    height: var(--v3-topbar-h);
+  }
+}

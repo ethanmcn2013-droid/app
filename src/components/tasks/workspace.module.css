@@ -112,53 +112,42 @@
 }
 
 /* ── Header ───────────────────────────────────────────────────────── */
-/* One header for the board, the list and the calendar: title and project on
-   the first row with the actions pinned top right, then the summary line and
-   the stuck sentence across the full width. */
+/* One header for the board, the list and the calendar: the summary line is
+   the first line of the page, then the stuck sentence. The project, the
+   progress, Share and the overflow live in the shell's top bar. */
 .header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  column-gap: 16px;
-}
-
-.titleRow {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  min-width: 0;
-  min-height: 32px;
+  flex-direction: column;
+  gap: 6px;
 }
 
-.title {
-  font-size: 22px;
-  line-height: 28px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  color: var(--v3-text);
-}
-
+/* ── In the top bar: the project crumb ────────────────────────────── */
 .projectPill {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   min-width: 0;
-  max-width: min(420px, 100%);
-  height: 28px;
-  padding: 0 11px 0 10px;
+  max-width: 320px;
+  height: 26px;
+  padding: 0 10px 0 9px;
   border: 1px solid var(--v3-border);
   border-radius: 999px;
   background: var(--v3-surface);
   color: var(--v3-text);
   font-size: 13px;
   font-weight: 500;
+  text-decoration: none;
   transition: background-color 150ms var(--v3-ease), border-color 150ms var(--v3-ease);
 }
 
 .projectPill:hover {
   border-color: var(--v3-border-strong);
   background: var(--v3-hover);
+}
+
+.projectPill:focus-visible {
+  outline: 2px solid var(--v3-accent);
+  outline-offset: 2px;
 }
 
 .projectDot {
@@ -175,25 +164,9 @@
   white-space: nowrap;
 }
 
-.headerActions {
-  grid-column: 2;
-  grid-row: 1;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.collaborators {
-  display: inline-flex;
-  margin-right: 2px;
-}
-
-.shareSlot {
-  display: inline-flex;
-}
-
 .viewOnly {
   display: inline-flex;
+  flex: none;
   align-items: center;
   height: 22px;
   padding: 0 8px;
@@ -206,14 +179,98 @@
   cursor: help;
 }
 
+/* ── In the top bar: progress, Share and the overflow ─────────────── */
+/* The figure, a short bar and the share on one 30px line, sitting where the
+   search field sits on other pages. Numbers are tabular so the line keeps
+   its width as work is done. */
+.progress {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  height: 30px;
+  padding: 0 10px 0 4px;
+  color: var(--v3-text-3);
+  font-size: 12.5px;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.progressText b {
+  color: var(--v3-text-2);
+  font-weight: 600;
+}
+
+.progressTrack {
+  position: relative;
+  flex: none;
+  width: 72px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--v3-fill);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v3-border) 60%, transparent);
+}
+
+.progressFill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--v3-accent);
+  transform-origin: left center;
+  transition: transform 320ms var(--v3-ease);
+}
+
+.progressPercent {
+  min-width: 3ch;
+  color: var(--v3-text);
+  font-weight: 600;
+  text-align: right;
+}
+
+.topbarActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.shareSlot {
+  display: inline-flex;
+}
+
+/* Below 1100px the top bar is short of room: the bar and the share say it. */
+@media (max-width: 1099px) {
+  .progressText {
+    display: none;
+  }
+}
+
+/* Phones keep a shorter bar and the share; Share is offered from 768px up,
+   as before, and the overflow stays. The bar is the only completion signal,
+   so it never gives way. */
+@media (max-width: 767px) {
+  .progress {
+    gap: 6px;
+    padding: 0 4px;
+  }
+  .progressTrack {
+    width: 40px;
+  }
+  .shareSlot {
+    display: none;
+  }
+  .projectPill {
+    max-width: 140px;
+  }
+}
+
 /* ── Summary line ─────────────────────────────────────────────────── */
 .summary {
-  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 2px 6px;
-  margin-top: 6px;
   color: var(--v3-text-2);
   font-size: 13px;
   line-height: 22px;
@@ -234,46 +291,6 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-}
-
-/* How much of the project is finished, as a ring. Neutral ink: finished is
-   calm, and only trouble takes colour. */
-/* The completion mark heads the page over the tick column: a progress ring
-   while work is open, whole once the scope is done (components/moments). */
-.header[data-has-mark] {
-  grid-template-columns: 56px minmax(0, 1fr) auto;
-}
-.markSlot {
-  grid-column: 1;
-  grid-row: 1 / span 3;
-  align-self: start;
-  width: 56px;
-  height: 56px;
-  color: var(--v3-text);
-}
-.header[data-has-mark] .titleRow {
-  grid-column: 2;
-}
-.header[data-has-mark] .headerActions {
-  grid-column: 3;
-}
-.header[data-has-mark] .summarySlot,
-.header[data-has-mark] .health {
-  grid-column: 2 / -1;
-}
-.summarySlot {
-  grid-column: 1 / -1;
-  min-width: 0;
-}
-.summarySlot > .summary,
-.summarySlot .summary {
-  white-space: normal;
-}
-.nextSlot:empty {
-  display: none;
-}
-.header[data-moment="done"] .title {
-  text-wrap: balance;
 }
 
 .fact {
@@ -309,11 +326,9 @@
 
 /* ── Stuck: the sentence and the control ──────────────────────────── */
 .health {
-  grid-column: 1 / -1;
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  margin-top: 6px;
   color: var(--v3-text-2);
   font-size: 13px;
   line-height: 20px;
@@ -417,14 +432,15 @@
   background: color-mix(in srgb, var(--v3-on-solid) 18%, transparent);
 }
 
-.header :focus-visible {
+.header :focus-visible,
+.topbarActions :focus-visible {
   outline: 2px solid var(--v3-accent);
   outline-offset: 2px;
 }
 
 /* ── Toolbar ──────────────────────────────────────────────────────── */
 /* One row under the header, the same on every view: the view switch at the
-   left, then Find a task, Filter and Display. */
+   left, Filter and Display at the right. Search is the top bar's palette. */
 .toolbar {
   display: flex;
   align-items: center;
@@ -484,69 +500,6 @@
 .viewItem[aria-disabled="true"]:not([data-current]) {
   color: var(--v3-text-3);
   cursor: progress;
-}
-
-.search {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  width: 220px;
-  height: 30px;
-  padding: 0 6px 0 9px;
-  border: 1px solid var(--v3-border);
-  border-radius: var(--v3-radius);
-  background: var(--v3-surface);
-  color: var(--v3-text-3);
-  transition: border-color 120ms var(--v3-ease), box-shadow 120ms var(--v3-ease), width 200ms var(--v3-ease);
-}
-
-.search:focus-within {
-  border-color: var(--v3-accent);
-  box-shadow: 0 0 0 3px var(--v3-accent-soft);
-  width: 260px;
-}
-
-.search[data-filled] {
-  border-color: var(--v3-border-strong);
-}
-
-.searchInput {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  border: 0;
-  background: transparent;
-  color: var(--v3-text);
-  font: inherit;
-  font-size: 13px;
-  outline: none;
-}
-
-.searchInput::placeholder {
-  color: var(--v3-text-3);
-}
-
-.searchInput::-webkit-search-cancel-button {
-  display: none;
-}
-
-.searchKey {
-  display: inline-flex;
-  color: var(--v3-text-2);
-}
-
-.searchClear {
-  display: inline-grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  color: var(--v3-text-3);
-}
-
-.searchClear:hover {
-  background: var(--v3-hover);
-  color: var(--v3-text);
 }
 
 .toolButton[data-active] {
@@ -632,7 +585,7 @@
   color: var(--v3-danger-text);
 }
 
-/* ── Chips and hint ───────────────────────────────────────────────── */
+/* ── Chips ───────────────────────────────────────────────── */
 .chips {
   display: flex;
   align-items: center;
@@ -680,113 +633,10 @@
   color: var(--v3-text);
 }
 
-.hint {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 10px;
-  padding: 6px 6px 6px 12px;
-  border-radius: var(--v3-radius);
-  background: var(--v3-sunken);
-  box-shadow: inset 0 0 0 1px var(--v3-border);
-  color: var(--v3-text-2);
-  font-size: 12.5px;
-}
 
-.hint svg:first-child {
-  flex: none;
-  color: var(--v3-accent-text);
-}
 
-.hintText {
-  flex: 1;
-}
 
-.hintClose {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-  color: var(--v3-text-3);
-}
 
-.hintClose:hover {
-  background: var(--v3-hover);
-  color: var(--v3-text);
-}
-
-/* ── Members popover ──────────────────────────────────────────────── */
-.membersPanel {
-  display: flex;
-  flex-direction: column;
-  padding: 6px;
-}
-
-.membersTitle {
-  padding: 8px 8px 6px;
-  color: var(--v3-text-3);
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.membersList {
-  display: flex;
-  flex-direction: column;
-}
-
-.memberRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 40px;
-  padding: 0 8px;
-  border-radius: var(--v3-radius-sm);
-}
-
-.memberName {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.memberRole {
-  color: var(--v3-text-3);
-  font-size: 12px;
-}
-
-.inviteLink {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 40px;
-  margin-top: 4px;
-  padding: 0 8px;
-  border-top: 1px solid var(--v3-border);
-  border-radius: 0 0 var(--v3-radius-sm) var(--v3-radius-sm);
-  color: var(--v3-text-2);
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.inviteLink:hover {
-  background: var(--v3-hover);
-  color: var(--v3-text);
-}
-
-.inviteIcon {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
-  border: 1px dashed var(--v3-control-border);
-}
 
 /* ── Pickers ──────────────────────────────────────────────────────── */
 .pickerHead {
@@ -1054,40 +904,9 @@
   .toolLabel {
     display: none;
   }
-  .search {
-    width: 200px;
-  }
-  .search:focus-within {
-    width: 220px;
-  }
 }
 
 @media (max-width: 767px) {
-  .header[data-has-mark] {
-    grid-template-columns: 40px minmax(0, 1fr) auto;
-  }
-  .markSlot {
-    grid-row: 1;
-    align-self: center;
-    width: 40px;
-    height: 40px;
-  }
-  .header[data-has-mark] .title {
-    grid-column: 2;
-  }
-  .header[data-has-mark] .projectPill,
-  .header[data-has-mark] .viewOnly,
-  .header[data-has-mark] .summarySlot,
-  .header[data-has-mark] .health {
-    grid-column: 1 / -1;
-  }
-  /* Done on a phone: the mark keeps the first row with the team; the
-     headline takes the full width under it, so the words never squeeze. */
-  .header[data-moment="done"] .title {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    margin-top: 12px;
-  }
   .workspace {
     --gutter: 16px;
   }
@@ -1106,46 +925,14 @@
   .column {
     padding-top: 12px;
   }
-  .header {
-    column-gap: 8px;
-  }
-  /* The title keeps the first row with the team, Stuck and the overflow;
-     the project takes the full width of the row under it. Share is offered
-     from 768px up, as before. */
-  .titleRow {
-    display: contents;
-  }
-  .title {
-    grid-column: 1;
-    grid-row: 1;
-    align-self: center;
-  }
-  .projectPill,
-  .viewOnly {
-    grid-column: 1 / -1;
-    justify-self: start;
-    margin-top: 8px;
-  }
-  .projectPill {
-    max-width: 100%;
-  }
-  .shareSlot {
-    display: none;
-  }
-  .title {
-    font-size: 24px;
-    line-height: 30px;
-  }
   .summary {
-    margin-top: 8px;
     line-height: 26px;
   }
   .fact {
     min-height: 28px;
   }
   /* One tools row: the current view keeps its name, the other two are
-     icons (named for screen readers and on hover). Search fills the rest
-     and takes the whole row while someone types. */
+     icons (named for screen readers and on hover). */
   .toolbar {
     gap: 8px;
     padding: 10px 0 8px;
@@ -1174,49 +961,6 @@
     min-width: 0;
     gap: 4px;
     margin-left: 0;
-  }
-  .search,
-  .search:focus-within {
-    flex: 1;
-    min-width: 44px;
-    width: auto;
-    height: 44px;
-  }
-  /* Empty and idle, search is a magnifier; it opens across the row as
-     soon as it has focus or holds a query. */
-  .toolbarRight {
-    justify-content: flex-end;
-  }
-  .search:not([data-filled]):not(:focus-within) {
-    flex: 0 0 44px;
-    padding: 0 0 0 13px;
-    border-color: transparent;
-    background: transparent;
-    color: var(--v3-text-2);
-    cursor: pointer;
-  }
-  .search:not([data-filled]):not(:focus-within) .searchInput::placeholder {
-    color: transparent;
-  }
-  .toolbar:has(.search:focus-within) .viewSwitch {
-    display: none;
-  }
-  .hint {
-    margin: 0 0 8px;
-    padding: 4px 4px 4px 12px;
-  }
-  .hintText {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .hintClose {
-    width: 32px;
-    height: 32px;
-  }
-  .searchKey {
-    display: none;
   }
   .canvas {
     min-height: auto;
@@ -1269,9 +1013,6 @@
   .viewItem {
     height: 40px;
   }
-  .search {
-    height: 44px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1281,9 +1022,9 @@
   .confirmScrim {
     animation: fade 100ms linear;
   }
-  .search,
   .viewItem,
   .projectPill,
+  .progressFill,
   .stuckChip,
   .fact {
     transition: none;

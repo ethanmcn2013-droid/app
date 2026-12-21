@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * The toolbar: view switch, search, Filter and Display, then the active
- * filter chips and the one-time hint. Filters live in the room tools, so
+ * The toolbar: view switch, Filter and Display, then the active filter
+ * chips. Search is the top bar's palette (Ctrl K, or
+ * / on this page). Filters live in the room tools, so
  * the facts in the header, the Filter menu, the chips and saved views are
  * one model.
  */
@@ -45,7 +46,6 @@ import {
   useCalendarDone,
   useCalendarWeekends,
   useDoneMode,
-  useFirstRunHint,
   useListGroup,
   useTaskNumbers,
   type DoneMode,
@@ -77,12 +77,11 @@ export function useViewHref() {
   };
 }
 
-export function TasksToolbar({ searchRef }: { searchRef: React.RefObject<HTMLInputElement | null> }) {
+export function TasksToolbar() {
   return (
     <div className={styles.toolbar} role="toolbar" aria-label="Tasks tools">
       <ViewSwitch />
       <div className={styles.toolbarRight}>
-        <SearchField inputRef={searchRef} />
         <FilterMenu />
         <DisplayMenu />
       </div>
@@ -129,41 +128,6 @@ function ViewSwitch() {
         );
       })}
     </nav>
-  );
-}
-
-/* ── Search ───────────────────────────────────────────────────────── */
-
-function SearchField({ inputRef }: { inputRef: React.RefObject<HTMLInputElement | null> }) {
-  const { query, setQuery } = useRoomTools();
-  return (
-    <label className={styles.search} data-filled={query ? "" : undefined}>
-      <TIcon.search size={15} />
-      <input
-        ref={inputRef}
-        type="search"
-        value={query}
-        placeholder="Find a task"
-        aria-label="Find a task"
-        aria-keyshortcuts="/"
-        className={styles.searchInput}
-        onChange={(event) => setQuery(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") {
-            event.preventDefault();
-            if (query) setQuery("");
-            else event.currentTarget.blur();
-          }
-        }}
-      />
-      {query ? (
-        <button type="button" className={styles.searchClear} aria-label="Clear search" onClick={() => setQuery("")}>
-          <TIcon.close size={12} />
-        </button>
-      ) : (
-        <span className={styles.searchKey} aria-hidden="true"><Kbd>/</Kbd></span>
-      )}
-    </label>
   );
 }
 
@@ -538,29 +502,6 @@ export function FilterChips({ shown, total }: { shown: number; total: number }) 
       {chips.length > 0 ? (
         <button type="button" className={styles.clearAll} onClick={tools.clearFilters}>Clear filters</button>
       ) : null}
-    </div>
-  );
-}
-
-/* ── First-run hint ───────────────────────────────────────────────── */
-
-export function FirstRunHint() {
-  const surface = useSurface();
-  const [hint, setHint] = useFirstRunHint();
-  if (hint !== "on" || surface.readOnly || surface.all.length === 0) return null;
-  const line =
-    surface.view === "board"
-      ? "Drag a card to the right as work moves along. Press ? for shortcuts."
-      : surface.view === "list"
-        ? "Click any cell to change it. Select rows to act on several at once. Press ? for shortcuts."
-        : "Drag a task onto a day to give it a date. Drag it back to the tray to clear it.";
-  return (
-    <div className={styles.hint}>
-      <TIcon.sparkle size={14} />
-      <span className={styles.hintText} title={line}>{line}</span>
-      <button type="button" className={styles.hintClose} aria-label="Dismiss this tip" onClick={() => setHint("off")}>
-        <TIcon.close size={12} />
-      </button>
     </div>
   );
 }
