@@ -106,12 +106,10 @@ export const SIDEBAR_GROUPS = [
 
 /**
  * Places with no sidebar row of their own. They still own their paths, so the
- * breadcrumb resolves. Inbox is the top bar's bell; My tasks is in Search or
- * jump to; Chat is the sidebar's Chat group; Apps and tools is the top bar's
- * launcher.
+ * breadcrumb resolves. My tasks is in Search or jump to; Chat is the
+ * sidebar's Chat group; Apps and tools is the top bar's launcher.
  */
 export const UTILITY_DESTINATIONS: readonly ShellDestination[] = [
-  { id: "inbox", label: "Inbox", href: "/app/inbox", icon: "inbox", owns: ["/app/inbox"] },
   { id: "my-tasks", label: "My tasks", href: "/app/my-tasks", icon: "myTasks", owns: ["/app/my-tasks", "/app/your-work"] },
   // The label is a literal so the contract can read it; launcher-catalog.test.ts
   // holds it equal to LAUNCHER_NAME.

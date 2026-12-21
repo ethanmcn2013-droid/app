@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { useToast } from "@/components/primitives/toast";
 import { Dialog } from "@/components/primitives/dialog";
 import { clearAllTasksAction, seedDomainAction } from "@/server/actions/seed";
@@ -46,7 +46,7 @@ export function DangerSection({
   activeDomain?: string | null;
 }) {
   const { toast } = useToast();
-  const router = useRouter();
+  const router = useWaitingRouter();
   const [pending, startTransition] = useTransition();
   const [clearOpen, setClearOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);

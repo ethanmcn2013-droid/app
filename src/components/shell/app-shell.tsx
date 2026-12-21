@@ -19,7 +19,8 @@ import {
   useSyncExternalStore,
 } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { NavigationWaitProvider, useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { isBareChromePath } from "@/lib/bare-artifact-path";
 import {
   STUDIO_CREATE_EVENT,
@@ -48,7 +49,8 @@ import { updateUserPreferencesAction } from "@/server/actions/preferences";
 import { ShellIcon } from "./shell-icons";
 import { crumbsForPath } from "./shell-nav";
 import { AppsLauncher } from "./launcher/apps-launcher";
-import { ConnectionLine } from "@/components/system/connection-status";
+import { ConnectionLine, TopbarLockup } from "@/components/system/connection-status";
+import { TOPBAR_SLOT_ATTRIBUTE, isTasksFloorPath } from "./topbar-slots";
 import styles from "./shell.module.css";
 
 type ShellState = {
@@ -174,21 +176,24 @@ export function AppShell({
 
   return (
     <ShellContext.Provider value={state}>
-      <div
-        className={`${styles.shell} v3-focus`}
-        data-shell="v3"
-        data-collapsed={collapsed ? "" : undefined}
-        data-mobile-open={mobileOpen ? "" : undefined}
-      >
-        {sidebar}
-        <div className={styles.scrim} onClick={() => setMobileOpen(false)} aria-hidden="true" />
-        <div className={styles.main} data-work-panel="">
-          <Topbar />
-          <div className={styles.content} data-shell-content="">
-            {children}
+      {/* router.push and router.replace mark a wait here, as sidebar links do. */}
+      <NavigationWaitProvider>
+        <div
+          className={`${styles.shell} v3-focus`}
+          data-shell="v3"
+          data-collapsed={collapsed ? "" : undefined}
+          data-mobile-open={mobileOpen ? "" : undefined}
+        >
+          {sidebar}
+          <div className={styles.scrim} onClick={() => setMobileOpen(false)} aria-hidden="true" />
+          <div className={styles.main} data-work-panel="">
+            <Topbar />
+            <div className={styles.content} data-shell-content="">
+              {children}
+            </div>
           </div>
         </div>
-      </div>
+      </NavigationWaitProvider>
     </ShellContext.Provider>
   );
 }
@@ -218,6 +223,9 @@ function Topbar() {
   const { setMobileOpen } = useShell();
   const crumbs = crumbsForPath(pathname);
   const shortcut = useShortcutLabel();
+  // On the Tasks floor the field gives its place to the project's progress
+  // and actions; Ctrl K, Ctrl Space and / still open the same palette.
+  const tasksFloor = isTasksFloorPath(pathname);
 
   return (
     <header className={styles.topbar}>
@@ -233,7 +241,7 @@ function Topbar() {
         {crumbs.map((crumb, index) => {
           const last = index === crumbs.length - 1;
           return (
-            <span key={`${crumb.label}-${index}`} style={{ display: "contents" }}>
+            <span key={`${crumb.label}-${index}`} className={styles.crumbItem}>
               {index > 0 ? <span className={styles.crumbSep} aria-hidden="true">/</span> : null}
               {last || !crumb.href ? (
                 <span className={last ? styles.crumbCurrent : undefined} aria-current={last ? "page" : undefined}>
@@ -245,17 +253,24 @@ function Topbar() {
             </span>
           );
         })}
+        {/* The page can name what it is about here, such as the project a
+            Tasks view belongs to. Hidden while empty. */}
+        <span className={styles.crumbSlot}>
+          <span className={styles.crumbSep} aria-hidden="true">/</span>
+          <span className={styles.crumbSlotTarget} {...{ [TOPBAR_SLOT_ATTRIBUTE]: "crumb" }} />
+        </span>
       </nav>
+      <TopbarLockup />
       <ConnectionLine />
       <div className={styles.topActions}>
-        <button type="button" className={styles.topSearch} onClick={() => openPalette()} aria-label="Search or jump to">
-          <ShellIcon.search />
-          <span>Search or jump to…</span>
-          <kbd className={styles.kbd}>{shortcut}</kbd>
-        </button>
-        <Link href="/app/inbox" className={styles.iconButton} aria-label="Inbox">
-          <ShellIcon.bell />
-        </Link>
+        {tasksFloor ? null : (
+          <button type="button" className={styles.topSearch} onClick={() => openPalette()} aria-label="Search or jump to">
+            <ShellIcon.search />
+            <span>Search or jump to…</span>
+            <kbd className={styles.kbd}>{shortcut}</kbd>
+          </button>
+        )}
+        <div className={styles.pageActions} {...{ [TOPBAR_SLOT_ATTRIBUTE]: "actions" }} />
         <AppsLauncher />
         <NewMenu />
         <AccountMenu />
@@ -279,7 +294,7 @@ function NewMenu() {
   const [open, setOpen] = useState(false);
   // Read when the menu opens, so Message is offered only where Chat is.
   const [chat, setChat] = useState(false);
-  const router = useRouter();
+  const router = useWaitingRouter();
   const pathname = usePathname() ?? "";
   const kind = createKindForPath(pathname);
   const close = useCallback(() => setOpen(false), []);

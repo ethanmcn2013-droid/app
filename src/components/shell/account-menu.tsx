@@ -25,7 +25,18 @@ const HELP_HREF = "mailto:hello@signalstudio.ie?subject=Signal%20Studio%20help";
 type Identity = Readonly<{ name: string; email: string | null; imageUrl: string | null }>;
 
 export function AccountMenu() {
-  return isDemoMode() ? <AccountMenuView identity={{ name: "Demo operator", email: null, imageUrl: null }} onSignOut={null} /> : <ClerkAccountMenu />;
+  return isDemoMode() ? <AccountMenuView identity={{ name: "Demo operator", email: null, imageUrl: localDemoAvatar() }} onSignOut={null} /> : <ClerkAccountMenu />;
+}
+
+/**
+ * A local preview can give the demo operator a face: set
+ * NEXT_PUBLIC_SIGNAL_LOCAL_DEMO_AVATAR in an untracked .env.local to a path
+ * this app serves (for example an untracked file under public/). Unset, the
+ * initials show as before. Demo and review only, which production never is.
+ */
+function localDemoAvatar(): string | null {
+  const path = process.env.NEXT_PUBLIC_SIGNAL_LOCAL_DEMO_AVATAR?.trim();
+  return path && path.startsWith("/") && !path.startsWith("//") ? path : null;
 }
 
 function ClerkAccountMenu() {
@@ -48,7 +59,7 @@ function Avatar({ identity, size }: { identity: Identity; size: "sm" | "md" }) {
   return (
     <span className={styles.accountAvatar} data-size={size} aria-hidden="true">
       {identity.imageUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element -- Clerk's own avatar URL, already sized.
+        // eslint-disable-next-line @next/next/no-img-element -- Clerk's own avatar URL (or a local preview's), already sized.
         <img src={identity.imageUrl} alt="" width={size === "sm" ? 28 : 36} height={size === "sm" ? 28 : 36} />
       ) : (
         initialsOf(identity.name)

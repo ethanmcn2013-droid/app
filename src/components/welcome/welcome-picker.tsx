@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { motion } from "motion/react";
-import { useRouter } from "next/navigation";
+import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import Link from "next/link";
 import { Wordmark } from "@/components/brand/wordmark";
 import { DOMAINS, DOMAIN_ORDER, type DomainId } from "@/lib/domains";
@@ -30,7 +30,7 @@ export function WelcomePicker({
 }: {
   pendingTemplate?: PendingTemplate | null;
 }) {
-  const router = useRouter();
+  const router = useWaitingRouter();
   const [active, setActive] = useState<DomainId | null>(null);
   const [pending, startTransition] = useTransition();
 

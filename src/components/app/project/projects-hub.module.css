@@ -11,7 +11,7 @@
 
 /* The horizontal column comes from the same Tailwind classes AppPageHeader
    uses (mx-auto w-full max-w-[1180px] px-4 md:px-8), so this title starts on
-   the same edge as Inbox, My tasks and Settings. Only the vertical rhythm
+   the same edge as My tasks and Settings. Only the vertical rhythm
    lives here. */
 .inner {
   padding-top: 28px;
@@ -922,6 +922,15 @@
 .completedCount {
   color: var(--v3-text-3);
   font-variant-numeric: tabular-nums;
+}
+
+.completedEmpty {
+  margin: 0;
+  padding: 0 16px 14px;
+  max-width: 68ch;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--v3-text-3);
 }
 
 .completedRow {

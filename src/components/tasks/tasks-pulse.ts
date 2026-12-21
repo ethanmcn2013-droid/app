@@ -117,5 +117,8 @@ export function dayWords(days: number): string {
 
 /** The share of the project that is finished, for the ring: 0 to 100. */
 export function donePercent(pulse: Pick<TasksPulse, "total" | "done">): number {
-  return pulse.total ? Math.round((pulse.done / pulse.total) * 100) : 0;
+  if (!pulse.total) return 0;
+  // 100 means finished: one open task in 200 still reads 99, never 100.
+  if (pulse.done >= pulse.total) return 100;
+  return Math.min(99, Math.round((pulse.done / pulse.total) * 100));
 }

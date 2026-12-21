@@ -63,41 +63,52 @@
   }
 }
 
-/* phone: the line takes the breadcrumb's place, right of the menu button */
+/* The top bar's lockup, shown only on a phone while an in-app dead end holds it. */
+.lockup {
+  display: none;
+}
+
+/* phone: the line takes a full row under the bar and wraps cleanly there */
 @media (max-width: 760px) {
   .line {
     position: static;
     transform: none;
-    flex: 1;
+    order: 10;
+    flex: 0 0 100%;
     min-width: 0;
-    justify-content: flex-start;
     flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 12px;
+    row-gap: 0;
+    padding: 4px 4px 10px;
     white-space: normal;
     font-size: 13px;
-    line-height: 16px;
+    line-height: 18px;
   }
   .line:not([data-on]) {
     display: none;
   }
+  .arrive {
+    min-width: 0;
+  }
   .link {
     padding: 13px 0;
   }
-  /* two short lines in the bar: the state, then what it means; the verb beside them */
-  .line[data-on] {
-    flex-wrap: nowrap;
-    gap: 12px;
-  }
-  .arrive {
+  .lockup {
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
     min-width: 0;
+    font: 600 13px/18px var(--font-geist-sans), "Geist", system-ui, sans-serif;
+    letter-spacing: -0.01em;
+    color: var(--v3-text);
     white-space: nowrap;
   }
-  .dot {
-    display: none;
-  }
-  .arrive > span {
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .lockupMark {
+    display: grid;
+    flex: none;
+    width: 20px;
+    height: 20px;
   }
 }

@@ -43,7 +43,8 @@ import {
   useTransition,
 } from "react";
 import { createPortal } from "react-dom";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import {
   ACTIVE_PROJECT_TRIGGER_SKELETON_WIDTH,
   useActiveProject,
@@ -160,7 +161,7 @@ function ActiveProjectControlInner({
   context: ActiveProjectContextValue;
   strip: boolean;
 }) {
-  const router = useRouter();
+  const router = useWaitingRouter();
   const pathname = usePathname() ?? "";
   const [open, setOpen] = useState(false);
   const [blocked, setBlocked] = useState<ChooserRow | null>(null);

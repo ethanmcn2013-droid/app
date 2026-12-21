@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import {
   archivePlanningPeriodAction,
   archiveWorkspaceAction,
@@ -130,7 +130,7 @@ function PeriodSection({
   allPeriods: readonly YourWorkPeriod[];
   query: string;
 }) {
-  const router = useRouter();
+  const router = useWaitingRouter();
   const [pending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<Feedback>(null);
   const term = CONTEXT_TERMINOLOGY[period.contextType];
@@ -398,7 +398,7 @@ function WorkspaceRow({
   previous?: YourWorkWorkspace;
   next?: YourWorkWorkspace;
 }) {
-  const router = useRouter();
+  const router = useWaitingRouter();
   const [pending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [review, setReview] = useState<Awaited<ReturnType<typeof getWorkspaceDuplicationReviewAction>> | null>(null);
@@ -567,7 +567,7 @@ function WorkspaceRow({
 }
 
 function BulkWorkspaceForm({ period }: { period: YourWorkPeriod }) {
-  const router = useRouter();
+  const router = useWaitingRouter();
   const [pending, startTransition] = useTransition();
   const [draft, setDraft] = useState("");
   const [removed, setRemoved] = useState<string[]>([]);
@@ -693,7 +693,7 @@ function BulkWorkspaceForm({ period }: { period: YourWorkPeriod }) {
 }
 
 function NewPeriodForm() {
-  const router = useRouter();
+  const router = useWaitingRouter();
   const [pending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<Feedback>(null);
   return (

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { useRouter } from "next/navigation";
+import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { AUTOMATIONS_LABEL, automationPath } from "@/lib/product-urls";
 import { TEMPLATES } from "@/lib/automations/catalogue";
 import {
@@ -67,7 +67,7 @@ const subscribeMinute = (onChange: () => void) => {
 };
 
 export function AutomationsList() {
-  const router = useRouter();
+  const router = useWaitingRouter();
   const drafts = useSyncExternalStore(subscribeDrafts, getDraftsSnapshot, getServerDraftsSnapshot);
   // "Edited 5 minutes ago" is read against a clock that ticks once a minute.
   const [now, setNow] = useState(0);

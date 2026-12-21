@@ -18,13 +18,15 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Database: never run `drizzle-kit push` or `migrate` against production. The only ways in are `pnpm db:migrate` (receipt-backed) and the `db-migrate` workflow. `pnpm db:contract` is the pre-flight check. Details are in `DEPLOY.md` section 4.
 - URLs and names: use the constants in `src/lib/product-urls.ts`, never a typed hostname or route. The full contract is in `docs/SUITE_URL_AND_NAMING_CONTRACT.md`.
 - Venue console work sits behind `VENUE_CONSOLE_ENABLED`. Nothing in it touches production.
+- Notes and Inbox are retired (21 Dec 2026). Do not rebuild them or list them as products. `/app/notes` and `/app/inbox` redirect to `/app`. Their data stays on purpose: `src/modules/notes` is data custody for account export and erasure only, and the Notes database, the `notifications` table and `tasks.source_note_id` are kept (see `drizzle/MIGRATIONS.md`).
 - Before invite, sharing, guest or template work, read `docs/COLLABORATION_LOOP.md`.
 - A product change that alters a decision, risk or feature gets a matching Studio HQ record in the same cycle (`studio/content/hq/...`).
 
 ## Checks
 
 - Run the narrowest stage that covers the change (`pnpm test:<stage>`), plus `pnpm typecheck`.
-- Locally, the full `pnpm test` crashes at stage 6 on this Windows machine (native crash in an assistant test). Use the draft PR's `verify-exact-head` CI run as whole-suite evidence.
+- Locally, the full `pnpm test` crashes at stage 6 on this Windows machine (native crash in an assistant test). Use the PR's `verify` CI run as whole-suite evidence; its jobs run in parallel and take about four minutes.
+- To merge and deploy, use `pnpm ship <pr>`, or `pnpm ship <pr> <pr> ...` to check and deploy several as one train. Do not hand-roll merge or deploy scripts. See DEPLOY.md section 0.
 - UI gets a rendered check at 1440x900 and 390x844 with a clean console. Demo mode exists for screenshots.
 
 ## North star

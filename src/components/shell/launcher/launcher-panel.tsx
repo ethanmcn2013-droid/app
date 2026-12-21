@@ -29,7 +29,7 @@ import {
   type RefObject,
 } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { ShellIcon } from "../shell-icons";
 import {
   APP_ENTRIES,
@@ -131,7 +131,7 @@ export function LauncherPanel({
   titleRef,
   stagger = false,
 }: Props) {
-  const router = useRouter();
+  const router = useWaitingRouter();
   const baseId = useId();
   const [query, setQuery] = useState("");
   const [activeKey, setActiveKey] = useState<string | null>(null);
@@ -164,7 +164,7 @@ export function LauncherPanel({
   const describe = (entry: LauncherEntry) =>
     !isPage && entry.kind === "tool" ? (entry.shortLine ?? entry.oneLiner) : entryDescription(entry);
 
-  // `/` finds on the page, as it does in Notes and the palette.
+  // `/` finds on the page, as it does in the palette.
   useEffect(() => {
     if (!isPage) return;
     const onKey = (event: globalThis.KeyboardEvent) => {

@@ -9,13 +9,24 @@ concurrency:
   group: tasks-verify-${{ github.ref }}
   cancel-in-progress: true
 
+# Every gate that used to run in one thirteen-minute line now runs side by
+# side. Nothing was removed: the same commands pass or fail, in parallel jobs,
+# and `verify` below succeeds only when every one of them did. On a pull
+# request github.sha is the merge commit, which is what main will contain.
 jobs:
-  # One leg only. On a pull request github.sha is the merge commit, which is
-  # what main will contain; the former exact-head leg ran the same suite twice.
-  verify:
-    name: verify
+  lint:
+    name: lint
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: pnpm lint
+
+  static:
+    name: typecheck and contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Record verified source
@@ -25,51 +36,91 @@ jobs:
       - name: CI workflow contract
         run: node --test scripts/ci-workflow.test.mjs
       - name: Production deployment preflight refusals
-        run: node --test scripts/deploy-preflight.test.mjs
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 11.9.0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+        run: node --test scripts/deploy-preflight.test.mjs scripts/ship.test.mjs
+      - uses: ./.github/actions/setup
       - run: pnpm db:contract
       - name: Isolated January migration rehearsal
         run: node scripts/db/verify-january-rehearsal.mjs
-      - run: pnpm lint
       - run: pnpm typecheck
-      # The D-022 access-term differential test (venue-access-term.test.ts)
-      # hard-fails in CI without a live studio checkout to compare against.
-      # Checked out here, after lint and typecheck, so no other gate ever
-      # scans a second repository's sources.
-      - name: Checkout studio for access-term parity
-        uses: actions/checkout@v4
-        with:
-          repository: ethanmcn2013-droid/studio
-          # Every trigger needs this reviewed compatible fixture runtime.
-          ref: 4ed9be64be4f351c5a3e7aa2b396e92d9be570bf
-          path: studio-parity
+      # E08.11 — every segment of the sponsored journey is either covered by test
+      # files this suite actually runs, or declared uncovered with a reason and an
+      # owner. A test file that exists but is wired into nothing fails here.
+      - name: Sponsored journey coverage
+        run: pnpm journey:coverage
 
-      - name: Install immutable paired Studio dependencies
-        working-directory: studio-parity
-        run: corepack pnpm install --frozen-lockfile
-      - name: Record paired Studio revision
-        run: git -C studio-parity rev-parse HEAD
-      # Project Drive runs once, through pnpm test's posttest lifecycle.
-      - name: Test (includes calendar, Signal, Timeline, and suite truth gates)
-        run: pnpm test
+  # The stages of `pnpm test`, cut into slices that run at once. The slices
+  # together are every stage exactly once (scripts/run-app-tests.test.mjs).
+  tests:
+    name: tests ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ["1/3", "2/3", "3/3"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          studio: "true"
+      - name: Test stages (calendar, Signal, Timeline and suite gates)
+        run: pnpm test:shard --shard ${{ matrix.shard }}
         env:
           STUDIO_REPO_PATH: ${{ github.workspace }}/studio-parity
 
+  # What `pnpm test` runs before its stages, and the Venue rehearsals.
+  gates:
+    name: truth gates and rehearsals
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          studio: "true"
+      - name: Invite arrival, calendar truth, Timeline owner and Drive UI gates
+        run: pnpm run pretest
+        env:
+          STUDIO_REPO_PATH: ${{ github.workspace }}/studio-parity
       - name: Actual Venue payment-evidence to use and erasure rehearsal
         run: |
           pnpm test:venue-rehearsal --studio-root studio-parity
           pnpm test:sponsored-use:paired --studio-root studio-parity
-      # The parity checkout exists only for the differential step above;
-      # removed so the build and later gates never see a second repository.
-      - name: Remove parity checkout
-        run: rm -rf studio-parity
+
+  # What `pnpm test` runs after its stages. Project Drive runs once, here.
+  drive:
+    name: project drive
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          studio: "true"
+      - name: Project Drive lifecycle
+        run: pnpm run posttest
+        env:
+          STUDIO_REPO_PATH: ${{ github.workspace }}/studio-parity
+
+  build:
+    name: build and launch smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: Keep the browser between runs
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Keep the build cache between runs
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: |
+            next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
       - name: Install Chromium for the Provider proof and launch smoke
         run: pnpm exec playwright install --with-deps chromium
       - name: Task Provider ordering and snapshot freshness
@@ -88,14 +139,38 @@ jobs:
           VERCEL_ENV: preview
           SIGNAL_ACCESS_MODE: demo
           NEXT_PUBLIC_SIGNAL_ACCESS_MODE: demo
-      # E08.11 — every segment of the sponsored journey is either covered by test
-      # files this suite actually runs, or declared uncovered with a reason and an
-      # owner. A test file that exists but is wired into nothing fails here.
-      - name: Sponsored journey coverage
-        run: pnpm journey:coverage
 
-  # Preserve the existing required context without repeating installation,
-  # lint, typecheck, migration rehearsals, paired Studio or the full test suite.
+  # The one required status, and the one the deployment preflight reads. It
+  # succeeds only when every job above succeeded; a failed, cancelled or
+  # skipped job fails it closed.
+  verify:
+    name: verify
+    needs: [lint, static, tests, gates, drive, build]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require every verification job
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+          EXPECTED: "6"
+        shell: bash
+        run: |
+          count=0
+          for result in $RESULTS; do
+            count=$((count + 1))
+            if [[ "$result" != "success" ]]; then
+              printf 'A verification job did not succeed: %s\n' "$result"
+              exit 1
+            fi
+          done
+          if [[ "$count" != "$EXPECTED" ]]; then
+            printf 'Expected %s verification results, saw %s.\n' "$EXPECTED" "$count"
+            exit 1
+          fi
+          printf 'All %s verification jobs passed.\n' "$count"
+
+  # Preserve the existing required context without repeating any work.
   # Any non-success of the canonical job fails closed.
   legacy-status:
     name: typecheck · test

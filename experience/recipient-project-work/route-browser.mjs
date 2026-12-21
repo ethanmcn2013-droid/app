@@ -107,7 +107,7 @@ try {
     // Imported write/provider actions remain visible UI but fail if invoked.
     // The sidebar's Projects read wraps the catalog read and adds one read-only
     // meta select; it runs for real against the same disposable database.
-    const allowedActions=new Set(['openTasksProjectAction','getSubtasksAction','loadTaskConversationAction','listTaskResourcesAction','getPersonalityPrefs','loadProjectCatalogAction','loadSidebarProjectsAction']);
+    const allowedActions=new Set(['openTasksProjectAction','getSubtasksAction','loadTaskConversationAction','listTaskResourcesAction','loadProjectCatalogAction','loadSidebarProjectsAction']);
     const requestErrors=[];
     const taskReadRequests=[];
     receipt.taskReadRequests=taskReadRequests;

@@ -33,9 +33,6 @@ export const ShellIcon = {
   home: (p: IconProps) => (
     <Svg {...p}><path fill="currentColor" fillOpacity={0.14} data-fill="" d="M2.75 7.1 8 2.9l5.25 4.2v5.65a1 1 0 0 1-1 1H9.75V10.5h-3.5v3.25h-2.5a1 1 0 0 1-1-1Z" /></Svg>
   ),
-  inbox: (p: IconProps) => (
-    <Svg {...p}><path fill="currentColor" fillOpacity={0.14} data-fill="" d="M2.75 9.25h2.9l.85 1.5h3l.85-1.5h2.9v2.5a1.5 1.5 0 0 1-1.5 1.5H4.25a1.5 1.5 0 0 1-1.5-1.5Z" stroke="none" /><path d="M2.75 9.25 4.3 4.05a1 1 0 0 1 .96-.8h5.48a1 1 0 0 1 .96.8l1.55 5.2v2.5a1.5 1.5 0 0 1-1.5 1.5H4.25a1.5 1.5 0 0 1-1.5-1.5Z" /><path d="M2.75 9.25h2.9l.85 1.5h3l.85-1.5h2.9" /><path data-part="drop" d="M8 4.6v3.1M6.75 6.55 8 7.8l1.25-1.25" /></Svg>
-  ),
   myTasks: (p: IconProps) => (
     <Svg {...p}><circle fill="currentColor" fillOpacity={0.14} data-fill="" cx="8" cy="8" r="5.75" /><path data-part="draw" pathLength={1} d="m5.6 8.1 1.65 1.65 3.15-3.3" /></Svg>
   ),
@@ -112,9 +109,6 @@ export const ShellIcon = {
   ),
   close: (p: IconProps) => (
     <Svg {...p}><path d="m4 4 8 8M12 4l-8 8" /></Svg>
-  ),
-  bell: (p: IconProps) => (
-    <Svg {...p}><path d="M4 11.5V7.25a4 4 0 0 1 8 0v4.25l1 1H3Z" /><path d="M6.75 13.75a1.4 1.4 0 0 0 2.5 0" /></Svg>
   ),
   sun: (p: IconProps) => (
     <Svg {...p}><circle cx="8" cy="8" r="2.75" /><path d="M8 1.5v1.25M8 13.25v1.25M1.5 8h1.25M13.25 8h1.25M3.4 3.4l.9.9M11.7 11.7l.9.9M3.4 12.6l.9-.9M11.7 4.3l.9-.9" /></Svg>
