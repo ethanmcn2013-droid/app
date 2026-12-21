@@ -18,10 +18,27 @@ export function evaluateDeploymentPreflight(facts) {
     const previous = checks.get(c.name);
     if (!previous || Number(c.id) > Number(previous.id)) checks.set(c.name, c);
   }
-  check(REQUIRED_CHECKS.every(name => checks.get(name)?.sha === facts.head && checks.get(name)?.status === 'completed' && checks.get(name)?.conclusion === 'success'), 'required CI is missing, pending, failed, or belongs to another commit');
+  const passed = (c, sha) => Boolean(sha) && c?.sha === sha && c?.status === 'completed' && c?.conclusion === 'success';
+  // A merge commit whose tree is exactly the tree of the pull request head it
+  // merged has already been verified: the pull request run tested that code.
+  // So `verify` may come from that head while main's own run is still going.
+  // It never overrides a run on HEAD that finished without success, and every
+  // other required check must still be green on HEAD itself.
+  const merged = facts.mergedHead ?? {};
+  const sameCode = Boolean(merged.sha) && merged.sha !== facts.head && Boolean(facts.headTree) && merged.tree === facts.headTree && merged.containsBase === true;
+  let latestMerged;
+  for (const c of merged.checks ?? []) if (c.name === 'verify' && (!latestMerged || Number(c.id) > Number(latestMerged.id))) latestMerged = c;
+  const verifiedBy = name => {
+    const own = checks.get(name);
+    if (passed(own, facts.head)) return 'head';
+    if (name !== 'verify' || (own?.sha === facts.head && own?.status === 'completed')) return null;
+    return sameCode && passed(latestMerged, merged.sha) ? 'merged-head' : null;
+  };
+  const evidence = Object.fromEntries(REQUIRED_CHECKS.map(name => [name, verifiedBy(name)]));
+  check(REQUIRED_CHECKS.every(name => evidence[name]), 'required CI is missing, pending, failed, or belongs to another commit');
   check(Boolean(facts.productionDeployment) && facts.productionDeployment === facts.expectedProductionDeployment, 'production deployment differs from custody baseline');
   check(facts.canonicalState === 'READY' && facts.canonicalProjectId === EXPECTED_VERCEL_PROJECT && facts.canonicalHostname === 'app.signalstudio.ie' && facts.canonicalDeployment === facts.productionDeployment, 'canonical production deployment is not READY on the expected project and alias');
-  return { ok: failures.length === 0, failures, receipt: { ...facts, checkedAt: facts.checkedAt ?? new Date().toISOString() } };
+  return { ok: failures.length === 0, failures, receipt: { ...facts, checkEvidence: evidence, checkedAt: facts.checkedAt ?? new Date().toISOString() } };
 }
 
 export async function collectFacts({ cwd, expectedProductionDeployment, run, read = readFile }) {
@@ -39,6 +56,19 @@ export async function collectFacts({ cwd, expectedProductionDeployment, run, rea
     return new Promise((resolve, reject) => execFile(file, args, { cwd }, (error, stdout) => error ? reject(error) : resolve(stdout.trim())));
   });
   const head = await exec('git', ['rev-parse', 'HEAD']);
+  // Facts for the same-code rule above. Anything that cannot be established
+  // leaves mergedHead empty, and the preflight then needs `verify` on HEAD.
+  let headTree = null, mergedHead = null;
+  try {
+    const [, base, mergedSha, ...more] = (await exec('git', ['rev-list', '--parents', '-n', '1', head])).split(/\s+/);
+    headTree = await exec('git', ['rev-parse', `${head}^{tree}`]);
+    if (base && mergedSha && more.length === 0) {
+      const tree = await exec('git', ['rev-parse', `${mergedSha}^{tree}`]);
+      const containsBase = await exec('git', ['merge-base', '--is-ancestor', base, mergedSha]).then(() => true, () => false);
+      const runs = JSON.parse(await exec('gh', ['api', '--paginate', '--slurp', `repos/${EXPECTED_REPOSITORY}/commits/${mergedSha}/check-runs?per_page=100`]));
+      mergedHead = { sha: mergedSha, tree, containsBase, checks: runs.flatMap(page => page.check_runs ?? []).map(c => ({ id: c.id, name: c.name, sha: c.head_sha, status: c.status, conclusion: c.conclusion })) };
+    }
+  } catch { mergedHead = null; }
   const [remote, originMain, status, projectText, checksText, deploymentText] = await Promise.all([
     exec('git', ['remote', 'get-url', 'origin']),
     exec('git', ['ls-remote', 'origin', 'refs/heads/main']), exec('git', ['status', '--porcelain']),
@@ -53,7 +83,7 @@ export async function collectFacts({ cwd, expectedProductionDeployment, run, rea
   const canonical = JSON.parse(deploymentText);
   const checks = JSON.parse(checksText).flatMap(page => page.check_runs ?? []).map(c => ({ id:c.id, name: c.name, sha: c.head_sha, status:c.status, conclusion: c.conclusion }));
   return { repository, remoteHostApproved, head, originMain: originMain.split(/\s+/)[0], dirtyTracked: status.split(/\r?\n/).filter(x => x && !x.startsWith('??')),
-    vercelProject: project.projectId, expectedVercelProject: EXPECTED_VERCEL_PROJECT, requiredChecks: checks,
+    headTree, mergedHead, vercelProject: project.projectId, expectedVercelProject: EXPECTED_VERCEL_PROJECT, requiredChecks: checks,
     productionDeployment: canonical.id, canonicalDeployment: canonical.id, canonicalState:canonical.readyState, canonicalProjectId:canonical.projectId, canonicalHostname:'app.signalstudio.ie',
     expectedProductionDeployment };
 }
