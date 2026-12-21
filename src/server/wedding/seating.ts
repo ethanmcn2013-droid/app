@@ -1,9 +1,9 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import * as schema from "@/server/db/schema";
-import { weddingGuests, weddingSeatRules, weddingSeats, weddingTables } from "@/server/db/schema";
+import { weddingGuests, weddingSeatRules, weddingSeats, weddingSettings, weddingTables } from "@/server/db/schema";
 import { GuestListError } from "@/server/wedding/guests";
-import { COUPLE_PREFIX, RULES_MAX, TABLES_MAX, TABLE_NAME_MAX, type SavedPlan, type SavedTable, type SeatRule } from "@/lib/wedding/seating";
+import { COUPLE_PREFIX, RULES_MAX, TABLES_MAX, TABLE_NAME_MAX, type SavedPlan, type SavedTable, type SeatRule, type SeatingState } from "@/lib/wedding/seating";
 
 /**
  * Wedding tools: the seating plan, server side (19 Dec 2026).
@@ -14,6 +14,11 @@ import { COUPLE_PREFIX, RULES_MAX, TABLES_MAX, TABLE_NAME_MAX, type SavedPlan, t
  * a replace is simpler and safer than a diff, and an Undo is just the plan
  * before. Table ids from the screen are short ("t3"), so the stored id is
  * prefixed with the Project id and stripped on the way back.
+ *
+ * Stale saves (21 Dec 2026): the plan has one revision, kept on the
+ * wedding's settings row. A save names the revision it was made from and
+ * claims the next one with a conditional update; if the other partner saved
+ * first, nothing is written and the latest plan goes back to the screen.
  */
 
 type Executor = Pick<LibSQLDatabase<typeof schema>, "select" | "insert" | "update" | "delete">;
@@ -43,6 +48,19 @@ export async function readSeatingWith(ex: Executor, workspaceId: string): Promis
   };
 }
 
+/** The plan with its revision and who saved it last. A wedding that has never saved a plan is revision 0. */
+export async function readSeatingStateWith(ex: Executor, workspaceId: string): Promise<SeatingState> {
+  const [plan, [row]] = await Promise.all([
+    readSeatingWith(ex, workspaceId),
+    ex.select({ revision: weddingSettings.seatingRevision, by: weddingSettings.seatingBy }).from(weddingSettings).where(eq(weddingSettings.workspaceId, workspaceId)).limit(1),
+  ]);
+  return { plan, revision: row?.revision ?? 0, by: row?.by ?? null };
+}
+
+export type SeatingSaved =
+  | Readonly<{ saved: true; revision: number; tables: number; seats: number; rules: number }>
+  | Readonly<{ saved: false; latest: SeatingState }>;
+
 const refuse = (message: string): never => { throw new GuestListError("invalid", message); };
 
 /**
@@ -50,7 +68,12 @@ const refuse = (message: string): never => { throw new GuestListError("invalid",
  * one of its members as `couple:<id>`; anything else refuses the whole save,
  * so an id from another wedding can never be seated here.
  */
-export async function saveSeatingWith(ex: Executor, ctx: Readonly<{ workspaceId: string; memberIds: ReadonlySet<string> }>, plan: SavedPlan): Promise<{ tables: number; seats: number; rules: number }> {
+export async function saveSeatingWith(
+  ex: Executor,
+  ctx: Readonly<{ workspaceId: string; memberIds: ReadonlySet<string>; actorUserId: string }>,
+  plan: SavedPlan,
+  expectedRevision: number,
+): Promise<SeatingSaved> {
   const ws = ctx.workspaceId;
   const tables = Array.isArray(plan?.tables) ? plan.tables : refuse("That plan doesn’t look right.");
   const rules = Array.isArray(plan?.rules) ? plan.rules : [];
@@ -90,6 +113,16 @@ export async function saveSeatingWith(ex: Executor, ctx: Readonly<{ workspaceId:
     pairs.add(key);
     ruleRows.push({ id: `wr-${crypto.randomUUID()}`, workspaceId: ws, kind: rule.kind, guestA: rule.a, guestB: rule.b, createdAt: now + ruleRows.length });
   }
+  // Claim the next revision before writing anything. A save from an older
+  // copy of the plan matches no row, so it writes nothing and gets the latest.
+  const fresh = Number.isSafeInteger(expectedRevision) && expectedRevision >= 0;
+  if (fresh) await ex.insert(weddingSettings).values({ workspaceId: ws, updatedAt: now }).onConflictDoNothing();
+  const claimed = fresh
+    ? await ex.update(weddingSettings).set({ seatingRevision: expectedRevision + 1, seatingBy: ctx.actorUserId })
+      .where(and(eq(weddingSettings.workspaceId, ws), eq(weddingSettings.seatingRevision, expectedRevision)))
+      .returning({ revision: weddingSettings.seatingRevision })
+    : [];
+  if (!claimed.length) return { saved: false, latest: await readSeatingStateWith(ex, ws) };
   await ex.delete(weddingSeats).where(eq(weddingSeats.workspaceId, ws));
   await ex.delete(weddingSeatRules).where(eq(weddingSeatRules.workspaceId, ws));
   await ex.delete(weddingTables).where(eq(weddingTables.workspaceId, ws));
@@ -101,5 +134,5 @@ export async function saveSeatingWith(ex: Executor, ctx: Readonly<{ workspaceId:
   }
   for (let i = 0; i < seatRows.length; i += 200) await ex.insert(weddingSeats).values(seatRows.slice(i, i + 200));
   if (ruleRows.length) await ex.insert(weddingSeatRules).values(ruleRows);
-  return { tables: tables.length, seats: seatRows.length, rules: ruleRows.length };
+  return { saved: true, revision: expectedRevision + 1, tables: tables.length, seats: seatRows.length, rules: ruleRows.length };
 }

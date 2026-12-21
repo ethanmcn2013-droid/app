@@ -206,8 +206,8 @@ function subscribeConfirmation(listener: () => void) {
  * Every change saves at once and can be undone. `done("Lynch household
  * seated at Hazel", undo)` shows the confirmation with an Undo button.
  */
-export function useUndo(): (message: string, undo?: () => void, body?: string) => void {
-  return useCallback((message, undo, body) => showConfirmation({ message, body, undo, duration: 7000 }), []);
+export function useUndo(): (message: string, undo?: () => void, body?: string, duration?: number) => void {
+  return useCallback((message, undo, body, duration = 7000) => showConfirmation({ message, body, undo, duration }), []);
 }
 
 /** Copies text and confirms it; falls back to a plain confirmation where the clipboard is unavailable. */

@@ -6,7 +6,7 @@ import { getUserPreferences } from "@/server/db/preferences";
 import { validTimeZone } from "@/server/projects/project-console-facts";
 import { dayOrdinalIn, ordinalToIsoDate } from "@/lib/projects/project-console";
 import { loadGuestList, loadWeddingProject } from "@/server/wedding/guests";
-import { readSeatingWith } from "@/server/wedding/seating";
+import { readSeatingStateWith } from "@/server/wedding/seating";
 import { loadWeddingView } from "@/server/wedding/view";
 import { ActiveProjectRouteSync } from "@/components/app/active-project-route-sync";
 import { SeatingSuite } from "@/components/app/wedding/suite/seating-suite";
@@ -48,7 +48,7 @@ export default async function WeddingSeatingSuitePage({ searchParams }: {
   const [read, view, saved, today] = await Promise.all([
     loadGuestList(decision.workspaceId),
     sample ? null : loadWeddingView(decision.workspaceId),
-    sample ? null : readSeatingWith(db, decision.workspaceId),
+    sample ? null : readSeatingStateWith(db, decision.workspaceId),
     sample ? REVIEW_SUITE_FIXTURE.reviewToday : readerToday(),
   ]);
   if (!sample && read.households.length === 0) {

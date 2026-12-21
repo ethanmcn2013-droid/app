@@ -2057,6 +2057,11 @@ export const weddingSettings = sqliteTable("wedding_settings", {
   eveningTime: text("evening_time"),
   budgetCents: integer("budget_cents"),
   updatedAt: integer("updated_at").notNull(),
+  /** 0051: the seating plan's revision. Each save claims the next one, so a
+   *  save made from an older copy of the plan is refused, not lost. */
+  seatingRevision: integer("seating_revision").notNull().default(0),
+  /** 0051: the member who made the latest seating save. */
+  seatingBy: text("seating_by"),
 }, table => [
   check("wedding_settings_currency", sql`${table.currency} IN ('EUR', 'GBP')`),
   check("wedding_settings_places", sql`${table.dinnerPlaces} IS NULL OR ${table.dinnerPlaces} BETWEEN 1 AND 2000`),
