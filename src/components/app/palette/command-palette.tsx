@@ -676,7 +676,6 @@ const SUITE_JUMPS: { word: string; tagline: string; path: string; terms: string 
   { word: "Timeline", tagline: "Milestones and what comes next", path: PRODUCT_APP_PATHS.timeline, terms: "milestones plan dates" },
   { word: "Files", tagline: "Every file in one place", path: "/app/files", terms: "attachments uploads documents" },
   { word: "Analytics", tagline: "How the work is going", path: "/app/analytics", terms: "reports charts stats" },
-  { word: "Inbox", tagline: "What is waiting for you", path: "/app/inbox", terms: "notifications mentions" },
   { word: "My tasks", tagline: "The tasks that are yours", path: MY_WORK_APP_PATH, terms: "mine assigned" },
   { word: "Settings", tagline: "Account, appearance and connections", path: SETTINGS_APP_PATH, terms: "preferences profile theme billing members" },
 ];

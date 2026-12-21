@@ -75,6 +75,24 @@ existing schema and then atomically records `0014` as `adopted_legacy` in the
 exact ledger plus the compatible Drizzle high-water row. Re-running adoption or
 migration is a strict no-op.
 
+## Retired products: tables kept on purpose (21 December 2026)
+
+Notes and Inbox are retired. Their tables stay, and no migration drops them:
+the rows are people's data, and account export and erasure still cover them.
+
+- Tasks database: `notifications` (Inbox read it; task actions and milestones
+  still write it), and the `tasks.source_note_id` column with its
+  `idx_tasks_source_note_id` index.
+- Notes database: `notes`, `note_task_send_outbox`, `calendar_connections`,
+  `spawned_calendar_events` and `user_preferences`. The `drizzle-notes/`
+  migration history and receipts are kept as history. The Notes schema
+  authoring scripts (`notes:db:generate`, `notes:db:push:unsafe`) and
+  `drizzle.notes.config.ts` were removed, so no new Notes migration can be
+  generated.
+
+Dropping any of these is a separate, founder-approved change with its own
+backup and receipt.
+
 ## Creating the next migration
 
 1. Change `src/server/db/schema.ts`.

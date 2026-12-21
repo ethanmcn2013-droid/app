@@ -9,12 +9,10 @@ import styles from "./my-tasks.module.css";
 /**
  * What's stuck: the low-density nudges card in the My tasks rail.
  *
- * The inbox carries the loud version (per-kind icons and tints). My tasks
- * keeps it quiet: one severity dot per row, capped at three, silent on a
+ * Quiet by design: one severity dot per row, capped at three, silent on a
  * quiet week. The header dot is Home's Today's Signal mark, because these
- * are the same proactive reading. It shares the inbox's localStorage
- * dismissal key so a nudge dismissed in one surface stays dismissed in the
- * other.
+ * are the same proactive reading. Its localStorage dismissal key is the one
+ * the retired Inbox used, so earlier dismissals still hold.
  *
  * Nudges are computed client-side from the same context task list the rest
  * of My tasks reads (generateNudges is a pure function), so this card needs

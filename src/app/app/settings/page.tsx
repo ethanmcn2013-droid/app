@@ -27,8 +27,6 @@ import {
   DEMO_WORKSPACE_SLUG,
   DEMO_WORKSPACE_NAME,
 } from "@/server/demo/tasks-demo";
-import { readPersonalityPrefs } from "@/server/personality-read";
-import { PERSONALITY_DEFAULTS } from "@/lib/personality-prefs";
 import { readWeddingIdsWith } from "@/server/wedding/guests";
 import { SETTINGS_APP_PATH } from "@/lib/product-urls";
 import { listInvoicesForWorkspace } from "@/server/invoices/store";
@@ -125,7 +123,6 @@ export default async function SettingsPage({
             securityData={{ clerkAvailable: false, signInMethods: [], sessions: [], recentActivity: [] }}
             initialThemeMode="system"
             storageUsageBytes={0}
-            initialPersonalityPrefs={PERSONALITY_DEFAULTS}
           />
       </TasksRuntimePageMount>
     );
@@ -138,8 +135,8 @@ export default async function SettingsPage({
   // mounts with no explicit `workspaceId` on purpose (D-022): every read
   // below — members, roles, the Danger Zone's target — is ambient, so handing
   // the chrome an explicit Project would let the URL and the content disagree
-  // (ADR 0001 §2). Both halves stay ambient. Same policy as /app/inbox,
-  // /app/archived and /app/import.
+  // (ADR 0001 §2). Both halves stay ambient. Same policy as /app/archived
+  // and /app/import.
   const [me, ws] = await Promise.all([
     getCurrentUser(),
     requireRouteProjectId(),
@@ -184,7 +181,6 @@ export default async function SettingsPage({
     securityData,
     userPreferences,
     storageUsageBytes,
-    personalityPrefs,
     sampleData,
     weddingIds,
     invoiceList,
@@ -201,7 +197,6 @@ export default async function SettingsPage({
     getSecurityData(),
     getUserPreferences(me),
     getWorkspaceStorageUsage(ws),
-    readPersonalityPrefs(me),
     // Null unless the caller is an operator (ADMIN_USER_IDS), decided on the
     // server. Null means the section does not exist for this person.
     callerIsAdmin(me) ? getSampleDataViewAction() : null,
@@ -263,7 +258,6 @@ export default async function SettingsPage({
         securityData={securityData}
         initialThemeMode={userPreferences.themeMode}
         storageUsageBytes={storageUsageBytes}
-        initialPersonalityPrefs={personalityPrefs}
         sampleData={sampleData}
         invoices={invoiceList}
       />

@@ -4,7 +4,7 @@
  * The bridge between the Tasks surface and the globally mounted task sheet.
  *
  * The sheet (src/components/app/detail-panel/task-detail-panel.tsx) is
- * mounted once for the whole app so it can open over My tasks, Inbox and
+ * mounted once for the whole app so it can open over My tasks and
  * Tasks alike. Two things only the Tasks surface knows travel through here:
  *
  * - the dock: at 1280px and wider the surface offers a slot beside the

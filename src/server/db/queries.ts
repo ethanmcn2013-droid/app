@@ -16,7 +16,6 @@ import {
   comments,
   activities,
   attachments,
-  notifications,
   shareLinkVisits,
   workspaces,
   workspaceMembers,
@@ -26,7 +25,7 @@ import {
 import { resolveShareLinkRowWith } from "./share-link-resolver";
 import { DOMAINS, type DomainId } from "@/lib/domains";
 import { LANE_ORDER } from "@/lib/data";
-import type { Notification, NotificationPayload, PublicTask } from "@/lib/data";
+import type { PublicTask } from "@/lib/data";
 import type {
   Activity,
   ActivityKind,
@@ -523,42 +522,6 @@ export async function viewerIsWorkspaceMember(
     )
     .limit(1);
   return Boolean(match);
-}
-
-type NotificationRow = typeof notifications.$inferSelect;
-
-function rowToNotification(row: NotificationRow): Notification {
-  return {
-    id: row.id,
-    userId: row.userId as UserId,
-    kind: row.kind,
-    taskId: row.taskId ?? null,
-    payload: row.payload as NotificationPayload,
-    createdAt: row.createdAt,
-    readAt: row.readAt ?? null,
-  };
-}
-
-/** Notifications for a user in a specific workspace, newest first. */
-export async function getNotificationsForUser(
-  userId: UserId,
-  workspaceId: string,
-): Promise<Notification[]> {
-  return withReadRetry(async () => {
-  const rows = await db
-    .select()
-    .from(notifications)
-    .where(
-      byWorkspace(
-        notifications.workspaceId,
-        workspaceId,
-        eq(notifications.userId, userId),
-      ),
-    )
-    .orderBy(desc(notifications.createdAt))
-    .limit(50);
-    return rows.map(rowToNotification);
-  });
 }
 
 /**

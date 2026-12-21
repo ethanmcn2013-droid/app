@@ -113,7 +113,7 @@ export function inviteEmailHtml(input: {
 // Note: `escapeHtml` is declared once near the bottom of this file
 // (after the share-link template) and used by all templates here.
 
-/** Daily digest. Mirrors the tone of the in-app inbox: dry, restrained,
+/** Daily digest. Dry and restrained,
  *  no reminders to "be productive." */
 export function digestEmailHtml(digest: DailyDigest, recipientName: string): string {
   const completed = digest.completedYesterday
@@ -150,7 +150,7 @@ export function digestEmailHtml(digest: DailyDigest, recipientName: string): str
     <hr style="margin:28px 0;border:0;border-top:1px solid #e5e7eb">
     <p style="margin:0;font-size:11.5px;color:#94a3b8;line-height:1.55">
       Signal Studio. This is the only scheduled email we send.
-      <a href="${APP_ORIGIN}/app/inbox" style="color:#4f46e5;text-decoration:none">Open inbox</a> ·
+      <a href="${APP_ORIGIN}/app/home" style="color:#4f46e5;text-decoration:none">Open Signal Studio</a> ·
       <a href="${APP_ORIGIN}/app/settings" style="color:#94a3b8;text-decoration:none">Notification settings</a>
     </p>
   </div>

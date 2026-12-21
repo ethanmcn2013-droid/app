@@ -4,7 +4,6 @@ import { useRef, useState, type ReactNode } from "react";
 import type { EntitlementTier } from "@/lib/data";
 import type { MemberCapacity } from "@/server/db/membership";
 import type { ThemeMode } from "@/server/db/preferences";
-import type { PersonalityPrefs } from "@/lib/personality-prefs";
 import { CONTEXT_TERMINOLOGY } from "@/lib/planning/context";
 import { WorkspaceSection } from "./sections/workspace";
 import { MembersSection } from "./sections/members";
@@ -248,7 +247,6 @@ export function SettingsApp({
   securityData,
   initialThemeMode,
   storageUsageBytes,
-  initialPersonalityPrefs,
   sampleData = null,
   invoices = [],
   readOnly = false,
@@ -285,7 +283,6 @@ export function SettingsApp({
   securityData: SecurityData;
   initialThemeMode: ThemeMode;
   storageUsageBytes: number;
-  initialPersonalityPrefs: PersonalityPrefs;
   /**
    * Operator sample data. Null for everyone who is not an operator and in
    * review/demo mode: no nav item, no section. Hiding is a courtesy; every
@@ -418,7 +415,6 @@ export function SettingsApp({
           {tab === "appearance" ? (
             <AppearanceSection
               initialThemeMode={initialThemeMode}
-              initialPersonalityPrefs={initialPersonalityPrefs}
             />
           ) : null}
           {tab === "security" ? (

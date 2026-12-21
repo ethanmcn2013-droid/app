@@ -1,11 +1,11 @@
 # Signal Studio consolidated app
 
-This Next.js repository serves the one Signal Studio web app. Its three products are Notes, Tasks, and Timeline; Home is the authenticated front door, carrying the daily briefing (Today's Signal) and the Full Briefing.
+This Next.js repository serves the one Signal Studio web app: project management for weddings. Its sections are Home (the authenticated front door), Tasks, Analytics, Timeline and the wedding tools (Guests, Money and Seating). Notes and Inbox are retired; their old addresses redirect to `/app`.
 
 ## URL contract
 
-- Marketing: `https://signalstudio.ie/{notes|tasks|timeline|signal}`
-- App products: `https://app.signalstudio.ie/app/{notes|tasks|timeline|signal}`
+- Marketing: `https://signalstudio.ie/{tasks|timeline|signal}`
+- App products: `https://app.signalstudio.ie/app/{tasks|timeline|signal}`
 - Tasks views: `/app/tasks`, `/app/tasks/list`, `/app/tasks/timeline`, `/app/tasks/calendar`
 - Narrow public/service hosts: `tasks.signalstudio.ie` and `timeline.signalstudio.ie`
 

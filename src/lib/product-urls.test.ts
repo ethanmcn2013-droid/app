@@ -65,7 +65,6 @@ describe("Signal Studio URL contract", () => {
     assert.equal(productIdFromAppPath("/app/timeline"), "timeline");
     assert.equal(productIdFromAppPath("/app/timeline/wedding"), "timeline");
     assert.equal(productIdFromAppPath("/app/signal"), "signal");
-    assert.equal(productIdFromAppPath("/app/inbox"), "tasks");
     assert.equal(productIdFromAppPath("/app/settings"), "tasks");
   });
 
