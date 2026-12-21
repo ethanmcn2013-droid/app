@@ -1,16 +1,17 @@
 /**
- * Personality preference shape + defaults.
+ * Personality preference shape and defaults, stored per user in the meta KV
+ * table under `personality:<userId>`.
  *
- * Lives in a plain module (NOT a "use server" file) because Next only
- * permits async-function exports from "use server" files — a value export
- * like PERSONALITY_DEFAULTS there fails the production build. The server
- * actions in src/server/actions/personality.ts import from here.
+ * Inbox was retired on 21 December 2026, and with it the greeting, the tips
+ * and the settings that switched them. The stored values are kept: they are
+ * the user's own data, and `src/server/milestones.ts` still reads
+ * `celebrations` before it records a milestone notification.
  */
 
 export type PersonalityPrefs = {
-  /** Show a contextual greeting at the top of the inbox. */
+  /** Retired with Inbox. Kept so stored values still parse. */
   greeting: boolean;
-  /** Show contextual tips while working in the board or task panel. */
+  /** Retired with Inbox. Kept so stored values still parse. */
   tips: boolean;
   /** Show a milestone notification at 100 / 250 / 500 / 1000 completions. */
   celebrations: boolean;

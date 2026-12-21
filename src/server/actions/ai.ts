@@ -11,36 +11,10 @@ import {
   SUMMARIZE_THREAD_PROMPT,
   aiConfigured,
   getModel,
-  type WeeklyDigestSnapshot,
 } from "@/server/ai";
 import { getTaskById, getTaskConversation } from "@/server/db/queries";
-import {
-  buildWeeklySnapshotFor,
-  weeklyDigestNarrationFor,
-} from "@/server/digest-narration";
-import { getActiveWorkspaceOrNull, getCurrentUser } from "@/server/auth";
-import {
-  authorizeProjectCandidate,
-  scopeForTask,
-  type ProjectCapabilityKey,
-} from "@/server/actions/project-authz";
-
-/**
- * The Project this action reads — ADR 0001 §9. Fail-closed and proved, so a
- * caller who belongs to nothing narrates nothing rather than narrating
- * LEGACY_WORKSPACE_ID's tasks back to themselves (D-005).
- */
-async function provedProject(
-  candidate: string | null | undefined,
-  capability: ProjectCapabilityKey = "open",
-): Promise<string> {
-  const grant = await authorizeProjectCandidate({
-    candidateProjectId: candidate,
-    capability,
-  });
-  if (!grant.ok) throw new Error("That project isn’t available.");
-  return grant.projectId;
-}
+import { getCurrentUser } from "@/server/auth";
+import { scopeForTask } from "@/server/actions/project-authz";
 
 import { allow } from "@/lib/ratelimit";
 import { USERS } from "@/lib/data";
@@ -53,7 +27,7 @@ const DEMO_THREAD_SUMMARY =
   "The plan is agreed and the remaining action is clearly assigned. The next update belongs in this task once the work is confirmed.";
 
 /**
- * AI server actions. All three return a `ReadableStream<string>` of
+ * AI server actions. Both return a `ReadableStream<string>` of
  * the generated text. React 19 / Next 16 streams these back over the
  * RSC channel; the client iterates the stream and appends tokens.
  *
@@ -265,35 +239,9 @@ export async function summarizeConversationAction(
   }
 }
 
-// ────────────────────────────────────────────────────────────────────
-// 3) Weekly digest narration
-//
-// Public action narrates the caller's **active workspace only**. The
-// caller-supplied `workspaceId` parameter on previous versions was an
-// unguarded read across tenants, fixed by routing all explicit-id
-// access through `@/server/digest-narration` (server-only, not RSC-
-// exposed) instead.
-// ────────────────────────────────────────────────────────────────────
-
-export async function weeklyDigestNarrationAction(): Promise<
-  ReadableStream<string>
-> {
-  const ws = await provedProject(await getActiveWorkspaceOrNull());
-  return weeklyDigestNarrationFor(ws);
-}
-
 /** Read-only check exposed to client components so they can hide
  *  affordances entirely when the key isn't configured (no point
  *  in showing a button that always returns the static message). */
 export async function isAiConfiguredAction(): Promise<boolean> {
   return aiConfigured();
-}
-
-/** Compile the snapshot for the caller's active workspace. The inbox
- *  uses this to decide whether to render the weekly recap at all.
- *  Server-side callers wanting an explicit workspace import
- *  `buildWeeklySnapshotFor` from `@/server/digest-narration` instead. */
-export async function getWeeklySnapshotAction(): Promise<WeeklyDigestSnapshot> {
-  const ws = await provedProject(await getActiveWorkspaceOrNull());
-  return buildWeeklySnapshotFor(ws);
 }

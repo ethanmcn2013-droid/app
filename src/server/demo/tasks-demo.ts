@@ -83,7 +83,7 @@ const SEED: Seed[] = [
     dueAt: REVIEW_MENU_MILESTONE.date ?? undefined,
     // NOTE: editedHoursAgo below is 15 days — the tasting was confirmed,
     // then the final list stalled. This is the story's one long-quiet
-    // thread: Signal surfaces it, the inbox nudges it, and the task
+    // thread: Signal surfaces it, My tasks nudges it, and the task
     // header honestly reads "edited 1 Jul". One fact, every surface.
     isMilestone: true,
     tags: [REVIEW_PRIMARY_PROJECT.slug],

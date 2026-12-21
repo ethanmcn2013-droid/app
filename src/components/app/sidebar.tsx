@@ -56,7 +56,6 @@ export function AppSidebar({
 }
 
 type LocalIcon =
-  | "inbox"
   | "user"
   | "search"
   | "board"
@@ -76,14 +75,6 @@ function NavIcon({ kind }: { kind: LocalIcon }) {
     strokeWidth: 1.8,
     viewBox: "0 0 24 24",
   };
-  if (kind === "inbox") {
-    return (
-      <svg {...common}>
-        <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
-        <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11Z" />
-      </svg>
-    );
-  }
   if (kind === "user") {
     return (
       <svg {...common}>
@@ -159,7 +150,6 @@ function MobileTabBar({ active }: { active: string }) {
   const menuId = useId();
   const triggerId = useId();
 
-  const inboxCount = openTaskCount(tasks);
   const myCount = openTaskCount(tasks, { user: me });
 
   const closeViews = useCallback((restoreFocus: boolean) => {
@@ -285,24 +275,6 @@ function MobileTabBar({ active }: { active: string }) {
           <p aria-hidden="true" className="px-2.5 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-faint" role="presentation">
             Work
           </p>
-          <Link
-            ref={(element) => registerMenuItem(element, 4)}
-            aria-current={active === "/app/inbox" ? "page" : undefined}
-            className="flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-[13px] font-medium text-ink-soft outline-none transition-colors hover:bg-bg-sunken focus-visible:bg-bg-sunken focus-visible:text-ink"
-            href={withSuiteContext("/app/inbox", suiteContext)}
-            onClick={() => closeViews(false)}
-            role="menuitem"
-            tabIndex={-1}
-          >
-            <NavIcon kind="inbox" />
-            <span className="flex-1">Inbox</span>
-            <span
-              aria-label={`${inboxCount} open tasks`}
-              className="font-mono text-[10px] text-ink-faint"
-            >
-              {inboxCount}
-            </span>
-          </Link>
           <Link
             ref={(element) => registerMenuItem(element, 5)}
             aria-current={active === "/app/my-tasks" ? "page" : undefined}

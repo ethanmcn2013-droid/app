@@ -102,57 +102,6 @@
       ]
     },
     {
-      "id": "tasks.page.app-inbox",
-      "evidence": "rendered",
-      "cases": [
-        {
-          "name": "demo digest with empty direct alerts",
-          "path": "/app/inbox",
-          "states": [
-            "empty",
-            "populated",
-            "reduced-motion",
-            "keyboard-only"
-          ],
-          "assertions": [
-            {
-              "kind": "role",
-              "role": "heading",
-              "name": "Inbox",
-              "proves": [
-                "populated"
-              ]
-            },
-            {
-              "kind": "role",
-              "role": "heading",
-              "name": "Daily digest",
-              "proves": [
-                "populated"
-              ]
-            },
-            {
-              "kind": "role",
-              "role": "heading",
-              "name": "Inbox zero. Quiet here on purpose.",
-              "proves": [
-                "empty"
-              ]
-            }
-          ]
-        }
-      ],
-      "remainingStates": [
-        "first-use",
-        "loading",
-        "partial-failure",
-        "error",
-        "restricted",
-        "dense",
-        "long-content"
-      ]
-    },
-    {
       "id": "tasks.page.app-import",
       "evidence": "rendered",
       "cases": [
@@ -1842,8 +1791,6 @@
     "src/app/app/home/page.tsx": "13c879ddcdccbfccbf4f30e771f8ba50347fd363bf5182f47796d0b817ddc98d",
     "src/app/app/import/layout.tsx": "ef1d251b9c5a4907d877a614889f2473a566195a0b8e7de983d2fe883b995de3",
     "src/app/app/import/page.tsx": "eebace1707c19ec78a996eb7dbd160bdd6dd518197c9003db354fdb974387393",
-    "src/app/app/inbox/layout.tsx": "db71114b417a56a938c66809f9e9b06707fafaf84fa2604ef3e5ed9a1033c5f6",
-    "src/app/app/inbox/page.tsx": "2b03ffc08295bbc3b3e116ec0a36b54689f5e3a9089b1c2a4f8978f5d368b074",
     "src/app/app/layout.tsx": "24f54a12feabe18f8b0bd760b1c38fd2f0d90c5e1274452bea2de512f2665e25",
     "src/app/app/loading.tsx": "d7577f3c41b8bb977fd67dd810e0b0b7ed3bbea731778f490ea20933e3654605",
     "src/app/app/messages/loading.tsx": "7d654091e4047d6652e76b7a395fdece7773cb24e744a1d17474a72ada4a673b",
@@ -1992,7 +1939,6 @@
     "src/components/app/cards/recurrence-chip.tsx": "4da73dd09f27e4de18466204270a3037c6b14560521edba549aecadc40372f0c",
     "src/components/app/conversation-navigation-runtime.tsx": "389cb75af7fd072a17bd1f5c3ee7f6f0a04cd0d106f74aaa6bc50c3f2dec8c4a",
     "src/components/app/conversation-session-runtime.tsx": "1b6a0fd4071670a420bc48b25fc39faea918d647d4a979c51e9786045ec92dbb",
-    "src/components/app/copy-slack-summary.tsx": "af7d5624f10e48d8c56c9d4c008f9921542d29c640a03ce930f16dd0ac55c800",
     "src/components/app/cross-workspace-overdue.tsx": "1a71f42e306d9f6a991fc102c36dcfac11267bbc5989013e5a7617a5ef971f86",
     "src/components/app/cross-workspace-search.tsx": "54251833d1439a125de49fa531d230d56ee5b8103ab63f31ced37c86be779ee5",
     "src/components/app/detail-panel/assignee-roster-contract.test.mjs": "3bfff3044b6c0522fba89d37aa127036429fceb617d3f205de859a98b9f9b4f4",
@@ -2039,10 +1985,6 @@
     "src/components/app/guest/guest-auth-context.tsx": "8c8afbce6111983963a5012aa5c52f038d5e4fc8b90acae3b156ca936db77368",
     "src/components/app/import/csv-parsers.ts": "9ba3e3900d34866c82a219303562beabea184349f609de042fa3f4c6a9bdf0af",
     "src/components/app/import/import-app.tsx": "5e1e4787c283693bfba963fb74009b618233325e4a7d55eb0967df57e4e80406",
-    "src/components/app/inbox/conversation-attention.tsx": "8428def5c7e5416a43bb370ea95cf671d1aaf6bd05598fedb898351aa853d3ed",
-    "src/components/app/inbox/inbox-app.tsx": "921614b5f5c75776ee045461f217974af984afefd3ba8fc8ae4bb0271b1ab684",
-    "src/components/app/inbox/inbox.module.css": "896ba3569c750faa76d8fd66ac093ae433e3870da1e7703f330d8bc7d00b69aa",
-    "src/components/app/inbox/roll-forward-button.tsx": "0dd6203167e0d7fa1cde36d5b7aacb68cc34cfb0ff111595ebfbf8867163b189",
     "src/components/app/messages/chat-catalog-unavailable.test.ts": "2d0751c1520873134f1ef84330611a3d64e6ed936e9e26e8261e31feffd46676",
     "src/components/app/messages/chat-catalog-unavailable.tsx": "01468cc72207bbc45b3cac924903a9acabc451efb628715b92e302f9f8eff2e4",
     "src/components/app/messages/chat-composer-model.ts": "272a9a1fb67212d35dc0780a0de8217b51260b1762c538f52d21caf666bd3308",
@@ -2164,7 +2106,6 @@
     "src/components/app/settings/settings-overlay.tsx": "6b4926a40e9751e342da8867e88be082f424eac527d6528bb2c7a0169c538306",
     "src/components/app/settings/settings-ui.tsx": "f8323da7a691209dec95035970fe4f9ca1c66f601ca259e88d11803b86fd3466",
     "src/components/app/share-target-quick-add.tsx": "7acf948b478588e0cb991d5a5f2f6ecdca03a218a3b01755dd506541d4374483",
-    "src/components/app/share-this-week-button.tsx": "69512f0aef7d04ec4a3ac1d7afd06413e133e0ff663f0d6c823d3896e1d8c581",
     "src/components/app/share/share-board.tsx": "45ba4151f49a905791121c9de52c529335d379eee5998cb0def28cfa81600b75",
     "src/components/app/share/share-button.tsx": "8d07649d2d012ec2975d9487cb62e66439f3532d94a7554c0aea5e8e3685b092",
     "src/components/app/sidebar.tsx": "4feb7f64ff009bba5f3f11813e1c771b1efe00b26c9cb18c8ce37199c54982ac",
@@ -2188,7 +2129,6 @@
     "src/components/app/tasks-runtime-mount.tsx": "767cf1a68c100078f25f33bf53a0242e3874b8597629065c95845c9933ae6efc",
     "src/components/app/tasks-runtime-shell.tsx": "acf613547cd7eb0d71883faf13c78022a1a3bdb72f42a245a9376b6e3437b5db",
     "src/components/app/templated-toast.tsx": "924e69492fb6bcecf48c38e0b63245cc9c6ead7ed0f93113b868ce747562c5a6",
-    "src/components/app/tip-card.tsx": "0dc372a8a5464e0435fa1acd910f305d3110f7ff5d72513e58808f128a81204e",
     "src/components/app/unsaved-work-context.tsx": "3c94b18fcba26572eb0f261610d52575956b880f318ba54bb5b54abb9cafce82",
     "src/components/app/use-suite-context.ts": "b1fa963aaea461feeb228ddd4b51ebf284a744b0f9e73fa253a001cd45bd7770",
     "src/components/app/user-button-with-suite.tsx": "a9996832c99b5a1e6ac8bdb494ea5e762ef794f3b80cb03cddb1e890ca90e209",
@@ -2856,7 +2796,6 @@
     "src/lib/ops/ping-studio.ts": "3a563eb96cc8b1ea1eb146de37a3b371c1092809db9a57725645780f885cf345",
     "src/lib/personality-prefs.ts": "f917965407d1762c218f0e9ec2d8fdc0b81f6fcd62856eaf35d562f89b27330f",
     "src/lib/personality.test.ts": "1b78ba29ad4d0eafc7c0b62650884ce04f9d96068782d7f38e905d6a20e1ec63",
-    "src/lib/personality.ts": "6128bdca549d96eca9c65809ac06e5ccc43acac32d9c54438948ae0c5199f81c",
     "src/lib/ping/README.md": "933f61c2bfad4a49fc6998ae786b8da1e8a980f59ffaf0e02a9127d00e53b539",
     "src/lib/ping/command-independent.test.ts": "2e9d9c3fe6c92b62a91a1241e4268a7377a84f67f68dba2ddb910904cc31a9f7",
     "src/lib/ping/command.test.ts": "161826809299b4ed62d3aaab70406c940af2c371f306c656e99d745ac4f0be9a",
@@ -3014,7 +2953,6 @@
     "src/lib/templates.ts": "c0e09c1d7a6119616beea4cd4b9c7b058b29dad92f5caf51bebc8bbcd8981ace",
     "src/lib/theme-mode.ts": "542eece8b3a228d65ae60b6a39e0602efbf51598fd9b02c7d6ab392e671980c0",
     "src/lib/tips.test.ts": "fe54df5f0029b596475269d7289941a384c2fc2a707065531cc4817d9fa66a4e",
-    "src/lib/tips.ts": "3002f721441bdb50453d0b9d1f96a4bd7c99f6e9371a85477448f4debc326c17",
     "src/lib/ui-wave2-contract.test.ts": "247ab88a9c4e0f7e7a878b56b7723d275d18791dd76827b86c6a1b8708f900cf",
     "src/lib/ui-wave3-contract.test.ts": "d809fa2d957276b8aa1f4b7abb1f0759d73ef7295065b446a79656f0d2a33bb3",
     "src/lib/upload-limit.ts": "f60584a0a1409e3754332dcdc50eb0f821177020695534cc9b4a05f0fb17e7db",
@@ -3258,7 +3196,6 @@
     "src/server/actions/nudge.test.ts": "e3ee058c1efe976b613a1ab389b19f13366c8ea96a28a069a6df7705a48d1fbb",
     "src/server/actions/nudge.ts": "9be13cfd3425e3bb7f245903fb9c4b689d094318003ec9f078673d30a57aa2fe",
     "src/server/actions/onboarding.ts": "effc9e2d834231f2997a1e6e1601d132731c5991171c1133a74add32128a3f19",
-    "src/server/actions/personality.ts": "4d4719db025678b26f0f296c65a54a636761409434081aacfcaac8a2a82f3104",
     "src/server/actions/plan.ts": "1dd4b1482ad538ce9678486b1a3adf98b2e698e2ddd0cc3c315284a1507c541e",
     "src/server/actions/planning-wedding-date.test.ts": "04e2d5fe585df27ff01b4b62c7229127e6bdad1ae7680b3ce0424aef2ad70587",
     "src/server/actions/planning.ts": "c870ea1a7e81f156bade7ef58bc1b44e30ee81413153f00f8130d898573e7f0f",
@@ -3274,7 +3211,6 @@
     "src/server/actions/project-overview.ts": "8c5e2a1cce43f182b24d3eaa4c835d9c95aaee1fc5fd8187c7a44d99d9352d34",
     "src/server/actions/projects-tree.ts": "c437972de3dfe1a09bc851f785511cb3b2c2e100f819f442d0c9a2854819978b",
     "src/server/actions/resources.ts": "b1708812d28925c4664c418c595117b229a693af4c5f8e6cdbac22aa4755e268",
-    "src/server/actions/roll-forward.ts": "590d7b861668c965b672ef3bb88d33b617d8326b51da8f7403fcded26a3a917f",
     "src/server/actions/room.ts": "eb26165145528250c2f0e7eb7d4fa7e33a08d3cdeac29c285cf13fd9c591be7d",
     "src/server/actions/sample-data.ts": "03233cc932213571b75044fbe44e8d45cd5a41a25e5d6e15c8bf3d68c760efce",
     "src/server/actions/security.ts": "0f2800b1af56df4c9fb91be043ce642415292e936527cdd026d5076a0c67bf8d",
@@ -3387,9 +3323,6 @@
     "src/server/conversations/account-lifecycle.ts": "a50a37e883f98556fc0503a4cb1e66f7ab11ccfeba23de63725ee0db10c86990",
     "src/server/conversations/attention-http.test.ts": "3c2cfb52f0fe8cb0d1ecf32ee8a9e69653b188ac8ece0bef0f9c797439d699e8",
     "src/server/conversations/attention-http.ts": "1c74aa489dcf274d042872d4281e804243fa7cd9a022cd51a98ce8d2809e251b",
-    "src/server/conversations/attention-loader.test.ts": "472703f028d9e79340fa8197848884732b26798c0fb0a187b139977472469968",
-    "src/server/conversations/attention-loader.ts": "81ac20b24edd2145f804b510fdbf0ddc0dcd7b45836b07184c7e6d0499322ac4",
-    "src/server/conversations/attention-render.test.ts": "c0ecffbfedb65e556080f2df97502c94b20f49095b0f027bfa26ef94f040dfe8",
     "src/server/conversations/attention.persistence.test.ts": "db0bfe4d3bc618a2554a56144542d0a9fb99e60fbbc94fc28590679010d66010",
     "src/server/conversations/attention.ts": "9c200bc29f89c7dd6e53d2006f94ea8a6916af6c707d397466dd4f21b0efcdfe",
     "src/server/conversations/authorization-contract.test.ts": "dc8dfaf1dfac3307ecf8918e7b3439d18de8ab478e46ce632e3b097994ac7820",

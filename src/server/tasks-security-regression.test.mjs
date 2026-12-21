@@ -34,10 +34,6 @@ const boardPage = readFileSync(
   "utf8",
 );
 const routeAuthz = readFileSync(join(serverDir, "projects", "route-authz.ts"), "utf8");
-const inboxPage = readFileSync(
-  join(serverDir, "..", "app", "app", "inbox", "page.tsx"),
-  "utf8",
-);
 const importPage = readFileSync(
   join(serverDir, "..", "app", "app", "import", "page.tsx"),
   "utf8",
@@ -682,46 +678,15 @@ test("demo and review actions exit before tenant, database, or disk access", () 
     "venue review fixture must resolve before entitlement writes",
   );
 
-  const inboxBody = inboxPage.slice(
-    inboxPage.indexOf("export default async function InboxPage"),
-  );
-  const inboxGuard = inboxBody.indexOf("isDemoMode()");
-  assert.ok(inboxGuard >= 0, "inbox must explicitly guard demo/review mode");
-  for (const boundary of [
-    "getCurrentUser()",
-    // WP3 renegotiation, with the invariant intact. This list names the
-    // production boundaries that must sit AFTER the demo guard; the accessor
-    // is one example of such a boundary, not the property being protected.
-    // /app/inbox resolved its Project through `getActiveWorkspace`, whose
-    // third fallback returns LEGACY_WORKSPACE_ID without a membership proof
-    // (DECISIONS D-005). It now uses `requireRouteProjectId()`, which fails
-    // closed. Same position, same ordering requirement, same test — only the
-    // name of the boundary changed. Updated rather than dropped: removing the
-    // entry would have silently stopped checking this page's DB access.
-    "requireRouteProjectId()",
-    "getNotificationsForUser(",
-    "compileDailyDigest(",
-    "buildWeeklySnapshotFor(",
-    "getOverdueTodayCount()",
-    ".select({ name: workspaces.name",
-  ]) {
-    const boundaryIndex = inboxBody.indexOf(boundary);
-    assert.ok(boundaryIndex >= 0, `inbox must retain production boundary ${boundary}`);
-    assert.ok(
-      inboxGuard < boundaryIndex,
-      `inbox must resolve the demo fixture before ${boundary}`,
-    );
-  }
-
   const importBody = importPage.slice(
     importPage.indexOf("export default async function ImportPage"),
   );
   const importGuard = importBody.indexOf("isDemoMode()");
   assert.ok(importGuard >= 0, "import page must explicitly guard demo/review mode");
   for (const boundary of [
-    // Same WP3 renegotiation as the inbox list above. /app/import is the
-    // stronger case: its Project is a WRITE destination, so an unproved one
-    // here is a destination nobody authorized.
+    // WP3: /app/import resolves its Project through requireRouteProjectId(),
+    // which fails closed. Its Project is a WRITE destination, so an unproved
+    // one here is a destination nobody authorized.
     "requireRouteProjectId()",
     "isFirstRun(",
     "getActiveWorkspaceNameAction()",

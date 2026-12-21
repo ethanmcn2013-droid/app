@@ -12,8 +12,8 @@ function shortenTitle(t: string): string {
 }
 
 /**
- * v3 page header: one title row shared by every utility page (Inbox, My
- * tasks, Settings, Archive). Aligned to the same 1180px page column as
+ * v3 page header: one title row shared by every utility page (My tasks,
+ * Settings, Archive). Aligned to the same 1180px page column as
  * Home so the title and the content below start on one edge. Navigation
  * lives in the shell, so there is no drawer button here any more.
  *

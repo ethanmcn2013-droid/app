@@ -14,8 +14,8 @@ export async function readWorkspaceColumnConfig(
   executor: Pick<typeof db, "select"> = db,
 ): Promise<ColumnConfig | null> {
   // The demo path never touches Turso (DEMO_MODE.md's safety invariant).
-  // Guarding HERE rather than at each call site: this read has three
-  // callers — the inbox, the share card, and /print/list — and the one
+  // Guarding HERE rather than at each call site: this read had three
+  // callers — the retired inbox, the share card, and /print/list — and the one
   // that forgot the guard returned a 500 from a link the view bar offers
   // in one click. A boundary that can only be used safely by remembering
   // is a boundary that will be used unsafely.

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The tab icon carries a red dot while anything is waiting (Inbox, Chat), the
+ * The tab icon carries a red dot while anything is waiting, the
  * way mail and chat apps mark a background tab. The badged icon is drawn as
  * vector geometry at 64px (sharp on high-density tab strips) from the same
  * metrics as the served mark, with a transparent cut-out around the dot so it

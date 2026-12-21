@@ -81,7 +81,7 @@ type GroupSpec = {
 
 const SETTLE_MS = 520;
 const DONE_PREVIEW = 5;
-/** The page column AppPageHeader and Inbox use, class for class. */
+/** The page column AppPageHeader uses, class for class. */
 const PAGE_COLUMN = "mx-auto w-full max-w-[var(--v3-page-w)] px-4 md:px-8";
 
 export function MyWeekApp({ canSetUpProject = false }: { canSetUpProject?: boolean }) {
@@ -116,7 +116,7 @@ export function MyWeekApp({ canSetUpProject = false }: { canSetUpProject?: boole
   const columns = useMemo(() => resolveBoardColumns(columnConfig), [columnConfig]);
 
   // Nudges are computed client-side from the same task list (generateNudges
-  // is pure), the proactive "what's stuck" surface folded in from the inbox.
+  // is pure): the proactive "what's stuck" surface.
   const nudges = useMemo(
     () => generateNudges(state.tasks, meId, columnConfig, now, calendar),
     [state.tasks, meId, columnConfig, now, calendar],
