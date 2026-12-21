@@ -142,3 +142,13 @@ test("quiet boxes: a piece behind the words is a ghost, one well clear is untouc
   const edge = quietAlpha(200, 174, [box]);
   assert.ok(edge > 0.2 && edge < 1, String(edge));
 });
+
+test("paper: no piece ever leaves the numbers (a floater once did, and drew in the corner)", () => {
+  for (const viewport of [{ width: 1920, height: 1080 }, { width: 390, height: 844 }]) {
+    const pieces = spawn("release", { origin: { x: viewport.width / 2, y: 240 }, viewport, style: "paper" });
+    for (let i = 0; i < 600; i++) {
+      step(pieces, 1 / 60);
+      for (const p of pieces) assert.ok(Number.isFinite(p.x + p.y + p.tumble), `frame ${i}`);
+    }
+  }
+});

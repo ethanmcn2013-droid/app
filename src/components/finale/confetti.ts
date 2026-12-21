@@ -68,7 +68,7 @@ export function confettiPaint(host: Element, style: ConfettiStyle): Paint {
       return css(mix(col, [255, 255, 255], (k / 4) * (dark ? 0.32 : 0.24)));
     });
     // In dark the lifted front goes toward white, never toward the canvas, so it stays clean.
-    const lift = mix(accent, [255, 255, 255], dark ? 0.3 : 0.2);
+    const lift = mix(accent, [255, 255, 255], dark ? 0.3 : 0.1);
     const indigoBack = mix(accent, [255, 255, 255], dark ? 0.35 : 0.12);
     const backCols = [...(dark ? PAPER_BACKS_DARK : PAPER_BACKS_LIGHT).map(hex), indigoBack];
     // paper holds the six card colours for the sprites: two fronts, then the four backs.
@@ -110,7 +110,7 @@ function deepen(col: Rgb, by: number): Rgb {
   const s = d / (1 - Math.abs(2 * l - 1));
   const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
   const l2 = Math.max(0, l - by);
-  const s2 = Math.min(1, s * 1.08);
+  const s2 = s;
   const ch = (1 - Math.abs(2 * l2 - 1)) * s2;
   const x = ch * (1 - Math.abs((h % 2) - 1));
   const base = l2 - ch / 2;
@@ -142,7 +142,7 @@ function sprite(key: string, paintIt: (ctx: CanvasRenderingContext2D) => void, b
 function cardSprite(col: Rgb, ring: boolean, light: number, soft: number, dark: boolean): HTMLCanvasElement {
   return sprite(`c${col.join(".")}|${ring}|${light}|${soft}|${dark}`, (ctx) => {
     const deep = deepen(col, 0.2);
-    const face = light < 4 ? mix(col, deep, ((4 - light) / 4) * (dark ? 0.7 : 0.8)) : mix(col, [255, 255, 255], ((light - 4) / 4) * (dark ? 0.26 : 0.16));
+    const face = light < 4 ? mix(col, deep, ((4 - light) / 4) * (dark ? 0.5 : 0.55)) : mix(col, [255, 255, 255], ((light - 4) / 4) * (dark ? 0.26 : 0.16));
     // Light falls from the top left across the face.
     const g = ctx.createLinearGradient(-S * 0.7, -S * 0.7, S * 0.7, S * 0.7);
     // Flat stock: the face is all but one colour, and its tilt sets how bright it is.
@@ -197,22 +197,22 @@ function drawPaper(ctx: CanvasRenderingContext2D, pieces: Piece[], paint: Paint,
   for (let i = 0; i < pieces.length; i++) {
     const p = pieces[i];
     const l = looks[i];
-    if (!l) continue;
+    if (!l || !Number.isFinite(p.x + p.y)) continue;
     const alpha = alphaOf(p, l.alpha);
-    if (alpha <= 0.02) continue;
+    if (!(alpha > 0.02)) continue;
     // Height off the page: far pieces sit close to it, near ones float well above.
     // It is high while it is thrown and settles close to the page as it falls: the shadow tightens with it.
     const h = (p.z < 0 ? 0.4 : p.z > 0 ? 2 : 0.8) * (0.7 + 0.9 * Math.exp(-p.age * 0.7));
     // A piece going quiet behind words takes its shadow with it first.
-    ctx.globalAlpha = alpha * alpha * (paint.dark ? 0.3 : 0.12) * (p.z < 0 ? 0.6 : 1);
+    ctx.globalAlpha = alpha * alpha * (paint.dark ? 0.5 : 0.12) * (p.z < 0 ? 0.6 : 1);
     stamp(ctx, base, shadowSprite(p.shape === "ring", p.z > 0 ? 3.2 : h > 1 ? 2 : 1.2), p.x + 1.4 * h, p.y + 1.2 + 2.6 * h, p.r * l.scale, l.flat, p.angle);
   }
   for (let i = 0; i < pieces.length; i++) {
     const p = pieces[i];
     const l = looks[i];
-    if (!l) continue;
+    if (!l || !Number.isFinite(p.x + p.y)) continue;
     const alpha = alphaOf(p, l.alpha);
-    if (alpha <= 0.01) continue;
+    if (!(alpha > 0.01)) continue;
     const col = paint.paper[l.front ? p.tone : 2 + p.back];
     const tip = Math.max(-1, Math.min(1, l.lit * (1 - 0.5 * l.edge) * 1.5));
     const light = 4 + Math.round(tip * 4);
@@ -229,7 +229,7 @@ function drawPaper(ctx: CanvasRenderingContext2D, pieces: Piece[], paint: Paint,
     // The glint: for the moment it tips to the light, a band of it crosses the face.
     const glint = (tip - 0.55) / 0.45;
     if (glint > 0 && p.z === 0) {
-      ctx.globalAlpha = alpha * glint * (paint.dark ? 0.42 : 0.4);
+      ctx.globalAlpha = alpha * glint * (paint.dark ? 0.4 : 0.3);
       stamp(ctx, base, sheenSprite(ring), p.x, p.y, r, l.flat, p.angle);
     }
   }
@@ -266,7 +266,8 @@ function draw(ctx: CanvasRenderingContext2D, pieces: Piece[], paint: Paint, quie
     drawPaper(ctx, pieces, paint, (p, a) => {
       // Behind the words a piece is simply gone: it leaves cleanly near the edge of the text, with no haze.
       const q = quiet.length && words > 0 ? quietAlpha(p.x, p.y, quiet, narrow ? 18 : 30, 0) : 1;
-      const clear = q <= 0.35 ? 0 : Math.pow((q - 0.35) / 0.65, 1.5);
+      // Card is never see-through: it is there or it is not, with only a few pixels between.
+      const clear = q <= 0.6 ? 0 : Math.pow((q - 0.6) / 0.4, 1.5);
       let alpha = a * (1 - words * (1 - clear));
       if (always.length) alpha *= quietAlpha(p.x, p.y, always, 12, 0);
       return alpha;
@@ -406,7 +407,7 @@ export function playConfetti(opts: {
     ctx.clearRect(0, 0, w, h);
     if (opts.kind === "release" && palette.paper.length && opts.origin) drawSignal(ctx, opts.origin, elapsed, palette.accent, Math.min(1, w / 1100));
     // The headline comes in about a quarter second after the release; the ghosting comes in with it.
-    draw(ctx, pieces, palette, quiet, always, ease(palette.paper.length ? 0.66 : 0.25, palette.paper.length ? 0.86 : 0.6, elapsed), w < 600);
+    draw(ctx, pieces, palette, quiet, always, ease(palette.paper.length ? 0.8 : 0.25, palette.paper.length ? 0.94 : 0.6, elapsed), w < 600);
     frames++;
     spent += performance.now() - t0;
     canvas.dataset.confettiMs = (spent / frames).toFixed(2);

@@ -150,7 +150,7 @@ function base(rand: () => number, i: number, size = 1, style: ConfettiStyle = "i
   };
 }
 
-const PLAIN = { flutter: false, turned: -1, hold: 0, swayPhase: 0, turnRate: 0, letGo: Infinity, z: 0, petal: false, floor: Infinity, depthAlpha: 1 };
+const PLAIN = { flutter: false, turned: -1, hold: 0, swayPhase: 0, turnRate: 0, letGo: 1e6, z: 0, petal: false, floor: Infinity, depthAlpha: 1 };
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** The looks under review. The colour comes first, then the shape that carries it best. */
@@ -240,13 +240,14 @@ function paperRelease(b: ReturnType<typeof paperPiece>, rand: () => number, i: n
   const z = rand();
   // The petals stay in focus: they are what the eye follows at the end.
   const far = z < 0.22 && !petal;
-  const near = z > 0.975 && !petal;
+  // Nothing is thrown close to the lens: a blurred piece reads as a smudge, not as depth.
+  const near = false;
   const depth = far ? { r: 0.66, stroke: 0.85, drag: 1.3, sway: 0.6, rate: 0.8, alpha: 0.8 } : near ? { r: 2, stroke: 1, drag: 0.74, sway: 1.4, rate: 1.1, alpha: 0.8 } : { r: petal ? 0.95 + rand() * 0.45 : 1, stroke: 1, drag: 1, sway: 1, rate: 1, alpha: 1 };
   return {
     ...b,
     z: far ? -1 : near ? 1 : 0,
     r: Math.min(26 * size, b.r * depth.r),
-    letGo: floater ? Infinity : b.letGo,
+    letGo: floater ? 1e6 : b.letGo,
     stroke: b.stroke * depth.stroke,
     petal,
     flutter: petal ? true : b.flutter,
@@ -264,9 +265,9 @@ function paperRelease(b: ReturnType<typeof paperPiece>, rand: () => number, i: n
     // The petals are thrown wide, so the last of them come down across the whole screen.
     vx: petal ? (rand() < 0.5 ? -1 : 1) * (500 + rand() * 1500) * k * wx : Math.cos(theta) * speed * (1.15 + rand() * 0.3) * wx,
     // It is tossed up, not blown out: what goes down goes slower, and each piece tops out in its own time.
-    vy: petal ? -(820 + rand() * 380) * k * head : (Math.sin(theta) * speed * (up ? 0.9 * head : 0.35) - (260 + rand() * 260) * k * head) * (floater && up ? 1.25 : 1),
+    vy: petal ? -(820 + rand() * 380) * k * head : (Math.sin(theta) * speed * (up ? 0.9 * head : 0.5) - (260 + rand() * 260) * k * head) * (floater && up ? 1.25 : 1),
     // Petals leave one at a time; the rest go in a ragged third of a second.
-    delay: petal ? 0.7 + rand() * 0.5 : second ? 0.12 + rand() * 0.1 : Math.pow(rand(), 2) * 0.3,
+    delay: petal ? 0.7 + rand() * 0.5 : second ? 0.12 + rand() * 0.1 : Math.pow(rand(), 1.5) * 0.42,
     // Age is only the backstop: paper ends by leaving through the bottom of the screen.
     life: petal ? 4.4 + rand() * 0.5 : 5.2 + rand() * 0.4,
   };
