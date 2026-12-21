@@ -206,9 +206,9 @@ try {
             // own name, and the older board label no longer stands in for it.
             // Since the board header of 21 Dec 2026 the name is the last crumb in
             // the top bar. Under 600px the shell hides that crumb, so a phone
-            // carries the name in the page without showing it: that gap is
-            // reported to the founder, and this line must ask for 'visible' at
-            // every width once it is closed.
+            // carries the name in the page without showing it. The founder
+            // decided on 21 Dec 2026 to leave it hidden there ('Leave it
+            // hidden'); the open sidebar drawer names the Project on a phone.
             const crumb=page.locator('[data-topbar-slot="crumb"]').getByText('Arrival project B',{exact:true});
             await crumb.waitFor({state:page.viewportSize().width>=600?'visible':'attached',timeout:5000});
             assert.equal(await page.getByText('B arrival board',{exact:true}).count(),0);
