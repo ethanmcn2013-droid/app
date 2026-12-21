@@ -99,8 +99,8 @@ export function ProjectFinale() {
       {completed && latest ? (
         <div className={styles.bar} role="region" aria-label="Project completed" data-completed-bar="">
           <p className={styles.words}>
-            <strong>Completed.</strong>{" "}
-            <span>{completionHistoryLine(records!.length, latest.completedAt).replace(/^Completed /, "").replace(/^(.)/, (c) => c.toUpperCase())}</span>
+            <strong>Completed</strong>{" "}
+            <span>{completionHistoryLine(records!.length, latest.completedAt).replace(/^Completed /, "")}</span>
           </p>
           <a className={styles.link} href={summaryHref(projectId)}>See the summary</a>
           {surface.canManage ? <Button variant="ghost" onClick={reopen} disabled={pending}>{pending ? "Reopening…" : "Reopen project"}</Button> : null}

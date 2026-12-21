@@ -824,7 +824,7 @@ function NewProjectForm({
  * it says what will rest here and how a project gets here.
  */
 const COMPLETED_EMPTY_COPY =
-  "Nothing completed yet. When every task in a project is done, an owner presses Complete project, and it moves here with its summary.";
+  "Nothing completed yet. When every task in a project is done, the project owner can choose Complete\u00a0project. It then moves here with its summary.";
 
 function CompletedProjects({ rows }: { rows: readonly ChooserRow[] }) {
   const router = useRouter();
