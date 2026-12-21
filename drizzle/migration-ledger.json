@@ -645,6 +645,16 @@
       "policy": "forward",
       "receipt": "drizzle/receipts/invoices-2026-12-19.json",
       "receiptSha256": "eb7ff20b96d7a9bf7bd0601866f0483f2d6173b8754b6c51d57681d9c097674e"
+    },
+    {
+      "ordinal": 51,
+      "id": "0051_wedding_seating_revision",
+      "file": "drizzle/0051_wedding_seating_revision.sql",
+      "when": 1797638400002,
+      "sha256": "e1281eb296609b12edaf65449dc07f6694e90ff68d6895e7b05d003bdbcfb25c",
+      "policy": "forward",
+      "receipt": "drizzle/receipts/wedding-seating-revision-2026-12-21.json",
+      "receiptSha256": "eb3c1c2b82d7b7ad9a86459d46ddfc981ef681373d8b89debb091de174ecc83e"
     }
   ]
 }
