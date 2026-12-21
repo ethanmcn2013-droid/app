@@ -2734,7 +2734,7 @@
     "src/lib/calendar-frame.test.ts": "5ccce33af1a62c115782c914a6d35925b2f7f95ebb50484a40d01d2a07517125",
     "src/lib/calendar-frame.ts": "abcad0837a2fa12a87aa20e46ed9eed1382862fdca8ddf7d7527c3975c6802c9",
     "src/lib/commercial-terms.v1.json": "8feddc9636197ea6374a9e241aefd7501de4fde6c120f7b0ec461af3acc46021",
-    "src/lib/commercial-terms.v2.json": "6e3553e5341564bae43554359288e0d6408e4fbcb1b1b84191f6845881f8e54a",
+    "src/lib/commercial-terms.v2.json": "f7548a027c119e33ec4c485058443597aec6c8f00f64e52c879a5398e543e17a",
     "src/lib/comp-code.ts": "787de473442a33d13dc32e96245d90e9d583bf08314d084cb8c1c2f101d4d6a8",
     "src/lib/comp-notes.test.ts": "c08a20b31d7eca9709124bc47b50dbece0b30014cce2b63b565d374e94361599",
     "src/lib/comp-notes.ts": "ec91f012cf95bd6bb90ad3eba020552726143ea55b1aef7fea0389e0926743b7",
