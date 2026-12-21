@@ -21,7 +21,7 @@ const GROUPS: { title: string; rows: Row[] }[] = [
       [["↑", "↓", "←", "→"], "Move between tasks"],
       [["J", "K"], "Next or previous task"],
       [["Enter"], "Open the task"],
-      [["/"], "Find a task"],
+      [["/"], "Search tasks and places"],
       [["F"], "Filter"],
       [["⇧", "F"], "Clear filters"],
       [["Esc"], "Close, clear or put back"],

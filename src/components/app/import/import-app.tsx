@@ -11,7 +11,7 @@ import {
   useTransition,
 } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { useRouter } from "next/navigation";
+import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { useToast } from "@/components/primitives/toast";
 import {
   CANONICAL_FIELDS,
@@ -68,7 +68,7 @@ const FADE = {
 };
 
 export function ImportApp({ workspaceName }: { workspaceName: string }) {
-  const router = useRouter();
+  const router = useWaitingRouter();
   const { toast } = useToast();
   const [step, setStep] = useState<Step>("upload");
   const [source, setSource] = useState<SourceId>("auto");

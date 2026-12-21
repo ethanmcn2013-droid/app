@@ -128,6 +128,7 @@
     "src/lib/projects/completion-metrics.test.ts",
     "src/components/primitives/toast-model.test.ts",
     "src/components/moments/completion-moment-model.test.ts",
+    "src/components/tasks/done-fold-model.test.ts",
     "src/components/tasks/board-ladder-model.test.ts", "src/components/finale/confetti-model.test.ts",
     "src/lib/image/metadata.test.ts",
     "src/lib/keepsake/keepsake.test.ts",
@@ -416,7 +417,9 @@
     "--import",
     "tsx",
     "--test",
-    "src/lib/connection/connection-model.test.ts"
+    "src/lib/connection/connection-model.test.ts",
+    "src/lib/connection/navigation-wait-model.test.ts",
+    "src/lib/share/link-ended-model.test.ts"
   ],
   [
     "node",

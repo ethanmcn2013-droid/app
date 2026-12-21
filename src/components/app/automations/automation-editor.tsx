@@ -14,7 +14,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { AUTOMATIONS_APP_PATH, AUTOMATIONS_LABEL, automationPath } from "@/lib/product-urls";
 import { KIND_ORDER, stepType, type StepKind } from "@/lib/automations/catalogue";
 import {
@@ -183,7 +183,7 @@ function subscribeFullscreen(onChange: () => void) {
 const never = () => () => {};
 
 function Editor({ initial, kept, onLeave }: { initial: Automation; kept: boolean; onLeave: () => void }) {
-  const router = useRouter();
+  const router = useWaitingRouter();
   const [state, dispatch] = useReducer(reduceEditor, initial, initEditor);
   const doc = state.history.present;
   const { selection } = state;

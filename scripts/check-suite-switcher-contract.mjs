@@ -156,8 +156,8 @@ if (!isStudio) {
     mustContain(
       launcher.file,
       launcher.source,
-      "Notes. Tasks. Timeline. One clear system.",
-      "the launcher speaks the three-product model (consolidation D9)",
+      "Tasks. Timeline. One clear system.",
+      "the launcher names only the live products (Notes retired 21 Dec 2026)",
     );
     mustNotContain(
       launcher.file,

@@ -57,7 +57,7 @@ export function groupByLane(state: TasksState): Record<LaneId, Task[]> {
   return groupTasksByLane(state.tasks);
 }
 
-/** Tasks NOT in done. Convenience for sidebar inbox-style badges.
+/** Tasks NOT in done. Convenience for sidebar count badges.
  *  Pass `{ user }` to scope to tasks where the given user is an
  *  assignee (used by the "My tasks" badge). */
 export function openTaskCount(

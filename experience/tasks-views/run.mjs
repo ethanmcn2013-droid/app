@@ -188,8 +188,10 @@ const box = async (locator) => {
 async function sharedHeader(page, label, view) {
   const head = page.locator("[data-floor-head]");
   equal(await head.count(), 1, `${label}: one header`);
-  equal(await head.locator("h1").innerText(), "Tasks", `${label}: the title`);
-  ok((await head.getByRole("link", { name: "The Orchard, events" }).count()) === 1, `${label}: the project is named beside the title`);
+  // The heading is for screen readers; the top bar's breadcrumb names the
+  // page and, at its end, the project.
+  equal(await head.locator("h1").textContent(), "Tasks", `${label}: the heading`);
+  ok((await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "The Orchard, events" }).count()) === 1, `${label}: the project is the last crumb`);
   const summary = (await head.locator("p").first().innerText()).replace(/\s+/g, " ").trim();
   ok(/^\d+ done this week · \d+ open/.test(summary), `${label}: the summary line reads "${summary}"`);
   // One create button per screen, and it is the top bar's: none here.
@@ -197,7 +199,9 @@ async function sharedHeader(page, label, view) {
   const views = page.getByRole("navigation", { name: "Task views" });
   equal(await views.getByRole("link").count(), 3, `${label}: Board, List and Calendar`);
   equal((await views.locator('[aria-current="page"]').innerText()).trim().toLowerCase(), view, `${label}: the current view is marked`);
-  ok(await page.getByRole("searchbox", { name: "Find a task" }).count(), `${label}: Find a task`);
+  // Search is the top bar's palette now; the progress sits in the top bar.
+  equal(await page.getByRole("searchbox").count(), 0, `${label}: no search field in the page`);
+  ok(await page.getByRole("progressbar", { name: "Project completion" }).count(), `${label}: the progress`);
   ok(await page.getByRole("button", { name: /^Filter/ }).count(), `${label}: Filter`);
   ok(await page.getByRole("button", { name: "Display options" }).count(), `${label}: Display`);
   ok(await page.getByRole("button", { name: "More actions" }).count(), `${label}: the overflow menu`);
@@ -267,14 +271,11 @@ try {
     const { page, context, errors, label } = await open(browser, { viewport: "wide", theme: "dark", view: "board" });
     const laneOf = (id) => page.evaluate((taskId) => document.querySelector(`[data-board] [data-id="${taskId}"]`)?.closest("[data-lane]")?.getAttribute("data-lane") ?? null, id);
     equal(await page.locator("[data-board] [data-lane]").count(), 5, `${label}: five columns`);
-    // Done starts folded to a rail that counts the finished work, and opens.
+    // Done is a full column like the others, as compact rows.
     const done = page.locator('[data-lane="done"]');
-    ok((await done.getAttribute("data-collapsed")) !== null, `${label}: Done starts as a rail`);
-    ok((await box(done)).width <= 60, `${label}: the rail is slim`);
-    await shot(page, "board-done-rail-wide-dark");
-    await done.getByRole("button", { name: /^Unfold Done/ }).click();
-    ok((await page.locator('[data-lane="done"]').getAttribute("data-collapsed")) === null, `${label}: pressing the rail opens Done`);
-    await shot(page, "board-done-open-wide-dark");
+    equal(await done.getAttribute("data-collapsed"), null, `${label}: Done is not folded`);
+    ok((await done.getAttribute("data-compact-done")) !== null, `${label}: Done shows compact rows`);
+    await shot(page, "board-done-wide-dark");
 
     // Mouse drag between columns.
     const card = page.locator('[data-lane="todo"] [data-tray-body] > [data-id]').first();

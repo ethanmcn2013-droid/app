@@ -8,8 +8,8 @@
  * device is offline, changes are sending, or a wait has been held. "Try
  * again" is the only verb it carries.
  */
-import { useEffect, useRef, useState } from "react";
-import { announce, markFor, statusLine } from "@/lib/connection/connection-model";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { announce, lockupMark, markFor, statusLine, type MarkState } from "@/lib/connection/connection-model";
 import { useConnection } from "@/lib/connection/connection";
 import { StateMark } from "./state-mark";
 import styles from "./connection-status.module.css";
@@ -17,9 +17,46 @@ import styles from "./connection-status.module.css";
 /** Every visible wait listens for this to try again now. */
 export const RETRY_WAIT_EVENT = "signal:retry-wait";
 
+// An in-app dead end (broke, not found) holds the lockup in its form while it is shown.
+let held: MarkState | null = null;
+const holdListeners = new Set<() => void>();
+const subscribeHold = (listener: () => void) => {
+  holdListeners.add(listener);
+  return () => holdListeners.delete(listener);
+};
+const setHeld = (state: MarkState | null) => {
+  held = state;
+  holdListeners.forEach((l) => l());
+};
+
+/** Mounted by an in-app dead end: the sidebar lockup takes its form until it goes. */
+export function HoldLockup({ state }: { state: MarkState }) {
+  useEffect(() => {
+    setHeld(state);
+    return () => setHeld(null);
+  }, [state]);
+  return null;
+}
+
+/**
+ * On a phone the sidebar is away, so while an in-app dead end holds the
+ * lockup the top bar carries it: the ring and dot plus "Signal Studio".
+ */
+export function TopbarLockup() {
+  const hold = useSyncExternalStore(subscribeHold, () => held, () => null);
+  if (!hold) return null;
+  return (
+    <span className={styles.lockup} data-topbar-lockup="">
+      <span className={styles.lockupMark} aria-hidden="true"><LockupMark /></span>
+      Signal Studio
+    </span>
+  );
+}
+
 export function LockupMark() {
   const snap = useConnection();
-  return <StateMark state={markFor(snap)} size="small" />;
+  const hold = useSyncExternalStore(subscribeHold, () => held, () => null);
+  return <StateMark state={lockupMark(markFor(snap), hold)} size="small" />;
 }
 
 function useNow(active: boolean) {

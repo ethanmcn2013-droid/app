@@ -94,7 +94,7 @@ const MODULES = ["notes", "timeline", "signal"];
 // 20 October 2026: its databases and GDPR export/erasure only. No route
 // imports it; /app/home/briefing and /app/signal hold pure redirects.
 // The notes module is the same since 9 December 2026: the Notes database
-// and GDPR export/erasure only, and /app/notes is a redirect to Home.
+// and GDPR export/erasure only, and /app/notes is a redirect to /app.
 const MODULE_ROUTE_SEGMENT = {
   notes: "notes",
   timeline: "timeline",

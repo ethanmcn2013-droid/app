@@ -12,7 +12,7 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { announceProjectRowsChanged } from "@/lib/projects/project-appearance";
-import { useRouter } from "next/navigation";
+import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { useActiveProject } from "@/components/app/active-project-provider";
 import { ShellIcon } from "@/components/shell/shell-icons";
 import { parseProjectId } from "@/lib/projects/project-ref";
@@ -21,7 +21,7 @@ import { createProjectAction } from "@/server/actions/planning";
 import styles from "./projects-first-run.module.css";
 
 export function ProjectsFirstRun() {
-  const router = useRouter();
+  const router = useWaitingRouter();
   const activeProject = useActiveProject();
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);

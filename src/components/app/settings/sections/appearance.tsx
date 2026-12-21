@@ -1,12 +1,8 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore, useTransition, type KeyboardEvent, type ReactNode } from "react";
+import { useRef, useSyncExternalStore, useTransition, type KeyboardEvent, type ReactNode } from "react";
 import { useToast } from "@/components/primitives/toast";
 import { updateUserPreferencesAction } from "@/server/actions/preferences";
-import {
-  setPersonalityPrefsAction,
-} from "@/server/actions/personality";
-import type { PersonalityPrefs } from "@/lib/personality-prefs";
 import {
   applyThemeChoice,
   readThemeChoice,
@@ -16,14 +12,7 @@ import {
 } from "@/lib/theme-mode";
 import type { ThemeMode } from "@/server/db/preferences";
 import { SectionHeader } from "../settings-app";
-import {
-  SettingsGroup,
-  SettingsRow,
-  cx,
-  switchKnobClass,
-  switchTrackClass,
-  ui,
-} from "../settings-ui";
+import { cx } from "../settings-ui";
 
 // Dark, then Light: the app is dark unless you choose otherwise, so the
 // default comes first. The same two choices as the theme button in the
@@ -96,34 +85,10 @@ export function rovingTabIndex(index: number, checkedIndex: number): 0 | -1 {
   return index === stop ? 0 : -1;
 }
 
-const PERSONALITY_TOGGLES: Array<{
-  key: keyof PersonalityPrefs;
-  title: string;
-  description: string;
-}> = [
-  {
-    key: "greeting",
-    title: "Greeting in your inbox",
-    description: "A one-line contextual summary at the top of your inbox. Shows once per session.",
-  },
-  {
-    key: "tips",
-    title: "Tips while you work",
-    description: "Occasional tips about features you may not have found. One per week at most.",
-  },
-  {
-    key: "celebrations",
-    title: "Milestone notes",
-    description: "A note in your inbox when you reach 100, 250, 500 or 1000 completed tasks.",
-  },
-];
-
 export function AppearanceSection({
   initialThemeMode,
-  initialPersonalityPrefs,
 }: {
   initialThemeMode: ThemeMode;
-  initialPersonalityPrefs: PersonalityPrefs;
 }) {
   const { toast } = useToast();
   // What the page is showing is the truth: the sidebar's theme button can
@@ -133,10 +98,6 @@ export function AppearanceSection({
     resolveThemeChoice(initialThemeMode),
   );
   const [pending, startTransition] = useTransition();
-  const [personalityPrefs, setPersonalityPrefs] = useState<PersonalityPrefs>(
-    initialPersonalityPrefs,
-  );
-  const [personalityPending, startPersonalityTransition] = useTransition();
   const radioRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const checkedIndex = OPTIONS.findIndex((o) => o.value === themeMode);
 
@@ -179,28 +140,6 @@ export function AppearanceSection({
     radioRefs.current[target]?.focus();
     handleChange(OPTIONS[target].value);
   }
-
-  function handlePersonalityToggle(key: keyof PersonalityPrefs, next: boolean) {
-    // Optimistic update.
-    setPersonalityPrefs((p) => ({ ...p, [key]: next }));
-    startPersonalityTransition(async () => {
-      try {
-        await setPersonalityPrefsAction({ [key]: next });
-      } catch (e) {
-        setPersonalityPrefs((p) => ({ ...p, [key]: !next }));
-        toast("Could not save preference", {
-          tone: "error",
-          body: (e as Error).message,
-        });
-      }
-    });
-  }
-
-  function handleShowTipsAgain() {
-    window.dispatchEvent(new CustomEvent("tips:reset"));
-    toast("Tips will reappear as you work.", { tone: "success" });
-  }
-
 
   return (
     <div>
@@ -286,57 +225,7 @@ export function AppearanceSection({
         </p>
       </section>
 
-      {/* Personality group */}
-      <SettingsGroup
-        title="How the app speaks to you"
-        description="All three are on by default. Turn any off and the app stays quiet in that area."
-      >
-        {PERSONALITY_TOGGLES.map((t) => (
-          <SettingsRow key={t.key} label={t.title} description={t.description}>
-            <PersonalityToggle
-              checked={personalityPrefs[t.key]}
-              onChange={(next) => handlePersonalityToggle(t.key, next)}
-              disabled={personalityPending}
-              label={t.title}
-            />
-          </SettingsRow>
-        ))}
-        <SettingsRow
-          label="Dismissed tips"
-          description="Bring back the tips you closed. They appear again as you work."
-        >
-          <button type="button" onClick={handleShowTipsAgain} className={ui.button}>
-            Show tips again
-          </button>
-        </SettingsRow>
-      </SettingsGroup>
     </div>
-  );
-}
-
-function PersonalityToggle({
-  checked,
-  onChange,
-  disabled,
-  label,
-}: {
-  checked: boolean;
-  onChange: (next: boolean) => void;
-  disabled?: boolean;
-  label: string;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={switchTrackClass(checked)}
-    >
-      <span className={switchKnobClass(checked)} aria-hidden />
-    </button>
   );
 }
 

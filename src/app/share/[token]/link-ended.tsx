@@ -1,9 +1,13 @@
-import Link from "next/link";
-import { DeadEnd, deadEndButton } from "@/components/system/dead-end";
+import { DeadEnd } from "@/components/system/dead-end";
+import { LinkEndedActions } from "./link-ended-actions";
 
 const DAY = new Intl.DateTimeFormat("en-IE", { day: "numeric", month: "long", timeZone: "Europe/Dublin" });
 
-/** A shared link that has run out: a grey ring with no dot. Nothing of the board is shown. */
+/**
+ * A shared link that has run out: a grey ring with no dot. Nothing of the
+ * board is shown. Ask for a new link copies a message to send; Sign in lights
+ * the ring and flies it home first.
+ */
 export function LinkEnded({ endedAt }: { endedAt: Date }) {
   return (
     <DeadEnd
@@ -12,7 +16,7 @@ export function LinkEnded({ endedAt }: { endedAt: Date }) {
       lead="Whoever shared it can send you a new one."
       safe="Nothing of yours has changed."
       mark="spent"
-      actions={<Link className={deadEndButton} href="/sign-in">Sign in</Link>}
+      actions={<LinkEndedActions />}
       facts={[{ label: "Ended", value: DAY.format(endedAt).replace(" ", "\u00a0") }]}
       footLeft="Shared link"
       footRight="Ended"

@@ -12,8 +12,7 @@ import { resolveConversationRuntimeTarget } from "./runtime-target";
 /*
  * The task comment runtime. Personal chat, project chat and direct messages
  * were removed on 9 December 2026; what is left is the actor lookup, task
- * discussion and the directed-attention reads that task comments and the
- * Inbox use.
+ * discussion and the directed-attention reads that task comments use.
  */
 type ResolveActor = ReturnType<typeof createConversationActorResolver>;
 type TaskDiscussion = ReturnType<typeof createTaskDiscussionService>;

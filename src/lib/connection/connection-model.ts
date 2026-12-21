@@ -152,7 +152,7 @@ export type StatusLine = {
 export function statusLine(s: ConnectionSnapshot, now: number): StatusLine {
   if (!s.online) {
     return s.kept
-      ? { title: "Offline", detail: `${changes(s.kept)} kept here` }
+      ? { title: "Offline", detail: `${changes(s.kept)} kept here until this tab closes` }
       : { title: "Offline", detail: s.savedAt === null ? undefined : `as of ${clock(s.savedAt)}` };
   }
   if (s.sending) return { title: `Sending ${changes(s.sending)}` };
@@ -170,6 +170,14 @@ export function markFor(s: ConnectionSnapshot): MarkState {
   if (s.wait === "stalled") return "stalled";
   if (s.wait === "waiting" || s.wait === "still" || s.sending) return "waiting";
   return "whole";
+}
+
+/**
+ * The sidebar lockup's mark while an in-app dead end holds it: the live
+ * state (offline, waiting, held) outranks the dead end, which outranks whole.
+ */
+export function lockupMark(live: MarkState, held: MarkState | null): MarkState {
+  return live === "whole" && held ? held : live;
 }
 
 /** One sentence for the polite live region; never the same words twice in a row. */

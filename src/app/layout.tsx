@@ -40,7 +40,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: "Signal Studio",
   description:
-    "Notes, tasks, timelines, and the signal that matters in one calm workspace.",
+    "Project management for weddings: tasks, timelines and the wedding tools in one calm workspace.",
   metadataBase: new URL(APP_ORIGIN),
   // No root-level `alternates.canonical`. Next inherits metadata down the
   // tree, so a canonical here resolved to the bare origin on every page
@@ -51,7 +51,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Signal Studio",
     description:
-      "Notes, tasks, timelines, and the signal that matters.",
+      "Project management for weddings: tasks, timelines and the wedding tools.",
     type: "website",
   },
 };

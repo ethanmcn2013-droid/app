@@ -3,7 +3,7 @@
 import { useCallback, useState, useTransition, type ReactNode } from "react";
 import * as ContextMenu from "@radix-ui/react-context-menu";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { useRouter } from "next/navigation";
+import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { buildProjectUrl, withActiveProject, type ProjectDestination } from "@/lib/projects/project-url";
 import type { ProjectId, ProjectRole } from "@/lib/projects/project-ref";
 import { PROJECT_COLOR_CHANGED_EVENT, PROJECT_ROWS_CHANGED_EVENT, PROJECT_COLOR_INDICES, PROJECT_COLOR_NAMES, projectColorToken, type ProjectColorIndex } from "@/lib/projects/project-appearance";
@@ -21,7 +21,7 @@ type Panel = "rename" | "color" | "delete" | null;
 export function ProjectContextMenu({ projectId, projectName, role, colorIndex, archived = false, children }: {
   projectId: ProjectId; projectName: string; role?: ProjectRole; colorIndex?: ProjectColorIndex; archived?: boolean; children: ReactNode;
 }) {
-  const router = useRouter();
+  const router = useWaitingRouter();
   const active = useActiveProject();
   const claims = useUnsavedWorkClaims();
   const { toast } = useToast();

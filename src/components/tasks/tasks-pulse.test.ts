@@ -94,4 +94,6 @@ test("words and the ring", () => {
   assert.equal(dayWords(7), "7 days");
   assert.equal(donePercent({ total: 0, done: 0 }), 0);
   assert.equal(donePercent({ total: 13, done: 5 }), 38);
+  assert.equal(donePercent({ total: 200, done: 199 }), 99);
+  assert.equal(donePercent({ total: 48, done: 48 }), 100);
 });

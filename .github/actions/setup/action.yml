@@ -1,0 +1,41 @@
+name: Set up the App
+description: Node, pnpm and locked dependencies, with the paired Studio checkout when a job's tests compare against it.
+
+inputs:
+  studio:
+    description: Check out and install the reviewed Studio revision at studio-parity.
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v4
+      with:
+        version: 11.9.0
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: pnpm
+    - run: pnpm install --frozen-lockfile
+      shell: bash
+    # The D-022 access-term differential test (venue-access-term.test.ts)
+    # hard-fails in CI without a live studio checkout to compare against. Only
+    # the test jobs ask for it, so lint, typecheck and the build never see a
+    # second repository's sources.
+    - name: Checkout studio for access-term parity
+      if: ${{ inputs.studio == 'true' }}
+      uses: actions/checkout@v4
+      with:
+        repository: ethanmcn2013-droid/studio
+        # Every trigger needs this reviewed compatible fixture runtime.
+        ref: 4ed9be64be4f351c5a3e7aa2b396e92d9be570bf
+        path: studio-parity
+    - name: Install immutable paired Studio dependencies
+      if: ${{ inputs.studio == 'true' }}
+      working-directory: studio-parity
+      run: corepack pnpm install --frozen-lockfile
+      shell: bash
+    - name: Record paired Studio revision
+      if: ${{ inputs.studio == 'true' }}
+      run: git -C studio-parity rev-parse HEAD
+      shell: bash

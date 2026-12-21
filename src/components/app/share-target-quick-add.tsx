@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { addTaskAction } from "@/server/actions/tasks";
 
 /**
@@ -22,7 +22,7 @@ export function ShareTargetQuickAdd({
   url: string;
   text: string;
 }) {
-  const router = useRouter();
+  const router = useWaitingRouter();
   const [pending, startTransition] = useTransition();
 
   // Compose a clean default. Order: prefer title, then text, then url —

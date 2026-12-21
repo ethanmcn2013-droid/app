@@ -1,11 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { useSuiteContext } from "@/components/app/use-suite-context";
 import { chatEnabled } from "@/components/shell/app-shell";
 import { ShellIcon, type ShellIconName } from "@/components/shell/shell-icons";
 import { STUDIO_PALETTE_EVENT } from "@/components/studio-bar/studio-chrome-context";
+import { isPaletteShortcut } from "@/lib/palette-shortcut";
 import {
   HOME_APP_PATH,
   MY_WORK_APP_PATH,
@@ -88,14 +90,6 @@ const DESTINATIONS: readonly SuiteDestination[] = Object.freeze([
     icon: "analytics",
   },
   {
-    id: "inbox",
-    name: "Inbox",
-    promise: "What is waiting for you.",
-    searchTerms: "inbox notifications mentions updates waiting assigned",
-    path: "/app/inbox",
-    icon: "inbox",
-  },
-  {
     id: "my-tasks",
     name: "My tasks",
     promise: "The tasks that are yours.",
@@ -141,7 +135,7 @@ function matches(destination: SuiteDestination, query: string): boolean {
  */
 export function SuiteCommandRoot() {
   const pathname = usePathname() ?? "";
-  const router = useRouter();
+  const router = useWaitingRouter();
   const suiteContext = useSuiteContext();
   const activeProduct = suiteSurfaceFromAppPath(pathname);
   // Home has no product runtime of its own, so the suite switcher owns
@@ -204,11 +198,8 @@ export function SuiteCommandRoot() {
     const onPalette = () => openCommand();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return;
-      if (
-        (event.metaKey || event.ctrlKey) &&
-        !event.shiftKey &&
-        event.key.toLowerCase() === "k"
-      ) {
+      // Cmd or Ctrl K, and Ctrl Space on every platform (palette-shortcut.ts).
+      if (isPaletteShortcut(event)) {
         event.preventDefault();
         if (open) close();
         else openCommand();

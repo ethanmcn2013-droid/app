@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { matchQuestions } from "@/lib/projects/project-analytics-match";
 import type { Question } from "@/lib/projects/project-analytics-questions";
 import styles from "./analytics.module.css";
@@ -31,7 +31,7 @@ export function AskBox({
   helper?: string;
   autoFocus?: boolean;
 }) {
-  const router = useRouter();
+  const router = useWaitingRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState("");
   const [picked, setPicked] = useState(0);

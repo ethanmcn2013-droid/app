@@ -145,9 +145,20 @@ function Page() {
 }
 
 createRoot(document.getElementById("root")!).render(
+  <>
+    {/* The shell's top bar, reduced to what Tasks fills: the breadcrumb's
+        page slot and the actions slot (src/components/shell/topbar-slots.tsx). */}
+    <header className="fixture-topbar">
+      <nav className="fixture-crumbs" aria-label="Breadcrumb">
+        <span aria-current="page">Tasks</span>
+        <span className="fixture-slot" data-topbar-slot="crumb" />
+      </nav>
+      <div className="fixture-slot" data-topbar-slot="actions" />
+    </header>
   <div className="fixture-shell">
     <main className="fixture-page">
       <Page />
     </main>
-  </div>,
+  </div>
+  </>,
 );
