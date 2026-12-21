@@ -78,12 +78,13 @@ ok("summary: Download PDF goes through the print route", Boolean(pdf && pdf.star
 
 // Two: reopen from the Completed group in Projects.
 await p.goto(base + "/app/project", { waitUntil: "networkidle" });
-await p.waitForSelector("[data-completed-group]", { timeout: 20000 }).catch(() => {});
+await p.waitForSelector("[data-completed-group] [data-completed-project]", { timeout: 20000 }).catch(() => {});
 ok("projects: a Completed group holds the project", (await p.locator("[data-completed-group] [data-completed-project]").count()) === 1);
 await shot("projects-completed-desktop.png");
 await p.locator("[data-act='reopen-from-group']").click();
-await p.waitForSelector("[data-completed-group]", { state: "detached", timeout: 20000 }).catch(() => {});
-ok("projects: reopen takes it out of Completed", (await p.locator("[data-completed-group]").count()) === 0);
+await p.waitForSelector("[data-completed-group][data-completed-empty]", { timeout: 20000 }).catch(() => {});
+ok("projects: reopen takes it out of Completed", (await p.locator("[data-completed-project]").count()) === 0);
+ok("projects: the empty Completed group says how a project gets there", /Complete project/.test(await p.locator("[data-completed-empty]").innerText().catch(() => "")));
 
 // Three: complete again from the board.
 await board();
