@@ -388,7 +388,8 @@ export function BoardView({ onCompose }: { onCompose: (columnKey: string, anchor
       <div className={styles.projectProgress}>
         <span>{surface.pulse.done} of {surface.pulse.total} done</span>
         <div className={styles.progressTrack} role="progressbar" aria-label="Project completion" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-valuetext={`${percent}% complete, ${surface.pulse.done} of ${surface.pulse.total} tasks done`}>
-          <span style={{ width: `${percent}%` }} />
+          {/* The last-task burst leaves from the filled end (finished-bar.tsx). */}
+          <span style={{ width: `${percent}%` }} data-confetti-origin="end" />
         </div>
         <strong>{percent}%</strong>
       </div>
