@@ -9,13 +9,17 @@
  *   300-1100   one indigo dot rises from each done card (sampled, at most 120)
  *              and travels to the centre
  *   1100-1400  the dots meet and become the mark's single dot; the ring closes
+ *   1300       at the dot's overshoot the mark releases the confetti: rings
+ *              and dots only, in the theme's indigo and ink (confetti-model.ts)
  *
- * Act two, the record (1400 ms)
+ * Act two, the record (1400 ms, words from 1560)
  *   the headline rises, then the line under it, then the metrics count up
- *   once, then the two actions. Focus moves to the headline; Escape exits.
+ *   once, then the two actions, with the confetti falling behind the words.
+ *   Focus moves to the headline; Escape exits. Any key fades the confetti.
  *
- * Every number comes from the frozen completion record. No confetti, no
- * glow, no loop, no sound.
+ * Every number comes from the frozen completion record. No glow, no loop,
+ * no sound. Reduced motion shows a still scatter of rings and dots instead.
+ * `?confetti=drift|corners|off` plays the variants for review.
  */
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -24,9 +28,15 @@ import { EASE, MomentClock, TRAVEL } from "@/components/moments/completion-momen
 import { nameForSentence } from "@/components/moments/completion-moment-model";
 import { longDate, metricTiles, type CompletionMetrics } from "@/lib/projects/completion-metrics";
 import { gatherOrigins } from "./gather-model";
+import { playConfetti, type ConfettiHandle } from "./confetti";
+import { variantFrom } from "./confetti-model";
 import styles from "./finale.module.css";
 
 const RING = 2 * Math.PI * 34;
+/** Act two's words wait this long after the ring closes, so the release reads first. */
+const WORDS_AFTER_MS = 820;
+/** When each block of the record arrives after the headline: the line, the four figures together, the date, the buttons. */
+const REVEAL_MS = [0, 90, 300, 300, 300, 300, 440, 780];
 
 export function finaleHeadline(m: Pick<CompletionMetrics, "contextType" | "projectName">): string {
   const name = m.contextType === "wedding" ? nameForSentence(m.projectName) : null;
@@ -58,18 +68,19 @@ function doneOrigins(total: number) {
 }
 
 function useCount(target: number, run: boolean, clock: MomentClock, delay: number) {
-  const [n, setN] = useState(0);
+  const [n, setN] = useState(clock.instant || target <= 9 ? target : Math.round(target / 2));
   useEffect(() => {
     if (!run) return;
     if (clock.instant) { const raf = requestAnimationFrame(() => setN(target)); return () => cancelAnimationFrame(raf); }
     let raf = 0;
     const start = performance.now() + delay * clock.k;
-    const dur = 560 * clock.k;
+    const dur = 500 * clock.k;
     const tick = (t: number) => {
       if (clock.rush) { setN(target); return; }
       const x = Math.min(1, Math.max(0, (t - start) / dur));
       const eased = 1 - Math.pow(1 - x, 3);
-      setN(Math.round(target * eased));
+      // A small number is not counted up: it would read "0 milestone reached" on the way.
+      setN(target <= 9 ? target : Math.max(1, Math.round(target * (0.5 + 0.5 * eased))));
       if (x < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -104,6 +115,7 @@ export function FinaleOverlay({
   const ring = useRef<SVGCircleElement | null>(null);
   const dot = useRef<SVGCircleElement | null>(null);
   const headline = useRef<HTMLHeadingElement | null>(null);
+  const confetti = useRef<ConfettiHandle | null>(null);
   const [act, setAct] = useState<1 | 2>(1);
   const tiles = metricTiles(metrics);
   const title = finaleHeadline(metrics);
@@ -116,6 +128,7 @@ export function FinaleOverlay({
         if (["Tab", "Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
       }
       clock.land();
+      confetti.current?.land();
     };
     const opts = { capture: true } as const;
     window.addEventListener("keydown", land, opts);
@@ -184,15 +197,27 @@ export function FinaleOverlay({
       play(veil, [{ opacity: 0.84 }, { opacity: 1 }], 300);
       play(dot.current, [{ transform: "scale(0.4)", opacity: 0 }, { transform: "scale(1.12)", opacity: 1, offset: 0.7 }, { transform: "scale(1)", opacity: 1 }], 300);
       play(ring.current, [{ strokeDashoffset: RING }, { strokeDashoffset: 0 }], 300, 0, TRAVEL);
-      await clock.beat(300);
+      // 1300: at the dot's overshoot, the mark releases the confetti. A skip
+      // before this point skips it; reduced motion gets the still scatter.
+      await clock.beat(200);
+      if (!alive) return;
+      const variant = variantFrom(window.location.search);
+      if (variant !== "off" && !clock.rush) {
+        const still = clock.instant;
+        // The words are laid out (hidden) from the first frame, so their boxes are known now.
+                const quiet = [...host.querySelectorAll("[data-record] h1, [data-record] p, [data-record] li, [data-record] a, [data-record] button")];
+        confetti.current = playConfetti({ kind: variant, origin: { x: cx, y: cy }, layer: field, still, quiet, mark: ring.current?.closest("svg") });
+      }
+      await clock.beat(100);
       if (!alive) return;
       dots.forEach((d) => d.remove());
       // Act two: the record.
       setAct(2);
-      await clock.beat(1400);
+      // Skip stays live until the last block of the record has arrived.
+      await clock.beat(WORDS_AFTER_MS + 780 + 360 + 100);
       if (alive) clock.stop();
     })();
-    return () => { alive = false; clock.stop(); };
+    return () => { alive = false; clock.stop(); confetti.current?.stop(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- plays once, from the record it opened with
   }, [clock]);
 
@@ -202,7 +227,7 @@ export function FinaleOverlay({
     const blocks = [...root.current.querySelectorAll("[data-reveal]")];
     blocks.forEach((el, i) => {
       clock.track(el.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], {
-        duration: clock.d(360), delay: clock.instant ? 0 : Math.min(i * 80, 640) * clock.k, easing: EASE, fill: "backwards",
+        duration: clock.d(360), delay: clock.instant ? 0 : (WORDS_AFTER_MS + (REVEAL_MS[i] ?? 780)) * clock.k, easing: EASE, fill: "backwards",
       }));
     });
     headline.current?.focus({ preventScroll: true });
@@ -224,7 +249,7 @@ export function FinaleOverlay({
           <h1 ref={headline} id="finale-headline" className={styles.headline} tabIndex={-1} data-reveal="">{title}</h1>
           <p className={styles.lead} data-reveal="">Every detail. Every decision. Every step.</p>
           <ul className={styles.metrics} aria-label="What you finished">
-            {tiles.map((t, i) => <Metric key={t.key} value={t.value} label={t.label} run={act === 2} clock={clock} delay={160 + i * 80} />)}
+            {tiles.map((t, i) => <Metric key={t.key} value={t.value} label={t.label} run={act === 2} clock={clock} delay={WORDS_AFTER_MS + 340} />)}
           </ul>
           <p className={styles.date} data-reveal="">Completed on {longDate(metrics.completedAt)}</p>
           <div className={styles.actions} data-reveal="">

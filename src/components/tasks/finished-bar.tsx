@@ -9,17 +9,40 @@
  *
  * It replaces the old "archive a finished project" dialog: completion, not
  * archive, is now the offer for a finished project.
+ *
+ * When the last task is done here, in this visit, a small burst of rings and
+ * dots lifts out of the tick that was pressed (or out of an element marked
+ * data-confetti-origin, such as the end of a header progress bar). It never
+ * plays on arrival at a finished board, under reduced motion, or with
+ * ?burst=off. Everyone on the board gets it; only owners get the finale.
  */
 
 import { useEffect, useMemo, useRef } from "react";
 import { completionEligibility } from "@/lib/projects/completion-eligibility";
-import { EASE, prefersReduced } from "@/components/moments/completion-moment";
+import { EASE, MomentClock, prefersReduced, recentTickRect, trackTickOrigin } from "@/components/moments/completion-moment";
+import { playConfetti } from "@/components/finale/confetti";
+import { burstFrom, type Origin } from "@/components/finale/confetti-model";
 import { useSurface } from "./surface";
 import { Button } from "./ui";
 import styles from "./finished-bar.module.css";
 
 /** The header's mark closes first; the bar follows inside the 900 ms budget. */
 const BAR_DELAY_MS = 540;
+
+/** Where the last-task burst starts: an opted-in origin on screen (the board's progress bar), then the tick just pressed, then the bar. */
+function burstOrigin(bar: HTMLElement | null): Origin | null {
+  const centre = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+  // data-confetti-origin="end" starts from the right end, such as a progress bar's filled end.
+  const el = document.querySelector<HTMLElement>("[data-confetti-origin]");
+  const marked = el?.getBoundingClientRect();
+  if (el && marked && marked.width + marked.height > 0 && marked.bottom > 0 && marked.top < window.innerHeight) {
+    return el.dataset.confettiOrigin === "end" ? { x: marked.right, y: marked.top + marked.height / 2 } : centre(marked);
+  }
+  const tick = recentTickRect(2000);
+  if (tick) return centre(tick);
+  const box = bar?.getBoundingClientRect();
+  return box && box.width > 0 ? { x: box.left + 40, y: box.top + box.height / 2 } : null;
+}
 
 export function useProjectEligibility() {
   const surface = useSurface();
@@ -50,12 +73,49 @@ export function FinishedBar({
   const ref = useRef<HTMLDivElement | null>(null);
   const shown = eligibility.eligible && !surface.readOnly;
   const canComplete = shown && surface.canManage && Boolean(onComplete);
+  // null until the first render: arriving at a finished board is not an event. It follows the
+  // tasks alone, so reopening a project (which only lifts read-only) is not one either.
+  const wasEligible = useRef<boolean | null>(null);
+
+  useEffect(() => trackTickOrigin(), []);
+
+  useEffect(() => {
+    const earned = wasEligible.current === false && eligibility.eligible && !surface.readOnly;
+    wasEligible.current = eligibility.eligible;
+    if (!earned || prefersReduced() || !burstFrom(window.location.search)) return;
+    const origin = burstOrigin(ref.current);
+    if (!origin) return;
+    const burst = playConfetti({ kind: "burst", origin });
+    const land = (e: Event) => {
+      if (e instanceof KeyboardEvent && ["Tab", "Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
+      burst.land();
+    };
+    const opts = { capture: true, passive: true } as const;
+    // The press that finished the last task is still bubbling; listen from the next frame.
+    const raf = requestAnimationFrame(() => {
+      window.addEventListener("keydown", land, opts);
+      window.addEventListener("pointerdown", land, opts);
+    });
+    void burst.done.then(() => {
+      window.removeEventListener("keydown", land, opts);
+      window.removeEventListener("pointerdown", land, opts);
+    });
+    return () => {
+      cancelAnimationFrame(raf);
+      // The canvas goes with the bar: it never outlives the board or plays twice.
+      burst.stop();
+      window.removeEventListener("keydown", land, opts);
+      window.removeEventListener("pointerdown", land, opts);
+    };
+  }, [eligibility.eligible, surface.readOnly]);
 
   useEffect(() => {
     if (!shown || !ref.current || prefersReduced()) return;
+    // ?slow=N, as the moment clock reads it, so a film keeps the bar in time.
+    const k = new MomentClock().k;
     const animation = ref.current.animate(
       [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }],
-      { duration: 360, delay: BAR_DELAY_MS, easing: EASE, fill: "backwards" },
+      { duration: 360 * k, delay: BAR_DELAY_MS * k, easing: EASE, fill: "backwards" },
     );
     const land = (e: Event) => {
       if (e instanceof KeyboardEvent && ["Tab", "Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
