@@ -26,6 +26,20 @@ export type SavedPlan = Readonly<{
   rules: readonly SeatRule[];
 }>;
 
+/**
+ * The plan as the server holds it (21 Dec 2026): its revision, and the
+ * member who made the latest save. Every save names the revision it was
+ * made from; a save from an older revision is refused and answered with
+ * this, so two partners editing at once never lose a change in silence.
+ */
+export type SeatingState = Readonly<{ plan: SavedPlan; revision: number; by: string | null }>;
+
+/** A seating save: the new revision, or refused as stale with the latest plan. */
+export type SeatingSaveResult =
+  | Readonly<{ ok: true; value: { revision: number } }>
+  | Readonly<{ ok: false; reason: "stale"; message: string; latest: SeatingState }>
+  | Readonly<{ ok: false; reason: "preview" | "unavailable" | "invalid" | "not-found" | "limit"; message: string }>;
+
 export const TABLES_MAX = 80;
 export const TABLE_NAME_MAX = 40;
 export const RULES_MAX = 300;

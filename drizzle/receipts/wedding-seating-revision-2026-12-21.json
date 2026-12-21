@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "tasks-migration-receipt/1",
+  "id": "wedding-seating-revision-2026-12-21",
+  "reviewedBy": "Implementation self-check; independent revision-bound review required before release.",
+  "authorizedBy": "Founder-approved seating stale-save fix, 21 December 2026: reuse the revision pattern, refuse a stale save on the server. Migration file only, run against local databases only.",
+  "authorizationSource": "Delegated fix/seating-stale-save build; no production apply.",
+  "migrations": [
+    {
+      "id": "0051_wedding_seating_revision",
+      "sha256": "e1281eb296609b12edaf65449dc07f6694e90ff68d6895e7b05d003bdbcfb25c",
+      "reviewedAt": "2026-12-21T00:00:00.000Z",
+      "risk": "low (additive ADD COLUMN on wedding_settings: seating_revision integer NOT NULL DEFAULT 0, seating_by nullable text). No existing column, index or row changes; no backfill. Every existing row reads revision 0, which the first save after deploy claims.",
+      "rollbackPlan": "ALTER TABLE wedding_settings DROP COLUMN seating_by; ALTER TABLE wedding_settings DROP COLUMN seating_revision (SQLite 3.35+). Only the seating save and read use the columns; code from before this change ignores them.",
+      "postconditions": [
+        "seating_revision exists on wedding_settings, NOT NULL with default 0",
+        "seating_by exists on wedding_settings and is nullable",
+        "no existing wedding_settings row was modified beyond the column default",
+        "integrity check passes",
+        "foreign keys remain clean"
+      ],
+      "proofs": [
+        {
+          "id": "seating-revision-column",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_table_info('wedding_settings') WHERE name = 'seating_revision' AND \"notnull\" = 1 AND dflt_value = '0'",
+          "expected": 1
+        },
+        {
+          "id": "seating-by-column",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_table_info('wedding_settings') WHERE name = 'seating_by' AND \"notnull\" = 0",
+          "expected": 1
+        },
+        {
+          "id": "integrity",
+          "sql": "SELECT integrity_check AS value FROM pragma_integrity_check",
+          "expected": "ok"
+        },
+        {
+          "id": "foreign-keys",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_foreign_key_check",
+          "expected": 0
+        }
+      ]
+    }
+  ]
+}
