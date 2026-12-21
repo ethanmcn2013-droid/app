@@ -561,6 +561,25 @@
   box-shadow: 0 0 0 2px var(--v3-border-strong);
 }
 
+/* Fitts: the priority mark is 14px and the faces 22px, both under the
+   24px minimum target (WCAG 2.2, 2.5.8). An invisible square of at least
+   24px centred on each takes the click without changing how they look. */
+.metaButton:not(:disabled),
+.metaFaces:not(:disabled) {
+  position: relative;
+}
+
+.metaButton:not(:disabled)::before,
+.metaFaces:not(:disabled)::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 24px);
+  height: max(100%, 24px);
+  transform: translate(-50%, -50%);
+}
+
 .cardMenu {
   position: absolute;
   top: 6px;
@@ -625,6 +644,20 @@
   pointer-events: none;
   box-shadow: 0 0 0 1px var(--v3-border-strong), var(--v3-shadow-pop);
   will-change: transform;
+}
+
+/* Board feel (feel.ts): with a feel in force the ghost starts with the
+   card's own resting shadow and deepens over the lift; at rest on landing
+   it gives the shadow back. Baseline keeps the shadow it always had. */
+:global(html[data-feel]) .dragGhost,
+:global(html[data-feel]) .flightGhost {
+  box-shadow: 0 0 0 1px var(--v3-border), var(--v3-shadow-1);
+  transition: box-shadow var(--feel-lift-ms, 0ms) var(--v3-ease);
+}
+
+:global(html[data-feel]) .dragGhost[data-up],
+:global(html[data-feel]) .flightGhost[data-up] {
+  box-shadow: 0 0 0 1px var(--v3-border-strong), var(--feel-shadow-up);
 }
 
 .dragGhost {
@@ -1393,4 +1426,116 @@
 :global(html) .boardHost .lane.laneLifted,
 :global(html) .boardHost .collapsed.laneLifted {
   box-shadow: 0 0 0 1px var(--v3-border-strong), var(--v3-shadow-pop);
+}
+
+/* ── Board feel exploration (feel.ts; development only) ───────────── */
+/* The lifted shadow per feel: A barely leaves the board, B is the pop
+   token softened, C is the token itself. */
+:global(html[data-feel="c"]) {
+  --feel-shadow-up: var(--v3-shadow-pop), 0 18px 40px -12px color-mix(in srgb, var(--v3-text) 22%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Press: the card gives a little at once, and comes back on the settle
+     curve if the hand lets go without carrying it. */
+  :global(html[data-feel]) .card {
+    transition:
+      box-shadow 140ms var(--v3-ease),
+      background-color 140ms var(--v3-ease),
+      opacity 140ms var(--v3-ease),
+      transform 200ms var(--feel-settle-ease, var(--v3-ease));
+  }
+  :global(html[data-feel]) .card[data-pressed] {
+    transform: scale(var(--feel-press, 1));
+    transition:
+      box-shadow 140ms var(--v3-ease),
+      background-color 140ms var(--v3-ease),
+      opacity 140ms var(--v3-ease),
+      transform var(--feel-press-ms, 80ms) cubic-bezier(0.3, 0.7, 0.4, 1);
+  }
+  /* The composer opens out of the "Add a task" row below it: revealed
+     from its bottom edge up, so it reads as that row growing, not as a
+     box arriving. Occasional, so it may take 180ms. */
+  :global(html[data-feel="c"]) .composer {
+    animation: feelComposer 180ms var(--v3-ease);
+  }
+
+  :global(html[data-feel]) .boardHost[data-dragging] .card:hover {
+    transform: none;
+  }
+
+  /* A finished task takes its tick where it stands before it goes. */
+  .flightGhost[data-completing] {
+    animation: feelCompleting 150ms var(--v3-ease) both;
+  }
+
+  /* A card that changed column: its status glyph answers the new status. */
+  :global(html[data-feel="c"]) .card[data-landed] [data-act="tick"] svg {
+    animation: feelGlyph 280ms var(--feel-settle-ease, var(--v3-ease));
+  }
+  :global(html[data-feel="c"]) .card[data-landed] {
+    animation: feelWash 720ms var(--v3-ease);
+  }
+
+  /* Done: the row it lands as takes a brief success wash, and its tick
+     answers once more. Quiet for A, a touch warmer for B and C. */
+  :global(html[data-feel]) [data-just-done],
+  :global(html[data-feel]) .doneRow[data-landed] {
+    animation: feelDone 900ms var(--v3-ease);
+  }
+  :global(html[data-feel="c"]) [data-just-done] [data-act="tick"] svg,
+  :global(html[data-feel="c"]) .doneRow[data-landed] [data-act="tick"] svg {
+    animation: feelGlyph 300ms var(--feel-settle-ease, var(--v3-ease));
+  }
+}
+
+@keyframes feelGlyph {
+  0% {
+    transform: scale(0.72);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes feelWash {
+  0%,
+  25% {
+    background-color: var(--v3-accent-soft);
+  }
+  100% {
+    background-color: var(--v3-surface);
+  }
+}
+
+@keyframes feelDone {
+  0%,
+  20% {
+    background-color: var(--v3-success-soft);
+  }
+  100% {
+    background-color: var(--feel-done-rest, transparent);
+  }
+}
+
+.card {
+  --feel-done-rest: var(--v3-surface);
+}
+
+@keyframes feelComposer {
+  from {
+    /* -4px keeps the accent ring and shadow inside the clip throughout. */
+    clip-path: inset(70% -4px -4px -4px round 12px);
+    transform: translateY(6px);
+  }
+  to {
+    clip-path: inset(-4px round 12px);
+    transform: none;
+  }
+}
+
+@keyframes feelCompleting {
+  to {
+    background-color: color-mix(in srgb, var(--v3-success) 9%, var(--v3-surface));
+  }
 }

@@ -15,7 +15,7 @@
  * the public hooks the browser tests rely on; keep them.
  */
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useLabStore } from "@/components/hybrid/store";
 import { useCalendarFrame } from "@/components/app/room/room-brief-context";
 import { useRoomTools } from "@/components/app/room/room-tools-context";
@@ -32,7 +32,8 @@ import { Highlight, describeTask, labelsOf, usePeople, useTaskNumberOf } from ".
 import { useTasksPlace } from "./use-tasks-place";
 import { useTasksFlight } from "./use-tasks-flight";
 import { useBoardLadder } from "./board-ladder";
-import { useBoardDrag, type DropTarget } from "./use-board-drag";
+import { useBoardDrag, type DropLift, type DropTarget } from "./use-board-drag";
+import { initFeel } from "./feel";
 import { glideColumns, useColumnDrag, type ColumnDropBoxes } from "./use-column-drag";
 import { useCollapsedLanes, useDoneMode, useTaskNumbers } from "./display-prefs";
 import { AddColumnButton, ColumnMenu } from "./column-menu";
@@ -77,6 +78,18 @@ const SHIPPED_DESCRIPTIONS = new Set([
   "Finished work stays visible.",
 ]);
 
+/* A card's time words cost several date conversions. They only change when
+   the task or the calendar frame does, so they are kept per task object and
+   the board stops recomputing 48 of them on every drop. */
+const timeKept = new WeakMap<LabTask, { done: boolean; frame: unknown; fact: TimeFact }>();
+function timeFor(task: LabTask, done: boolean, frame: Parameters<typeof timeOf>[2]): TimeFact {
+  const hit = timeKept.get(task);
+  if (hit && hit.done === done && hit.frame === frame) return hit.fact;
+  const fact = timeOf(task, done, frame);
+  timeKept.set(task, { done, frame, fact });
+  return fact;
+}
+
 function laneNote(column: BoardColumn): string {
   const own = column.description?.trim();
   if (own && !SHIPPED_DESCRIPTIONS.has(own)) return own.replace(/\.$/, "");
@@ -88,6 +101,10 @@ export function BoardView({ onCompose }: { onCompose: (columnKey: string, anchor
   const store = useLabStore();
   const tools = useRoomTools();
   const calendar = useCalendarFrame();
+  /* The board's feel (feel.ts). No user-facing switch. */
+  useEffect(() => {
+    initFeel();
+  }, []);
   const { taskId: openId } = useTaskPanel();
   const [fit] = useFitColumns();
   const [showNotes] = useShowStatusDescriptions();
@@ -104,7 +121,7 @@ export function BoardView({ onCompose }: { onCompose: (columnKey: string, anchor
   const [expandedDone, setExpandedDone] = useState(false);
   const [lifted, setLifted] = useState<string | null>(null);
   const columnActions = useColumnActions();
-  const dropFrom = useRef<DOMRect | null>(null);
+  const dropFrom = useRef<{ box: DOMRect; lift?: DropLift } | null>(null);
   /** Where each column was seen at a column drop or a keyboard move, so the
    *  new order glides in from there (glideColumns). */
   const columnGlide = useRef<ColumnDropBoxes | null>(null);
@@ -136,9 +153,9 @@ export function BoardView({ onCompose }: { onCompose: (columnKey: string, anchor
     setMotion({
       capture: place.capture,
       arm: (id) => {
-        const from = dropFrom.current ?? undefined;
+        const from = dropFrom.current;
         dropFrom.current = null;
-        flight.arm(id, from);
+        flight.arm(id, from?.box, from?.lift);
       },
       focus: (id) => {
         place.wantFocus(id);
@@ -242,11 +259,11 @@ export function BoardView({ onCompose }: { onCompose: (columnKey: string, anchor
       setLifted(id);
       surface.undo.hold();
     },
-    onDrop: (id, target: DropTarget, ghost) => {
+    onDrop: (id, target: DropTarget, ghost, lift) => {
       setLifted(null);
       surface.undo.release();
       const index = fullIndexFor(id, target);
-      dropFrom.current = ghost;
+      dropFrom.current = { box: ghost, lift };
       surface.move(id, target.lane, index);
     },
     onCancel: () => {
@@ -254,6 +271,37 @@ export function BoardView({ onCompose }: { onCompose: (columnKey: string, anchor
       surface.undo.release();
     },
   });
+
+  /* What a card can do, as one object that never changes identity. Each
+     method reads the latest board state at the moment it is called, so a
+     card's props only change when something about that card changes, and a
+     drop or a tick re-renders the cards it touched instead of all of them. */
+  const latest = { surface, store, drag, ordered, setFocusId };
+  const live = useRef(latest);
+  useLayoutEffect(() => {
+    live.current = latest;
+  });
+  const acts = useMemo<CardActs>(
+    () => ({
+      pointerDown: (event, id) => live.current.drag.onPointerDown(event, id),
+      justDragged: () => live.current.drag.justDragged(),
+      focus: (id, board) => {
+        if (board) live.current.setFocusId(id);
+        live.current.surface.setFocusedId(id);
+      },
+      open: (event, id) => {
+        const { surface: s, store: st, ordered: order } = live.current;
+        if (event.shiftKey && !s.readOnly) st.toggleSelected(id, order, true);
+        else if ((event.metaKey || event.ctrlKey) && !s.readOnly) st.toggleSelected(id);
+        else st.openTask(id);
+      },
+      menu: (id, x, y) => live.current.surface.openMenu(id, x, y),
+      complete: (id) => live.current.surface.complete(id),
+      rename: (id) => live.current.surface.setRenaming(id),
+      pick: (kind, id, anchor) => live.current.surface.openPicker(kind, [id], anchor),
+    }),
+    [],
+  );
 
   /** A drop index among visible cards, turned into one among all cards in the lane. */
   const fullIndexFor = (id: string, target: DropTarget): number => {
@@ -569,13 +617,13 @@ export function BoardView({ onCompose }: { onCompose: (columnKey: string, anchor
                 <div data-drop-layer="" className={styles.dropLayer} aria-hidden="true" />
                 {shown.map((task) =>
                   compactDone ? (
-                    <DoneRow key={task.id} task={task} stop={task.id === stopId} onPointerDown={(e) => drag.onPointerDown(e, task.id)} justDragged={drag.justDragged} />
+                    <DoneRow key={task.id} task={task} stop={task.id === stopId} selected={store.selectedIds.includes(task.id)} readOnly={surface.readOnly} acts={acts} />
                   ) : (
                     <TaskCard
                       key={task.id}
                       task={task}
                       column={column}
-                      time={timeOf(task, column.isDone, calendar)}
+                      time={timeFor(task, column.isDone, calendar)}
                       stop={task.id === stopId}
                       open={openId === task.id}
                       selected={store.selectedIds.includes(task.id)}
@@ -584,13 +632,12 @@ export function BoardView({ onCompose }: { onCompose: (columnKey: string, anchor
                       lifted={lifted === task.id}
                       number={numbersPref === "on" ? numberOf(task.id) : null}
                       people={people(task.assigneeIds)}
-                      ordered={ordered}
-                      onPointerDown={(e) => drag.onPointerDown(e, task.id)}
-                      justDragged={drag.justDragged}
-                      onFocus={() => {
-                        setFocusId(task.id);
-                        surface.setFocusedId(task.id);
-                      }}
+                      readOnly={surface.readOnly}
+                      renaming={surface.renaming === task.id}
+                      stuck={surface.stuckDays.get(task.id) ?? null}
+                      menuOpen={surface.menu?.id === task.id}
+                      density={tools.density}
+                      acts={acts}
                     />
                   ),
                 )}
@@ -651,23 +698,29 @@ export function BoardView({ onCompose }: { onCompose: (columnKey: string, anchor
 
 /* ── Card ─────────────────────────────────────────────────────────── */
 
-function TaskCard({
-  task,
-  column,
-  time,
-  stop,
-  open,
-  selected,
-  carried,
-  placed,
-  lifted,
-  number,
-  people,
-  ordered,
-  onPointerDown,
-  justDragged,
-  onFocus,
-}: {
+type CardActs = {
+  pointerDown: (event: React.PointerEvent<HTMLElement>, id: string) => void;
+  justDragged: () => boolean;
+  /** `board` also moves the board's own roving focus (cards, not Done rows). */
+  focus: (id: string, board: boolean) => void;
+  open: (event: React.MouseEvent, id: string) => void;
+  menu: (id: string, x: number, y: number) => void;
+  complete: (id: string) => void;
+  rename: (id: string) => void;
+  pick: (kind: "due" | "priority" | "assignee", id: string, anchor: HTMLElement) => void;
+};
+
+/** Same values one level down: for the small objects the board rebuilds on
+    every render (a card's time, its column, its people). */
+function alike(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  const ka = Object.keys(a);
+  if (ka.length !== Object.keys(b).length) return false;
+  return ka.every((key) => Object.is((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]));
+}
+
+type TaskCardProps = {
   task: LabTask;
   column: BoardColumn;
   time: TimeFact;
@@ -679,18 +732,41 @@ function TaskCard({
   lifted: boolean;
   number: string | null;
   people: ReturnType<ReturnType<typeof usePeople>>;
-  ordered: string[];
-  onPointerDown: (event: React.PointerEvent<HTMLElement>) => void;
-  justDragged: () => boolean;
-  onFocus: () => void;
-}) {
-  const surface = useSurface();
-  const store = useLabStore();
-  const { density } = useRoomTools();
+  readOnly: boolean;
+  renaming: boolean;
+  stuck: number | null;
+  menuOpen: boolean;
+  density: string;
+  acts: CardActs;
+};
+
+const sameCard = (a: TaskCardProps, b: TaskCardProps) =>
+  (Object.keys(a) as Array<keyof TaskCardProps>).every((key) =>
+    key === "time" || key === "column" || key === "people" || key === "task" ? alike(a[key], b[key]) : Object.is(a[key], b[key]),
+  );
+
+const TaskCard = memo(function TaskCard({
+  task,
+  column,
+  time,
+  stop,
+  open,
+  selected,
+  carried,
+  placed,
+  lifted,
+  number,
+  people,
+  readOnly,
+  renaming,
+  stuck: stuckDays,
+  menuOpen,
+  density,
+  acts,
+}: TaskCardProps) {
   const done = task.completed || column.isDone;
   const labels = labelsOf(task);
-  const renaming = surface.renaming === task.id;
-  const stuck = done ? null : surface.stuckDays.get(task.id) ?? null;
+  const stuck = done ? null : stuckDays;
   const stuckSaid = stuck === null ? "" : `. No change in ${dayWords(stuck)}`;
   const subtaskDone = task.subtasks.filter((s) => s.completed).length;
   const showPriority = !done && (task.priority === "high" || task.priority === "urgent");
@@ -711,26 +787,18 @@ function TaskCard({
       tabIndex={stop ? 0 : -1}
       aria-label={task.title}
       aria-describedby={`card-d-${task.id}`}
-      aria-roledescription={surface.readOnly ? undefined : "movable task"}
+      aria-roledescription={readOnly ? undefined : "movable task"}
       aria-keyshortcuts="Enter Space"
-      onFocus={onFocus}
-      onPointerDown={onPointerDown}
+      onFocus={() => acts.focus(task.id, true)}
+      onPointerDown={(event) => acts.pointerDown(event, task.id)}
       onClick={(event) => {
-        if (justDragged() || renaming) return;
+        if (acts.justDragged() || renaming) return;
         if ((event.target as HTMLElement).closest("[data-act]")) return;
-        if (event.shiftKey && !surface.readOnly) {
-          store.toggleSelected(task.id, ordered, true);
-          return;
-        }
-        if ((event.metaKey || event.ctrlKey) && !surface.readOnly) {
-          store.toggleSelected(task.id);
-          return;
-        }
-        store.openTask(task.id);
+        acts.open(event, task.id);
       }}
       onContextMenu={(event) => {
         event.preventDefault();
-        surface.openMenu(task.id, event.clientX, event.clientY);
+        acts.menu(task.id, event.clientX, event.clientY);
       }}
     >
       <div className={styles.cardMain}>
@@ -739,9 +807,9 @@ function TaskCard({
           title={task.title}
           done={done}
           column={column}
-          readOnly={surface.readOnly}
+          readOnly={readOnly}
           tabIndex={stop ? 0 : -1}
-          onToggle={() => surface.complete(task.id)}
+          onToggle={() => acts.complete(task.id)}
         />
         {renaming ? (
           <RenameField task={task} />
@@ -750,9 +818,9 @@ function TaskCard({
             className={styles.cardTitle}
             title={task.title.length > 90 ? task.title : undefined}
             onDoubleClick={(event) => {
-              if (surface.readOnly) return;
+              if (readOnly) return;
               event.stopPropagation();
-              surface.setRenaming(task.id);
+              acts.rename(task.id);
             }}
           >
             {number ? <span className={styles.cardNumber}>{number}</span> : null}
@@ -780,10 +848,10 @@ function TaskCard({
               className={styles.metaButton}
               tabIndex={-1}
               aria-label={`Change due date. ${time.said}`}
-              disabled={surface.readOnly}
+              disabled={readOnly}
               onClick={(event) => {
                 event.stopPropagation();
-                surface.openPicker("due", [task.id], event.currentTarget);
+                acts.pick("due", task.id, event.currentTarget);
               }}
             >
               <DueChip time={time} />
@@ -797,10 +865,10 @@ function TaskCard({
               tabIndex={-1}
               title={`${task.priority === "urgent" ? "Urgent" : "High"} priority`}
               aria-label={`Change priority. ${task.priority === "urgent" ? "Urgent" : "High"}`}
-              disabled={surface.readOnly}
+              disabled={readOnly}
               onClick={(event) => {
                 event.stopPropagation();
-                surface.openPicker("priority", [task.id], event.currentTarget);
+                acts.pick("priority", task.id, event.currentTarget);
               }}
             >
               <PriorityIcon priority={task.priority} />
@@ -823,10 +891,10 @@ function TaskCard({
                 className={styles.metaFaces}
                 tabIndex={-1}
                 aria-label={`Change assignees. Assigned to ${people.map((p) => p.name).join(", ")}`}
-                disabled={surface.readOnly}
+                disabled={readOnly}
                 onClick={(event) => {
                   event.stopPropagation();
-                  surface.openPicker("assignee", [task.id], event.currentTarget);
+                  acts.pick("assignee", task.id, event.currentTarget);
                 }}
               >
                 <AvatarStack members={people} size="sm" max={2} label={`Assigned to ${people.map((p) => p.name).join(", ")}`} />
@@ -841,12 +909,12 @@ function TaskCard({
         data-act="menu"
         tabIndex={stop ? 0 : -1}
         aria-haspopup="menu"
-        aria-expanded={surface.menu?.id === task.id}
+        aria-expanded={menuOpen}
         aria-label={`Actions for ${task.title}`}
         onClick={(event) => {
           event.stopPropagation();
           const rect = event.currentTarget.getBoundingClientRect();
-          surface.openMenu(task.id, rect.right, rect.bottom + 4);
+          acts.menu(task.id, rect.right, rect.bottom + 4);
         }}
       >
         <TIcon.more size={14} />
@@ -854,24 +922,24 @@ function TaskCard({
       <span className={srOnly} id={`card-d-${task.id}`}>{description}.</span>
     </article>
   );
-}
+}, sameCard);
 
 /** A finished task as one quiet line, the Done column's default. */
-function DoneRow({
+const DoneRow = memo(function DoneRow({
   task,
   stop,
-  onPointerDown,
-  justDragged,
+  selected,
+  readOnly,
+  acts,
 }: {
   task: LabTask;
   stop: boolean;
-  onPointerDown: (event: React.PointerEvent<HTMLElement>) => void;
-  justDragged: () => boolean;
+  selected: boolean;
+  readOnly: boolean;
+  acts: CardActs;
 }) {
-  const surface = useSurface();
-  const store = useLabStore();
   const calendar = useCalendarFrame();
-  const time = timeOf(task, true, calendar);
+  const time = timeFor(task, true, calendar);
   return (
     <article
       className={styles.doneRow}
@@ -880,27 +948,19 @@ function DoneRow({
       tabIndex={stop ? 0 : -1}
       aria-label={task.title}
       aria-describedby={`card-d-${task.id}`}
-      onPointerDown={onPointerDown}
+      onPointerDown={(event) => acts.pointerDown(event, task.id)}
       onClick={(event) => {
-        if (justDragged() || (event.target as HTMLElement).closest("[data-act]")) return;
-        if (event.shiftKey && !surface.readOnly) {
-          store.toggleSelected(task.id, surface.visible.map((t) => t.id), true);
-          return;
-        }
-        if ((event.metaKey || event.ctrlKey) && !surface.readOnly) {
-          store.toggleSelected(task.id);
-          return;
-        }
-        store.openTask(task.id);
+        if (acts.justDragged() || (event.target as HTMLElement).closest("[data-act]")) return;
+        acts.open(event, task.id);
       }}
-      data-selected={store.selectedIds.includes(task.id) ? "" : undefined}
+      data-selected={selected ? "" : undefined}
       onContextMenu={(event) => {
         event.preventDefault();
-        surface.openMenu(task.id, event.clientX, event.clientY);
+        acts.menu(task.id, event.clientX, event.clientY);
       }}
-      onFocus={() => surface.setFocusedId(task.id)}
+      onFocus={() => acts.focus(task.id, false)}
     >
-      <CompleteToggle title={task.title} done column={undefined} readOnly={surface.readOnly} size="sm" tabIndex={stop ? 0 : -1} onToggle={() => surface.complete(task.id)} />
+      <CompleteToggle title={task.title} done column={undefined} readOnly={readOnly} size="sm" tabIndex={stop ? 0 : -1} onToggle={() => acts.complete(task.id)} />
       <span className={styles.doneTitle}>
         <Highlight text={task.title} />
       </span>
@@ -908,7 +968,7 @@ function DoneRow({
       <span className={srOnly} id={`card-d-${task.id}`}>Done. {time.said}.</span>
     </article>
   );
-}
+});
 
 /* ── Rename in place ──────────────────────────────────────────────── */
 
