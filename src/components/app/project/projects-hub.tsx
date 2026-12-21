@@ -820,14 +820,27 @@ function NewProjectForm({
 /**
  * Project Finale: Projects an owner has completed. Each stays open and
  * readable, keeps its summary, and an owner can reopen it from here; every
- * earlier completion record is kept. Shown only when there is one.
+ * earlier completion record is kept. Always on the page: with none completed
+ * it says what will rest here and how a project gets here.
  */
+const COMPLETED_EMPTY_COPY =
+  "Nothing completed yet. When every task in a project is done, the project owner can choose Complete\u00a0project. It then moves here with its summary.";
+
 function CompletedProjects({ rows }: { rows: readonly ChooserRow[] }) {
   const router = useWaitingRouter();
   const { toast } = useToast();
   const [pending, start] = useTransition();
   const [busy, setBusy] = useState<string | null>(null);
-  if (rows.length === 0) return null;
+  if (rows.length === 0) {
+    return (
+      <section className={styles.completed} aria-labelledby="projects-completed" data-completed-group="" data-completed-empty="">
+        <h2 id="projects-completed" className={styles.completedHead}>
+          Completed
+        </h2>
+        <p className={styles.completedEmpty}>{COMPLETED_EMPTY_COPY}</p>
+      </section>
+    );
+  }
   const reopen = (row: ChooserRow) => {
     if (pending) return;
     setBusy(row.id);

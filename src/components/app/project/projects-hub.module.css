@@ -924,6 +924,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+.completedEmpty {
+  margin: 0;
+  padding: 0 16px 14px;
+  max-width: 68ch;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--v3-text-3);
+}
+
 .completedRow {
   display: flex;
   align-items: center;
