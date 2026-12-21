@@ -1,5 +1,9 @@
 # Signal Tasks · the dispatch
 
+## 2026-12-21 · Waits, dead ends and ended links
+
+Moving around from menus, search and buttons now shows a wait the same way the sidebar links do: the Signal Studio mark draws, and if the page is slow the top bar says so and offers Try again. When something breaks or a page is not found inside the app, the mark beside Signal Studio shows it too, on a phone as well. An ended shared link now has Ask for a new link, which copies a short message to send to whoever shared it, and Sign in sends the mark home before the sign-in page opens. On a phone the status line reads in full. Offline, it says changes are kept until this tab closes.
+
 ## 2026-12-19 · Invoices
 
 Every payment can now carry a real invoice. Each one has its own page at a private link, with the amount due, the date, and three ways to pay: card, Apple Pay or Google Pay, or bank transfer. The page also says when an invoice is overdue, when a transfer is on its way, and when it is paid. Each invoice prints as A4 pages, downloads as markdown, and sends as an email with a plain-text copy. The invoice, reminder, transfer, receipt and credit note emails all read the same way. Owners find every invoice under Settings, Billing.

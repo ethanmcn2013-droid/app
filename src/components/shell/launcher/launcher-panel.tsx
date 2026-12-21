@@ -29,7 +29,7 @@ import {
   type RefObject,
 } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { ShellIcon } from "../shell-icons";
 import {
   APP_ENTRIES,
@@ -131,7 +131,7 @@ export function LauncherPanel({
   titleRef,
   stagger = false,
 }: Props) {
-  const router = useRouter();
+  const router = useWaitingRouter();
   const baseId = useId();
   const [query, setQuery] = useState("");
   const [activeKey, setActiveKey] = useState<string | null>(null);

@@ -19,7 +19,8 @@ import {
   useSyncExternalStore,
 } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { NavigationWaitProvider, useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { isBareChromePath } from "@/lib/bare-artifact-path";
 import {
   STUDIO_CREATE_EVENT,
@@ -48,7 +49,7 @@ import { updateUserPreferencesAction } from "@/server/actions/preferences";
 import { ShellIcon } from "./shell-icons";
 import { crumbsForPath } from "./shell-nav";
 import { AppsLauncher } from "./launcher/apps-launcher";
-import { ConnectionLine } from "@/components/system/connection-status";
+import { ConnectionLine, TopbarLockup } from "@/components/system/connection-status";
 import styles from "./shell.module.css";
 
 type ShellState = {
@@ -174,21 +175,24 @@ export function AppShell({
 
   return (
     <ShellContext.Provider value={state}>
-      <div
-        className={`${styles.shell} v3-focus`}
-        data-shell="v3"
-        data-collapsed={collapsed ? "" : undefined}
-        data-mobile-open={mobileOpen ? "" : undefined}
-      >
-        {sidebar}
-        <div className={styles.scrim} onClick={() => setMobileOpen(false)} aria-hidden="true" />
-        <div className={styles.main} data-work-panel="">
-          <Topbar />
-          <div className={styles.content} data-shell-content="">
-            {children}
+      {/* router.push and router.replace mark a wait here, as sidebar links do. */}
+      <NavigationWaitProvider>
+        <div
+          className={`${styles.shell} v3-focus`}
+          data-shell="v3"
+          data-collapsed={collapsed ? "" : undefined}
+          data-mobile-open={mobileOpen ? "" : undefined}
+        >
+          {sidebar}
+          <div className={styles.scrim} onClick={() => setMobileOpen(false)} aria-hidden="true" />
+          <div className={styles.main} data-work-panel="">
+            <Topbar />
+            <div className={styles.content} data-shell-content="">
+              {children}
+            </div>
           </div>
         </div>
-      </div>
+      </NavigationWaitProvider>
     </ShellContext.Provider>
   );
 }
@@ -246,6 +250,7 @@ function Topbar() {
           );
         })}
       </nav>
+      <TopbarLockup />
       <ConnectionLine />
       <div className={styles.topActions}>
         <button type="button" className={styles.topSearch} onClick={() => openPalette()} aria-label="Search or jump to">
@@ -279,7 +284,7 @@ function NewMenu() {
   const [open, setOpen] = useState(false);
   // Read when the menu opens, so Message is offered only where Chat is.
   const [chat, setChat] = useState(false);
-  const router = useRouter();
+  const router = useWaitingRouter();
   const pathname = usePathname() ?? "";
   const kind = createKindForPath(pathname);
   const close = useCallback(() => setOpen(false), []);

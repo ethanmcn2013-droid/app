@@ -1066,7 +1066,19 @@
 }
 
 
-/* phone: a connection line takes the breadcrumb's place */
+/* phone: a connection line takes a row of its own under the bar, so it reads
+   in full at 390. The bar grows to hold it and the page moves down with it. */
 @media (max-width: 760px) {
-  .topbar:has([data-connection-line][data-on]) .crumbs { display: none; }
+  .topbar:has([data-connection-line][data-on]) {
+    height: auto;
+    min-height: var(--v3-topbar-h);
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-top: 8px;
+  }
+  /* an in-app dead end puts the lockup where the breadcrumb was */
+  .topbar:has([data-topbar-lockup]) .crumbs { display: none; }
+  /* the lockup is a little wider than the crumb it replaces: the bar closes up to hold it whole at 390 */
+  .topbar:has([data-topbar-lockup]) { gap: 6px; }
+  .topbar:has([data-topbar-lockup]) .topActions { gap: 4px; }
 }

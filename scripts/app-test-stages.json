@@ -416,7 +416,9 @@
     "--import",
     "tsx",
     "--test",
-    "src/lib/connection/connection-model.test.ts"
+    "src/lib/connection/connection-model.test.ts",
+    "src/lib/connection/navigation-wait-model.test.ts",
+    "src/lib/share/link-ended-model.test.ts"
   ],
   [
     "node",
