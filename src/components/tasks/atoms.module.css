@@ -115,16 +115,20 @@
   box-shadow: 0 0 0 2px var(--v3-surface), 0 0 0 4px var(--v3-accent);
 }
 
+/* The tick previews under the pointer, but not on a card that has just
+   slid under a pointer at rest (use-tasks-flight.ts sets data-hover-rest
+   after a completion until the pointer next moves): the next task must not
+   look ticked because its neighbour was. A click there still ticks it. */
 @media (hover: hover) {
-  .toggle[aria-pressed="false"]:hover .glyphRing {
+  :global(html:not([data-hover-rest])) .toggle[aria-pressed="false"]:hover .glyphRing {
     stroke: var(--v3-success);
     fill: color-mix(in srgb, var(--v3-success) 12%, transparent);
   }
-  .toggle[aria-pressed="false"]:hover .glyphFill,
-  .toggle[aria-pressed="false"]:hover .glyphHands {
+  :global(html:not([data-hover-rest])) .toggle[aria-pressed="false"]:hover .glyphFill,
+  :global(html:not([data-hover-rest])) .toggle[aria-pressed="false"]:hover .glyphHands {
     opacity: 0;
   }
-  .toggle[aria-pressed="false"]:hover .glyphHover {
+  :global(html:not([data-hover-rest])) .toggle[aria-pressed="false"]:hover .glyphHover {
     opacity: 1;
     stroke-dashoffset: 0;
   }
@@ -425,4 +429,23 @@
   background: var(--v3-accent-soft);
   color: inherit;
   box-shadow: 0 0 0 1px var(--v3-accent-soft);
+}
+
+/* ── Board feel exploration (feel.ts; development only) ───────────── */
+/* The tick: press gives, release springs back on the feel's settle curve,
+   and in B and C the disc fills first and the tick is drawn out of it. */
+@media (prefers-reduced-motion: no-preference) {
+  :global(html[data-feel]) .toggle .glyph {
+    transition: transform 240ms var(--feel-settle-ease, var(--v3-ease));
+  }
+  :global(html[data-feel]) .toggle:active .glyph {
+    transform: scale(0.86);
+    transition: transform 70ms cubic-bezier(0.3, 0.7, 0.4, 1);
+  }
+  :global(html[data-feel="c"]) .toggle[aria-pressed="true"] .glyphTick {
+    animation: draw 220ms 60ms cubic-bezier(0.65, 0, 0.35, 1) both;
+  }
+  :global(html[data-feel="c"]) .toggle[aria-pressed="true"] .glyphDisc {
+    animation: fill 200ms var(--feel-settle-ease, var(--v3-ease)) both;
+  }
 }

@@ -19,8 +19,13 @@
  */
 
 import { useEffect, useState } from "react";
+import { feel, reducedMotion } from "./feel";
 
 export type DropTarget = { lane: string; index: number };
+
+/** How the carried card was held at release, so the settle can start from
+    exactly there: its scale and the point it scales about. */
+export type DropLift = { scale: number; originX: number; originY: number; changedLane: boolean };
 
 type CardCache = { id: string; el: HTMLElement; top: number; height: number; collapsedTop: number };
 type LaneCache = {
@@ -68,6 +73,8 @@ type Session = {
   y: number;
   vx: number;
   tilt: number;
+  liftAt: number;
+  scale: number;
   frame: number;
   dwellSince: number;
   placeholder: HTMLElement | null;
@@ -76,7 +83,8 @@ type Session = {
   touchBlock: ((event: TouchEvent) => void) | null;
 };
 
-const REDUCED = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const REDUCED = reducedMotion;
+const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 const EDGE = 64;
 
 /** Where a placeholder at `index` starts, in the column's content space. */
@@ -94,7 +102,7 @@ type DragOptions = {
   slotClass: string;
   onLift: (id: string) => void;
   /** Called with where the card was dropped and where its ghost is. */
-  onDrop: (id: string, target: DropTarget, ghost: DOMRect) => void;
+  onDrop: (id: string, target: DropTarget, ghost: DOMRect, lift?: DropLift) => void;
   onCancel: () => void;
 };
 
@@ -191,6 +199,7 @@ function createDragController(initial: DragOptions) {
   /* ── paint the target: siblings aside, placeholder in place ───────── */
   const paintTarget = (s: Session) => {
     const reduced = REDUCED();
+    const f = feel();
     const next = new Set<HTMLElement>();
     const shift = s.height + s.gap;
     for (const lane of s.lanes) {
@@ -202,13 +211,13 @@ function createDragController(initial: DragOptions) {
         const offset = card.collapsedTop + push - card.top;
         if (Math.abs(offset) < 0.5) return;
         next.add(card.el);
-        card.el.style.transition = reduced ? "none" : "transform 160ms var(--v3-ease)";
+        card.el.style.transition = reduced ? "none" : `transform ${f.shiftMs}ms ${f.shiftEase}`;
         card.el.style.transform = `translate3d(0, ${offset}px, 0)`;
       });
     }
     s.shifted.forEach((el) => {
       if (next.has(el)) return;
-      el.style.transition = REDUCED() ? "none" : "transform 160ms var(--v3-ease)";
+      el.style.transition = reduced ? "none" : `transform ${f.shiftMs}ms ${f.shiftEase}`;
       el.style.transform = "";
     });
     s.shifted = next;
@@ -243,10 +252,15 @@ function createDragController(initial: DragOptions) {
     if (s.ghost) {
       const x = s.x - s.offsetX - s.cardRect.left;
       const y = s.y - s.offsetY - s.cardRect.top;
-      s.tilt += (Math.max(-1, Math.min(1, s.vx * 0.08)) - s.tilt) * 0.2;
+      const f = feel();
+      s.tilt += (Math.max(-1, Math.min(1, s.vx * 0.08)) * f.tilt - s.tilt) * 0.2;
+      // The lift is part of the per-frame write, never a CSS transition on
+      // transform, so the card can grow and still sit exactly under the hand.
+      const t = f.liftMs > 0 ? Math.min(1, (performance.now() - s.liftAt) / f.liftMs) : 1;
+      s.scale = f.press + (f.pickup - f.press) * easeOut(t);
       s.ghost.style.transform = reduced
         ? `translate3d(${x}px, ${y}px, 0)`
-        : `translate3d(${x}px, ${y}px, 0) rotate(${s.tilt.toFixed(2)}deg) scale(1.02)`;
+        : `translate3d(${x}px, ${y}px, 0)${f.tilt ? ` rotate(${s.tilt.toFixed(2)}deg)` : ""} scale(${s.scale.toFixed(4)})`;
     }
     // Horizontal edge scroll on the board track.
     const track = s.track;
@@ -299,6 +313,7 @@ function createDragController(initial: DragOptions) {
       lane.body.style.paddingBottom = "";
     });
     s.card.removeAttribute("data-dragging");
+    s.card.removeAttribute("data-pressed");
     if (!keepGhost) s.ghost?.remove();
     if (s.track) s.track.style.scrollSnapType = "";
     opts().root.current?.removeAttribute("data-dragging");
@@ -307,7 +322,16 @@ function createDragController(initial: DragOptions) {
 
   const lift = (s: Session) => {
     s.lifted = true;
+    const f = feel();
+    // The press lets go in the same frame the ghost takes over, measured
+    // at rest so the ghost is the card's true size.
+    const pressed = s.card.hasAttribute("data-pressed");
+    if (pressed) {
+      s.card.style.transition = "none";
+      s.card.removeAttribute("data-pressed");
+    }
     const rect = s.card.getBoundingClientRect();
+    if (pressed) s.card.style.transition = "";
     s.cardRect = rect;
     s.height = rect.height;
     const body = s.card.parentElement;
@@ -328,8 +352,17 @@ function createDragController(initial: DragOptions) {
     ghost.style.top = `${rect.top}px`;
     ghost.style.width = `${rect.width}px`;
     ghost.style.height = `${rect.height}px`;
+    // It grows about the point that was grabbed, so that point stays put.
+    ghost.style.transformOrigin = `${s.offsetX}px ${s.offsetY}px`;
+    const reducedLift = REDUCED();
+    s.liftAt = performance.now();
+    s.scale = reducedLift ? 1 : pressed ? f.press : 1;
+    if (!reducedLift) ghost.style.transform = `scale(${s.scale})`;
     document.body.appendChild(ghost);
     s.ghost = ghost;
+    // The shadow deepens over the lift; at 0ms it is simply there.
+    if (f.liftMs > 0 && !reducedLift) requestAnimationFrame(() => ghost.setAttribute("data-up", ""));
+    else ghost.setAttribute("data-up", "");
     s.card.setAttribute("data-dragging", "");
     opts().root.current?.setAttribute("data-dragging", "");
     // Snap re-snaps every nudge, so it stands down for the gesture.
@@ -391,6 +424,8 @@ function createDragController(initial: DragOptions) {
         y: event.clientY,
         vx: 0,
         tilt: 0,
+        liftAt: 0,
+        scale: 1,
         frame: 0,
         dwellSince: 0,
         placeholder: null,
@@ -401,6 +436,8 @@ function createDragController(initial: DragOptions) {
       s.offsetX = event.clientX - s.cardRect.left;
       s.offsetY = event.clientY - s.cardRect.top;
       session.current = s;
+      // The press answers at once: the card gives a little under the hand.
+      if (feel().press < 1 && !REDUCED()) card.setAttribute("data-pressed", "");
       if (touch) {
         s.timer = window.setTimeout(() => {
           if (session.current !== s) return;
@@ -442,6 +479,17 @@ function createDragController(initial: DragOptions) {
         const origin = { lane: s.sourceLane, index: s.sourceIndex };
         const target = s.target;
         const ghostRect = s.ghost?.getBoundingClientRect() ?? s.cardRect;
+        const f = feel();
+        // With a settle, hand over the ghost's layout box and how it was
+        // held, so the landing continues the same object rather than a copy
+        // that is suddenly a little smaller.
+        const held: DropLift | undefined =
+          f.settleMs > 0 && s.ghost && !REDUCED()
+            ? { scale: s.scale, originX: s.offsetX, originY: s.offsetY, changedLane: s.target?.lane !== s.sourceLane }
+            : undefined;
+        const box = held
+          ? new DOMRect(s.x - s.offsetX, s.y - s.offsetY, s.cardRect.width, s.cardRect.height)
+          : ghostRect;
         if (!target || (target.lane === origin.lane && target.index === origin.index)) {
           settleBack(s);
           end();
@@ -452,7 +500,7 @@ function createDragController(initial: DragOptions) {
         // shifted), then the shift is cleared before React paints, so the
         // settle is one continuous movement rather than a jump back.
         session.current = null;
-        opts().onDrop(s.id, target, ghostRect);
+        opts().onDrop(s.id, target, box, held);
         session.current = s;
         cleanup(s, true);
         ghost?.remove();
@@ -497,9 +545,12 @@ function createDragController(initial: DragOptions) {
       ghost.remove();
       return;
     }
-    ghost.style.transition = "transform 180ms var(--v3-ease)";
+    const f = feel();
+    const ms = f.settleMs || 180;
+    ghost.style.transition = `transform ${ms}ms ${f.settleMs ? f.settleEase : "var(--v3-ease)"}, box-shadow ${ms}ms var(--v3-ease)`;
     ghost.style.transform = "translate3d(0, 0, 0)";
-    window.setTimeout(() => ghost.remove(), 200);
+    if (f.settleMs) ghost.removeAttribute("data-up");
+    window.setTimeout(() => ghost.remove(), ms + 20);
   };
 
   return {

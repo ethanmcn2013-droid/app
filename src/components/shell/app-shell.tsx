@@ -50,6 +50,7 @@ import { ShellIcon } from "./shell-icons";
 import { crumbsForPath } from "./shell-nav";
 import { AppsLauncher } from "./launcher/apps-launcher";
 import { ConnectionLine, TopbarLockup } from "@/components/system/connection-status";
+import { TOPBAR_SLOT_ATTRIBUTE, isTasksFloorPath } from "./topbar-slots";
 import styles from "./shell.module.css";
 
 type ShellState = {
@@ -222,6 +223,9 @@ function Topbar() {
   const { setMobileOpen } = useShell();
   const crumbs = crumbsForPath(pathname);
   const shortcut = useShortcutLabel();
+  // On the Tasks floor the field gives its place to the project's progress
+  // and actions; Ctrl K, Ctrl Space and / still open the same palette.
+  const tasksFloor = isTasksFloorPath(pathname);
 
   return (
     <header className={styles.topbar}>
@@ -237,7 +241,7 @@ function Topbar() {
         {crumbs.map((crumb, index) => {
           const last = index === crumbs.length - 1;
           return (
-            <span key={`${crumb.label}-${index}`} style={{ display: "contents" }}>
+            <span key={`${crumb.label}-${index}`} className={styles.crumbItem}>
               {index > 0 ? <span className={styles.crumbSep} aria-hidden="true">/</span> : null}
               {last || !crumb.href ? (
                 <span className={last ? styles.crumbCurrent : undefined} aria-current={last ? "page" : undefined}>
@@ -249,15 +253,24 @@ function Topbar() {
             </span>
           );
         })}
+        {/* The page can name what it is about here, such as the project a
+            Tasks view belongs to. Hidden while empty. */}
+        <span className={styles.crumbSlot}>
+          <span className={styles.crumbSep} aria-hidden="true">/</span>
+          <span className={styles.crumbSlotTarget} {...{ [TOPBAR_SLOT_ATTRIBUTE]: "crumb" }} />
+        </span>
       </nav>
       <TopbarLockup />
       <ConnectionLine />
       <div className={styles.topActions}>
-        <button type="button" className={styles.topSearch} onClick={() => openPalette()} aria-label="Search or jump to">
-          <ShellIcon.search />
-          <span>Search or jump to…</span>
-          <kbd className={styles.kbd}>{shortcut}</kbd>
-        </button>
+        {tasksFloor ? null : (
+          <button type="button" className={styles.topSearch} onClick={() => openPalette()} aria-label="Search or jump to">
+            <ShellIcon.search />
+            <span>Search or jump to…</span>
+            <kbd className={styles.kbd}>{shortcut}</kbd>
+          </button>
+        )}
+        <div className={styles.pageActions} {...{ [TOPBAR_SLOT_ATTRIBUTE]: "actions" }} />
         <AppsLauncher />
         <NewMenu />
         <AccountMenu />
