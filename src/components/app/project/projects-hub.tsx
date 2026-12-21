@@ -22,7 +22,7 @@
 import { useEffect, useId, useMemo, useRef, useState, useTransition, type CSSProperties } from "react";
 import { announceProjectRowsChanged } from "@/lib/projects/project-appearance";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { useActiveProject, type ActiveProjectContextValue } from "@/components/app/active-project-provider";
 import { projectColor } from "@/components/shell/app-sidebar";
 import { ProjectContextMenu } from "@/components/shell/project-context-menu";
@@ -162,7 +162,7 @@ export function ProjectsIndex({
   initialView: ConsoleView;
   initialFilter: ConsoleFilter;
 }) {
-  const router = useRouter();
+  const router = useWaitingRouter();
   const { toast } = useToast();
   const [view, setViewNow] = useState(initialView);
   const [query, setQuery] = useState("");
@@ -725,7 +725,7 @@ function NewProjectForm({
   onClose: (restoreFocus: boolean) => void;
   activeProject: ActiveProjectContextValue;
 }) {
-  const router = useRouter();
+  const router = useWaitingRouter();
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
@@ -827,7 +827,7 @@ const COMPLETED_EMPTY_COPY =
   "Nothing completed yet. When every task in a project is done, the project owner can choose Complete\u00a0project. It then moves here with its summary.";
 
 function CompletedProjects({ rows }: { rows: readonly ChooserRow[] }) {
-  const router = useRouter();
+  const router = useWaitingRouter();
   const { toast } = useToast();
   const [pending, start] = useTransition();
   const [busy, setBusy] = useState<string | null>(null);

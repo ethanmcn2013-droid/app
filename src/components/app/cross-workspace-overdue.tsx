@@ -7,7 +7,7 @@ import {
   useState,
   useTransition,
 } from "react";
-import { useRouter } from "next/navigation";
+import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { createPortal } from "react-dom";
 import {
@@ -32,7 +32,7 @@ export function CrossWorkspaceOverdue() {
   const [items, setItems] = useState<CrossWorkspaceOverdueItem[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
-  const router = useRouter();
+  const router = useWaitingRouter();
   const reduce = useReducedMotion();
 
   const close = useCallback(() => setOpen(false), []);

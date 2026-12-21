@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { LANES, LANE_ORDER, USERS, type Task } from "@/lib/data";
 import { useAddTask } from "@/components/app/add-task/add-task-context";
@@ -27,6 +28,7 @@ import {
   SETTINGS_APP_PATH,
 } from "@/lib/product-urls";
 import { withSuiteContext } from "@/lib/suite-context";
+import { isPaletteShortcut } from "@/lib/palette-shortcut";
 import {
   ScopeChipRow,
   ScopeOptionRow,
@@ -110,7 +112,8 @@ export function PaletteRoot({ children }: { children: ReactNode }) {
       // T·94) — the cross-app convention (Slack, Notion, Linear) where
       // ⌘K is the quick-switcher. ⌘⇧K opens the cross-workspace search
       // popover; ⌘P stays as the legacy file-open alias.
-      if (meta && !e.shiftKey && e.key.toLowerCase() === "k") {
+      // Ctrl Space opens it too, on every platform (palette-shortcut.ts).
+      if (isPaletteShortcut(e)) {
         e.preventDefault();
         if (open) closePalette();
         else openPalette();
@@ -316,11 +319,19 @@ function Palette({
     () => filterTasks(state.tasks, chips, query, Boolean(pending)),
     [state.tasks, chips, query, pending],
   );
+  // Places to jump to share the list with tasks: tasks first, then places,
+  // so one search and one Enter reach either.
+  const places = useMemo(
+    () => (pending || chips.length > 0 ? [] : matchJumps(query)),
+    [pending, chips.length, query],
+  );
+  const router = useRouter();
+  const suiteContext = useSuiteContext();
 
-  // In facet mode the list is options; otherwise it's task results. One
-  // active index serves both; it resets to the top whenever the visible
+  // In facet mode the list is options; otherwise tasks, then places. One
+  // active index serves all; it resets to the top whenever the visible
   // list changes (query, chips, or the mode itself).
-  const listLength = pending ? options.length : results.length;
+  const listLength = pending ? options.length : results.length + places.length;
   const activeIdx = Math.min(active, Math.max(0, listLength - 1));
 
   const addChip = useCallback(
@@ -340,14 +351,27 @@ function Palette({
     [chips, onChipsChange, onActiveChange],
   );
 
+  const jump = useCallback(
+    (path: string) => {
+      onDismiss();
+      router.push(withSuiteContext(path, suiteContext));
+    },
+    [onDismiss, router, suiteContext],
+  );
+
   const commit = useCallback(
     (taskId?: string) => {
+      if (!taskId && activeIdx >= results.length) {
+        const place = places[activeIdx - results.length];
+        if (place) jump(place.path);
+        return;
+      }
       const id = taskId ?? results[activeIdx]?.id;
       if (!id) return;
       onDismiss();
       openTask(id);
     },
-    [activeIdx, onDismiss, openTask, results],
+    [activeIdx, jump, onDismiss, openTask, places, results],
   );
 
   const onArrow = useCallback(
@@ -507,9 +531,12 @@ function Palette({
               <ul
                 id={listboxId}
                 role="listbox"
-                aria-label={pending ? pending.facet.prompt : "Task results"}
+                aria-label={pending ? pending.facet.prompt : "Tasks and places"}
                 ref={listRef}
               >
+                {!pending && results.length > 0 && places.length > 0 ? (
+                  <GroupLabel>Tasks</GroupLabel>
+                ) : null}
                 {pending
                   ? options.map((option, idx) => (
                       <ScopeOptionRow
@@ -533,6 +560,23 @@ function Palette({
                         onClick={() => commit(task.id)}
                       />
                     ))}
+                {!pending && places.length > 0 ? <GroupLabel>Jump to</GroupLabel> : null}
+                {!pending
+                  ? places.map((place, index) => {
+                      const idx = results.length + index;
+                      return (
+                        <PlaceRow
+                          id={`${listboxId}-option-${idx}`}
+                          key={place.word}
+                          place={place}
+                          query={query}
+                          active={idx === activeIdx}
+                          onHover={() => onActiveChange(idx)}
+                          onClick={() => jump(place.path)}
+                        />
+                      );
+                    })
+                  : null}
               </ul>
               {pending && options.length === 0 ? (
                 <div className="px-4 py-6 text-center text-[12.5px] text-ink-faint">
@@ -540,7 +584,7 @@ function Palette({
                 </div>
               ) : null}
               {showTasks && results.length === 0 ? (
-                <Empty query={query} chips={chips} onCreate={createTask} />
+                <Empty query={query} chips={chips} onCreate={createTask} placesShown={places.length > 0} />
               ) : null}
             </div>
 
@@ -553,7 +597,7 @@ function Palette({
               <span className="tabular-nums">
                 {pending
                   ? `${options.length} ${options.length === 1 ? "option" : "options"}`
-                  : `${results.length} ${results.length === 1 ? "match" : "matches"}`}
+                  : `${listLength} ${listLength === 1 ? "match" : "matches"}`}
               </span>
             </div>
           </motion.div>
@@ -590,10 +634,13 @@ function Empty({
   query,
   chips,
   onCreate,
+  placesShown,
 }: {
   query: string;
   chips: ScopeChip[];
   onCreate: () => void;
+  /** Places matched and are listed above, so this says only the task half. */
+  placesShown: boolean;
 }) {
   const q = query.trim();
   if (!q) {
@@ -629,10 +676,20 @@ function Empty({
       </div>
     );
   }
-  const needle = q.trim().toLowerCase();
-  const matches = SUITE_JUMPS.filter((j) =>
-    `${j.word} ${j.terms}`.toLowerCase().split(/\s+/).some((word) => word.startsWith(needle)),
-  );
+  if (placesShown) {
+    return (
+      <div className="flex items-center justify-between gap-3 border-t border-line-soft/70 px-4 py-2.5 text-[12px] text-ink-faint">
+        <span>No tasks in this project match.</span>
+        <button
+          type="button"
+          onClick={onCreate}
+          className="rounded-md px-2 py-1 text-[12px] font-medium text-ink-soft transition-colors hover:bg-bg-sunken/50 hover:text-ink"
+        >
+          Add task
+        </button>
+      </div>
+    );
+  }
   return (
     <div className="px-4 py-8 text-center">
       <div className="text-[13.5px] font-medium text-ink-soft">
@@ -649,11 +706,6 @@ function Empty({
       >
         Add task
       </button>
-      {matches.length > 0 ? (
-        <div className="mx-auto mt-4 max-w-[300px] text-left">
-          <SuiteJumps only={matches} />
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -679,6 +731,79 @@ const SUITE_JUMPS: { word: string; tagline: string; path: string; terms: string 
   { word: "My tasks", tagline: "The tasks that are yours", path: MY_WORK_APP_PATH, terms: "mine assigned" },
   { word: "Settings", tagline: "Account, appearance and connections", path: SETTINGS_APP_PATH, terms: "preferences profile theme billing members" },
 ];
+
+/** Places whose name or terms start with what was typed. */
+function matchJumps(query: string): typeof SUITE_JUMPS {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return [];
+  return SUITE_JUMPS.filter((j) =>
+    `${j.word} ${j.terms}`.toLowerCase().split(/\s+/).some((word) => word.startsWith(needle)) ||
+    j.word.toLowerCase().startsWith(needle),
+  );
+}
+
+function GroupLabel({ children }: { children: ReactNode }) {
+  return (
+    <li
+      role="presentation"
+      className="px-4 pt-2.5 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink-quiet"
+    >
+      {children}
+    </li>
+  );
+}
+
+function PlaceRow({
+  id,
+  place,
+  query,
+  active,
+  onHover,
+  onClick,
+}: {
+  id: string;
+  place: (typeof SUITE_JUMPS)[number];
+  query: string;
+  active: boolean;
+  onHover: () => void;
+  onClick: () => void;
+}) {
+  return (
+    <li
+      id={id}
+      role="option"
+      aria-selected={active}
+      onMouseEnter={onHover}
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={onClick}
+      tabIndex={-1}
+      className={
+        "flex cursor-pointer items-center gap-3 px-4 py-2 transition-colors " +
+        (active ? "bg-brand-soft/40" : "hover:bg-bg-sunken/40")
+      }
+    >
+      <span className="-mx-[2.5px] flex w-[11px] flex-shrink-0 justify-center text-ink-faint" aria-hidden="true">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M7 17L17 7M17 7H8M17 7v9" />
+        </svg>
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-[13.5px] text-ink">
+          <Highlighted text={place.word} query={query} />
+        </div>
+        <div className="mt-0.5 truncate text-[11px] text-ink-quiet">{place.tagline}</div>
+      </div>
+      <span
+        className={
+          "text-[10px] font-mono tabular-nums transition-opacity " +
+          (active ? "text-brand opacity-100" : "text-ink-faint opacity-0")
+        }
+      >
+        ↵
+      </span>
+    </li>
+  );
+}
 
 /** With nothing typed, the two places people jump to most. */
 const DEFAULT_JUMPS = SUITE_JUMPS.filter((j) => j.word === "Home" || j.word === "Timeline");

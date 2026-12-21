@@ -1,4 +1,5 @@
-// Completion moment and toasts: behaviour gate and evidence capture, in demo mode.
+// Completion on Tasks (the top bar progress and the "You've done it" bar) and
+// toasts: behaviour gate and evidence capture, in demo mode.
 //   node experience/completion-moment/check.mjs [baseUrl] [--capture]
 // Exit 0 = green. With --capture, stills and one timed frame strip land in
 // docs/guides/evidence/completion-moment/.
@@ -35,8 +36,16 @@ async function open(route, { w = 1920, h = 1080, rm = false, seen = true } = {})
   return p;
 }
 
-const headline = (p) => p.locator("[data-moment-headline]").innerText();
-const markState = (p) => p.evaluate(() => document.querySelector("[data-completion-mark]")?.getAttribute("data-s"));
+// On Tasks the top bar's progress is the completion signal: no mark, no
+// headline swap. It reads 100 only when every task is done, and the
+// "You've done it" bar follows it.
+const percent = (p) => p.evaluate(() => Number(document.querySelector("[data-progress] [role='progressbar']")?.getAttribute("aria-valuenow") ?? -1));
+const filled = (p) => p.evaluate(() => {
+  const fill = document.querySelector("[data-progress] [role='progressbar'] > span");
+  return fill ? new DOMMatrixReadOnly(getComputedStyle(fill).transform).a : -1;
+});
+const marks = (p) => p.locator("[data-completion-mark]").count();
+const finishedBar = (p) => p.locator("[data-finished-bar]").count();
 const openTicks = (p) => p.locator("[data-act='tick'][aria-pressed='false']");
 
 /** Tick every open task but the last, landing each moment as it goes. */
@@ -75,65 +84,31 @@ for (const [w, h, tag] of [[1920, 1080, "desktop"], [390, 844, "phone"]]) {
   const left = await tickAllButOne(p);
   ok(`${tag}: one task left to tick`, left === 1, `${left} open`);
   await p.waitForTimeout(1600);
-  ok(`${tag}: starts open, no dot`, (await markState(p)) === "open");
+  ok(`${tag}: no completion mark on the page`, (await marks(p)) === 0);
+  const before = await percent(p);
+  ok(`${tag}: progress is short of 100 with one left`, before >= 0 && before < 100, `${before}%`);
+  ok(`${tag}: no finished bar yet`, (await finishedBar(p)) === 0);
   await shot(p, `one-left-${tag}.png`);
 
-  // Sample the headline's opacity through the whole moment.
-  await p.evaluate(() => {
-    window.__gap = 0; window.__run = 0; let last = performance.now(); const t0 = last;
-    (function f(now) {
-      const el = document.querySelector("[data-moment-headline] > *");
-      const o = el ? +getComputedStyle(el).opacity : 0;
-      const empty = !el || !el.textContent.trim() || o < 0.05;
-      if (empty) window.__run += now - last; else { window.__gap = Math.max(window.__gap, window.__run); window.__run = 0; }
-      last = now;
-      if (now - t0 < 3000) requestAnimationFrame(f); else window.__gap = Math.max(window.__gap, window.__run);
-    })(t0);
-  });
-  const t0 = Date.now();
   await openTicks(p).first().click();
-
-  if (tag === "desktop" && capture) {
-    // One timed frame strip of the moment.
-    const frames = [];
-    for (const at of [0, 160, 320, 480, 640, 800, 1000, 1400]) {
-      const wait = at - (Date.now() - t0);
-      if (wait > 0) await p.waitForTimeout(wait);
-      const buf = await p.screenshot({ clip: { x: 264, y: 64, width: 840, height: 132 } });
-      frames.push({ at: Date.now() - t0, src: "data:image/png;base64," + buf.toString("base64") });
-    }
-    const sp = await browser.newPage({ viewport: { width: 1760, height: 600 } });
-    await sp.setContent(`<body style="margin:0;background:#111;font:600 15px Geist,system-ui;color:#fff;display:grid;grid-template-columns:repeat(2,1fr);gap:16px;padding:24px">${frames.map((f) => `<figure style="margin:0"><img src="${f.src}" style="width:100%;display:block;border-radius:6px"><figcaption style="margin-top:8px;font:400 12px/16px ui-monospace,monospace;letter-spacing:.08em;color:rgba(255,255,255,.72)">${f.at} MS</figcaption></figure>`).join("")}</body>`);
-    await sp.screenshot({ path: path.join(out, "moment-strip-desktop.png"), fullPage: true });
-    await sp.close();
-  } else {
-    await p.waitForTimeout(380);
-    ok(`${tag}: one carried object in flight`, (await p.locator("[data-flyer]").count()) === 1);
-    ok(`${tag}: never doubled: no dot in the mark while it flies`, (await markState(p)) === "open");
-  }
-  await p.waitForTimeout(Math.max(0, 1800 - (Date.now() - t0)));
-  ok(`${tag}: mark whole after the last tick`, (await markState(p)) === "whole");
-  ok(`${tag}: no flyer left`, (await p.locator("[data-flyer]").count()) === 0);
-  const hl = await headline(p);
-  ok(`${tag}: says what is done`, /is done\.$/.test(hl.trim()), hl);
-  ok(`${tag}: sub says when and who`, /You ticked the last one\./.test(await p.locator("[data-moment-sub]").innerText()));
-  ok(`${tag}: one next step`, (await p.locator("[data-moment-next]").count()) === 1);
+  await p.waitForTimeout(1200);
+  ok(`${tag}: progress reads 100 after the last tick`, (await percent(p)) === 100);
+  ok(`${tag}: the bar is full`, Math.abs((await filled(p)) - 1) < 0.01, `${await filled(p)}`);
+  ok(`${tag}: still no completion mark`, (await marks(p)) === 0);
+  ok(`${tag}: the "You've done it" bar appears`, /done it/.test(await p.locator("[data-finished-bar]").innerText().catch(() => "")));
   ok(`${tag}: announced`, /done/.test(await p.locator("[data-moment-live]").innerText()));
   ok(`${tag}: no toast for ticking`, (await p.locator("[data-toast-system] > li").count()) === 0);
   ok(`${tag}: focus stays on the row`, await p.evaluate(() => Boolean(document.activeElement?.closest("[data-act='tick'], [role='row'], [role='gridcell'], [data-moment-headline]"))));
-  await p.waitForTimeout(1300);
-  const gap = await p.evaluate(() => window.__gap);
-  ok(`${tag}: the completion headline is never empty while it changes`, gap === 0, `${Math.round(gap)} ms empty`);
   await shot(p, `done-${tag}.png`);
 
   if (!(await p.locator("[data-act='tick'][aria-pressed='true']").count())) await p.locator("[role='grid']").getByText("Done", { exact: true }).first().click();
   await p.waitForTimeout(400);
   await p.locator("[data-act='tick'][aria-pressed='true']").last().click();
   await p.waitForTimeout(900);
-  ok(`${tag}: unticking reopens it`, (await headline(p)).trim() === "Tasks" && (await markState(p)) === "open");
+  ok(`${tag}: unticking reopens it`, (await percent(p)) < 100 && (await finishedBar(p)) === 0);
   await p.locator("[data-act='tick'][aria-pressed='false']").first().click();
-  await p.waitForTimeout(1800);
-  ok(`${tag}: ticking again completes again`, /is done\.$/.test((await headline(p)).trim()));
+  await p.waitForTimeout(1200);
+  ok(`${tag}: ticking again completes again`, (await percent(p)) === 100 && (await finishedBar(p)) === 1);
 
   // Toasts: first-completion, several, a failure; layout against the pill.
   await p.evaluate(() => {
@@ -162,19 +137,6 @@ for (const [w, h, tag] of [[1920, 1080, "desktop"], [390, 844, "phone"]]) {
   await p.context().close();
 }
 
-// Any key lands it at once.
-{
-  const p = await open("/app/tasks/list?slow=8");
-  await tickAllButOne(p);
-  await p.waitForTimeout(1500);
-  await openTicks(p).first().click();
-  await p.waitForSelector("[data-flyer]", { timeout: 15000 });
-  await p.keyboard.press("x");
-  await p.waitForTimeout(500);
-  ok("a key lands the moment at once", /is done\.$/.test((await headline(p)).trim()) && (await p.locator("[data-flyer]").count()) === 0 && (await markState(p)) === "whole");
-  await p.context().close();
-}
-
 // Reduced motion settles straight away.
 for (const [w, h, tag] of [[1920, 1080, "desktop"], [390, 844, "phone"]]) {
   const p = await open("/app/tasks/list", { w, h, rm: true });
@@ -182,7 +144,7 @@ for (const [w, h, tag] of [[1920, 1080, "desktop"], [390, 844, "phone"]]) {
   await p.waitForTimeout(800);
   await openTicks(p).first().click();
   await p.waitForTimeout(250);
-  ok(`reduced motion ${tag}: no flyer, settled frame`, (await p.locator("[data-flyer]").count()) === 0 && /is done\.$/.test((await headline(p)).trim()) && (await markState(p)) === "whole");
+  ok(`reduced motion ${tag}: settled at once`, (await percent(p)) === 100 && (await marks(p)) === 0);
   await p.evaluate(() => window.dispatchEvent(new CustomEvent("tasks:toast", { detail: { title: "Due date moved to 14\u00a0Aug", kind: "saved" } })));
   await p.waitForTimeout(100);
   ok(`reduced motion ${tag}: toast arrives without moving`, await p.evaluate(() => [...document.querySelectorAll("[data-toast-system] > li")].every((t) => t.getAnimations().every((a) => !JSON.stringify(a.effect.getKeyframes()).includes("translate")))));

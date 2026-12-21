@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { useToast } from "@/components/primitives/toast";
 import { Dialog } from "@/components/primitives/dialog";
 import {
@@ -30,7 +30,7 @@ export function SampleDataSection({
   activeProjectId: string | null;
 }) {
   const { toast } = useToast();
-  const router = useRouter();
+  const router = useWaitingRouter();
   const [view, setView] = useState(initialView);
   const [step, setStep] = useState<Step | null>(null);
   const [outcome, setOutcome] = useState<SampleOutcome | null>(null);

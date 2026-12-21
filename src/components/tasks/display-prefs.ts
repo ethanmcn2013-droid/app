@@ -69,22 +69,20 @@ export type CalendarMode = "month" | "week" | "agenda";
 /** "auto" shows the tray only when the calendar has the room (see calendar-view). */
 export type TrayPref = "auto" | "shown" | "hidden";
 
-// Done starts folded to a slim rail that counts the finished work, so the
-// columns still in play share the width. Pressing the rail opens it.
-const doneMode = createPref<DoneMode>("signal-tasks.v3.done-mode", ["compact", "full", "collapsed"], "collapsed");
+// Done starts as a full column of compact rows (the latest three, then
+// "Show all"), like every other column. Display can fold it to a rail.
+const doneMode = createPref<DoneMode>("signal-tasks.v3.done-mode", ["compact", "full", "collapsed"], "compact");
 const taskNumbers = createPref<OnOff>("signal-tasks.v3.task-numbers", ["on", "off"], "off");
 const listGroup = createPref<ListGroup>("signal-tasks.v3.list-group", ["status", "assignee", "priority", "due", "none"], "status");
 const weekends = createPref<OnOff>("signal-tasks.v3.calendar-weekends", ["on", "off"], "on");
 const calendarDone = createPref<OnOff>("signal-tasks.v3.calendar-done", ["on", "off"], "on");
 const calendarTray = createPref<TrayPref>("signal-tasks.v3.calendar-tray", ["auto", "shown", "hidden"], "auto");
-const firstRunHint = createPref<OnOff>("signal-tasks.v3.first-run-hint", ["on", "off"], "on");
 
 export const useDoneMode = doneMode.use;
 export const useTaskNumbers = taskNumbers.use;
 export const useListGroup = listGroup.use;
 export const useCalendarWeekends = weekends.use;
 export const useCalendarDone = calendarDone.use;
-export const useFirstRunHint = firstRunHint.use;
 export const useCalendarTray = calendarTray.use;
 
 /** Visible optional list columns, comma separated; raw storage read. */

@@ -6,6 +6,7 @@ import {
   dayWord,
   freshStamp,
   isStale,
+  lockupMark,
   markFor,
   savedHead,
   slowCause,
@@ -53,8 +54,8 @@ test("a saved copy's list head names when it was saved", () => {
 });
 
 test("offline outranks a wait, and names the changes kept here", () => {
-  assert.deepEqual(statusLine(snap({ online: false, kept: 2, wait: "stalled" }), NOW), { title: "Offline", detail: "2 changes kept here" });
-  assert.deepEqual(statusLine(snap({ online: false, kept: 1 }), NOW), { title: "Offline", detail: "1 change kept here" });
+  assert.deepEqual(statusLine(snap({ online: false, kept: 2, wait: "stalled" }), NOW), { title: "Offline", detail: "2 changes kept here until this tab closes" });
+  assert.deepEqual(statusLine(snap({ online: false, kept: 1 }), NOW), { title: "Offline", detail: "1 change kept here until this tab closes" });
   assert.deepEqual(statusLine(snap({ online: false, savedAt: at(19, 10, 41) }), NOW), { title: "Offline", detail: "as of 10:41" });
   assert.deepEqual(statusLine(snap({ online: false }), NOW), { title: "Offline", detail: undefined });
 });
@@ -198,4 +199,13 @@ test("store: a new wait clears the last proof of sending", () => {
   assert.ok(s.getSnapshot().sent);
   s.beginWait();
   assert.equal(s.getSnapshot().sent, null);
+});
+
+test("an in-app dead end holds the lockup, but offline and waiting outrank it", () => {
+  assert.equal(lockupMark("whole", null), "whole");
+  assert.equal(lockupMark("whole", "broke"), "broke");
+  assert.equal(lockupMark("whole", "notfound"), "notfound");
+  assert.equal(lockupMark("apart", "broke"), "apart");
+  assert.equal(lockupMark("waiting", "notfound"), "waiting");
+  assert.equal(lockupMark("stalled", "broke"), "stalled");
 });
