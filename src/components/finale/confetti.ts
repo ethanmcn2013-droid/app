@@ -398,6 +398,10 @@ export function playConfetti(opts: {
     finish();
   };
   const tick = (now: number) => {
+    // If a frame ever fails, the canvas goes: it never stays frozen over the page.
+    try { frame(now); } catch { stop(); }
+  };
+  const frame = (now: number) => {
     const t0 = performance.now();
     // Clamp a long frame (a hidden tab, a slow screenshot) so nothing jumps.
     const dt = Math.min(1 / 30, (now - last) / 1000) / k;

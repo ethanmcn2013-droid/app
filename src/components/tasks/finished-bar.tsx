@@ -73,14 +73,15 @@ export function FinishedBar({
   const ref = useRef<HTMLDivElement | null>(null);
   const shown = eligibility.eligible && !surface.readOnly;
   const canComplete = shown && surface.canManage && Boolean(onComplete);
-  // null until the first render: arriving at a finished board is not an event.
-  const wasShown = useRef<boolean | null>(null);
+  // null until the first render: arriving at a finished board is not an event. It follows the
+  // tasks alone, so reopening a project (which only lifts read-only) is not one either.
+  const wasEligible = useRef<boolean | null>(null);
 
   useEffect(() => trackTickOrigin(), []);
 
   useEffect(() => {
-    const earned = wasShown.current === false && shown;
-    wasShown.current = shown;
+    const earned = wasEligible.current === false && eligibility.eligible && !surface.readOnly;
+    wasEligible.current = eligibility.eligible;
     if (!earned || prefersReduced() || !burstFrom(window.location.search)) return;
     const origin = burstOrigin(ref.current);
     if (!origin) return;
@@ -101,10 +102,12 @@ export function FinishedBar({
     });
     return () => {
       cancelAnimationFrame(raf);
+      // The canvas goes with the bar: it never outlives the board or plays twice.
+      burst.stop();
       window.removeEventListener("keydown", land, opts);
       window.removeEventListener("pointerdown", land, opts);
     };
-  }, [shown]);
+  }, [eligibility.eligible, surface.readOnly]);
 
   useEffect(() => {
     if (!shown || !ref.current || prefersReduced()) return;

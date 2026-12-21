@@ -88,7 +88,7 @@ async function toFinale(p, last) {
   await p.locator("[data-act='complete-project']").click();
   await p.waitForSelector("[data-finale]", { timeout: 10000 });
   const tf = Date.now();
-  await stream(p, "finale", 5600, tf, frames);
+  await stream(p, "finale", 9400, tf, frames);
   const fin = frames.filter((f) => f.part === "finale");
   const firstCanvas = fin.find((f) => f.canvas);
   ok("finale: the release starts at the ring's close", firstCanvas && firstCanvas.t >= 1250 && firstCanvas.t <= 1450, `first canvas frame at ${firstCanvas?.t} ms`);

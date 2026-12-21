@@ -68,7 +68,7 @@ function doneOrigins(total: number) {
 }
 
 function useCount(target: number, run: boolean, clock: MomentClock, delay: number) {
-  const [n, setN] = useState(target <= 9 ? target : Math.round(target / 2));
+  const [n, setN] = useState(clock.instant || target <= 9 ? target : Math.round(target / 2));
   useEffect(() => {
     if (!run) return;
     if (clock.instant) { const raf = requestAnimationFrame(() => setN(target)); return () => cancelAnimationFrame(raf); }
@@ -213,7 +213,8 @@ export function FinaleOverlay({
       dots.forEach((d) => d.remove());
       // Act two: the record.
       setAct(2);
-      await clock.beat(1400);
+      // Skip stays live until the last block of the record has arrived.
+      await clock.beat(WORDS_AFTER_MS + 780 + 360 + 100);
       if (alive) clock.stop();
     })();
     return () => { alive = false; clock.stop(); confetti.current?.stop(); };
