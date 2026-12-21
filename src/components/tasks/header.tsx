@@ -1,10 +1,13 @@
 "use client";
 
 /**
- * The Tasks header, the same on the board, the list and the calendar: the
- * title and the project, one summary line counted from the whole project,
- * one sentence about stuck work that ends in the thing to do, then the
- * team, Share and the overflow pinned top right.
+ * The Tasks header, the same on the board, the list and the calendar. The
+ * page itself starts with one summary line counted from the whole project
+ * and one sentence about stuck work that ends in the thing to do. The rest
+ * sits in the shell's top bar (topbar-slots.tsx): the project as the last
+ * crumb, then the progress, Share and the overflow where the search field
+ * is on other pages. The title is the breadcrumb's, so the heading here is
+ * for screen readers only, and people are in the account menu, not here.
  *
  * There is no create button here. A screen has one, the top bar's New, and
  * the C key opens the same composer (add-task-context.tsx). The actions
@@ -12,13 +15,12 @@
  * top right of the page.
  */
 
-import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useActiveWorkspace, useColumnConfig, useDomain, useWorkspaceMembers } from "@/lib/domain-context";
+import { useActiveWorkspace, useColumnConfig, useDomain } from "@/lib/domain-context";
 import { useTasksState } from "@/lib/tasks/tasks-context";
 import { useRoomTools, type RoomDueFilter } from "@/components/app/room/room-tools-context";
-import { AvatarStack, type PresenceMember } from "@/components/app/presence/avatar-stack";
 import { ShareButton } from "@/components/app/share/share-button";
+import { TopbarPortal } from "@/components/shell/topbar-slots";
 import { useToast } from "@/components/primitives/toast";
 import { formatTasksAsCsv, formatTasksAsMarkdown } from "@/lib/exports";
 import { publicBoardColumns } from "@/lib/public-board-lanes";
@@ -27,13 +29,29 @@ import { parseProjectId } from "@/lib/projects/project-ref";
 import { withActiveProject } from "@/lib/projects/project-url";
 import { floorProjectName } from "@/lib/projects/floor-project-name";
 import { useTaskPanel } from "@/lib/tasks/use-task-panel";
+import { isDemoMode } from "@/lib/access-mode";
+import { REVIEW_SUITE_FIXTURE } from "@/lib/review-suite-fixture";
 import { useSurface } from "./surface";
 import { dayWords, donePercent } from "./tasks-pulse";
 import { identityHue } from "./identity-hue";
 import { TIcon } from "./icons";
 import { Kbd } from "./atoms";
-import { Button, MenuContent, MenuItem, MenuRoot, MenuSeparator, MenuTrigger, Popover } from "./ui";
+import { Button, MenuContent, MenuItem, MenuRoot, MenuSeparator, MenuTrigger } from "./ui";
 import styles from "./workspace.module.css";
+
+/**
+ * Review data has one workspace (the venue, "The Orchard, events") holding
+ * the story's projects. A local preview can name the board after one of
+ * them, as production names it after the project you are in: set
+ * NEXT_PUBLIC_SIGNAL_REVIEW_PROJECT to a project slug from
+ * review-suite-fixture.ts (for example mara-finn) in an untracked
+ * .env.local. Unset, or outside demo and review, nothing changes.
+ */
+function reviewStoryProject(): { id: string; name: string } | null {
+  if (!isDemoMode()) return null;
+  const slug = process.env.NEXT_PUBLIC_SIGNAL_REVIEW_PROJECT?.trim();
+  return slug ? (REVIEW_SUITE_FIXTURE.projects.find((project) => project.slug === slug) ?? null) : null;
+}
 
 export function useProjectIdentity() {
   const domain = useDomain();
@@ -44,98 +62,90 @@ export function useProjectIdentity() {
     domainExample: domain.workspaceTitle,
   });
   const projectId = parseProjectId(workspace?.id);
+  const story = reviewStoryProject();
   return {
     id: workspace?.id ?? "project",
     projectId,
-    name,
+    name: story?.name ?? name,
     /** The same colour the sidebar gives this project: identity, never status. */
-    colour: identityHue(workspace?.id ?? name),
+    colour: identityHue(story?.id ?? workspace?.id ?? name),
     href: projectId ? withActiveProject(PROJECT_APP_PATH, projectId) : PROJECT_APP_PATH,
   };
 }
 
 export function TasksHeader() {
   const surface = useSurface();
-  const project = useProjectIdentity();
   return (
     <header className={styles.header} data-floor-head="">
-      <div className={styles.titleRow}>
-        <h1 className={styles.title}>Tasks</h1>
-        <Link href={project.href} className={styles.projectPill} title={`Open ${project.name}`}>
-          <span className={styles.projectDot} style={{ background: project.colour }} aria-hidden="true" />
-          <span className={styles.projectName}>{project.name}</span>
-        </Link>
-        {surface.readOnly ? (
-          <span className={styles.viewOnly} title="You can see this project but not change it. Ask an owner for edit access.">
-            View only
-          </span>
-        ) : null}
-      </div>
-      <div className={styles.headerActions} data-new-task-anchor="">
-        <TaskCollaborators />
-        <span className={styles.shareSlot}>
-          <ShareButton view={surface.view} variant="band" />
-        </span>
-        <OverflowMenu />
-      </div>
+      {/* The top bar's breadcrumb names the page; the heading stays for
+          screen readers and the document outline. */}
+      <h1 className={styles.srOnly}>Tasks</h1>
       <SummaryLine />
       <StuckSentence />
+      <TopbarPortal slot="crumb">
+        <ProjectCrumb readOnly={surface.readOnly} />
+      </TopbarPortal>
+      <TopbarPortal slot="actions">
+        <ProgressMeter />
+        <span className={styles.topbarActions} data-new-task-anchor="">
+          <span className={styles.shareSlot}>
+            <ShareButton view={surface.view} variant="band" />
+          </span>
+          <OverflowMenu />
+        </span>
+      </TopbarPortal>
     </header>
   );
 }
 
-/* ── Collaborators ────────────────────────────────────────────────── */
+/* ── Project crumb ────────────────────────────────────────────────── */
 
-function TaskCollaborators() {
-  const surface = useSurface();
-  const members = useWorkspaceMembers();
-  const workspace = useActiveWorkspace();
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const wrap = useRef<HTMLSpanElement | null>(null);
-  const people = useMemo<PresenceMember[]>(
-    () => members.map((member) => ({ id: member.id, name: member.name, initials: member.initials })),
-    [members],
-  );
-  if (people.length === 0) return null;
-  const settingsHref = parseProjectId(workspace?.id)
-    ? withActiveProject("/app/settings", parseProjectId(workspace?.id)!)
-    : "/app/settings";
+function ProjectCrumb({ readOnly }: { readOnly: boolean }) {
+  const project = useProjectIdentity();
   return (
     <>
-      <span className={styles.collaborators} ref={wrap}>
-        <AvatarStack
-          members={people}
-          max={3}
-          size="md"
-          showCount={people.length > 1}
-          label={`Project members: ${people.map((p) => p.name).join(", ")}`}
-          pressed={Boolean(anchor)}
-          onClick={() => setAnchor((current) => (current ? null : wrap.current))}
-        />
-      </span>
-      <Popover open={Boolean(anchor)} anchor={anchor} onClose={() => setAnchor(null)} label="Project members" width={300} align="end">
-        <div className={styles.membersPanel}>
-          <p className={styles.membersTitle}>
-            {people.length} {people.length === 1 ? "person" : "people"} in this project
-          </p>
-          <ul className={styles.membersList}>
-            {members.map((member) => (
-              <li key={member.id} className={styles.memberRow}>
-                <AvatarStack members={[{ id: member.id, name: member.name, initials: member.initials }]} size="sm" max={1} label={member.name} />
-                <span className={styles.memberName}>{member.name}</span>
-                <span className={styles.memberRole}>{member.role === "owner" ? "Owner" : "Member"}</span>
-              </li>
-            ))}
-          </ul>
-          {surface.canManage ? (
-            <Link href={settingsHref} className={styles.inviteLink} onClick={() => setAnchor(null)}>
-              <span className={styles.inviteIcon} aria-hidden="true"><TIcon.plus size={14} /></span>
-              Invite people
-            </Link>
-          ) : null}
-        </div>
-      </Popover>
+      <Link href={project.href} className={styles.projectPill} title={`Open ${project.name}`}>
+        <span className={styles.projectDot} style={{ background: project.colour }} aria-hidden="true" />
+        <span className={styles.projectName}>{project.name}</span>
+      </Link>
+      {readOnly ? (
+        <span className={styles.viewOnly} title="You can see this project but not change it. Ask an owner for edit access.">
+          View only
+        </span>
+      ) : null}
     </>
+  );
+}
+
+/* ── Progress ─────────────────────────────────────────────────────── */
+
+/**
+ * How much of the project is finished, counted from the whole project: the
+ * figure, a short bar and the share. It lives in the top bar on every view.
+ */
+function ProgressMeter() {
+  const surface = useSurface();
+  const { done, total } = surface.pulse;
+  if (total === 0) return null;
+  const percent = donePercent(surface.pulse);
+  return (
+    <span className={styles.progress} title={`${done} of ${total} tasks done`}>
+      <span className={styles.progressText}>
+        <b>{done}</b> of {total} done
+      </span>
+      <span
+        className={styles.progressTrack}
+        role="progressbar"
+        aria-label="Project completion"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+        aria-valuetext={`${percent}% complete, ${done} of ${total} tasks done`}
+      >
+        <span className={styles.progressFill} style={{ transform: `scaleX(${percent / 100})` }} />
+      </span>
+      <span className={styles.progressPercent} aria-hidden="true">{percent}%</span>
+    </span>
   );
 }
 

@@ -281,12 +281,32 @@
   color: var(--v3-text-3);
   white-space: nowrap;
 }
-.crumbs a { color: inherit; text-decoration: none; border-radius: 6px; padding: 2px 4px; margin: 0 -4px; }
-.crumbs a:hover { color: var(--v3-text); background: var(--v3-hover); }
+/* The trail's own links only: a page's crumb (the Tasks project pill) keeps
+   its own shape. */
+.crumbItem > a { color: inherit; text-decoration: none; border-radius: 6px; padding: 2px 4px; margin: 0 -4px; }
+.crumbItem > a:hover { color: var(--v3-text); background: var(--v3-hover); }
 .crumbCurrent { color: var(--v3-text); font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
 .crumbSep { color: var(--v3-border-strong); }
+.crumbItem { display: contents; }
+/* The page's own crumb (the project on Tasks). It may shrink and cut its
+   name before the trail does; empty, it takes no room. */
+.crumbSlot { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.crumbSlot:has(> .crumbSlotTarget:empty) { display: none; }
+.crumbSlotTarget { display: flex; align-items: center; gap: 8px; min-width: 0; }
 
 .topActions { display: flex; align-items: center; gap: 6px; flex: none; }
+/* Page actions sit before the shell's own (bell, apps, New), parted from
+   them by a hairline. Empty on most pages, and then gone. */
+.pageActions { display: flex; align-items: center; gap: 2px; }
+.pageActions:empty { display: none; }
+.pageActions::after {
+  content: "";
+  flex: none;
+  width: 1px;
+  height: 16px;
+  margin: 0 4px 0 6px;
+  background: var(--v3-border);
+}
 .topSearch {
   display: flex;
   align-items: center;
@@ -451,19 +471,23 @@
    the crumb that gets cut (Signal Studio / Apps and tools / Notes → Apps and tools / Notes). */
 @media (max-width: 599px) {
   .crumbs { overflow: hidden; }
-  .crumbs > span:nth-last-child(n+3) { display: none !important; }
-  .crumbs > span:nth-last-child(2):not(:first-child) > .crumbSep { display: none; }
+  .crumbs > .crumbItem:nth-last-child(n+3 of .crumbItem) { display: none !important; }
+  .crumbs > .crumbItem:nth-last-child(2 of .crumbItem):not(:first-child) > .crumbSep { display: none; }
   /* The parent gives way first: the page you are on is never the crumb
      that ends in an ellipsis. */
-  .crumbs a { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .crumbItem > a { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .crumbCurrent { flex: 0 0 auto; max-width: 100%; }
+  /* A phone's top bar has room for the page's name, not the page's own
+     crumb as well. */
+  .crumbSlot { display: none !important; }
+  .pageActions::after { margin: 0 2px 0 4px; }
 }
 
 /* Narrow phones: a parent cut to "Apps a…" helps nobody, so only the page
    you are on is named; the sidebar carries the way back. */
 @media (max-width: 419px) {
-  .crumbs > span:nth-last-child(2) { display: none !important; }
-  .crumbs > span:last-child > .crumbSep { display: none; }
+  .crumbs > .crumbItem:nth-last-child(2 of .crumbItem) { display: none !important; }
+  .crumbs > .crumbItem:nth-last-child(1 of .crumbItem) > .crumbSep { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

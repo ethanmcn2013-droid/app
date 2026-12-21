@@ -18,26 +18,66 @@
   box-shadow: inset 0 0 0 1px var(--v3-border);
 }
 
-.projectProgress {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px var(--gutter, 32px) 0 var(--edge, 32px);
-  color: var(--v3-text-2);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
+/* ── Column reorder ───────────────────────────────────────────────── */
+/* The whole header is the handle (use-column-drag.ts). The grip is the cue:
+   quiet until the header is under the pointer, and the keyboard's way in
+   (focus it, then the left or right arrow). */
+.laneHead[data-column-draggable] {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-.projectProgress strong { color: var(--v3-text); font-weight: 600; }
-.progressTrack { width: clamp(64px, 15vw, 180px); height: 4px; overflow: hidden; border-radius: 2px; background: var(--v3-border); }
-.progressTrack > span { display: block; height: 100%; background: var(--v3-accent); }
-.columnGrip { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 20px; height: 28px; margin-left: -6px; color: var(--v3-text-3); cursor: grab; border-radius: var(--v3-radius-sm); }
-.columnGrip:hover { color: var(--v3-text); background: var(--v3-hover); }
-.columnGrip:focus-visible { outline: 2px solid var(--v3-accent); outline-offset: 2px; }
-.columnGrip:active { cursor: grabbing; }
-.columnGrip:disabled { cursor: wait; }
-.boardHost .lane[data-column-target],
-.boardHost .collapsed[data-column-target] { box-shadow: inset 0 0 0 2px var(--v3-accent); }
+.columnGrip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 28px;
+  margin-left: -6px;
+  margin-right: -4px;
+  border-radius: var(--v3-radius-sm);
+  color: var(--v3-text-3);
+  opacity: 0.55;
+  cursor: grab;
+  transition: opacity 120ms var(--v3-ease), color 120ms var(--v3-ease), background-color 120ms var(--v3-ease);
+}
+
+.laneHead:hover .columnGrip,
+.columnGrip:focus-visible {
+  opacity: 1;
+  color: var(--v3-text-2);
+}
+
+.columnGrip:hover {
+  background: var(--v3-hover);
+  color: var(--v3-text);
+}
+
+.columnGrip:focus-visible {
+  outline: 2px solid var(--v3-accent);
+  outline-offset: 1px;
+}
+
+.columnGrip[aria-disabled="true"] {
+  cursor: wait;
+}
+
+.boardHost[data-column-drag],
+.boardHost[data-column-drag] * {
+  cursor: grabbing !important;
+}
+
+.boardHost[data-column-drag] .card:hover {
+  box-shadow: 0 0 0 1px var(--v3-border), var(--v3-shadow-1);
+}
+
+/* The column in hand floats above its neighbours as they slide aside. */
+.laneLifted {
+  z-index: 5;
+  will-change: transform;
+}
 
 /* Columns stand the full height of the page, like trays on a table, so an
    empty one is still a place to drop a card. */
@@ -64,10 +104,6 @@
   flex: 1 1 0;
   min-width: 224px;
   max-width: 360px;
-}
-
-.boardHost[data-fit][data-fit-room] .lane[data-compact-done] {
-  flex-grow: 0.86;
 }
 
 .boardHost:not([data-fit-room]) {
@@ -207,6 +243,7 @@
 
 /* ── Lane body ────────────────────────────────────────────────────── */
 .laneBody {
+  --thumb: transparent;
   position: relative;
   display: flex;
   flex: 1 1 auto;
@@ -216,8 +253,62 @@
   padding: 2px 8px 8px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--v3-border-strong) transparent;
+  /* Both inherit from the app's base; while either is set, Chrome ignores
+     the scrollbar parts below, so they are reset here. */
+  scrollbar-color: auto;
+  scrollbar-width: auto;
+}
+
+/* The column's scrollbar: a slim rounded thumb with no track, in a quiet
+   ink, shown only while the column is under the pointer or scrolling
+   (data-scrolling, set by the board for a moment after each scroll). The
+   10px gutter keeps the hit area; the thumb draws 4px inside it. */
+.laneBody:hover,
+.laneBody[data-scrolling] {
+  --thumb: color-mix(in srgb, var(--v3-text) 20%, transparent);
+}
+
+.laneBody::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+  background: transparent;
+}
+
+.laneBody::-webkit-scrollbar-track,
+.laneBody::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.laneBody::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.laneBody::-webkit-scrollbar-thumb {
+  min-height: 32px;
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-color: var(--thumb);
+  background-clip: padding-box;
+}
+
+.laneBody::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--v3-text) 34%, transparent);
+}
+
+.laneBody::-webkit-scrollbar-thumb:active {
+  background-color: color-mix(in srgb, var(--v3-text) 44%, transparent);
+}
+
+/* Firefox has no scrollbar parts to style: the thin standard bar in the
+   same ink, shown the same way. Only where the parts above do not apply,
+   because Chrome lets these two properties switch the parts off. */
+@supports not selector(::-webkit-scrollbar) {
+  .laneBody {
+    scrollbar-width: thin;
+    scrollbar-color: var(--thumb) transparent;
+  }
 }
 
 .laneBody[data-many] > .card {
@@ -777,6 +868,10 @@
 /* A slim rail at the end of the track, so a fitted board never pushes it
    off screen; the words appear when there is room. */
 .addColumn {
+  /* Holds its visually hidden label inside the scrolling track; without it
+     the label escaped to the page and the whole sheet scrolled sideways
+     whenever the board did. */
+  position: relative;
   flex: none;
   align-self: flex-start;
   width: 40px;
@@ -1224,6 +1319,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .columnGrip,
   .card,
   .lane,
   .laneTools,
@@ -1262,4 +1358,10 @@
   outline: 2px solid var(--v3-accent);
   outline-offset: -2px;
   border-radius: 8px;
+}
+
+/* After the light-theme lane rule above, so the lifted shadow wins there. */
+:global(html) .boardHost .lane.laneLifted,
+:global(html) .boardHost .collapsed.laneLifted {
+  box-shadow: 0 0 0 1px var(--v3-border-strong), var(--v3-shadow-pop);
 }

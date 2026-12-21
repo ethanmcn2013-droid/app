@@ -6,6 +6,7 @@ import { useSuiteContext } from "@/components/app/use-suite-context";
 import { chatEnabled } from "@/components/shell/app-shell";
 import { ShellIcon, type ShellIconName } from "@/components/shell/shell-icons";
 import { STUDIO_PALETTE_EVENT } from "@/components/studio-bar/studio-chrome-context";
+import { isPaletteShortcut } from "@/lib/palette-shortcut";
 import {
   HOME_APP_PATH,
   MY_WORK_APP_PATH,
@@ -204,11 +205,8 @@ export function SuiteCommandRoot() {
     const onPalette = () => openCommand();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return;
-      if (
-        (event.metaKey || event.ctrlKey) &&
-        !event.shiftKey &&
-        event.key.toLowerCase() === "k"
-      ) {
+      // Cmd or Ctrl K, and Ctrl Space on every platform (palette-shortcut.ts).
+      if (isPaletteShortcut(event)) {
         event.preventDefault();
         if (open) close();
         else openCommand();

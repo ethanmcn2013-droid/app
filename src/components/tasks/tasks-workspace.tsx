@@ -17,6 +17,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useLabStore } from "@/components/hybrid/store";
+import { STUDIO_PALETTE_EVENT } from "@/components/studio-bar/studio-chrome-context";
 import { useRoomTools } from "@/components/app/room/room-tools-context";
 import { useCalendarFrame } from "@/components/app/room/room-brief-context";
 import { useTaskPanel } from "@/lib/tasks/use-task-panel";
@@ -27,7 +28,7 @@ import type { TasksViewId } from "@/lib/product-urls";
 import { TasksSurfaceProvider, useSurface, type PickerKind } from "./surface";
 import { useVisibleLabTasks } from "./visible-tasks";
 import { TasksHeader } from "./header";
-import { FilterChips, FirstRunHint, TasksToolbar, useViewHref } from "./toolbar";
+import { FilterChips, TasksToolbar, useViewHref } from "./toolbar";
 import { getVisibleTaskOrder, setSheetDock, setVisibleTaskOrder, useWideSheet, TASK_CREATED_EVENT, type TaskCreatedDetail } from "./sheet-bridge";
 import { readSurfaceLayerState, shouldHandleSurfaceKey, surfaceKeyEventFrom } from "./surface-keys";
 import { BulkBar } from "./bulk-bar";
@@ -111,7 +112,6 @@ function Workspace() {
   const addTask = useAddTask();
   const defaults = useNewTaskDefaults();
   const viewHref = useViewHref();
-  const searchRef = useRef<HTMLInputElement | null>(null);
   const docked = wide && Boolean(taskId);
 
   // The composer reads the same defaults when opened from the shell's New
@@ -187,10 +187,11 @@ function Workspace() {
         }
         return;
       }
+      // The page's own search field is gone; / opens the palette, which
+      // finds tasks by title here (the same one as Ctrl K).
       if (key === "/") {
         event.preventDefault();
-        searchRef.current?.focus();
-        searchRef.current?.select();
+        window.dispatchEvent(new CustomEvent(STUDIO_PALETTE_EVENT, { detail: { query: "" } }));
         return;
       }
       if (key === "?") {
@@ -303,9 +304,8 @@ function Workspace() {
         {/* The tools stay in reach while a long list or month scrolls. */}
         <div className={styles.toolZone} ref={toolRef}>
           <div className={styles.column}>
-            <TasksToolbar searchRef={searchRef} />
+            <TasksToolbar />
             <FilterChips shown={surface.visible.length} total={surface.all.length} />
-            <FirstRunHint />
           </div>
         </div>
         <div className={styles.canvas} data-canvas={surface.view}>
