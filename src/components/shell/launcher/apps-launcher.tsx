@@ -62,7 +62,7 @@ function blockedByContext(target: EventTarget | null): boolean {
   const element = target as HTMLElement | null;
   if (element?.closest?.("input, textarea, select, [contenteditable=''], [contenteditable='true']")) return true;
   return Boolean(
-    document.querySelector('[role="dialog"][aria-modal="true"], [data-suite-command-layer], [data-notes-overlay]'),
+    document.querySelector('[role="dialog"][aria-modal="true"], [data-suite-command-layer]'),
   );
 }
 

@@ -125,7 +125,7 @@ function ownsPath(pathname: string, productPath: string): boolean {
 /**
  * Resolve the active product from a signed-in app pathname.
  *
- * Tasks owns shared operational routes such as `/app/inbox` and
+ * Tasks owns shared operational routes such as `/app/import` and
  * `/app/settings`; sibling modules own only their explicit namespaces.
  */
 export function productIdFromAppPath(pathname: string): ProductId {

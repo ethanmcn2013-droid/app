@@ -16,10 +16,10 @@ export type NudgeKind =
   | "doing-empty"
   /**
    * LLM-authored nudge. NOT produced by `generateNudges`, kept pure
-   * rules here on purpose. The kind exists in the union so the inbox
-   * (and any future renderer) can format an LLM-sourced nudge with
+   * rules here on purpose. The kind exists in the union so any
+   * renderer can format an LLM-sourced nudge with
    * the same shape and animations as a rules-based one. AI assist
-   * lives in `src/server/actions/ai.ts`; rendering is in the inbox.
+   * lives in `src/server/actions/ai.ts`; My tasks renders nudges.
    */
   | "llm-narration";
 
@@ -51,7 +51,7 @@ function pickRand<T>(arr: T[], seed: string): T {
 }
 
 // ────────────────────────────────────────────────────────────────────
-// Copy banks. Each rule has a few variants so the inbox doesn't read
+// Copy banks. Each rule has a few variants so the list doesn't read
 // identical week-over-week. Tone: dry, observational, never preachy —
 // and plain. We notice; we don't lecture, and we don't do bits.
 // ────────────────────────────────────────────────────────────────────

@@ -22,8 +22,6 @@ import {
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useTasksState } from "@/lib/tasks/tasks-context";
-import { openTaskCount } from "@/lib/tasks/selectors";
 import { parseProjectId } from "@/lib/projects/project-ref";
 import { announceProjectRowsChanged } from "@/lib/projects/project-appearance";
 import { isDemoMode } from "@/lib/access-mode";
@@ -426,15 +424,13 @@ function SidebarBody({
 }) {
   const pathname = usePathname() ?? "";
   // A project reads as "where you are" only on the Tasks views
-  // themselves - on Home, Inbox or My work, exactly one row lights up.
+  // themselves - on Home or My work, exactly one row lights up.
   const onTasksSurface = pathname === "/app/tasks" || pathname.startsWith("/app/tasks/");
   const reduceMotion = useReducedMotion();
   const router = useRouter();
   // Null with Active Project V3 off — the /app shell mounts no provider then,
   // and this component must read `enabled` off context, never the env var.
   const activeProject = useActiveProject();
-  const tasks = useTasksState();
-  const inboxCount = openTaskCount(tasks);
   const [, startTransition] = useTransition();
   const [switchPendingId, setSwitchPendingId] = useState<string | null>(null);
   const [showSwitchPending, setShowSwitchPending] = useState(false);
@@ -512,20 +508,6 @@ function SidebarBody({
         >
           <RailIcon name="home" size={16} />
           <span>Home</span>
-        </Link>
-        <Link
-          aria-current={pathname === "/app/inbox" ? "page" : undefined}
-          className={styles.navRow}
-          href="/app/inbox"
-          onClick={onNavigate}
-        >
-          <RailIcon name="updates" size={16} />
-          <span>Inbox</span>
-          {inboxCount > 0 ? (
-            <span aria-label={`${inboxCount} open`} className={styles.navCount}>
-              {inboxCount}
-            </span>
-          ) : null}
         </Link>
         <Link
           aria-current={pathname === "/app/my-tasks" ? "page" : undefined}

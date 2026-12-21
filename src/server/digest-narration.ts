@@ -18,7 +18,7 @@ import { isTaskDone } from "@/lib/board-columns";
  * `"use server"` file, and these helpers accept an explicit workspace
  * id, which would let any caller pass a workspace they don't belong to.
  *
- * Trusted server-side callers (cron routes, the inbox server component)
+ * Trusted server-side callers (cron routes)
  * import these directly. The public action equivalents in
  * `actions/ai.ts` resolve workspace from the active session.
  */
