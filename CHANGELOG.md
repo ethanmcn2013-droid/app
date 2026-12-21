@@ -1,5 +1,9 @@
 # Signal Tasks · the dispatch
 
+## 2026-12-21 · Done folds to one line
+
+In the List view, finished tasks fold away into one line that says how many there are, such as "8 tasks done · Show them". Show them opens the group, the rows rise in, and focus moves to the first of them. Folding Done again puts focus back on that line.
+
 ## 2026-12-19 · Invoices
 
 Every payment can now carry a real invoice. Each one has its own page at a private link, with the amount due, the date, and three ways to pay: card, Apple Pay or Google Pay, or bank transfer. The page also says when an invoice is overdue, when a transfer is on its way, and when it is paid. Each invoice prints as A4 pages, downloads as markdown, and sends as an email with a plain-text copy. The invoice, reminder, transfer, receipt and credit note emails all read the same way. Owners find every invoice under Settings, Billing.
