@@ -258,9 +258,6 @@ function Topbar() {
           <span>Search or jump to…</span>
           <kbd className={styles.kbd}>{shortcut}</kbd>
         </button>
-        <Link href="/app/inbox" className={styles.iconButton} aria-label="Inbox">
-          <ShellIcon.bell />
-        </Link>
         <AppsLauncher />
         <NewMenu />
         <AccountMenu />

@@ -12,12 +12,9 @@ import {
  * Raw personality-prefs read for a given user id.
  *
  * This is a plain server-only helper, NOT a server action, so an explicit
- * user id is safe here: only trusted server callers (the settings/inbox
- * pages resolving `me`, and milestones.ts resolving the completing user)
- * ever pass one. The client-facing `getPersonalityPrefs()` action resolves
- * identity from the session and never accepts a caller-supplied id, which is
- * why the id-taking read lives in this non-action module (least privilege:
- * a client cannot read another user's flags).
+ * user id is safe here: only a trusted server caller (milestones.ts,
+ * resolving the completing user) passes one. Keep it out of any "use server"
+ * file, so a client can never read another user's flags.
  */
 export async function readPersonalityPrefs(
   userId: string,

@@ -40,7 +40,6 @@ const MANIFEST = [
   "app/automations",
   "app/automations/[id]",
   "app/import",
-  "app/inbox",
   "app/my-tasks",
   // One Project's page, and the plural address that redirects to the list.
   "app/project/overview",

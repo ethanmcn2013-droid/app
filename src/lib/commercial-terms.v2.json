@@ -8,10 +8,10 @@
   "basis": "content/hq/decisions/venue-edition-founding-25-2026-08-03.md",
   "currency": "EUR",
   "vat": {
-    "basis": "inclusive",
-    "publicStatement": "inclusive of VAT at the prevailing rate",
+    "basis": "exclusive",
+    "publicStatement": "excluding VAT at 23%",
     "accountablePersonStatus": "unconfirmed",
-    "note": "Every published venue price is the amount the venue pays. VAT at the prevailing rate comes out of it, not on top of it. Whether Signal Studio is an accountable person is unconfirmed pending a written Revenue reply; the wording discloses the position either way."
+    "note": "Every published price is before VAT. VAT at the prevailing rate is added on the invoice. Business customers elsewhere in the EU with a valid VAT number are reverse charged (Article 196). Whether Signal Studio is an accountable person is unconfirmed pending a written Revenue reply; if it is not registered at launch, no VAT can be charged and the invoice VAT lines come off."
   },
   "accessState": "waitlist_first",
   "broadLaunchDate": "2027-01-21",
@@ -102,7 +102,7 @@
     "venue": {
       "publicName": "Venue Edition",
       "annualAmountCents": 150000,
-      "priceBasis": "vat_inclusive",
+      "priceBasis": "vat_exclusive",
       "founding": {
         "programmeName": "Founding 25",
         "annualAmountCents": 100000,
@@ -129,8 +129,10 @@
       "operationalAccessDays": 548,
       "weddingGraceDays": 90,
       "coupleAccessRule": "max(redeemedAt + 548 days, weddingDate + 90 days)",
-      "activationAllowance": "unlimited",
-      "activationAllowanceBasis": "every couple with a signed booking at the venue, while the licence is current",
+      "activationAllowance": 80,
+      "activationAllowanceCadence": "year",
+      "extraActivationAmountCents": 500,
+      "activationAllowanceBasis": "80 couple workspaces a year while the licence is current; each couple beyond 80 in the year is EUR 5, excluding VAT",
       "fairUseBehaviour": "notify_never_block",
       "redeemedWorkspaceSurvivesLicenceEnd": true,
       "releasedWorkspaceBrandingRemovalHours": 24,
@@ -141,7 +143,7 @@
   },
   "unresolved": [],
   "resolvedSinceV1": {
-    "venue_activation_allowance": "Resolved by D-020: every booked couple, unlimited, with no number in the commercial terms. The internal issuance ceiling notifies and never blocks, so it is not an entitlement.",
+    "venue_activation_allowance": "D-020 (every booked couple, unlimited) is superseded by the founder's call of 16 December 2026, applied 21 December 2026: 80 couple workspaces a year, then EUR 5 for each extra couple. Going over notifies and never blocks.",
     "venue_calendar_month_semantics": "Resolved by D-020 and D-022. With no allowance there is no reset boundary to define, and the couple term is computed in days from the redemption instant and the wedding date, never in calendar months."
   }
 }

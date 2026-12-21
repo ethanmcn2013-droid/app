@@ -940,7 +940,9 @@ export const meta = sqliteTable("meta", {
 
 /**
  * Anti-notification: only @mentions and direct blocks land here as
- * INSTANT items (rendered in the Inbox). Everything else (creates,
+ * INSTANT items (Inbox rendered them until it was retired on
+ * 21 December 2026; the table and its writes are kept, and account export
+ * and erasure cover it). Everything else (creates,
  * lane moves, simple updates) is intentionally NOT inserted, the
  * daily digest is the only "broadcast" channel for that activity.
  */
@@ -963,8 +965,8 @@ export const notifications = sqliteTable("notifications", {
   /** Null = unread. */
   readAt: integer("read_at", { mode: "timestamp" }),
 }, (t) => [
-  // Mirror drizzle/0003_hot_indexes.sql. Inbox loads a user's
-  // notifications newest-first; task delete cascades by task_id.
+  // Mirror drizzle/0003_hot_indexes.sql. The retired Inbox loaded a
+  // user's notifications newest-first; task delete cascades by task_id.
   index("idx_notifications_user_created").on(t.userId, t.createdAt),
   index("idx_notifications_task_id").on(t.taskId),
 ]);

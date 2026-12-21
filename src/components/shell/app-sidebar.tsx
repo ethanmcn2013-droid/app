@@ -191,11 +191,11 @@ function useRouteWedding(requested: string | null, skip: boolean): SidebarWeddin
 }
 
 export function AppSidebar({
-  inboxCount = 0,
+  waitingCount = 0,
 }: {
-  inboxCount?: number;
+  waitingCount?: number;
 } = {}) {
-  useFaviconBadge(inboxCount);
+  useFaviconBadge(waitingCount);
   const pathname = usePathname() ?? "";
   const searchParams = useSearchParams();
   const here = `${pathname}${searchParams?.toString() ? `?${searchParams.toString()}` : ""}`;

@@ -164,7 +164,7 @@ export function LauncherPanel({
   const describe = (entry: LauncherEntry) =>
     !isPage && entry.kind === "tool" ? (entry.shortLine ?? entry.oneLiner) : entryDescription(entry);
 
-  // `/` finds on the page, as it does in Notes and the palette.
+  // `/` finds on the page, as it does in the palette.
   useEffect(() => {
     if (!isPage) return;
     const onKey = (event: globalThis.KeyboardEvent) => {

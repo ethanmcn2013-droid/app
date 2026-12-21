@@ -441,7 +441,7 @@ test("the shell fails closed and prefers an explicit Project", () => {
 /* ── D-022 · the runtime mounts from the pages ──────────────────────────── */
 
 /**
- * The nine segments whose layouts used to mount `TasksRuntimeShell`
+ * The eight segments whose layouts used to mount `TasksRuntimeShell`
  * directly, and every page inside them. The mount now goes through
  * `tasks-runtime-mount.tsx` (flag-selected; its branch shape is pinned in
  * `active-project-contract.test.mjs`). This section pins the wiring: which
@@ -450,7 +450,6 @@ test("the shell fails closed and prefers an explicit Project", () => {
 const RUNTIME_SEGMENTS = [
   "archived",
   "import",
-  "inbox",
   "my-tasks",
   "project",
   "settings",
@@ -479,8 +478,8 @@ const PAGES_PASSING_THE_URL = [
 /**
  * These pages resolve their content ambiently (`requireRouteProjectId`), so their mounts must never
  * claim an explicit Project: chrome naming B over content resolved as A is
- * the inequality ADR 0001 §2 calls a release blocker. Inbox and Import are
- * not `PROJECT_DESTINATION_SURFACES` entries. Settings is (11 Dec 2026, live
+ * the inequality ADR 0001 §2 calls a release blocker. Import is not a
+ * `PROJECT_DESTINATION_SURFACES` entry. Settings is (11 Dec 2026, live
  * QA S3): the switch lands there carrying the Project it just made active,
  * and Settings stays ambient, using the URL only as its snapshot key, and only
  * when it names the Project the page resolved. Pinned below. An entry may
@@ -489,7 +488,6 @@ const PAGES_PASSING_THE_URL = [
  */
 const PAGES_STAYING_AMBIENT = [
   "src/app/app/import/page.tsx",
-  "src/app/app/inbox/page.tsx",
   "src/app/app/settings/page.tsx",
 ];
 const OBJECT_PROJECT_PAGES = ["src/app/app/task/[id]/page.tsx"];

@@ -21,9 +21,7 @@ import { aiConfigured } from "@/server/ai";
  * The cron secret guard mirrors the daily digest endpoint.
  *
  * Anti-spam contract: this endpoint does NOT email anything. It
- * exists so the inbox's weekly recap card can be primed with a
- * server-rendered narration on Sunday mornings, OR so a future
- * delivery surface (push, in-app banner) can pull a stable
+ * exists so a future delivery surface (push, in-app banner) can pull a stable
  * narration without the client having to invoke the LLM directly.
  *
  * When `ANTHROPIC_API_KEY` is unset the route returns the

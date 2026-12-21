@@ -89,14 +89,6 @@ const DESTINATIONS: readonly SuiteDestination[] = Object.freeze([
     icon: "analytics",
   },
   {
-    id: "inbox",
-    name: "Inbox",
-    promise: "What is waiting for you.",
-    searchTerms: "inbox notifications mentions updates waiting assigned",
-    path: "/app/inbox",
-    icon: "inbox",
-  },
-  {
     id: "my-tasks",
     name: "My tasks",
     promise: "The tasks that are yours.",

@@ -216,57 +216,6 @@
       "materialityHash": "eebace1707c19ec7"
     },
     {
-      "id": "tasks.page.app-inbox",
-      "product": "tasks",
-      "surfaceType": "page",
-      "route": "/app/inbox",
-      "source": "tasks/src/app/app/inbox/page.tsx",
-      "parentJourney": "signed-in-work",
-      "archetype": "dashboard-or-command-centre",
-      "primaryJob": "Understand and use app Ã‚Â· inbox.",
-      "primaryAction": "Complete the primary action on app Ã‚Â· inbox.",
-      "roles": [
-        "owner",
-        "member"
-      ],
-      "requiredStates": [
-        "first-use",
-        "empty",
-        "populated",
-        "loading",
-        "partial-failure",
-        "error",
-        "restricted",
-        "dense",
-        "long-content",
-        "reduced-motion",
-        "keyboard-only"
-      ],
-      "requiredBreakpoints": [
-        "mobile",
-        "tablet",
-        "desktop",
-        "wide"
-      ],
-      "componentDependencies": [],
-      "patternDependencies": [],
-      "reviewTier": "critical",
-      "designOwner": "product-taste-design-integrity",
-      "engineeringOwner": "engineering-systems-architecture",
-      "implementationStatus": "legacy",
-      "auditStatus": "registered",
-      "auditScore": null,
-      "openFindingIds": [],
-      "automatedTestCoverage": "partial",
-      "screenshotCoverage": "partial",
-      "accessibilityCoverage": "partial",
-      "fixtureCoverage": "partial",
-      "lastReviewedAt": "2026-10-15",
-      "approvedBaselineReference": null,
-      "intentionalExceptions": [],
-      "materialityHash": "2b03ffc08295bbc3"
-    },
-    {
       "id": "tasks.page.app-tasks-list",
       "product": "tasks",
       "surfaceType": "page",

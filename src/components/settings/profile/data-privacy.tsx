@@ -11,7 +11,7 @@ export function DataPrivacy() {
       </h2>
       <p className="mt-1.5 max-w-[560px] text-[12.5px] leading-[1.6] text-ink-quiet">
         Download your account data as JSON, including your owned projects and
-        personal Notes. Uploaded files and Google Drive file contents are not
+        anything you saved in Notes before it was retired. Uploaded files and Google Drive file contents are not
         included. Any unavailable sections are marked in the download.
       </p>
       <div className="mt-3">

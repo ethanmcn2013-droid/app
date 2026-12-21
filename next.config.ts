@@ -356,9 +356,9 @@ const nextConfig: NextConfig = {
     // Roadmap's next.config carries the same shape (Phase 6.2).
     optimizePackageImports: ["@clerk/nextjs", "motion"],
     serverActions: {
-      // Photo capture in Notes posts image bytes to a server action, and
-      // base64 inflates them by about 1.37x, so the framework's 1 MB
-      // default rejects anything over roughly 730 KB with a generic error.
+      // Image bytes posted to a server action are base64-inflated by about
+      // 1.37x, so the framework's 1 MB default rejects anything over roughly
+      // 730 KB with a generic error.
       //
       // WP-0: this was 8 MB, which is ABOVE Vercel's own 4.5 MB cap on a
       // function request body — so it never fired, and bodies between the
@@ -455,15 +455,27 @@ const nextConfig: NextConfig = {
         destination: "/app/home",
         permanent: false,
       },
-      // Notes was removed on 9 December 2026. Old links land on Home.
+      // Notes and Inbox are retired (Notes removed 9 December 2026, both
+      // retired 21 December 2026). Old links go to /app, the front door,
+      // which lands on Home. Their data is kept for export and erasure.
       {
         source: "/app/notes",
-        destination: "/app/home",
+        destination: "/app",
         permanent: false,
       },
       {
         source: "/app/notes/:path*",
-        destination: "/app/home",
+        destination: "/app",
+        permanent: false,
+      },
+      {
+        source: "/app/inbox",
+        destination: "/app",
+        permanent: false,
+      },
+      {
+        source: "/app/inbox/:path*",
+        destination: "/app",
         permanent: false,
       },
       // Chat was removed on 9 December 2026. Old links land on Home.

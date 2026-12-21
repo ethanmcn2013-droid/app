@@ -502,7 +502,7 @@ export function SuiteLauncher({
             <div>
               <div className="sl-kicker">Switch product</div>
               <div className="sl-title">Signal Studio</div>
-              <div className="sl-system-line">Notes. Tasks. Timeline. One clear system.</div>
+              <div className="sl-system-line">Tasks. Timeline. One clear system.</div>
             </div>
           </div>
           <ul className="sl-list">
