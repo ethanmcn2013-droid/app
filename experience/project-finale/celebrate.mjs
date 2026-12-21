@@ -58,7 +58,7 @@ for (const look of LOOKS) {
     Object.assign(r, info);
     await ctx.close();
   }
-  for (const [name, opts, ms] of [["dark", { theme: "dark" }, 1900], ["phone", { width: 390, height: 844 }, 1900], ["reduced", { reduced: true }, 700]]) {
+  for (const [name, opts, ms] of [["dark", { theme: "dark" }, 2600], ["phone", { width: 390, height: 844 }, 2600], ["reduced", { reduced: true }, 700]]) {
     const { ctx, p, t0 } = await toFinale({ look, ...opts });
     await at(p, t0, ms);
     await p.screenshot({ path: path.join(out, `${look}-${name}.png`) });
@@ -88,9 +88,9 @@ for (const look of LOOKS) {
   const r = report[look];
   await board(`board-${look}.png`, 3000, `<h1>${NAMES[look]}</h1><p>From the Complete project click. 1920 by 1080, scale 1, filmed at slow 6; times are nominal.</p>
     <div class="g" style="grid-template-columns:repeat(3,1fr)">${r.frames.map((f) => `<figure><img src="${src(f.file)}"><figcaption>${f.ms} ms</figcaption></figure>`).join("")}</div>
-    <div class="g" style="grid-template-columns:1920fr 1920fr 390fr;margin-top:22px;align-items:start"><figure><img src="${src(`${look}-dark.png`)}"><figcaption>Dark, 1900 ms</figcaption></figure><figure><img src="${src(`${look}-reduced.png`)}"><figcaption>Reduced motion, still</figcaption></figure><figure><img src="${src(`${look}-phone.png`)}"><figcaption>Phone, 1900 ms</figcaption></figure></div>`);
+    <div class="g" style="grid-template-columns:1920fr 1920fr 390fr;margin-top:22px;align-items:start"><figure><img src="${src(`${look}-dark.png`)}"><figcaption>Dark, 2600 ms</figcaption></figure><figure><img src="${src(`${look}-reduced.png`)}"><figcaption>Reduced motion, still</figcaption></figure><figure><img src="${src(`${look}-phone.png`)}"><figcaption>Phone, 2600 ms</figcaption></figure></div>`);
 }
-for (const [file, pick, title] of [["compare-light.png", (l) => `${l}-1800.png`, "The release at its widest, 1800 ms, light"], ["compare-dark.png", (l) => `${l}-dark.png`, "Dark, 1900 ms"]]) {
+for (const [file, pick, title] of [["compare-light.png", (l) => `${l}-1800.png`, "The release at its widest, 1800 ms, light"], ["compare-dark.png", (l) => `${l}-dark.png`, "Dark, 2600 ms"]]) {
   await board(file, 3000, `<h1>${title}</h1><p>The same moment in each look. Whole frames, 1920 by 1080.</p><div class="g" style="grid-template-columns:repeat(2,1fr)">${Object.keys(NAMES).filter((l) => existsSync(path.join(out, pick(l)))).map((l) => `<figure><img src="${src(pick(l))}"><figcaption>${NAMES[l]}</figcaption></figure>`).join("")}</div>`);
 }
 writeFileSync(path.join(out, "report.json"), JSON.stringify(report, null, 1));

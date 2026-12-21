@@ -202,8 +202,8 @@ export function FinaleOverlay({
       if (variant !== "off" && !clock.rush) {
         const still = clock.instant;
         // The words are laid out (hidden) from the first frame, so their boxes are known now.
-        const quiet = [...host.querySelectorAll("[data-record] h1, [data-record] p, [data-record] li, [data-record] a, [data-record] button")];
-        confetti.current = playConfetti({ kind: variant, origin: { x: cx, y: cy }, layer: field, still, quiet });
+                const quiet = [...host.querySelectorAll("[data-record] h1, [data-record] p, [data-record] li, [data-record] a, [data-record] button")];
+        confetti.current = playConfetti({ kind: variant, origin: { x: cx, y: cy }, layer: field, still, quiet, mark: ring.current?.closest("svg") });
       }
       await clock.beat(100);
       if (!alive) return;

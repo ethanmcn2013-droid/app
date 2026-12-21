@@ -37,10 +37,13 @@ export function confettiPalette(host: Element): string[] {
 }
 
 const hex = (h: string): Rgb => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as Rgb;
-const SHADES = [0, 0.13, 0.26, 0.4];
+const lightStep = (k: number) => k;
+/** Paper backs, confetti only (not tokens): champagne gold, dusty rose, eucalyptus. */
+const PAPER_BACKS_LIGHT = ["#c79a45", "#cc7289", "#4a938a"];
+const PAPER_BACKS_DARK = ["#d9b56a", "#dc8fa0", "#74b3a3"];
 
 /** Everything draw() needs for a look: flat tones, the glint, and paper's shaded fronts and backs. */
-export type Paint = { tones: string[]; glintTone: number; glint: string; markDot: string; fronts: string[][]; backs: string[][] };
+export type Paint = { dark: boolean; tones: string[]; glintTone: number; glint: string; markDot: string; fronts: string[][]; backs: string[][] };
 
 export function confettiPaint(host: Element, style: ConfettiStyle): Paint {
   const accent = rgbOf("var(--v3-accent, #4f46e5)", host);
@@ -48,7 +51,7 @@ export function confettiPaint(host: Element, style: ConfettiStyle): Paint {
   const ink = rgbOf("var(--v3-text, #141414)", host);
   const dark = canvas[0] * 0.299 + canvas[1] * 0.587 + canvas[2] * 0.114 < 110;
   const lifted = mix(accent, canvas, 0.45);
-  const none: Paint = { tones: confettiPalette(host), glintTone: -1, glint: "", markDot: css(accent), fronts: [], backs: [] };
+  const none: Paint = { dark, tones: confettiPalette(host), glintTone: -1, glint: "", markDot: css(accent), fronts: [], backs: [] };
   if (style === "foil") {
     const gold = hex(dark ? "#e8b64c" : "#c98a1e");
     return { ...none, tones: [css(accent), css(gold), css(lifted), css(ink)], glintTone: GLINT_TONE.foil, glint: dark ? "#f6d58a" : "#e9b955", markDot: css(gold) };
@@ -58,17 +61,24 @@ export function confettiPaint(host: Element, style: ConfettiStyle): Paint {
     return { ...none, tones: [css(accent), ...set], glintTone: GLINT_TONE.garden, glint: dark ? "#f6ead0" : "#e6cf9e" };
   }
   if (style === "paper") {
-    // Paper catching light: the face-on colour is clean, and it darkens as it turns edge-on.
-    const shade = (col: Rgb) => SHADES.map((t) => css(mix(col, dark ? [0, 0, 0] : ink, t)));
-    const backs = [rgbOf("var(--v3-warning, #e5a93b)", host), rgbOf("var(--v3-kind-image, #d9468a)", host), rgbOf("var(--v3-kind-link, #0c8c98)", host), lifted];
-    return { ...none, fronts: [accent, lifted, ink].map(shade), backs: backs.map(shade) };
+    // Paper catching light, in nine steps: tipped away it falls into its own
+    // shadow (the hue kept, never greyed), tipped to the light it takes a sheen.
+    const shade = (col: Rgb) => [-4, -3, -2, -1, 0, 1, 2, 3, 4].map(lightStep).map((k) => {
+      if (k < 0) return css(mix(col, col.map((ch) => Math.round(ch * 0.5)) as Rgb, (-k / 4) * (dark ? 0.22 : 0.38)));
+      return css(mix(col, [255, 255, 255], (k / 4) * (dark ? 0.32 : 0.24)));
+    });
+    // In dark the lifted front goes toward white, never toward the canvas, so it stays clean.
+    const lift = dark ? mix(accent, [255, 255, 255], 0.3) : lifted;
+    const indigoBack = mix(accent, [255, 255, 255], dark ? 0.35 : 0.12);
+    return { ...none, fronts: [accent, lift].map(shade), backs: [...(dark ? PAPER_BACKS_DARK : PAPER_BACKS_LIGHT).map(hex), indigoBack].map(shade) };
   }
   return none;
 }
 
-function colourOf(p: Piece, paint: Paint, flat: number, front: boolean, edge: number): string {
+function colourOf(p: Piece, paint: Paint, flat: number, front: boolean, edge: number, lit: number): string {
   if (p.flip) {
-    const s = Math.min(3, Math.floor((1 - edge) * 4));
+    // Card, not a flat outline: it moves through the steps while it rocks near face-on too.
+    const s = 4 + Math.round(Math.max(-1, Math.min(1, lit * (1 - 0.55 * edge) * 1.5)) * 4);
     return front ? paint.fronts[p.tone][s] : paint.backs[p.back][s];
   }
   if (p.tone === paint.glintTone && p.shape === "ring" && flat < 0.35) return paint.glint;
@@ -80,14 +90,17 @@ function slowFactor() {
   return Number.isFinite(n) && n > 0.1 ? n : 1;
 }
 
-function draw(ctx: CanvasRenderingContext2D, pieces: Piece[], paint: Paint, quiet: readonly Quiet[]) {
+/** `words` is how far the words have come in (0 to 1): pieces only ghost behind words that are there to read. */
+function draw(ctx: CanvasRenderingContext2D, pieces: Piece[], paint: Paint, quiet: readonly Quiet[], always: readonly Quiet[] = [], words = 1, narrow = false) {
   for (const p of pieces) {
-    const { alpha: a, scale, flat, front, edge } = look(p);
-    const alpha = quiet.length ? a * quietAlpha(p.x, p.y, quiet) : a;
+    const { alpha: a, scale, flat, front, edge, lit } = look(p);
+    // Behind words a piece all but goes, so it never leaves a muddy tint; nothing sits on the mark.
+    let alpha = quiet.length && words > 0 ? a * (1 - words * (1 - quietAlpha(p.x, p.y, quiet, narrow ? 14 : 28, p.flip ? (paint.dark ? 0 : 0.06) : 0.14))) : a;
+    if (always.length) alpha *= quietAlpha(p.x, p.y, always, 12, 0);
     if (alpha <= 0.01) continue;
     ctx.globalAlpha = alpha;
     const r = p.r * scale;
-    const colour = colourOf(p, paint, flat, front, edge);
+    const colour = colourOf(p, paint, flat, front, edge, lit);
     if (p.shape === "dot") {
       ctx.fillStyle = colour;
       ctx.beginPath();
@@ -152,6 +165,8 @@ export function playConfetti(opts: {
   still?: boolean;
   /** Elements whose words the confetti passes behind, measured once at the start. */
   quiet?: Element[];
+  /** The mark: on screen from the first frame, so pieces ghost behind it from the first frame. */
+  mark?: Element | null;
 }): ConfettiHandle {
   if (typeof window === "undefined") return NOOP;
   const layer = opts.layer ?? document.body;
@@ -165,9 +180,11 @@ export function playConfetti(opts: {
   const quiet: Quiet[] = (opts.quiet ?? []).map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0)
     .map((r) => ({ left: r.left - 8, top: r.top - 6, right: r.right + 8, bottom: r.bottom + 6 }));
 
+  const always: Quiet[] = opts.mark ? [opts.mark.getBoundingClientRect()].filter((r) => r.width > 0).map((r) => ({ left: r.left + 6, top: r.top + 6, right: r.right - 6, bottom: r.bottom - 6 })) : [];
+
   if (opts.still) {
     const pieces = stillScatter(opts.origin ?? { x: w / 2, y: h / 2 }, viewport, 18, 11, style);
-    draw(ctx, pieces, palette, quiet);
+    draw(ctx, pieces, palette, quiet, always, 1, w < 600);
     canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: "both" });
     canvas.dataset.confettiStill = "";
     return { land() {}, stop: () => canvas.remove(), done: Promise.resolve() };
@@ -179,6 +196,8 @@ export function playConfetti(opts: {
   let last = performance.now();
   let frames = 0;
   let spent = 0;
+  let elapsed = 0;
+  const ease = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   let finish: () => void = () => {};
   const done = new Promise<void>((resolve) => { finish = resolve; });
   canvas.dataset.confettiPieces = String(pieces.length);
@@ -196,8 +215,10 @@ export function playConfetti(opts: {
     const dt = Math.min(1 / 30, (now - last) / 1000) / k;
     last = now;
     const live = step(pieces, dt);
+    elapsed += dt;
     ctx.clearRect(0, 0, w, h);
-    draw(ctx, pieces, palette, quiet);
+    // The headline comes in about a quarter second after the release; the ghosting comes in with it.
+    draw(ctx, pieces, palette, quiet, always, ease(0.25, 0.6, elapsed), w < 600);
     frames++;
     spent += performance.now() - t0;
     canvas.dataset.confettiMs = (spent / frames).toFixed(2);
