@@ -25,7 +25,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Checks
 
 - Run the narrowest stage that covers the change (`pnpm test:<stage>`), plus `pnpm typecheck`.
-- Locally, the full `pnpm test` crashes at stage 6 on this Windows machine (native crash in an assistant test). Use the draft PR's `verify-exact-head` CI run as whole-suite evidence.
+- Locally, the full `pnpm test` crashes at stage 6 on this Windows machine (native crash in an assistant test). Use the PR's `verify` CI run as whole-suite evidence; its jobs run in parallel and take about four minutes.
+- To merge and deploy, use `pnpm ship <pr>`, or `pnpm ship <pr> <pr> ...` to check and deploy several as one train. Do not hand-roll merge or deploy scripts. See DEPLOY.md section 0.
 - UI gets a rendered check at 1440x900 and 390x844 with a clean console. Demo mode exists for screenshots.
 
 ## North star
