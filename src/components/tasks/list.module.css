@@ -234,6 +234,80 @@
   color: var(--v3-text);
 }
 
+/* ── The Done fold ────────────────────────────────────────────────── */
+/* A folded Done group reads as one line: the lockup's dot in ink, the real
+   count, and "Show them". It takes the group row's place and height. */
+.fold {
+  border-bottom: 1px solid var(--v3-border);
+  background: var(--v3-surface);
+}
+
+.foldCell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 16px 0 18px;
+  color: var(--v3-text-2);
+  font-size: 13.5px;
+  line-height: 20px;
+}
+
+.foldDot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-right: 2px;
+  border-radius: 999px;
+  background: var(--v3-text);
+}
+
+.foldCount {
+  color: var(--v3-text);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.foldSep {
+  color: var(--v3-text-3);
+}
+
+/* A text link with a 44px hit area that does not move the line. */
+.foldLink {
+  margin: -12px 0;
+  padding: 12px 2px;
+  border-radius: var(--v3-radius-sm);
+  color: var(--v3-text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--v3-border-strong);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 120ms var(--v3-ease);
+}
+
+.foldLink:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Opened from the fold, the rows rise 12 over 360, 40 ms apart. */
+.row[data-rise] {
+  animation: foldRise 360ms var(--v3-ease) var(--rise-delay, 0ms) backwards;
+}
+
+@keyframes foldRise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes foldFade {
+  from {
+    opacity: 0;
+  }
+}
+
 /* ── Rows ─────────────────────────────────────────────────────────── */
 .row {
   position: relative;
@@ -798,8 +872,13 @@
 @media (prefers-reduced-motion: reduce) {
   .row,
   .chevron,
-  .groupAdd {
+  .groupAdd,
+  .foldLink {
     transition: none;
+  }
+  /* Reduced motion: no travel and no stagger, one 220 fade. */
+  .row[data-rise] {
+    animation: foldFade 220ms var(--v3-ease) backwards;
   }
 }
 

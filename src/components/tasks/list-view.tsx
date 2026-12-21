@@ -5,6 +5,7 @@
  *
  * Grouped by status by default (or assignee, priority, due date, none),
  * with sticky, foldable group rows that say how much of each group is done.
+ * Done starts folded into one line, "8 tasks done · Show them".
  * Each property cell opens its editor without opening the task; the row
  * itself opens the task. Selecting rows brings up the bulk bar. The foot of
  * the sheet counts what is shown, and adds up Amount when that column is
@@ -28,6 +29,7 @@ import { CompleteToggle, DueChip, LabelChips, PriorityMark, StatusGlyph, srOnly 
 import { Highlight, describeTask, labelsOf, usePeople, useTaskNumberOf } from "./task-bits";
 import { useListColumns, useListGroup, useTaskNumbers, type ListGroup } from "./display-prefs";
 import { TIcon } from "./icons";
+import { doneFoldCopy, foldRiseDelay } from "./done-fold-model";
 import { setVisibleTaskOrder } from "./sheet-bridge";
 import { STUCK_AFTER_DAYS, dayWords } from "./tasks-pulse";
 import { MenuCheckboxItem, MenuContent, MenuLabel, MenuRoot, MenuTrigger } from "./ui";
@@ -67,6 +69,8 @@ export function ListView({ onCompose }: { onCompose: (extra: Partial<NewTaskDefa
   const [sort, setSort] = useState<Sort>(null);
   const [folded, setFolded] = useState<Record<string, boolean>>({});
   const [adding, setAdding] = useState<string | null>(null);
+  // The group whose rows are rising in, after "Show them" opened it.
+  const [rising, setRising] = useState<string | null>(null);
   const { taskId: openId } = useTaskPanel();
   const gridRef = useRef<HTMLDivElement | null>(null);
 
@@ -96,6 +100,15 @@ export function ListView({ onCompose }: { onCompose: (extra: Partial<NewTaskDefa
   const focusRow = useCallback((id: string) => {
     window.requestAnimationFrame(() => gridRef.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)?.focus());
   }, []);
+
+  const openFold = (g: Group) => {
+    setFolded((f) => ({ ...f, [g.key]: false }));
+    setRising(g.key);
+    if (g.tasks[0]) {
+      surface.setFocusedId(g.tasks[0].id);
+      focusRow(g.tasks[0].id);
+    }
+  };
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
@@ -221,14 +234,23 @@ export function ListView({ onCompose }: { onCompose: (extra: Partial<NewTaskDefa
           const done = g.tasks.filter((t) => surface.isDone(t)).length;
           return (
             <div key={g.key} role="rowgroup" className={styles.group}>
-              {group !== "none" ? (
+              {isDoneFold(g, group, isFolded) ? (
+                <DoneFold count={g.tasks.length} onOpen={() => openFold(g)} />
+              ) : group !== "none" ? (
                 <div className={styles.groupHead} role="row">
                   <span role="gridcell" className={styles.groupCell}>
                     <button
                       type="button"
                       className={styles.groupToggle}
                       aria-expanded={!isFolded}
-                      onClick={() => setFolded((f) => ({ ...f, [g.key]: !isFolded }))}
+                      onClick={() => {
+                        setFolded((f) => ({ ...f, [g.key]: !isFolded }));
+                        setRising(null);
+                        // Folding Done turns this row into the fold: keep focus on its button.
+                        if (!isFolded && isDoneFold(g, group, true)) {
+                          window.requestAnimationFrame(() => gridRef.current?.querySelector<HTMLElement>("[data-done-fold] button")?.focus());
+                        }
+                      }}
                     >
                       <span className={styles.chevron} data-open={!isFolded ? "" : undefined} aria-hidden="true"><TIcon.chevronRight size={14} /></span>
                       {g.icon}
@@ -257,9 +279,10 @@ export function ListView({ onCompose }: { onCompose: (extra: Partial<NewTaskDefa
               ) : null}
               {isFolded
                 ? null
-                : g.tasks.map((task) => (
+                : g.tasks.map((task, index) => (
                     <ListRow
                       key={task.id}
+                      rise={rising === g.key ? foldRiseDelay(index) : null}
                       task={task}
                       column={surface.columnOf(task.status)}
                       time={timeOf(task, surface.isDone(task), calendar)}
@@ -326,6 +349,33 @@ function defaultFolded(g: Group, group: ListGroup): boolean {
   return group === "status" && g.key === "status:done" && g.tasks.length > 0;
 }
 
+/** Grouped by status, a folded Done group shows as the fold line instead of its group row. */
+function isDoneFold(g: Group, group: ListGroup, isFolded: boolean): boolean {
+  return isFolded && group === "status" && g.key === "status:done" && g.tasks.length > 0;
+}
+
+/**
+ * The folded Done group: a dot, the real count, and one way to open it.
+ * Opening it lets the rows rise in and moves focus to the first of them.
+ */
+function DoneFold({ count, onOpen }: { count: number; onOpen: () => void }) {
+  const copy = doneFoldCopy(count);
+  return (
+    // data-lane, data-collapsed and data-done-lane let the project finale's
+    // dots rise from here, as they do from the board's folded Done column.
+    <div className={styles.fold} role="row" data-done-fold="" data-lane="done" data-collapsed="" data-done-lane="">
+      <span role="gridcell" className={styles.foldCell}>
+        <span className={styles.foldDot} aria-hidden="true" />
+        <span className={styles.foldCount} aria-hidden="true">{copy.count}</span>
+        <span className={styles.foldSep} aria-hidden="true">·</span>
+        <button type="button" className={styles.foldLink} aria-expanded={false} aria-label={copy.label} onClick={onOpen}>
+          {copy.action}
+        </button>
+      </span>
+    </div>
+  );
+}
+
 function buildGroups(
   group: ListGroup,
   tasks: LabTask[],
@@ -387,6 +437,7 @@ function ListRow({
   number,
   stop,
   extras,
+  rise,
 }: {
   task: LabTask;
   column: BoardColumn | undefined;
@@ -398,6 +449,8 @@ function ListRow({
   number: string | null;
   stop: boolean;
   extras: { status: boolean; priority: boolean; labels: boolean; subtasks: boolean; amount: boolean };
+  /** Delay in ms as the row rises in from the Done fold; null when it does not. */
+  rise?: number | null;
 }) {
   const surface = useSurface();
   const store = useLabStore();
@@ -435,6 +488,8 @@ function ListRow({
       data-open={open ? "" : undefined}
       data-done={done ? "" : undefined}
       data-density={tools.density}
+      data-rise={rise == null ? undefined : ""}
+      style={rise == null ? undefined : ({ "--rise-delay": `${rise}ms` } as React.CSSProperties)}
       aria-selected={selected}
       tabIndex={stop ? 0 : -1}
       aria-label={task.title}
