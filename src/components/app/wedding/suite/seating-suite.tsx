@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObj
 import { ShellIcon } from "@/components/shell/shell-icons";
 import type { Household } from "@/lib/wedding/guests";
 import { SEATING_SAMPLE, dinnerCount, type DinnerCount, type SeatTable } from "@/lib/wedding/suite-demo";
-import { coupleSeatId, ruleFor, type SavedPlan, type SeatRule } from "@/lib/wedding/seating";
+import { coupleSeatId, ruleFor, type SavedPlan, type SeatRule, type SeatingState } from "@/lib/wedding/seating";
+import { createSeatingSaver, rebaseSeating, staleNotice, type SeatingSaver, type StaleSave } from "@/lib/wedding/seating-rebase";
 import { saveSeatingAction } from "@/server/actions/wedding-guests";
 import { useCoupleNames, useWedding } from "./wedding-context";
 import { useSeatDrag, type DragInfo, type DropResult } from "./seating-drag";
@@ -28,13 +29,18 @@ import s from "./seating.module.css";
  * A sample: the plan lives in this component and nothing is stored.
  */
 
-export type SeatingSuiteProps = Readonly<{ projectName: string; weddingDate: string | null; today: string; households: readonly Household[]; saved?: SavedPlan | null }>;
+export type SeatingSuiteProps = Readonly<{ projectName: string; weddingDate: string | null; today: string; households: readonly Household[]; saved?: SeatingState | null }>;
 
 /** A saved plan, with anyone who has since left the list (or isn't coming to dinner) let go. */
 function hydrate(saved: SavedPlan, people: Map<string, Person>): Plan {
   const at: Record<string, string[]> = {};
   for (const table of saved.tables) at[table.id] = (saved.at[table.id] ?? []).filter((id) => people.has(id));
   return { tables: saved.tables, at };
+}
+
+/** Rules about people who are still on the list. */
+function knownRules(rules: readonly SeatRule[], people: Map<string, Person>): readonly SeatRule[] {
+  return rules.filter((rule) => people.has(rule.a) && people.has(rule.b));
 }
 
 /** How long the screen waits after a change before it saves the plan. */
@@ -87,29 +93,20 @@ function useFootLine(active: boolean, slot: RefObject<HTMLDivElement | null>) {
 }
 
 export function SeatingSuite({ projectName, weddingDate, today, households, saved = null }: SeatingSuiteProps) {
-  const { sample, projectId, PARTNERS, PARTNER_IDS } = useWedding();
+  const { sample, projectId, PARTNERS, PARTNER_IDS, SAMPLE_VIEWER: viewer } = useWedding();
   const couple = useMemo(() => (sample ? SEATING_SAMPLE.couple : PARTNER_IDS.map((id) => ({ id: coupleSeatId(id), firstName: PARTNERS[id]?.name ?? "You" }))), [sample, PARTNERS, PARTNER_IDS]);
   const people = useMemo(() => buildPeople(households, couple), [households, couple]);
   const guests = useMemo(() => guestsOnly(people), [people]);
-  const [stage, setStage] = useState<Stage>(sample ? "sample" : saved?.tables.length ? "own" : "first");
-  const [plan, setPlan] = useState<Plan>(() => (sample ? samplePlan(people) : saved ? hydrate(saved, people) : { tables: [], at: {} }));
-  const [rules, setRules] = useState<readonly SeatRule[]>(() => (sample ? SAMPLE_RULES : (saved?.rules ?? []).filter((rule) => people.has(rule.a) && people.has(rule.b))));
+  const [stage, setStage] = useState<Stage>(sample ? "sample" : saved?.plan.tables.length ? "own" : "first");
+  // The plan as it opened, which is also the first one the server is known to hold.
+  const [opened] = useState(() => ({
+    plan: sample ? samplePlan(people) : saved ? hydrate(saved.plan, people) : { tables: [], at: {} },
+    rules: sample ? SAMPLE_RULES : knownRules(saved?.plan.rules ?? [], people),
+    revision: saved?.revision ?? 0,
+  }));
+  const [plan, setPlan] = useState<Plan>(opened.plan);
+  const [rules, setRules] = useState<readonly SeatRule[]>(opened.rules);
   const [rulePick, setRulePick] = useState<Readonly<{ personId: string; kind: SeatRule["kind"] }> | null>(null);
-  // Every change saves the whole plan a moment later; an Undo is a change too.
-  const firstSave = useRef(true);
-  useEffect(() => {
-    if (sample || !projectId || stage !== "own") return;
-    if (firstSave.current) { firstSave.current = false; return; }
-    // A name being typed can be blank for a moment; the table gets its number back on blur, and that saves.
-    if (plan.tables.some((t) => !t.name.trim())) return;
-    const timer = window.setTimeout(() => {
-      void saveSeatingAction(projectId, { tables: plan.tables, at: plan.at, rules }).then(
-        (result) => { if (!result.ok) showProblem(result.message); },
-        () => showProblem("The plan didn’t save. Check your connection; your next change will try again."),
-      );
-    }, SAVE_AFTER_MS);
-    return () => window.clearTimeout(timer);
-  }, [plan, rules, sample, projectId, stage]);
   const [chosenView, setChosenView] = useState<View>("room");
   const [selected, setSelectedId] = useState<string | null>(null);
   // On a smaller laptop the rail folds to a strip while a table is open. The couple can bring it back; it folds again with the next table.
@@ -132,6 +129,53 @@ export function SeatingSuite({ projectName, weddingDate, today, households, save
   const reordered = useRef<{ tableId: string; id: string; before: readonly string[]; after: readonly string[] } | null>(null);
   useEffect(() => () => { window.clearTimeout(landedTimer.current); window.clearTimeout(pointedTimer.current); }, []);
   const done = useUndo();
+  // Every change saves the whole plan a moment later; an Undo is a change too.
+  // Each save names the revision it was made from. If the other partner saved
+  // first, the server refuses it and sends the latest plan, which is shown at
+  // once; Undo on that notice puts this person's change back on top of it.
+  const current = useRef<SavedPlan>({ ...opened.plan, rules: opened.rules });
+  const saver = useRef<SeatingSaver | null>(null);
+  const onStale = useRef<((stale: StaleSave) => SavedPlan) | null>(null);
+  const showLatest = ({ latest, mine, base }: StaleSave): SavedPlan => {
+    const shown = hydrate(latest.plan, people);
+    const shownRules = knownRules(latest.plan.rules, people);
+    setPlan(shown);
+    setRules(shownRules);
+    setSelectedId((id) => (id && shown.tables.some((t) => t.id === id) ? id : null));
+    const self = latest.by === viewer;
+    const name = latest.by && !self ? PARTNERS[latest.by]?.name ?? null : null;
+    const message = staleNotice(name, self);
+    setLive(message);
+    done(message, () => {
+      // On top of whatever is showing now, which may be newer than the plan that came back.
+      const next = rebaseSeating(current.current, base, mine);
+      setPlan(hydrate(next, people));
+      setRules(knownRules(next.rules, people));
+    }, self ? "Undo puts back the change made here." : "Undo puts your change back on top of theirs.", 12000);
+    return { ...shown, rules: shownRules };
+  };
+  useEffect(() => {
+    current.current = { ...plan, rules };
+    onStale.current = showLatest;
+  });
+  useEffect(() => {
+    if (sample || !projectId) return;
+    saver.current = createSeatingSaver({
+      revision: opened.revision,
+      base: { ...opened.plan, rules: opened.rules },
+      send: (next, expectedRevision) => saveSeatingAction(projectId, { tables: next.tables, at: next.at, rules: next.rules }, expectedRevision),
+      onStale: (stale) => onStale.current?.(stale) ?? stale.latest.plan,
+      onProblem: showProblem,
+    });
+    return () => { saver.current = null; };
+  }, [sample, projectId, opened]);
+  useEffect(() => {
+    if (sample || stage !== "own") return;
+    // A name being typed can be blank for a moment; the table gets its number back on blur, and that saves.
+    if (plan.tables.some((t) => !t.name.trim())) return;
+    const timer = window.setTimeout(() => saver.current?.push({ tables: plan.tables, at: plan.at, rules }), SAVE_AFTER_MS);
+    return () => window.clearTimeout(timer);
+  }, [plan, rules, sample, stage]);
   const narrow = useMedia(NARROW);
   const tight = useMedia(TIGHT);
   const view: View = narrow ? "list" : chosenView;

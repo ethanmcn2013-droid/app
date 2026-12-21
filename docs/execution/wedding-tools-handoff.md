@@ -27,7 +27,7 @@ Migration **0049_wedding_tools** is amended in place (not merged anywhere): `rep
 ## Not done yet
 
 - Rendered checks are done (19 Dec 2026): `docs/guides/evidence/wedding-tools/rendered-checks.txt` and the captures beside it. App pages timed out because the scripts waited for `networkidle`, which never comes in dev (HMR websocket, hanging Clerk bot-protect requests); they now wait for `load` and a visible element. Demo mode needs both `SIGNAL_ACCESS_MODE=demo` and `NEXT_PUBLIC_SIGNAL_ACCESS_MODE=demo`, or the client shell throws a Clerk `useUser` error. Demo data is the Orchard events project (58 dinner guests), so the 150-guest Seating capture is from the local database.
-- Seating saves the whole plan, so if two partners edit the plan at the same moment, the last save wins.
+- Seating saves the whole plan. Since 21 Dec 2026 (`fix/seating-stale-save`, migration 0051) each save names the plan's revision (`wedding_settings.seating_revision`); a save from an older revision is refused and the screen shows the latest plan with "<partner> changed the plan. Showing the latest." and an Undo that puts the change back on top (`src/lib/wedding/seating-rebase.ts`). No realtime: a partner sees the other's change when they next save or open the page.
 - Old `guest-list.tsx` and `guest-dialogs.tsx` stay until a fixture refresh.
 - Wedding tools are listed once, in the Wedding hub group; the nested list under the Project row is gone (it doubled them with the active-Project flag on). The sidebar fixture checks this.
 - Home keeps one countdown: when the wedding is the only big day and there is no chart, Next big day is hidden (`bigDayBesideWedding`). A wedding with tasks still shows its burn-up chart, which also counts down.

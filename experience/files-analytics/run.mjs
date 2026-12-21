@@ -471,7 +471,7 @@ try {
       {
         const { page, context, errors, label } = await open(browser, { viewport, theme, surface: "analytics" });
         await page.getByRole("heading", { name: "Analytics", level: 1 }).waitFor();
-        assert.equal(squash(await page.locator("header p").first().innerText()), "4 active projects 2 need a look 17 open tasks 4 late 12 done in the last 7 days");
+        assert.equal(squash(await page.locator("header p").first().innerText()), "4 active projects 17 open tasks 4 late 12 done in the last 7 days");
         const picker = page.getByRole("button", { name: /^Showing All projects/ });
         assert.equal(squash(await picker.innerText()), "All projects 4 active");
         assert.deepEqual(await page.getByRole("navigation", { name: "Analytics" }).getByRole("link").allInnerTexts().then((list) => list.map(squash)), ["Ask", "All projects"]);
@@ -522,7 +522,7 @@ try {
         const expected = [
           ["shape", "Which projects are in the worst shape?", "2 of 4 active projects need a look. Winter season launch is past its target date with 1 late; Mara & Finn’s wedding is marked at risk with 2 late. 4 tasks are late across them, most in Mara & Finn’s wedding (2)."],
           ["week", "What changed this week?", "12 tasks were finished in the last 7 days, 6 more than the week before. 14 were added. The latest finished was Send the save-the-dates in Barn roof and heating works, on Mon 5 Oct."],
-          ["who", "Who has too much on?", "Orla Byrne holds the most: 8 of the 17 open tasks, 1 of them late. Aoife Brennan has 4 and Tom Reilly 3. 2 have no one assigned."],
+          ["who", "Who has too much on?", "Orla Byrne holds the most: 8 of the 17 open tasks, 1 of them late. Aoife Brennan has 4 and Tom Reilly 3. 1 is still with people who have left; give it to someone in Tasks. 2 have no one assigned."],
           ["next", "What should we do first next week?", "7 tasks are due in the next 7 days. The first is Approve the seating plan in Mara & Finn’s wedding, due today, with Orla Byrne. 4 tasks are already late and come before any of it."],
           ["slip", "What keeps slipping?", "3 tasks had their date changed more than once in the last 12 weeks. The most is Agree the winter price list in Winter season launch, changed 4 times. 14 date changes were recorded in all, on 8 tasks."],
           ["late", "What is late, and who has it?", "4 tasks are past their date. The oldest is Agree the winter price list in Winter season launch, 12 days late, with Aoife Brennan. 1 of them has no one assigned. 9 more are due in the next 14 days."],

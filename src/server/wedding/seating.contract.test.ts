@@ -2,15 +2,17 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { freshFileDb } from "../db/memory-test-db";
 import { users, weddingGuests, weddingHouseholds, workspaceMembers, workspaces } from "../db/schema";
-import { readSeatingWith, saveSeatingWith } from "./seating";
+import { readSeatingStateWith, readSeatingWith, saveSeatingWith } from "./seating";
 import { readWeddingPartnersWith } from "./settings";
 import { runWeddingWrite } from "./write-guard";
 import { brokenRules, coupleSeatId, type SavedPlan, type SeatRule } from "@/lib/wedding/seating";
 
 /**
  * Contract: the seating plan saves and reads back whole, in order, through
- * the guard; only this wedding's guests and members can be seated; and a
- * wedding of 150 dinner guests saves, reads and checks its rules quickly.
+ * the guard; only this wedding's guests and members can be seated; a save
+ * made from an older revision is refused with the latest plan and writes
+ * nothing; and a wedding of 150 dinner guests saves, reads and checks its
+ * rules quickly.
  *
  * Run with: node --import tsx --import ./src/test/register-server-only.mjs --test src/server/wedding/seating.contract.test.ts
  */
@@ -57,18 +59,23 @@ function planFor(guestIds: readonly string[], perTable: number, rules: readonly 
   return { tables, at, rules };
 }
 
-const save = (db: Awaited<ReturnType<typeof seeded>>["db"], actor: string, project: string, plan: SavedPlan) =>
-  runWeddingWrite(db, actor, project, async (ws, tx) => {
+type Db = Awaited<ReturnType<typeof seeded>>["db"];
+
+/** Saves from the revision given, or from the latest one the database holds. */
+const save = async (db: Db, actor: string, project: string, plan: SavedPlan, expectedRevision?: number) => {
+  const from = expectedRevision ?? (await readSeatingStateWith(db, project)).revision;
+  return runWeddingWrite(db, actor, project, async (ws, tx) => {
     const partners = await readWeddingPartnersWith(tx, ws);
-    return saveSeatingWith(tx, { workspaceId: ws, memberIds: new Set(partners.map((p) => p.id)) }, plan);
+    return saveSeatingWith(tx, { workspaceId: ws, memberIds: new Set(partners.map((p) => p.id)), actorUserId: actor }, plan, from);
   });
+};
 
 test("a plan saves and reads back whole, in order, and a second save replaces it", async () => {
   const { db, guestIds } = await seeded(12);
   const rules: SeatRule[] = [{ id: "r1", kind: "apart", a: "wg-0", b: "wg-5" }, { id: "r2", kind: "together", a: "wg-1", b: "wg-11" }];
   const plan = planFor(guestIds, 7, rules);
   const saved = await save(db, "finn", P1, plan);
-  assert.deepEqual(saved, { ok: true, value: { tables: 2, seats: 14, rules: 2 } });
+  assert.deepEqual(saved, { ok: true, value: { saved: true, revision: 1, tables: 2, seats: 14, rules: 2 } });
   const read = await readSeatingWith(db, P1);
   assert.deepEqual(read.tables.map((t) => t.id), ["t1", "t2"]);
   assert.deepEqual(read.at, plan.at, "every seat, in order around its table");
@@ -99,6 +106,45 @@ test("only this wedding's guests and members can be seated, and a stranger can't
   assert.equal((await readSeatingWith(db, P1)).tables.length, 0, "nothing from a refused save was kept");
 });
 
+test("a save made from an older revision is refused, writes nothing and gets the latest plan back", async () => {
+  const { db, guestIds } = await seeded(9);
+  const opened = await readSeatingStateWith(db, P1);
+  assert.deepEqual(opened, { plan: { tables: [], at: {}, rules: [] }, revision: 0, by: null }, "a wedding that never saved a plan is revision 0");
+
+  // Both partners open the plan at revision 0. Finn saves first.
+  const finns = planFor(guestIds, 5);
+  const first = await save(db, "finn", P1, finns, 0);
+  assert.ok(first.ok && first.value.saved && first.value.revision === 1);
+
+  // Mara's save was made from revision 0 too, so it is refused.
+  const maras = planFor(guestIds.slice(0, 3), 10, [{ id: "r1", kind: "apart", a: "wg-0", b: "wg-1" }]);
+  const stale = await save(db, "mara", P1, maras, 0);
+  assert.ok(stale.ok, "a stale save is an answer, not a failure");
+  assert.equal(stale.value.saved, false);
+  if (stale.value.saved) return;
+  assert.equal(stale.value.latest.revision, 1);
+  assert.equal(stale.value.latest.by, "finn", "the answer says who saved first");
+  assert.deepEqual(stale.value.latest.plan.at, finns.at, "the answer carries Finn's plan");
+
+  const after = await readSeatingStateWith(db, P1);
+  assert.deepEqual(after.plan.at, finns.at, "Mara's stale save wrote nothing");
+  assert.equal(after.plan.rules.length, 0);
+  assert.equal(after.revision, 1);
+
+  // Mara's Undo saves her change again, now from revision 1, and it lands.
+  const again = await save(db, "mara", P1, maras, stale.value.latest.revision);
+  assert.ok(again.ok && again.value.saved && again.value.revision === 2);
+  const landed = await readSeatingStateWith(db, P1);
+  assert.deepEqual(landed.plan.at, maras.at);
+  assert.equal(landed.by, "mara");
+
+  // A save with no revision at all (a screen from before this change) is refused, never written blind.
+  const blind = await save(db, "finn", P1, finns, Number.NaN);
+  assert.ok(blind.ok && !blind.value.saved);
+  assert.equal((await readSeatingStateWith(db, P1)).revision, 2);
+  assert.equal((await readSeatingStateWith(db, P2)).revision, 0, "another wedding's revision is untouched");
+});
+
 test("150 dinner guests: save, read and the rule check stay quick", async () => {
   const { db, guestIds } = await seeded(150);
   const rules: SeatRule[] = Array.from({ length: 75 }, (_, i) => ({ id: `r${i}`, kind: i % 2 ? "together" : "apart", a: guestIds[i]!, b: guestIds[149 - i]! }));
@@ -107,7 +153,7 @@ test("150 dinner guests: save, read and the rule check stay quick", async () => 
   let started = performance.now();
   const saved = await save(db, "mara", P1, plan);
   const saveMs = performance.now() - started;
-  assert.deepEqual(saved, { ok: true, value: { tables: 16, seats: 152, rules: 75 } });
+  assert.deepEqual(saved, { ok: true, value: { saved: true, revision: 1, tables: 16, seats: 152, rules: 75 } });
   started = performance.now();
   const read = await readSeatingWith(db, P1);
   const readMs = performance.now() - started;

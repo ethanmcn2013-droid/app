@@ -15,7 +15,7 @@ import { saveSeatingWith } from "@/server/wedding/seating";
 import { readCalendarPaymentsWith } from "@/server/wedding/calendar";
 import { calendarPayments, type CalendarPayment } from "@/lib/wedding/calendar-payments";
 import { MONEY_SAMPLE } from "@/lib/wedding/suite-demo";
-import type { SavedPlan } from "@/lib/wedding/seating";
+import type { SavedPlan, SeatingSaveResult } from "@/lib/wedding/seating";
 import type { WeddingSettings, WeddingSettingsPatch } from "@/lib/wedding/settings";
 import {
   addGuestWith,
@@ -145,12 +145,19 @@ export async function turnOffReplyLinkAction(projectId: string, householdId: str
   return withGuestListWrite(projectId, async (ws, _actor, tx) => { await turnOffReplyLinkWith(tx, ws, String(householdId)); return null; });
 }
 
-/** Saves the whole seating plan, replacing what was there. */
-export async function saveSeatingAction(projectId: string, plan: SavedPlan): Promise<WeddingGuestResult<{ tables: number; seats: number; rules: number }>> {
-  return withGuestListWrite(projectId, async (ws, _actor, tx) => {
+/**
+ * Saves the whole seating plan, replacing what was there, if it was made
+ * from the latest revision. If the other partner saved first, nothing is
+ * written and the answer carries the latest plan for the screen to show.
+ */
+export async function saveSeatingAction(projectId: string, plan: SavedPlan, expectedRevision: number): Promise<SeatingSaveResult> {
+  const result = await withGuestListWrite(projectId, async (ws, actor, tx) => {
     const partners = await readWeddingPartnersWith(tx, ws);
-    return saveSeatingWith(tx, { workspaceId: ws, memberIds: new Set(partners.map((p) => p.id)) }, plan);
+    return saveSeatingWith(tx, { workspaceId: ws, memberIds: new Set(partners.map((p) => p.id)), actorUserId: actor }, plan, expectedRevision);
   });
+  if (!result.ok) return result;
+  if (!result.value.saved) return { ok: false, reason: "stale", message: "Your partner changed the plan. Showing the latest.", latest: result.value.latest };
+  return { ok: true, value: { revision: result.value.revision } };
 }
 
 /**
