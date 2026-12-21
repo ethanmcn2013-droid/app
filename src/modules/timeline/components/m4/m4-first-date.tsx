@@ -11,7 +11,7 @@
  */
 
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { isDemoMode } from "@/lib/access-mode";
 import { buildTimelineProjectHref } from "@/modules/timeline/lib/project-switcher-model";
 import { sayTheDayAction } from "@/modules/timeline/server/actions/say-the-day";
@@ -345,7 +345,7 @@ export function M4FirstDatePage({ workspaceSlug, projectName, variant, today, in
   /** Anything else the project still needs from its owner. */
   below?: ReactNode;
 }) {
-  const router = useRouter();
+  const router = useWaitingRouter();
   const say = useSayTheDay({
     workspaceSlug,
     variant,

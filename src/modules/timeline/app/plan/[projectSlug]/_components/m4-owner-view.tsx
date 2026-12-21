@@ -12,7 +12,8 @@
  */
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
+import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { isDemoMode } from "@/lib/access-mode";
 import type { AudienceTimelineDto } from "@/modules/timeline/lib/audience-timeline";
 import { suggestDates } from "@/modules/timeline/lib/first-dates";
@@ -114,7 +115,7 @@ function ShareIcon() {
 }
 
 export function M4OwnerView({ dto: serverDto, dates, options, viewSwitch, startInPreview, share, news: newsPlan, planSlug: planSlugProp, askFirstDate, connect }: M4OwnerViewProps) {
-  const router = useRouter();
+  const router = useWaitingRouter();
   const params = useParams<{ projectSlug?: string }>();
   const planSlug = planSlugProp ?? decoded(params?.projectSlug ?? "");
   const demo = isDemoMode();

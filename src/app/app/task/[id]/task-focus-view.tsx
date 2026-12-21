@@ -13,7 +13,7 @@
  */
 
 import { useCallback, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { useTasksState } from "@/lib/tasks/tasks-context";
 import { TaskSheet } from "@/components/app/detail-panel/task-sheet";
 import { plainToTask, type TaskPlain } from "@/components/app/task-detail/task-plain";
@@ -28,7 +28,7 @@ export function TaskFocusView({
   taskId: string;
   initialTask: TaskPlain;
 }) {
-  const router = useRouter();
+  const router = useWaitingRouter();
   const state = useTasksState();
   const [serverTask] = useState<Task>(() => plainToTask(initialTask));
   const task = state.tasks.find((t) => t.id === taskId) ?? serverTask;

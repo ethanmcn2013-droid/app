@@ -2,7 +2,7 @@
 
 import { useState, useTransition, useEffect, useRef, type ReactNode } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { useRouter } from "next/navigation";
+import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { Wordmark } from "@/components/brand/wordmark";
 import {
   SEGMENTS,
@@ -199,7 +199,7 @@ export function OnboardingFlow({
   /** /welcome/plan is switched on. Off, it only leads back here. */
   offersPlanSetup?: boolean;
 }) {
-  const router = useRouter();
+  const router = useWaitingRouter();
   const [pending, startTransition] = useTransition();
   const [step, setStep] = useState<Step>(() =>
     initialStep(preselectedSegment, pendingTemplate),

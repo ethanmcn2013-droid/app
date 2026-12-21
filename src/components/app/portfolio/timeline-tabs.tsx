@@ -18,7 +18,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { projectColor } from "@/components/shell/app-sidebar";
 import { RowMenu, type RowMenuEntry, type RowMenuState } from "./row-menu";
 import { ChevronDown } from "./timeline-ui";
@@ -81,7 +81,7 @@ export function TimelineTabs({
   project: TimelineTabProject | null;
   sections: readonly SwitcherSection[];
 }) {
-  const router = useRouter();
+  const router = useWaitingRouter();
   const [menu, setMenu] = useState<RowMenuState | null>(null);
   const options = sections.flatMap((section) => section.options);
   const projectHref = project?.href ?? "/app/timeline?open=project";
