@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { Wordmark } from "@/components/brand/wordmark";
 import {
   completeContextualOnboardingAction,
@@ -53,7 +53,7 @@ export function ContextualOnboarding({
   initialDraft: Draft | null;
   venueSponsor: { id: string; name: string } | null;
 }) {
-  const router = useRouter();
+  const router = useWaitingRouter();
   const [pending, startTransition] = useTransition();
   const [context, setContext] = useState<PlanningPeriodContext | null>(
     initialDraft?.contextType ?? initialContext,

@@ -23,12 +23,19 @@ Gates run on the final state: typecheck, eslint on changed files, `connection-mo
 - The live signed-out trigger is Clerk's session ending on an `/app` page; demo shows it with `?state=signed-out`.
 - Crash is captured from the demo-only `/review-states/crash`, which renders the same component as `global-error`. Broke comes from `/app/review-states/broke`, which really throws.
 
+## Follow-ups, 21 December 2026 (`fix/loading-error-followups`)
+
+- Done: `router.push` and `router.replace` mark a wait. `useWaitingRouter` (`lib/connection/navigation-wait.tsx`) runs them in a transition owned by the app shell, so the lockup draws and a held wait reaches the top bar, as for a sidebar link. URL-only replaces (room filters, the templated toast) and the public pages (invite, hosted invoice) keep the plain router.
+- Done: in-app broke and not-found pages hold the sidebar lockup in their form. Offline and waiting still outrank it. On a phone, where the sidebar is away, the top bar carries the lockup (ring and dot plus "Signal Studio", 600) while the dead end shows.
+- Done: link ended offers "Ask for a new link" and Sign in. Nothing reaches the sharer from an ended link, so Ask copies a short message for the visitor to send, and says so. Sign in lights the ring and flies it home to the corner lockup before the sign-in page opens.
+- Done: on a phone the status line takes its own row under the bar and reads in full at 390.
+- Done: offline says "2 changes kept here until this tab closes", and the offline toast says changes are kept in this tab until it closes.
+
 ## Not done, next
 
-1. Programmatic navigations (`router.push`) do not mark a wait; only sidebar links do.
-2. The in-app broke and not-found pages leave the sidebar lockup whole, not in its broke or not-found form.
-3. No opening ring with the flying figure, no draggable dot or piece, no "Ask for a new link". Link ended offers Sign in only.
-4. On the phone the bar's second line truncates ("2 changes kept…"), and the saved head sits flush left.
-5. `lib/tasks/task-provider-ordering.test.mjs` fails on `main` too (19 of 19), so it was not used as evidence.
-6. The workspace has 41 app worktrees against a limit of 20. This one was made with `-Force`. `worktree-gc.ps1` errors on start (empty `$PSScriptRoot`).
-7. Not re-scored by a design panel.
+1. The cold-load opening (the ring holding the day, with the figure flying to Home) and the draggable dot and piece are still not built.
+2. A real "ask the sharer" request needs a server path that notifies the link's owner without showing their address. It does not exist yet.
+3. `lib/tasks/task-provider-ordering.test.mjs` fails on `main` too (19 of 19), so it was not used as evidence.
+4. The workspace has 41 app worktrees against a limit of 20. This one was made with `-Force`. `worktree-gc.ps1` errors on start (empty `$PSScriptRoot`).
+5. Not re-scored by a design panel.
+6. On the phone the saved head ("Tasks, as saved ...") still sits flush left of the list's gutter.

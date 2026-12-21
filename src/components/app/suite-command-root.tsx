@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { useSuiteContext } from "@/components/app/use-suite-context";
 import { chatEnabled } from "@/components/shell/app-shell";
 import { ShellIcon, type ShellIconName } from "@/components/shell/shell-icons";
@@ -133,7 +134,7 @@ function matches(destination: SuiteDestination, query: string): boolean {
  */
 export function SuiteCommandRoot() {
   const pathname = usePathname() ?? "";
-  const router = useRouter();
+  const router = useWaitingRouter();
   const suiteContext = useSuiteContext();
   const activeProduct = suiteSurfaceFromAppPath(pathname);
   // Home has no product runtime of its own, so the suite switcher owns

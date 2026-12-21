@@ -12,6 +12,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { MarkState } from "@/lib/connection/connection-model";
 import { StateMark } from "./state-mark";
+import { HoldLockup } from "./connection-status";
 import styles from "./dead-end.module.css";
 
 export type DeadEndFact = { label: string; value: ReactNode; action?: ReactNode };
@@ -41,7 +42,7 @@ export function DeadEnd({
   footLeft?: ReactNode;
   footRight?: ReactNode;
   mark: MarkState;
-  /** The lockup's 24 px form of the same state, on whole pages. */
+  /** The lockup's 24 px form of the same state: on whole pages, and held by the sidebar lockup in the app. */
   smallMark?: MarkState;
   /** Signed-in errors stay inside the app, on the panel's own ground. */
   inApp?: boolean;
@@ -56,10 +57,10 @@ export function DeadEnd({
       data-motion={motion ? "" : undefined}
       data-dead-end={mark}
     >
-      {inApp ? null : (
+      {inApp ? <HoldLockup state={smallMark ?? mark} /> : (
         <div className={styles.top}>
           <Link className={styles.lock} href="/app/home" aria-label="Signal Studio">
-            <span className={styles.slot}><StateMark state={smallMark ?? mark} size="small" /></span>
+            <span className={styles.slot} data-dead-lock=""><StateMark state={smallMark ?? mark} size="small" /></span>
             Signal Studio
           </Link>
         </div>
@@ -74,7 +75,7 @@ export function DeadEnd({
           </h1>
         </div>
         <div className={styles.mark} data-solo={solo ? "" : undefined}>
-          <div className={styles.markBox}>
+          <div className={styles.markBox} data-dead-mark="">
             <StateMark state={mark} size="large" tell={motion} />
           </div>
         </div>
@@ -112,3 +113,5 @@ export function DeadEnd({
 /** Class names for actions, so callers render their own Link or button. */
 export const deadEndButton = styles.btn;
 export const deadEndLink = styles.link;
+export const deadEndHint = styles.hint;
+export const deadEndFlyer = styles.flyer;

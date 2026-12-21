@@ -314,7 +314,7 @@ function ToastProvider({ children }: { children: ReactNode }) {
   // Offline hands over: one toast as the line drops, replaced in place when it is back.
   useEffect(() => {
     const off = () =>
-      toast("You’re offline. Changes you make are kept here and save when you’re back.", { kind: "offline", key: "connection" });
+      toast("You’re offline. Changes you make are kept in this tab until it closes, and save when you’re back.", { kind: "offline", key: "connection" });
     const on = () => {
       const showing = itemsRef.current.some((x) => x.key === "connection" && !x.going);
       if (showing) toast("Back online. Your changes are saving.", { kind: "saved", key: "connection", duration: 3000 });
