@@ -34,7 +34,9 @@ import styles from "./finale.module.css";
 
 const RING = 2 * Math.PI * 34;
 /** Act two's words wait this long after the ring closes, so the release reads first. */
-const WORDS_AFTER_MS = 160;
+const WORDS_AFTER_MS = 820;
+/** When each block of the record arrives after the headline: the line, the four figures together, the date, the buttons. */
+const REVEAL_MS = [0, 90, 300, 300, 300, 300, 440, 780];
 
 export function finaleHeadline(m: Pick<CompletionMetrics, "contextType" | "projectName">): string {
   const name = m.contextType === "wedding" ? nameForSentence(m.projectName) : null;
@@ -66,18 +68,19 @@ function doneOrigins(total: number) {
 }
 
 function useCount(target: number, run: boolean, clock: MomentClock, delay: number) {
-  const [n, setN] = useState(0);
+  const [n, setN] = useState(target <= 9 ? target : Math.round(target / 2));
   useEffect(() => {
     if (!run) return;
     if (clock.instant) { const raf = requestAnimationFrame(() => setN(target)); return () => cancelAnimationFrame(raf); }
     let raf = 0;
     const start = performance.now() + delay * clock.k;
-    const dur = 560 * clock.k;
+    const dur = 500 * clock.k;
     const tick = (t: number) => {
       if (clock.rush) { setN(target); return; }
       const x = Math.min(1, Math.max(0, (t - start) / dur));
       const eased = 1 - Math.pow(1 - x, 3);
-      setN(Math.round(target * eased));
+      // A small number is not counted up: it would read "0 milestone reached" on the way.
+      setN(target <= 9 ? target : Math.max(1, Math.round(target * (0.5 + 0.5 * eased))));
       if (x < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -223,7 +226,7 @@ export function FinaleOverlay({
     const blocks = [...root.current.querySelectorAll("[data-reveal]")];
     blocks.forEach((el, i) => {
       clock.track(el.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], {
-        duration: clock.d(360), delay: clock.instant ? 0 : (WORDS_AFTER_MS + Math.min(i * 80, 640)) * clock.k, easing: EASE, fill: "backwards",
+        duration: clock.d(360), delay: clock.instant ? 0 : (WORDS_AFTER_MS + (REVEAL_MS[i] ?? 780)) * clock.k, easing: EASE, fill: "backwards",
       }));
     });
     headline.current?.focus({ preventScroll: true });
@@ -245,7 +248,7 @@ export function FinaleOverlay({
           <h1 ref={headline} id="finale-headline" className={styles.headline} tabIndex={-1} data-reveal="">{title}</h1>
           <p className={styles.lead} data-reveal="">Every detail. Every decision. Every step.</p>
           <ul className={styles.metrics} aria-label="What you finished">
-            {tiles.map((t, i) => <Metric key={t.key} value={t.value} label={t.label} run={act === 2} clock={clock} delay={WORDS_AFTER_MS + 160 + i * 80} />)}
+            {tiles.map((t, i) => <Metric key={t.key} value={t.value} label={t.label} run={act === 2} clock={clock} delay={WORDS_AFTER_MS + 340} />)}
           </ul>
           <p className={styles.date} data-reveal="">Completed on {longDate(metrics.completedAt)}</p>
           <div className={styles.actions} data-reveal="">

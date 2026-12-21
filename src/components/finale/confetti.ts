@@ -39,11 +39,11 @@ export function confettiPalette(host: Element): string[] {
 const hex = (h: string): Rgb => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as Rgb;
 const lightStep = (k: number) => k;
 /** Paper backs, confetti only (not tokens): champagne gold, dusty rose, eucalyptus. */
-const PAPER_BACKS_LIGHT = ["#c79a45", "#cc7289", "#4a938a"];
+const PAPER_BACKS_LIGHT = ["#cba55c", "#d17a90", "#4f9a90"];
 const PAPER_BACKS_DARK = ["#d9b56a", "#dc8fa0", "#74b3a3"];
 
 /** Everything draw() needs for a look: flat tones, the glint, and paper's shaded fronts and backs. */
-export type Paint = { dark: boolean; tones: string[]; glintTone: number; glint: string; markDot: string; fronts: string[][]; backs: string[][] };
+export type Paint = { dark: boolean; accent: Rgb; paper: Rgb[]; tones: string[]; glintTone: number; glint: string; markDot: string; fronts: string[][]; backs: string[][] };
 
 export function confettiPaint(host: Element, style: ConfettiStyle): Paint {
   const accent = rgbOf("var(--v3-accent, #4f46e5)", host);
@@ -51,7 +51,7 @@ export function confettiPaint(host: Element, style: ConfettiStyle): Paint {
   const ink = rgbOf("var(--v3-text, #141414)", host);
   const dark = canvas[0] * 0.299 + canvas[1] * 0.587 + canvas[2] * 0.114 < 110;
   const lifted = mix(accent, canvas, 0.45);
-  const none: Paint = { dark, tones: confettiPalette(host), glintTone: -1, glint: "", markDot: css(accent), fronts: [], backs: [] };
+  const none: Paint = { dark, accent, paper: [], tones: confettiPalette(host), glintTone: -1, glint: "", markDot: css(accent), fronts: [], backs: [] };
   if (style === "foil") {
     const gold = hex(dark ? "#e8b64c" : "#c98a1e");
     return { ...none, tones: [css(accent), css(gold), css(lifted), css(ink)], glintTone: GLINT_TONE.foil, glint: dark ? "#f6d58a" : "#e9b955", markDot: css(gold) };
@@ -68,9 +68,11 @@ export function confettiPaint(host: Element, style: ConfettiStyle): Paint {
       return css(mix(col, [255, 255, 255], (k / 4) * (dark ? 0.32 : 0.24)));
     });
     // In dark the lifted front goes toward white, never toward the canvas, so it stays clean.
-    const lift = dark ? mix(accent, [255, 255, 255], 0.3) : lifted;
+    const lift = mix(accent, [255, 255, 255], dark ? 0.3 : 0.2);
     const indigoBack = mix(accent, [255, 255, 255], dark ? 0.35 : 0.12);
-    return { ...none, fronts: [accent, lift].map(shade), backs: [...(dark ? PAPER_BACKS_DARK : PAPER_BACKS_LIGHT).map(hex), indigoBack].map(shade) };
+    const backCols = [...(dark ? PAPER_BACKS_DARK : PAPER_BACKS_LIGHT).map(hex), indigoBack];
+    // paper holds the six card colours for the sprites: two fronts, then the four backs.
+    return { ...none, paper: [accent, lift, ...backCols], fronts: [accent, lift].map(shade), backs: backCols.map(shade) };
   }
   return none;
 }
@@ -85,6 +87,174 @@ function colourOf(p: Piece, paint: Paint, flat: number, front: boolean, edge: nu
   return paint.tones[p.tone];
 }
 
+/**
+ * Paper is drawn from small pre-rendered sprites, so each piece can be real
+ * card: a face that takes light across it, a rim that shows its thickness, and
+ * a soft shadow on the page. Far and near pieces are a touch out of focus.
+ */
+const S = 20;
+const PAD = 8;
+const SPRITE_SCALE = 3;
+const BOX = (S + PAD) * 2;
+/** The punched hole is small, so the face of the card carries the piece. */
+const HOLE = 0.23;
+
+/** A darker tone of the same hue, never greyer: gold stays gold and rose stays rose in shade. */
+function deepen(col: Rgb, by: number): Rgb {
+  const [r, g, b] = col.map((ch) => ch / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  if (d === 0) return col.map((ch) => Math.round(ch * (1 - by))) as Rgb;
+  const s = d / (1 - Math.abs(2 * l - 1));
+  const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  const l2 = Math.max(0, l - by);
+  const s2 = Math.min(1, s * 1.08);
+  const ch = (1 - Math.abs(2 * l2 - 1)) * s2;
+  const x = ch * (1 - Math.abs((h % 2) - 1));
+  const base = l2 - ch / 2;
+  const [r2, g2, b2] = h < 1 ? [ch, x, 0] : h < 2 ? [x, ch, 0] : h < 3 ? [0, ch, x] : h < 4 ? [0, x, ch] : h < 5 ? [x, 0, ch] : [ch, 0, x];
+  return [r2, g2, b2].map((v) => Math.round((v + base) * 255)) as Rgb;
+}
+const sprites = new Map<string, HTMLCanvasElement>();
+
+function annulus(ctx: CanvasRenderingContext2D, ring: boolean) {
+  ctx.beginPath();
+  ctx.arc(0, 0, S, 0, Math.PI * 2);
+  if (ring) ctx.arc(0, 0, S * HOLE, 0, Math.PI * 2, true);
+}
+
+function sprite(key: string, paintIt: (ctx: CanvasRenderingContext2D) => void, blur = 0): HTMLCanvasElement {
+  const hit = sprites.get(key);
+  if (hit) return hit;
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = BOX * SPRITE_SCALE;
+  const ctx = cv.getContext("2d")!;
+  ctx.setTransform(SPRITE_SCALE, 0, 0, SPRITE_SCALE, (BOX / 2) * SPRITE_SCALE, (BOX / 2) * SPRITE_SCALE);
+  if (blur) ctx.filter = `blur(${blur * SPRITE_SCALE}px)`;
+  paintIt(ctx);
+  sprites.set(key, cv);
+  return cv;
+}
+
+/** light runs 0 (tipped into its own shadow) to 4 (tipped to the light); soft is the focus blur in sprite px. */
+function cardSprite(col: Rgb, ring: boolean, light: number, soft: number, dark: boolean): HTMLCanvasElement {
+  return sprite(`c${col.join(".")}|${ring}|${light}|${soft}|${dark}`, (ctx) => {
+    const deep = deepen(col, 0.2);
+    const face = light < 4 ? mix(col, deep, ((4 - light) / 4) * (dark ? 0.7 : 0.8)) : mix(col, [255, 255, 255], ((light - 4) / 4) * (dark ? 0.26 : 0.16));
+    // Light falls from the top left across the face.
+    const g = ctx.createLinearGradient(-S * 0.7, -S * 0.7, S * 0.7, S * 0.7);
+    // Flat stock: the face is all but one colour, and its tilt sets how bright it is.
+    g.addColorStop(0, css(mix(face, [255, 255, 255], 0.05)));
+    g.addColorStop(0.5, css(face));
+    g.addColorStop(1, css(mix(face, deep, 0.1)));
+    ctx.fillStyle = g;
+    annulus(ctx, ring);
+    ctx.fill();
+    // The rim: lit along the top, shaded along the bottom, so the card has a thickness.
+    // A hairline on the cut edge: lit toward the light, shaded away from it. Flat card, not a tube.
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = `rgba(255,255,255,${dark ? 0.34 : 0.24})`;
+    ctx.beginPath(); ctx.arc(0, 0, S - 0.5, Math.PI * 1.02, Math.PI * 1.72); ctx.stroke();
+    ctx.strokeStyle = `rgba(${deep.join(",")},0.32)`;
+    ctx.beginPath(); ctx.arc(0, 0, S - 0.5, Math.PI * 0.05, Math.PI * 0.72); ctx.stroke();
+  }, soft);
+}
+
+/** A band of light across the face, shown for the instant a piece tips to the light. */
+function sheenSprite(ring: boolean): HTMLCanvasElement {
+  return sprite(`g${ring}`, (ctx) => {
+    annulus(ctx, ring);
+    ctx.clip();
+    const g = ctx.createLinearGradient(-S, -S * 0.6, S, S * 0.6);
+    g.addColorStop(0.34, "rgba(255,255,255,0)");
+    g.addColorStop(0.45, "rgba(255,255,255,0.95)");
+    g.addColorStop(0.53, "rgba(255,255,255,0.8)");
+    g.addColorStop(0.64, "rgba(255,255,255,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(-S, -S, S * 2, S * 2);
+  });
+}
+
+function shadowSprite(ring: boolean, soft: number): HTMLCanvasElement {
+  return sprite(`s${ring}|${soft}`, (ctx) => { ctx.fillStyle = "#000"; annulus(ctx, ring); ctx.fill(); }, soft);
+}
+
+function stamp(ctx: CanvasRenderingContext2D, base: DOMMatrix, img: HTMLCanvasElement, x: number, y: number, r: number, flat: number, angle: number) {
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  const sy = r / S;
+  const sx = sy * flat;
+  ctx.setTransform(base.a * cos * sx, base.d * sin * sx, -base.a * sin * sy, base.d * cos * sy, base.a * x + base.e, base.d * y + base.f);
+  ctx.drawImage(img, -BOX / 2, -BOX / 2, BOX, BOX);
+}
+
+/** Paper pieces: every shadow first, so no shadow lands on a piece, then the cards far to near. */
+function drawPaper(ctx: CanvasRenderingContext2D, pieces: Piece[], paint: Paint, alphaOf: (p: Piece, a: number) => number) {
+  const base = ctx.getTransform();
+  const looks = pieces.map((p) => (p.flip ? look(p) : null));
+  for (let i = 0; i < pieces.length; i++) {
+    const p = pieces[i];
+    const l = looks[i];
+    if (!l) continue;
+    const alpha = alphaOf(p, l.alpha);
+    if (alpha <= 0.02) continue;
+    // Height off the page: far pieces sit close to it, near ones float well above.
+    // It is high while it is thrown and settles close to the page as it falls: the shadow tightens with it.
+    const h = (p.z < 0 ? 0.4 : p.z > 0 ? 2 : 0.8) * (0.7 + 0.9 * Math.exp(-p.age * 0.7));
+    // A piece going quiet behind words takes its shadow with it first.
+    ctx.globalAlpha = alpha * alpha * (paint.dark ? 0.3 : 0.12) * (p.z < 0 ? 0.6 : 1);
+    stamp(ctx, base, shadowSprite(p.shape === "ring", p.z > 0 ? 3.2 : h > 1 ? 2 : 1.2), p.x + 1.4 * h, p.y + 1.2 + 2.6 * h, p.r * l.scale, l.flat, p.angle);
+  }
+  for (let i = 0; i < pieces.length; i++) {
+    const p = pieces[i];
+    const l = looks[i];
+    if (!l) continue;
+    const alpha = alphaOf(p, l.alpha);
+    if (alpha <= 0.01) continue;
+    const col = paint.paper[l.front ? p.tone : 2 + p.back];
+    const tip = Math.max(-1, Math.min(1, l.lit * (1 - 0.5 * l.edge) * 1.5));
+    const light = 4 + Math.round(tip * 4);
+    const soft = p.z > 0 ? 3 : p.z < 0 ? 0.7 : 0;
+    const ring = p.shape === "ring";
+    const r = p.r * l.scale;
+    ctx.globalAlpha = alpha;
+    // The edge of the card shows as it tips: a darker copy a hair behind.
+    if (l.flat < 0.45 && l.flat > 0.16 && p.z <= 0) {
+      const off = 0.6 * (1 - l.flat) * (l.lit >= 0 ? 1 : -1);
+      stamp(ctx, base, cardSprite(col, ring, 0, soft, paint.dark), p.x + Math.cos(p.angle) * off, p.y + Math.sin(p.angle) * off, r, l.flat, p.angle);
+    }
+    stamp(ctx, base, cardSprite(col, ring, light, soft, paint.dark), p.x, p.y, r, l.flat, p.angle);
+    // The glint: for the moment it tips to the light, a band of it crosses the face.
+    const glint = (tip - 0.55) / 0.45;
+    if (glint > 0 && p.z === 0) {
+      ctx.globalAlpha = alpha * glint * (paint.dark ? 0.42 : 0.4);
+      stamp(ctx, base, sheenSprite(ring), p.x, p.y, r, l.flat, p.angle);
+    }
+  }
+  ctx.setTransform(base);
+  ctx.globalAlpha = 1;
+}
+
+/** The signal: three thin rings leave the mark as it lets go, and the paper rides them out. */
+function drawSignal(ctx: CanvasRenderingContext2D, origin: Origin, t: number, accent: Rgb, reach: number) {
+  const rings = [{ at: 0, to: 520 }, { at: 0.16, to: 360 }];
+  for (const ring of rings) {
+    const x = (t - ring.at) / 0.85;
+    if (x <= 0 || x >= 1) continue;
+    const out = 1 - Math.pow(1 - x, 3);
+    ctx.globalAlpha = 0.34 * Math.pow(1 - x, 1.8);
+    ctx.strokeStyle = css(accent);
+    ctx.lineWidth = 2 - 1.3 * x;
+    ctx.beginPath();
+    // It never reaches the top of the screen, so it reads as a pulse from the mark and not a target.
+    ctx.arc(origin.x, origin.y, 42 + out * Math.min(ring.to * reach, Math.max(60, origin.y * 0.8 - 42) * (ring.to / 520)), 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
 function slowFactor() {
   const n = parseFloat(new URLSearchParams(window.location.search).get("slow") ?? "");
   return Number.isFinite(n) && n > 0.1 ? n : 1;
@@ -92,6 +262,17 @@ function slowFactor() {
 
 /** `words` is how far the words have come in (0 to 1): pieces only ghost behind words that are there to read. */
 function draw(ctx: CanvasRenderingContext2D, pieces: Piece[], paint: Paint, quiet: readonly Quiet[], always: readonly Quiet[] = [], words = 1, narrow = false) {
+  if (paint.paper.length) {
+    drawPaper(ctx, pieces, paint, (p, a) => {
+      // Behind the words a piece is simply gone: it leaves cleanly near the edge of the text, with no haze.
+      const q = quiet.length && words > 0 ? quietAlpha(p.x, p.y, quiet, narrow ? 18 : 30, 0) : 1;
+      const clear = q <= 0.35 ? 0 : Math.pow((q - 0.35) / 0.65, 1.5);
+      let alpha = a * (1 - words * (1 - clear));
+      if (always.length) alpha *= quietAlpha(p.x, p.y, always, 12, 0);
+      return alpha;
+    });
+    return;
+  }
   for (const p of pieces) {
     const { alpha: a, scale, flat, front, edge, lit } = look(p);
     // Behind words a piece all but goes, so it never leaves a muddy tint; nothing sits on the mark.
@@ -173,12 +354,18 @@ export function playConfetti(opts: {
   const fixed = layer === document.body;
   const { canvas, ctx, w, h } = makeCanvas(layer, fixed);
   if (!ctx) { canvas.remove(); return NOOP; }
-  const style = styleFrom(window.location.search);
+  // The finale is two-sided paper; the small burst on a last task stays indigo.
+  const style = styleFrom(window.location.search, opts.kind === "release" ? "paper" : "indigo");
   const palette = confettiPaint(layer, style);
   canvas.dataset.confettiStyle = style;
   const viewport = { width: w, height: h };
   const quiet: Quiet[] = (opts.quiet ?? []).map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0)
     .map((r) => ({ left: r.left - 8, top: r.top - 6, right: r.right + 8, bottom: r.bottom + 6 }));
+  // On a phone the lines of text sit close, so the whole column is one clear panel and the paper frames it.
+  if (w < 600 && quiet.length > 1 && style === "paper") {
+    const u = quiet.reduce((a, r) => ({ left: Math.min(a.left, r.left), top: Math.min(a.top, r.top), right: Math.max(a.right, r.right), bottom: Math.max(a.bottom, r.bottom) }));
+    quiet.splice(0, quiet.length, { left: u.left - 12, top: u.top - 14, right: u.right + 12, bottom: u.bottom + 14 });
+  }
 
   const always: Quiet[] = opts.mark ? [opts.mark.getBoundingClientRect()].filter((r) => r.width > 0).map((r) => ({ left: r.left + 6, top: r.top + 6, right: r.right - 6, bottom: r.bottom - 6 })) : [];
 
@@ -217,8 +404,9 @@ export function playConfetti(opts: {
     const live = step(pieces, dt);
     elapsed += dt;
     ctx.clearRect(0, 0, w, h);
+    if (opts.kind === "release" && palette.paper.length && opts.origin) drawSignal(ctx, opts.origin, elapsed, palette.accent, Math.min(1, w / 1100));
     // The headline comes in about a quarter second after the release; the ghosting comes in with it.
-    draw(ctx, pieces, palette, quiet, always, ease(0.25, 0.6, elapsed), w < 600);
+    draw(ctx, pieces, palette, quiet, always, ease(palette.paper.length ? 0.66 : 0.25, palette.paper.length ? 0.86 : 0.6, elapsed), w < 600);
     frames++;
     spent += performance.now() - t0;
     canvas.dataset.confettiMs = (spent / frames).toFixed(2);

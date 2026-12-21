@@ -9,6 +9,7 @@ import path from "node:path";
 
 const base = process.argv[2] ?? "http://localhost:3000";
 const out = path.resolve(process.argv[3] ?? "film");
+const THEME = process.env.THEME === "dark" ? "dark" : "light";
 const LOOKS = process.argv.slice(4).length ? process.argv.slice(4) : ["indigo", "foil", "paper", "garden"];
 const SLOW = 10;
 const UNTIL = 8200;
@@ -17,8 +18,8 @@ const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath
 for (const look of LOOKS) {
   const dir = path.join(out, look);
   mkdirSync(dir, { recursive: true });
-  const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, colorScheme: "light" });
-  await ctx.addInitScript(() => { try { localStorage.setItem("signal-tasks.first-completion-seen", "1"); localStorage.setItem("signal:theme-mode", "light"); } catch {} });
+  const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, colorScheme: THEME });
+  await ctx.addInitScript((t) => { try { localStorage.setItem("signal-tasks.first-completion-seen", "1"); localStorage.setItem("signal:theme-mode", t); } catch {} const hide = () => { const s = document.createElement("style"); s.textContent = "nextjs-portal{display:none!important}"; document.documentElement.appendChild(s); }; if (document.documentElement) hide(); else addEventListener("DOMContentLoaded", hide); }, THEME);
   const p = await ctx.newPage();
   await p.goto(`${base}/app/tasks?slow=${SLOW}&burst=off&celebrate=${look}`, { waitUntil: "networkidle", timeout: 180000 });
   await p.waitForSelector("[data-act='tick'], [data-completed-bar]", { timeout: 90000 });

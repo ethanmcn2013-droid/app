@@ -34,6 +34,11 @@ export type Piece = {
   /** Paper: seconds it holds its indigo face before it starts to turn. */
   hold: number;
   swayPhase: number;
+  /** Paper: how fast it turns over, and when it stops hanging in the air (never, for a floater). */
+  turnRate: number;
+  letGo: number;
+  /** Paper: -1 far (small, soft), 0 in focus, 1 near (large, soft). */
+  z: number;
   /** Paper: one of the last petals, which hang, rock widely and come down one at a time. */
   petal: boolean;
   /** Paper: the y where it leaves the screen, and how far away it sits (dimmer when far). */
@@ -145,7 +150,7 @@ function base(rand: () => number, i: number, size = 1, style: ConfettiStyle = "i
   };
 }
 
-const PLAIN = { flutter: false, turned: -1, hold: 0, swayPhase: 0, petal: false, floor: Infinity, depthAlpha: 1 };
+const PLAIN = { flutter: false, turned: -1, hold: 0, swayPhase: 0, turnRate: 0, letGo: Infinity, z: 0, petal: false, floor: Infinity, depthAlpha: 1 };
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** The looks under review. The colour comes first, then the shape that carries it best. */
@@ -156,7 +161,7 @@ function dressed(rand: () => number, i: number, size: number, style: Exclude<Con
   const mark = style === "foil" && rand() < 0.1;
   // Gold and champagne are mostly rings, since the glint needs the tumble; the soft colours are mostly dots, for area.
   const paper = style === "paper";
-  const ringChance = style === "foil" ? (tone === 1 ? 0.8 : 0.5) : style === "garden" ? (tone === 2 ? 0.8 : tone === 1 || tone === 3 ? 0.35 : 0.58) : paper ? 0.5 : 0.58;
+  const ringChance = style === "foil" ? (tone === 1 ? 0.8 : 0.5) : style === "garden" ? (tone === 2 ? 0.8 : tone === 1 || tone === 3 ? 0.35 : 0.58) : paper ? 0.2 : 0.58;
   const ring = !mark && rand() < ringChance;
   if (paper) return paperPiece(rand, i, size, tone, ring);
   return {
@@ -190,22 +195,25 @@ function paperPiece(rand: () => number, i: number, size: number, tone: number, r
     back: pickTone((i * Math.sqrt(3) + rand() * 0.25) % 1, PAPER_BACKS),
     flip: true,
     // One in five keeps tumbling, so the field never looks printed.
-    flutter: i % 8 !== 0,
+    flutter: i % 5 !== 0,
     turned: -1,
     hold: 0.2,
     swayPhase: rand() * Math.PI * 2,
+    turnRate: 5.5 + rand() * 4,
+    letGo: 2 + rand() * 1.8,
+    z: 0,
     petal: false,
     floor: Infinity,
     depthAlpha: 1,
-    r: (ring ? 7 + rand() * 4 : (4.2 + rand() * 2.6) * 1.25) * size,
+    r: (ring ? 9 + rand() * 5 : 6.5 + rand() * 3.8) * size,
     stroke: (2.9 + rand() * 0.6) * size,
     angle: rand() * Math.PI * 2,
-    spin: (rand() - 0.5) * 3,
+    spin: (rand() < 0.5 ? -1 : 1) * (0.6 + rand() * 1.2),
     // It leaves already tilted, so it reads as card and not as a bubble.
-    tumble: (rand() < 0.5 ? -1 : 1) * (0.45 + rand() * 0.4),
+    tumble: 0.45 + rand() * 0.4,
     tumbleRate: 3.2 + rand() * 2.4,
     // A wide spread of fall speeds, so the field never drops as one curtain. Dots leave first.
-    drag: ring ? 2.6 + rand() * 1.6 : 2.0 + rand() * 0.6,
+    drag: ring ? 2.2 + rand() * 2.4 : 1.9 + rand() * 1.3,
     sway: ring ? 70 + rand() * 60 : 40 + rand() * 30,
     swayRate: 3.2 + rand() * 1.8,
     age: 0,
@@ -214,13 +222,15 @@ function paperPiece(rand: () => number, i: number, size: number, tone: number, r
 
 /** Paper out of the closed mark: a dense heart, a ragged edge, a second softer breath, and depth. */
 function paperRelease(b: ReturnType<typeof paperPiece>, rand: () => number, i: number, o: Origin, v: Viewport, k: number, size: number): Piece {
-  const theta = i * GOLDEN_ANGLE + (rand() - 0.5) * 0.35;
+  const theta = i * GOLDEN_ANGLE + (rand() - 0.5) * 0.8;
   // Speed rank: 0 barely leaves the mark, 1 flies furthest.
   const u = Math.pow(rand(), 0.75);
   const second = i % 6 === 5;
   const speed = (300 + 1250 * u) * k * (second ? 0.55 : 1);
   // The last petals: a few rings that hang and come down slowly after the rest has gone.
-  const petal = b.shape === "ring" && rand() < 0.2;
+  const petal = rand() < 0.045;
+  // A few floaters top out high and hang beside the mark and the words while the rest falls.
+  const floater = !petal && rand() < 0.14;
   // The throw is sized to the room above the mark, so it never clips the top of the screen.
   const head = Math.min(1, Math.max(0.45, (o.y - 64) / 380));
   const up = Math.sin(theta) < 0;
@@ -228,31 +238,37 @@ function paperRelease(b: ReturnType<typeof paperPiece>, rand: () => number, i: n
   const wx = Math.min(1, v.width / 1100);
   // Depth, set once: far pieces are smaller, dimmer and slower; near ones larger and quicker.
   const z = rand();
-  const far = z < 0.18 && !petal;
-  const near = z > 0.82 || petal;
-  const depth = far ? { r: 0.7, stroke: 0.85, drag: 1.3, sway: 0.6, rate: 0.8, alpha: 0.9 } : near ? { r: 1.3, stroke: 1, drag: 0.8, sway: 1.35, rate: 1.15, alpha: 1 } : { r: 1, stroke: 1, drag: 1, sway: 1, rate: 1, alpha: 1 };
+  // The petals stay in focus: they are what the eye follows at the end.
+  const far = z < 0.22 && !petal;
+  const near = z > 0.975 && !petal;
+  const depth = far ? { r: 0.66, stroke: 0.85, drag: 1.3, sway: 0.6, rate: 0.8, alpha: 0.8 } : near ? { r: 2, stroke: 1, drag: 0.74, sway: 1.4, rate: 1.1, alpha: 0.8 } : { r: petal ? 0.95 + rand() * 0.45 : 1, stroke: 1, drag: 1, sway: 1, rate: 1, alpha: 1 };
   return {
     ...b,
-    r: Math.min(12 * size, b.r * depth.r),
+    z: far ? -1 : near ? 1 : 0,
+    r: Math.min(26 * size, b.r * depth.r),
+    letGo: floater ? Infinity : b.letGo,
     stroke: b.stroke * depth.stroke,
     petal,
     flutter: petal ? true : b.flutter,
-    drag: b.drag * depth.drag * (petal ? 1.7 + rand() * 1.2 : 1),
+    drag: b.drag * depth.drag * (petal ? 1.5 + rand() * 0.9 : floater ? 1.6 : 1),
     sway: b.sway * depth.sway * (petal ? 1.8 : 1),
-    tumbleRate: b.tumbleRate * depth.rate,
+    tumbleRate: b.tumbleRate * depth.rate * (petal ? 0.85 + rand() * 0.7 : 1),
     depthAlpha: depth.alpha,
     // Colour arrives as a ripple: the slow inner pieces turn first, the far ones last.
-    hold: 0.14 + 0.5 * u,
+    // Most turn inside a quarter of a second; a few late ones echo it.
+    hold: 0.3 + 0.26 * u + rand() * 0.16 + (rand() < 0.08 ? 0.35 : 0),
     floor: v.height,
     // It peels off the ring's edge, so the mark's pulse stays in the clear.
     x: o.x + Math.cos(theta) * 40 * size,
     y: o.y + Math.sin(theta) * 40 * size,
-    vx: Math.cos(theta) * speed * (1.15 + rand() * 0.3) * wx * (petal ? 1.6 : 1),
-    vy: Math.sin(theta) * speed * (up ? 0.8 * head : 0.95) - ((second ? 380 : 360) + (petal ? 140 : 0)) * k * head,
+    // The petals are thrown wide, so the last of them come down across the whole screen.
+    vx: petal ? (rand() < 0.5 ? -1 : 1) * (500 + rand() * 1500) * k * wx : Math.cos(theta) * speed * (1.15 + rand() * 0.3) * wx,
+    // It is tossed up, not blown out: what goes down goes slower, and each piece tops out in its own time.
+    vy: petal ? -(820 + rand() * 380) * k * head : (Math.sin(theta) * speed * (up ? 0.9 * head : 0.35) - (260 + rand() * 260) * k * head) * (floater && up ? 1.25 : 1),
     // Petals leave one at a time; the rest go in a ragged third of a second.
-    delay: petal ? 0.2 + rand() * 0.9 : second ? 0.12 + rand() * 0.1 : Math.pow(rand(), 2) * 0.3,
+    delay: petal ? 0.7 + rand() * 0.5 : second ? 0.12 + rand() * 0.1 : Math.pow(rand(), 2) * 0.3,
     // Age is only the backstop: paper ends by leaving through the bottom of the screen.
-    life: petal ? 6.2 + rand() * 0.6 : 5.2 + rand() * 0.4,
+    life: petal ? 4.4 + rand() * 0.5 : 5.2 + rand() * 0.4,
   };
 }
 
@@ -299,28 +315,34 @@ export function spawn(kind: ConfettiKind, input: { origin?: Origin; viewport: Vi
 function stepPaper(p: Piece, dt: number) {
   const ramp = smooth(0.3, 0.9, p.age);
   const edge = Math.abs(Math.cos(p.tumble));
-  const f = Math.exp(-p.drag * (0.6 + 0.55 * edge) * dt);
+  // Each piece breathes on its own slow beat, so neighbours drift apart; and the field
+  // lets go after a few seconds, so only the petals are left at the end.
+  const hang = (1 + 0.25 * Math.sin(p.age * 0.9 + p.swayPhase)) * (p.petal ? 1 : 1 - 0.42 * smooth(p.letGo, p.letGo + 1.4, p.age));
+  const f = Math.exp(-p.drag * hang * (0.6 + 0.55 * edge) * dt);
   p.vx = p.vx * f - Math.sin(2 * p.tumble) * 55 * ramp * dt;
   p.vy = p.vy * f + GRAVITY * dt * f;
-  p.angle += p.spin * (0.3 + 0.7 * ramp) * dt;
+  p.angle += p.spin * (0.45 + 0.55 * ramp) * dt;
   if (p.turned >= 0) {
     // On its back now, falling like a leaf: one swing drives the tilt and the
     // glide, it stalls at each end of the swing, and the swing dies away.
     const tau = p.age - p.turned;
     // The swing eases in from where the piece already was, on its own phase, so nothing lurches as it turns.
-    const ph = tau * p.tumbleRate * (p.petal ? 0.45 : 0.75) + p.swayPhase;
-    const amp = (p.petal ? Math.max(0.6, Math.exp(-tau * 0.12)) : 0.3 + 0.7 * Math.exp(-tau * 0.4)) * smooth(0, 0.35, tau);
-    p.tumble = Math.PI + 1.15 * amp * Math.sin(ph);
-    p.x += p.vx * dt + Math.cos(ph) * p.sway * 1.1 * amp * dt;
+    // The swing starts from the turn itself, still moving the way the piece was turning, so
+    // nothing snaps flat; only the sideways glide eases in.
+    const ph = tau * p.tumbleRate * (p.petal ? 0.4 : 0.75);
+    const amp = p.petal ? 0.95 : 0.8 + 0.2 * Math.exp(-tau * 0.25);
+    p.tumble = Math.PI + 1.35 * amp * Math.sin(ph);
+    p.x += p.vx * dt + Math.cos(ph + p.swayPhase * 0.25) * p.sway * 1.1 * amp * smooth(0, 0.4, tau) * dt;
     p.y += p.vy * dt * (1 - 0.3 * Math.abs(Math.sin(ph)) * amp);
     return;
   }
   p.x += p.vx * dt + Math.sin(p.age * p.swayRate + p.swayPhase) * p.sway * ramp * dt;
   p.y += p.vy * dt;
   // It holds its indigo face for a beat, tipping a little, then turns.
-  p.tumble += p.tumbleRate * (0.2 + 0.8 * smooth(p.hold, p.hold + 0.28, p.age)) * dt;
+  // The turn itself is quick and the same for all, so the colour arrives as one ripple.
+  p.tumble += (p.age < p.hold ? p.tumbleRate * 0.16 : p.flutter ? p.turnRate : p.tumbleRate) * dt;
   if (p.flutter && p.tumble >= Math.PI) { p.tumble = Math.PI; p.turned = p.age; }
-  else if (!p.flutter) p.tumbleRate *= Math.exp(-0.8 * dt);
+  else if (!p.flutter && p.age > p.hold) p.tumbleRate = Math.max(1.8, p.tumbleRate * Math.exp(-0.3 * dt));
 }
 
 /** One step of dt seconds. Returns how many pieces are still live or waiting. */
@@ -376,7 +398,7 @@ export function look(p: Piece): { alpha: number; scale: number; flat: number; fr
   const c = Math.cos(p.tumble);
   const turns = p.shape === "ring" || (p.flip && p.shape === "dot");
   // Paper never thins to a thread.
-  const flat = turns ? Math.max(p.flip ? (p.shape === "ring" ? 0.24 : 0.3) : p.shape === "ring" ? 0.18 : 0.25, Math.abs(c)) : 1;
+  const flat = turns ? Math.max(p.flip ? (p.shape === "ring" ? 0.14 : 0.18) : p.shape === "ring" ? 0.18 : 0.25, Math.abs(c)) : 1;
   // Paper shows its front while it faces us; edge is 1 face-on and 0 edge-on; lit is which way it tips to the light.
   return { alpha, scale, flat, front: c >= 0, edge: Math.abs(c), lit: Math.sin(p.tumble) };
 }
@@ -424,7 +446,7 @@ export function landAll(pieces: Piece[], seconds = 0.18) {
  */
 export function stillScatter(origin: Origin, viewport: Viewport, n = 18, seed = 11, style: ConfettiStyle = "indigo"): Piece[] {
   const rand = rng(seed);
-  const inner = Math.min(110, viewport.width * 0.2);
+  const inner = Math.min(style === "paper" ? 135 : 110, viewport.width * 0.2);
   const outer = Math.min(300, viewport.width * 0.46);
   return Array.from({ length: n }, (_, i) => {
     const b = base(rand, i, sizeFor(viewport), style);
@@ -432,9 +454,15 @@ export function stillScatter(origin: Origin, viewport: Viewport, n = 18, seed = 
       // The still is a crown on the upper arc round the mark, mostly turned to colour, with nothing under the words.
       b.tumble = i % 4 === 0 ? 0.35 : Math.PI + [-0.5, -0.2, 0.2, 0.5][i % 4];
       if (i % 4 === 0) b.tone = 0;
-      const arc = -Math.PI * 0.9 + ((i + 0.5) / n) * Math.PI * 0.8;
+      const crown = viewport.width >= 900 ? n - 6 : n;
+      const arc = -Math.PI * 0.9 + (((i * 7) % crown + 0.5) / crown) * Math.PI * 0.8;
       const reach = inner + (((i * GOLDEN) % 1) * 0.8 + rand() * 0.2) * (outer - inner);
       const wide = Math.min(1.5, (viewport.width / 2 - 20) / outer);
+      // On a wide screen the last few sit low at the sides, so the still frames the record.
+      if (viewport.width >= 900 && i >= n - 6) {
+        const side = i % 2 ? 1 : -1;
+        return { ...b, tumbleRate: 0, x: origin.x + side * viewport.width * (0.27 + rand() * 0.13), y: origin.y + 170 + rand() * 300, vx: 0, vy: 0, delay: 0, life: Infinity, age: 0.2 };
+      }
       return { ...b, tumbleRate: 0, x: origin.x + Math.cos(arc) * reach * wide, y: origin.y + Math.sin(arc) * reach * 0.8, vx: 0, vy: 0, delay: 0, life: Infinity, age: 0.2 };
     }
     const theta = i * GOLDEN_ANGLE - Math.PI / 2;
@@ -448,9 +476,9 @@ export function variantFrom(search: string): ConfettiVariant {
   return v === "drift" || v === "corners" || v === "off" ? v : "release";
 }
 
-export function styleFrom(search: string): ConfettiStyle {
+export function styleFrom(search: string, fallback: ConfettiStyle = "indigo"): ConfettiStyle {
   const v = new URLSearchParams(search).get("celebrate");
-  return v === "foil" || v === "paper" || v === "garden" ? v : "indigo";
+  return v === "foil" || v === "paper" || v === "garden" || v === "indigo" ? v : fallback;
 }
 
 export function burstFrom(search: string): boolean {
