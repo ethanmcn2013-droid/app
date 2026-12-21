@@ -40,8 +40,12 @@ const stubs = new Map([
   ["@/components/shell/app-sidebar", `export const projectColor=()=>"var(--v3-project-1)";`],
   ["@/components/studio-bar/monthly-template-choice", `export const MonthlyTemplateChoice=()=>null;`],
   ["@/components/primitives/toast", `export const useToast=()=>({toast:(title)=>window.consoleProbe.toasts.push(title)});`],
-  ["@/server/actions/planning", `export const createProjectAction=async()=>({ok:true,id:"p-new"});`],
+  ["@/server/actions/planning", `export const createProjectAction=async()=>({ok:true,id:"p-new"});export const archiveProjectAction=async()=>({ok:true});export const restoreProjectAction=async()=>({ok:true});export const deleteProjectAction=async()=>({ok:true});`],
   ["@/server/actions/nudge", `export const sendNudgeAction=async id=>{window.consoleProbe.nudged.push(id);return {ok:true,nudgedCount:1,lastNudgedAt:null,nudged:[{id:"u-tom",name:"Tom Reilly"}],alreadyNudged:[]}};`],
+  // The project row menu (rename, colour) and Reopen are server actions; the
+  // console's own checks never press them, so each answers ok and does nothing.
+  ["@/server/actions/project-menu", `export const renameProjectFromMenuAction=async()=>({ok:true});export const setProjectColorAction=async()=>({ok:true});`],
+  ["@/server/actions/project-completion", `export const reopenProjectAction=async()=>({ok:true});export const completeProjectAction=async()=>({ok:false,message:"Not in this fixture."});export const listProjectCompletionsAction=async()=>[];`],
   ["./project-overview", `export const ProjectOverview=()=>null;`],
 ]);
 const plugin = {
@@ -166,7 +170,7 @@ try {
       await page.getByRole("heading", { name: "Projects", level: 1 }).waitFor();
 
       // Tabs carry the fixture's counts and show exactly that many rows.
-      for (const [name, count] of [["All", 10], ["Needs a look", 3], ["Led by you", 3], ["Wrapped", 2]]) {
+      for (const [name, count] of [["All", 10], ["Led by you", 3], ["Wrapped", 2]]) {
         await tab(page, name).click();
         assert.equal(await tab(page, name).getAttribute("aria-selected"), "true", `${label}: ${name} is chosen`);
         assert.equal((await tab(page, name).innerText()).replace(/\s+/g, " ").trim(), `${name} ${count}`);
@@ -178,22 +182,24 @@ try {
       await tab(page, "All").click();
       assert.doesNotMatch(page.url(), /show=/);
 
-      // The order: needs a look first, then on track, paused, no status.
+      // The order: at risk or past a date first, then on track, paused, and
+      // the ones with no status, which show task progress.
       assert.deepEqual(await rowIds(page), ["p-winter", "p-mara", "p-barn", "p-keane", "p-garden", "p-newyear", "p-harvest", "p-kitchen", "p-website", "p-shared"]);
       assert.deepEqual(await page.locator("[role=tabpanel] h2").allInnerTexts().then((list) => list.map((text) => text.replace(/\s+/g, " ").trim())), [
-        "Needs a look 3",
+        "Active 3",
         "On track 4",
         "Paused 1",
-        "No status yet 2",
+        "Task progress 2",
       ]);
 
-      // Four figures, each from the fixture.
-      const figures = await page.locator("[data-count='4'] > *").allInnerTexts();
-      assert.equal(figures.length, 4);
-      assert.match(figures[0].replace(/\s+/g, " "), /Needs a look .*3 projects at risk or past their date .*Winter season launch first/);
-      assert.match(figures[1].replace(/\s+/g, " "), /Next big date .*0 days to go, it is today .*Menu tasting · Mon 5 Oct · 23 of 44 done/);
-      assert.match(figures[2].replace(/\s+/g, " "), /Late across your projects .*10 tasks past their date .*Oldest: Agree the winter price list · 7 days/);
-      assert.match(figures[3].replace(/\s+/g, " "), /This week .*32 tasks done in the last 7 days .*42 the week before · most in Mara & Finn’s wedding \(15\)/);
+      // One figure, from the fixture: the week. The other three went with
+      // the "Needs a look" tab (10 Dec 2026); each row now links to its timeline.
+      const figures = await page.locator("[data-count='1'] > *").allInnerTexts();
+      assert.equal(figures.length, 1);
+      assert.match(figures[0].replace(/\s+/g, " "), /This week .*32 tasks done in the last 7 days .*42 the week before · most in Mara & Finn’s wedding \(15\)/);
+      for (const gone of ["Needs a look", "Next big date", "Late across your projects"]) {
+        assert.equal(await page.locator("[data-count]").getByText(gone).count(), 0, `${label}: the ${gone} figure is gone`);
+      }
 
       // Plain words only, and figures that line up.
       const words = await page.locator("#root").innerText();
@@ -243,7 +249,7 @@ try {
     // Tabs: one stop, arrows move and choose.
     await tab(page, "All").focus();
     await page.keyboard.press("ArrowRight");
-    assert.equal(await focused(), "attention");
+    assert.equal(await focused(), "mine");
     assert.equal(await rows(page).count(), 3);
     await page.keyboard.press("End");
     assert.equal(await focused(), "wrapped");
@@ -264,8 +270,15 @@ try {
     await page.keyboard.press("Home");
     assert.equal(await focused(), "p-winter");
     await shot(page, "keyboard-row-focus-desk-dark");
-    // Only the current row is a tab stop, so Tab reaches its own actions next.
+    // Only the current row is a tab stop, so Tab reaches its own actions next:
+    // the timeline link first, which previews the project's dates on focus.
     await page.keyboard.press("Tab");
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent), "See timeline");
+    assert.equal(await page.evaluate(() => document.activeElement?.closest("[data-row]")?.getAttribute("data-row")), "p-winter");
+    await page.getByRole("tooltip").getByText("Project dates").waitFor();
+    await page.keyboard.press("Tab");
+    // The preview closes a beat after focus moves on.
+    await page.getByRole("tooltip").waitFor({ state: "detached" });
     assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Open Winter season launch");
     await page.keyboard.press("Tab");
     assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "More for Winter season launch");
@@ -286,7 +299,7 @@ try {
     await peek.waitFor();
     assert.equal(await page.evaluate(() => window.consoleProbe.selected.length), 1, "the peek does not switch");
     assert.equal(await peek.getByText("3 of 10", { exact: true }).count(), 1);
-    for (const label of ["Status", "Lead", "Target date", "Next big date", "Open tasks", "Late"]) {
+    for (const label of ["Status", "Lead", "Target date", "Timeline", "Open tasks", "Late"]) {
       assert.equal(await peek.locator("dt", { hasText: label }).count(), 1, `peek field ${label}`);
     }
     assert.ok(await peek.getByRole("heading", { name: "What it is for" }).count());
@@ -308,13 +321,14 @@ try {
     // The row's own Open button still switches straight away.
     await page.getByRole("link", { name: "Open Mara & Finn’s wedding" }).click();
     assert.deepEqual(await page.evaluate(() => window.consoleProbe.selected.at(-1)), { id: "p-mara", surface: "project" });
-    // The open project is not switched to; its button shows its summary, as
-    // any other row does (the overview below the list is gone, 12 Oct 2026).
-    await page.getByRole("link", { name: "Keane Legal retreat, open now: show a summary" }).click();
-    await page.getByRole("dialog", { name: "Keane Legal retreat" }).waitFor();
+    // The current project has a page of its own now (11 Dec 2026): its
+    // button reads Open like every other row's and goes to that page.
+    assert.equal(await page.locator("[data-row='p-keane']").getAttribute("data-open"), "true");
+    await page.getByRole("link", { name: "Open Keane Legal retreat" }).click();
+    // It is already the open project, so nothing is switched and no summary opens.
     assert.equal(await page.evaluate(() => window.consoleProbe.selected.length), 3);
-    await page.keyboard.press("Escape");
-    await page.getByRole("dialog", { name: "Keane Legal retreat" }).waitFor({ state: "detached" });
+    assert.equal(await page.getByRole("dialog").count(), 0);
+    assert.equal(await page.evaluate(() => window.consoleProbe.pushed.at(-1)), "/app/project/overview?workspaceId=p-keane");
     // A project whose name is shared cannot be opened from here.
     assert.equal(await page.locator("[data-row='p-shared'] a").count(), 0);
     assert.equal(await page.locator("[data-row='p-shared'] button").count(), 0);
@@ -332,10 +346,9 @@ try {
     assert.equal(await page.getByRole("menuitem", { name: /Nudge/ }).count(), 0);
     await page.keyboard.press("Escape");
 
-    // "Needs a look" on the first figure is a way to that tab.
-    await page.getByRole("link", { name: /Needs a look/ }).click();
-    assert.equal(await tab(page, "Needs a look").getAttribute("aria-selected"), "true");
-    await tab(page, "All").click();
+    // The "Needs a look" tab and its figure are gone (10 Dec 2026): three tabs, no way to a fourth.
+    assert.deepEqual(await page.getByRole("tab").allInnerTexts().then((list) => list.map((text) => text.replace(/\s+/g, " ").trim())), ["All 10", "Led by you 3", "Wrapped 2"]);
+    assert.equal(await page.getByRole("link", { name: /Needs a look/ }).count(), 0);
 
     // Search narrows the rows; a miss says so and offers the way back.
     const search = page.getByRole("searchbox", { name: "Find a project" });
@@ -388,7 +401,7 @@ try {
       await table.waitFor();
       assert.equal(await table.locator("[data-list-row]").count(), 10, `${label}: a line per project`);
       const groupLabels = await table.getByRole("rowgroup").evaluateAll((groups) => groups.map((group) => group.getAttribute("aria-label") ?? ""));
-      assert.equal(groupLabels[0], "Needs a look, 3", `${label}: the first group is what needs a look`);
+      assert.equal(groupLabels[0], "Active, 3", `${label}: the first group is the projects at risk or past a date`);
       assert.equal(groupLabels.reduce((sum, text) => sum + Number(text.split(", ").at(-1)), 0), 10, `${label}: the groups hold every project once`);
       assert.match((await table.locator("p").last().innerText()).replace(/\s+/g, " "), /^10 projects · \d+ open tasks/);
       assert.doesNotMatch(await table.innerText(), BANNED, `${label}: words`);
@@ -426,21 +439,21 @@ try {
   for (const [viewport, theme] of [["desk", "dark"], ["desk", "light"], ["phone", "dark"], ["phone", "light"]]) {
     {
       const { page, context, errors, label } = await open(browser, { viewport, theme, state: "calm" });
-      await tab(page, "Needs a look").click();
-      await page.getByText("Nothing needs a look.").waitFor();
-      assert.equal(await rows(page).count(), 0);
-      await axe(page, `${label} empty tab`);
-      await shot(page, `empty-tab-${viewport}-${theme}`);
-      await page.getByRole("button", { name: "See all projects" }).click();
-      assert.equal(await tab(page, "All").getAttribute("aria-selected"), "true");
+      // With nothing at risk the tabs are the same three; there is no "Needs a look" tab to be empty.
+      await page.locator("[data-row]").first().waitFor();
+      assert.deepEqual(await page.getByRole("tab").allInnerTexts().then((list) => list.map((text) => text.replace(/\s+/g, " ").trim())), ["All 4", "Led by you 3", "Wrapped 1"]);
+      assert.equal(await page.getByText("Nothing needs a look.").count(), 0);
+      await axe(page, `${label} calm`);
+      await shot(page, `calm-${viewport}-${theme}`);
       assert.deepEqual(errors, []);
       await context.close();
     }
     {
       const { page, context, errors, label } = await open(browser, { viewport, theme, state: "partial" });
       await page.locator("[data-row]").first().waitFor();
-      // No finished-work read, so no "This week"; the rest still stands.
-      assert.equal(await page.locator("[data-count='3'] > *").count(), 3);
+      // No finished-work read, so no "This week" and no figure at all; the rows still stand.
+      assert.equal(await page.locator("[data-count='0']").count(), 1);
+      assert.equal(await page.locator("[data-count] > *").count(), 0);
       assert.equal(await page.getByText("This week").count(), 0);
       assert.equal(await page.locator("[data-row='p-mara']").getByText("Owner not shown").count(), 1);
       await axe(page, label);

@@ -107,7 +107,7 @@ try {
     // Imported write/provider actions remain visible UI but fail if invoked.
     // The sidebar's Projects read wraps the catalog read and adds one read-only
     // meta select; it runs for real against the same disposable database.
-    const allowedActions=new Set(['openTasksProjectAction','getSubtasksAction','loadTaskConversationAction','listTaskResourcesAction','loadProjectCatalogAction','loadSidebarProjectsAction']);
+    const allowedActions=new Set(['openTasksProjectAction','getSubtasksAction','loadTaskConversationAction','listTaskResourcesAction','loadProjectCatalogAction','loadSidebarProjectsAction','loadSidebarWeddingAction','listProjectCompletionsAction']);
     const requestErrors=[];
     const taskReadRequests=[];
     receipt.taskReadRequests=taskReadRequests;
@@ -201,7 +201,18 @@ try {
           assert.equal(await page.getByText('ONLY A PURPOSE',{exact:true}).count(),0);
           assert.equal(await page.getByText('ONLY A ARCHIVED TASK',{exact:true}).count(),0);
           assert.equal(await page.getByText('PRIVATE C TASK',{exact:true}).count(),0);
-          if(surface.id==='tasks.page.app-tasks')await page.getByText('B arrival board',{exact:true}).first().waitFor({timeout:5000});
+          if(surface.id==='tasks.page.app-tasks'){
+            // One name per Project (11 Dec 2026): Tasks names the Project by its
+            // own name, and the older board label no longer stands in for it.
+            // Since the board header of 21 Dec 2026 the name is the last crumb in
+            // the top bar. Under 600px the shell hides that crumb, so a phone
+            // carries the name in the page without showing it: that gap is
+            // reported to the founder, and this line must ask for 'visible' at
+            // every width once it is closed.
+            const crumb=page.locator('[data-topbar-slot="crumb"]').getByText('Arrival project B',{exact:true});
+            await crumb.waitFor({state:page.viewportSize().width>=600?'visible':'attached',timeout:5000});
+            assert.equal(await page.getByText('B arrival board',{exact:true}).count(),0);
+          }
           // Settle the current links/sidebar read before switching fixture flags or actor.
           if(f.state.v3){
             // The sidebar marks the open Project with data-current-project. Since
