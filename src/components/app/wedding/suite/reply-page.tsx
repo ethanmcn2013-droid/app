@@ -155,7 +155,7 @@ export function ReplyPage({ data, mode, onSend, onClose }: Readonly<{
           {phase === "sending" ? "Sending" : "Send reply"}
         </button>
         <p className={styles.fine} role={problem ? "alert" : undefined} aria-live="polite">
-          {problem ?? (answered ? `Only ${couple.join(" and ")} see your answers.` : "Choose an answer for everyone to send.")}
+          {problem ?? (answered ? `Your answers go to ${data.couple.join(" and ") || "the couple"}, and anyone planning with them.` : "Choose an answer for everyone to send.")}
         </p>
       </div>
     </form>

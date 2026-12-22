@@ -3,8 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { ModuleKind, ScriptTarget, transpileModule } from "typescript";
-import type { ErrorEvent, EventHint } from "@sentry/nextjs";
-import { isAnalyticsExcludedPath } from "./public-analytics-boundary";
+import type { ErrorEvent, Event, EventHint } from "@sentry/nextjs";
+import {
+  carriesSecretAddress,
+  isAnalyticsExcludedPath,
+  SECRET_ADDRESS_ROOTS,
+} from "./public-analytics-boundary";
 import {
   redactSensitiveText,
   redactSensitiveUrl,
@@ -21,19 +25,21 @@ const clientEntry = transpileModule(
   { compilerOptions: { module: ModuleKind.CommonJS, target: ScriptTarget.ES2020 } },
 ).outputText;
 
-function runClientEntry({ dsn, pathname = "/app/settings", failImport = false }: {
+function runClientEntry({ dsn, address = "/app/settings", referrer = "", failImport = false }: {
   dsn?: string;
-  pathname?: string;
+  address?: string;
+  referrer?: string;
   failImport?: boolean;
 }) {
   const loaded: string[] = [];
   const initialized: Array<Record<string, unknown>> = [];
-  const location = { pathname };
+  const location = new URL(address, "https://app.example.test");
   const context = {
     window: { location },
+    document: { referrer },
     process: { env: { NEXT_PUBLIC_SENTRY_DSN: dsn, NEXT_PUBLIC_SENTRY_ENVIRONMENT: "test" } },
     require: (name: string) => {
-      if (name === "@/lib/public-analytics-boundary") return { isAnalyticsExcludedPath };
+      if (name === "@/lib/public-analytics-boundary") return { carriesSecretAddress, isAnalyticsExcludedPath };
       if (name === "@sentry/nextjs") return { init: (options: Record<string, unknown>) => initialized.push(options) };
       loaded.push(name);
       if (failImport) throw new Error("Synthetic unavailable chunk");
@@ -47,12 +53,22 @@ function runClientEntry({ dsn, pathname = "/app/settings", failImport = false }:
 
 test("client reporting stays disabled with no DSN or on any protected public surface", () => {
   const disabled = runClientEntry({});
-  const excluded = ["/p", "/p/example", "/s/token", "/share/token", "/embed/example"]
-    .map((pathname) => runClientEntry({ dsn: "synthetic", pathname }));
+  const excluded = ["/p", "/p/example", "/s/token", "/share/token", "/embed/example", "/reply/token", "/invite/token", "/redeem/CODE"]
+    .map((address) => runClientEntry({ dsn: "synthetic", address }));
   for (const result of [disabled, ...excluded]) {
     assert.deepEqual(result.loaded, []);
     assert.deepEqual(result.initialized, []);
   }
+});
+
+test("client reporting stays disabled on a sign-in that carries a secret, and starts on an ordinary one", () => {
+  const started = (address: string, referrer = "") =>
+    runClientEntry({ dsn: "synthetic", address, referrer }).initialized.length > 0;
+  assert.equal(started("/sign-in?redirect_url=%2Finvite%2Ftoken"), false);
+  assert.equal(started("/sign-up?redirect_url=%2Fredeem%2FCODE"), false);
+  assert.equal(started("/sign-up#/?redirect_url=%2Finvite%2Ftoken"), false);
+  assert.equal(started("/", "https://app.example.test/invite/token"), false, "the page before is reported too");
+  assert.equal(started("/sign-in?redirect_url=%2Fapp%2Ftasks"), true);
 });
 
 test("client error capture starts immediately but loads the scrubber only before sending", async () => {
@@ -95,6 +111,39 @@ test("bearer routes and OAuth query values are redacted", () => {
       "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&upload_id=opaque-session",
     ),
     "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&upload_id=[redacted]",
+  );
+});
+
+test("every secret address is redacted, on its own and inside sign-in's return path", () => {
+  for (const root of SECRET_ADDRESS_ROOTS) {
+    const encoded = encodeURIComponent(root);
+    for (const [raw, clean] of [
+      [`https://tasks.test${root}/raw-secret`, `https://tasks.test${root}/[redacted]`],
+      [`/sign-in?redirect_url=${encoded}%2Fraw-secret&use=wedding`, `/sign-in?redirect_url=${encoded}%2F[redacted]&use=wedding`],
+      [`/sign-in?next=https%3A%2F%2Ftasks.test${encoded}%2Fraw-secret`, `/sign-in?next=https%3A%2F%2Ftasks.test${encoded}%2F[redacted]`],
+    ]) assert.equal(redactSensitiveUrl(raw), clean);
+  }
+  assert.equal(
+    redactSensitiveUrl("/sign-in?redirect_url=%2Fapp%2Ftasks"),
+    "/sign-in?redirect_url=%2Fapp%2Ftasks",
+  );
+});
+
+test("a traced request keeps its timings and loses a secret in its address", () => {
+  const traced = {
+    type: "transaction",
+    transaction: "GET /reply/[token]",
+    start_timestamp: 1,
+    timestamp: 2,
+    contexts: { trace: { trace_id: "trace-1", span_id: "span-1", data: { "http.target": "/reply/raw-secret" } } },
+    spans: [{ trace_id: "trace-1", span_id: "span-2", start_timestamp: 1, timestamp: 2, description: "GET /invite/raw-secret", data: {} }],
+    request: { url: "https://tasks.test/sign-in?redirect_url=%2Finvite%2Fraw-secret", query_string: "redirect_url=%2Finvite%2Fraw-secret" },
+  } as unknown as Event;
+  const scrubbed = scrubEvent(traced, {} as EventHint)!;
+  assert.equal(JSON.stringify(scrubbed).includes("raw-secret"), false);
+  assert.deepEqual(
+    [scrubbed.type, scrubbed.start_timestamp, scrubbed.timestamp, scrubbed.contexts?.trace?.trace_id, scrubbed.spans?.[0].span_id],
+    ["transaction", 1, 2, "trace-1", "span-2"],
   );
 });
 

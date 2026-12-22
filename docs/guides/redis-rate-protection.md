@@ -1,6 +1,6 @@
 # Redis rate protection
 
-The App uses Redis for short-lived attempt counters, not as its primary user-data database. AI/extraction checks are best effort; access-code redemption and configured Timeline checks fail closed. A Redis outage does not remove authentication, ownership or entitlement checks.
+The App uses Redis for short-lived attempt counters, not as its primary user-data database. AI/extraction checks and the guest reply page are best effort; access-code redemption and configured Timeline checks fail closed. A Redis outage does not remove authentication, ownership or entitlement checks.
 
 ## Configuration
 
@@ -13,7 +13,7 @@ Blank legacy variables do not suppress the Marketplace pair. A partially populat
 
 Each fixed-window check makes one `/multi-exec` request containing INCR and EXPIRE NX. Both command results must be valid. Redis transactions prevent interleaving but do not roll back individual command errors. The total deadline, including JSON-body reading, is 1.5 seconds. No retry or redirect is allowed. Existing key namespaces and expiry durations are preserved; this is not a sliding-window limiter.
 
-Redemption denies before looking up a code or modifying access if protection cannot be checked. Its unavailable response is distinct from quota exhaustion. Timeline also returns `unavailable` for network/HTTP/response failures instead of attributing them to the caller. Existing public-link policy is retained: an entirely unconfigured optional limiter does not disable the high-entropy link; partial/configured failure still denies. AI/extraction retains its existing best-effort availability policy, with throttled, scrubbed operational warnings. No caller identifiers, tokens or provider error bodies are logged. Unconfigured development Timeline limits remain process-local and cannot prove production enforcement.
+Redemption denies before looking up a code or modifying access if protection cannot be checked. Its unavailable response is distinct from quota exhaustion. Timeline also returns `unavailable` for network/HTTP/response failures instead of attributing them to the caller. Existing public-link policy is retained: an entirely unconfigured optional limiter does not disable the high-entropy link; partial/configured failure still denies. AI/extraction retains its existing best-effort availability policy, with throttled, scrubbed operational warnings. The guest reply page follows the same policy for opening and sending: a reply link carries 256 bits, so its limits guard against load, not guessing, and only an exhausted quota refuses a guest. No caller identifiers, tokens or provider error bodies are logged. Unconfigured development Timeline limits remain process-local and cannot prove production enforcement.
 
 ## Verify before release
 

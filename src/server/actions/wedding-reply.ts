@@ -12,8 +12,8 @@ import type { ReplyResult, ReplySubmission } from "@/lib/wedding/reply";
  *
  * Public: the link's secret is the only credential, proved inside the write
  * (`submitReplyWith`). Attempts are limited per address and per link before
- * any lookup. In production the limiter fails closed when Redis is missing
- * or down, the same rule as code redemption.
+ * any lookup. Only a spent limit refuses a guest; when Redis is missing or
+ * down the reply still gets in (`reply-limits.ts`).
  */
 
 export async function submitReplyAction(secret: string, submission: ReplySubmission): Promise<ReplyResult> {

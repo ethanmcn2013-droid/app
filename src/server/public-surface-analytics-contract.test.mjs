@@ -1,6 +1,7 @@
 /**
  * Contract gate for E06.07 — no third-party analytics on the couple-facing
- * public surfaces, and no raw viewer count on any owner surface.
+ * public surfaces or on any page whose address is a secret, and no raw viewer
+ * count on any owner surface.
  *
  * This asserts against SOURCE TEXT on purpose, and the reason matters.
  *
@@ -8,7 +9,8 @@
  * only when VERCEL_ENV === "production". A browser assertion that "GA is not
  * present on /p" therefore passes today and would keep passing if the exclusion
  * were deleted. It would prove nothing. Only the wiring can catch this class of
- * regression, so only the wiring is asserted.
+ * regression, so the wiring is asserted, and the tag's own component is run
+ * here, switched on, at each address that matters.
  *
  * Decisions this pins: R-032 (Option A, D-033) and the artifact-studio.tsx
  * de-anonymisation defect named in D-033.
@@ -21,21 +23,17 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
+import ts from "typescript";
 
 const root = process.cwd();
 const read = (relative) => readFileSync(path.join(root, relative), "utf8");
 
-const EXCLUDED = ["/p", "/s", "/share", "/embed"];
+const EXCLUDED = ["/p", "/s", "/share", "/embed", "/reply", "/invite", "/redeem"];
 
-test("the analytics boundary names exactly the four couple-facing routes", () => {
+test("the analytics boundary names exactly these routes", () => {
   const source = read("src/lib/public-analytics-boundary.ts");
-  for (const route of EXCLUDED) {
-    assert.match(
-      source,
-      new RegExp(`"${route}"`),
-      `public-analytics-boundary.ts must list ${route}`,
-    );
-  }
+  const listed = [...source.matchAll(/"(\/[a-z-]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(listed.sort(), [...EXCLUDED].sort());
   assert.match(source, /export function isAnalyticsExcludedPath/);
 });
 
@@ -76,13 +74,80 @@ test("GoogleTag refuses the excluded routes before anything else", () => {
   assert.ok(scriptIndex > exclusionIndex, "exclusion must precede the tag");
 });
 
-test("no excluded route tree renders the tag itself", () => {
-  for (const dir of [
-    "src/app/p",
-    "src/app/s",
-    "src/app/share",
-    "src/app/embed",
+/**
+ * One page load of the real component, switched on. `browser: false` is the
+ * server's half, which decides whether the HTML asks for the tag at all.
+ */
+function pageLoad(address, { browser = true, referrer = "" } = {}) {
+  let url = new URL(address, "https://app.example.test");
+  let state;
+  const stubs = {
+    react: { useState: (first) => [(state ??= { value: first() }).value] },
+    "react/jsx-runtime": { jsx: () => "tag", jsxs: () => "tag", Fragment: "" },
+    "next/script": { default: "script" },
+    "next/navigation": { usePathname: () => url.pathname, useSearchParams: () => url.searchParams },
+  };
+  const load = (file) => {
+    const { outputText } = ts.transpileModule(read(file), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
+    });
+    const exports = {};
+    const require = (name) => stubs[name] ?? load(`src/${name.slice(2)}.ts`);
+    new Function("require", "exports", "window", "document", outputText)(
+      require, exports, browser ? { get location() { return url; } } : undefined, browser ? { referrer } : undefined,
+    );
+    return exports;
+  };
+  const { GoogleTag } = load("src/components/analytics/google-tag.tsx");
+  const hasTag = () => GoogleTag({ enabled: true }) !== null;
+  hasTag(); // The first render, which settles the state.
+  return {
+    hasTag,
+    /** A move inside the app: the address changes, the page load does not. */
+    move(next) { url = new URL(next, url); return this; },
+  };
+}
+
+const INVITE = encodeURIComponent("/invite/secret");
+const FULL_INVITE = encodeURIComponent("https://app.example.test/invite/secret");
+
+test("the tag stays off every page whose address is, or carries, a secret", () => {
+  for (const address of [
+    ...EXCLUDED.map((route) => `${route}/secret`),
+    `/sign-in?redirect_url=${INVITE}`,
+    `/sign-up?redirect_url=${INVITE}`,
+    `/sign-up?redirect_url=${encodeURIComponent("/redeem/secret")}`,
+    // Clerk's own steps, which rename the parameter and use the full address.
+    `/sign-in/sso-callback?sign_in_force_redirect_url=${FULL_INVITE}`,
+    `/sign-in?redirect_url=${encodeURIComponent(`/sign-up?redirect_url=${INVITE}`)}`,
   ]) {
+    assert.equal(pageLoad(address, { browser: false }).hasTag(), false, `server: ${address}`);
+    assert.equal(pageLoad(address).hasTag(), false, `browser: ${address}`);
+  }
+  // Only the browser knows these two: the fragment, and the page before.
+  assert.equal(pageLoad(`/sign-in#/?redirect_url=${INVITE}`).hasTag(), false);
+  assert.equal(pageLoad("/", { referrer: "https://app.example.test/invite/secret" }).hasTag(), false);
+});
+
+test("a page load that has shown a secret stays without the tag as it moves on", () => {
+  assert.equal(pageLoad("/invite/secret").move("/").hasTag(), false);
+  assert.equal(pageLoad(`/sign-in?redirect_url=${INVITE}`).move("/app/tasks").hasTag(), false);
+});
+
+test("the home page, Pricing and ordinary sign-ins keep the tag", () => {
+  for (const address of [
+    "/", "/pricing", "/sign-in", "/sign-up", "/sign-up?use=wedding", "/sign-in?tab=invite",
+    `/sign-in?redirect_url=${encodeURIComponent("/app/tasks?workspaceId=p-1&task=t-1")}`,
+  ]) {
+    assert.equal(pageLoad(address, { browser: false }).hasTag(), true, `server: ${address}`);
+    assert.equal(pageLoad(address).hasTag(), true, `browser: ${address}`);
+  }
+  assert.equal(pageLoad("/share/secret").move("/sign-in").hasTag(), true);
+});
+
+test("no excluded route tree renders the tag itself", () => {
+  for (const dir of EXCLUDED.map((route) => `src/app${route}`)) {
+    assert.ok(existsSync(path.join(root, dir)), `${dir} is gone: update EXCLUDED`);
     const listing = listFiles(path.join(root, dir));
     for (const file of listing) {
       const source = readFileSync(file, "utf8");
@@ -95,7 +160,7 @@ test("no excluded route tree renders the tag itself", () => {
   }
 });
 
-test("the per-route CSP for /p, /share and /embed carries no analytics host", () => {
+test("the per-route CSP for /p, /share, /reply and /embed carries no analytics host", () => {
   const source = read("next.config.ts");
   assert.match(
     source,
@@ -115,6 +180,7 @@ test("the per-route CSP for /p, /share and /embed carries no analytics host", ()
   );
   assert.match(source, /source: "\/p\/:path\*"/);
   assert.match(source, /source: "\/share\/:path\*"/);
+  assert.match(source, /source: "\/reply\/:path\*",\s*headers: publicSurfaceAnalyticsHeaders/);
   assert.match(source, /embedSurfaceAnalyticsHeaders/);
 
   // The policy builder refuses to emit a Google host at all.
@@ -218,10 +284,22 @@ test("no couple-facing route is excluded from GA4 but not from Sentry", () => {
   );
   // The point of sharing the predicate is that this can never go out of sync,
   // so the assertion is that the predicate is the gate — not a re-listing of
-  // the four routes, which would be the very duplication being removed.
+  // the routes, which would be the very duplication being removed.
   const gate = client.match(/const\s+\w+\s*=\s*[\s\S]{0,200}?isAnalyticsExcludedPath\([^)]*\)/);
   assert.ok(
     gate,
     "the Sentry init guard must derive from isAnalyticsExcludedPath(window.location.pathname)",
   );
+});
+
+/**
+ * The server's Sentry has no page to stay off: it traces requests. `beforeSend`
+ * cleans errors only, so every init needs the transaction hook as well.
+ */
+test("the server cleans traced requests as well as errors", () => {
+  const server = read("src/instrumentation.ts");
+  const count = (pattern) => (server.match(pattern) ?? []).length;
+  assert.ok(count(/Sentry\.init\(/g) > 0);
+  assert.equal(count(/beforeSend: scrubEvent,/g), count(/Sentry\.init\(/g));
+  assert.equal(count(/beforeSendTransaction: scrubEvent,/g), count(/Sentry\.init\(/g));
 });
