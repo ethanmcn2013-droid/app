@@ -1,16 +1,22 @@
 import "server-only";
 
 import { headers } from "next/headers";
-import { checkAttemptLimit } from "@/lib/ratelimit";
+import { allow } from "@/lib/ratelimit";
 import type { ReplyLimiter } from "@/server/wedding/reply";
 
-/** The reply page's limits: generous for opening the page, tight for sending. */
+/**
+ * The reply page's limits: generous for opening the page, tight for sending.
+ *
+ * They guard against load, not guessing: a link carries 256 bits. So only a
+ * spent quota refuses a guest. When the counter is missing, slow or down,
+ * `allow` lets them through and the counter logs it. Gift codes are short
+ * enough to guess and stay on `checkAttemptLimit`, which refuses then.
+ */
 const LIMITS = { view: { limit: 120, window: "10 m" }, send: { limit: 20, window: "10 m" } } as const;
 
 export const replyLimiter: ReplyLimiter = async (bucket, key) => {
   const rule = LIMITS[bucket];
-  const result = await checkAttemptLimit(`wedding-reply-${bucket}`, key, rule.limit, rule.window);
-  return result.allowed;
+  return allow(`wedding-reply-${bucket}`, key, rule.limit, rule.window);
 };
 
 export async function replyClient(): Promise<string> {
