@@ -70,14 +70,13 @@ export async function readTasksRecoveryWith(database: Database, actorUserId: str
 
 /** Negative-only authority: the same current member population as the existing
  * task-share revoke action (including its deferred archive policy), without
- * borrowing task-edit permission. This cannot mint, rotate or edit a link. */
+ * borrowing task-edit permission. This cannot mint, rotate or edit a link.
+ * It works while the Project is being deleted too: closing a link never waits. */
 export async function revokeRecoveryShareWith(database: Database, actorUserId: string, projectId: string, reference: { row: number; fingerprint: string }): Promise<boolean> {
   if (!Number.isSafeInteger(reference.row) || reference.row < 1 || !/^[a-f0-9]{64}$/.test(reference.fingerprint)) return false;
   return withRecoveryTransaction(database, () => database.transaction(async tx => {
     const grant = await proveRecoveryProject(tx, actorUserId, projectId);
     if (!grant) return false;
-    try { await assertProjectNotDeleting(tx, grant.projectId); }
-    catch (error) { if (error instanceof ProjectDeletionInProgressError) return false; throw error; }
     const [link] = await tx.select({ token: shareLinks.token, scheme: shareLinks.tokenScheme }).from(shareLinks)
       .where(and(eq(shareLinks.workspaceId, grant.projectId), eq(shareRow, reference.row))).limit(1);
     if (!link || fingerprint(grant.projectId, link.token, link.scheme) !== reference.fingerprint) return false;

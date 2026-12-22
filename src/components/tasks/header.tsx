@@ -77,6 +77,7 @@ export function useProjectIdentity() {
 export function TasksHeader() {
   const surface = useSurface();
   const said = useDoneAnnouncement();
+  const project = useProjectIdentity();
   return (
     <header className={styles.header} data-floor-head="">
       {/* The top bar's breadcrumb names the page; the heading stays for
@@ -92,7 +93,7 @@ export function TasksHeader() {
         <ProgressMeter />
         <span className={styles.topbarActions} data-new-task-anchor="">
           <span className={styles.shareSlot}>
-            <ShareButton view={surface.view} variant="band" />
+            <ShareButton key={project.id} view={surface.view} project={{ id: project.projectId, name: project.name }} variant="band" />
           </span>
           <OverflowMenu />
         </span>

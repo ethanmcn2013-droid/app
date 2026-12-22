@@ -1,10 +1,10 @@
 "use server";
 
-import { and, desc, eq, or, sql } from "drizzle-orm";
+import { and, desc, eq, or } from "drizzle-orm";
 import { db } from "@/server/db";
 import { shareLinks, users, workspaces } from "@/server/db/schema";
 import { revalidatePath } from "next/cache";
-import { getActiveWorkspaceOrNull, getCurrentUser } from "@/server/auth";
+import { getCurrentUser } from "@/server/auth";
 import {
   authorizeProjectCandidate,
   authorizeStoredProject,
@@ -12,29 +12,27 @@ import {
 } from "@/server/actions/project-authz";
 
 /**
- * The Project this action acts on — ADR 0001 §9, create/list.
- *
- * Resolved through the fail-closed accessor so the cookie can no longer decay
- * into LEGACY_WORKSPACE_ID (D-005), then proved against live membership.
+ * The Project this action acts on: the one on the caller's screen, proved
+ * against live membership (ADR 0001 §9). It is never read from a cookie. A
+ * cookie follows whichever tab moved last, so it can name another Project than
+ * the board being shared, and the caller may well belong to both.
  */
 async function provedProject(
   candidate: string | null | undefined,
   capability: ProjectCapabilityKey = "createOrEditTasks",
-): Promise<string> {
+): Promise<string | null> {
+  if (!candidate) return null;
   const grant = await authorizeProjectCandidate({
     candidateProjectId: candidate,
     capability,
   });
-  // One neutral message for every refusal (ADR 0001 §4).
-  if (!grant.ok) throw new Error("That project isn’t available.");
-  return grant.projectId;
+  return grant.ok ? grant.projectId : null;
 }
 
+/** One neutral message for every refusal (ADR 0001 §4). */
+const PROJECT_UNAVAILABLE = "We can’t tell which project this is. Reload the page, then try again.";
+
 import { sendEmail, shareLinkEmailHtml } from "@/server/email";
-import {
-  getShareLinkVisitAnalytics,
-  recordShareLinkVisit,
-} from "@/server/db/queries";
 import { isDemoMode } from "@/lib/access-mode";
 import { DEMO_SHARE_TOKEN } from "@/server/demo/tasks-demo";
 import { revokeTaskShareByIdWith } from "@/server/projects/recovery";
@@ -63,12 +61,11 @@ export type ShareLinkSummary = {
   createdAt: string;
   expiresAt: string | null;
   revokedAt: string | null;
-  visits: number;
 };
 
 /**
- * Mint a fresh share link. New options: `mode` (view/comment/edit),
- * `expiresInDays` (null = no expiry), and a `label` for the manage UI.
+ * Mint a fresh share link for the named Project. `expiresInDays` null means no
+ * expiry; `label` is for the manage UI.
  *
  * E08.06 / R-033. Two values are minted and they are not interchangeable.
  * The **secret** is 256 bits, is returned to the caller so it can be put in
@@ -79,27 +76,29 @@ export type ShareLinkSummary = {
  *
  * The consequence, stated because it is a real product change and not a
  * detail: a share link's URL can no longer be recovered after it is minted.
- * The manage popover can label, count and revoke a link, but "copy this link
+ * The manage popover can label and revoke a link, but "copy this link
  * again" is gone. That is what storing a hash costs, and it is the correct
  * trade for a bearer token handed to a stranger.
  *
- * D-020: mode is clamped to 'view' server-side. The 'comment' and 'edit'
- * values have no enforced write path — the share surface is always read-only
- * regardless of the stored value — so accepting them would be misleading.
+ * D-020: every link is saved as 'view'. The 'comment' and 'edit' values have
+ * no enforced write path, so no caller can ask for them and the dialog does
+ * not offer them. Someone who should make changes is invited instead.
  * They remain in the schema type for future guarded write work; this clamp
  * stays until a dedicated write-capability guard exists.
  */
 export async function createShareLinkAction(input: {
+  /** The Project on screen. Required: without it, nothing is shared. */
+  projectId: string | null;
   view: ShareView;
-  mode?: ShareMode;
   expiresInDays?: number | null;
   label?: string;
-}): Promise<{ token: string }> {
-  if (isDemoMode()) return { token: DEMO_SHARE_TOKEN };
+}): Promise<{ ok: true; token: string } | { ok: false; message: string }> {
+  if (isDemoMode()) return { ok: true, token: DEMO_SHARE_TOKEN };
   // The resolved id is written into the link row and becomes what the public
   // page serves, so it is the destination rather than a filter: a wrong
   // Project here publishes the wrong Project.
-  const ws = await provedProject(await getActiveWorkspaceOrNull());
+  const ws = await provedProject(input.projectId);
+  if (!ws) return { ok: false, message: PROJECT_UNAVAILABLE };
   const secret = generateShareSecret();
   const expiresAt =
     input.expiresInDays != null
@@ -119,13 +118,12 @@ export async function createShareLinkAction(input: {
   });
   // The secret leaves this function once, for the URL. It is not readable
   // back out of the database afterwards, by us or by anyone else.
-  return { token: secret };
+  return { ok: true, token: secret };
 }
 
-/** List every minted share link, newest first. Used by the manage-
- *  links popover. Scoped to the caller's active workspace, the
- *  earlier global query leaked tokens across tenants. */
-export async function listShareLinksAction(): Promise<ShareLinkSummary[]> {
+/** List the named Project's share links, newest first, for the manage list.
+ *  Null when the Project can't be proved, which is not the same as no links. */
+export async function listShareLinksAction(projectId: string | null): Promise<ShareLinkSummary[] | null> {
   if (isDemoMode()) {
     return [
       {
@@ -136,11 +134,11 @@ export async function listShareLinksAction(): Promise<ShareLinkSummary[]> {
         createdAt: "2026-07-15T09:00:00.000Z",
         expiresAt: null,
         revokedAt: null,
-        visits: 3,
       },
     ];
   }
-  const ws = await provedProject(await getActiveWorkspaceOrNull(), "open");
+  const ws = await provedProject(projectId, "open");
+  if (!ws) return null;
   const rows = await db
     .select()
     .from(shareLinks)
@@ -155,7 +153,6 @@ export async function listShareLinksAction(): Promise<ShareLinkSummary[]> {
     createdAt: r.createdAt.toISOString(),
     expiresAt: r.expiresAt?.toISOString() ?? null,
     revokedAt: r.revokedAt?.toISOString() ?? null,
-    visits: r.visits,
   }));
 }
 
@@ -168,106 +165,17 @@ export async function listShareLinksAction(): Promise<ShareLinkSummary[]> {
  *  Revocation deliberately does not require the secret — an owner who has
  *  lost the URL must still be able to kill the link, and requiring the
  *  credential to revoke the credential is how tokens outlive their welcome. */
-export async function revokeShareLinkAction(token: string): Promise<void> {
-  if (!/^[A-Za-z0-9_-]{8,256}$/.test(token)) return;
-  if (isDemoMode()) return;
+export async function revokeShareLinkAction(token: string): Promise<{ ok: boolean }> {
+  if (!/^[A-Za-z0-9_-]{8,256}$/.test(token)) return { ok: false };
+  if (isDemoMode()) return { ok: true };
   const me = await getCurrentUser();
 
   // Same object-owned member population, now re-proved in the transaction.
   // Revocation is a negative operation independent of task-edit entitlement.
-  if (!(await revokeTaskShareByIdWith(db, me, token))) return;
+  if (!(await revokeTaskShareByIdWith(db, me, token))) return { ok: false };
   revalidatePath("/app", "layout");
   revalidatePath(`/share/${encodeURIComponent(token)}`);
-}
-
-/**
- * Increment the visit counter and record an individual visit row.
- * Called on each /share/[token] hit. The fast counter on
- * `share_links` powers totals; the per-visit row in
- * `share_link_visits` powers the sparkline + last-visited timestamp.
- *
- * `userAgent` is optional and trimmed to 60 chars by the queries
- * helper, used later for a "looks like a phone vs desktop" hint.
- */
-export async function bumpShareLinkVisitAction(
-  publicId: string,
-  userAgent?: string | null,
-): Promise<void> {
-  if (isDemoMode()) return;
-  // E08.06: this takes the NON-SECRET row id (`resolveShareLink().token`),
-  // never the guest's secret. Counting a visit must not require holding the
-  // credential, and the visit log must not become a second place the secret
-  // is written down.
-  await db.run(sql`
-    UPDATE share_links SET visits = visits + 1 WHERE token = ${publicId}
-  `);
-  // Best-effort visit log, never blocks the read-only render path.
-  try {
-    await recordShareLinkVisit(publicId, userAgent ?? null);
-  } catch {
-    // A failed Drizzle statement can include the supplied user-agent hint in
-    // its error parameters. The visit row is best-effort; log no bound data.
-    console.warn("share: visit-log insert failed");
-  }
-  // The manage-links popover surfaces visit counts; revalidate so an
-  // open admin window picks up the new total on its next hit.
-  revalidatePath("/app", "layout");
-}
-
-/** Per-link analytics shape returned to the manage-links UI. */
-export type ShareLinkAnalyticsSummary = {
-  token: string;
-  /** Lifetime visit count (mirrors `share_links.visits`). */
-  total: number;
-  /** 7-day daily counts, oldest → newest. Length always 7. */
-  last7: number[];
-  /** ISO timestamp of the most recent visit, or `null` if never. */
-  lastVisitedAt: string | null;
-};
-
-/**
- * Aggregate per-link analytics for the manage popover. Returns one
- * row per active+expired link (revoked links are skipped, once a
- * link is dead its history isn't actionable). Visits without a
- * matching log row (e.g. legacy hits before the `share_link_visits`
- * table existed) fall back to all-zero buckets, the lifetime
- * counter on `share_links` still reflects the truth.
- */
-export async function listShareLinkAnalyticsAction(): Promise<
-  ShareLinkAnalyticsSummary[]
-> {
-  if (isDemoMode()) {
-    return [
-      {
-        token: DEMO_SHARE_TOKEN,
-        total: 3,
-        last7: [0, 1, 0, 0, 1, 0, 1],
-        lastVisitedAt: "2026-07-15T08:30:00.000Z",
-      },
-    ];
-  }
-  const ws = await provedProject(await getActiveWorkspaceOrNull(), "open");
-  const rows = await db
-    .select({
-      token: shareLinks.token,
-      visits: shareLinks.visits,
-      revokedAt: shareLinks.revokedAt,
-    })
-    .from(shareLinks)
-    .where(eq(shareLinks.workspaceId, ws))
-    .orderBy(desc(shareLinks.createdAt))
-    .limit(20);
-  const tokens = rows.filter((r) => !r.revokedAt).map((r) => r.token);
-  const analytics = await getShareLinkVisitAnalytics(tokens);
-  return rows.map((r) => {
-    const a = analytics.get(r.token);
-    return {
-      token: r.token,
-      total: r.visits,
-      last7: a?.last7 ?? [0, 0, 0, 0, 0, 0, 0],
-      lastVisitedAt: a?.lastVisitedAt ?? null,
-    };
-  });
+  return { ok: true };
 }
 
 /** Email a magic link to a recipient. The owner provides a "from

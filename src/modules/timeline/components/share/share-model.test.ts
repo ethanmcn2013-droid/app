@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { EffectiveNode } from "@/modules/timeline/server/db/timeline-queries";
-import { copyText } from "./copy-text";
+import { copyText } from "@/lib/copy-text";
 import {
   countLine,
   differenceLine,

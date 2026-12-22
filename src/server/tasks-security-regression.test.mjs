@@ -141,7 +141,7 @@ function assertDemoGuardBefore(source, name, boundary) {
 test("revoke demo-order guard rejects a missing guard or an earlier identity/storage boundary", () => {
   const name = "revokeShareLinkAction";
   const body = exportedActionBody(shareActions, name);
-  const guard = "if (isDemoMode()) return;";
+  const guard = "if (isDemoMode()) return { ok: true };";
   assert.ok(body.includes(guard));
   const absent = body.replace(guard, "");
   for (const boundary of ["getCurrentUser", "revokeTaskShareByIdWith", "revalidatePath"]) {
@@ -429,20 +429,17 @@ test("demo and review actions exit before tenant, database, or disk access", () 
       boundary,
     );
   }
-  // WP3 renegotiation (ADR 0001 §9). create/list here still resolve a Project
-  // ambiently — they have no object to derive one from — and keep the original
-  // token, which matches getActiveWorkspaceOrNull. Revoke now delegates to
+  // WP3 renegotiation (ADR 0001 §9). create/list take the Project on screen
+  // and prove it; the cookie is never read here. Revoke delegates to
   // the reviewed transactional recovery writer; email continues to use
   // authorizeStoredProject. Both prove the link's stored Project. That is the point of
   // the change. A revocation scoped to the cookie silently failed to revoke
   // when the caller's active Project had moved on, which is the worst failure
   // mode a revocation can have.
   for (const [name, boundaries] of [
-    ["createShareLinkAction", ["getActiveWorkspace", "db.insert"]],
-    ["listShareLinksAction", ["getActiveWorkspace", "await db"]],
+    ["createShareLinkAction", ["provedProject", "db.insert"]],
+    ["listShareLinksAction", ["provedProject", "await db"]],
     ["revokeShareLinkAction", ["getCurrentUser", "revokeTaskShareByIdWith", "revalidatePath"]],
-    ["bumpShareLinkVisitAction", ["db.run", "recordShareLinkVisit", "revalidatePath"]],
-    ["listShareLinkAnalyticsAction", ["getActiveWorkspace", "await db", "getShareLinkVisitAnalytics"]],
     ["emailShareLinkAction", ["await db", "getCurrentUser", "authorizeStoredProject", "sendEmail"]],
   ]) {
     for (const boundary of boundaries) {

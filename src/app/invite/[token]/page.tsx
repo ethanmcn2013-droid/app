@@ -14,6 +14,8 @@ import { parseProjectId } from "@/lib/projects/project-ref";
 import { withActiveProject } from "@/lib/projects/project-url";
 import { isActiveProjectV3Enabled } from "@/lib/projects/flags";
 import { APP_LOCALE } from "@/lib/locale";
+import { canAddMember } from "@/server/db/membership";
+import { projectsBeingDeleted } from "@/server/projects/project-deletion-fence";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +38,10 @@ type InvitePreview =
   | { state: "ok"; workspaceName: string; inviterName: string; email: string; expiresLabel: string }
   | { state: "missing" }
   | { state: "expired" }
+  /** Archived, or being deleted: nobody can join it now. */
+  | { state: "closed" }
+  /** Every free seat is taken. */
+  | { state: "full"; workspaceName: string }
   | { state: "accepted"; workspaceId?: string; acceptedByUserId?: string | null };
 
 async function loadInvitePreview(token: string): Promise<InvitePreview> {
@@ -72,9 +78,13 @@ async function loadInvitePreview(token: string): Promise<InvitePreview> {
   if (invite.expiresAt <= new Date()) return { state: "expired" };
 
   const [workspace] = await db
-    .select({ name: workspaces.name })
+    .select({ name: workspaces.name, archivedAt: workspaces.archivedAt })
     .from(workspaces)
     .where(eq(workspaces.id, invite.workspaceId));
+  // Accepting checks all of this again inside its own write. Saying it here
+  // means nobody signs in, or makes an account, to be told no.
+  if (!workspace || workspace.archivedAt || (await projectsBeingDeleted(db, [invite.workspaceId])).size > 0) return { state: "closed" };
+  if (!(await canAddMember(invite.workspaceId))) return { state: "full", workspaceName: workspace.name };
   const [inviter] = await db
     .select({ name: users.name, email: users.email })
     .from(users)
@@ -82,7 +92,7 @@ async function loadInvitePreview(token: string): Promise<InvitePreview> {
 
   return {
     state: "ok",
-    workspaceName: workspace?.name ?? "a workspace",
+    workspaceName: workspace.name,
     inviterName: inviter?.name ?? inviter?.email ?? "a teammate",
     email: invite.email,
     expiresLabel: invite.expiresAt.toLocaleDateString(APP_LOCALE, {
@@ -207,6 +217,17 @@ export default async function InviteAcceptPage({
                     Back home
                   </Link>
                 </div>
+              </>
+            ) : preview.state === "closed" || preview.state === "full" ? (
+              <>
+                <h1 className="mt-3 text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink">
+                  {preview.state === "full" ? `${preview.workspaceName} is full right now.` : "This project isn’t taking new people."}
+                </h1>
+                <p className="mt-3 text-[14.5px] leading-[1.55] text-ink-soft">
+                  {preview.state === "full"
+                    ? "It already has its three editing guests. Ask the person who invited you to make room, then open this link again."
+                    : "It has been archived or is being deleted. Ask the person who invited you what to do next."}
+                </p>
               </>
             ) : (
               <>

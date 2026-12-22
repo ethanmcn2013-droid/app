@@ -4,12 +4,8 @@ import { useState, useTransition } from "react";
 import { useToast } from "@/components/primitives/toast";
 import { Dialog } from "@/components/primitives/dialog";
 import { Popover } from "@/components/app/detail-panel/popover";
-import {
-  inviteMemberByEmailAction,
-  removeMemberAction,
-  revokePendingInviteAction,
-  setMemberRoleAction,
-} from "@/server/actions/settings";
+import { inviteMember, removeMember, revokeInvite, setMemberRole } from "@/server/actions/membership";
+import { ACTION_FAULT } from "@/lib/action-refusal";
 import { SectionHeader } from "../settings-app";
 import { Avatar, Badge, Callout, DialogBody, Hint, Segmented, SettingsGroup, SettingsListRow, cx, ui } from "../settings-ui";
 import type { SettingsMember } from "../settings-app";
@@ -121,17 +117,21 @@ export function MembersSection({
     close();
     startTransition(async () => {
       try {
-        await setMemberRoleAction(target.userId, nextRole, projectId ?? undefined);
+        const result = await setMemberRole(target.userId, nextRole, projectId ?? undefined);
+        if (!result.ok) {
+          toast("Couldn’t change role", { tone: "error", body: result.message });
+          return;
+        }
         toast(
           nextRole === "owner"
             ? `${displayName(target)} is now an owner`
             : `${displayName(target)} demoted to member`,
           { tone: "success" },
         );
-      } catch (e) {
+      } catch {
         toast("Couldn’t change role", {
           tone: "error",
-          body: (e as Error).message,
+          body: ACTION_FAULT,
         });
       }
     });
@@ -141,12 +141,16 @@ export function MembersSection({
     setRemoveTarget(null);
     startTransition(async () => {
       try {
-        await removeMemberAction(target.userId, projectId ?? undefined);
+        const result = await removeMember(target.userId, projectId ?? undefined);
+        if (!result.ok) {
+          toast("Couldn’t remove", { tone: "error", body: result.message });
+          return;
+        }
         toast(`${displayName(target)} removed`, { tone: "success" });
-      } catch (e) {
+      } catch {
         toast("Couldn’t remove", {
           tone: "error",
-          body: (e as Error).message,
+          body: ACTION_FAULT,
         });
       }
     });
@@ -159,11 +163,15 @@ export function MembersSection({
     setInviteNotice(null);
     startTransition(async () => {
       try {
-        const result = await inviteMemberByEmailAction(
+        const result = await inviteMember(
           email,
           inviteRole,
           projectId ?? undefined,
         );
+        if (!result.ok) {
+          toast("Couldn’t invite", { tone: "error", body: result.message });
+          return;
+        }
         if (result.reason === "already-member") {
           setInviteNotice(`${email} is already a member of this project.`);
           return;
@@ -199,10 +207,10 @@ export function MembersSection({
         setInviteEmail("");
         setInviteNotice(null);
         setManualInvite(null);
-      } catch (err) {
+      } catch {
         toast("Couldn’t invite", {
           tone: "error",
-          body: (err as Error).message,
+          body: ACTION_FAULT,
         });
       }
     });
@@ -211,13 +219,17 @@ export function MembersSection({
   function handleRevoke(invite: PendingInvite) {
     startTransition(async () => {
       try {
-        await revokePendingInviteAction(invite.token, projectId ?? undefined);
+        const result = await revokeInvite(invite.token, projectId ?? undefined);
+        if (!result.ok) {
+          toast("Couldn’t revoke", { tone: "error", body: result.message });
+          return;
+        }
         setManualInvite((current) => current?.url.endsWith(`/invite/${encodeURIComponent(invite.token)}`) ? null : current);
         toast(`Invite to ${invite.email} revoked`, { tone: "success" });
-      } catch (err) {
+      } catch {
         toast("Couldn’t revoke", {
           tone: "error",
-          body: (err as Error).message,
+          body: ACTION_FAULT,
         });
       }
     });
@@ -226,11 +238,15 @@ export function MembersSection({
   function handleResend(invite: PendingInvite) {
     startTransition(async () => {
       try {
-        const result = await inviteMemberByEmailAction(
+        const result = await inviteMember(
           invite.email,
           invite.role,
           projectId ?? undefined,
         );
+        if (!result.ok) {
+          toast("Couldn’t resend", { tone: "error", body: result.message });
+          return;
+        }
         if (result.reason === "cooldown") {
           toast("Resend skipped", {
             tone: "info",
@@ -275,10 +291,10 @@ export function MembersSection({
           tone: "success",
           body: "Same link, same expiry. Worth a follow-up if it’s been days.",
         });
-      } catch (err) {
+      } catch {
         toast("Couldn’t resend", {
           tone: "error",
-          body: (err as Error).message,
+          body: ACTION_FAULT,
         });
       }
     });

@@ -1,12 +1,13 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, notExists } from "drizzle-orm";
 import type { LibSQLDatabase } from "drizzle-orm/libsql";
-import { shareLinks, workspaces } from "./schema";
+import { projectDriveOperations, shareLinks, workspaces } from "./schema";
 import * as schema from "./schema";
 import {
   hashShareToken,
   isResolvableShareToken,
   shareHashesEqual,
 } from "@/server/share-token";
+import { NONTERMINAL_DELETE_STATUSES } from "@/server/projects/project-deletion-statuses";
 
 /**
  * The share-link credential check, alone in its own file.
@@ -66,7 +67,8 @@ export type ShareLinkDatabase = Pick<
  *      plaintext rows. Delete this branch then, and not before.
  *
  * The INNER JOIN is deliberate in both branches: a share row never revives an
- * absent Workspace, and archived work is private until restored.
+ * absent Workspace, and archived work is private until restored. A Project
+ * being deleted is closed from the moment deletion starts, even if it stalls.
  *
  * The database handle is injected so this can be exercised against a real
  * SQLite file rather than asserted about. Same seam shape as
@@ -91,11 +93,20 @@ export async function resolveShareLinkRowWith(
     activeDomain: workspaces.activeDomain,
   };
 
+  const notBeingDeleted = notExists(database
+    .select({ id: projectDriveOperations.id })
+    .from(projectDriveOperations)
+    .where(and(
+      eq(projectDriveOperations.workspaceId, workspaces.id),
+      eq(projectDriveOperations.operationKind, "project_delete"),
+      inArray(projectDriveOperations.status, NONTERMINAL_DELETE_STATUSES),
+    )));
+
   const [hashed] = await database
     .select(columns)
     .from(shareLinks)
     .innerJoin(workspaces, eq(workspaces.id, shareLinks.workspaceId))
-    .where(and(eq(shareLinks.tokenHash, wanted), isNull(workspaces.archivedAt)));
+    .where(and(eq(shareLinks.tokenHash, wanted), isNull(workspaces.archivedAt), notBeingDeleted));
 
   if (hashed) {
     if (!hashed.tokenHash || !shareHashesEqual(hashed.tokenHash, wanted)) {
@@ -122,6 +133,7 @@ export async function resolveShareLinkRowWith(
         eq(shareLinks.token, secret),
         eq(shareLinks.tokenScheme, "plaintext"),
         isNull(workspaces.archivedAt),
+        notBeingDeleted,
       ),
     );
   if (!legacy) return null;

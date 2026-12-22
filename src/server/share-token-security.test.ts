@@ -56,6 +56,12 @@ const PRE_0027_SHARE_LINKS = `
     active_domain TEXT,
     archived_at INTEGER
   );
+  CREATE TABLE project_drive_operations (
+    id TEXT PRIMARY KEY NOT NULL,
+    workspace_id TEXT NOT NULL,
+    operation_kind TEXT NOT NULL,
+    status TEXT NOT NULL
+  );
   INSERT INTO workspaces (id, name, active_domain) VALUES ('ws-a', 'A', 'wedding');
   INSERT INTO workspaces (id, name, active_domain) VALUES ('ws-b', 'B', 'wedding');
 `;
@@ -236,6 +242,29 @@ describe("share_links storage after migration 0027", () => {
 // ── The resolver ─────────────────────────────────────────────────────────
 
 describe("resolveShareLinkRow", () => {
+  it("closes a project's links while it is being deleted, and no other project's", async () => {
+    const { client, database, cleanup } = await freshDatabase();
+    try {
+      const secret = generateShareSecret();
+      const legacy = "legacy-secret-aaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+      await insertLink(client, { token: generateSharePublicId(), tokenHash: hashShareToken(secret), scheme: "sha256" });
+      await insertLink(client, { token: legacy });
+      const [row] = (await client.execute("SELECT workspace_id FROM share_links LIMIT 1")).rows;
+      const own = String(row!.workspace_id), other = own === "ws-a" ? "ws-b" : "ws-a";
+      const add = (id: string, ws: string, status: string) =>
+        client.execute({ sql: "INSERT INTO project_drive_operations VALUES (?, ?, 'project_delete', ?)", args: [id, ws, status] });
+      await add("elsewhere", other, "pending");
+      await add("cancelled", own, "cancelled");
+      assert.ok(await resolveShareLinkRowWith(database, secret));
+      assert.ok(await resolveShareLinkRowWith(database, legacy));
+      await add("stalled", own, "retry_wait");
+      assert.equal(await resolveShareLinkRowWith(database, secret), null);
+      assert.equal(await resolveShareLinkRowWith(database, legacy), null);
+    } finally {
+      await cleanup();
+    }
+  });
+
   it("resolves a hashed link by its secret and never stores that secret", async () => {
     const { client, database, cleanup } = await freshDatabase();
     try {
@@ -451,14 +480,5 @@ describe("source contract", () => {
     const email = actions.slice(actions.indexOf("export async function emailShareLinkAction"));
     assert.match(email, /hashShareToken\(input\.token\)/);
     assert.match(email, /eq\(shareLinks\.tokenScheme, "plaintext"\)/);
-  });
-
-  it("counts visits by public id, never by secret", () => {
-    const bump = actions.slice(
-      actions.indexOf("export async function bumpShareLinkVisitAction"),
-      actions.indexOf("/** Per-link analytics shape"),
-    );
-    assert.match(bump, /publicId: string/);
-    assert.doesNotMatch(bump, /\btoken: string/);
   });
 });

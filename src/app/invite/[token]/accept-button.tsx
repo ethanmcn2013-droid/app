@@ -2,12 +2,13 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { acceptInviteAction } from "@/server/actions/settings";
+import { acceptInvite } from "@/server/actions/membership";
+import { ACTION_FAULT } from "@/lib/action-refusal";
 import { useToast } from "@/components/primitives/toast";
 
 /** The accept-invite client island. Calls the server action, routes
  *  to the joined project's My work on success, surfaces the action's
- *  error message on failure. */
+ *  reason when it says no. */
 export function AcceptInviteButton({ token }: { token: string }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -18,14 +19,18 @@ export function AcceptInviteButton({ token }: { token: string }) {
     setError(null);
     startTransition(async () => {
       try {
-        const result = await acceptInviteAction(token);
+        const result = await acceptInvite(token);
+        if (!result.ok) {
+          setError(result.message);
+          return;
+        }
         toast(`Joined ${result.workspaceName}`, {
           tone: "success",
           body: "Your assigned tasks are in My work.",
         });
         router.replace(result.redirectTo);
-      } catch (e) {
-        setError((e as Error).message);
+      } catch {
+        setError(ACTION_FAULT);
       }
     });
   };
@@ -53,7 +58,7 @@ export function AcceptInviteButton({ token }: { token: string }) {
         </svg>
       </button>
       {error ? (
-        <p className="text-[12.5px] text-rose-700">{error}</p>
+        <p role="alert" className="text-[12.5px] text-rose-700">{error}</p>
       ) : null}
     </div>
   );

@@ -72,7 +72,7 @@ export function ProjectRecoveryPanel({ recovery, cursor = {}, action, preview = 
               <p className="text-[12px] text-ink-quiet">Link reference <bdi className="mt-1 block break-all font-mono text-[12px] leading-relaxed text-ink">{link.fingerprint}</bdi></p>
               <p className="mt-2 text-[13px] leading-relaxed text-ink-soft">{created.dateTime ? <>Created <time dateTime={created.dateTime}>{created.label}</time></> : created.label} · {link.state}</p>
             </div>
-            <button className={control} aria-label={`Revoke link, ${reference}, ${created.label}`} disabled={pending || link.state === "revoked" || tasks.deletionPending} onClick={() => perform("revoke-task-link", { row: String(link.row), fingerprint: link.fingerprint })}>Revoke link</button>
+            <button className={control} aria-label={`Revoke link, ${reference}, ${created.label}`} disabled={pending || link.state === "revoked"} onClick={() => perform("revoke-task-link", { row: String(link.row), fingerprint: link.fingerprint })}>Revoke link</button>
           </li>;
         })}</ul>
         {more("links", tasks.links.next)}

@@ -6,6 +6,7 @@ import * as Sentry from "@sentry/nextjs";
 import { GLYPH, MARK } from "@/lib/invoices/document";
 import { D, esc, eur, monthOf, owes, pdfName, words, type Invoice } from "@/lib/invoices/model";
 import { notSentAction, sentTransferAction } from "@/app/i/[token]/actions";
+import { copyText } from "@/lib/copy-text";
 import { InvoiceDocument } from "./invoice-document";
 
 const svg = (html: string) => ({ __html: html });
@@ -13,19 +14,19 @@ const svg = (html: string) => ({ __html: html });
 const nwNumbers = (s: string) => esc(s).replace(/\b[A-Z]{2}-\d{4}\b/g, '<span class="nw">$&</span>');
 
 function CopyButton({ value, what }: { value: string; what: string }) {
-  const [done, setDone] = useState(false);
+  const [said, setSaid] = useState<"Copied" | "Failed" | null>(null);
   return (
     <button
       className="cp"
       type="button"
-      aria-label={`Copy ${what}`}
-      onClick={() => {
-        navigator.clipboard?.writeText(value).catch(() => undefined);
-        setDone(true);
-        setTimeout(() => setDone(false), 1600);
+      aria-label={said === "Copied" ? `Copied ${what}` : said ? `${what} not copied. Select it and copy it by hand.` : `Copy ${what}`}
+      onClick={async () => {
+        const copied = await copyText(value);
+        setSaid(copied ? "Copied" : "Failed");
+        setTimeout(() => setSaid(null), copied ? 1600 : 4000);
       }}
     >
-      {done ? "Copied" : "Copy"}
+      {said ?? "Copy"}
     </button>
   );
 }

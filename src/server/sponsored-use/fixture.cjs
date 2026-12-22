@@ -17,7 +17,6 @@ async function usageFixture(options = {}) {
   let db;
   const state = { actor: "owner", ambient: "a", demo: false };
   const cache = new Map();
-  let visitSequence = 0;
   const getCurrentUser = async () => state.actor;
   async function getCurrentUserAndActiveWorkspaceOrNull() {
     const me = await getCurrentUser();
@@ -74,13 +73,6 @@ async function usageFixture(options = {}) {
     if (file === "src/lib/access-mode.ts") return { isDemoMode: () => state.demo };
     if (file === "src/server/db/queries.ts") return {
       getTasks: async ws => db.select().from(schema.tasks).where(eq(schema.tasks.workspaceId, ws)),
-      // Represent the production query helper's same Drizzle INSERT against
-      // the disposable store, including its 60-character user-agent limit.
-      recordShareLinkVisit: async (token, userAgent) => db.insert(schema.shareLinkVisits).values({
-        id: `fixture-visit-${++visitSequence}`,
-        token,
-        userAgentHint: userAgent ? userAgent.slice(0, 60) : null,
-      }),
     };
     if (file === "src/server/db/board-config-read.ts" && !options.actualBoardConfig) return { readWorkspaceColumnConfig: async () => null };
     if (file === "src/lib/board-columns.ts" && !options.actualBoardConfig) return { isDoneColumnKey: lane => lane === "done",

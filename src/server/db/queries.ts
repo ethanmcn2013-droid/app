@@ -16,7 +16,6 @@ import {
   comments,
   activities,
   attachments,
-  shareLinkVisits,
   workspaces,
   workspaceMembers,
   users,
@@ -522,124 +521,6 @@ export async function viewerIsWorkspaceMember(
     )
     .limit(1);
   return Boolean(match);
-}
-
-/**
- * Record a single visit against a share link. Inserts a row into
- * `share_link_visits` so the manage popover can render a 7-day
- * sparkline and a "last visited" timestamp. The fast `visits`
- * counter on `share_links` is bumped by the action layer alongside
- * this insert.
- *
- * `userAgent` is truncated to 60 chars defensively, long enough to
- * tell phone-vs-desktop later, short enough to avoid hoarding raw UA
- * strings.
- */
-export async function recordShareLinkVisit(
-  token: string,
-  userAgent?: string | null,
-): Promise<void> {
-  const id =
-    globalThis.crypto?.randomUUID?.().replace(/-/g, "").slice(0, 16) ??
-    Math.random().toString(36).slice(2, 18);
-  const hint = userAgent ? userAgent.slice(0, 60) : null;
-  await db.insert(shareLinkVisits).values({
-    id,
-    token,
-    userAgentHint: hint,
-  });
-}
-
-/** Per-link aggregated visit shape powering the manage popover. */
-export type ShareLinkAnalytics = {
-  token: string;
-  total: number;
-  /** 7-day visit counts, oldest → newest. Length always 7. */
-  last7: number[];
-  /** ISO timestamp of the most recent visit, or `null` if none. */
-  lastVisitedAt: string | null;
-};
-
-/**
- * Aggregate visit data across every share link in the workspace.
- * Returns one entry per link (even links with zero visits, those
- * are filled in by the action layer joining against `share_links`).
- */
-export async function getShareLinkVisitAnalytics(
-  tokens: string[],
-): Promise<Map<string, ShareLinkAnalytics>> {
-  const out = new Map<string, ShareLinkAnalytics>();
-  if (tokens.length === 0) return out;
-  // 7 day window, in days, midnight-aligned to "today" in server tz.
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const windowStartMs = today.getTime() - 6 * 24 * 60 * 60 * 1000;
-  const windowStartSec = Math.floor(windowStartMs / 1000);
-
-  for (const token of tokens) {
-    out.set(token, {
-      token,
-      total: 0,
-      last7: [0, 0, 0, 0, 0, 0, 0],
-      lastVisitedAt: null,
-    });
-  }
-
-  // Pull every visit row in the window for these tokens, plus a
-  // single `MAX(visited_at)` per token. Drizzle's IN-array helper
-  // would be cleaner but the raw SQL keeps the query count at two
-  // and avoids a dynamic-IN-clause foot-gun on big workspaces.
-  const rows = await db
-    .select({
-      token: shareLinkVisits.token,
-      visitedAt: shareLinkVisits.visitedAt,
-    })
-    .from(shareLinkVisits)
-    .where(
-      and(
-        sql`${shareLinkVisits.token} IN (${sql.join(
-          tokens.map((t) => sql`${t}`),
-          sql`, `,
-        )})`,
-        sql`${shareLinkVisits.visitedAt} >= ${windowStartSec}`,
-      ),
-    );
-
-  // Count per-day buckets for each token.
-  for (const r of rows) {
-    const entry = out.get(r.token);
-    if (!entry) continue;
-    const dayOffset = Math.floor(
-      (r.visitedAt.getTime() - windowStartMs) / (24 * 60 * 60 * 1000),
-    );
-    if (dayOffset >= 0 && dayOffset < 7) {
-      entry.last7[dayOffset]++;
-    }
-  }
-
-  // Last-visited timestamp (any time, not just inside the window).
-  const lastRows = await db
-    .select({
-      token: shareLinkVisits.token,
-      lastAt: sql<number>`MAX(${shareLinkVisits.visitedAt})`.as("last_at"),
-    })
-    .from(shareLinkVisits)
-    .where(
-      sql`${shareLinkVisits.token} IN (${sql.join(
-        tokens.map((t) => sql`${t}`),
-        sql`, `,
-      )})`,
-    )
-    .groupBy(shareLinkVisits.token);
-
-  for (const r of lastRows) {
-    const entry = out.get(r.token);
-    if (!entry || r.lastAt == null) continue;
-    // sqlite returns a unix-seconds integer here.
-    entry.lastVisitedAt = new Date(r.lastAt * 1000).toISOString();
-  }
-
-  return out;
 }
 
 /** Resolve a share token to its read-only payload. Returns `null`
