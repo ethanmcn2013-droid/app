@@ -71,12 +71,12 @@ export function redactSensitiveUrl(value: string): string {
   );
   const withoutBearerPaths = withoutUserInfo
     .replace(
-      /\/(s|share|reply|invite|redeem|oauth)\/[^/?#]+/gi,
+      /\/(s|share|reply|invite|redeem|i|oauth)\/[^/?#]+/gi,
       "/$1/[redacted]",
     )
     // The same paths inside another address: sign-in's `redirect_url`.
     .replace(
-      /(%(?:25)*2F)(s|share|reply|invite|redeem|oauth)\1[^%&#\s"'<>]+/gi,
+      /(%(?:25)*2F)(s|share|reply|invite|redeem|i|oauth)\1[^%&#\s"'<>]+/gi,
       "$1$2$1[redacted]",
     );
   return withoutBearerPaths.replace(

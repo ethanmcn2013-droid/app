@@ -8,6 +8,7 @@ import * as Sentry from "@sentry/nextjs";
 import {
   carriesSecretAddress,
   isAnalyticsExcludedPath,
+  keepsErrorReports,
 } from "@/lib/public-analytics-boundary";
 
 // R-032 / D-033 Option A says NO third-party analytics on any couple-facing
@@ -25,8 +26,13 @@ import {
 //
 // A sign-in that carries an invite or a gift code is held back too. Clerk goes
 // from there to the invite without a page load, and this runs once per load.
+//
+// An invoice is the exception; `keepsErrorReports` says why.
+const errorsOnly =
+  typeof window !== "undefined" && keepsErrorReports(window.location.pathname);
 const isExcludedSurface =
   typeof window !== "undefined" &&
+  !errorsOnly &&
   (isAnalyticsExcludedPath(window.location.pathname) ||
     carriesSecretAddress(window.location.href, document.referrer));
 
@@ -34,7 +40,8 @@ if (process.env.NEXT_PUBLIC_SENTRY_DSN && !isExcludedSurface) {
   Sentry.init({
     dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
     environment: process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT ?? "development",
-    tracesSampleRate: 0.1,
+    // Unset means no timings at all.
+    tracesSampleRate: errorsOnly ? undefined : 0.1,
     sendDefaultPii: false,
     // The recursive scrubber is only needed for an error event, not every
     // page load. Sentry awaits beforeSend, so no event bypasses redaction.

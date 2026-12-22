@@ -7,6 +7,7 @@ import type { ErrorEvent, Event, EventHint } from "@sentry/nextjs";
 import {
   carriesSecretAddress,
   isAnalyticsExcludedPath,
+  keepsErrorReports,
   SECRET_ADDRESS_ROOTS,
 } from "./public-analytics-boundary";
 import {
@@ -39,7 +40,7 @@ function runClientEntry({ dsn, address = "/app/settings", referrer = "", failImp
     document: { referrer },
     process: { env: { NEXT_PUBLIC_SENTRY_DSN: dsn, NEXT_PUBLIC_SENTRY_ENVIRONMENT: "test" } },
     require: (name: string) => {
-      if (name === "@/lib/public-analytics-boundary") return { carriesSecretAddress, isAnalyticsExcludedPath };
+      if (name === "@/lib/public-analytics-boundary") return { carriesSecretAddress, isAnalyticsExcludedPath, keepsErrorReports };
       if (name === "@sentry/nextjs") return { init: (options: Record<string, unknown>) => initialized.push(options) };
       loaded.push(name);
       if (failImport) throw new Error("Synthetic unavailable chunk");
@@ -69,6 +70,24 @@ test("client reporting stays disabled on a sign-in that carries a secret, and st
   assert.equal(started("/sign-up#/?redirect_url=%2Finvite%2Ftoken"), false);
   assert.equal(started("/", "https://app.example.test/invite/token"), false, "the page before is reported too");
   assert.equal(started("/sign-in?redirect_url=%2Fapp%2Ftasks"), true);
+});
+
+test("an invoice still reports its errors, without timings or its address", async () => {
+  for (const address of ["/i/raw-secret", "/i/raw-secret/pdf"]) {
+    const { initialized } = runClientEntry({ dsn: "synthetic", address });
+    assert.equal(initialized.length, 1);
+    assert.equal(initialized[0].tracesSampleRate, undefined);
+    const beforeSend = initialized[0].beforeSend as BeforeSend;
+    const sent = await beforeSend({
+      type: undefined,
+      message: "Failed to fetch",
+      transaction: address,
+      request: { url: `https://app.example.test${address}` },
+      breadcrumbs: [{ category: "fetch", data: { url: address } }],
+    }, {} as EventHint);
+    assert.equal(sent?.message, "Failed to fetch");
+    assert.equal(JSON.stringify(sent).includes("raw-secret"), false);
+  }
 });
 
 test("client error capture starts immediately but loads the scrubber only before sending", async () => {

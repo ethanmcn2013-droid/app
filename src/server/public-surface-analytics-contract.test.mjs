@@ -28,7 +28,7 @@ import ts from "typescript";
 const root = process.cwd();
 const read = (relative) => readFileSync(path.join(root, relative), "utf8");
 
-const EXCLUDED = ["/p", "/s", "/share", "/embed", "/reply", "/invite", "/redeem"];
+const EXCLUDED = ["/p", "/s", "/share", "/embed", "/reply", "/invite", "/redeem", "/i"];
 
 test("the analytics boundary names exactly these routes", () => {
   const source = read("src/lib/public-analytics-boundary.ts");
@@ -131,6 +131,7 @@ test("the tag stays off every page whose address is, or carries, a secret", () =
 
 test("a page load that has shown a secret stays without the tag as it moves on", () => {
   assert.equal(pageLoad("/invite/secret").move("/").hasTag(), false);
+  assert.equal(pageLoad("/i/secret").move("/app/home").hasTag(), false);
   assert.equal(pageLoad(`/sign-in?redirect_url=${INVITE}`).move("/app/tasks").hasTag(), false);
 });
 
