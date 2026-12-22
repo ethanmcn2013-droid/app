@@ -106,7 +106,7 @@
     "test:invoices": "node --import tsx --test src/lib/invoices/model.test.ts"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "^3.0.75",
+    "@ai-sdk/anthropic": "^3.0.148",
     "@clerk/nextjs": "^7.3.1",
     "@clerk/shared": "^4.10.1",
     "@libsql/client": "^0.17.3",
@@ -116,7 +116,7 @@
     "@types/papaparse": "^5.5.2",
     "@types/qrcode": "^1.5.6",
     "@vercel/blob": "^2.6.1",
-    "ai": "^6.0.175",
+    "ai": "^6.0.346",
     "chrono-node": "^2.9.0",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.2",
@@ -145,7 +145,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.3.6",
     "tailwindcss": "^4",
-    "tsx": "^4.21.0",
+    "tsx": "^4.23.16",
     "typescript": "^5"
   }
 }
