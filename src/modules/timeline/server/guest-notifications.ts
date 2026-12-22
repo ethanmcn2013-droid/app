@@ -153,7 +153,15 @@ async function weddingAfterFinal(executor: Executor, publication: Recipient["pub
   return { wedding, after: Boolean(final && calendarDateInTimeZone(now, publication.timezone) > final), photos };
 }
 
-type Reminder = { kind: Kind; event: string; day: string; dueAt: Date };
+/**
+ * How long a reminder that missed its day can still go out. Shorter than the
+ * gap between one day's reminders, so a late one never meets the next.
+ */
+const LATE_DAYS = 3;
+/** `day` is when it is due; `date` is the day it counts down to. */
+type Reminder = { kind: Kind; event: string; day: string; date: string; dueAt: Date };
+const canStillGo = (spec: Reminder, today: string) => today <= dayOffset(spec.day, LATE_DAYS) && today <= spec.date;
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 async function reminders(executor: Executor, publication: Recipient["publication"]): Promise<Reminder[]> {
   const [snapshot] = await executor.select().from(presentations).where(eq(presentations.publicationId, publication.id));
   const settings = validateMaster3ProjectSettings(snapshot?.settingsJson ?? {});
@@ -172,7 +180,7 @@ async function reminders(executor: Executor, publication: Recipient["publication
   const result: Reminder[] = [];
   const add = (kind: Kind, id: string, date: string, days: number) => {
     const day = dayOffset(date, -days), previous = dayOffset(day, -1);
-    result.push({ kind, event: digest([id, date]), day,
+    result.push({ kind, event: digest([id, date]), day, date,
       dueAt: new Date(endOfCalendarDayInZone(previous, publication.timezone).getTime() + 1) });
   };
   if (final?.date) for (const days of [30, 7, 1]) add(`final${days}` as Kind, final.id, final.date, days);
@@ -190,7 +198,7 @@ async function reminders(executor: Executor, publication: Recipient["publication
   return result;
 }
 
-/** Durable future schedules; missed calendar windows are suppressed, not sent with a false day count. */
+/** Durable schedules. One that missed its day is caught up for a few days, and its email gives the true day count. */
 export async function scheduleGuestReminders(database: Database, now = new Date()) {
   return database.transaction(async tx => {
     const published = await tx.select().from(publications).where(eq(publications.state, "published")).orderBy(asc(publications.id));
@@ -203,7 +211,7 @@ export async function scheduleGuestReminders(database: Database, now = new Date(
         specs = await reminders(tx, publication);
       }
       catch { unavailablePublications++; continue; }
-      for (const reminder of specs) if (reminder.day >= today)
+      for (const reminder of specs) if (canStillGo(reminder, today))
         inserted += await insertReminder(tx, { publicationId: publication.id, kind: reminder.kind,
           event: reminder.event, dueAt: reminder.dueAt, now });
     }
@@ -226,11 +234,12 @@ function compose(recipient: Recipient, links: GuestNotificationLinks, now: Date,
 /** The subject and body the owner approved, stored at their press. Only the follower's own links are added. */
 const newsMessage = (recipient: Recipient, row: News, links: GuestNotificationLinks, now: Date) =>
   compose(recipient, links, now, { subject: row.subject!, paragraphs: [row.body!], viewLabel: NEWS_VIEW_LABEL });
-function reminderMessage(recipient: Recipient, kind: Kind, links: GuestNotificationLinks, now: Date) {
+const DAY_WORDS = ["today", "one day away", "two days away", "three days away", "four days away", "five days away", "six days away", "seven days away"];
+function reminderMessage(recipient: Recipient, kind: Kind, daysAway: number, links: GuestNotificationLinks, now: Date) {
   const label = recipient.publication.label.replace(/[\r\n]/g, " ").slice(0, 240);
-  const summary = kind === "postfinal7" ? "An upcoming timeline event is seven days away."
-    : kind === "foryou7" ? "An item marked For you is seven days away."
-      : `The final date is ${kind.slice(5)} day${kind === "final1" ? "" : "s"} away.`;
+  const summary = kind === "postfinal7" ? `An upcoming timeline event is ${DAY_WORDS[daysAway]}.`
+    : kind === "foryou7" ? `An item marked For you is ${DAY_WORDS[daysAway]}.`
+      : `The final date is ${daysAway === 0 ? "today" : `${daysAway} day${daysAway === 1 ? "" : "s"} away`}.`;
   return compose(recipient, links, now, { subject: `${label} · Timeline update`, paragraphs: [label, summary], viewLabel: "View timeline" });
 }
 
@@ -287,10 +296,13 @@ export async function dispatchDueGuestNotifications(input: { database: Database;
         const recipient = (await recipients(tx, dispatchNow, delivery.publicationId, delivery.subscriptionId))[0];
         let allowed = recipient !== undefined && (reminderKinds.has(delivery.kind) ||
           recipient.subscription.confirmedAt!.getTime() <= delivery.createdAt.getTime());
+        let daysAway = 0;
         if (recipient && reminderKinds.has(delivery.kind)) {
           const today = calendarDateInTimeZone(dispatchNow, recipient.publication.timezone);
-          allowed = (await reminders(tx, recipient.publication)).some(spec => spec.kind === delivery.kind && spec.day === today &&
-            keyFor(recipient.subscription.id, recipient.publication.id, spec.kind, spec.event) === delivery.dedupeKey);
+          const spec = (await reminders(tx, recipient.publication)).find(spec => spec.kind === delivery.kind &&
+            spec.day <= today && canStillGo(spec, today) && keyFor(recipient.subscription.id, recipient.publication.id, spec.kind, spec.event) === delivery.dedupeKey);
+          allowed = spec !== undefined;
+          if (spec) daysAway = daysBetween(today, spec.date);
         }
         if (!recipient || !allowed || !authorized) {
           await tx.update(deliveries).set({ status: "suppressed", lastErrorCode: "recipient_unavailable" }).where(eq(deliveries.id, row.id));
@@ -313,7 +325,7 @@ export async function dispatchDueGuestNotifications(input: { database: Database;
           return "suppressed" as const;
         }
         const payload = pressed ? newsMessage(recipient, pressed, links, dispatchNow)
-          : reminderMessage(recipient, delivery.kind, links, dispatchNow);
+          : reminderMessage(recipient, delivery.kind, daysAway, links, dispatchNow);
         lastSend = Date.now();
         let outcome: Awaited<ReturnType<GuestNotificationTransport["send"]>>;
         try { outcome = await transport.send(payload); } catch { outcome = { state: "unknown" }; }

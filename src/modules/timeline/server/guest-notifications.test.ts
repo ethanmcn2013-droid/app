@@ -5,7 +5,7 @@ import path from "node:path";
 import { tmpdir } from "node:os";
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
-import { eq } from "drizzle-orm";
+import { eq, ne } from "drizzle-orm";
 import * as schema from "./db/timeline-schema";
 import type { GuestNotificationTransport } from "./guest-notifications";
 
@@ -325,21 +325,48 @@ for (const audienceSize of [21, 1002]) {
   });
 }
 
-test('a bounded backlog is suppressed if the physical dispatch clock crosses the reminder calendar cutoff', async () => {
+test('a backlog that crosses midnight still goes out, with the day count true at the moment it is sent', async () => {
   const f = await fixture(); try {
     const beforeCutoff = new Date('2026-11-01T23:59:59Z');
     await scheduleGuestReminders(f.db, beforeCutoff);
     let instant = beforeCutoff, calls = 0;
     const result = await dispatchDueGuestNotifications({ database: f.db, links, clock: () => instant,
       authorize: async () => { instant = new Date('2026-11-02T00:00:00Z'); return true; },
-      transport: transport(async () => { calls++; return { state: 'sent', providerMessageId: 'too-late' }; }) });
-    assert.equal(result.suppressed, 1); assert.equal(calls, 0);
+      transport: transport(async message => { calls++; assert.match(message.text, /The final date is 29 days away/); return { state: 'sent', providerMessageId: 'next-day' }; }) });
+    assert.equal(result.sent, 1); assert.equal(calls, 1);
     const rows = await f.rows();
-    assert.equal(rows.find(row => row.kind === 'final30')?.status, 'suppressed');
+    assert.equal(rows.find(row => row.kind === 'final30')?.status, 'sent');
     assert.equal(rows.filter(row => row.status === 'pending').length, 2);
   } finally { f.client.close(); }
 });
 
+test("a reminder that missed its day goes out once within three days, with the true count, and then not at all", async () => {
+  // The wedding is on 1 December, so its reminders fall on 1, 24 and 30 November.
+  for (const [at, kind, words] of [
+    ["2026-11-04T09:00:00Z", "final30", "27 days away"], ["2026-11-27T09:00:00Z", "final7", "4 days away"],
+    ["2026-12-01T09:00:00Z", "final1", "today"], ["2026-11-05T09:00:00Z", "final30", null], ["2026-11-28T09:00:00Z", "final7", null],
+  ] as const) for (const queuedInTime of [true, false]) {
+    const f = await fixture(); try {
+      const late = new Date(at), sent: string[] = [];
+      if (queuedInTime) await scheduleGuestReminders(f.db, now);
+      // Earlier reminders are not what is being asked about.
+      await f.db.update(schema.timelineGuestDeliveries).set({ status: "sent" }).where(ne(schema.timelineGuestDeliveries.kind, kind));
+      const sender = transport(async message => { sent.push(message.text); return { state: "sent", providerMessageId: `late-${sent.length}` }; });
+      for (let run = 0; run < 2; run++) { await scheduleGuestReminders(f.db, late); await f.dispatch(sender, late); }
+      assert.equal(sent.length, words ? 1 : 0, `${kind} at ${at}`);
+      if (words) assert.ok(sent[0].includes(`The final date is ${words}.`), sent[0]);
+    } finally { f.client.close(); }
+  }
+});
+
+test("someone who followed after a reminder's day is not sent it late", async () => {
+  const f = await fixture(); try {
+    await f.db.update(schema.timelineGuestSubscriptions).set({ confirmedAt: new Date("2026-11-24T12:00:00Z") });
+    const late = new Date("2026-11-25T09:00:00Z");
+    await scheduleGuestReminders(f.db, late);
+    assert.deepEqual((await f.rows()).map(row => row.kind), ["final1"]);
+  } finally { f.client.close(); }
+});
 
 async function postFinalFixture(market: "launch" | "school" | "event" = "launch") {
   const f = await fixture();
@@ -389,14 +416,14 @@ test("post-final reminders require an explicit eligible market and real resolved
   } finally { f.client.close(); }
 });
 
-test("post-final stale dates, market removal and midnight cutoff suppress queued delivery", async () => {
+test("post-final stale dates, market removal and four late days suppress queued delivery", async () => {
   for (const change of ["date", "market", "cutoff"] as const) {
     const f = await postFinalFixture(); try {
       await scheduleGuestReminders(f.db, now);
       if (change === "date") await f.db.update(schema.timelinePublicationItems).set({ calendarDate: "2026-11-15" }).where(eq(schema.timelinePublicationItems.publicId, "future"));
       if (change === "market") await f.db.update(schema.timelinePublicationPresentation).set({ settingsJson: { presentation: { market: "event" } } });
       let calls = 0;
-      const result = await f.dispatch(transport(async () => { calls++; return { state: "sent", providerMessageId: "must-not" }; }), change === "cutoff" ? new Date("2026-11-02T00:00:00Z") : now);
+      const result = await f.dispatch(transport(async () => { calls++; return { state: "sent", providerMessageId: "must-not" }; }), change === "cutoff" ? new Date("2026-11-05T00:00:00Z") : now);
       assert.equal(result.suppressed, 1); assert.equal(calls, 0);
     } finally { f.client.close(); }
   }
