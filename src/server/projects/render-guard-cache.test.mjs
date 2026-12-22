@@ -108,6 +108,7 @@ if (process.env.SIGNAL_RENDER_CACHE_CHILD !== "1") {
     } },
     "next/navigation": { redirect: () => { throw redirectError; } },
     "drizzle-orm": { eq: (...args) => args },
+    "@/lib/launch": { isPreLaunch: () => true },
     "@/lib/access-allowlist": { isEmailAllowed: (email) => email === "founder@example.invalid" },
     "@/lib/access-mode": { isProductionMode: () => !state.demo },
     "@/server/db": { db: { select: () => ({ from: () => ({ innerJoin: () => ({ where: () => ({ limit: async () => {
