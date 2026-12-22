@@ -1,5 +1,11 @@
 # Signal Tasks · the dispatch
 
+## 2026-12-22 · The wedding date reaches the plan
+
+When a couple whose venue gave them their plan saves their wedding date, the six steps that sit a set distance from the day now get their dates from it. Move the wedding and those steps move with it. Clear it and they clear. A step the couple dated themselves stays exactly as they left it.
+
+A guest reminder that misses its day now goes out up to three days late, and its email says how many days are really left. Before, it was never sent. The guest reply page carries the Signal Studio mark in place of two old ones. If a partner has saved no name, guests see only the partner who has, or "The couple".
+
 ## 2026-12-22 · Invoice pages and shared boards
 
 Anyone who has the address of an invoice can open it. So Google Analytics no longer runs on invoice pages. Error reports stay on there, because people pay on that page, but they leave out the address and page timings are off. A page opened from a shared board is no longer told the board's address, which Google Analytics was passing on. Our server's own reports now leave out two more things. One is the secret from a page's address, which also travelled separately each time someone pressed a button, such as Send reply. The other is what a failed database lookup was looking for: an invoice's or an invite's secret, or a guest's name.
