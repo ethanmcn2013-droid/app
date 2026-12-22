@@ -184,6 +184,21 @@ const publicSurfaceAnalyticsHeaders = [
   { key: "Content-Security-Policy", value: noThirdPartyAnalyticsCsp("'none'") },
 ];
 
+/**
+ * A shared board's address is its key, and the board links into the app, where
+ * the tag runs. A page opened from it in a new tab would be told that address
+ * and pass it to Google, so it is told only which site it came from.
+ *
+ * Not `no-referrer`: a click from the board to sign-in keeps this policy until
+ * the next page load, and Clerk would no longer see which site is calling. A
+ * header, not page metadata: the board's error and not-found pages have links
+ * as well.
+ */
+const sharedBoardHeaders = [
+  ...publicSurfaceAnalyticsHeaders,
+  { key: "Referrer-Policy", value: "strict-origin" },
+];
+
 const embedSurfaceAnalyticsHeaders = [
   { key: "Content-Security-Policy", value: noThirdPartyAnalyticsCsp("*") },
 ];
@@ -401,7 +416,7 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/share/:path*",
-        headers: publicSurfaceAnalyticsHeaders,
+        headers: sharedBoardHeaders,
       },
       {
         source: "/reply/:path*",

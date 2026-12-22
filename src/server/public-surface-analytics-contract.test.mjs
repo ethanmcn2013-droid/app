@@ -146,6 +146,26 @@ test("the home page, Pricing and ordinary sign-ins keep the tag", () => {
   assert.equal(pageLoad("/share/secret").move("/sign-in").hasTag(), true);
 });
 
+/**
+ * The board links into the app, where the tag runs, and a page opened in a new
+ * tab is told where it was opened from. Read from the config as it runs: the
+ * site-wide rule comes first, and the last one to set a header wins.
+ */
+test("a page opened from a shared board isn't told the board's address", async () => {
+  const { outputText } = ts.transpileModule(read("next.config.ts"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  });
+  const exports = {};
+  new Function("require", "exports", outputText)(() => ({}), exports);
+  const policies = (await exports.default.headers())
+    .filter(({ source }) => source === "/((?!embed/).*)" || source === "/share/:path*")
+    .flatMap(({ headers }) => headers)
+    .filter(({ key }) => key === "Referrer-Policy")
+    .map(({ value }) => value);
+  // The policies that never give a page's path away, not even on the same site.
+  assert.ok(["strict-origin", "origin", "no-referrer"].includes(policies.at(-1)), policies.at(-1));
+});
+
 test("no excluded route tree renders the tag itself", () => {
   for (const dir of EXCLUDED.map((route) => `src/app${route}`)) {
     assert.ok(existsSync(path.join(root, dir)), `${dir} is gone: update EXCLUDED`);
