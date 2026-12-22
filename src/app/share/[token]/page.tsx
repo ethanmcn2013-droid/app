@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { buildProjectUrl } from "@/lib/projects/project-url";
 import { parseProjectId } from "@/lib/projects/project-ref";
 import { notFound } from "next/navigation";
@@ -10,6 +9,7 @@ import {
 import { LinkEnded } from "./link-ended";
 import { ShareBoard } from "@/components/app/share/share-board";
 import { Wordmark } from "@/components/brand/wordmark";
+import { PageLoadLink } from "@/components/system/page-load-link";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -47,17 +47,17 @@ export default async function SharePage({
       {viewerIsMember ? (
         <div className="flex items-center justify-center gap-2 border-b border-line-soft bg-bg-sunken px-6 py-1.5 text-[12px] text-ink-soft">
           You are viewing the shared version.
-          <Link
+          <PageLoadLink
             href={projectId ? buildProjectUrl({ surface: "tasks" }, projectId, data.workspaceTitle) : "/app/tasks"}
             className="font-medium text-ink underline underline-offset-2 hover:text-ink-soft"
           >
             Return to workspace
-          </Link>
+          </PageLoadLink>
         </div>
       ) : null}
       <header className="flex items-center justify-between border-b border-line-soft px-6 py-3">
         <div className="flex items-center gap-3">
-          <Wordmark size="md" />
+          <Wordmark size="md" reload />
           <span className="text-[11.5px] text-ink-quiet">›</span>
           <div className="text-[12px] font-medium text-ink-soft">
             {data.workspaceCrumb} · {data.workspaceTitle}
@@ -79,7 +79,7 @@ export default async function SharePage({
             Read-only · Shared link
           </span>
           {!viewerIsMember ? (
-            <Link
+            <PageLoadLink
               href="/app/tasks"
               className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1 text-[12px] font-medium text-white transition-transform hover:-translate-y-px"
             >
@@ -96,7 +96,7 @@ export default async function SharePage({
               >
                 <path d="M5 12h14M13 5l7 7-7 7" />
               </svg>
-            </Link>
+            </PageLoadLink>
           ) : null}
         </div>
       </header>

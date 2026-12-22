@@ -13,10 +13,9 @@
  */
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { StateMark } from "@/components/system/state-mark";
 import { deadEndButton, deadEndFlyer, deadEndHint } from "@/components/system/dead-end";
+import { PageLoadLink } from "@/components/system/page-load-link";
 import { ASK_MESSAGE, askHint, homeFlight, type AskResult } from "@/lib/share/link-ended-model";
 
 const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
@@ -25,13 +24,11 @@ const TRAVEL = "cubic-bezier(0.77, 0, 0.175, 1)";
 const LIGHT_MS = 620;
 /** The flight home, as in the prototype's hand-off. */
 const FLY_MS = 900;
-const SIGN_IN = "/sign-in";
 
 const noSubscribe = () => () => {};
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function LinkEndedActions() {
-  const router = useRouter();
   const [asked, setAsked] = useState<AskResult | null>(null);
   const flyerRef = useRef<HTMLDivElement>(null);
   const goingRef = useRef(false);
@@ -53,37 +50,45 @@ export function LinkEndedActions() {
 
   const signIn = (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
-    event.preventDefault();
-    if (goingRef.current) return;
-    goingRef.current = true;
     const big = document.querySelector<HTMLElement>("[data-dead-mark]");
     const lock = document.querySelector<HTMLElement>("[data-dead-lock]");
     const node = flyerRef.current;
-    if (reduced() || !big || !lock || !node) {
-      router.push(SIGN_IN);
-      return;
-    }
-    router.prefetch(SIGN_IN);
+    const link = event.currentTarget;
+    // No flight to play, or already on the way: the link opens by itself.
+    if (goingRef.current || reduced() || !big || !lock || !node) return;
+    event.preventDefault();
+    goingRef.current = true;
 
+    const from = big.getBoundingClientRect();
+    const to = lock.getBoundingClientRect();
+    const flight = homeFlight(from, to);
+    const running: Animation[] = [];
     let landed = false;
     const land = () => {
       if (landed) return;
       landed = true;
-      cleanupRef.current();
-      router.push(SIGN_IN);
+      running.forEach((a) => a.cancel());
+      // The mark waits in the lockup until the sign-in page replaces this one.
+      big.style.visibility = lock.style.visibility = "hidden";
+      node.style.transform = String(flight[flight.length - 1].transform);
+      link.click();
     };
     // Any key or press lands the hand-off at once.
     window.addEventListener("keydown", land);
     window.addEventListener("pointerdown", land);
-    const running: Animation[] = [];
-    cleanupRef.current = () => {
+    // Everything goes back once this page is left, so Back finds it at rest.
+    const rest = () => {
       window.removeEventListener("keydown", land);
       window.removeEventListener("pointerdown", land);
+      window.removeEventListener("pagehide", rest);
       running.forEach((a) => a.cancel());
+      node.removeAttribute("style");
+      big.style.visibility = lock.style.visibility = "";
+      goingRef.current = false;
     };
+    window.addEventListener("pagehide", rest);
+    cleanupRef.current = rest;
 
-    const from = big.getBoundingClientRect();
-    const to = lock.getBoundingClientRect();
     Object.assign(node.style, {
       left: `${from.left}px`,
       top: `${from.top}px`,
@@ -100,22 +105,18 @@ export function LinkEndedActions() {
         if (landed) return;
         big.style.visibility = "hidden";
         lock.style.visibility = "hidden";
-        const fly = node.animate(homeFlight(from, to), { duration: FLY_MS, easing: TRAVEL, fill: "forwards" });
+        const fly = node.animate(flight, { duration: FLY_MS, easing: TRAVEL, fill: "forwards" });
         running.push(fly);
         return fly.finished;
       })
-      .then(() => {
-        if (landed) return;
-        lock.style.visibility = "";
-        land();
-      })
+      .then(land)
       .catch(() => {});
   };
 
   return (
     <>
       <button type="button" className={deadEndButton} onClick={ask}>Ask for a new link</button>
-      <Link className={deadEndButton} data-ghost="" href={SIGN_IN} onClick={signIn}>Sign in</Link>
+      <PageLoadLink className={deadEndButton} data-ghost="" href="/sign-in" onClick={signIn}>Sign in</PageLoadLink>
       <p className={deadEndHint} role="status" aria-live="polite">{askHint(asked)}</p>
       {host
         ? createPortal(
