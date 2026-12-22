@@ -1,5 +1,9 @@
 # Signal Tasks · the dispatch
 
+## 2026-12-22 · Guest replies, kept whole
+
+The guest list says who recorded each reply for everyone planning, not only the couple, and says "someone who has left" for a person no longer on the project. When two people in a household reply, each saves only what they changed. If both changed the same answer, the second person sees the newer one beside their own words and sends again.
+
 ## 2026-12-22 · The wedding date reaches the plan
 
 When a couple whose venue gave them their plan saves their wedding date, the six steps that sit a set distance from the day now get their dates from it. Move the wedding and those steps move with it. Clear it and they clear. A step the couple dated themselves stays exactly as they left it.
