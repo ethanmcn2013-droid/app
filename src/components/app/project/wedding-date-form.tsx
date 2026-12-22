@@ -54,7 +54,7 @@ export function WeddingDateForm({ initial, previousTarget, headingLevel = 2 }: {
     <section id="wedding-date" aria-labelledby={`${inputId}-heading`} className="rounded-[var(--v3-radius-lg)] border border-[color:var(--v3-border)] bg-[var(--v3-surface)] p-4 [box-shadow:var(--v3-shadow-1)]">
       <Heading id={`${inputId}-heading`} className="text-[14px] font-semibold text-[color:var(--v3-text)]">Wedding date</Heading>
       <p id={`${inputId}-help`} className="mt-1.5 max-w-[65ch] text-[13px] leading-relaxed text-[color:var(--v3-text-2)]">
-        Add your date when you know it. You can update it here if plans change. Existing task dates stay as you set them.
+        Add your date when you know it, and the key steps in your plan are dated from it. You can update it here if plans change. Dates you set yourself stay as they are.
       </p>
       {saved.canManage ? (
         <form onSubmit={submit} className="mt-4">

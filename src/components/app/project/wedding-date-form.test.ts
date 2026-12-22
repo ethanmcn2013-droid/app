@@ -26,7 +26,7 @@ test("missing canonical date stays blank with explicit fallback; old target is a
   assert.match(html, /Previous project target:/);
   assert.match(html, /separate from your wedding date and is not used for sponsored access/);
   assert.doesNotMatch(html, /Set target date/);
-  assert.match(html, /Existing task dates stay as you set them/);
+  assert.match(html, /Dates you set yourself stay as they are/);
 });
 test("earlier dates and unknown dates do not promise shorter access; recipients see their own term", () => {
   const html = render(createElement(Form, { initial, previousTarget: null }));

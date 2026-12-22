@@ -3,6 +3,7 @@ import "server-only";
 import { and, eq, sql } from "drizzle-orm";
 import type { CoupleAccessDb } from "./couple-access-term";
 import { isVenueEditionCompNotes } from "./couple-access-term";
+import { dateWeddingSteps } from "./wedding-step-dates";
 import { compCodes, entitlements, workspaces } from "./schema";
 import { authorizeStoredProject } from "@/server/actions/project-authz";
 import { hasAccountDeletionStartedWith } from "@/server/account-deletion-lifecycle";
@@ -49,7 +50,7 @@ export async function readSponsoredWeddingDate(database: Reader, input: { projec
   };
 }
 
-/** Canonical date and project-bound comp terms commit or roll back together. */
+/** Canonical date, the steps dated from it and project-bound comp terms commit or roll back together. */
 export async function updateSponsoredWeddingDate(database: CoupleAccessDb, input: WeddingDateUpdate & { actorUserId: string }, now = new Date()): Promise<WeddingDateResult> {
   if (typeof input.projectId !== "string" || !input.projectId || !Number.isSafeInteger(input.expectedRevision) || input.expectedRevision < 1) return { ok: false, reason: "unavailable" };
   if (input.weddingDate !== null && (typeof input.weddingDate !== "string" || normaliseWeddingDateMs(input.weddingDate) === null)) return { ok: false, reason: "invalid-date" };
@@ -67,6 +68,7 @@ export async function updateSponsoredWeddingDate(database: CoupleAccessDb, input
 
     const changed = project.primaryDate !== weddingDate;
     if (changed) await tx.update(workspaces).set({ primaryDate: weddingDate, primaryDateLabel: "Wedding date", revision: project.revision + 1 }).where(eq(workspaces.id, project.id));
+    await dateWeddingSteps(tx, { projectId: project.id, previousDate: project.primaryDate, weddingDate }, now);
     const weddingDateMs = normaliseWeddingDateMs(weddingDate);
     for (const row of rows) {
       // Never convert revocation, a future grant, or departed/deleting member

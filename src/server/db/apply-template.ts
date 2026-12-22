@@ -12,6 +12,7 @@ import { assertProjectNotDeleting } from "@/server/projects/project-deletion-fen
 import { type LaneId } from "@/lib/data";
 import { getTemplate, TEMPLATES } from "@/lib/templates";
 import { resolveTemplateDueAt } from "@/lib/template-anchor";
+import { templateApplicationId, templateApplicationKeyPrefix, templateFingerprint, templateTaskId } from "./template-application-identity";
 
 type TemplateDatabase = typeof db;
 type TemplateTransaction = Parameters<Parameters<TemplateDatabase["transaction"]>[0]>[0];
@@ -79,9 +80,9 @@ export async function applyTemplateInTransaction(
   // The board namespace already participates in Project/account erasure.
   // Keep the receipt independent of tasks so replay never recreates user-deleted
   // rows or overwrites later edits. It lives for the lifetime of the Project.
-  const applicationId = digest(["template-application:v1", workspaceId, actorUserId, options.requestId]);
-  const key = `board:${workspaceId}:template-application:${applicationId}`;
-  const fingerprint = digest([templateId, options.anchorDate === undefined ? ["project-date"] : ["explicit-date", options.anchorDate]]);
+  const applicationId = templateApplicationId(workspaceId, actorUserId, options.requestId);
+  const key = `${templateApplicationKeyPrefix(workspaceId)}${applicationId}`;
+  const fingerprint = templateFingerprint(templateId, options.anchorDate);
   const [receipt] = await transaction.select({ value: meta.value }).from(meta).where(eq(meta.key, key));
   if (receipt) {
     const stored = JSON.parse(receipt.value) as { fingerprint?: unknown };
@@ -103,7 +104,7 @@ export async function applyTemplateInTransaction(
 
   const now = new Date(Math.floor(Date.now() / 1000) * 1000);
   for (const [index, task] of template.tasks.entries()) {
-    const id = `t-${digest([applicationId, index])}`;
+    const id = templateTaskId(applicationId, index);
     const position = lanePositions.get(task.lane)!;
     lanePositions.set(task.lane, position + 1);
     const dueAt = resolveTemplateDueAt({ anchorDate, dueOffsetDays: task.dueOffsetDays });

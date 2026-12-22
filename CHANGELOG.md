@@ -1,5 +1,11 @@
 # Signal Tasks · the dispatch
 
+## 2026-12-22 · The wedding date reaches the plan
+
+When a couple whose venue gave them their plan saves their wedding date, the six steps that sit a set distance from the day now get their dates from it. Move the wedding and those steps move with it. Clear it and they clear. A step the couple dated themselves stays exactly as they left it.
+
+A guest reminder that misses its day now goes out up to three days late, and its email says how many days are really left. Before, it was never sent. The guest reply page carries the Signal Studio mark in place of two old ones. If a partner has saved no name, guests see only the partner who has, or "The couple".
+
 ## 2026-12-22 · Small repairs
 
 Print this view and Download PDF open the page to print. Someone who is signed out is asked to sign in, then taken back to it. A link to a published board shows a preview picture, in today's Signal Studio look. Load wedding demo, and changing a project's pack, put their starter tasks in without sample comments. If the connection drops as someone says they've sent a transfer, their invoice stays on screen, a line says we did not get that, and pressing again works. The reference on an error screen matches the report we receive.

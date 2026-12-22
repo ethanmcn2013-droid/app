@@ -33,7 +33,8 @@ export const DEFAULT_WEDDING_SETTINGS: WeddingSettings = {
   budgetCents: null,
 };
 
-export type WeddingPartner = Readonly<{ id: string; name: string; initial: string }>;
+/** `unnamed` marks a person who has saved no name, so `name` is a stand-in and never goes to a guest. */
+export type WeddingPartner = Readonly<{ id: string; name: string; initial: string; unnamed?: true }>;
 
 const FORMATS: Record<WeddingCurrency, Intl.NumberFormat> = {
   EUR: new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }),

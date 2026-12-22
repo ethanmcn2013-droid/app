@@ -77,18 +77,23 @@ export async function saveWeddingSettingsWith(ex: Executor, workspaceId: string,
   return merged;
 }
 
-/** The people planning this wedding: owner first, then members by join date. */
+/**
+ * The people planning this wedding: owner first, then members by join date.
+ * These names reach guests on reply pages and seating signs, so someone with
+ * no saved name is "Partner", never any part of their email address.
+ */
 export async function readWeddingPartnersWith(ex: Executor, workspaceId: string): Promise<WeddingPartner[]> {
   const rows = await ex
-    .select({ id: workspaceMembers.userId, role: workspaceMembers.role, name: users.name, email: users.email, initials: users.initials })
+    .select({ id: workspaceMembers.userId, role: workspaceMembers.role, name: users.name, initials: users.initials })
     .from(workspaceMembers)
     .innerJoin(users, eq(users.id, workspaceMembers.userId))
     .where(eq(workspaceMembers.workspaceId, workspaceId))
     .orderBy(asc(workspaceMembers.joinedAt), asc(workspaceMembers.userId));
   const ordered = [...rows.filter((r) => r.role === "owner"), ...rows.filter((r) => r.role !== "owner")];
   return ordered.map((row) => {
-    const name = (row.name?.trim() || row.email?.split("@")[0] || "Partner").split(/\s+/)[0]!;
-    return { id: row.id, name, initial: (row.initials?.trim()?.[0] ?? name[0] ?? "P").toUpperCase() };
+    const saved = row.name?.trim().split(/\s+/)[0];
+    if (!saved) return { id: row.id, name: "Partner", initial: "P", unnamed: true };
+    return { id: row.id, name: saved, initial: (row.initials?.trim()?.[0] ?? saved[0]!).toUpperCase() };
   });
 }
 

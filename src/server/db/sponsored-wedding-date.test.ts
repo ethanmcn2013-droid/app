@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 import { freshFileDb } from "./memory-test-db";
 import { entitlementFixture } from "./entitlements-test-db";
 import * as schema from "./schema";
-import { compCodes, entitlements, meta, tasks, users, workspaceMembers, workspaces } from "./schema";
+import { activities, compCodes, entitlements, meta, tasks, users, workspaceMembers, workspaces } from "./schema";
 import { coupleAccessExpiryMs } from "@/lib/venue-access-term";
 
 let update: typeof import("./sponsored-wedding-date").updateSponsoredWeddingDate;
@@ -61,7 +61,7 @@ async function snapshot(f: Awaited<ReturnType<typeof fixture>>) {
   return { projects: await f.db.select().from(workspaces), grants: await f.db.select().from(entitlements), tasks: await f.db.select().from(tasks), meta: await f.db.select().from(meta) };
 }
 
-test("real claim starts without a date; canonical save extends its grant, never imports the old generic target or retimes tasks", async () => {
+test("real claim starts without a date; canonical save extends its grant, never imports the old generic target", async () => {
   const f = await fixture(); try {
     const before = await snapshot(f);
     assert.equal(before.projects.find(p => p.id === "a")!.primaryDate, null);
@@ -71,8 +71,51 @@ test("real claim starts without a date; canonical save extends its grant, never 
     assert.deepEqual(result.data.access, { status: "active", expiresAt: "2029-08-30T00:00:00.000Z" });
     const after = await snapshot(f);
     assert.equal(after.projects.find(p => p.id === "a")!.primaryDate, "2029-06-01");
-    assert.deepEqual(after.tasks, before.tasks); assert.deepEqual(after.meta, before.meta);
+    assert.deepEqual(after.meta, before.meta);
     assert.deepEqual(await read(f.db, { projectId: "a", actorUserId: "owner" }, now), result.data);
+  } finally { f.cleanup(); }
+});
+
+const STEPS = { "Venue contract and deposit schedule recorded": -270, "Send menu decisions to catering": -42, "Confirm final guest numbers": -21,
+  "Review seating chart with venue": -14, "Book final-week venue walkthrough": -7, "Create post-wedding collection list": 14 };
+const stepDays = (rows: Array<typeof tasks.$inferSelect>) => Object.fromEntries(rows.filter(t => t.dueAt).map(t => [t.title, t.dueAt!.toISOString()]));
+const expectedSteps = (date: string) => Object.fromEntries(Object.entries(STEPS).map(([title, days]) =>
+  [title, new Date(Date.parse(`${date}T09:00:00Z`) + days * 86_400_000).toISOString()]));
+
+test("the wedding date dates the six anchored steps, moves them with it and clears them with it", async () => {
+  const f = await fixture(); try {
+    let revision = f.input.expectedRevision;
+    for (const date of ["2029-06-01", "2029-09-15", null, "2028-02-29"]) {
+      const result = await update(f.db, { ...f.input, expectedRevision: revision, weddingDate: date }, now); assert.ok(result.ok); if (!result.ok) return;
+      revision = result.data.revision;
+      const rows = await f.db.select().from(tasks).where(eq(tasks.workspaceId, "a"));
+      assert.equal(rows.length, 18);
+      assert.deepEqual(stepDays(rows), date ? expectedSteps(date) : {});
+      // The label is the day itself, never the pack's old "Today" or "Fri".
+      for (const row of rows.filter(t => t.dueAt)) assert.equal(row.due, row.dueAt!.toISOString().slice(0, 10));
+    }
+  } finally { f.cleanup(); }
+});
+
+test("a step the couple dated or cleared themselves is left alone; a renamed one still follows; a lookalike is not touched", async () => {
+  const f = await fixture(); try {
+    const id = async (title: string) => (await f.db.select().from(tasks).where(and(eq(tasks.workspaceId, "a"), eq(tasks.title, title))))[0].id;
+    const [menu, numbers, seating, walkthrough] = await Promise.all(["Send menu decisions to catering", "Confirm final guest numbers",
+      "Review seating chart with venue", "Book final-week venue walkthrough"].map(id));
+    const own = new Date("2029-02-02T09:00:00Z");
+    const edited = (taskId: string) => f.db.insert(activities).values({ id: `edit-${taskId}`, workspaceId: "a", taskId, userId: "owner", kind: "update", payload: { kind: "update", field: "due" } });
+    await f.db.update(tasks).set({ dueAt: own }).where(eq(tasks.id, menu)); // dated with no activity recorded
+    await f.db.update(tasks).set({ due: null }).where(eq(tasks.id, numbers)); await edited(numbers); // cleared by hand
+    await f.db.update(tasks).set({ title: "Seats with Orla" }).where(eq(tasks.id, seating));
+    await f.db.insert(tasks).values({ id: "lookalike", workspaceId: "a", title: "Send menu decisions to catering", lane: "todo", priority: "p2" });
+    assert.ok((await update(f.db, f.input, now)).ok);
+    const read = async (taskId: string) => (await f.db.select().from(tasks).where(eq(tasks.id, taskId)))[0].dueAt?.toISOString() ?? null;
+    assert.equal(await read(menu), own.toISOString()); assert.equal(await read(numbers), null); assert.equal(await read("lookalike"), null);
+    assert.equal(await read(seating), "2029-05-18T09:00:00.000Z");
+    // Picking the very day we gave it makes the step theirs from then on.
+    await edited(walkthrough);
+    assert.ok((await update(f.db, { ...f.input, expectedRevision: f.input.expectedRevision + 1, weddingDate: "2029-07-01" }, now)).ok);
+    assert.equal(await read(walkthrough), "2029-05-25T09:00:00.000Z"); assert.equal(await read(seating), "2029-06-17T09:00:00.000Z");
   } finally { f.cleanup(); }
 });
 
