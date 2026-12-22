@@ -3,7 +3,7 @@
  * The wedding tools may not import the Timeline module (module boundary
  * rule 2), so the few M4 pieces they use are carried here with the same
  * selectors and values as src/modules/timeline/components/m4/m4.module.css.
- * Keep the two in step when M4's roles change.
+ * Keep the two in step when M4's roles change. The lockup is this file's own.
  */
 .m4, .m4Sheet {
   --m4-bg: var(--v3-canvas);
@@ -63,10 +63,11 @@
 }
 .headerLeft { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .headerRight { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
-.wordmark { font-size: 14px; font-weight: 600; letter-spacing: -0.04em; color: var(--m4-ink); }
-.wordmark > span { color: var(--m4-ink-3); }
-.brand { font-size: 20px; line-height: 24px; font-weight: 600; letter-spacing: -0.045em; color: var(--m4-ink); white-space: nowrap; }
-.brand > span { color: var(--m4-accent); }
+/* The lockup from brand/DESIGN.md: ring and dot, then the name at 17/24, 600. */
+.lockup {
+  display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+  font-size: 17px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em; color: var(--m4-ink);
+}
 
 @media (max-width: 640px) {
   .m4 { padding: 0 20px; }
@@ -74,10 +75,9 @@
   .headerRight { gap: 6px; width: 100%; flex-wrap: nowrap; justify-content: flex-start; }
   .headerRight > * { flex: 1 1 0; min-width: 0; justify-content: center; padding-left: 10px; padding-right: 10px; }
   .btnOutline, .btnGhost { height: 44px; font-size: 15px; }
-  .header:has(.brand) { flex-wrap: nowrap; min-height: 60px; padding: 8px 0; }
-  .header:has(.brand) .headerRight { width: auto; }
-  .header:has(.brand) .headerRight > * { flex: none; padding-left: 14px; padding-right: 16px; }
-  .brand { font-size: 18px; }
+  .header:has(.lockup) { flex-wrap: nowrap; min-height: 60px; padding: 8px 0; }
+  .header:has(.lockup) .headerRight { width: auto; }
+  .header:has(.lockup) .headerRight > * { flex: none; padding-left: 14px; padding-right: 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

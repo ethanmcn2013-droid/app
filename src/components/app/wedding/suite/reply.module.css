@@ -35,6 +35,11 @@
   color: var(--m4-ink-2);
 }
 
+.maker {
+  font-weight: 600;
+  color: var(--m4-ink);
+}
+
 .form,
 .thanks {
   color: var(--m4-ink);

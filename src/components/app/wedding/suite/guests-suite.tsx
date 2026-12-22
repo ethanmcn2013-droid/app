@@ -1184,7 +1184,7 @@ function GuestReplyDialog({
 }) {
   const { PARTNERS, PARTNER_IDS } = useWedding();
   const data = replyDataFromHousehold(household, {
-    couple: PARTNER_IDS.map((id) => PARTNERS[id]?.name ?? "").filter(Boolean), date: weddingDate,
+    couple: PARTNER_IDS.flatMap((id) => { const p = PARTNERS[id]; return p && !p.unnamed ? [p.name] : []; }), date: weddingDate,
     venue: day.venue, place: day.place, ceremonyTime: day.ceremony, eveningTime: day.evening,
     replyBy: day.replyBy, mealsOn,
   });

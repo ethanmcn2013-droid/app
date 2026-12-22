@@ -102,7 +102,7 @@ export async function readReplyPageWith(database: Reader, secret: string): Promi
   ]);
   const byId = new Map(guests.map((g) => [g.id, g]));
   return {
-    couple: partners.slice(0, 2).map((p) => p.name),
+    couple: partners.slice(0, 2).filter((p) => !p.unnamed).map((p) => p.name),
     date: project?.date ?? null,
     venue: settings?.venue ?? null,
     place: settings?.place ?? null,

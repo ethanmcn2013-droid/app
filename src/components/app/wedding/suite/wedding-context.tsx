@@ -16,7 +16,7 @@ import { DEFAULT_WEDDING_SETTINGS, currencySymbol, formatMoney, type WeddingPart
  * tour want.
  */
 
-export type ViewPartner = Readonly<{ id: string; name: string; initial: string; slot: "one" | "two" }>;
+export type ViewPartner = Readonly<{ id: string; name: string; initial: string; unnamed?: true; slot: "one" | "two" }>;
 
 export type WeddingView = Readonly<{
   sample: boolean;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type ReactNode } from "react";
+import { SIGNAL_INDIGO, suiteMarkMetrics } from "@/lib/brand/suite-mark";
 import { MEAL_LABEL, MEAL_VALUES, type Meal, type Rsvp } from "@/lib/wedding/guests";
 import { replyDateLine, type ReplyGuest, type ReplyPageData, type ReplyResult, type ReplySubmission } from "@/lib/wedding/reply";
 import m4 from "./m4-frame.module.css";
@@ -162,16 +163,26 @@ export function ReplyPage({ data, mode, onSend, onClose }: Readonly<{
   );
 }
 
-/** The Timeline page's frame around the reply: its header, its width, its foot. */
+const MARK = suiteMarkMetrics(24);
+
+/** The Timeline page's frame around the reply, under the Signal Studio lockup. */
 export function ReplyFrame({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <div className={`${m4.m4} ${styles.frame}`} data-reply-page="">
       <header className={m4.header}>
-        <div className={m4.headerLeft}><span className={m4.brand}>timeline<span>.</span></span></div>
+        <div className={m4.headerLeft}>
+          <span className={m4.lockup}>
+            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r={MARK.ring} fill="none" stroke={SIGNAL_INDIGO} strokeWidth={MARK.stroke} />
+              <circle cx="12" cy="12" r={MARK.dot} fill={SIGNAL_INDIGO} />
+            </svg>
+            Signal Studio
+          </span>
+        </div>
         <div className={m4.headerRight}><span className={m4.label}>Reply</span></div>
       </header>
       <main className={styles.main}>{children}</main>
-      <footer className={styles.footer}>Made with <span className={m4.wordmark}>signal<span>.</span></span></footer>
+      <footer className={styles.footer}>Made with <span className={styles.maker}>Signal Studio</span></footer>
     </div>
   );
 }

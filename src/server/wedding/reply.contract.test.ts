@@ -7,6 +7,7 @@ import { checkAttemptLimit } from "../../lib/ratelimit";
 import { generateShareSecret, hashShareToken } from "../share-token";
 import { mintReplyLinkWith, readReplyPageWith, replyViewAllowed, submitReplyWith, turnOffReplyLinkWith, type ReplyLimiter } from "./reply";
 import { replyLimiter } from "./reply-limits";
+import { readWeddingPartnersWith } from "./settings";
 import { runWeddingWrite } from "./write-guard";
 
 /**
@@ -81,6 +82,18 @@ test("only the hash is stored, and the page shows one household with no money an
   for (const other of ["Ferris", "Tadhg", "Tolan", "Ríona", "wg-b1", "wh-b"]) assert.ok(!html.includes(other), `${other} must not reach the page`);
   for (const money of ["2450000", "1200000", "budget", "amount", "cents", "Marquee"]) assert.ok(!html.toLowerCase().includes(money.toLowerCase()), `${money} must not reach the page`);
   assert.ok(!html.includes("@example.test"), "no contact details");
+});
+
+test("a partner who saved no name is left out, and no part of their email reaches a guest", async () => {
+  const { db, a } = await seeded();
+  await db.update(users).set({ name: null, email: "finn.private@example.test" }).where(eq(users.id, "finn"));
+  const page = await readReplyPageWith(db, a);
+  assert.deepEqual(page?.couple, ["Mara"]);
+  assert.ok(!JSON.stringify(page).includes("private"));
+  await db.update(users).set({ name: " " }).where(eq(users.id, "mara"));
+  assert.deepEqual((await readReplyPageWith(db, a))?.couple, []);
+  // Seating signs print these names, so the stand-in holds there too.
+  assert.deepEqual((await readWeddingPartnersWith(db, P1)).map((p) => p.name), ["Partner", "Partner"]);
 });
 
 test("a forged link opens nothing and writes nothing", async () => {
