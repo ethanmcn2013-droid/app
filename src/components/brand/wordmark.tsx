@@ -28,7 +28,7 @@ export function Wordmark({
       className={cn(
         // Tracking matches the design system spec: -0.05em (-5%).
         // Geist 600 baseline-aligned with the dot at the baseline.
-        "wordmark-hover relative inline-flex select-none items-baseline font-semibold",
+        "wordmark-hover relative inline-flex shrink-0 select-none whitespace-nowrap items-baseline font-semibold",
         sizeClass,
         className,
       )}

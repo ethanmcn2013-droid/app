@@ -933,6 +933,28 @@
   color: var(--v3-text-3);
 }
 
+/* With nothing in it yet, a desktop needs a line here and not a whole card. */
+@media (min-width: 768px) {
+  .completed[data-completed-empty] {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    padding: 16px 16px 0;
+    border: 0;
+    border-top: 1px solid var(--v3-border);
+    border-radius: 0;
+    background: transparent;
+  }
+  .completed[data-completed-empty] .completedHead,
+  .completed[data-completed-empty] .completedEmpty {
+    min-height: 0;
+    padding: 0;
+  }
+  .completed[data-completed-empty] .completedEmpty {
+    max-width: none;
+  }
+}
+
 .completedRow {
   display: flex;
   align-items: center;

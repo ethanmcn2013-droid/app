@@ -7,18 +7,17 @@
  *   release  out of the closed mark: burst, hang at the top of the arc, fall
  *   burst    the small one, out of the last tick pressed, upward cone
  *   drift    from above the screen, slow, swaying (variant)
- *   corners  two launches from the bottom corners (variant, the foil)
+ *   corners  two launches from the bottom corners (variant)
  */
 
 export type ConfettiVariant = "release" | "drift" | "corners" | "off";
 export type ConfettiKind = "release" | "burst" | "drift" | "corners";
 /**
- * The look under review (`?celebrate=`): indigo is the first cut; foil is two
- * inks with a gold that glints; paper has an indigo face and a coloured back;
- * garden is a soft wedding set round an indigo heart.
+ * The look (`?celebrate=` overrides it): paper has an indigo face and a
+ * coloured back, and is the finale; indigo is plain, and is the small burst.
  */
-export type ConfettiStyle = "indigo" | "foil" | "paper" | "garden";
-export type Shape = "ring" | "dot" | "mark";
+export type ConfettiStyle = "indigo" | "paper";
+export type Shape = "ring" | "dot";
 
 export type Piece = {
   shape: Shape;
@@ -93,17 +92,10 @@ export function rng(seed: number) {
   };
 }
 
-/** Tone shares by look. foil: indigo, gold, lifted indigo, ink. paper fronts: indigo, lifted, ink. garden: indigo, blush, champagne, sage, lilac. */
-export const STYLE_SHARES: Record<ConfettiStyle, readonly number[]> = {
-  indigo: TONE_SHARES,
-  foil: [0.5, 0.3, 0.12, 0.08],
-  paper: [0.85, 0.15],
-  garden: [0.3, 0.18, 0.2, 0.16, 0.16],
-};
+/** Paper fronts: indigo, then lifted indigo. */
+export const PAPER_FRONTS = [0.85, 0.15] as const;
 /** Paper backs: gold leads, then rose, then eucalyptus; one in four stays indigo, so the field stays Signal's. */
 export const PAPER_BACKS = [0.34, 0.26, 0.16, 0.24] as const;
-/** The tone that glints as its ring turns edge-on, by look. */
-export const GLINT_TONE: Record<ConfettiStyle, number> = { indigo: -1, foil: 1, paper: -1, garden: 2 };
 
 export function pickTone(u: number, shares: readonly number[] = TONE_SHARES): number {
   let acc = 0;
@@ -127,7 +119,7 @@ const reach = (v: Viewport) => Math.min(1.15, Math.max(0.55, Math.min(v.width, v
 const sizeFor = (v: Viewport) => Math.min(1, Math.max(0.78, Math.min(v.width, v.height) / 900));
 
 function base(rand: () => number, i: number, size = 1, style: ConfettiStyle = "indigo"): Omit<Piece, "x" | "y" | "vx" | "vy" | "delay" | "life"> {
-  if (style !== "indigo") return dressed(rand, i, size, style);
+  if (style === "paper") return paperPiece(rand, i, size);
   const ring = rand() < 0.58;
   return {
     shape: ring ? "ring" : "dot",
@@ -153,42 +145,15 @@ function base(rand: () => number, i: number, size = 1, style: ConfettiStyle = "i
 const PLAIN = { flutter: false, turned: -1, hold: 0, swayPhase: 0, turnRate: 0, letGo: 1e6, z: 0, petal: false, floor: Infinity, depthAlpha: 1 };
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-/** The looks under review. The colour comes first, then the shape that carries it best. */
-function dressed(rand: () => number, i: number, size: number, style: Exclude<ConfettiStyle, "indigo">): Omit<Piece, "x" | "y" | "vx" | "vy" | "delay" | "life"> {
-  // Stepped by a different irrational than the launch angle, so no colour gathers on one side.
-  const tone = pickTone((i * Math.SQRT2 + rand() * 0.2) % 1, STYLE_SHARES[style]);
-  // A few whole marks travel with the foil: the ring with its dot, never tumbling.
-  const mark = style === "foil" && rand() < 0.1;
-  // Gold and champagne are mostly rings, since the glint needs the tumble; the soft colours are mostly dots, for area.
-  const paper = style === "paper";
-  const ringChance = style === "foil" ? (tone === 1 ? 0.8 : 0.5) : style === "garden" ? (tone === 2 ? 0.8 : tone === 1 || tone === 3 ? 0.35 : 0.58) : paper ? 0.2 : 0.58;
-  const ring = !mark && rand() < ringChance;
-  if (paper) return paperPiece(rand, i, size, tone, ring);
-  return {
-    shape: mark ? "mark" : ring ? "ring" : "dot",
-    tone: mark ? 0 : tone,
-    back: -1,
-    flip: false,
-    ...PLAIN,
-    r: (mark ? 7 + rand() * 2 : ring ? 6 + rand() * 4.5 : 3.5 + rand() * 2.5) * size,
-    stroke: (mark ? 1.8 : 2.1 + rand() * 0.6) * size,
-    angle: rand() * Math.PI * 2,
-    spin: (rand() - 0.5) * (mark ? 3 : 4),
-    tumble: rand() * Math.PI * 2,
-    tumbleRate: mark ? 0 : ring ? 5 + rand() * 7 : 0,
-    drag: ring || mark ? 3.3 + rand() * 0.8 : 2.4 + rand() * 0.5,
-    sway: ring || mark ? 18 + rand() * 26 : 4 + rand() * 6,
-    swayRate: 2 + rand() * 2.5,
-    age: 0,
-  };
-}
-
 /**
  * Paper: punched card, so thicker bands and bigger dots than the plain mark.
  * It leaves face-on in indigo, holds that for a beat, turns over once to its
  * coloured back and rocks there as it falls.
  */
-function paperPiece(rand: () => number, i: number, size: number, tone: number, ring: boolean): Omit<Piece, "x" | "y" | "vx" | "vy" | "delay" | "life"> {
+function paperPiece(rand: () => number, i: number, size: number): Omit<Piece, "x" | "y" | "vx" | "vy" | "delay" | "life"> {
+  // Stepped by a different irrational than the launch angle, so no colour gathers on one side.
+  const tone = pickTone((i * Math.SQRT2 + rand() * 0.2) % 1, PAPER_FRONTS);
+  const ring = rand() < 0.2;
   return {
     shape: ring ? "ring" : "dot",
     tone,
@@ -280,9 +245,8 @@ export function spawn(kind: ConfettiKind, input: { origin?: Origin; viewport: Vi
   const k = reach(v);
   const size = sizeFor(v);
   const style = input.style ?? "indigo";
-  // Foil is printed sparser: about 84 on a desktop.
   // Paper on a phone gets a few more, since the words take most of a narrow screen.
-  const n = input.count ?? (kind === "burst" ? BURST_PIECES : Math.round(pieceCount(v) * (style === "foil" ? 0.7 : style === "paper" && v.width < 600 ? 1.35 : 1)));
+  const n = input.count ?? (kind === "burst" ? BURST_PIECES : Math.round(pieceCount(v) * (style === "paper" && v.width < 600 ? 1.35 : 1)));
   const out: Piece[] = [];
   for (let i = 0; i < n; i++) {
     const b = base(rand, i, size, style);
@@ -479,7 +443,7 @@ export function variantFrom(search: string): ConfettiVariant {
 
 export function styleFrom(search: string, fallback: ConfettiStyle = "indigo"): ConfettiStyle {
   const v = new URLSearchParams(search).get("celebrate");
-  return v === "foil" || v === "paper" || v === "garden" || v === "indigo" ? v : fallback;
+  return v === "paper" || v === "indigo" ? v : fallback;
 }
 
 export function burstFrom(search: string): boolean {

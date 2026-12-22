@@ -152,6 +152,8 @@
 .inv .cp::before{content:'';position:absolute;inset:-8px 0}
 .inv .cp:hover{background:var(--fill);color:var(--fg)}
 .inv .h-small{margin:12px 0 0;font-size:13px;line-height:18px;color:var(--fg2);text-wrap:pretty}
+.inv .h-unsent{margin-top:4px;color:var(--fg)}
+.inv .h-unsent:empty{margin:0}
 .inv .rcpt{margin:0}
 .inv .rcpt div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--rule);font-size:15px;line-height:20px}
 .inv .rcpt div:first-child{border-top:1px solid var(--rule)}

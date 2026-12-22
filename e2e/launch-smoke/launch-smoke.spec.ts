@@ -97,3 +97,18 @@ test("uploads work after leaving a public page, which itself reaches no outside 
     expect(readFileSync(`src/app/share/${file}`, "utf8"), file).not.toMatch(/next\/link|useRouter/);
   }
 });
+
+test("an invoice stays on screen when the connection drops, and the press works once it is back", async ({ page }) => {
+  await page.goto("/i/REVIEW-EXTRA");
+  const sent = page.getByRole("button", { name: "I have sent a bank transfer" });
+  await page.getByRole("button", { name: "Pay by bank transfer" }).click();
+
+  await page.route("**/i/**", (route) => route.request().method() === "POST" ? route.abort("connectionfailed") : route.continue());
+  await sent.click();
+  await expect(page.getByRole("status").filter({ hasText: "try again" })).toBeVisible();
+  await expect(sent).toBeEnabled();
+
+  await page.unroute("**/i/**");
+  await sent.click();
+  await expect(page.getByText("What happens next")).toBeVisible();
+});

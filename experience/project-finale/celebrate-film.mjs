@@ -10,7 +10,7 @@ import path from "node:path";
 const base = process.argv[2] ?? "http://localhost:3000";
 const out = path.resolve(process.argv[3] ?? "film");
 const THEME = process.env.THEME === "dark" ? "dark" : "light";
-const LOOKS = process.argv.slice(4).length ? process.argv.slice(4) : ["indigo", "foil", "paper", "garden"];
+const LOOKS = process.argv.slice(4).length ? process.argv.slice(4) : ["indigo", "paper"];
 const SLOW = 10;
 const UNTIL = 8200;
 const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});

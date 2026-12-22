@@ -36,7 +36,6 @@ import {
 } from "@/server/actions/project-authz";
 import { isDemoMode } from "@/lib/access-mode";
 import { advanceRecurringDueAt, dateOnlyDueLabel, isDateOnlyDue } from "@/lib/tasks/stored-due-transition";
-import { maybeAwardCompletionMilestone } from "@/server/milestones";
 import { demoTasks } from "@/server/demo/tasks-demo";
 import {
   LANE_ORDER,
@@ -325,7 +324,6 @@ export async function toggleCompleteAction(id: string, expectedProjectId?: strin
       if (updated.length !== 1) return null;
       await recordActivity(id, { kind: "toggleComplete", to: wasDone ? "open" : "done" },
         { workspaceId: ws, userId: me, executor: tx });
-      if (!wasDone) await maybeAwardCompletionMilestone(me, id, { executor: tx, expectedWorkspaceId: ws });
       return { ws, sponsoredKind: recurring ? "task_completed" as const : classifyLaneTransition(row.lane, lane) };
     }, { behavior: "immediate" }));
     if (!outcome) {

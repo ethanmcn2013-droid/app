@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import {
@@ -9,6 +10,8 @@ import {
 } from "@/lib/data";
 import {
   comments,
+  taskCommentChanges,
+  taskDiscussionState,
   tasks,
   users,
 } from "./schema";
@@ -111,19 +114,34 @@ export async function seedIfEmpty(db: DbType): Promise<void> {
     if (commentsEmpty) {
       for (const t of SEED_TASKS) {
         const baseHash = strHash(t.id);
+        // The comment guards (0035) want the conversation first, then each
+        // comment with its place in it. Three comments, so the next is 4.
+        await tx.insert(taskDiscussionState).values({
+          taskId: t.id, workspaceId: LEGACY_WORKSPACE_ID, nextCreateSeq: 4, nextChangeSeq: 4,
+        }).onConflictDoUpdate({ target: taskDiscussionState.taskId, set: { nextCreateSeq: 4, nextChangeSeq: 4 } });
         for (let offset = 0; offset < 3; offset++) {
           const seed = baseHash + offset * 31;
           const userId = pick(userIds, seed);
           const body = pick(SEED_COMMENT_BODIES, seed * 7 + offset);
           // Stagger so the order reads as a real conversation
           const createdAt = new Date((now - (3 - offset) * 3600) * 1000);
+          const id = `c-${t.id}-${offset}`;
+          const seq = offset + 1;
           await tx.insert(comments).values({
-            id: `c-${t.id}-${offset}`,
+            id,
             workspaceId: LEGACY_WORKSPACE_ID,
             taskId: t.id,
             userId,
             body,
             createdAt,
+            clientRequestId: `seed-${id}`,
+            requestHash: createHash("sha256").update(body).digest("hex"),
+            revision: 1,
+            createSeq: seq,
+          });
+          await tx.insert(taskCommentChanges).values({
+            taskId: t.id, changeSeq: seq, kind: "create", commentId: id, revision: 1,
+            audienceEpoch: 1, happenedAtMs: createdAt.getTime(),
           });
         }
       }

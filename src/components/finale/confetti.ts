@@ -7,7 +7,7 @@
  * hidden from screen readers. `?slow=N` slows it with the moment clock.
  */
 
-import { GLINT_TONE, landAll, look, quietAlpha, spawn, step, stillScatter, styleFrom, type ConfettiKind, type ConfettiStyle, type Origin, type Piece, type Quiet } from "./confetti-model";
+import { landAll, look, quietAlpha, spawn, step, stillScatter, styleFrom, type ConfettiKind, type ConfettiStyle, type Origin, type Piece, type Quiet } from "./confetti-model";
 
 export type ConfettiHandle = { land: () => void; stop: () => void; done: Promise<void> };
 
@@ -42,24 +42,14 @@ const lightStep = (k: number) => k;
 const PAPER_BACKS_LIGHT = ["#cba55c", "#d17a90", "#4f9a90"];
 const PAPER_BACKS_DARK = ["#d9b56a", "#dc8fa0", "#74b3a3"];
 
-/** Everything draw() needs for a look: flat tones, the glint, and paper's shaded fronts and backs. */
-export type Paint = { dark: boolean; accent: Rgb; paper: Rgb[]; tones: string[]; glintTone: number; glint: string; markDot: string; fronts: string[][]; backs: string[][] };
+/** Everything draw() needs for a look: flat tones, and paper's shaded fronts and backs. */
+export type Paint = { dark: boolean; accent: Rgb; paper: Rgb[]; tones: string[]; fronts: string[][]; backs: string[][] };
 
 export function confettiPaint(host: Element, style: ConfettiStyle): Paint {
   const accent = rgbOf("var(--v3-accent, #4f46e5)", host);
   const canvas = rgbOf("var(--v3-canvas, #ffffff)", host);
-  const ink = rgbOf("var(--v3-text, #141414)", host);
   const dark = canvas[0] * 0.299 + canvas[1] * 0.587 + canvas[2] * 0.114 < 110;
-  const lifted = mix(accent, canvas, 0.45);
-  const none: Paint = { dark, accent, paper: [], tones: confettiPalette(host), glintTone: -1, glint: "", markDot: css(accent), fronts: [], backs: [] };
-  if (style === "foil") {
-    const gold = hex(dark ? "#e8b64c" : "#c98a1e");
-    return { ...none, tones: [css(accent), css(gold), css(lifted), css(ink)], glintTone: GLINT_TONE.foil, glint: dark ? "#f6d58a" : "#e9b955", markDot: css(gold) };
-  }
-  if (style === "garden") {
-    const set = dark ? ["#f2a1b2", "#e3c68c", "#a6c79c", "#c4bdfb"] : ["#d9768a", "#b08a4a", "#6f9468", "#9d8ff0"];
-    return { ...none, tones: [css(accent), ...set], glintTone: GLINT_TONE.garden, glint: dark ? "#f6ead0" : "#e6cf9e" };
-  }
+  const none: Paint = { dark, accent, paper: [], tones: confettiPalette(host), fronts: [], backs: [] };
   if (style === "paper") {
     // Paper catching light, in nine steps: tipped away it falls into its own
     // shadow (the hue kept, never greyed), tipped to the light it takes a sheen.
@@ -77,13 +67,12 @@ export function confettiPaint(host: Element, style: ConfettiStyle): Paint {
   return none;
 }
 
-function colourOf(p: Piece, paint: Paint, flat: number, front: boolean, edge: number, lit: number): string {
+function colourOf(p: Piece, paint: Paint, front: boolean, edge: number, lit: number): string {
   if (p.flip) {
     // Card, not a flat outline: it moves through the steps while it rocks near face-on too.
     const s = 4 + Math.round(Math.max(-1, Math.min(1, lit * (1 - 0.55 * edge) * 1.5)) * 4);
     return front ? paint.fronts[p.tone][s] : paint.backs[p.back][s];
   }
-  if (p.tone === paint.glintTone && p.shape === "ring" && flat < 0.35) return paint.glint;
   return paint.tones[p.tone];
 }
 
@@ -282,23 +271,12 @@ function draw(ctx: CanvasRenderingContext2D, pieces: Piece[], paint: Paint, quie
     if (alpha <= 0.01) continue;
     ctx.globalAlpha = alpha;
     const r = p.r * scale;
-    const colour = colourOf(p, paint, flat, front, edge, lit);
+    const colour = colourOf(p, paint, front, edge, lit);
     if (p.shape === "dot") {
       ctx.fillStyle = colour;
       ctx.beginPath();
       if (p.flip) ctx.ellipse(p.x, p.y, Math.max(0.5, r * flat), r, p.angle, 0, Math.PI * 2);
       else ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (p.shape === "mark") {
-      // The whole mark, small: the ring with its dot.
-      ctx.strokeStyle = colour;
-      ctx.lineWidth = p.stroke * scale;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.fillStyle = paint.markDot;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, r * 0.38, 0, Math.PI * 2);
       ctx.fill();
     } else {
       ctx.strokeStyle = colour;

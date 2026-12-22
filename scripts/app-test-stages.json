@@ -78,6 +78,7 @@
     "src/server/app-gate-contract.test.mjs",
     "src/server/app-gate-parity.test.mjs",
     "src/app/p/published-wedding-noindex.test.mjs",
+    "src/app/p/published-board-picture.test.mjs",
     "src/server/published-surface-revalidation.test.mjs",
     "src/server/public-surface-analytics-contract.test.mjs",
     "src/server/stripe-contract.test.mjs",
@@ -356,6 +357,10 @@
     "src/lib/wedding/guests.test.ts", "src/lib/wedding/budget.test.ts", "src/lib/wedding/seating-rebase.test.ts",
     "src/server/projects/project-analytics-portfolio.test.ts",
     "src/server/actions/nudge.test.ts",
+    "src/server/actions/domain-seed.test.cjs",
+    "src/server/db/seed.test.ts",
+    "src/app/api/calendar/calendar-file.test.ts",
+    "src/lib/error-reference.test.ts",
     "src/server/home/home-bento-read.test.ts"
   ],
   [
