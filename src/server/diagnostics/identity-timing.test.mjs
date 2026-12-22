@@ -370,6 +370,7 @@ test("real app gate preserves allowlist, fresh membership and redirect while rec
     "@clerk/nextjs/server": {currentUser: async () => {state.profileCalls++; if (state.profileError) throw state.profileError; return state.user;}},
     "next/navigation": {redirect: () => {throw redirectError;}},
     "drizzle-orm": {eq: (...values) => values},
+    "@/lib/launch": { isPreLaunch: () => true },
     "@/lib/access-allowlist": {isEmailAllowed: email => email === "founder@example.invalid"},
     "@/lib/access-mode": {isProductionMode: () => state.production},
     "@/server/db": {db: {select: () => ({from: () => ({innerJoin: () => ({where: () => ({
