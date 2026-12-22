@@ -79,8 +79,6 @@ const MANIFEST = [
   "s",
   "s/[token]",
   "s/[token]/view",
-  "share-card",
-  "share-card/[workspaceId]",
   "share-target",
 
   // ── Auth routes ──────────────────────────────────────────────────────────
