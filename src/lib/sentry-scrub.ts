@@ -7,6 +7,7 @@ import type { Event, EventHint } from "@sentry/nextjs";
  *   - request.cookies / data / query_string → dropped
  *   - request.headers → sensitive auth/session headers redacted
  *   - breadcrumbs to clerk/stripe/svix/webhooks endpoints → dropped
+ *   - failed database queries → the query stays, its values are dropped
  *
  * Pairs with `sendDefaultPii: false` on the init, together they keep
  * IP, cookies, and Clerk session tokens out of Sentry payloads.
@@ -88,12 +89,19 @@ export function redactSensitiveUrl(value: string): string {
 const SENSITIVE_TEXT_PAIR =
   /(["']?\b(?:(?:(?:access|refresh|id)[_-]?)?token|(?:(?:oauth|auth(?:orization)?)[_-]?)?code|(?:client[_-]?)?secret|authorization|password|credential)\b["']?\s*[:=]\s*)("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|(?:Bearer|Basic)\s+[^\s,;}\]]+|[^\s,;&}\]]+)/gi;
 
+/**
+ * A failed query's message ends with the values it was given: the secret from
+ * someone's link, or a guest's name. They have no key name and no shape to
+ * match, so everything after `params:` goes. The query holds only placeholders.
+ */
+const FAILED_QUERY_VALUES = /(Failed query: [\s\S]*?\nparams: )[\s\S]+/g;
+
 /** The one string transform used at every telemetry/logging boundary. */
 export function redactSensitiveText(value: string): string {
   // Shapes first: a bare credential in a message has no key name and no
   // query-string framing for the two passes below to catch it by.
   const withoutCredentials = redactSensitiveUrl(
-    redactCredentialShapes(value),
+    redactCredentialShapes(value.replace(FAILED_QUERY_VALUES, "$1[redacted]")),
   ).replace(
     /\b(Bearer|Basic)\s+[\w.~+/=-]{8,}/gi,
     "$1 [redacted]",
