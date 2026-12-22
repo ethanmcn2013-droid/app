@@ -21,6 +21,7 @@ export type ViewPartner = Readonly<{ id: string; name: string; initial: string; 
 export type WeddingView = Readonly<{
   sample: boolean;
   projectId: string | null;
+  /** Everyone planning, the couple first, plus a stand-in for anyone saved details still name who has left. */
   PARTNERS: Readonly<Record<string, ViewPartner>>;
   /** The couple: at most two people, owner first. */
   PARTNER_IDS: readonly string[];
@@ -35,12 +36,17 @@ export type WeddingView = Readonly<{
   money: (amount: number) => string;
 }>;
 
-function build(partners: readonly WeddingPartner[], viewer: string, settings: WeddingSettings, base: Readonly<{ sample: boolean; projectId: string | null; linkBase: string }>): WeddingView {
+/** Someone the saved list still names who is no longer on the Project. Reads mid-sentence: "Recorded by …". */
+export const LEFT_NAME = "someone who has left";
+
+export function buildWeddingView(partners: readonly WeddingPartner[], viewer: string, settings: WeddingSettings, base: Readonly<{ sample: boolean; projectId: string | null; linkBase: string }>, mentioned: readonly string[] = []): WeddingView {
   const couple = partners.slice(0, 2);
   const map: Record<string, ViewPartner> = {};
   couple.forEach((p, i) => { map[p.id] = { ...p, slot: i === 0 ? "one" : "two" }; });
-  const all = partners.find((p) => p.id === viewer);
-  if (!map[viewer]) map[viewer] = { id: viewer, name: all?.name ?? "You", initial: all?.initial ?? "Y", slot: "one" };
+  // Helpers record replies and look after households too, so every member has a name here.
+  for (const p of partners.slice(2)) map[p.id] = { ...p, slot: "one" };
+  if (!map[viewer]) map[viewer] = { id: viewer, name: "You", initial: "Y", slot: "one" };
+  for (const id of mentioned) map[id] ??= { id, name: LEFT_NAME, initial: "?", slot: "one" };
   const ids = couple.map((p) => p.id);
   const other: Record<string, string> = {};
   for (const id of Object.keys(map)) other[id] = ids.find((x) => x !== id) ?? id;
@@ -59,7 +65,7 @@ function build(partners: readonly WeddingPartner[], viewer: string, settings: We
   };
 }
 
-const SAMPLE_VIEW: WeddingView = build(
+const SAMPLE_VIEW: WeddingView = buildWeddingView(
   Object.values(SAMPLE_PARTNERS),
   SAMPLE_PERSON,
   { ...DEFAULT_WEDDING_SETTINGS, mealsOn: true, dinnerPlaces: GUESTS_SAMPLE.dinnerPlaces, replyBy: GUESTS_SAMPLE.replyBy, venue: DAY_SAMPLE.venue, place: DAY_SAMPLE.place, ceremonyTime: DAY_SAMPLE.ceremony, eveningTime: DAY_SAMPLE.evening, budgetCents: 2_450_000 },
@@ -69,10 +75,14 @@ const SAMPLE_VIEW: WeddingView = build(
 const WeddingContext = createContext<WeddingView>(SAMPLE_VIEW);
 export const useWedding = (): WeddingView => useContext(WeddingContext);
 
-export function WeddingProvider({ projectId, partners, viewer, settings, linkBase, children }: Readonly<{
+const NOBODY: readonly string[] = [];
+
+export function WeddingProvider({ projectId, partners, viewer, settings, linkBase, mentioned = NOBODY, children }: Readonly<{
   projectId: string; partners: readonly WeddingPartner[]; viewer: string; settings: WeddingSettings; linkBase: string; children: ReactNode;
+  /** Account ids the screen's saved details name; any that have left get a stand-in name. */
+  mentioned?: readonly string[];
 }>) {
-  const value = useMemo(() => build(partners, viewer, settings, { sample: false, projectId, linkBase }), [partners, viewer, settings, projectId, linkBase]);
+  const value = useMemo(() => buildWeddingView(partners, viewer, settings, { sample: false, projectId, linkBase }, mentioned), [partners, viewer, settings, projectId, linkBase, mentioned]);
   return <WeddingContext.Provider value={value}>{children}</WeddingContext.Provider>;
 }
 

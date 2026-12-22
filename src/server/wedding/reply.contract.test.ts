@@ -8,6 +8,7 @@ import { generateShareSecret, hashShareToken } from "../share-token";
 import { mintReplyLinkWith, readReplyPageWith, replyViewAllowed, submitReplyWith, turnOffReplyLinkWith, type ReplyLimiter } from "./reply";
 import { replyLimiter } from "./reply-limits";
 import { readWeddingPartnersWith } from "./settings";
+import { draftsFrom, mergeDrafts, type ReplyDraft, type ReplyPageData, type ReplySubmission } from "../../lib/wedding/reply";
 import { runWeddingWrite } from "./write-guard";
 
 /**
@@ -234,4 +235,70 @@ test("meals are ignored while the couple hasn't turned them on, and an archived 
   assert.equal((await guestRow(db, "wg-c1")).meal, "not_provided");
   await db.update(workspaces).set({ archivedAt: new Date() }).where(eq(workspaces.id, P2));
   assert.equal(await readReplyPageWith(db, c), null);
+});
+
+/** What the page sends: every answer on screen, beside what the page showed when it was opened. */
+function sendFrom(page: ReplyPageData, drafts: Record<string, ReplyDraft>, note = page.household.note ?? ""): ReplySubmission {
+  return {
+    answers: page.guests.map((g) => {
+      const a = drafts[g.id]!;
+      return { guestId: g.id, rsvp: a.rsvp === "awaiting" ? "attending" : a.rsvp, meal: a.meal, dietary: a.dietary.trim() || null, ...(!g.firstName && a.name ? { name: a.name } : {}), seen: { rsvp: g.rsvp, meal: g.meal, dietary: g.dietary } };
+    }),
+    note: note.trim() || null,
+    seenNote: page.household.note,
+  };
+}
+
+test("an older page can't erase what someone else in the household has said since", async () => {
+  const { db, a } = await seeded();
+  const page = (await readReplyPageWith(db, a))!;
+  const mine = draftsFrom(page), theirs = draftsFrom(page);
+  mine["wg-a1"] = { rsvp: "attending", meal: "vegan", dietary: "Severe peanut allergy", name: "" };
+  assert.deepEqual(await submitReplyWith(db, open, "1.1.1.1", a, sendFrom(page, mine, "Needs a ramp.")), { ok: true, changed: true });
+
+  assert.equal((await submitReplyWith(db, open, "1.1.1.1", a, sendFrom(page, theirs))).ok, true);
+  const orla = await guestRow(db, "wg-a1");
+  assert.equal(orla.dietary, "Severe peanut allergy");
+  assert.equal(orla.meal, "vegan");
+  assert.equal((await readReplyPageWith(db, a))!.household.note, "Needs a ramp.");
+
+  // A blank with no record of what the page showed doesn't erase either.
+  await submitReplyWith(db, open, "1.1.1.1", a, { answers: [{ guestId: "wg-a1", rsvp: "attending", meal: "not_provided", dietary: null }], note: null });
+  assert.equal((await guestRow(db, "wg-a1")).dietary, "Severe peanut allergy");
+  assert.equal((await readReplyPageWith(db, a))!.household.note, "Needs a ramp.");
+});
+
+test("two different answers to the same question save nothing, then keep both people's words", async () => {
+  const { db, a } = await seeded();
+  const page = (await readReplyPageWith(db, a))!;
+  const first = draftsFrom(page), second = draftsFrom(page);
+  first["wg-a1"] = { rsvp: "attending", meal: "vegan", dietary: "Peanut allergy", name: "" };
+  await submitReplyWith(db, open, "1.1.1.1", a, sendFrom(page, first));
+  second["wg-a1"] = { rsvp: "attending", meal: "not_provided", dietary: "Coeliac", name: "" };
+  second["wg-a2"] = { rsvp: "not_attending", meal: "not_provided", dietary: "", name: "" };
+  const refused = await submitReplyWith(db, open, "1.1.1.1", a, sendFrom(page, second, "Can’t wait."));
+  assert.ok(!refused.ok && refused.reason === "changed");
+  assert.equal((await guestRow(db, "wg-a1")).dietary, "Peanut allergy");
+  assert.equal((await readReplyPageWith(db, a))!.household.note, null, "nothing from the refused reply was kept");
+
+  const merged = mergeDrafts(page, refused.latest, second, "Can’t wait.");
+  assert.equal(merged.drafts["wg-a1"]!.dietary, "Peanut allergy, Coeliac");
+  assert.equal(merged.drafts["wg-a1"]!.meal, "vegan");
+  assert.equal(merged.note, "Can’t wait.");
+  assert.deepEqual(await submitReplyWith(db, open, "1.1.1.1", a, sendFrom(refused.latest, merged.drafts, merged.note)), { ok: true, changed: true });
+  assert.equal((await guestRow(db, "wg-a1")).dietary, "Peanut allergy, Coeliac");
+});
+
+test("a guest can still clear their own answer", async () => {
+  const { db, a } = await seeded();
+  const page = (await readReplyPageWith(db, a))!;
+  const drafts = draftsFrom(page);
+  drafts["wg-a1"] = { rsvp: "attending", meal: "vegan", dietary: "No nuts", name: "" };
+  await submitReplyWith(db, open, "1.1.1.1", a, sendFrom(page, drafts, "Hello"));
+  const again = (await readReplyPageWith(db, a))!;
+  const cleared = draftsFrom(again);
+  cleared["wg-a1"] = { ...cleared["wg-a1"]!, dietary: "" };
+  assert.deepEqual(await submitReplyWith(db, open, "1.1.1.1", a, sendFrom(again, cleared, "")), { ok: true, changed: true });
+  assert.equal((await guestRow(db, "wg-a1")).dietary, null);
+  assert.equal((await readReplyPageWith(db, a))!.household.note, null);
 });

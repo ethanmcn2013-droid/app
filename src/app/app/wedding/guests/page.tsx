@@ -5,6 +5,7 @@ import { getUserPreferences } from "@/server/db/preferences";
 import { validTimeZone } from "@/server/projects/project-console-facts";
 import { dayOrdinalIn, ordinalToIsoDate } from "@/lib/projects/project-console";
 import { loadGuestList, loadWeddingProject } from "@/server/wedding/guests";
+import { peopleNamedIn } from "@/lib/wedding/guests";
 import { ActiveProjectRouteSync } from "@/components/app/active-project-route-sync";
 import { GuestsSuite } from "@/components/app/wedding/suite/guests-suite";
 import { WeddingProvider } from "@/components/app/wedding/suite/wedding-context";
@@ -48,7 +49,7 @@ export default async function WeddingGuestsPage({ searchParams }: {
   const suite = <GuestsSuite projectName={decision.name} weddingDate={wedding.date} today={today} households={read.households} initialTab={tab} />;
   return <>
     <ActiveProjectRouteSync project={decision.project} requestedProjectId={requested} />
-    {view ? <WeddingProvider projectId={decision.workspaceId} {...view}>{suite}</WeddingProvider> : suite}
+    {view ? <WeddingProvider projectId={decision.workspaceId} {...view} mentioned={peopleNamedIn(read.households)}>{suite}</WeddingProvider> : suite}
   </>;
 }
 

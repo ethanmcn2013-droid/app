@@ -11,10 +11,13 @@ import {
   householdRsvp,
   initials,
   parseGuestImport,
+  peopleNamedIn,
   type Guest,
   type Household,
 } from "./guests";
 import { DEMO_GUEST_LIST } from "../../server/wedding/guests-demo";
+import { LEFT_NAME, buildWeddingView } from "../../components/app/wedding/suite/wedding-context";
+import { DEFAULT_WEDDING_SETTINGS } from "./settings";
 
 /**
  * The guest list's pure logic: totals that reconcile, a reply per household,
@@ -151,4 +154,22 @@ test("the caterer's file cannot run a formula in a spreadsheet", () => {
   const line = csv.split("\n")[1]!;
   assert.ok(line.startsWith(`"'=HYPERLINK(""x"")"`), line);
   assert.match(line, /"'\+1 nuts, ""severe"""$/);
+});
+
+test("everyone the saved list names has a name on screen: the couple, a third helper, and someone who has left", () => {
+  const meta = { lookingAfter: null, lastReminder: null, replyVia: null, linkMadeAt: null, replyNote: null, repliedAt: null };
+  const households = [
+    household("a", [], { meta: { ...meta, replyVia: "ada" } }),
+    household("b", [], { meta: { ...meta, replyVia: "gone", lookingAfter: "gone-too" } }),
+    household("c", [], { meta: { ...meta, replyVia: "link" } }),
+  ];
+  const named = peopleNamedIn(households);
+  assert.deepEqual(named, ["ada", "gone-too", "gone"]);
+  const person = (id: string, name: string) => ({ id, name, initial: name[0]! });
+  const view = buildWeddingView([person("mara", "Mara"), person("finn", "Finn"), person("ada", "Ada")], "mara", DEFAULT_WEDDING_SETTINGS, { sample: false, projectId: "p", linkBase: "" }, named);
+  assert.equal(view.PARTNERS.ada?.name, "Ada");
+  assert.equal(view.PARTNERS.gone?.name, LEFT_NAME);
+  assert.equal(view.PARTNERS["gone-too"]?.name, LEFT_NAME);
+  assert.deepEqual(view.PARTNER_IDS, ["mara", "finn"], "a helper is never one of the couple");
+  assert.equal(view.COUPLE, "Mara and Finn");
 });
