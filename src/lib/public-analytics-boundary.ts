@@ -8,16 +8,17 @@
  * Studio, and whose presence on the page is itself information about the
  * couple's wedding. A guest's `/reply` page is the same case.
  *
- * `/reply`, `/invite` and `/redeem` are here for a second reason: the address
- * is the key. Whoever has it can answer for a household, open an invite or
- * claim a gift, and a tracker reports the address of every page it runs on. No
- * decision is recorded for `/invite` and `/redeem`; off is the safe default.
+ * `/reply`, `/invite`, `/redeem` and `/i`, an invoice, are here for a second
+ * reason: the address is the key. Whoever has it can answer for a household,
+ * open an invite, claim a gift or read a bill, and a tracker reports the
+ * address of every page it runs on. No decision is recorded for `/invite`,
+ * `/redeem` and `/i`; off is the safe default.
  *
  * Deliberately separate from `isBareArtifactPath`, which answers a different
  * question (does this route get the stripped bearer-link runtime) and governs
  * the proxy. Folding the two together would silently change `/p`'s runtime.
  */
-export const SECRET_ADDRESS_ROOTS = ["/reply", "/invite", "/redeem"] as const;
+export const SECRET_ADDRESS_ROOTS = ["/reply", "/invite", "/redeem", "/i"] as const;
 
 const ANALYTICS_EXCLUDED_ROOTS = [
   "/p",
@@ -34,6 +35,15 @@ export function isAnalyticsExcludedPath(pathname: string): boolean {
   return ANALYTICS_EXCLUDED_ROOTS.some(
     (root) => pathname === root || pathname.startsWith(`${root}/`),
   );
+}
+
+/**
+ * An invoice keeps its error reports: someone may be paying on it, so a fault
+ * there has to reach us. Only errors, because `beforeSend` cleans the address
+ * out of those. Page timings carry it too, and don't pass through there.
+ */
+export function keepsErrorReports(pathname: string): boolean {
+  return pathname.startsWith("/i/");
 }
 
 // A slash, plain or encoded. `%252F` is a slash two addresses deep.
