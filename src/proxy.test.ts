@@ -101,3 +101,26 @@ test("a shared board knows its members, and never redirects a visitor through Cl
   assert.ok(sentToClerk.length > 0, "Clerk was consulted");
   assert.ok(!sentToClerk.some((sent) => sent.includes(SECRET)), "Clerk is never told the board's address");
 });
+
+test("a print page knows who is signed in, and sends anyone else to sign in and back", async () => {
+  const { NextRequest } = await import("next/server");
+  const { unstable_doesMiddlewareMatch } = await import("next/experimental/testing/server");
+  const { default: proxy, config } = await import("./proxy");
+  const visit = (path: string, cookie?: string) => proxy(new NextRequest(APP + path, {
+    headers: { accept: "text/html", "sec-fetch-dest": "document", ...(cookie ? { cookie } : {}) },
+  }), {} as NextFetchEvent);
+
+  for (const view of ["board", "list", "timeline", "calendar", "summary"]) {
+    const path = `/print/${view}?workspaceId=ws-invented`;
+    assert.ok(unstable_doesMiddlewareMatch({ config, nextConfig: {}, url: path }),
+      `the proxy must run for ${view}, or the page cannot ask who is signed in`);
+
+    const member = await visit(path, `__session=${session(now - 60, now + 3600)}; __client_uat=${now - 600}`);
+    assert.equal(member?.headers.get("location"), null);
+    assert.equal(member?.headers.get("x-middleware-request-x-clerk-auth-status"), "signed-in");
+
+    const stranger = new URL((await visit(path))?.headers.get("location") ?? "about:blank");
+    assert.equal(stranger.pathname, "/sign-in");
+    assert.equal(stranger.searchParams.get("redirect_url"), path);
+  }
+});

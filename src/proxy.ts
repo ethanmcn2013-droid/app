@@ -312,6 +312,7 @@ export const config = {
     "/s/:path*",
     "/share/:token",
     "/the-wedding",
+    "/print/:path*",
     "/api/:path*",
     "/sign-in/:path*",
     "/sign-up/:path*",

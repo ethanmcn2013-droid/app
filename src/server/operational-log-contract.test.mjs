@@ -100,7 +100,6 @@ const ALLOWED = Object.freeze({
   "src/server/db/venue-welcome.ts": 1,
   "src/server/digest-narration.ts": 2,
   "src/server/email.ts": 1,
-  "src/server/milestones.ts": 1,
   "src/app/api/checkout/route.ts": 1,
   "src/app/api/cron/digest/route.ts": 1,
   "src/app/api/cron/weekly-digest/route.ts": 1,

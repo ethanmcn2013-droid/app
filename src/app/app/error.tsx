@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import * as Sentry from "@sentry/nextjs";
 import Link from "next/link";
 import { DeadEnd, deadEndButton } from "@/components/system/dead-end";
 import { CopyReference, CurrentAddress, HappenedAt } from "@/components/system/dead-end-parts";
+import { errorReference } from "@/lib/error-reference";
 
 /**
  * Error boundary for the signed-in `/app/*` routes. It stays inside the app:
@@ -13,7 +13,7 @@ import { CopyReference, CurrentAddress, HappenedAt } from "@/components/system/d
  */
 export default function AppError({ error, retry }: { error: unknown; retry: () => void }) {
   // Reported once, as the boundary mounts; the reference is what support can look up.
-  const [eventId] = useState(() => Sentry.captureException(error));
+  const [eventId] = useState(() => errorReference(error));
   const digest = (error instanceof Error ? (error as Error & { digest?: string }).digest : undefined)
     ?? (eventId ? eventId.slice(0, 8).toUpperCase() : undefined);
 

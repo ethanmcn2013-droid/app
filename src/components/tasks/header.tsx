@@ -181,7 +181,7 @@ function ProgressMeter() {
   );
 }
 
-/* ── Overflow: print, export, subscribe, shortcuts ────────────────── */
+/* ── Overflow: print, export, shortcuts ───────────────────────────── */
 
 function OverflowMenu() {
   const surface = useSurface();
@@ -189,7 +189,6 @@ function OverflowMenu() {
   const { tasks } = useTasksState();
   const columnConfig = useColumnConfig();
   const project = useProjectIdentity();
-  const workspace = useActiveWorkspace();
   const printPath = project.projectId
     ? withActiveProject(`/print/${surface.view}`, project.projectId)
     : `/print/${surface.view}`;
@@ -224,20 +223,6 @@ function OverflowMenu() {
         >
           Copy as Markdown
         </MenuItem>
-        {workspace ? (
-          <MenuItem
-            icon={<TIcon.calendar />}
-            onSelect={() =>
-              void copy(
-                `${window.location.origin.replace(/^https?/, "webcal")}/api/calendar/${workspace.id}`,
-                "Calendar link copied",
-                "Paste it where your calendar app asks to add a subscription.",
-              )
-            }
-          >
-            Subscribe in a calendar
-          </MenuItem>
-        ) : null}
         <MenuSeparator />
         <MenuItem icon={<TIcon.keyboard />} hint={<Kbd>?</Kbd>} onSelect={() => surface.setShortcutsOpen(true)}>
           Keyboard shortcuts

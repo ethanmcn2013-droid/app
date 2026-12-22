@@ -1,5 +1,11 @@
 # Signal Tasks · the dispatch
 
+## 2026-12-22 · Small repairs
+
+Print this view and Download PDF open the page to print. Someone who is signed out is asked to sign in, then taken back to it. A link to a published board shows a preview picture, in today's Signal Studio look. Load wedding demo, and changing a project's pack, put their starter tasks in without sample comments. If the connection drops as someone says they've sent a transfer, their invoice stays on screen, a line says we did not get that, and pressing again works. The reference on an error screen matches the report we receive.
+
+On a phone, the name at the top of a shared board stays on one line. Screen readers hear when the last task in a project is done, and which project each Reopen and See the summary is for. The two Subscribe buttons for a calendar are hidden for now. Nudges still send their email, but no longer save a notice that no screen shows.
+
 ## 2026-12-22 · Invoice pages and shared boards
 
 Anyone who has the address of an invoice can open it. So Google Analytics no longer runs on invoice pages. Error reports stay on there, because people pay on that page, but they leave out the address and page timings are off. A page opened from a shared board is no longer told the board's address, which Google Analytics was passing on. Our server's own reports now leave out two more things. One is the secret from a page's address, which also travelled separately each time someone pressed a button, such as Send reply. The other is what a failed database lookup was looking for: an invoice's or an invite's secret, or a guest's name.

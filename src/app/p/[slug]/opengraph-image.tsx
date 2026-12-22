@@ -2,6 +2,7 @@ import { ImageResponse } from "next/og";
 import { getPublishedWorkspaceBySlug } from "@/server/db/queries";
 import { DOMAINS, type DomainId } from "@/lib/domains";
 import { TASKS_PUBLIC_DOMAIN } from "@/lib/product-urls";
+import { SuiteMark } from "@/lib/brand/suite-mark";
 
 // nodejs runtime (not edge), this OG image reads the workspace via
 // `getPublishedWorkspaceBySlug`, which transitively imports the libSQL
@@ -14,7 +15,7 @@ export const contentType = "image/png";
 
 /**
  * OG card for a published workspace at `/p/{slug}`. Shows the
- * workspace title, domain pack, task count, and the brand wordmark.
+ * workspace title, domain pack, task count, and the Signal Studio lockup.
  *
  * The visual treatment is the same across all four domain packs at
  * the OG level, themes are for the page itself, not the social
@@ -63,29 +64,12 @@ export default async function PublishedWorkspaceOG({
           width: "100%",
           display: "flex",
           flexDirection: "column",
-          background:
-            "linear-gradient(135deg, #fafafa 0%, #f3f4f6 60%, #e5e7eb 100%)",
+          background: "#ffffff",
           padding: "80px 96px",
           fontFamily: "Inter, system-ui, sans-serif",
-          position: "relative",
         }}
       >
-        <div
-          style={{
-            position: "absolute",
-            top: -200,
-            left: -200,
-            width: 800,
-            height: 800,
-            borderRadius: "50%",
-            background:
-              "radial-gradient(closest-side, rgba(79,70,229,0.32), rgba(79,70,229,0.12), transparent 70%)",
-            filter: "blur(60px)",
-            display: "flex",
-          }}
-        />
-
-        {/* Top row: wordmark + domain chip */}
+        {/* Top row: lockup + domain chip */}
         <div
           style={{
             display: "flex",
@@ -97,24 +81,15 @@ export default async function PublishedWorkspaceOG({
             style={{
               display: "flex",
               alignItems: "center",
+              gap: 14,
               fontSize: 30,
               fontWeight: 600,
-              letterSpacing: "-0.025em",
+              letterSpacing: "-0.01em",
               color: "#14151a",
             }}
           >
-            tasks
-            <span
-              style={{
-                display: "flex",
-                marginLeft: 6,
-                width: 11,
-                height: 11,
-                borderRadius: "50%",
-                background: "#4f46e5",
-                boxShadow: "0 0 24px rgba(79,70,229,0.6)",
-              }}
-            />
+            <SuiteMark canvas={40} />
+            Signal Studio
           </div>
           {domainLabel ? (
             <div
@@ -171,8 +146,8 @@ export default async function PublishedWorkspaceOG({
               lineHeight: 1.4,
             }}
           >
-            {ws.tasks.length} task{ws.tasks.length === 1 ? "" : "s"} · A
-            read-only Tasks workspace · Pick the layout free
+            {/* One string: the picture library refuses a box holding several pieces of text. */}
+            {`${ws.tasks.length} task${ws.tasks.length === 1 ? "" : "s"} · A read-only Tasks workspace · Pick the layout free`}
           </div>
         </div>
 

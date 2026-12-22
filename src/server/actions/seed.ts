@@ -5,7 +5,6 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/server/db";
 import { nextTaskSeq } from "@/server/db/task-seq";
 import {
-  comments,
   tasks,
   workspaces,
 } from "@/server/db/schema";
@@ -21,16 +20,8 @@ import {
   authorizeStoredProject,
   type ProjectCapabilityKey,
 } from "@/server/actions/project-authz";
-import {
-  SEED_COMMENT_BODIES,
-  USERS,
-  type Task,
-  type UserId,
-} from "@/lib/data";
-import {
-  DOMAINS,
-  type DomainId,
-} from "@/lib/domains";
+import type { Task } from "@/lib/data";
+import type { DomainId } from "@/lib/domains";
 import { materializeWorkspaceDomainSeed } from "./seed-materialization";
 
 const DOMAIN_IDS = new Set<DomainId>([
@@ -40,19 +31,6 @@ const DOMAIN_IDS = new Set<DomainId>([
   "wedding",
   "trades",
 ]);
-
-function strHash(s: string): number {
-  let h = 0;
-  for (let i = 0; i < s.length; i++) {
-    h = (h << 5) - h + s.charCodeAt(i);
-    h |= 0;
-  }
-  return h;
-}
-
-function pick<T>(arr: T[], seed: number): T {
-  return arr[Math.abs(seed) % arr.length];
-}
 
 /**
  * Resolve and prove the Project a seed operation will act on.
@@ -192,17 +170,12 @@ export async function seedDomainAction(
   if (!DOMAIN_IDS.has(domain)) {
     throw new Error(`Unknown domain: ${domain}`);
   }
-  const pack = DOMAINS[domain];
   const { projectId: ws, actorUserId } = await resolveSeedProject(
     projectId,
     "manageProject",
   );
   const materializedSeed = materializeWorkspaceDomainSeed(ws, domain);
   const replacementTasks = materializedSeed.map((entry) => entry.task);
-  const userIds: UserId[] = Object.keys(USERS) as UserId[];
-  const bodies =
-    pack.commentBodies.length > 0 ? pack.commentBodies : SEED_COMMENT_BODIES;
-  const now = Math.floor(Date.now() / 1000);
   const reset = await db.transaction(
     async (transaction) => {
       const grant = await authorizeStoredProject({
@@ -235,28 +208,8 @@ export async function seedDomainAction(
             });
           }
 
-          for (let index = 0; index < replacementTasks.length; index += 1) {
-            const canonicalTaskId =
-              materializedSeed[index]!.canonicalTaskId;
-            const task = replacementTasks[index]!;
-            const baseHash = strHash(canonicalTaskId);
-            for (let offset = 0; offset < 3; offset++) {
-              const seed = baseHash + offset * 31;
-              const userId = pick(userIds, seed);
-              const body = pick(bodies, seed * 7 + offset);
-              const createdAt = new Date(
-                (now - (3 - offset) * 3600) * 1000,
-              );
-              await replacementTransaction.insert(comments).values({
-                id: `c-${task.id}-${offset}`,
-                workspaceId: ws,
-                taskId: task.id,
-                userId,
-                body,
-                createdAt,
-              });
-            }
-          }
+          // No sample comments: a comment needs an author who is a member of
+          // the project, and the sample people never are.
 
           await replacementTransaction
             .update(workspaces)

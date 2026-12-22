@@ -1,5 +1,4 @@
-// The looks under review for the finale's confetti (?celebrate=foil|paper|garden,
-// indigo is the first cut). Films each from the Complete project click at
+// The finale's confetti looks (?celebrate=paper, the one that plays, or indigo). Films each from the Complete project click at
 // ?slow=6: six moments in light at 1920 by 1080, then dark, a phone and
 // reduced motion. Writes a board per look and one comparison sheet.
 //
@@ -11,8 +10,8 @@ import { pathToFileURL } from "node:url";
 
 const base = process.argv[2] ?? "http://localhost:3000";
 const out = path.resolve(process.argv[3] ?? "frames");
-const LOOKS = process.argv.slice(4).length ? process.argv.slice(4) : ["indigo", "foil", "paper", "garden"];
-const NAMES = { indigo: "Now: indigo only", foil: "A. Foil and ink", paper: "B. Two-sided paper", garden: "C. Garden" };
+const LOOKS = process.argv.slice(4).length ? process.argv.slice(4) : ["indigo", "paper"];
+const NAMES = { indigo: "Indigo only", paper: "Two-sided paper" };
 const SLOW = 6;
 const MOMENTS = [1400, 1560, 1800, 2200, 2800, 3600];
 mkdirSync(out, { recursive: true });

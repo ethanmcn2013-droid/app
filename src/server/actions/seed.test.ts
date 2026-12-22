@@ -147,12 +147,12 @@ test("every pack in DOMAIN_ORDER has a non-empty label and description", () => {
   }
 });
 
-test("every pack in DOMAIN_ORDER has commentBodies (seed needs these)", () => {
+test("every pack in DOMAIN_ORDER has commentBodies (the product demo shows them)", () => {
   for (const id of DOMAIN_ORDER) {
     const pack = DOMAINS[id];
     assert.ok(
       Array.isArray(pack.commentBodies) && pack.commentBodies.length > 0,
-      `pack ${id} has empty commentBodies, seed falls back to generic comments`,
+      `pack ${id} has empty commentBodies`,
     );
   }
 });

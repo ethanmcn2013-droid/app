@@ -5196,6 +5196,106 @@
       "approvedBaselineReference": null,
       "intentionalExceptions": [],
       "materialityHash": "f8c01faa754f294e"
+    },
+    {
+      "id": "tasks.page.reply-by-token",
+      "product": "tasks",
+      "surfaceType": "shared-link",
+      "route": "/reply/[token]",
+      "source": "tasks/src/app/reply/[token]/page.tsx",
+      "parentJourney": "shared-output-viewed",
+      "archetype": "review-and-approval-workspace",
+      "primaryJob": "Tell the couple who in your party is coming.",
+      "primaryAction": "Send the reply.",
+      "roles": [
+        "link-holder"
+      ],
+      "requiredStates": [
+        "populated",
+        "loading",
+        "error",
+        "success",
+        "restricted",
+        "long-content",
+        "reduced-motion",
+        "keyboard-only"
+      ],
+      "requiredBreakpoints": [
+        "mobile",
+        "tablet",
+        "desktop",
+        "wide"
+      ],
+      "componentDependencies": [
+        "wedding-reply-page"
+      ],
+      "patternDependencies": [
+        "link-only-publication"
+      ],
+      "reviewTier": "critical",
+      "designOwner": "product-taste-design-integrity",
+      "engineeringOwner": "engineering-systems-architecture",
+      "implementationStatus": "preview",
+      "auditStatus": "registered",
+      "auditScore": null,
+      "openFindingIds": [],
+      "automatedTestCoverage": "partial",
+      "screenshotCoverage": "none",
+      "accessibilityCoverage": "none",
+      "fixtureCoverage": "none",
+      "lastReviewedAt": "2026-12-22",
+      "approvedBaselineReference": null,
+      "intentionalExceptions": [],
+      "materialityHash": "9d1b36d608e1e0d0"
+    },
+    {
+      "id": "tasks.page.i-by-token",
+      "product": "tasks",
+      "surfaceType": "shared-link",
+      "route": "/i/[token]",
+      "source": "tasks/src/app/i/[token]/page.tsx",
+      "parentJourney": "shared-output-viewed",
+      "archetype": "detail-or-record-view",
+      "primaryJob": "See what an invoice is for and what is due.",
+      "primaryAction": "Pay it, or say a bank transfer has been sent.",
+      "roles": [
+        "link-holder"
+      ],
+      "requiredStates": [
+        "populated",
+        "error",
+        "success",
+        "long-content",
+        "reduced-motion",
+        "keyboard-only"
+      ],
+      "requiredBreakpoints": [
+        "mobile",
+        "tablet",
+        "desktop",
+        "wide"
+      ],
+      "componentDependencies": [
+        "hosted-invoice"
+      ],
+      "patternDependencies": [
+        "link-only-publication"
+      ],
+      "reviewTier": "critical",
+      "designOwner": "product-taste-design-integrity",
+      "engineeringOwner": "engineering-systems-architecture",
+      "implementationStatus": "preview",
+      "auditStatus": "registered",
+      "auditScore": null,
+      "openFindingIds": [],
+      "automatedTestCoverage": "partial",
+      "screenshotCoverage": "none",
+      "accessibilityCoverage": "none",
+      "fixtureCoverage": "none",
+      "lastReviewedAt": "2026-12-22",
+      "approvedBaselineReference": null,
+      "intentionalExceptions": [],
+      "materialityHash": "5d195519320d2839"
     }
   ]
 }
