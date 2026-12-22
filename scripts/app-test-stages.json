@@ -378,7 +378,8 @@
     "--import",
     "./src/test/register-server-only.mjs",
     "--test",
-    "src/server/sponsor-report/proxy.test.ts"
+    "src/server/sponsor-report/proxy.test.ts",
+    "src/proxy.test.ts"
   ],
   [
     "pnpm",

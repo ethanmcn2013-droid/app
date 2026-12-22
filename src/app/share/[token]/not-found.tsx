@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { DeadEnd, deadEndButton } from "@/components/system/dead-end";
+import { PageLoadLink } from "@/components/system/page-load-link";
 
 /** A share address that never led anywhere: the dot is out. */
 export default function ShareNotFound() {
@@ -10,7 +10,7 @@ export default function ShareNotFound() {
       lead="The address may be missing a letter. Whoever shared it can send it again."
       safe="Nothing of yours has changed."
       mark="notfound"
-      actions={<Link className={deadEndButton} href="/sign-in">Sign in</Link>}
+      actions={<PageLoadLink className={deadEndButton} href="/sign-in">Sign in</PageLoadLink>}
       facts={[{ label: "Link", value: "Shared link" }]}
       footLeft="Shared link"
     />

@@ -189,10 +189,9 @@ const publicSurfaceAnalyticsHeaders = [
  * the tag runs. A page opened from it in a new tab would be told that address
  * and pass it to Google, so it is told only which site it came from.
  *
- * Not `no-referrer`: a click from the board to sign-in keeps this policy until
- * the next page load, and Clerk would no longer see which site is calling. A
- * header, not page metadata: the board's error and not-found pages have links
- * as well.
+ * The board's own links say nothing at all (PageLoadLink); this covers any other
+ * way out. A header, not page metadata: the board's error and not-found pages
+ * have links as well.
  */
 const sharedBoardHeaders = [
   ...publicSurfaceAnalyticsHeaders,

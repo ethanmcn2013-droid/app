@@ -287,6 +287,15 @@ export default function proxy(req: NextRequest, event: NextFetchEvent) {
     }
     return bareChromeContinue(req) ?? NextResponse.next();
   }
+  // A shared board is public, and its address is its key. When Clerk wants a
+  // fresher session it redirects a page load through its own host, with that
+  // address attached. It only redirects page loads, so on a shared board we
+  // tell it this isn't one. A live session is still recognised, and a lapsed
+  // one renewed where Clerk can do that without a redirect. Anyone else counts
+  // as signed out, and still sees the board.
+  if (req.nextUrl.pathname.startsWith("/share/")) {
+    req.headers.set("sec-fetch-dest", "empty");
+  }
   return withProxyTiming(req, () => productionProxy(req, event));
 }
 
@@ -295,10 +304,13 @@ export const config = {
   // through to Next.js so branded 404 renders instead of a sign-in redirect.
   // M routes (/, /features, /pricing, /changelog) are included so the
   // Layer 2 redirect runs for authed visitors hitting the marketing surface.
+  // A shared board needs no session, but it asks whether its viewer is a
+  // member, and Clerk can only answer on a path listed here.
   matcher: [
     "/",
     "/app/:path*",
     "/s/:path*",
+    "/share/:token",
     "/the-wedding",
     "/api/:path*",
     "/sign-in/:path*",
