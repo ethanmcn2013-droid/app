@@ -2,8 +2,8 @@
 
 import { useId, useRef, useState, type ReactNode } from "react";
 import { SIGNAL_INDIGO, suiteMarkMetrics } from "@/lib/brand/suite-mark";
-import { MEAL_LABEL, MEAL_VALUES, type Meal, type Rsvp } from "@/lib/wedding/guests";
-import { replyDateLine, type ReplyGuest, type ReplyPageData, type ReplyResult, type ReplySubmission } from "@/lib/wedding/reply";
+import { MEAL_LABEL, MEAL_VALUES, type Meal } from "@/lib/wedding/guests";
+import { draftsFrom, mergeDrafts, replyDateLine, type ReplyDraft, type ReplyGuest, type ReplyPageData, type ReplyResult, type ReplySubmission } from "@/lib/wedding/reply";
 import m4 from "./m4-frame.module.css";
 import styles from "./reply.module.css";
 
@@ -16,8 +16,6 @@ import styles from "./reply.module.css";
  * It renders only what `ReplyPageData` holds: that household's own people
  * and the day. Nothing else reaches the browser.
  */
-
-type Answer = Readonly<{ rsvp: Rsvp; meal: Meal; dietary: string; name: string }>;
 
 const longDate = (iso: string) => new Intl.DateTimeFormat("en-IE", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`)).replace(" ", "\u00a0");
 
@@ -32,16 +30,16 @@ function nameOf(guest: ReplyGuest): string {
   return guest.guestOf ? `Guest of ${guest.guestOf}` : "Your guest";
 }
 
-export function ReplyPage({ data, mode, onSend, onClose }: Readonly<{
+export function ReplyPage({ data: opened, mode, onSend, onClose }: Readonly<{
   data: ReplyPageData;
   mode: "live" | "preview";
   onSend: (submission: ReplySubmission) => Promise<ReplyResult>;
   onClose?: () => void;
 }>) {
   const formId = useId();
-  const [answers, setAnswers] = useState<Readonly<Record<string, Answer>>>(() => Object.fromEntries(
-    data.guests.map((g) => [g.id, { rsvp: g.rsvp, meal: g.meal, dietary: g.dietary ?? "", name: "" }]),
-  ));
+  // What is saved, as far as this page knows: what it opened with, then the latest after a send.
+  const [data, setData] = useState(opened);
+  const [answers, setAnswers] = useState<Readonly<Record<string, ReplyDraft>>>(() => draftsFrom(opened));
   const [note, setNote] = useState(data.household.note ?? "");
   const [phase, setPhase] = useState<"form" | "sending" | "sent">("form");
   const [problem, setProblem] = useState<string | null>(null);
@@ -54,7 +52,7 @@ export function ReplyPage({ data, mode, onSend, onClose }: Readonly<{
   const time = evening ? (data.eveningTime ? `Evening party from ${data.eveningTime}` : null) : (data.ceremonyTime ? `Ceremony at ${data.ceremonyTime}` : null);
   const answered = data.guests.every((g) => answers[g.id]!.rsvp !== "awaiting");
   const mealsShown = data.mealsOn && !evening;
-  const set = (id: string, patch: Partial<Answer>) => { setProblem(null); setAnswers((all) => ({ ...all, [id]: { ...all[id]!, ...patch } })); };
+  const set = (id: string, patch: Partial<ReplyDraft>) => { setProblem(null); setAnswers((all) => ({ ...all, [id]: { ...all[id]!, ...patch } })); };
 
   const send = async () => {
     if (!answered || phase === "sending") return;
@@ -68,14 +66,32 @@ export function ReplyPage({ data, mode, onSend, onClose }: Readonly<{
           ...(mealsShown ? { meal: a.meal } : {}),
           dietary: a.dietary.trim() || null,
           ...(!g.firstName && a.name.trim() ? { name: a.name.trim() } : {}),
+          seen: { rsvp: g.rsvp, meal: g.meal, dietary: g.dietary },
         };
       }),
       note: note.trim() || null,
+      seenNote: data.household.note,
     }).catch((): ReplyResult => ({ ok: false, reason: "unavailable", message: "That didn’t send. Check your connection and try again." }));
     if (result.ok) {
+      // What was just sent is now what is saved, so "Change my answer" starts from it.
+      setData((was) => ({
+        ...was,
+        household: { ...was.household, note: note.trim() || null, replied: true },
+        guests: was.guests.map((g) => {
+          const a = answers[g.id]!;
+          const [first, ...rest] = g.firstName ? [] : a.name.trim().split(/\s+/);
+          return { ...g, ...(first ? { firstName: first, lastName: rest.join(" ") || null } : {}), rsvp: a.rsvp, ...(a.rsvp === "attending" ? { meal: a.meal, dietary: a.dietary.trim() || null } : {}) };
+        }),
+      }));
       setPhase("sent");
       requestAnimationFrame(() => thanksRef.current?.focus());
     } else {
+      if (result.reason === "changed") {
+        const merged = mergeDrafts(data, result.latest, answers, note);
+        setData(result.latest);
+        setAnswers(merged.drafts);
+        setNote(merged.note);
+      }
       setPhase("form");
       setProblem(result.message);
     }

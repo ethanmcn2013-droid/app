@@ -84,6 +84,16 @@ export type HouseholdMeta = Readonly<{
   repliedAt: number | null;
 }>;
 
+/** Every account the saved list names: who recorded a reply, who looks after a household. Some may have left. */
+export function peopleNamedIn(households: readonly Household[]): string[] {
+  const ids = new Set<string>();
+  for (const { meta } of households) {
+    if (meta?.lookingAfter) ids.add(meta.lookingAfter);
+    if (meta?.replyVia && meta.replyVia !== "link") ids.add(meta.replyVia);
+  }
+  return [...ids];
+}
+
 export type GuestListRead = Readonly<{ households: readonly Household[] }>;
 
 /** "Lily Bennett"; an unnamed plus-one reads "Guest of Theo Bennett". */

@@ -6,7 +6,7 @@ import { generateShareSecret, hashShareToken, isShareSecretShape, shareHashesEqu
 import { assertProjectNotDeleting } from "@/server/projects/project-deletion-fence";
 import { DIETARY_MAX, NAME_MAX, cleanText, type Meal } from "@/lib/wedding/guests";
 import {
-  REPLY_GONE, REPLY_LIMIT, REPLY_NOTE_MAX, isReplyAnswer,
+  REPLY_CHANGED, REPLY_GONE, REPLY_LIMIT, REPLY_NOTE_MAX, isReplyAnswer, settleAnswer,
   type ReplyGuest, type ReplyPageData, type ReplyResult, type ReplySubmission,
 } from "@/lib/wedding/reply";
 import { GuestListError, isWeddingWorkspace } from "@/server/wedding/guests";
@@ -37,6 +37,11 @@ export type ReplyLimiter = (bucket: "view" | "send", key: string) => Promise<boo
 
 class ReplyRefused extends Error {
   constructor(readonly reason: "not-found" | "invalid", message: string) { super(message); }
+}
+
+/** Someone else changed the same answer first. Nothing is written, and it carries what is saved. */
+class ReplyClash extends Error {
+  constructor(readonly latest: ReplyPageData) { super(REPLY_CHANGED); }
 }
 
 /** Mints a new link for a household the caller has already authorized; the old one stops working. */
@@ -128,6 +133,10 @@ export async function readReplyPageWith(database: Reader, secret: string): Promi
  * A guest's reply. All or nothing: one guest id that isn't in this household
  * refuses the whole reply. Sending the same answers again changes nothing and
  * still answers ok, so a double tap or a retry on a slow line is harmless.
+ *
+ * Two people in one household can hold the same page. Each answer is saved
+ * only if this guest changed it, and if someone else changed the same one
+ * since the page was opened, nothing is saved and the latest answers go back.
  */
 export async function submitReplyWith(
   database: Writer,
@@ -157,31 +166,52 @@ export async function submitReplyWith(
       const guests = new Map((await householdGuests(tx, found)).map((g) => [g.id, g]));
       // Ownership first: an id from any other household refuses everything.
       if (!answers.every((a) => guests.has(a.guestId))) throw new ReplyRefused("invalid", "That reply doesn’t match this invitation.");
-      let touched = false;
+      const writes: { id: string; next: Partial<typeof weddingGuests.$inferInsert> }[] = [];
+      let clash = false;
       const now = nowSeconds();
       for (const answer of answers) {
         const guest = guests.get(answer.guestId)!;
         const next: Partial<typeof weddingGuests.$inferInsert> = {};
-        if (guest.rsvp !== answer.rsvp) next.rsvp = answer.rsvp;
+        const settle = <T,>(sent: T, seen: T | undefined, saved: T, blank: T): boolean => {
+          const outcome = settleAnswer(sent, seen, saved, blank);
+          if (outcome === "clash") clash = true;
+          return outcome === "save";
+        };
+        const seen = answer.seen;
+        if (settle<string>(answer.rsvp, seen?.rsvp, guest.rsvp, "awaiting")) next.rsvp = answer.rsvp;
         if (answer.rsvp === "attending") {
-          if (mealsOn && answer.meal !== undefined && answer.meal !== guest.meal) next.meal = answer.meal;
+          if (mealsOn && answer.meal !== undefined && settle<string>(answer.meal, seen?.meal, guest.meal, "not_provided")) next.meal = answer.meal;
           if (answer.dietary !== undefined) {
             const dietary = cleanText(answer.dietary, DIETARY_MAX);
-            if (dietary !== guest.dietary) next.dietary = dietary;
+            if (settle(dietary, seen && cleanText(seen.dietary, DIETARY_MAX), guest.dietary, null)) next.dietary = dietary;
           }
         }
-        if (!guest.firstName && guest.plusOneOf && answer.name) {
+        if (guest.plusOneOf && answer.name) {
           const [first, ...rest] = (cleanText(answer.name, NAME_MAX * 2) ?? "").split(/\s+/);
-          if (first) { next.firstName = first.slice(0, NAME_MAX); next.lastName = rest.join(" ").slice(0, NAME_MAX) || null; }
+          const firstName = first?.slice(0, NAME_MAX), lastName = rest.join(" ").slice(0, NAME_MAX) || null;
+          if (firstName && !guest.firstName) { next.firstName = firstName; next.lastName = lastName; }
+          // A name box is only on the page while the guest is unnamed, so another name here was typed since.
+          else if (firstName && seen && (firstName !== guest.firstName || lastName !== guest.lastName)) clash = true;
         }
-        if (Object.keys(next).length) {
-          touched = true;
-          await tx.update(weddingGuests).set({ ...next, updatedAt: now })
-            .where(and(eq(weddingGuests.id, guest.id), eq(weddingGuests.householdId, found.householdId), eq(weddingGuests.workspaceId, found.workspaceId)));
-        }
+        if (Object.keys(next).length) writes.push({ id: guest.id, next });
       }
-      const note = input.note === undefined ? found.note : cleanText(input.note, REPLY_NOTE_MAX);
-      if (note !== found.note) touched = true;
+      let note = found.note;
+      if (input.note !== undefined) {
+        const sent = cleanText(input.note, REPLY_NOTE_MAX);
+        const outcome = settleAnswer(sent, input.seenNote === undefined ? undefined : cleanText(input.seenNote, REPLY_NOTE_MAX), found.note, null);
+        if (outcome === "clash") clash = true;
+        if (outcome === "save") note = sent;
+      }
+      if (clash) {
+        const latest = await readReplyPageWith(tx, secret);
+        if (!latest) throw new ReplyRefused("not-found", REPLY_GONE);
+        throw new ReplyClash(latest);
+      }
+      for (const { id, next } of writes) {
+        await tx.update(weddingGuests).set({ ...next, updatedAt: now })
+          .where(and(eq(weddingGuests.id, id), eq(weddingGuests.householdId, found.householdId), eq(weddingGuests.workspaceId, found.workspaceId)));
+      }
+      const touched = writes.length > 0 || note !== found.note;
       if (touched) {
         await tx.update(weddingHouseholds)
           .set({ replyVia: "link", repliedAt: now, replyNote: note, invitation: "sent", updatedAt: now })
@@ -191,6 +221,7 @@ export async function submitReplyWith(
     }, { behavior: "immediate" });
     return { ok: true, changed };
   } catch (error) {
+    if (error instanceof ReplyClash) return { ok: false, reason: "changed", message: error.message, latest: error.latest };
     if (error instanceof ReplyRefused) return { ok: false, reason: error.reason, message: error.message };
     return { ok: false, reason: "unavailable", message: "That didn’t send. Nothing was changed. Try again." };
   }
