@@ -1,15 +1,20 @@
 import Link from "next/link";
+import { PageLoadLink } from "@/components/system/page-load-link";
 import { cn } from "@/lib/utils";
 
 export function Wordmark({
   className,
   size = "md",
   href = "/",
+  reload = false,
 }: {
   className?: string;
   size?: "sm" | "md" | "lg";
   href?: string;
+  /** Load the next page in full, on the public pages: see PageLoadLink. */
+  reload?: boolean;
 }) {
+  const Anchor = reload ? PageLoadLink : Link;
   const sizeClass =
     size === "lg"
       ? "text-2xl"
@@ -17,7 +22,7 @@ export function Wordmark({
         ? "text-base"
         : "text-lg";
   return (
-    <Link
+    <Anchor
       href={href}
       aria-label="Signal Studio"
       className={cn(
@@ -33,6 +38,6 @@ export function Wordmark({
         signal studio
       </span>
       <span className="tasks-dot" aria-hidden />
-    </Link>
+    </Anchor>
   );
 }

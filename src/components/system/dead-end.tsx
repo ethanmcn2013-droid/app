@@ -8,9 +8,9 @@
  *
  * Server safe: the mark and the Copy button are the only client parts.
  */
-import Link from "next/link";
 import type { ReactNode } from "react";
 import type { MarkState } from "@/lib/connection/connection-model";
+import { PageLoadLink } from "./page-load-link";
 import { StateMark } from "./state-mark";
 import { HoldLockup } from "./connection-status";
 import styles from "./dead-end.module.css";
@@ -59,10 +59,10 @@ export function DeadEnd({
     >
       {inApp ? <HoldLockup state={smallMark ?? mark} /> : (
         <div className={styles.top}>
-          <Link className={styles.lock} href="/app/home" aria-label="Signal Studio">
+          <PageLoadLink className={styles.lock} href="/app/home" aria-label="Signal Studio">
             <span className={styles.slot} data-dead-lock=""><StateMark state={smallMark ?? mark} size="small" /></span>
             Signal Studio
-          </Link>
+          </PageLoadLink>
         </div>
       )}
       <div className={styles.stage}>
