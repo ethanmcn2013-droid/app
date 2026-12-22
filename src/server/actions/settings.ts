@@ -46,6 +46,7 @@ import { parseProjectId, type ProjectId } from "@/lib/projects/project-ref";
 import { withActiveProject } from "@/lib/projects/project-url";
 import { writeActiveProjectCookie } from "@/server/projects/active-project-cookie";
 import { APP_LOCALE } from "@/lib/locale";
+import { ActionRefusal } from "@/lib/action-refusal";
 
 /**
  * Settings-page mutations — WP3-C, the last file of the mutation-safety wave.
@@ -143,7 +144,7 @@ async function provedSettingsProject(
     capability,
     actorUserId: me,
   });
-  if (!grant.ok) throw new Error(refusal);
+  if (!grant.ok) throw new ActionRefusal(refusal);
   return grant;
 }
 
@@ -520,7 +521,7 @@ export async function inviteMemberByEmailAction(
 }> {
   const trimmed = email.trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(trimmed)) {
-    throw new Error("That doesn’t look like an email.");
+    throw new ActionRefusal("That doesn’t look like an email.");
   }
 
   // Clamp role server-side; never trust the caller.
@@ -536,7 +537,7 @@ export async function inviteMemberByEmailAction(
     "Only the owner can invite new members.",
   );
   if (!(await canAddMember(ws))) {
-    throw new Error(
+    throw new ActionRefusal(
       "Free includes three editing guests, and all three seats are taken.",
     );
   }
@@ -774,13 +775,13 @@ export async function acceptInviteAction(token: string): Promise<{
     .where(eq(pendingInvites.token, token));
 
   if (!invite) {
-    throw new Error("This invite link doesn’t exist.");
+    throw new ActionRefusal("This invite link doesn’t exist.");
   }
   if (invite.acceptedAt) {
-    throw new Error("This invite has already been accepted.");
+    throw new ActionRefusal("This invite has already been accepted.");
   }
   if (invite.expiresAt <= new Date()) {
-    throw new Error("This invite has expired. Ask the owner for a fresh one.");
+    throw new ActionRefusal("This invite has expired. Ask the owner for a fresh one.");
   }
 
   // ── 2. Verify the caller's Clerk verified primary email (G8) ────────────
@@ -788,19 +789,19 @@ export async function acceptInviteAction(token: string): Promise<{
   // source of truth, not the lagging users.email mirror.
   const clerkUser = await clerkCurrentUser();
   if (!clerkUser) {
-    throw new Error("You need to be signed in to accept an invite.");
+    throw new ActionRefusal("You need to be signed in to accept an invite.");
   }
   const primaryEmail = clerkUser.emailAddresses.find(
     (e) => e.id === clerkUser.primaryEmailAddressId,
   );
   const clerkEmail = primaryEmail?.emailAddress;
   if (!clerkEmail || primaryEmail?.verification?.status !== "verified") {
-    throw new Error(
+    throw new ActionRefusal(
       "Your account doesn’t have a verified email. Complete email verification and try again.",
     );
   }
   if (clerkEmail.toLowerCase() !== invite.email.toLowerCase()) {
-    throw new Error(
+    throw new ActionRefusal(
       "This invite was sent to a different email. Sign in with the address you were invited at.",
     );
   }
@@ -808,14 +809,14 @@ export async function acceptInviteAction(token: string): Promise<{
   // ── 3. Re-check the member cap at accept time ────────────────────────────
   // The workspace tier could have changed (downgrade) between mint + accept.
   if (!(await canAddMemberByWorkspace(invite.workspaceId))) {
-    throw new Error(
+    throw new ActionRefusal(
       "This project already has its three editing guests. Ask the owner to make room.",
     );
   }
 
   const projectId = parseProjectId(invite.workspaceId);
   if (!projectId) {
-    throw new Error("This project is unavailable.");
+    throw new ActionRefusal("This project is unavailable.");
   }
   const redirectTo = withActiveProject(MY_WORK_APP_PATH, projectId);
 
@@ -834,7 +835,7 @@ export async function acceptInviteAction(token: string): Promise<{
       const [project] = await tx.select({ slug: workspaces.slug, name: workspaces.name })
         .from(workspaces)
         .where(and(eq(workspaces.id, projectId), isNull(workspaces.archivedAt)));
-      if (!project) throw new Error("This project is unavailable or archived.");
+      if (!project) throw new ActionRefusal("This project is unavailable or archived.");
       // Burn exactly the still-live invite validated above. This closes the
       // double-accept/expiry race while keeping membership, grant intent,
       // audit event and token consumption atomic.
@@ -853,7 +854,7 @@ export async function acceptInviteAction(token: string): Promise<{
         )
         .returning({ token: pendingInvites.token });
       if (!accepted[0]) {
-        throw new Error("This invite is unavailable or has expired. Ask the owner for a fresh one.");
+        throw new ActionRefusal("This invite is unavailable or has expired. Ask the owner for a fresh one.");
       }
 
       // Clerk's verified primary address is the authority used for both the
@@ -875,7 +876,7 @@ export async function acceptInviteAction(token: string): Promise<{
       const [membership] = await tx.select({ role: workspaceMembers.role })
         .from(workspaceMembers)
         .where(and(eq(workspaceMembers.workspaceId, projectId), eq(workspaceMembers.userId, me)));
-      if (!membership) throw new Error("This project is unavailable.");
+      if (!membership) throw new ActionRefusal("This project is unavailable.");
 
       // A configured board must never commit a membership without the exact
       // generation/email/role grant intent that will make its coverage true.
@@ -1039,7 +1040,7 @@ export async function revokePendingInviteAction(
     { behavior: "immediate" },
   );
   if (result.length === 0) {
-    throw new Error("That invite was already accepted or has been revoked.");
+    throw new ActionRefusal("That invite was already accepted or has been revoked.");
   }
   revalidatePath("/app/settings");
   return { ok: true, token };

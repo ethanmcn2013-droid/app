@@ -3,15 +3,9 @@ import "server-only";
 import { and, eq, exists, inArray } from "drizzle-orm";
 import { db } from "@/server/db";
 import { projectDriveOperations } from "@/server/db/schema";
+import { NONTERMINAL_DELETE_STATUSES } from "./project-deletion-statuses";
 
 type ProjectDeletionFenceExecutor = Pick<typeof db, "select">;
-
-const NONTERMINAL_DELETE_STATUSES = [
-  "pending",
-  "running",
-  "retry_wait",
-  "manual_attention",
-] as const;
 
 export const PROJECT_DELETION_IN_PROGRESS =
   "This project is being deleted. Wait for deletion to finish before changing it.";

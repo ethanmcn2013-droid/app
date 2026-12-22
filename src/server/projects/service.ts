@@ -1,4 +1,5 @@
 import "server-only";
+import { ActionRefusal } from "@/lib/action-refusal";
 import { setProjectArchivedInTransaction, ProjectArchiveRefusal } from "./archive-project-core";
 
 /**
@@ -186,12 +187,12 @@ async function provedProject(
   refusal: string,
 ): Promise<ProjectGrant> {
   if (candidateProjectId === null || candidateProjectId === undefined) {
-    throw new Error(refusal);
+    throw new ActionRefusal(refusal);
   }
   const parsed = parseProjectId(candidateProjectId);
-  if (parsed === null) throw new Error(refusal);
+  if (parsed === null) throw new ActionRefusal(refusal);
   const grant = await proveProjectCapability(actorUserId, parsed, capability);
-  if (!grant.ok) throw new Error(refusal);
+  if (!grant.ok) throw new ActionRefusal(refusal);
   return grant;
 }
 

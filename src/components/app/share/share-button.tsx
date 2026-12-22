@@ -4,15 +4,16 @@ import { useState, useTransition, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   createShareLinkAction,
-  listShareLinkAnalyticsAction,
   listShareLinksAction,
   revokeShareLinkAction,
-  type ShareLinkAnalyticsSummary,
   type ShareLinkSummary,
-  type ShareMode,
   type ShareView,
 } from "@/server/actions/share";
 import { APP_LOCALE } from "@/lib/locale";
+import { copyText } from "@/lib/copy-text";
+import { SETTINGS_APP_PATH } from "@/lib/product-urls";
+import type { ProjectId } from "@/lib/projects/project-ref";
+import { withActiveProject } from "@/lib/projects/project-url";
 
 const EXPIRY_OPTIONS: Array<{ label: string; days: number | null }> = [
   { label: "1 day", days: 1 },
@@ -21,35 +22,15 @@ const EXPIRY_OPTIONS: Array<{ label: string; days: number | null }> = [
   { label: "Never", days: null },
 ];
 
-const MODE_OPTIONS: Array<{
-  mode: ShareMode;
-  label: string;
-  body: string;
-}> = [
-  {
-    mode: "view",
-    label: "View only",
-    body: "Read-only. Edits prompt sign-up.",
-  },
-  {
-    mode: "comment",
-    label: "Comment",
-    body: "Guests can drop comments without signing in.",
-  },
-  {
-    mode: "edit",
-    label: "Edit",
-    body: "Full collaborator. Best for trusted invitees.",
-  },
-];
-
 /**
  * Item 6, Share is now a first-class surface, not a secondary action.
  * The trigger label is unchanged ("Share") but the popover leads with
  * reassuring copy: anyone with the link can read, no account needed.
- * The "Generate magic link" CTA is the primary action; the mode/expiry
- * options are still there for power users but the default (view, 7 days)
- * covers 90% of sharing intent without any configuration.
+ * The "Get a shareable link" CTA is the primary action; the default expiry
+ * (7 days) covers most sharing without any configuration.
+ *
+ * Every link is read-only, and it is for the project named in the dialog: the
+ * one on screen, never whichever project another tab moved to.
  */
 /**
  * `variant` decides the trigger's register, natively:
@@ -74,24 +55,25 @@ const SHARE_TRIGGER_CLASS: Record<ShareButtonVariant, string> = {
 
 export function ShareButton({
   view,
+  project,
   variant = "accent",
 }: {
   view: ShareView;
+  /** The project on screen. With no id, no link is made. */
+  project: { id: ProjectId | null; name: string };
   variant?: ShareButtonVariant;
 }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"new" | "manage">("new");
   const [expiryDays, setExpiryDays] = useState<number | null>(7);
-  const [mode, setMode] = useState<ShareMode>("view");
   const [label, setLabel] = useState("");
 
   const [token, setToken] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"yes" | "no" | null>(null);
   const [links, setLinks] = useState<ShareLinkSummary[] | null>(null);
-  const [analytics, setAnalytics] = useState<
-    ShareLinkAnalyticsSummary[] | null
-  >(null);
+  /** Why the last thing asked for didn't happen, in words. */
+  const [problem, setProblem] = useState<string | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
 
   // Click-outside / Esc dismissal.
@@ -116,25 +98,14 @@ export function ShareButton({
     };
   }, [open]);
 
-  // Refresh list when tab → manage. Pulls analytics in parallel so
-  // the row sparklines and the "most-clicked" callout render in the
-  // same paint as the link rows.
+  const projectId = project.id;
   const refreshLinks = useCallback(() => {
     startTransition(async () => {
-      try {
-        const [list, stats] = await Promise.all([
-          listShareLinksAction(),
-          listShareLinkAnalyticsAction(),
-        ]);
-        setLinks(list);
-        setAnalytics(stats);
-      } catch (e) {
-        console.warn("share: list failed", e);
-        setLinks([]);
-        setAnalytics([]);
-      }
+      const list = await listShareLinksAction(projectId).catch(() => null);
+      setLinks(list ?? []);
+      if (!list) setProblem("We couldn’t load your links. Reload the page, then try again.");
     });
-  }, []);
+  }, [projectId]);
   useEffect(() => {
     if (open && tab === "manage") refreshLinks();
   }, [open, tab, refreshLinks]);
@@ -145,43 +116,39 @@ export function ShareButton({
       : "";
 
   function generate() {
+    setProblem(null);
     startTransition(async () => {
-      try {
-        const { token: t } = await createShareLinkAction({
-          view,
-          mode,
-          expiresInDays: expiryDays,
-          label: label.trim() || undefined,
-        });
-        setToken(t);
-      } catch (e) {
-        console.warn("share: generate failed", e);
-      }
+      const made = await createShareLinkAction({
+        projectId,
+        view,
+        expiresInDays: expiryDays,
+        label: label.trim() || undefined,
+      }).catch(() => ({ ok: false as const, message: "That link wasn’t made. Check your connection and try again." }));
+      if (made.ok) setToken(made.token);
+      else setProblem(made.message);
     });
   }
 
-  function copy() {
-    if (!url || !navigator.clipboard) return;
-    navigator.clipboard.writeText(url);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1100);
+  async function copy() {
+    if (!url) return;
+    const done = await copyText(url);
+    setCopied(done ? "yes" : "no");
+    if (done) window.setTimeout(() => setCopied(null), 1100);
   }
 
   function reset() {
     setToken(null);
+    setCopied(null);
     setLabel("");
-    setMode("view");
     setExpiryDays(7);
   }
 
   const revoke = (t: string) => {
+    setProblem(null);
     startTransition(async () => {
-      try {
-        await revokeShareLinkAction(t);
-        refreshLinks();
-      } catch (e) {
-        console.warn("share: revoke failed", e);
-      }
+      const result = await revokeShareLinkAction(t).catch(() => ({ ok: false }));
+      if (!result.ok) setProblem("That link wasn’t switched off, so it may still open. Try again.");
+      refreshLinks();
     });
   };
 
@@ -233,22 +200,27 @@ export function ShareButton({
             <div className="flex border-b border-line-soft bg-bg-sunken/30 px-1.5 pt-1.5">
               <TabButton
                 active={tab === "new"}
-                onClick={() => setTab("new")}
+                onClick={() => { setTab("new"); setProblem(null); }}
               >
                 New link
               </TabButton>
               <TabButton
                 active={tab === "manage"}
-                onClick={() => setTab("manage")}
+                onClick={() => { setTab("manage"); setProblem(null); }}
               >
                 Manage
               </TabButton>
             </div>
 
+            {problem ? (
+              <p role="alert" className="px-4 pt-3 text-[12px] leading-[1.5] text-rose-700">{problem}</p>
+            ) : null}
+
             {tab === "new" ? (
               <div className="p-4">
                 {token ? (
                   <ShareSuccess
+                    projectName={project.name}
                     url={url}
                     copied={copied}
                     onCopy={copy}
@@ -258,14 +230,12 @@ export function ShareButton({
                         ? `${expiryDays}d`
                         : "no expiry"
                     }
-                    mode={mode}
                   />
                 ) : (
                   <NewLinkForm
+                    project={project}
                     label={label}
                     onLabel={setLabel}
-                    mode={mode}
-                    onMode={setMode}
                     expiryDays={expiryDays}
                     onExpiryDays={setExpiryDays}
                     onGenerate={generate}
@@ -277,7 +247,6 @@ export function ShareButton({
               <div className="max-h-[440px] overflow-y-auto p-2">
                 <ManageList
                   links={links}
-                  analytics={analytics}
                   pending={pending}
                   onRevoke={revoke}
                 />
@@ -316,19 +285,17 @@ function TabButton({
 }
 
 function NewLinkForm({
+  project,
   label,
   onLabel,
-  mode,
-  onMode,
   expiryDays,
   onExpiryDays,
   onGenerate,
   pending,
 }: {
+  project: { id: ProjectId | null; name: string };
   label: string;
   onLabel: (s: string) => void;
-  mode: ShareMode;
-  onMode: (m: ShareMode) => void;
   expiryDays: number | null;
   onExpiryDays: (d: number | null) => void;
   onGenerate: () => void;
@@ -339,8 +306,9 @@ function NewLinkForm({
       {/* Item 6: reassuring entry copy, "no account needed" is the key
           trust signal. Plain language, calm tone per Signal brand voice. */}
       <p className="text-[12.5px] leading-[1.55] text-ink-soft">
-        Share this board with anyone, they can open it straight away, no
-        account needed. Set how much they can do, then copy the link.
+        Anyone with the link can read{" "}
+        <strong className="font-semibold text-ink">{project.name}</strong>{" "}
+        straight away, no account needed. They can’t change anything.
       </p>
 
       <Field label="Label (optional)">
@@ -351,46 +319,6 @@ function NewLinkForm({
           placeholder="e.g. Photographer preview"
           className="block w-full rounded-md border border-line-soft bg-white px-2 py-1.5 text-[12.5px] text-ink placeholder:text-ink-faint focus:border-ink-soft/30 focus:outline-none"
         />
-      </Field>
-
-      <Field label="Guest can">
-        <div className="grid gap-1">
-          {MODE_OPTIONS.map((opt) => {
-            const active = opt.mode === mode;
-            return (
-              <button
-                key={opt.mode}
-                type="button"
-                onClick={() => onMode(opt.mode)}
-                className={
-                  "flex items-start gap-2 rounded-md border px-2 py-1.5 text-left transition-colors " +
-                  (active
-                    ? "border-brand bg-brand-soft/40"
-                    : "border-line-soft hover:border-ink-soft/30")
-                }
-              >
-                <span
-                  className={
-                    "mt-0.5 inline-flex h-3.5 w-3.5 flex-shrink-0 items-center justify-center rounded-full border " +
-                    (active ? "border-brand bg-brand" : "border-line")
-                  }
-                >
-                  {active ? (
-                    <span className="block h-1.5 w-1.5 rounded-full bg-white" />
-                  ) : null}
-                </span>
-                <span className="flex-1">
-                  <span className="block text-[12.5px] font-medium text-ink">
-                    {opt.label}
-                  </span>
-                  <span className="block text-[11px] leading-[1.4] text-ink-soft">
-                    {opt.body}
-                  </span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
       </Field>
 
       <Field label="Expires in">
@@ -425,6 +353,13 @@ function NewLinkForm({
         and so can anyone they forward it to. Set an expiry, or revoke the link,
         when you want it to stop working.
       </p>
+      <p className="mt-2 text-[11.5px] leading-relaxed text-ink-quiet">
+        Want someone to make changes?{" "}
+        <a href={project.id ? withActiveProject(SETTINGS_APP_PATH, project.id) : SETTINGS_APP_PATH} className="font-medium text-brand hover:underline">
+          Invite them in Settings
+        </a>
+        , under Members.
+      </p>
 
       <button
         type="button"
@@ -456,19 +391,19 @@ function Field({
 }
 
 function ShareSuccess({
+  projectName,
   url,
   copied,
   onCopy,
   onReset,
   expiry,
-  mode,
 }: {
+  projectName: string;
   url: string;
-  copied: boolean;
+  copied: "yes" | "no" | null;
   onCopy: () => void;
   onReset: () => void;
   expiry: string;
-  mode: ShareMode;
 }) {
   return (
     <div>
@@ -476,31 +411,35 @@ function ShareSuccess({
           the main anxiety to resolve. Copy then details. */}
       <div className="mb-3 rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2.5">
         <p className="text-[12px] font-medium text-emerald-800">
-          Link ready, anyone can open it, no account needed.
+          Link to {projectName} ready. Anyone can open it, no account needed.
         </p>
         <p className="mt-0.5 text-[11px] text-emerald-700">
-          {mode === "view" ? "Read only." : mode === "comment" ? "Can comment." : "Can edit."}{" "}
-          Expires: {expiry}.
+          Read only. Expires: {expiry}.
         </p>
       </div>
       <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink-quiet">
         Your link
       </div>
       <div className="mt-1.5 flex items-center gap-1.5 rounded-md border border-line-soft bg-bg-sunken/40 px-2 py-1.5">
-        <span className="block flex-1 truncate font-mono text-[11px] text-ink-soft">
-          {url}
-        </span>
+        <input
+          type="text"
+          readOnly
+          value={url}
+          aria-label="Your link"
+          onFocus={(event) => event.currentTarget.select()}
+          className="block min-w-0 flex-1 truncate border-0 bg-transparent p-0 font-mono text-[11px] text-ink-soft focus:outline-none"
+        />
         <button
           type="button"
           onClick={onCopy}
           className={
             "inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium transition-colors " +
-            (copied
+            (copied === "yes"
               ? "bg-emerald-50 text-emerald-700"
               : "bg-ink text-white hover:opacity-90")
           }
         >
-          {copied ? (
+          {copied === "yes" ? (
             <>
               <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
                 <polyline points="20 6 9 17 4 12" />
@@ -512,6 +451,11 @@ function ShareSuccess({
           )}
         </button>
       </div>
+      {copied === "no" ? (
+        <p role="alert" className="mt-1.5 text-[11.5px] leading-[1.5] text-rose-700">
+          That didn’t copy. Select the link above and copy it by hand.
+        </p>
+      ) : null}
       <div className="mt-3 flex items-center justify-between gap-2">
         <a
           href={url}
@@ -538,12 +482,10 @@ function ShareSuccess({
 
 function ManageList({
   links,
-  analytics,
   pending,
   onRevoke,
 }: {
   links: ShareLinkSummary[] | null;
-  analytics: ShareLinkAnalyticsSummary[] | null;
   pending: boolean;
   onRevoke: (token: string) => void;
 }) {
@@ -567,170 +509,21 @@ function ManageList({
     );
   }
 
-  // Build a fast lookup: token → analytics row.
-  const statsByToken = new Map<string, ShareLinkAnalyticsSummary>();
-  for (const s of analytics ?? []) statsByToken.set(s.token, s);
-
-  // Active links power the workspace-total and most-clicked callout —
-  // expired/revoked links would skew the "what's pulling traffic"
-  // signal even though their lifetime visits are still real.
-  const activeLinks = links.filter((l) => {
-    if (l.revokedAt) return false;
-    if (l.expiresAt && new Date(l.expiresAt) < new Date()) return false;
-    return true;
-  });
-  const totalVisits = activeLinks.reduce(
-    (sum, l) => sum + (statsByToken.get(l.token)?.total ?? l.visits),
-    0,
-  );
-  const champion = pickMostClicked(activeLinks, statsByToken);
-
   return (
-    <div>
-      <WorkspaceTotal
-        total={totalVisits}
-        activeCount={activeLinks.length}
-      />
-      {champion ? <MostClickedCallout link={champion.link} visits={champion.visits} /> : null}
-      <ul className="mt-1.5 space-y-1.5">
-        {links.map((l) => (
-          <ShareLinkRow
-            key={l.token}
-            link={l}
-            stats={statsByToken.get(l.token) ?? null}
-            pending={pending}
-            onRevoke={onRevoke}
-          />
-        ))}
-      </ul>
-    </div>
+    <ul className="space-y-1.5">
+      {links.map((l) => (
+        <ShareLinkRow key={l.token} link={l} pending={pending} onRevoke={onRevoke} />
+      ))}
+    </ul>
   );
-}
-
-function WorkspaceTotal({
-  total,
-  activeCount,
-}: {
-  total: number;
-  activeCount: number;
-}) {
-  const visitWord = total === 1 ? "visit" : "visits";
-  const linkWord = activeCount === 1 ? "link" : "links";
-  return (
-    <div className="rounded-lg border border-line-soft bg-bg-sunken/30 px-3 py-2.5">
-      <div className="flex items-baseline gap-1.5">
-        <span
-          className="text-[22px] font-semibold leading-none tracking-tight"
-          style={{ color: "var(--brand)" }}
-        >
-          {total}
-        </span>
-        <span className="text-[11.5px] text-ink-soft">
-          {visitWord} across {activeCount} active {linkWord}.
-        </span>
-      </div>
-      <div className="mt-1 text-[10.5px] text-ink-quiet">
-        {total === 0
-          ? "Nothing to see yet, your links are still warming up."
-          : "Tracked since you minted the first link."}
-      </div>
-    </div>
-  );
-}
-
-function MostClickedCallout({
-  link,
-  visits,
-}: {
-  link: ShareLinkSummary;
-  visits: number;
-}) {
-  const name = link.label ?? `${link.view} · ${link.mode}`;
-  return (
-    <div
-      className="mt-2 flex items-center gap-2 rounded-lg border px-2.5 py-1.5"
-      style={{
-        borderColor: "color-mix(in srgb, var(--brand) 22%, transparent)",
-        background:
-          "color-mix(in srgb, var(--brand) 6%, white)",
-      }}
-    >
-      <span
-        className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full"
-        style={{
-          background:
-            "linear-gradient(135deg, var(--brand) 0%, var(--brand-hi) 100%)",
-        }}
-      >
-        <svg
-          width="10"
-          height="10"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="white"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M12 2l2.39 7.36H22l-6.18 4.49L18.21 22 12 17.27 5.79 22l2.39-8.15L2 9.36h7.61z" />
-        </svg>
-      </span>
-      <span className="flex-1 text-[11.5px] leading-tight text-ink-soft">
-        <span className="font-medium text-ink">{name}</span> drew the most eyes:{" "}
-        <span className="font-medium" style={{ color: "var(--brand)" }}>
-          {visits} {visits === 1 ? "visit" : "visits"}
-        </span>
-        .
-      </span>
-    </div>
-  );
-}
-
-/**
- * "Most clicked" only fires when ≥3 links exist and one link's
- * total is more than 2× the median, otherwise the call-out is
- * just noise (tiny sample, no real outlier).
- */
-function pickMostClicked(
-  links: ShareLinkSummary[],
-  stats: Map<string, ShareLinkAnalyticsSummary>,
-): { link: ShareLinkSummary; visits: number } | null {
-  if (links.length < 3) return null;
-  const totals = links.map(
-    (l) => stats.get(l.token)?.total ?? l.visits,
-  );
-  if (totals.every((n) => n === 0)) return null;
-  const median = computeMedian(totals);
-  if (median <= 0) {
-    // Median is zero, fall back to "any link with > 0 visits" so
-    // the very first hit on a fresh workspace is still surfaced.
-    const idx = totals.indexOf(Math.max(...totals));
-    if (totals[idx] < 2) return null;
-    return { link: links[idx], visits: totals[idx] };
-  }
-  const max = Math.max(...totals);
-  if (max <= median * 2) return null;
-  const idx = totals.indexOf(max);
-  return { link: links[idx], visits: max };
-}
-
-function computeMedian(values: number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  if (sorted.length % 2 === 0) {
-    return (sorted[mid - 1] + sorted[mid]) / 2;
-  }
-  return sorted[mid];
 }
 
 function ShareLinkRow({
   link,
-  stats,
   pending,
   onRevoke,
 }: {
   link: ShareLinkSummary;
-  stats: ShareLinkAnalyticsSummary | null;
   pending: boolean;
   onRevoke: (token: string) => void;
 }) {
@@ -751,9 +544,6 @@ function ShareLinkRow({
         day: "numeric",
       })
     : "never";
-  const visits = stats?.total ?? link.visits;
-  const lastVisitedAt = stats?.lastVisitedAt ?? null;
-  const sparkValues = stats?.last7 ?? [0, 0, 0, 0, 0, 0, 0];
 
   return (
     <li className="rounded-md border border-line-soft bg-white px-2.5 py-2">
@@ -763,9 +553,8 @@ function ShareLinkRow({
           style={{ background: dotColor }}
         />
         <span className="flex-1 truncate text-[12.5px] text-ink">
-          {link.label ?? `${link.view} · ${link.mode}`}
+          {link.label ?? `Shared ${link.view}`}
         </span>
-        <VisitBars values={sparkValues} />
         {status === "active" ? (
           <RevokeButton
             token={link.token}
@@ -781,73 +570,9 @@ function ShareLinkRow({
       <div className="mt-1 flex items-center gap-2 text-[10.5px] text-ink-quiet">
         <span>{link.view}</span>
         <span>·</span>
-        <span>{link.mode}</span>
-        {visits === 0 && status === "active" ? (
-          <>
-            <span>·</span>
-            <span>0 visits · waiting on its first guest</span>
-          </>
-        ) : (
-          <>
-            <span>·</span>
-            <span>
-              {visits} {visits === 1 ? "visit" : "visits"}
-            </span>
-            {lastVisitedAt ? (
-              <>
-                <span>·</span>
-                <span>last {formatRelative(lastVisitedAt)}</span>
-              </>
-            ) : null}
-            <span>·</span>
-            <span>
-              {link.expiresAt ? `expires ${expiryLabel}` : "no expiry"}
-            </span>
-          </>
-        )}
+        <span>{link.expiresAt ? `${status === "expired" ? "expired" : "expires"} ${expiryLabel}` : "no expiry"}</span>
       </div>
     </li>
-  );
-}
-
-/**
- * 60×16 inline bar sparkline. The shared `Sparkline` primitive draws
- * an area chart, which reads as "trend", we want "per-day count" so
- * a row of bars is more honest. Empty buckets render as a faint
- * baseline tick so the strip doesn't disappear on a fresh link.
- */
-function VisitBars({ values }: { values: number[] }) {
-  const width = 60;
-  const height = 16;
-  const max = Math.max(...values, 1);
-  const slot = width / values.length;
-  const barWidth = Math.max(slot - 1.5, 1.5);
-  return (
-    <svg
-      width={width}
-      height={height}
-      className="flex-shrink-0"
-      aria-hidden="true"
-    >
-      {values.map((v, i) => {
-        const x = i * slot + (slot - barWidth) / 2;
-        const h = v === 0 ? 1.2 : Math.max(2, (v / max) * (height - 2));
-        const y = height - h;
-        const empty = v === 0;
-        return (
-          <rect
-            key={i}
-            x={x}
-            y={y}
-            width={barWidth}
-            height={h}
-            rx={0.8}
-            fill={empty ? "var(--line)" : "var(--brand)"}
-            opacity={empty ? 0.6 : 0.85 - (values.length - 1 - i) * 0.04}
-          />
-        );
-      })}
-    </svg>
   );
 }
 
@@ -918,28 +643,4 @@ function RevokeButton({
       {armed ? "Confirm revoke?" : "Revoke"}
     </button>
   );
-}
-
-/**
- * Compact "3h ago" / "12m ago" / "2d ago" formatter. Falls back to a
- * short date when the visit is older than a week, at that point the
- * sparkline already dropped its bar so the stamp's job is just to
- * say "stale".
- */
-function formatRelative(iso: string): string {
-  const then = new Date(iso).getTime();
-  const diffMs = Date.now() - then;
-  if (diffMs < 0) return "just now";
-  const sec = Math.floor(diffMs / 1000);
-  if (sec < 60) return "just now";
-  const min = Math.floor(sec / 60);
-  if (min < 60) return `${min}m ago`;
-  const hr = Math.floor(min / 60);
-  if (hr < 24) return `${hr}h ago`;
-  const day = Math.floor(hr / 24);
-  if (day < 7) return `${day}d ago`;
-  return new Date(iso).toLocaleDateString(APP_LOCALE, {
-    month: "short",
-    day: "numeric",
-  });
 }

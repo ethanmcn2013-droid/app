@@ -514,6 +514,24 @@ test("member-cap refusal leaves the invite and project preference untouched", as
   await assertNoAcceptance();
 });
 
+test("the page and the button give the reason in words, and a fault keeps its own text back", async () => {
+  const { acceptInvite } = await import("./actions/membership");
+  await client.execute("CREATE TRIGGER reject_invite_audit BEFORE INSERT ON workspace_events BEGIN SELECT RAISE(ABORT, 'synthetic'); END");
+  await assert.rejects(acceptInvite("invite-b"), /Failed query/, "a fault still throws, so it is reported");
+  await client.execute("DROP TRIGGER reject_invite_audit");
+  await client.execute("UPDATE workspaces SET archived_at = unixepoch() WHERE id = 'project-b'");
+  const closed = await acceptInvite("invite-b");
+  assert.ok(!closed.ok);
+  assert.match(closed.message, /archived/);
+  await client.execute("UPDATE workspaces SET archived_at = NULL WHERE id = 'project-b'");
+  await client.executeMultiple(`INSERT INTO users (id, color, initials) VALUES ('m2', '#111', 'M2'), ('m3', '#111', 'M3'), ('m4', '#111', 'M4');
+    INSERT INTO workspace_members (workspace_id, user_id, role) VALUES ('project-b', 'm2', 'member'), ('project-b', 'm3', 'member'), ('project-b', 'm4', 'member');`);
+  const full = await acceptInvite("invite-b");
+  assert.ok(!full.ok);
+  assert.match(full.message, /three editing guests/);
+  await assertNoAcceptance();
+});
+
 test("a missing project cannot consume its orphaned invite", async () => {
   // Deliberately retain an orphan to prove the action's own project check,
   // rather than passing only because the database cascaded the invite away.

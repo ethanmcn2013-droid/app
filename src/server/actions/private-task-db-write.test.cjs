@@ -114,31 +114,18 @@ test('explicit create and stored-Project completion do not read ambient selectio
   } finally { f.close(); }
 });
 
-test('failed share visit INSERT logs no private user-agent while retaining the visit counter', async () => {
-  // The fixture uses the production helper's equivalent Drizzle INSERT and
-  // 60-character hint limit; the Server Action itself is loaded from source.
+test('a share link is made for the Project named, never the ambient one, and refused without a name or membership', async () => {
   const f=await usageFixture({seedClaim:false});
-  const privateAgent='PRIVATE_SHARE_USER_AGENT_SYNTHETIC';
-  const originalWarn=console.warn;
-  const warnings=[];
   try {
-    await f.db.insert(f.schema.shareLinks).values({
-      token:'sl_fixture_share',workspaceId:'a',view:'board',mode:'view',
-    });
-    await f.client.execute("CREATE TRIGGER fail_private_share_visit BEFORE INSERT ON share_link_visits BEGIN SELECT RAISE(ABORT,'synthetic write failure'); END");
-    await assert.rejects(
-      () => f.load('src/server/db/queries.ts').recordShareLinkVisit('sl_fixture_share',privateAgent),
-      error => error.message.includes(privateAgent),
-    );
-    console.warn=(...args)=>{warnings.push(args);};
-    await f.load('src/server/actions/share.ts').bumpShareLinkVisitAction('sl_fixture_share',privateAgent);
-    const link=(await f.db.select().from(f.schema.shareLinks).where(eq(f.schema.shareLinks.token,'sl_fixture_share')))[0];
-    assert.equal(link.visits,1);
-    assert.equal(Number((await f.client.execute('SELECT count(*) AS n FROM share_link_visits')).rows[0].n),0);
-    assert.deepEqual(warnings,[['share: visit-log insert failed']]);
-    assert.equal(JSON.stringify(warnings).includes(privateAgent),false);
-  } finally {
-    console.warn=originalWarn;
-    f.close();
-  }
+    await f.db.insert(f.schema.workspaces).values([{id:'mine-too',slug:'mine-too',name:'Mine too'},{id:'theirs',slug:'theirs',name:'Theirs'}]);
+    await f.db.insert(f.schema.workspaceMembers).values({workspaceId:'mine-too',userId:f.state.actor,role:'owner'});
+    f.state.ambient='mine-too';
+    const share=f.load('src/server/actions/share.ts');
+    assert.equal((await share.createShareLinkAction({projectId:'a',view:'board',expiresInDays:7})).ok,true);
+    for (const projectId of [null,'theirs']) assert.equal((await share.createShareLinkAction({projectId,view:'board'})).ok,false);
+    assert.deepEqual((await f.db.select().from(f.schema.shareLinks)).map(row=>row.workspaceId),['a']);
+    assert.equal((await share.listShareLinksAction('a')).length,1);
+    assert.deepEqual(await share.listShareLinksAction('mine-too'),[]);
+    assert.equal(await share.listShareLinksAction(null),null);
+  } finally { f.close(); }
 });

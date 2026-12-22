@@ -5,7 +5,8 @@ import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { useToast } from "@/components/primitives/toast";
 import { Dialog } from "@/components/primitives/dialog";
 import { clearAllTasksAction, seedDomainAction } from "@/server/actions/seed";
-import { deleteWorkspaceAction } from "@/server/actions/settings";
+import { deleteWorkspace } from "@/server/actions/membership";
+import { ACTION_FAULT } from "@/lib/action-refusal";
 import { SectionHeader } from "../settings-app";
 import { DialogBody, OptionCard, SettingsGroup, SettingsRow, cx, ui } from "../settings-ui";
 import { projectRecoveryPath } from "@/lib/projects/recovery";
@@ -116,22 +117,26 @@ export function DangerSection({
     });
   }
 
-  function deleteWorkspace() {
+  function confirmDelete() {
     if (confirmText !== workspaceName) return;
     setDeleteOpen(false);
     setConfirmText("");
     startTransition(async () => {
       try {
-        await deleteWorkspaceAction(projectId ?? undefined);
+        const result = await deleteWorkspace(projectId ?? undefined);
+        if (!result.ok) {
+          toast("Couldn’t delete", { tone: "error", body: result.message });
+          return;
+        }
         toast(`${name} is deleted`, { tone: "success" });
         // Bounce to /app, the layout will re-resolve the active
         // workspace (or punt to /welcome for fresh users).
         router.push("/app/tasks");
         router.refresh();
-      } catch (e) {
+      } catch {
         toast("Couldn’t delete", {
           tone: "error",
-          body: (e as Error).message,
+          body: ACTION_FAULT,
         });
       }
     });
@@ -378,7 +383,7 @@ export function DangerSection({
               </button>
               <button
                 type="button"
-                onClick={deleteWorkspace}
+                onClick={confirmDelete}
                 disabled={pending || confirmText !== workspaceName}
                 className={ui.dangerSolid}
               >

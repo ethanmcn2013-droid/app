@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { and, eq, sql } from "drizzle-orm";
 import { fixture, checkout, sync, decision, ACTIVE, AFTER, deletion } from "../db/event-designation-test-fixture";
-import { attachments, entitlements, shareLinks, tasks, users, workspaceMembers, workspaces } from "../db/schema";
+import { attachments, entitlements, projectDriveOperations, shareLinks, tasks, users, workspaceMembers, workspaces } from "../db/schema";
 import { readTasksRecoveryWith, revokeRecoveryShareWith, revokeTaskShareByIdWith, unpublishProjectWith } from "./recovery";
 
 async function links(f: Awaited<ReturnType<typeof fixture>>, count = 25) {
@@ -152,5 +152,16 @@ test("account identity is stored Clerk mapping, not an assumed equivalence with 
     assert.equal((await readTasksRecoveryWith(f.local.db, "buyer", "project-a")).kind, "ready");
     assert.deepEqual(await readTasksRecoveryWith(f.local.db, "clerk-buyer", "project-a"), { kind: "unavailable" });
     assert.equal((await f.local.db.select({ count: sql<number>`count(*)` }).from(users).where(eq(users.id, "clerk-buyer")))[0].count, 0);
+  } finally { f.close(); }
+});
+
+test("a link can be switched off while the project is still being deleted", async () => {
+  const f = await fixture();
+  try {
+    await links(f, 1);
+    await f.local.db.insert(projectDriveOperations).values({ id: "deleting", workspaceId: "project-a", operationKind: "project_delete", status: "pending", dedupeKey: "a".repeat(64) });
+    assert.equal(await revokeTaskShareByIdWith(f.local.db, "outsider", "LEGACY_SECRET_000"), false);
+    assert.equal(await revokeTaskShareByIdWith(f.local.db, "member", "LEGACY_SECRET_000"), true);
+    assert.ok((await f.local.db.select().from(shareLinks).where(eq(shareLinks.token, "LEGACY_SECRET_000")))[0]!.revokedAt);
   } finally { f.close(); }
 });

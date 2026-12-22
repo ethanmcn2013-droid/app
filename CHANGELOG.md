@@ -1,5 +1,11 @@
 # Signal Tasks · the dispatch
 
+## 2026-12-22 · Sharing says what it does
+
+Share names the project on screen and makes the link for that one. Every link is read only, so the Comment and Edit choices are gone, with a pointer to inviting someone who should make changes. The visit counts are gone too. A link closes as soon as its project starts being deleted, and it can always be switched off. If a link can't be made or switched off, Share says so.
+
+An invite to a project that is full or archived says so before anyone signs in. When a change to members is refused, or a project can't be deleted, Settings gives the reason in words. Copy on Share and on an invoice says Copied only once it has.
+
 ## 2026-12-22 · Guest replies, kept whole
 
 The guest list says who recorded each reply for everyone planning, not only the couple, and says "someone who has left" for a person no longer on the project. When two people in a household reply, each saves only what they changed. If both changed the same answer, the second person sees the newer one beside their own words and sends again.

@@ -20,7 +20,7 @@ import {
   updateSharedPageAction,
 } from "@/modules/timeline/server/actions/audience-timeline";
 import type { SharedPageDifference, SharedPageView } from "@/modules/timeline/server/shared-page";
-import { copyText } from "./copy-text";
+import { copyText } from "@/lib/copy-text";
 import { reviewShareState, SHARE_COPY, shareStatusOf, type ShareStatus } from "./share-model";
 
 /** What the page hands the sheet, all read on the server. */
