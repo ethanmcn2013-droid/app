@@ -28,7 +28,7 @@ import ts from "typescript";
 const root = process.cwd();
 const read = (relative) => readFileSync(path.join(root, relative), "utf8");
 
-const EXCLUDED = ["/p", "/s", "/share", "/embed", "/reply", "/invite", "/redeem"];
+const EXCLUDED = ["/p", "/s", "/share", "/embed", "/reply", "/invite", "/redeem", "/i"];
 
 test("the analytics boundary names exactly these routes", () => {
   const source = read("src/lib/public-analytics-boundary.ts");
@@ -131,6 +131,7 @@ test("the tag stays off every page whose address is, or carries, a secret", () =
 
 test("a page load that has shown a secret stays without the tag as it moves on", () => {
   assert.equal(pageLoad("/invite/secret").move("/").hasTag(), false);
+  assert.equal(pageLoad("/i/secret").move("/app/home").hasTag(), false);
   assert.equal(pageLoad(`/sign-in?redirect_url=${INVITE}`).move("/app/tasks").hasTag(), false);
 });
 
@@ -143,6 +144,26 @@ test("the home page, Pricing and ordinary sign-ins keep the tag", () => {
     assert.equal(pageLoad(address).hasTag(), true, `browser: ${address}`);
   }
   assert.equal(pageLoad("/share/secret").move("/sign-in").hasTag(), true);
+});
+
+/**
+ * The board links into the app, where the tag runs, and a page opened in a new
+ * tab is told where it was opened from. Read from the config as it runs: the
+ * site-wide rule comes first, and the last one to set a header wins.
+ */
+test("a page opened from a shared board isn't told the board's address", async () => {
+  const { outputText } = ts.transpileModule(read("next.config.ts"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  });
+  const exports = {};
+  new Function("require", "exports", outputText)(() => ({}), exports);
+  const policies = (await exports.default.headers())
+    .filter(({ source }) => source === "/((?!embed/).*)" || source === "/share/:path*")
+    .flatMap(({ headers }) => headers)
+    .filter(({ key }) => key === "Referrer-Policy")
+    .map(({ value }) => value);
+  // The policies that never give a page's path away, not even on the same site.
+  assert.ok(["strict-origin", "origin", "no-referrer"].includes(policies.at(-1)), policies.at(-1));
 });
 
 test("no excluded route tree renders the tag itself", () => {
