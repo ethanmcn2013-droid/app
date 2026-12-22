@@ -181,6 +181,26 @@ test("a traced request keeps its timings and loses a secret in its address", () 
   );
 });
 
+test("a secret in the page's address is removed wherever else it travels", () => {
+  const secret = "Raw-Secret_2468";
+  const page = ["", { children: ["reply", { children: [["token", secret, "d", null], {}] }] }];
+  const scrubbed = scrubEvent({
+    message: `No reply for ${secret.toUpperCase()}`,
+    request: {
+      url: `https://tasks.test/reply/${secret}`,
+      headers: {
+        "next-router-state-tree": encodeURIComponent(JSON.stringify(page)),
+        "x-now-route-matches": `1=${secret}&nxtPtoken=${secret}`,
+      },
+    },
+    contexts: { trace: { trace_id: "trace-1", span_id: "span-1", data: { "http.target": `/reply/${secret}?nxtPtoken=${secret}` } } },
+    extra: { [secret]: "a field named after it", safe: "keep" },
+  } as unknown as ErrorEvent, {} as EventHint)!;
+  assert.doesNotMatch(JSON.stringify(scrubbed), new RegExp(secret, "i"));
+  assert.match(scrubbed.message ?? "", /^No reply for /);
+  assert.deepEqual(scrubbed.extra, { safe: "keep" });
+});
+
 test("Drive resumable capabilities are removed from fields, text, and breadcrumbs", () => {
   const uploadId = "opaque-upload-capability-123";
   const sessionUrl =

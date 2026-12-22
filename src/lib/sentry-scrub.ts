@@ -8,6 +8,7 @@ import type { Event, EventHint } from "@sentry/nextjs";
  *   - request.headers → sensitive auth/session headers redacted
  *   - breadcrumbs to clerk/stripe/svix/webhooks endpoints → dropped
  *   - failed database queries → the query stays, its values are dropped
+ *   - the secret in a page's address → removed wherever else it turns up
  *
  * Pairs with `sendDefaultPii: false` on the init, together they keep
  * IP, cookies, and Clerk session tokens out of Sentry payloads.
@@ -119,8 +120,9 @@ function scrubUnknown(
   value: unknown,
   depth: number,
   seen: WeakSet<object>,
+  clean: (text: string) => string,
 ): unknown {
-  if (typeof value === "string") return redactSensitiveText(value);
+  if (typeof value === "string") return clean(value);
   if (
     value === null ||
     typeof value === "number" ||
@@ -140,7 +142,7 @@ function scrubUnknown(
   seen.add(value);
 
   if (Array.isArray(value)) {
-    return value.map((item) => scrubUnknown(item, depth + 1, seen));
+    return value.map((item) => scrubUnknown(item, depth + 1, seen, clean));
   }
 
   // Sentry events are JSON records. Fail closed on browser/provider class
@@ -164,12 +166,13 @@ function scrubUnknown(
   }
 
   for (const key of keys) {
-    if (isSensitiveFieldName(key) || redactSensitiveText(key) !== key) continue;
+    if (isSensitiveFieldName(key) || clean(key) !== key) continue;
     try {
       result[key] = scrubUnknown(
         (value as Record<string, unknown>)[key],
         depth + 1,
         seen,
+        clean,
       );
     } catch {
       // Provider errors occasionally expose accessor-backed response fields.
@@ -178,6 +181,26 @@ function scrubUnknown(
     }
   }
   return result;
+}
+
+/**
+ * The secret in a page's address also travels without the address. Next sends
+ * it in a header with every button press, and a host can add it to the query.
+ * So the event's own addresses say what the secret is, and it goes wherever it
+ * turns up. Eight characters is the shortest link still accepted.
+ */
+const ADDRESS_SECRET =
+  /(?:\/|%(?:25)*2F)(?:s|share|reply|invite|redeem|i)(?:\/|%(?:25)*2F)([\w-]{8,})/gi;
+
+function cleanerFor(event: Event): (text: string) => string {
+  const secrets = new Set<string>();
+  scrubUnknown(event, 0, new WeakSet<object>(), (text) => {
+    for (const [, secret] of text.matchAll(ADDRESS_SECRET)) secrets.add(secret);
+    return text;
+  });
+  if (secrets.size === 0) return redactSensitiveText;
+  const anySecret = new RegExp([...secrets].join("|"), "gi");
+  return (text) => redactSensitiveText(text).replace(anySecret, "[redacted]");
 }
 
 function isSensitiveBreadcrumbUrl(url: string): boolean {
@@ -230,5 +253,5 @@ export function scrubEvent<T extends Event>(
   // including arrays and the nested config/response/cause shape of provider
   // SDK errors. Returning copies also replaces cycles with a safe marker so
   // Sentry's serializer cannot bypass this boundary by failing on one.
-  return scrubUnknown(prepared, 0, new WeakSet<object>()) as T;
+  return scrubUnknown(prepared, 0, new WeakSet<object>(), cleanerFor(event)) as T;
 }
