@@ -135,7 +135,11 @@ const audienceArtifactHeaders = [
  * D-033 ratified R-032 option A: `/p`, `/s`, `/share` and `/embed` are excluded
  * from GA4 entirely and unconditionally. `/s` already receives
  * `audienceArtifactHeaders`, whose enforced CSP names no third-party host at
- * all. These headers cover the other three.
+ * all. These headers cover the other three, and a guest's `/reply` page.
+ *
+ * `/invite` and `/redeem` are on the shared list but not here. Accepting either
+ * opens the app without a page load, so this policy would follow it in and
+ * block uploads, whose hosts it leaves out.
  *
  * This is the third of three layers. The first is `isAnalyticsExcludedPath` in
  * src/lib/public-analytics-boundary.ts; the second is `<GoogleTag>` calling it
@@ -397,6 +401,10 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/share/:path*",
+        headers: publicSurfaceAnalyticsHeaders,
+      },
+      {
+        source: "/reply/:path*",
         headers: publicSurfaceAnalyticsHeaders,
       },
     ];

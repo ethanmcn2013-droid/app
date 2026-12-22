@@ -5,8 +5,8 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { join, dirname } from "node:path";
+import { readFileSync, readdirSync } from "node:fs";
+import { basename, join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const serverDir = dirname(fileURLToPath(import.meta.url));
@@ -36,17 +36,6 @@ const boardPage = readFileSync(
 const routeAuthz = readFileSync(join(serverDir, "projects", "route-authz.ts"), "utf8");
 const importPage = readFileSync(
   join(serverDir, "..", "app", "app", "import", "page.tsx"),
-  "utf8",
-);
-const shareCardImage = readFileSync(
-  join(
-    serverDir,
-    "..",
-    "app",
-    "share-card",
-    "[workspaceId]",
-    "opengraph-image.tsx",
-  ),
   "utf8",
 );
 const commentActions = readFileSync(
@@ -356,6 +345,13 @@ test("public routes use the explicit allowlisted projection", () => {
     "await db",
   );
   assertDemoGuardBefore(queries, "getWorkspaceName", "await db");
+});
+
+test("the share-card picture stays removed", () => {
+  // It drew any workspace's name for whoever held its id, signed in or not,
+  // published or not. /p/[slug] is the picture for a board someone published.
+  const appEntries = readdirSync(join(serverDir, "..", "app"), { recursive: true });
+  assert.deepEqual(appEntries.filter((entry) => basename(entry) === "share-card"), []);
 });
 
 test("demo and review actions exit before tenant, database, or disk access", () => {
@@ -699,17 +695,6 @@ test("demo and review actions exit before tenant, database, or disk access", () 
     );
   }
 
-  const shareCardBody = shareCardImage.slice(
-    shareCardImage.indexOf("export default async function ShareCardOG"),
-  );
-  const shareCardGuard = shareCardBody.indexOf("isDemoMode()");
-  const shareCardRead = shareCardBody.indexOf("await db");
-  assert.ok(shareCardGuard >= 0, "share card must explicitly guard demo/review mode");
-  assert.ok(shareCardRead >= 0, "share card must retain its production database read");
-  assert.ok(
-    shareCardGuard < shareCardRead,
-    "share card must resolve the demo fixture before database access",
-  );
   assert.match(
     settingsPage,
     /Review preview, settings are read-only\./,

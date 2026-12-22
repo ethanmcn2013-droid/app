@@ -3,8 +3,10 @@ import { after, test } from "node:test";
 import { eq } from "drizzle-orm";
 import { freshFileDb } from "../db/memory-test-db";
 import { users, weddingCosts, weddingGuests, weddingHouseholds, weddingSettings, workspaceMembers, workspaces } from "../db/schema";
+import { checkAttemptLimit } from "../../lib/ratelimit";
 import { generateShareSecret, hashShareToken } from "../share-token";
-import { mintReplyLinkWith, readReplyPageWith, submitReplyWith, turnOffReplyLinkWith, type ReplyLimiter } from "./reply";
+import { mintReplyLinkWith, readReplyPageWith, replyViewAllowed, submitReplyWith, turnOffReplyLinkWith, type ReplyLimiter } from "./reply";
+import { replyLimiter } from "./reply-limits";
 import { runWeddingWrite } from "./write-guard";
 
 /**
@@ -12,7 +14,7 @@ import { runWeddingWrite } from "./write-guard";
  * replaced link open nothing; a link changes only its own household; an id
  * from another household refuses the whole reply; the page holds no other
  * household's names and no money; sending twice is harmless; and the limiter
- * runs before any lookup.
+ * runs before any lookup and refuses only on a spent limit.
  *
  * Run with: node --import tsx --import ./src/test/register-server-only.mjs --test src/server/wedding/reply.contract.test.ts
  */
@@ -174,6 +176,42 @@ test("the limiter runs first, per address and per link", async () => {
   assert.equal(sent.ok ? null : sent.reason, "limit");
   assert.deepEqual(seen, ["send:ip", "send:link"]);
   assert.equal((await guestRow(db, "wg-a1")).rsvp, "awaiting");
+});
+
+test("a guest gets through while the counter is missing or down, and is refused only on a spent limit", async () => {
+  const { db, a } = await seeded();
+  const opens = () => replyViewAllowed(replyLimiter, "1.1.1.1");
+  const sends = (dietary: string) => submitReplyWith(db, replyLimiter, "1.1.1.1", a, { answers: [{ guestId: "wg-a1", rsvp: "attending", dietary }] });
+  const giftCode = () => checkAttemptLimit("redeem-user", "mara", 10, "10 m");
+
+  const env: Record<string, string | undefined> = process.env;
+  const names = ["NODE_ENV", "KV_REST_API_URL", "KV_REST_API_TOKEN", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"];
+  const before = names.map((name) => [name, env[name]] as const);
+  const realFetch = globalThis.fetch;
+  try {
+    for (const name of names) delete env[name];
+    env.NODE_ENV = "production";
+    assert.deepEqual(await giftCode(), { allowed: false, reason: "config-miss" }, "gift codes still refuse");
+    assert.equal(await opens(), true);
+    assert.deepEqual(await sends("No nuts"), { ok: true, changed: true });
+
+    env.KV_REST_API_URL = "https://redis.example.invalid";
+    env.KV_REST_API_TOKEN = "synthetic-token";
+    globalThis.fetch = async () => { throw new Error("synthetic outage"); };
+    assert.deepEqual(await giftCode(), { allowed: false, reason: "unavailable" }, "gift codes still refuse");
+    assert.equal(await opens(), true);
+    assert.deepEqual(await sends("No dairy"), { ok: true, changed: true });
+
+    globalThis.fetch = async () => Response.json([{ result: 1_000 }, { result: 0 }]);
+    assert.deepEqual(await giftCode(), { allowed: false, reason: "quota" });
+    assert.equal(await opens(), false);
+    const refused = await sends("No eggs");
+    assert.equal(refused.ok ? null : refused.reason, "limit");
+    assert.equal((await guestRow(db, "wg-a1")).dietary, "No dairy", "a refused reply changes nothing");
+  } finally {
+    globalThis.fetch = realFetch;
+    for (const [name, value] of before) if (value === undefined) delete env[name]; else env[name] = value;
+  }
 });
 
 test("meals are ignored while the couple hasn't turned them on, and an archived wedding closes its links", async () => {

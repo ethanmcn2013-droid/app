@@ -16,6 +16,8 @@ export async function register() {
 
   if (!process.env.SENTRY_DSN) return;
   const { scrubEvent } = await import("@/lib/sentry-scrub");
+  // `beforeSend` sees errors only. A traced request carries its address too,
+  // and on a reply link, an invite or a gift code the address is the secret.
   if (process.env.NEXT_RUNTIME === "nodejs") {
     const Sentry = await import("@sentry/nextjs");
     Sentry.init({
@@ -24,6 +26,7 @@ export async function register() {
       tracesSampleRate: 0.1,
       sendDefaultPii: false,
       beforeSend: scrubEvent,
+      beforeSendTransaction: scrubEvent,
     });
   }
   if (process.env.NEXT_RUNTIME === "edge") {
@@ -34,6 +37,7 @@ export async function register() {
       tracesSampleRate: 0.1,
       sendDefaultPii: false,
       beforeSend: scrubEvent,
+      beforeSendTransaction: scrubEvent,
     });
   }
 }

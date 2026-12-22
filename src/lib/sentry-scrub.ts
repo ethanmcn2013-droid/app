@@ -1,4 +1,4 @@
-import type { ErrorEvent, EventHint } from "@sentry/nextjs";
+import type { Event, EventHint } from "@sentry/nextjs";
 
 /**
  * Strip PII from a Sentry event before it leaves the browser/server.
@@ -69,10 +69,16 @@ export function redactSensitiveUrl(value: string): string {
     /\b(https?:\/\/)[^\s/:@]+:[^\s/@]+@/gi,
     "$1[redacted]@",
   );
-  const withoutBearerPaths = withoutUserInfo.replace(
-    /\/(s|share|invite|redeem|oauth)\/[^/?#]+/gi,
-    "/$1/[redacted]",
-  );
+  const withoutBearerPaths = withoutUserInfo
+    .replace(
+      /\/(s|share|reply|invite|redeem|oauth)\/[^/?#]+/gi,
+      "/$1/[redacted]",
+    )
+    // The same paths inside another address: sign-in's `redirect_url`.
+    .replace(
+      /(%(?:25)*2F)(s|share|reply|invite|redeem|oauth)\1[^%&#\s"'<>]+/gi,
+      "$1$2$1[redacted]",
+    );
   return withoutBearerPaths.replace(
     /([?&#](?:code|token|(?:access|refresh|id)_token|state|client_secret|authorization|password|credential|signature|upload_id)=)[^&#\s]*/gi,
     "$1[redacted]",
@@ -172,12 +178,12 @@ function isSensitiveBreadcrumbUrl(url: string): boolean {
   );
 }
 
-export function scrubEvent(
-  event: ErrorEvent,
+export function scrubEvent<T extends Event>(
+  event: T,
   _hint: EventHint,
-): ErrorEvent | null {
+): T | null {
   void _hint;
-  const prepared: ErrorEvent = { ...event };
+  const prepared: T = { ...event };
   if (event.user) {
     prepared.user = event.user.id ? { id: event.user.id } : undefined;
   }
@@ -216,5 +222,5 @@ export function scrubEvent(
   // including arrays and the nested config/response/cause shape of provider
   // SDK errors. Returning copies also replaces cycles with a safe marker so
   // Sentry's serializer cannot bypass this boundary by failing on one.
-  return scrubUnknown(prepared, 0, new WeakSet<object>()) as ErrorEvent;
+  return scrubUnknown(prepared, 0, new WeakSet<object>()) as T;
 }

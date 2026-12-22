@@ -10,7 +10,7 @@ function windowSeconds(window: Duration): number {
 export function clientIp(req: Request): string {
   return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
 }
-/** Best-effort AI/extraction budget. Degradation is logged, not silently hidden. */
+/** Best effort, for limits that guard cost or load (AI, the guest reply page): only a spent quota refuses. Degradation is logged, not silently hidden. */
 export async function allow(name: string, identifier: string, limit: number, window: Duration): Promise<boolean> {
   const result = await checkFixedWindow(`signal:rl:${name}:${identifier}`, limit, windowSeconds(window));
   return result.allowed || result.reason !== "quota";

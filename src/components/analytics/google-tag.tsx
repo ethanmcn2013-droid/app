@@ -1,9 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import Script from "next/script";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { isBareArtifactPath } from "@/lib/bare-artifact-path";
-import { isAnalyticsExcludedPath } from "@/lib/public-analytics-boundary";
+import {
+  carriesSecretAddress,
+  isAnalyticsExcludedPath,
+} from "@/lib/public-analytics-boundary";
 
 /**
  * Google Analytics 4 measurement ID for the Signal Studio web properties.
@@ -26,7 +30,17 @@ export const GA_MEASUREMENT_ID = "G-YHBS152PJK";
  */
 export function GoogleTag({ enabled }: { enabled: boolean }) {
   const pathname = usePathname() ?? "";
+  const query = useSearchParams().toString();
+  // Settled once per page load. The tag reports the address and the one before
+  // it, and once running it can't be taken back: Clerk goes from sign-in to an
+  // invite without a page load, and so does the Back button.
+  const [secretAddress] = useState(() =>
+    typeof window === "undefined"
+      ? carriesSecretAddress(`${pathname}?${query}`)
+      : carriesSecretAddress(window.location.href, document.referrer),
+  );
   if (isAnalyticsExcludedPath(pathname)) return null;
+  if (secretAddress) return null;
   if (!enabled || isBareArtifactPath(pathname)) return null;
   return (
     <>
