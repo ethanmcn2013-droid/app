@@ -8,9 +8,9 @@ import type { ComponentProps } from "react";
  * without a load, so that policy would follow the visitor into the app and
  * refuse their uploads until they reload.
  *
- * A page load also tells the next page where the visitor came from. A shared
- * page's address is its key, and Google's tag on the next page would report it,
- * so this link never sends it.
+ * A page load also tells the next page where the visitor came from, and Google's
+ * tag there would report it. A public page's address can be its key, so this
+ * link says nothing.
  */
 export function PageLoadLink(props: ComponentProps<"a">) {
   return <a {...props} referrerPolicy="no-referrer" />;
