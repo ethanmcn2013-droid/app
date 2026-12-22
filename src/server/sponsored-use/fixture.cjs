@@ -88,8 +88,7 @@ async function usageFixture(options = {}) {
     if (file === "src/server/db/seed.ts") return { LEGACY_WORKSPACE_ID: "legacy" };
     if (file === "src/server/events.ts") return { emitTasksChanged: () => {} };
     if (file === "src/server/demo/tasks-demo.ts") return { demoTasks: () => [] };
-    if (file === "src/server/milestones.ts" && !options.actualMilestones) return { maybeAwardCompletionMilestone: async () => {} };
-    if (file.startsWith("src/server/attachments/")) return {};
+    if (file.startsWith("src/server/attachments/") && !options.actualAttachments) return {};
     if (cache.has(file)) return cache.get(file).exports;
     const mod = { exports: {} }; cache.set(file, mod);
     if (file.endsWith(".json")) { mod.exports = JSON.parse(fs.readFileSync(root + "/" + file)); return mod.exports; }

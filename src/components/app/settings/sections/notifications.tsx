@@ -34,7 +34,7 @@ const TOGGLES: Array<{
     key: "nudges",
     title: "Nudge notifications",
     description:
-      "A teammate sent a reminder about a task assigned to you. In the app and by email.",
+      "A teammate sent a reminder about a task assigned to you. Sent by email.",
     defaultsOn: true,
   },
 ];

@@ -1,5 +1,5 @@
 /**
- * A signed-out visitor may resume only a known, local App page. This is a
+ * A signed-out visitor may resume only a known, local App or print page. This is a
  * navigation hint, never authorization; the destination still proves Clerk
  * identity, Project membership, and access to any selected Task.
  */
@@ -12,6 +12,10 @@ const STATIC_APP_PATHS = new Set([
   "/app/archived", "/app/timeline",
   "/app/settings", "/app/import",
 ]);
+/** What a project's Print and Download PDF open. */
+const PRINT_PATHS = new Set([
+  "/print/board", "/print/list", "/print/timeline", "/print/calendar", "/print/summary",
+]);
 const FLOOR_PATHS = new Set([
   "/app/tasks", "/app/tasks/list", "/app/tasks/timeline", "/app/tasks/calendar",
 ]);
@@ -21,7 +25,7 @@ const TIMELINE_PATH = /^\/app\/timeline\/[A-Za-z0-9][A-Za-z0-9_-]{0,127}(?:\/pre
 const AUDIENCE_PATH = /^\/app\/timeline\/audience\/[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 
 function knownPath(pathname: string): boolean {
-  return STATIC_APP_PATHS.has(pathname) || TASK_PATH.test(pathname) ||
+  return STATIC_APP_PATHS.has(pathname) || PRINT_PATHS.has(pathname) || TASK_PATH.test(pathname) ||
     TIMELINE_PATH.test(pathname) || AUDIENCE_PATH.test(pathname);
 }
 
@@ -35,7 +39,7 @@ function allowedQuery(pathname: string, key: string, value: string): boolean {
 
 export function appAuthReturnPath(value: unknown): string | null {
   if (typeof value !== "string" || value.length === 0 || value.length > 1024) return null;
-  if (!value.startsWith("/app") || value.startsWith("//") || /[\\#\u0000-\u001f\u007f]/.test(value)) return null;
+  if (!/^\/(?:app|print)/.test(value) || /[\\#\u0000-\u001f\u007f]/.test(value)) return null;
   const question = value.indexOf("?");
   const pathname = question === -1 ? value : value.slice(0, question);
   const rawQuery = question === -1 ? "" : value.slice(question + 1);

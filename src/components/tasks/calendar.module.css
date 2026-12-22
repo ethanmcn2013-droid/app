@@ -98,10 +98,6 @@
   outline-offset: 1px;
 }
 
-.subscribe {
-  flex: none;
-}
-
 /* Shows or hides the "To plan" tray to the right of the grid. */
 .trayToggle {
   display: inline-flex;
@@ -1157,10 +1153,6 @@
   .mode {
     flex: 1;
     height: 40px;
-  }
-  /* Subscribe lives in the page's ⋯ menu on a phone. */
-  .subscribe {
-    display: none;
   }
   .day {
     min-height: 72px;

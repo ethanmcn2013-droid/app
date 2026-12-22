@@ -33,7 +33,6 @@ import type { CalendarPayment } from "@/lib/wedding/calendar-payments";
 import { useLabStore } from "@/components/hybrid/store";
 import { useCalendarFrame } from "@/components/app/room/room-brief-context";
 import { useActiveWorkspace } from "@/lib/domain-context";
-import { useToast } from "@/components/primitives/toast";
 import { addDays, compareDates, differenceInDays, eachDate, scheduleIncludes, scheduleStart, startOfWeek } from "@/components/hybrid/dates";
 import { activeUnscheduledTasks, weekdayIndex } from "@/components/hybrid/planning";
 import type { NewTaskDefaults } from "@/components/app/add-task/add-task-context";
@@ -337,7 +336,6 @@ export function CalendarView({ onCompose }: { onCompose: (extra: Partial<NewTask
             <span className={styles.trayCount}>{toPlan}</span>
           </button>
         ) : null}
-        <SubscribeButton />
       </div>
 
       <div className={styles.body}>
@@ -817,28 +815,5 @@ function AgendaRow({ task, onOpen }: { task: LabTask; onOpen: (id: string) => vo
       </span>
       <span className={styles.agendaStatus}>{column?.name}</span>
     </button>
-  );
-}
-
-function SubscribeButton() {
-  const workspace = useActiveWorkspace();
-  const { toast } = useToast();
-  if (!workspace) return null;
-  return (
-    <Button
-      variant="ghost"
-      size="sm"
-      icon={<TIcon.link />}
-      className={styles.subscribe}
-      onClick={() => {
-        const url = `${window.location.origin.replace(/^https?/, "webcal")}/api/calendar/${workspace.id}`;
-        void navigator.clipboard.writeText(url).then(
-          () => toast("Calendar link copied", { tone: "success", body: "Paste it where your calendar app asks to add a subscription." }),
-          () => toast("Couldn't copy", { tone: "error" }),
-        );
-      }}
-    >
-      Subscribe
-    </Button>
   );
 }

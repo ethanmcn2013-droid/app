@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import * as Sentry from "@sentry/nextjs";
 import { GLYPH, MARK } from "@/lib/invoices/document";
 import { D, esc, eur, monthOf, owes, pdfName, words, type Invoice } from "@/lib/invoices/model";
 import { notSentAction, sentTransferAction } from "@/app/i/[token]/actions";
@@ -37,6 +38,7 @@ export function HostedInvoice({ invoice: inv, demo, landed, openFull }: { invoic
   const [xfer, setXfer] = useState(false);
   const [full, setFull] = useState(openFull);
   const [pending, start] = useTransition();
+  const [unsent, setUnsent] = useState(false);
   const head = useRef<HTMLHeadingElement>(null);
   const fullRef = useRef<HTMLDivElement>(null);
   const base = `/i/${encodeURIComponent(inv.token)}`;
@@ -54,10 +56,22 @@ export function HostedInvoice({ invoice: inv, demo, landed, openFull }: { invoic
     : `${w.docName} ${inv.number} for ${who}.`;
 
   const goMoment = (m: "transfer" | "due") => start(async () => {
-    const res = m === "transfer" ? await sentTransferAction(inv.token) : await notSentAction(inv.token);
+    setUnsent(false);
+    let res;
+    try {
+      res = m === "transfer" ? await sentTransferAction(inv.token) : await notSentAction(inv.token);
+    } catch (error) {
+      // A dropped connection must not take the invoice off the screen.
+      Sentry.captureException(error);
+      setUnsent(true);
+      return;
+    }
     if (res.demo) router.push(`${base}?moment=${m}${m === "transfer" ? "&landed=1" : ""}`);
     else router.refresh();
   });
+
+  // Always on the page, so a screen reader hears the words arrive.
+  const notice = <p className="h-small h-unsent" role="status">{unsent ? "We did not get that. Check your connection, then try again." : ""}</p>;
 
   let panel: React.ReactNode;
   if (w.tr && inv.transfer) {
@@ -71,6 +85,7 @@ export function HostedInvoice({ invoice: inv, demo, landed, openFull }: { invoic
         </ol>
         <p className="h-small">No reminders while it is on its way.</p>
         <button className="tl" type="button" disabled={pending} onClick={() => goMoment("due")}>Not sent yet? See ways to pay</button>
+        {notice}
       </aside>
     );
   } else if (!inv.paid) {
@@ -88,6 +103,7 @@ export function HostedInvoice({ invoice: inv, demo, landed, openFull }: { invoic
           </dl>
           <p className="h-small">Use <span className="nw">{inv.number}</span> as the reference.</p>
           <button className="tl" type="button" disabled={pending} onClick={() => goMoment("transfer")}>I have sent a bank transfer</button>
+          {notice}
         </div>
       </aside>
     );

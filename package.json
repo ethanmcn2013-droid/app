@@ -30,7 +30,7 @@
     "timeline:db:backfill": "node scripts/db/timeline-backfill-bindings.mjs",
     "db:check": "drizzle-kit check",
     "db:contract": "node scripts/check-migration-contract.mjs && node --test scripts/db/migration-ledger.test.mjs scripts/db/timeline-migrate.test.mjs scripts/db/timeline-inventory.test.mjs scripts/db/timeline-binding-classification.test.mjs scripts/db/timeline-backfill-bindings.test.mjs scripts/db/notes-signal-migrate.test.mjs scripts/db/schema-enumeration.test.mjs scripts/db/adoption-fingerprint-replay.test.mjs scripts/db/ping-receipts-migration.test.mjs scripts/db/project-drive-subfolders-migration.test.mjs",
-    "db:seed": "tsx --tsconfig ./tsconfig.json src/server/db/seed.ts",
+    "db:seed": "tsx --tsconfig ./tsconfig.json --import ./src/test/register-server-only.mjs src/server/db/seed.ts",
     "db:backup": "node scripts/db/backup.mjs",
     "db:backup:all": "node scripts/db/backup-all.mjs --verify",
     "db:restore-verify": "node scripts/db/restore-verify.mjs",

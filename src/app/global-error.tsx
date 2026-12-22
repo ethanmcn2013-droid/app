@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import * as Sentry from "@sentry/nextjs";
 import { CrashDeadEnd } from "@/components/system/crash-dead-end";
+import { errorReference } from "@/lib/error-reference";
 
 /**
  * The last boundary: the root layout itself failed, so this page brings its
@@ -11,7 +11,7 @@ import { CrashDeadEnd } from "@/components/system/crash-dead-end";
  */
 export default function GlobalError({ error }: { error: unknown; retry: () => void }) {
   // Reported once, as the boundary mounts; the reference is what support can look up.
-  const [eventId] = useState(() => Sentry.captureException(error));
+  const [eventId] = useState(() => errorReference(error));
   const digest = (error instanceof Error ? (error as Error & { digest?: string }).digest : undefined)
     ?? (eventId ? eventId.slice(0, 8).toUpperCase() : undefined);
 

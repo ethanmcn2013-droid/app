@@ -130,20 +130,28 @@ export function FinishedBar({
     };
   }, [shown]);
 
-  if (!shown) return null;
   return (
-    <div ref={ref} className={styles.bar} role="region" aria-label="Every task is complete" data-finished-bar="">
-      <p className={styles.words} aria-live="polite">
-        <strong>You’ve done it.</strong> <span>Every task in this project is complete.</span>
+    <>
+      {/* A screen reader reads out a change to a status it already knows, not one that arrives
+          with its words in it. So this is here before the bar is, and empty until then. */}
+      <p className="sr-only" role="status" data-finished-status="">
+        {shown ? "You’ve done it. Every task in this project is complete." : ""}
       </p>
-      {error ? <p className={styles.error} role="alert">{error}</p> : null}
-      {canComplete ? (
-        <Button onClick={onComplete} disabled={pending} data-act="complete-project">
-          {pending ? "Completing…" : "Complete project"}
-        </Button>
-      ) : surface.canManage ? null : (
-        <p className={styles.note}>An owner can complete the project.</p>
-      )}
-    </div>
+      {shown ? (
+        <div ref={ref} className={styles.bar} role="region" aria-label="Every task is complete" data-finished-bar="">
+          <p className={styles.words}>
+            <strong>You’ve done it.</strong> <span>Every task in this project is complete.</span>
+          </p>
+          {error ? <p className={styles.error} role="alert">{error}</p> : null}
+          {canComplete ? (
+            <Button onClick={onComplete} disabled={pending} data-act="complete-project">
+              {pending ? "Completing…" : "Complete project"}
+            </Button>
+          ) : surface.canManage ? null : (
+            <p className={styles.note}>An owner can complete the project.</p>
+          )}
+        </div>
+      ) : null}
+    </>
   );
 }

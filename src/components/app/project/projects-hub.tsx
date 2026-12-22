@@ -874,7 +874,7 @@ function CompletedProjects({ rows }: { rows: readonly ChooserRow[] }) {
                   <span className={styles.archivedMeta}>{at ? `Completed on ${at}` : "Completed"}</span>
                 </span>
               </Link>
-              <Link href={projectSummaryUrl(row.id)} className={styles.completedAction}>
+              <Link href={projectSummaryUrl(row.id)} className={styles.completedAction} aria-label={`See the summary: ${row.name}`}>
                 See the summary
               </Link>
               {row.project.capabilities.manageProject ? (
@@ -883,6 +883,7 @@ function CompletedProjects({ rows }: { rows: readonly ChooserRow[] }) {
                   className={styles.completedAction}
                   onClick={() => reopen(row)}
                   disabled={pending}
+                  aria-label={`${busy === row.id ? "Reopening…" : "Reopen"}: ${row.name}`}
                   data-act="reopen-from-group"
                 >
                   {busy === row.id ? "Reopening…" : "Reopen"}

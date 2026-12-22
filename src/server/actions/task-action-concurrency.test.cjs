@@ -383,28 +383,20 @@ test('two sequential completions serialize from current state and keep one compl
   } finally { f.close(); }
 });
 
-test('a refused completion cannot award a missing historical milestone; a committed completion can', async () => {
-  const f = await usageFixture({ seedClaim: false, actualMilestones: true });
+test('finishing a hundredth task saves no notice, because no screen shows one', async () => {
+  const f = await usageFixture({ seedClaim: false });
   try {
-    await f.action({ id: 'milestone-target', title: 'Target', projectId: 'a' });
-    for (let index = 0; index < 100; index++) {
-      const id = `historical-${index}`;
+    await f.action({ id: 'hundredth', title: 'Target', projectId: 'a' });
+    for (let index = 0; index < 99; index++) {
+      const id = `earlier-${index}`;
       await f.client.execute({ sql: 'INSERT INTO tasks(id,workspace_id,title,lane,priority) VALUES (?,?,?,?,?)',
-        args: [id, 'a', 'Historical', 'done', 'p2'] });
+        args: [id, 'a', 'Earlier', 'done', 'p2'] });
       await f.client.execute({ sql: 'INSERT INTO activities(id,workspace_id,task_id,user_id,kind,payload) VALUES (?,?,?,?,?,?)',
-        args: [`historical-activity-${index}`, 'a', id, 'owner', 'toggleComplete', '{"kind":"toggleComplete","to":"done"}'] });
+        args: [`earlier-activity-${index}`, 'a', id, 'owner', 'toggleComplete', '{"kind":"toggleComplete","to":"done"}'] });
     }
-    await f.client.execute({ sql: 'INSERT INTO project_drive_operations(id,workspace_id,operation_kind,status,dedupe_key) VALUES (?,?,?,?,?)',
-      args: ['delete-milestone-a', 'a', 'project_delete', 'pending', 'b'.repeat(64)] });
-    const actions = f.load('src/server/actions/tasks.ts');
-    await assert.rejects(actions.toggleCompleteAction('milestone-target'), /being deleted/);
-    const awards = () => f.client.execute("SELECT key FROM meta WHERE key='milestone:owner:100'");
-    assert.equal((await awards()).rows.length, 0);
+    await f.load('src/server/actions/tasks.ts').toggleCompleteAction('hundredth');
+    assert.equal((await f.client.execute("SELECT lane FROM tasks WHERE id='hundredth'")).rows[0].lane, 'done');
     assert.equal(await count(f, 'notifications'), 0);
-    await f.client.execute("DELETE FROM project_drive_operations WHERE id='delete-milestone-a'");
-    await actions.toggleCompleteAction('milestone-target');
-    assert.equal((await awards()).rows.length, 1);
-    assert.equal(await count(f, 'notifications'), 1);
   } finally { f.close(); }
 });
 

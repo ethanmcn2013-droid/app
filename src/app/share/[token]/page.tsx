@@ -55,8 +55,8 @@ export default async function SharePage({
           </PageLoadLink>
         </div>
       ) : null}
-      <header className="flex items-center justify-between border-b border-line-soft px-6 py-3">
-        <div className="flex items-center gap-3">
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line-soft px-6 py-3">
+        <div className="flex min-w-0 items-center gap-3">
           <Wordmark size="md" reload />
           <span className="text-[11.5px] text-ink-quiet">›</span>
           <div className="text-[12px] font-medium text-ink-soft">

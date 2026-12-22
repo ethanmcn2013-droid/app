@@ -4,7 +4,6 @@ import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { db } from "@/server/db";
 import {
   activities,
-  notifications,
   notificationPrefs,
   tasks,
   users,
@@ -20,13 +19,6 @@ import { userDisplayName } from "@/lib/user-display-name";
 
 /** A person named in a nudge result: always a current member of the task's Project. */
 type NudgePerson = { id: string; name: string };
-
-function newNotificationId(): string {
-  const raw =
-    globalThis.crypto?.randomUUID?.() ??
-    Math.random().toString(36).slice(2);
-  return `n-${raw.replace(/-/g, "").slice(0, 10)}`;
-}
 
 function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => {
@@ -83,12 +75,14 @@ function nudgeEmailHtml(input: {
  *   - Membership guard: only assignees who are current members of the
  *     task's Project are reached. `tasks.assignees` outlives a removal, so
  *     a former member still listed there is skipped without a trace: no
- *     activity row, no notification, no email, and no mention in the result.
+ *     activity row, no email, and no mention in the result.
  *   - Rate limit: max one nudge per (sender, assignee, task) per 24 h,
  *     enforced via the activities table (kind='nudgeSent').
  *   - Mute: if the recipient's notification_prefs.nudges = 0, the
- *     activity row is still written (audit trail) but the notifications
- *     row and the email are skipped.
+ *     activity row is still written (audit trail) but the email is skipped.
+ *
+ * The email is the whole nudge. Inbox was retired on 21 December 2026, so no
+ * row goes into the notifications table: no screen would show it.
  *
  * Returns:
  *   { ok: true, nudgedCount, lastNudgedAt, nudged, alreadyNudged }
@@ -232,45 +226,26 @@ export async function sendNudgeAction(taskId: string): Promise<
     // Record the nudgeSent activity row (always — audit trail).
     await recordActivity(taskId, { kind: "nudgeSent", toUserId }, { workspaceId: ws, userId: me });
 
-    if (nudgesAllowed) {
-      // Insert the in-app notification row.
-      const [taskWorkspaceRow] = await db
-        .select({ workspaceId: tasks.workspaceId })
-        .from(tasks)
-        .where(eq(tasks.id, taskId));
+    // Only when Resend is configured and the recipient has not muted nudges.
+    if (nudgesAllowed && emailConfigured) {
+      const recipientRow = members.get(toUserId);
 
-      await db.insert(notifications).values({
-        id: newNotificationId(),
-        workspaceId: taskWorkspaceRow?.workspaceId ?? ws,
-        userId: toUserId,
-        kind: "nudge",
-        taskId,
-        payload: { kind: "nudge", taskId, fromUserId: me },
-      });
-
-      // Optional email — only when Resend is configured and recipient
-      // has not muted nudges.
-      if (emailConfigured) {
-        const recipientRow = members.get(toUserId);
-
-        if (recipientRow?.email) {
-          const taskUrl = `${APP_ORIGIN}/app/tasks?task=${encodeURIComponent(taskId)}`;
-          const html = nudgeEmailHtml({
-            senderName,
-            taskTitle: task.title,
-            taskUrl,
-          });
-          // Fire-and-forget — email failure must not roll back the in-app
-          // notification that was already written.
-          sendEmail({
-            to: recipientRow.email,
-            subject: `${senderName} sent a gentle reminder about "${task.title}"`,
-            html,
-            text: `${senderName} sent a gentle reminder about "${task.title}". Open the task: ${taskUrl}`,
-          }).catch((err) => {
-            console.warn("[nudge] email send failed", err);
-          });
-        }
+      if (recipientRow?.email) {
+        const taskUrl = `${APP_ORIGIN}/app/tasks?task=${encodeURIComponent(taskId)}`;
+        const html = nudgeEmailHtml({
+          senderName,
+          taskTitle: task.title,
+          taskUrl,
+        });
+        // Fire-and-forget: a failed email never fails the nudge.
+        sendEmail({
+          to: recipientRow.email,
+          subject: `${senderName} sent a gentle reminder about "${task.title}"`,
+          html,
+          text: `${senderName} sent a gentle reminder about "${task.title}". Open the task: ${taskUrl}`,
+        }).catch((err) => {
+          console.warn("[nudge] email send failed", err);
+        });
       }
     }
 

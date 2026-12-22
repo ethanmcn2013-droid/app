@@ -101,19 +101,20 @@ async function fixture(options: { demo?: boolean; actor?: string } = {}) {
   }
   const { sendNudgeAction } = load("src/server/actions/nudge.ts") as unknown as typeof import("./nudge");
 
-  const notified = async () => (await local.db.select({ userId: notifications.userId }).from(notifications)).map((row) => row.userId).sort();
+  /** Rows in the notifications table: nothing shows them since Inbox was retired. */
+  const notices = async () => (await local.db.select({ id: notifications.id }).from(notifications)).length;
   const audited = async () =>
     (await local.db.select({ payload: activities.payload }).from(activities).where(eq(activities.kind, "nudgeSent")))
       .map((row) => (row.payload as { toUserId: string }).toUserId)
       .sort();
   const emailed = () => sent.map((message) => message.to).sort();
-  return { ...local, state, sent, sendNudgeAction, notified, audited, emailed };
+  return { ...local, state, sent, sendNudgeAction, notices, audited, emailed };
 }
 
 /** Results cross a vm boundary, so compare them as plain data. */
 const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 
-test("a removed member still listed as an assignee is not notified, emailed or named", async () => {
+test("a removed member still listed as an assignee is not emailed or named", async () => {
   const f = await fixture();
   const result = plain(await f.sendNudgeAction("t-mixed"));
 
@@ -128,9 +129,9 @@ test("a removed member still listed as an assignee is not notified, emailed or n
     alreadyNudged: [],
   });
   // Current members are reached; the caller and the removed member are not.
-  assert.deepEqual(await f.notified(), ["aoife", "tom"]);
   assert.deepEqual(f.emailed(), ["aoife@example.test", "tom.reilly@example.test"]);
   assert.deepEqual(await f.audited(), ["aoife", "tom"]);
+  assert.equal(await f.notices(), 0, "the email is the whole nudge");
   assert.ok(!JSON.stringify(result).includes("former"));
   assert.ok(f.sent.every((message) => message.subject.includes("Orla Byrne") && message.subject.includes("Book the band")));
 });
@@ -142,7 +143,6 @@ test("a task whose only other assignee was removed answers exactly like one with
 
   assert.deepEqual(removedOnly, { ok: false, reason: "No other assignee to nudge." });
   assert.deepEqual(removedOnly, selfOnly);
-  assert.deepEqual(await f.notified(), []);
   assert.deepEqual(await f.audited(), []);
   assert.deepEqual(f.emailed(), []);
 });
@@ -158,7 +158,6 @@ test("a second nudge the same day reaches nobody and says who had already been n
   assert.deepEqual(again.nudged, []);
   assert.deepEqual(again.alreadyNudged.map((person) => person.id), ["aoife", "tom"]);
   assert.equal(typeof again.lastNudgedAt, "string");
-  assert.deepEqual(await f.notified(), ["aoife", "tom"]);
   assert.equal(f.sent.length, 2);
 });
 
@@ -181,7 +180,6 @@ test("when one assignee was nudged earlier, the result lists only the people thi
   assert.deepEqual(result.alreadyNudged, [{ id: "aoife", name: "Aoife Brennan" }]);
   assert.equal(result.nudgedCount, 1);
   assert.equal(result.lastNudgedAt, null);
-  assert.deepEqual(await f.notified(), ["tom"]);
   assert.deepEqual(f.emailed(), ["tom.reilly@example.test"]);
 });
 
@@ -191,7 +189,6 @@ test("a member who muted nudges is counted, audited and left alone", async () =>
   const result = plain(await f.sendNudgeAction("t-mixed"));
 
   assert.equal(result.ok && result.nudgedCount, 2);
-  assert.deepEqual(await f.notified(), ["aoife"]);
   assert.deepEqual(f.emailed(), ["aoife@example.test"]);
   assert.deepEqual(await f.audited(), ["aoife", "tom"]);
 });
@@ -201,7 +198,6 @@ test("someone outside the project cannot nudge its task", async () => {
   const result = plain(await f.sendNudgeAction("t-mixed"));
 
   assert.deepEqual(result, { ok: false, reason: "Task not found in active workspace." });
-  assert.deepEqual(await f.notified(), []);
   assert.deepEqual(f.emailed(), []);
 });
 
@@ -210,7 +206,6 @@ test("demo mode returns before anything is read or sent", async () => {
   const result = plain(await f.sendNudgeAction("t-mixed"));
 
   assert.deepEqual(result, { ok: false, reason: "demo" });
-  assert.deepEqual(await f.notified(), []);
   assert.deepEqual(await f.audited(), []);
   assert.deepEqual(f.emailed(), []);
 });
