@@ -5,6 +5,7 @@
  */
 
 import { keptUnder, type ToolsStore } from "@wedding-tools/host/store.mjs";
+import { sendKept } from "@/lib/wedding/tools/send-kept";
 
 const BEGINS = "signal-wedding-tools:";
 /** When somebody last signed out here. A tab opened before that keeps nothing more. */
@@ -28,9 +29,14 @@ export function tellUnsaved(asked: (within: number) => Promise<boolean>): () => 
   return () => { if (ask === asked) ask = null; };
 }
 
-/** Somebody wants to log out, so what isn't saved yet goes first. False when it can't. */
+/**
+ * Somebody wants to log out, so what isn't saved yet goes first. False when it
+ * can't. On a page without the tools, or for a wedding that isn't the one that
+ * is open, it goes out of what this browser has kept.
+ */
 export async function savedKept(): Promise<boolean> {
-  return ask ? ask(WAITS) : true;
+  const open = ask ? await ask(WAITS) : true;
+  return (await sendKept(BEGINS, WAITS)) && open;
 }
 
 /**

@@ -56,6 +56,17 @@ const secretIn = (address: string | undefined): string => address!.split("/").at
 const rowOf = async (db: ToolsDatabase, id: string) => (await db.select().from(weddingHouseholds).where(eq(weddingHouseholds.id, id)))[0]!;
 const whose = async (db: ToolsDatabase, secret: string) => (await links.findLinkWith(db, secret))?.householdId ?? null;
 
+test("a question the database didn't answer never makes a good link one that isn't in use", async () => {
+  key(aKey());
+  const { db, open, id } = await wedding(), secret = secretIn((await open())[id]);
+  assert.equal(await whose(db, secret), id);
+  let asked = 0;
+  // first whose link it is, then whether the wedding is being deleted: this one doesn't get through
+  const shaky = new Proxy(db, { get: (to, k) => (k === "select" ? (...a: unknown[]) => { asked += 1; if (asked === 2) throw new Error("no line"); return (to.select as (...x: unknown[]) => unknown)(...a); } : Reflect.get(to, k)) }) as ToolsDatabase;
+  await assert.rejects(whose(shaky, secret), /no line/);
+  assert.equal(await whose(shaky, secret), id, "and the next time it is there");
+});
+
 test("with a key every link is shown each time, and it is the same one", async () => {
   key(aKey());
   const { db, open, id, all } = await wedding();

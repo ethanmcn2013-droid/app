@@ -31,7 +31,7 @@ export function guestPlan({ day, late, household }: Family): GuestPlan {
     invited: household.invited,
     note: household.note,
     people: household.people.map((p): GuestPerson => ({
-      id: p.id, first: p.first, last: p.last, child: p.child, plusOf: p.plusOf, reply: p.reply, diet: p.diet, allergy: p.allergy, ate: p.ate, needs: p.needs,
+      id: p.id, first: p.first, last: p.last, child: p.child, plusOf: p.plusOf, reply: p.reply, diet: p.diet, allergy: p.allergy, ate: p.ate,
     })),
   };
 }
@@ -41,7 +41,8 @@ export function guestPlan({ day, late, household }: Family): GuestPlan {
 const DIETS: readonly GuestDiet[] = ["vegetarian", "vegan", "pescatarian", "halal"];
 const isDiet = (value: unknown): value is GuestDiet => (DIETS as readonly unknown[]).includes(value);
 
-const NAME = 120, ALLERGY = 300, NEEDS = 120, NOTE = 500, PEOPLE = 40;
+/** PEOPLE: as many as the tools keep in one household (check.ts). */
+const NAME = 120, ALLERGY = 300, NOTE = 500, PEOPLE = 60;
 /** What a page can have had on its screen: the rows may hold more than a guest can write. */
 const SHOWN = 1000;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -58,7 +59,6 @@ export function readSay(input: unknown, people: readonly Pick<GuestPerson, "id">
     answers: (value) => value === "yes" || value === "no",
     diets: (value) => value === null || isDiet(value),
     allergies: words(ALLERGY),
-    needs: words(NEEDS),
     // Only somebody's guest can be named here. CHANGE.send leaves a name for anyone else alone, and one that arrives twice is that.
     names: (value) => isText(value, NAME) && value.trim() !== "",
   };
@@ -77,8 +77,8 @@ export function readSay(input: unknown, people: readonly Pick<GuestPerson, "id">
   }
   if (!said) return null;
   const topics = Object.entries(seen);
-  if (topics.length > PEOPLE * 5 + 1) return null;
-  if (!topics.every(([topic, values]) => /^(?:w|[adlxn]:.{1,80})$/.test(topic) && Array.isArray(values) && values.length <= 60 && values.every((v) => isText(v, SHOWN)))) return null;
+  if (topics.length > PEOPLE * 4 + 1) return null;
+  if (!topics.every(([topic, values]) => /^(?:w|[adln]:.{1,80})$/.test(topic) && Array.isArray(values) && values.length <= 60 && values.every((v) => isText(v, SHOWN)))) return null;
   return { say: say as GuestSay, seen: seen as GuestSeen };
 }
 

@@ -28,12 +28,12 @@ const code = new Function(
   `let drawn = true; const still = () => true, morph = (e, html) => { screen.html = html; }, draw = () => morph(null, guestEl(Store.S)), focusOn = () => {}, field = () => null;\n${build.logic()}\nreturn { Store, Post, UI, FRESH_G, HID, factsOf, guestEl };`,
 );
 const person = (id: string, first: string, more: Partial<GuestPerson> = {}): GuestPerson =>
-  ({ id, first, last: "", child: false, plusOf: null, reply: null, diet: null, allergy: null, ate: false, needs: null, ...more });
+  ({ id, first, last: "", child: false, plusOf: null, reply: null, diet: null, allergy: null, ate: false, ...more });
 const PLAN: GuestPlan = {
   couple: ["Mara", "Finn"], called: null, host: null, day: "2027-06-19", place: "The Orchard", where: "County Wicklow", at: "2 o'clock", eveningAt: "8 o'clock",
   replyBy: "2027-05-01", today: "2027-03-01", late: false, invited: "day", note: null, people: [person("p1", "Aoife"), person("p2", "Rob")],
 };
-const facts = (w: GuestPlan): Facts => Object.fromEntries([["w", w.note ?? ""], ...w.people.flatMap((p) => [[`a:${p.id}`, p.reply ?? ""], [`d:${p.id}`, p.diet ?? ""], [`l:${p.id}`, p.allergy ?? ""], [`x:${p.id}`, p.needs ?? ""], ...(p.plusOf ? [[`n:${p.id}`, [p.first, p.last].filter(Boolean).join(" ")]] : [])])]) as Facts;
+const facts = (w: GuestPlan): Facts => Object.fromEntries([["w", w.note ?? ""], ...w.people.flatMap((p) => [[`a:${p.id}`, p.reply ?? ""], [`d:${p.id}`, p.diet ?? ""], [`l:${p.id}`, p.allergy ?? ""], ...(p.plusOf ? [[`n:${p.id}`, [p.first, p.last].filter(Boolean).join(" ")]] : [])])]) as Facts;
 
 beforeEach(() => mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1_800_000_000_000 }));
 afterEach(() => mock.timers.reset());
