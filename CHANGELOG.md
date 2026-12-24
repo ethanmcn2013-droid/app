@@ -8,7 +8,7 @@ An invitation to a wedding with no name yet says "Aoife invited you to help plan
 
 ## 2026-12-24 · One logo
 
-The gift page, sign-in, setup, invitations, shared boards, shared timelines and account pages now show the same Signal Studio logo as the app. So do the picture on a shared timeline's card and the invitation and reminder emails.
+The gift page, sign-in, setup, invitations, shared boards, published plans, shared timelines and account pages now show the same Signal Studio logo as the app. So do the picture on a shared timeline's card and the invitation and reminder emails.
 
 ## 2026-12-24 · The wedding's name in every link
 
