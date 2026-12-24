@@ -17,6 +17,7 @@ import { isWeddingWorkspace } from "@/lib/wedding/is-wedding";
 import { projectOwnDay } from "@/lib/wedding/wedding-day";
 import type { HouseholdRow, RowContext, WeddingRows } from "./rows";
 import { digest } from "./rules";
+import { apart, together, type Done } from "./told";
 
 /**
  * The rows of one wedding, read and written in one go.
@@ -41,6 +42,8 @@ export type Stored = Readonly<{
   name: string | null;
   rev: number;
   isWedding: boolean;
+  /** What was done last, and by whom (`told.ts`). It stands beside the wedding and is no part of it. */
+  done: readonly Done[];
 }>;
 
 /* ---------- reading ---------- */
@@ -102,8 +105,8 @@ function contextOf(ws: string, project: Project, people: readonly Member[], read
 }
 const nameOf = (project: Project): string | null => (isUnnamedWedding(project, project) ? null : project.name);
 
-const storedOf = (ws: string, reader: string | null, now: number, project: Facts, people: readonly Member[], rows: Omit<WeddingRows, "settings">): Stored => ({
-  rows: { settings: project.settings, ...rows }, context: contextOf(ws, project, people, reader, now), name: nameOf(project), rev: project.settings?.revision ?? 0, isWedding: isWeddingWorkspace(project),
+const storedOf = (ws: string, reader: string | null, now: number, project: Facts, people: readonly Member[], rows: Omit<WeddingRows, "settings">, { more, done } = apart(project.settings?.more ?? null)): Stored => ({
+  rows: { settings: project.settings && { ...project.settings, more }, ...rows }, done, context: contextOf(ws, project, people, reader, now), name: nameOf(project), rev: project.settings?.revision ?? 0, isWedding: isWeddingWorkspace(project),
 });
 
 type All = Readonly<{ [K in keyof ReturnType<typeof everything>]: Awaited<ReturnType<typeof everything>[K]> }>;
@@ -214,14 +217,14 @@ export async function writeHouseholdsWith(tx: Writer, was: readonly HouseholdRow
  * Writes what differs, all in one trip, and gives the wedding its next
  * revision. Parents come before their children and go after them, so this holds with foreign keys on or off.
  */
-export async function writeStoredWith(tx: Writer, stored: Stored, is: WeddingRows, by: string | null, more: Readonly<{ recentSaves?: string | null; now?: number }> = {}): Promise<number> {
+export async function writeStoredWith(tx: Writer, stored: Stored, is: WeddingRows, by: string | null, more: Readonly<{ recentSaves?: string | null; now?: number; done?: readonly Done[] }> = {}): Promise<number> {
   const { rows: was, context: { workspaceId: ws } } = stored;
   if (!is.settings) throw new GuestListError("invalid", "That didn’t save. Nothing was changed. Try again.");
   const rev = stored.rev + 1;
   const now = more.now ?? seconds();
   const plan = sameList(was.tables, is.tables) && sameList(was.seats, is.seats) && sameList(was.rules, is.rules);
   const settings: typeof weddingSettings.$inferInsert = {
-    ...is.settings, updatedAt: now, revision: rev, ...(more.recentSaves !== undefined && { recentSaves: more.recentSaves }),
+    ...is.settings, more: together(is.settings.more, [...stored.done, ...(more.done ?? [])]), updatedAt: now, revision: rev, ...(more.recentSaves !== undefined && { recentSaves: more.recentSaves }),
     // The screens from before ask only for this one, and refuse a plan that was made from an older one.
     ...(!plan && { seatingRevision: (was.settings?.seatingRevision ?? 0) + 1, seatingBy: by }),
   };

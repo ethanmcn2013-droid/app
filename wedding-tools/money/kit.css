@@ -52,5 +52,4 @@
 @media (max-width: 1279px) { .find-all, .newtask { display: none; } .sb { padding: 8px 8px 4px; } .brand, .nv { justify-content: center; padding: 0; }
   .sb .wd { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .sec { height: 1px; margin: 14px 10px -5px; background: var(--rule-soft); } }
 @media (max-width: 1095px) { .sb { padding: 8px 4px 4px; } }
-@media (max-width: 999px) { html, body { overflow-x: auto; } #root { min-width: 1000px; } }
 @media (max-height: 700px) { .sec { margin-top: 18px; } .sb nav { margin-top: 14px; } }

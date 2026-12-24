@@ -32,6 +32,8 @@ export type ToolsFirst = Readonly<{
   day: string;
   /** What the couple call their wedding. */
   name: string;
+  /** Which of `W.day.couple` is looking, by the first name of their account. Null when nobody can say for sure. */
+  me: 0 | 1 | null;
   links: Readonly<Record<string, string>>;
   can: Readonly<{ edit: boolean }>;
 }>;
@@ -42,6 +44,14 @@ export type ToolsFirst = Readonly<{
  * answer to some of them, or another window has sent them.
  */
 export type ToolsHas = Readonly<Record<string, number>>;
+
+/**
+ * Something the other one of the two has done, with the revision that came of
+ * it. `text` is the sentence that stood beside Undo on their page, without a
+ * name of who did it and without an amount: "Fiona can't come.", "You paid for
+ * Photography." It is text and nothing else. `at` is what it was about.
+ */
+export type ToolsDid = Readonly<{ rev: number; name: string | null; part: "guests" | "money" | "seating"; text: string; at: string | null }>;
 
 /** Where a page sends what was changed there, and asks for what is new: JSON, by POST. */
 export const TOOLS_ADDRESS = "/api/wedding-tools";
@@ -65,6 +75,8 @@ export type ToolsAsk = Readonly<{ project: string; rev: number; day: string; ste
  * `was` is how the page knew what it sends as a whole, somebody who was moved
  * for example. `said` has each answer it changed by the person's id: when that
  * was done, and what stood there before. `now` is the same clock as it is sent.
+ * `did` says in words what was done, for the other one of the two: at most the
+ * last five, and 160 letters each.
  */
 export type SaveMark = readonly [path: readonly ["mark"], value: readonly [page: string, sum: string | null, more: Readonly<{
   from: number;
@@ -72,6 +84,7 @@ export type SaveMark = readonly [path: readonly ["mark"], value: readonly [page:
   after?: readonly [page: string, nr: number];
   was: readonly object[];
   said: Readonly<Record<string, readonly [when: number, reply: string | null, how: string | null, on: string | null]>>;
+  did?: readonly Readonly<{ part: string; text: string; at: string | null }>[];
   now: number;
 }>]];
 
@@ -82,12 +95,12 @@ export type SaveMark = readonly [path: readonly ["mark"], value: readonly [page:
  * sends the others by themselves.
  */
 export type SaveResult =
-  | Readonly<{ ok: true; rev: number; W?: WeddingDoc; has?: ToolsHas; day?: string; links?: Readonly<Record<string, string>> }>
+  | Readonly<{ ok: true; rev: number; W?: WeddingDoc; has?: ToolsHas; did?: readonly ToolsDid[]; day?: string; links?: Readonly<Record<string, string>> }>
   | Readonly<{ ok: false; why: "away" | "denied" | "refused"; message: string }>
   | Readonly<{ ok: false; why: "part"; nr: number }>;
 
 /** Null when nothing is newer. */
-export type PullResult = Readonly<{ W: WeddingDoc; rev: number; has: ToolsHas; day: string; links?: Readonly<Record<string, string>> }> | null;
+export type PullResult = Readonly<{ W: WeddingDoc; rev: number; has: ToolsHas; did?: readonly ToolsDid[]; day: string; links?: Readonly<Record<string, string>> }> | null;
 
 /** What the tools are given to begin with. `core/net.js` does the rest. */
 export type ToolsDoor = Readonly<{ first: ToolsFirst; at: string; project: string }>;

@@ -5,6 +5,7 @@ import type { Person, Wedding } from "@/lib/wedding/tools/wedding";
 import type { Sent } from "./check";
 import { alike, type Known } from "./rules";
 import type { Stored } from "./stored";
+import { didOf, type Did } from "./told";
 
 /**
  * What a page says about a save beside the steps themselves (`SaveMark` in
@@ -19,12 +20,12 @@ const isCount = (x: unknown): x is number => Number.isInteger(x) && (x as number
 
 /** An answer that was given for somebody on the page: when, on the server's clock, and what stood there before. */
 type Pressed = Readonly<{ at: number | null; was: Pick<Person, "reply" | "how" | "on"> }>;
-export type PageSays = Readonly<{ from: number; nr: number; after: readonly [page: string, nr: number] | null; known: Known; pressed: ReadonlyMap<string, Pressed> }>;
+export type PageSays = Readonly<{ from: number; nr: number; after: readonly [page: string, nr: number] | null; known: Known; pressed: ReadonlyMap<string, Pressed>; did: readonly Did[] }>;
 
 /** Read out of what a page sent. Whatever isn't there, or makes no sense, is left out. */
 export function pageSays(steps: unknown, now: number): PageSays {
   const more = ((steps as readonly [SaveMark, ...Step[]] | null)?.[0]?.[1] as SaveMark[1] | undefined)?.[2] as unknown;
-  const { nr: last, from, after, was, said, now: sent } = isMap(more) ? more : {};
+  const { nr: last, from, after, was, said, did, now: sent } = isMap(more) ? more : {};
   const nr = isCount(last) ? last : 1;
   const things = new Map((Array.isArray(was) ? was : []).filter(isMap).map((x) => [x.id, x]));
   // Their clock can be wrong, but not in how long ago something was.
@@ -33,7 +34,7 @@ export function pageSays(steps: unknown, now: number): PageSays {
     .map(([id, [when, reply, how, on]]) => [id, { at: at(when), was: { reply, how, on } as Pressed["was"] }] as const);
   return {
     from: isCount(from) && from < nr ? from : nr, nr, after: Array.isArray(after) && typeof after[0] === "string" && isCount(after[1]) ? [short(after[0]), after[1]] : null,
-    known: (_part, id) => things.get(id), pressed: new Map(pressed),
+    known: (_part, id) => things.get(id), pressed: new Map(pressed), did: didOf(did),
   };
 }
 
