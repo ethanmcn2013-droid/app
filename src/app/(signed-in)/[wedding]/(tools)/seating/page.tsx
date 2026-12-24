@@ -1,17 +1,19 @@
 import { requireAppAccessTasks } from "@/server/app-access";
-import { openWedding, type WeddingPageProps } from "@/server/projects/wedding-route";
+import { openWedding, type OpenWedding, type WeddingPageProps } from "@/server/projects/wedding-route";
 import { db } from "@/server/db";
 import { getCurrentUser } from "@/server/auth";
 import { getUserPreferences } from "@/server/db/preferences";
 import { validTimeZone } from "@/server/projects/project-console-facts";
 import { dayOrdinalIn, ordinalToIsoDate } from "@/lib/projects/project-console";
 import { loadGuestList, loadWeddingProject } from "@/server/wedding/guests";
+import { needsOldScreens, toolsFor } from "@/server/wedding/which-screens";
 import { readSeatingStateWith } from "@/server/wedding/seating";
 import { readCoupleVenue } from "@/server/venue-console/couple";
 import { consoleOpen } from "@/server/venue-console/session";
 import { loadWeddingView } from "@/server/wedding/view";
 import { ActiveProjectRouteSync } from "@/components/app/active-project-route-sync";
 import { ProjectUnavailable } from "@/components/app/project/project-unavailable";
+import { SeatingTool } from "@/components/app/wedding/tools/seating-tool";
 import { SeatingSuite } from "@/components/app/wedding/suite/seating-suite";
 import { WeddingProvider } from "@/components/app/wedding/suite/wedding-context";
 import { SeatingNeedsGuests, WeddingUnavailable } from "@/components/app/wedding/wedding-states";
@@ -39,6 +41,16 @@ export default async function WeddingSeatingSuitePage(props: WeddingPageProps) {
       <WeddingUnavailable projectName={open.name} />
     </>;
   }
+  const before = <SeatingBefore open={open} date={wedding.date} />;
+  const tools = await toolsFor();
+  return <>
+    <ActiveProjectRouteSync project={open.project} />
+    {tools ? <SeatingTool {...tools}>{(await needsOldScreens()) ? before : null}</SeatingTool> : before}
+  </>;
+}
+
+/** The screen before the new tools. */
+async function SeatingBefore({ open, date }: { open: OpenWedding; date: string | null }) {
   const sample = isDemoMode();
   const [read, view, saved, today, venue] = await Promise.all([
     loadGuestList(open.workspaceId),
@@ -48,17 +60,9 @@ export default async function WeddingSeatingSuitePage(props: WeddingPageProps) {
     // A venue that can't be read never keeps the couple from their own plan.
     sample || !consoleOpen() ? null : readCoupleVenue(db, open.workspaceId).catch(() => null),
   ]);
-  if (!sample && read.households.length === 0) {
-    return <>
-      <ActiveProjectRouteSync project={open.project} />
-      <SeatingNeedsGuests guestsHref={weddingUrl(open.project, WEDDING_GUESTS_APP_PATH)} />
-    </>;
-  }
-  const suite = <SeatingSuite projectName={open.name} weddingDate={wedding.date} today={today} households={read.households} saved={saved} venue={venue} />;
-  return <>
-    <ActiveProjectRouteSync project={open.project} />
-    {view ? <WeddingProvider projectId={open.workspaceId} {...view}>{suite}</WeddingProvider> : suite}
-  </>;
+  if (!sample && read.households.length === 0) return <SeatingNeedsGuests guestsHref={weddingUrl(open.project, WEDDING_GUESTS_APP_PATH)} />;
+  const suite = <SeatingSuite projectName={open.name} weddingDate={date} today={today} households={read.households} saved={saved} venue={venue} />;
+  return view ? <WeddingProvider projectId={open.workspaceId} {...view}>{suite}</WeddingProvider> : suite;
 }
 
 async function readerToday(): Promise<string> {

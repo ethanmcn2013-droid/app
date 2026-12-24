@@ -1,0 +1,49 @@
+/** The words the tools use for their screens, and the app's addresses for them. */
+
+import type { ToolWord } from "@wedding-tools/host/address.mjs";
+import type { ToolLabel, ToolName, ToolThing } from "@wedding-tools/host/open.mjs";
+import { WEDDING_GUESTS_APP_PATH, WEDDING_MONEY_APP_PATH, WEDDING_SEATING_APP_PATH } from "@/lib/product-urls";
+import { splitWeddingPath, weddingKey, weddingUrl } from "@/lib/projects/wedding-address";
+
+/** Room and Print are views of Seating, so they stand after the question mark. */
+const PAGES: Readonly<Record<ToolWord, string>> = {
+  guests: WEDDING_GUESTS_APP_PATH,
+  money: WEDDING_MONEY_APP_PATH,
+  seat: WEDDING_SEATING_APP_PATH,
+  room: `${WEDDING_SEATING_APP_PATH}?view=room`,
+  print: `${WEDDING_SEATING_APP_PATH}?view=print`,
+};
+export const LABELS: Readonly<Record<ToolName, ToolLabel>> = { guests: "Guests", money: "Money", seating: "Seating" };
+const PATHS: Readonly<Record<ToolName, string>> = { guests: PAGES.guests, money: PAGES.money, seating: PAGES.seat };
+
+type Address = Pick<URL, "pathname" | "search">;
+
+export function toolIn({ pathname }: Pick<Address, "pathname">): ToolName | null {
+  const { page } = splitWeddingPath(pathname);
+  return (Object.keys(PATHS) as ToolName[]).find((name) => PATHS[name] === page) ?? null;
+}
+
+/** Empty on every other page of the app. */
+export function wordIn(address: Address): ToolWord | "" {
+  const tool = toolIn(address);
+  if (tool !== "seating") return tool ?? "";
+  const view = new URLSearchParams(address.search).get("view");
+  return view === "room" || view === "print" ? view : "seat";
+}
+
+/** The address of a screen, on the wedding that is open. */
+export function addressOf(word: ToolWord, here: Pick<Address, "pathname"> = window.location): string {
+  return weddingUrl(splitWeddingPath(here.pathname).wedding, PAGES[word]);
+}
+
+/** Another page of the app can lead to one thing in a tool: a payment in the calendar opens its cost. */
+export function thingIn(address: Address): ToolThing | null {
+  const id = new URLSearchParams(address.search).get("cost");
+  return id && toolIn(address) === "money" ? { part: "money", id } : null;
+}
+
+/** Whether two addresses are on the same wedding, whatever name each uses for it. */
+export function sameWedding(a: Pick<Address, "pathname">, b: Pick<Address, "pathname">): boolean {
+  const [x, y] = [a, b].map(({ pathname }) => weddingKey(splitWeddingPath(pathname).wedding));
+  return x !== null && x === y;
+}

@@ -37,6 +37,7 @@ export type Tools = Readonly<{
   enter: () => void;
   focus: () => void;
   show: (thing: ToolThing) => void;
+  moved: () => void;
   sidebar: () => void;
   look: (theme: ToolsTheme) => void;
   tell: (type: string) => void;

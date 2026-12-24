@@ -17,9 +17,9 @@ import { isDemoMode } from "@/lib/access-mode";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { SidebarIntentLink } from "./sidebar-intent-link";
-import { usePathname } from "next/navigation";
 import { useActiveProject } from "@/components/app/active-project-provider";
 import { useWeddingUrl } from "@/components/app/use-wedding-url";
+import { useShownPathname } from "@/components/app/wedding/tools/shown-page";
 import { useToast } from "@/components/primitives/toast";
 import { loadSidebarProjectsAction, loadSidebarWeddingAction, type SidebarWedding } from "@/server/actions/sidebar-projects";
 import { switchDestinationFor, type ChooserRow } from "@/lib/projects/project-chooser";
@@ -203,7 +203,7 @@ export function AppSidebar({
   waitingCount?: number;
 } = {}) {
   useFaviconBadge(waitingCount);
-  const pathname = usePathname() ?? "";
+  const pathname = useShownPathname();
   const activeId = activeDestinationId(pathname);
   const activeProject = useActiveProject();
   const to = useWeddingUrl();

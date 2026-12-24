@@ -1,0 +1,18 @@
+/* The box the wedding tools stand in, and what the shell does with them. Their
+   own styles are inside it, where none of the app's can reach (wedding-tools/). */
+
+/* It fills the page under the top bar. The shell draws a line around the page,
+   the tools drew their own inside their edge: theirs lies under the shell's.
+   The ground is theirs too, so the first frame has no other colour in it. */
+.box { position: absolute; inset: 0; overflow: clip; background: #141415; --wt-edge: 1px; }
+.box[hidden] { display: none; }
+@media (max-width: 899px) { .box { --wt-edge: 0px; } }
+
+/* The old screens, until the tools have a look for every window. The browser
+   knows before the first paint whether they are for it. */
+.old { display: contents; }
+
+/* The light on its way from one row to another. Lighter wins, so it never adds
+   up with a row under the pointer, and the words stay as they are. */
+.light { position: fixed; z-index: 1; border-radius: 7px; background: #272727; mix-blend-mode: lighten; pointer-events: none; }
+:global([data-shell="v3"]) > aside[data-light-moves] nav a[aria-current="page"] { background: transparent; }

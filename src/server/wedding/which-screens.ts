@@ -1,0 +1,26 @@
+import "server-only";
+
+/** What a page of Guests, Money or Seating sends: the tools, the screen they replace, or both. */
+
+import { cookies, headers } from "next/headers";
+import { isDemoMode } from "@/lib/access-mode";
+import { LIGHT_LOOK_READY, OLD_SCREENS_COOKIE, PHONE_LOOK_READY } from "@/components/app/wedding/tools/which";
+import type { OpenedTools } from "@/components/app/wedding/tools/tools-host";
+
+/**
+ * What the tools need to open this wedding, or null while it still has only the
+ * screens from before. The demo opens its own sample wedding and saves nothing.
+ *
+ * The server half joins here: it reads the wedding and gives the way to save it.
+ */
+export async function toolsFor(): Promise<OpenedTools | null> {
+  return isDemoMode() ? { keep: null, door: null } : null;
+}
+
+/** Whether this browser will most likely need the screens from before (which.ts). A phone does the first time. */
+export async function needsOldScreens(): Promise<boolean> {
+  if (LIGHT_LOOK_READY && PHONE_LOOK_READY) return false;
+  const [kept, sent] = [(await cookies()).get(OLD_SCREENS_COOKIE)?.value, await headers()];
+  if (kept) return kept === "old";
+  return sent.get("sec-ch-ua-mobile") === "?1" || /\bMobi/i.test(sent.get("user-agent") ?? "");
+}

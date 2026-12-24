@@ -43,6 +43,12 @@ export const openTools = ({ host, made, parts, fetch, address, store, door = nul
     open: (label) => WHOLE.open(label),
     /** The row of the tool that is up already was pressed with the keyboard: it leads into the tool. */
     enter: () => WHOLE.enter(),
+    /** The keyboard goes to the ground of the tool that is up, as it is after a press with the mouse in a page of its own. */
+    focus: () => body.focus({ preventScroll: true }),
+    /** One family, cost or table, open in its tool. Nothing happens when it isn't there any more. */
+    show: (thing) => { const { W: w } = CORE, there = { guests: () => w.people.households.some((h) => h.id === thing.id), money: () => w.money.costs.some((c) => c.id === thing.id), seating: () => w.room.tables.some((t) => t.id === thing.id) }[thing.part]?.(); if (there) WHOLE.to(thing); },
+    /** The app has changed the address: the tools go where it says. */
+    moved: () => address.moved?.(tell),
     /** The sidebar was folded or opened: the same rules for another width, and everybody hears that there is more or less room. */
     sidebar: () => { const now = side(); if (now === beside) return; beside = now; dress(); for (const [name, css] of Object.entries(raw)) WHOLE.tools[name].sheet.textContent = withSide(css, beside); tell("resize"); },
     /** "light" or "dark", at once. */
