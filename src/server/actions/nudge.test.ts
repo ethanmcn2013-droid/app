@@ -82,7 +82,7 @@ async function fixture(options: { demo?: boolean; actor?: string } = {}) {
       },
     };
     const injected: Record<string, string> = { "@/server/db/activity": "src/server/db/activity.ts" };
-    const actual = new Set(["drizzle-orm", "./schema", "@/server/db/schema", "@/lib/product-urls", "@/lib/user-display-name"]);
+    const actual = new Set(["drizzle-orm", "./schema", "@/server/db/schema", "@/lib/product-urls", "@/lib/projects/wedding-address", "@/lib/user-display-name"]);
     const code = ts.transpileModule(readFileSync(resolve(root, file), "utf8"), {
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
     }).outputText;

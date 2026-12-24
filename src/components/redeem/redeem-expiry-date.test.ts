@@ -20,7 +20,7 @@ test("every failed redemption renders a support route without putting the code i
       result: { ok: false, reason },
     }));
     assert.match(html, /href="mailto:hello@signalstudio\.ie\?subject=Access%20code%20help"/);
-    assert.match(html, /href="\/app\/tasks"/);
+    assert.match(html, /href="\/tasks"/);
     assert.doesNotMatch(html, /href="[^"]*SYNTHETIC-PRIVATE-CODE/);
     assert.doesNotMatch(html, /mint a fresh|someone got there first/i);
   }
@@ -49,9 +49,9 @@ test("legacy Wedding and Studio grants have explicit public success labels", () 
 test("public Pro copy preserves the original claimed project destination", () => {
   const html = renderToStaticMarkup(createElement(RedeemResultCard, {
     code: "SYNTHETIC-SUCCESS",
-    result: { ok: true, tier: "workspace", expiresAt: "2027-12-31T23:59:59.000Z", notes: null, projectId: "project-original", sponsorSlug: "synthetic-venue" },
+    result: { ok: true, tier: "workspace", expiresAt: "2027-12-31T23:59:59.000Z", notes: null, projectId: "ws-original3f2b8c", projectName: "Aoife & Conor", sponsorSlug: "synthetic-venue" },
   }));
   assert.match(html, />Pro<\/span>/);
-  assert.match(html, /workspaceId=project-original/);
+  assert.match(html, /href="\/aoife-and-conor-3f2b8c\/tasks\?/);
   assert.match(html, /welcome=venue/);
 });

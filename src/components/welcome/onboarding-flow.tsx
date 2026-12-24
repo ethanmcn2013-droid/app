@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition, useEffect, useRef, type ReactNode } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
 import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { Wordmark } from "@/components/brand/wordmark";
@@ -337,12 +338,12 @@ export function OnboardingFlow({
                   </svg>
                 </button>
                 {offersPlanSetup ? (
-                  <a
+                  <Link
                     href="/welcome/plan"
                     className="mx-auto mt-4 block w-fit rounded-lg px-3 py-2 text-[13px] text-ink-soft outline-none transition-colors hover:bg-bg-sunken hover:text-ink focus-visible:ring-2 focus-visible:ring-brand/30"
                   >
                     Set up classes, modules, or a wedding
-                  </a>
+                  </Link>
                 ) : null}
               </motion.div>
             )}
