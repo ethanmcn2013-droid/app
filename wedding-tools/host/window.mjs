@@ -59,8 +59,14 @@ export const makeWindow = ({ host, root, html, body, head, address, store, side,
     defineProperty: (_, k, d) => Reflect.defineProperty(own, k, d) }); };
   const away = page.createElement("wt-away"), holder = () => { const e = page.activeElement; return root.activeElement || (e && e !== page.body && e !== host && e.matches(":focus-visible") ? away : body); }; head.append(away); // something that was only pressed with the mouse has a focus nobody uses
   const at = (x, y) => { const e = root.elementFromPoint(x, y); return e && root.contains(e) ? e : null; };
+  /* the letters are the page's own. What waits for them is let go with everything else, or every wedding they leave would go on drawing whenever another page of the app loads some */
+  const waits = [], letters = page.fonts && over({
+    addEventListener: (...a) => { page.fonts.addEventListener(...a); waits.push(a); },
+    removeEventListener: (type, f, o) => { page.fonts.removeEventListener(type, f, o); const i = waits.findIndex((a) => a[0] === type && a[1] === f); if (i >= 0) waits.splice(i, 1); },
+  }, page.fonts);
+  ends.add(() => { for (const a of waits.splice(0)) page.fonts.removeEventListener(...a); });
   const D = over({
-    documentElement: html, body, head, defaultView: null, get activeElement() { return holder(); }, get title() { return address.title; }, set title(v) { address.title = v; },
+    documentElement: html, body, head, fonts: letters, defaultView: null, get activeElement() { return holder(); }, get title() { return address.title; }, set title(v) { address.title = v; },
     addEventListener: (...a) => on("document", ...a), removeEventListener: (...a) => off("document", ...a), querySelector: (q) => root.querySelector(q), querySelectorAll: (q) => root.querySelectorAll(q), getElementById: (id) => root.getElementById(id),
     elementFromPoint: at, getAnimations: () => root.getAnimations(), getSelection: () => W.getSelection(),
   }, page);
