@@ -21,14 +21,16 @@ The console was never real screens. It was an HTML prototype of 16 states (`desi
 
 ## How the demo itself was reviewed
 
-A fresh reviewer used every screen and marked the first version between 5.5 and 7.5, with 14 faults. All 14 were worked through. A second round found eight more, also fixed, and marked it between 6 and 8 before those fixes. It has not been scored since.  `check.mjs` guards the serious ones: editing a room never changes what a couple already has, a couple is always shown the version they chose, a withdrawn layout stays with the couples who have it, the room check covers walls, doors, pillars and the fireplace, undo takes back only its own change, and a viewer cannot reach a couple's name by any route.
+Two early rounds were marked without a fixed bar. Since then every round uses `SCORECARD.md`, with new reviewers each time. `check.mjs` guards the serious rules: editing a room never changes what a couple already has, a couple is always shown the version they chose, a withdrawn layout stays with the couples who have it, publishing never overwrites a change made for one couple, undo takes back only its own change, and a viewer cannot reach a couple's name by any route.
 
 ## What this demo does
 
 - **Activity.** One dot a day for the plan year, larger when more couples planned. A ring marks a wedding at the venue. Totals only: a day with fewer than three couples never gets a number.
 - **Rooms.** Set a guest number and the room arranges itself, or drag tables. It measures the gaps and keeps doorways clear. Publishing makes a version; couples who already chose keep theirs until they move.
 - **What couples see.** The published layouts, whether each one seats their guests, and one button to use it.
-- **Seal.** The disc, the indigo, the ring and the lettering belong to us. The venue supplies the mark in the middle (drawn by Claude from a description or a logo, chosen from six, or its letters), and picks from three line weights, three edges and a few words.
+- **One couple's room.** A venue can change the room for one couple. It waits for their yes, in the app or by phone, and Home, the list and the printed sheet all say so until it is settled.
+- **Before the day.** The venue can write down the final number and notes for its team. Both print on the room sheet. The couple's own guest list is never shown.
+- **Seal.** The wax, the indigo and the light belong to us. The venue supplies what is pressed into it: one of six engraved devices, its letters, or a device drawn by Claude from a description or a logo. It picks one of four borders. The same drawing prints in one ink for letterheads.
 - **Team.** Four roles, invitations that run out after seven days, pausing, signing out everywhere, removal that hands over the person's couples, one owner always kept, and a record.
 - **Sign-in.** Its own door. It never says which venues are customers until the person has proved who they are.
 
@@ -38,8 +40,9 @@ Sign-in, emails and links do nothing outside the page. Data stays in the browser
 
 ## Before it can be real
 
-1. The couple has to be told what the venue sees: activity totals and the layout they chose. That notice, and its legal basis, is a founder decision. Until then `USE_MARKS_SHOWN` stays false.
-2. Seating has to learn turned tables, the room's outline, and fixed things such as a dance floor. Table positions, shapes and seats already fit its `SavedTable` format.
-3. The seal request runs on our server with a limit per venue, and an owner approves before anything is used. The path check in `src/marks.ts` moves with it.
-4. The rules gain a manager role, which `feat/venue-console` does not have.
-5. Sign-in needs its own address, its own session, and the two-step option.
+1. Anything sent to a couple has to be held until the offer to undo has gone. The demo shows the undo; a server has to do the holding.
+2. The couple has to be told what the venue sees: activity totals and the layout they chose. That notice, and its legal basis, is a founder decision. Until then `USE_MARKS_SHOWN` stays false.
+3. Seating has to learn turned tables, the room's outline, and fixed things such as a dance floor. Table positions, shapes and seats already fit its `SavedTable` format.
+4. The seal request runs on our server with a limit per venue, and an owner approves before anything is used. The path check in `src/marks.ts` moves with it.
+5. The rules gain a manager role, which `feat/venue-console` does not have.
+6. Sign-in needs its own address, its own session, and the two-step option.
