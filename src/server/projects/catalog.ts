@@ -255,12 +255,13 @@ function groupLabel(row: ProjectCatalogRow, actorUserId: string): string {
  *
  * Escalates through authorized group → owner/role label → archive state →
  * creation month and year, and stops as soon as the whole bucket is unique.
+ * Weddings nobody has named all read "Your wedding", so for them whose it is
+ * comes first: a name every member already sees in the project's own lists.
  * If the deepest level still collides, the rows are reported as ambiguous and
  * carry no disambiguator: an authorized rename is the fix. Raw or internal ids
  * are never offered, at any level.
  *
- * Every column yields a value for every row — no column is ever blank — so a
- * column is included exactly when it *varies* across the bucket, and excluded
+ * A column is included exactly when it *varies* across the bucket, and excluded
  * when it would repeat the same word beside every option.
  */
 function assignDisambiguators(
@@ -285,15 +286,17 @@ function assignDisambiguators(
     }
 
     /**
-     * Four columns, in escalation order, each always populated. A column is
-     * included once its level is reached *and* it varies across the bucket —
-     * repeating "Yours" beside both of two Projects you own distinguishes
-     * nothing and reads as noise.
+     * Five columns, in escalation order; all but the first are always
+     * populated. A column is included once its level is reached *and* it varies
+     * across the bucket: repeating "Yours" beside both of two Projects you own
+     * distinguishes nothing and reads as noise.
      */
-    const COLUMN_COUNT = 4;
+    const COLUMN_COUNT = 5;
+    const unnamed = bucket.some((row) => shownName(row) !== row.name);
     const columns = (
       row: ProjectCatalogRow,
-    ): [string, string, string, string] => [
+    ): [string, string, string, string, string] => [
+      (unnamed && row.naming?.ownerName?.trim()) || "",
       groupLabel(row, actorUserId),
       roleLabel(row, actorUserId),
       // Archive state earns a level of its own: an owner with a live Project

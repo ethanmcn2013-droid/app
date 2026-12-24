@@ -76,7 +76,7 @@ function RenameForm({ project, unnamed = false, onClose, onSaved, savingRef }: R
 
   return (
     <div className={styles.panel}>
-      <button type="button" disabled={pending} className={styles.close} onClick={onClose} aria-label="Close without saving">Close</button>
+      <button type="button" data-dialog-skip-focus="" disabled={pending} className={styles.close} onClick={onClose} aria-label="Close without saving">Close</button>
       <form onSubmit={save}>
         <h2>{unnamed ? "Name your wedding" : "Rename project"}</h2>
         <label>

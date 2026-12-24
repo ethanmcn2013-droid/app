@@ -138,7 +138,9 @@ function subtitleFor(
       project.archivedAt === null ? "" : ARCHIVED_ON.format(new Date(project.archivedAt * 1000));
     return on ? `Archived ${on} · read-only` : "Archived · read-only";
   }
-  if (kind === "shared") return `${roleLabel(project.role)} · ${count}`;
+  // A wedding nobody has named says whose it is when there are two of them.
+  const whose = project.unnamed && project.disambiguator ? `${project.disambiguator} · ` : "";
+  if (kind === "shared") return `${whose}${roleLabel(project.role)} · ${count}`;
   const parts: string[] = [];
   if (project.disambiguator) parts.push(project.disambiguator);
   else if (!grouped && project.planningPeriod) parts.push(project.planningPeriod.name);

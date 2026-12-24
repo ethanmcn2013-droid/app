@@ -290,6 +290,16 @@ test("indistinguishable rows are blocked rather than exposed by internal id", ()
   }
 });
 
+test("weddings nobody has named are told apart by whose they are, so a helper can open each", () => {
+  const helping = (id: string, name: string, ownerName: string) => row({
+    id, name, membershipRole: "member", workspaceOwnerUserId: ownerName,
+    naming: { contextType: "wedding", activeDomain: null, templateId: null, ownerClerkId: null, ownerName },
+  });
+  const catalog = buildProjectCatalog([helping("ws-a", "Personal", "Aoife Byrne"), helping("ws-n", "Personal", "Niamh Kelly")], "me");
+  assert.deepEqual(catalog.ambiguousProjectIds, []);
+  assert.deepEqual(catalog.allProjects.map((p) => [p.name, p.disambiguator]), [["Your wedding", "Aoife Byrne"], ["Your wedding", "Niamh Kelly"]]);
+});
+
 /**
  * M1. Foreign keys are not enforced per request in this database (see
  * `src/server/account-erasure.ts:44-48`), so `ON DELETE SET NULL` on
