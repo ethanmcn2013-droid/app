@@ -76,13 +76,30 @@ export function keptFor(keep: string): ToolsStore {
 
 /** How long somebody who logs out waits for what isn't saved yet. */
 const WAITS = 4000;
-let ask: ((within: number) => Promise<boolean>) | null = null;
+type Ask = (within: number) => Promise<boolean>;
+let ask: Ask | null = null;
+const asking = new Set<{ asked: Ask; go: (saved: boolean) => void }>();
 
 /** The tools are open, or closed with something still on its way. What it gives back ends that. */
-export function tellUnsaved(asked: (within: number) => Promise<boolean>): () => void {
+export function tellUnsaved(asked: Ask): () => void {
   ask = asked;
-  return () => { if (ask === asked) ask = null; };
+  return () => {
+    if (ask === asked) ask = null;
+    for (const one of asking) if (one.asked === asked) one.go(true);
+  };
 }
+
+/**
+ * What the tools say. Whoever presses Log out can go on to another page before
+ * they do, and closing them stops their clocks: then what this browser has kept
+ * says the rest, and this page has the last word.
+ */
+const answerOf = (asked: Ask): Promise<boolean> => new Promise((done) => {
+  const one = { asked, go: (saved: boolean): void => { clearTimeout(late); asking.delete(one); done(saved); } };
+  const late = setTimeout(one.go, WAITS + 500, false);
+  asking.add(one);
+  asked(WAITS).then(one.go, () => one.go(false));
+});
 
 /**
  * Somebody wants to log out, so what isn't saved yet goes first. False when it
@@ -90,7 +107,7 @@ export function tellUnsaved(asked: (within: number) => Promise<boolean>): () => 
  * is open, it goes out of what this browser has kept.
  */
 export async function savedKept(): Promise<boolean> {
-  const open = ask ? await ask(WAITS) : true, person = now();
+  const open = ask ? await answerOf(ask) : true, person = now();
   return (person ? await sendKept(`${BEGINS}${person}-`, WAITS) : true) && open;
 }
 

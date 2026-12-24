@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { forgetWedding } from "@/components/app/wedding/tools/kept-here";
 import { DataPrivacy } from "./profile/data-privacy";
 import { recoveryCreationTime } from "./recovery-creation-time";
 import { projectRecoveryPath, type ProjectRecovery, type RecoveryActionResult, type RecoveryCursor } from "@/lib/projects/recovery";
@@ -35,7 +36,7 @@ export function ProjectRecoveryPanel({ recovery, cursor = {}, action, preview = 
     try {
       const result = await action(form);
       if (!result.ok) { setError(true); setMessage(result.message); return; }
-      if (result.deleted) { setDeleted(true); setMessage("Project deleted."); router.refresh(); }
+      if (result.deleted) { forgetWedding(projectId); setDeleted(true); setMessage("Project deleted."); router.refresh(); }
       else { setMessage("Access withdrawn. The controls are refreshing."); router.refresh(); }
     } catch { setError(true); setMessage("That change could not be completed. Try again."); }
     finally { busy.current = false; setPending(false); }
