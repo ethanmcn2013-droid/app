@@ -100,7 +100,8 @@ export function ToolsHost({ children }: { children: ReactNode }) {
   // The first picture is whole, so it waits for its letters.
   const here = Boolean(page) && fits === true && !broken;
   const [lettered, setLettered] = useState(false);
-  useLayoutEffect(() => (here && !lettered ? whenLettersAreIn(() => setLettered(true)) : undefined), [here, lettered]);
+  const tool = page?.tool.name;
+  useLayoutEffect(() => (here && !lettered ? whenLettersAreIn(() => setLettered(true), tool) : undefined), [here, lettered, tool]);
   const up = here && lettered;
   useLayoutEffect(() => { tellToolsUp(up); return () => tellToolsUp(false); }, [up]);
   const opened = useRef(page);

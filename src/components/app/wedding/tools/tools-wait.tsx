@@ -44,7 +44,7 @@ function Early() {
  * shell says so.
  */
 export function Ground({ tool, guess = false, waits = false }: { tool: ToolName; guess?: boolean; waits?: boolean }) {
-  askForLetters();
+  askForLetters(tool);
   return (
     <div className={styles.ground} data-tools-ground={guess ? "guess" : ""} aria-busy={waits || undefined}>
       {waits ? <Early /> : null}
