@@ -1,5 +1,9 @@
 # Signal Tasks · the dispatch
 
+## 2026-12-24 · Room for three photos a date
+
+The Timeline can now keep up to three photos for a date, in the order the couple choose. Until the database is ready for it, a date holds one photo, exactly as before. The Timeline demo is no longer on the site; it stays in the repo.
+
 ## 2026-12-24 · What should we call your wedding?
 
 Opening a gift from a venue now asks one question: what to call the wedding. The answer starts with the person's own first name, so often there is only one more name to type. That name is then at the top of the sidebar, on Home, in every link and on every invitation. Signing up for a wedding asks the same thing at the end. Left blank, the board opens just the same, and the sidebar says "Name your wedding" until someone does. Once a wedding has a name nobody is asked again, and a project someone had already named keeps the name it has. If the name doesn't save, what they typed stays on the screen and the gift is safe.

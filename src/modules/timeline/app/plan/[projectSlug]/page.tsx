@@ -198,7 +198,7 @@ export async function TimelinePlan({ wedding, timeline, planSlug, query }: {
 
   // One clock: review reads the pinned suite calendar frame, or the day
   // `?say=` asks for; production reads the request clock at this boundary only.
-  const reviewDay = isDemoMode() ? reviewDayOf(requested.say) : null;
+  const reviewDay = isDemoMode() ? reviewDayOf(say) : null;
   const now = isDemoMode()
     ? new Date(reviewDay ? `${reviewDay.today}${PINNED_REVIEW_CALENDAR_FRAME.nowIso.slice(10)}` : PINNED_REVIEW_CALENDAR_FRAME.nowIso)
     : new Date();
