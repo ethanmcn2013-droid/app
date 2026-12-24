@@ -33,13 +33,13 @@ const Core = (() => {
     /* a browser with little room left keeps at least the wedding */
     for (const [x, y] of [[b, f], [b.slice(-8), []], [[], []]]) try { const t = `{"v":${SHAPE},"name":${q(name)},"S":{"rev":${W.rev},${PARTS.map((k) => `"${k}":${text(W[k])}`).join()}},"top":${q(top)},"fwd":[${y}],"back":[${x}],"by":${q(me)}${wire ? `,"net":${wire.text(W)}` : ""}}`; localStorage.setItem(KEEP, t); mine = t; saved = true; return; } catch { saved = false; }
   };
-  const save = (small = false) => { write(); wire?.changed(small); }; // small: it was no step, so it can wait for the next one
+  const save = (small = false) => { wire?.changed(small); write(); }; // small: it was no step, so it can wait for the next one
   const obj = (o) => !!o && typeof o === "object" && !Array.isArray(o), SIGN = { day: (q) => Array.isArray(q.couple), people: (q) => Array.isArray(q.households) && obj(q.ids), money: (q) => Array.isArray(q.costs), room: (q) => Array.isArray(q.tables) && Array.isArray(q.freed) }, sound = (o) => obj(o) && Object.keys(o).every((k) => SIGN[k]) && Object.entries(o).every(([k, q]) => obj(q) && SIGN[k](q));
   /* a step that makes no sense, and all that are older: they stand on it */
   const steps = (l, up) => { const o = []; for (const h of (Array.isArray(l) ? l : []).reverse()) { if (!obj(h) || typeof h.text !== "string" || !["guests", "money", "seating"].includes(h.part) || !obj(h.keep) || !Object.keys(h.keep).length || !up(h.keep)) break; o.unshift(h); } return o; };
-  const read = () => {
+  const read = (t = get()) => {
     try {
-      const o = JSON.parse(get()); if (!obj(o) || !(o.v <= SHAPE)) return null;
+      const o = JSON.parse(t); if (!obj(o) || !(o.v <= SHAPE)) return null;
       const up = (w) => { for (let v = o.v; v < SHAPE; v++) UP[v](w); if (w.money && w.money.m !== 2) w.money = moneyIn(M.renew({ ...moneyOf({ ...o.S, ...w }) }), w.money.typed); return sound(omit(w, ["rev"])); };
       if (!obj(o.S) || !up(o.S) || !PARTS.every((k) => o.S[k]) || !Number.isInteger(o.S.rev)) return null; const { h, p } = o.S.people.ids, S = settle(o.S); if (!wire && wrong(S).length) return null;
       return { S, name: typeof o.name === "string" ? o.name : "mara", back: steps(o.back, up), fwd: steps(o.fwd, up), top: { h: Math.max(h, +o.top?.h || 0), p: Math.max(p, +o.top?.p || 0) }, by: o.by, net: o.net };
@@ -48,11 +48,11 @@ const Core = (() => {
   const adopt = (o, other = false) => { W = o.S; ({ name, back, fwd, top } = o); wire?.adopt(o.net, W, other); };
   /* Two people, one wedding: what a second window changes is here at once, with all its steps, and can be undone from here. Not every browser passes the message on, so this window also looks for a newer one
      when they come back to it, and before it changes anything */
-  const pull = (same = false) => {
-    const t = get(); if (!t || t === mine) return false; const o = read(); if (!o || o.by === me || (same ? o.S.rev < W.rev : o.S.rev <= W.rev)) return false;
-    mine = t; const was = W, h = o.back.at(-1), load = o.name !== name; adopt(o, true); tell({ kind: "other", part: h?.part || null, text: h?.said || h?.text || null, step: h, load, before: was }); return true;
+  const pull = (same = false, t = get()) => {
+    if (!t || t === mine) return false; const o = read(t); if (!o || o.by === me) return false; const newer = same ? o.S.rev >= W.rev : o.S.rev > W.rev, how = wire ? wire.meets(o.net, newer) : newer; if (!how || how === "some") return !!how;
+    mine = t; o.S.rev = Math.max(o.S.rev, W.rev); const was = W, h = o.back.at(-1), load = o.name !== name; adopt(o, true); tell({ kind: "other", part: h?.part || null, text: h?.said || h?.text || null, step: h, load, before: was }); return true;
   };
-  addEventListener("storage", (e) => { if (e.key === KEEP && e.newValue && W) pull(true); });
+  addEventListener("storage", (e) => { if (e.key !== KEEP || !e.newValue || !W) return; pull(true); if (wire && e.newValue !== get()) pull(false, e.newValue); }); // two windows can write in the same moment, and then only one of them is what is kept
   for (const k of ["focus", "pageshow"]) addEventListener(k, () => W && pull());
   document.addEventListener("visibilitychange", () => { if (!document.hidden && W) pull(); });
 
@@ -109,7 +109,7 @@ const Core = (() => {
     if (![...done].some(([a, b]) => a !== b)) return there ? "" : null; const was = W; now(settle({ ...W, people: is })); save(); if (said) tell({ kind: "other", part: "guests", op: "send", a: [hid, x], text: said, far: apart, before: was }); return said || "";
   };
   return {
-    get W() { return W; }, get name() { return name; }, get saved() { return wire ? !this.late : saved; }, net: null, late: false, links: null, /* net: net.js, in the app. late: something isn't on the server yet, although it should be. links: each family's own, from the server */ get own() { return get() === mine; }, /* what is kept in this browser is what this window put there */ get back() { return back; }, get fwd() { return fwd; }, get top() { return top; }, get still() { return still(); }, get before() { return before(); },
+    get W() { return W; }, get name() { return name; }, get saved() { return wire ? !this.late : saved; }, net: null, late: false, links: null, /* net: net.js, in the app. late: something isn't on the server yet, although it should be. links: each family's own, from the server */ get own() { return get() === mine; }, /* what is kept in this browser is what this window put there */ get there() { try { return JSON.parse(get()).net; } catch { return null; } }, /* and what the server hasn't got of it */ get back() { return back; }, get fwd() { return fwd; }, get top() { return top; }, get still() { return still(); }, get before() { return before(); },
     put, note, fresh, pull, forget, load, arrived, met, say, write, wire: (x) => { wire = x; }, drop: () => { back = []; fwd = []; }, asNew: () => !wire && (!back.length || !!back.at(-1).load) && equal(made(name).W, W), /* nothing has been done in it yet, or all of it was taken back */ kept: () => !!read(), undo: () => go(() => back, () => fwd, "undo"), redo: () => go(() => fwd, () => back, "redo"), on: (f) => { seen.add(f); return () => seen.delete(f); },
     /* w: the wedding the address asks for, own: the samples only the asking tool has. Without w it is the one that was saved here, and without that Mara and Finn's. The first tool that starts opens it, for all three.
        A wedding from the address goes on counting from the saved one, or that older one would look like the newer and take its place. It is only saved once something in it has changed */

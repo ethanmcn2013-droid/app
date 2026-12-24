@@ -1,0 +1,244 @@
+import assert from "node:assert/strict";
+import { before, test } from "node:test";
+import { eq } from "drizzle-orm";
+import type { ToolsFirst } from "@/lib/wedding/tools/door";
+import type { Wedding } from "@/lib/wedding/tools/wedding";
+import { weddingHouseholds, workspaces } from "../../db/schema";
+import { generateShareSecret, hashShareToken } from "../../share-token";
+import type { Instead } from "./net.testkit";
+
+/**
+ * `wedding-tools/core/net.js` as it is in the app: the tools' own code in
+ * several windows, for two people, on the real server with a database in a
+ * file. The clock only goes as fast as the test, and the network loses things.
+ *
+ * Run with: node --import tsx --import ./src/test/register-server-only.mjs --test src/server/wedding/tools/net.test.ts
+ */
+
+let kit: typeof import("./stored.testkit");
+let net: typeof import("./net.testkit");
+let rules: typeof import("./rules");
+let walk: typeof import("./walk.testkit");
+let answer: typeof import("./answer");
+before(async () => {
+  [kit, net, rules, walk, answer] = await Promise.all([import("./stored.testkit"), import("./net.testkit"), import("./rules"), import("./walk.testkit"), import("./answer")]);
+});
+
+const [LATE, OFF, OUT, DONE] = ["Not saved yet. Still trying.", "Not saved yet. It will be as soon as you are back online.", "Not saved yet. Sign in again to save it.", "Everything is saved now."];
+
+test("two people press at the same time while the network loses, doubles and delays: both screens and the rows are the same in the end", async () => {
+  let presses = 0;
+  for (const [i, name] of walk.SAMPLES.entries()) {
+    const { w, is } = await net.start(300 + i, name);
+    const pages = [await w.open("mara"), await w.open("finn")];
+    w.weather = i % 3 ? net.STORM : net.CALM;
+    for (let n = 0; n < 14; n++) {
+      const p = pages[w.R() < 0.5 ? 0 : 1]!;
+      if (w.R() < 0.15) p.G.Store.undo();
+      else if (await w.presses(p)) presses++;
+      await w.run(w.R() < 0.5 ? 300 * w.R() : 4000 * w.R());
+    }
+    w.weather = net.CALM;
+    await w.run(90_000);
+    net.same([["the rows", await is()], ...pages.map((p) => [p.who, p.CORE.core.still] as const)], pages, w.nos, name);
+    for (const p of pages) p.close(true);
+  }
+  assert.ok(presses > 50, String(presses));
+});
+
+test("what isn't saved yet goes out when the page is closed, also behind a save that is on its way", async () => {
+  let behind = 0;
+  for (let i = 0; i < 12; i++) {
+    const { w, is, families: [f, g] } = await net.start(20 + i);
+    const disk = new Map<string, string>(), a = await w.open("mara", disk);
+    net.write(a, f!, "one"); await w.run(410 + 10 * i);
+    net.write(a, g!, "two"); await w.run(5);
+    a.close();
+    await w.run(3000);
+    const there = net.noteOf(await is(), g!) === "two";
+    if (there) behind++;
+    assert.equal(net.noteOf(await is(), f!), "one");
+    // It must not overtake the first. When it would have, it waits here for the next time.
+    const again = await w.open("mara", disk);
+    await w.run(2000);
+    assert.deepEqual([net.noteOf(await is(), g!), net.noteOf(again.CORE.core.W, g!), w.nos], ["two", "two", []]);
+    again.close(true);
+  }
+  assert.ok(behind > 6, `${behind} of 12`);
+});
+
+test("a save that is too big to outlive the page isn't sent that way", async () => {
+  const { w, is, families } = await net.start(33);
+  const a = await w.open("mara");
+  for (const f of families.slice(0, 30)) net.write(a, f, "x".repeat(600));
+  a.close();
+  const [big] = w.asked.filter((x) => x.ask.steps);
+  assert.deepEqual([big!.keepalive, big!.size > 20_000], [false, true]);
+  await w.run(1000);
+  assert.equal(net.noteOf(await is(), families[0]!)?.length, 600);
+});
+
+test("after three seconds it says that something isn't saved, and why: broken, offline, or signed out", async () => {
+  const { w, is, families } = await net.start(40);
+  const a = await w.open("mara");
+  let says: Instead = null;
+  w.instead = () => says;
+  const press = async (text: string, ms: number) => { a.told.length = 0; net.write(a, families[0]!, text); await w.run(ms); return [...a.told]; };
+
+  assert.deepEqual(await press("one", 5000), [], "all is well");
+  says = "broken";
+  assert.deepEqual(await press("two", 2900), []);
+  await w.run(200);
+  assert.deepEqual([a.told, a.CORE.core.saved], [[LATE], false]);
+  await w.run(60_000);
+  assert.deepEqual(a.told, [LATE], "and says it once");
+  says = null;
+  await w.run(61_000);
+  assert.deepEqual([a.told, a.CORE.core.saved, net.noteOf(await is(), families[0]!)], [[LATE, DONE], true, "two"]);
+
+  // Offline for ten minutes, so the next try is a minute away. Back again it goes out at once.
+  w.offline = true;
+  assert.deepEqual(await press("three", 600_000), [OFF]);
+  w.offline = false;
+  await w.run(1000);
+  assert.deepEqual([a.told, net.noteOf(await is(), families[0]!)], [[OFF, DONE], "three"]);
+
+  // A laptop that wakes up is sent to the sign-in page once, and that proves nothing.
+  let times = 1;
+  w.instead = () => (times-- > 0 ? "sign in" : null);
+  assert.deepEqual(await press("four", 6000), []);
+  assert.equal(net.noteOf(await is(), families[0]!), "four");
+  times = 1e9;
+  assert.deepEqual(await press("five", 10_000), [OUT]);
+  times = 0;
+  await w.run(61_000);
+  assert.deepEqual([a.told, net.noteOf(await is(), families[0]!)], [[OUT, DONE], "five"]);
+});
+
+test("when one of several presses can't be saved, only that one is taken back, with a sentence", async () => {
+  const { w, is, families: [f, h] } = await net.start(41);
+  const a = await w.open("mara");
+  const put = (a.CORE.core as unknown as { put(part: string, next: Wedding, how: object): unknown }).put;
+  const cost = a.CORE.core.W.money.costs[0]!.id, noteIn = (W: Wedding) => W.money.costs.find((x) => x.id === cost)!.note, was = noteIn(a.CORE.core.W);
+  net.write(a, f!, "one");
+  const W = a.CORE.core.W;
+  // No screen lets anybody do this, and the server doesn't believe the screen.
+  assert.ok(put("money", { ...W, money: { ...W.money, costs: W.money.costs.map((x) => (x.id === cost ? { ...x, note: "x".repeat(20_100) } : x)) } }, { text: "A very long note." }));
+  net.write(a, h!, "three");
+  await w.run(5000);
+  const rows = await is();
+  assert.deepEqual([net.noteOf(rows, f!), noteIn(rows), net.noteOf(rows, h!)], ["one", was, "three"]);
+  assert.deepEqual([noteIn(a.CORE.core.W), a.told], [was, ["That couldn’t be saved, so it is as it was before."]]);
+  assert.deepEqual(rules.diff(net.bare(rows), net.bare(a.CORE.core.still)), []);
+});
+
+test("a wedding they may only look at: nothing can be changed, and it says so once", async () => {
+  const { db, now, w, is, families: [f, g] } = await net.start(42);
+  const [open, seen] = [await w.open("mara"), await w.open("finn")];
+  await db.update(workspaces).set({ archivedAt: new Date(now * 1000) }).where(eq(workspaces.id, kit.ONE));
+  // The page was open before that. What was pressed is taken back.
+  const was = net.noteOf(await is(), f!);
+  net.write(open, f!, "one"); await w.run(3000);
+  assert.deepEqual([net.noteOf(open.CORE.core.W, f!), net.noteOf(await is(), f!), open.told], [was, was, ["That wasn’t saved. This wedding can only be looked at."]]);
+  // And a page that is opened now knows it from the start.
+  const later = await w.open("mara");
+  for (const text of ["two", "three"]) { later.wake("guests"); assert.equal(later.G.Store.change("editHousehold", g, { ours: text }), null); await w.run(100); }
+  assert.deepEqual([later.told, net.noteOf(later.CORE.core.W, g!)], [["This wedding can only be looked at."], net.noteOf(await is(), g!)]);
+  assert.deepEqual(seen.told, []);
+});
+
+test("Undo takes back what was done here, and never what the other one did", async () => {
+  let looked = 0;
+  for (let i = 0; i < 4; i++) {
+    const { w } = await net.start(500 + i, walk.SAMPLES[i]);
+    const pages = [await w.open("mara"), await w.open("finn")], done = new Map<string, number>();
+    for (const p of pages) { const core = p.CORE.core as unknown as { put(...a: unknown[]): { when: number; text: string } | null }, put = core.put; core.put = (...a) => { const s = put(...a); if (s) done.set(`${s.when} ${s.text}`, w.time); return s; }; }
+    for (let n = 0; n < 16; n++) {
+      const p = pages[w.R() < 0.5 ? 0 : 1]!, core = p.CORE.core, step = core.back.filter((h) => !h.quiet).at(-1);
+      if (w.R() < 0.3 && step) {
+        const since = done.get(`${step.when} ${step.text}`) ?? 0, was = rules.asTyped(core.still);
+        p.G.Store.undo();
+        const is = rules.asTyped(core.still);
+        for (const { D } of p.theirs.filter((t) => t.at > since)) for (const [path] of D) {
+          // A field of something that is still there. Chairs and what is counted out of others follow from more than one press.
+          if (path[0] === "room" || path.some((k) => typeof k === "string" && /^[-+=#>]$/.test(k)) || /came|answers|told|off/.test(path.slice(1, 5).join(" "))) continue;
+          const [before1, after1] = [at(was, path), at(is, path)];
+          if (at(is, path.slice(0, -1)) === undefined) continue;
+          looked++;
+          if (typeof before1 !== "object" || before1 === null) assert.deepEqual(after1, before1, `undo of "${step.text}" changed ${path.join(" ")}`);
+          else assert.ok(after1, `undo of "${step.text}" took away ${path.join(" ")}`);
+        }
+      } else await w.presses(p);
+      await w.run(w.R() < 0.5 ? 1500 * w.R() : 6000 * w.R());
+    }
+    for (const p of pages) p.close(true);
+  }
+  assert.ok(looked > 4, String(looked));
+});
+const at = (W: unknown, path: readonly (string | number)[]): unknown => path.reduce<unknown>((x, k) => (Array.isArray(x) ? (typeof k === "number" ? x[k] : x.find((y) => y?.id === k)) : (x as Record<string, unknown> | undefined)?.[k]), W);
+
+test("a page they go back to is as old as it was then, and has everything a moment later", async () => {
+  const { w, is, families: [f, g] } = await net.start(43);
+  const disk = new Map<string, string>(), a = await w.open("mara", disk), old: ToolsFirst = a.first, finn = await w.open("finn");
+  net.write(a, f!, "one"); await w.run(2500);
+  net.write(finn, g!, "his"); await w.run(2500);
+  a.close(); await w.run(1000);
+  const again = await w.open("mara", disk, old);
+  assert.equal(net.noteOf(again.CORE.core.W, f!), "one", "what was done here is there at once");
+  await w.run(1000);
+  net.same([["the rows", await is()], ["mara", again.CORE.core.still]], [again], w.nos, "and what he did a second later");
+  assert.deepEqual([again.told, again.CORE.core.back.length], [[], 1]);
+});
+
+test("a guest answers by their link: the open page says who it was, and Undo never takes it back", async () => {
+  const { db, w, families: [f] } = await net.start(44);
+  const a = await w.open("mara"), heard: { kind: string; op?: string; part?: string | null; text: string | null }[] = [];
+  (a.CORE.core as unknown as { on(f: (why: (typeof heard)[number]) => void): void }).on((why) => { if (why.kind === "other") heard.push(why); });
+  const h = a.CORE.core.W.people.households.find((x) => x.sent && x.id !== f && x.people.every((p) => !p.reply))!, secret = generateShareSecret();
+  await db.update(weddingHouseholds).set({ replyTokenHash: hashShareToken(secret) }).where(eq(weddingHouseholds.id, h.id));
+  net.write(a, f!, "one"); await w.run(3000);
+  assert.ok((await answer.answerByLink(db, secret, () => ({ say: { answers: { [h.people[0]!.id]: "yes" } }, value: null }))).ok);
+  await w.run(25_000);
+  assert.deepEqual(heard.map((x) => [x.part, x.op]), [["guests", "send"]]);
+  assert.match(heard[0]!.text!, new RegExp(h.people[0]!.first!));
+  a.G.Store.undo(); await w.run(3000);
+  assert.equal(a.CORE.core.W.people.households.find((x) => x.id === h.id)!.people[0]!.reply, "yes");
+});
+
+test("what the other one does is seen within twenty seconds, and within four while both of them are at it", async () => {
+  const { w, families } = await net.start(45);
+  const [a, finn] = [await w.open("mara"), await w.open("finn")];
+  const wait = async (text: string, most: number) => { net.write(finn, families[0]!, text); for (let ms = 0; ms < most; ms += 250) { await w.run(250); if (net.noteOf(a.CORE.core.W, families[0]!) === text) return; } assert.fail(`${text} wasn't there after ${most} ms`); };
+  await w.run(7000);
+  await wait("one", 21_500);
+  for (const text of ["two", "three", "four"]) { await w.run(3000); await wait(text, 5500); }
+  a.page.doc.hidden = true;
+  const n = w.asked.length;
+  await w.run(180_000);
+  assert.ok(w.asked.slice(n).every((x) => x.page !== 0), "nobody looks while the page isn't seen");
+});
+
+test("the tools are closed and the app goes on: what is on its way still gets there, and it says whether there is anything new", async () => {
+  const { w, is, families: [f] } = await net.start(46);
+  const a = await w.open("mara"), b = await w.open("finn");
+  await w.run(1000);
+  let said: boolean | null = null;
+  void b.CORE.core.net!.left().then((x) => { said = x; });
+  await w.run(100);
+  assert.equal(said, false, "nothing was done");
+  net.write(a, f!, "one");
+  void a.CORE.core.net!.left().then((x) => { said = x; });
+  assert.equal(said, false);
+  await w.run(1000);
+  assert.deepEqual([said, net.noteOf(await is(), f!)], [true, "one"]);
+});
+
+test("before somebody logs out they are told whether everything is saved", async () => {
+  const { w, families: [f] } = await net.start(47);
+  const a = await w.open("mara"), ask = async () => { let said: boolean | null = null; void a.CORE.core.net!.all(4000).then((x) => { said = x; }); await w.run(5000); return said; };
+  net.write(a, f!, "one");
+  assert.equal(await ask(), true);
+  w.offline = true;
+  net.write(a, f!, "two");
+  assert.equal(await ask(), false);
+});

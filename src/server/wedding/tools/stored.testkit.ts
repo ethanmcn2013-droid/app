@@ -26,6 +26,8 @@ export async function seeded(): Promise<Readonly<{ db: ToolsDatabase; client: Cl
   copyFileSync(from, file);
   const client = createClient({ url: pathToFileURL(file).href });
   await client.execute("PRAGMA foreign_keys = OFF");
+  // Many hundred saves in one test: this way each is one write to the disk, and not four.
+  await client.execute("PRAGMA journal_mode = WAL");
   return { db: drizzle(client, { schema }), client, cleanup: () => { client.close(); gone(folder); } };
 }
 function gone(folder: string): void {
@@ -57,11 +59,29 @@ async function made(): Promise<string> {
   return copy;
 }
 
-/** The real database lets one write after the other. A file on this disk refuses the second, so here they wait for each other. */
-export function oneByOne(db: ToolsDatabase): ToolsDatabase {
+/**
+ * The real database lets one write after the other. A file on this disk refuses
+ * the second, so here they wait for each other.
+ *
+ * `client`: all of them on this one connection, for a test with hundreds of
+ * saves. Opening and closing one for each of them breaks the file driver on
+ * Windows sooner or later. Nobody may read while something is being saved then.
+ */
+export function oneByOne(db: ToolsDatabase, client: Client | null = null): ToolsDatabase {
   let last: Promise<unknown> = Promise.resolve();
+  const onThis = async <T>(f: (tx: never) => Promise<T>): Promise<T> => {
+    await client!.execute("BEGIN IMMEDIATE");
+    try {
+      const done = await f(db as never);
+      await client!.execute("COMMIT");
+      return done;
+    } catch (error) {
+      await client!.execute("ROLLBACK");
+      throw error;
+    }
+  };
   const transaction: ToolsDatabase["transaction"] = (f, config) => {
-    const mine = last.then(() => db.transaction(f, config));
+    const mine = last.then(() => (client ? onThis(f as never) : db.transaction(f, config))) as ReturnType<typeof f>;
     last = mine.catch(() => undefined);
     return mine;
   };
