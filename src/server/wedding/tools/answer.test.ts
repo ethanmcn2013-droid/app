@@ -5,7 +5,6 @@ import { weddingGuests, weddingHouseholds, weddingPayments, weddingSeats, weddin
 import { generateShareSecret, hashShareToken } from "../../share-token";
 import type { Wedding } from "@/lib/wedding/tools/wedding";
 
-Object.assign(globalThis, { NO_NET: true });
 
 const kits = () => Promise.all([import("./answer"), import("./stored.testkit"), import("./example.testkit"), import("./walk.testkit"), import("./rules"), import("./rows"), import("./links")]);
 type Db = Awaited<ReturnType<typeof import("./stored.testkit").seeded>>["db"];

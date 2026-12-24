@@ -3,7 +3,7 @@
 //   node wedding-tools/build.mjs --page <folder>  makes <folder>/index.html: the same in one page without the app, with a bar on the left as wide as the app's. For the checks
 // Nothing in made/ is in Git but its types, so typecheck, lint and the tests need no build. A part that isn't where it should be stops the build.
 import fs from "node:fs"; import path from "node:path"; import vm from "node:vm"; import { fileURLToPath } from "node:url";
-import { turned } from "./build/css.mjs"; import { CORE, TOOLS } from "./build/parts.mjs"; import { forApp } from "./for-app.mjs";
+import { turned } from "./build/css.mjs"; import { CORE, TOOLS } from "./build/parts.mjs"; import { rules as engine } from "./engine.mjs"; import { forApp } from "./for-app.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), at = (...p) => path.join(here, ...p);
 const read = (f) => fs.readFileSync(at(f), "utf8").replace(/\r\n/g, "\n"), part = (f) => forApp(f, read(f)); // a part as the app has it: the server's rules go through the same (engine.mjs)
@@ -19,7 +19,7 @@ const LETTERS = [["Wedding Geist", "Geist-Variable.woff2"], ["Wedding Geist Mono
 const sound = (name, js) => { try { new vm.Script(js, { filename: name }); } catch (e) { const l = js.split("\n"), n = +(new RegExp(`${name}:(\\d+)`).exec(e.stack) || [0, 1])[1]; let i = n - 1; while (i > 0 && !l[i].startsWith("/* --- ")) i--; throw new Error(`${name}, ${l[i].slice(7, -7)}, line ${n - i - 1}: ${e.message}`); } return js; };
 /* how wide and how high: asked of the window they were given, and not of the page's (host/window.mjs) */
 const own = (js) => named(js.replace(/(?<![\w$.])inner(Width|Height)(?![\w$])/g, "window.inner$1"));
-const join = (dir, l) => l.map((n) => `/* --- ${dir}/${n}.js --- */\n${part(`${dir}/${n}.js`)}`).join("\n");
+const join = (dir, l, text = (n) => part(`${dir}/${n}.js`)) => l.map((n) => `/* --- ${dir}/${n}.js --- */\n${text(n)}`).join("\n");
 const once = (s, a, b) => { const n = s.split(a).length - 1; if (n !== 1) throw new Error(`the build looks for this once and finds it ${n} times: ${a.slice(0, 80)}`); return s.replace(a, () => b); };
 
 /* ---------- their pictures ---------- */
@@ -28,12 +28,15 @@ const pictures = (js, art) => js.replace(/"(UklGR[\w+/]{200,}={0,2})"/g, (_, tex
 
 /* ---------- what is there once ---------- */
 /* Guests' and Money's rules stand in the wedding under all three, and that is always there first. In the demo each of the two tools brings them once more. Here it takes them from there, so there is less to fetch */
+const stays = (dir) => Object.entries(CORE[dir]?.stays || {}).map(([n, line]) => { const l = line.exec(part(`${dir}/${n}.js`)); if (!l) throw new Error(`${dir}/${n}.js no longer has the line that stays with the tool: ${line}`); return l[0]; }).join("\n");
+/** A part of these rules. The demo's weddings are only in the page of the checks: in the app a wedding comes from the server, and so does the sample one (made/sample.js). */
+const rule = (dir, hooks) => (n) => (n === "weddings" && !hooks ? "const WEDDINGS = {};" : part(`${dir}/${n}.js`).replace(CORE[dir].stays?.[n] ?? "", ""));
 const knows = (code) => vm.runInNewContext(`(() => { "use strict";\n${code}\nreturn (n) => { try { return eval("typeof " + n) !== "undefined"; } catch { return false; } }; })()`);
 /** The names a tool needs of the parts that are lent to it: every word in the rest of its code that one of them has made known. */
-const lent = (name, rest) => {
+const lent = (name, rest, hooks) => {
   const { js = [], lends = [] } = CORE[name] || {}, words = [...new Set(rest.match(/[A-Za-z_$][\w$]*/g))], out = []; if (!lends.length) return out;
   let code = "", before = new Set(words.filter(knows("")));
-  for (const one of js) { const own = part(`${name}/${one}.js`); code += "\n" + own; const now = new Set(words.filter(knows(code))); if (lends.includes(one)) for (const w of now) if (!before.has(w)) { if (new RegExp(`^let [^;]*\\b${w}\\b`, "m").test(own)) throw new Error(`${name}/${one}.js: ${w} changes, so it can't be lent`); out.push(w); } before = now; }
+  for (const one of js) { const own = rule(name, hooks)(one); code += "\n" + own; const now = new Set(words.filter(knows(code))); if (lends.includes(one)) for (const w of now) if (!before.has(w)) { if (new RegExp(`^let [^;]*\\b${w}\\b`, "m").test(own)) throw new Error(`${name}/${one}.js: ${w} changes, so it can't be lent`); out.push(w); } before = now; }
   return out;
 };
 const taken = {}; // by tool, what it takes of them
@@ -41,17 +44,17 @@ const taken = {}; // by tool, what it takes of them
 const apart = []; // what the sheets have that only works in a document
 /** One tool: { css, make, art }. `make` is the text of a function that takes the window, the wedding and two things of the browser, and gives the function that the frame runs once. `art`: its pictures, in the order of ART. */
 const tool = (name, { hooks }) => {
-  const t = TOOLS[name], art = [], css = turned(named(t.css.map((f) => read(`${name}/${f}.css`)).join("\n")), { apart, mouse: t.mouse }); let js = join(name, [...t.js, ...(hooks && t.scenes || [])].filter((f) => !CORE[name]?.lends?.includes(f)));
+  const t = TOOLS[name], art = [], css = turned(named(t.css.map((f) => read(`${name}/${f}.css`)).join("\n")), { apart, mouse: t.mouse }); let js = [stays(name), join(name, [...t.js, ...(hooks && t.scenes || [])].filter((f) => !CORE[name]?.lends?.includes(f)))].filter(Boolean).join("\n");
   if (hooks && t.after) js = once(js, t.after, `${t.after}\n${t.hook}`); if (t.begin) js += `\n/* --- it begins --- */\n${t.begin}`; if (hooks && !t.after) js += `\n${t.hook}`;
-  js += `\n/* --- frame/joint-${name}.js --- */\n${read(`frame/joint-${name}.js`)}`; taken[name] = lent(name, js); if (taken[name].length) js = `const { ${taken[name].join(", ")} } = CORE.rules.${name};\n${js}`;
+  js += `\n/* --- frame/joint-${name}.js --- */\n${read(`frame/joint-${name}.js`)}`; taken[name] = lent(name, js, hooks); if (taken[name].length) js = `const { ${taken[name].join(", ")} } = CORE.rules.${name};\n${js}`;
   const make = `(window, CORE, localStorage, getSelection) => function (addEventListener, removeEventListener, setTimeout, clearTimeout, requestAnimationFrame, cancelAnimationFrame, requestIdleCallback, cancelIdleCallback, document, location, WHOLE) {\n"use strict";\n${own(pictures(js, art))}\n}`;
   sound(name, `(${make})`); return { name, title: t.title, css, make, art };
 };
-const rules = (dir) => `(() => {\n${join(dir, CORE[dir].js)}\nreturn { ${[...new Set([...CORE[dir].gives.split(/,\s*/), ...taken[dir]])].join(", ")} };\n})()`;
-/** The wedding under all three. DOOR: the way to the server (src/lib/wedding/tools/door.ts), or null when nothing is saved there. */
+const rules = (dir, hooks) => `(() => {\n${join(dir, CORE[dir].js, rule(dir, hooks))}\nreturn { ${[...new Set([...CORE[dir].gives.split(/,\s*/), ...taken[dir]])].join(", ")} };\n})()`;
+/** The wedding under all three. DOOR: the way to the server (src/lib/wedding/tools/door.ts), or null when nothing is saved there. SAMPLE: the wedding that opens then. */
 const FIRST = "if (DOOR) { ALL.first = () => DOOR.first.W; Core.links = DOOR.first.links; Core.start(\"first\"); }"; // the wedding of the page is the one that opens. Until core/net.js does it, which sends what changes as well
-const core = () => {
-  const make = `(window, document, localStorage, DOOR) => {\nconst { addEventListener, removeEventListener, setTimeout, clearTimeout } = window;\nconst CORE = (() => {\n"use strict";\nconst G = ${rules("guests")};\nconst M = ${rules("money")};\n${join("core", CORE.js)}\n${CORE.js.includes("net") ? "" : FIRST}\nreturn { ${CORE.gives}, rules: { guests: G, money: M } };\n})();\nreturn CORE;\n}`;
+const core = ({ hooks }) => {
+  const make = `(window, document, localStorage, DOOR, SAMPLE) => {\nconst { addEventListener, removeEventListener, setTimeout, clearTimeout } = window;\nconst CORE = (() => {\n"use strict";\nconst G = ${rules("guests", hooks)};\nconst M = ${rules("money", hooks)};\n${join("core", CORE.js)}\nif (SAMPLE) ALL.mara = () => SAMPLE;\n${CORE.js.includes("net") ? "" : FIRST}\nreturn { ${CORE.gives}, rules: { guests: G, money: M } };\n})();\nreturn CORE;\n}`;
   sound("core", `(${own(make)})`); return own(make);
 };
 const frame = () => { const js = read("frame/frame.js"), tail = js.indexOf('if (typeof module !== "undefined")'); if (tail < 0) throw new Error("the frame doesn't end as it did"); return named(js.slice(js.indexOf("const makeWhole = ") + "const makeWhole = ".length, tail).trim().replace(/;$/, "")); };
@@ -59,7 +62,7 @@ const frameCss = () => turned(named(read("frame/frame.css")), { apart });
 
 /** All of it. `hooks`: the door for the checks (window.__t). */
 export const all = ({ hooks = false } = {}) => {
-  apart.length = 0; const parts = Object.keys(TOOLS).map((n) => tool(n, { hooks })), o = { tools: parts, core: core(), frame: frame(), frameCss: frameCss() };
+  apart.length = 0; const parts = Object.keys(TOOLS).map((n) => tool(n, { hooks })), o = { tools: parts, core: core({ hooks }), frame: frame(), frameCss: frameCss(), sample: engine({ samples: true }).WEDDINGS.mara() };
   const props = [...new Set(apart.filter((r) => r.startsWith("@property")))], faces = apart.filter((r) => r.startsWith("@font-face")), known = LETTERS.map(([n]) => n);
   for (const f of faces) if (!known.includes(/font-family:\s*"([^"]+)"/.exec(f)?.[1])) throw new Error("letters this build doesn't know: " + f.slice(0, 120));
   return { ...o, props, document: (url) => [...LETTERS.map(([n, file, more]) => face(n, url(file), more)), ...props].join("\n") };
@@ -75,7 +78,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const art = o.tools.flatMap((t) => t.art.map((bytes, i) => ({ name: `${t.name}-${i}.webp`, bytes }))); for (const { name, bytes } of art) put(at("made/art", name), bytes);
     for (const f of fs.existsSync(at("made/art")) ? fs.readdirSync(at("made/art")) : []) if (!art.some((a) => a.name === f)) fs.rmSync(at("made/art", f)); // a picture that is no longer in the parts
     for (const t of o.tools) put(at("made", `${t.name}.js`), `${head}${t.art.map((_, i) => `import art${i} from "./art/${t.name}-${i}.webp";\n`).join("")}const ART = [${t.art.map((_, i) => `art${i}.src`).join(", ")}];\nexport const tool = { name: ${js(t.name)}, title: ${js(t.title)}, pictures: ART, css: ${js(t.css)}, make: ${t.make} };\n`);
-    put(at("made/core.js"), `${head}export const makeCore = ${o.core};\n`); put(at("made/frame.js"), `${head}export const frameCss = ${js(o.frameCss)};\nexport const makeWhole = ${o.frame};\n`);
+    put(at("made/core.js"), `${head}export const makeCore = ${o.core};\n`); put(at("made/sample.js"), `${head}export const sample = ${js(o.sample)};\n`); put(at("made/frame.js"), `${head}export const frameCss = ${js(o.frameCss)};\nexport const makeWhole = ${o.frame};\n`);
     put(at("made/document.css"), head + o.document((f) => `../fonts/${f}`) + "\n"); console.log(`wedding tools: ${o.tools.map((t) => `${t.name} ${Math.round((t.make.length + t.css.length) / 1024)}`).join(", ")}, core ${Math.round(o.core.length / 1024)}, frame ${Math.round(o.frame.length / 1024)} KB, ${Math.round(performance.now() - t0)} ms`);
   }
 }

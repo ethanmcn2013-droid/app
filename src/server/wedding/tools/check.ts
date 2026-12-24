@@ -10,6 +10,7 @@ import { isDay, PAIR } from "./rules";
  *
  *   stepsOf(given)        the steps a page sent, as plain data and nothing else, or null
  *   faults(W)             every field that has another shape, is too long or too large, or that nobody knows
+ *   remembered(W, was)    the wedding without the ids that only remember something which isn't there any more
  *   strangers(W, was)     every id that isn't from this wedding
  *
  * Whether the fields agree with each other is another question, and the tools'
@@ -200,6 +201,54 @@ function walk(W: Wedding, see: See): void {
   all([...Object.values(R.offer), ...R.freed.flatMap((x) => [x.at, ...(PAIR.includes(x.id) ? [] : [x.id])])], "room.freed");
 }
 
+/** Every id there is: all that the wedding had, and the things that are new in it. */
+function idsIn(W: Wedding, was: Wedding): Set<string> {
+  const known = new Set<string>(PAIR);
+  walk(was, (x) => known.add(x));
+  walk(W, (x, _at, kind, made) => { if (kind && (made || NEW[kind]?.test(x))) known.add(x); });
+  return known;
+}
+
+const sift = <T>(list: readonly T[], ok: (x: T) => boolean): T[] => (list.every(ok) ? (list as T[]) : list.filter(ok));
+const siftBy = <T>(map: Record<string, T>, ok: (key: string, x: T) => boolean): Record<string, T> => (Object.entries(map).every(([k, x]) => ok(k, x)) ? map : Object.fromEntries(Object.entries(map).filter(([k, x]) => ok(k, x))));
+
+/**
+ * Some ids only remember something: the table Seating offered last, which
+ * payment another one was taken off, whose chair came free. Between two saves
+ * a table can come and go again, and then one of these means nothing the
+ * server has ever seen. Nothing hangs on it, so it is let go of, and no save
+ * is refused for it. An id of another wedding goes the same way.
+ */
+export function remembered(W: Wedding, was: Wedding): Wedding {
+  const known = idsIn(W, was);
+  const here = (id: string) => known.has(id);
+  const waiting = (key: string) => key.split(":").every(here);
+  const same = <T extends object>(x: T, y: T): T => ((Object.keys(y) as (keyof T)[]).every((k) => x[k] === y[k]) ? x : y);
+  const each = <T>(list: readonly T[], f: (x: T) => T): T[] => { const out = list.map(f); return out.every((x, i) => x === list[i]) ? (list as T[]) : out; };
+
+  const house = (h: Household): Household => (h.newIn ? same(h, { ...h, newIn: sift(h.newIn, here) }) : h);
+  const cost = (c: Cost): Cost => same(c, {
+    ...c,
+    pays: each(c.pays, (p) => {
+      if ((!p.off || here(p.off)) && (!p.gave || here(p.gave.to))) return p;
+      const { off, gave, ...rest } = p;
+      return { ...rest, ...(off && here(off) && { off }), ...(gave && here(gave.to) && { gave }) };
+    }),
+  });
+  const { people: P, money: M, room: R } = W;
+  const people = same(P, {
+    ...P,
+    households: each(P.households, house),
+    off: each(P.off, (x) => same(x, {
+      ...x, h: house(x.h), apart: sift(x.apart, (two) => two.every(here)), ...(x.theirs && { theirs: sift(x.theirs, here) }),
+      told: x.told && same(x.told, { ...x.told, ids: sift(x.told.ids, here), food: siftBy(x.told.food, here) }),
+    })),
+  });
+  const money = same(M, { ...M, costs: each(M.costs, cost), ...(M.gone && { gone: each(M.gone, (x) => same(x, { ...x, c: cost(x.c) })) }) });
+  const room = same(R, { ...R, queue: sift(R.queue, waiting), did: sift(R.did, waiting), offer: siftBy(R.offer, (k, table) => waiting(k) && here(table)), mine: siftBy(R.mine, waiting), freed: sift(R.freed, (x) => here(x.id) && here(x.at)) });
+  return same(W, { ...W, people, money, room });
+}
+
 /**
  * Every id that is neither in the wedding as it was nor made for something new
  * in it. `things`: only the things themselves, and not who else is meant by an
@@ -207,16 +256,9 @@ function walk(W: Wedding, see: See): void {
  * somebody the other has let go of, and that does no harm.
  */
 export function strangers(W: Wedding, was: Wedding, things = false): string[] {
-  const known = new Set<string>();
-  walk(was, (x) => known.add(x));
+  const known = idsIn(W, was);
   const bad = new Set<string>();
-  const said: [string, string][] = [];
-  walk(W, (x, at, kind, made) => {
-    if (!kind) said.push([x, at]);
-    else if (known.has(x) || made || NEW[kind]?.test(x)) known.add(x);
-    else bad.add(`${at}: ${x} is not an id of this wedding`);
-  });
-  if (!things) for (const [x, at] of said) if (!known.has(x)) bad.add(`${at}: nobody here is ${x}`);
+  walk(W, (x, at, kind) => { if (!known.has(x) && (kind || !things)) bad.add(kind ? `${at}: ${x} is not an id of this wedding` : `${at}: nobody here is ${x}`); });
   return [...bad];
 }
 
