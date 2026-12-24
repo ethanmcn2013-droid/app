@@ -1,0 +1,247 @@
+/* ===== the tables, and the room they stand in ===== */
+#stage { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; user-select: none; -webkit-user-select: none; }
+#stage.off { display: none; }
+#stage.m-mini { pointer-events: none; }
+#stage.m-mini .rt { pointer-events: auto; }
+#ground { opacity: 0; pointer-events: none; transition: opacity 120ms var(--ease); }
+#ground.on { opacity: 1; }
+.m-grid #ground.on { opacity: .6; } .m-grid :is(.fl-cap, .df-lab) { fill: #fff; } /* so its words are as light as they are in Room */
+/* everybody has a seat: the walls come up with the lights */
+.m-mini #ground.on { transition: opacity 600ms var(--ease) 240ms; }
+.fl-in { fill: #1b1b1d; }
+.fl-wall { fill: none; stroke: var(--rule-2); stroke-width: 2; stroke-linecap: round; }
+.fl-win { fill: none; stroke: rgba(255, 255, 255, .66); stroke-width: 4; stroke-linecap: round; }
+.fl-door { fill: none; stroke: var(--rule-2); stroke-width: 2; stroke-linecap: round; }
+.fl-door.arc { stroke-width: 1; stroke-dasharray: 2 4; }
+.fl-cap:is(.off, .hid) { opacity: 0 !important; }
+.fl-cap { font-size: 13px; fill: var(--fg-3); text-anchor: middle; transition: opacity 120ms var(--ease); }
+.dance { transition: transform 240ms var(--travel), opacity 120ms var(--ease); } #stage[data-how="travel"] .dance { transition-duration: 320ms, 120ms; }
+.dance.off { opacity: 0; pointer-events: none; }
+.df { fill: rgba(255, 255, 255, .03); stroke: var(--rule); }
+.df-b { fill: rgba(255, 255, 255, .03); }
+.df-ln { fill: none; stroke: rgba(255, 255, 255, .08); }
+.df-pl { fill: #1b1b1d; }
+.df-lab { font-size: 13px; fill: var(--fg-3); text-anchor: middle; }
+.fl-grid { opacity: 0; transition: opacity 120ms var(--ease); }
+.arr .fl-grid { opacity: 1; }
+.carrying .rt.aim .rt-cnt, .holding .rt.aim .rt-cnt { fill: var(--accent-text); }
+.guides line { stroke: var(--rule-2); stroke-dasharray: 4 4; }
+#ghost { opacity: 0; pointer-events: none; transition: transform 120ms var(--ease), opacity 120ms var(--ease); }
+#ghost.on { opacity: 1; }
+#ghost rect { fill: rgba(255, 255, 255, .06); stroke: var(--fg-3); stroke-width: 1.5; stroke-dasharray: 5 5; }
+
+.rt { outline: none; cursor: pointer; }
+.rt, .rt-ring, .rt-name, .rt-cnt, .rt-sub, .rt-leaf { transition: transform 240ms var(--travel), opacity 120ms var(--ease); }
+/* a leaf that is not made yet leaves its place empty */
+.leaf { display: block; flex: none; opacity: .82; pointer-events: none; }
+.leaf:not([src]) { visibility: hidden; }
+.dot { transition: transform 240ms var(--travel); }
+/* a table that turns takes its people round with it: one movement, one timing, and nobody walks across the table */
+.rt.spun .dot { transition: none !important; }
+#stage[data-how="travel"] :is(.rt, .rt-ring, .rt-name, .rt-cnt, .rt-sub, .rt-leaf, .dot) { transition: transform 320ms var(--travel), opacity 120ms var(--ease); }
+#stage.still :is(.rt, .rt-ring, .rt-name, .rt-cnt, .rt-sub, .rt-leaf, .rt-glow, .dot, .dance, #ground) { transition: none !important; }
+.tie { fill: none; stroke: rgba(255, 255, 255, .36); stroke-width: 1.5; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+.tie.s { stroke: var(--accent); }
+.rt-glow { pointer-events: none; transition: opacity 240ms var(--ease); }
+.rt-hit { fill: transparent; }
+/* the big table on the card is a button too: it does what the one under it does */
+@media (min-width: 901px) { .tsvg .rt-body[data-act] { cursor: pointer; } } @media (hover: hover) { .tsvg .rt-body[data-act]:hover { fill: #323235; stroke: var(--rule-2); } }
+.rt-body { fill: #323235; stroke: var(--rule); stroke-width: 1; vector-effect: non-scaling-stroke; transition: stroke 120ms var(--ease), fill 120ms var(--ease); }
+/* a name that stands on the floor keeps a little floor round it, so it reads across the edge of anything drawn there */
+.m-floor .rt.low :is(.rt-name, .rt-cnt) { paint-order: stroke; stroke: #1b1b1d; stroke-width: 4px; stroke-linejoin: round; }
+.rt-name { font-weight: 600; fill: var(--fg); text-anchor: middle; letter-spacing: -.01em; pointer-events: none; }
+/* its leaf, the one on its card and on the sign */
+.rt-leaf { opacity: 0; pointer-events: none; } .rt-leaf.on { opacity: .82; }
+.rt.bare :is(.rt-name, .rt-cnt, .rt-leaf) { opacity: 0; }
+:is(.carrying, .holding) #tables .rt.aim .rt-leaf.on { opacity: 0; }
+/* whose table it is. There while the tables are being chosen between, gone as soon as one is being looked into */
+.rt-sub { font-size: 13px; fill: var(--fg-2); text-anchor: middle; pointer-events: none; opacity: 0; }
+.rt-sub.on { opacity: 1; }
+#stage .rt-sub:not(.on) { transition-property: transform; } /* it goes in one frame: the names come where it was */
+.m-floor .rt-sub { paint-order: stroke; stroke: #1b1b1d; stroke-width: 4px; stroke-linejoin: round; }
+.m-grid .rt-sub { paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
+:is(.finding, .open, .arr) .rt-sub, .clearing .rt.hid .rt-sub, .carrying .rt:not(.can, .from) .rt-sub, .m-floor.carrying .rt.from .rt-sub { opacity: 0; } /* somebody in the hand needs to see who sits where there is a chair, and at the table they come from. In Room the names are round that one */
+.rt-cnt { fill: var(--fg-2); text-anchor: middle; font-variant-numeric: tabular-nums; pointer-events: none; }
+.rt-sug, .rt-foc { fill: none; opacity: 0; vector-effect: non-scaling-stroke; pointer-events: none; }
+.rt-sug { stroke: var(--accent); stroke-width: 1.5; transition: opacity 120ms var(--ease); }
+.rt-foc { stroke: var(--fg); stroke-width: 2; }
+.rt.sug .rt-sug { opacity: 1; }
+/* the ring round the chairs is where the keyboard is, and nothing else. What is chosen has a white edge of its own */
+.rt:focus-visible .rt-foc { opacity: 1; }
+@media (hover: hover) { .rt:hover .rt-body { fill: #3c3c40; } }
+
+/* chairs: somebody, no reply yet, suggested, free */
+.dot .o { fill: none; stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+.dot.k .o { fill: #fff; opacity: .72; }
+.wave { opacity: 0; pointer-events: none; }
+/* pointing at a name lights its chair, on the card and on the table behind it */
+.dot .o { transition: transform 120ms var(--ease), opacity 120ms var(--ease); }
+:is(#hero, #tables) .dot.pt .o { opacity: 1; transform: scale(1.3); }
+:is(#hero, #tables) .dot.n.pt .o { stroke: #fff; }
+.dot.n .o { stroke: rgba(255, 255, 255, .72); vector-effect: none; stroke-width: calc(1.4px / var(--z, 1)); stroke-dasharray: 3 3; stroke-dashoffset: 1.5; } .dot.n:where(.sm) .o { stroke-dasharray: 4 4; stroke-dashoffset: 6; } .lg .dot { --z: 1.125; }
+.dot.f .o { stroke: var(--rule-2); }
+.dot.s .o, .dot.peek .o { fill: var(--accent-soft); stroke: var(--accent); }
+.dot .i { fill: var(--accent); }
+.dot .al { fill: var(--need); }
+.dot .us { fill: none; stroke: rgba(255, 255, 255, .66); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.dot.me .o { fill: var(--accent); opacity: 1; stroke: none; }
+.m-mini .dot.k .o, .lit .dot.k .o { opacity: 1; }
+
+/* in the tidy rows the ring is round whatever is on the card: indigo for a suggestion, white for a look. Under the pointer it is
+   faint, where a press would put it */
+@media (hover: hover) { .m-grid .rt:hover .rt-sug { opacity: 1; stroke: var(--rule-2); } }
+.m-grid .rt.sug .rt-sug { stroke: var(--accent); }
+.m-grid .rt.looked .rt-sug { opacity: 1; stroke: var(--fg-2); }
+/* where the room itself is drawn a table is marked at its own edge: a ring round its chairs would run through names and into its neighbours */
+#stage.edge .rt .rt-sug, .edge:not(.arr) .rt:focus-visible .rt-foc { opacity: 0; }
+@media (hover: hover) { .edge:not(.arr) .rt:hover .rt-body { stroke: var(--fg-3); } .edge.carrying .rt.can:hover .rt-body { stroke: var(--accent); stroke-width: 2; } }
+.edge .rt.looked .rt-body { stroke: var(--fg); stroke-width: 1.5; }
+.edge:not(.open, .finding) .rt.sug .rt-body, .edge .rt:is(.takes, .aim:not(.cant)) .rt-body { stroke: var(--accent); stroke-width: 2; }
+.edge:not(.arr) .rt:focus-visible .rt-body { stroke: var(--fg); stroke-width: 2.5; }
+/* a table without room for them steps back, and its people don't. Its name stays lighter than the number under it */
+.m-grid:not(.finding, .carrying) .rt.cant:not(.looked) .rt-face { opacity: .6; }
+.m-grid:not(.finding, .carrying) .rt.cant:not(.looked) .rt-leaf.on { opacity: .5; }
+.m-grid:not(.finding, .carrying) .rt.cant:not(.looked) .rt-name { fill: var(--fg-2); }
+.m-grid:not(.finding, .carrying) .rt.cant:not(.looked) .rt-cnt { fill: var(--fg-3); }
+/* a table on its way out, and the chairs its people would go to */
+.clearing .rt:not(.takes, .leaving), .clearing .dance { opacity: .36; }
+.clearing .rt:is(:hover, :focus-visible) { opacity: 1; }
+.clearing .rt.takes .rt-sug { opacity: 1; }
+.clearing .rt.leaving .rt-ring { opacity: .6; }
+/* one table open: the others step back */
+.m-floor.open .rt:not(.open, :focus-visible) { opacity: .26; }
+.m-floor:is(.open, .finding) .rt.sug .rt-sug { opacity: 0; }
+/* one that is behind the names of the open one is a shape on the floor and nothing else */
+.m-floor.open .rt.gone { opacity: 0; pointer-events: none; }
+.m-floor.open .rt:is(.far, .gone) { transition-duration: 240ms, 0s; } /* and it is that in the first frame: the names are over it in the second */
+.rt.open .rt-sug { opacity: 0; }
+.m-floor.open .dance { opacity: .2; }
+.m-floor.open :is(.df-pl, .df-lab, .fl-cap) { opacity: 0; }
+.fl-win { transition: opacity 120ms var(--ease); } .m-floor.open .fl-win { opacity: .26; } #stage.finding:not(.open) .fl-win { opacity: .36; } /* the windows step back with everything else */
+.rt.open { cursor: default; }
+/* its words are in its middle then: they are handed over at once, not faded, or they would be there twice */
+.rt.open :is(.rt-name, .rt-cnt), .rt.open:not(.bareleaf) .rt-leaf { opacity: 0; transition: none !important; }
+.rt.open .rt-body { fill: #323235; }
+/* looking for somebody */
+.finding .rt:not(:focus-visible) { opacity: .36; }
+.finding .rt.found { opacity: 1; }
+.finding .rt.found:not(.open, .looked) :is(.dot:not(.hit), .tie.s) { opacity: .36; }
+.m-floor.open.finding .rt.found:not(.open) { opacity: .5; }
+.dot.hit .o { fill: #fff; stroke: #fff; opacity: 1; stroke-dasharray: none; }
+.dot.hit.me .o { fill: var(--accent); stroke: none; }
+/* somebody is being moved: every table that has a chair for them lights up */
+.carrying .rt { opacity: .44; }
+.carrying .rt.can, .carrying .rt.from { opacity: 1; }
+/* whoever is looked up meanwhile has the light at their table too, and as long as it is being typed they alone have it */
+.carrying .rt.looked, .carrying.finding .rt.found { opacity: 1; } .carrying.finding:not(.open) .rt:not(.found) { opacity: .36; }
+.carrying :is(.rt.can, .rt.from) .dot.f .o { stroke: var(--accent); fill: var(--accent-soft); }
+.carrying .rt.can:hover .rt-sug, .carrying .rt.can.aim .rt-sug { opacity: 1; }
+.carrying .rt.can.aim .rt-body { fill: #46464a; }
+.carrying .rt:is(.aim, .open) { opacity: 1; }
+/* arranging */
+/* on the drawing itself: a browser pays no attention to it on a shape inside one, and takes the drag for a scroll */
+#stage.arr { touch-action: none; }
+.arr .rt-body { stroke: rgba(255, 255, 255, .3); }
+.arr .rt.sel .rt-body, .arr .dance.sel .df { stroke: var(--fg); stroke-width: 2.5; }
+.rt-foc { transition: opacity 70ms var(--ease); }
+.arr .rt.aloft .rt-foc { opacity: 0; transition: none; }
+.arr .rt.aloft .rt-body { fill: #46464a; }
+.arr .rt.aloft .rt-ring { scale: 1.05; }
+.arr .rt.aloft .rt-glow { opacity: 0 !important; transition: opacity 70ms; }
+.arr .rt, .arr .dance { cursor: grab; }
+.arr .dance:not(.off) { pointer-events: auto; }
+.dance { outline: none; }
+.df-foc { fill: none; stroke: var(--fg); stroke-width: 2; opacity: 0; } .dance:focus-visible .df-foc { opacity: 1; }
+.arr .rt.drag, .arr .dance.drag { cursor: grabbing; transition: none; }
+.arr .rt.drag .rt-body { fill: #46464a; }
+/* in the hand, it is a little nearer */
+.arr .rt-ring { scale: 1; transition: transform 240ms var(--travel), opacity 120ms var(--ease), scale 120ms var(--ease); }
+.arr .rt.drag .rt-ring { scale: 1.05; }
+.arr .bad .rt-body, .arr .bad .df { stroke: var(--wait); }
+.arr .dance:not(.sel):hover .df { stroke: var(--rule-2); }
+
+#names { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; } /* and they go in one frame, because it comes back where they were */
+#names.on { opacity: 1; transition: opacity 120ms var(--ease); }
+.nm { position: absolute; left: 0; top: 0; white-space: nowrap; color: var(--fg); transition: color 120ms var(--ease), opacity 120ms var(--ease); }
+.nm.l { text-align: right; } .nm.m { text-align: center; }
+.nm.n { color: var(--fg-2); }
+.nm.w { text-shadow: 0 0 3px var(--panel), 0 0 3px var(--panel), 0 0 3px var(--panel), 0 0 6px var(--panel); }
+.nm.hot { color: var(--fg); }
+.nm.s { color: var(--accent-text); }
+.nm.ft { opacity: .5; }
+.nm.up { opacity: .36; } html:has(#chip.rest.on) .nm.up { opacity: 0; transition: none; } /* the name in the hand still lies there. Their place is empty, and dim, once it has been taken away */
+.nm:is(.tagged, .wait), .det-lab.wait { opacity: 0; } :is(.nm, .det-lab).wait { transition: none; }
+.nm.away, .det-lab.away { opacity: .36; }
+#stage.hand, #stage.hand .rt { cursor: grab; }
+.holding, .holding * { cursor: grabbing !important; }
+/* while a guest is dragged about inside an open table, the tables behind it are not there to be pointed at */
+.holding:not(.hh-up) .m-floor.open .rt:not(.open) { pointer-events: none; }
+.holding .rt.aim:not(.cant, .sug) .rt-sug { opacity: 1; stroke: var(--accent); }
+.holding .rt.aim:not(.cant) .rt-body { fill: #46464a; }
+.holding.hh-up .det-lab.s, .holding:not(.hh-up) #lens .det-lab.me { opacity: .36; }
+.m-floor .rt.over { opacity: .2; }
+:is(.rt.told, .rt:not([data-id])) .rt-sub { opacity: 0; transition-duration: 0s; } /* and none comes up under a table that goes */
+/* with everybody's name round it, a table is lit by its own edge: a ring would run through them */
+/* in the room the table the keyboard is on is marked at its own edge: that is clear of the names, and never moves when they come */
+.m-floor:not(.arr) .rt:focus-visible .rt-foc { opacity: 0; transition: none; } .m-floor:not(.arr) .rt:focus-visible .rt-body { stroke: var(--fg); stroke-width: 2.5; }
+#tags, #tagsGo, #lens { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.tag:is(button) { pointer-events: auto; }
+.tag:is(button)::before { content: ""; position: absolute; inset: -9px -6px; }
+.tag { position: absolute; left: 0; top: 0; height: 26px; padding: 0 9px; border-radius: 6px; background: var(--fg); color: var(--ink); font-size: 13px; line-height: 26px; white-space: nowrap; }
+/* people about to move are in the colour of a suggestion, on the floor */
+.tag.to { background: #1b1b1d; color: var(--accent-text); }
+.stem { position: absolute; left: 0; top: -.75px; height: 1.5px; transform-origin: 0 50%; background: var(--fg); opacity: .8; } .stem.to { background: var(--accent-text); } .tag.dim { opacity: .6; } .stem.dim { opacity: .48; }
+.rt.takes .rt-cnt { fill: var(--accent-text); }
+
+#who { position: absolute; left: 0; top: 0; z-index: 5; height: 26px; padding: 0 9px; border-radius: 6px; background: var(--fg); color: var(--ink); font-size: 13px; line-height: 26px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 120ms var(--ease); }
+#who.on { opacity: 1; } #who.two { height: auto; padding: 4px 9px 5px; line-height: 17px; } #who.two b { display: block; }
+#who.mv { transition: opacity 120ms var(--ease), transform 120ms var(--ease); }
+#warm { position: fixed; left: 0; bottom: 0; width: 300px; height: 200px; opacity: .01; overflow: hidden; pointer-events: none; z-index: 70; }
+#warm i { position: absolute; inset: 60px; border-radius: 16px; background: var(--raise); box-shadow: 0 0 0 1px var(--rule), 0 24px 60px rgba(0, 0, 0, .5); }
+#warm i { overflow: hidden; will-change: transform, opacity; opacity: .9; } #warm u { position: absolute; inset: 0; overflow: auto; -webkit-mask: var(--fade) 0 0 / 100% 100% no-repeat; mask: var(--fade) 0 0 / 100% 100% no-repeat; } #warm b { display: block; height: 400px; }
+#warm .z { inset: 40px 60px 90px; border-radius: 12px; box-shadow: 0 0 0 1px var(--rule), 0 16px 40px rgba(0, 0, 0, .5); }
+#warm svg { position: absolute; left: 0; top: 0; }
+#fly { position: fixed; inset: 0; z-index: 50; pointer-events: none; }
+#fliers, .fly-over { pointer-events: none; } .fly-over { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fly-y circle { fill: var(--accent); }
+#chip { position: fixed; left: 0; top: 0; z-index: 55; pointer-events: none; opacity: 0; height: 32px; padding: 0 12px; border-radius: 8px; background: var(--accent); color: var(--ink); font-size: 15px; line-height: 32px; white-space: nowrap; }
+#chip.on { opacity: 1; }
+#chip.rest { height: 24px; line-height: 24px; padding: 0 8px; border-radius: 6px; } /* it has just been picked up, and stands where it stood */
+/* the name in the hand waits while somebody is being looked for by name */
+html:has(#find:focus) #chip { opacity: 0; }
+
+/* ===== names round a table ===== */
+.tsvg { overflow: visible; }
+.tsvg .dot { transition: none; }
+.det-lab { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; font-size: 15px; line-height: 20px; color: var(--fg); white-space: nowrap; pointer-events: auto; text-align: left; }
+button.det-lab { border-radius: 4px; }
+button.det-lab::before { content: ""; position: absolute; inset: -6px -10px; border-radius: 6px; }
+button.det-lab:hover::before { background: var(--fill); }
+.holding button.det-lab.me::before { background: none; }
+/* what can be pressed is bigger than what is seen: it takes in the chair, and as much height as the next name leaves */
+button.det-lab::after { content: ""; position: absolute; inset: var(--z); }
+.det-lab.r button, .det-lab.r { align-items: flex-start; }
+.det-lab.l { align-items: flex-end; text-align: right; }
+.det-lab.up, .det-lab.dn { align-items: center; text-align: center; }
+.det-lab.up { flex-direction: column-reverse; }
+.nmx { position: relative; display: inline-flex; align-items: center; gap: 6px; }
+.nm2 { line-height: 18px; }
+.det-lab.l .nmx .sub { order: -1; } .det-lab .nmx .sub.by { position: absolute; left: calc(100% + 7px); top: 2px; }
+.det-lab.hang .nmx .mk { position: absolute; left: calc(100% + 6px); top: 50%; margin-top: -4.5px; } .det-lab.hang .nmx .sub.by { left: calc(100% + 22px); } .det-lab.held .nmx .sub.by { left: calc(100% + 15px); } .det-lab.held.hang .nmx .mk { left: calc(100% + 14px); } .det-lab.held.hang .nmx .sub.by { left: calc(100% + 30px); } /* clear of the name in the hand */
+.det-lab .sub { position: relative; font-size: 13px; font-weight: 400; line-height: 16px; color: var(--fg-2); } .det-lab.held:not(.up) > .sub { top: 3px; } .det-lab.held.up > .sub { top: -3px; } /* clear of the name in the hand */ @media (max-width: 900px) { .rt-sub, .det-lab .sub { font-size: 12px; } }
+.det-lab.n { color: var(--fg-2); }
+.det-lab.un { color: var(--fg-3); } .det-lab.fnd { color: var(--fg); } /* round an open table, while a search is on */
+.det-lab.s { color: var(--accent-text); font-weight: 600; pointer-events: none; }
+@media (hover: hover) and (min-width: 901px) { .det-lab.s { pointer-events: auto; cursor: grab; } .det-lab.s::after { content: ""; position: absolute; inset: var(--z); } }
+.det-lab.me { color: var(--accent-text); font-weight: 600; } .det-lab.hit { color: var(--fg); font-weight: 600; }
+.det-dot { position: absolute; z-index: 1; border-radius: 999px; pointer-events: auto; }
+/* a chair somebody in the hand could have is ringed. Any other free chair can be pressed too, and says so under the pointer */
+.det-dot::after { content: ""; position: absolute; inset: 50%; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); transition: opacity 120ms var(--ease); }
+.det-dot:not(.take, .want)::after { opacity: 0; }
+@media (hover: hover) { .det-dot:hover::after { opacity: 1; } .det-dot.take:hover::after { background: var(--accent); } }
+.det-dot:focus-visible::after { opacity: 1; }
+.lifting .det-dot::after { opacity: 1; }
+#lens { transition: opacity 120ms var(--ease); }
+#lens.lifted { opacity: 0; pointer-events: none; } #lens.lifted * { pointer-events: none !important; }
+.lifting .det-lab.up-now { opacity: .36; }
+@media (max-width: 900px) { button.det-lab { touch-action: none; } }

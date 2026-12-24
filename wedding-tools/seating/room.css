@@ -1,0 +1,125 @@
+/* ===== Room ===== */
+.room.on, .room.bye { flex-direction: column; padding: var(--under) 0 0; }
+.canvas { flex: 1; min-height: 0; pointer-events: none; }
+.room-foot { flex: none; min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: var(--read); color: var(--fg-2); }
+/* the key keeps what fits on one line, most needed first, and the name beside it is never squeezed */
+.room-foot .legend { margin-left: auto; flex: 0 1 auto; min-width: 0; height: 32px; padding: 6px 0; flex-wrap: wrap; justify-content: flex-end; overflow: hidden; }
+.room-foot .legend::before { content: ""; height: 20px; } /* a sign that doesn't fit goes under this one, out of sight, also when it is the first */
+.room-foot > .rf-t:has(~ :is(.legend, .of1)), .room-foot > :is(.btn, .lk2) { flex: none; } .room-foot > .lk2 { gap: 16px; }
+@media (min-width: 901px) { .room-foot > [data-act="close"] { margin-left: auto; } }
+/* its last word is a switch, and always there */
+.room-foot .every { flex: none; margin-left: 4px; } .room-foot .every[hidden] { display: none; }
+.rf-t { min-width: 0; display: flex; align-items: center; gap: 12px; font-size: 15px; color: var(--fg-2); white-space: nowrap; }
+.rf-t b { color: var(--fg); overflow: hidden; text-overflow: ellipsis; } .rf-t > .link { flex: none; } .rf-t > .tell { margin-left: 4px; } .rf-t > .tell + .tell { margin-left: -4px; }
+.pic.lay svg { width: 54px; height: auto; }
+.pic.lay svg.up { width: 34px; margin: 6px 0; }
+.rf-why { flex: none; white-space: nowrap; }
+@media (max-width: 1819px) { .rf-why { display: none; } }
+@media (max-width: 1559px) { .kd { display: none; } .kd + .mp::before { content: none !important; } }
+.rf-t.done b { display: inline-flex; gap: 8px; align-items: center; }
+.rf-t.done .ico { color: var(--done); }
+@media (min-width: 901px) { .rf-t.two { flex: 1; flex-direction: column; align-items: flex-start; gap: 0; line-height: 20px; } .rf-t.two > b, .rf-t.two > span { max-width: 100%; } }
+.rf-t > span:not(.eyebrow) { font-size: var(--read); overflow: hidden; text-overflow: ellipsis; }
+/* what a press does here is said where there is room for it on one line, after everything about the table itself */
+.room-foot > .hint { flex: 1 1 0; min-width: 0; height: 20px; line-height: 20px; overflow: hidden; display: flex; flex-wrap: wrap; justify-content: flex-end; white-space: nowrap; } .room-foot > .hint::before { content: ""; height: 20px; }
+/* the way in and out of arranging has one place and one width. In a smaller window it makes room for what an open table has to say */
+@media (min-width: 901px) { .arr1 { min-width: 171px; } }
+@media (min-width: 901px) and (max-width: 1500px) { .room-foot:has(> [data-act="close"]) > .arr1 { display: none; } }
+.meals { color: var(--fg-2); }
+.mp:not([hidden]) ~ .mp::before { content: "·"; margin: 0 8px; color: var(--fg-3); }
+.al svg { display: inline-block; margin-right: 6px; vertical-align: middle; } /* the words stand on the line of those beside them */
+.grp { display: flex; align-items: center; gap: 8px; }
+.lbl { margin-right: 4px; }
+.lob { position: relative; height: 40px; padding: 0 12px 0 8px; border-radius: 8px; box-shadow: var(--ring); display: inline-flex; align-items: center; gap: 10px; font-size: var(--read); color: var(--fg-2); white-space: nowrap; }
+.lob:hover { background: var(--wash); color: var(--fg); }
+.lob[aria-pressed="true"] { background: var(--fill); color: var(--fg); }
+.lr { fill: none; stroke: var(--rule-2); }
+.lf { fill: var(--fg-2); }
+.stepper { flex: none; display: inline-flex; align-items: center; height: 36px; border-radius: 8px; box-shadow: var(--ring); font-size: 15px; color: var(--fg); }
+.stepper button { width: 40px; height: 36px; display: grid; place-items: center; border-radius: 8px; }
+.stepper button:not([disabled]):hover { background: var(--wash); }
+.stepper button[disabled] { opacity: .36; }
+.stepper .v { min-width: 74px; text-align: center; }
+.insp { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; }
+.nm-in { height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: none; box-shadow: var(--ring-field); font-size: 15px; color: var(--fg); outline: none; } .nm-in::placeholder { color: var(--fg-3); opacity: 1; }
+.nm-in:focus { box-shadow: var(--ring-on); }
+.nm-in.bad { box-shadow: 0 0 0 2px var(--wait); }
+.ed-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; padding: 0 12px; font-size: 15px; color: var(--fg-2); }
+.ed-row .nm-in { flex: 1; min-width: 0; max-width: 240px; } .ed-row.one .nm-in { max-width: none; }
+.ed-say { min-height: 24px; padding: 4px 12px 0; font-size: 15px; line-height: 20px; color: var(--fg); }
+.nm-f { flex: 0 1 220px; min-width: 120px; }
+.nm-f .nm-in { width: 100%; }
+.nm-is { padding: 0 12px; font-size: 15px; color: var(--fg); white-space: nowrap; }
+/* the x stands right behind the name, with the name and not with what comes after it */
+.insp > .x { margin-left: -8px; }
+.why-not { flex: 1 1 0; min-width: 0; height: 20px; line-height: 20px; overflow: hidden; display: flex; flex-wrap: wrap; white-space: nowrap; } .why-not::before { content: ""; height: 20px; }
+
+/* the middle of the open table */
+.lens-in { position: absolute; width: 0; height: 0; } .lens-in.bye :is(.lm, .sub) { visibility: hidden; } /* the table closes over them */
+.lm { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; pointer-events: auto; white-space: nowrap; }
+.lm.flat { flex-direction: row; gap: 14px; }
+/* a table that stands up: its name and places over its head, or beside it on the floor */
+.lm.atop { flex-direction: row; gap: 12px; z-index: 3; }
+.lm.beside { z-index: 3; }
+.lm.beside.l { transform: translate(-100%, -50%); align-items: flex-end; }
+.lm.beside.r { transform: translate(0, -50%); align-items: flex-start; }
+.lm.atop .lm-s { margin: 0; }
+.lm-n { position: relative; display: flex; align-items: center; gap: 6px; font-weight: 600; letter-spacing: -.015em; line-height: 1.25; }
+.lm-n::before { content: ""; position: absolute; inset: -6px -8px; border-radius: 6px; }
+.lm-n > span { position: relative; overflow: hidden; text-overflow: ellipsis; }
+/* the pencil renames it. A press anywhere else in the middle goes through to the table, and shuts it */
+.lm { pointer-events: none; } .lm :is(button, input) { pointer-events: auto; }
+.lm-e { position: absolute; left: 100%; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -1px; border-radius: 6px; display: grid; place-items: center; color: var(--fg-3); } .lm-e .ico { width: 14px; height: 14px; }
+#lens:not(.rested) .lm-e:hover { background: var(--fill); color: var(--fg); }
+.lm:is(.flat, .atop, .beside) .lm-e { position: relative; left: 0; top: 0; margin: -4px -7px; }
+.lm-c { font-size: 13px; color: var(--fg-2); }
+.lm-q { margin-top: 2px; font-size: 15px; line-height: 20px; color: var(--accent-text); white-space: normal; text-align: center; text-wrap: balance; } .lm:is(.flat, .atop) .lm-q { margin: 0; white-space: nowrap; }
+.lm .leaf { margin-bottom: 4px; } .lm.flat .leaf { margin: 0 -2px 0 0; }
+.lm-s { display: flex; gap: 6px; margin-top: 8px; }
+.lm.flat .lm-s { margin: 0; }
+.lm-s button { position: relative; width: 32px; height: 32px; border-radius: 8px; background: var(--wash); box-shadow: var(--ring); display: grid; place-items: center; }
+.lm-s button::before { content: ""; position: absolute; inset: -4px -3px; }
+#lens:not(.rested) .lm-s button:not([disabled]):hover { background: var(--fill); }
+.lm-s button[disabled] { opacity: .36; }
+.lm .nm-in { text-align: center; background: var(--panel); }
+.lm .nm-in + .lm-c { margin-top: 6px; }
+/* the name being changed: the same letters in the same place, with an edge round them */
+.lm-f .nm-in { height: 1.25em; padding: 0; font-size: inherit; letter-spacing: inherit; border-radius: 2px; background: none; box-shadow: none; }
+.lm-f::before { inset: 50% -8px auto; height: 26px; margin-top: -13px; box-shadow: var(--ring-on); background: var(--panel); } /* low enough that the leaf over it and how many sit there stay free of it */ .lm-f:has(.bad)::before { box-shadow: 0 0 0 2px var(--wait); }
+.lm-f .nm-in { position: relative; } .lm-f[data-row] .nm-in { text-align: left; }
+
+@media (min-width: 901px) and (max-height: 780px) { .room-foot { min-height: 52px; } }
+@media (max-width: 1500px) { .room-foot .legend { gap: 14px; } .room-foot .lg-s { display: none; } }
+/* "Done" stands beside this row in a window that is not very tall, so it is the row's own width that counts */
+.arr-w { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; container-type: inline-size; }
+/* nothing is chosen: the three layouts have their names wherever the names fit, and the small signs, which say what the words say, go before the names do. Measured with "Remove dance floor", the longer of its two: 873 */
+@container (max-width: 880px) { .arr-w:not(.one) .lbl { display: none; } }
+@container (max-width: 786px) { .arr-w:not(.one) .btn .ico { display: none; } .arr-w:not(.one) .lob { gap: 5px; padding: 0 7px; } }
+@container (max-width: 728px) { .arr-w:not(.one) .lob { padding: 0 8px; } .arr-w:not(.one) .lob span { display: none; } .arr-w:not(.one) .lbl { display: inline; } }
+/* a table is chosen */
+@container (max-width: 1107px) { .arr-w.one .btn .ico { display: none; } .nm-f { flex-basis: 170px; } }
+@container (width > 1002px) and (width <= 1107px) { .arr-w.one .btn { padding: 0 12px; } .arr-w.one .grp { gap: 6px; } }
+/* the narrowest windows, 901 to 1019: no Esc on Close and no width kept for it, no tick, and everything a little closer. At 901 it needs 617 of 626 */
+@container (max-width: 744px) { .arr-w.one .btn { min-width: 0 !important; padding: 0 10px; } .arr-w.one .insp { gap: 8px; } .arr-w.one .nm-f { min-width: 100px; } .arr-w.one :is(.btn kbd, .seg svg) { display: none; } .arr-w.one .seg { --in: 0px; } }
+@media (min-width: 901px) and (max-width: 1279px) { .room .hint, .why-not { display: none; } }
+@media (max-width: 900px) {
+  .room:is(.on, .bye) { padding: 0 0 max(8px, env(safe-area-inset-bottom)); }
+  .room-foot { min-height: 60px; gap: 8px; }
+  .room-foot > .btn { flex: 1; min-width: 0; padding: 0 8px; } .room-foot > .btn.fit { flex: none; padding: 0 12px; } .room-foot > .btn.pri { flex: 1.8; min-width: 0; overflow: hidden; }
+  .room-foot > .rf-t + .btn:last-child { flex: none; padding: 0 20px; }
+  .room-foot.arr { min-height: 112px; }
+  .rf-t b { max-width: 100%; }
+  .arr-ph, .insp { flex: 1; display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 0; }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .arr-ph .row > *, .insp .row .btn { flex: 1; min-width: 0; padding: 0 8px; } .arr-ph .row > .pri { flex: 1.8; }
+  .arr-ph .rf-t { flex: none; height: 44px; justify-content: center; }
+  .rf-t { flex: 1; flex-direction: column; align-items: flex-start; gap: 0; overflow: hidden; }
+  .rf-t > span:not(.eyebrow) { max-width: 100%; }
+  .stepper { height: 44px; border-radius: 10px; } .stepper button { width: 44px; height: 44px; } .stepper .v { min-width: 60px; }
+  .nm-in { height: 44px; font-size: 16px; border-radius: 10px; } .nm-f { flex: 1; width: auto; min-width: 0; }
+  .lm-n::before { inset: -12px; }
+}
+@media (max-width: 900px) and (max-height: 480px) { .room-foot, .room-foot.arr { min-height: 52px; } .arr-ph, .insp { flex-direction: row; } .insp .row, .arr-ph .row { flex: 1; } .arr-ph .rf-t { flex: 1; } }
+
+/* fingers on a wide screen: the key's buttons and the words that are buttons, 44px tall without moving anything */
+@media (min-width: 901px) and (pointer: coarse) { .seat .legend { height: 44px; padding: 12px 0; margin: -12px 0 2px; } .room-foot .legend { height: 44px; padding: 12px 0; } }
