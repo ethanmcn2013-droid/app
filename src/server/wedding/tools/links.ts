@@ -62,6 +62,7 @@ function secretOf(row: LinkRow, ring: KeyRing): string | null {
 const addressOf = (secret: string): string => `${APP_ORIGIN}/reply/${secret}`;
 /** What a page is told of a link that was turned off. One that works and can't be shown is left out instead. */
 const OFF = "";
+const NOT_THERE = "That household isn’t on this list.";
 
 /**
  * The screens from before never kept the day on which a household was asked.
@@ -186,8 +187,9 @@ export type LinkResult = Readonly<{ ok: true; rev: number; links: Readonly<Recor
  * says that it is off, as in every answer that has links.
  */
 export async function linkWith(database: Pick<ToolsDatabase, "transaction">, actor: string, projectId: string, householdId: string, to: "off" | "new"): Promise<LinkResult> {
+  if (typeof householdId !== "string" || (to !== "off" && to !== "new")) return unsaved({ reason: "invalid", message: NOT_THERE });
   const done = await provenWrite(database, actor, projectId, async (ws, tx) => (await tx.select().from(weddingHouseholds).where(own(ws, householdId)).limit(1))[0], async (ws, tx, row) => {
-    if (!row || (to !== "off" && to !== "new")) throw new GuestListError("invalid", "That household isn’t on this list.");
+    if (!row) throw new GuestListError("invalid", NOT_THERE);
     const now = nowSeconds();
     const { secret, columns } = to === "new" ? made(row, keys(), now, false) : { secret: null, columns: turnedOff(row, now) };
     const [rev] = await Promise.all([raiseRevisionWith(tx, ws), tx.update(weddingHouseholds).set({ ...columns, updatedAt: now }).where(own(ws, householdId))]);

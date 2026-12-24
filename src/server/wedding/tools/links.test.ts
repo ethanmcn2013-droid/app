@@ -247,8 +247,8 @@ test("only those who plan a wedding change a link of it, and only of a household
   const why = async (...a: Parameters<typeof links.linkWith>) => { const done = await links.linkWith(...a); return done.ok || done.why; };
   assert.deepEqual([
     await why(db, "aoife", kit.ONE, id, "off"), await why(db, "nobody", kit.ONE, id, "new"), await why(db, "aoife", kit.TWO, id, "off"), await why(db, "mara", "../x", id, "off"),
-    await why(db, "mara", kit.ONE, "wh-nobody", "new"), await why(db, "mara", kit.ONE, id, "on" as "off"),
-  ], ["denied", "denied", "refused", "denied", "refused", "refused"]);
+    await why(db, "mara", kit.ONE, "wh-nobody", "new"), await why(db, "mara", kit.ONE, id, "on" as "off"), await why(db, "mara", kit.ONE, [id] as never, "off"),
+  ], ["denied", "denied", "refused", "denied", "refused", "refused", "refused"]);
   await db.update(workspaces).set({ archivedAt: new Date(now * 1000) }).where(eq(workspaces.id, kit.ONE));
   assert.equal(await why(db, "mara", kit.ONE, id, "off"), "denied");
   await db.update(workspaces).set({ archivedAt: null }).where(eq(workspaces.id, kit.ONE));

@@ -1,5 +1,6 @@
 import { dice, ids, press } from "../../../../wedding-tools/checks/presses.mjs";
 import { flush, TOOLS, window1, type Window1 } from "../../../../wedding-tools/checks/window.mjs";
+import { TOOLS_ADDRESS } from "@/lib/wedding/tools/door";
 import { docOf, type Wedding } from "@/lib/wedding/tools/wedding";
 import type { RowContext } from "./rows";
 
@@ -45,9 +46,10 @@ export async function walk(walks: number, presses: number, seed: number, see: Se
   }
   return n;
 }
-/** The same in one wedding, opened as the app opens it. */
+
+/** The same in one wedding, opened as the app opens it. Nothing that is sent from there gets an answer. */
 export function walkIn(W: Wedding, name: string, presses: number, seed: number, see: See): Promise<number> {
-  const never = () => new Promise<never>(() => {});
-  const door = { first: { W: docOf(W), rev: 1, name: "Mara & Finn", links: {}, can: { edit: true } }, save: never, pull: never };
-  return pressing(window1({ crypto: ids(seed), door }).start(null), name, presses, seed, see);
+  const first = { W: docOf(W), rev: 1, day: "", name: "Mara & Finn", links: {}, can: { edit: true } };
+  const door = { first, at: TOOLS_ADDRESS, project: "p-0000000000000000000041" };
+  return pressing(window1({ crypto: ids(seed), door, fetch: () => new Promise(() => {}) }).start(null), name, presses, seed, see);
 }

@@ -69,5 +69,5 @@ export const M: {
   /** What one of them gives: what they said, and never less than they have paid. */
   givesOf(S: MoneyPlan, p: Giver): number;
   /** "Joint account", "Ourselves": a name that can only be the couple's own money. Never "Our parents" or "Dad's savings". */
-  ownName(S: Pick<MoneyPlan, "couple">, name: string): boolean;
+  ownName(S: Readonly<{ couple: readonly [string, string] }>, name: string): boolean;
 };
