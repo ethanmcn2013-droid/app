@@ -183,20 +183,21 @@ test("a save leaves turned tables turned and free chairs free, and only whoever 
     const saved = await save(db, "finn", P1, next, revision);
     assert.ok(saved.ok && saved.value.saved);
     assert.equal((await db.select().from(weddingTables).where(eq(weddingTables.id, `${P1}~t2`)))[0]!.more, turned);
+    assert.deepEqual((await readSeatingWith(db, P1)).at, next.at, "opened again, everybody sits in the order they had on the screen");
     return chairs();
   };
   // Finn takes one guest off the first table on his phone.
   assert.deepEqual(await change((at) => ({ t1: at.t1!.filter((p) => p !== "wg-0") })), { t1: ["couple-1", "couple-2", null, null, null, "wg-1"], t2: before.t2 });
-  // Three more sit down at the second one: the chairs behind the last, and then one that was free.
-  assert.deepEqual((await change((at) => ({ t2: [...at.t2!, "wg-0", "wg-5", "wg-6"] }))).t2, ["wg-2", "wg-6", "wg-3", "wg-4", "wg-0", "wg-5"]);
-  assert.deepEqual((await change((at) => ({ t2: at.t2!.filter((p) => !["wg-0", "wg-6"].includes(p)) }))).t2, ["wg-2", null, "wg-3", "wg-4", null, "wg-5"]);
+  // Three more sit down at the second one, behind everybody else, and the table is full: they come after the others, as on the screen.
+  assert.deepEqual((await change((at) => ({ t2: [...at.t2!, "wg-0", "wg-5", "wg-6"] }))).t2, ["wg-2", "wg-3", "wg-4", "wg-0", "wg-5", "wg-6"]);
+  assert.deepEqual((await change((at) => ({ t2: at.t2!.filter((p) => !["wg-0", "wg-6"].includes(p)) }))).t2, ["wg-2", "wg-3", "wg-4", null, "wg-5", null]);
   // Moved to another place at the table, by dragging: the same chairs in the new order.
   const moved = await change((at) => ({ t2: ["wg-5", ...at.t2!.filter((p) => p !== "wg-5")] }));
-  assert.deepEqual(moved.t2, ["wg-5", null, "wg-2", "wg-3", null, "wg-4"]);
-  // Two places fewer: the chair at the end is gone, and whoever sat there takes a free one.
+  assert.deepEqual(moved.t2, ["wg-5", "wg-2", "wg-3", null, "wg-4", null]);
+  // Two places fewer: the chair at the end is gone, and everybody finds one in the same order.
   const { plan: now, revision } = await readSeatingStateWith(db, P1);
   assert.ok((await save(db, "mara", P1, { ...now, tables: now.tables.map((t) => (t.id === "t2" ? { ...t, places: 4 } : t)) }, revision)).ok);
-  assert.deepEqual((await chairs()).t2, ["wg-5", "wg-4", "wg-2", "wg-3", null, null]);
+  assert.deepEqual((await chairs()).t2, ["wg-5", "wg-2", "wg-3", "wg-4", null, null]);
 });
 
 test("150 dinner guests: save, read and the rule check stay quick", async () => {

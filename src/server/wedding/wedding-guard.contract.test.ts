@@ -237,6 +237,13 @@ test("what is left of a price, as the new Money keeps it, does no harm here: out
   const paid: MoneyState = { ...dated, costs: dated.costs.map((c) => ({ ...c, payments: c.payments.map((p) => (p.id === id ? { ...p, paid: "2027-05-01", recordedBy: "finn" } : p)) })) };
   assert.deepEqual(await money(db, "finn", P1, dated, paid), { ok: true, value: { applied: 1 } });
   assert.equal((await rest()).paid, "2027-05-01");
+  // Paid without ever having had a day, as the new Money can have it: here its day is the one it was paid on, also once it is marked as not paid.
+  await db.update(weddingPayments).set({ due: null }).where(eq(weddingPayments.id, id));
+  const settled = await readMoneyWith(db, P1);
+  assert.deepEqual(settled.costs[0]!.payments.map((p) => [p.due, p.paid]), [["2027-03-12", null], ["2027-05-01", "2027-05-01"]]);
+  const open: MoneyState = { ...settled, costs: settled.costs.map((c) => ({ ...c, payments: c.payments.map((p) => (p.id === id ? { ...p, paid: null, recordedBy: null } : p)) })) };
+  assert.equal((await money(db, "mara", P1, settled, open)).ok, true);
+  assert.deepEqual([(await rest()).due, (await rest()).paid], ["2027-05-01", null]);
   // Its name says which cost it is for, and nothing else may be called so.
   const odd: MoneyState = { ...dated, costs: dated.costs.map((c) => ({ ...c, payments: [...c.payments, { ...c.payments[0]!, id: `${cost.id}-s` }] })) };
   assert.equal((await money(db, "finn", P1, dated, odd)).ok, false);

@@ -65,7 +65,8 @@ export async function readSeatingStateWith(ex: Executor, workspaceId: string): P
  * The chair of everybody at a table, from 0. `had` says which one each had at
  * this very table. They keep it, so a chair that was free stays free; when the
  * screen has them in another order, the same chairs are given out in that order.
- * Whoever is new here gets one that is free, beside the person they come after.
+ * For somebody new one more is taken, beside the person they come after when
+ * there is one. Nobody ever changes places in the order round the table.
  */
 function chairsAt(people: readonly string[], places: number, had: ReadonlyMap<string, number>): number[] {
   const taken = new Set<number>();
@@ -89,7 +90,8 @@ function chairsAt(people: readonly string[], places: number, had: ReadonlyMap<st
     taken.add(found);
     chairs[i] = found;
   }
-  return chairs as number[];
+  // Handed out from the lowest one on, so the order round the table is always the one on the screen.
+  return [...taken].sort((a, b) => a - b);
 }
 
 export type SeatingSaved =
