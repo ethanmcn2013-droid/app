@@ -14,7 +14,7 @@ import { applyMoneyOpsWith } from "@/server/wedding/money";
 import { mintReplyLinkWith, turnOffReplyLinkWith } from "@/server/wedding/reply";
 import { saveSeatingWith } from "@/server/wedding/seating";
 import { calendarPayments, readCalendarPaymentsWith, type CalendarPayment } from "@/server/wedding/calendar";
-import { SAMPLE_FIGURES } from "@/server/wedding/sample-figures";
+import { sampleFigures } from "@/server/wedding/figures";
 import type { SavedPlan, SeatingSaveResult } from "@/lib/wedding/seating";
 import type { WeddingSettings, WeddingSettingsPatch } from "@/lib/wedding/settings";
 import {
@@ -161,8 +161,8 @@ export async function saveSeatingAction(projectId: string, plan: SavedPlan, expe
 
 /** A wedding's payments on the Calendar, read-only. The demo shows its sample's. What can't be read is no payments, never an error. */
 export async function loadCalendarPaymentsAction(projectId: string): Promise<readonly CalendarPayment[]> {
-  if (isDemoMode()) return calendarPayments(SAMPLE_FIGURES);
   try {
+    if (isDemoMode()) return calendarPayments(await sampleFigures());
     return await readCalendarPaymentsWith(db, await getCurrentUser(), projectId);
   } catch {
     return [];

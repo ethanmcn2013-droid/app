@@ -3,7 +3,6 @@ import { test } from "node:test";
 import { PROJECT_PAGE_PATH } from "@/lib/product-urls";
 import type { Some, WeddingFigures, WeddingPayment } from "./figures";
 import { homeWedding } from "./home";
-import { SAMPLE_FIGURES } from "./sample-figures";
 
 /**
  * What Home's wedding card says from the first day to the day after, in which
@@ -13,9 +12,32 @@ import { SAMPLE_FIGURES } from "./sample-figures";
  * Run with: node --import tsx --import ./src/test/register-server-only.mjs --test src/server/wedding/home.test.ts
  */
 
+const nobody: Some = { dinner: 0, evening: 0, only: null };
+const nothing = { count: 0, amount: "€0" };
+
+/** As the demo's own wedding has them. */
+const MARA: WeddingFigures = {
+  today: "2026-07-16", day: "2026-10-03", place: "The Orchard",
+  guests: { listed: 81, most: 70, making: false, notInvited: nobody, waiting: { dinner: 10, evening: 2, only: null }, replyBy: "2026-08-14", allIn: false },
+  venue: { needs: null, by: "2026-09-19" },
+  seating: { begun: true, standing: { dinner: 3, evening: 0, only: null } },
+  money: {
+    begun: true, late: nothing, undated: nothing, allPaid: false,
+    toPay: [
+      { id: "photo-p1", costId: "photo", cost: "Photography", label: "Second payment", amount: "€450", due: "2026-07-24" },
+      { id: "outfits-p1", costId: "outfits", cost: "Outfits", label: "The rest", amount: "€750", due: "2026-08-14" },
+      { id: "ceremony-p1", costId: "ceremony", cost: "Ceremony", label: "The rest", amount: "€350", due: "2026-08-21" },
+      { id: "venue-p1", costId: "venue", cost: "Venue hire", label: "The rest", amount: "€3,000", due: "2026-09-04" },
+      { id: "flowers-p1", costId: "flowers", cost: "Flowers", label: "The rest", amount: "€900", due: "2026-09-18" },
+      { id: "dinner-p0", costId: "dinner", cost: "Dinner and drinks", label: "All of it", amount: "€6,430", due: "2026-09-19" },
+      { id: "photo-p2", costId: "photo", cost: "Photography", label: "The rest", amount: "€900", due: "2026-09-25" },
+    ],
+  },
+};
+
 type More = { [K in keyof WeddingFigures]?: WeddingFigures[K] extends object ? Partial<WeddingFigures[K]> : WeddingFigures[K] };
 const figures = ({ guests, venue, seating, money, ...more }: More = {}): WeddingFigures => ({
-  ...SAMPLE_FIGURES, ...more, guests: { ...SAMPLE_FIGURES.guests, ...guests }, venue: { ...SAMPLE_FIGURES.venue, ...venue }, seating: { ...SAMPLE_FIGURES.seating, ...seating }, money: { ...SAMPLE_FIGURES.money, ...money },
+  ...MARA, ...more, guests: { ...MARA.guests, ...guests }, venue: { ...MARA.venue, ...venue }, seating: { ...MARA.seating, ...seating }, money: { ...MARA.money, ...money },
 } as WeddingFigures);
 const some = (dinner: number, evening = 0, only: string | null = null): Some => ({ dinner, evening, only });
 const bill = (cost: string, amount: string, due: string | null): WeddingPayment => ({ id: `${cost}-1`, costId: cost.toLowerCase(), cost, label: "The rest", amount, due });

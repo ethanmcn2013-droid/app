@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
-import { before, test } from "node:test";
+import { test } from "node:test";
 import { eq } from "drizzle-orm";
 import { weddingCosts, weddingGuests } from "@/server/db/schema";
 import { formatCents } from "@/lib/money";
 import { readCalendarPaymentsWith } from "./calendar";
 import { figuresOf, readFiguresWith } from "./figures";
 import { homeWedding } from "./home";
-import { SAMPLE_FIGURES } from "./sample-figures";
+import { withNewIds } from "./tools/example.testkit";
 import { asProject, ONE, putWedding, seeded } from "./tools/stored.testkit";
+import { window1 } from "../../../wedding-tools/checks/window.mjs";
 
 /**
  * Home and the Calendar say what Guests, Money and Seating say.
@@ -19,14 +20,6 @@ import { asProject, ONE, putWedding, seeded } from "./tools/stored.testkit";
  *
  * Run with: node --import tsx --import ./src/test/register-server-only.mjs --test src/server/wedding/figures.test.ts
  */
-
-Object.assign(globalThis, { NO_NET: true });
-let window1: typeof import("../../../wedding-tools/checks/window.mjs").window1;
-let kit: typeof import("./tools/example.testkit");
-before(async () => {
-  ({ window1 } = await import("../../../wedding-tools/checks/window.mjs"));
-  kit = await import("./tools/example.testkit");
-});
 
 type People = Readonly<Record<"guests" | "dinnerMost" | "dayWaiting" | "eveningWaiting" | "dayNotInvited" | "eveningNotInvited", number>>;
 type Bill = Readonly<{ id: string; label: string; amount: number; about: boolean; due: string | null; paid: string | null }>;
@@ -49,7 +42,7 @@ for (const name of ["mara", "building", "big", "late", "empty", "changed", "unus
     try {
       const { W, guests, bills, sums, left } = onTheScreens(name);
       const ids = new Map<string, string>();
-      const here = kit.withNewIds(W, ids);
+      const here = withNewIds(W, ids);
       const now = noon(W.day.today);
       await asProject(db, ONE, here);
       await putWedding(db, ONE, here, now);
@@ -85,16 +78,12 @@ for (const name of ["mara", "building", "big", "late", "empty", "changed", "unus
   });
 }
 
-test("the sample in demo mode is the demo's own wedding", () => {
-  assert.deepEqual(SAMPLE_FIGURES, figuresOf(onTheScreens("mara").W), "The demo's wedding has changed: bring src/server/wedding/sample-figures.ts up to date.");
-});
-
 test("a bill for each person follows an answer, whatever its row still says", async () => {
   const { db, cleanup } = await seeded();
   try {
     const { W } = onTheScreens("mara");
     const now = noon(W.day.today);
-    const here = kit.withNewIds(W);
+    const here = withNewIds(W);
     await putWedding(db, ONE, here, now);
     const dinner = here.money.costs.find((c) => c.head)!;
     const bill = async () => (await readCalendarPaymentsWith(db as never, "mara", ONE, now)).filter((e) => e.page.endsWith(dinner.id)).map((e) => e.amount);

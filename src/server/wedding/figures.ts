@@ -96,6 +96,9 @@ export async function readFiguresWith(database: Parameters<typeof readStored>[0]
   return stored?.isWedding ? figuresOf(toWedding(stored.rows, stored.context)) : null;
 }
 
+/** For the wedding the tools open in demo and review mode (`toolsFor`), whichever project is open. */
+export const sampleFigures = async (): Promise<WeddingFigures> => figuresOf((await import("@wedding-tools/made/sample")).sample as unknown as Wedding);
+
 export function figuresOf(W: Wedding): WeddingFigures {
   const { day, people, room } = W;
   const everybody: Guest[] = people.households.flatMap((h) => h.people.map((p) => ({ h, p })));
