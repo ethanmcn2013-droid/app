@@ -3,7 +3,7 @@ import { createRequire } from "node:module"; import { existsSync, readFileSync, 
 const here = dirname(fileURLToPath(import.meta.url)); const mods = [resolve(here, "../../node_modules"), resolve(here, "../../../../../app/node_modules")].find((p) => existsSync(join(p, "react")));
 const { chromium } = createRequire(pathToFileURL(join(mods, "@playwright/test/package.json")))("@playwright/test");
 const html = readFileSync(process.argv[2] ?? join(here, "dist/index.html")); const srv = createServer((q, r) => { r.writeHead(q.url.startsWith("/favicon") ? 204 : 200, { "content-type": "text/html" }); r.end(html); }); await new Promise((ok) => srv.listen(0, "127.0.0.1", ok)); const base = `http://127.0.0.1:${srv.address().port}/`;
-const VIEWS = ["", "?as=home", "?as=couples", "?as=couples-c30", "?as=give", "?as=rooms", "?as=room-rounds", "?as=preview", "?as=seal", "?as=team", "?as=team-dara"];
+const VIEWS = ["", "?as=home", "?as=couples", "?as=couples-c30", "?as=give", "?as=rooms", "?as=room-rounds", "?as=preview", "?as=preview-number-c36", "?as=couples-number", "?as=seal", "?as=team", "?as=team-dara"];
 const b = await chromium.launch(); const out = { contrast: [], hit: [], cut: [], sideways: [], types: [], errors: [], still: [] };
 const look = () => {
   const c = document.createElement("canvas"); c.width = c.height = 1; const x = c.getContext("2d", { willReadFrequently: true });

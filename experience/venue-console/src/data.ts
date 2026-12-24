@@ -23,12 +23,12 @@ export const weekday = (d: string) => show(d, { weekday: "long" });
 export type Role = "owner" | "manager" | "coordinator" | "viewer";
 export type Person = { id: string; name: string; email: string; role: Role; joined: string; seen: string; twoStep: boolean; outOn?: string; paused?: boolean };
 export type Invite = { id: string; email: string; role: Role; by: string; sent: string };
-export type Couple = { id: string; a: string; b: string; date: string | null; email: string; bounced?: string; state: "started" | "waiting" | "bounced"; given: string; started?: string; by: "link" | "email"; carer: string; layout?: { id: string; version: number; on: string }; phone?: string; emailed?: string; offer?: { id: string; version: number; on: string }; coming?: number; notes?: string };
+export type Couple = { id: string; a: string; b: string; date: string | null; email: string; bounced?: string; state: "started" | "waiting" | "bounced"; given: string; started?: string; by: "link" | "email"; carer: string; layout?: { id: string; version: number; on: string }; phone?: string; emailed?: string; offer?: { id: string; version: number; on: string }; coming?: number; asked?: string; sent?: { n: number; on: string; was?: number }; notes?: string };
 export type Snapshot = { version: number; on: string; plan: Plan; room: Room; name: string; note: string; canMove: boolean };
 export type Layout = { id: string; roomId: string; name: string; note: string; canMove: boolean; plan: Plan; published: Snapshot | null; versions: Snapshot[]; offered: boolean; hand?: boolean; asked?: { who: string; on: string }; guests?: number; only?: string };
 export type LogEntry = { id: string; who: string; what: string; on: string };
 export type State = {
-  v: 7; signedIn: boolean; me: string; light: boolean;
+  v: 8; signedIn: boolean; me: string; light: boolean;
   people: Person[]; invites: Invite[]; couples: Couple[]; rooms: Room[]; layouts: Layout[]; log: LogEntry[];
   seal: SealSpec; sealLive: SealSpec; sealVersion: number; domainJoin: boolean; twoStepAll: boolean;
 };
@@ -83,10 +83,12 @@ function couplesSeed(): Couple[] {
     const version = lid === "rounds" ? (i % 5 === 0 ? 2 : 3) : lid === "small" ? 2 : 1;
     out.push({ id: `c${i}`, a: A[k]!, b: B[(k * 5 + 7) % 61]!, email: `couple${i + 1}@mail.example`, date, state: "started", given, started: plus(given, 1 + Math.floor(r() * 6)), by: r() < 0.6 ? "link" : "email", carer: carers[i % 4]!, layout: chose ? { id: lid, version, on: plus(date < TODAY ? date : TODAY, -Math.floor(r() * 60) - 6) } : undefined });
   });
-  Object.assign(out[next]!, { a: "Orla", b: "Conor", phone: "01 555 0142", carer: "dara", coming: 152, state: "started", layout: { id: "rounds", version: 3, on: "2027-08-20" } });
+  Object.assign(out[next]!, { a: "Orla", b: "Conor", phone: "01 555 0142", carer: "dara", coming: 152, sent: { n: 152, on: "2027-10-08" }, state: "started", layout: { id: "rounds", version: 3, on: "2027-08-20" } });
   const dupe = out.findIndex((c, i) => i !== next && c.a === "Orla"); if (dupe >= 0) out[dupe]!.a = "Aisling";
   Object.assign(out[next + 1]!, { a: "Aoife", b: "Mark", layout: { id: "longs", version: 1, on: "2027-10-13" } });
   const d2 = out.findIndex((c, i) => i !== next + 1 && c.a === "Aoife"); if (d2 >= 0) out[d2]!.a = "Gráinne";
+  // One couple has just sent a number their room does not hold.
+  const small = out.find((c) => c.a === "Lorna" && c.date! >= TODAY); if (small) Object.assign(small, { coming: 64, sent: { n: 64, on: plus(TODAY, -1) } });
   // Eight not started yet, one of them because the email bounced.
   [60, 58, 57, 55, 53, 50, 47, 44, 59].forEach((i, n) => { const c = out[i]!; c.state = n === 1 ? "bounced" : "waiting"; c.started = undefined; c.layout = undefined; c.given = plus(TODAY, -[2, 3, 6, 9, 12, 15, 24, 31, 1][n]!); if (n === 1) { c.by = "email"; c.bounced = c.email; } });
   return out;
@@ -95,10 +97,10 @@ function couplesSeed(): Couple[] {
 export function seed(): State {
   const seal: SealSpec = { mark: { ...MARKS[0]! }, border: "line", line: "Est. 1824", name: VENUE };
   return {
-    v: 7, signedIn: false, me: "roisin", light: false, people: structuredClone(people), rooms: structuredClone(ROOMS), layouts: layoutsSeed(), couples: couplesSeed(),
+    v: 8, signedIn: false, me: "roisin", light: false, people: structuredClone(people), rooms: structuredClone(ROOMS), layouts: layoutsSeed(), couples: couplesSeed(),
     invites: [{ id: "i1", email: "weddings@glenmara.example", role: "coordinator", by: "roisin", sent: "2027-10-12" }],
     seal, sealLive: structuredClone(seal), sealVersion: 1, domainJoin: false, twoStepAll: false,
-    log: [
+    log: [{ id: "g0", who: `couple:${couplesSeed().find((c) => c.a === "Lorna" && c.date! >= TODAY)?.id ?? ""}`, what: "sent their final number, 64", on: plus(TODAY, -1) },
       { id: "l1", who: "dara", what: "gave a plan", on: "2027-10-13" }, { id: "l2", who: "roisin", what: "invited weddings@glenmara.example as a coordinator", on: "2027-10-12" },
       { id: "l3", who: "siobhan", what: "sent a plan again", on: "2027-10-11" }, { id: "l4", who: "dara", what: "published Rounds of ten, version 3", on: "2027-08-02" },
       { id: "l5", who: "roisin", what: "published the seal", on: "2027-03-04" }],

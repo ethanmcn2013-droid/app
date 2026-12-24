@@ -82,7 +82,7 @@ Delight was marked by two reviewers each time, and the lower one counts. The pho
 - **Round 3.** Nothing checked a room before it was sent, the final number led nowhere, tables jumped when their shape changed.
 - **Round 4.** The second half of a double press reached the page behind, setting a couple's room out again renumbered their tables, a couple had no undo or warning, and a fourth layout broke Rooms on a laptop. All fixed since.
 
-`node check.mjs` now runs 104 checks.
+`node check.mjs` now runs 122 checks. The final number, sent by the couple, was added after round 4 and has not been marked.
 
 ## Not tested
 

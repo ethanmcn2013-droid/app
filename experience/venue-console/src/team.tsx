@@ -8,6 +8,8 @@ import { Avatar, copy, Dialog, Icon, Menu, Seg, Switch } from "./ui";
 const seen = (d: string) => { const n = between(d, TODAY); return n < 1 ? "Today" : n === 1 ? "Yesterday" : n < 14 ? `${n} days ago` : short(d); };
 
 export function Team() {
+  /** Most of the record is the team. A final number comes from the couple themselves. */
+  const by = (who: string, gone: string) => { const c = who.startsWith("couple:") && s.couples.find((x) => x.id === who.slice(7)); return who.startsWith("couple:") ? (c && may("couples") ? pair(c) : "A couple") : s.people.find((p) => p.id === who)?.name ?? gone; };
   const s = useStore(); const route = useRoute(); const arg = route.split("-")[1]; const [q, setQ] = useState(""); const [tab, setTab] = useState<"people" | "roles" | "record">("people");
   const [inviting, setInviting] = useState(false); const mine = me(s); const manage = may("team"); const open = s.people.find((p) => p.id === arg);
   const rows = s.people.filter((p) => plain(`${p.name} ${p.email} ${roleOf(p.role).label}`).includes(plain(q)));
@@ -35,7 +37,7 @@ export function Team() {
         </section>
       </> : null}
       {tab === "roles" ? <div className="scroll"><table className="matrix"><thead><tr><th />{ROLES.map((r) => <th key={r.id}><strong>{r.label}</strong><small>{r.line}</small></th>)}</tr></thead><tbody>{ACTIONS.map((a) => <tr key={a.id}><th scope="row">{a.label}</th>{ROLES.map((r) => { const y = a.id === "activity" || can(r.id, a.id); return <td key={r.id} data-yes={y}>{y ? <Icon name="check" size={18} /> : null}<span className="sr">{y ? "Yes" : "No"}</span></td>; })}</tr>)}</tbody></table><p className="fine">No role can open a couple’s plan. That is not a setting.</p></div> : null}
-      {tab === "record" ? <ul className="record">{s.log.slice(0, 40).map((l) => <li key={l.id}><Avatar name={s.people.find((p) => p.id === l.who)?.name ?? "Former member"} size={28} /><p><strong>{s.people.find((p) => p.id === l.who)?.name ?? "Someone who has left"}</strong> {l.what.split("|")[0]}{(() => { const c = may("couples") && s.couples.find((y) => y.id === l.what.split("|")[1]); return c ? ` ${l.what.split("|")[2] ?? "to"} ${pair(c)}` : ""; })()}</p><small>{seen(l.on)}</small></li>)}</ul> : null}
+      {tab === "record" ? <ul className="record">{s.log.slice(0, 40).map((l) => <li key={l.id}><Avatar name={by(l.who, "Former member")} size={28} /><p><strong>{by(l.who, "Someone who has left")}</strong> {l.what.split("|")[0]}{(() => { const c = may("couples") && s.couples.find((y) => y.id === l.what.split("|")[1]); return c ? ` ${l.what.split("|")[2] ?? "to"} ${pair(c)}` : ""; })()}</p><small>{seen(l.on)}</small></li>)}</ul> : null}
       {inviting ? <InviteDialog onClose={() => setInviting(false)} /> : null}
       {open ? <PersonDrawer p={open} owners={owners} /> : null}
     </div>
