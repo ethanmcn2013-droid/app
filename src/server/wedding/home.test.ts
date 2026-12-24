@@ -19,7 +19,7 @@ const nothing = { count: 0, amount: "€0" };
 const MARA: WeddingFigures = {
   today: "2026-07-16", day: "2026-10-03", place: "The Orchard",
   guests: { listed: 81, most: 70, making: false, notInvited: nobody, waiting: { dinner: 10, evening: 2, only: null }, replyBy: "2026-08-14", allIn: false },
-  venue: { needs: null, by: "2026-09-19" },
+  venue: { needs: null, by: "2026-09-19", knows: false },
   seating: { begun: true, standing: { dinner: 3, evening: 0, only: null } },
   money: {
     begun: true, late: nothing, undated: nothing, allPaid: false,
@@ -46,7 +46,7 @@ const card = (more: More = {}) => homeWedding(figures(more), { id: "ws-000000000
 const said = (more: More = {}) => card(more).steps.map(({ text, when, late, href }) => `${text}${when && ` | ${late ? "late: " : ""}${when.replaceAll("\u00a0", " ")}`} > ${href.replace("/mara-and-finn-000001", "")}`);
 
 const DONE: More = {
-  guests: { waiting: some(0), notInvited: some(0), allIn: true }, venue: { needs: null }, seating: { begun: true, standing: some(0) },
+  guests: { waiting: some(0), notInvited: some(0), allIn: true }, venue: { needs: null, knows: true }, seating: { begun: true, standing: some(0) },
   money: { toPay: [], late: { count: 0, amount: "€0" }, undated: { count: 0, amount: "€0" }, allPaid: true },
 };
 
