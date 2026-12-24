@@ -127,9 +127,9 @@ export function world(db: ToolsDatabase, project: string, now: number, seed: num
     const theirs: { at: number; D: readonly Step[] }[] = [], told: string[] = [];
     const sees = view(disk, (key, newValue) => { if (alive) w.tell("storage", { key, newValue }); });
     const w = window1({ disk: sees, door: { first: f, at: TOOLS_ADDRESS, project }, fetch, timers, crypto: ids(seed * 1000 + opened++) });
-    const core = w.CORE.core as unknown as { met: (is: unknown, D: readonly Step[], tells: unknown) => void };
+    const core = w.CORE.core as unknown as { met: (is: unknown, D: readonly Step[], ...more: unknown[]) => void };
     const met = core.met;
-    core.met = (is, D, tells) => { theirs.push({ at: time, D }); met(is, D, tells); };
+    core.met = (is, D, ...more) => { theirs.push({ at: time, D }); met(is, D, ...more); };
     (w.CORE.core as unknown as { on(f: (why: { kind: string; text: string | null }) => void): void }).on((why) => { if (why.kind === "say" && why.text) told.push(why.text); });
     const heard: Heard[] = [], { heard: hears } = w.CORE as unknown as { heard(tool: string, why: object): { last: boolean; line: { text: string; to: Heard["to"] }[] } | null };
     for (const tool of TOOLS) (w.of[tool] as { on(f: (S: unknown, why: { kind: string; op?: string; touched: string[] }) => void): void }).on((_S, why) => {
