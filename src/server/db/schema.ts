@@ -2161,7 +2161,7 @@ export const weddingTables = sqliteTable("wedding_tables", {
   check("wedding_table_places", sql`${table.places} BETWEEN 1 AND 60`),
 ]);
 
-/** A guest id, or `couple:<user id>` for one of the couple; no reference, so reads drop a seat whose person has gone. */
+/** A guest id, or `couple-1` or `couple-2` for the couple (`couple:<user id>` until 24 Dec 2026); no reference, so reads drop a seat whose person has gone. */
 export const weddingSeats = sqliteTable("wedding_seats", {
   workspaceId: text("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
   personId: text("person_id").notNull(),

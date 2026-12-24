@@ -12,16 +12,22 @@ async function harness(t: { after: (fn: () => void) => void }) {
   t.after(() => client.close());
   await client.executeMultiple(`
     CREATE TABLE users (id TEXT PRIMARY KEY, clerk_id TEXT);
-    CREATE TABLE workspaces (id TEXT PRIMARY KEY);
+    CREATE TABLE workspaces (id TEXT PRIMARY KEY, context_type TEXT, active_domain TEXT, template_id TEXT, primary_date TEXT, primary_date_label TEXT);
     CREATE TABLE workspace_members (workspace_id TEXT, user_id TEXT);
     CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
     INSERT INTO users VALUES ('u1', 'clerk-1'), ('u2', 'clerk-2');
-    INSERT INTO workspaces VALUES ('ws-a'), ('ws-b'), ('ws-c'), ('ws-other');
-    INSERT INTO workspace_members VALUES ('ws-a', 'u1'), ('ws-b', 'u1'), ('ws-c', 'u1'), ('ws-other', 'u2');
+    INSERT INTO workspaces (id) VALUES ('ws-a'), ('ws-b'), ('ws-c'), ('ws-other');
+    INSERT INTO workspaces VALUES
+      ('ws-saved', 'wedding', NULL, NULL, '2027-06-12', 'Wedding date'),
+      ('ws-signed-up', 'project', 'wedding', NULL, '2027-06-12', 'Wedding'),
+      ('ws-exams', 'project', 'student', NULL, '2027-05-10', 'Exams');
+    INSERT INTO workspace_members VALUES ('ws-a', 'u1'), ('ws-b', 'u1'), ('ws-c', 'u1'), ('ws-other', 'u2'),
+      ('ws-saved', 'u1'), ('ws-signed-up', 'u1'), ('ws-exams', 'u1');
     INSERT INTO meta VALUES
       ('project-target-date:ws-a', '2027-06-12'),
       ('project-target-date:ws-b', ''),
-      ('project-target-date:ws-other', '2027-09-01');
+      ('project-target-date:ws-other', '2027-09-01'),
+      ('project-target-date:ws-saved', '2027-09-18');
   `);
   const { readProjectTargetDatesWith, normalizeTargetDate } = await import("./tasks-target-date");
   const read = (clerkId: string, ids: string[]) =>
@@ -37,6 +43,14 @@ test("a member reads each Project's target date, and null where there is none", 
     ["ws-b", null],
     ["ws-c", null],
   ]);
+});
+
+test("a wedding date the Timeline never heard about is its big day; another Project's own date is not", async (t) => {
+  const { read } = await harness(t);
+  const dates = await read("clerk-1", ["ws-signed-up", "ws-saved", "ws-exams"]);
+  assert.equal(dates.get("ws-signed-up"), "2027-06-12");
+  assert.equal(dates.get("ws-saved"), "2027-06-12");
+  assert.equal(dates.get("ws-exams"), null);
 });
 
 test("a Project the reader is not a member of is absent, not null", async (t) => {

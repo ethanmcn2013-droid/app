@@ -73,7 +73,7 @@ test("the read takes its ids from the catalog only and is not a Server Function"
   assert.match(source, /const ids = active\.map\(\(row\) => row\.id\)/, "ids come from catalog rows");
   assert.match(source, /export async function loadProjectPortfolio\(\)/, "and the loader accepts no ids at all");
   // Every read filters on those ids.
-  const reads = source.match(/inArray\((?:tasks\.workspaceId|workspaces\.id|meta\.key), \[?\.{0,3}(\w+)/g) ?? [];
+  const reads = source.match(/(?:inArray\((?:tasks\.workspaceId|workspaces\.id|meta\.key), \[?\.{0,3}|readProjectMetaWith\(db, )(\w+)/g) ?? [];
   assert.ok(reads.length >= 5);
   for (const read of reads) assert.match(read, /(ids|keys)$/);
   // Review never reaches the database branch.

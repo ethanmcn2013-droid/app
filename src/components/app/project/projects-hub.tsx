@@ -512,8 +512,8 @@ function SearchGlyph() {
 function overviewStats(data: ProjectOverviewData, declared: ProjectDeclaredState): ProjectCardStats {
   return {
     status: declared.status,
-    // A sponsored wedding's date is its wedding date; the old target is
-    // history there (see WeddingDateForm), so it never stands in for it.
+    // A sponsored wedding's date is saved on its own form (WeddingDateForm),
+    // so the overview's fresh read is the one to show, not the target control's.
     targetDate: data.sponsoredWeddingDate ? data.sponsoredWeddingDate.weddingDate : declared.targetDate,
     purpose: data.purpose,
     total: data.taskStats.total,

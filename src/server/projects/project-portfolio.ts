@@ -41,7 +41,8 @@ import "server-only";
 
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/server/db";
-import { meta, tasks, workspaces } from "@/server/db/schema";
+import { tasks, workspaces } from "@/server/db/schema";
+import { readProjectMetaWith } from "@/server/db/wedding-day";
 import { isDemoMode } from "@/lib/access-mode";
 import { isDoneColumnKey } from "@/lib/board-columns";
 import { parseColumnConfig, type ColumnConfig } from "@/lib/board-config";
@@ -102,7 +103,7 @@ async function readMeta(ids: readonly string[]): Promise<MetaRow[]> {
     projectPurposeMetaKey(id),
     projectColumnsMetaKey(id),
   ]);
-  return db.select({ key: meta.key, value: meta.value }).from(meta).where(inArray(meta.key, keys));
+  return readProjectMetaWith(db, ids, keys);
 }
 
 /** Same population and predicate as the hub's card stats: top-level, unarchived. */

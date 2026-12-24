@@ -716,6 +716,8 @@ export async function upsertNodeOverlayAction(
   options: Readonly<{
     /** Undo of a move that took the target date along: it brings it back. */
     withBigDay?: boolean;
+    /** Undo of a wedding's first day: the day to take back, if it is still the wedding date. */
+    takeBack?: string | null;
     /** Undo of a removal that took the date off the shared page: guests see it again. */
     showGuests?: boolean;
   }> = {},
@@ -751,24 +753,28 @@ export async function upsertNodeOverlayAction(
   // Moving the big day moves the Project's target date with it.
   let bigDay: FollowBigDayOutcome = "not-big-day";
   if (overlay.dateOverrideMode !== undefined) {
-    const [{ followBigDay }, { readProjectTargetDate }, { setProjectTargetDateAction }] = await Promise.all([
+    const [{ followBigDay }, { readProjectTargetDate }, { setProjectTargetDateAction }, { bigDaySettings }, { withProjectIdentity }] = await Promise.all([
       import("@/modules/timeline/server/big-day-target"),
       import("@/modules/timeline/server/sync/tasks-target-date"),
       import("@/server/actions/project-overview"),
+      import("@/modules/timeline/server/big-day"),
+      import("@/modules/timeline/server/project-identity"),
     ]);
     bigDay = await followBigDay(
       {
         getPlans: async () => authorizedProjects,
         readTargetDate: readProjectTargetDate,
         setTargetDate: setProjectTargetDateAction,
+        isWedding: async () => bigDaySettings(projectSlug, await withProjectIdentity(userId, workspace)).kind === "wedding",
         stampRow: (slug, nodeId, targetDate) =>
           upsertNodeOverlay(slug, { nodeId, source: "manual", manualTargetDate: targetDate }),
       },
-      { userId, workspace, planSlug: projectSlug, edit: overlay, before: projectNodes, claimed: options?.withBigDay === true },
+      { userId, workspace, planSlug: projectSlug, edit: overlay, before: projectNodes, claimed: options?.withBigDay === true, takeBack: options?.takeBack },
     );
   }
-  if (bigDay === "refused") {
-    // Put the row back as it was: left moved, the next open would add a second big day on the old one.
+  if (bigDay === "refused" || bigDay === "newer") {
+    // Put the row back as it was. Left moved, a stand-in would get a second big day beside it on the
+    // next open, and a wedding's first day, or the Undo of one, would be known to the Timeline alone.
     try {
       await upsertNodeOverlay(workspaceSlug, {
         nodeId: overlay.nodeId,
@@ -779,7 +785,11 @@ export async function upsertNodeOverlayAction(
     } catch {
       return { error: "Something went wrong. Reload the page and try again." };
     }
-    return { error: "The project’s target date couldn’t move with this date, so nothing was changed. Try again." };
+    return {
+      error: bigDay === "newer"
+        ? "The wedding date has changed since then, so nothing was undone. Reload the page to see it."
+        : "This date couldn’t be saved everywhere it’s used, so nothing was changed. Try again.",
+    };
   }
 
   const sharedPage = options?.showGuests === true

@@ -18,6 +18,7 @@ import {
 import { DEMO_GUEST_LIST } from "../../server/wedding/guests-demo";
 import { LEFT_NAME, buildWeddingView } from "../../components/app/wedding/suite/wedding-context";
 import { DEFAULT_WEDDING_SETTINGS } from "./settings";
+import { coupleOf } from "./couple";
 
 /**
  * The guest list's pure logic: totals that reconcile, a reply per household,
@@ -156,7 +157,7 @@ test("the caterer's file cannot run a formula in a spreadsheet", () => {
   assert.match(line, /"'\+1 nuts, ""severe"""$/);
 });
 
-test("everyone the saved list names has a name on screen: the couple, a third helper, and someone who has left", () => {
+test("everyone the saved list names has a name on screen: the first two in, a third, and someone who has left", () => {
   const meta = { lookingAfter: null, lastReminder: null, replyVia: null, linkMadeAt: null, replyNote: null, repliedAt: null };
   const households = [
     household("a", [], { meta: { ...meta, replyVia: "ada" } }),
@@ -166,10 +167,9 @@ test("everyone the saved list names has a name on screen: the couple, a third he
   const named = peopleNamedIn(households);
   assert.deepEqual(named, ["ada", "gone-too", "gone"]);
   const person = (id: string, name: string) => ({ id, name, initial: name[0]! });
-  const view = buildWeddingView([person("mara", "Mara"), person("finn", "Finn"), person("ada", "Ada")], "mara", DEFAULT_WEDDING_SETTINGS, { sample: false, projectId: "p", linkBase: "" }, named);
+  const view = buildWeddingView([person("mara", "Mara"), person("finn", "Finn"), person("ada", "Ada")], "mara", DEFAULT_WEDDING_SETTINGS, { sample: false, projectId: "p", couple: coupleOf("Mara & Finn", null), linkBase: "" }, named);
   assert.equal(view.PARTNERS.ada?.name, "Ada");
   assert.equal(view.PARTNERS.gone?.name, LEFT_NAME);
   assert.equal(view.PARTNERS["gone-too"]?.name, LEFT_NAME);
-  assert.deepEqual(view.PARTNER_IDS, ["mara", "finn"], "a helper is never one of the couple");
-  assert.equal(view.COUPLE, "Mara and Finn");
+  assert.deepEqual(view.PARTNER_IDS, ["mara", "finn"]);
 });

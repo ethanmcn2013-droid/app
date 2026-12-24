@@ -75,7 +75,7 @@ test("only the hash is stored, and the page shows one household with no money an
 
   const page = await readReplyPageWith(db, a);
   assert.ok(page);
-  assert.deepEqual(page.couple, ["Mara", "Finn"]);
+  assert.deepEqual(page.couple.names, ["Mara", "Finn"]);
   assert.equal(page.household.name, "Quinlan household");
   assert.deepEqual(page.guests.map((g) => g.id), ["wg-a1", "wg-a2"]);
   assert.equal(page.guests[1]!.guestOf, "Orla");
@@ -85,15 +85,32 @@ test("only the hash is stored, and the page shows one household with no money an
   assert.ok(!html.includes("@example.test"), "no contact details");
 });
 
-test("a partner who saved no name is left out, and no part of their email reaches a guest", async () => {
+test("a guest reads what the wedding is called, and never the name of someone who is only helping", async () => {
   const { db, a } = await seeded();
+  const called = async (name: string): Promise<ReplyPageData> => {
+    await db.update(workspaces).set({ name }).where(eq(workspaces.id, P1));
+    return (await readReplyPageWith(db, a))!;
+  };
+  // Mara owns this one and Finn joined it, but neither is getting married.
+  const named = await called("Aoife & Conor");
+  assert.deepEqual(named.couple, { names: ["Aoife", "Conor"], called: null, host: null });
+  const other = await called("The Murphy wedding");
+  assert.deepEqual(other.couple, { names: null, called: "The Murphy wedding", host: null });
+  for (const page of [named, other]) assert.doesNotMatch(JSON.stringify(page), /Mara|Byrne|Finn|Doyle/);
+  // Until someone names it there is only its owner to go by, and what sign-up stored stays out of sight.
+  const unnamed = await called("Personal");
+  assert.deepEqual(unnamed.couple, { names: null, called: null, host: "Mara" });
+  assert.doesNotMatch(JSON.stringify(unnamed), /Personal|Byrne|Finn|Doyle/);
+});
+
+test("someone who saved no name is never called by a part of their email", async () => {
+  const { db, a } = await seeded();
+  await db.update(workspaces).set({ name: "Personal" }).where(eq(workspaces.id, P1));
+  await db.update(users).set({ name: " ", email: "mara.private@example.test" }).where(eq(users.id, "mara"));
   await db.update(users).set({ name: null, email: "finn.private@example.test" }).where(eq(users.id, "finn"));
   const page = await readReplyPageWith(db, a);
-  assert.deepEqual(page?.couple, ["Mara"]);
-  assert.ok(!JSON.stringify(page).includes("private"));
-  await db.update(users).set({ name: " " }).where(eq(users.id, "mara"));
-  assert.deepEqual((await readReplyPageWith(db, a))?.couple, []);
-  // Seating signs print these names, so the stand-in holds there too.
+  assert.deepEqual(page?.couple, { names: null, called: null, host: null });
+  assert.doesNotMatch(JSON.stringify(page), /private/);
   assert.deepEqual((await readWeddingPartnersWith(db, P1)).map((p) => p.name), ["Partner", "Partner"]);
 });
 

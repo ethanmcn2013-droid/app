@@ -202,6 +202,12 @@ const PROJECT_DATES_IMPORT = "@/modules/timeline/server/dates-port";
 const PROJECT_TIMELINE_ERASURE_HOST = path.join(srcDir, "server", "projects", "project-timeline-erasure.ts");
 const PROJECT_TIMELINE_ERASURE_IMPORT = "@/modules/timeline/server/project-erasure";
 
+// Exact host composition for a wedding date that has been cleared. The port
+// takes the day off the Timeline's own wedding-day row and does nothing else;
+// the host calls it only after the save that proved who may clear the date.
+const PROJECT_TIMELINE_DAY_HOST = path.join(srcDir, "server", "projects", "project-timeline-day.ts");
+const PROJECT_TIMELINE_DAY_IMPORT = "@/modules/timeline/server/wedding-day-port";
+
 // Exact host composition for the owner's photo requests. A file upload cannot
 // be a page, so these two routes sit under /api; the port checks the signed-in
 // owner on every call and is the only Timeline file they may reach.
@@ -273,6 +279,8 @@ for (const mod of MODULES) {
         file === PROJECT_DATES_HOST && imp === PROJECT_DATES_IMPORT;
       const isProjectTimelineErasureBridge = mod === "timeline" &&
         file === PROJECT_TIMELINE_ERASURE_HOST && imp === PROJECT_TIMELINE_ERASURE_IMPORT;
+      const isProjectTimelineDayBridge = mod === "timeline" &&
+        file === PROJECT_TIMELINE_DAY_HOST && imp === PROJECT_TIMELINE_DAY_IMPORT;
       // Public guest HTTP hosts may compose only the dedicated guest port.
       // A neighboring API route or an internal writer is not admitted.
       const isTimelineGuestHost = mod === "timeline" && (
@@ -285,7 +293,7 @@ for (const mod of MODULES) {
       const isOldAddressHost = mod === "timeline" &&
         file === OLD_ADDRESS_HOST && imp === OLD_ADDRESS_IMPORT;
 
-      if (!inAllowedDir && !isGdprOrchestratorForThisModule && !isProjectRecoveryBridge && !isProjectDatesBridge && !isProjectTimelineErasureBridge && !isTimelineGuestHost && !isTimelinePhotoHost && !isOldAddressHost) {
+      if (!inAllowedDir && !isGdprOrchestratorForThisModule && !isProjectRecoveryBridge && !isProjectDatesBridge && !isProjectTimelineErasureBridge && !isProjectTimelineDayBridge && !isTimelineGuestHost && !isTimelinePhotoHost && !isOldAddressHost) {
         failures.push(
           `[rule-2] ${rel(file)}: imports from src/modules/${mod} but is not ` +
             `inside ${routeDir ? `${rel(routeDir)}/ or ` : ""}src/modules/${mod}/. ` +

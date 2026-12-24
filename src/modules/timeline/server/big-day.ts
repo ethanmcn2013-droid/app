@@ -57,7 +57,7 @@ export type EnsureBigDayResult = Readonly<{
     | "unchanged"
     /** Another shown date already sits on the day, so no second row is made. */
     | "covered"
-    /** No target date: an existing row stays as an ordinary date. */
+    /** No target date: an existing row stays as it is (a wedding's was undated when its date was cleared). */
     | "no-date";
 }>;
 
@@ -115,6 +115,27 @@ export async function ensureBigDayRow(
   });
   await updateSharedPage({ workspaceSlug, projectSlug: planSlug, nodeIds: [nodeId], addToDraft: true });
   return { nodeId, outcome: "created" };
+}
+
+/**
+ * A wedding's date was saved or cleared away from the Timeline: its wedding
+ * day moves with it at once, for guests too, and keeps its name, photos and
+ * notes. Only a row that exists is moved; making one is `ensureBigDayRow`'s,
+ * when the owner opens the plan. A cleared row holds no date, so the next one
+ * puts it back, whatever day that is.
+ */
+export async function moveBigDayRow(workspaceSlug: string, planSlug: string, day: string | null): Promise<void> {
+  const nodeId = bigDayNodeId(planSlug);
+  const row = (await getEffectiveNodesForWorkspace(workspaceSlug)).find((node) => node.id === nodeId);
+  // On that day already: the owner has just moved it there, and this is the wedding date following.
+  if (!row || (day && row.targetDate === day)) return;
+  await upsertNodeOverlay(workspaceSlug, {
+    nodeId,
+    source: "manual",
+    manualTargetDate: day,
+    dateOverrideMode: "inherit",
+  });
+  await updateSharedPage({ workspaceSlug, projectSlug: planSlug, nodeIds: [nodeId] });
 }
 
 /**

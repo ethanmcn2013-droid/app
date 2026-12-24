@@ -19,4 +19,11 @@ export class SettingsOverlayDrafts {
     else this.dirtyFields.add(key);
     return this.hasDraft;
   }
+
+  /** The field has saved itself, so what it holds now is no longer a draft. */
+  settle(key: string, value: SettingsFieldValue): boolean {
+    this.baselineByField.set(key, value);
+    this.dirtyFields.delete(key);
+    return this.hasDraft;
+  }
 }

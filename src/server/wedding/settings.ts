@@ -7,14 +7,17 @@ import { isDemoMode } from "@/lib/access-mode";
 import { GuestListError } from "@/server/wedding/guests";
 import { DEFAULT_WEDDING_SETTINGS, type WeddingPartner, type WeddingSettings, type WeddingSettingsPatch } from "@/lib/wedding/settings";
 import { currencyOf, isCoupleCurrency } from "@/lib/money";
+import { coupleOf, type Couple } from "@/lib/wedding/couple";
+import { readProjectName } from "@/server/projects/wedding-name";
 import { cleanText } from "@/lib/wedding/guests";
 
 /**
  * Wedding tools: the couple's settings and the people planning (19 Dec 2026).
  *
- * The partners are the Project's own members: each partner signs in as
+ * The people planning are the Project's own members: each signs in as
  * themselves, and nothing new is added to membership. The owner comes first,
- * then members in the order they joined; the first two are "the couple".
+ * then members in the order they joined. Membership never says who is getting
+ * married, so the couple are read from what the wedding is called.
  */
 
 type Database = typeof db;
@@ -84,9 +87,18 @@ export async function saveWeddingSettingsWith(ex: Executor, workspaceId: string,
 }
 
 /**
+ * Who is getting married, for anything a guest, the venue or the caterer reads.
+ * The guests' page and the couple's own previews both ask here, so they agree.
+ */
+export async function readCoupleWith(ex: Pick<Executor, "select">, workspaceId: string): Promise<Couple> {
+  const wedding = await readProjectName(ex, workspaceId);
+  return coupleOf(wedding?.shown ?? null, wedding?.ownerName ?? null);
+}
+
+/**
  * The people planning this wedding: owner first, then members by join date.
- * These names reach guests on reply pages and seating signs, so someone with
- * no saved name is "Partner", never any part of their email address.
+ * For saying who did something. Someone with no saved name is "Partner",
+ * never any part of their email address.
  */
 export async function readWeddingPartnersWith(ex: Executor, workspaceId: string): Promise<WeddingPartner[]> {
   const rows = await ex

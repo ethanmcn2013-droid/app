@@ -12,10 +12,11 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type Keybo
 import { ShellIcon } from "@/components/shell/shell-icons";
 import type { Household } from "@/lib/wedding/guests";
 import { MONEY_SAMPLE, type Cost } from "@/lib/wedding/suite-demo";
+import { possessive } from "@/lib/wedding/couple";
 import { AddCostForm, CostDetail, MoneyInput, type NewCost, type Starter } from "./money-detail";
 import {
   PaidTick, budgetGroups, SET_ASIDE_ABOUT, SET_ASIDE_LABEL, coveringSource, dayWords, dinnerHeads, focusInView, focusSoon, headlineIsAbout, headsWords, inHand, isPaid, nameIs, nextPayment, owedList,
-  paidMeaning, paidOf, parseAmount, paymentLabel, plainAmount, possessive, revertCost, totals, withLiveDinner,
+  paidMeaning, paidOf, parseAmount, paymentLabel, plainAmount, revertCost, totals, withLiveDinner,
   type DinnerHeads, type MoneyData, type Source, type Totals,
 } from "./money-model";
 import { MoneyStatement } from "./money-statement";
@@ -356,7 +357,7 @@ function FirstVisit({
   onBack: () => void;
   onAdd: (cost: NewCost) => void;
 }) {
-  const { eur, COUPLE } = useMoneyView();
+  const { eur, firstLine } = useMoneyView();
   const id = useId();
   const ref = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(budget === null ? "" : plainAmount(budget));
@@ -372,7 +373,7 @@ function FirstVisit({
     };
     return (
       <form className={ui.first} onSubmit={submit}>
-        <p className={ui.firstEyebrow}>For {possessive(COUPLE)} wedding</p>
+        <p className={ui.firstEyebrow}>{firstLine}</p>
         <h1 className={ui.firstTitle}><label htmlFor={id}>Roughly how much can you spend in all?</label></h1>
         <p className={ui.firstBody} id={`${id}-later`}>A round number is fine. You can change it later, or add costs first.</p>
         {/* The field and its button share a line, as in Guests; the button fills with colour once there is a number. */}

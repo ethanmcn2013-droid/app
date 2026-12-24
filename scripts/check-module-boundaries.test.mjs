@@ -75,6 +75,16 @@ test("only the exact project-deletion host can compose the Timeline erasure port
   ]) assert.equal(check(other, imported).status, 1, `${other} ${imported}`);
 });
 
+test("only the host for a cleared wedding date can compose its Timeline port", () => {
+  const host = "src/server/projects/project-timeline-day.ts", port = "@/modules/timeline/server/wedding-day-port";
+  assert.equal(check(host, port).status, 0);
+  for (const [other, imported] of [
+    ["src/server/actions/sponsored-wedding-date.ts", port],
+    [host, "@/modules/timeline/server/big-day"],
+    [host, `${port}/private`],
+  ]) assert.equal(check(other, imported).status, 1, `${other} ${imported}`);
+});
+
 test("only the two owner photo routes may compose the Timeline photo port", () => {
   const port = "@/modules/timeline/server/photo-http";
   for (const host of ["src/app/api/timeline/photos/route.ts", "src/app/api/timeline/photos/[photoId]/[size]/route.ts"]) {

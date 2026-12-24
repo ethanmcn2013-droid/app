@@ -66,11 +66,11 @@ export function shownProjectName(project: StoredName & NamingFacts): string {
   return isUnnamedWedding(project, project) ? UNNAMED_WEDDING_NAME : project.name;
 }
 
-/** One project's name. `shown` is null for a wedding nobody has named, and nobody else is told what it is stored as. */
+/** One project's name, and its owner's. `shown` is null for a wedding nobody has named, and nobody else is told what it is stored as. */
 export async function readProjectName(
   database: Reader,
   projectId: string,
-): Promise<Readonly<{ stored: string; hasNoName: boolean; shown: string | null }> | null> {
+): Promise<Readonly<{ stored: string; hasNoName: boolean; shown: string | null; ownerName: string | null }> | null> {
   const [row] = await database
     .select({ id: workspaces.id, name: workspaces.name, ...NAMING_COLUMNS })
     .from(workspaces)
@@ -78,5 +78,5 @@ export async function readProjectName(
     .where(eq(workspaces.id, projectId))
     .limit(1);
   if (!row) return null;
-  return { stored: row.name, hasNoName: hasNoName(row, row), shown: isUnnamedWedding(row, row) ? null : row.name };
+  return { stored: row.name, hasNoName: hasNoName(row, row), shown: isUnnamedWedding(row, row) ? null : row.name, ownerName: row.ownerName };
 }
