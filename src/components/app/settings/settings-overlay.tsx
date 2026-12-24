@@ -98,7 +98,8 @@ export function SettingsOverlay({ children }: { children: ReactNode }) {
     const activeLink = activeElement?.closest<HTMLAnchorElement>("a[href]");
     const settingsLink = activeLink && opensSettings(activeLink)
       ? activeLink
-      : [...document.querySelectorAll<HTMLAnchorElement>("a[href]")].find(opensSettings) ?? null;
+      // Not the other weddings in the closed switcher: by now they lead to their own Settings.
+      : [...document.querySelectorAll<HTMLAnchorElement>("a[href]")].find((link) => opensSettings(link) && link.getClientRects().length > 0) ?? null;
     // The wedding tools have a page of their own inside, and know what in it had
     // the keyboard.
     const inTools = activeElement?.hasAttribute("data-wedding-tools");
