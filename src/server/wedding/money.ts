@@ -55,9 +55,9 @@ export async function readMoneyWith(ex: Executor, workspaceId: string): Promise<
   ]);
   const payments = new Map<string, Payment[]>();
   for (const p of paymentRows) {
-    // Neither lined up for a day nor paid: what is left of a price, as the new Money keeps it. This screen has a day for every payment, and says by itself how much of a price has none.
+    // Paid without ever having had a day: the day it was paid. Neither lined up for a day nor paid: what is left of a price, as the new Money keeps it. This screen has a day for every payment, and says by itself how much of a price has none.
     if (!p.due && !p.paid) continue;
-    payments.set(p.costId, [...(payments.get(p.costId) ?? []), { id: p.id, label: p.label, amount: toUnits(p.amountCents), due: p.due ?? "", paid: p.paid, recordedBy: p.recordedBy }]);
+    payments.set(p.costId, [...(payments.get(p.costId) ?? []), { id: p.id, label: p.label, amount: toUnits(p.amountCents), due: p.due ?? p.paid ?? "", paid: p.paid, recordedBy: p.recordedBy }]);
   }
   const quotes = new Map<string, Quote[]>();
   for (const q of quoteRows) quotes.set(q.costId, [...(quotes.get(q.costId) ?? []), { id: q.id, supplier: q.supplier, amount: toUnits(q.amountCents), note: q.note ?? "" }]);
