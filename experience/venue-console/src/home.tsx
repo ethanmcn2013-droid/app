@@ -6,7 +6,7 @@ import { Icon } from "./ui";
 
 export const pair = (c: Pick<Couple, "a" | "b">) => `${c.a} & ${c.b}`;
 /** The version this couple chose, which is not always the newest one. */
-export const theirs = (s: State, c: Couple) => { const l = s.layouts.find((x) => x.id === c.layout?.id), room = l && s.rooms.find((r) => r.id === l.roomId), snap = l?.versions.find((v) => v.version === c.layout!.version); return l && room && snap ? { l, room, snap } : null; };
+export const theirs = (s: State, c: Couple) => { const l = s.layouts.find((x) => x.id === c.layout?.id), snap = l?.versions.find((v) => v.version === c.layout!.version); return l && snap ? { l, room: snap.room, snap } : null; };
 export const away = (d: string) => { const n = between(TODAY, d); return n === 0 ? "Today" : n === 1 ? "Tomorrow" : n < 0 ? "Married" : n < 14 ? `${n} days` : n < 70 ? `${Math.round(n / 7)} weeks` : `${Math.round(n / 30.4)} months`; };
 
 const level = (n: number, top: number) => (n < FEWEST ? 0 : Math.min(5, 1 + Math.floor((n / top) * 4.99)));
@@ -63,7 +63,7 @@ export function Home() {
   const needs = [
     ...asked.map((l) => ({ id: `${l.id}a`, icon: "rooms", text: `${s.people.find((p) => p.id === l.asked!.who)?.name.split(" ")[0] ?? "Someone"} asked you to publish ${l.name}.`, act: "Look", to: `room-${l.id}`, hot: false, ok: may("publish") })),
     ...bounced.map((c) => ({ id: c.id, icon: "alert", text: `The email to ${pair(c)} came back.`, act: "Fix it", to: `couples-${c.id}`, hot: true, ok: may("couples") })),
-    ...chose.map((c) => ({ id: `${c.id}l`, icon: "rooms", text: `${pair(c)} chose ${s.layouts.find((l) => l.id === c.layout!.id)?.name ?? "a layout"}.`, act: "See it", to: `couples-${c.id}`, hot: false, ok: may("couples") })),
+    ...chose.map((c) => ({ id: `${c.id}l`, icon: "rooms", text: `${pair(c)} chose ${theirs(s, c)?.snap.name ?? "a layout"}.`, act: "See it", to: `couples-${c.id}`, hot: false, ok: may("couples") })),
     ...(slow.length ? [{ id: "slow", icon: "couples", text: `${slow.length} couples were given a plan over 2 weeks ago and have not opened it.`, act: "See who", to: "couples-waiting", hot: false, ok: may("couples") }] : []),
     ...drafts.map((l) => ({ id: l.id, icon: "rooms", text: `${l.name} is a draft. Couples cannot see it yet.`, act: "Open", to: `room-${l.id}`, hot: false, ok: may("draft") })),
   ].filter((n) => n.ok).slice(0, 4);

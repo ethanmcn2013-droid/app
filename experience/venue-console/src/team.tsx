@@ -43,7 +43,7 @@ export function Team() {
 
 function InviteRow({ i, manage }: { i: Invite; manage: boolean }) {
   const left = 7 - between(i.sent, TODAY);
-  return <tr data-invite><td><span className="person"><Avatar name="" off size={36} /><span><span className="name">{i.email}</span><small>Invited {seen(i.sent).toLowerCase()}</small></span></span></td><td>{roleOf(i.role).label}</td><td /><td><small>{left > 0 ? `Link works for ${left} more days` : "Link has run out"}</small></td><td><button className="link" onClick={() => go(`join-${i.id}`)}>See what they see</button></td>
+  return <tr data-invite><td><span className="person"><Avatar name="" off size={36} /><span><span className="name">{i.email}</span><small>Invited {seen(i.sent).toLowerCase()}</small></span></span></td><td>{roleOf(i.role).label}</td><td /><td><small>{left > 0 ? `Link works for ${left} more days` : "Link has run out"}</small></td><td>{manage ? <button className="link" onClick={() => go(`join-${i.id}`)}>See what they see</button> : null}</td>
     <td className="end">{manage ? <Menu label={`More for ${i.email}`} items={[{ label: "Send again", icon: "mail", run: () => act((x) => ({ invites: x.invites.map((y) => (y.id === i.id ? { ...y, sent: TODAY } : y)) }), `invited ${i.email} again`, "Sent again. The link works for 7 days.", true) }, { label: "Copy the link", icon: "link", run: async () => say((await copy(`venues.signalstudio.ie/join/sample-${i.id}`)) ? "Link copied." : "Your browser blocked copying.") }, { label: "Cancel the invitation", icon: "bin", danger: true, run: () => act((x) => ({ invites: x.invites.filter((y) => y.id !== i.id) }), `cancelled the invitation to ${i.email}`, "Invitation cancelled.") }]}><Icon name="more" /></Menu> : null}</td></tr>;
 }
 
@@ -64,7 +64,7 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
 }
 
 function PersonDrawer({ p, owners }: { p: Person; owners: number }) {
-  const s = useStore(); const mine = me(s); const manage = may("team") && (p.role !== "owner" || may("owners")); const lastOwner = p.role === "owner" && owners <= 1; const theirs = s.couples.filter((c) => c.carer === p.id && (!c.date || c.date >= TODAY)); const others = s.people.filter((x) => x.id !== p.id && x.role !== "viewer" && !x.paused);
+  const s = useStore(); const mine = me(s); const manage = may("team") && (p.role !== "owner" || may("owners")); const lastOwner = p.role === "owner" && !p.paused && owners <= 1; const theirs = s.couples.filter((c) => c.carer === p.id && (!c.date || c.date >= TODAY)); const others = s.people.filter((x) => x.id !== p.id && x.role !== "viewer" && !x.paused);
   const [removing, setRemoving] = useState(false); const [to, setTo] = useState(others[0]?.id ?? ""); const first = p.name.split(" ")[0]!;
   const role = (r: Role) => { if (lastOwner && r !== "owner") { say("A venue always keeps one owner. Make someone else an owner first."); return; } if (r === "viewer" && theirs.length) { say(`${first} looks after ${theirs.length} couples. Give them to someone else first.`); return; } act((x) => ({ people: x.people.map((y) => (y.id === p.id ? { ...y, role: r } : y)) }), `made ${p.name} ${r === "owner" ? "an owner" : `a ${r}`}`, `${first} is now ${r === "owner" ? "an owner" : `a ${r}`}.`); };
   const remove = () => { act((x) => ({ people: x.people.filter((y) => y.id !== p.id), couples: x.couples.map((c) => (c.carer === p.id ? { ...c, carer: to } : c)) }), `removed ${p.name}`, `${p.name} no longer has access.`); go("team"); };

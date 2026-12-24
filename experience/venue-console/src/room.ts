@@ -14,7 +14,7 @@ export type Plan = { tables: Table[]; items: Item[] };
 export type Style = "rounds" | "longs" | "mixed";
 
 export const ITEM_LABEL: Record<ItemKind, string> = { dance: "Dance floor", band: "Band", bar: "Bar", cake: "Cake" };
-export const GAP = 1.45;
+export const GAP = 1.5;
 const SEAT = 0.62;
 
 export const uid = () => Math.random().toString(36).slice(2, 9);
@@ -78,13 +78,12 @@ export function tightSpots(plan: Plan, room: Room): Tight[] {
   for (const t of plan.tables) for (const d of doorways(room)) { const g = gap(boxOf(t), d); if (g < 0.5) out.push({ a: t.id, b: "door", metres: Math.max(0, g), from: [t.x, t.y], to: [d.x, d.y], says: "Blocks the door" }); }
   for (const i of plan.items) for (const d of doorways(room)) if (gap({ x: i.x, y: i.y, w: i.w, h: i.h, rot: 0 }, d) < 0) out.push({ a: i.id, b: "door", metres: 0, from: [i.x, i.y], to: [d.x, d.y], says: "Blocks the door" });
   for (const o of [...plan.tables, ...plan.items]) { const e = reachOf(o), k = 0.02; if (o.x - e.l < -k || o.x + e.r > room.w + k || o.y - e.u < -k || o.y + e.d > room.h + k) out.push({ a: o.id, b: "wall", metres: 0, from: [o.x, o.y], to: [o.x, o.y], says: "Through the wall" }); }
-  for (const f of room.fixtures) if (f.kind === "pillar" || f.kind === "fire") { const b: Box = f.kind === "pillar" ? { x: f.x, y: f.y, w: f.w, h: f.w, rot: 0, r: f.w / 2 } : { x: f.x, y: f.y, w: f.wall === "e" || f.wall === "w" ? 0.8 : f.w, h: f.wall === "e" || f.wall === "w" ? f.w : 0.8, rot: 0 }; for (const t of plan.tables) if (gap(boxOf(t), b) < 0.5) out.push({ a: t.id, b: `f${f.x}`, metres: 0, from: [t.x, t.y], to: [f.x, f.y], says: f.kind === "pillar" ? "Too near a pillar" : "Too near the fire" }); }
+  for (const f of room.fixtures) if (f.kind === "pillar" || f.kind === "fire") { const b: Box = f.kind === "pillar" ? { x: f.x, y: f.y, w: f.w, h: f.w, rot: 0, r: f.w / 2 } : { x: f.x, y: f.y, w: f.wall === "e" || f.wall === "w" ? 0.8 : f.w, h: f.wall === "e" || f.wall === "w" ? f.w : 0.8, rot: 0 }; for (const t of [...plan.tables, ...plan.items]) if (gap("shape" in t ? boxOf(t) : { ...t, rot: 0 }, b) < ("shape" in t ? 0.5 : 0)) out.push({ a: t.id, b: `f${f.x}`, metres: 0, from: [t.x, t.y], to: [f.x, f.y], says: f.kind === "pillar" ? "Too near a pillar" : "Too near the fire" }); }
   const all = [...plan.tables.map((t) => ({ id: t.id, box: boxOf(t) })), ...plan.items.map((i) => ({ id: i.id, box: { x: i.x, y: i.y, w: i.w, h: i.h, rot: 0 } as Box }))];
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
-    const item = i >= plan.tables.length || j >= plan.tables.length;
-    if (i >= plan.tables.length && j >= plan.tables.length) continue;
+    const item = i >= plan.tables.length || j >= plan.tables.length; const both = i >= plan.tables.length && j >= plan.tables.length;
     const g = gap(all[i]!.box, all[j]!.box);
-    if (g < (item ? 0.55 : GAP)) out.push({ a: all[i]!.id, b: all[j]!.id, metres: Math.max(0, g), from: [all[i]!.box.x, all[i]!.box.y], to: [all[j]!.box.x, all[j]!.box.y] });
+    if (g < (both ? 0 : item ? 0.55 : GAP - 0.02)) out.push({ a: all[i]!.id, b: all[j]!.id, metres: Math.max(0, g), from: [all[i]!.box.x, all[i]!.box.y], to: [all[j]!.box.x, all[j]!.box.y] });
   }
   return out;
 }

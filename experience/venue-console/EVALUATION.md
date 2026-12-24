@@ -21,14 +21,14 @@ The console was never real screens. It was an HTML prototype of 16 states (`desi
 
 ## How the demo itself was reviewed
 
-A fresh reviewer used every screen and marked the first version between 5.5 and 7.5, with 14 faults. All 14 have been worked through, and `check.mjs` now guards the serious ones: a couple is always shown the version they chose, a withdrawn layout stays with the couples who have it, the room check covers walls, doors, pillars and the fireplace, undo takes back only its own change, and a viewer cannot reach a couple's name by any route.
+A fresh reviewer used every screen and marked the first version between 5.5 and 7.5, with 14 faults. All 14 were worked through. A second round found eight more, also fixed, and marked it between 6 and 8 before those fixes. It has not been scored since.  `check.mjs` guards the serious ones: editing a room never changes what a couple already has, a couple is always shown the version they chose, a withdrawn layout stays with the couples who have it, the room check covers walls, doors, pillars and the fireplace, undo takes back only its own change, and a viewer cannot reach a couple's name by any route.
 
 ## What this demo does
 
 - **Activity.** One dot a day for the plan year, larger when more couples planned. A ring marks a wedding at the venue. Totals only: a day with fewer than three couples never gets a number.
 - **Rooms.** Set a guest number and the room arranges itself, or drag tables. It measures the gaps and keeps doorways clear. Publishing makes a version; couples who already chose keep theirs until they move.
 - **What couples see.** The published layouts, whether each one seats their guests, and one button to use it.
-- **Seal.** The disc, indigo, ring, lettering and line weight belong to us. The venue supplies only the mark in the middle: drawn by Claude from a description or a logo, chosen from six, or its letters.
+- **Seal.** The disc, the indigo, the ring and the lettering belong to us. The venue supplies the mark in the middle (drawn by Claude from a description or a logo, chosen from six, or its letters), and picks from three line weights, three edges and a few words.
 - **Team.** Four roles, invitations that run out after seven days, pausing, signing out everywhere, removal that hands over the person's couples, one owner always kept, and a record.
 - **Sign-in.** Its own door. It never says which venues are customers until the person has proved who they are.
 

@@ -22,12 +22,12 @@ export const weekday = (d: string) => show(d, { weekday: "long" });
 export type Role = "owner" | "manager" | "coordinator" | "viewer";
 export type Person = { id: string; name: string; email: string; role: Role; joined: string; seen: string; twoStep: boolean; outOn?: string; paused?: boolean };
 export type Invite = { id: string; email: string; role: Role; by: string; sent: string };
-export type Couple = { id: string; a: string; b: string; date: string | null; email: string; state: "started" | "waiting" | "bounced"; given: string; started?: string; by: "link" | "email"; carer: string; layout?: { id: string; version: number; on: string } };
-export type Snapshot = { version: number; on: string; plan: Plan; name: string; note: string; canMove: boolean };
+export type Couple = { id: string; a: string; b: string; date: string | null; email: string; bounced?: string; state: "started" | "waiting" | "bounced"; given: string; started?: string; by: "link" | "email"; carer: string; layout?: { id: string; version: number; on: string } };
+export type Snapshot = { version: number; on: string; plan: Plan; room: Room; name: string; note: string; canMove: boolean };
 export type Layout = { id: string; roomId: string; name: string; note: string; canMove: boolean; plan: Plan; published: Snapshot | null; versions: Snapshot[]; offered: boolean; hand?: boolean; asked?: { who: string; on: string } };
 export type LogEntry = { id: string; who: string; what: string; on: string };
 export type State = {
-  v: 4; signedIn: boolean; me: string; light: boolean;
+  v: 5; signedIn: boolean; me: string; light: boolean;
   people: Person[]; invites: Invite[]; couples: Couple[]; rooms: Room[]; layouts: Layout[]; log: LogEntry[];
   seal: SealSpec; sealLive: SealSpec; sealVersion: number; domainJoin: boolean; twoStepAll: boolean;
 };
@@ -59,7 +59,7 @@ const items = (): Item[] => [
 ];
 const layoutsSeed = (): Layout[] => {
   const ball = ROOMS[0]!, orang = ROOMS[1]!;
-  const make = (id: string, roomId: string, name: string, note: string, plan: Plan, version: number, on: string, canMove = true, before: Plan[] = []): Layout => { const at = (p: Plan, v: number, d: string): Snapshot => ({ version: v, on: d, plan: structuredClone(p), name, note, canMove }); const published = version ? at(plan, version, on) : null; return { id, roomId, name, note, canMove, plan, published, offered: !!version, versions: [...before.map((p, i) => at(p, i + 1, ["2027-03-10", "2027-05-18"][i]!)), ...(published ? [published] : [])] }; };
+  const make = (id: string, roomId: string, name: string, note: string, plan: Plan, version: number, on: string, canMove = true, before: Plan[] = []): Layout => { const at = (p: Plan, v: number, d: string): Snapshot => ({ version: v, on: d, plan: structuredClone(p), room: structuredClone(ROOMS.find((r) => r.id === roomId)!), name, note, canMove }); const published = version ? at(plan, version, on) : null; return { id, roomId, name, note, canMove, plan, published, offered: !!version, versions: [...before.map((p, i) => at(p, i + 1, ["2027-03-10", "2027-05-18"][i]!)), ...(published ? [published] : [])] }; };
   const o: Item[] = [{ id: "bar", kind: "bar", x: 16.4, y: 8.9, w: 2.4, h: 0.9 }];
   return [
     make("rounds", "ballroom", "Rounds of ten", "The classic. Everyone can see the top table, and the floor opens after dinner.", { tables: arrange(ball, items(), "rounds", 160), items: items() }, 3, "2027-08-02", true, [130, 140].map((n) => ({ tables: arrange(ball, items(), "rounds", n), items: items() }))),
@@ -87,14 +87,14 @@ function couplesSeed(): Couple[] {
   Object.assign(out[next + 1]!, { a: "Aoife", b: "Mark", layout: { id: "longs", version: 1, on: "2027-10-13" } });
   const d2 = out.findIndex((c, i) => i !== next + 1 && c.a === "Aoife"); if (d2 >= 0) out[d2]!.a = "Gráinne";
   // Eight not started yet, one of them because the email bounced.
-  [60, 58, 57, 55, 53, 50, 47, 44, 59].forEach((i, n) => { const c = out[i]!; c.state = n === 1 ? "bounced" : "waiting"; c.started = undefined; c.layout = undefined; c.given = plus(TODAY, -[2, 3, 6, 9, 12, 15, 24, 31, 1][n]!); if (n === 1) c.by = "email"; });
+  [60, 58, 57, 55, 53, 50, 47, 44, 59].forEach((i, n) => { const c = out[i]!; c.state = n === 1 ? "bounced" : "waiting"; c.started = undefined; c.layout = undefined; c.given = plus(TODAY, -[2, 3, 6, 9, 12, 15, 24, 31, 1][n]!); if (n === 1) { c.by = "email"; c.bounced = c.email; } });
   return out;
 }
 
 export function seed(): State {
   const seal: SealSpec = { mark: { ...MARKS[0]! }, weight: "regular", edge: "milled", line: "Established 1824", name: VENUE };
   return {
-    v: 4, signedIn: false, me: "roisin", light: false, people: structuredClone(people), rooms: structuredClone(ROOMS), layouts: layoutsSeed(), couples: couplesSeed(),
+    v: 5, signedIn: false, me: "roisin", light: false, people: structuredClone(people), rooms: structuredClone(ROOMS), layouts: layoutsSeed(), couples: couplesSeed(),
     invites: [{ id: "i1", email: "weddings@glenmara.example", role: "coordinator", by: "roisin", sent: "2027-10-12" }],
     seal, sealLive: structuredClone(seal), sealVersion: 1, domainJoin: false, twoStepAll: false,
     log: [

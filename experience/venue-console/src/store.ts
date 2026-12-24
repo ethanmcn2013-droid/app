@@ -3,7 +3,7 @@ import { can, seed, TODAY, type Action, type Person, type State } from "./data";
 import { uid } from "./room";
 
 const KEY = "venue-console-v2";
-const load = (): State => { try { const s = JSON.parse(localStorage.getItem(KEY) ?? "null") as State | null; if (s?.v === 4) return s; } catch { /* private window */ } return seed(); };
+const load = (): State => { try { const s = JSON.parse(localStorage.getItem(KEY) ?? "null") as State | null; if (s?.v === 5) return s; } catch { /* private window */ } return seed(); };
 let state = load();
 const subs = new Set<() => void>();
 const emit = () => { subs.forEach((f) => f()); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private window */ } };
