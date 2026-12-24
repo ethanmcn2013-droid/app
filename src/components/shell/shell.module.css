@@ -809,6 +809,18 @@
 .shell[data-collapsed] .brand { flex: none; width: 40px; height: 32px; justify-content: center; gap: 0; }
 .shell[data-collapsed] .collapseButton { width: 40px; height: 32px; }
 
+/* Guests, Money and Seating need the sidebar's room in a small window, and
+   have folded it (app-shell.tsx). */
+.shell[data-tight] .collapseButton { display: none; }
+
+/* On a phone the three have their own line on top, with the button for this
+   drawer in it: one bar, not two. That holds from the first picture on, while
+   only their ground is there. The app's comes back while it has something to
+   say about the connection. */
+@media (max-width: 899px) {
+  .main:has(:is([data-wedding-tools]:not([hidden]), [data-tools-ground])) > .topbar:not(:has([data-connection-line][data-on])) { display: none; }
+}
+
 /* Between the drawer breakpoint and 1100px the top bar is short of room, so
    the search trigger is the icon alone, as it is on a phone. Its accessible
    name stays "Search or jump to". */

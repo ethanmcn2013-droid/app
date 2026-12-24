@@ -1,14 +1,21 @@
-import type { PullResult, SaveResult, Step, ToolsDoor, ToolsFirst } from "@/lib/wedding/tools/door";
+import { TOOLS_ADDRESS, type SaveResult, type Step, type ToolsAsk, type ToolsFirst } from "@/lib/wedding/tools/door";
 import { dice, ids, press } from "../../../../wedding-tools/checks/presses.mjs";
 import { flush, TOOLS, window1, type Timers, type Window1 } from "../../../../wedding-tools/checks/window.mjs";
-import { openWith, pullWith, saveWith } from "./save";
+import { answerTools } from "./http";
+import { openWith } from "./save";
 import type { ToolsDatabase } from "./stored";
 
 /**
  * For tests only: two people and their windows, a network that loses things,
  * and a clock that is only as fast as the test. The windows have the tools'
- * own code in them, and the server is the real one on a database in a file.
+ * own code in them, and the server is the real one behind its own address, on a
+ * database in a file.
  */
+
+const ORIGIN = "https://app.example";
+/** A request as a browser makes it from a page of the app. */
+export const asPage = (body: unknown, more: Record<string, string> = {}) =>
+  new Request(ORIGIN + TOOLS_ADDRESS, { method: "POST", headers: { "content-type": "application/json", origin: ORIGIN, ...more }, body: typeof body === "string" ? body : JSON.stringify(body) });
 
 export type Weather = Readonly<{ /** Of a hundred requests so many never arrive, */ lost: number; /** so many arrive and their answer doesn't, */ mute: number; /** so many arrive twice, */ twice: number; /** and so many take up to half a minute. */ slow: number }>;
 export const CALM: Weather = { lost: 0, mute: 0, twice: 0, slow: 0 };
@@ -25,12 +32,12 @@ export function world(db: ToolsDatabase, project: string, now: number, seed: num
   const chance = (percent: number) => R() * 100 < percent;
 
   /** What a request goes through: there, the server, and back. */
-  const trip = <T>(who: () => boolean, serve: () => Promise<T>) => new Promise<T>((resolve, reject) => {
+  const trip = (who: () => boolean, serve: () => Promise<Response>) => new Promise<Response>((resolve, reject) => {
     const back = (f: () => void, ms: number) => at(ms, () => { if (who()) f(); });
     const there = chance(weather.slow) ? 30_000 * R() : 40 + 200 * R();
     if (offline || chance(weather.lost)) { back(() => reject(new TypeError("Failed to fetch")), offline ? 5 : there); return; }
     at(there, async () => {
-      const said = copy(await serve());
+      const said = await serve();
       if (chance(weather.twice)) at(6000 * R(), async () => { await serve(); });
       if (chance(weather.mute)) { if (chance(50)) back(() => reject(new TypeError("Failed to fetch")), 4000 * R()); return; }
       back(() => resolve(said), chance(weather.slow) ? 30_000 * R() : 40 + 200 * R());
@@ -57,13 +64,16 @@ export function world(db: ToolsDatabase, project: string, now: number, seed: num
       clear: (e) => { const i = queue.indexOf(e as Event); if (i >= 0) queue.splice(i, 1); mine.delete(e as Event); },
     };
     const f = first ?? copy(await openWith(db, who, project, now))!;
-    const door = {
-      first: f,
-      save: (steps: readonly Step[], rev: number) => { const sent = copy(steps); return trip<SaveResult>(here, async () => { saves++; const r = await saveWith(db, who, project, sent, rev, now); if (!r.ok) nos.push(`${Math.round(time)} ${who} ${r.why}: ${JSON.stringify(sent).slice(0, 1500)}`); return r; }); },
-      pull: (rev: number) => trip<PullResult>(here, () => pullWith(db, who, project, rev, now)),
-    } as unknown as ToolsDoor;
+    const fetch = (async (_at: unknown, { body }: { body: string }) => trip(here, async () => {
+      const said = await answerTools(asPage(body), { database: db, who: async () => who, demo: false, now });
+      if (!(JSON.parse(body) as ToolsAsk).steps) return said;
+      saves++;
+      const r = await said.clone().json() as SaveResult;
+      if (!r.ok) nos.push(`${Math.round(time)} ${who} ${r.why}: ${body.slice(0, 1500)}`);
+      return said;
+    })) as typeof globalThis.fetch;
     const theirs: { at: number; D: readonly Step[] }[] = [];
-    const w = window1({ disk, door, timers, crypto: ids(seed * 1000 + opened++) });
+    const w = window1({ disk, door: { first: f, at: TOOLS_ADDRESS, project }, fetch, timers, crypto: ids(seed * 1000 + opened++) });
     const core = w.CORE.core as unknown as { met: (is: unknown, D: readonly Step[], tells: unknown) => void };
     const met = core.met;
     core.met = (is, D, tells) => { theirs.push({ at: time, D }); met(is, D, tells); };

@@ -16,6 +16,7 @@ import { coupleOf } from "@/lib/wedding/couple";
 import { isWeddingWorkspace } from "@/lib/wedding/is-wedding";
 import { projectOwnDay } from "@/lib/wedding/wedding-day";
 import type { HouseholdRow, RowContext, WeddingRows } from "./rows";
+import { digest } from "./rules";
 
 /**
  * The rows of one wedding, read and written in one go.
@@ -44,8 +45,18 @@ export type Stored = Readonly<{
 
 /* ---------- reading ---------- */
 
+const PROJECT = { id: workspaces.id, name: workspaces.name, currency: workspaces.currency, target: meta.value, ...NAMING_COLUMNS, ...PROJECT_DATE_COLUMNS };
 const facts = (ex: Reader, ws: string) => ex
-  .select({ id: workspaces.id, name: workspaces.name, currency: workspaces.currency, target: meta.value, settings: weddingSettings, ...NAMING_COLUMNS, ...PROJECT_DATE_COLUMNS })
+  .select({ ...PROJECT, settings: weddingSettings })
+  .from(workspaces)
+  .leftJoin(users, eq(users.id, workspaces.ownerUserId))
+  .leftJoin(meta, PROJECT_TARGET_ROW)
+  .leftJoin(weddingSettings, eq(weddingSettings.workspaceId, workspaces.id))
+  .where(eq(workspaces.id, ws))
+  .limit(1);
+/** The same with only a few of the settings: an open page asks for these every twenty seconds. */
+const latest = (ex: Reader, ws: string) => ex
+  .select({ ...PROJECT, settings: { revision: weddingSettings.revision, currency: weddingSettings.currency } })
   .from(workspaces)
   .leftJoin(users, eq(users.id, workspaces.ownerUserId))
   .leftJoin(meta, PROJECT_TARGET_ROW)
@@ -76,10 +87,11 @@ const everything = (ex: Reader, ws: string) => [
 ] as const;
 
 type Facts = Awaited<ReturnType<typeof facts>>[number];
+type Project = Awaited<ReturnType<typeof latest>>[number];
 type Member = Awaited<ReturnType<typeof members>>[number];
 
 /** `reader`: whose day "today" is. Somebody who isn't signed in, a guest, reads it where the wedding's owner is. */
-function contextOf(ws: string, project: Facts, people: readonly Member[], reader: string | null, now: number): RowContext {
+function contextOf(ws: string, project: Project, people: readonly Member[], reader: string | null, now: number): RowContext {
   const ordered = [...people.filter((m) => m.role === "owner"), ...people.filter((m) => m.role !== "owner")];
   const ordinal = dayOrdinalIn(validTimeZone((ordered.find((m) => m.id === reader) ?? ordered[0])?.zone));
   const dayOf = (seconds: number) => ordinalToIsoDate(ordinal(seconds * 1000));
@@ -88,7 +100,7 @@ function contextOf(ws: string, project: Facts, people: readonly Member[], reader
     cur: currencyOf({ project: project.currency, wedding: project.settings?.currency }), accounts: ordered.map((m) => ({ id: m.id, name: m.name?.trim().split(/\s+/)[0] || null })),
   };
 }
-const nameOf = (project: Facts): string | null => (isUnnamedWedding(project, project) ? null : project.name);
+const nameOf = (project: Project): string | null => (isUnnamedWedding(project, project) ? null : project.name);
 
 const storedOf = (ws: string, reader: string | null, now: number, project: Facts, people: readonly Member[], rows: Omit<WeddingRows, "settings">): Stored => ({
   rows: { settings: project.settings, ...rows }, context: contextOf(ws, project, people, reader, now), name: nameOf(project), rev: project.settings?.revision ?? 0, isWedding: isWeddingWorkspace(project),
@@ -100,6 +112,18 @@ const whole = (ws: string, reader: string | null, now: number, [[project], peopl
 
 const seconds = (): number => Math.floor(Date.now() / 1000);
 
+/**
+ * What the project says and the wedding doesn't: the names, the day, the
+ * currency, and which day it is today. The revision only counts what is changed
+ * in the wedding itself, so a page keeps this short sum beside it.
+ */
+export const projectSum = ({ couple, accounts, day, today, cur }: RowContext): string => digest({ couple, accounts, day, today, cur });
+
+/** Enough to say whether a page has the newest: one trip. */
+export async function readLatest(ex: Reader, ws: string, reader: string | null, now = seconds()): Promise<Readonly<{ rev: number; day: string }> | null> {
+  const [[project], people] = await Promise.all([latest(ex, ws), members(ex, ws)]);
+  return project ? { rev: project.settings?.revision ?? 0, day: projectSum(contextOf(ws, project, people, reader, now)) } : null;
+}
 /** The whole wedding inside a transaction: one trip. */
 export async function readStoredWith(tx: Reader, ws: string, reader: string | null, now = seconds()): Promise<Stored | null> {
   return whole(ws, reader, now, (await Promise.all(everything(tx, ws))) as unknown as All);

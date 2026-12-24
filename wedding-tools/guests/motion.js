@@ -341,7 +341,7 @@ const carry = (draw, { root = document, whole = "" } = {}) => {
   for (const e of others) for (const c of wordsIn(e)) rise(c);
   /* A new line stands at its end place from the first frame, and is uncovered as fast as what is under it, or over it, makes room. One that comes from another place goes there itself: over the others, on the ground of the panel, with its light on */
   for (const { e, r, s, from } of fresh) {
-    if (from) { const top = { zIndex: 3, backgroundColor: "#141415" }; hidden(e); move(e, [{ ...top, transform: `translateY(${from.r.top - r.top}px)` }, { ...top, transform: "translateY(0px)" }], WAY, { delay: hold, lives: true, ease: "travel" }); continue; }
+    if (from) { const top = { zIndex: 3, backgroundColor: "var(--panel)" }; hidden(e); move(e, [{ ...top, transform: `translateY(${from.r.top - r.top}px)` }, { ...top, transform: "translateY(0px)" }], WAY, { delay: hold, lives: true, ease: "travel" }); continue; }
     const mine = slides.filter((x) => x.s === s), low = mine.filter((x) => x.y < -1 && x.r.top >= r.bottom - 1).sort((a, b) => a.r.top - b.r.top)[0], high = mine.filter((x) => x.y > 1 && x.r.bottom <= r.top + 1).sort((a, b) => b.r.bottom - a.r.bottom)[0], open = (y) => ({ clipPath: clip(high ? high.r.bottom + high.y * y - r.top : -40, low ? r.bottom - low.r.top - low.y * y : -40) });
     if (low || high) move(e, [open(1), open(0)], long, { delay: hold, lives: true, ease: "travel" }); if ("stuck" in e.dataset) hidden(e); for (const c of "stuck" in e.dataset ? e.children : [e]) rise(c);
   }

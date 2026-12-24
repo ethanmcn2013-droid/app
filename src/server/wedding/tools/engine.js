@@ -1,4 +1,42 @@
 /* Made by wedding-tools/engine.mjs out of the parts in wedding-tools. Change those, and run it again: node wedding-tools/engine.mjs */
+/* --- core/couple.js --- */
+/* === couple ===
+   Who marries, and when. In the app a couple starts with none of it: no names, no day, no place. Some don't know the day for months, and some call it "The Murphy wedding" for good. How the three tools speak of the two of them,
+   of the wedding and of the day is here, once, for every wedding there is. STATES.md lists the sentences.
+   D is anything with { couple, called, host, day } in it. At most one of the first three is known:
+     couple   ["Mara", "Finn"], or ["", ""]      called   "The Murphy wedding", when that isn't two names      host   "Orla", who opened it, for as long as nobody has named the wedding
+   What it gives is plain text as they typed it, never made safe for a page: whoever puts it on one does that.
+     known(D)       both names are there.      names(D): "Mara and Finn", or ""
+     title(D)       over a paper for the venue or for themselves, and the name of a file: "Mara and Finn", "The Murphy wedding", "Orla's wedding", "Our wedding"
+     ours(D)        over what guests read in print. One name of the two is none there: "Mara and Finn", "The Murphy wedding", "Our wedding"
+     sign(D, i)     under a message to a guest. i: who of the two looks after them, null for both. "" when nobody can sign it: then there is no line for it
+     seats(D)       the two of them on their chairs, and wherever each has a name: ["Mara", "Finn"], ["Orla", "Orla's partner"], ["One of you", "One of you"].      apart(D): these two are not the same words
+     you(D)         both of them, said to them: "Mara and Finn", "You two".      one(D, i): one of them inside a sentence: "Mara", "Orla", "Orla's partner", "one of you"
+     guest(D)       to somebody who is invited, over their page and in their calendar: "Mara and Finn", "The Murphy wedding", "Orla's wedding", "The wedding".      them(D): "Mara and Finn", "Orla", "the couple"
+     named(D)       the names we know, two, one or none: to see that a word is one of them
+     group(D, g)    what they call a group of guests, inside a sentence: "neighbours", and "Mara's family" or "GAA friends" as they wrote it
+     letters(D)     on the button for their account: "MF", "O", "".      face(D): the same as a drawing for the round button, 30 by 30, and a person where there are no letters
+     head(D, go)    beside the name of each tool, when there is a day: "The Orchard, 79 days to go", "79 days to go", "Married at The Orchard". go: what the tool says of the days. "" without a day, and then undated() stands there
+     undated(place) where "The Orchard, 79 days to go" stands, when there is no day. place: safe for a page already. A link to where the date is set, when the app says where that is (Core.ways.date)
+     headEl(D, go, esc)   head() on the page itself. esc: makes words safe for one. go is safe already: the figure in it may be a part of its own. far(place): a long name, and that is a part of its own there (.far1), so that it can get shorter and the days stay.      placeEl(place, esc): the same for undated() */
+const Couple = (() => {
+  const is = (t) => typeof t === "string" && t.trim() !== "", own = (n) => n + (/s$/i.test(n) ? "'" : "'s"), first = (n) => [...n.trim()][0].toUpperCase(), far = (t) => is(t) && [...t].length > 24;
+  const known = (D) => D.couple?.length === 2 && D.couple.every(is), names = (D) => (known(D) ? `${D.couple[0]} and ${D.couple[1]}` : ""), seats = (D) => (known(D) ? [...D.couple] : is(D.host) ? [D.host, `${own(D.host)} partner`] : ["One of you", "One of you"]);
+  const ours = (D) => names(D) || (is(D.called) ? D.called : "Our wedding"), named = (D) => (known(D) ? [...D.couple] : is(D.host) ? [D.host] : []);
+  return {
+    known, names, seats, ours, apart: (D) => known(D) || is(D.host), title: (D) => (!known(D) && !is(D.called) && is(D.host) ? `${own(D.host)} wedding` : ours(D)),
+    sign: (D, i = null) => (known(D) ? (i === null ? names(D) : D.couple[i]) : is(D.host) && i !== 1 ? D.host : ""),
+    you: (D) => names(D) || "You two", one: (D, i) => (known(D) || is(D.host) ? seats(D)[i] : "one of you"),
+    guest: (D) => names(D) || (is(D.called) ? D.called : is(D.host) ? `${own(D.host)} wedding` : "The wedding"), them: (D) => names(D) || (is(D.host) ? D.host : "the couple"), named,
+    group: (D, g) => (!g ? "" : named(D).some((n) => g.startsWith(n)) || /^\S+['’]s\s/.test(g) || /\p{Lu}/u.test(g.slice(1)) ? g : g[0].toLowerCase() + g.slice(1)),
+    letters: (D) => (known(D) ? D.couple.map(first).join("") : is(D.host) ? first(D.host) : ""),
+    face: (D) => { const l = Couple.letters(D).replace(/&/g, "&amp;").replace(/</g, "&lt;"); return l ? `<text x="15" y="19.6" text-anchor="middle">${l}</text>` : `<path style="fill: var(--on-fg)" d="M15 7.4a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9ZM6.4 23.3c1.2-3.3 4.6-5.1 8.6-5.1s7.4 1.8 8.6 5.1A12 12 0 0 1 15 27a12 12 0 0 1-8.6-3.7Z"/>`; },
+    head: (D, go) => (!D.day ? "" : !is(D.place) ? go : go === "Married" ? `Married at ${D.place}` : `${D.place}, ${go[0].toLowerCase()}${go.slice(1)}`),
+    undated: (place = "") => { const to = Core.ways.date; return to ? `${place ? place + "\u2002 " : ""}<a class="way" href="${String(to).replace(/&/g, "&amp;").replace(/"/g, "&quot;")}">Set the date</a>` : place ? `${place}, no date yet` : "No date yet"; },
+    far, placeEl: (t, esc) => (!is(t) ? "" : far(t) ? `<span class="far1">${esc(t)}</span>` : esc(t)),
+    headEl: (D, go, esc) => { if (!D.day || !is(D.place)) return D.day ? go : ""; const at = esc(D.place), low = `${go[0].toLowerCase()}${go.slice(1)}`; return go === "Married" ? (far(D.place) ? `<b class="far1">Married at ${at}</b>` : `Married at ${at}`) : far(D.place) ? `<span class="far1">${at},</span>\u00a0${low}` : `${at}, ${low}`; },
+  };
+})();
 const G = (() => {
 /* --- guests/model.js --- */
 /* ===== the guest list: the people, the counts and the rules. Nothing about the screen =====
@@ -27,7 +65,7 @@ const G = (() => {
    ours: what the couple wrote about them for themselves. Never on a page a guest opens, and never in a file that leaves the tool.
    needs: what somebody needs on the day, in their own words. short: what the couple want on the place card, when it is not what shortName() makes of it.
    apart: [[id, id]] two people the couple keep apart. Private like ours: never on a guest's page, and never in anything that leaves the tool.
-   told: { on, adults, children, evening, final, ids, food: { id: words }, us: [words, words] } what the venue was last told. adults counts the couple. ids: the guests who were in the number
+   told: { on, adults, children, evening, final, ids, food: { id: words }, us: [words, words] } what the venue was last told. adults counts the couple. ids: the guests who were in the number. plus: they said that many more than there were, or fewer (core/venue.js)
    for dinner. food: what was said about a diet or an allergy. final: everybody had answered, or it was a week before the number was due. Another number is only remembered.
    off: who was taken off the list, the last one last: { on, at, h, told, apart }. h is a household with only the people who were taken off, just as they were. Nobody in here is counted anywhere,
    and nothing of it leaves the tool. putBack() puts them where they were.
@@ -44,7 +82,7 @@ const uuid = () => { const c = globalThis.crypto; if (c.randomUUID) return c.ran
 const OURS = { h: /^(h\d+|wh-[\w-]{1,64})$/, p: /^(p\d+|wg-[\w-]{1,64})$/ };
 const newId = (S, k) => (k === "h" ? "wh-" : "wg-") + uuid();
 /* what somebody typed, as it is kept: one line, no invisible marks, not endless */
-const clean = (s, most = 60) => [...String(s ?? "").replace(/[\u0000-\u001f\u007f\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, " ").replace(/\s+/g, " ").trim()].slice(0, most).join("").trim();
+const clean = (s, most = 60) => [...String(s ?? "").replace(/\p{Cs}/gu, "").replace(/[\u0000-\u001f\u007f\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, " ").replace(/\s+/g, " ").trim()].slice(0, most).join("").trim();
 
 /* ---------- dates ---------- */
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -57,7 +95,7 @@ const isDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && 
 /* "24 July", with the year only when it is not the wedding's year */
 const dayText = (iso, year) => { const [y, m, d] = iso.split("-").map(Number); return `${d}\u00a0${MONTHS[m - 1]}${year && y !== year ? "\u00a0" + y : ""}`; };
 const weekday = (iso) => DAYS[new Date(utc(iso)).getUTCDay()];
-const yearOf = (S) => +S.day.slice(0, 4);
+const yearOf = (S) => +(S.day || S.today).slice(0, 4), isOver = (S) => !!S.day && S.today > S.day; // isOver: the day has been. While nobody knows the day it is null, and nothing is over
 
 /* ---------- people ---------- */
 const houseBy = (S, id) => S.households.find((h) => h.id === id) || null;
@@ -173,7 +211,7 @@ const facts = (S) => {
   f.dinnerAdults = f.dayAdults + two; f.dinnerChildren = f.dayChildren; f.eveningMost = f.eveningYes + f.eveningWaiting + f.eveningNotInvited;
   const t = S.told; f.toldAdults = t?.adults || 0; f.toldChildren = t?.children || 0; f.toldEvening = t?.evening || 0; f.told = f.toldAdults + f.toldChildren;
   /* somebody who was taken off the list since is in the number the venue has, and not in ids any more. So who dropped is counted from the number */
-  f.toldGap = t ? Math.abs(f.dinnerNow - f.told) : 0; f.joined = t ? f.dayYes - still : 0; f.dropped = t ? f.told - two - still : 0;
+  f.toldGap = t ? Math.abs(f.dinnerNow - f.told) : 0; f.joined = t ? f.dayYes - still : 0; f.dropped = t ? f.told - (t.plus || 0) - two - still : 0;
   f.seats = S.seats || 0; f.seatsFree = Math.max(0, f.seats - f.dinnerMost); f.seatsShort = f.seats ? Math.max(0, f.dinnerMost - f.seats) : 0;
   f.toGo = days(S.today, S.day); f.replyIn = days(S.today, S.replyBy); f.replyPast = days(S.replyBy, S.today);
   return f;
@@ -188,8 +226,8 @@ const faults = (S) => {
   const bad = [], seen = new Set(), must = (ok, words) => { if (!ok) bad.push(words); }, tidy = (t, most) => typeof t === "string" && clean(t, most) === t, wordsOr = (t, most) => t === null || !!t && tidy(t, most);
   const by = new Map(S.households.flatMap((h) => h.people.map((p) => [p.id, { h, p }]))), past = (d) => isDate(d) && d <= S.today, whole = (n) => Number.isInteger(n) && n >= 0;
   must(S.v === VERSION, `the plan is version ${S.v}`); must(S.couple.length === 2, "the couple are not two people");
-  for (const k of ["today", "day"]) must(isDate(S[k]), `${k} is not a day`);
-  for (const k of ["replyBy", "finalBy"]) must(S[k] === null || isDate(S[k]), `${k} is not a day`);
+  must(isDate(S.today), "today is not a day");
+  for (const k of ["day", "replyBy", "finalBy"]) must(S[k] === null || isDate(S[k]), `${k} is not a day`);
   for (const k of ["place", "where", "at", "eveningAt"]) must(!S[k] || wordsOr(S[k], 80), `${k} is neither words nor null`);
   must(S.looked === null || past(S.looked), `they last looked on ${S.looked}`); must(typeof S.asking === "boolean", "nobody knows whether the list is ready");
   must(S.seats === null || Number.isInteger(S.seats) && S.seats > 0, "seats is not a number of seats");
@@ -223,13 +261,13 @@ const faults = (S) => {
   must(Array.isArray(S.off) && S.off.every((x) => past(x.on) && x.h?.people?.length && x.h.name && x.h.people.every((p) => { const ok = OURS.p.test(p.id) && !seen.has(p.id); seen.add(p.id); return ok; })), "who was taken off the list is not whole, or is on it as well");
   const t = S.told; if (t !== null) {
     must(past(t.on) && whole(t.adults) && whole(t.children) && whole(t.evening) && typeof t.final === "boolean", "what the venue was told is not whole");
-    must(Array.isArray(t.us) && t.us.length === 2 && t.us.every((w) => tidy(w, 200)), "what the venue was told the couple eat is not right"); must(Object.entries(t.food).every(([id, w]) => t.ids.includes(id) && w && tidy(w, 400)), "the food the venue was told about is not right"); must(new Set(t.ids).size === t.ids.length && t.ids.every((id) => by.has(id)) && t.ids.length + 2 <= t.adults + t.children, "who was in the number the venue has is not right");
+    must(Array.isArray(t.us) && t.us.length === 2 && t.us.every((w) => tidy(w, 200)), "what the venue was told the couple eat is not right"); must(Object.entries(t.food).every(([id, w]) => t.ids.includes(id) && w && tidy(w, 400)), "the food the venue was told about is not right"); must(new Set(t.ids).size === t.ids.length && t.ids.every((id) => by.has(id)) && t.ids.length + 2 <= t.adults + t.children - (t.plus || 0), "who was in the number the venue has is not right");
   }
   const f = facts(S), of = (re) => total(Object.keys(f).filter((k) => re.test(k)), (k) => f[k]);
   must(f.guests === everyone(S).length, "the count of guests is not the number of people"); must(f.yes + f.no + f.waiting + f.notInvited === f.guests, "yes, no, waiting and not invited do not make everyone");
   must(f.adults + f.children === f.yes, "adults and children do not make the yes"); for (const k of ["guests", "yes", "no", "waiting", "notInvited", "adults", "children"]) must(f["day" + cap(k)] + f["evening" + cap(k)] === f[k], `day and evening do not make ${k}`); must(f.dayUnnamed + f.eveningUnnamed === f.unnamed, "day and evening do not make unnamed");
   must(f.dinnerAdults + f.dinnerChildren === f.dinnerNow, "adults and children do not make dinner"); must(f.dinnerMost - f.dinnerNow === f.dayGuests - f.dayYes - f.dayNo, "dinner at most is not everyone who may still come");
-  must(of(/^diet:/) === f.diets && of(/^allergy:/) === f.allergies, "the diets do not add up"); must(!t || f.told + f.joined - f.dropped === f.dinnerNow, "who joined and who dropped do not make the difference");
+  must(of(/^diet:/) === f.diets && of(/^allergy:/) === f.allergies, "the diets do not add up"); must(!t || f.told - (t.plus || 0) + f.joined - f.dropped === f.dinnerNow, "who joined and who dropped do not make the difference");
   must(Object.values(f).every((n) => Number.isInteger(n) && n >= 0), "a count is not a whole number");
   return bad;
 };
@@ -275,7 +313,7 @@ const close = (x, y) => {
 const shortName = (S, p) => {
   const { h } = personBy(S, p.id); if (p.short || !p.first || !p.last || TITLE.test(p.first)) return p.short || called(h, p);
   const near = [], letter = (x) => fold([...x.last][0] || ""); for (const x of S.households) if (x.invited === "day") for (const q of x.people) if (q.id !== p.id && q.first && q.reply !== "no" && close(q.first, p.first)) near.push(q);
-  if (!near.length && !S.couple.some((n) => close(n, p.first))) return p.first; return near.some((x) => letter(x) === letter(p)) ? inFull(h, p) : `${p.first} ${[...p.last][0]}`;
+  if (!near.length && !Couple.named(S).some((n) => close(n, p.first))) return p.first; return near.some((x) => letter(x) === letter(p)) ? inFull(h, p) : `${p.first} ${[...p.last][0]}`;
 };
 
 /* ---------- finding somebody ----------
@@ -320,7 +358,7 @@ const COUNTS = ["", "one", "two", "three", "four", "five", "six", "seven", "eigh
 const N = `\\d{1,2}|an?|${COUNTS.slice(1).join("|")}`, WHOSE = "(?:(?:the|their|his|her|our|my|all|and|with) )*";
 const KIDS = new RegExp(`^${WHOSE}(?:(${N}) )?(?:(?:small|young|little|wee) )*(kids?|child(?:ren)?|bab(?:y|ies)|infants?|toddlers?|newborns?|sons?|daughters?|boys?|girls?|twins|triplets|little ones?)(?: (.+))?$`), ONE_KID = /^(?:kid|child|baby|infant|toddler|newborn|son|daughter|boy|girl)$/;
 const GUESTS = new RegExp(`^${WHOSE}(?:(${N}) )?(?:\\+ ?1|guests?|plus ones?|partner|wife|husband|boyfriend|girlfriend|fiancee?|spouse|date|other half|friends?|others?|adults?|people|more|tb[ac])(?: name)?(?: tb[ac])?$`);
-const EATS = { vegetarian: "v veg veggie vegetarian", vegan: "vegan", pescatarian: "pescatarian pescetarian pesc", halal: "halal" }, DIET_OF = Object.fromEntries(Object.entries(EATS).flatMap(([k, v]) => v.split(" ").map((w) => [w, k])));
+const EATS = { vegetarian: "v veg veggie vegetarian", vegan: "vegan", pescatarian: "pescatarian pescetarian pesc", halal: "halal" }, DIET_OF = Object.assign(Object.create(null), Object.fromEntries(Object.entries(EATS).flatMap(([k, v]) => v.split(" ").map((w) => [w, k])))); // nothing else in it: "constructor" is no food
 const FOOD = /^(?:no )?((?:tree )?nuts?|peanuts?|shellfish|fish|seafood|prawns?|eggs?|milk|dairy|lactose|gluten|wheat|soya?|sesame|celery|mustard|kiwi|strawberr(?:y|ies)|mushrooms?|tomato(?:es)?)(?: free)?$/;
 const HELP = /wheel ?chair|walking (?:frame|stick|aid)|zimmer|crutch|high ?chair|booster|no (?:stairs|steps)|ground floor|hearing|near the|mobility|blind|deaf/;
 const EVENING_IS = /^(?:the )?(?:evening|eve|afters?|night)(?: (?:only|guests?|list|people|invites?|do))*$/, DAY_IS = /^(?:the )?(?:(?:full|all|whole) )?(?:day|ceremony|dinner|day and evening)(?: (?:only|guests?|list|people|invites?))*$/;
@@ -534,6 +572,11 @@ const moveOver = (h, to) => {
   return told(h, h.people, `is invited ${MOVED[to]} now`, `are invited ${MOVED[to]} now`, `They are invited ${MOVED[to]} now.`);
 };
 
+/* one of the two, as the couple read it: by name when there is one */
+const oneOf = (S, i) => (Couple.apart(S) ? typed(Couple.one(S, i)) : Couple.one(S, i));
+/* what follows from the place and the times: [who says it, what it says when that is too long to say here, what is said when nothing is left] */
+const SAYS = { place: ["Every invitation says", "the new venue", "Invitations don't name the venue now."], where: ["Every guest's page says", "the new town", "Guests' pages don't name the town now."], at: ["Every invitation says", "the new time", "Invitations don't say when it starts now."], eveningAt: ["Evening invitations say", "the new time", "Evening invitations don't say a time now."] };
+
 const CHANGE = {
   /* ---------- asking ---------- */
   startAsking: (S) => { if (S.asking || !S.households.length) return null; S.asking = true; return "You said the list is ready."; },
@@ -548,7 +591,7 @@ const CHANGE = {
   invitedAll: (S) => { const l = S.households.filter((h) => !h.sent || toAsk(h)); if (!l.length) return null; for (const h of l) CHANGE.invited(S, h.id); return l.length > 1 ? "They have all been invited." : "They have been invited."; },
   care: (S, hid, by = null) => {
     const h = houseBy(S, hid), n = by === null || by === "" ? null : +by; if (!h || ![null, 0, 1].includes(n) || h.care === n) return null;
-    h.care = n; const us = n === null ? "You both look" : `${typed(S.couple[n])} looks`; return brief(`${us} after ${typed(h.name)}.`, `${us} after them.`);
+    h.care = n; const us = n === null ? "You both look" : `${cap(oneOf(S, n))} looks`; return brief(`${us} after ${typed(h.name)}.`, `${us} after them.`);
   },
 
   /* ---------- answers ---------- */
@@ -583,8 +626,8 @@ const CHANGE = {
   },
 
   us: (S, i, patch = {}) => {
-    const p = S.us[+i]; if (!p) return null; const was = JSON.stringify(p), n = typed(S.couple[+i]); if ("diet" in patch) p.diet = DIETS.includes(patch.diet) ? patch.diet : null; if ("allergy" in patch) p.allergy = text(patch.allergy, 120);
-    return JSON.stringify(p) === was ? null : foodOf(p) ? brief(`${n} ${isEats(p)}.`, `You wrote down what ${n} can't eat.`) : `${n} eats everything.`;
+    const p = S.us[+i]; if (!p) return null; const was = JSON.stringify(p), n = oneOf(S, +i); if ("diet" in patch) p.diet = DIETS.includes(patch.diet) ? patch.diet : null; if ("allergy" in patch) p.allergy = text(patch.allergy, 120);
+    return JSON.stringify(p) === was ? null : foodOf(p) ? brief(`${cap(n)} ${isEats(p)}.`, `You wrote down what ${n} can't eat.`) : `${cap(n)} eats everything.`;
   },
   /* everybody who hasn't said yet eats everything */
   eatAll: (S, ids = []) => { const l = ids.map((id) => personBy(S, id)).filter((x) => x && !x.p.ate); if (!l.length) return null; for (const { p } of l) p.ate = true; return l.every((x) => x.h === l[0].h) ? told(l[0].h, l.map((x) => x.p), "eats everything", "eat everything", "They eat everything.") : `The other ${l.length} eat everything.`; },
@@ -721,17 +764,16 @@ const CHANGE = {
 
   /* ---------- the day ---------- */
   tell: (S) => {
-    const f = facts(S), eat = S.households.filter((h) => h.invited === "day").flatMap((h) => h.people.filter((p) => p.reply === "yes")).sort((a, b) => a.id < b.id ? -1 : 1), venue = S.place ? typed(S.place) : "The venue";
+    const f = facts(S), eat = S.households.filter((h) => h.invited === "day").flatMap((h) => h.people.filter((p) => p.reply === "yes")).sort((a, b) => a.id < b.id ? -1 : 1), venue = S.place ? typed(S.place) : "the venue";
     const now = { on: S.today, adults: f.dinnerAdults, children: f.dinnerChildren, evening: f.eveningYes, final: isFinal(S, f), ids: eat.map((p) => p.id), food: Object.fromEntries(eat.filter(foodOf).map((p) => [p.id, foodOf(p)])), us: S.us.map(foodOf) };
     const { no = 0, ...before } = S.told || {}; if (!S.households.length || JSON.stringify(now) === JSON.stringify(before)) return null; S.told = { ...now, no: no + 1 }; return brief(`You told ${venue} ${f.dinnerNow}.`, `You told the venue ${f.dinnerNow}.`);
   },
   setUp: (S, patch = {}) => {
-    const is = {}, say = { replyBy: "You changed when replies are due.", finalBy: "You changed when the venue needs the number.", seats: "You changed how many it seats.", place: "You changed where it is.", where: "You changed where it is.", at: "You changed when it starts.", eveningAt: "You changed when the evening starts." };
+    const is = {}, say = { replyBy: () => S.replyBy && is.replyBy ? "You changed when replies are due." : is.replyBy ? `Every message asks for an answer by ${dayText(is.replyBy, yearOf(S))} now.` : "Messages don't say when replies are due now.", finalBy: () => "You changed when the venue needs the number.", seats: () => "You changed how many it seats.", ...Object.fromEntries(Object.entries(SAYS).map(([k, [who, is1, no]]) => [k, () => is[k] ? brief(`${who} ${typed(is[k])} now.`, `${who} ${is1} now.`) : no])) };
     for (const k of ["replyBy", "finalBy"]) if (k in patch) { is[k] = patch[k] || null; if (is[k] && !isDate(is[k])) return null; }
     if ("seats" in patch) { const n = String(patch.seats ?? "").trim(); is.seats = n === "" ? null : +n; if (is.seats !== null && !(Number.isInteger(is.seats) && is.seats > 0 && is.seats <= 2000)) return null; }
     for (const k of ["place", "where", "at", "eveningAt"]) if (k in patch) is[k] = text(patch[k], 80) || "";
-    const changed = Object.keys(is).filter((k) => is[k] !== S[k]); if (!changed.length) return null; Object.assign(S, is);
-    return new Set(changed.map((k) => say[k])).size === 1 ? say[changed[0]] : "You changed the details of the day.";
+    const changed = Object.keys(is).filter((k) => (is[k] || null) !== (S[k] || null)); if (!changed.length) return null; const said = changed.length > 1 ? "You changed the details of the day." : say[changed[0]](); Object.assign(S, is); return said;
   },
 };
 /* "after all" when they had said something else before */
@@ -800,7 +842,8 @@ const weekday = (iso) => DAYS[new Date(utc(iso)).getUTCDay()];
 const inDays = (n) => n === 0 ? "today" : n === 1 ? "tomorrow" : n === -1 ? "yesterday" : n > 0 ? `in ${n}\u00a0days` : `${-n}\u00a0days ago`;
 
 /* ---------- money in and out of words ---------- */
-const SIGN = { EUR: "€", GBP: "£", USD: "US$", AUD: "A$", CAD: "CA$", NZD: "NZ$", CHF: "CHF", SEK: "SEK" };
+/* A couple chooses euro or pounds in the app. A wedding that is older than that choice can still have one of the others. The signs and the words are the app's own (src/lib/money.ts) */
+const SIGN = { EUR: "€", GBP: "£", USD: "US$", AUD: "A$", CAD: "CA$", NZD: "NZ$", CHF: "CHF\u00a0", SEK: "SEK\u00a0" }, COINS = { EUR: "euro", GBP: "pounds", USD: "US dollars", AUD: "Australian dollars", CAD: "Canadian dollars", NZD: "New Zealand dollars", CHF: "Swiss francs", SEK: "Swedish kronor" };
 /* cents show only when there are some, so a round figure stays calm and an exact one stays exact */
 const fmt = (c, cur = "EUR") => {
   const n = Math.abs(c), whole = Math.floor(n / 100), rest = n % 100;
@@ -809,7 +852,7 @@ const fmt = (c, cur = "EUR") => {
 const MAX = 99999999_00;
 /* what people type: 450, €450, 1,250.50, 1.250,50, 1 250, 20k, about 20,000. Returns cents, or null when it is not an amount */
 const readMoney = (s) => {
-  let t = String(s).toLowerCase().replace(/[\s\u00a0€£]/g, "").replace(/^(about|around|roughly|maybe|say|approx\.?|circa|~)/, "").replace(/(euros?|eur|pounds?|gbp|quid|ish|orso)$/, "");
+  let t = String(s).toLowerCase().replace(/[\s\u00a0€£]/g, "").replace(/^(about|around|roughly|maybe|say|approx\.?|circa|~)/, "").replace(/^(?:(?:us|au?|ca?|nz)?\$|eur|gbp|usd|aud|cad|nzd|chf|sek|kr\.?)/, "").replace(/(euros?|eur|pounds?|gbp|quid|(?:us|australian|canadian|newzealand)?dollars?|usd|aud|cad|nzd|\$|(?:swiss)?francs?|chf|(?:swedish)?krono?r?a?|sek|kr|ish|orso)$/, "");
   const k = t.match(/^(\d{1,4})(?:[.,](\d{1,2}))?(k|grand|thousand)$/); if (k) t = String(Number(k[1]) * 1000 + Number((k[2] || "").padEnd(3, "0")));
   if (!t || !/^\d[\d.,]*$/.test(t)) return null;
   const m = t.match(/^(.*?)[.,](\d{1,2})$/);
@@ -921,7 +964,7 @@ const toldMoney = (S) => S.people.some((p) => p.promised != null || p.gifts.some
 /* the least they will have on any day from here, with everything that has a date counted: what is expected, and what is due */
 const lowest = (S) => { let have = total(S.people, (p) => handOf(S, p)), low = { n: have, on: S.today }; for (const s of cover(S).steps) { have += s.in ? s.in : -s.out; if (have < low.n) low = { n: have, on: s.on, x: s }; } return low; };
 /* what they have on every day from today until the wedding, one after another. A day they are short is how short, even if money for something else is there */
-const daysRun = (S) => { const out = [], steps = cover(S).steps, end = daysTo(S.today, S.day); let have = total(S.people, (p) => handOf(S, p)), free = 0, i = 0; for (let d = 0; d <= end; d++) { const on = addDays(S.today, d), was = i; for (; i < steps.length && steps[i].on <= on; i++) { have += steps[i].in ? steps[i].in : -steps[i].out; free = steps[i].free; } out.push({ on, have: free < 0 ? free : have, steps: steps.slice(was, i) }); } return out; };
+const daysRun = (S) => { const out = [], steps = cover(S).steps, end = S.day ? Math.min(daysTo(S.today, S.day), 4e3) : 0; /* without a day there is only today, and a year that was typed wrong (2206) isn't walked to its end at every press */ let have = total(S.people, (p) => handOf(S, p)), free = 0, i = 0; for (let d = 0; d <= end; d++) { const on = addDays(S.today, d), was = i; for (; i < steps.length && steps[i].on <= on; i++) { have += steps[i].in ? steps[i].in : -steps[i].out; free = steps[i].free; } out.push({ on, have: free < 0 ? free : have, steps: steps.slice(was, i) }); } return out; };
 
 /* ---------- what is next ----------
    Late first, then what is close, then everything that can be decided today, then payments that only have to wait for their day. */
@@ -1125,7 +1168,7 @@ const CHANGE = {
     p.parts.forEach((x) => topUp(S, x.from, p.paid, pid)); idle(S, p);
     if (p.amount < was && !hasRest(c)) c.pays.push({ id: newId("p"), label: "The rest", amount: 0, due: p.due > S.today ? p.due : null, paid: null, parts: [], rest: true });
     inStep(S, c);
-    const it = whom(S, c); return andRest(S, p.amount !== was ? `You said ${it} was paid ${fmt(p.amount, S.cur)}.` : who !== JSON.stringify(p.parts) ? `You said ${p.parts.map((x) => personBy(S, x.from).name.replace(/^Our /, "your ")).join(" and ")} paid ${it}.` : p.paid !== day ? `You said ${it} was paid on ${dayText(p.paid, +S.day.slice(0, 4))}.` : null);
+    const it = whom(S, c); return andRest(S, p.amount !== was ? `You said ${it} was paid ${fmt(p.amount, S.cur)}.` : who !== JSON.stringify(p.parts) ? `You said ${p.parts.map((x) => personBy(S, x.from).name.replace(/^Our /, "your ")).join(" and ")} paid ${it}.` : p.paid !== day ? `You said ${it} was paid on ${dayText(p.paid, +S.today.slice(0, 4))}.` : null);
   },
   unpay: (S, pid) => { const { c, p } = payBy(S, pid); p.paid = null; p.parts = []; p.how = null; untop(S, pid); wake(S, p); if (!hasRest(c)) p.rest = true; inStep(S, c); return andRest(S, `You said ${whom(S, c)} is not paid after all.`); },
   from: (S, pid, from) => { const { c, p } = payBy(S, pid); p.parts = []; untop(S, pid); p.parts = [{ from, amount: p.amount }]; topUp(S, from, p.paid, pid); idle(S, p); return andRest(S, `You said ${personBy(S, from).name.replace(/^Our /, "your ")} paid ${whom(S, c)}.`); },
@@ -1186,7 +1229,7 @@ const faults = (S, quick) => {
   const out = total(S.costs, paidOut) - total(S.costs.filter((c) => c.refunded), backOf);
   if (t.arrived - out !== t.hand) bad.push("money in hand is not what arrived less what went out");
   for (const p of S.people) for (const g of p.gifts) if (g.plan && !g.on && !payBy(S, g.plan)?.p.plan) bad.push(`${p.name} is still giving for a bill that is gone`);
-  const run = daysRun(S), low = lowest(S); if (run.length > 1 && !cover(S).short && low.on <= S.day && Math.min(...run.map((d) => d.have), low.n) !== low.n) bad.push("the lowest day is not the lowest");
+  const run = daysRun(S), low = lowest(S); if (S.day && run.length > 1 && !cover(S).short && low.on <= S.day && Math.min(...run.map((d) => d.have), low.n) !== low.n) bad.push("the lowest day is not the lowest");
   const js = jobs(S); if (new Set(js.map((j) => j.id)).size !== js.length) bad.push("the same job twice");
   /* the plain page: what is kept for surprises, what they planned, and whose the budget is */
   if ("aside" in S && !(Number.isInteger(S.aside) && S.aside > 0)) bad.push(`what is kept for surprises is ${S.aside}`); for (const c of S.costs) if (c.guess != null && !(Number.isInteger(c.guess) && c.guess >= 0)) bad.push(`${c.name}: the plan for it is ${c.guess}`);
@@ -1219,7 +1262,7 @@ const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [..
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const yearOf = (S) => +S.today.slice(0, 4); // a day in another year says so
 const list = (a) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a.at(-1);
-const toGo = (S) => S.today > S.day ? "Married" : S.today === S.day ? "Today" : daysTo(S.today, S.day) === 1 ? "Tomorrow" : `${daysTo(S.today, S.day)} days to go`;
+const toGo = (S) => !S.day ? "" : S.today > S.day ? "Married" : S.today === S.day ? "Today" : daysTo(S.today, S.day) === 1 ? "Tomorrow" : `${daysTo(S.today, S.day)} days to go`;
 /* "Fri 24 July", "24 July", "24 Jul" */
 const SHORT = (iso, S) => { const [y, m, d] = iso.split("-").map(Number); return `${d}\u00a0${MONTHS[m - 1].slice(0, 3)}${S && y !== yearOf(S) ? "\u00a0" + y : ""}`; };
 const onDate = (S, iso) => dayText(iso, yearOf(S));
@@ -1322,7 +1365,7 @@ const cameTo = (S, c) => { const open = c.state === "agreed" && !c.open ? openPa
 /* a first visit: the usual costs stand there and wait for a price. They are in no sum and on no paper until they have one */
 const USUAL = ["Venue hire", "Dinner and drinks", "Photography", "Music", "Flowers", "Outfits", "Rings", "Cake", "Hair and make-up", "Invitations", "Ceremony", "Transport"];
 /* what else they may call it: "Venue 4500" is the price of the line that waits for it, and no thirteenth cost */
-const ALSO = { venue: "Venue hire", photographer: "Photography" }, asUsual = (name) => { const k = (name || "").trim().toLowerCase(); return USUAL.find((n) => n.toLowerCase() === k) || ALSO[k]; };
+const ALSO = { venue: "Venue hire", photographer: "Photography" }, asUsual = (name) => { const k = (name || "").trim().toLowerCase(); return USUAL.find((n) => n.toLowerCase() === k) || (Object.hasOwn(ALSO, k) ? ALSO[k] : undefined); };
 const usualAt = (c) => USUAL.indexOf(asUsual(c.usual || c.name));
 const listOf = (S) => {
   if (!S.usual) return S.costs.map((c) => ({ c })); const have = new Set([...S.costs, ...(S.gone || []).map((g) => g.c)].map(usualAt)), out = []; /* what they took off the list doesn't wait there again */ let k = 0; const wait = (to) => { for (; k < to; k++) if (!have.has(k)) out.push({ usual: USUAL[k] }); };
@@ -1334,7 +1377,7 @@ const listOf = (S) => {
    "Table 12 flowers" has no price in it, and "Table 12 flowers 300" costs 300 */
 const readCost = (text) => {
   let t = String(text).replace(/\s+/g, " ").trim(), paid = 0, about = false, amount = null, who = ""; if (!t) return null;
-  const N = "(?:[€£]\\s?)?\\d[\\d.,]*\\s?(?:k\\b)?(?:\\s?(?:euros?|eur|quid|pounds?|gbp)\\b)?", take = (re, f) => { const m = t.match(re); if (m) { const n = readMoney(m[1].replace(/[.,]$/, "")); if (n != null && f(n) !== false) t = (t.slice(0, m.index) + " " + t.slice(m.index + m[0].length)).replace(/\s+/g, " ").trim(); } return m; };
+  const COIN = "(?:[€£]|(?:\\b(?:US|AU?|CA?|NZ))?\\$|\\b(?:EUR|GBP|USD|AUD|CAD|NZD|CHF|SEK|kr))", N = `(?:${COIN}\\s?)?\\d[\\d.,]*\\s?(?:k\\b)?(?:\\s?(?:euros?|eur|quid|pounds?|gbp|dollars?|usd|aud|cad|nzd|francs?|chf|kronor|sek|kr)\\b)?`, take = (re, f) => { const m = t.match(re); if (m) { const n = readMoney(m[1].replace(/[.,]$/, "")); if (n != null && f(n) !== false) t = (t.slice(0, m.index) + " " + t.slice(m.index + m[0].length)).replace(/\s+/g, " ").trim(); } return m; };
   take(new RegExp(`[,;]?\\s*\\bpaid\\s+(?:a\\s+)?(?:deposit\\s+)?(?:of\\s+)?(${N})(?:\\s+deposit)?`, "i"), (n) => { paid = n; }) || take(new RegExp(`[,;]?\\s*(${N})\\s*(?:deposit\\s+)?(?:already\\s+)?paid\\b`, "i"), (n) => { paid = n; });
   if (paid) t = t.replace(/\s(with|and|of which|,)$/i, "");
   /* "Evening food 12 a head". Only "each" can also be for each invitation, so that counts for food alone */
@@ -1342,9 +1385,9 @@ const readCost = (text) => {
   if (per && (!/each$/i.test(t) || isFood(t))) { const n = readMoney(per[1]); if (n) { amount = n; each = true; t = t.slice(0, per.index).trim(); } }
   const guess = "(?:about|around|roughly|maybe|circa|approx\\.?|~)\\s*";
   if (!each && (!take(new RegExp(`(?:^|[\\s,;:])(?:for\\s+)?${guess}(${N})`, "i"), (n) => { amount = n; about = true; }) || amount == null))
-    for (const re of [new RegExp(`[,;:]?\\s*(?:\\b(?:for|at)\\s+)?([€£]\\s?\\d[\\d.,]*\\s?(?:k\\b)?)`, "i"), new RegExp(`[,;:]?\\s*(?:\\b(?:for|at)\\s+)?(${N})\\s*[.]?$`, "i"), new RegExp(`^(${N})\\s+(?:for|on)\\s+`, "i"), new RegExp(`,\\s*(${N})\\s*(?=,)`, "i"), new RegExp(`\\s(${N})\\s+(?=from |with |by )`, "i")]) { if (amount == null) take(re, (n) => { amount = n; }); }
+    for (const re of [new RegExp(`[,;:]?\\s*(?:\\b(?:for|at)\\s+)?(${COIN}\\s?\\d[\\d.,]*\\s?(?:k\\b)?)`, "i"), new RegExp(`[,;:]?\\s*(?:\\b(?:for|at)\\s+)?(${N})\\s*[.]?$`, "i"), new RegExp(`^(${N})\\s+(?:for|on)\\s+`, "i"), new RegExp(`,\\s*(${N})\\s*(?=,)`, "i"), new RegExp(`\\s(${N})\\s+(?=from |with |by )`, "i")]) { if (amount == null) take(re, (n) => { amount = n; }); }
   t = t.replace(/^[\s,;:]+|[\s,;:]+$/g, "").replace(/\s(with|and|for|at|of which)$/i, "");
-  const from = t.match(/^(.+?)(?:\s*,\s*|\s+)(?:from|with|by)\s+(.+)$/i) || t.match(/^([^,]+),\s*(.+)$/); if (from) { t = from[1].trim(); who = from[2].replace(/^[\s,;:]+|[\s,;:]+$/g, ""); }
+  const from = t.match(/^(.+?)(?:\s*,\s*|\s+)(?:from|with|by)\s+(.+)$/i) || t.match(/^([^,]+),\s*(.+)$/); if (from) { t = from[1].trim().replace(/\s(for|at)$/i, ""); who = from[2].replace(/^[\s,;:]+|[\s,;:]+$/g, ""); }
   if (!t) return amount == null ? null : { name: "", amount, about, who, paid, each };
   return { name: t.charAt(0).toUpperCase() + t.slice(1), amount, about, who, paid, each };
 };
@@ -1401,6 +1444,7 @@ const comeBack = (S, c, p, n = Infinity) => { const q = p.gave && c.pays.find((x
 const afterPay = (S, c, by) => c.open ? ". It has no price yet" : paidInFull(S, c) ? ". That is all of it" : `${by}${isAbout(c) ? by === ". " ? "About " : "about " : ""}${eur(S, leftOf(S, c))} still to pay`;
 Object.assign(CHANGE, {
   put: (S, { name, amount = null, about = false, who = "", paid = 0, each = false }, id = newId("c"), there = false) => {
+    if (!name?.trim()) return null; // a cost is called something
     if (S.usual && !there) { const n = asUsual(name); if (n && !S.costs.some((c) => usualAt(c) === USUAL.indexOf(n))) return CHANGE.fillIn(S, n, { amount, about, who, paid, each }, id); } /* it was waiting for its price */
     const per = each && amount ? { adult: amount, child: amount } : null; if (per) amount = null;
     CHANGE.addCost(S, { id, name, amount }); const c = costBy(S, id); c.who = who || null; if (amount != null) planned(S, c, amount, !about); if (amount != null && !about) firm(S, c, true); if (per) { c.each = per; multiply(S, c); } if (paid) CHANGE.paidIn(S, id, { amount: paid });
@@ -1514,7 +1558,7 @@ Object.assign(CHANGE, {
     ensurePeople(S); for (const p of c.pays) { p.parts = p.parts.map((x) => personBy(S, x.from) ? x : { ...x, from: S.people[0].id }); if (p.plan && !p.plan.every((x) => personBy(S, x.from))) delete p.plan; } if (c.by && !personBy(S, c.by)) delete c.by;
     inStep(S, c); for (const p of paidPays(c)) for (const x of p.parts) { const q = personBy(S, x.from), had = q.gifts.some((g) => g.direct === p.id); /* its money is there from the first time. Has something else used that since, then what comes in now is for that, and not for this payment a second time */ if (topUp(S, q.id, p.paid, p.id) && had) { const g = q.gifts.at(-1); delete g.direct; delete g.took; } } return say2(`${brief(c.name)}: back on the list${costOf(S, c) ? `, for ${isAbout(c) ? "about " : ""}${eur(S, costOf(S, c))}` : ""}.`, `putting ${brief(c.name)} back`, `${brief(c.name)}: off the list again.`);
   },
-  putMany: (S, rows) => { const had = S.costs.length; for (const r of rows) CHANGE.put(S, r); const n = S.costs.length - had, sum = total(S.costs.slice(had), (c) => costOf(S, c)); return say2(`Added ${n} costs${sum ? `, ${eur(S, sum)} together` : ""}.`, `adding ${n} costs`); },
+  putMany: (S, rows) => { const had = S.costs.length; for (const r of rows) CHANGE.put(S, r); const n = S.costs.length - had, sum = total(S.costs.slice(had), (c) => costOf(S, c)); if (!n) return null; return say2(`Added ${n} costs${sum ? `, ${eur(S, sum)} together` : ""}.`, `adding ${n} costs`); },
   fillIn: (S, name, o, id = newId("c")) => { CHANGE.put(S, { ...o, name }, id, true); const c = S.costs.pop(); c.usual = name; if (name === USUAL[0] && S.place && !c.who) c.who = S.place; /* where they get married is known already */ const i = USUAL.indexOf(name), at = S.costs.findIndex((x) => { const k = usualAt(x); return k < 0 || k > i; }); S.costs.splice(at < 0 ? S.costs.length : at, 0, c); return say2(`${brief(name)}: ${c.each ? `${eur(S, c.each.adult)} for each person. How many are coming?` : c.head ? `${perOne(S, c.head)}. That makes ${eur(S, priceOf(S, c))}` : noPrice(c) ? "no price yet" : (isAbout(c) ? "about " : "") + eur(S, priceOf(S, c))}${o.paid ? `, ${eur(S, o.paid)} of it paid` : ""}${c.each ? "" : "."}`, `the price for ${brief(name)}`, `${brief(name)}: no price again.`); },
   noUsual: (S) => { if (!S.usual) return null; delete S.usual; return say2("The empty ones are gone.", "taking the empty ones away", "The empty ones are back."); },
   /* how to reach them, and what they want to remember */
@@ -1616,7 +1660,7 @@ return { CHANGE, faults, facts, priceOf, costOf, paidOut, openPays, payAmount, k
               typed: a cost whose bills follow the count, as they last typed it
      room     the tables and who sits where, as Seating keeps them. freed: whose chair came free by itself, to be given back
    Nobody writes into a quarter. A change puts a new one in its place, so a step only keeps the ones it replaced, and what hasn't changed is the same object as before */
-const PARTS = ["day", "people", "money", "room"], DAY = ["couple", "place", "where", "today", "day", "at", "eveningAt", "replyBy", "finalBy", "seats", "meals", "called", "host"], PAIR = ["couple:0", "couple:1"];
+const PARTS = ["day", "people", "money", "room"], DAY = ["couple", "called", "host", "place", "where", "today", "day", "at", "eveningAt", "replyBy", "finalBy", "seats", "meals"], PAIR = ["couple:0", "couple:1"];
 const pick = (o, l) => Object.fromEntries(l.filter((k) => k in o).map((k) => [k, o[k]])), omit = (o, l) => Object.fromEntries(Object.entries(o).filter(([k]) => !l.includes(k)));
 /* a quarter as text. It never changes once it is here, so each is written out once: with 40 steps to keep that is most of the work of a press */
 const texts = new WeakMap(), text = (o) => { let t = texts.get(o); if (!t) texts.set(o, t = JSON.stringify(o)); return t; }, copy = (o) => JSON.parse(text(o)), same = (is, was) => is === was || text(is) === text(was) ? was : is;
@@ -1625,7 +1669,7 @@ const once = (f) => { const m = new WeakMap(); return (o) => { if (!m.has(o)) m.
 
 /* ---------- the plan as each tool knows it: flat, and with today's names ---------- */
 const guestsOf = (W) => ({ v: G.VERSION, rev: W.rev, ...omit(W.day, ["cur"]), ...W.people });
-const moneyOf = (W) => { const m = omit(W.money, ["typed"]); return { v: 1, rev: W.rev, ...pick(W.day, ["cur", "couple", "place", "today", "day"]), ...m, guests: { ...heads(W), ...m.guests } }; };
+const moneyOf = (W) => { const m = omit(W.money, ["typed"]); return { v: 1, rev: W.rev, ...pick(W.day, ["cur", "couple", "called", "host", "place", "today", "day"]), ...m, guests: { ...heads(W), ...m.guests } }; };
 /* and back. Money's own "about how many" stays with it, the four numbers of the list don't */
 const peopleIn = (S) => omit(S, ["v", "rev", ...DAY]), dayIn = (S, cur) => ({ ...pick(S, DAY), cur });
 const moneyIn = (S, typed = {}) => ({ ...omit(S, ["v", "rev", "cur", ...DAY]), guests: pick(S.guests, ["about"]), ...(Object.keys(typed).length && { typed }) });
@@ -1728,7 +1772,7 @@ const MENU = [["mara", "Mara and Finn"], ["empty", "Nobody yet"], ["building", "
 const made = (w, own = null) => {
   if (Object.hasOwn(ALL, w)) return { name: w, W: ALL[w]() }; if (!own || typeof w !== "string" || !Object.hasOwn(own.all, w)) return { name: "mara", W: ALL.mara() };
   const S = own.all[w](), X = ALL.mara();
-  return { name: w, W: own.part === "guests" ? filled1(joined(S, M.WEDDINGS.mara(), roomOf())) : settle({ ...X, day: { ...X.day, ...pick(S, ["cur", "couple", "place", "today", "day"]) }, money: moneyIn(S) }) };
+  return { name: w, W: own.part === "guests" ? filled1(joined(S, M.WEDDINGS.mara(), roomOf())) : settle({ ...X, day: { ...X.day, ...pick(S, ["cur", "couple", "called", "host", "place", "today", "day"]) }, money: moneyIn(S) }) };
 };
 const filled1 = (W) => filled(W, 0);
 /* --- core/steps.js --- */
@@ -1807,7 +1851,12 @@ const { diff, apply, alike, digest } = (() => {
 /* --- core/mend.js --- */
 /* === mend ===
    One wedding out of what two people did at the same moment, or out of rows that an older screen wrote.
-     take(W, steps)    the steps on this wedding, whoever changed it in between: settled, and whole. settled and whole it is without mending when nobody did
+     take(W, steps, was)   the steps on this wedding, whoever changed it in between: settled, and whole. settled and whole it is without mending when nobody did
+     onto(W, steps, was)   the same steps, for a wedding that has moved on since they were made. Whoever is moved, put back or taken off the list comes as a whole, and somebody else may have typed something about them in
+                       the meantime: so only what was changed by whoever moved them goes into the one that is here now. And what is new, but here already, stays as it is
+                       was(part, id): what they knew of this one when they did it, or undefined. knownIn(W) says that for a whole wedding, and knownOf(steps, was) are the few of them these steps are about
+     paidUp(W)         no price below what has been paid: one of them can have paid while the other one lowered it. The page never lets one alone do that. A price for each guest is another thing: it goes with the list, and what stands
+                       beside it as amount is from before, and nobody looks at it. An amount that is none is left for the server to refuse
      mend(W, was)      a wedding put right where two changes don't go together. One that is right comes back as the same object. What somebody typed stays, unless it can't be true any more
                        was: how it stood before the newest changes. Somebody who is in two places now stays in the one that is new: the newest press counts
      asTyped(W)        without what the count made of the bills (typed, in wedding.js). Steps are only ever about this one: the count makes the bills anew on whatever comes out
@@ -1820,7 +1869,24 @@ const elsewhere = (W, [part, list, id, ...on]) => {
   const { households, off } = W.people, pid = on[0] === "people" && on.length > 2 ? on[1] : null, h = pid && households.find((h) => h.people.some((p) => p.id === pid)); if (h) return h.id === id ? null : ["people", "households", h.id, ...on];
   const i = last(off, ({ h }) => (pid ? h.people.some((p) => p.id === pid) : h.id === id)); return i < 0 || !pid && households.some((h) => h.id === id) ? null : ["people", "off", i, "h", ...on];
 };
-const take = (W, steps) => { const was = asTyped(W), is = apply(was, steps, elsewhere); try { const N = settle(is); if (!wrong(N).length) return N; } catch { /* then it needs mending as well */ } return settle(mend(is, was)); };
+const { onto, knownIn, knownOf } = (() => {
+  const box = (x) => x !== null && typeof x === "object", named = (x) => box(x) && !Array.isArray(x) && typeof x.id === "string", kept = (o, n) => (Object.keys(o).every((k) => n[k] === o[k]) ? o : n);
+  /* everything in a quarter that has an id. In the room that can be a table, or somebody whose chair came free: so only in the other two */
+  const things = once((q) => { const out = new Map(), go = (x) => { if (named(x) && !out.has(x.id)) out.set(x.id, x); if (box(x)) for (const k in x) go(x[k]); }; go(q); return out; }), plain = once((money) => asTyped({ money }).money);
+  const knownIn = (W) => (part, id) => { const q = part === "people" ? W.people : part === "money" && W.money && plain(W.money); return q ? things(q).get(id) : undefined; };
+  const knownOf = (steps, was) => { const out = new Map(), go = (part, v) => { if (!box(v)) return; const x = named(v) && was(part, v.id); if (x) out.set(v.id, x); else for (const k in v) go(part, v[k]); }; for (const [[part], v] of steps) go(part, v); return [...out.values()]; };
+  const onto = (W, steps, was = () => undefined) => {
+    const here = knownIn(W), at = (path) => path.reduce((x, k) => (Array.isArray(x) ? x.find((y) => y?.id === k) : x?.[k]), W);
+    const carry = (part, v) => {
+      if (!box(v)) return v; if (Array.isArray(v)) return kept(v, v.map((x) => carry(part, x))); const old = named(v) && was(part, v.id), is = old && here(part, v.id);
+      return is ? (alike(is, old) ? v : apply({ x: is }, diff({ x: old }, { x: v })).x) : kept(v, Object.fromEntries(Object.entries(v).map(([k, x]) => [k, carry(part, x)])));
+    };
+    return steps.flatMap((step) => { const [path, v] = step; if (!box(v)) return [step]; if (named(v) && path.at(-1) === v.id && !was(path[0], v.id) && at(path)) return []; const n = carry(path[0], v); return [n === v ? step : [path, n]]; });
+  };
+  return { onto, knownIn, knownOf };
+})();
+const paidUp = (W) => { const { costs } = W.money, low = (c) => c.state === "agreed" && !c.open && !c.head && Number.isInteger(c.amount) && c.amount >= 0 && c.amount < M.paidOut(c); return costs.some(low) ? { ...W, money: { ...W.money, costs: costs.map((c) => (low(c) ? { ...c, amount: M.paidOut(c) } : c)) } } : W; };
+const take = (W, steps, was) => { const old = asTyped(W), is = paidUp(apply(old, onto(old, steps, was), elsewhere)); try { const N = settle(is); if (!wrong(N).length) return N; } catch { /* then it needs mending as well */ } return settle(mend(is, old)); };
 
 const mend = (() => {
   const { clean, isDate, partnerOf, householdName } = G, FOODS = ["vegetarian", "vegan", "pescatarian", "halal"], sum = (l, f) => l.reduce((n, x) => n + f(x), 0), words = (t, most) => (typeof t === "string" && clean(t, most)) || null;
@@ -1895,4 +1961,4 @@ const mend = (() => {
     one("people", people); one("room", room); let bad = true; try { bad = wrong(settle(N), ["money"]).length > 0; } catch { /* the sums can't even be done */ } if (bad) one("money", money); return N;
   };
 })();
-export { PARTS, DAY, PAIR, guestsOf, moneyOf, peopleIn, dayIn, moneyIn, heads, settle, wrong, roomOf, diff, apply, alike, digest, asTyped, elsewhere, take, mend, G, M };
+export { PARTS, DAY, PAIR, guestsOf, moneyOf, peopleIn, dayIn, moneyIn, heads, settle, wrong, roomOf, diff, apply, alike, digest, asTyped, elsewhere, onto, paidUp, take, mend, G, M };

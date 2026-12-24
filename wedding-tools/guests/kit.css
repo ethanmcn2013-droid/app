@@ -39,8 +39,10 @@
 .tr { display: flex; align-items: center; gap: 12px; min-width: 0; } .add1 { flex: none; width: var(--add); padding: 4px 0; }
 @media (max-width: 1599px) { .tl:has(.said.long) .meta { display: none; } }
 @media (max-width: 1400px) { .undo1 { padding: 4px 9px 0; margin-right: -9px; gap: 6px; } }
+/* a venue with a long name (Couple.headEl): where there is no room for all of it the name gets shorter, and never the days behind it. What has just happened keeps room of its own beside it */
+@media (min-width: 901px) { .who:has(.far1) { flex: 0 1 auto; min-width: 0; } .who :has(> .far1) { display: flex; min-width: 0; } .far1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .tl:has(.far1) > .said:has(> :not(:empty)) { min-width: 240px; } .tl:has(.far1) > .said.long { min-width: 400px; } }
 @media (max-width: 1150px) { .who .meta { display: none; } }
-.menu { position: absolute; z-index: 30; left: 0; bottom: 52px; width: 368px; padding: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 4px; border-radius: 12px; background: var(--over); box-shadow: var(--ring); }
+.menu { position: absolute; z-index: 30; left: 0; bottom: 52px; width: 368px; padding: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 4px; border-radius: 12px; background: var(--over); box-shadow: var(--on-top); }
 .menu p { grid-column: 1 / -1; font-size: 13px; line-height: 18px; color: var(--fg2); padding: 8px 10px 10px; }
 .menu .in1 { grid-column: 1 / -1; padding: 8px 10px; color: var(--fg); } .in1 b, .in1 span { display: block; } .in1 b { font-weight: 600; } .in1 span { font-size: 13px; line-height: 18px; color: var(--fg2); } .in1 + p { margin-top: 8px; padding-top: 16px; box-shadow: inset 0 1px 0 var(--rule-soft); }
 .menu button { min-height: 40px; padding: 0 10px; border-radius: 6px; color: var(--fg2); } .menu button:hover { background: var(--wash); color: var(--fg); } .menu button[aria-current] { background: var(--fill); color: var(--fg); }

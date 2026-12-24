@@ -7,6 +7,7 @@
      address   what stands for location and history, see address.mjs
      store     what stands for localStorage, see store.mjs
      door      the way to the server, or null when nothing is saved
+     sample    without a door: the wedding that opens
      side      () => how wide the app's sidebar is, once it stands
      theme     "light" or "dark"
      changed   (name) => another tool is up. Told before the browser draws
@@ -23,7 +24,7 @@ const FIRST = "wt-head{display:none}wt-page{display:block;position:absolute;inse
 /* last in order: the window they stand in is the app's, so theirs has no edge, no bars and no room around it. --menu is what lies beside the page: what is fixed to the window begins there */
 const LAST = "wt-body:focus-visible{outline:none}.app{display:block;padding:0}.panel{height:100%;border-radius:0;box-shadow:none}";
 
-export const openTools = ({ host, made, parts, fetch, address, store, door = null, side, theme = "dark", changed, keys, ways = {}, venue = null, failed }) => {
+export const openTools = ({ host, made, parts, fetch, address, store, door = null, sample = null, side, theme = "dark", changed, keys, ways = {}, venue = null, failed }) => {
   const page = host.ownerDocument, real = page.defaultView, el = (name, more = {}) => Object.assign(page.createElement(name), more), sheet = (css) => el("style", { textContent: css });
   const root = host.shadowRoot || host.attachShadow({ mode: "open" }), head = el("wt-head"), html = el("wt-html"), body = el("wt-body", { tabIndex: -1 }), first = sheet(""), last = sheet(""); let beside = side(), shut = false; const paper = onPaper(page, root);
   html.setAttribute("data-my-root", ""); html.dataset.theme = theme; html.append(body); head.append(first); const ground = el("wt-page"); ground.append(html); root.replaceChildren(head, ground, last);
@@ -37,7 +38,7 @@ export const openTools = ({ host, made, parts, fetch, address, store, door = nul
   const hush = (e) => { const writes = !!e.composedPath()[0].matches?.(WRITES), search = !e.altKey && !e.shiftKey && ((e.ctrlKey || e.metaKey) && e.key?.toLowerCase() === "k" || !writes && e.ctrlKey && !e.metaKey && e.code === "Space"); if (!search && (writes || e.defaultPrevented)) e.stopPropagation(); };
   const KEYS = ["keydown", "keyup", "keypress"]; for (const type of KEYS) host.addEventListener(type, hush);
 
-  const CORE = made.makeCore(W, D, store, door), WHOLE = made.makeWhole(W, D, address.location, { fetch: (name) => fetch(name).then(add), failed });
+  const CORE = made.makeCore(W, D, store, door, sample), WHOLE = made.makeWhole(W, D, address.location, { fetch: (name) => fetch(name).then(add), failed });
   CORE.core.ways = Object.assign(CORE.core.ways || {}, ways); const hears = (v) => CORE.core.venue?.set?.(v?.venue ?? null, v?.door ?? null); hears(venue);
   const add = (t) => { if (WHOLE.tools[t.name] || shut) return; WHOLE.add(t.name, { css: withSide(t.css, beside), title: t.title }, t.make(W, CORE, store, W.getSelection)); raw[t.name] = t.css; }, raw = {};
   const seen = new MutationObserver((l) => { const has = (name) => l.some((r) => r.attributeName === name); if (has("data-tool")) changed?.(WHOLE.up); if (has("data-my-keys")) keys?.("myKeys" in html.dataset); }); seen.observe(html, { attributes: true, attributeFilter: ["data-tool", "data-my-keys"] });
@@ -63,6 +64,8 @@ export const openTools = ({ host, made, parts, fetch, address, store, door = nul
     /** "light" or "dark", at once. */
     look: (to) => { html.dataset.theme = to; },
     tell,
+    /** What isn't saved yet goes to the server now. A promise: is all of it there, before so many milliseconds are over? */
+    saved: (within) => CORE.core.net?.all?.(within) ?? Promise.resolve(true),
     /** Takes everything away again. What a tool keeps when its page is closed is kept first. A promise: whether the server has kept anything they did, once nothing is on its way there any more (core/net.js). */
     shut: async () => { if (shut) return false; tell("pagehide"); const sent = CORE.core.net?.left?.(); shut = true; paper.afterprint(); seen.disconnect(); deaf(); root.removeEventListener("focusin", hold, true); delete host.focus; for (const type of KEYS) host.removeEventListener(type, hush); root.replaceChildren(); return (await sent) === true; },
   };

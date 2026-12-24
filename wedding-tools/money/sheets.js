@@ -6,7 +6,7 @@
    A page for somebody who helps holds what they give and what it paid for, and nobody else's money. That some of it is still to come is not on it: it would read as a reminder to pay. Notes, phone numbers and quotes are never on paper. */
 const { sheetsOf, sheetOf, sheetText } = (() => {
 const flat = (t) => String(t).replace(/\u00a0/g, " "), eur = (S, n, about) => (about ? "about " : "") + fmt(n, S.cur), dayOn = (S, iso) => flat(withDay(S, iso)), asOf = (S) => flat(dayText(S.today, 0));
-const about = (S) => `${[list(S.couple), flat(`${weekday(S.day)} ${dayText(S.day)} ${S.day.slice(0, 4)}`), S.place].filter(Boolean).join(", ")}. As it is on ${asOf(S)}.`;
+const about = (S) => `${[Couple.title(S), S.day && flat(`${weekday(S.day)} ${dayText(S.day)} ${S.day.slice(0, 4)}`), S.place].filter(Boolean).join(", ")}. As it is on ${asOf(S)}.`;
 const helpers = (S) => S.people.filter((p) => !mine(S, p) && (givesOf(S, p) > 0 || usedOf(S, p.id) > 0));
 const called = (c, p) => { const l = payLabel(c, p); return l === "All of it" ? "" : `, ${l.toLowerCase()}`; };
 const nameOf = (p) => p.name.replace(/^my\s/i, "");
@@ -34,7 +34,7 @@ const MAKE = {
       parts: rows.length ? [{ rows: rows.map((x) => ({ cells: [dayOn(S, x.q.paid), x.c.name + called(x.c, x.q), x.c.who || "", eur(S, x.n)] })) }, ...(back ? [{ rows: [{ cells: ["", "Money that came back", "", `−${eur(S, back)}`] }] }] : [])] : [], total: rows.length ? ["Paid from it", "", "", eur(S, used)] : null };
   },
 };
-const sheetOf = (S, id) => { const [k, p] = id.split(":"), s = MAKE[k](S, p); return { id: k, about: about(S), note: "", ...s, foot: `${list(S.couple)}, ${asOf(S)} ${S.today.slice(0, 4)}`, sums: s.sums.map((x) => ({ ...x, text: eur(S, x.n) })) }; };
+const sheetOf = (S, id) => { const [k, p] = id.split(":"), s = MAKE[k](S, p); return { id: k, about: about(S), note: "", ...s, foot: `${Couple.title(S)}, ${asOf(S)} ${S.today.slice(0, 4)}`, sums: s.sums.map((x) => ({ ...x, text: eur(S, x.n) })) }; };
 const sheetText = (S, id) => { const s = sheetOf(S, id), line = (c) => c.filter(Boolean).join("  "); return [s.title, s.about, "", ...s.sums.map((x) => `${x.label}: ${x.text}`), s.note, "", ...(s.parts.length ? s.parts.flatMap((p) => [p.head ? `${p.head}: ${p.sum}` : "", ...p.rows.map((r) => (r.box ? "[ ] " : "") + line(r.cells)), ""]) : [s.none]), s.total ? line(s.total) : ""].join("\n").replace(/\n{3,}/g, "\n\n").trim(); };
 return { sheetsOf, sheetOf, sheetText };
 })();

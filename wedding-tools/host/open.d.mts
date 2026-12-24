@@ -1,4 +1,4 @@
-import type { ToolsDoor } from "@/lib/wedding/tools/door";
+import type { ToolsDoor, WeddingDoc } from "@/lib/wedding/tools/door";
 import type { ToolsAddress } from "./address.mjs";
 import type { ToolsStore } from "./store.mjs";
 
@@ -33,6 +33,8 @@ export type OpenTools = Readonly<{
   address: ToolsAddress;
   store: ToolsStore;
   door: ToolsDoor | null;
+  /** Without a door: the wedding that opens. */
+  sample?: WeddingDoc | null;
   side: () => number;
   theme: ToolsTheme;
   /** Another tool is up. Told before the browser draws. */
@@ -56,6 +58,8 @@ export type Tools = Readonly<{
   sidebar: () => void;
   look: (theme: ToolsTheme) => void;
   tell: (type: string) => void;
+  /** What isn't saved yet goes to the server now. Whether all of it is there, before so many milliseconds are over. */
+  saved: (within: number) => Promise<boolean>;
   /** Whether the server has kept anything they did, once nothing is on its way there any more. */
   shut: () => Promise<boolean>;
 }>;

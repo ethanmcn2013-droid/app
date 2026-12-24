@@ -7,7 +7,7 @@
               typed: a cost whose bills follow the count, as they last typed it
      room     the tables and who sits where, as Seating keeps them. freed: whose chair came free by itself, to be given back
    Nobody writes into a quarter. A change puts a new one in its place, so a step only keeps the ones it replaced, and what hasn't changed is the same object as before */
-const PARTS = ["day", "people", "money", "room"], DAY = ["couple", "place", "where", "today", "day", "at", "eveningAt", "replyBy", "finalBy", "seats", "meals"], PAIR = ["couple:0", "couple:1"];
+const PARTS = ["day", "people", "money", "room"], DAY = ["couple", "called", "host", "place", "where", "today", "day", "at", "eveningAt", "replyBy", "finalBy", "seats", "meals"], PAIR = ["couple:0", "couple:1"];
 const pick = (o, l) => Object.fromEntries(l.filter((k) => k in o).map((k) => [k, o[k]])), omit = (o, l) => Object.fromEntries(Object.entries(o).filter(([k]) => !l.includes(k)));
 /* a quarter as text. It never changes once it is here, so each is written out once: with 40 steps to keep that is most of the work of a press */
 const texts = new WeakMap(), text = (o) => { let t = texts.get(o); if (!t) texts.set(o, t = JSON.stringify(o)); return t; }, copy = (o) => JSON.parse(text(o)), same = (is, was) => is === was || text(is) === text(was) ? was : is;
@@ -16,7 +16,7 @@ const once = (f) => { const m = new WeakMap(); return (o) => { if (!m.has(o)) m.
 
 /* ---------- the plan as each tool knows it: flat, and with today's names ---------- */
 const guestsOf = (W) => ({ v: G.VERSION, rev: W.rev, ...omit(W.day, ["cur"]), ...W.people });
-const moneyOf = (W) => { const m = omit(W.money, ["typed"]); return { v: 1, rev: W.rev, ...pick(W.day, ["cur", "couple", "place", "today", "day"]), ...m, guests: { ...heads(W), ...m.guests } }; };
+const moneyOf = (W) => { const m = omit(W.money, ["typed"]); return { v: 1, rev: W.rev, ...pick(W.day, ["cur", "couple", "called", "host", "place", "today", "day"]), ...m, guests: { ...heads(W), ...m.guests } }; };
 /* and back. Money's own "about how many" stays with it, the four numbers of the list don't */
 const peopleIn = (S) => omit(S, ["v", "rev", ...DAY]), dayIn = (S, cur) => ({ ...pick(S, DAY), cur });
 const moneyIn = (S, typed = {}) => ({ ...omit(S, ["v", "rev", "cur", ...DAY]), guests: pick(S.guests, ["about"]), ...(Object.keys(typed).length && { typed }) });

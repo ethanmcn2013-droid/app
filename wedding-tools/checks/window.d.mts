@@ -15,12 +15,12 @@ export type Window1 = {
   wake(tool: Tool): void;
   /** Something happens to the page: "focus", "pagehide", "online". */
   tell(kind: string, event?: object): void;
-  CORE: { core: Record<string, (...a: never[]) => unknown> & { W: Wedding; still: Wedding; back: readonly { text: string; when: number }[]; fwd: readonly { text: string }[]; late: boolean; saved: boolean | null; links: Readonly<Record<string, string>> | null; net: { left(): Promise<boolean> } | null }; show: Record<string, (...a: never[]) => unknown> } & Record<string, unknown>;
+  CORE: { core: Record<string, (...a: never[]) => unknown> & { W: Wedding; still: Wedding; back: readonly { text: string; when: number }[]; fwd: readonly { text: string }[]; late: boolean; saved: boolean | null; links: Readonly<Record<string, string>> | null; net: { left(): Promise<boolean>; link(id: string, what: "off" | "new"): Promise<boolean> } | null }; show: Record<string, (...a: never[]) => unknown> } & Record<string, unknown>;
   G: { Store: { change(op: string, ...a: unknown[]): unknown; undo(): unknown; redo(): unknown; S: Record<string, unknown> } };
   M: { Store: { change(op: string, ...a: unknown[]): unknown; undo(): unknown; redo(): unknown; S: Record<string, unknown> } };
   X: Record<string, (...a: unknown[]) => unknown>;
 };
-export function window1(options?: { disk?: Map<string, string>; said?: string[]; door?: ToolsDoor | null; timers?: Timers | null; crypto?: object }): Window1;
+export function window1(options?: { disk?: Map<string, string>; said?: string[]; door?: ToolsDoor | null; fetch?: typeof fetch | null; timers?: Timers | null; crypto?: object }): Window1;
 export const TOOLS: readonly Tool[];
 export const PAIR: readonly string[];
 export function flush(): Promise<void>;
