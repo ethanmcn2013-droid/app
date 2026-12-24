@@ -180,4 +180,6 @@ test("the route key is the page and the Project, whatever name the address uses"
   for (const address of ["/aoife-and-conor-3f2b8c/tasks", "/an-older-name-3f2b8c/tasks", `/${id}/tasks`]) {
     assert.equal(routeKey(address), projectRouteKey("/anything-3f2b8c/tasks", id), address);
   }
+  // The match is on the address's six characters, whatever the ID starts with.
+  assert.equal(routeKey("/project-b-ojectb/tasks"), projectRouteKey("/project-b-ojectb/tasks", assertProjectId("project-b")));
 });

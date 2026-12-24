@@ -1,4 +1,7 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { ImageResponse } from "next/og";
+import { SuiteMark } from "@/lib/brand/suite-mark";
 
 // nodejs runtime, see cycle-26 review note. Edge + Turbopack dev mode
 // + ImageResponse breaks intermittently; nodejs is reliable.
@@ -8,19 +11,15 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 /**
- * Root OG image.
- * Wordmark-only composition, same restraint as studio. OG.
- * Background: --bg #fafaf7 (warm-stone canvas token from globals.css)
- * Wordmark: lowercase "signal studio" + brand dot
- *   - text color: #18181b (--ink-900)
- *   - dot color:  #4f46e5 (--indigo-600 / --brand)
- *   - dot size: 0.32em × fontSize; offset: marginLeft 0.12em, translateY -0.38em
+ * The picture beside every link that has none of its own, the links people
+ * send each other among them (src/lib/link-card.ts). The lockup on ink, and
+ * nothing about anyone. It keeps inside the middle square, because some chat
+ * apps crop to one. The mark and gap are the sidebar's, in proportion.
  */
 export default async function OG() {
-  const fontSize = 150;
-  const dotSize = Math.round(fontSize * 0.32);
-  const dotMarginLeft = Math.round(fontSize * 0.12);
-  const dotOffsetY = Math.round(fontSize * 0.38);
+  const type = 72;
+  // process.cwd(), not import.meta.url: the bundler relocates compiled route files.
+  const geist = await readFile(path.join(process.cwd(), "node_modules", "geist", "dist", "fonts", "geist-sans", "Geist-SemiBold.ttf"));
 
   return new ImageResponse(
     (
@@ -29,40 +28,21 @@ export default async function OG() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
+          gap: type * 0.42,
           width: "100%",
           height: "100%",
-          background: "#fafaf7",
-          fontFamily: "-apple-system, 'Helvetica Neue', sans-serif",
+          background: "#111111",
+          color: "#ffffff",
+          fontFamily: "Geist",
+          fontSize: type,
+          fontWeight: 600,
+          letterSpacing: "-0.035em",
         }}
       >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "baseline",
-            fontSize,
-            fontWeight: 600,
-            letterSpacing: "-0.05em",
-            color: "#18181b",
-            marginLeft: "-0.3ch",
-          }}
-        >
-          signal studio
-          {/* Brand dot, matches .tasks-dot spec: 0.32em, translateY -0.38em */}
-          <span
-            style={{
-              display: "flex",
-              width: dotSize,
-              height: dotSize,
-              borderRadius: "50%",
-              background: "#4f46e5",
-              marginLeft: dotMarginLeft,
-              marginBottom: dotOffsetY,
-              flexShrink: 0,
-            }}
-          />
-        </div>
+        <SuiteMark canvas={type * 1.4} />
+        Signal Studio
       </div>
     ),
-    { ...size },
+    { ...size, fonts: [{ name: "Geist", data: geist, weight: 600, style: "normal" }] },
   );
 }

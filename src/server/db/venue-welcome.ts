@@ -1,5 +1,7 @@
 import "server-only";
+import { cache } from "react";
 import { and, desc, eq, gt, isNull, like, lte, or, sql } from "drizzle-orm";
+import { isDemoMode } from "@/lib/access-mode";
 import { db } from "./index";
 import { compCodes, entitlements } from "./schema";
 
@@ -154,7 +156,7 @@ export type SponsorInfo = {
  * Returns null for unknown codes, codes with no sponsor JSON, or
  * non-venue comps.
  */
-export async function lookupSponsorByCode(
+async function lookupSponsorByCode(
   rawCode: string,
 ): Promise<SponsorInfo | null> {
   const code = rawCode.trim().toUpperCase();
@@ -183,3 +185,14 @@ export async function lookupSponsorByCode(
     sponsorSlug: parsed.sponsor_slug,
   };
 }
+
+/**
+ * The venue a gift code came from, by name, for the sign-up page and the
+ * link's preview card. Null for any other code, and when it can't be read:
+ * a name is worth having here, never worth failing over.
+ */
+export const giftFrom = cache(async (code: string): Promise<string | null> => {
+  if (isDemoMode()) return code.toUpperCase() === "REVIEW-SUCCESS" ? "The Orchard" : null;
+  const sponsor = await lookupSponsorByCode(code).catch(() => null);
+  return sponsor?.sponsorName ?? null;
+});

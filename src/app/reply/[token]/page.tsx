@@ -1,6 +1,8 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import { db } from "@/server/db";
 import { isDemoMode } from "@/lib/access-mode";
+import { replyCard } from "@/lib/link-card";
 import { REVIEW_SUITE_FIXTURE } from "@/lib/review-suite-fixture";
 import { DAY_SAMPLE, GUESTS_SAMPLE, HOUSEHOLD_EXTRAS, PARTNERS } from "@/lib/wedding/suite-demo";
 import { replyDataFromHousehold, type ReplyPageData } from "@/lib/wedding/reply";
@@ -14,18 +16,6 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 export const fetchCache = "force-no-store";
 
-/** A bearer link: never indexed, never unfurled with a guest's details. */
-export const metadata: Metadata = {
-  title: "Reply",
-  description: "A private reply link.",
-  alternates: { canonical: null },
-  manifest: null,
-  robots: { index: false, follow: false, noarchive: true, nosnippet: true },
-  openGraph: { title: "Reply", description: "A private reply link.", images: [] },
-  twitter: { card: "summary", title: "Reply", description: "A private reply link.", images: [] },
-  referrer: "no-referrer",
-};
-
 /** In demo and review, a sample household's invented link code opens its sample page. */
 function demoPage(code: string): ReplyPageData | null {
   const id = Object.entries(HOUSEHOLD_EXTRAS).find(([, extra]) => extra.linkCode === code)?.[0];
@@ -38,13 +28,29 @@ function demoPage(code: string): ReplyPageData | null {
   });
 }
 
-export default async function ReplyRoute({ params }: { params: Promise<{ token: string }> }) {
+type Props = { params: Promise<{ token: string }> };
+
+/** Counted against the limit and read once, for the page and its preview card. */
+const openReply = cache(async (token: string): Promise<ReplyPageData | "limited" | null> => {
+  if (isDemoMode()) return demoPage(token);
+  if (!(await replyViewAllowed(replyLimiter, await replyClient()))) return "limited";
+  return readReplyPageWith(db, token).catch(() => null);
+});
+
+/** A bearer link: never indexed, and its card never carries a guest's details. */
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const data = await openReply((await params).token);
+  return {
+    ...replyCard(data && data !== "limited" ? data.couple : []),
+    manifest: null,
+    robots: { index: false, follow: false, noarchive: true, nosnippet: true },
+    referrer: "no-referrer",
+  };
+}
+
+export default async function ReplyRoute({ params }: Props) {
   const { token } = await params;
-  if (isDemoMode()) {
-    const data = demoPage(token);
-    return <ReplyFrame>{data ? <ReplyClient token={token} data={data} /> : <ReplyGone />}</ReplyFrame>;
-  }
-  if (!(await replyViewAllowed(replyLimiter, await replyClient()))) return <ReplyFrame><ReplyGone limited /></ReplyFrame>;
-  const data = await readReplyPageWith(db, token).catch(() => null);
+  const data = await openReply(token);
+  if (data === "limited") return <ReplyFrame><ReplyGone limited /></ReplyFrame>;
   return <ReplyFrame>{data ? <ReplyClient token={token} data={data} /> : <ReplyGone />}</ReplyFrame>;
 }

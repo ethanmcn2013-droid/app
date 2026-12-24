@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import { getPublishedWorkspaceBySlug } from "@/server/db/queries";
 import { PublishedWorkspace } from "@/components/published/published-workspace";
-import { DOMAINS } from "@/lib/domains";
 
 /**
  * `/p/[slug]`, the public read-only render of any published
@@ -27,20 +26,8 @@ export async function generateMetadata({
   const ws = await getPublishedWorkspaceBySlug(slug);
   if (!ws) return { title: "Not found · Signal Studio" };
 
-  const domainLabel = ws.activeDomain
-    ? DOMAINS[ws.activeDomain]?.label ?? ""
-    : "";
-  const title = domainLabel
-    ? `${ws.name}, ${domainLabel} workspace`
-    : ws.name;
-  // Human description for press, social previews, and search snippets.
-  // Leads with the workspace name and what it is, ends with the brand
-  // shape, same tasks, four lenses. Falls under 160 chars in the
-  // common case.
-  const lensClause = "board, list, timeline, calendar.";
-  const description = domainLabel
-    ? `${ws.name}, a real ${domainLabel.toLowerCase()} workspace made public on Tasks. Same items, four lenses: ${lensClause}`
-    : `${ws.name}, a real workspace made public on Tasks. Same items, four lenses: ${lensClause}`;
+  const title = `${ws.name}: the plan`;
+  const description = "The tasks and dates as they stand. No account needed.";
 
   // R-031 / D-033 Option B. /p exists to be crawled and that stays true for an
   // ordinary published workspace: a findable, unfurlable link is the point.

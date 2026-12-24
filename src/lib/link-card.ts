@@ -1,0 +1,61 @@
+import type { Metadata } from "next";
+
+/**
+ * The preview a chat app draws when someone pastes a link we made for another
+ * person: who it is from, what it is for, one line, and our picture.
+ *
+ * A preview travels further than its link does. It never says more than the
+ * page says before anyone does anything, and never an email address, a guest's
+ * name, a date or an amount. Every page that uses one stays out of search.
+ */
+
+const PICTURE = { url: "/opengraph-image", width: 1200, height: 630, alt: "Signal Studio" };
+
+function linkCard(title: string, description: string): Metadata {
+  return {
+    title,
+    description,
+    alternates: { canonical: null },
+    robots: { index: false, follow: false },
+    openGraph: { title, description, type: "website", siteName: "Signal Studio", images: [PICTURE] },
+    twitter: { card: "summary_large_image", title, description, images: [PICTURE] },
+  };
+}
+
+/** `/invite`. Someone who has saved no name shows as their email address on the page; not here. */
+export function invitationCard(invite: { from: string; to: string } | null): Metadata {
+  if (!invite) return linkCard("An invitation to Signal Studio", "Open it to see who it’s from.");
+  const wedding = `help plan “${invite.to}”`;
+  return linkCard(
+    invite.from.includes("@") ? `You’re invited to ${wedding}` : `${invite.from} invited you to ${wedding}`,
+    "The tasks, the dates and the guests, in one place you share.",
+  );
+}
+
+/** `/redeem`, and the sign-up page it sends a new person to. */
+export function giftCard(venue: string | null): Metadata {
+  return venue
+    ? linkCard(`A gift from ${venue}`, "Signal Studio, to plan your wedding together. Open it to start.")
+    : linkCard("Your Signal Studio code", "Open it to start planning your wedding.");
+}
+
+/** `/share`. */
+export function boardCard(project: string | null): Metadata {
+  return project
+    ? linkCard(`${project}: a board shared with you`, "See the plan as it stands. No account needed.")
+    : linkCard("A shared board", "A private link from someone using Signal Studio.");
+}
+
+/** `/reply`. The couple only: never the household the link was made for. */
+export function replyCard(couple: readonly string[]): Metadata {
+  return couple.length > 0
+    ? linkCard(`Reply to ${couple.join(" and ")}’s invitation`, "Let them know if you can make it. It takes a minute.")
+    : linkCard("Reply to your invitation", "Let them know if you can make it. It takes a minute.");
+}
+
+/** `/i`. The number, never who it is for or what it comes to. */
+export function invoiceCard(invoice: { kind: string; number: string } | null): Metadata {
+  if (!invoice) return linkCard("An invoice from Signal Studio", "Open it to see the details.");
+  const what = invoice.kind === "credit_note" ? "Credit note" : "Invoice";
+  return linkCard(`${what} ${invoice.number} from Signal Studio`, "Open it to see the details.");
+}

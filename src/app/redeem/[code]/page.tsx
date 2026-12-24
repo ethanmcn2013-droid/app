@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Wordmark } from "@/components/brand/wordmark";
 import {
@@ -7,10 +8,17 @@ import {
 import { RedeemResultCard } from "@/components/redeem/redeem-result-card";
 import { getCurrentUserOrNull } from "@/server/auth";
 import { isDemoMode } from "@/lib/access-mode";
+import { giftCard } from "@/lib/link-card";
+import { giftFrom } from "@/server/db/venue-welcome";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Redeem · Signal Studio" };
+type Props = { params: Promise<{ code: string }> };
+
+/** Someone signed out is sent on to sign-up, which gives the same card. */
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  return giftCard(await giftFrom((await params).code));
+}
 
 function reviewResult(code: string): RedeemResult {
   switch (code.toUpperCase()) {
@@ -31,11 +39,7 @@ function reviewResult(code: string): RedeemResult {
   }
 }
 
-export default async function RedeemPage({
-  params,
-}: {
-  params: Promise<{ code: string }>;
-}) {
+export default async function RedeemPage({ params }: Props) {
   const { code } = await params;
 
   // Couples arrive here unauthenticated from signalstudio.ie/redeem.

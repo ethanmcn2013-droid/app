@@ -20,7 +20,7 @@
  */
 
 import type { ProjectId, ProjectSummary } from "@/lib/projects/project-ref";
-import { splitWeddingPath, weddingKey } from "@/lib/projects/wedding-address";
+import { splitWeddingPath, weddingCode, weddingKey } from "@/lib/projects/wedding-address";
 import type { SelectProjectRefusal } from "@/lib/projects/unsaved-work";
 
 /**
@@ -39,7 +39,7 @@ export function routeKey(pathname: string): string {
  * payload for another one than the address names never matches the live route.
  */
 export function projectRouteKey(pathname: string, projectId: ProjectId): string {
-  return `${splitWeddingPath(pathname).page}::${weddingKey(projectId) ?? projectId}`;
+  return `${splitWeddingPath(pathname).page}::${weddingCode(projectId) ?? projectId}`;
 }
 
 /**

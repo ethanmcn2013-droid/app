@@ -14,6 +14,7 @@ import {
 import { diffGuestLists, newGuestId, newHouseholdId, type SyncHousehold } from "@/lib/wedding/guest-sync";
 import type { WeddingSettingsPatch } from "@/lib/wedding/settings";
 import { makeReplyLinkAction, saveWeddingSettingsAction, syncGuestListAction, turnOffReplyLinkAction } from "@/server/actions/wedding-guests";
+import { linkLabel } from "@/lib/link-label";
 import { replyDataFromHousehold } from "@/lib/wedding/reply";
 import { ReplyPage } from "./reply-page";
 import replyStyles from "./reply.module.css";
@@ -226,11 +227,22 @@ export function GuestsSuite({ projectName, weddingDate, today, households: initi
     setLinkMade((m) => ({ ...m, [h.id]: Math.floor(Date.now() / 1000) }));
     return { url, replaced };
   };
-  const copyText = (text: string) => navigator.clipboard?.writeText(text).catch(() => undefined);
+  const copyText = async (text: string): Promise<boolean> => {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  /** Whose link is shown whole, because the browser wouldn't copy it. */
+  const [copyBlockedFor, setCopyBlockedFor] = useState<string | null>(null);
   const copyLink = async (h: Household) => {
     const link = await linkFor(h);
     if (!link) return;
-    void copyText(link.url);
+    const copied = await copyText(link.url);
+    setCopyBlockedFor(copied ? null : h.id);
+    if (!copied) { done("That didn’t copy. The link is selected, so you can copy it from here."); return; }
     done(link.replaced ? `New link for ${h.name} copied. The old one no longer works.` : `Link for ${h.name} copied. Send it however you like.`);
   };
   const turnOffLink = async (h: Household) => {
@@ -419,6 +431,7 @@ export function GuestsSuite({ projectName, weddingDate, today, households: initi
               onRemind={() => void remind(open)}
               link={sample ? `${GUESTS_SAMPLE.linkBase}${extraOf(open.id).linkCode}` : freshLinks[open.id] ?? null}
               linkMadeAt={linkMade[open.id] ?? null}
+              copyBlocked={copyBlockedFor === open.id}
               onCopyLink={() => void copyLink(open)}
               onTurnOff={sample ? null : () => void turnOffLink(open)}
             />
@@ -676,7 +689,7 @@ function ListTab({
 // ── Household panel: a whole household's reply in a few taps ────────────
 
 function HouseholdPanel({
-  household, extra, mealsOn, comingTotal, saved, onClose, onGuest, onAllComing, onLookingAfter, onPreview, onRemind, link, linkMadeAt, onCopyLink, onTurnOff,
+  household, extra, mealsOn, comingTotal, saved, onClose, onGuest, onAllComing, onLookingAfter, onPreview, onRemind, link, linkMadeAt, copyBlocked, onCopyLink, onTurnOff,
 }: {
   household: Household;
   extra: HouseholdExtra;
@@ -691,6 +704,7 @@ function HouseholdPanel({
   onRemind: () => void;
   link: string | null;
   linkMadeAt: number | null;
+  copyBlocked: boolean;
   onCopyLink: () => void;
   onTurnOff: (() => void) | null;
 }) {
@@ -766,7 +780,9 @@ function HouseholdPanel({
         <h3 className={ui.panelLabel}>Their reply link</h3>
         {link ? (
           <div className={ui.copyRow}>
-            <span>{link.replace(/^https?:\/\//, "")}</span>
+            {copyBlocked
+              ? <input className={ui.input} readOnly autoFocus aria-label="Their reply link" value={link} onFocus={(event) => event.currentTarget.select()} />
+              : <span>{linkLabel(link)}</span>}
             <button type="button" className={`${ui.btn} ${ui.btnSmall}`} onClick={onCopyLink}>Copy link</button>
           </div>
         ) : (

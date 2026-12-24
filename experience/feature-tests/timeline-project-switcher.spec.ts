@@ -1,20 +1,20 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Master 4: the bare Timeline entry is "All projects" (every Project on one
-// time scale) and stays at its own address. The second tab opens the
-// Project's plan at its canonical path. The chevron beside that tab ("Switch
-// project") opens a roving-focus menu of every plan. This spec guards the two
-// tabs, switching through the menu, browser history, reload, the keyboard
-// path and the phone layout.
+// A wedding's own timeline is at `/{wedding}/timeline`, and "All projects"
+// (every Project on one time scale) is the same address with `?scope=all`. The
+// chevron beside the second tab ("Switch project") opens a roving-focus menu
+// of every plan. This spec guards the two tabs, switching through the menu,
+// browser history, reload, the keyboard path and the phone layout.
 
-const PLAN = (slug: string) =>
-  new RegExp(`/app/timeline/${slug}\\?workspaceId=demo-ws(&[^#]*)?$`);
+const TIMELINE = "/the-orchard-events-demows/timeline";
+/** The first plan is the wedding's timeline, so its address has no plan name in it. */
+const PLAN = (slug: string) => new RegExp(`${TIMELINE}${slug === "mara-finn" ? "" : `/${slug}`}$`);
 
 const switcher = (page: Page) =>
   page.getByRole("button", { name: "Switch project", exact: true });
 
 async function expectProject(page: Page, name: string) {
-  // The first cold render of /app/timeline/[projectSlug] can be slow on CI.
+  // The first cold render of a plan can be slow on CI.
   await expect(page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible({
     timeout: 20_000,
   });
@@ -23,15 +23,13 @@ async function expectProject(page: Page, name: string) {
 test.describe("Timeline project switcher", () => {
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/app/timeline?workspaceId=demo-ws");
-    // The bare entry is All projects and does not redirect into a plan.
+    await page.goto(`${TIMELINE}?scope=all`);
     await expect(page.getByRole("tab", { name: "All projects" })).toHaveAttribute(
       "aria-selected",
       "true",
       { timeout: 20_000 },
     );
-    await expect(page).toHaveURL(/\/app\/timeline\?workspaceId=demo-ws$/);
-    // The second tab is the Project; it opens the plan at its canonical path.
+    // The second tab is the Project: its own timeline.
     await page.locator('[data-timeline-tab="project"]').click();
     await expect(page).toHaveURL(PLAN("mara-finn"));
     await expectProject(page, "Mara & Finn");

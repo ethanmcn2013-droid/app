@@ -391,6 +391,15 @@ test("GET preview follows verified Clerk email despite a stale local mirror and 
   await assertNoAcceptance();
 });
 
+test("the invitation's preview card names the sender and the wedding, never an email, and consumes nothing", async () => {
+  fixture.user = null; // A chat app reads it with no account.
+  const { generateMetadata } = await import("../app/invite/[token]/page");
+  const card = JSON.stringify(await generateMetadata({ params: Promise.resolve({ token: "invite-b" }) }));
+  assert.match(card, /Project B/);
+  assert.doesNotMatch(card, /@|example\.test/);
+  await assertNoAcceptance();
+});
+
 test("wrong-account GET hides the invited email and preserves intent through account switching", async () => {
   fixture.user!.emailAddresses[0].emailAddress = "wrong@example.test";
   const tree = await preview();

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { HostedInvoice } from "@/components/invoices/hosted-invoice";
+import { invoiceCard } from "@/lib/link-card";
 import { loadInvoice } from "./load";
 import "@/components/invoices/invoice.css";
 
@@ -10,8 +11,7 @@ type Props = { params: Promise<{ token: string }>; searchParams: Promise<Record<
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const got = await loadInvoice((await params).token, await searchParams);
-  const name = got ? `${got.invoice.kind === "credit_note" ? "Credit note" : "Invoice"} ${got.invoice.number}` : "Invoice";
-  return { title: { absolute: `${name} · Signal Studio` }, robots: { index: false, follow: false }, referrer: "no-referrer" };
+  return { ...invoiceCard(got?.invoice ?? null), referrer: "no-referrer" };
 }
 
 /**

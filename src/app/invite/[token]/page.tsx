@@ -1,3 +1,5 @@
+import { cache } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { SignOutButton } from "@clerk/nextjs";
 import { currentUser as clerkCurrentUser } from "@clerk/nextjs/server";
@@ -9,6 +11,7 @@ import { SiteFooter } from "@/components/marketing/site-footer";
 import { AcceptInviteButton } from "./accept-button";
 import { isDemoMode } from "@/lib/access-mode";
 import { inviteAuthUrl } from "@/lib/auth/invite-intent";
+import { invitationCard } from "@/lib/link-card";
 import { MY_WORK_APP_PATH } from "@/lib/product-urls";
 import { parseProjectId } from "@/lib/projects/project-ref";
 import { weddingUrl } from "@/lib/projects/wedding-address";
@@ -37,7 +40,8 @@ type InvitePreview =
   | { state: "expired" }
   | { state: "accepted"; workspaceId?: string; acceptedByUserId?: string | null };
 
-async function loadInvitePreview(token: string): Promise<InvitePreview> {
+/** Read once for the page and its preview card. */
+const loadInvitePreview = cache(async (token: string): Promise<InvitePreview> => {
   if (isDemoMode()) {
     if (token === "review-valid") {
       return {
@@ -90,13 +94,16 @@ async function loadInvitePreview(token: string): Promise<InvitePreview> {
       year: "numeric",
     }),
   };
+});
+
+type Props = { params: Promise<{ token: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const preview = await loadInvitePreview((await params).token);
+  return invitationCard(preview.state === "ok" ? { from: preview.inviterName, to: preview.workspaceName } : null);
 }
 
-export default async function InviteAcceptPage({
-  params,
-}: {
-  params: Promise<{ token: string }>;
-}) {
+export default async function InviteAcceptPage({ params }: Props) {
   const { token } = await params;
   const demoMode = isDemoMode();
   const preview = await loadInvitePreview(token);

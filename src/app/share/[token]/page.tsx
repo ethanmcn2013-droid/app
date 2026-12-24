@@ -1,3 +1,6 @@
+import { cache } from "react";
+import type { Metadata } from "next";
+import { boardCard } from "@/lib/link-card";
 import { PRODUCT_APP_PATHS } from "@/lib/product-urls";
 import { weddingUrl } from "@/lib/projects/wedding-address";
 import { notFound } from "next/navigation";
@@ -14,22 +17,18 @@ import { PageLoadLink } from "@/components/system/page-load-link";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export const metadata = {
-  robots: { index: false, follow: false },
-};
+type Props = { params: Promise<{ token: string }> };
 
-export default async function SharePage({
-  params,
-}: {
-  params: Promise<{ token: string }>;
-}) {
+/** Read once for the page and its preview card. A read that fails is a link that opens nothing. */
+const sharedBoard = cache((token: string) => resolveShareLink(token).catch(() => null));
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  return boardCard((await sharedBoard((await params).token))?.workspaceTitle ?? null);
+}
+
+export default async function SharePage({ params }: Props) {
   const { token } = await params;
-  let data;
-  try {
-    data = await resolveShareLink(token);
-  } catch {
-    notFound();
-  }
+  const data = await sharedBoard(token);
   if (!data) {
     // A link that existed and has run out says so; anything else is not found.
     const endedAt = await shareLinkEndedAt(token).catch(() => null);

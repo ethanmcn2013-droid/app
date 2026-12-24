@@ -42,6 +42,7 @@ const root=createRoot(document.getElementById('root'));window.refreshes=0;window
 window.show=state=>root.render(<ProjectOverview key={state.projectId} data={{workspaceId:state.projectId,slug:state.projectId,displayName:'Synthetic wedding',purpose:null,createdAt:null,ownerUserId:'primary',isOwner:true,members:[],taskStats:{total:0,complete:0,overdue:0,undated:0,progressPct:0},milestones:[],recentEvents:[],declaredStatus:null,targetDate:null,program:null,sponsoredWeddingDate:state}}/>);`,
       loader: "tsx", resolveDir: root },
     bundle: true, write: false, platform: "browser", format: "iife",
+    define: { "process.env": "{}" },
     nodePaths: [path.join(root, "node_modules")], tsconfig: path.join(root, "tsconfig.json"), metafile: true,
     plugins: [{ name: "explicit-readback-fixtures", setup(b) {
       b.onResolve({ filter: /.*/ }, args => Object.hasOwn(adapters, args.path) ? { path: args.path, namespace: "adapter" } : null);

@@ -40,7 +40,7 @@ Each old address goes to one new address, in one step. `{w}` is the wedding.
 | Tasks, board | `/app/tasks` | `/{w}/tasks` |
 | Tasks, list | `/app/tasks/list` | `/{w}/tasks/list` |
 | Tasks, calendar | `/app/tasks/calendar` | `/{w}/tasks/calendar` |
-| One task | `/app/task/<id>` | `/{w}/tasks/<id>` |
+| One task | `/app/task/<id>` | `/{w}/tasks?task=<id>` |
 | My tasks | `/app/my-tasks`, `/app/your-work` | `/{w}/my-tasks` |
 | Archived tasks | `/app/archived` | `/{w}/archived` |
 | Import | `/app/import` | `/{w}/import` |
@@ -78,6 +78,8 @@ Retired pages:
 | `/print/timeline` | `/{w}/print/board` |
 | `/app?contextVersion=2&workspaceId=<id>` | `/{w}/my-tasks` |
 
+`/{w}/tasks/<id>` is one task as a link to send someone. It opens the same thing: the task, over the board.
+
 What an old address said after its question mark:
 
 | Part | What happens to it |
@@ -102,7 +104,7 @@ Any other address under `/app` is a 404.
 7. **Every old address forwards once,** permanently, after its ID's shape is checked. Old addresses are accepted and never written.
 8. **Fixed routes win.** A wedding part ends in a hyphen and six characters, or is a full ID. Any other unknown first part is a 404, not a wedding and not a trip to sign-in.
 9. **One builder.** Every in-app link comes from `weddingUrl` in `src/lib/projects/wedding-address.ts`, or something that calls it. No address is typed by hand.
-10. **Names stay out of analytics.** The page's pattern (`/[wedding]/tasks`) is sent, never the address. The referrer policy stays at `strict-origin-when-cross-origin` or stricter.
+10. **Names stay out of analytics and error reports.** Google's tag doesn't run on a wedding's pages, because it reads addresses and page titles by itself. An error report gets the page's pattern (`/[wedding]/tasks`), never the address. The referrer policy stays at `strict-origin-when-cross-origin` or stricter.
 
 ## Links sent to people
 
@@ -119,7 +121,7 @@ These are public contracts. Their paths and codes don't change, because sent ema
 | `/p/<short name>` | A published project |
 | `/the-wedding`, `/embed/*` | The public sample, and embeds |
 
-Each one has a preview card: who it is from, what it is for, one line, and an image. A card shows no more than the page shows before anyone does anything. Every one of these pages is unlisted, apart from `/the-wedding` and `/embed`.
+Each one has a preview card: who it is from, what it is for, one line, and an image. A card shows no more than the page shows before anyone does anything. All of them stay out of search engines, apart from `/the-wedding`; a published project that isn't a wedding relies on `robots.txt` alone. Where the app shows one of these links to copy, it shows where the link goes and leaves out the code (`src/lib/link-label.ts`).
 
 `tasks.signalstudio.ie` and `timeline.signalstudio.ie` stay alive for links already sent. A signed-in address on either goes to `app.signalstudio.ie`.
 
@@ -133,8 +135,10 @@ Each one has a preview card: who it is from, what it is for, one line, and an im
 | `src/lib/projects/old-addresses.ts` | The old-to-new table above |
 | `src/lib/product-urls.ts` | The pages, and the three origins |
 | `src/server/projects/wedding-route.ts` | Finds the wedding among the reader's own projects |
-| `src/app/[wedding]/` | The signed-in pages |
-| `src/app/app/[[...path]]/` | The forwarder for old and bare addresses |
+| `src/lib/link-card.ts` | The preview card for each link sent to people |
+| `src/app/(signed-in)/[wedding]/` | The signed-in pages |
+| `src/app/[wedding]/` | First setup and the print pages, which have no sidebar around them |
+| `src/app/app/[[...path]]/page.tsx` | The forwarder for old and bare addresses |
 | `src/proxy.ts` | The sign-in gate |
 | `src/lib/suite-contracts.v1.json` | The origins and product entries other repos read |
 

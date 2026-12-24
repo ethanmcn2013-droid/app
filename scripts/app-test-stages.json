@@ -100,6 +100,7 @@
     "src/server/venue-never-a-collaborator.test.ts",
     "src/server/cross-tenant-negative.test.ts",
     "src/server/share-token-security.test.ts",
+    "src/lib/link-card.test.ts",
     "src/server/invitation-code-security.test.ts",
     "src/server/attachment-upload-security.test.ts",
     "src/lib/venue-access-term.test.ts",

@@ -4,6 +4,7 @@ import { InvoiceDocument } from "@/components/invoices/invoice-document";
 import { PrintBar } from "@/components/invoices/print-bar";
 import { docTitle } from "@/lib/invoices/document";
 import { asSent } from "@/lib/invoices/model";
+import { invoiceCard } from "@/lib/link-card";
 import { loadInvoice } from "../load";
 import "@/components/invoices/invoice.css";
 
@@ -13,7 +14,8 @@ type Props = { params: Promise<{ token: string }>; searchParams: Promise<Record<
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const got = await loadInvoice((await params).token, await searchParams);
-  return { title: { absolute: got ? docTitle(asSent(got.invoice)) : "Invoice" }, robots: { index: false, follow: false } };
+  // The page's own title is the name a saved PDF gets.
+  return { ...invoiceCard(got?.invoice ?? null), title: { absolute: got ? docTitle(asSent(got.invoice)) : "Invoice" } };
 }
 
 /**
