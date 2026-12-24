@@ -2,8 +2,8 @@
    The same wedding on the server, for both of them and on every device they have. Only in the app: without DOOR (src/lib/wedding/tools/door.ts) nothing in here runs, and the wedding stays in this browser.
      B, R, day     the wedding as the server has it, its number there, and a short sum of what the project says: the names, the day, the currency, today
      Core.still    the wedding as it is here, without what Money only looks at
-     line          every press that isn't on the server yet, in the order they were done: { page, nr, at, steps, was, said, is }. page: the window it was done in. Each has an id of its own, also after it was loaded again. nr: that window's
-                   presses, counted. at: when it was done. was: how things were known that come as a whole (onto, in mend.js). said: whose answer it changed, and what stood there before. is: the wedding with it, where that is known
+     line          every press that isn't on the server yet, in the order they were done: { page, nr, at, steps, was, said, did, is }. page: the window it was done in. Each has an id of its own, also after it was loaded again. nr: that window's
+                   presses, counted. at: when it was done. was: how things were known that come as a whole (onto, in mend.js). said: whose answer it changed, and what stood there before. did: what it was, in words (inWords). is: the wedding with it, where that is known
      sent          those of them that are on their way, as one save. One at a time, and the next takes along whatever was done in between
      has           of every window the last press that is in the wedding here
    What happens, and what comes of it:
@@ -15,6 +15,8 @@
      a no          what was sent is taken back, with a sentence. When it was more than one press each is sent by itself first, and only the one that can't be saved goes. If they may not change this wedding any more, everything that isn't saved goes
      a window more they all have the same line, out of what is kept in this browser (store.js), and any of them can send it: a press has its number for good, so it counts once however often it comes. When two of them do something in the same
                    moment, neither knows of the other one's, and then both of it counts (meets)
+   Each press has the sentence that stands beside Undo, and a save takes it along. So the other one of the two is told what was done, with the name of whoever did it ("Finn: Fiona can't come."), as they are told of a guest's answer: for a while, and Undo stays what
+   it was. Nobody is told of what they did themselves in another window or on their phone.
    So what isn't saved goes out as soon as the wedding is opened here again, whatever has become of the window it was done in. Or before they sign out (src/lib/wedding/tools/send-kept.ts).
      Core.net.left()          the tools are being closed, and the page lives on. A promise: is there something new on the server since the page was opened, once nothing is on its way any more
      Core.net.link(id, what)  a family's reply link: "off", or "new". A promise: has it been done. When it hasn't, that was said
@@ -49,17 +51,33 @@ if (typeof DOOR !== "undefined" && DOOR) Core.net = (() => {
   const unsaved = () => [...(sent || []), ...line], any = () => !!sent || line.length > 0, as = (a, b) => a.page === b.page && a.nr === b.nr, lacks = (o) => unsaved().filter((s) => !(o?.has?.[s.page] >= s.nr)); // lacks: what another window doesn't know of
   const firstOf = (l) => (part, id) => { for (const s of l) { const x = s.was.find((x) => x.id === id); if (x) return x; } }, on = (W, l) => every(take({ ...W, rev: Core.W.rev }, l.flatMap((s) => s.steps), firstOf(l)), W.room.every); // these presses on another wedding
   const ANSWER = ["reply", "how", "on", "before"], byPerson = once((people) => new Map(people.households.flatMap((h) => h.people.map((p) => [p.id, p])))), sameAnswer = (p, q) => p === q || ANSWER.every((k) => alike(p[k], q[k]));
-  /* whatever is different here, and doesn't stand in the line yet. small: nothing was pressed */
-  const enter = (small) => {
+  /* ---------- what was done, in words ----------
+     The sentence beside Undo as another tool says it (abroad, in doors.js): with the names in it, and without an amount. Here nobody has the family's card open either, so "their address" is somebody's. { part, text, at }: at is what it was about, for the link */
+  const LONG = 160, SOME = 5, BACK = "You took back: ", NOW = { "You changed how many it seats.": "You changed how many the room seats.", "You changed where it is.": "You changed where the wedding is.", "You changed when it starts.": "You changed when the wedding starts." };
+  const cut = (t) => [...t].slice(0, LONG).join(""), Big = (t) => t[0].toUpperCase() + t.slice(1), alone = (t) => (/^You (?!both\b)./.test(t) ? t.slice(4) : /^(Added|Turned|Removed) /.test(t) ? t[0].toLowerCase() + t.slice(1) : null); // alone: what they did, for behind a name. null: the sentence is about somebody else
+  const backed = (t) => { const x = alone(t); return cut(BACK + (x ? Big(x) : t)); };
+  const whereIn = (part, steps) => { const at = (a, b) => { const l = steps.filter(([p]) => p[0] === a && p[1] === b && typeof p[2] === "string" && p[2].length > 1); return (l.findLast(([, v]) => v != null) || l[0])?.[0][2]; }; return (part === "money" ? at("money", "costs") : part === "seating" && at("room", "tables") || at("people", "households")) ?? null; };
+  const inWords = (h, kind, steps) => {
+    if (!h || h.quiet || h.load) return null; let t = abroad(h); if (!t) return null; t = NOW[t] || t.replace(/^One at a time: (.+)\.$/, "$1, one at a time.").replace(/[^.?!)…]$/, "$&.");
+    const whose = h.op === "editHousehold" && Core.still.people.households.find((x) => x.id === h.a?.[0])?.name; if (whose) t = t.replace(/^(You (?:wrote down|took out)) their (number|email|address|group)\.$/, (_, a, b) => `${a} the ${b} for ${whose}.`).replace(/^(You (?:wrote down|took out)) your note\.$/, (_, a) => `${a} the note about ${whose}.`);
+    return { part: h.part, text: kind === "undo" ? backed(cut(t)) : cut(t), at: whereIn(h.part, steps) };
+  };
+  /* what was done and taken back again is nothing to tell */
+  const left1 = (l) => l.reduce((o, x) => { const i = o.findLastIndex((y) => y.part === x.part && y.name === x.name && backed(y.text) === x.text); return i < 0 ? [...o, x] : o.filter((_, j) => j !== i); }, []);
+  /* the same with a name: "Finn: Fiona can't come.", "Finn paid for Photography." Without one it says what was done, and not that it was them */
+  const byThem = (name, t) => { const x = alone(t); return x ? (name ? `${name} ${x}` : Big(x)) : !name || t.startsWith(`${name} `) && /^[a-z]/.test(t.slice(name.length + 1)) ? t : `${name}: ${t}`; }; // "Finn is vegan." has his name already
+
+  /* whatever is different here, and doesn't stand in the line yet. small: nothing was pressed. h, kind: the step, and whether it was done or taken back */
+  const enter = (small, h = null, kind = "do") => {
     const was = top(), is = here(), steps = between(was, is), at = Date.now(), said = {}; if (small ? !counts(steps) : !steps.length) return; const q = byPerson(was.people); if (was.people !== is.people) for (const [id, p] of byPerson(is.people)) { const o = q.get(id); if (o && !sameAnswer(o, p)) said[id] = [at, o.reply, o.how, o.on]; }
-    line.push({ page, nr, at, steps, was: knownOf(steps, knownIn(was)), said, is }); knows(page, nr++);
+    line.push({ page, nr, at, steps, was: knownOf(steps, knownIn(was)), said, did: small ? null : inWords(h, kind, steps), is }); knows(page, nr++);
   };
   const moved = () => { for (const s of line) s.is = undefined; if (line.length) last(line).is = here(); }; // the wedding under them is another one now. Only the last is known, and that is enough as a rule
   const sum = ({ day, people, money, room }) => digest({ day: omit(day, ["couple", "called", "host", "day", "today", "cur"]), people, money, room }); // the same as in src/server/wedding/tools/save.ts
   /* what a save says: which presses it is, and what is different with them. Not each step by itself, so what was done and taken back again bothers nobody. after: the ones that are on their way already */
   const save = (l, W, after = null) => {
     const is = last(l).is, steps = between(W, is), said = {}; for (const s of l) for (const [id, [at, ...was]] of Object.entries(s.said)) said[id] = [at, ...(said[id]?.slice(1) || was)]; // the newest counts, and only this browser knows how long ago it was
-    return { rev: R, day, steps: [[["mark"], [l[0].page, sum(is), { from: l[0].nr, nr: last(l).nr, ...(after && { after: [last(after).page, last(after).nr] }), was: knownOf(steps, knownIn(W)), said, now: Date.now() }]], ...steps] };
+    return { rev: R, day, steps: [[["mark"], [l[0].page, sum(is), { from: l[0].nr, nr: last(l).nr, ...(after && { after: [last(after).page, last(after).nr] }), was: knownOf(steps, knownIn(W)), said, did: left1(l.flatMap((s) => s.did || [])).slice(-SOME), now: Date.now() }]], ...steps] };
   };
   /* the next save: whatever one window has done, and in the order it was done */
   const batch = (W) => { const n = careful ? 1 : line.findIndex((s) => s.page !== line[0].page), l = line.splice(0, n < 0 ? line.length : n); last(l).is ||= on(W, l); return l; };
@@ -88,16 +106,17 @@ if (typeof DOOR !== "undefined" && DOOR) Core.net = (() => {
   /* a family has a link it didn't have, or another one: nothing to say about that, but it is there now */
   const linked = (links) => { const is = alike(links, Core.links); Core.links = links; if (!is) say(null); };
   /* W: the wedding as the server has it now. has: the last press of every window that is in it. was: how it would be with those and nothing else. So what is different there is theirs, and what is different here isn't saved yet */
-  const news = ({ W: N, rev, has: there, day: today, links }, quiet = false) => {
+  const news = ({ W: N, rev, has: there, day: today, links, did }, quiet = false) => {
     const l = line, inIt = (s) => there?.[s.page.slice(0, 13)] >= s.nr, n = l.findIndex((s) => !inIt(s)), some = l.filter(inIt); line = l.filter((s) => !inIt(s));
-    const was = !some.length ? B : (n < 0 || n === some.length) && last(some).is || on(B, some), own = between(was, here()), D = between(was, N), mine = Core.still.room.every, knew = knownIn(was); let is = { ...N, rev: Core.W.rev }; if (own.length) is = take(is, own, knew);
+    const was = !some.length ? B : (n < 0 || n === some.length) && last(some).is || on(B, some), own = between(was, here()), D = between(was, N), mine = Core.still.room.every, knew = knownIn(was), new1 = left1((did || []).filter((x) => x.rev > R)); let is = { ...N, rev: Core.W.rev }; if (own.length) is = take(is, own, knew);
     R = rev; day = today ?? day; B = { ...N }; if (links) quiet ? Core.links = links : linked(links); if (D.length && !quiet) { both = WHILE; tick.in(BOTH); }
-    try { if (D.length) Core.met(every(is, mine), D, quiet || over ? null : words, knew); } finally { for (const k of PARTS) for (const x of [Core.W, was]) if (B[k] !== x[k] && alike(B[k], x[k])) { B[k] = x[k]; break; } moved(); } // the same thing is the same object, so nobody has to look through it again
+    try { if (D.length) Core.met(every(is, mine), D, quiet || over ? null : (a, b) => words(a, b, new1), knew); } finally { for (const k of PARTS) for (const x of [Core.W, was]) if (B[k] !== x[k] && alike(B[k], x[k])) { B[k] = x[k]; break; } moved(); } // the same thing is the same object, so nobody has to look through it again
   };
-  /* A guest has answered: that is said, and the light comes on where they stand. Several at once are one sentence. What the other one of the two did is seen where it is, and not said */
-  const words = (was, is) => {
-    const old = new Map(was.people.households.map((h) => [h.id, h])), l = is.people.households.filter((h) => old.has(h.id) && h.came.length > old.get(h.id).came.length); if (!l.length) return {};
-    const h = l.at(-1), t = l.length > 1 && folk(was, is) || G.cameIn(old.get(h.id), h); return { part: "guests", op: "send", a: [h.id, {}], text: t, ...(l.length === 1 && far(t, () => G.cameIn(old.get(h.id), h))) };
+  /* A guest has answered, or the other one of the two has done something: that is said, and the light comes on where it was. Several answers at once are one sentence, and of several things they did it is the last one */
+  const words = (was, is, did) => {
+    const d = did.at(-1), n = did.length - 1, more = n > 0 && `${n} more ${n > 1 ? "changes" : "change"}`, t0 = d && byThem(d.name, d.text), by = d && (!more ? t0 : /[^.]\.$/.test(t0) ? `${t0.slice(0, -1)}, and ${more}.` : `${t0} And ${more}.`);
+    const old = new Map(was.people.households.map((h) => [h.id, h])), l = is.people.households.filter((h) => old.has(h.id) && h.came.length > old.get(h.id).came.length); if (!l.length) return d ? { part: d.part, op: "theirs", a: [d.at], text: by } : {};
+    const h = l.at(-1), t = l.length > 1 && folk(was, is) || G.cameIn(old.get(h.id), h), both = (t) => (by ? `${t} ${by}` : t), wider = l.length === 1 && far(t, () => G.cameIn(old.get(h.id), h)).far; return { part: "guests", op: "send", a: [h.id, {}], text: both(t), ...(wider && { far: both(wider) }) };
   };
   const look = () => {
     if (!B || over || any()) return; /* what isn't saved yet goes first, and its answer says what is new */ if (pulling > 0) { pulling--; return; } /* one at a time, and one that never comes back is forgotten */ const at = R; pulling = 3;
@@ -136,8 +155,8 @@ if (typeof DOOR !== "undefined" && DOOR) Core.net = (() => {
     get over() { return !!over || gone; },
     may: () => { if (!may && !asked) { asked = true; only.in(0); } return may; }, // it is said once
     /* something is different here, and is written down next. small: it was no press */
-    changed: (small) => {
-      if (!B || !may) return; enter(small); keep.off(); if (!any()) return; if (!small && !late.on && !Core.late) late.in(LATE); if (leaving) return send();
+    changed: (small, h, kind) => {
+      if (!B || !may) return; enter(small, h, kind); keep.off(); if (!any()) return; if (!small && !late.on && !Core.late) late.in(LATE); if (leaving) return send();
       if (sent) { if (!asking && !small) ask(); } else if (!small) { soon.in(SOON); if (!latest.on) latest.in(LATEST); } else if (!soon.on) soon.in(LATER);
     },
     text: (W) => `{"base":{${PARTS.filter((k) => B[k] !== W[k]).map((k) => `"${k}":${text(B[k])}`).join()}},${JSON.stringify({ at: DOOR.at, project: DOOR.project, rev: R, day, has: Object.fromEntries(has), out: unsaved().map((s) => omit(s, ["is"])) }).slice(1)}`,
@@ -154,7 +173,7 @@ if (typeof DOOR !== "undefined" && DOOR) Core.net = (() => {
     },
     /* the page opens. kept: this browser had it already, and maybe something in it that isn't saved */
     start: (kept) => {
-      const first = DOOR.first, { W: N, rev } = first; Core.links = first.links; tick.in(0); /* a page they go back to is as old as it was then */ if (!kept) { B = pick(Core.W, PARTS); R = rev; day = first.day; return; }
+      const first = DOOR.first, { W: N, rev } = first; Core.links = first.links; Core.me = first.me ?? null; tick.in(0); /* a page they go back to is as old as it was then */ if (!kept) { B = pick(Core.W, PARTS); R = rev; day = first.day; return; }
       if (!may) { if (any()) { aside(); lost.in(0); } line = []; Core.drop(); B = pick(here(), PARTS); news(first, true); keep.in(LATEST); return; }
       enter(true); if (rev < R) old = true; else { news(first, true); keep.in(LATEST); } if (any()) wait.in(0);
     },

@@ -161,7 +161,7 @@ addEventListener("keydown", (e) => {
 });
 let sizeT = 0; addEventListener("resize", () => { cancelAnimationFrame(sizeT); sizeT = requestAnimationFrame(() => { land(); draw({ plain: true }); }); });
 /* away: another wedding, picked in Guests or in Seating. Without words of its own, what stands beside Undo is the last thing they did, wherever that was. An answer from a phone is said, and has no Undo */
-Store.on((S, why) => { if (!drawn) return; if (why.away) return anew(); if (why.kind !== "other") return; const h = NEXT.heard(why); if (h) say(h.last ? h.line[0].text || Store.said : h.line.map((x) => x.text).join(" "), h.last, false, h.line); else say(why.text || null, why.op !== "send"); draw(); Move.here?.(NEXT.missed()); });
+Store.on((S, why) => { if (!drawn) return; if (why.away) return anew(); if (why.kind !== "other") return; const h = NEXT.heard(why); if (h) say(h.last ? h.line[0].text || Store.said : h.line.map((x) => x.text).join(" "), h.last, false, h.line); else say(why.text || null, why.op !== "send"); draw(); Move.here?.("from" in why ? why.touched : NEXT.missed()); }); // from: they were here when it was done elsewhere
 /* a field, by its data-k: put words in it even while they are typing there, or put the cursor in it, with everything selected when all is true */
 const field = (k) => $(`[data-k="${CSS.escape(k)}"]`), fill = (k, v = "") => { const f = field(k); if (!f) return; f.value = v; if (f === document.activeElement) untyped(f); }, focusOn = (k, all) => { if (leaving) return; const f = field(k); f?.focus({ preventScroll: true }); if (all) f?.select?.(); };
 /* a wedding from its beginning, and the page with it: nothing open, nothing looked for or half typed, everything at the top */

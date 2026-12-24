@@ -61,8 +61,8 @@ const door = (part, T, make, sees) => {
   /* What was done elsewhere is told as "other", or as "load" with away when it is another wedding. Its words come along only when it is something they can see here. also and touched: what followed from it here (followed.js).
      Asleep it is told once, when they come back: where the last thing was done can be read then (canUndo, said). An answer from a phone is told as well, because nobody here has seen it */
   Core.on((why) => {
-    const other = why.load ? { kind: "load", text: null, away: true } : { kind: "other", text: null }, mine = why.part === part && why.kind !== "other", new1 = news(), sent = why.kind === "other" && why.op === "send" && new1 && { op: "send", a: why.a, text: said(why, part) }, is = Core.W;
-    if (T.document.hidden) { waits = why.load ? other : { ...(waits || other), ...sent }; return; }
+    const other = why.load ? { kind: "load", text: null, away: true } : { kind: "other", text: null }, mine = why.part === part && why.kind !== "other", new1 = news(), sent = why.kind === "other" && (why.op === "send" ? new1 : why.op === "theirs") && { op: why.op, a: why.a, text: said(why, part) }, is = Core.W; // theirs: the other one of the two did it, in the app. It is said in whichever part is up
+    if (T.document.hidden) { waits = why.load ? other : { ...(waits || other), ...(why.op === "send" && sent) }; return; }
     tell(when(mine ? { kind: why.kind, op: why.op, a: why.a, text: why.text } : why.load ? other : { ...other, ...(sent || { text: new1 ? said(why, part) : null }), from: why.part }, () => came(why, is, part)));
   });
   const wake = () => { if (T.document.hidden) return; const first = up !== part && !parts[part].missed; turn(); if (first && phoned && !waits) waits = { kind: "other", op: "send", a: phoned.why.a, text: said(phoned.why, part) }; /* somebody answered on a phone before this part was ever opened */ if (!waits) return; const w = waits; waits = null; tell(w); };

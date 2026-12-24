@@ -5,13 +5,14 @@ import { opLog } from "@/server/operational-log";
 import { GuestListError } from "@/server/wedding/guests";
 import { provenWrite, type WeddingWriteFailure } from "@/server/wedding/write-guard";
 import { parseProjectId } from "@/lib/projects/project-ref";
-import type { PullResult, SaveResult, ToolsFirst, ToolsHas } from "@/lib/wedding/tools/door";
+import type { PullResult, SaveResult, ToolsDid, ToolsFirst, ToolsHas } from "@/lib/wedding/tools/door";
 import { docOf, type Wedding } from "@/lib/wedding/tools/wedding";
 import { faults, remembered, stepsOf, strangers, type Sent } from "./check";
 import { firstLinks, keptLinks, linksWanted, withLinks } from "./links";
 import { toRows, toWedding, type WeddingRows } from "./rows";
 import { alike, asTyped, digest, mended, onto, paidUp, settle, stepped, wrong } from "./rules";
 import { lastSaves, newestAnswers, pageSays, type PageSays } from "./says";
+import { doneBy, placeOf, toldTo } from "./told";
 import { isAway, projectSum, readLatest, readStored, readStoredWith, sameRows, writeHouseholdsWith, writeStoredWith, type Stored, type ToolsDatabase } from "./stored";
 
 /**
@@ -96,7 +97,7 @@ const linksOf = (rows: WeddingRows["households"]): Record<string, string> =>
 
 const hasOf = (rows: WeddingRows): ToolsHas => lastSaves(rows.settings?.recentSaves).all();
 
-type Kept = Readonly<{ rev: number; W?: Wedding; has?: ToolsHas; day?: string; links?: Record<string, string> }>;
+type Kept = Readonly<{ rev: number; W?: Wedding; has?: ToolsHas; did?: ToolsDid[]; day?: string; links?: Record<string, string> }>;
 /** The presses up to this one were here already, and the others have to come by themselves. */
 type Part = Readonly<{ part: number }>;
 
@@ -105,7 +106,7 @@ async function keep(tx: Parameters<typeof writeStoredWith>[0], stored: Stored, a
   const today = projectSum(stored.context);
   const saves = lastSaves(stored.rows.settings?.recentSaves);
   const everything = (N: Wedding, rows: WeddingRows): Omit<Kept, "rev"> =>
-    ({ W: N, has: { ...saves.all(), ...(sent.mark !== null && { [sent.mark.slice(0, 13)]: Math.max(says.nr, saves.of(sent.mark)?.nr ?? 0) }) }, day: today, links: linksOf(rows.households) });
+    ({ W: N, has: { ...saves.all(), ...(sent.mark !== null && { [sent.mark.slice(0, 13)]: Math.max(says.nr, saves.of(sent.mark)?.nr ?? 0) }) }, did: toldTo(actor, rev, stored.done, stored.context), day: today, links: linksOf(rows.households) });
   const turned = typeof day === "string" && day !== today;
   const had = sent.mark === null ? null : saves.of(sent.mark);
   if (had && had.nr >= says.nr) {
@@ -132,7 +133,7 @@ async function keep(tx: Parameters<typeof writeStoredWith>[0], stored: Stored, a
   const back = toWedding(rows, stored.context);
   const sum = sumOf(back);
   if (sum !== sumOf(N)) opLog("error", "wedding_tools", "The rows say something else than what was saved", {});
-  const is = await writeStoredWith(tx, stored, rows, actor, { now, recentSaves: sent.mark === null ? undefined : saves.with(sent.mark, says.nr, stored.rev + 1) });
+  const is = await writeStoredWith(tx, stored, rows, actor, { now, recentSaves: sent.mark === null ? undefined : saves.with(sent.mark, says.nr, stored.rev + 1), done: doneBy(actor, stored.rev + 1, now, says.did) });
   if (!other(sum)) return { rev: is, ...(Object.keys(links).length && { links }) };
   if (!merged && !turned) opLog("warn", "wedding_tools", "A page had another wedding than its rows", {});
   const all = everything(back, rows);
@@ -159,8 +160,8 @@ export async function saveWith(database: Pick<ToolsDatabase, "transaction">, act
   });
   if (!done.ok) return { ok: false, why: WHY[done.reason], message: done.reason === "not-found" ? LOOK : done.reason === "unavailable" ? AWAY : done.message };
   if ("part" in done.value) return { ok: false, why: "part", nr: done.value.part };
-  const { rev: is, W, has, day: today, links } = done.value;
-  return { ok: true, rev: is, ...(W && { W: docOf(W), has, day: today }), ...(links && { links }) };
+  const { rev: is, W, has, did, day: today, links } = done.value;
+  return { ok: true, rev: is, ...(W && { W: docOf(W), has, day: today, ...(did?.length && { did }) }), ...(links && { links }) };
 }
 
 /** What is newer than `rev`, or null. Also null for somebody who may not see it: a page that is open learns that from its next save. */
@@ -171,7 +172,8 @@ export async function pullWith(database: Pick<ToolsDatabase, "select" | "batch">
   if (!grant.ok || !at || (at.rev === rev && (typeof day !== "string" || day === at.day))) return null;
   const stored = await readStored(database, id, actor, now);
   if (!stored?.isWedding) return null;
-  return { W: docOf(toWedding(stored.rows, stored.context)), rev: stored.rev, has: hasOf(stored.rows), day: projectSum(stored.context), ...(grant.capabilities.createOrEditTasks && { links: linksOf(stored.rows.households) }) };
+  const did = toldTo(actor, rev as number, stored.done, stored.context);
+  return { W: docOf(toWedding(stored.rows, stored.context)), rev: stored.rev, has: hasOf(stored.rows), ...(did.length && { did }), day: projectSum(stored.context), ...(grant.capabilities.createOrEditTasks && { links: linksOf(stored.rows.households) }) };
 }
 
 /** The wedding a page opens with, or null when this person may not see it or it is no wedding. */
@@ -194,7 +196,7 @@ export async function openWith(database: Pick<ToolsDatabase, "select" | "batch" 
     if (made.ok && made.value) ({ stored, links } = made.value);
   }
   return {
-    W: docOf(toWedding(stored.rows, stored.context)), rev: stored.rev, has: hasOf(stored.rows), day: projectSum(stored.context), name: stored.name ?? "", can: { edit },
+    W: docOf(toWedding(stored.rows, stored.context)), rev: stored.rev, has: hasOf(stored.rows), day: projectSum(stored.context), name: stored.name ?? "", me: placeOf(stored.context, actor), can: { edit },
     links: edit ? { ...linksOf(stored.rows.households), ...links } : {},
   };
 }

@@ -28,12 +28,14 @@ const known = new Map(), line = (part) => {
   if (!h.load) { const was = Core.before, is = Core.still; const f = followed(was, is, part, { by: h.part }); l = [{ text: null, to: h.part === part ? null : goal(h, was, is) }, ...behind(f.also, part, was, is), ...(f.cost ? [{ text: f.cost, to: firstOf("money", followed(was, is, "money").touched) }] : [])]; }
   known.set(part, { h, W, l }); return l;
 };
+let theirs = null; Core.on((why) => { if (why.op === "theirs") theirs = { was: why.before, is: Core.W }; }); // what the other one of the two did last (net.js)
 let phoned = null; Core.on((why) => { if (why.op === "send" && why.kind === "other") phoned = { why, was: why.before, is: Core.W, step: lastOf(false) }; }); // the last answer from a phone, the wedding before and after it, and what they had done last by then
 const heard = (part, why) => {
   if (why.kind === "load") return null; // another wedding: every tool says that by itself, and what was missed before it is over
   const guest = (a) => (part === "guests" ? null : firstOf("guests", [a[0]])), h = lastOf(false), byPhone = (also) => ({ last: false, line: [{ text: JUST + why.text, to: guest(why.a) }, ...behind(also, part, phoned.was, phoned.is)] });
   if ("from" in why) { // it happened while they were looking: an answer from a phone, or another window
-    if (!why.text) return null; if (why.op !== "send") { const [did, ...rest] = line(part); return { last: true, line: [{ text: why.text, to: did?.to || null }, ...rest] }; }
+    if (!why.text) return null; if (why.op === "theirs") return { last: false, line: [{ text: why.text, to: why.from === part ? null : firstOf(why.from, why.a) }, ...behind(why.also, part, theirs.was, theirs.is)] };
+    if (why.op !== "send") { const [did, ...rest] = line(part); return { last: true, line: [{ text: why.text, to: did?.to || null }, ...rest] }; }
     return byPhone(why.also);
   }
   const s = since(part); if (!s && why.op === "send" && why.text && phoned) return phoned.step === h ? byPhone(followed(phoned.was, phoned.is, part).also) : { last: true, line: line(part) }; // the first time they are here nothing was missed, but somebody has answered, or did and they have done something since
@@ -43,7 +45,7 @@ const heard = (part, why) => {
     const x = l[0], sent = x.op === "send" && x.kind === "other", t = said(x, part); if (t) return { last: false, line: [{ text: (sent ? JUST : AGAIN[x.kind] || "") + t.replace(/[^.?!)]$/, "$&."), ...struck(x.kind, t.replace(/[^.?!)]$/, "$&.")), to: sent ? guest(x.a) : x.step && !x.step.load && x.step.part !== part ? goal(x.step, x.before, x.after) : null }, ...behind(came(x, x.after, part).also, part, x.before, x.after)] };
   }
   if (w.kind === "do" && w.step === h) return { last: true, line: line(part) }; if (!s.text) return null; const sent = w.op === "send" && w.kind === "other";
-  return { last: false, line: [{ text: (sent ? JUST : "") + s.text, ...struck(w.kind, s.text), to: sent ? guest(w.a) : null }, ...behind(s.also, part, w.before, w.after)] };
+  return { last: false, line: [{ text: (sent ? JUST : "") + s.text, ...struck(w.kind, s.text), to: sent ? guest(w.a) : w.op === "theirs" && w.part !== part ? firstOf(w.part, w.a) : null }, ...behind(s.also, part, w.before, w.after)] };
 };
 const beyond = (part, words, had) => { const q = G.fold(words), same = (t) => G.fold(t) === q; return seek(part, words).map((x) => { const [, name, tail] = /^(.*) ((?:is|are) in \w+)$/s.exec(x.text); return { ...x, name, tail: x.so ? `${tail}, ${x.so}` : tail, where: TITLE[x.part] }; }).filter((x) => same(x.name.replace(/^The /, "")) || !had && (q.length > 2 || x.name.split(/\s+/).some(same))); };
 const sits = (id) => {
