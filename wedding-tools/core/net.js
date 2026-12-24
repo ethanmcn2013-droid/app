@@ -62,6 +62,8 @@ if (typeof DOOR !== "undefined" && DOOR) Core.net = (() => {
     const whose = h.op === "editHousehold" && Core.still.people.households.find((x) => x.id === h.a?.[0])?.name; if (whose) t = t.replace(/^(You (?:wrote down|took out)) their (number|email|address|group)\.$/, (_, a, b) => `${a} the ${b} for ${whose}.`).replace(/^(You (?:wrote down|took out)) your note\.$/, (_, a) => `${a} the note about ${whose}.`);
     return { part: h.part, text: kind === "undo" ? backed(cut(t)) : cut(t), at: whereIn(h.part, steps) };
   };
+  /* the last few of them. n: the first one stands for so many, so that whoever is told how many more there were hears the true number */
+  const some = (l) => { const o = left1(l), n = o.length - SOME; return n > 0 ? [{ ...o[n], n: n + 1 }, ...o.slice(n + 1)] : o; };
   /* what was done and taken back again is nothing to tell */
   const left1 = (l) => l.reduce((o, x) => { const i = o.findLastIndex((y) => y.part === x.part && y.name === x.name && backed(y.text) === x.text); return i < 0 ? [...o, x] : o.filter((_, j) => j !== i); }, []);
   /* the same with a name: "Finn: Fiona can't come.", "Finn paid for Photography." Without one it says what was done, and not that it was them */
@@ -77,7 +79,7 @@ if (typeof DOOR !== "undefined" && DOOR) Core.net = (() => {
   /* what a save says: which presses it is, and what is different with them. Not each step by itself, so what was done and taken back again bothers nobody. after: the ones that are on their way already */
   const save = (l, W, after = null) => {
     const is = last(l).is, steps = between(W, is), said = {}; for (const s of l) for (const [id, [at, ...was]] of Object.entries(s.said)) said[id] = [at, ...(said[id]?.slice(1) || was)]; // the newest counts, and only this browser knows how long ago it was
-    return { rev: R, day, steps: [[["mark"], [l[0].page, sum(is), { from: l[0].nr, nr: last(l).nr, ...(after && { after: [last(after).page, last(after).nr] }), was: knownOf(steps, knownIn(W)), said, did: left1(l.flatMap((s) => s.did || [])).slice(-SOME), now: Date.now() }]], ...steps] };
+    return { rev: R, day, steps: [[["mark"], [l[0].page, sum(is), { from: l[0].nr, nr: last(l).nr, ...(after && { after: [last(after).page, last(after).nr] }), was: knownOf(steps, knownIn(W)), said, did: some(l.flatMap((s) => s.did || [])), now: Date.now() }]], ...steps] };
   };
   /* the next save: whatever one window has done, and in the order it was done */
   const batch = (W) => { const n = careful ? 1 : line.findIndex((s) => s.page !== line[0].page), l = line.splice(0, n < 0 ? line.length : n); last(l).is ||= on(W, l); return l; };
@@ -114,7 +116,7 @@ if (typeof DOOR !== "undefined" && DOOR) Core.net = (() => {
   };
   /* A guest has answered, or the other one of the two has done something: that is said, and the light comes on where it was. Several answers at once are one sentence, and of several things they did it is the last one */
   const words = (was, is, did) => {
-    const d = did.at(-1), n = did.length - 1, more = n > 0 && `${n} more ${n > 1 ? "changes" : "change"}`, t0 = d && byThem(d.name, d.text), by = d && (!more ? t0 : /[^.]\.$/.test(t0) ? `${t0.slice(0, -1)}, and ${more}.` : `${t0} And ${more}.`);
+    const d = did.at(-1), n = did.reduce((n, x) => n + (x.n || 1), -1), more = n > 0 && `${n} more ${n > 1 ? "changes" : "change"}`, t0 = d && byThem(d.name, d.text), by = d && (!more ? t0 : /[^.]\.$/.test(t0) ? `${t0.slice(0, -1)}, and ${more}.` : `${t0} And ${more}.`);
     const old = new Map(was.people.households.map((h) => [h.id, h])), l = is.people.households.filter((h) => old.has(h.id) && h.came.length > old.get(h.id).came.length); if (!l.length) return d ? { part: d.part, op: "theirs", a: [d.at], text: by } : {};
     const h = l.at(-1), t = l.length > 1 && folk(was, is) || G.cameIn(old.get(h.id), h), both = (t) => (by ? `${t} ${by}` : t), wider = l.length === 1 && far(t, () => G.cameIn(old.get(h.id), h)).far; return { part: "guests", op: "send", a: [h.id, {}], text: both(t), ...(wider && { far: both(wider) }) };
   };

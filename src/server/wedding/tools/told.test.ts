@@ -79,6 +79,14 @@ test("several presses in one save are the last of them, and how many more", asyn
   money(finn, "price", cost(finn, cakes), 111_100); finn.G.Store.undo();
   await w.run(6000);
   assert.equal(lines(mara).length, 2);
+  // A whole train ride: only the last five sentences go along, and the number is still the true one.
+  w.offline = true;
+  for (const h of finn.CORE.core.W.people.households.slice(0, 12)) { net.write(finn, h.id, `on the train, ${h.name}`); await w.run(3000); }
+  w.offline = false;
+  await w.run(8000);
+  // The first one had gone out by itself, so she may hear of it by itself.
+  const ride = lines(mara).slice(2);
+  assert.equal(ride.reduce((n, t) => n + 1 + Number(/, and (\d+) more changes?\.$/.exec(t)?.[1] ?? 0), 0), 12, ride.join(" | "));
 });
 
 test("a sentence with markup in it is only text, and signs that nobody sees are gone", async () => {
