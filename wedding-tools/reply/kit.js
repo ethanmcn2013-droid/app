@@ -3,7 +3,7 @@
    somebody else in the family can come in between. And a second press in the same place was meant for what stood there before */
 if (!CAN_GLIDE) { Move.calm = { matches: true }; setAnim(); } // an old phone: everything is simply there
 let drawn = false, painting = false; const AFTER = []; // f() after every drawing
-const paint = () => { painting = true; try { morph($("#root"), guestEl(Store.S)); } finally { painting = false; } AFTER.forEach((f) => f()); };
+const paint = () => { painting = true; try { morph($("#root"), bookish(guestEl(Store.S))); } finally { painting = false; } AFTER.forEach((f) => f()); };
 const draw = (o = {}) => { if (!drawn || o.plain || still()) paint(); else carry(paint); drawn = true; };
 const field = (k) => $(`[data-k="${k}"]`), focusOn = (k) => { const f = field(k); if (!f) return; f.focus({ preventScroll: true }); try { f.setSelectionRange(1e6, 1e6); } catch { /* not a field with letters */ } };
 
