@@ -44,6 +44,7 @@ import {
   organisations,
 } from "./db/schema";
 import * as schema from "./db/schema";
+import { readableWeddings } from "./wedding/tools/readable";
 import type {
   ProjectDriveOperationKind,
   ProjectDriveOperationStatus,
@@ -296,6 +297,9 @@ export async function exportAccountData(database: ExportDb, clerkId: string) {
       ] as const).map(async ([key, table]) => [key, await database.select().from(table).where(inArray(table.workspaceId, slugs))] as const)))
     : {};
 
+  // The same weddings as the tools show them. They keep much of it in one column of each row, and nobody can read that.
+  const weddings = await readableWeddings(database, slugs, userId);
+
   // What a venue holds because of this person: what their weddings sent it, and
   // their own place on a venue's team. The venue's notes about them are its record.
   const venueShares = slugs.length ? await database.select({
@@ -498,6 +502,7 @@ export async function exportAccountData(database: ExportDb, clerkId: string) {
       weddingHouseholds: ownedWeddingHouseholds,
       weddingGuests: ownedWeddingGuests,
       ...ownedWeddingTools,
+      weddings,
       venueShares,
       venueTeams,
       googleDriveActivity: ownedGoogleDriveActivityRows.map((activity) =>
