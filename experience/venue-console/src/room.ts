@@ -1,0 +1,127 @@
+/**
+ * Rooms and layouts, in metres. Pure. A published layout becomes the couple's
+ * Seating plan: each table maps to a `SavedTable` (src/lib/wedding/seating.ts),
+ * with x and y as a share of the room. Rotation, the room's outline and the
+ * fixed items are what Seating would have to learn.
+ */
+export type Shape = "round" | "long" | "top";
+export type Table = { id: string; shape: Shape; seats: number; x: number; y: number; rot: number; name?: string };
+export type ItemKind = "dance" | "band" | "bar" | "cake";
+export type Item = { id: string; kind: ItemKind; x: number; y: number; w: number; h: number };
+export type Fixture = { kind: "door" | "window" | "pillar" | "fire"; x: number; y: number; w: number; wall?: "n" | "s" | "e" | "w" };
+export type Room = { id: string; name: string; w: number; h: number; fixtures: Fixture[] };
+export type Plan = { tables: Table[]; items: Item[] };
+export type Style = "rounds" | "longs" | "mixed";
+
+export const ITEM_LABEL: Record<ItemKind, string> = { dance: "Dance floor", band: "Band", bar: "Bar", cake: "Cake" };
+export const GAP = 1.45;
+const SEAT = 0.62;
+
+export const uid = () => Math.random().toString(36).slice(2, 9);
+
+export function size(t: Pick<Table, "shape" | "seats">): { w: number; h: number } {
+  if (t.shape === "round") { const d = t.seats <= 6 ? 1.35 : t.seats <= 8 ? 1.5 : t.seats <= 10 ? 1.8 : 2; return { w: d, h: d }; }
+  if (t.shape === "top") return { w: Math.max(1.8, t.seats * 0.66), h: 0.8 };
+  return { w: Math.max(1.4, Math.ceil(t.seats / 2) * SEAT), h: 0.9 };
+}
+
+/** Chairs from the table's centre, before it is turned. */
+export function chairs(t: Table): { x: number; y: number }[] {
+  const s = size(t);
+  if (t.shape === "round") {
+    const r = s.w / 2 + 0.27;
+    return Array.from({ length: t.seats }, (_, i) => { const a = (i / t.seats) * Math.PI * 2 - Math.PI / 2; return { x: Math.cos(a) * r, y: Math.sin(a) * r }; });
+  }
+  const line = (n: number, y: number) => Array.from({ length: n }, (_, i) => ({ x: -s.w / 2 + (s.w / n) * (i + 0.5), y }));
+  if (t.shape === "top") return line(t.seats, -s.h / 2 - 0.27);
+  const a = Math.ceil(t.seats / 2);
+  return [...line(a, -s.h / 2 - 0.27), ...line(t.seats - a, s.h / 2 + 0.27)];
+}
+
+type Box = { x: number; y: number; w: number; h: number; rot: number; r?: number };
+export const boxOf = (t: Table): Box => { const s = size(t); return { x: t.x, y: t.y, ...s, rot: t.rot, r: t.shape === "round" ? s.w / 2 : undefined }; };
+const pointToBox = (px: number, py: number, b: Box) => {
+  const a = (-b.rot * Math.PI) / 180, dx = px - b.x, dy = py - b.y;
+  const lx = Math.abs(dx * Math.cos(a) - dy * Math.sin(a)) - b.w / 2, ly = Math.abs(dx * Math.sin(a) + dy * Math.cos(a)) - b.h / 2;
+  return Math.hypot(Math.max(lx, 0), Math.max(ly, 0)) + Math.min(Math.max(lx, ly), 0);
+};
+const edge = (b: Box) => {
+  const a = (b.rot * Math.PI) / 180, pts: [number, number][] = [];
+  for (let i = 0; i <= 8; i++) { const k = i / 8 - 0.5; pts.push([k * b.w, -b.h / 2], [k * b.w, b.h / 2], [-b.w / 2, k * b.h], [b.w / 2, k * b.h]); }
+  return pts.map(([x, y]) => [b.x + x * Math.cos(a) - y * Math.sin(a), b.y + x * Math.sin(a) + y * Math.cos(a)] as const);
+};
+/** Clear floor between two tables' edges. Below zero when they overlap. */
+export function gap(a: Box, b: Box): number {
+  if (a.r && b.r) return Math.hypot(a.x - b.x, a.y - b.y) - a.r - b.r;
+  if (a.r) return pointToBox(a.x, a.y, b) - a.r;
+  if (b.r) return pointToBox(b.x, b.y, a) - b.r;
+  return Math.min(...edge(a).map(([x, y]) => pointToBox(x, y, b)), ...edge(b).map(([x, y]) => pointToBox(x, y, a)));
+}
+
+/** The floor a door needs kept clear, so nobody is seated in the way in. */
+export const doorways = (room: Room): Box[] => room.fixtures.filter((f) => f.kind === "door").map((f) => { const d = 1.5, side = f.wall === "e" || f.wall === "w"; return { x: f.wall === "e" ? f.x - d / 2 : f.wall === "w" ? f.x + d / 2 : f.x, y: f.wall === "s" ? f.y - d / 2 : f.wall === "n" ? f.y + d / 2 : f.y, w: side ? d : f.w, h: side ? f.w : d, rot: 0 }; });
+
+export type Tight = { a: string; b: string; metres: number; from: [number, number]; to: [number, number]; door?: boolean };
+export function tightSpots(plan: Plan, room: Room): Tight[] {
+  const out: Tight[] = [];
+  for (const t of plan.tables) for (const d of doorways(room)) { const g = gap(boxOf(t), d); if (g < 0.5) out.push({ a: t.id, b: "door", metres: Math.max(0, g), from: [t.x, t.y], to: [d.x, d.y], door: true }); }
+  const all = [...plan.tables.map((t) => ({ id: t.id, box: boxOf(t) })), ...plan.items.map((i) => ({ id: i.id, box: { x: i.x, y: i.y, w: i.w, h: i.h, rot: 0 } as Box }))];
+  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+    const item = i >= plan.tables.length || j >= plan.tables.length;
+    if (i >= plan.tables.length && j >= plan.tables.length) continue;
+    const g = gap(all[i]!.box, all[j]!.box);
+    if (g < (item ? 0.55 : GAP)) out.push({ a: all[i]!.id, b: all[j]!.id, metres: Math.max(0, g), from: [all[i]!.box.x, all[i]!.box.y], to: [all[j]!.box.x, all[j]!.box.y] });
+  }
+  return out;
+}
+
+export const seatsIn = (plan: Plan) => plan.tables.reduce((n, t) => n + t.seats, 0);
+
+/** Numbers run from the top table, then along each row. Names replace numbers. */
+export function numbered(tables: readonly Table[]): Map<string, number> {
+  const order = [...tables].sort((a, b) => Number(b.shape === "top") - Number(a.shape === "top") || Math.round(a.y / 1.6) - Math.round(b.y / 1.6) || a.x - b.x);
+  return new Map(order.map((t, i) => [t.id, i + 1]));
+}
+
+/** Lay the room out for a number of guests, evenly about its middle. Items stay where they are. */
+export function arrange(room: Room, items: Item[], style: Style, guests: number): Table[] {
+  const cx = room.w / 2;
+  const topSeats = room.w > 20 ? 10 : 8;
+  const top: Table = { id: "top", shape: "top", seats: topSeats, x: cx, y: 1.75, rot: 0, name: "Top table" };
+  const blocked = [boxOf(top), ...items.map((i) => ({ x: i.x, y: i.y, w: i.w, h: i.h, rot: 0 }) as Box), ...room.fixtures.filter((f) => f.kind === "pillar").map((f) => ({ x: f.x, y: f.y, w: f.w, h: f.w, rot: 0 }) as Box)];
+  const doors = doorways(room);
+  const place = (proto: Omit<Table, "id" | "x" | "y">, xs: number[], ys: number[]) =>
+    ys.flatMap((y) => xs.map((x): Table => ({ ...proto, id: uid(), x, y }))).filter((t) => blocked.every((b, i) => gap(boxOf(t), b) >= (i === 0 ? GAP + 0.01 : 0.65)) && doors.every((d) => gap(boxOf(t), d) >= 0.5));
+  const spread = (step: number, half: number) => { const n = Math.floor((room.w / 2 - half - 0.75) / step); return Array.from({ length: n * 2 + 1 }, (_, i) => cx + (i - n) * step); };
+  const rounds = () => {
+    const d = 1.8, step = d + 1.5, ys: number[] = [];
+    for (let y = room.h - 0.75 - d / 2; y > 2.4; y -= step) ys.push(y);
+    return place({ shape: "round", seats: 10, rot: 0 }, spread(step, d / 2), ys);
+  };
+  const longs = () => {
+    const seats = room.h > 11 ? 16 : 12, len = size({ shape: "long", seats }).w, ys: number[] = [];
+    for (let y = room.h - 1 - len / 2; y - len / 2 > 1.4; y -= len + 1.6) ys.push(y);
+    return place({ shape: "long", seats, rot: 90 }, spread(2.9, 0.45), ys);
+  };
+  let pool: Table[];
+  if (style === "rounds") pool = rounds();
+  else if (style === "longs") pool = longs();
+  else { const l = longs().filter((t) => t.y > room.h / 2 && Math.abs(t.x - cx) < 6.2); pool = [...l, ...rounds().filter((r) => l.every((t) => gap(boxOf(t), boxOf(r)) >= GAP))]; }
+  // Fill in mirrored pairs, nearest the middle first, so the room always looks set and never half set.
+  // A table whose twin is blocked goes in last.
+  const twinOf = (l: Table) => pool.find((t) => t !== l && Math.abs(t.x + l.x - 2 * cx) < 0.01 && Math.abs(t.y - l.y) < 0.01 && t.shape === l.shape);
+  const score = (t: Table) => (Math.abs(t.x - cx) > 0.01 && !twinOf(t) ? 100 : 0) + Math.hypot(t.x - cx, (t.y - room.h * 0.56) * 1.15);
+  const left = pool.filter((t) => t.x < cx - 0.01 || (t.x > cx + 0.01 && !twinOf(t))).sort((a, b) => score(a) - score(b));
+  const mid = pool.filter((t) => Math.abs(t.x - cx) <= 0.01).sort((a, b) => score(a) - score(b));
+  const chosen: Table[] = []; let seats = topSeats;
+  const add = (t: Table) => { chosen.push(t); seats += t.seats; };
+  while (seats < guests && (left.length || mid.length)) {
+    const l = left[0], m = mid[0];
+    if (m && (!l || score(m) <= score(l) || guests - seats <= m.seats)) add(mid.shift()!);
+    else if (l) { left.shift(); add(l); const twin = twinOf(l); if (twin) add(twin); }
+  }
+  const all = [top, ...chosen]; const ns = numbered(all);
+  // Stable ids by number, so one arrangement can travel into the next.
+  return all.map((t) => (t.id === "top" ? t : { ...t, id: `t${ns.get(t.id)}` }));
+}
+export const mostGuests = (room: Room, items: Item[], style: Style) => seatsIn({ tables: arrange(room, items, style, 9999), items: [] });
