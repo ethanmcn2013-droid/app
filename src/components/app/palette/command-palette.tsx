@@ -20,6 +20,7 @@ import { useTasksState } from "@/lib/tasks/tasks-context";
 import { useTaskPanel } from "@/lib/tasks/use-task-panel";
 import { AvatarStack } from "@/components/showcase/avatar";
 import { useWeddingUrl } from "@/components/app/use-wedding-url";
+import { openPage } from "@/components/app/wedding/tools/shown-page";
 import { useHubPages } from "@/components/shell/hub-pages";
 import {
   ANALYTICS_APP_PATH,
@@ -356,7 +357,7 @@ function Palette({
   const jump = useCallback(
     (place: SuiteJump) => {
       onDismiss();
-      router.push(place.href);
+      openPage(router, place.href);
     },
     [onDismiss, router],
   );

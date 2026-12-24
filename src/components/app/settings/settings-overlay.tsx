@@ -97,7 +97,10 @@ export function SettingsOverlay({ children }: { children: ReactNode }) {
     const settingsLink = activeLink && opensSettings(activeLink)
       ? activeLink
       : [...document.querySelectorAll<HTMLAnchorElement>("a[href]")].find(opensSettings) ?? null;
-    previousFocusRef.current = settingsLink ?? activeElement;
+    // The wedding tools have a page of their own inside, and know what in it had
+    // the keyboard.
+    const inTools = activeElement?.hasAttribute("data-wedding-tools");
+    previousFocusRef.current = inTools ? activeElement : settingsLink ?? activeElement;
 
     // Capture the rendered controls before a mouse or keyboard action can
     // change them. Later tabs and async sections capture on focus instead.

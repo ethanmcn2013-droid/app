@@ -33,6 +33,12 @@ export function wordIn(address: Address): ToolWord | "" {
   return view === "room" || view === "print" ? view : "seat";
 }
 
+/** A wedding's Settings opens over the page. A bare `/settings` is somebody's own account, and a page of its own. */
+export function opensSettings({ pathname }: Pick<Address, "pathname">): boolean {
+  const { wedding, page } = splitWeddingPath(pathname);
+  return wedding !== null && page === SETTINGS_APP_PATH;
+}
+
 /** The address of a screen, on the wedding that is open. */
 export function addressOf(word: ToolWord, here: Pick<Address, "pathname"> = window.location): string {
   return weddingUrl(splitWeddingPath(here.pathname).wedding, PAGES[word]);

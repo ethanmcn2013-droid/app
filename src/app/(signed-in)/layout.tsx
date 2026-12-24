@@ -153,7 +153,10 @@ export default async function AppLayout({
               <SharedAppGate>
                 <ConversationSessionRuntime>
                   <ProductWorkspaceShell>{children}</ProductWorkspaceShell>
-                  {overlay}
+                  {/* Back closes Settings, and after a change there the router asks the
+                      server for the empty page that stands in its place. That one waits
+                      for itself, or the whole app would be taken away for as long. */}
+                  <Suspense fallback={null}>{overlay}</Suspense>
                 </ConversationSessionRuntime>
               </SharedAppGate>
             </Suspense>

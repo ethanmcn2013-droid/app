@@ -12,7 +12,7 @@ import type { ToolName } from "@wedding-tools/host/open.mjs";
 import "@wedding-tools/made/document.css";
 import { PendingWait } from "@/components/system/pending-wait";
 import { askForLetters } from "./letters";
-import { GROUND_MENU, useToolsFit } from "./shown-page";
+import { GROUND_MENU, usePageComing, useToolsFit, useToolsUp } from "./shown-page";
 import { LABELS, toolIn } from "./tools-address";
 import { SHOW_LIKELY, TOOLS_ON } from "./which";
 import styles from "./tools.module.css";
@@ -44,7 +44,7 @@ function Early() {
  * shell says so.
  */
 export function Ground({ tool, guess = false, waits = false }: { tool: ToolName; guess?: boolean; waits?: boolean }) {
-  askForLetters();
+  askForLetters(tool);
   return (
     <div className={styles.ground} data-tools-ground={guess ? "guess" : ""} aria-busy={waits || undefined}>
       {waits ? <Early /> : null}
@@ -71,8 +71,14 @@ export function Before({ tool, fits, waits = false, children }: { tool: ToolName
   );
 }
 
-/** A page of a wedding is on its way. Where that is one of the three it waits on their ground, and everywhere else as its children say. */
+/**
+ * A page of a wedding is on its way. Where that is one of the three it waits on
+ * their ground, and everywhere else as its children say. When the tools are up
+ * already they stay, and there is nothing to wait for.
+ */
 export function ToolsWait({ children }: { children: ReactNode }) {
-  const fits = useToolsFit(), pathname = usePathname(), tool = TOOLS_ON && toolIn({ pathname });
+  const fits = useToolsFit(), pathname = usePathname(), tool = TOOLS_ON && toolIn({ pathname }), up = useToolsUp();
+  usePageComing();
+  if (tool && up) return null;
   return tool ? <Before tool={tool} fits={fits} waits>{children}</Before> : children;
 }
