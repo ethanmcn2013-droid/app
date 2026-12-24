@@ -30,7 +30,7 @@ export default async function WeddingGuestsPage(props: WeddingPageProps) {
   const open = await openWedding({ page: "/guests", ...props });
   if (!open) return <ProjectUnavailable />;
   const params = await props.searchParams;
-  const wedding = await loadWeddingProject(open.workspaceId);
+  const [wedding, tools] = await Promise.all([loadWeddingProject(open.workspaceId), toolsFor(open)]);
   if (!wedding.isWedding) {
     return <>
       <ActiveProjectRouteSync project={open.project} />
@@ -39,7 +39,6 @@ export default async function WeddingGuestsPage(props: WeddingPageProps) {
   }
   const tab = params.tab === "replies" || params.tab === "numbers" ? params.tab : "list";
   const before = <GuestsBefore open={open} date={wedding.date} tab={tab} />;
-  const tools = await toolsFor();
   return <>
     <ActiveProjectRouteSync project={open.project} />
     {tools ? <GuestsTool {...tools}>{(await needsOldScreens()) ? before : null}</GuestsTool> : before}

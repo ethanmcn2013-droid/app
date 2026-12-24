@@ -6,15 +6,15 @@ import { cookies, headers } from "next/headers";
 import { isDemoMode } from "@/lib/access-mode";
 import { LIGHT_LOOK_READY, OLD_SCREENS_COOKIE, PHONE_LOOK_READY } from "@/components/app/wedding/tools/which";
 import type { OpenedTools } from "@/components/app/wedding/tools/tools-host";
+import type { OpenWedding } from "@/server/projects/wedding-route";
+import { openWeddingTools } from "./tools/open";
 
 /**
- * What the tools need to open this wedding, or null while it still has only the
- * screens from before. The demo opens its own sample wedding and saves nothing.
- *
- * The server half joins here: it reads the wedding and gives the way to save it.
+ * What the tools need to open this wedding, or null when it isn't one. The demo
+ * opens its own sample wedding and saves nothing.
  */
-export async function toolsFor(): Promise<OpenedTools | null> {
-  return isDemoMode() ? { keep: null, door: null } : null;
+export async function toolsFor({ actorUserId, workspaceId }: OpenWedding): Promise<OpenedTools | null> {
+  return isDemoMode() ? { keep: null, door: null } : openWeddingTools(actorUserId, workspaceId);
 }
 
 /** Whether this browser will most likely need the screens from before (which.ts). A phone does the first time. */

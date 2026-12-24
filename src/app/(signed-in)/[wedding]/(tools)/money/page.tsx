@@ -32,7 +32,7 @@ export default async function WeddingMoneyPage(props: WeddingPageProps) {
   const params = await props.searchParams;
   // A Calendar payment opens its cost line.
   const openCost = typeof params.cost === "string" ? params.cost : null;
-  const wedding = await loadWeddingProject(open.workspaceId);
+  const [wedding, tools] = await Promise.all([loadWeddingProject(open.workspaceId), toolsFor(open)]);
   if (!wedding.isWedding) {
     return <>
       <ActiveProjectRouteSync project={open.project} />
@@ -40,7 +40,6 @@ export default async function WeddingMoneyPage(props: WeddingPageProps) {
     </>;
   }
   const before = <MoneyBefore open={open} date={wedding.date} openCost={openCost} />;
-  const tools = await toolsFor();
   return <>
     <ActiveProjectRouteSync project={open.project} />
     {tools ? <MoneyTool {...tools}>{(await needsOldScreens()) ? before : null}</MoneyTool> : before}

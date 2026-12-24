@@ -63,7 +63,7 @@ export const openTools = ({ host, made, parts, fetch, address, store, door = nul
     /** "light" or "dark", at once. */
     look: (to) => { html.dataset.theme = to; },
     tell,
-    /** Takes everything away again. What a tool keeps when its page is closed is kept first. */
-    shut: () => { if (shut) return; tell("pagehide"); shut = true; paper.afterprint(); seen.disconnect(); deaf(); root.removeEventListener("focusin", hold, true); delete host.focus; for (const type of KEYS) host.removeEventListener(type, hush); root.replaceChildren(); },
+    /** Takes everything away again. What a tool keeps when its page is closed is kept first. A promise: whether the server has kept anything they did, once nothing is on its way there any more (core/net.js). */
+    shut: async () => { if (shut) return false; tell("pagehide"); const sent = CORE.core.net?.left?.(); shut = true; paper.afterprint(); seen.disconnect(); deaf(); root.removeEventListener("focusin", hold, true); delete host.focus; for (const type of KEYS) host.removeEventListener(type, hush); root.replaceChildren(); return (await sent) === true; },
   };
 };

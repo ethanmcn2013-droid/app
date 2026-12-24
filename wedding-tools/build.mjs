@@ -3,10 +3,10 @@
 //   node wedding-tools/build.mjs --page <folder>  makes <folder>/index.html: the same in one page without the app, with a bar on the left as wide as the app's. For the checks
 // Nothing in made/ is in Git but its types, so typecheck, lint and the tests need no build. A part that isn't where it should be stops the build.
 import fs from "node:fs"; import path from "node:path"; import vm from "node:vm"; import { fileURLToPath } from "node:url";
-import { turned } from "./build/css.mjs"; import { CORE, TOOLS } from "./build/parts.mjs";
+import { turned } from "./build/css.mjs"; import { CORE, TOOLS } from "./build/parts.mjs"; import { forApp } from "./for-app.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), at = (...p) => path.join(here, ...p);
-const read = (f) => fs.readFileSync(at(f), "utf8").replace(/\r\n/g, "\n");
+const read = (f) => fs.readFileSync(at(f), "utf8").replace(/\r\n/g, "\n"), part = (f) => forApp(f, read(f)); // a part as the app has it: the server's rules go through the same (engine.mjs)
 const put = (f, s) => { fs.mkdirSync(path.dirname(f), { recursive: true }); if (fs.existsSync(f) && fs.readFileSync(f).equals(Buffer.from(s))) return; fs.writeFileSync(f + ".half", s); fs.renameSync(f + ".half", f); }; // in one go, and not at all when nothing is new: whoever watches the folder has nothing to do then
 
 /* ---------- their letters ---------- */
@@ -19,7 +19,7 @@ const LETTERS = [["Wedding Geist", "Geist-Variable.woff2"], ["Wedding Geist Mono
 const sound = (name, js) => { try { new vm.Script(js, { filename: name }); } catch (e) { const l = js.split("\n"), n = +(new RegExp(`${name}:(\\d+)`).exec(e.stack) || [0, 1])[1]; let i = n - 1; while (i > 0 && !l[i].startsWith("/* --- ")) i--; throw new Error(`${name}, ${l[i].slice(7, -7)}, line ${n - i - 1}: ${e.message}`); } return js; };
 /* how wide and how high: asked of the window they were given, and not of the page's (host/window.mjs) */
 const own = (js) => named(js.replace(/(?<![\w$.])inner(Width|Height)(?![\w$])/g, "window.inner$1"));
-const join = (dir, l) => l.map((n) => `/* --- ${dir}/${n}.js --- */\n${read(`${dir}/${n}.js`)}`).join("\n");
+const join = (dir, l) => l.map((n) => `/* --- ${dir}/${n}.js --- */\n${part(`${dir}/${n}.js`)}`).join("\n");
 const once = (s, a, b) => { const n = s.split(a).length - 1; if (n !== 1) throw new Error(`the build looks for this once and finds it ${n} times: ${a.slice(0, 80)}`); return s.replace(a, () => b); };
 
 /* ---------- their pictures ---------- */
@@ -33,7 +33,7 @@ const knows = (code) => vm.runInNewContext(`(() => { "use strict";\n${code}\nret
 const lent = (name, rest) => {
   const { js = [], lends = [] } = CORE[name] || {}, words = [...new Set(rest.match(/[A-Za-z_$][\w$]*/g))], out = []; if (!lends.length) return out;
   let code = "", before = new Set(words.filter(knows("")));
-  for (const part of js) { const own = read(`${name}/${part}.js`); code += "\n" + own; const now = new Set(words.filter(knows(code))); if (lends.includes(part)) for (const w of now) if (!before.has(w)) { if (new RegExp(`^let [^;]*\\b${w}\\b`, "m").test(own)) throw new Error(`${name}/${part}.js: ${w} changes, so it can't be lent`); out.push(w); } before = now; }
+  for (const one of js) { const own = part(`${name}/${one}.js`); code += "\n" + own; const now = new Set(words.filter(knows(code))); if (lends.includes(one)) for (const w of now) if (!before.has(w)) { if (new RegExp(`^let [^;]*\\b${w}\\b`, "m").test(own)) throw new Error(`${name}/${one}.js: ${w} changes, so it can't be lent`); out.push(w); } before = now; }
   return out;
 };
 const taken = {}; // by tool, what it takes of them
@@ -49,8 +49,9 @@ const tool = (name, { hooks }) => {
 };
 const rules = (dir) => `(() => {\n${join(dir, CORE[dir].js)}\nreturn { ${[...new Set([...CORE[dir].gives.split(/,\s*/), ...taken[dir]])].join(", ")} };\n})()`;
 /** The wedding under all three. DOOR: the way to the server (src/lib/wedding/tools/door.ts), or null when nothing is saved there. */
+const FIRST = "if (DOOR) { ALL.first = () => DOOR.first.W; Core.links = DOOR.first.links; Core.start(\"first\"); }"; // the wedding of the page is the one that opens. Until core/net.js does it, which sends what changes as well
 const core = () => {
-  const make = `(window, document, localStorage, DOOR) => {\nconst { addEventListener, removeEventListener, setTimeout, clearTimeout } = window;\nconst CORE = (() => {\n"use strict";\nconst G = ${rules("guests")};\nconst M = ${rules("money")};\n${join("core", CORE.js)}\nreturn { ${CORE.gives}, rules: { guests: G, money: M } };\n})();\nreturn CORE;\n}`;
+  const make = `(window, document, localStorage, DOOR) => {\nconst { addEventListener, removeEventListener, setTimeout, clearTimeout } = window;\nconst CORE = (() => {\n"use strict";\nconst G = ${rules("guests")};\nconst M = ${rules("money")};\n${join("core", CORE.js)}\n${CORE.js.includes("net") ? "" : FIRST}\nreturn { ${CORE.gives}, rules: { guests: G, money: M } };\n})();\nreturn CORE;\n}`;
   sound("core", `(${own(make)})`); return own(make);
 };
 const frame = () => { const js = read("frame/frame.js"), tail = js.indexOf('if (typeof module !== "undefined")'); if (tail < 0) throw new Error("the frame doesn't end as it did"); return named(js.slice(js.indexOf("const makeWhole = ") + "const makeWhole = ".length, tail).trim().replace(/;$/, "")); };

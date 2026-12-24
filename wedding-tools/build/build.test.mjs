@@ -3,11 +3,12 @@ import fs from "node:fs";
 import test from "node:test";
 import ts from "typescript";
 import { all } from "../build.mjs";
+import { forApp } from "../for-app.mjs";
 import { computerFrom, lookAt, withSide } from "../host/widths.mjs";
 import { selector, turned } from "./css.mjs";
 import { CORE } from "./parts.mjs";
 
-const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+const read = (f) => forApp(f, fs.readFileSync(new URL(`../${f}`, import.meta.url), "utf8"));
 
 test("the parts fit together, for the app and for the page of the checks", () => {
   for (const hooks of [false, true]) {

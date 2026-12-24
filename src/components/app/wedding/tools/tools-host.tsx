@@ -76,8 +76,8 @@ export function ToolsHost({ children }: { children: ReactNode }) {
   const { collapsed, setMobileOpen } = useShell();
   const { toast } = useToast();
   const router = useWaitingRouter();
-  const go = useRef(router.push);
-  useLayoutEffect(() => { go.current = router.push; }, [router]);
+  const routes = useRef(router);
+  useLayoutEffect(() => { routes.current = router; }, [router]);
   const [page, setPage] = useState<Page | null>(null);
   const [broken, setBroken] = useState(false);
   const fits = useToolsFit();
@@ -165,7 +165,7 @@ export function ToolsHost({ children }: { children: ReactNode }) {
       const name = sameWedding(to, window.location) ? toolIn(to) : null;
       if (!name && !inside) return;
       event.preventDefault(); // next/link leaves it alone then
-      if (!name) { go.current(to.pathname + to.search + to.hash); return; }
+      if (!name) { routes.current.push(to.pathname + to.search + to.hash); return; }
       const keyboard = event.detail === 0;
       if (!keyboard) tools.focus();
       const wanted = thingIn(to);
@@ -185,7 +185,10 @@ export function ToolsHost({ children }: { children: ReactNode }) {
       theme();
       room.disconnect();
       running.current = null;
-      tools.shut();
+      // Saving a change draws no page again. So the one that comes now, or
+      // comes back, is asked for anew once the last change is saved: Home has
+      // the same numbers then.
+      tools.shut().then((saved) => { if (saved) routes.current.refresh(); }, (error: unknown) => console.error("wedding tools:", error));
       showPage(null);
       tellToolKeys("off");
     };
