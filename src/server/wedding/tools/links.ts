@@ -188,11 +188,11 @@ export type LinkResult = Readonly<{ ok: true; rev: number; links: Readonly<Recor
  */
 export async function linkWith(database: Pick<ToolsDatabase, "transaction">, actor: string, projectId: string, householdId: string, to: "off" | "new"): Promise<LinkResult> {
   if (typeof householdId !== "string" || (to !== "off" && to !== "new")) return unsaved({ reason: "invalid", message: NOT_THERE });
-  const done = await provenWrite(database, actor, projectId, async (ws, tx) => (await tx.select().from(weddingHouseholds).where(own(ws, householdId)).limit(1))[0], async (ws, tx, row) => {
+  const done = await provenWrite(database, actor, projectId, async (workspaceId, tx) => (await tx.select().from(weddingHouseholds).where(own(workspaceId, householdId)).limit(1))[0], async (workspaceId, tx, row) => {
     if (!row) throw new GuestListError("invalid", NOT_THERE);
     const now = nowSeconds();
     const { secret, columns } = to === "new" ? made(row, keys(), now, false) : { secret: null, columns: turnedOff(row, now) };
-    const [rev] = await Promise.all([raiseRevisionWith(tx, ws), tx.update(weddingHouseholds).set({ ...columns, updatedAt: now }).where(own(ws, householdId))]);
+    const [rev] = await Promise.all([raiseRevisionWith(tx, workspaceId), tx.update(weddingHouseholds).set({ ...columns, updatedAt: now }).where(own(workspaceId, householdId))]);
     return { rev, links: { [householdId]: secret === null ? OFF : addressOf(secret) } };
   });
   return done.ok ? { ok: true, ...done.value } : unsaved(done);
