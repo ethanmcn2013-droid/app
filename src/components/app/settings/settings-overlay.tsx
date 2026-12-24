@@ -40,6 +40,8 @@ function readFieldValue(field: SettingsField): SettingsFieldValue {
 
 /** A link to a wedding's Settings. A bare `/settings` is the person's own account. */
 function opensSettings(link: HTMLAnchorElement): boolean {
+  // One within the page has the page's own address, and by now that is Settings.
+  if (link.getAttribute("href")?.startsWith("#")) return false;
   const { wedding, page } = splitWeddingPath(link.pathname);
   return wedding !== null && page === SETTINGS_APP_PATH;
 }
