@@ -42,3 +42,6 @@ export function isEmailAllowed(email: string | null | undefined): boolean {
   if (!email) return false;
   return allowlist().has(normalize(email));
 }
+
+/** The founder's own address, whatever the allowlist holds. The caller must have checked it is a proved one. */
+export const isFounderEmail = (email: string): boolean => ALWAYS_ALLOW.map(normalize).includes(normalize(email));

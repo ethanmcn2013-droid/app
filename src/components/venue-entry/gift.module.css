@@ -1,0 +1,17 @@
+.table { min-height: 100dvh; display: grid; grid-template-rows: auto auto auto; align-content: center; justify-items: center; gap: clamp(28px, 5vh, 56px); padding: 48px 24px; text-align: center; }
+.title { max-width: 18ch; }
+/* The flap opens upwards, so the page makes room for it under the heading. */
+.envelope { --w: min(560px, 100vw - 48px); width: var(--w); padding-top: 0; cursor: pointer; transition: transform 0.4s cubic-bezier(0.23, 1, 0.32, 1), padding-top 0.7s cubic-bezier(0.77, 0, 0.175, 1); }
+.envelope[data-open="true"] { padding-top: calc(var(--w) * 0.38); }
+.envelope:disabled { cursor: default; }
+.next { min-height: 108px; display: grid; align-content: start; justify-items: center; gap: 18px; font-size: 17px; line-height: 26px; }
+@media (prefers-reduced-motion: reduce) { .envelope { transition: none; } }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .envelope:not(:disabled):hover { transform: translateY(-4px); } }
+
+.arrival { position: relative; min-height: 100dvh; background: #0f0f10; }
+.over { position: relative; z-index: 1; }
+.plain { position: absolute; inset: 0; display: grid; place-content: center; gap: 16px; padding: 24px; text-align: center; font-size: 17px; line-height: 26px; color: #fff; visibility: hidden; animation: late 0s 5s forwards; }
+.plain a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.arrival:has(.table) .plain { display: none; }
+@keyframes late { to { visibility: visible; } }
+.plain[data-now] { visibility: visible; animation: none; }

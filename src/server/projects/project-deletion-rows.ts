@@ -37,6 +37,7 @@ import {
 import * as schema from "@/server/db/schema";
 import { deleteNativeAttachmentRowsInTransaction } from "@/server/attachments/native-upload-custody";
 import { eraseEntitlementsInTransaction } from "@/server/venue-issuance/erasure";
+import { eraseCoupleFromVenueWith } from "@/server/venue-console/erasure";
 import { eraseProjectConversationRows } from "@/server/conversations/account-lifecycle";
 import { projectOwnedMetaKeys } from "@/lib/projects/project-hub";
 import { retireProjectDriveSubfolders } from "@/server/connections/project-drive-subfolders-lifecycle";
@@ -125,6 +126,7 @@ export async function deleteProjectRowsInTransaction(
   await transaction.delete(weddingGuests).where(eq(weddingGuests.workspaceId, workspaceId));
   await transaction.delete(weddingHouseholds).where(eq(weddingHouseholds.workspaceId, workspaceId));
   await transaction.delete(tasks).where(eq(tasks.workspaceId, workspaceId));
+  await eraseCoupleFromVenueWith(transaction, workspaceId);
   await eraseEntitlementsInTransaction(transaction, eq(entitlements.workspaceId, workspaceId));
   await transaction
     .delete(pendingInvites)
