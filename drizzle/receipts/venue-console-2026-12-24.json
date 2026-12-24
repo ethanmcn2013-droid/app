@@ -1,0 +1,38 @@
+{
+  "schemaVersion": "tasks-migration-receipt/1",
+  "id": "venue-console-2026-12-24",
+  "reviewedBy": "Implementation self-check; independent revision-bound review required before release.",
+  "authorizedBy": "The founder's instruction of 24 December 2026 to build the venue console and put it live in production.",
+  "authorizationSource": "feat/venue-console-live build; no production apply from this branch.",
+  "migrations": [
+    {
+      "id": "0052_venue_console",
+      "sha256": "c45830e1c43a2748b0c8e397f215e96c52c3080848266bb286c7d77e2dd3c384",
+      "reviewedAt": "2026-12-24T00:00:00.000Z",
+      "risk": "low (ten new tables with their indexes). No existing table, row, column or index changes; no backfill; nothing references users or workspaces.",
+      "rollbackPlan": "Turn VENUE_CONSOLE_ENABLED off; code from before this change ignores the new tables. To remove the schema: DROP the ten organisation tables, children first.",
+      "postconditions": [
+        "the ten organisation tables exist and are empty",
+        "integrity check passes",
+        "foreign keys remain clean"
+      ],
+      "proofs": [
+        {
+          "id": "organisation-tables",
+          "sql": "SELECT COUNT(*) AS value FROM sqlite_master WHERE type='table' AND name IN ('organisations','organisation_members','organisation_invitations','organisation_plans','organisation_plan_links','organisation_rooms','organisation_layouts','organisation_layout_versions','organisation_events','organisation_use_days')",
+          "expected": 10
+        },
+        {
+          "id": "integrity",
+          "sql": "SELECT integrity_check AS value FROM pragma_integrity_check",
+          "expected": "ok"
+        },
+        {
+          "id": "foreign-keys",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_foreign_key_check",
+          "expected": 0
+        }
+      ]
+    }
+  ]
+}
