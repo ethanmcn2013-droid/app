@@ -538,7 +538,7 @@ export async function inviteMemberByEmailAction(
   );
   if (!(await canAddMember(ws))) {
     throw new Error(
-      "Free includes three editing guests, and all three seats are taken.",
+      "All four places are taken: Free has room for the owner and three more people.",
     );
   }
 
@@ -807,7 +807,7 @@ export async function acceptInviteAction(token: string): Promise<{
   // The workspace tier could have changed (downgrade) between mint + accept.
   if (!(await canAddMemberByWorkspace(invite.workspaceId))) {
     throw new Error(
-      "This project already has its three editing guests. Ask the owner to make room.",
+      "This project is full: it has room for the owner and three more people. Ask the owner to make room.",
     );
   }
 

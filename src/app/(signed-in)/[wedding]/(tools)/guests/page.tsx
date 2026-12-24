@@ -34,7 +34,7 @@ export default async function WeddingGuestsPage(props: WeddingPageProps) {
   if (!wedding.isWedding) {
     return <>
       <ActiveProjectRouteSync project={open.project} />
-      <WeddingUnavailable projectName={open.name} />
+      <WeddingUnavailable tool="Guests" projectName={open.name} />
     </>;
   }
   const tab = params.tab === "replies" || params.tab === "numbers" ? params.tab : "list";

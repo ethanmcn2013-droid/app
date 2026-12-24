@@ -16,7 +16,7 @@ import type { WeddingSettingsPatch } from "@/lib/wedding/settings";
 import { makeReplyLinkAction, saveWeddingSettingsAction, syncGuestListAction, turnOffReplyLinkAction } from "@/server/actions/wedding-guests";
 import { linkLabel } from "@/lib/link-label";
 import { replyDataFromHousehold } from "@/lib/wedding/reply";
-import { coupleWords } from "@/lib/wedding/couple";
+import { coupleWords, weddingWords } from "@/lib/wedding/couple";
 import { ReplyPage } from "./reply-page";
 import replyStyles from "./reply.module.css";
 import m4Styles from "./m4-frame.module.css";
@@ -1140,7 +1140,7 @@ function VenueList({ open, households, mealsOn, projectName, weddingDate, onClos
       <PaperSprig corner="foot" />
       <header className={styles.sheetHead}>
         <p className={styles.sheetEyebrow}>The guest list for{couple.names ? " the wedding of" : ""}</p>
-        <p className={styles.sheetNames}><CoupleNames joiner={<span>&amp;</span>} /></p>
+        <p className={styles.sheetNames}>{couple.names ? <CoupleNames joiner={<span>&amp;</span>} /> : weddingWords(couple)}</p>
         <span className={styles.sheetRule} aria-hidden />
         {weddingDate ? <p className={styles.sheetWhen}>{new Intl.DateTimeFormat("en-IE", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${weddingDate}T00:00:00Z`)).replace(",", "")}{where(DAY_SAMPLE) ? ` · ${where(DAY_SAMPLE)}` : ""}</p> : null}
       </header>

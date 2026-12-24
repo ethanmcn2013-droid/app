@@ -25,7 +25,7 @@ import { useToast } from "@/components/primitives/toast";
 import { loadSidebarProjectsAction, loadSidebarWeddingAction, type SidebarWedding } from "@/server/actions/sidebar-projects";
 import { switchDestinationFor, type ChooserRow } from "@/lib/projects/project-chooser";
 import { buildProjectUrl } from "@/lib/projects/project-url";
-import { splitWeddingPath, weddingUrl } from "@/lib/projects/wedding-address";
+import { splitWeddingPath, weddingSegment, weddingUrl } from "@/lib/projects/wedding-address";
 import { PROJECT_APP_PATH, PROJECTS_ARCHIVED_ANCHOR } from "@/lib/product-urls";
 import { CREATE_PROJECT_PAGE, CREATE_PROJECT_READY_ATTRIBUTE, SHELL_CREATE_PROJECT_EVENT } from "@/lib/shell-create";
 import { SIDEBAR_MARK_LABEL, type SidebarProjectMark } from "@/lib/projects/sidebar-mark";
@@ -386,6 +386,12 @@ export function AppSidebar({
   const routeWedding = useRouteWedding(splitWeddingPath(pathname).wedding, isDemoMode() || Boolean(activeProject));
   const listedWedding = openProject && weddingIds.has(openProject.id) ? openProject : rows?.find((row) => weddingIds.has(row.id));
   const hubWedding = listedWedding ?? routeWedding;
+  const hubSegment = hubWedding ? weddingSegment(hubWedding) : null;
+  // The search lists what the hub does, once it is known which wedding that is.
+  const hubKnown = Boolean(hubSegment) || !activeProject || rows !== null || failed;
+  useEffect(() => {
+    sayHub(hubKnown ? { demo: isDemoMode(), wedding: hubSegment } : null);
+  }, [hubKnown, hubSegment]);
 
   return (
     <aside className={styles.sidebar} aria-label="Signal Studio">
@@ -468,8 +474,8 @@ export function AppSidebar({
 
         {group(groupById("wedding-hub"), weddingHubRows({
           demo: isDemoMode(),
-          hasWedding: Boolean(hubWedding),
-        }).map((destination) => link(destination, hubWedding ? weddingUrl(hubWedding, destination.page) : undefined)))}
+          hasWedding: Boolean(hubSegment),
+        }).map((destination) => link(destination, hubSegment ? weddingUrl(hubSegment, destination.page) : undefined)))}
       </div>
 
       <div className={styles.footer}>

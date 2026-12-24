@@ -76,7 +76,7 @@ export const PRIMARY_DESTINATIONS: readonly ShellDestination[] = [
   { id: "timeline", label: "Timeline", page: PRODUCT_APP_PATHS.timeline, icon: "timeline", owns: [PRODUCT_APP_PATHS.timeline] },
 ];
 
-const WEDDING_HUB_DESTINATION: ShellDestination = {
+export const WEDDING_HUB_DESTINATION: ShellDestination = {
   id: "wedding-hub",
   label: toolBySlug("wedding-planner")!.name,
   page: WEDDING_HUB_APP_PATH,
@@ -123,9 +123,9 @@ export const UTILITY_DESTINATIONS: readonly ShellDestination[] = [
 ];
 
 /**
- * Wedding tools: Guests, Money and Seating, all live (19 Dec 2026). They are
- * listed once, in the Wedding hub group (no longer nested under the Project
- * row, which showed them twice).
+ * Guests, Money and Seating, all live (19 Dec 2026). They are listed once, in
+ * the Wedding hub group (no longer nested under the Project row, which showed
+ * them twice), and in the search as that group lists them (hub-pages.ts).
  */
 export const WEDDING_DESTINATIONS: readonly ShellDestination[] = [
   { id: "wedding-guests", label: "Guests", page: WEDDING_GUESTS_APP_PATH, icon: "guests", owns: [WEDDING_GUESTS_APP_PATH] },
@@ -192,7 +192,7 @@ export function crumbsForPath(pathname: string): Crumb[] {
   const destination = ownerOf(ALL, pathname);
   const crumbs: Crumb[] = [{ label: "Signal Studio", page: HOME_APP_PATH }];
   if (!destination) return crumbs;
-  if (WEDDING_DESTINATIONS.includes(destination)) crumbs.push({ label: "Wedding tools" });
+  if (WEDDING_DESTINATIONS.includes(destination)) crumbs.push({ label: WEDDING_HUB_DESTINATION.label });
   crumbs.push({ label: destination.label, page: destination.page });
   // Home's own page is its Overview tab, so only the other three add a step.
   const tab = destination === HOME_DESTINATION ? homeTabForPath(pathname) : null;
