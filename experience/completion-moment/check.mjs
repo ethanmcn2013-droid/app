@@ -79,7 +79,7 @@ async function toastLayout(p) {
 }
 
 for (const [w, h, tag] of [[1920, 1080, "desktop"], [390, 844, "phone"]]) {
-  const p = await open("/app/tasks/list", { w, h });
+  const p = await open("/the-orchard-events-demows/tasks/list", { w, h });
   await shot(p, `open-${tag}.png`);
   const left = await tickAllButOne(p);
   ok(`${tag}: one task left to tick`, left === 1, `${left} open`);
@@ -139,7 +139,7 @@ for (const [w, h, tag] of [[1920, 1080, "desktop"], [390, 844, "phone"]]) {
 
 // Reduced motion settles straight away.
 for (const [w, h, tag] of [[1920, 1080, "desktop"], [390, 844, "phone"]]) {
-  const p = await open("/app/tasks/list", { w, h, rm: true });
+  const p = await open("/the-orchard-events-demows/tasks/list", { w, h, rm: true });
   await tickAllButOne(p);
   await p.waitForTimeout(800);
   await openTicks(p).first().click();
@@ -155,7 +155,7 @@ for (const [w, h, tag] of [[1920, 1080, "desktop"], [390, 844, "phone"]]) {
 
 // A later visit is settled; the first completion speaks through the one system.
 {
-  const p = await open("/app/tasks/list", { seen: false });
+  const p = await open("/the-orchard-events-demows/tasks/list", { seen: false });
   await openTicks(p).first().click();
   await p.waitForTimeout(800);
   const lay = await toastLayout(p);

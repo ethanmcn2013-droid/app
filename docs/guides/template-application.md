@@ -75,13 +75,13 @@ it preserves the existing choices and task graph, sets only the completion
 timestamp and any missing domain sentinel, and never calls the older
 task-edit-authorized sentinel action from the welcome caller.
 
-Welcome treats an explicit `workspaceId` URL as an untrusted candidate, proves
+Welcome treats the wedding in `/{wedding}/welcome` as an untrusted candidate, proves
 canonical access, and never substitutes the active cookie when that candidate
 is missing, malformed or unavailable. Without a URL candidate it uses the
 existing fail-closed accessor. Returning members may open a completed Project;
 first-run changes require `manageProject`. Both the form and every success or
 contextual-onboarding destination preserve the authorized Project. Render never
-writes the active-Project cookie. `/welcome?workspaceId=A` with cookie B is tested
+writes the active-Project cookie. `/{A}/welcome` with cookie B is tested
 both for the first-run form in A and the completed non-venue redirect into A.
 
 Manual welcome submissions survive response failures and same-tab reload through

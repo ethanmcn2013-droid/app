@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { requireUser } from "@/modules/timeline/server/auth";
 import { getWorkspace } from "@/modules/timeline/server/db/timeline-queries";
 import {
@@ -183,7 +184,7 @@ export async function connectSuiteWorkspaceAction(
       ownership,
     );
     if (!updated) throw new TypeError("Workspace not found");
-    revalidatePath("/app/timeline", "layout");
+    revalidatePath(WEDDING_PAGES, "layout");
     return { status: "success", message: "Connected." };
   } catch (error) {
     return errorState(error);
@@ -205,7 +206,7 @@ export async function setShareLinkEndAction(
     await withFreshAudienceMutationAuthority(userId, workspace, async () =>
       setShareLinkEnd(publicationId, workspace.slug, endsOn),
     );
-    revalidatePath("/app/timeline", "layout");
+    revalidatePath(WEDDING_PAGES, "layout");
     return {
       status: "success",
       message: endsOn ? "Saved. The link stops working after that day." : "Saved. The link has no end date.",
@@ -226,7 +227,7 @@ export async function unpublishAudiencePublicationAction(
     const { workspace } = await ownerWorkspace(formData);
     const publicationId = requiredText(formData, "publicationId", 80);
     await unpublishAudiencePublication(publicationId, workspace.slug);
-    revalidatePath("/app/timeline", "layout");
+    revalidatePath(WEDDING_PAGES, "layout");
     return {
       status: "success",
       message: "Timeline unpublished and every active link revoked.",
@@ -247,7 +248,7 @@ export async function saveMaster3ReferralAction(_previous:{saved?:boolean;error?
   if(raw!=='true'&&raw!=='false')throw new TypeError('Invalid referral preference');
   const {master3Settings}=await import('../master3-settings');
   await withFreshAudienceMutationAuthority(userId,workspace,()=>master3Settings.setPublicationReferral(userId,workspace.slug,publicationId,raw==='true'));
-  revalidatePath('/app/timeline','layout');
+  revalidatePath(WEDDING_PAGES, "layout");
   return {saved:true};
  }catch(error){return {error:error instanceof TypeError?error.message:'Those settings could not be saved. Try again.'};}
 }
@@ -273,10 +274,6 @@ async function ownedPlan(workspaceSlug: string, projectSlug: string) {
 
 const refused = (error: unknown): Refused => ({ error: errorState(error).message! });
 
-function revalidateSharedPage(projectSlug: string): void {
-  revalidatePath(`/app/timeline/${projectSlug}`);
-}
-
 /** The notes on a shared page. Only what is named changes, and nothing is emailed. */
 export async function savePageDetailsAction(
   workspaceSlug: string,
@@ -291,7 +288,7 @@ export async function savePageDetailsAction(
     const { master3Settings } = await import("../master3-settings");
     await withFreshAudienceMutationAuthority(userId, workspace, () =>
       master3Settings.setPublicationDetails(userId, workspace.slug, publicationId, patch));
-    revalidatePath("/app/timeline", "layout");
+    revalidatePath(WEDDING_PAGES, "layout");
     return { ok: true };
   } catch (error) {
     return refused(error);
@@ -328,7 +325,7 @@ export async function setDateVisibilityAction(
           setDateVisibility({ ...input, visible: true, authority }),
         )
       : await setDateVisibility({ ...input, visible: false });
-    revalidateSharedPage(projectSlug);
+    revalidatePath(WEDDING_PAGES, "layout");
     return { ok: true, visible, state: written.state };
   } catch (error) {
     return refused(error);
@@ -364,7 +361,7 @@ export async function sharePlanAction(workspaceSlug: string, projectSlug: string
     const { rawToken, canCopyAgain, dateCount } = await withFreshAudienceMutationAuthority(userId, workspace, (authority) =>
       sharePlan({ ...plan, authority, defaults, targetDate }),
     );
-    revalidateSharedPage(projectSlug);
+    revalidatePath(WEDDING_PAGES, "layout");
     return { ok: true, url: rawToken ? shareUrl(rawToken) : null, canCopyAgain, dateCount };
   } catch (error) {
     return refused(error);
@@ -394,7 +391,7 @@ export async function copyShareLinkAction(workspaceSlug: string, projectSlug: st
     const { rawToken } = await withFreshAudienceMutationAuthority(userId, workspace, (authority) =>
       addShareLink({ ...plan, authority }),
     );
-    revalidateSharedPage(projectSlug);
+    revalidatePath(WEDDING_PAGES, "layout");
     return {
       ok: true,
       url: shareUrl(rawToken),
@@ -417,7 +414,7 @@ export async function newShareLinkAction(workspaceSlug: string, projectSlug: str
     const { rawToken, canCopyAgain } = await withFreshAudienceMutationAuthority(userId, workspace, (authority) =>
       replaceShareLink({ ...plan, authority }),
     );
-    revalidateSharedPage(projectSlug);
+    revalidatePath(WEDDING_PAGES, "layout");
     return { ok: true, url: shareUrl(rawToken), canCopyAgain };
   } catch (error) {
     return refused(error);
@@ -434,7 +431,7 @@ export async function turnOffSharingAction(
     const { plan } = await ownedPlan(workspaceSlug, projectSlug);
     const { turnOffSharing } = await import("../shared-page");
     await turnOffSharing(plan);
-    revalidateSharedPage(projectSlug);
+    revalidatePath(WEDDING_PAGES, "layout");
     return { ok: true };
   } catch (error) {
     return refused(error);
@@ -464,7 +461,7 @@ export async function updateSharedPageAction(
     if (result.status === "list-changed") {
       return { ok: false, differences: result.differences, differencesKey: result.differencesKey };
     }
-    revalidateSharedPage(projectSlug);
+    revalidatePath(WEDDING_PAGES, "layout");
     return { ok: true, sharedPage: result };
   } catch (error) {
     return refused(error);
@@ -498,7 +495,7 @@ export async function retrySharedPageAction(
     const sharedPage = await withFreshAudienceMutationAuthority(userId, workspace, (authority) =>
       retrySharedPage({ ...plan, nodeId: String(nodeId), authority, show }),
     );
-    revalidateSharedPage(projectSlug);
+    revalidatePath(WEDDING_PAGES, "layout");
     return { ok: true, sharedPage };
   } catch (error) {
     return refused(error);

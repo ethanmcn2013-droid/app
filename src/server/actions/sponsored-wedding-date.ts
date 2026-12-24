@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { isDemoMode } from "@/lib/access-mode";
 import type { WeddingDateResult, WeddingDateUpdate } from "@/lib/sponsored-wedding-date";
 import { getCurrentUser } from "@/server/auth";
@@ -18,7 +19,7 @@ export async function saveSponsoredWeddingDate(input: WeddingDateUpdate): Promis
   }
   // A cache failure after commit must not report the durable save as failed.
   if (result.ok) {
-    try { revalidatePath("/app", "layout"); } catch { /* next read uses durable state */ }
+    try { revalidatePath(WEDDING_PAGES, "layout"); } catch { /* next read uses durable state */ }
   }
   return result;
 }

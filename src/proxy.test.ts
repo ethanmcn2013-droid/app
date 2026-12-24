@@ -1,7 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
+import { readdirSync } from "node:fs";
 import type { NextFetchEvent } from "next/server";
+import { SIGNED_IN_PAGE_HEADER } from "@/lib/auth/gate-header";
+import { BARE_PAGE_WORDS } from "@/lib/projects/old-addresses";
+import { FIXED_ROUTES_LIKE_A_WEDDING, isWeddingPath } from "@/lib/projects/wedding-address";
 
 /**
  * Who a shared board thinks is looking at it.
@@ -102,25 +106,133 @@ test("a shared board knows its members, and never redirects a visitor through Cl
   assert.ok(!sentToClerk.some((sent) => sent.includes(SECRET)), "Clerk is never told the board's address");
 });
 
-test("a print page knows who is signed in, and sends anyone else to sign in and back", async () => {
+/** The gate as it runs in production: who it runs for, and what it answers. */
+async function gate() {
   const { NextRequest } = await import("next/server");
   const { unstable_doesMiddlewareMatch } = await import("next/experimental/testing/server");
   const { default: proxy, config } = await import("./proxy");
-  const visit = (path: string, cookie?: string) => proxy(new NextRequest(APP + path, {
-    headers: { accept: "text/html", "sec-fetch-dest": "document", ...(cookie ? { cookie } : {}) },
-  }), {} as NextFetchEvent);
+  const member = `__session=${session(now - 60, now + 3600)}; __client_uat=${now - 600}`;
+  const visit = async (path: string, { cookie, origin = APP }: { cookie?: string; origin?: string } = {}) => {
+    const response = await proxy(new NextRequest(origin + path, {
+      headers: { host: new URL(origin).host, accept: "text/html", "sec-fetch-dest": "document", ...(cookie ? { cookie } : {}) },
+    }), {} as NextFetchEvent);
+    assert.ok(response);
+    return {
+      status: response.status,
+      location: response.headers.get("location"),
+      rewrite: response.headers.get("x-middleware-rewrite"),
+      seenAs: response.headers.get("x-middleware-request-x-clerk-auth-status"),
+      checked: response.headers.get(`x-middleware-request-${SIGNED_IN_PAGE_HEADER}`),
+    };
+  };
+  return {
+    runsFor: (path: string) => unstable_doesMiddlewareMatch({ config, nextConfig: {}, url: path }),
+    signedIn: (path: string, origin?: string) => visit(path, { cookie: member, origin }),
+    signedOut: (path: string, origin?: string) => visit(path, { origin }),
+    /** Where sign-in sends someone back to, when that is where the gate sent them. */
+    async backFromSignIn(path: string) {
+      const to = new URL((await visit(path)).location ?? "about:blank");
+      assert.equal(to.pathname, "/sign-in", `${path} must ask a signed-out visitor to sign in`);
+      return to.searchParams.get("redirect_url");
+    },
+  };
+}
 
-  for (const view of ["board", "list", "timeline", "calendar", "summary"]) {
-    const path = `/print/${view}?workspaceId=ws-invented`;
-    assert.ok(unstable_doesMiddlewareMatch({ config, nextConfig: {}, url: path }),
-      `the proxy must run for ${view}, or the page cannot ask who is signed in`);
+const WEDDING = "/aoife-and-conor-3f2b8c";
+const FULL_ID = "/ws-11111111-1111-4111-8111-1111113f2b8c";
+const SAMPLE: Record<string, string> = { slug: "wedding-planner" };
 
-    const member = await visit(path, `__session=${session(now - 60, now + 3600)}; __client_uat=${now - 600}`);
-    assert.equal(member?.headers.get("location"), null);
-    assert.equal(member?.headers.get("x-middleware-request-x-clerk-auth-status"), "signed-in");
+/** Every page under a wedding, read from the folders, so a new one is asked about too. */
+function weddingPages(): string[] {
+  const pages: string[] = [];
+  const walk = (folder: string, path: string) => {
+    for (const entry of readdirSync(folder, { withFileTypes: true })) {
+      if (entry.name === "page.tsx") pages.push(path || "/");
+      if (!entry.isDirectory()) continue;
+      const name = /^\[(.+)\]$/.exec(entry.name)?.[1];
+      const part = /^\(.*\)$/.test(entry.name) ? "" : `/${name ? (SAMPLE[name] ?? "t-91c2ab00") : entry.name}`;
+      walk(`${folder}/${entry.name}`, path + part);
+    }
+  };
+  walk("src/app/(signed-in)/[wedding]", "");
+  walk("src/app/[wedding]", "");
+  return pages;
+}
 
-    const stranger = new URL((await visit(path))?.headers.get("location") ?? "about:blank");
-    assert.equal(stranger.pathname, "/sign-in");
-    assert.equal(stranger.searchParams.get("redirect_url"), path);
+test("every page under a wedding asks who is there, and sends anyone else to sign in and back", async (t) => {
+  const { runsFor, signedIn, backFromSignIn } = await gate();
+  const pages = weddingPages();
+  assert.ok(pages.length > 25, "the folders were found");
+  for (const page of pages) {
+    await t.test(page, async () => {
+      for (const wedding of [WEDDING, FULL_ID]) {
+        const address = page === "/" ? wedding : wedding + page;
+        assert.ok(runsFor(address), `the proxy must run for ${address}, or the page cannot ask who is signed in`);
+        const answer = await signedIn(address);
+        assert.deepEqual([answer.location, answer.seenAs, answer.checked], [null, "signed-in", "1"], address);
+        assert.equal(await backFromSignIn(address), address);
+      }
+    });
   }
+});
+
+test("a wedding's name can't open its pages", async () => {
+  const { runsFor, signedIn, backFromSignIn } = await gate();
+  for (const [address, tidy] of [
+    ["/sign-in-3f2b8c/tasks", "/sign-in-3f2b8c/tasks"],
+    ["/sign-up-3f2b8c", "/sign-up-3f2b8c"],
+    ["/Se%C3%A1n%20%26%20R%C3%B3is%C3%ADn-B7D4E1/guests", "/sean-and-roisin-b7d4e1/guests"],
+  ] as const) {
+    assert.ok(runsFor(address), address);
+    assert.equal(await backFromSignIn(address), tidy);
+    assert.equal((await signedIn(address)).checked, "1", address);
+  }
+});
+
+test("a page with no wedding, and an old address, are asked about too, and go on in one step", async () => {
+  const { runsFor, signedIn, backFromSignIn } = await gate();
+  for (const word of BARE_PAGE_WORDS) {
+    const address = word === "print" ? "/print/board" : `/${word}`;
+    assert.ok(runsFor(address), address);
+    assert.equal(await backFromSignIn(address), address);
+    const answer = await signedIn(`${address}?task=t-1`);
+    assert.deepEqual([answer.location, answer.rewrite, answer.seenAs], [null, `${APP}/app${address}?task=t-1`, "signed-in"]);
+  }
+  for (const address of ["/app", "/app/home", "/app/files", "/app/wedding/money", "/app/task/t-91c2ab00", "/app/notes",
+    "/app/tasks?workspaceId=ws-invented&task=t-91c2ab00", "/print/summary?workspaceId=ws-invented"]) {
+    assert.ok(runsFor(address), address);
+    assert.equal(await backFromSignIn(address), address);
+    assert.equal((await signedIn(address)).seenAs, "signed-in", address);
+  }
+});
+
+test("links sent to people still open for anyone", async () => {
+  const { runsFor, signedOut } = await gate();
+  for (const link of ["/s/invented", "/share/invented", "/i/invented", "/invite/invented", "/reply/invented", "/redeem/invented", "/p/invented"]) {
+    if (runsFor(link)) assert.equal((await signedOut(link)).location, null, link);
+  }
+});
+
+test("the front door opens the last wedding, and older hosts send signed-in pages to this one", async () => {
+  const { signedIn, signedOut } = await gate();
+  assert.equal((await signedIn("/")).rewrite, `${APP}/app`);
+  assert.deepEqual(await signedOut("/").then(({ status, location }) => [status, new URL(location!).host]), [308, "signalstudio.ie"]);
+  for (const origin of ["https://tasks.signalstudio.ie", "https://timeline.signalstudio.ie"]) {
+    const moved = await signedOut(`${WEDDING}/tasks?task=t-1`, origin);
+    assert.deepEqual([moved.status, moved.location], [308, `${APP}${WEDDING}/tasks?task=t-1`]);
+    assert.equal((await signedOut("/s/invented", origin)).location, null);
+  }
+});
+
+test("no folder at the root can be taken for a wedding", async () => {
+  const { runsFor } = await gate();
+  const root = readdirSync("src/app").map((name) => name.replace(/\.[a-z]+$/, ""));
+  for (const name of root) assert.equal(isWeddingPath(`/${name}`), false, name);
+  for (const name of FIXED_ROUTES_LIKE_A_WEDDING) {
+    assert.ok(root.includes(name), `${name} is no longer a folder, so a wedding may have it`);
+    assert.equal(runsFor(`/${name}`), false, name);
+  }
+  // Next adds six characters to the address of an image kept in a root group.
+  const images = readdirSync("src/app/(signed-in)").filter((name) => /^(?:opengraph-image|twitter-image|icon|apple-icon)/.test(name));
+  assert.deepEqual(images, []);
 });

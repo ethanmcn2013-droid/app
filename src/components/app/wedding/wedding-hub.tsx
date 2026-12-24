@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { WeddingLink } from "@/components/app/wedding-link";
+import { PROJECT_APP_PATH } from "@/lib/product-urls";
 import styles from "./wedding-hub.module.css";
 
 export type WeddingHubProject = Readonly<{
@@ -25,9 +27,9 @@ export function WeddingHub({
             <h1 className={styles.title}>Wedding hub</h1>
             <p className={styles.intro}>Guest lists for the wedding Projects you can open.</p>
           </div>
-          <Link href="/app/project" className={styles.projectsLink}>
+          <WeddingLink page={PROJECT_APP_PATH} className={styles.projectsLink}>
             Choose or create a Project
-          </Link>
+          </WeddingLink>
         </header>
 
         <div className={styles.content}>
@@ -41,7 +43,7 @@ export function WeddingHub({
               <div className={styles.empty} role="status">
                 <h3>Projects aren’t available right now</h3>
                 <p>Try again in a moment, or open Projects to choose a wedding.</p>
-                <Link href="/app/project" className={styles.recoveryLink}>Open Projects</Link>
+                <WeddingLink page={PROJECT_APP_PATH} className={styles.recoveryLink}>Open Projects</WeddingLink>
               </div>
             ) : projects.length > 0 ? (
               <ul className={styles.projectList}>
@@ -63,7 +65,7 @@ export function WeddingHub({
               <div className={styles.empty}>
                 <h3>No wedding Projects yet</h3>
                 <p>Choose a wedding Project you can open, or create one in Projects.</p>
-                <Link href="/app/project" className={styles.recoveryLink}>Go to Projects</Link>
+                <WeddingLink page={PROJECT_APP_PATH} className={styles.recoveryLink}>Go to Projects</WeddingLink>
               </div>
             )}
           </section>

@@ -2,7 +2,7 @@
 
 /**
  * The apps and tools catalogue, drawn three ways from one component: the top
- * bar popover, the phone sheet and the /app/tools page. Same data, same
+ * bar popover, the phone sheet and the `/tools` page. Same data, same
  * search, same keyboard model (docs/design/v3/launcher.md §5.1).
  *
  * Popover and sheet are a combobox: focus stays in the search field and the
@@ -29,7 +29,9 @@ import {
   type RefObject,
 } from "react";
 import Link from "next/link";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
 import { useWaitingRouter } from "@/lib/connection/navigation-wait";
+import { TOOLS_APP_PATH } from "@/lib/product-urls";
 import { ShellIcon } from "../shell-icons";
 import {
   APP_ENTRIES,
@@ -53,7 +55,7 @@ import { LauncherGlyph } from "./launcher-icons";
 import styles from "./launcher.module.css";
 
 /**
- * The last card on /app/tools: the honest answer to a tool that is not on
+ * The last card on `/tools`: the honest answer to a tool that is not on
  * the list. A mail to a person, nothing about the viewer in it.
  */
 function ToolRequestCard() {
@@ -93,17 +95,18 @@ type Props = {
 
 type Resolved = {
   entry: LauncherEntry;
-  href: string | null;
+  /** The page it opens, on the open wedding. */
+  page: string | null;
   /** The pill a row carries when section context is gone. */
   pill: string | null;
 };
 
 function resolve(entry: LauncherEntry, driveFlag: boolean): Resolved {
-  if (entry.kind === "app") return { entry, href: entry.href, pill: null };
-  if (entry.kind === "tool") return { entry, href: `/app/tools/${entry.slug}`, pill: null };
+  if (entry.kind === "app") return { entry, page: entry.page, pill: null };
+  if (entry.kind === "tool") return { entry, page: `${TOOLS_APP_PATH}/${entry.slug}`, pill: null };
   // Drive is only offered when its flag is on, so this is the set-up row.
   const drive = driveRowState(driveFlag);
-  return drive ? { entry, href: drive.href, pill: drive.label } : { entry, href: null, pill: null };
+  return drive ? { entry, page: drive.page, pill: drive.label } : { entry, page: null, pill: null };
 }
 
 function hueStyle(entry: LauncherEntry, index?: number): CSSProperties | undefined {
@@ -132,6 +135,7 @@ export function LauncherPanel({
   stagger = false,
 }: Props) {
   const router = useWaitingRouter();
+  const to = useWeddingUrl();
   const baseId = useId();
   const [query, setQuery] = useState("");
   const [activeKey, setActiveKey] = useState<string | null>(null);
@@ -178,9 +182,9 @@ export function LauncherPanel({
     return () => document.removeEventListener("keydown", onKey);
   }, [inputRef, isPage]);
 
-  const go = (href: string) => {
+  const go = (page: string) => {
     onNavigate?.();
-    router.push(href);
+    router.push(to(page));
   };
 
   /** Selectable options in DOM order (static rows are not selectable). */
@@ -287,7 +291,7 @@ export function LauncherPanel({
       }
       if (event.key === "Enter") {
         event.preventDefault();
-        if (rankedActive?.href) go(rankedActive.href);
+        if (rankedActive?.page) go(rankedActive.page);
       }
       return;
     }
@@ -300,7 +304,7 @@ export function LauncherPanel({
       return;
     }
     if (event.key === "Enter" && activeEntry) {
-      const target = resolve(activeEntry, driveFlag).href;
+      const target = resolve(activeEntry, driveFlag).page;
       if (target) {
         event.preventDefault();
         go(target);
@@ -320,12 +324,12 @@ export function LauncherPanel({
       id: optionDomId(baseId, item.entry),
       role: "option" as const,
       "aria-selected": selected,
-      "aria-disabled": item.href ? undefined : ("true" as const),
+      "aria-disabled": item.page ? undefined : ("true" as const),
       "data-key": key,
       "data-active": selected ? "" : undefined,
       tabIndex: -1,
       onMouseMove: () => {
-        if (!selected && item.href) setActiveKey(key);
+        if (!selected && item.page) setActiveKey(key);
       },
     };
   };
@@ -396,9 +400,9 @@ export function LauncherPanel({
   );
 
   const entryLink = (item: Resolved, className: string, children: ReactNode, extra?: Record<string, unknown>) =>
-    item.href ? (
+    item.page ? (
       <Link
-        href={item.href}
+        href={to(item.page)}
         className={className}
         onClick={() => onNavigate?.()}
         {...optionProps(item)}
@@ -679,7 +683,7 @@ export function LauncherPanel({
               Done
             </button>
           ) : (
-            <Link href="/app/tools" className={styles.seeAll} onClick={() => onNavigate?.()}>
+            <Link href={to(TOOLS_APP_PATH)} className={styles.seeAll} onClick={() => onNavigate?.()}>
               See all
               <ShellIcon.chevronRight size={14} />
             </Link>
@@ -693,7 +697,7 @@ export function LauncherPanel({
       </div>
       <div className={styles.panelFoot}>
         {sheet ? (
-          <Link href="/app/tools" className={styles.footLink} onClick={() => onNavigate?.()}>
+          <Link href={to(TOOLS_APP_PATH)} className={styles.footLink} onClick={() => onNavigate?.()}>
             See all apps and tools
             <ShellIcon.chevronRight size={14} />
           </Link>

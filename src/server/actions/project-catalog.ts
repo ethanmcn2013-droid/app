@@ -12,7 +12,7 @@
  * ── Why an action, and why on demand ───────────────────────────────────────
  *
  * The catalog is a membership query, and `ActiveProjectProvider`'s contract is
- * that the `/app` shell renders chrome **without** running one — the bootstrap
+ * that the signed-in shell renders chrome **without** running one — the bootstrap
  * is a validated cookie and nothing more. Loading every membership eagerly in
  * the layout to populate a menu nobody has opened would break that on every
  * signed-in page view, which is the most-rendered path in the product.

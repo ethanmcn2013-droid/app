@@ -38,7 +38,7 @@ import {
  * `createWorkspaceAction` (server/actions/workspaces.ts:93) had zero callers
  * anywhere in src, e2e, scripts or experience. `getCurrentWorkspace` returns
  * `workspaces[0] ?? null`, which in production was null forever, so
- * `/app/timeline` rendered a permanent empty state whose advice — "Create a
+ * Timeline rendered a permanent empty state whose advice — "Create a
  * workspace in Tasks first" — did nothing, because creating a Tasks workspace
  * did not create a Timeline one. Timeline is the film's hero surface and no
  * sponsored couple could reach it.

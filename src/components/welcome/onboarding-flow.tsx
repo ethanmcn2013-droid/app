@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, useTransition, useEffect, useRef, type ReactNode } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
 import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { Wordmark } from "@/components/brand/wordmark";
+import { WEDDING_NAME, WeddingNameField } from "@/components/welcome/wedding-name-field";
 import {
   SEGMENTS,
   SEGMENT_ORDER,
@@ -17,8 +19,11 @@ import {
   confirmExistingSetupAction,
 } from "@/server/actions/onboarding";
 import { createRetainedSubmission } from "@/lib/onboarding/retained-submission";
-import { withActiveProject } from "@/lib/projects/project-url";
+import { weddingUrl } from "@/lib/projects/wedding-address";
+import { saveThenOpen } from "@/lib/wedding/name-answer";
+import { nameWeddingAction } from "@/server/actions/name-wedding";
 import type { ProjectId } from "@/lib/projects/project-ref";
+import type { NameQuestion } from "@/server/projects/name-question";
 import { trackOnboardingEvent } from "@/lib/onboarding/analytics";
 
 type SetupIntent = {
@@ -187,12 +192,17 @@ function ProgressDots({ step }: { step: Step }) {
 
 export function OnboardingFlow({
   workspaceId,
+  projectName,
+  askName = null,
   actorUserId,
   pendingTemplate = null,
   preselectedSegment = null,
   offersPlanSetup = false,
 }: {
   workspaceId: ProjectId;
+  projectName?: string;
+  /** Set while the project has no name of its own. A wedding is asked for one in the last step. */
+  askName?: NameQuestion | null;
   actorUserId: string;
   pendingTemplate?: PendingTemplate | null;
   preselectedSegment?: PrimaryUseCase | null;
@@ -200,6 +210,8 @@ export function OnboardingFlow({
   offersPlanSetup?: boolean;
 }) {
   const router = useWaitingRouter();
+  const [name, setName] = useState(projectName);
+  const home = weddingUrl({ id: workspaceId, name });
   const [pending, startTransition] = useTransition();
   const [step, setStep] = useState<Step>(() =>
     initialStep(preselectedSegment, pendingTemplate),
@@ -208,6 +220,8 @@ export function OnboardingFlow({
     preselectedSegment ?? (pendingTemplate ? "wedding" : null),
   );
   const [context, setContext] = useState<string | null>(null);
+  const lastStep = useRef<HTMLFormElement>(null);
+  const [naming, setNaming] = useState<"asking" | "saving" | "failed">("asking");
 
   const [failedIntent, setFailedIntent] = useState<SetupIntent | null>(null);
   const submissions = useRef<ReturnType<typeof createRetainedSubmission<SetupIntent>> | null>(null);
@@ -235,7 +249,7 @@ export function OnboardingFlow({
     segmentConfig?.contextQuestion &&
     segmentConfig.contextOptions.length > 0;
 
-  const runSetup = (intent: SetupIntent) => {
+  const runSetup = (intent: SetupIntent, openAt = home) => {
     if (!submissions.current) return;
     const controller = submissions.current;
     startTransition(async () => {
@@ -251,17 +265,38 @@ export function OnboardingFlow({
         });
         if (completed) {
           setFailedIntent(null);
-          router.push(withActiveProject("/app/home", workspaceId));
+          router.push(openAt);
         }
       } catch {
         setFailedIntent(controller.retained() ?? intent);
       }
     });
   };
-  const finish = (seedMode: "starter" | "blank") => {
-    if (segment) runSetup({ workspaceId, kind: "finish", primaryUseCase: segment, secondaryContext: context, seedMode });
+  // "Wedding or private event" is one choice, and the next question tells them apart.
+  const isWedding = segment === "wedding" && (context === null || context === "wedding");
+  const question = isWedding ? askName : null;
+  /** Every way out of the last step saves the wedding's name first, if one was typed. */
+  const nameThenRun = (intent: SetupIntent) => {
+    if (naming === "saving") return;
+    if (!question || !lastStep.current) return runSetup(intent);
+    const typed = String(new FormData(lastStep.current).get(WEDDING_NAME) ?? "");
+    setNaming("saving");
+    void saveThenOpen({
+      typed,
+      firstName: question.firstName,
+      save: (answer) => nameWeddingAction(workspaceId, answer),
+      open: (saved) => {
+        setNaming("asking");
+        if (saved) setName(saved);
+        runSetup(intent, saved ? weddingUrl({ id: workspaceId, name: saved }) : home);
+      },
+      failed: () => setNaming("failed"),
+    });
   };
-  const openWithTemplate = () => runSetup({ workspaceId, kind: "open", primaryUseCase: segment ?? "other", secondaryContext: context, seedMode: "blank" });
+  const finish = (seedMode: "starter" | "blank", run = nameThenRun) => {
+    if (segment) run({ workspaceId, kind: "finish", primaryUseCase: segment, secondaryContext: context, seedMode });
+  };
+  const openWithTemplate = () => nameThenRun({ workspaceId, kind: "open", primaryUseCase: segment ?? "other", secondaryContext: context, seedMode: "blank" });
   const skipAll = () => runSetup({ workspaceId, kind: "skip", primaryUseCase: "other", secondaryContext: null, seedMode: "blank" });
   const uncertainDomain = failedIntent?.kind === "finish" && failedIntent.seedMode === "starter" && !SEGMENTS[failedIntent.primaryUseCase].templateId;
 
@@ -334,12 +369,12 @@ export function OnboardingFlow({
                   </svg>
                 </button>
                 {offersPlanSetup ? (
-                  <a
+                  <Link
                     href="/welcome/plan"
                     className="mx-auto mt-4 block w-fit rounded-lg px-3 py-2 text-[13px] text-ink-soft outline-none transition-colors hover:bg-bg-sunken hover:text-ink focus-visible:ring-2 focus-visible:ring-brand/30"
                   >
                     Set up classes, modules, or a wedding
-                  </a>
+                  </Link>
                 ) : null}
               </motion.div>
             )}
@@ -479,8 +514,13 @@ export function OnboardingFlow({
             )}
 
             {step === "starter" && segmentConfig && (
-              <motion.div
+              <motion.form
                 key="starter"
+                ref={lastStep}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  finish("starter");
+                }}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
@@ -584,15 +624,30 @@ export function OnboardingFlow({
                   ))}
                 </ul>
 
+                {question ? (
+                  <div className="mt-8">
+                    <WeddingNameField firstName={question.firstName} failed={naming === "failed"} />
+                  </div>
+                ) : null}
+
                 <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
                   <button
-                    type="button"
-                    onClick={() => finish("starter")}
+                    type="submit"
                     disabled={pending || !segment}
-                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-ink px-6 py-2.5 text-[14px] font-medium text-white shadow-[0_10px_28px_-10px_rgba(20,21,26,0.45)] transition-transform hover:-translate-y-px disabled:opacity-60"
+                    className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full bg-ink px-6 py-2.5 text-[14px] font-medium text-white shadow-[0_10px_28px_-10px_rgba(20,21,26,0.45)] transition-transform hover:-translate-y-px disabled:opacity-60"
                   >
-                    {pending ? "Setting up…" : "Open my workspace"}
+                    {pending || naming === "saving" ? "Setting up…" : naming === "failed" ? "Try again" : isWedding ? "Open your wedding" : "Open my workspace"}
                   </button>
+                  {naming === "failed" ? (
+                    <button
+                      type="button"
+                      onClick={() => finish("starter", runSetup)}
+                      disabled={pending}
+                      className="min-h-[44px] px-3 text-[14px] font-medium text-ink underline underline-offset-4 disabled:opacity-60"
+                    >
+                      Open your wedding
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     onClick={() => finish("blank")}
@@ -602,7 +657,7 @@ export function OnboardingFlow({
                     Start blank instead
                   </button>
                 </div>
-              </motion.div>
+              </motion.form>
             )}
           </AnimatePresence>
           </fieldset>
@@ -614,7 +669,7 @@ export function OnboardingFlow({
                 : "Try again to check your previous setup without adding another starter."}</p>
               {uncertainDomain ? (
                 <>
-                  <a className="mt-4 inline-block underline underline-offset-4" href={withActiveProject("/app/home", workspaceId)}>Check project</a>
+                  <a className="mt-4 inline-block underline underline-offset-4" href={home}>Check project</a>
                   <details className="mt-3 text-xs text-ink-soft"><summary>Setup details for recovery</summary><pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-all">{JSON.stringify({ version: 1, actorUserId, ...failedIntent }, null, 2)}</pre></details>
                 </>
               ) : (

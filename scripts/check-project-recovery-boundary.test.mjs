@@ -28,8 +28,8 @@ for (const [label, host, target, allowed] of cases) {
     };
     try {
       // The scanner inspects this small source tree; it never executes fixtures.
-      for (const segment of ["notes", "timeline", "signal", "home"]) {
-        write(`app/app/${segment}/page.tsx`, 'import { requireAppAccessTasks } from "@/server/app-access";\nexport default async function Page() { await requireAppAccessTasks(); return null; }\n');
+      for (const route of ["(signed-in)/[wedding]/timeline", "(signed-in)/[wedding]/(home)/(overview)", "app/[[...path]]"]) {
+        write(`app/${route}/page.tsx`, 'import { requireAppAccessTasks } from "@/server/app-access";\nexport default async function Page() { await requireAppAccessTasks(); return null; }\n');
       }
       write(host, `import { fixture } from ${JSON.stringify(target)};\nexport { fixture };\n`);
       const result = spawnSync(process.execPath, [checker], { cwd: directory, encoding: "utf8", windowsHide: true, timeout: 10000 });

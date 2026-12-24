@@ -2,6 +2,7 @@ import "server-only";
 
 import { and, eq, inArray } from "drizzle-orm";
 import { isDemoMode } from "@/lib/access-mode";
+import { UNNAMED_WEDDING_NAME } from "@/lib/projects/wedding-address";
 import { opLog, safeError } from "@/server/operational-log";
 import { planPageSource } from "@/modules/timeline/app/audience/project-publications";
 import type { ProjectTypeFacts } from "@/modules/timeline/lib/default-audience-kind";
@@ -74,7 +75,9 @@ export async function carryProjectName(
 
 async function identified(workspace: Workspace, identity: TasksProjectIdentity | undefined): Promise<IdentifiedWorkspace> {
   if (!identity || !workspace.suiteWorkspaceId) return workspace;
-  const { name, ...projectType } = identity;
+  const { name, unnamed, ...projectType } = identity;
+  // Nothing is carried until somebody names it: what sign-up called it would become the guest page's title.
+  if (unnamed) return { ...workspace, name: UNNAMED_WEDDING_NAME, projectType };
   try {
     const { db } = await import("./db/timeline-client");
     await carryProjectName(db, workspace, workspace.suiteWorkspaceId, name);

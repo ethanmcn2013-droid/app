@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { describeFiles, type ProjectFilesRead } from "@/lib/projects/project-files";
 import { ShellIcon } from "@/components/shell/shell-icons";
-import { buildProjectUrl } from "@/lib/projects/project-url";
-import { parseProjectId } from "@/lib/projects/project-ref";
+import { FILES_APP_PATH, PRODUCT_APP_PATHS } from "@/lib/product-urls";
+import { weddingUrl, type WeddingRef } from "@/lib/projects/wedding-address";
 import { FilesExplorer } from "./files-explorer";
 import styles from "./files.module.css";
 
@@ -19,27 +19,19 @@ import styles from "./files.module.css";
  * Server component; `FilesExplorer` is the only client part.
  */
 export function FilesView({
-  projectName,
+  project,
   read,
   sample,
-  requestedProjectId,
 }: {
-  projectName: string;
+  project: WeddingRef & { name: string };
   read: ProjectFilesRead;
   /** Review and demo: sample files with nothing to download. */
   sample: boolean;
-  /** Carried into the archived-tasks link when the URL named the Project. */
-  requestedProjectId: string | null;
 }) {
   const { files } = read;
   const overview = describeFiles(files, read.readAt);
-  const projectId = parseProjectId(requestedProjectId);
-  const tasksHref = projectId ? buildProjectUrl({ surface: "tasks" }, projectId, projectName) : "/app/tasks";
-  const archivedParams = new URLSearchParams();
-  if (requestedProjectId) archivedParams.set("workspaceId", requestedProjectId);
-  if (!read.includesArchived) archivedParams.set("archived", "1");
-  const archivedQuery = archivedParams.toString();
-  const archivedHref = archivedQuery ? `/app/files?${archivedQuery}` : "/app/files";
+  const tasksHref = weddingUrl(project, PRODUCT_APP_PATHS.tasks);
+  const archivedHref = weddingUrl(project, read.includesArchived ? FILES_APP_PATH : `${FILES_APP_PATH}?archived=1`);
 
   return (
     <div className={`${styles.page} thin-scroll`}>
@@ -50,7 +42,7 @@ export function FilesView({
               <h1 className={styles.title}>Files</h1>
               <span className={styles.scope}>
                 <i aria-hidden="true" />
-                {projectName}
+                {project.name}
               </span>
             </div>
             <p className={styles.summary}>
@@ -77,7 +69,7 @@ export function FilesView({
         {files.length > 0 ? (
           <FilesExplorer files={files} sample={sample} nowSeconds={read.readAt} />
         ) : (
-          <FilesEmpty includesArchived={read.includesArchived} />
+          <FilesEmpty includesArchived={read.includesArchived} tasksHref={tasksHref} />
         )}
 
         {sample ? null : (
@@ -93,7 +85,7 @@ export function FilesView({
   );
 }
 
-function FilesEmpty({ includesArchived }: { includesArchived: boolean }) {
+function FilesEmpty({ includesArchived, tasksHref }: { includesArchived: boolean; tasksHref: string }) {
   return (
     <section className={styles.empty}>
       <span className={styles.emptyIcon} aria-hidden="true">
@@ -104,38 +96,9 @@ function FilesEmpty({ includesArchived }: { includesArchived: boolean }) {
         Attach a file, a Google Drive document or a link to any task and it appears here, next to the task it belongs to.
         {includesArchived ? "" : " Files on archived tasks stay out of this list unless you include them below."}
       </p>
-      <Link href="/app/tasks" className={styles.btnPrimary}>
+      <Link href={tasksHref} className={styles.btnPrimary}>
         Open Tasks
       </Link>
     </section>
-  );
-}
-
-export function FilesUnavailable() {
-  return (
-    <div className={`${styles.page} thin-scroll`}>
-      <div className={styles.inner}>
-        <header className={styles.head}>
-          <div className={styles.headText}>
-            <div className={styles.titleRow}>
-              <h1 className={styles.title}>Files</h1>
-            </div>
-            <p className={styles.summary}>
-              <span>Choose a project to see its files.</span>
-            </p>
-          </div>
-        </header>
-        <section className={styles.empty}>
-          <span className={styles.emptyIcon} aria-hidden="true">
-            <ShellIcon.projects size={20} />
-          </span>
-          <h2 className={styles.emptyTitle}>No project open</h2>
-          <p className={styles.emptyBody}>Files belong to a project. Open one from the sidebar, or see them all in Projects.</p>
-          <Link href="/app/project" className={styles.btnPrimary}>
-            See projects
-          </Link>
-        </section>
-      </div>
-    </div>
   );
 }

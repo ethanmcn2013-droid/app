@@ -28,9 +28,10 @@
  *     subset (D-016 R10). The model carries the flag; the control states it.
  */
 
-import { PROJECT_APP_PATH, PROJECT_PAGE_PATH, SETTINGS_APP_PATH, suiteSurfaceFromAppPath } from "@/lib/product-urls";
+import { PRODUCT_APP_PATHS, PROJECT_APP_PATH, PROJECT_PAGE_PATH, SETTINGS_APP_PATH, TASKS_VIEW_PATHS } from "@/lib/product-urls";
 import type { ProjectId, ProjectRole, ProjectSummary } from "@/lib/projects/project-ref";
-import { buildProjectUrl, type ProjectDestination } from "@/lib/projects/project-url";
+import { projectPageUrl, type ProjectDestination } from "@/lib/projects/project-url";
+import { splitWeddingPath, type WeddingRef } from "@/lib/projects/wedding-address";
 import type {
   ProjectCatalog,
   ProjectCatalogGroup,
@@ -137,7 +138,9 @@ function subtitleFor(
       project.archivedAt === null ? "" : ARCHIVED_ON.format(new Date(project.archivedAt * 1000));
     return on ? `Archived ${on} · read-only` : "Archived · read-only";
   }
-  if (kind === "shared") return `${roleLabel(project.role)} · ${count}`;
+  // A wedding nobody has named says whose it is when there are two of them.
+  const whose = project.unnamed && project.disambiguator ? `${project.disambiguator} · ` : "";
+  if (kind === "shared") return `${whose}${roleLabel(project.role)} · ${count}`;
   const parts: string[] = [];
   if (project.disambiguator) parts.push(project.disambiguator);
   else if (!grouped && project.planningPeriod) parts.push(project.planningPeriod.name);
@@ -303,37 +306,26 @@ export function rowFor(catalog: ChooserCatalog, id: ProjectId | null): ChooserRo
 // ── Where a switch lands ────────────────────────────────────────────────────
 
 /**
- * Switching Project keeps you on the surface you are already looking at.
+ * Switching Project keeps you on the kind of page you are looking at, when the
+ * switch's allowlist (`PROJECT_DESTINATION_SURFACES`) has it, and lands on Home
+ * when it does not: Files, Analytics, Guests, Money and Seating are not on the
+ * list today.
  *
- * The alternative — always landing on the Tasks board — would make the control
- * in the permanent chrome a surface change as well as a Project change, and the
- * whole argument for variant A is that it is the one control that does not move
- * you. Someone comparing two projects' timelines should stay in Timeline.
- *
- * Surfaces with a required sub-parameter degrade to their index deliberately:
- * a Timeline slug and a note id belong to the Project you are leaving, so
- * carrying either into the new one would resolve to somebody else's row or to
- * nothing at all.
+ * A page that belongs to the Project you are leaving opens as its own kind on
+ * the new one: a task becomes the board, a named plan becomes the new
+ * Project's own timeline. Carrying a task or a plan across would open somebody
+ * else's row, or nothing at all.
  */
 export function switchDestinationFor(pathname: string): ProjectDestination {
-  // Switching from a Project's page, the list or Settings keeps you there, on
-  // the Project you picked, rather than dropping you on its board.
-  if (pathname === PROJECT_PAGE_PATH) return { surface: "project" };
-  if (pathname === PROJECT_APP_PATH) return { surface: "projects" };
-  if (pathname === SETTINGS_APP_PATH) return { surface: "settings" };
-  const surface = suiteSurfaceFromAppPath(pathname);
-  switch (surface) {
-    case "home":
-      return { surface: "home" };
-    case "timeline":
-      return { surface: "timeline" };
-    case "signal":
-      // Signal's signed-in surface is Home; there is no separate destination
-      // for it in the enum (D-020, six surfaces).
-      return { surface: "home" };
-    default:
-      return { surface: "tasks" };
-  }
+  const { page } = splitWeddingPath(pathname);
+  if (page === PROJECT_PAGE_PATH) return { surface: "project" };
+  if (page === PROJECT_APP_PATH) return { surface: "projects" };
+  if (page === SETTINGS_APP_PATH) return { surface: "settings" };
+  if (page === TASKS_VIEW_PATHS.list) return { surface: "tasks", view: "list" };
+  if (page === TASKS_VIEW_PATHS.calendar) return { surface: "tasks", view: "calendar" };
+  if (page === TASKS_VIEW_PATHS.board || page.startsWith(`${TASKS_VIEW_PATHS.board}/`)) return { surface: "tasks" };
+  if (page === PRODUCT_APP_PATHS.timeline || page.startsWith(`${PRODUCT_APP_PATHS.timeline}/`)) return { surface: "timeline" };
+  return { surface: "home" };
 }
 
 /**
@@ -342,6 +334,6 @@ export function switchDestinationFor(pathname: string): ProjectDestination {
  * ordinary selection would be a dead row. The Project overview is the landing
  * surface because it is the one that reads correctly with every write disabled.
  */
-export function archivedProjectUrl(id: ProjectId): string {
-  return buildProjectUrl({ surface: "project" }, id);
+export function archivedProjectUrl(project: WeddingRef): string {
+  return projectPageUrl(project);
 }

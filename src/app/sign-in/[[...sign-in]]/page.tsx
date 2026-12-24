@@ -14,16 +14,15 @@ import { signInRedirectProps } from "@/lib/auth/app-return";
  * bounces anyone else off /app. Taking the route down would lock the
  * operator out of their own product. See src/lib/launch.ts.
  */
-export const metadata: Metadata = {
-  title: "Sign in · Signal Studio",
-  robots: authRouteRobots(),
-};
+type Props = { searchParams: Promise<{ redirect_url?: string | string[] }> };
 
-export default async function SignInPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ redirect_url?: string | string[] }>;
-}) {
+/** The page to go back to can name a wedding, so an address that has one is never listed. */
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const returning = Boolean((await searchParams).redirect_url);
+  return { title: "Sign in · Signal Studio", robots: returning ? { index: false, follow: false } : authRouteRobots() };
+}
+
+export default async function SignInPage({ searchParams }: Props) {
   const requestedPath = (await searchParams).redirect_url;
   if (isDemoMode()) {
     return (

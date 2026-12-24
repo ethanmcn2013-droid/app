@@ -1,6 +1,8 @@
 import { DeadEnd, deadEndButton } from "@/components/system/dead-end";
 import { CurrentAddress } from "@/components/system/dead-end-parts";
 import { PageLoadLink } from "@/components/system/page-load-link";
+import { PRODUCT_APP_PATHS } from "@/lib/product-urls";
+import { BARE_HOME } from "@/lib/projects/wedding-address";
 
 export const metadata = {
   title: "Not found · Signal Studio",
@@ -17,8 +19,8 @@ export default function NotFound() {
       mark="notfound"
       actions={
         <>
-          <PageLoadLink className={deadEndButton} href="/app/tasks">Go to Tasks</PageLoadLink>
-          <PageLoadLink className={deadEndButton} data-ghost="" href="/app/home">Go home</PageLoadLink>
+          <PageLoadLink className={deadEndButton} href={PRODUCT_APP_PATHS.tasks}>Go to Tasks</PageLoadLink>
+          <PageLoadLink className={deadEndButton} data-ghost="" href={BARE_HOME}>Go home</PageLoadLink>
         </>
       }
       facts={[{ label: "Address", value: <CurrentAddress fallback="This address" /> }]}

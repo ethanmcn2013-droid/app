@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
@@ -10,7 +10,7 @@ const ts = require("typescript");
 import "../../../experience/recipient-project-work/server.test.cjs";
 
 /**
- * WP3 route half — source contracts for the six named deep-link defects.
+ * Route-boundary source contracts.
  *
  * These assert *structure*, deliberately, because the properties that matter
  * most here are ordering and absence properties that a behavioural test on a
@@ -21,25 +21,47 @@ import "../../../experience/recipient-project-work/server.test.cjs";
  * `active-project-contract.test.mjs` and `tenant-scope.test.mjs`, which parse
  * source for the same reason.
  *
- * The behavioural half lives in
- * `src/app/app/task/task-deep-link-contract.test.ts`, which proves the task
- * deep-link decision against a real schema-baseline database.
+ * The behavioural half is the recipient suite imported above, which opens the
+ * real pages over a real database, and `src/app/app/task-project.test.ts`,
+ * which proves which Project an old task link opens.
  */
 
 const root = process.cwd();
 const read = (relative) => readFileSync(path.join(root, relative), "utf8");
 
 const routeAuthz = read("src/server/projects/route-authz.ts");
-const taskPage = read("src/app/app/task/[id]/page.tsx");
-const taskResolver = read("src/app/app/task/[id]/resolve-task-route.ts");
-const projectPage = read("src/app/app/project/page.tsx");
-const tasksPage = read("src/app/app/tasks/page.tsx");
-const tasksArrival = read("src/components/app/tasks-project-arrival.tsx");
+const weddingRoute = read("src/server/projects/wedding-route.ts");
+const forwarder = read("src/app/app/[[...path]]/page.tsx");
+const taskProject = read("src/app/app/task-project.ts");
 const attachmentRoute = read("src/app/api/attachments/[id]/route.ts");
-const printGate = read("src/app/print/print-project.tsx");
-const printLayout = read("src/app/print/layout.tsx");
+const printGate = read("src/app/[wedding]/print/print-project.tsx");
+const printLayout = read("src/app/[wedding]/print/layout.tsx");
 const shell = read("src/components/app/tasks-runtime-shell.tsx");
 const authSource = read("src/server/auth.ts");
+
+/** A wedding's pages, and the ones without the app around them: print and setup. */
+const SIGNED_IN = "src/app/(signed-in)/[wedding]";
+const WEDDING_DIRS = [SIGNED_IN, "src/app/[wedding]"];
+
+/** Every page a wedding has, with the path its folder gives it after the wedding. */
+const weddingPages = WEDDING_DIRS.flatMap((dir) =>
+  readdirSync(path.join(root, dir), { recursive: true })
+    .map((file) => String(file).replaceAll(path.sep, "/"))
+    .filter((file) => /(?:^|\/)page\.tsx$/.test(file))
+    .map((file) => ({
+      file: `${dir}/${file}`,
+      page: `/${file.split("/").slice(0, -1).filter((part) => !part.startsWith("(")).join("/")}`,
+      source: read(`${dir}/${file}`),
+    })))
+  // Throws on purpose, for the review of the error page. It reads nothing.
+  .filter(({ page }) => page !== "/review-states/broke");
+const pageSource = (page) => {
+  const found = weddingPages.find((candidate) => candidate.page === page);
+  assert(found, `${page} must be a page`);
+  return found.source;
+};
+const taskPage = pageSource("/tasks/[taskId]");
+const tasksPage = pageSource("/tasks");
 
 function loadSourceWithMockedBoundaries(source, boundaries) {
   const compiled = ts.transpileModule(source, {
@@ -161,43 +183,61 @@ test("route actor is the mapped persisted user, not the Clerk subject, and provi
   }
 });
 
-const PRINT_PAGES = ["board", "list", "calendar"].map((view) => [
-  view,
-  read(`src/app/print/${view}/page.tsx`),
-]);
-// The Schedule view is retired; its print address only forwards to the
-// board print, which runs the gate. It reads nothing itself.
-const retiredTimelinePrint = read("src/app/print/timeline/page.tsx");
+const PRINT_PAGES = ["board", "list", "calendar"].map((view) => [view, pageSource(`/print/${view}`)]);
 
-test("the retired timeline print reads no tasks and forwards to the gated board print", () => {
-  assert.doesNotMatch(retiredTimelinePrint, /getTasks\(|getWorkspaceName\(|getActiveWorkspace\s*\(/);
-  assert.match(retiredTimelinePrint, /redirect\(/);
-  assert.match(retiredTimelinePrint, /\/print\/board/);
+/* ── The wedding in the address ─────────────────────────────────────────── */
+
+test("every page opens the wedding in its address, under its own path", () => {
+  assert(weddingPages.length > 25, "the walk must reach the pages");
+  for (const { file, page, source } of weddingPages) {
+    const body = source.slice(source.indexOf("export default"));
+    assert.match(body, /\b(?:openWedding|gatePrintProject)\(/, `${file} must open the wedding its address names`);
+    // A changed name forwards to the page it is told, so it must be told its
+    // own. A page with a slot in its path builds it.
+    if (!page.includes("[")) {
+      assert(
+        body.includes(`openWedding({ page: "${page}"`) || body.includes(`gatePrintProject("${page}"`),
+        `${file} must give its own path, ${page}`,
+      );
+    }
+  }
+});
+
+test("a wedding that can't be opened is one answer, and the last one chosen never stands in for it", () => {
+  const body = weddingRoute.slice(weddingRoute.indexOf("export async function openWedding"));
+  assert.match(body, /const wedding = await findWedding\(segment\);\s*\n\s*if \(!wedding\) return null;/);
+  // Found among the reader's own, then proved by the check every route runs.
+  assert.match(weddingRoute, /chooseWedding\(asked, own\);\s*\n\s*return found \? proveWedding\(found\.id\) : null;/);
+  assert.doesNotMatch(weddingRoute, /Cookie|resolveProjectForRouteWithActor\(\s*(?:undefined|null)?\s*\)/);
 });
 
 /* ── The ambient accessor is gone from the owned surface ─────────────────── */
 
-test("no route in the WP3 route half calls the ambient accessor", () => {
+test("no signed-in page resolves a Project from the cookie", () => {
   const surface = {
-    "task/[id]/page.tsx": taskPage,
-    "task/[id]/resolve-task-route.ts": taskResolver,
-    "project/page.tsx": projectPage,
-    "tasks/page.tsx": tasksPage,
+    "[[...path]]/page.tsx": forwarder,
+    "task-project.ts": taskProject,
+    "wedding-route.ts": weddingRoute,
     "api/attachments/[id]/route.ts": attachmentRoute,
     "print/layout.tsx": printLayout,
     "print/print-project.tsx": printGate,
     "tasks-runtime-shell.tsx": shell,
     "route-authz.ts": routeAuthz,
-    ...Object.fromEntries(PRINT_PAGES.map(([view, src]) => [`print/${view}`, src])),
+    ...Object.fromEntries(weddingPages.map(({ file, source }) => [file, source])),
   };
   for (const [name, source] of Object.entries(surface)) {
     // The call, not the word: these files discuss the accessor at length in
     // their docblocks, and prose is not a call site.
     assert.doesNotMatch(
       source,
-      /getActiveWorkspace\s*\(/,
+      /getActiveWorkspace(?:OrNull)?\s*\(/,
       `${name} must not resolve the ambient cookie`,
     );
+  }
+  // One address may open the last Project chosen: one that names none, which
+  // forwards to an address that does.
+  for (const { file, source } of weddingPages) {
+    assert.doesNotMatch(source, /resolveProjectForRoute/, `${file} must take its Project from openWedding`);
   }
 });
 
@@ -213,7 +253,7 @@ test("the shared helper never returns the resolver's server-only reason code", (
   assert.match(decisionType, /kind: "empty"/);
 
   // And no route may read it off the resolution either.
-  for (const source of [taskPage, projectPage, tasksPage, attachmentRoute, printGate, shell]) {
+  for (const source of [weddingRoute, forwarder, taskProject, attachmentRoute, printGate, shell, ...weddingPages.map((page) => page.source)]) {
     assert.doesNotMatch(source, /\.reason\b/);
   }
 });
@@ -262,59 +302,40 @@ test("demo mode still compares the object's Project instead of waving it through
   );
 });
 
-/* ── Defect 1 · the task deep link ──────────────────────────────────────── */
+/* ── Defect 1 · the link to one task ────────────────────────────────────── */
 
-test("the task route proves membership before it reads task content", () => {
-  const body = taskResolver.slice(taskResolver.indexOf("export async function decideTaskRouteWith"));
-  const learnAt = body.indexOf("deps.loadTaskProject(id)");
-  const proveAt = body.indexOf("deps.authorize(storedWorkspaceId)");
-  const readAt = body.indexOf("deps.loadDetail(id, proven)");
+test("an old task link learns its Project, proves it, and reads no content", () => {
+  const body = taskProject.slice(taskProject.indexOf("export async function projectOfTaskWith"));
+  const learnAt = body.indexOf("deps.loadTaskProject(taskId)");
+  const proveAt = body.indexOf("deps.authorize(stored.workspaceId)");
   assert(learnAt > 0 && proveAt > learnAt, "the proof follows learning the Project");
-  assert(readAt > proveAt, "task content is read only after the proof");
-  assert.match(
-    body,
-    /deps\.loadDetail\(id, proven\)/,
-    "the scoped read is scoped by the PROVEN Project, never a caller-supplied one",
-  );
+  assert.match(forwarder, /select\(\{ workspaceId: tasks\.workspaceId, archivedAt: tasks\.archivedAt \}\)/, "only the owner and the archive mark are read before the proof");
+  assert.match(forwarder, /authorize: authorizeObjectProject/);
 });
 
-test("the task route emits a canonical V3 URL and no retired path", () => {
-  assert.match(taskResolver, /\/app\/tasks\?/);
-  for (const banned of ["sourceProduct", "contextVersion", "planningPeriodId"]) {
-    assert.doesNotMatch(
-      taskResolver,
-      new RegExp(`["'\`]${banned}["'\`]`),
-      `a V3 builder must not emit ${banned}`,
-    );
-  }
-  for (const retired of ["/app/board", "/app/plan", "/app/brief", "/app/signal"]) {
-    assert.ok(
-      !taskResolver.includes(`"${retired}`),
-      `must never emit the retired path ${retired}`,
-    );
-  }
+test("the page for one task reads it from the wedding in the address, and says the same for foreign as for missing", () => {
+  const openAt = taskPage.indexOf("await openWedding(");
+  const readAt = taskPage.indexOf("getTaskDetail(taskId, wedding.workspaceId)");
+  assert(openAt > 0 && readAt > openAt, "task content is read only after the proof, and only from that Project");
+  assert.equal((taskPage.match(/"Task not found"/g) ?? []).length, 1);
 });
 
-test("the task route's not-found state has exactly one shape", () => {
-  // Two distinguishable states would let a caller tell "forbidden" from
-  // "missing". The union must carry one not-found variant with no payload.
-  const union = taskResolver.slice(
-    taskResolver.indexOf("export type TaskRouteDecision"),
-    taskResolver.indexOf("export type TaskRouteDeps"),
-  );
-  const notFoundVariants = union.match(/kind: "not-found"/g) ?? [];
-  assert.equal(notFoundVariants.length, 1);
-  assert.doesNotMatch(union, /kind: "forbidden"|kind: "denied"|kind: "no-access"/);
+test("the forwarder checks access first, and builds every address it sends", () => {
+  const body = forwarder.slice(forwarder.indexOf("export default async function"));
+  assert(body.indexOf("await requireAppAccessTasks();") < body.indexOf("readOldAddress("));
+  // Never a string from the request: a wedding's address, or setup.
+  for (const [, target] of body.matchAll(/\b(?:permanentRedirect|redirect)\(((?:await )?[\w"/]+)/g)) {
+    assert.match(target, /^(?:weddingUrl|await namedAddress|"\/welcome")$/, target);
+  }
 });
 
 /* ── Defect 3 · print artefacts ─────────────────────────────────────────── */
 
-test("every print page accepts searchParams and gates before reading tasks", () => {
+test("every print page gates before reading tasks", () => {
   for (const [view, source] of PRINT_PAGES) {
-    assert.match(source, /searchParams/, `/print/${view} must accept searchParams`);
-    const gateAt = source.indexOf("gatePrintProject(");
+    const gateAt = source.indexOf(`gatePrintProject("/print/${view}", props)`);
     const tasksAt = source.indexOf("getTasks(");
-    assert(gateAt > 0, `/print/${view} must run the Project gate`);
+    assert(gateAt > 0, `/print/${view} must run the Project gate on its own address`);
     assert(
       gateAt < tasksAt,
       `/print/${view} must authorize before it reads tasks`,
@@ -323,11 +344,6 @@ test("every print page accepts searchParams and gates before reading tasks", () 
       source,
       /gate\.kind === "refused"/,
       `/print/${view} must refuse rather than render an unauthorized artefact`,
-    );
-    assert.match(
-      source,
-      new RegExp(`gatePrintProject\\("/print/${view}"`),
-      `/print/${view} must canonicalise to its own path`,
     );
   }
 });
@@ -354,20 +370,11 @@ test("a refused print renders a refusal, never an empty board", () => {
 });
 
 test("the print layout resolves no Project at all", () => {
-  // A layout receives no searchParams, so it can only ever gate the cookie's
-  // Project — which is the defect. Calls, not words: this file explains the
-  // history at length and prose is not a call site.
+  // Each page proves its own. Calls, not words: prose is not a call site.
   assert.doesNotMatch(
     printLayout,
-    /getActiveWorkspace\s*\(|resolveProjectForRoute\s*\(|requireRouteProjectId\s*\(|isFirstRun\s*\(/,
+    /getActiveWorkspace\s*\(|resolveProjectForRoute\w*\s*\(|(?:open|find)Wedding\s*\(|isFirstRun\s*\(/,
   );
-  // And it takes nothing but children.
-  const signature = printLayout.slice(
-    printLayout.indexOf("export default function PrintLayout"),
-    printLayout.indexOf("return ("),
-  );
-  assert.doesNotMatch(signature, /searchParams/);
-  assert.match(signature, /children/);
 });
 
 /* ── Defect 4 · the attachment export ───────────────────────────────────── */
@@ -394,208 +401,81 @@ test("an unauthorized attachment is indistinguishable from a missing one", () =>
   assert.doesNotMatch(body, /403|Forbidden/, "opacity is the right default here");
 });
 
-/* ── Defect 6 · /app/tasks consumes workspaceId (D-014) ─────────────────── */
+/* ── Defect 6 · the board follows its address ───────────────────────────── */
 
-test("/app/tasks reads workspaceId and refuses rather than rendering a wrong board", () => {
-  assert.match(tasksPage, /searchParams: Promise<\{[^}]*workspaceId/s);
+test("the Tasks page refuses rather than rendering a wrong board", () => {
   const body = tasksPage.slice(tasksPage.indexOf("export default async function TasksPage"));
-  const resolveAt = body.indexOf("resolveTasksArrival(sp.workspaceId)");
+  const refusalAt = body.indexOf("if (!wedding) return <ProjectUnavailable />;");
   const renderAt = body.indexOf("<HybridWorkspace");
-  assert(resolveAt > 0, "the carried Project must actually be consumed");
-  assert(resolveAt < renderAt, "it must be resolved before the board renders");
-  assert.match(body, /return <TasksArrivalRefusal/);
-  assert.match(tasksArrival, /await resolveProjectForRouteWithActor\(requested\)/);
-  assert.match(tasksArrival, /return \{ kind: "ready" as const, project, actorUserId \}/);
-  assert.match(tasksArrival, /requested !== undefined && !isActiveProjectV3Enabled\(\)/);
+  assert(refusalAt > body.indexOf("await openWedding(") && refusalAt < renderAt, "it must be settled before the board renders");
 });
 
 test("the venue-welcome demo guard still precedes every production boundary", () => {
-  // The shared arrival guard delegates to the same demo-first authorization
-  // seam. The venue fixture must still precede its production-only reads.
+  // Opening a wedding goes through the same demo-first authorization seam. The
+  // venue fixture must still precede its production-only reads.
   const body = tasksPage.slice(tasksPage.indexOf("export default async function TasksPage"));
-  const arrivalGuard = body.indexOf("resolveTasksArrival(sp.workspaceId)");
-  const welcomeAt = body.indexOf('sp.welcome === "venue"');
-  assert(arrivalGuard > 0 && arrivalGuard < welcomeAt);
+  const openAt = body.indexOf("await openWedding(");
+  const welcomeAt = body.indexOf('query.welcome === "venue"');
+  assert(openAt > 0 && openAt < welcomeAt);
   assert.match(routeAuthz, /if \(isDemoMode\(\)\)/);
-  assert.match(body.slice(welcomeAt), /if \(isDemoMode\(\)\)[\s\S]*const me = arrival\.actorUserId/);
+  assert.match(body.slice(welcomeAt), /if \(isDemoMode\(\)\)[\s\S]*detectVenueWelcome\(wedding\.actorUserId, wedding\.workspaceId\)/);
   assert.doesNotMatch(body, /getCurrentUser\s*\(/, "the page reuses only its freshly resolved server actor");
 });
 
 /* ── Defect 5 · the runtime shell ───────────────────────────────────────── */
 
-test("the shell fails closed and prefers an explicit Project", () => {
-  assert.match(shell, /requestedProjectId/, "the explicit seam must exist");
+test("the shell authorizes the Project it is given, and has no other", () => {
   const body = shell.slice(shell.indexOf("export async function TasksRuntimeShell"));
+  assert.match(body, /projectId: ProjectId;/, "the caller always names one");
+  assert.match(body, /await resolveProjectForRouteWithActor\(projectId\)/, "named, and still authorized rather than trusted");
   assert.match(
     body,
-    /resolveProjectForRouteWithActor\(\s*parseProjectId\(requestedProjectId\) \?\? undefined,?\s*\)/,
-    "an explicit Project is preferred, and still authorized rather than trusted",
-  );
-  assert.match(
-    body,
-    /project\.kind !== "ready" && project\.kind !== "archived"[\s\S]{0,80}redirect\("\/welcome"\)/,
-    "no accessible Project must land on onboarding, never LEGACY_WORKSPACE_ID",
+    /if \(project\.kind !== "ready" && project\.kind !== "archived"\) return <ProjectUnavailable \/>;/,
+    "a Project the reader can't open is refused, never swapped for the last one chosen or LEGACY_WORKSPACE_ID",
   );
 });
 
 /* ── D-022 · the runtime mounts from the pages ──────────────────────────── */
 
 /**
- * The eight segments whose layouts used to mount `TasksRuntimeShell`
- * directly, and every page inside them. The mount now goes through
- * `tasks-runtime-mount.tsx` (flag-selected; its branch shape is pinned in
- * `active-project-contract.test.mjs`). This section pins the wiring: which
- * boundary mounts what, and which pages hand the shell the URL's Project.
+ * The segments that carry the board's data, whose mount is flag-selected in
+ * `tasks-runtime-mount.tsx` (its branch shape is pinned in
+ * `active-project-contract.test.mjs`). Both halves are on the wedding in the
+ * path, so the chrome and the content can't name two different ones: the
+ * inequality ADR 0001 §2 calls a release blocker.
  */
-const RUNTIME_SEGMENTS = [
-  "archived",
-  "import",
-  "my-tasks",
-  "project",
-  "settings",
-  "task",
-  "tasks",
-  "your-work",
-];
+const RUNTIME_SEGMENTS = ["archived", "import", "my-tasks", "(home)/projects", "overview", "settings", "tasks"];
+/** Mounts it from the page alone: with the flag off the summary has no board data around it. */
+const RUNTIME_PAGES_WITHOUT_A_LAYOUT = ["/summary"];
 
-/**
- * Passing `searchParams` moves the whole runtime — chrome, palette, board
- * data — to the URL's Project, so only pages whose own content moves with it
- * may pass it: the three Tasks views and My Tasks render from the runtime's
- * providers, Your Work is user-scoped, and the project overview verifies its
- * data against the explicit Project itself.
- */
-const PAGES_PASSING_THE_URL = [
-  "src/app/app/archived/page.tsx",
-  "src/app/app/my-tasks/page.tsx",
-  "src/app/app/project/page.tsx",
-  "src/app/app/project/overview/page.tsx",
-  "src/app/app/tasks/calendar/page.tsx",
-  "src/app/app/tasks/list/page.tsx",
-  "src/app/app/tasks/page.tsx",
-];
-
-/**
- * These pages resolve their content ambiently (`requireRouteProjectId`), so their mounts must never
- * claim an explicit Project: chrome naming B over content resolved as A is
- * the inequality ADR 0001 §2 calls a release blocker. Import is not a
- * `PROJECT_DESTINATION_SURFACES` entry. Settings is (11 Dec 2026, live
- * QA S3): the switch lands there carrying the Project it just made active,
- * and Settings stays ambient, using the URL only as its snapshot key, and only
- * when it names the Project the page resolved. Pinned below. An entry may
- * move to the passing list only when its content reads take the same
- * explicit Project.
- */
-const PAGES_STAYING_AMBIENT = [
-  "src/app/app/import/page.tsx",
-  "src/app/app/settings/page.tsx",
-];
-const OBJECT_PROJECT_PAGES = ["src/app/app/task/[id]/page.tsx"];
-
-test("every runtime segment layout mounts through the flag branch and resolves nothing", () => {
+test("every runtime segment's layout mounts through the flag branch and resolves nothing", () => {
   for (const segment of RUNTIME_SEGMENTS) {
-    const layout = read(`src/app/app/${segment}/layout.tsx`);
+    const layout = read(`${SIGNED_IN}/${segment}/layout.tsx`);
     assert.match(
       layout,
-      /<TasksRuntimeLayoutMount>\{children\}<\/TasksRuntimeLayoutMount>/,
+      /<TasksRuntimeLayoutMount params=\{params\}>\{children\}<\/TasksRuntimeLayoutMount>/,
       `${segment}/layout.tsx must mount the runtime through the layout half of the flag branch`,
     );
     assert.doesNotMatch(
       layout,
-      /TasksRuntimeShell|resolveProjectForRoute|requireRouteProjectId|getActiveWorkspace\s*\(/,
+      /TasksRuntimeShell|resolveProjectForRoute|(?:open|find)Wedding|getActiveWorkspace\s*\(/,
       `${segment}/layout.tsx must not mount the shell directly or resolve a Project of its own`,
     );
-    assert.doesNotMatch(
-      layout,
-      /searchParams/,
-      `a layout receives no searchParams; ${segment}/layout.tsx must not pretend otherwise`,
-    );
   }
 });
 
-test("every page in a runtime segment mounts the runtime's page half", () => {
-  for (const page of [...PAGES_PASSING_THE_URL, ...PAGES_STAYING_AMBIENT, ...OBJECT_PROJECT_PAGES]) {
-    const source = read(page);
-    assert.match(
-      source,
-      /<TasksRuntimePageMount/,
-      `${page} must mount the runtime so the flag-on tree still has chrome and providers`,
-    );
-    assert.doesNotMatch(
-      source,
-      /<TasksRuntimeShell/,
-      `${page} must go through the flag branch, never mount the shell directly`,
-    );
+test("every page in a runtime segment mounts the page half, with the wedding it proved", () => {
+  const segments = RUNTIME_SEGMENTS.map((segment) => `${SIGNED_IN}/${segment}/`);
+  const inside = weddingPages.filter(({ file, page }) =>
+    segments.some((segment) => file.startsWith(segment)) || RUNTIME_PAGES_WITHOUT_A_LAYOUT.includes(page));
+  assert.equal(inside.length, 11);
+  for (const { file, source } of inside) {
+    assert.match(source, /<TasksRuntimePageMount projectId=\{/, `${file} must mount the runtime so the flag-on tree still has its providers`);
+    assert.doesNotMatch(source, /<TasksRuntimeShell/, `${file} must go through the flag branch, never mount the shell directly`);
   }
 });
 
-test("only the pages whose content follows the URL hand the mount their searchParams", () => {
-  for (const page of PAGES_PASSING_THE_URL) {
-    assert.match(
-      read(page),
-      /<TasksRuntimePageMount searchParams=\{searchParams\}>/,
-      `${page} is a surface whose content follows the URL's Project; the mount must receive its searchParams`,
-    );
-  }
-  for (const page of PAGES_STAYING_AMBIENT) {
-    assert.doesNotMatch(
-      read(page),
-      /<TasksRuntimePageMount searchParams/,
-      `${page} resolves its content ambiently; handing only its chrome an explicit Project would let the URL and the content disagree (ADR 0001 §2)`,
-    );
-  }
-});
-
-test("Settings stays ambient: the URL's Project is a snapshot key, never a choice", () => {
-  const settings = read("src/app/app/settings/page.tsx");
-  assert.match(settings, /requireRouteProjectId\(\)/, "Settings resolves its Project ambiently");
-  assert.match(
-    settings,
-    /if \(named !== undefined && named !== ws\) redirect\(SETTINGS_APP_PATH\)/,
-    "a URL naming any other Project is sent to the bare address, never rendered",
-  );
-  assert.match(settings, /const snapshotRequestedProjectId = named === ws \? ws : undefined/);
-  assert.match(settings, /<TasksRuntimePageMount snapshotRequestedProjectId=\{snapshotRequestedProjectId\}>/);
-  const redirectAt = settings.indexOf("redirect(SETTINGS_APP_PATH)");
-  const firstRead = settings.indexOf("getMyRoleInProject(ws, me)");
-  assert(redirectAt > 0 && redirectAt < firstRead, "the mismatch is refused before any Project read");
-});
-
-test("Tasks refusals publish an unavailable context without reading an ambient runtime", () => {
-  assert.match(tasksArrival, /<ActiveProjectRouteSync project=\{null\}/);
-  assert.doesNotMatch(tasksArrival, /<TasksRuntimePageMount/);
-  assert.match(tasksPage, /<TasksRuntimePageMount searchParams=\{searchParams\}>/);
-  const myWork = read("src/app/app/my-tasks/page.tsx");
-  assert.match(myWork, /resolveTasksArrival\(requested\)/);
-  assert.match(myWork, /<TasksArrivalRefusal/);
-  assert.match(myWork, /capabilities.manageProject/);
-});
-
-test("archived object and archive destination keep content and runtime on the proven project", () => {
-  assert.match(taskResolver, /kind: "archived", workspaceId: proven, task: detail.task/);
-  assert.match(taskPage, /const \{ task, workspaceId \} = decision/);
-  assert.match(taskPage, /const searchParams = Promise.resolve\(\{ workspaceId \}\)/);
-  assert.match(taskPage, /<TasksRuntimePageMount searchParams=\{searchParams\} snapshotRequestedProjectId=\{snapshotRequestedProjectId\}>/);
-  const archive = read("src/app/app/archived/page.tsx");
-  assert.match(archive, /resolveTasksArrival\(requested\)/);
-  assert.match(archive, /getArchivedTasks\(arrival.project.workspaceId\)/);
-  assert.doesNotMatch(archive, /requireRouteProjectId/);
-});
-
-test("the shell records how the searchParams half of its allowlist condition is met", () => {
-  // The allowlist entry was conditional, and this test used to pin the
-  // recorded reason it was unmet: layouts receive no searchParams. WP6
-  // (D-022) is the change that satisfies it, and this is the argument: the
-  // mount moved into the page boundaries, flag-selected in
-  // tasks-runtime-mount.tsx, so pages supply the URL's Project while the
-  // flag-off tree keeps the layout mount byte-identical. The framework
-  // constraint stays cited because it is why the layout half can never do
-  // this itself.
-  assert.match(shell, /LayoutProps/, "the framework constraint must be cited, not asserted");
-  assert.match(shell, /layout\.tsx/);
-  assert.match(
-    shell,
-    /tasks-runtime-mount\.tsx/,
-    "the shell must name the mount module that now supplies requestedProjectId",
-  );
+test("a refusal names no Project, and mounts no other one's runtime around it", () => {
+  assert.match(read("src/components/app/project/project-unavailable.tsx"), /<ActiveProjectRouteSync project=\{null\} \/>/);
+  assert.match(read("src/components/app/tasks-runtime-mount.tsx"), /if \(!wedding\) return children;/);
 });

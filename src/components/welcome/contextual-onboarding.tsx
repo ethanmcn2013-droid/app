@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useWaitingRouter } from "@/lib/connection/navigation-wait";
+import { MY_WORK_APP_PATH } from "@/lib/product-urls";
 import { Wordmark } from "@/components/brand/wordmark";
 import {
   completeContextualOnboardingAction,
@@ -161,7 +162,7 @@ export function ContextualOnboarding({
                 }
               : null,
         });
-        router.push("/app/your-work");
+        router.push(MY_WORK_APP_PATH);
         router.refresh();
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : "Your workspaces were not created.");

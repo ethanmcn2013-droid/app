@@ -35,7 +35,7 @@ async function clickTasks(page, size) {
     await page.getByRole("button", { name: "Open navigation" }).click();
     await wait(500);
   }
-  const link = page.locator('aside a[href^="/app/tasks"]').first();
+  const link = page.locator('aside a[href="/the-orchard-events-demows/tasks"]').first();
   await link.hover().catch(() => {});
   await wait(800);
   await link.click();
@@ -69,7 +69,7 @@ try {
     // First load and slow loads: a held navigation into Tasks.
     await run(browser, "slow", size, async ({ page, shot }) => {
       await holdTasks(page, 40000);
-      await page.goto(`${base}/app/home`, { waitUntil: "networkidle" });
+      await page.goto(`${base}/the-orchard-events-demows`, { waitUntil: "networkidle" });
       await clickTasks(page, size);
       await wait(1200);
       await shot("waiting");
@@ -82,7 +82,7 @@ try {
     // Slow connection: the browser reports a slow line, so the line blames it.
     await run(browser, "slowline", size, async ({ page, context, shot }) => {
       await holdTasks(page, 40000);
-      await page.goto(`${base}/app/home`, { waitUntil: "networkidle" });
+      await page.goto(`${base}/the-orchard-events-demows`, { waitUntil: "networkidle" });
       const cdp = await context.newCDPSession(page);
       await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 1500, downloadThroughput: 50000, uploadThroughput: 20000, connectionType: "cellular2g" });
       const hint = await page.evaluate(() => ({ type: navigator.connection?.effectiveType, rtt: navigator.connection?.rtt }));
@@ -96,7 +96,7 @@ try {
 
     // Offline: keep two ticks here, then send them on reconnect.
     await run(browser, "offline", size, async ({ page, context, shot }) => {
-      await page.goto(`${base}/app/tasks/list`, { waitUntil: "networkidle" });
+      await page.goto(`${base}/the-orchard-events-demows/tasks/list`, { waitUntil: "networkidle" });
       await page.waitForSelector('[data-act="tick"]');
       await context.setOffline(true);
       await wait(700);
@@ -124,12 +124,12 @@ try {
     });
 
     await run(browser, "signedout", size, async ({ page, shot }) => {
-      await page.goto(`${base}/app/tasks/list?state=signed-out`, { waitUntil: "networkidle" });
+      await page.goto(`${base}/the-orchard-events-demows/tasks/list?state=signed-out`, { waitUntil: "networkidle" });
       await wait(700);
       await shot("sheet");
     });
 
-    for (const [name, url] of [["notfound", "/app/tsks"], ["notfound-page", "/tsks"], ["ended", "/share/review-ended"], ["crash", "/review-states/crash"]]) {
+    for (const [name, url] of [["notfound", "/the-orchard-events-demows/tsks"], ["notfound-page", "/tsks"], ["ended", "/share/review-ended"], ["crash", "/review-states/crash"]]) {
       await run(browser, name, size, async ({ page, shot }) => {
         await page.goto(`${base}${url}`, { waitUntil: "networkidle" });
         await wait(1600);
@@ -137,7 +137,7 @@ try {
       });
     }
     await run(browser, "broke", size, async ({ page, shot }) => {
-      await page.goto(`${base}/app/review-states/broke`, { waitUntil: "networkidle" });
+      await page.goto(`${base}/the-orchard-events-demows/review-states/broke`, { waitUntil: "networkidle" });
       await wait(1600);
       await shot("rest");
     }, { expectErrors: true });
@@ -146,15 +146,15 @@ try {
   // Reduced motion: every state settles at once.
   await run(browser, "reduced-slow", "desktop", async ({ page, shot }) => {
     await holdTasks(page, 40000);
-    await page.goto(`${base}/app/home`, { waitUntil: "networkidle" });
-    await page.locator('a[href^="/app/tasks"]').first().click();
+    await page.goto(`${base}/the-orchard-events-demows`, { waitUntil: "networkidle" });
+    await page.locator('a[href="/the-orchard-events-demows/tasks"]').first().click();
     await wait(700);
     const running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length);
     report.push({ name: "reduced-running-animations", running });
     await shot("waiting");
   }, { reduced: true });
   await run(browser, "reduced-notfound", "desktop", async ({ page, shot }) => {
-    await page.goto(`${base}/app/tsks`, { waitUntil: "networkidle" });
+    await page.goto(`${base}/the-orchard-events-demows/tsks`, { waitUntil: "networkidle" });
     await wait(100);
     const running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length);
     report.push({ name: "reduced-notfound-running-animations", running });

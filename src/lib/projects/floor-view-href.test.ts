@@ -1,16 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { floorViewHref } from "./floor-view-href";
-import { assertProjectId } from "./project-ref";
+import { floorViewPage } from "./floor-view-href";
+import { weddingUrl } from "./wedding-address";
 
-const projectB = assertProjectId("ws-b-owned");
-
-test("each Tasks view switch carries the exact Project and open task", () => {
-  assert.equal(floorViewHref("board", projectB, "task 42"), "/app/tasks?task=task+42&workspaceId=ws-b-owned");
-  assert.equal(floorViewHref("list", projectB, "task 42"), "/app/tasks/list?task=task+42&workspaceId=ws-b-owned");
-  assert.equal(floorViewHref("calendar", projectB, "task 42"), "/app/tasks/calendar?task=task+42&workspaceId=ws-b-owned");
-});
-
-test("the link builder leaves a contextless demo path usable", () => {
-  assert.equal(floorViewHref("list", null, null), "/app/tasks/list");
+test("each Tasks view keeps the task that is open, on the same wedding", () => {
+  const wedding = { id: "ws-11111111-1111-4111-8111-1111113f2b8c", name: "Aoife & Conor" };
+  const to = (view: Parameters<typeof floorViewPage>[0], task: string | null) => weddingUrl(wedding, floorViewPage(view, task));
+  assert.equal(to("board", "task 42"), "/aoife-and-conor-3f2b8c/tasks?task=task+42");
+  assert.equal(to("list", "task 42"), "/aoife-and-conor-3f2b8c/tasks/list?task=task+42");
+  assert.equal(to("calendar", "task 42"), "/aoife-and-conor-3f2b8c/tasks/calendar?task=task+42");
+  assert.equal(to("list", null), "/aoife-and-conor-3f2b8c/tasks/list");
 });

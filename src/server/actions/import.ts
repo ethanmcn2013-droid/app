@@ -1,14 +1,15 @@
 "use server";
 
-import { and, eq, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { db } from "@/server/db";
 import { nextTaskSeq } from "@/server/db/task-seq";
 import { privateTaskDbWrite } from "@/server/actions/private-task-db-write";
-import { tasks, workspaces } from "@/server/db/schema";
+import { tasks } from "@/server/db/schema";
 import { recordActivity } from "@/server/db/activity";
 import { emitTasksChanged } from "@/server/events";
-import { getActiveWorkspaceOrNull } from "@/server/auth";
+import { getCurrentUser } from "@/server/auth";
 import {
   authorizeProjectCandidate,
   type ProjectCapabilityKey,
@@ -16,25 +17,21 @@ import {
 import type { LaneId, Priority } from "@/lib/data";
 import { LANE_ORDER } from "@/lib/data";
 import { isDemoMode } from "@/lib/access-mode";
-import {
-  DEMO_WORKSPACE_ID,
-  DEMO_WORKSPACE_NAME,
-} from "@/server/demo/tasks-demo";
+import { DEMO_WORKSPACE_ID } from "@/server/demo/tasks-demo";
 
 
 /**
- * The Project this action writes into — ADR 0001 §9, create/list.
- *
- * Resolved through the fail-closed accessor so the cookie can no longer decay
- * into LEGACY_WORKSPACE_ID (D-005), then proved against live membership before
- * anything is written. An explicit id may be supplied by a caller that knows
- * its Project; naming one is not a privilege, since it is proved the same way.
+ * The Project this action writes into: the one whose Import page the person is
+ * on (ADR 0001 §9). It is never the last one chosen, which another tab may have
+ * changed. Naming one is not a privilege, since it is proved against live
+ * membership before anything is written.
  */
 async function provedProject(
   candidate: string | null | undefined,
   capability: ProjectCapabilityKey = "createOrEditTasks",
 ): Promise<string> {
   const grant = await authorizeProjectCandidate({
+    actorUserId: await getCurrentUser(),
     candidateProjectId: candidate,
     capability,
   });
@@ -125,17 +122,11 @@ async function laneStartPositions(
  */
 export async function importCsvAction(
   inputs: ImportTaskInput[],
+  projectId: string,
 ): Promise<{ inserted: number; workspaceId: string }> {
   if (!Array.isArray(inputs) || inputs.length === 0) {
-    return {
-      inserted: 0,
-      // A zero-row import writes nothing; this id only labels the no-op and
-      // no caller reads it. It is still resolved fail-closed rather than left
-      // as a seam that quietly answers LEGACY_WORKSPACE_ID.
-      workspaceId: isDemoMode()
-        ? DEMO_WORKSPACE_ID
-        : ((await getActiveWorkspaceOrNull()) ?? ""),
-    };
+    // A zero-row import writes nothing; the id only labels the no-op.
+    return { inserted: 0, workspaceId: isDemoMode() ? DEMO_WORKSPACE_ID : projectId };
   }
   if (inputs.length > MAX_ROWS) {
     throw new Error(
@@ -145,7 +136,7 @@ export async function importCsvAction(
   if (isDemoMode()) {
     return { inserted: inputs.length, workspaceId: DEMO_WORKSPACE_ID };
   }
-  const ws = await provedProject(await getActiveWorkspaceOrNull());
+  const ws = await provedProject(projectId);
 
   // Pre-compute starting positions per lane; we increment in-memory as we
   // walk the batch so every inserted row gets a strictly-greater position
@@ -204,18 +195,7 @@ export async function importCsvAction(
     ),
   );
 
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   emitTasksChanged({ kind: "tasks" });
   return { inserted: newIds.length, workspaceId: ws };
-}
-
-/** Read-only, the import wizard's confirm step labels the CTA with this. */
-export async function getActiveWorkspaceNameAction(): Promise<string> {
-  if (isDemoMode()) return DEMO_WORKSPACE_NAME;
-  const ws = await provedProject(await getActiveWorkspaceOrNull(), "open");
-  const [row] = await db
-    .select({ name: workspaces.name })
-    .from(workspaces)
-    .where(and(eq(workspaces.id, ws)));
-  return row?.name ?? "your workspace";
 }

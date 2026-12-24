@@ -25,6 +25,7 @@ import { useRouter } from "next/navigation";
 import type { Priority } from "@/lib/data";
 import { TASKS_VIEW_PATHS, type TasksViewId } from "@/lib/product-urls";
 import { useActiveWorkspace } from "@/lib/domain-context";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
 
 export type RoomSortMode = "manual" | "date" | "title";
 /** T·125 widening: beyond the has/hasn't tri-state, any other value is a
@@ -108,6 +109,7 @@ function readSavedRaw(workspaceId: string): string {
 
 export function RoomToolsProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const to = useWeddingUrl();
   const ws = useActiveWorkspace();
   const wsId = ws?.id ?? "";
   const [query, setQuery] = useState("");
@@ -180,9 +182,9 @@ export function RoomToolsProvider({ children }: { children: ReactNode }) {
       setSort(entry.sort);
       setDensity(entry.density);
       // A view saved while Schedule existed opens on the board.
-      router.push(TASKS_VIEW_PATHS[entry.view] ?? TASKS_VIEW_PATHS.board);
+      router.push(to(TASKS_VIEW_PATHS[entry.view] ?? TASKS_VIEW_PATHS.board));
     },
-    [router, savedViews],
+    [router, savedViews, to],
   );
 
   const deleteSavedView = useCallback(

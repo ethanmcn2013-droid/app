@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildChooserCatalog } from "./project-chooser";
+import { buildChooserCatalog, switchDestinationFor } from "./project-chooser";
+import { buildProjectUrl } from "./project-url";
 import type { ProjectCatalog } from "@/server/projects/catalog";
 import { assertProjectId, type ProjectSummary } from "./project-ref";
 
@@ -49,4 +50,18 @@ test("an archived Project shows the day it was archived", () => {
     buildChooserCatalog(catalog).rows[0]?.subtitle,
     "Archived 23 September 2026 · read-only",
   );
+});
+
+test("a switch keeps the kind of page you are on, and lands on Home where it cannot", () => {
+  const next = { id: assertProjectId("ws-22222222-2222-4222-8222-222222b7d4e1"), name: "Seán & Róisín" };
+  const landing = (page: string) => buildProjectUrl(switchDestinationFor(`/aoife-and-conor-3f2b8c${page}`), next).replace("/sean-and-roisin-b7d4e1", "") || "/";
+  for (const page of ["/tasks", "/tasks/list", "/tasks/calendar", "/timeline", "/projects", "/overview", "/settings"]) {
+    assert.equal(landing(page), page);
+  }
+  // One task and one plan belong to the project being left.
+  assert.equal(landing("/tasks/t-91c2ab00"), "/tasks");
+  assert.equal(landing("/timeline/old-plan"), "/timeline");
+  for (const page of ["", "/files", "/analytics", "/guests", "/money", "/seating", "/automations"]) {
+    assert.equal(landing(page), "/", page);
+  }
 });

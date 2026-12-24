@@ -1,33 +1,32 @@
-import { PROJECT_PAGE_PATH } from "@/lib/product-urls";
-import Link from "next/link";
+import { PROJECT_APP_PATH, PROJECT_PAGE_PATH } from "@/lib/product-urls";
 import { redirect, unstable_rethrow } from "next/navigation";
-import { TimelineTabs, type SwitcherOption, type TimelineTabProject } from "@/components/app/portfolio/timeline-tabs";
+import { TimelineTabs } from "@/components/app/portfolio/timeline-tabs";
+import { WeddingLink } from "@/components/app/wedding-link";
 import { monogramOf } from "@/lib/projects/project-chooser";
 import { isDemoMode } from "@/lib/access-mode";
 import { PINNED_REVIEW_CALENDAR_FRAME } from "@/lib/calendar-frame";
+import type { AddressQuery } from "@/lib/projects/old-addresses";
+import { weddingUrl, type WeddingRef } from "@/lib/projects/wedding-address";
 import { M4Overview, type OverviewProject } from "@/modules/timeline/components/m4/m4-overview";
 import { ownerProjectToTimelineDto } from "@/modules/timeline/lib/owner-artifact";
 import { demoProjectPresentation, demoWorkspace, weddingDemoWorkspace } from "@/modules/timeline/lib/roadmap/demo-data";
 import { namesNoBigDay } from "@/modules/timeline/components/m4/m4-date-card-model";
+import { currentPublication } from "@/modules/timeline/app/audience/project-publications";
 import { getOwnerAudiencePublications } from "@/modules/timeline/server/audience-timeline";
 import { master3Settings } from "@/modules/timeline/server/master3-settings";
 import { bigDaySettings, primaryPlanSlug } from "@/modules/timeline/server/big-day";
 import { readerTimeZone } from "@/modules/timeline/server/reader-time-zone";
-import { withProjectIdentities, withProjectIdentity, type IdentifiedWorkspace } from "@/modules/timeline/server/project-identity";
+import { withProjectIdentities, type IdentifiedWorkspace } from "@/modules/timeline/server/project-identity";
 import { readProjectTargetDates } from "@/modules/timeline/server/sync/tasks-target-date";
 import { loadProjectCatalogAction } from "@/server/actions/project-catalog";
-import { resolveProjectForRoute } from "@/server/projects/route-authz";
 import { M4FirstDatePage } from "@/modules/timeline/components/m4/m4-first-date";
 import { m4VariantOf } from "@/modules/timeline/components/m4/m4-model";
 import { calendarDateInTimeZone } from "@/modules/timeline/lib/audience-timeline";
 import { defaultAudienceKind, projectTypeOf } from "@/modules/timeline/lib/default-audience-kind";
 import { getProjectOverviewData } from "@/server/actions/project-overview";
-import { buildTimelineProjectHref } from "@/modules/timeline/lib/project-switcher-model";
-import {
-  getCurrentWorkspace,
-  requireUser,
-  resolveTimelineContext,
-} from "@/modules/timeline/server/auth";
+import { allTimelinesUrl, timelineLinks, timelineUrl } from "@/modules/timeline/lib/project-switcher-model";
+import { requireUser } from "@/modules/timeline/server/auth";
+import { openWeddingTimeline, type OpenTimeline } from "@/modules/timeline/server/open-timeline";
 import {
   getEffectiveNodesForWorkspace,
   getProjectsForWorkspace,
@@ -35,152 +34,40 @@ import {
 import { ConnectProjectForm } from "./_components/connect-project-form";
 import { LiveLinks, type LiveLink } from "./_components/live-links";
 import { OrphanTimelines } from "./_components/orphan-timelines";
+import { TimelinePlan } from "./plan/[projectSlug]/page";
 import { listedTimelineWorkspaces } from "@/modules/timeline/server/orphan-timelines";
 import styles from "./_components/timeline-index.module.css";
 
-export const metadata = { title: "Timeline · Signal Studio" };
 export const dynamic = "force-dynamic";
 
-export type TimelineIndexSearchParams = {
-  workspaceId?: string;
-  planningPeriodId?: string;
-  project?: string;
-  projectSlug?: string;
-  mode?: string;
-  /** `project`: open this Project's primary plan (All projects rows use it). */
-  open?: string;
-  zoom?: string;
-  group?: string;
-  sort?: string;
-  /** Status filter chips: `at-risk,on-track,…`. Parsed by `parseStatusFilter`. */
-  status?: string;
-  /** Combined timeline: `<projectId>,<projectId>`. Parsed by `parseCombined`. */
-  with?: string;
-};
-
 /**
- * The Timeline index.
+ * A wedding's Timeline, at `/{wedding}/timeline`. Its own timeline is drawn
+ * here, in place. With none yet, this asks for the day. `?scope=all` is every
+ * timeline the reader runs, on one page.
  *
- * With Active Project V3 on, a bare `/app/timeline` (or one carrying only the
- * sidebar's `?workspaceId=`) is **All projects**: every Project on one time
- * scale. Every request that names a plan keeps today's behaviour and
- * redirects into it: `?open=project` (what an All projects row emits),
- * `?project=`, `?projectSlug=` and the Milestones deep link `?mode=edit`. So
- * does everything when V3 is off or the portfolio read returns null.
+ * `?share=open` with no timeline named opens the one that is shared, which is
+ * where the old "Shared pages" address goes.
  */
-export default async function TimelineOwnerHome({
-  searchParams,
-}: {
-  searchParams: Promise<TimelineIndexSearchParams>;
-}) {
-  const userId = await requireUser();
-  const requested = await searchParams;
-  const requestedWorkspaceId = requested.workspaceId?.trim();
-  const namesAPlan =
-    requested.open === "project" ||
-    Boolean(requested.project?.trim()) ||
-    Boolean(requested.projectSlug?.trim()) ||
-    requested.mode === "edit";
+export default async function TimelineHome({ wedding, query }: { wedding: WeddingRef; query: AddressQuery }) {
+  if (query.scope === "all") return <AllTimelines wedding={wedding} />;
 
-  if (!namesAPlan) {
-    const overview = await loadOverview(userId, requestedWorkspaceId);
-    const last = await lastPlanFor(userId, requestedWorkspaceId ?? overview.activeId ?? undefined, requested.planningPeriodId?.trim());
-    return (
-      <M4Overview
-        projects={overview.projects}
-        sample={isDemoMode()}
-        viewSwitch={
-          <TimelineTabs
-            current="all"
-            allHref={requestedWorkspaceId ? `/app/timeline?${new URLSearchParams({ workspaceId: requestedWorkspaceId })}` : "/app/timeline"}
-            project={last?.project ?? null}
-            sections={last ? [{ title: `Timelines in ${last.project.name}`, options: last.plans }] : []}
-          />
-        }
-      >
-        <OrphanTimelines userId={userId} />
-      </M4Overview>
-    );
+  const timeline = await openWeddingTimeline(wedding.id);
+  if (!timeline) return <UnavailableProjectContext />;
+  const { userId, workspace, plans } = timeline;
+  const [first] = plans;
+  if (first) {
+    if (query.share === "open") {
+      const shared = await sharedPlanSlug(timeline);
+      if (shared && shared !== first.slug) redirect(timelineUrl(wedding, shared, "share"));
+    }
+    return <TimelinePlan wedding={wedding} timeline={timeline} planSlug={first.slug} query={query} />;
   }
 
-  // A bare request names no Project: keep the one the reader has open (the
-  // active-Project cookie, through the same route boundary every page uses)
-  // rather than falling back to whichever Timeline sorts first.
-  const activeId = requestedWorkspaceId ? null : await activeProjectId();
-  const contextId = requestedWorkspaceId ?? activeId;
-  const resolvedContext = contextId
-    ? await resolveTimelineContext(
-        userId,
-        contextId,
-        requested.planningPeriodId?.trim(),
-      )
-    : null;
-
-  if (requestedWorkspaceId && !resolvedContext) {
-    return <UnavailableProjectContext />;
-  }
-
-  const stored =
-    resolvedContext?.workspace ?? (await getCurrentWorkspace(userId));
-  const workspace = stored && (await withProjectIdentity(userId, stored));
-  if (!workspace) {
-    return (
-      <IndexCard
-        title="Your timelines will appear here"
-        body="Create a project, then tell us the big day. Your timeline starts there, and you choose what guests see."
-      >
-        <Link href="/app/project" className={styles.primary}>
-          Open Projects
-        </Link>
-      </IndexCard>
-    );
-  }
-
-  const projects = await getProjectsForWorkspace(workspace.slug);
-  const requestedProjectSlug =
-    requested.projectSlug?.trim() ?? requested.project?.trim();
-  const project =
-    projects.find((candidate) => candidate.slug === requestedProjectSlug) ??
-    projects[0];
-  if (project) {
-    // Redirect, not a direct call: the [projectSlug] segment's own loading
-    // boundary and metadata only run at the canonical address. The path comes
-    // from the module's own URL helper (docs/SUITE_URL_AND_NAMING_CONTRACT.md),
-    // and `mode` rides along so a Milestones deep link still opens the first
-    // milestone's panel.
-    redirect(
-      buildTimelineProjectHref(project.slug, {
-        workspaceId: resolvedContext?.workspaceId,
-        planningPeriodId: resolvedContext?.planningPeriodId,
-        mode: requested.mode === "edit" ? "edit" : null,
-      }),
-    );
-  }
-
-  const stillShared = workspace.ownerUserId === userId ? await liveLinksFor(workspace.slug) : [];
-
-  // No plan yet. The day belongs to a Project, so a Timeline bound to none
-  // has nothing to count to and is sent to Projects instead.
-  if (!resolvedContext && !workspace.suiteWorkspaceId) {
-    return (
-      <IndexCard
-        title={workspace.name}
-        body="This timeline has no dates yet. Open the project to set its day."
-      >
-        <Link href="/app/project" className={styles.primary}>
-          Open Projects
-        </Link>
-        {workspace.ownerUserId === userId && !isDemoMode() ? <ConnectProjectForm workspaceSlug={workspace.slug} /> : null}
-        {stillShared.length > 0 ? <LiveLinks workspaceSlug={workspace.slug} links={stillShared} today={calendarDateInTimeZone(new Date(), await readerTimeZone())} /> : null}
-      </IndexCard>
-    );
-  }
-
-  // The same question the plan page asks. Saying the day makes the plan; a
-  // target date the Project already has is offered, never assumed.
-  const projectId = resolvedContext?.workspaceId ?? workspace.suiteWorkspaceId;
-  const [targetDate, timeZone] = await Promise.all([
-    projectId ? projectTargetDate(projectId) : null,
+  // No plan yet: the same question the plan page asks. Saying the day makes
+  // the plan; a target date the Project already has is offered, never assumed.
+  const [stillShared, targetDate, timeZone] = await Promise.all([
+    workspace.ownerUserId === userId ? liveLinksFor(workspace.slug) : [],
+    projectTargetDate(wedding.id),
     // Today in the reader's own zone, as on the Project page; review keeps Dublin.
     isDemoMode() ? "Europe/Dublin" : readerTimeZone(),
   ]);
@@ -193,12 +80,52 @@ export default async function TimelineOwnerHome({
         variant={m4VariantOf({ audienceKind: defaultAudienceKind(projectTypeOf(workspace)) })}
         today={today}
         initialDate={targetDate}
-        workspaceId={resolvedContext?.workspaceId}
-        planningPeriodId={resolvedContext?.planningPeriodId ?? undefined}
         below={stillShared.length > 0 ? <LiveLinks workspaceSlug={workspace.slug} links={stillShared} today={today} /> : null}
       />
     </div>
   );
+}
+
+/** Which of a wedding's timelines guests have, when the owner has more than one. Null is no better answer than the first. */
+async function sharedPlanSlug({ userId, workspace, plans }: OpenTimeline): Promise<string | null> {
+  if (plans.length < 2 || workspace.ownerUserId !== userId) return null;
+  const live = (await getOwnerAudiencePublications(workspace.slug))
+    .filter((page) => page.state === "published" && plans.some((plan) => plan.slug === page.projectSlug));
+  return currentPublication(live)?.projectSlug ?? null;
+}
+
+async function AllTimelines({ wedding }: { wedding: WeddingRef }) {
+  const own = await ownTimeline(wedding.id);
+  const userId = own?.userId ?? (await requireUser());
+  const projects = await loadOverview(userId, wedding);
+  const hrefFor = timelineLinks(wedding, own?.plans ?? []);
+  const name = own?.workspace.name ?? wedding.name ?? "Your project";
+  return (
+    <M4Overview
+      projects={projects}
+      sample={isDemoMode()}
+      viewSwitch={
+        <TimelineTabs
+          current="all"
+          allHref={allTimelinesUrl(wedding)}
+          project={{ id: wedding.id, name, monogram: monogramOf(name), href: timelineUrl(wedding) }}
+          sections={own ? [{ title: `Timelines in ${name}`, options: own.plans.map((plan) => ({ key: `plan:${plan.slug}`, name: plan.name, href: hrefFor(plan.slug) })) }] : []}
+        />
+      }
+    >
+      <OrphanTimelines userId={userId} />
+    </M4Overview>
+  );
+}
+
+/** The open wedding's own timeline, for the tab beside "All projects". One that won't open leaves the rest of the page as it is. */
+async function ownTimeline(weddingId: string): Promise<OpenTimeline | null> {
+  try {
+    return await openWeddingTimeline(weddingId);
+  } catch (error) {
+    unstable_rethrow(error);
+    return null;
+  }
 }
 
 /**
@@ -228,24 +155,13 @@ async function projectTargetDate(projectId: string): Promise<string | null> {
   }
 }
 
-/** The Project the reader has open, from the active-Project cookie. Null when there is none or it cannot be proved. */
-async function activeProjectId(): Promise<string | null> {
-  try {
-    const decision = await resolveProjectForRoute(undefined);
-    return decision.kind === "ready" ? decision.workspaceId : null;
-  } catch {
-    return null;
-  }
-}
-
 /**
  * All timelines: every Timeline the reader owns, each plan read through the
  * same DTO and model the plan page uses, plus catalog Projects that have no
  * Timeline yet. Reads only; nothing is provisioned from a render. The open
  * Project comes first.
  */
-async function loadOverview(userId: string, requestedWorkspaceId: string | undefined): Promise<{ projects: OverviewProject[]; activeId: string | null }> {
-  const activeId = requestedWorkspaceId ?? (await activeProjectId());
+async function loadOverview(userId: string, wedding: WeddingRef): Promise<OverviewProject[]> {
   const demo = isDemoMode();
   const now = demo ? new Date(PINNED_REVIEW_CALENDAR_FRAME.nowIso) : new Date();
   let workspaces: IdentifiedWorkspace[] = [];
@@ -264,8 +180,7 @@ async function loadOverview(userId: string, requestedWorkspaceId: string | undef
   const projects: OverviewProject[] = await Promise.all(
     workspaces.map(async (workspace) => {
       const suiteId = workspace.suiteWorkspaceId ?? null;
-      // The review's state-coverage workspace has no suite id; it is addressed by slug.
-      const contextId = suiteId ?? (demo ? workspace.slug : null);
+      const ref = suiteId ? { id: suiteId, name: workspace.name } : null;
       const [plans, nodes] = await Promise.all([
         getProjectsForWorkspace(workspace.slug).catch(() => []),
         getEffectiveNodesForWorkspace(workspace.slug).catch(() => []),
@@ -286,7 +201,7 @@ async function loadOverview(userId: string, requestedWorkspaceId: string | undef
           const shown = planNodes.filter((node) => !node.hidden && node.audienceState !== "cancelled");
           return {
             key: `${workspace.slug}:${plan.slug}`,
-            href: buildTimelineProjectHref(plan.slug, { workspaceId: contextId ?? undefined }),
+            href: ref ? timelineLinks(ref, plans)(plan.slug) : timelineUrl(wedding, plan.slug),
             dto: ownerProjectToTimelineDto({ project: plan, workspace, nodes: planNodes, now, settings: { ownerDisplayLabel: null, ...(timeZone ? { readerTimeZone: timeZone } : {}), ...(bigDay && plan.slug === bigDayPlan ? { primaryDate: bigDay, bigDay: bigDaySettings(plan.slug, workspace, presentationSettings?.presentation) } : {}) }, presentationSettings }),
             hidden: planNodes.filter((node) => node.hidden && node.audienceState !== "cancelled").length,
             undated: shown.filter((node) => !node.targetDate).length,
@@ -300,10 +215,16 @@ async function loadOverview(userId: string, requestedWorkspaceId: string | undef
         name: workspace.name,
         monogram: monogramOf(workspace.name),
         tileId: suiteId ?? workspace.slug,
-        active: Boolean(activeId && suiteId === activeId),
-        overviewHref: suiteId ? `${PROJECT_PAGE_PATH}?${new URLSearchParams({ workspaceId: suiteId })}` : null,
-        openHref: plans.length === 0 && suiteId ? `/app/timeline?${new URLSearchParams({ workspaceId: suiteId, open: "project" })}` : null,
-        stillShared: stillShared.length > 0 ? <LiveLinks workspaceSlug={workspace.slug} links={stillShared} today={calendarDateInTimeZone(now, timeZone ?? "Europe/Dublin")} /> : null,
+        active: suiteId === wedding.id,
+        overviewHref: ref ? weddingUrl(ref, PROJECT_PAGE_PATH) : null,
+        openHref: plans.length === 0 && ref ? timelineUrl(ref) : null,
+        below: (
+          <>
+            {/* A timeline with no project and no dates has no page of its own, so it is connected from here. */}
+            {plans.length === 0 && !ref && !demo ? <ConnectProjectForm workspaceSlug={workspace.slug} /> : null}
+            {stillShared.length > 0 ? <LiveLinks workspaceSlug={workspace.slug} links={stillShared} today={calendarDateInTimeZone(now, timeZone ?? "Europe/Dublin")} /> : null}
+          </>
+        ),
         plans: planRows,
       };
     }),
@@ -321,9 +242,9 @@ async function loadOverview(userId: string, requestedWorkspaceId: string | undef
             name: row.name,
             monogram: row.monogram,
             tileId: row.id,
-            active: row.id === activeId,
-            overviewHref: `${PROJECT_PAGE_PATH}?${new URLSearchParams({ workspaceId: row.id })}`,
-            openHref: `/app/timeline?${new URLSearchParams({ workspaceId: row.id, open: "project" })}`,
+            active: row.id === wedding.id,
+            overviewHref: weddingUrl(row, PROJECT_PAGE_PATH),
+            openHref: timelineUrl(row),
             plans: [],
           });
         }
@@ -332,57 +253,11 @@ async function loadOverview(userId: string, requestedWorkspaceId: string | undef
       // The catalog only adds Projects without a Timeline; a failure leaves the owned ones.
     }
   }
-  projects.sort((a, b) => Number(b.active) - Number(a.active));
-  return { projects, activeId };
+  return projects.sort((a, b) => Number(b.active) - Number(a.active));
 }
 
-/**
- * What the second tab names on All projects: the Project the reader was last
- * in (the sidebar's `?workspaceId=`, else their current one), where its tab
- * goes (its first plan), and its plans for the switcher. Everything comes
- * from the reader's own authorized context; a failure leaves "One project".
- */
-async function lastPlanFor(
-  userId: string,
-  workspaceId: string | undefined,
-  planningPeriodId: string | undefined,
-): Promise<{ project: TimelineTabProject; plans: SwitcherOption[] } | null> {
-  try {
-    const context = workspaceId ? await resolveTimelineContext(userId, workspaceId, planningPeriodId) : null;
-    const stored = context?.workspace ?? (await getCurrentWorkspace(userId));
-    if (!stored) return null;
-    const workspace = await withProjectIdentity(userId, stored);
-    const plans = await getProjectsForWorkspace(workspace.slug);
-    const [first] = plans;
-    if (!first) return null;
-    const hrefFor = (slug: string) =>
-      buildTimelineProjectHref(slug, {
-        workspaceId: context?.workspaceId,
-        planningPeriodId: context?.planningPeriodId,
-      });
-    return {
-      project: {
-        id: context?.workspaceId ?? workspace.suiteWorkspaceId ?? workspace.slug,
-        name: workspace.name,
-        monogram: monogramOf(workspace.name),
-        href: hrefFor(first.slug),
-      },
-      plans: plans.map((plan) => ({ key: `plan:${plan.slug}`, name: plan.name, href: hrefFor(plan.slug) })),
-    };
-  } catch {
-    return null;
-  }
-}
-
-function IndexCard({
-  title,
-  body,
-  children,
-}: {
-  title: string;
-  body: string;
-  children: React.ReactNode;
-}) {
+/** The reader may open the project, but its timeline didn't answer or isn't theirs to set up. */
+function UnavailableProjectContext() {
   return (
     <div data-timeline-module className={styles.page}>
       <section className={styles.card} aria-labelledby="timeline-index-title">
@@ -392,24 +267,13 @@ function IndexCard({
           </svg>
         </span>
         <h1 id="timeline-index-title" className={styles.title}>
-          {title}
+          That project is not available
         </h1>
-        <p className={styles.body}>{body}</p>
-        {children}
+        <p className={styles.body}>It may have been removed, or your access may have changed. Choose a project you can open.</p>
+        <WeddingLink page={PROJECT_APP_PATH} className={styles.primary}>
+          Open Projects
+        </WeddingLink>
       </section>
     </div>
-  );
-}
-
-function UnavailableProjectContext() {
-  return (
-    <IndexCard
-      title="That project is not available"
-      body="It may have been removed, or your access may have changed. Choose a project you can open."
-    >
-      <Link href="/app/project" className={styles.primary}>
-        Open Projects
-      </Link>
-    </IndexCard>
   );
 }

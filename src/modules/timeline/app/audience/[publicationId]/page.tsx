@@ -4,14 +4,9 @@ import { createOwnerGuestSummaryStore } from '../../../server/owner-guest-summar
 import { master3Settings } from '../../../server/master3-settings';
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import {
-  getCurrentWorkspace,
-  requireUser,
-  resolveTimelineContext,
-} from "@/modules/timeline/server/auth";
+import type { WeddingRef } from "@/lib/projects/wedding-address";
+import { findTimeline, linksTo } from "@/modules/timeline/server/open-timeline";
 import { getOwnerAudiencePublications, shareLinkEnd } from "@/modules/timeline/server/audience-timeline";
-import { getProjectsForWorkspace } from "@/modules/timeline/server/db/timeline-queries";
-import { buildTimelineProjectHref } from "@/modules/timeline/lib/project-switcher-model";
 import { ownerPublicationToTimelineDto } from "@/modules/timeline/lib/owner-artifact";
 import { presentViewerCount } from "@/modules/timeline/lib/viewer-count";
 import { TimelineArtifactStudio } from "../artifact-studio";
@@ -19,44 +14,24 @@ import { drawnPhoto } from "@/modules/timeline/components/m4/m4-photo-model";
 import { MARA_FINN_DEMO_GUEST_PHOTOS, MARA_FINN_DEMO_SLUG } from "@/modules/timeline/lib/mara-finn-demo";
 import { ownerPhotosForPublication } from "@/modules/timeline/server/date-photos";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: "Page details · Timeline",
   robots: { index: false, follow: false },
 };
 
-export default async function TimelineArtifactStudioPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ publicationId: string }>;
-  searchParams: Promise<{ workspaceId?: string; planningPeriodId?: string }>;
-}) {
-  const userId = await requireUser();
-  const [{ publicationId }, requested] = await Promise.all([params, searchParams]);
-  const requestedWorkspaceId = requested.workspaceId?.trim();
-  const context = requestedWorkspaceId
-    ? await resolveTimelineContext(
-        userId,
-        requestedWorkspaceId,
-        requested.planningPeriodId?.trim(),
-      )
-    : null;
-  if (requestedWorkspaceId && !context) notFound();
-
-  const workspace = context?.workspace ?? (await getCurrentWorkspace(userId));
-  if (!workspace || workspace.ownerUserId !== userId) notFound();
-
-  const publications = await getOwnerAudiencePublications(workspace.slug);
-  const publication = publications.find((candidate) => candidate.id === publicationId);
-  if (!publication) notFound();
+export default async function TimelineArtifactStudioPage({ wedding, publicationId }: { wedding: WeddingRef; publicationId: string }) {
+  // Its owner's page only, on a timeline an address under this wedding can name.
+  const opened = await findTimeline(wedding.id, async ({ userId, workspace }) =>
+    workspace.ownerUserId === userId
+      ? (await getOwnerAudiencePublications(workspace.slug)).find((candidate) => candidate.id === publicationId)
+      : null);
+  if (!opened) notFound();
+  const { timeline: { userId, workspace, plans }, found: publication } = opened;
 
   // Back to the plan this page belongs to. An older page whose dates have all
   // left their plans is listed under "Older links" on the first one.
-  const plans = await getProjectsForWorkspace(workspace.slug);
   const plan = plans.find((candidate) => candidate.slug === publication.projectSlug) ?? plans[0];
-  const planContext = { workspaceId: context?.workspaceId, planningPeriodId: context?.planningPeriodId, open: true };
+  const hrefFor = linksTo(wedding, opened.timeline);
 
   const guestSummaryStore = createOwnerGuestSummaryStore(db);
   const demo = isDemoMode();
@@ -77,11 +52,11 @@ export default async function TimelineArtifactStudioPage({
       workspaceSlug={workspace.slug}
       followerCount={guestSummary.followerCount}
       settingsAvailable={settingsAvailable}
-      planHref={buildTimelineProjectHref(plan?.slug ?? null, planContext)}
+      planHref={hrefFor(plan?.slug ?? null)}
       timeline={ownerPublicationToTimelineDto(publication)}
       photos={photos}
       link={link?.hasWorkingLink ? { endsOn: link.endsOn, timezone: publication.timezone } : null}
-      shareHref={buildTimelineProjectHref(plan?.slug ?? null, { ...planContext, share: true })}
+      shareHref={hrefFor(plan?.slug ?? null, "share")}
     />
   );
 }

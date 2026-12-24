@@ -424,10 +424,11 @@ still dispatches immediately and the cron is the safety net.
 ## 6. Smoke test (production, from a phone in incognito)
 
 - [ ] `/` renders
-- [ ] Sign-in works → `/app/home` renders, then `/app/tasks` board renders
-- [ ] Each product renders: `/app/tasks`, `/app/timeline`; `/app/notes` redirects to `/app/home`
-- [ ] Home renders its countdown, Done this week, Activity and the four start cards, and `/app/home/briefing` and `/app/signal` redirect to `/app/home`
-- [ ] Neither `/app/signal` nor `/app/home/briefing` is ever emitted by new UI
+- [ ] Sign-in works → Home renders at `/{wedding}`, then the board at `/{wedding}/tasks`
+- [ ] Timeline, Guests, Money and Seating render under the same `/{wedding}`
+- [ ] Home renders its countdown, Done this week, Activity and the four start cards
+- [ ] Old addresses forward in one step: `/app/tasks`, `/app/notes`, `/app/home/briefing`, and one with `?workspaceId=`
+- [ ] A made-up wedding, `/nobody-and-no-one-zzzzzz`, says "Project unavailable"
 - [ ] Check off a task → completion animation fires
 - [ ] Share link → another tab/incognito visits → renders read-only
 - [ ] A safe test-environment pricing CTA preserves its selected plan through

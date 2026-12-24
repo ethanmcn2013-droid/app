@@ -1,7 +1,7 @@
 /**
  * The Projects hub's presentation model (v3 redesign, 24 Sep 2026).
  *
- * `/app/project` opens with an index of every Project the caller can open,
+ * The Projects page opens with an index of every Project the caller can open,
  * each as a card with the same facts that Project's own overview shows:
  * declared status, target date and task progress. This module holds the rules
  * those cards and the overview share, so the two can never read differently:

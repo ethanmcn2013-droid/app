@@ -7,7 +7,7 @@
  * - docked: at 1280px and wider the sheet sits beside the board with no
  *   backdrop, so the board stays visible and usable next to the task;
  * - modal: below 1280px it slides over a scrim and traps focus;
- * - page: /app/task/[id] lays the same sections out in two columns.
+ * - page: "Open full page" lays the same sections out in two columns.
  *
  * The panel reads as a record (founder reference 24, 6 Oct 2026): previous
  * and next with "5 of 48", Edit and Open, then the task's name under its
@@ -35,6 +35,7 @@ import { PickerList, Popover } from "@/components/tasks/ui";
 import { SheetSkeleton } from "@/components/tasks/skeletons";
 import { dayLabel, shortDate } from "@/components/tasks/time";
 import { buildTaskDetailActions } from "@/components/app/task-detail/task-detail-actions";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
 import { ExistingTaskHistory } from "@/components/app/task-detail/existing-task-history";
 import { taskDueCalendarDate, taskDuePickerValue } from "@/lib/tasks/anchor-due";
 import { EditedStamp } from "./panel-header";
@@ -78,6 +79,7 @@ export function TaskSheet({ task, mode, onClose, onNavigate, onExpand, position,
   const dispatchers = useTasksDispatch();
   const authoritativeRevision = useAuthoritativeTaskRevision(task.id);
   const columnConfig = useColumnConfig();
+  const to = useWeddingUrl();
   const done = isTaskDone(task, columnConfig);
   const conversation = useTaskConversation(task, authoritativeRevision);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -117,6 +119,7 @@ export function TaskSheet({ task, mode, onClose, onNavigate, onExpand, position,
     onOpenFocus: onExpand ?? (() => {}),
     onClosePanel: onClose,
     columnConfig,
+    to,
   });
 
   const header = (

@@ -27,6 +27,7 @@
 
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { db } from "@/server/db";
 import { meta, tasks, users, workspaces } from "@/server/db/schema";
 import { getCurrentUser } from "@/server/auth";
@@ -216,7 +217,7 @@ export async function renameBoardAction(projectId: string, name: string): Promis
         updated_at = excluded.updated_at
     `);
   });
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true };
 }
 
@@ -268,7 +269,7 @@ export async function renameColumnAction(
 
     await writeColumnConfig(ws, existing, tx);
   });
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true };
 }
 
@@ -290,7 +291,7 @@ export async function setColumnColorAction(
     existing.colors = { ...existing.colors, [columnKey]: color };
     await writeColumnConfig(ws, existing, tx);
   });
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true };
 }
 
@@ -311,7 +312,7 @@ export async function setColumnDescriptionAction(
     existing.descriptions = { ...existing.descriptions, [columnKey]: clamped };
     await writeColumnConfig(ws, existing, tx);
   });
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true };
 }
 
@@ -340,7 +341,7 @@ export async function setColumnLimitAction(
     existing.limits = limits;
     await writeColumnConfig(ws, existing, tx);
   });
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true };
 }
 
@@ -366,7 +367,7 @@ export async function setColumnDoneAction(
     existing.doneKeys = [...current];
     await writeColumnConfig(ws, existing, tx);
   });
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true };
 }
 
@@ -450,7 +451,7 @@ export async function addColumnAction(
     await writeColumnConfig(ws, existing, tx);
     return newKey;
   });
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true, key };
 }
 
@@ -500,7 +501,7 @@ export async function reorderColumnsAction(
     existing.order = deduped;
     await writeColumnConfig(ws, existing, tx);
   });
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true };
 }
 
@@ -623,7 +624,7 @@ export async function deleteColumnAction(
     await writeColumnConfig(ws, nextConfig, tx);
     return count;
   }, { behavior: "immediate" });
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true, tasksReassigned };
 }
 
@@ -708,6 +709,6 @@ export async function moveTaskToColumnAction(
     return true;
   }, { behavior: "immediate" });
   if (!changed) return { ok: true };
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true };
 }

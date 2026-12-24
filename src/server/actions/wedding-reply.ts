@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { db } from "@/server/db";
 import { isDemoMode } from "@/lib/access-mode";
 import { submitReplyWith } from "@/server/wedding/reply";
@@ -21,7 +22,7 @@ export async function submitReplyAction(secret: string, submission: ReplySubmiss
   const result = await submitReplyWith(db, replyLimiter, await replyClient(), String(secret ?? ""), submission);
   if (result.ok && result.changed) {
     try {
-      revalidatePath("/app/wedding", "layout");
+      revalidatePath(WEDDING_PAGES, "layout");
     } catch {
       // Outside a request there is no cache to refresh.
     }

@@ -7,7 +7,7 @@
  *
  * Bundles `fixture.tsx` with the real AppShell and AppSidebar, their real
  * styles and the v3 tokens. Every server action is replaced at the module
- * seam: the sidebar's Projects read answers from the fixture, and any other
+ * seam: the switcher's Projects read answers from the fixture, and any other
  * action fails the run if it is called. Stubbed besides: `next/link` and
  * `next/navigation` (the page you are on comes from `?path`), Clerk's
  * account button, and the Active Project provider (the open Project comes
@@ -30,14 +30,14 @@ const ts = require("typescript");
 
 const { capture, outDir } = captureArgs("experience/output/sidebar-fixture");
 
+const ACTIVE_PROJECT = `export const useActiveProject=()=>{const f=window.sidebarFixture;return {enabled:true,chrome:f.currentProject?{kind:"verified",project:f.currentProject}:{kind:"skeleton"},pending:null,lastError:null,selectProject(project,destination){f.selected.push({id:project.id,surface:destination.surface});return {kind:"started"}}}};`;
+
 const stubs = new Map([
-  ["next/link", `import {createElement} from "react";export default function Link({href,prefetch,scroll,replace,...rest}){return createElement("a",{href:typeof href==="string"?href:href.pathname,...rest,onClick:e=>{rest.onClick&&rest.onClick(e);if(!e.defaultPrevented)e.preventDefault()}})}`],
-  ["next/navigation", `const p=()=>new URLSearchParams(location.search).get("path")??"/app/home";export const usePathname=p;export const useSearchParams=()=>new URLSearchParams();const r={push(){},replace(){},refresh(){},back(){},prefetch(){}};export const useRouter=()=>r;export const redirect=()=>{throw Error("redirect outside fixture")};`],
+  ["@/components/app/active-project-provider", ACTIVE_PROJECT],
+  ["@/components/app/active-project-context", ACTIVE_PROJECT],
+  ["next/link", `import {createElement} from "react";export default function Link({href,prefetch,scroll,replace,...rest}){return createElement("a",{href:typeof href==="string"?href:href.pathname,...rest,onClick:e=>{rest.onClick&&rest.onClick(e);if(!e.defaultPrevented)e.preventDefault()}})}export const useLinkStatus=()=>({pending:false});`],
+  ["next/navigation", `const p=()=>new URLSearchParams(location.search).get("path")??"/the-orchard-events-rchard";export const usePathname=p;export const useSearchParams=()=>new URLSearchParams();const r={push(){},replace(){},refresh(){},back(){},prefetch(){}};export const useRouter=()=>r;export const redirect=()=>{throw Error("redirect outside fixture")};`],
   ["@clerk/nextjs", `export const useUser=()=>({isLoaded:true,isSignedIn:true,user:{id:"u-orla",firstName:"Orla",fullName:"Orla Doyle"}});export const useAuth=()=>({isLoaded:true,isSignedIn:true,userId:"u-orla"});export const useClerk=()=>({signOut(){}});export const UserButton=Object.assign(()=>null,{MenuItems:()=>null,Link:()=>null,Action:()=>null});`],
-  [
-    "@/components/app/active-project-provider",
-    `export const useActiveProject=()=>{const f=window.sidebarFixture;return {enabled:true,chrome:f.currentProject?{kind:"verified",project:f.currentProject}:{kind:"none"},selectProject(project){f.selected.push(project.id)}}};`,
-  ],
 ]);
 
 const ACTION_ANSWERS = {
@@ -130,162 +130,199 @@ if (process.argv.includes("--serve-only")) {
 }
 const run = createRunner({ js, css, origin: "http://127.0.0.1:49276", title: "Sidebar", capture, outDir });
 
-const projectsNav = (aside) => aside.locator('nav[aria-label="Projects"]');
-const projectRows = (aside) => projectsNav(aside).locator("a[data-project-row]");
+const switcher = (page) => page.locator("[data-sidebar-switcher]");
+const trigger = (page) => switcher(page).getByRole("button", { name: /switch project$/i });
+const projectList = (page) => switcher(page).getByRole("group", { name: "Projects" });
+const projectRows = (page) => projectList(page).locator("a[data-project-row]");
+/** Below 900px the sidebar is a drawer, which stays laid out off screen when shut. */
+const openDrawer = async (page) => {
+  if ((await page.locator('[data-shell="v3"][data-mobile-open]').count()) === 0) await page.getByRole("button", { name: /open (navigation|menu|sidebar)/i }).first().click();
+};
+const openList = async (page) => {
+  await trigger(page).click();
+  await projectList(page).waitFor({ state: "visible" });
+};
+
+/** One reader, at one size, in one theme: the sidebar shut, then its list open. */
+async function checkReader({ viewport, theme, state }) {
+  const drawer = VIEWPORTS[viewport].width < 900;
+  const { page, context, errors } = await run.open({ viewport, theme, state, query: { wedding: "&path=/the-orchard-events-rchard/guests", none: "&path=/settings/plan" }[state] ?? "" });
+  const label = `${state}-${viewport}-${theme}`;
+  const aside = page.locator("aside");
+  page.setDefaultTimeout(5000);
+  if (drawer) await openDrawer(page);
+  await aside.getByRole("link", { name: "Home", exact: true }).waitFor({ state: "visible" });
+
+  // Home, Tasks and Timeline, then the Wedding hub, for every reader.
+  const groups = await aside.locator("nav[data-group]").evaluateAll((navs) => navs.map((nav) => nav.dataset.group));
+  assert.deepEqual(groups, ["primary", "wedding-hub"], `${label}: groups`);
+  assert.deepEqual(await aside.locator('nav[data-group="primary"] a').allInnerTexts(), ["Home", "Tasks", "Timeline"], `${label}: rows`);
+  run.checks += 2;
+
+  const hub = aside.locator('nav[data-group="wedding-hub"]');
+  if (state === "wedding") {
+    // Listed once, with the demo's names, each on the open wedding.
+    await hub.getByRole("link", { name: "Money", exact: true }).waitFor();
+    assert.deepEqual(await hub.locator("a").allInnerTexts(), ["Guests", "Money", "Seating"], `${label}: the three tools, demo names`);
+    assert.deepEqual(await hub.locator("a").evaluateAll((links) => links.map((a) => a.getAttribute("href"))), [
+      "/the-orchard-events-rchard/guests", "/the-orchard-events-rchard/money", "/the-orchard-events-rchard/seating",
+    ], `${label}: each keeps the Project`);
+    assert.equal(await hub.getByRole("link", { name: "Guests", exact: true }).getAttribute("aria-current"), "page", `${label}: the page you are on`);
+    run.checks += 3;
+  } else if (state !== "loading") {
+    // No wedding: one Guests row to the hub page.
+    await hub.getByRole("link", { name: "Guests", exact: true }).waitFor();
+    assert.equal(await hub.locator("a").count(), 1, `${label}: one hub row`);
+    assert.match(await hub.locator("a").first().getAttribute("href"), state === "none" ? /^\/tools\/wedding-planner$/ : /^\/[a-z0-9-]+-[a-z0-9]{6}\/tools\/wedding-planner$/, `${label}: to the hub`);
+    run.checks += 2;
+  }
+
+  // The name on the button is the open Project, and no list shows until asked.
+  const named = { many: "Spring menu launch for the cafe and the two market stalls", none: "Projects" }[state] ?? "The Orchard, events";
+  await trigger(page).filter({ hasText: named }).waitFor();
+  assert.equal(await trigger(page).getAttribute("aria-expanded"), "false", `${label}: shut`);
+  assert.equal(await projectList(page).isVisible(), false, `${label}: no list yet`);
+  run.checks += 2;
+  await run.axe(page, label);
+  await run.shot(page, `sidebar-${label}`);
+
+  await openList(page);
+  assert.equal(await trigger(page).getAttribute("aria-expanded"), "true", `${label}: open`);
+  run.checks += 1;
+  if (state === "many") {
+    await projectRows(page).first().waitFor();
+    assert.equal(await projectRows(page).count(), 8, `${label}: eight rows, then All projects`);
+    await projectList(page).getByRole("link", { name: "All 12 projects", exact: true }).waitFor();
+    const late = projectList(page).locator('a[data-mark="late"]');
+    const risk = projectList(page).locator('a[data-mark="risk"]');
+    assert.equal(await late.getAttribute("aria-label"), "Kitchen refit, past its target date");
+    assert.equal(await risk.getAttribute("aria-label"), `${named}, at risk, open now`);
+    assert.equal(await projectList(page).locator("[data-tone]").count(), 2, `${label}: two dots, no more`);
+    assert.notEqual(
+      await late.locator("[data-tone]").evaluate((el) => getComputedStyle(el).backgroundColor),
+      await risk.locator("[data-tone]").evaluate((el) => getComputedStyle(el).backgroundColor),
+      `${label}: late and at risk read differently`,
+    );
+    // The long name stays on one line and keeps its dot in view.
+    const fits = await risk.evaluate((el) => {
+      const name = [...el.children].find((child) => child.textContent);
+      const dot = el.querySelector("[data-tone]").getBoundingClientRect();
+      return { oneLine: name.getBoundingClientRect().height < 24, dotInside: dot.right <= el.getBoundingClientRect().right + 0.5 };
+    });
+    assert.deepEqual(fits, { oneLine: true, dotInside: true }, `${label}: long name`);
+    run.checks += 6;
+  }
+  if (state === "none") {
+    await projectList(page).getByText("No projects yet", { exact: true }).waitFor();
+    assert.equal(await projectList(page).getByRole("link", { name: "Start one", exact: true }).getAttribute("href"), "/projects");
+    run.checks += 1;
+  }
+  if (state === "failed") {
+    await projectList(page).getByText("Projects are unavailable right now.", { exact: true }).waitFor();
+    assert.equal(await projectRows(page).count(), 0);
+    run.checks += 1;
+  }
+  if (state === "loading") {
+    await projectList(page).locator('[role="status"]', { hasText: "Loading projects…" }).waitFor();
+    run.checks += 1;
+  }
+  if (["many", "one", "wedding"].includes(state)) {
+    const rings = await projectRows(page).evaluateAll((rows) => rows.map((row) => ({
+      current: row.hasAttribute("data-current-project"),
+      color: getComputedStyle(row.querySelector(':scope > span[aria-hidden="true"]')).borderTopColor,
+    })));
+    assert.equal(rings.filter((ring) => ring.current).length, 1, `${label}: one open Project`);
+    for (const ring of rings) assert.equal(ring.color === "rgba(0, 0, 0, 0)", !ring.current, `${label}: only the open Project is ringed`);
+    run.checks += 1 + rings.length;
+  }
+
+  // The whole list is on screen, and nothing scrolls sideways.
+  const box = await projectList(page).evaluate((el) => {
+    const { left, right, top, bottom } = el.getBoundingClientRect();
+    return left >= 0 && top >= 0 && right <= window.innerWidth && bottom <= window.innerHeight;
+  });
+  assert.equal(box, true, `${label}: the list stays on screen`);
+  const sideways = await page.evaluate(() => ({
+    page: document.scrollingElement.scrollWidth - window.innerWidth,
+    aside: [...document.querySelectorAll("aside, aside *")].filter((el) => ["auto", "scroll"].includes(getComputedStyle(el).overflowX) && el.scrollWidth > el.clientWidth + 1).length,
+  }));
+  assert.deepEqual(sideways, { page: 0, aside: 0 }, `${label}: sideways scroll`);
+  assert.doesNotMatch(text(await aside.innerText()), BANNED, `${label}: words`);
+  run.checks += 3;
+  await run.axe(page, `${label}: list open`);
+  await run.shot(page, `sidebar-${label}-list`);
+
+  // Escape shuts the list alone, and gives focus back to the name.
+  await page.keyboard.press("Escape");
+  assert.equal(await projectList(page).isVisible(), false, `${label}: Escape shuts the list`);
+  assert.equal(await trigger(page).evaluate((el) => el === document.activeElement), true, `${label}: focus returns to the name`);
+  if (drawer) assert.equal(await page.locator('[data-shell="v3"][data-mobile-open]').count(), 1, `${label}: the drawer stays open`);
+  run.checks += 2;
+
+  if (state === "many") {
+    // Choosing the open one goes nowhere; another one is a switch, to the kind
+    // of page this is; a press outside shuts the list and switches nothing.
+    const chosen = () => page.evaluate(() => window.sidebarFixture.selected);
+    await openList(page);
+    await projectRows(page).filter({ hasText: named }).click();
+    assert.deepEqual(await chosen(), [], `${label}: already open`);
+    if (drawer) await openDrawer(page);
+    await openList(page);
+    await page.mouse.click(VIEWPORTS[viewport].width - 8, VIEWPORTS[viewport].height - 8);
+    assert.equal(await projectList(page).isVisible(), false, `${label}: a press outside shuts the list`);
+    assert.deepEqual(await chosen(), [], `${label}: and switches nothing`);
+    if (drawer) await openDrawer(page);
+    await openList(page);
+    await projectRows(page).filter({ hasText: "Kitchen refit" }).click();
+    assert.deepEqual(await chosen(), [{ id: "p-kitchen", surface: "home" }], `${label}: one guarded switch`);
+    assert.equal(await projectList(page).isVisible(), false, `${label}: choosing shuts the list`);
+    run.checks += 5;
+  }
+  assert.deepEqual(errors, [], `${label}: console`);
+  run.checks += 1;
+  await context.close();
+}
+
+/** The rail on a desk: the Project's dot alone, and the list opens beside it. */
+async function checkRail(theme) {
+  const { page, context, errors } = await run.open({ viewport: "desk", theme, state: "many", query: "&rail=1" });
+  const aside = page.locator("aside");
+  await trigger(page).waitFor();
+  assert.equal(await page.locator('[data-shell="v3"][data-collapsed]').count(), 1, "rail: collapsed");
+  const railOverflow = await aside.evaluate((node) => {
+    const scroller = [...node.querySelectorAll("*")].find((el) => getComputedStyle(el).overflowY === "auto");
+    return scroller ? scroller.scrollHeight - scroller.clientHeight : null;
+  });
+  assert.equal(railOverflow, 0, `rail: the full rail fits without scrolling (${railOverflow}px over)`);
+  await openList(page);
+  await projectRows(page).first().waitFor();
+  assert.equal(await projectRows(page).count(), 8, "rail: the same list");
+  const shown = await projectRows(page).first().evaluate((row) => {
+    const name = [...row.children].find((child) => child.textContent);
+    return { left: row.getBoundingClientRect().left, rail: row.closest("aside").getBoundingClientRect().right, name: name.getBoundingClientRect().width };
+  });
+  assert.ok(shown.left >= shown.rail && shown.name > 40, "rail: the list opens beside it, with names");
+  assert.deepEqual(errors, [], "rail: console");
+  run.checks += 5;
+  await run.shot(page, `sidebar-rail-desk-${theme}`);
+  await context.close();
+}
 
 try {
   await run.launch();
+  const jobs = [];
   for (const viewport of Object.keys(VIEWPORTS)) {
-    const drawer = VIEWPORTS[viewport].width < 900;
     for (const theme of ["dark", "light"]) {
-      for (const state of ["many", "none", "no-chat", "failed", "loading", "one", "wedding"]) {
-        const { page, context, errors } = await run.open({ viewport, theme, state, query: state === "wedding" ? "&path=/app/wedding/guests" : "" });
-        const label = `${state}-${viewport}-${theme}`;
-        const aside = page.locator("aside");
-        if (drawer) {
-          await page.getByRole("button", { name: /open (navigation|menu|sidebar)/i }).first().click();
-        }
-        await aside.getByRole("link", { name: "Home", exact: true }).waitFor({ state: "visible" });
-
-        // Groups in order, every reader.
-        const groups = await aside.locator("nav[data-group]").evaluateAll((navs) => navs.map((nav) => nav.dataset.group));
-        assert.deepEqual(groups, ["primary", "workspace", "projects", "wedding-hub"], `${label}: groups`);
-        run.checks += 1;
-
-        // Chat was removed from the sidebar on 9 December 2026.
-        assert.equal(await aside.locator('nav[aria-label="Chat"]').count(), 0, `${label}: no Chat group`);
-        run.checks += 1;
-
-        if (state === "many") {
-          await projectRows(aside).first().waitFor();
-          assert.equal(await projectRows(aside).count(), 8, `${label}: eight rows, then All projects`);
-          await projectsNav(aside).getByRole("link", { name: "All 12 projects", exact: true }).waitFor();
-          const late = projectsNav(aside).locator('a[data-mark="late"]');
-          const risk = projectsNav(aside).locator('a[data-mark="risk"]');
-          assert.equal(await late.getAttribute("aria-label"), "Kitchen refit, past its target date");
-          assert.equal(await risk.getAttribute("aria-label"), "Spring menu launch for the cafe and the two market stalls, at risk, open now");
-          assert.equal(await projectsNav(aside).locator("[data-tone]").count(), 2, `${label}: two dots, no more`);
-          assert.notEqual(
-            await late.locator("[data-tone]").evaluate((el) => getComputedStyle(el).backgroundColor),
-            await risk.locator("[data-tone]").evaluate((el) => getComputedStyle(el).backgroundColor),
-            `${label}: late and at risk read differently`,
-          );
-          // The long name stays on one line and keeps its dot in view.
-          const fits = await risk.evaluate((el) => {
-            const name = el.querySelector("span:nth-of-type(2)");
-            const dot = el.querySelector("[data-tone]").getBoundingClientRect();
-            return { oneLine: name.getBoundingClientRect().height < 24, dotInside: dot.right <= el.getBoundingClientRect().right + 0.5 };
-          });
-          assert.deepEqual(fits, { oneLine: true, dotInside: true }, `${label}: long name`);
-          run.checks += 6;
-        }
-        if (state === "none") {
-          await projectsNav(aside).getByText("No projects yet", { exact: true }).waitFor();
-          assert.equal(await projectsNav(aside).getByRole("link", { name: "Start one", exact: true }).getAttribute("href"), "/app/project");
-          run.checks += 1;
-        }
-        if (state === "no-chat") {
-          await projectRows(aside).first().waitFor();
-          assert.equal(await projectsNav(aside).locator("[data-tone]").count(), 1);
-          run.checks += 1;
-        }
-        if (state === "failed") {
-          await projectsNav(aside).getByText("Projects are unavailable right now.", { exact: true }).waitFor();
-          assert.equal(await projectRows(aside).count(), 0);
-          run.checks += 1;
-        }
-        if (state === "loading") {
-          await projectsNav(aside).locator('[role="status"]', { hasText: "Loading projects…" }).waitFor();
-          run.checks += 1;
-        }
-        const hub = aside.locator('nav[data-group="wedding-hub"]');
-        if (state === "wedding") {
-          // Listed once: in the Wedding hub, with the demo's names, never nested under the Project row too.
-          await hub.getByRole("link", { name: "Money", exact: true }).waitFor();
-          assert.deepEqual(await hub.locator("a").allInnerTexts(), ["Guests", "Money", "Seating"], `${label}: the three tools, demo names`);
-          assert.deepEqual(await hub.locator("a").evaluateAll((links) => links.map((a) => a.getAttribute("href"))), [
-            "/app/wedding/guests?workspaceId=p-orchard", "/app/wedding/money?workspaceId=p-orchard", "/app/wedding/seating?workspaceId=p-orchard",
-          ], `${label}: each keeps the Project`);
-          assert.equal(await hub.getByRole("link", { name: "Guests", exact: true }).getAttribute("aria-current"), "page", `${label}: the page you are on`);
-          assert.equal(await projectsNav(aside).locator('[role="group"]').count(), 0, `${label}: not nested under the Project as well`);
-          assert.equal(await aside.getByRole("link", { name: "Money", exact: true }).count(), 1, `${label}: Money appears once`);
-          run.checks += 5;
-        } else if (state !== "loading") {
-          // No wedding: one Guests row to the hub page.
-          await hub.getByRole("link", { name: "Guests", exact: true }).waitFor();
-          assert.equal(await hub.locator("a").count(), 1, `${label}: one hub row`);
-          assert.equal(await hub.locator("a").first().getAttribute("href"), "/app/tools/wedding-planner", `${label}: to the hub`);
-          run.checks += 2;
-        }
-        if (state === "one") {
-          await projectRows(aside).first().waitFor();
-          assert.equal(await projectRows(aside).count(), 1);
-          assert.equal(await projectsNav(aside).locator("[data-tone]").count(), 0, `${label}: no status, no dot`);
-          run.checks += 2;
-        }
-
-        if (["many", "one", "no-chat", "wedding"].includes(state)) {
-          const rings = await projectRows(aside).evaluateAll((rows) => rows.map((row) => {
-            const ring = row.querySelector(':scope > span[aria-hidden="true"]');
-            const style = getComputedStyle(ring);
-            return { current: row.hasAttribute("data-current-project"), color: style.borderTopColor, outline: style.outlineStyle };
-          }));
-          assert.equal(rings.filter((ring) => ring.current).length, 1, `${label}: one selected Project`);
-          for (const ring of rings) {
-            if (ring.current) assert.notEqual(ring.color, "rgba(0, 0, 0, 0)", `${label}: selected Project has its indigo outer ring`);
-            else assert.equal(ring.color, "rgba(0, 0, 0, 0)", `${label}: unselected Projects have no outer ring`);
-            assert.equal(ring.outline, "none", `${label}: Project ring has no additional light outline`);
-          }
-          run.checks += 1 + rings.length * 2;
-        }
-
-        const words = text(await aside.innerText());
-        assert.doesNotMatch(words, BANNED, `${label}: words`);
-        run.checks += 1;
-        // The page and the sidebar's own scroll area never scroll sideways.
-        // (The harness's stricter scan also flags the presence dot and the
-        // launcher's badge, which overhang their boxes on purpose and scroll
-        // nothing.)
-        const sideways = await page.evaluate(() => ({
-          page: document.scrollingElement.scrollWidth - window.innerWidth,
-          aside: [...document.querySelectorAll("aside, aside *")].filter((el) => ["auto", "scroll"].includes(getComputedStyle(el).overflowX) && el.scrollWidth > el.clientWidth + 1).length,
-        }));
-        assert.deepEqual(sideways, { page: 0, aside: 0 }, `${label}: sideways scroll`);
-        run.checks += 1;
-        await run.axe(page, label);
-        assert.deepEqual(errors, [], `${label}: console`);
-        run.checks += 1;
-        await run.shot(page, `sidebar-${label}`);
-        await context.close();
-      }
+      for (const state of ["many", "none", "failed", "loading", "one", "wedding"]) jobs.push(() => checkReader({ viewport, theme, state }));
     }
   }
+  for (const theme of ["dark", "light"]) jobs.push(() => checkRail(theme));
+  // Every reader is a page of its own, so four at a time share one browser.
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    for (let job = jobs.shift(); job; job = jobs.shift()) await job();
+  }));
 
-  // The rail on a desk: tiles only, and five Projects before "All".
-  for (const theme of ["dark", "light"]) {
-    const { page, context, errors } = await run.open({ viewport: "desk", theme, state: "many", query: "&rail=1" });
-    const aside = page.locator("aside");
-    await projectRows(aside).first().waitFor();
-    assert.equal(await page.locator('[data-shell="v3"][data-collapsed]').count(), 1, "rail: collapsed");
-    assert.equal(await projectRows(aside).count(), 5, "rail: five Projects");
-    // The first five keep their dots. The open Project here is sixth, so the
-    // rail does not show it: recorded on the pull request as a finding.
-    assert.equal(await projectsNav(aside).locator('a[data-mark="late"] [data-tone]').count(), 1, "rail: the late dot stays");
-    assert.equal(await projectsNav(aside).locator("a[data-current-project]").count(), 0, "rail: the sixth, open Project is past the cut");
-    assert.equal(await projectsNav(aside).getByRole("link", { name: "All 12 projects" }).count(), 1, "rail: All projects");
-    // A full rail fits a 900px window: no row sits half under the footer.
-    const railOverflow = await aside.evaluate((node) => {
-      const scroller = [...node.querySelectorAll("*")].find((el) => getComputedStyle(el).overflowY === "auto");
-      return scroller ? scroller.scrollHeight - scroller.clientHeight : null;
-    });
-    assert.equal(railOverflow, 0, `rail: the full rail fits without scrolling (${railOverflow}px over)`);
-    assert.deepEqual(errors, [], "rail: console");
-    run.checks += 7;
-    await run.shot(page, `sidebar-rail-desk-${theme}`);
-    await context.close();
-  }
-
-  console.log(`PASS sidebar fixture: ${run.checks} checks across ${Object.keys(VIEWPORTS).length} sizes, dark and light, seven readers and the rail${capture ? `; ${run.shots.length} captures in ${path.relative(root, outDir)}` : ""}`);
+  console.log(`PASS sidebar fixture: ${run.checks} checks across ${Object.keys(VIEWPORTS).length} sizes, dark and light, six readers and the rail${capture ? `; ${run.shots.length} captures in ${path.relative(root, outDir)}` : ""}`);
 } finally {
   await run.close();
 }

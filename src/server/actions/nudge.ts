@@ -8,13 +8,15 @@ import {
   tasks,
   users,
   workspaceMembers,
+  workspaces,
 } from "@/server/db/schema";
 import { getCurrentUser } from "@/server/auth";
 import { scopeForTask } from "@/server/actions/project-authz";
 import { isDemoMode } from "@/lib/access-mode";
 import { recordActivity } from "@/server/db/activity";
 import { emailConfigured, sendEmail } from "@/server/email";
-import { APP_ORIGIN } from "@/lib/product-urls";
+import { APP_ORIGIN, SETTINGS_APP_PATH, taskLinkPath } from "@/lib/product-urls";
+import { weddingUrl } from "@/lib/projects/wedding-address";
 import { userDisplayName } from "@/lib/user-display-name";
 
 /** A person named in a nudge result: always a current member of the task's Project. */
@@ -37,8 +39,9 @@ function nudgeEmailHtml(input: {
   senderName: string;
   taskTitle: string;
   taskUrl: string;
+  settingsUrl: string;
 }): string {
-  const { senderName, taskTitle, taskUrl } = input;
+  const { senderName, taskTitle, taskUrl, settingsUrl } = input;
   return `
 <!doctype html>
 <html><head><meta charset="utf-8"><title>Tasks · nudge</title></head>
@@ -54,7 +57,7 @@ function nudgeEmailHtml(input: {
           </p>
           <a href="${escapeHtml(taskUrl)}" style="display:inline-block;background:#14151a;color:#ffffff;padding:10px 18px;border-radius:999px;font-size:14px;font-weight:500;text-decoration:none;">Open task</a>
           <p style="font-size:12px;color:#94a3b8;margin:24px 0 0;">
-            You can turn off nudge notifications in your <a href="${escapeHtml(APP_ORIGIN)}/app/settings" style="color:#94a3b8;">notification settings</a>.
+            You can turn off nudge notifications in your <a href="${escapeHtml(settingsUrl)}" style="color:#94a3b8;">notification settings</a>.
           </p>
         </td></tr>
       </table>
@@ -123,9 +126,11 @@ export async function sendNudgeAction(taskId: string): Promise<
       id: tasks.id,
       title: tasks.title,
       workspaceId: tasks.workspaceId,
+      workspaceName: workspaces.name,
       assignees: tasks.assignees,
     })
     .from(tasks)
+    .innerJoin(workspaces, eq(workspaces.id, tasks.workspaceId))
     .where(and(eq(tasks.id, taskId), eq(tasks.workspaceId, ws)));
 
   if (!task) {
@@ -231,11 +236,13 @@ export async function sendNudgeAction(taskId: string): Promise<
       const recipientRow = members.get(toUserId);
 
       if (recipientRow?.email) {
-        const taskUrl = `${APP_ORIGIN}/app/tasks?task=${encodeURIComponent(taskId)}`;
+        const wedding = { id: ws, name: task.workspaceName };
+        const taskUrl = `${APP_ORIGIN}${weddingUrl(wedding, taskLinkPath(taskId))}`;
         const html = nudgeEmailHtml({
           senderName,
           taskTitle: task.title,
           taskUrl,
+          settingsUrl: `${APP_ORIGIN}${weddingUrl(wedding, SETTINGS_APP_PATH)}`,
         });
         // Fire-and-forget: a failed email never fails the nudge.
         sendEmail({

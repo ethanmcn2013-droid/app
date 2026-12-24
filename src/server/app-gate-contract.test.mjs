@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 /**
- * The /app gate must admit invited and redeemed users, not only the allowlist.
+ * The app's gate must admit invited and redeemed users, not only the allowlist.
  *
  * This is a wiring contract, and it is asserted against source text on purpose.
  * What went wrong here was not a logic bug — `requireAppAccessTasks` was written
@@ -17,23 +17,23 @@ import test from "node:test";
  */
 
 const layout = readFileSync(
-  new URL("../app/app/layout.tsx", import.meta.url),
+  new URL("../app/(signed-in)/layout.tsx", import.meta.url),
   "utf8",
 );
 
-test("the shared /app gate uses the membership-aware access check", () => {
+test("the shared gate uses the membership-aware access check", () => {
   assert.match(
     layout,
     /await\s+requireAppAccessTasks\("layout"\)/,
-    "src/app/app/layout.tsx must await requireAppAccessTasks(). The allowlist-only requireAppAccess() bounces every invited and redeemed user to /waitlist after their token is spent.",
+    "src/app/(signed-in)/layout.tsx must await requireAppAccessTasks(). The allowlist-only requireAppAccess() bounces every invited and redeemed user to /waitlist after their token is spent.",
   );
 });
 
-test("the shared /app gate does not call the allowlist-only check", () => {
+test("the shared gate does not call the allowlist-only check", () => {
   assert.doesNotMatch(
     layout,
     /await\s+requireAppAccess\(\)/,
-    "src/app/app/layout.tsx must not await requireAppAccess(). It is allowlist-only, and as the outer gate it fires before any membership-aware check nested inside it.",
+    "src/app/(signed-in)/layout.tsx must not await requireAppAccess(). It is allowlist-only, and as the outer gate it fires before any membership-aware check nested inside it.",
   );
 });
 
@@ -45,6 +45,6 @@ test("the membership fallback that the gate depends on is still present", () => 
   assert.match(
     access,
     /workspaceMembers/,
-    "requireAppAccessTasks must still consult workspace_members. Without that fallback it is equivalent to the allowlist-only gate and the /app layout check above becomes cosmetic.",
+    "requireAppAccessTasks must still consult workspace_members. Without that fallback it is equivalent to the allowlist-only gate and the layout check above becomes cosmetic.",
   );
 });

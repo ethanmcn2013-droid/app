@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { cookies } from "next/headers";
 import { getTasks } from "@/server/db/queries";
 import {
@@ -35,7 +36,7 @@ export async function applyTemplateAction(
   if (!grant.ok) throw new Error("That project isn’t available.");
   const ws = grant.projectId;
   await applyTemplateToWorkspace(templateId, ws, { requestId }, { actorUserId });
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   emitTasksChanged({ kind: "tasks" });
   return getTasks(ws);
 }
@@ -61,7 +62,7 @@ export async function remixTemplateAction(
     secure: process.env.NODE_ENV === "production",
     maxAge: 60 * 60 * 24 * 30,
   });
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   emitTasksChanged({ kind: "tasks" });
   return { ok: true, workspaceId, slug };
 }

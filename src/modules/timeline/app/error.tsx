@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { WeddingLink } from "@/components/app/wedding-link";
+import { PROJECT_APP_PATH } from "@/lib/product-urls";
+import { splitWeddingPath } from "@/lib/projects/wedding-address";
 import styles from "./_components/timeline-index.module.css";
 
 /**
- * Error boundary for the Timeline /app/timeline/* routes (v3, round 2).
+ * Error boundary for every Timeline page (v3, round 2).
  * Keeps a per-user failure recoverable, says what happened in plain words,
  * and offers the one way back that fits where it happened: All projects for
  * a plan, Projects for All projects. It makes no promise about work it cannot
@@ -20,7 +22,7 @@ export default function AppError({
   reset: () => void;
 }) {
   const pathname = usePathname() ?? "";
-  const onPlan = /^\/app\/timeline\/(?!audience)[^/]+/.test(pathname);
+  const onPlan = /^\/timeline\/(?!audience)[^/]+/.test(splitWeddingPath(pathname).page);
 
   useEffect(() => {
     console.error("timeline/app: uncaught error", error);
@@ -46,13 +48,13 @@ export default function AppError({
             Try again
           </button>
           {onPlan ? (
-            <Link href="/app/timeline" className={styles.secondary}>
+            <WeddingLink page="/timeline?scope=all" className={styles.secondary}>
               Back to all projects
-            </Link>
+            </WeddingLink>
           ) : (
-            <Link href="/app/project" className={styles.secondary}>
+            <WeddingLink page={PROJECT_APP_PATH} className={styles.secondary}>
               Open Projects
-            </Link>
+            </WeddingLink>
           )}
         </div>
       </section>

@@ -33,7 +33,7 @@ export const viewport: Viewport = {
   // documents on every device. Pairing the theme-color to
   // prefers-color-scheme HERE would put a dark browser bar above a white
   // marketing page for every visitor whose phone is set to dark. The app
-  // segment carries its own pair — src/app/app/layout.tsx.
+  // segment carries its own pair — src/app/(signed-in)/layout.tsx.
   themeColor: PAPER_LIGHT,
 };
 

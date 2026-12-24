@@ -6,8 +6,9 @@ import { isDemoMode } from "@/lib/access-mode";
 import { PINNED_REVIEW_CALENDAR_FRAME } from "@/lib/calendar-frame";
 import { ownerProjectToTimelineDto } from "@/modules/timeline/lib/owner-artifact";
 import { namesNoBigDay } from "@/modules/timeline/components/m4/m4-date-card-model";
-import { buildTimelineProjectHref } from "@/modules/timeline/lib/project-switcher-model";
-import { requireUser, resolveTimelineContext } from "@/modules/timeline/server/auth";
+import type { WeddingRef } from "@/lib/projects/wedding-address";
+import { requireUser } from "@/modules/timeline/server/auth";
+import { linksTo, storedTimelinesUnder } from "@/modules/timeline/server/open-timeline";
 import { getEffectiveNodesForWorkspace, getProjectsForWorkspace, getWorkspacesForUser } from "@/modules/timeline/server/db/timeline-queries";
 import { getCurrentTasksWorkspaceContext } from "@/modules/timeline/server/sync/tasks-workspace-context";
 import { readProjectTargetDate } from "@/modules/timeline/server/sync/tasks-target-date";
@@ -17,28 +18,11 @@ import { selectCurrentPreviewWorkspace } from "./current-project-preview-model";
 import { CurrentProjectPreviewView } from "./current-project-preview-view";
 export const metadata: Metadata = { title: "Private preview - Timeline - Signal Studio", robots: { index: false, follow: false } };
 /** Reads current owner-plan data only. No publication lookup, token, share control, sync or provisioning. */
-export default async function CurrentProjectPreview({ params, searchParams }: {
-  params: Promise<{ projectSlug: string }>;
-  searchParams: Promise<{ workspaceId?: string | string[]; planningPeriodId?: string | string[] }>;
-}) {
+export default async function CurrentProjectPreview({ wedding, projectSlug }: { wedding: WeddingRef; projectSlug: string }) {
   const userId = await requireUser();
-  const [{ projectSlug }, requested] = await Promise.all([params, searchParams]);
-  if (typeof requested.workspaceId !== "string" || !requested.workspaceId.trim() ||
-    (requested.planningPeriodId !== undefined && typeof requested.planningPeriodId !== "string")) notFound();
-  const workspaceId = requested.workspaceId.trim();
-  const planningPeriodId = requested.planningPeriodId?.trim();
-  // Only the synthetic demo branch uses the demo resolver. Real reads do not call
-  // resolveTimelineContext because it can provision a missing Timeline binding.
-  const demo = isDemoMode() ? await resolveTimelineContext(userId, workspaceId, planningPeriodId) : null;
-  const stored = isDemoMode() ? demo?.workspace : selectCurrentPreviewWorkspace(
-    await getWorkspacesForUser(userId), workspaceId, planningPeriodId,
-    await getCurrentTasksWorkspaceContext(userId, workspaceId),
-  );
-  if (!stored) notFound();
-  const workspace = await withProjectIdentity(userId, stored);
-  const projects = await getProjectsForWorkspace(workspace.slug);
-  const project = projects.find(candidate => candidate.slug === projectSlug);
-  if (!project) notFound();
+  const plan = await storedPlan(userId, wedding.id, projectSlug);
+  if (!plan) notFound();
+  const { workspace, projects, project } = plan;
   const nodes = (await getEffectiveNodesForWorkspace(workspace.slug)).filter(node => node.projectSlug === project.slug);
   const presentationSettings=await master3Settings.project(workspace.slug,project.slug);
   // The Project's target date is the big day, on the Project's own plan only. Still a read: nothing is written here.
@@ -55,6 +39,20 @@ export default async function CurrentProjectPreview({ params, searchParams }: {
     presentationSettings,
     settingsUpdatedAt:await master3Settings.projectUpdatedAt(workspace.slug,project.slug),
   });
-  const backHref = buildTimelineProjectHref(project.slug, { workspaceId, planningPeriodId });
+  const backHref = linksTo(wedding, { userId, workspace, plans: projects, archived: false })(project.slug);
   return <CurrentProjectPreviewView timeline={timeline} noBigDay={namesNoBigDay(nodes, presentationSettings?.items ?? {}, targetDate ? { rowId: null, targetDate } : null)} backHref={backHref} />;
+}
+
+/** The plan as it is stored. Real reads don't use `openWeddingTimeline`, because it can set a missing timeline up. */
+async function storedPlan(userId: string, weddingId: string, projectSlug: string) {
+  const candidates = isDemoMode()
+    ? await storedTimelinesUnder(userId, weddingId)
+    : [selectCurrentPreviewWorkspace(await getWorkspacesForUser(userId), weddingId, undefined, await getCurrentTasksWorkspaceContext(userId, weddingId))];
+  for (const stored of candidates) {
+    if (!stored) continue;
+    const projects = await getProjectsForWorkspace(stored.slug);
+    const project = projects.find((candidate) => candidate.slug === projectSlug);
+    if (project) return { workspace: await withProjectIdentity(userId, stored), projects, project };
+  }
+  return null;
 }

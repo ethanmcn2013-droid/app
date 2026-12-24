@@ -4,25 +4,17 @@ import { TimelineTabs, type SwitcherOption } from "@/components/app/portfolio/ti
 import { monogramOf } from "@/lib/projects/project-chooser";
 import { isDemoMode } from "@/lib/access-mode";
 import { PINNED_REVIEW_CALENDAR_FRAME } from "@/lib/calendar-frame";
-import { portfolioRowHref } from "@/lib/projects/project-portfolio";
-import { buildTimelineProjectHref, toAuthorizedProjectOptions } from "@/modules/timeline/lib/project-switcher-model";
-import {
-  getCurrentWorkspace,
-  requireUser,
-  resolveTimelineContext,
-} from "@/modules/timeline/server/auth";
-import { readBoundProjectArchiveState } from "@/modules/timeline/server/archived-project-policy";
+import type { AddressQuery } from "@/lib/projects/old-addresses";
+import { weddingUrl, type WeddingRef } from "@/lib/projects/wedding-address";
+import { allTimelinesUrl, timelineUrl, toAuthorizedProjectOptions } from "@/modules/timeline/lib/project-switcher-model";
+import { findTimeline, linksTo, type OpenTimeline } from "@/modules/timeline/server/open-timeline";
 import { readProjectTargetDate } from "@/modules/timeline/server/sync/tasks-target-date";
 import { bigDaySettings, primaryPlanSlug } from "@/modules/timeline/server/big-day";
 import { bigDayCarrierId, withBigDayRow } from "@/modules/timeline/lib/big-day-rows";
 import { readerTimeZone } from "@/modules/timeline/server/reader-time-zone";
-import { withProjectIdentity } from "@/modules/timeline/server/project-identity";
 import { audienceTimelineEnabled, DEMO_AUDIENCE_TOKEN, getOwnerAudiencePublications } from "@/modules/timeline/server/audience-timeline";
 import {
   getEffectiveNodesForWorkspace,
-  getProject,
-  getProjectsForWorkspace,
-  getWorkspacesForUser,
   type EffectiveNode,
 } from "@/modules/timeline/server/db/timeline-queries";
 import type { Master3ProjectSettings } from "@/modules/timeline/lib/master3-presentation";
@@ -45,31 +37,6 @@ import { readSharedPage } from "@/modules/timeline/server/shared-page-request";
 import { defaultAudienceKind, projectTypeOf } from "@/modules/timeline/lib/default-audience-kind";
 import { ConnectProjectForm } from "@/modules/timeline/app/_components/connect-project-form";
 import { M4OwnerView } from "./_components/m4-owner-view";
-
-/** The tab says the timeline's name. Only the reader's own timelines are looked at; anything else is just "Timeline". */
-export async function generateMetadata({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ projectSlug: string }>;
-  searchParams: Promise<{ workspaceId?: string }>;
-}) {
-  const [{ projectSlug }, requested] = await Promise.all([params, searchParams]);
-  const plain = { title: "Timeline · Signal Studio" };
-  try {
-    const userId = await requireUser();
-    const id = requested.workspaceId?.trim();
-    // Review finds its projects its own way. A real read never does, because that can set one up.
-    const own = isDemoMode() ? [] : await getWorkspacesForUser(userId);
-    const workspace = isDemoMode()
-      ? id ? (await resolveTimelineContext(userId, id))?.workspace : null
-      : id ? own.find((candidate) => candidate.suiteWorkspaceId === id) : own.length === 1 ? own[0] : null;
-    const plan = workspace ? await getProject(workspace.slug, projectSlug) : null;
-    return plan ? { title: `${plan.name} · Timeline · Signal Studio` } : plain;
-  } catch {
-    return plain;
-  }
-}
 
 /**
  * Owner-entered presentation (place, times). Review reads its fixture, never
@@ -151,27 +118,6 @@ async function followersFor(userId: string, workspaceSlug: string, publicationId
   }
 }
 
-export const dynamic = "force-dynamic";
-/** The emails one press sends go out after the answer, about two a second, for up to four minutes. */
-export const maxDuration = 300;
-
-/** Keeps whichever Project and period the owner arrived with. */
-function withContext(
-  path: string,
-  context: { workspaceId?: string | null; planningPeriodId?: string | null },
-  extra?: Record<string, string>,
-) {
-  const query = new URLSearchParams(extra);
-  const workspaceId = context.workspaceId?.trim();
-  const planningPeriodId = context.planningPeriodId?.trim();
-  if (workspaceId) {
-    query.set("workspaceId", workspaceId);
-    if (planningPeriodId) query.set("planningPeriodId", planningPeriodId);
-  }
-  const value = query.toString();
-  return value ? `${path}?${value}` : path;
-}
-
 /** Other Projects for the plan menu. The catalog is authorized; a failure leaves the menu to this Project's plans. */
 async function otherProjectsFor(currentProjectId: string | null): Promise<SwitcherOption[]> {
   try {
@@ -183,7 +129,7 @@ async function otherProjectsFor(currentProjectId: string | null): Promise<Switch
       .map((row) => ({
         key: `project:${row.id}`,
         name: row.name,
-        href: portfolioRowHref(row.id),
+        href: timelineUrl(row),
         tile: { id: row.id, monogram: row.monogram },
       }));
   } catch {
@@ -191,70 +137,53 @@ async function otherProjectsFor(currentProjectId: string | null): Promise<Switch
   }
 }
 
+/** Another plan of the wedding's timeline, or a timeline that belongs to no wedding yet, by its own name in the address. */
+export default async function TimelineProjectPage({ wedding, projectSlug, query }: {
+  wedding: WeddingRef;
+  projectSlug: string;
+  query: AddressQuery;
+}) {
+  const opened = await findTimeline(wedding.id, ({ plans }) => plans.find((plan) => plan.slug === projectSlug));
+  if (!opened) notFound();
+  return <TimelinePlan wedding={wedding} timeline={opened.timeline} planSlug={opened.found.slug} query={query} />;
+}
+
 /**
  * One plan: one page to read it, change it and share it. Every date opens
  * where it stands, so there is no separate editor; an old `?mode=edit` link
  * opens this page like any other.
  *
- * The server reads are the authorized context, the effective nodes, the
+ * The server reads are the authorized timeline, the effective nodes, the
  * owner's publications and the one publication the whole page means, which
- * dates guests can see, the archive state from the binding when the entry
- * carries no Project, and one clock.
+ * dates guests can see, and one clock.
  */
-export default async function TimelineProjectPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ projectSlug: string }>;
-  searchParams: Promise<{
-    workspaceId?: string;
-    planningPeriodId?: string;
-    /** `guest`: the guest preview, in the app shell. */
-    view?: string;
-    /** `open`: with the share sheet open. */
-    share?: string;
-    /** Review only: which state to open in (see `reviewWriteFor` and `REVIEW_SHARE_STATES`). */
-    say?: string;
-  }>;
+export async function TimelinePlan({ wedding, timeline, planSlug, query }: {
+  wedding: WeddingRef;
+  timeline: OpenTimeline;
+  planSlug: string;
+  /**
+   * `view=guest`: the guest preview, in the app shell. `share=open`: with the
+   * share sheet open. `say`, review only: which state to open in (see
+   * `reviewWriteFor` and `REVIEW_SHARE_STATES`).
+   */
+  query: AddressQuery;
 }) {
-  const { projectSlug } = await params;
-  const userId = await requireUser();
-  const requested = await searchParams;
-  const requestedWorkspaceId = requested.workspaceId?.trim();
-  const context = requestedWorkspaceId
-    ? await resolveTimelineContext(
-        userId,
-        requestedWorkspaceId,
-        requested.planningPeriodId?.trim(),
-      )
-    : null;
-  if (requestedWorkspaceId && !context) notFound();
-  const stored = context?.workspace ?? (await getCurrentWorkspace(userId));
-  if (!stored) notFound();
-  const workspace = await withProjectIdentity(userId, stored);
+  const { userId, workspace, plans: projects } = timeline;
+  const say = typeof query.say === "string" ? query.say : undefined;
 
   // ── F6 · AN ARCHIVED PROJECT'S TIMELINE IS READ-ONLY (ADR 0001 §5) ───────
-  // A bare entry carries no requested Project, so the archive state is read
-  // from the binding instead of assumed to be false.
-  const archived = (context
-    ? context.archived
-    : (await readBoundProjectArchiveState(userId, workspace)).kind === "archived") || (isDemoMode() && /^(share-)?archived/.test(requested.say ?? ""));
   // The refusal that matters lives in the actions, because a Server Action is
   // addressable whatever this page renders. Review has no real owner and
   // stores nothing, so everything can be tried there.
-  const owns = isDemoMode() ? requested.say !== "share-member" : workspace.ownerUserId === userId;
+  const archived = timeline.archived || (isDemoMode() && /^(share-)?archived/.test(say ?? ""));
+  const owns = isDemoMode() ? say !== "share-member" : workspace.ownerUserId === userId;
 
-  const projects = await getProjectsForWorkspace(workspace.slug);
-  const project = projects.find((candidate) => candidate.slug === projectSlug);
+  const project = projects.find((candidate) => candidate.slug === planSlug);
   if (!project) notFound();
 
   const projectOptions = toAuthorizedProjectOptions(projects, workspace.slug);
-  const queryContext = {
-    workspaceId: context?.workspaceId,
-    planningPeriodId: context?.planningPeriodId,
-  };
-  const suiteProjectId = context?.workspaceId ?? workspace.suiteWorkspaceId ?? null;
-  const allHref = suiteProjectId ? `/app/timeline?${new URLSearchParams({ workspaceId: suiteProjectId })}` : "/app/timeline";
+  const hrefFor = linksTo(wedding, timeline);
+  const suiteProjectId = workspace.suiteWorkspaceId ?? null;
 
   // One clock: review reads the pinned suite calendar frame; production reads
   // the request clock at this boundary only.
@@ -284,12 +213,12 @@ export default async function TimelineProjectPage({
     <TimelineTabs
       key="view-switch"
       current="project"
-      allHref={allHref}
+      allHref={allTimelinesUrl(wedding)}
       project={{
         id: suiteProjectId ?? workspace.slug,
         name: workspace.name,
         monogram: monogramOf(workspace.name),
-        href: buildTimelineProjectHref(project.slug, queryContext),
+        href: hrefFor(project.slug),
       }}
       sections={[
         {
@@ -297,7 +226,7 @@ export default async function TimelineProjectPage({
           options: projectOptions.map((option) => ({
             key: `plan:${option.slug}`,
             name: option.name,
-            href: buildTimelineProjectHref(option.slug, queryContext),
+            href: hrefFor(option.slug),
             current: option.slug === project.slug,
           })),
         },
@@ -332,7 +261,7 @@ export default async function TimelineProjectPage({
     ? dates.nodes.filter((node) => !node.hidden && node.audienceState !== "cancelled" && node.targetDate).sort((a, b) => a.targetDate!.localeCompare(b.targetDate!)).slice(-1).map((node) => node.id)
     : null;
   const sharedPage = isDemoMode()
-    ? reviewSharedPage(requested.say, {
+    ? reviewSharedPage(say, {
         shared: Boolean(storedPage?.hasWorkingLink),
         visibleNodeIds: demoFirst ?? storedPage?.visibleNodeIds ?? [],
         nodes: dates.nodes,
@@ -341,10 +270,10 @@ export default async function TimelineProjectPage({
       })
     : storedPage;
   const shared = Boolean(sharedPage?.hasWorkingLink);
-  const followers = isDemoMode() ? reviewFollowers(requested.say, DEMO_FOLLOWERS) : followerCount;
+  const followers = isDemoMode() ? reviewFollowers(say, DEMO_FOLLOWERS) : followerCount;
   // Dates guests saw move that followers have not been told about. Only an owner who may email them is asked.
   const newsOffers = isDemoMode()
-    ? reviewNewsOffers(requested.say, { planName: project.name, today: dto.today, followers: followers ?? 0, nodes: dates.nodes, visibleIds: sharedPage?.visibleNodeIds ?? [] })
+    ? reviewNewsOffers(say, { planName: project.name, today: dto.today, followers: followers ?? 0, nodes: dates.nodes, visibleIds: sharedPage?.visibleNodeIds ?? [] })
     : owns && !archived && shared ? await readGuestNews(workspace.slug, sharedPage?.publicationId) : [];
   return (
     <div data-timeline-module className="flex min-h-0 w-full flex-1 flex-col">
@@ -352,7 +281,7 @@ export default async function TimelineProjectPage({
         dto={dto}
         dates={{
           ...dates,
-          ...(isDemoMode() && requested.say === "tasks-changed" ? { nodes: reviewTasksChanged(dates.nodes, dto.today) } : {}),
+          ...(isDemoMode() && say === "tasks-changed" ? { nodes: reviewTasksChanged(dates.nodes, dto.today) } : {}),
           healBigDay: !archived && owns && !isDemoMode() ? bigDayKind : null,
           visibleIds: sharedPage?.visibleNodeIds ?? [],
           shared,
@@ -374,7 +303,7 @@ export default async function TimelineProjectPage({
         askFirstDate={isDemoMode() ? undefined : shouldAskFirstDate({ ownPlan: bigDayProjectId !== null, targetDate })}
         // A timeline that belongs to no project has no day to ask for; it can be connected, with dates or without.
         connect={owns && !archived && !suiteProjectId && !isDemoMode() ? <ConnectProjectForm workspaceSlug={workspace.slug} /> : undefined}
-        startInPreview={requested.view === "guest"}
+        startInPreview={query.view === "guest"}
         share={{
           workspaceSlug: workspace.slug,
           planName: project.name,
@@ -384,12 +313,12 @@ export default async function TimelineProjectPage({
           // ADR 0001 §5, exactly: existing links stay manageable and revocable;
           // new publishing is disabled. Revoke is the security control.
           canPublish: !archived,
-          paused: isDemoMode() ? requested.say === "share-paused" : !audienceTimelineEnabled(),
+          paused: isDemoMode() ? say === "share-paused" : !audienceTimelineEnabled(),
           detailsHref: sharedPage?.publicationId
-            ? withContext(`/app/timeline/audience/${encodeURIComponent(sharedPage.publicationId)}`, queryContext)
+            ? weddingUrl(wedding, `/timeline/audience/${encodeURIComponent(sharedPage.publicationId)}`)
             : null,
           reviewUrl: isDemoMode() ? `/s/${project.slug === MARA_FINN_DEMO_SLUG ? MARA_FINN_DEMO_TOKEN : DEMO_AUDIENCE_TOKEN}` : null,
-          startOpen: requested.share === "open" || (isDemoMode() && reviewShareState(requested.say) !== null),
+          startOpen: query.share === "open" || (isDemoMode() && reviewShareState(say) !== null),
         }}
         news={{ offers: newsOffers, followers: followers ?? 0 }}
       />

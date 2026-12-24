@@ -18,6 +18,7 @@ import { db } from "@/server/db";
 import { activities, tasks, users, workspaces } from "@/server/db/schema";
 import { proveProjectCapability } from "@/server/actions/project-authz";
 import { readCompletions, type CompletionRecord } from "@/server/projects/completion";
+import { NAMING_COLUMNS, shownProjectName } from "@/server/projects/wedding-name";
 import { parseProjectId } from "@/lib/projects/project-ref";
 import { initialsOf } from "@/lib/projects/project-console";
 import { isDemoMode } from "@/lib/access-mode";
@@ -74,8 +75,9 @@ export async function readCompletionSummary(actorUserId: string, candidate: stri
   if (!grant.ok) return null;
 
   const [project] = await database
-    .select({ name: workspaces.name, contextType: workspaces.contextType, completedAt: workspaces.completedAt })
+    .select({ id: workspaces.id, name: workspaces.name, completedAt: workspaces.completedAt, ...NAMING_COLUMNS })
     .from(workspaces)
+    .leftJoin(users, eq(users.id, workspaces.ownerUserId))
     .where(eq(workspaces.id, projectId))
     .limit(1);
   if (!project) return null;
@@ -101,7 +103,7 @@ export async function readCompletionSummary(actorUserId: string, candidate: stri
 
   return Object.freeze({
     projectId,
-    projectName: project.name,
+    projectName: shownProjectName(project),
     contextType: project.contextType,
     completed: project.completedAt !== null,
     completions: records.map((r) => Object.freeze({ ...r, completedByName: nameOf.get(r.completedBy) ?? null })),

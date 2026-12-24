@@ -2,6 +2,7 @@
 
 import { and, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { db } from "@/server/db";
 import { attachments, resources, tasks } from "@/server/db/schema";
 import { getAttachmentsForTask } from "@/server/db/queries";
@@ -367,7 +368,7 @@ export async function uploadAttachmentAction(
     { workspaceId: ws },
   );
 
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   emitTasksChanged({ kind: "attachments" });
 
   // Determine which warn thresholds this upload crossed.
@@ -455,7 +456,7 @@ export async function deleteAttachmentAction(
     { workspaceId: ws },
   );
 
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   emitTasksChanged({ kind: "attachments" });
 }
 

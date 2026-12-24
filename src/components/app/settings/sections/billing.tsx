@@ -2,6 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useToast } from "@/components/primitives/toast";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
+import { SETTINGS_APP_PATH } from "@/lib/product-urls";
 import { createCheckoutSessionAction } from "@/server/actions/billing";
 import { createBillingPortalSessionAction } from "@/server/actions/plan";
 import { redeemCompCodeAction } from "@/server/actions/comp";
@@ -161,8 +163,9 @@ const TIER_RANK: Record<EntitlementTier, number> = {
   studio: 4,
 };
 
-export function BillingSection({ tier, invoices = [] }: { tier: EntitlementTier; invoices?: InvoiceListItem[] }) {
+export function BillingSection({ tier, invoices = [], projectId }: { tier: EntitlementTier; invoices?: InvoiceListItem[]; projectId?: string }) {
   const { toast } = useToast();
+  const to = useWeddingUrl();
   const [pending, startTransition] = useTransition();
   const [code, setCode] = useState("");
   const isPaid = tier !== "free";
@@ -171,7 +174,7 @@ export function BillingSection({ tier, invoices = [] }: { tier: EntitlementTier;
   function startCheckout(target: PaidTier) {
     startTransition(async () => {
       try {
-        const { url } = await createCheckoutSessionAction(target);
+        const { url } = await createCheckoutSessionAction(target, "monthly", projectId);
         window.location.href = url;
       } catch (e) {
         toast("Couldn’t start checkout", {
@@ -185,7 +188,7 @@ export function BillingSection({ tier, invoices = [] }: { tier: EntitlementTier;
   function openPortal() {
     startTransition(async () => {
       try {
-        const { url } = await createBillingPortalSessionAction("/app/settings");
+        const { url } = await createBillingPortalSessionAction(to(SETTINGS_APP_PATH));
         window.location.href = url;
       } catch (e) {
         toast("Couldn’t open billing portal", {
@@ -201,7 +204,7 @@ export function BillingSection({ tier, invoices = [] }: { tier: EntitlementTier;
     if (!code.trim()) return;
     startTransition(async () => {
       try {
-        const result = await redeemCompCodeAction(code);
+        const result = await redeemCompCodeAction(code, projectId);
         if (result.ok) {
           toast(`Redeemed: ${REDEEM_TIER_LABELS[result.tier]}`, {
             tone: "success",

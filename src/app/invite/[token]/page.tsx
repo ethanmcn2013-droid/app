@@ -1,3 +1,5 @@
+import { cache } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { SignOutButton } from "@clerk/nextjs";
 import { currentUser as clerkCurrentUser } from "@clerk/nextjs/server";
@@ -9,10 +11,11 @@ import { SiteFooter } from "@/components/marketing/site-footer";
 import { AcceptInviteButton } from "./accept-button";
 import { isDemoMode } from "@/lib/access-mode";
 import { inviteAuthUrl } from "@/lib/auth/invite-intent";
+import { invitationCard, invitationLine } from "@/lib/link-card";
 import { MY_WORK_APP_PATH } from "@/lib/product-urls";
 import { parseProjectId } from "@/lib/projects/project-ref";
-import { withActiveProject } from "@/lib/projects/project-url";
-import { isActiveProjectV3Enabled } from "@/lib/projects/flags";
+import { weddingUrl } from "@/lib/projects/wedding-address";
+import { readProjectName } from "@/server/projects/wedding-name";
 import { APP_LOCALE } from "@/lib/locale";
 
 export const dynamic = "force-dynamic";
@@ -33,12 +36,13 @@ export const dynamic = "force-dynamic";
  */
 
 type InvitePreview =
-  | { state: "ok"; workspaceName: string; inviterName: string; email: string; expiresLabel: string }
+  | { state: "ok"; workspaceName: string | null; inviterName: string; email: string; expiresLabel: string }
   | { state: "missing" }
   | { state: "expired" }
   | { state: "accepted"; workspaceId?: string; acceptedByUserId?: string | null };
 
-async function loadInvitePreview(token: string): Promise<InvitePreview> {
+/** Read once for the page and its preview card. */
+const loadInvitePreview = cache(async (token: string): Promise<InvitePreview> => {
   if (isDemoMode()) {
     if (token === "review-valid") {
       return {
@@ -71,10 +75,7 @@ async function loadInvitePreview(token: string): Promise<InvitePreview> {
   };
   if (invite.expiresAt <= new Date()) return { state: "expired" };
 
-  const [workspace] = await db
-    .select({ name: workspaces.name })
-    .from(workspaces)
-    .where(eq(workspaces.id, invite.workspaceId));
+  const workspace = await readProjectName(db, invite.workspaceId);
   const [inviter] = await db
     .select({ name: users.name, email: users.email })
     .from(users)
@@ -82,7 +83,7 @@ async function loadInvitePreview(token: string): Promise<InvitePreview> {
 
   return {
     state: "ok",
-    workspaceName: workspace?.name ?? "a workspace",
+    workspaceName: workspace ? workspace.shown : "a workspace",
     inviterName: inviter?.name ?? inviter?.email ?? "a teammate",
     email: invite.email,
     expiresLabel: invite.expiresAt.toLocaleDateString(APP_LOCALE, {
@@ -91,13 +92,16 @@ async function loadInvitePreview(token: string): Promise<InvitePreview> {
       year: "numeric",
     }),
   };
+});
+
+type Props = { params: Promise<{ token: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const preview = await loadInvitePreview((await params).token);
+  return invitationCard(preview.state === "ok" ? { from: preview.inviterName, to: preview.workspaceName } : null);
 }
 
-export default async function InviteAcceptPage({
-  params,
-}: {
-  params: Promise<{ token: string }>;
-}) {
+export default async function InviteAcceptPage({ params }: Props) {
   const { token } = await params;
   const demoMode = isDemoMode();
   const preview = await loadInvitePreview(token);
@@ -120,13 +124,11 @@ export default async function InviteAcceptPage({
     emailVerified = primary?.verification?.status === "verified";
 
     // A used token is not an access grant. Only its accepting account with
-    // current membership gets a contextual link; a removed member gets none.
-    // Flag-off My work still reads the legacy cookie. A contextual GET must
-    // not select a Project, so only offer this link when its URL is honoured.
-    if (isActiveProjectV3Enabled() && preview.state === "accepted" && preview.acceptedByUserId === me) {
+    // current membership gets a link to it; a removed member gets none.
+    if (preview.state === "accepted" && preview.acceptedByUserId === me) {
       const projectId = parseProjectId(preview.workspaceId);
       if (projectId) {
-        const [membership] = await db.select({ id: workspaceMembers.workspaceId })
+        const [membership] = await db.select({ id: workspaces.id, name: workspaces.name })
           .from(workspaceMembers)
           .innerJoin(workspaces, eq(workspaces.id, workspaceMembers.workspaceId))
           .where(and(
@@ -134,7 +136,7 @@ export default async function InviteAcceptPage({
             eq(workspaceMembers.workspaceId, projectId),
             isNull(workspaces.archivedAt),
           ));
-        if (membership) acceptedProjectUrl = withActiveProject(MY_WORK_APP_PATH, projectId);
+        if (membership) acceptedProjectUrl = weddingUrl(membership, MY_WORK_APP_PATH);
       }
     }
   }
@@ -211,7 +213,7 @@ export default async function InviteAcceptPage({
             ) : (
               <>
                 <h1 className="mt-3 text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink">
-                  {preview.inviterName} added you to {preview.workspaceName}.
+                  {invitationLine({ from: preview.inviterName, to: preview.workspaceName })}.
                 </h1>
                 {/* E05.10: this page is the first thing a couple's spouse,
                     planner or family member sees, and a sponsored wedding

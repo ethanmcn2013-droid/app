@@ -13,8 +13,9 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import Link from "next/link";
 import { useWaitingRouter } from "@/lib/connection/navigation-wait";
+import { WeddingLink } from "@/components/app/wedding-link";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
 import { AUTOMATIONS_APP_PATH, AUTOMATIONS_LABEL, automationPath } from "@/lib/product-urls";
 import { KIND_ORDER, stepType, type StepKind } from "@/lib/automations/catalogue";
 import {
@@ -77,7 +78,7 @@ import { StepPanel, type PanelFocus } from "./step-panel";
 import styles from "./automations.module.css";
 
 /**
- * /app/automations/[id]: one automation on a canvas.
+ * One automation on a canvas.
  *
  * A preview. The canvas is a real editor (pan, zoom, drag, connect, edit,
  * undo) and the draft is kept in this browser. Nothing here runs: there is
@@ -101,7 +102,7 @@ function EditorWaiting() {
     <main id="app-main-content" tabIndex={-1} className={styles.editor} aria-busy="true">
       <header className={styles.bar}>
         <nav className={styles.crumbs} aria-label="Automation">
-          <Link href={AUTOMATIONS_APP_PATH}>{AUTOMATIONS_LABEL}</Link>
+          <WeddingLink page={AUTOMATIONS_APP_PATH}>{AUTOMATIONS_LABEL}</WeddingLink>
           <span aria-hidden="true">/</span>
           <span className={styles.barGhost} />
         </nav>
@@ -132,10 +133,10 @@ function DraftMissing() {
           Automations are a preview, and each draft is kept only in the browser it was made in. It may have been made
           somewhere else, or deleted here.
         </p>
-        <Link href={AUTOMATIONS_APP_PATH} className={styles.button}>
+        <WeddingLink page={AUTOMATIONS_APP_PATH} className={styles.button}>
           <AutoIcon name="back" size={14} />
           Back to {AUTOMATIONS_LABEL}
-        </Link>
+        </WeddingLink>
       </div>
     </main>
   );
@@ -184,6 +185,7 @@ const never = () => () => {};
 
 function Editor({ initial, kept, onLeave }: { initial: Automation; kept: boolean; onLeave: () => void }) {
   const router = useWaitingRouter();
+  const to = useWeddingUrl();
   const [state, dispatch] = useReducer(reduceEditor, initial, initEditor);
   const doc = state.history.present;
   const { selection } = state;
@@ -819,7 +821,7 @@ function Editor({ initial, kept, onLeave }: { initial: Automation; kept: boolean
         const copy = copyAutomation(doc);
         saveDraft(doc);
         saveDraft(copy);
-        router.push(automationPath(copy.id));
+        router.push(to(automationPath(copy.id)));
       },
     },
     { id: "tidy", label: "Tidy up the steps", icon: "tidy", onSelect: tidyUp },
@@ -833,7 +835,7 @@ function Editor({ initial, kept, onLeave }: { initial: Automation; kept: boolean
         gone.current = true;
         onLeave();
         deleteDraft(doc.id);
-        router.push(AUTOMATIONS_APP_PATH);
+        router.push(to(AUTOMATIONS_APP_PATH));
       },
     },
   ];
@@ -858,10 +860,10 @@ function Editor({ initial, kept, onLeave }: { initial: Automation; kept: boolean
     >
       <header className={styles.bar}>
         <nav className={styles.crumbs} aria-label="Automation">
-          <Link href={AUTOMATIONS_APP_PATH} className={styles.crumbBack} aria-label={`Back to ${AUTOMATIONS_LABEL}`}>
+          <WeddingLink page={AUTOMATIONS_APP_PATH} className={styles.crumbBack} aria-label={`Back to ${AUTOMATIONS_LABEL}`}>
             <AutoIcon name="back" />
-          </Link>
-          <Link href={AUTOMATIONS_APP_PATH} className={styles.crumbRoot}>{AUTOMATIONS_LABEL}</Link>
+          </WeddingLink>
+          <WeddingLink page={AUTOMATIONS_APP_PATH} className={styles.crumbRoot}>{AUTOMATIONS_LABEL}</WeddingLink>
           <span className={styles.crumbSep} aria-hidden="true">/</span>
           {naming !== null ? (
             <input

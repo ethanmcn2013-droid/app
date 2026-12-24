@@ -1,0 +1,12 @@
+/* Home's tabs stay above each page's own scroller, on the pages' left edge. */
+.bar {
+  flex: none;
+  padding: 12px 32px 0;
+  background: var(--v3-canvas);
+}
+
+@media (max-width: 767px) {
+  .bar {
+    padding: 10px 16px 0;
+  }
+}

@@ -1578,7 +1578,7 @@ body::after { content: none; }
 /* ════════════════════════════════════════════════════════════
    THEME RESOLVE — the switching frame                wave 7 · M3
 
-   Owned by src/app/app/theme-runtime.tsx. The resolver adds
+   Owned by src/app/(signed-in)/theme-runtime.tsx. The resolver adds
    .theme-resolving to <html> only when data-theme CHANGES on a live
    document — a settings flip, or the OS crossing sundown under a
    "system" user — and removes it 200ms later. It is never present on

@@ -12,7 +12,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const require = createRequire(import.meta.url);
 const esbuild = createRequire(require.resolve("tsx/package.json"))("esbuild");
 const stubs = new Map([
-  ["next/navigation", `export const useRouter=()=>({push:u=>window.tasksProbe.pushed.push(u),replace:u=>window.tasksProbe.pushed.push(u),refresh:()=>{}});export const usePathname=()=>"/app/tasks";export const useSearchParams=()=>new URLSearchParams();`],
+  ["next/navigation", `export const useRouter=()=>({push:u=>window.tasksProbe.pushed.push(u),replace:u=>window.tasksProbe.pushed.push(u),refresh:()=>{}});export const usePathname=()=>"/the-orchard-events-demows/tasks";export const useSearchParams=()=>new URLSearchParams();`],
   ["next/link", `import {createElement} from "react";export default function Link({href,prefetch,scroll,...rest}){return createElement("a",{href,...rest})}`],
   ["next/dynamic", `import {createElement,lazy,Suspense} from "react";export default function dynamic(load,options={}){const View=lazy(()=>load().then(m=>({default:m.default??m})));const Loading=options.loading;return function Dynamic(props){return createElement(Suspense,{fallback:Loading?createElement(Loading):null},createElement(View,props))}}`],
   [

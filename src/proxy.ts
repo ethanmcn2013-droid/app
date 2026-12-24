@@ -3,14 +3,13 @@ import { withProxyTiming } from "@/server/diagnostics/proxy-timing";
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import type { NextFetchEvent, NextRequest } from "next/server";
 import { isDemoMode, isProductionMode } from "@/lib/access-mode";
-import {
-  BARE_CHROME_HEADER,
-  isBareArtifactPath,
-  isBareChromePath,
-} from "@/lib/bare-artifact-path";
+import { BARE_CHROME_HEADER, isBareArtifactPath } from "@/lib/bare-artifact-path";
 import { APP_ORIGIN, STUDIO_ORIGIN } from "@/lib/product-urls";
 import { clerkAuthorizedParties } from "@/lib/auth/recipient-proof-authorized-parties";
 import { signInUrlForAppReturn } from "@/lib/auth/app-return";
+import { SIGNED_IN_PAGE_HEADER } from "@/lib/auth/gate-header";
+import { isBarePage } from "@/lib/projects/old-addresses";
+import { BARE_HOME, isWeddingPath } from "@/lib/projects/wedding-address";
 
 /**
  * Next.js 16 renamed middleware → proxy. Same shape, same matcher
@@ -18,8 +17,8 @@ import { signInUrlForAppReturn } from "@/lib/auth/app-return";
  * works as drop-in.
  *
  * Public routes are the marketing surface plus the open `/share`,
- * `/redeem`, `/welcome`, and Clerk + Stripe webhooks. Everything
- * under `/app` requires a real Clerk session.
+ * `/redeem`, `/welcome`, and Clerk + Stripe webhooks. Every address
+ * `isSignedInPath` knows requires a real Clerk session.
  *
  * Graceful dev bypass: when Clerk env keys are unset, the inner
  * handler short-circuits before `auth.protect()` so dev runs even
@@ -27,8 +26,8 @@ import { signInUrlForAppReturn } from "@/lib/auth/app-return";
  * falls back to the legacy seed identity in that mode.
  *
  * Layer 2, unified ecosystem (DESIGN.md §14):
- * Authed users hitting a marketing (M) route are 307'd to /app so
- * they land in the workspace rather than the marketing site. The
+ * Authed users hitting a marketing (M) route get their last wedding,
+ * so they land in the workspace rather than the marketing site. The
  * exact M set is the `MARKETING_PATHS` constant below, in this file.
  * Earlier comments here cited a `LAYER0_ROUTE_ALLOWLIST.md` §tasks;
  * no such file was ever written, in this repo or any other. The
@@ -50,8 +49,8 @@ import { signInUrlForAppReturn } from "@/lib/auth/app-return";
 // never reach the authed-visitor redirect below.
 const MARKETING_PATHS = new Set(["/"]);
 
-/** App entry for tasks. */
-const APP_ENTRY = "/app";
+/** They stay up for links already sent. Signed-in pages are on `APP_ORIGIN` alone. */
+const OLDER_HOSTS: ReadonlySet<string> = new Set(["tasks.signalstudio.ie", "timeline.signalstudio.ie"]);
 
 const BARE_ARTIFACT_RESPONSE_HEADERS = {
   "Cache-Control": "private, no-store, max-age=0, must-revalidate",
@@ -70,25 +69,63 @@ function bareChromeResponse(request: NextRequest): NextResponse {
 }
 
 /**
- * The marker for chrome-free routes that are NOT bearer links — today only the
- * Timeline owner preview. Returns `undefined` everywhere else so each caller
- * keeps whatever default response it already produced; this must never become
- * a way around `auth.protect()`, so it is only ever called after the gate.
+ * Everything someone signs in for: a wedding's pages (`/{wedding}/…`), the
+ * same pages with no wedding in front, and the old `/app` addresses. Each is
+ * protected here and checks the wedding itself
+ * (`src/server/projects/wedding-route.ts`).
  */
-function bareChromeContinue(request: NextRequest): NextResponse | undefined {
-  return isBareChromePath(request.nextUrl.pathname)
-    ? bareChromeResponse(request)
-    : undefined;
+function isSignedInPath(pathname: string): boolean {
+  return isWeddingPath(pathname) || isBarePage(pathname) || pathname === BARE_HOME || pathname.startsWith(`${BARE_HOME}/`);
+}
+
+/**
+ * The forwarder (`src/app/app/[[...path]]/page.tsx`), which sends the reader
+ * to the last wedding they chose. Answered in place, so it is one hop.
+ */
+function forwarder(request: NextRequest): NextResponse {
+  const url = request.nextUrl.clone();
+  if (url.pathname === "/") {
+    url.pathname = BARE_HOME;
+    url.search = "";
+  } else {
+    url.pathname = `${BARE_HOME}${url.pathname}`;
+  }
+  return NextResponse.rewrite(url);
+}
+
+/**
+ * Only ever called after the gate. A wedding's page is marked as checked,
+ * which its layout looks for. `undefined` keeps whatever response each caller
+ * already produced.
+ */
+function signedInPage(request: NextRequest): NextResponse | undefined {
+  const { pathname } = request.nextUrl;
+  if (isBarePage(pathname)) return forwarder(request);
+  if (!isWeddingPath(pathname)) return undefined;
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set(SIGNED_IN_PAGE_HEADER, "1");
+  return NextResponse.next({ request: { headers: requestHeaders } });
+}
+
+function hostOf(request: NextRequest): string | undefined {
+  return request.headers.get("host")?.split(":", 1)[0]?.toLowerCase();
+}
+
+/** A signed-in address on an older host goes to the app's own, whoever asks. */
+function olderHostRedirect(request: NextRequest): NextResponse | null {
+  const { pathname, search } = request.nextUrl;
+  if (!OLDER_HOSTS.has(hostOf(request) ?? "") || !isSignedInPath(pathname)) return null;
+  return NextResponse.redirect(`${APP_ORIGIN}${pathname}${search}`, 308);
 }
 
 /**
  * @param isAuthed real Clerk session state (userId present), NOT raw cookie
  * presence. Using the `__session` cookie alone wrongly treats a stale/expired
- * cookie as authed, 307'ing the visitor to /app where protect() then walls
+ * cookie as authed, sending the visitor to /app where protect() then walls
  * them at /sign-in, the "forced sign-in unless incognito" bug. A genuine
- * session redirects to the app; everyone else keeps the public marketing view.
+ * session opens the app; everyone else keeps the public marketing view.
  */
-function marketingToAppRedirect(
+function marketingToApp(
   request: NextRequest,
   isAuthed: boolean,
 ): NextResponse | null {
@@ -103,8 +140,8 @@ function marketingToAppRedirect(
     request.nextUrl.searchParams.get("preview") === "public";
   if (isPreview) return null;
 
-  // Authed + M route + no preview escape → 307 to app entry
-  return NextResponse.redirect(new URL(APP_ENTRY, request.url), 307);
+  // Authed + M route + no preview escape → the last wedding they chose
+  return forwarder(request);
 }
 
 /**
@@ -112,16 +149,13 @@ function marketingToAppRedirect(
  * hostname remains available for embeds, published workspaces, invites, and
  * service traffic, but its root is no longer a separate marketing home.
  */
-function productRootRedirect(
+function productRoot(
   request: NextRequest,
   isAuthed: boolean,
 ): NextResponse | null {
   if (request.nextUrl.pathname !== "/") return null;
 
-  const host = request.headers
-    .get("host")
-    ?.split(":", 1)[0]
-    ?.toLowerCase();
+  const host = hostOf(request);
   if (host !== "app.signalstudio.ie" && host !== "tasks.signalstudio.ie") {
     return null;
   }
@@ -137,8 +171,8 @@ function productRootRedirect(
   // The constant itself is untouched and stays correct: /tasks comes back at
   // the same address, and the call sites that link out to it (suite-arrows,
   // suite-launcher, the footers) cost one hop on a click, not on arrival.
-  const destination = isAuthed ? `${APP_ORIGIN}/app` : STUDIO_ORIGIN;
-  return NextResponse.redirect(destination, isAuthed ? 307 : 308);
+  if (!isAuthed) return NextResponse.redirect(STUDIO_ORIGIN, 308);
+  return host === "app.signalstudio.ie" ? forwarder(request) : NextResponse.redirect(`${APP_ORIGIN}${BARE_HOME}`, 307);
 }
 
 // Estate consolidation (2026-08-12): the marketing paths that used to sit
@@ -192,15 +226,15 @@ const clerkConfigured = Boolean(
 );
 
 const productionProxy = clerkMiddleware(async (auth, req) => {
-  // Demo/Review: /app/* is publicly reachable. Auth resolves to the synthetic
+  // Demo/Review: every page is publicly reachable. Auth resolves to the synthetic
   // demo user bound to in-memory seed data (lib/access-mode.ts,
   // server/demo/tasks-demo.ts). Flip SIGNAL_ACCESS_MODE back to production to
   // restore this exact gate.
-  if (isDemoMode()) return bareChromeContinue(req);
+  if (isDemoMode()) return signedInPage(req);
 
   if (!clerkConfigured) {
     // Fail CLOSED in production. A prod deploy missing Clerk keys must
-    // not silently serve /app unauthenticated (the proxy is the edge
+    // not silently serve the app unauthenticated (the proxy is the edge
     // backstop; getCurrentUser() already throws server-side). Locally we
     // still pass through so dev runs before keys are provisioned.
     if (process.env.NODE_ENV === "production") {
@@ -208,20 +242,19 @@ const productionProxy = clerkMiddleware(async (auth, req) => {
         status: 503,
       });
     }
-    return bareChromeContinue(req); // dev pass-through
+    return signedInPage(req); // dev pass-through
   }
 
-  // Layer 2, M-route redirect uses the REAL session (userId), so a stale
+  // Layer 2, the M-route answer uses the REAL session (userId), so a stale
   // __session cookie no longer bounces a signed-out visitor into the /app
   // sign-in wall. Genuine sessions still land in the workspace.
   const { userId } = await auth();
-  const productRoot = productRootRedirect(req, Boolean(userId));
-  if (productRoot) return productRoot;
+  const root = productRoot(req, Boolean(userId)) ?? marketingToApp(req, Boolean(userId));
+  if (root) return root;
 
-  const redirect = marketingToAppRedirect(req, Boolean(userId));
-  if (redirect) return redirect;
-
-  if (!isPublicRoute(req)) {
+  // A wedding can have any name, "Sign in" among them, so its address is asked
+  // about before the list of open ones is.
+  if (isSignedInPath(req.nextUrl.pathname) || !isPublicRoute(req)) {
     // Explicit unauthenticatedUrl sends signed-out App visitors through
     // sign-in with only a validated local return route, rather than losing
     // their Project/Task selection or falling through to a 404 / 401.
@@ -234,10 +267,9 @@ const productionProxy = clerkMiddleware(async (auth, req) => {
     });
   }
 
-  // Past the gate, so a signed-in owner on the Timeline preview route gets the
-  // chrome-free marker. `auth.protect()` never falls through for a signed-out
-  // visitor, so this cannot leak an unauthenticated render.
-  return bareChromeContinue(req);
+  // Past the gate. `auth.protect()` never falls through for a signed-out
+  // visitor, so this cannot mark or forward an address nobody checked.
+  return signedInPage(req);
 }, {
   // Clerk's dashboard allowlist mirrors the two production origins. A marked
   // local recipient proof may append localhost; the isolated sprint preview
@@ -245,29 +277,9 @@ const productionProxy = clerkMiddleware(async (auth, req) => {
   authorizedParties: clerkAuthorizedParties(process.env),
 });
 
-/**
- * Retired briefing routes → Home. The Full Briefing (and the older
- * /app/signal path that led to it) was retired on 20 October 2026; old
- * links, bookmarks and email deep-links land on Home with a real 308
- * before any rendering starts, in every access mode. Their query state
- * belonged to the briefing, so it is dropped. The catch-all route files
- * repeat the redirect for any path that bypasses the proxy matcher.
- */
-function retiredBriefingPath(pathname: string): boolean {
-  return /^\/app\/(signal|home\/briefing)(\/|$)/.test(pathname);
-}
-
-function retiredBriefingRedirect(request: NextRequest): NextResponse | null {
-  if (!retiredBriefingPath(request.nextUrl.pathname)) return null;
-  const url = request.nextUrl.clone();
-  url.pathname = "/app/home";
-  url.search = "";
-  return NextResponse.redirect(url, 308);
-}
-
 export default function proxy(req: NextRequest, event: NextFetchEvent) {
-  const retired = retiredBriefingRedirect(req);
-  if (retired) return retired;
+  const moved = olderHostRedirect(req);
+  if (moved) return moved;
   if (isBareArtifactPath(req.nextUrl.pathname)) {
     const response = bareChromeResponse(req);
     for (const [key, value] of Object.entries(BARE_ARTIFACT_RESPONSE_HEADERS)) {
@@ -275,7 +287,7 @@ export default function proxy(req: NextRequest, event: NextFetchEvent) {
     }
     return response;
   }
-  if (isDemoMode()) return bareChromeContinue(req) ?? NextResponse.next();
+  if (isDemoMode()) return signedInPage(req) ?? NextResponse.next();
   if (!clerkConfigured) {
     // Do not invoke Clerk without credentials. A genuine production
     // deployment fails closed; classified previews and local development may
@@ -285,7 +297,7 @@ export default function proxy(req: NextRequest, event: NextFetchEvent) {
         status: 503,
       });
     }
-    return bareChromeContinue(req) ?? NextResponse.next();
+    return signedInPage(req) ?? NextResponse.next();
   }
   // A shared board is public, and its address is its key. When Clerk wants a
   // fresher session it redirects a page load through its own host, with that
@@ -308,11 +320,16 @@ export const config = {
   // member, and Clerk can only answer on a path listed here.
   matcher: [
     "/",
+    // A wedding's pages: its name and six characters, or a full project ID.
+    // The two folders left out have the same shape (wedding-address.ts).
+    "/:wedding((?!(?:share-target|review-states)(?:/|$))[^/]+-[A-Za-z0-9]{6})/:path*",
+    "/:wedding(ws-[A-Za-z0-9_-]+|demo-ws)/:path*",
+    // The same pages with no wedding in front (`BARE_PAGE_WORDS`), and the old ones.
+    "/:page(tasks|timeline|guests|money|seating|projects|files|analytics|overview|summary|my-tasks|archived|import|tools|automations|print)/:path*",
     "/app/:path*",
     "/s/:path*",
     "/share/:token",
     "/the-wedding",
-    "/print/:path*",
     "/api/:path*",
     "/sign-in/:path*",
     "/sign-up/:path*",

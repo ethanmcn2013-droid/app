@@ -55,7 +55,7 @@ export function TaskDetailPanel() {
   );
 
   // "Open full page" lays the same task out in two columns over the app.
-  // The /app/task/[id] address resolves back to this sheet, so the full
+  // A task's own address opens this sheet on the board, so the full
   // page lives here rather than behind a navigation that returns.
   const [expandedFor, setExpandedFor] = useState<string | null>(null);
   const expanded = Boolean(taskId && expandedFor === taskId);

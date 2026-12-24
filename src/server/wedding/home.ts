@@ -3,7 +3,8 @@ import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import * as schema from "@/server/db/schema";
 import { weddingTables } from "@/server/db/schema";
 import { WEDDING_GUESTS_APP_PATH, WEDDING_MONEY_APP_PATH, WEDDING_SEATING_APP_PATH } from "@/lib/product-urls";
-import { formatMoney, type WeddingCurrency } from "@/lib/wedding/settings";
+import { weddingUrl, type WeddingRef } from "@/lib/projects/wedding-address";
+import { formatMoney, type ProjectCurrency } from "@/lib/money";
 import type { Household } from "@/lib/wedding/guests";
 import { readGuestListWith, readWeddingProjectWith } from "@/server/wedding/guests";
 import { readUpcomingPaymentsWith } from "@/server/wedding/money";
@@ -32,29 +33,28 @@ export function daysBetween(today: string, date: string): number {
 
 /** The steps from a guest list, a payment and a plan. Pure, so the sample and the real card agree. */
 export function weddingSteps(input: Readonly<{
-  workspaceId: string;
+  wedding: WeddingRef;
   today: string;
   households: readonly Household[];
   payment: Readonly<{ label: string; cost: string; amountCents: number; due: string }> | null;
-  currency: WeddingCurrency;
+  currency: ProjectCurrency;
   seated: ReadonlySet<string> | null;
 }>): HomeWeddingStep[] {
-  const q = `?workspaceId=${encodeURIComponent(input.workspaceId)}`;
   const steps: HomeWeddingStep[] = [];
   if (input.payment) {
     const days = daysBetween(input.today, input.payment.due);
     const when = days < 0 ? `was due ${shortDate(input.payment.due)}` : days === 0 ? "is due today" : `is due ${shortDate(input.payment.due)}`;
-    steps.push({ text: `${formatMoney(input.currency)(input.payment.amountCents / 100)} for ${input.payment.cost} ${when}`, href: `${WEDDING_MONEY_APP_PATH}${q}` });
+    steps.push({ text: `${formatMoney(input.currency)(input.payment.amountCents / 100)} for ${input.payment.cost} ${when}`, href: weddingUrl(input.wedding, WEDDING_MONEY_APP_PATH) });
   }
   const invited = input.households.filter((h) => h.invitation === "sent" || h.guests.some((g) => g.rsvp !== "awaiting"));
   const waiting = invited.filter((h) => h.guests.some((g) => g.rsvp === "awaiting"));
-  if (waiting.length) steps.push({ text: `${plural(waiting.length, "household", "households")} still to reply`, href: `${WEDDING_GUESTS_APP_PATH}${q}&tab=replies` });
+  if (waiting.length) steps.push({ text: `${plural(waiting.length, "household", "households")} still to reply`, href: weddingUrl(input.wedding, `${WEDDING_GUESTS_APP_PATH}?tab=replies`) });
   const notInvited = input.households.length - invited.length;
-  if (notInvited > 0) steps.push({ text: `${plural(notInvited, "household", "households")} not invited yet`, href: `${WEDDING_GUESTS_APP_PATH}${q}&tab=replies` });
+  if (notInvited > 0) steps.push({ text: `${plural(notInvited, "household", "households")} not invited yet`, href: weddingUrl(input.wedding, `${WEDDING_GUESTS_APP_PATH}?tab=replies`) });
   if (input.seated) {
     const coming = input.households.filter((h) => h.invitedTo === "day").flatMap((h) => h.guests).filter((g) => g.rsvp === "attending");
     const left = coming.filter((g) => !input.seated!.has(g.id)).length;
-    if (left > 0) steps.push({ text: `${plural(left, "guest", "guests")} coming to dinner still ${left === 1 ? "needs" : "need"} a table`, href: `${WEDDING_SEATING_APP_PATH}${q}` });
+    if (left > 0) steps.push({ text: `${plural(left, "guest", "guests")} coming to dinner still ${left === 1 ? "needs" : "need"} a table`, href: weddingUrl(input.wedding, WEDDING_SEATING_APP_PATH) });
   }
   return steps.slice(0, 3);
 }
@@ -75,7 +75,7 @@ export async function readHomeWeddingWith(ex: Executor, workspaceId: string, pro
     date: project.date,
     daysToGo: project.date ? daysBetween(today, project.date) : null,
     steps: weddingSteps({
-      workspaceId, today, households: list.households, currency: settings.currency, seated,
+      wedding: { id: workspaceId, name: projectName }, today, households: list.households, currency: settings.currency, seated,
       payment: payment?.due ? { label: payment.label, cost: payment.cost, amountCents: payment.amountCents, due: payment.due } : null,
     }),
   };

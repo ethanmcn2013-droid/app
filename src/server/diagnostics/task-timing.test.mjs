@@ -11,6 +11,7 @@ const helperPath = fileURLToPath(new URL("./task-timing.ts", import.meta.url));
 const timingPath = fileURLToPath(new URL("./identity-timing.ts", import.meta.url));
 const operationalLogPath = fileURLToPath(new URL("../operational-log.ts", import.meta.url));
 const scrubPath = fileURLToPath(new URL("../../lib/sentry-scrub.ts", import.meta.url));
+const addressPath = fileURLToPath(new URL("../../lib/projects/wedding-address.ts", import.meta.url));
 const queriesPath = fileURLToPath(new URL("../db/queries.ts", import.meta.url));
 const canonicalPath = fileURLToPath(new URL("../db/task-read.ts", import.meta.url));
 
@@ -175,7 +176,7 @@ test("enabled query and mapper failures keep their exact error and record one at
 });
 
 test("real operational sink renders only fixed numeric fields", async () => {
-  const scrub = loadSource(scrubPath, {});
+  const scrub = loadSource(scrubPath, {"@/lib/projects/wedding-address": loadSource(addressPath, {})});
   const operationalLog = loadSource(operationalLogPath, {"@/lib/sentry-scrub": scrub});
   const f = fixture(operationalLog); const originalWarn = console.warn; const lines = [];
   console.warn = line => lines.push(String(line));

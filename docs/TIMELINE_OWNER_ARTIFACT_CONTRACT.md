@@ -5,8 +5,7 @@ Effective: 2026-07-26
 
 ## Product rule
 
-`/app/timeline` resolves directly to an authorised project and opens its real
-Timeline artifact. Timeline does not place a dashboard of project cards
+`/{wedding}/timeline` opens that wedding's real Timeline artifact. Timeline does not place a dashboard of project cards
 between the owner and the timeline.
 
 The owner workflow has three clear moves:

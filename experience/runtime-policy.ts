@@ -1,3 +1,5 @@
+import { isWeddingPath } from "../src/lib/projects/wedding-address";
+
 export type RuntimeIssue =
   | { kind: "pageerror"; message: string }
   | { kind: "console"; message: string; url: string }
@@ -170,7 +172,7 @@ export function runtimeFailures(
           if (
             requestUrl.origin === pageUrl.origin &&
             (requestUrl.searchParams.has("_rsc") ||
-              (requestUrl.pathname.startsWith("/app") && requestUrl.searchParams.has("task")))
+              (isWeddingPath(requestUrl.pathname) && requestUrl.searchParams.has("task")))
           ) {
             return false;
           }

@@ -1,5 +1,5 @@
 /**
- * Loading boundary for /app/timeline: the frame of All timelines (tabs, the
+ * The frame of All timelines while it loads (tabs, the
  * title, the key, then one row per Project), on the page's own styles so
  * nothing moves when it lands. Server Component, zero client JS; only the
  * status line is announced.

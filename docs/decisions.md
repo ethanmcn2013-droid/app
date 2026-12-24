@@ -100,6 +100,8 @@ Last revised: 2026-07-25.
 
 ## D9 · Product URL architecture — one marketing origin, one app origin
 
+**Replaced on 24 December 2026.** The two origins stand. The `/app/...` routes below don't: signed-in pages are at `/{wedding}/{page}`, and Notes and Signal are not products any more. See `docs/adr/0002-wedding-in-the-path.md`.
+
 **Picked:** `signalstudio.ie` is the marketing origin and carries the four product homes at `/notes`, `/tasks`, `/timeline`, and `/signal`. `app.signalstudio.ie` is the only signed-in app origin and carries the stable module routes `/app/notes`, `/app/tasks`, `/app/timeline`, and `/app/signal`. Tasks views are nested under `/app/tasks/*`.
 
 **Why:** Signal Studio is one app with four products. Paths keep the marketing story coherent and discoverable; one app origin keeps authentication, navigation, and tenant context coherent. Product subdomains remain only where a public artifact or service contract needs a narrow boundary.

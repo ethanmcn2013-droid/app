@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DataPrivacy } from "./profile/data-privacy";
 import { recoveryCreationTime } from "./recovery-creation-time";
@@ -114,6 +115,6 @@ export function ProjectRecoveryPanel({ recovery, cursor = {}, action, preview = 
       <button className={`${control} mt-3`} disabled={pending || confirmation !== tasks.project.name} onClick={() => perform("delete-project", { confirmation })}>{tasks.deletionPending ? "Retry project removal" : "Delete project"}</button>
     </section> : null}
     <DataPrivacy />
-    <p className="mt-4"><a className={control} href="/settings/profile">Account settings and deletion</a></p>
+    <p className="mt-4"><Link className={control} href="/settings/profile">Account settings and deletion</Link></p>
   </div>;
 }

@@ -17,7 +17,7 @@ import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { isDemoMode } from "@/lib/access-mode";
 import type { AudienceTimelineDto } from "@/modules/timeline/lib/audience-timeline";
 import { suggestDates } from "@/modules/timeline/lib/first-dates";
-import { buildTimelineProjectHref } from "@/modules/timeline/lib/project-switcher-model";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
 import { M4Timeline } from "@/modules/timeline/components/m4/m4-timeline";
 import { m4VariantOf, type M4Options } from "@/modules/timeline/components/m4/m4-model";
 import {
@@ -116,6 +116,7 @@ function ShareIcon() {
 
 export function M4OwnerView({ dto: serverDto, dates, options, viewSwitch, startInPreview, share, news: newsPlan, planSlug: planSlugProp, askFirstDate, connect }: M4OwnerViewProps) {
   const router = useWaitingRouter();
+  const to = useWeddingUrl();
   const params = useParams<{ projectSlug?: string }>();
   const planSlug = planSlugProp ?? decoded(params?.projectSlug ?? "");
   const demo = isDemoMode();
@@ -193,9 +194,8 @@ export function M4OwnerView({ dto: serverDto, dates, options, viewSwitch, startI
     onSaid: (date, savedPlanSlug) => {
       // The countdown lives on the Project's own plan. If that is not this one, go there.
       if (!demo && savedPlanSlug !== planSlug) {
-        const query = new URLSearchParams(window.location.search);
         rememberJustSaid(savedPlanSlug, date);
-        router.push(buildTimelineProjectHref(savedPlanSlug, { workspaceId: query.get("workspaceId"), planningPeriodId: query.get("planningPeriodId") }));
+        router.push(to(`/timeline/${encodeURIComponent(savedPlanSlug)}`));
         return;
       }
       // One transition, so "Starting…" holds until the saved plan is on screen.

@@ -7,6 +7,7 @@
  * from outside the module (check-module-boundaries.mjs enforces this).
  */
 export { default as TimelineHome } from "./app/page";
+export { findStoredTimeline } from "./server/open-timeline";
 export { M4Timeline, type M4TimelineProps } from "./components/m4/m4-timeline";
 export {
   TimelinePhonePreview,

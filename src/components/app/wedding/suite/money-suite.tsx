@@ -3,6 +3,10 @@ import { useRouter } from "next/navigation";
 import { diffMoney, newMoneyId, type MoneyState } from "@/lib/wedding/money-sync";
 import { syncMoneyAction } from "@/server/actions/wedding-guests";
 import { useMoneyView, useWedding } from "./wedding-context";
+import { currencyWords } from "@/lib/money";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
+import { SETTINGS_APP_PATH, SETTINGS_CURRENCY_ANCHOR } from "@/lib/product-urls";
+import Link from "next/link";
 
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { ShellIcon } from "@/components/shell/shell-icons";
@@ -376,6 +380,7 @@ function FirstVisit({
           <MoneyInput id={id} value={text} onChange={setText} placeholder="e.g. 20,000" size="first" inputRef={ref} describedBy={`${id}-later`} />
           <button type="submit" className={`${ui.btnPrimary} ${m.firstGo}`} disabled={parseAmount(text) <= 0}>Continue</button>
         </div>
+        <CurrencyLine className={m.currencyAsk} />
         <button type="button" className={`${ui.ghostBtn} ${m.tap} ${m.firstSkip}`} onClick={() => onTotal(null)}>Not sure yet</button>
         {/* A quiet look at what the answer turns into: the bar, empty, with its parts named. */}
         <div className={m.firstPreview}>
@@ -431,6 +436,22 @@ Next, add what you expect to pay for, one cost at a time. A rough amount is enou
 }
 
 // ── The page ────────────────────────────────────────────────────────────
+
+/** Which currency this wedding is in, with the way to the one place it is chosen. The sample has no Settings to open. */
+function CurrencyLine({ className }: { className: string }) {
+  const { projectId, settings: { currency } } = useWedding();
+  const to = useWeddingUrl();
+  if (!projectId) return null;
+  const other = currency === "EUR" ? "GBP" : currency === "GBP" ? "EUR" : null;
+  return (
+    <p className={`${m.currency} ${className}`} data-currency={currency}>
+      Amounts are in {currencyWords(currency)}.{" "}
+      <Link className={`${ui.linkBtn} ${m.quietLink}`} href={to(`${SETTINGS_APP_PATH}#${SETTINGS_CURRENCY_ANCHOR}`)}>
+        {other ? `Switch to ${currencyWords(other)}` : "Change this"} in Settings
+      </Link>
+    </p>
+  );
+}
 
 export function MoneySuite({ projectName, weddingDate, today, households, initial, openCost = null }: MoneySuiteProps) {
   const { eur, partnerName } = useMoneyView();
@@ -770,6 +791,7 @@ export function MoneySuite({ projectName, weddingDate, today, households, initia
         ) : null}
       </div>
 
+      <CurrencyLine className={m.currencyFoot} />
       {stateSwitch}
 
       <MoneyStatement open={onePage} onClose={() => setOnePage(false)} data={data} today={today} weddingDate={weddingDate} />

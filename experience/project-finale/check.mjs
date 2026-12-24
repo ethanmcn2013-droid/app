@@ -62,7 +62,7 @@ async function reopenIfCompleted(p) {
 }
 
 for (const [w, h, tag] of [[1920, 1080, "desktop"], [390, 844, "phone"]]) {
-  const p = await open("/app/tasks", { w, h });
+  const p = await open("/the-orchard-events-demows/tasks", { w, h });
   await reopenIfCompleted(p);
   const before = await tickDownTo(p, 2);
   ok(`${tag}: board has two tasks left`, before === 2, `${before} open`);
@@ -110,7 +110,7 @@ for (const [w, h, tag] of [[1920, 1080, "desktop"], [390, 844, "phone"]]) {
 
 // Reduced motion: the end state, straight away.
 {
-  const p = await open("/app/tasks", { rm: true });
+  const p = await open("/the-orchard-events-demows/tasks", { rm: true });
   await reopenIfCompleted(p);
   await tickDownTo(p, 0);
   await p.waitForSelector("[data-finished-bar]", { timeout: 5000 });

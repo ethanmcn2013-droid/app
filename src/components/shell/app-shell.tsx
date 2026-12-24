@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Signal Studio v3 app shell: one persistent sidebar + top bar for every /app
- * page. Replaces the per-product studio bar, icon rail, bottom tab bar and the
+ * Signal Studio v3 app shell: one persistent sidebar + top bar for every
+ * signed-in page. Replaces the per-product studio bar, icon rail, bottom tab bar and the
  * Tasks floor's own spine and dock (redesign sprint, 24 Sep 2026).
  *
  * Chrome-free routes (/s/*, the Timeline owner preview) still render bare.
@@ -29,11 +29,12 @@ import {
 import { AccountMenu } from "./account-menu";
 import { SidebarIcon } from "./sidebar-icon";
 import {
-  CREATE_AUTOMATION_HREF,
+  CREATE_AUTOMATION_PAGE,
   CREATE_AUTOMATION_READY_ATTRIBUTE,
   CREATE_LABEL,
-  CREATE_PROJECT_HREF,
+  CREATE_PROJECT_PAGE,
   CREATE_PROJECT_READY_ATTRIBUTE,
+  CREATE_TASK_PAGE,
   createKindForPath,
   SHELL_CREATE_ATTRIBUTE,
   SHELL_CREATE_AUTOMATION_EVENT,
@@ -46,9 +47,9 @@ import {
   type ThemeChoice,
 } from "@/lib/theme-mode";
 import { updateUserPreferencesAction } from "@/server/actions/preferences";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
 import { ShellIcon } from "./shell-icons";
 import { crumbsForPath } from "./shell-nav";
-import { AppsLauncher } from "./launcher/apps-launcher";
 import { ConnectionLine, TopbarLockup } from "@/components/system/connection-status";
 import { TOPBAR_SLOT_ATTRIBUTE, isTasksFloorPath } from "./topbar-slots";
 import styles from "./shell.module.css";
@@ -221,6 +222,7 @@ function useDismiss(open: boolean, close: () => void) {
 function Topbar() {
   const pathname = usePathname() ?? "";
   const { setMobileOpen } = useShell();
+  const to = useWeddingUrl();
   const crumbs = crumbsForPath(pathname);
   const shortcut = useShortcutLabel();
   // On the Tasks floor the field gives its place to the project's progress
@@ -239,16 +241,18 @@ function Topbar() {
       </button>
       <nav className={styles.crumbs} aria-label="Breadcrumb">
         {crumbs.map((crumb, index) => {
-          const last = index === crumbs.length - 1;
+          // A page the app no longer names has only the way home, so that
+          // stays a link and is never called the page you are on.
+          const last = index === crumbs.length - 1 && crumbs.length > 1;
           return (
             <span key={`${crumb.label}-${index}`} className={styles.crumbItem}>
               {index > 0 ? <span className={styles.crumbSep} aria-hidden="true">/</span> : null}
-              {last || !crumb.href ? (
+              {last || !crumb.page ? (
                 <span className={last ? styles.crumbCurrent : undefined} aria-current={last ? "page" : undefined}>
                   {crumb.label}
                 </span>
               ) : (
-                <Link href={crumb.href}>{crumb.label}</Link>
+                <Link href={to(crumb.page)}>{crumb.label}</Link>
               )}
             </span>
           );
@@ -271,7 +275,6 @@ function Topbar() {
           </button>
         )}
         <div className={styles.pageActions} {...{ [TOPBAR_SLOT_ATTRIBUTE]: "actions" }} />
-        <AppsLauncher />
         <NewMenu />
         <AccountMenu />
       </div>
@@ -295,6 +298,7 @@ function NewMenu() {
   // Read when the menu opens, so Message is offered only where Chat is.
   const [chat, setChat] = useState(false);
   const router = useWaitingRouter();
+  const to = useWeddingUrl();
   const pathname = usePathname() ?? "";
   const kind = createKindForPath(pathname);
   const close = useCallback(() => setOpen(false), []);
@@ -306,7 +310,7 @@ function NewMenu() {
     if (createHandlerReady()) {
       window.dispatchEvent(new CustomEvent(STUDIO_CREATE_EVENT));
     } else {
-      router.push("/app/tasks?create=task");
+      router.push(to(CREATE_TASK_PAGE));
     }
   };
 
@@ -315,7 +319,7 @@ function NewMenu() {
     if (document.documentElement.hasAttribute(CREATE_PROJECT_READY_ATTRIBUTE)) {
       window.dispatchEvent(new CustomEvent(SHELL_CREATE_PROJECT_EVENT));
     } else {
-      router.push(CREATE_PROJECT_HREF);
+      router.push(to(CREATE_PROJECT_PAGE));
     }
   };
 
@@ -326,7 +330,7 @@ function NewMenu() {
     if (document.documentElement.hasAttribute(CREATE_AUTOMATION_READY_ATTRIBUTE)) {
       window.dispatchEvent(new CustomEvent(SHELL_CREATE_AUTOMATION_EVENT));
     } else {
-      router.push(CREATE_AUTOMATION_HREF);
+      router.push(to(CREATE_AUTOMATION_PAGE));
     }
   };
 

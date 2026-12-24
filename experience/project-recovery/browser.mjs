@@ -56,8 +56,9 @@ try {
     define: { "process.env.NODE_ENV": '"production"' },
     stdin: { loader: "tsx", resolveDir: root, contents: entry },
     plugins: [{ name: "explicit-framework-adapters", setup(build) {
-      build.onResolve({ filter: /^next\/navigation$/ }, () => ({ path: "navigation", namespace: "fixture" }));
-      build.onLoad({ filter: /.*/, namespace: "fixture" }, () => ({ contents: "export function useRouter(){return {refresh(){window.recoveryRefresh()}}}", loader: "js" }));
+      build.onResolve({ filter: /^next\/(navigation|link)$/ }, ({ path }) => ({ path, namespace: "fixture" }));
+      build.onLoad({ filter: /navigation$/, namespace: "fixture" }, () => ({ contents: "export function useRouter(){return {refresh(){window.recoveryRefresh()}}}", loader: "js" }));
+      build.onLoad({ filter: /link$/, namespace: "fixture" }, () => ({ contents: "import {createElement} from 'react';export default function Link(props){return createElement('a',props)}", loader: "js", resolveDir: root }));
       build.onLoad({ filter: /[\\/]settings[\\/]project-recovery\.tsx$/ }, () => ({ contents: componentSource, loader: "tsx", resolveDir: path.join(root, "src/components/settings") }));
     } }],
   });

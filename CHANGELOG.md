@@ -1,5 +1,25 @@
 # Signal Tasks · the dispatch
 
+## 2026-12-24 · What should we call your wedding?
+
+Opening a gift from a venue now asks one question: what to call the wedding. The answer starts with the person's own first name, so often there is only one more name to type. That name is then at the top of the sidebar, on Home, in every link and on every invitation. Signing up for a wedding asks the same thing at the end. Left blank, the board opens just the same, and the sidebar says "Name your wedding" until someone does. Once a wedding has a name nobody is asked again, and a project someone had already named keeps the name it has. If the name doesn't save, what they typed stays on the screen and the gift is safe.
+
+An invitation to a wedding with no name yet says "Aoife invited you to help plan a wedding". Before, it used "Personal", a name nobody had chosen.
+
+## 2026-12-24 · The wedding's name in every link
+
+Every page now has a short address that starts with the wedding's name, such as `app.signalstudio.ie/aoife-and-conor-3f2b8c/guests`. Links, emails and bookmarks people already have open the same page as before, and so does a link made before the name was changed. A page always belongs to the wedding in its address, so two weddings can be open side by side, and a code typed in Settings goes to the wedding on the screen. Someone who isn't part of a wedding is told only that it isn't available.
+
+A link sent to someone else now arrives with a card that says what it is and, where the page itself would say so, who it's from: an invitation to help plan, a shared board, a guest's reply page, a gift, an invoice or a published plan. No card shows an amount, an email address or a guest's name. Where the app shows a link to copy, it shows where the link goes and leaves out the long code.
+
+## 2026-12-24 · Euro or pounds, chosen once
+
+A wedding's currency is one choice in Settings, and every amount in Tasks, Money, Home and the calendar follows it. Changing it changes the sign, never the number. Money says which currency its amounts are in and links to the choice.
+
+## 2026-12-24 · A shorter sidebar
+
+The sidebar starts with the wedding's name. Press it to open another wedding, rename one or add one. Home, Tasks and Timeline come next, then Guests, Money and Seating. Projects, Files and Analytics are tabs on Home.
+
 ## 2026-12-24 · A Timeline to try
 
 A demo of the wedding timeline has a page of its own at `/demo/timeline`. It runs from the empty start to after the wedding day, for the couple and for a guest. Glide across a date to see its three photos. Mara and Finn are invented, nothing anyone types or adds leaves their browser, and search engines are asked to leave it out. Couples' own timelines are unchanged.

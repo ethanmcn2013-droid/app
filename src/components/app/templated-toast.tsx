@@ -5,10 +5,11 @@ import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { useToast } from "@/components/primitives/toast";
 import { TEMPLATES } from "@/lib/templates";
 import { SYNCED_TEMPLATE_IDS } from "@/lib/templates.generated";
-import { PRODUCT_APP_URLS } from "@/lib/product-urls";
+import { PRODUCT_APP_PATHS } from "@/lib/product-urls";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
 
 /**
- * Reads `?templated={id}` or `?remixed={id}` from the URL on `/app/tasks`
+ * Reads `?templated={id}` or `?remixed={id}` from the board's address
  * and surfaces a single brand-toned toast. Strips the query so
  * refreshing doesn't refire.
  *
@@ -25,6 +26,7 @@ export function TemplatedToast() {
   const router = useRouter();
   const pathname = usePathname();
   const { toast } = useToast();
+  const to = useWeddingUrl();
   const fired = useRef(false);
 
   useEffect(() => {
@@ -49,7 +51,7 @@ export function TemplatedToast() {
         action:
           isRemix && isCanonical
             ? {
-                href: PRODUCT_APP_URLS.timeline,
+                href: to(PRODUCT_APP_PATHS.timeline),
                 label: "Open Timeline",
               }
             : undefined,

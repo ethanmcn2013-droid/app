@@ -3,6 +3,7 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { db } from "@/server/db";
 import { readWorkspaceColumnConfig } from "@/server/db/board-config-read";
 import { isDoneColumnKey, isTaskDone } from "@/lib/board-columns";
@@ -289,7 +290,7 @@ export async function moveTaskAction(
       );
     }
   }
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   emitTasksChanged({ kind: "tasks" });
   return getTasks(ws);
 }
@@ -333,7 +334,7 @@ export async function toggleCompleteAction(id: string, expectedProjectId?: strin
     if (outcome.sponsoredKind) await recordSponsoredUse({
       product: "tasks", kind: outcome.sponsoredKind, objectKey: id, subjectId: me, workspaceId: outcome.ws,
     }, true);
-    revalidatePath("/app", "layout");
+    revalidatePath(WEDDING_PAGES, "layout");
     emitTasksChanged({ kind: "tasks" });
     return measureTaskStage("finalRead", () => getTasks(outcome.ws));
   });
@@ -525,7 +526,7 @@ export async function updateTaskAction(
   for (const kind of outcome.emits) await recordSponsoredUse(
     { product: "tasks", kind, objectKey: id, subjectId: me, workspaceId: outcome.ws }, true);
 
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   emitTasksChanged({ kind: "tasks" });
   return measureTaskStage("finalRead", () => getTasks(outcome.ws));
   });
@@ -663,7 +664,7 @@ export async function addTaskAction(input: {
     if (input.projectId != null) throw new Error("Task Project is unavailable");
     return neutralTaskList(ambient, me);
   }
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   emitTasksChanged({ kind: "tasks" });
   return measureTaskStage("finalRead", () => getTasks(ws));
   });
@@ -735,7 +736,7 @@ export async function reorderTaskAction(
     }, { workspaceId: ws, userId: me });
   }
 
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   emitTasksChanged({ kind: "tasks" });
   return getTasks(ws);
 }
@@ -822,7 +823,7 @@ export async function removeTaskAction(id: string): Promise<Task[]> {
     deletion.cleanupReceiptKeys,
   );
 
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   emitTasksChanged({ kind: "tasks" });
   return getTasks(ws);
 }
@@ -879,7 +880,7 @@ export async function setTaskArchivedAction(
     await recordActivity(child.id, activityPayload, { workspaceId: ws, userId: me });
   }
 
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   emitTasksChanged({ kind: "tasks" });
   return getTasks(ws);
 }
@@ -970,7 +971,7 @@ export async function duplicateTaskAction(id: string): Promise<Task[]> {
   }
 
   await recordActivity(newId, { kind: "taskAdd", lane: source.lane }, { workspaceId: ws, userId: me });
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   emitTasksChanged({ kind: "tasks" });
   return getTasks(ws);
 }
@@ -1009,7 +1010,7 @@ export async function setTaskMilestoneAction(
     .update(tasks)
     .set({ isMilestone, ...bump() })
     .where(and(eq(tasks.id, id), eq(tasks.workspaceId, ws)));
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   emitTasksChanged({ kind: "tasks" });
   return getTasks(ws);
 }

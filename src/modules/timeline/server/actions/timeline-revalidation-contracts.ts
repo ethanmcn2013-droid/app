@@ -2,8 +2,8 @@
  * D6 two-gate revalidation path contracts for the Timeline module (BV-4).
  *
  * Ported from src/server/actions/revalidation-contracts.ts on the timeline
- * source (origin/main @ e9f7a9a). The module version rewrites all
- * revalidated paths to the unified-app route prefix /app/timeline (T1, T7).
+ * source (origin/main @ e9f7a9a). Every path here is a signed-in page: each is
+ * refreshed with `revalidatePath(path, "layout")`.
  *
  * Kept in a separate module (no "use server", no Next.js imports) so they
  * can be imported directly in the Node.js test runner without pulling in
@@ -18,16 +18,15 @@
  * Document in cutover runbook + Phase 9 checks.
  */
 
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
+
 /**
- * The exact set of paths syncMilestonesAction revalidates.
- * All paths begin with /app/timeline, none are public /{workspaceSlug} paths.
+ * The exact set of paths syncMilestonesAction revalidates: the wedding's own
+ * pages, never a public /{workspaceSlug} path.
  * Invariant: sync NEVER touches the public ISR cache (D6 two-gate).
- *
- * Unified-app rewrite: owner dashboard → /app/timeline and project curation
- * → /app/timeline/{slug}.
  */
-export function syncRevalidationPaths(projectSlug: string): string[] {
-  return ["/app/timeline", `/app/timeline/${projectSlug}`];
+export function syncRevalidationPaths(): string[] {
+  return [WEDDING_PAGES];
 }
 
 /**
@@ -37,14 +36,13 @@ export function syncRevalidationPaths(projectSlug: string): string[] {
  * contract is kept for the D6 two-gate invariant it documents and remains
  * covered by tasks-milestone-source.test.ts.)
  *
- * Unified-app rewrite: the public /{workspaceSlug} path is intentionally
- * EXCLUDED here because the unified app cannot revalidate the public Timeline
- * deployment (different app). Only the authenticated /app/timeline path is
- * revalidated.
- * The public page picks up the publishedAt DB write within its ISR window.
+ * The public /{workspaceSlug} path is intentionally EXCLUDED here because the
+ * unified app cannot revalidate the public Timeline deployment (different
+ * app). The public page picks up the publishedAt DB write within its ISR
+ * window.
  *
  * See PARITY NOTE above.
  */
-export function publishRevalidationPaths(_workspaceSlug: string): string[] {
-  return ["/app/timeline"];
+export function publishRevalidationPaths(): string[] {
+  return [WEDDING_PAGES];
 }

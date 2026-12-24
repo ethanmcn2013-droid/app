@@ -3,6 +3,7 @@
 import "server-only";
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { db } from "@/server/db";
 import { tasks } from "@/server/db/schema";
 import { getCurrentUser } from "@/server/auth";
@@ -89,7 +90,7 @@ export async function setTaskTimelineAction(
     .set(patch)
     .where(and(eq(tasks.id, taskId), eq(tasks.workspaceId, ws)));
 
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   emitTasksChanged({ kind: "tasks" });
   return { ok: true };
 }

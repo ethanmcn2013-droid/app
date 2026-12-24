@@ -72,7 +72,7 @@ function analyticsSays({ tasks, targetIn, status = null }: Project): string {
 function homeLaunch({ tasks, targetIn, status = null }: Project): LaunchView {
   const open = tasks.filter((t) => !t.done);
   const fact: HomeLaunchFact = {
-    id: "p-1", name: "Harbour Cafe opening", href: "/app/timeline", tasksHref: "/app/tasks",
+    id: "p-1", name: "Harbour Cafe opening", href: "/p-1/timeline", tasksHref: "/p-1/tasks",
     start: iso(-40), target: iso(targetIn),
     total: tasks.length, complete: tasks.length - open.length, completions: [],
     milestones: tasks.filter((t) => t.isMilestone && t.dueIn !== null).map((t) => ({ title: t.title, date: iso(t.dueIn!), done: !!t.done })),

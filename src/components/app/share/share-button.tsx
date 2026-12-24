@@ -12,6 +12,7 @@ import {
   type ShareMode,
   type ShareView,
 } from "@/server/actions/share";
+import { linkLabel } from "@/lib/link-label";
 import { APP_LOCALE } from "@/lib/locale";
 
 const EXPIRY_OPTIONS: Array<{ label: string; days: number | null }> = [
@@ -73,9 +74,12 @@ const SHARE_TRIGGER_CLASS: Record<ShareButtonVariant, string> = {
 };
 
 export function ShareButton({
+  projectId,
   view,
   variant = "accent",
 }: {
+  /** The wedding on screen. */
+  projectId: string | null;
   view: ShareView;
   variant?: ShareButtonVariant;
 }) {
@@ -88,6 +92,7 @@ export function ShareButton({
   const [token, setToken] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [copied, setCopied] = useState(false);
+  const [copyBlocked, setCopyBlocked] = useState(false);
   const [links, setLinks] = useState<ShareLinkSummary[] | null>(null);
   const [analytics, setAnalytics] = useState<
     ShareLinkAnalyticsSummary[] | null
@@ -123,8 +128,8 @@ export function ShareButton({
     startTransition(async () => {
       try {
         const [list, stats] = await Promise.all([
-          listShareLinksAction(),
-          listShareLinkAnalyticsAction(),
+          listShareLinksAction(projectId),
+          listShareLinkAnalyticsAction(projectId),
         ]);
         setLinks(list);
         setAnalytics(stats);
@@ -134,7 +139,7 @@ export function ShareButton({
         setAnalytics([]);
       }
     });
-  }, []);
+  }, [projectId]);
   useEffect(() => {
     if (open && tab === "manage") refreshLinks();
   }, [open, tab, refreshLinks]);
@@ -148,6 +153,7 @@ export function ShareButton({
     startTransition(async () => {
       try {
         const { token: t } = await createShareLinkAction({
+          projectId,
           view,
           mode,
           expiresInDays: expiryDays,
@@ -160,15 +166,21 @@ export function ShareButton({
     });
   }
 
-  function copy() {
-    if (!url || !navigator.clipboard) return;
-    navigator.clipboard.writeText(url);
+  async function copy() {
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      setCopyBlocked(true);
+      return;
+    }
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1100);
   }
 
   function reset() {
     setToken(null);
+    setCopyBlocked(false);
     setLabel("");
     setMode("view");
     setExpiryDays(7);
@@ -251,6 +263,7 @@ export function ShareButton({
                   <ShareSuccess
                     url={url}
                     copied={copied}
+                    copyBlocked={copyBlocked}
                     onCopy={copy}
                     onReset={reset}
                     expiry={
@@ -458,6 +471,7 @@ function Field({
 function ShareSuccess({
   url,
   copied,
+  copyBlocked,
   onCopy,
   onReset,
   expiry,
@@ -465,6 +479,8 @@ function ShareSuccess({
 }: {
   url: string;
   copied: boolean;
+  /** The browser wouldn't copy, so the whole link is shown to copy by hand. */
+  copyBlocked: boolean;
   onCopy: () => void;
   onReset: () => void;
   expiry: string;
@@ -487,9 +503,20 @@ function ShareSuccess({
         Your link
       </div>
       <div className="mt-1.5 flex items-center gap-1.5 rounded-md border border-line-soft bg-bg-sunken/40 px-2 py-1.5">
-        <span className="block flex-1 truncate font-mono text-[11px] text-ink-soft">
-          {url}
-        </span>
+        {copyBlocked ? (
+          <input
+            readOnly
+            autoFocus
+            aria-label="Your link, to select and copy"
+            value={url}
+            onFocus={(event) => event.currentTarget.select()}
+            className="block min-w-0 flex-1 bg-transparent font-mono text-[11px] text-ink-soft outline-none"
+          />
+        ) : (
+          <span className="block flex-1 truncate font-mono text-[11px] text-ink-soft">
+            {linkLabel(url)}
+          </span>
+        )}
         <button
           type="button"
           onClick={onCopy}

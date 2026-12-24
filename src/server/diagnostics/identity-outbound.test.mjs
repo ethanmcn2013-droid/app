@@ -12,6 +12,7 @@ const timingPath = fileURLToPath(new URL("./identity-timing.ts", import.meta.url
 const authPath = fileURLToPath(new URL("../auth.ts", import.meta.url));
 const operationalLogPath = fileURLToPath(new URL("../operational-log.ts", import.meta.url));
 const scrubPath = fileURLToPath(new URL("../../lib/sentry-scrub.ts", import.meta.url));
+const addressPath = fileURLToPath(new URL("../../lib/projects/wedding-address.ts", import.meta.url));
 
 function loadSource(path, dependencies) {
   const compiled = ts.transpileModule(readFileSync(path, "utf8"), {
@@ -297,7 +298,7 @@ test("throwing schedule and logger preserve original result or exact thrown erro
 });
 
 test("approved operational logger emits only the fixed scalar outbound schema", async () => {
-  const scrub = loadSource(scrubPath, {});
+  const scrub = loadSource(scrubPath, {"@/lib/projects/wedding-address": loadSource(addressPath, {})});
   const operationalLog = loadSource(operationalLogPath, {"@/lib/sentry-scrub": scrub});
   const f = fixture(operationalLog);
   const originalWarn = console.warn;

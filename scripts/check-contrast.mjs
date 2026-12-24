@@ -43,7 +43,7 @@
  *     /app/tasks · /app/home · /app/timeline   ×   light · dark
  *
  * Theme is a CHOICE, not the device's scheme: the app is dark unless a person
- * chose light (5 Oct 2026), and the resolver in src/app/app/theme-runtime.tsx
+ * chose light (5 Oct 2026), and the resolver in src/app/(signed-in)/theme-runtime.tsx
  * no longer reads prefers-color-scheme. So each run states its choice the way
  * the app remembers one, as this browser's copy (localStorage
  * "signal:theme-mode"), written before the document's first script runs. The

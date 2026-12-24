@@ -20,6 +20,9 @@ import {
   removeRecipientMembership,
   seedRecipientJourney,
 } from "./fixture";
+import { weddingUrl } from "../../src/lib/projects/wedding-address";
+
+const PROJECT = { id: RECIPIENT_PROJECT_ID, name: RECIPIENT_PROJECT_NAME };
 
 type ClerkIdentity = Readonly<{ clerkId: string; email: string; verified: boolean }>;
 
@@ -304,7 +307,7 @@ test("controlled recipient accepts B, completes assigned work, and loses B after
     expect(uiRecipient).toEqual(recipient);
     observe("recipientUiSignInReturned");
     await recipientPage.getByRole("button", { name: "Accept invite" }).click();
-    await expect(recipientPage).toHaveURL(new RegExp(`/app/my-tasks\\?workspaceId=${RECIPIENT_PROJECT_ID}$`));
+    await expect(recipientPage).toHaveURL((url) => url.pathname + url.search === weddingUrl(PROJECT, "/my-tasks"));
     await expect(recipientPage.getByText(RECIPIENT_TASK_TITLE, { exact: true })).toBeVisible();
     await expect(recipientPage.getByText(PRIVATE_TASK_TITLE, { exact: true })).toHaveCount(0);
     observe("inviteAccepted");
@@ -315,10 +318,10 @@ test("controlled recipient accepts B, completes assigned work, and loses B after
     observe("recipientTaskCompleted");
 
     await recipientPage.getByRole("link", { name: "Home", exact: true }).first().click();
-    await expect(recipientPage).toHaveURL(/\/app\/home(?:\?|$)/);
+    await expect(recipientPage).toHaveURL((url) => url.pathname === weddingUrl(PROJECT));
     observe("homeReturned");
 
-    await creatorPage.goto(`/app/tasks?workspaceId=${RECIPIENT_PROJECT_ID}`);
+    await creatorPage.goto(weddingUrl(PROJECT, "/tasks"));
     const doneGroup = creatorPage.getByRole("group", { name: "Done", exact: true });
     await expect(doneGroup).toHaveCount(1);
     const completedCard = doneGroup.locator(`article[data-id="${RECIPIENT_TASK_ID}"][data-done]`);
@@ -345,7 +348,7 @@ test("controlled recipient accepts B, completes assigned work, and loses B after
     observe("replayRefused");
 
     await removeRecipientMembership(recipient.clerkId);
-    await recipientPage.goto(`/app/my-tasks?workspaceId=${RECIPIENT_PROJECT_ID}`);
+    await recipientPage.goto(weddingUrl(PROJECT, "/my-tasks"));
     await expect(recipientPage.getByRole("heading", { name: "Project unavailable" })).toBeVisible();
     observe("removedMemberRefused");
   } finally {

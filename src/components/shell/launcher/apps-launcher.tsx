@@ -15,7 +15,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
-import { launcherMessagesEnabled } from "@/app/app/tools/launcher-actions";
+import { launcherMessagesEnabled } from "@/app/(signed-in)/[wedding]/tools/launcher-actions";
 import { projectDriveUiEnabled } from "@/lib/project-drive-ui";
 import { ShellIcon } from "../shell-icons";
 import shellStyles from "../shell.module.css";

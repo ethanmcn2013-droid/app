@@ -2,6 +2,7 @@
 
 import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { isDemoMode } from "@/lib/access-mode";
 import { parseProjectId } from "@/lib/projects/project-ref";
 import { projectRecoveryPath, type RecoveryActionResult } from "@/lib/projects/recovery";
@@ -17,7 +18,7 @@ export async function projectRecoveryAction(form: FormData): Promise<RecoveryAct
     const projectId = parseProjectId(typeof candidate === "string" ? candidate : null);
     if (result.ok && projectId) {
       revalidatePath(projectRecoveryPath(projectId));
-      revalidatePath("/app", "layout");
+      revalidatePath(WEDDING_PAGES, "layout");
     }
     return result;
   } catch {

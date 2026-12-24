@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { getCurrentUser } from "@/server/auth";
 import { db } from "@/server/db";
 import { renameProject } from "@/server/projects/service";
@@ -21,7 +22,7 @@ export async function renameProjectFromMenuAction(projectId: string, name: strin
     }
     await renameProject({ actorUserId, projectId, name });
   }
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true as const };
 }
 export async function setProjectColorAction(projectId: string, color: unknown) {
@@ -31,6 +32,6 @@ export async function setProjectColorAction(projectId: string, color: unknown) {
     return { ok: true as const, colorIndex: index };
   }
   const result = await setProjectColorWith(db, await getCurrentUser(), projectId, color);
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return result;
 }

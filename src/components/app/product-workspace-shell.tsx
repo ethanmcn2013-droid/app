@@ -3,18 +3,8 @@
 import { usePathname } from "next/navigation";
 import { RoomToolsProvider } from "@/components/app/room/room-tools-context";
 import { useBareChromeRoute } from "@/components/app/suite-scroll-frame";
+import { suiteSurfaceFromAppPath } from "@/lib/product-urls";
 import type { ProjectsTreeData } from "@/server/actions/projects-tree";
-
-function isTasksSurface(pathname: string): boolean {
-  return (
-    !pathname.startsWith("/app/timeline") &&
-    // Home is a module canvas, not a Tasks surface:
-    // they take the module <main id="app-main-content"> landmark below
-    // (/app/signal survives only as a redirect to Home).
-    !pathname.startsWith("/app/home") &&
-    !pathname.startsWith("/app/signal")
-  );
-}
 
 export function ProductWorkspaceShell({
   activeWorkspaceId,
@@ -26,7 +16,9 @@ export function ProductWorkspaceShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname() ?? "";
-  const tasksSurface = isTasksSurface(pathname);
+  // Home and Timeline are module canvases, not Tasks surfaces: they take the
+  // module <main id="app-main-content"> landmark below.
+  const tasksSurface = suiteSurfaceFromAppPath(pathname) === "tasks";
   // The chrome-free surfaces let the document scroll instead of holding a
   // scroll container of their own — see suite-scroll-frame.tsx. A canvas that
   // kept `overflow-y-auto` here would re-impose the one-viewport height the
@@ -34,7 +26,7 @@ export function ProductWorkspaceShell({
   // cutting its content off below the fold.
   const bareChrome = useBareChromeRoute();
 
-  // The shared /app layout calls this component without Tasks data. Let the
+  // A shared layout calls this component without Tasks data. Let the
   // nested Tasks runtime provide its own sidebar/providers/main landmark.
   if (tasksSurface && (!activeWorkspaceId || !tree)) {
     return <>{children}</>;

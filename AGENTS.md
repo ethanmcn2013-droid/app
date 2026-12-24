@@ -16,9 +16,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Rules that bite
 
 - Database: never run `drizzle-kit push` or `migrate` against production. The only ways in are `pnpm db:migrate` (receipt-backed) and the `db-migrate-encrypted` workflow. The old `db-migrate` workflow is retired and stays off. Timeline has its own pair, `pnpm timeline:db:migrate` and `timeline-db-migrate-encrypted`. `pnpm db:contract` is the pre-flight check. Details are in `DEPLOY.md` section 4.
-- URLs and names: use the constants in `src/lib/product-urls.ts`, never a typed hostname or route. The full contract is in `docs/SUITE_URL_AND_NAMING_CONTRACT.md`.
+- URLs and names: every signed-in page is at `/{wedding}/{page}`. Build links with `weddingUrl` (or `WeddingLink` and `useWeddingUrl` in a component) and the page constants in `src/lib/product-urls.ts`. Never type a hostname, a route, `/app/` or `workspaceId`. The full contract is in `docs/SUITE_URL_AND_NAMING_CONTRACT.md`.
+- Don't put a test file inside a folder with brackets in its name, such as `[wedding]`: `node --test` reads the brackets as a pattern, runs nothing and reports success.
 - Venue console work sits behind `VENUE_CONSOLE_ENABLED`. Nothing in it touches production.
-- Notes and Inbox are retired (21 Dec 2026). Do not rebuild them or list them as products. `/app/notes` and `/app/inbox` redirect to `/app`. Their data stays on purpose: `src/modules/notes` is data custody for account export and erasure only, and the Notes database, the `notifications` table and `tasks.source_note_id` are kept (see `drizzle/MIGRATIONS.md`).
+- Notes and Inbox are retired (21 Dec 2026). Do not rebuild them or list them as products. Their old addresses open Home. Their data stays on purpose: `src/modules/notes` is data custody for account export and erasure only, and the Notes database, the `notifications` table and `tasks.source_note_id` are kept (see `drizzle/MIGRATIONS.md`).
 - Before invite, sharing, guest or template work, read `docs/COLLABORATION_LOOP.md`.
 - A product change that alters a decision, risk or feature gets a matching Studio HQ record in the same cycle (`studio/content/hq/...`).
 

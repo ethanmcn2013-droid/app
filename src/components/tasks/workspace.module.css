@@ -464,52 +464,6 @@
   margin-left: auto;
 }
 
-.viewSwitch {
-  display: inline-flex;
-  flex: none;
-  padding: 2px;
-  border-radius: var(--v3-radius);
-  background: var(--v3-fill);
-}
-
-.viewItem {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 10px;
-  border-radius: 6px;
-  color: var(--v3-text-2);
-  font-size: 13px;
-  font-weight: 500;
-  white-space: nowrap;
-  transition: background-color 150ms var(--v3-ease), color 150ms var(--v3-ease);
-}
-
-.viewItem:hover {
-  color: var(--v3-text);
-}
-
-.viewItem[aria-current="page"],
-.viewItem[data-current] {
-  background: var(--v3-surface);
-  color: var(--v3-text);
-  box-shadow: var(--v3-shadow-1), 0 0 0 1px var(--v3-border);
-}
-
-.viewItem:focus-visible {
-  outline: 2px solid var(--v3-accent);
-  outline-offset: 1px;
-}
-
-/* While the project is still being confirmed the other views wait; the
-   current one keeps its place so the switch never looks broken. */
-.viewItem[aria-disabled="true"]:not([data-current]) {
-  color: var(--v3-text-3);
-  cursor: progress;
-}
-
 .toolButton[data-active] {
   border-color: color-mix(in srgb, var(--v3-accent) 40%, var(--v3-border));
   background: var(--v3-accent-soft);
@@ -939,30 +893,9 @@
   .fact {
     min-height: 28px;
   }
-  /* One tools row: the current view keeps its name, the other two are
-     icons (named for screen readers and on hover). */
   .toolbar {
     gap: 8px;
     padding: 10px 0 8px;
-  }
-  .viewSwitch {
-    flex: none;
-  }
-  .viewItem {
-    justify-content: center;
-    height: 40px;
-    padding: 0 10px;
-  }
-  .viewItem:not([aria-current="page"]):not([data-current]) {
-    min-width: 44px;
-  }
-  .viewItem:not([aria-current="page"]):not([data-current]) .viewLabel {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
   }
   .toolbarRight {
     flex: 1;
@@ -1017,12 +950,6 @@
   }
 }
 
-@media (pointer: coarse) {
-  .viewItem {
-    height: 40px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .bulk,
   .confirm,
@@ -1030,7 +957,6 @@
   .confirmScrim {
     animation: fade 100ms linear;
   }
-  .viewItem,
   .projectPill,
   .progressFill,
   .stuckChip,

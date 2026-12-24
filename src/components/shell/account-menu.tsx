@@ -17,6 +17,8 @@ import Link from "next/link";
 import { useClerk, useUser } from "@clerk/nextjs";
 import { isDemoMode } from "@/lib/access-mode";
 import { IN_APP_UPGRADE_ENABLED } from "@/lib/billing-availability";
+import { SETTINGS_APP_PATH } from "@/lib/product-urls";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
 import { ShellIcon } from "./shell-icons";
 import styles from "./shell.module.css";
 
@@ -70,6 +72,7 @@ function Avatar({ identity, size }: { identity: Identity; size: "sm" | "md" }) {
 
 function AccountMenuView({ identity, onSignOut }: { identity: Identity; onSignOut: (() => void) | null }) {
   const [open, setOpen] = useState(false);
+  const to = useWeddingUrl();
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -129,7 +132,7 @@ function AccountMenuView({ identity, onSignOut }: { identity: Identity; onSignOu
             </span>
           </div>
           <div className={styles.menuGroup} role="group" aria-label="Your account">
-            <Entry href="/app/settings" icon={<ShellIcon.settings />} onDone={close}>
+            <Entry href={to(SETTINGS_APP_PATH)} icon={<ShellIcon.settings />} onDone={close}>
               Settings
             </Entry>
             <Entry href={HELP_HREF} icon={<ShellIcon.help />} onDone={close}>

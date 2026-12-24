@@ -2,6 +2,7 @@
 
 import { and, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { db } from "@/server/db";
 import { attachments, resources, tasks, users } from "@/server/db/schema";
 import { userDisplayName } from "@/lib/user-display-name";
@@ -237,7 +238,7 @@ export async function addLinkResourceAction(
     { workspaceId: ws, userId: me },
   );
 
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   emitTasksChanged({ kind: "resources" });
 
   return listTaskResourcesAction(taskId);
@@ -381,7 +382,7 @@ export async function removeResourceAction(
       { workspaceId: ws },
     );
 
-    revalidatePath("/app", "layout");
+    revalidatePath(WEDDING_PAGES, "layout");
     emitTasksChanged({ kind: "resources" });
     return;
   }
@@ -430,7 +431,7 @@ export async function removeResourceAction(
       { workspaceId: ws },
     );
 
-    revalidatePath("/app", "layout");
+    revalidatePath(WEDDING_PAGES, "layout");
     emitTasksChanged({ kind: "resources" });
   }
 }

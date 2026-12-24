@@ -13,13 +13,13 @@ import {createHash} from 'node:crypto';
 const require=createRequire(import.meta.url),root=path.resolve(import.meta.dirname,'../..');
 const esbuild=createRequire(require.resolve('tsx/package.json'))('esbuild');
 const {chromium}=require('@playwright/test');
-const f=await require('./route-fixture.cjs').routeFixture();
+const {routeFixture,weddings}=require('./route-fixture.cjs'),f=await routeFixture();
 const out=path.join(root,'experience/output/recipient-project-work/realtime-react');
 await fs.mkdir(out,{recursive:true});
 function find(node){if(!node||typeof node!=='object')return null;if(node.$component?.name==='TasksProvider')return node;for(const value of Object.values(node)){const result=find(value);if(result)return result;}return null;}
-const b=find((await f.render('/app/my-tasks?workspaceId=project-b')).tree);
-const a=find((await f.render('/app/my-tasks?workspaceId=project-a')).tree);
-f.state.actor='user_creator';const other=find((await f.render('/app/my-tasks?workspaceId=project-b')).tree);
+const b=find((await f.render(`/${weddings.b}/my-tasks`)).tree);
+const a=find((await f.render(`/${weddings.a}/my-tasks`)).tree);
+f.state.actor='user_creator';const other=find((await f.render(`/${weddings.b}/my-tasks`)).tree);
 f.close();
 const entry=`
 import React,{useEffect} from 'react';import {createRoot} from 'react-dom/client';

@@ -96,12 +96,6 @@ svg {
   padding: 8px 8px 8px calc(var(--v3-sidebar-w) + 8px);
 }
 
-.fixture-shell[data-first-run] {
-  min-height: 100vh;
-  padding: 0;
-  background: var(--v3-canvas);
-}
-
 .fixture-page {
   flex: 1;
   min-width: 0;

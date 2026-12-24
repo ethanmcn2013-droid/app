@@ -44,6 +44,8 @@ import { WeddingDateForm } from "./wedding-date-form";
 import { ProjectNextMilestone } from "./project-next-milestone";
 import { isTimelineOnlyDateId } from "@/lib/projects/project-date-ref";
 import { projectCounts, projectPhase, type ProjectPlan } from "@/lib/projects/project-page";
+import { SETTINGS_APP_PATH } from "@/lib/product-urls";
+import { weddingUrl } from "@/lib/projects/wedding-address";
 import {
   setProjectStatusAction,
   setProjectTargetDateAction,
@@ -286,11 +288,10 @@ function TargetDateControl({
 export type ProjectDeclaredState = { status: ProjectStatus; targetDate: string | null };
 
 /**
- * Where the overview's links go. The page builds these with the typed
- * Project URL helpers (`buildProjectUrl`, `withActiveProject`) so every link
- * carries the Project; the overview itself stays free of URL plumbing (and of
- * the environment-reading module behind it, which the standalone wedding-date
- * browser bundle cannot load).
+ * Where the overview's links go. The page builds these with
+ * `useWeddingUrl`, so every link carries the wedding; the overview itself
+ * stays free of URL plumbing (and of the environment-reading module behind it,
+ * which the standalone wedding-date browser bundle cannot load).
  */
 export type ProjectOverviewLinks = Readonly<{
   tasks: string;
@@ -324,10 +325,10 @@ export type ProjectPageExtras = Readonly<{
 }>;
 
 const PLAIN_LINKS: ProjectOverviewLinks = {
-  tasks: "/app/tasks",
-  timeline: "/app/timeline",
-  addTask: "/app/tasks?create=task",
-  task: (taskId) => `/app/tasks?task=${encodeURIComponent(taskId)}`,
+  tasks: "/tasks",
+  timeline: "/timeline",
+  addTask: "/tasks?create=task",
+  task: (taskId) => `/tasks?task=${encodeURIComponent(taskId)}`,
 };
 
 export function ProjectOverview({
@@ -397,7 +398,7 @@ export function ProjectOverview({
     { key: "timeline", label: "Timeline", href: links.timeline, icon: <ShellIcon.timeline size={14} /> },
     ...(links.files ? [{ key: "files", label: "Files", href: links.files, icon: <ShellIcon.files size={14} /> }] : []),
   ];
-  const inviteHref = links.invite ?? "/app/settings";
+  const inviteHref = links.invite ?? weddingUrl({ id: data.workspaceId, name: data.displayName }, SETTINGS_APP_PATH);
   const counts = projectCounts(taskStats);
   const phase = page
     ? projectPhase({ total: taskStats.total, complete: taskStats.complete, status, milestones: page.plan?.counts.total ?? milestones.length })

@@ -1,48 +1,35 @@
+import { weddingUrl, type WeddingRef } from "@/lib/projects/wedding-address";
+
 export type ProjectSwitcherOption = Readonly<{
   slug: string;
   name: string;
 }>;
 
-export type TimelineQueryContext = Readonly<{
-  workspaceId?: string | null;
-  planningPeriodId?: string | null;
-  /**
-   * The owner's current mode. Carried so switching projects mid-edit lands
-   * in the edit surface of the next project, not back in view mode. "view"
-   * is the default and stays out of the URL.
-   */
-  mode?: "view" | "edit" | null;
-  /** Open the plan with Share open. */
-  share?: boolean;
-  /** With no plan named: go to the Project's own timeline, not All projects. */
-  open?: boolean;
-}>;
-
-export function buildTimelineProjectHref(
-  projectSlug: string | null,
-  context: TimelineQueryContext = {},
+/**
+ * A timeline's page under its wedding. The wedding's own timeline is
+ * `/timeline`, so only another one is named. One that belongs to no wedding
+ * yet opens under the wedding the reader is in.
+ */
+export function timelineUrl(
+  wedding: WeddingRef | string | null,
+  planSlug: string | null = null,
+  view?: "share",
 ): string {
-  const path = projectSlug
-    ? `/app/timeline/${encodeURIComponent(projectSlug)}`
-    : "/app/timeline";
-  const query = new URLSearchParams();
-  const workspaceId = context.workspaceId?.trim();
-  const planningPeriodId = context.planningPeriodId?.trim();
+  const page = planSlug ? `/timeline/${encodeURIComponent(planSlug)}` : "/timeline";
+  return weddingUrl(wedding, view === "share" ? `${page}?share=open` : page);
+}
 
-  if (workspaceId) {
-    query.set("workspaceId", workspaceId);
-    if (planningPeriodId) {
-      query.set("planningPeriodId", planningPeriodId);
-    }
-  }
-  if (projectSlug && context.mode === "edit") {
-    query.set("mode", "edit");
-  }
-  if (projectSlug && context.share) query.set("share", "open");
-  if (!projectSlug && context.open) query.set("open", "project");
+/** Every timeline the reader runs, on one page. */
+export function allTimelinesUrl(wedding: WeddingRef | string | null): string {
+  return weddingUrl(wedding, "/timeline?scope=all");
+}
 
-  const value = query.toString();
-  return value ? `${path}?${value}` : path;
+/** Links to a wedding's timelines by short name. The first is the wedding's own. */
+export function timelineLinks(
+  wedding: WeddingRef,
+  plans: ReadonlyArray<Readonly<{ slug: string }>>,
+): (planSlug: string | null, view?: "share") => string {
+  return (planSlug, view) => timelineUrl(wedding, planSlug === plans[0]?.slug ? null : planSlug, view);
 }
 
 export function toAuthorizedProjectOptions(

@@ -211,12 +211,12 @@ test('custom-column response after unmount skips its reread; an in-flight reread
 });
 
 test('actual runtime emits distinct provider keys for verified actor/project and supplies both identities',async()=>{
-  const f=await require('./route-fixture.cjs').routeFixture();
+  const {routeFixture,weddings}=require('./route-fixture.cjs'),f=await routeFixture();
   const find=node=>{if(!node||typeof node!=='object')return null;if(node.$component?.name==='TasksProvider')return node;for(const value of Object.values(node)){const result=find(value);if(result)return result;}return null;};
   try {
-    const b=find((await f.render('/app/my-tasks?workspaceId=project-b')).tree);
-    const a=find((await f.render('/app/my-tasks?workspaceId=project-a')).tree);
-    f.state.actor='user_creator';const other=find((await f.render('/app/my-tasks?workspaceId=project-b')).tree);
+    const b=find((await f.render(`/${weddings.b}/my-tasks`)).tree);
+    const a=find((await f.render(`/${weddings.a}/my-tasks`)).tree);
+    f.state.actor='user_creator';const other=find((await f.render(`/${weddings.b}/my-tasks`)).tree);
     assert.equal(b.props.projectId,'project-b');assert.equal(b.props.actorId,'user_recipient');
     assert.equal(b.key,JSON.stringify(['user_recipient','project-b']));
     assert.notEqual(b.key,a.key);assert.notEqual(b.key,other.key);

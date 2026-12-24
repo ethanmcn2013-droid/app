@@ -1,6 +1,7 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { db } from "@/server/db";
 import { users } from "@/server/db/schema";
 import { deleteProject } from "@/server/projects/service";
@@ -45,7 +46,7 @@ const dependencies: RecoveryDependencies = {
   async withdrawTimeline(clerkId, projectId, publicationId, operation) {
     const changed = await withdrawTimelinePublication(clerkId, projectId, publicationId, operation);
     if (changed) {
-      revalidatePath("/app/timeline/audience");
+      revalidatePath(WEDDING_PAGES, "layout");
       revalidatePath("/s/[token]", "page");
     }
     return changed;

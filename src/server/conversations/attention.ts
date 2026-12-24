@@ -1,6 +1,8 @@
 import "server-only";
 
 import type { ConversationResult } from "../../lib/conversations/contracts";
+import { taskFocusPath } from "../../lib/product-urls";
+import { weddingUrl, type WeddingRef } from "../../lib/projects/wedding-address";
 import type { ConversationDatabaseAdapter, ConversationSqlExecutor } from "./database";
 import { conversationWriteFencesClear } from "./write-fences";
 
@@ -26,13 +28,9 @@ const number = (value: unknown) => typeof value === "bigint" ? Number(value) : N
 const str = (value: unknown) => String(value);
 const fail = (code: "invalid_input" | "unavailable" | "temporarily_unavailable") => ({ ok: false, code } as const);
 
-function href(kind: AttentionSource, projectId: string, itemId: string, rootId: string | null, createSeq: number): string {
-  if (kind === "task_discussion") return `/app/task/${encodeURIComponent(projectId)}#comment-${encodeURIComponent(itemId)}`;
-  const query = new URLSearchParams({ projectId });
-  if (rootId) query.set("rootId", rootId);
-  query.set("messageId", itemId);
-  query.set("messageSeq", String(createSeq));
-  return `/app/messages?${query.toString()}`;
+/** The comment, on its task, on the task's own wedding. */
+function commentHref(wedding: WeddingRef, taskId: string, commentId: string): string {
+  return weddingUrl(wedding, `${taskFocusPath(taskId)}#comment-${encodeURIComponent(commentId)}`);
 }
 
 /** The adapter's read/write transaction keeps authorization and observation together. */
@@ -62,13 +60,14 @@ export function createMessageAttentionService(adapter: ConversationDatabaseAdapt
         ORDER BY (a.seen_at_ms IS NOT NULL),cm.created_at DESC,a.event_id DESC LIMIT ?`, args: [input.actorId, limit] });
       const mapped = (row: Record<string, unknown>, kind: AttentionSource): DirectedAttention => {
         const projectId = str(row.project_id);
+        const projectName = str(row.project_name);
         const scopeId = str(row.scope_id);
         const itemId = str(row.item_id);
         const rootId = row.root_id == null ? null : str(row.root_id);
-        return { eventId: str(row.event_id), kind, projectId, projectName: str(row.project_name),
+        return { eventId: str(row.event_id), kind, projectId, projectName,
           scopeId, itemId, rootId, createSeq: number(row.create_seq), createdAt: number(row.created_at),
           seenAt: row.seen_at == null ? null : number(row.seen_at),
-          href: href(kind, kind === "conversation" ? projectId : scopeId, itemId, rootId, number(row.create_seq)) };
+          href: commentHref({ id: projectId, name: projectName }, scopeId, itemId) };
       };
       return { ok: true, value: comments.rows.map(row => mapped(row, "task_discussion"))
         .sort((a, b) => Number(a.seenAt !== null) - Number(b.seenAt !== null) ||

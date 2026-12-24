@@ -1,5 +1,8 @@
-import { buildProjectUrl } from "@/lib/projects/project-url";
-import { parseProjectId } from "@/lib/projects/project-ref";
+import { cache } from "react";
+import type { Metadata } from "next";
+import { boardCard } from "@/lib/link-card";
+import { PRODUCT_APP_PATHS } from "@/lib/product-urls";
+import { weddingUrl } from "@/lib/projects/wedding-address";
 import { notFound } from "next/navigation";
 import {
   resolveShareLink,
@@ -14,22 +17,18 @@ import { PageLoadLink } from "@/components/system/page-load-link";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export const metadata = {
-  robots: { index: false, follow: false },
-};
+type Props = { params: Promise<{ token: string }> };
 
-export default async function SharePage({
-  params,
-}: {
-  params: Promise<{ token: string }>;
-}) {
+/** Read once for the page and its preview card. A read that fails is a link that opens nothing. */
+const sharedBoard = cache((token: string) => resolveShareLink(token).catch(() => null));
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  return boardCard((await sharedBoard((await params).token))?.workspaceTitle ?? null);
+}
+
+export default async function SharePage({ params }: Props) {
   const { token } = await params;
-  let data;
-  try {
-    data = await resolveShareLink(token);
-  } catch {
-    notFound();
-  }
+  const data = await sharedBoard(token);
   if (!data) {
     // A link that existed and has run out says so; anything else is not found.
     const endedAt = await shareLinkEndedAt(token).catch(() => null);
@@ -40,7 +39,6 @@ export default async function SharePage({
   // Owner-preview affordance only; never rendered for ordinary recipients.
   // The check never throws for anonymous visitors.
   const viewerIsMember = await viewerIsWorkspaceMember(data.workspaceId);
-  const projectId = parseProjectId(data.workspaceId);
 
   return (
     <div className="flex h-screen w-full flex-col overflow-hidden bg-bg">
@@ -48,7 +46,10 @@ export default async function SharePage({
         <div className="flex items-center justify-center gap-2 border-b border-line-soft bg-bg-sunken px-6 py-1.5 text-[12px] text-ink-soft">
           You are viewing the shared version.
           <PageLoadLink
-            href={projectId ? buildProjectUrl({ surface: "tasks" }, projectId, data.workspaceTitle) : "/app/tasks"}
+            href={weddingUrl(
+              data.workspaceId ? { id: data.workspaceId, name: data.workspaceTitle } : null,
+              PRODUCT_APP_PATHS.tasks,
+            )}
             className="font-medium text-ink underline underline-offset-2 hover:text-ink-soft"
           >
             Return to workspace
@@ -80,7 +81,7 @@ export default async function SharePage({
           </span>
           {!viewerIsMember ? (
             <PageLoadLink
-              href="/app/tasks"
+              href={PRODUCT_APP_PATHS.tasks}
               className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1 text-[12px] font-medium text-white transition-transform hover:-translate-y-px"
             >
               Make this yours

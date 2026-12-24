@@ -1,3 +1,5 @@
+import { weddingsIn } from "@/lib/projects/wedding-address";
+
 /**
  * The public surfaces where no third-party analytics runs.
  *
@@ -39,8 +41,8 @@ export function isAnalyticsExcludedPath(pathname: string): boolean {
 
 /**
  * An invoice keeps its error reports: someone may be paying on it, so a fault
- * there has to reach us. Only errors, because `beforeSend` cleans the address
- * out of those. Page timings carry it too, and don't pass through there.
+ * there has to reach us. `scrubEvent` cleans the address out of them. Page
+ * timings would add nothing but another report with that address in it.
  */
 export function keepsErrorReports(pathname: string): boolean {
   return pathname.startsWith("/i/");
@@ -63,4 +65,12 @@ const SECRET_ADDRESS = new RegExp(
  */
 export function carriesSecretAddress(...addresses: string[]): boolean {
   return addresses.some((address) => SECRET_ADDRESS.test(address));
+}
+
+/**
+ * True when any of these addresses is, or carries, a wedding's own. The
+ * couple's names are in it.
+ */
+export function carriesWeddingAddress(...addresses: string[]): boolean {
+  return addresses.some((address) => weddingsIn(address).length > 0);
 }

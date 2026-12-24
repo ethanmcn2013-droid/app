@@ -13,6 +13,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Sheet } from "@/components/app/portfolio/timeline-ui";
+import { linkLabel } from "@/lib/link-label";
 import { TIMELINE_PUBLIC_ORIGIN } from "@/lib/product-urls";
 import { formatLongDay } from "@/lib/projects/project-portfolio-scale";
 import { CARD_COPY, type BigDayLoss } from "@/modules/timeline/components/m4/m4-date-card-model";
@@ -125,7 +126,7 @@ function DateSwitches({ dates, shared }: { dates: ShareDates; shared: boolean })
   );
 }
 
-/** The link. Until it is asked for, only that there is one: the page is never sent it. */
+/** The link reads as where it goes. The whole of it appears only when the browser won't copy. */
 function LinkField({ sharing }: { sharing: Sharing }) {
   const { link, copied, busy, problem, plan } = sharing;
   const inputRef = useRef<HTMLInputElement>(null);
@@ -137,12 +138,12 @@ function LinkField({ sharing }: { sharing: Sharing }) {
   }, [blocked]);
   return (
     <div className={styles.link}>
-      {link ? (
+      {blocked ? (
         <input ref={inputRef} readOnly aria-label="Your link" value={link.url} onFocus={(event) => event.currentTarget.select()} className={styles.url} />
       ) : (
         <span className={styles.url}>
           <span className={m4.sr}>Your link</span>
-          <span aria-hidden="true">{(plan.reviewUrl ? "timeline.example" : TIMELINE_PUBLIC_ORIGIN).replace(/^https?:\/\//, "")}/s/••••••••</span>
+          <span aria-hidden="true">{linkLabel(`${plan.reviewUrl ? "https://timeline.example" : TIMELINE_PUBLIC_ORIGIN}/s/`)}</span>
         </span>
       )}
       <button

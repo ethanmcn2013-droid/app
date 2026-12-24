@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { TASKS_VIEW_PATHS } from "@/lib/product-urls";
 
 /**
  * PWA manifest · Signal Studio.
@@ -7,9 +8,8 @@ import type { MetadataRoute } from "next";
  * app/manifest.ts auto-emits the link tag, so the static file was
  * removed in this cycle to avoid duplicate-source confusion.
  *
- * start_url goes to /app/tasks because that's the post-auth work
- * surface, a home-screen tap should land on the board, not the
- * marketing homepage.
+ * start_url goes to the board because that's the post-auth work surface. Like
+ * the shortcuts, it is a bare address: it opens the last wedding chosen.
  *
  * `id: "/signal-tasks"` scopes the PWA identity so the suite surfaces
  * don't collide if origins are ever consolidated.
@@ -37,7 +37,7 @@ import type { MetadataRoute } from "next";
  *                    user sees a brief light splash. The alternative trades
  *                    that for a dark flash in front of every light user.
  *
- * The in-document theme-color meta (src/app/app/layout.tsx) does carry both
+ * The in-document theme-color meta (src/app/(signed-in)/layout.tsx) does carry both
  * themes; this file is the platform limit, not a missed remap.
  */
 export default function manifest(): MetadataRoute.Manifest {
@@ -46,7 +46,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Signal Studio",
     short_name: "Signal",
     description: "Tasks, timelines and files for every Project.",
-    start_url: "/app/tasks",
+    start_url: TASKS_VIEW_PATHS.board,
     scope: "/",
     display: "standalone",
     orientation: "portrait",
@@ -79,19 +79,19 @@ export default function manifest(): MetadataRoute.Manifest {
       {
         name: "Board",
         short_name: "Board",
-        url: "/app/tasks",
+        url: TASKS_VIEW_PATHS.board,
         description: "Cards across statuses.",
       },
       {
         name: "List",
         short_name: "List",
-        url: "/app/tasks/list",
+        url: TASKS_VIEW_PATHS.list,
         description: "Flat list of everything.",
       },
       {
         name: "Calendar",
         short_name: "Calendar",
-        url: "/app/tasks/calendar",
+        url: TASKS_VIEW_PATHS.calendar,
         description: "Dated work on a month.",
       },
     ],

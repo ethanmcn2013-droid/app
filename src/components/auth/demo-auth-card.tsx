@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PRODUCT_APP_PATHS } from "@/lib/product-urls";
 
 /**
  * The demo/review posture's stand-in for a real auth form.
@@ -51,7 +52,7 @@ export function DemoAuthCard({
         }
       >
         <Link
-          href="/app/tasks"
+          href={PRODUCT_APP_PATHS.tasks}
           className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-ink px-5 text-[13.5px] font-medium text-white transition-transform hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
           Open the demo workspace

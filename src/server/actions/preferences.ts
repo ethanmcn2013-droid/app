@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { getCurrentUser } from "@/server/auth";
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/server/db";
@@ -59,5 +60,5 @@ export async function optOutOfSponsoredMeasurementAction(): Promise<void> {
         set: { sponsorMeasurementEnabled: false, updatedAt: sql`(unixepoch())` } });
     await queueUsageErasure(tx, actor.clerkId);
   }, { behavior: "immediate" });
-  revalidatePath("/app/settings");
+  revalidatePath(WEDDING_PAGES, "layout");
 }

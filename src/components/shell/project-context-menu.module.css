@@ -31,3 +31,5 @@
 .error { margin:8px 0; color:var(--v3-danger-text); font-size:12px; line-height:16px; }
 :global([data-collapsed]) .trigger { display:none; }
 @media (hover:none) { .trigger { opacity:1; } .action { min-height:44px; display:flex; align-items:center; } }
+/* Below 16px, a phone zooms in on the field. */
+@media (max-width:899px) { .panel input:not([type="radio"]) { font-size:16px; } }

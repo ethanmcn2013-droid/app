@@ -45,22 +45,22 @@ const stubs = new Map([
   [
     "next/link",
     `import {createElement} from "react";
-     const KEEP=["surface","state","theme"];
+     const KEEP=["state","theme"];
      function go(event,href){
        if(event.defaultPrevented||event.metaKey||event.ctrlKey||event.button!==0)return;
        event.preventDefault();
        const target=new URL(href,window.location.href);
        window.fixtureProbe.followed.push(href);
-       if(!target.pathname.startsWith("/app/analytics")&&!target.pathname.startsWith("/app/files"))return;
+       if(!/^\\/[^/]+\\/(?:analytics|files)$/.test(target.pathname))return;
        const now=new URLSearchParams(window.location.search);
        for(const key of KEEP){const value=now.get(key);if(value)target.searchParams.set(key,value);}
-       window.history.pushState({}, "", "/?"+target.searchParams.toString());
+       window.history.pushState({}, "", target.pathname+"?"+target.searchParams.toString());
        window.fixtureRender();
      }
      window.fixtureGo=(href)=>go({defaultPrevented:false,button:0,preventDefault(){}},href);
      export default function Link({href,prefetch,scroll,replace,onClick,...rest}){return createElement("a",{href,onClick:e=>{onClick&&onClick(e);go(e,href)},...rest})}`,
   ],
-  ["next/navigation", `export const useRouter=()=>({push:(href)=>window.fixtureGo(href),replace:(href)=>window.fixtureGo(href),refresh(){}});`],
+  ["next/navigation", `export const useRouter=()=>({push:(href)=>window.fixtureGo(href),replace:(href)=>window.fixtureGo(href),refresh(){}});export const usePathname=()=>window.location.pathname;`],
   ["@/components/system/arrival-settle", `export const ArrivalSettle=()=>null;`],
 ]);
 const plugin = {
@@ -104,6 +104,8 @@ const VIEWPORTS = {
   tablet: { width: 768, height: 1024 },
   phone: { width: 390, height: 844 },
 };
+/** The project in the address. Its ID is too short for a name, so it stands as it is. */
+const MARA = "/p-mara";
 const BANNED = /\b(sprint|epic|backlog|stakeholder|kanban|burndown|velocity|workflow|dashboard|deliverable|okr|swimlane|ledger|milestone|overdue)\b|!|—/i;
 
 let checks = 0;
@@ -135,7 +137,7 @@ async function open(browser, { viewport, theme, surface, state = "busy", query =
     if (font) return route.fulfill({ contentType: "font/woff2", body: readFileSync(path.join(root, font)) });
     return route.fulfill({ contentType: "text/html", body: HTML });
   });
-  await page.goto(`${ORIGIN}/?surface=${surface}&state=${state}&theme=${theme}${query ? `&${query}` : ""}`);
+  await page.goto(`${ORIGIN}${MARA}/${surface}?state=${state}&theme=${theme}${query ? `&${query}` : ""}`);
   await page.evaluate(() => document.fonts.ready);
   return { page, context, errors, label: `${surface}-${state}-${viewport}-${theme}` };
 }
@@ -250,9 +252,11 @@ let browser;
 try {
   browser = await chromium.launch({ headless: true });
 
+  // Each size and theme opens its own pages, so four at a time share one browser.
+  const jobs = [];
   for (const viewport of Object.keys(VIEWPORTS)) {
     const docks = VIEWPORTS[viewport].width >= 1280;
-    for (const theme of ["dark", "light"]) {
+    for (const theme of ["dark", "light"]) jobs.push(async () => {
       // ── Files, busy ──────────────────────────────────────────────────────
       {
         const { page, context, errors, label } = await open(browser, { viewport, theme, surface: "files" });
@@ -428,7 +432,6 @@ try {
         ["empty", "", "No files yet"],
         ["truncated", "", "more files than one page lists"],
         ["busy", "archived=1", "Files on archived tasks are included."],
-        ["unavailable", "", "No project open"],
         ["loading", "", null],
       ]) {
         const { page, context, errors, label } = await open(browser, { viewport, theme, surface: "files", state, query });
@@ -454,9 +457,9 @@ try {
             },
           });
           assert.equal(archivedSeen, true, "the archived file is reachable in its task folder");
-          assert.equal(await page.getByRole("link", { name: "Leave them out" }).getAttribute("href"), "/app/files");
-        } else if (state !== "unavailable" && state !== "loading") {
-          assert.equal(await page.getByRole("link", { name: "Include them" }).getAttribute("href"), "/app/files?archived=1");
+          assert.equal(await page.getByRole("link", { name: "Leave them out" }).getAttribute("href"), `${MARA}/files`);
+        } else if (state !== "loading") {
+          assert.equal(await page.getByRole("link", { name: "Include them" }).getAttribute("href"), `${MARA}/files?archived=1`);
         }
         await noSidewaysScroll(page, label);
         await plainWords(page, label);
@@ -469,7 +472,7 @@ try {
 
       // ── Analytics, every project: the ask box and the questions ──────────
       {
-        const { page, context, errors, label } = await open(browser, { viewport, theme, surface: "analytics" });
+        const { page, context, errors, label } = await open(browser, { viewport, theme, surface: "analytics", query: "scope=all" });
         await page.getByRole("heading", { name: "Analytics", level: 1 }).waitFor();
         assert.equal(squash(await page.locator("header p").first().innerText()), "4 active projects 17 open tasks 4 late 12 done in the last 7 days");
         const picker = page.getByRole("button", { name: /^Showing All projects/ });
@@ -549,7 +552,7 @@ try {
         assert.deepEqual(await page.locator("[data-shape-row]").evaluateAll((els) => els.map((el) => el.getAttribute("data-shape-row"))), ["p-winter", "p-mara", "p-barn", "p-keane"]);
         await page.getByRole("link", { name: "See what is late" }).click();
         await page.locator("[data-answer='late']").waitFor();
-        assert.equal(await page.locator("[data-answer='late'] a").getAttribute("href"), "/app/task/a-price");
+        assert.equal(await page.locator("[data-answer='late'] a").getAttribute("href"), "/winter-season-launch-winter/tasks?task=a-price", "the task's own project, not the one in the address");
         assert.equal(await page.locator("section[aria-labelledby='an-late'] li").count(), 4);
         assert.match(await page.locator("section[aria-labelledby='an-late']").innerText(), /Winter season launch · Due Wed 23 Sep · Aoife Brennan/);
         assert.match(await page.locator("section[aria-labelledby='an-late']").innerText(), /Former member/);
@@ -586,7 +589,7 @@ try {
         await picker.click();
         await menu.getByRole("menuitem", { name: "Mara & Finn’s wedding" }).click();
         await page.getByRole("button", { name: /^Showing Mara & Finn’s wedding/ }).waitFor();
-        assert.match(page.url(), /workspaceId=p-mara/);
+        assert.equal(new URL(page.url()).pathname, `${MARA}/analytics`);
         assert.doesNotMatch(page.url(), /scope=all/);
         assert.equal(squash(await page.locator("header p").first().innerText()), "17 open 4 late 12 done in the last 7 days");
         assert.deepEqual(errors, [], `${label}: console or page errors`);
@@ -596,7 +599,7 @@ try {
 
       // ── Analytics, one project of several ────────────────────────────────
       {
-        const { page, context, errors, label } = await open(browser, { viewport, theme, surface: "analytics", query: "workspaceId=p-mara" });
+        const { page, context, errors, label } = await open(browser, { viewport, theme, surface: "analytics" });
         await page.getByRole("combobox", { name: "Find a question about Mara & Finn’s wedding" }).waitFor();
         assert.equal(squash(await page.locator("[data-question='shape']").innerText()), "Are we on track? Late work against the dates set");
         await page.locator("[data-question='shape']").click();
@@ -605,7 +608,7 @@ try {
           squash(await page.locator("[data-answer]").innerText()),
           "At risk. 4 tasks are late, the oldest by 12 days. 17 tasks are open, 7 due in the next 7 days. In the last 7 days 12 were finished and 14 added. The target date is Sat 17 Oct, in 12 days. It is marked at risk.",
         );
-        assert.match(page.url(), /workspaceId=p-mara/, "links stay on the chosen project");
+        assert.equal(new URL(page.url()).pathname, `${MARA}/analytics`, "links stay on the chosen project");
         await noSidewaysScroll(page, label);
         await plainWords(page, label);
         await axe(page, label);
@@ -618,7 +621,7 @@ try {
 
       // ── Analytics: all projects, the wall ────────────────────────────────
       {
-        const { page, context, errors, label } = await open(browser, { viewport, theme, surface: "analytics", state: "twelve", query: "view=projects" });
+        const { page, context, errors, label } = await open(browser, { viewport, theme, surface: "analytics", state: "twelve", query: "scope=all&view=projects" });
         await page.getByRole("heading", { name: "Analytics", level: 1 }).waitFor();
         const cardIds = () => page.locator("[data-wall-card]").evaluateAll((els) => els.map((el) => el.getAttribute("data-wall-card")));
         assert.deepEqual(await cardIds(), ["p-winter", "p-mara", "p-barn", "p-keane", "p-garden", "p-newyear", "p-harvest", "p-kitchen", "p-website", "p-shared"]);
@@ -626,7 +629,7 @@ try {
         assert.match(mara, /Mara & Finn’s wedding Aoife Brennan leads At risk Today Menu tasting · Mon 5 Oct/);
         assert.match(mara, /23 of 44 done Open 21 Late 2 Done in the last 7 days 15 Oldest late: Reprint the faded welcome sign/);
         assert.match(await page.locator("#root").innerText(), /32 tasks finished across these projects in the last 7 days, most in Mara & Finn’s wedding \(15\)\. The week before: 42\./);
-        assert.equal(await page.locator("[data-wall-card='p-mara'] h2 a").getAttribute("href"), "/app/analytics?workspaceId=p-mara");
+        assert.equal(await page.locator("[data-wall-card='p-mara'] h2 a").getAttribute("href"), `${MARA}/analytics`);
         assert.equal(await page.getByRole("navigation", { name: "Analytics" }).getByRole("link", { name: "All projects" }).getAttribute("aria-current"), "page");
         await noSidewaysScroll(page, label);
         await plainWords(page, label);
@@ -654,10 +657,9 @@ try {
         ["sparse", "ask=long", "Half of tasks are finished within 2.5 days"],
         ["sparse", "view=projects", "My first project"],
         ["empty", "", "Nothing to measure yet"],
-        ["no-record", "", "Which projects are in the worst shape?"],
-        ["partial", "view=projects", "Mara & Finn’s wedding"],
-        ["wall-down", "view=projects", "Your projects could not be listed just now"],
-        ["unavailable", "", "No project open"],
+        ["no-record", "scope=all", "Which projects are in the worst shape?"],
+        ["partial", "scope=all&view=projects", "Mara & Finn’s wedding"],
+        ["wall-down", "scope=all&view=projects", "Your projects could not be listed just now"],
         ["loading", "", null],
       ]) {
         const { page, context, errors, label } = await open(browser, { viewport, theme, surface: "analytics", state, query });
@@ -686,13 +688,16 @@ try {
         await noSidewaysScroll(page, `${label} ${query}`);
         await plainWords(page, `${label} ${query}`);
         if (state !== "loading") await axe(page, `${label} ${query}`);
-        await shot(page, `analytics-${state}${query ? `-${query.replace(/^(ask|view)=/, "")}` : ""}-${viewport}-${theme}`);
+        await shot(page, `analytics-${state}${query ? `-${query.replace(/^(?:scope=all&?)?(?:(?:ask|view)=)?/, "")}` : ""}-${viewport}-${theme}`);
         assert.deepEqual(errors, [], `${label} ${query}: console or page errors`);
         checks += 2;
         await context.close();
       }
-    }
+    });
   }
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    for (let job = jobs.shift(); job; job = jobs.shift()) await job();
+  }));
 
   // Motion: entrances run by default and are off under reduced motion.
   for (const reducedMotion of ["no-preference", "reduce"]) {

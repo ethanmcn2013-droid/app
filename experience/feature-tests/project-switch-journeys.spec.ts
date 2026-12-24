@@ -6,6 +6,7 @@ import {
   projectTruthContentFor,
   type FixtureProjectSummary,
 } from "../../src/lib/project-truth-fixture";
+import { splitWeddingPath, weddingSegment, weddingUrl, type WeddingRef } from "../../src/lib/projects/wedding-address";
 
 /**
  * WP0 · Multi-Project browser journeys (plan §13.4).
@@ -23,11 +24,12 @@ import {
  *     fail loudly and the run exits non-zero.
  *
  *  2. **Red contracts** are marked `test.fail()`. They drive a real browser
- *     and make real assertions; they fail today because nothing resolves an
- *     explicit `workspaceId` on Tasks yet, which is exactly WP0's deliverable
- *     ("add failing end-to-end contracts for A→A/B→B before implementation").
- *     Playwright runs them, confirms they fail, and the run stays green. When
- *     WP2/WP3 land, each body starts passing and Playwright reports
+ *     and make real assertions; they fail today because the demo this runs
+ *     on has one Project, so neither A nor B is anyone's to open. The same
+ *     journeys pass on a real database in
+ *     `experience/recipient-project-work/route-browser.mjs`. Playwright runs
+ *     them, confirms they fail, and the run stays green. When the demo has A
+ *     and B, each body starts passing and Playwright reports
  *     "expected to fail but passed" — so the implementer must delete the
  *     `test.fail()` line. The ratchet is the point: these cannot be forgotten.
  *
@@ -43,48 +45,35 @@ import {
 
 /** Shorter than the 8s default: these assertions are expected to fail today, and
  * waiting the full budget 24 times is minutes of nothing. Still generous enough
- * for a cold first render once WP2 makes them pass. */
+ * for a cold first render once the demo makes them pass. */
 const RED_BUDGET = 6_000;
 
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-/** The canonical Tasks URL for an explicit Project (ADR 0001 §8). */
-function tasksUrl(projectId: string): string {
-  return `/app/tasks?workspaceId=${encodeURIComponent(projectId)}`;
+/** The canonical Tasks address for an explicit Project (ADR 0002). */
+function tasksUrl(project: WeddingRef): string {
+  return weddingUrl(project, "/tasks");
 }
 
 /**
- * Every Project id the rendered frame commits to, read from the links the
+ * Every Project the rendered frame commits to, read from the links the
  * chrome emits. ADR 0001 §2 makes disagreement here a release blocker, and it
  * is the check that does not depend on the fixture being wired into the app:
  * a frame that silently substitutes another Project fails this today, for
  * exactly the right reason.
  */
-async function committedProjectIds(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
-    const found = new Set<string>();
-    for (const anchor of Array.from(document.querySelectorAll("a[href]"))) {
-      const href = anchor.getAttribute("href") ?? "";
-      const match = /[?&]workspaceId=([^&#]*)/.exec(href);
-      if (match?.[1]) found.add(decodeURIComponent(match[1]));
-    }
-    return Array.from(found).sort();
-  });
+async function committedProjects(page: Page): Promise<string[]> {
+  const paths = await page.locator("a[href^='/']").evaluateAll((links) => links.map((link) => new URL((link as HTMLAnchorElement).href).pathname));
+  return [...new Set(paths.flatMap((path) => splitWeddingPath(path).wedding ?? []))].sort();
 }
 
 /**
- * The chrome builds its contextual links on the client, so a freshly navigated
- * page carries no Project in its hrefs for a beat. Reading `committedProjectIds`
- * before that lands returns an empty list, which would let a "no other Project
- * is named here" assertion pass because nothing had been named yet. Wait for
- * the commit first, always.
+ * The page streams in, so its links aren't all there at first. Reading
+ * `committedProjects` before that returns an empty list, which would let a "no
+ * other Project is named here" assertion pass because nothing had been named
+ * yet. Wait for the page and its first link, always.
  */
 async function waitForProjectCommit(page: Page): Promise<void> {
-  await expect(page.locator('a[href*="workspaceId="]').first()).toBeAttached({
-    timeout: 15_000,
-  });
+  await expect(page.locator("main").first()).toBeVisible({ timeout: 15_000 });
+  await expect.poll(async () => (await committedProjects(page)).length, { timeout: 15_000 }).toBeGreaterThan(0);
 }
 
 async function horizontalOverflow(page: Page): Promise<number> {
@@ -104,13 +93,10 @@ async function expectCommittedTo(
   project: FixtureProjectSummary,
   sibling: FixtureProjectSummary,
 ): Promise<void> {
-  await expect(page).toHaveURL(
-    new RegExp(`workspaceId=${escapeRegExp(project.id)}(&|$)`),
-  );
+  await expect(page).toHaveURL((url) => url.pathname === tasksUrl(project));
   await waitForProjectCommit(page);
-  // The chrome must not point anywhere else. This is the assertion that fails
-  // today: the shell still emits the ambient cookie's Project.
-  expect(await committedProjectIds(page)).toEqual([project.id]);
+  // The chrome must not point anywhere else.
+  expect(await committedProjects(page)).toEqual([weddingSegment(project)]);
   await expect(page.getByText(project.name).first()).toBeVisible({
     timeout: RED_BUDGET,
   });
@@ -126,49 +112,48 @@ test.beforeEach(async ({ page }) => {
 
 test.describe("Active Project · frame invariants", () => {
   test("the Tasks frame commits to exactly one Project", async ({ page }) => {
+    // An old address with no Project in it opens the last one chosen.
     await page.goto("/app/tasks");
-    await expect(page.locator("main")).toBeVisible();
     // The chrome has to name a Project at all — a frame that carries none has
     // no Project truth to be right or wrong about, and every assertion below
     // about "no other Project appears here" would pass for the wrong reason.
     await waitForProjectCommit(page);
 
-    // Exactly one. Two different workspaceId values in one frame is the
+    // Exactly one, the one in the address. Two in one frame is the
     // mixed-project frame plan §13.4 #13 forbids, and the defect class this
     // whole wave exists to close.
-    expect(await committedProjectIds(page)).toHaveLength(1);
+    expect(await committedProjects(page)).toEqual([splitWeddingPath(new URL(page.url()).pathname).wedding]);
   });
 
   test("the Tasks frame does not overflow horizontally", async ({ page }) => {
     await page.goto("/app/tasks");
-    await expect(page.locator("main")).toBeVisible();
+    await waitForProjectCommit(page);
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
   });
 });
 
-// ── 2 · Red contracts: real journeys, failing until WP2/WP3 ─────────────────
+// ── 2 · Red contracts: real journeys, failing until the demo has A and B ─────
 
 test.describe("Active Project · A/B journeys", () => {
   test("§13.4 #4 · Tasks A opens A and Tasks B opens B", async ({ page }) => {
-    // RED until WP2 (resolver + URL helpers) and WP3 (Tasks pages accept a
-    // resolved Project instead of reading the cookie). Delete test.fail() then.
+    // RED until the demo has A and B. Delete test.fail() then.
     test.fail();
 
-    await page.goto(tasksUrl(PROJECT_TRUTH_A.id));
+    await page.goto(tasksUrl(PROJECT_TRUTH_A));
     await expectCommittedTo(page, PROJECT_TRUTH_A, PROJECT_TRUTH_B);
 
-    await page.goto(tasksUrl(PROJECT_TRUTH_B.id));
+    await page.goto(tasksUrl(PROJECT_TRUTH_B));
     await expectCommittedTo(page, PROJECT_TRUTH_B, PROJECT_TRUTH_A);
   });
 
   test("§13.4 #4 · reload keeps the Project the URL asked for", async ({
     page,
   }) => {
-    // RED until WP2/WP3. The URL is current-tab truth (ADR 0001 §4): a reload
-    // must re-resolve B, never fall back to the last selected Project.
+    // RED until the demo has A and B. The URL is current-tab truth (ADR 0001
+    // §4): a reload must re-resolve B, never fall back to the last selected Project.
     test.fail();
 
-    await page.goto(tasksUrl(PROJECT_TRUTH_B.id));
+    await page.goto(tasksUrl(PROJECT_TRUTH_B));
     await page.reload();
     await expectCommittedTo(page, PROJECT_TRUTH_B, PROJECT_TRUTH_A);
   });
@@ -176,15 +161,15 @@ test.describe("Active Project · A/B journeys", () => {
   test("§13.4 #4 · a copied deep link opens its own Project in a fresh session", async ({
     browser,
   }) => {
-    // RED until WP2/WP3. A pasted link arrives with no cookie history, which
-    // is the case that must not resolve to "whichever Project was last used".
+    // RED until the demo has A and B. A pasted link arrives with no cookie
+    // history, which must not resolve to "whichever Project was last used".
     test.fail();
 
     const context = await browser.newContext();
     const fresh = await context.newPage();
     try {
       await fresh.emulateMedia({ reducedMotion: "reduce" });
-      await fresh.goto(tasksUrl(PROJECT_TRUTH_B.id));
+      await fresh.goto(tasksUrl(PROJECT_TRUTH_B));
       await expectCommittedTo(fresh, PROJECT_TRUTH_B, PROJECT_TRUTH_A);
     } finally {
       await context.close();
@@ -192,12 +177,12 @@ test.describe("Active Project · A/B journeys", () => {
   });
 
   test("§13.4 #4 · Back and Forward walk between A and B", async ({ page }) => {
-    // RED until WP2/WP3. History entries carry their own Project; neither
-    // direction may re-resolve through the cookie.
+    // RED until the demo has A and B. History entries carry their own Project;
+    // neither direction may re-resolve through the cookie.
     test.fail();
 
-    await page.goto(tasksUrl(PROJECT_TRUTH_A.id));
-    await page.goto(tasksUrl(PROJECT_TRUTH_B.id));
+    await page.goto(tasksUrl(PROJECT_TRUTH_A));
+    await page.goto(tasksUrl(PROJECT_TRUTH_B));
 
     await page.goBack();
     await expectCommittedTo(page, PROJECT_TRUTH_A, PROJECT_TRUTH_B);
@@ -210,17 +195,17 @@ test.describe("Active Project · A/B journeys", () => {
     page,
     context,
   }) => {
-    // RED until WP2/WP3. Both tabs share one HttpOnly cookie, so this is the
-    // journey that catches a shell scoping content by the cookie: whichever
-    // tab loaded second would otherwise win both.
+    // RED until the demo has A and B. Both tabs share one HttpOnly cookie, so
+    // this is the journey that catches a shell scoping content by the cookie:
+    // whichever tab loaded second would otherwise win both.
     test.fail();
 
     const tabA = page;
     const tabB = await context.newPage();
     await tabB.emulateMedia({ reducedMotion: "reduce" });
 
-    await tabA.goto(tasksUrl(PROJECT_TRUTH_A.id));
-    await tabB.goto(tasksUrl(PROJECT_TRUTH_B.id));
+    await tabA.goto(tasksUrl(PROJECT_TRUTH_A));
+    await tabB.goto(tasksUrl(PROJECT_TRUTH_B));
 
     // Re-check A after B loaded: the second navigation must not have moved it.
     await expectCommittedTo(tabB, PROJECT_TRUTH_B, PROJECT_TRUTH_A);
@@ -231,31 +216,21 @@ test.describe("Active Project · A/B journeys", () => {
   test("§13.4 #5 · an inaccessible Project never substitutes another one", async ({
     page,
   }) => {
-    // RED until WP2. ADR 0001 §3/§4: missing, forbidden and deleted collapse
-    // into one neutral `unavailable`, and the resolver must "never choose a
-    // substitute". Today the frame quietly commits the ambient Project, which
-    // is precisely what this asserts against.
-    test.fail();
-
+    // ADR 0001 §3/§4: missing, forbidden and deleted collapse into one neutral
+    // `unavailable`, and the resolver must "never choose a substitute".
+    //
     // Measure the ambient Project this session would fall back to, in this
     // same run. Without it the assertion below could pass merely because the
-    // chrome had not committed to anything yet — which is exactly how this
-    // test first passed when it was supposed to fail.
+    // chrome had not committed to anything yet.
     await page.goto("/app/tasks");
     await waitForProjectCommit(page);
-    const ambient = await committedProjectIds(page);
-    expect(ambient).toHaveLength(1);
+    const [ambient] = await committedProjects(page);
 
-    await page.goto(tasksUrl(PROJECT_TRUTH_INACCESSIBLE_ID));
-    await expect(page.locator("main")).toBeVisible();
+    await page.goto(tasksUrl({ id: PROJECT_TRUTH_INACCESSIBLE_ID, name: "Someone else's" }));
+    await expect(page.getByRole("heading", { name: "Project unavailable" })).toBeVisible();
     // A neutral unavailable state may legitimately name no Project at all.
     // What it may never do is name a different one.
-    await page
-      .locator('a[href*="workspaceId="]')
-      .first()
-      .waitFor({ state: "attached", timeout: RED_BUDGET })
-      .catch(() => {});
-    expect(await committedProjectIds(page)).not.toContain(ambient[0]);
+    expect(await committedProjects(page)).not.toContain(ambient);
     // Nothing from an accessible Project may paint under an unavailable one.
     await expect(
       page.getByText(projectTruthContentFor(PROJECT_TRUTH_A.id).distinctWord),

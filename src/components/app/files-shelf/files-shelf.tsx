@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import Link from "next/link";
 import { formatAddedDate, type ProjectFile } from "@/lib/projects/project-files";
 import { FilePreview } from "@/components/app/files/files-preview";
+import { FILES_APP_PATH, PRODUCT_APP_PATHS } from "@/lib/product-urls";
+import { weddingUrl, type WeddingRef } from "@/lib/projects/wedding-address";
 import {
   SOURCE_NAME,
   dateGroups,
@@ -113,26 +115,23 @@ function rove(event: React.KeyboardEvent<HTMLElement>) {
 }
 
 export function FilesShelf({
-  projectName,
+  project,
   files,
   nowSeconds,
   sample,
   truncated,
   includesArchived,
   initialSource,
-  tasksHref,
-  requestedProjectId,
 }: {
-  projectName: string;
+  project: WeddingRef & { name: string };
   files: readonly ProjectFile[];
   nowSeconds: number;
   sample: boolean;
   truncated: boolean;
   includesArchived: boolean;
   initialSource: ShelfSource | null;
-  tasksHref: string;
-  requestedProjectId: string | null;
 }) {
+  const tasksHref = weddingUrl(project, PRODUCT_APP_PATHS.tasks);
   const [source, setSource] = useState<ShelfSource | null>(initialSource);
   const [query, setQuery] = useState("");
   const [type, setType] = useState<ShelfType | null>(null);
@@ -404,14 +403,8 @@ export function FilesShelf({
     );
   }
 
-  const archivedHref = useMemo(() => {
-    const params = new URLSearchParams();
-    if (requestedProjectId) params.set("workspaceId", requestedProjectId);
-    if (!includesArchived) params.set("archived", "1");
-    if (source) params.set("source", source);
-    const text = params.toString();
-    return text ? `/app/files?${text}` : "/app/files";
-  }, [requestedProjectId, includesArchived, source]);
+  const archivedParams = new URLSearchParams({ ...(includesArchived ? {} : { archived: "1" }), ...(source ? { source } : {}) }).toString();
+  const archivedHref = weddingUrl(project, archivedParams ? `${FILES_APP_PATH}?${archivedParams}` : FILES_APP_PATH);
 
   const searchLabel = source ? `Search ${SOURCE_NAME[source]}` : "Find a file, task or person";
   const folder = source ? sources.find((entry) => entry.key === source)! : null;
@@ -621,7 +614,7 @@ export function FilesShelf({
           ) : (
             <div className={styles.headText}>
               <h1 className={styles.title}>Files</h1>
-              <p className={styles.summary}>{summarySentence(files, projectName, nowSeconds)}</p>
+              <p className={styles.summary}>{summarySentence(files, project.name, nowSeconds)}</p>
             </div>
           )}
           <div className={styles.headTools}>

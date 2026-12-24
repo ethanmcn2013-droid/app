@@ -9,10 +9,13 @@ import { expect, test, type Page } from "@playwright/test";
  * The venue console is not served by this App (it lives in the Studio
  * repository), so it has no route here.
  */
+/** The demo's one wedding, at its own address: its name, then six characters of its ID. */
+const WEDDING = "/the-orchard-events-demows";
+
 const LAUNCH_ROUTES = [
   { name: "redeem a venue code", path: "/redeem/REVIEW-SUCCESS" },
-  { name: "wedding project", path: "/app/project" },
-  { name: "guest list", path: "/app/wedding/guests" },
+  { name: "wedding project", path: `${WEDDING}/projects` },
+  { name: "guest list", path: `${WEDDING}/guests` },
 ] as const;
 
 function collectErrors(page: Page): string[] {
@@ -34,6 +37,42 @@ for (const route of LAUNCH_ROUTES) {
     expect(errors, `${route.path} logged errors`).toEqual([]);
   });
 }
+
+/** Links written before the wedding was in the path. They are in emails, calendars and bookmarks. */
+const OLD_LINKS = [
+  ["/app", WEDDING],
+  ["/app/home?workspaceId=demo-ws", WEDDING],
+  ["/app/tasks/list?workspaceId=demo-ws&task=demo-t-1", `${WEDDING}/tasks/list?task=demo-t-1`],
+  ["/app/wedding/guests?workspaceId=demo-ws", `${WEDDING}/guests`],
+  ["/app/projects/demo-ws/summary", `${WEDDING}/summary`],
+  ["/app/settings", `${WEDDING}/settings`],
+] as const;
+
+test("an old link opens the wedding's own address in one step", async ({ request, baseURL }) => {
+  for (const [from, to] of OLD_LINKS) {
+    const first = await request.get(from, { maxRedirects: 0 });
+    expect([307, 308], `${from} status`).toContain(first.status());
+    const location = new URL(first.headers().location ?? "", baseURL);
+    expect(location.pathname + location.search, from).toBe(to);
+    expect((await request.get(to, { maxRedirects: 0 })).status(), `${to} status`).toBe(200);
+  }
+});
+
+test("every link on a wedding's pages names that wedding, and an address that is no wedding names none", async ({ page }) => {
+  const inApp = () => page.locator("a[href^='/']").evaluateAll((links) => links.map((a) => a.getAttribute("href") ?? ""));
+  for (const at of ["", "/tasks", "/guests", "/timeline"]) {
+    await page.goto(`${WEDDING}${at}`);
+    await expect(page.getByRole("heading").first()).toBeVisible();
+    const links = await inApp();
+    expect(links.length, `links on ${at}`).toBeGreaterThan(5);
+    // The account's own pages belong to no wedding.
+    expect(links.filter((href) => !href.startsWith(WEDDING) && !href.startsWith("/settings/")), `links on ${at || "Home"}`).toEqual([]);
+  }
+
+  await page.goto("/nobody-and-no-one-zzzzzz/guests");
+  await expect(page.getByRole("heading", { name: "Project unavailable" })).toBeVisible();
+  expect((await inApp()).filter((href) => href.startsWith("/nobody") || href.startsWith(WEDDING))).toEqual([]);
+});
 
 /**
  * The public pages refuse the hosts the app uploads to, and Google's. The

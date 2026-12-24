@@ -13,6 +13,8 @@ import { useEffect, useState, type TransitionStartFunction } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { parseProjectId } from "@/lib/projects/project-ref";
+import { PRODUCT_APP_PATHS } from "@/lib/product-urls";
+import { weddingUrl } from "@/lib/projects/wedding-address";
 import { confirmMonthlyRemix, pendingMonthlyRemix, prepareMonthlyRemix } from "@/lib/template-remix-intent";
 import { useActiveProject } from "@/components/app/active-project-provider";
 import { selectWorkspaceAction } from "@/server/actions/cross-workspace";
@@ -91,7 +93,7 @@ export function MonthlyTemplateChoice({ pending, startTransition, onCreated, cla
         } else {
           await selectWorkspaceAction(id);
           window.sessionStorage.setItem("signal-tasks.recent-project", id);
-          router.refresh();
+          router.push(weddingUrl({ id, name: MONTHLY_PROJECT_NAME }, PRODUCT_APP_PATHS.tasks));
         }
         onCreated?.();
       } catch {

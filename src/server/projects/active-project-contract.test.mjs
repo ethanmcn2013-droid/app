@@ -33,7 +33,7 @@ function walk(dir, out = []) {
 const cookieModule = read("src/server/projects/active-project-cookie.ts");
 const action = read("src/server/actions/active-project.ts");
 const provider = read("src/components/app/active-project-provider.tsx");
-const layout = read("src/app/app/layout.tsx");
+const layout = read("src/app/(signed-in)/layout.tsx");
 const resolver = read("src/server/projects/resolve.ts");
 
 test("one cookie constant, one writer, one set of attributes", () => {
@@ -59,7 +59,6 @@ test("only explicit switching and invite acceptance write the last-active Projec
     [
       "src/server/actions/active-project.ts",
       "src/server/actions/settings.ts",
-      "src/server/actions/tasks-project-arrival.ts",
       "src/server/projects/active-project-cookie.ts",
       "src/server/projects/active-project-contract.test.mjs",
     ].sort(),
@@ -134,10 +133,9 @@ test("the unified cookie name is spelled in exactly one module", () => {
  * `writeActiveProjectCookie` (D-021 interface request 5) has not begun.
  */
 const LEGACY_COOKIE_WRITERS = {
-  // Recipient recovery is an explicit, freshly authorized selection POST.
-  // D-021 bounded addition: both preferences must move together while the
-  // flag-off layout still reads the legacy cookie. Contextual GETs do not write.
-  "src/server/actions/tasks-project-arrival.ts": ["httpOnly", "maxAge", "path", "sameSite", "secure"],
+  // src/server/actions/tasks-project-arrival.ts left the list on 24 December
+  // 2026. Its "Open this project" step existed because the flag-off pages could
+  // only show the last Project chosen. They show the one in the address now.
   // src/app/api/suite-context/route.ts is deliberately ABSENT (D-028,
   // 2026-08-17). It was writer #1 — the inbound suite-link handler, whose write
   // made following a contextual link rewrite the bare-entry preference, the
@@ -242,28 +240,15 @@ test("the switch action is inert with the flag off", () => {
   );
 });
 
-test("useSearchParams is quarantined in the bridge, under its own Suspense", () => {
-  // Called from a provider wrapping the whole /app shell, useSearchParams
-  // client-side-renders every signed-in surface up to the nearest boundary.
+test("the provider reads the path, never the query string", () => {
+  // The wedding is in the path. Called from a provider wrapping the whole
+  // shell, useSearchParams would client-side-render every signed-in page up to
+  // the nearest Suspense boundary.
   const code = provider
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/^\s*\/\/.*$/gm, "");
-  const hookCount = (code.match(/useSearchParams\(\)/g) ?? []).length;
-  assert.equal(hookCount, 1, "exactly one call site");
-
-  const bridgeAt = code.indexOf("function ActiveProjectUrlBridge");
-  const hookAt = code.indexOf("useSearchParams()");
-  const bridgeEnd = code.indexOf("export const ACTIVE_PROJECT_TRIGGER_SKELETON_WIDTH");
-  assert(
-    hookAt > bridgeAt && hookAt < bridgeEnd,
-    "the only useSearchParams call must be inside ActiveProjectUrlBridge",
-  );
-
-  assert.match(
-    provider,
-    /<Suspense fallback=\{null\}>\s*<ActiveProjectUrlBridge/,
-    "the bridge must sit under an explicit Suspense boundary",
-  );
+  assert.doesNotMatch(code, /useSearchParams|location\.search/);
+  assert.match(code, /usePathname\(\)/);
 });
 
 /**
@@ -344,11 +329,10 @@ test("the unsaved-work signal is consumable by surfaces that know nothing about 
 /**
  * WP6: the Tasks sidebar is repointed onto the guarded transition — flag on,
  * a leaf click travels through the provider to `switchActiveProjectAction`;
- * flag off, the legacy `selectWorkspaceAction` + `router.refresh()` pair runs
- * exactly as it always has. Same discipline as every gate in this programme:
- * the off path is not merely equivalent, it is the same statements.
+ * flag off, `selectWorkspaceAction` remembers the choice and the new wedding's
+ * own address opens.
  */
-test("the Tasks sidebar switches through the provider flag-on and is unchanged flag-off", () => {
+test("the Tasks sidebar switches through the provider flag-on, and by address flag-off", () => {
   const sidebar = read("src/components/studio-bar/projects-sidebar.tsx");
   const chooseBody = sidebar.slice(
     sidebar.indexOf("function chooseWorkspace("),
@@ -364,11 +348,11 @@ test("the Tasks sidebar switches through the provider flag-on and is unchanged f
   );
   // The WP2 path names its destination from the enum — no return URLs.
   assert.match(chooseBody, /\{ surface: "tasks" \}/);
-  // The legacy pair survives byte-for-byte, inside the transition it always ran in.
+  // Flag off, the choice is remembered first and then its own address opens.
   assert.match(
     chooseBody,
-    /await selectWorkspaceAction\(id\);\s*\n\s*router\.refresh\(\);/,
-    "flag off keeps today's behaviour exactly",
+    /await selectWorkspaceAction\(id\);\s*\n\s*router\.push\(weddingUrl\(\{ id, name \}, PRODUCT_APP_PATHS\.tasks\)\);/,
+    "the page left behind names the old wedding, so a refresh would show that one again",
   );
 });
 
@@ -383,7 +367,7 @@ test("Add project selects the newly created Project through V3 before the legacy
   assert.match(addBody.slice(guardedAt, legacyAt), /return;/, "V3 never falls through to the legacy writer");
 });
 
-test("the /app shell mounts the provider only when the flag is on", () => {
+test("the signed-in shell mounts the provider only when the flag is on", () => {
   assert.match(layout, /if \(!isActiveProjectV3Enabled\(\)\) return children;/);
   assert.match(layout, /<ActiveProjectProvider enabled bootstrapProjectId=/);
   // The bootstrap must stay cheap: no membership query in the shared shell.
@@ -485,7 +469,7 @@ test("archived and ambiguous Projects never travel through the guarded switch", 
   const control = read(
     "src/components/studio-bar/active-project/active-project-control.tsx",
   );
-  assert.match(control, /router\.push\(archivedProjectUrl\(row\.id\)\)/);
+  assert.match(control, /router\.push\(archivedProjectUrl\(row\)\)/);
 });
 
 test("exactly one of the bar cell and the phone strip is mounted", () => {
@@ -508,45 +492,26 @@ test("exactly one of the bar cell and the phone strip is mounted", () => {
 });
 
 /**
- * D-022. The Tasks runtime's mount point is flag-selected in one module:
- * layouts render it flag-off (the byte-identical production tree), pages
- * render it flag-on (the tree where the board can follow `?workspaceId=`).
- * Same discipline as the provider mount above — the off path must not merely
- * behave the same, it must be the same elements.
+ * D-022. The Tasks runtime's mount point is flag-selected in one module: the
+ * segment's layout renders it flag-off, the page renders it flag-on. Exactly
+ * one of the two, and both on the wedding in the path (24 December 2026).
  */
 test("the Tasks runtime mounts from the layout flag-off and from the page flag-on", () => {
   const mount = read("src/components/app/tasks-runtime-mount.tsx");
-
-  // Layout half: flag-off it renders the shell with no parameter — exactly
-  // the element the nine layouts always produced — and flag-on it steps
-  // aside entirely.
-  const layoutHalf = mount.slice(
-    mount.indexOf("export function TasksRuntimeLayoutMount"),
-    mount.indexOf("export async function TasksRuntimePageMount"),
-  );
-  assert.match(layoutHalf, /if \(isActiveProjectV3Enabled\(\)\) return children;/);
-  assert.match(layoutHalf, /<TasksRuntimeShell>\{children\}<\/TasksRuntimeShell>/);
-  assert.doesNotMatch(
+  const pageAt = mount.indexOf("export function TasksRuntimePageMount");
+  const layoutHalf = mount.slice(mount.indexOf("export async function TasksRuntimeLayoutMount"), pageAt);
+  const gateAt = layoutHalf.indexOf("if (isActiveProjectV3Enabled()) return children;");
+  const findAt = layoutHalf.indexOf("await findWedding(");
+  assert(gateAt > 0 && gateAt < findAt, "flag-on, the layout half steps aside before it does any work");
+  assert.match(
     layoutHalf,
-    /requestedProjectId/,
-    "a layout cannot read searchParams, so its mount must never claim a Project",
+    /if \(!wedding\) return children;\s*\n\s*return <TasksRuntimeShell projectId=\{wedding\.workspaceId\}>/,
+    "a wedding the reader can't open mounts nothing; one they can is the one in the path",
   );
 
-  // Page half: flag-off it is inert — children returned before searchParams
-  // is even read, so the off path does no new work and consumes no new input.
-  const pageHalf = mount.slice(
-    mount.indexOf("export async function TasksRuntimePageMount"),
-  );
-  const gateAt = pageHalf.indexOf(
-    "if (!isActiveProjectV3Enabled()) return children;",
-  );
-  const awaitAt = pageHalf.indexOf("await searchParams");
-  assert.ok(gateAt > 0, "the page half must gate on the flag");
-  assert.ok(
-    awaitAt > gateAt,
-    "flag-off must return before searchParams is read; the requestedProjectId path only exists when the flag-on seam consumes it",
-  );
-  assert.match(pageHalf, /requestedProjectId=/);
+  const pageHalf = mount.slice(pageAt);
+  assert.match(pageHalf, /if \(!isActiveProjectV3Enabled\(\)\) return children;/, "flag-off the page half is inert");
+  assert.match(pageHalf, /<TasksRuntimeShell projectId=\{projectId\}>/, "the page hands over the wedding it proved");
 });
 
 /**

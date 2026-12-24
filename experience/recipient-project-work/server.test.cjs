@@ -56,116 +56,145 @@ test('My tasks renders demo member data without a database read', async () => {
   } finally { f.close(); }
 });
 
-test('actual task-focus page learns stored project before the mapped Task; Notes/Home links cannot become false not-found', async () => {
+const B = 'project-b-ojectb', FOREIGN = 'private-c-ojectc', NOBODY = 'nobody-and-no-one-zzzzzz';
+const html = element => renderToStaticMarkup(element);
+
+test('the link to one task reads it from the wedding in the address; foreign, moved, missing and removed are one answer', async () => {
   const f = await recipientFixture();
   try {
-    await f.client.execute("INSERT INTO tasks(id,workspace_id,title,lane,priority) VALUES ('from-notes','project-b','Persisted linked work','todo','p2')");
+    await f.client.execute("INSERT INTO tasks(id,workspace_id,title,lane,priority) VALUES ('linked','project-b','Persisted linked work','todo','p2'),('in-a','project-a','Work in A','todo','p2'),('in-c','project-c','Private C work','todo','p2')");
     const queries = f.load('src/server/db/queries'), detailReads = [];
     f.overrides.set('src/server/db/queries', { ...queries, getTaskDetail: async (...args) => {
       detailReads.push(args);return queries.getTaskDetail(...args);
     } });
-    const page = f.load('src/app/app/task/[id]/page').default;
-    const read = () => page({ params: Promise.resolve({ id: 'from-notes' }) });
-    const renderPage = element => renderToStaticMarkup(element.props.children);
-    await assert.rejects(read(), error => {
-      const url = new URL(error.href, 'https://fixture.invalid');
-      assert.equal(url.pathname, '/app/tasks');
-      assert.equal(url.searchParams.get('workspaceId'), 'project-b');
-      assert.equal(url.searchParams.get('task'), 'from-notes');
-      return true;
-    });
-    assert.deepEqual(detailReads, [['from-notes', 'project-b']]);
-    assert.equal(f.state.cookieWrites.length, 0);
+    const open = (wedding, taskId) => f.open('tasks/[taskId]', wedding, { taskId });
+    // A is the last wedding chosen. The address says B.
+    await assert.rejects(open(B, 'linked'), error => { assert.equal(error.href, `/${B}/tasks?task=linked`); return true; });
+    assert.deepEqual(detailReads, [['linked', 'project-b']]);
+    const missing = html(await open(B, 'absent'));
+    assert.match(missing, /Task not found/);
+    for (const elsewhere of ['in-a', 'in-c']) assert.equal(html(await open(B, elsewhere)), missing, elsewhere);
+
     f.state.actor = 'outsider';
-    const forbidden = renderPage(await read());
-    const missing = renderPage(await page({ params: Promise.resolve({ id: 'absent' }) }));
-    assert.equal(forbidden, missing);assert.doesNotMatch(forbidden, /Persisted linked work/);
-    assert.equal(detailReads.length, 1, 'no content query before exact-project authorization');
+    const reads = detailReads.length;
+    const refused = html(await open(B, 'linked'));
+    assert.match(refused, /Project unavailable/);assert.doesNotMatch(refused, /Persisted linked work|Project B/);
+    assert.equal(html(await open(NOBODY, 'linked')), refused);
+    assert.equal(detailReads.length, reads, 'no content query before the wedding is proved');
+
     f.state.actor = 'recipient';
-    await f.client.execute("UPDATE tasks SET archived_at=1 WHERE id='from-notes'");
-    assert.match(renderPage(await read()), /This task is archived/);
-    assert.equal(detailReads.length, 2);
+    await f.client.execute("UPDATE tasks SET archived_at=1 WHERE id='linked'");
+    assert.match(html(await open(B, 'linked')), /This task is archived/);
     await f.client.execute("DELETE FROM workspace_members WHERE workspace_id='project-b' AND user_id='recipient'");
-    assert.equal(renderPage(await read()), missing);
-    assert.equal(detailReads.length, 2, 'removal denies the next content query');
+    assert.equal(html(await open(B, 'linked')), refused);
     assert.equal(f.state.cookieWrites.length, 0);
   } finally { f.close(); }
 });
 
-test('actual Tasks and My work routes consume authorized B, reject foreign/removed/malformed targets, and never write on GET', async () => {
+test('Tasks and My tasks open the wedding in the address with the flag on or off, give one refusal, and never write on GET', async () => {
   const f = await recipientFixture();
   try {
-    const guard = f.load('src/components/app/tasks-project-arrival');
     const mount = f.load('src/components/app/tasks-runtime-mount');
-    for (const surface of ['tasks', 'my-tasks']) {
-      const page = f.load(`src/app/app/${surface}/page`).default;
-      f.state.v3 = true;
-      const element = await page({ searchParams: Promise.resolve({ workspaceId: 'project-b' }) });
+    for (const v3 of [true, false]) for (const surface of ['tasks', 'my-tasks']) {
+      f.state.v3 = v3;
+      const element = await f.open(surface, B);
       assert.equal(element.type, mount.TasksRuntimePageMount);
-      // Execute the actual page mount. Its shell must receive explicit B;
-      // it independently proves membership before getTasks (source contract).
-      const shell = await element.type(element.props);
-      assert.equal(shell.props.requestedProjectId, 'project-b');
-      assert.equal((await guard.resolveTasksArrival('project-b')).project.project.role, 'member');
-      if (surface === 'my-tasks') assert.equal([element.props.children].flat().find(child => child?.props && 'canSetUpProject' in child.props).props.canSetUpProject, false);
-      for (const requested of ['project-c', 'missing', ' bad ', ['project-b', 'project-a']]) {
-        const refused = await page({ searchParams: Promise.resolve({ workspaceId: requested }) });
-        const html = renderToStaticMarkup(refused);
-        assert.match(html, /Project unavailable/);
-        assert.doesNotMatch(html, /Private C|Project A|Project B|data-board/);
-      }
-      f.state.v3 = false;
-      const mismatch = await page({ searchParams: Promise.resolve({ workspaceId: 'project-b' }) });
-      assert.equal(mismatch.type, guard.TasksArrivalRefusal);
-      assert.match(renderToStaticMarkup(mismatch), /Open Project B/);
-      assert.equal(f.state.cookieWrites.length, 0);
+      assert.equal(element.props.projectId, 'project-b');
+      if (surface === 'my-tasks') assert.equal(element.props.children.props.canSetUpProject, false, 'a member is not the one who sets it up');
+      const refused = html(await f.open(surface, NOBODY));
+      assert.match(refused, /Project unavailable/);
+      // Real but not mine, mine by name with another's characters, and a full ID nobody has.
+      for (const other of [FOREIGN, 'project-b-ojectc', 'ws-nobody']) assert.equal(html(await f.open(surface, other)), refused, other);
+      await assert.rejects(f.open(surface, 'not-a-wedding'), /fixture not found/);
     }
+
+    // The board's data mounts once, on the same wedding: the layout's half with
+    // the flag off, the page's with it on.
+    const page = f.React.createElement('p', null, 'page');
+    const layout = wedding => mount.TasksRuntimeLayoutMount({ params: Promise.resolve({ wedding }), children: page });
+    f.state.v3 = false;
+    assert.equal((await layout(B)).props.projectId, 'project-b');
+    assert.equal(await layout(FOREIGN), page, 'a refusal has no other wedding around it');
+    assert.equal(mount.TasksRuntimePageMount({ projectId: 'project-b', children: page }), page);
+    f.state.v3 = true;
+    assert.equal(await layout(B), page);
+    assert.equal(mount.TasksRuntimePageMount({ projectId: 'project-b', children: page }).props.projectId, 'project-b');
+
     await f.client.execute("DELETE FROM workspace_members WHERE workspace_id='project-b' AND user_id='recipient'");
-    assert.equal((await guard.resolveTasksArrival('project-b')).kind, 'unavailable');
+    assert.match(html(await f.open('tasks', B)), /Project unavailable/);
     assert.equal(f.state.cookieWrites.length, 0);
   } finally { f.close(); }
 });
 
-test('explicit legacy recovery reauthorizes, writes both protected preferences, and preserves only typed task/My work destinations', async () => {
+test('a renamed wedding still opens at its old address; only a page load brings the address up to date', async () => {
   const f = await recipientFixture();
   try {
-    const { openTasksProjectAction: action } = f.load('src/server/actions/tasks-project-arrival');
-    const guard = f.load('src/components/app/tasks-project-arrival');
-    const form = (id = 'project-b', surface = 'tasks', task) => { const v = new FormData(); v.set('workspaceId', id); v.set('surface', surface); if (task) v.set('task', task); return v; };
-    f.state.v3 = false;
-    for (const surface of ['tasks', 'my-work']) {
-      f.cookies();
-      const task = 'stored/task?x=1&returnTo=https://evil.invalid';
-      await assert.rejects(action(null, form('project-b', surface, task)), e => {
-        const url = new URL(e.href, 'https://fixture.invalid');
-        assert.equal(url.origin, 'https://fixture.invalid');
-        assert.equal(url.pathname, surface === 'tasks' ? '/app/tasks' : '/app/my-tasks');
-        assert.equal(url.searchParams.get('workspaceId'), 'project-b');
-        assert.equal(url.searchParams.get('task'), surface === 'tasks' ? task : null);
-        assert.equal(e.redirectType, 'push'); return true;
-      });
-      assert.equal(f.state.cookieWrites.length, 2);
-      for (const write of f.state.cookieWrites) {
-        assert.equal(write.value, 'project-b'); assert.equal(write.options.httpOnly, true);
-        assert.equal(write.options.sameSite, 'lax'); assert.equal(write.options.path, '/');
-        assert.equal(write.options.maxAge, 2592000);
+    await f.client.execute("UPDATE workspaces SET name='Seán & Róisín' WHERE id='project-b'");
+    const query = { task: 't-1', view: ['a', 'b'] };
+    await assert.rejects(f.open('tasks', B, {}, query), error => {
+      assert.equal(error.href, '/sean-and-roisin-ojectb/tasks?task=t-1&view=a&view=b');assert.equal(error.permanent, false);return true;
+    });
+    // A refresh after an action would lose a half-typed form if it moved.
+    f.state.headers = { accept: 'text/x-component' };
+    assert.equal((await f.open('tasks', B)).props.projectId, 'project-b');
+  } finally { f.close(); }
+});
+
+test('old addresses go in one step to the wedding they meant, and say nothing about one the reader is not in', async () => {
+  const f = await recipientFixture();
+  try {
+    await f.client.executeMultiple(`
+      INSERT INTO workspaces(id,slug,name,owner_user_id,active_domain) VALUES
+        ('ws-aaaaaaa1a1a1','wa','Aoife & Conor','recipient','wedding'),('ws-bbbbbbb2b2b2','wb','Seán & Róisín','creator','wedding'),('ws-ccccccc3c3c3','wc','Niamh & Eoin','outsider','wedding');
+      INSERT INTO workspace_members(workspace_id,user_id,role) VALUES ('ws-aaaaaaa1a1a1','recipient','owner'),('ws-bbbbbbb2b2b2','recipient','member'),('ws-ccccccc3c3c3','outsider','owner');
+      INSERT INTO tasks(id,workspace_id,title,lane,priority,archived_at) VALUES
+        ('t-b','ws-bbbbbbb2b2b2','B work','todo','p2',NULL),('t-b-old','ws-bbbbbbb2b2b2','B old work','todo','p2',1),('t-c','ws-ccccccc3c3c3','Private work','todo','p2',NULL);
+    `);
+    f.overrides.set('src/server/app-access', { requireAppAccessTasks: async () => {} });
+    f.overrides.set('src/modules/timeline', { findStoredTimeline: async slug => slug === 'our-day' ? { weddingId: 'ws-bbbbbbb2b2b2' } : null });
+    const page = f.load('src/app/app/[[...path]]/page').default;
+    const forward = async address => {
+      const url = new URL(address, 'https://fixture.invalid'), query = Object.fromEntries(url.searchParams);
+      const path = url.pathname.replace(/^\/app(?=\/|$)/, '').split('/').filter(Boolean);
+      try { await page({ params: Promise.resolve(path.length ? { path } : {}), searchParams: Promise.resolve(query) }); } catch (error) {
+        if (error.href) return [error.href, error.permanent];
+        if (error.message === 'fixture not found') return null;
+        throw error;
       }
-      assert.equal((await guard.resolveTasksArrival('project-b')).kind, 'ready');
+      throw Error('the forwarder draws nothing');
+    };
+    f.cookies('ws-aaaaaaa1a1a1');
+    for (const v3 of [true, false]) {
+      f.state.v3 = v3;
+      for (const [address, target, forGood] of [
+        ['/app', '/aoife-and-conor-a1a1a1', false],
+        ['/app/tasks', '/aoife-and-conor-a1a1a1/tasks', false],
+        ['/guests', '/aoife-and-conor-a1a1a1/guests', false],
+        ['/app/tasks?workspaceId=ws-bbbbbbb2b2b2&task=t-1', '/sean-and-roisin-b2b2b2/tasks?task=t-1', true],
+        ['/app/wedding/money?workspaceId=ws-bbbbbbb2b2b2', '/sean-and-roisin-b2b2b2/money', true],
+        ['/app/projects/ws-bbbbbbb2b2b2/summary', '/sean-and-roisin-b2b2b2/summary', true],
+        ['/app/timeline/our-day', '/sean-and-roisin-b2b2b2/timeline/our-day', true],
+        // A task says which wedding by itself, whatever else the link says.
+        ['/app/task/t-b', '/sean-and-roisin-b2b2b2/tasks?task=t-b', true],
+        ['/app/task/t-b?workspaceId=ws-aaaaaaa1a1a1', '/sean-and-roisin-b2b2b2/tasks?task=t-b', true],
+        ['/app/task/t-b-old', '/sean-and-roisin-b2b2b2/tasks/t-b-old', true],
+        ['/app/tasks?task=t-b', '/sean-and-roisin-b2b2b2/tasks?task=t-b', true],
+        // Someone else's and nobody's: the same step, keeping only what was typed.
+        ['/app/task/t-c', '/aoife-and-conor-a1a1a1/tasks/t-c', false],
+        ['/app/task/t-none', '/aoife-and-conor-a1a1a1/tasks/t-none', false],
+        ['/app/wedding?workspaceId=ws-ccccccc3c3c3', '/ws-ccccccc3c3c3/guests', true],
+        ['/app/wedding?workspaceId=ws-ddddddd4d4d4', '/ws-ddddddd4d4d4/guests', true],
+      ]) assert.deepEqual(await forward(address), [target, forGood], address);
+      assert.equal(await forward('/app/no-such-page'), null);
+      // Each lands on a page, not on another forward.
+      assert.equal((await f.open('tasks', 'sean-and-roisin-b2b2b2')).props.projectId, 'ws-bbbbbbb2b2b2');
+      const refused = html(await f.open('tasks', 'ws-ddddddd4d4d4'));
+      assert.match(refused, /Project unavailable/);
+      assert.equal(html(await f.open('tasks', 'ws-ccccccc3c3c3')), refused);
     }
-    f.cookies();
-    for (const input of [form('project-c'), form('missing'), form(' bad '), form('project-b', '//evil.invalid')]) {
-      assert.ok((await action(null, input)).error); assert.equal(f.state.cookieWrites.length, 0);
-    }
-    const duplicated = form(); duplicated.append('workspaceId', 'project-a');
-    assert.ok((await action(null, duplicated)).error);
-    // Authority may be lost after displaying the card, before the POST.
-    await f.client.execute("DELETE FROM workspace_members WHERE workspace_id='project-b' AND user_id='recipient'");
-    assert.ok((await action(null, form())).error); assert.equal(f.state.cookieWrites.length, 0);
-    f.state.actor = 'creator';
-    await f.client.execute("UPDATE workspaces SET archived_at=1 WHERE id='project-b'");
-    assert.ok((await action(null, form())).error); assert.equal(f.state.cookieWrites.length, 0);
-    f.state.demo = true; const calls = f.state.authCalls;
-    assert.ok((await action(null, form())).error); assert.equal(f.state.authCalls, calls);
+    // Nothing of their own to open: setup, not an error.
+    await f.client.execute("DELETE FROM workspace_members WHERE user_id='recipient'");
+    assert.deepEqual(await forward('/app/tasks'), ['/welcome', false]);
     assert.equal(f.state.cookieWrites.length, 0);
   } finally { f.close(); }
 });
@@ -192,7 +221,7 @@ test('real persisted assignments survive reload and render all open dates; perso
     await f.reload(); assert.equal(render(false), html);
     f.state.actor = 'creator';
     html = render(true);
-    assert.match(html, /No tasks assigned to you yet/); assert.match(html, /\/app\/tasks\?workspaceId=project-b/);
+    assert.match(html, /No tasks assigned to you yet/); assert.ok(html.includes(`href="/${B}/tasks"`), 'the way to the board names this wedding');
     assert.doesNotMatch(html, /starter pack|Add your first task/);
     f.state.tasks = [];
     assert.match(render(true), /Add your first task/);

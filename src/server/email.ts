@@ -1,7 +1,8 @@
 import "server-only";
 import { Resend } from "resend";
 import type { DailyDigest } from "@/server/db/daily-digest";
-import { APP_DOMAIN, APP_ORIGIN, CONTACT_EMAIL } from "@/lib/product-urls";
+import { APP_DOMAIN, APP_ORIGIN, CONTACT_EMAIL, HOME_APP_URL, SETTINGS_APP_PATH } from "@/lib/product-urls";
+import { weddingUrl } from "@/lib/projects/wedding-address";
 import { opLog, redactEmail } from "@/server/operational-log";
 
 const KEY = process.env.RESEND_API_KEY;
@@ -78,12 +79,12 @@ export async function sendEmail(
  *  through the cycle 17 / cycle 25 invite flow. The recipient clicks
  *  the link to accept and join the workspace. */
 export function inviteEmailHtml(input: {
-  workspaceName: string;
-  inviterName: string;
+  /** Who added the reader, and to what (`invitationLine`). */
+  line: string;
   acceptUrl: string;
   expiresLabel: string;
 }): string {
-  const { workspaceName, inviterName, acceptUrl, expiresLabel } = input;
+  const { line, acceptUrl, expiresLabel } = input;
   return `
 <!doctype html>
 <html><head><meta charset="utf-8"><title>Invite · Signal Studio</title></head>
@@ -93,7 +94,7 @@ export function inviteEmailHtml(input: {
       <table width="520" cellpadding="0" cellspacing="0" style="background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;padding:32px;">
         <tr><td>
           <div style="font-size:14px;letter-spacing:-0.025em;font-weight:600;">signal studio<span style="display:inline-block;margin-left:6px;width:8px;height:8px;border-radius:50%;background:#4f46e5;"></span></div>
-          <h1 style="font-size:22px;font-weight:600;letter-spacing:-0.02em;line-height:1.2;margin:24px 0 8px;color:#14151a;">${escapeHtml(inviterName)} added you to ${escapeHtml(workspaceName)}.</h1>
+          <h1 style="font-size:22px;font-weight:600;letter-spacing:-0.02em;line-height:1.2;margin:24px 0 8px;color:#14151a;">${escapeHtml(line)}.</h1>
           <p style="font-size:15px;line-height:1.55;color:#475569;margin:0 0 24px;">
             Tasks, dates and files in one place, with a daily digest. No card, no trial.
           </p>
@@ -150,8 +151,8 @@ export function digestEmailHtml(digest: DailyDigest, recipientName: string): str
     <hr style="margin:28px 0;border:0;border-top:1px solid #e5e7eb">
     <p style="margin:0;font-size:11.5px;color:#94a3b8;line-height:1.55">
       Signal Studio. This is the only scheduled email we send.
-      <a href="${APP_ORIGIN}/app/home" style="color:#4f46e5;text-decoration:none">Open Signal Studio</a> ·
-      <a href="${APP_ORIGIN}/app/settings" style="color:#94a3b8;text-decoration:none">Notification settings</a>
+      <a href="${HOME_APP_URL}" style="color:#4f46e5;text-decoration:none">Open Signal Studio</a> ·
+      <a href="${APP_ORIGIN}${weddingUrl(null, SETTINGS_APP_PATH)}" style="color:#94a3b8;text-decoration:none">Notification settings</a>
     </p>
   </div>
 </body></html>`;

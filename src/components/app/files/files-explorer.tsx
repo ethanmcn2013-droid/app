@@ -17,6 +17,8 @@ import {
   type FileScope,
   type ProjectFile,
 } from "@/lib/projects/project-files";
+import { taskFocusPath } from "@/lib/product-urls";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
 import { FileGlyph, FilesIcon, Marked } from "./files-parts";
 import { FilePreview } from "./files-preview";
 import styles from "./files.module.css";
@@ -437,6 +439,7 @@ type ItemProps = {
 };
 
 function FileRow({ file, terms, index, current, onChoose }: ItemProps) {
+  const to = useWeddingUrl();
   const who = addedByLabel(file);
   return (
     <li className={styles.row} data-current={current ? "" : undefined} style={{ "--i": Math.min(index, 10) } as CSSProperties}>
@@ -463,7 +466,7 @@ function FileRow({ file, terms, index, current, onChoose }: ItemProps) {
           </span>
         </span>
       </button>
-      <Link href={`/app/task/${encodeURIComponent(file.taskId)}`} className={styles.rowTask} title={file.taskTitle}>
+      <Link href={to(taskFocusPath(file.taskId))} className={styles.rowTask} title={file.taskTitle}>
         <FilesIcon name="task" size={13} />
         <span><Marked text={file.taskTitle} terms={terms} /></span>
       </Link>
@@ -484,6 +487,7 @@ function FileRow({ file, terms, index, current, onChoose }: ItemProps) {
 }
 
 function FileTile({ file, terms, index, current, onChoose }: ItemProps) {
+  const to = useWeddingUrl();
   return (
     <li className={styles.tile} data-current={current ? "" : undefined} style={{ "--i": Math.min(index, 10) } as CSSProperties}>
       <button
@@ -501,7 +505,7 @@ function FileTile({ file, terms, index, current, onChoose }: ItemProps) {
           <span className={styles.tileMeta}>{metaParts(file).slice(1).join(" · ")}</span>
         </span>
       </button>
-      <Link href={`/app/task/${encodeURIComponent(file.taskId)}`} className={styles.tileTask} title={file.taskTitle}>
+      <Link href={to(taskFocusPath(file.taskId))} className={styles.tileTask} title={file.taskTitle}>
         <FilesIcon name="task" size={13} />
         <span><Marked text={file.taskTitle} terms={terms} /></span>
       </Link>

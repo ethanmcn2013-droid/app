@@ -27,7 +27,7 @@ const clientEntry = transpileModule(
   { compilerOptions: { module: ModuleKind.CommonJS, target: ScriptTarget.ES2020 } },
 ).outputText;
 
-function runClientEntry({ dsn, address = "/app/settings", referrer = "", failImport = false }: {
+function runClientEntry({ dsn, address = "/settings/plan", referrer = "", failImport = false }: {
   dsn?: string;
   address?: string;
   referrer?: string;
@@ -161,6 +161,30 @@ test("a failed query is reported without the values it was given", () => {
     redactSensitiveText(message),
     'Failed query: select "id" from "invoices" where "number" = ? and "name" = ?\nparams: [redacted]',
   );
+});
+
+/** The couple's names are in the address of every page on their wedding. */
+test("neither an error nor a timing carries the names in a wedding's address", async () => {
+  const { initialized } = runClientEntry({ dsn: "synthetic", address: "/aoife-and-conor-3f2b8c/tasks" });
+  assert.equal(initialized.length, 1, "a wedding's pages still report their faults");
+  const options = initialized[0] as { beforeSend: BeforeSend; beforeSendTransaction: BeforeSend };
+  const address = "https://app.example.test/aoife-and-conor-3f2b8c/timeline/aoife-conor-june";
+  const event = {
+    message: `Failed to fetch ${address}`,
+    transaction: "/aoife-and-conor-3f2b8c/timeline/aoife-conor-june",
+    request: { url: address, headers: { Referer: address, "next-router-state-tree": encodeURIComponent(JSON.stringify(["", { children: ["wedding", "aoife-and-conor-3f2b8c", "d"] }])) } },
+    breadcrumbs: [
+      { category: "navigation", data: { from: "/sign-in?redirect_url=%2Faoife-and-conor-3f2b8c", to: "/aoife-and-conor-3f2b8c?_rsc=1" } },
+      { category: "ui.click", message: 'aside > button.name[aria-label="Aoife & Conor, switch project"]' },
+    ],
+    spans: [{ description: "GET /aoife-and-conor-3f2b8c/guests", data: { url: "/aoife-and-conor-3f2b8c/guests" } }],
+  } as unknown as ErrorEvent;
+  for (const send of [options.beforeSend, options.beforeSendTransaction]) {
+    const sent = await send(event, {} as EventHint);
+    assert.doesNotMatch(JSON.stringify(sent), /aoife|conor|3f2b8c/i);
+    assert.equal(sent?.transaction, "/[wedding]/timeline/[id]");
+    assert.equal(sent?.breadcrumbs?.[1]?.message, "aside > button.name[aria-label]");
+  }
 });
 
 test("a traced request keeps its timings and loses a secret in its address", () => {

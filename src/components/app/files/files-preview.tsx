@@ -10,6 +10,8 @@ import {
   sourceLabel,
   type ProjectFile,
 } from "@/lib/projects/project-files";
+import { taskFocusPath } from "@/lib/product-urls";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
 import { FileGlyph, FilesIcon } from "./files-parts";
 import styles from "./files.module.css";
 
@@ -58,6 +60,7 @@ export function FilePreview({
   whereLabel?: (file: ProjectFile) => string;
 }) {
   const sheet = mode === "sheet";
+  const to = useWeddingUrl();
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const [copied, setCopied] = useState(false);
@@ -199,7 +202,7 @@ export function FilePreview({
           <div>
             <dt>Task</dt>
             <dd>
-              <Link href={`/app/task/${encodeURIComponent(file.taskId)}`} className={styles.taskLink}>
+              <Link href={to(taskFocusPath(file.taskId))} className={styles.taskLink}>
                 <FilesIcon name="task" size={13} />
                 <span>{file.taskTitle}</span>
               </Link>

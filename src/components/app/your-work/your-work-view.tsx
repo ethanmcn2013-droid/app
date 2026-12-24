@@ -17,6 +17,8 @@ import {
   type WorkspaceDuplicationChoices,
 } from "@/server/actions/planning";
 import { selectWorkspaceAction } from "@/server/actions/cross-workspace";
+import { PRODUCT_APP_PATHS } from "@/lib/product-urls";
+import { weddingUrl } from "@/lib/projects/wedding-address";
 import {
   CONTEXT_TERMINOLOGY,
   DEFAULT_WORKSPACE_CONTEXT,
@@ -429,7 +431,7 @@ function WorkspaceRow({
           onClick={() =>
             mutate(async () => {
               await selectWorkspaceAction(workspace.id);
-              router.push("/app/tasks");
+              router.push(weddingUrl({ id: workspace.id, name: workspace.name }, PRODUCT_APP_PATHS.tasks));
             }, `${contextLabel} selected.`)
           }
           className="min-w-0 flex-1 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-brand/30 disabled:cursor-default"

@@ -17,6 +17,7 @@
 
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { db } from "@/server/db";
 import { readSponsoredWeddingDate } from "@/server/db/sponsored-wedding-date";
 import type { SponsoredWeddingDate } from "@/lib/sponsored-wedding-date";
@@ -65,6 +66,7 @@ import { dayOrdinalIn, ordinalToIsoDate } from "@/lib/projects/project-console";
 import { getUserPreferences } from "@/server/db/preferences";
 import { validTimeZone } from "@/server/projects/project-console-facts";
 import { withTimelineDates } from "@/server/projects/project-dates";
+import { NAMING_COLUMNS, shownProjectName } from "@/server/projects/wedding-name";
 import {
   DEMO_USER_ID,
   DEMO_WORKSPACE_ID,
@@ -306,13 +308,16 @@ export async function getProjectOverviewData(projectId?: string): Promise<Projec
   // Workspace row + planning period in one read.
   const [wsRow] = await db
     .select({
+      id: workspaces.id,
       slug: workspaces.slug,
       name: workspaces.name,
       ownerUserId: workspaces.ownerUserId,
       planningPeriodId: workspaces.planningPeriodId,
       createdAt: workspaces.createdAt,
+      ...NAMING_COLUMNS,
     })
     .from(workspaces)
+    .leftJoin(users, eq(users.id, workspaces.ownerUserId))
     .where(eq(workspaces.id, ws));
 
   // Members: join workspace_members with users for name/email/initials.
@@ -454,7 +459,7 @@ export async function getProjectOverviewData(projectId?: string): Promise<Projec
   // sidebar shows. A stale board-name override only stands in when the
   // workspace has no name (live QA K2).
   const boardName = await getBoardName(ws);
-  const displayName = projectDisplayName({ workspaceName: wsRow?.name, boardName }) ?? "Project";
+  const displayName = projectDisplayName({ workspaceName: wsRow && shownProjectName(wsRow), boardName }) ?? "Project";
 
   const members: ProjectMember[] = memberRows.map((m) => ({
     userId: m.userId,
@@ -535,8 +540,7 @@ export async function setProjectStatusAction(
       value = excluded.value,
       updated_at = excluded.updated_at
   `);
-  revalidatePath("/app", "layout");
-  revalidatePath("/app/project");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true };
 }
 
@@ -569,7 +573,6 @@ export async function setProjectTargetDateAction(
       value = excluded.value,
       updated_at = excluded.updated_at
   `);
-  revalidatePath("/app", "layout");
-  revalidatePath("/app/project");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true };
 }

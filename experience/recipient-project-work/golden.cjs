@@ -68,9 +68,11 @@ async function runGoldenStory() {
     };
     const actions=f.load('src/server/actions/tasks');
     const settings=f.load('src/server/actions/settings');
-    const taskFocus=f.load('src/app/app/task/[id]/page').default;
-    const myWork=f.load('src/app/app/my-tasks/page').default;
+    const oldAddress=f.load('src/app/app/[[...path]]/page').default;
     const urlsModule=f.load('src/lib/product-urls');
+    const {weddingUrl}=f.load('src/lib/projects/wedding-address');
+    const B='project-b-ojectb',opened=`/${B}/tasks?task=golden-arrival-time`;
+    const goes=target=>error=>{assert.equal(error.href,target);return true};
     f.state.actor='creator';f.cookies('project-b');
     const privateBody='Private planning: budget EUR 12345 and private@example.test.\nConfirm the ceremony arrival time.';
     const approved='Confirm the ceremony arrival time';
@@ -82,14 +84,13 @@ async function runGoldenStory() {
     assert.equal(task.title,approved);assert.equal(task.workspace_id,'project-b');
     assert.equal((await sql('SELECT count(*) n FROM tasks'))[0].n,1);
     check('creator authors one persisted Tasks row in Project B',{taskId});
-    const noteLink=urlsModule.taskFocusPath(taskId);
-    assert.equal(noteLink,`/app/task/${encodeURIComponent(taskId)}`);
+    const taskLink=weddingUrl({id:'project-b',name:'Project B'},urlsModule.taskLinkPath(taskId));
+    assert.equal(taskLink,`/${B}/tasks/${taskId}`);
     f.cookies('project-a');
-    let canonical;
-    await assert.rejects(taskFocus({params:Promise.resolve({id:taskId})}),error=>{canonical=error.href;return Boolean(canonical)});
-    const target=new URL(canonical,'https://fixture.invalid');
-    assert.equal(target.searchParams.get('workspaceId'),'project-b');assert.equal(target.searchParams.get('task'),taskId);
-    check('actual task-focus link resolves the stored B task despite A preference',{noteLink,canonical});
+    await assert.rejects(f.open('tasks/[taskId]',B,{taskId}),goes(opened));
+    // The same link, as it was written before the wedding was in the path.
+    await assert.rejects(oldAddress({params:Promise.resolve({path:['task',taskId]}),searchParams:Promise.resolve({})}),error=>error.permanent&&goes(opened)(error));
+    check('the task’s link, new and old, opens the stored B task despite A preference',{taskLink,opened});
 
     // Deliberate creator task authorship and invite. The membership being
     // claimed next does not exist before the actual acceptance transaction.
@@ -106,7 +107,7 @@ async function runGoldenStory() {
     assert.equal((await sql('SELECT count(*) n FROM tasks'))[0].n,2);
     f.state.actor='recipient';f.cookies('project-a');
     const accepted=await settings.acceptInviteAction(pending.token);
-    assert.equal(accepted.redirectTo,'/app/my-tasks?workspaceId=project-b');
+    assert.equal(accepted.redirectTo,`/${B}/my-tasks`);
     assert.equal((await sql("SELECT role FROM workspace_members WHERE workspace_id='project-b' AND user_id='recipient'"))[0].role,'member');
     assert.equal(f.state.cookies.get('signal_active_project'),'project-b');assert.equal(f.state.cookies.get('tasks_active_ws'),'project-b');
     assert.equal((await sql("SELECT count(*) n FROM workspace_events WHERE kind='inviteAccepted'"))[0].n,1);
@@ -114,7 +115,7 @@ async function runGoldenStory() {
     check('actual invitation and acceptance commit one member/audit and canonical My work B, replacing both A preferences',{redirect:accepted.redirectTo,provider:'local email transport capture only'});
 
     f.cookies('project-a'); // Another tab changes the preference after acceptance.
-    const page=await myWork({searchParams:Promise.resolve({workspaceId:'project-b'})});
+    const page=await f.open('my-tasks',B);
     // v3: the page renders MyWeekApp alone (it owns its header), so find it by prop.
     const myWorkElement=[].concat(page.props.children).find(child=>child?.props&&'canSetUpProject' in child.props);
     assert.equal(myWorkElement.props.canSetUpProject,false);
@@ -131,7 +132,7 @@ async function runGoldenStory() {
     assert.equal(completionActivity.length,activityCount+1);
     assert.equal(completionActivity.at(-1).user_id,'recipient');
     assert.deepEqual(JSON.parse(completionActivity.at(-1).payload),{kind:'toggleComplete',to:'done'});
-    const reloadedPage=await myWork({searchParams:Promise.resolve({workspaceId:'project-b'})});
+    const reloadedPage=await f.open('my-tasks',B);
     const doneHtml=renderToStaticMarkup([].concat(reloadedPage.props.children).find(child=>child?.props&&'canSetUpProject' in child.props));
     assert.match(doneHtml,/Done this week/);assert.ok(doneHtml.includes(approved));
     check('recipient actual My work shows undated assignment → real completion/action activity → fresh SQL and page reload retains done',{taskId,lane:after.lane});
@@ -212,23 +213,21 @@ async function runGoldenStory() {
     // Home (20 October 2026) reads figures, never task titles, from every
     // Project the reader can open. The Full Briefing it replaced is retired.
     const home=f.load('src/server/home/home-bento-read');
-    const bento=await home.loadHomeBento();
+    const bento=await home.loadHomeBento(Promise.resolve(null));
     fs.writeFileSync(path.join(output,'home.json'),JSON.stringify(bento,null,2));
     assert.ok(bento,'Home reads for a recipient of an authorized project');
     assert.equal(bento.hasProjects,true,JSON.stringify(bento));
     for(const title of ['Changed private working title','Ceremony arrival, confirmed'])assert.equal(JSON.stringify(bento).includes(title),false,'Home shows figures, never task titles');
     f.cookies('project-a');
-    await assert.rejects(taskFocus({params:Promise.resolve({id:taskId})}),e=>{
-      const url=new URL(e.href,'https://fixture.invalid');return url.searchParams.get('task')===taskId&&url.searchParams.get('workspaceId')==='project-b';
-    });
+    await assert.rejects(f.open('tasks/[taskId]',B,{taskId}),goes(opened));
     check('Home reads the authorized project for the recipient, and the task link still reopens B with stale A');
     await f.client.execute("DELETE FROM workspace_members WHERE workspace_id='project-b' AND user_id='recipient'");
     const before=JSON.stringify(await sql('SELECT title,lane FROM tasks WHERE id=?',[taskId]));
     await actions.updateTaskAction(taskId,{title:'Must not persist'});
     assert.equal(JSON.stringify(await sql('SELECT title,lane FROM tasks WHERE id=?',[taskId])),before);
-    const unavailable=await myWork({searchParams:Promise.resolve({workspaceId:'project-b'})});
+    const unavailable=await f.open('my-tasks',B);
     assert.match(renderToStaticMarkup(unavailable),/Project unavailable/);
-    const homeAfter=await home.loadHomeBento();
+    const homeAfter=await home.loadHomeBento(Promise.resolve(null));
     assert.ok(homeAfter===null||!homeAfter.launches.some(l=>l.id==='project-b'),'Home no longer counts a project the recipient left');
     assert.equal((await sql('SELECT count(*) n FROM sponsored_use_intents'))[0].n,0);
     assert.equal((await sql('SELECT count(*) n FROM entitlements'))[0].n,0);

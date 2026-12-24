@@ -9,10 +9,9 @@
   background: var(--v3-canvas);
 }
 
-/* The horizontal column comes from the same Tailwind classes AppPageHeader
-   uses (mx-auto w-full max-w-[1180px] px-4 md:px-8), so this title starts on
-   the same edge as My tasks and Settings. Only the vertical rhythm
-   lives here. */
+/* The horizontal column is set on the element (32px a side, 16px on a phone),
+   so this title starts on the same edge as Home's tabs above it and the other
+   three pages under them. Only the vertical rhythm lives here. */
 .inner {
   padding-top: 28px;
   padding-bottom: 64px;

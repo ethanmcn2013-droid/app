@@ -3,32 +3,15 @@
 /**
  * Shared Active Project provider — plan §3.4 and §3.5.
  *
- * ── Why this shape, and not the obvious one ────────────────────────────────
- *
- * A Next.js layout persists across navigation and, by design, never receives
- * updated search parameters: it is not re-rendered on a client-side transition,
- * so a `searchParams` prop on it would go stale silently (Next.js
- * `useSearchParams` reference, "Layouts").  The provider therefore cannot learn
- * the Active Project from the layout's props.
- *
- * The tempting fix — calling the search-params hook in the provider itself —
- * is the trap. That hook client-side-renders the whole Client Component tree
- * up to the nearest Suspense boundary; called from a provider that wraps the
- * entire `/app` shell, that is a full-route client-render bailout of every
- * signed-in surface.
- *
- * So the hook is quarantined in `ActiveProjectUrlBridge`: a component that
- * renders nothing, sits under its own explicit `<Suspense>`, and exists only
- * to publish the live route into provider state. The bailout it can cause is
- * bounded to a component with no output.
- *
  * ── What may be painted, and when ──────────────────────────────────────────
  *
- * Authority is the server's. The provider holds three things and no more:
+ * A layout persists across navigation, so the provider can't learn the Active
+ * Project from the layout's props. It reads the address, and each page tells it
+ * what the server proved. Authority is the server's. The provider holds three
+ * things and no more:
  *
- *   - the live route (from the bridge) — a *neutral pending hint* only. Raw
- *     client `workspaceId` never supplies a Project name, capability or data
- *     scope;
+ *   - the live route (from the address) — a *neutral pending hint* only. The
+ *     wedding in it never supplies a Project name, capability or data scope;
  *   - the committed snapshot (from `ActiveProjectRouteSync`) — the only source
  *     that may be painted, because it is the Project the server verified for
  *     this exact route;
@@ -50,10 +33,7 @@
  */
 
 import {
-  Suspense,
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useReducer,
@@ -61,10 +41,10 @@ import {
   useState,
   useTransition,
 } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import type { ProjectId, ProjectSummary } from "@/lib/projects/project-ref";
 import { parseProjectId } from "@/lib/projects/project-ref";
-import { buildProjectUrl, PROJECT_URL_PARAM, type ProjectDestination } from "@/lib/projects/project-url";
+import { buildProjectUrl, type ProjectDestination } from "@/lib/projects/project-url";
 import { isExpectedProjectSwitchRedirect } from "@/lib/projects/project-switch-redirect";
 import {
   chromeFor,
@@ -73,8 +53,6 @@ import {
   routeKey,
   selectionVerified,
   type ActiveProjectPending,
-  type ChromeProjection,
-  type LiveTransition,
   type RouteSnapshot,
 } from "@/lib/projects/route-snapshot";
 import {
@@ -83,82 +61,20 @@ import {
   type SelectProjectRefusal,
   type SelectProjectResult,
 } from "@/lib/projects/unsaved-work";
+import { ActiveProjectContext, type ActiveProjectContextValue } from "@/components/app/active-project-context";
 import { UnsavedWorkProvider } from "@/components/app/unsaved-work-context";
 import { switchActiveProjectAction } from "@/server/actions/active-project";
 import { attemptProjectSwitch } from "@/lib/projects/project-switch-attempt";
 import { ClerkSessionRefresher } from "@/components/app/clerk-session-refresher";
 
+export { useActiveProject, type ActiveProjectContextValue } from "@/components/app/active-project-context";
 export type { ActiveProjectPending };
 export type { SelectProjectRefusal, SelectProjectResult };
 
-export type ActiveProjectContextValue = Readonly<{
-  /** False when `SIGNAL_ACTIVE_PROJECT_V3_ENABLED` is off. */
-  enabled: boolean;
-  live: LiveTransition;
-  /** What the chrome is allowed to paint right now. */
-  chrome: ChromeProjection;
-  pending: ActiveProjectPending | null;
-  /** Set after a failed switch: `Couldn't open B. You're still in A.` */
-  lastError: string | null;
-  /**
-   * The last held switch (WP6): the unsaved-work signal objected, nothing
-   * started. Held in shared state because the surface that tripped it is not
-   * necessarily the one designed to render it — the Active Project chrome is
-   * (D-025). The claims inside carry the copy; the resolution semantics
-   * (save / retry / discard) stay with the surface that owns the work.
-   */
-  refusal: SelectProjectRefusal | null;
-  /** "Stay": take the refusal off screen. The claims themselves are untouched. */
-  dismissRefusal: () => void;
-  /** Publish a server-verified snapshot. The reducer decides whether it commits. */
-  publishSnapshot: (snapshot: RouteSnapshot) => void;
-  publishUnavailableSnapshot: (key: string, epoch: number) => void;
-  /**
-   * Synchronous selection guard. `started` means the guarded transition is
-   * running and will redirect on success; a refusal means nothing started —
-   * `switch-pending` when a switch is already in flight (see the note on
-   * `pendingRef` below), `unsaved-work` when a registered claim held it.
-   */
-  selectProject: (
-    project: Pick<ProjectSummary, "id" | "name">,
-    destination: ProjectDestination,
-  ) => SelectProjectResult;
-}>;
-
-const ActiveProjectContext = createContext<ActiveProjectContextValue | null>(null);
-
-export function useActiveProject(): ActiveProjectContextValue | null {
-  return useContext(ActiveProjectContext);
-}
-
 /**
- * The quarantined hook. Renders nothing; publishes the live route.
- *
- * The Suspense fallback around it is deliberately `null`: this component
- * paints no pixels, so a fallback with geometry would introduce the very
- * layout shift a "stable chrome fallback" is meant to prevent. Stability comes
- * from the other end — while no verified snapshot matches the live route,
- * `chrome` reports `skeleton` and the Project trigger renders at a fixed width
- * (`ACTIVE_PROJECT_TRIGGER_SKELETON_WIDTH`). The chrome never collapses, and
- * it never guesses.
+ * Fixed width so the Project trigger holds its place while unverified: until a
+ * snapshot matches the live route, `chrome` is `skeleton`. It never guesses.
  */
-function ActiveProjectUrlBridge({
-  onRoute,
-}: {
-  onRoute: (pathname: string, workspaceId: ProjectId | null) => void;
-}) {
-  const pathname = usePathname() ?? "";
-  const searchParams = useSearchParams();
-  const workspaceId = parseProjectId(searchParams?.get(PROJECT_URL_PARAM));
-
-  useEffect(() => {
-    onRoute(pathname, workspaceId);
-  }, [onRoute, pathname, workspaceId]);
-
-  return null;
-}
-
-/** Fixed width so the Project trigger holds its place while unverified. */
 export const ACTIVE_PROJECT_TRIGGER_SKELETON_WIDTH = 168;
 
 export function ActiveProjectProvider({
@@ -169,14 +85,14 @@ export function ActiveProjectProvider({
 }: {
   enabled: boolean;
   /**
-   * True when this tree sits under a ClerkProvider (every non-demo `/app`
-   * document). Must mirror the layout's own condition exactly: Clerk's hooks
+   * True when this tree sits under a ClerkProvider (every non-demo
+   * signed-in page). Must mirror the layout's own condition exactly: Clerk's hooks
    * throw outside their provider.
    */
   clerkSession?: boolean;
   /**
    * Shape-validated cookie value from the server. Cheap by contract: the
-   * `/app` shell must not run a membership query to render chrome. Because the
+   * shell must not run a membership query to render chrome. Because the
    * projection never paints it, an unauthorized or stale value is inert.
    */
   bootstrapProjectId: string | null;
@@ -259,12 +175,10 @@ export function ActiveProjectProvider({
     if (pendingRef.current?.timeout) clearTimeout(pendingRef.current.timeout);
   }, []);
 
-  const onRoute = useCallback(
-    (pathname: string, workspaceId: ProjectId | null) => {
-      dispatch({ type: "route", routeKey: routeKey(pathname, workspaceId) });
-    },
-    [],
-  );
+  const pathname = usePathname() ?? "";
+  useEffect(() => {
+    dispatch({ type: "route", routeKey: routeKey(pathname) });
+  }, [pathname]);
 
   const publishSnapshot = useCallback((snapshot: RouteSnapshot) => {
     dispatch({ type: "snapshot", snapshot });
@@ -294,11 +208,11 @@ export function ActiveProjectProvider({
         return refusal;
       }
 
-      const target = new URL(buildProjectUrl(destination, project.id), "https://signalstudio.invalid");
+      const target = buildProjectUrl(destination, project);
       const token = ++selectionTokenRef.current;
       pendingRef.current = {
         token,
-        routeKey: routeKey(target.pathname, project.id),
+        routeKey: routeKey(target),
         projectId: project.id,
         projectName: project.name,
       };
@@ -339,8 +253,7 @@ export function ActiveProjectProvider({
             // A redirect may resolve without a value in some runtimes. Next
             // 16 instead rejects with NEXT_REDIRECT; both paths wait for the
             // exact destination's server-verified route snapshot.
-            isExpectedRedirect: (error) =>
-              isExpectedProjectSwitchRedirect(error, `${target.pathname}${target.search}`),
+            isExpectedRedirect: (error) => isExpectedProjectSwitchRedirect(error, target),
             refreshSession: refreshSessionRef.current ?? undefined,
             isCurrent: () => pendingRef.current?.token === token,
           });
@@ -401,9 +314,6 @@ export function ActiveProjectProvider({
   return (
     <ActiveProjectContext.Provider value={value}>
       <UnsavedWorkProvider store={unsavedWork}>
-        <Suspense fallback={null}>
-          <ActiveProjectUrlBridge onRoute={onRoute} />
-        </Suspense>
         {clerkSession ? <ClerkSessionRefresher register={registerSessionRefresh} /> : null}
         {children}
       </UnsavedWorkProvider>

@@ -2,12 +2,81 @@
 
 import { motion } from "motion/react";
 import Link from "next/link";
+import { useRef, useState } from "react";
 import type { RedeemResult } from "@/server/actions/comp";
-import { withActiveProject } from "@/lib/projects/project-url";
-import { parseProjectId } from "@/lib/projects/project-ref";
+import { WEDDING_NAME, WeddingNameField } from "@/components/welcome/wedding-name-field";
+import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { PRODUCT_APP_PATHS } from "@/lib/product-urls";
+import { weddingUrl, type WeddingRef } from "@/lib/projects/wedding-address";
+import { saveThenOpen } from "@/lib/wedding/name-answer";
+import { nameWeddingAction } from "@/server/actions/name-wedding";
 import { formatRedeemExpiryDate } from "./redeem-expiry-date";
 import { REDEEM_FAILURE_COPY, REDEEM_TIER_LABELS } from "./redeem-copy";
+
+const OPEN_BUTTON =
+  "mt-6 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-[13.5px] font-medium text-white shadow-[0_8px_24px_-8px_rgba(20,21,26,0.4)] transition-transform hover:-translate-y-px";
+
+function OpenArrow() {
+  return (
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5 12h14M13 5l7 7-7 7" />
+    </svg>
+  );
+}
+
+/** Asked once, while nobody has named the wedding. It never stands between the couple and their gift. */
+function NameYourWedding({ wedding, page, firstName }: { wedding: WeddingRef; page: string; firstName: string | null }) {
+  const router = useWaitingRouter();
+  const [state, setState] = useState<"asking" | "opening" | "failed">("asking");
+  // Two presses can arrive before the first is drawn.
+  const busy = useRef(false);
+
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (busy.current) return;
+    busy.current = true;
+    const typed = String(new FormData(event.currentTarget).get(WEDDING_NAME) ?? "");
+    setState("opening");
+    await saveThenOpen({
+      typed,
+      firstName,
+      save: (name) => nameWeddingAction(wedding.id, name),
+      open: (name) => router.push(weddingUrl({ id: wedding.id, name: name ?? wedding.name }, page)),
+      failed: () => {
+        busy.current = false;
+        setState("failed");
+      },
+    });
+  };
+
+  return (
+    <form onSubmit={submit} className="mt-6">
+      <WeddingNameField firstName={firstName} failed={state === "failed"} focus />
+      <button type="submit" aria-disabled={state === "opening" || undefined} className={OPEN_BUTTON}>
+        {state === "opening" ? "Opening…" : state === "failed" ? "Try again" : "Open your wedding"}
+        {state === "asking" ? <OpenArrow /> : null}
+      </button>
+      {state === "failed" ? (
+        <Link
+          href={weddingUrl(wedding, page)}
+          className="mx-auto mt-2 flex min-h-[44px] w-fit items-center px-4 text-[13.5px] font-medium text-ink underline underline-offset-4"
+        >
+          Open your wedding
+        </Link>
+      ) : null}
+    </form>
+  );
+}
 
 export function RedeemResultCard({
   code,
@@ -27,11 +96,10 @@ export function RedeemResultCard({
     // board with the sponsor banner. The template + workspace flag
     // are already applied server-side in redeemCompCodeAction.
     // Non-venue success falls back to /welcome (picker flow).
-    const destination = result.sponsorSlug
-      ? `/app/tasks?welcome=venue&v=${encodeURIComponent(result.sponsorSlug)}`
+    const wedding = result.projectId ? { id: result.projectId, name: result.projectName } : null;
+    const page = result.sponsorSlug
+      ? `${PRODUCT_APP_PATHS.tasks}?welcome=venue&v=${encodeURIComponent(result.sponsorSlug)}`
       : "/welcome";
-    const projectId = parseProjectId(result.projectId);
-    const href = projectId ? withActiveProject(destination, projectId) : destination;
     return (
       <motion.div
         initial={{ opacity: 0, y: 10 }}
@@ -71,24 +139,14 @@ export function RedeemResultCard({
         <div className="mt-2 font-mono text-[10.5px] tabular-nums text-ink-soft">
           {code}
         </div>
-        <Link
-          href={href}
-          className="mt-6 inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-[13.5px] font-medium text-white shadow-[0_8px_24px_-8px_rgba(20,21,26,0.4)] transition-transform hover:-translate-y-px"
-        >
-          Open the workspace
-          <svg
-            width="13"
-            height="13"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M5 12h14M13 5l7 7-7 7" />
-          </svg>
-        </Link>
+        {wedding && result.askName ? (
+          <NameYourWedding wedding={wedding} page={page} firstName={result.askName.firstName} />
+        ) : (
+          <Link href={weddingUrl(wedding, page)} className={OPEN_BUTTON}>
+            {result.tier === "wedding" ? "Open your wedding" : "Open the workspace"}
+            <OpenArrow />
+          </Link>
+        )}
       </motion.div>
     );
   }

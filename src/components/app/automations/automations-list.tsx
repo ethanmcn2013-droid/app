@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useWaitingRouter } from "@/lib/connection/navigation-wait";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
 import { AUTOMATIONS_LABEL, automationPath } from "@/lib/product-urls";
 import { TEMPLATES } from "@/lib/automations/catalogue";
 import {
@@ -32,7 +33,7 @@ import { AutoMenu } from "./editor-parts";
 import styles from "./automations.module.css";
 
 /**
- * /app/automations: the drafts kept in this browser, and four ready-made
+ * Automations: the drafts kept in this browser, and four ready-made
  * ones to start from. A preview: nothing here runs, and the page says so
  * once. One create button: the top bar's New automation. A starter is opened
  * by choosing it.
@@ -68,6 +69,7 @@ const subscribeMinute = (onChange: () => void) => {
 
 export function AutomationsList() {
   const router = useWaitingRouter();
+  const to = useWeddingUrl();
   const drafts = useSyncExternalStore(subscribeDrafts, getDraftsSnapshot, getServerDraftsSnapshot);
   // "Edited 5 minutes ago" is read against a clock that ticks once a minute.
   const [now, setNow] = useState(0);
@@ -79,7 +81,7 @@ export function AutomationsList() {
 
   const open = (doc: Automation) => {
     saveDraft(doc);
-    router.push(automationPath(doc.id));
+    router.push(to(automationPath(doc.id)));
   };
 
   // One create button per screen (founder, 6 Oct 2026): the top bar's New
@@ -88,7 +90,7 @@ export function AutomationsList() {
     const start = () => {
       const doc = blankAutomation();
       saveDraft(doc);
-      router.push(automationPath(doc.id));
+      router.push(to(automationPath(doc.id)));
     };
     window.addEventListener(SHELL_CREATE_AUTOMATION_EVENT, start);
     const root = document.documentElement;
@@ -105,7 +107,7 @@ export function AutomationsList() {
       root.removeAttribute(CREATE_AUTOMATION_READY_ATTRIBUTE);
       window.removeEventListener(SHELL_CREATE_AUTOMATION_EVENT, start);
     };
-  }, [router]);
+  }, [router, to]);
 
   const list = drafts ? [...drafts.drafts].sort((a, b) => b.updatedAt - a.updatedAt) : null;
 
@@ -159,7 +161,7 @@ export function AutomationsList() {
             <ul className={styles.grid} style={{ listStyle: "none", margin: 0, padding: 0 }}>
               {list.map((doc) => (
                 <li key={doc.id} className={styles.card}>
-                  <button type="button" className={styles.cardLink} onClick={() => router.push(automationPath(doc.id))}>
+                  <button type="button" className={styles.cardLink} onClick={() => router.push(to(automationPath(doc.id)))}>
                     <span className={styles.thumb}>
                       <FlowSketch doc={doc} />
                     </span>
@@ -180,7 +182,7 @@ export function AutomationsList() {
                       label={`More for ${doc.name}`}
                       className={styles.iconButton}
                       items={[
-                        { id: "open", label: "Open", icon: "edit", onSelect: () => router.push(automationPath(doc.id)) },
+                        { id: "open", label: "Open", icon: "edit", onSelect: () => router.push(to(automationPath(doc.id))) },
                         { id: "copy", label: "Make a copy", icon: "duplicate", onSelect: () => saveDraft(copyAutomation(doc)) },
                         { id: "delete", label: "Delete this draft", icon: "trash", danger: true, confirm: "Delete this draft for good?", onSelect: () => deleteDraft(doc.id) },
                       ]}

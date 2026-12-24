@@ -1,5 +1,8 @@
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
+import { WeddingLink } from "@/components/app/wedding-link";
+import { ANALYTICS_APP_PATH, PRODUCT_APP_PATHS, PROJECT_APP_PATH, taskFocusPath } from "@/lib/product-urls";
+import { weddingUrl, type WeddingRef } from "@/lib/projects/wedding-address";
 import {
   ANALYTICS_RANGES,
   DEFAULT_ANALYTICS_RANGE,
@@ -66,8 +69,8 @@ export type AnalyticsScope =
 
 type Address = Readonly<{
   scope: "all" | "one";
-  /** The Project named in links while the scope is one. Null leaves it to the open Project. */
-  projectId: string | null;
+  /** The one being read, or the one open while the scope is all of them. */
+  wedding: WeddingRef;
   part: AnalyticsPart;
   ask: QuestionId | null;
   range: AnalyticsRangeKey;
@@ -79,7 +82,6 @@ function hrefFor(address: Address, change: Partial<Address> = {}): string {
   const next = { ...address, ...change };
   const params = new URLSearchParams();
   if (next.scope === "all") params.set("scope", "all");
-  else if (next.projectId) params.set("workspaceId", next.projectId);
   if (next.part === "projects") {
     params.set("view", "projects");
     if (next.sort !== "look") params.set("sort", next.sort);
@@ -88,10 +90,17 @@ function hrefFor(address: Address, change: Partial<Address> = {}): string {
   }
   if (next.range !== DEFAULT_ANALYTICS_RANGE) params.set("range", next.range);
   const query = params.toString();
-  return query ? `/app/analytics?${query}` : "/app/analytics";
+  return weddingUrl(next.wedding, query ? `${ANALYTICS_APP_PATH}?${query}` : ANALYTICS_APP_PATH);
+}
+
+/** A task, in its own project when the page covers several. */
+function TaskLink({ id, analytics: a, ...link }: { id: string; analytics: ProjectAnalytics } & Omit<ComponentProps<typeof Link>, "href" | "id">) {
+  const own = a.projectOf.get(id);
+  return own ? <Link {...link} href={weddingUrl(own, taskFocusPath(id))} /> : <WeddingLink {...link} page={taskFocusPath(id)} />;
 }
 
 export function AnalyticsView({
+  wedding,
   scope,
   analytics,
   projects,
@@ -100,8 +109,9 @@ export function AnalyticsView({
   sort,
   everyProject,
   wall,
-  linkProjectId,
 }: {
+  /** The project in the address. */
+  wedding: WeddingRef;
   scope: AnalyticsScope;
   /** The calculation for the scope: one project's tasks, or all of them together. */
   analytics: ProjectAnalytics;
@@ -115,22 +125,20 @@ export function AnalyticsView({
   everyProject: boolean;
   /** Read when the scope is every project, or "All projects" is on screen. */
   wall: AnalyticsWall | null;
-  /** The Project to name in links while the scope is one; null leaves it to the open Project. */
-  linkProjectId: string | null;
 }) {
   const a = analytics;
   const shownPart: AnalyticsPart = everyProject && wall !== null ? part : "ask";
-  const address: Address = { scope: scope.kind, projectId: linkProjectId, part: shownPart, ask, range: a.range.key, sort };
+  const address: Address = { scope: scope.kind, wedding, part: shownPart, ask, range: a.range.key, sort };
   const wallModel = wall?.kind === "ready" ? buildWall(wall.projects, wall.today ?? a.today, sort) : null;
   const acrossAll = scope.kind === "all" || shownPart === "projects";
   const summary = acrossAll && wallModel ? portfolioSummary(wallModel, a) : a.hasTasks ? analyticsSummary(a) : [];
 
   const options: ScopeOption[] = everyProject
     ? [
-        { key: "all", href: hrefFor(address, { scope: "all", projectId: null }), label: "All projects", note: `${projects.length} active`, current: scope.kind === "all" },
+        { key: "all", href: hrefFor(address, { scope: "all" }), label: "All projects", note: `${projects.length} active`, current: scope.kind === "all" },
         ...projects.map((project) => ({
           key: project.id,
-          href: hrefFor(address, { scope: "one", projectId: project.id, part: "ask" }),
+          href: hrefFor(address, { scope: "one", wedding: project, part: "ask" }),
           label: project.name,
           current: scope.kind === "one" && scope.projectId === project.id,
         })),
@@ -192,18 +200,18 @@ export function AnalyticsView({
 /** The questions whose chart covers the chosen range, so the switch means something. */
 const RANGED: ReadonlySet<QuestionId> = new Set(["who", "slip", "long"]);
 
-function actionHref(action: AnswerAction, address: Address): string {
+function actionHref(action: AnswerAction, address: Address, a: ProjectAnalytics): string {
   switch (action.kind) {
     case "question":
       return hrefFor(address, { part: "ask", ask: action.target as QuestionId });
     case "task":
-      return `/app/task/${encodeURIComponent(action.target ?? "")}`;
+      return weddingUrl(a.projectOf.get(action.target ?? "") ?? address.wedding, taskFocusPath(action.target ?? ""));
     case "timeline":
-      return "/app/timeline";
+      return weddingUrl(address.wedding, PRODUCT_APP_PATHS.timeline);
     case "projects":
       return hrefFor(address, { part: "projects" });
     default:
-      return "/app/tasks";
+      return weddingUrl(address.wedding, PRODUCT_APP_PATHS.tasks);
   }
 }
 
@@ -369,10 +377,10 @@ function AnswerView({
           {RANGED.has(answer.id) ? <RangeSwitch address={address} /> : null}
         </div>
         <h2 id="an-question" className={styles.question}>{answer.question}</h2>
-        <Sentence answer={answer} />
+        <Sentence answer={answer} analytics={a} />
         <div className={styles.actions}>
           {actions.map((action, index) => (
-            <Link key={action.label} href={actionHref(action, address)} className={index === 0 ? styles.buttonPrimary : styles.button} scroll={false}>
+            <Link key={action.label} href={actionHref(action, address, a)} className={index === 0 ? styles.buttonPrimary : styles.button} scroll={false}>
               {action.label}
               {index === 0 ? <ShellIcon.arrowRight size={13} /> : null}
             </Link>
@@ -385,14 +393,14 @@ function AnswerView({
   );
 }
 
-function Sentence({ answer }: { answer: Answer }) {
+function Sentence({ answer, analytics }: { answer: Answer; analytics: ProjectAnalytics }) {
   return (
     <p className={styles.sentence} data-answer={answer.id}>
       {answer.parts.map((part, index) =>
         part.taskId ? (
-          <Link key={index} href={`/app/task/${encodeURIComponent(part.taskId)}`} className={styles.key} data-link="">
+          <TaskLink key={index} id={part.taskId} analytics={analytics} className={styles.key} data-link="">
             {part.text}
-          </Link>
+          </TaskLink>
         ) : part.strong ? (
           <strong key={index} className={styles.key} data-tone={part.tone}>
             {part.text}
@@ -461,7 +469,7 @@ function AnswerCharts({
           </Figure>
           <div className={styles.rowTwo}>
             <FinishedCard analytics={a} />
-            <ChangesCard lines={a.changes} />
+            <ChangesCard analytics={a} />
           </div>
         </div>
       );
@@ -533,7 +541,7 @@ function AnswerCharts({
           ) : null}
           <div className={styles.rowTwo}>
             <DueCard analytics={a} />
-            <ChangesCard lines={a.changes} />
+            <ChangesCard analytics={a} />
           </div>
         </div>
       ) : (
@@ -541,7 +549,7 @@ function AnswerCharts({
           <TrendCard analytics={a} caption={answer.caption} />
           <div className={styles.rowTwo}>
             <DueCard analytics={a} />
-            <ChangesCard lines={a.changes} />
+            <ChangesCard analytics={a} />
           </div>
         </div>
       );
@@ -555,7 +563,7 @@ function ShapeList({ model }: { model: WallModel }) {
         <li key={card.id} className={styles.shapeRow} data-shape-row={card.id}>
           <span className={styles.shapeName}>
             {card.selectable ? (
-              <Link href={`/app/analytics?workspaceId=${encodeURIComponent(card.id)}`} className={styles.lateName} scroll={false}>{card.name}</Link>
+              <Link href={weddingUrl(card, ANALYTICS_APP_PATH)} className={styles.lateName} scroll={false}>{card.name}</Link>
             ) : (
               <span className={styles.lateName}>{card.name}</span>
             )}
@@ -593,7 +601,7 @@ function NextList({ analytics: a }: { analytics: ProjectAnalytics }) {
         <li key={task.id} className={styles.nextRow}>
           <span className={styles.nextOrder} aria-hidden="true">{index + 1}</span>
           <span className={styles.lateText}>
-            <Link href={`/app/task/${encodeURIComponent(task.id)}`} className={styles.lateName}>{task.title}</Link>
+            <TaskLink id={task.id} analytics={a} className={styles.lateName}>{task.title}</TaskLink>
             <span className={styles.lateMeta}>
               {[task.project, task.owners.length > 0 ? task.owners.join(", ") : "No one assigned", `${PRIORITY_LABEL[task.priority].label} priority`].filter(Boolean).join(" · ")}
             </span>
@@ -622,7 +630,7 @@ function MovedList({ analytics: a }: { analytics: ProjectAnalytics }) {
       {moved.tasks.map((task, index) => (
         <li key={task.id} className={styles.lateRow}>
           <span className={styles.lateText}>
-            <Link href={`/app/task/${encodeURIComponent(task.id)}`} className={styles.lateName}>{task.title}</Link>
+            <TaskLink id={task.id} analytics={a} className={styles.lateName}>{task.title}</TaskLink>
             <span className={styles.lateMeta}>{[task.project, task.done ? "Finished since" : "Still open"].filter(Boolean).join(" · ")}</span>
           </span>
           <span className={styles.track} aria-hidden="true">
@@ -644,7 +652,7 @@ function LateList({ analytics: a }: { analytics: ProjectAnalytics }) {
       {a.late.map((task, index) => (
         <li key={task.id} className={styles.lateRow}>
           <span className={styles.lateText}>
-            <Link href={`/app/task/${encodeURIComponent(task.id)}`} className={styles.lateName}>{task.title}</Link>
+            <TaskLink id={task.id} analytics={a} className={styles.lateName}>{task.title}</TaskLink>
             <span className={styles.lateMeta}>
               {[task.project, `Due ${formatConsoleDay(task.due, a.today)}`, task.owners.length > 0 ? task.owners.join(", ") : "No one assigned"].filter(Boolean).join(" · ")}
             </span>
@@ -718,7 +726,7 @@ function FinishedCard({ analytics: a }: { analytics: ProjectAnalytics }) {
               <span className={styles.doneTick} aria-hidden="true">
                 <ShellIcon.checkCircle size={14} />
               </span>
-              <Link href={`/app/task/${encodeURIComponent(task.id)}`} className={styles.doneName}>{task.title}</Link>
+              <TaskLink id={task.id} analytics={a} className={styles.doneName}>{task.title}</TaskLink>
               <span className={styles.doneWhen}>{formatConsoleDay(task.date, a.today)}</span>
             </li>
           ))}
@@ -890,9 +898,9 @@ function Wall({ wall, model, address }: { wall: AnalyticsWall; model: WallModel 
             ? `${model.wrapped} ${plural(model.wrapped, "project is", "projects are")} wrapped. Wrapped projects rest on the Projects page.`
             : "Start a project and its card appears here."}
         </p>
-        <Link href="/app/project" className={styles.buttonPrimary}>
+        <WeddingLink page={PROJECT_APP_PATH} className={styles.buttonPrimary}>
           See projects
-        </Link>
+        </WeddingLink>
       </section>
     );
   }
@@ -934,7 +942,7 @@ function Wall({ wall, model, address }: { wall: AnalyticsWall; model: WallModel 
       {model.wrapped > 0 ? (
         <p className={styles.captionLoose}>
           {model.wrapped} wrapped {plural(model.wrapped, "project is", "projects are")} not shown here.{" "}
-          <Link href="/app/project?show=wrapped" className={styles.inlineLink}>See them on Projects</Link>
+          <WeddingLink page={`${PROJECT_APP_PATH}?show=wrapped`} className={styles.inlineLink}>See them on Projects</WeddingLink>
         </p>
       ) : null}
     </>
@@ -942,7 +950,7 @@ function Wall({ wall, model, address }: { wall: AnalyticsWall; model: WallModel 
 }
 
 function ProjectCard({ card }: { card: WallCard }) {
-  const href = card.selectable ? `/app/analytics?workspaceId=${encodeURIComponent(card.id)}` : null;
+  const href = card.selectable ? weddingUrl(card, ANALYTICS_APP_PATH) : null;
   const titleId = `an-wall-${card.id}`;
   return (
     <article className={styles.wallCard} aria-labelledby={titleId} data-wall-card={card.id}>
@@ -1029,7 +1037,7 @@ function ProjectCard({ card }: { card: WallCard }) {
           <Link href={href} className={styles.cardLink}>
             Ask about it <span aria-hidden="true">→</span>
           </Link>
-          <Link href={`/app/tasks?workspaceId=${encodeURIComponent(card.id)}`} className={styles.cardLink}>
+          <Link href={weddingUrl(card, PRODUCT_APP_PATHS.tasks)} className={styles.cardLink}>
             Open its tasks
           </Link>
         </footer>
@@ -1111,7 +1119,7 @@ function ChangeIcon({ tone }: { tone: ChangeLine["tone"] }) {
   return <ShellIcon.arrowRight size={12} />;
 }
 
-function ChangesCard({ lines }: { lines: readonly ChangeLine[] }) {
+function ChangesCard({ analytics: a }: { analytics: ProjectAnalytics }) {
   return (
     <section className={styles.card} aria-labelledby="an-changes">
       <div className={styles.cardHead}>
@@ -1121,7 +1129,7 @@ function ChangesCard({ lines }: { lines: readonly ChangeLine[] }) {
         </div>
       </div>
       <ul className={styles.changes}>
-        {lines.map((line, index) => (
+        {a.changes.map((line, index) => (
           <li key={index} className={styles.change}>
             <span className={styles.changeIcon} data-tone={line.tone} aria-hidden="true">
               <ChangeIcon tone={line.tone} />
@@ -1130,9 +1138,9 @@ function ChangesCard({ lines }: { lines: readonly ChangeLine[] }) {
               {line.text}
               {line.task ? (
                 <>
-                  <Link href={`/app/task/${encodeURIComponent(line.task.id)}`} className={styles.changeLink}>
+                  <TaskLink id={line.task.id} analytics={a} className={styles.changeLink}>
                     {line.task.title}
-                  </Link>
+                  </TaskLink>
                   {line.task.after}
                 </>
               ) : null}
@@ -1141,9 +1149,9 @@ function ChangesCard({ lines }: { lines: readonly ChangeLine[] }) {
         ))}
       </ul>
       <p className={styles.changesFoot}>
-        <Link href="/app/tasks" className={styles.cardLink}>
+        <WeddingLink page={PRODUCT_APP_PATHS.tasks} className={styles.cardLink}>
           Open the board <span aria-hidden="true">→</span>
-        </Link>
+        </WeddingLink>
       </p>
     </section>
   );
@@ -1205,9 +1213,9 @@ function DueCard({ analytics: a }: { analytics: ProjectAnalytics }) {
           : `${upcoming.total} due${upcoming.overdue > 0 ? `, and ${upcoming.overdue} already late` : ""}.`
       }
       meta={
-        <Link href="/app/timeline" className={styles.cardLink}>
+        <WeddingLink page={PRODUCT_APP_PATHS.timeline} className={styles.cardLink}>
           Timeline <span aria-hidden="true">→</span>
-        </Link>
+        </WeddingLink>
       }
     >
       <DueChart days={upcoming.days} overdue={upcoming.overdue} captionId="an-due" />
@@ -1401,36 +1409,9 @@ function AnalyticsEmpty({ acrossAll }: { acrossAll: boolean }) {
           ? "Analytics fills in from your projects’ tasks. Add a few, finish one, and the first answers appear here."
           : "Analytics fills in from this project’s tasks. Add a few, finish one, and the first answers appear here."}
       </p>
-      <Link href="/app/tasks" className={styles.buttonPrimary}>
+      <WeddingLink page={PRODUCT_APP_PATHS.tasks} className={styles.buttonPrimary}>
         Open Tasks
-      </Link>
+      </WeddingLink>
     </section>
-  );
-}
-
-export function AnalyticsUnavailable() {
-  return (
-    <div className={`${styles.page} thin-scroll`}>
-      <div className={styles.inner}>
-        <header className={styles.head}>
-          <div className={styles.titleRow}>
-            <h1 className={styles.title}>Analytics</h1>
-          </div>
-          <p className={styles.summary}>
-            <span>Choose a project to see how its work is moving.</span>
-          </p>
-        </header>
-        <section className={styles.empty}>
-          <span className={styles.emptyIcon} aria-hidden="true">
-            <ShellIcon.projects size={20} />
-          </span>
-          <h2 className={styles.emptyTitle}>No project open</h2>
-          <p className={styles.emptyBody}>Analytics belong to a project. Open one from the sidebar, or see them all in Projects.</p>
-          <Link href="/app/project" className={styles.buttonPrimary}>
-            See projects
-          </Link>
-        </section>
-      </div>
-    </div>
   );
 }

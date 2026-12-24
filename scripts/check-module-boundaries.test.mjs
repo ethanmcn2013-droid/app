@@ -7,15 +7,15 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const gate = fileURLToPath(new URL("./check-module-boundaries.mjs", import.meta.url));
-function check(file, imported) {
+function check(file, imported, before = "") {
   const root = mkdtempSync(join(tmpdir(), "module-boundary-"));
   const write = (path, text) => { const target = join(root, path); mkdirSync(dirname(target), { recursive: true }); writeFileSync(target, text); };
   try {
-    for (const segment of ["notes", "timeline", "signal", "home"]) write(`src/app/app/${segment}/page.tsx`,
+    for (const folder of ["(signed-in)/[wedding]/timeline", "(signed-in)/[wedding]/(home)/(overview)", "app/[[...path]]"]) write(`src/app/${folder}/page.tsx`,
       'import { requireAppAccessTasks } from "@/server/app-access"; export default async function Page(){ await requireAppAccessTasks(); return null; }');
     write("src/modules/timeline/server/project-recovery.ts", "export const port = true;");
     write("src/modules/timeline/server/dates-port.ts", "export const port = true;");
-    write(file, `import { port } from ${JSON.stringify(imported)}; export { port };`);
+    write(file, `${before}import { port } from ${JSON.stringify(imported)}; export { port };`);
     return spawnSync(process.execPath, [gate], { cwd: root, encoding: "utf8", timeout: 10_000 });
   } finally {
     assert.equal(dirname(realpathSync(root)), realpathSync(resolve(tmpdir())));
@@ -86,4 +86,13 @@ test("only the two owner photo routes may compose the Timeline photo port", () =
   for (const neighbor of ["src/app/api/timeline/photos/all/route.ts", "src/app/api/timeline/photos-neighbor/route.ts", "src/app/api/timeline/share/[token]/photos/[publicId]/[size]/route.ts"]) {
     assert.equal(check(neighbor, port).status, 1, neighbor);
   }
+});
+
+test("only the forwarder for old addresses may ask Timeline whose a timeline is, at its front door", () => {
+  const ask = 'import { requireAppAccessTasks } from "@/server/app-access"; await requireAppAccessTasks(); ';
+  const host = "src/app/app/[[...path]]/page.tsx";
+  assert.equal(check(host, "@/modules/timeline", ask).status, 0);
+  assert.equal(check(host, "@/modules/timeline/server/open-timeline", ask).status, 1);
+  assert.equal(check("src/app/app/task-project.ts", "@/modules/timeline").status, 1);
+  assert.equal(check("src/app/(signed-in)/[wedding]/guests/page.tsx", "@/modules/timeline").status, 1);
 });

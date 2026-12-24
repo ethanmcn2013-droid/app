@@ -3,8 +3,9 @@ import { SignUp } from "@clerk/nextjs";
 import { AuthStage } from "@/components/auth/auth-stage";
 import { signalAuthPageAppearance } from "@/components/auth/clerk-appearance";
 import { DemoAuthCard } from "@/components/auth/demo-auth-card";
-import { lookupSponsorByCode } from "@/server/db/venue-welcome";
+import { giftFrom } from "@/server/db/venue-welcome";
 import { isDemoMode } from "@/lib/access-mode";
+import { giftCard } from "@/lib/link-card";
 import { authRouteRobots } from "@/lib/launch";
 import { inviteAuthUrl, inviteReturnPath } from "@/lib/auth/invite-intent";
 import {
@@ -13,32 +14,31 @@ import {
   segmentFromParam,
 } from "@/lib/onboarding/segments";
 
-/** Same posture as /sign-in: live, unlinked, noindexed until launch. */
-export const metadata: Metadata = {
-  title: "Sign up · Signal Studio",
-  robots: authRouteRobots(),
-};
-
 const REDEEM_PATH = /^\/redeem\/([A-Za-z0-9-]+)\/?$/;
 
-export default async function SignUpPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ redirect_url?: string; use?: string }>;
-}) {
+/** The gift code someone was on their way to when they were sent here. */
+const giftCode = (returnTo?: string) => REDEEM_PATH.exec(returnTo ?? "")?.[1]?.toUpperCase() ?? null;
+
+type Props = { searchParams: Promise<{ redirect_url?: string; use?: string }> };
+
+/**
+ * A gift link lands here for anyone signed out, a chat app's preview among
+ * them, so it gets the gift's card. Otherwise the same posture as /sign-in:
+ * live, unlinked, noindexed until launch.
+ */
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const code = giftCode((await searchParams).redirect_url);
+  return code ? giftCard(await giftFrom(code)) : { title: "Sign up · Signal Studio", robots: authRouteRobots() };
+}
+
+export default async function SignUpPage({ searchParams }: Props) {
   const sp = await searchParams;
   const demoMode = isDemoMode();
   const invitePath = inviteReturnPath(sp.redirect_url);
 
-  let sponsor: { name: string; code: string } | null = null;
-  if (!demoMode && sp.redirect_url) {
-    const match = REDEEM_PATH.exec(sp.redirect_url);
-    if (match) {
-      const code = match[1].toUpperCase();
-      const info = await lookupSponsorByCode(code);
-      if (info) sponsor = { name: info.sponsorName, code };
-    }
-  }
+  const code = demoMode ? null : giftCode(sp.redirect_url);
+  const venue = code ? await giftFrom(code) : null;
+  const sponsor = code && venue ? { name: venue, code } : null;
 
   const preselected = segmentFromParam(sp.use);
   const welcomeUrl = buildWelcomeUrl(preselected);

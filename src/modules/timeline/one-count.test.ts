@@ -92,8 +92,8 @@ test("Home: the launch marks give the count", () => {
       {
         id: "p1",
         name: "Rowan & Ivy",
-        href: "/app/timeline",
-        tasksHref: "/app/tasks",
+        href: "/aoife-and-conor-3f2b8c/timeline",
+        tasksHref: "/aoife-and-conor-3f2b8c/tasks",
         start: "2026-01-01",
         target: "2026-10-03",
         total: 10,
@@ -206,7 +206,7 @@ test("School plan: a date behind today is done on the Timeline, the Project page
     firstName: null,
     hasProjects: true,
     launches: [{
-      id: "p-school", name: "Class 4B", href: "/app/timeline", tasksHref: "/app/tasks", start: "2026-01-01", target: "2026-10-23",
+      id: "p-school", name: "Class 4B", href: "/aoife-and-conor-3f2b8c/timeline", tasksHref: "/aoife-and-conor-3f2b8c/tasks", start: "2026-01-01", target: "2026-10-23",
       total: 10, complete: 4, completions: [], milestones: hostRows.map((row) => ({ title: row.title, date: row.date, done: row.done })), dueThisWeek: 0,
     }],
     completions: [],

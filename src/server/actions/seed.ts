@@ -2,6 +2,7 @@
 
 import { and, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { db } from "@/server/db";
 import { nextTaskSeq } from "@/server/db/task-seq";
 import {
@@ -118,7 +119,7 @@ export async function clearAllTasksAction(projectId?: string): Promise<Task[]> {
     { database: db, deleteTarget: deleteNativeByteCleanupTargetConfirmed },
     reset.cleanupReceiptKeys,
   );
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   emitTasksChanged({ kind: "seed" });
   return getTasks(ws);
 }
@@ -157,7 +158,7 @@ export async function markFirstRunCompleteAction(
     },
     { behavior: "immediate" },
   );
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
 }
 
 /** Wipe the current workspace's tasks and re-seed with a domain-
@@ -225,7 +226,7 @@ export async function seedDomainAction(
     reset.cleanupReceiptKeys,
   );
 
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   emitTasksChanged({ kind: "seed" });
   return getTasks(ws);
 }

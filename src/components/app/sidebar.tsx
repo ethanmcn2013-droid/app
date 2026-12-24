@@ -11,17 +11,19 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { usePalette } from "@/components/app/palette/command-palette";
-import { useSuiteContext } from "@/components/app/use-suite-context";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
 import { RailIcon } from "@/components/studio-bar/rail-icons";
 import { ProjectsSidebar } from "@/components/studio-bar/projects-sidebar";
-import { isFloorPath } from "@/lib/bare-artifact-path";
 import { useCurrentUser } from "@/lib/auth-context";
 import { activeCoreDestination, CORE_DESTINATIONS } from "@/lib/core-navigation";
 import {
+  MY_WORK_APP_PATH,
+  SETTINGS_APP_PATH,
   STUDIO_URL,
   TASKS_VIEW_PATHS,
+  isFloorPath,
 } from "@/lib/product-urls";
-import { withSuiteContext } from "@/lib/suite-context";
+import { splitWeddingPath } from "@/lib/projects/wedding-address";
 import { useTasksState } from "@/lib/tasks/tasks-context";
 import { openTaskCount } from "@/lib/tasks/selectors";
 import type { ProjectsTreeData } from "@/server/actions/projects-tree";
@@ -141,7 +143,8 @@ function NavIcon({ kind }: { kind: LocalIcon }) {
 function MobileTabBar({ active }: { active: string }) {
   const tasks = useTasksState();
   const me = useCurrentUser();
-  const suiteContext = useSuiteContext();
+  const to = useWeddingUrl();
+  const { page } = splitWeddingPath(active);
   const { openPalette } = usePalette();
   const [viewsOpen, setViewsOpen] = useState(false);
   const wrapRef = useRef<HTMLElement | null>(null);
@@ -244,7 +247,7 @@ function MobileTabBar({ active }: { active: string }) {
         >
           <p aria-hidden="true" className="px-2.5 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-faint" role="presentation">Tasks views</p>
           {VIEWS.map((view, index) => {
-            const current = active === view.href;
+            const current = page === view.href;
             return (
               <Link
                 ref={(element) => registerMenuItem(element, index)}
@@ -255,7 +258,7 @@ function MobileTabBar({ active }: { active: string }) {
                     ? "bg-brand-soft text-brand"
                     : "text-ink-soft hover:bg-bg-sunken focus-visible:bg-bg-sunken focus-visible:text-ink",
                 ].join(" ")}
-                href={withSuiteContext(view.href, suiteContext)}
+                href={to(view.href)}
                 key={view.href}
                 onClick={() => closeViews(false)}
                 role="menuitem"
@@ -277,9 +280,9 @@ function MobileTabBar({ active }: { active: string }) {
           </p>
           <Link
             ref={(element) => registerMenuItem(element, 5)}
-            aria-current={active === "/app/my-tasks" ? "page" : undefined}
+            aria-current={page === MY_WORK_APP_PATH ? "page" : undefined}
             className="flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-[13px] font-medium text-ink-soft outline-none transition-colors hover:bg-bg-sunken focus-visible:bg-bg-sunken focus-visible:text-ink"
-            href={withSuiteContext("/app/my-tasks", suiteContext)}
+            href={to(MY_WORK_APP_PATH)}
             onClick={() => closeViews(false)}
             role="menuitem"
             tabIndex={-1}
@@ -310,7 +313,7 @@ function MobileTabBar({ active }: { active: string }) {
           </button>
           <div className="mx-2 my-1 h-px bg-line-soft" role="separator" />
           <p aria-hidden="true" className="px-2.5 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-faint" role="presentation">More</p>
-          <Link ref={(element) => registerMenuItem(element, 8)} className="flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-[13px] font-medium text-ink-soft hover:bg-bg-sunken focus-visible:bg-bg-sunken" href="/app/settings" onClick={() => closeViews(false)} role="menuitem" tabIndex={-1}><RailIcon name="settings" size={18} />Project and team</Link>
+          <Link ref={(element) => registerMenuItem(element, 8)} className="flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-[13px] font-medium text-ink-soft hover:bg-bg-sunken focus-visible:bg-bg-sunken" href={to(SETTINGS_APP_PATH)} onClick={() => closeViews(false)} role="menuitem" tabIndex={-1}><RailIcon name="settings" size={18} />Project and team</Link>
           <Link ref={(element) => registerMenuItem(element, 9)} className="flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-[13px] font-medium text-ink-soft hover:bg-bg-sunken focus-visible:bg-bg-sunken" href="/settings/profile" onClick={() => closeViews(false)} role="menuitem" tabIndex={-1}>Account settings</Link>
           <a ref={(element) => registerMenuItem(element, 10)} className="flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-[13px] font-medium text-ink-soft hover:bg-bg-sunken focus-visible:bg-bg-sunken" href={STUDIO_URL} rel="noopener noreferrer" target="_blank" role="menuitem" tabIndex={-1}>About Signal Studio ↗</a>
           <a ref={(element) => registerMenuItem(element, 11)} className="flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-[13px] font-medium text-ink-soft hover:bg-bg-sunken focus-visible:bg-bg-sunken" href="mailto:hello@signalstudio.ie?subject=Signal%20Studio%20help" role="menuitem" tabIndex={-1}>Contact support</a>
@@ -331,7 +334,7 @@ function MobileTabBar({ active }: { active: string }) {
                     : "text-ink-quiet hover:bg-bg-sunken/70 hover:text-ink focus-visible:bg-bg-sunken/70 focus-visible:text-ink",
                 ].join(" ")}
                 data-product={product.id}
-                href={withSuiteContext(product.path, suiteContext)}
+                href={to(product.path)}
               >
                 <RailIcon name={product.id} size={17} />
                 <span className="max-w-full truncate">{product.label}</span>

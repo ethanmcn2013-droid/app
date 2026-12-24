@@ -13,7 +13,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { isDemoMode } from "@/lib/access-mode";
-import { buildTimelineProjectHref } from "@/modules/timeline/lib/project-switcher-model";
 import { sayTheDayAction } from "@/modules/timeline/server/actions/say-the-day";
 import type { SayTheDayResult } from "@/modules/timeline/server/say-the-day";
 import { FIRST_DATE_COPY, exampleDate, firstDateQuestion, readTypedDate, unreadableDateCopy, type SaidDate } from "./m4-first-date-model";
@@ -53,7 +52,7 @@ function reviewOutcome(used: { current: boolean }): SayTheDayResult | null {
 
 const JUST_SAID_KEY = "signal:timeline:just-said";
 
-/** Carries "just said" across the one navigation into the plan, so the count still arrives. */
+/** Carries "just said" across to the plan, so the count still arrives. */
 export function rememberJustSaid(planSlug: string, date: string): void {
   try {
     window.sessionStorage.setItem(JUST_SAID_KEY, JSON.stringify({ planSlug, date, at: Date.now() }));
@@ -332,16 +331,14 @@ export function M4FirstDateChips({ chips, busy, failed, entering, onAdd, onDismi
 
 /**
  * A Project with no plan yet: the same question on its own. Saying the day
- * makes the plan, and the reader lands in it with the count arriving.
+ * makes the plan, which is then drawn here, with the count arriving.
  */
-export function M4FirstDatePage({ workspaceSlug, projectName, variant, today, initialDate, workspaceId, planningPeriodId, below }: {
+export function M4FirstDatePage({ workspaceSlug, projectName, variant, today, initialDate, below }: {
   workspaceSlug: string;
   projectName: string;
   variant: M4Variant;
   today: string;
   initialDate?: string | null;
-  workspaceId?: string;
-  planningPeriodId?: string;
   /** Anything else the project still needs from its owner. */
   below?: ReactNode;
 }) {
@@ -353,7 +350,7 @@ export function M4FirstDatePage({ workspaceSlug, projectName, variant, today, in
     initialDate,
     onSaid: (date, planSlug) => {
       rememberJustSaid(planSlug, date);
-      router.replace(buildTimelineProjectHref(planSlug, { workspaceId, planningPeriodId }));
+      router.refresh();
     },
   });
   return (

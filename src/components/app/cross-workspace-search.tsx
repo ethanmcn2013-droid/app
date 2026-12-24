@@ -9,6 +9,8 @@ import {
   useTransition,
 } from "react";
 import { useWaitingRouter } from "@/lib/connection/navigation-wait";
+import { taskFocusPath } from "@/lib/product-urls";
+import { weddingUrl } from "@/lib/projects/wedding-address";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { createPortal } from "react-dom";
 import {
@@ -21,11 +23,10 @@ import type { LaneId } from "@/lib/data";
 /**
  * Global ⌘⇧K (Cmd+Shift+K on macOS, Ctrl+Shift+K elsewhere) toggles a search
  * popover that hits every workspace the user belongs to. Clicking a
- * result sets that workspace as active, navigates to /app/tasks, and
- * opens the task in the detail panel via `?task=<id>`.
+ * result sets that workspace as active and opens the task on its board.
  *
  * Mounted once at the app layout level, alongside `<CrossWorkspaceOverdue />`,
- * so the shortcut is live on every /app/* page. The keydown listener
+ * so the shortcut is live on every Tasks page. The keydown listener
  * skips when focus is inside an editable surface, except when that
  * surface is the popover's own search input.
  */
@@ -157,7 +158,7 @@ export function CrossWorkspaceSearch() {
         } catch {
           // Best-effort, proceed with navigation regardless.
         }
-        router.push(`/app/tasks?task=${encodeURIComponent(item.taskId)}`);
+        router.push(weddingUrl({ id: item.workspaceId, name: item.workspaceName }, taskFocusPath(item.taskId)));
         router.refresh();
       });
     },

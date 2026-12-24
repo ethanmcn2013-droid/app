@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { db } from "@/server/db";
 import { getCurrentUser } from "@/server/auth";
 import { isDemoMode } from "@/lib/access-mode";
@@ -60,8 +61,7 @@ async function withGuestListWrite<T>(projectId: string, write: (workspaceId: str
   const result = await runWeddingWrite(db, actorUserId, projectId, (ws, tx) => write(ws, actorUserId, tx));
   if (result.ok) {
     try {
-      revalidatePath("/app/wedding", "layout");
-      revalidatePath("/app/home");
+      revalidatePath(WEDDING_PAGES, "layout");
     } catch {
       // Outside a request (tests), there is no cache to refresh.
     }
@@ -85,7 +85,7 @@ export async function syncMoneyAction(projectId: string, ops: readonly MoneyOp[]
   });
 }
 
-/** Meal choices, dinner places, the reply-by date, the day's details, currency and budget. */
+/** Meal choices, dinner places, the reply-by date, the day's details and the budget. The currency is chosen in Settings. */
 export async function saveWeddingSettingsAction(projectId: string, patch: WeddingSettingsPatch): Promise<WeddingGuestResult<WeddingSettings>> {
   return withGuestListWrite(projectId, (ws, _actor, tx) => saveWeddingSettingsWith(tx, ws, patch));
 }
@@ -167,7 +167,7 @@ export async function saveSeatingAction(projectId: string, plan: SavedPlan, expe
  */
 export async function loadCalendarPaymentsAction(projectId: string): Promise<readonly CalendarPayment[]> {
   if (isDemoMode()) {
-    return calendarPayments(projectId, "EUR", MONEY_SAMPLE.costs.flatMap((cost) => cost.payments.map((p) => ({ id: p.id, costId: cost.id, cost: cost.name, label: p.label, amount: p.amount, due: p.due, paid: p.paid }))));
+    return calendarPayments("EUR", MONEY_SAMPLE.costs.flatMap((cost) => cost.payments.map((p) => ({ id: p.id, costId: cost.id, cost: cost.name, label: p.label, amount: p.amount, due: p.due, paid: p.paid }))));
   }
   try {
     return await readCalendarPaymentsWith(db, await getCurrentUser(), projectId);

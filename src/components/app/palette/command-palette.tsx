@@ -19,15 +19,16 @@ import { useAddTask } from "@/components/app/add-task/add-task-context";
 import { useTasksState } from "@/lib/tasks/tasks-context";
 import { useTaskPanel } from "@/lib/tasks/use-task-panel";
 import { AvatarStack } from "@/components/showcase/avatar";
-import { useSuiteContext } from "@/components/app/use-suite-context";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
 import {
+  ANALYTICS_APP_PATH,
+  FILES_APP_PATH,
   HOME_APP_PATH,
   MY_WORK_APP_PATH,
   PRODUCT_APP_PATHS,
   PROJECT_APP_PATH,
   SETTINGS_APP_PATH,
 } from "@/lib/product-urls";
-import { withSuiteContext } from "@/lib/suite-context";
 import { isPaletteShortcut } from "@/lib/palette-shortcut";
 import {
   ScopeChipRow,
@@ -326,7 +327,7 @@ function Palette({
     [pending, chips.length, query],
   );
   const router = useRouter();
-  const suiteContext = useSuiteContext();
+  const to = useWeddingUrl();
 
   // In facet mode the list is options; otherwise tasks, then places. One
   // active index serves all; it resets to the top whenever the visible
@@ -354,9 +355,9 @@ function Palette({
   const jump = useCallback(
     (path: string) => {
       onDismiss();
-      router.push(withSuiteContext(path, suiteContext));
+      router.push(to(path));
     },
-    [onDismiss, router, suiteContext],
+    [onDismiss, router, to],
   );
 
   const commit = useCallback(
@@ -726,8 +727,8 @@ const SUITE_JUMPS: { word: string; tagline: string; path: string; terms: string 
   { word: "Home", tagline: "Your next big day and your week", path: HOME_APP_PATH, terms: "start overview" },
   { word: "Projects", tagline: "Every project you are part of", path: PROJECT_APP_PATH, terms: "project archive" },
   { word: "Timeline", tagline: "Milestones and what comes next", path: PRODUCT_APP_PATHS.timeline, terms: "milestones plan dates" },
-  { word: "Files", tagline: "Every file in one place", path: "/app/files", terms: "attachments uploads documents" },
-  { word: "Analytics", tagline: "How the work is going", path: "/app/analytics", terms: "reports charts stats" },
+  { word: "Files", tagline: "Every file in one place", path: FILES_APP_PATH, terms: "attachments uploads documents" },
+  { word: "Analytics", tagline: "How the work is going", path: ANALYTICS_APP_PATH, terms: "reports charts stats" },
   { word: "My tasks", tagline: "The tasks that are yours", path: MY_WORK_APP_PATH, terms: "mine assigned" },
   { word: "Settings", tagline: "Account, appearance and connections", path: SETTINGS_APP_PATH, terms: "preferences profile theme billing members" },
 ];
@@ -810,7 +811,7 @@ const DEFAULT_JUMPS = SUITE_JUMPS.filter((j) => j.word === "Home" || j.word === 
 
 function SuiteJumps({ only }: { only?: typeof SUITE_JUMPS }) {
   const items = only ?? DEFAULT_JUMPS;
-  const suiteContext = useSuiteContext();
+  const to = useWeddingUrl();
   return (
     <div className="mt-4 border-t border-line-soft/70 pt-2">
       <div className="px-4 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink-quiet">
@@ -820,7 +821,7 @@ function SuiteJumps({ only }: { only?: typeof SUITE_JUMPS }) {
         {items.map((j) => (
           <li key={j.word}>
             <a
-              href={withSuiteContext(j.path, suiteContext)}
+              href={to(j.path)}
               className="flex items-center justify-between gap-3 rounded-md px-3 py-2 no-underline transition-colors hover:bg-bg-sunken/50"
             >
               <div>

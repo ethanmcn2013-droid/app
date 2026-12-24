@@ -23,7 +23,7 @@
       },
       {
         "id": "tasks",
-        "canonicalPath": "/app/tasks",
+        "canonicalPath": "/[wedding]/tasks",
         "criticalExperienceId": "tasks.page.app-tasks",
         "requiredStateSource": "experience/registry.json#tasks.page.app-tasks.requiredStates",
         "requiredStates": [
@@ -42,7 +42,7 @@
       },
       {
         "id": "timeline",
-        "canonicalPath": "/app/timeline",
+        "canonicalPath": "/[wedding]/timeline",
         "criticalExperienceId": "tasks.page.app-timeline",
         "requiredStateSource": "experience/registry.json#tasks.page.app-timeline.requiredStates",
         "requiredStates": [
@@ -66,7 +66,7 @@
       "wide"
     ],
     "home": {
-      "canonicalPath": "/app/home",
+      "canonicalPath": "/[wedding]",
       "role": "authenticated-front-door-not-a-product",
       "criticalExperienceIds": [
         "tasks.page.app-home"

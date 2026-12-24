@@ -1,7 +1,7 @@
 /**
  * The Projects console's presentation model (v3 redesign, 3 Oct 2026).
  *
- * `/app/project` opens on the Console: every Project the caller can open as
+ * The Projects page opens on the Console: every Project the caller can open as
  * one measured row, under a few figures that say what matters this week. This
  * module turns the hub's authorized rows into those rows, tabs and figures.
  *

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { after } from "next/server";
 import { isDemoMode } from "@/lib/access-mode";
 import { checkRateLimit, getClientIp, isRedisConfigured } from "@/modules/timeline/lib/rate-limit";
@@ -89,7 +90,7 @@ export async function sendGuestNewsAction(
     if (result.status === "changed") return { ok: false, offer: result.offer };
     // Also on a second press, which finishes anything an interrupted run left waiting.
     after(() => dispatchNews(workspace.slug, newsId));
-    revalidatePath("/app/timeline", "layout");
+    revalidatePath(WEDDING_PAGES, "layout");
     return { ok: true, recipientCount: result.recipientCount };
   } catch (error) {
     if (error instanceof TypeError && error.message === ARCHIVED_PUBLISH_ERROR) {
@@ -109,7 +110,7 @@ export async function dismissGuestNewsAction(
     const { workspace } = await ownedWorkspace(workspaceSlug, newsId);
     const [{ dismissNews }, { db }] = await Promise.all([import("../guest-news"), import("../db/timeline-client")]);
     await dismissNews({ workspaceSlug: workspace.slug, newsId }, db);
-    revalidatePath("/app/timeline", "layout");
+    revalidatePath(WEDDING_PAGES, "layout");
     return { ok: true };
   } catch (error) {
     return refused(error, "That did not save. Try again.");

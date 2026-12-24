@@ -9,7 +9,7 @@ const esbuild = createRequire(require.resolve("tsx/package.json"))("esbuild");
 const { chromium } = require("@playwright/test");
 const stubs = new Map([
   ["@clerk/nextjs", `export const useAuth=()=>({isLoaded:true,userId:"actor-a"});`],
-  ["next/navigation", `export const useRouter=()=>({refresh:()=>window.templateProbe.refreshes++});export const usePathname=()=>"/app/tasks";`],
+  ["next/navigation", `export const useRouter=()=>({refresh:()=>window.templateProbe.refreshes++,push:()=>{}});export const usePathname=()=>"/the-orchard-events-demows/tasks";`],
   ["next/link", `export default function Link(){return null}`],
   ["@/lib/access-mode", `export const isDemoMode=()=>false;`],
   ["@/components/app/active-project-provider", `export const useActiveProject=()=>null;`],

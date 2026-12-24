@@ -6,6 +6,7 @@ import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import Link from "next/link";
 import { Wordmark } from "@/components/brand/wordmark";
 import { DOMAINS, DOMAIN_ORDER, type DomainId } from "@/lib/domains";
+import { BARE_HOME } from "@/lib/projects/wedding-address";
 import {
   markFirstRunCompleteAction,
   seedDomainAction,
@@ -18,7 +19,7 @@ type PendingTemplate = { id: string; name: string };
  * Renders once, until either a starter pack is chosen or the user
  * clicks "skip and start blank," after which the
  * `firstRunCompletedAt` meta row is set and /welcome redirects back
- * to /app/tasks for all future visits.
+ * to the board for all future visits.
  *
  * T1.2, if a template was applied to this workspace before first
  * run (via the Tasks templates flow), `pendingTemplate` is set and
@@ -42,7 +43,7 @@ export function WelcomePicker({
       } catch (e) {
         console.warn("welcome: seed failed", e);
       }
-      router.push("/app/home");
+      router.push(BARE_HOME);
     });
   };
 
@@ -55,7 +56,7 @@ export function WelcomePicker({
       } catch (e) {
         console.warn("welcome: mark-first-run failed", e);
       }
-      router.push("/app/home");
+      router.push(BARE_HOME);
     });
   };
 
@@ -67,7 +68,7 @@ export function WelcomePicker({
       } catch (e) {
         console.warn("welcome: mark-first-run failed", e);
       }
-      router.push("/app/home");
+      router.push(BARE_HOME);
     });
   };
 

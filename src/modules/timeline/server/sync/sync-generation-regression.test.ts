@@ -533,7 +533,7 @@ test("the action skips the node write and the revalidation on an unchanged diges
   assert.match(body, /if \(unchanged\) return "applied";/, "the node write is skipped");
   assert.match(
     body,
-    /if \(!unchanged\) \{\s*\n\s*revalidatePath\("\/app\/timeline"\);/,
+    /if \(!unchanged\) \{\s*\n\s*revalidatePath\(WEDDING_PAGES, "layout"\);/,
     "and so is the cache invalidation of a page that is already correct",
   );
 });

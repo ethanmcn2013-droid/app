@@ -11,6 +11,7 @@ import {
   type SampleDataRun,
 } from "@/server/actions/sample-data";
 import type { SampleConfirmation, SampleDataView, SampleOutcome } from "@/lib/sample-data/copy";
+import { BARE_HOME } from "@/lib/projects/wedding-address";
 import { SectionHeader } from "../settings-app";
 import { Badge, Callout, DialogBody, SettingsGroup, SettingsRow, ui } from "../settings-ui";
 
@@ -57,7 +58,7 @@ export function SampleDataSection({
       setOutcome(next);
       toast(next.title, { tone: next.tone === "success" ? "success" : "error", body: next.body });
       // Settings was open on a Project that no longer exists.
-      if (gone) router.push("/app/home");
+      if (gone) router.push(BARE_HOME);
       router.refresh();
     });
   }

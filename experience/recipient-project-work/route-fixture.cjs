@@ -1,12 +1,10 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- Isolated request/RSC adapter, never imported by production. */
 const { recipientFixture } = require('./fixture.cjs');
 
-const routes = {
-  '/app/tasks': 'src/app/app/tasks/page',
-  '/app/project': 'src/app/app/project/page',
-  '/app/my-tasks': 'src/app/app/my-tasks/page',
-  '/app/archived': 'src/app/app/archived/page',
-};
+// A page after its wedding, and the folder it is in.
+const routes = { '/tasks': 'tasks', '/projects': '(home)/projects', '/my-tasks': 'my-tasks', '/archived': 'archived' };
+/** The two weddings the reader is in. The names are set below. */
+const weddings = { a: 'previous-project-a-ojecta', b: 'arrival-project-b-ojectb' };
 
 async function routeFixture() {
   const clientModules = new Set();
@@ -61,7 +59,10 @@ async function routeFixture() {
     currentUser: async()=> f.state.actor ? {id:f.state.actor,emailAddresses:[],firstName:null,lastName:null} : null,
   };
   f.boundary['@sentry/nextjs'] = {captureException(){},captureMessage(){}};
-  f.boundary['next/headers'].headers=async()=>new Headers();
+  // What the sign-in gate puts on a signed-in page load.
+  f.state.headers={accept:'text/html','x-signal-signed-in-page':'1'};
+  // No timeline in this fixture has a short name to look up.
+  f.overrides.set('src/modules/timeline',{findStoredTimeline:async()=>null});
   const calls=[];
   async function serialize(node) {
     if (node === null || node === undefined) return null;
@@ -83,18 +84,24 @@ async function routeFixture() {
   }
   async function render(href) {
     calls.length=0;
-    const url=new URL(href,'http://fixture.invalid'), focus=url.pathname.match(/^\/app\/task\/([^/]+)$/);
-    const file=focus?'src/app/app/task/[id]/page':routes[url.pathname];
-    if(!file)throw Error('Route outside bounded fixture: '+url.pathname);
+    const url=new URL(href,'http://fixture.invalid');
     const sp={};for(const key of new Set(url.searchParams.keys())){const values=url.searchParams.getAll(key);sp[key]=values.length===1?values[0]:values;}
+    const searchParams=Promise.resolve(sp),{wedding,page:after}=f.load('src/lib/projects/wedding-address').splitWeddingPath(url.pathname);
     try {
-      const page=await f.load(file).default({searchParams:Promise.resolve(sp),params:Promise.resolve({id:focus?.[1]})});
+      // An address from before the wedding was in the path: the real forwarder.
+      if(!wedding){
+        await f.load('src/app/app/[[...path]]/page').default({params:Promise.resolve({path:url.pathname.replace(/^\/app(?=\/|$)/,'').split('/').filter(Boolean)}),searchParams});
+        throw Error('The forwarder draws nothing');
+      }
+      const task=after.match(/^\/tasks\/([^/]+)$/)?.[1],folder=task?'tasks/[taskId]':routes[after];
+      if(!folder)throw Error('Route outside bounded fixture: '+url.pathname);
+      const page=await f.open(folder,wedding,task?{taskId:task}:{},sp);
       const {TasksRuntimeLayoutMount}=f.load('src/components/app/tasks-runtime-mount');
-      const layout=f.load('src/app/app/layout').default;
-      const tree=await serialize(layout({children:f.React.createElement(TasksRuntimeLayoutMount,null,page)}));
+      const layout=f.load('src/app/(signed-in)/layout').default;
+      const tree=await serialize(await layout({children:f.React.createElement(TasksRuntimeLayoutMount,{params:Promise.resolve({wedding})},page),overlay:null}));
       return {tree,href:url.pathname+url.search,v3:f.state.v3,actor:f.state.actor,cookieWrites:[...f.state.cookieWrites],calls:[...calls]};
     } catch(error) { if(error.href)return {redirect:error.href};throw error; }
   }
   return {...f,render,serialize,clientModules,calls};
 }
-module.exports={routeFixture};
+module.exports={routeFixture,weddings};

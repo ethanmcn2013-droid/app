@@ -52,14 +52,15 @@ describe("timeline public-url contract", () => {
     }
   });
 
-  it("publish/unpublish revalidate only authed /app/timeline paths", () => {
+  it("publish/unpublish refresh only signed-in pages", () => {
     const source = read("server/actions/workspaces.ts");
-    const calls = [...source.matchAll(/revalidatePath\(\s*(["'`])([^"'`]*)\1/g)];
+    const calls = [...source.matchAll(/revalidatePath\(([^)]*)\)/g)].map((match) => match[1]);
     assert.ok(calls.length > 0, "expected revalidatePath calls in workspaces.ts");
     for (const call of calls) {
-      assert.ok(
-        call[2].startsWith("/app/timeline"),
-        `revalidatePath("${call[2]}") targets a non-owner path; bearer-link artifacts are dynamic and must not enter revalidation calls`,
+      assert.equal(
+        call,
+        'WEDDING_PAGES, "layout"',
+        "bearer-link artifacts are dynamic and must not enter revalidation calls",
       );
     }
   });

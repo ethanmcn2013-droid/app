@@ -11,8 +11,8 @@ import { AddTaskRoot } from "@/components/app/add-task/add-task-context";
 import { PaletteRoot } from "@/components/app/palette/command-palette";
 import { ProductWorkspaceShell } from "@/components/app/product-workspace-shell";
 import { RoomBriefProvider } from "@/components/app/room/room-brief-context";
-import { SuiteContextPublisher } from "@/components/app/suite-context-publisher";
 import { ActiveProjectRouteSync } from "@/components/app/active-project-route-sync";
+import { ProjectUnavailable } from "@/components/app/project/project-unavailable";
 import { TaskDetailPanel } from "@/components/app/detail-panel/task-detail-panel";
 import {
   StudioChromeBridge,
@@ -34,7 +34,7 @@ import { requireAppAccessTasks } from "@/server/app-access";
 import { getCurrentUser } from "@/server/auth";
 import { firstRunSetupPath } from "@/server/projects/first-run-setup";
 import { resolveProjectForRouteWithActor } from "@/server/projects/route-authz";
-import { parseProjectId } from "@/lib/projects/project-ref";
+import type { ProjectId } from "@/lib/projects/project-ref";
 import { getBoardName, getColumnConfig } from "@/server/actions/board";
 import { getWorkspaceMemberMeta } from "@/server/db/members";
 import { listMyWorkspacesForUser } from "@/server/projects/member-workspaces";
@@ -42,6 +42,8 @@ import { getProjectsTreeForWorkspaces } from "@/server/projects/projects-tree-re
 import { startTasksRenderReads } from "@/server/projects/tasks-render-reads";
 import { getRoomBriefData } from "@/server/actions/room";
 import { getTagDefs } from "@/server/actions/tags";
+import { DEFAULT_CURRENCY } from "@/lib/money";
+import { readProjectCurrencyWith } from "@/server/projects/project-currency";
 import { db } from "@/server/db";
 import {
   getActiveDomain,
@@ -51,7 +53,6 @@ import {
 import { workspaces } from "@/server/db/schema";
 import {
   DEMO_PRIMARY_USE_CASE,
-  DEMO_WORKSPACE_NAME,
   DEMO_WORKSPACE_SLUG,
 } from "@/server/demo/tasks-demo";
 
@@ -60,90 +61,29 @@ import {
  *
  * The suite layout owns only shared authentication and chrome. All Tasks data,
  * providers, panels, palette actions, project navigation, and first-run logic
- * live here so Notes, Timeline, and Signal never wait on the board runtime.
+ * live here so Timeline and Home never wait on the board runtime.
  *
- * ── WP3 defect 5: the one allowlisted `route-fallback` ─────────────────────
- *
- * Everything downstream inherits the Project resolved here, so this is the
- * highest-leverage site in WP3. Two things changed, and one deliberately
- * did not.
- *
- * **It now fails closed.** It called `getActiveWorkspace`, whose third
- * fallback returns `LEGACY_WORKSPACE_ID` — a real workspace, holding real
- * tasks, for which the caller has produced no membership proof (DECISIONS
- * D-005). Every consumer below inherited that. Resolution now runs through
- * `resolveProjectForRoute`, which returns `empty` instead, and `empty` lands
- * on `/welcome` exactly as an uninitialized Project already did.
- *
- * **It now prefers an explicit Project** when one is handed to it, via
- * `requestedProjectId`. That is the condition of its place on the WP3
- * allowlist.
- *
- * ── The searchParams half, resolved by WP6 (D-022) ─────────────────────────
- *
- * The allowlist entry asks this shell to prefer an explicit Project *from the
- * route's search parameters*. A layout cannot supply one: Next's own type
- * generator (`node_modules/next/dist/build/webpack/plugins/next-types-plugin/
- * index.js:128-136`) declares `PageProps` with `searchParams` and
- * `LayoutProps` without it, and the reason is stated in
- * `node_modules/next/dist/docs/01-app/03-api-reference/04-functions/
- * use-pathname.md:38`: "Reading the current URL from a Server Component is
- * not supported. This design is intentional to support layout state being
- * preserved across page navigations."
- *
- * The same property makes a header workaround wrong rather than merely
- * unavailable: a layout is *not re-rendered* when only the query string
- * changes, so a smuggled value would go stale the moment the user navigated
- * from `?workspaceId=A` to `?workspaceId=B`, and the chrome would confidently
- * label the board with the Project it no longer showed.
- * `src/lib/projects/route-snapshot.ts:5-10` documents WP2 reaching the same
- * conclusion for the chrome, and solves it by having each *page* publish what
- * the server verified.
- *
- * D-022 therefore moved the mount into the page boundaries, which do receive
- * `searchParams`. The move is flag-selected, one boundary per request, in
- * `src/components/app/tasks-runtime-mount.tsx`: flag off, the nine segment
- * `layout.tsx` files still render this shell with no parameter and the tree
- * is byte-identical to before the move; flag on, each page mounts it and
- * supplies its own `?workspaceId=` as `requestedProjectId`, so
- * `/app/tasks?workspaceId=B` can render B's board. The mount module's
- * docblock records which pages pass the parameter and why the rest
- * deliberately do not.
+ * Everything downstream inherits the Project resolved here. The caller names
+ * it from the path (`tasks-runtime-mount.tsx`), and it is still authorized
+ * here, never trusted. There is no fallback: a Project the reader can't open
+ * gives the neutral refusal, never the last one chosen and never
+ * LEGACY_WORKSPACE_ID (DECISIONS D-005).
  */
 export async function TasksRuntimeShell({
   children,
-  requestedProjectId,
-  snapshotRequestedProjectId = requestedProjectId ?? null,
+  projectId,
 }: {
   children: React.ReactNode;
-  /**
-   * An explicit, already-known Project. Preferred over the ambient fallback
-   * whenever it is supplied; it is still authorized here, never trusted.
-   * Supplied by `TasksRuntimePageMount` from the page's `searchParams` when
-   * the V3 flag is on; the flag-off layout mount never passes one.
-   */
-  requestedProjectId?: string | null;
-  /** Actual URL query used only to match the chrome snapshot to its route.
-   * Object routes can authorize a different stored Project. This value never
-   * selects or authorizes data. */
-  snapshotRequestedProjectId?: string | null;
+  projectId: ProjectId;
 }) {
   await requireAppAccessTasks("tasksShell");
 
-  const { actorUserId, decision: project } = await resolveProjectForRouteWithActor(
-    parseProjectId(requestedProjectId) ?? undefined,
-  );
-
-  // No accessible active Project — the onboarding state, and the same
-  // destination an uninitialized Project has always had. Never
-  // LEGACY_WORKSPACE_ID.
-  if (project.kind !== "ready" && project.kind !== "archived") {
-    redirect("/welcome");
-  }
+  const { actorUserId, decision: project } = await resolveProjectForRouteWithActor(projectId);
+  if (project.kind !== "ready" && project.kind !== "archived") return <ProjectUnavailable />;
 
   const workspaceId = project.workspaceId;
   if (await isFirstRun(workspaceId)) {
-    redirect(await firstRunSetupPath(workspaceId));
+    redirect(await firstRunSetupPath(project.project));
   }
 
   // This request's cookie is an immutable snapshot label for client hydration.
@@ -169,6 +109,7 @@ export async function TasksRuntimeShell({
     domain,
     currentUser,
     workspace,
+    currency,
     myWorkspaces,
     roomBrief,
     projectsTree,
@@ -183,27 +124,19 @@ export async function TasksRuntimeShell({
     renderReads.currentUser,
     read(() => demo
       ? Promise.resolve({
-          name: DEMO_WORKSPACE_NAME,
           slug: DEMO_WORKSPACE_SLUG,
           description: null,
-          // The demo venue is Irish; a USD receipt line on The Orchard's
-          // board read as a locale bug (the review's voice-8).
-          currency: "EUR",
           budgetCents: null,
           primaryUseCase: DEMO_PRIMARY_USE_CASE,
-          planningPeriodId: "demo-planning-period",
           primaryDate: null,
           primaryDateLabel: null,
         })
       : db
           .select({
-            name: workspaces.name,
             slug: workspaces.slug,
             description: workspaces.description,
-            currency: workspaces.currency,
             budgetCents: workspaces.budgetCents,
             primaryUseCase: workspaces.primaryUseCase,
-            planningPeriodId: workspaces.planningPeriodId,
             // The workspace's one anchor date. In a wedding workspace this is
             // the wedding day, and the task panel reads every due date
             // against it.
@@ -213,6 +146,8 @@ export async function TasksRuntimeShell({
           .from(workspaces)
           .where(eq(workspaces.id, workspaceId))
           .then((rows) => rows[0])),
+    // The sample venue is Irish, so the sample is in euro.
+    read(() => demo ? DEFAULT_CURRENCY : readProjectCurrencyWith(db, workspaceId)),
     renderReads.myWorkspaces,
     read(() => getRoomBriefData(workspaceId)),
     renderReads.projectsTree,
@@ -223,7 +158,7 @@ export async function TasksRuntimeShell({
     renderReads.edition,
     // The theme preference used to be read here, for a data-theme attribute
     // this shell hung on a display:contents wrapper. The app layout owns the
-    // resolved theme now (src/app/app/theme-runtime.tsx) — one read for all
+    // resolved theme now (src/app/(signed-in)/theme-runtime.tsx) — one read for all
     // three products instead of one read on the Tasks path only, and Notes
     // and Timeline stop being the products where the switch did not reach.
   ]);
@@ -241,9 +176,9 @@ export async function TasksRuntimeShell({
         <DomainProvider
           domain={domain}
           boardName={boardName}
-          workspaceName={workspace?.name ?? null}
+          workspaceName={project.project.name}
           boardDescription={workspace?.description ?? null}
-          currency={workspace?.currency ?? null}
+          currency={currency}
           budgetCents={workspace?.budgetCents ?? null}
           columnConfig={columnConfig}
           personalization={personalization}
@@ -263,30 +198,18 @@ export async function TasksRuntimeShell({
           >
             <RoomBriefProvider value={roomBrief}>
               <ToastRoot>
-                <SuiteContextPublisher
-                  planningPeriodId={workspace?.planningPeriodId ?? null}
-                  workspaceId={workspaceId}
-                />
-                {/* WP6 Lane A. The chrome may paint a Project only from a
-                    server-verified snapshot, and this is the boundary that
-                    holds one: `resolveProjectForRoute` above authorized this
-                    exact Project for this exact route. Without a publisher the
-                    projection stays `skeleton` forever and the Studio Bar
-                    control can never leave its placeholder — the platform
-                    shipped this component in WP2 and nothing had mounted it.
-                    Inert with the flag off: the provider is not mounted, so
-                    the hook inside returns null and it publishes nothing. */}
-                <ActiveProjectRouteSync
-                  project={project.project}
-                  requestedProjectId={snapshotRequestedProjectId}
-                />
+                {/* The chrome may name a Project only from a server-verified
+                    snapshot, and this boundary holds one: this exact Project
+                    was authorized above for this exact route. Inert with the
+                    flag off, because the provider is not mounted. */}
+                <ActiveProjectRouteSync project={project.project} />
                 <AddTaskRoot>
                   <PaletteRoot>
                     <StudioChromePublisher
                       activeWorkspaceId={workspaceId}
                       edition={edition}
                       periodName={roomBrief?.periodName ?? null}
-                      workspaceTitle={workspace?.name ?? workspaceSlug}
+                      workspaceTitle={project.project.name}
                       workspaces={myWorkspaces}
                     />
                     <StudioChromeBridge />

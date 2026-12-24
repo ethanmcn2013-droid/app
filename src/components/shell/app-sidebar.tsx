@@ -4,27 +4,29 @@ import { isDemoMode } from "@/lib/access-mode";
 /**
  * v3 sidebar: the one persistent navigation for the whole suite.
  *
- * Top to bottom: the brand, search, Home, Analytics and Files, then the
- * Workspace trio and named groups with room between them. Workspace is the
- * places of the work. Projects lists every Project the reader can open,
- * each with its own project-coloured identity, an indigo ring on the active
- * Project, and a status dot only when it is late or at risk.
- * Wedding hub is a named group like the others: Guests, Money and Seating
- * for the open wedding, the same names in demo and real. Every group folds, and the choice is
- * remembered per browser. One row at a time is the page you are on. The
- * footer is one row: Settings, help and the theme.
+ * Top to bottom: the brand, the open project's name, then Home, Tasks and
+ * Timeline, then Wedding hub: Guests, Money and Seating for the open wedding,
+ * the same names in demo and real. The project's name is the switcher
+ * (project-switcher.tsx). It opens the list of every project the reader can
+ * open, each with its own colour, an indigo ring on the open one, and a status
+ * dot only when it is late or at risk. Projects, Files and Analytics are tabs
+ * of Home (home-tabs.tsx). A group folds, and the choice is remembered per
+ * browser. One row at a time is the page you are on. The footer is one row:
+ * Settings, help and the theme.
  */
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { SidebarIntentLink } from "./sidebar-intent-link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useActiveProject } from "@/components/app/active-project-provider";
-import { useSuiteContext } from "@/components/app/use-suite-context";
-import { withSuiteContext } from "@/lib/suite-context";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
+import { useToast } from "@/components/primitives/toast";
 import { loadSidebarProjectsAction, loadSidebarWeddingAction, type SidebarWedding } from "@/server/actions/sidebar-projects";
-import type { ChooserRow } from "@/lib/projects/project-chooser";
-import { buildProjectUrl, withActiveProject } from "@/lib/projects/project-url";
+import { switchDestinationFor, type ChooserRow } from "@/lib/projects/project-chooser";
+import { buildProjectUrl } from "@/lib/projects/project-url";
+import { splitWeddingPath, weddingUrl } from "@/lib/projects/wedding-address";
 import { PROJECT_APP_PATH, PROJECTS_ARCHIVED_ANCHOR } from "@/lib/product-urls";
+import { CREATE_PROJECT_PAGE, CREATE_PROJECT_READY_ATTRIBUTE, SHELL_CREATE_PROJECT_EVENT } from "@/lib/shell-create";
 import { SIDEBAR_MARK_LABEL, type SidebarProjectMark } from "@/lib/projects/sidebar-mark";
 import { ShellIcon } from "./shell-icons";
 import { useFaviconBadge } from "./favicon-badge";
@@ -32,19 +34,23 @@ import { LockupMark } from "@/components/system/connection-status";
 import { ThemeCycleButton, useShell } from "./app-shell";
 import { SidebarIcon, type SidebarIconName } from "./sidebar-icon";
 import { ProjectContextMenu } from "./project-context-menu";
+import { ProjectSwitcher } from "./project-switcher";
+import { RenameProjectDialog } from "./rename-project-dialog";
 import { PROJECT_ROWS_CHANGED_EVENT, PROJECT_COLOR_CHANGED_EVENT, parseProjectColorIndex, projectColorToken, type ProjectColorIndex } from "@/lib/projects/project-appearance";
 import {
   activeDestinationId,
   FOOTER_DESTINATIONS,
+  HOME_DESTINATION,
   PRIMARY_DESTINATIONS,
+  PROJECTS_TAB,
   sectionIsOpen,
   sectionStoreKey,
   SIDEBAR_GROUPS,
   weddingHubRows,
-  WORKSPACE_DESTINATIONS,
   type ShellDestination,
 } from "./shell-nav";
 import styles from "./shell.module.css";
+import list from "./project-switcher.module.css";
 
 /** Stable project colour from its id: identity, never status. */
 /* v3 identity tokens: white initials pass AA on every hue (src/ds/v3.css).
@@ -72,9 +78,11 @@ export function projectColor(id: string): string {
   return PROJECT_HUES[hash % PROJECT_HUES.length]!;
 }
 
-/** Rows listed before "All projects" takes over; the rail shows fewer. */
+/** Said where the open wedding's name would be, until someone who can gives it one. */
+const NAME_YOUR_WEDDING = "Name your wedding";
+
+/** Rows listed before "All projects" takes over. */
 const PROJECT_LIMIT = 8;
-const PROJECT_RAIL_LIMIT = 5;
 
 type SidebarGroup = (typeof SIDEBAR_GROUPS)[number];
 function groupById(id: SidebarGroup["id"]): SidebarGroup {
@@ -172,22 +180,21 @@ function useProjectRows(enabled: boolean) {
 }
 
 /**
- * The wedding the route boundary proves for this reader, for the Wedding hub
- * when the Project list cannot say (the active-Project flag off). Read again
- * when the address names another Project.
+ * The wedding in the address, for the Wedding hub when the Project list cannot
+ * say (the active-Project flag off). Read again when the address names another.
  */
-function useRouteWedding(requested: string | null, skip: boolean): SidebarWedding {
-  const [read, setRead] = useState<{ key: string | null; wedding: SidebarWedding } | null>(null);
+function useRouteWedding(segment: string | null, skip: boolean): SidebarWedding {
+  const [read, setRead] = useState<{ key: string; wedding: SidebarWedding } | null>(null);
   useEffect(() => {
-    if (skip) return;
+    if (skip || !segment) return;
     let live = true;
-    loadSidebarWeddingAction(requested).then(
-      (wedding) => { if (live) setRead({ key: requested, wedding }); },
-      () => { if (live) setRead({ key: requested, wedding: null }); },
+    loadSidebarWeddingAction(segment).then(
+      (wedding) => { if (live) setRead({ key: segment, wedding }); },
+      () => { if (live) setRead({ key: segment, wedding: null }); },
     );
     return () => { live = false; };
-  }, [requested, skip]);
-  return read && read.key === requested ? read.wedding : null;
+  }, [segment, skip]);
+  return read && read.key === segment ? read.wedding : null;
 }
 
 export function AppSidebar({
@@ -197,24 +204,25 @@ export function AppSidebar({
 } = {}) {
   useFaviconBadge(waitingCount);
   const pathname = usePathname() ?? "";
-  const searchParams = useSearchParams();
-  const here = `${pathname}${searchParams?.toString() ? `?${searchParams.toString()}` : ""}`;
-  const resolvedActiveId = activeDestinationId(pathname);
-  const activeId = resolvedActiveId;
-  const suiteContext = useSuiteContext();
+  const activeId = activeDestinationId(pathname);
   const activeProject = useActiveProject();
-  const verifiedProjectName = suiteContext?.version === 3 && activeProject?.enabled && activeProject.chrome.kind === "verified" && suiteContext.workspaceId === activeProject.chrome.project.id
-    ? activeProject.chrome.project.name
-    : undefined;
+  const to = useWeddingUrl();
+  const { toast } = useToast();
   const { collapsed, toggleCollapsed, setMobileOpen } = useShell();
   const { rows, marks, weddingIds, seatingIds, failed, colors } = useProjectRows(Boolean(activeProject));
   const foldedSections = useFolded();
-  const currentProjectId =
-    activeProject?.chrome.kind === "verified"
-      ? activeProject.chrome.project.id
-      : activeProject?.chrome.kind === "pending"
-        ? activeProject.chrome.showing.id
-        : null;
+  const chrome = activeProject?.chrome;
+  const openProject = chrome?.kind === "verified" ? chrome.project : chrome?.kind === "pending" ? chrome.showing : null;
+  const currentProjectId = openProject?.id ?? null;
+
+  // Navigating closes the list, as it closes the phone drawer (adjusted during
+  // render, not in an effect).
+  const [listOpen, setListOpen] = useState(false);
+  const [listPath, setListPath] = useState(pathname);
+  if (listPath !== pathname) {
+    setListPath(pathname);
+    setListOpen(false);
+  }
 
   // A Project the list has not heard of yet (just created, or joined from an
   // invite) reads the list again, once per Project, so it appears without a
@@ -227,67 +235,78 @@ export function AppSidebar({
     window.dispatchEvent(new Event(PROJECT_ROWS_CHANGED_EVENT));
   }, [rows, currentProjectId]);
 
-  const openProject = useCallback(
-    (event: React.MouseEvent, row: ChooserRow) => {
-      setMobileOpen(false);
-      // A plain click goes through the guarded switch (it holds unsaved
-      // work); a new-tab click follows the link.
-      if (!activeProject || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-      // Already the active Project: nothing to switch, so the link just
-      // goes to its page.
-      if (row.id === currentProjectId) return;
-      event.preventDefault();
-      activeProject.selectProject(row.project, { surface: "project" });
-    },
-    [activeProject, setMobileOpen, currentProjectId],
-  );
+  // The list has closed by the time a switch fails, so the reason is a toast.
+  const switchError = activeProject?.lastError ?? null;
+  useEffect(() => {
+    if (switchError) toast(switchError, { tone: "error", key: "project-switch" });
+  }, [switchError, toast]);
 
-  // The list's archived section, on the Project already open so the list
-  // does not have to redirect (and drop the anchor) to name one.
-  const archivedHref = currentProjectId
-    ? withActiveProject(`${PROJECT_APP_PATH}#${PROJECTS_ARCHIVED_ANCHOR}`, currentProjectId)
-    : `${PROJECT_APP_PATH}#${PROJECTS_ARCHIVED_ANCHOR}`;
+  const closeList = () => {
+    setListOpen(false);
+    setMobileOpen(false);
+  };
 
-  const count = (value: number, noun: string) =>
-    value > 0 ? (
-      <>
-        <span className={styles.sidebarUnreadDot} aria-hidden="true" />
-        {" "}<span className="sr-only">{value} {noun}</span>
-      </>
-    ) : null;
+  // Choosing is an explicit switch, through the guarded action. It keeps the
+  // kind of page you are on where the action allows it, and lands on Home
+  // where it does not.
+  const landing = switchDestinationFor(pathname);
+  const chooseProject = (event: React.MouseEvent, row: ChooserRow) => {
+    // A new-tab click follows the link, which names the same place.
+    if (!activeProject || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    closeList();
+    if (row.id === currentProjectId) return;
+    if (activeProject.selectProject(row.project, landing).kind === "unsaved-work") {
+      toast("Save your work first", { body: "Finish or save the open draft before opening another project.", tone: "warn" });
+    }
+  };
 
-  const link = (destination: ShellDestination, extra?: React.ReactNode, current = activeId === destination.id, className = styles.item) => {
+  // The Projects page opens its form where it stands; anywhere else the link
+  // goes there.
+  const newProject = (event: React.MouseEvent) => {
+    closeList();
+    if (!document.documentElement.hasAttribute(CREATE_PROJECT_READY_ATTRIBUTE)) return;
+    event.preventDefault();
+    window.dispatchEvent(new CustomEvent(SHELL_CREATE_PROJECT_EVENT));
+  };
+
+  const colorOf = (id: string) => (colors[id] ? projectColorToken(colors[id]) : projectColor(id));
+  const opening = activeProject?.pending ?? null;
+  const shownId = opening?.projectId ?? currentProjectId;
+  // A page that opens no project never says one. Once the list has answered
+  // there is nothing left to wait for, so the button names the list instead.
+  const toName = openProject?.unnamed && openProject.capabilities.manageProject ? openProject : null;
+  const switcherLabel = opening?.label ?? (toName ? NAME_YOUR_WEDDING : openProject?.name) ?? (rows || failed ? "Projects" : null);
+
+  const [naming, setNaming] = useState(false);
+  const closeNaming = useCallback(() => setNaming(false), []);
+  // The row that opened the box goes once the wedding has a name.
+  const named = () => {
+    setListOpen(false);
+    document.querySelector<HTMLElement>("[data-sidebar-switcher] > button")?.focus();
+  };
+
+  const link = (destination: ShellDestination, href = to(destination.page)) => {
     const Icon = ShellIcon[destination.icon];
     const sidebarIcon = SIDEBAR_ICON[destination.icon];
-    const projectSurface = destination.id === "tasks" ? { surface: "tasks" as const }
-      : destination.id === "timeline" ? { surface: "timeline" as const }
-          : destination.id === "projects" ? { surface: "projects" as const }
-            : null;
-    // Keep the V2 emitter intact for its period/filter context. Readable names
-    // are added only when the active Project is the verified V3 route target.
-    const href = suiteContext?.version === 3 && verifiedProjectName && projectSurface && activeProject?.chrome.kind === "verified"
-      ? buildProjectUrl(projectSurface, activeProject.chrome.project.id, verifiedProjectName)
-      : destination.id === "tasks" || destination.id === "timeline" || destination.id === "projects"
-        ? withSuiteContext(destination.href, suiteContext)
-        : destination.href;
+    const current = activeId === destination.id;
     return (
       <SidebarIntentLink
         key={destination.id}
         href={href}
-        className={className}
+        className={styles.item}
         aria-current={current ? "page" : undefined}
         title={collapsed ? destination.label : undefined}
         onClick={() => setMobileOpen(false)}
       >
         {sidebarIcon ? <SidebarIcon name={sidebarIcon} selected={current} /> : <Icon />}
         <span className={styles.itemLabel}>{destination.label}</span>
-        {extra}
       </SidebarIntentLink>
     );
   };
 
   /** A named group. One that folds has a real disclosure for its name. */
-  const group = ({ id, label, folds }: SidebarGroup, children: React.ReactNode, actions?: React.ReactNode) => {
+  const group = ({ id, label, folds }: SidebarGroup, children: React.ReactNode) => {
     // The rail has no headers to fold with, so it shows every group.
     const open = !folds || collapsed || sectionIsOpen(foldedSections, id);
     const bodyId = `shell-group-${id}`;
@@ -300,19 +319,14 @@ export function AppSidebar({
               className={styles.labelToggle}
               aria-expanded={open}
               aria-controls={open ? bodyId : undefined}
-              aria-label={id === "projects" && rows !== null && !failed ? `Projects, ${rows.length} total` : undefined}
               onClick={() => setSectionOpen(id, !open)}
             >
-              <span>{id === "projects" ? "Projects" : label}</span>
-              {id === "projects" && rows !== null && !failed ? (
-                <span className={styles.projectGroupCount} aria-hidden="true">{rows.length}</span>
-              ) : null}
+              <span>{label}</span>
               <ShellIcon.chevronDown size={12} className={styles.labelChevron} />
             </button>
           ) : (
             <span className={styles.labelText} aria-hidden="true">{label}</span>
           )}
-          {actions ? <span className={styles.labelActions}>{actions}</span> : null}
         </div>
         {open ? (
           <div id={bodyId} className={styles.groupBody}>
@@ -326,69 +340,54 @@ export function AppSidebar({
   const projectRow = (row: ChooserRow) => {
     const current = row.id === currentProjectId;
     const mark = marks[row.id];
-    // SidebarProjectMark currently contains status only; it has no authorized
-    // completed/total task counts. The ring is decorative and must not imply
-    // completion or an empty project without those counts.
     const tile = (
-      <span className={styles.projectProgress} aria-hidden="true">
-        <span className={styles.projectProgressCore} style={{ backgroundColor: colors[row.id] ? projectColorToken(colors[row.id]) : projectColor(row.id) }} />
+      <span className={list.mark} aria-hidden="true">
+        <span className={list.markCore} style={{ backgroundColor: colorOf(row.id) }} />
       </span>
     );
-    const dot = mark ? <span className={styles.statusDot} data-tone={mark} title={SIDEBAR_MARK_LABEL[mark]} aria-hidden="true" /> : null;
+    const dot = mark ? <span className={list.status} data-tone={mark} title={SIDEBAR_MARK_LABEL[mark]} aria-hidden="true" /> : null;
     const name = `${row.accessibleName}${mark ? `, ${SIDEBAR_MARK_LABEL[mark].toLowerCase()}` : ""}${current ? ", open now" : ""}`;
     if (!row.selectable) {
       return (
-        <span key={row.id} className={styles.item} data-blocked="" role="link" aria-disabled="true" aria-label={name} title={row.blockedReason ?? row.name}>
+        <span key={row.id} className={list.row} data-blocked="" role="link" aria-disabled="true" aria-label={name} title={row.blockedReason ?? row.name}>
           {tile}
-          <span className={styles.itemLabel}>{row.name}</span>
+          <span className={list.name}>{row.name}</span>
           {dot}
         </span>
       );
     }
-    const readableName = suiteContext?.version === 3 && verifiedProjectName && suiteContext.workspaceId === row.id
-      ? row.name
-      : undefined;
     return (
-      <ProjectContextMenu key={row.id} projectId={row.id} projectName={row.name} role={row.role} colorIndex={colors[row.id]}>
+      <ProjectContextMenu key={row.id} projectId={row.id} projectName={row.name} unnamed={row.project.unnamed} role={row.role} colorIndex={colors[row.id]}>
         <SidebarIntentLink
-          href={buildProjectUrl({ surface: "project" }, row.id, readableName)}
-          className={styles.item}
+          href={buildProjectUrl(landing, row.project)}
+          className={list.row}
           data-project-row=""
           data-current-project={current ? "" : undefined}
           data-mark={mark}
           aria-label={name}
-          title={collapsed ? row.name : mark ? SIDEBAR_MARK_LABEL[mark] : row.subtitle}
-          onClick={(event) => openProject(event, row)}
+          title={mark ? SIDEBAR_MARK_LABEL[mark] : row.subtitle}
+          onClick={(event) => chooseProject(event, row)}
         >
           {tile}
-          <span className={styles.itemLabel}>{row.name}</span>
+          <span className={list.name}>{row.name}</span>
           {dot}
         </SidebarIntentLink>
       </ProjectContextMenu>
     );
   };
 
-  // The wedding the hub's tools open: the open Project when it is one, then
-  // the Project in the address, otherwise the first wedding in the list.
-  const routeProjectId = suiteContext?.workspaceId ?? searchParams?.get("workspaceId") ?? null;
-  // With the Project list available it already says which are weddings.
-  const routeWedding = useRouteWedding(routeProjectId, isDemoMode() || Boolean(activeProject));
-  const listedWeddingId = currentProjectId && weddingIds.has(currentProjectId)
-    ? currentProjectId
-    : routeProjectId && weddingIds.has(routeProjectId)
-      ? routeProjectId
-      : null;
-  const hubWeddingId = listedWeddingId
-    ?? routeWedding?.id
-    ?? rows?.find((row) => weddingIds.has(row.id))?.id
-    ?? null;
-  const hubHasGuests = hubWeddingId !== null && (seatingIds.has(hubWeddingId) || (routeWedding?.id === hubWeddingId && routeWedding.hasGuests));
+  // The wedding the hub's tools open: the open Project when it is one,
+  // otherwise the first wedding in the list. With no list, the server says
+  // whether the one in the address is a wedding.
+  const routeWedding = useRouteWedding(splitWeddingPath(pathname).wedding, isDemoMode() || Boolean(activeProject));
+  const listedWedding = openProject && weddingIds.has(openProject.id) ? openProject : rows?.find((row) => weddingIds.has(row.id));
+  const hubWedding = listedWedding ?? routeWedding;
+  const hubHasGuests = listedWedding ? seatingIds.has(listedWedding.id) : Boolean(routeWedding?.hasGuests);
 
-  const projectLimit = collapsed ? PROJECT_RAIL_LIMIT : PROJECT_LIMIT;
   return (
     <aside className={styles.sidebar} aria-label="Signal Studio">
       <div className={styles.brandRow}>
-        <SidebarIntentLink href="/app/home" className={styles.brand} aria-label="Signal Studio home">
+        <SidebarIntentLink href={to(HOME_DESTINATION.page)} className={styles.brand} aria-label="Signal Studio home">
           <span className={styles.brandMark} aria-hidden="true">
             {/* The Signal Studio mark, the same ring and dot as the tab icon.
                 It holds the page's state: drawing while a wait runs, apart
@@ -409,58 +408,66 @@ export function AppSidebar({
         </button>
       </div>
 
+      {activeProject ? (
+        <ProjectSwitcher
+          label={switcherLabel}
+          color={shownId ? colorOf(shownId) : null}
+          opening={opening?.label ?? null}
+          open={listOpen}
+          onOpenChange={setListOpen}
+        >
+          {toName ? (
+            <div className={list.first}>
+              <button type="button" className={list.row} onClick={() => setNaming(true)}>
+                <ShellIcon.pencil />
+                <span className={list.name}>{NAME_YOUR_WEDDING}</span>
+              </button>
+            </div>
+          ) : null}
+          <div className={list.list}>
+            {rows === null && !failed ? <div className={list.note} role="status">Loading projects…</div> : null}
+            {failed ? <div className={list.note}>Projects are unavailable right now.</div> : null}
+            {rows?.length === 0 ? (
+              <div className={list.note}>
+                <span>No projects yet</span>
+                <SidebarIntentLink href={to(PROJECT_APP_PATH)} onClick={closeList}>Start one</SidebarIntentLink>
+              </div>
+            ) : null}
+            {rows?.slice(0, PROJECT_LIMIT).map((row) => projectRow(row))}
+            {rows && rows.length > PROJECT_LIMIT ? (
+              <SidebarIntentLink href={to(PROJECTS_TAB.page)} className={list.row} onClick={closeList}>
+                <ShellIcon.chevronRight />
+                <span className={list.name}>All {rows.length} projects</span>
+              </SidebarIntentLink>
+            ) : null}
+          </div>
+          <div className={list.more}>
+            {rows?.length === 0 ? null : (
+              <SidebarIntentLink href={to(CREATE_PROJECT_PAGE)} className={list.row} onClick={newProject}>
+                <ShellIcon.plus />
+                <span className={list.name}>New project</span>
+              </SidebarIntentLink>
+            )}
+            <SidebarIntentLink href={to(`${PROJECT_APP_PATH}#${PROJECTS_ARCHIVED_ANCHOR}`)} className={list.row} onClick={closeList}>
+              <ShellIcon.archive />
+              <span className={list.name}>Archived projects</span>
+            </SidebarIntentLink>
+          </div>
+        </ProjectSwitcher>
+      ) : null}
+      {toName ? <RenameProjectDialog open={naming} project={toName} unnamed onClose={closeNaming} onSaved={named} /> : null}
+
       {/* Search lives once, in the top bar (live QA H1): one box, one Ctrl K. */}
       <div className={styles.scroll}>
         <nav className={styles.section} aria-label="Primary" data-group="primary">
           {PRIMARY_DESTINATIONS.map((destination) => link(destination))}
         </nav>
 
-        {group(groupById("workspace"), WORKSPACE_DESTINATIONS.map((destination) => link(destination)))}
-
-        {activeProject
-          ? group(
-              groupById("projects"),
-              <>
-                {rows === null && !failed ? (
-                  <div className={styles.projectsEmpty} role="status">Loading projects…</div>
-                ) : null}
-                {failed ? <div className={styles.projectsEmpty}>Projects are unavailable right now.</div> : null}
-                {rows?.length === 0 ? (
-                  <div className={styles.groupEmpty}>
-                    <span>No projects yet</span>
-                    <SidebarIntentLink href="/app/project" onClick={() => setMobileOpen(false)}>Start one</SidebarIntentLink>
-                  </div>
-                ) : null}
-                {/* Wedding tools are listed once, in the Wedding hub group, not nested here. */}
-                {rows?.slice(0, projectLimit).map((row) => projectRow(row))}
-                {rows && rows.length > projectLimit ? (
-                  <SidebarIntentLink
-                    href="/app/project"
-                    className={`${styles.item} ${styles.quietRow}`}
-                    title={collapsed ? `All ${rows.length} projects` : undefined}
-                    onClick={() => setMobileOpen(false)}
-                  >
-                    <ShellIcon.chevronRight />
-                    <span className={styles.itemLabel}>All {rows.length} projects</span>
-                  </SidebarIntentLink>
-                ) : null}
-              </>,
-              <>
-                <SidebarIntentLink href={archivedHref} aria-label="Archived projects" title="Archived projects" onClick={() => setMobileOpen(false)}>
-                  <ShellIcon.archive size={13} />
-                </SidebarIntentLink>
-                <SidebarIntentLink href="/app/project" aria-label="All projects" title="All projects" onClick={() => setMobileOpen(false)}>
-                  <ShellIcon.arrowRight size={13} />
-                </SidebarIntentLink>
-              </>,
-            )
-          : null}
-
         {group(groupById("wedding-hub"), weddingHubRows({
           demo: isDemoMode(),
-          weddingId: hubWeddingId,
+          hasWedding: Boolean(hubWedding),
           hasGuests: hubHasGuests,
-        }).map((destination) => link(destination)))}
+        }).map((destination) => link(destination, hubWedding ? weddingUrl(hubWedding, destination.page) : undefined)))}
       </div>
 
       <div className={styles.footer}>

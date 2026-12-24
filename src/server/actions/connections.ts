@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { isDemoMode } from "@/lib/access-mode";
+import { SETTINGS_APP_PATH } from "@/lib/product-urls";
 import { projectDriveUiEnabled } from "@/lib/project-drive-ui";
+import { WEDDING_PAGES, weddingUrl } from "@/lib/projects/wedding-address";
 import {
   disconnectGoogleDriveConnection,
   getGoogleDriveConnectionSummary,
@@ -39,7 +41,7 @@ const EMPTY_SUMMARY: GoogleDriveConnectionSummary = Object.freeze({
 export async function beginGoogleDriveConnectionAction(
   projectId: string,
 ): Promise<Readonly<{ url: string }>> {
-  if (isDemoMode()) return { url: "/app/settings?drive=review" };
+  if (isDemoMode()) return { url: weddingUrl(null, `${SETTINGS_APP_PATH}?drive=review`) };
   const authorization = await authorizeProjectDrive(
     projectId,
     "manageProject",
@@ -81,7 +83,7 @@ export async function enableGoogleDriveForProjectAction(
     return ARCHIVED_PROJECT_DRIVE_FOLDER_SETUP_STATE;
   }
   const result = await enableProjectGoogleDriveStorage(authorization);
-  revalidatePath("/app/settings");
+  revalidatePath(WEDDING_PAGES, "layout");
   return result;
 }
 
@@ -96,7 +98,7 @@ export async function restoreGoogleDriveForProjectAction(
   const authorization = await authorizeProjectDrive(projectId, "manageProject");
   if (authorization.archived) return ARCHIVED_PROJECT_DRIVE_FOLDER_SETUP_STATE;
   const result = await restoreProjectGoogleDriveStorage(authorization);
-  revalidatePath("/app/settings");
+  revalidatePath(WEDDING_PAGES, "layout");
   return result;
 }
 
@@ -120,7 +122,7 @@ export async function handoverGoogleDriveForProjectAction(
   const result = await handoverProjectGoogleDriveStorage(authorization, {
     targetOwnerUserId,
   });
-  revalidatePath("/app/settings");
+  revalidatePath(WEDDING_PAGES, "layout");
   return result;
 }
 
@@ -143,6 +145,6 @@ export async function disconnectGoogleDriveConnectionAction(
     "manageProject",
   );
   const result = await disconnectGoogleDriveConnection(authorization);
-  revalidatePath("/app/settings");
+  revalidatePath(WEDDING_PAGES, "layout");
   return result;
 }

@@ -40,6 +40,13 @@ test("known App destinations preserve only route-specific, unambiguous state", (
     "/app/timeline/our-day?workspaceId=ws-owned&mode=edit",
     "/print/board?workspaceId=ws-owned",
     "/print/summary?workspaceId=ws-owned",
+    "/aoife-and-conor-3f2b8c",
+    "/aoife-and-conor-3f2b8c/tasks?task=t-owned",
+    "/aoife-and-conor-3f2b8c/tasks/t-owned",
+    "/aoife-and-conor-3f2b8c/timeline?share=open",
+    "/aoife-and-conor-3f2b8c/timeline/our-day?view=guest",
+    "/ws-11111111-1111-4111-8111-1111113f2b8c/money",
+    "/tasks?task=t-owned", "/guests",
   ]) assert.equal(appAuthReturnPath(target), target);
   assert.equal(appAuthReturnPath("/app/tasks?task=t-owned&workspaceId=ws-owned"),
     "/app/tasks?task=t-owned&workspaceId=ws-owned");
@@ -54,6 +61,9 @@ test("external, encoded, duplicate and unknown App returns cannot override sign-
     "/app/tasks?workspaceId=ws-a%26redirect_url%3Dhttps%3A%2F%2Fevil.test",
     "/app/tasks?redirect_url=https%3A%2F%2Fevil.test",
     "/app/tasks?task=t-a&next=%2F%2Fevil.test",
+    "/aoife-and-conor-3f2b8c/%2e%2e/sign-in", "/aoife-and-conor-3f2b8c//evil.test", "/aoife-and-conor-3f2b8c//tasks",
+    "/aoife-and-conor-3f2b8c/unknown", "/aoife-and-conor-3f2b8c/tasks?workspaceId=ws-a", "/share-target",
+    "/aoife-and-conor-3f2b8c/tasks?next=%2F%2Fevil.test", "/app/notes/../../api/account/export", "/app/notes/%2e%2e/api",
     "/app/unknown", "/app/notes?view=review", "/api/account/export", "/app/tasks\n",
     `/app/tasks?task=${"x".repeat(1025)}`,
   ]) {

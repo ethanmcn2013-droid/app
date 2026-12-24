@@ -3,21 +3,22 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const switcher = readFileSync(new URL("../components/app/suite-switcher-pills.tsx", import.meta.url), "utf8");
-const suiteContext = readFileSync(new URL("../lib/suite-context.ts", import.meta.url), "utf8");
 const incoming = readFileSync(new URL("../app/api/suite-context/route.ts", import.meta.url), "utf8");
 const timelineAuth = readFileSync(
   new URL("../modules/timeline/server/auth.ts", import.meta.url),
   "utf8",
 );
 
-test("scenario E: suite links carry only allowlisted context hints", () => {
-  assert.match(switcher, /withSuiteContext\(p\.appUrl, suiteContext\)/);
-  assert.match(suiteContext, /sourceProduct/);
-  assert.match(suiteContext, /planningPeriodId/);
-  assert.match(suiteContext, /workspaceId/);
-  assert.match(suiteContext, /projectId/);
-  for (const forbidden of ["noteId", "taskId", "shareToken", "publicLink", "attachmentId"]) {
-    assert.equal(switcher.includes(forbidden), false);
+/**
+ * Renegotiated 24 December 2026. The switcher used to write the open project's
+ * ID, its planning period and where it came from into its links. The wedding is
+ * in the path now, and the switcher's links name none: each opens the last one
+ * chosen, so there is nothing in them to leak.
+ */
+test("scenario E: suite links carry no IDs at all", () => {
+  assert.match(switcher, /p\.appUrl/);
+  for (const forbidden of ["workspaceId", "projectId", "planningPeriodId", "sourceProduct", "noteId", "taskId", "shareToken", "publicLink", "attachmentId"]) {
+    assert.equal(switcher.includes(forbidden), false, forbidden);
   }
 });
 
@@ -47,23 +48,20 @@ test("incoming workspace hint is membership and period validated before anything
   assert.ok(authorizedRedirect > periodCheck);
   assert.match(incoming, /Cache-Control.*no-store/);
 
-  // D-028: navigation, not selection. The Project rides the URL.
+  // D-028: navigation, not selection. The Project is in the address.
   assert.doesNotMatch(
     incoming,
     /cookies\.set|ACTIVE_WORKSPACE_COOKIE_NAME/,
     "a contextual link must not rewrite the last-active Project preference",
   );
-  assert.match(
-    incoming,
-    /authorizedTarget\.searchParams\.set\(PROJECT_URL_PARAM, workspaceId\)/,
-    "the destination must resolve the Project explicitly, never ambiently",
-  );
+  assert.match(incoming, /const authorizedTarget = myTasks\(request, membership\);/, "the destination must name the Project proved here, never an ambient one");
+  assert.match(incoming, /weddingUrl\(wedding, MY_WORK_APP_PATH\)/);
 });
 
-test("workspace-only suite hints are membership checked and project hints remain navigation-only", () => {
+test("workspace-only suite hints are membership checked, and a malformed one is no hint", () => {
   assert.match(incoming, /planningPeriodId !== null/);
   assert.match(incoming, /membershipPredicate/);
-  assert.match(incoming, /isSuiteContextId\(projectId\)/);
+  assert.match(incoming, /parseProjectId\(request\.nextUrl\.searchParams\.get\("workspaceId"\)\)/);
 });
 
 test("review Timeline accepts the canonical Tasks context only inside the demo boundary", () => {

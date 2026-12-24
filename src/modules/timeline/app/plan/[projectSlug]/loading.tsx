@@ -1,5 +1,5 @@
 /**
- * Loading boundary for /app/timeline/[projectSlug]: Master 4's own frame, so
+ * One plan while it loads: Master 4's own frame, so
  * the page arrives in the place its blocks already held. Server Component,
  * zero client JS; only the status line is announced.
  */

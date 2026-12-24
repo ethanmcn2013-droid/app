@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { UserButton, useUser, useClerk } from "@clerk/nextjs";
-import { useSuiteContext } from "@/components/app/use-suite-context";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
 import { isDemoMode } from "@/lib/access-mode";
 import { useHydrated } from "@/lib/use-hydrated";
 import {
@@ -11,7 +11,6 @@ import {
   PRODUCT_APP_PATHS,
   type SuiteSurfaceId,
 } from "@/lib/product-urls";
-import { withSuiteContext } from "@/lib/suite-context";
 
 /**
  * L3 escape hatch cookie name (DESIGN.md §14).
@@ -162,7 +161,7 @@ function DemoUserButtonWithSuite({
   current: SuiteSurfaceId;
   placement?: "bar" | "rail";
 }) {
-  const suiteContext = useSuiteContext();
+  const to = useWeddingUrl();
   // In the bar (top-right) the menu drops down-right; at the foot of the
   // left product rail it must fly up and to the right so it never clips the
   // viewport edge below or the rail edge to the left.
@@ -191,7 +190,7 @@ function DemoUserButtonWithSuite({
           (product) => (
             <a
               key={product.slug}
-              href={withSuiteContext(product.path, suiteContext)}
+              href={to(product.path)}
               className="flex min-h-[44px] items-center justify-between rounded-lg px-2.5 text-sm text-ink hover:bg-bg-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
             >
               {product.label}
@@ -218,7 +217,7 @@ function ClerkUserButtonWithSuite({
   current: SuiteSurfaceId;
   placement: "bar" | "rail";
 }) {
-  const suiteContext = useSuiteContext();
+  const to = useWeddingUrl();
   const hydrated = useHydrated();
   const [previewCookie] = useState(readPreviewCookie);
   const isPreview = hydrated && previewCookie;
@@ -279,7 +278,7 @@ function ClerkUserButtonWithSuite({
           <UserButton.Link
             key={p.slug}
             label={p.label}
-            href={withSuiteContext(p.path, suiteContext)}
+            href={to(p.path)}
             labelIcon={<ArrowIcon />}
           />
         ))}

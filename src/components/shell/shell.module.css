@@ -138,8 +138,6 @@
   font-weight: 600;
   color: var(--v3-text-3);
 }
-.label a { color: inherit; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; }
-.label a:hover { background: var(--v3-hover); color: var(--v3-text); }
 
 .item {
   display: flex;
@@ -208,11 +206,6 @@
   color: #fff;
   letter-spacing: 0;
 }
-.projectsEmpty {
-  padding: 4px 8px 2px;
-  font-size: 12.5px;
-  color: var(--v3-text-3);
-}
 
 .footer {
   display: flex;
@@ -237,7 +230,6 @@
 .shell[data-collapsed] .itemLabel,
 .shell[data-collapsed] .count,
 .shell[data-collapsed] .label,
-.shell[data-collapsed] .projectsEmpty,
 .shell[data-collapsed] .accountLabel { display: none; }
 .shell[data-collapsed] .item { justify-content: center; padding: 0; }
 .shell[data-collapsed] .brandRow { flex-direction: column; height: auto; gap: 6px; }
@@ -600,9 +592,6 @@
 .item[data-unread] { color: var(--v3-text); font-weight: 560; }
 .item[data-unread] svg { color: color-mix(in srgb, var(--v3-text) 80%, transparent); }
 
-/* The open Project: a small accent dot, so there is never a second
-   "you are here" highlight. */
-.item[data-current-project] { color: var(--v3-text); }
 .currentDot {
   width: 6px;
   height: 6px;
@@ -644,12 +633,7 @@
 .labelToggle:focus-visible .labelChevron,
 .section[data-folded] .labelChevron { opacity: 1; }
 .section[data-folded] .labelChevron { transform: rotate(-90deg); }
-.labelActions { display: inline-flex; align-items: center; gap: 2px; opacity: 0; transition: opacity 120ms var(--v3-ease); }
-.section:hover .labelActions,
-.section:focus-within .labelActions { opacity: 1; }
-@media (hover: none) { .labelActions, .labelChevron { opacity: 1; } }
-.label a { width: 22px; height: 22px; color: color-mix(in srgb, var(--v3-text) 55%, transparent); }
-.label a:focus-visible { outline: 2px solid var(--v3-accent); outline-offset: -2px; opacity: 1; }
+@media (hover: none) { .labelChevron { opacity: 1; } }
 
 .projectSquare { width: 18px; height: 18px; border-radius: 5px; font-size: 9.5px; }
 .chatAdd { color: color-mix(in srgb, var(--v3-text) 50%, transparent); }
@@ -676,7 +660,6 @@
 .shell[data-collapsed] .footer { flex-direction: column; }
 .shell[data-collapsed] .footer > .item { flex: none; width: 100%; }
 .shell[data-collapsed] .footerTools { flex-direction: column; }
-.shell[data-collapsed] .item[data-current-project] { box-shadow: inset 2px 0 0 var(--v3-accent); }
 
 .item[data-chat-row]:not([data-unread]):not([aria-current="page"]) { color: color-mix(in srgb, var(--v3-text) 62%, transparent); }
 
@@ -835,10 +818,9 @@
 }
 
 /* ── Groups (6 Oct 2026) ─────────────────────────────────────────────
-   Founder: the sidebar should breathe. Home stands alone, then four named
-   groups (Workspace, Projects, Build, Chat) with a clear gap and a small
-   quiet name above each. Projects and Chat fold from their names. On the
-   rail the names go and a hairline does their job. */
+   Founder: the sidebar should breathe. The plain rows come first, then a
+   named group with a clear gap and a small quiet name above it, which folds
+   it. On the rail the name goes and a hairline does its job. */
 .sidebar {
   /* The status dots read on the ink in both themes. */
   --v3-danger: #f0646a;
@@ -859,43 +841,6 @@
   letter-spacing: 0.01em;
   cursor: default;
 }
-/* Project rows: a colour tile for the Project, its name, and a dot only
-   when the Project is late or at risk. */
-.statusDot {
-  width: 7px;
-  height: 7px;
-  flex: none;
-  margin-right: 3px;
-  border-radius: 999px;
-}
-.statusDot[data-tone="late"] { background: var(--v3-danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--v3-danger) 18%, transparent); }
-.statusDot[data-tone="risk"] { background: var(--v3-warning); box-shadow: 0 0 0 3px color-mix(in srgb, var(--v3-warning) 16%, transparent); }
-/* The open Project: full-strength name and a ring on its tile, so there is
-   never a second "you are here" fill. */
-.item[data-current-project] .projectSquare {
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 0 0 2px var(--v3-chrome), 0 0 0 3.5px color-mix(in srgb, var(--v3-text) 62%, transparent);
-}
-.item[data-blocked] { opacity: 0.5; cursor: not-allowed; }
-.item[data-blocked]:hover { background: transparent; color: color-mix(in srgb, var(--v3-text) 78%, transparent); }
-.quietRow { color: color-mix(in srgb, var(--v3-text) 58%, transparent); }
-.groupEmpty {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 30px;
-  padding: 6px 8px;
-  font-size: 12.5px;
-  color: color-mix(in srgb, var(--v3-text) 56%, transparent);
-}
-.groupEmpty a {
-  color: var(--v3-accent-text);
-  font-weight: 550;
-  text-decoration: none;
-  border-radius: 5px;
-}
-.groupEmpty a:hover { text-decoration: underline; text-underline-offset: 3px; }
-.groupEmpty a:focus-visible { outline: 2px solid var(--v3-accent); outline-offset: 2px; }
 /* Chat for a reader who does not have it yet: one row that says so and
    goes nowhere. */
 .comingRow,
@@ -906,28 +851,9 @@
 }
 .comingRow svg,
 .comingRow:hover svg { color: color-mix(in srgb, var(--v3-text) 42%, transparent); }
-/* Rail: the dot rides the tile's corner; words and empty notes go. */
-.shell[data-collapsed] .groupEmpty,
 .shell[data-collapsed] .comingRow { display: none; }
 .shell[data-collapsed] .section + .section,
 .shell[data-collapsed] .section[data-folded] + .section { margin-top: 10px; }
-.shell[data-collapsed] .statusDot {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  margin: 0;
-  box-shadow: 0 0 0 2px var(--v3-chrome);
-}
-.shell[data-collapsed] .item[data-current-project] { box-shadow: none; }
-/* The collapsed rail keeps each top-level destination and the five-project
-   cut, but More's nested tools wait until the rail expands. At 900px, compact
-   icon rows and zero inter-row gaps keep the added hub roots above the footer. */
-@media (min-width: 900px) and (max-height: 959px) {
-  .shell[data-collapsed] .item { height: 28px; }
-  .shell[data-collapsed] .groupBody { gap: 0; }
-  .shell[data-collapsed] .section + .section,
-  .shell[data-collapsed] .section[data-folded] + .section { margin-top: 8px; padding-top: 8px; }
-}
 /* The drawer is the full sidebar with a little more room for a thumb. */
 @media (max-width: 899px) {
   .item { height: 36px; }
@@ -1019,13 +945,8 @@
   background: var(--project);
 }
 
-/* The open project is shown by the normal row highlight, not a marker. */
-.item[data-current-project] { background: color-mix(in srgb, var(--v3-text) 9%, transparent); }
-.shell[data-collapsed] .item[data-current-project] { box-shadow: none; }
-
-/* Approved sidebar detail: compact people markers, indigo notification dots,
-   and a Projects-only identity ring. Progress totals are not available in
-   SidebarProjectMark, so the ring stays decorative rather than implying 0%. */
+/* Approved sidebar detail: compact people markers and indigo notification
+   dots. */
 .sidebar .item[data-chat-row] .chatAvatar {
   width: 22px;
   height: 22px;
@@ -1044,45 +965,6 @@
   margin-inline-start: 4px;
   border-radius: 50%;
   background: var(--v3-accent);
-}
-.section[data-group="projects"] .labelToggle {
-  gap: 6px;
-}
-.section[data-group="projects"] .labelToggle > span:first-child {
-  font-family: var(--font-mono, ui-monospace, "SFMono-Regular", Consolas, monospace);
-  font-size: 10.5px;
-  letter-spacing: 0.085em;
-  text-transform: uppercase;
-}
-.projectGroupCount {
-  color: var(--v3-accent-text);
-  font-family: var(--font-mono, ui-monospace, "SFMono-Regular", Consolas, monospace);
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
-}
-.projectProgress {
-  display: inline-grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  flex: none;
-  border: 1.25px solid transparent;
-  border-radius: 50%;
-}
-.projectProgressCore {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-}
-.item[data-current-project] .projectProgress {
-  border-color: var(--v3-accent);
-}
-.statusDot[data-tone="late"] {
-  width: 6px;
-  height: 6px;
-  background: var(--v3-danger);
-  box-shadow: none;
 }
 
 

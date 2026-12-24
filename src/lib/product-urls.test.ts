@@ -2,10 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import suiteContracts from "./suite-contracts.v1.json";
-import { withSuiteContext } from "./suite-context";
 import {
   APP_ORIGIN,
-  PRODUCT_APP_PATHS,
   PRODUCT_APP_URLS,
   PRODUCT_MARKETING_URLS,
   STUDIO_ORIGIN,
@@ -13,6 +11,7 @@ import {
   TASKS_PUBLIC_ORIGIN,
   TIMELINE_PUBLIC_ORIGIN,
   productIdFromAppPath,
+  suiteSurfaceFromAppPath,
 } from "./product-urls";
 
 describe("Signal Studio URL contract", () => {
@@ -33,52 +32,35 @@ describe("Signal Studio URL contract", () => {
     });
   });
 
-  it("keeps one app origin and product-named module paths", () => {
+  it("keeps one app origin, where a page with no wedding opens the last one chosen", () => {
     assert.equal(suiteContracts.origins.app, "https://app.signalstudio.ie");
-    assert.deepEqual(PRODUCT_APP_PATHS, {
-      tasks: "/app/tasks",
-      timeline: "/app/timeline",
-      signal: "/app/signal",
-    });
     assert.deepEqual(PRODUCT_APP_URLS, {
-      tasks: `${APP_ORIGIN}/app/tasks`,
-      timeline: `${APP_ORIGIN}/app/timeline`,
-      signal: `${APP_ORIGIN}/app/signal`,
+      tasks: `${APP_ORIGIN}/tasks`,
+      timeline: `${APP_ORIGIN}/timeline`,
+      signal: `${APP_ORIGIN}/app`,
     });
+    for (const product of ["tasks", "timeline", "signal"] as const) {
+      assert.equal(suiteContracts.products[product].appUrl, PRODUCT_APP_URLS[product], product);
+    }
   });
 
-  it("keeps Tasks views below Tasks and reserves /app/timeline for Timeline", () => {
-    assert.deepEqual(TASKS_VIEW_PATHS, {
-      board: "/app/tasks",
-      list: "/app/tasks/list",
-      calendar: "/app/tasks/calendar",
-    });
-    assert.equal(PRODUCT_APP_PATHS.timeline, "/app/timeline");
+  it("keeps Tasks views below Tasks", () => {
+    assert.deepEqual(TASKS_VIEW_PATHS, { board: "/tasks", list: "/tasks/list", calendar: "/tasks/calendar" });
     // Schedule is retired: no Tasks view may point at a timeline path.
     assert.ok(!Object.values(TASKS_VIEW_PATHS).some((path) => path.includes("timeline")));
   });
 
   it("derives the active product without treating Tasks views as products", () => {
-    // Notes was removed; its old path is no product namespace now.
-    assert.equal(productIdFromAppPath("/app/notes"), "tasks");
-    assert.equal(productIdFromAppPath("/app/tasks/timeline"), "tasks");
-    assert.equal(productIdFromAppPath("/app/timeline"), "timeline");
-    assert.equal(productIdFromAppPath("/app/timeline/wedding"), "timeline");
-    assert.equal(productIdFromAppPath("/app/signal"), "signal");
-    assert.equal(productIdFromAppPath("/app/settings"), "tasks");
-  });
-
-  it("carries allowlisted suite context on same-app relative links", () => {
-    assert.equal(
-      withSuiteContext("/app/timeline", {
-        version: 2,
-        workspaceId: "workspace-1",
-        planningPeriodId: "period-1",
-        projectId: "project-1",
-      }),
-      "/app/timeline?sourceProduct=tasks&contextVersion=2&workspaceId=workspace-1&planningPeriodId=period-1&projectId=project-1",
-    );
-    assert.equal(withSuiteContext("/app/signal", null), "/app/signal");
+    for (const [page, product] of [
+      ["/tasks/calendar", "tasks"],
+      ["/timeline", "timeline"],
+      ["/timeline/our-day", "timeline"],
+      ["/settings", "tasks"],
+    ] as const) {
+      assert.equal(productIdFromAppPath(`/aoife-and-conor-3f2b8c${page}`), product, page);
+    }
+    // Home is a place in the app, not a product.
+    assert.equal(suiteSurfaceFromAppPath("/aoife-and-conor-3f2b8c"), "home");
   });
 
   it("reserves product subdomains for narrow public surfaces", () => {
@@ -94,31 +76,11 @@ describe("Signal Studio URL contract", () => {
 
     assert.match(
       nextConfig,
-      /source: "\/app"[\s\S]*?tasks\.signalstudio\.ie[\s\S]*?https:\/\/app\.signalstudio\.ie\/app\/tasks/,
+      /source: "\/app"[\s\S]*?tasks\.signalstudio\.ie[\s\S]*?https:\/\/app\.signalstudio\.ie\/tasks/,
     );
     assert.match(
       nextConfig,
       /source: "\/app\/:path\*"[\s\S]*?tasks\.signalstudio\.ie[\s\S]*?https:\/\/app\.signalstudio\.ie\/app\/:path\*/,
     );
-  });
-
-  it("keeps every legacy product entry on one canonical destination", () => {
-    const nextConfig = readFileSync(
-      new URL("../../next.config.ts", import.meta.url),
-      "utf8",
-    );
-
-    for (const [source, destination] of [
-      ["/app/board", "/app/tasks"],
-      ["/app/tasks/board", "/app/tasks"],
-      ["/app/list", "/app/tasks/list"],
-      ["/app/calendar", "/app/tasks/calendar"],
-      ["/app/plan/:path*", "/app/timeline/:path*"],
-      ["/app/brief/:path*", "/app/home"],
-    ]) {
-      assert.match(nextConfig, new RegExp(
-        `source: "${source.replaceAll("/", "\\/").replaceAll("*", "\\*")}"[\\s\\S]*?destination: "${destination.replaceAll("/", "\\/").replaceAll("*", "\\*")}"`,
-      ));
-    }
   });
 });

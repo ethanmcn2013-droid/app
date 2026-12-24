@@ -1,3 +1,4 @@
+import type { WeddingRef } from "@/lib/projects/wedding-address";
 import { PRIORITY_LABEL, type Priority } from "@/lib/data";
 import type { CalendarDate } from "@/lib/planning/dates";
 
@@ -53,8 +54,9 @@ export type AnalyticsTask = Readonly<{
   createdAt: number | null;
   completedAt: number | null;
   dueAt: number | null;
-  /** The task's Project, by name, when the tasks span more than one. */
+  /** The task's Project, by name and ID, when the tasks span more than one. */
   project?: string;
+  projectId?: string;
   isMilestone?: boolean;
 }>;
 
@@ -120,6 +122,8 @@ export type ChangeLine = Readonly<{
 }>;
 
 export type ProjectAnalytics = Readonly<{
+  /** Whose task is whose, for their links, when the tasks span more than one Project. */
+  projectOf: ReadonlyMap<string, WeddingRef>;
   timeZone: string;
   today: CalendarDate;
   range: Readonly<{ key: AnalyticsRangeKey; weeks: number; label: string; phrase: string; start: CalendarDate; end: CalendarDate }>;
@@ -539,6 +543,7 @@ export function computeProjectAnalytics(input: AnalyticsInput): ProjectAnalytics
   };
 
   const analytics: Omit<ProjectAnalytics, "changes"> = {
+    projectOf: new Map(input.tasks.flatMap(({ id, projectId, project }) => (projectId ? [[id, { id: projectId, name: project }] as const] : []))),
     timeZone: input.timeZone,
     today: ordinalToDate(today),
     range: {

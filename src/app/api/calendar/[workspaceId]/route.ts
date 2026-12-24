@@ -1,11 +1,14 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/server/db";
-import { workspaceMembers, workspaces } from "@/server/db/schema";
+import { workspaceMembers } from "@/server/db/schema";
 import { getTasks } from "@/server/db/queries";
 import { getCurrentUserOrNull } from "@/server/auth";
 import { LANES } from "@/lib/data";
 import { buildIcsCalendar, type ICalEvent } from "@/lib/ical";
 import { isDemoMode } from "@/lib/access-mode";
+import { APP_ORIGIN, taskLinkPath } from "@/lib/product-urls";
+import { UNNAMED_WEDDING_NAME, weddingUrl } from "@/lib/projects/wedding-address";
+import { readProjectName } from "@/server/projects/wedding-name";
 import {
   DEMO_WORKSPACE_ID,
   DEMO_WORKSPACE_NAME,
@@ -56,15 +59,11 @@ export async function GET(
       return new Response("Workspace not found", { status: 404 });
     }
 
-    const [ws] = await db
-      .select({ id: workspaces.id, name: workspaces.name })
-      .from(workspaces)
-      .where(eq(workspaces.id, workspaceId));
-
-    if (!ws) {
+    const project = await readProjectName(db, workspaceId);
+    if (!project) {
       return new Response("Workspace not found", { status: 404 });
     }
-    workspaceName = ws.name;
+    workspaceName = project.shown ?? UNNAMED_WEDDING_NAME;
   }
 
   const all = await getTasks(workspaceId);
@@ -82,7 +81,7 @@ export async function GET(
         summary: t.title,
         description: descParts.join(" · "),
         start: t.dueAt,
-        url: `/app/tasks?task=${encodeURIComponent(t.id)}`,
+        url: `${APP_ORIGIN}${weddingUrl({ id: workspaceId, name: workspaceName }, taskLinkPath(t.id))}`,
       };
     });
 

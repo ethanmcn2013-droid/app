@@ -3,6 +3,7 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { db } from "@/server/db";
 import { nextTaskSeq } from "@/server/db/task-seq";
 import { privateTaskDbWrite } from "@/server/actions/private-task-db-write";
@@ -182,7 +183,7 @@ export async function duplicateTaskAction(
     ),
   );
 
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   emitTasksChanged({ kind: "tasks" });
   return { ok: true, created: safeCount };
 }

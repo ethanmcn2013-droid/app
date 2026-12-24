@@ -83,6 +83,7 @@ import { setProjectArchivedInTransaction, ProjectArchiveRefusal } from "./archiv
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES, weddingName } from "@/lib/projects/wedding-address";
 import { db } from "@/server/db";
 import { nextTaskSeq } from "@/server/db/task-seq";
 import {
@@ -156,15 +157,9 @@ export type ProjectDuplicationChoices = Readonly<{
   copyTemplate: boolean;
 }>;
 
+/** A new project's stored short name. It follows the address's rule, so "Seán & Róisín" reads right in both. */
 export function slugifyProjectName(value: string): string {
-  return (
-    value
-      .normalize("NFKD")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 50) || "workspace"
-  );
+  return weddingName(value);
 }
 
 function safePosition(value: number | undefined): number {
@@ -262,7 +257,7 @@ export async function createProject(input: {
     });
   });
 
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { id, slug, periodContext, contextType };
 }
 
@@ -281,6 +276,8 @@ export async function renameProject(input: {
   projectId: string | null | undefined;
   name: string;
   refusal?: string;
+  /** False when the person is about to leave the page that asked. Drawing a gift page again would redeem its code again. */
+  refresh?: boolean;
 }): Promise<{ id: ProjectId }> {
   const refusal = input.refusal ?? PROJECT_UNAVAILABLE;
   const grant = await provedProject(
@@ -351,7 +348,7 @@ export async function renameProject(input: {
   if (result.renameOperation) {
     await executeProjectDriveFolderOperation(result.renameOperation);
   }
-  revalidatePath("/app", "layout");
+  if (input.refresh !== false) revalidatePath(WEDDING_PAGES, "layout");
   return { id: grant.projectId };
 }
 
@@ -388,7 +385,7 @@ export async function reorderProject(input: {
     { behavior: "immediate" },
   );
   if (!updated[0]) throw new Error(RECEIPT_MISSING);
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { id: grant.projectId };
 }
 
@@ -421,7 +418,7 @@ export async function setProjectArchived(input: {
     if(error instanceof ProjectArchiveRefusal)throw new Error(RECEIPT_MISSING);
     throw error;
   });
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { id: grant.projectId, contextType: updated.contextType };
 }
 
@@ -482,7 +479,7 @@ export async function moveProjectToPeriod(input: {
     { behavior: "immediate" },
   );
   if (!updated[0]) throw new Error(RECEIPT_MISSING);
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return {
     id: grant.projectId,
     contextType: current.contextType,
@@ -584,7 +581,7 @@ export async function duplicateProject(input: {
     });
   });
 
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return {
     id: result.id,
     slug: result.slug,
@@ -765,7 +762,7 @@ export async function deleteProject(input: {
   revalidatePath(`/p/${removed.slug}`);
   // Its timeline's shared pages went with it.
   revalidatePath("/s/[token]", "page");
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   emitTasksChanged({ kind: "seed" });
   return {
     id: grant.projectId,

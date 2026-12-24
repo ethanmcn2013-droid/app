@@ -7,6 +7,7 @@
  */
 
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { isDemoMode } from "@/lib/access-mode";
 import { getCurrentUser } from "@/server/auth";
 import { emitTasksChanged } from "@/server/events";
@@ -39,7 +40,7 @@ export async function completeProjectAction(input: {
       return { ok: false, message: result.reason === "changed" ? CHANGED_WHILE_FINISHING : result.reason === "refused" ? REFUSED : OPEN };
     }
     if (!result.replay) {
-      revalidatePath("/app", "layout");
+      revalidatePath(WEDDING_PAGES, "layout");
       emitTasksChanged({ kind: "project-completed" });
     }
     return { ok: true, record: result.record, replay: result.replay };
@@ -58,7 +59,7 @@ export async function reopenProjectAction(projectId: string): Promise<{ ok: true
     const result = await reopenProject({ actorUserId, projectId: String(projectId) });
     if (!result.ok) return { ok: false, message: "You can’t reopen this project. Ask an owner." };
     if (result.reopened) {
-      revalidatePath("/app", "layout");
+      revalidatePath(WEDDING_PAGES, "layout");
       emitTasksChanged({ kind: "project-reopened" });
     }
     return { ok: true };

@@ -3,7 +3,8 @@
 import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { db } from "@/server/db";
-import { tasks, workspaceMembers, workspaces } from "@/server/db/schema";
+import { tasks, users, workspaceMembers, workspaces } from "@/server/db/schema";
+import { NAMING_COLUMNS, shownProjectName } from "@/server/projects/wedding-name";
 import {
   ACTIVE_WORKSPACE_COOKIE_NAME,
   getCurrentUser,
@@ -60,9 +61,11 @@ export async function getOverdueAcrossWorkspacesAction(): Promise<
       workspaceId: workspaceMembers.workspaceId,
       workspaceSlug: workspaces.slug,
       workspaceName: workspaces.name,
+      ...NAMING_COLUMNS,
     })
     .from(workspaceMembers)
     .innerJoin(workspaces, eq(workspaces.id, workspaceMembers.workspaceId))
+    .leftJoin(users, eq(users.id, workspaces.ownerUserId))
     .where(eq(workspaceMembers.userId, me));
 
   if (memberships.length === 0) return [];
@@ -71,7 +74,7 @@ export async function getOverdueAcrossWorkspacesAction(): Promise<
   const workspaceMeta = new Map(
     memberships.map((m) => [
       m.workspaceId,
-      { slug: m.workspaceSlug, name: m.workspaceName },
+      { slug: m.workspaceSlug, name: shownProjectName({ ...m, id: m.workspaceId, name: m.workspaceName }) },
     ]),
   );
 
@@ -167,8 +170,8 @@ export async function getOverdueAcrossWorkspacesAction(): Promise<
 }
 
 /**
- * Set the active-workspace cookie so a subsequent navigation to
- * `/app/tasks` resolves into the chosen workspace. Validates
+ * Set the active-workspace cookie so a bare address such as `/tasks`
+ * opens the chosen workspace. Validates
  * membership server-side, a hand-crafted call with someone else's
  * id is silently ignored. Returns `{ ok: true }` regardless to keep
  * the client path simple; the navigation that follows will land

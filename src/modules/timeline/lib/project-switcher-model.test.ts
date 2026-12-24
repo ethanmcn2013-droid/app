@@ -1,59 +1,28 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  buildTimelineProjectHref,
+  allTimelinesUrl,
+  timelineLinks,
+  timelineUrl,
   toAuthorizedProjectOptions,
 } from "./project-switcher-model";
 
+const AOIFE = { id: "ws-11111111-1111-4111-8111-1111113f2b8c", name: "Aoife & Conor" };
+
 describe("Timeline project switcher model", () => {
-  it("preserves validated workspace and planning-period context", () => {
-    assert.equal(
-      buildTimelineProjectHref("venue launch", {
-        workspaceId: "workspace-1",
-        planningPeriodId: "period-7",
-      }),
-      "/app/timeline/venue%20launch?workspaceId=workspace-1&planningPeriodId=period-7",
-    );
-    assert.equal(
-      buildTimelineProjectHref(null, {
-        workspaceId: "workspace-1",
-        planningPeriodId: "period-7",
-      }),
-      "/app/timeline?workspaceId=workspace-1&planningPeriodId=period-7",
-    );
+  it("gives the wedding's own timeline the plain address, and names only another one", () => {
+    const hrefFor = timelineLinks(AOIFE, [{ slug: "our-day" }, { slug: "the hen" }]);
+    assert.equal(hrefFor("our-day"), "/aoife-and-conor-3f2b8c/timeline");
+    assert.equal(hrefFor(null), "/aoife-and-conor-3f2b8c/timeline");
+    assert.equal(hrefFor("the hen"), "/aoife-and-conor-3f2b8c/timeline/the%20hen");
+    assert.equal(hrefFor("our-day", "share"), "/aoife-and-conor-3f2b8c/timeline?share=open");
+    assert.equal(hrefFor("the hen", "share"), "/aoife-and-conor-3f2b8c/timeline/the%20hen?share=open");
   });
 
-  it("does not carry an orphaned planning-period id", () => {
-    assert.equal(
-      buildTimelineProjectHref("spring", {
-        planningPeriodId: "period-without-workspace",
-      }),
-      "/app/timeline/spring",
-    );
-  });
-
-  it("keeps the owner's edit mode when switching projects", () => {
-    assert.equal(
-      buildTimelineProjectHref("spring", { mode: "edit" }),
-      "/app/timeline/spring?mode=edit",
-    );
-    assert.equal(
-      buildTimelineProjectHref("spring", {
-        workspaceId: "workspace-1",
-        mode: "edit",
-      }),
-      "/app/timeline/spring?workspaceId=workspace-1&mode=edit",
-    );
-    // View is the default register and stays out of the URL; the project
-    // list (null slug) never carries a mode.
-    assert.equal(buildTimelineProjectHref("spring", { mode: "view" }), "/app/timeline/spring");
-    assert.equal(buildTimelineProjectHref(null, { mode: "edit" }), "/app/timeline");
-  });
-
-  it("opens Share on a plan, and the Project's own timeline when no plan is named", () => {
-    assert.equal(buildTimelineProjectHref("spring", { workspaceId: "workspace-1", share: true }), "/app/timeline/spring?workspaceId=workspace-1&share=open");
-    assert.equal(buildTimelineProjectHref("spring", { open: true }), "/app/timeline/spring");
-    assert.equal(buildTimelineProjectHref(null, { workspaceId: "workspace-1", open: true, share: true }), "/app/timeline?workspaceId=workspace-1&open=project");
+  it("names every timeline from the wedding the reader is in, or from none", () => {
+    assert.equal(allTimelinesUrl(AOIFE), "/aoife-and-conor-3f2b8c/timeline?scope=all");
+    assert.equal(allTimelinesUrl(null), "/timeline?scope=all");
+    assert.equal(timelineUrl(null, "spring"), "/timeline/spring");
   });
 
   it("exposes projects from the authorised workspace only", () => {

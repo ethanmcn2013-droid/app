@@ -12,6 +12,8 @@ import {
   type SyntheticEvent,
 } from "react";
 import { useRouter } from "next/navigation";
+import { SETTINGS_APP_PATH } from "@/lib/product-urls";
+import { splitWeddingPath } from "@/lib/projects/wedding-address";
 import styles from "./settings-overlay.module.css";
 import { SettingsOverlayDrafts, type SettingsFieldValue } from "./settings-overlay-drafts";
 
@@ -21,6 +23,8 @@ const UNSAVED_MESSAGE =
 type SettingsField = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
 function isSettingsField(target: EventTarget | null): target is SettingsField {
+  // A control that saves as it changes never holds a draft to lose.
+  if (target instanceof HTMLElement && target.hasAttribute("data-saves-itself")) return false;
   if (target instanceof HTMLInputElement) {
     return !["button", "submit", "reset", "file", "hidden"].includes(target.type);
   }
@@ -32,6 +36,12 @@ function readFieldValue(field: SettingsField): SettingsFieldValue {
     return field.checked;
   }
   return field.value;
+}
+
+/** A link to a wedding's Settings. A bare `/settings` is the person's own account. */
+function opensSettings(link: HTMLAnchorElement): boolean {
+  const { wedding, page } = splitWeddingPath(link.pathname);
+  return wedding !== null && page === SETTINGS_APP_PATH;
 }
 
 export function SettingsOverlay({ children }: { children: ReactNode }) {
@@ -84,10 +94,9 @@ export function SettingsOverlay({ children }: { children: ReactNode }) {
       ? document.activeElement
       : null;
     const activeLink = activeElement?.closest<HTMLAnchorElement>("a[href]");
-    const settingsLink = activeLink?.pathname === "/app/settings"
+    const settingsLink = activeLink && opensSettings(activeLink)
       ? activeLink
-      : [...document.querySelectorAll<HTMLAnchorElement>("a[href]")]
-          .find((link) => link.pathname === "/app/settings") ?? null;
+      : [...document.querySelectorAll<HTMLAnchorElement>("a[href]")].find(opensSettings) ?? null;
     previousFocusRef.current = settingsLink ?? activeElement;
 
     // Capture the rendered controls before a mouse or keyboard action can

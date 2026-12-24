@@ -132,7 +132,7 @@ export type ResolvedTimelineContext = Readonly<{
  * It stays cheap: the owner's single Timeline is returned on one query.
  * Provisioning is production blocker 2 from the E05/E06 audit — nothing in the
  * product ever created a Timeline workspace, so this function returned null
- * forever and `/app/timeline` rendered a permanent empty state — and it is
+ * forever and Timeline rendered a permanent empty state — and it is
  * still here, but ONLY in the branch where the owner has no Timeline at all. It
  * is not on every read, and it is keyed to one exact Tasks Project.
  */

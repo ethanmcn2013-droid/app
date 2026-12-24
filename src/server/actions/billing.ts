@@ -14,6 +14,8 @@ import { checkoutModeFor, isPaidTier } from "@/server/checkout-policy";
 import { billingCustomerForUser, withBillingAccount } from "@/server/stripe-access";
 import { checkoutAvailable, EVENT_UNAVAILABLE_MESSAGE } from "@/lib/billing-availability";
 import { createEventCheckout } from "@/server/db/event-designation";
+import { PRODUCT_APP_PATHS } from "@/lib/product-urls";
+import { weddingUrl } from "@/lib/projects/wedding-address";
 
 const FALLBACK_BASE = "http://localhost:3001";
 
@@ -33,11 +35,15 @@ function siteUrl(): string {
  *
  * Missing Stripe configuration always fails closed. Internal rehearsals use
  * provider test mode or the database-free review path; a click never grants access.
+ *
+ * @param openProjectId The project whose Settings the click was in. A link from
+ * outside the app has none, and pays for the last one chosen. An event always
+ * says which.
  */
 export async function createCheckoutSessionAction(
   tier: PaidTier,
   interval: BillingInterval = "monthly",
-  eventProjectId?: string,
+  openProjectId?: string,
 ): Promise<{ url: string }> {
   const stripe = configuredStripe;
   if (!isPaidTier(tier) || (interval !== "monthly" && interval !== "annual")) {
@@ -45,7 +51,7 @@ export async function createCheckoutSessionAction(
   }
   if (!checkoutAvailable(tier)) throw new Error(EVENT_UNAVAILABLE_MESSAGE);
   if (isDemoMode()) {
-    return { url: `${siteUrl()}/app/tasks?checkout=review&tier=${tier}` };
+    return { url: `${siteUrl()}${PRODUCT_APP_PATHS.tasks}?checkout=review&tier=${tier}` };
   }
   const me = await getCurrentUser();
   // The entitlement this checkout grants is scoped to a Project, so the
@@ -53,9 +59,9 @@ export async function createCheckoutSessionAction(
   // Previously an ambient cookie chose it, and its LEGACY_WORKSPACE_ID
   // fallback could have attached a paid entitlement to a workspace the caller
   // had proved no membership of (D-005).
-  const ambient = tier === "event" ? eventProjectId : await getActiveWorkspaceOrNull();
+  const candidate = openProjectId ?? (tier === "event" ? undefined : await getActiveWorkspaceOrNull());
   const grant = await authorizeProjectCandidate({
-    candidateProjectId: ambient,
+    candidateProjectId: candidate,
     capability: "createOrEditTasks",
     actorUserId: me,
   });
@@ -93,7 +99,9 @@ export async function createCheckoutSessionAction(
       mode: checkoutModeFor(tier),
       integration_identifier: "signal-january-qvhtmrcs",
       line_items: [{ price: priceId, quantity: 1 }],
-      success_url: `${siteUrl()}/app/tasks?upgrade=ok&session={CHECKOUT_SESSION_ID}`,
+      // By its ID: an address with the couple's names in it is not Stripe's to
+      // have. The page forwards to the named one.
+      success_url: `${siteUrl()}${weddingUrl({ id: ws }, `${PRODUCT_APP_PATHS.tasks}?upgrade=ok&session={CHECKOUT_SESSION_ID}`)}`,
       cancel_url: `${siteUrl()}/pricing?upgrade=cancel`,
       client_reference_id: `${me}::${metadataWorkspaceId}`,
       metadata: { userId: me, workspaceId: metadataWorkspaceId, tier,

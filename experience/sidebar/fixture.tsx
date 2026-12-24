@@ -2,19 +2,18 @@
  * The sidebar for the readers review mode cannot show, rendered without the
  * app.
  *
- * Review mode has one Project with no status and the seeded conversations,
- * so `run.mjs` on a production build only ever sees "has Chat, one Project,
- * no dot". This page mounts the real `AppShell` and `AppSidebar` over fixed
- * readers instead: `one` (that same reader), `many` (twelve Projects, two
- * with a dot, one with a long name, the open one among them), `none` (no
- * Projects and no conversations yet), `no-chat` (a reader without Chat),
+ * Review mode has one Project with no status, so it only ever shows a list of
+ * one with no dot. This page mounts the real `AppShell` and `AppSidebar` over
+ * fixed readers instead: `one` (that same reader), `many` (twelve Projects,
+ * two with a dot, one with a long name, the open one among them), `none` (no
+ * Projects yet), `wedding` (the open Project is a wedding with guests),
  * `failed` (the Projects read was refused) and `loading` (it has not
  * answered). `fixture-run.mjs` bundles it with the real styles and v3
  * tokens and stubs only the seams that need a server. It is not a route and
  * ships nowhere.
  *
- * `?state=<one|many|none|no-chat|failed|loading>`, `?theme=dark|light`,
- * `?path=/app/...` for the page you are on, `?rail=1` for the collapsed rail.
+ * `?state=<one|many|none|wedding|failed|loading>`, `?theme=dark|light`,
+ * `?path=/...` for the page you are on, `?rail=1` for the collapsed rail.
  */
 
 import { createRoot } from "react-dom/client";
@@ -32,7 +31,7 @@ type SidebarAnswer =
 
 declare global {
   interface Window {
-    sidebarFixture: { answer: SidebarAnswer | null; currentProjectId: string | null; currentProject: { id: string; name: string } | null; selected: string[] };
+    sidebarFixture: { answer: SidebarAnswer | null; currentProjectId: string | null; currentProject: { id: string; name: string } | null; selected: { id: string; surface: string }[] };
   }
 }
 
@@ -86,7 +85,6 @@ const answers: Record<string, SidebarAnswer | null> = {
   one: { ok: true, rows: [ORCHARD], marks: {}, weddingIds: [] },
   many: { ok: true, rows: MANY, marks: { "p-kitchen": "late", "p-launch": "risk" }, weddingIds: [] },
   none: { ok: true, rows: [], marks: {}, weddingIds: [] },
-  "no-chat": { ok: true, rows: [ORCHARD, MANY[1]!, MANY[2]!], marks: { "p-kitchen": "late" }, weddingIds: [] },
   // The Orchard is a wedding with guests: the Wedding hub lists its three tools.
   wedding: { ok: true, rows: [ORCHARD, MANY[1]!], marks: {}, weddingIds: ["p-orchard"], seatingIds: ["p-orchard"] },
   failed: { ok: false, reason: "unavailable" },

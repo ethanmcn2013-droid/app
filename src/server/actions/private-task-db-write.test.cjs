@@ -38,7 +38,7 @@ test('real task create, edit, copy and import database failures hide private wor
     await safelyRejects(() => f.load('src/server/actions/duplicate-task.ts').duplicateTaskAction('private-task',1,1),'Safe seed');
     await safelyRejects(() => f.load('src/server/actions/import.ts').importCsvAction([{
       title,lane:'todo',priority:'p2',assignees:[],tags:[],
-    }]),title);
+    }],'a'),title);
     assert.equal((await f.counts()).tasks,1);
     assert.equal((await f.counts()).activities,1);
     await f.client.execute('DROP TRIGGER fail_private_copy');

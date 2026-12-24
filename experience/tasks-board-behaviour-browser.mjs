@@ -43,7 +43,7 @@ try {
 
   /* Mouse drag between columns, then the move persists after a moment. */
   {
-    const { page, context, errors } = await open("/app/tasks");
+    const { page, context, errors } = await open("/the-orchard-events-demows/tasks");
     const card = page.locator('[data-lane="todo"] [data-tray-body] > [data-id]').first();
     const id = await card.getAttribute("data-id");
     // Grab the title: chips and the tick are controls, never drag handles.
@@ -80,7 +80,7 @@ try {
 
   /* Touch: a press and hold lifts; a quick swipe scrolls instead. */
   {
-    const { page, context } = await open("/app/tasks", { hasTouch: true, isMobile: false });
+    const { page, context } = await open("/the-orchard-events-demows/tasks", { hasTouch: true, isMobile: false });
     const card = page.locator('[data-lane="doing"] [data-tray-body] > [data-id]').first();
     const id = await card.getAttribute("data-id");
     // Grab the title: chips and the tick are controls, never drag handles.
@@ -104,7 +104,7 @@ try {
 
   /* Keyboard carry: Space, arrows, Escape puts it back; Space drops. */
   {
-    const { page, context } = await open("/app/tasks");
+    const { page, context } = await open("/the-orchard-events-demows/tasks");
     const card = page.locator('[data-lane="todo"] [data-tray-body] > [data-id]').first();
     const id = await card.getAttribute("data-id");
     await card.focus();
@@ -141,7 +141,7 @@ try {
 
   /* Cold page: no card focused, j lands on the first card, Enter opens it. */
   {
-    const { page, context, errors } = await open("/app/tasks");
+    const { page, context, errors } = await open("/the-orchard-events-demows/tasks");
     // Click bare canvas below the lanes, the way someone arrives and looks.
     const board = await page.locator("[data-board]").boundingBox();
     await page.mouse.click(board.x + board.width - 40, board.y + board.height - 20);
@@ -159,7 +159,7 @@ try {
 
   /* Calendar: a tray task takes a date by drag and loses it back in the tray. */
   {
-    const { page, context } = await open("/app/tasks/calendar");
+    const { page, context } = await open("/the-orchard-events-demows/tasks/calendar");
     // The calendar opens on the week; the month holds the 22nd. "To plan"
     // shows the tray when it starts hidden, and No date lists undated work.
     await page.getByRole("radio", { name: "Month" }).click();
@@ -182,7 +182,7 @@ try {
 
   /* Composer: C opens it, Enter creates in the chosen column. */
   {
-    const { page, context } = await open("/app/tasks");
+    const { page, context } = await open("/the-orchard-events-demows/tasks");
     const before = (await idsIn(page, "todo")).length;
     await page.keyboard.press("c");
     const dialog = page.getByRole("dialog", { name: "New task" });
@@ -197,7 +197,7 @@ try {
 
   /* No layout per pointer move while a card is carried. */
   {
-    const { page, context } = await open("/app/tasks");
+    const { page, context } = await open("/the-orchard-events-demows/tasks");
     const cdp = await context.newCDPSession(page);
     await cdp.send("Performance.enable");
     const card = page.locator('[data-lane="doing"] [data-tray-body] > [data-id]').first();

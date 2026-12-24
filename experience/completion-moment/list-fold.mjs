@@ -24,7 +24,7 @@ async function open({ w, h, rm = false }) {
   const p = await ctx.newPage();
   p.on("console", (m) => { if (m.type() === "error") errs.push(`${w}: ${m.text().slice(0, 200)}`); });
   p.on("pageerror", (e) => errs.push(`${w}: ${String(e).slice(0, 200)}`));
-  await p.goto(base + "/app/tasks/list", { waitUntil: "networkidle", timeout: 120000 });
+  await p.goto(base + "/the-orchard-events-demows/tasks/list", { waitUntil: "networkidle", timeout: 120000 });
   await p.waitForSelector("[data-act='tick']", { timeout: 60000 });
   await p.waitForTimeout(600);
   return p;

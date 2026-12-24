@@ -45,7 +45,7 @@ const BUDGET = {
   // The central resolver itself. This is the one place the cookie may be read.
   "src/server/auth.ts": { budget: 1, why: "the resolver — ADR 0001 §4, the one legitimate cookie read" },
 
-  // `src/server/actions/settings.ts` and `src/app/app/settings/page.tsx` were
+  // `src/server/actions/settings.ts` and `src/app/(signed-in)/[wedding]/settings/page.tsx` were
   // budgeted here at 14 lookups / 11 write bodies and 1 lookup respectively —
   // the largest remaining WP3 debt, deferred only because another session held
   // the file mid-wave. WP3-C paid it in full: both are at zero, so their

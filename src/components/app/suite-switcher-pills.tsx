@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import { useSuiteContext } from "@/components/app/use-suite-context";
 import {
   APP_ORIGIN,
   HOME_APP_URL,
@@ -9,7 +8,6 @@ import {
   STUDIO_ORIGIN,
   type SuiteSurfaceId,
 } from "@/lib/product-urls";
-import { withSuiteContext } from "@/lib/suite-context";
 
 /**
  * SuiteSwitcher, canonical always-visible suite pill switcher: Home plus
@@ -47,7 +45,8 @@ import { withSuiteContext } from "@/lib/suite-context";
  * for byte copy works in every repo regardless of its CSS config.
  *
  * Order (consolidation 2026-08-04): home → notes → tasks → timeline.
- * Authed deep-links land on Home and each product's /app entry.
+ * Each pill goes to the product's bare address, which opens the last wedding
+ * the person chose.
  */
 
 const INDIGO = "#4f46e5";
@@ -152,8 +151,6 @@ export function SuiteSwitcher({
   current?: SuiteSurfaceId;
   showUmbrella?: boolean;
 }) {
-  const suiteContext = useSuiteContext();
-
   // Phase 3 (instant-jump): preconnect every sibling origin on mount so
   // the first cross-product hop has a warm TLS connection ready. The
   // pills are always visible, warm eagerly, there is no "on open".
@@ -194,7 +191,6 @@ export function SuiteSwitcher({
 
       {PRODUCTS.map((p) => {
         const isCurrent = p.slug === current;
-        const contextualAppUrl = withSuiteContext(p.appUrl, suiteContext);
         if (isCurrent) {
           return (
             <span
@@ -212,9 +208,9 @@ export function SuiteSwitcher({
         return (
           <a
             key={p.slug}
-            href={contextualAppUrl}
-            onMouseEnter={() => prefetchProduct(contextualAppUrl)}
-            onFocus={() => prefetchProduct(contextualAppUrl)}
+            href={p.appUrl}
+            onMouseEnter={() => prefetchProduct(p.appUrl)}
+            onFocus={() => prefetchProduct(p.appUrl)}
             onClick={(e) => {
               if (
                 e.metaKey ||
@@ -225,7 +221,7 @@ export function SuiteSwitcher({
               )
                 return;
               e.preventDefault();
-              suiteJump(contextualAppUrl);
+              suiteJump(p.appUrl);
             }}
             className="suitesw-pill suitesw-pill--link"
           >

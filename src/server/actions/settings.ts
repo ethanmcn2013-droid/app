@@ -2,7 +2,8 @@
 
 import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { isProjectCurrency } from "@/lib/money";
+import { isCoupleCurrency, type CoupleCurrency } from "@/lib/money";
+import { writeProjectCurrencyWith } from "@/server/projects/project-currency";
 import { cookies } from "next/headers";
 import { db } from "@/server/db";
 import {
@@ -43,8 +44,10 @@ import { createProjectDriveMemberRemovalService } from "@/server/connections/pro
 import { setProjectDriveMemberRole } from "@/server/connections/project-drive-member-role";
 import { MY_WORK_APP_PATH } from "@/lib/product-urls";
 import { parseProjectId, type ProjectId } from "@/lib/projects/project-ref";
-import { withActiveProject } from "@/lib/projects/project-url";
+import { UNNAMED_WEDDING_NAME, WEDDING_PAGES, weddingUrl } from "@/lib/projects/wedding-address";
+import { invitationLine } from "@/lib/link-card";
 import { writeActiveProjectCookie } from "@/server/projects/active-project-cookie";
+import { readProjectName } from "@/server/projects/wedding-name";
 import { APP_LOCALE } from "@/lib/locale";
 
 /**
@@ -235,7 +238,7 @@ export async function updateWorkspaceAction(input: {
     // tasks-changed event and revalidates /app.
     await seedDomainAction(input.domain, ws);
   }
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true };
 }
 
@@ -286,17 +289,17 @@ export async function setProjectDescriptionAction(
     },
     { behavior: "immediate" },
   );
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true };
 }
 
 /**
- * Set the project's one currency label (T·124). A curated ISO code or
- * null to return to the USD default the existing amounts were entered
- * under. A label only — nothing is converted.
+ * Euro or pound, for everything on this project: Tasks, Money and the payment
+ * calendar (24 Dec 2026). The one way to change it. The sign changes and the
+ * amounts do not; nothing is converted.
  */
 export async function setProjectCurrencyAction(
-  currency: string | null,
+  currency: CoupleCurrency,
   projectId?: string,
 ): Promise<{ ok: true }> {
   // `manageProject`: the currency selector is disabled for a non-owner in
@@ -307,17 +310,15 @@ export async function setProjectCurrencyAction(
     "manageProject",
     PROJECT_UNAVAILABLE,
   );
-  if (currency !== null && !isProjectCurrency(currency)) {
-    throw new Error("Choose one of the supported currencies.");
-  }
+  if (!isCoupleCurrency(currency)) throw new Error("Choose euro or pound.");
   await db.transaction(
     async (tx) => {
       await assertProjectNotDeleting(tx, ws);
-      await tx.update(workspaces).set({ currency }).where(eq(workspaces.id, ws));
+      await writeProjectCurrencyWith(tx, ws, currency);
     },
     { behavior: "immediate" },
   );
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true };
 }
 
@@ -351,7 +352,7 @@ export async function setProjectBudgetAction(
     },
     { behavior: "immediate" },
   );
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true };
 }
 
@@ -380,7 +381,7 @@ export async function removeMemberAction(
     database: db,
     revokeExactGrant: revokeExactDriveFolderGrant,
   }).remove({ workspaceId: ws, memberUserId: userId });
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true };
 }
 
@@ -405,7 +406,7 @@ export async function setMemberRoleAction(
     memberUserId: userId,
     role,
   });
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true };
 }
 
@@ -455,7 +456,7 @@ export async function publishWorkspaceAction(projectId?: string): Promise<{
   );
   if (!row) throw new Error("Workspace vanished mid-publish.");
   revalidatePath(`/p/${row.slug}`);
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true, slug: row.slug };
 }
 
@@ -476,7 +477,7 @@ export async function unpublishWorkspaceAction(projectId?: string): Promise<{
   const row = await unpublishProjectWith(db, await getCurrentUser(), ws);
   if (!row) throw new Error("That project isn’t available.");
   revalidatePath(`/p/${row.slug}`);
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true };
 }
 
@@ -565,11 +566,8 @@ export async function inviteMemberByEmailAction(
     .where(eq(users.id, me));
   const inviterName = inviter?.name ?? inviter?.email ?? "A teammate";
 
-  const [workspace] = await db
-    .select({ name: workspaces.name })
-    .from(workspaces)
-    .where(eq(workspaces.id, ws));
-  const workspaceName = workspace?.name ?? "your workspace";
+  const workspace = await readProjectName(db, ws);
+  const invitation = { from: inviterName, to: workspace ? workspace.shown : "your workspace" };
 
   // Look up existing pending invite for this workspace+email pair.
   const now = nowMs();
@@ -625,12 +623,11 @@ export async function inviteMemberByEmailAction(
   // call sendEmail's legacy no-key success shim or record delivery evidence.
   const acceptUrl = `${siteUrl()}/invite/${encodeURIComponent(token)}`;
   if (!emailConfigured) {
-    revalidatePath("/app/settings");
+    revalidatePath(WEDDING_PAGES, "layout");
     return { ok: true, email: trimmed, sent: false, reason: "email-unavailable", acceptUrl };
   }
   const html = inviteEmailHtml({
-    workspaceName,
-    inviterName,
+    line: invitationLine(invitation),
     acceptUrl,
     expiresLabel: expiresAt.toLocaleDateString(APP_LOCALE, {
       month: "short",
@@ -640,12 +637,12 @@ export async function inviteMemberByEmailAction(
   });
   const result = await sendEmail({
     to: trimmed,
-    subject: `${inviterName} added you to ${workspaceName} on Tasks`,
+    subject: invitation.to ? `${invitationLine(invitation)} on Tasks` : invitationLine(invitation),
     html,
-    text: `${inviterName} added you to ${workspaceName}. Accept the invite: ${acceptUrl}`,
+    text: `${invitationLine(invitation)}. Accept the invite: ${acceptUrl}`,
   });
   if (!result.ok || !result.id || result.id === "dev-no-resend") {
-    revalidatePath("/app/settings");
+    revalidatePath(WEDDING_PAGES, "layout");
     return { ok: true, email: trimmed, sent: false, reason: "delivery-unconfirmed", acceptUrl };
   }
 
@@ -708,13 +705,13 @@ export async function inviteMemberByEmailAction(
       // Unknown is not evidence that the invite was revoked. Refuse a bearer
       // link and keep delivery uncertain if the proof/read is unavailable.
     }
-    revalidatePath("/app/settings");
+    revalidatePath(WEDDING_PAGES, "layout");
     if (stillLive === true) return { ok: true, email: trimmed, sent: false, reason: "delivery-unconfirmed", acceptUrl };
     if (stillLive === false) return { ok: true, email: trimmed, sent: false, reason: "invite-no-longer-active" };
     return { ok: true, email: trimmed, sent: false, reason: "delivery-unconfirmed" };
   }
 
-  revalidatePath("/app/settings");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true, email: trimmed, sent: true };
 }
 
@@ -751,13 +748,14 @@ function mintEventId(): string {
  *  - Writes the invite's role (not hardcoded 'member') into workspace_members.
  *  - Records workspace_events {kind:'inviteAccepted', payload:{userId, role}}.
  *
- *  Acceptance explicitly selects the joined Project. Returns its canonical
- *  My work URL; the destination independently authorizes the Project. */
+ *  Acceptance explicitly selects the joined Project. Returns the address of
+ *  My tasks on it; the destination independently authorizes the Project. */
 export async function acceptInviteAction(token: string): Promise<{
   ok: true;
   workspaceId: ProjectId;
   workspaceSlug: string;
-  workspaceName: string;
+  /** Null for a wedding nobody has named yet. */
+  workspaceName: string | null;
   redirectTo: string;
 }> {
   // ── 1. Load and validate the invite row ──────────────────────────────────
@@ -817,7 +815,6 @@ export async function acceptInviteAction(token: string): Promise<{
   if (!projectId) {
     throw new Error("This project is unavailable.");
   }
-  const redirectTo = withActiveProject(MY_WORK_APP_PATH, projectId);
 
   // ── 4. Resolve identity, then claim and revalidate inside the transaction ─
   const me = await getCurrentUser();
@@ -831,10 +828,11 @@ export async function acceptInviteAction(token: string): Promise<{
   const driveGrantIntent = await db.transaction(
     async (tx) => {
       await assertProjectNotDeleting(tx, projectId);
-      const [project] = await tx.select({ slug: workspaces.slug, name: workspaces.name })
+      const [project] = await tx.select({ slug: workspaces.slug })
         .from(workspaces)
         .where(and(eq(workspaces.id, projectId), isNull(workspaces.archivedAt)));
       if (!project) throw new Error("This project is unavailable or archived.");
+      const named = await readProjectName(tx, projectId);
       // Burn exactly the still-live invite validated above. This closes the
       // double-accept/expiry race while keeping membership, grant intent,
       // audit event and token consumption atomic.
@@ -897,7 +895,7 @@ export async function acceptInviteAction(token: string): Promise<{
         payload: JSON.stringify({ userId: me, role: membership.role }),
         createdAt: Math.floor(acceptedAt.getTime() / 1000),
       });
-      return { ...preparedDriveGrant, workspace: project };
+      return { ...preparedDriveGrant, workspace: { slug: project.slug, name: named?.shown ?? null } };
     },
     { behavior: "immediate" },
   );
@@ -933,13 +931,13 @@ export async function acceptInviteAction(token: string): Promise<{
     maxAge: 60 * 60 * 24 * 30,
   });
 
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return {
     ok: true,
     workspaceId: projectId,
     workspaceSlug: workspace.slug,
     workspaceName: workspace.name,
-    redirectTo,
+    redirectTo: weddingUrl({ id: projectId, name: workspace.name ?? UNNAMED_WEDDING_NAME }, MY_WORK_APP_PATH),
   };
 }
 
@@ -1041,7 +1039,7 @@ export async function revokePendingInviteAction(
   if (result.length === 0) {
     throw new Error("That invite was already accepted or has been revoked.");
   }
-  revalidatePath("/app/settings");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true, token };
 }
 

@@ -24,6 +24,8 @@ import {
   parseCsv,
   rebuildRows,
 } from "@/components/app/import/csv-parsers";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
+import { PRODUCT_APP_PATHS } from "@/lib/product-urls";
 import { importCsvAction } from "@/server/actions/import";
 import type { LaneId, Priority } from "@/lib/data";
 import { APP_LOCALE } from "@/lib/locale";
@@ -67,8 +69,9 @@ const FADE = {
   transition: { duration: 0.32, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] },
 };
 
-export function ImportApp({ workspaceName }: { workspaceName: string }) {
+export function ImportApp({ projectId, workspaceName }: { projectId: string; workspaceName: string }) {
   const router = useWaitingRouter();
+  const to = useWeddingUrl();
   const { toast } = useToast();
   const [step, setStep] = useState<Step>("upload");
   const [source, setSource] = useState<SourceId>("auto");
@@ -220,11 +223,11 @@ export function ImportApp({ workspaceName }: { workspaceName: string }) {
     }
     startTransition(async () => {
       try {
-        const result = await importCsvAction(payload);
+        const result = await importCsvAction(payload, projectId);
         toast(`Imported ${result.inserted} tasks. Go give one a kick.`, {
           tone: "success",
         });
-        router.push("/app/tasks");
+        router.push(to(PRODUCT_APP_PATHS.tasks));
       } catch (err) {
         const msg =
           err instanceof Error ? err.message : "Import hit a snag.";

@@ -6,7 +6,6 @@ import {
   PRIMARY_DESTINATIONS,
   SIDEBAR_GROUPS,
   WEDDING_DESTINATIONS,
-  WORKSPACE_DESTINATIONS,
   type ShellDestination,
 } from "@/components/shell/shell-nav";
 import { SIGNAL_INDIGO, suiteMarkMetrics } from "@/lib/brand/suite-mark";
@@ -85,9 +84,6 @@ export function TourSidebar({ tool }: { tool: TourTool }) {
         <div className={styles.section} data-group="primary">
           {PRIMARY_DESTINATIONS.map((destination) => <Row key={destination.id} destination={destination} current={false} />)}
         </div>
-        <Group id="workspace">
-          {WORKSPACE_DESTINATIONS.map((destination) => <Row key={destination.id} destination={destination} current={false} />)}
-        </Group>
         <Group id="wedding-hub">
           {WEDDING_DESTINATIONS.map((destination) => <Row key={destination.id} destination={destination} current={destination.id === lit} />)}
         </Group>

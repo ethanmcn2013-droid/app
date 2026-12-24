@@ -50,7 +50,7 @@ async function makeTasksDatabase(): Promise<
   const url = pathToFileURL(path).href;
   const client = createClient({ url });
   await client.executeMultiple(`
-    CREATE TABLE users (id TEXT PRIMARY KEY, clerk_id TEXT);
+    CREATE TABLE users (id TEXT PRIMARY KEY, clerk_id TEXT, name TEXT);
     CREATE TABLE workspaces (
       id TEXT PRIMARY KEY,
       slug TEXT,
@@ -58,13 +58,14 @@ async function makeTasksDatabase(): Promise<
       owner_user_id TEXT,
       planning_period_id TEXT,
       active_domain TEXT,
+      context_type TEXT,
       archived_at INTEGER,
       created_at INTEGER DEFAULT 0
     );
     CREATE TABLE workspace_members (workspace_id TEXT, user_id TEXT, role TEXT);
   `);
   await client.execute({
-    sql: "INSERT INTO users VALUES (?, ?), (?, ?)",
+    sql: "INSERT INTO users (id, clerk_id) VALUES (?, ?), (?, ?)",
     args: [OWNER_TASKS_ID, OWNER_CLERK, COOWNER_TASKS_ID, COOWNER_CLERK],
   });
   process.env.TASKS_DATABASE_URL = url;
@@ -204,7 +205,7 @@ test("a promoted co-owner who owns nothing gets no provisioning target", async (
   // to `workspace_members.role = 'owner'`, so the role filter alone lets a
   // co-owner of somebody else's Project through. They own no Project of their
   // own, so their "primary" resolved to the SHARED one — and a bare visit to
-  // /app/timeline would mint that Project's Timeline under THEIR subject,
+  // its Timeline page would mint that Project's Timeline under THEIR subject,
   // consuming uq_workspaces_suite_workspace_id and locking the real owner out.
   //
   // `AND w.owner_user_id = u.id` is what makes this null. Nothing else in the

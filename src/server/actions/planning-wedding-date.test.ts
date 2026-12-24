@@ -65,7 +65,7 @@ async function fixture(flags = { planningPeriods: true, contextualOnboarding: tr
       "@/server/planning/flags": "src/server/planning/flags.ts",
       "@/server/db/couple-access-term": "src/server/db/couple-access-term.ts",
     };
-    const actualImports = new Set(["node:crypto", "drizzle-orm", "./schema", "@/server/db/schema", "@/server/planning/security-boundary", "@/server/projects/service", "@/lib/planning/input", "@/lib/planning/context", "@/lib/planning/dates", "@/lib/venue-access-term", "@/lib/access-mode"]);
+    const actualImports = new Set(["node:crypto", "drizzle-orm", "./schema", "@/server/db/schema", "@/server/planning/security-boundary", "@/server/projects/service", "@/lib/planning/input", "@/lib/projects/wedding-address", "@/lib/planning/context", "@/lib/planning/dates", "@/lib/venue-access-term", "@/lib/access-mode"]);
     const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
     vm.runInNewContext(code, { exports, Date, process: { env }, require: (id: string) => {
       if (Object.hasOwn(boundaries, id)) return boundaries[id];

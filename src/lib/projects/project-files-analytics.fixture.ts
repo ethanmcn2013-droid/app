@@ -329,7 +329,10 @@ export function portfolioFixture(): {
 } {
   const base = analyticsTasksFixture();
   const homes = base.map((task, index) => homeOf(task, index));
-  const tasks = base.map((task, index) => ({ ...task, project: PORTFOLIO_PROJECTS[homes[index]!]!.name }));
+  const tasks = base.map((task, index) => {
+    const { id, name } = PORTFOLIO_PROJECTS[homes[index]!]!;
+    return { ...task, projectId: id, project: name };
+  });
   const today = "2026-10-05";
   const dayOf = (ms: number) => new Date(ms + 3_600_000).toISOString().slice(0, 10); // Dublin is UTC+1 in early October
   const projects = PORTFOLIO_PROJECTS.map((project, home) => {

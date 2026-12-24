@@ -14,6 +14,7 @@ import { SectionHeader } from "../settings-app";
 import { Avatar, Badge, Callout, DialogBody, Hint, Segmented, SettingsGroup, SettingsListRow, cx, ui } from "../settings-ui";
 import type { SettingsMember } from "../settings-app";
 import type { MemberCapacity } from "@/server/db/membership";
+import { linkLabel } from "@/lib/link-label";
 import { APP_LOCALE } from "@/lib/locale";
 import { IN_APP_UPGRADE_ENABLED } from "@/lib/billing-availability";
 
@@ -106,7 +107,8 @@ export function MembersSection({
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<"member" | "owner">("member");
   const [inviteNotice, setInviteNotice] = useState<string | null>(null);
-  const [manualInvite, setManualInvite] = useState<{ email: string; url: string } | null>(null);
+  /** `copyBlocked`: the browser wouldn't copy, so the whole link is shown to copy by hand. */
+  const [manualInvite, setManualInvite] = useState<{ email: string; url: string; copyBlocked?: boolean } | null>(null);
   const canEdit = myRole === "owner";
   const isCapped =
     memberCapacity.max !== null &&
@@ -284,15 +286,18 @@ export function MembersSection({
     });
   }
 
-  async function handleCopyLink(invite: PendingInvite) {
+  function handleCopyLink(invite: PendingInvite) {
     const origin = process.env.NEXT_PUBLIC_SITE_URL ?? window.location.origin;
-    const url = new URL(`/invite/${encodeURIComponent(invite.token)}`, origin).toString();
-    setManualInvite({ email: invite.email, url });
+    return copyInviteLink(invite.email, new URL(`/invite/${encodeURIComponent(invite.token)}`, origin).toString());
+  }
+
+  async function copyInviteLink(email: string, url: string) {
     try {
-      if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
       await navigator.clipboard.writeText(url);
+      setManualInvite({ email, url });
       toast("Invite link copied", { tone: "success" });
     } catch {
+      setManualInvite({ email, url, copyBlocked: true });
       toast("Select and copy the link below", { tone: "info" });
     }
   }
@@ -360,16 +365,25 @@ export function MembersSection({
           {canEdit && manualInvite ? (
             <div className="mt-3">
               <Callout>
-                <label htmlFor="manual-invite-link" className="block text-[12.5px] font-medium text-[color:var(--v3-text)]">
+                <p className="text-[12.5px] font-medium text-[color:var(--v3-text)]">
                   Link for {manualInvite.email}
-                </label>
+                </p>
                 <p className="mt-0.5">
                   Only someone signed in with this verified email can accept. The link expires with the invite.
                 </p>
-                <input id="manual-invite-link" type="text" readOnly value={manualInvite.url}
-                  onFocus={(event) => event.currentTarget.select()}
-                  aria-label={`Invite link for ${manualInvite.email}`}
-                  className={cx(ui.input, "mt-2 font-mono text-[12px]")} />
+                <div className="mt-2 flex items-center gap-2">
+                  {manualInvite.copyBlocked ? (
+                    <input type="text" readOnly autoFocus value={manualInvite.url}
+                      onFocus={(event) => event.currentTarget.select()}
+                      aria-label={`Invite link for ${manualInvite.email}`}
+                      className={cx(ui.input, "font-mono text-[12px]")} />
+                  ) : (
+                    <span className="min-w-0 flex-1 truncate text-[color:var(--v3-text)]">{linkLabel(manualInvite.url)}</span>
+                  )}
+                  <button type="button" onClick={() => void copyInviteLink(manualInvite.email, manualInvite.url)} className={ui.button}>
+                    Copy link
+                  </button>
+                </div>
               </Callout>
             </div>
           ) : null}
