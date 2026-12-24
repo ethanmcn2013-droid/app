@@ -203,9 +203,9 @@ function useRouteWedding(segment: string | null, skip: boolean): SidebarWedding 
 }
 
 /**
- * What the server says of the wedding in the address (`sidebar-first.ts`), for
- * as long as the page and the list have not. Until it is there the children
- * draw as they do without it.
+ * What the server says of the wedding in the address (`sidebar-first.ts`). The
+ * page and the list say the same later, one after the other, and count for more
+ * once they do. Until this is there the children draw as they do without it.
  */
 function Said({ by, segment, children }: { by: Promise<SidebarFirst | null> | null; segment: string | null; children: (said: SidebarFirst | null) => ReactNode }) {
   return <Suspense fallback={children(null)}><Heard by={by} segment={segment}>{children}</Heard></Suspense>;
@@ -297,7 +297,6 @@ export function AppSidebar({
     const own = colors[id] ?? (said?.project.id === id ? said.color : null);
     return own ? projectColorToken(own) : projectColor(id);
   };
-  const early = rows || failed ? null : first;
   const opening = activeProject?.pending ?? null;
   const shownId = opening?.projectId ?? currentProjectId;
   // A page that opens no project never says one. Once the list has answered
@@ -447,7 +446,7 @@ export function AppSidebar({
         </button>
       </div>
 
-      {activeProject ? <Said by={early} segment={segment}>{(said) => {
+      {activeProject ? <Said by={first} segment={segment}>{(said) => {
         const id = shownId ?? said?.project.id;
         return <ProjectSwitcher
           label={switcherLabel ?? (said && labelOf(said.project))}
@@ -503,7 +502,7 @@ export function AppSidebar({
           {PRIMARY_DESTINATIONS.map((destination) => link(destination))}
         </nav>
 
-        <Said by={early} segment={segment}>{(said) => {
+        <Said by={first} segment={segment}>{(said) => {
           const wedding = hubWedding ?? (said?.wedding ? said.project : null);
           return group(groupById("wedding-hub"), weddingHubRows({
             demo: isDemoMode(),
