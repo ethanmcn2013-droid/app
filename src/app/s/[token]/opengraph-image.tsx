@@ -8,7 +8,7 @@ import { m4VariantOf } from "@/modules/timeline/components/m4/m4-model";
 
 /**
  * The social card for every bearer-link timeline (`/s/[token]`), in Master 4's
- * type and layout: the "timeline." mark, the name at display size, the big
+ * type and layout: the logo, the name at display size, the big
  * countdown beside its two-line unit, and the date under a hairline.
  *
  * Data-free by default. Only a live public share with the owner's explicit

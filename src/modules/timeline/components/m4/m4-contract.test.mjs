@@ -36,7 +36,7 @@ test("the no-date contract: no sentinel date, no invented wedding, no calendar",
   const html = render(dto());
   assert.match(html, /data-m4=""/); assert.match(html, /Soon/); assert.match(html, /dates to follow|on the line yet/i);
   assert.doesNotMatch(html, /2099|Married|Add to my calendar|Calendar added|Following as/);
-  assert.match(html, /timeline<span>\.<\/span>|signal<span>\.<\/span>/);
+  assert.match(html, /Signal Studio/);
 });
 
 test("validated optional presentation reaches the page, never arbitrary private fields", () => {
