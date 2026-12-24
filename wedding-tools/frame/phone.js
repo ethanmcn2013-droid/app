@@ -56,8 +56,8 @@ const asBare = () => { bare1 = Math.max(0, deep() - ways.steps()); }, minded = (
 for (const n of ["pointerdown", "keydown"]) addEventListener(n, asBare, true);
 for (const n of ["click", "keyup", "pointerup"]) addEventListener(n, () => setTimeout(minded));
 addEventListener("pageshow", () => { if (UI.over) { UI.over = null; laidOn = isPhone() ? lies(Store.S) : []; laidAt = pageAt(laidOn); } asBare(); setTimeout(() => { if (ways.steps() > deep()) minded(); }); }); // they are here again, and nothing lies here any more
-addEventListener("popstate", (e) => { swiped = !!e.hasUAVisualTransition; try { for (let n = deep() - bare1 - ways.steps(); n > 0; n--) stepBack(); } finally { swiped = false; } });
-Object.assign(ACT, { phBack: () => stepBack(), phMenu: () => ways.menu?.(), phFind: () => noFinding() });
+addEventListener("popstate", (e) => { swiped = !!e.hasUAVisualTransition; try { for (let n = deep() - bare1 - ways.steps(); n > 0; n--) stepBack(); } finally { swiped = false; } asBare(); }); // asBare: the app's Settings may have lain over all of this, at an address of their own. A touch there found no step for the page that is open here, and now it has its own again
+Object.assign(ACT, { phBack: () => stepBack(), phMenu: () => { minded(); ways.menu?.(); } /* minded: what was closed a moment ago gives its step back first */, phFind: () => noFinding() });
 
 /* ---------- Find ----------
    Its sign stands in the line on top. While they are in it, or something stands in it, it is the whole line, with the way out at its end */

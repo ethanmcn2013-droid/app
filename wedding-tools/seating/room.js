@@ -259,8 +259,8 @@ const fitMeals = (alone) => {
   m.hidden = over(); if (or && !alone && m.hidden && (out(p.lastElementChild, p) || out($('#roomFoot > [data-act="close"]'), p.parentNode))) fitMeals(true);
 };
 const mealShort = (t) => {
-  const w = t.seats.filter(Boolean).map((s) => P[s]), k = (f) => w.filter(f).length, l = [[k((p) => p.al), "allergy", "allergies"], [k((p) => p.veg), "vegetarian", "vegetarian"], [k((p) => p.nr), "no reply yet", "no reply yet"]].filter((x) => x[0]);
-  return w.length ? `<b>${mealsAt(w.length, k((p) => p.nr))}</b><span>${l.map(([n, a, b]) => plural(n, a, b)).join(", ") || "No meal needs"}</span>` : "<b>Nobody here yet</b>";
+  const w = t.seats.filter(Boolean).map((s) => P[s]), k = (f) => w.filter(f).length, l = [[k((p) => p.al), "allergy", "allergies"], [k((p) => p.veg), "vegetarian", "vegetarian"], [k((p) => p.nr), "no reply yet", "no reply yet"]].filter((x) => x[0]).map(([n, a, b]) => plural(n, a, b)); while (l.length > 1 && textW(l.join(", "), 13) > innerWidth - 200) l.pop(); // beside the two buttons, on a phone
+  return w.length ? `<b>${mealsAt(w.length, k((p) => p.nr))}</b><span>${l.join(", ") || "No meal needs"}</span>` : "<b>Nobody here yet</b>";
 };
 /* phone: a table's name and its places, in the sheet */
 const tableEdit = (id) => {
