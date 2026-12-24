@@ -1,0 +1,63 @@
+{
+  "schemaVersion": "tasks-migration-receipt/1",
+  "id": "wedding-tools-saved-2026-12-24",
+  "reviewedBy": "Implementation self-check; independent revision-bound review required before release.",
+  "authorizedBy": "Wedding tools into the live app, server half, 24 December 2026, under the founder's go-ahead for that work. Migration file only, run against local databases only.",
+  "authorizationSource": "Delegated feat/wedding-tools-server build; no production apply.",
+  "migrations": [
+    {
+      "id": "0053_wedding_tools_saved",
+      "sha256": "612aa8682d879d41748c3dbcbdb8cd5481b44194e9cb3905ff2704a910bda6b0",
+      "reviewedAt": "2026-12-24T00:00:00.000Z",
+      "risk": "low (additive only: nullable ADD COLUMNs on eight wedding tables, one integer NOT NULL DEFAULT 0 on wedding_settings, one unique index on a new column that is NULL in every row). No existing column, index or row changes; no backfill. The code that is live before this never names the new columns, so it goes on reading and writing as it did.",
+      "rollbackPlan": "Nothing has to be rolled back for the older code to run. To take it out: DROP INDEX idx_wedding_households_reply_token_before, then ALTER TABLE ... DROP COLUMN for more on the eight tables, revision and recent_saves on wedding_settings, and reply_token_sealed, reply_token_hash_before and reply_link_off_at on wedding_households (SQLite 3.35+; each CHECK belongs to its own column and goes with it). Once the new code has run, more holds what couples typed, so take a backup first.",
+      "postconditions": [
+        "more exists on the eight wedding tables and is nullable",
+        "revision exists on wedding_settings, NOT NULL with default 0",
+        "recent_saves exists on wedding_settings and is nullable",
+        "reply_token_sealed, reply_token_hash_before and reply_link_off_at exist on wedding_households and are nullable",
+        "a second reply-link hash is unique, as the first is",
+        "no existing row was modified beyond the column defaults",
+        "integrity check passes",
+        "foreign keys remain clean"
+      ],
+      "proofs": [
+        {
+          "id": "wedding-more-columns",
+          "sql": "SELECT COUNT(*) AS value FROM (SELECT 1 FROM pragma_table_info('wedding_settings') WHERE name = 'more' AND \"type\" = 'TEXT' AND \"notnull\" = 0 UNION ALL SELECT 1 FROM pragma_table_info('wedding_households') WHERE name = 'more' AND \"type\" = 'TEXT' AND \"notnull\" = 0 UNION ALL SELECT 1 FROM pragma_table_info('wedding_guests') WHERE name = 'more' AND \"type\" = 'TEXT' AND \"notnull\" = 0 UNION ALL SELECT 1 FROM pragma_table_info('wedding_costs') WHERE name = 'more' AND \"type\" = 'TEXT' AND \"notnull\" = 0 UNION ALL SELECT 1 FROM pragma_table_info('wedding_payments') WHERE name = 'more' AND \"type\" = 'TEXT' AND \"notnull\" = 0 UNION ALL SELECT 1 FROM pragma_table_info('wedding_quotes') WHERE name = 'more' AND \"type\" = 'TEXT' AND \"notnull\" = 0 UNION ALL SELECT 1 FROM pragma_table_info('wedding_sources') WHERE name = 'more' AND \"type\" = 'TEXT' AND \"notnull\" = 0 UNION ALL SELECT 1 FROM pragma_table_info('wedding_tables') WHERE name = 'more' AND \"type\" = 'TEXT' AND \"notnull\" = 0)",
+          "expected": 8
+        },
+        {
+          "id": "wedding-revision-column",
+          "sql": "SELECT COUNT(*) AS value FROM (SELECT 1 FROM pragma_table_info('wedding_settings') WHERE name = 'revision' AND \"notnull\" = 1 AND dflt_value = '0')",
+          "expected": 1
+        },
+        {
+          "id": "wedding-recent-saves-column",
+          "sql": "SELECT COUNT(*) AS value FROM (SELECT 1 FROM pragma_table_info('wedding_settings') WHERE name = 'recent_saves' AND \"notnull\" = 0)",
+          "expected": 1
+        },
+        {
+          "id": "wedding-reply-link-columns",
+          "sql": "SELECT COUNT(*) AS value FROM (SELECT 1 FROM pragma_table_info('wedding_households') WHERE name = 'reply_token_sealed' AND \"notnull\" = 0 UNION ALL SELECT 1 FROM pragma_table_info('wedding_households') WHERE name = 'reply_token_hash_before' AND \"notnull\" = 0 UNION ALL SELECT 1 FROM pragma_table_info('wedding_households') WHERE name = 'reply_link_off_at' AND \"notnull\" = 0)",
+          "expected": 3
+        },
+        {
+          "id": "wedding-reply-link-index",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_index_list('wedding_households') WHERE name = 'idx_wedding_households_reply_token_before' AND \"unique\" = 1",
+          "expected": 1
+        },
+        {
+          "id": "integrity",
+          "sql": "SELECT integrity_check AS value FROM pragma_integrity_check",
+          "expected": "ok"
+        },
+        {
+          "id": "foreign-keys",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_foreign_key_check",
+          "expected": 0
+        }
+      ]
+    }
+  ]
+}
