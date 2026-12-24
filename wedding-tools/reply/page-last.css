@@ -1,6 +1,6 @@
 /* ---------- after guests/reply.css ---------- */
 /* four in two rows, and one under the other as soon as a word doesn't fit: on a narrow phone, or with large letters */
-.gbs.two { display: flex; flex-wrap: wrap; margin: 19px -5px -5px; } .gbs.one + .gbs.two { margin-top: 5px; } .gbs.two .gb { flex: 1 1 calc(50% - 10px); margin: 5px; }
+.gbs.two { display: flex; flex-wrap: wrap; gap: 0; margin: 19px -5px -5px; } .gbs.one + .gbs.two { margin-top: 5px; } .gbs.two .gb { flex: 1 1 calc(50% - 10px); margin: 5px; }
 .g2 { flex-wrap: wrap; } /* Coming and Can't come, with large letters on a narrow phone */
 /* one under the other, with the space between them that an old phone knows as well */
 @media (max-width: 520px) { .gf, .gbs { display: grid; } .gbs.two { display: flex; } }
