@@ -86,11 +86,13 @@ async function recipientFixture(options = {}) {
       mod.exports = options.clientReferences(file);
       return mod.exports;
     }
-    const js = ts.transpileModule(source, { fileName: file, compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText;
+    // TypeScript leaves a file called .mjs as a module, whatever it is asked for.
+    const js = ts.transpileModule(source, { fileName: file.replace(/\.mjs$/, '.js'), compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText;
     const req = spec => {
       if (boundary[spec]) return boundary[spec];
       if (spec.endsWith('.css')) return {};
       if (spec.startsWith('@/')) return load('src/' + spec.slice(2));
+      if (spec.startsWith('@wedding-tools/')) return load(spec.slice(1));
       if (spec.startsWith('.')) return load(path.posix.normalize(path.posix.join(path.posix.dirname(file), spec)));
       return dep(spec);
     };

@@ -2,7 +2,8 @@
 //   const w = window1().start("mara");  w.G.Store.change("reply", "p39", "no");  w.wake("seating");  w.X.counts()
 // CORE, G, M and X are the core, Guests, Money and Seating. W: the wedding. up, wake(tool): as in the frame each has its own document and its own ears, and only one of them is awake.
 // said: what it complained about. net: what core/net.js needs of a page. raw(W): a wedding as text, without what Seating only remembers
-import { part } from "../engine.mjs";
+import { part } from "../engine.mjs"; import { CORE as WHOLE, TOOLS as BUILT } from "../build/parts.mjs";
+const upTo = (tool, last) => BUILT[tool].js.slice(0, BUILT[tool].js.indexOf(last) + 1); // of a tool only what doesn't need a page
 const read = (dir, l) => l.map((n) => part(`${dir}/${n}.js`)).join("\n");
 /* A page element is a thing that is there and does nothing */
 const thing = () => { const f = function () {}; return new Proxy(f, { has: () => true, apply: () => thing(), set: (t, k, v) => { t[k] = v; return true; }, get: (t, k) => {
@@ -14,16 +15,17 @@ export const TOOLS = ["guests", "money", "seating"], PAIR = ["couple:0", "couple
 /* as in build/parts.mjs, and all of the core's own names to look at */
 const CORE_JS = `const CORE = (() => {
 "use strict";
+${read("core", WHOLE.first)}
 const G = (() => {\n${read("guests", ["model", "names", "changes", "weddings"])}\nreturn { VERSION, WEDDINGS, CHANGE, faults, facts, houseBy, personBy, cameIn, called, typed, list, shortName, nameOf, find, fold, brief, isWedding, partnerOf, householdName, clean, isDate };\n})();
 const M = (() => {\n${read("money", ["model", "plain", "weddings"])}\nreturn { WEDDINGS, CHANGE, faults, facts, priceOf, costOf, paidOut, openPays, payAmount, keptOf, backOf, ownName, fmt, duePays, renew };\n})();
-${read("core", ["wedding", "weddings", "steps", "mend", "store", "net", "live", "followed", "doors", "line"])}
-return { guests, money, seating, last, newFor, since, line, heard, waiting, beyond, on, live, get W() { return Core.W; }, get name() { return Core.name; }, heads: () => heads(Core.W), core: Core, show: { settle, heads, wrong, text, guestsOf, moneyOf, seats, bills, chairs, PARTS, diff, apply, alike, asTyped, take, mend, roomOf } };
+${read("core", WHOLE.js)}
+return { guests, money, seating, last, newFor, since, line, heard, waiting, beyond, on, get W() { return Core.W; }, get name() { return Core.name; }, heads: () => heads(Core.W), core: Core, Couple, clean: G.clean, show: { settle, heads, wrong, text, guestsOf, moneyOf, seats, bills, chairs, PARTS, diff, apply, alike, asTyped, take, mend, roomOf } };
 })();`;
 const NAMES = ["localStorage", "addEventListener", "document", "window", "location", "console", "ears", "innerWidth", "innerHeight", "matchMedia", "requestAnimationFrame", "cancelAnimationFrame", "getComputedStyle", "CSS", "visualViewport", "navigator", "setTimeout", "clearTimeout", "removeEventListener", "MutationObserver", "crypto", "DOOR"];
 const make = new Function(...NAMES, `"use strict";\n${CORE_JS}
-const G = ((addEventListener, document) => {\n${read("guests", ["model", "names", "changes", "weddings", "store"])}\nreturn { Store, CHANGE, faults, facts, WEDDINGS };\n})(ears.guests.on, ears.guests.doc);
-const M = ((addEventListener, document) => {\n${read("money", ["model", "plain", "weddings", "store"])}\nreturn { Store, CHANGE, faults, facts, rowOf, WEDDINGS };\n})(ears.money.on, ears.money.doc);
-const X = ((addEventListener, document) => {\n${read("seating", ["model-one", "store-one", "leaves", "stage", "people", "seat", "room"]).replace("const picture = (", 'const picture = () => "", picture0 = (')}
+const G = ((addEventListener, document) => {\n${read("guests", upTo("guests", "store"))}\nreturn { Store, CHANGE, faults, facts, WEDDINGS };\n})(ears.guests.on, ears.guests.doc);
+const M = ((addEventListener, document) => {\n${read("money", upTo("money", "store"))}\nreturn { Store, CHANGE, faults, facts, rowOf, WEDDINGS };\n})(ears.money.on, ears.money.doc);
+const X = ((addEventListener, document) => {\n${read("seating", upTo("seating", "venue")).replace("const picture = (", 'const picture = () => "", picture0 = (')}
 const drawAll = () => {}, drawView = drawAll, go = (v) => { S.view = v; }, drawHead = () => 0, minded = () => 0, pointAt = () => 0, NEXT = { line: () => [], heard: (why) => CORE.heard?.("seating", why) ?? null, find: () => [], to: () => 0 }; pose.V = { up: false, kx: 1, ky: 1, ox: 0, oy: 0, w: RW, h: RH }; pose.s = 1; pose.at = { get: (id) => T(id) && { x: T(id).x, y: T(id).y, s: 1, turns: 0, lab: {} } }; wireStage();
 return { S, P, HH, GROUP, COUPLE, D, T, history, future, sit, snap, save, remember, undo, redo, undoIn, startAgain, counts, offerTable, upTable, choicesFor, clashAt, ${PRESS} };\n})(ears.seating.on, ears.seating.doc);
 return { CORE, G, M, X };`);

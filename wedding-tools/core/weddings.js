@@ -48,6 +48,6 @@ const MENU = [["mara", "Mara and Finn"], ["empty", "Nobody yet"], ["building", "
 const made = (w, own = null) => {
   if (Object.hasOwn(ALL, w)) return { name: w, W: ALL[w]() }; if (!own || typeof w !== "string" || !Object.hasOwn(own.all, w)) return { name: "mara", W: ALL.mara() };
   const S = own.all[w](), X = ALL.mara();
-  return { name: w, W: own.part === "guests" ? filled1(joined(S, M.WEDDINGS.mara(), roomOf())) : settle({ ...X, day: { ...X.day, ...pick(S, ["cur", "couple", "place", "today", "day"]) }, money: moneyIn(S) }) };
+  return { name: w, W: own.part === "guests" ? filled1(joined(S, M.WEDDINGS.mara(), roomOf())) : settle({ ...X, day: { ...X.day, ...pick(S, ["cur", "couple", "called", "host", "place", "today", "day"]) }, money: moneyIn(S) }) };
 };
 const filled1 = (W) => filled(W, 0);

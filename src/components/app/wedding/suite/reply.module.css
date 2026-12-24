@@ -1,43 +1,11 @@
-/* The guest reply page (19 Dec 2026), drawn in the Timeline page's frame
-   (Master 4). Colours are M4's roles, so the page follows the same light
-   and dark the Timeline page does. One accent moment: the chosen answer. */
+/* The couple's "What guests see" in the first Guests page (19 Dec 2026).
+   Colours are M4's roles, so it follows the same light and dark the Timeline
+   page does. One accent moment: the chosen answer. */
 
-.frame {
-  --reply-ease: cubic-bezier(0.23, 1, 0.32, 1);
-  display: flex;
-  flex-direction: column;
-  min-height: 100dvh;
-}
-
-.frame :focus-visible,
 .form :focus-visible,
 .thanks :focus-visible {
   outline: 2px solid var(--m4-ink);
   outline-offset: 3px;
-}
-
-.main {
-  flex: 1;
-  width: 100%;
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 56px 0 72px;
-}
-
-.footer {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 58px;
-  border-top: 1px solid var(--m4-line);
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--m4-ink-2);
-}
-
-.maker {
-  font-weight: 600;
-  color: var(--m4-ink);
 }
 
 .form,

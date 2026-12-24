@@ -25,9 +25,15 @@ const COLS = {
   pay: [{ x: 0, w: 6 }, { x: 8, w: 34 }, { x: 44, w: 60 }, { x: 106, w: 40 }, { to: 174, w: 27 }],
   from: [{ x: 0, w: 34 }, { x: 36, w: 64 }, { x: 102, w: 44 }, { to: 174, w: 27 }],
 };
+/* a currency with a longer sign (US$, CHF) needs more room for each amount, and the words give it up */
+const LONG = {
+  costs: [{ x: 0, w: 44 }, { x: 46, w: 31 }, { to: 115, w: 36 }, { to: 145, w: 28 }, { to: 174, w: 28 }],
+  pay: [{ x: 0, w: 6 }, { x: 8, w: 34 }, { x: 44, w: 54 }, { x: 100, w: 34 }, { to: 174, w: 38 }],
+  from: [{ x: 0, w: 34 }, { x: 36, w: 56 }, { x: 94, w: 38 }, { to: 174, w: 40 }],
+};
 const Z = 3.75, LEAD = 5, PAD = 1.75;
 const sheetPages = (S, id) => {
-  const s = sheetOf(S, id), cols = COLS[s.id], pages = []; let y = 0;
+  const s = sheetOf(S, id), cols = (SIGN[S.cur].length > 1 ? LONG : COLS)[s.id], pages = []; let y = 0;
   const word = (t, x, base, z, f, ink, even = false) => { if (String(t)) pages.at(-1).words.push({ t: String(t), x, y: base, z, w: wide(String(t), z, f, even), f, ink, even }); }, line = (at, ink = "hair", h = .2, x = EDGE, to = EDGE + WIDE) => pages.at(-1).lines.push({ x, y: at, to, ink, h });
   /* one row of the table. Words are wrapped inside their own column, and figures end where the column ends */
   const cellsOf = (cells, z, f) => cells.map((t, i) => wrap(t, z, f, cols[i].w)), high = (cells, z, lead) => Math.max(...cells.map((c) => c.length)) * lead;
@@ -37,7 +43,7 @@ const sheetPages = (S, id) => {
   page(true);
   for (const l of wrap(s.title, 9, 600, WIDE)) { word(l, EDGE, y + 7.2, 9, 600, "black"); y += 10.4; } y += .8;
   for (const l of wrap(s.about, Z, 400, WIDE)) { word(l, EDGE, y + 3.6, Z, 400, "grey"); y += 5.2; } y += 7;
-  const room = WIDE / Math.max(4, s.sums.length); s.sums.forEach((x, i) => { const z = Math.min(6.4, 6.4 * (room - 4) / Math.max(1, wide(x.text, 6.4, 600))); word(x.label, EDGE + i * room, y + 3, 3.1, 400, "grey"); word(x.text, EDGE + i * room, y + 10.4, z, x.big ? 600 : 400, "black"); }); y += 14;
+  const room = WIDE / Math.max(4, s.sums.length); const z = Math.min(6.4, ...s.sums.map((x) => 6.4 * (room - 4) / Math.max(1, wide(x.text, 6.4, 600)))); s.sums.forEach((x, i) => { word(x.label, EDGE + i * room, y + 3, 3.1, 400, "grey"); word(x.text, EDGE + i * room, y + 10.4, z, x.big ? 600 : 400, "black"); }); y += 14;
   if (s.note) { y += 1.6; for (const l of wrap(s.note, 3.3, 400, WIDE)) { word(l, EDGE, y + 3.2, 3.3, 400, "grey"); y += 4.8; } } y += 6;
   if (!s.parts.length) { word(s.none, EDGE, y + 4, Z, 400, "black"); }
   else heads();
@@ -49,7 +55,8 @@ const sheetPages = (S, id) => {
     }
   }
   if (s.total) { const cells = cellsOf(s.total, Z, 600), h = high(cells, Z, LEAD) + 2 * PAD; if (y + h + 1 > FOOT) page(); else { pages.at(-1).lines.pop(); line(y, "black", .25); } y += PAD + .6; put(cells, Z, 600, "black", LEAD); y += h; }
-  pages.forEach((p, i) => { const n = pages.length > 1 ? `${i + 1} of ${pages.length}` : ""; p.words.push({ t: s.foot, x: EDGE, y: 285, z: 3, w: wide(s.foot, 3, 400), f: 400, ink: "grey" }); if (n) p.words.push({ t: n, x: EDGE + WIDE - wide(n, 3, 400), y: 285, z: 3, w: wide(n, 3, 400), f: 400, ink: "grey" }); }); return pages;
+  /* one line, also when what they call the wedding is a whole sentence. All of it stands at the top */ const l0 = wrap(s.foot, 3, 400, WIDE - 24), foot = l0[0] + (l0.length > 1 ? "…" : "");
+  pages.forEach((p, i) => { const n = pages.length > 1 ? `${i + 1} of ${pages.length}` : ""; p.words.push({ t: foot, x: EDGE, y: 285, z: 3, w: wide(foot, 3, 400), f: 400, ink: "grey" }); if (n) p.words.push({ t: n, x: EDGE + WIDE - wide(n, 3, 400), y: 285, z: 3, w: wide(n, 3, 400), f: 400, ink: "grey" }); }); return pages;
 };
 const paint = (c, p, k) => {
   c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = "#fff"; c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.textBaseline = "alphabetic"; for (const l of p.lines) { c.fillStyle = INKS[l.ink]; c.fillRect(l.x * k, Math.round(l.y * k), (l.to - l.x) * k, Math.max(1, l.h * k)); }

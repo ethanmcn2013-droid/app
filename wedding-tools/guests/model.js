@@ -24,7 +24,7 @@
    ours: what the couple wrote about them for themselves. Never on a page a guest opens, and never in a file that leaves the tool.
    needs: what somebody needs on the day, in their own words. short: what the couple want on the place card, when it is not what shortName() makes of it.
    apart: [[id, id]] two people the couple keep apart. Private like ours: never on a guest's page, and never in anything that leaves the tool.
-   told: { on, adults, children, evening, final, ids, food: { id: words }, us: [words, words] } what the venue was last told. adults counts the couple. ids: the guests who were in the number
+   told: { on, adults, children, evening, final, ids, food: { id: words }, us: [words, words] } what the venue was last told. adults counts the couple. ids: the guests who were in the number. plus: they said that many more than there were, or fewer (core/venue.js)
    for dinner. food: what was said about a diet or an allergy. final: everybody had answered, or it was a week before the number was due. Another number is only remembered.
    off: who was taken off the list, the last one last: { on, at, h, told, apart }. h is a household with only the people who were taken off, just as they were. Nobody in here is counted anywhere,
    and nothing of it leaves the tool. putBack() puts them where they were.
@@ -39,7 +39,7 @@ const list = (a) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " an
 /* ids are counted, never used twice and never random: the link of a household that was removed opens nobody, and a test that runs again meets the same ones */
 const newId = (S, k) => k + ++S.ids[k];
 /* what somebody typed, as it is kept: one line, no invisible marks, not endless */
-const clean = (s, most = 60) => [...String(s ?? "").replace(/[\u0000-\u001f\u007f\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, " ").replace(/\s+/g, " ").trim()].slice(0, most).join("").trim();
+const clean = (s, most = 60) => [...String(s ?? "").replace(/\p{Cs}/gu, "").replace(/[\u0000-\u001f\u007f\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, " ").replace(/\s+/g, " ").trim()].slice(0, most).join("").trim();
 
 /* ---------- dates ---------- */
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -52,7 +52,7 @@ const isDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && 
 /* "24 July", with the year only when it is not the wedding's year */
 const dayText = (iso, year) => { const [y, m, d] = iso.split("-").map(Number); return `${d}\u00a0${MONTHS[m - 1]}${year && y !== year ? "\u00a0" + y : ""}`; };
 const weekday = (iso) => DAYS[new Date(utc(iso)).getUTCDay()];
-const yearOf = (S) => +S.day.slice(0, 4);
+const yearOf = (S) => +(S.day || S.today).slice(0, 4), isOver = (S) => !!S.day && S.today > S.day; // isOver: the day has been. While nobody knows the day it is null, and nothing is over
 
 /* ---------- people ---------- */
 const houseBy = (S, id) => S.households.find((h) => h.id === id) || null;
@@ -168,7 +168,7 @@ const facts = (S) => {
   f.dinnerAdults = f.dayAdults + two; f.dinnerChildren = f.dayChildren; f.eveningMost = f.eveningYes + f.eveningWaiting + f.eveningNotInvited;
   const t = S.told; f.toldAdults = t?.adults || 0; f.toldChildren = t?.children || 0; f.toldEvening = t?.evening || 0; f.told = f.toldAdults + f.toldChildren;
   /* somebody who was taken off the list since is in the number the venue has, and not in ids any more. So who dropped is counted from the number */
-  f.toldGap = t ? Math.abs(f.dinnerNow - f.told) : 0; f.joined = t ? f.dayYes - still : 0; f.dropped = t ? f.told - two - still : 0;
+  f.toldGap = t ? Math.abs(f.dinnerNow - f.told) : 0; f.joined = t ? f.dayYes - still : 0; f.dropped = t ? f.told - (t.plus || 0) - two - still : 0;
   f.seats = S.seats || 0; f.seatsFree = Math.max(0, f.seats - f.dinnerMost); f.seatsShort = f.seats ? Math.max(0, f.dinnerMost - f.seats) : 0;
   f.toGo = days(S.today, S.day); f.replyIn = days(S.today, S.replyBy); f.replyPast = days(S.replyBy, S.today);
   return f;
@@ -183,9 +183,9 @@ const faults = (S) => {
   const bad = [], seen = new Set(), must = (ok, words) => { if (!ok) bad.push(words); }, tidy = (t, most) => typeof t === "string" && clean(t, most) === t, wordsOr = (t, most) => t === null || !!t && tidy(t, most);
   const by = new Map(S.households.flatMap((h) => h.people.map((p) => [p.id, { h, p }]))), past = (d) => isDate(d) && d <= S.today, whole = (n) => Number.isInteger(n) && n >= 0;
   must(S.v === VERSION, `the plan is version ${S.v}`); must(S.couple.length === 2, "the couple are not two people");
-  for (const k of ["today", "day"]) must(isDate(S[k]), `${k} is not a day`);
-  for (const k of ["replyBy", "finalBy"]) must(S[k] === null || isDate(S[k]), `${k} is not a day`);
-  for (const k of ["place", "where", "at", "eveningAt"]) must(wordsOr(S[k], 60), `${k} is neither words nor null`);
+  must(isDate(S.today), "today is not a day");
+  for (const k of ["day", "replyBy", "finalBy"]) must(S[k] === null || isDate(S[k]), `${k} is not a day`);
+  for (const k of ["place", "where", "at", "eveningAt"]) must(!S[k] || wordsOr(S[k], 80), `${k} is neither words nor null`);
   must(S.looked === null || past(S.looked), `they last looked on ${S.looked}`); must(typeof S.asking === "boolean", "nobody knows whether the list is ready");
   must(S.seats === null || Number.isInteger(S.seats) && S.seats > 0, "seats is not a number of seats");
   const own = (id, k) => { must(new RegExp(`^${k}\\d+$`).test(id) && +id.slice(1) <= S.ids[k], `${id} is not an id we gave out`); must(!seen.has(id), `two things have the id ${id}`); seen.add(id); };
@@ -218,13 +218,13 @@ const faults = (S) => {
   must(Array.isArray(S.off) && S.off.every((x) => past(x.on) && x.h?.people?.length && x.h.name && x.h.people.every((p) => { const ok = /^p\d+$/.test(p.id) && !seen.has(p.id); seen.add(p.id); return ok; })), "who was taken off the list is not whole, or is on it as well");
   const t = S.told; if (t !== null) {
     must(past(t.on) && whole(t.adults) && whole(t.children) && whole(t.evening) && typeof t.final === "boolean", "what the venue was told is not whole");
-    must(Array.isArray(t.us) && t.us.length === 2 && t.us.every((w) => tidy(w, 200)), "what the venue was told the couple eat is not right"); must(Object.entries(t.food).every(([id, w]) => t.ids.includes(id) && w && tidy(w, 200)), "the food the venue was told about is not right"); must(new Set(t.ids).size === t.ids.length && t.ids.every((id) => by.has(id)) && t.ids.length + 2 <= t.adults + t.children, "who was in the number the venue has is not right");
+    must(Array.isArray(t.us) && t.us.length === 2 && t.us.every((w) => tidy(w, 200)), "what the venue was told the couple eat is not right"); must(Object.entries(t.food).every(([id, w]) => t.ids.includes(id) && w && tidy(w, 200)), "the food the venue was told about is not right"); must(new Set(t.ids).size === t.ids.length && t.ids.every((id) => by.has(id)) && t.ids.length + 2 <= t.adults + t.children - (t.plus || 0), "who was in the number the venue has is not right");
   }
   const f = facts(S), of = (re) => total(Object.keys(f).filter((k) => re.test(k)), (k) => f[k]);
   must(f.guests === everyone(S).length, "the count of guests is not the number of people"); must(f.yes + f.no + f.waiting + f.notInvited === f.guests, "yes, no, waiting and not invited do not make everyone");
   must(f.adults + f.children === f.yes, "adults and children do not make the yes"); for (const k of ["guests", "yes", "no", "waiting", "notInvited", "adults", "children"]) must(f["day" + cap(k)] + f["evening" + cap(k)] === f[k], `day and evening do not make ${k}`); must(f.dayUnnamed + f.eveningUnnamed === f.unnamed, "day and evening do not make unnamed");
   must(f.dinnerAdults + f.dinnerChildren === f.dinnerNow, "adults and children do not make dinner"); must(f.dinnerMost - f.dinnerNow === f.dayGuests - f.dayYes - f.dayNo, "dinner at most is not everyone who may still come");
-  must(of(/^diet:/) === f.diets && of(/^allergy:/) === f.allergies, "the diets do not add up"); must(!t || f.told + f.joined - f.dropped === f.dinnerNow, "who joined and who dropped do not make the difference");
+  must(of(/^diet:/) === f.diets && of(/^allergy:/) === f.allergies, "the diets do not add up"); must(!t || f.told - (t.plus || 0) + f.joined - f.dropped === f.dinnerNow, "who joined and who dropped do not make the difference");
   must(Object.values(f).every((n) => Number.isInteger(n) && n >= 0), "a count is not a whole number");
   return bad;
 };

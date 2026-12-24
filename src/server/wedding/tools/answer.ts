@@ -31,6 +31,8 @@ const HOUSEHOLD = ["id", "name", "invited", "note"] as const;
  */
 export type Family = Readonly<{
   day: Pick<WeddingDayPart, (typeof DAY)[number]>;
+  /** The day the venue wants the number has come. Which day that is stays with the couple. */
+  late: boolean;
   household: Pick<Household, (typeof HOUSEHOLD)[number]> & {
     /** Whether anybody has answered yet, on their page or by telling the couple. */
     replied: boolean;
@@ -53,7 +55,7 @@ export type Say = Readonly<{
 const only = <T extends object, K extends keyof T>(from: T, keys: readonly K[]): Pick<T, K> => Object.fromEntries(keys.map((k) => [k, from[k]])) as Pick<T, K>;
 function familyOf(W: Wedding, householdId: string): Family | null {
   const h = W.people.households.find((x) => x.id === householdId);
-  return h ? { day: only(W.day, DAY), household: { ...only(h, HOUSEHOLD), replied: h.people.some((p) => p.reply !== null), people: h.people.map((p) => only(p, PERSON)) } } : null;
+  return h ? { day: only(W.day, DAY), late: W.day.finalBy !== null && W.day.today >= W.day.finalBy, household: { ...only(h, HOUSEHOLD), replied: h.people.some((p) => p.reply !== null), people: h.people.map((p) => only(p, PERSON)) } } : null;
 }
 
 /** The family behind a link, or null when the link doesn't open. */

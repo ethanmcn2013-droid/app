@@ -4785,7 +4785,7 @@
       "product": "tasks",
       "surfaceType": "shared-link",
       "route": "/reply/[token]",
-      "source": "tasks/src/app/reply/[token]/page.tsx",
+      "source": "tasks/src/app/reply/[token]/route.ts",
       "parentJourney": "shared-output-viewed",
       "archetype": "review-and-approval-workspace",
       "primaryJob": "Tell the couple who in your party is coming.",

@@ -28,7 +28,7 @@ let byKeys = false, byTab = true;
 addEventListener("keydown", (e) => { byKeys = true; if (e.key === "Tab" || /^(Enter| |ArrowUp|ArrowDown)$/.test(e.key) && e.target.matches?.("button")) byTab = true; }, true); addEventListener("pointerdown", () => { byKeys = byTab = false; }, true);
 const act = (name, ...a) => ` data-do="${esc(name + (a.length ? ":" + a.join("|") : ""))}"`;
 /* btn("Copy message", "copy:h3", { icon: "copy", cls: "pri", off: false, key: "Enter", label: "what is read aloud" }) */
-const btn = (label, does, o = {}) => `<button type="button" class="btn ${o.cls || ""}" data-k="${esc(o.k || does)}" data-do="${esc(does)}"${o.off ? " disabled" : ""}${o.label ? ` aria-label="${esc(o.label)}"` : ""}>${o.icon ? ico(o.icon) : ""}<span>${o.html || esc(label)}</span>${o.key ? `<kbd>${o.key}</kbd>` : ""}</button>`;
+const btn = (label, does, o = {}) => `<button type="button" class="btn ${o.cls || ""}" data-k="${esc(o.k || does)}" data-do="${esc(does)}"${o.off ? " disabled" : ""}${o.label ? ` aria-label="${esc(o.label)}"` : ""}>${o.icon ? ico(o.icon) : ""}<span>${o.html || esc(label)}</span>${o.key ? `<kbd aria-hidden="true">${o.key}</kbd>` : ""}</button>`;
 const count = (n, one, more = one + "s") => `${n} ${n === 1 ? one : more}`;
 /* "today", "yesterday", "on Tuesday", "on 8 June" */
 const whenOn = (S, iso) => { const n = daysTo(iso, S.today); return n < 1 ? "today" : n < 2 ? "yesterday" : n < 7 ? "on " + weekday(iso) : "on " + dayText(iso, yearOf(S)); };
@@ -40,11 +40,11 @@ const MENU = CORE.weddings; // the same in all three. The other samples in weddi
 /* the demo's own guest. Whoever has waited longest answers on their page, when the menu has shut and they are looking at the list again. Every third one can't come */
 const SAID = [["yes", "Can't wait to see you both."], ["yes", "Counting the days."], ["no", "So sorry to miss it. Have a lovely day."]]; let said1 = 0;
 const menuEl = () => !UI.menu ? "" : `<div class="menu" data-k="menu" role="dialog" aria-label="Demo weddings">${facts(Store.S).waiting ? `<button type="button" class="in1" data-k="in1" data-do="comeIn"><b>Let a reply come in</b><span>As if somebody had just answered on their own page</span></button>` : ""}<p>This is a demo, and the people in it are invented. The wedding you pick starts from the beginning.</p>${MENU.map(([k, l]) => `<button type="button" data-k="load-${k}" data-do="load:${k}"${Store.name === k ? ' aria-current="true"' : ""}>${esc(l)}</button>`).join("")}</div>`;
-/* Guests, and in plain words where and when: The Orchard, 79 days to go. What has just happened stands beside Undo, and Undo ends where the list ends. side: what stands over the column on the right */
-const titleRow = (S, side = "") => `<div class="titlerow" data-k="titlerow"><div class="tl" data-k="tl"><div class="who" data-k="who"><h1>Guests</h1><span class="meta">${S.place ? `${esc(S.place)}, ${toGo(S).replace(/^[A-Z]/, (c) => c.toLowerCase())}` : toGo(S)}</span></div>${noteEl()}${undoEl()}</div><div class="tr" data-k="side">${side}</div></div>`;
+/* Guests, and in plain words where and when: The Orchard, 79 days to go (whenEl, in day.js). What has just happened stands beside Undo, and Undo ends where the list ends. side: what stands over the column on the right */
+const titleRow = (S, side = "") => `<div class="titlerow" data-k="titlerow">${isPhone() ? NARROW.menu : ""}<div class="tl" data-k="tl"><div class="who" data-k="who"><h1>Guests</h1>${whenEl(S)}</div>${noteEl()}${undoEl()}</div><div class="tr" data-k="side">${side}</div></div>`;
 /* Undo never stands there alone: beside it are the words of what it takes back, white for eight seconds after it was done, wherever they are by then, and quieter from then on (old). Something that came from outside is said for a while without it.
    After Undo they are crossed out, and for as long Redo stands there as well. Undo keeps its name and its place, so that a second press goes one further back. When those words go, older ones don't come up in their place: they looked like something that had just happened */
-const noteEl = () => { const n = UI.note || UI.done, l = byUndo(), t = l.map((x) => plain(x.gone || x.text)).join(" "); return `<div class="said${t.length > 62 ? " long" : ""}" data-k="note" role="status" aria-live="polite"><span data-k="n" data-swap="note"${t && (!n || n.old) ? ' class="old"' : ""}>${n?.gone ? `Undone. <s>${words(t)}</s>` : l.map((x) => (x.gone ? `Undone. <s>${words(x.gone)}</s>` : x.to ? `<button type="button" class="lnk" data-k="to-${x.to.id}" data-do="to:${x.to.part}|${x.to.id}">${words(x.text)}</button>` : l.length > 1 ? `<span class="bit">${words(x.text)}</span>` : words(x.text))).join(" ")}</span></div>`; }; // two sentences break between them
+const noteEl = () => { const n = UI.note || UI.done, l = byUndo(), t = l.map((x) => plain(x.gone || x.text)).join(" "); return `<div class="said${t.length > 62 ? " long" : ""}" data-k="note" role="status" aria-live="polite"><span data-k="n" data-swap="note"${t && (!n || n.old) ? ' class="old"' : ""}>${n?.gone ? `Undone. <s>${words(t)}</s>` : l.map((x) => (x.gone ? `Undone. <s>${words(x.gone)}</s>` : x.to ? `<button type="button" class="lnk" data-k="to-${esc(x.to.id)}"${act("to", x.to.part, x.to.id)}>${words(x.text)}</button>` : l.length > 1 ? `<span class="bit">${words(x.text)}</span>` : words(x.text))).join(" ")}</span></div>`; }; // two sentences break between them
 /* What this tool knows of the other two, once all three are in one page (frame/joint-guests.js). Alone it knows nothing of them
      line()       what stands beside Undo, in pieces (core/line.js): what was done, and what followed from it.   heard(why)   what to say when something came from elsewhere.   to(part, id)   goes to that one thing in another tool */
 let NEXT = { line: () => [], heard: () => null, to: () => {}, find: () => [], sits: () => null };
@@ -53,6 +53,8 @@ const stepBtn = (k, what) => { const at = k === "undo" ? Store.undoIn : Store.re
 const undoEl = () => { const n = UI.note, redo = n?.gone && Store.canRedo, can = (!n || n.gone) && Store.canUndo; return `${redo ? stepBtn("redo", redo) : ""}${can ? stepBtn("undo", can) : redo ? `<span class="undo1 none1" data-k="undo0" aria-hidden="true">${ico("undo")}<b>Undo</b></span>` : ""}`; }; // Undo keeps its place, also empty: a second press on it to be sure brought back what they wanted gone
 /* the first sentence of what was said, for Undo to cross out. A full stop inside a name is not the end of one */
 const first1 = (t) => { let d = 0; for (let i = 0; i < t.length; i++) { const c = t[i]; if (c === "\u2066" || c === "\u2068") d++; else if (c === "\u2069") d--; else if (c === "." && !d && (i + 1 === t.length || t[i + 1] === " ")) return t.slice(0, i + 1); } return t; };
+/* A phone, or a tablet held upright: as wide as Seating says. How the page is laid out there stands in phone.js and phone.css.  page(paint): a page comes in over the list, or goes back. True when that has drawn it */
+const isPhone = () => innerWidth <= 900, inPages = () => isPhone() && !(innerWidth > 700 && innerHeight > 600), /* a phone: what is opened is a page over the list. On a tablet held upright it stands beside the list, as at a computer, and everything else is as on a phone */ NARROW = { menu: "", unfind: "", cover: "", down: [], far: false, top: () => "", page: () => false, hidden: () => false };
 const windowEl = (S) => {
   return `<div class="app" data-k="app"><div class="panel" data-k="panel"><div class="content" id="body" data-k="content">${VIEW(S)}</div></div></div>`;
 };
@@ -65,7 +67,7 @@ let OTHER = () => null;
 let painting = false; const paint = () => { painting = true; try { morph($("#root"), OTHER(Store.S) ?? windowEl(Store.S)); } finally { painting = false; } AFTER.forEach((f) => f(Store.S)); };
 const AFTER = []; // f(S) after every drawing
 /* plain: nothing glides, for typing and for things that only show or hide.   whole: "left": that part becomes another one altogether, so it goes and comes as one */
-const draw = (o = {}) => { const whole = Move.wholeNow?.() || o.whole || Move.whole || ""; Move.whole = ""; if (!drawn || o.plain || still()) paint(); else carry(paint, { whole }); drawn = true; };
+const draw = (o = {}) => { const whole = Move.wholeNow?.() || o.whole || Move.whole || ""; Move.whole = ""; if (drawn && NARROW.page(paint)) return; if (!drawn || o.plain || still()) paint(); else carry(paint, { whole }); drawn = true; };
 /* when the last thing was done, in whichever tool that was: the core writes it on the step (when, in core/store.js) */
 let noteT = 0, noteN = 0; const LIT = 8000, doneAt = () => CORE.core?.back.findLast((h) => !h.quiet)?.when || 0;
 /* undo: it is what Undo takes back. gone: it has just been taken back. After eight seconds it is not news any more */
@@ -118,7 +120,7 @@ addEventListener("mousedown", (e) => { if (slip(e, e.target.closest?.("[data-do]
 const counts = (e, does, b) => { last = { at: e.timeStamp, any: e.timeStamp, does, next: !!b && "next" in b.dataset, x: e.detail ? e.clientX : -99, y: e.detail ? e.clientY : -99 }; walked = false; };
 const pressed = (e, b, does) => {
   if (slip(e, b, does)) { e.preventDefault(); last.any = e.timeStamp; return; } if (b) counts(e, does, b);
-  if (UI.menu && !e.target.closest(".menu, [data-do=menu]") || UI.date && !e.target.closest(".cal, .dw")) { UI.menu = false; UI.date = null; draw({ plain: true }); }
+  if (UI.menu && !e.target.closest(".menu, [data-do=menu]") || UI.date && !e.target.closest(".cal, .dw, .ph-cover")) { UI.menu = false; UI.date = null; draw({ plain: true }); }
   if (b && !b.disabled) try { press(does, b); } catch (x) { if (b.isConnected) throw x; } // whoever it was about has just been taken off the list somewhere else
 };
 addEventListener("click", (e) => { const h = held, mine = h?.b && e.detail && !far(e, h), b = mine ? h.b : e.target.closest("[data-do]"); pressed(e, b, mine ? h.does : b?.dataset.do); });
@@ -160,6 +162,7 @@ addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && (key === "z" || key === "y")) { const again = key === "y" || e.shiftKey; if (field && (trail(t).length > 1 || again && lettersGone === t)) return again || e.repeat || orPlan(t); e.preventDefault(); if (!e.repeat && !UI.reply) goBack(t, again); return; } // held down it takes letters back, and of the plan one step: nobody can follow thirty in a second
   if (field && key === "enter" && t.dataset.enter && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (slip(e, t, t.dataset.enter)) { last.any = e.timeStamp; return; } counts(e, t.dataset.enter); press(t.dataset.enter, t); return; }
   if (field && key === "escape" && t.dataset.esc) { e.preventDefault(); press(t.dataset.esc, t); return; }
+  if (field && key === "escape" && UI.peek) { e.preventDefault(); const h = $("h2", t.closest(".gq") || t); if (h) h.focus({ preventScroll: true }); else t.blur(); return; } // leaves the field. The next one closes the page
   if (key === "escape" && UI.menu) { UI.menu = false; draw({ plain: true }); return; }
   if (field) return; for (const f of KEYS) if (f(e, key)) { e.preventDefault(); return; }
 });
@@ -172,7 +175,7 @@ Store.on((S, why) => {
   if (h && !h.last) { const l = more ? [...h.line, { text: more.trim() }] : h.line; say(l.map((x) => x.text).join(" "), false, false, l); } else if (!h && why.op === "send") say(`Just in: ${why.text}${more}`, false); draw();
 });
 /* a field, by its data-k: put words in it even while they are typing there, or put the cursor in it, with everything selected when all is true */
-const field = (k) => $(`[data-k="${k}"]`), fill = (k, v = "") => { const f = field(k); if (f) f.value = v; }, focusOn = (k, all) => { if (leaving) return; const f = field(k), new1 = f !== document.activeElement; f?.focus({ preventScroll: true }); if (all) f?.select?.(); else if (new1 && f?.value && k !== "find" /* a word in there is for one time: the frame marks it, and the next letter takes its place */ && f.matches("textarea, input:not([type=checkbox])")) try { f.setSelectionRange(1e6, 1e6); } catch {} }; // what stands in it already stays, and they write on behind it. A field for an email can't be asked where the cursor is
+const field = (k) => $(`[data-k="${CSS.escape(k)}"]`), fill = (k, v = "") => { const f = field(k); if (f) f.value = v; }, focusOn = (k, all) => { if (leaving) return; const f = field(k), new1 = f !== document.activeElement; f?.focus({ preventScroll: true }); if (all) f?.select?.(); else if (new1 && f?.value && k !== "find" /* a word in there is for one time: the frame marks it, and the next letter takes its place */ && f.matches("textarea, input:not([type=checkbox])")) try { f.setSelectionRange(1e6, 1e6); } catch {} }; // what stands in it already stays, and they write on behind it. A field for an email can't be asked where the cursor is
 /* the window opens. Every part has been read by then. A scene starts from the beginning: Mara and Finn's wedding, and UI as it was when the page opened (so keep only plain words, numbers and lists in it) */
 const AT_START = AT_START0; // what has to happen when the plan is there, and nothing is drawn yet
 let ui0 = "{}"; const afresh = () => { for (const k in UI) delete UI[k]; Object.assign(UI, JSON.parse(ui0)); }, scrollUp = () => $$("[data-scroll]").forEach((e) => { e.scrollTop = 0; }), anew = () => { say(null, false); say(Store.canUndo || null, true, false, null, doneAt()); draw({ plain: true }); scrollUp(); };

@@ -1,0 +1,23 @@
+/* ===== a guest's page on its own =====
+   How it looks is guests/reply.css, and the couple see the same in their own window. Here is what the tools' base.css gives it there, the line about an answer that is still on this phone, and what an old phone needs:
+   a rule with one word in it that a browser doesn't know is thrown away whole, so what must hold everywhere is said once more in old words */
+:root { --slow: 1; --paper: #fff; --emerald: #146b51; --deep: #0d4a38; --ease: cubic-bezier(.23,1,.32,1); color-scheme: light; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: #fff; color: #111; font: 400 17px/24px "Geist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overscroll-behavior: none; }
+#root { height: 100%; }
+#ghosts { position: fixed; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; z-index: 2; overflow: hidden; }
+[data-shell] { display: contents !important; } [data-shell]::before, [data-shell]::after { content: none !important; } [data-shell] * { animation: none !important; } [data-shell] > [hidden] { display: none !important; }
+button, input, textarea { font: inherit; color: inherit; letter-spacing: inherit; background: none; border: 0; border-radius: 0; -webkit-appearance: none; appearance: none; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; text-align: inherit; } button:disabled { cursor: default; opacity: 1; }
+ul { list-style: none; } h1, h2, p, li, bdi { overflow-wrap: anywhere; word-wrap: break-word; }
+.ico { width: 16px; height: 16px; flex: none; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.lnk { text-decoration: underline; text-underline-offset: 3px; } .lnk:hover { text-decoration-color: currentColor; }
+/* the ring round what the keyboard is on. A browser that can't tell the keyboard from a finger shows it for both */
+:focus { outline: 2px solid #111; outline-offset: 3px; } :focus:not(:focus-visible) { outline: none; } h1:focus, h2:focus { outline: none; } .lnk:focus { border-radius: 4px; }
+::selection { background: rgba(20,107,81,.22); color: #111; }
+
+/* ---------- the same in old words ---------- */
+.gc { width: calc(100% - 48px); max-width: 560px; padding: 11vh 0 64px; } main.gp { overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.gf input, .gf textarea { flex: 1; min-width: 0; width: 100%; min-height: 52px; padding: 14px 16px; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(17,17,17,.48); font-size: 17px; line-height: 24px; } .gf input:focus, .gf textarea:focus { outline: none; box-shadow: inset 0 0 0 2px #111; }
+.gb.main:disabled { background: rgba(17,17,17,.07); color: rgba(17,17,17,.62); }

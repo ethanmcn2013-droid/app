@@ -375,6 +375,20 @@
     "src/server/home/home-bento-read.test.ts"
   ],
   [
+    "node",
+    "--import",
+    "tsx",
+    "--import",
+    "./src/test/register-server-only.mjs",
+    "--import",
+    "./wedding-tools/reply/ready.mjs",
+    "--test",
+    "src/server/wedding/tools/reply-page.test.ts",
+    "src/server/wedding/tools/reply-way.test.ts",
+    "src/server/wedding/tools/reply-route.test.ts",
+    "src/server/wedding/tools/reply.contract.test.ts"
+  ],
+  [
     "pnpm",
     "test:sample-data"
   ],

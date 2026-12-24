@@ -5,7 +5,7 @@ const TITLE = { guests: "Guests", money: "Money", seating: "Seating" };
 /* a sentence without the marks that only Guests can read */
 const bare = (t) => t.replace(/\u2066[^=\u2069]*=/g, "").replace(/[\u2066-\u2069]/g, "");
 /* A step as the other two say it. Money's sentences are full of amounts, and no amount is ever seen outside of Money. So there it is made from what Money calls it when it is taken back, and without the sum: "the €500 for Photography" is "You paid for Photography." */
-const SUM = "[€£][\\d,.]*\\d", LESS = [[`^changing (?!the |how |what |when |your )(.+) to ${SUM}$`, "changing the price of $1"], [`^the ${SUM} for `, "paying for "], [` to ${SUM}$`, ""], [`the ${SUM}`, "the money"], [SUM, "money"]].map(([a, b]) => [new RegExp(a, "g"), b]), DID = { choosing: "chose", giving: "gave", keeping: "kept", making: "made", paying: "paid", putting: "put", saying: "said", taking: "took" };
+const SUM = "(?:[€£]|[A-Z]{1,2}\\$|(?:CHF|SEK)\u00a0)\\d(?:[\\d,.]*\\d)?", LESS = [[`^changing (?!the |how |what |when |your )(.+) to ${SUM}$`, "changing the price of $1"], [`^the ${SUM} for `, "paying for "], [` to ${SUM}$`, ""], [`the ${SUM}`, "the money"], [SUM, "money"]].map(([a, b]) => [new RegExp(a, "g"), b]), DID = { choosing: "chose", giving: "gave", keeping: "kept", making: "made", paying: "paid", putting: "put", saying: "said", taking: "took" };
 const abroad = (h) => (h.part === "money" && h.was ? LESS.reduce((t, [a, b]) => t.replace(a, b), h.was).replace(/^(\w+)ing\b/, (w, verb) => `You ${DID[w] || verb + "ed"}`) + "." : bare(h.far || h.said || h.text));
 /* Guests cuts what it says to its own line, because the card beside it shows who: "They are invited for the evening only now." In another part no card is open, so there it is said with the names for as long as they fit.
    short: what Guests says, f: gives the same sentence again, with the core's own copy of what makes it. Nothing when it is no other one */
@@ -49,7 +49,7 @@ const since = (part) => {
   return { n, text: t && (AGAIN[h.kind] || "") + t.replace(/[^.?!)]$/, "$&."), also: came(h, h.after, part).also, touched: all.touched, all: n > 1 ? all.also : null, load: !!load };
 };
 /* what followed for one of the parts from something the core told, and is: the wedding after it. From another window it may be more than one thing, and the sentence in front is only about the last */
-const came = (why, is, part) => { const other = why.kind === "other"; return why.load ? NONE : followed(why.before, is, part, { by: other ? null : why.part, many: other && why.op !== "send" }); };
+const came = (why, is, part) => { const other = why.kind === "other"; return why.load ? NONE : followed(why.before, is, part, { by: other ? null : why.part, many: other && why.op !== "send" && why.op !== "told" }); };
 /* what was done, in words for one of the parts */
 const said = (why, part) => (!why.text ? null : why.part === part ? why.text : abroad(why.step || why));
 
@@ -120,7 +120,9 @@ const money = (T) => {
     if (touched.length) { const M1 = bills({ ...Core.W, money: moneyIn(N, typed) }); for (const id of touched) if (t(M1.costs.find((c) => c.id === id)) !== t(N.costs.find((c) => c.id === id))) delete typed[id]; }
     return moneyIn(N, typed);
   };
-  const change = (op, ...a) => make(false, op, ...a), make = (quiet, op, ...a) => {
+  /* What they type comes in the way Guests takes it: one line, and without the signs nobody sees that turn the words after them around, or cut a sentence in two */
+  const neat = (v, most) => (typeof v === "string" ? G.clean(v, most) : Array.isArray(v) ? v.map((x) => neat(x, most)) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, neat(x, k === "note" ? 1000 : most)])) : v);
+  const change = (op, ...a) => make(false, op, ...a.map((x) => neat(x, op === "detail" ? 1000 : 120))), make = (quiet, op, ...a) => {
     const newer = Core.fresh("money"), q = back().at(-1)?.quiet ? back().at(-1) : null, only = q && moneyOf({ ...Core.W, ...q.keep }), had = only && S().costs.find((c) => !only.costs.some((x) => x.id === c.id)), at = (P) => t(P.costs.find((c) => c.id === had.id)), copyOf = (P) => ({ ...JSON.parse(t(P)), rev: Core.W.rev }); let next = copyOf(S()), said = null, was = null, redo; // rev: a price says after which change it was typed, and that is one of all three tools
     /* what they pressed may be gone from the newer plan. And what they are only looking at stays out of a change that is about something else: it came along, and then it stood on the list for good */
     try { said = T.CHANGE[op](next, ...a); if (said != null && had && at(S()) === at(next)) said = T.CHANGE[op](next = copyOf(only), ...a); } catch (e) { if (!newer) throw e; return null; }
@@ -143,10 +145,10 @@ const PLURAL = (n) => n + (/(s|x|z|ch|sh)$/i.test(n) ? "es" : "s"), LATIN = /^[\
 /* the same name, spelled another way: as many words, and most of the letters are there in the same order. Aoibhin and Aoibheann are, Kathleen and Granny are not */
 const spelled = (a, b) => { const [x, y] = [a, b].map((t) => [...G.fold(t)]), row = Array(y.length + 1).fill(0), words = (l) => l.filter((c) => c === " ").length; for (const c of x) { let d = 0; y.forEach((e, j) => { const up = row[j + 1]; row[j + 1] = c === e ? d + 1 : Math.max(up, row[j]); d = up; }); } return words(x) === words(y) && 2 * row[y.length] > Math.max(x.length, y.length); };
 /* how somebody is called where there is little room. Working it out compares everybody with everybody, so it is done once for each list */
-const cards = once((people) => { let of = "", m = null; return (day) => { const k = day.couple.join("\u0000"); if (!m || of !== k) { of = k; const S = guestsOf({ rev: 0, day, people }); m = new Map(people.households.flatMap((h) => (h.invited === "day" ? h.people.map((p) => [p.id, bare(G.shortName(S, p))]) : []))); } return m; }; });
+const cards = once((people) => { let of = "", m = null; return (day) => { const k = Couple.named(day).join("\u0000"); if (!m || of !== k) { of = k; const S = guestsOf({ rev: 0, day, people }); m = new Map(people.households.flatMap((h) => (h.invited === "day" ? h.people.map((p) => [p.id, bare(G.shortName(S, p))]) : []))); } return m; }; });
 const seats = (W) => {
-  const R = W.room, may = mayCome(W.people), card = cards(W.people)(W.day), P = {}, HH = {}, groups = [], has = new Set(R.tables.flatMap((t) => t.seats.filter(Boolean))), low = (g) => (!g ? "" : W.day.couple.some((n) => g.startsWith(n)) ? g : g[0].toLowerCase() + g.slice(1));
-  PAIR.forEach((id, i) => { const n = W.day.couple[i], us = W.people.us[i]; P[id] = { id, n, full: n, last: "", of: "", child: false, diet: us.diet, al: us.allergy, needs: null, nr: false, guest: false }; }); groups.push(PAIR);
+  const R = W.room, may = mayCome(W.people), card = cards(W.people)(W.day), P = {}, HH = {}, groups = [], has = new Set(R.tables.flatMap((t) => t.seats.filter(Boolean))), low = (g) => Couple.group(W.day, g);
+  PAIR.forEach((id, i) => { const n = Couple.seats(W.day)[i], us = W.people.us[i]; P[id] = { id, n, full: n, last: "", of: "", child: false, diet: us.diet, al: us.allergy, needs: null, nr: false, guest: false }; }); groups.push(PAIR);
   const one = (h, p) => ({ id: p.id, n: card.get(p.id), full: p.first ? `${p.first} ${p.last}`.trim() : card.get(p.id), last: p.last, of: low(h.group), child: p.child, diet: p.diet, al: p.allergy, needs: p.needs, nr: !p.reply, un: !p.reply && !h.sent, guest: !p.first });
   for (const [id, { h, p }] of may) P[id] = one(h, p);
   /* who was invited for dinner and can't come. They have no chair and are counted nowhere, but Find can say so, and not that nobody has that name. The same fields as in P */
@@ -180,7 +182,7 @@ const seating = (T) => {
      only for the card, and the list keeps the name they are invited by. how(name, card) gives the words for it: what the card says now, and whether it is only the card */
   const rename = (id, v, how) => inList((S) => {
     const i = PAIR.indexOf(id), p = i < 0 && G.personBy(S, id)?.p, n = G.nameOf(v), put = (o) => G.CHANGE.editPerson(S, id, o) != null; let card = false;
-    if (i >= 0) S.couple[i] = v; else {
+    if (i >= 0) { if (Core.ways.name || !Couple.known(S)) return null; S.couple[i] = v; /* their own names are set once for the whole app, where it has a place for that */ } else {
       if (!p || !p.first && !n.first) return null; const auto = bare(G.shortName(S, { ...p, short: null })), own = !p.short && (!p.first || !p.last && n.last && G.fold(n.first) === G.fold(p.first) ? put(n) : spelled(p.first, v) && put({ first: v }));
       if (!own) { card = true; if (!put({ short: v === auto ? null : v })) return null; }
     }
@@ -205,7 +207,7 @@ const seating = (T) => {
     fresh: (did) => (did ? Core.fresh("seating") : Core.pull()),
     /* a step, and what is remembered without being one. room: the whole of it, as Seating has it now */
     put: (room, how) => Core.put("seating", { ...Core.W, room: arranged(room) }, how), note: (room) => Core.note({ ...Core.W, room: arranged(room) }),
-    undo: () => D.go(false), redo: () => D.go(true), load: (w) => open(w, "seating", own), start: (w) => { Core.start(w, own); return V(); },
+    /* the venue has the number now */ told: (n, said) => Core.told(Venue.written(Core.W, n), said), undo: () => D.go(false), redo: () => D.go(true), load: (w) => open(w, "seating", own), start: (w) => { Core.start(w, own); return V(); },
   });
 };
 

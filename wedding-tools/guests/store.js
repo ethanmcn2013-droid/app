@@ -6,6 +6,7 @@
      Store.undo(), redo()      one list of steps for all three tools. Only what the couple did is in it: what a guest sent stays, whatever is undone. undoIn, redoIn: "Money", when the last thing was done there
      Store.load(wedding)       another wedding, in all three
      Store.on(f)               f(S, why) after every change, also one made in another window, in another tool or on another device (why.kind is "other") */
+const { Couple } = CORE; // how the two of them, the wedding and the day are called, whatever is known of them
 const Store = CORE.guests({ CHANGE, faults, houseBy, cameIn, WEDDINGS, document, listen: addEventListener });
 /* an answer from another device waits while a guest's own page is open here, and what one of the couple sends from there when they only have a look at it goes nowhere */
 CORE.live.page(() => ({ open: !document.hidden && !!UI.reply, peek: !document.hidden && UI.peek }));

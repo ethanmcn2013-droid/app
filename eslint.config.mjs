@@ -20,6 +20,8 @@ const eslintConfig = defineConfig([
     "experience/timeline-demo/parts/**",
     // The same for Guests, Money and Seating: wedding-tools/build.mjs puts them together, and checks that they parse.
     "wedding-tools/{core,frame,guests,made,money,seating}/**",
+    // And for the page a guest opens: wedding-tools/reply/build.mjs.
+    "wedding-tools/reply/*.js",
     // Made out of them by wedding-tools/engine.mjs. A test holds that it is as new as they are.
     "src/server/wedding/tools/engine.js",
     // Retained CommonJS review evidence is not application or maintained test code.

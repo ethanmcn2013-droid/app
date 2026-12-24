@@ -24,7 +24,7 @@ const close = (x, y) => {
 const shortName = (S, p) => {
   const { h } = personBy(S, p.id); if (p.short || !p.first || !p.last || TITLE.test(p.first)) return p.short || called(h, p);
   const near = [], letter = (x) => fold([...x.last][0] || ""); for (const x of S.households) if (x.invited === "day") for (const q of x.people) if (q.id !== p.id && q.first && q.reply !== "no" && close(q.first, p.first)) near.push(q);
-  if (!near.length && !S.couple.some((n) => close(n, p.first))) return p.first; return near.some((x) => letter(x) === letter(p)) ? inFull(h, p) : `${p.first} ${[...p.last][0]}`;
+  if (!near.length && !Couple.named(S).some((n) => close(n, p.first))) return p.first; return near.some((x) => letter(x) === letter(p)) ? inFull(h, p) : `${p.first} ${[...p.last][0]}`;
 };
 
 /* ---------- finding somebody ----------
@@ -69,7 +69,7 @@ const COUNTS = ["", "one", "two", "three", "four", "five", "six", "seven", "eigh
 const N = `\\d{1,2}|an?|${COUNTS.slice(1).join("|")}`, WHOSE = "(?:(?:the|their|his|her|our|my|all|and|with) )*";
 const KIDS = new RegExp(`^${WHOSE}(?:(${N}) )?(?:(?:small|young|little|wee) )*(kids?|child(?:ren)?|bab(?:y|ies)|infants?|toddlers?|newborns?|sons?|daughters?|boys?|girls?|twins|triplets|little ones?)(?: (.+))?$`), ONE_KID = /^(?:kid|child|baby|infant|toddler|newborn|son|daughter|boy|girl)$/;
 const GUESTS = new RegExp(`^${WHOSE}(?:(${N}) )?(?:\\+ ?1|guests?|plus ones?|partner|wife|husband|boyfriend|girlfriend|fiancee?|spouse|date|other half|friends?|others?|adults?|people|more|tb[ac])(?: name)?(?: tb[ac])?$`);
-const EATS = { vegetarian: "v veg veggie vegetarian", vegan: "vegan", pescatarian: "pescatarian pescetarian pesc", halal: "halal" }, DIET_OF = Object.fromEntries(Object.entries(EATS).flatMap(([k, v]) => v.split(" ").map((w) => [w, k])));
+const EATS = { vegetarian: "v veg veggie vegetarian", vegan: "vegan", pescatarian: "pescatarian pescetarian pesc", halal: "halal" }, DIET_OF = Object.assign(Object.create(null), Object.fromEntries(Object.entries(EATS).flatMap(([k, v]) => v.split(" ").map((w) => [w, k])))); // nothing else in it: "constructor" is no food
 const FOOD = /^(?:no )?((?:tree )?nuts?|peanuts?|shellfish|fish|seafood|prawns?|eggs?|milk|dairy|lactose|gluten|wheat|soya?|sesame|celery|mustard|kiwi|strawberr(?:y|ies)|mushrooms?|tomato(?:es)?)(?: free)?$/;
 const HELP = /wheel ?chair|walking (?:frame|stick|aid)|zimmer|crutch|high ?chair|booster|no (?:stairs|steps)|ground floor|hearing|near the|mobility|blind|deaf/;
 const EVENING_IS = /^(?:the )?(?:evening|eve|afters?|night)(?: (?:only|guests?|list|people|invites?|do))*$/, DAY_IS = /^(?:the )?(?:(?:full|all|whole) )?(?:day|ceremony|dinner|day and evening)(?: (?:only|guests?|list|people|invites?))*$/;
