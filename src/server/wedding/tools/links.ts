@@ -6,10 +6,14 @@ import { keyRingFromEnv, open, seal, SecretBoxError, type KeyRing } from "@/serv
 import { opLog } from "@/server/operational-log";
 import { assertProjectNotDeleting } from "@/server/projects/project-deletion-fence";
 import { generateShareSecret, hashShareToken, isShareSecretShape, shareHashesEqual } from "@/server/share-token";
+import { GuestListError } from "@/server/wedding/guests";
+import { raiseRevisionWith } from "@/server/wedding/revision";
+import { provenWrite } from "@/server/wedding/write-guard";
 import { APP_ORIGIN } from "@/lib/product-urls";
 import { isWeddingWorkspace } from "@/lib/wedding/is-wedding";
-import type { HouseholdRow } from "./rows";
+import type { HouseholdRow, LinkColumns } from "./rows";
 import type { Reader, ToolsDatabase } from "./stored";
+import { unsaved, type Unsaved } from "./unsaved";
 
 /**
  * A household's reply link: made with the household, and there to be copied
@@ -26,8 +30,8 @@ import type { Reader, ToolsDatabase } from "./stored";
  * is never logged, and never stored unsealed.
  */
 
-type LinkColumns = Pick<HouseholdRow, "replyTokenHash" | "replyLinkAt" | "replyTokenSealed" | "replyTokenHashBefore" | "replyLinkOffAt">;
-type LinkRow = Pick<HouseholdRow, "id" | "workspaceId"> & LinkColumns;
+type LinkRow = Pick<HouseholdRow, "id" | "workspaceId" | "createdAt" | "invitation" | "lastReminder" | "more"> & LinkColumns;
+type NewLink = LinkColumns & Pick<HouseholdRow, "more">;
 
 /** Binds a copy to its own household, so it can't be opened as another's. */
 const contextOf = ({ workspaceId, id }: Pick<LinkRow, "workspaceId" | "id">): string => `wedding_reply_link:${workspaceId.length}:${workspaceId}:${id}`;
@@ -56,19 +60,40 @@ function secretOf(row: LinkRow, ring: KeyRing): string | null {
 }
 
 const addressOf = (secret: string): string => `${APP_ORIGIN}/reply/${secret}`;
+/** What a page is told of a link that was turned off. One that works and can't be shown is left out instead. */
+const OFF = "";
+const NOT_THERE = "That household isn’t on this list.";
 
-function made(row: LinkRow, ring: KeyRing | null, now: number): Readonly<{ secret: string; columns: LinkColumns }> {
+/**
+ * The screens from before never kept the day on which a household was asked.
+ * The tools take it for the day its link was made, or else the day it was put
+ * on the list (`houseOf` in `rows.ts`). So before the link gets another day,
+ * or loses it, that moment is written down as `asked`.
+ * `old`: this is all there is in `more`, and the rest is still read as from a
+ * household the tools have never written. When they do, it has a day of its own.
+ */
+function dayKept(row: LinkRow, link: LinkColumns): NewLink {
+  const more = row.more === null ? null : (JSON.parse(row.more) as Record<string, unknown>);
+  const asked = row.invitation === "sent" || row.lastReminder !== null;
+  if (!asked || link.replyLinkAt === row.replyLinkAt || more?.sent || more?.asked) return { ...link, more: row.more };
+  return { ...link, more: JSON.stringify({ ...(more ?? { old: true }), asked: row.replyLinkAt ?? row.createdAt }) };
+}
+
+/** `beside`: whatever link they have goes on working beside the new one, because somebody may have it already. Otherwise there is only the new one. */
+function made(row: LinkRow, ring: KeyRing | null, now: number, beside: boolean): Readonly<{ secret: string; columns: NewLink }> {
   const secret = generateShareSecret();
   return {
     secret,
-    columns: {
-      replyTokenHash: hashShareToken(secret), replyLinkAt: now, replyLinkOffAt: null,
-      replyTokenSealed: ring ? seal(secret, contextOf(row), ring) : null,
-      // Somebody may have it already. It goes on working beside the new one.
-      replyTokenHashBefore: row.replyTokenHash ?? row.replyTokenHashBefore,
-    },
+    columns: dayKept(row, {
+      replyTokenHash: hashShareToken(secret), replyTokenSealed: ring ? seal(secret, contextOf(row), ring) : null, replyLinkOffAt: null,
+      replyLinkAt: beside ? row.replyLinkAt ?? now : now,
+      replyTokenHashBefore: beside ? row.replyTokenHash ?? row.replyTokenHashBefore : null,
+    }),
   };
 }
+
+/** Nobody gets in with any link of theirs any more, and no new one is made by itself. */
+const turnedOff = (row: LinkRow, now: number): NewLink => dayKept(row, { replyTokenHash: null, replyLinkAt: null, replyTokenSealed: null, replyTokenHashBefore: null, replyLinkOffAt: now });
 
 /** Whether this household has no link that can be shown, and should have one. Without a key, one that was sent is left as it is. */
 const wants = (row: LinkRow, ring: KeyRing | null): boolean => row.replyLinkOffAt === null && (row.replyTokenHash === null || (ring !== null && secretOf(row, ring) === null));
@@ -79,13 +104,14 @@ export function linksWanted(rows: readonly LinkRow[]): boolean {
   return rows.some((row) => wants(row, ring));
 }
 
-/** Every address that works and can be shown. Nothing is made here, so nothing has to be written. */
+/** Every address that works and can be shown, and which are turned off. Nothing is made here, so nothing has to be written. */
 export function keptLinks(rows: readonly LinkRow[]): Record<string, string> {
   const ring = rows.length ? keys() : null;
   const links: Record<string, string> = {};
-  if (ring) for (const row of rows) {
-    const kept = secretOf(row, ring);
+  for (const row of rows) {
+    const kept = ring && secretOf(row, ring);
     if (kept) links[row.id] = addressOf(kept);
+    else if (row.replyLinkOffAt !== null) links[row.id] = OFF;
   }
   return links;
 }
@@ -93,8 +119,8 @@ export function keptLinks(rows: readonly LinkRow[]): Record<string, string> {
 /**
  * A link for every household that has none, unless the couple turned it off.
  * Whoever calls this writes the rows, or the new links open nothing.
- * `links` has every address that can be shown: all of them with a key, and
- * without one those that were made just now. The rest of the rows are the same objects.
+ * `links` has every address that can be shown, all of them with a key, and
+ * without one those that were made just now, and which are turned off. The rest of the rows are the same objects.
  */
 export function withLinks<Row extends LinkRow>(rows: readonly Row[], now: number): Readonly<{ rows: Row[]; links: Record<string, string>; fresh: string[] }> {
   const ring = rows.length ? keys() : null;
@@ -103,8 +129,9 @@ export function withLinks<Row extends LinkRow>(rows: readonly Row[], now: number
   const out = rows.map((row) => {
     const kept = ring && secretOf(row, ring);
     if (kept) links[row.id] = addressOf(kept);
+    else if (row.replyLinkOffAt !== null) links[row.id] = OFF;
     if (kept || !wants(row, ring)) return row;
-    const { secret, columns } = made(row, ring, now);
+    const { secret, columns } = made(row, ring, now, true);
     links[row.id] = addressOf(secret);
     fresh.push(row.id);
     return { ...row, ...columns };
@@ -112,11 +139,15 @@ export function withLinks<Row extends LinkRow>(rows: readonly Row[], now: number
   return { rows: out, links, fresh };
 }
 
-/** A link for each that never had one, as when a household is new. The ones that are there are not looked at. `links` has only the new. */
-export function firstLinks<Row extends LinkRow>(rows: readonly Row[], now: number): Readonly<{ rows: readonly Row[]; links: Record<string, string> }> {
-  const without = rows.filter((row) => row.replyTokenHash === null && row.replyLinkOffAt === null);
-  if (!without.length) return { rows, links: {} };
-  const { rows: linked, links } = withLinks(without, now);
+/**
+ * A link for each that never had one, as when a household is new. The others that were there before are not looked at.
+ * `links` has the address of every household that wasn't in `was`: one that is back on the list has the link it had, and a page that was opened in between doesn't know it.
+ */
+export function firstLinks<Row extends LinkRow>(rows: readonly Row[], was: readonly LinkRow[], now: number): Readonly<{ rows: readonly Row[]; links: Record<string, string> }> {
+  const had = new Set(was.map((row) => row.id));
+  const mine = rows.filter((row) => !had.has(row.id) || (row.replyTokenHash === null && row.replyLinkOffAt === null));
+  if (!mine.length) return { rows, links: {} };
+  const { rows: linked, links } = withLinks(mine, now);
   const by = new Map(linked.map((row) => [row.id, row]));
   return { rows: rows.map((row) => by.get(row.id) ?? row), links };
 }
@@ -135,16 +166,36 @@ export async function replyLinkWith(tx: Pick<ToolsDatabase, "select" | "update">
   const ring = keys();
   const kept = anew || !ring ? null : secretOf(row, ring);
   if (kept) return { secret: kept, replaced: false };
-  const { secret, columns } = made(row, ring, nowSeconds());
-  await tx.update(weddingHouseholds).set({ ...columns, replyTokenHashBefore: null, updatedAt: nowSeconds() }).where(own(workspaceId, householdId));
+  const { secret, columns } = made(row, ring, nowSeconds(), false);
+  await tx.update(weddingHouseholds).set({ ...columns, updatedAt: nowSeconds() }).where(own(workspaceId, householdId));
   return { secret, replaced: row.replyTokenHash !== null || row.replyTokenHashBefore !== null };
 }
 
 /** Turns a household's links off, all of them. Anyone holding one then sees the same page as a forged link. No new one is made by itself. */
-export async function turnOffReplyLinkWith(tx: Pick<ToolsDatabase, "update">, workspaceId: string, householdId: string): Promise<void> {
-  await tx.update(weddingHouseholds)
-    .set({ replyTokenHash: null, replyLinkAt: null, replyTokenSealed: null, replyTokenHashBefore: null, replyLinkOffAt: nowSeconds(), updatedAt: nowSeconds() })
-    .where(own(workspaceId, householdId));
+export async function turnOffReplyLinkWith(tx: Pick<ToolsDatabase, "select" | "update">, workspaceId: string, householdId: string): Promise<void> {
+  const [row] = await tx.select().from(weddingHouseholds).where(own(workspaceId, householdId)).limit(1);
+  if (!row) return;
+  await tx.update(weddingHouseholds).set({ ...turnedOff(row, nowSeconds()), updatedAt: nowSeconds() }).where(own(workspaceId, householdId));
+}
+
+export type LinkResult = Readonly<{ ok: true; rev: number; links: Readonly<Record<string, string>> }> | Unsaved;
+
+/**
+ * What the tools ask for: a household's link turned off, or a new one. Either
+ * way every older one stops working. Like a save it is for those who plan this
+ * wedding, and every open page hears of it. The answer has their link, and ""
+ * says that it is off, as in every answer that has links.
+ */
+export async function linkWith(database: Pick<ToolsDatabase, "transaction">, actor: string, projectId: string, householdId: string, to: "off" | "new"): Promise<LinkResult> {
+  if (typeof householdId !== "string" || (to !== "off" && to !== "new")) return unsaved({ reason: "invalid", message: NOT_THERE });
+  const done = await provenWrite(database, actor, projectId, async (workspaceId, tx) => (await tx.select().from(weddingHouseholds).where(own(workspaceId, householdId)).limit(1))[0], async (workspaceId, tx, row) => {
+    if (!row) throw new GuestListError("invalid", NOT_THERE);
+    const now = nowSeconds();
+    const { secret, columns } = to === "new" ? made(row, keys(), now, false) : { secret: null, columns: turnedOff(row, now) };
+    const [rev] = await Promise.all([raiseRevisionWith(tx, workspaceId), tx.update(weddingHouseholds).set({ ...columns, updatedAt: now }).where(own(workspaceId, householdId))]);
+    return { rev, links: { [householdId]: secret === null ? OFF : addressOf(secret) } };
+  });
+  return done.ok ? { ok: true, ...done.value } : unsaved(done);
 }
 
 export type FoundLink = Readonly<{ householdId: string; workspaceId: string }>;

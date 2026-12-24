@@ -224,7 +224,7 @@ const drawLine = () => {
 /* ----- the number -----
    How many will be there, the two of them included, as Guests counts it. They may know better and say another one. It is all the venue is told, and that stands beside the button */
 let numNow = 0;
-const numText = (q) => { const c = q.open; return `${q.now} ${q.now === 1 ? "has" : "have"} said yes to dinner, the two of you included.${c ? ` ${c === 1 ? "One more hasn't" : `${c} more haven't`} replied yet.` : ""}`; };
+const numText = (q) => { const more = [[q.open, "hasn't", "haven't", "replied yet"], [q.later, "isn't", "aren't", "invited yet"]].filter(([n]) => n).map(([n, one, all, what], i) => `${n === 1 ? (i ? "one" : "One more") : `${n}${i ? "" : " more"}`} ${n === 1 ? one : all} ${what}`); return `${q.now} ${q.now === 1 ? "has" : "have"} said yes to dinner, the two of you included.${more.length ? ` ${more.join(", and ")}.` : ""}`; };
 const numberSheet = () => {
   const v = CORE.core.venue.is; if (!v) return; const q = venueNumber(), N = venueName(), { today, finalBy } = D.S.day, by = finalBy && finalBy >= today ? dayOf1(finalBy) : ""; numNow = q.off || !q.sent ? q.now : q.sent.n;
   sheet("How many will be there?", `<div class="vn"><button class="vn-b" data-act="numless" aria-label="One fewer">${ico("minus")}</button><input class="vn-in num" data-number inputmode="numeric" maxlength="4" autocomplete="off" aria-label="How many will be there" value="${numNow}"><button class="vn-b" data-act="nummore" aria-label="One more">${ico("plus")}</button></div><p class="vn-s">${numText(q)}</p><p class="vn-e" role="status"></p>`,

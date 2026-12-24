@@ -29,7 +29,7 @@ import styles from "./tools.module.css";
  * And a press on the menu button before the shell can hear it is kept for it
  * (useGroundMenu).
  */
-const EARLY = `Object.defineProperty(window,"$RT",{configurable:true,get:()=>-1e4,set(){}});addEventListener("click",e=>{if(window.${GROUND_MENU}!==null&&e.target.closest("[data-tools-menu]"))window.${GROUND_MENU}=1})`;
+const EARLY = `Object.defineProperty(window,"$RT",{configurable:true,get:()=>-1e4,set(){}});addEventListener("click",e=>{if(window.${GROUND_MENU}!==null&&e.target.closest("[data-tools-menu]"))window.${GROUND_MENU}=1},true)`;
 const never = () => () => {};
 
 function Early() {
