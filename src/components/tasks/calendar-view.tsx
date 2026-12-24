@@ -21,15 +21,15 @@
  *   at the top (decided after mount, behind a skeleton CSS picks by width,
  *   so the week never flashes first).
  * - A wedding's unpaid payments sit on their due days as read-only entries
- *   (dashed, with a note icon), derived from Money's payments, never stored
- *   as tasks. They do not count as due work, cannot be dragged, and open
- *   their cost line in Money.
+ *   (dashed, with a note icon), as Money has them, never stored as tasks. What
+ *   is due or late on this page counts them too. They cannot be dragged, and
+ *   open their cost in Money.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { WeddingLink } from "@/components/app/wedding-link";
 import { loadCalendarPaymentsAction } from "@/server/actions/wedding-guests";
-import type { CalendarPayment } from "@/lib/wedding/calendar-payments";
+import type { CalendarPayment } from "@/server/wedding/calendar";
 import { useLabStore } from "@/components/hybrid/store";
 import { useCalendarFrame } from "@/components/app/room/room-brief-context";
 import { useActiveWorkspace, useProjectMoney } from "@/lib/domain-context";
@@ -275,10 +275,11 @@ export function CalendarView({ onCompose }: { onCompose: (extra: Partial<NewTask
       mode === "week"
         ? open.filter((task) => compareDates(taskEnd(task)!, weeks[0][0]) >= 0 && compareDates(taskEnd(task)!, weeks[0][6]) <= 0)
         : open.filter((task) => (taskEnd(task) ?? "").slice(0, 7) === anchor.slice(0, 7));
-    const late = inPeriod.filter((task) => compareDates(taskEnd(task)!, today) < 0).length;
+    const bills = payments.filter((p) => (mode === "week" ? p.date >= weeks[0][0] && p.date <= weeks[0][6] : p.date.slice(0, 7) === anchor.slice(0, 7)));
+    const late = inPeriod.filter((task) => compareDates(taskEnd(task)!, today) < 0).length + bills.filter((p) => p.date < today).length;
     const where = mode === "week" ? "this week" : `in ${MONTHS[parts(anchor).m - 1]}`;
     const viewing = mode === "week" ? compareDates(today, weeks[0][0]) >= 0 && compareDates(today, weeks[0][6]) <= 0 : today.slice(0, 7) === anchor.slice(0, 7);
-    return { due: inPeriod.length, late, where: mode === "week" && !viewing ? "in this week" : where };
+    return { due: inPeriod.length + bills.length, late, where: mode === "week" && !viewing ? "in this week" : where };
   })();
 
   return (
@@ -361,8 +362,8 @@ export function CalendarView({ onCompose }: { onCompose: (extra: Partial<NewTask
               <div className={styles.weekdays} role="row" data-mode={mode}>
                 {mode === "week"
                   ? visibleDays(weeks[0]).map((date) => {
-                      // Due that day: a task that runs across days is due on its last.
-                      const open = onDay(date).filter((task) => !surface.isDone(task) && taskEnd(task) === date).length;
+                      // Due that day: a payment, and a task that ends on it.
+                      const open = onDay(date).filter((task) => !surface.isDone(task) && taskEnd(task) === date).length + paymentsOn(date).length;
                       return (
                         <span key={date} role="columnheader" className={styles.weekday} data-today={date === today ? "" : undefined} aria-label={longDay(date)}>
                           <span className={styles.weekdayTop}>
@@ -445,7 +446,7 @@ export function CalendarView({ onCompose }: { onCompose: (extra: Partial<NewTask
               <div role="tabpanel" id="plan-panel" aria-labelledby={`plan-tab-${tab}`}>
                 {plan[tab].length === 0 ? (
                   <p className={styles.paneEmpty}>
-                    {tab === "soon" ? "Nothing due in the next 7 days." : tab === "late" ? "Nothing is late." : "Every open task has a date."}
+                    {tab === "soon" ? "No task is due in the next 7 days." : tab === "late" ? "No task is late." : "Every open task has a date."}
                   </p>
                 ) : (
                   <ul className={styles.planList}>
@@ -749,6 +750,8 @@ function Agenda({
   const surface = useSurface();
   const [trayOpen, setTrayOpen] = useState(false);
   const overdue = tasks.filter((t) => !surface.isDone(t) && compareDates(taskEnd(t)!, today) < 0);
+  // What is late stands on top while today is in view. Further back it is on its own day.
+  const lateBills = payments.filter((p) => p.date < today && p.date < from);
   const days = eachDate(from, addDays(from, 27));
   const groups = days
     .map((date) => ({ date, items: tasks.filter((t) => scheduleIncludes(t.schedule, date) && !(overdue.includes(t) && date !== taskEnd(t))), due: payments.filter((p) => p.date === date) }))
@@ -772,9 +775,12 @@ function Agenda({
           </ul>
         ) : null}
       </section>
-      {overdue.length && compareDates(from, today) <= 0 ? (
+      {overdue.length + lateBills.length && compareDates(from, today) <= 0 ? (
         <section className={styles.agendaDay}>
           <h3 className={styles.agendaDate} data-tone="danger">Late</h3>
+          {lateBills.map((payment) => (
+            <PaymentEntry key={payment.id} payment={payment} variant="agenda" today={today} />
+          ))}
           {overdue.map((task) => (
             <AgendaRow key={task.id} task={task} onOpen={onOpen} />
           ))}

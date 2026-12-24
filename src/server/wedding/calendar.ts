@@ -1,37 +1,38 @@
 import "server-only";
 
-import { and, eq, isNotNull, isNull } from "drizzle-orm";
-import type { db } from "@/server/db";
-import { weddingCosts, weddingPayments } from "@/server/db/schema";
+import { WEDDING_MONEY_APP_PATH } from "@/lib/product-urls";
 import { authorizeStoredProject } from "@/server/actions/project-authz";
-import { readWeddingProjectWith } from "@/server/wedding/guests";
-import { readWeddingSettingsWith } from "@/server/wedding/settings";
-import { calendarPayments, type CalendarPayment } from "@/lib/wedding/calendar-payments";
+import type { db } from "@/server/db";
+import { readFiguresWith, type WeddingFigures } from "./figures";
 
 /**
- * The Calendar's payment entries for one Project (19 Dec 2026).
+ * A wedding's payments on the Calendar: each one that isn't paid, on the day it
+ * is due, with the sum and the name it has in Money today. Never stored, so
+ * there is nothing to keep in step: a payment that is paid is gone from here.
  *
- * Read-only. Membership is proved first (the `open` capability, as the
- * Calendar itself needs), then the Project must be a wedding. Only then are
- * its unpaid, dated payments read, every select filtered to the proved id. A
- * stranger, a malformed id or a Project that is not a wedding all get an empty
- * list, so the answer never says whether a Project exists.
+ * Read-only. Membership is proved first (the `open` capability, as the Calendar
+ * itself needs), and only then is anything read. A stranger, a malformed id and
+ * a project that is no wedding all get an empty list, so the answer never says
+ * whether a project exists.
  */
-type Database = typeof db;
+export type CalendarPayment = Readonly<{
+  id: string;
+  /** `YYYY-MM-DD`, the day it is due. */
+  date: string;
+  /** "Photography, second payment" */
+  title: string;
+  /** "€450", "about €450", "€86.50" */
+  amount: string;
+  /** Its cost in Money: a page on the wedding, for `WeddingLink`. */
+  page: string;
+}>;
 
-export async function readCalendarPaymentsWith(database: Database, actorUserId: string, projectId: string): Promise<CalendarPayment[]> {
+export const calendarPayments = ({ money }: Pick<WeddingFigures, "money">): CalendarPayment[] =>
+  money.toPay.flatMap(({ id, costId, cost, label, amount, due }) =>
+    due ? [{ id, date: due, title: `${cost}, ${label[0]!.toLowerCase()}${label.slice(1)}`, amount, page: `${WEDDING_MONEY_APP_PATH}?cost=${encodeURIComponent(costId)}` }] : []);
+
+export async function readCalendarPaymentsWith(database: typeof db, actorUserId: string, projectId: string, now?: number): Promise<CalendarPayment[]> {
   const grant = await authorizeStoredProject({ storedProjectId: projectId, capability: "open", actorUserId, archivePolicy: "defer", executor: database });
-  if (!grant.ok) return [];
-  const ws = grant.projectId;
-  const project = await readWeddingProjectWith(database, ws);
-  if (!project.isWedding) return [];
-  const [settings, rows] = await Promise.all([
-    readWeddingSettingsWith(database, ws),
-    database
-      .select({ id: weddingPayments.id, costId: weddingPayments.costId, cost: weddingCosts.name, label: weddingPayments.label, amountCents: weddingPayments.amountCents, due: weddingPayments.due, paid: weddingPayments.paid })
-      .from(weddingPayments)
-      .innerJoin(weddingCosts, and(eq(weddingCosts.id, weddingPayments.costId), eq(weddingCosts.workspaceId, ws)))
-      .where(and(eq(weddingPayments.workspaceId, ws), isNull(weddingPayments.paid), isNotNull(weddingPayments.due))),
-  ]);
-  return calendarPayments(settings.currency, rows.map((row) => ({ ...row, amount: row.amountCents / 100 })));
+  const figures = grant.ok ? await readFiguresWith(database, grant.projectId, actorUserId, now) : null;
+  return figures ? calendarPayments(figures) : [];
 }

@@ -55,7 +55,7 @@ test("a member sees each unpaid, dated payment on its day, linked to its cost in
   const entries = await readCalendarPaymentsWith(db, "ronan", P1);
   assert.deepEqual(entries, [
     { id: "pay-band", date: "2027-02-10", title: "Band, deposit", amount: "€500", page: "/money?cost=c-band" },
-    { id: "pay-balance", date: "2027-05-01", title: "Venue hire, last payment", amount: "€4,000", page: "/money?cost=c-venue" },
+    { id: "pay-balance", date: "2027-05-01", title: "Venue hire, the rest", amount: "€4,000", page: "/money?cost=c-venue" },
   ]);
 });
 

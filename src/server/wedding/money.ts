@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/server/db";
 import { weddingCosts, weddingPayments, weddingQuotes, weddingSettings, weddingSources } from "@/server/db/schema";
 import { cleanEmail, cleanText } from "@/lib/wedding/guests";
@@ -191,15 +191,4 @@ export async function applyMoneyOpsWith(ex: Executor, ctx: Context, ops: readonl
     }
   }
   return { applied: ops.length };
-}
-
-/** Unpaid payments with a due date, soonest first: what Home and reminders read. */
-export async function readUpcomingPaymentsWith(ex: Executor, workspaceIds: readonly string[], limit = 3) {
-  if (!workspaceIds.length) return [];
-  const rows = await ex
-    .select({ workspaceId: weddingPayments.workspaceId, label: weddingPayments.label, amountCents: weddingPayments.amountCents, due: weddingPayments.due, paid: weddingPayments.paid, cost: weddingCosts.name, supplier: weddingCosts.supplier })
-    .from(weddingPayments)
-    .innerJoin(weddingCosts, and(eq(weddingCosts.id, weddingPayments.costId), eq(weddingCosts.workspaceId, weddingPayments.workspaceId)))
-    .where(inArray(weddingPayments.workspaceId, [...workspaceIds]));
-  return rows.filter((r) => r.due && !r.paid).sort((a, b) => (a.due ?? "").localeCompare(b.due ?? "")).slice(0, limit);
 }

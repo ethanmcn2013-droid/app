@@ -1,82 +1,125 @@
-import { eq } from "drizzle-orm";
-import type { LibSQLDatabase } from "drizzle-orm/libsql";
-import * as schema from "@/server/db/schema";
-import { weddingTables } from "@/server/db/schema";
-import { WEDDING_GUESTS_APP_PATH, WEDDING_MONEY_APP_PATH, WEDDING_SEATING_APP_PATH } from "@/lib/product-urls";
+import { addDays, daysBetween, formatConsoleDate } from "@/lib/projects/project-console";
+import { projectPageUrl } from "@/lib/projects/project-url";
 import { weddingUrl, type WeddingRef } from "@/lib/projects/wedding-address";
-import { formatMoney, type ProjectCurrency } from "@/lib/money";
-import type { Household } from "@/lib/wedding/guests";
-import { readGuestListWith, readWeddingProjectWith } from "@/server/wedding/guests";
-import { readUpcomingPaymentsWith } from "@/server/wedding/money";
-import { readSeatingWith } from "@/server/wedding/seating";
-import { readWeddingSettingsWith } from "@/server/wedding/settings";
+import { WEDDING_GUESTS_APP_PATH, WEDDING_MONEY_APP_PATH, WEDDING_SEATING_APP_PATH } from "@/lib/product-urls";
+import type { Some, WeddingFigures } from "./figures";
 
 /**
- * Wedding tools: the one small wedding card on Home (19 Dec 2026). A
- * countdown and at most three next steps, in the order they matter: a
- * payment coming due, replies to chase, invitations to send, guests still to
- * seat. Home stays Home; this is a card on it, never a wedding-first page.
+ * The one small wedding card on Home: a countdown, and at most three things to
+ * do next, each with the way to where it is done. Home stays Home; this is a
+ * card on it, never a wedding-first page.
+ *
+ * Every figure is the tools' own (`figures.ts`) and stands in the tools' own
+ * words, so what they read here is what they find when they press it.
  */
 
-type Executor = Pick<LibSQLDatabase<typeof schema>, "select" | "insert" | "update" | "delete">;
+export type HomeWeddingStep = Readonly<{
+  /** "€450 for Photography" */
+  text: string;
+  /** "by 24 Jul", or "" when there is nothing to add. */
+  when: string;
+  /** Its day has gone. */
+  late: boolean;
+  href: string;
+}>;
+export type HomeWedding = Readonly<{
+  projectId: string;
+  projectName: string;
+  /** "79 days to go" */
+  countdown: string;
+  steps: readonly HomeWeddingStep[];
+  /** What the card says when there is nothing to do. */
+  calm: string;
+}>;
 
-export type HomeWeddingStep = Readonly<{ text: string; href: string }>;
-export type HomeWedding = Readonly<{ projectId: string; projectName: string; date: string | null; daysToGo: number | null; steps: readonly HomeWeddingStep[] }>;
+/** `by`: when it has to be done, which puts them in order. Nobody sees it. */
+type Step = HomeWeddingStep & Readonly<{ by: string }>;
 
-const DAY = 86_400_000;
-const shortDate = (iso: string) => new Intl.DateTimeFormat("en-IE", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`)).replace(" ", "\u00a0");
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const MOST = 3;
+/** Later than every day there is. */
+const SOME_DAY = "9999";
+/** How long people take to answer an invitation, and how long before the day the couple want to know. */
+const FOUR_WEEKS = 28;
 
-export function daysBetween(today: string, date: string): number {
-  return Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / DAY);
+const capital = (text: string) => `${text[0]!.toUpperCase()}${text.slice(1)}`;
+const people = (n: number, kind = "guest") => `${n} ${kind}${n === 1 ? "" : "s"}`;
+const any = ({ dinner, evening }: Some) => dinner + evening > 0;
+/** One person has a name. More are counted the way Guests counts them, so the numbers there are the numbers here. */
+const who = ({ dinner, evening, only }: Some) => only ?? (!dinner ? people(evening, "evening guest") : `${people(dinner)}${evening ? `, ${evening} more for the evening` : ""}`);
+
+export function countdownOf({ today, day }: Pick<WeddingFigures, "today" | "day">): string {
+  if (!day) return "No date yet";
+  const days = daysBetween(today, day);
+  return days < 0 ? "Married" : days === 0 ? "Today" : days === 1 ? "Tomorrow" : `${days} days to go`;
 }
 
-/** The steps from a guest list, a payment and a plan. Pure, so the sample and the real card agree. */
-export function weddingSteps(input: Readonly<{
-  wedding: WeddingRef;
-  today: string;
-  households: readonly Household[];
-  payment: Readonly<{ label: string; cost: string; amountCents: number; due: string }> | null;
-  currency: ProjectCurrency;
-  seated: ReadonlySet<string> | null;
-}>): HomeWeddingStep[] {
-  const steps: HomeWeddingStep[] = [];
-  if (input.payment) {
-    const days = daysBetween(input.today, input.payment.due);
-    const when = days < 0 ? `was due ${shortDate(input.payment.due)}` : days === 0 ? "is due today" : `is due ${shortDate(input.payment.due)}`;
-    steps.push({ text: `${formatMoney(input.currency)(input.payment.amountCents / 100)} for ${input.payment.cost} ${when}`, href: weddingUrl(input.wedding, WEDDING_MONEY_APP_PATH) });
-  }
-  const invited = input.households.filter((h) => h.invitation === "sent" || h.guests.some((g) => g.rsvp !== "awaiting"));
-  const waiting = invited.filter((h) => h.guests.some((g) => g.rsvp === "awaiting"));
-  if (waiting.length) steps.push({ text: `${plural(waiting.length, "household", "households")} still to reply`, href: weddingUrl(input.wedding, `${WEDDING_GUESTS_APP_PATH}?tab=replies`) });
-  const notInvited = input.households.length - invited.length;
-  if (notInvited > 0) steps.push({ text: `${plural(notInvited, "household", "households")} not invited yet`, href: weddingUrl(input.wedding, `${WEDDING_GUESTS_APP_PATH}?tab=replies`) });
-  if (input.seated) {
-    const coming = input.households.filter((h) => h.invitedTo === "day").flatMap((h) => h.guests).filter((g) => g.rsvp === "attending");
-    const left = coming.filter((g) => !input.seated!.has(g.id)).length;
-    if (left > 0) steps.push({ text: `${plural(left, "guest", "guests")} coming to dinner still ${left === 1 ? "needs" : "need"} a table`, href: weddingUrl(input.wedding, WEDDING_SEATING_APP_PATH) });
-  }
-  return steps.slice(0, 3);
-}
+/** What to do next, with what has to happen first on top. */
+export function stepsOf(f: WeddingFigures, wedding: WeddingRef): HomeWeddingStep[] {
+  const { today, day, guests, venue, seating, money } = f;
+  const guestsPage = weddingUrl(wedding, WEDDING_GUESTS_APP_PATH);
+  const moneyPage = weddingUrl(wedding, WEDDING_MONEY_APP_PATH);
+  const days = day === null ? null : daysBetween(today, day);
+  const before = days === null || days > 0;
 
-export async function readHomeWeddingWith(ex: Executor, workspaceId: string, projectName: string, today: string): Promise<HomeWedding | null> {
-  const project = await readWeddingProjectWith(ex, workspaceId);
-  if (!project.isWedding) return null;
-  const [list, settings, [payment], [anyTable]] = await Promise.all([
-    readGuestListWith(ex, workspaceId),
-    readWeddingSettingsWith(ex, workspaceId),
-    readUpcomingPaymentsWith(ex, [workspaceId], 1),
-    ex.select({ id: weddingTables.id }).from(weddingTables).where(eq(weddingTables.workspaceId, workspaceId)).limit(1),
-  ]);
-  const seated = anyTable ? new Set(Object.values((await readSeatingWith(ex, workspaceId)).at).flat()) : null;
-  return {
-    projectId: workspaceId,
-    projectName,
-    date: project.date,
-    daysToGo: project.date ? daysBetween(today, project.date) : null,
-    steps: weddingSteps({
-      wedding: { id: workspaceId, name: projectName }, today, households: list.households, currency: settings.currency, seated,
-      payment: payment?.due ? { label: payment.label, cost: payment.cost, amountCents: payment.amountCents, due: payment.due } : null,
-    }),
+  const steps: Step[] = [];
+  const put = (by: string, text: string, href: string, when = "", late = false) => { steps.push({ by, text, when, late, href }); };
+  /** With its own day beside it. */
+  const on = (due: string, text: string, href: string) => {
+    const left = daysBetween(today, due);
+    const short = formatConsoleDate(due, today).replaceAll(" ", "\u00a0");
+    put(due, text, href, left < 0 ? `was due ${short}` : left === 0 ? "due today" : left === 1 ? "due tomorrow" : `by ${short}`, left < 0);
   };
+
+  /* The next payment. What is late is one line, however much of it there is. On the day itself nobody wants to hear of a later one. */
+  const [next] = money.toPay;
+  if (money.late.count > 1) put(next!.due!, `${money.late.count} payments are late`, moneyPage, `${money.late.amount} together`, true);
+  else if (next?.due && (days !== 0 || next.due <= today)) on(next.due, capital(`${next.amount} for ${next.cost}`), costPage(wedding, next.costId));
+  // Until the wedding Money asks for the day. After it, that they are still open is what counts.
+  else if (next && days !== null && days < 0) put(SOME_DAY, money.undated.count > 1 ? `${money.undated.count} payments are still open` : capital(`${next.amount} for ${next.cost}`), money.undated.count > 1 ? moneyPage : costPage(wedding, next.costId), money.undated.count > 1 ? `${money.undated.amount} together` : "no date yet");
+
+  if (before) {
+    /* The people, and what the venue has to hear about them. */
+    const replies = guests.replyBy ?? (day ? addDays(day, -FOUR_WEEKS) : null);
+    const invite = replies ? addDays(replies, -FOUR_WEEKS) : SOME_DAY;
+    if (guests.making) put(invite, "Finish your guest list", guestsPage, `${guests.most} for dinner so far`);
+    else if (any(guests.notInvited)) put(invite, `Invitation not sent yet to ${who(guests.notInvited)}`, guestsPage);
+    if (any(guests.waiting)) {
+      const text = `No reply yet from ${who(guests.waiting)}`;
+      if (guests.replyBy) on(guests.replyBy, text, guestsPage);
+      else put(replies ?? SOME_DAY, text, guestsPage);
+    }
+    const place = f.place || "your venue";
+    if (venue.needs === "changes") put(today, `Tell ${place} what has changed`, guestsPage);
+    if (venue.needs === "number") on(venue.by!, `Give ${place} your final number`, guestsPage);
+
+    /* Where a wedding begins. */
+    if (day === null) put("", "Set the date", projectPageUrl(wedding, "?set=target#wedding-date"));
+    if (!guests.listed) put(SOME_DAY, "Add your guests", guestsPage);
+    if (!money.begun) put(SOME_DAY, "Set your budget", moneyPage);
+  }
+
+  /* A chair for everybody: once they have begun with it, once everybody has answered, and when the day is near. */
+  const { standing, begun } = seating;
+  if (any(standing) && (before || days === 0) && (begun || guests.allIn || (days !== null && days <= FOUR_WEEKS)))
+    put(day ? addDays(day, -7) : SOME_DAY, `${who(standing)} still ${standing.only ? "needs" : "need"} a chair`, weddingUrl(wedding, WEDDING_SEATING_APP_PATH));
+
+  return steps
+    .sort((a, b) => (a.by < b.by ? -1 : a.by > b.by ? 1 : 0))
+    .slice(0, MOST)
+    .map(({ text, when, late, href }) => ({ text, when, late, href }));
 }
+const costPage = (wedding: WeddingRef, id: string) => weddingUrl(wedding, `${WEDDING_MONEY_APP_PATH}?cost=${encodeURIComponent(id)}`);
+
+/** What stands there instead of steps. It never says more than the tools do. */
+export function calmOf({ today, day, guests, seating, money }: WeddingFigures): string {
+  const days = day === null ? null : daysBetween(today, day);
+  if (days !== null && days < 0) return "Nothing left to do but enjoy it.";
+  if (days === 0) return "Enjoy the day.";
+  const answered = guests.listed > 0 && !any(guests.waiting) && !any(guests.notInvited);
+  const done = [answered && "everybody has replied", answered && seating.begun && !any(seating.standing) && "everybody has a chair", money.allPaid && "everything is paid"].filter((x) => x !== false);
+  return done.length ? `${capital([done.slice(0, -1).join(", "), done.at(-1)].filter(Boolean).join(" and "))}.` : "Nothing to do right now.";
+}
+
+export const homeWedding = (f: WeddingFigures, { id, name }: Readonly<{ id: string; name: string }>): HomeWedding => ({
+  projectId: id, projectName: name, countdown: countdownOf(f), steps: stepsOf(f, { id, name }), calm: calmOf(f),
+});
