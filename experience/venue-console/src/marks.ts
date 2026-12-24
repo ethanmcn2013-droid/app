@@ -12,7 +12,7 @@ export type SealSpec = { mark: Mark; border: Border; line: string; name: string 
 
 export const MARKS: Mark[] = [{ id: "oak", name: "Oak and acorns" }, { id: "house", name: "The house" }, { id: "rose", name: "The rose" }, { id: "heron", name: "The heron" }, { id: "gates", name: "The gates" }, { id: "key", name: "The key" }];
 const DRAW: Record<string, () => Layer[]> = { oak: oakSprig, house, rose, heron, gates, key };
-const SIZE: Record<string, number> = { oak: 1.12, house: 0.98, rose: 1.12, heron: 1.02, gates: 1.12, key: 1.1 };
+const SIZE: Record<string, number> = { oak: 1.12, house: 0.95, rose: 1, heron: 1.02, gates: 1.1, key: 1.02 };
 const drawn = new Map<string, Layer[]>();
 export const layersOf = (m: Mark): Layer[] => { if (m.art) return m.art; if (!DRAW[m.id]) return []; if (!drawn.has(m.id)) drawn.set(m.id, DRAW[m.id]!()); return drawn.get(m.id)!; };
 export const sizeOf = (m: Mark) => SIZE[m.id] ?? 1;

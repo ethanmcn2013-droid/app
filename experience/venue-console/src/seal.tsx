@@ -1,20 +1,21 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { laurel, pearls } from "./engrave";
 import { layersOf, sizeOf, type SealSpec } from "./marks";
-import { light, press, type Art, type Pressed } from "./press";
+import { light, paint, press, type Art, type Pressed } from "./press";
 
 const still = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
 let ready = false; const font = typeof document === "undefined" ? Promise.resolve() : Promise.all([document.fonts.load('500 20px "Seal"', "G"), document.fonts.load('600 20px "Seal"', "G")]).then(() => { ready = true; }, () => { ready = true; });
 /** Below 100px the border and words go, and the device is cut larger and paler, as an engraver would for a small ring. */
-function artOf(s: SealSpec, small: boolean): Art {
+function artOf(s: SealSpec, size: number): Art {
+  const small = size < 56, mid = !small && size < 130;
   const m = s.mark, fit = m.fit; const n = m.text ? [...m.text].length : 0;
-  const k = small ? 1.24 : s.border === "name" ? 0.8 : s.border === "laurel" ? 0.76 : 1;
+  const k = small ? 1.24 : s.border === "name" ? 0.8 : s.border === "laurel" ? 0.76 : mid ? 1.08 : 1;
   return { layers: m.text ? [] : layersOf(m), centre: fit ? [fit.x, fit.y] : undefined, scale: sizeOf(m) * k * (fit?.k ?? 1), text: m.text ? { s: m.text, size: [72, 72, 46, 32][n]! * (small ? 1.24 : k * (n === 1 ? 0.92 : 1)) } : undefined,
-    ring: !small && s.border === "line" ? 46.5 : undefined, frame: small ? undefined : s.border === "pearls" ? [{ d: pearls(46.5, 72, 0.62) }] : s.border === "laurel" ? [laurel(41)] : undefined, words: !small && s.border === "name" ? { top: s.name, foot: s.line } : undefined };
+    ring: !small && s.border === "line" ? 46.5 : undefined, ringWidth: mid ? 1.1 : 0.55, frame: small ? undefined : s.border === "pearls" ? [{ d: pearls(46.5, mid ? 44 : 72, mid ? 0.95 : 0.62) }] : s.border === "laurel" ? [laurel(41)] : undefined, words: !small && s.border === "name" ? { top: s.name, foot: s.line } : undefined };
 }
 const kept = new Map<string, Pressed>();
-function pressed(spec: SealSpec, small: boolean, n: number, ink: number): Pressed {
-  const id = `${ready}${small}${n}${ink}${JSON.stringify(spec)}`; let p = kept.get(id); if (!p) { p = press(artOf(spec, small), n, ink); kept.set(id, p); if (kept.size > 24) kept.delete(kept.keys().next().value!); } return p;
+function pressed(spec: SealSpec, size: number, n: number, ink: number): Pressed {
+  const id = `${ready}${size}${ink}${JSON.stringify(spec)}`; let p = kept.get(id); if (!p) { p = press(artOf(spec, size), n, ink); kept.set(id, p); if (kept.size > 24) kept.delete(kept.keys().next().value!); } return p;
 }
 const REST: [number, number] = [-0.5, -0.62];
 /** Small seals are cut at four times their size and averaged down, since browsers shrink a canvas roughly. */
@@ -24,11 +25,12 @@ function shrink(a: ImageData, k: number): ImageData {
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let r = 0, g = 0, b = 0, w = 0; for (let y = 0; y < k; y++) for (let x = 0; x < k; x++) { const q = ((j * k + y) * a.width + i * k + x) * 4, al = a.data[q + 3]!; r += a.data[q]! * al; g += a.data[q + 1]! * al; b += a.data[q + 2]! * al; w += al; } const o = (j * n + i) * 4; if (w) { out.data[o] = r / w; out.data[o + 1] = g / w; out.data[o + 2] = b / w; out.data[o + 3] = w / (k * k); } }
   return out;
 }
-const inkOf = (size: number) => (size < 50 ? 0.6 : size < 80 ? 0.42 : size < 100 ? 0.24 : 0); const pixels = (size: number) => (size < 100 ? size * FINE * dots() : Math.min(660, Math.round(size * Math.max(1.5, Math.min(2, devicePixelRatio || 1)))));
+/** The raised work catches a little more light as the seal gets smaller, on one smooth scale, so it always looks like the same wax. */
+const inkOf = (size: number) => 0.04 + 0.4 * Math.max(0, Math.min(1, (300 - size) / 264)) ** 2.2; const pixels = (size: number) => (size <= 200 ? size * FINE * dots() : Math.min(660, Math.round(size * Math.max(1.5, Math.min(2, devicePixelRatio || 1)))));
 /** Seals at rest, already lit. A new one waits its turn, so a page of them never holds up the page. */
 const stills = new Map<string, ImageData>(); const waiting: (() => void)[] = []; let turn = 0;
 const idOf = (key: string, size: number) => `${ready}${size}${key}`;
-function still1(spec: SealSpec, key: string, size: number): ImageData { const id = idOf(key, size); let d = stills.get(id); if (!d) { d = light(pressed(spec, size < 100, pixels(size), inkOf(size)), REST); if (size < 100) d = shrink(d, FINE); stills.set(id, d); if (stills.size > 60) stills.delete(stills.keys().next().value!); } return d; }
+function still1(spec: SealSpec, key: string, size: number): ImageData { const id = idOf(key, size); let d = stills.get(id); if (!d) { d = light(pressed(spec, size, pixels(size), inkOf(size)), REST); if (size <= 200) d = shrink(d, FINE); stills.set(id, d); if (stills.size > 60) stills.delete(stills.keys().next().value!); } return d; }
 const next = () => { turn = 0; const t = performance.now(); do waiting.shift()?.(); while (waiting.length && performance.now() - t < 6); if (waiting.length) turn = window.setTimeout(next); };
 const later = (f: () => void) => { waiting.push(f); if (!turn) turn = window.setTimeout(next); return () => { const i = waiting.indexOf(f); if (i >= 0) waiting.splice(i, 1); }; };
 /** Work done ahead of time, one piece at a time, and only when nobody has touched anything for a while. */
@@ -39,11 +41,11 @@ export const warm = (spec: SealSpec, size: number) => { void font.then(() => whe
 
 /** One seal at any size. `lamp` lets the light follow the pointer; a new `pass` sends it across once. */
 export function Seal({ spec, size, className, lamp, pass, style, carry }: { spec: SealSpec; size: number; carry?: string; className?: string; lamp?: boolean; pass?: string | number; style?: CSSProperties }) {
-  const ref = useRef<HTMLCanvasElement>(null); const [, wake] = useState(0); const small = size < 100; const ink = inkOf(size);
+  const ref = useRef<HTMLCanvasElement>(null); const [, wake] = useState(0); const ink = inkOf(size);
   const n = pixels(size); const drawn = useRef(false); const at = useRef(REST); const first = useRef(true);
   useEffect(() => { if (!ready) void font.then(() => wake(1)); }, []);
   const key = JSON.stringify(spec);
-  const draw = () => { const c = ref.current; if (!c) return; if (c.width !== n) c.width = c.height = n; c.getContext("2d")!.putImageData(light(pressed(spec, small, n, ink), at.current), 0, 0); };
+  const draw = () => { const c = ref.current; if (!c) return; let d = light(pressed(spec, size, n, ink), at.current); if (size <= 200) d = shrink(d, FINE); if (c.width !== d.width) c.width = c.height = d.width; c.getContext("2d")!.putImageData(d, 0, 0); };
   useLayoutEffect(() => {
     const put = () => { const c = ref.current; if (!c) return; const d = still1(spec, key, size); if (c.width !== d.width) c.width = c.height = d.width; c.getContext("2d")!.putImageData(d, 0, 0); c.style.opacity = ""; drawn.current = true; };
     if (stills.has(idOf(key, size)) || drawn.current) { put(); return; }
@@ -74,10 +76,17 @@ export function Envelope({ names, date, from, spec, open, stamp, width = 520 }: 
     <div className="env" data-open={open || undefined} style={{ maxWidth: width }}>
       <div className="env-back" />
       <div className="env-card" aria-hidden={!open} data-blank={names === "Their names" || undefined}><strong style={names.length > 18 ? { fontSize: `${Math.max(3, 96 / names.length)}cqw` } : undefined}>{names}</strong>{date ? <span>{date}</span> : null}</div>
-      <svg className="env-pocket" viewBox="0 0 520 344" aria-hidden="true"><path d="M0 8L236 178Q260 195 284 178L520 8V334A10 10 0 0 1 510 344H10A10 10 0 0 1 0 334Z" fill="#fff" /><path d="M3 340L222 170M517 340L298 170" stroke="#111" strokeOpacity=".09" /><path d="M0 8L236 178Q260 195 284 178L520 8" fill="none" stroke="#111" strokeOpacity=".12" /></svg>
-      <div className="env-flap" aria-hidden="true"><svg viewBox="0 0 520 200"><path d="M0 10A10 10 0 0 1 10 0H510A10 10 0 0 1 520 10L284 184Q260 201 236 184Z" fill="#fff" /><path d="M1 12L236 184Q260 201 284 184L519 12" fill="none" stroke="#111" strokeOpacity=".22" /></svg><svg viewBox="0 0 520 200"><path d="M0 10A10 10 0 0 1 10 0H510A10 10 0 0 1 520 10L284 184Q260 201 236 184Z" fill="#fff" /><path d="M20 4H500L281 171Q260 187 239 171Z" fill="#4f46e5" /></svg></div>
+      <svg className="env-pocket" viewBox="0 0 520 344" aria-hidden="true"><path d="M0 0L236 178Q260 195 284 178L520 0V334A10 10 0 0 1 510 344H10A10 10 0 0 1 0 334Z" fill="#fff" /><path d="M3 340L222 168M517 340L298 168" stroke="#111" strokeOpacity=".09" /><path d="M0 0L236 178Q260 195 284 178L520 0" fill="none" stroke="#111" strokeOpacity=".12" /></svg>
+      <div className="env-flap" aria-hidden="true"><svg viewBox="0 0 520 200"><path d="M0 0H520L284 182Q260 199 236 182Z" fill="#fff" /><path d="M0 0L236 182Q260 199 284 182L520 0" fill="none" stroke="#111" strokeOpacity=".22" /></svg><svg viewBox="0 0 520 200"><path d="M0 0H520L284 182Q260 199 236 182Z" fill="#fff" /><path d="M20 0H500L281 169Q260 185 239 169Z" fill="#4f46e5" /></svg></div>
       {open ? null : <div className="env-seal" key={stamp} style={{ width: `${(seal / width) * 100}%` }}><Seal spec={spec} size={seal} carry="seal" pass={stamp} style={{ width: "100%", height: "auto" }} /></div>}
       <div className="env-foot"><strong style={fit}>{names}</strong><span>{from}</span></div>
     </div>
   );
+}
+
+/** The same seal in one flat ink, for paper. */
+export function Printed({ spec, size }: { spec: SealSpec; size: number }) {
+  const ref = useRef<HTMLCanvasElement>(null); const [, wake] = useState(0); useEffect(() => { if (!ready) void font.then(() => wake(1)); }, []);
+  useEffect(() => { const c = ref.current!; const n = size * 3; c.width = c.height = n; const x = c.getContext("2d")!; const a = artOf(spec, 300); x.translate(n * 0.03, n * 0.03); paint(x, { ...a, ring: a.ring ?? (a.frame || a.words ? undefined : 46.5), ringWidth: 0.9 }, n * 0.94, "#1a1a1a"); }, [JSON.stringify(spec), size, ready]);
+  return <canvas ref={ref} style={{ width: size, height: size }} role="img" aria-label={`${spec.name} seal, printed`} />;
 }

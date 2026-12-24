@@ -109,21 +109,19 @@ export function arrange(room: Room, items: Item[], style: Style, guests: number)
   const doors = doorways(room);
   const place = (proto: Omit<Table, "id" | "x" | "y" | "no">, xs: number[], ys: number[]) =>
     ys.flatMap((y) => xs.map((x): Table => ({ ...proto, id: uid(), no: 0, x, y }))).filter((t) => blocked.every((b, i) => gap(boxOf(t), b) >= (i === 0 ? GAP + 0.01 : 0.65)) && doors.every((d) => gap(boxOf(t), d) >= 0.5));
-  const spread = (step: number, half: number) => { const n = Math.floor((room.w / 2 - half - 0.75) / step); return Array.from({ length: n * 2 + 1 }, (_, i) => cx + (i - n) * step); };
-  const rounds = () => {
+  const spread = (step: number, half: number, off: number) => { const n = Math.floor((room.w / 2 - half - 0.75) / step + 1); return Array.from({ length: n * 2 + 2 }, (_, i) => (i - n + off) * step).filter((x) => Math.abs(x) + half + 0.75 <= room.w / 2 + 0.001).map((x) => cx + x); };
+  const rounds = (off: number) => {
     const d = 1.8, step = d + 1.5, ys: number[] = [];
     for (let y = room.h - 0.75 - d / 2; y > 2.4; y -= step) ys.push(y);
-    return place({ shape: "round", seats: 10, rot: 0 }, spread(step, d / 2), ys);
+    return place({ shape: "round", seats: 10, rot: 0 }, spread(step, d / 2, off), ys);
   };
-  const longs = () => {
+  const longs = (off: number, apart = 2.9) => {
     const seats = room.h > 11 ? 16 : 12, len = size({ shape: "long", seats }).w, ys: number[] = [];
     for (let y = room.h - 1 - len / 2; y - len / 2 > 1.4; y -= len + 1.6) ys.push(y);
-    return place({ shape: "long", seats, rot: 90 }, spread(2.9, 0.45), ys);
+    return place({ shape: "long", seats, rot: 90 }, spread(apart, 0.45, off), ys);
   };
-  let pool: Table[];
-  if (style === "rounds") pool = rounds();
-  else if (style === "longs") pool = longs();
-  else { const l = longs().filter((t) => t.y > room.h / 2 && Math.abs(t.x - cx) < 6.2); pool = [...l, ...rounds().filter((r) => l.every((t) => gap(boxOf(t), boxOf(r)) >= GAP))]; }
+  const poolOf = (off: number, apart = 2.9): Table[] => { if (style === "rounds") return rounds(off); if (style === "longs") return longs(off, apart); const l = longs(off, apart).filter((t) => t.y > room.h / 2 && Math.abs(t.x - cx) < 6.2); return [...l, ...rounds(0).filter((r) => l.every((t) => gap(boxOf(t), boxOf(r)) >= GAP))]; };
+  const fill = (pool: Table[]) => {
   // Fill in mirrored pairs, nearest the middle first, so the room always looks set and never half set.
   // A table whose twin is blocked goes in last.
   const twinOf = (l: Table) => pool.find((t) => t !== l && Math.abs(t.x + l.x - 2 * cx) < 0.01 && Math.abs(t.y - l.y) < 0.01 && t.shape === l.shape);
@@ -137,8 +135,16 @@ export function arrange(room: Room, items: Item[], style: Style, guests: number)
     if (m && (!l || score(m) <= score(l) || guests - seats <= m.seats)) add(mid.shift()!);
     else if (l) { left.shift(); add(l); const twin = twinOf(l); if (twin) add(twin); }
   }
-  // Take the spare chairs away evenly, last table first, so 120 guests get about 120 seats.
-  for (let over = seats - guests, cut = true; over > 0 && cut; ) { cut = false; for (let i = chosen.length - 1; i >= 0 && over > 0; i--) { const t = chosen[i]!, step = t.shape === "long" ? 2 : 1; if (t.seats - step < (t.shape === "long" ? 8 : 7) || over < step) continue; chosen[i] = { ...t, seats: t.seats - step }; over -= step; cut = true; } }
+  return { chosen, seats, odd: chosen.filter((t) => Math.abs(t.x - cx) > 0.01 && !chosen.some((u) => u !== t && Math.abs(t.x + u.x - 2 * cx) < 0.01 && Math.abs(t.y - u.y) < 0.01)).length };
+  };
+  // Try the room with a table on the middle line and with an aisle there. Seat everyone first, then prefer the one that is the same on both sides.
+  const tries = [fill(poolOf(0)), fill(poolOf(0.5)), ...(style === "rounds" ? [] : [fill(poolOf(0, 2.5)), fill(poolOf(0.5, 2.5))])]; const cost = (x: (typeof tries)[number]) => Math.max(0, guests - x.seats) * 1000 + x.odd * 10;
+  const best = tries.reduce((a, b) => (cost(b) < cost(a) ? b : a));
+  const chosen = best.chosen;
+  // Take the spare chairs away a whole row at a time, then in mirrored pairs, so tables that face each other always match.
+  const rows = [...new Set(chosen.map((t) => t.y))].sort((p, q) => q - p); const trim = (set: Table[]) => { const step = set[0]!.shape === "long" ? 2 : 1, min = step === 2 ? 8 : 7; const cost = set.reduce((n, t) => n + (t.shape === "long" ? 2 : 1), 0); if (cost > over || set.some((t) => t.seats - (t.shape === "long" ? 2 : 1) < min)) return false; for (const t of set) { const i = chosen.indexOf(t); const cutTo = { ...t, seats: t.seats - (t.shape === "long" ? 2 : 1) }; chosen[i] = cutTo; } over -= cost; return true; };
+  let over = best.seats - guests; for (let again = true; again && over > 0; ) { again = false; for (const y of rows) for (const kind of ["long", "round"]) { const set = chosen.filter((t) => t.y === y && t.shape === kind); if (set.length && trim(set)) again = true; } }
+  for (let again = true; again && over > 0; ) { again = false; for (const y of rows) { const row = chosen.filter((t) => t.y === y).sort((p, q) => Math.abs(q.x - cx) - Math.abs(p.x - cx)); const far = row[0]; if (!far) continue; const set = row.filter((t) => t.shape === far.shape && Math.abs(Math.abs(t.x - cx) - Math.abs(far.x - cx)) < 0.01); if (trim(set)) again = true; } }
   const all = [top, ...chosen]; const ns = inOrder(all);
   // Stable ids by number, so one arrangement can travel into the next.
   return all.map((t) => (t.id === "top" ? t : { ...t, id: `t${ns.get(t.id)}`, no: ns.get(t.id)! }));

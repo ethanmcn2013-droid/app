@@ -4,7 +4,7 @@ import { type Layer } from "./engrave";
  * the upper left, so depth comes from light and never from a second colour.
  * One wax, one indigo, for every venue.
  */
-export type Art = { layers: Layer[]; frame?: Layer[]; ring?: number; text?: { s: string; size: number; dy?: number }; words?: { top: string; foot?: string }; scale?: number; centre?: [number, number] };
+export type Art = { layers: Layer[]; frame?: Layer[]; ring?: number; ringWidth?: number; text?: { s: string; size: number; dy?: number }; words?: { top: string; foot?: string }; scale?: number; centre?: [number, number] };
 export const FACE = '"Seal", "Cormorant", Georgia, serif';
 const flip = () => new DOMMatrix([-1, 0, 0, 1, 100, 0]);
 
@@ -12,7 +12,7 @@ export function paint(x: CanvasRenderingContext2D, art: Art, n: number, fill = "
   const put = (ls: Layer[]) => { for (const l of ls) { x.globalCompositeOperation = l.clear ? "destination-out" : "source-over"; for (const part of l.d.split(/(?<=Z)/)) { const p = new Path2D(part); x.fill(p); if (l.twin) { const q = new Path2D(); q.addPath(p, flip()); x.fill(q); } } } x.globalCompositeOperation = "source-over"; };
   x.save(); x.scale(n / 100, n / 100); x.fillStyle = fill; x.strokeStyle = fill;
   if (art.frame) put(art.frame);
-  if (art.ring) { x.lineWidth = 0.55; x.beginPath(); x.arc(50, 50, art.ring, 0, 7); x.stroke(); }
+  if (art.ring) { x.lineWidth = art.ringWidth ?? 0.55; x.beginPath(); x.arc(50, 50, art.ring, 0, 7); x.stroke(); }
   const k = art.scale ?? 1; x.translate(50, 50); x.scale(k, k); const [cx, cy] = art.centre ?? [50, 50]; x.translate(-cx, -cy); put(art.layers); x.restore(); x.save(); x.scale(n / 100, n / 100); x.fillStyle = fill;
   if (art.text) { x.font = `500 ${art.text.size}px ${FACE}`; x.textAlign = "center"; x.textBaseline = "alphabetic"; const m = x.measureText(art.text.s); x.fillText(art.text.s, 50 + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, 50 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2 + (art.text.dy ?? 0)); }
   x.restore();
@@ -52,7 +52,7 @@ export function press(art: Art, n: number, ink = 0): Pressed {
     const edge = 0.955 + 0.0085 * Math.sin(a * 2 + 0.7) + 0.006 * Math.sin(a * 3 + 2.1) + 0.0035 * Math.sin(a * 5 + 4.2);
     const q = j * n + i; alpha[q] = clamp((edge - r) * n * 0.5 + 0.5);
     const lip = smooth(0.795, 0.875, r) * Math.sqrt(clamp(1 - Math.pow(clamp((r - 0.875) / (edge - 0.875 + 0.004)), 2.4)));
-    h[q] = lip * 12 + (b1[q]! * 0.55 + b2[q]! * 0.45) * 7.6 + (1 - r * r) * 2.8;
+    h[q] = lip * 12 + (b1[q]! * 0.55 + b2[q]! * 0.45) * 7.6 + (1 - r * r) * 2.8 + (r < 0.8 ? 1.5 * Math.sin(dx * 8.5 + 1.1) * Math.cos(dy * 7.2 - 0.6) * (1 - r / 0.8) : 0);
   }
   const nx = new Float32Array(n * n), ny = new Float32Array(n * n), shade = new Float32Array(n * n); const lo = soften(h, n, 7 * u);
   for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { const q = j * n + i; const gx = ((h[q + 1]! - h[q - 1]!) / 2) * u, gy = ((h[q + n]! - h[q - n]!) / 2) * u; const l = Math.hypot(gx, gy, 1); nx[q] = -gx / l; ny[q] = -gy / l; shade[q] = clamp(1 - (lo[q]! - h[q]!) * 0.055, 0.6, 1.06); }

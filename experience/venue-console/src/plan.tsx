@@ -1,4 +1,4 @@
-import { memo, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { chairs, ITEM_LABEL, numbered, size, type Item, type Plan, type Room, type Table } from "./room";
 
 /** Metres to drawing units. */
@@ -27,33 +27,32 @@ export function Fixtures({ room, on, onDown }: { room: Room; on?: number; onDown
   );
 }
 
-function ItemShape({ item, selected, ...rest }: { item: Item; selected?: boolean; onPointerDown?: (e: PointerEvent) => void }) {
-  const w = item.w * U, h = item.h * U; const lines: string[] = [];
+/** Lettering is set in screen pixels, not shrunk with the room. A label that cannot be 11px is left off. */
+const fit = (want: number, room: number, chars: number, px: number) => { const s = Math.min(Math.max(want, 12 / px), room / (chars * 0.6)); return s * px >= (chars <= 2 ? 9.5 : 10.9) ? s : 0; };
+
+function ItemShape({ item, selected, px, ...rest }: { item: Item; px: number; selected?: boolean; onPointerDown?: (e: PointerEvent) => void }) {
+  const w = item.w * U, h = item.h * U; const word = ITEM_LABEL[item.kind], type = fit(Math.min(17, (w / word.length) * 1.35), w - 8, word.length, px); const lines: string[] = [];
   if (item.kind === "dance") { for (let i = 1; i < item.w; i++) lines.push(`M${-w / 2 + i * U} ${-h / 2}V${h / 2}`); for (let i = 1; i < item.h; i++) lines.push(`M${-w / 2} ${-h / 2 + i * U}H${w / 2}`); }
   return (
     <g className="item" data-kind={item.kind} data-selected={selected} style={{ transform: `translate(${item.x * U}px, ${item.y * U}px)` }} {...rest}>
       <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={item.kind === "cake" ? w / 2 : 5} />
       {lines.length ? <path d={lines.join("")} className="item-grid" /> : null}
-      <text dominantBaseline="central" textAnchor="middle" className="item-label" fontSize={Math.min(17, (w / ITEM_LABEL[item.kind].length) * 1.35)}>{ITEM_LABEL[item.kind]}</text>
+      {type ? <text dominantBaseline="central" textAnchor="middle" className="item-label" fontSize={type}>{word}</text> : null}
     </g>
   );
 }
 
-const TableShape = memo(function TableShape({ table, n, selected, warn, thumb, sat, i, onPointerDown }: { table: Table; n: number; sat?: number; i?: number; selected?: boolean; warn?: boolean; thumb?: boolean; onPointerDown?: (e: PointerEvent, id: string) => void }) {
-  const s = size(table), w = s.w * U, h = s.h * U; const upright = ((table.rot % 180) + 180) % 180; const turn = upright > 90 ? 180 : 0;
+const TableShape = memo(function TableShape({ table, n, selected, warn, thumb, sat, i, px, onPointerDown }: { table: Table; n: number; px: number; sat?: number; i?: number; selected?: boolean; warn?: boolean; thumb?: boolean; onPointerDown?: (e: PointerEvent, id: string) => void }) {
+  const s = size(table), w = s.w * U, h = s.h * U; const upright = ((table.rot % 180) + 180) % 180; const turn = upright > 90 ? 180 : 0; const label = table.shape === "top" ? table.name ?? "Top table" : table.name ? (table.name.length > 10 ? `${table.name.slice(0, 9)}…` : table.name) : String(n); const across = table.shape === "long" && !table.name ? h : w; const type = thumb ? 0 : fit(table.shape === "top" ? 16 : table.name ? 13 : 21, across - 6, label.length, px);
   return (
     <g className="table" data-selected={selected} data-warn={warn} style={{ transform: `translate(${table.x * U}px, ${table.y * U}px)`, "--i": Math.min(20, i ?? 0) } as CSSProperties} onPointerDown={onPointerDown ? (e) => onPointerDown(e, table.id) : undefined}>
       <g className="set"><g transform={`rotate(${table.rot})`}>
         {chairs(table).map((c, i) => <circle key={i} data-empty={(sat !== undefined && i >= sat) || undefined} cx={c.x * U} cy={c.y * U} r={thumb ? 8 : 7.4} className="chair" />)}
         <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={table.shape === "round" ? w / 2 : 6} className="cloth" />
       </g></g>
-      {thumb ? null : (
-        <g transform={table.shape === "round" || upright === 90 ? undefined : `rotate(${table.rot + turn})`} className="table-label">
-          {table.shape === "top"
-            ? <text className="top" textAnchor="middle" dominantBaseline="central" fontSize="16">{table.name ?? "Top table"}</text>
-            : <><text className={table.name ? "named" : undefined} textAnchor="middle" dominantBaseline="central" fontSize={table.name ? 13 : 21}>{table.name ? (table.name.length > 10 ? `${table.name.slice(0, 9)}…` : table.name) : n}</text></>}
-        </g>
-      )}
+      {type ? (
+        <g transform={table.shape === "round" || upright === 90 ? undefined : `rotate(${table.rot + turn})`} className="table-label"><text className={table.shape === "top" ? "top" : table.name ? "named" : undefined} textAnchor="middle" dominantBaseline="central" fontSize={type}>{label}</text></g>
+      ) : null}
     </g>
   );
 });
@@ -64,12 +63,14 @@ export function PlanDrawing({ room, plan, selected, warn, thumb, onTable, onItem
 }) {
   const ns = numbered(plan.tables); let left = guests ?? 0; const sat = new Map<string, number>();
   if (guests !== undefined) for (const t of [...plan.tables].sort((a, b) => Number(b.shape === "top") - Number(a.shape === "top") || a.no - b.no)) { const n = Math.min(left, t.seats); sat.set(t.id, n); left -= n; }
+  const el = useRef<SVGSVGElement>(null); const [px, setPx] = useState(1);
+  useEffect(() => { if (thumb || !el.current) return; const s = el.current, see = () => { const m = s.getScreenCTM(); if (m && m.a) setPx((was) => (Math.abs(was - m.a) / was > 0.02 ? m.a : was)); }; see(); const o = new ResizeObserver(see); o.observe(s); return () => o.disconnect(); }, [thumb, room.w, room.h]);
   return (
-    <svg data-carry={carry} className={`plan ${thumb ? "plan-thumb" : ""} ${className ?? ""}`} viewBox={viewBox(room)} role="img" aria-label={label ?? `${room.name}, ${plan.tables.length} tables`}>
+    <svg ref={el} data-carry={carry} className={`plan ${thumb ? "plan-thumb" : ""} ${className ?? ""}`} viewBox={viewBox(room)} role="img" aria-label={label ?? `${room.name}, ${plan.tables.length} tables`}>
       <rect width={room.w * U} height={room.h * U} className="floor" rx="3" />
       <Fixtures room={room} />
-      {plan.items.map((i) => <ItemShape key={i.id} item={i} selected={selected?.has(i.id)} onPointerDown={onItem ? (e) => onItem(e, i.id) : undefined} />)}
-      {plan.tables.map((t, i) => <TableShape key={t.id} i={i} sat={sat.get(t.id)} table={t} n={ns.get(t.id)!} selected={selected?.has(t.id)} warn={warn?.has(t.id)} thumb={thumb} onPointerDown={onTable} />)}
+      {plan.items.map((i) => <ItemShape key={i.id} px={thumb ? 0 : px} item={i} selected={selected?.has(i.id)} onPointerDown={onItem ? (e) => onItem(e, i.id) : undefined} />)}
+      {plan.tables.map((t, i) => <TableShape key={t.id} px={px} i={i} sat={sat.get(t.id)} table={t} n={ns.get(t.id)!} selected={selected?.has(t.id)} warn={warn?.has(t.id)} thumb={thumb} onPointerDown={onTable} />)}
       {children}
     </svg>
   );

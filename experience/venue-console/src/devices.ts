@@ -12,26 +12,27 @@ export function house(): Layer[] {
   const roof = "M23.4 36.4L29 30H71L76.6 36.4Z" + box(20.4, 37.4, 59.2, 1.7) + box(29.5, 24.4, 4.4, 6) + box(66.1, 24.4, 4.4, 6) + box(28.8, 23, 5.8, 1.1) + box(65.4, 23, 5.8, 1.1);
   const ped = "M37.6 37.4L50 29.4L62.4 37.4Z";
   const steps = box(42.5, 68, 15, 1.2) + box(40.5, 70, 19, 1.2);
-  const tree: string[] = [line("M15.500 67.500V57", 1.1, [1, 0.3], 0.1)]; for (let i = 0; i < 13; i++) { const a = -Math.PI / 2 + (i - 6) * 0.26; tree.push(leaf(15.500 + Math.cos(a) * 1.2, 59 + Math.sin(a) * 1.4, a, 7.4 - Math.abs(i - 6) * 0.32, 1.7, 0.1)); }
-  return [{ d: wall + roof }, { d: "M36.4 38L50 28.6L63.6 38Z", clear: true }, { d: ped }, { d: dot(50, 34.4, 1.3), clear: true }, { d: holes, clear: true }, { d: bars + door + steps }, { d: tree.join("") + line("M10.500 67.700H40", 0.9, [0.1, 0.8], 0.9), twin: true }];
+  // Clipped yews at each side, as a Georgian front would have.
+  const yew = "M14.500 67.500C10.500 66 10.200 60 11.800 54C12.800 50.200 13.700 47.500 14.500 45.500C15.300 47.500 16.200 50.200 17.200 54C18.800 60 18.500 66 14.500 67.500Z"; const clip = line("M13.200 65C12.400 60 13 55 14.200 50.500", 0.6, [0.4, 0.1]) + line("M16 65C16.600 60 16.200 56 15.300 52", 0.6, [0.4, 0.1]);
+  return [{ d: wall + roof }, { d: "M36.4 38L50 28.6L63.6 38Z", clear: true }, { d: ped }, { d: dot(50, 34.4, 1.3), clear: true }, { d: holes, clear: true }, { d: bars + door + steps }, { d: yew + line("M8.500 69H40", 0.9, [0.1, 0.8], 0.9), twin: true }, { d: clip, clear: true, twin: true }];
 }
 /** Three oak leaves and two acorns on one stalk. */
 export function oakSprig(): Layer[] {
   const o: string[] = []; const R = Math.PI / 180;
-  o.push(oak(50, 57, -90 * R, 34, 17), oak(48.5, 60, -152 * R, 29, 14.5), oak(51.5, 60, -28 * R, 29, 14.5));
+  o.push(oak(50, 58, -90 * R, 35, 17, 0.55, 0.03), oak(48.2, 61.5, -156 * R, 29, 14.5, 0.55, 0.13), oak(51.8, 61.5, -24 * R, 29, 14.5, 0.55, -0.13), line("M50.4 66C50 63.600 49 62 45 60", 1.5, [0.9, 0.5]), line("M49.600 66C50 63.600 51 62 55 60", 1.5, [0.9, 0.5]));
   o.push(line("M50 58C50 66 49.500 71 46.500 77", 1.7, [0.5, 0.9], 0.8));
-  const acorn = (x: number, y: number, a: number) => { const c = Math.cos(a), s = Math.sin(a), t = (u: number, v: number): Pt => [x + u * c - v * s, y + u * s + v * c]; const nut: Pt[] = [], cup: Pt[] = []; for (let i = 0; i <= 20; i++) { const k = (i / 20) * Math.PI; nut.push(t(4.300 + Math.sin(k) * 6.300 * (1 + 0.12 * Math.pow(Math.sin(k), 8)), Math.cos(k) * 2.9)); cup.push(t(3.6 - Math.sin(k) * 3.6, Math.cos(k) * 3.700)); } const p = (q: Pt[]) => `M${q.map((z) => z.map((n) => n.toFixed(2)).join(" ")).join("L")}Z`; return p(nut) + p(cup); };
+  const acorn = (x: number, y: number, a: number) => { const c = Math.cos(a), s = Math.sin(a), t = (u: number, v: number): Pt => [x + u * c - v * s, y + u * s + v * c]; const nut: Pt[] = [], cup: Pt[] = []; for (let i = 0; i <= 20; i++) { const k = (i / 20) * Math.PI; nut.push(t(4.300 + Math.sin(k) * 6.300 * (1 + 0.12 * Math.pow(Math.sin(k), 8)), Math.cos(k) * 2.9)); cup.push(t(3.6 - Math.sin(k) * 3.6, Math.cos(k) * 3.700)); } const p = (q: Pt[]) => `M${q.map((z) => z.map((n) => n.toFixed(2)).join(" ")).join("L")}Z`; const nicks: string[] = []; for (let u = 1.1; u < 3.6; u += 0.95) for (let v = -3 + (Math.round(u / 0.95) % 2) * 0.5; v <= 3; v += 1) if (Math.hypot((u - 3.6) / 3.6, v / 3.7) < 0.86) nicks.push(dot(...t(u, v), 0.24)); holes.push(nicks.join(""), cut([t(3.9, -3.3), t(4.3, 0), t(3.9, 3.3)], 0.5, [0.6, 0.6])); return p(nut) + p(cup); }; const holes: string[] = [];
   o.push(acorn(39.500, 71.500, 118 * R), acorn(60, 71, 62 * R), line("M49.500 64C46 65 42 67 40.500 70.500", 1, [0.7, 0.8]), line("M50 64C54 65 58 67 59.200 70", 1, [0.7, 0.8]));
-  return [{ d: o.join("") }];
+  return [{ d: o.join("") }, { d: holes.join(""), clear: true }];
 }
 /** Iron gates, closed: every scroll is one cut line. */
 export function gates(): Layer[] {
   const half: string[] = [];
   const spiral = (x: number, y: number, r: number, a0: number, turns: number, dir: number, w: number) => { const p: Pt[] = []; for (let i = 0; i <= 50; i++) { const t = i / 50, a = a0 + dir * turns * Math.PI * 2 * t, q = r * (1 - t * 0.86); p.push([x + Math.cos(a) * q, y + Math.sin(a) * q]); } return cut(p, w, [0.5, 0.7], 0.4); };
   half.push(box(21, 37, 6, 32), box(20, 35, 8, 1.3), box(20, 69.600, 8, 1.8), dot(24, 31.400, 2.900));
-  half.push(line("M29 41C37 40.500 45 36 49.300 29.500", 1.2, [0.9, 0.6]), line("M29 69H49.300", 1.3, [1, 1]), line("M29 56H49.300", 1, [1, 1]), line("M29 44.500H49.300", 0.8, [1, 1]));
-  for (const x of [32.5, 36.7, 40.9, 45.1]) half.push(line(`M${x} 69V${(43.200 - (x - 29) * 0.55).toFixed(1)}`, 0.85, [1, 0.8]), leaf(x, 43.200 - (x - 29) * 0.55 + 0.5, -Math.PI / 2, 4.2, 1.7, 0.1));
-  half.push(line("M49.200 69V28", 1, [1, 0.8]), spiral(33.7, 62.500, 3.700, 0, 1.35, 1, 0.95), spiral(43.900, 62.500, 3.700, Math.PI, 1.35, -1, 0.95), dot(38.800, 62.500, 0.9), spiral(38.900, 50.200, 4, Math.PI / 2, 1.3, 1, 0.9));
+  half.push(line("M29 41C37 40.500 45 36 49.300 29.500", 1.2, [0.9, 0.6]), line("M29 69H49.300", 1.3, [1, 1]), line("M29 56H49.300", 1.2, [1, 1]), line("M29 44.500H49.300", 0.8, [1, 1]));
+  for (const x of [33.2, 38.6, 44]) half.push(line(`M${x} 69V${(43.200 - (x - 29) * 0.55).toFixed(1)}`, 1.1, [1, 0.8]), leaf(x, 43.200 - (x - 29) * 0.55 + 0.5, -Math.PI / 2, 5, 2.2, 0.1));
+  half.push(line("M49.200 69V28", 1, [1, 0.8]), spiral(34.300, 62.600, 4.500, 0, 1.05, 1, 1.35), spiral(44.300, 62.600, 4.500, Math.PI, 1.05, -1, 1.35));
   return [{ d: half.join(""), twin: true }];
 }
 /** The heraldic rose: two rows of five petals, with sepals between. */
@@ -45,10 +46,10 @@ export function rose(): Layer[] {
 }
 /** A key with a trefoil bow. */
 export function key(): Layer[] {
-  const hoop = (x: number, y: number, r: number, w: number): Layer[] => [{ d: dot(x, y, r + w / 2) }, { d: dot(x, y, r - w / 2), clear: true }];
-  return [{ d: dot(50, 21.500, 7.800) + dot(41.800, 32.500, 7.800) + dot(58.200, 32.500, 7.800) }, { d: dot(50, 21.500, 5) + dot(41.800, 32.500, 5) + dot(58.200, 32.500, 5), clear: true }, ...hoop(50, 29.500, 2.600, 1.700),
-    { d: box(46, 39.200, 8, 1.700) + box(47.200, 41.700, 5.600, 1.300) + box(48.300, 43, 3.400, 37) + dot(50, 81.300, 2.500) + box(46.600, 58.500, 6.800, 1.400) },
-    { d: box(51.700, 64, 11, 12.500) }, { d: box(55, 67, 2.200, 6.500) + box(59.800, 64, 1.300, 4.200) + box(59.800, 72.300, 1.300, 4.200) + box(53.300, 69.600, 6, 1.200), clear: true }, ...[21.500].flatMap((y) => [{ d: dot(50, y, 1.300) }]), { d: dot(41.800, 32.500, 1.300) + dot(58.200, 32.500, 1.300) }];
+  const bow = [[50, 24.500], [40.200, 36.500], [59.800, 36.500]] as const; const all = (r: number) => bow.map(([x, y]) => dot(x, y, r)).join("");
+  return [{ d: all(9.200) + dot(50, 33.500, 6) }, { d: all(5.600), clear: true }, { d: all(2) }, { d: dot(50, 33.200, 1.500), clear: true },
+    { d: box(45, 43.500, 10, 2.200) + box(46.300, 46.500, 7.400, 1.700) + "M47.600 48.200H52.400L52 80H48Z" + dot(50, 81.500, 3.200) + box(46, 58.800, 8, 1.900) },
+    { d: box(51.800, 63, 14.500, 14) }, { d: box(55.300, 66.200, 2.600, 7.600) + box(55.300, 68.700, 7.200, 2.600) + box(62.800, 63, 1.800, 4) + box(62.800, 73, 1.800, 4), clear: true }];
 }
 /** A heron among the reeds. Drawn by Claude from an invented venue's own description, under SEAL_BRIEF. */
 export const heron = (): Layer[] => [
@@ -61,8 +62,8 @@ export const heron = (): Layer[] => [
   { d: "M48.5 50.5 C53 55.8 60 58.6 67.5 60.6 C59 60.4 51.5 57.4 48.5 50.5 Z", clear: true },
   { d: "M52 47.8 C57.5 50 62.5 53.6 66 57.6 C60.5 55.6 55 52.6 52 47.8 Z", clear: true },
   { d: "M46.6 29 C47 32 44 35.5 42.6 39.5 C42.4 35.8 45.4 33 46.6 29 Z", clear: true },
-  { d: "M51.6 63 L54.4 63 L53.2 72 L53.5 82 L51.6 82 L51.4 72 Z" },
-  { d: "M56.6 63 L59.4 63 L60.7 72.4 L58.7 82 L56.8 82 L58.7 72.4 Z" },
+  { d: line("M52.600 62C52.300 66 51.800 69 52 72.400", 2, [1, 0.55], 0.1) + dot(52, 72.500, 0.95) + line("M52 72.400C52.300 76 52.500 79 52.200 82.300", 1.3, [0.9, 0.8]) },
+  { d: line("M58.400 62C59.200 66 60.200 69 60 72", 2, [1, 0.55], 0.1) + dot(60, 72.100, 0.95) + line("M60 72C59.400 76 58.600 79 57.800 82.300", 1.3, [0.9, 0.8]) },
   { d: line("M45.5 82.6 C49 81.6 53 81.8 56 82.6", 1.4, [0.15, 0.15]) },
   { d: line("M52.5 82.4 C56 81.4 60 81.6 63 82.4", 1.4, [0.15, 0.15]) },
   { d: "M28.2 45 C28.2 42.6 31.4 42.6 31.4 45 L31.4 53 C31.4 55.4 28.2 55.4 28.2 53 Z" },

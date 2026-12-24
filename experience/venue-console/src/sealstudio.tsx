@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { VENUE } from "./data";
 import { MARKS, readMarks, SEAL_BRIEF, type Border, type Mark, type SealSpec } from "./marks";
-import { Envelope, Seal, warm } from "./seal";
+import { Envelope, Printed, Seal, warm } from "./seal";
 import { act, may, say, set, useStore } from "./store";
 import { Dialog, Icon } from "./ui";
 
@@ -17,7 +17,7 @@ async function asPng(file: File): Promise<Blob> {
   } finally { URL.revokeObjectURL(url); }
 }
 
-export const warmSeals = (spec: SealSpec) => { warm(spec, 60); warm(spec, 36); for (const mark of MARKS) warm({ ...spec, mark }, 84); warm({ ...spec, mark: { id: "l", name: "", text: "G" } }, 84); for (const b of BORDERS) warm({ ...spec, border: b.id }, 100); };
+export const warmSeals = (spec: SealSpec) => { warm(spec, 60); warm(spec, 36); for (const mark of MARKS) warm({ ...spec, mark }, 84); warm({ ...spec, mark: { id: "l", name: "", text: "G" } }, 84); for (const b of BORDERS) warm({ ...spec, border: b.id }, 210); };
 
 export function SealStudio() {
   const s = useStore(); const can = may("seal"); const spec = can ? s.seal : s.sealLive; const patch = (p: Partial<SealSpec>) => set({ seal: { ...spec, ...p } });
@@ -43,7 +43,7 @@ export function SealStudio() {
     <div className="seal-page">
       <div className="seal-stage">
         <div className="seal-hero"><Seal spec={spec} size={480} lamp pass={stamp} /></div>
-        <div className="seal-uses"><Envelope names="Orla & Conor" from={`From ${VENUE}`} spec={spec} width={340} /><div className="use-row"><Seal spec={spec} size={112} /><Seal spec={spec} size={60} /><Seal spec={spec} size={36} /></div></div>
+        <div className="seal-uses"><Envelope names="Orla & Conor" from={`From ${VENUE}`} spec={spec} width={340} /><div className="paper"><Printed spec={spec} size={74} /><strong>{VENUE}</strong><i /><i /><i /><i /></div><div className="use-row"><Seal spec={spec} size={60} /><Seal spec={spec} size={36} /></div></div>
       </div>
       <aside className="seal-side">
         <header><h1>Your seal</h1><p className="lead">It closes every envelope you give. The wax is the same for every venue. What is pressed into it is yours.</p></header>
@@ -51,7 +51,7 @@ export function SealStudio() {
         {made.length ? <section><h2>Drawn for {VENUE}</h2><div className="marks" role="radiogroup" aria-label={`Drawn for ${VENUE}`}>{made.map(tile)}</div>{made.find((m) => m.id === spec.mark.id)?.why ? <p className="fine">{made.find((m) => m.id === spec.mark.id)!.why}</p> : null}</section> : null}
         <section><h2>Your initial</h2><div className="initial"><button className="mark" aria-pressed={!!spec.mark.text} disabled={!can} aria-label={`Use ${word}`} onClick={() => pick({ id: "letters", name: "Letters", text: word })}><Seal spec={{ ...spec, mark: { id: "l", name: "", text: word } }} size={84} /></button><label>One to three letters<input id="lt" value={letters} maxLength={3} disabled={!can} onChange={(e) => { const t = e.target.value.replace(/[^\p{L}&]/gu, "").toUpperCase(); setLetters(t); if (t) patch({ mark: { id: "letters", name: "Letters", text: t } }); }} /></label></div></section>
         <section><h2>{made.length ? "Or one of ours" : "A device"}</h2><div className="marks" role="radiogroup" aria-label="Devices">{MARKS.map(tile)}</div></section>
-        <section><h2>Border</h2><div className="marks four" role="radiogroup" aria-label="Border">{BORDERS.map((b) => <button key={b.id} className="mark" role="radio" aria-checked={spec.border === b.id} disabled={!can} onClick={() => { patch({ border: b.id }); setStamp((n) => n + 1); }}><Seal spec={{ ...spec, border: b.id }} size={100} style={{ width: 84, height: 84 }} /><span>{b.label}</span></button>)}</div>{spec.border === "name" ? <label>Under the device<input id="sl" value={spec.line} maxLength={22} disabled={!can} onChange={(e) => patch({ line: e.target.value })} /></label> : null}</section>
+        <section><h2>Border</h2><div className="marks four" role="radiogroup" aria-label="Border">{BORDERS.map((b) => <button key={b.id} className="mark" role="radio" aria-checked={spec.border === b.id} disabled={!can} onClick={() => { patch({ border: b.id }); setStamp((n) => n + 1); }}><span className="edge" data-b={b.id}><Seal spec={{ ...spec, border: b.id }} size={210} /></span><span>{b.label}</span></button>)}</div>{spec.border === "name" ? <label>Under the device<input id="sl" value={spec.line} maxLength={22} disabled={!can} onChange={(e) => patch({ line: e.target.value })} /></label> : null}</section>
         {can && sample !== null ? <section className="ask"><h2>Have one drawn</h2><label>What should people recognise?<textarea id="ab" rows={3} maxLength={600} value={about} onChange={(e) => setAbout(e.target.value)} /></label>
           <div className="row">{logo ? <span className="logo"><img src={logo.url} alt="" /><span>{logo.name}</span><button className="ib" aria-label="Remove the logo" onClick={() => setLogo(null)}><Icon name="close" /></button></span> : images ? <button className="btn" onClick={() => file.current?.click()}><Icon name="upload" />Add your logo</button> : null}<input ref={file} type="file" hidden accept="image/png,image/jpeg,image/svg+xml,image/webp" onChange={(e) => { void add(e.target.files?.[0]); e.target.value = ""; }} />
             {busy ? <button className="btn" onClick={() => stop.current?.abort()}>Stop</button> : <button className="btn" disabled={!sample || about.trim().length < 8} onClick={draw}>{made.length ? "Draw three more" : "Draw three devices"}</button>}</div>

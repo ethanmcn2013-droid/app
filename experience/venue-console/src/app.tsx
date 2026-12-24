@@ -53,4 +53,5 @@ const p = new URLSearchParams(location.search); if (p.has("as")) { set({ signedI
 void ALLOWANCE;
 // The Seal page shows a dozen seals. They are cut while nothing else is happening, so the page opens at once.
 setTimeout(() => { if (get().signedIn) { warmHeat(); warmSeals(get().seal); } }, 1500);
+document.documentElement.dataset.theme = get().light ? "light" : "dark";
 createRoot(document.getElementById("root")!).render(<App />);

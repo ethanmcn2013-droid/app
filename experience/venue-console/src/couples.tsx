@@ -16,7 +16,7 @@ const linkFor = (c: Couple) => `app.signalstudio.ie/redeem/SAMPLE-${c.id.toUpper
 const MAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 export function Couples() {
   const s = useStore(); const route = useRoute(); const arg = route.split("-")[1];
-  const [q, setQ] = useState(""); const [f, setF] = useState<Filter>("ahead"); const [carer, setCarer] = useState("anyone");
+  const [q, setQ] = useState(""); const [f, setF] = useState<Filter>(() => { const r = location.hash.slice(9); return r === "waiting" || r === "slow" ? r : "ahead"; }); const [carer, setCarer] = useState("anyone"); const [wall, setWall] = useState(false);
   useEffect(() => { if (arg === "waiting" || arg === "slow") setF(arg); }, [arg]);
   const open = s.couples.find((c) => c.id === arg);
   const test: Record<Filter, (c: Couple) => boolean> = { all: () => true, ahead: (c) => !c.date || c.date >= `${TODAY.slice(0, 7)}-01`, slow, waiting: (c) => c.state !== "started", married: (c) => !!c.date && c.date < TODAY };
@@ -35,9 +35,10 @@ export function Couples() {
         <label className="find"><Icon name="search" /><input id="find" type="search" placeholder="Find a couple" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Find a couple" /></label>
         <Seg label="Which couples" value={f} onChange={setF} options={(["ahead", "waiting", "married", "all"] as Exclude<Filter, "slow">[]).map((id) => ({ id: id as Filter, label: <>{{ ahead: "This month on", waiting: "Not opened", married: "Married", all: "All" }[id]} <small>{count(id)}</small></> }))} />
         <label className="pick">Looked after by <select id="carer" value={carer} onChange={(e) => setCarer(e.target.value)}><option value="anyone">anyone</option>{s.people.filter((p) => p.role !== "viewer").map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+        <Seg label="Show as" value={wall ? "rooms" : "list"} onChange={(v) => setWall(v === "rooms")} options={[{ id: "list", label: "List" }, { id: "rooms", label: "Rooms" }]} />
       </div>
       {f === "slow" && rows.length ? <div className="callout slim"><p><strong>{rows.length} couples</strong> were given a plan over two weeks ago and have not opened it.</p><button className="btn primary" onClick={remind}>Remind all {rows.length}</button></div> : null}
-      <table className="table-list">
+      {wall ? groups.map((g) => <section key={g.id} className="wall"><h2>{g.title}<small>{g.id === "need" ? "" : `${g.rows.length} ${g.rows.length === 1 ? "wedding" : "weddings"}`}</small></h2><ul>{g.rows.map((c) => { const t = theirs(s, c); return <li key={c.id}><button onClick={() => go(`couples-${c.id}`)} data-open={open?.id === c.id} data-past={(c.date && c.date < TODAY) || undefined}>{t ? <PlanDrawing room={t.room} plan={t.snap.plan} thumb /> : <span className="wall-none">No room yet</span>}<strong>{pair(c)}</strong><small>{c.date ? show(c.date, { weekday: "short", day: "numeric", month: "short" }) : "No date yet"}{t ? `, ${seatsIn(t.snap.plan)} seats` : ""}</small></button></li>; })}</ul></section>) : <table className="table-list">
         <thead><tr><th>Couple</th><th>Wedding</th><th>Their plan</th><th>Room layout</th><th>Looked after by</th><th><span className="sr">Actions</span></th></tr></thead>
         {groups.map((g) => <tbody key={g.id}><tr className="month" data-invite><th colSpan={6} scope="rowgroup">{g.title}<small>{g.id === "need" ? "" : `${g.rows.length} ${g.rows.length === 1 ? "wedding" : "weddings"}`}</small></th></tr>{g.rows.map((c) => { const th = theirs(s, c), l = th?.snap; const p = s.people.find((x) => x.id === c.carer); return (
           <tr key={c.id} onClick={() => go(`couples-${c.id}`)} data-open={open?.id === c.id}>
@@ -48,7 +49,7 @@ export function Couples() {
             <td><span className="who"><Avatar name={p?.name ?? "?"} size={24} />{p?.name.split(" ")[0]}</span></td>
             <td className="end">{may("give") ? <Menu label={`More for ${pair(c)}`} items={[c.state !== "started" ? { label: "Copy their link", icon: "link", run: () => link(c) } : null, c.state === "bounced" ? { label: "Fix the email", icon: "mail", run: () => go(`couples-${c.id}`) } : c.state === "waiting" && c.email ? { label: c.by === "email" || c.emailed ? "Send it again" : "Email it to them", icon: "mail", run: () => again(c) } : null, { label: "Open", icon: "right", run: () => go(`couples-${c.id}`) }, { label: "Withdraw the plan", icon: "bin", danger: true, off: c.state === "started" ? "They have started, so it is theirs" : undefined, run: () => take(c) }].filter(Boolean) as never}><Icon name="more" /></Menu> : null}</td>
           </tr>); })}</tbody>)}
-      </table>
+      </table>}
       {rows.length ? null : <div className="empty-big"><h2>No couples match</h2><p>Try another name, or show everyone.</p><button className="btn" onClick={() => { setQ(""); setF("all"); setCarer("anyone"); }}>Show all {s.couples.length}</button></div>}
       {open ? <CoupleDrawer c={open} again={again} take={take} link={link} /> : null}
     </div>

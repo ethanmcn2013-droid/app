@@ -35,9 +35,9 @@ export function leaf(x: number, y: number, a: number, len: number, wide: number,
   return poly(turn(half(1), x, y, a)) + poly(turn(half(-1), x, y, a));
 }
 /** An oak leaf: round lobes, deep bays, widest past the middle. */
-export function oak(x: number, y: number, a: number, len: number, wide: number, rib = 0.55): string {
+export function oak(x: number, y: number, a: number, len: number, wide: number, rib = 0.55, bend = 0): string {
   const bays: [number, number][] = [[0, 0.03], [0.1, 0.1], [0.2, 0.42], [0.29, 0.2], [0.4, 0.74], [0.5, 0.36], [0.62, 1], [0.73, 0.46], [0.83, 0.72], [0.91, 0.4], [1, 0]];
-  const half = (s: number): Pt[] => { const top: Pt[] = [], back: Pt[] = []; for (let i = 0; i <= 90; i++) { const t = i / 90; let j = 0; while (j < bays.length - 2 && t > bays[j + 1]![0]) j++; const [t0, w0] = bays[j]!, [t1, w1] = bays[j + 1]!; const u = (t - t0) / (t1 - t0); const e = (w0 + (w1 - w0) * (w1 > w0 ? Math.sin((u * Math.PI) / 2) ** 0.8 : 1 - Math.sin(((1 - u) * Math.PI) / 2) ** 0.8)) * wide / 2; top.push([t * len + e * 0.22, s * Math.max(e, rib / 2)]); back.push([t * len, s * (rib / 2) * (1 - t * 0.8)]); } return [...top, ...back.reverse()]; };
+  const half = (s: number): Pt[] => { const top: Pt[] = [], back: Pt[] = []; for (let i = 0; i <= 90; i++) { const t = i / 90; let j = 0; while (j < bays.length - 2 && t > bays[j + 1]![0]) j++; const [t0, w0] = bays[j]!, [t1, w1] = bays[j + 1]!; const u = (t - t0) / (t1 - t0); const e = (w0 + (w1 - w0) * (w1 > w0 ? Math.sin((u * Math.PI) / 2) ** 0.8 : 1 - Math.sin(((1 - u) * Math.PI) / 2) ** 0.8)) * wide / 2; const v = bend * len * t * t; top.push([t * len + e * 0.22, v + s * Math.max(e, rib / 2)]); back.push([t * len, v + s * (rib / 2) * (1 - t * 0.8)]); } return [...top, ...back.reverse()]; };
   return poly(turn(half(1), x, y, a)) + poly(turn(half(-1), x, y, a));
 }
 export const dot = (x: number, y: number, r: number) => `M${f(x - r)} ${f(y)}a${f(r)} ${f(r)} 0 1 0 ${f(r * 2)} 0a${f(r)} ${f(r)} 0 1 0 ${f(-r * 2)} 0Z`;
