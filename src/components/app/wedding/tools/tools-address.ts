@@ -43,7 +43,8 @@ export function addressOf(word: ToolWord, here: Pick<Address, "pathname"> = wind
 export function waysFrom(here: Pick<URL, "pathname" | "origin"> = window.location): Omit<ToolWays, "menu"> {
   const to = (page: string) => weddingUrl(splitWeddingPath(here.pathname).wedding, page);
   return {
-    date: to(`${PROJECT_PAGE_PATH}#wedding-date`),
+    // A venue's wedding has a form for its date there. Any other has a picker, which opens by itself while there is no date.
+    date: to(`${PROJECT_PAGE_PATH}?set=target#wedding-date`),
     name: to(SETTINGS_APP_PATH),
     money: to(`${SETTINGS_APP_PATH}#${SETTINGS_CURRENCY_ANCHOR}`),
     reply: `${here.origin}${WEDDING_REPLY_PATH}/`,

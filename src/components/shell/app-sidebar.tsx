@@ -144,7 +144,6 @@ function useProjectRows(enabled: boolean) {
   const [rows, setRows] = useState<readonly ChooserRow[] | null>(null);
   const [marks, setMarks] = useState<Readonly<Record<string, SidebarProjectMark>>>({});
   const [weddingIds, setWeddingIds] = useState<ReadonlySet<string>>(EMPTY_IDS);
-  const [seatingIds, setSeatingIds] = useState<ReadonlySet<string>>(EMPTY_IDS);
   const [failed, setFailed] = useState(false);
   const [colors, setColors] = useState<Readonly<Record<string, ProjectColorIndex>>>({});
   useEffect(() => {
@@ -162,7 +161,6 @@ function useProjectRows(enabled: boolean) {
           setRows(result.rows);
           setMarks(result.marks);
           setWeddingIds(new Set(result.weddingIds));
-          setSeatingIds(new Set(result.seatingIds ?? []));
         } else setFailed(true);
       } catch { if (!cancelled && reading === revision) setFailed(true); }
     };
@@ -177,7 +175,7 @@ function useProjectRows(enabled: boolean) {
     window.addEventListener(PROJECT_COLOR_CHANGED_EVENT, colorChanged);
     return () => { cancelled = true; window.removeEventListener(PROJECT_ROWS_CHANGED_EVENT, changed); window.removeEventListener(PROJECT_COLOR_CHANGED_EVENT, colorChanged); };
   }, [enabled]);
-  return { rows, marks, weddingIds, seatingIds, failed, colors };
+  return { rows, marks, weddingIds, failed, colors };
 }
 
 /**
@@ -211,7 +209,7 @@ export function AppSidebar({
   const to = useWeddingUrl();
   const { toast } = useToast();
   const { collapsed, toggleCollapsed, setMobileOpen } = useShell();
-  const { rows, marks, weddingIds, seatingIds, failed, colors } = useProjectRows(Boolean(activeProject));
+  const { rows, marks, weddingIds, failed, colors } = useProjectRows(Boolean(activeProject));
   const foldedSections = useFolded();
   const chrome = activeProject?.chrome;
   const openProject = chrome?.kind === "verified" ? chrome.project : chrome?.kind === "pending" ? chrome.showing : null;
@@ -388,7 +386,6 @@ export function AppSidebar({
   const routeWedding = useRouteWedding(splitWeddingPath(pathname).wedding, isDemoMode() || Boolean(activeProject));
   const listedWedding = openProject && weddingIds.has(openProject.id) ? openProject : rows?.find((row) => weddingIds.has(row.id));
   const hubWedding = listedWedding ?? routeWedding;
-  const hubHasGuests = listedWedding ? seatingIds.has(listedWedding.id) : Boolean(routeWedding?.hasGuests);
 
   return (
     <aside className={styles.sidebar} aria-label="Signal Studio">
@@ -472,7 +469,6 @@ export function AppSidebar({
         {group(groupById("wedding-hub"), weddingHubRows({
           demo: isDemoMode(),
           hasWedding: Boolean(hubWedding),
-          hasGuests: hubHasGuests,
         }).map((destination) => link(destination, hubWedding ? weddingUrl(hubWedding, destination.page) : undefined)))}
       </div>
 
