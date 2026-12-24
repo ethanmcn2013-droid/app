@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { eq } from "drizzle-orm";
 import { after } from "node:test";
 import { freshFileDb } from "../db/memory-test-db";
-import { users, weddingGuests, weddingHouseholds, weddingSettings, workspaceMembers, workspaces } from "../db/schema";
+import { users, weddingGuests, weddingHouseholds, weddingPayments, weddingSettings, workspaceMembers, workspaces } from "../db/schema";
 import { runWeddingWrite } from "./write-guard";
 import { applyGuestOpsWith } from "./guest-sync";
 import { readGuestListWith } from "./guests";
@@ -196,6 +196,35 @@ test("a member saves a budget, a cost with its payment, and who's paying; Undo r
   assert.equal((await readMoneyWith(db, P1)).costs.length, 1);
   assert.equal((await money(db, "mara", P1, without, read)).ok, true);
   assert.equal((await readMoneyWith(db, P1)).costs[0]!.payments.length, 1);
+});
+
+test("what is left of a price, as the new Money keeps it, does no harm here: out of sight without a day, and with one it can be paid", async () => {
+  const { db } = await seeded();
+  const cost = venue();
+  const bought: MoneyState = { ...EMPTY, costs: [cost] };
+  assert.equal((await money(db, "mara", P1, EMPTY, bought)).ok, true);
+  // €1,500 of the €4,500 has a day. The new Money has a payment for the rest, named after the cost.
+  const id = `${cost.id}-s0`;
+  const more = JSON.stringify({ rest: 300_000 });
+  await db.insert(weddingPayments).values({ id, workspaceId: P1, costId: cost.id, label: "Last payment", amountCents: 300_000, sortOrder: 1, createdAt: 1, updatedAt: 1, more });
+  const rest = async () => (await db.select().from(weddingPayments).where(eq(weddingPayments.id, id)))[0]!;
+
+  // Every payment on this screen has a day to write: one without would take the whole page down.
+  const read = await readMoneyWith(db, P1);
+  assert.deepEqual(read.costs[0]!.payments.map((p) => [p.label, p.due]), [["Deposit", "2027-03-12"]]);
+  const renamed: MoneyState = { ...read, costs: read.costs.map((c) => ({ ...c, name: "The Orchard", payments: c.payments.map((p) => ({ ...p, label: "First payment" })) })) };
+  assert.equal((await money(db, "finn", P1, read, renamed)).ok, true);
+  assert.deepEqual([(await rest()).amountCents, (await rest()).more], [300_000, more], "a change to its cost leaves it as it is");
+
+  await db.update(weddingPayments).set({ due: "2027-05-20" }).where(eq(weddingPayments.id, id));
+  const dated = await readMoneyWith(db, P1);
+  assert.deepEqual(dated.costs[0]!.payments.map((p) => p.due), ["2027-03-12", "2027-05-20"]);
+  const paid: MoneyState = { ...dated, costs: dated.costs.map((c) => ({ ...c, payments: c.payments.map((p) => (p.id === id ? { ...p, paid: "2027-05-01", recordedBy: "finn" } : p)) })) };
+  assert.deepEqual(await money(db, "finn", P1, dated, paid), { ok: true, value: { applied: 1 } });
+  assert.equal((await rest()).paid, "2027-05-01");
+  // Its name says which cost it is for, and nothing else may be called so.
+  const odd: MoneyState = { ...dated, costs: dated.costs.map((c) => ({ ...c, payments: [...c.payments, { ...c.payments[0]!, id: `${cost.id}-s` }] })) };
+  assert.equal((await money(db, "finn", P1, dated, odd)).ok, false);
 });
 
 test("a stranger cannot write money, and another wedding's cost cannot be changed", async () => {
