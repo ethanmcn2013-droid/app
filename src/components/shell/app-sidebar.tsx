@@ -34,6 +34,7 @@ import { useFaviconBadge } from "./favicon-badge";
 import { LockupMark } from "@/components/system/connection-status";
 import { ThemeCycleButton, useShell } from "./app-shell";
 import { SidebarIcon, type SidebarIconName } from "./sidebar-icon";
+import { sayHub } from "./hub-pages";
 import { ProjectContextMenu } from "./project-context-menu";
 import { ProjectSwitcher } from "./project-switcher";
 import { RenameProjectDialog } from "./rename-project-dialog";
