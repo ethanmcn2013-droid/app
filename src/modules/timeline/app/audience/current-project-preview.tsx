@@ -1,3 +1,4 @@
+import { demoProjectPresentation } from "@/modules/timeline/lib/roadmap/demo-data";
 import { withProjectIdentity } from "@/modules/timeline/server/project-identity";
 import { master3Settings } from '../../server/master3-settings';
 import type { Metadata } from "next";
@@ -24,7 +25,8 @@ export default async function CurrentProjectPreview({ wedding, projectSlug }: { 
   if (!plan) notFound();
   const { workspace, projects, project } = plan;
   const nodes = (await getEffectiveNodesForWorkspace(workspace.slug)).filter(node => node.projectSlug === project.slug);
-  const presentationSettings=await master3Settings.project(workspace.slug,project.slug);
+  // Review stores nothing, so it reads what the plan's own page reads there.
+  const presentationSettings = isDemoMode() ? demoProjectPresentation(project.slug) : await master3Settings.project(workspace.slug, project.slug);
   // The Project's target date is the big day, on the Project's own plan only. Still a read: nothing is written here.
   const targetDate = !isDemoMode() && primaryPlanSlug(projects, workspace.suiteWorkspaceId) === project.slug
     ? await readProjectTargetDate(userId, workspace.suiteWorkspaceId!) : null;
@@ -37,7 +39,7 @@ export default async function CurrentProjectPreview({ wedding, projectSlug }: { 
       ...(targetDate ? { primaryDate: targetDate, bigDay: bigDaySettings(project.slug, workspace, presentationSettings?.presentation) } : {}),
     },
     presentationSettings,
-    settingsUpdatedAt:await master3Settings.projectUpdatedAt(workspace.slug,project.slug),
+    settingsUpdatedAt: isDemoMode() ? undefined : await master3Settings.projectUpdatedAt(workspace.slug, project.slug),
   });
   const backHref = linksTo(wedding, { userId, workspace, plans: projects, archived: false })(project.slug);
   return <CurrentProjectPreviewView timeline={timeline} noBigDay={namesNoBigDay(nodes, presentationSettings?.items ?? {}, targetDate ? { rowId: null, targetDate } : null)} backHref={backHref} />;

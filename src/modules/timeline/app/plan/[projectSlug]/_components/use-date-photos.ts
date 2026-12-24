@@ -338,6 +338,8 @@ export function useDatePhotos({ plan = NO_PHOTOS, workspaceSlug, planSlug, revie
       /** In order, cover first, the one arriving last. */
       photos,
       cover,
+      /** How many this date may hold. */
+      most: perDate,
       canAdd: plan.canAdd && photos.length < perDate && !doing,
       canReplace: plan.canAdd && saved.length > 0 && !doing,
       canRemove: plan.canRemove,

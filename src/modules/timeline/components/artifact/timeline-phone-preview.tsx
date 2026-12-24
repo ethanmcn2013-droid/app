@@ -4,14 +4,14 @@ import type { AudienceTimelineDto } from "@/modules/timeline/lib/audience-timeli
 import { Lockup } from "@/components/brand/lockup";
 import { M4Timeline } from "@/modules/timeline/components/m4/m4-timeline";
 import type { M4Options } from "@/modules/timeline/components/m4/m4-model";
-import type { M4Photo } from "@/modules/timeline/components/m4/m4-photo-model";
+import type { M4PhotosById } from "@/modules/timeline/components/m4/m4-photo-model";
 import { useMemo } from "react";
 import styles from "./timeline-phone-preview.module.css";
 
 export type TimelinePhonePreviewProps = Readonly<{
   timeline: AudienceTimelineDto;
   /** The pictures, by the ids the page uses. */
-  photos?: Readonly<Record<string, M4Photo>>;
+  photos?: M4PhotosById;
   className?: string;
   label?: string;
 }>;

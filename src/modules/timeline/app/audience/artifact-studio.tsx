@@ -5,7 +5,7 @@ import type { AudienceTimelineDto } from "@/modules/timeline/lib/audience-timeli
 import { TimelinePhonePreview } from "@/modules/timeline/components/artifact/timeline-phone-preview";
 import m4 from "@/modules/timeline/components/m4/m4.module.css";
 import cardStyles from "@/modules/timeline/components/m4/m4-date-card.module.css";
-import type { M4Photo } from "@/modules/timeline/components/m4/m4-photo-model";
+import type { M4PhotosById } from "@/modules/timeline/components/m4/m4-photo-model";
 import { effectivePublicationState, publicationStateLabel } from "@/modules/timeline/lib/format";
 import { PAGE_NOTES, pageAt, pageDay, type PageMoment, type PageNote } from "@/modules/timeline/lib/page-notes";
 import type { presentViewerCount } from "@/modules/timeline/lib/viewer-count";
@@ -42,7 +42,7 @@ export function TimelineArtifactStudio({
   publicationId: string;
   workspaceSlug: string;
   timeline: AudienceTimelineDto;
-  photos: Readonly<Record<string, M4Photo>>;
+  photos: M4PhotosById;
   /** The plan this page was made from. */
   planHref: string;
   /** The same plan, with Share open. */
