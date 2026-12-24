@@ -747,7 +747,7 @@ function build(rows: WeddingRows, c: RowContext): Raw {
   for (const q of [...rows.quotes].sort(byNr)) quotes.set(q.costId, [...(quotes.get(q.costId) ?? []), quoteOf(q)]);
   const typed: Record<string, Cost> = {};
   const held = heldBack(rows);
-  const aside = held.length ? total(held, (r) => r.amountCents) : number(Q?.aside);
+  const aside = total(held, (r) => r.amountCents);
   const costs = rows.costs.filter((r) => !held.includes(r)).sort(bySort).map((r) => {
     const its = pays.get(r.id) ?? [];
     const cost = evened(r, costOf(r, its.map((p) => payOf(p, own)), quotes.get(r.id) ?? []));
@@ -760,7 +760,7 @@ function build(rows: WeddingRows, c: RowContext): Raw {
   const about = number(Q?.about);
   const money: MoneyPart = {
     budget, guests: about === null ? {} : { about }, later: ids(Q?.later), people: [...(first ? [oursOf(first, left)] : virtual ? [virtual] : []), ...others], costs, m: 2,
-    ...((Q ? Q.usual === true : !rows.costs.length && !sources.length && budget === null) && { usual: true }), ...(aside && { aside }),
+    ...((Q ? Q.usual === true : !rows.costs.length && !sources.length && budget === null) && { usual: true }), ...(aside > 0 && { aside }),
     ...(Array.isArray(Q?.gone) && { gone: Q.gone as MoneyPart["gone"] }), ...(Object.keys(typed).length && { typed }),
   };
 

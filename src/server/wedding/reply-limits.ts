@@ -2,7 +2,9 @@ import "server-only";
 
 import { headers } from "next/headers";
 import { allow } from "@/lib/ratelimit";
-import type { ReplyLimiter } from "@/server/wedding/reply";
+
+/** A limiter answers whether one more attempt for this key is allowed. */
+export type ReplyLimiter = (bucket: "view" | "send", key: string) => Promise<boolean>;
 
 /**
  * The reply page's limits: generous for opening the page, tighter for sending.
@@ -19,6 +21,11 @@ export const replyLimiter: ReplyLimiter = async (bucket, key) => {
   const rule = LIMITS[bucket];
   return allow(`wedding-reply-${bucket}`, key, rule.limit, rule.window);
 };
+
+/** The page's own view limit, so the link can't be used to probe quickly. */
+export async function replyViewAllowed(limiter: ReplyLimiter, client: string): Promise<boolean> {
+  return limiter("view", `ip:${client}`);
+}
 
 export async function replyClient(): Promise<string> {
   const h = await headers();

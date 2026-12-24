@@ -1,5 +1,5 @@
 import type { Couple } from "@/lib/wedding/couple";
-import { DIETARY_MAX, MEAL_VALUES, RSVP_VALUES, type Meal, type Rsvp } from "@/lib/wedding/guests";
+import { DIETARY_MAX, type Meal, type Rsvp } from "@/lib/wedding/guests";
 
 /**
  * Wedding tools: the guest reply page (19 Dec 2026).
@@ -63,39 +63,6 @@ export type ReplyResult =
   | Readonly<{ ok: false; reason: "not-found" | "invalid" | "limit" | "unavailable" | "preview"; message: string }>;
 
 export const REPLY_NOTE_MAX = 500;
-export const REPLY_GONE = "This link isn’t working. Ask the couple for a new one.";
-export const REPLY_CHANGED = "A newer reply came in after you opened this page. Its answers are here now. Check them, then send again.";
-export const REPLY_LIMIT = "Too many tries in a short time. Wait a few minutes and try again.";
-
-/** Shape check only; ownership is proved on the server against the household. */
-export function isReplyAnswer(value: unknown): value is ReplyAnswer {
-  if (!value || typeof value !== "object") return false;
-  const v = value as Record<string, unknown>;
-  if (typeof v.guestId !== "string" || v.guestId.length > 80) return false;
-  if (v.rsvp !== "attending" && v.rsvp !== "not_attending") return false;
-  if (v.meal !== undefined && !(MEAL_VALUES as readonly unknown[]).includes(v.meal)) return false;
-  if (v.dietary !== undefined && v.dietary !== null && typeof v.dietary !== "string") return false;
-  if (v.name !== undefined && v.name !== null && typeof v.name !== "string") return false;
-  if (v.seen !== undefined) {
-    if (!v.seen || typeof v.seen !== "object") return false;
-    const seen = v.seen as Record<string, unknown>;
-    if (!(RSVP_VALUES as readonly unknown[]).includes(seen.rsvp) || !(MEAL_VALUES as readonly unknown[]).includes(seen.meal)) return false;
-    if (seen.dietary !== null && typeof seen.dietary !== "string") return false;
-  }
-  return true;
-}
-
-/**
- * What to do with one sent answer. An untouched answer is left alone, so an
- * older page can't put its blanks over a newer reply. A touched one is saved,
- * unless someone else has changed the same answer since: then it's a clash.
- * With no `seen`, a blank never erases a saved value.
- */
-export function settleAnswer<T>(sent: T, seen: T | undefined, saved: T, blank: T): "keep" | "save" | "clash" {
-  if (sent === saved || sent === seen) return "keep";
-  if (seen === undefined) return sent === blank ? "keep" : "save";
-  return seen === saved ? "save" : "clash";
-}
 
 /** What a guest has on screen for one person. */
 export type ReplyDraft = Readonly<{ rsvp: Rsvp; meal: Meal; dietary: string; name: string }>;
