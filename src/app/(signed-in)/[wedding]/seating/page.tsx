@@ -7,6 +7,8 @@ import { validTimeZone } from "@/server/projects/project-console-facts";
 import { dayOrdinalIn, ordinalToIsoDate } from "@/lib/projects/project-console";
 import { loadGuestList, loadWeddingProject } from "@/server/wedding/guests";
 import { readSeatingStateWith } from "@/server/wedding/seating";
+import { readCoupleVenue } from "@/server/venue-console/couple";
+import { consoleOpen } from "@/server/venue-console/session";
 import { loadWeddingView } from "@/server/wedding/view";
 import { ActiveProjectRouteSync } from "@/components/app/active-project-route-sync";
 import { ProjectUnavailable } from "@/components/app/project/project-unavailable";
@@ -38,11 +40,13 @@ export default async function WeddingSeatingSuitePage(props: WeddingPageProps) {
     </>;
   }
   const sample = isDemoMode();
-  const [read, view, saved, today] = await Promise.all([
+  const [read, view, saved, today, venue] = await Promise.all([
     loadGuestList(open.workspaceId),
     sample ? null : loadWeddingView(open.workspaceId),
     sample ? null : readSeatingStateWith(db, open.workspaceId),
     sample ? REVIEW_SUITE_FIXTURE.reviewToday : readerToday(),
+    // A venue that can't be read never keeps the couple from their own plan.
+    sample || !consoleOpen() ? null : readCoupleVenue(db, open.workspaceId).catch(() => null),
   ]);
   if (!sample && read.households.length === 0) {
     return <>
@@ -50,7 +54,7 @@ export default async function WeddingSeatingSuitePage(props: WeddingPageProps) {
       <SeatingNeedsGuests guestsHref={weddingUrl(open.project, WEDDING_GUESTS_APP_PATH)} />
     </>;
   }
-  const suite = <SeatingSuite projectName={open.name} weddingDate={wedding.date} today={today} households={read.households} saved={saved} />;
+  const suite = <SeatingSuite projectName={open.name} weddingDate={wedding.date} today={today} households={read.households} saved={saved} venue={venue} />;
   return <>
     <ActiveProjectRouteSync project={open.project} />
     {view ? <WeddingProvider projectId={open.workspaceId} {...view}>{suite}</WeddingProvider> : suite}

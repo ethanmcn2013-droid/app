@@ -38,6 +38,10 @@ import {
   weddingTables,
   weddingSeats,
   weddingSeatRules,
+  organisationMembers,
+  organisationPlanLinks,
+  organisationPlans,
+  organisations,
 } from "./db/schema";
 import * as schema from "./db/schema";
 import type {
@@ -292,6 +296,17 @@ export async function exportAccountData(database: ExportDb, clerkId: string) {
       ] as const).map(async ([key, table]) => [key, await database.select().from(table).where(inArray(table.workspaceId, slugs))] as const)))
     : {};
 
+  // What a venue holds because of this person: what their weddings sent it, and
+  // their own place on a venue's team. The venue's notes about them are its record.
+  const venueShares = slugs.length ? await database.select({
+    projectId: organisationPlanLinks.workspaceId, venue: organisations.name, startedOn: organisationPlans.startedOn, room: organisationPlans.layoutId, roomVersion: organisationPlans.layoutVersion,
+    roomChosenOn: organisationPlans.layoutOn, finalNumber: organisationPlans.sentCount, finalNumberSentOn: organisationPlans.sentOn,
+  }).from(organisationPlanLinks).innerJoin(organisationPlans, eq(organisationPlans.id, organisationPlanLinks.planId)).innerJoin(organisations, eq(organisations.id, organisationPlans.organisationId))
+    .where(inArray(organisationPlanLinks.workspaceId, slugs)) : [];
+  // isolation-ok: the subject's own membership, by their user id.
+  const venueTeams = await database.select({ venue: organisations.name, role: organisationMembers.role, joinedAt: organisationMembers.createdAt, lastSeenOn: organisationMembers.lastSeenOn }).from(organisationMembers)
+    .innerJoin(organisations, eq(organisations.id, organisationMembers.organisationId)).where(eq(organisationMembers.userId, userId));
+
   const myProviderConnections = await database
     .select(providerConnectionMeta)
     .from(providerConnections)
@@ -483,6 +498,8 @@ export async function exportAccountData(database: ExportDb, clerkId: string) {
       weddingHouseholds: ownedWeddingHouseholds,
       weddingGuests: ownedWeddingGuests,
       ...ownedWeddingTools,
+      venueShares,
+      venueTeams,
       googleDriveActivity: ownedGoogleDriveActivityRows.map((activity) =>
         describeGoogleDriveActivity(activity),
       ),

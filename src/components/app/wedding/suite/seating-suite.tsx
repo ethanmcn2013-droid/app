@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { ShellIcon } from "@/components/shell/shell-icons";
 import type { Household } from "@/lib/wedding/guests";
 import { SEATING_SAMPLE, dinnerCount, type DinnerCount, type SeatTable } from "@/lib/wedding/suite-demo";
@@ -17,6 +17,8 @@ import {
 } from "./seating-model";
 import { ListView, Rail, TablePanel, focusSoon, householdButton, panelCloseButton, panelHeading, panelRow, railToggle, tableButton, type Ask, type SeatingApi } from "./seating-parts";
 import { Room } from "./seating-room";
+import { VenueRoom } from "./seating-venue";
+import type { CoupleVenue } from "@/server/venue-console/couple";
 import { ShareDialog, type Copy } from "./seating-share";
 import { SuiteDialog, SuiteHead, SuitePage, SuiteTabs, TabPanel, clearConfirmation, showProblem, useUndo } from "./suite-ui";
 import ui from "./suite.module.css";
@@ -29,7 +31,7 @@ import s from "./seating.module.css";
  * A sample: the plan lives in this component and nothing is stored.
  */
 
-export type SeatingSuiteProps = Readonly<{ projectName: string; weddingDate: string | null; today: string; households: readonly Household[]; saved?: SeatingState | null }>;
+export type SeatingSuiteProps = Readonly<{ projectName: string; weddingDate: string | null; today: string; households: readonly Household[]; saved?: SeatingState | null; venue?: CoupleVenue | null }>;
 
 /** A saved plan, with anyone who has since left the list (or isn't coming to dinner) let go. */
 function hydrate(saved: SavedPlan, people: Map<string, Person>): Plan {
@@ -92,7 +94,7 @@ function useFootLine(active: boolean, slot: RefObject<HTMLDivElement | null>) {
   }, [active, slot]);
 }
 
-export function SeatingSuite({ projectName, weddingDate, today, households, saved = null }: SeatingSuiteProps) {
+export function SeatingSuite({ projectName, weddingDate, today, households, saved = null, venue = null }: SeatingSuiteProps) {
   const { sample, projectId, PARTNERS, PARTNER_IDS, SAMPLE_VIEWER: viewer } = useWedding();
   const couple = useMemo(() => (sample ? SEATING_SAMPLE.couple : PARTNER_IDS.map((id) => ({ id: coupleSeatId(id), firstName: PARTNERS[id]?.name ?? "You" }))), [sample, PARTNERS, PARTNER_IDS]);
   const people = useMemo(() => buildPeople(households, couple), [households, couple]);
@@ -473,11 +475,21 @@ export function SeatingSuite({ projectName, weddingDate, today, households, save
     setLastAt({});
   };
 
+  /** A room their venue set out, laid over the plan like any other change: it saves at once. */
+  const layRoom = (next: Pick<SavedPlan, "tables" | "at">) => {
+    if (stage === "first") { leaveFirstVisit({ tables: next.tables, at: { ...next.at } }); return; }
+    setPlan({ tables: next.tables, at: { ...next.at } });
+    setSelected(null);
+    setAsk(null);
+    setLastAt({});
+  };
+
   // The first visit is one question in a centred column, the same as Guests: no header above it.
   if (stage === "first") {
     return (
       <SuitePage>
-        <FirstVisit dinner={dinner} projectName={projectName} coupleIds={couple.map((c) => c.id)} onSetUp={leaveFirstVisit} onLeave={sample ? () => leaveFirstVisit(null) : null} />
+        <FirstVisit dinner={dinner} projectName={projectName} coupleIds={couple.map((c) => c.id)} onSetUp={leaveFirstVisit} onLeave={sample ? () => leaveFirstVisit(null) : null}
+          offer={venue && projectId ? <VenueRoom venue={venue} projectId={projectId} plan={plan} dinner={dinner.coming + couple.length} sayAs="offer" onPlan={layRoom} /> : null} />
       </SuitePage>
     );
   }
@@ -567,6 +579,7 @@ export function SeatingSuite({ projectName, weddingDate, today, households, save
           actions={<button ref={shareButton} type="button" className={`${ui.btnPrimary} ${s.shareBtn}`} data-share-open data-ready={finished} onClick={(event) => openShare(null, event.currentTarget)}>Finish and share</button>}
         />
       </div>
+      {venue && projectId ? <VenueRoom venue={venue} projectId={projectId} plan={plan} dinner={dinner.coming + couple.length} onPlan={layRoom} /> : null}
       {finished ? <PlanCard projectName={projectName} weddingDate={weddingDate} onPrint={(from) => openShare("sign", from)} /> : null}
       {narrow ? (
         // Building the room is a laptop job, so a phone gets the list alone: no tab bar for a single view.
@@ -757,7 +770,7 @@ function Sketch({ plan, caption }: { plan: Plan; caption: string }) {
   );
 }
 
-function FirstVisit({ dinner, projectName, coupleIds, onSetUp, onLeave }: { dinner: DinnerCount; projectName: string; coupleIds: readonly string[]; onSetUp: (plan: Plan) => void; onLeave: (() => void) | null }) {
+function FirstVisit({ dinner, projectName, coupleIds, onSetUp, onLeave, offer }: { offer: ReactNode; dinner: DinnerCount; projectName: string; coupleIds: readonly string[]; onSetUp: (plan: Plan) => void; onLeave: (() => void) | null }) {
   const [each, setEach] = useState(8);
   const [chosenCount, setChosenCount] = useState<number | null>(null);
   const [shape, setShape] = useState<SeatTable["shape"]>("round");
@@ -779,6 +792,7 @@ function FirstVisit({ dinner, projectName, coupleIds, onSetUp, onLeave }: { dinn
       <p className={ui.firstEyebrow}>For {couple[0]} and {couple[1]}’s wedding</p>
       <h1 className={ui.firstTitle}>How many tables, and how many at each?</h1>
       <p className={ui.firstBody}>Most venues use round tables of 8 to 10. Ask yours, or leave this as it is: you can change it later.</p>
+      {offer}
       <div className={s.firstFields}>
         <div className={s.firstSteppers}>
           <Stepper label="Tables" value={count} min={1} max={20} onChange={setChosenCount} />
