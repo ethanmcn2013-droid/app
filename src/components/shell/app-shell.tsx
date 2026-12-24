@@ -48,7 +48,7 @@ import {
 } from "@/lib/theme-mode";
 import { updateUserPreferencesAction } from "@/server/actions/preferences";
 import { useWeddingUrl } from "@/components/app/use-wedding-url";
-import { useShownPathname, useToolsHere } from "@/components/app/wedding/tools/shown-page";
+import { useGroundMenu, useShownPathname, useToolsHere } from "@/components/app/wedding/tools/shown-page";
 import { OPEN_FROM } from "@wedding-tools/host/widths.mjs";
 import { ShellIcon } from "./shell-icons";
 import { crumbsForPath } from "./shell-nav";
@@ -160,6 +160,9 @@ export function AppShell({
     setDrawerPath(pathname);
     setMobileOpen(false);
   }
+
+  // The three have a line of their own on a phone, with the drawer's button in it.
+  useGroundMenu(useCallback(() => setMobileOpen(true), []));
 
   useEffect(() => {
     if (!mobileOpen) return;

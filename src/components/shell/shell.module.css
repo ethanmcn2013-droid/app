@@ -435,10 +435,11 @@
     z-index: 80;
     width: min(300px, 86vw);
     transform: translateX(-102%);
-    transition: transform 220ms var(--v3-ease);
-    box-shadow: var(--v3-shadow-pop);
+    transition: transform 220ms var(--v3-ease), box-shadow 0s 220ms;
+    /* Closed it is just beside the page, and a shadow would lie on that. */
+    box-shadow: none;
   }
-  .shell[data-mobile-open] .sidebar { transform: none; }
+  .shell[data-mobile-open] .sidebar { transform: none; box-shadow: var(--v3-shadow-pop); transition-delay: 0s; }
   .shell[data-collapsed] .sidebar { width: min(300px, 86vw); }
   .scrim {
     display: block;

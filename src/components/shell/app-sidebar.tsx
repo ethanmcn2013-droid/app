@@ -18,9 +18,12 @@ import { isDemoMode } from "@/lib/access-mode";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { SidebarIntentLink } from "./sidebar-intent-link";
 import { useActiveProject } from "@/components/app/active-project-provider";
-import { useWeddingUrl } from "@/components/app/use-wedding-url";
+import { useOpenWedding, useWeddingUrl } from "@/components/app/use-wedding-url";
 import { useShownPathname } from "@/components/app/wedding/tools/shown-page";
 import { useToolKey } from "@/components/app/wedding/tools/tool-key";
+import { fetchTool, useToolsAhead } from "@/components/app/wedding/tools/tools-ahead";
+import { toolIn } from "@/components/app/wedding/tools/tools-address";
+import { TOOLS_ON } from "@/components/app/wedding/tools/which";
 import { useToast } from "@/components/primitives/toast";
 import { loadSidebarProjectsAction, loadSidebarWeddingAction, type SidebarWedding } from "@/server/actions/sidebar-projects";
 import { switchDestinationFor, type ChooserRow } from "@/lib/projects/project-chooser";
@@ -47,6 +50,7 @@ import {
   sectionIsOpen,
   sectionStoreKey,
   SIDEBAR_GROUPS,
+  WEDDING_DESTINATIONS,
   weddingHubRows,
   type ShellDestination,
 } from "./shell-nav";
@@ -207,6 +211,7 @@ export function AppSidebar({
   const toolKey = useToolKey();
   const activeProject = useActiveProject();
   const to = useWeddingUrl();
+  const segment = useOpenWedding();
   const { toast } = useToast();
   const { collapsed, toggleCollapsed, setMobileOpen } = useShell();
   const { rows, marks, weddingIds, failed, colors } = useProjectRows(Boolean(activeProject));
@@ -275,8 +280,9 @@ export function AppSidebar({
   const shownId = opening?.projectId ?? currentProjectId;
   // A page that opens no project never says one. Once the list has answered
   // there is nothing left to wait for, so the button names the list instead.
+  // Where the address has a project the page is about to say its name.
   const toName = openProject?.unnamed && openProject.capabilities.manageProject ? openProject : null;
-  const switcherLabel = opening?.label ?? (toName ? NAME_YOUR_WEDDING : openProject?.name) ?? (rows || failed ? "Projects" : null);
+  const switcherLabel = opening?.label ?? (toName ? NAME_YOUR_WEDDING : openProject?.name) ?? ((rows || failed) && !segment ? "Projects" : null);
 
   const [naming, setNaming] = useState(false);
   const closeNaming = useCallback(() => setNaming(false), []);
@@ -291,11 +297,14 @@ export function AppSidebar({
     const sidebarIcon = SIDEBAR_ICON[destination.icon];
     const current = activeId === destination.id;
     const key = toolKey(destination.id);
+    const tool = TOOLS_ON && WEDDING_DESTINATIONS.includes(destination);
     return (
       <SidebarIntentLink
         key={destination.id}
         href={href}
         here={Boolean(key)}
+        whole={tool}
+        onPointerEnter={tool ? () => void fetchTool(destination.id) : undefined}
         className={styles.item}
         aria-current={current ? "page" : undefined}
         aria-keyshortcuts={key?.shortcut}
@@ -382,10 +391,14 @@ export function AppSidebar({
 
   // The wedding the hub's tools open: the open Project when it is one,
   // otherwise the first wedding in the list. With no list, the server says
-  // whether the one in the address is a wedding.
+  // whether the one in the address is a wedding. Only a wedding has Guests,
+  // Money and Seating, so on one of these the address says it before anybody
+  // else can, and the rows are there from the first picture on.
   const routeWedding = useRouteWedding(splitWeddingPath(pathname).wedding, isDemoMode() || Boolean(activeProject));
   const listedWedding = openProject && weddingIds.has(openProject.id) ? openProject : rows?.find((row) => weddingIds.has(row.id));
-  const hubWedding = listedWedding ?? routeWedding;
+  const addressed = toolIn({ pathname }) && (!openProject || !rows) ? segment : null;
+  const hubWedding = addressed ?? listedWedding ?? routeWedding;
+  useToolsAhead(Boolean(hubWedding && segment) && !toolIn({ pathname }));
 
   return (
     <aside className={styles.sidebar} aria-label="Signal Studio">

@@ -68,6 +68,25 @@ export function useToolsHere(): boolean {
   return there || fits !== false && toolIn({ pathname }) !== null;
 }
 
+/** Where a press on the ground's menu button waits when it comes before the shell can hear it (tools-wait.tsx). Null once it can. */
+export const GROUND_MENU = "__toolsMenu";
+
+/**
+ * On a phone the tools' ground has the button for the app's menu. The ground is
+ * in the first answer of the server, and React doesn't take over what is only
+ * waiting there. So the shell hears that button itself, from the document.
+ */
+export function useGroundMenu(open: () => void) {
+  useEffect(() => {
+    const early = window as unknown as Record<typeof GROUND_MENU, 1 | null | undefined>;
+    if (early[GROUND_MENU]) open();
+    early[GROUND_MENU] = null;
+    const press = (event: MouseEvent) => { if (event.target instanceof Element && event.target.closest("[data-tools-menu]")) open(); };
+    document.addEventListener("click", press);
+    return () => document.removeEventListener("click", press);
+  }, [open]);
+}
+
 /**
  * Alt and 1, 2 or 3 lead to Guests, Money and Seating while the tools are up.
  * "shown": somebody gets about with the keyboard, so the rows say so too.
