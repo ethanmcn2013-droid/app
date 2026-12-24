@@ -20,7 +20,7 @@ let madeFrom = [], made = null; const ringParts = (S) => {
 };
 const many = (l) => l.reduce((n, x) => n + x.ps.length, 0), allAsked = (at) => AROUND.reduce((n, k) => n + many(at[k]), 0), idsOf = (x) => x.ps.map((p) => p.id);
 /* not before somebody has been invited, not while the first invitations go out, and not when a phone has to read a code in a low window */
-const ringOn = (S) => { const at = ringParts(S), yes = at.yes.length > 1, no = at.no.length > 0; return (yes || no || at.waiting.length > 0) && !(UI.run && !yes && !no) && !(UI.code && innerHeight < 860 && !isPhone()); };
+const ringOn = (S) => { const at = ringParts(S), yes = at.yes.length > 1, no = at.no.length > 0; return (yes || no || at.waiting.length > 0) && !(UI.run && !yes && !no) && !(UI.code && innerHeight - 40 < 860 && !isPhone()); };
 const ringEl = (S) => {
   if (!ringOn(S)) return ""; const at = ringParts(S), n = hundredths(AROUND.map((k) => many(at[k]))), of = (k) => n[AROUND.indexOf(k)], pct = (k) => `<span class="rn"><b data-swap="r-${k}" data-n="pct${cap(k)}">${of(k)}</b><i>%</i></span>`;
   /* the ring in one sentence, with everybody it counts: the number for dinner has no evening guests in it. There is always room for two lines, so nothing beside it ever moves */
