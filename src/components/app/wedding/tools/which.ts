@@ -15,9 +15,9 @@ import type { ThemeChoice } from "@/lib/theme-mode";
 export const TOOLS_ON = process.env.NEXT_PUBLIC_WEDDING_TOOLS !== "off";
 
 /** The tools have their light look. Until then a light page keeps the old screens. */
-export const LIGHT_LOOK_READY = false;
+export const LIGHT_LOOK_READY = true;
 /** The tools have their look for phones. Until then a window in which the sidebar is a drawer keeps the old screens. */
-export const PHONE_LOOK_READY = false;
+export const PHONE_LOOK_READY = true;
 /** Nobody can need the old screens. */
 export const NEVER_OLD = LIGHT_LOOK_READY && PHONE_LOOK_READY;
 
