@@ -7,11 +7,12 @@ const still = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
 let ready = false; const font = typeof document === "undefined" ? Promise.resolve() : Promise.all([document.fonts.load('500 20px "Seal"', "G"), document.fonts.load('600 20px "Seal"', "G")]).then(() => { ready = true; }, () => { ready = true; });
 /** Below 100px the border and words go, and the device is cut larger and paler, as an engraver would for a small ring. */
 function artOf(s: SealSpec, size: number): Art {
+  const hand = ([...(s.mark.id + (s.mark.text ?? "") + s.mark.name)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7) / 997) * 6.28; if (s.blank) return { layers: [], hand };
   const small = size < 56, mid = !small && size < 130;
   const m = s.mark, fit = m.fit; const n = m.text ? [...m.text].length : 0;
-  const k = small ? 1.24 : s.border === "name" ? 0.8 : s.border === "laurel" ? 0.76 : mid ? 1.08 : 1;
-  return { layers: m.text ? [] : layersOf(m), centre: fit ? [fit.x, fit.y] : undefined, scale: sizeOf(m) * k * (fit?.k ?? 1), text: m.text ? { s: m.text, size: [72, 72, 46, 32][n]! * (small ? 1.24 : k * (n === 1 ? 0.92 : 1)) } : undefined,
-    ring: !small && s.border === "line" ? 46.5 : undefined, ringWidth: mid ? 1.1 : 0.55, frame: small ? undefined : s.border === "pearls" ? [{ d: pearls(46.5, mid ? 44 : 72, mid ? 0.95 : 0.62) }] : s.border === "laurel" ? [laurel(41)] : undefined, words: !small && s.border === "name" ? { top: s.name, foot: s.line } : undefined };
+  const k = small ? 1.24 : s.border === "name" && size >= 112 ? 0.8 : s.border === "laurel" ? 0.86 : mid ? 1.08 : 1;
+  return { hand, layers: m.text ? [] : layersOf(m), centre: fit ? [fit.x, fit.y] : undefined, scale: sizeOf(m) * k * (fit?.k ?? 1), text: m.text ? { s: m.text, size: [72, 72, 46, 32][n]! * (small ? 1.24 : k * (n === 1 ? 0.92 : 1)) } : undefined,
+    ring: !small && s.border === "line" ? 46.5 : undefined, ringWidth: mid ? 1.1 : 0.55, frame: small ? undefined : s.border === "pearls" ? [{ d: pearls(46.5, mid ? 44 : 72, mid ? 0.95 : 0.62) }] : s.border === "laurel" ? [laurel(41)] : undefined, words: size >= 112 && s.border === "name" ? { top: s.name, foot: s.line } : undefined };
 }
 const kept = new Map<string, Pressed>();
 function pressed(spec: SealSpec, size: number, n: number, ink: number): Pressed {
@@ -78,7 +79,7 @@ export function Envelope({ names, date, from, spec, open, stamp, width = 520 }: 
       <div className="env-card" aria-hidden={!open} data-blank={names === "Their names" || undefined}><strong style={names.length > 18 ? { fontSize: `${Math.max(3, 96 / names.length)}cqw` } : undefined}>{names}</strong>{date ? <span>{date}</span> : null}</div>
       <svg className="env-pocket" viewBox="0 0 520 344" aria-hidden="true"><path d="M0 0L236 178Q260 195 284 178L520 0V334A10 10 0 0 1 510 344H10A10 10 0 0 1 0 334Z" fill="#fff" /><path d="M3 340L222 168M517 340L298 168" stroke="#111" strokeOpacity=".09" /><path d="M0 0L236 178Q260 195 284 178L520 0" fill="none" stroke="#111" strokeOpacity=".12" /></svg>
       <div className="env-flap" aria-hidden="true"><svg viewBox="0 0 520 200"><path d="M0 0H520L284 182Q260 199 236 182Z" fill="#fff" /><path d="M0 0L236 182Q260 199 284 182L520 0" fill="none" stroke="#111" strokeOpacity=".22" /></svg><svg viewBox="0 0 520 200"><path d="M0 0H520L284 182Q260 199 236 182Z" fill="#fff" /><path d="M20 0H500L281 169Q260 185 239 169Z" fill="#4f46e5" /></svg></div>
-      {open ? null : <div className="env-seal" key={stamp} style={{ width: `${(seal / width) * 100}%` }}><Seal spec={spec} size={seal} carry="seal" pass={stamp} style={{ width: "100%", height: "auto" }} /></div>}
+      {open ? null : <div className="env-seal" key={stamp} style={{ width: `${(seal / width) * 100}%` }}><Seal spec={{ ...spec, blank: true }} size={seal} className="env-wax" style={{ width: "100%", height: "auto" }} /><Seal spec={spec} size={seal} className="env-relief" carry="seal" pass={stamp} style={{ width: "100%", height: "auto" }} /></div>}
       <div className="env-foot"><strong style={fit}>{names}</strong><span>{from}</span></div>
     </div>
   );

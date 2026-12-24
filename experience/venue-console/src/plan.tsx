@@ -32,7 +32,7 @@ const fit = (want: number, room: number, chars: number, px: number) => { const s
 
 function ItemShape({ item, selected, px, ...rest }: { item: Item; px: number; selected?: boolean; onPointerDown?: (e: PointerEvent) => void }) {
   const w = item.w * U, h = item.h * U; const word = ITEM_LABEL[item.kind], type = fit(Math.min(17, (w / word.length) * 1.35), w - 8, word.length, px); const lines: string[] = [];
-  if (item.kind === "dance") { for (let i = 1; i < item.w; i++) lines.push(`M${-w / 2 + i * U} ${-h / 2}V${h / 2}`); for (let i = 1; i < item.h; i++) lines.push(`M${-w / 2} ${-h / 2 + i * U}H${w / 2}`); }
+  if (item.kind === "dance") { const a = Math.max(1, Math.round(item.w)), b = Math.max(1, Math.round(item.h)); for (let i = 1; i < a; i++) lines.push(`M${-w / 2 + (i * w) / a} ${-h / 2}V${h / 2}`); for (let i = 1; i < b; i++) lines.push(`M${-w / 2} ${-h / 2 + (i * h) / b}H${w / 2}`); }
   return (
     <g className="item" data-kind={item.kind} data-selected={selected} style={{ transform: `translate(${item.x * U}px, ${item.y * U}px)` }} {...rest}>
       <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={item.kind === "cake" ? w / 2 : 5} />
@@ -46,9 +46,9 @@ const TableShape = memo(function TableShape({ table, n, selected, warn, thumb, s
   const s = size(table), w = s.w * U, h = s.h * U; const upright = ((table.rot % 180) + 180) % 180; const turn = upright > 90 ? 180 : 0; const label = table.shape === "top" ? table.name ?? "Top table" : table.name ? (table.name.length > 10 ? `${table.name.slice(0, 9)}…` : table.name) : String(n); const across = table.shape === "long" && !table.name ? h : w; const type = thumb ? 0 : fit(table.shape === "top" ? 16 : table.name ? 13 : 21, across - 6, label.length, px);
   return (
     <g className="table" data-selected={selected} data-warn={warn} style={{ transform: `translate(${table.x * U}px, ${table.y * U}px)`, "--i": Math.min(20, i ?? 0) } as CSSProperties} onPointerDown={onPointerDown ? (e) => onPointerDown(e, table.id) : undefined}>
-      <g className="set"><g transform={`rotate(${table.rot})`}>
-        {chairs(table).map((c, i) => <circle key={i} data-empty={(sat !== undefined && i >= sat) || undefined} cx={c.x * U} cy={c.y * U} r={thumb ? 8 : 7.4} className="chair" />)}
-        <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={table.shape === "round" ? w / 2 : 6} className="cloth" />
+      <g className="set"><g className="spin" style={{ transform: `rotate(${table.rot}deg)` }}>
+        {chairs(table).map((c, i) => <circle key={i} data-empty={(sat !== undefined && i >= sat) || undefined} r={thumb ? 8 : 7.4} className="chair" style={{ cx: `${c.x * U}px`, cy: `${c.y * U}px` } as CSSProperties} />)}
+        <rect className="cloth" style={{ x: `${-w / 2}px`, y: `${-h / 2}px`, width: `${w}px`, height: `${h}px`, rx: `${table.shape === "round" ? w / 2 : 6}px` } as CSSProperties} />
       </g></g>
       {type ? (
         <g transform={table.shape === "round" || upright === 90 ? undefined : `rotate(${table.rot + turn})`} className="table-label"><text className={table.shape === "top" ? "top" : table.name ? "named" : undefined} textAnchor="middle" dominantBaseline="central" fontSize={type}>{label}</text></g>

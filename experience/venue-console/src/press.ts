@@ -4,7 +4,7 @@ import { type Layer } from "./engrave";
  * the upper left, so depth comes from light and never from a second colour.
  * One wax, one indigo, for every venue.
  */
-export type Art = { layers: Layer[]; frame?: Layer[]; ring?: number; ringWidth?: number; text?: { s: string; size: number; dy?: number }; words?: { top: string; foot?: string }; scale?: number; centre?: [number, number] };
+export type Art = { layers: Layer[]; frame?: Layer[]; ring?: number; ringWidth?: number; text?: { s: string; size: number; dy?: number }; words?: { top: string; foot?: string }; scale?: number; hand?: number; centre?: [number, number] };
 export const FACE = '"Seal", "Cormorant", Georgia, serif';
 const flip = () => new DOMMatrix([-1, 0, 0, 1, 100, 0]);
 
@@ -16,14 +16,14 @@ export function paint(x: CanvasRenderingContext2D, art: Art, n: number, fill = "
   const k = art.scale ?? 1; x.translate(50, 50); x.scale(k, k); const [cx, cy] = art.centre ?? [50, 50]; x.translate(-cx, -cy); put(art.layers); x.restore(); x.save(); x.scale(n / 100, n / 100); x.fillStyle = fill;
   if (art.text) { x.font = `500 ${art.text.size}px ${FACE}`; x.textAlign = "center"; x.textBaseline = "alphabetic"; const m = x.measureText(art.text.s); x.fillText(art.text.s, 50 + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, 50 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2 + (art.text.dy ?? 0)); }
   x.restore();
-  if (art.words) { x.save(); x.scale(n / 100, n / 100); x.fillStyle = fill; x.textAlign = "center"; x.textBaseline = "alphabetic"; arc(x, art.words.top, 41.2, true); if (art.words.foot) arc(x, art.words.foot, 41.2, false); x.restore(); }
+  if (art.words) { x.save(); x.scale(n / 100, n / 100); x.fillStyle = x.strokeStyle = fill; x.textAlign = "center"; x.textBaseline = "alphabetic"; arc(x, art.words.top, 41.2, true); if (art.words.foot) arc(x, art.words.foot, 41.2, false); x.restore(); }
 }
 /** Letters set round the edge one at a time, spaced by their own widths. */
 function arc(x: CanvasRenderingContext2D, words: string, r: number, over: boolean) {
-  const s = words.toLocaleUpperCase("en"); const most = over ? 3.5 : 2.1; let size = over ? 7.6 : 5.6, gap = size * 0.2; const wide = () => { x.font = `600 ${size}px ${FACE}`; return [...s].reduce((w, c) => w + x.measureText(c).width + gap, -gap); };
+  const s = words.toLocaleUpperCase("en"); const most = over ? 3.5 : 2.1; let size = over ? 8 : 6.7, gap = size * 0.2; const wide = () => { x.font = `600 ${size}px ${FACE}`; return [...s].reduce((w, c) => w + x.measureText(c).width + gap, -gap); };
   while (wide() / r > most && size > 3) { size *= 0.95; gap = size * 0.2; }
   const base = over ? r - size * 0.32 : r + size * 0.32; let a = -wide() / 2 / r;
-  for (const c of s) { const w = x.measureText(c).width; a += w / 2 / r; x.save(); x.translate(50, 50); x.rotate(over ? a : -a); x.fillText(c, 0, over ? -base : base); x.restore(); a += (w / 2 + gap) / r; }
+  for (const c of s) { const w = x.measureText(c).width; a += w / 2 / r; x.save(); x.translate(50, 50); x.rotate(over ? a : -a); x.lineJoin = "round"; x.lineWidth = size * 0.05; x.strokeText(c, 0, over ? -base : base); x.fillText(c, 0, over ? -base : base); x.restore(); a += (w / 2 + gap) / r; }
 }
 /** Box passes along and down: near enough a Gaussian, and the same in every browser. */
 function soften(a: Float32Array, n: number, r: number): Float32Array {
@@ -45,14 +45,18 @@ export function press(art: Art, n: number, ink = 0): Pressed {
   const c = document.createElement("canvas"); c.width = c.height = n; const x = c.getContext("2d", { willReadFrequently: true })!; const inner = 0.80; x.translate((n * (1 - inner)) / 2, (n * (1 - inner)) / 2); paint(x, art, n * inner);
   const px = x.getImageData(0, 0, n, n).data; const mask = new Float32Array(n * n); for (let i = 0; i < mask.length; i++) mask[i] = px[i * 4 + 3]! / 255;
   const u = n / 440; const b1 = soften(mask, n, 0.9 * u), b2 = soften(mask, n, 2.6 * u);
+  const H = art.hand ?? 0;
   const h = new Float32Array(n * n), alpha = new Float32Array(n * n);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const dx = (i + 0.5) / n - 0.5, dy = (j + 0.5) / n - 0.5, r = Math.hypot(dx, dy) * 2, a = Math.atan2(dy, dx);
-    // The wax is poured by hand: its edge wanders by about one part in a hundred.
-    const edge = 0.955 + 0.0085 * Math.sin(a * 2 + 0.7) + 0.006 * Math.sin(a * 3 + 2.1) + 0.0035 * Math.sin(a * 5 + 4.2);
+    // The wax is poured by hand: its edge wanders, one side pools a little further, and no two pours are the same.
+    const pool = Math.max(0, Math.cos(a - 0.9 - H * 1.7)) ** 4;
+    const edge = 0.94 + 0.010 * Math.sin(a * 2 + 0.7 + H) + 0.007 * Math.sin(a * 3 + 2.1 + H * 2.3) + 0.004 * Math.sin(a * 5 + 4.2 + H * 1.3) + 0.022 * pool;
+    const inn = 0.79 + 0.007 * Math.sin(a * 2 + 1.9 + H * 1.1) + 0.004 * Math.sin(a * 3 + H), crest = (inn + edge) / 2 + 0.008 - 0.012 * pool;
     const q = j * n + i; alpha[q] = clamp((edge - r) * n * 0.5 + 0.5);
-    const lip = smooth(0.795, 0.875, r) * Math.sqrt(clamp(1 - Math.pow(clamp((r - 0.875) / (edge - 0.875 + 0.004)), 2.4)));
-    h[q] = lip * 12 + (b1[q]! * 0.55 + b2[q]! * 0.45) * 7.6 + (1 - r * r) * 2.8 + (r < 0.8 ? 1.5 * Math.sin(dx * 8.5 + 1.1) * Math.cos(dy * 7.2 - 0.6) * (1 - r / 0.8) : 0);
+    const lip = smooth(inn, crest, r) * Math.sqrt(clamp(1 - Math.pow(clamp((r - crest) / (edge - crest + 0.004)), 2.2)));
+    const flat = Math.min(r, inn);
+    h[q] = lip * (11.6 + 1.4 * Math.sin(a + H * 2.1) + 1.6 * pool) + (b1[q]! * 0.55 + b2[q]! * 0.45) * 7.6 + flat * flat * 4.2 + (r < 0.8 ? 1.9 * Math.sin(dx * 7.5 + 1.1 + H) * Math.cos(dy * 6.4 - 0.6 + H * 1.6) * (1 - r / 0.8) : 0);
   }
   const nx = new Float32Array(n * n), ny = new Float32Array(n * n), shade = new Float32Array(n * n); const lo = soften(h, n, 7 * u);
   for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { const q = j * n + i; const gx = ((h[q + 1]! - h[q - 1]!) / 2) * u, gy = ((h[q + n]! - h[q - n]!) / 2) * u; const l = Math.hypot(gx, gy, 1); nx[q] = -gx / l; ny[q] = -gy / l; shade[q] = clamp(1 - (lo[q]! - h[q]!) * 0.055, 0.6, 1.06); }

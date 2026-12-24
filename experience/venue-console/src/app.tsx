@@ -49,7 +49,7 @@ function App() {
 }
 const h = matchMedia("(prefers-reduced-motion:reduce)"); document.documentElement.classList.toggle("anim", !h.matches);
 // For captures and links: ?as=home signs the sample owner in; add &light for the light theme.
-const p = new URLSearchParams(location.search); if (p.has("as")) { set({ signedIn: true, me: p.get("who") ?? "roisin", light: p.has("light") }); location.hash = p.get("as")!; }
+const p = new URLSearchParams(location.search); if (p.has("as")) { set({ signedIn: true, me: p.get("who") ?? "roisin", light: p.has("light") }); location.hash = p.get("as")!; } else if (p.has("light")) set({ light: true });
 void ALLOWANCE;
 // The Seal page shows a dozen seals. They are cut while nothing else is happening, so the page opens at once.
 setTimeout(() => { if (get().signedIn) { warmHeat(); warmSeals(get().seal); } }, 1500);

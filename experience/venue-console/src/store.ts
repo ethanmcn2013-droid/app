@@ -62,7 +62,7 @@ async function fly(route: string, carry: string) {
   await new Promise<void>((ok) => { addEventListener("hashchange", () => ok(), { once: true }); location.hash = route; });
   if (!copy || !a) return; const to = find(), b = to && drawnAt(to);
   if (!to || !b) { copy.remove(); delete root.dataset.trip; return; }
-  to.style.visibility = "hidden"; const move = copy.animate([{ transform: "none" }, { transform: `translate(${b.x - a.x}px, ${b.y - a.y}px) scale(${b.k / a.k})` }], { duration: 400, easing: "cubic-bezier(.77,0,.175,1)", fill: "forwards" });
+  to.style.visibility = "hidden"; const move = copy.animate([{ transform: "none" }, { transform: `translate(${b.x - a.x}px, ${b.y - a.y}px) scale(${b.k / a.k})` }], { duration: 560, easing: "cubic-bezier(.77,0,.175,1)", fill: "forwards" });
   let over = false; landed = () => { if (over) return; over = true; landed = null; to.style.visibility = ""; copy.remove(); delete root.dataset.trip; }; move.finished.then(() => landed && !over && landed(), () => {});
 }
 /**
@@ -76,7 +76,7 @@ export const go = (route: string, carry?: string, first?: () => void) => {
   const same = was.split("-")[0] === route.split("-")[0] && /^(couples|team)/.test(route);
   if (!start || same || !document.documentElement.classList.contains("anim") || document.hidden) { first?.(); location.hash = route; return; }
   const find = () => (carry ? [...document.querySelectorAll<HTMLElement>(`[data-carry="${CSS.escape(carry)}"]`)].find((e) => { const b = e.getBoundingClientRect(); return b.width && b.bottom > 0 && b.top < innerHeight; }) : undefined);
-  skip(); const from = find(); if (from) from.style.viewTransitionName = "room"; document.documentElement.dataset.trip = from ? "carry" : "fade"; let to: HTMLElement | undefined;
+  skip(); const from = find(); if (from) from.style.viewTransitionName = "room"; document.documentElement.dataset.trip = from ? (carry === "seal" ? "seal" : "carry") : "fade"; let to: HTMLElement | undefined;
   const t = start.call(document, async () => { if (first) flushSync(first); await new Promise<void>((ok) => { addEventListener("hashchange", () => ok(), { once: true }); location.hash = route; }); if (from) from.style.viewTransitionName = ""; to = from && find(); if (to) to.style.viewTransitionName = "room"; });
   trip = t; t.ready.catch(() => {}); t.finished.catch(() => {}).finally(() => { if (to) to.style.viewTransitionName = ""; if (trip === t) { trip = null; delete document.documentElement.dataset.trip; } });
 };

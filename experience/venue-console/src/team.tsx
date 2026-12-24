@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ACTIONS, between, can, plus, ROLES, roleOf, short, show, TODAY, VENUE, type Invite, type Person, type Role } from "./data";
 import { act, go, may, me, plain, say, set, useRoute, useStore } from "./store";
+import { theirs } from "./home";
 import { uid } from "./room";
 import { Avatar, copy, Dialog, Icon, Menu, Seg, Switch } from "./ui";
 
@@ -17,7 +18,7 @@ export function Team() {
       <div className="bar"><Seg label="Team" value={tab} onChange={setTab} options={[{ id: "people", label: "People" }, { id: "roles", label: "What each role can do" }, { id: "record", label: "Record" }]} />{tab === "people" ? <label className="find"><Icon name="search" /><input id="tq" type="search" placeholder="Find someone" aria-label="Find someone" value={q} onChange={(e) => setQ(e.target.value)} /></label> : null}</div>
       {tab === "people" ? <>
         <table className="table-list people">
-          <thead><tr><th>Person</th><th>Role</th><th>Couples</th><th>Last here</th><th>{may("couples") ? <span className="ahead-head"><span>Weddings in the next 8 weeks</span></span> : null}</th><th><span className="sr">Actions</span></th></tr></thead>
+          <thead><tr><th>Person</th><th>Role</th><th>Couples</th><th>Last here</th><th>{may("couples") ? <><span className="ahead-title">Weddings, by week</span><span className="ahead" aria-label="Weddings in the next 8 weeks">{Array.from({ length: 8 }, (_, n) => <span key={n}>{n % 2 ? "" : short(plus(TODAY, n * 7))}</span>)}</span></> : null}</th><th><span className="sr">Actions</span></th></tr></thead>
           <tbody>
             {rows.map((p) => <tr key={p.id} data-paused={p.paused} onClick={() => go(`team-${p.id}`)}>
               <td><span className="person"><Avatar name={p.name} size={36} /><span><button className="name" onClick={(e) => { e.stopPropagation(); go(`team-${p.id}`); }}>{p.name}{p.id === mine.id ? <em> you</em> : null}</button><small>{p.email}</small></span></span></td>
@@ -80,7 +81,7 @@ function PersonDrawer({ p, owners }: { p: Person; owners: number }) {
 /** Eight weeks from today, one square a week, with a ring for every wedding this person looks after. It shows who is stretched before they say so. */
 function Ahead({ id }: { id: string }) {
   const s = useStore(); const weeks = Array.from({ length: 8 }, (_, n) => ({ n, on: s.couples.filter((c) => c.carer === id && c.date && c.date >= plus(TODAY, n * 7) && c.date < plus(TODAY, n * 7 + 7)) })); const total = weeks.reduce((k, w) => k + w.on.length, 0);
-  return <span className="ahead" role="img" aria-label={total ? weeks.flatMap((w) => w.on).map((c) => `${c.a} & ${c.b}, ${short(c.date!)}`).join(". ") : "No weddings in the next 8 weeks"}>{weeks.map((w) => <span key={w.n} title={w.on.map((c) => `${c.a} & ${c.b}, ${short(c.date!)}`).join("\n") || undefined}>{w.on.length ? w.on.map((c) => <b key={c.id} />) : <i />}</span>)}</span>;
+  return <span className="ahead" role="group" aria-label={total ? `${total} weddings in the next 8 weeks` : "No weddings in the next 8 weeks"}>{weeks.map((w) => <span key={w.n}>{w.on.length ? w.on.map((c) => <button key={c.id} aria-label={`${c.a} & ${c.b}, ${short(c.date!)}`} onClick={(e) => { e.stopPropagation(); go(`couples-${c.id}`); }}><b /><em role="presentation"><strong>{c.a} & {c.b}</strong>{short(c.date!)}, {theirs(s, c)?.snap.name ?? "no room yet"}</em></button>) : <i />}</span>)}</span>;
 }
 export const actAs = (id: string) => { set({ me: id }); };
 export const inviteDays = (i: Invite) => plus(i.sent, 7);

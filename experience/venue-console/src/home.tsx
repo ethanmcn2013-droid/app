@@ -67,8 +67,8 @@ export function Home() {
   const needs = [
     ...asked.map((l) => ({ id: `${l.id}a`, icon: "rooms", text: `${s.people.find((p) => p.id === l.asked!.who)?.name.split(" ")[0] ?? "Someone"} asked you to publish ${l.name}.`, act: "Look", to: `room-${l.id}`, hot: false, ok: may("publish") })),
     ...bounced.map((c) => ({ id: c.id, icon: "alert", text: `The email to ${pair(c)} came back.`, act: "Fix it", to: `couples-${c.id}`, hot: true, ok: may("couples") })),
-    ...(open.length ? [{ id: "asked", icon: "rooms", text: open.length === 1 ? `Waiting for ${pair(open[0]!)} to say yes to a changed room.` : `Waiting for ${open.length} couples to say yes to a changed room. ${pair(open[0]!)} marry first.`, act: open.length === 1 ? "Open" : "See who", to: open.length === 1 ? `couples-${open[0]!.id}` : "couples-asked", hot: between(TODAY, open[0]!.date!) <= 7, ok: may("couples") }] : []),
-    ...unsent.map((c) => ({ id: `${c.id}u`, icon: "rooms", text: `You changed the room for ${pair(c)} and have not sent it.`, act: "Open", to: `couples-${c.id}`, hot: false, ok: may("draft") })),
+    ...(open.length ? [{ id: "asked", icon: "rooms", text: open.length === 1 ? `Waiting for ${pair(open[0]!)} to say yes to a changed room.` : `Waiting for ${open.length} couples to say yes to a changed room. ${pair(open[0]!)} marry first.`, act: open.length === 1 ? "Open" : "See who", to: open.length === 1 ? `couples-${open[0]!.id}` : "couples-asked", hot: false, dot: true, ok: may("couples") }] : []),
+    ...unsent.map((c) => ({ id: `${c.id}u`, icon: "rooms", dot: true, text: `You changed the room for ${pair(c)} and have not sent it.`, act: "Open", to: `couples-${c.id}`, hot: false, ok: may("draft") })),
     ...chose.map((c) => ({ id: `${c.id}l`, icon: "rooms", text: `${pair(c)} chose ${theirs(s, c)?.snap.name ?? "a layout"}.`, act: "See it", to: `couples-${c.id}`, hot: false, ok: may("couples") })),
     ...(late.length ? [{ id: "slow", icon: "couples", text: late.length === 1 ? `${pair(late[0]!)} were given a plan over 2 weeks ago and have not opened it.` : `${late.length} couples were given a plan over 2 weeks ago and have not opened it.`, act: "See who", to: late.length === 1 ? `couples-${late[0]!.id}` : "couples-slow", hot: false, ok: may("couples") }] : []),
     ...drafts.map((l) => ({ id: l.id, icon: "rooms", text: `${l.name} is a draft. Couples cannot see it yet.`, act: "Open", to: `room-${l.id}`, hot: false, ok: may("draft") })),
@@ -93,7 +93,7 @@ export function Home() {
           <ul className="after">{after.map((c) => <li key={c.id}><button disabled={!named} onClick={() => go(`couples-${c.id}`)} onPointerEnter={() => setHot(c.date!)} onPointerLeave={() => setHot(undefined)} onFocus={() => setHot(c.date!)} onBlur={() => setHot(undefined)}><span className="day"><b>{+c.date!.slice(8)}</b>{show(c.date!, { month: "short" })}</span><span><strong>{named ? pair(c) : "A wedding"}</strong><small>{theirs(s, c)?.snap.name ?? "No layout chosen"}</small></span><small>{away(c.date!)}</small></button></li>)}</ul>
         </section>
         <section className="for-you" aria-labelledby="needs"><div className="sec-head"><h2 id="needs">For you</h2></div>
-          {needs.length ? <ul className="needs">{needs.map((n) => <li key={n.id} data-hot={n.hot}><Icon name={n.icon} /><p>{n.text}</p><button className="link" onClick={() => go(n.to)}>{n.act}</button></li>)}</ul> : <p className="empty">Nothing needs you today.</p>}
+          {needs.length ? <ul className="needs">{needs.map((n) => <li key={n.id} data-hot={n.hot}>{"dot" in n ? <span className="state" data-state="changed"><i /></span> : <Icon name={n.icon} />}<p>{n.text}</p><button className="link" onClick={() => go(n.to)}>{n.act}</button></li>)}</ul> : <p className="empty">Nothing needs you today.</p>}
         </section>
       </div>
     </div>

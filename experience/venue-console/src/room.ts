@@ -153,10 +153,10 @@ export function arrange(room: Room, items: Item[], style: Style, guests: number)
 }
 export const mostGuests = (room: Room, items: Item[], style: Style) => seatsIn({ tables: arrange(room, items, style, 9999), items: [] });
 
-/** Carry the tables that are already near a new place across to it. The rest are cleared and set down fresh, so none slides through another. */
+/** Every table that stays is carried to its nearest new place, changing shape on the way if it has to. Only the surplus goes and only the extra arrive. */
 export function settleInto(old: readonly Table[], next: readonly Table[]): Table[] {
-  const free = new Set(old.map((t) => t.id)); const got = new Map<string, string>();
-  const pairs = next.flatMap((n) => old.filter((o) => o.shape === n.shape).map((o) => ({ n, o, d: Math.hypot(n.x - o.x, n.y - o.y) }))).filter((p) => p.d < 2.6 || p.n.shape === "top").sort((a, b) => a.d - b.d);
+  const free = new Set(old.map((t) => t.id)); const got = new Map<string, string>(); const isTop = (t: Table) => t.shape === "top";
+  const pairs = next.flatMap((n) => old.filter((o) => isTop(o) === isTop(n)).map((o) => ({ n, o, d: Math.hypot(n.x - o.x, n.y - o.y) + (n.shape === o.shape ? 0 : 0.5) }))).sort((a, b) => a.d - b.d);
   for (const { n, o } of pairs) if (!got.has(n.id) && free.has(o.id)) { got.set(n.id, o.id); free.delete(o.id); }
   return next.map((n) => ({ ...n, id: got.get(n.id) ?? uid() }));
 }

@@ -8,7 +8,7 @@ import { gates, heron, house, key, oakSprig, rose } from "./devices";
 
 export type Mark = { id: string; name: string; why?: string; text?: string; art?: Layer[]; fit?: { x: number; y: number; k: number } };
 export type Border = "line" | "pearls" | "laurel" | "name";
-export type SealSpec = { mark: Mark; border: Border; line: string; name: string };
+export type SealSpec = { mark: Mark; border: Border; line: string; name: string; blank?: boolean };
 
 export const MARKS: Mark[] = [{ id: "oak", name: "Oak and acorns" }, { id: "house", name: "The house" }, { id: "rose", name: "The rose" }, { id: "heron", name: "The heron" }, { id: "gates", name: "The gates" }, { id: "key", name: "The key" }];
 const DRAW: Record<string, () => Layer[]> = { oak: oakSprig, house, rose, heron, gates, key };
