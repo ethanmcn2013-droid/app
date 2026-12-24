@@ -82,9 +82,10 @@ let extra = false;
 const isOver = () => !!($("#sheet") || vp.on && S.view !== "print" || $(".head.finding") || S.show || S.carry || (S.view === "seat" && (S.look || S.hi)) || (S.view === "room" && (S.open || S.arrange)) || $("#v-print.on.in"));
 const minded = () => { if (!extra && isOver() && (isPhone() || (S.view === "room" && (S.open || S.arrange || S.going)) || $("#v-print.on.in"))) { extra = true; CORE.core.ways.opened(); } };
 for (const n of ["click", "keyup", "pointerup"]) addEventListener(n, () => setTimeout(minded));
-addEventListener("popstate", () => {
+addEventListener("popstate", (e) => {
   if (!extra) return; extra = false; if (!isOver()) return void window.history.back();
-  (document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); keys = false; handed = true; minded();
+  const was = calm; if (e.hasUAVisualTransition) calm = true; // after a swipe from the edge of the glass the phone has shown the way back by itself, and it isn't shown twice
+  try { (document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); } finally { calm = was; } keys = false; handed = true; minded();
 });
 /* the sign on the card and the sheet in Print are one thing. It goes from the one place to the other, both ways, and everything else
    only fades */

@@ -115,7 +115,7 @@ const newest = (x) => { const i = UI.just.indexOf(x.h.id); return i < 0 ? 1e6 : 
 /* What is found stands in the order in which it fits, the best one first, and so do the parts it is in. [[part, its heading, lines]]
    A line is found when somebody who stands on it is, or when the family itself is: by its name, its phone, its note. Whoever was invited with them and stands on another line wasn't looked for */
 const foundIn = (S) => {
-  const rank = new Map(), put = (k, i) => { if (!rank.has(k)) rank.set(k, i); }; find(S, UI.find.trim(), 999).forEach((x, i) => { put(x.pid || x.hid, i); const h = houseBy(S, x.hid); if (x.why === "last" && h.name !== householdName(h.people) && fold(h.name).includes(fold(UI.find))) put(h.id, i); }); // "Carroll" is also the family that they call The Carrolls
+  const rank = new Map(), put = (k, i) => { if (!rank.has(k)) rank.set(k, i); }; find(S, UI.find.trim(), 999).forEach((x, i) => { put(x.pid || x.hid, i); const h = houseBy(S, x.hid); if (x.why === "last" && lineOf(h)[0] !== h.name && fold(h.name).includes(fold(UI.find))) put(h.id, 1e3 + i); }); // "Carroll" is also the family that they call The Carrolls
   const at = (x) => Math.min(...[x.h, ...x.ps].map((y) => rank.get(y.id) ?? Infinity)); return PARTS.map(([k, l]) => [k, l, partsIn(S, k).filter((x) => at(x) < Infinity).sort((x, y) => at(x) - at(y))]).filter(([, , L]) => L.length).sort(([, , a], [, , b]) => at(a[0]) - at(b[0]));
 };
 const hitOf = (parts) => { const l = parts.flatMap(([, , L]) => L); return l[Math.max(0, Math.min(UI.hit, l.length - 1))]; };

@@ -259,8 +259,8 @@ const fitMeals = (alone) => {
   m.hidden = over(); if (or && !alone && m.hidden && (out(p.lastElementChild, p) || out($('#roomFoot > [data-act="close"]'), p.parentNode))) fitMeals(true);
 };
 const mealShort = (t) => {
-  const w = t.seats.filter(Boolean).map((s) => P[s]), k = (f) => w.filter(f).length, l = [[k((p) => p.al), "allergy", "allergies"], [k((p) => p.veg), "vegetarian", "vegetarian"], [k((p) => p.nr), "no reply yet", "no reply yet"]].filter((x) => x[0]);
-  return w.length ? `<b>${mealsAt(w.length, k((p) => p.nr))}</b><span>${l.map(([n, a, b]) => plural(n, a, b)).join(", ") || "No meal needs"}</span>` : "<b>Nobody here yet</b>";
+  const w = t.seats.filter(Boolean).map((s) => P[s]), k = (f) => w.filter(f).length, l = [[k((p) => p.al), "allergy", "allergies"], [k((p) => p.veg), "vegetarian", "vegetarian"], [k((p) => p.nr), "no reply yet", "no reply yet"]].filter((x) => x[0]).map(([n, a, b]) => plural(n, a, b)); while (l.length > 1 && textW(l.join(", "), 13) > innerWidth - 200) l.pop(); // beside the two buttons, on a phone
+  return w.length ? `<b>${mealsAt(w.length, k((p) => p.nr))}</b><span>${l.join(", ") || "No meal needs"}</span>` : "<b>Nobody here yet</b>";
 };
 /* phone: a table's name and its places, in the sheet */
 const tableEdit = (id) => {
@@ -502,7 +502,7 @@ const goTo = (g) => [...new Set(g.moves.map((m) => m.id))].map((id) => [T(id), g
 /* the same on a phone, where there is no room for names on the floor: each table that takes somebody in, and who they are */
 const goSheet = (g) => {
   const t = T(g.id), n = g.moves.length;
-  sheet(`Remove ${inText(t)}`, goTo(g).map(([x, k]) => { const m = g.moves.filter((q) => q.id === x.id); return `<div class="bs-row flat"><span class="pic">${tableSVG(x, { s: x.shape === "long" ? 50 / longLen(x) : .3, off: m.map((q) => q.seat) })}</span><span class="tx"><b>${esc(x.name)}</b><span>${esc(andList(m.map((q) => P[q.pid].n)))}</span></span><span class="rt-tx num">${k}</span></div>`; }).join(""), n > 1 ? `Its ${n} guests would sit here instead.${goSay(g)}${esc(goNext(g))}` : `${esc(P[g.moves[0].pid].n)} would sit here instead.${esc(goNext(g))}`, { end: ACT.staygo, foot: `<button class="btn" data-act="closesheet">Keep ${esc(inText(t))}</button><button class="btn pri" data-act="moveout">Move them and remove it</button>` });
+  sheet(`Remove ${inText(t)}`, goTo(g).map(([x, k]) => { const m = g.moves.filter((q) => q.id === x.id); return `<div class="bs-row flat"><span class="pic">${tableSVG(x, { s: x.shape === "long" ? 50 / longLen(x) : .3, off: m.map((q) => q.seat) })}</span><span class="tx"><b>${esc(x.name)}</b><span>${esc(andList(m.map((q) => P[q.pid].n)))}</span></span><span class="rt-tx num">${k}</span></div>`; }).join(""), n > 1 ? `Its ${n} guests would sit here instead.${goSay(g)}${goNext(g)}` : `${P[g.moves[0].pid].n} would sit here instead.${goNext(g)}`, { end: ACT.staygo, foot: `<button class="btn" data-act="closesheet">Keep ${esc(inText(t))}</button><button class="btn pri" data-act="moveout">Move them and remove it</button>` });
 };
 /* true when everybody who came together goes to one table, false when somebody doesn't, null when nobody did */
 const goKept = (g) => { const l = g.moves.filter((m) => (groupOf(m.pid) || []).some((x) => x !== m.pid && g.moves.some((q) => q.pid === x))); return l.length ? l.every((m) => g.moves.every((q) => q.id === m.id || !groupOf(m.pid).includes(q.pid))) : null; };
