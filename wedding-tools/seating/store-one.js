@@ -30,7 +30,7 @@ const list = () => {
 };
 /* and the room with it. Whatever they were in the middle of is over */
 const there = () => JSON.stringify({ ...D.S.room, queue: D.S.queue, did: D.S.did });
-const sit = () => { list(); restore(there()); S.every = D.S.room.every; if (!D.S.room.w) { applyLayout(S.layout || "rounds"); D.note(JSON.parse(snap())); } }; // no width: nobody has laid this room out yet
+const sit = () => { list(); restore(there()); S.every = D.S.room.every; if (!D.S.room.w) { applyLayout(S.layout || "rounds"); D.note(JSON.parse(snap())); } else CORE.core.venue.walled(S, RW, RH); }; // no width: nobody has laid this room out yet
 const here1 = (h) => h.part === "seating" && !h.load, say1 = (h) => (here1(h) ? h.text : D.words(h).replace(/\.$/, "")); // another wedding is called the same in all three, wherever it was picked
 /* the same step is the same object here for as long as it is there, so that the head can tell a new one from the one it has already spoken about */
 const twins = new WeakMap(), twin = (h) => { if (!twins.has(h)) twins.set(h, { label: say1(h), said: here1(h) ? h.said : D.words(h), part: h.part }); return twins.get(h); };
