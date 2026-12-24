@@ -5,7 +5,7 @@
  * the new tools come, their ground is all there is to see of it.
  */
 import { ArrivalSettle } from "@/components/system/arrival-settle";
-import { ToolsWait } from "@/components/app/wedding/tools/tools-host";
+import { ToolsWait } from "@/components/app/wedding/tools/tools-wait";
 import { GuestListSkeleton } from "@/components/app/wedding/wedding-states";
 
 export default function WeddingGuestsLoading() {

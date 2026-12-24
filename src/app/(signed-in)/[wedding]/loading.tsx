@@ -11,19 +11,23 @@
  *
  * ArrivalSettle still gives the surface that replaces this one whole-surface
  * opacity settle.
+ *
+ * Guests, Money and Seating stand on a ground of their own, so the wait for
+ * one of them is that ground (ToolsWait).
  */
+import { ToolsWait } from "@/components/app/wedding/tools/tools-wait";
 import { ArrivalSettle } from "@/components/system/arrival-settle";
 import { PendingWait } from "@/components/system/pending-wait";
 import { GhostRows } from "@/components/tasks/skeletons";
 
 export default function AppLoading() {
   return (
-    <>
+    <ToolsWait>
       <ArrivalSettle />
       <div className="flex h-full min-h-0 flex-col bg-[color:var(--v3-canvas)]" aria-busy="true">
         <PendingWait label="Loading" />
         <GhostRows heading />
       </div>
-    </>
+    </ToolsWait>
   );
 }

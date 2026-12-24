@@ -12,7 +12,12 @@ export const LIGHT_LOOK_READY = false;
 /** The tools have their look for phones. Until then a window too small for the one for computers keeps the old screens. */
 export const PHONE_LOOK_READY = false;
 
-/** `side` is how wide the sidebar is: 248, 60 folded, 0 when it is a drawer. */
+/** The sidebar is a drawer in a window smaller than this. */
+const DRAWER_BELOW = 900;
+/** How wide the app's sidebar is in this window: 248, 60 folded, 0 when it is a drawer. */
+export const sidebarWidth = (collapsed: boolean) => (window.innerWidth < DRAWER_BELOW ? 0 : collapsed ? 60 : 248);
+
+/** `side`: how wide the sidebar is. */
 export type Look = Readonly<{ width: number; side: number; theme: ThemeChoice }>;
 
 export function showsTools({ width, side, theme }: Look): boolean {

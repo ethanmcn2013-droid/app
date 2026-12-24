@@ -6,7 +6,7 @@ import styles from "@/components/app/wedding/wedding-error.module.css";
 
 /**
  * A tool that can't go on. The shell around it still works, and a load of the
- * page puts everything back: each change was saved when it was made.
+ * page brings back everything the server has.
  */
 export function ToolsBroken() {
   const tool = toolIn({ pathname: useShownPathname() });
@@ -16,7 +16,7 @@ export function ToolsBroken() {
       <div className={styles.inner}>
         <section className={styles.empty} role="alert">
           <h1 className={styles.emptyTitle}>{name} stopped working</h1>
-          <p className={styles.emptyBody}>What you did is saved. Load the page again to go on.</p>
+          <p className={styles.emptyBody}>Load the page again to go on. Everything saved is still there.</p>
           <div className={styles.actions}>
             <button type="button" className={styles.btnPrimary} onClick={() => window.location.reload()}>Load again</button>
           </div>
