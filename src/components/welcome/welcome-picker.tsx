@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { motion } from "motion/react";
 import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import Link from "next/link";
-import { Wordmark } from "@/components/brand/wordmark";
+import { LockupLink } from "@/components/brand/lockup";
 import { DOMAINS, DOMAIN_ORDER, type DomainId } from "@/lib/domains";
 import { BARE_HOME } from "@/lib/projects/wedding-address";
 import {
@@ -75,7 +75,7 @@ export function WelcomePicker({
   return (
     <div className="flex min-h-screen flex-col bg-bg">
       <div className="px-6 pt-6">
-        <Wordmark size="md" />
+        <LockupLink />
       </div>
 
       <main className="flex flex-1 items-center justify-center px-6 pb-16 pt-8">
