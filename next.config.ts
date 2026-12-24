@@ -417,10 +417,21 @@ const nextConfig: NextConfig = {
         source: "/share/:path*",
         headers: sharedBoardHeaders,
       },
+      // The Timeline demo is for people who get the link, not for search.
+      {
+        source: "/demo/timeline/:path*",
+        headers: [...publicSurfaceAnalyticsHeaders, { key: "X-Robots-Tag", value: "noindex" }],
+      },
       {
         source: "/reply/:path*",
         headers: publicSurfaceAnalyticsHeaders,
       },
+    ];
+  },
+  async rewrites() {
+    return [
+      // The Timeline demo is one static page (experience/timeline-demo).
+      { source: "/demo/timeline", destination: "/demo/timeline/index.html" },
     ];
   },
   async redirects() {

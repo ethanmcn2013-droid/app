@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     ".vercel/**",
     // Deterministic browser evidence is generated locally and in CI.
     "experience/output/**",
+    // Parts of one static page. They share a scope only once they are built together.
+    "experience/timeline-demo/parts/**",
     // Retained CommonJS review evidence is not application or maintained test code.
     "docs/projects/project-conversation/evidence/reviews/compatibility-ordering.test.cjs",
   ]),
