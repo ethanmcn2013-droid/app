@@ -1,9 +1,8 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
-import { pullWeddingToolsAction, saveWeddingToolsAction } from "@/server/actions/wedding-tools";
 import { db } from "@/server/db";
-import type { ToolsDoor } from "@/lib/wedding/tools/door";
+import { TOOLS_ADDRESS, type ToolsDoor } from "@/lib/wedding/tools/door";
 import { openWith } from "./save";
 
 /**
@@ -18,6 +17,6 @@ export async function openWeddingTools(actorUserId: string, projectId: string): 
   const first = await openWith(db, actorUserId, projectId);
   return first && {
     keep: createHash("sha256").update(`${actorUserId} ${projectId}`).digest("hex").slice(0, 24),
-    door: { first, save: saveWeddingToolsAction.bind(null, projectId), pull: pullWeddingToolsAction.bind(null, projectId) },
+    door: { first, at: TOOLS_ADDRESS, project: projectId },
   };
 }

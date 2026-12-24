@@ -6,7 +6,7 @@
      Core.arrived(house, x)      an answer from a guest's own phone (live.js). It is no step, and it is written into every older version too: no Undo takes it back
      Core.load(made, how)        another wedding, in all three. A step like any other. Only in the demo
      Core.on(f)                  f(why) after all of these, and after a change made in another window. why.before: the wedding as it was, for followed()
-     Core.met(is, D, tells)      what somebody else has changed, out of the server's (net.js). No step either, and in every older and newer version too
+     Core.met(is, D, tells, known)    what somebody else has changed, out of the server's (net.js). No step either, and in every older and newer version too
      Core.say(text)              a few words beside Undo, for a while, in whichever tool is up. why.kind is "say" then, and nothing has changed
    A step: { part, at, text, said, far, was, again, op, a, keep }. part: guests, money or seating. at: the screen it was done on. said: the whole sentence, when text is only what the step is called ("Orla and Tom at
    Rowan"). far: the sentence with the names in it, for the other parts, when text has none. keep: the old quarters, and only those that changed. when: when it was done. quiet: Money only looks at it, see look(). load, name, top: the wedding that was open before */
@@ -79,12 +79,12 @@ const Core = (() => {
   const load = (made, how) => { if (wire) return; /* in the app there is one wedding, and it is theirs: no sample ever takes its place */ fresh(null); back.push({ ...how, at: how.part, when: Date.now(), load: true, name, top, keep: pick(W, PARTS) }); if (back.length > MOST) back.shift(); name = made.name; top = { h: 0, p: 0 }; fwd = []; const was = W; now(made.W); save(); tell({ kind: "load", part: how.part, text: how.text, load: true, before: was }); };
 
   /* ---------- what somebody else did ----------
-     is: the wedding with it. D: the same as steps (steps.js), for the versions that are kept: it goes into every one of them, the older and the newer, so Undo only ever takes back what was done here. Whoever has two chairs in
-     one of them then keeps the new one. A step that nothing is left of goes: the other one has done the same, or has taken away what it was about. tells(was, is): what the tools are told */
+     is: the wedding with it. D: the same as steps (steps.js), for the versions that are kept: it goes into every one of them, the older and the newer, so Undo only ever takes back what was done here. known: what they knew when they
+     did it (onto, in mend.js). Whoever has two chairs in one of them then keeps the new one. A step that nothing is left of goes: the other one has done the same, or has taken away what it was about. tells(was, is): what the tools are told */
   const LEFT = { money: (q) => asTyped({ money: q }).money, room: (q) => omit(q, ["offer", "mine", "did", "queue", "every", "freed"]) }, empty = (h) => Object.entries(h.keep).every(([k, q]) => { const f = LEFT[k] || ((q) => q); return q === W[k] || alike(f(q), f(W[k])); });
   const twice = (R) => { const l = R.tables.flatMap((t) => t.seats.filter(Boolean)); return new Set(l).size < l.length; }, typedAt = (W) => Math.max(0, ...W.money.costs.map((c) => +c.typed || 0)); // a price says after which change it was typed. The other one counts from another number
-  const met = (is, D, tells) => {
-    const into = Object.fromEntries(PARTS.map((k) => { const l = D.filter(([p]) => p[0] === k); return [k, once((q) => (l.length ? apply(k === "money" ? asTyped({ money: q }) : { [k]: q }, l, elsewhere)[k] : q))]; })), all = (o) => Object.fromEntries(Object.entries(o).map(([k, q]) => [k, into[k](q)]));
+  const met = (is, D, tells, known) => {
+    const into = Object.fromEntries(PARTS.map((k) => { const l = D.filter(([p]) => p[0] === k); return [k, once((q) => { if (!l.length) return q; const V = k === "money" ? asTyped({ money: q }) : { [k]: q }; return apply(V, onto(V, l, known), elsewhere)[k]; })]; })), all = (o) => Object.fromEntries(Object.entries(o).map(([k, q]) => [k, into[k](q)]));
     const was = W, q = back.at(-1)?.quiet ? back.at(-1) : null, old = Object.fromEntries(PARTS.map((k) => [k, alike(is[k], W[k]) ? W[k] : is[k]])), here = q ? settle({ ...old, ...all(pick(W, Object.keys(q.keep))) }) : old; // what they are only looking at stays there
     for (const l of [back, fwd]) { let a = was, b = here; for (let i = l.length - 1; i >= 0 && !l[i].load; i--) { const h = l[i], k = Object.keys(h.keep); a = { ...a, ...h.keep }; b = { ...b, ...(h === q ? pick(old, k) : all(h.keep)) }; if (twice(b.room)) b = mend(b, a); l[i] = { ...h, keep: pick(b, k) }; } }
     W = { ...W, rev: Math.max(W.rev, typedAt(here)) }; now(here); if (!q) for (const l of [back, fwd]) while (l.length && !l.at(-1).load && empty(l.at(-1))) l.pop();
