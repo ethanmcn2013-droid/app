@@ -43,10 +43,13 @@ const Venue = (() => {
   };
   /* inside the walls, with its chairs */
   const inside = (t, w, h, air = 6) => { const b = body(t), rx = reach(b, 1, 0), ry = reach(b, 0, 1), x = hold(b.x, air + rx, w - air - rx), y = hold(b.y, air + ry, h - air - ry); return { ...t, x: t.x + x - b.x, y: t.y + y - b.y }; };
+  /* Two people at one wedding: one of them takes this room, and the other has moved a table in the one before, without a connection. Then it stands where that room had it, and here that may be through a wall. It is held inside, and
+     whatever is inside stays where it is */
+  const walled = (R, w, h) => { const to = (o, x, y) => { if (Math.hypot(x - o.x, y - o.y) > 1) { o.x = Math.round(x); o.y = Math.round(y); } }, d = R.dance; for (const t of R.tables) { const i = inside(t, w, h); to(t, i.x, i.y); } if (d?.on && d.w) to(d, hold(d.x, d.w / 2, w - d.w / 2), hold(d.y, d.h / 2, h - d.h / 2)); };
   const WALL = { n: "w", s: "e", w: "s", e: "n" }, FLOOR = ["dance", "band", "bar", "cake"], laid = new WeakMap();
   const lay = (r) => {
     if (laid.has(r)) return laid.get(r); const W0 = hold(num(r.room?.w, 24), 3, 100), H0 = hold(num(r.room?.h, 16), 3, 100), side = H0 > W0 * 1.1, [mw, mh] = side ? [H0, W0] : [W0, H0], at = (x, y) => (side ? [y, W0 - x] : [x, y]), xy = (o) => at(hold(num(o.x, W0 / 2), 0, W0), hold(num(o.y, H0 / 2), 0, H0));
-    const items = (r.plan?.items || []).filter((o) => FLOOR.includes(o.kind)).slice(0, 40).map((o) => { const [x, y] = xy(o), w = hold(num(o.w, 1), .1, 60), h = hold(num(o.h, 1), .1, 60); return { kind: o.kind, x, y, w: side ? h : w, h: side ? w : h }; });
+    const items = (r.plan?.items || []).filter((o) => FLOOR.includes(o.kind)).slice(0, 40).map((o) => { const [x, y] = xy(o), a = hold(num(o.w, 1), .1, 60), b = hold(num(o.h, 1), .1, 60), [w, h] = side ? [b, a] : [a, b]; return { kind: o.kind, x: hold(x, w / 2, mw - w / 2), y: hold(y, h / 2, mh - h / 2), w, h }; });
     const fixed = (r.room?.fixtures || []).filter((f) => ["door", "window", "pillar", "fire"].includes(f.kind)).slice(0, 60).map((f) => { const [x, y] = xy(f), said = "nsew".includes(f.wall || "?") ? (side ? WALL[f.wall] : f.wall) : "", wall = said || [["n", y], ["s", mh - y], ["w", x], ["e", mw - x]].sort((a, b) => a[1] - b[1])[0][0], on = f.kind !== "pillar"; return { kind: f.kind, x: on && wall === "w" ? 0 : on && wall === "e" ? mw : x, y: on && wall === "n" ? 0 : on && wall === "s" ? mh : y, w: hold(num(f.w, 1), .05, 30), wall }; });
     const plan = (r.plan?.tables || []).slice(0, 80), nos = plan.map((t) => num(t.no)), good = nos.every((n) => Number.isInteger(n) && n > 0) && new Set(nos).size === nos.length;
     const tables = plan.map((t, i) => ({ t, i, no: num(t.no) > 0 ? num(t.no) : 1e6 })).sort((a, b) => a.no - b.no || a.i - b.i).map(({ t }) => { const [x, y] = xy(t), shape = t.shape === "round" ? "round" : "long", rot = shape === "round" ? 0 : ((Math.round(num(t.rot)) - (side ? 90 : 0)) % 360 + 360) % 360; return { of: String(t.id), top: t.shape === "top", name: word(t.name, 24), ...(good && { no: num(t.no) }), shape, sides: t.shape === "top" ? 1 : 2, rot, x, y, cap: hold(Math.round(num(t.seats, 8)), 1, 60) }; });
@@ -161,7 +164,7 @@ const Venue = (() => {
   /* it is asked for when the venue has asked, and in the four weeks before the day whether it has or not */
   const wants = (W) => { const v = now(), { today, day } = W.day; return !!v && (!!v.asked || !v.sent && !!today && !!day && days(today, day) >= 0 && days(today, day) <= 28); };
 
-  return { set, get is() { return now(); }, get busy() { return busy; }, on: (f) => { seen.add(f); return () => seen.delete(f); }, choose, answer, send, alike, lay, take, leave, differences, number, written, wants, doorway, deep, body,
+  return { set, get is() { return now(); }, get busy() { return busy; }, on: (f) => { seen.add(f); return () => seen.delete(f); }, choose, answer, send, alike, lay, take, leave, differences, number, written, wants, doorway, deep, body, walled,
     /* a venue in memory, for the demo (venue-demo.js). The app leaves that file out */ get play() { return play; }, demo: (make) => { play = make({ now, get is() { return is; }, set is(v) { is = full(v); }, set door(d) { door = d; }, get known() { return known; }, news: () => tell("news") }); } };
 })();
 Core.venue = Venue; // CORE.core.venue: there the app hands over what the venue has told them (wedding-tools/host/open.mjs), and there the tools find it
