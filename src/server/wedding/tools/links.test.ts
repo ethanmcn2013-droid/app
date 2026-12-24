@@ -4,8 +4,9 @@ import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import type { Step } from "@/lib/wedding/tools/door";
 import type { Wedding } from "@/lib/wedding/tools/wedding";
-import { weddingHouseholds, workspaces } from "../../db/schema";
+import { weddingGuests, weddingHouseholds, workspaces } from "../../db/schema";
 import { generateShareSecret, hashShareToken } from "../../share-token";
+import { olderRows } from "./older.testkit";
 import type { ToolsDatabase } from "./stored";
 
 /**
@@ -20,8 +21,9 @@ let save: typeof import("./save");
 let links: typeof import("./links");
 let kit: typeof import("./stored.testkit");
 let rules: typeof import("./rules");
+let rows: typeof import("./rows");
 let example: typeof import("./example.testkit").example;
-before(async () => { [save, links, kit, rules, { example }] = await Promise.all([import("./save"), import("./links"), import("./stored.testkit"), import("./rules"), import("./example.testkit")]); });
+before(async () => { [save, links, kit, rules, rows, { example }] = await Promise.all([import("./save"), import("./links"), import("./stored.testkit"), import("./rules"), import("./rows"), import("./example.testkit")]); });
 
 const KEYS = ["PROVIDER_TOKEN_KEY", "PROVIDER_TOKEN_KEY_VERSION", "PROVIDER_TOKEN_KEY_RETIRED"] as const;
 const had = KEYS.map((k) => process.env[k] ?? null);
@@ -186,8 +188,8 @@ test("a household that was taken off the list: its links open nothing, and when 
   await press("removeHousehold", h!.id);
   for (const p of alone.people) await press("editPerson", p.id, { needs: "A high chair" });
   const later = await save.openWith(db, "finn", kit.ONE);
-  const row = await kit.storedOf(db, kit.ONE);
-  assert.ok(!(h!.id in later!.links) && row.rows.settings!.more!.includes(hashShareToken(sent)) && !JSON.stringify(later).includes(hashShareToken(sent)), "it waits on the server, and no page hears of it");
+  const { settings } = (await kit.storedOf(db, kit.ONE)).rows;
+  assert.ok(!(h!.id in later!.links) && settings!.more!.includes(hashShareToken(sent)) && !JSON.stringify(later).includes(hashShareToken(sent)), "it waits on the server, and no page hears of it");
   const back = await press("putBack", (await W()).people.off.findIndex((x) => x.h.id === h!.id));
   assert.deepEqual(await theirs(), [h!.id, h!.id], "Put back");
   assert.deepEqual(back.links, { [h!.id]: shown[h!.id] });
@@ -210,6 +212,76 @@ test("one that was turned off is off when the household comes back, too", async 
   await press("removeHousehold", id);
   const back = await press(start);
   assert.deepEqual([back.links, id in (await open()), await whose(db, one), (await rowOf(db, id)).replyLinkOffAt !== null], [undefined, false, null, true]);
+});
+
+/* ---------- the day they were asked ---------- */
+
+/** Families as the guest list from before left them, 60 days ago. That page never kept the day on which one was asked. */
+async function olderFamilies() {
+  const { db, cleanup } = await kit.seeded();
+  after(cleanup);
+  const day = 86_400;
+  const at = (daysAgo: number) => kit.NOW - daysAgo * day;
+  const families: [string, Partial<typeof weddingHouseholds.$inferInsert>, string?][] = [
+    ["asked 40 days ago", { invitation: "sent", replyTokenHash: hashShareToken(generateShareSecret()), replyLinkAt: at(40) }],
+    ["asked 12 days ago", { invitation: "sent", replyTokenHash: hashShareToken(generateShareSecret()), replyLinkAt: at(12), lastReminder: "2027-01-10" }],
+    ["answered on their page", { invitation: "sent", replyTokenHash: hashShareToken(generateShareSecret()), replyLinkAt: at(40), replyVia: "link", repliedAt: at(30), replyNote: "Can’t wait" }, "attending"],
+    ["asked, and never had a link", { invitation: "sent" }],
+    ["answered without a link", { invitation: "sent", replyVia: "mara" }, "attending"],
+    ["had a link that was turned off", { invitation: "sent", replyVia: "mara" }, "not_attending"],
+    ["reminded, and not marked as asked", { lastReminder: "2026-12-20" }],
+    ["not asked yet", {}],
+  ];
+  const ids = families.map(() => `wh-${crypto.randomUUID()}`);
+  await db.insert(weddingHouseholds).values(families.map(([name, more], i) => ({ id: ids[i]!, workspaceId: kit.ONE, name, createdBy: "mara", createdAt: at(60), updatedAt: at(5), ...more })));
+  await db.insert(weddingGuests).values(families.map(([, , rsvp = "awaiting"], i) => ({ id: `wg-${crypto.randomUUID()}`, workspaceId: kit.ONE, householdId: ids[i]!, firstName: "Ada", rsvp, createdAt: at(60), updatedAt: at(5) })));
+  const read = (days = 0) => kit.weddingIn(db, kit.ONE, "mara", kit.NOW + days * day);
+  return { db, ids, read, open: (days = 0) => save.openWith(db, "mara", kit.ONE, kit.NOW + days * day) };
+}
+
+test("opening the tools, on any day, never changes when a family from before was asked", async () => {
+  for (const k of [aKey(), null]) {
+    key(k);
+    const { db, ids, read, open } = await olderFamilies();
+    const was = await read();
+    assert.deepEqual(Object.fromEntries(was.people.households.map((h) => [h.name, h.sent])), {
+      "asked 40 days ago": "2026-12-06", "asked 12 days ago": "2027-01-03", "answered on their page": "2026-12-06", "asked, and never had a link": "2026-11-16",
+      "answered without a link": "2026-11-16", "had a link that was turned off": "2026-11-16", "reminded, and not marked as asked": "2026-11-16", "not asked yet": null,
+    });
+    const later = await read(20);
+    const first = await open();
+    assert.ok(rules.alike({ ...first!.W, rev: 0 }, { ...was, rev: 0 }), "the page opens with what the rows said");
+    assert.equal(Object.keys(first!.links).length, k ? ids.length : ids.length - 3, "and everybody has a link: without a key the three that were sent stay as they are, and can't be shown");
+    assert.ok(rules.alike(await read(), was) && rules.alike(await read(20), later), "and so do the rows from then on");
+
+    // Whatever is done to a link after that, and on whichever screen.
+    for (const id of ids) await links.replyLinkWith(db, kit.ONE, id, true);
+    assert.ok(rules.alike(await read(20), later), "a new link");
+    for (const id of ids) await links.turnOffReplyLinkWith(db, kit.ONE, id);
+    assert.ok(rules.alike(await read(20), later), "turned off");
+    for (const id of ids) await links.replyLinkWith(db, kit.ONE, id);
+    assert.ok(rules.alike(await read(20), later), "and one again");
+
+    // Once the tools write a family themselves it has a day of its own, the same one.
+    const W = await read();
+    const N = rules.changed(W, "editHousehold", ids[3]!, { ours: "Mam’s friend" })!;
+    assert.ok((await save.saveWith(db, "mara", kit.ONE, rules.diff(rules.asTyped(W), rules.asTyped(N)), await kit.revisionOf(db, kit.ONE), kit.NOW)).ok);
+    const { more } = await rowOf(db, ids[3]!);
+    assert.deepEqual([JSON.parse(more!).sent, "asked" in JSON.parse(more!), (await read(20)).people.households.find((h) => h.id === ids[3])!.sent], ["2026-11-16", false, "2026-11-16"]);
+  }
+});
+
+test("two hundred weddings from before, by chance: links are made for all of them, and nothing else in the wedding moves", () => {
+  const context = { workspaceId: kit.ONE, dayOf: (s: number) => new Date(s * 1000).toISOString().slice(0, 10), day: "2027-08-14", couple: { names: ["Mara", "Finn"] as [string, string], called: null, host: null }, cur: "EUR", accounts: [{ id: "mara", name: "Mara" }, { id: "finn", name: "Finn" }] };
+  let made = 0;
+  for (let seed = 1; seed <= 200; seed++) {
+    key(seed % 2 ? aKey() : null);
+    const was = olderRows(seed, kit.ONE, kit.NOW);
+    const { rows: households, fresh } = links.withLinks(was.households, kit.NOW);
+    made += fresh.length;
+    for (const today of ["2027-01-15", "2027-02-20"]) assert.ok(rules.alike(rows.toWedding({ ...was, households }, { ...context, today }), rows.toWedding(was, { ...context, today })), `wedding ${seed}`);
+  }
+  assert.ok(made > 400, `${made} links`);
 });
 
 test("no code of a link is in what somebody can download of their account, on the list or off it", async () => {

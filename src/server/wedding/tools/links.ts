@@ -26,7 +26,8 @@ import type { Reader, ToolsDatabase } from "./stored";
  * is never logged, and never stored unsealed.
  */
 
-type LinkRow = Pick<HouseholdRow, "id" | "workspaceId"> & LinkColumns;
+type LinkRow = Pick<HouseholdRow, "id" | "workspaceId" | "createdAt" | "invitation" | "lastReminder" | "more"> & LinkColumns;
+type NewLink = LinkColumns & Pick<HouseholdRow, "more">;
 
 /** Binds a copy to its own household, so it can't be opened as another's. */
 const contextOf = ({ workspaceId, id }: Pick<LinkRow, "workspaceId" | "id">): string => `wedding_reply_link:${workspaceId.length}:${workspaceId}:${id}`;
@@ -56,16 +57,31 @@ function secretOf(row: LinkRow, ring: KeyRing): string | null {
 
 const addressOf = (secret: string): string => `${APP_ORIGIN}/reply/${secret}`;
 
-function made(row: LinkRow, ring: KeyRing | null, now: number): Readonly<{ secret: string; columns: LinkColumns }> {
+/**
+ * The screens from before never kept the day on which a household was asked.
+ * The tools take it for the day its link was made, or else the day it was put
+ * on the list (`houseOf` in `rows.ts`). So before the link gets another day,
+ * or loses it, that moment is written down as `asked`.
+ * `old`: this is all there is in `more`, and the rest is still read as from a
+ * household the tools have never written. When they do, it has a day of its own.
+ */
+function dayKept(row: LinkRow, link: LinkColumns): NewLink {
+  const more = row.more === null ? null : (JSON.parse(row.more) as Record<string, unknown>);
+  const asked = row.invitation === "sent" || row.lastReminder !== null;
+  if (!asked || link.replyLinkAt === row.replyLinkAt || more?.sent || more?.asked) return { ...link, more: row.more };
+  return { ...link, more: JSON.stringify({ ...(more ?? { old: true }), asked: row.replyLinkAt ?? row.createdAt }) };
+}
+
+/** `beside`: whatever link they have goes on working beside the new one, because somebody may have it already. Otherwise there is only the new one. */
+function made(row: LinkRow, ring: KeyRing | null, now: number, beside: boolean): Readonly<{ secret: string; columns: NewLink }> {
   const secret = generateShareSecret();
   return {
     secret,
-    columns: {
-      replyTokenHash: hashShareToken(secret), replyLinkAt: now, replyLinkOffAt: null,
-      replyTokenSealed: ring ? seal(secret, contextOf(row), ring) : null,
-      // Somebody may have it already. It goes on working beside the new one.
-      replyTokenHashBefore: row.replyTokenHash ?? row.replyTokenHashBefore,
-    },
+    columns: dayKept(row, {
+      replyTokenHash: hashShareToken(secret), replyTokenSealed: ring ? seal(secret, contextOf(row), ring) : null, replyLinkOffAt: null,
+      replyLinkAt: beside ? row.replyLinkAt ?? now : now,
+      replyTokenHashBefore: beside ? row.replyTokenHash ?? row.replyTokenHashBefore : null,
+    }),
   };
 }
 
@@ -103,7 +119,7 @@ export function withLinks<Row extends LinkRow>(rows: readonly Row[], now: number
     const kept = ring && secretOf(row, ring);
     if (kept) links[row.id] = addressOf(kept);
     if (kept || !wants(row, ring)) return row;
-    const { secret, columns } = made(row, ring, now);
+    const { secret, columns } = made(row, ring, now, true);
     links[row.id] = addressOf(secret);
     fresh.push(row.id);
     return { ...row, ...columns };
@@ -138,16 +154,17 @@ export async function replyLinkWith(tx: Pick<ToolsDatabase, "select" | "update">
   const ring = keys();
   const kept = anew || !ring ? null : secretOf(row, ring);
   if (kept) return { secret: kept, replaced: false };
-  const { secret, columns } = made(row, ring, nowSeconds());
-  await tx.update(weddingHouseholds).set({ ...columns, replyTokenHashBefore: null, updatedAt: nowSeconds() }).where(own(workspaceId, householdId));
+  const { secret, columns } = made(row, ring, nowSeconds(), false);
+  await tx.update(weddingHouseholds).set({ ...columns, updatedAt: nowSeconds() }).where(own(workspaceId, householdId));
   return { secret, replaced: row.replyTokenHash !== null || row.replyTokenHashBefore !== null };
 }
 
 /** Turns a household's links off, all of them. Anyone holding one then sees the same page as a forged link. No new one is made by itself. */
-export async function turnOffReplyLinkWith(tx: Pick<ToolsDatabase, "update">, workspaceId: string, householdId: string): Promise<void> {
-  await tx.update(weddingHouseholds)
-    .set({ replyTokenHash: null, replyLinkAt: null, replyTokenSealed: null, replyTokenHashBefore: null, replyLinkOffAt: nowSeconds(), updatedAt: nowSeconds() })
-    .where(own(workspaceId, householdId));
+export async function turnOffReplyLinkWith(tx: Pick<ToolsDatabase, "select" | "update">, workspaceId: string, householdId: string): Promise<void> {
+  const [row] = await tx.select().from(weddingHouseholds).where(own(workspaceId, householdId)).limit(1);
+  if (!row) return;
+  const off = dayKept(row, { replyTokenHash: null, replyLinkAt: null, replyTokenSealed: null, replyTokenHashBefore: null, replyLinkOffAt: nowSeconds() });
+  await tx.update(weddingHouseholds).set({ ...off, updatedAt: nowSeconds() }).where(own(workspaceId, householdId));
 }
 
 export type FoundLink = Readonly<{ householdId: string; workspaceId: string }>;

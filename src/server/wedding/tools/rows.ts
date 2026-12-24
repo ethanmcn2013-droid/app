@@ -337,7 +337,9 @@ type House = Omit<Household, "people">;
 const TEXTS = { email: ["email", 254], phone: ["phone", 60], address: ["address", 500], group: ["groupLabel", 120], ours: ["notes", 1000], note: ["replyNote", 1000] } as const;
 
 function houseOf(r: HouseholdRow, people: readonly Person[], c: RowContext, places: Places): House {
-  const more = moreOf(r);
+  const all = moreOf(r);
+  // Only the day they were asked, kept by `links.ts`: the tools have never written this household.
+  const more = all?.old === true ? null : all;
   const kept = whole<House>(more, householdSum(r));
   if (kept) return kept;
   const invited: InvitedTo = r.invitedTo === "evening" ? "evening" : "day";
@@ -349,7 +351,7 @@ function houseOf(r: HouseholdRow, people: readonly Person[], c: RowContext, plac
     undated = more.undated === true;
   } else if (r.invitation === "sent" || (!more && last)) {
     // The old pages never kept the day. It is no later than the reminder, and the tools say that nobody knows it.
-    sent = notAfter(notAfter(c.dayOf(r.replyLinkAt ?? r.createdAt), last ?? c.today), c.today);
+    sent = notAfter(notAfter(c.dayOf(number(all?.asked) ?? r.replyLinkAt ?? r.createdAt), last ?? c.today), c.today);
     undated = true;
   }
   const again = sent ? [...ids(more?.again).filter((d) => isDay(d) && d >= sent! && (!last || d <= last)), ...(last ? [last < sent ? sent : last] : [])] : [];
