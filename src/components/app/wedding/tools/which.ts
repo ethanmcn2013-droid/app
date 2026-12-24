@@ -1,27 +1,31 @@
 /**
  * Who sees the new Guests, Money and Seating, and who still sees the screens
- * they replace. The two decisions are the two lines below, and nowhere else.
- * With both on, the old screens are never asked for and can go.
+ * they replace. The decisions are the three lines below, and nowhere else. With
+ * all three on, the old screens are never asked for.
  */
 
-import { computerFrom } from "@wedding-tools/host/widths.mjs";
+import { DRAWER_BELOW } from "@wedding-tools/host/widths.mjs";
 import type { ThemeChoice } from "@/lib/theme-mode";
+
+/**
+ * The way back. False, or NEXT_PUBLIC_WEDDING_TOOLS=off in what the app is
+ * built with, gives everybody the old screens again, and nothing of the new
+ * ones is opened or fetched.
+ */
+export const TOOLS_ON = process.env.NEXT_PUBLIC_WEDDING_TOOLS !== "off";
 
 /** The tools have their light look. Until then a light page keeps the old screens. */
 export const LIGHT_LOOK_READY = false;
-/** The tools have their look for phones. Until then a window too small for the one for computers keeps the old screens. */
+/** The tools have their look for phones. Until then a window in which the sidebar is a drawer keeps the old screens. */
 export const PHONE_LOOK_READY = false;
+/** Nobody can need the old screens. */
+export const NEVER_OLD = LIGHT_LOOK_READY && PHONE_LOOK_READY;
 
-/** The sidebar is a drawer in a window smaller than this. */
-const DRAWER_BELOW = 900;
 /** How wide the app's sidebar is in this window: 248, 60 folded, 0 when it is a drawer. */
 export const sidebarWidth = (collapsed: boolean) => (window.innerWidth < DRAWER_BELOW ? 0 : collapsed ? 60 : 248);
 
-/** `side`: how wide the sidebar is. */
-export type Look = Readonly<{ width: number; side: number; theme: ThemeChoice }>;
-
-export function showsTools({ width, side, theme }: Look): boolean {
-  return (PHONE_LOOK_READY || width >= computerFrom(side)) && (LIGHT_LOOK_READY || theme === "dark");
+export function showsTools({ width, theme }: Readonly<{ width: number; theme: ThemeChoice }>): boolean {
+  return TOOLS_ON && (PHONE_LOOK_READY || width >= DRAWER_BELOW) && (LIGHT_LOOK_READY || theme === "dark");
 }
 
 /**
@@ -38,4 +42,4 @@ export const OLD_SCREENS_COOKIE = "signal-wedding-screens";
  * first.
  */
 const likely = `html${LIGHT_LOOK_READY ? "" : '[data-theme="dark"]'}`;
-export const SHOW_LIKELY = `[data-tools-ground="guess"]{display:none}@media (min-width:${PHONE_LOOK_READY ? 0 : computerFrom(248)}px){${likely} [data-tools-ground="guess"]{display:block}${likely} [data-old-screens="guess"]{display:none}}`;
+export const SHOW_LIKELY = `[data-tools-ground="guess"]{display:none}@media (min-width:${PHONE_LOOK_READY ? 0 : DRAWER_BELOW}px){${likely} [data-tools-ground="guess"]{display:block}${likely} [data-old-screens="guess"]{display:none}}`;

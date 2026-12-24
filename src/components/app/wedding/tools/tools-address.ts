@@ -14,6 +14,8 @@ const PAGES: Readonly<Record<ToolWord, string>> = {
   print: `${WEDDING_SEATING_APP_PATH}?view=print`,
 };
 export const LABELS: Readonly<Record<ToolName, ToolLabel>> = { guests: "Guests", money: "Money", seating: "Seating" };
+/** The page's title, as each of the three pages has it in its metadata. */
+export const titleOf = (label: string) => `${label} · Signal Studio`;
 const PATHS: Readonly<Record<ToolName, string>> = { guests: PAGES.guests, money: PAGES.money, seating: PAGES.seat };
 
 type Address = Pick<URL, "pathname" | "search">;
