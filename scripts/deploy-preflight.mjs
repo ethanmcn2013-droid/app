@@ -2,10 +2,10 @@ import { access, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-export const EXPECTED_REPOSITORY = 'ethanmcn2013-droid/app';
+export const EXPECTED_REPOSITORY = 'ethanmcn2013-droid/signal-app';
 // `app` became `signal-app` on GitHub on 24 December 2026. GitHub forwards the
 // old name, so an origin with either one is this repository.
-const REPOSITORY_NAMES = ['ethanmcn2013-droid/signal-app', 'ethanmcn2013-droid/app'];
+const REPOSITORY_NAMES = [EXPECTED_REPOSITORY, 'ethanmcn2013-droid/app'];
 export const EXPECTED_VERCEL_PROJECT = 'prj_C4rdqkS6wh9z4V0lku3tuphcNlkN';
 export const REQUIRED_CHECKS = ['verify', 'prod migrations current'];
 

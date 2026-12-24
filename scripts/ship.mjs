@@ -204,7 +204,7 @@ async function deploy() {
         await sleep(15000);
       }
     }
-    await vercel(['deploy', '--prod', '--yes', '--scope', VERCEL_SCOPE, '--meta', `githubCommitSha=${sha}`, '--meta', 'githubCommitRef=main', '--meta', 'githubRepo=app'], { cwd: directory, timeout: 20 * 60000 })
+    await vercel(['deploy', '--prod', '--yes', '--scope', VERCEL_SCOPE, '--meta', `githubCommitSha=${sha}`, '--meta', 'githubCommitRef=main', '--meta', 'githubRepo=signal-app'], { cwd: directory, timeout: 20 * 60000 })
       .catch(error => say(`the deploy command ended early (${String(error.message).split('\n')[0]}); watching the live address`));
     const until = Date.now() + 20 * 60000;
     while (Date.now() < until) {
