@@ -154,6 +154,9 @@ const copyOf = (e) => { const c = e.cloneNode(true), from = $$("canvas", e); $$(
 /* the classes of what it stood in, and of what stood before it: half of the rules begin further out, and without them a heading in the copy grew. As in Guests */
 const shellOf = (e) => { const l = [e.previousElementSibling?.className || ""]; for (let p = e.parentElement; p && p.id !== "root"; p = p.parentElement) l.push(p.className); return l; };
 const ghosts = () => $("#ghosts") || document.body.appendChild(Object.assign(document.createElement("div"), { id: "ghosts", ariaHidden: "true" }));
+const onPage = (b) => (isPhone() ? b.shell : null); // on a phone half of the rules begin at the page it stood on: without those the button in it stood outside the screen
+/* on a phone two buttons share a line, and the one that is left has all of it. It is there at once then, and doesn't come in from the side */
+const inPlace = (a, b) => isPhone() && Math.abs(a.width - b.width) > 1 && (a.left <= b.left + 1 && a.right >= b.right - 1 || b.left <= a.left + 1 && b.right >= a.right - 1);
 const clip = (top, bottom) => `inset(${top}px -16px ${bottom}px -16px)`, beyond = (r, q) => (q ? [Math.max(0, q.top - r.top), Math.max(0, r.bottom - q.bottom)] : [0, 0]);
 /* what can be seen of a part that scrolls. The heading that stays in sight lies over the rest of it */
 const seenPart = (s) => { const q = s.getBoundingClientRect(), h = [...s.children].find((x) => x.matches("header, .heads")); return h ? { left: q.left, right: q.right, top: Math.max(q.top, h.getBoundingClientRect().bottom), bottom: q.bottom } : q; };
@@ -168,7 +171,7 @@ const OUT = [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "transl
 
 /* A number turns over place by place, like a counter: a digit that is the same stays still, one that is not rolls up when there is more and down when there is less.
    When it gets longer or shorter, what stood somewhere else goes from where it stood, the sign as well: €1,100 must never read 1,€100 on its way to €350 */
-const FIGURE = /^[€£]?\d[\d,.]*$/, MARK = /[€£]/; // the sign in front stays what it is
+const FIGURE = /^(?:[€£]|[A-Z]{1,2}\$|[A-Z]{3}\u00a0)?\d[\d,.]*$/, MARK = /[€£$A-Z\u00a0]/; // the sign in front stays what it is, all of it
 /* how many times larger it is drawn than it is. offsetWidth is a whole number and the width isn't, so less than a pixel says nothing */
 const zoomOf = (e, r) => (!e.offsetWidth || Math.abs(r.width - e.offsetWidth) < 1 ? 1 : r.width / e.offsetWidth);
 const placesOf = (e) => {
@@ -179,7 +182,7 @@ const placesOf = (e) => {
 const turnOver = (e, was) => {
   const a = was.places, z = a && placesOf(e); if (!z || !z.length) return false;
   const c0 = getComputedStyle(e), css = { fontSize: c0.fontSize, color: c0.color, position: c0.position }, px = parseFloat(css.fontSize), k = px / was.size, em = (x) => x / px + "em" /* so that they stay beside each other when the letters change their size meanwhile */, value = (l) => +l.map((c) => c.ch).join("").replace(/[^\d.]/g, ""), up = value(z) > value(a) ? 1 : -1;
-  const byPlace = (l) => new Map(l.map((c, i) => [MARK.test(c.ch) ? -99 : i - l.length, c])), A = byPlace(a), Z = byPlace(z), box = document.createElement("span"), go = [];
+  const byPlace = (l) => new Map(l.map((c, i) => [MARK.test(c.ch) ? i - 99 : i - l.length, c])), A = byPlace(a), Z = byPlace(z), box = document.createElement("span"), go = [];
   const now = e.getBoundingClientRect(), high = em(z[0].h), off = z[0].y + z[0].h / 2 - now.height / zoomOf(e, now) / 2; // how far the letters stand from the middle of it
   box.dataset.roll = ""; box.ariaHidden = "true"; box.style.cssText = `position:absolute;left:0;top:calc(50% + ${off}px - ${high} / 2);width:100%;height:${high};line-height:${high};color:${css.color}`; // the letters stand in the middle of it, exactly where they stand when it has ended
   const long = a.length !== z.length, dx = long ? (was.r.left - now.left) / zoomOf(e, now) : 0; return () => {
@@ -270,7 +273,7 @@ const carry = (draw, { root = document, flat = false } = {}) => {
   const pieceOf = (e) => e.closest("[data-piece]"), partOf = (e) => e.parentElement.closest("[data-scroll]"), withIt = (e) => pieceOf(e) || partOf(e)?.querySelector("[data-piece]"), was = new Map(), there = new Set($$("[data-late]", root)), names = stands(root), faint = faintNow(root), bits = bitsNow(root), seen = new Map($$("[data-scroll]", root).map((s) => [s, seenPart(s)]));
   for (const e of $$("[data-fly]", root)) {
     const r = e.getBoundingClientRect(), k = e.dataset.fly, whole = pieceOf(e); if (!inView(r) && !whole || was.has(k)) continue; const s = partOf(e), q = seen.get(s), goes = e.dataset.goes;
-    was.set(k, { e, r, s, q, on: !q || r.bottom > q.top + 8 && r.top < q.bottom - 8, goes, size: letters(e), look: "fade" in e.dataset || goes !== undefined ? lookOf(e) : null, shell: e.dataset.open === "" ? shellOf(e) : null, lead: !!e.closest("[data-lead], [data-piece]"), words: "quiet" in e.dataset || whole ? null : new Set(wordsOf(e)) });
+    was.set(k, { e, r, s, q, on: !q || r.bottom > q.top + 8 && r.top < q.bottom - 8, goes, size: letters(e), look: "fade" in e.dataset || goes !== undefined ? lookOf(e) : null, shell: e.dataset.open === "" || isPhone() && goes !== undefined ? shellOf(e) : null, lead: !!e.closest("[data-lead], [data-piece]"), words: "quiet" in e.dataset || whole ? null : new Set(wordsOf(e)) });
   }
   const said = saidNow(root), flown = (e) => was.has(e.dataset.fly), turn1 = []; // what is read and what comes in its place: the one goes and the other is there in one and the same frame, never both of them and never neither
   const waits = (x, then) => { const a = move(x, [{ opacity: 0 }, { opacity: 0 }], 600, { ease: "own" }); turn1.push(() => { a?.cancel(); then?.(); }); };
@@ -297,7 +300,7 @@ const carry = (draw, { root = document, flat = false } = {}) => {
       continue;
     }
     /* inside something that is itself travelling: only its own share of the way */
-    const with1 = ub && !other.has(up), ur = with1 && placed(up), x = b.r.left - r.left - (with1 ? ub.r.left - ur.left : 0), y = b.r.top - r.top - (with1 ? ub.r.top - ur.top : 0), d = Math.hypot(x, y); if (d > 8 && b.words && b.words.size && !wordsOf(e).some((w) => b.words.has(w))) { other.add(e); comes.push({ e, r, soft: true }); continue; }
+    const with1 = ub && !other.has(up), ur = with1 && placed(up), x = e.dataset.zoom === undefined && inPlace(b.r, r) ? 0 : b.r.left - r.left - (with1 ? ub.r.left - ur.left : 0), y = b.r.top - r.top - (with1 ? ub.r.top - ur.top : 0), d = Math.hypot(x, y); if (d > 8 && b.words && b.words.size && !wordsOf(e).some((w) => b.words.has(w))) { other.add(e); comes.push({ e, r, soft: true }); continue; }
     const zoom = e.dataset.zoom, size = zoom === undefined ? 1 : zoom === "words" ? b.size / letters(e) : b.r.height / (r.height || 1), z = Math.abs(size - 1) > .01 ? size : 1;
     if (d >= 1 || z !== 1) trips.push({ e, r, x, y, z, d, s: b.s, whole: withIt(e), lead: b.lead || !!e.closest("[data-lead], [data-piece]") });
   }
@@ -326,8 +329,8 @@ const carry = (draw, { root = document, flat = false } = {}) => {
     if (from - top > 2) ghost(b.copy || copyOf(b.e), b.r, b.look, (g) => { const x = top > edge ? Math.max(top, ...bitsOf(g).map((y) => (y.closest(".seg, .box, .btn") || y).getBoundingClientRect()).filter((q) => q.width && q.top < top && q.bottom > top).map((q) => q.bottom + 1)) : top; return [{ clipPath: at(from, x) }, { clipPath: at(to, x) }]; }, msOf(t), 0, null, "travel", b.shell); return true;
   };
   for (const b of [...going, ...left]) {
-    if (reads.has(b.s)) { const g = ghost(b.copy || copyOf(b.e), b.r, b.look, [{ opacity: 1 }, { opacity: 1 }], 600, 0, b.q, "own"); turn1.push(() => g.getAnimations().forEach((a) => a.cancel())); if (typeof b.then === "function") b.then(); }
-    else if (shuts(b)); else if (!b.e.matches(FULL) && !$(FULL, b.e) && !over(b.r) && !on(b.r) && !stood.some((q) => meet(q, b.r))) ghost(b.copy || copyOf(b.e), b.r, b.look, [{ opacity: 1 }, { opacity: 0 }], GONE, 0, b.q);
+    if (reads.has(b.s)) { const g = ghost(b.copy || copyOf(b.e), b.r, b.look, [{ opacity: 1 }, { opacity: 1 }], 600, 0, b.q, "own", onPage(b)); turn1.push(() => g.getAnimations().forEach((a) => a.cancel())); if (typeof b.then === "function") b.then(); }
+    else if (shuts(b)); else if (!b.e.matches(FULL) && !$(FULL, b.e) && !over(b.r) && !on(b.r) && !stood.some((q) => meet(q, b.r))) ghost(b.copy || copyOf(b.e), b.r, b.look, [{ opacity: 1 }, { opacity: 0 }], GONE, 0, b.q, undefined, onPage(b));
   }
 
   /* ----- what comes, and what makes room -----

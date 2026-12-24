@@ -15,7 +15,7 @@ const GIVES = {
 };
 export const text = ({ samples = false } = {}) => {
   const more = samples ? ["weddings"] : [], all = samples ? ", WEDDINGS" : "", scope = (dir, l, gives) => `(() => {\n${join(dir, [...l, ...more])}\nreturn { ${gives}${all} };\n})()`;
-  return `const G = ${scope("guests", ["model", "names", "changes"], GIVES.guests)};\nconst M = ${scope("money", ["model", "plain"], GIVES.money)};\n${join("core", ["wedding", "weddings", "steps", "mend"])}\n`;
+  return `${join("core", ["couple"])}\nconst G = ${scope("guests", ["model", "names", "changes"], GIVES.guests)};\nconst M = ${scope("money", ["model", "plain"], GIVES.money)};\n${join("core", ["wedding", "weddings", "steps", "mend"])}\n`;
 };
 /** The rules as an object. */
 export const rules = (options = {}) => new Function(`"use strict";\n${text(options)}\nreturn { ${GIVES.core}${options.samples ? ", WEDDINGS: ALL" : ""} };`)();

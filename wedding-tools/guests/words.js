@@ -16,4 +16,5 @@ const words = (t) => esc(t).replace(/\u2068([^\u2069]*)\u2069/g, "<bdi data-raw>
 const raw = (t) => `<span data-raw>${esc(t)}</span>`;
 const onDay = (S, iso) => raw(dayText(iso, yearOf(S)));
 const longDay = (S, iso) => raw(`${weekday(iso)} ${dayText(iso, yearOf(S))}`);
-const toGo = (S) => S.today > S.day ? "Married" : S.today === S.day ? "Today" : daysTo(S.today, S.day) === 1 ? "Tomorrow" : `${num(S, "toGo", "day")} to go`;
+/* "" while nobody knows the day */
+const toGo = (S) => !S.day ? "" : isOver(S) ? "Married" : S.today === S.day ? "Today" : daysTo(S.today, S.day) === 1 ? "Tomorrow" : `${num(S, "toGo", "day")} to go`;

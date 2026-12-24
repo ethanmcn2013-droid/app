@@ -1,12 +1,12 @@
 /* ===== a sheet: from the bottom on a phone, over the card on a computer =====
    The page behind it can't be reached until it is closed, and closing puts the keyboard back where it was. That is done with the
    dark cover and the Tab key, never with inert: a browser can go on treating a card that was redrawn meanwhile as switched off */
-let sheetFrom = null, sheetAct = "", sheetEnd = null, sheetHand = true, sheetBy = null, lastBtn = null; // sheetBy: the button it was opened with
+let sheetFrom = null, sheetAct = "", sheetPid = "", sheetEnd = null, sheetHand = true, sheetBy = null, lastBtn = null; // sheetBy: the button it was opened with
 const sheet = (title, html, sub = "", o = {}) => {
   sheetEnd = o.end || null;
-  const again = !!$("#sheet"); if (again) $("#sheet").remove(); else { sheetBy = lastBtn; sheetFrom = document.activeElement; sheetAct = sheetFrom?.dataset?.act || ""; sheetHand = handed; }
+  const again = !!$("#sheet"); if (again) $("#sheet").remove(); else { sheetBy = lastBtn; sheetFrom = document.activeElement; sheetAct = sheetFrom?.dataset?.act || ""; sheetPid = sheetFrom?.dataset?.pid || ""; sheetHand = handed; }
   const w = document.createElement("div"); w.id = "sheet"; w.className = again ? "again" : "";
-  w.innerHTML = `<div class="scrim" data-act="closesheet"></div><div class="bs" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="bs-h"><div><h4>${esc(title)}</h4>${sub ? `<p>${sub}</p>` : ""}</div><button class="x" data-act="closesheet" aria-label="Close">${ico("close")}</button></div><div class="bs-list">${html}</div>${o.foot ? `<div class="bs-foot">${o.foot}</div>` : ""}</div>`;
+  w.innerHTML = `<div class="scrim" data-act="closesheet"></div><div class="bs" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="bs-h"><div><h4 aria-level="2">${esc(title)}</h4>${sub ? `<p>${sub}</p>` : ""}</div><button class="x" data-act="closesheet" aria-label="Close ${esc(title)}">${ico("close")}</button></div><div class="bs-list">${html}</div>${o.foot ? `<div class="bs-foot">${o.foot}</div>` : ""}</div>`;
   document.body.append(w);
   const b = $(".bs", w);
   if (!isPhone()) { const c = $("#hh")?.getBoundingClientRect(), v = $(".views").getBoundingClientRect(); Object.assign(b.style, c?.width ? { left: c.left + "px", top: c.top + "px", width: c.width + "px", maxHeight: c.height + "px" } : { left: f2(v.x + v.width / 2 - 210) + "px", top: f2(v.y + v.height * .28) + "px", width: "420px", maxHeight: f2(v.height * .6) + "px" }); }
@@ -27,7 +27,7 @@ const closeSheet = (back = true) => {
   if ($("[data-rename]", s)) endRename(true); // a name being typed is kept, or refused with the reason
   s.removeAttribute("id"); s.style.cssText = "position:fixed;inset:0;z-index:60;pointer-events:none"; // what #sheet gave it, or it drops behind the page before it has faded
    $("#root").removeAttribute("aria-hidden");
-  if (!back) { if (s.contains(document.activeElement)) document.activeElement.blur(); } else focusOn(sheetFrom?.isConnected && sheetFrom !== document.body ? sheetFrom : sheetAct && $(`#root [data-act="${sheetAct}"]`) || $("#hh"), sheetHand || !keys);
+  if (!back) { if (s.contains(document.activeElement)) document.activeElement.blur(); } else focusOn(sheetFrom?.isConnected && sheetFrom !== document.body ? sheetFrom : isPhone() && sheetPid && $(`#root [data-act="${sheetAct}"][data-pid="${CSS.escape(sheetPid)}"]`) || sheetAct && $(`#root [data-act="${sheetAct}"]`) || $("#hh"), sheetHand || !keys);
   s.setAttribute("aria-hidden", "true");
   const p = isPhone(), a = anim($(".bs", s), p ? [{ transform: $(".bs", s).style.transform || "none" }, { transform: "translateY(100%)" }] : [{ opacity: 0 }, { opacity: 0 }], { duration: p ? MS.way : MS.new, fill: "forwards" }); // on a computer it is gone at once, so its words never lie on those of the card, and the dark cover lifts
   anim($(".scrim", s), [{ opacity: 1 }, { opacity: 0 }], { duration: MS.new, fill: "forwards" });
@@ -45,7 +45,7 @@ const listSheet = () => {
   // who came together, at one table, is one line
   const wait = S.tables.flatMap((t) => { const l = t.seats.filter((id) => id && P[id].nr), seen = new Set(); return l.flatMap((id) => { if (seen.has(id)) return []; const ids = (groupOf(id) || [id]).filter((q) => l.includes(q)); ids.forEach((q) => seen.add(q)); return [{ ids, t }]; }); }), did = S.did.slice(0, 8);
   const n = (h) => HH[h].people.length, whole = (h) => esc(fullNames(HH[h].people));
-  const h5 = (t, c, all) => `<h5>${t}${c || all ? `<span class="num">${all ? atTables(all) : plural(c, "guest")}</span>` : ""}</h5>`, atTables = ({ seated: y, waiting: w }) => !w ? plural(y, "guest") : y ? `${plural(y, "guest")}, and the ${w} pencilled in` : `The ${w} pencilled in`; // whoever is pencilled in stands under two headings, and is counted once
+  const h5 = (t, c, all) => `<h5 aria-level="3">${t}${c || all ? `<span class="num">${all ? atTables(all) : plural(c, "guest")}</span>` : ""}</h5>`, atTables = ({ seated: y, waiting: w }) => !w ? plural(y, "guest") : y ? `${plural(y, "guest")}, and the ${w} pencilled in` : `The ${w} pencilled in`; // whoever is pencilled in stands under two headings, and is counted once
   sheet("Whole list", `${h5("To seat", S.queue.reduce((a, h) => a + n(h), 0))}${S.queue.map((h, i) => row("first", `data-h="${h}"`, whole(h), i ? "Seat next" : "Next up", { go: !!i, now: !i, wrap: true })).join("") || `<p class="bs-none">${nobody() ? "Nobody to seat yet." : "Everybody has a seat."}</p>`}
     ${did.length ? h5("Seated just now") + did.map((h) => { const t = tableOf(HH[h].people[0]); return row("change", `data-h="${h}"`, whole(h), "Change", { go: true, wrap: true, sub: t ? `At ${esc(inText(t))}` : "" }); }).join("") : ""}
     ${wait.length ? h5("No reply yet, pencilled in", wait.reduce((a, w) => a + w.ids.length, 0)) + wait.map(({ ids, t }) => row("see", `data-id="${esc(t.id)}" data-pid="${ids.join()}"`, esc(fullNames(ids)), esc(t.name), { wrap: true })).join("") : ""}
@@ -142,16 +142,16 @@ const light = (n, seen) => {
 const syncFind = () => { const i = $("#find"), v = inBox(), ask = asks(); if (i.value !== v) i.value = v; if (i.placeholder !== ask) i.placeholder = ask; $(".find").classList.toggle("has", !!v); };
 /* Whom the one in the hand is not to sit beside: those it is so for already, then the ones beside them now, and anybody by name. A second press on one of them lets the two sit together again */
 const keptFrom = (id) => APART.filter((two) => two.includes(id)).map((two) => two.find((x) => x !== id));
-const notRow = (id) => { const kept = keptFrom(S.carry).includes(id), t = tableOf(id), p = P[id]; return fdRow("found", `data-pid="${id}"`, `<b>${esc(p.last ? full(id) : p.n)}</b>${kept ? ico("check") : ""}<span class="wh">${kept ? `Not beside ${esc(P[S.carry].n)}` : nextTo(S.carry).includes(id) ? `Beside ${esc(P[S.carry].n)} now` : t ? esc(t.name) : "Still to seat"}</span>${kept ? `<span class="nb">${press1()} to let them sit together</span>` : ""}`); };
+const notRow = (id) => { const kept = keptFrom(S.carry).includes(id), t = tableOf(id), p = P[id]; return fdRow("found", `data-pid="${id}"`, `<b>${esc(p.last ? full(id) : p.n)}</b>${kept ? ico("check") : ""}<span class="wh">${kept ? `Not beside ${esc(P[S.carry].m)}` : nextTo(S.carry).includes(id) ? `Beside ${esc(P[S.carry].m)} now` : t ? esc(t.name) : "Still to seat"}</span>${kept ? `<span class="nb">${press1()} to let them sit together</span>` : ""}`); };
 const notBy = (q) => { const l = q ? findGuests(q).map((o) => o.p.id) : [...new Set([...keptFrom(S.carry), ...nextTo(S.carry).filter((id) => !COUPLE.includes(id))])], w = l.filter((id) => id !== S.carry && P[id]).slice(0, 7); return [w.map(notRow).join("") + (q ? w.length ? "" : `<p class="fd-more">${l.length ? `${esc(P[S.carry].n)} is the one you are moving.` : `Nobody called ${esc(q)}.`}</p>` : `<p class="fd-more">${w.length ? "Or type a name." : "Type a name."} ${esc(P[S.carry].n)} is never suggested beside them.</p>`), w.length && q ? 0 : -1, q ? plural(w.length, "guest") : ""]; };
-const drawFound = () => {
-  const near = forHand(), box = $("#found"), i = $("#find"), q = S.find.trim(), say = $("#findSay"), show = (html, n = 0, words = "") => { const was = box.hidden; box.innerHTML = html; box.hidden = !html; if (S.show && was === !!html) drawTags(); i.setAttribute("aria-expanded", !!html); light(n); if (say.textContent !== words) say.textContent = words; }; syncFind();
+let sayT = 0; const drawFound = () => {
+  const near = forHand(), box = $("#found"), i = $("#find"), q = S.find.trim(), say = $("#findSay"), show = (html, n = 0, words = "") => { const was = box.hidden; box.innerHTML = html; box.hidden = !html; if (S.show && was === !!html) drawTags(); i.setAttribute("aria-expanded", !!html); light(n); clearTimeout(sayT); sayT = setTimeout(() => { if (say.textContent !== words) say.textContent = words; }, words ? 500 : 0); /* when their fingers rest, and not after every letter */ }; syncFind();
   if (S.not && S.carry) return document.activeElement !== i || shut ? show("") : show(...notBy(q));
-  if (!q) return show(document.activeElement !== i || shut ? "" : S.want ? wantRows() : S.carry ? `<p class="fd-more">${near ? `Type a name to put ${esc(P[S.carry].n)} beside them.` : "Type a name to see where they sit."}</p>` : needRows(), S.want ? 0 : -1);
-  const every = findGuests(q), e0 = every[0], early = !e0 || !near ? "" : e0.p.id === S.carry ? `${e0.p.n} is the one you are moving.` : e0.t ? "" : `${full(e0.p.id)} has no seat yet, so nobody can sit beside them.`, l = every.filter((o) => !near || (o.t && o.p.id !== S.carry)), top = l.slice(0, 7), where = (o) => !o.t ? "Still to seat" : !near || chairBy(o.p.id) != null ? esc(o.t.name) : `${esc(o.t.name)}, no free chair beside`, whom = (o) => `${near && o.t && chairBy(o.p.id) != null ? "Beside " : ""}${esc(o.p.last ? full(o.p.id) : o.p.n)}`;
+  if (!q) return show(document.activeElement !== i || shut ? "" : S.want ? wantRows() : S.carry ? `<p class="fd-more">${near ? `Type a name to put ${esc(P[S.carry].m)} beside them.` : "Type a name to see where they sit."}</p>` : needRows(), S.want ? 0 : -1);
+  const every = findGuests(q), e0 = every[0], early = !e0 || !near ? "" : e0.p.id === S.carry ? `${e0.p.n} is the one you are moving.` : e0.t ? "" : `${full(e0.p.id)} has no seat yet, so nobody can sit beside them.`, l = every.filter((o) => !near || (o.t && o.p.id !== S.carry)), top = l.slice(0, 7), where = (o) => !o.t ? "Still to seat" : !near || chairBy(o.p.id) != null ? esc(o.t.name) : `${esc(o.t.name)}, no free chair beside`, whom = (o) => { const by = near && o.t && chairBy(o.p.id) != null; return `${by ? "Beside " : ""}${esc(o.p.last ? full(o.p.id) : by ? o.p.m : o.p.n)}`; };
   if (S.need) return show("");
   // a kind of guest, asked for in the room, is answered by the room: the list would only be in front of it
-  if (S.view === "room" && !S.carry && !isPhone() && S.whole !== q && l.length > 4 && l.every((o) => o.t && o.why && o.why === l[0].why)) return show(`<p class="fd-more"><b>${plural(l.length, "guest")}</b>. ${l[0].why}. They are lit in the room.</p>${fdRow("wholefind", "", "<b>Show the list</b>")}`, 0, `${plural(l.length, "guest")}, lit in the room`);
+  if (S.view === "room" && !S.carry && !isPhone() && S.whole !== q && l.length > 4 && l.every((o) => o.t && o.why && o.why === l[0].why)) return show(`<p class="fd-more"><b>${plural(l.length, "guest")}</b>. ${esc(l[0].why)}. They are lit in the room.</p>${fdRow("wholefind", "", "<b>Show the list</b>")}`, 0, `${plural(l.length, "guest")}, lit in the room`);
   /* What they type may be in another tool, or it is somebody who can't come: a line like the others, and Enter goes there. While somebody is on their way to a chair it is only said */
   const there = NEXT.find(q, l.length > 0), side = S.want || near ? "" : there.map((x) => fdRow("to", `data-part="${x.part}" data-id="${esc(x.id)}"`, `<b>${esc(x.name)}</b>${D.S.gone[x.id] ? "<span>Can't come</span>" : ""}<span class="wh">In ${x.where}</span>`)).join("");
   if (!l.length && side) return show(side, 0, `Nobody called ${q} has a place here. ${there[0].name} ${there[0].tail}`);
@@ -160,7 +160,7 @@ const drawFound = () => {
     return show(`<p class="fd-more">${esc(none)}</p>${new1 ? fdRow("addthere", "", `<b>Add ${esc(q)}</b><span class="wh">In Guests</span>`) : ""}`, new1 ? 0 : -1, none + (new1 ? " Enter adds them in Guests." : ""));
   }
   const by = (o) => S.want ? o.t ? "" : wouldSit(S.want, o.h) : !near && o.t && l.length < 4 ? cap1(besideNow(o.p.id)) : "";
-  show(top.map((o) => fdRow("found", `data-pid="${o.p.id}"`, `<b>${whom(o)}</b>${o.why ? `<span>${o.why}</span>` : ""}<span class="wh">${where(o)}</span>${by(o) ? `<span class="nb">${esc(by(o))}</span>` : ""}`)).join("")
+  show(top.map((o) => fdRow("found", `data-pid="${o.p.id}"`, `<b>${whom(o)}</b>${o.why ? `<span>${esc(o.why)}</span>` : ""}<span class="wh">${where(o)}</span>${by(o) ? `<span class="nb">${esc(by(o))}</span>` : ""}`)).join("")
     + (l.length > top.length ? `<p class="fd-more">${plural(l.length - top.length, "more", "more")}. Keep typing to narrow it.</p>` : side), 0, plural(l.length, "guest"));
 };
 const setFind = (v) => { const was = S.need, had = S.show; S.find = v; S.hi = null; S.show = ""; S.need = needTyped(); shut = false; drawFound(); if (had) return drawAll(); if (was !== S.need) { if (S.view === "seat") setHTML($("#rHead"), rHeadHTML()); else if (S.view === "room") drawHead(); } if (S.view === "print") drawPrintFind(); else drawStage(); };
@@ -179,15 +179,15 @@ const onGuest = (pid) => {
 /* what is said in the guest list while somebody is in the hand. They stay there: now the couple can go on and find them a chair */
 const inHand = (f) => { const { carry, from, seen, look, open, rest } = S, done = f(); if (P[carry] && tableOf(carry)) Object.assign(S, { carry, from, seen, look, open, rest }); return done; };
 const handDown = () => { if (!S.carry) return; S.carry = aimed = null; S.rest = false; chipGo(); chip().classList.remove("on"); };
-const keepOff = (a, b) => { S.carry = a; if (!inHand(() => setApart(a, b, !keptFrom(a).includes(b)))) S.note = { text: `${P[a].n} and ${P[b].n} are a couple.` }; drawAll(); };
+const keepOff = (a, b) => { S.carry = a; if (!inHand(() => setApart(a, b, !keptFrom(a).includes(b)))) S.note = { text: `${P[a].n} and ${P[b].m} are a couple.` }; drawAll(); };
 const goToGuest = (pid) => {
   const t = tableOf(pid), want = S.want, by = forHand(), not = S.not && S.carry, b0 = want && $(".find").getBoundingClientRect(); endFind(); S.just = S.two = null;
   if (not) return keepOff(S.carry, pid);
   if (want) return fillChair(want, pid, b0);
   if (by && t) {
-    const i = chairBy(pid); if (t.seats[i] === by) { dropCarry(); S.note = { text: `${P[by].n} is beside ${P[pid].n} already.` }; return drawHead(); }
+    const i = chairBy(pid); if (t.seats[i] === by) { dropCarry(); S.note = { text: `${P[by].n} is beside ${P[pid].m} already.` }; return drawHead(); }
     if (i != null) return moveTo(t.id, i);
-    S.hi = pid; if (S.view === "room") S.open = t.id; else S.look = t.id; S.note = { text: `There is no free chair beside ${P[pid].n}. ${press1()} somebody to swap with ${P[by].n}.` }; return drawAll();
+    S.hi = pid; if (S.view === "room") S.open = t.id; else S.look = t.id; S.note = { text: `There is no free chair beside ${P[pid].m}. ${press1()} somebody to swap with ${P[by].m}.` }; return drawAll();
   }
   // looked up while somebody is on the move: their table is there, with its free chairs, and the one in the hand stays in it
   if (S.carry && t && S.view !== "print") { const own = pid === S.carry; S.hi = own ? null : pid; if (S.view === "room") S.open = t.id; else S.look = t.id; S.note = { text: own ? `${P[pid].n} is the one you are moving.` : `${P[pid].n} is at ${inText(t)}.` }; drawAll(); return here([[T(t.id), t.seats.indexOf(pid)]]); }
@@ -229,7 +229,7 @@ const mates = () => {
 /* the ones somebody came with, who are at this table */
 const leftAt = (pid, t) => (groupOf(pid) || []).filter((x) => x !== pid && tableOf(x) === t);
 const fitText = (l, w, px = 15) => l.find((s) => textW(s, px, 600) <= w) || l[l.length - 1];
-const matesText = ({ l: l0, back = [] }, w, l = [...l0, ...back]) => esc(fitText(l0.length && back.length ? [`Swap ${andList(names(l))} too`, "Swap the rest too"] : [`Bring ${andList(names(l))} too`, ...(l.length > 1 ? [`Bring ${P[l[0]].n} and ${l.length - 1} more`, `Bring the other ${l.length}`] : ["Bring them too"])], w));
+const matesText = ({ l: l0, back = [] }, w, l = [...l0, ...back]) => esc(fitText(l0.length && back.length ? [`Swap ${andList(l.map((id) => P[id].m))} too`, "Swap the rest too"] : [`Bring ${andList(l.map((id) => P[id].m))} too`, ...(l.length > 1 ? [`Bring ${P[l[0]].n} and ${l.length - 1} more`, `Bring the other ${l.length}`] : ["Bring them too"])], w));
 const bringThem = () => {
   const m = mates(); if (!m) return; const { t, l, u, back, w } = m, pid = S.just, i = t.seats.indexOf(pid), n = l.length + 1;
   // side by side if the table allows it, even when that means moving along
@@ -317,11 +317,11 @@ const moveTo = (toId, i, drop = false) => {
   const a = from.seats.indexOf(pid), hand = !calm && (drop || chip().classList.contains("on")), card = S.view === "seat" && hero?.t === from;
   const rest = S.rest && S.view === "room"; if (rest && drop && to === from && (i == null || i === a)) return goHome(drop);
   // the table they sit at already: in Seat they stay there. In the room it opens, for another chair at it
-  if (i == null && to === from) { if (S.view === "seat") { goHome(drop); S.note = { text: `${P[pid].n} stays at ${inText(to)}.` }; return drawHead(); } S.open = toId; S.note = { text: `Pick a chair for ${P[pid].n}, or somebody to swap with.`, hush: true }; chipAway(); return drawAll(); }
+  if (i == null && to === from) { if (S.view === "seat") { goHome(drop); S.note = { text: `${P[pid].n} stays at ${inText(to)}.` }; return drawHead(); } S.open = toId; S.note = { text: `Pick a chair for ${P[pid].m}, or somebody to swap with.`, hush: true }; chipAway(); return drawAll(); }
   if (i == null) i = seatsFor(to, 1, [pid]).seats[0];
-  if (i == null) { if (S.view === "room") S.open = toId; else S.look = toId; S.note = { text: `${cap1(inText(to))} is full. Who swaps with ${P[pid].n}?`, hush: true }; chipAway(); return drawAll(); }
+  if (i == null) { if (S.view === "room") S.open = toId; else S.look = toId; S.note = { text: `${cap1(inText(to))} is full. Who swaps with ${P[pid].m}?`, hush: true }; chipAway(); return drawAll(); }
   if (from === to && a === i) return goHome(drop);
-  const other = to.seats[i], A = P[pid].n, B = other && P[other].n;
+  const other = to.seats[i], A = P[pid].n, B = other && P[other].m;
   remember(other ? `${A} and ${B} swapping chairs` : from === to ? `${A} moving round ${inText(to)}` : `${A} to ${inText(to)}`);
   const vis = S.view !== "print" && pose.mode !== "none" && !(S.view === "seat" && isPhone()), p0 = vis && [chairXY(from, a), chairXY(to, i)];
   const spots = from === to ? labSpots() : null; to.seats[i] = pid; from.seats[a] = other;
@@ -342,7 +342,7 @@ const moveTo = (toId, i, drop = false) => {
 };
 /* on a phone the tables come up in a list, each with who they would sit beside */
 const besideText = (t, seats, ids) => {
-  const nb = [...new Set(seats.flatMap((i) => [nextSeat(t, i, -1), nextSeat(t, i)]).filter((j) => j != null && !seats.includes(j) && t.seats[j]))].map((j) => P[t.seats[j]].n).slice(0, 2);
+  const nb = [...new Set(seats.flatMap((i) => [nextSeat(t, i, -1), nextSeat(t, i)]).filter((j) => j != null && !seats.includes(j) && t.seats[j]))].map((j) => P[t.seats[j]].m).slice(0, 2);
   return nb.length ? `Beside ${esc(andList(nb))}` : taken(t) ? "Nobody beside them yet" : "Nobody here yet";
 };
 const tableRow = (act, t, ids, o = {}) => { const s = seatsFor(t, ids.length, ids).seats; return row(act, `data-id="${esc(t.id)}"`, esc(t.name), o.right || (s.length ? `${free(t)} free` : "Full"), { ...o, pic: `<span class="pic">${tableSVG(t, { s: t.shape === "long" ? 50 / longLen(t) : .3, off: o.seats || [] })}</span>`, sub: o.sub || [kindOf(t) && esc(cap1(kindOf(t).g)), s.length && besideText(t, s, ids)].filter(Boolean).join(". ") }); };
@@ -374,13 +374,17 @@ const daySheet = (pid) => {
   i = $("[data-needs]", s); i.addEventListener("input", says); says(); s.addEventListener("click", (e) => { if (e.target.closest(".x, .no")) drop = true; }, true); s.addEventListener("keydown", (e) => { if (e.key === "Escape") drop = true; }, true);
   i.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); if (had || !done.disabled) closeSheet(); } }); focusOn(i); i.select();
 };
+/* on a phone the keyboard comes up over the foot of the screen, where this sheet stands. It stands on the keyboard as long as that is up, so its two buttons stay in reach */
+window.visualViewport?.addEventListener("resize", () => { const v = window.visualViewport, b = $("#sheet:has([data-needs]) .bs"), kb = b && isPhone() ? Math.round(innerHeight - v.height * v.scale) : 0; if (!b) return; b.style.bottom = kb > 80 ? kb + "px" : ""; if (kb > 80) scrollTo(0, 0); });
+/* on a phone the same two things can be told as beside a name at a computer: what somebody needs on the day, and whether they come */
+const tellFoot = (p, cls = "btn") => tellsOf(p).map(([k, w]) => `<button class="${cls}" data-act="${k ? "heard" : "onday"}" data-pid="${p.id}"${k ? ` data-k="${k}"` : ""}>${k ? w : esc(fitText([`What ${p.n} needs`, "What they need"], innerWidth / 2 - 36))}</button>`).join("");
 const moveSheet = (pid) => {
-  const from = tableOf(pid), n = P[pid].n, l = S.tables.filter((t) => t !== from).sort((a, b) => free(b) - free(a));
+  const from = tableOf(pid), n = P[pid].m, l = S.tables.filter((t) => t !== from).sort((a, b) => free(b) - free(a));
   S.carry = null;
-  sheet(`Move ${n}`, `${P[pid].guest ? nameIn(pid) : ""}${row("beside", "", "Beside somebody", "", { sub: "Find them by name", pic: `<span class="pic">${ico("search")}</span>` })}${tableRow("atown", from, [pid], { right: free(from) ? `${free(from)} free` : "Full", sub: free(from) ? "Another chair at their own table" : "Swap at their own table" })}<h5>To a free chair</h5>${l.filter(free).map((t) => tableRow("sendto", t, [pid])).join("") || `<p class="bs-none">Every other table is full.</p>`}${l.some((t) => !free(t)) ? `<h5>Or swap with somebody</h5>${l.filter((t) => !free(t)).map((t) => tableRow("swapat", t, [pid], { right: "Full" })).join("")}` : ""}`, `At ${esc(inText(from))}${P[pid].al ? `. ${ALLERGY[P[pid].al]}` : ""}${P[pid].nr ? ". No reply yet" : ""}`);
+  sheet(`Move ${n}`, `${P[pid].guest ? nameIn(pid) : ""}${row("beside", "", "Beside somebody", "", { sub: "Find them by name", pic: `<span class="pic">${ico("search")}</span>` })}${tableRow("atown", from, [pid], { right: free(from) ? `${free(from)} free` : "Full", sub: free(from) ? "Another chair at their own table" : "Swap at their own table" })}<h5 aria-level="3">To a free chair</h5>${l.filter(free).map((t) => tableRow("sendto", t, [pid])).join("") || `<p class="bs-none">Every other table is full.</p>`}${l.some((t) => !free(t)) ? `<h5 aria-level="3">Or swap with somebody</h5>${l.filter((t) => !free(t)).map((t) => tableRow("swapat", t, [pid], { right: "Full" })).join("")}` : ""}`, `At ${esc(inText(from))}${P[pid].al ? `. ${esc(ALLERGY[P[pid].al])}` : ""}${P[pid].nr ? ". No reply yet" : P[pid].needs ? `. ${esc(needSaid(P[pid]))}` : ""}`, { foot: tellFoot(P[pid]) });
   $("#sheet").dataset.pid = pid; if (P[pid].guest) $("#sheet").dataset.one = pid;
 };
-const swapSheet = (id) => { const pid = $("#sheet").dataset.pid, t = T(id); sheet(`Swap with ${P[pid].n}`, t.seats.filter(Boolean).map((s) => row("swapwith", `data-pid="${s}"`, esc(P[s].n), P[s].nr ? "No reply yet" : "")).join(""), `Everybody at ${esc(inText(t))}`); $("#sheet").dataset.pid = pid; };
+const swapSheet = (id) => { const pid = $("#sheet").dataset.pid, t = T(id); sheet(`Swap with ${P[pid].m}`, t.seats.filter(Boolean).map((s) => row("swapwith", `data-pid="${s}"`, esc(P[s].n), P[s].nr ? "No reply yet" : "")).join(""), `Everybody at ${esc(inText(t))}`); $("#sheet").dataset.pid = pid; };
 
 /* a name can also be dragged straight to a table: off the card, off an open table, or from one table in the room to another. The
    household that is waiting can be dragged too, all of them together, and the table they are let go on is the one suggested */

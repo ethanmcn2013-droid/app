@@ -11,7 +11,7 @@ const fly1 = (ring, n) => {
   if (!at.width) return; const sheet = document.createElement("canvas"), g = sheet.getContext("2d"); sheet.width = W * dpr; sheet.height = H * dpr; sheet.ariaHidden = "true"; sheet.className = "cheer";
   sheet.style.cssText = `position:fixed;left:${at.left + at.width / 2 - mx}px;top:${at.top + at.height / 2 - my}px;width:${W}px;height:${H}px;pointer-events:none;z-index:60`;
   let a = 7 + n; const any = () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const FRONT = ["#6f68ee", "#6f68ee", "#8b8cf8"], BACK = ["#fff", "#c9c9ff", "#fff", "#8b8cf8"], G = 760;
+  const [FRONT, BACK] = ["--cheer", "--cheer-back"].map((k) => getComputedStyle(PAGE).getPropertyValue(k).trim().split(/\s+/)), G = 760;
   /* each one: where on the ring it lets go, how fast, how long it hangs, how it turns over */
   const all1 = Array.from({ length: n }, (_, i) => { const o = i * 2.39996 + .4, v = (110 + any() * 165) * all, hole = i % 5 === 2; return { x: mx + Math.cos(o) * R, y: my + Math.sin(o) * R, vx: Math.cos(o) * v * 1.25, vy: Math.sin(o) * v * .7 - (170 + any() * 130) * all, drag: 2.9 + any() * 1.7, r: (hole ? 6.2 : 4) + any() * 2.2, hole, front: FRONT[i % 3], back: BACK[(i * 3 + 1) % 4], turn: any() * 6.28, spin: (any() - .5) * 3, over: any() * .5, rate: 6 + any() * 5, sway: 5 + any() * 9, late: any() * .06, life: .95 + any() * .4 }; });
   const from = performance.now(), end = 1.45, frame = (now) => {

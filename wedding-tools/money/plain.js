@@ -18,7 +18,7 @@ const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [..
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const yearOf = (S) => +S.today.slice(0, 4); // a day in another year says so
 const list = (a) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a.at(-1);
-const toGo = (S) => S.today > S.day ? "Married" : S.today === S.day ? "Today" : daysTo(S.today, S.day) === 1 ? "Tomorrow" : `${daysTo(S.today, S.day)} days to go`;
+const toGo = (S) => !S.day ? "" : S.today > S.day ? "Married" : S.today === S.day ? "Today" : daysTo(S.today, S.day) === 1 ? "Tomorrow" : `${daysTo(S.today, S.day)} days to go`;
 /* "Fri 24 July", "24 July", "24 Jul" */
 const SHORT = (iso, S) => { const [y, m, d] = iso.split("-").map(Number); return `${d}\u00a0${MONTHS[m - 1].slice(0, 3)}${S && y !== yearOf(S) ? "\u00a0" + y : ""}`; };
 const onDate = (S, iso) => dayText(iso, yearOf(S));
@@ -121,7 +121,7 @@ const cameTo = (S, c) => { const open = c.state === "agreed" && !c.open ? openPa
 /* a first visit: the usual costs stand there and wait for a price. They are in no sum and on no paper until they have one */
 const USUAL = ["Venue hire", "Dinner and drinks", "Photography", "Music", "Flowers", "Outfits", "Rings", "Cake", "Hair and make-up", "Invitations", "Ceremony", "Transport"];
 /* what else they may call it: "Venue 4500" is the price of the line that waits for it, and no thirteenth cost */
-const ALSO = { venue: "Venue hire", photographer: "Photography" }, asUsual = (name) => { const k = (name || "").trim().toLowerCase(); return USUAL.find((n) => n.toLowerCase() === k) || ALSO[k]; };
+const ALSO = { venue: "Venue hire", photographer: "Photography" }, asUsual = (name) => { const k = (name || "").trim().toLowerCase(); return USUAL.find((n) => n.toLowerCase() === k) || (Object.hasOwn(ALSO, k) ? ALSO[k] : undefined); };
 const usualAt = (c) => USUAL.indexOf(asUsual(c.usual || c.name));
 const listOf = (S) => {
   if (!S.usual) return S.costs.map((c) => ({ c })); const have = new Set([...S.costs, ...(S.gone || []).map((g) => g.c)].map(usualAt)), out = []; /* what they took off the list doesn't wait there again */ let k = 0; const wait = (to) => { for (; k < to; k++) if (!have.has(k)) out.push({ usual: USUAL[k] }); };
@@ -133,7 +133,7 @@ const listOf = (S) => {
    "Table 12 flowers" has no price in it, and "Table 12 flowers 300" costs 300 */
 const readCost = (text) => {
   let t = String(text).replace(/\s+/g, " ").trim(), paid = 0, about = false, amount = null, who = ""; if (!t) return null;
-  const N = "(?:[€£]\\s?)?\\d[\\d.,]*\\s?(?:k\\b)?(?:\\s?(?:euros?|eur|quid|pounds?|gbp)\\b)?", take = (re, f) => { const m = t.match(re); if (m) { const n = readMoney(m[1].replace(/[.,]$/, "")); if (n != null && f(n) !== false) t = (t.slice(0, m.index) + " " + t.slice(m.index + m[0].length)).replace(/\s+/g, " ").trim(); } return m; };
+  const COIN = "(?:[€£]|(?:\\b(?:US|AU?|CA?|NZ))?\\$|\\b(?:EUR|GBP|USD|AUD|CAD|NZD|CHF|SEK|kr))", N = `(?:${COIN}\\s?)?\\d[\\d.,]*\\s?(?:k\\b)?(?:\\s?(?:euros?|eur|quid|pounds?|gbp|dollars?|usd|aud|cad|nzd|francs?|chf|kronor|sek|kr)\\b)?`, take = (re, f) => { const m = t.match(re); if (m) { const n = readMoney(m[1].replace(/[.,]$/, "")); if (n != null && f(n) !== false) t = (t.slice(0, m.index) + " " + t.slice(m.index + m[0].length)).replace(/\s+/g, " ").trim(); } return m; };
   take(new RegExp(`[,;]?\\s*\\bpaid\\s+(?:a\\s+)?(?:deposit\\s+)?(?:of\\s+)?(${N})(?:\\s+deposit)?`, "i"), (n) => { paid = n; }) || take(new RegExp(`[,;]?\\s*(${N})\\s*(?:deposit\\s+)?(?:already\\s+)?paid\\b`, "i"), (n) => { paid = n; });
   if (paid) t = t.replace(/\s(with|and|of which|,)$/i, "");
   /* "Evening food 12 a head". Only "each" can also be for each invitation, so that counts for food alone */
@@ -141,9 +141,9 @@ const readCost = (text) => {
   if (per && (!/each$/i.test(t) || isFood(t))) { const n = readMoney(per[1]); if (n) { amount = n; each = true; t = t.slice(0, per.index).trim(); } }
   const guess = "(?:about|around|roughly|maybe|circa|approx\\.?|~)\\s*";
   if (!each && (!take(new RegExp(`(?:^|[\\s,;:])(?:for\\s+)?${guess}(${N})`, "i"), (n) => { amount = n; about = true; }) || amount == null))
-    for (const re of [new RegExp(`[,;:]?\\s*(?:\\b(?:for|at)\\s+)?([€£]\\s?\\d[\\d.,]*\\s?(?:k\\b)?)`, "i"), new RegExp(`[,;:]?\\s*(?:\\b(?:for|at)\\s+)?(${N})\\s*[.]?$`, "i"), new RegExp(`^(${N})\\s+(?:for|on)\\s+`, "i"), new RegExp(`,\\s*(${N})\\s*(?=,)`, "i"), new RegExp(`\\s(${N})\\s+(?=from |with |by )`, "i")]) { if (amount == null) take(re, (n) => { amount = n; }); }
+    for (const re of [new RegExp(`[,;:]?\\s*(?:\\b(?:for|at)\\s+)?(${COIN}\\s?\\d[\\d.,]*\\s?(?:k\\b)?)`, "i"), new RegExp(`[,;:]?\\s*(?:\\b(?:for|at)\\s+)?(${N})\\s*[.]?$`, "i"), new RegExp(`^(${N})\\s+(?:for|on)\\s+`, "i"), new RegExp(`,\\s*(${N})\\s*(?=,)`, "i"), new RegExp(`\\s(${N})\\s+(?=from |with |by )`, "i")]) { if (amount == null) take(re, (n) => { amount = n; }); }
   t = t.replace(/^[\s,;:]+|[\s,;:]+$/g, "").replace(/\s(with|and|for|at|of which)$/i, "");
-  const from = t.match(/^(.+?)(?:\s*,\s*|\s+)(?:from|with|by)\s+(.+)$/i) || t.match(/^([^,]+),\s*(.+)$/); if (from) { t = from[1].trim(); who = from[2].replace(/^[\s,;:]+|[\s,;:]+$/g, ""); }
+  const from = t.match(/^(.+?)(?:\s*,\s*|\s+)(?:from|with|by)\s+(.+)$/i) || t.match(/^([^,]+),\s*(.+)$/); if (from) { t = from[1].trim().replace(/\s(for|at)$/i, ""); who = from[2].replace(/^[\s,;:]+|[\s,;:]+$/g, ""); }
   if (!t) return amount == null ? null : { name: "", amount, about, who, paid, each };
   return { name: t.charAt(0).toUpperCase() + t.slice(1), amount, about, who, paid, each };
 };

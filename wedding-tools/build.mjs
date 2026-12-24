@@ -6,7 +6,7 @@ import fs from "node:fs"; import path from "node:path"; import vm from "node:vm"
 import { turned } from "./build/css.mjs"; import { CORE, TOOLS } from "./build/parts.mjs"; import { rules as engine } from "./engine.mjs"; import { forApp } from "./for-app.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), at = (...p) => path.join(here, ...p);
-const read = (f) => fs.readFileSync(at(f), "utf8").replace(/\r\n/g, "\n"), part = (f) => forApp(f, read(f)); // a part as the app has it: the server's rules go through the same (engine.mjs)
+const read = (f) => fs.readFileSync(at(f), "utf8").replace(/\r\n/g, "\n"), part = (f) => forApp(path.posix.normalize(f), read(f)); // a part as the app has it: the server's rules go through the same (engine.mjs)
 const put = (f, s) => { fs.mkdirSync(path.dirname(f), { recursive: true }); if (fs.existsSync(f) && fs.readFileSync(f).equals(Buffer.from(s))) return; fs.writeFileSync(f + ".half", s); fs.renameSync(f + ".half", f); }; // in one go, and not at all when nothing is new: whoever watches the folder has nothing to do then
 
 /* ---------- their letters ---------- */
@@ -54,11 +54,12 @@ const rules = (dir, hooks) => `(() => {\n${join(dir, CORE[dir].js, rule(dir, hoo
 /** The wedding under all three. DOOR: the way to the server (src/lib/wedding/tools/door.ts), or null when nothing is saved there. SAMPLE: the wedding that opens then. */
 const FIRST = "if (DOOR) { ALL.first = () => DOOR.first.W; Core.links = DOOR.first.links; Core.start(\"first\"); }"; // the wedding of the page is the one that opens. Until core/net.js does it, which sends what changes as well
 const core = ({ hooks }) => {
-  const make = `(window, document, localStorage, DOOR, SAMPLE) => {\nconst { addEventListener, removeEventListener, setTimeout, clearTimeout } = window;\nconst CORE = (() => {\n"use strict";\nconst G = ${rules("guests", hooks)};\nconst M = ${rules("money", hooks)};\n${join("core", CORE.js)}\nif (SAMPLE) ALL.mara = () => SAMPLE;\n${CORE.js.includes("net") ? "" : FIRST}\nreturn { ${CORE.gives}, rules: { guests: G, money: M } };\n})();\nreturn CORE;\n}`;
+  const make = `(window, document, localStorage, DOOR, SAMPLE) => {\nconst { addEventListener, removeEventListener, setTimeout, clearTimeout } = window;\nconst CORE = (() => {\n"use strict";\n${join("core", CORE.first)}\nconst G = ${rules("guests", hooks)};\nconst M = ${rules("money", hooks)};\n${join("core", CORE.js)}\nif (SAMPLE) ALL.mara = () => SAMPLE;\n${CORE.js.includes("net") ? "" : FIRST}\nreturn { ${CORE.gives}, rules: { guests: G, money: M } };\n})();\nreturn CORE;\n}`;
   sound("core", `(${own(make)})`); return own(make);
 };
 const frame = () => { const js = read("frame/frame.js"), tail = js.indexOf('if (typeof module !== "undefined")'); if (tail < 0) throw new Error("the frame doesn't end as it did"); return named(js.slice(js.indexOf("const makeWhole = ") + "const makeWhole = ".length, tail).trim().replace(/;$/, "")); };
-const frameCss = () => turned(named(read("frame/frame.css")), { apart });
+/* What the frame's own sheets have is the left bar, the light that goes along it and the menu with the demo's weddings (frame/frame.css, frame/light.css). All of that is the app's here, so none of it comes in */
+const frameCss = () => "";
 
 /** All of it. `hooks`: the door for the checks (window.__t). */
 export const all = ({ hooks = false } = {}) => {

@@ -13,14 +13,14 @@
 const ring = { parts: null, at: new Map(), a: 0, b: 0, run: null, came: [], lights: new Map(), of: null, first: "", quick: false }, TURN = 2 * Math.PI;
 const AROUND = ["yes", "waiting", "no"], SAYS = { yes: "coming", waiting: "no reply yet", no: "can't come" };
 let madeFrom = [], made = null; const ringParts = (S) => {
-  if (made && madeFrom[0] === S && madeFrom[1] === ring.came) return made; const at = { yes: [], waiting: [], no: [] }, nth = (p) => ring.came.indexOf(p.id), last = (x) => Math.max(...x.ps.map(nth)), us = { id: "us", invited: "day", people: S.couple.map((first, i) => ({ id: "us" + i, first })) };
+  if (made && madeFrom[0] === S && madeFrom[1] === ring.came) return made; const at = { yes: [], waiting: [], no: [] }, nth = (p) => ring.came.indexOf(p.id), last = (x) => Math.max(...x.ps.map(nth)), us = { id: "us", invited: "day", people: Couple.seats(S).map((first, i) => ({ id: "us" + i, first })) };
   for (const h of S.households) for (const k of AROUND) { const ps = h.people.filter((p) => standsAt(h, p) === k); if (ps.length) at[k].push({ h, ps }); }
   inOrder("waiting", at.waiting); for (const [k, way] of [["yes", 1], ["no", -1]]) { for (const x of at[k]) x.ps.sort((p, q) => way * (nth(p) - nth(q))); at[k].sort((x, y) => way * (last(x) - last(y))); }
   at.yes.unshift({ h: us, ps: us.people }); madeFrom = [S, ring.came]; return (made = at);
 };
 const many = (l) => l.reduce((n, x) => n + x.ps.length, 0), allAsked = (at) => AROUND.reduce((n, k) => n + many(at[k]), 0), idsOf = (x) => x.ps.map((p) => p.id);
 /* not before somebody has been invited, not while the first invitations go out, and not when a phone has to read a code in a low window */
-const ringOn = (S) => { const at = ringParts(S), yes = at.yes.length > 1, no = at.no.length > 0; return (yes || no || at.waiting.length > 0) && !(UI.run && !yes && !no) && !(UI.code && innerHeight < 860); };
+const ringOn = (S) => { const at = ringParts(S), yes = at.yes.length > 1, no = at.no.length > 0; return (yes || no || at.waiting.length > 0) && !(UI.run && !yes && !no) && !(UI.code && innerHeight < 860 && !isPhone()); };
 const ringEl = (S) => {
   if (!ringOn(S)) return ""; const at = ringParts(S), n = hundredths(AROUND.map((k) => many(at[k]))), of = (k) => n[AROUND.indexOf(k)], pct = (k) => `<span class="rn"><b data-swap="r-${k}" data-n="pct${cap(k)}">${of(k)}</b><i>%</i></span>`;
   /* the ring in one sentence, with everybody it counts: the number for dinner has no evening guests in it. There is always room for two lines, so nothing beside it ever moves */
@@ -91,7 +91,7 @@ AT_START.push(() => setOff(Store.S, newDay(Store.name) ? "all" : "")); BEFORE.pu
 const fadeIt = (e, a, b, ms) => e.animate([{ opacity: a }, { opacity: b }], { duration: Move.calm.matches ? 1 : ms * Move.slow, easing: EASE, fill: "forwards" });
 const theirs = (of) => { const at = ring.parts; return !of?.h || !at ? [] : AROUND.flatMap((k) => (of.in && of.in !== k ? [] : at[k].filter((x) => x.h.id === of.h))); };
 /* one alone with their whole name: there can be three Toms */
-const whoIn = (x) => { const ps = x.h.people.filter((p) => x.ps.some((y) => y.id === p.id)); return x.h.id === "us" ? list(ps.map((p) => p.first)) : ps.length > 1 ? list(ps.map((p) => called(x.h, p))) : inFull(x.h, ps[0]); };
+const whoIn = (x) => { const ps = x.h.people.filter((p) => x.ps.some((y) => y.id === p.id)); return x.h.id === "us" ? Couple.you(Store.S) : ps.length > 1 ? list(ps.map((p) => called(x.h, p))) : inFull(x.h, ps[0]); };
 const wordsOn = () => !!$(".rg[data-my-who]"), litLine = (of) => { for (const r of $$("[data-my-lit]")) r.removeAttribute("data-my-lit"); const x = of?.here && theirs(of)[0]; if (x) for (const r of $$(`.lst .r[data-h="${x.h.id}"]`)) r.toggleAttribute("data-my-lit", r.dataset.goes === of.in); };
 const sayWho = (of) => {
   const g = field("rg"), at = ring.parts; if (!g || !at) return; const x = of?.here && theirs(of)[0], k = of?.mid ? "yes" : of?.k, was = wordsOn(), e = $(".rwho", g), s = field("ring");
