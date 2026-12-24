@@ -284,8 +284,8 @@ export function M4OwnerView({ dto: serverDto, dates, options, viewSwitch, startI
   }, canChange && card.openId === null && !card.adding && !open);
 
   const pageOptions = useMemo<M4Options>(
-    () => ({ ...options, shared, hiddenCount: card.privateIds.size, undatedCount: card.offTheLine.undated.length, photos: card.photos, noBigDay: card.bigDay.none, bigDayPrivate: card.bigDay.private }),
-    [card.bigDay.none, card.bigDay.private, card.offTheLine, card.photos, card.privateIds, options, shared],
+    () => ({ ...options, shared, hiddenCount: card.privateIds.size, undatedCount: card.offTheLine.undated.length, photos: card.photoSets, noBigDay: card.bigDay.none, bigDayPrivate: card.bigDay.private }),
+    [card.bigDay.none, card.bigDay.private, card.offTheLine, card.photoSets, card.privateIds, options, shared],
   );
   return (
     <>

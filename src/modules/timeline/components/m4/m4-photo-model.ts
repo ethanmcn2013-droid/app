@@ -5,10 +5,19 @@
  */
 
 import type { AudienceTimelineDto } from "@/modules/timeline/lib/audience-timeline";
-import { PHOTO_NOT_SAVED, PHOTO_TOO_LARGE, ownerPhotoUrl, type GuestDatePhoto, type OwnerDatePhoto, type PhotoSize } from "@/modules/timeline/lib/date-photo";
+import { PHOTO_NOT_SAVED, PHOTO_TOO_LARGE, guestPhotoSet, ownerPhotoUrl, type GuestDatePhoto, type OwnerDatePhoto, type PhotoSize } from "@/modules/timeline/lib/date-photo";
 
 /** One picture, ready to draw. `width` and `height` are the large one's, so its space is held before it loads. */
 export type M4Photo = Readonly<{ large: string; small: string; width: number; height: number }>;
+/** Pictures by date: a cover alone, or the whole set in order with the cover first. */
+export type M4PhotosById = Readonly<Record<string, M4Photo | readonly M4Photo[]>>;
+
+const NO_PHOTOS: readonly M4Photo[] = [];
+export function photoSetOf(photos: M4PhotosById | undefined, id: string): readonly M4Photo[] {
+  const own = photos?.[id];
+  return own ? ("large" in own ? [own] : own) : NO_PHOTOS;
+}
+
 /** The same, with the id its owner removes it by. */
 export type M4OwnerPhoto = M4Photo & Readonly<{ id: string }>;
 
@@ -40,6 +49,19 @@ export function guestPhotos(
   return Object.fromEntries(
     dto.sections.flatMap((section) => section.items).flatMap(({ publicId, photo }) =>
       photo ? [[publicId, { large: urlFor(publicId, photo, "large"), small: urlFor(publicId, photo, "small"), width: photo.width, height: photo.height }]] : []),
+  );
+}
+
+/** Every picture on a guest's page, each date's in order, the cover first. */
+export function guestPhotoSets(
+  dto: Pick<AudienceTimelineDto, "sections">,
+  urlFor: (publicId: string, photo: GuestDatePhoto, size: PhotoSize) => string,
+): Readonly<Record<string, readonly M4Photo[]>> {
+  return Object.fromEntries(
+    dto.sections.flatMap((section) => section.items).flatMap((item) => {
+      const set = guestPhotoSet(item);
+      return set.length > 0 ? [[item.publicId, set.map((photo) => ({ large: urlFor(item.publicId, photo, "large"), small: urlFor(item.publicId, photo, "small"), width: photo.width, height: photo.height }))]] : [];
+    }),
   );
 }
 
