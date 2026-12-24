@@ -151,6 +151,8 @@ Project.
 
 ## 8. URL contract
 
+**Replaced on 24 December 2026 by ADR 0002: the wedding is in the path. The addresses below still open, and are never written.**
+
 Existing product routes are preserved; one canonical parameter is appended.
 
 ```text
