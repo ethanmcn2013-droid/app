@@ -49,7 +49,14 @@ export const wrong = (W: Wedding, parts?: readonly Quarter[]): string[] => engin
 export const mended = (W: Wedding, was: Wedding | null = null): Wedding =>
   withDay(W, (own) => engine.settle(engine.mend(own, was && { ...was, day: ruled(was.day) })));
 /** The steps on this wedding as it was typed, and nothing else done to it yet. What a step is about may be off the list by now: then it is changed there. */
-export const stepped = (W: Wedding, steps: readonly Step[]): Wedding => engine.paidUp(engine.apply(asTyped(W), steps, engine.elsewhere));
+export const stepped = (W: Wedding, steps: readonly Step[]): Wedding => {
+  const is = engine.apply(asTyped(W), steps, engine.elsewhere);
+  try {
+    return engine.paidUp(is);
+  } catch {
+    return is; // it isn't in the shape of a wedding: `faults` says so, and it is refused
+  }
+};
 /** The steps on this wedding, whoever changed it in between: settled, and whole. */
 export const taken = (W: Wedding, steps: readonly Step[]): Wedding => withDay(W, (own) => engine.take(own, steps));
 /** A change by its own name, as the tools make it, for example `send`. Null when there was nothing to do. */
