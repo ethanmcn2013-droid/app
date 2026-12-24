@@ -3,6 +3,7 @@
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -12,6 +13,9 @@ import {
   type AnchoredDismiss,
 } from "@/components/primitives/anchored-layer";
 import { cn } from "@/lib/utils";
+
+/** The least room between the layer and the side of the screen. */
+const EDGE = 12;
 
 export function Popover({
   trigger,
@@ -59,6 +63,16 @@ export function Popover({
    * the short exit.
    */
   const [dismiss, setDismiss] = useState<AnchoredDismiss>("pointer");
+  /** How far the layer slides so all of it is on the screen. Zero where it fits. */
+  const [slide, setSlide] = useState(0);
+
+  useLayoutEffect(() => {
+    const box = open ? triggerRef.current?.getBoundingClientRect() : null;
+    if (!box) return;
+    const left = align === "end" ? box.right - width : box.left;
+    const furthest = document.documentElement.clientWidth - width - EDGE;
+    setSlide(Math.max(EDGE, Math.min(left, furthest)) - left);
+  }, [open, align, width]);
 
   function close(reason: AnchoredDismiss = "pointer") {
     setDismiss(reason);
@@ -110,6 +124,7 @@ export function Popover({
               // The anchor: the corner of the layer that touches its trigger.
               transformOrigin: `${side === "top" ? "bottom" : "top"} ${align === "end" ? "right" : "left"}`,
               width,
+              ...(align === "end" ? { right: -slide } : { left: slide }),
             }}
             role="dialog"
             aria-label={ariaLabel}

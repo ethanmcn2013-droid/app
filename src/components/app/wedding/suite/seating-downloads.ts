@@ -1,3 +1,4 @@
+import { coupleTitle, type Couple } from "@/lib/wedding/couple";
 import { mealLabel, occupants, type Person, type Plan } from "./seating-model";
 
 /**
@@ -27,9 +28,13 @@ function save(name: string, type: string, body: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-const slug = (couple: readonly [string, string]) => `${couple[0]}-${couple[1]}`.toLowerCase().normalize("NFKD").replace(/[^a-z0-9-]+/g, "");
+const slug = (couple: Couple) =>
+  (couple.names?.join(" ") ?? coupleTitle(couple)).toLowerCase().normalize("NFKD").replace(/\p{M}+/gu, "").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "wedding";
 
-export function downloadCaterer(plan: Plan, people: Map<string, Person>, couple: readonly [string, string]) {
+/** The couple's one line at their table: they are printed once, together. */
+export const coupleOnSign = ({ names }: Couple): string => names?.join(" & ") ?? "The couple";
+
+export function downloadCaterer(plan: Plan, people: Map<string, Person>, couple: Couple) {
   const rows: (string | number)[][] = [["Table", "Table name", "Guest", "Meal", "Dietary need", "Child"]];
   for (const table of plan.tables) {
     for (const id of occupants(plan, table.id)) {
@@ -41,7 +46,7 @@ export function downloadCaterer(plan: Plan, people: Map<string, Person>, couple:
   save(`${slug(couple)}-caterer.csv`, "text/csv;charset=utf-8", csv(rows));
 }
 
-export function downloadVenue(plan: Plan, people: Map<string, Person>, couple: readonly [string, string], basis: string) {
+export function downloadVenue(plan: Plan, people: Map<string, Person>, couple: Couple, basis: string) {
   const rows: (string | number)[][] = [[basis], [], ["Table", "Table name", "Shape", "Places", "Seated", "Children", "Needs"]];
   for (const table of plan.tables) {
     const persons = occupants(plan, table.id).map((id) => people.get(id)).filter((p): p is Person => Boolean(p));
@@ -54,12 +59,14 @@ export function downloadVenue(plan: Plan, people: Map<string, Person>, couple: r
 const esc = (text: string) => text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 /** The guest sign: every table and who sits there, by first and last name, on one page to print. */
-export function downloadSign(plan: Plan, people: Map<string, Person>, couple: readonly [string, string], when: string, leaveOff: boolean) {
+export function downloadSign(plan: Plan, people: Map<string, Person>, couple: Couple, when: string, leaveOff: boolean) {
   const tables = plan.tables.map((table) => {
-    const names = occupants(plan, table.id).map((id) => people.get(id)).filter((p): p is Person => Boolean(p) && !(leaveOff && p!.waiting && !p!.couple));
-    return `<section><h2>${esc(table.name)}</h2><ul>${names.map((p) => `<li>${esc(p.full)}</li>`).join("")}</ul></section>`;
+    const persons = occupants(plan, table.id).map((id) => people.get(id)).filter((p): p is Person => Boolean(p));
+    const lines = [...(persons.some((p) => p.couple) ? [coupleOnSign(couple)] : []), ...persons.filter((p) => !p.couple && !(leaveOff && p.waiting)).map((p) => p.full)];
+    return `<section><h2>${esc(table.name)}</h2><ul>${lines.map((line) => `<li>${esc(line)}</li>`).join("")}</ul></section>`;
   }).join("");
-  const html = `<!doctype html><html lang="en-IE"><head><meta charset="utf-8"><title>${esc(`${couple[0]} and ${couple[1]}: table plan`)}</title>
+  const heading = couple.names ? couple.names.map(esc).join(" <i>&amp;</i> ") : esc(coupleTitle(couple));
+  const html = `<!doctype html><html lang="en-IE"><head><meta charset="utf-8"><title>${esc(`${coupleTitle(couple)}: table plan`)}</title>
 <style>
 @page { size: A2 portrait; margin: 18mm; }
 * { box-sizing: border-box; }
@@ -72,7 +79,7 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr
 section { break-inside: avoid; text-align: center; }
 h2 { margin: 0 0 8px; padding-bottom: 8px; border-bottom: 1px solid #cdd3c0; font-size: 22px; font-weight: 400; }
 ul { margin: 0; padding: 0; list-style: none; font-size: 16px; line-height: 1.6; }
-</style></head><body><header><p>Please find your seat</p><h1>${esc(couple[0])} <i>&amp;</i> ${esc(couple[1])}</h1>${when ? `<p>${esc(when)}</p>` : ""}</header><main>${tables}</main></body></html>`;
+</style></head><body><header><p>Please find your seat</p><h1>${heading}</h1>${when ? `<p>${esc(when)}</p>` : ""}</header><main>${tables}</main></body></html>`;
   save(`${slug(couple)}-table-plan.html`, "text/html;charset=utf-8", html);
 }
 

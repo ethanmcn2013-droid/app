@@ -32,3 +32,16 @@ test("choice controls use the same baseline tracking", () => {
   assert.equal(drafts.update("email-alerts", true), true);
   assert.equal(drafts.update("email-alerts", false), false);
 });
+
+test("a field that has saved itself is no longer a draft", () => {
+  const drafts = new SettingsOverlayDrafts();
+
+  drafts.captureBaseline("workspace-name", "Orchard");
+  drafts.update("workspace-name", "Aoife & Conor");
+  assert.equal(drafts.settle("workspace-name", "Aoife & Conor"), false);
+  // The next change is measured from what was saved, and another field's draft is untouched.
+  assert.equal(drafts.update("workspace-name", "Orchard"), true);
+  drafts.captureBaseline("invite-email", "");
+  drafts.update("invite-email", "guest@example.com");
+  assert.equal(drafts.settle("workspace-name", "Orchard"), true);
+});

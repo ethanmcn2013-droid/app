@@ -31,7 +31,7 @@ const NEW = "2027-06-19";
 
 async function harness(
   t: { after: (fn: () => void) => void },
-  options: Readonly<{ target?: string | null | undefined; plans?: Awaited<ReturnType<FollowBigDayDeps["getPlans"]>>; setFails?: boolean; dates?: ReadonlyArray<{ id: string; title: string; date: string }> }> = {},
+  options: Readonly<{ target?: string | null | undefined; plans?: Awaited<ReturnType<FollowBigDayDeps["getPlans"]>>; setFails?: boolean; wedding?: boolean; dates?: ReadonlyArray<{ id: string; title: string; date: string }> }> = {},
 ) {
   const client = createClient({ url: process.env.TIMELINE_DATABASE_URL! });
   t.after(() => client.close());
@@ -54,7 +54,7 @@ async function harness(
   for (const row of options.dates ?? []) {
     await upsertNodeOverlay(WS, { nodeId: row.id, source: "manual", manualTitle: row.title, manualStatus: "next", manualTargetDate: row.date, dateOverrideMode: "inherit" });
   }
-  const state = { setFails: options.setFails ?? false, target: "target" in options ? options.target : (OLD as string | null | undefined), writes: [] as string[], asked: [] as string[] };
+  const state = { setFails: options.setFails ?? false, stampFails: false, target: "target" in options ? options.target : (OLD as string | null | undefined), writes: [] as string[], asked: [] as string[] };
   const deps: FollowBigDayDeps = {
     getPlans: async () => options.plans ?? [{ slug: "plan", sourceTasksWorkspaceId: PROJECT }, { slug: "side", sourceTasksWorkspaceId: null }],
     readTargetDate: async (userId, id) => {
@@ -66,16 +66,20 @@ async function harness(
       state.writes.push(`${id}:${isoDate}`);
       state.target = isoDate;
     },
-    stampRow: (slug, nodeId, targetDate) => upsertNodeOverlay(slug, { nodeId, source: "manual", manualTargetDate: targetDate }),
+    isWedding: async () => options.wedding ?? false,
+    stampRow: async (slug, nodeId, targetDate) => {
+      if (state.stampFails) throw new Error("timeline down");
+      await upsertNodeOverlay(slug, { nodeId, source: "manual", manualTargetDate: targetDate });
+    },
   };
   if (state.target) await ensureBigDayRow(WS, "plan", state.target, "The wedding day");
 
   /** What the editor's action does: save the row, then let the target follow. */
   const rows = async () => effectiveNodesFrom(WS, [], await getNodeOverlaysForWorkspace(WS), [{ slug: "plan" }]);
-  const edit = async (overlay: BigDayDateEdit, planSlug = "plan", suiteWorkspaceId: string | null = PROJECT, claimed = false) => {
+  const edit = async (overlay: BigDayDateEdit, planSlug = "plan", suiteWorkspaceId: string | null = PROJECT, claimed = false, takeBack: string | null = null) => {
     const before = await rows();
     await upsertNodeOverlay(WS, overlay);
-    return followBigDay(deps, { userId: "owner", workspace: { slug: WS, suiteWorkspaceId }, planSlug, edit: overlay, before, claimed });
+    return followBigDay(deps, { userId: "owner", workspace: { slug: WS, suiteWorkspaceId }, planSlug, edit: overlay, before, claimed, takeBack });
   };
   /** What the next open of the plan does. */
   const reopen = () => ensureBigDayRow(WS, "plan", state.target ?? null, "The wedding day");
@@ -117,6 +121,9 @@ test("taking the date off never clears the target date, and the row stays withou
   assert.deepEqual(h.state.writes, [`${PROJECT}:${NEW}`]);
   await h.reopen();
   assert.equal(await h.day(), null);
+  // Only a wedding's first day can be taken back this way.
+  assert.equal(await h.edit({ nodeId: ROW, dateOverrideMode: "undated", dateOverride: null }, "plan", PROJECT, true, NEW), "unchanged");
+  assert.equal(h.state.target, NEW);
 });
 
 test("only a date edit on the big day counts: no other row, rename, hide or state change", async (t) => {
@@ -147,9 +154,81 @@ test("a cleared target date stays cleared, and an unread one is not guessed", as
   const cleared = await harness(t, { target: null });
   assert.equal(await cleared.edit({ nodeId: ROW, dateOverrideMode: "date", dateOverride: NEW }), "unchanged");
   assert.deepEqual(cleared.state.writes, []);
-  const unread = await harness(t, { target: undefined });
+  // The row still names the day it was saved against, so the next open can finish this one.
+  const unread = await harness(t);
+  unread.state.target = undefined;
   assert.equal(await unread.edit({ nodeId: ROW, dateOverrideMode: "date", dateOverride: NEW }), "failed");
   assert.deepEqual(unread.state.writes, []);
+});
+
+test("once a wedding's date is cleared, giving the wedding day a day says the date again", async (t) => {
+  const h = await harness(t, { wedding: true });
+  const { moveBigDayRow } = await import("./big-day");
+  await moveBigDayRow(WS, "plan", null);
+  h.state.target = null;
+  assert.equal(await h.day(), null);
+  assert.equal(await h.edit({ nodeId: ROW, dateOverrideMode: "undated", dateOverride: null }), "unchanged");
+  assert.deepEqual(h.state.writes, []);
+  assert.equal(await h.edit({ nodeId: ROW, dateOverrideMode: "date", dateOverride: NEW }), "followed");
+  assert.deepEqual(h.state.writes, [`${PROJECT}:${NEW}`]);
+  assert.equal((await h.reopen()).outcome, "unchanged");
+  assert.equal(await h.day(), NEW);
+});
+
+test("a wedding's first day is saved in both places or in neither", async (t) => {
+  const h = await harness(t, { wedding: true });
+  const { moveBigDayRow } = await import("./big-day");
+  await moveBigDayRow(WS, "plan", null);
+  // This row names no day it was saved against, so nothing could finish the move later.
+  h.state.target = undefined;
+  assert.equal(await h.edit({ nodeId: ROW, dateOverrideMode: "date", dateOverride: NEW }), "refused");
+  h.state.target = null;
+  h.state.setFails = true;
+  assert.equal(await h.edit({ nodeId: ROW, dateOverrideMode: "date", dateOverride: NEW }), "refused");
+  // Nor could it from a day the row still names, once the wedding has no date.
+  const left = await harness(t, { wedding: true, setFails: true });
+  left.state.target = null;
+  assert.equal(await left.day(), OLD);
+  assert.equal(await left.edit({ nodeId: ROW, dateOverrideMode: "date", dateOverride: NEW }), "refused");
+});
+
+test("once the date is saved it has followed, and the next open writes a stamp that was missed", async (t) => {
+  for (const wedding of [true, false]) {
+    const h = await harness(t, { wedding });
+    if (wedding) {
+      await (await import("./big-day")).moveBigDayRow(WS, "plan", null);
+      h.state.target = null;
+    }
+    h.state.stampFails = true;
+    assert.equal(await h.edit({ nodeId: ROW, dateOverrideMode: "date", dateOverride: NEW }), "followed");
+    assert.equal(h.state.target, NEW);
+    assert.equal((await h.reopen()).outcome, "redated");
+    assert.equal(await h.day(), NEW);
+  }
+});
+
+test("undo of a wedding's first day leaves it with no date, unless the date has changed since", async (t) => {
+  const h = await harness(t, { wedding: true });
+  const { moveBigDayRow } = await import("./big-day");
+  await moveBigDayRow(WS, "plan", null);
+  h.state.target = null;
+  const say = () => h.edit({ nodeId: ROW, dateOverrideMode: "date", dateOverride: NEW });
+  const undo = () => h.edit({ nodeId: ROW, dateOverrideMode: "undated", dateOverride: null }, "plan", PROJECT, true, NEW);
+  await say();
+  h.state.setFails = true;
+  assert.equal(await undo(), "refused");
+  h.state.setFails = false;
+  assert.equal(await undo(), "followed");
+  assert.equal(h.state.target, null);
+
+  await say();
+  h.state.target = OLD;
+  const saves = h.state.writes.length;
+  assert.equal(await undo(), "newer");
+  assert.equal(h.state.target, OLD);
+  h.state.target = null;
+  assert.equal(await undo(), "unchanged");
+  assert.equal(h.state.writes.length, saves);
 });
 
 test("when the target date cannot be written the move still stands on the Timeline", async (t) => {
@@ -233,7 +312,7 @@ test("a stand-in whose target date cannot be written is refused, so the caller p
   const h = await harness(t, { dates: [WEDDING], setFails: true });
   assert.equal(await h.edit({ nodeId: WEDDING.id, dateOverrideMode: "date", dateOverride: NEW }), "refused");
   const source = readFileSync("src/modules/timeline/server/actions/workspaces.ts", "utf8");
-  const refused = source.slice(source.indexOf('if (bigDay === "refused")'), source.indexOf("// The catch above returns on failure, so reaching here"));
+  const refused = source.slice(source.indexOf('if (bigDay === "refused" || bigDay === "newer")'), source.indexOf("// The catch above returns on failure, so reaching here"));
   assert.match(refused, /dateOverrideMode: before!\.dateOverrideMode,\s+dateOverride: before!\.dateOverride,/);
   assert.match(refused, /return \{ error: /);
 });

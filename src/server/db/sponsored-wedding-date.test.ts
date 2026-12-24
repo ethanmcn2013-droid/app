@@ -11,12 +11,14 @@ import { activities, compCodes, entitlements, meta, tasks, users, workspaceMembe
 import { coupleAccessExpiryMs } from "@/lib/venue-access-term";
 
 let update: typeof import("./sponsored-wedding-date").updateSponsoredWeddingDate;
+/** The same save without the form: the Timeline's, and the Project page's when there is no gift. */
+let updateAny: typeof import("./sponsored-wedding-date").updateWeddingDate;
 let read: typeof import("./sponsored-wedding-date").readSponsoredWeddingDate;
 let claim: typeof import("./comp-redemption").claimCompEntitlement;
 before(async () => {
   process.env.NEXT_PUBLIC_SIGNAL_ACCESS_MODE = "review";
   process.env.NEXT_PUBLIC_SIGNAL_DEPLOYMENT_ENV = "preview";
-  ({ updateSponsoredWeddingDate: update, readSponsoredWeddingDate: read } = await import("./sponsored-wedding-date"));
+  ({ updateSponsoredWeddingDate: update, updateWeddingDate: updateAny, readSponsoredWeddingDate: read } = await import("./sponsored-wedding-date"));
   claim = (await import("./comp-redemption")).claimCompEntitlement;
 });
 const now = new Date("2026-09-05T12:00:00Z");
@@ -61,17 +63,20 @@ async function snapshot(f: Awaited<ReturnType<typeof fixture>>) {
   return { projects: await f.db.select().from(workspaces), grants: await f.db.select().from(entitlements), tasks: await f.db.select().from(tasks), meta: await f.db.select().from(meta) };
 }
 
-test("real claim starts without a date; canonical save extends its grant, never imports the old generic target", async () => {
+const bothDates = (state: Awaited<ReturnType<typeof snapshot>>, id = "a") =>
+  [state.projects.find(p => p.id === id)!.primaryDate, state.meta.find(row => row.key === `project-target-date:${id}`)?.value];
+
+test("a day already on the Timeline is shown but moves no gift until it is saved; the save puts both dates on one day", async () => {
   const f = await fixture(); try {
     const before = await snapshot(f);
-    assert.equal(before.projects.find(p => p.id === "a")!.primaryDate, null);
+    assert.deepEqual(bothDates(before), [null, "2028-12-12"]);
+    const shown = await read(f.db, { projectId: "a", actorUserId: "owner" }, now);
+    assert.equal(shown!.weddingDate, "2028-12-12"); assert.equal(shown!.needsSaving, true);
     assert.equal(before.grants[0].expiresAt!.getTime(), coupleAccessExpiryMs({ redeemedAtMs: now.getTime() }));
     const result = await update(f.db, f.input, now); assert.ok(result.ok); if (!result.ok) return;
     assert.equal(result.data.weddingDate, "2029-06-01");
     assert.deepEqual(result.data.access, { status: "active", expiresAt: "2029-08-30T00:00:00.000Z" });
-    const after = await snapshot(f);
-    assert.equal(after.projects.find(p => p.id === "a")!.primaryDate, "2029-06-01");
-    assert.deepEqual(after.meta, before.meta);
+    assert.deepEqual(bothDates(await snapshot(f)), ["2029-06-01", "2029-06-01"]);
     assert.deepEqual(await read(f.db, { projectId: "a", actorUserId: "owner" }, now), result.data);
   } finally { f.cleanup(); }
 });
@@ -134,9 +139,12 @@ test("earlier, later, missing and identical dates preserve granted time and retu
 
 test("unknown date keeps the 548-day floor; malformed dates reject without writes", async () => {
   const f = await fixture(); try {
-    const initial = await snapshot(f);
+    const first = await snapshot(f);
     assert.ok((await update(f.db, { ...f.input, weddingDate: null }, now)).ok);
-    assert.deepEqual(await snapshot(f), initial);
+    const initial = await snapshot(f);
+    // Clearing the date clears it everywhere, and takes nothing back.
+    assert.deepEqual(bothDates(initial), [null, ""]);
+    assert.deepEqual({ ...initial, meta: null }, { ...first, meta: null });
     for (const date of ["2027-02-29", "2028-02-30", "", "tomorrow", "2028-06-01T12:00:00Z", 9, {}]) {
       assert.deepEqual(await update(f.db, { ...f.input, weddingDate: date as string }, now), { ok: false, reason: "invalid-date" });
       assert.deepEqual(await snapshot(f), initial);
@@ -186,9 +194,10 @@ for (const refusal of ["editor", "outsider", "wrong-project", "missing-project",
         else await f.db.update(workspaceMembers).set({ role: "member" }).where(where);
       }
       if (refusal === "archived") await f.db.update(workspaces).set({ archivedAt: now }).where(eq(workspaces.id, "a"));
-      if (refusal === "wrong-domain") await f.db.update(workspaces).set({ contextType: "project", activeDomain: "student" }).where(eq(workspaces.id, "a"));
+      if (refusal === "wrong-domain") await f.db.update(workspaces).set({ contextType: "project", activeDomain: "student", templateId: null }).where(eq(workspaces.id, "a"));
       const before = await snapshot(f);
       assert.deepEqual(await update(f.db, input, now), { ok: false, reason: "unavailable" });
+      assert.deepEqual(await updateAny(f.db, input, now), { ok: false, reason: "unavailable" });
       assert.deepEqual(await snapshot(f), before);
     } finally { f.cleanup(); }
   });
@@ -212,8 +221,35 @@ test("project scope, grant provenance and recipient membership exclude independe
   } finally { f.cleanup(); }
 });
 
-for (const table of ["workspaces", "entitlements"]) {
-  test("failure at " + table + " rolls back date, revision and term; retry repairs all", async () => {
+test("a day said on the Timeline saves everything the form saves, and the form then refuses its older copy", async () => {
+  const f = await fixture(); try {
+    const input = { projectId: "a", actorUserId: "owner" };
+    for (const [weddingDate, end] of [["2029-06-01", "2029-08-30"], ["2029-09-15", "2029-12-14"], ["2029-06-01", "2029-12-14"]]) {
+      assert.ok((await updateAny(f.db, { ...input, weddingDate }, now)).ok);
+      const state = await snapshot(f);
+      assert.deepEqual(bothDates(state), [weddingDate, weddingDate]);
+      assert.deepEqual(stepDays(state.tasks), expectedSteps(weddingDate));
+      assert.equal(state.grants[0].expiresAt!.toISOString(), `${end}T00:00:00.000Z`);
+    }
+    assert.deepEqual(await update(f.db, { ...f.input, weddingDate: "2030-06-01" }, now), { ok: false, reason: "conflict" });
+    assert.ok((await updateAny(f.db, { ...input, weddingDate: null }, now)).ok);
+    assert.deepEqual(bothDates(await snapshot(f)), [null, ""]);
+  } finally { f.cleanup(); }
+});
+
+test("a wedding with no gift has one date too; a leftover wedding template never moves a gift", async () => {
+  const f = await fixture(); try {
+    const grants = await f.db.select().from(entitlements);
+    assert.ok((await updateAny(f.db, { projectId: "b", actorUserId: "outsider", weddingDate: "2029-06-01" }, now)).ok);
+    assert.deepEqual(bothDates(await snapshot(f), "b"), ["2029-06-01", "2029-06-01"]);
+    await f.db.update(workspaces).set({ contextType: "project", activeDomain: "student" }).where(eq(workspaces.id, "a"));
+    assert.ok((await updateAny(f.db, { projectId: "a", actorUserId: "owner", weddingDate: "2035-06-01" }, now)).ok);
+    assert.deepEqual(await f.db.select().from(entitlements), grants);
+  } finally { f.cleanup(); }
+});
+
+for (const table of ["workspaces", "meta", "entitlements"]) {
+  test("failure at " + table + " rolls back both dates, revision and term; retry repairs all", async () => {
     const f = await fixture(); try {
       const before = await snapshot(f);
       await f.client.execute(`CREATE TRIGGER fail_date BEFORE UPDATE ON ${table} BEGIN SELECT RAISE(ABORT,'synthetic date failure'); END`);

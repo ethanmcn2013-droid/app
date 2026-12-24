@@ -21,7 +21,8 @@ import "server-only";
 
 import { and, asc, eq, gte, inArray, isNull, lt } from "drizzle-orm";
 import type { db } from "@/server/db";
-import { meta, tasks, users, workspaceMembers, workspaces } from "@/server/db/schema";
+import { tasks, users, workspaceMembers, workspaces } from "@/server/db/schema";
+import { readProjectMetaWith } from "@/server/db/wedding-day";
 import { isTaskDone } from "@/lib/board-columns";
 import { parseColumnConfig, type ColumnConfig } from "@/lib/board-config";
 import { userDisplayName } from "@/lib/user-display-name";
@@ -89,10 +90,7 @@ export async function readConsoleFactsWith(database: Database, input: ConsoleFac
 
   const [timeZone, columnRows, ownerRows, memberRows, lateRows, bigDateRows, finishedRows] = await Promise.all([
     input.timeZone,
-    database
-      .select({ key: meta.key, value: meta.value })
-      .from(meta)
-      .where(inArray(meta.key, ids.flatMap((id) => [projectColumnsMetaKey(id), projectTargetDateMetaKey(id)]))),
+    readProjectMetaWith(database, ids, ids.flatMap((id) => [projectColumnsMetaKey(id), projectTargetDateMetaKey(id)])),
     database
       .select({ id: workspaces.id, name: users.name, handle: users.handle, email: users.email, initials: users.initials })
       .from(workspaces)

@@ -16,13 +16,14 @@ import type { WeddingSettingsPatch } from "@/lib/wedding/settings";
 import { makeReplyLinkAction, saveWeddingSettingsAction, syncGuestListAction, turnOffReplyLinkAction } from "@/server/actions/wedding-guests";
 import { linkLabel } from "@/lib/link-label";
 import { replyDataFromHousehold } from "@/lib/wedding/reply";
+import { coupleWords } from "@/lib/wedding/couple";
 import { ReplyPage } from "./reply-page";
 import replyStyles from "./reply.module.css";
 import m4Styles from "./m4-frame.module.css";
 
 const m4Sheet = m4Styles.m4Sheet;
 import { useWedding } from "./wedding-context";
-import { clearConfirmation, showProblem, PaperSprig, PartnerAvatar, Pill, SidePanel, SuiteDialog, SuiteHead, SuitePage, SuiteTabs, TabPanel, useCopy, useUndo, type ReplyTone } from "./suite-ui";
+import { clearConfirmation, showProblem, CoupleNames, NamesHint, PaperSprig, PartnerAvatar, Pill, SidePanel, SuiteDialog, SuiteHead, SuitePage, SuiteTabs, TabPanel, useCopy, useUndo, type ReplyTone } from "./suite-ui";
 import ui from "./suite.module.css";
 import styles from "./guests.module.css";
 
@@ -535,14 +536,14 @@ function FirstVisit({
   onDinnerPlaces: (value: number | null) => void;
   onLeave: () => void;
 }) {
-  const { COUPLE, sample } = useWedding();
+  const { firstLine, sample } = useWedding();
   const [mode, setMode] = useState<"type" | "paste">("type");
   const [pasted, setPasted] = useState("");
   const found = useMemo(() => groupImport(parseGuestImport(pasted).rows), [pasted]);
   const foundPeople = found.reduce((n, h) => n + h.guests.length, 0);
   return (
     <div className={ui.first}>
-      <p className={ui.firstEyebrow}>For {COUPLE}’s wedding</p>
+      <p className={ui.firstEyebrow}>{firstLine}</p>
       <h1 className={ui.firstTitle}>Who are you inviting?</h1>
       <p className={ui.firstBody}>Start with the people you’re sure of. One line is one household: the people who’d share an invitation.</p>
       <div className={ui.segmented} role="group" aria-label="How to add people">
@@ -1108,7 +1109,7 @@ function NumbersTab({
 }
 
 function VenueList({ open, households, mealsOn, projectName, weddingDate, onClose }: { open: boolean; households: readonly Household[]; mealsOn: boolean; projectName: string; weddingDate: string | null; onClose: () => void }) {
-  const { COUPLE, DAY_SAMPLE, sample } = useWedding();
+  const { couple, DAY_SAMPLE, sample } = useWedding();
   const rows = households
     .flatMap((h) => h.guests.filter((g) => g.rsvp === "attending").map((g) => ({ guest: g, household: h })))
     .sort((a, b) => (a.guest.lastName ?? a.household.name).localeCompare(b.guest.lastName ?? b.household.name, "en-IE"));
@@ -1138,13 +1139,13 @@ function VenueList({ open, households, mealsOn, projectName, weddingDate, onClos
       <PaperSprig corner="top" />
       <PaperSprig corner="foot" />
       <header className={styles.sheetHead}>
-        <p className={styles.sheetEyebrow}>The guest list for the wedding of</p>
+        <p className={styles.sheetEyebrow}>The guest list for{couple.names ? " the wedding of" : ""}</p>
         <p className={styles.sheetNames}><CoupleNames joiner={<span>&amp;</span>} /></p>
         <span className={styles.sheetRule} aria-hidden />
         {weddingDate ? <p className={styles.sheetWhen}>{new Intl.DateTimeFormat("en-IE", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${weddingDate}T00:00:00Z`)).replace(",", "")}{where(DAY_SAMPLE) ? ` · ${where(DAY_SAMPLE)}` : ""}</p> : null}
       </header>
       <p className={styles.sheetBasis}>
-        Up to {dinner.places} for dinner: {dinner.coming} guests confirmed, plus {COUPLE}, and {dinner.noReply} more who may yet say yes. {rows.length} guests confirmed in all, with the evening.
+        Up to {dinner.places} for dinner: {dinner.coming} guests confirmed, plus {coupleWords(couple)}, and {dinner.noReply} more who may yet say yes. {rows.length} guests confirmed in all, with the evening.
       </p>
       {needs.length ? (
         <section className={styles.sheetNeeds} aria-label="Dietary needs and allergies">
@@ -1176,13 +1177,6 @@ function VenueList({ open, households, mealsOn, projectName, weddingDate, onClos
 /** "The Orchard, Co. Wicklow", or whichever half is known, or nothing. */
 const where = (day: Readonly<{ venue: string | null; place: string | null }>): string => [day.venue, day.place].filter(Boolean).join(", ");
 
-/** "Mara & Finn", or one name while a partner hasn't joined yet. */
-function CoupleNames({ joiner = <i>&amp;</i> }: { joiner?: ReactNode }) {
-  const { PARTNERS, PARTNER_IDS } = useWedding();
-  const [one, two] = PARTNER_IDS;
-  return <>{PARTNERS[one!]?.name}{two ? <> {joiner} {PARTNERS[two]?.name}</> : null}</>;
-}
-
 /** The caterer's spreadsheet: attending guests, meals when asked, dietary needs, never contact details. */
 function downloadCaterer(households: readonly Household[], mealsOn: boolean, projectName: string) {
   const csv = catererCsv(households, { meal: mealsOn, dietary: true, household: true });
@@ -1204,9 +1198,9 @@ function GuestReplyDialog({
   onSend: (guests: readonly Guest[]) => void;
   onClose: () => void;
 }) {
-  const { PARTNERS, PARTNER_IDS } = useWedding();
+  const { couple } = useWedding();
   const data = replyDataFromHousehold(household, {
-    couple: PARTNER_IDS.flatMap((id) => { const p = PARTNERS[id]; return p && !p.unnamed ? [p.name] : []; }), date: weddingDate,
+    couple, date: weddingDate,
     venue: day.venue, place: day.place, ceremonyTime: day.ceremony, eveningTime: day.evening,
     replyBy: day.replyBy, mealsOn,
   });
@@ -1218,6 +1212,7 @@ function GuestReplyDialog({
       title="What guests see"
       sub={`${household.name}, on their own link. A preview: nothing is sent to them.`}
     >
+      <NamesHint className={styles.previewHint} />
       <div className={`${m4Sheet} ${replyStyles.preview}`}>
         <ReplyPage
           data={data}

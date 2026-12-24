@@ -15,7 +15,9 @@ import type { EffectiveNode } from "@/modules/timeline/server/db/timeline-querie
  *
  * Only a move to a real day is followed. Taking the date off, hiding the row
  * or cancelling it never clears the target date, and a target date the owner
- * cleared on the Project page is never brought back from here.
+ * cleared on the Project page is never brought back from here. A wedding is
+ * the exception: its row lost its day when the date was cleared, so giving it
+ * one again is the couple saying their wedding date, and Undo takes it back.
  *
  * ── Authorization ──────────────────────────────────────────────────────────
  *
@@ -40,11 +42,14 @@ export type FollowBigDayOutcome =
   /** The move is saved on the Timeline, but the target date could not follow. */
   | "failed"
   /**
-   * An ordinary date that stands in for the big day could not take the target
-   * date with it. Nothing on the row can say so later, so the caller puts the
-   * row back: the two dates move together or not at all.
+   * The target date could not follow a wedding's first day, the Undo of one,
+   * or an ordinary date that stands in for the big day. Nothing on the row can
+   * say so later, so the caller puts the row back: the two dates move together
+   * or not at all.
    */
-  | "refused";
+  | "refused"
+  /** The Undo of a wedding's first day, after another day was said elsewhere. That day stands, and the caller puts the row back. */
+  | "newer";
 
 export type FollowBigDayDeps = Readonly<{
   getPlans(
@@ -52,7 +57,9 @@ export type FollowBigDayDeps = Readonly<{
   ): Promise<ReadonlyArray<Readonly<{ slug: string; sourceTasksWorkspaceId: string | null }>>>;
   /** Null when the Project has none, undefined when it could not be read. */
   readTargetDate(userId: string, tasksWorkspaceId: string): Promise<string | null | undefined>;
-  setTargetDate(isoDate: string, tasksWorkspaceId: string): Promise<unknown>;
+  setTargetDate(isoDate: string | null, tasksWorkspaceId: string): Promise<unknown>;
+  /** Asked only for a first day, or the Undo of one. */
+  isWedding(): Promise<boolean>;
   /** Note on the row which target date the owner's edit was made against. */
   stampRow(workspaceSlug: string, nodeId: string, targetDate: string): Promise<void>;
 }>;
@@ -66,8 +73,9 @@ export function isBigDayDateEdit(planSlug: string, edit: BigDayDateEdit): boolea
 }
 
 /**
- * Runs after the row is saved and never throws: the owner's move stands on
- * the Timeline whether or not the target date could follow it.
+ * Runs after the row is saved and never throws. The owner's move stands on the
+ * Timeline whether or not the target date could follow it, unless `refused` or
+ * `newer`.
  */
 export async function followBigDay(
   deps: FollowBigDayDeps,
@@ -80,35 +88,54 @@ export async function followBigDay(
     before?: readonly EffectiveNode[];
     /** Undo of a move that took the target date along. */
     claimed?: boolean;
+    /** Undo of a wedding's first day: that day, taken back only while it is still the wedding date. */
+    takeBack?: string | null;
   }>,
 ): Promise<FollowBigDayOutcome> {
-  const { userId, workspace, planSlug, edit } = input;
+  const { userId, workspace, planSlug, edit, before = [], takeBack = null } = input;
   if (!workspace.suiteWorkspaceId) return "not-big-day";
   if (edit.nodeId !== bigDayNodeId(planSlug)) return followStandIn(deps, input, workspace.suiteWorkspaceId);
   if (!isBigDayDateEdit(planSlug, edit)) return "not-big-day";
+  let target: string | null | undefined;
+  let saved = false;
+  // The next open can finish a move only from a target date there still is, on a row that names it.
+  const missed = () => (target !== null && !takeBack && before.find((node) => node.id === edit.nodeId)?.sourceTargetDate ? "failed" : "refused");
   try {
     const plans = await deps.getPlans(workspace.slug);
     if (primaryPlanSlug(plans, workspace.suiteWorkspaceId) !== planSlug) return "not-big-day";
 
-    const target = await deps.readTargetDate(userId, workspace.suiteWorkspaceId);
-    // Unknown is not "none", and none stays none.
-    if (target === undefined) return "failed";
+    target = await deps.readTargetDate(userId, workspace.suiteWorkspaceId);
+    // Unknown is not "none", and none stays none, except on a wedding.
+    if (target === undefined) return missed();
 
     const day = edit.dateOverrideMode === "date" ? (edit.dateOverride ?? null) : null;
+    const first = target === null && day !== null;
+    const undo = target !== null && day === null && takeBack !== null;
+    if ((first || undo) && (await deps.isWedding())) {
+      if (undo && target !== takeBack) return "newer";
+      await deps.setTargetDate(day, workspace.suiteWorkspaceId);
+      saved = true;
+      if (day) await deps.stampRow(workspace.slug, edit.nodeId, day);
+      return "followed";
+    }
     if (target === null) {
       // A target date set later is then newer than this move, whatever day it names.
       if (day) await deps.stampRow(workspace.slug, edit.nodeId, day);
       return "unchanged";
     }
     const moves = day !== null && day !== target;
-    if (moves) await deps.setTargetDate(day, workspace.suiteWorkspaceId);
+    if (moves) {
+      await deps.setTargetDate(day, workspace.suiteWorkspaceId);
+      saved = true;
+    }
     // With the row stamped, a target date changed later on the Project page
     // is told apart from this one, and wins.
     await deps.stampRow(workspace.slug, edit.nodeId, moves ? day : target);
     return moves ? "followed" : "unchanged";
   } catch (error) {
-    opLog("error", "big-day-target", "target date did not follow the big day", { error: safeError(error) });
-    return "failed";
+    opLog("error", "big-day-target", saved ? "the big day's row was not stamped" : "target date did not follow the big day", { error: safeError(error) });
+    // With the date saved, only the row's stamp is missing, and the next open writes that.
+    return saved ? "followed" : missed();
   }
 }
 

@@ -19,8 +19,12 @@ import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { db } from "@/server/db";
-import { readSponsoredWeddingDate } from "@/server/db/sponsored-wedding-date";
-import type { SponsoredWeddingDate } from "@/lib/sponsored-wedding-date";
+import { readSponsoredWeddingDate, updateWeddingDate } from "@/server/db/sponsored-wedding-date";
+import { moveTimelineWeddingDay } from "@/server/projects/project-timeline-day";
+import { readWeddingIdsWith } from "@/server/wedding/guests";
+import { WEDDING_DATE_ERRORS, type SponsoredWeddingDate } from "@/lib/sponsored-wedding-date";
+import { isWeddingWorkspace } from "@/lib/wedding/is-wedding";
+import { projectTargetDay } from "@/lib/wedding/wedding-day";
 import {
   meta,
   tasks,
@@ -169,6 +173,8 @@ export type ProjectOverviewData = {
   recentEvents: ProjectEvent[];
   declaredStatus: ProjectStatus;
   targetDate: string | null;
+  /** On a wedding the target date is the wedding date, so the page names it that. */
+  isWedding?: boolean;
   sponsoredWeddingDate?: SponsoredWeddingDate | null;
   program: ProjectProgram | null;
   /**
@@ -292,6 +298,7 @@ export async function getProjectOverviewData(projectId?: string): Promise<Projec
       ],
       declaredStatus: "on-track",
       targetDate: REVIEW_SUITE_FIXTURE.primaryDate.date,
+      isWedding: true,
       program: {
         name: "Wedding season",
         dateRange: "3 Oct 2026",
@@ -314,6 +321,8 @@ export async function getProjectOverviewData(projectId?: string): Promise<Projec
       ownerUserId: workspaces.ownerUserId,
       planningPeriodId: workspaces.planningPeriodId,
       createdAt: workspaces.createdAt,
+      primaryDate: workspaces.primaryDate,
+      primaryDateLabel: workspaces.primaryDateLabel,
       ...NAMING_COLUMNS,
     })
     .from(workspaces)
@@ -350,7 +359,7 @@ export async function getProjectOverviewData(projectId?: string): Promise<Projec
   const rawTargetDate = metaMap.get(targetDateKey(ws)) ?? null;
 
   const declaredStatus = parseStatus(rawStatus);
-  const targetDate = rawTargetDate?.trim() || null;
+  const targetDate = wsRow ? projectTargetDay(wsRow, rawTargetDate) : null;
 
   // Tasks: getTasks already workspace-scoped via byWorkspace. Column config
   // fetched once alongside it and reused for every done-check below (T·122).
@@ -485,6 +494,7 @@ export async function getProjectOverviewData(projectId?: string): Promise<Projec
     recentEvents,
     declaredStatus,
     targetDate,
+    isWedding: Boolean(wsRow && isWeddingWorkspace(wsRow)),
     sponsoredWeddingDate: await readSponsoredWeddingDate(db, { projectId: ws, actorUserId: me }),
     program,
   };
@@ -546,7 +556,8 @@ export async function setProjectStatusAction(
 
 /**
  * Set or clear the target date for the project.
- * Permitted for any workspace member (owner or member).
+ * Permitted for any workspace member (owner or member). A wedding's target is
+ * its one date, so there it takes someone who can manage the wedding.
  * Demo mode: no-op success.
  */
 export async function setProjectTargetDateAction(
@@ -563,6 +574,14 @@ export async function setProjectTargetDateAction(
     provedProject(projectId === undefined ? await getActiveWorkspaceOrNull() : projectId, "createOrEditTasks"),
   ]);
   await requireOwnerOrMember(ws, me);
+
+  if ((await readWeddingIdsWith(db, [ws])).length > 0) {
+    const saved = await updateWeddingDate(db, { projectId: ws, actorUserId: me, weddingDate: isoDate });
+    if (!saved.ok) throw new Error(WEDDING_DATE_ERRORS[saved.reason]);
+    await moveTimelineWeddingDay(ws, saved.data.weddingDate);
+    revalidatePath(WEDDING_PAGES, "layout");
+    return { ok: true };
+  }
 
   const key = targetDateKey(ws);
   const value = isoDate ?? "";

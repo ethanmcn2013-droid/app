@@ -1,7 +1,9 @@
-/** Serializable readback of the canonical project date, never a second date store. */
+/** Serializable readback of the wedding's one date, never a second date store. */
 export type SponsoredWeddingDate = {
   projectId: string;
   weddingDate: string | null;
+  /** The date is only on the Timeline so far. Saving it here dates the steps and the gift from it. */
+  needsSaving?: true;
   revision: number;
   canManage: boolean;
   access: {
