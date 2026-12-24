@@ -1788,8 +1788,10 @@ const filled1 = (W) => filled(W, 0);
    Of any other list it says what came in and what went:
      [...list, "+", place, nth], value     it comes in there. nth: so many of the same are in it then, so nothing comes in twice        [...list, "-", left], value     it goes, until so many of the same are left
      [...list, "#"], length                for a list that says the same more than once, the chairs of a table: it is so long now, and what is new in it follows by place
-   It knows no names of fields, and never writes into what it was given: what hasn't changed is the same object as before */
+   It knows no names of fields, and never writes into what it was given: what hasn't changed is the same object as before.
+   LONG is as long as any list may be (src/server/wedding/tools/check.ts), and MOST is all that one call may do, counted in things of the lists it goes through. The largest wedding there can be, sent in one go, comes to 15 million */
 const { diff, apply, alike, digest } = (() => {
+  const LONG = 5000, MOST = 2e7;
   const box = (x) => x !== null && typeof x === "object", map = (x) => box(x) && !Array.isArray(x), keys = (o) => Object.keys(o).filter((k) => o[k] !== undefined);
   const alike = (a, b) => {
     if (a === b) return true; if (!box(a) || !box(b) || Array.isArray(a) !== Array.isArray(b)) return false;
@@ -1826,17 +1828,17 @@ const { diff, apply, alike, digest } = (() => {
     if (how === "+") { if (count(l, v) >= (b ?? 1)) return l; const n = [...l]; n.splice(Math.max(0, Math.min(Number.isInteger(a) ? a : l.length, l.length)), 0, v); return n; }
     if (how === "-") { let n = count(l, v) - (Number.isInteger(a) ? a : 0); if (n <= 0) return l; return l.filter((x) => !(n > 0 && alike(x, v) && n--)); }
     if (how === "=") return Number.isInteger(a) && a >= 0 && a < l.length && l[a] === b ? l.map((x, i) => (i === a ? v : x)) : l;
-    if (how === "#") return Number.isInteger(v) && v >= 0 && v <= 1e4 ? Array.from({ length: v }, (_, i) => (i < l.length ? l[i] : null)) : l;
+    if (how === "#") return Number.isInteger(v) && v >= 0 && v <= LONG ? Array.from({ length: v }, (_, i) => (i < l.length ? l[i] : null)) : l;
     return null;
   };
   const apply = (W, steps, lost = null) => {
-    const mine = new Set(), own = (x) => { if (mine.has(x)) return x; const n = Array.isArray(x) ? [...x] : { ...x }; mine.add(n); return n; }, root = own(W);
+    let work = 0; const mine = new Set(), own = (x) => { if (mine.has(x)) return x; const n = Array.isArray(x) ? [...x] : { ...x }; mine.add(n); return n; }, root = own(W);
     const one = (path, step, again) => {
       const way = []; let x = root, i = 0; // where it is now. Nothing is touched until all of it was found
       for (; i < path.length - 1; i++) { const k = path[i]; if (Array.isArray(x)) { if (typeof k === "string" && /^[-+=]$/.test(k)) break; const n = typeof k === "number" ? k : x.findIndex((y) => y?.id === k); if (!(n >= 0 && n < x.length)) { x = undefined; break; } way.push(n); x = x[n]; } else { if (!map(x) || !Object.hasOwn(x, k)) { x = undefined; break; } way.push(k); x = x[k]; } if (!box(x)) { x = undefined; break; } }
       const k = path[i], gone = step[1] === undefined; if (k === "__proto__") return; if (x === undefined || k === undefined) { const other = again && lost?.(root, path); if (other) one(other, step, false); return; }
       let to = null; if (Array.isArray(x)) {
-        if (typeof k === "number") { if (!(k >= 0 && k < x.length) || gone) return; } else { to = inList(x, path.slice(i), step[1]); if (to === x) return; if (!to) { const n = x.findIndex((y) => y?.id === k); if (gone ? n < 0 : !map(step[1]) || step[1].id !== k) return; to = gone ? x.filter((_, j) => j !== n) : n < 0 ? [...x, step[1]] : x.map((y, j) => (j === n ? step[1] : y)); } }
+        if (typeof k === "number") { if (!(k >= 0 && k < x.length) || gone) return; } else { to = inList(x, path.slice(i), step[1]); if ((work += Math.max(x.length, to ? to.length : 0)) > MOST) throw new RangeError("that is too much for one save"); if (to === x) return; if (!to) { const n = x.findIndex((y) => y?.id === k); if (gone ? n < 0 : !map(step[1]) || step[1].id !== k) return; to = gone ? x.filter((_, j) => j !== n) : n < 0 ? [...x, step[1]] : x.map((y, j) => (j === n ? step[1] : y)); } }
       } else if (gone && !Object.hasOwn(x, k)) return;
       let at = root; for (const [j, k] of way.entries()) at = at[k] = to && j === way.length - 1 ? to : own(at[k]); if (to) { mine.add(to); return; } if (gone) delete at[k]; else at[k] = step[1];
     };

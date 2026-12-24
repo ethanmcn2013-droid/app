@@ -141,8 +141,26 @@ test("a chair, a table and a price that would keep the rules busy for good are r
   const W = full();
   const t = W.room.tables[0]!;
   const start = performance.now();
-  for (const [path, value] of [[["room", "tables", t.id, "cap"], 1e9], [["room", "tables", t.id, "seats"], Array(5000).fill(null)], [["room", "tables", t.id, "seats", "#"], 9999], [["money", "budget"], 2 ** 53]] as Step[]) assert.equal(taken(W, [[path, value]]), "refused", String(path));
+  for (const [path, value] of [[["room", "tables", t.id, "cap"], 1e9], [["room", "tables", t.id, "seats"], Array(5000).fill(null)], [["room", "tables", t.id, "seats", "#"], 5000], [["money", "budget"], 2 ** 53]] as Step[]) assert.equal(taken(W, [[path, value]]), "refused", String(path));
   assert.ok(performance.now() - start < 3000);
+});
+
+test("steps that would keep the server busy for good are refused, and the largest wedding there can be is not", () => {
+  const { alike, diff, stepped } = rules;
+  const W = asApp(ids.example("mara"));
+  const flip = Array.from({ length: 19_999 }, (_, i): Step => [["room", "queue", "#"], i % 2 ? 0 : 5000]);
+  const look = Array.from({ length: 19_999 }, (): Step => [["room", "queue", "-", 0], "nobody"]);
+  const queue = Array.from({ length: 5000 }, (_, i) => `x${i}`);
+  for (const steps of [flip, [[["room", "queue"], queue], ...look] as Step[]]) assert.throws(() => stepped(W, steps), /too much/);
+  assert.equal(stepped(W, [[["room", "queue", "#"], 5001]]).room.queue.length, W.room.queue.length, "no list gets longer than one may be");
+  // All two thousand families there can be go, and two thousand others come in, with as many waiting for a chair as a list can hold.
+  const h = W.people.households[0]!;
+  const full = (key: string, waiting: string[]): Wedding => {
+    const households = Array.from({ length: 2000 }, (_, i) => ({ ...h, id: `wh-${key}${i}`, people: [{ ...h.people[0]!, id: `wg-${key}${i}`, plusOf: null, pair: null }] }));
+    return { ...W, people: { ...W.people, households }, room: { ...W.room, queue: waiting } };
+  };
+  const [was, is] = [full("a", []), full("b", queue)];
+  assert.ok(alike(stepped(was, diff(was, is)), is));
 });
 
 test("only a list of steps is one, and nobody writes what the project says", () => {
