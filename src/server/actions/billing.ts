@@ -35,11 +35,15 @@ function siteUrl(): string {
  *
  * Missing Stripe configuration always fails closed. Internal rehearsals use
  * provider test mode or the database-free review path; a click never grants access.
+ *
+ * @param openProjectId The project whose Settings the click was in. A link from
+ * outside the app has none, and pays for the last one chosen. An event always
+ * says which.
  */
 export async function createCheckoutSessionAction(
   tier: PaidTier,
   interval: BillingInterval = "monthly",
-  eventProjectId?: string,
+  openProjectId?: string,
 ): Promise<{ url: string }> {
   const stripe = configuredStripe;
   if (!isPaidTier(tier) || (interval !== "monthly" && interval !== "annual")) {
@@ -55,9 +59,9 @@ export async function createCheckoutSessionAction(
   // Previously an ambient cookie chose it, and its LEGACY_WORKSPACE_ID
   // fallback could have attached a paid entitlement to a workspace the caller
   // had proved no membership of (D-005).
-  const ambient = tier === "event" ? eventProjectId : await getActiveWorkspaceOrNull();
+  const candidate = openProjectId ?? (tier === "event" ? undefined : await getActiveWorkspaceOrNull());
   const grant = await authorizeProjectCandidate({
-    candidateProjectId: ambient,
+    candidateProjectId: candidate,
     capability: "createOrEditTasks",
     actorUserId: me,
   });

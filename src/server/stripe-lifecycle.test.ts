@@ -588,6 +588,40 @@ test("Event hold leaves the annual Workspace checkout route and billing fence op
   } finally { f.close(); }
 });
 
+test("a plan or a code in one project's Settings goes to that project, not the last one chosen", async () => {
+  const paidFor: unknown[] = [], redeemedFor: unknown[] = [];
+  const lastChosen = { getCurrentUser: async () => "buyer", getActiveWorkspaceOrNull: async () => "project-b" };
+  const checkout = entryPoint<typeof import("./actions/billing")>("./actions/billing.ts", {
+    "@/server/db/event-designation": {}, "@/lib/access-mode": { isDemoMode: () => false },
+    "@/lib/billing-availability": billingAvailability, "@/server/checkout-policy": await import("./checkout-policy"),
+    "@/server/auth": lastChosen,
+    "@/server/actions/project-authz": { authorizeProjectCandidate: async (input: { candidateProjectId: string }) => ({ ok: true, projectId: input.candidateProjectId }) },
+    "@/server/stripe": { priceIdFor: () => "price_fixture", stripe: { checkout: { sessions: { create: async (input: Stripe.Checkout.SessionCreateParams) => {
+      paidFor.push(input.metadata?.workspaceId); return { url: "https://billing.example.invalid/session" };
+    } } } } },
+    "@/server/stripe-access": { billingCustomerForUser: async () => null, withBillingAccount: <T>(_actor: string, work: () => Promise<T>) => work() },
+  }).createCheckoutSessionAction;
+  await checkout("workspace", "monthly", "project-a");
+  await checkout("workspace");
+  assert.deepEqual(paidFor, ["project-a", "project-b"]);
+
+  const redeem = entryPoint<typeof import("./actions/comp")>("./actions/comp.ts", {
+    "@sentry/nextjs": {}, "@/server/db": { db: null }, "@/server/db/schema": {}, "@/server/auth": lastChosen, "@/server/admin": {},
+    "@/server/db/ensure-user": { ensureUserProvisioned: async () => {} },
+    "@/server/db/comp-redemption": { claimCompEntitlement: async (_database: unknown, input: { candidateProjectId: string | null }) => {
+      redeemedFor.push(input.candidateProjectId); return { ok: false, reason: "not-found" };
+    } },
+    "@/lib/comp-notes": {}, "@/lib/access-mode": { isDemoMode: () => false }, "@/lib/ratelimit": { checkAttemptLimit: async () => ({ allowed: true }) },
+    "@/lib/comp-code": {}, "@/lib/projects/project-ref": await import("../lib/projects/project-ref"), "@/server/demo/tasks-demo": {},
+    "@/server/projects/name-question": {}, "next/headers": { headers: async () => new Headers() },
+  }).redeemCompCodeAction;
+  await redeem("SYNTHETIC", "project-a");
+  await redeem("SYNTHETIC");
+  // An address that names no project is refused by the claim, never swapped for another.
+  await redeem("SYNTHETIC", "not a project");
+  assert.deepEqual(redeemedFor, ["project-a", "project-b", null]);
+});
+
 test("Event sessions created before the hold still settle and refund through both real ledgers", async () => {
   const f = await fixture();
   try {

@@ -163,7 +163,7 @@ const TIER_RANK: Record<EntitlementTier, number> = {
   studio: 4,
 };
 
-export function BillingSection({ tier, invoices = [] }: { tier: EntitlementTier; invoices?: InvoiceListItem[] }) {
+export function BillingSection({ tier, invoices = [], projectId }: { tier: EntitlementTier; invoices?: InvoiceListItem[]; projectId?: string }) {
   const { toast } = useToast();
   const to = useWeddingUrl();
   const [pending, startTransition] = useTransition();
@@ -174,7 +174,7 @@ export function BillingSection({ tier, invoices = [] }: { tier: EntitlementTier;
   function startCheckout(target: PaidTier) {
     startTransition(async () => {
       try {
-        const { url } = await createCheckoutSessionAction(target);
+        const { url } = await createCheckoutSessionAction(target, "monthly", projectId);
         window.location.href = url;
       } catch (e) {
         toast("Couldn’t start checkout", {
@@ -204,7 +204,7 @@ export function BillingSection({ tier, invoices = [] }: { tier: EntitlementTier;
     if (!code.trim()) return;
     startTransition(async () => {
       try {
-        const result = await redeemCompCodeAction(code);
+        const result = await redeemCompCodeAction(code, projectId);
         if (result.ok) {
           toast(`Redeemed: ${REDEEM_TIER_LABELS[result.tier]}`, {
             tone: "success",

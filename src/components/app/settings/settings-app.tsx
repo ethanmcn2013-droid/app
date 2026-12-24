@@ -428,7 +428,7 @@ export function SettingsApp({
             </div>
           ) : null}
           {tab === "billing" ? (
-            <BillingSection tier={tier} invoices={invoices} />
+            <BillingSection tier={tier} invoices={invoices} projectId={workspace?.id} />
           ) : null}
           {tab === "privacy" ? (
             <PrivacySection userEmail={currentUserEmail} />

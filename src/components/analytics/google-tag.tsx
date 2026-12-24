@@ -16,6 +16,24 @@ import {
  */
 export const GA_MEASUREMENT_ID = "G-YHBS152PJK";
 
+/** What Google's script reads before it sends anything. True is off. */
+const OFF_SWITCH = `ga-disable-${GA_MEASUREMENT_ID}`;
+
+/**
+ * Makes that switch answer from the address itself. The script hears of a new
+ * address the moment it changes, which is before any effect could turn it off.
+ * Once off, it stays off until the next page load: the script reports the
+ * address before, too.
+ */
+function fitOffSwitch() {
+  if (Object.hasOwn(window, OFF_SWITCH)) return;
+  let off = false;
+  Object.defineProperty(window, OFF_SWITCH, {
+    get: () => (off ||= carriesWeddingAddress(window.location.pathname)),
+    set: (value: boolean) => { off = value; },
+  });
+}
+
 /**
  * The Google tag (gtag.js), rendered once in the root layout so it lands on
  * every page. Production only: preview and local builds must not pollute the
@@ -45,11 +63,11 @@ export function GoogleTag({ enabled }: { enabled: boolean }) {
     return carriesSecretAddress(...addresses) || carriesWeddingAddress(...addresses);
   });
   // Someone who signs in goes to their wedding without a page load, so the tag
-  // may be running already. Google's own switch turns it off, in the same step
-  // as the address changes, and it stays off until the next page load.
+  // may be running already.
   const onWedding = carriesWeddingAddress(pathname);
   useLayoutEffect(() => {
-    if (onWedding) Object.assign(window, { [`ga-disable-${GA_MEASUREMENT_ID}`]: true });
+    fitOffSwitch();
+    if (onWedding) Object.assign(window, { [OFF_SWITCH]: true });
   }, [onWedding]);
   if (isAnalyticsExcludedPath(pathname)) return null;
   if (privateAddress || onWedding) return null;

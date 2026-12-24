@@ -151,8 +151,14 @@ test("the tag never gets a wedding's address, however someone arrives", () => {
   const signIn = pageLoad("/sign-in");
   assert.equal(signIn.hasTag(), true);
   assert.equal(signIn.switchedOff(), false);
-  assert.equal(signIn.move(WEDDING).hasTag(), false);
-  assert.equal(signIn.switchedOff(), true);
+  // Google's script hears of a new address before React has drawn anything for it.
+  assert.equal(signIn.move(WEDDING).switchedOff(), true);
+  assert.equal(signIn.hasTag(), false);
+  // It would report the address before, too.
+  assert.equal(signIn.move("/settings/plan").switchedOff(), true);
+  const quiet = pageLoad("/sign-in").move(WEDDING);
+  quiet.hasTag();
+  assert.equal(quiet.move("/settings/plan").switchedOff(), true);
 });
 
 test("the home page, Pricing and ordinary sign-ins keep the tag", () => {

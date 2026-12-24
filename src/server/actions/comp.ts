@@ -156,9 +156,13 @@ export type RedeemResult =
  * and reject revoked or expired grants. Code expiry prevents new claims; it
  * does not invalidate an already granted term. Provisioning occurs first so
  * no grant targets a legacy fallback workspace.
+ *
+ * @param openProjectId The project whose Settings the code was typed in. A gift
+ * opened from its own link has none, and goes to the last one chosen.
  */
 export async function redeemCompCodeAction(
   rawCode: string,
+  openProjectId?: string,
 ): Promise<RedeemResult> {
   if (typeof rawCode !== "string") return { ok: false, reason: "not-found" };
   const code = rawCode.trim().toUpperCase();
@@ -184,7 +188,7 @@ export async function redeemCompCodeAction(
     }
   }
   try {
-    return await redeemCompCodeImpl(code);
+    return await redeemCompCodeImpl(code, openProjectId);
   } catch {
     // Database errors can contain the bearer code and sponsor fields in SQL
     // parameters. Never attach the original error or its cause to telemetry.
@@ -229,7 +233,7 @@ async function redeemWithinAttemptLimits(userId: string): Promise<RateLimitResul
   return checkAttemptLimit("redeem-ip", ip, REDEEM_ATTEMPTS_PER_IP, REDEEM_IP_WINDOW);
 }
 
-async function redeemCompCodeImpl(code: string): Promise<RedeemResult> {
+async function redeemCompCodeImpl(code: string, openProjectId?: string): Promise<RedeemResult> {
   // E08.06. The identity and the attempt budget are resolved BEFORE the code
   // is looked up. Doing the lookup first would leave an unmetered oracle that
   // answers "does this code exist" as fast as the database can reply, which is
@@ -244,7 +248,8 @@ async function redeemCompCodeImpl(code: string): Promise<RedeemResult> {
   // cannot consume a code or leave partially seeded starter work behind.
   await ensureUserProvisioned(userId);
   const claim = await claimCompEntitlement(db, {
-    code, actorUserId: userId, candidateProjectId: await getActiveWorkspaceOrNull(),
+    code, actorUserId: userId,
+    candidateProjectId: openProjectId === undefined ? await getActiveWorkspaceOrNull() : parseProjectId(openProjectId),
   });
   if (!claim.ok) return claim;
   const projectId = parseProjectId(claim.entitlement.workspaceId) ?? undefined;
