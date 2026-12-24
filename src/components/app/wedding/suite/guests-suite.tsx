@@ -242,7 +242,13 @@ export function GuestsSuite({ projectName, weddingDate, today, households: initi
     if (!link) return;
     const copied = await copyText(link.url);
     setCopyBlockedFor(copied ? null : h.id);
-    if (!copied) { done("That didn’t copy. The link is selected, so you can copy it from here."); return; }
+    if (!copied) {
+      // Open that household with the whole link selected, wherever Copy link was pressed.
+      setOpenId(h.id);
+      window.setTimeout(() => document.querySelector<HTMLElement>("[data-reply-link]")?.focus(), 60);
+      done("That didn’t copy. The link is selected, so you can copy it from here.");
+      return;
+    }
     done(link.replaced ? `New link for ${h.name} copied. The old one no longer works.` : `Link for ${h.name} copied. Send it however you like.`);
   };
   const turnOffLink = async (h: Household) => {
@@ -781,7 +787,7 @@ function HouseholdPanel({
         {link ? (
           <div className={ui.copyRow}>
             {copyBlocked
-              ? <input className={ui.input} readOnly autoFocus aria-label="Their reply link" value={link} onFocus={(event) => event.currentTarget.select()} />
+              ? <input className={ui.input} readOnly data-reply-link aria-label="Their reply link" value={link} onFocus={(event) => event.currentTarget.select()} />
               : <span>{linkLabel(link)}</span>}
             <button type="button" className={`${ui.btn} ${ui.btnSmall}`} onClick={onCopyLink}>Copy link</button>
           </div>
