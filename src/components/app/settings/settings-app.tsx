@@ -20,6 +20,7 @@ import { PrivacySection } from "./sections/privacy";
 import { DangerSection } from "./sections/danger";
 import { SettingsProjectScope } from "./settings-project-scope";
 import dynamic from "next/dynamic";
+import type { ProjectCurrency } from "@/lib/money";
 import type { SampleDataView } from "@/lib/sample-data/copy";
 import type { SecurityData } from "@/server/actions/security";
 
@@ -41,9 +42,9 @@ export type SettingsWorkspace = {
   activeDomain: string | null;
   primaryUseCase: string | null;
   secondaryContext: string | null;
-  /** T·124: the project currency label (null = EUR default) and the
-   *  operator budget in cents (null = unset). */
-  currency: string | null;
+  /** The project's one currency, and the operator budget in cents
+   *  (null = unset). */
+  currency: ProjectCurrency;
   budgetCents: number | null;
   createdAt: string | null;
   ownerUserId: string | null;

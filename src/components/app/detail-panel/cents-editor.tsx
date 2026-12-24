@@ -5,31 +5,31 @@ import type { Task } from "@/lib/data";
 import { useTasksDispatch } from "@/lib/tasks/tasks-context";
 import { Popover } from "./popover";
 import { useProjectMoney } from "@/lib/domain-context";
-import { formatCents } from "@/lib/money";
+import { currencySign, formatCents } from "@/lib/money";
 
 /**
- * Inline editor for the optional dollar amount attached to a task.
+ * Inline editor for the optional amount attached to a task, in the
+ * project's one currency.
  *
  * The wedding planner tracks which vendor invoices are still
- * outstanding ($1,200 deposit). The freelancer tags a task with the
- * dollar amount it'll bill at. Anyone who'd otherwise leave the number
+ * outstanding (a €1,200 deposit). Anyone who'd otherwise leave the number
  * in a separate Notion or Sheet keeps it on the task instead.
  *
- * Storage is integer cents to dodge float drift; the input takes a
- * dollar amount and the editor converts on save. Edit flow follows
- * the optimistic pattern shared with the rest of the panel, dispatch
- * locally, reconcile inside `startTransition`.
+ * Storage is integer cents to dodge float drift; the input takes whole
+ * units and the editor converts on save. Edit flow follows the optimistic
+ * pattern shared with the rest of the panel, dispatch locally, reconcile
+ * inside `startTransition`.
  */
 const MAX_CENTS = 99_999_999; // 999,999.99 in any currency; beyond that suggests a typo.
 
-/** Strip currency noise (`$`, commas, whitespace) and parse as float.
+/** Strip currency noise (a sign, commas, whitespace) and parse as float.
  *  Returns null when the result isn't a finite, non-negative number. */
-function parseDollarsToCents(raw: string): number | null {
+function parseToCents(raw: string): number | null {
   const cleaned = raw.replace(/[^0-9.]/g, "");
   if (cleaned.length === 0) return null;
-  const dollars = Number.parseFloat(cleaned);
-  if (!Number.isFinite(dollars) || dollars < 0) return null;
-  const cents = Math.round(dollars * 100);
+  const amount = Number.parseFloat(cleaned);
+  if (!Number.isFinite(amount) || amount < 0) return null;
+  const cents = Math.round(amount * 100);
   if (cents <= 0) return null;
   return Math.min(cents, MAX_CENTS);
 }
@@ -42,7 +42,7 @@ export function CentsEditor({ task }: { task: Task }) {
   const hasAmount = cents > 0;
 
   function commit(raw: string) {
-    const next = parseDollarsToCents(raw);
+    const next = parseToCents(raw);
     // Treat empty / unparseable as a no-op; the explicit Remove button
     // is the only way to clear an existing amount.
     if (next === null) return;
@@ -86,6 +86,7 @@ export function CentsEditor({ task }: { task: Task }) {
     >
       {(close) => (
         <CentsForm
+          sign={currencySign(currency)}
           initialCents={task.cents}
           showClear={hasAmount}
           onSave={(raw) => {
@@ -121,20 +122,22 @@ function PlusGlyph() {
 }
 
 function CentsForm({
+  sign,
   initialCents,
   showClear,
   onSave,
   onClear,
   onCancel,
 }: {
+  sign: string;
   initialCents: number | null;
   showClear: boolean;
   onSave: (raw: string) => void;
   onClear: () => void;
   onCancel: () => void;
 }) {
-  // Pre-fill with the dollar form (no `$`) so the user can tweak the
-  // number directly. Empty when nothing's set yet.
+  // Pre-fill with the number alone, no sign, so the user can tweak it
+  // directly. Empty when nothing's set yet.
   const [value, setValue] = useState(() =>
     initialCents && initialCents > 0
       ? (initialCents / 100).toFixed(2)
@@ -164,12 +167,9 @@ function CentsForm({
         <span className="text-[12px] font-medium text-[color:var(--v3-text-2)] leading-[var(--x-lead-tight)]">
           Amount
         </span>
-        <div className="relative">
-          <span
-            aria-hidden
-            className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[13px] text-ink-quiet"
-          >
-            $
+        <div className="flex items-center gap-1 rounded-md border border-line-soft bg-white px-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[color:var(--x-accent-focus)]">
+          <span aria-hidden className="shrink-0 text-[13px] text-ink-quiet">
+            {sign}
           </span>
           <input
             ref={inputRef}
@@ -179,7 +179,7 @@ function CentsForm({
             onChange={(e) => setValue(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="1,200.00"
-            className="w-full rounded-md border border-line-soft bg-white py-1.5 pl-5 pr-2 text-[13px] tabular-nums text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none"
+            className="w-full min-w-0 bg-transparent py-1.5 text-[13px] tabular-nums text-ink outline-none! placeholder:text-ink-faint"
           />
         </div>
       </label>

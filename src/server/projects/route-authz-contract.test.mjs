@@ -470,6 +470,7 @@ const PAGES_PASSING_THE_URL = [
   "src/app/app/my-tasks/page.tsx",
   "src/app/app/(home)/project/page.tsx",
   "src/app/app/project/overview/page.tsx",
+  "src/app/app/settings/page.tsx",
   "src/app/app/tasks/calendar/page.tsx",
   "src/app/app/tasks/list/page.tsx",
   "src/app/app/tasks/page.tsx",
@@ -479,17 +480,11 @@ const PAGES_PASSING_THE_URL = [
  * These pages resolve their content ambiently (`requireRouteProjectId`), so their mounts must never
  * claim an explicit Project: chrome naming B over content resolved as A is
  * the inequality ADR 0001 §2 calls a release blocker. Import is not a
- * `PROJECT_DESTINATION_SURFACES` entry. Settings is (11 Dec 2026, live
- * QA S3): the switch lands there carrying the Project it just made active,
- * and Settings stays ambient, using the URL only as its snapshot key, and only
- * when it names the Project the page resolved. Pinned below. An entry may
- * move to the passing list only when its content reads take the same
- * explicit Project.
+ * `PROJECT_DESTINATION_SURFACES` entry. An entry may move to the passing list
+ * only when its content reads take the same explicit Project, as Settings did
+ * on 24 December 2026.
  */
-const PAGES_STAYING_AMBIENT = [
-  "src/app/app/import/page.tsx",
-  "src/app/app/settings/page.tsx",
-];
+const PAGES_STAYING_AMBIENT = ["src/app/app/import/page.tsx"];
 const OBJECT_PROJECT_PAGES = ["src/app/app/task/[id]/page.tsx"];
 
 test("every runtime segment layout mounts through the flag branch and resolves nothing", () => {
@@ -546,16 +541,18 @@ test("only the pages whose content follows the URL hand the mount their searchPa
   }
 });
 
-test("Settings stays ambient: the URL's Project is a snapshot key, never a choice", () => {
+test("Settings opens the Project its address names, or none: never another", () => {
   const settings = read("src/app/app/settings/page.tsx");
-  assert.match(settings, /requireRouteProjectId\(\)/, "Settings resolves its Project ambiently");
+  assert.match(
+    settings,
+    /resolveProjectForRoute\(isActiveProjectV3Enabled\(\) \? named : undefined\)/,
+    "the address goes through the membership check, and only while the chrome can follow it",
+  );
   assert.match(
     settings,
     /if \(named !== undefined && named !== ws\) redirect\(SETTINGS_APP_PATH\)/,
-    "a URL naming any other Project is sent to the bare address, never rendered",
+    "a Project this person cannot open is sent to the bare address, never rendered",
   );
-  assert.match(settings, /const snapshotRequestedProjectId = named === ws \? ws : undefined/);
-  assert.match(settings, /<TasksRuntimePageMount snapshotRequestedProjectId=\{snapshotRequestedProjectId\}>/);
   const redirectAt = settings.indexOf("redirect(SETTINGS_APP_PATH)");
   const firstRead = settings.indexOf("getMyRoleInProject(ws, me)");
   assert(redirectAt > 0 && redirectAt < firstRead, "the mismatch is refused before any Project read");

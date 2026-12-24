@@ -3,7 +3,10 @@ import { redirect } from "next/navigation";
 import { db } from "@/server/db";
 import { users, workspaceMembers, workspaces } from "@/server/db/schema";
 import { getCurrentUser } from "@/server/auth";
-import { requireRouteProjectId } from "@/server/projects/route-authz";
+import { isActiveProjectV3Enabled } from "@/lib/projects/flags";
+import { DEFAULT_CURRENCY } from "@/lib/money";
+import { resolveProjectForRoute } from "@/server/projects/route-authz";
+import { readProjectCurrencyWith } from "@/server/projects/project-currency";
 import { getEffectiveTier } from "@/server/db/entitlements";
 import { getMemberCapacity } from "@/server/db/membership";
 import {
@@ -51,10 +54,6 @@ export default async function SettingsPage({
 }: {
   searchParams: Promise<{ workspaceId?: string | string[] }>;
 }) {
-  // The Project switch lands here (`{ surface: "settings" }`) carrying the
-  // Project it just made active. Settings still reads that Project ambiently,
-  // from the cookie the switch wrote, so the URL only names it; it never
-  // chooses it. See the ambient branch below.
   const { workspaceId: named } = await searchParams;
   // Demo/Review: render a coherent settings surface from the synthetic
   // workspace instead of the real DB (whose tables aren't present on a
@@ -92,7 +91,7 @@ export default async function SettingsPage({
               activeDomain: "wedding",
               primaryUseCase: "venue",
               secondaryContext: null,
-              currency: null,
+              currency: DEFAULT_CURRENCY,
               budgetCents: null,
               createdAt: nowIso,
               ownerUserId: DEMO_USER_ID,
@@ -128,27 +127,20 @@ export default async function SettingsPage({
     );
   }
 
-  // WP3-C: was `getActiveWorkspace()`, whose third fallback hands back
-  // LEGACY_WORKSPACE_ID — a workspace the caller has proved no membership of
-  // (DECISIONS D-005) — and would have rendered a stranger's members list and
-  // Danger Zone. `requireRouteProjectId` fails closed instead. The runtime
-  // mounts with no explicit `workspaceId` on purpose (D-022): every read
-  // below — members, roles, the Danger Zone's target — is ambient, so handing
-  // the chrome an explicit Project would let the URL and the content disagree
-  // (ADR 0001 §2). Both halves stay ambient. Same policy as /app/archived
-  // and /app/import.
-  const [me, ws] = await Promise.all([
+  // The address decides which Project this is, after the membership check
+  // every other page runs: Money links here to change one wedding's currency,
+  // and must never land on another's. A bare address opens the Active Project,
+  // and fails closed when there is none (DECISIONS D-005). The chrome is
+  // mounted on the same Project, so the two cannot disagree (ADR 0001 §2).
+  // With V3 off the chrome cannot follow an address, so neither does this page.
+  const [me, project] = await Promise.all([
     getCurrentUser(),
-    requireRouteProjectId(),
+    resolveProjectForRoute(isActiveProjectV3Enabled() ? named : undefined),
   ]);
-
-  // A URL naming a Project other than the one this page resolved (a copied
-  // link, a second tab) is sent to the bare address rather than rendered
-  // under a name it does not hold (ADR 0001 §2). When it names the resolved
-  // Project, the switch that landed here can verify itself: the chrome
-  // publishes its snapshot under that key, while every read stays ambient.
+  const ws = project.kind === "ready" || project.kind === "archived" ? project.workspaceId : null;
+  // Missing, forbidden, deleted and mistyped are one answer: the bare address.
   if (named !== undefined && named !== ws) redirect(SETTINGS_APP_PATH);
-  const snapshotRequestedProjectId = named === ws ? ws : undefined;
+  if (ws === null) redirect("/welcome");
 
   const [workspaceRow] = await db
     .select()
@@ -184,6 +176,7 @@ export default async function SettingsPage({
     sampleData,
     weddingIds,
     invoiceList,
+    currency,
   ] = await Promise.all([
     // The gate and the surface it gates now name the same Project. This used
     // to resolve one ambiently of its own accord, so the role shown could in
@@ -205,6 +198,7 @@ export default async function SettingsPage({
     readWeddingIdsWith(db, [ws]).catch(() => [] as string[]),
     // Owners see the workspace's invoices under Billing; nobody else does.
     getMyRoleInProject(ws, me).then((role) => role === "owner" ? listInvoicesForWorkspace(ws, todayInDublin()) : []).catch(() => []),
+    readProjectCurrencyWith(db, ws),
   ]);
 
   // Resolve the current user's email from the member rows (already fetched).
@@ -212,7 +206,7 @@ export default async function SettingsPage({
   const currentUserEmail = myMember?.email ?? "";
 
   return (
-    <TasksRuntimePageMount snapshotRequestedProjectId={snapshotRequestedProjectId}>
+    <TasksRuntimePageMount searchParams={searchParams}>
       <AppPageHeader />
       <SettingsApp
         isWeddingProject={weddingIds.includes(ws)}
@@ -228,7 +222,7 @@ export default async function SettingsPage({
                 activeDomain: workspaceRow.activeDomain ?? null,
                 primaryUseCase: workspaceRow.primaryUseCase ?? null,
                 secondaryContext: workspaceRow.secondaryContext ?? null,
-                currency: workspaceRow.currency ?? null,
+                currency,
                 budgetCents: workspaceRow.budgetCents ?? null,
                 createdAt: workspaceRow.createdAt
                   ? workspaceRow.createdAt.toISOString()

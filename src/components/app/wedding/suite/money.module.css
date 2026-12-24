@@ -247,6 +247,27 @@
   color: var(--v3-text-3);
 }
 
+.currency {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--v3-text-3);
+}
+
+/* Under the first question it sits with the field, whose sign it is about. */
+.currencyAsk {
+  margin-top: -8px;
+}
+
+.currencyFoot {
+  margin-top: 24px;
+}
+
+.currency a {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 3px;
+}
+
 .paidMark {
   display: inline-flex;
   align-items: center;

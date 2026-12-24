@@ -85,7 +85,7 @@ export async function syncMoneyAction(projectId: string, ops: readonly MoneyOp[]
   });
 }
 
-/** Meal choices, dinner places, the reply-by date, the day's details, currency and budget. */
+/** Meal choices, dinner places, the reply-by date, the day's details and the budget. The currency is chosen in Settings. */
 export async function saveWeddingSettingsAction(projectId: string, patch: WeddingSettingsPatch): Promise<WeddingGuestResult<WeddingSettings>> {
   return withGuestListWrite(projectId, (ws, _actor, tx) => saveWeddingSettingsWith(tx, ws, patch));
 }

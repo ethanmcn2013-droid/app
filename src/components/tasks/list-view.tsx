@@ -16,7 +16,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLabStore } from "@/components/hybrid/store";
 import { useCalendarFrame } from "@/components/app/room/room-brief-context";
 import { useRoomTools } from "@/components/app/room/room-tools-context";
-import { useWorkspaceMembers } from "@/lib/domain-context";
+import { useProjectMoney, useWorkspaceMembers } from "@/lib/domain-context";
+import { formatCents } from "@/lib/money";
 import { useTaskPanel } from "@/lib/tasks/use-task-panel";
 import { AvatarStack } from "@/components/app/presence/avatar-stack";
 import type { NewTaskDefaults } from "@/components/app/add-task/add-task-context";
@@ -322,6 +323,7 @@ export function ListView({ onCompose }: { onCompose: (extra: Partial<NewTaskDefa
 function ListFoot({ tasks, showAmount }: { tasks: LabTask[]; showAmount: boolean }) {
   const surface = useSurface();
   const calendar = useCalendarFrame();
+  const { currency } = useProjectMoney();
   const late = tasks.filter((task) => !surface.isDone(task) && dueKey(task) < calendar.today).length;
   const cents = tasks.reduce((sum, task) => sum + (typeof task.cents === "number" && task.cents > 0 ? task.cents : 0), 0);
   return (
@@ -338,7 +340,7 @@ function ListFoot({ tasks, showAmount }: { tasks: LabTask[]; showAmount: boolean
       ) : null}
       {showAmount && cents > 0 ? (
         <span className={styles.footSum}>
-          Amount, added up <strong>{(cents / 100).toLocaleString("en-GB", { minimumFractionDigits: 2 })}</strong>
+          Amount, added up <strong>{formatCents(cents, currency, { aligned: true })}</strong>
         </span>
       ) : null}
     </div>
@@ -452,6 +454,7 @@ function ListRow({
   /** Delay in ms as the row rises in from the Done fold; null when it does not. */
   rise?: number | null;
 }) {
+  const { currency } = useProjectMoney();
   const surface = useSurface();
   const store = useLabStore();
   const tools = useRoomTools();
@@ -603,7 +606,7 @@ function ListRow({
         </span>
       ) : null}
       {extras.amount ? (
-        <span role="gridcell" className={`${styles.plainCell} ${styles.wideOnly} ${styles.numberCell}`}>{typeof task.cents === "number" && task.cents > 0 ? (task.cents / 100).toLocaleString("en-GB", { minimumFractionDigits: 2 }) : <span className={styles.none}>None</span>}</span>
+        <span role="gridcell" className={`${styles.plainCell} ${styles.wideOnly} ${styles.numberCell}`}>{typeof task.cents === "number" && task.cents > 0 ? formatCents(task.cents, currency, { aligned: true }) : <span className={styles.none}>None</span>}</span>
       ) : null}
       <span role="gridcell" className={styles.menuCell}>
         <button

@@ -22,6 +22,7 @@ import {
   PROJECT_APP_PATH,
   PROJECT_PAGE_PATH,
   SETTINGS_APP_PATH,
+  SETTINGS_CURRENCY_ANCHOR,
   TASKS_VIEW_PATHS,
   YOUR_WORK_APP_PATH,
   type TasksViewId,
@@ -63,10 +64,9 @@ const LOCAL_PROJECT_ID_SURFACES: readonly string[] = [YOUR_WORK_APP_PATH];
  * every Project, which is where it used to point. A Timeline destination with
  * `plan: "primary"` opens that Project's plan rather than All projects.
  *
- * `settings` lands on Settings. Settings reads its Project ambiently, from the
- * cookie this switch has just written, so its content and the URL's Project
- * agree by construction; the page refuses (redirects to the bare address) any
- * `workspaceId` that is not the one it resolved.
+ * `settings` lands on Settings, which checks the Project its URL names and
+ * opens that one; the page refuses (redirects to the bare address) any
+ * `workspaceId` this person cannot open.
  */
 export type ProjectDestination =
   | Readonly<{ surface: "tasks"; view?: TasksViewId }>
@@ -213,6 +213,11 @@ export function projectSummaryUrl(projectId: string): string {
 /** One Project's primary plan on Timeline, never All projects. */
 export function projectPlanUrl(projectId: ProjectId): string {
   return buildProjectUrl({ surface: "timeline", plan: "primary" }, projectId);
+}
+
+/** The one place a Project's currency is chosen. */
+export function projectCurrencyUrl(projectId: ProjectId): string {
+  return withActiveProject(`${SETTINGS_APP_PATH}#${SETTINGS_CURRENCY_ANCHOR}`, projectId);
 }
 
 export function readableProjectName(name?: string): string {

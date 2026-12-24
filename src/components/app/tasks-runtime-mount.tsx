@@ -60,16 +60,14 @@ import { TasksRuntimeShell } from "@/components/app/tasks-runtime-shell";
  *   - An archived `/app/task/[id]` carries its stored, proven Project into
  *     the mount. It never uses an incoming query to choose object authority.
  *     Flag-off mismatches first offer the explicit selection POST.
- *   - `/app/import` and `/app/settings` fetch
- *     their content through the ambient resolution (`requireRouteProjectId`),
- *     (ADR 0001 §9). Handing only their chrome an explicit Project would render B's
- *     chrome over A's content — the exact inequality ADR 0001 §2 calls a
- *     release blocker — so these pages mount the runtime with no parameter
- *     and both halves stay on the ambient Project. Import is not a
- *     `PROJECT_DESTINATION_SURFACES` entry. Settings is: the switch lands
- *     there naming the Project it just made active, and Settings passes that
- *     only as `snapshotRequestedProjectId`, and only when it is the Project
- *     the page resolved (any other is redirected to the bare address).
+ *   - `/app/import` fetches its content through the ambient resolution
+ *     (`requireRouteProjectId`, ADR 0001 §9). Handing only its chrome an
+ *     explicit Project would render B's chrome over A's content — the exact
+ *     inequality ADR 0001 §2 calls a release blocker — so it mounts the
+ *     runtime with no parameter and both halves stay on the ambient Project.
+ *     It is not a `PROJECT_DESTINATION_SURFACES` entry.
+ *   - `/app/settings` checks the Project its address names and reads that one
+ *     (any other is redirected to the bare address): pass it.
  *   - `/app/project/overview`, one Project's page, verifies its overview
  *     read against the explicit Project like the list: pass it.
  */

@@ -97,7 +97,7 @@ test("a stranger is refused and nothing is written", async () => {
   const result = await sync(db, "aoife", P1, [], [household("Kelly household", ["Aoife"])]);
   assert.deepEqual(result, { ok: false, reason: "not-found", message: "This wedding isn’t available." });
   assert.equal((await db.select().from(weddingHouseholds)).length, 0);
-  const settings = await runWeddingWrite(db, "aoife", P1, (ws, tx) => saveWeddingSettingsWith(tx, ws, { currency: "GBP" }));
+  const settings = await runWeddingWrite(db, "aoife", P1, (ws, tx) => saveWeddingSettingsWith(tx, ws, { dinnerPlaces: 120 }));
   assert.equal(settings.ok, false);
   assert.equal((await db.select().from(weddingSettings)).length, 0);
 });
@@ -137,17 +137,17 @@ test("settings save per field, euro by default, meal choices off by default", as
   assert.deepEqual(await readWeddingSettingsWith(db, P1), {
     currency: "EUR", mealsOn: false, dinnerPlaces: null, replyBy: null, venue: null, place: null, ceremonyTime: null, eveningTime: null, budgetCents: null,
   });
-  const saved = await runWeddingWrite(db, "finn", P1, (ws, tx) => saveWeddingSettingsWith(tx, ws, { currency: "GBP", dinnerPlaces: 120, venue: "The Orchard" }));
+  const saved = await runWeddingWrite(db, "finn", P1, (ws, tx) => saveWeddingSettingsWith(tx, ws, { dinnerPlaces: 120, venue: "The Orchard" }));
   assert.equal(saved.ok, true);
   const again = await runWeddingWrite(db, "mara", P1, (ws, tx) => saveWeddingSettingsWith(tx, ws, { mealsOn: true }));
   assert.equal(again.ok, true);
   const read = await readWeddingSettingsWith(db, P1);
-  assert.equal(read.currency, "GBP");
   assert.equal(read.dinnerPlaces, 120);
   assert.equal(read.venue, "The Orchard");
   assert.equal(read.mealsOn, true);
-  const refused = await runWeddingWrite(db, "mara", P1, (ws, tx) => saveWeddingSettingsWith(tx, ws, { currency: "USD" as never }));
-  assert.equal(refused.ok, false);
+  // The currency has one way in, the owner's choice in Settings: sent here, it is ignored.
+  await runWeddingWrite(db, "finn", P1, (ws, tx) => saveWeddingSettingsWith(tx, ws, { currency: "GBP" } as never));
+  assert.equal((await readWeddingSettingsWith(db, P1)).currency, "EUR");
 });
 
 test("the partners are the Project's own members, owner first, first names only", async () => {

@@ -17,9 +17,17 @@ import {
 import { createRetainedSubmission } from "@/lib/onboarding/retained-submission";
 import type { UpdateSegmentInput } from "@/server/actions/onboarding";
 import { updateSegmentAction } from "@/server/actions/onboarding";
-import { TASKS_PUBLIC_DOMAIN } from "@/lib/product-urls";
+import { SETTINGS_CURRENCY_ANCHOR, TASKS_PUBLIC_DOMAIN } from "@/lib/product-urls";
 import { SectionHeader } from "../settings-app";
-import { DEFAULT_CURRENCY, formatCents, isProjectCurrency, PROJECT_CURRENCIES } from "@/lib/money";
+import {
+  COUPLE_CURRENCIES,
+  DEFAULT_CURRENCY,
+  currencyLabel,
+  currencySign,
+  formatCents,
+  isCoupleCurrency,
+  type ProjectCurrency,
+} from "@/lib/money";
 import {
   setProjectBudgetAction,
   setProjectCurrencyAction,
@@ -87,7 +95,7 @@ export function WorkspaceSection({
   }, [workspace?.id]);
   const inputRef = useRef<HTMLInputElement>(null);
   const canEdit = myRole === "owner";
-  const [currencyValue, setCurrencyValue] = useState<string | null>(workspace?.currency ?? null);
+  const [currencyValue, setCurrencyValue] = useState<ProjectCurrency>(workspace?.currency ?? DEFAULT_CURRENCY);
   const [budgetValue, setBudgetValue] = useState<number | null>(workspace?.budgetCents ?? null);
   const [budgetDraft, setBudgetDraft] = useState(
     workspace?.budgetCents != null ? String(Math.round(workspace.budgetCents / 100)) : "",
@@ -95,12 +103,19 @@ export function WorkspaceSection({
   const [moneyPending, startMoneyTransition] = useTransition();
   const ids = useId();
   const nameId = `${ids}-name`;
-  const currencyId = `${ids}-currency`;
   const budgetId = `${ids}-budget`;
 
-  function commitCurrency(raw: string) {
-    const next = raw === "" ? null : raw;
-    if (next !== null && !isProjectCurrency(next)) return;
+  // Money links to this field. The section can arrive after the browser has
+  // looked for the anchor, so it finds its own way there.
+  useEffect(() => {
+    if (window.location.hash !== `#${SETTINGS_CURRENCY_ANCHOR}`) return;
+    const field = document.getElementById(SETTINGS_CURRENCY_ANCHOR);
+    field?.scrollIntoView({ block: "center" });
+    field?.focus({ preventScroll: true });
+  }, []);
+
+  function commitCurrency(next: string) {
+    if (!isCoupleCurrency(next) || next === currencyValue) return;
     const previous = currencyValue;
     setCurrencyValue(next);
     startMoneyTransition(async () => {
@@ -108,6 +123,7 @@ export function WorkspaceSection({
         await setProjectCurrencyAction(next, workspace?.id);
       } catch {
         setCurrencyValue(previous);
+        toast("Couldn’t save the currency", { tone: "error", body: "Nothing has changed. Try again in a moment." });
       }
     });
   }
@@ -201,6 +217,11 @@ export function WorkspaceSection({
     : canEdit
       ? "Saves when you press Enter or click away."
       : "Only the owner can rename it.";
+  const currencyStatus = moneyPending
+    ? "Saving…"
+    : canEdit
+      ? "This changes the sign, never the amounts."
+      : "Only the owner can change this.";
   const budgetStatus = moneyPending
     ? "Saving…"
     : budgetValue != null
@@ -245,31 +266,36 @@ export function WorkspaceSection({
         </SettingsRow>
       </SettingsGroup>
 
-      {/* Money, narrowly (T·124): one currency label and one operator
-          budget. Restated and summed against in the brief; never
-          computed from; never on share, print, embed or the public
-          page. */}
-      <SettingsGroup
-        title="Money"
-        description="The brief restates what you enter and how much of the board it covers, nothing more."
-      >
+      {/* Money, narrowly (T·124): one currency and one operator budget.
+          The currency is chosen here and nowhere else, for Tasks and the
+          wedding tools alike. Neither is ever on share, print, embed or the
+          public page. */}
+      <SettingsGroup title="Money">
         <SettingsRow
           label="Currency"
-          htmlFor={currencyId}
-          description="One currency for this project."
+          htmlFor={SETTINGS_CURRENCY_ANCHOR}
+          description="For every amount in Tasks and Money."
         >
-          <Select
-            id={currencyId}
-            wrapperClassName="w-full sm:w-[300px]"
-            disabled={!canEdit || moneyPending}
-            onChange={(event) => commitCurrency(event.target.value)}
-            value={currencyValue ?? ""}
-          >
-            <option value="">EUR (default)</option>
-            {PROJECT_CURRENCIES.map((code) => (
-              <option key={code} value={code}>{code}</option>
-            ))}
-          </Select>
+          <div className="flex w-full flex-col gap-1.5 sm:w-[300px]">
+            <Select
+              id={SETTINGS_CURRENCY_ANCHOR}
+              aria-describedby={`${SETTINGS_CURRENCY_ANCHOR}-status`}
+              data-saves-itself=""
+              wrapperClassName="w-full"
+              disabled={!canEdit || moneyPending}
+              onChange={(event) => commitCurrency(event.target.value)}
+              value={currencyValue}
+            >
+              {COUPLE_CURRENCIES.map((code) => (
+                <option key={code} value={code}>{currencyLabel(code)}</option>
+              ))}
+              {/* An older choice keeps its place until someone changes it. */}
+              {isCoupleCurrency(currencyValue) ? null : (
+                <option value={currencyValue}>{currencyLabel(currencyValue)}</option>
+              )}
+            </Select>
+            <Hint id={`${SETTINGS_CURRENCY_ANCHOR}-status`}>{currencyStatus}</Hint>
+          </div>
         </SettingsRow>
         <SettingsRow
           label="Budget"
@@ -280,13 +306,13 @@ export function WorkspaceSection({
             <div className="relative">
               <span
                 aria-hidden
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-[11.5px] text-[color:var(--v3-text-3)]"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[13px] text-[color:var(--v3-text-3)]"
               >
-                {currencyValue ?? DEFAULT_CURRENCY}
+                {currencySign(currencyValue)}
               </span>
               <input
                 id={budgetId}
-                className={cx(ui.input, "pl-[46px] tabular-nums")}
+                className={cx(ui.input, "tabular-nums", currencySign(currencyValue).length > 1 ? "pl-[46px]" : "pl-[28px]")}
                 disabled={!canEdit || moneyPending}
                 inputMode="numeric"
                 onBlur={commitBudget}

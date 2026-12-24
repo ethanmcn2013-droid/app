@@ -42,6 +42,8 @@ import { getProjectsTreeForWorkspaces } from "@/server/projects/projects-tree-re
 import { startTasksRenderReads } from "@/server/projects/tasks-render-reads";
 import { getRoomBriefData } from "@/server/actions/room";
 import { getTagDefs } from "@/server/actions/tags";
+import { DEFAULT_CURRENCY } from "@/lib/money";
+import { readProjectCurrencyWith } from "@/server/projects/project-currency";
 import { db } from "@/server/db";
 import {
   getActiveDomain,
@@ -169,6 +171,7 @@ export async function TasksRuntimeShell({
     domain,
     currentUser,
     workspace,
+    currency,
     myWorkspaces,
     roomBrief,
     projectsTree,
@@ -186,9 +189,6 @@ export async function TasksRuntimeShell({
           name: DEMO_WORKSPACE_NAME,
           slug: DEMO_WORKSPACE_SLUG,
           description: null,
-          // The demo venue is Irish; a USD receipt line on The Orchard's
-          // board read as a locale bug (the review's voice-8).
-          currency: "EUR",
           budgetCents: null,
           primaryUseCase: DEMO_PRIMARY_USE_CASE,
           planningPeriodId: "demo-planning-period",
@@ -200,7 +200,6 @@ export async function TasksRuntimeShell({
             name: workspaces.name,
             slug: workspaces.slug,
             description: workspaces.description,
-            currency: workspaces.currency,
             budgetCents: workspaces.budgetCents,
             primaryUseCase: workspaces.primaryUseCase,
             planningPeriodId: workspaces.planningPeriodId,
@@ -213,6 +212,8 @@ export async function TasksRuntimeShell({
           .from(workspaces)
           .where(eq(workspaces.id, workspaceId))
           .then((rows) => rows[0])),
+    // The sample venue is Irish, so the sample is in euro.
+    read(() => demo ? DEFAULT_CURRENCY : readProjectCurrencyWith(db, workspaceId)),
     renderReads.myWorkspaces,
     read(() => getRoomBriefData(workspaceId)),
     renderReads.projectsTree,
@@ -243,7 +244,7 @@ export async function TasksRuntimeShell({
           boardName={boardName}
           workspaceName={workspace?.name ?? null}
           boardDescription={workspace?.description ?? null}
-          currency={workspace?.currency ?? null}
+          currency={currency}
           budgetCents={workspace?.budgetCents ?? null}
           columnConfig={columnConfig}
           personalization={personalization}

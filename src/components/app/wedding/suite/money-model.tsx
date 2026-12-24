@@ -220,10 +220,8 @@ export function parseAmount(text: string): number {
   return Number.isFinite(value) ? value : 0;
 }
 
-/** "2,200" for an input that sits beside its own currency sign. */
-/** Digits only, which read the same in euro and pound. */
+/** "2,200" for an input that sits beside its own currency sign. Digits only, which read the same in euro and pound. */
 export const plainAmount = (amount: number): string => euro(amount).replace(/[^\d.,]/g, "");
-export const CURRENCY_SIGN = euro(0).replace(/[\d.,\s]/g, "") || "€";
 
 const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
 export const countWord = (count: number): string => WORDS[count] ?? String(count);

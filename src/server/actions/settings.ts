@@ -2,7 +2,8 @@
 
 import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { isProjectCurrency } from "@/lib/money";
+import { isCoupleCurrency, type CoupleCurrency } from "@/lib/money";
+import { writeProjectCurrencyWith } from "@/server/projects/project-currency";
 import { cookies } from "next/headers";
 import { db } from "@/server/db";
 import {
@@ -291,12 +292,12 @@ export async function setProjectDescriptionAction(
 }
 
 /**
- * Set the project's one currency label (T·124). A curated ISO code or
- * null to return to the USD default the existing amounts were entered
- * under. A label only — nothing is converted.
+ * Euro or pound, for everything on this project: Tasks, Money and the payment
+ * calendar (24 Dec 2026). The one way to change it. The sign changes and the
+ * amounts do not; nothing is converted.
  */
 export async function setProjectCurrencyAction(
-  currency: string | null,
+  currency: CoupleCurrency,
   projectId?: string,
 ): Promise<{ ok: true }> {
   // `manageProject`: the currency selector is disabled for a non-owner in
@@ -307,13 +308,11 @@ export async function setProjectCurrencyAction(
     "manageProject",
     PROJECT_UNAVAILABLE,
   );
-  if (currency !== null && !isProjectCurrency(currency)) {
-    throw new Error("Choose one of the supported currencies.");
-  }
+  if (!isCoupleCurrency(currency)) throw new Error("Choose euro or pound.");
   await db.transaction(
     async (tx) => {
       await assertProjectNotDeleting(tx, ws);
-      await tx.update(workspaces).set({ currency }).where(eq(workspaces.id, ws));
+      await writeProjectCurrencyWith(tx, ws, currency);
     },
     { behavior: "immediate" },
   );
