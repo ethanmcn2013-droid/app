@@ -662,6 +662,16 @@
       "policy": "forward",
       "receipt": "drizzle/receipts/wedding-seating-revision-2026-12-21.json",
       "receiptSha256": "eb3c1c2b82d7b7ad9a86459d46ddfc981ef681373d8b89debb091de174ecc83e"
+    },
+    {
+      "ordinal": 52,
+      "id": "0052_venue_console",
+      "file": "drizzle/0052_venue_console.sql",
+      "when": 1797638400003,
+      "sha256": "c45830e1c43a2748b0c8e397f215e96c52c3080848266bb286c7d77e2dd3c384",
+      "policy": "forward",
+      "receipt": "drizzle/receipts/venue-console-2026-12-24.json",
+      "receiptSha256": "b37755c1e6b0d0b22438400deae2d3346fc311b3b5bf6cb8113b84e3705a1c18"
     }
   ]
 }
