@@ -11,10 +11,12 @@ import * as seedMaterialization from "./actions/seed-materialization";
 import { tasks, users, workspaceMembers, workspaces } from "./db/schema";
 
 let completion: typeof import("./onboarding-completion");
+let naming: typeof import("./projects/name-question");
 before(async () => {
   process.env.NEXT_PUBLIC_SIGNAL_ACCESS_MODE = "review";
   process.env.NEXT_PUBLIC_SIGNAL_DEPLOYMENT_ENV = "preview";
   completion = await import("./onboarding-completion");
+  naming = await import("./projects/name-question");
 });
 function loadModule<T>(relative: string, boundaries: Record<string, unknown>): T {
   const source = readFileSync(new URL(relative, import.meta.url), "utf8");
@@ -49,6 +51,7 @@ async function fixture() {
     "@/server/db/seed": { LEGACY_WORKSPACE_ID: "ws-legacy" },
     "@/server/actions/project-authz": loadModule<typeof import("./actions/project-authz")>("./actions/project-authz.ts", { "@/server/db": { db: f.db } }),
     "@/server/db/queries": { isFirstRun: async (workspaceId: string) => !(await f.db.select().from(workspaces).where(eq(workspaces.id, workspaceId)))[0]?.activeDomain },
+    "@/server/projects/name-question": { askForName: (project: Parameters<typeof naming.askForName>[0], actor: string) => naming.askForName(project, actor, f.db) },
     "@/server/db/venue-welcome": { detectVenueWelcome: async (actor: string, project: string) => state.venue && actor === state.actor && project === state.venueProject ? { sponsorSlug: "synthetic-venue", sponsorName: "Synthetic venue", code: "fixture" } : null },
     "@/lib/planning/flags": { resolvePlanningFeatureFlags: () => ({ contextualOnboarding: state.contextual }) },
     "@/components/welcome/onboarding-flow": { OnboardingFlow: () => null },
