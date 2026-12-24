@@ -21,15 +21,16 @@ const KEPT = 30;
 const EACH = 5;
 const LETTERS = 160;
 
-export type Did = Readonly<{ part: ToolsDid["part"]; text: string; at: string | null }>;
+export type Did = Readonly<{ part: ToolsDid["part"]; text: string; at: string | null; n?: number }>;
 /** `who`: a short sum of the account's id. It says which of the people in the wedding it was, and nothing about anybody who has left it. */
-export type Done = readonly [rev: number, who: string, when: number, part: Did["part"], text: string, at: string | null];
+export type Done = readonly [rev: number, who: string, when: number, part: Did["part"], text: string, at: string | null, n?: number];
 
 const isMap = (x: unknown): x is Record<string, unknown> => x !== null && typeof x === "object" && !Array.isArray(x);
 /** Signs nobody sees: they could break the line, or turn the words behind them around. */
 const UNSEEN = /[\p{Cc}\p{Cf}\p{Cs}\p{Co}\u2028\u2029]+/gu;
 const lineOf = (text: string): string => [...text.replace(UNSEEN, " ").replace(/\s+/g, " ").trim()].slice(0, LETTERS).join("");
 const isPart = (x: unknown): x is Did["part"] => (PARTS as readonly unknown[]).includes(x);
+const some = (n: unknown): { n?: number } => (Number.isInteger(n) && (n as number) > 1 && (n as number) < 1e5 ? { n: n as number } : {});
 const idOf = (x: unknown): string | null => (typeof x === "string" && /^[\w:~-]{1,80}$/.test(x) ? x : null);
 
 /** The sentences of a save. One that makes no sense is left out: it is never a reason to lose what was pressed. */
@@ -37,7 +38,7 @@ export function didOf(sent: unknown): Did[] {
   return (Array.isArray(sent) ? sent : []).slice(-EACH).flatMap((x: unknown) => {
     if (!isMap(x) || !isPart(x.part) || typeof x.text !== "string") return [];
     const text = lineOf(x.text.slice(0, 4 * LETTERS));
-    return text ? [{ part: x.part, text, at: idOf(x.at) }] : [];
+    return text ? [{ part: x.part, text, at: idOf(x.at), ...some(x.n) }] : [];
   });
 }
 
@@ -84,7 +85,7 @@ export function placeOf({ couple, accounts }: Pick<RowContext, "couple" | "accou
 const who = (id: string): string => digest(id);
 
 /** What one save did, to stand beside the wedding. */
-export const doneBy = (id: string, rev: number, now: number, did: readonly Did[]): Done[] => did.map(({ part, text, at }) => [rev, who(id), now, part, text, at]);
+export const doneBy = (id: string, rev: number, now: number, did: readonly Did[]): Done[] => did.map(({ part, text, at, n }): Done => (n ? [rev, who(id), now, part, text, at, n] : [rev, who(id), now, part, text, at]));
 
 /** What the others have done since a revision, for one of them. Nobody is told of what they did themselves on their phone. */
 export function toldTo(id: string, since: number, done: readonly Done[], context: Pick<RowContext, "couple" | "accounts">): ToolsDid[] {
@@ -95,5 +96,5 @@ export function toldTo(id: string, since: number, done: readonly Done[], context
     const place = placeOf(context, account.id);
     return ((place === null ? account.name : context.couple.names![place]) ?? "").trim().split(/\s+/)[0] || null;
   };
-  return done.filter(([rev, them]) => rev > since && them !== me).map(([rev, them, , part, text, at]) => ({ rev, name: nameOf(them), part, text, at: at ?? null }));
+  return done.filter(([rev, them]) => rev > since && them !== me).map(([rev, them, , part, text, at, n]) => ({ rev, name: nameOf(them), part, text, at: at ?? null, ...some(n) }));
 }
