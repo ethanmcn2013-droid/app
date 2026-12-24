@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { eq } from "drizzle-orm";
-import { TOOLS_ADDRESS, type SaveResult } from "@/lib/wedding/tools/door";
+import { TOOLS_ADDRESS, type SaveResult, type ToolsLinkAsk } from "@/lib/wedding/tools/door";
 import type { Wedding } from "@/lib/wedding/tools/wedding";
 import { SERVER_ACTION_BODY_LIMIT_BYTES } from "@/lib/upload-limit";
 import { workspaces } from "../../db/schema";
@@ -59,6 +59,20 @@ test("who plans the wedding saves there, and asks what is new", async () => {
   const news = await ask("finn", net.asPage({ project: kit.ONE, rev }));
   assert.deepEqual([news.status, (news.said as { rev?: number }).rev, Boolean(news.said?.W)], [200, rev + 1, true]);
   assert.deepEqual(await ask("finn", net.asPage({ project: kit.ONE, rev: rev + 1 })), { status: 200, said: null });
+});
+
+test("a family's reply link is turned off there, and a new one made: the page of the other one hears of both", async () => {
+  const id = W.people.households[2]!.id;
+  const linkOf = async () => ((await ask("finn", net.asPage({ project: kit.ONE, rev: -1 }))).said as unknown as { links: Record<string, string> }).links[id];
+  const rev = await kit.revisionOf(database, kit.ONE);
+  assert.deepEqual(await ask("mara", net.asPage({ project: kit.ONE, link: [id, "off"] } satisfies ToolsLinkAsk)), { status: 200, said: { ok: true, rev: rev + 1, links: { [id]: "" } } });
+  assert.equal(await linkOf(), "");
+  const anew = await ask("mara", net.asPage({ project: kit.ONE, link: [id, "new"] } satisfies ToolsLinkAsk));
+  const address = anew.said?.ok ? anew.said.links?.[id] : null;
+  assert.match(address ?? "", /\/reply\/[\w-]{20,}$/);
+  assert.equal(anew.said?.ok && anew.said.rev, rev + 2);
+  for (const link of [[id, "on"], ["wh-nobody", "off"], [], [7, "off"], "off", null, {}]) assert.equal((await ask("mara", net.asPage({ project: kit.ONE, link }))).said?.ok, false, JSON.stringify(link));
+  assert.deepEqual([(await ask("aoife", net.asPage({ project: kit.ONE, link: [id, "off"] }))).said?.ok, await kit.revisionOf(database, kit.ONE)], [false, rev + 2]);
 });
 
 test("a stranger gets nothing and changes nothing, and it doesn't say whether the wedding is there", async () => {
@@ -129,6 +143,8 @@ test("while nobody can say who it is, or the database doesn't answer, it isn't s
 test("in the sample nothing is saved", async () => {
   const back = await http.answerTools(net.asPage({ project: kit.ONE, rev: 0, steps: press().steps }), { database, now, demo: true, who: async () => assert.fail("nobody is asked") });
   assert.deepEqual(await back.json(), { ok: false, why: "denied", message: "This is a sample wedding, so changes aren’t saved." });
+  const link = await http.answerTools(net.asPage({ project: kit.ONE, link: [W.people.households[2]!.id, "off"] }), { database, now, demo: true, who: async () => assert.fail("nobody is asked") });
+  assert.equal((await link.json()).why, "denied");
 });
 
 test("the first answer has all rules in it that a page needs", () => assert.deepEqual(rules.wrong(W), []));

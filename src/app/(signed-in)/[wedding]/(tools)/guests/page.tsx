@@ -10,7 +10,7 @@ import { peopleNamedIn } from "@/lib/wedding/guests";
 import { ActiveProjectRouteSync } from "@/components/app/active-project-route-sync";
 import { ProjectUnavailable } from "@/components/app/project/project-unavailable";
 import { GuestsTool } from "@/components/app/wedding/tools/guests-tool";
-import { GuestsSuite } from "@/components/app/wedding/suite/guests-suite";
+import { GuestsSuite } from "@/components/app/wedding/suite/suites-later";
 import { WeddingProvider } from "@/components/app/wedding/suite/wedding-context";
 import { loadWeddingView } from "@/server/wedding/view";
 import { WeddingUnavailable } from "@/components/app/wedding/wedding-states";
@@ -34,7 +34,7 @@ export default async function WeddingGuestsPage(props: WeddingPageProps) {
   if (!wedding.isWedding) {
     return <>
       <ActiveProjectRouteSync project={open.project} />
-      <WeddingUnavailable projectName={open.name} />
+      <WeddingUnavailable tool="Guests" projectName={open.name} />
     </>;
   }
   const tab = params.tab === "replies" || params.tab === "numbers" ? params.tab : "list";

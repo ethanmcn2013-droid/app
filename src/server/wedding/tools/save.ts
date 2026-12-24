@@ -6,13 +6,14 @@ import { projectsBeingDeleted } from "@/server/projects/project-deletion-fence";
 import { GuestListError } from "@/server/wedding/guests";
 import { provenWrite } from "@/server/wedding/write-guard";
 import { parseProjectId } from "@/lib/projects/project-ref";
-import type { PullResult, SaveResult, ToolsFirst } from "@/lib/wedding/tools/door";
+import type { PullResult, SaveResult, ToolsDid, ToolsFirst, ToolsHas } from "@/lib/wedding/tools/door";
 import { docOf, type Household, type Wedding } from "@/lib/wedding/tools/wedding";
 import { faults, remembered, stepsOf, strangers, type Sent } from "./check";
 import { firstLinks, keptLinks, linksWanted, withLinks } from "./links";
 import { toRows, toWedding, type WeddingRows } from "./rows";
-import { alike, asTyped, digest, mended, onto, settle, stepped, wrong } from "./rules";
-import { lastSaves, newestAnswers, pageSays, saveOf, type PageSays } from "./says";
+import { alike, asTyped, digest, mended, onto, paidUp, settle, stepped, wrong } from "./rules";
+import { lastSaves, newestAnswers, pageSays, type PageSays } from "./says";
+import { doneBy, placeOf, toldTo } from "./told";
 import { isAway, projectSum, readLatest, readStored, readStoredWith, sameRows, writeHouseholdsWith, writeStoredWith, type Stored, type ToolsDatabase } from "./stored";
 import { LOOK, unsaved } from "./unsaved";
 
@@ -73,7 +74,7 @@ export function changedWedding(W: Wedding, steps: Sent["steps"], merged: boolean
   const sent = merged ? peopled(stepped(W, onto(W, steps, says?.known))) : stepped(W, steps);
   if (alike(sent, was)) return W;
   refuse("shape", faults(sent, true), () => faults(was, true));
-  const is = remembered(merged ? newest(sent) : sent, W);
+  const is = remembered(merged ? newest(paidUp(sent, steps)) : sent, W);
   if (!merged) refuse("ids", strangers(is, W), () => []);
   let N: Wedding | null = null;
   try {
@@ -97,28 +98,40 @@ function fits(rows: WeddingRows): boolean {
   return cents && more && (rows.settings?.more?.length ?? 0) <= 2_000_000;
 }
 
-type Kept = Readonly<{ rev: number; W?: Wedding; day?: string; links?: Record<string, string> }>;
+/** Every link that can be shown, by its household. "" is one that the couple turned off. */
+const linksOf = (rows: WeddingRows["households"]): Record<string, string> =>
+  ({ ...Object.fromEntries(rows.filter((r) => r.replyLinkOffAt !== null && r.replyTokenHash === null).map((r) => [r.id, ""])), ...keptLinks(rows) });
 
-async function keep(tx: Parameters<typeof writeStoredWith>[0], stored: Stored, actor: string, sent: Sent, says: PageSays, rev: number, now: number, day: unknown): Promise<Kept> {
+const hasOf = (rows: WeddingRows): ToolsHas => lastSaves(rows.settings?.recentSaves).all();
+
+type Kept = Readonly<{ rev: number; W?: Wedding; has?: ToolsHas; did?: ToolsDid[]; day?: string; links?: Record<string, string> }>;
+/** The presses up to this one were here already, and the others have to come by themselves. */
+type Part = Readonly<{ part: number }>;
+
+async function keep(tx: Parameters<typeof writeStoredWith>[0], stored: Stored, actor: string, sent: Sent, says: PageSays, rev: number, now: number, day: unknown): Promise<Kept | Part> {
   const W = toWedding(stored.rows, stored.context);
   const today = projectSum(stored.context);
-  const everything = (N: Wedding, rows: WeddingRows): Omit<Kept, "rev"> => ({ W: N, day: today, links: keptLinks(rows.households) });
-  const turned = typeof day === "string" && day !== today;
   const saves = lastSaves(stored.rows.settings?.recentSaves);
-  const save = saveOf(sent, says);
-  const twice = save && saves.has(save);
-  if (twice) {
-    // This very save has been here, and its answer was lost. It counts once.
-    const alone = twice.rev === rev + 1 && twice.rev === stored.rev && !turned;
-    const links = keptLinks(stored.rows.households);
-    return { rev: stored.rev, ...(Object.keys(links).length && { links }), ...(!alone && everything(W, stored.rows)) };
+  const everything = (N: Wedding, rows: WeddingRows): Omit<Kept, "rev"> =>
+    ({ W: N, has: { ...saves.all(), ...(sent.mark !== null && { [sent.mark.slice(0, 13)]: Math.max(says.nr, saves.of(sent.mark)?.nr ?? 0) }) }, did: toldTo(actor, rev, stored.done, stored.context), day: today, links: linksOf(rows.households) });
+  const turned = typeof day === "string" && day !== today;
+  const had = sent.mark === null ? null : saves.of(sent.mark);
+  if (had && had.nr >= says.nr) {
+    // All of it has been here. Its answer was lost, or another window has sent it as well. It counts once.
+    const links = linksOf(stored.rows.households);
+    return { rev: stored.rev, ...(Object.keys(links).length && { links }), ...((turned || (sent.sum === null ? had.rev !== rev + 1 || had.rev !== stored.rev : sent.sum !== sumOf(W))) && everything(W, stored.rows)) };
   }
+  // Another window of theirs has sent some of it. The steps are for all of it together, and only the page knows which are the others.
+  if (had && had.nr >= says.from) return { part: had.nr };
+  // It stands on something that is still on its way.
+  if (says.after && !((saves.of(says.after[0])?.nr ?? 0) >= says.after[1])) return { part: says.from - 1 };
 
   const merged = stored.rev !== rev;
   const N = changedWedding(W, sent.steps, merged, says, newestAnswers(stored, W, says.pressed));
-  const next = N === W ? stored.rows : toRows(N, stored.rows, stored.context, { at: now, by: actor });
+  const next = N === W && stored.rows.settings ? stored.rows : toRows(N, stored.rows, stored.context, { at: now, by: actor });
   const other = (sum: string) => merged || turned || (sent.sum !== null && sum !== sent.sum);
-  if (sameRows(stored.rows, next)) return { rev: stored.rev, ...(other(sumOf(W)) && everything(W, stored.rows)) };
+  // What was done and taken back again is written down all the same: another window may still send only the first half of it.
+  if (sent.mark === null && sameRows(stored.rows, next)) return { rev: stored.rev, ...(other(sumOf(W)) && everything(W, stored.rows)) };
   const { rows: households, links } = firstLinks(next.households, stored.rows.households, now);
   const rows = households === next.households ? next : { ...next, households };
   if (!fits(rows)) throw new GuestListError("limit", REFUSED);
@@ -127,7 +140,7 @@ async function keep(tx: Parameters<typeof writeStoredWith>[0], stored: Stored, a
   const back = toWedding(rows, stored.context);
   const sum = sumOf(back);
   if (sum !== sumOf(N)) opLog("error", "wedding_tools", "The rows say something else than what was saved", {});
-  const is = await writeStoredWith(tx, stored, rows, actor, { now, recentSaves: save ? saves.with(save, stored.rev + 1) : undefined });
+  const is = await writeStoredWith(tx, stored, rows, actor, { now, recentSaves: sent.mark === null ? undefined : saves.with(sent.mark, says.nr, stored.rev + 1), done: doneBy(actor, stored.rev + 1, now, says.did) });
   if (!other(sum)) return { rev: is, ...(Object.keys(links).length && { links }) };
   if (!merged && !turned) opLog("warn", "wedding_tools", "A page had another wedding than its rows", {});
   const all = everything(back, rows);
@@ -153,8 +166,9 @@ export async function saveWith(database: Pick<ToolsDatabase, "transaction">, act
     }
   });
   if (!done.ok) return unsaved(done);
-  const { rev: is, W, day: today, links } = done.value;
-  return { ok: true, rev: is, ...(W && { W: docOf(W), day: today }), ...(links && { links }) };
+  if ("part" in done.value) return { ok: false, why: "part", nr: done.value.part };
+  const { rev: is, W, has, did, day: today, links } = done.value;
+  return { ok: true, rev: is, ...(W && { W: docOf(W), has, day: today, ...(did?.length && { did }) }), ...(links && { links }) };
 }
 
 /** What is newer than `rev`, or null. Also null for somebody who may not see it: a page that is open learns that from its next save. */
@@ -165,7 +179,8 @@ export async function pullWith(database: Pick<ToolsDatabase, "select" | "batch">
   if (!grant.ok || !at || (at.rev === rev && (typeof day !== "string" || day === at.day))) return null;
   const stored = await readStored(database, id, actor, now);
   if (!stored?.isWedding) return null;
-  return { W: docOf(toWedding(stored.rows, stored.context)), rev: stored.rev, day: projectSum(stored.context), ...(grant.capabilities.createOrEditTasks && { links: keptLinks(stored.rows.households) }) };
+  const did = toldTo(actor, rev as number, stored.done, stored.context);
+  return { W: docOf(toWedding(stored.rows, stored.context)), rev: stored.rev, has: hasOf(stored.rows), ...(did.length && { did }), day: projectSum(stored.context), ...(grant.capabilities.createOrEditTasks && { links: linksOf(stored.rows.households) }) };
 }
 
 /** The wedding a page opens with, or null when this person may not see it or it is no wedding. One that is being deleted can still be looked at. */
@@ -188,7 +203,7 @@ export async function openWith(database: Pick<ToolsDatabase, "select" | "batch" 
     if (made.ok && made.value) ({ stored, links } = made.value);
   }
   return {
-    W: docOf(toWedding(stored.rows, stored.context)), rev: stored.rev, day: projectSum(stored.context), name: stored.name ?? "", can: { edit },
-    links: links ?? (edit ? keptLinks(stored.rows.households) : {}),
+    W: docOf(toWedding(stored.rows, stored.context)), rev: stored.rev, has: hasOf(stored.rows), day: projectSum(stored.context), name: stored.name ?? "", me: placeOf(stored.context, actor), can: { edit },
+    links: edit ? { ...linksOf(stored.rows.households), ...links } : {},
   };
 }

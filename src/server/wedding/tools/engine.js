@@ -9,7 +9,7 @@
      known(D)       both names are there.      names(D): "Mara and Finn", or ""
      title(D)       over a paper for the venue or for themselves, and the name of a file: "Mara and Finn", "The Murphy wedding", "Orla's wedding", "Our wedding"
      ours(D)        over what guests read in print. One name of the two is none there: "Mara and Finn", "The Murphy wedding", "Our wedding"
-     sign(D, i)     under a message to a guest. i: who of the two looks after them, null for both. "" when nobody can sign it: then there is no line for it
+     sign(D, i)     under a message to a guest. i: who of the two looks after them, null for both. Each signs only for themselves: Core.me is who is looking (0, 1, or null when that isn't known), and to the other one's guests both names go. "" when nobody can sign it: then there is no line for it
      seats(D)       the two of them on their chairs, and wherever each has a name: ["Mara", "Finn"], ["Orla", "Orla's partner"], ["One of you", "One of you"].      apart(D): these two are not the same words
      you(D)         both of them, said to them: "Mara and Finn", "You two".      one(D, i): one of them inside a sentence: "Mara", "Orla", "Orla's partner", "one of you"
      guest(D)       to somebody who is invited, over their page and in their calendar: "Mara and Finn", "The Murphy wedding", "Orla's wedding", "The wedding".      them(D): "Mara and Finn", "Orla", "the couple"
@@ -25,7 +25,7 @@ const Couple = (() => {
   const ours = (D) => names(D) || (is(D.called) ? D.called : "Our wedding"), named = (D) => (known(D) ? [...D.couple] : is(D.host) ? [D.host] : []);
   return {
     known, names, seats, ours, apart: (D) => known(D) || is(D.host), title: (D) => (!known(D) && !is(D.called) && is(D.host) ? `${own(D.host)} wedding` : ours(D)),
-    sign: (D, i = null) => (known(D) ? (i === null ? names(D) : D.couple[i]) : is(D.host) && i !== 1 ? D.host : ""),
+    sign: (D, i = null) => { const me = Core.me ?? null; if (me !== null && i !== me) i = null; return known(D) ? (i === null ? names(D) : D.couple[i]) : is(D.host) && i !== 1 && me !== 1 ? D.host : ""; },
     you: (D) => names(D) || "You two", one: (D, i) => (known(D) || is(D.host) ? seats(D)[i] : "one of you"),
     guest: (D) => names(D) || (is(D.called) ? D.called : is(D.host) ? `${own(D.host)} wedding` : "The wedding"), them: (D) => names(D) || (is(D.host) ? D.host : "the couple"), named,
     group: (D, g) => (!g ? "" : named(D).some((n) => g.startsWith(n)) || /^\S+['’]s\s/.test(g) || /\p{Lu}/u.test(g.slice(1)) ? g : g[0].toLowerCase() + g.slice(1)),
@@ -1648,7 +1648,7 @@ const renew = (S) => { if (S.m === 2) return S; S.people.forEach((p, i) => { p.p
     } finally { inside = false; }
   };
 }
-return { CHANGE, faults, facts, priceOf, costOf, paidOut, openPays, payAmount, keptOf, backOf, givesOf, ownName, fmt, duePays, renew };
+return { CHANGE, faults, facts, priceOf, costOf, paidOut, openPays, payAmount, keptOf, backOf, givesOf, ownName, fmt, duePays, rowOf, renew };
 })();
 /* --- core/wedding.js --- */
 /* === wedding ===
@@ -1857,8 +1857,8 @@ const { diff, apply, alike, digest } = (() => {
      onto(W, steps, was)   the same steps, for a wedding that has moved on since they were made. Whoever is moved, put back or taken off the list comes as a whole, and somebody else may have typed something about them in
                        the meantime: so only what was changed by whoever moved them goes into the one that is here now. And what is new, but here already, stays as it is
                        was(part, id): what they knew of this one when they did it, or undefined. knownIn(W) says that for a whole wedding, and knownOf(steps, was) are the few of them these steps are about
-     paidUp(W)         no price below what has been paid: one of them can have paid while the other one lowered it. The page never lets one alone do that. A price for each guest is another thing: it goes with the list, and what stands
-                       beside it as amount is from before, and nobody looks at it. An amount that is none is left for the server to refuse
+     paidUp(W, steps)  no price below what has been paid, for the costs these steps are about: one of them can have paid while the other one lowered it.
+                       A price for each guest is another thing: it goes with the list, and what stands beside it as amount is from before, and nobody looks at it
      mend(W, was)      a wedding put right where two changes don't go together. One that is right comes back as the same object. What somebody typed stays, unless it can't be true any more
                        was: how it stood before the newest changes. Somebody who is in two places now stays in the one that is new: the newest press counts
      asTyped(W)        without what the count made of the bills (typed, in wedding.js). Steps are only ever about this one: the count makes the bills anew on whatever comes out
@@ -1887,8 +1887,8 @@ const { onto, knownIn, knownOf } = (() => {
   };
   return { onto, knownIn, knownOf };
 })();
-const paidUp = (W) => { const { costs } = W.money, low = (c) => c.state === "agreed" && !c.open && !c.head && Number.isInteger(c.amount) && c.amount >= 0 && c.amount < M.paidOut(c); return costs.some(low) ? { ...W, money: { ...W.money, costs: costs.map((c) => (low(c) ? { ...c, amount: M.paidOut(c) } : c)) } } : W; };
-const take = (W, steps, was) => { const old = asTyped(W), is = paidUp(apply(old, onto(old, steps, was), elsewhere)); try { const N = settle(is); if (!wrong(N).length) return N; } catch { /* then it needs mending as well */ } return settle(mend(is, old)); };
+const paidUp = (W, steps) => { const about = new Set(steps.flatMap(([p]) => (p[0] === "money" && p[1] === "costs" && (p.length < 4 || p[3] === "amount" || p[3] === "pays") ? [p[2]] : []))), costs = W.money.costs.map((c) => { const paid = about.has(c.id) && c.state === "agreed" && !c.open && !c.head && c.amount != null ? M.paidOut(c) : 0; return paid > c.amount ? { ...c, amount: paid } : c; }); return costs.every((c, i) => c === W.money.costs[i]) ? W : { ...W, money: { ...W.money, costs } }; };
+const take = (W, steps, was) => { const old = asTyped(W), is = paidUp(apply(old, onto(old, steps, was), elsewhere), steps); try { const N = settle(is); if (!wrong(N).length) return N; } catch { /* then it needs mending as well */ } return settle(mend(is, old)); };
 
 const mend = (() => {
   const { clean, isDate, partnerOf, householdName } = G, FOODS = ["vegetarian", "vegan", "pescatarian", "halal"], sum = (l, f) => l.reduce((n, x) => n + f(x), 0), words = (t, most) => (typeof t === "string" && clean(t, most)) || null;

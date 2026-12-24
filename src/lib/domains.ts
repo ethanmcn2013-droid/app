@@ -373,7 +373,7 @@ export const DOMAINS: Record<DomainId, DomainPack> = {
     demoCommentText: "Florals confirmed, peonies and garden roses.",
     emptyStateHeadline: "This is where the day comes together.",
     emptyStateBody:
-      "Vendors, run-of-show, RSVPs, the small things. Every detail in one place, finally.",
+      "Everything there is to do before it. Guests, money and seating have pages of their own.",
     firstTaskExample: "Confirm catering tasting menu by Friday",
     tasks: {
       "t-101": {
@@ -399,7 +399,7 @@ export const DOMAINS: Record<DomainId, DomainPack> = {
         tags: ["planning"],
       },
       "t-203": {
-        title: "Track RSVPs · master spreadsheet",
+        title: "Chase the last replies",
         tags: ["guests"],
       },
       "t-204": {

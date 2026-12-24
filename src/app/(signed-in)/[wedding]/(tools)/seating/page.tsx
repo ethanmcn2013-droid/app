@@ -14,7 +14,7 @@ import { loadWeddingView } from "@/server/wedding/view";
 import { ActiveProjectRouteSync } from "@/components/app/active-project-route-sync";
 import { ProjectUnavailable } from "@/components/app/project/project-unavailable";
 import { SeatingTool } from "@/components/app/wedding/tools/seating-tool";
-import { SeatingSuite } from "@/components/app/wedding/suite/seating-suite";
+import { SeatingSuite } from "@/components/app/wedding/suite/suites-later";
 import { WeddingProvider } from "@/components/app/wedding/suite/wedding-context";
 import { SeatingNeedsGuests, WeddingUnavailable } from "@/components/app/wedding/wedding-states";
 import { isDemoMode } from "@/lib/access-mode";
@@ -38,7 +38,7 @@ export default async function WeddingSeatingSuitePage(props: WeddingPageProps) {
   if (!wedding.isWedding) {
     return <>
       <ActiveProjectRouteSync project={open.project} />
-      <WeddingUnavailable projectName={open.name} />
+      <WeddingUnavailable tool="Seating" projectName={open.name} />
     </>;
   }
   const before = <SeatingBefore open={open} date={wedding.date} />;

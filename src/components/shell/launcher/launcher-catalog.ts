@@ -158,11 +158,11 @@ export const TOOL_ENTRIES: readonly ToolEntry[] = [
     kind: "tool",
     slug: "wedding-planner",
     name: "Wedding hub",
-    oneLiner: "Guest lists for your wedding Projects.",
-    shortLine: "Guest lists for weddings",
+    oneLiner: "Guests, Money and Seating for your weddings.",
+    shortLine: "Guests, money and seating",
     identity: 8,
     icon: "rings",
-    keywords: ["wedding", "wedding planner", "guest list", "guests", "rsvp", "marriage"],
+    keywords: ["wedding", "wedding planner", "guest list", "guests", "rsvp", "replies", "money", "budget", "payments", "seating", "tables", "marriage"],
   },
 ];
 

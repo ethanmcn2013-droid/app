@@ -8,7 +8,9 @@ import { weddingSettings } from "@/server/db/schema";
 /**
  * Says that something of this wedding has changed, whichever screen changed it.
  * A page that is open asks every so often whether there is anything newer than
- * what it has (`tools/save.ts`), and this number is the answer. It gives back the new one.
+ * what it has (`tools/save.ts`), and this number is the answer. So the
+ * wedding's name, its date and its currency raise it too, though none of the
+ * three is kept with the tools. It gives back the new one.
  */
 export async function raiseRevisionWith(tx: Pick<LibSQLDatabase<typeof schema>, "insert">, workspaceId: string): Promise<number> {
   const [row] = await tx.insert(weddingSettings)

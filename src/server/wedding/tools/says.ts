@@ -3,13 +3,14 @@ import "server-only";
 import type { SaveMark, Step } from "@/lib/wedding/tools/door";
 import type { Person, Wedding } from "@/lib/wedding/tools/wedding";
 import type { Sent } from "./check";
-import { alike, digest, type Known } from "./rules";
+import { alike, type Known } from "./rules";
 import type { Stored } from "./stored";
+import { didOf, type Did } from "./told";
 
 /**
  * What a page says about a save beside the steps themselves (`SaveMark` in
- * `door.ts`): which save it is, how it knew what it changed, and when somebody
- * pressed what. All of it is only for the case that the save comes late, or
+ * `door.ts`): which presses it is, how it knew what it changed, and when
+ * somebody pressed what. All of it is only for the case that the save comes late, or
  * twice, or after somebody else's. It can't do more than the steps can, and
  * what comes out of both is checked like any other wedding.
  */
@@ -19,39 +20,41 @@ const isCount = (x: unknown): x is number => Number.isInteger(x) && (x as number
 
 /** An answer that was given for somebody on the page: when, on the server's clock, and what stood there before. */
 type Pressed = Readonly<{ at: number | null; was: Pick<Person, "reply" | "how" | "on"> }>;
-export type PageSays = Readonly<{ nr: number; known: Known; pressed: ReadonlyMap<string, Pressed> }>;
+export type PageSays = Readonly<{ from: number; nr: number; after: readonly [page: string, nr: number] | null; known: Known; pressed: ReadonlyMap<string, Pressed>; did: readonly Did[] }>;
 
 /** Read out of what a page sent. Whatever isn't there, or makes no sense, is left out. */
 export function pageSays(steps: unknown, now: number): PageSays {
   const more = ((steps as readonly [SaveMark, ...Step[]] | null)?.[0]?.[1] as SaveMark[1] | undefined)?.[2] as unknown;
-  const { nr, was, said, now: sent } = isMap(more) ? more : {};
+  const { nr: last, from, after, was, said, did, now: sent } = isMap(more) ? more : {};
+  const nr = isCount(last) ? last : 1;
   const things = new Map((Array.isArray(was) ? was : []).filter(isMap).map((x) => [x.id, x]));
   // Their clock can be wrong, but not in how long ago something was.
   const at = (when: unknown) => (typeof when === "number" && typeof sent === "number" ? now - Math.max(0, Math.round((sent - when) / 1000)) : null);
   const pressed = Object.entries(isMap(said) ? said : {}).filter((x): x is [string, unknown[]] => Array.isArray(x[1]))
     .map(([id, [when, reply, how, on]]) => [id, { at: at(when), was: { reply, how, on } as Pressed["was"] }] as const);
-  return { nr: isCount(nr) ? nr : 1, known: (_part, id) => things.get(id), pressed: new Map(pressed) };
+  return {
+    from: isCount(from) && from < nr ? from : nr, nr, after: Array.isArray(after) && typeof after[0] === "string" && isCount(after[1]) ? [short(after[0]), after[1]] : null,
+    known: (_part, id) => things.get(id), pressed: new Map(pressed), did: didOf(did),
+  };
 }
 
-/* ---------- the same save again ---------- */
+/* ---------- the same press again ---------- */
 
-/** One save: which page it is from, which of that page's saves, and a short sum of its steps. */
-type Save = Readonly<{ page: string; nr: number; sum: string }>;
-export const saveOf = (sent: Sent, { nr }: PageSays): Save | null => (sent.mark === null ? null : { page: sent.mark.slice(0, 13), nr, sum: digest(sent.steps) });
-
-/** So many pages are remembered, those that saved something last. The column has room for 8,000 letters, and one takes at most fifty. */
+/** So much of a page's id is enough to tell a few hundred of them apart. */
+const short = (page: string): string => page.slice(0, 13);
+/** So many pages are remembered, those that saved something last. The column has room for 8,000 letters, and one takes at most forty. */
 const PAGES = 150;
-type Last = readonly [page: string, nr: number, sum: string, rev: number];
-const isLast = (x: unknown): x is Last => Array.isArray(x) && typeof x[0] === "string" && isCount(x[1]) && typeof x[2] === "string" && Number.isInteger(x[3]);
+type Last = readonly [page: string, nr: number, rev: number];
+const isLast = (x: unknown): x is Last => Array.isArray(x) && typeof x[0] === "string" && isCount(x[1]) && Number.isInteger(x[2]);
 
 /**
- * The last save of each open page, kept beside the wedding. A page counts its
- * saves, and sends the next one only once it has heard about the last. So one
- * whose number was here already is the same again.
+ * The last press of each open page that has been saved, kept beside the wedding.
  *
- * Only when the last number comes with other steps it is another save: a window
- * that was opened out of what a first one had kept in the browser sends it for
- * that one, and the first one may still be there and have gone on.
+ * A page counts what is pressed in it, and a press has its number for good. They
+ * come in that order: the next ones are only sent once the page knows that the
+ * ones before are here. So whatever has a number up to the last one has been here.
+ * It can come again because its answer was lost, or because another window of the
+ * same browser sends it too: they all have what isn't saved yet.
  */
 export function lastSaves(text: string | null | undefined) {
   let list: Last[] = [];
@@ -59,15 +62,17 @@ export function lastSaves(text: string | null | undefined) {
     const found: unknown = JSON.parse(text ?? "[]");
     if (Array.isArray(found)) list = found.filter(isLast);
   } catch {
-    // Then nobody knows, and a save that comes twice goes onto the wedding as it is now.
+    // Then nobody knows, and a press that comes twice goes onto the wedding as it is now.
   }
   return {
-    has({ page, nr, sum }: Save): Readonly<{ rev: number }> | null {
-      const last = list.find(([p]) => p === page);
-      if (!last || nr > last[1] || (nr === last[1] && sum !== last[2])) return null;
-      return { rev: nr === last[1] ? last[3] : -1 };
+    /** The last press of a page that is here, and the revision that came of it. */
+    of(page: string): Readonly<{ nr: number; rev: number }> | null {
+      const last = list.find(([p]) => p === short(page));
+      return last ? { nr: last[1], rev: last[2] } : null;
     },
-    with: ({ page, nr, sum }: Save, rev: number): string => JSON.stringify([...list.filter(([p]) => p !== page), [page, nr, sum, rev]].slice(-PAGES)),
+    /** The last press of each page, for a page that wants to know what is in a wedding. */
+    all: (): Record<string, number> => Object.fromEntries(list.map(([page, nr]) => [page, nr])),
+    with: (page: string, nr: number, rev: number): string => JSON.stringify([...list.filter(([p]) => p !== short(page)), [short(page), nr, rev]].slice(-PAGES)),
   };
 }
 

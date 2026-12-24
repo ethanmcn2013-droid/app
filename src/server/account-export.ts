@@ -1,4 +1,4 @@
-import { and, eq, getTableColumns, inArray, isNotNull, like, notInArray, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, like, notInArray, or, sql } from "drizzle-orm";
 import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import {
   activities,
@@ -44,6 +44,7 @@ import {
   organisations,
 } from "./db/schema";
 import * as schema from "./db/schema";
+import { exportedRow } from "./wedding/exported";
 import type {
   ProjectDriveOperationKind,
   ProjectDriveOperationStatus,
@@ -278,26 +279,15 @@ export async function exportAccountData(database: ExportDb, clerkId: string) {
         sql`EXISTS (SELECT 1 FROM workspace_members dm WHERE dm.workspace_id=${workLinks.destinationProjectId} AND dm.user_id=${userId})`)),
   ]);
 
-  // The guest lists of the Projects this person owns (Wedding tools).
-  const [ownedWeddingHouseholdRows, ownedWeddingGuests] = slugs.length
-    ? await Promise.all([
-        database.select().from(weddingHouseholds).where(inArray(weddingHouseholds.workspaceId, slugs)),
-        database.select().from(weddingGuests).where(inArray(weddingGuests.workspaceId, slugs)),
-      ])
-    : [[], []];
-  // A reply code is a bearer link for one household; the export never carries it, its sealed copy, or the one before it.
-  const ownedWeddingHouseholds = ownedWeddingHouseholdRows.map(({ replyTokenHash: _hash, replyTokenSealed: _sealed, replyTokenHashBefore: _before, ...row }) => row);
-  // The code of a household that is off the list waits in the settings (`more.links`, wedding/tools/rows.ts), and stays out of the export there too.
-  const ownedWeddingSettings = slugs.length
-    ? await database.select({ ...getTableColumns(weddingSettings), more: sql<string | null>`json_remove(${weddingSettings.more}, '$.links')` }).from(weddingSettings).where(inArray(weddingSettings.workspaceId, slugs))
-    : [];
-  // Money and seating of the same Projects (Wedding tools, 0049).
-  const ownedWeddingTools = slugs.length
+  // The Wedding hub of the Projects this person owns: guests, settings, money
+  // and seating. `exportedRow` leaves out what no file may carry: a reply link
+  // answers for a household, so neither its code nor its sealed copy goes along.
+  const ownedWeddings: Record<string, Record<string, unknown>[]> = slugs.length
     ? Object.fromEntries(await Promise.all(([
-        ["weddingCosts", weddingCosts], ["weddingPayments", weddingPayments],
+        ["weddingHouseholds", weddingHouseholds], ["weddingGuests", weddingGuests], ["weddingSettings", weddingSettings], ["weddingCosts", weddingCosts], ["weddingPayments", weddingPayments],
         ["weddingQuotes", weddingQuotes], ["weddingSources", weddingSources], ["weddingTables", weddingTables],
         ["weddingSeats", weddingSeats], ["weddingSeatRules", weddingSeatRules],
-      ] as const).map(async ([key, table]) => [key, await database.select().from(table).where(inArray(table.workspaceId, slugs))] as const)))
+      ] as const).map(async ([key, table]) => [key, (await database.select().from(table).where(inArray(table.workspaceId, slugs))).map(exportedRow)] as const)))
     : {};
 
   // What a venue holds because of this person: what their weddings sent it, and
@@ -499,10 +489,7 @@ export async function exportAccountData(database: ExportDb, clerkId: string) {
       boardMeta: ownedMeta,
       workspaceStorage: ownedWorkspaceStorage,
       driveFolderGrants: ownedDriveFolderGrants,
-      weddingHouseholds: ownedWeddingHouseholds,
-      weddingGuests: ownedWeddingGuests,
-      weddingSettings: ownedWeddingSettings,
-      ...ownedWeddingTools,
+      ...ownedWeddings,
       venueShares,
       venueTeams,
       googleDriveActivity: ownedGoogleDriveActivityRows.map((activity) =>

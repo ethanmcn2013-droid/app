@@ -41,7 +41,7 @@ test("a link of the tools' own sample wedding opens that family's page, on the s
 
 test("a code that isn't one looks the same as any other: a page, a plan or an answer", async () => {
   const pages = await Promise.all(["nothing", "x".repeat(43), "'", "%00"].map(async (token) => { const r = await get(token); return [r.status, r.headers.get("cache-control"), await r.text()]; }));
-  for (const p of pages) assert.deepEqual(p, pages[0]); assert.equal(pages[0]![0], 404); assert.match(String(pages[0]![2]), /This link isn't in use/); assert.doesNotMatch(String(pages[0]![2]), /Mara|Finn/);
+  for (const p of pages) assert.deepEqual(p, pages[0]); assert.equal(pages[0]![0], 404); assert.match(String(pages[0]![2]), /This link isn’t in use/); assert.doesNotMatch(String(pages[0]![2]), /Mara|Finn/);
   assert.equal((await get("nothing", "", "application/json")).status, 404); assert.deepEqual(await (await get("nothing", "", "application/json")).json(), { ok: false, why: "gone" });
   const r = await post("nothing", { say: { note: "x" }, seen: {} }); assert.equal(r.status, 404); assert.deepEqual(await r.json(), { ok: false, why: "gone" });
   assert.equal((await get("nothing", "?calendar")).status, 404);

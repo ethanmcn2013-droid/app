@@ -160,7 +160,7 @@ test("one that was turned off opens nothing, and nobody makes a new one by thems
   const one = secretIn((await open())[id]);
   await links.turnOffReplyLinkWith(db, kit.ONE, id);
   const after1 = await open();
-  assert.deepEqual([after1[id], Object.keys(after1).length, await whose(db, one)], ["", all, null], "a page is told that it is off");
+  assert.deepEqual([after1[id], Object.keys(after1).length, await whose(db, one)], ["", all, null], "a page can tell it from a family that never had one");
   // Asked for, there is one again.
   const next = (await links.replyLinkWith(db, kit.ONE, id))!;
   assert.deepEqual([next.replaced, await whose(db, next.secret), secretIn((await open())[id])], [false, id, next.secret]);

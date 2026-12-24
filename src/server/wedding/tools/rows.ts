@@ -232,7 +232,7 @@ const byNr = (a: { id: string; more: string | null; createdAt: number }, b: { id
  * So until then the link waits in the settings, under that id (`more.links`):
  * it comes and goes in the same write as the rows, and that is the one row
  * every save reads anyway. The wedding doesn't have it, so no page is told,
- * and the export leaves it out (`account-export.ts`). A link that waits opens
+ * and the export leaves it out (`wedding/exported.ts`). A link that waits opens
  * nothing: a guest is only ever found by a household's row.
  *
  * It goes with the settings, when the wedding is deleted or the account is

@@ -45,10 +45,10 @@ const listSheet = () => {
   // who came together, at one table, is one line
   const wait = S.tables.flatMap((t) => { const l = t.seats.filter((id) => id && P[id].nr), seen = new Set(); return l.flatMap((id) => { if (seen.has(id)) return []; const ids = (groupOf(id) || [id]).filter((q) => l.includes(q)); ids.forEach((q) => seen.add(q)); return [{ ids, t }]; }); }), did = S.did.slice(0, 8);
   const n = (h) => HH[h].people.length, whole = (h) => esc(fullNames(HH[h].people));
-  const h5 = (t, c, all) => `<h5 aria-level="3">${t}${c || all ? `<span class="num">${all ? atTables(all) : plural(c, "guest")}</span>` : ""}</h5>`, atTables = ({ seated: y, waiting: w }) => !w ? plural(y, "guest") : y ? `${plural(y, "guest")}, and the ${w} pencilled in` : `The ${w} pencilled in`; // whoever is pencilled in stands under two headings, and is counted once
+  const h5 = (t, c, all) => `<h5 aria-level="3">${t}${c || all ? `<span class="num">${all ? atTables(all) : plural(c, "guest")}</span>` : ""}</h5>`, atTables = ({ seated: y, waiting: w }) => !w ? plural(y, "guest") : y ? `${plural(y, "guest")}, and ${w} with no reply` : `${w} with no reply`; // whoever hasn't replied stands under two headings, and is counted once
   sheet("Whole list", `${h5("To seat", S.queue.reduce((a, h) => a + n(h), 0))}${S.queue.map((h, i) => row("first", `data-h="${h}"`, whole(h), i ? "Seat next" : "Next up", { go: !!i, now: !i, wrap: true })).join("") || `<p class="bs-none">${nobody() ? "Nobody to seat yet." : "Everybody has a seat."}</p>`}
     ${did.length ? h5("Seated just now") + did.map((h) => { const t = tableOf(HH[h].people[0]); return row("change", `data-h="${h}"`, whole(h), "Change", { go: true, wrap: true, sub: t ? `At ${esc(inText(t))}` : "" }); }).join("") : ""}
-    ${wait.length ? h5("No reply yet, pencilled in", wait.reduce((a, w) => a + w.ids.length, 0)) + wait.map(({ ids, t }) => row("see", `data-id="${esc(t.id)}" data-pid="${ids.join()}"`, esc(fullNames(ids)), esc(t.name), { wrap: true })).join("") : ""}
+    ${wait.length ? h5("Have a table, no reply yet", wait.reduce((a, w) => a + w.ids.length, 0)) + wait.map(({ ids, t }) => row("see", `data-id="${esc(t.id)}" data-pid="${ids.join()}"`, esc(fullNames(ids)), esc(t.name), { wrap: true })).join("") : ""}
     ${placed().length ? h5("At the tables", 0, counts()) + S.tables.filter(taken).map((t) => row("seetable", `data-id="${esc(t.id)}"`, esc(t.name), `${taken(t)} of ${t.cap}`, { sub: esc(andList(names(t.seats.filter(Boolean)))), wrap: true })).join("") : ""}`);
 };
 /* bring a household to the front */
@@ -377,7 +377,7 @@ const daySheet = (pid) => {
 /* on a phone the keyboard comes up over the foot of the screen, where this sheet stands. It stands on the keyboard as long as that is up, so its two buttons stay in reach */
 window.visualViewport?.addEventListener("resize", () => { const v = window.visualViewport, b = $("#sheet:has([data-needs]) .bs"), kb = b && isPhone() ? Math.round(innerHeight - v.height * v.scale) : 0; if (!b) return; b.style.bottom = kb > 80 ? kb + "px" : ""; if (kb > 80) scrollTo(0, 0); });
 /* on a phone the same two things can be told as beside a name at a computer: what somebody needs on the day, and whether they come */
-const tellFoot = (p, cls = "btn") => tellsOf(p).map(([k, w]) => `<button class="${cls}" data-act="${k ? "heard" : "onday"}" data-pid="${p.id}"${k ? ` data-k="${k}"` : ""}>${k ? w : esc(fitText([`What ${p.n} needs`, "What they need"], innerWidth / 2 - 36))}</button>`).join("");
+const tellFoot = (p, cls = "btn") => tellsOf(p).map(([k, w]) => `<button class="${cls}" data-act="${k ? "heard" : "onday"}" data-pid="${p.id}"${k ? ` data-k="${k}"` : ""}>${k ? w : esc(fitText([`What ${p.n} needs`, "What they need"], cls === "link" ? innerWidth - 140 : innerWidth / 2 - 36))}</button>`).join("");
 const moveSheet = (pid) => {
   const from = tableOf(pid), n = P[pid].m, l = S.tables.filter((t) => t !== from).sort((a, b) => free(b) - free(a));
   S.carry = null;

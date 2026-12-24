@@ -5,6 +5,7 @@ import { SERVER_ACTION_BODY_LIMIT_BYTES } from "@/lib/upload-limit";
 import { opLog } from "@/server/operational-log";
 import { sameOriginJsonPost } from "@/server/sponsor-report/proxy";
 import { answer, readJson } from "@/server/venue-console/session";
+import { linkWith } from "./links";
 import { pullWith, saveWith } from "./save";
 import type { ToolsDatabase } from "./stored";
 
@@ -32,11 +33,15 @@ export async function answerTools(request: Request, { database, who, demo, now }
   if (Number(request.headers.get("content-length") ?? 0) > SERVER_ACTION_BODY_LIMIT_BYTES) return answer(TOO_MUCH, 413);
   const asked = await readJson(request, SERVER_ACTION_BODY_LIMIT_BYTES);
   if (asked === null || typeof asked !== "object") return answer({ ok: false, why: "refused", message: "That couldn’t be read." } satisfies SaveResult, 400);
-  const { project, rev, day, steps } = asked as Record<string, unknown>;
-  if (demo) return answer(steps === undefined ? null : SAMPLE);
+  const { project, rev, day, steps, link } = asked as Record<string, unknown>;
+  if (demo) return answer(steps === undefined && link === undefined ? null : SAMPLE);
   try {
     const actor = await who();
     const id = typeof project === "string" ? project : "";
+    if (link !== undefined) {
+      const [household, to] = Array.isArray(link) ? link : [];
+      return answer((await linkWith(database, actor, id, household, to)) satisfies SaveResult);
+    }
     const said: SaveResult | PullResult = steps === undefined ? await pullWith(database, actor, id, rev, now, day) : await saveWith(database, actor, id, steps, rev, now, day);
     return answer(said);
   } catch (error) {

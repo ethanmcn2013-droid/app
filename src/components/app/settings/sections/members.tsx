@@ -317,7 +317,7 @@ export function MembersSection({
           showCounter ? (
             <Badge
               tone={isCapped ? "danger" : "neutral"}
-              title="Free + Pro projects include the owner plus three editing guests."
+              title="Free and Pro projects have room for the owner and three more people."
             >
               {memberCapacity.current} of {memberCapacity.max} used
             </Badge>
@@ -393,7 +393,7 @@ export function MembersSection({
             </div>
           ) : isCapped ? (
             <p className="mt-3 text-[12.5px] leading-[1.55] text-[color:var(--v3-text-2)]">
-              All free seats are taken: the owner plus three editing guests.{IN_APP_UPGRADE_ENABLED ? (<>{" "}
+              All four places are taken: the owner and three more people.{IN_APP_UPGRADE_ENABLED ? (<>{" "}
               <a
                 href="https://signalstudio.ie/pricing"
                 target="_blank"
@@ -405,7 +405,7 @@ export function MembersSection({
             </p>
           ) : showCounter ? (
             <p className="mt-3 text-[12.5px] leading-[1.55] text-[color:var(--v3-text-3)]">
-              Free includes three editing guests beyond the owner.{IN_APP_UPGRADE_ENABLED ? (<>{" "}
+              Free has room for the owner and three more people.{IN_APP_UPGRADE_ENABLED ? (<>{" "}
               <a
                 href="https://signalstudio.ie/pricing"
                 target="_blank"

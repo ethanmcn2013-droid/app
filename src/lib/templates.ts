@@ -315,7 +315,7 @@ const TEMPLATES_INLINE: Template[] = [
         tags: ["invites"],
       },
       {
-        title: "Track RSVPs, master spreadsheet",
+        title: "Chase the last replies",
         lane: "todo",
         priority: "p1",
         tags: ["guests"],

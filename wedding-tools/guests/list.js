@@ -31,13 +31,15 @@ const stood = (h) => (UI.sort1?.id === h.id && UI.open === h.id ? UI.sort1 : nul
 /* ---------- a line, in words: nameLine() and isEats() are in model.js, because a message and the line beside Undo say it the same way ---------- */
 const sortName = (x) => stood(x.h)?.at[x.k] || called(x.h, withName(x.ps)[0] || x.ps[0]), invOf = (x) => stood(x.h)?.inv || x.h.invited, byName = (x, y) => (invOf(x) === invOf(y) ? az.compare(sortName(x), sortName(y)) || az.compare(nameLine(x.h, x.ps), nameLine(y.h, y.ps)) : invOf(x) === "day" ? -1 : 1); // dinner first, and who only comes in the evening after them
 const WAYS = (n) => [n > 2 ? "All coming" : n > 1 ? "Both coming" : "Coming", "Can't come"]; // the second word is the same on every line, so it is read once
+/* what the couple call a family, when it would stand nowhere: nobody in it has a surname, and the name doesn't say who they are. "The Tighes", for Dermot and Brigid */
+const familyOf = (h, ps = h.people) => (h.name && h.name !== householdName(h.people) && !h.people.some((p) => p.last) && ![h.people, ps].some((l) => nameLine(h, l).includes(h.name)) ? h.name : "");
 /* what is different about them, in grey after the names. Mostly there is nothing. What somebody can't eat is a shade lighter: that one matters. It gives html */
 const aside = (S, k, h, ps, same) => {
   const out = [], by = new Map(), kids = k === "typed" ? withName(ps).filter((p) => p.child) : []; if (kids.length) out.push(esc(`${list(kids.map((p) => called(h, p)))} ${kids.length > 1 ? "are children" : "is a child"}`)); if (same && h.group) out.push(esc(Couple.group(S, h.group))); if (h.invited === "evening") out.push("evening only"); // "Mara's school friends": that is a name
   if (UI.kept?.id === h.id && standsAt(h, ps[0]) !== k && !ps[0].reply) out.push(standsAt(h, ps[0]) === "waiting" ? "no reply yet" : "not asked again yet");
   if (k === "notInvited" && h.was) out.push(`said yes to ${h.was.to === "day" ? "the whole day" : "the evening"}`); if (k === "waiting" && h.again.length) out.push(`you asked again ${esc(whenOn(S, lastAsked(h)))}`);
   if (k !== "no" && (h.invited === "day" || k === "typed")) for (const p of ps) if (foodOf(p)) by.set(eats(p), [...(by.get(eats(p)) || []), p]); for (const [w, l] of by) out.push(`<em>${esc(ps.length === 1 ? w : `${list(l.map((p) => called(h, p)))} ${isEats(l[0], l.length)}`)}</em>`);
-  return out.join(", ");
+  const fam = familyOf(h, ps); return (fam && `<span class="fam${out.length ? "" : " fam1"}">${esc(fam)}${out.length ? ", " : ""}</span>`) + out.join(", ");
 };
 
 /* ---------- a line ---------- */
@@ -110,10 +112,11 @@ const headEl = (k, title, n, side, below, short = "", next = "") => isPhone() ? 
 /* who was just added stands on top, in the order they were typed. Who hasn't replied: whoever has waited longest. A family keeps its place there when one of them has replied */
 const newest = (x) => { const i = UI.just.indexOf(x.h.id); return i < 0 ? 1e6 : i; }, inOrder = (k, L) => L.sort(k === "waiting" ? (x, y) => (x.h.invited !== y.h.invited ? byName(x, y) : lastAsked(x.h) < lastAsked(y.h) ? -1 : lastAsked(x.h) > lastAsked(y.h) ? 1 : byName({ h: x.h, ps: x.h.people }, { h: y.h, ps: y.h.people })) : (x, y) => newest(x) - newest(y) || byName(x, y));
 
-/* What is found stands in the order in which it fits, the best one first, and so do the parts it is in. [[part, its heading, lines]] */
+/* What is found stands in the order in which it fits, the best one first, and so do the parts it is in. [[part, its heading, lines]]
+   A line is found when somebody who stands on it is, or when the family itself is: by its name, its phone, its note. Whoever was invited with them and stands on another line wasn't looked for */
 const foundIn = (S) => {
-  const rank = new Map(), put = (k, i) => { if (!rank.has(k)) rank.set(k, i); }; find(S, UI.find.trim(), 999).forEach((x, i) => { const h = houseBy(S, x.hid), p = x.pid && h.people.find((y) => y.id === x.pid); if (p) put(h.id + standsAt(h, p), i); else for (const [k] of PARTS) put(h.id + k, i); put(h.id, 1e3 + i); });
-  const at = (x) => rank.get(x.h.id + x.k) ?? rank.get(x.h.id); return PARTS.map(([k, l]) => [k, l, partsIn(S, k).filter((x) => rank.has(x.h.id)).sort((x, y) => at(x) - at(y))]).filter(([, , L]) => L.length).sort(([, , a], [, , b]) => at(a[0]) - at(b[0]));
+  const rank = new Map(), put = (k, i) => { if (!rank.has(k)) rank.set(k, i); }; find(S, UI.find.trim(), 999).forEach((x, i) => { put(x.pid || x.hid, i); const h = houseBy(S, x.hid); if (x.why === "last" && h.name !== householdName(h.people) && fold(h.name).includes(fold(UI.find))) put(h.id, i); }); // "Carroll" is also the family that they call The Carrolls
+  const at = (x) => Math.min(...[x.h, ...x.ps].map((y) => rank.get(y.id) ?? Infinity)); return PARTS.map(([k, l]) => [k, l, partsIn(S, k).filter((x) => at(x) < Infinity).sort((x, y) => at(x) - at(y))]).filter(([, , L]) => L.length).sort(([, , a], [, , b]) => at(a[0]) - at(b[0]));
 };
 const hitOf = (parts) => { const l = parts.flatMap(([, , L]) => L); return l[Math.max(0, Math.min(UI.hit, l.length - 1))]; };
 /* What they type may be in another tool. It is a line like the others, after them, and with nobody found here it has the light and Enter goes there. had: somebody is found here */
@@ -203,7 +206,14 @@ const fits1 = new Map(), roomy = () => { for (const h of $$(".hd", $("#root"))) 
   const k = `${innerWidth} ${innerHeight} ${h.textContent.replace(/[0-9]/g, "0")}`; if (fits1.has(k)) { set(fits1.get(k)); continue; } // a digit is as wide as any other, so this is only measured when the words are new
   let t = 0; for (; t < 5; t++) { set(t); if (s.getBoundingClientRect().right <= h.getBoundingClientRect().right - 11) break; } if (document.fonts.status === "loaded") fits1.set(k, Math.min(t, 4));
 } };
-document.fonts.addEventListener("loadingdone", () => { fits1.clear(); roomy(); }); // the letters have come, and they are wider or narrower than the ones that stood in for them
+/* "The Tighes" stands before the other quiet words while there is room for it. It never makes a line higher: then it goes, and they have the room. On a phone the quiet words have a line of their own, under the name */
+const fits2 = new Map(), famRoom = () => {
+  const l = $$(".fam", $("#root")).map((e) => ({ f: e.parentElement, b: e.closest(".nb") })).filter((x) => x.b?.offsetWidth), set = (x, on) => { if (x.f.hasAttribute("data-my-fam") !== on) x.f.toggleAttribute("data-my-fam", on); }, high = (x) => [x.b.offsetHeight, x.f.offsetHeight];
+  for (const x of l) x.k = `${innerWidth} ${innerHeight} ${x.b.offsetWidth} ${x.b.textContent}`; const new1 = l.filter((x) => !fits2.has(x.k));
+  if (new1.length) { for (const x of new1) set(x, false); for (const x of new1) x.was = high(x); for (const x of new1) set(x, true); for (const x of new1) { const [b, f] = high(x); fits2.set(x.k, f <= Math.max(x.was[1], 30) && (b <= x.was[0] || getComputedStyle(x.f).flexBasis === "100%")); } } // all of them at once, and only when the words are new
+  for (const x of l) set(x, fits2.get(x.k));
+};
+document.fonts.addEventListener("loadingdone", () => { fits1.clear(); fits2.clear(); famRoom(); roomy(); }); // the letters have come, and they are wider or narrower than the ones that stood in for them
 /* where words run on under something they fade into it, over the last 24 px: a row that is cut by the headings that wait at the foot of the list, and the end of the column on the right */
 const edges = () => {
   const l = field("lst"), v = field("veil"), c = field("col"); for (const s of [l, c]) s?.toggleAttribute("data-my-none", s.scrollHeight <= s.clientHeight + 1);
@@ -212,9 +222,9 @@ const edges = () => {
     v.style.bottom = `${field("left").getBoundingClientRect().bottom - q.bottom}px`; v.style.height = `${see}px`; v.style.opacity = r && r.bottom > q.bottom + 1 ? Math.min(1, (r.bottom - q.bottom) / r.height * 4) : 0;
   }
   if (c && !offBy(c.firstElementChild)) { // while the card is on its way (cardTo) its end can't be measured: it was before it set off, and is again when it has come
-    /* the main button of a message is never cut and never faded. While its message runs on under the edge it waits there (held), as long as some of the words that it sends can be read above it. fd: how far what runs on fades, which is never as far as the button */
-    const g = $(".msg .go", c), w = g && $("[data-letter]", g.parentElement), edge = c.getBoundingClientRect().bottom; let held = false, fd = 36;
-    if (w) { const q = w.getBoundingClientRect(), y = offIn(w, c), css = getComputedStyle(g), low = q.bottom - y + parseFloat(css.marginTop) + g.offsetHeight, end = low - parseFloat(css.paddingBottom); held = low > edge && !UI.and && !UI.out && q.top - y + 44 < edge - g.offsetHeight; if (held) fd = 0; else if (end <= edge) fd = Math.min(36, edge - end); g.style.setProperty("--up", `${held ? low - edge : 0}px`); } // measured where it is at home, also while it is still on its way there. up: how far it is lifted. At 0 it stands in its own place, so nothing hops when it is let go
+    /* the main button of a message is never cut and never faded. While its message runs on under the edge it waits there (held), as long as some of the words that it sends can be read above it. The card with the code (b: the box of the code) keeps its buttons in the same way. fd: how far what runs on fades, which is never as far as the button */
+    const g = $(":is(.msg, .phone) .go", c), b = g && $(".say1", g.parentElement), w = b ? g.previousElementSibling : g && $("[data-letter]", g.parentElement), edge = c.getBoundingClientRect().bottom; let held = false, fd = 36;
+    if (w) { const q = w.getBoundingClientRect(), y = offIn(w, c), css = getComputedStyle(g), low = q.bottom - y + parseFloat(css.marginTop) + g.offsetHeight, end = low - parseFloat(css.paddingBottom); held = low > edge && !UI.and && !UI.out && (b || w).getBoundingClientRect().top - y + 44 < edge - g.offsetHeight; if (held) fd = 0; else if (end <= edge) fd = Math.min(36, edge - end); g.style.setProperty("--up", `${held ? low - edge : 0}px`); } // measured where it is at home, also while it is still on its way there. up: how far it is lifted. At 0 it stands in its own place, so nothing hops when it is let go
     let z = c.lastElementChild; while (z?.lastElementChild && !z.matches(".lnk, .btn, p")) z = z.lastElementChild; const under = z?.matches(".lnk") && z.offsetHeight ? Math.max(0, c.scrollHeight - c.scrollTop + c.getBoundingClientRect().top - z.getBoundingClientRect().bottom + offIn(z, c) + (z.offsetHeight - 24) / 2) : 0; // under the words of the last line there is nothing more to come
     c.toggleAttribute("data-more", c.scrollHeight - c.clientHeight - c.scrollTop > 4 + Math.min(under, 48)); c.toggleAttribute("data-my-up", c.scrollTop > 2); c.toggleAttribute("data-my-held", held); c.style.setProperty("--fd", `${fd}px`);
   }
@@ -222,7 +232,7 @@ const edges = () => {
 addEventListener("scroll", (e) => { const k = e.target.dataset?.k; if (k === "lst") pushOff(); if (k === "lst" || k === "col") { edges(); hang(); } }, { capture: true, passive: true });
 addEventListener("wheel", (e) => { const c = e.target.closest?.('[data-k="lst"], [data-k="col"]'); if (!c) return; c.toggleAttribute("data-my-moves", true); clearTimeout(c.rests); c.rests = setTimeout(() => c.toggleAttribute("data-my-moves", false), 700); }, { capture: true, passive: true }); // while they scroll the bar is there, also under a pointer that rests
 addEventListener("transitionend", (e) => { if (e.target.matches?.(".more")) edges(); }); // the text for the venue is as long as it will be
-AFTER.push(roomy, pushOff, edges, hang, calGone, () => { UI.hot = []; });
+AFTER.push(famRoom, roomy, pushOff, edges, hang, calGone, () => { UI.hot = []; });
 /* here it is: the whole line, in the shape it has under the pointer, or a heading. All of the light first, and then down in a straight line. far: they pressed in the other column and are still on their way here, so it lasts twice as long */
 const lightUp = (e, delay = 0, far = false) => { if (!e) return; if (e.matches(".edge")) { const k = {}; e.myLit = k; e.toggleAttribute("data-my-lit", true); setTimeout(() => { if (e.myLit === k) e.toggleAttribute("data-my-lit", false); }, (delay + (far ? 1200 : 600)) * Move.slow); } const part = e.matches(".nb, .nmb, .new") ? "::before" : undefined, own = getComputedStyle(e, part).backgroundColor, lit = "var(--lit)"; move(e, [{ backgroundColor: lit, offset: 0, easing: "linear" }, { backgroundColor: lit, offset: far ? .5 : .4, easing: "linear" }, { backgroundColor: own, offset: 1 }], far ? 1200 : 600, { ease: "own", fill: "none", delay, part, lives: true }); };
 /* in the card, whoever it is about, when others stand there with them */
@@ -258,7 +268,7 @@ const listBack = (y) => { const l = field("lst"), e = openRow(); if (!l) return;
 /* who of a family was looked for by name: one of them, and not two */
 const whoFound = (id) => { const q = UI.find.trim(), h = q && houseBy(Store.S, id), l = h && h.people.length > 1 ? find({ ...Store.S, households: [h] }, q, 99) : [], same = l.filter((x) => x.pid && x.why === l[0].why); return same.length === 1 ? [same[0].pid] : []; };
 /* from what was found, or from the list, to one family */
-const goTo = (id, part, r) => { ACT.notYet(); const y = UI.find ? topOf(r) : null, who = whoFound(id), had = noFind(); UI.run = null; show(id); UI.at = part; UI.here = who; draw(had ? { plain: true } : {}); if (had) listBack(y); else inSight(true); if (id !== "us") toAnswer(id); if (id === "day" && byTab) $(".card h2", field("col"))?.focus({ preventScroll: true }); };
+const goTo = (id, part, r, round) => { ACT.notYet(); const y = UI.find ? topOf(r) : null, who = whoFound(id), had = noFind(); UI.run = null; show(id); UI.at = part; UI.round = round ? id : null; UI.here = who; draw(had ? { plain: true } : {}); if (had) listBack(y); else inSight(true); if (id !== "us") toAnswer(id); if (id === "day" && byTab) $(".card h2", field("col"))?.focus({ preventScroll: true }); };
 /* The keyboard goes into the card. For whoever goes round with it that is a name, theirs who was looked for or else the first, with the white line round it. It is no answer: one more Enter would answer for them.
    Everybody else gets no box round anything, so there it is the heading, which shows nothing */
 const toCard = (who) => { const c = field("col"), e = $(".nmi:focus", c) || byTab && ($(`.ps > [data-k="${who}"] .nmb`, c) || $(".ps .nmb", c)) || $(".card h2", c); e?.focus({ preventScroll: true }); if (byTab && e?.matches(".nmb, .nmi")) uncover(e); };
@@ -278,13 +288,13 @@ Object.assign(ACT, {
   open: (id, part, el) => { if (UI.open === id && (UI.add === null || making(Store.S)) && !UI.code) { if (UI.found !== id) return ACT.shut(); UI.found = null; return; } goTo(id, part || partOf(el), el?.closest?.(".r")); },
   shut: () => { const back = UI.viaFind && byKeys && !!document.activeElement?.closest?.(".col"); follows = UI.kept?.id || null; UI.open = UI.run = UI.code = null; UI.words = false; reset(); draw(); if (back) focusOn("find"); },
   /* the way on that stands in a heading. Their card is open already: then it shows its first page again, with the message. The keyboard goes on from the button that sends it */
-  askOn: (k) => { const x = nextIn(Store.S, k); if (!x) return; if (UI.open === x.h.id) { UI.code = null; reset(); } goTo(x.h.id, k); onTo(".msg .go .btn", ".card h2"); },
+  askOn: (k) => { const x = nextIn(Store.S, k); if (!x) return; if (UI.open === x.h.id) { UI.code = null; reset(); } goTo(x.h.id, k, undefined, true); onTo(".msg .go .btn", ".card h2"); },
   /* Enter in the search field opens the one that is light */
   first: () => { if (!UI.find.trim()) return; const there = $(".lst .els .hit .nb"); if (there) return ACT.to(...there.dataset.do.slice(3).split("|"), there); const x = hitOf(foundIn(Store.S)); if (!x) return ACT.addThis(true); const [who] = whoFound(x.h.id); goTo(x.h.id, x.k, $(".lst .r.hit")); UI.viaFind = true; toCard(who); },
   /* Escape, or the cross: the words go and the cursor stays for the next name. Escape in an empty field leaves it */
   unfind: (_, __, el) => { const f = field("find"), inIt = !!el; if (!UI.find) { f?.blur(); return; } unfound(); if (inIt) focusOn("find"); },
   all: (id, v, el) => { if (inPages()) return void do1("replyAll", id, v); const to = byTab ? nextOf(el) : ""; show(id); askFood(); UI.about = null; const h = houseBy(Store.S, id); UI.hot = waitingIn(h).map((p) => p.id); UI.here = UI.hot.length < h.people.length ? UI.hot : []; if (houseBy(Store.S, id).ours && v === "no") UI.told1 = id; do1("replyAll", id, v); onNext(to, id); },
-  has: (id, _, el) => { const to = byTab ? nextOf(el) : ""; do1("invited", id); onNext(to, id); }, hasAll: () => { do1("invitedAll"); }, sendTo: (id, _, el) => { const part = partOf(el); show(id); UI.at = part; UI.words = false; UI.code = !houseBy(Store.S, id).phone || mobile(houseBy(Store.S, id).phone) ? "wa" : null; draw(); inSight(); }, // one family gets the same as a whole round of them: the code at once. A landline is rung
+  has: (id, _, el) => { const to = byTab ? nextOf(el) : ""; do1("invited", id); onNext(to, id); }, hasAll: () => { do1("invitedAll"); }, sendTo: (id, _, el) => { const part = partOf(el); show(id); UI.at = part; UI.round = id; UI.words = false; UI.code = !houseBy(Store.S, id).phone || mobile(houseBy(Store.S, id).phone) ? "wa" : null; draw(); inSight(); }, // one family gets the same as a whole round of them: the code at once. A landline is rung
   /* a list of invitations that has not gone out yet: one after the other, and the phone stays in the hand */
   run: () => { const L = inOrder("notInvited", partsIn(Store.S, "notInvited")); if (!L.length) return; noFind(); UI.run = L.map((x) => x.h.id); show(UI.run[0]); UI.code = "wa"; UI.words = false; putBy(); draw(); inSight(true); },
   /* their first line stands right under the heading. When the list is too short for that, the heading that was meant is light for a moment */
