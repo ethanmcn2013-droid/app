@@ -1,4 +1,4 @@
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, eq, isNotNull, or } from "drizzle-orm";
 import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import * as schema from "@/server/db/schema";
 import { weddingGuests, weddingHouseholds, weddingSettings, workspaces } from "@/server/db/schema";
@@ -11,6 +11,7 @@ import {
 } from "@/lib/wedding/reply";
 import { isWeddingWorkspace } from "@/lib/wedding/is-wedding";
 import { GuestListError, readGuestWeddingDayWith } from "@/server/wedding/guests";
+import { raiseRevisionWith } from "@/server/wedding/revision";
 import { readCoupleWith } from "@/server/wedding/settings";
 
 /**
@@ -21,6 +22,11 @@ import { readCoupleWith } from "@/server/wedding/settings";
  * share links are (`src/server/share-token.ts`): reading the database does
  * not grant a reply. Turning a link off clears the hash, so a turned-off link
  * and a forged one fail the same way.
+ *
+ * A household can have two links that work (0053). The new wedding tools make
+ * one they can show again, and the one that was sent before it goes on working
+ * from `reply_token_hash_before`. Off means both of them, and so does a new
+ * link made here: the screen says that the old one no longer works.
  *
  * Everything takes its database as an argument, so the contract tests run
  * it against a real schema.
@@ -49,7 +55,7 @@ class ReplyClash extends Error {
 export async function mintReplyLinkWith(tx: Pick<Database, "update">, workspaceId: string, householdId: string): Promise<string> {
   const secret = generateShareSecret();
   const done = await tx.update(weddingHouseholds)
-    .set({ replyTokenHash: hashShareToken(secret), replyLinkAt: nowSeconds(), updatedAt: nowSeconds() })
+    .set({ replyTokenHash: hashShareToken(secret), replyLinkAt: nowSeconds(), replyTokenSealed: null, replyTokenHashBefore: null, replyLinkOffAt: null, updatedAt: nowSeconds() })
     .where(and(eq(weddingHouseholds.id, householdId), eq(weddingHouseholds.workspaceId, workspaceId)))
     .returning({ id: weddingHouseholds.id });
   if (!done.length) throw new GuestListError("not-found", "That household isn’t on this list.");
@@ -59,7 +65,7 @@ export async function mintReplyLinkWith(tx: Pick<Database, "update">, workspaceI
 /** Turns a household's link off. Anyone holding it then sees the same page as a forged link. */
 export async function turnOffReplyLinkWith(tx: Pick<Database, "update">, workspaceId: string, householdId: string): Promise<void> {
   await tx.update(weddingHouseholds)
-    .set({ replyTokenHash: null, replyLinkAt: null, updatedAt: nowSeconds() })
+    .set({ replyTokenHash: null, replyLinkAt: null, replyTokenSealed: null, replyTokenHashBefore: null, replyLinkOffAt: nowSeconds(), updatedAt: nowSeconds() })
     .where(and(eq(weddingHouseholds.id, householdId), eq(weddingHouseholds.workspaceId, workspaceId)));
 }
 
@@ -73,14 +79,17 @@ async function findHousehold(database: Reader, secret: string): Promise<Found | 
     .select({
       householdId: weddingHouseholds.id, workspaceId: weddingHouseholds.workspaceId, name: weddingHouseholds.name,
       invitedTo: weddingHouseholds.invitedTo, note: weddingHouseholds.replyNote, repliedAt: weddingHouseholds.repliedAt,
-      hash: weddingHouseholds.replyTokenHash, archivedAt: workspaces.archivedAt,
+      hash: weddingHouseholds.replyTokenHash, before: weddingHouseholds.replyTokenHashBefore, offAt: weddingHouseholds.replyLinkOffAt, archivedAt: workspaces.archivedAt,
       contextType: workspaces.contextType, activeDomain: workspaces.activeDomain, templateId: workspaces.templateId,
     })
     .from(weddingHouseholds)
     .innerJoin(workspaces, eq(workspaces.id, weddingHouseholds.workspaceId))
-    .where(and(eq(weddingHouseholds.replyTokenHash, wanted), isNotNull(weddingHouseholds.replyTokenHash)))
+    .where(or(
+      and(eq(weddingHouseholds.replyTokenHash, wanted), isNotNull(weddingHouseholds.replyTokenHash)),
+      and(eq(weddingHouseholds.replyTokenHashBefore, wanted), isNotNull(weddingHouseholds.replyTokenHashBefore)),
+    ))
     .limit(1);
-  if (!row?.hash || !shareHashesEqual(row.hash, wanted)) return null;
+  if (!row || row.offAt !== null || ![row.hash, row.before].some((hash) => hash !== null && shareHashesEqual(hash, wanted))) return null;
   if (row.archivedAt || !isWeddingWorkspace(row)) return null;
   try {
     await assertProjectNotDeleting(database as never, row.workspaceId);
@@ -217,6 +226,7 @@ export async function submitReplyWith(
         await tx.update(weddingHouseholds)
           .set({ replyVia: "link", repliedAt: now, replyNote: note, invitation: "sent", updatedAt: now })
           .where(and(eq(weddingHouseholds.id, found.householdId), eq(weddingHouseholds.workspaceId, found.workspaceId)));
+        await raiseRevisionWith(tx, found.workspaceId);
       }
       return touched;
     }, { behavior: "immediate" });
