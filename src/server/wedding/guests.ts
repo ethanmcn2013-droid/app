@@ -32,7 +32,7 @@ import {
 
 export type { GuestPatch, HouseholdPatch } from "@/lib/wedding/guests";
 import { isWeddingWorkspace } from "@/lib/wedding/is-wedding";
-import { projectOwnDay } from "@/lib/wedding/wedding-day";
+import { guestWeddingDay, projectOwnDay } from "@/lib/wedding/wedding-day";
 import { PROJECT_DATE_COLUMNS, PROJECT_TARGET_ROW } from "@/server/db/wedding-day";
 import { DEMO_GUEST_LIST } from "@/server/wedding/guests-demo";
 
@@ -56,15 +56,26 @@ export async function loadWeddingProject(workspaceId: string): Promise<WeddingPr
   return readWeddingProjectWith(db, workspaceId);
 }
 
-export async function readWeddingProjectWith(database: Executor, workspaceId: string): Promise<WeddingProject> {
+async function projectDates(database: Executor, workspaceId: string) {
   const [row] = await database
     .select({ ...PROJECT_DATE_COLUMNS, target: meta.value })
     .from(workspaces)
     .leftJoin(meta, PROJECT_TARGET_ROW)
     .where(eq(workspaces.id, workspaceId))
     .limit(1);
+  return row;
+}
+
+export async function readWeddingProjectWith(database: Executor, workspaceId: string): Promise<WeddingProject> {
+  const row = await projectDates(database, workspaceId);
   if (!row) return { isWedding: false, date: null, dateLabel: null };
   return { isWedding: isWeddingWorkspace(row), date: projectOwnDay(row, row.target), dateLabel: row.primaryDateLabel ?? null };
+}
+
+/** The wedding date for a page guests open, such as their reply. */
+export async function readGuestWeddingDayWith(database: Executor, workspaceId: string): Promise<string | null> {
+  const row = await projectDates(database, workspaceId);
+  return row ? guestWeddingDay(row, row.target) : null;
 }
 
 /** Which of these Projects are weddings. Used by the sidebar to nest Wedding tools. */

@@ -10,3 +10,4 @@ A production build on a local database with invented couples, at 1920x1080 and 3
 | `calendar` | The wedding date's calendar on a wedding with no gift, all of it on the screen |
 | `guest-new-day` | The page guests see, straight after the date was changed on the form |
 | `cleared-timeline`, `cleared-guest`, `cleared-home` | The date cleared on the form: the Timeline asks again and guests see "Dates to follow" |
+| `not-saved` | The next date after that, when it can't be saved: nothing is kept anywhere, and Try again saves it everywhere |

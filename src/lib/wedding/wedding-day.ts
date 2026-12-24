@@ -44,6 +44,17 @@ export function projectOwnDay(project: ProjectDateFacts, target: string | null |
   return isWeddingWorkspace(project) ? weddingDay(project, target) : project.primaryDate;
 }
 
+/**
+ * The Project's own date, as its guests may read it. Until 24 December 2026
+ * clearing the date on the gift's form left the target behind, and nothing says
+ * which came last. The couple see that target, and can clear it for good.
+ * Guests are never told a day that may have been taken back.
+ */
+export function guestWeddingDay(project: ProjectDateFacts, target: string | null | undefined): string | null {
+  const cleared = project.primaryDateLabel === WEDDING_DATE_LABEL && !realDay(project.primaryDate);
+  return cleared ? null : projectOwnDay(project, target);
+}
+
 /** The day a Project counts down to: a wedding's one date, or any other Project's target. */
 export function projectTargetDay(project: ProjectDateFacts, target: string | null | undefined): string | null {
   return isWeddingWorkspace(project) ? weddingDay(project, target) : target?.trim() || null;

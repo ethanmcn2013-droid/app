@@ -68,6 +68,12 @@ const SYNC_NETWORK_ERROR =
 
 export type EditField = "name" | "date" | "hidden" | "state" | "order" | "visible";
 
+/** A date setting as it was before an edit, for Undo. */
+export type DateBefore = Pick<EffectiveNode, "dateOverrideMode" | "targetDate" | "sourceTargetDate">;
+
+/** What the Undo of a date asks of the Project's target date. */
+type BigDayUndo = Pick<NonNullable<Parameters<typeof upsertNodeOverlayAction>[3]>, "withBigDay" | "takeBack">;
+
 /** Review only: what the next write does, so each state can be seen. Null is an ordinary save. */
 export type ReviewWrite = "fail" | "stale" | "slow" | null;
 const REVIEW_WAIT_MS = { fail: 500, stale: 500, slow: 6_000 } as const;
@@ -273,12 +279,12 @@ export function useMilestoneEdits({
       field: EditField,
       optimistic: Partial<EffectiveNode>,
       overlay: Omit<Parameters<typeof upsertNodeOverlayAction>[2], "nodeId">,
-      withBigDay = false,
+      bigDay: BigDayUndo = {},
     ): Promise<boolean> {
       const revert = Object.fromEntries(
         Object.keys(optimistic).map((key) => [key, node[key as keyof EffectiveNode]]),
       ) as Partial<EffectiveNode>;
-      const retry = () => void writeOverlay(node, field, optimistic, overlay, withBigDay);
+      const retry = () => void writeOverlay(node, field, optimistic, overlay, bigDay);
       patchNode(node.id, optimistic);
       // Removing a date takes it from guests too; putting it back leaves it just for the owner, unless this is the undo.
       const showGuests = field === "hidden" && overlay.hidden === false && guests.wasTaken(node.id);
@@ -318,7 +324,7 @@ export function useMilestoneEdits({
             const result: UpsertOverlayResult = await upsertNodeOverlayAction(workspaceSlug, projectSlug, {
               nodeId: node.id,
               ...overlay,
-            }, { withBigDay, ...(showGuests ? { showGuests } : {}) });
+            }, { ...bigDay, ...(showGuests ? { showGuests } : {}) });
             if ("error" in result) {
               flashError(result.error);
               undo();
@@ -376,7 +382,7 @@ export function useMilestoneEdits({
   // ── Date ────────────────────────────────────────────────────────────────
   /** A date, or `""` for "No date". */
   const setDate = useCallback(
-    (node: EffectiveNode, dateStr: string, withBigDay = false) => {
+    (node: EffectiveNode, dateStr: string, bigDay?: BigDayUndo) => {
       const nextDate = dateStr || null;
       const nextMode = dateStr ? "date" : "undated";
       const nextState = sourceStateForDate(node, nextDate);
@@ -391,7 +397,7 @@ export function useMilestoneEdits({
           lane: laneForAudienceState(nextState, nextDate),
         },
         { dateOverride: nextDate, dateOverrideMode: nextMode },
-        withBigDay,
+        bigDay,
       );
     },
     [writeOverlay],
@@ -412,7 +418,7 @@ export function useMilestoneEdits({
           lane: laneForAudienceState(nextState, node.sourceTargetDate),
         },
         { dateOverride: null, dateOverrideMode: "inherit" },
-        withBigDay,
+        { withBigDay },
       );
     },
     [writeOverlay],
@@ -420,11 +426,15 @@ export function useMilestoneEdits({
 
   /** Put a date setting back exactly as it was (Undo). */
   const restoreDate = useCallback(
-    (node: EffectiveNode, previous: Pick<EffectiveNode, "dateOverrideMode" | "targetDate">) => {
+    (node: EffectiveNode, previous: DateBefore) => {
       // Only a date from Tasks has a source to go back to. A date added here
       // is put back by its day, so the big day takes the target date back too.
       if (previous.dateOverrideMode === "inherit" && node.source === "synced") return inheritDate(node, carriedBigDay.current.has(node.id));
-      return setDate(node, previous.dateOverrideMode === "undated" ? "" : (previous.targetDate ?? ""), carriedBigDay.current.has(node.id));
+      const day = previous.dateOverrideMode === "undated" ? "" : (previous.targetDate ?? "");
+      const withBigDay = carriedBigDay.current.has(node.id);
+      // It was the wedding's first day, so to undo it is to have no wedding date again.
+      const first = withBigDay && !day && !previous.sourceTargetDate;
+      return setDate(node, day, { withBigDay, ...(first ? { takeBack: node.targetDate } : {}) });
     },
     [inheritDate, setDate],
   );

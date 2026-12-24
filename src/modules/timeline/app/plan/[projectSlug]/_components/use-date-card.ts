@@ -36,7 +36,7 @@ import {
 } from "@/modules/timeline/components/m4/m4-date-card-model";
 import { buildM4Model } from "@/modules/timeline/components/m4/m4-model";
 import { useMilestoneDetails, type MilestoneDetails } from "./v3/use-milestone-details";
-import { useMilestoneEdits } from "./v3/use-milestone-edits";
+import { useMilestoneEdits, type DateBefore } from "./v3/use-milestone-edits";
 import { useDatePhotos, type PhotoPlan } from "./use-date-photos";
 
 /** What the page hands the card, all read on the server. */
@@ -101,7 +101,7 @@ export function useDateCard({
   // The big day is about to be hidden or taken off: what that does is said first.
   const [asking, setAsking] = useState<Readonly<{ id: string; how: "hide" | "remove" }> | null>(null);
   // Where the date was when this card opened, so one Undo takes back the whole edit.
-  const dateBeforeRef = useRef<Readonly<{ id: string } & Pick<EffectiveNode, "dateOverrideMode" | "targetDate">> | null>(null);
+  const dateBeforeRef = useRef<(Readonly<{ id: string }> & DateBefore) | null>(null);
   const setOpen = useCallback((next: Open | null) => {
     openRef.current = next;
     setOpenState(next);
@@ -231,7 +231,7 @@ export function useDateCard({
       }
       setInvalid(null);
       if (!iso || iso === node.targetDate) { settle(); return true; }
-      const before = dateBeforeRef.current?.id === id ? dateBeforeRef.current : { id, dateOverrideMode: node.dateOverrideMode, targetDate: node.targetDate };
+      const before = dateBeforeRef.current?.id === id ? dateBeforeRef.current : { id, dateOverrideMode: node.dateOverrideMode, targetDate: node.targetDate, sourceTargetDate: node.sourceTargetDate };
       if (openRef.current?.kind === "date" && openRef.current.id === id) dateBeforeRef.current = before;
       return attempt(id, () => now.current.edits.setDate(nodeOf(id) ?? node, iso), () => {
         settle();
@@ -348,7 +348,7 @@ export function useDateCard({
   const takeTasksDate = (id: string) => {
     const node = nodeOf(id);
     if (!node) return;
-    const before = { dateOverrideMode: node.dateOverrideMode, targetDate: node.targetDate };
+    const before = { dateOverrideMode: node.dateOverrideMode, targetDate: node.targetDate, sourceTargetDate: node.sourceTargetDate };
     dateBeforeRef.current = null;
     setDraft(id, "date", undefined);
     void attempt(id, () => now.current.edits.inheritDate(node), () => {

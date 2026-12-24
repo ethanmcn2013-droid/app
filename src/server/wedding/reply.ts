@@ -10,7 +10,7 @@ import {
   type ReplyGuest, type ReplyPageData, type ReplyResult, type ReplySubmission,
 } from "@/lib/wedding/reply";
 import { isWeddingWorkspace } from "@/lib/wedding/is-wedding";
-import { GuestListError, readWeddingProjectWith } from "@/server/wedding/guests";
+import { GuestListError, readGuestWeddingDayWith } from "@/server/wedding/guests";
 import { readWeddingPartnersWith } from "@/server/wedding/settings";
 
 /**
@@ -100,16 +100,16 @@ async function householdGuests(database: Reader, found: Found) {
 export async function readReplyPageWith(database: Reader, secret: string): Promise<ReplyPageData | null> {
   const found = await findHousehold(database, secret);
   if (!found) return null;
-  const [guests, [settings], project, partners] = await Promise.all([
+  const [guests, [settings], date, partners] = await Promise.all([
     householdGuests(database, found),
     database.select().from(weddingSettings).where(eq(weddingSettings.workspaceId, found.workspaceId)).limit(1),
-    readWeddingProjectWith(database, found.workspaceId),
+    readGuestWeddingDayWith(database, found.workspaceId),
     readWeddingPartnersWith(database, found.workspaceId),
   ]);
   const byId = new Map(guests.map((g) => [g.id, g]));
   return {
     couple: partners.slice(0, 2).filter((p) => !p.unnamed).map((p) => p.name),
-    date: project.date,
+    date,
     venue: settings?.venue ?? null,
     place: settings?.place ?? null,
     ceremonyTime: settings?.ceremonyTime ?? null,

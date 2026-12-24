@@ -73,10 +73,10 @@ async function harness(
 
   /** What the editor's action does: save the row, then let the target follow. */
   const rows = async () => effectiveNodesFrom(WS, [], await getNodeOverlaysForWorkspace(WS), [{ slug: "plan" }]);
-  const edit = async (overlay: BigDayDateEdit, planSlug = "plan", suiteWorkspaceId: string | null = PROJECT, claimed = false) => {
+  const edit = async (overlay: BigDayDateEdit, planSlug = "plan", suiteWorkspaceId: string | null = PROJECT, claimed = false, takeBack: string | null = null) => {
     const before = await rows();
     await upsertNodeOverlay(WS, overlay);
-    return followBigDay(deps, { userId: "owner", workspace: { slug: WS, suiteWorkspaceId }, planSlug, edit: overlay, before, claimed });
+    return followBigDay(deps, { userId: "owner", workspace: { slug: WS, suiteWorkspaceId }, planSlug, edit: overlay, before, claimed, takeBack });
   };
   /** What the next open of the plan does. */
   const reopen = () => ensureBigDayRow(WS, "plan", state.target ?? null, "The wedding day");
@@ -118,6 +118,9 @@ test("taking the date off never clears the target date, and the row stays withou
   assert.deepEqual(h.state.writes, [`${PROJECT}:${NEW}`]);
   await h.reopen();
   assert.equal(await h.day(), null);
+  // Only a wedding's first day can be taken back this way.
+  assert.equal(await h.edit({ nodeId: ROW, dateOverrideMode: "undated", dateOverride: null }, "plan", PROJECT, true, NEW), "unchanged");
+  assert.equal(h.state.target, NEW);
 });
 
 test("only a date edit on the big day counts: no other row, rename, hide or state change", async (t) => {
@@ -148,7 +151,9 @@ test("a cleared target date stays cleared, and an unread one is not guessed", as
   const cleared = await harness(t, { target: null });
   assert.equal(await cleared.edit({ nodeId: ROW, dateOverrideMode: "date", dateOverride: NEW }), "unchanged");
   assert.deepEqual(cleared.state.writes, []);
-  const unread = await harness(t, { target: undefined });
+  // The row still names the day it was saved against, so the next open can finish this one.
+  const unread = await harness(t);
+  unread.state.target = undefined;
   assert.equal(await unread.edit({ nodeId: ROW, dateOverrideMode: "date", dateOverride: NEW }), "failed");
   assert.deepEqual(unread.state.writes, []);
 });
@@ -165,6 +170,38 @@ test("once a wedding's date is cleared, giving the wedding day a day says the da
   assert.deepEqual(h.state.writes, [`${PROJECT}:${NEW}`]);
   assert.equal((await h.reopen()).outcome, "unchanged");
   assert.equal(await h.day(), NEW);
+});
+
+test("a wedding's first day is saved in both places or in neither", async (t) => {
+  const h = await harness(t, { wedding: true });
+  const { moveBigDayRow } = await import("./big-day");
+  await moveBigDayRow(WS, "plan", null);
+  // This row names no day it was saved against, so nothing could finish the move later.
+  h.state.target = undefined;
+  assert.equal(await h.edit({ nodeId: ROW, dateOverrideMode: "date", dateOverride: NEW }), "refused");
+  h.state.target = null;
+  h.state.setFails = true;
+  assert.equal(await h.edit({ nodeId: ROW, dateOverrideMode: "date", dateOverride: NEW }), "refused");
+});
+
+test("undo of a wedding's first day leaves it with no date, unless the date has changed since", async (t) => {
+  const h = await harness(t, { wedding: true });
+  const { moveBigDayRow } = await import("./big-day");
+  await moveBigDayRow(WS, "plan", null);
+  h.state.target = null;
+  const say = () => h.edit({ nodeId: ROW, dateOverrideMode: "date", dateOverride: NEW });
+  const undo = () => h.edit({ nodeId: ROW, dateOverrideMode: "undated", dateOverride: null }, "plan", PROJECT, true, NEW);
+  await say();
+  h.state.setFails = true;
+  assert.equal(await undo(), "refused");
+  h.state.setFails = false;
+  assert.equal(await undo(), "followed");
+  assert.equal(h.state.target, null);
+
+  await say();
+  h.state.target = OLD;
+  assert.equal(await undo(), "unchanged");
+  assert.equal(h.state.target, OLD);
 });
 
 test("when the target date cannot be written the move still stands on the Timeline", async (t) => {
