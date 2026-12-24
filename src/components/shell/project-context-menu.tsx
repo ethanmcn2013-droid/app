@@ -13,6 +13,7 @@ import { archiveProjectAction, restoreProjectAction, deleteProjectAction } from 
 import { setProjectColorAction } from "@/server/actions/project-menu";
 import { useActiveProject } from "@/components/app/active-project-provider";
 import { useUnsavedWorkClaims } from "@/components/app/unsaved-work-context";
+import { openPage } from "@/components/app/wedding/tools/shown-page";
 import { Dialog } from "@/components/primitives/dialog";
 import { useToast } from "@/components/primitives/toast";
 import { RenameProjectDialog } from "./rename-project-dialog";
@@ -85,7 +86,7 @@ export function ProjectContextMenu({ projectId, projectName, unnamed = false, we
     ...(canManage && !archived ? [
       { label: "Change dot colour", run: () => show("color") },
       { label: unnamed ? "Name your wedding" : "Rename", run: () => show("rename") },
-      { label: "Invite people", run: () => { if (!held()) router.push(weddingUrl(project, SETTINGS_APP_PATH)); } },
+      { label: "Invite people", run: () => { if (!held()) openPage(router, weddingUrl(project, SETTINGS_APP_PATH)); } },
       { label: "Archive project", run: archive },
     ] : []),
     ...(canManage && archived ? [{ label: "Restore project", run: () => run(async () => { await restoreProjectAction(projectId); refresh(); toast("Project restored"); }) }] : []),

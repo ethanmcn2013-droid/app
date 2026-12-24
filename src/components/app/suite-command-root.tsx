@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { useWeddingUrl } from "@/components/app/use-wedding-url";
+import { openPage } from "@/components/app/wedding/tools/shown-page";
 import { toolIn } from "@/components/app/wedding/tools/tools-address";
 import { chatEnabled } from "@/components/shell/app-shell";
 import { useHubPages } from "@/components/shell/hub-pages";
@@ -201,7 +202,7 @@ export function SuiteCommandRoot() {
         window.setTimeout(() => returnFocusRef.current?.focus(), 0);
         return;
       }
-      router.push(destination.href ?? to(destination.page));
+      openPage(router, destination.href ?? to(destination.page));
     },
     [page, pathname, router, to],
   );
