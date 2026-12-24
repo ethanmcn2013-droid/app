@@ -48,6 +48,9 @@ export class Reel {
   bind(box: HTMLElement | null): void {
     this.layers = box ? [...box.querySelectorAll<HTMLElement>("[data-layer]")].map((el) => ({ el, img: el.firstElementChild as HTMLElement })) : [];
   }
+  get moving(): boolean {
+    return this.busy;
+  }
   get goal(): number {
     return Math.round(this.want);
   }
@@ -73,7 +76,11 @@ export class Reel {
     const { x } = this.at;
     const way = Math.sign(this.want - x);
     if (!way) return this.want;
-    const here = (k: number) => { const img = this.layers[k]?.el.querySelector("img"); return Boolean(img?.complete && img.naturalWidth > 0); };
+    const here = (k: number) => {
+      const el = this.layers[k]?.el;
+      const img = el?.querySelector("img");
+      return Boolean((img?.complete && img.naturalWidth > 0) || el?.querySelector("[data-broken]"));
+    };
     let to = way > 0 ? Math.floor(x + 1e-6) : Math.ceil(x - 1e-6);
     while (to !== this.want && (way > 0 ? to < this.want : to > this.want) && here(to + way)) to += way;
     return way > 0 ? Math.min(to, this.want) : Math.max(to, this.want);
@@ -217,41 +224,68 @@ export class Hand {
   }
 }
 
-/** A finger along the photo. Up and down stays the page's own. Gives back the way to stop listening. */
-export function swipe(box: HTMLElement, reelAt: (target: Element) => Reel | null, onDone: (moved: boolean) => void): () => void {
-  let s: { reel: Reel; id: number; x: number; y: number; lastX: number; lastT: number; v: number; from: number; along: boolean } | null = null;
+/** What the large view also takes from a hand. Left out, only a finger goes along, and only through one date's photos. */
+export type SwipeMore = Readonly<{
+  mouse: boolean;
+  /** Put down and lifted again in the same place. */
+  tap(event: PointerEvent): void;
+  /** Past the first or the last photo, in photos' widths, while the hand is down. */
+  beyond(far: number): void;
+  /** Let go: on to the date before (-1) or after (1), or 0 to stay. */
+  ends(side: -1 | 0 | 1): void;
+  /** Up or down, in pixels. `done` when it lets go. */
+  pull(dy: number, done: boolean): void;
+}>;
+
+/** A finger along the photo. Up and down stays the page's own, unless `more` takes it. Gives back the way to stop listening. */
+export function swipe(box: HTMLElement, reelAt: (target: Element) => Reel | null, onDone: (moved: boolean) => void, more?: SwipeMore): () => void {
+  let s: { reel: Reel; id: number; x: number; y: number; lastX: number; lastT: number; v: number; from: number; way: "along" | "up" | null } | null = null;
   const down = (event: PointerEvent) => {
-    if (event.pointerType === "mouse" || !event.isPrimary) return;
+    if ((event.pointerType === "mouse" && !more?.mouse) || !event.isPrimary || event.button > 0) return;
     onDone(false);
     const reel = reelAt(event.target as Element);
-    if (reel && reel.n > 1) s = { reel, id: event.pointerId, x: event.clientX, y: event.clientY, lastX: event.clientX, lastT: event.timeStamp, v: 0, from: reel.goal, along: false };
+    if (reel && (reel.n > 1 || more)) s = { reel, id: event.pointerId, x: event.clientX, y: event.clientY, lastX: event.clientX, lastT: event.timeStamp, v: 0, from: reel.goal, way: null };
+  };
+  const drop = () => {
+    // A second finger makes it larger instead.
+    if (s?.way === "along") { s.reel.aim(s.from); more?.ends(0); }
+    if (s?.way === "up") more?.pull(0, true);
+    s = null;
   };
   const move = (event: PointerEvent) => {
+    if (s && box.dataset.pinched !== undefined) { drop(); return; }
     if (!s || event.pointerId !== s.id) return;
     const dx = event.clientX - s.x;
-    if (!s.along) {
-      if (Math.hypot(dx, event.clientY - s.y) < 7) return;
-      if (Math.abs(dx) <= Math.abs(event.clientY - s.y)) { s = null; return; }
-      s.along = true;
+    const dy = event.clientY - s.y;
+    if (!s.way) {
+      if (Math.hypot(dx, dy) < 7) return;
+      s.way = Math.abs(dx) > Math.abs(dy) ? "along" : "up";
+      if (s.way === "up" && !more) { s = null; return; }
       s.reel.touched = true;
       onDone(true);
       try { box.setPointerCapture(s.id); } catch { /* it has gone already */ }
     }
+    if (s.way === "up") { more?.pull(dy, false); return; }
     const dt = event.timeStamp - s.lastT;
     if (dt > 0) s.v = s.v * 0.5 + ((event.clientX - s.lastX) / dt) * 0.5;
     s.lastX = event.clientX;
     s.lastT = event.timeStamp;
-    s.reel.aim(s.from - dx / s.reel.width, 34);
+    const to = s.from - dx / s.reel.width;
+    if (s.reel.n > 1) s.reel.aim(to, 34);
+    more?.beyond(to - clamp(to, 0, s.reel.n - 1));
   };
   const up = (event: PointerEvent) => {
     if (!s || event.pointerId !== s.id) return;
-    const { reel, along, from, v, x } = s;
+    const { reel, way, from, v, x, y } = s;
     s = null;
-    if (!along) return;
     const gone = event.type === "pointercancel";
+    if (!way) { if (!gone) more?.tap(event); return; }
+    if (way === "up") { more?.pull(gone ? 0 : event.clientY - y, true); return; }
     const dx = event.clientX - x;
-    const side = !gone && Math.abs(v) > 0.4 ? -Math.sign(v) : Math.abs(dx) > reel.width * 0.2 ? -Math.sign(dx) : 0;
-    reel.aim(from + (Math.abs(dx) > reel.width * 1.2 ? -Math.round(dx / reel.width) : side), 14);
+    const side = gone ? 0 : Math.abs(v) > 0.4 ? -Math.sign(v) : Math.abs(dx) > reel.width * 0.2 ? -Math.sign(dx) : 0;
+    const past = more && (side > 0 ? from === reel.n - 1 : side < 0 && from === 0);
+    more?.ends(past ? (side as -1 | 1) : 0);
+    reel.aim(past ? from : from + (!gone && Math.abs(dx) > reel.width * 1.2 ? -Math.round(dx / reel.width) : side), 14);
   };
   box.addEventListener("pointerdown", down);
   box.addEventListener("pointermove", move);
@@ -263,4 +297,44 @@ export function swipe(box: HTMLElement, reelAt: (target: Element) => Reel | null
     box.removeEventListener("pointerup", up);
     box.removeEventListener("pointercancel", up);
   };
+}
+
+/** Two fingers make it larger for as long as they are there. Let go, and it goes back. */
+export function pinch(box: HTMLElement): () => void {
+  const fingers = new Map<number, { x: number; y: number }>();
+  let first: { d: number; x: number; y: number } | null = null;
+  const now = { k: new Spring(1, 14), x: new Spring(0, 14, 0.05), y: new Spring(0, 14, 0.05) };
+  const put = () => { box.style.transform = now.k.x > 1.001 ? `translate3d(${now.x.x}px,${now.y.x}px,0) scale(${now.k.x})` : ""; };
+  const two = () => { const [a, b] = [...fingers.values()]; return { d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+  const down = (event: PointerEvent) => {
+    if (event.pointerType === "mouse") return;
+    fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (fingers.size === 2) { first = two(); box.dataset.pinched = ""; }
+  };
+  const move = (event: PointerEvent) => {
+    const finger = fingers.get(event.pointerId);
+    if (!finger) return;
+    finger.x = event.clientX;
+    finger.y = event.clientY;
+    if (fingers.size < 2 || !first) return;
+    const at = two();
+    const k = clamp(at.d / first.d, 1, 4);
+    now.k.set(k);
+    now.x.set(at.x - first.x * k);
+    now.y.set(at.y - first.y * k);
+    put();
+  };
+  const up = (event: PointerEvent) => {
+    if (!fingers.delete(event.pointerId)) return;
+    if (first && fingers.size < 2) {
+      first = null;
+      now.k.to = 1;
+      now.x.to = now.y.to = 0;
+      if (calm()) { now.k.set(1); put(); } else run((dt) => { if (first) return false; for (const s of [now.k, now.x, now.y]) s.step(dt); put(); return !(now.k.done && now.x.done && now.y.done); });
+    }
+    if (fingers.size === 0) later(0, () => { if (fingers.size === 0) delete box.dataset.pinched; });
+  };
+  const all = [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up]] as const;
+  for (const [name, on] of all) box.addEventListener(name, on, true);
+  return () => { for (const [name, on] of all) box.removeEventListener(name, on, true); };
 }

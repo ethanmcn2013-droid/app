@@ -88,23 +88,38 @@ const FOCUS_Y = 0.22;
 
 type Box = Readonly<{ left: number; top: number; width: number; height: number }>;
 
+/** Where a whole picture has to go to lie exactly on a small, cropped one: from its middle to that one's, scaled, and cut on each side in its own pixels. */
+export type Lift = Readonly<{ x: number; y: number; scale: number; top: number; right: number; bottom: number; left: number }>;
+
+/** `small`: the box the picture fills there. `seen`: the part of that box that shows, where something narrower stands round it. */
+export function liftOf(small: Box, full: Box, seen: Box = small): Lift {
+  const scale = Math.max(small.width / full.width, small.height / full.height);
+  const width = full.width * scale;
+  const height = full.height * scale;
+  const left = small.left + (small.width - width) / 2;
+  const top = small.top + (small.height - height) * FOCUS_Y;
+  const cut = (px: number) => Math.max(0, px / scale);
+  return {
+    x: left + width / 2 - (full.left + full.width / 2),
+    y: top + height / 2 - (full.top + full.height / 2),
+    scale,
+    top: cut(seen.top - top),
+    left: cut(seen.left - left),
+    right: cut(left + width - seen.left - seen.width),
+    bottom: cut(top + height - seen.top - seen.height),
+  };
+}
+
 /**
  * The first frame of a picture being picked up: the full picture, moved, shrunk
  * and cropped until it covers the small one exactly. Transform and clip only.
  */
 export function liftFrom(small: Box & Readonly<{ radius: number }>, full: Box): Readonly<{ transform: string; clipPath: string }> {
-  const scale = Math.max(small.width / full.width, small.height / full.height);
-  // What the crop leaves out, in the full picture's own pixels.
-  const spare = (whole: number, part: number) => Math.max(0, whole - part / scale);
-  const side = spare(full.width, small.width) / 2;
-  const top = spare(full.height, small.height) * FOCUS_Y;
-  const bottom = spare(full.height, small.height) - top;
-  const x = small.left + small.width / 2 - (full.left + full.width / 2);
-  const y = small.top + small.height / 2 - (full.top + full.height / 2) + ((bottom - top) / 2) * scale;
+  const lift = liftOf(small, full);
   const px = (n: number) => `${Math.round(n * 100) / 100}px`;
   return {
-    transform: `translate(${px(x)}, ${px(y)}) scale(${Math.round(scale * 10_000) / 10_000})`,
-    clipPath: `inset(${px(top)} ${px(side)} ${px(bottom)} ${px(side)} round ${px(small.radius / scale)})`,
+    transform: `translate(${px(lift.x)}, ${px(lift.y)}) scale(${Math.round(lift.scale * 10_000) / 10_000})`,
+    clipPath: `inset(${px(lift.top)} ${px(lift.right)} ${px(lift.bottom)} ${px(lift.left)} round ${px(small.radius / lift.scale)})`,
   };
 }
 

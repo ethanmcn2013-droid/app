@@ -7,7 +7,7 @@ import { photoAlt, type M4Photo } from "../m4/m4-photo-model";
 import styles from "./glide.module.css";
 
 /** The small file at once, the large one over it once it is ready, so there is never an empty frame. */
-function Shot({ photo, sharp, eager, lifts }: { photo: M4Photo; sharp: boolean; eager: boolean; /** Where the large view picks it up from, and puts it back. */ lifts?: string }) {
+export function Shot({ photo, sharp, eager, alt = "", instead = null }: { photo: M4Photo; sharp: boolean; eager: boolean; alt?: string; /** Said where neither file comes. */ instead?: string | null }) {
   const [large, setLarge] = useState<string | null>(null);
   const [broken, setBroken] = useState<string | null>(null);
   useEffect(() => {
@@ -18,28 +18,29 @@ function Shot({ photo, sharp, eager, lifts }: { photo: M4Photo; sharp: boolean; 
     file.decode().then(() => { if (!gone) setLarge(photo.large); }, () => undefined);
     return () => { gone = true; };
   }, [large, photo.large, sharp]);
-  if (broken === photo.small) return null;
+  const here = large === photo.large;
+  if (broken === photo.small && !here) return <span data-broken="" className={instead ? styles.broken : undefined}>{instead}</span>;
   return (
     <>
       {/* eslint-disable-next-line @next/next/no-img-element -- already the right size, and private: it must not pass through the image optimizer's cache */}
       <img
         ref={(el) => { if (el?.complete && el.naturalWidth === 0 && el.currentSrc) setBroken(photo.small); }}
-        src={photo.small} alt="" width={photo.width} height={photo.height}
+        src={photo.small} alt={alt} width={photo.width} height={photo.height}
         loading={eager ? "eager" : "lazy"} decoding="async" draggable={false}
-        data-m4-photo={lifts} className={styles.shot} onError={() => setBroken(photo.small)}
+        className={styles.shot} onError={() => setBroken(photo.small)}
       />
       {/* eslint-disable-next-line @next/next/no-img-element -- the same */}
-      {large === photo.large ? <img src={large} alt="" decoding="sync" draggable={false} data-m4-photo={lifts} className={styles.shot} /> : null}
+      {here ? <img src={photo.large} alt="" decoding="sync" draggable={false} className={styles.shot} /> : null}
     </>
   );
 }
 
-export function Shots({ id, photos, shown, warm, sharp = false, eager = true, lifts = true }: { id: string; photos: readonly M4Photo[]; /** The one that lies there. */ shown: number; /** The others are fetched too: somebody is near. */ warm: boolean; sharp?: boolean; eager?: boolean; lifts?: boolean }) {
+export function Shots({ id, photos, shown, warm, sharp = false, eager = true, lifts = true }: { id: string; photos: readonly M4Photo[]; /** The one that lies there. */ shown: number; /** The others are fetched too: somebody is near. */ warm: boolean; sharp?: boolean; eager?: boolean; /** The large view picks them up from here, and puts them back. */ lifts?: boolean }) {
   return (
     <span className={styles.shots} aria-hidden="true">
       {photos.map((photo, k) => (
-        <span key={photo.small} data-layer="" data-on={k === shown ? "" : undefined} className={styles.layer} style={{ "--k": k } as React.CSSProperties}>
-          <span className={styles.picture}>{k === shown || warm ? <Shot photo={photo} sharp={sharp} eager={eager} lifts={lifts && k === shown ? id : undefined} /> : null}</span>
+        <span key={photo.small} data-layer="" data-m4-of={lifts ? id : undefined} data-k={k} data-on={k === shown ? "" : undefined} className={styles.layer} style={{ "--k": k } as React.CSSProperties}>
+          <span className={styles.picture}>{k === shown || warm ? <Shot photo={photo} sharp={sharp} eager={eager} /> : null}</span>
         </span>
       ))}
     </span>

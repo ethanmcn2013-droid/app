@@ -115,7 +115,7 @@ export class LineEngine {
       else { s.x.set(x); s.w.set(w); }
     });
     const moving = [...this.springs.values()].some(({ x, w }) => !x.done || !w.done);
-    if (!moving) { if (!this.busy) this.bare(); return; }
+    if (!moving) { if (this.busy) this.draw(); else this.bare(); return; }
     if (!this.busy) {
       this.busy = true;
       // Before this picture is painted: everything still where it was.

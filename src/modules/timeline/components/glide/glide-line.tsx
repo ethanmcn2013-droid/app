@@ -10,7 +10,8 @@
  * only moves it from one settled place to the next.
  */
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type Ref } from "react";
+import { flushSync } from "react-dom";
 import { PrivateMark, openLabel, sayKey, type OpenDate } from "../m4/m4-rail";
 import type { M4Mark, M4Model } from "../m4/m4-model";
 import { CSS_OPS, blocksOf, lengthOf, lineOf, openAtFirst, placesOf, restOf, shiftOf, sizesOf, spotOf, type GlideBlock, type GlideRow, type SizeName } from "./glide-layout";
@@ -28,7 +29,10 @@ export type GlideDates = Readonly<{
   onPhoto(id: string, k: number): void;
   onSeeAll(): void;
   fresh?: readonly string[];
+  /** Settles on a photo of a date at once, for the large view to put it back there. `reveal`: brings it into sight too. */
+  home?: Ref<GlideHome>;
 }>;
+export type GlideHome = (id: string, k: number, reveal: boolean) => void;
 
 const inCss = (name: SizeName) => (name === "T" ? "100cqw" : `var(--g-${name})`);
 /** The small file is this wide. The large one is fetched only where that is too little. */
@@ -49,7 +53,7 @@ export function Tags({ mark, model }: { mark: M4Mark; model: M4Model }) {
   );
 }
 
-export function GlideLine({ model, dates, onPhoto, onSeeAll, fresh, arrive }: GlideDates & { model: M4Model; arrive?: boolean }) {
+export function GlideLine({ model, dates, onPhoto, onSeeAll, fresh, arrive, home }: GlideDates & { model: M4Model; arrive?: boolean }) {
   const { marks, after } = model;
   const blocks = useMemo(() => blocksOf(marks, (mark) => Boolean(fresh?.includes(sayKey(mark)))), [fresh, marks]);
   const [picked, setPicked] = useState<string | null>(null);
@@ -120,6 +124,18 @@ export function GlideLine({ model, dates, onPhoto, onSeeAll, fresh, arrive }: Gl
     };
   }, []);
   useIsoLayoutEffect(() => { measure(true); }, [measure]);
+  const measureRef = useRef(measure);
+  useIsoLayoutEffect(() => { measureRef.current = measure; });
+  useImperativeHandle(home, () => (id, k, reveal) => {
+    const row = rowRef.current;
+    if (!row || row.clientWidth === 0) return;
+    flushSync(() => pickRef.current(id, k));
+    measureRef.current(false);
+    // A hand that lies there changes nothing until it moves on.
+    engineRef.current?.hold(id);
+    const box = row.getBoundingClientRect();
+    if (reveal && (box.bottom < 80 || box.top > window.innerHeight - 80)) row.scrollIntoView({ block: "center" });
+  }, []);
   useEffect(() => {
     const box = boxRef.current;
     if (!box) return;
@@ -215,7 +231,7 @@ export function GlideLine({ model, dates, onPhoto, onSeeAll, fresh, arrive }: Gl
                 <li key={block.key} data-tile={block.key} className={`${styles.tile} ${styles.photo}`} data-open={isOpen ? "" : undefined} style={style}>
                   <button
                     type="button"
-                    data-stop="" data-key={block.key}
+                    data-stop="" data-key={block.key} data-glide-photo={mark.id}
                     data-m4-opens={dates && !dates.photosOnly ? undefined : mark.id}
                     className={styles.press}
                     aria-haspopup="dialog"

@@ -7,18 +7,18 @@
  * (`m4-timeline`), which every other plan keeps.
  */
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { SIGNAL_INDIGO, suiteMarkMetrics } from "@/lib/brand/suite-mark";
 import { AddButton, AllDates, Ask, Band, BigNumber, CalendarMenu, EyeIcon, GuestColumn, OwnerColumn, PencilIcon, PinIcon, Progress, type M4TimelineProps } from "../m4/m4-parts";
 import type { M4Model } from "../m4/m4-model";
 import type { OpenDate } from "../m4/m4-rail";
-import { PhotoViewer, viewerPhotos } from "../m4/m4-photo-viewer";
 import { useCountIn } from "../m4/use-count-in";
 import { useM4Page } from "../m4/use-m4-page";
 import m4 from "../m4/m4.module.css";
 import { GlideDown } from "./glide-down";
 import { blocksOf } from "./glide-layout";
-import { GlideLine, Pressed, Tags } from "./glide-line";
+import { GlideLarge } from "./glide-large";
+import { GlideLine, Pressed, Tags, type GlideHome } from "./glide-line";
 import { hasBand, heroOf, tellings, yearOf } from "./glide-words";
 import styles from "./glide.module.css";
 
@@ -95,13 +95,19 @@ export function GlideView(props: M4TimelineProps) {
   const grouped = model.many || blocks.some((block) => block.rows.some((row) => "more" in row));
   const phone = useMemo<M4Model>(() => ({ ...model, many: grouped }), [grouped, model]);
 
-  // The large view, for everyone. It shows each date's cover, and the photo that was pressed.
-  const [large, setLarge] = useState<{ id: string; k: number } | null>(null);
-  const photos = useMemo(() => {
-    const byId = new Map(marks.map((mark) => [mark.id, mark]));
-    return viewerPhotos(marks).map((photo) => (large?.id === photo.id ? { ...photo, photo: byId.get(photo.id)?.photos[large.k] ?? photo.photo } : photo));
-  }, [large, marks]);
+  // The large view, for everyone: the photo that was pressed, and from there all of them.
+  const [large, setLarge] = useState<{ id: string; k: number; play?: boolean } | null>(null);
+  const dated = useMemo(() => marks.filter((mark) => mark.photos.length > 0), [marks]);
+  const shots = dated.reduce((sum, mark) => sum + mark.photos.length, 0);
   const openPhoto = (id: string, k = 0) => setLarge({ id, k });
+  const lineHome = useRef<GlideHome>(null);
+  const downHome = useRef<GlideHome>(null);
+  const home: GlideHome = (id, k, reveal) => { lineHome.current?.(id, k, reveal); downHome.current?.(id, k, reveal); };
+  const playAll = () => {
+    const [{ id }] = dated;
+    home(id, 0, false);
+    setLarge({ id, k: 0, play: true });
+  };
   const canEdit = isOwner && dates && !dates.photosOnly;
 
   const final = marks[model.finalIndex];
@@ -130,7 +136,7 @@ export function GlideView(props: M4TimelineProps) {
           {isOwner && onEdit ? <button type="button" onClick={onEdit} className={m4.btnOutline}><PencilIcon /><span>Edit<span className={m4.long}> timeline</span></span></button>
             : isOwner && editHref ? <a href={editHref} className={m4.btnOutline}><PencilIcon /><span>Edit<span className={m4.long}> timeline</span></span></a> : null}
           {addDate ? <span data-m4-stage="" className={m4.addHead}><span data-m4-mark="add"><AddButton className="" onAdd={addDate} /></span></span> : null}
-          {photos.length > 1 ? <button type="button" className={`${m4.btnOutline} ${styles.play}`} aria-haspopup="dialog" onClick={() => openPhoto(photos[0].id)}><PlayIcon /><span>Play all</span></button> : null}
+          {shots > 1 ? <button type="button" className={`${m4.btnOutline} ${styles.play}`} aria-haspopup="dialog" onClick={playAll}><PlayIcon /><span>Play all</span></button> : null}
           {shareControl}
         </div>
       </header>
@@ -140,9 +146,10 @@ export function GlideView(props: M4TimelineProps) {
 
       {marks.length > 0 ? (
         <>
-          <div className={styles.wide} data-m4-stage=""><GlideLine {...lineProps} arrive={arrive} /></div>
+          <div className={styles.wide} data-m4-stage=""><GlideLine {...lineProps} arrive={arrive} home={lineHome} /></div>
           <GlideDown
             {...lineProps}
+            home={downHome}
             model={phone}
             offer={more}
             lead={model.lastDays && !model.after ? (
@@ -193,10 +200,10 @@ export function GlideView(props: M4TimelineProps) {
         </p>
       </footer>
 
-      {allOpen ? <AllDates model={model} dates={isOwner ? dates : photos.length > 0 ? { open: (id) => openPhoto(id), openId: large?.id ?? null, privateIds: new Set(), photosOnly: true } : undefined} off={off} onClose={() => { setAllOpen(false); }} /> : null}
+      {allOpen ? <AllDates model={model} dates={isOwner ? dates : shots > 0 ? { open: (id) => openPhoto(id), openId: large?.id ?? null, privateIds: new Set(), photosOnly: true } : undefined} off={off} onClose={() => { setAllOpen(false); }} /> : null}
       {isOwner ? dateCard : null}
-      {large && photos.some((photo) => photo.id === large.id) ? (
-        <PhotoViewer photos={photos} openId={large.id} onMove={(id) => openPhoto(id)} onClose={() => setLarge(null)} onEdit={canEdit ? (id) => { setLarge(null); dates.open(id); } : undefined} />
+      {large && dated.some((mark) => mark.id === large.id) ? (
+        <GlideLarge model={model} start={large} privateIds={isOwner ? dates?.privateIds : undefined} home={home} onClose={() => setLarge(null)} onEdit={canEdit ? (id, k) => { home(id, k, true); setLarge(null); dates.open(id); } : undefined} />
       ) : null}
     </div>
   );

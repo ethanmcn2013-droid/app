@@ -7,11 +7,12 @@
  * sideways, and the page goes up and down as always.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { PrivateMark, sayKey } from "../m4/m4-rail";
 import type { M4Mark, M4Model } from "../m4/m4-model";
 import { restOf } from "./glide-layout";
-import { DayCard, Pressed, RingMark, Tags, type GlideDates } from "./glide-line";
+import { DayCard, Pressed, RingMark, Tags, type GlideDates, type GlideHome } from "./glide-line";
 import { Bars, Shots, shotsLabel } from "./glide-shots";
 import { dayOf, farOf, monthOf, subOf, thisYear, yearOf } from "./glide-words";
 import { calm, later } from "./motion";
@@ -25,7 +26,8 @@ const SHOWN = 5;
 const short = (mark: M4Mark) => `${mark.dateLong.slice(0, 3)} ${mark.dateShort} ${yearOf(mark)}`;
 
 /** One date's photos, across the page. */
-function Window({ mark, dates, onPhoto, peeks, big, at, rest, setK }: Pick<GlideDates, "dates" | "onPhoto"> & { mark: M4Mark; peeks?: boolean; big?: boolean; at: number; rest: number; setK(k: number): void }) {
+type Homes = Map<string, GlideHome>;
+function Window({ mark, dates, onPhoto, peeks, big, at, rest, setK, homes }: Pick<GlideDates, "dates" | "onPhoto"> & { mark: M4Mark; peeks?: boolean; big?: boolean; at: number; rest: number; setK(k: number): void; homes: Homes }) {
   const { photos } = mark;
   const [warm, setWarm] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -60,6 +62,19 @@ function Window({ mark, dates, onPhoto, peeks, big, at, rest, setK }: Pick<Glide
     return () => { off(); near.disconnect(); window.removeEventListener("resize", size); for (const call of calls) call(); reelRef.current = null; };
   }, [peeks, photos.length, rest, setK]);
   useEffect(() => { reelRef.current?.clear(); }, [at]);
+  useEffect(() => {
+    const go: GlideHome = (_, k, reveal) => {
+      const box = boxRef.current;
+      if (!box || box.clientWidth === 0) return;
+      if (reelRef.current) reelRef.current.touched = true;
+      flushSync(() => { setWarm(true); setK(k); });
+      reelRef.current?.jump(k);
+      const { top, bottom } = box.getBoundingClientRect();
+      if (reveal && (top < 70 || bottom > window.innerHeight - 30)) box.scrollIntoView({ block: "center" });
+    };
+    homes.set(mark.id, go);
+    return () => { if (homes.get(mark.id) === go) homes.delete(mark.id); };
+  }, [homes, mark.id, setK]);
 
   const onKeyDown = (event: KeyboardEvent) => {
     const side = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
@@ -72,7 +87,7 @@ function Window({ mark, dates, onPhoto, peeks, big, at, rest, setK }: Pick<Glide
   return (
     <div ref={boxRef} className={`${styles.window} ${big ? styles.windowBig : ""}`}>
       <button
-        type="button" className={styles.press} aria-haspopup="dialog"
+        type="button" className={styles.press} aria-haspopup="dialog" data-glide-photo={mark.id}
         data-m4-opens={dates && !dates.photosOnly ? undefined : mark.id}
         aria-label={shotsLabel(mark.sr, Boolean(dates?.privateIds.has(mark.id)), photos.length, mark.title)}
         onKeyDown={onKeyDown}
@@ -101,7 +116,7 @@ function Words({ mark, model, dates, tag, nth }: Pick<GlideDates, "dates"> & { m
 }
 
 /** A date with photos: its words, and the window under them. */
-function Dated({ mark, model, tag, ...rest }: Pick<GlideDates, "dates" | "onPhoto"> & { mark: M4Mark; model: M4Model; tag?: string | null; peeks?: boolean }) {
+function Dated({ mark, model, tag, ...rest }: Pick<GlideDates, "dates" | "onPhoto"> & { mark: M4Mark; model: M4Model; tag?: string | null; peeks?: boolean; homes: Homes }) {
   const { length } = mark.photos;
   const first = restOf(length);
   const [k, setK] = useState(first);
@@ -114,7 +129,7 @@ function Dated({ mark, model, tag, ...rest }: Pick<GlideDates, "dates" | "onPhot
   );
 }
 
-export function GlideDown({ model, dates, onPhoto, onSeeAll, fresh, lead, calendar, offer }: GlideDates & {
+export function GlideDown({ model, dates, onPhoto, onSeeAll, fresh, home, lead, calendar, offer }: GlideDates & {
   model: M4Model;
   /** On the last days: the plan for the day, before anything else. */
   lead?: ReactNode;
@@ -125,6 +140,8 @@ export function GlideDown({ model, dates, onPhoto, onSeeAll, fresh, lead, calend
 }) {
   const { marks, after } = model;
   const [all, setAll] = useState(false);
+  const [homes] = useState<Homes>(() => new Map());
+  useImperativeHandle(home, () => (id, k, reveal) => homes.get(id)?.(id, k, reveal), [homes]);
   const cover = useMemo(() => {
     if (after) return marks.find((mark) => mark.isFinal && mark.photos.length > 0) ?? null;
     const last = marks.filter((mark) => mark.photos.length > 0 && mark.daysUntil <= 0).at(-1);
@@ -171,7 +188,7 @@ export function GlideDown({ model, dates, onPhoto, onSeeAll, fresh, lead, calend
     } else if (mark.photos.length > 0) {
       items.push(
         <li key={mark.id} className={`${styles.item} ${styles.itemPhoto} ${mark.isFinal ? styles.itemBig : ""}`} {...attrs}>{spot}
-          <Dated mark={mark} model={model} dates={dates} onPhoto={onPhoto} peeks={mark === firstShot} />
+          <Dated mark={mark} model={model} dates={dates} onPhoto={onPhoto} homes={homes} peeks={mark === firstShot} />
         </li>,
       );
     } else if (mark.isFinal) {
@@ -195,7 +212,7 @@ export function GlideDown({ model, dates, onPhoto, onSeeAll, fresh, lead, calend
       {lead}
       {cover ? (
         <section className={styles.cover} aria-label={cover.title}>
-          <Dated mark={cover} model={model} dates={dates} onPhoto={onPhoto} tag={after ? null : "Latest"} peeks />
+          <Dated mark={cover} model={model} dates={dates} onPhoto={onPhoto} homes={homes} tag={after ? null : "Latest"} peeks />
         </section>
       ) : null}
       {offer}

@@ -64,3 +64,16 @@ export class Spring {
     this.v = 0;
   }
 }
+
+const coming = new Map<string, Promise<void>>();
+/** Fetches and decodes a picture ahead of its turn, once. */
+export function ready(src: string): Promise<void> {
+  let file = coming.get(src);
+  if (!file) {
+    const img = new Image();
+    img.src = src;
+    file = img.decode().catch(() => undefined);
+    coming.set(src, file);
+  }
+  return file;
+}
