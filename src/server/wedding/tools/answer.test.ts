@@ -94,7 +94,7 @@ test("a family gets its own people and the day, and nothing else of anybody", as
   const family = (await answer.familyByLink(db, await link(db, kit.ONE, h.id)))!;
   assert.deepEqual(Object.keys(family.day), ["couple", "called", "host", "day", "place", "where", "at", "eveningAt", "replyBy", "meals", "today"]);
   assert.deepEqual(Object.keys(family.household), ["id", "name", "invited", "note", "replied", "people"]);
-  assert.deepEqual([...new Set(family.household.people.flatMap((p) => Object.keys(p)))], ["id", "first", "last", "child", "plusOf", "reply", "diet", "allergy", "ate", "needs"]);
+  assert.deepEqual([...new Set(family.household.people.flatMap((p) => Object.keys(p)))], ["id", "first", "last", "child", "plusOf", "reply", "diet", "allergy", "ate"]);
   const text = JSON.stringify(family);
   for (const secret of ["PRIVATE", "private@", "budget", "short"]) assert.ok(!text.includes(secret), secret);
   for (const other of W.people.households) if (other !== h) for (const p of other.people) assert.ok(!text.includes(p.id));

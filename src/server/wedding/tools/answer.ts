@@ -21,12 +21,13 @@ import { isAway, readHouseholdWith, readStoredWith, writeStoredWith, type Reader
  */
 
 const DAY = ["couple", "called", "host", "day", "place", "where", "at", "eveningAt", "replyBy", "meals", "today"] as const;
-const PERSON = ["id", "first", "last", "child", "plusOf", "reply", "diet", "allergy", "ate", "needs"] as const;
+const PERSON = ["id", "first", "last", "child", "plusOf", "reply", "diet", "allergy", "ate"] as const;
 const HOUSEHOLD = ["id", "name", "invited", "note"] as const;
 
 /**
  * The day, and the people of one household. Named field by field, so that
- * nothing new ever slips out to a guest: not what the couple wrote about them,
+ * nothing new ever slips out to a guest: not what the couple wrote about them
+ * or what they need on the day,
  * not who looks after them, not how the couple call them.
  */
 export type Family = Readonly<{
@@ -46,7 +47,6 @@ export type Say = Readonly<{
   /** Null: they eat everything. */
   diets?: Readonly<Record<string, string | null>>;
   allergies?: Readonly<Record<string, string | null>>;
-  needs?: Readonly<Record<string, string | null>>;
   /** Only somebody who comes as a guest of theirs can be named here. */
   names?: Readonly<Record<string, string | Readonly<{ first: string; last?: string }>>>;
   note?: string | null;
