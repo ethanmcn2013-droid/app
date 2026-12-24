@@ -13,7 +13,8 @@ import { runWeddingWrite } from "./write-guard";
 
 /**
  * Contract: the guest reply link. A forged link, a turned-off link and a
- * replaced link open nothing; a link changes only its own household; an id
+ * replaced link open nothing; a link that was sent before the new wedding tools
+ * made theirs opens as it did; a link changes only its own household; an id
  * from another household refuses the whole reply; the page holds no other
  * household's names and no money; sending twice is harmless; and the limiter
  * runs before any lookup and refuses only on a spent limit.
@@ -141,6 +142,39 @@ test("a turned-off link and a replaced link open nothing", async () => {
   assert.ok(await readReplyPageWith(db, fresh.value));
 });
 
+test("a link that was sent goes on working beside the one the new tools made, and off means both", async () => {
+  const { db, a: sent } = await seeded();
+  // What opening the wedding in the new tools does: one more link, and the one from before beside it.
+  const opened = async (before: string) => {
+    const shown = generateShareSecret();
+    await db.update(weddingHouseholds).set({ replyTokenHash: hashShareToken(shown), replyTokenHashBefore: hashShareToken(before), replyTokenSealed: "sealed" }).where(eq(weddingHouseholds.id, "wh-a"));
+    return shown;
+  };
+  const opens = async (...links: string[]) => Promise.all(links.map(async (link) => (await readReplyPageWith(db, link))?.household.name ?? null));
+  const shown = await opened(sent);
+  assert.deepEqual(await opens(sent, shown), ["Quinlan household", "Quinlan household"]);
+  assert.deepEqual(await submitReplyWith(db, open, "1.1.1.1", sent, { answers: [{ guestId: "wg-a1", rsvp: "attending" }] }), { ok: true, changed: true });
+  assert.equal((await guestRow(db, "wg-a1")).rsvp, "attending");
+
+  // "New link copied. The old one no longer works." Neither of them does.
+  const fresh = await runWeddingWrite(db, "mara", P1, (ws, tx) => mintReplyLinkWith(tx, ws, "wh-a"));
+  assert.ok(fresh.ok);
+  assert.deepEqual(await opens(sent, shown, fresh.value), [null, null, "Quinlan household"]);
+
+  const again = await opened(fresh.value);
+  assert.ok((await runWeddingWrite(db, "mara", P1, (ws, tx) => turnOffReplyLinkWith(tx, ws, "wh-a"))).ok);
+  assert.deepEqual(await opens(fresh.value, again), [null, null]);
+  const [off] = await db.select().from(weddingHouseholds).where(eq(weddingHouseholds.id, "wh-a"));
+  assert.ok(off!.replyLinkOffAt, "and the new tools know not to make one by themselves");
+  assert.deepEqual([off!.replyTokenHash, off!.replyTokenHashBefore, off!.replyTokenSealed, off!.replyLinkAt], [null, null, null, null]);
+  // Off is off, whatever else a row says.
+  await db.update(weddingHouseholds).set({ replyTokenHash: hashShareToken(again) }).where(eq(weddingHouseholds.id, "wh-a"));
+  assert.deepEqual(await opens(again), [null]);
+  const back = await runWeddingWrite(db, "mara", P1, (ws, tx) => mintReplyLinkWith(tx, ws, "wh-a"));
+  assert.ok(back.ok);
+  assert.deepEqual(await opens(back.value), ["Quinlan household"], "a new one, made after that, works");
+});
+
 test("a stranger can't make or turn off a link for someone else's household", async () => {
   const { db, a } = await seeded();
   const made = await runWeddingWrite(db, "aoife", P1, (ws, tx) => mintReplyLinkWith(tx, ws, "wh-a"));
@@ -182,6 +216,8 @@ test("a link changes only its household, and another household's ids refuse the 
   assert.equal(house!.replyNote, "See you there.");
   assert.equal(house!.invitation, "sent");
   assert.ok(house!.repliedAt);
+  const [{ revision }] = await db.select({ revision: weddingSettings.revision }).from(weddingSettings).where(eq(weddingSettings.workspaceId, P1)) as [{ revision: number }];
+  assert.equal(revision, 3, "the two links the couple made, and this answer: an open page of the new tools hears of each");
   assert.equal((await guestRow(db, "wg-b1")).rsvp, "awaiting", "the other household is untouched");
 });
 

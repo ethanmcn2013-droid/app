@@ -8,7 +8,8 @@ import type { Cost, Payment, Quote } from "@/lib/wedding/suite-demo";
  * operations, so a change and its Undo save the same way. Amounts travel in
  * whole units as the screen shows them; the server stores integer cents.
  * Ids are made on the device: `wc-` costs, `wp-` payments, `wq-` quotes and
- * `ws-` sources, each followed by a random UUID.
+ * `ws-` sources, each followed by a random UUID. What is left of a price is a
+ * payment the new Money makes by itself, named after its cost: `wc-<uuid>-s0`.
  */
 
 export type MoneySource = Readonly<{
@@ -31,7 +32,7 @@ export type MoneyOp =
   | Readonly<{ kind: "deleteSource"; id: string }>;
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-export const MONEY_ID = { cost: new RegExp(`^wc-${UUID}$`), payment: new RegExp(`^wp-${UUID}$`), quote: new RegExp(`^wq-${UUID}$`), source: new RegExp(`^ws-${UUID}$`) } as const;
+export const MONEY_ID = { cost: new RegExp(`^wc-${UUID}$`), payment: new RegExp(`^(?:wp-${UUID}|wc-${UUID}-s\\d{1,4})$`), quote: new RegExp(`^wq-${UUID}$`), source: new RegExp(`^ws-${UUID}$`) } as const;
 export const MAX_MONEY_OPS = 400;
 export const newMoneyId = (kind: "wc" | "wp" | "wq" | "ws"): string => `${kind}-${crypto.randomUUID()}`;
 

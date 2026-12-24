@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
+import { and, eq } from "drizzle-orm";
 import { freshFileDb } from "../db/memory-test-db";
-import { users, weddingGuests, weddingHouseholds, workspaceMembers, workspaces } from "../db/schema";
+import { users, weddingGuests, weddingHouseholds, weddingSeats, weddingTables, workspaceMembers, workspaces } from "../db/schema";
 import { readSeatingStateWith, readSeatingWith, saveSeatingWith } from "./seating";
 import { readWeddingPartnersWith } from "./settings";
 import { runWeddingWrite } from "./write-guard";
@@ -11,8 +12,9 @@ import { COUPLE_SEATS, brokenRules, type SavedPlan, type SeatRule } from "@/lib/
  * Contract: the seating plan saves and reads back whole, in order, through
  * the guard; only this wedding's guests and the couple can be seated; a save
  * made from an older revision is refused with the latest plan and writes
- * nothing; and a wedding of 150 dinner guests saves, reads and checks its
- * rules quickly.
+ * nothing; what only the new Seating knows, a turned table and a free chair,
+ * survives a save; and a wedding of 150 dinner guests saves, reads and checks
+ * its rules quickly.
  *
  * Run with: node --import tsx --import ./src/test/register-server-only.mjs --test src/server/wedding/seating.contract.test.ts
  */
@@ -152,6 +154,50 @@ test("a save made from an older revision is refused, writes nothing and gets the
   assert.ok(blind.ok && !blind.value.saved);
   assert.equal((await readSeatingStateWith(db, P1)).revision, 2);
   assert.equal((await readSeatingStateWith(db, P2)).revision, 0, "another wedding's revision is untouched");
+});
+
+test("a save leaves turned tables turned and free chairs free, and only whoever is new at a table gets another one", async () => {
+  const { db } = await seeded(9);
+  const table = (n: number) => ({ id: `t${n}`, number: n, name: `Table ${n}`, shape: "long" as const, places: 6, x: n / 4, y: 0.5, oneSide: false });
+  const plan: SavedPlan = { tables: [table(1), table(2)], at: { t1: ["couple-1", "couple-2", "wg-0", "wg-1"], t2: ["wg-2", "wg-3", "wg-4"] }, rules: [] };
+  assert.ok((await save(db, "mara", P1, plan)).ok);
+  // Mara turns the second table on her computer, and leaves chairs free between two families.
+  const turned = JSON.stringify({ rot: 90 });
+  await db.update(weddingTables).set({ more: turned }).where(eq(weddingTables.id, `${P1}~t2`));
+  const sit = (person: string, position: number) => db.update(weddingSeats).set({ position }).where(and(eq(weddingSeats.workspaceId, P1), eq(weddingSeats.personId, person)));
+  await sit("wg-1", 5);
+  await sit("wg-3", 2);
+  await sit("wg-4", 3);
+  const chairs = async () => {
+    const at: Record<string, (string | null)[]> = { t1: Array(6).fill(null), t2: Array(6).fill(null) };
+    for (const seat of await db.select().from(weddingSeats)) at[seat.tableId.split("~")[1]!]![seat.position] = seat.personId;
+    return at;
+  };
+  const before = await chairs();
+  assert.deepEqual(before.t2, ["wg-2", null, "wg-3", "wg-4", null, null]);
+
+  /** What the screen does: it opens the plan, changes the people at one table, and saves all of it. */
+  const change = async (at: (now: SavedPlan["at"]) => Record<string, readonly string[]>) => {
+    const { plan: now, revision } = await readSeatingStateWith(db, P1);
+    const next = { ...now, at: { ...now.at, ...at(now.at) } };
+    const saved = await save(db, "finn", P1, next, revision);
+    assert.ok(saved.ok && saved.value.saved);
+    assert.equal((await db.select().from(weddingTables).where(eq(weddingTables.id, `${P1}~t2`)))[0]!.more, turned);
+    assert.deepEqual((await readSeatingWith(db, P1)).at, next.at, "opened again, everybody sits in the order they had on the screen");
+    return chairs();
+  };
+  // Finn takes one guest off the first table on his phone.
+  assert.deepEqual(await change((at) => ({ t1: at.t1!.filter((p) => p !== "wg-0") })), { t1: ["couple-1", "couple-2", null, null, null, "wg-1"], t2: before.t2 });
+  // Three more sit down at the second one, behind everybody else, and the table is full: they come after the others, as on the screen.
+  assert.deepEqual((await change((at) => ({ t2: [...at.t2!, "wg-0", "wg-5", "wg-6"] }))).t2, ["wg-2", "wg-3", "wg-4", "wg-0", "wg-5", "wg-6"]);
+  assert.deepEqual((await change((at) => ({ t2: at.t2!.filter((p) => !["wg-0", "wg-6"].includes(p)) }))).t2, ["wg-2", "wg-3", "wg-4", null, "wg-5", null]);
+  // Moved to another place at the table, by dragging: the same chairs in the new order.
+  const moved = await change((at) => ({ t2: ["wg-5", ...at.t2!.filter((p) => p !== "wg-5")] }));
+  assert.deepEqual(moved.t2, ["wg-5", "wg-2", "wg-3", null, "wg-4", null]);
+  // Two places fewer: the chair at the end is gone, and everybody finds one in the same order.
+  const { plan: now, revision } = await readSeatingStateWith(db, P1);
+  assert.ok((await save(db, "mara", P1, { ...now, tables: now.tables.map((t) => (t.id === "t2" ? { ...t, places: 4 } : t)) }, revision)).ok);
+  assert.deepEqual((await chairs()).t2, ["wg-5", "wg-2", "wg-3", "wg-4", null, null]);
 });
 
 test("150 dinner guests: save, read and the rule check stay quick", async () => {
