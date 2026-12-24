@@ -96,19 +96,14 @@ export const WEDDING_HUB_ROWS: readonly ShellDestination[] = [
 /**
  * The Wedding hub group's rows. Demo lists the three tools on the sample
  * wedding. Real data lists the same three, with the same names, on the open
- * wedding Project (or the first wedding the reader can open). Seating stays
- * hidden until that wedding has a guest (14 Dec 2026 decision). With no
- * wedding, the group is the one hub row. The rows are pages: the sidebar puts
- * that wedding in front of them, which may not be the open project.
+ * wedding Project (or the first wedding the reader can open). Seating is there
+ * before the first guest: it has a first screen for that, and Guests and Money
+ * lead to it (24 Dec 2026 decision). With no wedding, the group is the one hub
+ * row. The rows are pages: the sidebar puts that wedding in front of them,
+ * which may not be the open project.
  */
-export function weddingHubRows({
-  demo,
-  hasWedding,
-  hasGuests,
-}: Readonly<{ demo: boolean; hasWedding: boolean; hasGuests: boolean }>): readonly ShellDestination[] {
-  if (demo) return WEDDING_DESTINATIONS;
-  if (!hasWedding) return WEDDING_HUB_ROWS;
-  return WEDDING_DESTINATIONS.filter((destination) => destination.id !== "wedding-seating" || hasGuests);
+export function weddingHubRows({ demo, hasWedding }: Readonly<{ demo: boolean; hasWedding: boolean }>): readonly ShellDestination[] {
+  return demo || hasWedding ? WEDDING_DESTINATIONS : WEDDING_HUB_ROWS;
 }
 
 /** The named groups, in order. Every group can be folded from its heading. */
@@ -130,7 +125,7 @@ export const UTILITY_DESTINATIONS: readonly ShellDestination[] = [
 /**
  * Wedding tools: Guests, Money and Seating, all live (19 Dec 2026). They are
  * listed once, in the Wedding hub group (no longer nested under the Project
- * row, which showed them twice); Seating shows once the wedding has a guest.
+ * row, which showed them twice).
  */
 export const WEDDING_DESTINATIONS: readonly ShellDestination[] = [
   { id: "wedding-guests", label: "Guests", page: WEDDING_GUESTS_APP_PATH, icon: "guests", owns: [WEDDING_GUESTS_APP_PATH] },
