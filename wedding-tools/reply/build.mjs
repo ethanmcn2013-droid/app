@@ -2,11 +2,10 @@
 //   node wedding-tools/reply/build.mjs   makes wedding-tools/made/reply.js. `pnpm wedding-tools` calls it, so `pnpm dev` and `pnpm build` do
 // It holds the same functions twice: for the server, which makes the first screen with them, and as one small script for the phone, which takes over from there. Only what this page uses goes along:
 // of all the changes to a plan just the one that a guest can make (CHANGE.send), of the names just how one is read. Something that isn't where it should be stops the build.
-import fs from "node:fs"; import path from "node:path"; import { createHash } from "node:crypto"; import { createRequire } from "node:module"; import { fileURLToPath } from "node:url";
+import fs from "node:fs"; import path from "node:path"; import { createHash } from "node:crypto"; import { createRequire } from "node:module"; import { fileURLToPath } from "node:url"; import { forApp } from "../for-app.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), at = (...p) => path.join(here, "..", ...p), need = createRequire(import.meta.url), ts = need("typescript"), esbuild = createRequire(need.resolve("tsx"))("esbuild");
-/* what the app has different in the demo's parts (for-app.mjs), the same for the screens, the server and this page */
-const { forApp } = fs.existsSync(at("for-app.mjs")) ? need("../for-app.mjs") : { forApp: (_, text) => text };
+/* with what the app has different in the demo's parts (for-app.mjs), the same for the screens, the server and this page */
 const read = (f) => forApp(f, fs.readFileSync(at(f), "utf8").replace(/\r\n/g, "\n"));
 
 /* ---------- taking apart ---------- */

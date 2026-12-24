@@ -1,0 +1,250 @@
+import assert from "node:assert/strict";
+import { before, test } from "node:test";
+import type { Wedding } from "@/lib/wedding/tools/wedding";
+import { coupleOf } from "@/lib/wedding/couple";
+import { alike, asTyped, diff, apply, mended, settle, wrong } from "./rules";
+import { NO_ROWS, toRows, toWedding, type CostRow, type GuestRow, type HouseholdRow, type PaymentRow, type RowContext, type SettingsRow, type SourceRow, type TableRow, type WeddingRows } from "./rows";
+
+/**
+ * A wedding goes into its rows and comes out as it was: the demo's seven, and
+ * every state random presses take them to. Rows an old page wrote open as a
+ * wedding the tools can work with, and what they can't show is never taken
+ * away.
+ *
+ * Run with: node --import tsx --import ./src/test/register-server-only.mjs --test src/server/wedding/tools/rows.test.ts
+ */
+
+Object.assign(globalThis, { NO_NET: true });
+let kit: typeof import("./walk.testkit");
+before(async () => { kit = await import("./walk.testkit"); });
+
+const TODAY = "2026-12-24";
+const NOON = Date.parse(`${TODAY}T12:00:00Z`) / 1000;
+const WS = "p-0000000000000000000042";
+const context = (more: Partial<RowContext> = {}): RowContext => ({
+  workspaceId: WS, today: TODAY, dayOf: (s) => new Date(s * 1000).toISOString().slice(0, 10), day: "2027-08-14", couple: coupleOf("Mara & Finn", null), cur: "EUR",
+  accounts: [{ id: "mara", name: "Mara Byrne" }, { id: "finn", name: "Finn Doyle" }], ...more,
+});
+const wrote = { at: NOON, by: "mara" };
+/** As they come out of a database: other objects, the same words. */
+const stored = (rows: WeddingRows): WeddingRows => JSON.parse(JSON.stringify(rows)) as WeddingRows;
+const differs = (a: object, b: object): string => JSON.stringify(diff(a, b)).slice(0, 600);
+
+test("the seven weddings, and every state random presses take them to, come back as they were", async () => {
+  let rows = NO_ROWS;
+  let kept = 0;
+  let written = 0;
+  let c = context();
+  let at = NOON;
+  const n = await kit.walk(21, 60, 500, (W, where, first) => {
+    if (first) rows = NO_ROWS;
+    // Seating can still rename one of the couple here. In the app their names come from the wedding's name.
+    if (first || W.day.couple.join() !== c.couple.names?.join()) c = kit.contextOf(W);
+    const next = toRows(W, rows, c, { at: (at += 7), by: "mara" });
+    const back = toWedding(stored(next), { ...c });
+    assert.ok(alike(kit.bare(back), kit.bare(W)), `${where}\n${differs(kit.bare(W), kit.bare(back))}`);
+    for (const k of Object.keys(next) as (keyof WeddingRows)[]) {
+      const was = rows[k];
+      const is = next[k];
+      if (!Array.isArray(is) || !Array.isArray(was)) continue;
+      const had = new Set<unknown>(was);
+      for (const r of is as { more?: string | null }[]) if (!had.has(r)) { if (!first) written++; if (r.more?.includes("\"whole\"")) kept++; }
+    }
+    // Nothing is written again that says the same already.
+    const again = toRows(back, next, c, { at: at + 1, by: "finn" });
+    for (const k of Object.keys(next) as (keyof WeddingRows)[]) {
+      const a = again[k];
+      if (Array.isArray(a)) assert.ok(a.length === (next[k] as unknown[]).length && a.every((r) => (next[k] as unknown[]).includes(r)), `${where}: ${k} is written again`);
+      else assert.ok(a === next[k], `${where}: settings are written again`);
+    }
+    rows = next;
+  });
+  assert.ok(n > 600, `${n} presses`);
+  assert.equal(kept, 0, "a thing had to be kept whole, because no field says it");
+  assert.ok(written / n < 4, `${(written / n).toFixed(1)} rows for each press`);
+});
+
+/* ---------- rows from the old pages ---------- */
+
+const house = (id: string, more: Partial<HouseholdRow> = {}): HouseholdRow => ({
+  id, workspaceId: WS, name: "The Tolans", email: null, phone: null, address: null, groupLabel: null, invitedTo: "day", invitation: "not_sent", notes: null, createdBy: "mara", createdAt: NOON - 9e6, updatedAt: NOON - 9e6,
+  lookingAfter: null, lastReminder: null, replyVia: null, replyTokenHash: null, replyLinkAt: null, replyNote: null, repliedAt: null, more: null, replyTokenSealed: null, replyTokenHashBefore: null, replyLinkOffAt: null, ...more,
+});
+const guest = (id: string, householdId: string, more: Partial<GuestRow> = {}): GuestRow => ({
+  id, workspaceId: WS, householdId, firstName: "Ríona", lastName: "Tolan", rsvp: "awaiting", meal: "not_provided", dietary: null, isChild: false, plusOneOf: null, sortOrder: 0, createdAt: NOON - 9e6, updatedAt: NOON - 9e6, more: null, ...more,
+});
+const cost = (id: string, more: Partial<CostRow> = {}): CostRow => ({
+  id, workspaceId: WS, name: "Band", category: "Photos and music", state: "booked", amountCents: 200000, supplier: null, phone: null, email: null, lookingAfter: null, hours: null, note: null, perAdultCents: null, perChildCents: null, sortOrder: 0, createdAt: NOON, updatedAt: NOON, more: null, ...more,
+});
+const bill = (id: string, costId: string, more: Partial<PaymentRow> = {}): PaymentRow => ({
+  id, workspaceId: WS, costId, label: "Deposit", amountCents: 50000, due: null, paid: null, recordedBy: null, sortOrder: 0, createdAt: NOON, updatedAt: NOON, more: null, ...more,
+});
+const source = (id: string, more: Partial<SourceRow> = {}): SourceRow => ({
+  id, workspaceId: WS, name: "Mara’s parents", promisedCents: 500000, arrivedCents: 200000, arrives: "2027-03-01", covers: null, coversCostId: null, sortOrder: 0, createdAt: NOON, updatedAt: NOON, more: null, ...more,
+});
+const table = (id: string, number: number, more: Partial<TableRow> = {}): TableRow => ({
+  id: `${WS}~${id}`, workspaceId: WS, number, name: `Table ${number}`, shape: "round", places: 8, x: 0.5, y: 0.5, oneSide: false, createdAt: NOON, updatedAt: NOON, more: null, ...more,
+});
+const settings = (more: Partial<SettingsRow> = {}): SettingsRow => ({
+  workspaceId: WS, currency: "EUR", mealsOn: false, dinnerPlaces: null, replyBy: null, venue: null, place: null, ceremonyTime: null, eveningTime: null, budgetCents: null, updatedAt: NOON, seatingRevision: 0, seatingBy: null, more: null, revision: 0, recentSaves: null, ...more,
+});
+/** Opens them, and sees that the wedding is whole, that writing it changes nothing it says, and that it comes back the same. */
+function opened(rows: Partial<WeddingRows>, c = context()): { W: Wedding; rows: WeddingRows; next: WeddingRows } {
+  const all = { ...NO_ROWS, ...rows };
+  const W = toWedding(all, c);
+  assert.deepEqual(wrong(W), []);
+  assert.ok(settle(W) === W && mended(W) === W, "it is whole, and has nothing left to follow");
+  const next = toRows(W, all, c, wrote);
+  const back = toWedding(stored(next), { ...c });
+  assert.ok(alike(back, W), differs(W, back));
+  return { W, rows: all, next };
+}
+
+test("a project with nothing in it, not even a date, a name or a venue", () => {
+  const { W, next } = opened({}, context({ day: null, couple: coupleOf(null, "Mara Byrne"), accounts: [{ id: "mara", name: "Mara Byrne" }] }));
+  assert.deepEqual(W.day, { couple: ["", ""], called: null, host: "Mara", day: null, place: "", where: "", at: "", eveningAt: "", replyBy: null, finalBy: null, seats: null, meals: false, today: TODAY, cur: "EUR" });
+  assert.deepEqual([W.people.households, W.people.asking, W.money.usual, W.money.costs, W.money.people, W.room.tables.length], [[], false, true, [], [], 9]);
+  assert.equal(next.tables.length, 0, "the tables every wedding starts with are not written until somebody changes them");
+  assert.equal(next.sources.length, 0);
+});
+
+test("one that has no two names is called what they call it, and one long past or far away opens too", () => {
+  for (const day of ["1999-01-01", "9999-12-31", TODAY]) assert.equal(opened({ households: [house("wh-1")], guests: [guest("wg-1", "wh-1")] }, context({ day })).W.day.day, day);
+  const { W } = opened({}, context({ couple: coupleOf("The Murphy wedding", "Mara Byrne") }));
+  assert.deepEqual([W.day.couple, W.day.called, W.day.host], [["", ""], "The Murphy wedding", null]);
+});
+
+test("who was asked, and what they said, on the old guest list", () => {
+  const { W, next } = opened({
+    households: [
+      house("wh-1", { invitation: "sent", replyLinkAt: Date.parse("2026-11-02T09:00:00Z") / 1000, lastReminder: "2026-12-01", replyVia: "link", repliedAt: Date.parse("2026-12-05T20:00:00Z") / 1000, replyNote: "So looking\nforward to it ", lookingAfter: "finn", notes: "  Two  spaces " }),
+      house("wh-2", { name: "Nobody here" }),
+      house("wh-3", { invitation: "not_sent", lookingAfter: "a-helper", replyVia: "mara", repliedAt: Date.parse("2026-12-06T20:00:00Z") / 1000, createdAt: NOON - 8e6 }),
+    ],
+    guests: [
+      guest("wg-1", "wh-1", { rsvp: "attending", meal: "vegan" }), guest("wg-2", "wh-1", { firstName: null, lastName: null, plusOneOf: "wg-1", rsvp: "attending", dietary: "Halal, and no nuts", sortOrder: 1 }),
+      guest("wg-3", "wh-1", { firstName: "Tadhg", isChild: true, rsvp: "attending", meal: "child", sortOrder: 2 }), guest("wg-4", "wh-3", { firstName: " Órla  ", rsvp: "not_attending", updatedAt: NOON }), guest("wg-9", "wh-gone"),
+    ],
+  });
+  const [a, b] = W.people.households;
+  assert.equal(W.people.households.length, 2);
+  assert.deepEqual([a!.sent, a!.undated, a!.again, a!.sentFor, a!.care, a!.note, a!.ours, a!.answers], ["2026-11-02", true, ["2026-12-01"], "day", 1, "So looking forward to it", "Two spaces", 1]);
+  assert.deepEqual(a!.came, [{ on: "2026-12-05", said: ["wg-1", "wg-2", "wg-3"], food: ["wg-1", "wg-2"], needs: [], named: [], note: true }]);
+  assert.deepEqual(a!.people.map((p) => [p.reply, p.how, p.on, p.diet, p.allergy, p.ate]), [["yes", "link", "2026-12-05", "vegan", null, true], ["yes", "link", "2026-12-05", "halal", "and no nuts", true], ["yes", "link", "2026-12-05", null, null, false]]);
+  assert.deepEqual([b!.sent, b!.care, b!.people[0]!.first, b!.people[0]!.reply, b!.people[0]!.how, b!.people[0]!.on], [null, null, "Órla", "no", "told", "2026-12-06"]);
+  assert.equal(W.people.asking, true, "whoever has sent one is asking");
+  // What nobody changed stays as it was typed, and what the tools can't show stays where it is.
+  assert.deepEqual([next.households.find((h) => h.id === "wh-1")!.notes, next.households.find((h) => h.id === "wh-3")!.lookingAfter], ["  Two  spaces ", "a-helper"]);
+  assert.ok(next.households.some((h) => h.id === "wh-2") && next.guests.some((g) => g.id === "wg-9"));
+});
+
+test("payments and prices that never agreed on the old money page", () => {
+  const { W, next } = opened({
+    settings: settings({ budgetCents: 2000000 }),
+    costs: [
+      cost("wc-even"), cost("wc-less", { sortOrder: 1 }), cost("wc-more", { sortOrder: 2, amountCents: 60000 }), cost("wc-guess", { sortOrder: 3, state: "estimate", amountCents: 0 }), cost("wc-each", { sortOrder: 4, state: "estimate", amountCents: 0, perAdultCents: 9500, perChildCents: 4000 }),
+      cost("wc-aside", { sortOrder: 5, state: "set_aside", amountCents: 100000 }), cost("wc-paid", { sortOrder: 6, state: "estimate", hours: "14:00 to 22:00", note: "Two of them" }), cost("wc-open", { sortOrder: 7, amountCents: 90000 }), cost("wc-head", { sortOrder: 8, amountCents: 10000, perAdultCents: 5000, perChildCents: 0 }),
+    ],
+    payments: [
+      bill("wp-1", "wc-even", { paid: "2026-11-01" }), bill("wp-2", "wc-even", { amountCents: 150000, label: "Balance", due: "2027-07-01", sortOrder: 1 }), bill("wp-3", "wc-less", { due: "2027-02-01" }),
+      bill("wp-4", "wc-more", { paid: "2026-11-01" }), bill("wp-5", "wc-more", { amountCents: 40000, due: "2027-02-01", sortOrder: 1 }), bill("wp-6", "wc-paid", { amountCents: 20000, paid: "2026-12-01" }),
+      bill("wp-7", "wc-open", { amountCents: 30000, paid: "2026-12-01" }), bill("wp-8", "wc-open", { amountCents: 0, label: "Balance", due: "2027-08-01", sortOrder: 1 }), bill("wp-9", "wc-head", { amountCents: 70000, due: "2027-01-01" }),
+    ],
+    sources: [source("ws-1")],
+  });
+  const by = Object.fromEntries(W.money.costs.map((k) => [k.id, k]));
+  const says = (id: string) => by[id]!.pays.map((p) => [p.id, p.label, p.rest ? "the rest" : p.amount, p.due, p.paid]);
+  assert.deepEqual([by["wc-even"]!.state, by["wc-even"]!.amount, says("wc-even")], ["agreed", 200000, [["wp-1", "Deposit", 50000, null, "2026-11-01"], ["wp-2", "Balance", "the rest", "2027-07-01", null]]]);
+  assert.deepEqual(says("wc-less"), [["wp-3", "Deposit", 50000, "2027-02-01", null], ["wc-less-s0", "Last payment", "the rest", null, null]]);
+  assert.deepEqual([by["wc-more"]!.amount, says("wc-more")], [90000, [["wp-4", "Deposit", 50000, null, "2026-11-01"], ["wp-5", "Deposit", "the rest", "2027-02-01", null]]]);
+  assert.deepEqual([by["wc-guess"]!.state, by["wc-guess"]!.amount, by["wc-each"]!.head, by["wc-aside"]!.state, by["wc-aside"]!.amount], ["guess", null, { adult: 9500, child: 4000 }, "guess", 100000]);
+  assert.deepEqual([by["wc-paid"]!.state, by["wc-paid"]!.about, by["wc-paid"]!.note], ["agreed", true, "14:00 to 22:00. Two of them"]);
+  assert.deepEqual(says("wc-open"), [["wp-7", "Deposit", 30000, null, "2026-12-01"], ["wp-8", "Balance", "the rest", "2027-08-01", null]]);
+  assert.deepEqual([by["wc-head"]!.amount, by["wc-head"]!.head, by["wc-head"]!.headWas], [70000, null, { adult: 5000, child: 0 }]);
+  assert.deepEqual(W.money.people.map((p) => [p.name, p.promised, p.gifts.filter((g) => !g.on).map((g) => [g.amount, g.due])]), [["Our savings", null, []], ["Mara’s parents", 500000, [[300000, "2027-03-01"]]]]);
+  assert.equal(W.money.typed, undefined, "the bills are as they stand, and not something the count made of them");
+  assert.equal(next.sources.length, 1, "their own savings are written when somebody changes them");
+});
+
+test("a plan from the old seating page: all three ways to say who the couple are, and chairs that are taken twice", () => {
+  const people = { households: [house("wh-1")], guests: [guest("wg-1", "wh-1"), guest("wg-2", "wh-1", { firstName: "Cian", sortOrder: 1 }), guest("wg-3", "wh-1", { firstName: "Nuala", rsvp: "not_attending", sortOrder: 2 })] };
+  const sits = (personId: string, position: number, t = "t1") => ({ workspaceId: WS, personId, tableId: `${WS}~${t}`, position });
+  const seats = (W: Wedding, i = 0) => W.room.tables[i]!.seats;
+  const now = opened({ ...people, tables: [table("t1", 1, { places: 4 }), table("t2", 2, { shape: "long", oneSide: true, x: 0.25, y: 0.75 })], seats: [sits("couple-2", 0), sits("couple-1", 1), sits("wg-1", 1), sits("wg-nobody", 2)] });
+  assert.deepEqual([seats(now.W), now.W.room.tables[1]!.x, now.W.room.tables[1]!.y, now.W.room.tables[1]!.sides, now.W.room.w, now.W.room.dance.on], [["couple:1", "couple:0", "wg-1", null], 395, 570, 1, 1580, false]);
+  const old = opened({ ...people, tables: [table("t1", 1, { places: 2 })], seats: [sits("couple:finn", 0), sits("wg-2", 1)] });
+  assert.deepEqual(seats(old.W), ["couple:1", "couple:0", "wg-2"], "the other one gets the chair beside, and a full table grows");
+  const left = opened({ ...people, tables: [table("t1", 1)], seats: [sits("couple:somebody-who-left", 3), sits("wg-3", 5)] });
+  assert.deepEqual([seats(left.W).slice(2, 6), left.W.room.freed], [[null, "couple:0", "couple:1", null], [{ id: "wg-3", at: "t1", i: 5 }]], "whoever isn’t coming gets up");
+  // The first place is Finn's when he is the owner, whatever the wedding's name says first.
+  const turned = opened({ ...people, tables: [table("t1", 1)], seats: [sits("couple-1", 0), sits("couple-2", 1)] }, context({ accounts: [{ id: "finn", name: "Finn Doyle" }, { id: "mara", name: "Mara Byrne" }] }));
+  assert.deepEqual(seats(turned.W).slice(0, 2), ["couple:1", "couple:0"]);
+  assert.deepEqual(turned.next.seats.map((s) => [s.personId, s.position]), [["couple-1", 0], ["couple-2", 1]]);
+});
+
+test("a rule the tools have no place for stays, and one they show can be taken away", () => {
+  const rows = {
+    households: [house("wh-1")], guests: [guest("wg-1", "wh-1"), guest("wg-2", "wh-1", { firstName: "Cian", sortOrder: 1 }), guest("wg-3", "wh-1", { firstName: "Nuala", sortOrder: 2 })],
+    rules: [["wr-1", "together", "wg-1", "wg-2"], ["wr-2", "apart", "wg-3", "wg-1"], ["wr-3", "apart", "couple-1", "wg-2"]].map(([id, kind, guestA, guestB]) => ({ id: id!, workspaceId: WS, kind: kind!, guestA: guestA!, guestB: guestB!, createdAt: NOON })),
+  };
+  const { W, rows: all } = opened(rows);
+  assert.deepEqual(W.people.apart, [["wg-3", "wg-1"]]);
+  const next = toRows({ ...W, people: { ...W.people, apart: [["wg-2", "wg-3"]] } }, all, context(), { ...wrote, id: () => "new" });
+  assert.deepEqual(next.rules.map((r) => [r.id, r.kind]), [["wr-new", "apart"], ["wr-1", "together"], ["wr-3", "apart"]]);
+});
+
+test("an old page writes on rows the tools have written: what it says counts, and the rest stays", async () => {
+  await kit.walk(1, 0, 1, (W) => {
+    const c = kit.contextOf(W);
+    const rows = stored(toRows(W, NO_ROWS, c, { at: NOON - 9e6, by: "mara" }));
+    const with1 = <K extends "guests" | "households" | "costs" | "payments">(k: K, id: string, patch: object): WeddingRows => ({ ...rows, [k]: (rows[k] as readonly { id: string }[]).map((r) => (r.id === id ? { ...r, ...patch } : r)) });
+    const open = (r: WeddingRows) => { const X = toWedding(r, { ...c }); assert.deepEqual(wrong(X), []); return X; };
+    const p = (X: Wedding, id: string) => X.people.households.flatMap((h) => h.people).find((q) => q.id === id)!;
+    // somebody said yes and says no now
+    const no = open(with1("guests", "p1", { rsvp: "not_attending", updatedAt: Date.parse("2026-07-15T09:00:00Z") / 1000 }));
+    assert.deepEqual([p(no, "p1").reply, p(no, "p1").how, p(no, "p1").on, p(no, "p1").before, p(no, "p1").pair], ["no", "told", "2026-07-15", { reply: "yes", on: "2026-06-11" }, "p2"]);
+    // the food, as the old page says it
+    assert.deepEqual([p(open(with1("guests", "p1", { meal: "vegan", dietary: "nuts" })), "p1").diet, p(open(with1("guests", "p1", { dietary: "Halal" })), "p1").diet], ["vegan", "halal"]);
+    // the price of something that was paid in part, and a payment of its own
+    const k = (X: Wedding, id: string) => X.money.costs.find((q) => q.id === id)!;
+    const dearer = open(with1("costs", "venue", { amountCents: 500000 }));
+    assert.deepEqual([k(dearer, "venue").amount, k(dearer, "venue").pays.at(-1)!.rest], [500000, true]);
+    const paid = open(with1("payments", "venue-p1", { paid: "2026-07-10", amountCents: 300000 }));
+    assert.deepEqual([k(paid, "venue").pays.map((q) => [q.amount, q.paid, q.rest]), k(paid, "venue").pays[1]!.parts], [[[150000, "2026-03-12", false], [300000, "2026-07-10", false]], [{ from: "us", amount: 300000 }]]);
+    const more = open(with1("payments", "venue-p1", { amountCents: 400000 }));
+    assert.deepEqual([k(more, "venue").amount, k(more, "venue").pays.length], [550000, 2]);
+    // invited for the evening after all, and reminded again
+    const h = (X: Wedding, id: string) => X.people.households.find((q) => q.id === id)!;
+    const late = open(with1("households", "h1", { invitedTo: "evening", lastReminder: "2026-07-14" }));
+    assert.deepEqual([h(late, "h1").invited, h(late, "h1").sentFor, h(late, "h1").again], ["evening", "day", ["2026-07-14"]]);
+    // rows whose `more` says nothing anybody can read
+    const broken: WeddingRows = { ...rows, guests: rows.guests.map((r) => ({ ...r, more: "[1" })), settings: { ...rows.settings!, more: "7" }, costs: rows.costs.map((r) => ({ ...r, more: "{\"off\":3,\"whole\":[]}" })) };
+    assert.equal(open(broken).people.households.length, W.people.households.length);
+  });
+});
+
+test("a day ahead is today, and one much further ahead was a clock that was wrong", () => {
+  const rows = { households: [house("wh-1", { invitation: "sent", more: JSON.stringify({ sent: "2026-12-20", for: "day" }) })], guests: [guest("wg-1", "wh-1", { rsvp: "attending", more: JSON.stringify({ yes: { how: "told", on: "2026-12-25" } }) })] };
+  assert.deepEqual([opened(rows).W.day.today, opened(rows).W.people.households[0]!.people[0]!.on], ["2026-12-25", "2026-12-25"]);
+  const wild = { ...rows, guests: [guest("wg-1", "wh-1", { rsvp: "attending", more: JSON.stringify({ yes: { how: "told", on: "2031-01-01" } }) })] };
+  const W = toWedding({ ...NO_ROWS, ...wild }, context());
+  assert.deepEqual([W.day.today, W.people.households[0]!.people[0]!.on, wrong(W)], ["2026-12-25", "2026-12-25", []]);
+});
+
+test("steps: from one wedding to the next, also without what the count made of the bills", async () => {
+  let was: Wedding | null = null;
+  const n = await kit.walk(14, 60, 900, (W, where, first) => {
+    if (was && !first) {
+      const steps = JSON.parse(JSON.stringify(diff(was, W))) as ReturnType<typeof diff>;
+      const { rev: _, ...got } = apply(was, steps) as Wedding;
+      const { rev: _r, ...is } = W;
+      assert.ok(alike(got, is), where);
+      const typed = settle(apply(asTyped(was), JSON.parse(JSON.stringify(diff(asTyped(was), asTyped(W)))) as ReturnType<typeof diff>));
+      const { rev: _s, ...same } = typed;
+      assert.ok(alike(same, is), `${where}, as typed\n${differs(is, same)}`);
+      assert.ok(mended(W) === W, `${where}: mending changes a wedding that is right`);
+    }
+    was = W;
+  });
+  assert.ok(n > 400, `${n} presses`);
+});
