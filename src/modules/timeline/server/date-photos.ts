@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
-import { and, asc, eq, inArray, isNotNull, isNull, lt, lte, not, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, isNotNull, isNull, lt, lte, not, sql } from "drizzle-orm";
 import { isDemoMode } from "@/lib/access-mode";
 import {
   MAX_PHOTOS_PER_DATE,
@@ -288,8 +288,8 @@ async function finishRemoval(workspaceSlug: string, photoId: string): Promise<bo
   }
 }
 
-/** Whether one more photo fits on this timeline. One still uploading counts. A date's own three are `photosPerDate`. */
-export async function hasRoomForPhoto(workspaceSlug: string): Promise<boolean> {
+/** Whether one more photo fits on this timeline. One still uploading counts; the one it replaces does not. A date's own three are `photosPerDate`. */
+export async function hasRoomForPhoto(workspaceSlug: string, replaces: string | null = null): Promise<boolean> {
   const [kept] = await db
     .select({
       photos: sql<number>`count(*)`,
@@ -300,6 +300,7 @@ export async function hasRoomForPhoto(workspaceSlug: string): Promise<boolean> {
       and(
         eq(timelineDatePhotos.workspaceSlug, workspaceSlug),
         inArray(timelineDatePhotos.state, ["pending", "ready"]),
+        replaces === null ? undefined : ne(timelineDatePhotos.id, replaces),
       ),
     );
   return Number(kept?.photos ?? 0) < MAX_PHOTOS && Number(kept?.bytes ?? 0) < MAX_STORED_PHOTO_BYTES;
@@ -324,19 +325,25 @@ export async function dateIsOnLivePage(workspaceSlug: string, nodeId: string): P
 
 export type StoreDatePhotoResult =
   | Readonly<{ status: "saved"; photo: OwnerDatePhoto }>
-  | Readonly<{ status: "unavailable" | "failed" | "full" }>;
+  | Readonly<{ status: "unavailable" | "failed" | "full" | "gone" }>;
 
 /** The date filled while the files were uploading. */
 class DateFull extends Error {}
+/** The photo to replace is no longer on this date. */
+class PhotoGone extends Error {}
 
 /**
  * Add a photo to the end of a date's set. The others stay exactly as they
- * are: a photo is never replaced, and a date that is full says so. Before
- * 0004 a date is full with one.
+ * are, and a date that is full says so. Before 0004 a date is full with one.
+ *
+ * `replaces` names a photo on this date whose place the new one takes. Both
+ * change in one step, after the new files are stored, so a failure at any
+ * point leaves the old photo exactly where it was.
  */
 export async function storeDatePhoto(
   date: Readonly<{ workspaceSlug: string; projectSlug: string; nodeId: string }>,
   image: PhotoImage,
+  replaces: string | null = null,
 ): Promise<StoreDatePhotoResult> {
   if (!(await datePhotosAvailable())) return { status: "unavailable" };
   const id = randomUUID();
@@ -361,7 +368,7 @@ export async function storeDatePhoto(
         // Inside the writer's lock, so two at once cannot both take the last place.
         const ready = sets
           ? await tx
-              .select({ slot: timelineDatePhotos.slot, sortOrder: timelineDatePhotos.sortOrder })
+              .select({ id: timelineDatePhotos.id, slot: timelineDatePhotos.slot, sortOrder: timelineDatePhotos.sortOrder })
               .from(timelineDatePhotos)
               .where(
                 and(
@@ -370,11 +377,20 @@ export async function storeDatePhoto(
                   eq(timelineDatePhotos.state, "ready"),
                 ),
               )
-          : (await readyOnDate(tx, date, false)).map(() => ({ slot: 0, sortOrder: 0 }));
+          : (await readyOnDate(tx, date, false)).map((row) => ({ id: row.id, slot: 0, sortOrder: 0 }));
+        const old = replaces === null ? null : ready.find((row) => row.id === replaces);
+        if (old === undefined) throw new PhotoGone();
         const perDate = sets ? MAX_PHOTOS_PER_DATE : 1;
         const taken = new Set(ready.map((row) => row.slot));
-        const slot = Array.from({ length: perDate }, (_, index) => index).find((index) => !taken.has(index));
-        if (ready.length >= perDate || slot === undefined) throw new DateFull();
+        const slot = old?.slot ?? Array.from({ length: perDate }, (_, index) => index).find((index) => !taken.has(index));
+        if (slot === undefined || (!old && ready.length >= perDate)) throw new DateFull();
+        // First, because the database allows one ready photo in a place.
+        if (old) {
+          await tx
+            .update(timelineDatePhotos)
+            .set({ state: "removing", updatedAt: new Date() })
+            .where(and(eq(timelineDatePhotos.id, old.id), eq(timelineDatePhotos.workspaceSlug, date.workspaceSlug)));
+        }
         const shown = {
           state: "ready" as const,
           width: image.width,
@@ -387,7 +403,7 @@ export async function storeDatePhoto(
         const last = Math.max(-1, ...ready.map((row) => row.sortOrder));
         const saved = await tx
           .update(timelineDatePhotos)
-          .set(sets ? { ...shown, slot, sortOrder: last + 1 } : shown)
+          .set(sets ? { ...shown, slot, sortOrder: old ? old.sortOrder : last + 1 } : shown)
           .where(and(mine, eq(timelineDatePhotos.state, "pending")))
           .returning({ id: timelineDatePhotos.id });
         // Account erasure or cleanup took the row while the files were uploading.
@@ -395,7 +411,6 @@ export async function storeDatePhoto(
       },
       { behavior: "immediate" },
     );
-    return { status: "saved", photo: ownerPhoto({ id, width: image.width, height: image.height }) };
   } catch (error) {
     // The row may already be gone, so delete by key rather than through it.
     // If this fails too, a surviving row is picked up by the cleanup job.
@@ -405,8 +420,11 @@ export async function storeDatePhoto(
       await deletePhotoFiles(id);
       await db.delete(timelineDatePhotos).where(mine);
     } catch {}
-    return { status: error instanceof DateFull ? "full" : "failed" };
+    return { status: error instanceof DateFull ? "full" : error instanceof PhotoGone ? "gone" : "failed" };
   }
+  // The new photo is in its place. If the old files will not go yet, the daily job keeps trying.
+  if (replaces !== null) await finishRemoval(date.workspaceSlug, replaces);
+  return { status: "saved", photo: ownerPhoto({ id, width: image.width, height: image.height }) };
 }
 
 export type OrderDatePhotosResult =

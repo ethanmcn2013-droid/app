@@ -5,6 +5,8 @@ import {
   MAX_PHOTOS_PER_DATE,
   PHOTO_BUSY,
   PHOTO_DATE_FULL,
+  PHOTO_DATE_HAS_ONE,
+  PHOTO_GONE,
   PHOTO_NOT_MOVED,
   PHOTO_NO_ROOM,
   PHOTO_NOT_PROVED,
@@ -32,6 +34,7 @@ import {
   storeDatePhoto,
 } from "./date-photos";
 import { getEffectiveNodesForWorkspace, getWorkspace } from "./db/timeline-queries";
+import { isPhotoId } from "./photo-files";
 import { photoGate } from "./photo-gate";
 import { preparePhoto } from "./photo-image";
 import { photoFileResponse } from "./photo-response";
@@ -98,8 +101,8 @@ function failure(error: unknown, code: string, message: string): Response {
 
 /**
  * POST a form with `workspaceSlug`, `projectSlug`, `nodeId` and `photo`.
- * The photo goes on the end of the date's set. A full date is refused, and
- * nothing it had is ever replaced.
+ * The photo goes on the end of the date's set, and a full date is refused.
+ * With `replaces`, the id of a photo on that date, it takes that one's place.
  */
 export async function handleOwnerPhotoUpload(request: Request): Promise<Response> {
   if (isDemoMode()) return demo();
@@ -134,6 +137,8 @@ export async function handleOwnerPhotoUpload(request: Request): Promise<Response
       typeof workspaceSlug !== "string" || typeof projectSlug !== "string" ||
       typeof nodeId !== "string" || !(photo instanceof Blob)
     ) return refuse("request_invalid", PHOTO_NOT_SAVED, 400);
+    const replaces = form.get("replaces");
+    if (replaces !== null && (typeof replaces !== "string" || !isPhotoId(replaces))) return refuse("request_invalid", PHOTO_NOT_SAVED, 400);
 
     const workspace = await ownedWorkspace(userId, workspaceSlug);
     const date = workspace && (await getEffectiveNodesForWorkspace(workspace.slug)).find(
@@ -155,11 +160,11 @@ export async function handleOwnerPhotoUpload(request: Request): Promise<Response
         return refuse("not_proved", PHOTO_NOT_PROVED, 403);
       }
     }
-    if (!(await hasRoomForPhoto(workspace.slug))) return refuse("no_room", PHOTO_NO_ROOM, 409);
+    if (!(await hasRoomForPhoto(workspace.slug, replaces))) return refuse("no_room", PHOTO_NO_ROOM, 409);
     // Before the photo is decoded. Saving asks again, inside its lock.
-    if ((await readyPhotoCount(workspace.slug, nodeId)) >= (await photosPerDate())) {
-      return refuse("date_full", PHOTO_DATE_FULL, 409);
-    }
+    const perDate = await photosPerDate();
+    const full = perDate === 1 ? PHOTO_DATE_HAS_ONE : PHOTO_DATE_FULL;
+    if (replaces === null && (await readyPhotoCount(workspace.slug, nodeId)) >= perDate) return refuse("date_full", full, 409);
 
     const prepared = await photoGate.decode(async () => preparePhoto(new Uint8Array(await photo.arrayBuffer())));
     if (!prepared.ok) {
@@ -167,8 +172,9 @@ export async function handleOwnerPhotoUpload(request: Request): Promise<Response
         ? refuse("too_large", PHOTO_TOO_LARGE, 413)
         : refuse("wrong_type", PHOTO_WRONG_TYPE, 415);
     }
-    const stored = await storeDatePhoto({ workspaceSlug: workspace.slug, projectSlug, nodeId }, prepared.image);
-    if (stored.status === "full") return refuse("date_full", PHOTO_DATE_FULL, 409);
+    const stored = await storeDatePhoto({ workspaceSlug: workspace.slug, projectSlug, nodeId }, prepared.image, replaces);
+    if (stored.status === "full") return refuse("date_full", full, 409);
+    if (stored.status === "gone") return refuse("photo_gone", PHOTO_GONE, 409);
     return stored.status === "saved"
       ? reply({ ok: true, photo: stored.photo })
       : refuse("not_saved", PHOTO_NOT_SAVED, 503);
