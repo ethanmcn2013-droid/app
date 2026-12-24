@@ -2012,9 +2012,19 @@ export const weddingHouseholds = sqliteTable("wedding_households", {
   /** 0049: the note a guest left with their reply. */
   replyNote: text("reply_note"),
   repliedAt: integer("replied_at"),
+  /** 0053: JSON, only what no column says, read and written by `src/server/wedding/tools`. */
+  more: text("more"),
+  /** 0053: the live link's secret, sealed (`crypto/secret-box.ts`), so the couple can copy it again. */
+  replyTokenSealed: text("reply_token_sealed"),
+  /** 0053: sha256 of a link sent before the live one was made. It goes on working. */
+  replyTokenHashBefore: text("reply_token_hash_before"),
+  /** 0053: when the couple turned the link off, so that none is made for them again. */
+  replyLinkOffAt: integer("reply_link_off_at"),
 }, table => [
   index("idx_wedding_households_workspace").on(table.workspaceId),
   uniqueIndex("idx_wedding_households_reply_token").on(table.replyTokenHash),
+  uniqueIndex("idx_wedding_households_reply_token_before").on(table.replyTokenHashBefore),
+  check("wedding_household_more", sql`${table.more} IS NULL OR (json_valid(${table.more}) AND length(${table.more}) <= 200000)`),
   check("wedding_household_invited_to", sql`${table.invitedTo} IN ('day', 'evening')`),
   check("wedding_household_invitation", sql`${table.invitation} IN ('not_sent', 'sent')`),
   check("wedding_household_name", sql`length(${table.name}) BETWEEN 1 AND 120`),
@@ -2034,8 +2044,11 @@ export const weddingGuests = sqliteTable("wedding_guests", {
   sortOrder: integer("sort_order").notNull().default(0),
   createdAt: integer("created_at").notNull(),
   updatedAt: integer("updated_at").notNull(),
+  /** 0053: JSON, only what no column says, read and written by `src/server/wedding/tools`. */
+  more: text("more"),
 }, table => [
   index("idx_wedding_guests_workspace").on(table.workspaceId),
+  check("wedding_guest_more", sql`${table.more} IS NULL OR (json_valid(${table.more}) AND length(${table.more}) <= 200000)`),
   index("idx_wedding_guests_household").on(table.householdId),
   check("wedding_guest_rsvp", sql`${table.rsvp} IN ('awaiting', 'attending', 'not_attending')`),
   check("wedding_guest_meal", sql`${table.meal} IN ('not_provided', 'no_preference', 'vegetarian', 'vegan', 'pescatarian', 'child')`),
@@ -2062,7 +2075,15 @@ export const weddingSettings = sqliteTable("wedding_settings", {
   seatingRevision: integer("seating_revision").notNull().default(0),
   /** 0051: the member who made the latest seating save. */
   seatingBy: text("seating_by"),
+  /** 0053: JSON, only what no column says, read and written by `src/server/wedding/tools`. */
+  more: text("more"),
+  /** 0053: goes up by one with every change to anything of this wedding, whichever screen made it, so an open page hears of it. */
+  revision: integer("revision").notNull().default(0),
+  /** 0053: JSON, the marks of the last saves, so that one that is sent twice is applied once. */
+  recentSaves: text("recent_saves"),
 }, table => [
+  check("wedding_settings_more", sql`${table.more} IS NULL OR (json_valid(${table.more}) AND length(${table.more}) <= 2000000)`),
+  check("wedding_settings_recent_saves", sql`${table.recentSaves} IS NULL OR (json_valid(${table.recentSaves}) AND length(${table.recentSaves}) <= 8000)`),
   check("wedding_settings_currency", sql`${table.currency} IN ('EUR', 'GBP')`),
   check("wedding_settings_places", sql`${table.dinnerPlaces} IS NULL OR ${table.dinnerPlaces} BETWEEN 1 AND 2000`),
   check("wedding_settings_budget", sql`${table.budgetCents} IS NULL OR ${table.budgetCents} BETWEEN 0 AND 100000000000`),
@@ -2086,7 +2107,10 @@ export const weddingCosts = sqliteTable("wedding_costs", {
   sortOrder: integer("sort_order").notNull().default(0),
   createdAt: integer("created_at").notNull(),
   updatedAt: integer("updated_at").notNull(),
+  /** 0053: JSON, only what no column says, read and written by `src/server/wedding/tools`. */
+  more: text("more"),
 }, table => [
+  check("wedding_cost_more", sql`${table.more} IS NULL OR (json_valid(${table.more}) AND length(${table.more}) <= 200000)`),
   index("idx_wedding_costs_workspace").on(table.workspaceId),
   check("wedding_cost_state", sql`${table.state} IN ('estimate', 'booked', 'set_aside')`),
   check("wedding_cost_name", sql`length(${table.name}) BETWEEN 1 AND 120`),
@@ -2105,7 +2129,10 @@ export const weddingPayments = sqliteTable("wedding_payments", {
   sortOrder: integer("sort_order").notNull().default(0),
   createdAt: integer("created_at").notNull(),
   updatedAt: integer("updated_at").notNull(),
+  /** 0053: JSON, only what no column says, read and written by `src/server/wedding/tools`. */
+  more: text("more"),
 }, table => [
+  check("wedding_payment_more", sql`${table.more} IS NULL OR (json_valid(${table.more}) AND length(${table.more}) <= 200000)`),
   index("idx_wedding_payments_workspace").on(table.workspaceId),
   index("idx_wedding_payments_cost").on(table.costId),
   check("wedding_payment_amount", sql`${table.amountCents} BETWEEN 0 AND 100000000000`),
@@ -2119,8 +2146,11 @@ export const weddingQuotes = sqliteTable("wedding_quotes", {
   amountCents: integer("amount_cents").notNull(),
   note: text("note"),
   createdAt: integer("created_at").notNull(),
+  /** 0053: JSON, only what no column says, read and written by `src/server/wedding/tools`. */
+  more: text("more"),
 }, table => [
   index("idx_wedding_quotes_workspace").on(table.workspaceId),
+  check("wedding_quote_more", sql`${table.more} IS NULL OR (json_valid(${table.more}) AND length(${table.more}) <= 200000)`),
   check("wedding_quote_amount", sql`${table.amountCents} BETWEEN 0 AND 100000000000`),
 ]);
 
@@ -2137,7 +2167,10 @@ export const weddingSources = sqliteTable("wedding_sources", {
   sortOrder: integer("sort_order").notNull().default(0),
   createdAt: integer("created_at").notNull(),
   updatedAt: integer("updated_at").notNull(),
+  /** 0053: JSON, only what no column says, read and written by `src/server/wedding/tools`. */
+  more: text("more"),
 }, table => [
+  check("wedding_source_more", sql`${table.more} IS NULL OR (json_valid(${table.more}) AND length(${table.more}) <= 200000)`),
   index("idx_wedding_sources_workspace").on(table.workspaceId),
   check("wedding_source_amounts", sql`${table.promisedCents} BETWEEN 0 AND 100000000000 AND ${table.arrivedCents} BETWEEN 0 AND 100000000000`),
 ]);
@@ -2155,7 +2188,10 @@ export const weddingTables = sqliteTable("wedding_tables", {
   oneSide: integer("one_side", { mode: "boolean" }).notNull().default(false),
   createdAt: integer("created_at").notNull(),
   updatedAt: integer("updated_at").notNull(),
+  /** 0053: JSON, only what no column says, read and written by `src/server/wedding/tools`. */
+  more: text("more"),
 }, table => [
+  check("wedding_table_more", sql`${table.more} IS NULL OR (json_valid(${table.more}) AND length(${table.more}) <= 200000)`),
   index("idx_wedding_tables_workspace").on(table.workspaceId),
   check("wedding_table_shape", sql`${table.shape} IN ('round', 'long')`),
   check("wedding_table_places", sql`${table.places} BETWEEN 1 AND 60`),
