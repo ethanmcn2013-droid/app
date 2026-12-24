@@ -5,11 +5,11 @@ import { users, weddingGuests, weddingHouseholds, workspaceMembers, workspaces }
 import { readSeatingStateWith, readSeatingWith, saveSeatingWith } from "./seating";
 import { readWeddingPartnersWith } from "./settings";
 import { runWeddingWrite } from "./write-guard";
-import { brokenRules, coupleSeatId, type SavedPlan, type SeatRule } from "@/lib/wedding/seating";
+import { COUPLE_SEATS, brokenRules, type SavedPlan, type SeatRule } from "@/lib/wedding/seating";
 
 /**
  * Contract: the seating plan saves and reads back whole, in order, through
- * the guard; only this wedding's guests and members can be seated; a save
+ * the guard; only this wedding's guests and the couple can be seated; a save
  * made from an older revision is refused with the latest plan and writes
  * nothing; and a wedding of 150 dinner guests saves, reads and checks its
  * rules quickly.
@@ -48,7 +48,7 @@ async function seeded(guestCount: number) {
 }
 
 function planFor(guestIds: readonly string[], perTable: number, rules: readonly SeatRule[] = []): SavedPlan {
-  const people = [coupleSeatId("mara"), coupleSeatId("finn"), ...guestIds];
+  const people = [...COUPLE_SEATS, ...guestIds];
   const count = Math.ceil(people.length / perTable);
   const tables = Array.from({ length: count }, (_, i) => ({
     id: `t${i + 1}`, number: i + 1, name: i === 0 ? "Top table" : `Table ${i + 1}`, shape: i === 0 ? "long" as const : "round" as const,
@@ -90,13 +90,22 @@ test("a plan saves and reads back whole, in order, and a second save replaces it
   assert.deepEqual(await readSeatingWith(db, P2), { tables: [], at: {}, rules: [] }, "another wedding is untouched");
 });
 
-test("only this wedding's guests and members can be seated, and a stranger can't save", async () => {
+test("both of the couple are saved when only one has an account, and a window left open still saves the old way", async () => {
+  const { db } = await seeded(3);
+  const alone = planFor(["wg-other"], 10);
+  assert.ok((await save(db, "aoife", P2, alone)).ok, "Aoife is planning on her own");
+  assert.deepEqual((await readSeatingWith(db, P2)).at, { t1: ["couple-1", "couple-2", "wg-other"] });
+  assert.ok((await save(db, "aoife", P2, { ...alone, at: { t1: ["couple:aoife", "wg-other"] } })).ok);
+  assert.deepEqual((await readSeatingWith(db, P2)).at, { t1: ["couple:aoife", "wg-other"] });
+});
+
+test("only this wedding's guests and the couple can be seated, and a stranger can't save", async () => {
   const { db, guestIds } = await seeded(6);
   const foreign = planFor([...guestIds, "wg-other"], 10);
   const refused = await save(db, "mara", P1, foreign);
   assert.equal(refused.ok ? null : refused.reason, "invalid");
   const notMember = planFor(guestIds, 10);
-  (notMember.at as Record<string, string[]>).t1![0] = coupleSeatId("aoife");
+  (notMember.at as Record<string, string[]>).t1![0] = "couple:aoife";
   assert.equal((await save(db, "mara", P1, notMember)).ok, false);
   const twice = planFor(guestIds, 10);
   (twice.at as Record<string, string[]>).t1!.push("wg-0");

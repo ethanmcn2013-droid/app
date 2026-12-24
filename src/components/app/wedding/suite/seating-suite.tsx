@@ -4,10 +4,10 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObj
 import { ShellIcon } from "@/components/shell/shell-icons";
 import type { Household } from "@/lib/wedding/guests";
 import { SEATING_SAMPLE, dinnerCount, type DinnerCount, type SeatTable } from "@/lib/wedding/suite-demo";
-import { coupleSeatId, ruleFor, type SavedPlan, type SeatRule, type SeatingState } from "@/lib/wedding/seating";
+import { COUPLE_SEATS, openPlan, ruleFor, type SavedPlan, type SeatRule, type SeatingState } from "@/lib/wedding/seating";
 import { createSeatingSaver, rebaseSeating, staleNotice, type SeatingSaver, type StaleSave } from "@/lib/wedding/seating-rebase";
 import { saveSeatingAction } from "@/server/actions/wedding-guests";
-import { coupleWords, placeNames } from "@/lib/wedding/couple";
+import { couplePlaces, coupleWords } from "@/lib/wedding/couple";
 import { useWedding } from "./wedding-context";
 import { useSeatDrag, type DragInfo, type DropResult } from "./seating-drag";
 import {
@@ -32,17 +32,7 @@ import s from "./seating.module.css";
 
 export type SeatingSuiteProps = Readonly<{ projectName: string; weddingDate: string | null; today: string; households: readonly Household[]; saved?: SeatingState | null }>;
 
-/** A saved plan, with anyone who has since left the list (or isn't coming to dinner) let go. */
-function hydrate(saved: SavedPlan, people: Map<string, Person>): Plan {
-  const at: Record<string, string[]> = {};
-  for (const table of saved.tables) at[table.id] = (saved.at[table.id] ?? []).filter((id) => people.has(id));
-  return { tables: saved.tables, at };
-}
-
-/** Rules about people who are still on the list. */
-function knownRules(rules: readonly SeatRule[], people: Map<string, Person>): readonly SeatRule[] {
-  return rules.filter((rule) => people.has(rule.a) && people.has(rule.b));
-}
+const NO_PLAN: SavedPlan = { tables: [], at: {}, rules: [] };
 
 /** How long the screen waits after a change before it saves the plan. */
 const SAVE_AFTER_MS = 450;
@@ -95,18 +85,19 @@ function useFootLine(active: boolean, slot: RefObject<HTMLDivElement | null>) {
 
 export function SeatingSuite({ projectName, weddingDate, today, households, saved = null }: SeatingSuiteProps) {
   const { sample, projectId, couple: wed, PARTNERS, PARTNER_IDS, SAMPLE_VIEWER: viewer } = useWedding();
-  const couple = useMemo(() => {
-    if (sample) return SEATING_SAMPLE.couple;
-    const names = placeNames(wed, PARTNER_IDS.map((id) => (PARTNERS[id]?.unnamed ? null : PARTNERS[id]?.name)));
-    return PARTNER_IDS.map((id, i) => ({ id: coupleSeatId(id), firstName: names[i]! }));
-  }, [sample, wed, PARTNERS, PARTNER_IDS]);
+  const places = useMemo(() => couplePlaces(wed, PARTNER_IDS.map((id) => (PARTNERS[id]?.unnamed ? null : PARTNERS[id]?.name))), [wed, PARTNERS, PARTNER_IDS]);
+  const couple = useMemo(() => (sample ? SEATING_SAMPLE.couple : COUPLE_SEATS.map((id, i) => ({ id, firstName: places[i]!.name }))), [sample, places]);
   const people = useMemo(() => buildPeople(households, couple), [households, couple]);
   const guests = useMemo(() => guestsOnly(people), [people]);
+  /** Every plan that comes from the server, or back through Undo, opens this way. */
+  const opening = (from: SavedPlan): { plan: Plan; rules: readonly SeatRule[] } => {
+    const { rules, ...plan } = openPlan(from, places.map((place) => PARTNER_IDS[place.account]), (id) => people.has(id));
+    return { plan, rules };
+  };
   const [stage, setStage] = useState<Stage>(sample ? "sample" : saved?.plan.tables.length ? "own" : "first");
   // The plan as it opened, which is also the first one the server is known to hold.
   const [opened] = useState(() => ({
-    plan: sample ? samplePlan(people) : saved ? hydrate(saved.plan, people) : { tables: [], at: {} },
-    rules: sample ? SAMPLE_RULES : knownRules(saved?.plan.rules ?? [], people),
+    ...(sample ? { plan: samplePlan(people), rules: SAMPLE_RULES } : opening(saved?.plan ?? NO_PLAN)),
     revision: saved?.revision ?? 0,
   }));
   const [plan, setPlan] = useState<Plan>(opened.plan);
@@ -142,22 +133,21 @@ export function SeatingSuite({ projectName, weddingDate, today, households, save
   const saver = useRef<SeatingSaver | null>(null);
   const onStale = useRef<((stale: StaleSave) => SavedPlan) | null>(null);
   const showLatest = ({ latest, mine, base }: StaleSave): SavedPlan => {
-    const shown = hydrate(latest.plan, people);
-    const shownRules = knownRules(latest.plan.rules, people);
-    setPlan(shown);
-    setRules(shownRules);
-    setSelectedId((id) => (id && shown.tables.some((t) => t.id === id) ? id : null));
+    const shown = opening(latest.plan);
+    setPlan(shown.plan);
+    setRules(shown.rules);
+    setSelectedId((id) => (id && shown.plan.tables.some((t) => t.id === id) ? id : null));
     const self = latest.by === viewer;
     const name = latest.by && !self ? PARTNERS[latest.by]?.name ?? null : null;
     const message = staleNotice(name, self);
     setLive(message);
     done(message, () => {
       // On top of whatever is showing now, which may be newer than the plan that came back.
-      const next = rebaseSeating(current.current, base, mine);
-      setPlan(hydrate(next, people));
-      setRules(knownRules(next.rules, people));
+      const next = opening(rebaseSeating(current.current, base, mine));
+      setPlan(next.plan);
+      setRules(next.rules);
     }, self ? "Undo puts back the change made here." : "Undo puts your change back on top of theirs.", 12000);
-    return { ...shown, rules: shownRules };
+    return { ...shown.plan, rules: shown.rules };
   };
   useEffect(() => {
     current.current = { ...plan, rules };

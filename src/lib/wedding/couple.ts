@@ -98,20 +98,25 @@ function alike(account: string | null | undefined, name: string): number {
   return same;
 }
 
+/** One of the couple's two places at a table: whose it is, and which of the wedding's first two accounts an older plan saved it under. */
+export type CouplePlace = Readonly<{ name: string; account: 0 | 1 }>;
+
 /**
- * Whose the couple's two places at a table are. A place is kept under an
- * account that was in the wedding when the tables were made, which may be a
- * helper's, so its name comes from the couple. An account called Conor keeps
- * Conor's place, and any rule saved with it.
+ * The couple's two places at a table, in the order their names are read. The
+ * names come from the couple, because an account may be a helper's. In a plan
+ * saved under accounts, one called Conor has Conor's place, and any rule saved
+ * with it.
  */
-export function placeNames({ names, called }: Couple, accounts: readonly (string | null | undefined)[]): readonly [string, string] {
+export function couplePlaces({ names, called }: Couple, accounts: readonly (string | null | undefined)[]): readonly [CouplePlace, CouplePlace] {
   const [first, second] = accounts;
   if (names) {
     const [one, two] = names;
-    return alike(first, two) + alike(second, one) > alike(first, one) + alike(second, two) ? [two, one] : [one, two];
+    const turned = alike(first, two) + alike(second, one) > alike(first, one) + alike(second, two);
+    return [{ name: one, account: turned ? 1 : 0 }, { name: two, account: turned ? 0 : 1 }];
   }
+  const places = (one: string, two: string) => [{ name: one, account: 0 }, { name: two, account: 1 }] as const;
   // "Aoife & Conor Murphy" doesn't say where the names stop, but it does say that an account called Conor is one of them.
   const said = (called ?? "").split(/[^\p{L}\p{M}]+/u).map(plain);
-  if (second && said.includes(plain(second))) return [first && said.includes(plain(first)) ? first : `${possessive(second)} partner`, second];
-  return first ? [first, `${possessive(first)} partner`] : ["Partner", "Partner"];
+  if (second && said.includes(plain(second))) return places(first && said.includes(plain(first)) ? first : `${possessive(second)} partner`, second);
+  return first ? places(first, `${possessive(first)} partner`) : places("Partner", "Partner");
 }

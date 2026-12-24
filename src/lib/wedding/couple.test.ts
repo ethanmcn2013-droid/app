@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { coupleOf, coupleTitle, namesIn, placeNames, weddingWords } from "./couple";
+import { coupleOf, coupleTitle, couplePlaces, namesIn, weddingWords, type Couple } from "./couple";
 
 /**
  * Who guests are told is getting married. It comes from what the wedding is
@@ -48,22 +48,25 @@ test("a note beside the names stays private", () => {
 });
 
 test("the couple's places at a table carry their own names, whoever is planning", () => {
+  /** Each place's name, then the account an older plan saved it under. */
+  const places = (couple: Couple, accounts: (string | null)[]) => couplePlaces(couple, accounts).map(({ name, account }) => `${name} < ${accounts[account] ?? "nobody"}`);
   const wed = coupleOf("Aoife & Conor", "Orla Doyle");
-  assert.deepEqual(placeNames(wed, ["Orla", "Niamh"]), ["Aoife", "Conor"]);
-  assert.deepEqual(placeNames(wed, ["Orla"]), ["Aoife", "Conor"]);
-  // An account that is one of them keeps its own place, and the rules saved with it.
-  assert.deepEqual(placeNames(wed, ["Conor", "Aoife"]), ["Conor", "Aoife"]);
-  assert.deepEqual(placeNames(wed, ["aoife", "Niamh"]), ["Aoife", "Conor"]);
-  assert.deepEqual(placeNames(wed, ["Orla", "Aoife"]), ["Conor", "Aoife"]);
-  assert.deepEqual(placeNames(coupleOf("Seán & Catherine", null), ["Cathy", "Seanie"]), ["Catherine", "Seán"]);
-  assert.deepEqual(placeNames(coupleOf("Liz & Tom", null), ["Thomas", "Elizabeth"]), ["Tom", "Liz"]);
-  assert.deepEqual(placeNames(coupleOf("Anna & Annabel", null), ["Annabel", "Anna"]), ["Annabel", "Anna"]);
+  assert.deepEqual(places(wed, ["Orla", "Niamh"]), ["Aoife < Orla", "Conor < Niamh"]);
+  assert.deepEqual(places(wed, ["Orla"]), ["Aoife < Orla", "Conor < nobody"]);
+  assert.deepEqual(places(wed, ["Conor"]), ["Aoife < nobody", "Conor < Conor"]);
+  // An account that is one of them had its own place, and the rules saved with it.
+  assert.deepEqual(places(wed, ["Conor", "Aoife"]), ["Aoife < Aoife", "Conor < Conor"]);
+  assert.deepEqual(places(wed, ["aoife", "Niamh"]), ["Aoife < aoife", "Conor < Niamh"]);
+  assert.deepEqual(places(wed, ["Orla", "Aoife"]), ["Aoife < Aoife", "Conor < Orla"]);
+  assert.deepEqual(places(coupleOf("Seán & Catherine", null), ["Cathy", "Seanie"]), ["Seán < Seanie", "Catherine < Cathy"]);
+  assert.deepEqual(places(coupleOf("Liz & Tom", null), ["Thomas", "Elizabeth"]), ["Liz < Elizabeth", "Tom < Thomas"]);
+  assert.deepEqual(places(coupleOf("Anna & Annabel", null), ["Annabel", "Anna"]), ["Anna < Anna", "Annabel < Annabel"]);
   // A name on one side only is in doubt for guests, but an account it mentions is still one of them.
-  assert.deepEqual(placeNames(coupleOf("Aoife & Conor Murphy", null), ["Conor", "Aoife"]), ["Conor", "Aoife"]);
-  assert.deepEqual(placeNames(coupleOf("Aoife & Conor Murphy", null), ["Orla", "Aoife"]), ["Aoife’s partner", "Aoife"]);
+  assert.deepEqual(places(coupleOf("Aoife & Conor Murphy", null), ["Conor", "Aoife"]), ["Conor < Conor", "Aoife < Aoife"]);
+  assert.deepEqual(places(coupleOf("Aoife & Conor Murphy", null), ["Orla", "Aoife"]), ["Aoife’s partner < Orla", "Aoife < Aoife"]);
   // With no names to go by, a second account is not taken for the other half.
-  assert.deepEqual(placeNames(coupleOf("The Murphy wedding", "Aoife Murphy"), ["Aoife", "Niamh"]), ["Aoife", "Aoife’s partner"]);
-  assert.deepEqual(placeNames(coupleOf(null, null), [null, "Niamh"]), ["Partner", "Partner"]);
+  assert.deepEqual(places(coupleOf("The Murphy wedding", "Aoife Murphy"), ["Aoife", "Niamh"]), ["Aoife < Aoife", "Aoife’s partner < Niamh"]);
+  assert.deepEqual(places(coupleOf(null, null), [null, "Niamh"]), ["Partner < nobody", "Partner < Niamh"]);
 });
 
 test("a subject line reads as a sentence, whatever is known", () => {

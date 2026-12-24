@@ -3,7 +3,7 @@ import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import * as schema from "@/server/db/schema";
 import { weddingGuests, weddingSeatRules, weddingSeats, weddingSettings, weddingTables } from "@/server/db/schema";
 import { GuestListError } from "@/server/wedding/guests";
-import { COUPLE_PREFIX, RULES_MAX, TABLES_MAX, TABLE_NAME_MAX, type SavedPlan, type SavedTable, type SeatRule, type SeatingState } from "@/lib/wedding/seating";
+import { COUPLE_PREFIX, RULES_MAX, TABLES_MAX, TABLE_NAME_MAX, isCoupleSeat, type SavedPlan, type SavedTable, type SeatRule, type SeatingState } from "@/lib/wedding/seating";
 
 /**
  * Wedding tools: the seating plan, server side (19 Dec 2026).
@@ -65,8 +65,9 @@ const refuse = (message: string): never => { throw new GuestListError("invalid",
 
 /**
  * Replaces the plan. Every person must be a guest on this wedding's list or
- * one of its members as `couple:<id>`; anything else refuses the whole save,
- * so an id from another wedding can never be seated here.
+ * one of the couple's two places; anything else refuses the whole save, so an
+ * id from another wedding can never be seated here. A window left open since
+ * before 24 December 2026 names a place by account, so a member's still counts.
  */
 export async function saveSeatingWith(
   ex: Executor,
@@ -81,7 +82,7 @@ export async function saveSeatingWith(
   if (rules.length > RULES_MAX) refuse("That is more rules than a plan can keep.");
   const guestIds = new Set((await ex.select({ id: weddingGuests.id }).from(weddingGuests).where(eq(weddingGuests.workspaceId, ws))).map((g) => g.id));
   const known = (person: unknown): person is string =>
-    typeof person === "string" && (guestIds.has(person) || (person.startsWith(COUPLE_PREFIX) && ctx.memberIds.has(person.slice(COUPLE_PREFIX.length))));
+    typeof person === "string" && (guestIds.has(person) || isCoupleSeat(person) || (person.startsWith(COUPLE_PREFIX) && ctx.memberIds.has(person.slice(COUPLE_PREFIX.length))));
   const ids = new Set<string>();
   for (const t of tables) {
     if (!t || typeof t.id !== "string" || !CLIENT_ID.test(t.id) || ids.has(t.id)) refuse("That plan doesn’t look right.");
