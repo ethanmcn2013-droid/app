@@ -4,7 +4,8 @@ import { db } from "@/server/db";
 import { isDemoMode } from "@/lib/access-mode";
 import { replyCard } from "@/lib/link-card";
 import { REVIEW_SUITE_FIXTURE } from "@/lib/review-suite-fixture";
-import { DAY_SAMPLE, GUESTS_SAMPLE, HOUSEHOLD_EXTRAS, PARTNERS } from "@/lib/wedding/suite-demo";
+import { coupleOf } from "@/lib/wedding/couple";
+import { DAY_SAMPLE, GUESTS_SAMPLE, HOUSEHOLD_EXTRAS, SAMPLE_WEDDING } from "@/lib/wedding/suite-demo";
 import { replyDataFromHousehold, type ReplyPageData } from "@/lib/wedding/reply";
 import { DEMO_GUEST_LIST } from "@/server/wedding/guests-demo";
 import { readReplyPageWith, replyViewAllowed } from "@/server/wedding/reply";
@@ -22,7 +23,7 @@ function demoPage(code: string): ReplyPageData | null {
   const household = DEMO_GUEST_LIST.households.find((h) => h.id === id);
   if (!household) return null;
   return replyDataFromHousehold(household, {
-    couple: [PARTNERS.mara.name, PARTNERS.finn.name], date: REVIEW_SUITE_FIXTURE.primaryDate.date,
+    couple: coupleOf(SAMPLE_WEDDING, null), date: REVIEW_SUITE_FIXTURE.primaryDate.date,
     venue: DAY_SAMPLE.venue, place: DAY_SAMPLE.place, ceremonyTime: DAY_SAMPLE.ceremony, eveningTime: DAY_SAMPLE.evening,
     replyBy: GUESTS_SAMPLE.replyBy, mealsOn: true,
   });
@@ -41,7 +42,7 @@ const openReply = cache(async (token: string): Promise<ReplyPageData | "limited"
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const data = await openReply((await params).token);
   return {
-    ...replyCard(data && data !== "limited" ? data.couple : []),
+    ...replyCard(data && data !== "limited" ? data.couple : null),
     manifest: null,
     robots: { index: false, follow: false, noarchive: true, nosnippet: true },
     referrer: "no-referrer",

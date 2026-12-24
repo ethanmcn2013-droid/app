@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { coupleTitle, possessive, type Couple } from "@/lib/wedding/couple";
 
 /**
  * The preview a chat app draws when someone pastes a link we made for another
@@ -54,11 +55,12 @@ export function boardCard(project: string | null): Metadata {
     : linkCard("A shared board", "A private link from someone using Signal Studio.");
 }
 
-/** `/reply`. The couple only: never the household the link was made for. */
-export function replyCard(couple: readonly string[]): Metadata {
-  return couple.length > 0
-    ? linkCard(`Reply to ${couple.join(" and ")}’s invitation`, "Let them know if you can make it. It takes a minute.")
-    : linkCard("Reply to your invitation", "Let them know if you can make it. It takes a minute.");
+/** `/reply`. Whose wedding it is, and never the household the link was made for. Null when the link doesn't open. */
+export function replyCard(couple: Couple | null): Metadata {
+  const title = couple?.called ? `${couple.called}: reply to your invitation`
+    : couple?.names || couple?.host ? `Reply to ${possessive(coupleTitle(couple))} invitation`
+    : "Reply to your invitation";
+  return linkCard(title, "Let them know if you can make it. It takes a minute.");
 }
 
 /** `/i`. The number, never who it is for or what it comes to. */

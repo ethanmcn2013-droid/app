@@ -5,6 +5,7 @@ import { test } from "node:test";
 import type { Metadata } from "next";
 import { boardCard, giftCard, invitationCard, invoiceCard, replyCard } from "@/lib/link-card";
 import { linkLabel } from "@/lib/link-label";
+import { coupleOf } from "@/lib/wedding/couple";
 
 const cards: readonly Metadata[] = [
   invitationCard({ from: "Aoife", to: "Aoife & Conor" }),
@@ -13,8 +14,10 @@ const cards: readonly Metadata[] = [
   giftCard(null),
   boardCard("Aoife & Conor"),
   boardCard(null),
-  replyCard(["Aoife", "Conor"]),
-  replyCard([]),
+  replyCard(coupleOf("Aoife & Conor", "Orla Doyle")),
+  replyCard(coupleOf("The Murphy wedding", "Orla Doyle")),
+  replyCard(coupleOf(null, "Orla Doyle")),
+  replyCard(null),
   invoiceCard({ kind: "invoice", number: "INV-1" }),
   invoiceCard(null),
 ];

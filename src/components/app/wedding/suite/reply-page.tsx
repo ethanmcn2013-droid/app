@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState, type ReactNode } from "react";
 import { SIGNAL_INDIGO, suiteMarkMetrics } from "@/lib/brand/suite-mark";
+import { coupleTitle, coupleWords } from "@/lib/wedding/couple";
 import { MEAL_LABEL, MEAL_VALUES, type Meal } from "@/lib/wedding/guests";
 import { draftsFrom, mergeDrafts, replyDateLine, type ReplyDraft, type ReplyGuest, type ReplyPageData, type ReplyResult, type ReplySubmission } from "@/lib/wedding/reply";
 import m4 from "./m4-frame.module.css";
@@ -44,8 +45,9 @@ export function ReplyPage({ data: opened, mode, onSend, onClose }: Readonly<{
   const [phase, setPhase] = useState<"form" | "sending" | "sent">("form");
   const [problem, setProblem] = useState<string | null>(null);
   const thanksRef = useRef<HTMLHeadingElement>(null);
-  const couple = data.couple.length ? data.couple : ["The couple"];
-  const coupleLine = couple.length === 2 ? <>{couple[0]} <span className={styles.amp}>and</span> {couple[1]}</> : couple[0];
+  // Read as it is now, not as it was on opening: rename the wedding and the couple's own preview follows.
+  const { names } = opened.couple;
+  const couple = coupleWords(opened.couple);
   const when = replyDateLine(data.date);
   const where = [data.venue, data.place].filter(Boolean).join(", ");
   const evening = data.household.invitedTo === "evening";
@@ -103,7 +105,7 @@ export function ReplyPage({ data: opened, mode, onSend, onClose }: Readonly<{
   if (phase === "sent") {
     return (
       <section className={styles.thanks} aria-labelledby={`${formId}-thanks`}>
-        <p className={m4.label}>With love from {couple.join(" and ")}</p>
+        <p className={m4.label}>With love from {couple}</p>
         <h1 id={`${formId}-thanks`} ref={thanksRef} tabIndex={-1} className={styles.title}>Thank you, {listNames(firstNames)}.</h1>
         <p className={styles.lead}>
           {anyoneComing ? "Your reply is with the two of them. They can’t wait to celebrate with you." : "Your reply is with the two of them. Thank you for letting them know."}
@@ -121,7 +123,7 @@ export function ReplyPage({ data: opened, mode, onSend, onClose }: Readonly<{
     <form className={styles.form} aria-labelledby={`${formId}-title`} onSubmit={(event) => { event.preventDefault(); void send(); }}>
       <header className={styles.head}>
         <p className={m4.label}>{data.household.replied ? "You have replied. You can change it here." : "Please join us"}</p>
-        <h1 id={`${formId}-title`} className={styles.title}>{coupleLine}</h1>
+        <h1 id={`${formId}-title`} className={styles.title}>{names ? <>{names[0]} <span className={styles.amp}>and</span> {names[1]}</> : coupleTitle(opened.couple)}</h1>
         {when || where || time ? (
           <p className={styles.lead}>
             {when ? <span>{when}</span> : null}
@@ -172,7 +174,7 @@ export function ReplyPage({ data: opened, mode, onSend, onClose }: Readonly<{
           {phase === "sending" ? "Sending" : "Send reply"}
         </button>
         <p className={styles.fine} role={problem ? "alert" : undefined} aria-live="polite">
-          {problem ?? (answered ? `Your answers go to ${data.couple.join(" and ") || "the couple"}, and anyone planning with them.` : "Choose an answer for everyone to send.")}
+          {problem ?? (answered ? `Your answers go to ${couple}, and anyone planning with them.` : "Choose an answer for everyone to send.")}
         </p>
       </div>
     </form>

@@ -11,7 +11,7 @@ import {
 } from "@/lib/wedding/reply";
 import { isWeddingWorkspace } from "@/lib/wedding/is-wedding";
 import { GuestListError, readGuestWeddingDayWith } from "@/server/wedding/guests";
-import { readWeddingPartnersWith } from "@/server/wedding/settings";
+import { readCoupleWith } from "@/server/wedding/settings";
 
 /**
  * Wedding tools: the guest reply link, server side (19 Dec 2026).
@@ -100,15 +100,15 @@ async function householdGuests(database: Reader, found: Found) {
 export async function readReplyPageWith(database: Reader, secret: string): Promise<ReplyPageData | null> {
   const found = await findHousehold(database, secret);
   if (!found) return null;
-  const [guests, [settings], date, partners] = await Promise.all([
+  const [guests, [settings], date, couple] = await Promise.all([
     householdGuests(database, found),
     database.select().from(weddingSettings).where(eq(weddingSettings.workspaceId, found.workspaceId)).limit(1),
     readGuestWeddingDayWith(database, found.workspaceId),
-    readWeddingPartnersWith(database, found.workspaceId),
+    readCoupleWith(database, found.workspaceId),
   ]);
   const byId = new Map(guests.map((g) => [g.id, g]));
   return {
-    couple: partners.slice(0, 2).filter((p) => !p.unnamed).map((p) => p.name),
+    couple,
     date,
     venue: settings?.venue ?? null,
     place: settings?.place ?? null,

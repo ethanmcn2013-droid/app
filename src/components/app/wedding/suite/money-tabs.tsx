@@ -3,8 +3,9 @@ import { useMoneyView } from "./wedding-context";
 
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { daysBetween, type PartnerId } from "@/lib/wedding/suite-demo";
+import { possessive } from "@/lib/wedding/couple";
 import {
-  PaidTick, parseAmount, arrivedTotal, countWord, dayWords, dueList, focusSoon, inHand, isOwnMoney, monthLabel, owedList, paidLine, paidList, paidTotal, possessive, relativeDay, sameToAndAmount, totals,
+  PaidTick, parseAmount, arrivedTotal, countWord, dayWords, dueList, focusSoon, inHand, isOwnMoney, monthLabel, owedList, paidLine, paidList, paidTotal, relativeDay, sameToAndAmount, totals,
   type Due, type MoneyData,
 } from "./money-model";
 import { PartnerAvatar } from "./suite-ui";
