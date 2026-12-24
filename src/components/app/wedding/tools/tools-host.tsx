@@ -23,18 +23,18 @@ import { openTools, type ToolName, type Tools, type ToolsVenue, type WeddingTool
 import { inMemory } from "@wedding-tools/host/store.mjs";
 import { makeCore } from "@wedding-tools/made/core";
 import { frameCss, makeWhole } from "@wedding-tools/made/frame";
-import "@wedding-tools/made/document.css";
 import { useToast } from "@/components/primitives/toast";
 import { useShell } from "@/components/shell/app-shell";
 import type { ToolsDoor, WeddingDoc } from "@/lib/wedding/tools/door";
 import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { readThemeChoice, subscribeThemeChoice } from "@/lib/theme-mode";
 import { keptFor, tellUnsaved } from "./kept-here";
+import { whenLettersAreIn } from "./letters";
 import { showPage, tellToolKeys, tellToolsUp, useToolsFit } from "./shown-page";
-import { glideLight } from "./sidebar-light";
+import { glideLight, lightBack, pressLight } from "./sidebar-light";
 import { addressOf, LABELS, sameWedding, thingIn, titleOf, toolIn, waysFrom, wordIn } from "./tools-address";
 import { ToolsBroken } from "./tools-broken";
-import { Before } from "./tools-wait";
+import { Before, Ground } from "./tools-wait";
 import { NEVER_OLD, OLD_SCREENS_COOKIE, sidebarWidth } from "./which";
 import styles from "./tools.module.css";
 
@@ -97,7 +97,11 @@ export function ToolsHost({ children }: { children: ReactNode }) {
   const folded = useRef(collapsed);
   useLayoutEffect(() => { folded.current = collapsed; side.current = sidebarWidth(collapsed); running.current?.sidebar(); }, [collapsed]);
 
-  const up = Boolean(page) && fits === true && !broken;
+  // The first picture is whole, so it waits for its letters.
+  const here = Boolean(page) && fits === true && !broken;
+  const [lettered, setLettered] = useState(false);
+  useLayoutEffect(() => (here && !lettered ? whenLettersAreIn(() => setLettered(true)) : undefined), [here, lettered]);
+  const up = here && lettered;
   useLayoutEffect(() => { tellToolsUp(up); return () => tellToolsUp(false); }, [up]);
   const opened = useRef(page);
   useLayoutEffect(() => { opened.current = page; }, [page]);
@@ -106,8 +110,10 @@ export function ToolsHost({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     const place = box.current, first = opened.current;
     if (!up || !place || !first) return;
-    let at = window.location.pathname, width = window.innerWidth;
+    let at = window.location.pathname, width = window.innerWidth, wanted = false;
     const failed = (error: unknown) => {
+      wanted = false;
+      lightBack();
       if (!(error instanceof Absent)) { console.error("wedding tools:", error); setBroken(true); return; }
       // A new version of the app no longer has the old one's files: the page
       // itself still opens. Without a connection it wouldn't, so they stay.
@@ -134,6 +140,7 @@ export function ToolsHost({ children }: { children: ReactNode }) {
         changed: (name) => {
           const now = window.location.pathname;
           if (now === at) return;
+          wanted = false;
           showPage(now);
           glideLight(at, now, styles.light!);
           at = now;
@@ -174,8 +181,9 @@ export function ToolsHost({ children }: { children: ReactNode }) {
       if (!name) { routes.current.push(to.pathname + to.search + to.hash); return; }
       const keyboard = event.detail === 0;
       if (!keyboard) tools.focus();
-      const wanted = thingIn(to);
-      if (wanted) tools.show(wanted);
+      wanted = name !== tools.up;
+      const thing = thingIn(to);
+      if (thing) tools.show(thing);
       else if (name !== tools.up) tools.open(LABELS[name]);
       else if (keyboard) tools.enter();
     };
@@ -183,9 +191,23 @@ export function ToolsHost({ children }: { children: ReactNode }) {
     const outside = (event: MouseEvent) => follow(event, linkAt(event.target), false);
     // After the tool has had it. From out here its target is the box.
     const within = (event: MouseEvent) => follow(event, linkAt(event.composedPath()[0]), true);
+    // What is pressed answers first: the light in the sidebar sets off with the
+    // press, and the tool comes with the click. A finger may only be scrolling.
+    const press = (event: PointerEvent) => {
+      const row = linkAt(event.target);
+      if (!row?.closest("aside") || event.pointerType === "touch" || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const to = new URL(row.href), name = sameWedding(to, window.location) ? toolIn(to) : null;
+      if (!name || name === tools.up) return;
+      pressLight(at, to.pathname, styles.light!);
+      // The click follows at once when they let go. Without one it was no press.
+      const gone = new AbortController(), release = () => { gone.abort(); window.setTimeout(() => { if (!wanted) lightBack(); }); };
+      for (const end of ["pointerup", "pointercancel"]) window.addEventListener(end, release, { capture: true, signal: gone.signal });
+    };
+    document.addEventListener("pointerdown", press, true);
     document.addEventListener("click", outside, true);
     place.addEventListener("click", within);
     return () => {
+      document.removeEventListener("pointerdown", press, true);
       document.removeEventListener("click", outside, true);
       place.removeEventListener("click", within);
       theme();
@@ -196,6 +218,7 @@ export function ToolsHost({ children }: { children: ReactNode }) {
       // the same numbers then.
       tools.shut().then((saved) => { if (saved) routes.current.refresh(); }, (error: unknown) => console.error("wedding tools:", error)).finally(settled);
       showPage(null);
+      lightBack();
       tellToolKeys("off");
     };
   }, [up, keep, toast, setMobileOpen]);
@@ -219,6 +242,7 @@ export function ToolsHost({ children }: { children: ReactNode }) {
   return (
     <HostContext.Provider value={host}>
       {children}
+      {here && !up && page ? <Ground tool={page.tool.name} /> : null}
       <div ref={box} className={styles.box} data-wedding-tools="" hidden={!up} />
       <p ref={said} className="sr-only" role="status" />
       {broken ? <ToolsBroken /> : null}
@@ -243,5 +267,5 @@ export function ToolsPage({ tool, keep, door, sample, venue, children }: OpenedT
     document.cookie = `${OLD_SCREENS_COOKIE}=${fits ? "new" : "old"}; path=/; samesite=lax`;
     if (missing) router.refresh();
   }, [fits, missing, router]);
-  return fits ? null : <Before fits={fits}>{missing ? null : children}</Before>;
+  return fits ? null : <Before tool={tool.name} fits={fits}>{missing ? null : children}</Before>;
 }

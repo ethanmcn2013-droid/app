@@ -8,7 +8,7 @@ import { users, weddingSettings, workspaceMembers, workspaces } from "../../db/s
 import type { ToolsDatabase } from "./stored";
 
 /**
- * A save that comes twice, or late, or at the same moment as somebody else's:
+ * A press that comes twice, or late, or at the same moment as somebody else's:
  * what a page says beside its steps, and what comes of it.
  *
  * Run with: node --import tsx --import ./src/test/register-server-only.mjs --test src/server/wedding/tools/says.test.ts
@@ -23,9 +23,9 @@ before(async () => { [save, kit, rules, { example }] = await Promise.all([import
 const noon = (day: string): number => Date.parse(`${day}T12:00:00Z`) / 1000;
 const typed = (W: Wedding) => { const { rev: _, ...is } = rules.asTyped(W); return is; };
 type More = Partial<SaveMark[1][2]>;
-/** What a page sends: which save it is, what it knew, and the steps from one wedding to the other. */
+/** What a page sends: which presses they are, what it knew, and the steps from one wedding to the other. */
 const sends = (was: Wedding, is: Wedding, page: string = crypto.randomUUID(), more: More = {}) =>
-  [[["mark"], [page, null, { nr: 1, was: [], said: {}, now: 0, ...more }]], ...rules.diff(typed(was), typed(is))] as [SaveMark, ...Step[]];
+  [[["mark"], [page, null, { from: more.nr ?? 1, nr: 1, was: [], said: {}, now: 0, ...more }]], ...rules.diff(typed(was), typed(is))] as [SaveMark, ...Step[]];
 const change = (W: Wedding, op: string, ...a: unknown[]): Wedding => { const N = rules.changed(W, op, ...a); assert.ok(N, op); return N; };
 const personIn = (W: Wedding, id: string) => W.people.households.flatMap((h) => h.people).find((p) => p.id === id) ?? W.people.off.flatMap((x) => x.h.people).find((p) => p.id === id)!;
 async function wedding() {
@@ -44,7 +44,7 @@ const ok = async (db: ToolsDatabase, who: string, steps: readonly Step[], rev: n
   return done;
 };
 
-test("a save that comes again after very many others still counts once", async () => {
+test("a press that comes again after very many others still counts once", async () => {
   const { db, now, W, is, rev } = await wedding();
   const h = W.people.households[3]!;
   const page = crypto.randomUUID();
@@ -66,30 +66,53 @@ test("a save that comes again after very many others still counts once", async (
 test("two hundred pages later the oldest are let go of, and there is always room for them", async () => {
   const { lastSaves } = await import("./says");
   let text: string | null = null;
-  const save = (i: number) => ({ page: String(i).padStart(13, "0"), nr: 999_999, sum: "zzzzzzz" });
-  for (let i = 0; i < 200; i++) text = lastSaves(text).with(save(i), 9_999_999);
+  const page = (i: number) => `${String(i).padStart(8, "0")}-1234-4234-8234-123456789012`;
+  for (let i = 0; i < 200; i++) text = lastSaves(text).with(page(i), 99_999_999, 9_999_999);
   assert.ok(text!.length < 8_000, String(text!.length));
-  assert.deepEqual([lastSaves(text).has(save(199)), lastSaves(text).has(save(10))], [{ rev: 9_999_999 }, null]);
-  for (const bad of ["", "{", "7", "[1,[2],[\"a\"]]", null, undefined]) assert.equal(lastSaves(bad).has(save(1)), null);
+  assert.deepEqual([lastSaves(text).of(page(199)), lastSaves(text).of(page(10))], [{ nr: 99_999_999, rev: 9_999_999 }, null]);
+  for (const bad of ["", "{", "7", "[1,[2],[\"a\"]]", null, undefined]) assert.equal(lastSaves(bad).of(page(1)), null);
 });
 
-test("a page's older save is one that has been here. Its last number with other steps in it is another window's, and counts", async () => {
-  const { db, now, W, is, rev } = await wedding();
-  const [a, b, c] = W.people.households;
-  const page = crypto.randomUUID();
-  const note = (V: Wedding, id: string, text: string) => change(V, "editHousehold", id, { ours: text });
-  const first = sends(W, note(W, a!.id, "first"), page, { nr: 1 });
-  await ok(db, "mara", first, rev, now);
-  const W1 = await is();
-  await ok(db, "mara", sends(W1, note(W1, a!.id, "second"), page, { nr: 2 }), rev + 1, now);
-  await ok(db, "mara", first, rev, now);
-  assert.equal((await is()).people.households[0]!.ours, "second", "the first one that comes once more changes nothing");
-  // A window that was opened out of what this one had kept sends number three for it. This one is still there, and sends its own.
-  const W2 = await is();
-  await ok(db, "mara", sends(W2, note(W2, b!.id, "from the new window"), page, { nr: 3 }), rev + 2, now);
-  await ok(db, "mara", sends(W2, note(W2, c!.id, "from the old one"), page, { nr: 3 }), rev + 2, now);
-  const W3 = await is();
-  assert.deepEqual([W3.people.households[1]!.ours, W3.people.households[2]!.ours], ["from the new window", "from the old one"]);
+test("a press counts once, however the windows of one browser put them together and in whatever order they come", async () => {
+  const { db, now, W, is } = await wedding();
+  const [a, b] = W.people.households.map((h) => h.id) as [string, string];
+  const note = (V: Wedding, id: string, text: string | null) => change(V, "editHousehold", id, { ours: text });
+  const notes = async () => { const l = (await is()).people.households; return [l[0]!.ours, l[1]!.ours]; };
+  const at = () => kit.revisionOf(db, kit.ONE);
+  const none = [W.people.households[0]!.ours, W.people.households[1]!.ours];
+
+  // Three presses in one window: a note, another one, and the first is taken back. A second window was opened in between, and knows only of one.
+  const W1 = note(W, a, "first"), W2 = note(W1, b, "second"), W3 = note(W2, a, none[0]!);
+  let page = crypto.randomUUID();
+  const rev = await at();
+  const early = sends(W, W1, page, { nr: 1 });
+  await ok(db, "mara", early, rev, now);
+  const all = await save.saveWith(db, "mara", kit.ONE, sends(W, W3, page, { from: 1, nr: 3 }), rev, now);
+  assert.deepEqual(all, { ok: false, why: "part", nr: 1 }, "the steps are for all three, and the first is here already");
+  assert.deepEqual([await notes(), await at()], [["first", none[1]], rev + 1], "so nothing has changed");
+  await ok(db, "mara", sends(W1, W3, page, { from: 2, nr: 3 }), rev, now);
+  assert.deepEqual(await notes(), [none[0], "second"], "the other two by themselves: it is taken back");
+  await ok(db, "mara", early, rev, now);
+  assert.deepEqual(await notes(), [none[0], "second"], "and the first one that comes once more changes nothing");
+
+  // Done and taken back before anything was sent. Then a second window sends the half it knows, and that is late.
+  page = crypto.randomUUID();
+  const V = await is(), V1 = note(V, a, "never");
+  const nothing = sends(V, V, page, { from: 1, nr: 2 });
+  assert.equal(nothing.length, 1);
+  await ok(db, "mara", nothing, await at(), now);
+  await ok(db, "mara", sends(V, V1, page, { nr: 1 }), await at(), now);
+  assert.deepEqual(await notes(), [none[0], "second"]);
+
+  // The page is closed while a save is on its way, and what was pressed since goes out behind it. It must not overtake.
+  page = crypto.randomUUID();
+  const U = await is(), U1 = note(U, a, "one"), U2 = note(U1, a, "two");
+  const behind = sends(U1, U2, page, { nr: 2, after: [page, 1] });
+  assert.deepEqual(await save.saveWith(db, "mara", kit.ONE, behind, await at(), now), { ok: false, why: "part", nr: 1 });
+  assert.deepEqual(await notes(), [none[0], "second"], "it is still kept in the browser, and comes again");
+  await ok(db, "mara", sends(U, U1, page, { nr: 1 }), await at(), now);
+  await ok(db, "mara", behind, await at(), now);
+  assert.deepEqual(await notes(), ["two", "second"]);
 });
 
 test("when a save comes twice, the second answer has the new household's link as well", async () => {
