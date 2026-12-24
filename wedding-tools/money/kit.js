@@ -113,14 +113,16 @@ const meant = (from) => { const at = from.closest?.("[data-do]"), f = from.close
 /* A second press in the same place was meant for what stood there before. After a payment the next one has come up under the pointer: nobody has read that in less than 700 ms. So it does nothing. It ticks no box either,
    and it takes no keyboard, which goes when the button goes down: after a double-click on Add a cost, what they typed went into Find.
      With the keyboard the place is wherever the page has put it: Enter twice on "no date yet" took today, and twice on a price left the one after it empty. From one price on to the next is only 350 ms: that is how a list is gone through
-     data-again: it may be pressed again and again. Only the same thing, though: Undo twice is never Undo and then Redo */
+     data-again: it may be pressed again and again. Only the same thing, though: Undo twice is never Undo and then Redo
+     A finger doesn't rest on the glass: what it comes down on after 300 ms they have looked for. The menu always answers, because it stands where the way back was. As in Guests */
 const THROWS = /^(noForm|noQuote|noMoney)$/; /* these throw away what they typed, and there is no Undo for that: one that has come up under a pointer that rests waits longer */
 const slip = (e, b, does = b?.dataset.do) => {
   const t = e.timeStamp, same = kindOf(does) === kindOf(last.does); if (e.detail || e.type === "pointerdown" ? Math.hypot(e.clientX - last.x, e.clientY - last.y) >= (finger ? 44 : 14) : !b || walked) return false; // a finger never comes down twice in quite the same place, so its place is larger, as in Guests
+  if (finger && (e.detail || e.type === "pointerdown")) return does !== "phMenu" && !(b && "again" in b.dataset && same) && t - last.at < 300;
   return !(b && "again" in b.dataset && same) && (t - last.any < 350 || t - last.at < (THROWS.test(kindOf(does)) ? 1500 : 700) && (b ? does !== last.does && !(same && b.dataset.enter) : isBox(e.target)));
 };
 /* and what the first press has set off goes on, also when there is nothing in that place any more */
-Move.slip = (e) => { const b = meant(e.target), mouse = e.type === "pointerdown"; return (mouse || e.key === "Enter" || e.key === " ") && (slip(e, b) || !b && e.timeStamp - last.at < 700 && (mouse ? Math.hypot(e.clientX - last.x, e.clientY - last.y) < (finger ? 44 : 14) : !!last.key && !walked)); };
+Move.slip = (e) => { const b = meant(e.target), mouse = e.type === "pointerdown"; return (mouse || e.key === "Enter" || e.key === " ") && (slip(e, b) || !b && e.timeStamp - last.at < (mouse && finger ? 300 : 700) && (mouse ? Math.hypot(e.clientX - last.x, e.clientY - last.y) < (finger ? 44 : 14) : !!last.key && !walked)); };
 addEventListener("mousedown", (e) => { if (slip(e, meant(e.target))) e.preventDefault(); }, true);
 addEventListener("click", (e) => {
   const from = e.detail && held?.e.isConnected && Math.hypot(e.clientX - held.x, e.clientY - held.y) < 14 ? held.e : e.target, b = meant(from), t = e.timeStamp, does = b?.dataset.do;

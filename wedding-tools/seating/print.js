@@ -1201,7 +1201,7 @@ const tip = (x, y) => {
    the whole sheet comes closer wherever it is pressed, because a fingertip covers three names there; and two quick taps are one */
 const press = (doc, x, y, touch) => {
   const hit = nameAt(doc, x, y, touch ? 9 : 1), ph = isPhone(), z = zoom ? zoom.k : docEl(S.doc)._k;
-  if (ph && zoom) { if (performance.now() - zoom.at < 350) return; if (!zoom.near) return stepTo(true, x, y); if (!hit) return twoSteps() ? stepTo(false, x, y) : undefined; return openField(hit.el, hit.q); }
+  if (ph && zoom) { if (performance.now() - zoom.at < (finger ? 300 : 350)) return; if (!zoom.near) return stepTo(true, x, y); if (!hit) return twoSteps() ? stepTo(false, x, y) : undefined; return openField(hit.el, hit.q); }
   if (!hit) return zoom ? endZoom() : openZoom(x, y);
   if (!zoom && (ph || hit.q.z * z < 11)) { openZoom(x, y, true); if (ph) return; return openField(zoom.el.children[hit.i], hit.q); }
   openField(hit.el, hit.q);

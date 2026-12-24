@@ -133,9 +133,9 @@ const ACT = {
   to: (b) => NEXT.to(b.dataset.part, b.dataset.id, b.closest("#found") ? endFind : null, "own" in b.dataset), addthere: () => NEXT.add(S.find.trim()), guests: () => NEXT.guests?.(), find: () => { endWant(); openFind(); }, endfind: () => { if (isPhone()) { endShow(); return endFind(); } S.show ? endShow() : setFind(""); shut = wrote = false; $("#find").focus(); drawFound(); }, /* the cursor stays, for the next name */ found: (b) => { closeSheet(false); goToGuest(b.dataset.pid); onGuest(b.dataset.pid); },
   keep, later, stayput: stayPut, another: () => another(1), split, back: () => { S.look = S.hi = null; S.note = null; drawAll({ swap: true }); }, tryhere: () => { if (S.look) tryAt(S.look); }, lookroom: () => { S.open = S.look; go("room"); }, addfor: addFor, addchair: addChair, dropcarry: () => goHome(),
   both: (b) => { S.carry = S.from = aimed = null; S.seen = S.rest = false; chipGo(); chip().classList.remove("on"); ACT.change(b); },
-  list: listSheet, closesheet: () => closeSheet(), first: (b) => { closeSheet(); seatFirst(b.dataset.h); drawAll({ turn: 1 }); }, change: (b) => { closeSheet(); unseat(b.dataset.h); S.view === "seat" ? drawAll({ turn: -1 }) : go("seat", { keep: true }); },
+  list: listSheet, closesheet: () => closeSheet(), first: (b) => { const list = $("#sheet"); closeSheet(); if (S.look || S.carry) { handDown(); S.look = S.hi = S.note = null; } seatFirst(b.dataset.h); drawAll({ turn: 1 }); if (keys && !list) focusOn($("#acts .btn-keep")); }, /* from the list, or from the line under the card. From there the keyboard goes to the button that seats them */ change: (b) => { closeSheet(); unseat(b.dataset.h); S.view === "seat" ? drawAll({ turn: -1 }) : go("seat", { keep: true }); },
   seetable: (b) => { closeSheet(); const id = b.dataset.id; if (!S.queue.length) { S.open = id; S.hi = null; return go("room"); } S.look = id; S.hi = null; S.note = null; drawAll({ swap: true }); },
-  see: (b) => { closeSheet(); const l = b.dataset.pid.split(","); S.two = l; S.hi = l[0]; if (!S.queue.length) { S.open = b.dataset.id; return go("room"); } S.look = b.dataset.id; S.note = { text: `${andList(names(l))} ${l.length > 1 ? "are" : "is"} pencilled in at ${inText(T(S.look))}.`, same: true }; drawAll({ swap: true }); }, // the row is the family, and so is what it opens
+  see: (b) => { closeSheet(); const l = b.dataset.pid.split(","); S.two = l; S.hi = l[0]; if (!S.queue.length) { S.open = b.dataset.id; return go("room"); } S.look = b.dataset.id; S.note = { text: `${andList(names(l))} ${l.length > 1 ? "have" : "has"} a chair at ${inText(T(S.look))}.`, same: true }; drawAll({ swap: true }); }, // the row is the family, and so is what it opens
   sheetpick: (b) => { closeSheet(); tryAt(b.dataset.id); }, sheetlook: (b) => { closeSheet(); S.look = b.dataset.id; S.hi = null; drawAll({ swap: true }); }, sheetsplit: () => { closeSheet(); split(); },
   sendto: (b) => { S.carry = $("#sheet")?.dataset.pid || S.carry; closeSheet(); moveTo(b.dataset.id); }, swapat: (b) => swapSheet(b.dataset.id), swapwith: (b) => { const pid = b.dataset.pid, t = tableOf(pid); S.carry = $("#sheet").dataset.pid; closeSheet(); moveTo(t.id, t.seats.indexOf(pid)); },
   every: () => { S.every = !S.every; save(); drawNames.bloom = S.every; drawAll({ swap: false }); },
@@ -152,11 +152,12 @@ const ACT = {
   ...PRINT_ACT, ...VENUE_ACT,
 };
 /* A double press is one press. Its second half never lands on something that was not there for the first: the row that closed up under the
-   mouse, or the button that has taken the place of the one just used. One that lays the whole room out anew waits longer still */
-let struck = null;
+   mouse, or the button that has taken the place of the one just used. One that lays the whole room out anew waits longer still.
+   With a finger it is 300 ms and no more, and the menu always answers, as in Guests and Money */
+let struck = null, finger = false; addEventListener("pointerdown", (e) => { finger = e.pointerType === "touch"; }, true);
 addEventListener("click", (e) => {
   if (!e.detail) return; const b = e.target.closest?.("[data-act], .rt[data-id]"), k = b ? JSON.stringify({ ...b.dataset, or: "", act: KIND[b.dataset.act] || b.dataset.act }) : "", was = struck; /* its shorter words are no other button, and one family after the other is the same press, as with Enter */
-  const again = was && (was.k !== k || b?.matches('.rt, [data-act="disc"]')) && Math.hypot(e.clientX - was.x, e.clientY - was.y) < 12 && (e.detail > 1 || e.timeStamp - was.t < (was.k === k ? 300 : /^(layout|dance|arrange|takeroom|usenew)$/.test(b?.dataset.act) ? 1500 : 500));
+  const again = was && !(finger && b?.dataset.act === "menu") && (was.k !== k || b?.matches('.rt, [data-act="disc"]')) && Math.hypot(e.clientX - was.x, e.clientY - was.y) < 12 && (!finger && e.detail > 1 || e.timeStamp - was.t < (was.k === k || finger ? 300 : /^(layout|dance|arrange|takeroom|usenew)$/.test(b?.dataset.act) ? 1500 : 500));
   struck = { k: again ? was.k : k, x: e.clientX, y: e.clientY, t: again ? was.t : e.timeStamp }; if (again) { e.stopImmediatePropagation(); e.preventDefault(); }
 }, true);
 /* And Enter twice in a hurry: the second one counts only where it does what the first one did. One family after the other sits down that way. Print, or going back and then seating somebody, does not */

@@ -111,12 +111,12 @@ addEventListener("click", () => { if (held) held.done = true; }, true);
 let last = { at: -1e4, any: -1e4, does: "", next: false, x: -99, y: -99 }, walked = true; addEventListener("keydown", (e) => { if (!/^(Enter| |Shift|Control|Alt|Meta)$/.test(e.key)) walked = true; }, true); addEventListener("input", () => { walked = true; }, true);
 /* A second press in the same place was meant for what stood there before. After an answer the next line has moved up under the pointer, and after "I've sent it" the next family's code is there: nobody has read that in less than 700 ms.
    It doesn't count, it ticks nothing (Holly was a child after a double-click on "something they need"), and it doesn't take the keyboard either: a double-click on Change would shut the field that the first press opened, and after one on Add guests the names would go into Find.
-   A finger never comes down twice in quite the same place, so for a finger the place is larger.
+   A finger never comes down twice in quite the same place, so for a finger the place is larger. And it doesn't rest on the glass: what it comes down on after 300 ms they have looked for. The menu always answers: it stands where the way back was, and who went back and wanted the menu got nothing.
    With the keyboard the place is wherever the page has put it: Enter twice on "I've sent it" was two families, and twice on Add guests added what still stood in the field.
      data-again   each press counts, however quick, as long as it is the same thing: the arrows of the calendar
      data-next    the same question about the next of them comes up in the same place, and is answered as quickly. Only a double-click is one press. It has to be the same question: the first time it comes up nobody has read it yet */
 const box = (x) => (x.closest?.("label")?.control || x).type === "checkbox", slip = (e, b, does = b?.dataset.do) => {
-  const t = e.timeStamp; if (e.detail ? far(e, last, finger ? 44 : 14) : !b || walked) return false; if (b && "again" in b.dataset && does === last.does) return false;
+  const t = e.timeStamp; if (e.detail ? far(e, last, finger ? 44 : 14) : !b || walked) return false; if (b && "again" in b.dataset && does === last.does) return false; if (finger && e.detail) return does !== "phMenu" && t - last.at < 300;
   return last.next && b && "next" in b.dataset ? t - last.at < 350 : t - last.any < 350 || t - last.at < 700 && (b ? does !== last.does : box(e.target));
 };
 addEventListener("mousedown", (e) => { if (slip(e, e.target.closest?.("[data-do]"))) e.preventDefault(); }, true);
