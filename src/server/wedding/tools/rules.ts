@@ -11,7 +11,7 @@ import type { Quarter } from "./engine";
  * year from now. Nobody ever sees it: what comes back has its own day again.
  */
 
-export const { alike, apply, asTyped, diff, heads, roomOf, G, M, PAIR, PARTS } = engine;
+export const { alike, apply, asTyped, diff, digest, heads, roomOf, G, M, PAIR, PARTS } = engine;
 export type { MoneyPlan, Quarter } from "./engine";
 
 const YEAR = 366;
@@ -48,6 +48,8 @@ export const wrong = (W: Wedding, parts?: readonly Quarter[]): string[] => engin
 /** A wedding put right where it isn't whole, and settled. One that is comes back as it was. */
 export const mended = (W: Wedding, was: Wedding | null = null): Wedding =>
   withDay(W, (own) => engine.settle(engine.mend(own, was && { ...was, day: ruled(was.day) })));
+/** The steps on this wedding as it was typed, and nothing else done to it yet. What a step is about may be off the list by now: then it is changed there. */
+export const stepped = (W: Wedding, steps: readonly Step[]): Wedding => engine.apply(asTyped(W), steps, engine.elsewhere);
 /** The steps on this wedding, whoever changed it in between: settled, and whole. */
 export const taken = (W: Wedding, steps: readonly Step[]): Wedding => withDay(W, (own) => engine.take(own, steps));
 /** A change by its own name, as the tools make it, for example `send`. Null when there was nothing to do. */

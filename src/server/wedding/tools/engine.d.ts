@@ -29,9 +29,13 @@ export function wrong(W: Wedding, parts?: readonly Quarter[]): string[];
 /** A room nobody has laid out yet. */
 export function roomOf(tables?: number): RoomPart;
 export function diff(was: object, is: object): Step[];
-export function apply<T extends object>(W: T, steps: readonly Step[]): T;
+export function apply<T extends object>(W: T, steps: readonly Step[], lost?: ((W: T, path: Step[0]) => Step[0] | null) | null): T;
 export function alike(a: unknown, b: unknown): boolean;
+/** A short sum of all of it, whatever order the keys are in. */
+export function digest(x: unknown): string;
 export function asTyped(W: Wedding): Wedding;
+/** Where a step goes whose place somebody else has taken off the list, or null. */
+export function elsewhere(W: Wedding, path: Step[0]): Step[0] | null;
 export function take(W: Wedding, steps: readonly Step[]): Wedding;
 export function mend(W: Wedding, was?: Wedding | null): Wedding;
 

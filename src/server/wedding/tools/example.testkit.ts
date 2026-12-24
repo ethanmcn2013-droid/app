@@ -10,12 +10,10 @@ import type { SAMPLES } from "./walk.testkit";
  */
 
 type Kind = "wh" | "wg" | "wc" | "wp" | "wq" | "ws" | "gi" | "wt";
-export type NewId = (kind: Kind) => string;
-const uuid: NewId = (kind) => `${kind}-${randomUUID()}`;
 
-export function withNewIds(W: Wedding, id: NewId = uuid): Wedding {
-  const now = new Map<string, string>();
-  const give = (kind: Kind, old: string): void => { if (!now.has(old)) now.set(old, id(kind)); };
+/** `now`: which new id each old one has. Keep it to rename many weddings that follow one another the same way. An id that is new already stays. */
+export function withNewIds(W: Wedding, now = new Map<string, string>()): Wedding {
+  const give = (kind: Kind, old: string): void => { if (!now.has(old) && !/^[a-z]{2}-[0-9a-f]{8}-/.test(old)) now.set(old, `${kind}-${randomUUID()}`); };
   const out = W.people.off.map((x) => x.h);
   for (const h of [...W.people.households, ...out]) { give("wh", h.id); for (const p of h.people) give("wg", p.id); }
   const costs = [...W.money.costs, ...(W.money.gone ?? []).map((g) => g.c), ...Object.values(W.money.typed ?? {})];
@@ -42,13 +40,13 @@ export function withNewIds(W: Wedding, id: NewId = uuid): Wedding {
     ...W,
     people: {
       ...P, households: P.households.map(house), apart: P.apart.map(([a, b]) => [to(a), to(b)]), told: P.told && { ...P.told, ids: all(P.told.ids), food: keys(P.told.food) },
-      off: P.off.map((x) => ({ ...x, h: house(x.h), apart: x.apart.map(([a, b]) => [to(a), to(b)]), told: x.told && { ...x.told, ids: all(x.told.ids), food: keys(x.told.food) } })),
+      off: P.off.map((x) => ({ ...x, h: house(x.h), apart: x.apart.map(([a, b]) => [to(a), to(b)]), told: x.told && { ...x.told, ids: all(x.told.ids), food: keys(x.told.food) }, ...(x.theirs && { theirs: all(x.theirs) }) })),
     },
     money: {
       ...M, later: all(M.later), costs: M.costs.map(cost), people: M.people.map((p) => ({ ...p, id: to(p.id), gifts: p.gifts.map((g) => ({ ...g, id: to(g.id) })) })),
       ...(M.gone && { gone: M.gone.map((g) => ({ ...g, c: cost(g.c) })) }), ...(M.typed && { typed: keys(M.typed, cost) }),
     },
-    room: { ...R, tables: R.tables.map(table), queue: all(R.queue), did: all(R.did), offer: keys(R.offer, to), mine: keys(R.mine, to), freed: R.freed.map((x) => ({ ...x, id: to(x.id), at: to(x.at) })) },
+    room: { ...R, tables: R.tables.map(table), queue: all(R.queue), did: all(R.did), offer: keys(R.offer, to), mine: keys(R.mine), freed: R.freed.map((x) => ({ ...x, id: to(x.id), at: to(x.at) })) },
   };
 }
 
@@ -65,7 +63,7 @@ export function onDay(W: Wedding, today: string): Wedding {
 }
 
 /** `name`: one of the demo's seven. */
-export function example(name: (typeof SAMPLES)[number], today: string | null = null, id: NewId = uuid): Wedding {
+export function example(name: (typeof SAMPLES)[number], today: string | null = null): Wedding {
   const W = window1({}).start(name).W as Wedding;
-  return withNewIds(today ? onDay(W, today) : W, id);
+  return withNewIds(today ? onDay(W, today) : W);
 }

@@ -5,7 +5,7 @@ import { opLog } from "@/server/operational-log";
 import { findLinkWith, type FoundLink } from "./links";
 import { toRows, toWedding } from "./rows";
 import { changed, mended, wrong } from "./rules";
-import { readHouseholdWith, readStoredWith, writeStoredWith, type Reader, type ToolsDatabase } from "./stored";
+import { isAway, readHouseholdWith, readStoredWith, writeStoredWith, type Reader, type ToolsDatabase } from "./stored";
 
 /**
  * A guest's answer, made here the way the tools make it on the screen:
@@ -97,12 +97,6 @@ export async function answerWith<T>(tx: Reader & Pick<ToolsDatabase, "insert" | 
 
 export type LinkAnswer<T> = (Readonly<{ ok: true }> & Answered<T>) | Readonly<{ ok: false; reason: "not-found" | "unavailable" }>;
 
-/** The database is busy, or it can't be reached. Then no other way in would be any better, and their page tries again. */
-function isAway(error: unknown): boolean {
-  const { code, cause } = (error ?? {}) as { code?: unknown; cause?: unknown };
-  return typeof code === "string" ? !/CONSTRAINT|TOOBIG|RANGE|MISMATCH/.test(code) : cause ? isAway(cause) : false;
-}
-
 /** An error that belongs to the caller: it changes nothing here, and comes out as it was thrown. */
 class Theirs extends Error {
   constructor(readonly thrown: unknown) { super("decide"); }
@@ -134,6 +128,7 @@ export async function answerByLink<T>(database: Pick<ToolsDatabase, "transaction
       if (error instanceof Theirs) throw error.thrown;
       // The error's name only: a message can carry what people typed.
       opLog("error", "wedding_reply", alone ? "An answer was not saved" : "An answer didn’t fit into its wedding", { failureKind: error instanceof Error ? error.name : "unknown" });
+      // Then no other way in would be any better, and their page tries again.
       if (isAway(error)) break;
     }
   }
