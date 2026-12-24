@@ -382,7 +382,9 @@
   [
     "node",
     "--test",
-    "scripts/run-app-tests.test.mjs"
+    "scripts/run-app-tests.test.mjs",
+    "wedding-tools/build/build.test.mjs",
+    "wedding-tools/host/host.test.mjs"
   ],
   [
     "node",

@@ -26,18 +26,31 @@ const once = (s, a, b) => { const n = s.split(a).length - 1; if (n !== 1) throw 
 /* The demo is one file, so its pictures stand in its scripts as text. Here each is a file of its own that the browser fetches and keeps by itself, and in the script stands ART[n], its address */
 const pictures = (js, art) => js.replace(/"(UklGR[\w+/]{200,}={0,2})"/g, (_, text) => `ART[${art.push(Buffer.from(text, "base64")) - 1}]`);
 
+/* ---------- what is there once ---------- */
+/* Guests' and Money's rules stand in the wedding under all three, and that is always there first. In the demo each of the two tools brings them once more. Here it takes them from there, so there is less to fetch */
+const knows = (code) => vm.runInNewContext(`(() => { "use strict";\n${code}\nreturn (n) => { try { return eval("typeof " + n) !== "undefined"; } catch { return false; } }; })()`);
+/** The names a tool needs of the parts that are lent to it: every word in the rest of its code that one of them has made known. */
+const lent = (name, rest) => {
+  const { js = [], lends = [] } = CORE[name] || {}, words = [...new Set(rest.match(/[A-Za-z_$][\w$]*/g))], out = []; if (!lends.length) return out;
+  let code = "", before = new Set(words.filter(knows("")));
+  for (const part of js) { const own = read(`${name}/${part}.js`); code += "\n" + own; const now = new Set(words.filter(knows(code))); if (lends.includes(part)) for (const w of now) if (!before.has(w)) { if (new RegExp(`^let [^;]*\\b${w}\\b`, "m").test(own)) throw new Error(`${name}/${part}.js: ${w} changes, so it can't be lent`); out.push(w); } before = now; }
+  return out;
+};
+const taken = {}; // by tool, what it takes of them
+
 const apart = []; // what the sheets have that only works in a document
 /** One tool: { css, make, art }. `make` is the text of a function that takes the window, the wedding and two things of the browser, and gives the function that the frame runs once. `art`: its pictures, in the order of ART. */
 const tool = (name, { hooks }) => {
-  const t = TOOLS[name], art = [], css = turned(named(t.css.map((f) => read(`${name}/${f}.css`)).join("\n")), { apart, mouse: t.mouse }); let js = join(name, [...t.js, ...(hooks && t.scenes || [])]);
+  const t = TOOLS[name], art = [], css = turned(named(t.css.map((f) => read(`${name}/${f}.css`)).join("\n")), { apart, mouse: t.mouse }); let js = join(name, [...t.js, ...(hooks && t.scenes || [])].filter((f) => !CORE[name]?.lends?.includes(f)));
   if (hooks && t.after) js = once(js, t.after, `${t.after}\n${t.hook}`); if (t.begin) js += `\n/* --- it begins --- */\n${t.begin}`; if (hooks && !t.after) js += `\n${t.hook}`;
-  const make = `(window, CORE, localStorage, getSelection) => function (addEventListener, removeEventListener, setTimeout, clearTimeout, requestAnimationFrame, cancelAnimationFrame, requestIdleCallback, cancelIdleCallback, document, location, WHOLE) {\n"use strict";\n${own(pictures(js, art))}\n/* --- frame/joint-${name}.js --- */\n${read(`frame/joint-${name}.js`)}\n}`;
+  js += `\n/* --- frame/joint-${name}.js --- */\n${read(`frame/joint-${name}.js`)}`; taken[name] = lent(name, js); if (taken[name].length) js = `const { ${taken[name].join(", ")} } = CORE.rules.${name};\n${js}`;
+  const make = `(window, CORE, localStorage, getSelection) => function (addEventListener, removeEventListener, setTimeout, clearTimeout, requestAnimationFrame, cancelAnimationFrame, requestIdleCallback, cancelIdleCallback, document, location, WHOLE) {\n"use strict";\n${own(pictures(js, art))}\n}`;
   sound(name, `(${make})`); return { name, title: t.title, css, make, art };
 };
-const rules = (dir) => `(() => {\n${join(dir, CORE[dir].js)}\nreturn { ${CORE[dir].gives} };\n})()`;
+const rules = (dir) => `(() => {\n${join(dir, CORE[dir].js)}\nreturn { ${[...new Set([...CORE[dir].gives.split(/,\s*/), ...taken[dir]])].join(", ")} };\n})()`;
 /** The wedding under all three. DOOR: the way to the server (src/lib/wedding/tools/door.ts), or null when nothing is saved there. */
 const core = () => {
-  const make = `(window, document, localStorage, DOOR) => {\nconst { addEventListener, removeEventListener, setTimeout, clearTimeout } = window;\nconst CORE = (() => {\n"use strict";\nconst G = ${rules("guests")};\nconst M = ${rules("money")};\n${join("core", CORE.js)}\nreturn { ${CORE.gives} };\n})();\nreturn CORE;\n}`;
+  const make = `(window, document, localStorage, DOOR) => {\nconst { addEventListener, removeEventListener, setTimeout, clearTimeout } = window;\nconst CORE = (() => {\n"use strict";\nconst G = ${rules("guests")};\nconst M = ${rules("money")};\n${join("core", CORE.js)}\nreturn { ${CORE.gives}, rules: { guests: G, money: M } };\n})();\nreturn CORE;\n}`;
   sound("core", `(${own(make)})`); return own(make);
 };
 const frame = () => { const js = read("frame/frame.js"), tail = js.indexOf('if (typeof module !== "undefined")'); if (tail < 0) throw new Error("the frame doesn't end as it did"); return named(js.slice(js.indexOf("const makeWhole = ") + "const makeWhole = ".length, tail).trim().replace(/;$/, "")); };
