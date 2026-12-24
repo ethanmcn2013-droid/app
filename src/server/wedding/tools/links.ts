@@ -8,7 +8,7 @@ import { assertProjectNotDeleting } from "@/server/projects/project-deletion-fen
 import { generateShareSecret, hashShareToken, isShareSecretShape, shareHashesEqual } from "@/server/share-token";
 import { APP_ORIGIN } from "@/lib/product-urls";
 import { isWeddingWorkspace } from "@/lib/wedding/is-wedding";
-import type { HouseholdRow } from "./rows";
+import type { HouseholdRow, LinkColumns } from "./rows";
 import type { Reader, ToolsDatabase } from "./stored";
 
 /**
@@ -26,7 +26,6 @@ import type { Reader, ToolsDatabase } from "./stored";
  * is never logged, and never stored unsealed.
  */
 
-type LinkColumns = Pick<HouseholdRow, "replyTokenHash" | "replyLinkAt" | "replyTokenSealed" | "replyTokenHashBefore" | "replyLinkOffAt">;
 type LinkRow = Pick<HouseholdRow, "id" | "workspaceId"> & LinkColumns;
 
 /** Binds a copy to its own household, so it can't be opened as another's. */
@@ -112,11 +111,15 @@ export function withLinks<Row extends LinkRow>(rows: readonly Row[], now: number
   return { rows: out, links, fresh };
 }
 
-/** A link for each that never had one, as when a household is new. The ones that are there are not looked at. `links` has only the new. */
-export function firstLinks<Row extends LinkRow>(rows: readonly Row[], now: number): Readonly<{ rows: readonly Row[]; links: Record<string, string> }> {
-  const without = rows.filter((row) => row.replyTokenHash === null && row.replyLinkOffAt === null);
-  if (!without.length) return { rows, links: {} };
-  const { rows: linked, links } = withLinks(without, now);
+/**
+ * A link for each that never had one, as when a household is new. The others that were there before are not looked at.
+ * `links` has the address of every household that wasn't in `was`: one that is back on the list has the link it had, and a page that was opened in between doesn't know it.
+ */
+export function firstLinks<Row extends LinkRow>(rows: readonly Row[], was: readonly LinkRow[], now: number): Readonly<{ rows: readonly Row[]; links: Record<string, string> }> {
+  const had = new Set(was.map((row) => row.id));
+  const mine = rows.filter((row) => !had.has(row.id) || (row.replyTokenHash === null && row.replyLinkOffAt === null));
+  if (!mine.length) return { rows, links: {} };
+  const { rows: linked, links } = withLinks(mine, now);
   const by = new Map(linked.map((row) => [row.id, row]));
   return { rows: rows.map((row) => by.get(row.id) ?? row), links };
 }

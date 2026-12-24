@@ -111,7 +111,7 @@ async function keep(tx: Parameters<typeof writeStoredWith>[0], stored: Stored, a
   const next = N === W ? stored.rows : toRows(N, stored.rows, stored.context, { at: now, by: actor });
   const other = (sum: string) => merged || (sent.sum !== null && sum !== sent.sum);
   if (sameRows(stored.rows, next)) return { rev: stored.rev, ...(other(sumOf(W)) && everything(W, stored.rows)) };
-  const { rows: households, links } = firstLinks(next.households, now);
+  const { rows: households, links } = firstLinks(next.households, stored.rows.households, now);
   const rows = households === next.households ? next : { ...next, households };
   if (!fits(rows)) throw new GuestListError("limit", REFUSED);
 

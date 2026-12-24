@@ -3,6 +3,7 @@ import { after, afterEach, before, test } from "node:test";
 import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import type { Step } from "@/lib/wedding/tools/door";
+import type { Wedding } from "@/lib/wedding/tools/wedding";
 import { weddingHouseholds, workspaces } from "../../db/schema";
 import { generateShareSecret, hashShareToken } from "../../share-token";
 import type { ToolsDatabase } from "./stored";
@@ -18,8 +19,9 @@ import type { ToolsDatabase } from "./stored";
 let save: typeof import("./save");
 let links: typeof import("./links");
 let kit: typeof import("./stored.testkit");
+let rules: typeof import("./rules");
 let example: typeof import("./example.testkit").example;
-before(async () => { [save, links, kit, { example }] = await Promise.all([import("./save"), import("./links"), import("./stored.testkit"), import("./example.testkit")]); });
+before(async () => { [save, links, kit, rules, { example }] = await Promise.all([import("./save"), import("./links"), import("./stored.testkit"), import("./rules"), import("./example.testkit")]); });
 
 const KEYS = ["PROVIDER_TOKEN_KEY", "PROVIDER_TOKEN_KEY_VERSION", "PROVIDER_TOKEN_KEY_RETIRED"] as const;
 const had = KEYS.map((k) => process.env[k] ?? null);
@@ -37,7 +39,16 @@ async function wedding() {
   await kit.asProject(db, kit.ONE, W);
   await kit.putWedding(db, kit.ONE, W, now);
   const open = async () => (await save.openWith(db, "mara", kit.ONE, now))!.links;
-  return { db, now, open, id: W.people.households[0]!.id, all: W.people.households.length };
+  /** A change by its own name in the tools, or a whole wedding as it was before (Undo), saved the way a page does. */
+  const press = async (op: string | Wedding, ...a: unknown[]) => {
+    const was = await kit.weddingIn(db, kit.ONE, "mara", now);
+    const is = typeof op === "string" ? rules.changed(was, op, ...a) : op;
+    assert.ok(is, String(op));
+    const done = await save.saveWith(db, "mara", kit.ONE, rules.diff(rules.asTyped(was), rules.asTyped(is)), await kit.revisionOf(db, kit.ONE), now);
+    assert.ok(done.ok, JSON.stringify(done));
+    return done;
+  };
+  return { db, now, open, press, W: () => kit.weddingIn(db, kit.ONE, "mara", now), id: W.people.households[0]!.id, all: W.people.households.length };
 }
 const secretIn = (address: string | undefined): string => address!.split("/").at(-1)!;
 const rowOf = async (db: ToolsDatabase, id: string) => (await db.select().from(weddingHouseholds).where(eq(weddingHouseholds.id, id)))[0]!;
@@ -151,6 +162,67 @@ test("one that was turned off opens nothing, and nobody makes a new one by thems
   // Asked for, there is one again.
   const next = (await links.replyLinkWith(db, kit.ONE, id))!;
   assert.deepEqual([next.replaced, await whose(db, next.secret), secretIn((await open())[id])], [false, id, next.secret]);
+});
+
+test("a household that was taken off the list: its links open nothing, and when it is back they are the ones it had", async () => {
+  key(aKey());
+  const { db, open, press, W } = await wedding();
+  // One was sent from the page before, and the tools have made the one they can show. Both are in somebody's phone.
+  const sent = generateShareSecret();
+  const start = await W();
+  const [h] = start.people.households.filter((x) => x.sent && x.people.length > 1);
+  const alone = start.people.households.find((x) => x.sent && x.people.length === 1 && x.invited === h!.invited)!;
+  await db.update(weddingHouseholds).set({ replyTokenHash: hashShareToken(sent) }).where(eq(weddingHouseholds.id, h!.id));
+  const shown = await open();
+  const theirs = async () => [await whose(db, sent), await whose(db, secretIn(shown[h!.id]))];
+  assert.deepEqual(await theirs(), [h!.id, h!.id]);
+
+  await press("removeHousehold", h!.id);
+  assert.deepEqual(await theirs(), [null, null]);
+  await press(start);
+  assert.deepEqual(await theirs(), [h!.id, h!.id], "Undo");
+
+  // Weeks later, after other things have been saved, and on a page that was opened in between: it is told their address.
+  await press("removeHousehold", h!.id);
+  for (const p of alone.people) await press("editPerson", p.id, { needs: "A high chair" });
+  const later = await save.openWith(db, "finn", kit.ONE);
+  const row = await kit.storedOf(db, kit.ONE);
+  assert.ok(!(h!.id in later!.links) && row.rows.settings!.more!.includes(hashShareToken(sent)) && !JSON.stringify(later).includes(hashShareToken(sent)), "it waits on the server, and no page hears of it");
+  const back = await press("putBack", (await W()).people.off.findIndex((x) => x.h.id === h!.id));
+  assert.deepEqual(await theirs(), [h!.id, h!.id], "Put back");
+  assert.deepEqual(back.links, { [h!.id]: shown[h!.id] });
+
+  // The only one of a household is put with another one, and that is undone.
+  const before1 = await W();
+  await press("moveTo", alone.people[0]!.id, h!.id);
+  assert.equal(await whose(db, secretIn(shown[alone.id])), null);
+  await press(before1);
+  assert.equal(await whose(db, secretIn(shown[alone.id])), alone.id, "a move that is undone");
+  assert.equal((await kit.storedOf(db, kit.ONE)).rows.settings!.more!.includes("replyToken"), false, "nothing waits for a household that is there");
+});
+
+test("one that was turned off is off when the household comes back, too", async () => {
+  key(aKey());
+  const { db, open, press, W, id } = await wedding();
+  const one = secretIn((await open())[id]);
+  await links.turnOffReplyLinkWith(db, kit.ONE, id);
+  const start = await W();
+  await press("removeHousehold", id);
+  const back = await press(start);
+  assert.deepEqual([back.links, id in (await open()), await whose(db, one), (await rowOf(db, id)).replyLinkOffAt !== null], [undefined, false, null, true]);
+});
+
+test("no code of a link is in what somebody can download of their account, on the list or off it", async () => {
+  key(aKey());
+  const { db, open, press, id } = await wedding();
+  await open();
+  const codes = (r: typeof weddingHouseholds.$inferSelect) => [r.replyTokenHash!, r.replyTokenSealed!];
+  const rows = await db.select().from(weddingHouseholds);
+  await press("removeHousehold", id);
+  const { exportAccountData } = await import("../../account-export");
+  const all = JSON.stringify(await exportAccountData(db as never, "mara"));
+  assert.ok(all.includes(rows.find((r) => r.id !== id)!.name), "the guest list is in it");
+  assert.deepEqual(rows.flatMap(codes).filter((code) => all.includes(code)), []);
 });
 
 test("an archived wedding, one that is none, and a forged link all say the same", async () => {

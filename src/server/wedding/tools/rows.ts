@@ -41,6 +41,10 @@ export type TableRow = typeof weddingTables.$inferSelect;
 export type SeatRow = typeof weddingSeats.$inferSelect;
 export type RuleRow = typeof weddingSeatRules.$inferSelect;
 
+/** A household's reply link (`links.ts`). */
+const LINK = ["replyTokenHash", "replyLinkAt", "replyTokenSealed", "replyTokenHashBefore", "replyLinkOffAt"] as const;
+export type LinkColumns = Pick<HouseholdRow, (typeof LINK)[number]>;
+
 export type WeddingRows = Readonly<{
   settings: SettingsRow | null;
   households: readonly HouseholdRow[];
@@ -217,6 +221,38 @@ const nrOf = (row: { more: string | null; createdAt: number }): number => number
 const byNr = (a: { id: string; more: string | null; createdAt: number }, b: { id: string; more: string | null; createdAt: number }): number =>
   nrOf(a) - nrOf(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
+/* ---------- what was taken off ---------- */
+
+/**
+ * A household's link is in its row and nowhere else. Taken off the list the
+ * household loses that row, and Undo, Redo or Put back bring the same id
+ * again, a moment later or after weeks. Then it is the same household, and the
+ * link in somebody's phone has to open again.
+ *
+ * So until then the link waits in the settings, under that id (`more.links`):
+ * it comes and goes in the same write as the rows, and that is the one row
+ * every save reads anyway. The wedding doesn't have it, so no page is told,
+ * and the export leaves it out (`account-export.ts`). A link that waits opens
+ * nothing: a guest is only ever found by a household's row.
+ *
+ * It goes with the settings, when the wedding is deleted or the account is
+ * erased, and when so many others have been taken off since.
+ */
+const LATEST = 500;
+type Waiting<T> = Readonly<Record<string, T>>;
+const waitingIn = <T>(x: unknown): Waiting<T> => (isMap(x) ? (x as Waiting<T>) : {});
+/** What waits from now on: without those that are back, and the ones that go now are the newest. */
+function waiting<T>(had: Waiting<T>, back: ReadonlySet<string>, going: readonly (readonly [string, T])[]): Waiting<T> | undefined {
+  const all = [...Object.entries(had).filter(([id]) => !back.has(id)), ...going].slice(-LATEST);
+  return all.length ? Object.fromEntries(all) : undefined;
+}
+const linkOf = (r: Partial<LinkColumns> | undefined): LinkColumns => Object.fromEntries(LINK.map((k) => [k, r?.[k] ?? null])) as LinkColumns;
+/** Only what there is of it. Nothing for a household that never had one. */
+function linkSaid(r: HouseholdRow): Partial<LinkColumns> | null {
+  const said = LINK.flatMap((k) => (r[k] === null ? [] : [[k, r[k]]]));
+  return said.length ? Object.fromEntries(said) : null;
+}
+
 /* ---------- a guest ---------- */
 
 const DIETS: readonly string[] = ["vegetarian", "vegan", "pescatarian", "halal"];
@@ -338,7 +374,8 @@ function houseOf(r: HouseholdRow, people: readonly Person[], c: RowContext, plac
   };
 }
 
-function householdRow({ people, ...h }: Household, old: HouseholdRow | undefined, was: Household | undefined, nr: number, c: RowContext, places: Places, w: Written): HouseholdRow {
+/** `link`: the one it had, when it was off the list until now. */
+function householdRow({ people, ...h }: Household, old: HouseholdRow | undefined, was: Household | undefined, link: Partial<LinkColumns> | undefined, nr: number, c: RowContext, places: Places, w: Written): HouseholdRow {
   const before = was && (({ people: _, ...rest }) => rest)(was);
   const answers = (l: readonly Person[]) => l.map((p) => [p.id, p.reply, p.how, p.on, p.diet, p.allergy, p.ate]);
   const answered = !was || !alike(answers(was.people), answers(people)) || was.note !== h.note || !alike(was.came, h.came);
@@ -355,8 +392,7 @@ function householdRow({ people, ...h }: Household, old: HouseholdRow | undefined
     id: h.id, workspaceId: c.workspaceId, ...texts, name: old && before?.name === h.name ? old.name : h.name,
     invitedTo: h.invited, invitation: h.sent ? "sent" : "not_sent", lookingAfter: looksAfter, lastReminder: h.again.at(-1) ?? null, ...reply,
     createdBy: old?.createdBy ?? w.by, createdAt: old?.createdAt ?? w.at, updatedAt: w.at,
-    replyTokenHash: old?.replyTokenHash ?? null, replyLinkAt: old?.replyLinkAt ?? null, replyTokenSealed: old?.replyTokenSealed ?? null, replyTokenHashBefore: old?.replyTokenHashBefore ?? null, replyLinkOffAt: old?.replyLinkOffAt ?? null,
-    more: null,
+    ...linkOf(old ?? link), more: null,
   };
   row.more = written({
     ...(h.sent && { sent: h.sent, for: h.sentFor }), undated: h.undated || undefined, again: h.again.length > 1 ? h.again.slice(0, -1) : undefined,
@@ -763,8 +799,9 @@ export function toRows(W: Wedding, was: WeddingRows, c: RowContext, w: Written):
   const guestWas = find(was.guests);
   const oldHouse = find(old.people.households);
   const l = W.people.households;
+  const linksOff = waitingIn<Partial<LinkColumns>>(moreOf(was.settings)?.links);
   const nrs = numbered(l.map((h) => { const r = houseRow(h.id); return r && oldHouse(h.id) ? { nr: nrOf(r), id: r.id } : null; }), w.at);
-  const households = l.map((h, i) => householdRow(h, houseRow(h.id), oldHouse(h.id), nrs[i]!, c, places, w));
+  const households = l.map((h, i) => householdRow(h, houseRow(h.id), oldHouse(h.id), linksOff[h.id], nrs[i]!, c, places, w));
   const guests = l.flatMap((h, i) => {
     const its = h.people.map((p) => { const r = guestWas(p.id); return r && r.householdId === h.id ? r : undefined; });
     const order = sorted(its);
@@ -774,6 +811,7 @@ export function toRows(W: Wedding, was: WeddingRows, c: RowContext, w: Written):
   const inHouse = new Set(households.map((h) => h.id));
   const shownHouses = new Set(old.people.households.map((h) => h.id));
   const shownGuests = new Set(old.people.households.flatMap((h) => h.people.map((p) => p.id)));
+  const links = waiting(linksOff, inHouse, was.households.flatMap((r) => { const said = shownHouses.has(r.id) && !inHouse.has(r.id) ? linkSaid(r) : null; return said ? [[r.id, said] as const] : []; }));
 
   /* the money */
   const S = moneyFor(W);
@@ -833,7 +871,7 @@ export function toRows(W: Wedding, was: WeddingRows, c: RowContext, w: Written):
   });
 
   return {
-    settings: settingsRow(W, old, was.settings, sameRoom, c, places, w),
+    settings: settingsRow(W, old, was.settings, { links }, sameRoom, c, places, w),
     households: [...households, ...was.households.filter((r) => !shownHouses.has(r.id) && !inHouse.has(r.id))],
     guests: [...guests, ...was.guests.filter((r) => !shownGuests.has(r.id) && !here.has(r.id))],
     // A payment of nothing, on nothing that is left to pay: the tools can't show it, so they don't take it away.
@@ -842,7 +880,8 @@ export function toRows(W: Wedding, was: WeddingRows, c: RowContext, w: Written):
   };
 }
 
-function settingsRow(W: Wedding, old: Wedding, was: SettingsRow | null, sameRoom: boolean, c: RowContext, places: Places, w: Written): SettingsRow {
+/** `off`: what waits for things that were taken off. */
+function settingsRow(W: Wedding, old: Wedding, was: SettingsRow | null, off: More, sameRoom: boolean, c: RowContext, places: Places, w: Written): SettingsRow {
   const text = (mine: string, before: string, column: "venue" | "place" | "ceremonyTime" | "eveningTime") => (was && mine === before ? was[column] : mine || null);
   const { households: _h, apart: _a, ids: _i, us, told, ...people } = W.people;
   const byPlace = <T>([a, b]: readonly [T, T]) => ({ [places.seats[0]]: a, [places.seats[1]]: b });
@@ -852,7 +891,7 @@ function settingsRow(W: Wedding, old: Wedding, was: SettingsRow | null, sameRoom
     day: W.day.finalBy ? { finalBy: W.day.finalBy } : undefined,
     people: { ...people, off: people.off.length ? people.off : undefined, us: us.some((x) => x.diet || x.allergy) ? byPlace(us) : undefined, told: told ? { ...told, us: byPlace(told.us) } : undefined },
     money: { ...money, later: money.later.length ? money.later : undefined, about: guests.about },
-    room: sameRoom ? undefined : room,
+    room: sameRoom ? undefined : room, ...off,
   };
   const row: SettingsRow = {
     workspaceId: c.workspaceId, currency: was?.currency ?? "EUR", mealsOn: W.day.meals, dinnerPlaces: W.day.seats, replyBy: W.day.replyBy,

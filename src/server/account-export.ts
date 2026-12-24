@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull, like, notInArray, or, sql } from "drizzle-orm";
+import { and, eq, getTableColumns, inArray, isNotNull, like, notInArray, or, sql } from "drizzle-orm";
 import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import {
   activities,
@@ -287,10 +287,14 @@ export async function exportAccountData(database: ExportDb, clerkId: string) {
     : [[], []];
   // A reply code is a bearer link for one household; the export never carries it, its sealed copy, or the one before it.
   const ownedWeddingHouseholds = ownedWeddingHouseholdRows.map(({ replyTokenHash: _hash, replyTokenSealed: _sealed, replyTokenHashBefore: _before, ...row }) => row);
-  // Settings, money and seating of the same Projects (Wedding tools, 0049).
+  // The code of a household that is off the list waits in the settings (`more.links`, wedding/tools/rows.ts), and stays out of the export there too.
+  const ownedWeddingSettings = slugs.length
+    ? await database.select({ ...getTableColumns(weddingSettings), more: sql<string | null>`json_remove(${weddingSettings.more}, '$.links')` }).from(weddingSettings).where(inArray(weddingSettings.workspaceId, slugs))
+    : [];
+  // Money and seating of the same Projects (Wedding tools, 0049).
   const ownedWeddingTools = slugs.length
     ? Object.fromEntries(await Promise.all(([
-        ["weddingSettings", weddingSettings], ["weddingCosts", weddingCosts], ["weddingPayments", weddingPayments],
+        ["weddingCosts", weddingCosts], ["weddingPayments", weddingPayments],
         ["weddingQuotes", weddingQuotes], ["weddingSources", weddingSources], ["weddingTables", weddingTables],
         ["weddingSeats", weddingSeats], ["weddingSeatRules", weddingSeatRules],
       ] as const).map(async ([key, table]) => [key, await database.select().from(table).where(inArray(table.workspaceId, slugs))] as const)))
@@ -497,6 +501,7 @@ export async function exportAccountData(database: ExportDb, clerkId: string) {
       driveFolderGrants: ownedDriveFolderGrants,
       weddingHouseholds: ownedWeddingHouseholds,
       weddingGuests: ownedWeddingGuests,
+      weddingSettings: ownedWeddingSettings,
       ...ownedWeddingTools,
       venueShares,
       venueTeams,
