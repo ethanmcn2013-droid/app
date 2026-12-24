@@ -1,7 +1,6 @@
 import { cache } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SignOutButton } from "@clerk/nextjs";
 import { currentUser as clerkCurrentUser } from "@clerk/nextjs/server";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/server/db";
@@ -10,6 +9,8 @@ import { SiteNav } from "@/components/marketing/site-nav";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { PageLoadLink } from "@/components/system/page-load-link";
 import { AcceptInviteButton } from "./accept-button";
+import { UseInvitedAccount } from "./use-invited-account";
+import { KeptOnlyMineOf } from "@/server/wedding/tools/kept-only-mine-of";
 import { isDemoMode } from "@/lib/access-mode";
 import { inviteAuthUrl } from "@/lib/auth/invite-intent";
 import { invitationCard, invitationLine } from "@/lib/link-card";
@@ -275,11 +276,8 @@ export default async function InviteAcceptPage({ params }: Props) {
                         ? " Use the email address this invite was sent to."
                         : " Verify the invited email address before accepting."}
                     </p>
-                    <SignOutButton redirectUrl={inviteAuthUrl("sign-in", `/invite/${token}`)}>
-                      <button type="button" className="mt-3 min-h-[44px] font-medium underline">
-                        Sign out and use the invited account
-                      </button>
-                    </SignOutButton>
+                    <KeptOnlyMineOf />
+                    <UseInvitedAccount redirectUrl={inviteAuthUrl("sign-in", `/invite/${token}`)} />
                   </div>
                 ) : (
                   <div className="mt-7">
