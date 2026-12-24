@@ -2,6 +2,7 @@ import "server-only";
 
 import { proveProjectCapability } from "@/server/actions/project-authz";
 import { opLog } from "@/server/operational-log";
+import { projectsBeingDeleted } from "@/server/projects/project-deletion-fence";
 import { GuestListError } from "@/server/wedding/guests";
 import { provenWrite } from "@/server/wedding/write-guard";
 import { parseProjectId } from "@/lib/projects/project-ref";
@@ -167,13 +168,13 @@ export async function pullWith(database: Pick<ToolsDatabase, "select" | "batch">
   return { W: docOf(toWedding(stored.rows, stored.context)), rev: stored.rev, day: projectSum(stored.context), ...(grant.capabilities.createOrEditTasks && { links: keptLinks(stored.rows.households) }) };
 }
 
-/** The wedding a page opens with, or null when this person may not see it or it is no wedding. */
+/** The wedding a page opens with, or null when this person may not see it or it is no wedding. One that is being deleted can still be looked at. */
 export async function openWith(database: Pick<ToolsDatabase, "select" | "batch" | "transaction">, actor: string, projectId: string, now = seconds()): Promise<ToolsFirst | null> {
   const id = parseProjectId(projectId);
   if (id === null) return null;
-  const [grant, first] = await Promise.all([proveProjectCapability(actor, id, "open", "defer", database as never), readStored(database, id, actor, now)]);
+  const [grant, first, going] = await Promise.all([proveProjectCapability(actor, id, "open", "defer", database as never), readStored(database, id, actor, now), projectsBeingDeleted(database as never, [id])]);
   if (!grant.ok || !first?.isWedding) return null;
-  const edit = grant.capabilities.createOrEditTasks;
+  const edit = grant.capabilities.createOrEditTasks && !going.has(id);
   let stored = first;
   let links: Record<string, string> | null = null;
   if (edit && linksWanted(first.rows.households)) {

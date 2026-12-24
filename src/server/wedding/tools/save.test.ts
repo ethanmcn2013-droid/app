@@ -3,7 +3,7 @@ import { after, before, test } from "node:test";
 import { eq } from "drizzle-orm";
 import type { Step } from "@/lib/wedding/tools/door";
 import type { Wedding } from "@/lib/wedding/tools/wedding";
-import { weddingGuests, weddingHouseholds, weddingSettings, workspaceMembers, workspaces } from "../../db/schema";
+import { projectDriveOperations, weddingGuests, weddingHouseholds, weddingSettings, workspaceMembers, workspaces } from "../../db/schema";
 import type { ToolsDatabase } from "./stored";
 
 /**
@@ -213,6 +213,24 @@ test("nobody else can read or change any of it, and nobody at all once it is arc
   await db.update(workspaces).set({ archivedAt: null }).where(eq(workspaces.id, kit.ONE));
   await db.delete(workspaceMembers).where(eq(workspaceMembers.userId, "finn"));
   assert.equal((await save.saveWith(db, "finn", kit.ONE, steps(W, N), rev, now)).ok, false);
+});
+
+test("a wedding that is being deleted can be looked at, and whoever changes something is told why it isn't saved", async () => {
+  const { db, now, W } = await wedding();
+  const rev = await kit.revisionOf(db, kit.ONE);
+  const N = change(W, "replyAll", W.people.households[0]!.id, "no");
+  await db.insert(projectDriveOperations).values({ id: "op-1", workspaceId: kit.ONE, operationKind: "project_delete", status: "pending", dedupeKey: "a".repeat(64) });
+  const rows = await everything(db, kit.ONE, now);
+  const seen = await save.openWith(db, "mara", kit.ONE, now);
+  assert.deepEqual([seen?.can.edit, seen?.links, seen?.W.people], [false, {}, W.people]);
+  const done = await save.saveWith(db, "mara", kit.ONE, steps(W, N), rev, now);
+  assert.ok(!done.ok && done.why === "denied");
+  assert.match(done.message, /being deleted/);
+  assert.deepEqual(await everything(db, kit.ONE, now), rows);
+  // Only that one answer is final. When the question itself fails it can be the network, and the page tries again.
+  const broken = { transaction: (f: (tx: unknown) => Promise<unknown>) => db.transaction((tx) => f(new Proxy(tx, { get: (t, k) => (k === "select" ? (...a: unknown[]) => { const q = (t.select as (...x: unknown[]) => { from: (y: unknown) => unknown })(...a); const from = q.from.bind(q); q.from = (table) => { if (table === projectDriveOperations) throw new Error("the network"); return from(table); }; return q; } : Reflect.get(t, k)) })) ) } as unknown as ToolsDatabase;
+  const away = await save.saveWith(broken, "mara", kit.ONE, steps(W, N), rev, now);
+  assert.equal(!away.ok && away.why, "away");
 });
 
 test("an id of another wedding is never written to, and never taken in", async () => {
