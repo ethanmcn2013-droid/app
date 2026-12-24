@@ -16,7 +16,7 @@
    look belongs to a page this wide, and the ground is as wide as the page). */
 .ground { container-type: inline-size; color: #fff; font: 600 20px/24px "Wedding Geist", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 :global(html[data-theme="light"]) .ground { color: #141414; }
-.name { --side: 47px; position: absolute; top: 37px; left: max(var(--side), (100cqw - 1840px) / 2); margin: 0; font: inherit; letter-spacing: -.015em; white-space: nowrap; }
+.name { --side: 47px; position: absolute; top: 37px; left: max(var(--side), (100cqw - 1840px) / 2); margin: 0; font: inherit; line-height: 24px !important; /* the app has one for every h1 on a phone */ letter-spacing: -.015em; white-space: nowrap; }
 @media (max-height: 780px) { .name { top: 29px; } }
 @container (max-width: 1182px) { .name { --side: 31px; top: 29px; } }
 @container (max-width: 1061px) { .name { --side: 19px; } }
