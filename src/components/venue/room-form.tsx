@@ -118,12 +118,12 @@ export function RoomForm({
       recordLine(room ? "room_changed" : "room_added", { name: next.name }, null),
       room
         ? (() => {
-            if (!uses.length) return `${next.name} saved.`;
+            if (!uses.length) return `${next.name} changed.`;
             const off = uses.filter((l) => tightSpots(l.plan, next).length).map((l) => l.name);
             const fit = off.length
               ? `${off.join(" and ")} no longer fit${off.length > 1 ? "" : "s"}.`
               : "Every layout still fits.";
-            return `${next.name} saved. ${fit} Couples see it when you publish.`;
+            return `${next.name} changed. ${fit} Couples see it when you publish.`;
           })()
         : undefined,
       { do: "room_save", room: next },

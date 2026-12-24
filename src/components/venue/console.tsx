@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { roleOf, type VenueState } from "@/lib/venue-console/types";
 import { Couples } from "./couples";
-import { listenPresses } from "./dialog";
+import { Dialog, listenPresses } from "./dialog";
 import { Editor } from "./editor";
 import { Find, pages } from "./find";
-import { Give } from "./give";
+import { forgetGift, Give } from "./give";
 import { Home } from "./home";
 import { VENUE } from "./live";
 import { Preview } from "./preview";
@@ -17,7 +17,7 @@ import { SealStudio, warmSeals } from "./sealstudio";
 import { giving, go, hush, may, me, sealOf, useRoute, useStore, useToast } from "./store";
 import { Team } from "./team";
 import { Avatar, Icon, Lockup, Menu } from "./ui";
-import { finish, listenWire, startWire } from "./wire";
+import { discard, finish, listenWire, signIn, startWire, useTrouble } from "./wire";
 import { setTheme, useTheme, VenueUi } from "./wrapper";
 
 /**
@@ -39,15 +39,81 @@ export function VenueConsole({ initial, signOut }: { initial: VenueState; signOu
     // What it was opened with. Later copies come through the wire.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const leave = async () => {
-    await finish();
+  const [staying, setStaying] = useState(false);
+  const out = async () => {
+    forgetGift();
     await signOut();
+  };
+  const leave = async () => {
+    if (await finish()) await out();
+    else setStaying(true);
   };
   return (
     <VenueUi page>
       <Pages signOut={leave} />
+      {staying ? (
+        <Unsaved
+          title="Not everything is saved"
+          text="Your last changes have not reached us yet. If you sign out now, they are lost."
+          onClose={() => setStaying(false)}
+        >
+          <button
+            className="btn"
+            onClick={() => {
+              discard();
+              setStaying(false);
+              void out();
+            }}
+          >
+            Sign out anyway
+          </button>
+          <button className="btn primary" data-autofocus onClick={() => setStaying(false)}>
+            Stay here
+          </button>
+        </Unsaved>
+      ) : null}
+      <Trouble />
       <Message />
     </VenueUi>
+  );
+}
+
+function Unsaved({
+  title,
+  text,
+  onClose,
+  children,
+}: {
+  title: string;
+  text: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Dialog title={title} onClose={onClose}>
+      <div className="dialog-body">
+        <p>{text}</p>
+        <div className="row end">{children}</div>
+      </div>
+    </Dialog>
+  );
+}
+/** Says when something is not saved, for as long as it is not. While saving works, it says nothing. */
+function Trouble() {
+  const { stuck, out } = useTrouble();
+  return (
+    <>
+      <p className="unsaved" role="status">
+        {stuck ? <span>Not saved yet. Trying again.</span> : null}
+      </p>
+      {out ? (
+        <Unsaved title="Your last changes were not saved" text={out} onClose={signIn}>
+          <button className="btn primary" data-autofocus onClick={signIn}>
+            Sign in
+          </button>
+        </Unsaved>
+      ) : null}
+    </>
   );
 }
 

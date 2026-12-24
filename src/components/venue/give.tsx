@@ -7,17 +7,19 @@ import { NO_GIVING } from "./home";
 import { keepLink, LinkLine } from "./link";
 import { ALLOWANCE, TODAY, VENUE, YEAR_END } from "./live";
 import { Envelope } from "./seal";
-import { act, giving, go, left, me, sealOf, useStore } from "./store";
+import { act, get, giving, go, left, me, sealOf, useStore } from "./store";
 import { Icon } from "./ui";
 import { ask } from "./wire";
 import { justGave } from "./yearmap";
 
 const KEPT = "venue-give";
-type Kept = { a?: string; b?: string; date?: string };
+/** `key` is the request last sent, and `of` what it was for. It outlives the page being left, or a lost answer would be a second plan. */
+type Kept = { by?: string; a?: string; b?: string; date?: string; carer?: string; of?: string; key?: string };
 /** Names half typed are still here after looking something up on another page. */
-const readKept = (): Kept => {
+const readKept = (by: string): Kept => {
   try {
-    return JSON.parse(sessionStorage.getItem(KEPT) ?? "{}") as Kept;
+    const kept = JSON.parse(sessionStorage.getItem(KEPT) ?? "{}") as Kept;
+    return kept.by === by ? kept : {};
   } catch {
     return {};
   }
@@ -30,27 +32,30 @@ const keep = (v: Kept | null) => {
     /* private window */
   }
 };
+/** For signing out: the next person here starts with an empty form. */
+export const forgetGift = () => keep(null);
 const sameNames = (c: Couple, a: string, b: string) =>
   [plain(c.a), plain(c.b)].sort().join() === [plain(a), plain(b)].sort().join();
 
 export function Give() {
   const s = useStore();
-  const [kept] = useState(readKept);
+  const [kept] = useState(() => readKept(me(s).id));
   const [a, setA] = useState(kept.a ?? "");
   const [b, setB] = useState(kept.b ?? "");
   const [date, setDate] = useState(kept.date ?? "");
-  const [carer, setCarer] = useState(me(s).id);
+  const [carer, setCarer] = useState(() => (s.people.some((p) => p.id === kept.carer) ? kept.carer! : me(s).id));
   const [done, setDone] = useState<{ c: Couple; link: string } | null>(null);
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   /** The same press sent twice is one plan, so a try again keeps its key. Different names are a different plan. */
-  const attempt = useRef({ of: "", key: "" });
+  const attempt = useRef({ of: kept.of ?? "", key: kept.key ?? "" });
+  const by = me(s).id;
   const plans = left(s);
   const past = !!date && date < TODAY;
   const named = a.trim() && b.trim();
   useEffect(() => {
-    if (!done) keep({ a, b, date });
-  }, [a, b, date, done]);
+    if (!done) keep({ by, a, b, date, carer, ...attempt.current });
+  }, [by, a, b, date, carer, done]);
   const again = () => {
     setDone(null);
     setA("");
@@ -75,6 +80,7 @@ export function Give() {
     const plan = { a: a.trim(), b: b.trim(), date: date || null, carer };
     const of = JSON.stringify(plan);
     if (attempt.current.of !== of) attempt.current = { of, key: crypto.randomUUID() };
+    keep({ by, a, b, date, carer, ...attempt.current });
     setBusy(true);
     const reply = await ask({ do: "give", key: attempt.current.key, ...plan });
     setBusy(false);
@@ -82,10 +88,11 @@ export function Give() {
     const { id, link } = reply.made;
     const c: Couple = { id, ...plan, state: "waiting", given: TODAY, email: "" };
     keepLink(id, link);
-    // It is already real: this only shows it.
+    // It is already real: this only shows it. After a lost answer it may be on the list already.
+    const known = get().couples.some((y) => y.id === id);
     act(
-      (x) => ({ couples: [...x.couples.filter((y) => y.id !== id), c], given: x.given + 1 }),
-      recordLine("plan_given", {}, id),
+      (x) => ({ couples: [...x.couples.filter((y) => y.id !== id), c], given: x.given + (known ? 0 : 1) }),
+      known ? null : recordLine("plan_given", {}, id),
     );
     attempt.current = { of: "", key: "" };
     keep(null);

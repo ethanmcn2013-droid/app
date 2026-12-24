@@ -50,7 +50,7 @@ import { Sheet } from "./sheet";
 import { act, go, may, set, useStore } from "./store";
 import { Marks, troubles } from "./tight";
 import { Icon, Menu, Seg } from "./ui";
-import { edited, revisionOf, saveLayout } from "./wire";
+import { copyOf, edited, isKept, revisionOf, saveLayout } from "./wire";
 
 type Drag =
   | { mode: "move"; ids: Set<string>; x: number; y: number; from: Plan; moved: boolean; solo: string | null }
@@ -74,7 +74,10 @@ export function Editor({ id }: { id: string }) {
         </div>
       </div>
     );
-  return <EditorIn key={id} layout={seen(layout)} room={may("draft") ? room : layout.published!.room} />;
+  // Someone else’s copy starts afresh: undoing into it would put back what they changed.
+  return (
+    <EditorIn key={`${id} ${copyOf(id)}`} layout={seen(layout)} room={may("draft") ? room : layout.published!.room} />
+  );
 }
 
 function EditorIn({ layout, room }: { layout: Layout; room: Room }) {
@@ -569,7 +572,7 @@ function EditorIn({ layout, room }: { layout: Layout; room: Room }) {
       `${pair(couple!)} will see it in their Seating page. It replaces theirs when they say yes.`,
       [
         // Every change here is saved already. This is for one that was refused.
-        () => (revisionOf(layout.id) === null ? saveLayout(layout.id)() : null),
+        () => (isKept(layout.id) ? null : saveLayout(layout.id)()),
         () => ({ do: "own_send", id: layout.id, revision: revisionOf(layout.id) ?? 0 }),
       ],
     );
@@ -687,7 +690,7 @@ function EditorIn({ layout, room }: { layout: Layout; room: Room }) {
                           ? `The changed room for ${pair(couple)} was deleted. Theirs is as it was.`
                           : `${layout.name} deleted.`,
                         // One that was only looked at was never saved, so there is nothing to delete.
-                        () => (revisionOf(layout.id) === null ? null : { do: "layout_delete", id: layout.id }),
+                        () => (isKept(layout.id) ? { do: "layout_delete", id: layout.id } : null),
                       );
                       go(couple ? `couples-${couple.id}` : "rooms");
                     },

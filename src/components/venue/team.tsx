@@ -289,7 +289,7 @@ function InviteRow({ i, manage, show }: { i: Invite; manage: boolean; show: (l: 
                   act(
                     (x) => ({ invites: x.invites.filter((y) => y.id !== i.id) }),
                     recordLine("invite_cancelled", {}, null),
-                    "Invitation cancelled. Its link no longer works.",
+                    "Invitation cancelled. Its link will stop working.",
                     { do: "invite_cancel", id: i.id },
                   ),
               },
@@ -488,7 +488,7 @@ function PersonDrawer({ p, owners }: { p: Person; owners: number }) {
         couples: x.couples.map((c) => (c.carer === p.id ? { ...c, carer: to } : c)),
       }),
       recordLine("removed", {}, null),
-      `${p.name} no longer has access.`,
+      `${p.name} is off the team.`,
       { do: "member_remove", id: p.id, to },
     );
     go("team");

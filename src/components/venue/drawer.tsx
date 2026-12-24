@@ -552,7 +552,7 @@ function Details({ c, onDone }: { c: Couple; onDone: () => void }) {
     act(
       change(c.id, { ...next, phone: next.phone || undefined }),
       recordLine("couple_saved", {}, c.id),
-      "Details saved.",
+      "Details changed.",
       { do: "couple_save", id: c.id, ...next },
     );
     onDone();

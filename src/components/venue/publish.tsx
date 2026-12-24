@@ -11,7 +11,7 @@ import { PlanDrawing } from "./plan";
 import { act, go, may, useStore } from "./store";
 import { troubles } from "./tight";
 import { Icon, Switch } from "./ui";
-import { revisionOf } from "./wire";
+import { isKept, revisionOf } from "./wire";
 
 export function Publish({
   layout,
@@ -46,7 +46,7 @@ export function Publish({
     : diff.says;
   const chose = choseIt(s, layout);
   // These four are the server's rules too: a room of their own, no date yet, marrying within the week, and the rest.
-  const apart = chose.filter((c) => s.layouts.some((l) => l.only === c.id && revisionOf(l.id) !== null));
+  const apart = chose.filter((c) => s.layouts.some((l) => l.only === c.id && isKept(l.id)));
   const undated = chose.filter((c) => !apart.includes(c) && !c.date);
   const soon = chose.filter((c) => !apart.includes(c) && c.date && between(TODAY, c.date!) <= 7);
   const using = chose
@@ -85,10 +85,10 @@ export function Publish({
       }),
       recordLine("layout_published", { name: as, version: v }, null),
       asked.length
-        ? `${as} is with your couples. ${plural(asked.length, "couple")} will be asked to move to it in Seating.`
+        ? `${as} is going to your couples. ${plural(asked.length, "couple")} will be asked to move to it in Seating.`
         : s.couples.length
-          ? `${as} is with your couples.`
-          : `${as} is ready for your couples.`,
+          ? `${as} is going to your couples.`
+          : `${as} will be there for your couples.`,
       () => ({
         do: "layout_publish",
         id: layout.id,
