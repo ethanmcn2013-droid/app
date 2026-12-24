@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { GuestPlan } from "@wedding-tools/made/reply";
+import { samplePlan, type GuestPlan } from "@wedding-tools/made/reply";
 import { HOUSEHOLD_EXTRAS } from "@/lib/wedding/suite-demo";
 import { DEMO_GUEST_LIST } from "@/server/wedding/guests-demo";
 import { GET, POST } from "@/app/reply/[token]/route";
@@ -30,6 +30,13 @@ test("the page is one whole document that nobody on the way keeps", async () => 
   const own = new Set(DEMO_GUEST_LIST.households.find((h) => h.id === household)!.guests.flatMap((g) => [g.firstName, g.lastName]));
   const plan = JSON.parse(/<script type="application\/json" id="plan">([\s\S]*?)<\/script>/.exec(html)![1]!) as GuestPlan, words = JSON.stringify(plan);
   for (const h of DEMO_GUEST_LIST.households) if (h.id !== household) { assert.ok(!words.includes(h.id)); for (const g of h.guests) { assert.ok(!words.includes(g.id)); if (g.firstName && !own.has(g.firstName)) assert.doesNotMatch(words, new RegExp(`"${g.firstName}"`)); } }
+});
+
+test("a link of the tools' own sample wedding opens that family's page, on the sample's own day", async () => {
+  // Seán and Holly in Guests' sample, by the word that linkOf makes for them (wedding-tools/guests/say.js)
+  const plan = samplePlan("825km8")!; assert.deepEqual(plan.people.map((p) => [p.first, p.last, p.reply]), [["Seán", "Kelly", null], ["Holly", "Brennan", null]]); assert.equal(plan.sample, true);
+  const html = await (await get("825km8")).text(); assert.match(html, /Seán<\/bdi> and <bdi>Holly<\/bdi>, will you be there\?/); assert.doesNotMatch(html, /Rachel|Tierney|kelly@|post\.example|"group"|"ours"/);
+  const r = await post("825km8", { say: { answers: { [plan.people[0]!.id]: "yes" } }, seen: {} }), is = (await r.json()) as { ok: boolean; changed: boolean; plan: GuestPlan }; assert.deepEqual([r.status, is.ok, is.changed, is.plan.people.map((p) => p.reply)], [200, true, true, ["yes", null]]);
 });
 
 test("a code that isn't one looks the same as any other: a page, a plan or an answer", async () => {

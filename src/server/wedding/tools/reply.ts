@@ -1,70 +1,45 @@
 import { makeReply, type GuestDiet, type GuestPerson, type GuestPlan, type GuestSay, type GuestSeen } from "@wedding-tools/made/reply";
-import { calendarDateInTimeZone } from "@/lib/planning/dates";
-import type { ReplyAnswer, ReplyPageData, ReplySubmission } from "@/lib/wedding/reply";
-import type { Meal } from "@/lib/wedding/guests";
 import { hashShareToken, isShareSecretShape } from "@/server/share-token";
-import { readReplyPageWith, submitReplyWith, type ReplyLimiter } from "@/server/wedding/reply";
+import type { ReplyLimiter } from "@/server/wedding/reply";
+import { answerByLink, type Family } from "./answer";
 
 /**
  * Wedding tools: the page a guest opens, server side.
  *
  * `guestPlan` is all that leaves: one family's own people, whose wedding it is
- * and the day. `readSay` is all that comes in, checked to the letter. The page
- * itself is made by wedding-tools/reply, out of the demo's own parts.
- *
- * Everything takes its database as an argument, as `reply.ts` does.
+ * and the day. `readSay` is all that comes in, checked to the letter. How an
+ * answer gets into the rows is in `answer.ts`, and the page itself is made by
+ * wedding-tools/reply, out of the demo's own parts.
  */
-
-type Reader = Parameters<typeof readReplyPageWith>[0];
-type Database = Reader & Parameters<typeof submitReplyWith>[0];
-
-/** "Today" is the day in Ireland, where these weddings are. */
-export const guestToday = (now = new Date()): string => calendarDateInTimeZone(now, "Europe/Dublin");
 
 /* ---------- what leaves ---------- */
 
-const DIETS: readonly GuestDiet[] = ["vegetarian", "vegan", "pescatarian", "halal"];
-const isDiet = (value: unknown): value is GuestDiet => (DIETS as readonly unknown[]).includes(value);
-
-/** One diet with a value of its own in `meal`, or written in front of the rest: "Halal, no nuts". */
-function food(meal: Meal, dietary: string | null): Pick<GuestPerson, "diet" | "allergy" | "ate"> {
-  const ate = meal !== "not_provided" || dietary !== null;
-  if (isDiet(meal)) return { diet: meal, allergy: dietary, ate };
-  const [, word, rest = ""] = /^(vegetarian|vegan|pescatarian|halal)(?:, ?([^]*))?$/i.exec(dietary ?? "") ?? [];
-  return word ? { diet: word.toLowerCase() as GuestDiet, allergy: rest || null, ate } : { diet: null, allergy: dietary, ate };
-}
-
-/** Field by field, so nothing new in the rows can ever slip out to a guest by itself. */
-export function guestPlan(page: ReplyPageData, today: string): GuestPlan {
-  const { couple, household } = page;
+/** Field by field, so nothing new in a wedding can ever slip out to a guest by itself. */
+export function guestPlan({ day, late, household }: Family): GuestPlan {
   return {
-    couple: couple.names ? [couple.names[0], couple.names[1]] : ["", ""],
-    called: couple.called,
-    host: couple.host,
-    day: page.date,
-    place: page.venue ?? "",
-    where: page.place ?? "",
-    at: page.ceremonyTime ?? "",
-    eveningAt: page.eveningTime ?? "",
-    replyBy: page.replyBy,
-    today,
-    late: false,
-    invited: household.invitedTo,
+    couple: [day.couple[0], day.couple[1]],
+    called: day.called,
+    host: day.host,
+    day: day.day,
+    place: day.place,
+    where: day.where,
+    at: day.at,
+    eveningAt: day.eveningAt,
+    replyBy: day.replyBy,
+    today: day.today,
+    late,
+    invited: household.invited,
     note: household.note,
-    people: page.guests.map((g): GuestPerson => ({
-      id: g.id,
-      first: g.firstName ?? g.lastName ?? "",
-      last: (g.firstName && g.lastName) || "",
-      child: g.isChild,
-      plusOf: g.guestOf === null ? null : (page.guests.find((host) => host.id !== g.id && host.firstName === g.guestOf)?.id ?? null),
-      reply: g.rsvp === "attending" ? "yes" : g.rsvp === "not_attending" ? "no" : null,
-      ...food(g.meal, g.dietary),
-      needs: null,
+    people: household.people.map((p): GuestPerson => ({
+      id: p.id, first: p.first, last: p.last, child: p.child, plusOf: p.plusOf, reply: p.reply, diet: p.diet, allergy: p.allergy, ate: p.ate, needs: p.needs,
     })),
   };
 }
 
 /* ---------- what comes in ---------- */
+
+const DIETS: readonly GuestDiet[] = ["vegetarian", "vegan", "pescatarian", "halal"];
+const isDiet = (value: unknown): value is GuestDiet => (DIETS as readonly unknown[]).includes(value);
 
 const NAME = 120, ALLERGY = 300, NEEDS = 120, NOTE = 500, PEOPLE = 40;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -116,59 +91,30 @@ export type GuestResult =
 
 export const isOver = (plan: Pick<GuestPlan, "day" | "today">): boolean => plan.day !== null && plan.today > plan.day;
 
-/**
- * What a guest's phone sends. The limits come first, as they always did, then
- * the link, then the check. The same answer twice changes nothing, and what
- * the page hadn't seen is never written over.
- */
-export async function sendGuestSay(database: Database, limiter: ReplyLimiter, client: string, secret: string, input: unknown, today: string): Promise<GuestResult> {
-  if (!isShareSecretShape(secret)) return { ok: false, why: "gone" };
-  if (!(await limiter("send", `ip:${client}`)) || !(await limiter("send", `link:${hashShareToken(secret).slice(0, 32)}`))) return { ok: false, why: "limit" };
-  for (let round = 0; round < 3; round += 1) {
-    const page = await readReplyPageWith(database, secret);
-    if (!page) return { ok: false, why: "gone" };
-    const plan = guestPlan(page, today);
-    if (isOver(plan)) return { ok: false, why: "over", plan };
-    const read = readSay(input, plan.people);
-    if (!read) return { ok: false, why: "invalid", plan };
-    const sent = makeReply().send(plan, read.say, read.seen);
-    if (!sent.changed) return { ok: true, plan: sent.w, kept: sent.kept, changed: false };
-    const result = await submitReplyWith(database, async () => true, client, secret, inOldForm(page, plan, sent.w));
-    if (result.ok) {
-      // Read once more: an answer to another question may have come in between. Ours goes on top, because today's rows can't hold all of it.
-      const now = await readReplyPageWith(database, secret);
-      return now ? { ok: true, plan: makeReply().send(guestPlan(now, today), read.say, read.seen).w, kept: sent.kept, changed: result.changed } : { ok: false, why: "gone" };
-    }
-    if (result.reason === "not-found") return { ok: false, why: "gone" };
-    if (result.reason !== "changed") return { ok: false, why: "unavailable" };
-    // Somebody else's answer came in between the reading and the writing: once more, on top of theirs.
-  }
-  return { ok: false, why: "unavailable" };
+/** What of an answer goes into the rows, on top of how the family stands at this moment. */
+export function weighed(plan: GuestPlan, input: unknown): Readonly<{ say: GuestSay | null; w: GuestPlan; kept: readonly string[]; not?: "invalid" | "over" }> {
+  const nothing = { say: null, w: plan, kept: [] };
+  if (isOver(plan)) return { ...nothing, not: "over" };
+  const read = readSay(input, plan.people);
+  if (!read) return { ...nothing, not: "invalid" };
+  const sent = makeReply().send(plan, read.say, read.seen);
+  return { say: sent.changed ? sent.say : null, w: sent.w, kept: sent.kept };
 }
 
-/* ---------- until the rows hold what the demo holds ---------- */
-
 /**
- * The same answer in today's words, for `submitReplyWith`. A diet has a value
- * in `meal` only when the couple offer a choice, and halal never has one, so
- * otherwise it goes in front of the allergy, where `food` finds it again.
+ * What a guest's phone sends. The limits come first, as they always did, then
+ * the link, then the check. All of it is weighed inside the transaction that
+ * writes it, so the same answer twice changes nothing, and what the page
+ * hadn't seen is never written over.
  */
-function inOldForm(page: ReplyPageData, was: GuestPlan, is: GuestPlan): ReplySubmission {
-  const meals = page.mealsOn && page.household.invitedTo === "day";
-  const answers = is.people.flatMap((p, i): ReplyAnswer[] => {
-    const row = page.guests[i]!, before = was.people[i]!;
-    if (!p.reply) return [];
-    const seen = { rsvp: row.rsvp, meal: row.meal, dietary: row.dietary };
-    const named = p.first !== before.first || p.last !== before.last ? { name: [p.first, p.last].filter(Boolean).join(" ") } : {};
-    const eats = p.diet !== before.diet || p.allergy !== before.allergy || p.ate !== before.ate;
-    if (!eats) return [{ guestId: p.id, rsvp: p.reply === "yes" ? "attending" : "not_attending", ...named, seen }];
-    const own = meals && p.diet !== "halal" ? p.diet : null;
-    const word = p.diet && !own ? p.diet[0]!.toUpperCase() + p.diet.slice(1) : null;
-    return [{
-      guestId: p.id, rsvp: p.reply === "yes" ? "attending" : "not_attending", ...named, seen,
-      ...(meals && { meal: own ?? (row.meal === "child" ? "child" : "no_preference") }),
-      dietary: [word, p.allergy].filter(Boolean).join(", ") || null,
-    }];
+export async function sendGuestSay(database: Parameters<typeof answerByLink>[0], limiter: ReplyLimiter, client: string, secret: string, input: unknown): Promise<GuestResult> {
+  if (!isShareSecretShape(secret)) return { ok: false, why: "gone" };
+  if (!(await limiter("send", `ip:${client}`)) || !(await limiter("send", `link:${hashShareToken(secret).slice(0, 32)}`))) return { ok: false, why: "limit" };
+  const done = await answerByLink(database, secret, (family) => {
+    const { say, kept, not } = weighed(guestPlan(family), input);
+    return { say, value: { kept, not } };
   });
-  return { answers, ...(is.note !== was.note && { note: is.note, seenNote: was.note }) };
+  if (!done.ok) return { ok: false, why: done.reason === "not-found" ? "gone" : "unavailable" };
+  const plan = guestPlan(done.family), { kept, not } = done.value;
+  return not ? { ok: false, why: not, plan } : { ok: true, plan, kept, changed: done.changed };
 }

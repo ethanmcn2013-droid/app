@@ -4,7 +4,7 @@ import { gzipSync } from "node:zlib";
 import { makeReply, type GuestPerson, type GuestPlan, type GuestSay } from "@wedding-tools/made/reply";
 import * as build from "../../../../wedding-tools/reply/build.mjs";
 import { coupleOf } from "../../../lib/wedding/couple";
-import type { ReplyPageData } from "../../../lib/wedding/reply";
+import type { Family } from "./answer";
 import { guestPlan, readSay } from "./reply";
 import { guestHead } from "./reply-head";
 
@@ -42,12 +42,10 @@ const saysNot = (html: string, words: RegExp) => assert.doesNotMatch(read(html),
 
 test("one family and the day leave the server, and nothing else, whatever is in the rows", () => {
   const secret = "PRIVATE";
-  const row = { id: "wg-1", firstName: "Aoife", lastName: "Byrne", guestOf: null, isChild: false, rsvp: "attending", meal: "vegan", dietary: "nuts", phone: secret, email: secret, seat: secret, apart: secret, short: secret } as const;
-  const data = {
-    couple: { ...coupleOf("Mara & Finn", null), budget: secret }, date: "2027-06-19", venue: "The Orchard", place: "County Wicklow", ceremonyTime: "2", eveningTime: "8", replyBy: "2027-05-01", mealsOn: true, finalBy: secret, seats: secret, guestsComing: secret,
-    household: { name: `${secret} household`, invitedTo: "day", note: "Can't wait", replied: true, notes: secret, group: secret, email: secret, others: [secret] }, guests: [row], households: [secret], costs: [secret],
-  } as unknown as ReplyPageData;
-  const plan = guestPlan(data, "2027-03-01");
+  const one = { ...person("wg-1", "Aoife", { last: "Byrne", reply: "yes", diet: "vegan", allergy: "nuts", ate: true }), how: secret, on: secret, before: secret, short: secret, pair: secret, phone: secret };
+  const day = { couple: ["Mara", "Finn"], called: null, host: null, day: "2027-06-19", place: "The Orchard", where: "County Wicklow", at: "2", eveningAt: "8", replyBy: "2027-05-01", finalBy: secret, seats: secret, meals: true, today: "2027-03-01", cur: secret };
+  const family = { day, late: false, household: { id: secret, name: `${secret} household`, invited: "day", note: "Can't wait", replied: true, ours: secret, group: secret, email: secret, care: secret, came: [secret], people: [one] }, households: [secret], costs: [secret] } as unknown as Family;
+  const plan = guestPlan(family);
   assert.deepEqual(Object.keys(plan).sort(), ["at", "called", "couple", "day", "eveningAt", "host", "invited", "late", "note", "people", "place", "replyBy", "today", "where"]);
   assert.deepEqual(Object.keys(plan.people[0]!).sort(), ["allergy", "ate", "child", "diet", "first", "id", "last", "needs", "plusOf", "reply"]);
   assert.doesNotMatch(JSON.stringify(plan), new RegExp(secret));

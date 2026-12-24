@@ -5,73 +5,86 @@ import type { GuestPlan, GuestSay } from "@wedding-tools/made/reply";
 import { freshFileDb } from "../../db/memory-test-db";
 import { users, weddingGuests, weddingHouseholds, weddingSettings, workspaceMembers, workspaces } from "../../db/schema";
 import { generateShareSecret } from "../../share-token";
-import { mintReplyLinkWith, readReplyPageWith, turnOffReplyLinkWith, type ReplyLimiter } from "../reply";
-import { runWeddingWrite } from "../write-guard";
+import type { ReplyLimiter } from "../reply";
+import { familyByLink } from "./answer";
+import { replyLinkWith, turnOffReplyLinkWith } from "./links";
 import { guestPlan, sendGuestSay, type GuestResult } from "./reply";
+import { oneByOne } from "./stored.testkit";
 
 /**
- * Contract: an answer from a guest's page, down to the rows. It changes only
- * its own family, twice is the same as once, and of two phones neither wipes
- * what the other one said. A link that was turned off answers like one that
- * never was, and the limits come before anything is read.
+ * Contract: an answer from a guest's page, down to the rows and back. It
+ * changes only its own family, twice is the same as once, and of two phones
+ * neither wipes what the other one said. A link that was turned off answers
+ * like one that never was, and the limits come before anything is read. What
+ * an answer does to the rest of the wedding is in answer.test.ts.
  *
  * Run with: node --import tsx --import ./src/test/register-server-only.mjs --import ./wedding-tools/reply/ready.mjs --test src/server/wedding/tools/reply.contract.test.ts
  */
 
-const P = "p-0000000000000000000021", TODAY = "2027-03-01";
+const P = "p-0000000000000000000021";
 const open: ReplyLimiter = async () => true;
-const now = Math.floor(Date.now() / 1000);
+const now = Math.floor(Date.now() / 1000), day = (from: number): string => new Date(Date.now() + from * 864e5).toISOString().slice(0, 10);
 
 const local = freshFileDb();
 after(async () => (await local).cleanup());
-/** One wedding. Every test has a family of its own in it, and Tadhg is in none of them. */
+/** One wedding in half a year. Every test has a family of its own in it, and Tadhg is in none of them. */
 const wedding = local.then(async ({ db }) => {
   await db.insert(users).values([{ id: "mara", clerkId: "mara", handle: "mara", name: "Mara Byrne", email: "mara@example.test", initials: "MB", color: "fixture" }]);
-  await db.insert(workspaces).values([{ id: P, slug: "mara-finn", name: "Mara & Finn", ownerUserId: "mara", activeDomain: "wedding", primaryDate: "2027-06-12" }]);
+  await db.insert(workspaces).values([{ id: P, slug: "mara-finn", name: "Mara & Finn", ownerUserId: "mara", activeDomain: "wedding", primaryDate: day(180) }]);
   await db.insert(workspaceMembers).values([{ workspaceId: P, userId: "mara", role: "owner" }]);
-  await db.insert(weddingSettings).values({ workspaceId: P, mealsOn: true, venue: "The Orchard", place: "Co. Wicklow", ceremonyTime: "2 o’clock", replyBy: "2027-04-30", updatedAt: now });
-  await house(db, "other", ["Tadhg"]);
+  await db.insert(weddingSettings).values({ workspaceId: P, venue: "The Orchard", place: "Co. Wicklow", ceremonyTime: "2 o’clock", replyBy: day(120), updatedAt: now });
+  await house(db, "other", [["Tadhg", "Quinlan"]]);
   return db;
 });
 type Db = Awaited<typeof wedding>;
-const house = async (db: Db, id: string, names: readonly string[]) => {
-  await db.insert(weddingHouseholds).values({ id: `wh-${id}`, workspaceId: P, name: `${id} household`, notes: "PRIVATE of the couple", createdBy: "mara", createdAt: now, updatedAt: now });
-  await db.insert(weddingGuests).values(names.map((firstName, i) => ({ id: `wg-${id}${i + 1}`, workspaceId: P, householdId: `wh-${id}`, firstName, lastName: "Quinlan", createdAt: now, updatedAt: now })));
-};
+type Named = readonly [first: string | null, last: string | null];
+async function house(db: Db, id: string, names: readonly Named[]): Promise<void> {
+  await db.insert(weddingHouseholds).values({ id: `wh-${id}`, workspaceId: P, name: `${id} household`, notes: "PRIVATE of the couple", groupLabel: "PRIVATE group", email: "private@example.test", createdBy: "mara", createdAt: now, updatedAt: now });
+  await db.insert(weddingGuests).values(names.map(([firstName, lastName], i) => ({ id: `wg-${id}${i + 1}`, workspaceId: P, householdId: `wh-${id}`, firstName, lastName, plusOneOf: firstName ? null : `wg-${id}1`, createdAt: now, updatedAt: now })));
+}
 let families = 0;
-async function family() {
-  const db = await wedding, id = `f${(families += 1)}-`, one = `wg-${id}1`, two = `wg-${id}2`, hh = `wh-${id}`;
-  await house(db, id, ["Orla", "Cian"]);
-  const made = await runWeddingWrite(db, "mara", P, (proven, tx) => mintReplyLinkWith(tx, proven, hh));
-  assert.ok(made.ok);
-  const a = made.value, plan = async (): Promise<GuestPlan> => guestPlan((await readReplyPageWith(db, a))!, TODAY);
-  const send = (say: GuestSay, seen: Record<string, string[]> = {}, token = a) => sendGuestSay(db, open, "test", token, { say, seen }, TODAY);
-  return { db, a, hh, one, two, plan, send, everything: async () => JSON.stringify([await db.select().from(weddingGuests), await db.select().from(weddingHouseholds)]) };
+async function family(names: readonly Named[] = [["Orla", "Quinlan"], ["Cian", "Quinlan"]]) {
+  const file = await wedding, db = oneByOne(file), id = `f${(families += 1)}-`, one = `wg-${id}1`, two = `wg-${id}2`, hh = `wh-${id}`;
+  await house(file, id, names);
+  const a = (await replyLinkWith(file, P, hh))!.secret, plan = async (): Promise<GuestPlan> => guestPlan((await familyByLink(file, a))!);
+  const send = (say: GuestSay, seen: Record<string, string[]> = {}, token = a) => sendGuestSay(db, open, "test", token, { say, seen });
+  return { db, a, hh, one, two, plan, send, everything: async () => JSON.stringify([await file.select().from(weddingGuests), await file.select().from(weddingHouseholds)]) };
 }
 const good = (r: GuestResult) => { assert.ok(r.ok, JSON.stringify(r)); return r; };
+const facts = (plan: GuestPlan) => plan.people.map((p) => [p.reply, p.diet, p.allergy, p.ate]);
 
-test("an answer gets into the rows, and comes back as it was said", async () => {
-  const { db, plan, send, one, two } = await family();
-  assert.doesNotMatch(JSON.stringify(await plan()), /PRIVATE|household|Tadhg|wg-other|wh-|mara@/);
-  const r = good(await send({ answers: { [one]: "yes", [two]: "no" }, diets: { [one]: "vegan" }, allergies: { [one]: "Nuts" }, note: "A song by <b>Enya</b>" }));
-  assert.equal(r.changed, true); assert.deepEqual(r.kept, []);
-  assert.deepEqual(r.plan, await plan());
-  assert.deepEqual(r.plan.people.map((p) => [p.reply, p.diet, p.allergy, p.ate]), [["yes", "vegan", "Nuts", true], ["no", null, null, false]]); assert.equal(r.plan.note, "A song by <b>Enya</b>");
-  const row = (await db.select().from(weddingGuests).where(eq(weddingGuests.id, one)))[0]!; assert.deepEqual([row.rsvp, row.meal, row.dietary], ["attending", "vegan", "Nuts"]);
+test("an answer gets into the rows, and the next visit shows it as it was said", async () => {
+  const { db, plan, send, one, two } = await family(), first = await plan();
+  assert.deepEqual({ ...first, today: "", people: first.people.length }, { couple: ["Mara", "Finn"], called: null, host: null, day: day(180), place: "The Orchard", where: "Co. Wicklow", at: "2 o’clock", eveningAt: "", replyBy: day(120), today: "", late: false, invited: "day", note: null, people: 2 });
+  assert.doesNotMatch(JSON.stringify(first), /PRIVATE|private|household|Tadhg|wg-other|wh-|mara@/);
+  const r = good(await send({ answers: { [one]: "yes", [two]: "no" }, diets: { [one]: "vegan" }, allergies: { [one]: "Nuts" }, needs: { [one]: "A chair by the door" }, note: "A song by <b>Enya</b>" }));
+  assert.equal(r.changed, true); assert.deepEqual(r.kept, []); assert.deepEqual(r.plan, await plan());
+  assert.deepEqual(facts(r.plan), [["yes", "vegan", "Nuts", true], ["no", null, null, false]]); assert.equal(r.plan.people[0]!.needs, "A chair by the door"); assert.equal(r.plan.note, "A song by <b>Enya</b>");
+  assert.equal((await db.select().from(weddingGuests).where(eq(weddingGuests.id, one)))[0]!.rsvp, "attending");
 });
 
-test("every diet and allergy comes back as it was said, with a choice of meals and without one", async () => {
+test("every diet and allergy comes back as it was said, and so does “eats everything”, with a choice of meals and without one", async () => {
+  const { db } = await family();
   for (const mealsOn of [true, false]) {
-    const { db, plan, send, one } = await family();
     await db.update(weddingSettings).set({ mealsOn }).where(eq(weddingSettings.workspaceId, P));
-    good(await send({ answers: { [one]: "yes" } }));
+    const { plan, send, one } = await family(); good(await send({ answers: { [one]: "yes" } }));
+    assert.deepEqual(facts(await plan())[0], ["yes", null, null, false]);
     let seen: string[] = [""], had: string[] = [""];
-    for (const [diet, allergy] of [["vegetarian", null], ["vegan", "Nuts"], ["pescatarian", null], ["halal", null], ["halal", "No nuts, and no celery"], [null, "Eggs"], [null, null]] as const) {
-      const r = good(await send({ diets: { [one]: diet }, allergies: { [one]: allergy } }, { [`d:${one}`]: seen, [`l:${one}`]: had })), p = (await plan()).people[0]!;
-      assert.deepEqual([r.plan.people[0]!.diet, r.plan.people[0]!.allergy], [diet, allergy]); assert.deepEqual([p.diet, p.allergy], [diet, allergy], `meals ${mealsOn}: ${diet}, ${allergy}`);
+    for (const [diet, allergy] of [[null, null], ["vegetarian", null], ["vegan", "Nuts"], ["pescatarian", null], ["halal", null], ["halal", "No nuts, and no celery"], [null, "Eggs"], [null, "x".repeat(300)], [null, null]] as const) {
+      const r = good(await send({ diets: { [one]: diet }, allergies: { [one]: allergy } }, { [`d:${one}`]: seen, [`l:${one}`]: had }));
+      for (const p of [r.plan, await plan()]) assert.deepEqual(facts(p)[0], ["yes", diet, allergy, true], `meals ${mealsOn}: ${diet}, ${allergy}`);
       seen = [diet ?? ""]; had = [allergy ?? ""];
     }
   }
+});
+
+test("somebody brings a guest and says who it is, a few words come before any answer, and both are kept", async () => {
+  const { plan, send, one, two } = await family([["Theo", "Brady"], [null, null]]);
+  assert.deepEqual((await plan()).people.map((p) => [p.first, p.plusOf]), [["Theo", null], ["", one]]);
+  assert.equal(good(await send({ note: "We'll know on Friday" })).plan.note, "We'll know on Friday");
+  good(await send({ answers: { [one]: "yes", [two]: "yes" } }));
+  const r = good(await send({ names: { [two]: "Máire Ní Bhriain" } }, { [`n:${two}`]: [""] }));
+  assert.deepEqual(r.plan, await plan()); assert.deepEqual(r.plan.people.map((p) => [p.first, p.last, p.plusOf, p.reply]), [["Theo", "Brady", null, "yes"], ["Máire", "Ní Bhriain", one, "yes"]]); assert.equal(r.plan.note, "We'll know on Friday");
 });
 
 test("the same answer twice is the same as once", async () => {
@@ -81,20 +94,15 @@ test("the same answer twice is the same as once", async () => {
 });
 
 test("two phones: each says something about somebody else, both at once, and all of it stands", async () => {
-  const { db, a, plan, send, one, two } = await family();
-  // the other phone's answer gets there after this one's was read, and before it is written
-  let first = true;
-  const between = new Proxy(db, { get: (on, key) => (key !== "transaction" || !first ? Reflect.get(on, key) : async (...args: Parameters<Db["transaction"]>) => { first = false; good(await send({ answers: { [two]: "no" }, note: "From Cian" }, { [`a:${two}`]: [""], w: [""] })); return on.transaction(...args); }) });
-  const r = good(await sendGuestSay(between, open, "test", a, { say: { answers: { [one]: "yes" }, diets: { [one]: "vegan" } }, seen: { [`a:${one}`]: [""], [`d:${one}`]: [""] } }, TODAY));
-  assert.deepEqual(r.plan, await plan()); assert.deepEqual(r.plan.people.map((p) => [p.reply, p.diet]), [["yes", "vegan"], ["no", null]]); assert.equal(r.plan.note, "From Cian");
+  const { plan, send, one, two } = await family();
+  const both = (await Promise.all([send({ answers: { [two]: "no" }, note: "From Cian" }, { [`a:${two}`]: [""], w: [""] }), send({ answers: { [one]: "yes" }, diets: { [one]: "vegan" } }, { [`a:${one}`]: [""], [`d:${one}`]: [""] })])).map(good), is = await plan();
+  assert.deepEqual(both.map((r) => r.kept), [[], []]); assert.deepEqual(both[1]!.plan, is, "the later one hears of both"); assert.deepEqual(is.people.map((p) => [p.reply, p.diet]), [["yes", "vegan"], ["no", null]]); assert.equal(is.note, "From Cian");
 });
 
 test("two phones: the same question answered in the very same moment. The first one stands, and the second page hears of it", async () => {
-  const { db, a, plan, send, one } = await family();
-  let first = true;
-  const between = new Proxy(db, { get: (on, key) => (key !== "transaction" || !first ? Reflect.get(on, key) : async (...args: Parameters<Db["transaction"]>) => { first = false; good(await send({ answers: { [one]: "yes" } }, { [`a:${one}`]: [""] })); return on.transaction(...args); }) });
-  const r = good(await sendGuestSay(between, open, "test", a, { say: { answers: { [one]: "no" } }, seen: { [`a:${one}`]: [""] } }, TODAY));
-  assert.deepEqual(r.kept, [`a:${one}`]); assert.equal(r.plan.people[0]!.reply, "yes"); assert.equal((await plan()).people[0]!.reply, "yes");
+  const { plan, send, one } = await family();
+  const [first, second] = (await Promise.all((["yes", "no"] as const).map((v) => send({ answers: { [one]: v } }, { [`a:${one}`]: [""] })))).map(good);
+  assert.deepEqual(first!.kept, []); assert.deepEqual(second!.kept, [`a:${one}`]); assert.equal(second!.changed, false); for (const p of [second!.plan, await plan()]) assert.equal(p.people[0]!.reply, "yes");
 });
 
 test("two phones: what this page never had on its screen isn't written over, and it hears how it stands", async () => {
@@ -109,28 +117,37 @@ test("two phones: what this page never had on its screen isn't written over, and
 
 test("whoever isn't in this family can't be answered for, and then nothing at all is saved", async () => {
   const { send, plan, everything, one } = await family(), was = await everything(), w = await plan();
-  for (const say of [{ answers: { "wg-other1": "yes" } }, { answers: { [one]: "yes", "wg-other1": "yes" } }, { diets: { "wg-other1": "vegan" } }, { answers: { [one]: "yes" }, finalBy: "2027-01-01" }, { answers: { [one]: "maybe" } }, { note: "x".repeat(501) }]) assert.deepEqual(await send(say as unknown as GuestSay), { ok: false, why: "invalid", plan: w });
+  for (const say of [{ answers: { "wg-other1": "yes" } }, { answers: { [one]: "yes", "wg-other1": "yes" } }, { diets: { "wg-other1": "vegan" } }, { answers: { [one]: "yes" }, finalBy: day(10) }, { answers: { [one]: "maybe" } }, { note: "x".repeat(501) }]) assert.deepEqual(await send(say as unknown as GuestSay), { ok: false, why: "invalid", plan: w });
   assert.equal(await everything(), was);
 });
 
 test("a link that was turned off answers like one that never was, and like a part of one", async () => {
   const { db, a, hh, send, everything, one } = await family(), say = { answers: { [one]: "yes" } } as const, never = generateShareSecret();
-  assert.ok((await runWeddingWrite(db, "mara", P, (proven, tx) => turnOffReplyLinkWith(tx, proven, hh))).ok); const was = await everything();
-  for (const token of [a, never, never.slice(1), `${never}x`, "", "../..", "1' or '1'='1"]) { assert.deepEqual(await send(say, {}, token), { ok: false, why: "gone" }); assert.equal(await readReplyPageWith(db, token), null); }
+  await turnOffReplyLinkWith(db, P, hh); const was = await everything();
+  for (const token of [a, never, never.slice(1), `${never}x`, "", "../..", "1' or '1'='1"]) { assert.deepEqual(await send(say, {}, token), { ok: false, why: "gone" }); assert.equal(await familyByLink(db, token), null); }
   assert.equal(await everything(), was);
 });
 
 test("the limits come first: a spent one saves nothing and says nothing about the link", async () => {
   const { db, a, everything, one } = await family(), was = await everything(), asked: string[] = [], input = { say: { answers: { [one]: "yes" } }, seen: {} };
   const spent = (kind: string): ReplyLimiter => async (bucket, key) => { asked.push(`${bucket} ${key.split(":")[0]}`); assert.ok(!key.includes(a), "the secret isn't written anywhere"); return !key.startsWith(kind); };
-  for (const token of [a, generateShareSecret()]) for (const kind of ["ip:", "link:"]) assert.deepEqual(await sendGuestSay(db, spent(kind), "1.2.3.4", token, input, TODAY), { ok: false, why: "limit" });
+  for (const token of [a, generateShareSecret()]) for (const kind of ["ip:", "link:"]) assert.deepEqual(await sendGuestSay(db, spent(kind), "1.2.3.4", token, input), { ok: false, why: "limit" });
   assert.deepEqual(asked, ["send ip", "send ip", "send link", "send ip", "send ip", "send link"]); assert.equal(await everything(), was);
-  // one answer counts once, however often it has to be tried underneath
-  let n = 0; await sendGuestSay(db, async () => { n += 1; return true; }, "1.2.3.4", a, input, TODAY); assert.equal(n, 2);
 });
 
-test("once the day has been nothing can be said any more", async () => {
-  const { db, a, everything, one } = await family(), was = await everything(), r = await sendGuestSay(db, open, "test", a, { say: { answers: { [one]: "yes" } }, seen: {} }, "2027-06-13");
-  assert.ok(!r.ok && r.why === "over" && r.plan.day === "2027-06-12"); assert.equal(await everything(), was);
-  assert.ok((await sendGuestSay(db, open, "test", a, { say: { answers: { [one]: "yes" } }, seen: {} }, "2027-06-12")).ok, "on the day itself they still can");
+test("the database can't be reached: it says so, and the phone tries again", async () => {
+  const { a, one, everything } = await family(), was = await everything(), away = { transaction: async () => { throw Object.assign(new Error("PRIVATE"), { code: "SERVER_ERROR" }); } } as unknown as Db;
+  assert.deepEqual(await sendGuestSay(away, open, "test", a, { say: { answers: { [one]: "yes" } }, seen: {} }), { ok: false, why: "unavailable" }); assert.equal(await everything(), was);
+});
+
+test("the couple's own last day only says that it has come, and once the wedding has been nothing can be said any more", async () => {
+  const { db, plan, send, everything, one } = await family(), on = (primaryDate: string) => db.update(workspaces).set({ primaryDate }).where(eq(workspaces.id, P));
+  const more = async (finalBy: string) => { await db.update(weddingSettings).set({ more: JSON.stringify({ v: 1, day: { finalBy } }) }).where(eq(weddingSettings.workspaceId, P)); };
+  await more(day(20)); assert.equal((await plan()).late, false); assert.ok(!JSON.stringify(await plan()).includes(day(20)));
+  await more(day(-1)); assert.equal((await plan()).late, true); assert.ok(!JSON.stringify(await plan()).includes(day(-1)));
+  try {
+    await on(day(0)); assert.ok((await send({ answers: { [one]: "yes" } })).ok, "on the day itself they still can");
+    await on(day(-1)); const was = await everything(), r = await send({ answers: { [one]: "no" } }, { [`a:${one}`]: ["yes"] });
+    assert.ok(!r.ok && r.why === "over" && r.plan.day === day(-1)); assert.equal(await everything(), was);
+  } finally { await on(day(180)); }
 });

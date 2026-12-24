@@ -46,6 +46,9 @@ export const logic = () => [...PAGE(), ...THEN(), read("reply/way.js")].join("\n
 /** What runs on the server, as it is read: a new one for every request, so nothing of one family can be left in it for the next. */
 export const server = () => [...PAGE(), ...THEN(), read("guests/diary.js"), read("reply/server.js")].join("\n");
 
+/** Of the demo's weddings the first, for the app's demo mode. Only there does anything of it run. */
+const sample = () => [read("guests/model.js"), some("guests/weddings.js", ["GUEST", "wedding", "byPage", "mail", "MARA"]), out("guests/say.js", "keyFor"), read("reply/sample.js")].join("\n");
+
 /* ---------- small, and for old phones ---------- */
 /* Safari 12 is the last one for an iPhone 6. It can take apart an object; what it can't, and the build would have to turn, is a rare case that this page doesn't have */
 const FOR = { target: ["safari12", "chrome70", "firefox68"], supported: { destructuring: true } }, inPage = (js) => js.replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--").trim();
@@ -71,7 +74,7 @@ const hash = (js) => `sha256-${createHash("sha256").update(js).digest("base64")}
 /** Everything there is, and `text`: the file made/reply.js. */
 export const all = async () => {
   const first = await small(read("reply/first.js"), { format: undefined, target: "es5" }), script = await small(phone()), css = await styles(), js = JSON.stringify;
-  const text = `/* made by wedding-tools/reply/build.mjs out of the parts beside it. Change those */\nconst CSS = ${js(css)}, FIRST = ${js(first)}, SCRIPT = ${js(script)}, HASHES = ${js([hash(first), hash(script)])}, LETTERS = ${js(letters())};\n/** The page of one family. A new one for every request */\nexport const makeReply = () => {\n"use strict";\n${server()}\n};\n`;
+  const text = `/* made by wedding-tools/reply/build.mjs out of the parts beside it. Change those */\nconst CSS = ${js(css)}, FIRST = ${js(first)}, SCRIPT = ${js(script)}, HASHES = ${js([hash(first), hash(script)])}, LETTERS = ${js(letters())};\n/** The page of one family. A new one for every request */\nexport const makeReply = () => {\n"use strict";\n${server()}\n};\n/** A family of the sample wedding, by the word in its link */\nexport const samplePlan = (code) => {\n"use strict";\n${sample()}\n};\n`;
   return { first, script, css, text };
 };
 /** made/reply.js, written in one go, and not at all when nothing is new. */

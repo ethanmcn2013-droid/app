@@ -65,3 +65,6 @@ export type GuestPageMaker = Readonly<{
 
 /** A new one for every request, so nothing of one family can be left in it for the next. */
 export function makeReply(): GuestPageMaker;
+
+/** For demo mode: a family of the tools' own sample wedding, by the word at the end of its link. Null for any other word. */
+export function samplePlan(code: string): GuestPlan | null;

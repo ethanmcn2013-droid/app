@@ -5,11 +5,12 @@ import { isDemoMode } from "@/lib/access-mode";
 import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import type { Couple } from "@/lib/wedding/couple";
 import { db } from "@/server/db";
-import { readReplyPageWith, replyViewAllowed } from "@/server/wedding/reply";
+import { replyViewAllowed } from "@/server/wedding/reply";
 import { replyClient, replyLimiter } from "@/server/wedding/reply-limits";
+import { familyByLink } from "@/server/wedding/tools/answer";
 import { guestHead } from "@/server/wedding/tools/reply-head";
 import { sampleGuestPlan, saySample } from "@/server/wedding/tools/reply-sample";
-import { guestPlan, guestToday, sendGuestSay, type GuestResult } from "@/server/wedding/tools/reply";
+import { guestPlan, sendGuestSay, type GuestResult } from "@/server/wedding/tools/reply";
 
 /**
  * The page a guest opens from the link in their invitation.
@@ -42,8 +43,8 @@ const sorry = (why: "gone" | "limited" | "broken", status: number): Response => 
 async function open(token: string): Promise<GuestPlan | "limited" | null> {
   if (isDemoMode()) return sampleGuestPlan(token);
   if (!(await replyViewAllowed(replyLimiter, await replyClient()))) return "limited";
-  const data = await readReplyPageWith(db, token);
-  return data && guestPlan(data, guestToday());
+  const family = await familyByLink(db, token);
+  return family && guestPlan(family);
 }
 
 export async function GET(request: Request, { params }: Context): Promise<Response> {
@@ -78,7 +79,7 @@ export async function POST(request: Request, { params }: Context): Promise<Respo
     } catch {
       // Not an answer from this page. The check says so.
     }
-    const result = isDemoMode() ? saySample(token, input) : await sendGuestSay(db, replyLimiter, await replyClient(), token, input, guestToday());
+    const result = isDemoMode() ? saySample(token, input) : await sendGuestSay(db, replyLimiter, await replyClient(), token, input);
     if (!result.ok) return json(result, STATUS[result.why]);
     if (result.changed && !isDemoMode()) revalidatePath(WEDDING_PAGES, "layout");
     return json(result);
