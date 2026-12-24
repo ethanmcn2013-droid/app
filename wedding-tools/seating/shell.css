@@ -218,7 +218,7 @@ html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transit
 @property --wt-thumb { syntax: "<color>"; inherits: true; initial-value: transparent; }
 :is(.bs-list, .rd-l, .found)::-webkit-scrollbar { width: 8px; } :is(.bs-list, .rd-l, .found)::-webkit-scrollbar-thumb { background: var(--wt-thumb); border-radius: 99px; } .anim :is(.bs-list, .rd-l, .found:not(.rt)) { transition: --wt-thumb 160ms linear; } /* a table somebody is found at is .found too, and moves by its own clock */ :is(.bs-list, .rd-l, .found):hover { --wt-thumb: var(--rule); } :is(.bs-list, .rd-l, .found) > * { --wt-thumb: transparent; }
 .bs-list { flex: 1; min-height: 0; overflow: hidden scroll; overscroll-behavior: contain; padding: 0 4px 16px 12px; }
-.bs-list.more { -webkit-mask: var(--fade) 0 0 / 100% 100% no-repeat; mask: var(--fade) 0 0 / 100% 100% no-repeat; }
+.bs-list.more { -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 170px) no-repeat, var(--fade) bottom / 100% 171px no-repeat; mask: linear-gradient(#000 0 0) top / 100% calc(100% - 170px) no-repeat, var(--fade) bottom / 100% 171px no-repeat; } /* the picture fades over a seventh of its height: 24 px, as in Guests and Money */
 .bs-list h5 { display: flex; align-items: baseline; gap: 12px; padding: 20px 12px 4px; font-size: 17px; line-height: 24px; letter-spacing: -.01em; } .bs-list h5:first-child { padding-top: 4px; } .bs-list h5 span { font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--fg-2); }
 .bs-foot { flex: none; display: flex; gap: 8px; padding: 12px 16px 16px; }
 .bs-foot .btn { flex: 1; min-width: 0; height: 44px; padding: 0 8px; } @media (min-width: 901px) { .bs-foot { padding: 12px 24px 24px; } }
@@ -347,3 +347,4 @@ html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transit
 /* without a day the way to it stands beside the title in a narrow window as well, by itself. Where the tabs are in the same row it makes room for what has just happened */
 @media (min-width: 901px) and (max-width: 1150px) { :root:not([data-arr]) .head:not(:has(.said.long)) .meta:has(> .way) { display: block; font-size: 0; line-height: 0; } .head .meta > .way { font-size: 15px; line-height: 20px; } }
 @media (min-width: 901px) and (max-width: 1150px) and (max-height: 780px) { :root:not([data-arr]) .head.head:has(.said:not(:empty)) .meta:has(> .way) { display: none; } }
+/* a large window: what lies on the card has its edges, and in the key the sign of the two of them has the room of its ring */ @media (min-width: 1772px) and (min-height: 760px) { .bs-h { padding-left: 28px; padding-right: 18px; } .bs-list { padding: 0 8px 16px 16px; } .bs-foot { padding: 12px 28px 28px; } .legend > span:not([class]) > .lg { margin: 0 4px; } }
