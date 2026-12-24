@@ -36,7 +36,9 @@ const focusOn = (e, hand = !keys) => { e?.focus({ preventScroll: true, focusVisi
 /* whatever is redrawn, the keyboard stays where it was: on the same thing, or on the one named */
 const holdFocus = (root) => {
   const a = document.activeElement; if (!root || a === root || !root.contains(a)) return () => 0;
-  const q = [a.dataset.pid && `[data-pid="${CSS.escape(a.dataset.pid)}"]`, a.dataset.act && `[data-act="${a.dataset.act}"]:not([disabled])`].filter(Boolean);
+  const d = a.dataset, all = ["act", "k", "q", "h", "id"].filter((k) => d[k] != null).map((k) => `[data-${k}="${CSS.escape(d[k])}"]`).join(""), half = { less: "more", more: "less" }[d.act];
+  /* the same button with all it carries, so one of a few stays the one they chose. Has the last chair gone, then the other half of that pair */
+  const q = [d.pid && `[data-pid="${CSS.escape(d.pid)}"]`, d.act && all + ":not([disabled])", half && `[data-act="${half}"]:not([disabled])`, d.act && `[data-act="${d.act}"]:not([disabled])`].filter(Boolean);
   return (or) => { if (!a.isConnected) focusOn(q.map((s) => $(s, root)).find(Boolean) || $(or, root) || root); };
 };
 const land = () => { for (const a of document.getAnimations?.() || []) try { a.finish(); } catch { /* cannot be finished */ } };
@@ -125,7 +127,7 @@ const lookedAt = () => !S.hi ? [] : S.two?.length > 1 && S.two[0] === S.hi && S.
 const press1 = () => isPhone() || matchMedia("(pointer: coarse)").matches ? "Tap" : "Click";
 const subText = (h) => {
   const kin = kinOf(h), ids = HH[h].people, yes = ids.filter((id) => !P[id].nr), no = ids.filter((id) => P[id].nr), said = (l, one, more) => ids.length === 1 ? cap1(one) : `${andList(names(l))} ${l.length === 1 ? one : more(l)}`;
-  return (kin.length ? `With ${kin.length > 3 ? `${P[kin[0]].n} and ${kin.length - 1} others` : andList(names(kin))}. ` : "") + [yes.length && said(yes, "has said yes", (l) => `${l.length === 2 ? "both" : "all"} said yes`), no.length && (yes.length ? said(no, "hasn't replied yet", () => "haven't replied yet") : "No reply yet")].filter(Boolean).join(". ") + ". " + needs(ids);
+  return (kin.length ? `With ${kin.length > 3 ? `${P[kin[0]].n} and ${kin.length - 1} others` : andList(names(kin))}. ` : "") + [yes.length && said(yes, "has said yes", (l) => `${l.length === 2 ? "both" : "all"} said yes`), no.length && (yes.length ? said(no, "hasn't replied yet", () => "haven't replied yet") : no.every((id) => P[id].un) ? "Not invited yet" : "No reply yet")].filter(Boolean).join(". ") + ". " + needs(ids);
 };
 
 /* ===== the room, in its own units ===== */

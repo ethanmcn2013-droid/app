@@ -540,7 +540,8 @@ const VIEW = (() => {
   KEYS.push((e, key) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return false; if (key === "escape" && UI.open && shutIn()) return true; /* one thing at a time, and nothing is added */ if (key === "escape" && UI.side === "who" && !UI.open && (UI.money || UI.giver)) { const k = UI.money ? moneyBy : null, g = UI.giver; if (k) UI.money = null; else UI.giver = null; draw(); if (document.activeElement === document.body) (k ? sel(k) : $(".nm", sel("gl-" + g)))?.focus({ preventScroll: true }); return true; } if (key === "escape" && (UI.open || UI.side)) { shut(); return true; } if (key === "escape" && UI.find) { ACT.find(); return true; }
     /* from line to line, among those that stand there. Is one open, then the next one opens. Up from the first goes back to Find, as in Guests */
-    const at = document.activeElement?.closest?.(".list > .row:not(.row1)"); if ((key === "arrowdown" || key === "arrowup") && (UI.open || at)) {
+    const here = document.activeElement, at = here?.closest?.(".list > .row:not(.row1)"), up1 = key === "arrowdown" || key === "arrowup"; if (up1 && !at && here?.matches?.("[aria-haspopup]")) { here.click(); return true; } /* it opens what it says it opens */
+    if (up1 && (at || UI.open && (!here || here === document.body || here.dataset?.k === "shut"))) { /* out of the list, or with the keyboard on nothing or on the x, where Find leaves it. Anywhere else in the card an arrow is no way out of it */
       const d = key === "arrowdown" ? 1 : -1, rows = $$(UI.open ? ".list > .row[data-cost]" : ".list > .row:not(.sums, .row1)"), i = (UI.open ? rows.findIndex((r) => r.dataset.cost === UI.open) : rows.indexOf(at)) + d, id = UI.open && rows[i]?.dataset.cost; if (i < 0 && !UI.open) { focusOn("find"); return true; }
       if (id) openIt(id); const r = id ? sel("r-" + id) : rows[i]; if (r) { into(r); $(".nm", r)?.focus({ preventScroll: true }); } return true;
     }

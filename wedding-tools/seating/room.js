@@ -237,10 +237,10 @@ const closeTable = () => {
 };
 /* who hasn't replied isn't counted for sure */
 const mealsAt = (n, nr) => !nr ? plural(n, "meal") : n - nr ? `${plural(n - nr, "meal")} so far` : "No meals so far";
-const mealLine = (t) => {
-  const w = t.seats.filter(Boolean).map((s) => P[s]); if (!w.length) return "Nobody here yet";
+const mealLine = (t) => { // it begins with the table's name, because the button before it may name another one
+  const w = t.seats.filter(Boolean).map((s) => P[s]), name = `<b>${esc(t.name)}:</b> `; if (!w.length) return name + "nobody here yet";
   const v = w.filter((p) => p.veg).length, q = w.filter((p) => p.nr).length;
-  const k = kindOf(t); return (k ? `<span class="mp kd">${k.all ? "All" : "Mostly"} ${esc(k.g)}</span>` : "") + [mealsAt(w.length, q), ...w.filter((p) => p.al).map((p) => `<span class="al">${diaMk}${esc(p.n)}, ${ALLERGY[p.al].toLowerCase()}</span>`), v && `${v} vegetarian`, ...w.filter((p) => p.needs).map((p) => esc(needOf(p))), q && `${q} no reply yet`].filter(Boolean).map((s) => `<span class="mp">${s}</span>`).join("");
+  const k = kindOf(t); return name + (k ? `<span class="mp kd">${k.all ? "all" : "mostly"} ${esc(k.g)}</span>` : "") + [mealsAt(w.length, q), ...w.filter((p) => p.al).map((p) => `<span class="al">${diaMk}${esc(p.n)}, ${ALLERGY[p.al].toLowerCase()}</span>`), v && `${v} vegetarian`, ...w.filter((p) => p.needs).map((p) => esc(needOf(p))), q && `${q} no reply yet`].filter(Boolean).map((s) => `<span class="mp">${s}</span>`).join("");
 };
 /* with a guest chosen at that table, the bar is about the guest: the name stands at its left end already */
 const whoIs = (p) => [p.nr ? "No reply yet" : COUPLE.includes(p.id) ? "" : "Coming", p.al && `<span class="al">${diaMk}${ALLERGY[p.al]}</span>`, p.veg ? "Vegetarian" : p.diet && esc(cap1(p.diet)), p.needs && esc(needSaid(p))].filter(Boolean).map((s) => `<span class="mp">${s}</span>`).join("");
@@ -301,7 +301,7 @@ const shutBtn = (name) => escBtn("desel", "Close", `Close ${esc(name)}`);
 const escBtn = (act, word, label = "") => `<button class="btn" data-act="${act}" style="min-width:${Math.ceil(textW(word, 15)) + 70}px"${label ? ` aria-label="${label}"` : ""}>${esc(word)}<kbd>Esc</kbd></button>`;
 const widest = [0, 0], steady = (k, l) => widest[k] = Math.max(widest[k], ...l.map(Math.ceil));
 /* the way in and out of arranging is one place, at the end of the bar under the room, and one width */
-const arrBtn = () => `<button class="btn arr1" data-act="arrange">${ico("arrange")}Arrange the room</button>`, doneBtn = () => S.going ? "" : `<button class="btn pri arr1" data-act="arrdone">Done</button>`;
+const arrBtn = () => `<button class="btn arr1" data-act="arrange">${ico("arrange")}Arrange the room</button>`, doneBtn = () => S.going ? "" : `<button class="btn pri arr1" data-act="arrdone">${isPhone() ? "Done" : "Done arranging"}</button>`;
 /* The left end of the bar is who is next and the button that seats them. It stands still, in the same words and with the same Enter, whatever is open behind it: what an open table adds comes after it */
 const bigBtn = (act, words, o = ` style="min-width:${Math.ceil(textW(words.replace(/&#39;/g, "'").replace(/&amp;/g, "&"), 15, 600)) + KEYED}px"`) => `<button class="btn pri" data-act="${act}"${o}>${words}<kbd>Enter</kbd></button>`, leadW = () => steady(0, S.queue.map((h) => Math.min(280, textW(titleIn(HH[h]), 15, 600))));
 const leadHTML = () => {
@@ -336,7 +336,7 @@ const roomFootHTML = () => {
     const one = hi || (m && P[S.just]), two = hi ? lookedAt() : [], all = two.length > 1, lead = one ? `<p class="rf-t"><span class="eyebrow look">${hi ? "Having a look" : "Moved"}</span><b>${esc(all ? andList(names(two)) : one.n)}</b></p>${all ? `<button class="btn" data-act="change" data-h="${houseOf(hi.id)}">${moveAll(two.length)}</button>` : m ? `<button class="btn" data-act="bring">${matesText(m, 280)}</button>` : hi.guest ? `<button class="btn" data-act="namethem">Add their name</button>` : `<button class="btn" data-act="person" data-pid="${hi.id}">${esc(fitText([`Move ${hi.n}`, "Move"], 280))}</button>`}`
       : leadHTML() + (hh && fits(o) && !isUp(o) ? `<button class="btn" data-act="seathere">${esc(seatWho())} here</button>` : S.kept?.id === o.id ? `<span class="btn" style="visibility:hidden" aria-hidden="true">${esc(S.kept.say)}</span>` : "");
     const odd = !one && hh && isUp(o) ? notBeside(o) : "", tip = all ? "" : hi && !hi.guest ? free(o) ? `${press1()} a free chair to move ${esc(hi.n)} along` : "" : `${press1()} ${S.hi && free(o) ? `${esc(P[S.hi].n)} for another table, or a free chair to move along` : S.hi && tableOf(S.hi) === o ? `${esc(P[S.hi].n)} for another table` : `a name to move one guest${free(o) ? ", or a free chair to fill it" : ""}`}`;
-    return `${lead}<p class="rf-t of1"><span class="meals">${rubs1 || (all ? "No reply yet" : hi ? whoIs(hi) : mealLine(o))}</span>${hi ? tellBtns(hi, all ? two : undefined) : `${c ? keptApart(o) : ""}<button class="link" data-act="removeopen">Remove table</button>`}</p><span class="hint${odd ? " say" : ""}">${odd ? warn(odd) : tip}</span>${escBtn("close", "Close", `Close ${esc(o.name)}`)}${end}`;
+    return `${lead}<p class="rf-t of1"><span class="meals">${rubs1 || (all ? "No reply yet" : hi ? whoIs(hi) : mealLine(o))}</span>${hi ? tellBtns(hi, all ? two : undefined) : `${c ? keptApart(o) : ""}<button class="link" data-act="removeopen">${esc(fitText([`Remove ${inText(o)}`, "Remove table"], 150))}</button>`}</p><span class="hint${odd ? " say" : ""}">${odd ? warn(odd) : tip}</span>${escBtn("close", "Close", `Close ${esc(o.name)}`)}${end}`;
   }
   const arr = `<button class="btn fit" data-act="arrange">Arrange</button>`;
   const m = moreTable();
@@ -356,7 +356,7 @@ const roomAside = () => {
 const drawRoomChrome = () => { const f = $("#roomFoot"); if (!f) return; if (S.kept && S.open !== S.kept.id) S.kept = null; const typing = document.activeElement?.matches?.("#roomFoot [data-rename]") && T(S.sel); f.classList.toggle("arr", S.arrange); if (typing && f.contains(document.activeElement) && f._t === S.sel) { const st = $(".stepper", f); if (st) st.outerHTML = stepper(typing); f._h = null; return; } f._t = S.sel;
   /* how many signs the key had room for before somebody pressed one of them. It keeps those and no more, so none of them slides away from under the pointer */
   const need = !!S.show && !S.open && !S.carry && !S.arrange && !isPhone(), l = $(".legend", f); if (need && !f._need) { const y = l?.getBoundingClientRect().top; f._keys = l ? [...l.children].filter((e) => e.getBoundingClientRect().top < y + 24).length : 0; } f._need = need;
-  setHTML(f, roomFootHTML(), ".grp:not(.adds) .btn, .btn"); if (need && f._keys) [...$(".legend", f)?.children || []].forEach((e, i) => { e.style.display = i < f._keys ? "" : "none"; }); fitMeals(); };
+  setHTML(f, roomFootHTML(), '.grp:not(.adds) .btn:not([data-act="remove"]), .btn:not([data-act="remove"])'); /* never Remove: somebody who goes on pressing would take the table away */ if (need && f._keys) [...$(".legend", f)?.children || []].forEach((e, i) => { e.style.display = i < f._keys ? "" : "none"; }); fitMeals(); };
 const drawRoom = (o = {}) => {
   const v = $("#v-room");
   if (!$("#canvas")) v.innerHTML = `<div class="canvas" id="canvas"></div><div class="room-foot" id="roomFoot"></div>`;
