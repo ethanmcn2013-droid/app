@@ -4,15 +4,16 @@
    button is pressed in the same moment. A press that takes two and is one to them joins them itself, see seatAt in print.js.
    What is worked on here (S.tables, S.queue and the rest) is a copy, because Seating writes in it as it goes along. The wedding gets a copy of that. sit() is the way back: the list and the room as they are
    now, into everything that is read here. history and future are the steps of all three, with their words: { label: what it is called after "Undone:", said: the sentence it was done with, part } */
+const { Couple, clean } = CORE; // how the two of them, the wedding and the day are called, whatever is known of them. clean(): words as Guests takes them, cut without cutting a sign in half
 const D = CORE.seating({ document, listen: addEventListener });
 const history = [], future = []; let known = 0; // known: how many of the steps in history are in the wedding already
 const MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], WEEK = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const roomNow = () => ({ tables: S.tables.map(({ grew, ...t }) => t), queue: S.queue, offer: S.offer, mine: S.mine, did: S.did, dance: S.dance, layout: S.layout, print: S.print, every: S.every, w: RW, h: RH, freed: D.room.freed });
+const roomNow = () => ({ tables: S.tables.map(({ grew, ...t }) => t), queue: S.queue, offer: S.offer, mine: S.mine, did: S.did, dance: S.dance, layout: S.layout, print: S.print, every: S.every, w: RW, h: RH, freed: D.room.freed, ...(S.house && { house: S.house }), ...(S.passed && { passed: true }) });
 const snap = () => JSON.stringify(roomNow());
 const restore = (s) => {
   const o = JSON.parse(s);
   S.tables = o.tables; S.queue = o.queue; S.offer = o.offer; S.mine = o.mine; S.did = o.did; S.dance = o.dance; S.layout = o.layout; S.print = o.print;
-  RW = o.w || RW0; RH = o.h || RH0;
+  RW = o.w || RW0; RH = o.h || RH0; S.house = o.house || null; S.passed = !!o.passed;
   S.carry = S.going = S.pick = S.had = S.want = null; S.hi = null; S.renaming = false; S.show = "";
   if (S.look && !T(S.look)) S.look = null;
   if (S.open && !T(S.open)) S.open = null;
@@ -22,10 +23,10 @@ const restore = (s) => {
 let listRev = 0, list0 = null, day0 = null;
 const list = () => {
   const V = D.S;
-  if (V.people !== list0 || V.day !== day0) { listRev++; list0 = V.people; day0 = DAY1 = V.day; const d = new Date(V.day.day + "T00:00:00Z"); WEDDAY = `${WEEK[d.getUTCDay()]} ${d.getUTCDate()} ${MONTH[d.getUTCMonth()]}`; DATE = `${WEDDAY} ${d.getUTCFullYear()}`; PLACE = V.day.place || ""; }
-  for (const id in P) if (!V.P[id]) delete P[id]; for (const [id, p] of Object.entries(V.P)) Object.assign(P[id] ||= {}, p, { al: allergy(p.al), veg: p.diet === "vegetarian" });
+  if (V.people !== list0 || V.day !== day0) { listRev++; list0 = V.people; day0 = DAY1 = V.day; const d = V.day.day && new Date(V.day.day + "T00:00:00Z"); WEDDAY = d ? `${WEEK[d.getUTCDay()]} ${d.getUTCDate()} ${MONTH[d.getUTCMonth()]}` : ""; DATE = d ? `${WEDDAY} ${d.getUTCFullYear()}` : ""; PLACE = V.day.place || ""; }
+  for (const id in P) if (!V.P[id]) delete P[id]; for (const [id, p] of Object.entries(V.P)) Object.assign(P[id] ||= {}, p, { al: allergy(p.al), veg: p.diet === "vegetarian", m: p.n, s: `${p.n}'s` });
   for (const h in HH) delete HH[h]; for (const [h, x] of Object.entries(V.HH)) HH[h] = { ...x };
-  GROUP.clear(); for (const l of V.groups) for (const id of l) GROUP.set(id, l); COUPLE.length = 0; COUPLE.push(...V.groups[0]); APART = V.apart; S.names = listRev; // the room and the small sign on the card are drawn again when this one is another
+  GROUP.clear(); for (const l of V.groups) for (const id of l) GROUP.set(id, l); COUPLE.length = 0; COUPLE.push(...V.groups[0]); if (!Couple.apart(DAY1)) for (const id of COUPLE) Object.assign(P[id], { m: "one of you", s: "your" }); APART = V.apart; S.names = listRev; // the room and the small sign on the card are drawn again when this one is another
 };
 /* and the room with it. Whatever they were in the middle of is over */
 const there = () => JSON.stringify({ ...D.S.room, queue: D.S.queue, did: D.S.did });
@@ -67,9 +68,9 @@ const remember = (label, s = snap()) => { S.just = null; history.push({ s, label
 const step = (again, says) => {
   if (save() || !(again ? future : history).length) return; // the table they had picked for whoever is next is kept with it, and is there again when they come back to this
   if ($("#sheet")) closeSheet(); // it is about the plan as it was
-  land(); const lit = S.hi, was = dotsNow(), places = new Set(S.tables.map(placeKey)), h = mine(() => (again ? D.redo() : D.undo())); if (!h) return;
+  land(); const house0 = S.house, lit = S.hi, was = dotsNow(), places = new Set(S.tables.map(placeKey)), h = mine(() => (again ? D.redo() : D.undo())); if (!h) return;
   mirror(); sit(); S.just = null;
-  S.note = { text: `${says} ${say1(h)}.` }; if (h.load) { nothingOpen(); return otherRoom(); } // they are all others, so nobody goes from one chair to another
+  S.note = { text: `${says} ${say1(h)}.${stillDown(house0)}` }; if (h.load) { nothingOpen(); return otherRoom(); } // they are all others, so nobody goes from one chair to another
   putBack(was, places, again ? 1 : -1, lit);
 };
 const undo = () => step(false, "Undone:");
@@ -79,7 +80,7 @@ const startAgain = () => { save(); D.load(D.name); };
 
 /* correct a spelling, or name somebody's guest, wherever the name is showing. That is the guest list, so it is right in all three. What is only for the card (Granny) is on every print, and the list keeps the name. A card has room for forty letters */
 const setPersonName = (id, v) => {
-  v = v.trim().slice(0, 40).trim(); save(); if (!v || !P[id] || v === P[id].n) return false; // save: what was begun here comes first, and so does what another window has done meanwhile
+  v = clean(v, 40); save(); if (!v || !P[id] || v === P[id].n) return false; // save: what was begun here comes first, and so does what another window has done meanwhile
   const was = P[id].n, g = P[id].guest || !P[id].last; let text = ""; // without a surname it is a name that was missing, not a spelling
   if (!mine(() => D.rename(id, v, (n, card) => ({ text: `${was} to ${v}`, said: (text = g || card ? `${was} is ${n} now, on every print.` : `Now spelled ${n}, everywhere.`), at: S.view })))) return false;
   mirror(); sit(); S.just = null; S.note = { text }; return true;
@@ -89,9 +90,9 @@ const setPersonName = (id, v) => {
 const inGuests = (f) => { save(); const hi = S.hi, h = mine(f); if (!h) return false; mirror(); sit(); if (P[hi]) S.hi = hi; S.just = null; const l = NEXT.line().slice(1); /* what followed from it, such as that dinner costs less now */ S.note = l.length ? { text: [h.said, ...l.map((x) => x.text)].join(" "), first: h.said, l: [{ text: h.said }, ...l] } : { text: h.said }; return true; };
 const answered = (id, v) => inGuests(() => D.reply(id, v, S.view)), setNeeds = (id, v) => inGuests(() => D.needs(id, v, S.view)), setApart = (a, b, on) => inGuests(() => D.apart(a, b, on, S.view));
 /* a table's new name, or the reason it can't be used */
-const tableNameProblem = (t, v) => { v = v.trim(); if (!v) return "A table needs a name."; const o = S.tables.find((x) => x !== t && plain(x.name) === plain(v)); return o ? `There is already a table called ${o.name}.` : ""; };
+const tableNameProblem = (t, v) => { v = clean(v, 24); if (!v) return "A table needs a name."; const o = S.tables.find((x) => x !== t && plain(x.name) === plain(v)); return o ? `There is already a table called ${o.name}.` : ""; };
 const setTableName = (t, v) => {
-  v = v.trim().slice(0, 24); if (v === t.name) return true;
+  v = clean(v, 24); if (v === t.name) return true;
   const bad = tableNameProblem(t, v); if (bad) { S.note = { text: bad }; return false; }
   remember(`${t.name} to ${v}`); const was = t.name; t.name = v; S.note = { text: `${was} is now ${v}.` }; return true;
 };

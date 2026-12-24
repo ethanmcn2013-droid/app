@@ -61,6 +61,11 @@ const moveOver = (h, to) => {
   return told(h, h.people, `is invited ${MOVED[to]} now`, `are invited ${MOVED[to]} now`, `They are invited ${MOVED[to]} now.`);
 };
 
+/* one of the two, as the couple read it: by name when there is one */
+const oneOf = (S, i) => (Couple.apart(S) ? typed(Couple.one(S, i)) : Couple.one(S, i));
+/* what follows from the place and the times: [who says it, what it says when that is too long to say here, what is said when nothing is left] */
+const SAYS = { place: ["Every invitation says", "the new venue", "Invitations don't name the venue now."], where: ["Every guest's page says", "the new town", "Guests' pages don't name the town now."], at: ["Every invitation says", "the new time", "Invitations don't say when it starts now."], eveningAt: ["Evening invitations say", "the new time", "Evening invitations don't say a time now."] };
+
 const CHANGE = {
   /* ---------- asking ---------- */
   startAsking: (S) => { if (S.asking || !S.households.length) return null; S.asking = true; return "You said the list is ready."; },
@@ -75,7 +80,7 @@ const CHANGE = {
   invitedAll: (S) => { const l = S.households.filter((h) => !h.sent || toAsk(h)); if (!l.length) return null; for (const h of l) CHANGE.invited(S, h.id); return l.length > 1 ? "They have all been invited." : "They have been invited."; },
   care: (S, hid, by = null) => {
     const h = houseBy(S, hid), n = by === null || by === "" ? null : +by; if (!h || ![null, 0, 1].includes(n) || h.care === n) return null;
-    h.care = n; const us = n === null ? "You both look" : `${typed(S.couple[n])} looks`; return brief(`${us} after ${typed(h.name)}.`, `${us} after them.`);
+    h.care = n; const us = n === null ? "You both look" : `${cap(oneOf(S, n))} looks`; return brief(`${us} after ${typed(h.name)}.`, `${us} after them.`);
   },
 
   /* ---------- answers ---------- */
@@ -110,8 +115,8 @@ const CHANGE = {
   },
 
   us: (S, i, patch = {}) => {
-    const p = S.us[+i]; if (!p) return null; const was = JSON.stringify(p), n = typed(S.couple[+i]); if ("diet" in patch) p.diet = DIETS.includes(patch.diet) ? patch.diet : null; if ("allergy" in patch) p.allergy = text(patch.allergy, 120);
-    return JSON.stringify(p) === was ? null : foodOf(p) ? brief(`${n} ${isEats(p)}.`, `You wrote down what ${n} can't eat.`) : `${n} eats everything.`;
+    const p = S.us[+i]; if (!p) return null; const was = JSON.stringify(p), n = oneOf(S, +i); if ("diet" in patch) p.diet = DIETS.includes(patch.diet) ? patch.diet : null; if ("allergy" in patch) p.allergy = text(patch.allergy, 120);
+    return JSON.stringify(p) === was ? null : foodOf(p) ? brief(`${cap(n)} ${isEats(p)}.`, `You wrote down what ${n} can't eat.`) : `${cap(n)} eats everything.`;
   },
   /* everybody who hasn't said yet eats everything */
   eatAll: (S, ids = []) => { const l = ids.map((id) => personBy(S, id)).filter((x) => x && !x.p.ate); if (!l.length) return null; for (const { p } of l) p.ate = true; return l.every((x) => x.h === l[0].h) ? told(l[0].h, l.map((x) => x.p), "eats everything", "eat everything", "They eat everything.") : `The other ${l.length} eat everything.`; },
@@ -248,17 +253,16 @@ const CHANGE = {
 
   /* ---------- the day ---------- */
   tell: (S) => {
-    const f = facts(S), eat = S.households.filter((h) => h.invited === "day").flatMap((h) => h.people.filter((p) => p.reply === "yes")).sort((a, b) => a.id < b.id ? -1 : 1), venue = S.place ? typed(S.place) : "The venue";
+    const f = facts(S), eat = S.households.filter((h) => h.invited === "day").flatMap((h) => h.people.filter((p) => p.reply === "yes")).sort((a, b) => a.id < b.id ? -1 : 1), venue = S.place ? typed(S.place) : "the venue";
     const now = { on: S.today, adults: f.dinnerAdults, children: f.dinnerChildren, evening: f.eveningYes, final: isFinal(S, f), ids: eat.map((p) => p.id), food: Object.fromEntries(eat.filter(foodOf).map((p) => [p.id, foodOf(p)])), us: S.us.map(foodOf) };
     const { no = 0, ...before } = S.told || {}; if (!S.households.length || JSON.stringify(now) === JSON.stringify(before)) return null; S.told = { ...now, no: no + 1 }; return brief(`You told ${venue} ${f.dinnerNow}.`, `You told the venue ${f.dinnerNow}.`);
   },
   setUp: (S, patch = {}) => {
-    const is = {}, say = { replyBy: "You changed when replies are due.", finalBy: "You changed when the venue needs the number.", seats: "You changed how many it seats.", place: "You changed where it is.", where: "You changed where it is.", at: "You changed when it starts.", eveningAt: "You changed when the evening starts." };
+    const is = {}, say = { replyBy: () => S.replyBy && is.replyBy ? "You changed when replies are due." : is.replyBy ? `Every message asks for an answer by ${dayText(is.replyBy, yearOf(S))} now.` : "Messages don't say when replies are due now.", finalBy: () => "You changed when the venue needs the number.", seats: () => "You changed how many it seats.", ...Object.fromEntries(Object.entries(SAYS).map(([k, [who, is1, no]]) => [k, () => is[k] ? brief(`${who} ${typed(is[k])} now.`, `${who} ${is1} now.`) : no])) };
     for (const k of ["replyBy", "finalBy"]) if (k in patch) { is[k] = patch[k] || null; if (is[k] && !isDate(is[k])) return null; }
     if ("seats" in patch) { const n = String(patch.seats ?? "").trim(); is.seats = n === "" ? null : +n; if (is.seats !== null && !(Number.isInteger(is.seats) && is.seats > 0 && is.seats < 1e5)) return null; }
-    for (const k of ["place", "where", "at", "eveningAt"]) if (k in patch) is[k] = text(patch[k], 60);
-    const changed = Object.keys(is).filter((k) => is[k] !== S[k]); if (!changed.length) return null; Object.assign(S, is);
-    return new Set(changed.map((k) => say[k])).size === 1 ? say[changed[0]] : "You changed the details of the day.";
+    for (const k of ["place", "where", "at", "eveningAt"]) if (k in patch) is[k] = text(patch[k], 80) || "";
+    const changed = Object.keys(is).filter((k) => (is[k] || null) !== (S[k] || null)); if (!changed.length) return null; const said = changed.length > 1 ? "You changed the details of the day." : say[changed[0]](); Object.assign(S, is); return said;
   },
 };
 /* "after all" when they had said something else before */

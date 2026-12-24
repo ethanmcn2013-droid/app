@@ -4,25 +4,30 @@
 /* ----- the floor, measured in room units: nothing goes through a wall or on top of anything else ----- */
 const DOOR = { get x() { return RW / 2; }, get y() { return RH - 24; }, w: 104, h: 48 };
 const vw = { get bw() { return pose.R?.w || 0; } };
-const reach0 = (t) => { if (t.shape === "round") return [92, 92]; const L = longLen(t) / 2 + 12; return t.rot % 180 ? [58, L] : [L, 58]; };
+const reach0 = (t) => { if (t.shape === "round") return [92, 92]; const L = longLen(t) / 2 + 12; return slanted(t) ? boxAt(L, 58, t.rot / 90) : t.rot % 180 ? [58, L] : [L, 58]; };
 const reach = reach0;
-const nameOf = (o) => o === DOOR ? "the door" : o.id ? inText(o) : "the dance floor";
+/* what stands there and never moves: the way in, and in a venue's own room whatever the venue has drawn in it */
+const fixed = () => S.house ? thingsIn(S.house) : [DOOR];
+const nameOf = (o) => o === DOOR ? "the door" : o.said ? o.said : o.id ? inText(o) : "the dance floor";
 const bound = (t) => { const [rx, ry] = reach0(t); t.x = clamp(t.x, rx, RW - rx); t.y = clamp(t.y, ry, RH - ry); };
 const boundFloor = (d) => { d.x = clamp(d.x, d.w / 2, RW - d.w / 2); d.y = clamp(d.y, d.h / 2, RH - d.h / 2); };
 const footprint = (o) => {
-  if (o.id && o.shape === "round") return { x: o.x, y: o.y, r: 86 };
+  if (o.id && o.shape === "round") return { x: o.x, y: o.y, r: 86 }; if (o.r) return { x: o.x, y: o.y, r: o.r };
   const [hw, hh] = o.id ? reach0(o).map((n) => n - 4) : [o.w / 2, o.h / 2];
-  return { x: o.x, y: o.y, hw, hh };
+  return { x: o.x, y: o.y, hw, hh, ...(o.id && slanted(o) && { l: beads(o, o.rot / 90, 3) }) };
 };
+/* a table that stands at an angle is a row of circles, see beads in stage.js */
+const bits = (f) => f.l ? f.l.map((q) => ({ x: f.x + q.dx, y: f.y + q.dy, r: q.r })) : [f];
 const touching = (a, b, m = 4) => {
+  if (a.l || b.l) return bits(a).some((p) => bits(b).some((q) => touching(p, q, m)));
   if (a.r && b.r) return Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r + m;
   if (a.r || b.r) { const [c, q] = a.r ? [a, b] : [b, a]; return Math.hypot(Math.max(Math.abs(c.x - q.x) - q.hw, 0), Math.max(Math.abs(c.y - q.y) - q.hh, 0)) < c.r + m; }
   return Math.abs(a.x - b.x) < a.hw + b.hw + m && Math.abs(a.y - b.y) < a.hh + b.hh + m;
 };
-const hits = (o) => { const f = footprint(o); return [...S.tables, ...(S.dance.on && S.dance.w ? [S.dance] : []), DOOR].filter((q) => q !== o && touching(f, footprint(q))); };
+const hits = (o) => { const f = footprint(o); return [...S.tables, ...(S.dance.on && S.dance.w ? [S.dance] : []), ...fixed()].filter((q) => q !== o && touching(f, footprint(q))); };
 /* whatever is nearest to it */
-const apartBy = (a, b) => { const hw = (q) => q.r || q.hw, hh = (q) => q.r || q.hh; return a.r && b.r ? Math.hypot(a.x - b.x, a.y - b.y) - a.r - b.r : Math.hypot(Math.max(Math.abs(a.x - b.x) - hw(a) - hw(b), 0), Math.max(Math.abs(a.y - b.y) - hh(a) - hh(b), 0)); };
-const nearTo = (o) => { const f = footprint(o); return [...S.tables, ...(S.dance.on && S.dance.w ? [S.dance] : []), DOOR].filter((q) => q !== o).map((q) => [q, apartBy(f, footprint(q))]).sort((a, b) => a[1] - b[1])[0]?.[0]; };
+const apartBy = (a, b) => { if (a.l || b.l) return Math.min(...bits(a).flatMap((p) => bits(b).map((q) => apartBy(p, q)))); const hw = (q) => q.r || q.hw, hh = (q) => q.r || q.hh; return a.r && b.r ? Math.hypot(a.x - b.x, a.y - b.y) - a.r - b.r : Math.hypot(Math.max(Math.abs(a.x - b.x) - hw(a) - hw(b), 0), Math.max(Math.abs(a.y - b.y) - hh(a) - hh(b), 0)); };
+const nearTo = (o) => { const f = footprint(o); return [...S.tables, ...(S.dance.on && S.dance.w ? [S.dance] : []), ...fixed()].filter((q) => q !== o).map((q) => [q, apartBy(f, footprint(q))]).sort((a, b) => a[1] - b[1])[0]?.[0]; };
 /* slides to the nearest clear floor. Returns what it was on, false if there is nowhere, null if it was fine */
 const clearSpot = (o) => {
   const on = hits(o)[0]; if (!on) return null;
@@ -36,6 +41,7 @@ const clearSpot = (o) => {
 };
 /* which way b has to go, and how far, to be clear of a */
 const shove = (a, b, m) => {
+  if (a.l || b.l) { let far = null; for (const p of bits(a)) for (const q of bits(b)) { const v = shove(p, q, m); if (v && (!far || Math.hypot(...v) > Math.hypot(...far))) far = v; } return far; }
   const dx = b.x - a.x, dy = b.y - a.y;
   if (a.r && b.r) { const d = Math.hypot(dx, dy) || 1, k = a.r + b.r + m - d; return k > 0 ? [(dx || .01) / d * k, dy / d * k] : null; }
   if (!a.r && !b.r) { const kx = a.hw + b.hw + m - Math.abs(dx), ky = a.hh + b.hh + m - Math.abs(dy); return kx <= 0 || ky <= 0 ? null : kx < ky ? [Math.sign(dx || 1) * kx, 0] : [0, Math.sign(dy || 1) * ky]; }
@@ -46,7 +52,7 @@ const shove = (a, b, m) => {
 /* names need floor as well. When tables have had to move anyway, the round ones near them share out what there is on that side, until
    everybody's name has a place beside their own table. How far apart two of them stand for that: 290 across, 200 up and down */
 const breathe = (o, moved, gap) => {
-  if (o.id && o.shape === "round") moved = new Set([...moved, o]); const rest = S.tables.filter((t) => t.shape === "round" && t !== o), was = S.tables.map((t) => [t, t.x, t.y]), near = (a, b) => Math.hypot((a.x - b.x) / 290, (a.y - b.y) / 200), firm = [DOOR, ...(S.dance.on && S.dance.w && o !== S.dance ? [S.dance] : [])], went = new Set(), tight = () => { let n = 0; for (const a of rest) for (const b of [...rest, ...(o.id && o.shape === "round" ? [o] : [])]) if (a !== b && (moved.has(a) || moved.has(b))) n += Math.max(0, 1 - near(a, b)); return n; };
+  if (o.id && o.shape === "round") moved = new Set([...moved, o]); const rest = S.tables.filter((t) => t.shape === "round" && t !== o), was = S.tables.map((t) => [t, t.x, t.y]), near = (a, b) => Math.hypot((a.x - b.x) / 290, (a.y - b.y) / 200), firm = [...fixed(), ...(S.dance.on && S.dance.w && o !== S.dance ? [S.dance] : [])], went = new Set(), tight = () => { let n = 0; for (const a of rest) for (const b of [...rest, ...(o.id && o.shape === "round" ? [o] : [])]) if (a !== b && (moved.has(a) || moved.has(b))) n += Math.max(0, 1 - near(a, b)); return n; };
   const before = tight(); if (before < .02) return [];
   for (let k = 0; k < 90; k++) {
     let busy = false;
@@ -64,7 +70,7 @@ const breathe = (o, moved, gap) => {
 /* the others move over a little, so that what was put down stays there. Nothing is ever pushed far, or through a wall, or onto the
    dance floor or the way in. Null, with everything back where it was, when that is not enough */
 const makeWay = (o, gap = 14) => {
-  const was = S.tables.map((t) => [t, t.x, t.y]), rest = S.tables.filter((t) => t !== o), firm = [DOOR, ...(S.dance.on && S.dance.w && o !== S.dance ? [S.dance] : [])], moved = new Set();
+  const was = S.tables.map((t) => [t, t.x, t.y]), rest = S.tables.filter((t) => t !== o), firm = [...fixed(), ...(S.dance.on && S.dance.w && o !== S.dance ? [S.dance] : [])], moved = new Set();
   // with room to spare, the ones that move keep a good distance from each other too
   const own = gap > 14 ? Math.min(44, gap * .7) : 6; let ok = !firm.some((f) => touching(footprint(o), footprint(f)));
   for (let k = 0, busy = true; ok && busy; k++) {
@@ -89,6 +95,7 @@ const wallAt = (t) => Math.max(150, reach0({ ...t, rot: 0 })[0] * (pose.V ? Math
 /* on a phone a table is drawn longer than its share of the room, so in the hand it stops where it is seen to touch the wall */
 const inWalls = (t, [x, y]) => { const V = pose.V; if (!V.up || !t.id) return [x, y]; const [w, h] = half(t, turnsOf(t)).map((v) => v * pose.s * 1.05 + 2); return [clamp(x, V.ox + w, V.ox + RH * V.kx - w), clamp(y, V.oy + h, V.oy + RW * V.ky - h)]; };
 const BACK = 160; // room for a chair, and for the name behind it
+const sideWall = () => S.house ? "wall" : "windows";
 /* a table with chairs on one side, put against the windows: it stands just off the wall, in the middle if that is nearly where it was
    let go, and the others leave a way past in front of it, as wide as there is room for */
 const alongWall = (t) => {
@@ -101,7 +108,7 @@ const alongWall = (t) => {
 const roomy = (o) => o.id && pose.V && !pose.V.up && pose.s * U.R >= 30 ? breathe(o, new Set(), 14) : [];
 /* what putting it down here would do: who else moves, and the words for it. Null when it can't stay here */
 const landing = (o, x0, y0) => {
-  const w = o.id && alongWall(o); if (w) return { l: w, say: `${cap1(nameOf(o))} is along the windows now.${madeWay(w)}` };
+  const w = o.id && alongWall(o); if (w) return { l: w, say: `${cap1(nameOf(o))} is along the ${sideWall()} now.${madeWay(w)}` };
   if (!hits(o).length) { const l = roomy(o); return { l, say: `Moved ${nameOf(o)}.${madeWay(l)}` }; }
   const q = trade(o, x0, y0); if (q) return { l: [q], say: `${cap1(nameOf(o))} and ${nameOf(q)} swapped places.` };
   const l = makeWay(o); return l && { l, say: `Moved ${nameOf(o)}.${madeWay(l)}` };
@@ -136,18 +143,18 @@ const drawGuides = (g = []) => { const e = $("#guides"); if (e) e.innerHTML = g.
 /* a good empty place: clear all round, in line with other tables if it can be, and never in the way in. False when there isn't one */
 const findSpot = (t) => {
   const near = (v, l) => l.some((q) => Math.abs(q - v) < 1), xs0 = S.tables.filter((o) => o !== t).map((o) => o.x), ys0 = S.tables.filter((o) => o !== t).map((o) => o.y), span = (a, b, more) => { const l = []; for (let v = a; v <= b; v += 20) l.push(v); return [...l, ...more.filter((v) => v >= a && v <= b)]; };
-  const [rx, ry] = reach0(t), l = [...S.tables.filter((o) => o !== t).map((o) => [o.x, o.y, ...reach0(o)]), ...(S.dance.on && S.dance.w ? [[S.dance.x, S.dance.y, S.dance.w / 2, S.dance.h / 2]] : []), [DOOR.x, DOOR.y, DOOR.w / 2, DOOR.h / 2]]; let best = -1e9;
+  const [rx, ry] = reach0(t), l = [...S.tables.filter((o) => o !== t).map((o) => [o.x, o.y, ...reach0(o)]), ...(S.dance.on && S.dance.w ? [[S.dance.x, S.dance.y, S.dance.w / 2, S.dance.h / 2]] : []), ...fixed().map((q) => [q.x, q.y, q.r || q.w / 2, q.r || q.h / 2])]; let best = -1e9;
   const gx = span(rx, RW - rx, xs0), gy = span(ry, RH - ry, ys0);
   for (const x of gx) for (const y of gy) {
     let m = 40; for (const [ox, oy, a, b] of l) m = Math.min(m, Math.max(Math.abs(ox - x) - a - rx, Math.abs(oy - y) - b - ry));
-    if (m < 0) continue; if (near(x, xs0)) m += 12; if (near(y, ys0)) m += 12; if (Math.abs(x - RW / 2) < rx + 70 && y > RH - 190 - ry) m -= 60;
+    if (m < 0) continue; if (near(x, xs0)) m += 12; if (near(y, ys0)) m += 12; if (S.house ? S.house.doors.some((d) => Math.abs(d.x - x) < rx + 70 && Math.abs(d.y - y) < ry + 110) : Math.abs(x - RW / 2) < rx + 70 && y > RH - 190 - ry) m -= 60;
     m -= Math.abs(x - RW / 2) * .004; if (m > best) { best = m; t.x = x; t.y = y; }
   }
   return best > -30 && !hits(t).length;
 };
 
 /* no clear floor left: the room gets bigger, a bay at each side or another row by the door, and everything in it stays put */
-const growRoom = () => { if (RW > 2700) return false; if (RW / RH < 2.3) { RW += 392; for (const t of S.tables) t.x += 196; if (S.dance.x) S.dance.x += 196; } else RH += 190; return true; };
+const growRoom = () => { if (S.house || RW > 2700) return false; /* a real room is as big as it is */ if (RW / RH < 2.3) { RW += 392; for (const t of S.tables) t.x += 196; if (S.dance.x) S.dance.x += 196; } else RH += 190; return true; };
 /* 1 when there was a place for it, 2 when the room had to grow, 0 when nothing helps */
 const makeRoom = (t) => { if (findSpot(t)) return 1; for (let k = 0; k < 3 && growRoom(); k++) if (findSpot(t)) return 2; bound(t); return clearSpot(t) !== false && !hits(t).length ? 1 : 0; };
 const BIGGER = " The room is bigger now, to fit it.";
@@ -161,7 +168,7 @@ const growName = (i) => { const l = i.closest(".lm-f"); if (l) i.style.width = f
 const lensMid = (t, a) => {
   const ph = isPhone(), round = t.shape === "round", up = !round && a.turns % 2, k = a.turns % 4 === 1 ? "l" : "r", by = !up ? "" : t.sides === 2 ? " atop" : ` beside ${k}`, spot = !up ? "" : t.sides === 2 ? `top:${f2(-longLen(t) * a.s / 2 - 26)}px;` : `left:${f2((k === "l" ? -1 : 1) * (U.D * a.s / 2 + 14))}px;`, w = round ? 2 * U.R * a.s - 18 : longLen(t) * a.s - 24, one = up ? 17 : [20, 17, 15].find((f) => textW(t.name, f, 600) <= w - (ph ? 4 : 44)), fs = one || (!round ? [15, 13].find((f) => textW(t.name, f, 600) <= w - 60) || 13 : w > 110 ? 15 : 13);
   if (S.renaming && (ph || up || (!one && round))) return `<div class="lm${by}" style="${spot}">${nameField(t, up ? ph ? 120 : 150 : Math.min(w, 220))}${t.sides === 2 && up ? "" : `<span class="lm-c num">${taken(t)} of ${t.cap}</span>`}</div>`;
-  const ask = S.carry && P[S.carry] && (free(t) ? `Which chair for ${P[S.carry].n}?` : `Who swaps with ${P[S.carry].n}?`);
+  const ask = S.carry && P[S.carry] && (free(t) ? `Which chair for ${P[S.carry].m}?` : `Who swaps with ${P[S.carry].m}?`);
   if (ask) return `<div class="lm${by}${round || up ? "" : " flat"}" style="${spot}${round ? `width:${f2(w)}px` : ""}">${round && one && w > (ph ? 88 : 124) ? leafHTML(t, w * .3) : ""}<span class="lm-n" style="font-size:${fs}px;max-width:${f2(up ? 170 : w)}px"><span>${!one && round ? twoLines(t.name, fs, w - 40) : esc(t.name)}</span></span><span class="lm-q">${esc(ask)}</span></div>`;
   // the field has the size and the place of the name, so that nothing else in the table moves when it opens
   const nm = S.renaming ? `<span class="lm-n lm-f" data-fs="${fs}" data-w="${Math.round(w)}"${round ? "" : ` data-row="1"`} style="font-size:${fs}px">${nameField(t, fieldW(t.name, fs, w, !round))}</span>` : `<span class="lm-n" style="font-size:${fs}px;max-width:${f2(up ? 170 : ph ? w : w - 40)}px"><span>${!one && round ? twoLines(t.name, fs, w - 40) : esc(t.name)}</span>${ph ? "" : `<button class="lm-e" data-act="rename" aria-label="Rename ${esc(t.name)}" title="Rename ${esc(t.name)}">${ico("edit")}</button>`}</span>`, c = `<span class="lm-c num">${taken(t)} of ${t.cap}</span>`;
@@ -182,7 +189,7 @@ const threeBack = (list, id, lab) => {
 const nameMid = (e) => { const s = e.classList.contains("nm") ? e : $(".nmx > span", e), r = s?.getBoundingClientRect(), v = $(".views").getBoundingClientRect(); return r?.width ? { x: r.x + r.width / 2 - v.x, y: r.y + r.height / 2 - v.y, fs: parseFloat(getComputedStyle(s).fontSize) * (s.offsetWidth ? r.width / s.offsetWidth : 1) } : null; };
 /* how a table stands at this moment, also when it is on its way, with the names that are beside it on the floor */
 const nowAt = (id) => {
-  const a = pose.mode === "floor" && pose.at.get(id), g = a && $(`#tables [data-id="${CSS.escape(id)}"]`); if (!g) return null; const m = new DOMMatrix(getComputedStyle(g).transform), z = new DOMMatrix(getComputedStyle($(".rt-ring", g)).transform).a;
+  const a = pose.mode === "floor" && pose.at.get(id), g = a && $(`#tables [data-id="${CSS.escape(id)}"]`); if (!g) return null; const m = new DOMMatrix(getComputedStyle(g).transform), r = new DOMMatrix(getComputedStyle($(".rt-ring", g)).transform), z = Math.hypot(r.a, r.b);
   return { ...a, id, x: m.e, y: m.f, s: z, nm: new Map($$("#names.on .nm:not(.wait, .up)").filter((e) => e.dataset.of === id).map((e) => [e.dataset.p, nameMid(e)])) };
 };
 /* was: how the table stood on the floor before it opened, or as it was when it closes. Its names and what is in its middle set off from there, at their
@@ -240,10 +247,10 @@ const mealsAt = (n, nr) => !nr ? plural(n, "meal") : n - nr ? `${plural(n - nr, 
 const mealLine = (t) => { // it begins with the table's name, because the button before it may name another one
   const w = t.seats.filter(Boolean).map((s) => P[s]), name = `<b>${esc(t.name)}:</b> `; if (!w.length) return name + "nobody here yet";
   const v = w.filter((p) => p.veg).length, q = w.filter((p) => p.nr).length;
-  const k = kindOf(t); return name + (k ? `<span class="mp kd">${k.all ? "all" : "mostly"} ${esc(k.g)}</span>` : "") + [mealsAt(w.length, q), ...w.filter((p) => p.al).map((p) => `<span class="al">${diaMk}${esc(p.n)}, ${ALLERGY[p.al].toLowerCase()}</span>`), v && `${v} vegetarian`, ...w.filter((p) => p.needs).map((p) => esc(needOf(p))), q && `${q} no reply yet`].filter(Boolean).map((s) => `<span class="mp">${s}</span>`).join("");
+  const k = kindOf(t); return name + (k ? `<span class="mp kd">${k.all ? "all" : "mostly"} ${esc(k.g)}</span>` : "") + [mealsAt(w.length, q), ...w.filter((p) => p.al).map((p) => `<span class="al">${diaMk}${esc(p.n)}, ${esc(ALLERGY[p.al].toLowerCase())}</span>`), v && `${v} vegetarian`, ...w.filter((p) => p.needs).map((p) => esc(needOf(p))), q && `${q} no reply yet`].filter(Boolean).map((s) => `<span class="mp">${s}</span>`).join("");
 };
 /* with a guest chosen at that table, the bar is about the guest: the name stands at its left end already */
-const whoIs = (p) => [p.nr ? "No reply yet" : COUPLE.includes(p.id) ? "" : "Coming", p.al && `<span class="al">${diaMk}${ALLERGY[p.al]}</span>`, p.veg ? "Vegetarian" : p.diet && esc(cap1(p.diet)), p.needs && esc(needSaid(p))].filter(Boolean).map((s) => `<span class="mp">${s}</span>`).join("");
+const whoIs = (p) => [p.nr ? "No reply yet" : COUPLE.includes(p.id) ? "" : "Coming", p.al && `<span class="al">${diaMk}${esc(ALLERGY[p.al])}</span>`, p.veg ? "Vegetarian" : p.diet && esc(cap1(p.diet)), p.needs && esc(needSaid(p))].filter(Boolean).map((s) => `<span class="mp">${s}</span>`).join("");
 /* only what fits as a whole: it goes from the end, and how many meals there are never does. A warning has a shorter way to say it */
 const fitMeals = () => {
   const m = $("#roomFoot .meals"); if (!m) return; const over = () => m.scrollWidth > m.clientWidth + 1, l = $$(".mp", m), w = $(".warn", m); for (const e of l) e.hidden = false; if (w) w.lastChild.textContent = w.dataset.say;
@@ -256,7 +263,7 @@ const mealShort = (t) => {
 /* phone: a table's name and its places, in the sheet */
 const tableEdit = (id) => {
   const t = T(id);
-  sheet("Change " + t.name, `<div class="ed-row"><span>Name</span>${nameField(t)}</div><div class="ed-row"><span>Chairs</span>${stepper(t)}</div><p class="ed-say" role="status"></p>${row("removeopen", "", `Remove ${esc(inText(t))}`, "", { sub: taken(t) ? `See where ${taken(t) > 1 ? `its ${taken(t)} guests` : "its guest"} would go first` : "Nobody is sitting here" })}`, `${taken(t)} of ${t.cap} taken`);
+  sheet("Change " + t.name, `<div class="ed-row"><span>Name</span>${nameField(t)}</div><div class="ed-row"><span>Chairs</span>${stepper(t)}</div><p class="ed-say" role="status"></p>${keptStill() ? "" : row("removeopen", "", `Remove ${esc(inText(t))}`, "", { sub: taken(t) ? `See where ${taken(t) > 1 ? `its ${taken(t)} guests` : "its guest"} would go first` : "Nobody is sitting here" })}`, `${taken(t)} of ${t.cap} taken`);
 };
 let nameKeys = false, renamedAt = 0; // whether the field was opened with a key, and when it was last shut
 /* one step for however many letters were typed. A name that is empty or taken is refused, with the reason */
@@ -268,8 +275,9 @@ const endRename = (keepIt) => {
 };
 const setCap = (id, d) => {
   const t = T(id), i = t.seats.lastIndexOf(null); if (d < 0 ? i < 0 || t.cap <= 4 : t.cap >= MAXC(t)) return;
-  const s = snap(); if (d < 0) t.seats.splice(i, 1); else t.seats.push(...Array(d).fill(null)); t.cap += d; bound(t);
-  let moved = clearSpot(t), grew = false; if (moved === false && makeRoom(t)) { grew = true; moved = null; }
+  const s = snap(), was = S.house && { x: t.x, y: t.y, on: hits(t) }; if (d < 0) t.seats.splice(i, 1); else t.seats.push(...Array(d).fill(null)); t.cap += d; if (!was || t.shape !== "round") bound(t);
+  // in a venue's room a table may stand closer to another than we would have put it, and it stays there
+  let moved = was && hits(t).every((q) => was.on.includes(q)) ? null : clearSpot(t), grew = false; if (keptStill() && (moved || Math.hypot(t.x - was.x, t.y - was.y) > .5)) moved = false; else if (moved === false && makeRoom(t)) { grew = true; moved = null; }
   if (moved === false) { restore(s); S.note = { text: `There is no floor left to make ${inText(T(id))} bigger.` }; return drawAll(); }
   remember(`${cap1(inText(t))} with ${plural(t.cap, "chair")}`, s);
   S.note = { text: `${cap1(inText(t))} has ${plural(t.cap, "chair")}${moved ? `, and moved ${moved === DOOR && pose.V?.up ? "away from" : "clear of"} ${nameOf(moved)}` : ""}.${grew ? BIGGER : ""}` }; drawAll(grew ? { how: "travel" } : {});
@@ -281,16 +289,17 @@ const thumb = (key) => {
   if (turned()) return `<svg class="up" width="34" height="42" viewBox="0 0 34 42" aria-hidden="true"><rect class="lr" x=".5" y=".5" width="33" height="41" rx="4"/>${Object.values(L.at).map(([x, y, s, sd]) => { const X = 33 - y * 32 / RH0, Y = 1 + x * 40 / RW0, h = sd === 1 ? 13 : 9; return s === "long" ? sd === 1 ? `<rect class="lf" x="${f2(X - 1)}" y="${f2(Y - h / 2)}" width="2" height="${h}" rx="1"/>` : `<rect class="lf" x="${f2(X - 5)}" y="${f2(Y - 1)}" width="10" height="2" rx="1"/>` : `<circle class="lf" cx="${f2(X)}" cy="${f2(Y)}" r="2.1"/>`; }).join("")}</svg>`;
   return `<svg width="48" height="27" viewBox="0 0 48 27" aria-hidden="true"><rect class="lr" x=".5" y=".5" width="47" height="26" rx="4"/>${Object.values(L.at).map(([x, y, s, sd]) => { const X = f2(1 + x * k), Y = f2(1 + y * ky); return s === "long" ? sd === 1 ? `<rect class="lf" x="${f2(X - 7)}" y="${f2(Y - 1)}" width="14" height="2" rx="1"/>` : `<rect class="lf" x="${f2(X - 1)}" y="${f2(Y - 3.6)}" width="2" height="7.2" rx="1"/>` : `<circle class="lf" cx="${X}" cy="${Y}" r="2.1"/>`; }).join("")}</svg>`;
 };
-const layoutBtns = () => Object.entries(LAYOUTS).map(([k, L]) => `<button class="lob" data-act="layout" data-k="${k}" aria-pressed="${S.layout === k}" aria-label="${L.label}" title="${L.label}. Every table moves, and everybody keeps their chair">${thumb(k)}<span>${L.label}</span></button>`).join("");
-const danceBtn = () => `<button class="btn" data-act="dance">${ico("dance")}${S.dance.on ? "Remove dance floor" : "Add a dance floor"}</button>`;
+const layoutBtns = () => roomsBtn() + Object.entries(LAYOUTS).map(([k, L]) => `<button class="lob" data-act="layout" data-k="${k}" aria-pressed="${S.layout === k && !S.house}" aria-label="${L.label}" title="${L.label}. Every table moves, and everybody keeps their chair">${thumb(k)}<span>${L.label}</span></button>`).join("");
+const danceBtn = () => S.house ? "" : `<button class="btn" data-act="dance">${ico("dance")}${S.dance.on ? "Remove dance floor" : "Add a dance floor"}</button>`;
 /* a phone has room for four buttons with whole names; the layouts come up as pictures */
-const phoneTools = () => `<div class="arr-ph"><div class="row"><button class="btn" data-act="add" data-k="round">${ico("plus")}Round table</button><button class="btn" data-act="add" data-k="long">${ico("plus")}Long table</button></div><div class="row">${danceBtn()}<button class="btn" data-act="layouts">${ico("arrange")}Layouts</button></div></div>`;
-const layoutSheet = () => sheet("Layouts", Object.entries(LAYOUTS).map(([k, L]) => row("layout", `data-k="${k}"`, L.label, S.layout === k ? "Now" : "", { now: S.layout === k, pic: `<span class="pic lay">${thumb(k)}</span>` })).join(""), "Every table moves. Everybody keeps their chair");
+const phoneTools = () => keptStill() ? `<div class="arr-ph"><p class="rf-t"><span>${esc(keptStill())}</span></p><div class="row"><button class="btn" data-act="layouts">${ico("arrange")}Layouts</button></div></div>` : `<div class="arr-ph"><div class="row"><button class="btn" data-act="add" data-k="round">${ico("plus")}Round table</button><button class="btn" data-act="add" data-k="long">${ico("plus")}Long table</button></div><div class="row">${danceBtn()}<button class="btn" data-act="layouts">${ico("arrange")}Layouts</button></div></div>`;
+const layoutSheet = () => sheet("Layouts", roomRows() + Object.entries(LAYOUTS).map(([k, L]) => row("layout", `data-k="${k}"`, L.label, S.layout === k && !S.house ? "Now" : "", { now: S.layout === k && !S.house, pic: `<span class="pic lay">${thumb(k)}</span>` })).join(""), "Every table moves. Everybody keeps their chair");
 const inspHTML = (t) => {
   const n = taken(t), ph = isPhone(), long = t.shape === "long";
   const half = (k, on, l) => `<button data-act="shape" data-k="${k}" aria-pressed="${on}"><span>${on ? ico("check") : ""}${l}</span></button>`, seg = `<span class="seg" role="group" aria-label="Shape">${half("round", !long, "Round")}${half("long", long, "Long")}</span>`;
-  const turn = ph || long ? `<button class="btn" data-act="turn" ${long ? "" : "disabled"}>${ico("rotate")}Turn</button>` : "" /* nobody turns a round table. It comes last, so Remove has one place */, rm = `<button class="btn" data-act="remove">Remove</button>`;
-  const nm = `<span class="nm-f">${nameField(t)}</span>`, x = `<button class="x" data-act="desel" aria-label="Done with ${esc(t.name)}">${ico("close")}</button>`; // on a phone
+  const turn = ph || long ? `<button class="btn" data-act="turn" aria-label="Turn ${esc(t.name)}" ${long ? "" : "disabled"}>${ico("rotate")}Turn</button>` : "" /* nobody turns a round table. It comes last, so Remove has one place */, rm = `<button class="btn" data-act="remove" aria-label="Remove ${esc(t.name)}">Remove</button>`;
+  const nm = `<span class="nm-f">${nameField(t)}</span>`, x = `<button class="x" data-act="desel" aria-label="Done with ${esc(t.name)}">${ico("close")}</button>`, lk = keptStill(); // on a phone
+  if (lk) return ph ? `<div class="insp" id="insp"><div class="row">${nm}${stepper(t)}${x}</div><div class="row"><p class="rf-t"><span>${esc(lk)}</span></p></div></div>` : `<div class="insp" id="insp">${nm}${stepper(t)}<span class="why-not">${esc(lk)}</span></div>${shutBtn(t.name)}`;
   return ph ? `<div class="insp" id="insp"><div class="row">${nm}${stepper(t)}${x}</div><div class="row">${seg}${turn}${rm}</div></div>` : `<div class="insp" id="insp">${nm}${stepper(t)}${seg}${rm}${turn}<span class="why-not">${n ? `${plural(n, "guest")} here` : ""}</span></div>${shutBtn(t.name)}`;
 };
 /* the dance floor is chosen like a table */
@@ -298,12 +307,12 @@ const danceInsp = () => { const x = `<button class="x" data-act="desel" aria-lab
 /* what is chosen is let go at the right end of the bar, where an open table is closed as well */
 const shutBtn = (name) => escBtn("desel", "Close", `Close ${esc(name)}`);
 /* a button of the bar with Esc on it. While Find has the cursor Esc is Find's: the sign is faint, and the word stays where it is */
-const escBtn = (act, word, label = "") => `<button class="btn" data-act="${act}" style="min-width:${Math.ceil(textW(word, 15)) + 70}px"${label ? ` aria-label="${label}"` : ""}>${esc(word)}<kbd>Esc</kbd></button>`;
+const escBtn = (act, word, label = "") => `<button class="btn" data-act="${act}" style="min-width:${Math.ceil(textW(word, 15)) + 70}px"${label ? ` aria-label="${label}"` : ""}>${esc(word)}<kbd aria-hidden="true">Esc</kbd></button>`;
 const widest = [0, 0], steady = (k, l) => widest[k] = Math.max(widest[k], ...l.map(Math.ceil));
 /* the way in and out of arranging is one place, at the end of the bar under the room, and one width */
 const arrBtn = () => `<button class="btn arr1" data-act="arrange">${ico("arrange")}Arrange the room</button>`, doneBtn = () => S.going ? "" : `<button class="btn pri arr1" data-act="arrdone">${isPhone() ? "Done" : "Done arranging"}</button>`;
 /* The left end of the bar is who is next and the button that seats them. It stands still, in the same words and with the same Enter, whatever is open behind it: what an open table adds comes after it */
-const bigBtn = (act, words, o = ` style="min-width:${Math.ceil(textW(words.replace(/&#39;/g, "'").replace(/&amp;/g, "&"), 15, 600)) + KEYED}px"`) => `<button class="btn pri" data-act="${act}"${o}>${words}<kbd>Enter</kbd></button>`, leadW = () => steady(0, S.queue.map((h) => Math.min(280, textW(titleIn(HH[h]), 15, 600))));
+const bigBtn = (act, words, o = ` style="min-width:${Math.ceil(textW(words.replace(/&#39;/g, "'").replace(/&amp;/g, "&"), 15, 600)) + KEYED}px"`) => `<button class="btn pri" data-act="${act}"${o}>${words}<kbd aria-hidden="true">Enter</kbd></button>`, leadW = () => steady(0, S.queue.map((h) => Math.min(280, textW(titleIn(HH[h]), 15, 600))));
 const leadHTML = () => {
   const hh = nowHH(), ot = offerTable(), m = moreTable(), who = (more = "") => `<p class="rf-t"><span class="eyebrow">${movedFrom() ? "Moving" : "Next up"}</span><b style="min-width:${leadW()}px">${esc(titleIn(hh))}</b>${more}</p>`;
   if (!hh) return nobody() ? `<p class="rf-t"><b>Nobody to seat yet</b></p>${NEXT.guests ? bigBtn("guests", "Add your guests") : ""}` : `<p class="rf-t done"><b>${ico("check")}Everybody has a seat</b></p>${bigBtn("toprint", "Print the seating sign")}`;
@@ -314,7 +323,7 @@ const leadHTML = () => {
 const roomFootHTML = () => {
   const ph = isPhone(), hh = nowHH(), ot = offerTable(), end = ph ? "" : arrBtn();
   if (S.going) {
-    const g = S.going, t = T(g.id), n = g.moves.length, say = `<p class="rf-t two"><b>${n > 1 ? `Where the ${n} guests at ${esc(inText(t))} would go` : `Where ${esc(P[g.moves[0].pid].n)} would go`}</b><span>${esc(goText(g, ph ? innerWidth - 40 : ($("#roomFoot").clientWidth || innerWidth) - textW(`Keep ${inText(t)}`, 15) - 364))}</span></p>`, no = ph ? `<button class="btn" data-act="staygo">Keep ${esc(inText(t))}</button>` : escBtn("staygo", `Keep ${inText(t)}`), yes = `<button class="btn pri" data-act="moveout">Move them and remove it${ph ? "" : "<kbd>Enter</kbd>"}</button>`;
+    const g = S.going, t = T(g.id), n = g.moves.length, say = `<p class="rf-t two"><b>${n > 1 ? `Where the ${n} guests at ${esc(inText(t))} would go` : `Where ${esc(P[g.moves[0].pid].m)} would go`}</b><span>${esc(goText(g, ph ? innerWidth - 40 : ($("#roomFoot").clientWidth || innerWidth) - textW(`Keep ${inText(t)}`, 15) - 364))}</span></p>`, no = ph ? `<button class="btn" data-act="staygo">Keep ${esc(inText(t))}</button>` : escBtn("staygo", `Keep ${inText(t)}`), yes = `<button class="btn pri" data-act="moveout">Move them and remove it${ph ? "" : `<kbd aria-hidden="true">Enter</kbd>`}</button>`;
     return ph ? `<div class="arr-ph">${say}<div class="row">${no}${yes}</div></div>` : `${say}<div class="grp">${no}${yes}</div>`;
   }
   if (S.arrange) {
@@ -322,21 +331,21 @@ const roomFootHTML = () => {
     return (ph ? on || phoneTools() : `<div class="arr-w${on ? " one" : ""}">${on || `<div class="grp"><span class="lbl">Whole room</span>${layoutBtns()}</div>${danceBtn()}`}</div>${doneBtn()}`);
   }
   if (S.carry && ph && P[S.carry].guest) return `<p class="rf-t"><b>${esc(P[S.carry].n)}</b><span>Tap a table</span></p><button class="btn fit" data-act="namethem">Add their name</button><button class="btn fit" data-act="dropcarry">Cancel</button>`;
-  if (S.carry) { const p = P[S.carry], t0 = tableOf(p.id), rub = !ph && t0 && clash(t0), by = rub && rub.includes(p.id) ? `Still beside ${P[rub.find((id) => id !== p.id)].n}` : ""; const held = S.open && !ph && hold0?.on, full = $("#roomFoot").clientWidth || innerWidth, stays = `Leave ${p.n} at ${inText(tableOf(p.id))}`, more1 = (p.guest ? textW("Add their name", 15) + 36 : 0) + textW("Beside…", 15) + textW("Not beside…", 15) + 72, asks0 = textW(`Where should ${p.n} sit?`, 15, 600) + tellW(p) + 44, out = textW(stays, 15) + 70 + more1 + asks0 <= full ? stays : "Cancel", left0 = full - asks0 - more1 - textW(out, 15) - 70, too = !ph && !S.open && bothOf(p.id), tooW = too ? textW(too.t, 13) + TELL : 0, both1 = tooW && left0 >= tooW + textW(`${press1()} a table`, 15), left = left0 - (both1 ? tooW : 0); return `<p class="rf-t"><b>${held ? `Let go on ${free(T(S.open)) ? "a free chair, or " : ""}a name to swap` : S.open ? free(T(S.open)) ? `${press1()} a free chair` : `${press1()} a name` : `Where should ${esc(p.n)} sit?`}</b><span${by && !held && !S.open ? ' class="warn"><i></i' : ""}>${held ? `Or take ${esc(p.n)} to another table` : S.open ? free(T(S.open)) ? "Or a name, to swap with them" : ph || !tableOf(p.id) ? `They go to ${esc(p.n)}'s chair` : `Whoever you choose goes to ${esc(p.n)}'s chair at ${esc(inText(tableOf(p.id)))}` : ph ? hold0?.on ? "Let go over a table" : "Tap a table, or swap at a full one" : esc([...(by ? [`${by}. ${press1()} a table with a free chair, or somebody to swap with`, `${by}. ${press1()} a table with a free chair`, `${by}. ${press1()} a table`, by] : []), farOff(p) && doorTable(p.id) && `Wants to be near the door. ${doorText(doorTable(p.id)).slice(0, -1)}`, farOff(p) && doorTable(p.id) && doorText(doorTable(p.id)).slice(0, -1), p.needs && `${needSaid(p)}. ${press1()} a table, or somebody to swap with`, p.needs && needSaid(p), `${press1()} a table with a free chair, or somebody to swap with`, `${press1()} a table, or somebody to swap with`, `${press1()} a table`].filter(Boolean).map((s) => ph ? s : s + ".").find((s) => textW(s, 15) <= left - (by ? 16 : 0)) || "")}</span>${ph || S.open ? "" : (both1 ? bothBtn(p.id) : "") + tellBtns(p)}</p>${ph ? "" : `<span class="grp">${p.guest ? `<button class="btn" data-act="namethem">Add their name</button>` : ""}<button class="btn" data-act="byname">Beside…</button><button class="btn" data-act="notby">Not beside…</button>`}${ph ? `<button class="btn" data-act="dropcarry">Cancel</button>` : `${escBtn("dropcarry", out)}</span>`}`; }
+  if (S.carry) { const p = P[S.carry], t0 = tableOf(p.id), rub = !ph && t0 && clash(t0), by = rub && rub.includes(p.id) ? `Still beside ${P[rub.find((id) => id !== p.id)].m}` : ""; const held = S.open && !ph && hold0?.on, full = $("#roomFoot").clientWidth || innerWidth, stays = `Leave ${p.m} at ${inText(tableOf(p.id))}`, more1 = (p.guest ? textW("Add their name", 15) + 36 : 0) + textW("Beside…", 15) + textW("Not beside…", 15) + 72, asks0 = textW(`Where should ${p.m} sit?`, 15, 600) + tellW(p) + 44, out = textW(stays, 15) + 70 + more1 + asks0 <= full ? stays : "Cancel", left0 = full - asks0 - more1 - textW(out, 15) - 70, too = !ph && !S.open && bothOf(p.id), tooW = too ? textW(too.t, 13) + TELL : 0, both1 = tooW && left0 >= tooW + textW(`${press1()} a table`, 15), left = left0 - (both1 ? tooW : 0); return `<p class="rf-t"><b>${held ? `Let go on ${free(T(S.open)) ? "a free chair, or " : ""}a name to swap` : S.open ? free(T(S.open)) ? `${press1()} a free chair` : `${press1()} a name` : `Where should ${esc(p.m)} sit?`}</b><span${by && !held && !S.open ? ' class="warn"><i></i' : ""}>${held ? `Or take ${esc(p.m)} to another table` : S.open ? free(T(S.open)) ? "Or a name, to swap with them" : ph || !tableOf(p.id) ? `They go to ${esc(p.s)} chair` : `Whoever you choose goes to ${esc(p.s)} chair at ${esc(inText(tableOf(p.id)))}` : ph ? hold0?.on ? "Let go over a table" : "Tap a table, or swap at a full one" : esc([...(by ? [`${by}. ${press1()} a table with a free chair, or somebody to swap with`, `${by}. ${press1()} a table with a free chair`, `${by}. ${press1()} a table`, by] : []), farOff(p) && doorTable(p.id) && `Wants to be near the door. ${doorText(doorTable(p.id)).slice(0, -1)}`, farOff(p) && doorTable(p.id) && doorText(doorTable(p.id)).slice(0, -1), p.needs && `${needSaid(p)}. ${press1()} a table, or somebody to swap with`, p.needs && needSaid(p), `${press1()} a table with a free chair, or somebody to swap with`, `${press1()} a table, or somebody to swap with`, `${press1()} a table`].filter(Boolean).map((s) => ph ? s : s + ".").find((s) => textW(s, 15) <= left - (by ? 16 : 0)) || "")}</span>${ph || S.open ? "" : (both1 ? bothBtn(p.id) : "") + tellBtns(p)}</p>${ph ? "" : `<span class="grp">${p.guest ? `<button class="btn" data-act="namethem">Add their name</button>` : ""}<button class="btn" data-act="byname">Beside…</button><button class="btn" data-act="notby">Not beside…</button>`}${ph ? `<button class="btn" data-act="dropcarry">Cancel</button>` : `${escBtn("dropcarry", out)}</span>`}`; }
   if (S.show && !S.open) return ph ? `<p class="rf-t"><b>${needText(S.show).split(" ").slice(0, 2).join(" ")}</b><span>${needText(S.show).split(" ").slice(2).join(" ")}</span></p><button class="btn fit" data-act="neednames">See names</button><button class="btn fit" data-act="endshow">Close</button>` : /* in the place of who is next, at every size: with both, the key slid away from under the pointer */ `<p class="rf-t"><b>${needText(S.show)}</b></p><span class="lk2"><button class="link" data-act="endshow">Show everybody</button><button class="link" data-act="copynames">Copy the names</button></span>${legendHTML()}${end}`;
   const o = T(S.open);
   if (o) {
-    const m = mates(), hi = S.hi && S.just !== S.hi && tableOf(S.hi) === o ? P[S.hi] : null, c = clash(o), warn = (s, or = "") => `<span class="warn" data-say="${esc(s)}" data-or="${esc(or)}"><i></i><span>${esc(s)}</span></span>`, rubs1 = c && warn(`${P[c[0]].n} and ${P[c[1]].n} are side by side`);
+    const m = mates(), hi = S.hi && S.just !== S.hi && tableOf(S.hi) === o ? P[S.hi] : null, c = clash(o), warn = (s, or = "") => `<span class="warn" data-say="${esc(s)}" data-or="${esc(or)}"><i></i><span>${esc(s)}</span></span>`, rubs1 = c && warn(`${P[c[0]].n} and ${P[c[1]].m} are side by side`);
     if (ph) {
       const w = innerWidth - 226, here = hh && fits(o), odd = here && !m && !hi ? notBeside(o) : "", say = rubs1 || (odd ? warn(odd, "Not side by side") : "");
-      const act = m ? `<button class="btn act" data-act="bring">${matesText(m, w)}</button>` : hi ? hi.guest ? `<button class="btn act" data-act="namethem">Add their name</button>` : `<button class="btn act" data-act="person" data-pid="${hi.id}">${esc(fitText([`Move ${hi.n}`, "Move"], w))}</button>` : here ? `<button class="btn act${ot === o ? " pri" : ""}" data-act="seathere">${esc(fitText([`Seat ${them()} here`, "Seat them here"], w))}</button>` : "";
+      const act = m ? `<button class="btn act" data-act="bring">${matesText(m, w)}</button>` : hi ? hi.guest ? `<button class="btn act" data-act="namethem">Add their name</button>` : `<button class="btn act" data-act="person" data-pid="${hi.id}">${esc(fitText([`Move ${hi.m}`, "Move"], w))}</button>` : here ? `<button class="btn act${ot === o ? " pri" : ""}" data-act="seathere">${esc(fitText([`Seat ${them()} here`, "Seat them here"], w))}</button>` : "";
       return `${act && !say ? act : `<p class="rf-t">${say || mealShort(o)}</p>`}<button class="btn fit" data-act="edittable" data-id="${esc(o.id)}" aria-label="Edit ${esc(o.name)}">Edit table</button><button class="btn fit" data-act="close" aria-label="Close ${esc(o.name)}">Close</button>`;
     }
     // with a guest chosen the bar is about the guest, in the same two places: who, and what a press does
-    const one = hi || (m && P[S.just]), two = hi ? lookedAt() : [], all = two.length > 1, lead = one ? `<p class="rf-t"><span class="eyebrow look">${hi ? "Having a look" : "Moved"}</span><b>${esc(all ? andList(names(two)) : one.n)}</b></p>${all ? `<button class="btn" data-act="change" data-h="${houseOf(hi.id)}">${moveAll(two.length)}</button>` : m ? `<button class="btn" data-act="bring">${matesText(m, 280)}</button>` : hi.guest ? `<button class="btn" data-act="namethem">Add their name</button>` : `<button class="btn" data-act="person" data-pid="${hi.id}">${esc(fitText([`Move ${hi.n}`, "Move"], 280))}</button>`}`
+    const one = hi || (m && P[S.just]), two = hi ? lookedAt() : [], all = two.length > 1, lead = one ? `<p class="rf-t"><span class="eyebrow look">${hi ? "Having a look" : "Moved"}</span><b>${esc(all ? andList(names(two)) : one.n)}</b></p>${all ? `<button class="btn" data-act="change" data-h="${houseOf(hi.id)}">${moveAll(two.length)}</button>` : m ? `<button class="btn" data-act="bring">${matesText(m, 280)}</button>` : hi.guest ? `<button class="btn" data-act="namethem">Add their name</button>` : `<button class="btn" data-act="person" data-pid="${hi.id}">${esc(fitText([`Move ${hi.m}`, "Move"], 280))}</button>`}`
       : leadHTML() + (hh && fits(o) && !isUp(o) ? `<button class="btn" data-act="seathere">${esc(seatWho())} here</button>` : S.kept?.id === o.id ? `<span class="btn" style="visibility:hidden" aria-hidden="true">${esc(S.kept.say)}</span>` : "");
-    const odd = !one && hh && isUp(o) ? notBeside(o) : "", tip = all ? "" : hi && !hi.guest ? free(o) ? `${press1()} a free chair to move ${esc(hi.n)} along` : "" : `${press1()} ${S.hi && free(o) ? `${esc(P[S.hi].n)} for another table, or a free chair to move along` : S.hi && tableOf(S.hi) === o ? `${esc(P[S.hi].n)} for another table` : `a name to move one guest${free(o) ? ", or a free chair to fill it" : ""}`}`;
-    return `${lead}<p class="rf-t of1"><span class="meals">${rubs1 || (all ? "No reply yet" : hi ? whoIs(hi) : mealLine(o))}</span>${hi ? tellBtns(hi, all ? two : undefined) : `${c ? keptApart(o) : ""}<button class="link" data-act="removeopen">${esc(fitText([`Remove ${inText(o)}`, "Remove table"], 150))}</button>`}</p><span class="hint${odd ? " say" : ""}">${odd ? warn(odd) : tip}</span>${escBtn("close", "Close", `Close ${esc(o.name)}`)}${end}`;
+    const odd = !one && hh && isUp(o) ? notBeside(o) : "", tip = all ? "" : hi && !hi.guest ? free(o) ? `${press1()} a free chair to move ${esc(hi.m)} along` : "" : `${press1()} ${S.hi && free(o) ? `${esc(P[S.hi].m)} for another table, or a free chair to move along` : S.hi && tableOf(S.hi) === o ? `${esc(P[S.hi].m)} for another table` : `a name to move one guest${free(o) ? ", or a free chair to fill it" : ""}`}`;
+    return `${lead}<p class="rf-t of1"><span class="meals">${rubs1 || (all ? "No reply yet" : hi ? whoIs(hi) : mealLine(o))}</span>${hi ? tellBtns(hi, all ? two : undefined) : `${c ? keptApart(o) : ""}${keptStill() ? "" : `<button class="link" data-act="removeopen">${esc(fitText([`Remove ${inText(o)}`, "Remove table"], 150))}</button>`}`}</p><span class="hint${odd ? " say" : ""}">${odd ? warn(odd) : tip}</span>${escBtn("close", "Close", `Close ${esc(o.name)}`)}${end}`;
   }
   const arr = `<button class="btn fit" data-act="arrange">Arrange</button>`;
   const m = moreTable();
@@ -346,11 +355,12 @@ const roomFootHTML = () => {
 };
 const KEYED = 84; // a button's own edges, and the key that is drawn on it
 let opened = false; // said until the first table has been opened, or the first guest moved
-const roomHint = () => S.going && !(isPhone() && !S.arrange) ? "Nothing has moved yet" : S.arrange ? S.sel ? press1() === "Tap" ? "Drag it, or change it below" : "Drag it, or use the arrow keys" : "Drag a table. Everybody keeps their chair" : opened || S.open || S.need ? "" : restHint();
+const roomHint = () => S.going && !(isPhone() && !S.arrange) ? "Nothing has moved yet" : S.arrange ? keptStill() ? esc(keptStill()) : S.sel ? press1() === "Tap" ? "Drag it, or change it below" : "Drag it, or use the arrow keys" : "Drag a table. Everybody keeps their chair" : opened || S.open || S.need ? "" : restHint();
 const roomAside = () => {
   if (S.open) opened = true; const hint = roomHint().replace(/\. .+/, '<span class="tail">$&</span>'), ph = isPhone();
   if (S.arrange) return `${ph ? `<b class="arr-t">Arrange the room</b>` : ""}<span class="hint">${hint}</span>${ph ? S.going ? `<button class="btn" data-act="arrdone">Done</button>` : doneBtn() : ""}`;
   if (S.going && !ph) return `<span class="hint">${hint}</span>`;
+  if (ph && P[S.carry] && tellsOf(P[S.carry]).length) return `<span class="ph-tells">${tellFoot(P[S.carry], "link")}</span>`; // somebody is in the hand, and the same two things can be told as beside their name at a computer
   return `${hint ? `<span class="hint first">${hint}</span>` : ""}${S.need ? needLine() : guestLine()}`;
 };
 const drawRoomChrome = () => { const f = $("#roomFoot"); if (!f) return; if (S.kept && S.open !== S.kept.id) S.kept = null; const typing = document.activeElement?.matches?.("#roomFoot [data-rename]") && T(S.sel); f.classList.toggle("arr", S.arrange); if (typing && f.contains(document.activeElement) && f._t === S.sel) { const st = $(".stepper", f); if (st) st.outerHTML = stepper(typing); f._h = null; return; } f._t = S.sel;
@@ -381,9 +391,9 @@ const setArrange = (on) => { S.arrange = on; S.sel = S.open = S.carry = S.going 
 const ghost = (o, end) => {
   const e = $("#ghost"); if (!e) return; const V = pose.V, on = !!end && !!V && Math.hypot(end[0] - o.x, end[1] - o.y) * V.kx > 7;
   if (on) {
-    const [x, y] = pt(end[0], end[1]).map((v, i) => v + (dr?.off[i] || 0)), [w, h, r] = o.id ? outline({ ...o, rot: end[2] }, turnsOf({ rot: end[2] }))[0].map((v) => v * pose.s) : [(V.up ? o.h : o.w) * V.kx, (V.up ? o.w : o.h) * V.ky, 0], q = e.firstElementChild, first = !e.classList.contains("on");
+    const [x, y] = pt(end[0], end[1]).map((v, i) => v + (dr?.off[i] || 0)), tq = turnsOf({ rot: end[2] }), [w, h, r] = o.id ? outline({ ...o, rot: end[2] }, whole(tq))[0].map((v) => v * pose.s) : [(V.up ? o.h : o.w) * V.kx, (V.up ? o.w : o.h) * V.ky, 0], q = e.firstElementChild, first = !e.classList.contains("on");
     for (const [k, v] of Object.entries({ x: -w / 2, y: -h / 2, width: w, height: h, rx: r })) q.setAttribute(k, f2(v));
-    if (first) e.style.transition = "none"; e.style.transform = `translate(${f2(x)}px,${f2(y)}px)`; if (first) { void e.getBoundingClientRect(); e.style.transition = ""; }
+    if (first) e.style.transition = "none"; e.style.transform = `translate(${f2(x)}px,${f2(y)}px)${o.id && slant(tq) ? ` rotate(${f2(slant(tq) * 90)}deg)` : ""}`; if (first) { void e.getBoundingClientRect(); e.style.transition = ""; }
   }
   e.classList.toggle("on", on);
 };
@@ -402,12 +412,13 @@ const carryRound = (t, was) => {
 const select = (id) => { if (S.sel === id) return; const i = $("#roomFoot [data-rename]"); if (i && document.activeElement === i && !endRename(true)) endRename(false); S.sel = id; drawRoomChrome(); drawStage(); drawHead(); };
 const TREES = ["Willow", "Beech", "Cedar", "Holly", "Maple", "Aspen", "Linden", "Pine", "Larch", "Juniper", "Poplar", "Sycamore"];
 const addTable = (kind, cap = kind === "round" ? 8 : 10, label) => {
+  if (still1()) return null;
   const used = new Set(S.tables.map((t) => plain(t.name))); let n = S.tables.length + 1; while (used.has("table " + n)) n++;
   let k = 1; while (T("n" + k)) k++;
-  const s = snap(), t = { id: "n" + k, name: TREES.find((x) => !used.has(plain(x)) && !Object.values(P).some((p) => plain(p.n.split(" ")[0]) === plain(x))) || "Table " + n, cap, shape: kind, sides: 2, rot: kind === "long" ? stand() : 0, x: RW / 2, y: RH / 2, seats: Array(cap).fill(null) };
+  const s = snap(), t = { id: "n" + k, name: TREES.find((x) => !used.has(plain(x)) && !Object.values(P).some((p) => plain(p.n.split(" ")[0]) === plain(x))) || "Table " + n, cap, shape: kind, sides: 2, rot: kind === "long" ? stand() : 0, x: RW / 2, y: RH / 2, seats: Array(cap).fill(null), ...(S.house && S.tables.some((t) => t.no) && { no: Math.max(...S.tables.map((t) => t.no || 0)) + 1 }) };
   let ok = findSpot(t); if (!ok && kind === "long") { t.rot = 0; ok = findSpot(t); }
   let grew = false; if (!ok) { t.rot = kind === "long" ? stand() : 0; ok = makeRoom(t); grew = ok === 2; }
-  if (!ok) { S.note = { text: "There is no clear floor for another table. Move one, or take the dance floor out." }; drawHead(); return null; }
+  if (!ok) { S.note = { text: S.house ? "There is no clear floor for another table in this room." : "There is no clear floor for another table. Move one, or take the dance floor out." }; drawHead(); return null; }
   remember(label || `Adding ${t.name}`, s); S.tables.push(t); S.layout = null; t.grew = grew; S.note = { text: `Added ${t.name}, with ${plural(cap, "chair")}.${grew ? BIGGER : ""}` };
   return t;
 };
@@ -420,18 +431,18 @@ document.addEventListener("pointerdown", (e) => {
 }, true);
 /* nothing has moved, not even by a pixel, since then */
 /* the mark on a layout says how the room stands, whichever way it got there: a table added and taken away again leaves it as it was */
-const layoutNow = () => { const s = snap(); let is = null; for (const k of Object.keys(LAYOUTS)) { applyLayout(k); const same = sameRoom(s); restore(s); if (same) { is = k; break; } } S.layout = is; };
+const layoutNow = () => { if (S.house) return; const s = snap(); let is = null; for (const k of Object.keys(LAYOUTS)) { applyLayout(k); const same = sameRoom(s); restore(s); if (same) { is = k; break; } } S.layout = is; };
 const sameRoom = (s) => { const { tables, dance } = JSON.parse(s), near = (a, b) => Math.abs(a - b) < 1, is = new Map(tables.map((t) => [t.id, t])); return S.tables.every((t) => { const q = is.get(t.id); return q && near(t.x, q.x) && near(t.y, q.y) && t.shape === q.shape && (t.rot || 0) % 180 === (q.rot || 0) % 180 && t.cap === q.cap && t.sides === q.sides; }) && dance.on === S.dance.on && (!dance.on || (near(dance.x, S.dance.x) && near(dance.y, S.dance.y))); };
 const setLayout = (k) => {
-  const s = snap(), w = RW * RH, had = JSON.stringify(S.tables.map((t) => t.cap)), kept = applyLayout(k);
-  const lost = S.tables.filter((t) => { bound(t); return clearSpot(t) === false && !makeRoom(t); }), grew = RW * RH > w;
+  if (still1()) return; const s = snap(), w = RW * RH, had = JSON.stringify(S.tables.map((t) => t.cap)), left = leaveHouse(), kept = applyLayout(k);
+  const lost = S.tables.filter((t) => { bound(t); return clearSpot(t) === false && !makeRoom(t); }), grew = RW * RH > w && !left;
   if (lost.length || S.tables.some((t) => hits(t).length)) { restore(s); S.note = { text: `${LAYOUTS[k].label} would not fit with ${plural(S.tables.length, "table")} this size.` }; return drawAll(); }
   if (sameRoom(s)) { restore(s); S.layout = k; save(); if (!S.note?.text.startsWith(LAYOUTS[k].label)) S.note = { text: "The room is laid out like this now." }; return drawAll(); }
   remember(LAYOUTS[k].label, s); S.sel = null;
-  S.note = { text: `${LAYOUTS[k].label}. Everybody kept their chair${kept.length ? `, and ${andList(kept.map((id) => inText(T(id))))} stayed long to fit them` : had !== JSON.stringify(S.tables.map((t) => t.cap)) ? ", and empty chairs over 14 went" : ""}.${grew ? " The room is bigger now, to fit them all." : ""}` }; drawAll({ how: "travel" });
+  S.note = { text: `${LAYOUTS[k].label}${left ? ", in a room of your own" : ""}. Everybody kept their chair${kept.length ? `, and ${andList(kept.map((id) => inText(T(id))))} stayed long to fit them` : had !== JSON.stringify(S.tables.map((t) => t.cap)) ? ", and empty chairs over 14 went" : ""}.${grew ? " The room is bigger now, to fit them all." : ""}` }; drawAll({ how: "travel" });
 };
 const setShape = (k) => {
-  const t = T(S.sel); if (!t || t.shape === k) return; const s = snap();
+  const t = T(S.sel); if (!t || t.shape === k || still1()) return; const s = snap();
   if (k === "round" && taken(t) > 14) { S.note = { text: `A round table holds 14 at most, and ${taken(t)} people sit at ${inText(t)}.` }; return drawHead(); }
   t.shape = k; t.rot = 0; if (k === "long") t.sides = t.id === "top" ? 1 : 2; trimTo(t, MAXC(t)); if (k === "long" && t.cap > MAXC(t)) t.sides = 2; if (k === "long" && t.sides === 2) t.rot = stand(); bound(t);
   if (clearSpot(t) === false && !makeRoom(t)) { restore(s); S.note = { text: "There is no clear floor for that shape." }; return drawAll(); }
@@ -443,25 +454,25 @@ const nextWall = (t) => {
   const was = [t.x, t.y, t.rot, t.cap], long = (c) => 2 * reach0({ ...t, rot: 90, cap: c })[1] <= RH;
   for (const k of [1, 2, 3]) {
     const w = (at + k) % 4; if (w === 2 || (w % 2 && !long(t.cap))) continue; t.rot = w * 90; // never across the way in
-    if (w % 2) { t.x = w === 1 ? RW : 0; t.y = RH / 2; const l = alongWall(t); if (l) return `${cap1(nameOf(t))} is along the windows now.${madeWay(l)}`; }
-    else { t.x = RW / 2; t.y = 116; bound(t); const l = makeWay(t); if (l) return `${cap1(nameOf(t))} faces the door now.${madeWay(l)}`; }
+    if (w % 2) { t.x = w === 1 ? RW : 0; t.y = RH / 2; const l = alongWall(t); if (l) return `${cap1(nameOf(t))} is along the ${sideWall()} now.${madeWay(l)}`; }
+    else { t.x = RW / 2; t.y = 116; bound(t); const l = makeWay(t); if (l) return `${cap1(nameOf(t))} ${S.house ? "has the wall behind it" : "faces the door"} now.${madeWay(l)}`; }
     [t.x, t.y, t.rot] = was;
   }
   return null;
 };
 const turnTable = () => {
-  const t = T(S.sel); if (!t || t.shape !== "long") return; const s = snap(), from = pose.at.get(t.id), was = from && { x: from.x, y: from.y, k: from.turns }, round = nextWall(t); if (round) { remember(`Turning ${inText(t)}`, s); S.layout = null; S.note = { text: round }; aloft = calm ? null : t.id;
+  const t = T(S.sel); if (!t || t.shape !== "long" || still1()) return; const s = snap(), from = pose.at.get(t.id), was = from && { x: from.x, y: from.y, k: from.turns }, round = nextWall(t); if (round) { remember(`Turning ${inText(t)}`, s); S.layout = null; S.note = { text: round }; aloft = calm ? null : t.id;
     // from one wall to the one across from it is the longest way, and it takes a little longer
     const [x, y] = pt(t.x, t.y); CARRY = was ? clamp(.6 * Math.hypot(x - was.x, y - was.y), 360, 600) : 360; drawAll(); return carryRound(t, was); }
   const rot0 = t.rot || 0, one = t.sides === 1, most = MAXC(t, "long", 90), fit = (r) => !(r % 180) || (taken(t) <= most && 2 * reach0({ ...t, rot: 90, cap: Math.min(t.cap, most) })[1] <= RH);
   // a quarter at a time. With chairs on both sides, half way round is the same table again
-  const to = (one ? [90, 180, 270].map((d) => (rot0 + d) % 360) : [rot0 % 180 ? 0 : stand()]).find(fit);
+  const to = (one ? [90, 180, 270].map((d) => (rot0 + d) % 360) : slanted(t) ? [(rot0 + 90) % 180, 0, 90] : [rot0 % 180 ? 0 : stand()]).find(fit);
   if (to == null) { S.note = { text: `${cap1(inText(t))} is too long to stand that way.` }; return drawHead(); }
   t.rot = to; if (t.cap > MAXC(t)) trimTo(t, MAXC(t));
   bound(t); const way = hits(t).length ? makeWay(t) : [];
   if (!way && clearSpot(t) === false && !makeRoom(t)) { restore(s); S.note = { text: "There is no clear floor to turn it on." }; return drawAll(); }
   // by a wall, everybody on one side has their back to it
-  if (one) t.rot = t.rot % 180 ? (Math.min(t.x, RW - t.x) < 200 ? (t.x < RW / 2 ? 270 : 90) : t.rot) : Math.min(t.y, RH - t.y) < 150 ? (t.y < RH / 2 ? 0 : 180) : t.rot;
+  if (one && !slanted(t)) t.rot = t.rot % 180 ? (Math.min(t.x, RW - t.x) < 200 ? (t.x < RW / 2 ? 270 : 90) : t.rot) : Math.min(t.y, RH - t.y) < 150 ? (t.y < RH / 2 ? 0 : 180) : t.rot;
   remember(`Turning ${inText(t)}`, s); S.layout = null; S.note = { text: `Turned ${inText(t)}.${madeWay(way || [])}` }; drawAll();
 };
 /* a table with people at it can go too. Everybody is found a chair first, and shown it before anything happens. People who came
@@ -518,7 +529,7 @@ const moveOut = () => {
   said.id = "tagsGo"; $("#tags").after(said); const end = () => said.remove(); anim(said, [{ opacity: 1 }, { opacity: 1, offset: .4 }, { opacity: 0 }], o).finished.then(end, end);
 };
 const removeTable = (id = S.sel) => {
-  const t = T(id); if (!t) return; if (id !== S.sel) S.renaming = false;
+  const t = T(id); if (!t || still1()) return; if (id !== S.sel) S.renaming = false;
   if (taken(t)) {
     const g = rehome(t); if (g.short == null) { g.back = S.open === id; S.going = g; S.open = S.hi = null; S.note = null; drawAll(); if (isPhone()) goSheet(g); else if (keys) focusOn($('#roomFoot [data-act="moveout"]')); return; }
     S.note = { text: `${plural(taken(t), "guest")} ${taken(t) > 1 ? "sit" : "sits"} at ${inText(t)}, and the other tables have ${g.short ? plural(g.short, "free chair") : "no free chairs"}. Add a table first.` }; return drawHead();
@@ -526,6 +537,7 @@ const removeTable = (id = S.sel) => {
   remember(`Removing ${inText(t)}`); S.tables = S.tables.filter((x) => x !== t); S.sel = S.open = null; layoutNow(); if (S.look === t.id) S.look = null; S.note = { text: `Removed ${inText(t)}.` }; drawAll();
 };
 const toggleDance = () => {
+  if (S.house) return;
   const s = snap(); S.dance.on = !S.dance.on;
   if (S.dance.on) { if (!S.dance.w) Object.assign(S.dance, LAYOUTS.rounds.dance); boundFloor(S.dance); if (clearSpot(S.dance) === false && !(growRoom() && clearSpot(S.dance) !== false)) { restore(s); S.note = { text: "There is no clear floor big enough for dancing." }; return drawAll(); } }
   if (S.arrange) S.sel = S.dance.on ? "dance" : null;
@@ -548,17 +560,17 @@ const wireStage = () => {
     if (run) endRun();
     const quick = !S.arrange && !isPhone() && e.pointerType !== "touch" && !S.open && !S.carry && !S.going && !asked();
     if (!(S.arrange || quick) || S.going || S.view !== "room" || e.button || dr) return;
-    const g = e.target.closest(".rt[data-id]"), dn = !quick && e.target.closest("#dance"), o = g ? T(g.dataset.id) : dn ? S.dance : null;
+    const g = e.target.closest(".rt[data-id]"), dn = !quick && !S.house && e.target.closest("#dance"), o = g ? T(g.dataset.id) : dn ? S.dance : null;
     justDragged = false; if (!o || (quick && guestAt(e))) return;
     if (!quick) { e.preventDefault(); select(g ? o.id : "dance"); (g || dn).focus({ preventScroll: true, focusVisible: false }); }
-    dr = { o, el: g || $("#dance"), x: o.x, y: o.y, rot: o.rot, px: e.clientX, py: e.clientY, moved: false, s: snap(), at: S.tables.map((t) => [t, t.x, t.y]), apart: false, t: 0, off: [0, 0], quick };
+    dr = { o, el: g || $("#dance"), x: o.x, y: o.y, rot: o.rot, px: e.clientX, py: e.clientY, moved: false, s: snap(), at: S.tables.map((t) => [t, t.x, t.y]), apart: false, t: 0, off: [0, 0], quick, stuck: !!keptStill() };
     if (g) { const a = pose.at.get(o.id), [x, y] = pt(o.x, o.y); dr.off = [a.x - x, a.y - y]; }
     if (!quick) sv.setPointerCapture(e.pointerId);
   });
   sv.addEventListener("pointerleave", () => showWho());
   sv.addEventListener("pointermove", (e) => {
     if (!dr) return showWho(e); const dx = e.clientX - dr.px, dy = e.clientY - dr.py;
-    if (!dr.moved) { if (Math.hypot(dx, dy) < (dr.quick ? 7 : 4)) return; if (dr.quick) { sv.setPointerCapture(e.pointerId); S.arrange = "held"; S.sel = dr.o.id; showWho(); drawStage(); } dr.moved = dragging = true; dr.el.classList.add("drag"); if (dr.o.id) { dr.el.parentNode.append(dr.el); pickedUp(dr.el); } }
+    if (!dr.moved) { if (Math.hypot(dx, dy) < (dr.quick ? 7 : 4)) return; if (dr.stuck) { if (dr.stuck !== "said") { dr.stuck = "said"; still1(); } return; } if (dr.quick) { sv.setPointerCapture(e.pointerId); S.arrange = "held"; S.sel = dr.o.id; showWho(); drawStage(); } dr.moved = dragging = true; dr.el.classList.add("drag"); if (dr.o.id) { dr.el.parentNode.append(dr.el); pickedUp(dr.el); } }
     const [mx, my] = unpt(dx, dy), o = dr.o; o.x = dr.x + mx; o.y = dr.y + my;
     for (const [t, tx, ty] of dr.at) if (t !== o) { t.x = tx; t.y = ty; }
     const from = o.id && { ...pose.at.get(o.id) }, turned = o.id && lean(o, o.x, o.y, dr.rot); o.id ? bound(o) : boundFloor(o); drawGuides(settle(o)); if (turned) drawStage();
@@ -567,7 +579,7 @@ const wireStage = () => {
     clearTimeout(dr.t); if (dr.apart || !hits(o).length) part(); else { ghost(o, null); dr.t = setTimeout(part, 90); }
   });
   const end = () => {
-    if (!dr) return; const d = dr; dr = null; dragging = false; clearTimeout(d.t); d.el.classList.remove("drag", "bad"); drawGuides(); ghost(); if (!d.moved) return; d.el._down = !!d.o.id; if (d.quick) { S.arrange = false; S.sel = null; }
+    if (!dr) return; const d = dr; dr = null; dragging = false; clearTimeout(d.t); d.el.classList.remove("drag", "bad"); drawGuides(); ghost(); if (d.stuck === "said") { justDragged = true; setTimeout(() => { justDragged = false; }, 30); } if (!d.moved) return; d.el._down = !!d.o.id; if (d.quick) { S.arrange = false; S.sel = null; }
     justDragged = true; setTimeout(() => { justDragged = false; }, 30);
     for (const [t, x, y] of d.at) if (t !== d.o) { t.x = x; t.y = y; }
     const say = putDown(d.o, d.x, d.y);
@@ -605,7 +617,7 @@ const tapTable = (id, seat) => {
 /* arrow keys: one run of presses is one step to undo */
 let run = null;
 const nudge = (dx, dy, big) => {
-  const floor = S.sel === "dance", t = floor ? S.dance : T(S.sel); if (!t) return; if (run && run.id !== (t.id || "")) endRun(); if (!run) run = { s: snap(), id: t.id || "", x: t.x, y: t.y };
+  const floor = S.sel === "dance", t = floor ? S.dance : T(S.sel); if (!t || still1()) return; if (run && run.id !== (t.id || "")) endRun(); if (!run) run = { s: snap(), id: t.id || "", x: t.x, y: t.y };
   const [mx, my] = pose.V?.up ? [dy, -dx] : [dx, dy], d = big ? 40 : 10; t.x += mx * d; t.y += my * d; floor ? boundFloor(t) : bound(t); S.layout = null;
   drawStage(); drawGuides(["x", "y"].map((ax) => [ax, S.tables.find((q) => q !== t && q[ax] === t[ax])]).filter((g) => g[1]));
   clearTimeout(run.t); run.t = setTimeout(endRun, 700);

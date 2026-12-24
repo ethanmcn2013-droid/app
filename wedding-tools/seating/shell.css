@@ -8,6 +8,12 @@
   --rule: rgba(255, 255, 255, .16); --rule-soft: rgba(255, 255, 255, .09); --rule-2: rgba(255, 255, 255, .36); --wash: rgba(255, 255, 255, .04); --fill: rgba(255, 255, 255, .08); --chosen: rgba(255, 255, 255, .14); --point: rgba(255, 255, 255, .06); --tile: rgba(255, 255, 255, .12);
   --accent: #8b8cf8; --accent-hi: #9a9bfa; --accent-text: #abacfa; --accent-soft: rgba(139, 140, 248, .16);
   --done: #10b981; --wait: #f59e0b; --need: #ef4444;
+  --key: rgba(17, 17, 17, .14); --sel: rgb(139 140 248 / .35); --on-sel: #fff; --edge: #414142; --rim: var(--rule); --drop: 0 16px 40px rgba(0, 0, 0, .5); --drop-far: 0 24px 60px rgba(0, 0, 0, .5); --scrim: rgba(15, 15, 16, .5);
+  /* the room and what stands in it: the floor, and the same while a table is open. A table, the large one on the card and that one under the pointer, one in the room under the pointer and one in the hand. Its edge, and that of one that can be moved. Somebody on a chair, somebody who hasn't said, and the ring of the two */
+  --floor: #1b1b1d; --floor-low: var(--floor); --table: #323235; --table-card: #29292b; --table-card-point: var(--table); --table-point: #3c3c40; --table-hand: #46464a; --table-aim: #46464a; --table-edge: var(--rule); --table-loose: rgba(255, 255, 255, .3); --seat: #fff; --seat-none: rgba(255, 255, 255, .72); --two: rgba(255, 255, 255, .66); --tie: rgba(255, 255, 255, .36); --rule-no: rgba(255, 255, 255, .26);
+  --window: rgba(255, 255, 255, .66); --board: rgba(255, 255, 255, .03); --board-line: rgba(255, 255, 255, .08); --grid: rgba(255, 255, 255, .2); --drop-in: rgba(255, 255, 255, .06); --said: rgba(255, 255, 255, .66); --mark: rgba(16, 185, 129, .9); --tip: #111111; --on-tip: var(--fg); --btn: var(--wash); --away: .26; --up: .36; --sheet: 1; --hand: none; --hand-table: none;
+  --well: var(--canvas); --pencil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-opacity='.6' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.2 12.8.6-2.6 6.9-6.9a1.1 1.1 0 0 1 1.6 0l.4.4a1.1 1.1 0 0 1 0 1.6l-6.9 6.9z'/%3E%3C/svg%3E");
+  --written: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.3 2.8 2.7 6.2-6.3'/%3E%3C/svg%3E");
   --ring: inset 0 0 0 1px var(--rule); --ring-soft: inset 0 0 0 1px var(--rule-soft); --ring-field: inset 0 0 0 1px var(--rule-2); --ring-on: inset 0 0 0 2px var(--fg);
   --ease: cubic-bezier(0.23, 1, 0.32, 1); --travel: cubic-bezier(0.32, 0.72, 0, 1);
   /* every line that is read is 15 in white at .72. 13 is for the words in the drawing of the room and for what stands under a person's name, 12 for the key on a button. A phone keeps its own */
@@ -29,7 +35,7 @@ kbd { font-family: "Geist Mono", monospace; font-size: 12px; font-weight: 400; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ico, .bico { width: 16px; height: 16px; flex: none; }
 .mk { width: 9px; height: 9px; flex: none; fill: var(--need); }
-::selection { background: rgb(139 140 248 / .35); color: #fff; } /* as in the other two. Full purple is for buttons */
+::selection { background: var(--sel); color: var(--on-sel); } /* as in the other two. Full purple is for buttons */
 :focus { outline: none; }
 :focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
 html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transition: none !important; animation: none !important; }
@@ -79,10 +85,13 @@ html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transit
 .tr { display: flex; align-items: center; gap: 12px; min-width: 0; } .add1 { flex: none; width: var(--add); padding: 4px 0; }
 @media (max-width: 1400px) { .undo1 { padding: 4px 9px 0; margin-right: -9px; gap: 6px; } }
 @media (max-width: 1150px) { .who .meta { display: none; } }
+/* a link into the app, to where the day and the names are set (Couple.undated) */ .meta .way { position: relative; color: inherit; text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; } .meta .way::after { content: ""; position: absolute; inset: -12px -8px; } .meta .way:hover { color: var(--fg); text-decoration-color: currentColor; } .way:focus-visible { border-radius: 4px; }
 
 /* ---------- the rows above every screen ---------- */
 /* The first stands on the edges of the title row in Guests and Money. The second says which screen this is and how far they are, and its words stand on the first line of theirs */
 .head { position: relative; z-index: 20; flex: none; margin: var(--head) max(var(--m), (100% - 1840px) / 2) 0; display: grid; grid-template-columns: auto minmax(0, 1fr) calc(var(--g) + var(--side)); grid-template-areas: "who tools tr" "tabs aside aside"; grid-template-rows: 44px 52px; align-items: center; line-height: 20px; box-shadow: inset 0 -1px var(--rule-soft); }
+/* a venue with a long name (Couple.headEl): where there is no room for all of it the name gets shorter, and never the days behind it. What has just happened keeps room of its own beside it */
+@media (min-width: 901px) and (min-height: 781px) { .who:has(.far1) { flex: 0 1 auto; min-width: 0; } .who :has(> .far1) { display: flex; min-width: 0; } .far1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .head:has(.far1) { grid-template-columns: fit-content(calc(100% - var(--g) - var(--side) - 330px)) minmax(0, 1fr) calc(var(--g) + var(--side)); } .head:has(.far1):has(.said.long) { grid-template-columns: fit-content(calc(100% - var(--g) - var(--side) - 490px)) minmax(0, 1fr) calc(var(--g) + var(--side)); } }
 .menu { display: none; }
 .head > .who { grid-area: who; } .head > .tr { grid-area: tr; padding-left: var(--g); }
 .tools { grid-area: tools; display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-width: 0; padding-left: 12px; }
@@ -102,9 +111,9 @@ html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transit
 .tab span { display: inline-grid; } .tab span::after { content: attr(data-l); height: 0; overflow: hidden; visibility: hidden; font-weight: 600; }
 .aside { grid-area: aside; display: flex; align-items: center; justify-content: flex-end; gap: 20px; min-width: 0; padding-left: 32px; font-size: 15px; color: var(--fg-2); white-space: nowrap; }
 @media (min-width: 901px) { .aside .hint { font-size: inherit; color: inherit; } }
-.aside b { color: var(--fg); }
+.aside b { color: var(--fg); } .gl-n > wbr { display: none; }
 .find-b { display: none; }
-.find, .fg { position: relative; z-index: 5; flex: 1; min-width: 0; height: 44px; padding: 0 4px 0 12px; display: flex; align-items: center; gap: 10px; border-radius: 8px; box-shadow: inset 0 0 0 1px #414142; color: var(--fg-2); } .find:hover { box-shadow: var(--ring-field); }
+.find, .fg { position: relative; z-index: 5; flex: 1; min-width: 0; height: 44px; padding: 0 4px 0 12px; display: flex; align-items: center; gap: 10px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--edge); color: var(--fg-2); } .find:hover { box-shadow: var(--ring-field); }
 .fg { cursor: text; white-space: nowrap; color: var(--fg-3); } .fg .ico { color: var(--fg-2); } .tr:not(:has(> .find.near)) .fg { display: none; }
 .find:focus-within { box-shadow: var(--ring-on); }
 .find input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: none; color: var(--fg); }
@@ -112,10 +121,10 @@ html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transit
 .find .x { visibility: hidden; border-radius: 6px; color: var(--fg-2); }
 .find .x:hover { background: var(--wash); color: var(--fg); }
 .find.has .x { visibility: visible; }
-.found { position: absolute; top: 52px; left: 0; width: var(--side); max-height: min(420px, 60vh); overflow: auto; padding: 6px; border-radius: 12px; background: var(--raise); box-shadow: 0 0 0 1px var(--rule), 0 16px 40px rgba(0, 0, 0, .5); }
+.found { position: absolute; top: 52px; left: 0; width: var(--side); max-height: min(420px, 60vh); overflow: auto; padding: 6px; border-radius: 12px; background: var(--raise); box-shadow: 0 0 0 1px var(--rim), var(--drop); }
 .found[hidden] { display: none; } @media (min-width: 1772px) and (min-height: 760px) { .found { width: 100%; } } /* it ends where the column ends, and under a Find that is wide enough where Find ends */
 /* asked for from a button or a chair, the box comes to it, and its own place is kept */
-.find.near { position: fixed; z-index: 60; background: var(--raise); box-shadow: var(--ring-on), 0 16px 40px rgba(0, 0, 0, .5); }
+.find.near { position: fixed; z-index: 60; background: var(--raise); box-shadow: var(--ring-on), var(--drop); }
 .find.near .found { top: calc(100% + 8px); width: 100%; max-height: var(--fh, none); } .find.near.up .found { top: auto; bottom: calc(100% + 8px); }
 .fd-row { width: 100%; min-height: 44px; padding: 6px 12px; border-radius: 8px; display: flex; align-items: center; gap: 8px; text-align: left; font-size: 15px; color: var(--fg); white-space: nowrap; }
 .fd-row b { overflow: hidden; text-overflow: ellipsis; }
@@ -142,7 +151,7 @@ html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transit
 
 /* ---------- buttons ---------- */
 /* the edge, the letters and the corners are those of Guests and Money (LOOK.md) */
-.btn { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 8px; font-size: 15px; line-height: 20px; color: var(--fg); background: var(--wash); box-shadow: var(--ring); white-space: nowrap; transition: transform 120ms var(--ease); }
+.btn { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 8px; font-size: 15px; line-height: 20px; color: var(--fg); background: var(--btn); box-shadow: var(--ring); white-space: nowrap; transition: transform 120ms var(--ease); }
 .btn::before { content: ""; position: absolute; inset: -4px 0; }
 .btn:not([disabled]):hover { background: var(--fill); }
 .btn:not([disabled]):active { transform: scale(.985); }
@@ -150,7 +159,7 @@ html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transit
 .btn[aria-pressed="true"] { background: var(--fill); }
 .btn.pri { background: var(--accent); color: var(--ink); font-weight: 600; box-shadow: none; }
 .btn.pri:hover { background: var(--accent-hi); }
-.btn.pri kbd { background: rgba(17, 17, 17, .14) !important; color: inherit !important; }
+.btn.pri kbd { background: var(--key) !important; color: inherit !important; }
 .btn.pri[disabled], .btn.pri[disabled]:hover { color: var(--fg-3); background: var(--fill); }
 .btn kbd { padding: 0 6px; line-height: 20px; border-radius: 4px; background: var(--fill); color: var(--fg-2); }
 .btn.add1 { height: 44px; gap: 10px; padding: 4px 0; font-weight: 600; } .btn.add1::before { content: none; }
@@ -192,9 +201,9 @@ html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transit
 /* ---------- the sheet ---------- */
 /* It lies over the page and not over the app: the left bar and the top bar stay as they are, and can be pressed */
 #sheet { position: fixed; inset: 0; z-index: 60; pointer-events: none; } #sheet > * { pointer-events: auto; }
-.scrim { position: absolute; inset: 0; background: rgba(15, 15, 16, .5); }
+.scrim { position: absolute; inset: 0; background: var(--scrim); }
 @media (min-width: 901px) { .scrim { inset: 56px 9px 9px calc(var(--menu) + 1px); border-radius: 0 0 11px 11px; } }
-.bs { position: absolute; display: flex; flex-direction: column; border-radius: 12px; background: var(--raise); box-shadow: inset 0 0 0 1px var(--rule), 0 24px 60px rgba(0, 0, 0, .5); overflow: hidden; }
+.bs { position: absolute; display: flex; flex-direction: column; border-radius: 12px; background: var(--raise); box-shadow: inset 0 0 0 1px var(--rim), var(--drop-far); overflow: hidden; }
 /* its ground is there in the first frame, so nothing of what lies under it is read through it */
 .anim #sheet:not(.again) .scrim { animation: fade 120ms var(--ease); }
 .anim #sheet:not(.again) .bs > *, .anim #sheet.again :is(.bs-h > div, .bs-list) { animation: rise1 120ms var(--ease); }
@@ -247,12 +256,15 @@ html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transit
 @media (min-width: 901px) and (max-height: 780px) {
   .head { grid-template-columns: auto auto minmax(0, 1fr) calc(var(--g) + var(--side)); grid-template-areas: "who tabs tools tr"; grid-template-rows: 44px; box-shadow: none; }
   .head .meta { display: none; }
+  /* without a day the way to it stands here as well, by itself */ @media (min-width: 1151px) { :root:not([data-arr]) .head .meta:has(> .way) { display: block; font-size: 0; line-height: 0; } .head .meta > .way { font-size: 15px; line-height: 20px; } .head .meta:has(> .way) > span { display: none; } }
   .tabs { margin-left: 24px; gap: 20px; } .tab { height: 44px; padding-top: 4px; } .tab::before { inset: 0 -10px; } .tab::after { bottom: 4px; }
   /* how many there are, or how it works, stands behind the tabs until there is something to say there. Somebody who types a need sees the answer first */
   .aside { grid-area: tools; justify-content: flex-start; margin-right: calc(24px - var(--g)); padding: 4px 0 0 20px; } .aside .prog { display: none; } .aside:has(> .hint.first) { height: 44px; flex-direction: row; line-height: 40px; }
+  /* what there is no room for before Find is left out whole, from the end, and isn't cut through a word. <wbr>: only here may it run over */
+  .aside > .gl-n { height: 1lh; overflow: hidden; white-space: normal; } .aside > .gl-n > wbr { display: inline; } :where(.aside > .gl-n) > .tail { white-space: nowrap; }
   .head:has(#note:not(:empty)) .aside:not(:has(.need)) { display: none; } .head:has(.aside .need) .tools > * { visibility: hidden; }
   /* a low window has one place for words, and what Undo would take back stays in it. Only while they arrange the room, and when it is wide enough, both stand there: the tip is short then */
-  @media (min-width: 1340px) { [data-arr] .head:has(#note:not(:empty)) .aside { display: flex; } [data-arr] .head:has(#note:not(:empty)) .aside .tail { display: none; } [data-arr] .head .said { padding-left: 238px; } [data-arr] .head:has(.aside .tail) .said { padding-left: 126px; } }
+  @media (min-width: 1340px) { [data-arr] .head:has(#note:not(:empty)) .aside { display: flex; pointer-events: none; } [data-arr] .head:has(#note:not(:empty)) .aside .tail { display: none; } [data-arr] .head .said { padding-left: 238px; } [data-arr] .head:has(.aside .tail) .said { padding-left: 126px; } }
 }
 @media (min-width: 901px) and (max-width: 1060px) and (max-height: 780px) { .aside { font-size: 13px; } }
 @media (min-width: 901px) and (max-width: 1000px) and (max-height: 780px) { .aside .tail { display: none; } }
@@ -262,7 +274,7 @@ html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transit
   :root { --m: 16px; }
   .app { display: block; padding: 0; }
   .sb, .tb { display: none; }
-  .panel { height: 100%; border-radius: 0; box-shadow: none; }
+  .panel { height: 100%; border-radius: 0; box-shadow: none; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); }
   .head { margin: 0; padding: 0 var(--m); grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: "menu who tools" "tabs tabs tabs" "aside aside aside"; grid-template-rows: 52px 44px 44px; align-items: stretch; box-shadow: none; }
   .menu { grid-area: menu; display: grid; place-items: center; width: 44px; height: 44px; margin: 4px 0 0 -12px; color: var(--fg-2); }
   .menu .ico { width: 20px; height: 20px; }
@@ -305,8 +317,14 @@ html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transit
   .x::before { inset: 0; }
   .seg button { height: 40px; }
   .seg button::before { content: ""; position: absolute; inset: -2px 0; }
-  .bs { left: 0; right: 0; bottom: 0; max-height: 84%; border-radius: 16px 16px 0 0; padding-bottom: env(safe-area-inset-bottom); }
-  .bs-h { touch-action: none; padding-top: 24px; }
+  .bs { left: 0; right: 0; bottom: 0; max-height: 84%; border-radius: 16px 16px 0 0; padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  html { -webkit-tap-highlight-color: transparent; } [data-my-thumb] :focus-visible:not(input, textarea) { outline: none; }
+  /* the words of a sheet begin 16 from the edge, and its cross ends there, as in Guests, in Money and in the menu */
+  .bs-h { touch-action: none; padding: 24px 4px 12px 16px; } .bs-list { padding-left: 4px; }
+  .bs-list h5 { flex-wrap: wrap; row-gap: 0; white-space: nowrap; } /* what doesn't fit beside the heading stands under it, each of them on one line */
+  /* the four signs on one line. One that doesn't fit goes under it, out of sight, as in the key at a computer: it was cut in half */
+  .gl-k { flex-wrap: wrap; height: 20px; overflow: hidden; font-size: var(--read); }
+  .ph-tells { flex: 1; display: flex; justify-content: space-between; gap: 24px; } .ph-tells .link { min-height: 44px; font-size: 15px; } .ph-tells .link::before { inset: 0 -8px; } .head:has(.said.on) .ph-tells { visibility: hidden; }
   .bs-h::before { content: ""; position: absolute; top: 8px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--rule-2); }
   .anim #sheet:not(.again) .bs { animation: sheetIn 320ms var(--travel); }
   .bs-row { min-height: 52px; }

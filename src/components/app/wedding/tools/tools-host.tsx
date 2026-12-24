@@ -29,7 +29,7 @@ import { useShell } from "@/components/shell/app-shell";
 import type { ToolsDoor, WeddingDoc } from "@/lib/wedding/tools/door";
 import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { readThemeChoice, subscribeThemeChoice } from "@/lib/theme-mode";
-import { keptFor } from "./kept-here";
+import { keptFor, tellUnsaved } from "./kept-here";
 import { showPage, tellToolKeys, tellToolsUp, useToolsFit } from "./shown-page";
 import { glideLight } from "./sidebar-light";
 import { addressOf, LABELS, sameWedding, thingIn, titleOf, toolIn, waysFrom, wordIn } from "./tools-address";
@@ -148,6 +148,7 @@ export function ToolsHost({ children }: { children: ReactNode }) {
       return;
     }
     running.current = tools;
+    const settled = tellUnsaved(tools.saved);
     tellToolKeys("there");
     const thing = thingIn(window.location);
     if (thing) tools.show(thing);
@@ -193,7 +194,7 @@ export function ToolsHost({ children }: { children: ReactNode }) {
       // Saving a change draws no page again. So the one that comes now, or
       // comes back, is asked for anew once the last change is saved: Home has
       // the same numbers then.
-      tools.shut().then((saved) => { if (saved) routes.current.refresh(); }, (error: unknown) => console.error("wedding tools:", error));
+      tools.shut().then((saved) => { if (saved) routes.current.refresh(); }, (error: unknown) => console.error("wedding tools:", error)).finally(settled);
       showPage(null);
       tellToolKeys("off");
     };

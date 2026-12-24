@@ -27,6 +27,7 @@
 .me { flex: none; border-radius: 50%; display: grid; place-items: center; } .av { width: 30px; height: 30px; flex: none; } .av circle { fill: var(--fg); } .av text { fill: var(--on-fg); font: 600 13px "Geist", sans-serif; }
 .content { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: var(--head) var(--m) 0; position: relative; } #body:focus-visible { outline: none; }
 .lnk { text-decoration: underline; text-decoration-color: var(--rule2); text-underline-offset: 3px; } .lnk:hover { text-decoration-color: currentColor; }
+/* a link into the app, to where the day is set (Couple.undated) */ .way { position: relative; color: var(--fg2); font-size: 15px; line-height: 20px; text-decoration: underline; text-decoration-color: var(--rule2); text-underline-offset: 3px; } .way::after { content: ""; position: absolute; inset: -12px -8px; } .way:hover { color: var(--fg); text-decoration-color: currentColor; } .way:focus-visible { border-radius: 4px; } .meta > .way { font-size: inherit; }
 
 /* ===== the title row: the same lines in Guests, and Seating's stands on the same edges (LOOK.md) =====
    The title, and in grey where and when. What has just happened, white for eight seconds and quieter after that, and Undo, which ends where the list ends. Its words stand on the line of the title.
@@ -39,9 +40,11 @@
 .tr { display: flex; align-items: center; gap: 12px; min-width: 0; } .add1 { flex: none; width: var(--add); padding: 4px 0; }
 @media (max-width: 1599px) { .tl:has(.said.long) .meta { display: none; } }
 @media (max-width: 1400px) { .undo1 { padding: 4px 9px 0; margin-right: -9px; gap: 6px; } }
-@media (max-width: 1150px) { .who .meta { display: none; } }
+/* a venue with a long name (Couple.headEl): where there is no room for all of it the name gets shorter, and never the days behind it. What has just happened keeps room of its own beside it */
+@media (min-width: 901px) { .who:has(.far1) { flex: 0 1 auto; min-width: 0; } .who :has(> .far1) { display: flex; min-width: 0; } .far1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .tl:has(.far1) > .said:has(> :not(:empty)) { min-width: 240px; } .tl:has(.far1) > .said.long { min-width: 400px; } }
+@media (max-width: 1150px) { .who .meta { display: none; } } @media (max-width: 900px) { .titlerow .tl .who .meta:has(> .way) { overflow: visible; } }
 .said p { max-width: 640px; color: var(--fg); } @media (min-width: 1600px) { .said p { max-width: none; } } /* there is room for one line there */ .said .old { opacity: .72; } .anim .said p > span { transition: opacity calc(120ms * var(--slow)) var(--ease); } s { color: var(--fg3); text-decoration-color: var(--fg2); } .bit { display: inline-block; max-width: 100%; text-decoration: inherit; }
-.menu { position: absolute; z-index: 30; left: 0; bottom: 52px; width: 368px; padding: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 4px; border-radius: 12px; background: var(--over); box-shadow: var(--ring); }
+.menu { position: absolute; z-index: 30; left: 0; bottom: 52px; width: 368px; padding: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 4px; border-radius: 12px; background: var(--over); box-shadow: var(--on-top); }
 .menu p { grid-column: 1 / -1; font-size: 13px; line-height: 18px; color: var(--fg2); padding: 8px 10px 10px; }
 .menu button { min-height: 40px; padding: 0 10px; border-radius: 6px; color: var(--fg2); } .menu button:hover { background: var(--wash); color: var(--fg); } .menu button[aria-current] { background: var(--fill); color: var(--fg); }
 @media (max-width: 1400px) { .find-all { width: 170px; } }
