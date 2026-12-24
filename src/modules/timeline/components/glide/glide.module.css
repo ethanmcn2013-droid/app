@@ -408,7 +408,8 @@
   .glide > header[data-shared] .play { width: auto; }
   .glide > header[data-shared] .play > span { position: static; width: auto; height: auto; clip: auto; }
 }
-@container m4 (max-width: 344px) { .glide > header[data-shared] .play { padding: 0; } }
+/* Only a real phone has just the sign there: the couple's preview is as narrow, and keeps the words. */
+@media (max-width: 640px) { @container m4 (max-width: 344px) { .glide > header[data-shared] .play { padding: 0; } } }
 @media (pointer: coarse) {
   .moreBtn, .part > .seeAll { min-height: 44px; }
   /* A line of words, with a thumb's room round it. */
