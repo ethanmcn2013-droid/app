@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { inviteAuthUrl, inviteReturnPath } from "./invite-intent";
+import { giftReturnPath, inviteAuthUrl, inviteReturnPath } from "./invite-intent";
 import { appAuthReturnPath, signInRedirectProps, signInUrlForAppReturn } from "./app-return";
 
 test("invite intent survives URL encoding and both auth entry points", () => {
@@ -85,4 +85,15 @@ test("sign-in gives Clerk a safe destination for invalid input and preserves inv
     signUpForceRedirectUrl: "/invite/Abc_123-xyz",
     signUpUrl: "/sign-up?redirect_url=%2Finvite%2FAbc_123-xyz",
   });
+});
+
+test("someone who signs up or in from a gift ends on the gift, whichever way round they do it", () => {
+  const gift = "/redeem/VENUE-AB2CD-EF3GH?open=1";
+  assert.deepEqual(signInRedirectProps(gift), {
+    forceRedirectUrl: gift,
+    signUpForceRedirectUrl: gift,
+    signUpUrl: "/sign-up?redirect_url=%2Fredeem%2FVENUE-AB2CD-EF3GH%3Fopen%3D1",
+  });
+  for (const value of ["/redeem/A?open=2", "/redeem/A?open=1&next=/x", "/redeem/A/b", "/redeem/%2e%2e", "//evil.test/redeem/A", "https://evil.test/redeem/A", "/redeem/A#x", "/redeem/A\n", ["/redeem/A"]])
+    assert.equal(giftReturnPath(value), null, String(value));
 });

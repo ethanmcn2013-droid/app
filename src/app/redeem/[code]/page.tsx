@@ -9,11 +9,14 @@ import { checkAttemptLimit } from "@/lib/ratelimit";
 import { db } from "@/server/db";
 import { isVenueStaff, readEnvelope } from "@/server/venue-console/couple";
 import { consoleOpen } from "@/server/venue-console/session";
-import { GiftArrival } from "@/components/venue-entry/gift";
+import { GiftArrival, GiftUnread } from "@/components/venue-entry/gift";
 import { giftCard } from "@/lib/link-card";
 import { giftFrom } from "@/server/db/venue-welcome";
 
 export const dynamic = "force-dynamic";
+
+/** The shape of a code a venue gives. Any other goes straight on, as before. */
+const CONSOLE_CODE = /^VENUE-[A-Z0-9]{5}-[A-Z0-9]{5}$/i;
 
 type Props = { params: Promise<{ code: string }>; searchParams: Promise<{ open?: string | string[] }> };
 
@@ -43,10 +46,13 @@ export default async function RedeemPage({ params, searchParams }: Props) {
   // A gift from a venue's console arrives as the envelope the venue sealed, and
   // is used only once they press Start planning. The venue's own staff can look
   // at it, but never use it up by looking.
-  if (consoleOpen() && (await mayLook())) {
-    const found = await readEnvelope(db, code.toUpperCase()).catch(() => null);
+  const accepted = (await searchParams).open === "1";
+  if (consoleOpen() && CONSOLE_CODE.test(code)) {
+    const found = (await mayLook()) ? await readEnvelope(db, code.toUpperCase()).catch(() => undefined) : undefined;
     const staff = Boolean(found && me && (await isVenueStaff(db, me, found.organisationId)));
-    if (found && (staff || (await searchParams).open !== "1" || !me)) return <GiftArrival gift={found.gift} next={staff ? null : me ? opened : signUp} />;
+    if (found && (staff || !accepted || !me)) return <GiftArrival gift={found.gift} next={staff ? null : me ? opened : signUp} />;
+    // Not known just now whose gift it is, so arriving alone never uses it up.
+    if (found === undefined && me && !accepted) return <GiftUnread next={opened} />;
   }
   if (!me) redirect(signUp);
 

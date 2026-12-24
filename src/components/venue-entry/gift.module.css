@@ -14,3 +14,4 @@
 .plain a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .arrival:has(.table) .plain { display: none; }
 @keyframes late { to { visibility: visible; } }
+.plain[data-now] { visibility: visible; animation: none; }

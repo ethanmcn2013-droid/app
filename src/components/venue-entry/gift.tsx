@@ -18,3 +18,12 @@ export function GiftArrival(props: { gift: GiftEnvelope; next: string | null }) 
     </div>
   );
 }
+
+/** The envelope could not be read just now. The gift is safe, and still theirs to accept. */
+export function GiftUnread({ next }: { next: string }) {
+  return (
+    <div className={s.arrival}>
+      <p className={s.plain} data-now>Your venue has given you Signal Studio, to plan your wedding together. <a href={next}>Start planning</a></p>
+    </div>
+  );
+}

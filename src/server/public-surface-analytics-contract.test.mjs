@@ -28,7 +28,7 @@ import ts from "typescript";
 const root = process.cwd();
 const read = (relative) => readFileSync(path.join(root, relative), "utf8");
 
-const EXCLUDED = ["/p", "/s", "/share", "/embed", "/reply", "/invite", "/redeem", "/i"];
+const EXCLUDED = ["/p", "/s", "/share", "/embed", "/reply", "/invite", "/redeem", "/i", "/venue"];
 
 test("the analytics boundary names exactly these routes", () => {
   const source = read("src/lib/public-analytics-boundary.ts");
