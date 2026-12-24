@@ -24,7 +24,7 @@ const SAID: Readonly<Record<string, Readonly<{ promise: string; searchTerms: str
     searchTerms: "wedding guest list rsvp replies reply link invitations invited families dietary allergies meals children",
   },
   "wedding-money": {
-    promise: "What it costs, what is paid and what is due next.",
+    promise: "What it costs, and what is due next.",
     searchTerms: "wedding budget costs prices payments deposits suppliers venue due",
   },
   "wedding-seating": {

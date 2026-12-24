@@ -372,7 +372,7 @@ export function SuiteCommandRoot() {
         </p>
 
         <ul
-          className="max-h-[min(56vh,435px)] overflow-y-auto px-2 pb-2"
+          className="thin-scroll max-h-[min(56vh,435px)] overflow-y-auto px-2 pb-2"
           id="suite-command-results"
           role="listbox"
         >

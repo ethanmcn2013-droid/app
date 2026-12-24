@@ -290,7 +290,7 @@ export function WorkspaceSection({
           htmlFor={nameId}
           description="Shown to your guests, in the sidebar, on share links and in the daily digest."
         >
-          <div className="flex w-full flex-col gap-1.5 sm:w-[300px]">
+          <div className="flex w-full flex-col gap-1.5 sm:w-[300px] sm:min-w-[300px]">
             <input
               id={nameId}
               ref={inputRef}
