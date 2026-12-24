@@ -23,7 +23,10 @@ export function downloadStatement(page: HTMLElement, title: string, couple: Coup
   save(`${slug(couple)}-money${reader === null ? "" : `-for-${fileWords(reader) || "family"}`}.html`, "text/html;charset=utf-8", html);
 }
 
-/** The page as it looks on screen, then set to fit one sheet of A4. */
+/**
+ * The page as it looks on screen, then set for A4: one sheet, even with three
+ * dates to come and five people helping. A longer one breaks between sections.
+ */
 const STYLES = `
 @page { size: A4 portrait; margin: 0; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -80,7 +83,16 @@ tbody tr.${m.stPart} { border-top: 0; font-size: 15px; color: #474b40; }
 }
 @media print {
   body { padding: 0; background: none; }
-  article { max-width: none; min-height: 297mm; padding: 18mm 24mm; border: 0; border-radius: 0; font-size: 11pt; }
-  .${m.stSection} { margin-top: 8mm; }
+  article { max-width: none; min-height: calc(min(100vh, 297mm) / .8); padding: 54px 100px; border: 0; border-radius: 0; zoom: .8; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .${m.stEyebrow}, .${m.stLabel} { font-size: 12.5px; }
+  .${m.stSection} { margin-top: 24px; }
+  th, td { padding: 8px 0; }
+  .${m.stPart} th, .${m.stPart} td { padding-bottom: 5px; }
+  .${m.stNext} { padding-top: 8px; }
+  .${m.stDates} th, .${m.stDates} td, .${m.stWho} th, .${m.stWho} td { padding: 5px 0; }
+  .${m.stWho} thead th { padding-top: 8px; }
+  .${m.stClose} { margin-top: 22px; }
+  .${m.stClose} .${m.stRule} { margin-bottom: 18px; }
+  .${m.stFootnote} { margin-top: 18px; break-before: avoid; }
 }
 `;
