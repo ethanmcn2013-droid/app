@@ -21,7 +21,7 @@ ${end ? `<noscript><style>.ns{display:block}.gs-all{display:none}</style></noscr
 </html>
 `;
 const screen = (w, head = "") => {
-  UI.reply = HID; UI.g = FRESH_G(); const S = planOf(w), root = guestEl(S), alone = `<p class="ns" data-k="ns">${aloneWords(S)}</p>`; if (!root.includes("</header>")) throw new Error("the page has no head to put its words under");
+  UI.reply = HID; UI.g = FRESH_G(); const S = planOf(w), root = bookish(guestEl(S)), alone = `<p class="ns" data-k="ns">${curl(aloneWords(S))}</p>`; if (!root.includes("</header>")) throw new Error("the page has no head to put its words under");
   return doc(head, typed0(w), S.day && S.today > S.day ? root : root.replace("</header>", () => `</header>${alone}`), `<div class="net" id="net" role="status"><span></span></div><script type="application/json" id="plan">${JSON.stringify(w).replace(/[<>&\u2028\u2029]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"))}</script><script>${SCRIPT}</script>`);
 };
 return {
