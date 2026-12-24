@@ -78,7 +78,7 @@ after(() => {
   try { rmSync(DIRECTORY, { recursive: true, force: true }); } catch { /* libSQL may hold the file on Windows. */ }
 });
 
-type Fields = { workspaceSlug: string; projectSlug: string; nodeId: string };
+type Fields = { workspaceSlug: string; projectSlug: string; nodeId: string; replaces?: string };
 function upload(bytes: Uint8Array | null, fields: Partial<Fields> = {}, headers: Record<string, string> = {}) {
   const form = new FormData();
   for (const [name, value] of Object.entries({ ...HOME, nodeId: CEREMONY, ...fields })) form.set(name, value);
@@ -355,7 +355,7 @@ test("before 0004 a date holds one photo: another is refused, never swapped in",
   const first = await saved();
   const refused = await upload(jpeg);
   assert.equal(refused.status, 409);
-  assert.deepEqual(await refused.json(), { ok: false, code: "date_full", message: lib.PHOTO_DATE_FULL });
+  assert.deepEqual(await refused.json(), { ok: false, code: "date_full", message: lib.PHOTO_DATE_HAS_ONE });
   assert.deepEqual((await rows()).map((row) => [row.id, row.state]), [[first.id, "ready"]]);
   assert.deepEqual(files(first.id), ["large.webp", "small.webp"]);
   assert.equal((await asGuest()).headers.get("etag"), `"${first.version}-large"`);
@@ -368,6 +368,33 @@ test("before 0004 a date holds one photo: another is refused, never swapped in",
   assert.deepEqual(both.map((result) => result.status).sort(), ["full", "saved"]);
   assert.equal((await rows()).length, 1);
   assert.equal(storedPhotos(), before + 1, "the refused one's files are gone");
+  await clear();
+});
+
+const REPLACEMENT = { width: 20, height: 10, large: Buffer.from("new large"), small: Buffer.from("new small") };
+const replace = (id: string, image: Parameters<typeof photos.storeDatePhoto>[1] = REPLACEMENT, nodeId = CEREMONY) =>
+  photos.storeDatePhoto({ ...HOME, nodeId }, image, id);
+const failing = () => Object.defineProperty({ ...REPLACEMENT }, "small", { get() { throw new Error("synthetic storage failure"); } });
+
+test("before 0004 an owner replaces a date's one photo in one step, and a failure keeps the old one", async () => {
+  const first = await photos.storeDatePhoto({ ...HOME, nodeId: CEREMONY }, REPLACEMENT);
+  assert.ok(first.status === "saved");
+  const old = first.photo;
+  assert.deepEqual(await replace(old.id, failing()), { status: "failed" });
+  assert.deepEqual((await rows()).map((row) => [row.id, row.state]), [[old.id, "ready"]]);
+  assert.equal((await asGuest()).headers.get("etag"), `"${old.version}-large"`);
+
+  // Through the request the page really sends.
+  const answer = await upload(jpeg, { replaces: old.id });
+  assert.equal(answer.status, 200);
+  const { photo } = await answer.json();
+  assert.notEqual(photo.id, old.id);
+  assert.deepEqual((await rows()).map((row) => [row.id, row.state]), [[photo.id, "ready"]], "one photo, the new one");
+  assert.deepEqual(files(old.id), [], "the old files are gone");
+  assert.equal((await asGuest()).headers.get("etag"), `"${photo.version}-large"`);
+
+  assert.deepEqual(await replace(old.id), { status: "gone" }, "a photo that has gone is not replaced by an extra one");
+  assert.deepEqual((await rows()).map((row) => row.id), [photo.id]);
   await clear();
 });
 
@@ -514,13 +541,33 @@ test("after 0004 the photo a date had is the cover of a set of one, two more joi
 });
 
 test("two photos saving at once onto the last place cannot make four", async () => {
-  await saved();
-  await saved();
+  for (let made = 0; made < 2; made += 1) await photos.storeDatePhoto({ ...HOME, nodeId: CEREMONY }, REPLACEMENT);
   const image = { width: 10, height: 10, large: Buffer.from("large"), small: Buffer.from("small") };
   const both = await Promise.all([1, 2].map(() => photos.storeDatePhoto({ ...HOME, nodeId: CEREMONY }, image)));
   assert.deepEqual(both.map((result) => result.status).sort(), ["full", "saved"]);
   assert.equal((await planSet()).length, 3);
   assert.deepEqual((await slots()).map(([, slot]) => slot), [0, 1, 2]);
+  await clear();
+});
+
+test("after 0004 a new picture takes the place of the one it replaces, and only on its own date", async () => {
+  // Stored directly: this file is close to the hourly limit on uploads.
+  const stored = async () => { const one = await photos.storeDatePhoto({ ...HOME, nodeId: CEREMONY }, REPLACEMENT); assert.ok(one.status === "saved"); return one.photo; };
+  const [first, second, third] = [await stored(), await stored(), await stored()];
+  const result = await replace(second.id);
+  assert.ok(result.status === "saved");
+  assert.deepEqual(ids(await planSet()), [first.id, result.photo.id, third.id], "same place in the order");
+  assert.deepEqual(await slots(), [[first.id, 0, 0], [result.photo.id, 1, 1], [third.id, 2, 2]]);
+  assert.deepEqual(files(second.id), []);
+  assert.equal((await framed(`&frame=${second.version}`)).status, 404, "guests cannot open the old one");
+  assert.deepEqual(await replace(first.id, failing()), { status: "failed" });
+  assert.deepEqual(ids(await planSet()), [first.id, result.photo.id, third.id]);
+  assert.deepEqual(await replace(first.id, REPLACEMENT, "another-date"), { status: "gone" });
+  assert.deepEqual(ids(await planSet()), [first.id, result.photo.id, third.id], "a photo of this date stays when another date names it");
+  // Two at once: one lands, the other is told, and there are still three.
+  const both = await Promise.all([replace(first.id), replace(first.id)]);
+  assert.deepEqual(both.map((one) => one.status).sort(), ["gone", "saved"]);
+  assert.equal((await planSet()).length, 3);
   await clear();
 });
 

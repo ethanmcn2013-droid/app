@@ -14,7 +14,7 @@ import { getCurrentUser } from "@/server/auth";
 import { scopeForTask } from "@/server/actions/project-authz";
 import { isDemoMode } from "@/lib/access-mode";
 import { recordActivity } from "@/server/db/activity";
-import { emailConfigured, sendEmail } from "@/server/email";
+import { EMAIL_LOCKUP, emailConfigured, sendEmail } from "@/server/email";
 import { APP_ORIGIN, SETTINGS_APP_PATH, taskLinkPath } from "@/lib/product-urls";
 import { weddingUrl } from "@/lib/projects/wedding-address";
 import { userDisplayName } from "@/lib/user-display-name";
@@ -50,7 +50,7 @@ function nudgeEmailHtml(input: {
     <tr><td align="center">
       <table width="520" cellpadding="0" cellspacing="0" style="background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;padding:32px;">
         <tr><td>
-          <div style="font-size:14px;letter-spacing:-0.025em;font-weight:600;">tasks<span style="display:inline-block;margin-left:6px;width:8px;height:8px;border-radius:50%;background:#4f46e5;"></span></div>
+          ${EMAIL_LOCKUP}
           <h1 style="font-size:20px;font-weight:600;letter-spacing:-0.02em;line-height:1.25;margin:24px 0 8px;color:#14151a;">${escapeHtml(senderName)} sent a gentle reminder about &ldquo;${escapeHtml(taskTitle)}&rdquo;.</h1>
           <p style="font-size:14px;line-height:1.55;color:#475569;margin:0 0 24px;">
             Open the task to see where things stand.

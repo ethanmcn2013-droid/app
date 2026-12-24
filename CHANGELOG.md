@@ -14,6 +14,10 @@ Opening a gift from a venue now asks one question: what to call the wedding. The
 
 An invitation to a wedding with no name yet says "Aoife invited you to help plan a wedding". Before, it used "Personal", a name nobody had chosen.
 
+## 2026-12-24 · One logo
+
+The gift page, sign-in, setup, invitations, shared boards, published plans, shared timelines and account pages now show the same Signal Studio logo as the app. So do the picture on a shared timeline's card and the invitation and reminder emails.
+
 ## 2026-12-24 · The wedding's name in every link
 
 Every page now has a short address that starts with the wedding's name, such as `app.signalstudio.ie/aoife-and-conor-3f2b8c/guests`. Links, emails and bookmarks people already have open the same page as before, and so does a link made before the name was changed. A page always belongs to the wedding in its address, so two weddings can be open side by side, and a code typed in Settings goes to the wedding on the screen. Someone who isn't part of a wedding is told only that it isn't available.

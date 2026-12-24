@@ -26,7 +26,7 @@ runs:
       if: ${{ inputs.studio == 'true' }}
       uses: actions/checkout@v4
       with:
-        repository: ethanmcn2013-droid/studio
+        repository: ethanmcn2013-droid/signal-website
         # Every trigger needs this reviewed compatible fixture runtime.
         ref: 4ed9be64be4f351c5a3e7aa2b396e92d9be570bf
         path: studio-parity

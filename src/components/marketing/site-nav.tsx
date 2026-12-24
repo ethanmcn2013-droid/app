@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { Wordmark } from "@/components/brand/wordmark";
 import { SuiteLauncher } from "@/components/app/suite-launcher";
 import { SuiteHeader, type SuiteNavItem } from "@/components/chrome/suite-header";
 import { UserButton } from "@clerk/nextjs";
@@ -35,7 +34,6 @@ export function SiteNav({ isAuthed = false }: { isAuthed?: boolean }) {
       launcher={
         <SuiteLauncher current="tasks" isAuthed={isAuthed || demoMode} />
       }
-      wordmark={<Wordmark size="md" />}
       nav={NAV}
       account={
         demoMode ? (

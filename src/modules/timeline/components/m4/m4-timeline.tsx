@@ -25,7 +25,7 @@ import { PhotoViewer } from "./m4-photo-viewer";
 import { M4Rail, MarkDot, PrivateMark, RowButton, arrivalKey, openerOf, sayKey, type OpenDate } from "./m4-rail";
 import { useM4Page } from "./use-m4-page";
 import { useCountIn } from "./use-count-in";
-export { M4Brand, type M4TimelineProps } from "./m4-parts";
+export { type M4TimelineProps } from "./m4-parts";
 import styles from "./m4.module.css";
 import photoStyles from "./m4-photo.module.css";
 
@@ -70,7 +70,7 @@ function Hero({ model, stack, action, arrival }: { model: M4Model; stack?: boole
 
 function Footer({ model, stack, href }: { model: M4Model; stack?: boolean; href?: string | null }) {
   const updated = model.updated && !(model.band.kind === "rows" || model.band.kind === "doneLine") ? model.updated : null;
-  const inner = <>Made with <span className={styles.wordmark}>signal<span>.</span></span></>;
+  const inner = <>Made with <span className={styles.maker}>Signal Studio</span></>;
   const mark = href ? (
     <a href={href} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "baseline", gap: 5 }}>{inner}</a>
   ) : (

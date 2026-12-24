@@ -56,6 +56,9 @@ export const PHOTO_NOT_SAVED = "That photo did not save. Try again.";
 export const PHOTO_BUSY = "Other photos are still saving. Try again in a moment.";
 export const PHOTO_NO_ROOM = "This timeline has all the photos it can hold. Remove one to add another.";
 export const PHOTO_DATE_FULL = "This date has three photos. Remove one to add another.";
+/** While a date holds one photo: a page opened before today adds where it should replace. */
+export const PHOTO_DATE_HAS_ONE = "This date already has a photo. Reload the page, then replace it.";
+export const PHOTO_GONE = "That photo is no longer there. Reload the page and try again.";
 export const PHOTO_NOT_MOVED = "Those photos did not move. Try again.";
 export const PHOTO_NOT_PROVED = "Guests can see this date, and your access to its project could not be confirmed. Try again in a moment.";
 

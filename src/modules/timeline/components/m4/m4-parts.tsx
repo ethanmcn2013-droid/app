@@ -37,7 +37,7 @@ export type M4TimelineProps = Readonly<{
   renderFollow?: (layout: "stage" | "stack") => ReactNode;
   /** A same-origin calendar file for Apple or Outlook, when the page has one. */
   icsHref?: string | null;
-  /** Where "Made with signal." goes (the shared page); plain text otherwise. */
+  /** Where "Made with Signal Studio" goes (the shared page); plain text otherwise. */
   footerHref?: string | null;
   /** Start in the guest preview (the `?view=guest` address). */
   startInPreview?: boolean;
@@ -551,11 +551,6 @@ export function GuestColumn({ model, announce, stack, follow, privatePreview, da
       </>}
     </section>
   );
-}
-
-/** Master 4's header mark for the shared page: "timeline." */
-export function M4Brand() {
-  return <span className={styles.brand}>timeline<span>.</span></span>;
 }
 
 /** One for each layout; only the one on screen can be reached. */

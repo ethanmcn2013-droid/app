@@ -35,4 +35,7 @@ test("what changed here is laid over the page's photos in the order it happened"
   // An order made before a photo arrived keeps the new one after the ones it names.
   assert.deepEqual(ids(withChanges([a, b, c], [{ kind: "ordered", ids: ["b", "a"] }])), ["b", "a", "c"]);
   assert.deepEqual(withChanges([a], [{ kind: "removed", id: "a" }]), []);
+  const swapped: Change = { kind: "replaced", id: "a", photo: c };
+  assert.deepEqual(ids(withChanges([a, b], [swapped])), ["c", "b"], "a new picture stands where the old one stood");
+  assert.deepEqual(ids(withChanges([c, b], [swapped])), ["c", "b"], "and only once when the page has it too");
 });

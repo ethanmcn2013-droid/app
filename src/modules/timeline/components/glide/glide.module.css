@@ -159,7 +159,6 @@
 .footer p { display: flex; align-items: center; gap: 6px 20px; flex-wrap: wrap; margin: 0; }
 .footer strong { font-weight: 600; color: var(--m4-ink); }
 .mark { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; color: var(--m4-ink); }
-.mark svg { color: var(--m4-accent); }
 
 /* A date just added comes up once. */
 .pop { animation: pop 0.52s cubic-bezier(0.23, 1, 0.32, 1) 0.12s backwards; }

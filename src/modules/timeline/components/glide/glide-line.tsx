@@ -35,8 +35,9 @@ const inCss = (name: SizeName) => (name === "T" ? "100cqw" : `var(--g-${name})`)
 const SMALL_WIDTH = 960;
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-export function RingMark({ size = 20 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="none" stroke="currentColor" strokeWidth="2.4" /><circle cx="12" cy="12" r="4.6" fill="currentColor" /></svg>;
+/** Where today is on the line. */
+export function RingMark() {
+  return <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="none" stroke="currentColor" strokeWidth="2.4" /><circle cx="12" cy="12" r="4.6" fill="currentColor" /></svg>;
 }
 /** The words that say what a date is: next, or for the guests to do. */
 export function Tags({ mark, model }: { mark: M4Mark; model: M4Model }) {

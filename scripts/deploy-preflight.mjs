@@ -2,14 +2,17 @@ import { access, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-export const EXPECTED_REPOSITORY = 'ethanmcn2013-droid/app';
+export const EXPECTED_REPOSITORY = 'ethanmcn2013-droid/signal-app';
+// `app` became `signal-app` on GitHub on 24 December 2026. GitHub forwards the
+// old name, so an origin with either one is this repository.
+const REPOSITORY_NAMES = [EXPECTED_REPOSITORY, 'ethanmcn2013-droid/app'];
 export const EXPECTED_VERCEL_PROJECT = 'prj_C4rdqkS6wh9z4V0lku3tuphcNlkN';
 export const REQUIRED_CHECKS = ['verify', 'prod migrations current'];
 
 export function evaluateDeploymentPreflight(facts) {
   const failures = [];
   const check = (condition, message) => { if (!condition) failures.push(message); };
-  check(facts.repository === EXPECTED_REPOSITORY && facts.remoteHostApproved === true, 'origin is not an approved GitHub URL for ethanmcn2013-droid/app');
+  check(REPOSITORY_NAMES.includes(facts.repository) && facts.remoteHostApproved === true, `origin is not an approved GitHub URL for ${EXPECTED_REPOSITORY}`);
   check(Array.isArray(facts.dirtyTracked) && facts.dirtyTracked.length === 0, 'tracked files are modified');
   check(Boolean(facts.head) && facts.head === facts.originMain, 'HEAD does not match origin/main');
   check(facts.vercelProject === EXPECTED_VERCEL_PROJECT && facts.expectedVercelProject === EXPECTED_VERCEL_PROJECT, 'linked Vercel project is incorrect or unconfigured');
@@ -77,7 +80,7 @@ export async function collectFacts({ cwd, expectedProductionDeployment, run, rea
     exec('vercel', ['api', '/v13/deployments/app.signalstudio.ie', '--scope', 'ethanmcn2013-1730s-projects'])
   ]);
   const normalizedRemote = remote.replace(/\.git$/, '');
-  const remoteHostApproved = /^https:\/\/github\.com\/ethanmcn2013-droid\/app$/.test(normalizedRemote) || /^git@github\.com:ethanmcn2013-droid\/app$/.test(normalizedRemote) || /^ssh:\/\/git@github\.com\/ethanmcn2013-droid\/app$/.test(normalizedRemote);
+  const remoteHostApproved = REPOSITORY_NAMES.some(name => [`https://github.com/${name}`, `git@github.com:${name}`, `ssh://git@github.com/${name}`].includes(normalizedRemote));
   const repository = normalizedRemote.split(/[:/]/).slice(-2).join('/');
   const project = JSON.parse(projectText);
   const canonical = JSON.parse(deploymentText);

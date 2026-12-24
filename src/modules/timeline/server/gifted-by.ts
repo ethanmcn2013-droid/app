@@ -1,5 +1,6 @@
 import "server-only";
 
+import { opLog } from "@/server/operational-log";
 import { guestGiftName } from "@/modules/timeline/lib/audience-timeline";
 
 /**
@@ -33,7 +34,7 @@ export async function giftedByForSource(sourceWorkspaceId: string): Promise<stri
     return guestGiftName(await readGiftName(sourceWorkspaceId)) ?? undefined;
   } catch {
     // No ids, names or error text: the page simply renders without the line.
-    console.warn("[timeline] gift line could not be read");
+    opLog("warn", "timeline", "gift line could not be read");
     return undefined;
   }
 }

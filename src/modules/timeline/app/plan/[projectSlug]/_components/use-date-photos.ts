@@ -52,6 +52,7 @@ export type StripPhoto = M4Photo & Readonly<{
 /** What changed here, over what the page came with, in the order it happened. */
 export type Change =
   | Readonly<{ kind: "added"; photo: M4OwnerPhoto }>
+  | Readonly<{ kind: "replaced"; id: string; photo: M4OwnerPhoto }>
   | Readonly<{ kind: "removed"; id: string }>
   | Readonly<{ kind: "ordered"; ids: readonly string[] }>;
 
@@ -74,6 +75,8 @@ export function withChanges(server: readonly M4OwnerPhoto[], local: readonly Cha
   for (const change of local) {
     if (change.kind === "added") {
       if (!now.some((photo) => photo.id === change.photo.id)) now = [...now, change.photo];
+    } else if (change.kind === "replaced") {
+      now = now.map((photo) => (photo.id === change.id ? change.photo : photo));
     } else if (change.kind === "removed") {
       now = now.filter((photo) => photo.id !== change.id);
     } else {
@@ -135,7 +138,8 @@ function without<T>(all: Readonly<Record<string, T>>, id: string): Readonly<Reco
   return next;
 }
 
-type Arriving = Readonly<{ key: string; photo: M4Photo }>;
+/** `over`: the photo whose place it takes; null at the end of the set. */
+type Arriving = Readonly<{ key: string; photo: M4Photo; over: string | null }>;
 
 export function useDatePhotos({ plan = NO_PHOTOS, workspaceSlug, planSlug, review, onProblem }: {
   plan?: PhotoPlan;
@@ -191,9 +195,11 @@ export function useDatePhotos({ plan = NO_PHOTOS, workspaceSlug, planSlug, revie
   const latest = useRef(byDate);
   useEffect(() => { latest.current = byDate; }, [byDate]);
 
-  const add = async (id: string, file: Blob): Promise<void> => {
+  /** Add a photo to the end of a date's set, or put it in the place of `over`. */
+  const add = async (id: string, file: Blob, over: string | null = null): Promise<void> => {
     if (working.current.has(id)) return;
-    if ((latest.current[id]?.length ?? 0) >= perDate) return;
+    const had = latest.current[id] ?? NONE;
+    if (over === null ? had.length >= perDate : !had.some((photo) => photo.id === over)) return;
     working.current.add(id);
     setProblems((all) => without(all, id));
     const percent = (value: number) => setBusy((all) => ({ ...all, [id]: { kind: "adding", percent: value } }));
@@ -207,7 +213,7 @@ export function useDatePhotos({ plan = NO_PHOTOS, workspaceSlug, planSlug, revie
       const local: M4Photo = { large: url, small: url, width: shrunk.width, height: shrunk.height };
       made.current += 1;
       const key = `arriving-${made.current}`;
-      setArriving((all) => ({ ...all, [id]: { key, photo: local } }));
+      setArriving((all) => ({ ...all, [id]: { key, photo: local, over } }));
       let answer: PhotoUploadResponse;
       if (review) {
         const asked = nextReview();
@@ -223,12 +229,14 @@ export function useDatePhotos({ plan = NO_PHOTOS, workspaceSlug, planSlug, revie
         form.set("workspaceSlug", workspaceSlug);
         form.set("projectSlug", planSlug);
         form.set("nodeId", id);
+        if (over !== null) form.set("replaces", over);
         form.set("photo", shrunk.blob, "photo.jpg");
         answer = await send(form, percent);
       }
-      if (!answer.ok) { fail(id, answer.message, answer.message === PHOTO_NOT_SAVED || answer.message === PHOTO_BUSY ? () => void add(id, file) : null); return; }
+      if (!answer.ok) { fail(id, answer.message, answer.message === PHOTO_NOT_SAVED || answer.message === PHOTO_BUSY ? () => void add(id, file, over) : null); return; }
       // The picture already on screen stays, so nothing flashes as it lands.
-      const saved: Change = { kind: "added", photo: { ...local, id: answer.photo.id } };
+      const photo: M4OwnerPhoto = { ...local, id: answer.photo.id };
+      const saved: Change = over === null ? { kind: "added", photo } : { kind: "replaced", id: over, photo };
       latest.current = { ...latest.current, [id]: withChanges(latest.current[id] ?? NONE, [saved]) };
       change(id, saved);
     } finally {
@@ -298,10 +306,13 @@ export function useDatePhotos({ plan = NO_PHOTOS, workspaceSlug, planSlug, revie
     }
   };
 
-  /** Every date's photos to draw, in order, the one on its way included at the end. */
+  /** Every date's photos to draw, in order, the one on its way included where it will be. */
   const sets = useMemo<Readonly<Record<string, readonly M4Photo[]>>>(() => {
     const all: Record<string, readonly M4Photo[]> = { ...byDate };
-    for (const [id, coming] of Object.entries(arriving)) all[id] = [...(byDate[id] ?? NONE), coming.photo];
+    for (const [id, coming] of Object.entries(arriving)) {
+      const saved = byDate[id] ?? NONE;
+      all[id] = coming.over === null ? [...saved, coming.photo] : saved.map((photo) => (photo.id === coming.over ? coming.photo : photo));
+    }
     return all;
   }, [arriving, byDate]);
 
@@ -316,8 +327,10 @@ export function useDatePhotos({ plan = NO_PHOTOS, workspaceSlug, planSlug, revie
     const coming = arriving[id];
     const going = leaving[id];
     const photos: readonly StripPhoto[] = [
-      ...saved.map((photo): StripPhoto => ({ ...photo, key: photo.id, id: photo.id, state: photo.id === going ? "removing" : "saved" })),
-      ...(coming ? [{ ...coming.photo, key: coming.key, id: null, state: "arriving" as const }] : []),
+      ...saved.map((photo): StripPhoto => coming && coming.over === photo.id
+        ? { ...coming.photo, key: coming.key, id: null, state: "arriving" }
+        : { ...photo, key: photo.id, id: photo.id, state: photo.id === going ? "removing" : "saved" }),
+      ...(coming && coming.over === null ? [{ ...coming.photo, key: coming.key, id: null, state: "arriving" as const }] : []),
     ];
     const cover: M4Photo | null = photos[0] ?? null;
     const doing = busy[id] ?? null;
@@ -326,11 +339,14 @@ export function useDatePhotos({ plan = NO_PHOTOS, workspaceSlug, planSlug, revie
       photos,
       cover,
       canAdd: plan.canAdd && photos.length < perDate && !doing,
+      canReplace: plan.canAdd && saved.length > 0 && !doing,
       canRemove: plan.canRemove,
       canMove: plan.canAdd && saved.length > 1 && !doing,
       busy: doing,
       problem: problems[id] ?? null,
       add: (file: Blob) => void add(id, file),
+      /** Put a new picture in the place of one. Left out, the cover's. The old one stays until the new one is saved. */
+      replace: (file: Blob, key?: string) => { const over = key ?? saved[0]?.id; if (over) void add(id, file, over); },
       /** Left out, the cover: what a card that shows one photo removes. */
       remove: (key?: string) => remove(id, key),
       move: (key: string, by: -1 | 1) => move(id, key, by),

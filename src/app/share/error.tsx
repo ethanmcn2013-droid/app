@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import * as Sentry from "@sentry/nextjs";
-import { Wordmark } from "@/components/brand/wordmark";
+import { LockupLink } from "@/components/brand/lockup";
 import { PageLoadLink } from "@/components/system/page-load-link";
 
 export default function ShareError({
@@ -19,7 +19,7 @@ export default function ShareError({
   return (
     <div className="flex min-h-screen flex-col bg-bg">
       <div className="px-6 pt-6">
-        <Wordmark size="md" reload />
+        <LockupLink />
       </div>
       <main className="flex flex-1 items-center justify-center px-6 pb-16">
         <div className="w-full max-w-[460px] rounded-2xl border border-line-soft bg-bg-elevated p-7 text-center shadow-[0_24px_60px_-24px_rgba(20,21,26,0.18)]">

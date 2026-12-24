@@ -4,7 +4,8 @@ import type { AudienceTimelineDto } from "@/modules/timeline/lib/audience-timeli
 import { useMemo, useState, useSyncExternalStore } from "react";
 import type { GuestTimelineServices } from "../../lib/master3-calendar";
 import { TimelineFollow, TimelineFollowAction } from "../../components/artifact/timeline-follow";
-import { M4Brand, M4Timeline } from "@/modules/timeline/components/m4/m4-timeline";
+import { Lockup } from "@/components/brand/lockup";
+import { M4Timeline } from "@/modules/timeline/components/m4/m4-timeline";
 import type { M4Options } from "@/modules/timeline/components/m4/m4-model";
 import { guestPhotoSets, type M4PhotosById } from "@/modules/timeline/components/m4/m4-photo-model";
 import { followerPhotoUrl, guestPhotoUrl } from "@/modules/timeline/lib/date-photo";
@@ -140,7 +141,7 @@ export function SharedTimelineArtifact({ timeline, shareToken, services, subscri
       <M4Timeline
         dto={timeline}
         options={options}
-        viewSwitch={<M4Brand />}
+        viewSwitch={<Lockup />}
         shareControl={shareToken ? <GuestShare label={timeline.label} /> : null}
         renderFollow={renderFollow}
         icsHref={services?.calendar?.icsHref ?? null}

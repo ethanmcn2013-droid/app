@@ -8,6 +8,7 @@
  */
 
 import { useMemo, useState } from "react";
+import { SIGNAL_INDIGO, suiteMarkMetrics } from "@/lib/brand/suite-mark";
 import { AddButton, AllDates, Ask, Band, BigNumber, CalendarMenu, EyeIcon, GuestColumn, OwnerColumn, PencilIcon, PinIcon, Progress, type M4TimelineProps } from "../m4/m4-parts";
 import type { M4Model } from "../m4/m4-model";
 import type { OpenDate } from "../m4/m4-rail";
@@ -17,7 +18,7 @@ import { useM4Page } from "../m4/use-m4-page";
 import m4 from "../m4/m4.module.css";
 import { GlideDown } from "./glide-down";
 import { blocksOf } from "./glide-layout";
-import { GlideLine, Pressed, RingMark, Tags } from "./glide-line";
+import { GlideLine, Pressed, Tags } from "./glide-line";
 import { hasBand, heroOf, tellings, yearOf } from "./glide-words";
 import styles from "./glide.module.css";
 
@@ -75,6 +76,12 @@ function Hero({ model, action, arrival }: { model: M4Model; action?: React.React
       </div>
     </div>
   );
+}
+
+const LOGO = suiteMarkMetrics(16);
+/** The logo's ring and dot, at the size of a line of words. */
+function Logo() {
+  return <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r={LOGO.ring} fill="none" stroke={SIGNAL_INDIGO} strokeWidth={LOGO.stroke} /><circle cx="8" cy="8" r={LOGO.dot} fill={SIGNAL_INDIGO} /></svg>;
 }
 
 export function GlideView(props: M4TimelineProps) {
@@ -182,7 +189,7 @@ export function GlideView(props: M4TimelineProps) {
         <p>{shown.giftedBy ? <span>A gift from <strong>{shown.giftedBy}</strong></span> : null}{isOwner ? <span>Guests see only the dates you choose. Your tasks and notes stay private.</span> : null}</p>
         <p>
           {model.updated ? <span>{model.updated}</span> : null}
-          {footerHref ? <a href={footerHref} target="_blank" rel="noopener noreferrer" className={styles.mark}><RingMark size={16} />Signal Studio</a> : <span className={styles.mark}><RingMark size={16} />Signal Studio</span>}
+          {footerHref ? <a href={footerHref} target="_blank" rel="noopener noreferrer" className={styles.mark}><Logo />Signal Studio</a> : <span className={styles.mark}><Logo />Signal Studio</span>}
         </p>
       </footer>
 

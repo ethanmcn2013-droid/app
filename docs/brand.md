@@ -10,23 +10,13 @@ Dry. Observational. Occasionally funny in the way a clean sentence is funny — 
 
 The `/about` page is the voice ground truth. The `/principles` refusal list is the second-best reference. New marketing copy is voice-checked against both before merge.
 
-## Wordmark
+## Logo
 
-`tasks·` — lowercase Geist semibold, tight tracking (-0.01em), trailing dot in the brand indigo (`--highlight: #4f46e5`) that animates on the marketing surfaces. The old `#7c5cff` purple is BRAND §5-banned; do not reintroduce. Source: `src/components/brand/wordmark.tsx`.
-
-The dot is load-bearing. Don't replace it with a swoosh, a checkmark, or a square.
+The ring and dot, then "Signal Studio" in Geist semibold: `Lockup` in `src/components/brand/lockup.tsx`. The mark is one indigo (`SIGNAL_INDIGO`) on light and dark, as in the sidebar. The lowercase wordmark with a trailing dot is retired.
 
 ## App icon
 
-The icon is that same dot and nothing else: a single indigo dot centred on ink, no ring, no glyph, no wordmark. Source of truth is `src/lib/brand/suite-mark.tsx`: `/icon` (32), `/icon1` (512, maskable) and `/apple-icon` (180) render from it at request time, and `src/app/favicon.ico` is regenerated from the same component by `pnpm brand:icons`. A contract test in the default gate fails if any of the four drifts — see `docs/FAVICONS.md`.
-
-| | Value | Why |
-|---|---|---|
-| Field | `#17171a` (`--x-studio-chrome`) | The Studio Bar charcoal — the one surface colour identical in both themes, and already the manifest's `theme_color`. |
-| Dot | `#6366f1` (indigo-500, `--x-studio-accent`) | The brand's indigo-600 measures 2.84:1 on this charcoal and fails WCAG 1.4.11's 3:1 floor for a non-text graphic. indigo-500 measures 4.00:1 and is already the repo's indigo-on-charcoal. |
-| Diameter | 40% of canvas | Reads at 16px, and sits far inside the 80% safe zone Android's adaptive masks clip to. |
-
-Do not spend indigo-600 on the icon, and do not put the mark back on paper — a white tile is the brightest object in a dark tab strip, which is the opposite of what a signal should do.
+The icon is the same ring and dot. It is transparent in the browser tab and sits on an ink tile on a phone. Source of truth is `src/lib/brand/suite-mark.tsx`, which holds its sizes and colours and says why: `/icon` (32), `/icon1` (512, maskable) and `/apple-icon` (180) render from it at request time, and `src/app/favicon.ico` is regenerated from the same component by `pnpm brand:icons`. A contract test in the default gate fails if any of the four drifts: see `docs/FAVICONS.md`.
 
 ## Type
 
@@ -122,7 +112,7 @@ Reduced-motion users get the same content with motion gated off via `prefers-red
 
 | Asset | Path | Size |
 |---|---|---|
-| Wordmark SVG (animated) | `src/components/brand/wordmark.tsx` (export via Playwright) | vector |
+| Logo | `src/components/brand/lockup.tsx` | vector |
 | App icon (tab) | `/icon` | 32×32 PNG |
 | App icon (maskable) | `/icon1` | 512×512 PNG |
 | Apple touch icon | `/apple-icon` | 180×180 PNG |

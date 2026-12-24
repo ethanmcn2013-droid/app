@@ -102,8 +102,10 @@ photos in order. Where a photo is stored (`slot`) is kept apart from where it
 is shown (`sort_order`), so putting photos in a new order never swaps two
 constrained values. Every existing photo becomes slot 0, sort order 0: the
 cover of a set of one. The old index allowed one ready photo per date, so the
-new one cannot fail on existing rows. **It is not yet authorized for
-production.**
+new one cannot fail on existing rows. The founder authorized it for production
+on 24 December 2026, to run once the release that knows sets is live. Its
+receipt is content-addressed by the ledger, so it still reads as written on
+14 December.
 
 Order matters here, unlike 0003. The release that knows sets checks for the
 columns through `datePhotoSetsAvailable` in
