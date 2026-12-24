@@ -19,7 +19,8 @@ import { isDemoMode } from "@/lib/access-mode";
 import { IN_APP_UPGRADE_ENABLED } from "@/lib/billing-availability";
 import { SETTINGS_APP_PATH } from "@/lib/product-urls";
 import { useWeddingUrl } from "@/components/app/use-wedding-url";
-import { forgetKept } from "@/components/app/wedding/tools/kept-here";
+import { forgetKept, savedKept } from "@/components/app/wedding/tools/kept-here";
+import { useToast } from "@/components/primitives/toast";
 import { ShellIcon } from "./shell-icons";
 import styles from "./shell.module.css";
 
@@ -50,7 +51,20 @@ function ClerkAccountMenu() {
     email: user?.primaryEmailAddress?.emailAddress ?? null,
     imageUrl: user?.hasImage ? user.imageUrl : null,
   };
-  return <AccountMenuView identity={identity} onSignOut={() => { forgetKept(); void signOut({ redirectUrl: "/" }); }} />;
+  const { toast } = useToast();
+  const leave = () => {
+    const stay = forgetKept();
+    signOut({ redirectUrl: "/" }).catch(() => {
+      stay();
+      toast("Couldn’t log you out", { tone: "error", key: "log-out", body: "Check your connection and try again." });
+    });
+  };
+  // What they changed last in the wedding tools goes to the server first.
+  const signOutSaved = async () => {
+    if (await savedKept()) return leave();
+    toast("You’re still logged in", { tone: "error", key: "log-out", body: "Your last changes aren’t saved yet. If you log out now, you lose them.", action: { label: "Log out anyway", onClick: leave } });
+  };
+  return <AccountMenuView identity={identity} onSignOut={() => void signOutSaved()} />;
 }
 
 function initialsOf(name: string): string {
