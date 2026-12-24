@@ -48,6 +48,7 @@ import {
 } from "@/lib/theme-mode";
 import { updateUserPreferencesAction } from "@/server/actions/preferences";
 import { useWeddingUrl } from "@/components/app/use-wedding-url";
+import { useShownPathname } from "@/components/app/wedding/tools/shown-page";
 import { ShellIcon } from "./shell-icons";
 import { crumbsForPath } from "./shell-nav";
 import { ConnectionLine, TopbarLockup } from "@/components/system/connection-status";
@@ -220,7 +221,7 @@ function useDismiss(open: boolean, close: () => void) {
 }
 
 function Topbar() {
-  const pathname = usePathname() ?? "";
+  const pathname = useShownPathname();
   const { setMobileOpen } = useShell();
   const to = useWeddingUrl();
   const crumbs = crumbsForPath(pathname);

@@ -17,7 +17,7 @@ const EASY = new Set(["wheel", "touchstart", "touchmove"]);
 export const WRITES = 'input:not([type="checkbox"], [type="radio"], [type="button"]), textarea, select, [contenteditable=""], [contenteditable="true"]';
 const APART = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [aria-modal="true"], dialog', OPEN = '[aria-modal="true"], dialog[open]', HIS = /^(Enter| |Arrow(Up|Down|Left|Right)|Home|End|Page(Up|Down))$/;
 
-const copyOf = { popstate: (e) => new PopStateEvent("popstate", { state: e.state }), hashchange: (e) => new HashChangeEvent("hashchange", { oldURL: e.oldURL, newURL: e.newURL }), storage: (e) => new StorageEvent("storage", { key: e.key, oldValue: e.oldValue, newValue: e.newValue, url: e.url }) };
+const copyOf = { popstate: (e) => new PopStateEvent("popstate", { state: e.state }), hashchange: (e) => new HashChangeEvent("hashchange", { oldURL: e.oldURL, newURL: e.newURL }), storage: (e, store) => { const key = store.own ? store.own(e.key) : e.key; return key === null && e.key !== null ? null : new StorageEvent("storage", { key, oldValue: e.oldValue, newValue: e.newValue, url: e.url }); } }; // what is kept has other names in the app, and somebody else's is not for them
 
 /** `address`: what stands for `location` and `history`. `store`: what stands for `localStorage`. `side()`: how wide the app's sidebar is. */
 export const makeWindow = ({ host, root, html, body, head, address, store, side, real = window }) => {
@@ -40,8 +40,8 @@ export const makeWindow = ({ host, root, html, body, head, address, store, side,
   const drop = (level, l) => { const i = heard[level].indexOf(l); if (i < 0) return; heard[level].splice(i, 1); for (const f of l.at) f(); };
   const off = (level, type, f, o) => { const l = heard[level].find((l) => l.type === type && l.f === f && l.capture === capture(o)); if (l) drop(level, l); };
   /* the page's own events, once each, however many listen. tell(): the same from the host, such as a resize when the sidebar is folded */
-  const owns = new Set(), own = (type) => { if (owns.has(type)) return; owns.add(type); const at = type === "visibilitychange" ? page : real, f = (e) => { if (address.hears?.(e) !== true) tell(type, e); }; at.addEventListener(type, f); ends.add(() => at.removeEventListener(type, f)); };
-  const tell = (type, e) => { bus.dispatchEvent(e && copyOf[type] ? copyOf[type](e) : new Event(type)); };
+  const owns = new Set(), own = (type) => { if (owns.has(type)) return; owns.add(type); const at = type === "visibilitychange" ? page : real, f = (e) => address.heard(type, e, tell); at.addEventListener(type, f); ends.add(() => at.removeEventListener(type, f)); };
+  const tell = (type, e) => { const x = e && copyOf[type] ? copyOf[type](e, store) : new Event(type); if (x) bus.dispatchEvent(x); };
   /* where the keyboard went is nobody's business outside, and the ground of the tools is nothing one can go to: both read as nowhere, as they do in a page of their own */
   const nowhere = (e) => { if (e.target === body) return void e.stopImmediatePropagation(); const to = e.relatedTarget; if (to && (to === body || !root.contains(to))) Object.defineProperty(e, "relatedTarget", { value: null }); };
   for (const type of ["focusin", "focusout"]) root.addEventListener(type, nowhere, true);

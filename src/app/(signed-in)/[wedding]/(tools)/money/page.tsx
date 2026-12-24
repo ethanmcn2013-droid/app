@@ -1,14 +1,16 @@
 import { requireAppAccessTasks } from "@/server/app-access";
-import { openWedding, type WeddingPageProps } from "@/server/projects/wedding-route";
+import { openWedding, type OpenWedding, type WeddingPageProps } from "@/server/projects/wedding-route";
 import { getCurrentUser } from "@/server/auth";
 import { getUserPreferences } from "@/server/db/preferences";
 import { validTimeZone } from "@/server/projects/project-console-facts";
 import { dayOrdinalIn, ordinalToIsoDate } from "@/lib/projects/project-console";
 import { loadGuestList, loadWeddingProject } from "@/server/wedding/guests";
 import { loadMoney } from "@/server/wedding/money";
+import { needsOldScreens, toolsFor } from "@/server/wedding/which-screens";
 import { loadWeddingView } from "@/server/wedding/view";
 import { ActiveProjectRouteSync } from "@/components/app/active-project-route-sync";
 import { ProjectUnavailable } from "@/components/app/project/project-unavailable";
+import { MoneyTool } from "@/components/app/wedding/tools/money-tool";
 import { MoneySuite } from "@/components/app/wedding/suite/money-suite";
 import { WeddingProvider } from "@/components/app/wedding/suite/wedding-context";
 import { WeddingUnavailable } from "@/components/app/wedding/wedding-states";
@@ -37,21 +39,24 @@ export default async function WeddingMoneyPage(props: WeddingPageProps) {
       <WeddingUnavailable projectName={open.name} />
     </>;
   }
-  const sample = isDemoMode();
-  const read = await loadGuestList(open.workspaceId);
-  if (sample) {
-    return <>
-      <ActiveProjectRouteSync project={open.project} />
-      <MoneySuite projectName={open.name} weddingDate={wedding.date} today={REVIEW_SUITE_FIXTURE.reviewToday} households={read.households} openCost={openCost} />
-    </>;
-  }
-  const [money, view, today] = await Promise.all([loadMoney(open.workspaceId), loadWeddingView(open.workspaceId), readerToday()]);
+  const before = <MoneyBefore open={open} date={wedding.date} openCost={openCost} />;
+  const tools = await toolsFor();
   return <>
     <ActiveProjectRouteSync project={open.project} />
-    <WeddingProvider projectId={open.workspaceId} {...view}>
-      <MoneySuite projectName={open.name} weddingDate={wedding.date} today={today} households={read.households} initial={money} openCost={openCost} />
-    </WeddingProvider>
+    {tools ? <MoneyTool {...tools}>{(await needsOldScreens()) ? before : null}</MoneyTool> : before}
   </>;
+}
+
+/** The screen before the new tools. */
+async function MoneyBefore({ open, date, openCost }: { open: OpenWedding; date: string | null; openCost: string | null }) {
+  const read = await loadGuestList(open.workspaceId);
+  if (isDemoMode()) return <MoneySuite projectName={open.name} weddingDate={date} today={REVIEW_SUITE_FIXTURE.reviewToday} households={read.households} openCost={openCost} />;
+  const [money, view, today] = await Promise.all([loadMoney(open.workspaceId), loadWeddingView(open.workspaceId), readerToday()]);
+  return (
+    <WeddingProvider projectId={open.workspaceId} {...view}>
+      <MoneySuite projectName={open.name} weddingDate={date} today={today} households={read.households} initial={money} openCost={openCost} />
+    </WeddingProvider>
+  );
 }
 
 /** Today as a calendar date in the reader's own time zone. */

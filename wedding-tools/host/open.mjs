@@ -22,7 +22,7 @@ const LAST = "wt-body:focus-visible{outline:none}.app{display:block;padding:0}.p
 export const openTools = ({ host, made, parts, fetch, address, store, door = null, side, theme = "dark", changed, failed }) => {
   const page = host.ownerDocument, real = page.defaultView, el = (name, more = {}) => Object.assign(page.createElement(name), more), sheet = (css) => el("style", { textContent: css });
   const root = host.shadowRoot || host.attachShadow({ mode: "open" }), head = el("wt-head"), html = el("wt-html"), body = el("wt-body", { tabIndex: -1 }), first = sheet(""); let beside = side(), shut = false;
-  html.setAttribute("data-wt-root", ""); html.dataset.theme = theme; html.append(body); head.append(first); const ground = el("wt-page"); ground.append(html); root.replaceChildren(head, ground, sheet(LAST));
+  html.setAttribute("data-my-root", ""); html.dataset.theme = theme; html.append(body); head.append(first); const ground = el("wt-page"); ground.append(html); root.replaceChildren(head, ground, sheet(LAST));
   const dress = () => { first.textContent = FIRST + windowWidth(beside) + withSide(made.frameCss, beside); }; dress();
   const { W, D, tell, shut: deaf } = makeWindow({ host, root, html, body, head, address, store, side: () => beside, real });
 
@@ -43,6 +43,12 @@ export const openTools = ({ host, made, parts, fetch, address, store, door = nul
     open: (label) => WHOLE.open(label),
     /** The row of the tool that is up already was pressed with the keyboard: it leads into the tool. */
     enter: () => WHOLE.enter(),
+    /** The keyboard goes to the ground of the tool that is up, as it is after a press with the mouse in a page of its own. */
+    focus: () => body.focus({ preventScroll: true }),
+    /** One family, cost or table, open in its tool. Nothing happens when it isn't there any more. */
+    show: (thing) => { const { W: w } = CORE, there = { guests: () => w.people.households.some((h) => h.id === thing.id), money: () => w.money.costs.some((c) => c.id === thing.id), seating: () => w.room.tables.some((t) => t.id === thing.id) }[thing.part]?.(); if (there) WHOLE.to(thing); },
+    /** The app has changed the address: the tools go where it says. */
+    moved: () => address.moved?.(tell),
     /** The sidebar was folded or opened: the same rules for another width, and everybody hears that there is more or less room. */
     sidebar: () => { const now = side(); if (now === beside) return; beside = now; dress(); for (const [name, css] of Object.entries(raw)) WHOLE.tools[name].sheet.textContent = withSide(css, beside); tell("resize"); },
     /** "light" or "dark", at once. */

@@ -13,6 +13,6 @@ export const lookAt = (windowWidth, side) => (side ? windowWidth - side + menuAt
 /** A sheet for a page beside a sidebar this wide. */
 export const withSide = (css, side) => css.replace(/§([uf])([\d.]+)§/g, (_, way, look) => (!side ? look : side + (way === "u" ? pageUpTo(+look) : pageUpTo(+look - 1) + 1)));
 /** What `100vw` was, on the root, for whatever counts with it. */
-export const windowWidth = (side) => { const is = (menu) => `[data-wt-root]{--wt-window:calc(100vw - ${side - menu}px)}`; return !side ? "[data-wt-root]{--wt-window:100vw}" : is(248) + [[1192, 208], [1071, 56], [1047, 48]].map(([page, menu]) => `@media (max-width:${page + side}px){${is(menu)}}`).join(""); };
+export const windowWidth = (side) => { const is = (menu) => `[data-my-root]{--wt-window:calc(100vw - ${side - menu}px)}`; return !side ? "[data-my-root]{--wt-window:100vw}" : is(248) + [[1192, 208], [1071, 56], [1047, 48]].map(([page, menu]) => `@media (max-width:${page + side}px){${is(menu)}}`).join(""); };
 /** The narrowest window beside this sidebar that has a look for a computer. Below it is the one for phones. */
 export const computerFrom = (side) => (side ? pageUpTo(900) + 1 + side : 901);

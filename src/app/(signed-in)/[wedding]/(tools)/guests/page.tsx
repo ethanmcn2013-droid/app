@@ -1,13 +1,15 @@
 import { requireAppAccessTasks } from "@/server/app-access";
-import { openWedding, type WeddingPageProps } from "@/server/projects/wedding-route";
+import { openWedding, type OpenWedding, type WeddingPageProps } from "@/server/projects/wedding-route";
 import { getCurrentUser } from "@/server/auth";
 import { getUserPreferences } from "@/server/db/preferences";
 import { validTimeZone } from "@/server/projects/project-console-facts";
 import { dayOrdinalIn, ordinalToIsoDate } from "@/lib/projects/project-console";
 import { loadGuestList, loadWeddingProject } from "@/server/wedding/guests";
+import { needsOldScreens, toolsFor } from "@/server/wedding/which-screens";
 import { peopleNamedIn } from "@/lib/wedding/guests";
 import { ActiveProjectRouteSync } from "@/components/app/active-project-route-sync";
 import { ProjectUnavailable } from "@/components/app/project/project-unavailable";
+import { GuestsTool } from "@/components/app/wedding/tools/guests-tool";
 import { GuestsSuite } from "@/components/app/wedding/suite/guests-suite";
 import { WeddingProvider } from "@/components/app/wedding/suite/wedding-context";
 import { loadWeddingView } from "@/server/wedding/view";
@@ -35,14 +37,21 @@ export default async function WeddingGuestsPage(props: WeddingPageProps) {
       <WeddingUnavailable projectName={open.name} />
     </>;
   }
-  const sample = isDemoMode();
-  const [read, today, view] = await Promise.all([loadGuestList(open.workspaceId), readerToday(sample), sample ? null : loadWeddingView(open.workspaceId)]);
   const tab = params.tab === "replies" || params.tab === "numbers" ? params.tab : "list";
-  const suite = <GuestsSuite projectName={open.name} weddingDate={wedding.date} today={today} households={read.households} initialTab={tab} />;
+  const before = <GuestsBefore open={open} date={wedding.date} tab={tab} />;
+  const tools = await toolsFor();
   return <>
     <ActiveProjectRouteSync project={open.project} />
-    {view ? <WeddingProvider projectId={open.workspaceId} {...view} mentioned={peopleNamedIn(read.households)}>{suite}</WeddingProvider> : suite}
+    {tools ? <GuestsTool {...tools}>{(await needsOldScreens()) ? before : null}</GuestsTool> : before}
   </>;
+}
+
+/** The screen before the new tools. */
+async function GuestsBefore({ open, date, tab }: { open: OpenWedding; date: string | null; tab: "list" | "replies" | "numbers" }) {
+  const sample = isDemoMode();
+  const [read, today, view] = await Promise.all([loadGuestList(open.workspaceId), readerToday(sample), sample ? null : loadWeddingView(open.workspaceId)]);
+  const suite = <GuestsSuite projectName={open.name} weddingDate={date} today={today} households={read.households} initialTab={tab} />;
+  return view ? <WeddingProvider projectId={open.workspaceId} {...view} mentioned={peopleNamedIn(read.households)}>{suite}</WeddingProvider> : suite;
 }
 
 /** Today as a calendar date in the reader's own time zone. */

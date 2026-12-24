@@ -46,7 +46,7 @@ const makeWhole = (W, D, L, { only = null, doors = true, fetch = null, failed = 
   };
 
   /* ---------- up and asleep ---------- */
-  const move = (a, b) => { for (const { name, value } of [...a.attributes]) if (name !== "lang" && name !== "data-tool" && !name.startsWith("data-my-")) { b.setAttribute(name, value); a.removeAttribute(name); } };
+  const move = (a, b) => { for (const { name, value } of [...a.attributes]) if (name !== "lang" && name !== "data-tool" && name !== "data-theme" && !name.startsWith("data-my-")) { b.setAttribute(name, value); a.removeAttribute(name); } };
   const view = D.querySelector('meta[name="viewport"]'), PLAIN = view?.content;
   /* o: css, title, view (what it says to a phone about the size), head (links that come with it, once: the two faces of the prints) */
   const add = (name, o, run) => { const sheet = D.createElement("style"), root = D.createElement("div"); sheet.textContent = o.css; root.id = "root"; const t = tools[name] = { name, o, sheet, run, html: D.createElement("html"), box: D.createElement("div"), listens: new Set(), due: new Map(), back: [], busy: 0, up: false, begun: false, seen: false, joint: {} }; t.box.append(root); t.doc = docOf(t); };
