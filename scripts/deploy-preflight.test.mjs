@@ -10,6 +10,25 @@ test('collects facts from injected live command runner',async()=>{
  const facts=await collectFacts({cwd:'test',expectedProductionDeployment:'dpl-good',run,read:async()=>JSON.stringify({projectId:EXPECTED_VERCEL_PROJECT})}); assert.equal(facts.repository,'ethanmcn2013-droid/app'); assert.equal(facts.canonicalDeployment,'dpl-good'); assert.ok(calls.some(([c,a])=>c==='gh'&&a.includes('--paginate')&&a.at(-1).includes('/commits/abc/check-runs?per_page=100'))); assert.ok(calls.some(([c,a])=>c==='vercel'&&a[0]==='api'&&a[1]==='/v13/deployments/app.signalstudio.ie'));
 });
 
+// `app` was renamed `signal-app`. A clone may still have either address; nothing else is this repository.
+const allowsOrigin = async origin => {
+  const answers = { remote: origin, 'rev-parse': 'abc', 'rev-list': 'abc', 'ls-remote': 'abc\trefs/heads/main', status: '' };
+  const run = async (cmd, args) => cmd === 'git' ? answers[args[0]]
+    : cmd === 'gh' ? JSON.stringify([{ check_runs: REQUIRED_CHECKS.map((name, id) => ({ id, name, head_sha: 'abc', status: 'completed', conclusion: 'success' })) }])
+    : JSON.stringify({ id: 'dpl-good', readyState: 'READY', projectId: EXPECTED_VERCEL_PROJECT });
+  return evaluateDeploymentPreflight(await collectFacts({ cwd: 'test', expectedProductionDeployment: 'dpl-good', run, read: async () => JSON.stringify({ projectId: EXPECTED_VERCEL_PROJECT }) })).ok;
+};
+test('allows a deploy from either name of this repository', async () => {
+  for (const name of ['signal-app', 'app']) for (const origin of [`https://github.com/ethanmcn2013-droid/${name}`, `git@github.com:ethanmcn2013-droid/${name}`, `ssh://git@github.com/ethanmcn2013-droid/${name}`]) {
+    assert.equal(await allowsOrigin(origin), true, origin);
+    assert.equal(await allowsOrigin(`${origin}.git`), true, `${origin}.git`);
+  }
+});
+test('refuses a deploy from any other origin', async () => {
+  for (const origin of ['https://github.com/ethanmcn2013-droid/signal-website.git', 'https://github.com/ethanmcn2013-droid/signal-app-copy.git', 'https://github.com/other/signal-app.git',
+    'https://github.com.evil.invalid/ethanmcn2013-droid/signal-app', 'http://github.com/ethanmcn2013-droid/signal-app', 'https://user@github.com/ethanmcn2013-droid/signal-app']) assert.equal(await allowsOrigin(origin), false, origin);
+});
+
 // The same-code rule: verify may come from the merged pull request head.
 const drift = { id: 9, name: 'prod migrations current', sha: 'abc', status: 'completed', conclusion: 'success' };
 const prRun = (over = {}) => ({ id: 5, name: 'verify', sha: 'pr1', status: 'completed', conclusion: 'success', ...over });
