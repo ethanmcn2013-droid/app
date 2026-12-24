@@ -68,11 +68,15 @@
 .confirmation > p:empty { display: none; }
 .confirmation > button {
   display: inline-flex; align-items: center; height: 48px; margin: 28px 10px 0 0; padding: 0 22px;
-  border: 1px solid transparent; border-radius: 999px; background: var(--m4-btn); color: var(--m4-btn-fg);
+  border: 1px solid transparent; border-radius: 999px; background: var(--m4-btn);
   font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: background 0.15s;
 }
+/* The class is doubled to outrank `.m4 button { color: inherit }` in m4.module.css,
+   which made the words as black as the button. */
+.confirmation.confirmation > button { color: var(--m4-btn-fg); }
+.confirmation.confirmation > button + button { color: var(--m4-ink); }
 .confirmation > button:hover:not(:disabled) { background: color-mix(in srgb, var(--m4-btn) 86%, var(--m4-bg)); }
-.confirmation > button + button { background: transparent; border-color: var(--m4-edge); color: var(--m4-ink); }
+.confirmation > button + button { background: transparent; border-color: var(--m4-edge); }
 .confirmation > button + button:hover:not(:disabled) { background: var(--m4-hover); }
 .confirmation :is(button, [tabindex="-1"]):focus-visible { outline: 2px solid var(--m4-accent); outline-offset: 3px; }
 

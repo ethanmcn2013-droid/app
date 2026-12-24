@@ -8,6 +8,7 @@ import { db } from "@/server/db";
 import { pendingInvites, workspaces, workspaceMembers, users } from "@/server/db/schema";
 import { SiteNav } from "@/components/marketing/site-nav";
 import { SiteFooter } from "@/components/marketing/site-footer";
+import { PageLoadLink } from "@/components/system/page-load-link";
 import { AcceptInviteButton } from "./accept-button";
 import { isDemoMode } from "@/lib/access-mode";
 import { inviteAuthUrl } from "@/lib/auth/invite-intent";
@@ -184,12 +185,12 @@ export default async function InviteAcceptPage({ params }: Props) {
                   fresh one.
                 </p>
                 <div className="mt-6">
-                  <Link
+                  <PageLoadLink
                     href="/"
                     className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-soft hover:text-ink"
                   >
                     Back home
-                  </Link>
+                  </PageLoadLink>
                 </div>
               </>
             ) : preview.state === "expired" ? (
@@ -202,12 +203,12 @@ export default async function InviteAcceptPage({ params }: Props) {
                   one, you&rsquo;ll get a fresh link.
                 </p>
                 <div className="mt-6">
-                  <Link
+                  <PageLoadLink
                     href="/"
                     className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-soft hover:text-ink"
                   >
                     Back home
-                  </Link>
+                  </PageLoadLink>
                 </div>
               </>
             ) : (
