@@ -10,10 +10,10 @@ const Envelope = dynamic(() => import("./gift-envelope").then((m) => m.GiftOnTab
  * table. If it never comes, a plain way in appears underneath, so a gift is
  * never stuck behind its own envelope.
  */
-export function GiftArrival(props: { gift: GiftEnvelope; next: string }) {
+export function GiftArrival(props: { gift: GiftEnvelope; next: string | null }) {
   return (
     <div className={s.arrival}>
-      <p className={s.plain}>{props.gift.venue} has given you Signal Studio, to plan your wedding together. <a href={props.next}>Start planning</a></p>
+      <p className={s.plain}>{props.gift.venue} has given you Signal Studio, to plan your wedding together.{props.next ? <> <a href={props.next}>Start planning</a></> : null}</p>
       <div className={s.over}><Envelope {...props} /></div>
     </div>
   );

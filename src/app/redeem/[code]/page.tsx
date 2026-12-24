@@ -7,7 +7,7 @@ import { RedeemResultCard } from "@/components/redeem/redeem-result-card";
 import { getCurrentUserOrNull } from "@/server/auth";
 import { checkAttemptLimit } from "@/lib/ratelimit";
 import { db } from "@/server/db";
-import { readEnvelope } from "@/server/venue-console/couple";
+import { isVenueStaff, readEnvelope } from "@/server/venue-console/couple";
 import { consoleOpen } from "@/server/venue-console/session";
 import { GiftArrival } from "@/components/venue-entry/gift";
 import { giftCard } from "@/lib/link-card";
@@ -15,10 +15,10 @@ import { giftFrom } from "@/server/db/venue-welcome";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ code: string }> };
+type Props = { params: Promise<{ code: string }>; searchParams: Promise<{ open?: string | string[] }> };
 
 /** Someone signed out is sent on to sign-up, which gives the same card. */
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
   return giftCard(await giftFrom((await params).code));
 }
 
@@ -29,7 +29,7 @@ async function mayLook(): Promise<boolean> {
   return !ip || (await checkAttemptLimit("gift-look", ip, 60, "1 h")).allowed;
 }
 
-export default async function RedeemPage({ params }: Props) {
+export default async function RedeemPage({ params, searchParams }: Props) {
   const { code } = await params;
 
   // Couples arrive here unauthenticated from signalstudio.ie/redeem.
@@ -38,14 +38,17 @@ export default async function RedeemPage({ params }: Props) {
   // can resolve them and the welcome short-circuit in /welcome takes
   // over.
   const me = await getCurrentUserOrNull();
-  if (!me) {
-    const back = `/redeem/${encodeURIComponent(code)}`;
-    const signUp = `/sign-up?redirect_url=${encodeURIComponent(back)}`;
-    // A gift from a venue's console arrives as the envelope the venue sealed.
-    const gift = consoleOpen() && (await mayLook()) ? await readEnvelope(db, code.toUpperCase()).catch(() => null) : null;
-    if (gift) return <GiftArrival gift={gift} next={signUp} />;
-    redirect(signUp);
+  const opened = `/redeem/${encodeURIComponent(code)}?open=1`;
+  const signUp = `/sign-up?redirect_url=${encodeURIComponent(opened)}`;
+  // A gift from a venue's console arrives as the envelope the venue sealed, and
+  // is used only once they press Start planning. The venue's own staff can look
+  // at it, but never use it up by looking.
+  if (consoleOpen() && (await mayLook())) {
+    const found = await readEnvelope(db, code.toUpperCase()).catch(() => null);
+    const staff = Boolean(found && me && (await isVenueStaff(db, me, found.organisationId)));
+    if (found && (staff || (await searchParams).open !== "1" || !me)) return <GiftArrival gift={found.gift} next={staff ? null : me ? opened : signUp} />;
   }
+  if (!me) redirect(signUp);
 
   const result = await redeemCompCodeAction(code);
   return (

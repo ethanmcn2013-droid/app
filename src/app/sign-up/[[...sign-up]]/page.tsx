@@ -14,7 +14,7 @@ import {
   segmentFromParam,
 } from "@/lib/onboarding/segments";
 
-const REDEEM_PATH = /^\/redeem\/([A-Za-z0-9-]+)\/?$/;
+const REDEEM_PATH = /^\/redeem\/([A-Za-z0-9-]+)\/?(?:\?open=1)?$/;
 
 /** The gift code someone was on their way to when they were sent here. */
 const giftCode = (returnTo?: string) => REDEEM_PATH.exec(returnTo ?? "")?.[1]?.toUpperCase() ?? null;

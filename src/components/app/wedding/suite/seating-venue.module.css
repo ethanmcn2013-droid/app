@@ -39,6 +39,7 @@
 .chair { fill: color-mix(in srgb, var(--v3-text-3) 55%, var(--v3-control-border)); }
 
 @media (max-width: 760px) {
+  .line[data-as="line"] { margin-top: 16px; }
   .rooms, .pair[data-two="true"] { grid-template-columns: 1fr; gap: 16px; }
   .choices { grid-auto-flow: column; grid-auto-columns: minmax(180px, 1fr); overflow-x: auto; margin-inline: -4px; padding: 4px; }
 }

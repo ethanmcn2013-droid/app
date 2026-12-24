@@ -31,9 +31,14 @@ if (missing.length || !["pilot", "founding", "standard"].includes(v.kind!)) {
 }
 const venue: NewVenue = { slug: v.slug!, name: v.name!, owner: v.owner!, allowance: Number(v.allowance), kind: v.kind as NewVenue["kind"], endsOn: v.ends!, again: v.again, environment: v.test ? "internal_test" : "production" };
 console.log(`${v.confirm ? "Setting up" : "Would set up"} ${venue.name} (${venue.slug}), ${venue.environment}, ${venue.allowance} plans a year, on ${url.startsWith("file:") ? url : "the remote database"}.`);
-if (v.confirm) {
+async function main() {
+  if (!v.confirm) return;
   const client = createClient({ url, authToken: process.env.TASKS_AUTH_TOKEN });
   const made = await provisionVenue(drizzle(client, { schema }), venue);
   console.log(`Owner link, shown once: ${url.startsWith("file:") ? "http://localhost:3000" : APP_ORIGIN}${made.path}`);
   client.close();
 }
+void main().catch((error: unknown) => {
+  console.error(error instanceof Error ? error.message : "It did not save.");
+  process.exitCode = 1;
+});
