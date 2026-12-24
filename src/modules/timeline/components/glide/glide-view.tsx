@@ -109,6 +109,9 @@ function Logo() {
   return <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r={LOGO.ring} fill="none" stroke={SIGNAL_INDIGO} strokeWidth={LOGO.stroke} /><circle cx="8" cy="8" r={LOGO.dot} fill={SIGNAL_INDIGO} /></svg>;
 }
 
+/** An attribute that is there or not. */
+const flag = (on: boolean) => (on ? "" : undefined);
+
 export function GlideView(props: M4TimelineProps) {
   const { viewSwitch, editHref, shareControl, renderFollow, icsHref, footerHref, previewNote, onEdit, privatePreview, dateCard } = props;
   const { ownerProp, preview, allOpen, setAllOpen, live, previewButtonRef, backButtonRef, viewer, shown, model, announce, isOwner, first, action, more, arrive, freshKeys, dates, addDate, off, seeAll, startPreview, endPreview } = useM4Page(props);
@@ -234,7 +237,7 @@ export function GlideView(props: M4TimelineProps) {
       )}
 
       {addDate && (marks.length > 0 || action) ? <AddButton className={styles.addDown} onAdd={addDate} /> : null}
-      <div className={styles.under} data-solo={left && beside ? undefined : ""} data-none={left || beside ? undefined : ""}>
+      <div className={styles.under} data-solo={flag(!(left && beside))} data-none={flag(!(left || beside))}>
         {left ? (
           <div className={styles.part}>
             {more ? <div className={marks.length > 0 ? styles.wideOnly : undefined}>{more}</div> : null}

@@ -15,8 +15,9 @@ dialog.large :focus-visible { outline: 2px solid var(--m4-ink); outline-offset: 
 .car { position: absolute; left: 0; top: 0; width: var(--l-W); height: var(--l-H); transform: translate3d(var(--l-X), var(--l-Y), 0); will-change: transform; }
 .car[data-moving] { overflow: hidden; }
 .car[data-moving] .layer { background: var(--m4-bg); }
-.layer { overflow: visible; }
-.car[data-moving] .layer { overflow: hidden; }
+/* Named twice: it also wears the line's layer, and must win whichever file comes last. */
+.layer.layer { overflow: visible; }
+.car[data-moving] .layer.layer { overflow: hidden; }
 .fit {
   position: absolute; left: 50%; top: 50%; display: block; width: min(var(--l-W), calc(var(--l-H) * var(--shape)), var(--full)); aspect-ratio: var(--shape);
   transform: translate(-50%, -50%); overflow: hidden; border-radius: 8px; background: rgb(255 255 255 / 0.06);

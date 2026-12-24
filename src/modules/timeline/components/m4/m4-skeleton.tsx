@@ -1,6 +1,6 @@
 import { Lockup } from "@/components/brand/lockup";
-import glide from "../glide/glide.module.css";
 import styles from "./m4.module.css";
+import glide from "../glide/glide.module.css";
 import sk from "./m4-skeleton.module.css";
 
 /**

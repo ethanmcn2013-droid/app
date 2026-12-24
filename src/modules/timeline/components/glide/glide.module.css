@@ -190,7 +190,8 @@
 .toldMind { color: var(--m4-ink-2); }
 .heroDay { display: none; }
 .part > .seeAll { display: block; min-height: 32px; font-size: 14px; }
-.addDown { display: none; }
+/* Named twice: it also wears the shared button, and must win whichever file comes last. */
+.addDown.addDown { display: none; }
 @container m4 (max-width: 1120px) {
   .long { display: none; }
 }
@@ -294,7 +295,7 @@
   .toldIn { grid-template-columns: minmax(0, 1fr); }
   .facts p { display: block; font-size: 16px; line-height: 24px; }
   .facts p > * { display: block; }
-  .addDown { display: inline-flex; align-self: flex-start; height: 44px; margin-top: 32px; }
+  .addDown.addDown { display: inline-flex; align-self: flex-start; height: 44px; margin-top: 32px; }
   .under { display: block; padding: 36px 0 40px; }
   .part + .part { margin-top: 36px; }
   .under[data-none] { padding: 32px 0 0; }
