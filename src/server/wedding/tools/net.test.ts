@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import { before, test } from "node:test";
 import { eq } from "drizzle-orm";
 import type { ToolsFirst } from "@/lib/wedding/tools/door";
@@ -203,6 +204,50 @@ test("a guest answers by their link: the open page says who it was, and Undo nev
   assert.match(heard[0]!.text!, new RegExp(h.people[0]!.first!));
   a.G.Store.undo(); await w.run(3000);
   assert.equal(a.CORE.core.W.people.households.find((x) => x.id === h.id)!.people[0]!.reply, "yes");
+});
+
+test("a family's link is turned off, and made anew: what was pressed before goes first, the other page hears of it, and nothing pressed meanwhile is lost", async () => {
+  const had = [process.env.PROVIDER_TOKEN_KEY, process.env.PROVIDER_TOKEN_KEY_VERSION];
+  const set = ([key, version]: readonly (string | undefined)[]) => { for (const [k, v] of [["PROVIDER_TOKEN_KEY", key], ["PROVIDER_TOKEN_KEY_VERSION", version]] as const) if (v === undefined) delete process.env[k]; else process.env[k] = v; };
+  set([randomBytes(32).toString("base64"), "1"]);
+  try {
+    const links = await import("./links");
+    const { db, w, is, families } = await net.start(47), [f, g] = [families[0]!, families[1]!];
+    const pages = [await w.open("mara"), await w.open("finn")], [a, finn] = [pages[0]!, pages[1]!];
+    const core = (p: typeof a) => p.CORE.core as unknown as { links: Record<string, string>; net: { link(id: string, what: "off" | "new"): Promise<boolean> } };
+    const whose = async (address: string) => (await links.findLinkWith(db, address.split("/").at(-1)!))?.householdId ?? null;
+    const press = (what: "off" | "new") => { const to: { done: boolean | null } = { done: null }; void core(a).net.link(f, what).then((x) => { to.done = x; }); return to; };
+    await w.run(1000);
+    const first = core(a).links[f]!;
+    assert.equal(await whose(first), f);
+
+    net.write(a, f, "just before");
+    const off = press("off");
+    await w.run(3000);
+    assert.deepEqual([off.done, core(a).links[f], await whose(first), net.noteOf(await is(), f)], [true, "", null, "just before"]);
+    await w.run(21_000);
+    assert.equal(core(finn).links[f], "");
+
+    net.write(finn, g, "meanwhile");
+    const anew = press("new");
+    net.write(a, f, "right after");
+    await w.run(25_000);
+    const second = core(a).links[f]!;
+    assert.deepEqual([anew.done, second !== first, await whose(second), core(finn).links[f]], [true, true, f, second]);
+
+    // Without a connection it isn't done, and the page says so.
+    w.offline = true;
+    const none = press("off");
+    await w.run(20_000);
+    assert.deepEqual([none.done, core(a).links[f]], [false, second]);
+    w.offline = false;
+    await w.run(25_000);
+    const W = await is();
+    assert.deepEqual([net.noteOf(W, f), net.noteOf(W, g), await whose(second)], ["right after", "meanwhile", f]);
+    net.same([["the rows", W], ...pages.map((p) => [p.who, p.CORE.core.W] as const)], pages, w.nos, "links");
+  } finally {
+    set(had);
+  }
 });
 
 test("what the other one does is seen within twenty seconds, and within four while both of them are at it", async () => {
