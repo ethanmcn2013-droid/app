@@ -1598,7 +1598,7 @@ const renew = (S) => { if (S.m === 2) return S; S.people.forEach((p, i) => { p.p
     } finally { inside = false; }
   };
 }
-return { CHANGE, faults, facts, priceOf, costOf, paidOut, openPays, payAmount, keptOf, backOf, givesOf, ownName, fmt, duePays, renew };
+return { CHANGE, faults, facts, priceOf, costOf, paidOut, openPays, payAmount, keptOf, backOf, givesOf, ownName, fmt, duePays, rowOf, renew };
 })();
 /* --- core/wedding.js --- */
 /* === wedding ===

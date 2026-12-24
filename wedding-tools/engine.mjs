@@ -10,7 +10,7 @@ const join = (dir, l) => l.map((n) => `/* --- ${dir}/${n}.js --- */\n${part(`${d
 /* what the core takes from Guests and from Money. The same as in build/parts.mjs, and what mend.js needs */
 const GIVES = {
   guests: "VERSION, CHANGE, faults, facts, houseBy, personBy, cameIn, called, typed, list, shortName, nameOf, find, fold, brief, partnerOf, householdName, clean, isDate",
-  money: "CHANGE, faults, facts, priceOf, costOf, paidOut, openPays, payAmount, keptOf, backOf, givesOf, ownName, fmt, duePays, renew",
+  money: "CHANGE, faults, facts, priceOf, costOf, paidOut, openPays, payAmount, keptOf, backOf, givesOf, ownName, fmt, duePays, rowOf, renew",
   core: "PARTS, DAY, PAIR, guestsOf, moneyOf, peopleIn, dayIn, moneyIn, heads, settle, wrong, roomOf, diff, apply, alike, digest, asTyped, elsewhere, take, mend, G, M",
 };
 export const text = ({ samples = false } = {}) => {
