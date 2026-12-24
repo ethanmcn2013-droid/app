@@ -23,9 +23,12 @@ export type M4OwnerPhoto = M4Photo & Readonly<{ id: string }>;
 
 export const PHOTO_COPY = {
   add: "Add a photo",
+  another: "Add another",
   adding: "Adding the photo",
   added: "Photo added.",
   replace: "Replace",
+  moveEarlier: "Move earlier",
+  moveLater: "Move later",
   remove: "Remove photo",
   confirm: "Delete this photo for good?",
   confirmYes: "Delete photo",

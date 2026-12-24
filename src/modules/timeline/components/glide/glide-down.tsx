@@ -27,12 +27,16 @@ const short = (mark: M4Mark) => `${mark.dateLong.slice(0, 3)} ${mark.dateShort} 
 
 /** One date's photos, across the page. */
 type Homes = Map<string, GlideHome>;
-function Window({ mark, dates, onPhoto, peeks, big, at, rest, setK, homes }: Pick<GlideDates, "dates" | "onPhoto"> & { mark: M4Mark; peeks?: boolean; big?: boolean; at: number; rest: number; setK(k: number): void; homes: Homes }) {
+/** Whether the page has been on screen: a photo that comes after that opens its window. */
+type Settled = { current: boolean };
+function Window({ mark, dates, onPhoto, peeks, big, at, rest, setK, homes, settled }: Pick<GlideDates, "dates" | "onPhoto"> & { mark: M4Mark; peeks?: boolean; big?: boolean; at: number; rest: number; setK(k: number): void; homes: Homes; settled: Settled }) {
   const { photos } = mark;
   const [warm, setWarm] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
   const reelRef = useRef<Reel | null>(null);
   const swiped = useRef(false);
+  const atRef = useRef(at);
+  useEffect(() => { atRef.current = at; });
 
   useEffect(() => {
     const box = boxRef.current;
@@ -42,6 +46,7 @@ function Window({ mark, dates, onPhoto, peeks, big, at, rest, setK, homes }: Pic
     const size = () => { reel.width = box.clientWidth; };
     size();
     reel.bind(box);
+    if (atRef.current !== rest) reel.jump(atRef.current);
     window.addEventListener("resize", size);
     const off = swipe(box, () => { size(); return reel; }, (moved) => { swiped.current = moved; });
     // The others are fetched as the photo comes near, so a thumb never waits.
@@ -62,6 +67,9 @@ function Window({ mark, dates, onPhoto, peeks, big, at, rest, setK, homes }: Pic
     return () => { off(); near.disconnect(); window.removeEventListener("resize", size); for (const call of calls) call(); reelRef.current = null; };
   }, [peeks, photos.length, rest, setK]);
   useEffect(() => { reelRef.current?.clear(); }, [at]);
+  useEffect(() => {
+    if (settled.current && !calm()) boxRef.current?.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 700, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
+  }, [settled]);
   useEffect(() => {
     const go: GlideHome = (_, k, reveal) => {
       const box = boxRef.current;
@@ -116,10 +124,16 @@ function Words({ mark, model, dates, tag, nth }: Pick<GlideDates, "dates"> & { m
 }
 
 /** A date with photos: its words, and the window under them. */
-function Dated({ mark, model, tag, ...rest }: Pick<GlideDates, "dates" | "onPhoto"> & { mark: M4Mark; model: M4Model; tag?: string | null; peeks?: boolean; homes: Homes }) {
+function Dated({ mark, model, tag, ...rest }: Pick<GlideDates, "dates" | "onPhoto"> & { mark: M4Mark; model: M4Model; tag?: string | null; peeks?: boolean; homes: Homes; settled: Settled }) {
   const { length } = mark.photos;
   const first = restOf(length);
   const [k, setK] = useState(first);
+  const [had, setHad] = useState(length);
+  if (had !== length) {
+    // The photo that was just added is the one to look at.
+    if (length > had) setK(length - 1);
+    setHad(length);
+  }
   const at = k < length ? k : first;
   return (
     <>
@@ -141,6 +155,8 @@ export function GlideDown({ model, dates, onPhoto, onSeeAll, fresh, home, lead, 
   const { marks, after } = model;
   const [all, setAll] = useState(false);
   const [homes] = useState<Homes>(() => new Map());
+  const settled = useRef(false);
+  useEffect(() => { settled.current = true; return () => { settled.current = false; }; }, []);
   useImperativeHandle(home, () => (id, k, reveal) => homes.get(id)?.(id, k, reveal), [homes]);
   const cover = useMemo(() => {
     if (after) return marks.find((mark) => mark.isFinal && mark.photos.length > 0) ?? null;
@@ -188,7 +204,7 @@ export function GlideDown({ model, dates, onPhoto, onSeeAll, fresh, home, lead, 
     } else if (mark.photos.length > 0) {
       items.push(
         <li key={mark.id} className={`${styles.item} ${styles.itemPhoto} ${mark.isFinal ? styles.itemBig : ""}`} {...attrs}>{spot}
-          <Dated mark={mark} model={model} dates={dates} onPhoto={onPhoto} homes={homes} peeks={mark === firstShot} />
+          <Dated mark={mark} model={model} dates={dates} onPhoto={onPhoto} homes={homes} settled={settled} peeks={mark === firstShot} />
         </li>,
       );
     } else if (mark.isFinal) {
@@ -212,7 +228,7 @@ export function GlideDown({ model, dates, onPhoto, onSeeAll, fresh, home, lead, 
       {lead}
       {cover ? (
         <section className={styles.cover} aria-label={cover.title}>
-          <Dated mark={cover} model={model} dates={dates} onPhoto={onPhoto} homes={homes} tag={after ? null : "Latest"} peeks />
+          <Dated mark={cover} model={model} dates={dates} onPhoto={onPhoto} homes={homes} settled={settled} tag={after ? null : "Latest"} peeks />
         </section>
       ) : null}
       {offer}

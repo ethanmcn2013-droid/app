@@ -64,6 +64,13 @@ export function GlideLine({ model, dates, onPhoto, onSeeAll, fresh, arrive, home
   // The photo that lies in the open window. Everywhere else it is the one it rests on.
   const [place, setPlace] = useState<{ id: string; k: number } | null>(null);
   const at = open && place?.id === open.key && place.k < count ? place.k : restOf(count);
+  // A photo that was just added is the one to look at, on a tile that opens for it.
+  const [had, setHad] = useState(() => new Map(marks.map((mark) => [mark.id, mark.photos.length])));
+  const grown = marks.find((mark) => had.has(mark.id) && mark.photos.length > had.get(mark.id)!);
+  if (marks.some((mark) => had.get(mark.id) !== mark.photos.length)) {
+    setHad(new Map(marks.map((mark) => [mark.id, mark.photos.length])));
+    if (grown) { setPicked(grown.id); setPlace({ id: grown.id, k: grown.photos.length - 1 }); }
+  }
   // What the keyboard is on, where that is not the open photo; and how far the line has been moved along.
   const [on, setOn] = useState<string | null>(null);
   const [from, setFrom] = useState(0);

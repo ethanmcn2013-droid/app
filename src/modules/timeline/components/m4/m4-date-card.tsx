@@ -17,6 +17,7 @@ import { CARD_COPY, cardRoom, cardSideOf, DATE_NAME_MAX, daysAway, placeCard, ta
 import { readTypedDate } from "./m4-first-date-model";
 import { fDMY, fLong, fTime, parseDay } from "./m4-model";
 import { CardPhoto } from "./m4-photo";
+import { CardPhotoSet } from "./m4-photo-set";
 import { howFar } from "./m4-photo-model";
 import m4 from "./m4.module.css";
 import styles from "./m4-date-card.module.css";
@@ -495,6 +496,8 @@ export function M4DateCard({ card, open }: { card: DateCard; open: NonNullable<D
     }
   };
 
+  // Room for one is the card as it always was.
+  const Photos = open.photo.most > 1 ? CardPhotoSet : CardPhoto;
   const tickUpFront = edit && !plan.passedIsDone && Boolean(node.targetDate && node.targetDate < today);
   return (
     <CardShell
@@ -514,7 +517,7 @@ export function M4DateCard({ card, open }: { card: DateCard; open: NonNullable<D
         </>
       }
     >
-      <CardPhoto
+      <Photos
         id={node.id}
         title={node.title}
         when={node.targetDate ? `${fLong(parseDay(node.targetDate))} · ${howFar(Math.round((parseDay(node.targetDate) - parseDay(today)) / 86_400_000))}` : CARD_COPY.undatedHeading}

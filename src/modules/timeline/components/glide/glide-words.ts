@@ -31,10 +31,10 @@ export type Telling = Readonly<{ mark: M4Mark; /** "Get a reminder a week before
 
 /**
  * What stands under the line about the dates to come. The line already has
- * their days, times and places, so only what is left to say is said here.
+ * their days, times and places, so only what is left to say is said here. Also
+ * on the last days and after the wedding: a brunch the day after has its note.
  */
 export function tellings(model: M4Model): Telling[] {
-  if (model.after || model.lastDays) return [];
   const asks = new Map(model.forYou.map((ask) => [ask.id, ask.remind]));
   return model.marks
     .filter((mark) => mark.daysUntil >= 0 && mark.state !== "done" && (mark.note || asks.has(mark.id)))

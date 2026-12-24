@@ -19,6 +19,7 @@ import { GlideDown } from "./glide-down";
 import { blocksOf } from "./glide-layout";
 import { GlideLarge } from "./glide-large";
 import { GlideLine, Pressed, Tags, type GlideHome } from "./glide-line";
+import { useCountRun } from "./use-count-run";
 import { hasBand, heroOf, tellings, yearOf } from "./glide-words";
 import styles from "./glide.module.css";
 
@@ -53,22 +54,33 @@ function PlayIcon() {
 
 function Hero({ model, action, arrival }: { model: M4Model; action?: React.ReactNode; arrival: boolean }) {
   const hero = heroOf(model);
-  const shown = useCountIn(!hero.isWord && /^\d+$/.test(hero.big) ? Number(hero.big) : null, arrival);
+  const number = !hero.isWord && /^\d+$/.test(hero.big) ? Number(hero.big) : null;
+  const landing = useCountIn(number, arrival);
+  const running = useCountRun(number, hero.unit2);
+  const shown = running ?? landing;
+  // Another meaning altogether: the new words come in as the old ones go.
+  const meaning = `${hero.isWord ? hero.big : ""}|${hero.unit2}`;
+  const [met, setMet] = useState({ meaning, turns: 0 });
+  if (met.meaning !== meaning) setMet({ meaning, turns: met.turns + 1 });
   const { length } = model.title;
   const size = length <= 15 ? "" : length <= 21 ? styles.name2 : length <= 30 ? styles.name3 : styles.name4;
   return (
     <div className={styles.hero}>
-      <h1 className={`${styles.title} ${size}`}>{model.title}</h1>
+      <div className={styles.whose}>
+        <p className={styles.eyebrow}>{model.eyebrow}</p>
+        <h1 className={`${styles.title} ${size}`}>{model.title}</h1>
+      </div>
       <div className={styles.countBox}>
         <p className={styles.count} tabIndex={-1} data-m4-count="">
           <span className={m4.sr}>{hero.sr}</span>
-          <span aria-hidden="true" className={`${styles.big} ${hero.isWord ? styles.bigWord : ""}`}><BigNumber text={hero.big} shown={shown} /></span>
-          <span aria-hidden="true" className={styles.unit}><span>{hero.unit1}</span><span>{hero.unit2}</span></span>
+          <span key={`n${met.turns}`} aria-hidden="true" className={`${styles.big} ${hero.isWord ? styles.bigWord : ""} ${met.turns > 0 ? styles.turned : ""}`}><BigNumber text={hero.big} shown={shown} /></span>
+          <span key={`u${met.turns}`} aria-hidden="true" className={`${styles.unit} ${met.turns > 0 ? styles.turned : ""}`}><span>{hero.unit1}</span><span>{hero.unit2}</span></span>
         </p>
         {action}
         {/* On a phone the day itself is a long way down. */}
         {model.daysSince === null && !model.empty ? (
           <p className={styles.heroDay}>
+            {model.panel.own ? <span>{model.panel.own}</span> : null}
             <span>{model.hero.heroDate}</span>
             {model.heroPlace && model.panel.place ? <span>{model.panel.mapsHref ? <a className={m4.link} href={model.panel.mapsHref} target="_blank" rel="noopener noreferrer">{model.panel.place}</a> : model.panel.place}</span> : null}
           </p>
@@ -111,7 +123,8 @@ export function GlideView(props: M4TimelineProps) {
   const canEdit = isOwner && dates && !dates.photosOnly;
 
   const final = marks[model.finalIndex];
-  const named = final && !/^The wedding day/.test(panel.label) ? final.title : null;
+  // What the couple call the day, or the last date's own name where it is not the wedding.
+  const named = panel.own ?? (final && !/^The wedding day/.test(panel.label) ? final.title : null);
   const directions = panel.mapsHref && (panel.showDirSolid || panel.showDirOutline)
     ? <a className={`${panel.showDirSolid ? m4.btnSolid : m4.btnOutline}`} href={panel.mapsHref} target="_blank" rel="noopener noreferrer"><PinIcon />{panel.showDirSolid ? "Get directions" : "Directions"}</a> : null;
   const showCal = panel.showCal && model.calendar;

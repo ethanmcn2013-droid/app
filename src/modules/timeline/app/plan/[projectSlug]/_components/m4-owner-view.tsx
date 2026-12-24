@@ -138,7 +138,11 @@ export function M4OwnerView({ dto: serverDto, dates, options, viewSwitch, startI
     window.setTimeout(() => setFresh((prev) => prev.filter((other) => other !== key)), FRESH_MS);
   }, []);
   // Sharing turned on or off here changes the page at once, before the server's copy arrives.
-  const cardPlan = useMemo(() => (dates.shared === shared ? dates : { ...dates, shared }), [dates, shared]);
+  // Only a wedding's page shows more than one photo of a date, so only there may a date hold more.
+  const cardPlan = useMemo(() => {
+    const photos = variant === "wedding" || !dates.photos ? dates.photos : { ...dates.photos, perDate: 1 };
+    return dates.shared === shared && photos === dates.photos ? dates : { ...dates, shared, photos };
+  }, [dates, shared, variant]);
   const card = useDateCard({
     plan: cardPlan,
     base: serverDto,

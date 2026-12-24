@@ -133,6 +133,8 @@ export type M4Model = Readonly<{
   hero: Readonly<{ big: string; unit1: string; unit2: string; isWord: boolean; sr: string; heroDate: string }>;
   panel: Readonly<{
     label: string;
+    /** The owner's own name for the day, where they gave it one. */
+    own: string | null;
     date: string;
     time: string | null;
     place: string | null;
@@ -683,6 +685,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
     },
     panel: {
       label: panelLabel,
+      own: day.panelLabel ?? null,
       date: panelDate,
       time: !after && countTo !== "next" ? timePhrase : null,
       place: (!after || openAfter) && dayPlace ? dayPlace : null,

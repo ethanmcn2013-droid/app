@@ -53,6 +53,32 @@ class Pace {
 }
 
 type Moving = { x: Spring; w: Spring };
+type Span = Readonly<{ key: string; x: number; w: number }>;
+
+/**
+ * Where what is new on the line comes from. A date that just got its first
+ * photo was words a moment ago, so its tile starts in that place, and whatever
+ * its list has become shares the rest of it. A date nobody has seen before
+ * starts as nothing, right after the one before it.
+ */
+export function startsOf(was: Readonly<{ line: Line; tiles: readonly Span[] }>, now: Line): ReadonlyMap<string, Omit<Span, "key">> {
+  const home = new Map(was.line.blocks.flatMap((block, i) => block.marks.map((mark) => [mark.id, i] as const)));
+  const from = now.blocks.map((block) => home.get(block.marks.find((mark) => home.has(mark.id))?.id ?? "") ?? -1);
+  const starts = new Map<string, Omit<Span, "key">>();
+  let end = 0;
+  now.blocks.forEach(({ key }, i) => {
+    const old = was.tiles[from[i]];
+    const known = was.tiles.find((tile) => tile.key === key);
+    if (!old) { starts.set(key, { x: end, w: 0 }); return; }
+    const share = from.flatMap((at, j) => (at === from[i] ? [j] : []));
+    if (share.length > 1) {
+      const w = old.w / share.length;
+      starts.set(key, { x: old.x + share.indexOf(i) * w, w: Math.max(0, w - GAP) });
+    } else if (!known) starts.set(key, { x: old.x, w: old.w });
+    end = (starts.get(key) ?? old).x + (starts.get(key) ?? old).w + GAP;
+  });
+  return starts;
+}
 
 export class LineEngine {
   private now: Settled | null = null;
@@ -60,6 +86,8 @@ export class LineEngine {
   private readonly reels = new Map<string, Reel>();
   private readonly hands = new Map<string, Hand>();
   private readonly pace = new Pace();
+  /** What has just come onto the line. */
+  private readonly fresh = new Set<string>();
   private busy = false;
   private wait: (() => void) | null = null;
   private away: (() => void) | null = null;
@@ -91,6 +119,13 @@ export class LineEngine {
     const was = this.now;
     this.now = next;
     const { line, sizes } = next;
+    const moves = Boolean(move && was && !calm());
+    const starts = moves ? startsOf({ line: was!.line, tiles: was!.tiles.map((tile) => { const s = this.springs.get(tile.key); return s ? { key: tile.key, x: s.x.x, w: s.w.x } : tile; }) }, line) : null;
+    if (moves && Math.abs(was!.sizes.H - sizes.H) > 1) {
+      // The first photo makes the row higher. What is under it goes along.
+      this.box.firstElementChild?.animate([{ height: `${was!.sizes.H}px` }, { height: `${sizes.H}px` }], { duration: 520, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
+    }
+    this.fresh.clear();
     const keys = new Set(next.tiles.map((tile) => tile.key));
     for (const key of [...this.springs.keys()]) if (!keys.has(key)) this.springs.delete(key);
     next.tiles.forEach(({ key, x, w }, i) => {
@@ -105,13 +140,18 @@ export class LineEngine {
         }
         reel.width = sizes.W;
         reel.narrow = line.laid ? sizes.s : null;
-        reel.bind(this.el("tile", key));
+        const tile = this.el("tile", key);
+        reel.bind(tile);
+        // A photo that was just added is the one that lies there, wherever its date rests.
+        const at = tile ? [...tile.querySelectorAll("[data-layer]")].findIndex((el) => el.hasAttribute("data-on")) : -1;
+        if (at >= 0 && !reel.touched && !reel.moving && at !== reel.goal) reel.jump(at);
         reel.clear();
       }
       let s = this.springs.get(key);
-      const known = Boolean(s);
+      const start = starts?.get(key);
       if (!s) { s = { x: new Spring(x, 13, 0.05), w: new Spring(w, 13, 0.05) }; this.springs.set(key, s); }
-      if (move && was && known && !calm()) { s.x.to = x; s.w.to = w; }
+      if (start) { s.x.set(start.x); s.w.set(start.w); this.fresh.add(key); }
+      if (moves) { s.x.to = x; s.w.to = w; }
       else { s.x.set(x); s.w.set(w); }
     });
     const moving = [...this.springs.values()].some(({ x, w }) => !x.done || !w.done);
@@ -149,9 +189,15 @@ export class LineEngine {
           const cut = Math.max(0, sizes.W - s.w.x) / 2;
           tile.style.transform = `translate3d(${s.x.x - cut}px,0,0)`;
           tile.style.clipPath = `inset(0 ${cut}px round 8px)`;
-        } else tile.style.transform = `translate3d(${s.x.x}px,0,0)`;
+        } else {
+          tile.style.transform = `translate3d(${s.x.x}px,0,0)`;
+          tile.style.clipPath = this.fresh.has(key) && s.w.to - s.w.x > 0.5 ? `inset(0 ${s.w.to - s.w.x}px 0 0 round 8px)` : "";
+        }
       }
-      if (name) name.style.transform = `translate3d(${s.x.x}px,0,0)`;
+      if (name) {
+        name.style.transform = `translate3d(${s.x.x}px,0,0)`;
+        name.style.opacity = this.fresh.has(key) ? String(clamp((s.w.x / Math.max(1, s.w.to)) * 2.5 - 1.5)) : "";
+      }
     });
     for (const dot of this.box.querySelectorAll<HTMLElement>("[data-dot]")) {
       const spot = places.dots[dot.dataset.dot!];
@@ -165,7 +211,7 @@ export class LineEngine {
 
   /** At rest the page's own styles say the same. */
   private bare(): void {
-    for (const el of this.box.querySelectorAll<HTMLElement>("[data-tile], [data-name], [data-dot], [data-line]")) el.style.transform = el.style.clipPath = "";
+    for (const el of this.box.querySelectorAll<HTMLElement>("[data-tile], [data-name], [data-dot], [data-line]")) el.style.transform = el.style.clipPath = el.style.opacity = "";
   }
 
   // ── The hand ────────────────────────────────────────────────────────────

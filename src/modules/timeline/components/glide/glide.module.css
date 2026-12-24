@@ -16,7 +16,10 @@
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ── Names and count ──────────────────────────────────────────────────── */
-.hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; padding: 40px 0 36px; }
+.hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; padding: 22px 0 36px; }
+.whose { min-width: 0; }
+/* The couple can write this line themselves, so it is always here. */
+.eyebrow { margin: 0 0 6px 4px; font-size: 16px; line-height: 20px; overflow-wrap: anywhere; color: var(--m4-ink-2); }
 .title { min-width: 0; margin: 0; font-size: 96px; line-height: 92px; font-weight: 600; letter-spacing: -0.05em; overflow-wrap: anywhere; color: var(--m4-ink); }
 .name2 { font-size: 80px; line-height: 80px; }
 .name3 { font-size: 60px; line-height: 62px; }
@@ -27,6 +30,8 @@
 .bigWord { font-size: 96px; line-height: 88px; }
 .unit { display: block; font-size: 20px; line-height: 26px; color: var(--m4-ink-2); }
 .unit > span { display: block; max-width: 11em; }
+.turned { animation: turned 0.36s ease-out; }
+@keyframes turned { from { opacity: 0; } }
 
 /* ── The line ─────────────────────────────────────────────────────────── */
 .line { position: relative; min-width: 0; }
@@ -177,7 +182,8 @@
   .big { font-size: 96px; line-height: 73px; }
   .bigWord { font-size: 72px; line-height: 66px; }
   .unit { font-size: 17px; line-height: 22px; }
-  .hero { padding: 28px 0 24px; }
+  .hero { padding: 18px 0 24px; }
+  .eyebrow { margin: 0 0 4px 2px; font-size: 15px; }
   .rowIn { grid-template-columns: 62px minmax(0, 1fr); gap: 12px; padding: 4px 12px 4px 14px; }
   .rowDay { font-size: 18px; line-height: 21px; }
   .rowDay small { font-size: 13px; line-height: 15px; }
@@ -193,7 +199,8 @@
   .big { font-size: 96px; line-height: 73px; }
   .bigWord { font-size: 72px; line-height: 66px; }
   .unit { font-size: 17px; line-height: 22px; }
-  .hero { padding: 24px 0 20px; }
+  .hero { padding: 14px 0 20px; }
+  .eyebrow { margin: 0 0 4px 2px; font-size: 15px; }
 }
 
 @container m4 (min-width: 961px) and (max-width: 1500px) {
@@ -215,7 +222,8 @@
 @container m4 (max-width: 960px) {
   .wide, .wideOnly { display: none; }
   .down { display: block; }
-  .hero { flex-direction: column; align-items: flex-start; gap: 6px; padding: 28px 0 20px; }
+  .hero { flex-direction: column; align-items: flex-start; gap: 6px; padding: 24px 0 20px; }
+  .eyebrow { margin: 0 0 4px; }
   .title { font-size: 46px; line-height: 48px; letter-spacing: -0.045em; }
   .name2, .name3 { font-size: 38px; line-height: 42px; }
   .name4 { font-size: 30px; line-height: 34px; }
@@ -240,7 +248,7 @@
 .leadActions > a { justify-content: center; }
 .leadActions { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
 .cover { margin: 16px 0 0; }
-.words { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; width: 100%; padding: 8px 0 12px; }
+.words { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; width: 100%; padding: 8px 0 12px; }
 .wTitle { font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -0.02em; overflow-wrap: anywhere; color: var(--m4-ink); }
 .wTitle .next, .wTitle .forYou { margin: 0 0 0 9px; font-size: 14px; letter-spacing: 0; white-space: nowrap; }
 .wFar { padding-top: 4px; font-size: 14px; line-height: 20px; white-space: nowrap; color: var(--m4-ink-2); }
@@ -311,7 +319,7 @@
   .heroDay a, .facts p a { display: inline-block; margin: -11px 0; padding: 11px 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .drawn, .pop, .land > * { animation: none; }
+  .drawn, .pop, .land > *, .turned { animation: none; }
   .bars, .bars i, .opens { transition: none; }
 }
 @media (forced-colors: active) {

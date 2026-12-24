@@ -107,7 +107,7 @@ export function Prints({ marks, label, onOpen, onRest }: { marks: readonly M4Mar
   );
 }
 
-function PictureIcon() {
+export function PictureIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <rect x="3.5" y="4.5" width="17" height="15" rx="3" /><circle cx="9" cy="10" r="1.6" /><path d="M4 17.2l4.6-3.9 3 2.4 4-4.2 4.6 4.6" />
