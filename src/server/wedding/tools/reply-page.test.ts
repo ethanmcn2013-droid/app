@@ -72,8 +72,8 @@ test("an answer is checked to the letter", () => {
     { answers: { "wg-1": "yes" }, group: "Family" }, { answers: { "wg-1": "yes" }, email: { "wg-1": "a@example.test" } }, { constructor: { "wg-1": "yes" } }, { toString: { "wg-1": "yes" } }, { invited: "day" },
   ]) assert.ok(!ok(say), JSON.stringify(say)?.slice(0, 80));
   const say = { answers: { "wg-1": "yes" } };
-  for (const seen of [{}, { "a:wg-1": [""] }, { w: ["", "Hello"] }]) assert.ok(ok(say, seen));
-  for (const seen of [null, [], { "a:wg-1": "" }, { "a:wg-1": [1] }, { "z:wg-1": [""] }, { a: [""] }, { w: Array(61).fill("") }, { w: ["x".repeat(501)] }, Object.fromEntries(Array.from({ length: 202 }, (_, i) => [`a:${i}`, [""]]))]) assert.ok(!ok(say, seen), JSON.stringify(seen)?.slice(0, 80));
+  for (const seen of [{}, { "a:wg-1": [""] }, { w: ["", "Hello"] }, { w: ["x".repeat(1000)] }]) assert.ok(ok(say, seen));
+  for (const seen of [null, [], { "a:wg-1": "" }, { "a:wg-1": [1] }, { "z:wg-1": [""] }, { a: [""] }, { w: Array(61).fill("") }, { w: ["x".repeat(1001)] }, Object.fromEntries(Array.from({ length: 202 }, (_, i) => [`a:${i}`, [""]]))]) assert.ok(!ok(say, seen), JSON.stringify(seen)?.slice(0, 80));
   assert.equal(readSay({ say, seen: {}, token: "x" }, people), null);
   assert.equal(readSay({ say }, people), null);
 });

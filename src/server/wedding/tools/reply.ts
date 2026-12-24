@@ -42,6 +42,8 @@ const DIETS: readonly GuestDiet[] = ["vegetarian", "vegan", "pescatarian", "hala
 const isDiet = (value: unknown): value is GuestDiet => (DIETS as readonly unknown[]).includes(value);
 
 const NAME = 120, ALLERGY = 300, NEEDS = 120, NOTE = 500, PEOPLE = 40;
+/** What a page can have had on its screen: the rows may hold more than a guest can write. */
+const SHOWN = 1000;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value) && Object.getPrototypeOf(value) === Object.prototype;
 const isText = (value: unknown, most: number): value is string => typeof value === "string" && [...value].length <= most;
@@ -76,7 +78,7 @@ export function readSay(input: unknown, people: readonly Pick<GuestPerson, "id">
   if (!said) return null;
   const topics = Object.entries(seen);
   if (topics.length > PEOPLE * 5 + 1) return null;
-  if (!topics.every(([topic, values]) => /^(?:w|[adlxn]:.{1,80})$/.test(topic) && Array.isArray(values) && values.length <= 60 && values.every((v) => isText(v, NOTE)))) return null;
+  if (!topics.every(([topic, values]) => /^(?:w|[adlxn]:.{1,80})$/.test(topic) && Array.isArray(values) && values.length <= 60 && values.every((v) => isText(v, SHOWN)))) return null;
   return { say: say as GuestSay, seen: seen as GuestSeen };
 }
 
