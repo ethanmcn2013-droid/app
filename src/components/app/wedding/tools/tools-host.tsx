@@ -20,7 +20,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { byPath } from "@wedding-tools/host/address.mjs";
 import { openTools, type ToolName, type Tools, type ToolsVenue, type WeddingTool } from "@wedding-tools/host/open.mjs";
-import { inMemory, keptUnder } from "@wedding-tools/host/store.mjs";
+import { inMemory } from "@wedding-tools/host/store.mjs";
 import { makeCore } from "@wedding-tools/made/core";
 import { frameCss, makeWhole } from "@wedding-tools/made/frame";
 import "@wedding-tools/made/document.css";
@@ -29,6 +29,7 @@ import { useShell } from "@/components/shell/app-shell";
 import type { ToolsDoor } from "@/lib/wedding/tools/door";
 import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { readThemeChoice, subscribeThemeChoice } from "@/lib/theme-mode";
+import { keptFor } from "./kept-here";
 import { showPage, tellToolKeys } from "./shown-page";
 import { glideLight } from "./sidebar-light";
 import { addressOf, LABELS, sameWedding, thingIn, toolIn, waysFrom, wordIn } from "./tools-address";
@@ -76,8 +77,8 @@ export function ToolsHost({ children }: { children: ReactNode }) {
   const { collapsed, setMobileOpen } = useShell();
   const { toast } = useToast();
   const router = useWaitingRouter();
-  const go = useRef(router.push);
-  useLayoutEffect(() => { go.current = router.push; }, [router]);
+  const routes = useRef(router);
+  useLayoutEffect(() => { routes.current = router; }, [router]);
   const [page, setPage] = useState<Page | null>(null);
   const [broken, setBroken] = useState(false);
   const fits = useToolsFit();
@@ -119,7 +120,7 @@ export function ToolsHost({ children }: { children: ReactNode }) {
         parts: [first.tool],
         fetch: (name) => TOOLS[name]().then((made) => made.tool, (cause) => { throw new Absent(name, cause); }),
         address: byPath({ read: () => wordIn(window.location), url: addressOf, titled: (title) => { document.title = `${title} · Signal Studio`; } }),
-        store: first.keep === null ? sample : keptUnder(first.keep),
+        store: first.keep === null ? sample : keptFor(first.keep),
         door: first.door,
         side: () => side.current,
         theme: readThemeChoice(),
@@ -165,7 +166,7 @@ export function ToolsHost({ children }: { children: ReactNode }) {
       const name = sameWedding(to, window.location) ? toolIn(to) : null;
       if (!name && !inside) return;
       event.preventDefault(); // next/link leaves it alone then
-      if (!name) { go.current(to.pathname + to.search + to.hash); return; }
+      if (!name) { routes.current.push(to.pathname + to.search + to.hash); return; }
       const keyboard = event.detail === 0;
       if (!keyboard) tools.focus();
       const wanted = thingIn(to);
@@ -185,7 +186,10 @@ export function ToolsHost({ children }: { children: ReactNode }) {
       theme();
       room.disconnect();
       running.current = null;
-      tools.shut();
+      // Saving a change draws no page again. So the one that comes now, or
+      // comes back, is asked for anew once the last change is saved: Home has
+      // the same numbers then.
+      tools.shut().then((saved) => { if (saved) routes.current.refresh(); }, (error: unknown) => console.error("wedding tools:", error));
       showPage(null);
       tellToolKeys("off");
     };

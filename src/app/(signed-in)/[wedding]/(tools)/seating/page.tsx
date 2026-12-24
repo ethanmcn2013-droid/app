@@ -34,7 +34,7 @@ export default async function WeddingSeatingSuitePage(props: WeddingPageProps) {
   await requireAppAccessTasks();
   const open = await openWedding({ page: "/seating", ...props });
   if (!open) return <ProjectUnavailable />;
-  const wedding = await loadWeddingProject(open.workspaceId);
+  const [wedding, tools] = await Promise.all([loadWeddingProject(open.workspaceId), toolsFor(open)]);
   if (!wedding.isWedding) {
     return <>
       <ActiveProjectRouteSync project={open.project} />
@@ -42,7 +42,6 @@ export default async function WeddingSeatingSuitePage(props: WeddingPageProps) {
     </>;
   }
   const before = <SeatingBefore open={open} date={wedding.date} />;
-  const tools = await toolsFor();
   return <>
     <ActiveProjectRouteSync project={open.project} />
     {tools ? <SeatingTool {...tools}>{(await needsOldScreens()) ? before : null}</SeatingTool> : before}

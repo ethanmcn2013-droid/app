@@ -56,7 +56,8 @@ export type Tools = Readonly<{
   sidebar: () => void;
   look: (theme: ToolsTheme) => void;
   tell: (type: string) => void;
-  shut: () => void;
+  /** Whether the server has kept anything they did, once nothing is on its way there any more. */
+  shut: () => Promise<boolean>;
 }>;
 
 export function openTools(options: OpenTools): Tools;

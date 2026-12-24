@@ -1,5 +1,6 @@
 // One page without the app: the tools in their shadow root, beside a bar as wide as the app's sidebar and under a bar as high as the app's. For the checks, and to try a change without a server.
 //   ?side=60     the sidebar folded     ?late=500   the two other tools come that much later, as from the network     ?theme=light
+// window.__door, set by a check before the page's own scripts run: the way to a server (src/lib/wedding/tools/door.ts), and the wedding it opens with. Without it the sample opens.
 // The demo's own checks run in it as they are: document.querySelector and its like also find what stands in the shadow root, and window.__t, WHOLE and CORE are there.
 const inline = (s) => s.replace(/^import [^\n]*\n/gm, "").replace(/^export /gm, ""), safe = (s) => s.replace(/<\/(script|style)/gi, "<\\/$1"), js = JSON.stringify;
 
@@ -34,7 +35,7 @@ const made = { frameCss: ${safe(js(o.frameCss))}, makeWhole: ${safe(o.frame)}, m
 const Q = new URLSearchParams(location.search), $1 = (q) => document.querySelector(q), late = Q.has("late") ? +Q.get("late") : null, bar = $1(".sb"), host = $1("#tools"), rows = [...document.querySelectorAll(".nv")]; if (Q.get("side") === "60") $1(".shell").dataset.folded = "";
 const lit = (name) => { for (const b of rows) { if (b.textContent.toLowerCase() === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); } $1("#crumb").textContent = PARTS[name].title; };
 const WORD = { "#money": "money", "#seat": "seating", "#room": "seating", "#print": "seating" }[location.hash.toLowerCase()] || (!location.hash && localStorage.getItem("signal-wedding-part")) || "guests";
-const tools = openTools({ host, made, parts: late === null ? Object.values(PARTS) : [PARTS[WORD]], fetch: (name) => new Promise((ok) => setTimeout(() => ok(PARTS[name]), late || 0)), address: byHash(), store: localStorage, side: () => (innerWidth < 900 ? 0 : "folded" in $1(".shell").dataset ? 60 : 248), theme: Q.get("theme") || "dark", changed: lit, failed: (e) => { console.error(e); location.reload(); } });
+const tools = openTools({ host, made, parts: late === null ? Object.values(PARTS) : [PARTS[WORD]], fetch: (name) => new Promise((ok) => setTimeout(() => ok(PARTS[name]), late || 0)), address: byHash(), store: localStorage, door: window.__door ?? null, side: () => (innerWidth < 900 ? 0 : "folded" in $1(".shell").dataset ? 60 : 248), theme: Q.get("theme") || "dark", changed: lit, failed: (e) => { console.error(e); location.reload(); } });
 lit(tools.up || WORD); bar.addEventListener("click", (e) => { const b = e.target.closest(".nv"); if (!b) return; if (b.hasAttribute("aria-current")) { if (!e.detail) tools.enter(); } else tools.open(b.textContent); });
 
 /* ---------- for the checks ---------- */
