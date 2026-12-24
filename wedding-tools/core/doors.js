@@ -5,7 +5,7 @@ const TITLE = { guests: "Guests", money: "Money", seating: "Seating" };
 /* a sentence without the marks that only Guests can read */
 const bare = (t) => t.replace(/\u2066[^=\u2069]*=/g, "").replace(/[\u2066-\u2069]/g, "");
 /* A step as the other two say it. Money's sentences are full of amounts, and no amount is ever seen outside of Money. So there it is made from what Money calls it when it is taken back, and without the sum: "the €500 for Photography" is "You paid for Photography." */
-const SUM = "[€£][\\d,.]*\\d", LESS = [[`^the ${SUM} for `, "paying for "], [` to ${SUM}$`, ""], [`the ${SUM}`, "the money"], [SUM, "money"]].map(([a, b]) => [new RegExp(a, "g"), b]), DID = { choosing: "chose", giving: "gave", keeping: "kept", making: "made", paying: "paid", putting: "put", saying: "said", taking: "took" };
+const SUM = "[€£][\\d,.]*\\d", LESS = [[`^changing (?!the |how |what |when |your )(.+) to ${SUM}$`, "changing the price of $1"], [`^the ${SUM} for `, "paying for "], [` to ${SUM}$`, ""], [`the ${SUM}`, "the money"], [SUM, "money"]].map(([a, b]) => [new RegExp(a, "g"), b]), DID = { choosing: "chose", giving: "gave", keeping: "kept", making: "made", paying: "paid", putting: "put", saying: "said", taking: "took" };
 const abroad = (h) => (h.part === "money" && h.was ? LESS.reduce((t, [a, b]) => t.replace(a, b), h.was).replace(/^(\w+)ing\b/, (w, verb) => `You ${DID[w] || verb + "ed"}`) + "." : bare(h.far || h.said || h.text));
 /* Guests cuts what it says to its own line, because the card beside it shows who: "They are invited for the evening only now." In another part no card is open, so there it is said with the names for as long as they fit.
    short: what Guests says, f: gives the same sentence again, with the core's own copy of what makes it. Nothing when it is no other one */
@@ -147,7 +147,7 @@ const cards = once((people) => { let of = "", m = null; return (day) => { const 
 const seats = (W) => {
   const R = W.room, may = mayCome(W.people), card = cards(W.people)(W.day), P = {}, HH = {}, groups = [], has = new Set(R.tables.flatMap((t) => t.seats.filter(Boolean))), low = (g) => (!g ? "" : W.day.couple.some((n) => g.startsWith(n)) ? g : g[0].toLowerCase() + g.slice(1));
   PAIR.forEach((id, i) => { const n = W.day.couple[i], us = W.people.us[i]; P[id] = { id, n, full: n, last: "", of: "", child: false, diet: us.diet, al: us.allergy, needs: null, nr: false, guest: false }; }); groups.push(PAIR);
-  const one = (h, p) => ({ id: p.id, n: card.get(p.id), full: p.first ? `${p.first} ${p.last}`.trim() : card.get(p.id), last: p.last, of: low(h.group), child: p.child, diet: p.diet, al: p.allergy, needs: p.needs, nr: !p.reply, guest: !p.first });
+  const one = (h, p) => ({ id: p.id, n: card.get(p.id), full: p.first ? `${p.first} ${p.last}`.trim() : card.get(p.id), last: p.last, of: low(h.group), child: p.child, diet: p.diet, al: p.allergy, needs: p.needs, nr: !p.reply, un: !p.reply && !h.sent, guest: !p.first });
   for (const [id, { h, p }] of may) P[id] = one(h, p);
   /* who was invited for dinner and can't come. They have no chair and are counted nowhere, but Find can say so, and not that nobody has that name. The same fields as in P */
   const gone = {}; for (const h of W.people.households) if (h.invited === "day") for (const p of h.people) if (p.reply === "no") gone[p.id] = one(h, p);
