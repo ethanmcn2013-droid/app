@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { before, test } from "node:test";
 import type { Wedding } from "@/lib/wedding/tools/wedding";
 import { coupleOf } from "@/lib/wedding/couple";
-import { alike, asTyped, diff, apply, mended, settle, wrong } from "./rules";
-import { NO_ROWS, toRows, toWedding, type CostRow, type GuestRow, type HouseholdRow, type PaymentRow, type RowContext, type SettingsRow, type SourceRow, type TableRow, type WeddingRows } from "./rows";
+import { olderRows } from "./older.testkit";
+import { alike, asTyped, changed, diff, apply, mended, settle, wrong } from "./rules";
+import { NO_ROWS, toRows, toWedding, type CostRow, type GuestRow, type HouseholdRow, type PaymentRow, type RowContext, type SeatRow, type SettingsRow, type SourceRow, type TableRow, type WeddingRows } from "./rows";
 
 /**
  * A wedding goes into its rows and comes out as it was: the demo's seven, and
@@ -137,6 +138,31 @@ test("who was asked, and what they said, on the old guest list", () => {
   assert.ok(next.households.some((h) => h.id === "wh-2") && next.guests.some((g) => g.id === "wg-9"));
 });
 
+test("a child's meal, picked by a family or by the couple, says that somebody is a child", () => {
+  const picked = { rsvp: "attending", meal: "child" } as const;
+  const c = context();
+  const { W, rows } = opened({
+    households: [house("wh-1", { invitation: "sent", replyVia: "link", repliedAt: NOON - 9e5 }), house("wh-2")],
+    guests: [
+      guest("wg-1", "wh-1", { firstName: "Gráinne", rsvp: "attending", meal: "no_preference" }), guest("wg-2", "wh-1", { firstName: "Rían", sortOrder: 1, ...picked }), guest("wg-3", "wh-1", { firstName: "Saoirse", sortOrder: 2, ...picked }),
+      guest("wg-4", "wh-1", { firstName: null, lastName: null, plusOneOf: "wg-1", sortOrder: 3, ...picked }), guest("wg-5", "wh-2", { firstName: "Tom", ...picked }), guest("wg-6", "wh-2", { firstName: "Nell", plusOneOf: "wg-5", sortOrder: 1 }),
+    ],
+  }, c);
+  const says = (X: Wedding) => Object.fromEntries(X.people.households.flatMap((h) => h.people).map((p) => [p.id.slice(3), [p.child, p.ate, p.plusOf]]));
+  assert.deepEqual(says(W), { 1: [false, true, null], 2: [true, true, null], 3: [true, true, null], 4: [true, true, "wg-1"], 5: [false, true, null], 6: [false, false, "wg-5"] }, "but not somebody who brings a guest");
+  const saved = (X: Wedding, was: WeddingRows) => { const next = stored(toRows(X, was, c, wrote)); assert.ok(alike(toWedding(next, { ...c }), X), differs(X, toWedding(next, { ...c }))); return next; };
+  const row = (r: WeddingRows, id: string) => r.guests.find((g) => g.id === id)!;
+
+  const noted = saved(changed(W, "editPerson", "wg-3", { needs: "High chair" })!, rows);
+  assert.deepEqual([row(noted, "wg-3").isChild, row(noted, "wg-3").meal, row(noted, "wg-2").meal], [true, "child", "child"], "something else about them takes no answer away");
+  const grown = saved(changed(W, "editPerson", "wg-3", { child: false })!, noted);
+  assert.deepEqual(says(toWedding(grown, { ...c }))[3], [false, true, null], "a grown-up after all, and that stays");
+  const again = { ...grown, guests: grown.guests.map((g) => (g.id === "wg-3" ? { ...g, meal: "child" } : g)) };
+  assert.deepEqual(says(toWedding(again, { ...c }))[3], [true, true, null], "picked later, when the tools have written them already");
+  const alone = saved(changed(W, "removePerson", "wg-6")!, rows);
+  assert.deepEqual(says(toWedding(alone, { ...c }))[5], [false, true, null], "and whoever brought somebody is no child when that guest goes");
+});
+
 test("payments and prices that never agreed on the old money page", () => {
   const { W, next } = opened({
     settings: settings({ budgetCents: 2000000 }),
@@ -220,6 +246,19 @@ test("an old page writes on rows the tools have written: what it says counts, an
     const broken: WeddingRows = { ...rows, guests: rows.guests.map((r) => ({ ...r, more: "[1" })), settings: { ...rows.settings!, more: "7" }, costs: rows.costs.map((r) => ({ ...r, more: "{\"off\":3,\"whole\":[]}" })) };
     assert.equal(open(broken).people.households.length, W.people.households.length);
   });
+});
+
+/** What the columns of each row say, without when it was written and what only the tools read. A child's meal says that somebody is a child, and now their row does too. */
+const columns = (rows: readonly object[]) => Object.fromEntries(rows.map((r) => [("id" in r ? r.id : (r as SeatRow).personId) as string, { ...r, more: null, updatedAt: 0, ...("isChild" in r && { isChild: null }) }]));
+
+test("weddings from the screens before, by chance: they open whole, and a small change takes nothing else with it", () => {
+  for (let seed = 1; seed <= 300; seed++) {
+    const c = context();
+    const { W, rows } = opened(olderRows(seed, WS, NOON), c);
+    const p = W.people.households[seed % W.people.households.length]!.people[0]!;
+    const next = toRows(changed(W, "editPerson", p.id, { needs: "High chair" })!, rows, c, wrote);
+    for (const k of ["households", "guests", "quotes", "seats", "rules"] as const) assert.deepEqual(columns(next[k]), columns(rows[k]), `wedding ${seed}: ${k}`);
+  }
 });
 
 test("a day ahead is today, and one much further ahead was a clock that was wrong", () => {

@@ -260,7 +260,7 @@ const COLUMN_DIETS: readonly string[] = ["vegetarian", "vegan", "pescatarian"];
 const HALAL = /^halal\b[\s,;:.]*/i;
 const guestSum = (r: GuestRow): string => sumOf(r.firstName, r.lastName, r.rsvp, r.meal, r.dietary, r.isChild, r.plusOneOf);
 
-/** Food as the columns say it: `child` is what the old page wrote for every child, so without `more` it isn't something anybody said. */
+/** Food as the columns say it. `old`: the page from before put `child` there by itself, so it isn't something anybody said. */
 function foodIn(r: Pick<GuestRow, "meal" | "dietary">, old: boolean): Pick<Person, "diet" | "allergy" | "ate"> {
   const text = clean(r.dietary, 400);
   const halal = !COLUMN_DIETS.includes(r.meal) && text !== null && HALAL.test(text);
@@ -269,7 +269,8 @@ function foodIn(r: Pick<GuestRow, "meal" | "dietary">, old: boolean): Pick<Perso
   return { diet, allergy, ate: diet !== null || allergy !== null || r.meal === "no_preference" || (r.meal === "child" && !old) };
 }
 
-function personOf(r: GuestRow, h: HouseholdRow, c: RowContext): Person {
+/** `brings`: somebody is here as their guest. */
+function personOf(r: GuestRow, h: HouseholdRow, brings: boolean, c: RowContext): Person {
   const more = moreOf(r);
   const kept = whole<Person>(more, guestSum(r));
   if (kept) return kept;
@@ -290,24 +291,28 @@ function personOf(r: GuestRow, h: HouseholdRow, c: RowContext): Person {
   }
   const food = isMap(more?.food) && more.food.at === sumOf(r.meal, r.dietary)
     ? { diet: DIETS.includes(more.food.diet as string) ? (more.food.diet as Diet) : null, allergy: words(more.food.allergy), ate: more.food.ate === true }
-    : foodIn(r, more === null);
+    : foodIn(r, more === null && r.isChild);
+  // For the screens from before, and for a family on its own page, a child's meal is the only way to say that somebody is a child.
+  // It can't mean that of somebody who brings a guest or is one of two: that is a grown-up who would like one.
+  const child = r.isChild || (r.meal === "child" && !brings && !more?.pair);
   let first = G.clean(r.firstName, 60);
   let last = G.clean(r.lastName, 60);
   if (!first && last) [first, last] = [last, ""];
   return {
-    id: r.id, first, last, child: r.isChild, plusOf: r.plusOneOf, pair: words(more?.pair), reply, ...said, ...food,
+    id: r.id, first, last, child, plusOf: r.plusOneOf, pair: words(more?.pair), reply, ...said, ...food,
     needs: words(more?.needs), short: words(more?.short),
   };
 }
 
-/** `old`: what the row says now. A name with a space too many in it stays as it was typed for as long as nobody types it again. */
-function guestRow(p: Person, h: HouseholdRow, old: GuestRow | undefined, sortOrder: number, c: RowContext, w: Written): GuestRow {
-  const was = old ? personOf(old, h, c) : null;
+/** `old`: what the row says now. A name with a space too many in it stays as it was typed for as long as nobody types it again, and so does what they eat. */
+function guestRow(p: Person, h: HouseholdRow, old: GuestRow | undefined, brings: boolean, sortOrder: number, c: RowContext, w: Written): GuestRow {
+  const was = old ? personOf(old, h, brings, c) : null;
   if (old && was && old.householdId === h.id && old.sortOrder === sortOrder && alike(was, p)) return old;
   const keep = <K extends "firstName" | "lastName">(column: K, mine: string, before: string | undefined): string | null => (old && before === mine ? old[column] : mine || null);
   const meal = p.diet && COLUMN_DIETS.includes(p.diet) ? p.diet : p.diet === "halal" ? "no_preference" : p.ate ? (p.child ? "child" : "no_preference") : "not_provided";
   const dietary = p.diet === "halal" ? ["Halal", p.allergy].filter(Boolean).join(", ") : p.allergy;
-  const sameFood = old && was && was.diet === p.diet && was.allergy === p.allergy && was.ate === p.ate && moreOf(old) !== null;
+  // A child's meal says more than what they eat, so it only stays with somebody it still says the right thing of.
+  const sameFood = old && was && was.diet === p.diet && was.allergy === p.allergy && was.ate === p.ate && (old.meal !== "child" || (p.ate && was.child === p.child && was.pair === p.pair));
   const columns = {
     firstName: keep("firstName", p.first, was?.first), lastName: keep("lastName", p.last, was?.last),
     rsvp: p.reply === "yes" ? "attending" : p.reply === "no" ? "not_attending" : "awaiting",
@@ -321,7 +326,7 @@ function guestRow(p: Person, h: HouseholdRow, old: GuestRow | undefined, sortOrd
   const row: GuestRow = {
     ...columns, id: p.id, workspaceId: c.workspaceId, householdId: h.id, sortOrder, createdAt: old?.createdAt ?? w.at, updatedAt: w.at, more: written(more),
   };
-  return sure(row, p, (r) => personOf(r, h, c), guestSum(row));
+  return sure(row, p, (r) => personOf(r, h, brings, c), guestSum(row));
 }
 
 /* ---------- a household ---------- */
@@ -642,9 +647,10 @@ function build(rows: WeddingRows, c: RowContext): Raw {
   /* the people */
   const inHouse = new Map<string, GuestRow[]>();
   for (const g of [...rows.guests].sort(bySort)) inHouse.set(g.householdId, [...(inHouse.get(g.householdId) ?? []), g]);
+  const hosts = new Set(rows.guests.map((g) => g.plusOneOf));
   const households: Household[] = [];
   for (const r of [...rows.households].sort(byNr)) {
-    const people = (inHouse.get(r.id) ?? []).map((g) => personOf(g, r, c));
+    const people = (inHouse.get(r.id) ?? []).map((g) => personOf(g, r, hosts.has(g.id), c));
     if (people.length) households.push({ ...houseOf(r, people, c, places), people });
   }
   const here = new Set(households.flatMap((h) => h.people.map((p) => p.id)));
@@ -807,7 +813,8 @@ export function toRows(W: Wedding, was: WeddingRows, c: RowContext, w: Written):
   const guests = l.flatMap((h, i) => {
     const its = h.people.map((p) => { const r = guestWas(p.id); return r && r.householdId === h.id ? r : undefined; });
     const order = sorted(its);
-    return h.people.map((p, k) => guestRow(p, households[i]!, guestWas(p.id), order[k]!, c, w));
+    const hosts = new Set(h.people.map((p) => p.plusOf));
+    return h.people.map((p, k) => guestRow(p, households[i]!, guestWas(p.id), hosts.has(p.id), order[k]!, c, w));
   });
   const here = new Set(guests.map((g) => g.id));
   const inHouse = new Set(households.map((h) => h.id));

@@ -42,13 +42,13 @@ export function olderRows(seed: number, workspaceId: string, now: number): Weddi
     });
     const its: GuestRow[] = [];
     for (let k = 0; k < int(1, 4); k++) {
-      const host = k && yes(0.3) ? its.find((g) => !g.plusOneOf && !g.isChild && g.meal !== "child" && !its.some((x) => x.plusOneOf === g.id)) : undefined;
+      const host = k && yes(0.3) ? its.find((g) => !g.plusOneOf && !g.isChild && !its.some((x) => x.plusOneOf === g.id)) : undefined;
       const named = !host || yes();
       const isChild = !host && k > 0 && yes(0.15);
       const answered = byLink || (told && yes(0.8));
       its.push({
         id: `wg-${i}-${k}`, workspaceId, householdId: id, firstName: named ? one(FIRST) : null, lastName: named ? one(LAST) : null, rsvp: answered ? one(["attending", "attending", "not_attending"]) : "awaiting",
-        meal: isChild ? "child" : one(["not_provided", "not_provided", "no_preference", "vegetarian", "vegan", "pescatarian", ...(host ? [] : ["child"])]), dietary: one(FOOD), isChild, plusOneOf: host?.id ?? null, sortOrder: k,
+        meal: isChild ? "child" : one(["not_provided", "not_provided", "no_preference", "vegetarian", "vegan", "pescatarian", "child"]), dietary: one(FOOD), isChild, plusOneOf: host?.id ?? null, sortOrder: k,
         createdAt, updatedAt: repliedAt ?? since(createdAt), more: null,
       });
     }
