@@ -12,8 +12,8 @@ export const TOOLS = {
 };
 /** The wedding under all three, with Guests' and Money's rules in it. `lends`: the parts of them that the two tools take from there, instead of bringing them once more. Nothing in those may ask for the page (build/build.test.mjs). */
 export const CORE = {
-  guests: { js: ["model", "names", "changes", "weddings"], lends: ["model", "names", "changes", "weddings"], gives: "VERSION, WEDDINGS, CHANGE, faults, facts, houseBy, personBy, cameIn, called, typed, list, shortName, nameOf, find, fold, brief, isWedding" },
-  money: { js: ["model", "plain", "weddings"], lends: ["model", "weddings"], gives: "WEDDINGS, CHANGE, faults, facts, priceOf, fmt, duePays, renew" },
-  js: ["wedding", "weddings", "store", "live", "followed", "doors", "line"],
+  guests: { js: ["model", "names", "changes", "weddings"], lends: ["model", "names", "changes", "weddings"], gives: "VERSION, WEDDINGS, CHANGE, faults, facts, houseBy, personBy, cameIn, called, typed, list, shortName, nameOf, find, fold, brief, isWedding, partnerOf, householdName, clean, isDate" },
+  money: { js: ["model", "plain", "weddings"], lends: ["model", "weddings"], gives: "WEDDINGS, CHANGE, faults, facts, priceOf, costOf, paidOut, openPays, payAmount, keptOf, backOf, ownName, fmt, duePays, renew" },
+  js: ["wedding", "weddings", "steps", "mend", "store", "net", "live", "followed", "doors", "line"],
   gives: "guests, money, seating, last, newFor, since, line, heard, waiting, beyond, sits, elsewhere: seek, door: way, on, live, get W() { return Core.W; }, get name() { return Core.name; }, get saved() { return Core.saved; }, heads: () => heads(Core.W), weddings: MENU, core: Core",
 };

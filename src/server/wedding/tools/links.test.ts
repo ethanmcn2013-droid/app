@@ -15,7 +15,6 @@ import type { ToolsDatabase } from "./stored";
  * Run with: node --import tsx --import ./src/test/register-server-only.mjs --test src/server/wedding/tools/links.test.ts
  */
 
-Object.assign(globalThis, { NO_NET: true });
 let save: typeof import("./save");
 let links: typeof import("./links");
 let kit: typeof import("./stored.testkit");

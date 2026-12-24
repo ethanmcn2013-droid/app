@@ -190,7 +190,7 @@ const faults = (S) => {
   must(S.v === VERSION, `the plan is version ${S.v}`); must(S.couple.length === 2, "the couple are not two people");
   for (const k of ["today", "day"]) must(isDate(S[k]), `${k} is not a day`);
   for (const k of ["replyBy", "finalBy"]) must(S[k] === null || isDate(S[k]), `${k} is not a day`);
-  for (const k of ["place", "where", "at", "eveningAt"]) must(wordsOr(S[k], 80), `${k} is neither words nor null`);
+  for (const k of ["place", "where", "at", "eveningAt"]) must(!S[k] || wordsOr(S[k], 80), `${k} is neither words nor null`);
   must(S.looked === null || past(S.looked), `they last looked on ${S.looked}`); must(typeof S.asking === "boolean", "nobody knows whether the list is ready");
   must(S.seats === null || Number.isInteger(S.seats) && S.seats > 0, "seats is not a number of seats");
   const own = (id, k) => { must(OURS[k].test(id), `${id} is not an id we gave out`); must(!seen.has(id), `two things have the id ${id}`); seen.add(id); };
@@ -729,7 +729,7 @@ const CHANGE = {
     const is = {}, say = { replyBy: "You changed when replies are due.", finalBy: "You changed when the venue needs the number.", seats: "You changed how many it seats.", place: "You changed where it is.", where: "You changed where it is.", at: "You changed when it starts.", eveningAt: "You changed when the evening starts." };
     for (const k of ["replyBy", "finalBy"]) if (k in patch) { is[k] = patch[k] || null; if (is[k] && !isDate(is[k])) return null; }
     if ("seats" in patch) { const n = String(patch.seats ?? "").trim(); is.seats = n === "" ? null : +n; if (is.seats !== null && !(Number.isInteger(is.seats) && is.seats > 0 && is.seats <= 2000)) return null; }
-    for (const k of ["place", "where", "at", "eveningAt"]) if (k in patch) is[k] = text(patch[k], 80);
+    for (const k of ["place", "where", "at", "eveningAt"]) if (k in patch) is[k] = text(patch[k], 80) || "";
     const changed = Object.keys(is).filter((k) => is[k] !== S[k]); if (!changed.length) return null; Object.assign(S, is);
     return new Set(changed.map((k) => say[k])).size === 1 ? say[changed[0]] : "You changed the details of the day.";
   },

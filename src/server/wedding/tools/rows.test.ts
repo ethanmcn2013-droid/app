@@ -14,7 +14,6 @@ import { NO_ROWS, toRows, toWedding, type CostRow, type GuestRow, type Household
  * Run with: node --import tsx --import ./src/test/register-server-only.mjs --test src/server/wedding/tools/rows.test.ts
  */
 
-Object.assign(globalThis, { NO_NET: true });
 let kit: typeof import("./walk.testkit");
 before(async () => { kit = await import("./walk.testkit"); });
 

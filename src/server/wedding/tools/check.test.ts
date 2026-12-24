@@ -11,7 +11,6 @@ import type { Wedding } from "@/lib/wedding/tools/wedding";
  * Run with: node --import tsx --import ./src/test/register-server-only.mjs --test src/server/wedding/tools/check.test.ts
  */
 
-Object.assign(globalThis, { NO_NET: true });
 let check: typeof import("./check");
 let rules: typeof import("./rules");
 let save: typeof import("./save");
@@ -21,18 +20,18 @@ before(async () => { [check, rules, save, walk, ids] = await Promise.all([import
 
 const quiet = <T>(f: () => T): T => { const { warn } = console; console.warn = () => {}; try { return f(); } finally { console.warn = warn; } };
 const asApp = (W: Wedding): Wedding => ({ ...W, day: { ...W.day, called: null, host: null, place: W.day.place ?? "", where: W.day.where ?? "", at: W.day.at ?? "", eveningAt: W.day.eveningAt ?? "" }, people: { ...W.people, ids: { h: 0, p: 0 } } });
-/** What a page would send for it, the way it comes in. */
-const taken = (W: Wedding, steps: readonly Step[]): "taken" | "refused" => quiet(() => {
+/** What a page would send, the way it comes in, and what is kept of it. Null: it is refused. */
+const kept = (W: Wedding, steps: readonly Step[]): Wedding | null => quiet(() => {
   const sent = check.stepsOf(structuredClone(steps));
-  if (!sent) return "refused";
+  if (!sent) return null;
   try {
-    save.changedWedding(W, sent.steps, false);
-    return "taken";
+    return save.changedWedding(W, sent.steps, false);
   } catch (error) {
     if ((error as { code?: string }).code !== "invalid") throw error;
-    return "refused";
+    return null;
   }
 });
+const taken = (W: Wedding, steps: readonly Step[]): "taken" | "refused" => (kept(W, steps) ? "taken" : "refused");
 
 /** One wedding with everything in it that there is: something was put aside, called off, told and seated. */
 function full(): Wedding {
@@ -104,7 +103,7 @@ test("every field once with a wrong kind of thing, too long, out of range, or wi
     if (typeof value === "number") { put(path, String(value), "a number as text"); if (!OPEN.has(key) || path.includes("pays") || path.includes("quotes")) put(path, null, "no number"); if (!PLACES.has(key)) put(path, value + 0.5, "half of one"); }
     if (typeof value === "boolean") for (const wrong of [1, "true", null]) put(path, wrong, "neither yes nor no");
     if (typeof value === "string" && /^\d{4}-\d\d-\d\d$/.test(value)) for (const wrong of ["2027-02-30", "tomorrow", "2027-2-3", "", `${value} `]) put(path, wrong, "no day");
-    if (typeof value === "string" && /^(w[a-z]|gi)-[0-9a-f-]{36}/.test(value) && key !== "id" && key !== "who") for (const wrong of [`${value.slice(0, 3)}${FOREIGN}`, "couple:7", "../x", "a b"]) put(path, wrong, "somebody else's");
+    if (typeof value === "string" && /^(w[a-z]|gi)-[0-9a-f-]{36}/.test(value) && key !== "id" && key !== "who") for (const wrong of [`${value.slice(0, 3)}${FOREIGN}`, "couple:7", "../x", "a b"]) if (JSON.stringify(kept(W, [[path, wrong]]))?.includes(wrong)) let1.push(`${path.join(".")}: somebody else's`);
     if (typeof value === "string" && ["state", "reply", "how", "invited", "sentFor", "shape", "kind", "wall", "to"].includes(key)) put(path, "other", "a word nobody knows");
   }
   for (const { path, value } of things) {
@@ -114,6 +113,28 @@ test("every field once with a wrong kind of thing, too long, out of range, or wi
     for (const k of Object.keys(value as object)) if (["id", "people", "came", "seats", "pays", "parts", "amount", "first", "cap", "reply"].includes(k) && !path.includes("dance")) put([...path, k], undefined, "is gone");
   }
   assert.deepEqual(let1, [], `${let1.length} got through`);
+});
+
+test("an id that only remembers something never stands in the way", () => {
+  const W = full();
+  const c = W.money.costs.find((x) => x.pays.some((p) => p.paid))!;
+  const p = c.pays.find((x) => x.paid)!;
+  const h = W.people.households[0]!;
+  // A table and a payment that came and went between two saves: Seating still offers the one, and a payment still says it was taken off the other.
+  const gone: Step[] = [
+    [["room", "offer", h.id], `wt-${FOREIGN}`], [["room", "did", "+", 0, 1], `wh-${FOREIGN}`], [["room", "mine", `wh-${FOREIGN}`], true], [["money", "costs", c.id, "pays", p.id, "off"], `wp-${FOREIGN}`],
+    [["money", "costs", c.id, "pays", p.id, "gave"], { to: `wp-${FOREIGN}`, n: 5 }], [["people", "households", h.id, "newIn"], [`wg-${FOREIGN}`]], [["people", "off", 0, "theirs"], [`wh-${FOREIGN}`]],
+  ];
+  const typed: Step = [["people", "households", h.id, "ours"], "Ask them about the train"];
+  const N = kept(W, [...gone, typed]);
+  assert.equal(N?.people.households[0]!.ours, "Ask them about the train");
+  assert.equal(JSON.stringify(N).includes(FOREIGN), false);
+  assert.deepEqual(rules.diff(W, { ...N!, rev: W.rev }).filter(([path]) => !/ (newIn|theirs|offer)\b/.test(path.join(" "))), [typed], "and nothing else is different");
+  for (const step of gone) assert.equal(JSON.stringify(kept(W, [step]) ?? "refused").includes(FOREIGN), false, String(step[0]));
+  // One that matters is refused as before: who sits there, whose guest somebody is, and who paid.
+  for (const step of [[["money", "costs", c.id, "pays", p.id, "parts", 0, "from"], `ws-${FOREIGN}`], [["people", "households", h.id, "people", h.people[0]!.id, "plusOf"], `wg-${FOREIGN}`], [["people", "apart", "+", 0, 1], [h.people[0]!.id, `wg-${FOREIGN}`]]] as Step[]) assert.equal(taken(W, [step]), "refused", String(step[0]));
+  const t = W.room.tables.find((x) => x.seats.includes(null))!;
+  assert.equal(taken(W, [[["room", "tables", t.id, "seats", t.seats.indexOf(null)], `wg-${FOREIGN}`]]), "refused");
 });
 
 test("a chair, a table and a price that would keep the rules busy for good are refused before they are asked", () => {
