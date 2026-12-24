@@ -120,7 +120,9 @@ test("a save whose answer was lost comes again, and counts once", async () => {
   const sent = steps(W, change(W, "replyAll", h.id, "no"));
   const first = await save.saveWith(db, "mara", kit.ONE, sent, rev, now);
   assert.deepEqual(first, { ok: true, rev: rev + 1 });
-  assert.deepEqual(await save.saveWith(db, "mara", kit.ONE, sent, rev, now), first, "nothing else has happened since, so there is nothing to say");
+  const again = await save.saveWith(db, "mara", kit.ONE, sent, rev, now);
+  assert.ok(again.ok);
+  assert.deepEqual([again.rev, again.W], [rev + 1, undefined], "nothing else has happened since, so there is nothing to say");
   const W1 = await kit.weddingIn(db, kit.ONE, "mara", now);
   const back = await save.saveWith(db, "finn", kit.ONE, steps(W1, change(W1, "replyAll", h.id, "yes")), rev + 1, now);
   assert.ok(back.ok);
