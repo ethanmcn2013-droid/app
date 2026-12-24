@@ -1,5 +1,9 @@
 # Signal Tasks · the dispatch
 
+## 2026-12-24 · A button guests can read
+
+A guest who asks for email updates from a shared timeline gets a link to confirm it. The button on that page had black words on black, so it looked blank. So did the ones to stop the emails and to undo that. All three can be read again.
+
 ## 2026-12-24 · Room for three photos a date
 
 The Timeline can now keep up to three photos for a date, in the order the couple choose. Until the database is ready for it, a date holds one photo, exactly as before. The Timeline demo is no longer on the site; it stays in the repo.
