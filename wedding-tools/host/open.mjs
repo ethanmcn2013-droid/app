@@ -20,14 +20,14 @@ import { windowWidth, withSide } from "./widths.mjs";
 
 /* first in order: the elements that stand in for html, body and head begin as a page of their own does, whatever the app has set around them. --fade and --solid are asked for by two tools that don't have them, so nobody else's may turn up there */
 const FIRST = "wt-head{display:none}wt-page{display:block;position:absolute;inset:calc(-1 * var(--wt-edge,0px))}wt-html{all:initial;display:block;--fade:initial;--solid:initial}wt-body{display:block}";
-/* last in order: the window they stand in is the app's, so theirs has no edge, no bars and no room around it */
+/* last in order: the window they stand in is the app's, so theirs has no edge, no bars and no room around it. --menu is what lies beside the page: what is fixed to the window begins there */
 const LAST = "wt-body:focus-visible{outline:none}.app{display:block;padding:0}.panel{height:100%;border-radius:0;box-shadow:none}";
 
 export const openTools = ({ host, made, parts, fetch, address, store, door = null, side, theme = "dark", changed, keys, ways = {}, venue = null, failed }) => {
   const page = host.ownerDocument, real = page.defaultView, el = (name, more = {}) => Object.assign(page.createElement(name), more), sheet = (css) => el("style", { textContent: css });
-  const root = host.shadowRoot || host.attachShadow({ mode: "open" }), head = el("wt-head"), html = el("wt-html"), body = el("wt-body", { tabIndex: -1 }), first = sheet(""); let beside = side(), shut = false; const paper = onPaper(page, root);
-  html.setAttribute("data-my-root", ""); html.dataset.theme = theme; html.append(body); head.append(first); const ground = el("wt-page"); ground.append(html); root.replaceChildren(head, ground, sheet(LAST));
-  const dress = () => { first.textContent = FIRST + windowWidth(beside) + withSide(made.frameCss, beside); }; dress();
+  const root = host.shadowRoot || host.attachShadow({ mode: "open" }), head = el("wt-head"), html = el("wt-html"), body = el("wt-body", { tabIndex: -1 }), first = sheet(""), last = sheet(""); let beside = side(), shut = false; const paper = onPaper(page, root);
+  html.setAttribute("data-my-root", ""); html.dataset.theme = theme; html.append(body); head.append(first); const ground = el("wt-page"); ground.append(html); root.replaceChildren(head, ground, last);
+  const dress = () => { first.textContent = FIRST + windowWidth(beside) + withSide(made.frameCss, beside); last.textContent = `${LAST}[data-my-root]{--menu:${beside}px}`; }; dress();
   /* the app gives the keyboard back to whoever had it, when its search or a dialog closes. It only knows the box, so the box hands it on. Before anybody else listens: the window takes away what happens to the ground */
   let had = null; const hold = (e) => { had = e.target === body ? null : e.target; }; root.addEventListener("focusin", hold, true); host.focus = (o) => (had?.isConnected ? had : body).focus({ preventScroll: true, ...o });
   const { W, D, tell, shut: deaf } = makeWindow({ host, root, html, body, head, address, store, side: () => beside, after: paper, real });
@@ -38,7 +38,7 @@ export const openTools = ({ host, made, parts, fetch, address, store, door = nul
   const KEYS = ["keydown", "keyup", "keypress"]; for (const type of KEYS) host.addEventListener(type, hush);
 
   const CORE = made.makeCore(W, D, store, door), WHOLE = made.makeWhole(W, D, address.location, { fetch: (name) => fetch(name).then(add), failed });
-  CORE.core.ways = Object.assign(CORE.core.ways || {}, ways); CORE.core.venue?.set?.(venue?.venue ?? null, venue?.door ?? null);
+  CORE.core.ways = Object.assign(CORE.core.ways || {}, ways); const hears = (v) => CORE.core.venue?.set?.(v?.venue ?? null, v?.door ?? null); hears(venue);
   const add = (t) => { if (WHOLE.tools[t.name] || shut) return; WHOLE.add(t.name, { css: withSide(t.css, beside), title: t.title }, t.make(W, CORE, store, W.getSelection)); raw[t.name] = t.css; }, raw = {};
   const seen = new MutationObserver((l) => { const has = (name) => l.some((r) => r.attributeName === name); if (has("data-tool")) changed?.(WHOLE.up); if (has("data-my-keys")) keys?.("myKeys" in html.dataset); }); seen.observe(html, { attributes: true, attributeFilter: ["data-tool", "data-my-keys"] });
   parts.forEach(add); CORE.on({ away: WHOLE.away }); WHOLE.start();
@@ -54,6 +54,8 @@ export const openTools = ({ host, made, parts, fetch, address, store, door = nul
     focus: () => body.focus({ preventScroll: true }),
     /** One family, cost or table, open in its tool. Nothing happens when it isn't there any more. */
     show: (thing) => { const { W: w } = CORE, there = { guests: () => w.people.households.some((h) => h.id === thing.id), money: () => w.money.costs.some((c) => c.id === thing.id), seating: () => w.room.tables.some((t) => t.id === thing.id) }[thing.part]?.(); if (there) WHOLE.to(thing); },
+    /** What the couple's venue has told them is something else now. */
+    venue: hears,
     /** The app has changed the address: the tools go where it says. */
     moved: () => address.moved?.(tell),
     /** The sidebar was folded or opened: the same rules for another width, and everybody hears that there is more or less room. */

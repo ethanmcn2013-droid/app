@@ -16,7 +16,7 @@
  * of the three pages has said so (ToolsPage).
  */
 
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { byPath } from "@wedding-tools/host/address.mjs";
 import { openTools, type ToolName, type Tools, type ToolsVenue, type WeddingTool } from "@wedding-tools/host/open.mjs";
@@ -33,7 +33,8 @@ import { showPage, tellToolKeys } from "./shown-page";
 import { glideLight } from "./sidebar-light";
 import { addressOf, LABELS, sameWedding, thingIn, toolIn, waysFrom, wordIn } from "./tools-address";
 import { ToolsBroken } from "./tools-broken";
-import { OLD_SCREENS_COOKIE, SHOW_LIKELY, showsTools } from "./which";
+import { Before, useToolsFit } from "./tools-wait";
+import { OLD_SCREENS_COOKIE, sidebarWidth } from "./which";
 import styles from "./tools.module.css";
 
 /** Each is a chunk of its own. The one in the address comes with its page, the others when the page is quiet. */
@@ -65,14 +66,6 @@ class Absent extends Error {
   }
 }
 
-const DRAWER_BELOW = 900;
-const sidebarWidth = (collapsed: boolean) => (window.innerWidth < DRAWER_BELOW ? 0 : collapsed ? 60 : 248);
-function subscribeLook(changed: () => void) {
-  window.addEventListener("resize", changed);
-  const theme = subscribeThemeChoice(changed);
-  return () => { window.removeEventListener("resize", changed); theme(); };
-}
-
 type Host = Readonly<{ give: (page: Page) => () => void; /** Null until the browser has said. */ fits: boolean | null }>;
 const HostContext = createContext<Host | null>(null);
 
@@ -87,7 +80,7 @@ export function ToolsHost({ children }: { children: ReactNode }) {
   useLayoutEffect(() => { go.current = router.push; }, [router]);
   const [page, setPage] = useState<Page | null>(null);
   const [broken, setBroken] = useState(false);
-  const fits = useSyncExternalStore(subscribeLook, () => showsTools({ width: window.innerWidth, side: sidebarWidth(collapsed), theme: readThemeChoice() }), () => null);
+  const fits = useToolsFit();
 
   // The page that goes and the one that comes meet in one commit, so between
   // two of the three there is always one.
@@ -198,6 +191,10 @@ export function ToolsHost({ children }: { children: ReactNode }) {
     };
   }, [up, keep, toast, setMobileOpen]);
 
+  // The page was asked for again and the venue has said something new.
+  const venue = page?.venue;
+  useEffect(() => { running.current?.venue(venue); }, [venue]);
+
   // The app has gone from one to another by itself, as its search does. And
   // Settings opens over the page: the wedding's date, name or currency can be
   // another one when it closes, so the tools look again, as after a while away.
@@ -218,23 +215,6 @@ export function ToolsHost({ children }: { children: ReactNode }) {
       {broken ? <ToolsBroken /> : null}
     </HostContext.Provider>
   );
-}
-
-/** What stands there before the tools do: their ground, or the screen from before where that is the one to come. */
-function Before({ fits, children }: { fits: boolean | null; children?: ReactNode }) {
-  const guess = fits === null ? "guess" : "";
-  return (
-    <>
-      {guess ? <style>{SHOW_LIKELY}</style> : null}
-      {fits === false ? null : <div className={styles.ground} data-tools-ground={guess} />}
-      {fits || !children ? null : <div className={styles.old} data-old-screens={guess}>{children}</div>}
-    </>
-  );
-}
-
-/** While one of the three pages is on its way. Its children are the waiting state of the screen from before. */
-export function ToolsWait({ children }: { children: ReactNode }) {
-  return <Before fits={useContext(HostContext)!.fits}>{children}</Before>;
 }
 
 /**

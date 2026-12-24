@@ -15,7 +15,7 @@ import { currencyOf } from "@/lib/money";
 import { coupleOf } from "@/lib/wedding/couple";
 import { isWeddingWorkspace } from "@/lib/wedding/is-wedding";
 import { projectOwnDay } from "@/lib/wedding/wedding-day";
-import type { RowContext, WeddingRows } from "./rows";
+import type { HouseholdRow, RowContext, WeddingRows } from "./rows";
 
 /**
  * The rows of one wedding, read and written in one go.
@@ -166,14 +166,25 @@ function putSeats(tx: Writer, ws: string, was: WeddingRows["seats"], is: Wedding
   ];
 }
 
-/** Whether two sets of rows say anything different. */
-export const sameRows = (was: WeddingRows, is: WeddingRows): boolean =>
-  (Object.keys(was) as (keyof WeddingRows)[]).every((k) => k === "settings" ? was.settings === is.settings : was[k].length === is[k].length && (is[k] as readonly object[]).every((row) => (was[k] as readonly object[]).includes(row)));
+/** The database is busy, or it can't be reached: the same again in a while can go well. Anything else would go wrong in the same way. */
+export function isAway(error: unknown): boolean {
+  const { code, cause } = (error ?? {}) as { code?: unknown; cause?: unknown };
+  return typeof code === "string" ? !/CONSTRAINT|TOOBIG|RANGE|MISMATCH/.test(code) : cause ? isAway(cause) : false;
+}
 
 const sameList = (was: readonly object[], is: readonly object[]): boolean => {
   const had = new Set(was);
   return was.length === is.length && is.every((row) => had.has(row));
 };
+
+/** Whether two sets of rows say the same: `toRows` gives back the very same object for a row that does. */
+export const sameRows = (was: WeddingRows, is: WeddingRows): boolean =>
+  was.settings === is.settings && (Object.keys(was) as (keyof WeddingRows)[]).every((k) => k === "settings" || sameList(was[k], is[k]));
+
+/** Households whose reply links are new, and nothing else about them. Nobody has to hear of it. */
+export async function writeHouseholdsWith(tx: Writer, was: readonly HouseholdRow[], is: readonly HouseholdRow[]): Promise<void> {
+  await Promise.all(put(tx, weddingHouseholds, was, is));
+}
 
 /**
  * Writes what differs, all in one trip, and gives the wedding its next

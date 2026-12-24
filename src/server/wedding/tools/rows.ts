@@ -543,6 +543,7 @@ const tableOf = (r: TableRow, w: number, h: number, seats: (string | null)[]): T
   return {
     id: shortId(r.workspaceId, r.id), name: r.name, cap: seats.length, shape: r.shape === "long" ? "long" : "round", sides: r.oneSide ? 1 : 2, rot: number(more?.rot) ?? 0,
     x: at ? number(at[1]) ?? 0 : near(r.x * w), y: at ? number(at[2]) ?? 0 : near(r.y * h), seats,
+    ...(number(more?.no) !== null && { no: more!.no as number }), ...(words(more?.of) && { of: more!.of as string }), ...(number(more?.gap) !== null && { gap: more!.gap as number }),
   };
 };
 function tableRow(t: Table, i: number, of: number, w: number, h: number, old: TableRow | undefined, c: RowContext, by: Written): TableRow {
@@ -555,7 +556,7 @@ function tableRow(t: Table, i: number, of: number, w: number, h: number, old: Ta
     createdAt: old?.createdAt ?? by.at, updatedAt: by.at, more: null,
   };
   const exact = near(x * w) === t.x && near(y * h) === t.y;
-  row.more = written({ rot: t.rot || undefined, xy: exact ? undefined : [sumOf(x, y), t.x, t.y] });
+  row.more = written({ rot: t.rot || undefined, xy: exact ? undefined : [sumOf(x, y), t.x, t.y], no: t.no, of: t.of, gap: t.gap });
   const same = old && moreOf(old) && alike({ ...old, updatedAt: 0, more: moreOf(old) }, { ...row, updatedAt: 0, more: moreOf(row) });
   return same ? old : row;
 }

@@ -1,5 +1,12 @@
+import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { createClient, type Client } from "@libsql/client";
 import { and, eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/libsql";
 import { freshFileDb } from "../../db/memory-test-db";
+import * as schema from "../../db/schema";
 import { users, weddingSettings, workspaceMembers, workspaces } from "../../db/schema";
 import type { Wedding } from "@/lib/wedding/tools/wedding";
 import { NO_ROWS, toRows, toWedding } from "./rows";
@@ -10,7 +17,25 @@ export const ONE = "p-0000000000000000000041";
 export const TWO = "p-0000000000000000000042";
 export const NOW = Date.parse("2027-01-15T12:00:00Z") / 1000;
 
-export async function seeded(): Promise<Readonly<{ db: ToolsDatabase; client: Awaited<ReturnType<typeof freshFileDb>>["client"]; cleanup: () => void }>> {
+let first: Promise<string> | null = null;
+/** Making the tables takes seconds. So it is done once in a file of tests, and each test gets a copy. */
+export async function seeded(): Promise<Readonly<{ db: ToolsDatabase; client: Client; cleanup: () => void }>> {
+  const from = await (first ??= made());
+  const folder = mkdtempSync(join(tmpdir(), "wedding-tools-"));
+  const file = join(folder, "test.db");
+  copyFileSync(from, file);
+  const client = createClient({ url: pathToFileURL(file).href });
+  await client.execute("PRAGMA foreign_keys = OFF");
+  return { db: drizzle(client, { schema }), client, cleanup: () => { client.close(); gone(folder); } };
+}
+function gone(folder: string): void {
+  try {
+    rmSync(folder, { recursive: true, force: true });
+  } catch {
+    // Windows may hold on to the file for a moment longer.
+  }
+}
+async function made(): Promise<string> {
   const { db, client, cleanup } = await freshFileDb();
   const person = (id: string, name: string) => ({ id, clerkId: id, handle: id, name, email: `${id}@example.test`, initials: name[0]!, color: "fixture" });
   await db.insert(users).values([person("mara", "Mara Byrne"), person("finn", "Finn Doyle"), person("aoife", "Aoife Kelly")]);
@@ -22,7 +47,14 @@ export async function seeded(): Promise<Readonly<{ db: ToolsDatabase; client: Aw
     { workspaceId: ONE, userId: "mara", role: "owner", joinedAt: new Date(1_000_000) }, { workspaceId: ONE, userId: "finn", role: "member", joinedAt: new Date(2_000_000) },
     { workspaceId: TWO, userId: "aoife", role: "owner", joinedAt: new Date(1_000_000) },
   ]);
-  return { db, client, cleanup };
+  await client.execute("PRAGMA wal_checkpoint(TRUNCATE)");
+  const [{ file }] = (await client.execute("select file from pragma_database_list where name = 'main'")).rows as unknown as [{ file: string }];
+  const folder = mkdtempSync(join(tmpdir(), "wedding-tools-"));
+  const copy = join(folder, "first.db");
+  copyFileSync(file.startsWith("file:") ? fileURLToPath(file) : file, copy);
+  cleanup();
+  process.once("exit", () => gone(folder));
+  return copy;
 }
 
 /** The real database lets one write after the other. A file on this disk refuses the second, so here they wait for each other. */
@@ -50,5 +82,9 @@ export const weddingIn = async (db: ToolsDatabase, ws: string, reader: string | 
 export async function putWedding(db: ToolsDatabase, ws: string, W: Wedding, now?: number): Promise<void> {
   const stored = await storedOf(db, ws, "mara", now);
   await db.transaction(async (tx) => { await writeStoredWith(tx, { ...stored, rows: { ...NO_ROWS, settings: stored.rows.settings } }, toRows(W, NO_ROWS, stored.context, { at: now ?? NOW, by: "mara" }), "mara"); });
+}
+/** Makes the project the one this wedding is about: its name, its day. */
+export async function asProject(db: ToolsDatabase, ws: string, W: Wedding): Promise<void> {
+  await db.update(workspaces).set({ name: W.day.couple.join(" & "), primaryDate: W.day.day }).where(eq(workspaces.id, ws));
 }
 export const revisionOf = async (db: ToolsDatabase, ws: string): Promise<number> => (await db.select().from(weddingSettings).where(and(eq(weddingSettings.workspaceId, ws))))[0]?.revision ?? 0;

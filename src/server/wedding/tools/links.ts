@@ -79,8 +79,20 @@ export function linksWanted(rows: readonly LinkRow[]): boolean {
   return rows.some((row) => wants(row, ring));
 }
 
+/** Every address that works and can be shown. Nothing is made here, so nothing has to be written. */
+export function keptLinks(rows: readonly LinkRow[]): Record<string, string> {
+  const ring = rows.length ? keys() : null;
+  const links: Record<string, string> = {};
+  if (ring) for (const row of rows) {
+    const kept = secretOf(row, ring);
+    if (kept) links[row.id] = addressOf(kept);
+  }
+  return links;
+}
+
 /**
  * A link for every household that has none, unless the couple turned it off.
+ * Whoever calls this writes the rows, or the new links open nothing.
  * `links` has every address that can be shown: all of them with a key, and
  * without one those that were made just now. The rest of the rows are the same objects.
  */
@@ -98,6 +110,15 @@ export function withLinks<Row extends LinkRow>(rows: readonly Row[], now: number
     return { ...row, ...columns };
   });
   return { rows: out, links, fresh };
+}
+
+/** A link for each that never had one, as when a household is new. The ones that are there are not looked at. `links` has only the new. */
+export function firstLinks<Row extends LinkRow>(rows: readonly Row[], now: number): Readonly<{ rows: readonly Row[]; links: Record<string, string> }> {
+  const without = rows.filter((row) => row.replyTokenHash === null && row.replyLinkOffAt === null);
+  if (!without.length) return { rows, links: {} };
+  const { rows: linked, links } = withLinks(without, now);
+  const by = new Map(linked.map((row) => [row.id, row]));
+  return { rows: rows.map((row) => by.get(row.id) ?? row), links };
 }
 
 const nowSeconds = (): number => Math.floor(Date.now() / 1000);

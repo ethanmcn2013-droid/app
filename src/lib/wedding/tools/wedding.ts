@@ -44,10 +44,14 @@ export type Household = {
   email: string | null; phone: string | null; address: string | null; people: Person[]; newIn?: string[];
 };
 export type Eats = { diet: Diet | null; allergy: string | null };
-export type Told = { on: string; adults: number; children: number; evening: number; final: boolean; ids: string[]; food: Record<string, string>; us: [string, string]; no?: number };
+export type Told = { on: string; adults: number; children: number; evening: number; final: boolean; ids: string[]; food: Record<string, string>; us: [string, string]; no?: number;
+  /** By how many it is another number than the count: they know of two more who aren't on the list. */
+  plus?: number };
 export type OffTheList = {
   on: string; at: number; all: boolean; h: Household; spots: number[]; who: string; apart: [string, string][];
-  told: { key: string; ids: string[]; food: Record<string, string> } | null; [more: string]: unknown;
+  told: { key: string; ids: string[]; food: Record<string, string> } | null;
+  /** Whom they had brought, of those who stayed. */
+  theirs?: string[];
 };
 export type PeoplePart = {
   asking: boolean; looked: string | null; told: Told | null; apart: [string, string][]; off: OffTheList[]; us: [Eats, Eats];
@@ -75,11 +79,23 @@ export type MoneyPart = {
   usual?: boolean; aside?: number; gone?: { at: number; c: Cost }[]; typed?: Record<string, Cost>;
 };
 
-export type Table = { id: string; name: string; cap: number; shape: "round" | "long"; sides: 1 | 2; rot: number; x: number; y: number; seats: (string | null)[] };
+export type Table = {
+  id: string; name: string; cap: number; shape: "round" | "long"; sides: 1 | 2; rot: number; x: number; y: number; seats: (string | null)[];
+  /** In the venue's own room: the number the venue has for it, which of the venue's tables it is, and how far apart its chairs are. */
+  no?: number; of?: string; gap?: number;
+};
+export type Fixture = { x: number; y: number; w: number; wall: "n" | "e" | "s" | "w" };
+/** The room of the venue the couple have chosen, as it was drawn when they chose it. */
+export type House = {
+  id: string; version: number; name: string; venue: string; can: boolean; k: number; side: boolean;
+  doors: Fixture[]; windows: Fixture[]; pillars: Fixture[]; fires: Fixture[]; items: { kind: "dance" | "band" | "bar" | "cake"; x: number; y: number; w: number; h: number }[];
+};
 export type RoomPart = {
-  tables: Table[]; queue: string[]; offer: Record<string, string>; mine: Record<string, string>; did: string[];
-  dance: { on: boolean; x?: number; y?: number; w?: number; h?: number }; layout: string; print: { nr: boolean }; every: boolean; w: number; h: number;
-  freed: { id: string; at: string; i: number }[]; venue?: Record<string, unknown>;
+  tables: Table[]; queue: string[]; offer: Record<string, string>; mine: Record<string, boolean>; did: string[];
+  dance: { on: boolean; x?: number; y?: number; w?: number; h?: number }; layout: string | null; print: { nr: boolean }; every: boolean; w: number; h: number;
+  freed: { id: string; at: string; i: number }[]; house?: House;
+  /** They want none of the venue's rooms. */
+  passed?: true;
 };
 
 export type Wedding = { rev: number; day: WeddingDayPart; people: PeoplePart; money: MoneyPart; room: RoomPart };

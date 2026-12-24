@@ -3,6 +3,7 @@
      diff(was, is)      the steps from one to the other
      apply(W, steps, lost)    a new wedding with them. What a step is about isn't there any more: it is left out, or done where lost(W, path) says it is now. apply(was, diff(was, is)) is `is`, always
      alike(a, b)        the same, whatever order their keys are in
+     digest(x)          a short sum of all of it, whatever order the keys are in. Two that are alike have the same one
    A step is [path, value], and [path] when what stands there is gone. A path goes from the wedding inwards: ["people", "households", "wh-1", "people", "wg-4", "reply"].
    Things with an id go by it, wherever they stand in their list. A new one comes in at the end, and [...list, ">"], [id, after] puts it behind another one (null: first).
    A list of the same length whose things have no id goes by place: chairs, the couple. [...list, "=", place, was], value: only when `was` still stands there, so nobody gets up for somebody who had left that chair already.
@@ -10,7 +11,7 @@
      [...list, "+", place, nth], value     it comes in there. nth: so many of the same are in it then, so nothing comes in twice        [...list, "-", left], value     it goes, until so many of the same are left
      [...list, "#"], length                for a list that says the same more than once, the chairs of a table: it is so long now, and what is new in it follows by place
    It knows no names of fields, and never writes into what it was given: what hasn't changed is the same object as before */
-const { diff, apply, alike } = (() => {
+const { diff, apply, alike, digest } = (() => {
   const box = (x) => x !== null && typeof x === "object", map = (x) => box(x) && !Array.isArray(x), keys = (o) => Object.keys(o).filter((k) => o[k] !== undefined);
   const alike = (a, b) => {
     if (a === b) return true; if (!box(a) || !box(b) || Array.isArray(a) !== Array.isArray(b)) return false;
@@ -63,5 +64,9 @@ const { diff, apply, alike } = (() => {
     };
     for (const step of steps) one(step[0], step, true); return root;
   };
-  return { diff: (was, is) => { const out = []; walk(was, is, [], out); return out; }, apply, alike };
+  const digest = (x) => {
+    let n = 0x811c9dc5; const add = (t) => { for (let i = 0; i < t.length; i++) n = Math.imul(n ^ t.charCodeAt(i), 0x01000193) >>> 0; };
+    const go = (x) => { if (Array.isArray(x)) { add("["); x.forEach(go); add("]"); } else if (box(x)) { add("{"); for (const k of keys(x).sort()) { add(k + ":"); go(x[k]); } add("}"); } else add(JSON.stringify(x ?? null) + ","); }; go(x); return n.toString(36);
+  };
+  return { diff: (was, is) => { const out = []; walk(was, is, [], out); return out; }, apply, alike, digest };
 })();
