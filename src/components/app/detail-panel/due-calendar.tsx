@@ -75,11 +75,14 @@ export function DueCalendar({
   onClear,
   today: todayProp,
   showQuickPicks = true,
+  clearLabel = "Clear due date",
 }: {
   /** The project's today (from the calendar frame). Defaults to the device clock. */
   today?: Date;
   /** Hosts that offer their own quick picks hide this row. */
   showQuickPicks?: boolean;
+  /** What clearing is called where the date is not a task's due date. */
+  clearLabel?: string;
   /** Currently-set due date, or null when unset. */
   value: Date | null;
   /** The workspace's anchor date as YYYY-MM-DD, the wedding day in a wedding
@@ -238,7 +241,7 @@ export function DueCalendar({
               <line x1="18" y1="6" x2="6" y2="18" />
               <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
-            Clear due date
+            {clearLabel}
           </button>
         </div>
       ) : null}

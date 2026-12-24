@@ -29,7 +29,7 @@ test("no date stays blank with the explicit fallback, and there is no second dat
 test("a date that is only on the Timeline is filled in, and says it still has to be saved", () => {
   const html = render(createElement(Overview, { data: { ...overview, sponsoredWeddingDate: { ...initial, weddingDate: "2028-12-12", needsSaving: true } } }));
   assert.match(html, /type="date"[^>]*value="2028-12-12"/);
-  assert.match(html, /This is the date on your Timeline\. Save it here once/);
+  assert.match(html, /Save it here once/);
   assert.doesNotMatch(html, /548 days from redemption/);
   assert.doesNotMatch(render(createElement(Form, { initial: { ...initial, weddingDate: "2028-12-12" } })), /on your Timeline/);
 });

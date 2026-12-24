@@ -155,8 +155,8 @@ test("a cleared target date stays cleared, and an unread one is not guessed", as
 
 test("once a wedding's date is cleared, giving the wedding day a day says the date again", async (t) => {
   const h = await harness(t, { wedding: true });
-  const { undateBigDayRow } = await import("./big-day");
-  await undateBigDayRow(WS, "plan");
+  const { moveBigDayRow } = await import("./big-day");
+  await moveBigDayRow(WS, "plan", null);
   h.state.target = null;
   assert.equal(await h.day(), null);
   assert.equal(await h.edit({ nodeId: ROW, dateOverrideMode: "undated", dateOverride: null }), "unchanged");

@@ -20,7 +20,7 @@ import { revalidatePath } from "next/cache";
 import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { db } from "@/server/db";
 import { readSponsoredWeddingDate, updateWeddingDate } from "@/server/db/sponsored-wedding-date";
-import { clearTimelineWeddingDay } from "@/server/projects/project-timeline-day";
+import { moveTimelineWeddingDay } from "@/server/projects/project-timeline-day";
 import { readWeddingIdsWith } from "@/server/wedding/guests";
 import { WEDDING_DATE_ERRORS, type SponsoredWeddingDate } from "@/lib/sponsored-wedding-date";
 import { isWeddingWorkspace } from "@/lib/wedding/is-wedding";
@@ -578,7 +578,7 @@ export async function setProjectTargetDateAction(
   if ((await readWeddingIdsWith(db, [ws])).length > 0) {
     const saved = await updateWeddingDate(db, { projectId: ws, actorUserId: me, weddingDate: isoDate });
     if (!saved.ok) throw new Error(WEDDING_DATE_ERRORS[saved.reason]);
-    if (!isoDate) await clearTimelineWeddingDay(ws);
+    await moveTimelineWeddingDay(ws, saved.data.weddingDate);
     revalidatePath(WEDDING_PAGES, "layout");
     return { ok: true };
   }

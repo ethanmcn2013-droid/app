@@ -66,7 +66,7 @@ export function WeddingDateForm({ initial, headingLevel = 2 }: { initial: Sponso
           </div>
           <p id={`${inputId}-unknown`} className="mt-2 max-w-[65ch] text-[12px] leading-relaxed text-[color:var(--v3-text-3)]">
             {saved.needsSaving && draft === saved.weddingDate
-              ? "This is the date on your Timeline. Save it here once to date the key steps in your plan and set how long your access lasts."
+              ? "You gave this date earlier. Save it here once to date the key steps in your plan and set how long your access lasts."
               : "Not set yet? Leave the date blank. Sponsored access starts with at least 548 days from redemption when no wedding date is known. You can add it here later."}
           </p>
         </form>

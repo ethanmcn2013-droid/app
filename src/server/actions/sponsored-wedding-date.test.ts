@@ -16,7 +16,7 @@ function actionFixture(options: { demo?: boolean; failWrite?: boolean; failCache
     "@/lib/access-mode": { isDemoMode: () => !!options.demo },
     "@/server/auth": { getCurrentUser: async () => { calls.push("identity"); return "actual-actor"; } },
     "@/server/db": { db: "isolated-db" },
-    "@/server/projects/project-timeline-day": { clearTimelineWeddingDay: async (id: string) => { calls.push(["timeline cleared", id]); } },
+    "@/server/projects/project-timeline-day": { moveTimelineWeddingDay: async (id: string, day: string | null) => { calls.push(["timeline", id, day]); } },
     "@/server/db/sponsored-wedding-date": { updateSponsoredWeddingDate: async (db: unknown, input: unknown) => { calls.push([db, input]); if (options.failWrite) throw Error("synthetic transaction failure"); return result; } },
   };
   const source = readFileSync(new URL("./sponsored-wedding-date.ts", import.meta.url), "utf8");
@@ -30,12 +30,12 @@ test("date action gets the actual actor and carries only the explicit Project to
   const f = actionFixture();
   const input = { projectId: "a", expectedRevision: 1, weddingDate: "2029-06-01", actorUserId: "forged" };
   assert.equal(await f.action(input), f.result);
-  assert.deepEqual(JSON.parse(JSON.stringify(f.calls)), ["identity", ["isolated-db", { ...input, actorUserId: "actual-actor" }], ["cache", WEDDING_PAGES, "layout"]]);
+  assert.deepEqual(JSON.parse(JSON.stringify(f.calls)), ["identity", ["isolated-db", { ...input, actorUserId: "actual-actor" }], ["timeline", "a", "2029-06-01"], ["cache", WEDDING_PAGES, "layout"]]);
 });
 test("a date cleared on the form is taken off the Timeline too, once it is stored", async () => {
   const f = actionFixture({ cleared: true });
   await f.action({ projectId: "a", expectedRevision: 1, weddingDate: null });
-  assert.deepEqual(JSON.parse(JSON.stringify(f.calls.slice(2))), [["timeline cleared", "a"], ["cache", WEDDING_PAGES, "layout"]]);
+  assert.deepEqual(JSON.parse(JSON.stringify(f.calls.slice(2))), [["timeline", "a", null], ["cache", WEDDING_PAGES, "layout"]]);
 });
 test("preview makes no identity, store or cache call and does not claim a saved date", async () => {
   const f = actionFixture({ demo: true });
@@ -63,8 +63,8 @@ function targetFixture(options: { wedding: boolean; refused?: boolean }) {
     "@/server/actions/project-authz": { authorizeProjectCandidate: async () => ({ ok: true, projectId: "a" }) },
     "@/server/db": { db: { select: () => ({ from: () => ({ where: async () => [{ role: "owner" }] }) }), run: async () => calls.push("target alone") } },
     "@/server/wedding/guests": { readWeddingIdsWith: async () => (options.wedding ? ["a"] : []) },
-    "@/server/projects/project-timeline-day": { clearTimelineWeddingDay: async (id: string) => { calls.push(["timeline cleared", id]); } },
-    "@/server/db/sponsored-wedding-date": { updateWeddingDate: async (_db: unknown, input: unknown) => { calls.push(input); return options.refused ? { ok: false, reason: "unavailable" } : { ok: true }; } },
+    "@/server/projects/project-timeline-day": { moveTimelineWeddingDay: async (id: string, day: string | null) => { calls.push(["timeline", id, day]); } },
+    "@/server/db/sponsored-wedding-date": { updateWeddingDate: async (_db: unknown, input: { weddingDate: string | null }) => { calls.push(input); return options.refused ? { ok: false, reason: "unavailable" } : { ok: true, data: { weddingDate: input.weddingDate } }; } },
   };
   const source = readFileSync(new URL("./project-overview.ts", import.meta.url), "utf8");
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
@@ -75,10 +75,10 @@ function targetFixture(options: { wedding: boolean; refused?: boolean }) {
 }
 
 test("a wedding's day said on the Timeline goes through the one save, never into the target alone", async () => {
-  for (const [weddingDate, after] of [["2029-06-01", []], [null, [["timeline cleared", "a"]]]] as const) {
+  for (const weddingDate of ["2029-06-01", null]) {
     const f = targetFixture({ wedding: true });
     await f.action(weddingDate, "a");
-    assert.deepEqual(f.calls(), [{ projectId: "a", actorUserId: "actual-actor", weddingDate }, ...after, "cache"]);
+    assert.deepEqual(f.calls(), [{ projectId: "a", actorUserId: "actual-actor", weddingDate }, ["timeline", "a", weddingDate], "cache"]);
   }
   const refused = targetFixture({ wedding: true, refused: true });
   await assert.rejects(refused.action("2029-06-01", "a"), /no longer available to update/);

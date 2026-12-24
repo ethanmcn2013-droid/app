@@ -274,6 +274,8 @@ function TargetDateControl({
       {(close) => (
         <DueCalendar
           value={dateObj}
+          showQuickPicks={!isWedding}
+          clearLabel={`Clear ${name}`}
           onSelect={(d) => {
             onSet(isoDay(d));
             close();

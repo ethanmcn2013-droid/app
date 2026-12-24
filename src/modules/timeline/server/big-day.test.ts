@@ -252,13 +252,13 @@ test("clearing the target date leaves the row as an ordinary date", async (t) =>
   assert.equal(rows[0].manual_target_date, "2027-06-12");
 });
 
-test("a cleared wedding date takes the day off its own Timeline's row, and the next date puts it back", async (t) => {
+test("a wedding date saved elsewhere moves its own Timeline's day, a cleared one takes it off, and the next puts it back", async (t) => {
   const h = await harness(t);
   // A second wedding's Timeline, on the same day, bound to its own Project.
   await h.client.executeMultiple(`
     INSERT INTO workspaces (slug, name, owner_user_id, suite_workspace_id) VALUES ('ws-other', 'Another wedding', 'owner', 'p-other');
     INSERT INTO projects (workspace_slug, slug, name, one_liner, accent) VALUES ('ws-other', 'plan', 'The plan', '', 'default');
-    UPDATE workspaces SET suite_workspace_id = 'p-cleared' WHERE slug = '${WS}';
+    UPDATE workspaces SET suite_workspace_id = 'p-own' WHERE slug = '${WS}';
   `);
   const day = async (slug: string) => (await h.getEffectiveNodesForWorkspace(slug)).find((node) => node.id === ROW)?.targetDate;
   await h.ensureBigDayRow("ws-other", PLAN, "2027-06-12", "The wedding day");
@@ -268,7 +268,9 @@ test("a cleared wedding date takes the day off its own Timeline's row, and the n
     await h.ensureBigDayRow(WS, PLAN, "2027-06-12", "The wedding day");
     await h.upsertNodeOverlay(WS, { nodeId: ROW, labelOverride: "Our day", ...(moved ? { dateOverride: "2027-06-12", dateOverrideMode: "date" as const } : {}) });
 
-    await h.clearWeddingDay("p-cleared");
+    await h.moveWeddingDay("p-own", "2027-08-21");
+    assert.equal(await day(WS), "2027-08-21");
+    await h.moveWeddingDay("p-own", null);
     assert.equal(await day(WS), null);
     assert.equal(await day("ws-other"), "2027-06-12");
 
@@ -278,9 +280,9 @@ test("a cleared wedding date takes the day off its own Timeline's row, and the n
     assert.equal((await overlays(h.client))[0].label_override, "Our day");
   }
 
-  // Never said on the Timeline: there is no row, and clearing makes none.
+  // Never said on the Timeline: there is no row, and this makes none.
   await h.client.execute({ sql: "DELETE FROM node_overlays WHERE workspace_slug = ?", args: [WS] });
-  await h.clearWeddingDay("p-cleared");
+  for (const said of ["2027-08-21", null]) await h.moveWeddingDay("p-own", said);
   assert.equal((await overlays(h.client)).length, 0);
 });
 
