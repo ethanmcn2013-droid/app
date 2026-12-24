@@ -7,7 +7,9 @@ import {fileURLToPath} from 'node:url';
 import {isDeepStrictEqual} from 'node:util';
 import {canonicalText, loadAndValidateLedger, sha256} from './migration-ledger.mjs';
 
-const repository = 'ethanmcn2013-droid/app';
+// `app` became `signal-app` on GitHub on 24 December 2026. Both names are this
+// repository: GitHub reports the current one, and earlier manifests keep the old.
+const repositories = ['ethanmcn2013-droid/signal-app', 'ethanmcn2013-droid/app'];
 const productionTarget = '248b09a9d4560a8b66dd2d910e5d95c97b473eda4b656577d030592105a72eb0';
 const sha40 = /^[a-f0-9]{40}$/;
 const sha64 = /^[a-f0-9]{64}$/;
@@ -23,7 +25,7 @@ const git = (root, args) => execFileSync('git', ['-C', root, ...args],
 export function validateCandidateManifest(manifest, base, now = Date.now()) {
   requireValue(manifest?.schemaVersion === 'tasks-reviewed-migration-candidate/1', 'CANDIDATE_MANIFEST_INVALID');
   requireValue(/^[a-z0-9][a-z0-9-]{0,79}$/.test(manifest.id ?? '') &&
-    manifest.repository === repository && Number.isSafeInteger(manifest.pullRequestNumber) &&
+    repositories.includes(manifest.repository) && Number.isSafeInteger(manifest.pullRequestNumber) &&
     manifest.pullRequestNumber > 0, 'CANDIDATE_REPOSITORY_INVALID');
   requireValue(sha40.test(manifest.candidateSourceRevision ?? '') &&
     sha40.test(manifest.candidateBaseRevision ?? '') &&
@@ -62,16 +64,17 @@ export function validateCandidateManifest(manifest, base, now = Date.now()) {
 
 export function requireCandidatePullRequest(pr, manifest) {
   requireValue(pr?.number === manifest.pullRequestNumber && pr.state === 'open' &&
-    pr.base?.ref === 'main' && pr.base?.repo?.full_name === repository &&
-    pr.head?.repo?.full_name === repository && sha40.test(pr.head?.sha ?? ''),
+    pr.base?.ref === 'main' && repositories.includes(pr.base?.repo?.full_name) &&
+    pr.head?.repo?.full_name === pr.base.repo.full_name && sha40.test(pr.head?.sha ?? ''),
   'CANDIDATE_PR_CHANGED');
   return pr.head.sha;
 }
 
-async function readPullRequest(number) {
+async function readPullRequest(number, repository) {
   // App is public. Public metadata needs no pull-requests token permission;
   // immutable objects and live refs use checkout's existing contents-read Git
   // credential. Never ask for another token scope or provider grant.
+  // Redirects are refused, so this needs the name origin has, not a former one.
   const response = await fetch(`https://api.github.com/repos/${repository}/pulls/${number}`, {
     headers:{Accept:'application/vnd.github+json',
       'X-GitHub-Api-Version':'2022-11-28'}, redirect:'error', signal:AbortSignal.timeout(15000),
@@ -177,10 +180,13 @@ export async function loadReviewedCandidate({root, sourceRevision, manifestName,
   const base = loadAndValidateLedger({root});
   const manifest = validateCandidateManifest(JSON.parse(bytes.toString('utf8')), base, now ?? Date.now());
   const remote = git(root,['remote','get-url','origin']).toString('utf8').trim();
-  // actions/checkout uses the canonical HTTPS URL without the optional .git suffix.
-  const canonicalRemote = `https://github.com/${repository}`;
-  requireValue(remote === canonicalRemote || remote === `${canonicalRemote}.git`, 'CANDIDATE_REMOTE_INVALID');
-  const receivingSourceRevision = requireCandidatePullRequest(await getPullRequest(manifest.pullRequestNumber), manifest);
+  // actions/checkout uses the canonical HTTPS URL without the optional .git suffix,
+  // and the repository's current name.
+  const repository = repositories.find(name =>
+    [`https://github.com/${name}`,`https://github.com/${name}.git`].includes(remote));
+  requireValue(repository, 'CANDIDATE_REMOTE_INVALID');
+  const receivingSourceRevision = requireCandidatePullRequest(
+    await getPullRequest(manifest.pullRequestNumber,repository), manifest);
   requireValue(readReceivingRevision(root,manifest.pullRequestNumber) === receivingSourceRevision,'CANDIDATE_PR_CHANGED');
   requireValue(readMainRevision(root) === sourceRevision,'CANDIDATE_MAIN_CHANGED');
   const dataRoot = privateDataRoot(root, runnerTemp);
