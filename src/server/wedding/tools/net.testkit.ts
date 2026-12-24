@@ -33,7 +33,9 @@ const other = (says: NonNullable<Instead>): Response => (says === "broken" ? new
 export type Asked = Readonly<{ at: number; page: number; keepalive: boolean; ask: ToolsAsk; size: number }>;
 
 type Browser = Map<string, string>;
-export type Page = Omit<Window1, "disk"> & { readonly who: string; /** What its browser keeps, for all of its windows. */ readonly disk: Browser; readonly alive: boolean; readonly theirs: { readonly at: number; readonly D: readonly Step[] }[]; /** What stood beside Undo. */ readonly told: string[]; first: ToolsFirst; /** The window is closed. With `crash` nothing in it hears of that. */ close(crash?: boolean): void };
+export type Page = Omit<Window1, "disk"> & { readonly who: string; /** What its browser keeps, for all of its windows. */ readonly disk: Browser; readonly alive: boolean; readonly theirs: { readonly at: number; readonly D: readonly Step[] }[]; /** What was said beside Undo by the page itself, such as "Not saved yet". */ readonly told: string[]; /** What was said there of others, in the tool that was up: the whole line, where it leads, and what it was about. */ readonly heard: Heard[]; first: ToolsFirst; /** The window is closed. With `crash` nothing in it hears of that. */ close(crash?: boolean): void };
+/** `last`: it is what Undo would take back. */
+export type Heard = Readonly<{ at: number; in: string; op: string | undefined; line: string; to: Readonly<{ part: string; id: string }> | null; last: boolean; touched: readonly string[] }>;
 type Event = { at: number; n: number; f: () => unknown };
 
 export function world(db: ToolsDatabase, project: string, now: number, seed: number) {
@@ -129,7 +131,12 @@ export function world(db: ToolsDatabase, project: string, now: number, seed: num
     const met = core.met;
     core.met = (is, D, tells) => { theirs.push({ at: time, D }); met(is, D, tells); };
     (w.CORE.core as unknown as { on(f: (why: { kind: string; text: string | null }) => void): void }).on((why) => { if (why.kind === "say" && why.text) told.push(why.text); });
-    const page: Page = Object.assign(Object.create(w, Object.getOwnPropertyDescriptors({ who, disk, theirs, told, first: f, get alive() { return alive; } })) as Page, {
+    const heard: Heard[] = [], { heard: hears } = w.CORE as unknown as { heard(tool: string, why: object): { last: boolean; line: { text: string; to: Heard["to"] }[] } | null };
+    for (const tool of TOOLS) (w.of[tool] as { on(f: (S: unknown, why: { kind: string; op?: string; touched: string[] }) => void): void }).on((_S, why) => {
+      const h = w.up === tool && why.kind === "other" ? hears(tool, why) : null;
+      if (h) heard.push({ at: time, in: tool, op: why.op, line: h.line.map((x) => x.text).join(" "), to: h.line[0]!.to, last: h.last, touched: why.touched });
+    });
+    const page: Page = Object.assign(Object.create(w, Object.getOwnPropertyDescriptors({ who, disk, theirs, told, heard, first: f, get alive() { return alive; } })) as Page, {
       close: (crash = false) => { if (!crash) w.tell("pagehide"); alive = false; pages.delete(page); views.get(disk)!.delete(sees); for (const e of mine) { const i = queue.indexOf(e); if (i >= 0) queue.splice(i, 1); } },
     });
     pages.add(page);

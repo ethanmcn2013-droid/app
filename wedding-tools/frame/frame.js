@@ -142,9 +142,10 @@ const makeWhole = (W, D, L, { only = null, doors = true, fetch = null, failed = 
   };
   for (const k of ["popstate", "hashchange"]) W.addEventListener(k, look, true);
   let backAt = -1e4; W.addEventListener("keydown", (e) => { if ((e.altKey || e.metaKey) && /^Arrow(Left|Right)$/.test(e.key) || e.metaKey && /^[[\]]$/.test(e.key) || /^Browser(Back|Forward)$/.test(e.key)) backAt = now(); }, true);
-  /* the second press of a double-click, and the key that led here when it is still down or is struck twice, are not for the tool that has just come. Any other press counts at once: whoever is quick isn't held up */
+  /* the second press of a double-click, and the key that led here when it is still down or is struck twice, are not for the tool that has just come. Any other press counts at once: whoever is quick isn't held up. With a finger it is 300 ms, and the menu always answers */
+  let finger = false; W.addEventListener("pointerdown", (e) => { finger = e.pointerType === "touch"; }, true); const asked = (e) => finger && !!e.target.closest?.(".ph-menu, .head > .menu");
   for (const k of ["pointerdown", "mousedown", "pointerup", "mouseup", "click", "dblclick", "keydown"]) W.addEventListener(k, (e) => {
-    const near = k === "keydown" ? !!again && e.key === again : !!spot && Math.hypot(e.clientX - spot[0], e.clientY - spot[1]) < 9, young = near && now() - at < 350; if (k === "keydown" && !e.repeat && !young) struckKey = e.key; if (k === "pointerdown") { dead = young; down = true; } if (k === "pointerup") down = false; struck = now();
+    const near = k === "keydown" ? !!again && e.key === again : !!spot && !asked(e) && Math.hypot(e.clientX - spot[0], e.clientY - spot[1]) < 9, young = near && now() - at < (finger && k !== "keydown" ? 300 : 350); if (k === "keydown" && !e.repeat && !young) struckKey = e.key; if (k === "pointerdown") { dead = young; down = true; } if (k === "pointerup") down = false; struck = now();
     if (k === "keydown" ? young || held && e.repeat : young || dead) { e.stopImmediatePropagation(); e.preventDefault(); }
   }, true);
   /* ---------- a pointer that rests ----------

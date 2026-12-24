@@ -15,6 +15,8 @@ export type Window1 = {
   readonly page: { readonly doc: { hidden: boolean } };
   /** Whether the browser says it is online. */
   readonly nav: { onLine: boolean };
+  /** What each tool calls its Store. */
+  readonly of: Readonly<Record<string, object>>;
   start(name: string | null, first?: Tool): Window1;
   wake(tool: Tool): void;
   /** Something happens to the page: "focus", "pagehide", "online". */

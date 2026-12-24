@@ -235,7 +235,7 @@ const finHTML = () => {
     ${ph ? `<div class="fin-room" id="finRoom"></div>` : `<div class="hero-box"><div class="hero" id="hero"></div></div><p class="why"><span class="calm">Their names go on this sign as you seat them.</span></p>`}`;
   return `<div class="hh-top"><span class="eyebrow done">${ico("check")}All done</span></div>
     <h2 class="hh-name">Everybody has a seat</h2>
-    <p class="hh-sub">${c.seated} people at ${plural(S.tables.filter(taken).length, "table")}.${c.waiting ? ` ${c.waiting} more ${c.waiting > 1 ? "are" : "is"} pencilled in until they reply.` : ""}</p>
+    <p class="hh-sub">${c.seated} people at ${plural(S.tables.filter(taken).length, "table")}.${c.waiting ? ` ${c.waiting} more ${c.waiting > 1 ? "have a table and haven't" : "has a table and hasn't"} replied.` : ""}</p>
     ${ph ? `<div class="fin-room" id="finRoom"></div>` : `<div class="hero-box"><div class="hero" id="hero"></div></div><p class="why"><span class="calm">${press1()} a table to see who is there, or a name to move one guest.</span></p>`}`;
 };
 
@@ -246,7 +246,7 @@ const phoneKey = (c) => `<span class="gl-n gl-k num"><span class="vh">${plural(c
 /* how they stand, once on every screen, in the words and with the number Guests has: who is coming, which of them have a chair, and behind it who hasn't said */
 /* whoever has no invitation yet isn't keeping anybody waiting */
 const sayWait = (n) => { const un = Object.values(P).filter((p) => p.un).length, on = n - un; return [on && `${on} no reply yet`, un && `${un} not invited yet`].filter(Boolean).join(", "); };
-const guestLine = () => { const c = counts(), loose = c.open - c.left; /* no reply and no chair: then it is said how many of them have one */ if (S.view === "room" && isPhone()) return phoneKey(c); if (!c.everyone) return `<span class="gl-n num"><b>Only you two</b> so far</span>`; return `<span class="gl-n num"><b>${c.coming} coming to dinner</b>${!c.coming ? "" : c.left ? `: ${c.seated} seated, ${c.left} to seat` : c.coming === 2 ? ": both seated" : ": all seated"}${c.waiting ? tails([...sayWait(c.waiting).split(", "), loose ? `${c.waiting - loose || "none"} pencilled in` : ""].filter(Boolean)) : ""}</span>`; };
+const guestLine = () => { const c = counts(), loose = c.open - c.left; /* no reply and no chair: then it is said how many of them have one */ if (S.view === "room" && isPhone()) return phoneKey(c); if (!c.everyone) return `<span class="gl-n num"><b>Only you two</b> so far</span>`; return `<span class="gl-n num"><b>${c.coming} coming to dinner</b>${!c.coming ? "" : c.left ? `: ${c.seated} seated, ${c.left} to seat` : c.coming === 2 ? ": both seated" : ": all seated"}${c.waiting ? tails([...sayWait(c.waiting).split(", "), loose ? `${c.waiting - loose || "none"} ${c.waiting - loose === 1 ? "has" : "have"} a table` : ""].filter(Boolean)) : ""}</span>`; };
 /* what else there is to say behind the count. In a low window it stands before Find, and each part of it can be left out by itself (shell.css) */ const tails = (l) => (innerHeight <= 780 && !isPhone() ? l : [l.join(", ")]).map((t, i) => `<wbr><span class="tail">${i ? "," : "."} ${t}</span>`).join("");
 const lg = (st, p) => `<svg class="lg" width="18" height="18" viewBox="-8 -8 16 16" aria-hidden="true"><g class="dot ${st}">${dotHTML(st, p)}</g></svg>`;
 const tieKey = `<svg class="lg lg2" width="38" height="18" viewBox="-17 -8 34 16" aria-hidden="true"><path class="tie" d="M-3 0H3"/><circle r="7" cx="-10" fill="var(--seat)" opacity=".72"/><circle r="7" cx="10" fill="var(--seat)" opacity=".72"/></svg>`;
@@ -267,8 +267,8 @@ const rHeadHTML = () => {
 /* how wide a line is, with its first words in bold */
 const plainW = (html) => { const [b, rest] = html.split("</b>"), txt = (s) => s.replace(/<[^>]+>/g, ""); return textW(txt(b), 15, 600) + textW(txt(rest || ""), 15); };
 const footHTML = () => {
-  const next = HH[S.queue[!isPhone() && (S.look || S.carry) ? 0 : 1]]; // while somebody is looked at or moved, the ones who were on the card are still the next
-  return `<p>${apartText() ? `<span class="warn"><i></i><span>${esc(apartText())} ${keptApart(clashAt())}</span></span>` : next ? `<span>After this,</span> <b>${esc(titleOf(next))}</b>` : ""}</p><button class="link" data-act="list">Whole list</button>`;
+  const h = S.queue[!isPhone() && (S.look || S.carry) ? 0 : 1], next = HH[h]; // while somebody is looked at or moved, the ones who were on the card are still the next
+  return `<p>${apartText() ? `<span class="warn"><i></i><span>${esc(apartText())} ${keptApart(clashAt())}</span></span>` : next ? `<span>After this,</span> <button class="link" data-act="first" data-h="${h}" aria-label="Seat ${esc(titleOf(next))} next"><span>${esc(titleOf(next))}</span></button>` : ""}</p><button class="link" data-act="list">Whole list</button>`;
 };
 /* how far they are, in people: who has a chair, the ones on the card, and whoever comes after them */
 const segsHTML = () => { const c = counts(), n = S.queue.length ? nowHH().people.length : 0; return `<div class="segs one" aria-hidden="true"><i class="sd" style="flex-grow:${c.placed}"></i>${n ? `<i class="sp"></i><i style="flex-grow:${c.open - n}"></i>` : ""}</div>`; };
