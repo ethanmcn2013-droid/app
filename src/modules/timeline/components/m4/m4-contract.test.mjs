@@ -25,7 +25,7 @@ export function render(value, props={}) {const {options={viewer:"guest"},...rest
 const compiled = new Module(filename); compiled.filename = filename; compiled.paths = Module._nodeModulePaths(dirname(filename));
 compiled._compile(bundled.outputFiles[0].text, filename);
 const render = compiled.exports.render;
-const source = readFileSync(new URL("./m4-timeline.tsx", import.meta.url), "utf8");
+const source = ["./m4-timeline.tsx", "./m4-parts.tsx", "./use-m4-page.ts"].map((file) => readFileSync(new URL(file, import.meta.url), "utf8")).join("\n");
 const model = readFileSync(new URL("./m4-model.ts", import.meta.url), "utf8");
 const current = readFileSync(new URL("../../app/audience/current-project-preview-view.tsx", import.meta.url), "utf8");
 const phonePreview = readFileSync(new URL("../artifact/timeline-phone-preview.tsx", import.meta.url), "utf8");

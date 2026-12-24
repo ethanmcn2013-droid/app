@@ -43,8 +43,8 @@ export const hasBand = (model: M4Model) => model.band.kind === "plan" || model.b
 
 /** The number at the top. After the wedding it counts the days married. */
 export function heroOf(model: M4Model): M4Model["hero"] {
-  const { married, hero } = model;
-  if (married === null) return hero;
-  const unit1 = married === 1 ? "day" : "days";
-  return { ...hero, big: String(married), unit1, unit2: "married", isWord: false, sr: `${married} ${unit1} married.` };
+  const { daysSince, hero } = model;
+  if (daysSince === null) return hero;
+  const unit1 = daysSince === 1 ? "day" : "days";
+  return { ...hero, big: String(daysSince), unit1, unit2: "married", isWord: false, sr: `${daysSince} ${unit1} married.` };
 }

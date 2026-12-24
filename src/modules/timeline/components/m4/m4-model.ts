@@ -129,7 +129,7 @@ export type M4Model = Readonly<{
   eyebrow: string;
   empty: boolean;
   /** Days since the wedding, once it is behind us. Null for every other day and plan. */
-  married: number | null;
+  daysSince: number | null;
   hero: Readonly<{ big: string; unit1: string; unit2: string; isWord: boolean; sr: string; heroDate: string }>;
   panel: Readonly<{
     label: string;
@@ -676,7 +676,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
     title: dto.label,
     eyebrow,
     empty: N === 0,
-    married: theWedding && after && !during && !day.after && finT !== null ? Math.round((T - finT) / DAY) : null,
+    daysSince: theWedding && after && !during && !day.after && finT !== null ? Math.round((T - finT) / DAY) : null,
     hero: {
       big, unit1, unit2, isWord, sr: heroSr,
       heroDate: finT === null ? panelDate : `${countNext && target ? fLong(parseDay(target.date)) : fLong(finT)}${!after && !countNext && finTime ? ` · ${fTime(finTime)}` : ""}`,

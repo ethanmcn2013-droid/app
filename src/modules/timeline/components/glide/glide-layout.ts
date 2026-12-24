@@ -98,7 +98,7 @@ export type Ops<L> = Readonly<{
   min(...of: readonly L[]): L;
   max(...of: readonly L[]): L;
 }>;
-const fix = (n: number) => String(Math.round(n * 1e5) / 1e5);
+const fix = (n: number) => String(Math.round(n * 1e7) / 1e7);
 export const CSS_OPS: Ops<string> = {
   px: (n) => `${fix(n)}px`,
   add: (...parts) => `calc(${parts.join(" + ")})`,

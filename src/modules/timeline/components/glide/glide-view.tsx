@@ -66,7 +66,7 @@ function Hero({ model, action, arrival }: { model: M4Model; action?: React.React
         </p>
         {action}
         {/* On a phone the day itself is a long way down. */}
-        {model.married === null && !model.empty ? (
+        {model.daysSince === null && !model.empty ? (
           <p className={styles.heroDay}>
             <span>{model.hero.heroDate}</span>
             {model.heroPlace && model.panel.place ? <span>{model.panel.mapsHref ? <a className={m4.link} href={model.panel.mapsHref} target="_blank" rel="noopener noreferrer">{model.panel.place}</a> : model.panel.place}</span> : null}
