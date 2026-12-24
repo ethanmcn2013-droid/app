@@ -11,7 +11,7 @@
  */
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ShellIcon } from "@/components/shell/shell-icons";
 import { formatLongDay } from "@/lib/home/home-words";
 import { launchAction, launchStatus, launchStatusTone, type LaunchView, type NextBigDay } from "@/lib/home/home-bento";
@@ -176,6 +176,7 @@ export function LaunchCard({ launches, nextBigDay = null, hasProjects, targetHre
 
         <div
           className={styles.chart}
+          style={{ "--today": tx } as CSSProperties}
           role="img"
           aria-label={`Burn-up chart: ${launch.done} of ${launch.total} tasks done by today; the plan for today was ${Math.round(launch.plan)}; due ${formatLongDay(launch.target)}; ${status}.`}
           aria-describedby="home-launch-stages"
@@ -201,13 +202,14 @@ export function LaunchCard({ launches, nextBigDay = null, hasProjects, targetHre
           <span className={styles.dot} style={{ left: `${end[0]}%`, top: `${end[1]}%`, animationDelay: quick ? "400ms" : undefined }} aria-hidden />
           <span
             className={styles.doneLabel}
-            data-below={launch.diff < 0 ? "" : undefined}
+            // Under the line when it is behind, unless that is where the days stand.
+            data-below={launch.diff < 0 && end[1] < 80 ? "" : undefined}
             style={{ left: `${end[0]}%`, top: `${end[1]}%`, animationDelay: quick ? "450ms" : undefined }}
             aria-hidden
           >
             {launch.done} of {launch.total} tasks done
           </span>
-          <span className={styles.axis} style={{ left: 0 }} aria-hidden>
+          <span className={`${styles.axis} ${styles.axisStart}`} aria-hidden>
             {dayMonth(launch.start)}
           </span>
           <span className={`${styles.axis} ${styles.axisToday}`} style={{ left: `${tx}%` }} aria-hidden>

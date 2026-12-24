@@ -445,6 +445,18 @@ describe("renameProject", () => {
     assert.ok(revalidated.includes("/(signed-in)/[wedding]"));
   });
 
+  it("tells an open Guests, Money or Seating of a wedding's new name, and leaves other projects alone", async () => {
+    await seedFixture(full.client);
+    const rename = (name: string) => service.renameProject({ actorUserId: PRIMARY, projectId: WS, name, refusal: REFUSAL });
+    const heard = async () => (await full.client.execute({ sql: "SELECT revision FROM wedding_settings WHERE workspace_id = ?", args: [WS] })).rows.map((row) => Number(row.revision));
+    await rename("The kitchen");
+    assert.deepEqual(await heard(), []);
+    await full.client.execute({ sql: "UPDATE workspaces SET active_domain = 'wedding' WHERE id = ?", args: [WS] });
+    await rename("Aoife & Conor");
+    await rename("The Murphy wedding");
+    assert.deepEqual(await heard(), [2]);
+  });
+
   it("refuses a plain member and a non-member with the same message", async () => {
     await seedFixture(full.client);
     for (const actor of [MEMBER, OUTSIDER]) {

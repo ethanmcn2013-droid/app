@@ -78,11 +78,11 @@ const TIER_META: TierMeta[] = [
     id: "free",
     label: "Free",
     price: "€0",
-    blurb: "All three products. Three editing guests.",
+    blurb: "All three products, for you and three more people.",
     features: [
       "Board, list, calendar, and timeline views",
       "Daily digest",
-      "Three editing guests",
+      "Room for you and three more people",
     ],
     selfServe: true,
   },
@@ -107,7 +107,7 @@ const TIER_META: TierMeta[] = [
     paidTier: "event",
     features: [
       "One project, 12 months of editing",
-      "Unlimited guests",
+      "Invite as many people as you like",
       "No subscription, no auto-renew",
     ],
     selfServe: EVENT_SELF_SERVE_AVAILABLE,

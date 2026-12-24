@@ -108,6 +108,8 @@ import {
 import { cleanPlainText, normalizeWorkspaceContext } from "@/lib/planning/input";
 import { planDuplicatedTasks } from "@/lib/planning/duplication";
 import { readWorkspaceColumnConfig } from "@/server/db/board-config-read";
+import { raiseRevisionWith } from "@/server/wedding/revision";
+import { isWeddingWorkspace } from "@/lib/wedding/is-wedding";
 import { executeProjectDriveFolderOperation } from "@/server/connections/project-drive-folder-operation-executor";
 import { prepareAccountFencedProjectDriveOperationInTransaction } from "@/server/connections/project-drive-operation-orchestrator";
 import { assertProjectNotDeleting } from "@/server/projects/project-deletion-fence";
@@ -301,8 +303,9 @@ export async function renameProject(input: {
           updatedAt: new Date(),
         })
         .where(eq(workspaces.id, grant.projectId))
-        .returning({ id: workspaces.id, revision: workspaces.revision });
+        .returning({ id: workspaces.id, revision: workspaces.revision, contextType: workspaces.contextType, activeDomain: workspaces.activeDomain, templateId: workspaces.templateId });
       if (!updated[0]) throw new Error(RECEIPT_MISSING);
+      if (isWeddingWorkspace(updated[0])) await raiseRevisionWith(transaction, grant.projectId);
 
       const currentStorage = await transaction
         .select({ id: workspaceStorage.id })

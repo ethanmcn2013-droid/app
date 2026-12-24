@@ -33,7 +33,7 @@ export default async function HomePage(props: WeddingPageProps) {
   // "Set a target date" opens the current Project's own page with its date picker open.
   const targetHref = active ? projectPageUrl(open.project, "?set=target") : weddingUrl(open.project, PROJECT_APP_PATH);
   // The open Project's wedding card, when it is a wedding. A failed read leaves Home as it was.
-  const wedding = active ? await loadHomeWedding(open.workspaceId, open.name).catch(() => null) : null;
+  const wedding = active ? await loadHomeWedding(open).catch(() => null) : null;
 
   return (
     <>

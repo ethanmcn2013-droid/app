@@ -35,7 +35,7 @@ const MODE_OPTIONS: Array<{
   {
     mode: "comment",
     label: "Comment",
-    body: "Guests can drop comments without signing in.",
+    body: "Anyone with the link can comment without signing in.",
   },
   {
     mode: "edit",

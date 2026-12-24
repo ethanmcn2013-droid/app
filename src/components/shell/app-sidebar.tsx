@@ -28,7 +28,7 @@ import { useToast } from "@/components/primitives/toast";
 import { loadSidebarProjectsAction, loadSidebarWeddingAction, type SidebarWedding } from "@/server/actions/sidebar-projects";
 import { switchDestinationFor, type ChooserRow } from "@/lib/projects/project-chooser";
 import { buildProjectUrl } from "@/lib/projects/project-url";
-import { splitWeddingPath, weddingUrl } from "@/lib/projects/wedding-address";
+import { splitWeddingPath, weddingSegment, weddingUrl } from "@/lib/projects/wedding-address";
 import { PROJECT_APP_PATH, PROJECTS_ARCHIVED_ANCHOR } from "@/lib/product-urls";
 import { CREATE_PROJECT_PAGE, CREATE_PROJECT_READY_ATTRIBUTE, SHELL_CREATE_PROJECT_EVENT } from "@/lib/shell-create";
 import { SIDEBAR_MARK_LABEL, type SidebarProjectMark } from "@/lib/projects/sidebar-mark";
@@ -37,6 +37,7 @@ import { useFaviconBadge } from "./favicon-badge";
 import { LockupMark } from "@/components/system/connection-status";
 import { ThemeCycleButton, useShell } from "./app-shell";
 import { SidebarIcon, type SidebarIconName } from "./sidebar-icon";
+import { sayHub } from "./hub-pages";
 import { ProjectContextMenu } from "./project-context-menu";
 import { ProjectSwitcher } from "./project-switcher";
 import { RenameProjectDialog } from "./rename-project-dialog";
@@ -370,7 +371,7 @@ export function AppSidebar({
       );
     }
     return (
-      <ProjectContextMenu key={row.id} projectId={row.id} projectName={row.name} unnamed={row.project.unnamed} role={row.role} colorIndex={colors[row.id]}>
+      <ProjectContextMenu key={row.id} projectId={row.id} projectName={row.name} unnamed={row.project.unnamed} wedding={weddingIds.has(row.id)} role={row.role} colorIndex={colors[row.id]}>
         <SidebarIntentLink
           href={buildProjectUrl(landing, row.project)}
           className={list.row}
@@ -399,6 +400,12 @@ export function AppSidebar({
   const addressed = toolIn({ pathname }) && (!openProject || !rows) ? segment : null;
   const hubWedding = addressed ?? listedWedding ?? routeWedding;
   useToolsAhead(Boolean(hubWedding && segment) && !toolIn({ pathname }));
+  const hubSegment = !hubWedding ? null : typeof hubWedding === "string" ? hubWedding : weddingSegment(hubWedding);
+  // The search lists what the hub does, once it is known which wedding that is.
+  const hubKnown = Boolean(hubSegment) || !activeProject || rows !== null || failed;
+  useEffect(() => {
+    sayHub(hubKnown ? { demo: isDemoMode(), wedding: hubSegment } : null);
+  }, [hubKnown, hubSegment]);
 
   return (
     <aside className={styles.sidebar} aria-label="Signal Studio">
@@ -481,8 +488,8 @@ export function AppSidebar({
 
         {group(groupById("wedding-hub"), weddingHubRows({
           demo: isDemoMode(),
-          hasWedding: Boolean(hubWedding),
-        }).map((destination) => link(destination, hubWedding ? weddingUrl(hubWedding, destination.page) : undefined)))}
+          hasWedding: Boolean(hubSegment),
+        }).map((destination) => link(destination, hubSegment ? weddingUrl(hubSegment, destination.page) : undefined)))}
       </div>
 
       <div className={styles.footer}>

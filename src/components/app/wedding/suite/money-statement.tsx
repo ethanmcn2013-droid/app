@@ -151,7 +151,7 @@ export function MoneyStatement({
         <PaperSprig corner="foot" />
         <header className={m.stHead}>
           <p className={m.stEyebrow}>The money for{couple.names ? " the wedding of" : ""}</p>
-          <p className={m.stTitle}><CoupleNames /></p>
+          <p className={m.stTitle}>{couple.names ? <CoupleNames /> : weddingWords(couple)}</p>
           <span className={m.stRule} aria-hidden="true" />
           {isDate(weddingDate) ? <p className={m.stWhen}>{format(weddingDate, FULL_DATE)}</p> : null}
           <p className={m.stAsOf}>As it stands on {dayWords(today, year)}</p>

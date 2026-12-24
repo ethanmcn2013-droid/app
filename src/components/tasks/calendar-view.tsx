@@ -20,16 +20,17 @@
  *   screen; on a phone the calendar opens as an agenda with the tray folded
  *   at the top (decided after mount, behind a skeleton CSS picks by width,
  *   so the week never flashes first).
- * - A wedding's unpaid payments sit on their due days as read-only entries
- *   (dashed, with a note icon), derived from Money's payments, never stored
- *   as tasks. They do not count as due work, cannot be dragged, and open
- *   their cost line in Money.
+ * - A wedding's own three days (the wedding, replies due, the venue's
+ *   numbers) and its unpaid payments sit on their days as read-only entries,
+ *   dashed, as Guests and Money have them. They are never stored and never
+ *   counted as tasks, and nothing on this page says "nothing due" over one.
+ *   They cannot be dragged, and open Guests, or their cost in Money.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { WeddingLink } from "@/components/app/wedding-link";
-import { loadCalendarPaymentsAction } from "@/server/actions/wedding-guests";
-import type { CalendarPayment } from "@/lib/wedding/calendar-payments";
+import { loadCalendarEntriesAction } from "@/server/actions/wedding-guests";
+import type { CalendarEntry } from "@/server/wedding/calendar";
 import { useLabStore } from "@/components/hybrid/store";
 import { useCalendarFrame } from "@/components/app/room/room-brief-context";
 import { useActiveWorkspace, useProjectMoney } from "@/lib/domain-context";
@@ -112,25 +113,28 @@ function subscribePhone(listener: () => void) {
   return () => media.removeEventListener("change", listener);
 }
 
-/** The open Project's payment entries; none until read, and none if the read fails. Read again when its currency changes. */
-function useCalendarPayments(): readonly CalendarPayment[] {
+/** What the open Project has here as a wedding: null until it is read, and nothing if the read fails. Read again when its currency changes. */
+function useWeddingEntries(): readonly CalendarEntry[] | null {
   const workspace = useActiveWorkspace();
   const { currency } = useProjectMoney();
   const id = workspace?.id ?? null;
-  const [read, setRead] = useState<{ id: string; entries: readonly CalendarPayment[] } | null>(null);
+  const [read, setRead] = useState<{ id: string; entries: readonly CalendarEntry[] } | null>(null);
   useEffect(() => {
     if (!id) return;
     let live = true;
-    loadCalendarPaymentsAction(id).then(
+    loadCalendarEntriesAction(id).then(
       (entries) => { if (live) setRead({ id, entries }); },
       () => { if (live) setRead({ id, entries: [] }); },
     );
     return () => { live = false; };
   }, [id, currency]);
-  return read && read.id === id ? read.entries : NO_PAYMENTS;
+  return !id ? NO_ENTRIES : read?.id === id ? read.entries : null;
 }
 
-const NO_PAYMENTS: readonly CalendarPayment[] = [];
+const NO_ENTRIES: readonly CalendarEntry[] = [];
+const isPayment = (entry: CalendarEntry) => entry.kind === "payment";
+/** Its day has gone, and it is still to do. The wedding itself is never late. */
+const isLateEntry = (entry: CalendarEntry, today: string) => entry.kind !== "wedding" && entry.date < today;
 
 export function CalendarView({ onCompose }: { onCompose: (extra: Partial<NewTaskDefaults>, anchor: HTMLElement | null) => void }) {
   const surface = useSurface();
@@ -187,8 +191,11 @@ export function CalendarView({ onCompose }: { onCompose: (extra: Partial<NewTask
     () => surface.all.filter((t) => t.schedule.kind === "milestone" && !surface.isDone(t)).sort((a, b) => (taskEnd(a) ?? "").localeCompare(taskEnd(b) ?? "")),
     [surface],
   );
-  const payments = useCalendarPayments();
-  const paymentsOn = useCallback((date: CalendarDate) => payments.filter((p) => p.date === date), [payments]);
+  const own = useWeddingEntries();
+  const entries = own ?? NO_ENTRIES;
+  // Until that is read, no day and no month is said to be empty.
+  const known = own !== null;
+  const entriesOn = useCallback((date: CalendarDate) => entries.filter((e) => e.date === date), [entries]);
   const onDay = useCallback(
     (date: CalendarDate) =>
       dated
@@ -265,9 +272,11 @@ export function CalendarView({ onCompose }: { onCompose: (extra: Partial<NewTask
   const weeks = mode === "month" ? monthWeeks(anchor) : [Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(anchor), i))];
   const visibleDays = (week: CalendarDate[]) => (weekends === "on" ? week : week.slice(0, 5));
   const monthCount = mode === "month"
-    ? dated.filter((t) => (taskEnd(t) ?? "").slice(0, 7) === anchor.slice(0, 7)).length + payments.filter((p) => p.date.slice(0, 7) === anchor.slice(0, 7)).length
+    ? dated.filter((t) => (taskEnd(t) ?? "").slice(0, 7) === anchor.slice(0, 7)).length + entries.filter((e) => e.date.slice(0, 7) === anchor.slice(0, 7)).length
     : null;
-  /* The plain line beside the period: what is due in it and what is late. */
+  /* The plain line beside the period: the tasks and the payments due in it,
+     and what is late. The wedding is always named. The other two days are
+     when there is nothing else to say. */
   const periodLine = (() => {
     if (mode !== "week" && mode !== "month") return null;
     const open = dated.filter((task) => !surface.isDone(task));
@@ -275,10 +284,19 @@ export function CalendarView({ onCompose }: { onCompose: (extra: Partial<NewTask
       mode === "week"
         ? open.filter((task) => compareDates(taskEnd(task)!, weeks[0][0]) >= 0 && compareDates(taskEnd(task)!, weeks[0][6]) <= 0)
         : open.filter((task) => (taskEnd(task) ?? "").slice(0, 7) === anchor.slice(0, 7));
-    const late = inPeriod.filter((task) => compareDates(taskEnd(task)!, today) < 0).length;
+    const here = entries.filter((e) => (mode === "week" ? e.date >= weeks[0][0] && e.date <= weeks[0][6] : e.date.slice(0, 7) === anchor.slice(0, 7)));
+    const late = inPeriod.filter((task) => compareDates(taskEnd(task)!, today) < 0).length + here.filter((e) => isLateEntry(e, today)).length;
     const where = mode === "week" ? "this week" : `in ${MONTHS[parts(anchor).m - 1]}`;
     const viewing = mode === "week" ? compareDates(today, weeks[0][0]) >= 0 && compareDates(today, weeks[0][6]) <= 0 : today.slice(0, 7) === anchor.slice(0, 7);
-    return { due: inPeriod.length, late, where: mode === "week" && !viewing ? "in this week" : where };
+    const due = inPeriod.length, bills = here.filter(isPayment).length, day = here.find((e) => !isPayment(e));
+    const wedding = day?.kind === "wedding";
+    const said: ReactNode[] = [
+      wedding ? "Your wedding" : null,
+      due ? <><strong>{due}</strong> due</> : null,
+      bills ? <><strong>{bills}</strong> {bills === 1 ? "payment" : "payments"}</> : null,
+    ].filter((part) => part !== null);
+    const alone = !day ? "Nothing due" : wedding ? "Your wedding is" : day.kind === "replies" ? "Replies are due" : day.title;
+    return due + bills > 0 || known ? { said: due + bills > 0 ? said : [alone], late, where: mode === "week" && !viewing ? "in this week" : where } : null;
   })();
 
   return (
@@ -292,13 +310,10 @@ export function CalendarView({ onCompose }: { onCompose: (extra: Partial<NewTask
         </div>
         {periodLine ? (
           <p className={styles.periodLine}>
-            {periodLine.due === 0 ? (
-              `Nothing due ${periodLine.where}`
-            ) : (
-              <>
-                <strong>{periodLine.due}</strong> due {periodLine.where}
-              </>
-            )}
+            {periodLine.said.map((part, i) => (
+              <Fragment key={i}>{i === 0 ? "" : i === periodLine.said.length - 1 ? " and " : ", "}{part}</Fragment>
+            ))}
+            {` ${periodLine.where}`}
             {periodLine.late ? (
               <>
                 <span className={styles.periodSep} aria-hidden="true">·</span>
@@ -347,11 +362,11 @@ export function CalendarView({ onCompose }: { onCompose: (extra: Partial<NewTask
               <div className={styles.skeletonPhone}><AgendaSkeleton /></div>
             </>
           ) : mode === "agenda" ? (
-            <Agenda tasks={dated} payments={payments} from={anchor} today={today} onOpen={(id) => store.openTask(id)} undated={undated} onCompose={onCompose} />
+            <Agenda tasks={dated} entries={entries} known={known} from={anchor} today={today} onOpen={(id) => store.openTask(id)} undated={undated} onCompose={onCompose} />
           ) : (
             <>
             {/* An empty month is said above the grid, never on top of its days (live QA K7). */}
-            {monthCount === 0 ? (
+            {monthCount === 0 && known ? (
               <div className={styles.monthEmpty} role="status">
                 <span>Nothing dated in {MONTHS[parts(anchor).m - 1]}.</span>
                 {undated.length ? <span className={styles.monthEmptyHint}>{undated.length} {undated.length === 1 ? "task has" : "tasks have"} no date. Drag one from the tray onto a day.</span> : null}
@@ -361,8 +376,10 @@ export function CalendarView({ onCompose }: { onCompose: (extra: Partial<NewTask
               <div className={styles.weekdays} role="row" data-mode={mode}>
                 {mode === "week"
                   ? visibleDays(weeks[0]).map((date) => {
-                      // Due that day: a task that runs across days is due on its last.
-                      const open = onDay(date).filter((task) => !surface.isDone(task) && taskEnd(task) === date).length;
+                      // Due that day: a task that ends on it, and what the wedding has there. The wedding itself isn't due.
+                      const own = entriesOn(date);
+                      const wedding = own.some((e) => e.kind === "wedding");
+                      const open = onDay(date).filter((task) => !surface.isDone(task) && taskEnd(task) === date).length + own.length - (wedding ? 1 : 0);
                       return (
                         <span key={date} role="columnheader" className={styles.weekday} data-today={date === today ? "" : undefined} aria-label={longDay(date)}>
                           <span className={styles.weekdayTop}>
@@ -370,7 +387,7 @@ export function CalendarView({ onCompose }: { onCompose: (extra: Partial<NewTask
                             <span className={styles.weekdayNumber}>{parts(date).d}</span>
                             {date === today ? <span className={styles.todayTag}>Today</span> : null}
                           </span>
-                          <span className={styles.weekdayCount}>{open === 0 ? "Nothing due" : `${open} due`}</span>
+                          <span className={styles.weekdayCount}>{open > 0 ? `${open} due` : wedding ? "Your wedding" : known ? "Nothing due" : "\u00a0"}</span>
                         </span>
                       );
                     })
@@ -382,9 +399,9 @@ export function CalendarView({ onCompose }: { onCompose: (extra: Partial<NewTask
                 <div key={week[0]} role="row" className={styles.week} data-mode={mode}>
                   {visibleDays(week).map((date, index) => {
                     const items = onDay(date);
-                    const due = paymentsOn(date);
-                    // Payments come first; in the month they share the three places.
-                    const limit = mode === "week" ? items.length : Math.max(0, 3 - due.length);
+                    const own = entriesOn(date);
+                    // What the wedding has comes first; in the month it shares the three places.
+                    const limit = mode === "week" ? items.length : Math.max(0, 3 - own.length);
                     const outside = mode === "month" && date.slice(0, 7) !== anchor.slice(0, 7);
                     return (
                       <DayCell
@@ -397,7 +414,7 @@ export function CalendarView({ onCompose }: { onCompose: (extra: Partial<NewTask
                         // belongs to the one before: "29 Jun".
                         withMonth={outside && week === weeks[0] && index === 0}
                         items={items}
-                        payments={due}
+                        entries={own}
                         limit={limit}
                         onSelect={() => setSelected(date)}
                         onDrop={(id) => dropOn(id, date)}
@@ -445,7 +462,7 @@ export function CalendarView({ onCompose }: { onCompose: (extra: Partial<NewTask
               <div role="tabpanel" id="plan-panel" aria-labelledby={`plan-tab-${tab}`}>
                 {plan[tab].length === 0 ? (
                   <p className={styles.paneEmpty}>
-                    {tab === "soon" ? "Nothing due in the next 7 days." : tab === "late" ? "Nothing is late." : "Every open task has a date."}
+                    {tab === "soon" ? "No task is due in the next 7 days." : tab === "late" ? "No task is late." : "Every open task has a date."}
                   </p>
                 ) : (
                   <ul className={styles.planList}>
@@ -482,13 +499,13 @@ export function CalendarView({ onCompose }: { onCompose: (extra: Partial<NewTask
                 {selected === today ? "Today, " : ""}
                 {longDay(selected)}
               </h3>
-              {onDay(selected).length === 0 && paymentsOn(selected).length === 0 ? (
-                <p className={styles.paneEmpty}>Nothing due this day.</p>
+              {onDay(selected).length === 0 && entriesOn(selected).length === 0 ? (
+                <p className={styles.paneEmpty}>{known ? "Nothing due this day." : "\u00a0"}</p>
               ) : (
                 <ul className={styles.paneList}>
-                  {paymentsOn(selected).map((payment) => (
-                    <li key={payment.id}>
-                      <PaymentEntry payment={payment} variant="row" today={today} />
+                  {entriesOn(selected).map((entry) => (
+                    <li key={entry.id}>
+                      <WeddingEntry entry={entry} variant="row" today={today} />
                     </li>
                   ))}
                   {onDay(selected).map((task) => (
@@ -563,7 +580,7 @@ function DayCell({
   outside,
   withMonth = false,
   items,
-  payments,
+  entries,
   limit,
   onSelect,
   onDrop,
@@ -575,7 +592,7 @@ function DayCell({
   outside: boolean;
   withMonth?: boolean;
   items: LabTask[];
-  payments: readonly CalendarPayment[];
+  entries: readonly CalendarEntry[];
   limit: number;
   onSelect: () => void;
   onDrop: (id: string) => void;
@@ -586,6 +603,7 @@ function DayCell({
   const [over, setOver] = useState(false);
   const shown = items.slice(0, limit);
   const rest = items.length - shown.length;
+  const bills = entries.filter(isPayment).length;
   const { d } = parts(date);
   return (
     <div
@@ -597,7 +615,7 @@ function DayCell({
       data-outside={outside ? "" : undefined}
       data-over={over ? "" : undefined}
       aria-selected={selected}
-      aria-label={`${longDay(date)}, ${items.length} ${items.length === 1 ? "task" : "tasks"}${payments.length ? `, ${payments.length} ${payments.length === 1 ? "payment" : "payments"} due` : ""}`}
+      aria-label={`${longDay(date)}${entries.map((e) => (isPayment(e) ? "" : `, ${e.title}`)).join("")}, ${items.length} ${items.length === 1 ? "task" : "tasks"}${bills ? `, ${bills} ${bills === 1 ? "payment" : "payments"} due` : ""}`}
       tabIndex={selected ? 0 : -1}
       onClick={(event) => {
         if ((event.target as HTMLElement).closest("[data-chip], button")) return;
@@ -628,8 +646,8 @@ function DayCell({
         )}
       </div>
       <div className={styles.dayItems}>
-        {payments.map((payment) => (
-          <PaymentEntry key={payment.id} payment={payment} variant="chip" today={frame.today} />
+        {entries.map((entry) => (
+          <WeddingEntry key={entry.id} entry={entry} variant="chip" today={frame.today} />
         ))}
         {shown.map((task) => (
           <Chip key={task.id} task={task} date={date} />
@@ -703,18 +721,24 @@ function Chip({ task, date, variant = "chip" }: { task: LabTask; date?: Calendar
   );
 }
 
+const ENTRY_ICONS = { wedding: TIcon.rings, replies: TIcon.person, numbers: TIcon.person, payment: TIcon.payment } as const satisfies Record<CalendarEntry["kind"], unknown>;
+
 /**
- * One payment due, read-only: a link to its cost line in Money. Dashed and
- * with a note icon so it never reads as a task; late when its day has gone.
+ * One of the wedding's days, or one payment due. Read-only: a link to Guests,
+ * or to its cost line in Money. Dashed and with an icon of its own so it never
+ * reads as a task; late when its day has gone.
  */
-function PaymentEntry({ payment, variant, today }: { payment: CalendarPayment; variant: "chip" | "row" | "agenda"; today: string }) {
-  const late = compareDates(payment.date as CalendarDate, today as CalendarDate) < 0;
-  const label = `Payment${late ? " overdue" : " due"}: ${payment.title}, ${payment.amount}. Opens in Money.`;
+function WeddingEntry({ entry, variant, today }: { entry: CalendarEntry; variant: "chip" | "row" | "agenda"; today: string }) {
+  const late = isLateEntry(entry, today);
+  const Icon = ENTRY_ICONS[entry.kind];
+  const label = isPayment(entry)
+    ? `Payment${late ? " overdue" : " due"}: ${entry.title}, ${entry.aside}. Opens in Money.`
+    : `${entry.title}${entry.aside ? `, ${entry.aside}` : ""}${late ? ", overdue" : ""}. Opens in Guests.`;
   return (
     <WeddingLink
-      page={payment.page}
+      page={entry.page}
       data-chip=""
-      data-payment=""
+      data-entry={entry.kind}
       data-late={late ? "" : undefined}
       className={variant === "agenda" ? styles.agendaRow : variant === "row" ? styles.rowChip : styles.chip}
       aria-label={label}
@@ -722,16 +746,21 @@ function PaymentEntry({ payment, variant, today }: { payment: CalendarPayment; v
       draggable={false}
       onClick={(event) => event.stopPropagation()}
     >
-      <TIcon.payment size={variant === "agenda" ? 14 : 12} />
-      <span className={variant === "agenda" ? styles.agendaTitle : styles.chipTitle}>{payment.title}</span>
-      <span className={variant === "agenda" ? styles.agendaStatus : styles.paymentAmount}>{payment.amount}</span>
+      <Icon size={variant === "agenda" ? 14 : 12} />
+      <span className={variant === "agenda" ? styles.agendaTitle : styles.chipTitle}>{entry.title}</span>
+      {entry.aside ? (
+        <span className={variant === "agenda" ? styles.agendaStatus : styles.entryAside}>
+          <span>{entry.aside}</span>
+        </span>
+      ) : null}
     </WeddingLink>
   );
 }
 
 function Agenda({
   tasks,
-  payments,
+  entries,
+  known,
   from,
   today,
   onOpen,
@@ -739,7 +768,9 @@ function Agenda({
   onCompose,
 }: {
   tasks: LabTask[];
-  payments: readonly CalendarPayment[];
+  entries: readonly CalendarEntry[];
+  /** The entries have been read. */
+  known: boolean;
   from: CalendarDate;
   today: CalendarDate;
   onOpen: (id: string) => void;
@@ -749,10 +780,12 @@ function Agenda({
   const surface = useSurface();
   const [trayOpen, setTrayOpen] = useState(false);
   const overdue = tasks.filter((t) => !surface.isDone(t) && compareDates(taskEnd(t)!, today) < 0);
+  // What is late stands on top while today is in view. Further back it is on its own day.
+  const lateEntries = entries.filter((e) => isLateEntry(e, today) && e.date < from);
   const days = eachDate(from, addDays(from, 27));
   const groups = days
-    .map((date) => ({ date, items: tasks.filter((t) => scheduleIncludes(t.schedule, date) && !(overdue.includes(t) && date !== taskEnd(t))), due: payments.filter((p) => p.date === date) }))
-    .filter((g) => g.items.length > 0 || g.due.length > 0 || g.date === today);
+    .map((date) => ({ date, items: tasks.filter((t) => scheduleIncludes(t.schedule, date) && !(overdue.includes(t) && date !== taskEnd(t))), own: entries.filter((e) => e.date === date) }))
+    .filter((g) => g.items.length > 0 || g.own.length > 0 || g.date === today);
   return (
     <div className={styles.agenda}>
       <section className={styles.agendaTray}>
@@ -772,9 +805,12 @@ function Agenda({
           </ul>
         ) : null}
       </section>
-      {overdue.length && compareDates(from, today) <= 0 ? (
+      {overdue.length + lateEntries.length && compareDates(from, today) <= 0 ? (
         <section className={styles.agendaDay}>
           <h3 className={styles.agendaDate} data-tone="danger">Late</h3>
+          {lateEntries.map((entry) => (
+            <WeddingEntry key={entry.id} entry={entry} variant="agenda" today={today} />
+          ))}
           {overdue.map((task) => (
             <AgendaRow key={task.id} task={task} onOpen={onOpen} />
           ))}
@@ -786,9 +822,9 @@ function Agenda({
             {group.date === today ? "Today, " : group.date === addDays(today, 1) ? "Tomorrow, " : ""}
             {longDay(group.date)}
           </h3>
-          {group.items.length === 0 && group.due.length === 0 ? <p className={styles.paneEmpty}>Nothing due today.</p> : null}
-          {group.due.map((payment) => (
-            <PaymentEntry key={payment.id} payment={payment} variant="agenda" today={today} />
+          {group.items.length === 0 && group.own.length === 0 ? <p className={styles.paneEmpty}>{known ? "Nothing due today." : "\u00a0"}</p> : null}
+          {group.own.map((entry) => (
+            <WeddingEntry key={entry.id} entry={entry} variant="agenda" today={today} />
           ))}
           {group.items.map((task) => (
             <AgendaRow key={task.id} task={task} onOpen={onOpen} />

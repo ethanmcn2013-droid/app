@@ -5,6 +5,7 @@ import type { db } from "@/server/db";
 import { weddingSettings, workspaces } from "@/server/db/schema";
 import { currencyOf, type CoupleCurrency, type ProjectCurrency } from "@/lib/money";
 import { readWeddingProjectWith } from "@/server/wedding/guests";
+import { raiseRevisionWith } from "@/server/wedding/revision";
 
 /**
  * One currency for a project, whichever screen asks (24 Dec 2026).
@@ -36,4 +37,5 @@ export async function writeProjectCurrencyWith(tx: Executor, projectId: string, 
   await tx.insert(weddingSettings)
     .values({ workspaceId: projectId, currency, updatedAt })
     .onConflictDoUpdate({ target: weddingSettings.workspaceId, set: { currency, updatedAt } });
+  await raiseRevisionWith(tx, projectId);
 }

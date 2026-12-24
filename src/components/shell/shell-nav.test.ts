@@ -55,6 +55,13 @@ test("the breadcrumb follows the tab, and Overview is Home itself", () => {
   assert.deepEqual(names("/projects"), ["Home", "Projects"]);
 });
 
+test("the Wedding hub has that one name, in the sidebar and above its pages", () => {
+  assert.deepEqual(SIDEBAR_GROUPS.map((group) => group.label), ["Wedding hub"]);
+  for (const [page, label] of [["/guests", "Guests"], ["/money", "Money"], ["/seating", "Seating"]]) {
+    assert.deepEqual(crumbsForPath(on(page!)).map((crumb) => crumb.label), ["Signal Studio", "Wedding hub", label]);
+  }
+});
+
 test("no list and no breadcrumb names Automations or the tools directory", () => {
   const listed = [...HOME_TABS, ...PRIMARY_DESTINATIONS, ...UTILITY_DESTINATIONS, ...WEDDING_DESTINATIONS, ...FOOTER_DESTINATIONS];
   for (const dropped of ["/automations", "/automations/rule-1", "/tools"]) {

@@ -23,8 +23,8 @@ function FreeView() {
           Free
         </div>
         <p className="mt-2 max-w-[480px] text-[13.5px] leading-[1.6] text-ink-soft">
-          All three products and three editing guests. The default we built
-          around, most of what most people need.
+          All three products, for you and three more people. The default we
+          built around, most of what most people need.
         </p>
       </div>
       {IN_APP_UPGRADE_ENABLED ? <Link

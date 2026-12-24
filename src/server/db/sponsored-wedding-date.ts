@@ -9,6 +9,7 @@ import { compCodes, entitlements, meta, workspaces } from "./schema";
 import { authorizeStoredProject } from "@/server/actions/project-authz";
 import { hasAccountDeletionStartedWith } from "@/server/account-deletion-lifecycle";
 import { assertProjectNotDeleting } from "@/server/projects/project-deletion-fence";
+import { raiseRevisionWith } from "@/server/wedding/revision";
 import { projectTargetDateMetaKey } from "@/lib/projects/project-hub";
 import { extendedCoupleAccessExpiryMs, normaliseWeddingDateMs } from "@/lib/venue-access-term";
 import type { SponsoredWeddingDate, WeddingDateResult, WeddingDateUpdate } from "@/lib/sponsored-wedding-date";
@@ -103,6 +104,7 @@ async function saveWeddingDate(
     if (changed) await tx.update(workspaces).set({ primaryDate: weddingDate, primaryDateLabel: WEDDING_DATE_LABEL, revision: project.revision + 1 }).where(eq(workspaces.id, project.id));
     const target = { value: weddingDate ?? "", updatedAt: now };
     await tx.insert(meta).values({ key: projectTargetDateMetaKey(project.id), ...target }).onConflictDoUpdate({ target: meta.key, set: target });
+    if (changed && isWeddingWorkspace(project)) await raiseRevisionWith(tx, project.id);
     await dateWeddingSteps(tx, { projectId: project.id, previousDate: project.primaryDate, weddingDate }, now);
     const weddingDateMs = normaliseWeddingDateMs(weddingDate);
     for (const row of rows) {

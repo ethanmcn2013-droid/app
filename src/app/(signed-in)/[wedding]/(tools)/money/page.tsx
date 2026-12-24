@@ -36,7 +36,7 @@ export default async function WeddingMoneyPage(props: WeddingPageProps) {
   if (!wedding.isWedding) {
     return <>
       <ActiveProjectRouteSync project={open.project} />
-      <WeddingUnavailable projectName={open.name} />
+      <WeddingUnavailable tool="Money" projectName={open.name} />
     </>;
   }
   const before = <MoneyBefore open={open} date={wedding.date} openCost={openCost} />;
