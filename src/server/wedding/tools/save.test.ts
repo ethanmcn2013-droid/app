@@ -46,6 +46,7 @@ const change = (W: Wedding, op: string, ...a: unknown[]): Wedding => {
   assert.ok(N, op);
   return N;
 };
+const alikeDay = (a: Wedding, b: Wedding) => rules.alike(a.day, b.day);
 const everything = (db: ToolsDatabase, ws: string, now: number) => kit.storedOf(db, ws, "mara", now).then((s) => s.rows);
 
 test("whatever is pressed on a page is in the rows a moment later, and the page never has to be put right", async () => {
@@ -95,6 +96,52 @@ test("two of them change the wedding at the same time: both changes stay, and wh
   assert.equal(await save.pullWith(db, "mara", kit.ONE, two.rev, now), null);
   const pulled = await save.pullWith(db, "mara", kit.ONE, one.rev, now);
   assert.deepEqual([pulled?.rev, rules.alike(pulled?.W, doc(now2))], [rev + 2, true]);
+});
+
+test("two of them empty the same household: it goes with the last of its people, and both can be put back", async () => {
+  const { db, now, W } = await wedding();
+  const two = W.people.households.filter((h) => h.people.length === 2 && h.people.every((p) => p.first));
+  const [gone, split] = [two[0]!, two[1]!];
+  const rev = await kit.revisionOf(db, kit.ONE);
+  const other = W.people.households.find((h) => h !== gone && h !== split && h.people.length > 2)!;
+  // Mara: one of each. Finn hasn't heard of it, takes off the first one's other half, gives the second one's an invitation of their own, and answers for somebody else.
+  const hers = change(change(W, "removePerson", gone.people[0]!.id), "removePerson", split.people[0]!.id);
+  const his = change(change(change(W, "removePerson", gone.people[1]!.id), "moveTo", split.people[1]!.id, "new"), "replyAll", other.id, "no");
+  assert.ok((await save.saveWith(db, "mara", kit.ONE, steps(W, hers), rev, now)).ok);
+  const done = await save.saveWith(db, "finn", kit.ONE, steps(W, his), rev, now);
+  assert.ok(done.ok && done.W, JSON.stringify(done));
+  const is = await kit.weddingIn(db, kit.ONE, "mara", now);
+  assert.deepEqual([gone.id, split.id].map((id) => is.people.households.some((h) => h.id === id)), [false, false]);
+  assert.ok(is.people.households.find((h) => h.id === other.id)!.people.every((p) => p.reply === "no"), "what else was in the save counts too");
+  assert.deepEqual(rules.wrong(is), []);
+  let back = is;
+  for (const p of [...gone.people, split.people[0]!]) back = change(back, "putBack", back.people.off.findIndex((x) => x.h.people.some((y) => y.id === p.id)));
+  assert.deepEqual([...back.people.households.find((h) => h.id === gone.id)!.people].map((p) => p.id).sort(), gone.people.map((p) => p.id).sort());
+  assert.ok((await save.saveWith(db, "finn", kit.ONE, steps(is, back), await kit.revisionOf(db, kit.ONE), now)).ok);
+});
+
+test("the venue, the town and the times can be left empty, however a page says so", async () => {
+  const { db, now, W } = await wedding();
+  const FIELDS = ["place", "where", "at", "eveningAt"] as const;
+  const full = change(W, "setUp", { place: "The Orchard", where: "County Wicklow", at: "2 o’clock", eveningAt: "8 o’clock" });
+  let rev = await kit.revisionOf(db, kit.ONE);
+  const send = async (list: Step[]) => {
+    const done = await save.saveWith(db, "mara", kit.ONE, list, rev, now);
+    assert.ok(done.ok, JSON.stringify([list.at(-1), done]));
+    rev = done.rev;
+    return done;
+  };
+  for (const k of FIELDS) {
+    const before = await kit.weddingIn(db, kit.ONE, "mara", now);
+    if (!alikeDay(before, full)) await send(steps(before, full));
+    const pressed = await send(steps(full, change(full, "setUp", { [k]: "" })));
+    assert.equal(pressed.W, undefined, "and the page isn't put right for it");
+    for (const nothing of [[["day", k], null], [["day", k]]] as Step[]) {
+      await send([[["day", k], "Something"]]);
+      await send([nothing]);
+      assert.deepEqual((await kit.weddingIn(db, kit.ONE, "mara", now)).day, { ...full.day, [k]: "" });
+    }
+  }
 });
 
 test("one chair, two people at the same moment: the newest press has it, and nobody sits twice", async () => {

@@ -6,7 +6,7 @@ import { GuestListError } from "@/server/wedding/guests";
 import { provenWrite } from "@/server/wedding/write-guard";
 import { parseProjectId } from "@/lib/projects/project-ref";
 import type { PullResult, SaveResult, ToolsFirst } from "@/lib/wedding/tools/door";
-import { docOf, type Wedding } from "@/lib/wedding/tools/wedding";
+import { docOf, type Household, type Wedding } from "@/lib/wedding/tools/wedding";
 import { faults, remembered, stepsOf, strangers, type Sent } from "./check";
 import { firstLinks, keptLinks, linksWanted, withLinks } from "./links";
 import { toRows, toWedding, type WeddingRows } from "./rows";
@@ -54,6 +54,14 @@ function refuse(kind: "shape" | "rules" | "ids", found: readonly string[], befor
   throw new GuestListError("invalid", REFUSED);
 }
 
+/** Each of the two let go of somebody else in it, and now nobody is left: then it goes with the last of them, as on a page. It can be anything that was sent, so nothing is taken for granted. */
+function peopled(W: Wedding): Wedding {
+  const households: unknown = W.people?.households;
+  if (!Array.isArray(households)) return W;
+  const left = households.filter((h: Household | null) => !Array.isArray(h?.people) || h.people.length);
+  return left.length === households.length ? W : { ...W, people: { ...W.people, households: left } };
+}
+
 /**
  * The wedding with these steps in it, settled and whole, or a refusal. `merged`:
  * somebody else has changed it since the page saw it. Then it matters how the
@@ -61,7 +69,7 @@ function refuse(kind: "shape" | "rules" | "ids", found: readonly string[], befor
  */
 export function changedWedding(W: Wedding, steps: Sent["steps"], merged: boolean, says: PageSays | null = null, newest: (is: Wedding) => Wedding = (is) => is): Wedding {
   const was = asTyped(W);
-  const sent = stepped(W, merged ? onto(W, steps, says?.known) : steps);
+  const sent = merged ? peopled(stepped(W, onto(W, steps, says?.known))) : stepped(W, steps);
   if (alike(sent, was)) return W;
   refuse("shape", faults(sent, true), () => faults(was, true));
   const is = remembered(merged ? newest(sent) : sent, W);

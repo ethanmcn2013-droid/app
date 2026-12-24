@@ -71,6 +71,8 @@ const DAY = {
 };
 /** Those a person can set. The others come from the project, and no page writes them. */
 const OPEN_DAY = ["place", "where", "at", "eveningAt", "replyBy", "finalBy", "seats", "meals"];
+/** Nothing in one of these is an empty text, however a page says it. */
+const DAY_WORDS = ["place", "where", "at", "eveningAt"];
 
 /* ---------- the people ---------- */
 
@@ -324,6 +326,7 @@ export function stepsOf(given: unknown): Sent | null {
       continue;
     }
     if (!isPath(path)) return null;
+    if ((step[1] ?? null) === null && path[0] === "day" && DAY_WORDS.includes(path[1] as string)) { steps.push([path, ""]); continue; }
     if (step[1] === undefined) { steps.push([path]); continue; }
     const value = plain(step[1], left);
     if (value === undefined) return null;
