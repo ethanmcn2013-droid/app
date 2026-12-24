@@ -19,6 +19,10 @@ import { COUPLE_PREFIX, RULES_MAX, TABLES_MAX, TABLE_NAME_MAX, isCoupleSeat, typ
  * wedding's settings row. A save names the revision it was made from and
  * claims the next one with a conditional update; if the other partner saved
  * first, nothing is written and the latest plan goes back to the screen.
+ *
+ * The new Seating keeps more than this screen knows: how a table is turned (in
+ * the table's `more`), and which chairs are free between two people. A replace
+ * leaves both as they were.
  */
 
 type Executor = Pick<LibSQLDatabase<typeof schema>, "select" | "insert" | "update" | "delete">;
@@ -55,6 +59,39 @@ export async function readSeatingStateWith(ex: Executor, workspaceId: string): P
     ex.select({ revision: weddingSettings.seatingRevision, by: weddingSettings.seatingBy }).from(weddingSettings).where(eq(weddingSettings.workspaceId, workspaceId)).limit(1),
   ]);
   return { plan, revision: row?.revision ?? 0, by: row?.by ?? null };
+}
+
+/**
+ * The chair of everybody at a table, from 0. `had` says which one each had at
+ * this very table. They keep it, so a chair that was free stays free; when the
+ * screen has them in another order, the same chairs are given out in that order.
+ * For somebody new one more is taken, beside the person they come after when
+ * there is one. Nobody ever changes places in the order round the table.
+ */
+function chairsAt(people: readonly string[], places: number, had: ReadonlyMap<string, number>): number[] {
+  const taken = new Set<number>();
+  const stays = people.map((person) => {
+    const chair = had.get(person);
+    // One that went when the table got smaller, or that somebody else has too, is no chair to keep.
+    if (chair === undefined || chair < 0 || chair >= places || taken.has(chair)) return false;
+    taken.add(chair);
+    return true;
+  });
+  const kept = [...taken].sort((a, b) => a - b);
+  const chairs = stays.map((stay) => (stay ? kept.shift()! : null));
+  const free = (from: number, to: number): number | null => {
+    for (let chair = from; chair < to; chair++) if (!taken.has(chair)) return chair;
+    return null;
+  };
+  for (const [i, chair] of chairs.entries()) {
+    if (chair !== null) continue;
+    const next = chairs.slice(i).find((one) => one !== null) ?? places;
+    const found = free(i ? chairs[i - 1]! + 1 : 0, next) ?? free(0, places) ?? free(places, Infinity)!;
+    taken.add(found);
+    chairs[i] = found;
+  }
+  // Handed out from the lowest one on, so the order round the table is always the one on the screen.
+  return [...taken].sort((a, b) => a - b);
 }
 
 export type SeatingSaved =
@@ -94,15 +131,13 @@ export async function saveSeatingWith(
     if (!Number.isFinite(t.x) || !Number.isFinite(t.y)) refuse("That plan doesn’t look right.");
   }
   const seated = new Set<string>();
-  const seatRows: (typeof weddingSeats.$inferInsert)[] = [];
   for (const [tableId, people] of Object.entries(plan.at ?? {})) {
     if (!ids.has(tableId) || !Array.isArray(people)) refuse("That plan doesn’t look right.");
-    people.forEach((person, position) => {
+    for (const person of people) {
       if (!known(person)) refuse("Someone in that plan isn’t on your guest list.");
       if (seated.has(person)) refuse("Someone is seated twice.");
       seated.add(person);
-      seatRows.push({ workspaceId: ws, personId: person, tableId: storedId(ws, tableId), position });
-    });
+    }
   }
   const pairs = new Set<string>();
   const ruleRows: (typeof weddingSeatRules.$inferInsert)[] = [];
@@ -124,6 +159,18 @@ export async function saveSeatingWith(
       .returning({ revision: weddingSettings.seatingRevision })
     : [];
   if (!claimed.length) return { saved: false, latest: await readSeatingStateWith(ex, ws) };
+  const [oldTables, oldSeats] = await Promise.all([
+    ex.select({ id: weddingTables.id, more: weddingTables.more }).from(weddingTables).where(eq(weddingTables.workspaceId, ws)),
+    ex.select().from(weddingSeats).where(eq(weddingSeats.workspaceId, ws)),
+  ]);
+  const more = new Map(oldTables.map((t) => [t.id, t.more]));
+  const at = new Map(Object.entries(plan.at ?? {}));
+  const seatRows = tables.flatMap((t): (typeof weddingSeats.$inferInsert)[] => {
+    const tableId = storedId(ws, t.id);
+    const people = at.get(t.id) ?? [];
+    const chairs = chairsAt(people, t.places, new Map(oldSeats.filter((seat) => seat.tableId === tableId).map((seat) => [seat.personId, seat.position])));
+    return people.map((personId, i) => ({ workspaceId: ws, personId, tableId, position: chairs[i]! }));
+  });
   await ex.delete(weddingSeats).where(eq(weddingSeats.workspaceId, ws));
   await ex.delete(weddingSeatRules).where(eq(weddingSeatRules.workspaceId, ws));
   await ex.delete(weddingTables).where(eq(weddingTables.workspaceId, ws));
@@ -131,6 +178,7 @@ export async function saveSeatingWith(
     await ex.insert(weddingTables).values(tables.map((t) => ({
       id: storedId(ws, t.id), workspaceId: ws, number: t.number, name: t.name.trim(), shape: t.shape, places: t.places,
       x: clamp01(t.x), y: clamp01(t.y), oneSide: t.oneSide === true, createdAt: now, updatedAt: now,
+      more: more.get(storedId(ws, t.id)) ?? null,
     })));
   }
   for (let i = 0; i < seatRows.length; i += 200) await ex.insert(weddingSeats).values(seatRows.slice(i, i + 200));
