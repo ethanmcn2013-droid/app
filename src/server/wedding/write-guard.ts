@@ -5,6 +5,7 @@ import { assertProjectNotDeleting } from "@/server/projects/project-deletion-fen
 import { db } from "@/server/db";
 import { opLog } from "@/server/operational-log";
 import { GuestListError, readWeddingProjectWith } from "@/server/wedding/guests";
+import { raiseRevisionWith } from "@/server/wedding/revision";
 
 /**
  * Wedding tools: the one guard every wedding write goes through (19 Dec 2026).
@@ -50,7 +51,10 @@ export async function runWeddingWrite<T>(
       await assertProjectNotDeleting(tx, grant.projectId);
       const project = await readWeddingProjectWith(tx, grant.projectId);
       if (!project.isWedding) throw new GuestListError("not-found", WEDDING_UNAVAILABLE);
-      return write(grant.projectId, tx);
+      const value = await write(grant.projectId, tx);
+      // Whatever it wrote, a page of the new tools that is open has to hear of it.
+      await raiseRevisionWith(tx, grant.projectId);
+      return value;
     }, { behavior: "immediate" });
     return { ok: true, value };
   } catch (error) {

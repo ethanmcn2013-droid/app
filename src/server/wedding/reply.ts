@@ -11,6 +11,7 @@ import {
 } from "@/lib/wedding/reply";
 import { isWeddingWorkspace } from "@/lib/wedding/is-wedding";
 import { GuestListError, readGuestWeddingDayWith } from "@/server/wedding/guests";
+import { raiseRevisionWith } from "@/server/wedding/revision";
 import { readCoupleWith } from "@/server/wedding/settings";
 
 /**
@@ -225,6 +226,7 @@ export async function submitReplyWith(
         await tx.update(weddingHouseholds)
           .set({ replyVia: "link", repliedAt: now, replyNote: note, invitation: "sent", updatedAt: now })
           .where(and(eq(weddingHouseholds.id, found.householdId), eq(weddingHouseholds.workspaceId, found.workspaceId)));
+        await raiseRevisionWith(tx, found.workspaceId);
       }
       return touched;
     }, { behavior: "immediate" });

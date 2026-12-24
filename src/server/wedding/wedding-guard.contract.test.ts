@@ -150,6 +150,21 @@ test("settings save per field, euro by default, meal choices off by default", as
   assert.equal((await readWeddingSettingsWith(db, P1)).currency, "EUR");
 });
 
+test("every write raises the wedding's revision, by which an open page of the new tools hears of it; one that is refused doesn't", async () => {
+  const { db } = await seeded();
+  const revision = async () => (await db.select({ is: weddingSettings.revision }).from(weddingSettings).where(eq(weddingSettings.workspaceId, P1)))[0]?.is ?? 0;
+  assert.equal(await revision(), 0);
+  const kelly = household("Kelly household", ["Saoirse"]);
+  assert.equal((await sync(db, "mara", P1, [], [kelly])).ok, true);
+  assert.equal(await revision(), 1);
+  assert.equal((await money(db, "finn", P1, EMPTY, { ...EMPTY, budget: 20_000 })).ok, true);
+  assert.equal(await revision(), 2);
+  assert.equal((await money(db, "aoife", P1, EMPTY, { ...EMPTY, budget: 1 })).ok, false);
+  assert.equal((await money(db, "mara", P1, EMPTY, { ...EMPTY, budget: -1 })).ok, false);
+  assert.equal(await revision(), 2);
+  assert.equal((await readWeddingSettingsWith(db, P1)).budgetCents, 2_000_000, "and nothing else in the settings changes with it");
+});
+
 test("the partners are the Project's own members, owner first, first names only", async () => {
   const { db } = await seeded();
   assert.deepEqual(await readWeddingPartnersWith(db, P1), [

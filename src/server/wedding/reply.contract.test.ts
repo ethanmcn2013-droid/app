@@ -216,6 +216,8 @@ test("a link changes only its household, and another household's ids refuse the 
   assert.equal(house!.replyNote, "See you there.");
   assert.equal(house!.invitation, "sent");
   assert.ok(house!.repliedAt);
+  const [{ revision }] = await db.select({ revision: weddingSettings.revision }).from(weddingSettings).where(eq(weddingSettings.workspaceId, P1)) as [{ revision: number }];
+  assert.equal(revision, 3, "the two links the couple made, and this answer: an open page of the new tools hears of each");
   assert.equal((await guestRow(db, "wg-b1")).rsvp, "awaiting", "the other household is untouched");
 });
 
