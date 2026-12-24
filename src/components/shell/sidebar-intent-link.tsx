@@ -5,7 +5,10 @@ import { useVisibleWait } from "@/lib/connection/connection";
 import { forwardRef, useState, type ComponentPropsWithoutRef } from "react";
 
 type LinkProps = ComponentPropsWithoutRef<typeof Link>;
-type Props = Omit<LinkProps, "prefetch">;
+type Props = Omit<LinkProps, "prefetch"> & {
+  /** It leads to something that is in the page already, so nothing is fetched ahead for it. */
+  here?: boolean;
+};
 type Intent = { destination: string; pointer: boolean; keyboard: boolean };
 
 // Sidebar hrefs are strings today. The object form remains supported; including
@@ -24,7 +27,7 @@ function LinkWait() {
 
 export const SidebarIntentLink = forwardRef<HTMLAnchorElement, Props>(
   function SidebarIntentLink(
-    { href, onPointerEnter, onPointerLeave, onFocus, onBlur, children, ...props },
+    { href, here = false, onPointerEnter, onPointerLeave, onFocus, onBlur, children, ...props },
     ref,
   ) {
     const destination = destinationKey(href);
@@ -59,7 +62,7 @@ export const SidebarIntentLink = forwardRef<HTMLAnchorElement, Props>(
         {...props}
         ref={ref}
         href={href}
-        prefetch={active ? null : false}
+        prefetch={active && !here ? null : false}
         onPointerEnter={(event) => {
           onPointerEnter?.(event);
           if (!event.defaultPrevented && event.pointerType !== "touch") {

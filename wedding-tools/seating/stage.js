@@ -468,7 +468,7 @@ const tableSVG = (t, { s, turns = 0, off = [], me = null, hit = null, cls = "", 
    The one on its card and on the sign, as light on the dark: the painted leaf turned inside out, so ink is white and bare paper is
    nothing. The nine the demo begins with are ready made (leaves.mjs) and unpacked before anybody looks. For a table with another name
    one is made, once, at a moment when nothing is moving, and it fades in where it is wanted */
-const LEAF = [264, 168], leaves = new Map(Object.entries(LEAF_READY).map(([k, v]) => [k, "data:image/webp;base64," + v])), leafWant = new Set();
+const LEAF = [264, 168], leaves = new Map(Object.entries(LEAF_READY)), leafWant = new Set();
 const leafKept = [...leaves.values()].map((u) => { const i = document.createElement("img"); i.src = u; i.decode?.().catch(() => {}); return i; });
 const makeLeaf = (k) => {
   const art = PRINT.leafArt(k, true), [a, b, c, d] = art.box, w = c - a, h = d - b, z = Math.min(1.1 * Math.min(LEAF[0] / w, LEAF[1] / h), .8 * Math.sqrt(LEAF[0] * LEAF[1] / (w * h)), LEAF[0] / w, LEAF[1] / h);

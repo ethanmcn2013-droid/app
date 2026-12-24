@@ -5,6 +5,7 @@
    WHAT HAPPENS INSIDE is heard at the shadow root, because there the target is the real one. The page above it only sees the host.
    WHAT HAPPENS OUTSIDE is heard at the page's own window, and only what a tool can have to do with (OUTSIDE below). Every event comes once: from inside, the page's window sees the host as its target, and that is how the two are told apart.
    THE KEYBOARD outside is theirs only while nobody writes there and nothing of the app lies open. Inside, the app doesn't hear what they type (hush).
+   WHO HAS THE KEYBOARD: `document.activeElement` is what has it inside. When a row of the app's sidebar has it, or a field out there, it is an element that is none of theirs (away): they know then that it isn't lost, and leave it alone.
    HOW WIDE IT IS: `innerWidth` is the width the demo's window has when its page is as wide as this one (widths.mjs). What is placed against the edge of the real window asks for `realWidth`. */
 import { lookAt } from "./widths.mjs";
 
@@ -19,8 +20,8 @@ const APART = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="list
 
 const copyOf = { popstate: (e) => new PopStateEvent("popstate", { state: e.state }), hashchange: (e) => new HashChangeEvent("hashchange", { oldURL: e.oldURL, newURL: e.newURL }), storage: (e, store) => { const key = store.own ? store.own(e.key) : e.key; return key === null && e.key !== null ? null : new StorageEvent("storage", { key, oldValue: e.oldValue, newValue: e.newValue, url: e.url }); } }; // what is kept has other names in the app, and somebody else's is not for them
 
-/** `address`: what stands for `location` and `history`. `store`: what stands for `localStorage`. `side()`: how wide the app's sidebar is. */
-export const makeWindow = ({ host, root, html, body, head, address, store, side, real = window }) => {
+/** `address`: what stands for `location` and `history`. `store`: what stands for `localStorage`. `side()`: how wide the app's sidebar is. `after`: what the host does once the tools have heard an event of the page. */
+export const makeWindow = ({ host, root, html, body, head, address, store, side, after = {}, real = window }) => {
   const page = real.document, find = page.querySelector.bind(page), bus = new EventTarget(), ends = new Set(), clocks = { Timeout: new Set(), AnimationFrame: new Set(), IdleCallback: new Set() }; let event;
 
   /* ---------- listening ---------- */
@@ -40,7 +41,7 @@ export const makeWindow = ({ host, root, html, body, head, address, store, side,
   const drop = (level, l) => { const i = heard[level].indexOf(l); if (i < 0) return; heard[level].splice(i, 1); for (const f of l.at) f(); };
   const off = (level, type, f, o) => { const l = heard[level].find((l) => l.type === type && l.f === f && l.capture === capture(o)); if (l) drop(level, l); };
   /* the page's own events, once each, however many listen. tell(): the same from the host, such as a resize when the sidebar is folded */
-  const owns = new Set(), own = (type) => { if (owns.has(type)) return; owns.add(type); const at = type === "visibilitychange" ? page : real, f = (e) => address.heard(type, e, tell); at.addEventListener(type, f); ends.add(() => at.removeEventListener(type, f)); };
+  const owns = new Set(), own = (type) => { if (owns.has(type)) return; owns.add(type); const at = type === "visibilitychange" ? page : real, f = (e) => { address.heard(type, e, tell); after[type]?.(); }; at.addEventListener(type, f); ends.add(() => at.removeEventListener(type, f)); };
   const tell = (type, e) => { const x = e && copyOf[type] ? copyOf[type](e, store) : new Event(type); if (x) bus.dispatchEvent(x); };
   /* where the keyboard went is nobody's business outside, and the ground of the tools is nothing one can go to: both read as nowhere, as they do in a page of their own */
   const nowhere = (e) => { if (e.target === body) return void e.stopImmediatePropagation(); const to = e.relatedTarget; if (to && (to === body || !root.contains(to))) Object.defineProperty(e, "relatedTarget", { value: null }); };
@@ -56,9 +57,10 @@ export const makeWindow = ({ host, root, html, body, head, address, store, side,
     get: (_, k) => { if (Object.hasOwn(own, k)) return own[k]; const v = under[k]; if (typeof v !== "function" || v.prototype) return v; let b = bound.get(k); if (!b || b.v !== v) bound.set(k, b = { v, f: v.bind(under) }); return b.f; }, // a class stays what it is
     set: (_, k, v) => { if (Object.hasOwn(own, k)) own[k] = v; else under[k] = v; return true; }, has: (_, k) => k in own || k in under,
     defineProperty: (_, k, d) => Reflect.defineProperty(own, k, d) }); };
+  const away = page.createElement("wt-away"), holder = () => { const e = page.activeElement; return root.activeElement || (e && e !== page.body && e !== host && e.matches(":focus-visible") ? away : body); }; head.append(away); // something that was only pressed with the mouse has a focus nobody uses
   const at = (x, y) => { const e = root.elementFromPoint(x, y); return e && root.contains(e) ? e : null; };
   const D = over({
-    documentElement: html, body, head, defaultView: null, get activeElement() { return root.activeElement || body; }, get title() { return address.title; }, set title(v) { address.title = v; },
+    documentElement: html, body, head, defaultView: null, get activeElement() { return holder(); }, get title() { return address.title; }, set title(v) { address.title = v; },
     addEventListener: (...a) => on("document", ...a), removeEventListener: (...a) => off("document", ...a), querySelector: (q) => root.querySelector(q), querySelectorAll: (q) => root.querySelectorAll(q), getElementById: (id) => root.getElementById(id),
     elementFromPoint: at, getAnimations: () => root.getAnimations(), getSelection: () => W.getSelection(),
   }, page);

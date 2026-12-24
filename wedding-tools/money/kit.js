@@ -48,7 +48,7 @@ const stepBtn = (k, what) => { const at = k === "undo" ? Store.undoIn : Store.re
 /* Undo keeps its place, also while it has nothing to take back: that place is empty then, and Redo stands left of it (rule 15). So a second press there never brings back what was just undone */
 const undoEl = () => { const n = UI.note, redo = n?.gone && Store.canRedo, can = (!n || n.undo || n.gone) && Store.canUndo; return `${redo ? stepBtn("redo", redo) : ""}${can ? stepBtn("undo", can) : redo || Store.canUndo ? `<span class="undo1" data-k="undo0" style="visibility: hidden" aria-hidden="true">${ico("undo")}<b>Undo</b></span>` : ""}`; };
 const windowEl = (S) => {
-  return `<div class="app" data-k="app"><div class="panel" data-k="panel"><main class="content" id="body" data-k="content" tabindex="-1">${VIEW(S)}</main></div></div>`;
+  return `<div class="app" data-k="app"><div class="panel" data-k="panel"><div class="content" id="body" data-k="content" tabindex="-1">${VIEW(S)}</div></div></div>`;
 };
 
 /* ---------- drawing ---------- */

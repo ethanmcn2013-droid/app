@@ -7,7 +7,7 @@ import { turned } from "./build/css.mjs"; import { CORE, TOOLS } from "./build/p
 
 const here = path.dirname(fileURLToPath(import.meta.url)), at = (...p) => path.join(here, ...p);
 const read = (f) => fs.readFileSync(at(f), "utf8").replace(/\r\n/g, "\n");
-const put = (f, s) => { fs.mkdirSync(path.dirname(f), { recursive: true }); if (fs.existsSync(f) && fs.readFileSync(f, "utf8") === s) return; fs.writeFileSync(f + ".half", s); fs.renameSync(f + ".half", f); }; // in one go, and not at all when nothing is new: whoever watches the folder has nothing to do then
+const put = (f, s) => { fs.mkdirSync(path.dirname(f), { recursive: true }); if (fs.existsSync(f) && fs.readFileSync(f).equals(Buffer.from(s))) return; fs.writeFileSync(f + ".half", s); fs.renameSync(f + ".half", f); }; // in one go, and not at all when nothing is new: whoever watches the folder has nothing to do then
 
 /* ---------- their letters ---------- */
 /* Letters belong to the document, where the app has some called Geist too. So the tools' have names of their own. "Field" is Geist for the large fields: the cursor is as high as the letters say they are, and Geist says a third more than its digits */
@@ -22,13 +22,17 @@ const own = (js) => named(js.replace(/(?<![\w$.])inner(Width|Height)(?![\w$])/g,
 const join = (dir, l) => l.map((n) => `/* --- ${dir}/${n}.js --- */\n${read(`${dir}/${n}.js`)}`).join("\n");
 const once = (s, a, b) => { const n = s.split(a).length - 1; if (n !== 1) throw new Error(`the build looks for this once and finds it ${n} times: ${a.slice(0, 80)}`); return s.replace(a, () => b); };
 
+/* ---------- their pictures ---------- */
+/* The demo is one file, so its pictures stand in its scripts as text. Here each is a file of its own that the browser fetches and keeps by itself, and in the script stands ART[n], its address */
+const pictures = (js, art) => js.replace(/"(UklGR[\w+/]{200,}={0,2})"/g, (_, text) => `ART[${art.push(Buffer.from(text, "base64")) - 1}]`);
+
 const apart = []; // what the sheets have that only works in a document
-/** One tool: { css, make }. `make` is the text of a function that takes the window, the wedding and two things of the browser, and gives the function that the frame runs once. */
+/** One tool: { css, make, art }. `make` is the text of a function that takes the window, the wedding and two things of the browser, and gives the function that the frame runs once. `art`: its pictures, in the order of ART. */
 const tool = (name, { hooks }) => {
-  const t = TOOLS[name], css = turned(named(t.css.map((f) => read(`${name}/${f}.css`)).join("\n")), { apart, mouse: t.mouse }); let js = join(name, [...t.js, ...(hooks && t.scenes || [])]);
+  const t = TOOLS[name], art = [], css = turned(named(t.css.map((f) => read(`${name}/${f}.css`)).join("\n")), { apart, mouse: t.mouse }); let js = join(name, [...t.js, ...(hooks && t.scenes || [])]);
   if (hooks && t.after) js = once(js, t.after, `${t.after}\n${t.hook}`); if (t.begin) js += `\n/* --- it begins --- */\n${t.begin}`; if (hooks && !t.after) js += `\n${t.hook}`;
-  const make = `(window, CORE, localStorage, getSelection) => function (addEventListener, removeEventListener, setTimeout, clearTimeout, requestAnimationFrame, cancelAnimationFrame, requestIdleCallback, cancelIdleCallback, document, location, WHOLE) {\n"use strict";\n${own(js)}\n/* --- frame/joint-${name}.js --- */\n${read(`frame/joint-${name}.js`)}\n}`;
-  sound(name, `(${make})`); return { name, title: t.title, css, make };
+  const make = `(window, CORE, localStorage, getSelection) => function (addEventListener, removeEventListener, setTimeout, clearTimeout, requestAnimationFrame, cancelAnimationFrame, requestIdleCallback, cancelIdleCallback, document, location, WHOLE) {\n"use strict";\n${own(pictures(js, art))}\n/* --- frame/joint-${name}.js --- */\n${read(`frame/joint-${name}.js`)}\n}`;
+  sound(name, `(${make})`); return { name, title: t.title, css, make, art };
 };
 const rules = (dir) => `(() => {\n${join(dir, CORE[dir].js)}\nreturn { ${CORE[dir].gives} };\n})()`;
 /** The wedding under all three. DOOR: the way to the server (src/lib/wedding/tools/door.ts), or null when nothing is saved there. */
@@ -54,7 +58,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const html = page(all({ hooks: true }), read, (f) => fs.readFileSync(at("fonts", f)).toString("base64")); put(path.join(path.resolve(folder), "index.html"), html); console.log(`${path.join(folder, "index.html")}, ${Math.round(html.length / 1024)} KB, ${Math.round(performance.now() - t0)} ms`);
   } else {
     const o = all(), head = "/* made by wedding-tools/build.mjs out of the parts beside it. Change those */\n", js = JSON.stringify;
-    for (const t of o.tools) put(at("made", `${t.name}.js`), `${head}export const tool = { name: ${js(t.name)}, title: ${js(t.title)}, css: ${js(t.css)}, make: ${t.make} };\n`);
+    const art = o.tools.flatMap((t) => t.art.map((bytes, i) => ({ name: `${t.name}-${i}.webp`, bytes }))); for (const { name, bytes } of art) put(at("made/art", name), bytes);
+    for (const f of fs.existsSync(at("made/art")) ? fs.readdirSync(at("made/art")) : []) if (!art.some((a) => a.name === f)) fs.rmSync(at("made/art", f)); // a picture that is no longer in the parts
+    for (const t of o.tools) put(at("made", `${t.name}.js`), `${head}${t.art.map((_, i) => `import art${i} from "./art/${t.name}-${i}.webp";\n`).join("")}const ART = [${t.art.map((_, i) => `art${i}.src`).join(", ")}];\nexport const tool = { name: ${js(t.name)}, title: ${js(t.title)}, pictures: ART, css: ${js(t.css)}, make: ${t.make} };\n`);
     put(at("made/core.js"), `${head}export const makeCore = ${o.core};\n`); put(at("made/frame.js"), `${head}export const frameCss = ${js(o.frameCss)};\nexport const makeWhole = ${o.frame};\n`);
     put(at("made/document.css"), head + o.document((f) => `../fonts/${f}`) + "\n"); console.log(`wedding tools: ${o.tools.map((t) => `${t.name} ${Math.round((t.make.length + t.css.length) / 1024)}`).join(", ")}, core ${Math.round(o.core.length / 1024)}, frame ${Math.round(o.frame.length / 1024)} KB, ${Math.round(performance.now() - t0)} ms`);
   }

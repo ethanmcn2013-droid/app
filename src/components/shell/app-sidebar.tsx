@@ -20,6 +20,7 @@ import { SidebarIntentLink } from "./sidebar-intent-link";
 import { useActiveProject } from "@/components/app/active-project-provider";
 import { useWeddingUrl } from "@/components/app/use-wedding-url";
 import { useShownPathname } from "@/components/app/wedding/tools/shown-page";
+import { useToolKey } from "@/components/app/wedding/tools/tool-key";
 import { useToast } from "@/components/primitives/toast";
 import { loadSidebarProjectsAction, loadSidebarWeddingAction, type SidebarWedding } from "@/server/actions/sidebar-projects";
 import { switchDestinationFor, type ChooserRow } from "@/lib/projects/project-chooser";
@@ -205,6 +206,7 @@ export function AppSidebar({
   useFaviconBadge(waitingCount);
   const pathname = useShownPathname();
   const activeId = activeDestinationId(pathname);
+  const toolKey = useToolKey();
   const activeProject = useActiveProject();
   const to = useWeddingUrl();
   const { toast } = useToast();
@@ -290,17 +292,21 @@ export function AppSidebar({
     const Icon = ShellIcon[destination.icon];
     const sidebarIcon = SIDEBAR_ICON[destination.icon];
     const current = activeId === destination.id;
+    const key = toolKey(destination.id);
     return (
       <SidebarIntentLink
         key={destination.id}
         href={href}
+        here={Boolean(key)}
         className={styles.item}
         aria-current={current ? "page" : undefined}
+        aria-keyshortcuts={key?.shortcut}
         title={collapsed ? destination.label : undefined}
         onClick={() => setMobileOpen(false)}
       >
         {sidebarIcon ? <SidebarIcon name={sidebarIcon} selected={current} /> : <Icon />}
         <span className={styles.itemLabel}>{destination.label}</span>
+        {key?.mark}
       </SidebarIntentLink>
     );
   };

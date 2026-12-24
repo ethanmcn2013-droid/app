@@ -180,6 +180,8 @@ export function automationPath(automationId: string): string {
 export const WEDDING_GUESTS_APP_PATH = "/guests";
 export const WEDDING_MONEY_APP_PATH = "/money";
 export const WEDDING_SEATING_APP_PATH = "/seating";
+/** In front of the word in a family's own link: the page where they answer. */
+export const WEDDING_REPLY_PATH = "/reply";
 /** Every app and tool, in one list. */
 export const TOOLS_APP_PATH = "/tools";
 /** The list of the reader's weddings, each opening its guest list. */

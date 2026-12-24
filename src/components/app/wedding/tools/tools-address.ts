@@ -1,8 +1,8 @@
 /** The words the tools use for their screens, and the app's addresses for them. */
 
 import type { ToolWord } from "@wedding-tools/host/address.mjs";
-import type { ToolLabel, ToolName, ToolThing } from "@wedding-tools/host/open.mjs";
-import { WEDDING_GUESTS_APP_PATH, WEDDING_MONEY_APP_PATH, WEDDING_SEATING_APP_PATH } from "@/lib/product-urls";
+import type { ToolLabel, ToolName, ToolThing, ToolWays } from "@wedding-tools/host/open.mjs";
+import { PROJECT_PAGE_PATH, SETTINGS_APP_PATH, SETTINGS_CURRENCY_ANCHOR, WEDDING_GUESTS_APP_PATH, WEDDING_MONEY_APP_PATH, WEDDING_REPLY_PATH, WEDDING_SEATING_APP_PATH } from "@/lib/product-urls";
 import { splitWeddingPath, weddingKey, weddingUrl } from "@/lib/projects/wedding-address";
 
 /** Room and Print are views of Seating, so they stand after the question mark. */
@@ -34,6 +34,20 @@ export function wordIn(address: Address): ToolWord | "" {
 /** The address of a screen, on the wedding that is open. */
 export function addressOf(word: ToolWord, here: Pick<Address, "pathname"> = window.location): string {
   return weddingUrl(splitWeddingPath(here.pathname).wedding, PAGES[word]);
+}
+
+/**
+ * Where the app keeps what the tools only show: the wedding's date, its name
+ * and its currency. And what stands in front of a family's own word in a link.
+ */
+export function waysFrom(here: Pick<URL, "pathname" | "origin"> = window.location): Omit<ToolWays, "menu"> {
+  const to = (page: string) => weddingUrl(splitWeddingPath(here.pathname).wedding, page);
+  return {
+    date: to(`${PROJECT_PAGE_PATH}#wedding-date`),
+    name: to(SETTINGS_APP_PATH),
+    money: to(`${SETTINGS_APP_PATH}#${SETTINGS_CURRENCY_ANCHOR}`),
+    reply: `${here.origin}${WEDDING_REPLY_PATH}/`,
+  };
 }
 
 /** Another page of the app can lead to one thing in a tool: a payment in the calendar opens its cost. */
