@@ -37,11 +37,9 @@ const ACCENT_SOFT = "#E4E1FD"; // ds-allow: M4 --accent-soft flattened for sator
 const BG = "#FFFFFF"; // ds-allow: M4 --bg flattened for satori.
 
 function geistFont(file: string): Promise<Buffer> {
-  // process.cwd(), not import.meta.url: the bundler relocates compiled route
-  // files, so a source-relative URL misses node_modules at runtime.
-  return readFile(
-    path.join(process.cwd(), "node_modules", "geist", "dist", "fonts", file),
-  );
+  // The repo's own copy, not the package's. This picture is drawn on request,
+  // and `node_modules/geist` is a link the live site is packed without.
+  return readFile(path.join(process.cwd(), "assets", "fonts", file));
 }
 
 const DAY = 86_400_000;
@@ -54,8 +52,8 @@ export default async function SharedTimelineOpenGraphImage({
   const result = await resolveAudienceTimeline(token);
   const details = result.kind === "ok" ? master3SocialDetails(result.dto) : null;
   const [sans, sansSemi] = await Promise.all([
-    geistFont("geist-sans/Geist-Regular.ttf"),
-    geistFont("geist-sans/Geist-SemiBold.ttf"),
+    geistFont("Geist-Regular.ttf"),
+    geistFont("Geist-SemiBold.ttf"),
   ]);
   const options = {
     ...size,

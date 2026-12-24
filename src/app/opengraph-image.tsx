@@ -18,8 +18,7 @@ export const contentType = "image/png";
  */
 export default async function OG() {
   const type = 72;
-  // process.cwd(), not import.meta.url: the bundler relocates compiled route files.
-  const geist = await readFile(path.join(process.cwd(), "node_modules", "geist", "dist", "fonts", "geist-sans", "Geist-SemiBold.ttf"));
+  const geist = await readFile(path.join(process.cwd(), "assets", "fonts", "Geist-SemiBold.ttf"));
 
   return new ImageResponse(
     (
