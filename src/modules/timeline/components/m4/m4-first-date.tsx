@@ -141,12 +141,12 @@ export function useSayTheDay(input: {
   };
 }
 
-/** Focus the control the last step asked for, in whichever copy is on screen. */
+/** Focus the control the last step asked for, in whichever copy is on screen. It can come back while a card is open, and never takes the focus out of one. */
 function useAskedFocus(focus: SayTheDay["focus"], target: FocusTarget, ref: { current: HTMLElement | null }) {
   const n = focus?.target === target ? focus.n : 0;
   useEffect(() => {
     const el = ref.current;
-    if (n > 0 && el && el.offsetParent !== null) el.focus();
+    if (n > 0 && el && el.offsetParent !== null && !document.activeElement?.closest('[role="dialog"]')) el.focus();
   }, [n, ref]);
 }
 

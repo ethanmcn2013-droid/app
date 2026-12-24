@@ -11,3 +11,5 @@ A production build on a local database with invented couples, at 1920x1080 and 3
 | `guest-new-day` | The page guests see, straight after the date was changed on the form |
 | `cleared-timeline`, `cleared-guest`, `cleared-home` | The date cleared on the form: the Timeline asks again and guests see "Dates to follow" |
 | `not-saved` | The next date after that, when it can't be saved: nothing is kept anywhere, and Try again saves it everywhere |
+| `changed-since` | Undo of that date, after another date was saved in a second window: the newer one stands |
+| `member` | An ordinary member's view of the gift's form: the date, and nothing to press |

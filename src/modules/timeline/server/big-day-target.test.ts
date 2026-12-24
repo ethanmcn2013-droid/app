@@ -54,7 +54,7 @@ async function harness(
   for (const row of options.dates ?? []) {
     await upsertNodeOverlay(WS, { nodeId: row.id, source: "manual", manualTitle: row.title, manualStatus: "next", manualTargetDate: row.date, dateOverrideMode: "inherit" });
   }
-  const state = { setFails: options.setFails ?? false, target: "target" in options ? options.target : (OLD as string | null | undefined), writes: [] as string[], asked: [] as string[] };
+  const state = { setFails: options.setFails ?? false, stampFails: false, target: "target" in options ? options.target : (OLD as string | null | undefined), writes: [] as string[], asked: [] as string[] };
   const deps: FollowBigDayDeps = {
     getPlans: async () => options.plans ?? [{ slug: "plan", sourceTasksWorkspaceId: PROJECT }, { slug: "side", sourceTasksWorkspaceId: null }],
     readTargetDate: async (userId, id) => {
@@ -67,7 +67,10 @@ async function harness(
       state.target = isoDate;
     },
     isWedding: async () => options.wedding ?? false,
-    stampRow: (slug, nodeId, targetDate) => upsertNodeOverlay(slug, { nodeId, source: "manual", manualTargetDate: targetDate }),
+    stampRow: async (slug, nodeId, targetDate) => {
+      if (state.stampFails) throw new Error("timeline down");
+      await upsertNodeOverlay(slug, { nodeId, source: "manual", manualTargetDate: targetDate });
+    },
   };
   if (state.target) await ensureBigDayRow(WS, "plan", state.target, "The wedding day");
 
@@ -182,6 +185,26 @@ test("a wedding's first day is saved in both places or in neither", async (t) =>
   h.state.target = null;
   h.state.setFails = true;
   assert.equal(await h.edit({ nodeId: ROW, dateOverrideMode: "date", dateOverride: NEW }), "refused");
+  // Nor could it from a day the row still names, once the wedding has no date.
+  const left = await harness(t, { wedding: true, setFails: true });
+  left.state.target = null;
+  assert.equal(await left.day(), OLD);
+  assert.equal(await left.edit({ nodeId: ROW, dateOverrideMode: "date", dateOverride: NEW }), "refused");
+});
+
+test("once the date is saved it has followed, and the next open writes a stamp that was missed", async (t) => {
+  for (const wedding of [true, false]) {
+    const h = await harness(t, { wedding });
+    if (wedding) {
+      await (await import("./big-day")).moveBigDayRow(WS, "plan", null);
+      h.state.target = null;
+    }
+    h.state.stampFails = true;
+    assert.equal(await h.edit({ nodeId: ROW, dateOverrideMode: "date", dateOverride: NEW }), "followed");
+    assert.equal(h.state.target, NEW);
+    assert.equal((await h.reopen()).outcome, "redated");
+    assert.equal(await h.day(), NEW);
+  }
 });
 
 test("undo of a wedding's first day leaves it with no date, unless the date has changed since", async (t) => {
@@ -200,8 +223,12 @@ test("undo of a wedding's first day leaves it with no date, unless the date has 
 
   await say();
   h.state.target = OLD;
-  assert.equal(await undo(), "unchanged");
+  const saves = h.state.writes.length;
+  assert.equal(await undo(), "newer");
   assert.equal(h.state.target, OLD);
+  h.state.target = null;
+  assert.equal(await undo(), "unchanged");
+  assert.equal(h.state.writes.length, saves);
 });
 
 test("when the target date cannot be written the move still stands on the Timeline", async (t) => {
@@ -285,7 +312,7 @@ test("a stand-in whose target date cannot be written is refused, so the caller p
   const h = await harness(t, { dates: [WEDDING], setFails: true });
   assert.equal(await h.edit({ nodeId: WEDDING.id, dateOverrideMode: "date", dateOverride: NEW }), "refused");
   const source = readFileSync("src/modules/timeline/server/actions/workspaces.ts", "utf8");
-  const refused = source.slice(source.indexOf('if (bigDay === "refused")'), source.indexOf("// The catch above returns on failure, so reaching here"));
+  const refused = source.slice(source.indexOf('if (bigDay === "refused" || bigDay === "newer")'), source.indexOf("// The catch above returns on failure, so reaching here"));
   assert.match(refused, /dateOverrideMode: before!\.dateOverrideMode,\s+dateOverride: before!\.dateOverride,/);
   assert.match(refused, /return \{ error: /);
 });

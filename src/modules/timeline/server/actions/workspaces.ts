@@ -772,9 +772,9 @@ export async function upsertNodeOverlayAction(
       { userId, workspace, planSlug: projectSlug, edit: overlay, before: projectNodes, claimed: options?.withBigDay === true, takeBack: options?.takeBack },
     );
   }
-  if (bigDay === "refused") {
+  if (bigDay === "refused" || bigDay === "newer") {
     // Put the row back as it was. Left moved, a stand-in would get a second big day beside it on the
-    // next open, and a wedding's first day would be known to the Timeline alone.
+    // next open, and a wedding's first day, or the Undo of one, would be known to the Timeline alone.
     try {
       await upsertNodeOverlay(workspaceSlug, {
         nodeId: overlay.nodeId,
@@ -785,7 +785,11 @@ export async function upsertNodeOverlayAction(
     } catch {
       return { error: "Something went wrong. Reload the page and try again." };
     }
-    return { error: "This date couldn’t be saved everywhere it’s used, so nothing was changed. Try again." };
+    return {
+      error: bigDay === "newer"
+        ? "The wedding date has changed since then, so nothing was undone. Reload the page to see it."
+        : "This date couldn’t be saved everywhere it’s used, so nothing was changed. Try again.",
+    };
   }
 
   const sharedPage = options?.showGuests === true

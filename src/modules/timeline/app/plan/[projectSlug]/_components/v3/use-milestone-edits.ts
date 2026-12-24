@@ -424,9 +424,9 @@ export function useMilestoneEdits({
     [writeOverlay],
   );
 
-  /** Put a date setting back exactly as it was (Undo). */
+  /** Put a date setting back exactly as it was. `undone` is the day this Undo takes back. */
   const restoreDate = useCallback(
-    (node: EffectiveNode, previous: DateBefore) => {
+    (node: EffectiveNode, previous: DateBefore, undone?: string) => {
       // Only a date from Tasks has a source to go back to. A date added here
       // is put back by its day, so the big day takes the target date back too.
       if (previous.dateOverrideMode === "inherit" && node.source === "synced") return inheritDate(node, carriedBigDay.current.has(node.id));
@@ -434,7 +434,7 @@ export function useMilestoneEdits({
       const withBigDay = carriedBigDay.current.has(node.id);
       // It was the wedding's first day, so to undo it is to have no wedding date again.
       const first = withBigDay && !day && !previous.sourceTargetDate;
-      return setDate(node, day, { withBigDay, ...(first ? { takeBack: node.targetDate } : {}) });
+      return setDate(node, day, { withBigDay, ...(first ? { takeBack: undone } : {}) });
     },
     [inheritDate, setDate],
   );

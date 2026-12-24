@@ -237,7 +237,7 @@ export function useDateCard({
         settle();
         show(movedCopy(iso, today), {
           label: CARD_COPY.undo,
-          run: () => { dateBeforeRef.current = null; const current = nodeOf(id); if (current) void attempt(id, () => now.current.edits.restoreDate(current, before), undefined, CARD_COPY.notSaved); },
+          run: () => { dateBeforeRef.current = null; const current = nodeOf(id); if (current) void attempt(id, () => now.current.edits.restoreDate(current, before, iso), undefined, CARD_COPY.notSaved); },
         });
       });
     }
