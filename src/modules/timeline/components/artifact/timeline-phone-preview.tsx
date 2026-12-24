@@ -1,7 +1,8 @@
 "use client";
 
 import type { AudienceTimelineDto } from "@/modules/timeline/lib/audience-timeline";
-import { M4Brand, M4Timeline } from "@/modules/timeline/components/m4/m4-timeline";
+import { Lockup } from "@/components/brand/lockup";
+import { M4Timeline } from "@/modules/timeline/components/m4/m4-timeline";
 import type { M4Options } from "@/modules/timeline/components/m4/m4-model";
 import type { M4Photo } from "@/modules/timeline/components/m4/m4-photo-model";
 import { useMemo } from "react";
@@ -36,7 +37,7 @@ export function TimelinePhonePreview({
     >
       <div className={styles.device}>
         <div className={styles.screen} data-phone-screen="">
-          <M4Timeline dto={timeline} options={options} viewSwitch={<M4Brand />} />
+          <M4Timeline dto={timeline} options={options} viewSwitch={<Lockup />} />
         </div>
       </div>
       <p className={styles.previewNote}>

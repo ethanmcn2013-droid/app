@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Wordmark } from "@/components/brand/wordmark";
+import { LockupLink } from "@/components/brand/lockup";
 import { redeemCompCodeAction } from "@/server/actions/comp";
 import { RedeemResultCard } from "@/components/redeem/redeem-result-card";
 import { getCurrentUserOrNull } from "@/server/auth";
@@ -34,7 +34,7 @@ export default async function RedeemPage({ params }: Props) {
   return (
     <div className="flex min-h-screen flex-col bg-bg">
       <div className="px-6 pt-6">
-        <Wordmark size="md" />
+        <LockupLink />
       </div>
       <main className="flex flex-1 items-center justify-center px-6 pb-16">
         <RedeemResultCard code={code.toUpperCase()} result={result} />

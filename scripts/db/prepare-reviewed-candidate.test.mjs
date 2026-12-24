@@ -12,6 +12,7 @@ import {candidateProvenance, loadReviewedCandidate, readRegularGitBlob, requireC
 
 const now = Date.parse('2026-10-09T12:00:00Z');
 const repository = 'ethanmcn2013-droid/app';
+const renamedRepository = 'ethanmcn2013-droid/signal-app';
 const json = value => JSON.stringify(value,null,2) + '\n';
 const baseContext = loadAndValidateLedger();
 
@@ -162,6 +163,11 @@ test('expiry, missing review, wrong repository/target/base/hash/path fail closed
     for (const [change,error] of cases) assert.throws(() => validateCandidateManifest({...f.manifest,...change},base,now),error);
     assert.throws(() => requireCandidatePullRequest({...f.pr,head:{...f.pr.head,sha:'main'}},f.manifest),/PR_CHANGED/);
     assert.throws(() => requireCandidatePullRequest({...f.pr,head:{...f.pr.head,repo:{full_name:'attacker/app'}}},f.manifest),/PR_CHANGED/);
+    // GitHub reports the repository's new name. An earlier manifest keeps the old one and stays valid.
+    const renamed = {...f.pr,base:{...f.pr.base,repo:{full_name:renamedRepository}},head:{...f.pr.head,repo:{full_name:renamedRepository}}};
+    assert.equal(requireCandidatePullRequest(renamed,f.manifest),f.pr.head.sha);
+    assert.equal(validateCandidateManifest({...f.manifest,repository:renamedRepository},base,now).repository,renamedRepository);
+    assert.throws(() => requireCandidatePullRequest({...renamed,head:{...renamed.head,repo:{full_name:'attacker/signal-app'}}},f.manifest),/PR_CHANGED/);
   } finally { f.clean(); }
 });
 
@@ -284,10 +290,13 @@ test('native Git origin accepts canonical checkout HTTPS with or without dotgit 
   const f = fixture();
   try {
     const canonical = `https://github.com/${repository}`;
-    for (const remote of [canonical,`${canonical}.git`]) {
-      f.git(['remote','set-url','origin',remote]);
+    for (const name of [renamedRepository,repository]) for (const suffix of ['','.git']) {
+      f.git(['remote','set-url','origin',`https://github.com/${name}${suffix}`]);
+      let lookedUpIn;
       const candidate = await loadReviewedCandidate({...f.options,materialize:true,readBlob:readRegularGitBlob,
+        getPullRequest:async (_number,from) => { lookedUpIn = from; return f.pr; },
         runnerTemp:fs.mkdtempSync(path.join(f.temp,'canonical-origin-'))});
+      assert.equal(lookedUpIn,name);
       assert.equal(candidate.receivingSourceRevision,f.pr.head.sha);
       assert.equal(candidate.context.ledgerSha256,f.manifest.candidateLedgerSha256);
       assert.equal(fs.existsSync(path.join(candidate.context.root,'candidate-payload.mjs')),false);
@@ -304,6 +313,8 @@ test('native Git origin accepts canonical checkout HTTPS with or without dotgit 
       `${canonical}/`,`${canonical}.git/`,`${canonical}.git.git`,`${canonical}.GIT`,
       `https://github.com:443/${repository}`,`https://GITHUB.COM/${repository}`,
       'https://github.com/ethanmcn2013-droid/%61pp',`https://github.com//${repository}`,
+      'https://github.com/attacker/signal-app',`https://github.com/${renamedRepository}-other.git`,
+      `https://github.com/${renamedRepository}/`,'https://github.com/ethanmcn2013-droid/signal-%61pp',
     ];
     let lookedUp = 0; let fetched = 0;
     const options = {...f.options,materialize:true,readBlob:readRegularGitBlob,

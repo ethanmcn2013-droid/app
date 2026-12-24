@@ -11,7 +11,7 @@ import {
 } from "@/server/db/queries";
 import { LinkEnded } from "./link-ended";
 import { ShareBoard } from "@/components/app/share/share-board";
-import { Wordmark } from "@/components/brand/wordmark";
+import { LockupLink } from "@/components/brand/lockup";
 import { PageLoadLink } from "@/components/system/page-load-link";
 
 export const dynamic = "force-dynamic";
@@ -58,7 +58,7 @@ export default async function SharePage({ params }: Props) {
       ) : null}
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line-soft px-6 py-3">
         <div className="flex min-w-0 items-center gap-3">
-          <Wordmark size="md" reload />
+          <LockupLink />
           <span className="text-[11.5px] text-ink-quiet">›</span>
           <div className="text-[12px] font-medium text-ink-soft">
             {data.workspaceCrumb} · {data.workspaceTitle}

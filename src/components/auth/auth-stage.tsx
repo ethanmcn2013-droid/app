@@ -28,6 +28,7 @@
  */
 
 import Link from "next/link";
+import { LockupLink } from "@/components/brand/lockup";
 import { SignalQr } from "@/components/brand/signal-qr";
 import { STUDIO_URL } from "@/lib/product-urls";
 import { createAccountCta, isPreLaunch } from "@/lib/launch";
@@ -76,11 +77,7 @@ export function AuthStage({
   return (
     <div className={styles.page}>
       <header className={styles.bar}>
-        <Link href="/" className={styles.wordmarkLink} aria-label="Signal Studio">
-          <span className={styles.wordmark}>
-            signal studio<span className={styles.wordmarkDot} aria-hidden>.</span>
-          </span>
-        </Link>
+        <LockupLink />
         <p className={styles.switch}>
           {preLaunch ? "Not open yet? " : "New here? "}
           {secondary.external ? (

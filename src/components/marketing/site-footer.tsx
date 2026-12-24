@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Wordmark } from "@/components/brand/wordmark";
+import { LockupLink } from "@/components/brand/lockup";
 import { PRODUCT_APP_PATHS, PRODUCT_MARKETING_URLS, STUDIO_URL } from "@/lib/product-urls";
 
 type FooterLink = {
@@ -26,7 +26,7 @@ export function SiteFooter() {
     <footer className="mt-32 border-t border-hairline-soft pb-10 pt-16">
       <div className="mx-auto grid w-full max-w-[1240px] gap-10 px-6 sm:grid-cols-2 lg:grid-cols-[1.35fr_repeat(4,1fr)]">
         <div className="sm:col-span-2 lg:col-span-1">
-          <Wordmark size="lg" />
+          <LockupLink />
           <p className="mt-4 max-w-xs text-[13.5px] leading-relaxed text-ink-soft">
             Execution clarity for live work. Dates, owners, and the week ahead
             in plain English.
@@ -163,6 +163,8 @@ function FooterCol({
             ) : (
               <Link
                 href={link.href}
+                // "/" answers from signalstudio.ie; fetching it ahead only logs errors.
+                prefetch={false}
                 className="inline-flex min-h-[32px] items-center transition-colors hover:text-ink"
               >
                 {link.label}

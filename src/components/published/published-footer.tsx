@@ -1,3 +1,4 @@
+import { Lockup } from "@/components/brand/lockup";
 import type { DomainId } from "@/lib/domains";
 import { PRODUCT_MARKETING_URLS, STUDIO_ORIGIN } from "@/lib/product-urls";
 
@@ -36,15 +37,8 @@ export function PublishedFooter({
   return (
     <footer className="mt-20 border-t border-line-soft/70 bg-bg-elevated/40 px-6 py-10">
       <div className="mx-auto flex w-full max-w-[1080px] flex-col items-start justify-between gap-6 md:flex-row md:items-center">
-        <div className="flex items-center gap-3">
-          <div className="inline-flex items-center text-[15px] font-semibold tracking-[-0.025em] text-ink">
-            tasks
-            <span
-              className="ml-1.5 inline-block h-2 w-2 rounded-full bg-brand"
-              style={{ boxShadow: "0 0 8px rgba(79,70,229,0.6)" }}
-              aria-hidden
-            />
-          </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <Lockup className="text-ink" />
           <span className="text-[12.5px] text-ink-quiet">
             Made with Tasks · this layout is free
           </span>

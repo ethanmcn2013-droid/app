@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Lockup } from "@/components/brand/lockup";
 import { PRODUCT_MARKETING_URLS } from "@/lib/product-urls";
 
 export const metadata: Metadata = {
@@ -67,14 +68,12 @@ export default function WeddingTimelineExamplePage() {
     <main className="min-h-screen bg-white text-ink">
       <header className="border-b border-line-soft">
         <div className="mx-auto flex min-h-16 w-full max-w-[1040px] items-center justify-between gap-6 px-6">
-          <p className="text-[15px] font-semibold tracking-[-0.03em]">
-            timeline<span className="text-brand">.</span>
-          </p>
+          <Lockup />
           <Link
             href={PRODUCT_MARKETING_URLS.timeline}
             className="text-[13px] text-ink-quiet transition-colors hover:text-ink"
           >
-            Signal Timeline
+            Timeline
           </Link>
         </div>
       </header>
@@ -141,7 +140,7 @@ export default function WeddingTimelineExamplePage() {
             href={PRODUCT_MARKETING_URLS.timeline}
             className="text-ink-soft transition-colors hover:text-ink"
           >
-            Made with Signal Timeline
+            Made with Signal Studio
           </Link>
         </div>
       </footer>

@@ -4,7 +4,7 @@ import { useState, useTransition, useEffect, useRef, type ReactNode } from "reac
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
 import { useWaitingRouter } from "@/lib/connection/navigation-wait";
-import { Wordmark } from "@/components/brand/wordmark";
+import { LockupLink } from "@/components/brand/lockup";
 import { WEDDING_NAME, WeddingNameField } from "@/components/welcome/wedding-name-field";
 import {
   SEGMENTS,
@@ -326,7 +326,7 @@ export function OnboardingFlow({
   return (
     <div className="flex min-h-screen flex-col bg-bg">
       <header className="flex items-center justify-between px-6 pt-6">
-        <Wordmark size="md" />
+        <LockupLink />
         <ProgressDots step={step} />
       </header>
 

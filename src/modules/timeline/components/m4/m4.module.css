@@ -228,10 +228,7 @@
   border-top: 1px solid var(--m4-line); font-size: 13px; line-height: 18px; color: var(--m4-ink-2);
 }
 .footer p { display: flex; align-items: baseline; gap: 8px; margin: 0; }
-.wordmark { font-size: 14px; font-weight: 600; letter-spacing: -0.04em; color: var(--m4-ink); }
-.wordmark > span { color: var(--m4-ink-3); }
-.brand { font-size: 20px; line-height: 24px; font-weight: 600; letter-spacing: -0.045em; color: var(--m4-ink); white-space: nowrap; }
-.brand > span { color: var(--m4-accent); }
+.maker { font-weight: 600; color: var(--m4-ink); }
 
 /* ── Menus and dialogs ─────────────────────────────────────────────── */
 .menuWrap { position: relative; }

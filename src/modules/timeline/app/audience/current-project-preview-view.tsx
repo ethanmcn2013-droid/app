@@ -2,7 +2,8 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { M4Brand, M4Timeline } from "@/modules/timeline/components/m4/m4-timeline";
+import { Lockup } from "@/components/brand/lockup";
+import { M4Timeline } from "@/modules/timeline/components/m4/m4-timeline";
 import type { M4Options } from "@/modules/timeline/components/m4/m4-model";
 import type { AudienceTimelineDto } from "@/modules/timeline/lib/audience-timeline";
 import styles from "./current-project-preview.module.css";
@@ -22,6 +23,6 @@ export function CurrentProjectPreviewView({ timeline, backHref, noBigDay = false
         <Link href={backHref}>Back to timeline</Link>
       </div>
     </div>
-    <M4Timeline dto={timeline} options={options} viewSwitch={<M4Brand />} privatePreview />
+    <M4Timeline dto={timeline} options={options} viewSwitch={<Lockup />} privatePreview />
   </section>;
 }

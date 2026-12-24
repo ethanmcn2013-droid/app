@@ -1,7 +1,8 @@
 # Signal Studio app · deploy notes
 
-Current as of the 2026-08-09 Wave 0 deployment rebaseline. The `app` GitHub
-repo deploys through Vercel's existing `app` project and serves
+Current as of the 2026-08-09 Wave 0 deployment rebaseline. The GitHub
+repo is `signal-app` (it was `app` until 24 December 2026, and its local folder
+still is). It deploys through Vercel's existing `app` project and serves
 `app.signalstudio.ie`. A merge is not a deployment receipt: wait for the new
 production deployment to become READY and for the canonical alias to resolve
 to its deployment ID. The canonical
@@ -255,7 +256,7 @@ Do not substitute a producer's receipt or a manifest field for that review.
 Then receive a separate main PR adding the reviewed manifest under
 `docs/ops/migration-candidates/NAME.json`, without changing the main ledger.
 Schema version is `tasks-reviewed-migration-candidate/1`. Required fields are:
-`id`, `repository` (`ethanmcn2013-droid/app`), `pullRequestNumber`,
+`id`, `repository` (`ethanmcn2013-droid/signal-app`), `pullRequestNumber`,
 `candidateSourceRevision`, `candidateBaseRevision`, `baseLedgerSha256`,
 `candidateLedgerSha256`, `expectedLastMigrationId`, `targetUrlSha256`,
 `databaseIdentitySha256`, `notBefore`, `expiresAt`,
@@ -291,7 +292,7 @@ Candidate mode supports only `execute`. Dispatch the main workflow with the
 manifest **basename**, for example:
 
 ```text
-gh workflow run db-migrate-encrypted.yml --repo ethanmcn2013-droid/app --ref main -f command=execute -f candidate_manifest=NAME.json
+gh workflow run db-migrate-encrypted.yml --repo ethanmcn2013-droid/signal-app --ref main -f command=execute -f candidate_manifest=NAME.json
 ```
 
 The importer uses only regular immutable Git blobs from the same repository and
@@ -355,7 +356,7 @@ run these commands from the pinned App source, substituting the named paths and
 hashes:
 
 ```text
-gh run download RUN_ID --repo ethanmcn2013-droid/app --name tasks-encrypted-backup-RUN_ID --dir CIPHER_DIR
+gh run download RUN_ID --repo ethanmcn2013-droid/signal-app --name tasks-encrypted-backup-RUN_ID --dir CIPHER_DIR
 node scripts/db/production-backup-custody.mjs recover --cipher=CIPHER_DIR/backup.age --identity=PRIVATE_IDENTITY_PATH --age-binary=VERIFIED_AGE_BINARY --expected-cipher-sha256=TRUSTED_CIPHER_SHA256 --expected-backup-sha256=TRUSTED_BACKUP_SHA256 --output-dir=PRIVATE_FRESH_DIR
 node scripts/db/restore-verify.mjs --backup=PRIVATE_FRESH_DIR/backup.jsonl --manifest=PRIVATE_FRESH_DIR/backup.manifest.json --keep
 ```

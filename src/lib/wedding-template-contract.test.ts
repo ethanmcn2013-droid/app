@@ -333,6 +333,8 @@ test("source loading reads the exact Git revision even after Studio removes or e
   const sourceRef = git("rev-parse", "HEAD");
   writeFileSync(source, "throw new Error('Do not import working-tree drift');\n");
   assert.deepEqual(await loadCanonicalTemplates(root, sourceRef), templates);
+  git("remote", "set-url", "origin", "https://github.com/ethanmcn2013-droid/signal-website.git");
+  assert.deepEqual(await loadCanonicalTemplates(root, sourceRef), templates);
   git("rm", "-f", "src/lib/templates/index.ts");
   git("-c", "user.name=Template test", "-c", "user.email=template@example.invalid", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=disabled-test-hooks", "commit", "--quiet", "-m", "Remove synthetic source");
   assert.deepEqual(await loadCanonicalTemplates(root, sourceRef), templates);

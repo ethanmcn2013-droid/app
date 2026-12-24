@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Lockup } from "@/components/brand/lockup";
 import {
   APP_ORIGIN,
   PRODUCT_APP_URLS,
@@ -76,6 +77,7 @@ const SUITE_LAUNCHER_CSS = `
   font-weight: 400;
   letter-spacing: -0.01em;
   line-height: 1;
+  margin-left: -8px; /* the logo, not the button's edge, starts the header */
   padding: 5px 7px;
   transition: background 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
 }
@@ -489,9 +491,7 @@ export function SuiteLauncher({
         className="sl-trigger"
         data-open={open ? "true" : undefined}
       >
-        <span>
-          signal studio<span className="sl-brand-dot">.</span>
-        </span>
+        <Lockup className="text-ink" />
         <svg className="sl-chevron" width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden>
           <path d="M3.25 4.75 6 7.5l2.75-2.75" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>

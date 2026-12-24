@@ -24,6 +24,12 @@ import { parseArgs } from "node:util";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 export const CANONICAL_SOURCE_REF = "ed02bc831894eb93b36f69f5b820a4727a9e2bb3";
 const SOURCE_DIRECTORY = "src/lib/templates";
+// `studio` became `signal-website` on GitHub on 24 December 2026. A local clone
+// may still have either address.
+const STUDIO_ORIGINS = [
+  "https://github.com/ethanmcn2013-droid/signal-website",
+  "https://github.com/ethanmcn2013-droid/studio",
+];
 
 function git(checkout: string, args: string[]): string {
   return execFileSync("git", ["-C", checkout, ...args], {
@@ -145,7 +151,7 @@ export async function loadCanonicalTemplates(
   if (!/^[a-f0-9]{40}$/.test(sourceRef)) throw new Error("Canonical source requires an exact Git commit.");
   const origin = git(studioRoot, ["remote", "get-url", "origin"]).trim()
     .replace(/^git@github\.com:/, "https://github.com/").replace(/\.git$/, "").toLowerCase();
-  if (origin !== "https://github.com/ethanmcn2013-droid/studio") {
+  if (!STUDIO_ORIGINS.includes(origin)) {
     throw new Error("Canonical template source must be the Signal Studio repository.");
   }
   const entries = git(studioRoot, ["ls-tree", "-r", "-z", sourceRef, "--", SOURCE_DIRECTORY])
